@@ -5,6 +5,7 @@ import { ChangeEvent, useRef, useState } from 'react';
 import Link from 'next/link';
 
 import { type UnitNoteLibrary, repository } from '@/entities/unit-note';
+import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { ConceptNoteCommentContainer } from '@/features/concept-note-comment';
 import {
   SolutionDrawingPad,
@@ -13,6 +14,7 @@ import {
 } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
+import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import {
   FileImage,
   FileText,
@@ -90,6 +92,9 @@ export const UnitNoteEditor = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
   const appendMutation = useAppendUnitNotePages(nodeId);
+  const shellEnabled = isMvpHShellEnabled();
+  const publicNotePublishingEnabled =
+    shellEnabled && SHELL_CAPABILITIES.bestNotes;
 
   const rememberSavedPages = (library: UnitNoteLibrary) => {
     const actualNewPages = (library.detail?.pages ?? []).filter(
@@ -418,7 +423,7 @@ export const UnitNoteEditor = ({
           data-testid="unit-note-keyword-map-links"
         >
           <p className="font-caption-heading text-gray-10">
-            저장된 실제 페이지에서 개념 후보를 확인할 수 있어요.
+            저장한 개념노트를 확인할 수 있어요.
           </p>
           {savedPages.map(({ pageId, versionId }) => (
             <div
@@ -429,26 +434,30 @@ export const UnitNoteEditor = ({
                 className="text-orange-8 min-h-11 w-fit py-3 text-xs font-bold underline"
                 href={`/learning/keyword-map?pageId=${pageId}`}
               >
-                {pageId}번 페이지 개념 후보 확인
+                개념노트 확인
               </Link>
-              <Link
-                className="text-orange-8 min-h-11 w-fit py-3 text-xs font-bold underline"
-                href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId)}
-              >
-                {pageId}번 페이지에 새 판 쓰기
-              </Link>
+              {shellEnabled && (
+                <Link
+                  className="text-orange-8 min-h-11 w-fit py-3 text-xs font-bold underline"
+                  href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId)}
+                >
+                  새 판 쓰기
+                </Link>
+              )}
               <Link
                 className="text-orange-8 min-h-11 w-fit py-3 text-xs font-bold underline"
                 href={`/learning/keyword-map?pageId=${pageId}&versionId=${versionId}`}
               >
-                {pageId}번 첫 판 개념 후보 확인
+                새 판 개념 후보 확인
               </Link>
-              <Link
-                className="text-orange-8 min-h-11 w-fit py-3 text-xs font-bold underline"
-                href={`/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=${pageId}`}
-              >
-                {pageId}번 개념노트 익명 공개
-              </Link>
+              {publicNotePublishingEnabled && (
+                <Link
+                  className="text-orange-8 min-h-11 w-fit py-3 text-xs font-bold underline"
+                  href={`/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=${pageId}`}
+                >
+                  개념노트 익명 공개
+                </Link>
+              )}
               <ConceptNoteCommentContainer
                 pageId={pageId}
                 versionId={versionId}

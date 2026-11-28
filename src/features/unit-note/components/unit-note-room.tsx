@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -39,6 +39,7 @@ import { UnitNoteLeaf } from './unit-note-leaf';
 
 type UnitNoteRoomProps = {
   rootNodeId: number;
+  selectedPageId?: number;
 };
 
 type PagePreviewProps = {
@@ -79,7 +80,10 @@ const PagePreview = ({ page, compact = false }: PagePreviewProps) => {
   );
 };
 
-export const UnitNoteRoom = ({ rootNodeId }: UnitNoteRoomProps) => {
+export const UnitNoteRoom = ({
+  rootNodeId,
+  selectedPageId,
+}: UnitNoteRoomProps) => {
   const libraryQuery = useUnitNoteLibraryQuery();
   const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null);
   const [editorMode, setEditorMode] = useState<'PEN' | 'UPLOAD' | null>(null);
@@ -136,6 +140,22 @@ export const UnitNoteRoom = ({ rootNodeId }: UnitNoteRoomProps) => {
   const deletePage = useDeleteUnitNotePage(activeNodeId);
   const appendPage = useAppendUnitNotePages(activeNodeId);
   const [snippingId, setSnippingId] = useState<number | null>(null);
+  const selectedPageRef = useRef<HTMLElement | null>(null);
+  const selectedPageIsVisible = Boolean(
+    selectedPageId &&
+      detailQuery.data?.detail?.pages.some(
+        (page) =>
+          page.pageId === selectedPageId && page.hiddenByStudent !== true
+      )
+  );
+
+  useEffect(() => {
+    if (!selectedPageIsVisible) return;
+    selectedPageRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }, [activeNodeId, selectedPageId, selectedPageIsVisible]);
 
   const appendTeachingSnip = async (layer: {
     teachingNoteId: number;
@@ -684,8 +704,14 @@ export const UnitNoteRoom = ({ rootNodeId }: UnitNoteRoomProps) => {
               {visiblePages.map((page, index, pages) => (
                 <article
                   key={page.pageId}
-                  className={`rounded-xl border p-3 ${page.source === 'TEACHER' ? 'border-orange-7 bg-orange-1' : 'border-gray-3'}`}
+                  ref={
+                    page.pageId === selectedPageId ? selectedPageRef : undefined
+                  }
+                  className={`rounded-xl border p-3 ${page.source === 'TEACHER' || page.pageId === selectedPageId ? 'border-orange-7 bg-orange-1' : 'border-gray-3'}`}
                   data-testid={`unit-note-page-${page.pageId}`}
+                  aria-current={
+                    page.pageId === selectedPageId ? 'page' : undefined
+                  }
                 >
                   <PagePreview page={page} />
                   <div className="mt-3 flex items-start gap-2">

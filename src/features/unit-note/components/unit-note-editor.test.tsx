@@ -8,6 +8,8 @@ import { UnitNoteEditor } from './unit-note-editor';
 const mocks = vi.hoisted(() => ({
   append: vi.fn(),
   uploadDrawing: vi.fn(),
+  shellEnabled: true,
+  bestNotesEnabled: true,
 }));
 
 vi.mock('@/entities/unit-note', () => ({
@@ -18,6 +20,18 @@ vi.mock('@/features/concept-note-comment', () => ({
   ConceptNoteCommentContainer: (props: Record<string, number>) => (
     <div data-testid="concept-note-comment-props">{JSON.stringify(props)}</div>
   ),
+}));
+
+vi.mock('@/features/app-shell/model/shell-capabilities', () => ({
+  SHELL_CAPABILITIES: {
+    get bestNotes() {
+      return mocks.bestNotesEnabled;
+    },
+  },
+}));
+
+vi.mock('@/shared/lib/mvp-h-slice', () => ({
+  isMvpHShellEnabled: () => mocks.shellEnabled,
 }));
 
 vi.mock('@/shared/components/drawing', () => ({
@@ -81,6 +95,8 @@ describe('S10 개념노트 원격 저장', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.shellEnabled = true;
+    mocks.bestNotesEnabled = true;
     mocks.uploadDrawing.mockResolvedValue({ mediaId: 'media-1' });
   });
 
@@ -108,22 +124,22 @@ describe('S10 개념노트 원격 저장', () => {
     );
     expect(screen.getByTestId('drawing-reset-version')).toHaveTextContent('1');
     expect(
-      screen.getByRole('link', { name: '91번 페이지 개념 후보 확인' })
+      screen.getByRole('link', { name: '개념노트 확인' })
     ).toHaveAttribute('href', '/learning/keyword-map?pageId=91');
     expect(
-      screen.getByRole('link', { name: '91번 페이지에 새 판 쓰기' })
+      screen.getByRole('link', { name: '새 판 쓰기' })
     ).toHaveAttribute(
       'href',
       '/dashboard/student/unit-notes/12/write?pageId=91'
     );
     expect(
-      screen.getByRole('link', { name: '91번 첫 판 개념 후보 확인' })
+      screen.getByRole('link', { name: '새 판 개념 후보 확인' })
     ).toHaveAttribute(
       'href',
       '/learning/keyword-map?pageId=91&versionId=930050'
     );
     expect(
-      screen.getByRole('link', { name: '91번 개념노트 익명 공개' })
+      screen.getByRole('link', { name: '개념노트 익명 공개' })
     ).toHaveAttribute(
       'href',
       '/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=91'
@@ -161,8 +177,72 @@ describe('S10 개념노트 원격 저장', () => {
     await waitFor(() => expect(mocks.append).toHaveBeenCalledTimes(2));
     expect(screen.getByTestId('drawing-reset-version')).toHaveTextContent('1');
     expect(
-      screen.getByRole('link', { name: '92번 페이지 개념 후보 확인' })
+      screen.getByRole('link', { name: '개념노트 확인' })
     ).toHaveAttribute('href', '/learning/keyword-map?pageId=92');
     await waitFor(() => expect(save).toBeDisabled());
+  });
+
+  it('S10-3 shell OFF: 404 목적지는 숨기고 키워드 맵과 기존 AI 패널은 유지한다', async () => {
+    mocks.shellEnabled = false;
+    mocks.append.mockResolvedValue(libraryWithPage(93, 930053));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <UnitNoteEditor
+        nodeId={12}
+        displayName="지수"
+        nextPageNumber={2}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
+    await user.click(screen.getByTestId('unit-note-save-drawing'));
+
+    expect(
+      await screen.findByRole('link', { name: '개념노트 확인' })
+    ).toHaveAttribute('href', '/learning/keyword-map?pageId=93');
+    expect(
+      screen.getByRole('link', { name: '새 판 개념 후보 확인' })
+    ).toHaveAttribute(
+      'href',
+      '/learning/keyword-map?pageId=93&versionId=930053'
+    );
+    expect(screen.queryByRole('link', { name: '새 판 쓰기' })).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: '개념노트 익명 공개' })
+    ).toBeNull();
+    expect(screen.getByTestId('concept-note-comment-props')).toHaveTextContent(
+      '{"pageId":93,"versionId":930053}'
+    );
+  });
+
+  it('S10-4 bestNotes OFF: 새 판 쓰기는 유지하고 익명 공개만 숨긴다', async () => {
+    mocks.bestNotesEnabled = false;
+    mocks.append.mockResolvedValue(libraryWithPage(94, 930054));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <UnitNoteEditor
+        nodeId={12}
+        displayName="지수"
+        nextPageNumber={2}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
+    await user.click(screen.getByTestId('unit-note-save-drawing'));
+
+    expect(await screen.findByRole('link', { name: '새 판 쓰기' })).toHaveAttribute(
+      'href',
+      '/dashboard/student/unit-notes/12/write?pageId=94'
+    );
+    expect(
+      screen.queryByRole('link', { name: '개념노트 익명 공개' })
+    ).toBeNull();
+    expect(screen.getByRole('link', { name: '개념노트 확인' })).toHaveAttribute(
+      'href',
+      '/learning/keyword-map?pageId=94'
+    );
+    expect(screen.getByTestId('concept-note-comment-props')).toHaveTextContent(
+      '{"pageId":94,"versionId":930054}'
+    );
   });
 });

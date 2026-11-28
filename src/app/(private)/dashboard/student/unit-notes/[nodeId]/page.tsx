@@ -12,13 +12,26 @@ export const metadata: Metadata = {
 
 type StudentUnitNoteRoomPageProps = {
   params: Promise<{ nodeId: string }>;
+  searchParams?: Promise<{ pageId?: string | string[] }>;
 };
 
 const StudentUnitNoteRoomPage = async ({
   params,
+  searchParams,
 }: StudentUnitNoteRoomPageProps) => {
   const { nodeId } = await params;
   const parsedNodeId = Number(nodeId);
+  const requestedPageId = (await searchParams)?.pageId;
+  const parsedPageId =
+    typeof requestedPageId === 'string' && /^\d+$/.test(requestedPageId)
+      ? Number(requestedPageId)
+      : undefined;
+  const selectedPageId =
+    parsedPageId !== undefined &&
+    Number.isSafeInteger(parsedPageId) &&
+    parsedPageId > 0
+      ? parsedPageId
+      : undefined;
 
   if (!Number.isInteger(parsedNodeId) || parsedNodeId <= 0) {
     notFound();
@@ -28,7 +41,10 @@ const StudentUnitNoteRoomPage = async ({
   return isMvpHShellEnabled() ? (
     <NoteViewer nodeId={parsedNodeId} />
   ) : (
-    <UnitNoteRoom rootNodeId={parsedNodeId} />
+    <UnitNoteRoom
+      rootNodeId={parsedNodeId}
+      selectedPageId={selectedPageId}
+    />
   );
 };
 
