@@ -32,6 +32,7 @@ const NodeSchema = z.object({
 
 const PageSchema = z.object({
   pageId: IdSchema,
+  versionId: IdSchema.nullable(),
   position: z.number(),
   source: z.enum(['PEN', 'UPLOAD', 'TEACHER']),
   fileName: z.string(),
@@ -43,6 +44,11 @@ const PageSchema = z.object({
   teacherId: IdSchema.nullable().optional().default(null),
   teacherMemo: z.string().nullable().optional().default(null),
   createdAt: z.string().nullable(),
+});
+
+const VersionSchema = z.object({
+  id: IdSchema,
+  versionNo: z.number().int().positive(),
 });
 
 const TeachingLayerSchema = z.object({
@@ -129,6 +135,7 @@ const TeacherLibrarySchema = z
       nodeId: detail.nodeId,
       pages: detail.pages.map((page) => ({
         ...page,
+        versionId: null,
         hiddenByStudent: false,
         teacherId: null,
       })),
@@ -164,6 +171,8 @@ const UpdatePayloadSchema = z
 export const dto = {
   library: LibrarySchema,
   teacherLibrary: TeacherLibrarySchema,
+  version: VersionSchema,
+  versions: z.array(VersionSchema),
 };
 
 export const payload = {

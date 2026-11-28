@@ -1,4 +1,7 @@
 const STUDENT_TITLES: Array<[RegExp, string]> = [
+  [/^\/community\/notes\/new\/?$/, '공개 노트'],
+  [/^\/community(\/.*)?$/, '커뮤니티'],
+  [/^\/declarations\/new\/?$/, '자기선언'],
   [/^\/dashboard\/student\/results\/?$/, '내 성과'],
   [/^\/dashboard\/student\/look-back\/?$/, '돌아보기'],
   [/^\/dashboard\/student\/(review|wrong-answers)(\/.*)?$/, 'N회독'],
@@ -12,6 +15,8 @@ const STUDENT_TITLES: Array<[RegExp, string]> = [
 ];
 
 const TEACHER_TITLES: Array<[RegExp, string]> = [
+  [/^\/dashboard\/teacher\/best\/?$/, '이번 주 베스트'],
+  [/^\/community(\/.*)?$/, '커뮤니티'],
   [/^\/dashboard\/teacher\/students\/\d+(\/.*)?$/, '학생 상세'],
   [/^\/dashboard\/teacher\/my\/?$/, '마이'],
   [/^\/study-rooms\/\d+\/lesson(\/.*)?$/, '수업노트'],

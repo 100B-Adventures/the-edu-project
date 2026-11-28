@@ -8,14 +8,48 @@ import type {
   Ebook,
   EbookChapter,
   FeedItem,
+  LevelProblems,
   LevelResult,
   LevelSession,
+  LevelStartInput,
+  NoteKindFilter,
   Program,
   ProgramDay,
+  PublicNotePublishInput,
+  PublicNoteSourceImage,
+  PublicNoteSourceType,
+  PublishPublicNoteReceipt,
 } from '../model/types';
 
 const unknownValue = z.unknown();
 const list = z.array(z.unknown());
+const levelResultSchema = z.object({
+  testId: z.number(),
+  resultCode: z.string(),
+  summary: z.string(),
+  status: z.string(),
+  benefitKind: z.string(),
+  disclaimer: z.string(),
+  report: z
+    .object({
+      totalScore: z.number(),
+      gauge: z.array(z.object({ name: z.string(), score: z.number() })),
+      sections: z.array(
+        z.object({
+          name: z.string(),
+          score: z.number(),
+          comment: z.string(),
+        })
+      ),
+      styleComment: z.string(),
+      disclaimer: z.string(),
+    })
+    .nullable(),
+});
+const publishPublicNoteReceiptSchema = z.object({
+  id: z.number().int().positive(),
+  status: z.enum(['PENDING', 'PUBLISHED']),
+});
 
 const publicGet = async <T>(path: string): Promise<T> => {
   const response = await api.public.get(path);
@@ -41,15 +75,20 @@ const levelGuestToken = () => {
   return created;
 };
 
+const LEVEL_HANDWRITING_MAX_BYTES = 5 * 1024 * 1024;
+
+type LevelPresignResponse = {
+  mediaAssetList: Array<{
+    id: number;
+    fileName: string;
+    mediaId: string;
+    uploadUrl: string;
+    headers: Record<string, string>;
+  }>;
+};
+
 export const slice3Repository = {
-  startLevel: async (input: {
-    privacyConsent: boolean;
-    aiConsent: boolean;
-    schoolLevel: string;
-    currentGrade: string;
-    goal: string;
-    worry: string;
-  }): Promise<LevelSession> => {
+  startLevel: async (input: LevelStartInput): Promise<LevelSession> => {
     const response = await api.public.post(
       '/public/level-tests',
       {
@@ -61,12 +100,63 @@ export const slice3Repository = {
     );
     return unwrapEnvelope(response, unknownValue) as LevelSession;
   },
-  answerLevel: async (testId: number, problemSetId: number, answer: string) => {
+  levelProblems: async (testId: number): Promise<LevelProblems> => {
+    const response = await api.public.get(
+      `/public/level-tests/${testId}/problems`,
+      { headers: { 'X-Guest-Token': levelGuestToken() } }
+    );
+    return unwrapEnvelope(response, unknownValue) as LevelProblems;
+  },
+  uploadLevelHandwriting: async (testId: number, file: File) => {
+    if (file.type !== 'image/png' || file.size > LEVEL_HANDWRITING_MAX_BYTES) {
+      throw new Error('INVALID_LEVEL_HANDWRITING_FILE');
+    }
+    const response = await api.public.post(
+      `/public/level-tests/${testId}/media/presign`,
+      {
+        mediaAssetList: [
+          {
+            fileName: file.name,
+            contentType: file.type,
+            sizeBytes: file.size,
+            targetType: 'HANDWRITING_PNG',
+          },
+        ],
+      },
+      { headers: { 'X-Guest-Token': levelGuestToken() } }
+    );
+    const presign = unwrapEnvelope(
+      response,
+      unknownValue
+    ) as LevelPresignResponse;
+    const media = presign.mediaAssetList[0];
+    if (!media) throw new Error('LEVEL_HANDWRITING_PRESIGN_EMPTY');
+
+    const uploaded = await fetch(media.uploadUrl, {
+      method: 'PUT',
+      headers: media.headers,
+      body: file,
+    });
+    if (!uploaded.ok) throw new Error('LEVEL_HANDWRITING_UPLOAD_FAILED');
+    return media.id;
+  },
+  answerLevel: async (
+    testId: number,
+    problemSetId: number,
+    answer: string,
+    options?: { elapsedSeconds?: number; handwritingMediaId?: number | null }
+  ) => {
     await api.public.post(
       `/public/level-tests/${testId}/answers`,
       {
         problemSetId,
         answer,
+        ...(options?.elapsedSeconds === undefined
+          ? {}
+          : { elapsedSeconds: options.elapsedSeconds }),
+        ...(options?.handwritingMediaId == null
+          ? {}
+          : { handwritingMediaId: options.handwritingMediaId }),
       },
       {
         headers: { 'X-Guest-Token': levelGuestToken() },
@@ -79,7 +169,7 @@ export const slice3Repository = {
       undefined,
       { headers: { 'X-Guest-Token': levelGuestToken() } }
     );
-    return unwrapEnvelope(response, unknownValue) as LevelResult;
+    return unwrapEnvelope(response, levelResultSchema) as LevelResult;
   },
   createGuestDeclaration: async (testId: number, body: string) => {
     const response = await api.public.post(
@@ -96,7 +186,7 @@ export const slice3Repository = {
         headers: { 'X-Guest-Token': levelGuestToken() },
       }
     );
-    return unwrapEnvelope(response, unknownValue) as LevelResult;
+    return unwrapEnvelope(response, levelResultSchema) as LevelResult;
   },
   library: () => privateList<Ebook>('/student/library'),
   publicLibrary: async () => {
@@ -136,8 +226,16 @@ export const slice3Repository = {
     );
     return unwrapEnvelope(response, unknownValue) as ProgramDay;
   },
-  feed: async (kind = 'NOTE'): Promise<FeedItem[]> => {
-    const response = await api.public.get('/public/feed', { params: { kind } });
+  feed: async (
+    kind: FeedItem['kind'] = 'NOTE',
+    noteKind?: NoteKindFilter
+  ): Promise<FeedItem[]> => {
+    const response = await api.public.get('/public/feed', {
+      params: {
+        kind,
+        ...(kind === 'NOTE' && noteKind ? { noteKind } : {}),
+      },
+    });
     return unwrapEnvelope(response, list) as FeedItem[];
   },
   feedItem: (id: number) => publicGet<FeedItem>(`/public/feed/${id}`),
@@ -147,13 +245,27 @@ export const slice3Repository = {
     );
     return unwrapEnvelope(response, unknownValue) as { created: boolean };
   },
-  publishNote: async (title: string, body: string): Promise<FeedItem> => {
-    const response = await api.private.post(
-      '/common/public-notes',
-      { title, body },
-      { headers: { 'Idempotency-Key': window.crypto.randomUUID() } }
+  publicNoteSourceImage: async (
+    sourceType: PublicNoteSourceType,
+    sourceId: number
+  ): Promise<PublicNoteSourceImage> => {
+    const response = await api.private.get(
+      '/common/public-notes/source-image',
+      { params: { sourceType, sourceId } }
     );
-    return unwrapEnvelope(response, unknownValue) as FeedItem;
+    return unwrapEnvelope(response, unknownValue) as PublicNoteSourceImage;
+  },
+  publishNote: async (
+    input: PublicNotePublishInput,
+    idempotencyKey: string
+  ): Promise<PublishPublicNoteReceipt> => {
+    const response = await api.private.post('/common/public-notes', input, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+    return unwrapEnvelope(
+      response,
+      publishPublicNoteReceiptSchema
+    ) as PublishPublicNoteReceipt;
   },
   reportContent: async (kind: FeedItem['kind'], id: number, reason: string) => {
     const response = await api.private.post(

@@ -64,6 +64,13 @@ const deletePage = async (
   return unwrapEnvelope(response, dto.library);
 };
 
+const getVersions = async (pageId: number) => {
+  const response = await api.private.get(
+    `/student/unit-notes/pages/${pageId}/versions`
+  );
+  return unwrapEnvelope(response, dto.versions);
+};
+
 const uploadPageFile = async (file: File): Promise<UnitNoteUploadResult> => {
   const response = await api.private.post<PresignBatchResponse>(
     '/common/media/presign-batch',
@@ -103,5 +110,6 @@ export const repository = {
   appendPages,
   updatePage,
   deletePage,
+  getVersions,
   uploadPageFile,
 };

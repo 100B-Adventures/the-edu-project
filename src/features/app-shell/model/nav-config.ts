@@ -1,5 +1,5 @@
 import type { StudentTrack } from '@/entities/shell';
-import { PRIVATE } from '@/shared/constants';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
 
 import { SHELL_CAPABILITIES, type ShellCapability } from './shell-capabilities';
 
@@ -13,6 +13,7 @@ export type NavIconName =
   | 'students'
   | 'lesson'
   | 'best'
+  | 'community'
   | 'my'
   | 'more';
 
@@ -82,6 +83,13 @@ const GROWTH = item(
   /^\/dashboard\/student\/(results|look-back)\/?$/,
   '성과'
 );
+const COMMUNITY = item(
+  'community',
+  '커뮤니티',
+  PUBLIC.COMMUNITY.BASE,
+  'community',
+  /^\/community(\/.*)?$/
+);
 
 const roomItem = (label: string, roomId: number): NavItem =>
   item(
@@ -142,7 +150,11 @@ export const buildShellNav = ({
     const core = [students, office, lesson, best].filter(
       (value): value is NavItem => value !== null
     );
-    return { sidebar: core, tabs: [...core, my] };
+    const tabs = [...core, my];
+    if (capabilities.bestNotes) {
+      core.push(COMMUNITY);
+    }
+    return { sidebar: core, tabs };
   }
 
   const room = roomId ? roomItem('스터디룸', roomId) : null;
@@ -168,6 +180,7 @@ export const buildShellNav = ({
     NOTES,
     review,
     GROWTH,
+    capabilities.bestNotes ? COMMUNITY : null,
   ].filter((value): value is NavItem => value !== null);
 
   // 하단 탭: FREE 는 방 탭이 없고(58일 탭은 조각 3 전까지 그리지 않음), ONE 은 스터디룸, PAID 는 교무실.

@@ -5,12 +5,19 @@ import { usePathname } from 'next/navigation';
 
 import { cn } from '@/shared/lib';
 
+import type { ShellRole } from '../hooks/use-shell-nav';
 import type { NavItem } from '../model/nav-config';
 import { NavIcon } from './nav-icon';
 import { OdokLogo } from './odok-logo';
 
 /** 1024 이상에서만 보이는 왼쪽 사이드바(폭 208). 아래에서는 AppTabBar 가 대신한다. */
-export const AppSidebar = ({ items }: { items: NavItem[] }) => {
+export const AppSidebar = ({
+  items,
+  role,
+}: {
+  items: NavItem[];
+  role: ShellRole;
+}) => {
   const pathname = usePathname();
   return (
     <aside
@@ -23,6 +30,9 @@ export const AppSidebar = ({ items }: { items: NavItem[] }) => {
       >
         <OdokLogo />
       </Link>
+      <p className="font-caption-heading text-gray-8 mb-content-gap px-2">
+        {role === 'ROLE_TEACHER' ? '선생님 교무실' : '학생 학습'}
+      </p>
       <nav
         aria-label="주요 메뉴"
         className="gap-inline-gap flex flex-col"

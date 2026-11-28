@@ -1,0 +1,191 @@
+'use client';
+
+import type {
+  ConceptNoteComment,
+  ConceptNoteCommentAccess,
+  ConceptNoteCommentViewState,
+} from '@/entities/concept-note-comment';
+import axios from 'axios';
+
+import {
+  useConceptNoteComment,
+  useGenerateConceptNoteComment,
+} from '../hooks/use-concept-note-comment';
+import { ConceptNoteCommentPanel } from './concept-note-comment-panel';
+
+type ErrorPayload = {
+  code?: string;
+  errorCode?: string;
+  data?: { code?: string; errorCode?: string };
+};
+
+const errorCode = (error: unknown) => {
+  if (!axios.isAxiosError(error)) return '';
+  const payload = error.response?.data as ErrorPayload | undefined;
+  return (
+    payload?.errorCode ??
+    payload?.code ??
+    payload?.data?.errorCode ??
+    payload?.data?.code ??
+    ''
+  );
+};
+
+const toContent = (
+  comment: Extract<ConceptNoteComment, { status: 'READY' }>
+) => ({
+  summary: comment.summary,
+  strengths: comment.strengths.map((body, index) => ({
+    id: `strength-${index}`,
+    body,
+  })),
+  improvements: comment.improvements.map((body, index) => ({
+    id: `improvement-${index}`,
+    body,
+  })),
+  references: comment.references.map((body, index) => ({
+    id: `reference-${index}`,
+    body,
+  })),
+});
+
+const toAccess = (comment: ConceptNoteComment): ConceptNoteCommentAccess => ({
+  remaining: comment.remaining,
+  limit: comment.limit,
+  periodLabel:
+    comment.period === 'ACCOUNT_FIRST_NOTE' ? '무료 첫 노트' : '오늘',
+});
+
+export const conceptNoteCommentErrorState = (
+  error: unknown,
+  access?: ConceptNoteCommentAccess
+): ConceptNoteCommentViewState => {
+  switch (errorCode(error)) {
+    case 'CONCEPT_NOTE_COMMENT_PROVIDER_FAILED':
+      return {
+        status: 'error',
+        message: 'AI 코멘트를 만들지 못했어요',
+        retryAllowed: true,
+        access,
+      };
+    case 'CONCEPT_NOTE_COMMENT_IN_PROGRESS':
+      return {
+        status: 'unavailable',
+        message: 'AI가 이 판을 읽고 있어요. 잠시 뒤 다시 열어 주세요',
+        access,
+      };
+    case 'CONCEPT_NOTE_COMMENT_DAILY_LIMIT':
+      return {
+        status: 'unavailable',
+        message:
+          '오늘 AI 코멘트 3번을 다 썼어요. 이 판은 선생님이 먼저 봐요',
+        access,
+      };
+    case 'CONCEPT_NOTE_COMMENT_FREE_NOT_ELIGIBLE':
+      return {
+        status: 'unavailable',
+        message:
+          '무료 AI 의견은 첫 개념노트 첫 판에서 한 번만 받을 수 있어요',
+        access,
+      };
+    case 'CONCEPT_NOTE_COMMENT_MEDIA_UNAVAILABLE':
+      return {
+        status: 'unavailable',
+        message: 'AI가 읽을 수 있는 노트 이미지가 없어요',
+        access,
+      };
+    case 'CONCEPT_NOTE_COMMENT_FREE_MONTHLY_BUDGET_EXHAUSTED':
+      return {
+        status: 'unavailable',
+        message: '이번 달 무료 AI 코멘트를 모두 사용했어요. 다음 달에 다시 요청해 주세요',
+        access,
+      };
+    case 'CONCEPT_NOTE_COMMENT_PROGRAM_MONTHLY_BUDGET_EXHAUSTED':
+      return {
+        status: 'unavailable',
+        message:
+          '이번 달 프로그램 AI 코멘트를 모두 사용했어요. 이 판은 선생님이 먼저 봐요',
+        access,
+      };
+    default:
+      return {
+        status: 'unavailable',
+        message: 'AI 코멘트를 불러오지 못했어요',
+        access,
+      };
+  }
+};
+
+const toViewState = (
+  comment: ConceptNoteComment
+): ConceptNoteCommentViewState => {
+  const access = toAccess(comment);
+  if (comment.status === 'READY') {
+    return { status: 'ready', content: toContent(comment), access };
+  }
+  if (comment.status === 'IN_PROGRESS') {
+    return {
+      status: 'in-progress',
+      message: 'AI가 이 판을 읽고 있어요. 자동으로 새로고침하지 않아요',
+      access,
+    };
+  }
+  if (comment.retryAllowed) {
+    return {
+      status: 'not-generated',
+      message: '저장한 이 판에 AI 코멘트를 요청할 수 있어요',
+      access,
+    };
+  }
+  return {
+    status: 'unavailable',
+    message:
+      comment.budgetPool === 'PROGRAM'
+        ? '오늘 AI 코멘트를 모두 사용했어요. 이 판은 선생님이 먼저 봐요'
+        : '무료 AI 의견은 첫 개념노트 첫 판에서 한 번만 받을 수 있어요',
+    access,
+  };
+};
+
+export type ConceptNoteCommentContainerProps = {
+  pageId: number;
+  versionId: number;
+  onPageSelect?: (pageNumber: number) => void;
+};
+
+export const ConceptNoteCommentContainer = ({
+  pageId,
+  versionId,
+  onPageSelect,
+}: ConceptNoteCommentContainerProps) => {
+  const comment = useConceptNoteComment(pageId, versionId);
+  const generate = useGenerateConceptNoteComment();
+  const access = comment.data ? toAccess(comment.data) : undefined;
+
+  const state: ConceptNoteCommentViewState = generate.isPending
+    ? { status: 'loading', access }
+    : generate.isError
+      ? conceptNoteCommentErrorState(generate.error, access)
+      : comment.data
+        ? toViewState(comment.data)
+        : comment.isPending
+          ? { status: 'loading' }
+          : conceptNoteCommentErrorState(comment.error);
+
+  return (
+    <ConceptNoteCommentPanel
+      state={state}
+      onPageSelect={onPageSelect}
+      onRequest={
+        state.status === 'not-generated'
+          ? () => generate.mutate({ pageId, versionId })
+          : undefined
+      }
+      onRetry={
+        state.status === 'error' && state.retryAllowed
+          ? () => generate.mutate({ pageId, versionId })
+          : undefined
+      }
+    />
+  );
+};

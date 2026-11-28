@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -15,6 +16,7 @@ import {
   solutionNoteRepository,
 } from '@/entities/solution-note';
 import { reviewRepository } from '@/entities/wrong-answer';
+import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
@@ -39,9 +41,8 @@ import {
   useSolutionExplanationQuery,
   useSolutionNoteDetailQuery,
 } from '../hooks/use-solution-note';
-import { StuckReasonChips } from './stuck-reason-chips';
 import { ConditionComingSoon } from './condition-coming-soon';
-import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { StuckReasonChips } from './stuck-reason-chips';
 
 type SolutionNoteViewProps = { solutionNoteId: number };
 
@@ -441,57 +442,70 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           {formatSubmittedAt(detail.versions[0]?.createdAt)}
         </span>
         <Labels detail={detail} />
+        <Button
+          asChild
+          variant="outlined"
+          size="small"
+        >
+          <Link
+            href={`/community/notes/new?sourceType=SOLUTION_NOTE&sourceId=${solutionNoteId}`}
+          >
+            익명 공개
+          </Link>
+        </Button>
       </header>
       <EditShell challengeId={detail.challengeId ?? undefined}>
         <div className="gap-block-gap flex flex-col">
           <ProblemBand challengeId={detail.challengeId} />
           <div className="gap-section-gap grid min-w-0 lg:grid-cols-2">
-        <section
-          aria-label="내 풀이"
-          className="border-line-line1 rounded-card flex min-w-0 flex-col border bg-white"
-        >
-          <header className="border-line-line1 p-card-pad flex flex-wrap items-center gap-2 border-b">
-            <h2 className="font-headline2-heading text-text-main">내 풀이</h2>
-            <span className="font-label-normal text-text-sub1">고치기</span>
-            {fixing && (
-              <span className="rounded-pill font-caption-heading min-h-badge-min bg-gray-1 text-text-main inline-flex items-center px-3">
-                수정 가능
-              </span>
-            )}
-            {diffCount > 0 && (
-              <span
-                className="font-caption-heading text-orange-10 border-orange-9 rounded-pill ml-auto border px-3 py-1"
-                data-testid="diff-count"
-              >
-                다른 곳 {diffCount}
-              </span>
-            )}
-          </header>
-          <div className="p-card-pad">
-            {fixing ? (
-              <SolutionDrawingPad
-                persistKey={padKey}
-                onStrokesChange={setStrokes}
-              />
-            ) : latest?.pngUrl ? (
-              <span className="relative block min-h-96 w-full overflow-hidden bg-white">
-                <Image
-                  src={latest.pngUrl}
-                  alt="제출한 풀이"
-                  width={1024}
-                  height={1400}
-                  unoptimized
-                  className="h-auto w-full"
-                />
-              </span>
-            ) : (
-              <p className="font-body2-normal text-text-sub1">
-                풀이 그림이 없어요.
-              </p>
-            )}
-          </div>
-        </section>
-        <ExplanationPane solutionNoteId={solutionNoteId} />
+            <section
+              aria-label="내 풀이"
+              className="border-line-line1 rounded-card flex min-w-0 flex-col border bg-white"
+            >
+              <header className="border-line-line1 p-card-pad flex flex-wrap items-center gap-2 border-b">
+                <h2 className="font-headline2-heading text-text-main">
+                  내 풀이
+                </h2>
+                <span className="font-label-normal text-text-sub1">고치기</span>
+                {fixing && (
+                  <span className="rounded-pill font-caption-heading min-h-badge-min bg-gray-1 text-text-main inline-flex items-center px-3">
+                    수정 가능
+                  </span>
+                )}
+                {diffCount > 0 && (
+                  <span
+                    className="font-caption-heading text-orange-10 border-orange-9 rounded-pill ml-auto border px-3 py-1"
+                    data-testid="diff-count"
+                  >
+                    다른 곳 {diffCount}
+                  </span>
+                )}
+              </header>
+              <div className="p-card-pad">
+                {fixing ? (
+                  <SolutionDrawingPad
+                    persistKey={padKey}
+                    onStrokesChange={setStrokes}
+                  />
+                ) : latest?.pngUrl ? (
+                  <span className="relative block min-h-96 w-full overflow-hidden bg-white">
+                    <Image
+                      src={latest.pngUrl}
+                      alt="제출한 풀이"
+                      width={1024}
+                      height={1400}
+                      unoptimized
+                      className="h-auto w-full"
+                    />
+                  </span>
+                ) : (
+                  <p className="font-body2-normal text-text-sub1">
+                    풀이 그림이 없어요.
+                  </p>
+                )}
+              </div>
+            </section>
+            <ExplanationPane solutionNoteId={solutionNoteId} />
           </div>
           <ConditionComingSoon />
         </div>

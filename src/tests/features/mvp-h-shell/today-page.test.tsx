@@ -16,7 +16,17 @@ vi.mock('@/shared/api', () => ({
   api: { private: { get: mocks.get } },
 }));
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
-  useReceivedMessagesQuery: () => ({ data: [] }),
+  useReceivedMessagesQuery: () => ({
+    data: [
+      {
+        id: 1,
+        roomId: 7,
+        templateCode: 'CUSTOM',
+        body: '선생님이 보낸 다음 할 일',
+        regDate: '2026-11-28T07:00:00',
+      },
+    ],
+  }),
 }));
 vi.mock('@/features/dashboard/hooks', () => ({
   useStudentTodosQuery: () => ({
@@ -83,8 +93,12 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
     expect(week).toHaveClass('min-h-touch-min');
     await user.click(week);
     expect(screen.getByText('이번 주 시간표 화면')).toBeVisible();
+    expect(screen.getByText('선생님이 보낸 다음 할 일')).toBeVisible();
+    expect(screen.getByTestId('weekly-retro')).toBeVisible();
     await user.click(screen.getByRole('tab', { name: '연간' }));
     expect(screen.getByText('연간 일정 화면')).toBeVisible();
+    expect(screen.getByText('선생님이 보낸 다음 할 일')).toBeVisible();
+    expect(screen.getByTestId('weekly-retro')).toBeVisible();
   });
 
   it('T-SCH-5 서버 기본 범위가 WEEK면 이번 주 탭을 첫 화면으로 연다', async () => {

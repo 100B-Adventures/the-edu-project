@@ -3,6 +3,7 @@ import {
   ChartNoAxesCombined,
   GraduationCap,
   type LucideIcon,
+  MessagesSquare,
   NotebookPen,
   School,
   Sparkles,
@@ -23,6 +24,7 @@ const ICONS: Record<NavIconName, LucideIcon> = {
   students: Users,
   lesson: NotebookPen,
   best: Trophy,
+  community: MessagesSquare,
   my: UserRound,
   more: Sparkles,
 };

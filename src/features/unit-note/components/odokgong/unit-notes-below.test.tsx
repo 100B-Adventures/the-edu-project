@@ -1,0 +1,106 @@
+import { renderWithProviders } from '@/tests/utils';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { UnitNotesBelow } from './unit-notes-below';
+
+vi.mock('@/entities/solution-note', () => ({
+  solutionNoteKeys: { byNode: (nodeId: number) => ['solution-note', nodeId] },
+  solutionNoteRepository: {
+    getHistoryByNode: vi.fn().mockResolvedValue({ items: [] }),
+  },
+}));
+
+vi.mock('@/entities/unit-note', () => ({
+  repository: {
+    getVersions: vi.fn().mockResolvedValue([
+      { id: 930050, versionNo: 1 },
+      { id: 930051, versionNo: 2 },
+    ]),
+  },
+}));
+
+vi.mock('@/features/concept-note-comment', () => ({
+  ConceptNoteCommentContainer: (props: Record<string, number>) => (
+    <div data-testid="concept-note-comment-props">{JSON.stringify(props)}</div>
+  ),
+}));
+
+vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useUnitNoteDetailQuery: () => ({
+    data: {
+      nodes: [{ nodeId: 12, displayName: '지수' }],
+      detail: {
+        pages: [
+          {
+            pageId: 91,
+            versionId: null,
+            position: 1,
+            viewUrl: null,
+            createdAt: null,
+          },
+        ],
+      },
+    },
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}));
+
+vi.mock('../unit-note-editor', () => ({
+  UnitNoteEditor: (props: {
+    nodeId: number;
+    displayName: string;
+    nextPageNumber: number;
+  }) => <div data-testid="unit-note-editor-props">{JSON.stringify(props)}</div>,
+}));
+
+describe('S10 선택한 단원 첫 노트 작성', () => {
+  it('S10-5 실제 선택 페이지를 개념 후보 확인 경로와 편집기에 전달한다', async () => {
+    HTMLElement.prototype.hasPointerCapture = vi.fn(() => false);
+    HTMLElement.prototype.setPointerCapture = vi.fn();
+    HTMLElement.prototype.releasePointerCapture = vi.fn();
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+
+    const user = userEvent.setup();
+    renderWithProviders(<UnitNotesBelow nodeId={12} />);
+
+    expect(
+      await screen.findByTestId('unit-note-editor-props')
+    ).toHaveTextContent(
+      '{"nodeId":12,"displayName":"지수","nextPageNumber":2}'
+    );
+    expect(
+      screen.getByRole('link', { name: '개념 후보 확인' })
+    ).toHaveAttribute('href', '/learning/keyword-map?pageId=91');
+    expect(
+      screen.getByRole('link', { name: '이 페이지에 새 판 쓰기' })
+    ).toHaveAttribute(
+      'href',
+      '/dashboard/student/unit-notes/12/write?pageId=91'
+    );
+    expect(
+      screen.getByRole('link', { name: '이 개념노트 익명 공개' })
+    ).toHaveAttribute(
+      'href',
+      '/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=91'
+    );
+
+    await user.click(
+      await screen.findByRole('combobox', { name: '91번 페이지 판 선택' })
+    );
+    await user.click(screen.getByRole('option', { name: '2판' }));
+
+    expect(
+      screen.getByRole('link', { name: '선택한 판 개념 후보 확인' })
+    ).toHaveAttribute(
+      'href',
+      '/learning/keyword-map?pageId=91&versionId=930051'
+    );
+    expect(screen.getByTestId('concept-note-comment-props')).toHaveTextContent(
+      '{"pageId":91,"versionId":930051}'
+    );
+  });
+});

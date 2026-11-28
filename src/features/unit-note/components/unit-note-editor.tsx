@@ -2,13 +2,17 @@
 
 import { ChangeEvent, useRef, useState } from 'react';
 
-import { repository } from '@/entities/unit-note';
+import Link from 'next/link';
+
+import { type UnitNoteLibrary, repository } from '@/entities/unit-note';
+import { ConceptNoteCommentContainer } from '@/features/concept-note-comment';
 import {
   SolutionDrawingPad,
   type Stroke,
   useDrawingUpload,
 } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui';
+import { PRIVATE } from '@/shared/constants';
 import {
   FileImage,
   FileText,
@@ -77,17 +81,40 @@ export const UnitNoteEditor = ({
 }: UnitNoteEditorProps) => {
   const [mode, setMode] = useState<'PEN' | 'UPLOAD'>(initialMode);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [drawingResetVersion, setDrawingResetVersion] = useState(0);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedPages, setSavedPages] = useState<
+    Array<{ pageId: number; versionId: number }>
+  >([]);
   const [uploadRows, setUploadRows] = useState<UploadRow[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
   const appendMutation = useAppendUnitNotePages(nodeId);
 
+  const rememberSavedPages = (library: UnitNoteLibrary) => {
+    const actualNewPages = (library.detail?.pages ?? []).filter(
+      (page): page is typeof page & { versionId: number } =>
+        page.versionId !== null
+    );
+
+    setSavedPages(
+      actualNewPages.map(({ pageId, versionId }) => ({ pageId, versionId }))
+    );
+  };
+
   const saveDrawing = async () => {
-    const uploaded = await drawingUpload.uploadDrawingAsync(strokes);
-    await appendMutation.mutateAsync({
-      pages: [{ source: 'PEN', mediaId: uploaded.mediaId, cover: false }],
-    });
-    setStrokes([]);
+    setSaveError(null);
+    try {
+      const uploaded = await drawingUpload.uploadDrawingAsync(strokes);
+      const library = await appendMutation.mutateAsync({
+        pages: [{ source: 'PEN', mediaId: uploaded.mediaId, cover: false }],
+      });
+      rememberSavedPages(library);
+      setStrokes([]);
+      setDrawingResetVersion((version) => version + 1);
+    } catch {
+      setSaveError('페이지를 저장하지 못했어요.');
+    }
   };
 
   const updateRow = (id: string, patch: Partial<UploadRow>) => {
@@ -103,9 +130,10 @@ export const UnitNoteEditor = ({
         ? { mediaId: row.mediaId }
         : await repository.uploadPageFile(row.file);
       updateRow(row.id, { mediaId: uploaded.mediaId });
-      await appendMutation.mutateAsync({
+      const library = await appendMutation.mutateAsync({
         pages: [{ source: 'UPLOAD', mediaId: uploaded.mediaId, cover: false }],
       });
+      rememberSavedPages(library);
       updateRow(row.id, { status: 'SAVED', mediaId: uploaded.mediaId });
     } catch (error) {
       updateRow(row.id, {
@@ -141,13 +169,14 @@ export const UnitNoteEditor = ({
     if (successfulRows.length === 0) return;
 
     try {
-      await appendMutation.mutateAsync({
+      const library = await appendMutation.mutateAsync({
         pages: successfulRows.map((row) => ({
           source: 'UPLOAD',
           mediaId: row.mediaId,
           cover: false,
         })),
       });
+      rememberSavedPages(library);
       successfulRows.forEach((row) =>
         updateRow(row.id, { status: 'SAVED', mediaId: row.mediaId })
       );
@@ -255,6 +284,7 @@ export const UnitNoteEditor = ({
             key={nodeId}
             height={280}
             persistKey={`unit-note:${nodeId}`}
+            resetVersion={drawingResetVersion}
             onStrokesChange={setStrokes}
           />
           <Button
@@ -275,6 +305,15 @@ export const UnitNoteEditor = ({
             )}
             이 페이지를 책에 꽂기
           </Button>
+          {saveError && (
+            <p
+              className="border-red-3 bg-red-1 text-red-10 font-caption-heading mt-3 rounded-lg border px-3 py-2"
+              role="alert"
+              data-testid="unit-note-save-error"
+            >
+              {saveError} 필기는 그대로 남아 있어요. 다시 저장해 주세요.
+            </p>
+          )}
         </div>
       ) : (
         <div className="mt-5">
@@ -371,6 +410,51 @@ export const UnitNoteEditor = ({
               })}
             </div>
           )}
+        </div>
+      )}
+      {savedPages.length > 0 && (
+        <div
+          className="border-green-3 bg-green-1 mt-4 flex flex-col gap-2 rounded-lg border px-3 py-3"
+          data-testid="unit-note-keyword-map-links"
+        >
+          <p className="font-caption-heading text-gray-10">
+            저장된 실제 페이지에서 개념 후보를 확인할 수 있어요.
+          </p>
+          {savedPages.map(({ pageId, versionId }) => (
+            <div
+              key={pageId}
+              className="gap-inline-gap flex flex-wrap"
+            >
+              <Link
+                className="text-orange-8 min-h-11 w-fit py-3 text-xs font-bold underline"
+                href={`/learning/keyword-map?pageId=${pageId}`}
+              >
+                {pageId}번 페이지 개념 후보 확인
+              </Link>
+              <Link
+                className="text-orange-8 min-h-11 w-fit py-3 text-xs font-bold underline"
+                href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId)}
+              >
+                {pageId}번 페이지에 새 판 쓰기
+              </Link>
+              <Link
+                className="text-orange-8 min-h-11 w-fit py-3 text-xs font-bold underline"
+                href={`/learning/keyword-map?pageId=${pageId}&versionId=${versionId}`}
+              >
+                {pageId}번 첫 판 개념 후보 확인
+              </Link>
+              <Link
+                className="text-orange-8 min-h-11 w-fit py-3 text-xs font-bold underline"
+                href={`/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=${pageId}`}
+              >
+                {pageId}번 개념노트 익명 공개
+              </Link>
+              <ConceptNoteCommentContainer
+                pageId={pageId}
+                versionId={versionId}
+              />
+            </div>
+          ))}
         </div>
       )}
     </section>

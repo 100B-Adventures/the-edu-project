@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 
-import type { YearEventInput } from '@/features/schedule/api/schedule-api';
+import type {
+  YearEvent,
+  YearEventInput,
+} from '@/features/schedule/api/schedule-api';
 import {
   useYearEventMutations,
   useYearEventsQuery,
@@ -12,19 +15,49 @@ import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 
 export const YearSchedule = () => {
-  const year = new Date().getFullYear();
+  const today = new Date();
+  const year = today.getFullYear();
+  const todayDate = `${year}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const query = useYearEventsQuery(`${year}-01-01`, `${year}-12-31`);
   const mutations = useYearEventMutations();
   const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState<YearEventInput | null>(null);
   const [draft, setDraft] = useState<YearEventInput>({
     kind: 'EXAM',
     title: '',
-    startsOn: `${year}-11-26`,
+    startsOn: todayDate,
     endsOn: null,
     targetGrade: null,
   });
-  const today = new Date();
   const months = Array.from({ length: 12 }, (_, index) => index + 1);
+
+  const startEditing = (event: YearEvent) => {
+    setEditingId(event.id);
+    setEditDraft({
+      kind: event.kind,
+      title: event.title,
+      startsOn: event.startsOn,
+      endsOn: event.endsOn,
+      targetGrade: event.targetGrade,
+    });
+  };
+
+  const saveEdit = () => {
+    if (editingId === null || !editDraft?.title.trim()) return;
+    mutations.update.mutate(
+      {
+        id: editingId,
+        input: { ...editDraft, title: editDraft.title.trim() },
+      },
+      {
+        onSuccess: () => {
+          setEditingId(null);
+          setEditDraft(null);
+        },
+      }
+    );
+  };
 
   return (
     <section
@@ -101,23 +134,76 @@ export const YearSchedule = () => {
                     {events.map((event) => (
                       <li
                         key={event.id}
-                        className="flex items-center justify-between"
+                        className="gap-content-gap flex items-center justify-between"
                       >
-                        <div>
-                          <b className="font-body1-heading text-gray-12">
-                            {event.title}
-                          </b>
-                          <p className="font-body2-normal text-gray-9">
-                            {event.startsOn}
-                            {event.endsOn ? ` ~ ${event.endsOn}` : ''}
-                          </p>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          onClick={() => mutations.remove.mutate(event.id)}
-                        >
-                          삭제
-                        </Button>
+                        {editingId === event.id && editDraft ? (
+                          <div className="gap-inline-gap shell:flex-row flex w-full flex-col">
+                            <Input
+                              value={editDraft.title}
+                              onChange={(changeEvent) =>
+                                setEditDraft({
+                                  ...editDraft,
+                                  title: changeEvent.target.value,
+                                })
+                              }
+                              aria-label="일정 제목 수정"
+                            />
+                            <Input
+                              type="date"
+                              value={editDraft.startsOn}
+                              onChange={(changeEvent) =>
+                                setEditDraft({
+                                  ...editDraft,
+                                  startsOn: changeEvent.target.value,
+                                })
+                              }
+                              aria-label="시작일 수정"
+                            />
+                            <Button
+                              onClick={saveEdit}
+                              disabled={mutations.update.isPending}
+                            >
+                              수정 저장
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              onClick={() => {
+                                setEditingId(null);
+                                setEditDraft(null);
+                              }}
+                            >
+                              취소
+                            </Button>
+                          </div>
+                        ) : (
+                          <>
+                            <div>
+                              <b className="font-body1-heading text-gray-12">
+                                {event.title}
+                              </b>
+                              <p className="font-body2-normal text-gray-9">
+                                {event.startsOn}
+                                {event.endsOn ? ` ~ ${event.endsOn}` : ''}
+                              </p>
+                            </div>
+                            <div className="gap-inline-gap flex">
+                              <Button
+                                variant="ghost"
+                                onClick={() => startEditing(event)}
+                              >
+                                수정
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                onClick={() =>
+                                  mutations.remove.mutate(event.id)
+                                }
+                              >
+                                삭제
+                              </Button>
+                            </div>
+                          </>
+                        )}
                       </li>
                     ))}
                   </ul>

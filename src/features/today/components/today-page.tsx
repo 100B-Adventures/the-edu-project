@@ -84,9 +84,9 @@ export const TodayPage = () => {
           onChange={(id) => setTab(id as TodayTab)}
         />
       )}
+      <ReceivedList items={messagesQuery.data ?? []} />
       {tab === 'today' && (
         <>
-          <ReceivedList items={messagesQuery.data ?? []} />
           <ScreenState
             status={status}
             error={{ onRetry: () => todosQuery.refetch() }}
@@ -122,11 +122,11 @@ export const TodayPage = () => {
               </div>
             )}
           </ScreenState>
-          <WeeklyRetroCard />
         </>
       )}
       {tab === 'week' && <WeekSchedule />}
       {tab === 'year' && <YearSchedule />}
+      <WeeklyRetroCard />
     </div>
   );
 };

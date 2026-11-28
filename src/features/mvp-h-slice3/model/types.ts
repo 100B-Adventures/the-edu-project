@@ -6,12 +6,59 @@ export type LevelSession = {
   answers: Record<number, string>;
 };
 
+export type LevelStartInput = {
+  privacyConsent: boolean;
+  aiConsent: boolean;
+  schoolLevel: string;
+  currentGrade: string;
+  goal: string;
+  worry: string;
+};
+
+export type LevelProblem = {
+  problemSetId: number;
+  problemRef: string;
+  prompt: string;
+  imageUrl: string | null;
+  choices: string[];
+  point: number;
+  submittedAnswer: string | null;
+  handwritingMediaId: number | null;
+};
+
+export type LevelProblems = {
+  testId: number;
+  currentStep: number;
+  status: string;
+  problems: LevelProblem[];
+};
+
+export type LevelAnswerDraft = {
+  selectedAnswer: string;
+  elapsedSeconds: number;
+  handwritingMediaId: number | null;
+};
+
+export type LevelUploadState =
+  | { status: 'idle' }
+  | { status: 'uploading'; fileName: string }
+  | { status: 'saved'; fileName: string; mediaId: number }
+  | { status: 'failed'; fileName: string; message: string };
+
 export type LevelResult = {
   testId: number;
   resultCode: string;
   summary: string;
   status: string;
   benefitKind: 'NONE' | string;
+  disclaimer: string;
+  report: {
+    totalScore: number;
+    gauge: Array<{ name: string; score: number }>;
+    sections: Array<{ name: string; score: number; comment: string }>;
+    styleComment: string;
+    disclaimer: string;
+  } | null;
 };
 
 export type Ebook = {
@@ -70,6 +117,52 @@ export type FeedItem = {
   preview: string;
   cheers: number;
   best: boolean;
+  noteKind: 'CONCEPT' | 'SOLUTION' | null;
+  source: {
+    type: 'UNIT_NOTE_PAGE' | 'SOLUTION_NOTE';
+    id: number;
+  } | null;
+  redactedImageUrl: string | null;
+};
+
+export type CommunityTab = 'NOTE' | 'VIDEO' | 'ARTICLE' | 'DECLARATION';
+
+export type NoteKindFilter = 'ALL' | 'CONCEPT' | 'SOLUTION';
+
+export type PublicNoteSourceType = 'UNIT_NOTE_PAGE' | 'SOLUTION_NOTE';
+
+export type PublicNoteSourceImage = {
+  sourceType: PublicNoteSourceType;
+  sourceId: number;
+  sourceVersionNo: number;
+  handwritingAssetId: number;
+  sourceImageId: string;
+  sourceWidth: number;
+  sourceHeight: number;
+  privateSourceImageUrl: string;
+};
+
+export type PublicNoteRectangle = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type PublicNotePublishInput = {
+  sourceType: PublicNoteSourceType;
+  sourceId: number;
+  sourceVersionNo: number;
+  sourceImageId: string;
+  sourceWidth: number;
+  sourceHeight: number;
+  rectangles: PublicNoteRectangle[];
+  publicConsent: true;
+};
+
+export type PublishPublicNoteReceipt = {
+  id: number;
+  status: 'PENDING' | 'PUBLISHED';
 };
 
 export type Declaration = {

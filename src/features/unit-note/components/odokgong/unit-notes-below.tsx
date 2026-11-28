@@ -1,17 +1,93 @@
 'use client';
 
+import { useState } from 'react';
+
 import Link from 'next/link';
 
 import {
   solutionNoteKeys,
   solutionNoteRepository,
 } from '@/entities/solution-note';
+import { repository } from '@/entities/unit-note';
 import { monthDayLabel } from '@/features/app-shell/model/format';
+import { ConceptNoteCommentContainer } from '@/features/concept-note-comment';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { NoteCard } from '@/shared/components/note-card/note-card';
 import { ScreenState } from '@/shared/components/screen-state';
+import { Select } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { useQuery } from '@tanstack/react-query';
+
+import { UnitNoteEditor } from '../unit-note-editor';
+
+const UnitNoteVersionCaller = ({
+  pageId,
+  initialVersionId,
+}: {
+  pageId: number;
+  initialVersionId: number | null;
+}) => {
+  const [selectedVersionId, setSelectedVersionId] = useState(
+    initialVersionId?.toString() ?? ''
+  );
+  const versions = useQuery({
+    queryKey: ['unit-note-versions', pageId],
+    queryFn: () => repository.getVersions(pageId),
+  });
+  const selectedVersion = versions.data?.find(
+    (version) => version.id.toString() === selectedVersionId
+  );
+
+  if (versions.isPending) {
+    return <p className="font-caption-normal text-gray-8">판 불러오는 중</p>;
+  }
+
+  if (versions.isError) {
+    return (
+      <p className="font-caption-normal text-system-warning">
+        저장된 판을 불러오지 못했어요
+      </p>
+    );
+  }
+
+  return (
+    <div className="gap-inline-gap mt-2 flex flex-col">
+      <Select
+        value={selectedVersionId}
+        onValueChange={setSelectedVersionId}
+      >
+        <Select.Trigger
+          aria-label={`${pageId}번 페이지 판 선택`}
+          placeholder="판 선택"
+        />
+        <Select.Content>
+          {versions.data.map((version) => (
+            <Select.Option
+              key={version.id}
+              value={version.id.toString()}
+            >
+              {version.versionNo}판
+            </Select.Option>
+          ))}
+        </Select.Content>
+      </Select>
+      {selectedVersion && (
+        <>
+          <Link
+            className="text-orange-8 inline-flex min-h-11 items-center text-xs font-bold underline"
+            href={`/learning/keyword-map?pageId=${pageId}&versionId=${selectedVersion.id}`}
+          >
+            선택한 판 개념 후보 확인
+          </Link>
+          <ConceptNoteCommentContainer
+            pageId={pageId}
+            versionId={selectedVersion.id}
+          />
+        </>
+      )}
+    </div>
+  );
+};
 
 /** 고른 단원 아래에 그 단원의 개념노트와 풀이노트를 같이 보인다(AC-68a). */
 export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
@@ -22,6 +98,7 @@ export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
   });
   const pages = detailQuery.data?.detail?.pages ?? [];
   const solutions = solutionsQuery.data?.items ?? [];
+  const node = detailQuery.data?.nodes.find((item) => item.nodeId === nodeId);
 
   return (
     <section
@@ -51,6 +128,28 @@ export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
                 updatedLabel={monthDayLabel(page.createdAt) || null}
                 href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}
               />
+              <Link
+                className="text-orange-8 mt-1 inline-flex min-h-11 items-center text-xs font-bold underline"
+                href={`/learning/keyword-map?pageId=${page.pageId}`}
+              >
+                개념 후보 확인
+              </Link>
+              <Link
+                className="text-orange-8 inline-flex min-h-11 items-center text-xs font-bold underline"
+                href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, page.pageId)}
+              >
+                이 페이지에 새 판 쓰기
+              </Link>
+              <Link
+                className="text-orange-8 inline-flex min-h-11 items-center text-xs font-bold underline"
+                href={`/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=${page.pageId}`}
+              >
+                이 개념노트 익명 공개
+              </Link>
+              <UnitNoteVersionCaller
+                pageId={page.pageId}
+                initialVersionId={page.versionId}
+              />
             </li>
           ))}
         </ul>
@@ -68,9 +167,22 @@ export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
                   updatedLabel={monthDayLabel(item.submittedAt) || null}
                 />
               </Link>
+              <Link
+                className="text-orange-8 mt-1 inline-flex min-h-11 items-center text-xs font-bold underline"
+                href={`/community/notes/new?sourceType=SOLUTION_NOTE&sourceId=${item.solutionNoteId}`}
+              >
+                이 풀이노트 익명 공개
+              </Link>
             </li>
           ))}
         </ul>
+        {node && (
+          <UnitNoteEditor
+            nodeId={nodeId}
+            displayName={node.displayName}
+            nextPageNumber={pages.length + 1}
+          />
+        )}
       </ScreenState>
     </section>
   );

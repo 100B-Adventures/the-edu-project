@@ -7,8 +7,8 @@ export const SHELL_CAPABILITIES = {
   schedule: true,
   pins: true,
   program: true,
-  // Level source candidate is a separate tree. Keep the entry closed until it lands.
-  levelTest: false,
+  // S5/S6 source candidate lands with its backend contract. Stage stays unchanged until the parent lands both trees.
+  levelTest: true,
   ebookLibrary: true,
   bestNotes: true,
   declarations: true,

@@ -102,6 +102,13 @@ async function handleRequest(
     requestHeaders['Idempotency-Key'] = idempotencyKey;
   }
 
+  // 비회원 레벨 테스트 소유권은 숫자 testId와 이 헤더의 쌍으로 검증한다.
+  // BFF에서 누락하면 브라우저가 보낸 토큰이 백엔드에 닿지 않아 모든 재개·답안·업로드가 404가 된다.
+  const levelGuestToken = headers.get('X-Guest-Token');
+  if (levelGuestToken) {
+    requestHeaders['X-Guest-Token'] = levelGuestToken;
+  }
+
   // 요청 본문 처리
   let requestBody: string | undefined;
   if (

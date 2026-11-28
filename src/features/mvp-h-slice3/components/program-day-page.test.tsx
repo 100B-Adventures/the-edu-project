@@ -10,11 +10,23 @@ const mocks = vi.hoisted(() => ({
   programDays: vi.fn(),
   useBufferCoupon: vi.fn(),
   submitProgramDay: vi.fn(),
+  getLearningContext: vi.fn(),
+  getLearningTarget: vi.fn(),
 }));
 
 vi.mock('../api/slice3.repository', () => ({
   slice3Repository: mocks,
 }));
+
+vi.mock(
+  '@/features/mvp-h-program/api/program-day-learning.repository',
+  () => ({
+    programDayLearningRepository: {
+      getLearningContext: mocks.getLearningContext,
+      getLearningTarget: mocks.getLearningTarget,
+    },
+  })
+);
 
 describe('MVP-H 조각 3 58일 진행일', () => {
   beforeEach(() => {
@@ -72,6 +84,16 @@ describe('MVP-H 조각 3 58일 진행일', () => {
       },
     ]);
     mocks.useBufferCoupon.mockResolvedValue(undefined);
+    mocks.getLearningContext.mockResolvedValue({
+      courseId: 9,
+      studyRoomId: 31,
+    });
+    mocks.getLearningTarget.mockResolvedValue({
+      courseId: 9,
+      studyRoomId: 31,
+      lessonId: 170,
+      lessonTitle: '17일차 함수 복습',
+    });
     mocks.submitProgramDay.mockResolvedValue({
       dayNo: 17,
       title: '17일차',
@@ -147,5 +169,161 @@ describe('MVP-H 조각 3 58일 진행일', () => {
   test('T-P58-1 과제 키별 자동 집계 상태를 화면에 보인다', async () => {
     renderWithProviders(<ProgramDayPage dayNo={17} />);
     expect(await screen.findByText('할 일 · 오늘 풀이 기록')).toBeVisible();
+  });
+
+  test('T-P58-4 열린 영상 버튼은 실제 코스 차시로 이동한다', async () => {
+    mocks.programDay.mockResolvedValue({
+      dayNo: 17,
+      title: '17일차',
+      status: 'SUBMITTED',
+      videoUnlocked: true,
+      submitted: true,
+      referenceAnchors: ['교재 쪽: 42쪽'],
+      date: '2026-11-22',
+      assignments: [
+        {
+          assignmentKey: 'LESSON:170',
+          type: 'LESSON',
+          challengeId: null,
+          lessonId: 170,
+          status: 'TODO',
+        },
+      ],
+      done: false,
+    });
+
+    renderWithProviders(<ProgramDayPage dayNo={17} />);
+
+    expect(await screen.findByRole('link', { name: '영상 이어 보기' }))
+      .toHaveAttribute('href', '/courses/9/learn?lesson=170');
+    expect(
+      screen.getByRole('link', { name: '과제 제출·피드백 확인' })
+    ).toHaveAttribute('href', '/study-rooms/31/homework');
+    expect(screen.getByText('오늘 학습 대상 · 17일차 함수 복습')).toBeVisible();
+    expect(mocks.getLearningTarget).toHaveBeenCalledWith(17);
+  });
+
+  test('E-P58D-1 영상 차시 해석 실패에도 과제 링크를 유지하고 재시도한다', async () => {
+    mocks.getLearningTarget.mockResolvedValueOnce({
+      courseId: 9,
+      studyRoomId: 31,
+      lessonId: null,
+      lessonTitle: null,
+    });
+    mocks.programDay.mockResolvedValue({
+      dayNo: 17,
+      title: '17일차',
+      status: 'SUBMITTED',
+      videoUnlocked: true,
+      submitted: true,
+      referenceAnchors: ['프린트 번호: A-17'],
+      date: '2026-11-22',
+      assignments: [
+        {
+          assignmentKey: 'LESSON:170',
+          type: 'LESSON',
+          challengeId: null,
+          lessonId: 170,
+          status: 'TODO',
+        },
+      ],
+      done: false,
+    });
+
+    renderWithProviders(<ProgramDayPage dayNo={17} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '영상 연결을 불러오지 못했어요. 풀이 기록은 저장되어 있어요.'
+    );
+    expect(
+      screen.getByRole('link', { name: '과제 제출·피드백 확인' })
+    ).toHaveAttribute('href', '/study-rooms/31/homework');
+    expect(
+      screen.getByRole('button', { name: '영상 이어 보기' })
+    ).toBeDisabled();
+    expect(screen.getByText('참고 · 프린트 번호: A-17')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: '영상 다시 연결' }));
+
+    await waitFor(() => expect(mocks.getLearningTarget).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole('link', { name: '영상 이어 보기' }))
+      .toHaveAttribute('href', '/courses/9/learn?lesson=170');
+    expect(
+      screen.getByRole('link', { name: '과제 제출·피드백 확인' })
+    ).toHaveAttribute('href', '/study-rooms/31/homework');
+  });
+
+  test('E-P58D-2 최초 영상 target network reject에도 승인된 과제 링크를 유지한다', async () => {
+    mocks.getLearningTarget.mockRejectedValueOnce(new Error('network'));
+    mocks.programDay.mockResolvedValue({
+      dayNo: 17,
+      title: '17일차',
+      status: 'SUBMITTED',
+      videoUnlocked: true,
+      submitted: true,
+      referenceAnchors: ['프린트 번호: A-17'],
+      date: '2026-11-22',
+      assignments: [],
+      done: false,
+    });
+
+    renderWithProviders(<ProgramDayPage dayNo={17} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '영상 연결을 불러오지 못했어요. 풀이 기록은 저장되어 있어요.'
+    );
+    expect(
+      screen.getByRole('link', { name: '과제 제출·피드백 확인' })
+    ).toHaveAttribute('href', '/study-rooms/31/homework');
+    expect(
+      screen.getByRole('button', { name: '영상 이어 보기' })
+    ).toBeDisabled();
+  });
+
+  test('E-ROOM-1 영상 target 403이면 승인 context를 폐기하고 과제 링크를 열지 않는다', async () => {
+    let rejectTarget!: (reason?: unknown) => void;
+    mocks.getLearningTarget.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectTarget = reject;
+        })
+    );
+    mocks.programDay.mockResolvedValue({
+      dayNo: 17,
+      title: '17일차',
+      status: 'SUBMITTED',
+      videoUnlocked: true,
+      submitted: true,
+      referenceAnchors: ['프린트 번호: A-17'],
+      date: '2026-11-22',
+      assignments: [],
+      done: false,
+    });
+
+    renderWithProviders(<ProgramDayPage dayNo={17} />);
+
+    await waitFor(() =>
+      expect(mocks.getLearningTarget).toHaveBeenCalledWith(17)
+    );
+    expect(
+      screen.queryByRole('link', { name: '과제 제출·피드백 확인' })
+    ).not.toBeInTheDocument();
+
+    rejectTarget(
+      Object.assign(new Error('forbidden'), {
+        isAxiosError: true,
+        response: { status: 403 },
+      })
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '스터디룸 접근 권한이 없어요.'
+    );
+    expect(
+      screen.queryByRole('link', { name: '과제 제출·피드백 확인' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '영상 이어 보기' })
+    ).toBeDisabled();
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -9,15 +9,20 @@ import { Card } from '@/shared/components/ui/card';
 import { Input } from '@/shared/components/ui/input';
 import { Textarea } from '@/shared/components/ui/textarea';
 
-import { slice3Repository } from '../api/slice3.repository';
-import type { LevelResult, LevelSession } from '../model/types';
+import { useLevelTestFlow } from '../hooks/use-level-test-flow';
+import type { LevelAnswerDraft } from '../model/types';
+import { LevelProblemCard } from './level-problem-card';
 import { Slice3Page, Slice3Status } from './slice3-layout';
 
+const EMPTY_DRAFT: LevelAnswerDraft = {
+  selectedAnswer: '',
+  elapsedSeconds: 0,
+  handwritingMediaId: null,
+};
+
 export const LevelTestPage = () => {
-  const [session, setSession] = useState<LevelSession | null>(null);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const flow = useLevelTestFlow();
   const [declaration, setDeclaration] = useState('');
-  const [result, setResult] = useState<LevelResult | null>(null);
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [aiConsent, setAiConsent] = useState(false);
   const [readiness, setReadiness] = useState([false, false, false]);
@@ -28,95 +33,167 @@ export const LevelTestPage = () => {
   const [currentGrade, setCurrentGrade] = useState('');
   const [goal, setGoal] = useState('');
   const [worry, setWorry] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const [shared, setShared] = useState(false);
+
+  useEffect(() => {
+    if (flow.session) setPhase('answers');
+  }, [flow.session]);
 
   const shareResult = async () => {
     const text =
       '오독공 58일 레벨 테스트를 마쳤어요. 결과는 선생님 확인 뒤 확정돼요.';
     try {
-      if (navigator.share)
+      if (navigator.share) {
         await navigator.share({
           title: '오독공 레벨 테스트',
           text,
           url: window.location.href,
         });
-      else
+      } else {
         await navigator.clipboard.writeText(`${text} ${window.location.href}`);
+      }
       setShared(true);
     } catch {
       setShared(false);
     }
   };
 
-  const start = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      const next = await slice3Repository.startLevel({
-        privacyConsent,
-        aiConsent,
-        schoolLevel,
-        currentGrade,
-        goal,
-        worry,
-      });
-      setSession(next);
-      setAnswers(next.answers ?? {});
-      setPhase('answers');
-      if (next.status === 'SUBMITTED') {
-        setResult(await slice3Repository.levelResult(next.testId));
-      }
-    } catch {
-      setError('레벨 테스트를 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
-    } finally {
-      setBusy(false);
-    }
-  };
+  const start = () =>
+    flow.start({
+      privacyConsent,
+      aiConsent,
+      schoolLevel,
+      currentGrade,
+      goal,
+      worry,
+    });
 
-  const submit = async () => {
-    if (!session) return;
-    const missing = session.problemSetIds.some((id) => !answers[id]?.trim());
-    if (missing) {
-      setError('세 답안을 모두 적어 주세요.');
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      for (const problemSetId of session.problemSetIds) {
-        await slice3Repository.answerLevel(
-          session.testId,
-          problemSetId,
-          answers[problemSetId] ?? ''
-        );
-      }
-      if (declaration.trim()) {
-        await slice3Repository.createGuestDeclaration(
-          session.testId,
-          declaration
-        );
-      }
-      setResult(await slice3Repository.submitLevel(session.testId));
-    } catch {
-      setError('답안을 접수하지 못했어요. 작성한 내용은 화면에 남아 있어요.');
-    } finally {
-      setBusy(false);
-    }
-  };
+  if (flow.loadingResume) {
+    return (
+      <Slice3Page
+        eyebrow="25분 진단"
+        title="이전 레벨 테스트를 확인하고 있어요"
+        description="같은 기기에서 풀던 답안이 있으면 이어서 보여 드려요."
+      >
+        <Slice3Status
+          title="잠시만 기다려 주세요"
+          description="새 테스트를 만들지 않고 기존 게스트 세션을 확인합니다."
+        />
+      </Slice3Page>
+    );
+  }
 
-  if (result) {
+  if (flow.expired) {
+    return (
+      <Slice3Page
+        eyebrow="레벨 테스트"
+        title="이전 테스트를 이어갈 수 없어요"
+        description="만료되었거나 이 기기의 게스트 세션과 맞지 않는 테스트예요."
+      >
+        <Slice3Status
+          title="새 테스트로 다시 시작해 주세요"
+          description="이전 답안은 서버에 보내지지 않으며, 새 테스트에는 섞이지 않아요."
+        />
+        <Button
+          size="cta"
+          onClick={() => {
+            flow.restart();
+            setPhase('readiness');
+          }}
+        >
+          새 레벨 테스트 시작
+        </Button>
+      </Slice3Page>
+    );
+  }
+
+  if (flow.result) {
+    const waiting =
+      flow.result.status === 'WAITING_TEACHER' ||
+      flow.result.status === 'FAILED';
     return (
       <Slice3Page
         eyebrow="레벨 테스트 결과"
-        title="선생님이 답안을 확인하고 있어요"
-        description="지금 보이는 내용은 확정 등급이 아니에요. 확인이 끝나면 다음 학습 길을 알려 드려요."
+        title={
+          waiting
+            ? '선생님이 답안을 직접 확인하고 있어요'
+            : '진단 결과가 준비됐어요'
+        }
+        description={flow.result.disclaimer}
       >
         <Slice3Status
-          title={result.summary}
-          description="혜택은 아직 미정이에요."
+          title={flow.result.summary}
+          description={
+            waiting
+              ? '제출한 답안은 저장됐어요. 다시 풀지 않아도 됩니다.'
+              : '확정 등급이 아니라 다음 학습 방향을 정하기 위한 참고 결과예요.'
+          }
         />
+        {!waiting && flow.result.status === 'DONE' && flow.result.report ? (
+          <div className="gap-block-gap grid">
+            <Card>
+              <Card.Header>
+                <div>
+                  <Card.Title>
+                    총점 {flow.result.report.totalScore}점
+                  </Card.Title>
+                  <Card.Description>
+                    세 문제의 실제 채점 결과예요.
+                  </Card.Description>
+                </div>
+              </Card.Header>
+              <Card.Content className="gap-content-gap grid sm:grid-cols-3">
+                {flow.result.report.gauge.map((item) => (
+                  <div
+                    key={item.name}
+                    className="border-line-line1 rounded-card p-card-pad border"
+                  >
+                    <p className="font-caption-heading text-gray-9">
+                      {item.name}
+                    </p>
+                    <p className="font-headline2-heading text-text-main">
+                      {item.score}점
+                    </p>
+                  </div>
+                ))}
+              </Card.Content>
+            </Card>
+            <div className="gap-grid-gap grid md:grid-cols-3">
+              {flow.result.report.sections.map((section) => (
+                <Card key={section.name}>
+                  <Card.Header>
+                    <div>
+                      <Card.Title>
+                        {section.name} · {section.score}점
+                      </Card.Title>
+                      <Card.Description>{section.comment}</Card.Description>
+                    </div>
+                  </Card.Header>
+                </Card>
+              ))}
+            </div>
+            <Card>
+              <Card.Header>
+                <div>
+                  <Card.Title>풀이 습관</Card.Title>
+                  <Card.Description>
+                    {flow.result.report.styleComment}
+                  </Card.Description>
+                </div>
+              </Card.Header>
+              <Card.Content>
+                <p className="font-caption-normal text-gray-9">
+                  {flow.result.report.disclaimer}
+                </p>
+              </Card.Content>
+            </Card>
+          </div>
+        ) : !waiting && flow.result.status === 'DONE' ? (
+          <Slice3Status
+            title="상세 결과를 불러오지 못했어요"
+            description="요약은 저장됐지만 점수와 문항별 평가는 지금 표시할 수 없어요. 선생님 확인을 기다려 주세요."
+          />
+        ) : null}
         <div className="gap-content-gap flex flex-wrap">
           <Button
             onClick={shareResult}
@@ -255,8 +332,8 @@ export const LevelTestPage = () => {
               placeholder="풀이는 했는데 어디서 막히는지 적어 주세요."
             />
             <Button
-              onClick={start}
-              isLoading={busy}
+              onClick={() => void start()}
+              isLoading={flow.busy}
               disabled={
                 !schoolLevel.trim() ||
                 !currentGrade.trim() ||
@@ -269,60 +346,88 @@ export const LevelTestPage = () => {
             </Button>
           </Card.Content>
         </Card>
-      ) : session ? (
+      ) : flow.session ? (
         <div className="gap-grid-gap flex flex-col">
-          {session.problemSetIds.map((problemSetId, index) => (
-            <Card key={problemSetId}>
+          {flow.loadingProblems && (
+            <Slice3Status
+              title="문제 세 개를 불러오고 있어요"
+              description="정답과 해설은 받지 않고 문제 본문과 보기만 불러옵니다."
+            />
+          )}
+          {!flow.loadingProblems && flow.problems.length === 0 && (
+            <Card>
               <Card.Header>
                 <div>
-                  <Card.Title>{index + 1}번 풀이</Card.Title>
+                  <Card.Title>문제를 불러오지 못했어요</Card.Title>
                   <Card.Description>
-                    계산 과정과 막힌 지점을 글로 남겨 주세요.
+                    게스트 세션은 유지됩니다. 새 테스트를 만들지 않고 다시
+                    불러와요.
                   </Card.Description>
                 </div>
               </Card.Header>
-              <Textarea
-                aria-label={`${index + 1}번 답안`}
-                rows={5}
-                value={answers[problemSetId] ?? ''}
-                onChange={(event) =>
-                  setAnswers((current) => ({
-                    ...current,
-                    [problemSetId]: event.target.value,
-                  }))
-                }
-              />
+              <Button
+                variant="outlined"
+                onClick={() => void flow.retryProblems()}
+              >
+                문제 다시 불러오기
+              </Button>
             </Card>
-          ))}
-          <Card>
-            <Card.Header>
-              <div>
-                <Card.Title>공부 의지 선언은 선택이에요</Card.Title>
-                <Card.Description>
-                  지금은 비공개로 저장하고, 가입 뒤 가림 미리보기를 확인해
-                  공개할 수 있어요.
-                </Card.Description>
-              </div>
-            </Card.Header>
-            <Textarea
-              aria-label="공부 의지 선언"
-              rows={4}
-              maxLength={2000}
-              value={declaration}
-              onChange={(event) => setDeclaration(event.target.value)}
+          )}
+          {flow.problems.map((problem, index) => (
+            <LevelProblemCard
+              key={problem.problemSetId}
+              index={index}
+              problem={problem}
+              draft={flow.drafts[problem.problemSetId] ?? EMPTY_DRAFT}
+              onAnswerChange={(answer) =>
+                flow.changeAnswer(problem.problemSetId, answer)
+              }
+              onAnswerSave={(answer) =>
+                void flow.saveAnswer(problem.problemSetId, answer)
+              }
+              onUpload={(file) =>
+                flow.uploadHandwriting(problem.problemSetId, file)
+              }
             />
-          </Card>
-          <Button
-            onClick={submit}
-            isLoading={busy}
-            size="cta"
-          >
-            답안 접수하기
-          </Button>
+          ))}
+          {flow.problems.length === 3 && (
+            <>
+              <Card>
+                <Card.Header>
+                  <div>
+                    <Card.Title>공부 의지 선언은 선택이에요</Card.Title>
+                    <Card.Description>
+                      지금은 비공개로 저장하고, 가입 뒤 가림 미리보기를 확인해
+                      공개할 수 있어요.
+                    </Card.Description>
+                  </div>
+                </Card.Header>
+                <Textarea
+                  aria-label="공부 의지 선언"
+                  rows={4}
+                  maxLength={2000}
+                  value={declaration}
+                  onChange={(event) => setDeclaration(event.target.value)}
+                />
+              </Card>
+              <Button
+                onClick={() => void flow.submit(declaration)}
+                isLoading={flow.busy}
+                size="cta"
+              >
+                답안 접수하기
+              </Button>
+            </>
+          )}
         </div>
       ) : null}
-      {error && (
-        <p className="font-body2-heading text-system-warning">{error}</p>
+      {flow.error && (
+        <p
+          role="alert"
+          className="font-body2-heading text-system-warning"
+        >
+          {flow.error}
+        </p>
       )}
     </Slice3Page>
   );

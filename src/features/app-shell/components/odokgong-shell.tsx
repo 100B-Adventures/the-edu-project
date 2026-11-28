@@ -37,7 +37,10 @@ export const OdokgongShell = ({
       data-odok-shell
       data-private-role={role}
     >
-      <AppSidebar items={nav.sidebar} />
+      <AppSidebar
+        items={nav.sidebar}
+        role={role}
+      />
       <AppTopBar
         role={role}
         back={back}

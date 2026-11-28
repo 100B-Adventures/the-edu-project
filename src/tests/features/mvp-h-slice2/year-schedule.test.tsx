@@ -1,8 +1,11 @@
 import { YearSchedule } from '@/features/schedule/components/year-schedule';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithQuery } from '../mvp-h-slice1/helpers';
+
+const mocks = vi.hoisted(() => ({ update: vi.fn() }));
 
 vi.mock('@/features/schedule/hooks/use-schedule', () => ({
   useYearEventsQuery: () => ({
@@ -22,6 +25,7 @@ vi.mock('@/features/schedule/hooks/use-schedule', () => ({
   }),
   useYearEventMutations: () => ({
     create: { mutate: vi.fn(), isPending: false },
+    update: { mutate: mocks.update, isPending: false },
     remove: { mutate: vi.fn() },
   }),
 }));
@@ -34,5 +38,39 @@ describe('MVP-H 조각 2 연간 일정', () => {
     expect(screen.getByText('1월')).toBeVisible();
     expect(screen.getByText('12월')).toBeVisible();
     expect(screen.getByText('기말고사')).toBeVisible();
+  });
+
+  it('T-SCH-4 기존 연간 일정을 수정하면 같은 id와 서버 입력을 보낸다', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<YearSchedule />);
+
+    await user.click(screen.getByRole('button', { name: '수정' }));
+    const title = screen.getByRole('textbox', { name: '일정 제목 수정' });
+    await user.clear(title);
+    await user.type(title, '기말고사 범위 확정');
+    await user.click(screen.getByRole('button', { name: '수정 저장' }));
+
+    expect(mocks.update).toHaveBeenCalledWith(
+      {
+        id: 1,
+        input: expect.objectContaining({
+          title: '기말고사 범위 확정',
+          kind: 'EXAM',
+          startsOn: `${new Date().getFullYear()}-12-12`,
+        }),
+      },
+      expect.objectContaining({ onSuccess: expect.any(Function) })
+    );
+  });
+
+  it('T-SCH-7b 일정 추가는 하드코딩한 날짜 대신 오늘을 기본값으로 쓴다', async () => {
+    const user = userEvent.setup();
+    const today = new Date();
+    const expected = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    renderWithQuery(<YearSchedule />);
+
+    await user.click(screen.getByRole('button', { name: '일정 추가' }));
+
+    expect(screen.getByLabelText('시작일')).toHaveValue(expected);
   });
 });

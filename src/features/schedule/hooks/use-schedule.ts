@@ -1,6 +1,7 @@
 import {
-  scheduleApi,
   type BlockInput,
+  type YearEventInput,
+  scheduleApi,
 } from '@/features/schedule/api/schedule-api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -23,15 +24,22 @@ export const useYearEventsQuery = (from: string, to: string) =>
 
 export const useScheduleMutations = () => {
   const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['schedule'] });
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ['schedule'] });
   return {
-    create: useMutation({ mutationFn: scheduleApi.createBlock, onSuccess: refresh }),
+    create: useMutation({
+      mutationFn: scheduleApi.createBlock,
+      onSuccess: refresh,
+    }),
     update: useMutation({
       mutationFn: ({ id, input }: { id: number; input: BlockInput }) =>
         scheduleApi.updateBlock(id, input),
       onSuccess: refresh,
     }),
-    remove: useMutation({ mutationFn: scheduleApi.deleteBlock, onSuccess: refresh }),
+    remove: useMutation({
+      mutationFn: scheduleApi.deleteBlock,
+      onSuccess: refresh,
+    }),
   };
 };
 
@@ -42,6 +50,11 @@ export const useYearEventMutations = () => {
   return {
     create: useMutation({
       mutationFn: scheduleApi.createYearEvent,
+      onSuccess: refresh,
+    }),
+    update: useMutation({
+      mutationFn: ({ id, input }: { id: number; input: YearEventInput }) =>
+        scheduleApi.updateYearEvent(id, input),
       onSuccess: refresh,
     }),
     remove: useMutation({

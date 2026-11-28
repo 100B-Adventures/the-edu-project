@@ -6,7 +6,10 @@ import { LevelTestPage } from './level-test-page';
 
 const mocks = vi.hoisted(() => ({
   startLevel: vi.fn(),
+  levelProblems: vi.fn(),
+  uploadLevelHandwriting: vi.fn(),
   answerLevel: vi.fn(),
+  createGuestDeclaration: vi.fn(),
   submitLevel: vi.fn(),
   levelResult: vi.fn(),
 }));
@@ -15,30 +18,118 @@ vi.mock('../api/slice3.repository', () => ({
   slice3Repository: mocks,
 }));
 
-describe('MVP-H 조각 3 레벨 테스트', () => {
+const startInput = {
+  privacyConsent: true,
+  aiConsent: false,
+  schoolLevel: '고2',
+  currentGrade: '3등급',
+  goal: '풀이 습관 고치기',
+  worry: '계산에서 자주 막혀요',
+};
+
+const problems = [
+  {
+    problemSetId: 11,
+    problemRef: 'LEVEL-1',
+    prompt: '2x + 3 = 11일 때 x의 값은?',
+    imageUrl: null,
+    choices: ['2', '3', '4', '5'],
+    point: 10,
+    submittedAnswer: null,
+    handwritingMediaId: null,
+  },
+  {
+    problemSetId: 12,
+    problemRef: 'LEVEL-2',
+    prompt: '함수 f(x) = x² - 1일 때 f(3)의 값은?',
+    imageUrl: null,
+    choices: ['6', '7', '8', '9'],
+    point: 10,
+    submittedAnswer: null,
+    handwritingMediaId: null,
+  },
+  {
+    problemSetId: 13,
+    problemRef: 'LEVEL-3',
+    prompt: '파란 공일 확률은?',
+    imageUrl: null,
+    choices: ['2/5', '3/5', '1/2', '3/2'],
+    point: 10,
+    submittedAnswer: null,
+    handwritingMediaId: null,
+  },
+] as const;
+
+const getSubmittedAnswerRadios = () => {
+  const radios = screen.getAllByRole('radio');
+  const first = radios[2];
+  const second = radios[6];
+  const third = radios[9];
+  if (!first || !second || !third) {
+    throw new Error('세 문제의 제출 답안 라디오가 모두 필요합니다.');
+  }
+  return { first, second, third };
+};
+
+const enterProfile = async () => {
+  for (const checkbox of await screen.findAllByRole('checkbox')) {
+    if (checkbox === screen.getAllByRole('checkbox')[3]) break;
+    fireEvent.click(checkbox);
+  }
+  fireEvent.click(screen.getByLabelText(/개인정보 처리/));
+  fireEvent.click(screen.getByRole('button', { name: '레벨 테스트 시작하기' }));
+  fireEvent.change(screen.getByLabelText('학년'), {
+    target: { value: startInput.schoolLevel },
+  });
+  fireEvent.change(screen.getByLabelText('현재 성적'), {
+    target: { value: startInput.currentGrade },
+  });
+  fireEvent.change(screen.getByLabelText('목표'), {
+    target: { value: startInput.goal },
+  });
+  fireEvent.change(screen.getByLabelText('공부 고민'), {
+    target: { value: startInput.worry },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '문제 풀기 시작' }));
+};
+
+describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.clearAllMocks();
     mocks.startLevel.mockResolvedValue({
       testId: 7,
       currentStep: 1,
       status: 'IN_PROGRESS',
       problemSetIds: [11, 12, 13],
+      answers: {},
     });
+    mocks.levelProblems.mockResolvedValue({
+      testId: 7,
+      currentStep: 1,
+      status: 'IN_PROGRESS',
+      problems,
+    });
+    mocks.uploadLevelHandwriting.mockResolvedValue(501);
     mocks.answerLevel.mockResolvedValue(undefined);
+    mocks.createGuestDeclaration.mockResolvedValue({ id: 1 });
     mocks.submitLevel.mockResolvedValue({
       testId: 7,
       resultCode: 'REVIEWING',
       summary: '선생님 확인 중',
       status: 'WAITING_TEACHER',
       benefitKind: 'NONE',
+      disclaimer:
+        '이 결과는 학습 방향을 돕는 참고 자료이며, 선생님 확인 후 최종 안내됩니다.',
+      report: null,
     });
   });
 
-  test('T-LT-13 세 줄 확인 전에는 시작이 닫히고 다른 길은 눌린다', () => {
+  test('T-LT-13 세 줄 확인 전에는 시작이 닫히고 다른 길은 눌린다', async () => {
     renderWithProviders(<LevelTestPage />);
 
     expect(
-      screen.getByRole('button', { name: '레벨 테스트 시작하기' })
+      await screen.findByRole('button', { name: '레벨 테스트 시작하기' })
     ).toBeDisabled();
     expect(
       screen.getByRole('link', { name: '전자책부터 둘러보기' })
@@ -48,78 +139,236 @@ describe('MVP-H 조각 3 레벨 테스트', () => {
     ).toHaveAttribute('href', '/consult');
   });
 
-  test('T-LT-1 세 줄 확인 뒤 시작을 누르면 세 답안 입력이 보인다', async () => {
+  test('T-LT-2 시작 뒤 실제 문제 본문과 보기 세 묶음을 보여 준다', async () => {
     renderWithProviders(<LevelTestPage />);
-
-    for (const checkbox of screen.getAllByRole('checkbox').slice(0, 3)) {
-      fireEvent.click(checkbox);
-    }
-    fireEvent.click(screen.getByLabelText(/개인정보 처리/));
-    fireEvent.click(
-      screen.getByRole('button', { name: '레벨 테스트 시작하기' })
-    );
-    fireEvent.change(screen.getByLabelText('학년'), {
-      target: { value: '고2' },
-    });
-    fireEvent.change(screen.getByLabelText('현재 성적'), {
-      target: { value: '3등급' },
-    });
-    fireEvent.change(screen.getByLabelText('목표'), {
-      target: { value: '풀이 습관 고치기' },
-    });
-    fireEvent.change(screen.getByLabelText('공부 고민'), {
-      target: { value: '계산에서 자주 막혀요' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '문제 풀기 시작' }));
+    await enterProfile();
 
     await waitFor(() =>
-      expect(mocks.startLevel).toHaveBeenCalledWith({
-        privacyConsent: true,
-        aiConsent: false,
-        schoolLevel: '고2',
-        currentGrade: '3등급',
-        goal: '풀이 습관 고치기',
-        worry: '계산에서 자주 막혀요',
-      })
+      expect(mocks.startLevel).toHaveBeenCalledWith(startInput)
     );
-    expect(screen.getByLabelText('1번 답안')).toBeVisible();
-    expect(screen.getByLabelText('2번 답안')).toBeVisible();
-    expect(screen.getByLabelText('3번 답안')).toBeVisible();
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+    expect(screen.getByText(problems[1].prompt)).toBeVisible();
+    expect(screen.getByText(problems[2].prompt)).toBeVisible();
+    expect(screen.getAllByRole('radio')).toHaveLength(12);
   });
 
-  test('T-LT-4 세 답안을 접수하면 확정 아닌 대기 결과를 보여 준다', async () => {
-    renderWithProviders(<LevelTestPage />);
-    for (const checkbox of screen.getAllByRole('checkbox').slice(0, 3)) {
-      fireEvent.click(checkbox);
-    }
-    fireEvent.click(screen.getByLabelText(/개인정보 처리/));
-    fireEvent.click(
-      screen.getByRole('button', { name: '레벨 테스트 시작하기' })
+  test('T-EDG-LVL-2 같은 게스트의 저장 답안과 필기를 새로 만들지 않고 재개한다', async () => {
+    window.localStorage.setItem(
+      'odokgong.level.resume-v1',
+      JSON.stringify({
+        testId: 7,
+        drafts: {
+          11: {
+            selectedAnswer: '4',
+            elapsedSeconds: 37,
+            handwritingMediaId: 501,
+          },
+        },
+      })
     );
-    fireEvent.change(screen.getByLabelText('학년'), {
-      target: { value: '고2' },
-    });
-    fireEvent.change(screen.getByLabelText('현재 성적'), {
-      target: { value: '3등급' },
-    });
-    fireEvent.change(screen.getByLabelText('목표'), {
-      target: { value: '풀이 습관 고치기' },
-    });
-    fireEvent.change(screen.getByLabelText('공부 고민'), {
-      target: { value: '계산에서 자주 막혀요' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '문제 풀기 시작' }));
-    for (const index of [1, 2, 3]) {
-      fireEvent.change(await screen.findByLabelText(`${index}번 답안`), {
-        target: { value: `${index}번 풀이` },
+    renderWithProviders(<LevelTestPage />);
+
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+    expect(mocks.startLevel).not.toHaveBeenCalled();
+    expect(screen.getByRole('radio', { name: '4' })).toBeChecked();
+    expect(screen.getByText('저장된 필기를 이어서 사용해요.')).toBeVisible();
+  });
+
+  test('T-EDG-LVL-2 문제 조회 실패는 같은 세션으로 다시 불러와 복구한다', async () => {
+    mocks.levelProblems
+      .mockRejectedValueOnce(new Error('temporary failure'))
+      .mockResolvedValueOnce({
+        testId: 7,
+        currentStep: 1,
+        status: 'IN_PROGRESS',
+        problems,
       });
-    }
+    renderWithProviders(<LevelTestPage />);
+    await enterProfile();
+
+    expect(await screen.findByText('문제를 불러오지 못했어요')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '문제 다시 불러오기' }));
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+    expect(mocks.startLevel).toHaveBeenCalledTimes(1);
+    expect(mocks.levelProblems).toHaveBeenCalledTimes(2);
+  });
+
+  test('T-EDG-LVL-EXPIRED 만료된 게스트 세션은 이전 답안을 섞지 않고 새 시작을 안내한다', async () => {
+    window.localStorage.setItem(
+      'odokgong.level.resume-v1',
+      JSON.stringify({ testId: 7, drafts: {} })
+    );
+    mocks.levelProblems.mockRejectedValue({
+      isAxiosError: true,
+      response: {
+        status: 404,
+        data: { errorCode: 'LEVEL_TEST_NOT_FOUND' },
+      },
+    });
+    renderWithProviders(<LevelTestPage />);
+
+    expect(
+      await screen.findByText('이전 테스트를 이어갈 수 없어요')
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: '새 레벨 테스트 시작' })
+    ).toBeEnabled();
+    expect(window.localStorage.getItem('odokgong.level.resume-v1')).toBeNull();
+  });
+
+  test('T-LT-UPLOAD PNG 업로드 실패 뒤 같은 파일 재시도로 복구한다', async () => {
+    mocks.uploadLevelHandwriting
+      .mockRejectedValueOnce(new Error('upload failed'))
+      .mockResolvedValueOnce(501);
+    renderWithProviders(<LevelTestPage />);
+    await enterProfile();
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+
+    const file = new File(['png'], 'solution.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('1번 필기 PNG'), {
+      target: { files: [file] },
+    });
+    expect(
+      await screen.findByText(
+        '필기 이미지를 올리지 못했어요. 답안은 그대로 남아 있어요.'
+      )
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '다시 올리기' }));
+
+    expect(await screen.findByText('solution.png 저장됨')).toBeVisible();
+    expect(mocks.uploadLevelHandwriting).toHaveBeenCalledTimes(2);
+  });
+
+  test('T-LT-INVALID PNG가 아닌 파일은 API를 부르지 않고 거절한다', async () => {
+    renderWithProviders(<LevelTestPage />);
+    await enterProfile();
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+
+    fireEvent.change(screen.getByLabelText('1번 필기 PNG'), {
+      target: {
+        files: [new File(['jpg'], 'solution.jpg', { type: 'image/jpeg' })],
+      },
+    });
+
+    expect(
+      await screen.findByText('필기 이미지는 PNG 파일만 올릴 수 있어요.')
+    ).toBeVisible();
+    expect(mocks.uploadLevelHandwriting).not.toHaveBeenCalled();
+  });
+
+  test('T-LT-6 세 답안 제출 뒤 확정 등급 대신 teacher-review 안전 결과를 보여 준다', async () => {
+    renderWithProviders(<LevelTestPage />);
+    await enterProfile();
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+
+    const radios = getSubmittedAnswerRadios();
+    fireEvent.click(radios.first);
+    fireEvent.click(radios.second);
+    fireEvent.click(radios.third);
     fireEvent.click(screen.getByRole('button', { name: '답안 접수하기' }));
 
     expect(
-      await screen.findByText('선생님이 답안을 확인하고 있어요')
+      await screen.findByText('선생님이 답안을 직접 확인하고 있어요')
     ).toBeVisible();
-    expect(mocks.answerLevel).toHaveBeenCalledTimes(3);
-    expect(screen.getByText('혜택은 아직 미정이에요.')).toBeVisible();
+    expect(
+      screen.getByText(
+        '이 결과는 학습 방향을 돕는 참고 자료이며, 선생님 확인 후 최종 안내됩니다.'
+      )
+    ).toBeVisible();
+    expect(mocks.answerLevel).toHaveBeenCalled();
+  });
+
+  test('T-LT-REPORT DONE 응답의 실제 점수, 게이지, 문항 평가와 풀이 습관을 보여 준다', async () => {
+    mocks.submitLevel.mockResolvedValue({
+      testId: 7,
+      resultCode: 'GRADED',
+      summary: '학습 방향 분석 완료',
+      status: 'DONE',
+      benefitKind: 'NONE',
+      disclaimer: '선생님 확인 전 참고 결과예요.',
+      report: {
+        totalScore: 20,
+        gauge: [
+          { name: 'LEVEL-1', score: 10 },
+          { name: 'LEVEL-2', score: 10 },
+          { name: 'LEVEL-3', score: 0 },
+        ],
+        sections: [
+          { name: 'LEVEL-1', score: 10, comment: '방정식 풀이를 확인했어요.' },
+          { name: 'LEVEL-2', score: 10, comment: '함수 계산을 확인했어요.' },
+          { name: 'LEVEL-3', score: 0, comment: '확률 풀이를 다시 확인해요.' },
+        ],
+        styleComment: '식을 먼저 적고 계산을 이어 가는 습관이 보여요.',
+        disclaimer: 'AI 보조 분석이며 선생님 확인 전 참고 자료예요.',
+      },
+    });
+    renderWithProviders(<LevelTestPage />);
+    await enterProfile();
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+
+    const radios = getSubmittedAnswerRadios();
+    fireEvent.click(radios.first);
+    fireEvent.click(radios.second);
+    fireEvent.click(radios.third);
+    fireEvent.click(screen.getByRole('button', { name: '답안 접수하기' }));
+
+    expect(await screen.findByText('총점 20점')).toBeVisible();
+    expect(screen.getByText('LEVEL-3 · 0점')).toBeVisible();
+    expect(screen.getByText('확률 풀이를 다시 확인해요.')).toBeVisible();
+    expect(
+      screen.getByText('식을 먼저 적고 계산을 이어 가는 습관이 보여요.')
+    ).toBeVisible();
+    expect(
+      screen.getByText('AI 보조 분석이며 선생님 확인 전 참고 자료예요.')
+    ).toBeVisible();
+  });
+
+  test('T-LT-REPORT-MISSING DONE인데 report가 없으면 가짜 점수 대신 안전 상태를 보인다', async () => {
+    mocks.submitLevel.mockResolvedValue({
+      testId: 7,
+      resultCode: 'GRADED',
+      summary: '학습 방향 분석 완료',
+      status: 'DONE',
+      benefitKind: 'NONE',
+      disclaimer: '선생님 확인 전 참고 결과예요.',
+      report: null,
+    });
+    renderWithProviders(<LevelTestPage />);
+    await enterProfile();
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+
+    const radios = getSubmittedAnswerRadios();
+    fireEvent.click(radios.first);
+    fireEvent.click(radios.second);
+    fireEvent.click(radios.third);
+    fireEvent.click(screen.getByRole('button', { name: '답안 접수하기' }));
+
+    expect(
+      await screen.findByText('상세 결과를 불러오지 못했어요')
+    ).toBeVisible();
+    expect(screen.queryByText(/총점 \d+점/)).not.toBeInTheDocument();
+  });
+
+  test('T-LT-REPORT-ERROR 결과 요청 실패는 선택 답안을 남기고 가짜 report를 그리지 않는다', async () => {
+    mocks.submitLevel.mockRejectedValue(new Error('result failed'));
+    renderWithProviders(<LevelTestPage />);
+    await enterProfile();
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+
+    const radios = getSubmittedAnswerRadios();
+    fireEvent.click(radios.first);
+    fireEvent.click(radios.second);
+    fireEvent.click(radios.third);
+    fireEvent.click(screen.getByRole('button', { name: '답안 접수하기' }));
+
+    expect(
+      await screen.findByText(
+        '답안을 접수하지 못했어요. 작성한 내용은 이 기기에 남아 있어요.'
+      )
+    ).toBeVisible();
+    expect(radios.first).toBeChecked();
+    expect(radios.second).toBeChecked();
+    expect(radios.third).toBeChecked();
+    expect(screen.queryByText(/총점 \d+점/)).not.toBeInTheDocument();
   });
 });

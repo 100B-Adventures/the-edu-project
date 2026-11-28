@@ -1,6 +1,7 @@
 type TimeBlock = { id: number; startMin: number; endMin: number };
 
 export type PositionedBlock<T extends TimeBlock> = T & {
+  group: number;
   column: number;
   columnCount: number;
   foldedCount: number;
@@ -16,6 +17,7 @@ export const assignOverlapColumns = <T extends TimeBlock>(
   const result: PositionedBlock<T>[] = [];
   let group: T[] = [];
   let groupEnd = -1;
+  let groupIndex = 0;
 
   const flush = () => {
     if (group.length === 0) return;
@@ -30,16 +32,16 @@ export const assignOverlapColumns = <T extends TimeBlock>(
     positioned.forEach(({ block, column }, index) => {
       result.push({
         ...block,
+        group: groupIndex,
         column,
         columnCount,
         foldedCount:
-          columnCount > 3 && index === positioned.length - 1
-            ? columnCount - 3
-            : 0,
+          positioned.length > 3 && index === 2 ? positioned.length - 3 : 0,
       });
     });
     group = [];
     groupEnd = -1;
+    groupIndex += 1;
   };
 
   sorted.forEach((block) => {

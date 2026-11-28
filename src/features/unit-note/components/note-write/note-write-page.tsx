@@ -2,12 +2,16 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import Link from 'next/link';
+
+import { ConceptNoteCommentContainer } from '@/features/concept-note-comment';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { saveNoteDraft } from '@/features/unit-note/lib/note-draft-store';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
+import { PRIVATE } from '@/shared/constants';
 import { useMutation } from '@tanstack/react-query';
 
 import { ReferenceDrawer } from './reference-drawer';
@@ -22,7 +26,10 @@ export const NoteWritePage = ({
   const [text, setText] = useState('');
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const startedAt = useRef(new Date().toISOString());
-  const [savedVersion, setSavedVersion] = useState<number | null>(null);
+  const [savedVersion, setSavedVersion] = useState<{
+    id: number;
+    versionNo: number;
+  } | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   useEffect(() => {
@@ -40,7 +47,7 @@ export const NoteWritePage = ({
         JSON.stringify({ text, strokes, savedAt: new Date().toISOString() })
       ),
     onSuccess: (result) => {
-      setSavedVersion(result.versionNo);
+      setSavedVersion(result);
       setDraftSaved(false);
       void scheduleApi
         .createActivitySession({
@@ -108,7 +115,7 @@ export const NoteWritePage = ({
               {draftSaved
                 ? '저장하지 못해 이 기기에 초안을 남겼어요.'
                 : savedVersion
-                  ? `판 ${savedVersion} 저장됨`
+                  ? `판 ${savedVersion.versionNo} 저장됨`
                   : '저장하면 새 판이 쌓여요.'}
             </p>
             <Button
@@ -121,6 +128,20 @@ export const NoteWritePage = ({
           </div>
         </section>
       </EditShell>
+      {savedVersion && (
+        <div className="gap-content-gap flex flex-col">
+          <Link
+            className="text-orange-8 min-h-11 w-fit py-3 text-sm font-bold underline"
+            href={`/learning/keyword-map?pageId=${pageId}&versionId=${savedVersion.id}`}
+          >
+            이 판의 개념 후보 확인
+          </Link>
+          <ConceptNoteCommentContainer
+            pageId={pageId}
+            versionId={savedVersion.id}
+          />
+        </div>
+      )}
     </main>
   );
 };

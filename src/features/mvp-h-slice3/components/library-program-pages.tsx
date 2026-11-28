@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
+import { ProgramLearningActions } from '@/features/mvp-h-program/components/program-learning-actions';
 import { useSession } from '@/providers/session/session-context';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
@@ -422,12 +423,11 @@ export const ProgramDayPage = ({ dayNo }: { dayNo: number }) => {
                 풀이 제출하고 영상 열기
               </Button>
             )}
-            <Button
-              disabled={!day.videoUnlocked}
-              variant="secondary"
-            >
-              영상 이어 보기
-            </Button>
+            <ProgramLearningActions
+              dayNo={dayNo}
+              videoUnlocked={day.videoUnlocked}
+              assignments={day.assignments}
+            />
           </Card.Footer>
         </Card>
       )}

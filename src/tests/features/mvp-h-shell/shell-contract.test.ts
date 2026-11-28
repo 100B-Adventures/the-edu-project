@@ -167,6 +167,20 @@ describe('T-SHL-B 오늘 한 가지 계약', () => {
     expect(action.cta.href).toBe('/dashboard/student/review');
   });
 
+  it('T-SHL-B3 오늘의 문제를 고르면 실제 풀이 주소로 진입한다', () => {
+    const action = pickTodayAction({
+      todos: [],
+      reviewEnabled: false,
+      reviewDueCount: 0,
+      firstProblem: { challengeId: 9, reason: '오늘의 추천' },
+    });
+
+    expect(action).toMatchObject({
+      kind: 'PROBLEM',
+      cta: { label: '풀어보기', href: '/open-challenge/9' },
+    });
+  });
+
   it('T-SHL-A12 조각 1이 꺼지면 N회독 대신 살아 있는 내 노트 행동을 준다', () => {
     const action = pickTodayAction({
       todos: [],

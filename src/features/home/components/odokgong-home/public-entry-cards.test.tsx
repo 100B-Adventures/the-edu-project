@@ -23,6 +23,14 @@ vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
   },
 }));
 
+vi.mock('@/features/app-shell/model/shell-capabilities', () => ({
+  SHELL_CAPABILITIES: {
+    levelTest: false,
+    declarations: true,
+    bestNotes: true,
+  },
+}));
+
 describe('PublicEntryCards', () => {
   it('S7-홈-3 기본 capability에서 58일 실제 주소를 연결하고 레벨 진입을 숨긴다', () => {
     render(<PublicEntryCards />);

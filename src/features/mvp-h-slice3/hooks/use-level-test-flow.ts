@@ -1,0 +1,373 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import axios from 'axios';
+
+import { slice3Repository } from '../api/slice3.repository';
+import type {
+  LevelAnswerDraft,
+  LevelProblem,
+  LevelResult,
+  LevelSession,
+  LevelStartInput,
+} from '../model/types';
+
+const RESUME_KEY = 'odokgong.level.resume-v1';
+
+type ResumeSnapshot = {
+  testId: number;
+  drafts: Record<number, LevelAnswerDraft>;
+};
+
+const readSnapshot = (): ResumeSnapshot | null => {
+  try {
+    const value = window.localStorage.getItem(RESUME_KEY);
+    if (!value) return null;
+    const parsed = JSON.parse(value) as Partial<ResumeSnapshot>;
+    if (
+      typeof parsed.testId !== 'number' ||
+      !parsed.drafts ||
+      typeof parsed.drafts !== 'object'
+    ) {
+      window.localStorage.removeItem(RESUME_KEY);
+      return null;
+    }
+    return parsed as ResumeSnapshot;
+  } catch {
+    window.localStorage.removeItem(RESUME_KEY);
+    return null;
+  }
+};
+
+const errorCode = (error: unknown) => {
+  if (!axios.isAxiosError(error)) return '';
+  const data = error.response?.data as
+    | { code?: string; errorCode?: string; data?: { code?: string } }
+    | undefined;
+  return data?.errorCode ?? data?.data?.code ?? data?.code ?? '';
+};
+
+const isExpired = (error: unknown) =>
+  axios.isAxiosError(error) &&
+  (error.response?.status === 404 ||
+    errorCode(error) === 'LEVEL_TEST_NOT_FOUND');
+
+const isClosed = (error: unknown) =>
+  axios.isAxiosError(error) && errorCode(error) === 'LEVEL_TEST_CLOSED';
+
+const draftsFromProblems = (
+  problems: LevelProblem[],
+  saved: Record<number, LevelAnswerDraft>
+) =>
+  Object.fromEntries(
+    problems.map((problem) => {
+      const local = saved[problem.problemSetId];
+      return [
+        problem.problemSetId,
+        {
+          selectedAnswer:
+            local?.selectedAnswer ?? problem.submittedAnswer ?? '',
+          elapsedSeconds: local?.elapsedSeconds ?? 0,
+          handwritingMediaId:
+            local?.handwritingMediaId ?? problem.handwritingMediaId,
+        } satisfies LevelAnswerDraft,
+      ];
+    })
+  );
+
+export const useLevelTestFlow = () => {
+  const startedAtRef = useRef(Date.now());
+  const testIdRef = useRef<number | null>(null);
+  const [session, setSession] = useState<LevelSession | null>(null);
+  const [problems, setProblems] = useState<LevelProblem[]>([]);
+  const [drafts, setDrafts] = useState<Record<number, LevelAnswerDraft>>({});
+  const [result, setResult] = useState<LevelResult | null>(null);
+  const [loadingResume, setLoadingResume] = useState(true);
+  const [loadingProblems, setLoadingProblems] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [expired, setExpired] = useState(false);
+  const [error, setError] = useState('');
+
+  const persist = useCallback(
+    (nextDrafts: Record<number, LevelAnswerDraft>) => {
+      if (testIdRef.current === null) return;
+      window.localStorage.setItem(
+        RESUME_KEY,
+        JSON.stringify({ testId: testIdRef.current, drafts: nextDrafts })
+      );
+    },
+    []
+  );
+
+  const loadProblems = useCallback(
+    async (testId: number, savedDrafts: Record<number, LevelAnswerDraft>) => {
+      setLoadingProblems(true);
+      setError('');
+      try {
+        const payload = await slice3Repository.levelProblems(testId);
+        if (payload.problems.length !== 3) {
+          throw new Error('INVALID_LEVEL_PROBLEM_COUNT');
+        }
+        const nextDrafts = draftsFromProblems(payload.problems, savedDrafts);
+        setSession({
+          testId: payload.testId,
+          currentStep: payload.currentStep,
+          status: payload.status,
+          problemSetIds: payload.problems.map(
+            (problem) => problem.problemSetId
+          ),
+          answers: Object.fromEntries(
+            payload.problems
+              .filter((problem) => problem.submittedAnswer !== null)
+              .map((problem) => [
+                problem.problemSetId,
+                problem.submittedAnswer ?? '',
+              ])
+          ),
+        });
+        setProblems(payload.problems);
+        setDrafts(nextDrafts);
+        persist(nextDrafts);
+        return payload;
+      } catch (loadError) {
+        if (isExpired(loadError)) {
+          window.localStorage.removeItem(RESUME_KEY);
+          setExpired(true);
+        } else {
+          setError(
+            '문제 세 개를 불러오지 못했어요. 작성한 정보는 남아 있으니 다시 불러와 주세요.'
+          );
+        }
+        return null;
+      } finally {
+        setLoadingProblems(false);
+      }
+    },
+    [persist]
+  );
+
+  const openSession = useCallback(
+    async (
+      input: LevelStartInput,
+      savedDrafts: Record<number, LevelAnswerDraft> = {}
+    ) => {
+      setExpired(false);
+      const nextSession = await slice3Repository.startLevel(input);
+      testIdRef.current = nextSession.testId;
+      setSession(nextSession);
+      window.localStorage.setItem(
+        RESUME_KEY,
+        JSON.stringify({ testId: nextSession.testId, drafts: savedDrafts })
+      );
+      if (nextSession.status === 'SUBMITTED') {
+        setResult(await slice3Repository.levelResult(nextSession.testId));
+        return;
+      }
+      await loadProblems(nextSession.testId, savedDrafts);
+    },
+    [loadProblems]
+  );
+
+  useEffect(() => {
+    const snapshot = readSnapshot();
+    if (!snapshot) {
+      setLoadingResume(false);
+      return;
+    }
+    testIdRef.current = snapshot.testId;
+    void loadProblems(snapshot.testId, snapshot.drafts)
+      .then(async (payload) => {
+        if (payload && payload.status !== 'IN_PROGRESS') {
+          setResult(await slice3Repository.levelResult(snapshot.testId));
+        }
+      })
+      .catch((resumeError) => {
+        if (isExpired(resumeError)) {
+          window.localStorage.removeItem(RESUME_KEY);
+          setExpired(true);
+        } else {
+          setError('이전 레벨 테스트를 이어오지 못했어요. 다시 시도해 주세요.');
+        }
+      })
+      .finally(() => setLoadingResume(false));
+  }, [loadProblems]);
+
+  const start = async (input: LevelStartInput) => {
+    setBusy(true);
+    setError('');
+    startedAtRef.current = Date.now();
+    try {
+      await openSession(input);
+    } catch (startError) {
+      if (isExpired(startError)) setExpired(true);
+      else
+        setError(
+          '레벨 테스트를 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+        );
+    } finally {
+      setBusy(false);
+      setLoadingResume(false);
+    }
+  };
+
+  const changeAnswer = (problemSetId: number, selectedAnswer: string) => {
+    setDrafts((current) => {
+      const next = {
+        ...current,
+        [problemSetId]: {
+          ...(current[problemSetId] ?? {
+            elapsedSeconds: 0,
+            handwritingMediaId: null,
+          }),
+          selectedAnswer,
+        },
+      };
+      persist(next);
+      return next;
+    });
+  };
+
+  const saveAnswer = async (problemSetId: number, answer?: string) => {
+    if (!session) return;
+    const draft = drafts[problemSetId];
+    const selectedAnswer = answer ?? draft?.selectedAnswer ?? '';
+    if (!selectedAnswer.trim()) return;
+    try {
+      await slice3Repository.answerLevel(
+        session.testId,
+        problemSetId,
+        selectedAnswer,
+        {
+          elapsedSeconds: Math.max(
+            draft?.elapsedSeconds ?? 0,
+            Math.round((Date.now() - startedAtRef.current) / 1000)
+          ),
+          handwritingMediaId: draft?.handwritingMediaId ?? null,
+        }
+      );
+    } catch (saveError) {
+      if (isClosed(saveError)) {
+        setResult(await slice3Repository.levelResult(session.testId));
+      } else if (isExpired(saveError)) {
+        window.localStorage.removeItem(RESUME_KEY);
+        setExpired(true);
+      } else {
+        setError('답안을 저장하지 못했어요. 화면의 답안은 그대로 남아 있어요.');
+      }
+    }
+  };
+
+  const uploadHandwriting = async (problemSetId: number, file: File) => {
+    if (!session) throw new Error('LEVEL_TEST_SESSION_REQUIRED');
+    const mediaId = await slice3Repository.uploadLevelHandwriting(
+      session.testId,
+      file
+    );
+    const answer = drafts[problemSetId]?.selectedAnswer;
+    if (answer?.trim()) {
+      await slice3Repository.answerLevel(session.testId, problemSetId, answer, {
+        elapsedSeconds: Math.round((Date.now() - startedAtRef.current) / 1000),
+        handwritingMediaId: mediaId,
+      });
+    }
+    setDrafts((current) => {
+      const next = {
+        ...current,
+        [problemSetId]: {
+          ...(current[problemSetId] ?? {
+            selectedAnswer: '',
+            elapsedSeconds: 0,
+          }),
+          handwritingMediaId: mediaId,
+        },
+      };
+      persist(next);
+      return next;
+    });
+    return mediaId;
+  };
+
+  const submit = async (declaration: string) => {
+    if (!session) return;
+    const missing = problems.some(
+      (problem) => !drafts[problem.problemSetId]?.selectedAnswer.trim()
+    );
+    if (missing) {
+      setError('세 문제의 답을 모두 골라 주세요.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      for (const problem of problems) {
+        const draft = drafts[problem.problemSetId];
+        if (!draft) continue;
+        await slice3Repository.answerLevel(
+          session.testId,
+          problem.problemSetId,
+          draft.selectedAnswer,
+          {
+            elapsedSeconds: Math.max(
+              draft.elapsedSeconds,
+              Math.round((Date.now() - startedAtRef.current) / 1000)
+            ),
+            handwritingMediaId: draft.handwritingMediaId,
+          }
+        );
+      }
+      if (declaration.trim()) {
+        await slice3Repository.createGuestDeclaration(
+          session.testId,
+          declaration
+        );
+      }
+      setResult(await slice3Repository.submitLevel(session.testId));
+    } catch (submitError) {
+      if (isClosed(submitError)) {
+        setResult(await slice3Repository.levelResult(session.testId));
+      } else if (isExpired(submitError)) {
+        window.localStorage.removeItem(RESUME_KEY);
+        setExpired(true);
+      } else {
+        setError(
+          '답안을 접수하지 못했어요. 작성한 내용은 이 기기에 남아 있어요.'
+        );
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restart = () => {
+    window.localStorage.removeItem(RESUME_KEY);
+    testIdRef.current = null;
+    setSession(null);
+    setProblems([]);
+    setDrafts({});
+    setResult(null);
+    setExpired(false);
+    setError('');
+  };
+
+  return {
+    session,
+    problems,
+    drafts,
+    result,
+    loadingResume,
+    loadingProblems,
+    busy,
+    expired,
+    error,
+    setError,
+    start,
+    changeAnswer,
+    saveAnswer,
+    uploadHandwriting,
+    submit,
+    restart,
+    retryProblems: () =>
+      session ? loadProblems(session.testId, drafts) : Promise.resolve(),
+  };
+};

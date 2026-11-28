@@ -72,10 +72,14 @@ export const NotesGrid = ({
             type="button"
             variant="unstyled"
             size="none"
-            onClick={() => filled && onSelect(leaf.nodeId)}
-            disabled={!filled}
+            onClick={() => onSelect(leaf.nodeId)}
             aria-pressed={selectedNodeId === leaf.nodeId}
-            className="relative block w-full border-0 text-left whitespace-normal disabled:bg-transparent disabled:opacity-100"
+            aria-label={
+              filled
+                ? `${leaf.displayName} 노트 열기`
+                : `${leaf.displayName} 첫 노트 쓰기`
+            }
+            className="relative block w-full border-0 text-left whitespace-normal"
           >
             <NoteCard
               {...cardProps(leaf)}
