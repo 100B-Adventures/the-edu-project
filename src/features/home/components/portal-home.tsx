@@ -91,7 +91,7 @@ function PortalHero() {
       <div className="relative z-10 max-w-155">
         <span className="bg-gray-12 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold text-white">
           <span className="bg-orange-5 h-1.5 w-1.5 rounded-full" />
-          이상한수학 · 중위권 수학 관리
+          오독공 · 중위권 수학 관리
         </span>
         <h1 className="text-gray-12 font-title-heading sm:font-display-2 mt-5 leading-[1.2] font-bold tracking-[-0.055em]">
           오늘 한 문제, <em className="text-orange-8 not-italic">자력으로.</em>
@@ -442,7 +442,7 @@ function MentorAndCourses() {
               {MENTOR_PROFILE.name} 선생님
             </h3>
             <p className="text-gray-9 mt-1 text-xs">
-              이상한수학 · 중위권 수학 · 스터디룸 관리
+              오독공 · 중위권 수학 · 스터디룸 관리
             </p>
           </div>
           <span
