@@ -36,7 +36,7 @@ const PointTransactionDtoSchema = z.object({
  * 포인트 지갑 DTO (백엔드 PointWalletResponse)
  * ────────────────────────────────────────────────────*/
 const PointWalletDtoSchema = z.object({
-  balance: z.number().optional().default(0),
+  balance: z.number(),
   transactions: z.array(PointTransactionDtoSchema).optional().default([]),
 });
 

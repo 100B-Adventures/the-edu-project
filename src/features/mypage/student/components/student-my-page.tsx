@@ -31,6 +31,9 @@ import { PRIVATE } from '@/shared/constants';
 import { formatMMDDWeekday } from '@/shared/lib';
 import { BookOpenText, GraduationCap } from 'lucide-react';
 
+import { StudentOwnedProducts } from './student-owned-products';
+import { StudentPointBalance } from './student-point-balance';
+
 const NOTIFICATION_ROWS: Array<{
   category: NotificationCategory;
   label: string;
@@ -213,21 +216,8 @@ const AccountSettingsList = () => {
           />
         </Link>
 
-        <div className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3">
-          <span className="min-w-0 flex-1">
-            <b className="text-gray-12 block text-sm">결제·구독</b>
-            <small className="text-gray-8 text-ui-choice block">
-              현재 연결된 데이터와 이동 경로가 없어요.
-            </small>
-          </span>
-          <Button
-            variant="outlined"
-            size="xsmall"
-            disabled
-          >
-            연결 전
-          </Button>
-        </div>
+        <StudentOwnedProducts />
+        <StudentPointBalance />
       </Card.Content>
     </Card>
   );
