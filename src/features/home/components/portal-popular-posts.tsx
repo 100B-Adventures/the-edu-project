@@ -7,12 +7,21 @@ import { ColumnListSkeleton } from '@/features/community/column/components/colum
 import { useColumnList } from '@/features/community/column/hooks/use-column-list';
 import { PUBLIC } from '@/shared/constants';
 
+type PublicVideoMetadata = Readonly<{
+  id: string;
+  title: string;
+  publicUrl: string;
+}>;
+
+type PortalPopularPostsProps = Readonly<{
+  videos?: readonly PublicVideoMetadata[];
+}>;
+
 /**
- * 공개 홈의 선생님 영상·칼럼 모듈. 칼럼은 승인된 column_article API를
- * 재사용한다. 공개 선생님 영상 목록 API와 승인 콘텐츠는 현재 없으므로
- * 영상 카드를 지어내지 않고 콘텐츠 공백을 명시한다.
+ * 공개 홈의 영상·칼럼 모듈. 칼럼은 승인된 column_article API를 재사용하고,
+ * 영상은 실제 공개 메타데이터가 주어진 경우에만 표시한다.
  */
-export function PortalPopularPosts() {
+export function PortalPopularPosts({ videos = [] }: PortalPopularPostsProps) {
   const { data, isLoading, isError } = useColumnList({
     page: 0,
     sort: 'POPULAR',
@@ -22,21 +31,25 @@ export function PortalPopularPosts() {
 
   return (
     <section
-      aria-label="선생님 영상과 칼럼"
+      aria-label={videos.length > 0 ? '영상과 칼럼' : '칼럼'}
       className="gap-block-gap flex flex-col"
     >
-      <div className="gap-content-gap flex flex-col">
-        <h2 className="font-headline2-heading">조성진 선생님 영상</h2>
-        <div className="border-line-line1 rounded-card p-card-pad border bg-white">
-          <p className="font-body1-heading text-gray-12">
-            공개된 선생님 영상이 아직 없습니다
-          </p>
-          <p className="font-body2-normal text-gray-9 mt-content-gap">
-            승인된 영상과 공개 주소가 등록되면 이 자리에 최대 3편을 보여
-            드립니다.
-          </p>
+      {videos.length > 0 && (
+        <div className="gap-content-gap flex flex-col">
+          <h2 className="font-headline2-heading">영상</h2>
+          <div className="gap-grid-gap grid min-w-0 grid-cols-1">
+            {videos.map((video) => (
+              <Link
+                key={video.id}
+                href={video.publicUrl}
+                className="border-line-line1 rounded-card p-card-pad font-body1-heading text-gray-12 border bg-white"
+              >
+                {video.title}
+              </Link>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="gap-content-gap flex flex-col">
         <div className="mb-6 flex items-center justify-between">
