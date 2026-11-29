@@ -46,6 +46,20 @@ const MVP_H_SHELL_ONLY_PATHS = [
   /^\/pay-done$/,
 ] as const;
 
+// 셸이 켜졌을 때 비회원도 여는 공개 화면. 화면이 비회원용 분기(전자책 미리보기,
+// 게스트 토큰 레벨테스트, 공개 피드)를 이미 갖고 있고 백엔드는 /api/v1/public/** 로 잠금을 지킨다.
+// 작성·결제·대시보드(/community/notes/new, /checkout, /dashboard/**)는 여기 넣지 않는다.
+const MVP_H_SHELL_GUEST_PATHS = [
+  /^\/community$/,
+  /^\/community\/notes\/(?!new$)[^/]+$/,
+  /^\/level$/,
+  /^\/library(?:\/|$)/,
+] as const;
+
+function isMvpHShellGuestPath(pathname: string) {
+  return MVP_H_SHELL_GUEST_PATHS.some((pattern) => pattern.test(pathname));
+}
+
 function isMvpHShellOnlyPath(pathname: string) {
   return MVP_H_SHELL_ONLY_PATHS.some((pattern) => pattern.test(pathname));
 }
@@ -134,6 +148,11 @@ export function middleware(req: NextRequest) {
   // 페이지의 notFound()만으로는 스트리밍 헤더가 먼저 확정돼 HTTP 200이 될 수 있다.
   if (!isMvpHShellEnabled() && isMvpHShellOnlyPath(pathname)) {
     return new NextResponse(null, { status: 404 });
+  }
+
+  // 셸 켜짐: 비회원 공개 화면 통과
+  if (isMvpHShellEnabled() && isMvpHShellGuestPath(pathname)) {
+    return NextResponse.next();
   }
 
   // 공개 경로 통과
