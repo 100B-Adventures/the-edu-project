@@ -22,6 +22,7 @@ import {
   summarizeSubjects,
 } from './notes-model';
 import { UnitNotesBelow } from './unit-notes-below';
+import { subjectDisplayLabel } from '@/shared/constants/subject';
 
 const SORT_LABELS: Record<NoteSort, string> = {
   recent: '최근 갱신순',
@@ -84,7 +85,7 @@ export const NotesPage = () => {
             { id: 'ALL', label: '전체' },
             ...subjects.map((item) => ({
               id: item.subject,
-              label: `${item.subject} ${item.written}/${item.total}`,
+              label: `${subjectDisplayLabel(item.subject) ?? '기타'} ${item.written}/${item.total}`,
             })),
           ]}
           value={subject}

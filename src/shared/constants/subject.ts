@@ -20,6 +20,7 @@ export const SUBJECT_LABEL: Record<string, string> = {
   CALCULUS: '미적분Ⅱ',
   PROBABILITY_STATISTICS: '확률과 통계',
   GEOMETRY: '기하',
+  AI_MATH: '인공지능 수학',
   UNKNOWN: '기타',
   OTHER: '기타',
 };
