@@ -20,6 +20,9 @@ const BasicInfoDomainSchema = z.object({
   profileImageUrl: z.string().nullable(),
   isProfilePublic: z.boolean(),
   learningGoal: z.string().nullable(),
+  schoolName: z.string().nullable(),
+  schoolLevel: z.enum(['ELEMENTARY', 'MIDDLE', 'HIGH', 'OTHER']).nullable(),
+  currentGrade: z.number().int().nullable(),
   role: z.literal('ROLE_STUDENT'),
   profilePublicKorean: z.enum(['공개', '비공개']),
 });

@@ -130,4 +130,48 @@ describe('T-SHL-N 알림 이동(day.noti)', () => {
       '/dashboard/student/unit-notes/12'
     );
   });
+
+  it('T-NOTI-S13 오늘 할 일은 생산자 메타데이터를 파싱하고 학생 홈으로 간다', () => {
+    const parsed = domain.schema.parse({
+      id: 3,
+      message: '오늘 할 일이 남아 있어요.',
+      category: 'TODAY_TASK',
+      targetMetadata: {
+        reminderDate: '2026-11-29',
+        dayNo: '17',
+        targetPath: '/dashboard/student',
+      },
+      regDate: '2026-11-29T20:00:00',
+      read: false,
+    });
+
+    expect(parsed.categoryKorean).toBe('오늘 할 일');
+    expect(parsed.targetUrl).toBe('/dashboard/student');
+    expect(parsed.targetMetadata?.dayNo).toBe('17');
+  });
+
+  it('T-NOTI-S13 커뮤니티 댓글은 공개 노트로 가고 잘못된 대상은 목록으로 폴백한다', () => {
+    const parsed = domain.schema.parse({
+      id: 4,
+      message: '내 공개 노트에 댓글이 달렸어요.',
+      category: 'COMMUNITY_COMMENT',
+      targetMetadata: {
+        targetType: 'PUBLIC_NOTE',
+        targetId: '31',
+        commentId: '9',
+      },
+      regDate: '2026-11-29T20:10:00',
+      read: false,
+    });
+
+    expect(parsed.categoryKorean).toBe('커뮤니티 댓글');
+    expect(parsed.targetUrl).toBe('/community/notes/31');
+    expect(parsed.targetMetadata?.commentId).toBe('9');
+    expect(
+      getNotificationTarget('COMMUNITY_COMMENT', {
+        targetType: 'OTHER',
+        targetId: '31',
+      })
+    ).toBe('/community');
+  });
 });

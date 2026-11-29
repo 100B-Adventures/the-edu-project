@@ -6,6 +6,25 @@ const NullableProfileImageUrlSchema = z
   .optional()
   .transform((value) => value ?? null);
 
+const SchoolLevelSchema = z.enum(['ELEMENTARY', 'MIDDLE', 'HIGH', 'OTHER']);
+
+const NullableSchoolNameSchema = z
+  .string()
+  .nullable()
+  .optional()
+  .transform((value) => value ?? null);
+
+const NullableSchoolLevelSchema = SchoolLevelSchema.nullable()
+  .optional()
+  .transform((value) => value ?? null);
+
+const NullableCurrentGradeSchema = z
+  .number()
+  .int()
+  .nullable()
+  .optional()
+  .transform((value) => value ?? null);
+
 /* ─────────────────────────────────────────────────────
  * 학생 기본 정보 DTO
  * ──────────────────────────────────────────────────── */
@@ -15,6 +34,9 @@ const BasicInfoDtoSchema = z.object({
   profileImageUrl: NullableProfileImageUrlSchema,
   isProfilePublic: z.boolean().nullable(),
   learningGoal: z.string().nullable(),
+  schoolName: NullableSchoolNameSchema,
+  schoolLevel: NullableSchoolLevelSchema,
+  currentGrade: NullableCurrentGradeSchema,
 });
 
 /* ─────────────────────────────────────────────────────
@@ -240,6 +262,9 @@ const UpdateBasicInfoPayloadSchema = z.object({
   name: z.string(),
   isProfilePublic: z.boolean(),
   learningGoal: z.string(),
+  schoolName: z.string().trim().max(100).nullable().optional(),
+  schoolLevel: SchoolLevelSchema.nullable().optional(),
+  currentGrade: z.number().int().nullable().optional(),
 });
 
 /* ─────────────────────────────────────────────────────

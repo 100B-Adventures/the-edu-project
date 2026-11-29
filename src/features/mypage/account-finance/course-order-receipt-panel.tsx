@@ -111,7 +111,7 @@ export const CourseOrderReceiptPanel = () => {
   if (receipts.data.length === 0) {
     return (
       <section className="border-gray-3 min-h-row-min border-t py-3">
-        <b className="text-gray-12 block text-sm">주문 및 결제</b>
+        <b className="text-gray-12 block text-sm">결제·영수증</b>
         <small className="text-gray-8 text-ui-choice block">
           주문 내역이 없습니다.
         </small>
@@ -124,7 +124,7 @@ export const CourseOrderReceiptPanel = () => {
       className="gap-block-gap flex flex-col"
       data-testid="course-order-receipt-panel"
     >
-      <h2 className="text-gray-12 text-sm font-bold">주문 및 결제</h2>
+      <h2 className="text-gray-12 text-sm font-bold">결제·영수증</h2>
       {receipts.data.map((receipt) => (
         <article
           key={receipt.orderId}

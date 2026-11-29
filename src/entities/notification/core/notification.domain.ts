@@ -18,6 +18,8 @@ const CATEGORY_TO_KOREAN: Record<string, string> = {
   INQUIRY: '문의',
   PIN_ADDED: '노트 핀',
   SOLUTION_COMMENT: '풀이 댓글',
+  TODAY_TASK: '오늘 할 일',
+  COMMUNITY_COMMENT: '커뮤니티 댓글',
 };
 
 const getCategoryKorean = (

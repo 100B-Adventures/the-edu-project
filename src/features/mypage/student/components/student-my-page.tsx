@@ -3,11 +3,11 @@
 import Link from 'next/link';
 
 import type { NotificationCategory } from '@/entities/notification';
+import { CourseOrderReceiptPanel } from '@/features/mypage/account-finance';
 import {
   useStudentBasicInfo,
   useUpdateStudentBasicInfo,
 } from '@/features/mypage/common/hooks/student/use-basic-info';
-import { CourseOrderReceiptPanel } from '@/features/mypage/account-finance';
 import {
   useNotificationSettings,
   useUpdateNotificationSetting,
@@ -23,9 +23,10 @@ import {
 import { Toggle } from '@/shared/components/ui/toggle';
 import { PRIVATE } from '@/shared/constants';
 
-import { StudentOwnedProducts } from './student-owned-products';
 import { StudentGuardianConnection } from './student-guardian-connection';
+import { StudentOwnedProducts } from './student-owned-products';
 import { StudentPointBalance } from './student-point-balance';
+import { StudentSchoolGradeRow } from './student-school-grade-row';
 
 const NOTIFICATION_ROWS: Array<{
   category: NotificationCategory;
@@ -33,19 +34,19 @@ const NOTIFICATION_ROWS: Array<{
   description: string;
 }> = [
   {
-    category: 'TEACHING_NOTE',
-    label: '수업노트 알림',
-    description: '새 수업노트를 받으면 알려드려요.',
+    category: 'PIN_ADDED',
+    label: '선생님 핀',
+    description: '선생님이 내 노트에 핀을 남기면 알려드려요.',
   },
   {
-    category: 'QNA',
-    label: '질문·답변 알림',
-    description: '내 질문에 답변이 달리면 알려드려요.',
+    category: 'TODAY_TASK',
+    label: '오늘 할 일',
+    description: '오늘 해야 할 학습이 남아 있으면 알려드려요.',
   },
   {
-    category: 'INQUIRY',
-    label: '문의 알림',
-    description: '문의 처리 상태가 바뀌면 알려드려요.',
+    category: 'COMMUNITY_COMMENT',
+    label: '커뮤니티 댓글',
+    description: '내 공개 노트에 새 댓글이 달리면 알려드려요.',
   },
 ];
 
@@ -132,9 +133,10 @@ const AccountInformation = () => {
           </span>
         </div>
 
+        <StudentSchoolGradeRow />
+        <CourseOrderReceiptPanel />
         <StudentGuardianConnection />
         <StudentOwnedProducts />
-        <CourseOrderReceiptPanel />
         <StudentPointBalance />
 
         <Link

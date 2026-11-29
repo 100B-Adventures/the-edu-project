@@ -63,9 +63,16 @@ vi.mock('@/features/dashboard/connect/hooks/use-connection', () => ({
   useConnectionList: () => mocks.connections(),
 }));
 
+vi.mock(
+  '@/features/mypage/student/hooks/use-student-guardian-connections',
+  () => ({
+    useStudentGuardianConnections: () => mocks.connections(),
+  })
+);
+
 vi.mock('@/features/mypage/account-finance', () => ({
   CourseOrderReceiptPanel: () => (
-    <div data-testid="course-order-receipt-panel">주문 및 결제</div>
+    <div data-testid="course-order-receipt-panel">결제·영수증</div>
   ),
 }));
 
@@ -143,9 +150,9 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     mocks.notifications.mockReturnValue({
       data: [
         { category: 'ALL', enabled: true },
-        { category: 'TEACHING_NOTE', enabled: true },
-        { category: 'QNA', enabled: false },
-        { category: 'INQUIRY', enabled: true },
+        { category: 'PIN_ADDED', enabled: true },
+        { category: 'TODAY_TASK', enabled: false },
+        { category: 'COMMUNITY_COMMENT', enabled: true },
       ],
       isLoading: false,
       isError: false,
@@ -182,9 +189,7 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
       reload: vi.fn(),
     });
     mocks.connections.mockReturnValue({
-      data: {
-        connectionList: [],
-      },
+      data: [],
       isLoading: false,
       isError: false,
       refetch: vi.fn(),
@@ -214,10 +219,43 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
       )
     ).toBeVisible();
     expect(screen.queryByText('서비스 알림 전체')).not.toBeInTheDocument();
-    expect(screen.getByText('새 수업노트를 받으면 알려드려요.')).toBeVisible();
+    expect(
+      screen.getByText('선생님이 내 노트에 핀을 남기면 알려드려요.')
+    ).toBeVisible();
     expect(screen.queryByText('누적 활동')).not.toBeInTheDocument();
     expect(screen.queryByText('최근 수업노트')).not.toBeInTheDocument();
     expect(screen.queryByText('참여 스터디룸')).not.toBeInTheDocument();
+  });
+
+  it('선생님 핀 설정은 실제 PIN_ADDED 카테고리로 변경한다', async () => {
+    const user = userEvent.setup();
+    render(<StudentMyPage />);
+
+    await user.click(screen.getByRole('switch', { name: '선생님 핀 켜짐' }));
+
+    expect(mocks.updateNotification).toHaveBeenCalledWith({
+      category: 'PIN_ADDED',
+      enabled: false,
+    });
+  });
+
+  it('오늘 할 일과 커뮤니티 댓글은 각각 확정 카테고리로 변경한다', async () => {
+    const user = userEvent.setup();
+    render(<StudentMyPage />);
+
+    await user.click(screen.getByRole('switch', { name: '오늘 할 일 꺼짐' }));
+    await user.click(
+      screen.getByRole('switch', { name: '커뮤니티 댓글 켜짐' })
+    );
+
+    expect(mocks.updateNotification).toHaveBeenNthCalledWith(1, {
+      category: 'TODAY_TASK',
+      enabled: true,
+    });
+    expect(mocks.updateNotification).toHaveBeenNthCalledWith(2, {
+      category: 'COMMUNITY_COMMENT',
+      enabled: false,
+    });
   });
 
   it('프로필 공개 토글은 기존 계정 값을 보존해 실제 변경 함수를 호출한다', async () => {
@@ -239,6 +277,12 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     render(<StudentMyPage />);
 
     const account = screen.getByTestId('student-account-information');
+    const receipt = within(account).getByText('결제·영수증');
+    const guardian = within(account).getByText('연결된 보호자가 없어요.');
+    expect(
+      receipt.compareDocumentPosition(guardian) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
     expect(within(account).getByText('연결된 보호자가 없어요.')).toBeVisible();
     expect(
       within(account).getByTestId('course-order-receipt-panel')

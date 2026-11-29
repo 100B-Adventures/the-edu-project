@@ -33,6 +33,9 @@ const transformBasicInfoToFrontend = (
     profileImageUrl: basicInfoDto.profileImageUrl,
     isProfilePublic: basicInfoDto.isProfilePublic ?? true,
     learningGoal: basicInfoDto.learningGoal,
+    schoolName: basicInfoDto.schoolName,
+    schoolLevel: basicInfoDto.schoolLevel,
+    currentGrade: basicInfoDto.currentGrade,
     role: 'ROLE_STUDENT' as const,
     profilePublicKorean: getProfilePublicKorean(
       basicInfoDto.isProfilePublic ?? true

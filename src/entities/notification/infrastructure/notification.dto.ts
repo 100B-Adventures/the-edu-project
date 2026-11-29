@@ -12,6 +12,8 @@ const NotificationCategorySchema = z.enum([
   'INQUIRY',
   'PIN_ADDED',
   'SOLUTION_COMMENT',
+  'TODAY_TASK',
+  'COMMUNITY_COMMENT',
 ]);
 
 /**
@@ -39,6 +41,12 @@ const TargetMetadataSchema = z.object({
   nodeId: z.string().optional(),
   pinId: z.string().optional(),
   solutionNoteId: z.string().optional(),
+  reminderDate: z.string().optional(),
+  dayNo: z.string().optional(),
+  targetPath: z.string().optional(),
+  targetType: z.string().optional(),
+  targetId: z.string().optional(),
+  commentId: z.string().optional(),
 });
 
 /* ─────────────────────────────────────────────────────

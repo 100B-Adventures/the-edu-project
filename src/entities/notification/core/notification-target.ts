@@ -13,6 +13,12 @@ export type NotificationTargetMetadata = {
   nodeId?: string;
   pinId?: string;
   solutionNoteId?: string;
+  reminderDate?: string;
+  dayNo?: string;
+  targetPath?: string;
+  targetType?: string;
+  targetId?: string;
+  commentId?: string;
 } | null;
 
 const pathSegment = (value?: string): string | null => {
@@ -112,6 +118,14 @@ export const getNotificationTarget = (
       return solutionNoteId
         ? `/dashboard/student/solution-notes/${solutionNoteId}`
         : '/dashboard/student';
+    }
+    case 'TODAY_TASK':
+      return '/dashboard/student';
+    case 'COMMUNITY_COMMENT': {
+      const publicNoteId = pathSegment(metadata?.targetId);
+      return metadata?.targetType === 'PUBLIC_NOTE' && publicNoteId
+        ? `/community/notes/${publicNoteId}`
+        : '/community';
     }
     case 'NOTICE':
     case 'SYSTEM':
