@@ -107,9 +107,9 @@ const KeywordEditor = ({
             </Button>
           </form>
         ) : (
-          <button
-            type="button"
-            className="focus-ring min-h-control-md text-left"
+          <Button
+            variant="unstyled"
+            className="min-h-control-md text-left"
             onClick={() => setEditing(true)}
           >
             <span className="font-body2-heading text-text-main">
@@ -118,7 +118,7 @@ const KeywordEditor = ({
             <span className="font-caption-normal text-gray-8 ml-inline-gap">
               {keyword.occurrenceCount}번 · 노트 {keyword.noteCount}쪽
             </span>
-          </button>
+          </Button>
         )}
         {!editing && !confirmDelete && (
           <div className="gap-inline-gap flex shrink-0">

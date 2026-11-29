@@ -140,8 +140,8 @@ export const StudentSchoolGradeRow = () => {
       onOpenChange={setIsOpen}
     >
       <Dialog.Trigger asChild>
-        <button
-          type="button"
+        <Button
+          variant="unstyled"
           className="border-gray-3 min-h-row-min gap-content-gap flex w-full items-center border-t py-3 text-left"
           aria-label="학교·학년 수정"
         >
@@ -155,7 +155,7 @@ export const StudentSchoolGradeRow = () => {
             variant="default"
             label="수정"
           />
-        </button>
+        </Button>
       </Dialog.Trigger>
 
       <Dialog.Content>
