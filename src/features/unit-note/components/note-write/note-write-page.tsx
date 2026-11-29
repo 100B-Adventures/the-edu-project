@@ -12,9 +12,27 @@ import { saveNoteDraft } from '@/features/unit-note/lib/note-draft-store';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { ReferenceDrawer } from './reference-drawer';
+
+type SavedHandwriting = { text: string; strokes: Stroke[] };
+
+/** 서버에 저장된 판 JSON 을 읽는다. 형식이 다르면 빈 판으로 본다. */
+export const parseSavedHandwriting = (
+  raw: string | null | undefined
+): SavedHandwriting | null => {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<SavedHandwriting>;
+    return {
+      text: typeof parsed.text === 'string' ? parsed.text : '',
+      strokes: Array.isArray(parsed.strokes) ? parsed.strokes : [],
+    };
+  } catch {
+    return null;
+  }
+};
 
 export const NoteWritePage = ({
   nodeId,
@@ -32,6 +50,20 @@ export const NoteWritePage = ({
   } | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  // 다시 열면 마지막으로 저장한 판(글·필기)을 그대로 이어서 보여 준다.
+  const versionsQuery = useQuery({
+    queryKey: ['unit-note', 'page-versions', pageId],
+    queryFn: () => collaborationApi.versions(pageId),
+    retry: 1,
+  });
+  const latest = versionsQuery.data?.at(-1);
+  const latestSaved = parseSavedHandwriting(latest?.handwriting);
+  const hydratedRef = useRef(false);
+  useEffect(() => {
+    if (hydratedRef.current || !versionsQuery.isFetchedAfterMount) return;
+    hydratedRef.current = true;
+    if (latestSaved?.text) setText((current) => current || latestSaved.text);
+  }, [versionsQuery.isFetchedAfterMount, latestSaved?.text]);
   useEffect(() => {
     const timer = window.setInterval(
       () => setElapsedSeconds((value) => value + 1),
@@ -98,11 +130,19 @@ export const NoteWritePage = ({
           >
             필기 판
           </label>
-          <SolutionDrawingPad
-            height={360}
-            persistKey={`note-write:${nodeId}:${pageId}`}
-            onStrokesChange={setStrokes}
-          />
+          {versionsQuery.isFetchedAfterMount ? (
+            <SolutionDrawingPad
+              height={360}
+              persistKey={`note-write:${nodeId}:${pageId}`}
+              initialStrokes={latestSaved?.strokes}
+              onStrokesChange={setStrokes}
+            />
+          ) : (
+            <div
+              className="rounded-card bg-gray-2 h-90 w-full animate-pulse"
+              aria-label="저장한 판을 불러오는 중"
+            />
+          )}
           <textarea
             id="note-handwriting"
             value={text}

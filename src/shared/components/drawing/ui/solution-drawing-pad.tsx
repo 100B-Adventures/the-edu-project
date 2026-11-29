@@ -38,6 +38,8 @@ type SolutionDrawingPadProps = {
   persistKey?: string;
   /** 값이 바뀌면 내부 획과 persistKey 초안을 함께 비움. 최초 값은 reset으로 처리하지 않음. */
   resetVersion?: number;
+  /** 로컬 초안이 없을 때 처음 그릴 획(예: 서버에 저장된 마지막 판). 마운트 시 한 번만 읽는다. */
+  initialStrokes?: Stroke[];
   className?: string;
 };
 
@@ -48,6 +50,7 @@ export function SolutionDrawingPad({
   height = DEFAULT_HEIGHT,
   persistKey,
   resetVersion,
+  initialStrokes,
   className,
 }: SolutionDrawingPadProps) {
   const [tool, setTool] = useState<DrawingTool>('pen');
@@ -72,6 +75,7 @@ export function SolutionDrawingPad({
   // 자동저장 상태: 마지막 저장 시각(HH:MM). null이면 아직 저장 안 됨.
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const restoredRef = useRef(false);
+  const initialStrokesRef = useRef(initialStrokes);
   const restoreGenerationRef = useRef(0);
   const resetVersionRef = useRef(resetVersion);
 
@@ -95,6 +99,12 @@ export function SolutionDrawingPad({
         saved.length > 0
       ) {
         setStrokes(saved);
+      } else if (
+        alive &&
+        restoreGeneration === restoreGenerationRef.current &&
+        initialStrokesRef.current?.length
+      ) {
+        setStrokes(initialStrokesRef.current);
       }
     });
     return () => {

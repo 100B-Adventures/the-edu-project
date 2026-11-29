@@ -105,6 +105,22 @@ export const collaborationApi = {
     api.private.delete(
       `/student/unit-notes/pages/${pageId}/references/${referenceId}`
     ),
+  /** 저장된 판 목록(오래된 판부터). handwriting = 저장 당시 {text, strokes} JSON. */
+  versions: async (pageId: number) => {
+    const response = await api.private.get(
+      `/student/unit-notes/pages/${pageId}/versions`
+    );
+    return unwrapEnvelope(
+      response,
+      z.array(
+        z.object({
+          id: z.number(),
+          versionNo: z.number(),
+          handwriting: z.string().nullable().optional(),
+        })
+      )
+    );
+  },
   saveVersion: async (nodeId: number, pageId: number, handwriting: string) => {
     const response = await api.private.post(
       `/student/unit-notes/${nodeId}/pages/${pageId}/versions`,
