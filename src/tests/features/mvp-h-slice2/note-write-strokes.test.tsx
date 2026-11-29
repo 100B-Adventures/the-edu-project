@@ -7,6 +7,7 @@ import { renderWithQuery } from '../mvp-h-slice1/helpers';
 
 const mocks = vi.hoisted(() => ({
   saveVersion: vi.fn(),
+  versions: vi.fn(),
   createActivitySession: vi.fn(),
 }));
 
@@ -33,7 +34,10 @@ vi.mock('@/shared/components/drawing', () => ({
   ),
 }));
 vi.mock('@/features/unit-note/api/collaboration-api', () => ({
-  collaborationApi: { saveVersion: mocks.saveVersion },
+  collaborationApi: {
+    saveVersion: mocks.saveVersion,
+    versions: mocks.versions,
+  },
 }));
 vi.mock('@/features/schedule/api/schedule-api', () => ({
   scheduleApi: { createActivitySession: mocks.createActivitySession },
@@ -42,6 +46,7 @@ vi.mock('@/features/schedule/api/schedule-api', () => ({
 describe('MVP-H 조각 2 노트 쓰기', () => {
   it('T-EDS-1 손글씨 획을 판에 저장하고 활동 시간도 연결한다', async () => {
     mocks.saveVersion.mockResolvedValue({ id: 3, versionNo: 2 });
+    mocks.versions.mockResolvedValue([]);
     mocks.createActivitySession.mockResolvedValue({ id: 7, actualMinutes: 1 });
     const user = userEvent.setup();
     renderWithQuery(
@@ -52,7 +57,8 @@ describe('MVP-H 조각 2 노트 쓰기', () => {
     );
 
     expect(screen.getByText('활동 0분 0초')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
+    // 저장한 판 조회가 끝나야 필기 판이 열린다(S10 재열기).
+    await user.click(await screen.findByRole('button', { name: '시험 획 추가' }));
     await user.click(screen.getByRole('button', { name: '새 판 저장' }));
 
     await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());

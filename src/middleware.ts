@@ -48,9 +48,10 @@ const MVP_H_SHELL_ONLY_PATHS = [
 // 셸이 켜졌을 때 비회원도 여는 공개 화면. 화면이 비회원용 분기(전자책 미리보기,
 // 게스트 토큰 레벨테스트, 공개 피드)를 이미 갖고 있고 백엔드는 /api/v1/public/** 로 잠금을 지킨다.
 // 작성·결제·대시보드(/community/notes/new, /checkout, /dashboard/**)는 여기 넣지 않는다.
+// 공개 노트 상세는 숫자 ID 만 연다(S2 FR57). new·edit·숫자 아닌 주소는 로그인 가드로 간다.
 const MVP_H_SHELL_GUEST_PATHS = [
   /^\/community$/,
-  /^\/community\/notes\/(?!new$)[^/]+$/,
+  /^\/community\/notes\/\d+$/,
   /^\/level$/,
   /^\/library(?:\/|$)/,
 ] as const;
@@ -166,7 +167,11 @@ export function middleware(req: NextRequest) {
   }
 
   // 셸 켜짐: 비회원 공개 화면 통과
-  if (isMvpHShellEnabled() && isMvpHShellGuestPath(pathname)) {
+  if (
+    isMvpHShellEnabled() &&
+    req.method === 'GET' &&
+    isMvpHShellGuestPath(pathname)
+  ) {
     return NextResponse.next();
   }
 

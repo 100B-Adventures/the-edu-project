@@ -35,6 +35,8 @@ describe('unit-note DTO contract', () => {
         pages: [
           {
             pageId: 101,
+            // S10: 페이지마다 현재 판 versionId 를 받는다(판이 없으면 null).
+            versionId: null,
             position: 1,
             source: 'PEN',
             fileName: '내 노트.png',

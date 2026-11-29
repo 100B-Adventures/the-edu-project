@@ -1,4 +1,5 @@
 import { AppTopBar } from '@/features/app-shell/components/app-top-bar';
+import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { OdokgongLogin } from '@/features/auth/components/odokgong-login';
 import { Header } from '@/layout/header';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -160,8 +161,17 @@ describe('MVP-H 로그인·상단 프로필 회귀', () => {
         .getAllByRole('link', { name: '58일 프로그램' })
         .every((entry) => entry.getAttribute('href') === '/courses')
     ).toBe(true);
-    expect(
-      screen.queryByRole('link', { name: '58일 레벨 테스트' })
-    ).not.toBeInTheDocument();
+    // 레벨 테스트 진입은 SHELL_CAPABILITIES.levelTest 가 켜졌을 때만 보인다(S6 완료 뒤 켜짐).
+    const levelEntries = screen.queryAllByRole('link', {
+      name: '58일 레벨 테스트',
+    });
+    if (SHELL_CAPABILITIES.levelTest) {
+      expect(levelEntries.length).toBeGreaterThan(0);
+      expect(
+        levelEntries.every((entry) => entry.getAttribute('href') === '/level')
+      ).toBe(true);
+    } else {
+      expect(levelEntries).toHaveLength(0);
+    }
   });
 });

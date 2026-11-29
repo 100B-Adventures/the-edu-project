@@ -27,7 +27,8 @@ describe('MVP-G 알 수 없는 트리 과목', () => {
       <TreeMap
         groups={[
           {
-            subject: 'AI_MATH',
+            // AI_MATH 는 S10 에서 '인공지능 수학' 으로 정식 과목명이 생겼다. 모르는 코드로 본다.
+            subject: 'UNKNOWN_SUBJECT_X' as never,
             nodes: [],
           },
         ]}
@@ -36,6 +37,6 @@ describe('MVP-G 알 수 없는 트리 과목', () => {
     );
 
     expect(screen.getByRole('heading', { name: /기타/ })).toBeInTheDocument();
-    expect(screen.queryByText(/AI_MATH/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/UNKNOWN_SUBJECT_X/)).not.toBeInTheDocument();
   });
 });

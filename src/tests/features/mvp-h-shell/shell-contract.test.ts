@@ -45,6 +45,8 @@ describe('T-SHL-A 앱 셸 계약', () => {
       'room',
       'notes',
       'growth',
+      // 커뮤니티 탭은 D-133·D-134 로 학생 메뉴에 포함됐다(조각 1 스위치와 무관).
+      'community',
     ]);
   });
 
