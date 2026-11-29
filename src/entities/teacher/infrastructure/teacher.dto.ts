@@ -131,6 +131,7 @@ const TeacherDashboardStudyRoomListDtoSchema = z.array(
   z.object({
     id: z.number(),
     name: z.string(),
+    studentId: z.number().nullable().optional().default(null),
     studentName: z.string().nullable().optional().default(null),
     state: z.string().nullable().optional().default(null),
     enrollmentStatus: z

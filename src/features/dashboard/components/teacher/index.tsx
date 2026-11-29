@@ -10,6 +10,7 @@ import { PageLayout } from '@/layout';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
+import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { RefreshCw } from 'lucide-react';
 
 import { useChangeStudyRoomStatus } from '../../hooks/use-change-study-room-status';
@@ -318,7 +319,20 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <h3 className="text-gray-12 text-three-lines text-base font-extrabold">
-                        {room.studentName ?? room.name}
+                        {/* 셸: 학생 현황에서 학생을 고르면 학생 상세로 간다(시안 t.thome next, S12). */}
+                        {isMvpHShellEnabled() && room.studentId ? (
+                          <Link
+                            href={PRIVATE.DASHBOARD.TEACHER_STUDENT(
+                              room.studentId
+                            )}
+                            className="hover:text-orange-11 min-h-touch-min inline-flex items-center"
+                            data-testid={`teacher-room-student-link-${room.id}`}
+                          >
+                            {room.studentName ?? room.name}
+                          </Link>
+                        ) : (
+                          (room.studentName ?? room.name)
+                        )}
                       </h3>
                       {/*
                         시안 v23 카드 부제(HTML:402-407)는 "고2·화목 8시·1대1"처럼
