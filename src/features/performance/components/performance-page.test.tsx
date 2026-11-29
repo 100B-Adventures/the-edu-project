@@ -69,4 +69,13 @@ describe('PerformancePage 서버 성과값 계약', () => {
     expect(screen.getByText('507')).toBeVisible();
     expect(screen.getByText('오독공 활동 기준')).toBeVisible();
   });
+
+  it('T-PERF-3 개념 지도 보기는 키워드 맵(FR-50) 화면으로 이어진다', () => {
+    renderPage();
+
+    expect(screen.getByRole('link', { name: '개념 지도 보기' })).toHaveAttribute(
+      'href',
+      '/learning/keyword-map'
+    );
+  });
 });

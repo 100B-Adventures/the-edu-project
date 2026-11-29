@@ -253,6 +253,7 @@ const BOARD = {
  * ────────────────────────────────────────────────────*/
 const LEARNING = {
   INDEX: '/learning',
+  KEYWORD_MAP: '/learning/keyword-map',
 } as const;
 
 /* ─────────────────────────────────────────────────────

@@ -112,7 +112,7 @@ export const PerformancePage = () => {
         }))}
       />
       <Link
-        href={PRIVATE.LEARNING.INDEX}
+        href={PRIVATE.LEARNING.KEYWORD_MAP}
         className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center"
       >
         개념 지도 보기
