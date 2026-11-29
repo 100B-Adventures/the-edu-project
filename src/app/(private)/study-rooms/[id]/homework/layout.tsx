@@ -12,6 +12,7 @@ import { StudyroomSidebar } from '@/features/study-rooms/components/sidebar';
 import { ColumnLayout } from '@/layout/column-layout';
 import { PRIVATE } from '@/shared/constants';
 import { useRole } from '@/shared/hooks/use-role';
+import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 
 type LayoutProps = {
   children: React.ReactNode;
@@ -33,8 +34,12 @@ export default function HomeworkLayout({ children }: LayoutProps) {
   const isHomeworkRootPage = segment === 'homework';
   const isHomeworkDetailPage =
     secondLastSegment === 'homework' && segment !== 'new';
+  // mvp-g(2026-08-03)는 학생·학부모에게 과제를 숨겼다. mvp-h 셸은 교무실·스터디룸 탭을
+  // 강의·과제·공지·질문 넷으로 두고 학생이 과제를 열어 제출한다(PRD AC-67a·67c, S11).
+  // 셸이 켜지면 학생에게 과제를 연다. 학부모와 셸 꺼짐은 기존대로 숨긴다.
   const isHomeworkHiddenRole =
-    role === 'ROLE_STUDENT' || role === 'ROLE_PARENT';
+    role === 'ROLE_PARENT' ||
+    (role === 'ROLE_STUDENT' && !isMvpHShellEnabled());
 
   useEffect(() => {
     if (isLoading || !isHomeworkHiddenRole) return;
