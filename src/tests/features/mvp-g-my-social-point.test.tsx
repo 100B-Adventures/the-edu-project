@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   notes: vi.fn(),
   notifications: vi.fn(),
   updateNotification: vi.fn(),
+  connections: vi.fn(),
+  slice3Resource: vi.fn(),
   wallet: vi.fn(),
   solutionCost: vi.fn(),
 }));
@@ -51,6 +53,20 @@ vi.mock('@/features/settings/hooks/use-notification', () => ({
     isPending: false,
     variables: undefined,
   }),
+}));
+
+vi.mock('@/features/mvp-h-slice3/hooks/use-slice3-resource', () => ({
+  useSlice3Resource: mocks.slice3Resource,
+}));
+
+vi.mock('@/features/dashboard/connect/hooks/use-connection', () => ({
+  useConnectionList: () => mocks.connections(),
+}));
+
+vi.mock('@/features/mypage/account-finance', () => ({
+  CourseOrderReceiptPanel: () => (
+    <div data-testid="course-order-receipt-panel">주문 및 결제</div>
+  ),
 }));
 
 vi.mock('@/features/point/hooks/use-point', () => ({
@@ -141,6 +157,38 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
       isError: false,
       refetch: vi.fn(),
     });
+    mocks.slice3Resource.mockReturnValue({
+      data: {
+        program: {
+          enrollmentId: 44,
+          courseTitle: '오독공 58일 프로그램',
+          status: 'ACTIVE',
+          currentDay: 7,
+          totalDays: 58,
+          bufferCoupons: 0,
+          coupons: [],
+        },
+        ebooks: [
+          {
+            ebookId: 31,
+            title: '오답을 내 것으로 만드는 공부법',
+            previewChapterCount: 1,
+            chapterCount: 8,
+          },
+        ],
+      },
+      loading: false,
+      error: null,
+      reload: vi.fn(),
+    });
+    mocks.connections.mockReturnValue({
+      data: {
+        connectionList: [],
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     mocks.solutionCost.mockReturnValue({
       data: { cost: 30, free: false, freeRemaining: 0 },
       isLoading: false,
@@ -148,34 +196,53 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     });
   });
 
-  it('학생 마이페이지는 실제 계정과 학습 데이터를 모두 표시한다', () => {
+  it('학생 마이페이지는 승인된 프로필·계정·알림·공개 구조로 실제 계정 데이터를 표시한다', () => {
     render(<StudentMyPage />);
 
-    expect(screen.getByRole('heading', { name: '마이페이지' })).toBeVisible();
-    expect(screen.getByRole('link', { name: '프로필 수정' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '고치기' })).toHaveAttribute(
       'href',
       '/mypage?tab=profile'
     );
     expect(screen.getByText('김서준')).toBeVisible();
     expect(screen.getByText('이번 주 오답 5개 다시 풀기')).toBeVisible();
-    expect(screen.getByText('수열 점화식 정리')).toBeVisible();
-    expect(screen.getByText('고2 수학')).toBeVisible();
-    expect(screen.getByLabelText('과제 완료율 80%')).toBeVisible();
+    expect(screen.getByRole('heading', { name: '계정 정보' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: '알림' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: '공개' })).toBeVisible();
+    expect(
+      within(screen.getByTestId('student-account-information')).getByText(
+        'student@example.com'
+      )
+    ).toBeVisible();
     expect(screen.queryByText('서비스 알림 전체')).not.toBeInTheDocument();
     expect(screen.getByText('새 수업노트를 받으면 알려드려요.')).toBeVisible();
+    expect(screen.queryByText('누적 활동')).not.toBeInTheDocument();
+    expect(screen.queryByText('최근 수업노트')).not.toBeInTheDocument();
+    expect(screen.queryByText('참여 스터디룸')).not.toBeInTheDocument();
   });
 
   it('프로필 공개 토글은 기존 계정 값을 보존해 실제 변경 함수를 호출한다', async () => {
     const user = userEvent.setup();
     render(<StudentMyPage />);
 
-    await user.click(screen.getByRole('switch', { name: '프로필 공개 켜짐' }));
+    await user.click(
+      screen.getByRole('switch', { name: '내 프로필 공개 켜짐' })
+    );
 
     expect(mocks.updateBasicInfo).toHaveBeenCalledWith({
       name: '김서준',
       isProfilePublic: false,
       learningGoal: '이번 주 오답 5개 다시 풀기',
     });
+  });
+
+  it('보호자 연결과 주문 영수증 export를 계정 영역에 연결한다', () => {
+    render(<StudentMyPage />);
+
+    const account = screen.getByTestId('student-account-information');
+    expect(within(account).getByText('연결된 보호자가 없어요.')).toBeVisible();
+    expect(
+      within(account).getByTestId('course-order-receipt-panel')
+    ).toBeVisible();
   });
 
   it('포인트 화면은 잔액과 실제 해설 비용을 분리해 표시하고 학습 경로를 연결한다', () => {
