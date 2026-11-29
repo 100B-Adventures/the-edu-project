@@ -42,7 +42,35 @@ vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
 }));
 
 vi.mock('@/shared/components/drawing', () => ({
-  SolutionDrawingPad: () => <div data-testid="pad" />,
+  SolutionDrawingPad: ({
+    onStrokesChange,
+  }: {
+    onStrokesChange: (strokes: Array<Record<string, unknown>>) => void;
+  }) => (
+    <div data-testid="pad">
+      <button
+        type="button"
+        data-testid="pad-write"
+        onClick={() =>
+          onStrokesChange([
+            {
+              id: 'draft-1',
+              pageNumber: 1,
+              points: [
+                { x: 0.1, y: 0.2 },
+                { x: 0.2, y: 0.3 },
+              ],
+              color: '#111111',
+              size: 2,
+              tool: 'pen',
+            },
+          ])
+        }
+      >
+        필기 쓰기
+      </button>
+    </div>
+  ),
 }));
 vi.mock('@/shared/components/drawing/model/drawing-storage', () => ({
   savePageStrokes: vi.fn(),
@@ -364,6 +392,103 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     });
     await waitFor(() => expect(revisions()).toHaveLength(1));
     expect(mocks.upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('S21-10 판 충돌 후 최신 판 조회가 실패해도 필기를 유지하고 복구 후 다시 저장한다', async () => {
+    let detailCalls = 0;
+    mocks.get.mockImplementation((url: string) => {
+      if (url === '/student/solution-notes/3') {
+        detailCalls += 1;
+        if (detailCalls === 1) return Promise.resolve(DETAIL);
+        if (detailCalls === 2)
+          return Promise.reject(new Error('latest detail network error'));
+        return Promise.resolve({
+          ...DETAIL,
+          currentVersionNo: 2,
+          versions: [
+            ...DETAIL.versions,
+            { ...DETAIL.versions[0], versionNo: 2 },
+          ],
+        });
+      }
+      if (url === '/student/solution-notes/3/explanation')
+        return Promise.resolve(EXPLANATION);
+      if (url.endsWith('/versions/1'))
+        return Promise.resolve({
+          versionNo: 1,
+          kind: 'SUBMITTED',
+          pngUrl: null,
+          strokesUrl: null,
+          diffMarks: [],
+        });
+      return Promise.reject(new Error(`unmocked ${url}`));
+    });
+    mocks.upload.mockResolvedValue({
+      ...PNG_ONLY_REF,
+      strokesMediaId: 2,
+      strokeCount: 1,
+      strokeBytes: 100,
+      strokesSha256: 'a'.repeat(64),
+    });
+    let revisionCalls = 0;
+    mocks.post.mockImplementation((url: string, body?: unknown) => {
+      if (url.endsWith('/explanation')) return Promise.resolve(EXPLANATION);
+      if (url.endsWith('/revisions')) {
+        revisionCalls += 1;
+        if (revisionCalls === 1) {
+          return Promise.reject(
+            new AxiosError('conflict', '409', undefined, undefined, {
+              status: 409,
+              data: {
+                code: 'SOLUTION_NOTE_VERSION_CONFLICT',
+                message: '판 충돌',
+              },
+              statusText: 'Conflict',
+              headers: {},
+              config: {} as never,
+            })
+          );
+        }
+        return Promise.resolve({ ...REVISED, requestBody: body });
+      }
+      return Promise.reject(new Error(`unmocked post ${url}`));
+    });
+
+    const user = userEvent.setup();
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    await user.click(await screen.findByTestId('note-start-fix'));
+    await screen.findByTestId('note-save-fix');
+    await user.click(screen.getByTestId('pad-write'));
+    await user.click(screen.getByTestId('note-save-fix'));
+    await waitFor(() => expect(detailCalls).toBe(2));
+    expect(
+      await screen.findByTestId('note-conflict-refresh-error')
+    ).toHaveTextContent('쓴 필기는 그대로 남아 있어요');
+    expect(screen.getByTestId('pad')).toBeInTheDocument();
+    expect(screen.getByTestId('note-save-fix')).toBeInTheDocument();
+    expect(screen.getByTestId('note-save-fix')).toBeDisabled();
+    await user.click(
+      screen.getByRole('button', { name: '최신 판 다시 불러오기' })
+    );
+    await waitFor(() => expect(detailCalls).toBe(3));
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId('note-conflict-refresh-error')
+      ).not.toBeInTheDocument()
+    );
+    expect(screen.getByTestId('note-save-fix')).toBeEnabled();
+    await user.click(screen.getByTestId('note-save-fix'));
+    await waitFor(() => expect(revisions()).toHaveLength(2));
+
+    expect(revisions()[1]![1]).toMatchObject({
+      baseVersionNo: 2,
+    });
+    expect(mocks.upload).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        strokes: [expect.objectContaining({ id: 'draft-1' })],
+      })
+    );
   });
 
   it('S21-5 풀이노트를 못 찾으면 오류 상태를 보이고 다시 시도 버튼이 있다', async () => {

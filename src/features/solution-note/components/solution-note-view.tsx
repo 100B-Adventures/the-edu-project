@@ -265,6 +265,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const baseStrokesRef = useRef<Stroke[]>([]);
   const [localReasons, setLocalReasons] = useState<string[] | null>(null);
+  const [conflictRefreshFailed, setConflictRefreshFailed] = useState(false);
   const startedAtRef = useRef<number>(Date.now());
 
   const detail = detailQuery.data;
@@ -308,8 +309,15 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail, currentVersionNo, fixing]);
 
+  const refreshAfterVersionConflict = async () => {
+    const refreshed = await detailQuery.refetch();
+    const failed = refreshed.isError || !refreshed.data;
+    setConflictRefreshFailed(failed);
+    return !failed;
+  };
+
   const handleSaveFix = async () => {
-    if (!detail || savingRef.current) return;
+    if (!detail || savingRef.current || conflictRefreshFailed) return;
     // 업로드가 끝나기 전에는 mutation 이 pending 이 아니라서, 그 구간까지 직접 막는다.
     savingRef.current = true;
     setSaving(true);
@@ -359,9 +367,11 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     } catch (error) {
       const code = getApiError(error)?.code;
       if (code === 'SOLUTION_NOTE_VERSION_CONFLICT') {
-        showBottomToast('다른 곳에서 먼저 저장했어요. 새로 불러올게요.');
-        await detailQuery.refetch();
-        setFixing(false);
+        showBottomToast(
+          '다른 곳에서 먼저 저장했어요. 쓴 필기는 남겨둘 테니 다시 저장해 주세요.'
+        );
+        // 최신 판 번호만 반영한다. 편집기를 닫지 않아 현재 획을 그대로 두고 다음 저장이 새 baseVersionNo를 쓰게 한다.
+        await refreshAfterVersionConflict();
         return;
       }
       showBottomToast('저장하지 못했어요. 다시 시도해 주세요.');
@@ -408,7 +418,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       </div>
     );
   }
-  if (detailQuery.isError || !detail) {
+  if (!detail) {
     return (
       <div className="max-w-page-max p-card-pad mx-auto w-full">
         <EmptyState
@@ -456,6 +466,25 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       </header>
       <EditShell challengeId={detail.challengeId ?? undefined}>
         <div className="gap-block-gap flex flex-col">
+          {conflictRefreshFailed && (
+            <section
+              className="border-system-warning bg-system-warning-alt rounded-card p-card-pad border"
+              data-testid="note-conflict-refresh-error"
+            >
+              <p className="font-body2-heading text-system-warning-text">
+                최신 판을 불러오지 못했어요. 쓴 필기는 그대로
+                남아 있어요.
+              </p>
+              <Button
+                variant="outlined"
+                size="small"
+                className="mt-content-gap"
+                onClick={() => void refreshAfterVersionConflict()}
+              >
+                최신 판 다시 불러오기
+              </Button>
+            </section>
+          )}
           <ProblemBand challengeId={detail.challengeId} />
           <div className="gap-section-gap grid min-w-0 lg:grid-cols-2">
             <section
@@ -523,6 +552,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             <Button
               size="large"
               className="h-auto flex-col gap-0 py-2 lg:flex-row lg:gap-2"
+              disabled={conflictRefreshFailed}
               isLoading={saving || reviseMutation.isPending}
               onClick={() => void handleSaveFix()}
               data-testid="note-save-fix"
