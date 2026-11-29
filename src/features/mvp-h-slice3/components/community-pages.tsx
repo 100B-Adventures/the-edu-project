@@ -8,6 +8,7 @@ import {
   type ColumnListItem,
   repository as columnRepository,
 } from '@/entities/column';
+import { CommunityCommentContainer } from '@/features/community-comment';
 import { PublicRedactedNoteImage } from '@/features/public-note-redaction/components/public-redacted-note-image';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
@@ -314,58 +315,61 @@ export const PublicNotePage = ({ id }: { id: number }) => {
           }
         />
       ) : (
-        <Card>
-          <Card.Header>
-            <div className="gap-content-gap flex flex-col">
-              <div className="gap-inline-gap flex flex-wrap">
-                <StatusBadge
-                  variant="primary"
-                  label="익명 공개"
-                />
-                <StatusBadge
-                  variant="default"
-                  label="개인정보 가림"
-                />
-                {resource.data.best && (
+        <div className="gap-grid-gap grid items-start lg:grid-cols-3">
+          <Card className="lg:col-span-2">
+            <Card.Header>
+              <div className="gap-content-gap flex flex-col">
+                <div className="gap-inline-gap flex flex-wrap">
                   <StatusBadge
-                    variant="success"
-                    label="이번 주 베스트"
+                    variant="primary"
+                    label="익명 공개"
                   />
-                )}
+                  <StatusBadge
+                    variant="default"
+                    label="개인정보 가림"
+                  />
+                  {resource.data.best && (
+                    <StatusBadge
+                      variant="success"
+                      label="이번 주 베스트"
+                    />
+                  )}
+                </div>
+                <Card.Title>{resource.data.title}</Card.Title>
+                <Card.Description>
+                  공개 전 이름·학교·연락처를 가린 노트예요.
+                </Card.Description>
               </div>
-              <Card.Title>{resource.data.title}</Card.Title>
-              <Card.Description>
-                공개 전 이름·학교·연락처를 가린 노트예요.
-              </Card.Description>
-            </div>
-          </Card.Header>
-          <Card.Content className="gap-content-gap flex flex-col">
-            {resource.data.redactedImageUrl && (
-              <PublicRedactedNoteImage
-                redactedImageUrl={resource.data.redactedImageUrl}
-                alt={`${resource.data.title} 가림 사본`}
-              />
-            )}
-            <p className="font-body1-normal text-text-main whitespace-pre-wrap">
-              {resource.data.preview}
-            </p>
-          </Card.Content>
-          <Card.Footer>
-            <Button
-              onClick={cheer}
-              disabled={cheered}
-            >
-              {cheered ? '응원을 보냈어요' : '응원 보내기'}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={report}
-              disabled={reported}
-            >
-              {reported ? '신고를 접수했어요' : '신고하기'}
-            </Button>
-          </Card.Footer>
-        </Card>
+            </Card.Header>
+            <Card.Content className="gap-content-gap flex flex-col">
+              {resource.data.redactedImageUrl && (
+                <PublicRedactedNoteImage
+                  redactedImageUrl={resource.data.redactedImageUrl}
+                  alt={`${resource.data.title} 가림 사본`}
+                />
+              )}
+              <p className="font-body1-normal text-text-main whitespace-pre-wrap">
+                {resource.data.preview}
+              </p>
+            </Card.Content>
+            <Card.Footer>
+              <Button
+                onClick={cheer}
+                disabled={cheered}
+              >
+                {cheered ? '응원을 보냈어요' : '응원 보내기'}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={report}
+                disabled={reported}
+              >
+                {reported ? '신고를 접수했어요' : '신고하기'}
+              </Button>
+            </Card.Footer>
+          </Card>
+          <CommunityCommentContainer publicNoteId={id} />
+        </div>
       )}
     </Slice3Page>
   );

@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   publishNote: vi.fn(),
   routerBack: vi.fn(),
   routerPush: vi.fn(),
+  commentPublicNoteIds: [] as number[],
   searchQuery: '',
 }));
 
@@ -49,6 +50,13 @@ vi.mock('../api/slice3.repository', () => ({
 vi.mock('@/entities/column', () => ({
   repository: {
     getColumnList: mocks.getColumnList,
+  },
+}));
+
+vi.mock('@/features/community-comment', () => ({
+  CommunityCommentContainer: ({ publicNoteId }: { publicNoteId: number }) => {
+    mocks.commentPublicNoteIds.push(publicNoteId);
+    return <section aria-label="공개 노트 댓글" />;
   },
 }));
 
@@ -100,6 +108,7 @@ vi.mock(
 describe('MVP-H S2 커뮤니티 UI 계약', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.commentPublicNoteIds.length = 0;
     mocks.searchQuery = '';
     mocks.feed.mockResolvedValue([]);
     mocks.getColumnList.mockResolvedValue({
@@ -397,6 +406,8 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     expect(
       await screen.findByRole('img', { name: '등차수열 가림 사본' })
     ).toHaveAttribute('src', 'https://public.example/redacted-91');
+    expect(screen.getByRole('region', { name: '공개 노트 댓글' })).toBeVisible();
+    expect(mocks.commentPublicNoteIds).toEqual([91]);
     view.unmount();
 
     mocks.feedItem.mockResolvedValue({
