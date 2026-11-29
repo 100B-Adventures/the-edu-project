@@ -20,6 +20,12 @@ const mocks = vi.hoisted(() => ({
   teacherRecommendations: vi.fn(),
   changeRoomStatus: vi.fn(),
   updateTodo: vi.fn(),
+  shell: false,
+}));
+
+vi.mock('@/shared/lib/mvp-h-slice', async (orig) => ({
+  ...(await orig<object>()),
+  isMvpHShellEnabled: () => mocks.shell,
 }));
 
 vi.mock('@/features/dashboard/hooks/use-todo-query', () => ({
@@ -177,6 +183,37 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     expect(
       screen.getByRole('link', { name: '학습 관리 열기' })
     ).toHaveAttribute('href', '/study-rooms/41/manage');
+  });
+
+  it('T-THOME-STUDENT-1 셸에서 학생 현황 카드의 학생 이름은 그 학생 상세로 간다', () => {
+    mocks.shell = true;
+    mocks.teacherRooms.mockReturnValue({
+      data: [
+        {
+          id: 41,
+          name: '김서준 수업',
+          studentId: 3007,
+          studentName: '김서준',
+          state: 'ACTIVE',
+          enrollmentStatus: 'OPERATING',
+          todoCount: 0,
+          todoBreakdown: {
+            commentNeeded: 0,
+            todoApproval: 0,
+            notDoneReason: 0,
+            unreadSubmission: 0,
+          },
+        },
+      ],
+      isPending: false,
+    });
+    render(<DashboardTeacher initialMemberName="한지원" />);
+
+    expect(screen.getByRole('link', { name: '김서준' })).toHaveAttribute(
+      'href',
+      '/dashboard/teacher/students/3007'
+    );
+    mocks.shell = false;
   });
 
   it('손볼 것이 없는 수업은 기존 스터디룸 화면으로 들어간다', () => {
