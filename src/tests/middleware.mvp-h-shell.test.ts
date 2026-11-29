@@ -59,6 +59,44 @@ describe('MVP-H 셸 비활성 미들웨어', () => {
     expect(response.headers.get('location')).toContain('/login?from=%2Fdashboard');
   });
 
+  it('F-ON-GUEST-1 셸을 켜면 비회원 공개 화면은 로그인 없이 통과한다', () => {
+    vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'true');
+
+    for (const path of [
+      '/level',
+      '/library',
+      '/library/3',
+      '/library/3/chapters/1',
+      '/community',
+      '/community/notes/1',
+    ]) {
+      const response = middleware(
+        new NextRequest(`http://localhost:3000${path}`)
+      );
+      expect(response.status, path).toBe(200);
+      expect(response.headers.get('location'), path).toBeNull();
+    }
+  });
+
+  it('F-ON-GUEST-2 셸을 켜도 작성·결제·대시보드는 비회원을 로그인으로 보낸다', () => {
+    vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'true');
+
+    for (const path of [
+      '/community/notes/new',
+      '/checkout',
+      '/pay-done',
+      '/declarations/new',
+      '/dashboard/teacher/best',
+      '/dashboard/student/program',
+    ]) {
+      const response = middleware(
+        new NextRequest(`http://localhost:3000${path}`)
+      );
+      expect(response.status, path).toBe(307);
+      expect(response.headers.get('location'), path).toContain('/login?from=');
+    }
+  });
+
   it('F-OFF-ROUTE-4 셸을 꺼도 base에 있던 기존 6주소는 404로 막지 않는다', () => {
     vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'false');
 
