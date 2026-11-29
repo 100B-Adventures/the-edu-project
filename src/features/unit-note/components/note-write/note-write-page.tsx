@@ -11,7 +11,6 @@ import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { saveNoteDraft } from '@/features/unit-note/lib/note-draft-store';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
-import { PRIVATE } from '@/shared/constants';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { ReferenceDrawer } from './reference-drawer';

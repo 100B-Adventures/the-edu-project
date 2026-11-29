@@ -9,8 +9,10 @@ describe('MVP-H S5/S6 BFF 게스트 소유권 계약', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   test('T-LT-BFF X-Guest-Token을 문제 조회 백엔드 요청에 그대로 전달한다', async () => {
-    const fetchMock = vi.fn(
-      async (_input: string | URL | Request, _init?: RequestInit) =>
+    const fetchMock = vi.fn<
+      (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+    >(
+      async () =>
         new Response(
           JSON.stringify({
             status: 200,
@@ -41,8 +43,10 @@ describe('MVP-H S5/S6 BFF 게스트 소유권 계약', () => {
   });
 
   test('T-LT-BFF 토큰 없는 요청에는 게스트 헤더를 새로 만들지 않는다', async () => {
-    const fetchMock = vi.fn(
-      async (_input: string | URL | Request, _init?: RequestInit) =>
+    const fetchMock = vi.fn<
+      (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+    >(
+      async () =>
         new Response(JSON.stringify({ status: 200, data: {} }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
