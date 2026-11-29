@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { decodeJwt } from 'jose';
-
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
+import { decodeJwt } from 'jose';
 
 // CORS
 const ALLOWED_ORIGINS = [
@@ -106,6 +105,22 @@ function isPublicCourseLessonsRequest(req: NextRequest) {
   );
 }
 
+function isPublicMvpHCommentsRequest(req: NextRequest) {
+  return (
+    req.method === 'GET' &&
+    /^\/api\/v1\/mvp-h\/public\/notes\/\d+\/comments$/.test(
+      req.nextUrl.pathname
+    )
+  );
+}
+
+function isPublicMvpHNotePageRequest(req: NextRequest) {
+  return (
+    req.method === 'GET' &&
+    /^\/community\/notes\/\d+$/.test(req.nextUrl.pathname)
+  );
+}
+
 // 미들웨어 메인함수
 export function middleware(req: NextRequest) {
   const { pathname, origin } = req.nextUrl;
@@ -143,6 +158,16 @@ export function middleware(req: NextRequest) {
 
   // 백엔드 공개 API 경로는 인증 없이 통과 (BFF에서 쿠키는 자동으로 붙음)
   if (pathname.startsWith('/api/v1/public/')) {
+    return NextResponse.next();
+  }
+
+  // 공개 노트 댓글 목록만 비회원에게 연다. 등록·삭제와 다른 MVP-H API는 인증 가드를 유지한다.
+  if (isPublicMvpHCommentsRequest(req)) {
+    return NextResponse.next();
+  }
+
+  // 공개 노트 상세 페이지만 비회원에게 연다. 새 글과 하위 편집 경로는 인증 가드를 유지한다.
+  if (isPublicMvpHNotePageRequest(req)) {
     return NextResponse.next();
   }
 
