@@ -193,6 +193,9 @@ const CourseOrderCreateResultDtoSchema = z.object({
   orderId: z.number(),
   orderKey: z.string(),
   amount: z.number(),
+  // 백엔드 CourseOrderCreateResponse 가 currency 를 준다. 빠뜨리면 z.object 가 지워
+  // domain 의 currency: 'KRW' 검사에서 parse 가 실패해 주문 화면이 늘 실패로 보였다(S1).
+  currency: z.literal('KRW'),
   courseTitle: z.string(),
   // 백엔드는 planType 을 준다(planLabel 없음). PG 실연동 전(stub)이라
   // pgClientKey·customerName 도 미제공 → optional 로 두어 파싱 실패를 막는다.
