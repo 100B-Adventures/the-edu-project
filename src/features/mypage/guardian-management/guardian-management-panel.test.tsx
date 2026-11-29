@@ -281,7 +281,9 @@ describe('S13 보호자 연결 관리', () => {
     expect(mocks.remove).not.toHaveBeenCalled();
     expect(screen.getByText('보호자 연결을 해제할까요?')).toBeVisible();
     const confirmButtons = screen.getAllByRole('button', { name: '연결 해제' });
-    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+    const confirmButton = confirmButtons[confirmButtons.length - 1];
+    if (!confirmButton) throw new Error('연결 해제 확인 버튼이 필요합니다.');
+    fireEvent.click(confirmButton);
 
     expect(mocks.remove).toHaveBeenCalledWith(
       9,
@@ -372,7 +374,9 @@ describe('S13 보호자 연결 관리', () => {
     fireEvent.click(screen.getByRole('button', { name: '거절' }));
     fireEvent.click(screen.getByRole('button', { name: '연결 해제' }));
     const unlinkButtons = screen.getAllByRole('button', { name: '연결 해제' });
-    fireEvent.click(unlinkButtons[unlinkButtons.length - 1]);
+    const unlinkButton = unlinkButtons[unlinkButtons.length - 1];
+    if (!unlinkButton) throw new Error('연결 해제 확인 버튼이 필요합니다.');
+    fireEvent.click(unlinkButton);
 
     expect(screen.getByText('학생 연결 관리')).toBeVisible();
     expect(screen.getByText('연결 학생')).toBeVisible();

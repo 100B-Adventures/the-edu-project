@@ -76,6 +76,7 @@ const detail: UnitNoteDetail = {
   pages: [
     {
       pageId: 140,
+      versionId: null,
       position: 1,
       source: 'PEN',
       fileName: '수학적귀납법-내노트-1.png',
@@ -90,6 +91,7 @@ const detail: UnitNoteDetail = {
     },
     {
       pageId: 141,
+      versionId: null,
       position: 2,
       source: 'UPLOAD',
       fileName: '굿노트-수학적귀납법-2.png',
@@ -104,6 +106,7 @@ const detail: UnitNoteDetail = {
     },
     {
       pageId: 142,
+      versionId: null,
       position: 3,
       source: 'UPLOAD',
       fileName: '굿노트-수학적귀납법-3.png',
