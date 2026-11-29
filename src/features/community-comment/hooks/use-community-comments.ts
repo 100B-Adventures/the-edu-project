@@ -62,6 +62,29 @@ export const useUpdateCommunityComment = (publicNoteId: number) => {
       content: string;
     }) =>
       communityCommentRepository.update(publicNoteId, commentId, { content }),
+    // 서버가 돌려준 수정본(내용·수정 시각)을 그대로 캐시에 넣는다.
+    onSuccess: (updated) => {
+      queryClient.setQueryData<CommunityCommentThread>(
+        communityCommentKeys.detail(publicNoteId),
+        (current) => updateCachedComment(current, updated)
+      );
+    },
+  });
+};
+
+export const useSetCommunityCommentVisibility = (publicNoteId: number) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      commentId,
+      hidden,
+    }: {
+      commentId: number;
+      hidden: boolean;
+    }) =>
+      communityCommentRepository.setVisibility(publicNoteId, commentId, hidden),
+    // 숨김 API 는 본문을 돌려주지 않는다. 요청한 commentId·hidden 으로 그 댓글만 바꾼다.
     onSuccess: (_result, { commentId, hidden }) => {
       queryClient.setQueryData<CommunityCommentThread>(
         communityCommentKeys.detail(publicNoteId),
@@ -81,38 +104,22 @@ export const useUpdateCommunityComment = (publicNoteId: number) => {
   });
 };
 
-export const useSetCommunityCommentVisibility = (publicNoteId: number) => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({
-      commentId,
-      hidden,
-    }: {
-      commentId: number;
-      hidden: boolean;
-    }) =>
-      communityCommentRepository.setVisibility(publicNoteId, commentId, hidden),
-    onSuccess: (updated) => {
-      queryClient.setQueryData<CommunityCommentThread>(
-        communityCommentKeys.detail(publicNoteId),
-        (current) => updateCachedComment(current, updated)
-      );
-    },
-  });
-};
-
 export const useSetCommunityCommentsEnabled = (publicNoteId: number) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (enabled: boolean) =>
       communityCommentRepository.setCommentsEnabled(publicNoteId, enabled),
+    // 작성 가능 여부(canWrite)는 서버가 설정과 권한으로 다시 계산한다. 설정만 바꾸고 끝내면
+    // 다시 켜도 작성기가 새로고침 전까지 읽기 전용으로 남는다. 바로 반영한 뒤 서버에서 다시 읽는다.
     onSuccess: ({ commentsEnabled }) => {
       queryClient.setQueryData<CommunityCommentThread>(
         communityCommentKeys.detail(publicNoteId),
         (current) => (current ? { ...current, commentsEnabled } : current)
       );
+      return queryClient.invalidateQueries({
+        queryKey: communityCommentKeys.detail(publicNoteId),
+      });
     },
   });
 };
