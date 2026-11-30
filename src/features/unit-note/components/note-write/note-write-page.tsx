@@ -114,6 +114,7 @@ export const NoteWritePage = ({
         </p>
       </header>
       <EditShell
+        rail={{ screen: 'write' }}
         extraPanels={[
           {
             id: 'references',

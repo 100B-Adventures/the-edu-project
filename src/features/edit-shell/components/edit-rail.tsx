@@ -1,0 +1,114 @@
+'use client';
+
+import type { ReactNode } from 'react';
+
+import { cn } from '@/shared/lib';
+import {
+  BookOpen,
+  BookOpenCheck,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  History,
+  ImageIcon,
+  MessageSquareMore,
+  SlidersHorizontal,
+} from 'lucide-react';
+
+import {
+  type RailFold,
+  type RailPanel,
+  type RailPanelId,
+} from '../model/rail-config';
+
+const ICONS: Record<RailPanelId, ReactNode> = {
+  condition: <SlidersHorizontal size={22} />,
+  'concept-note': <BookOpen size={22} />,
+  explanation: <BookOpenCheck size={22} />,
+  'ai-ask': <MessageSquareMore size={22} />,
+  history: <History size={22} />,
+  problem: <FileText size={22} />,
+  references: <ImageIcon size={22} />,
+};
+
+/**
+ * 오른쪽 도구 줄(참고 칸). 시안 solve.html:560-572, FDD §19.10.
+ * 폭 84(1024 이상)·64(미만), 접으면 36. 런처는 창이 있는 것만(죽은 버튼 0).
+ */
+export const EditRail = ({
+  launchers,
+  isOpen,
+  onToggle,
+  fold,
+  onFoldChange,
+}: {
+  launchers: RailPanel[];
+  isOpen: (panelId: string) => boolean;
+  onToggle: (panelId: string, open: boolean) => void;
+  fold: RailFold;
+  onFoldChange: (next: RailFold) => void;
+}) => {
+  const folded = fold === 'fold';
+  return (
+    <aside
+      aria-label="참고 칸"
+      data-testid="edit-rail"
+      data-fold={fold}
+      className={cn(
+        'border-line-line1 gap-inline-gap-xs shell:top-18 sticky top-0 flex shrink-0 flex-col self-start border-l bg-white p-1.5',
+        'rounded-l-card',
+        folded ? 'w-9' : 'shell:w-21 w-16'
+      )}
+    >
+      <button
+        type="button"
+        aria-label={folded ? '참고 칸 펴기' : '참고 칸 접기'}
+        aria-expanded={!folded}
+        data-testid="edit-rail-fold"
+        onClick={() => onFoldChange(folded ? 'open' : 'fold')}
+        className={cn(
+          'border-line-line1 text-gray-8 font-caption-heading hover:bg-gray-1 rounded-control-compact flex items-center justify-center border',
+          folded ? 'h-30 [writing-mode:vertical-rl]' : 'h-9'
+        )}
+      >
+        {folded ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+        {!folded && <span>접기</span>}
+      </button>
+      {!folded &&
+        launchers.map((panel) => {
+          const open = isOpen(panel.id);
+          return (
+            <button
+              key={panel.id}
+              type="button"
+              aria-pressed={open}
+              data-testid={`edit-rail-${panel.id}`}
+              onClick={() => onToggle(panel.id, open)}
+              className={cn(
+                'rounded-control-compact font-caption-heading relative flex h-13 w-full flex-col items-center justify-center gap-1 whitespace-nowrap',
+                'shell:h-16',
+                open
+                  ? 'bg-orange-1 text-orange-11'
+                  : 'text-gray-9 hover:bg-gray-1'
+              )}
+            >
+              <span className="text-orange-9">
+                {ICONS[panel.id as RailPanelId]}
+              </span>
+              {panel.label}
+              {panel.cost && (
+                <small className="bg-orange-1 text-orange-9 rounded-pill px-1">
+                  {panel.cost}
+                </small>
+              )}
+              {panel.badge !== undefined && (
+                <span className="bg-gray-12 font-caption-heading absolute top-1 right-2 flex size-4 items-center justify-center rounded-full text-white">
+                  {panel.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+    </aside>
+  );
+};
