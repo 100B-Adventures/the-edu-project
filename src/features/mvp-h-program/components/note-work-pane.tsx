@@ -163,7 +163,9 @@ export const NoteWorkPane = ({
           <Undo2 size={20} />
         </ToolButton>
         {PEN_COLORS.map((c) => (
-          <button
+          <Button
+        variant="unstyled"
+        size="none"
             key={c.value}
             type="button"
             aria-label={`${c.label} 펜`}
@@ -172,7 +174,7 @@ export const NoteWorkPane = ({
               setColor(c.value);
               setTool('pen');
             }}
-            className="flex size-11 items-center justify-center rounded-full"
+            className="flex size-11 items-center justify-center rounded-full border-0"
           >
             <span
               className={cn(
@@ -183,7 +185,7 @@ export const NoteWorkPane = ({
                   : 'ring-line-line1 ring-1'
               )}
             />
-          </button>
+          </Button>
         ))}
         <ToolButton
           active={false}
@@ -213,14 +215,16 @@ export const NoteWorkPane = ({
           className="pointer-events-none absolute top-3.5 right-6 left-6 z-10 flex flex-col items-start gap-1"
         >
           {tags.map((tag) => (
-            <button
+            <Button
+        variant="unstyled"
+        size="none"
               key={tag.id}
               type="button"
               onClick={() => onTagClick(tag.id)}
               className="border-orange-7 text-orange-10 font-label-heading pointer-events-auto shadow-sm inline-flex h-7 items-center gap-1.5 rounded-lg border-2 bg-white px-2.5"
             >
               ▶ {tag.label}
-            </button>
+            </Button>
           ))}
           <div className="bg-orange-7/60 relative mt-3.5 h-0.5 w-full">
             <span className="font-label-heading text-orange-7 absolute right-0 -top-6">
@@ -289,17 +293,19 @@ const ToolButton = ({
   onClick: () => void;
   children: React.ReactNode;
 }) => (
-  <button
+  <Button
+        variant="unstyled"
+        size="none"
     type="button"
     aria-label={label}
     aria-pressed={active}
     disabled={disabled}
     onClick={onClick}
     className={cn(
-      'flex size-11 items-center justify-center rounded-xl transition-colors disabled:opacity-30',
+      'flex size-11 items-center justify-center rounded-xl border-0 transition-colors disabled:opacity-30',
       active ? 'bg-gray-12 text-white' : 'text-gray-9 hover:bg-gray-1'
     )}
   >
     {children}
-  </button>
+  </Button>
 );

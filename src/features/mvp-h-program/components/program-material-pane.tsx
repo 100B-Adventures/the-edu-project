@@ -159,7 +159,9 @@ export const ProgramMaterialPane = ({
           보고 쓸 자료
         </span>
         {TAB_ORDER.map((key) => (
-          <button
+          <Button
+        variant="unstyled"
+        size="none"
             key={key}
             type="button"
             role="tab"
@@ -173,16 +175,18 @@ export const ProgramMaterialPane = ({
             )}
           >
             {TAB_LABEL[key]}
-          </button>
+          </Button>
         ))}
-        <button
+        <Button
+        variant="unstyled"
+        size="none"
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={tab === 'vid'}
           className="font-label-heading border-line-line1 text-gray-9 min-h-11 rounded-full border border-dashed bg-white px-3 disabled:opacity-40"
         >
           + 사진 올리기
-        </button>
+        </Button>
         <input
           ref={fileRef}
           type="file"
