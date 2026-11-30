@@ -198,6 +198,8 @@ test.describe('MVP-G QA8 화면 왕복 5건', () => {
   test('RG7 공개 문제를 제출하고 결과를 본 뒤 문제 화면으로 복귀한다', async ({
     page,
   }) => {
+    // 로그인·대리 로그인·확인창 둘·풀이노트 생성(dev 실측 8초)을 30초 안에 넣기 빠듯하다.
+    test.setTimeout(60_000);
     await impersonateStudent(page, 'qa-tc35-challenge@d-edu.site');
     const challenge = await findPublicChallenge(page, 'QA TC35 OPEN');
     expect(challenge).toBeTruthy();
@@ -205,6 +207,9 @@ test.describe('MVP-G QA8 화면 왕복 5건', () => {
     await page.goto(`${baseURL}/open-challenge/${challenge.challengeId}`);
     await page.getByTestId('choice-option-1').click();
     await page.getByTestId('challenge-submit-button').click();
+    // 풀이 공간이 비어 있으면 '손풀이 없이 제출할까요?' 확인창이 먼저 뜬다(mvp-e #528).
+    // 이 창이 답을 기다려 제출 요청 자체가 나가지 않았다(dev 실측 11-30 20:4x).
+    await page.getByRole('button', { name: '손풀이 없이 제출' }).click();
     // 조각 1 on: 풀이노트를 만들기 전에 손글씨 저장 동의를 묻는다(D-128, use-handwriting-consent).
     // 동의 기록이 없는 시험 계정이면 창이 뜨고 답을 기다리므로 '나중에'로 넘긴다(PNG 만 저장).
     const consentDecline = page.getByTestId('consent-decline');
