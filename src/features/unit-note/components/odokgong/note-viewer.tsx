@@ -94,7 +94,7 @@ export const PinPanel = ({
           {pins.data?.map((pin) => (
             <li
               key={pin.id}
-              className="bg-orange-1 rounded-control-compact p-content-gap font-body2-normal text-orange-11"
+              className="bg-orange-1 rounded-button p-content-gap font-body2-normal text-orange-11"
             >
               <span>{pin.body}</span>
               {pin.status === 'OPEN' && pin.authorKind === authorKind && (

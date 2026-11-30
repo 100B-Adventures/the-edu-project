@@ -272,7 +272,7 @@ export const WeekSchedule = () => {
                         {group.slice(0, 3).map((block) => (
                           <div
                             key={block.id}
-                            className={`${TRACK_TONE[block.track]} rounded-control-compact p-content-gap font-caption-normal min-w-0`}
+                            className={`${TRACK_TONE[block.track]} rounded-button p-content-gap font-caption-normal min-w-0`}
                           >
                             <b className="block truncate">{block.title}</b>
                             <span className="block">
