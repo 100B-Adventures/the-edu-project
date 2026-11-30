@@ -1,3 +1,5 @@
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+
 /** 오독공 홈 정적 문안. 서버 호출 없는 콘텐츠다(FDD §5.2). 첫 화면 문안은 a(기본)·b·c 중 하나를 고른다. */
 
 export const HOME_HERO_COPY = {
@@ -30,13 +32,30 @@ export const NOTE_SEARCH_CHIPS = [
 ] as const;
 
 export const STUDY_FLOW_FOUR = [
-  { title: '개념노트', body: '듣고 온 수업을 내 손으로 다시 써요.' },
+  {
+    title: '개념노트',
+    body: '듣고 온 수업을 내 손으로 다시 써요.',
+    img: ODOK_ASSETS.illust.how1,
+    alt: '개념노트 쓰기 화면: 오른쪽에 참고 자료',
+  },
   {
     title: '풀이노트',
     body: '막힌 문제는 해설을 베끼지 않고 내 풀이를 고쳐요.',
+    img: ODOK_ASSETS.illust.how2,
+    alt: '풀이노트 쓰기 화면',
   },
-  { title: 'N회독', body: '잊을 때쯤 다시 풀어 내 것으로 굳혀요.' },
-  { title: '선생님 확인', body: '선생님이 매일 노트를 보고 핀을 꽂아 줘요.' },
+  {
+    title: 'N회독',
+    body: '잊을 때쯤 다시 풀어 내 것으로 굳혀요.',
+    img: ODOK_ASSETS.illust.how3,
+    alt: 'N회독 화면',
+  },
+  {
+    title: '선생님 확인',
+    body: '선생님이 매일 노트를 보고 핀을 꽂아 줘요.',
+    img: ODOK_ASSETS.illust.how4,
+    alt: '선생님이 핀을 꽂은 노트 화면',
+  },
 ] as const;
 
 export const PROGRAM_BOARD = {

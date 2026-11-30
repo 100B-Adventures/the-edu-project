@@ -8,6 +8,8 @@ import Script from 'next/script';
 
 import { repository as courseRepository } from '@/entities/course';
 import type { CourseOrderCreateResult, CourseProduct } from '@/entities/course';
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 
@@ -124,6 +126,10 @@ export const CheckoutPage = () => {
       ) : !order ? (
         <Card>
           <Card.Content className="gap-content-gap flex flex-col">
+            <CheckoutProductThumb
+              src={ODOK_ASSETS.illust.studyRoom}
+              alt="58일 프로그램"
+            />
             {products.map((product) => (
               <label
                 key={product.productId}
@@ -162,6 +168,10 @@ export const CheckoutPage = () => {
       ) : (
         <Card>
           <Card.Header>
+            <CheckoutProductThumb
+              src={ODOK_ASSETS.illust.studyRoom}
+              alt="58일 프로그램"
+            />
             <div>
               <Card.Title>{order.courseTitle}</Card.Title>
               <Card.Description>
@@ -185,6 +195,16 @@ export const CheckoutPage = () => {
     </Slice3Page>
   );
 };
+
+/** 결제·결제 완료 카드의 상품 그림(시안 checkout.html·pay-done.html `.pd img`·`.rc img`, 96px 3:4). */
+const CheckoutProductThumb = ({ src, alt }: { src: string; alt: string }) => (
+  <OdokImage
+    src={src}
+    alt={alt}
+    data-testid="checkout-product-image"
+    className="rounded-card aspect-[3/4] w-24 shrink-0 object-cover"
+  />
+);
 
 export const PayDonePage = () => {
   const params = useSearchParams();
@@ -273,6 +293,14 @@ export const PayDonePage = () => {
       {status === 'done' && (
         <Card>
           <Card.Header>
+            <CheckoutProductThumb
+              src={
+                type === 'ebook'
+                  ? ODOK_ASSETS.illust.ebookHero
+                  : ODOK_ASSETS.illust.studyRoom
+              }
+              alt={type === 'ebook' ? '전자책 표지' : '58일 프로그램'}
+            />
             <div>
               <Card.Title>
                 {type === 'ebook'

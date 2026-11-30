@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import { useResumeQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
+import { HomeNoteFan } from '@/features/home/components/odokgong-home/home-note-fan';
 import { PublicEntryCards } from '@/features/home/components/odokgong-home/public-entry-cards';
 import { PortalPopularPosts } from '@/features/home/components/portal-popular-posts';
 import {
@@ -18,6 +19,7 @@ import {
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import type { FeedItem } from '@/features/mvp-h-slice3/model/types';
 import { useSession } from '@/providers/session/session-context';
+import { OdokImage } from '@/shared/assets/odok-image';
 import { ActionCard } from '@/shared/components/action-card/action-card';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
@@ -158,6 +160,7 @@ export const OdokgongHome = () => {
             </Link>
           )}
         </div>
+        <HomeNoteFan />
       </section>
 
       <section
@@ -204,6 +207,12 @@ export const OdokgongHome = () => {
             key={step.title}
             className="border-line-line1 rounded-card p-card-pad border bg-white"
           >
+            <OdokImage
+              src={step.img}
+              alt={step.alt}
+              data-testid="home-flow-image"
+              className="rounded-card mb-3 aspect-[4/3] w-full object-cover"
+            />
             <h3 className="font-body2-heading text-text-main">{step.title}</h3>
             <p className="font-body2-normal text-gray-9">{step.body}</p>
           </div>
