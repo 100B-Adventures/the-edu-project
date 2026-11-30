@@ -16,3 +16,29 @@ body:has([data-odok-shell]) [data-global-header] {
 body:has([data-odok-shell]) [data-root-content] {
   margin-top: 0;
 }
+
+/* 비회원 공개 틀(FDD v3.0.7 §19.5, design-spec H-01·C-10).
+ * GNB 높이: 1023 이하 58, 1024 이상 68. 아래 탭 64 + safe-area 만큼 본문 아래를 비운다. */
+@theme {
+  --spacing-public-gnb-height: 68px;
+  --spacing-public-gnb-height-mobile: 58px;
+  --container-public-gnb: 1280px;
+}
+
+body:has([data-public-gnb]) {
+  --spacing-header-height: var(--spacing-public-gnb-height-mobile);
+}
+
+@media (min-width: 1024px) {
+  body:has([data-public-gnb]) {
+    --spacing-header-height: var(--spacing-public-gnb-height);
+  }
+}
+
+@media (max-width: 1023px) {
+  body:has([data-testid='public-tab-bar']) [data-root-content] {
+    padding-bottom: calc(
+      var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom)
+    );
+  }
+}

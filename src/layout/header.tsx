@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 
-import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
+import { buildPublicGnbLinks } from '@/features/app-shell/model/public-frame';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { NotificationPopover } from '@/features/notifications/components/notification-popover';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
@@ -41,20 +41,14 @@ import {
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { useMemberStore } from '@/store';
 
+import { PublicGnb } from './public-gnb';
 import {
   shouldShowDesktopDiscoveryLinks,
   shouldShowMobileDiscoveryLinks,
 } from './header-policy';
 
-const SHELL_DISCOVERY_LINKS: ReadonlyArray<readonly [string, string]> = [
-  ['58일 프로그램', '/courses'],
-  ['커뮤니티', '/community'],
-  ['전자책', '/library'],
-  ['고민상담', '/consult'],
-  ...(SHELL_CAPABILITIES.levelTest
-    ? ([['58일 레벨 테스트', '/level']] as const)
-    : []),
-];
+const SHELL_DISCOVERY_LINKS: ReadonlyArray<readonly [string, string]> =
+  buildPublicGnbLinks().map(({ label, href }) => [label, href] as const);
 
 /* 포인트 칩(R-13) — "내 학습" 셸(친구·트리·학습)엔 이미 상시 노출되는데
  * 오픈챌린지 랜딩 셸(이 GNB)만 없었다. QA 정합표(docs/qa/design-conformance-matrix.md
@@ -99,6 +93,9 @@ export const Header = () => {
     logout();
     trackGnbLogoutClick(session?.role ?? null);
   };
+
+  // 비회원 + 셸 켬: 시안 공개 머리. 셸을 끄면 아래 기존 머리가 그대로다(T-FRM-04).
+  if (shellOn && !session) return <PublicGnb />;
 
   return (
     <header
