@@ -46,6 +46,21 @@ describe('MVP-H S2 커뮤니티 탐색 계약', () => {
     );
   });
 
+  test('T-DR05-NAV 선생님 하단 탭 넷째 글자는 "베스트", 사이드바는 "이번 주 베스트"를 유지한다', () => {
+    const teacher = buildShellNav({
+      role: 'ROLE_TEACHER',
+      roomId: 7,
+      sliceOneEnabled: true,
+      capabilities,
+    });
+    const best = teacher.tabs.find((item) => item.key === 'best');
+    expect(best?.tabLabel).toBe('베스트');
+    expect(best?.label).toBe('이번 주 베스트');
+    expect(teacher.sidebar.map((item) => item.label)).toContain(
+      '이번 주 베스트'
+    );
+  });
+
   test('T-S2-NAV-03 공개 피드 능력이 꺼지면 죽은 커뮤니티 링크를 만들지 않는다', () => {
     const nav = buildShellNav({
       role: 'ROLE_STUDENT',
