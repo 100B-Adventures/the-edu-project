@@ -6,12 +6,12 @@ import {
   type ProgramAssignmentLink,
   ProgramLearningActions,
 } from '@/features/mvp-h-program/components/program-learning-actions';
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib';
 import { Play } from 'lucide-react';
 
-import { P58_DAY_ASSETS } from './p58-day-assets';
 
 export type MaterialTab = 'book' | 'vid' | 'print';
 export type MaterialPin = { id: number; tab: MaterialTab; text: string };
@@ -203,7 +203,7 @@ export const ProgramMaterialPane = ({
             className="rounded-section relative aspect-video flex-none overflow-hidden bg-gray-12"
           >
             <AssetImage
-              src={P58_DAY_ASSETS.videoThumb}
+              src={ODOK_ASSETS.illust.studyRoom}
               alt="강의 영상 썸네일"
               className="size-full object-cover opacity-90"
             />
@@ -263,8 +263,8 @@ export const ProgramMaterialPane = ({
               <AssetImage
                 src={
                   tab === 'book'
-                    ? P58_DAY_ASSETS.workbook
-                    : P58_DAY_ASSETS.print
+                    ? ODOK_ASSETS.illust.workbookRedCircles
+                    : ODOK_ASSETS.thumb.q4049
                 }
                 alt={`${TAB_LABEL[tab]} 자리`}
                 className="block max-h-105 w-full object-cover object-top"
