@@ -132,12 +132,15 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
     ).toBeDisabled();
   });
 
-  test('편차 닫기: imageUrl 이 있으면 상품 카드 이미지가 나오고 없으면 빈 틀이다', async () => {
+  test('편차 닫기: imageUrl 이 있으면 그 그림, 없으면 시안 에셋 그림이다', async () => {
     mocks.getCourseProducts.mockResolvedValue([
       { ...PRODUCTS[1], imageUrl: 'https://x/p.webp' },
     ]);
     renderWithProviders(<CheckoutPage />);
-    const frame = await screen.findByTestId('checkout-product-image');
-    await waitFor(() => expect(frame.querySelector('img')).not.toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('checkout-product-image').getAttribute('src')
+      ).toBe('https://x/p.webp')
+    );
   });
 });

@@ -2,6 +2,8 @@
 
 import type { CourseProduct } from '@/entities/course';
 import { planTypeLabel } from '@/features/course/lib/format';
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { OdokImage } from '@/shared/assets/odok-image';
 import { Card } from '@/shared/components/ui/card';
 
 const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
@@ -18,19 +20,22 @@ export const CheckoutProductCard = ({
 }) => (
   <Card data-testid="checkout-product">
     <Card.Header className="mb-0 items-center">
-      <div
-        data-testid="checkout-product-image"
-        className="bg-gray-1 rounded-card aspect-3/4 w-24 shrink-0 overflow-hidden"
-      >
-        {product?.imageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 상품 이미지 URL
-          <img
-            src={product.imageUrl}
-            alt=""
-            className="size-full object-cover"
-          />
-        )}
-      </div>
+      {product?.imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 상품 이미지 URL
+        <img
+          src={product.imageUrl}
+          alt=""
+          data-testid="checkout-product-image"
+          className="rounded-card aspect-3/4 w-24 shrink-0 object-cover"
+        />
+      ) : (
+        <OdokImage
+          src={ODOK_ASSETS.illust.studyRoom}
+          alt="58일 프로그램"
+          data-testid="checkout-product-image"
+          className="rounded-card aspect-3/4 w-24 shrink-0 object-cover"
+        />
+      )}
       <div className="mr-auto">
         <Card.Title>
           {title ?? (product ? planTypeLabel(product.planType) : '상품')}
