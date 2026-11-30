@@ -13,6 +13,7 @@ import Link from 'next/link';
 
 import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-resource';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
+import type { ProgramDay } from '@/features/mvp-h-slice3/model/types';
 import type { Stroke } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog } from '@/shared/components/ui/dialog';
@@ -22,6 +23,9 @@ import { cn } from '@/shared/lib';
 import { NoteWorkPane } from './note-work-pane';
 import {
   MATERIAL_ANCHOR_LABEL,
+  MATERIAL_TAG_PREFIX,
+  MAX_PINS,
+  type MaterialPin,
   type MaterialTab,
   ProgramMaterialPane,
 } from './program-material-pane';
@@ -62,11 +66,9 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
 
   const [tab, setTab] = useState<MaterialTab>('book');
   const [mobileView, setMobileView] = useState<'note' | 'ref'>('note');
-  const [anchors, setAnchors] = useState<Record<MaterialTab, string>>({
-    book: '',
-    vid: '',
-    print: '',
-  });
+  const [pins, setPins] = useState<MaterialPin[]>([]);
+  const pinSeq = useRef(0);
+  const [nextDay, setNextDay] = useState<ProgramDay | null>(null);
   const [photos, setPhotos] = useState<
     Partial<Record<'book' | 'print', string>>
   >({});
@@ -124,14 +126,9 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
 
   const submit = async () => {
     if (!day) return;
-    const referenceAnchors = (Object.keys(anchors) as MaterialTab[])
-      .map((key) =>
-        anchors[key].trim()
-          ? `${MATERIAL_ANCHOR_LABEL[key]}: ${anchors[key].trim()}`
-          : ''
-      )
-      .filter(Boolean)
-      .slice(0, 4);
+    const referenceAnchors = pins
+      .map((pin) => `${MATERIAL_ANCHOR_LABEL[pin.tab]}: ${pin.text}`)
+      .slice(0, MAX_PINS);
     if (strokes.length === 0 || referenceAnchors.length === 0) {
       setMessage('개념노트와 참고 위치를 하나 이상 남겨 주세요.');
       return;
@@ -146,6 +143,17 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
       );
       await resource.reload();
       setDoneOpen(true);
+      // 다음 일차 칸: 진행표 목록에서 이어지는 날을 찾는다. 못 읽으면 칸만 비워 둔다.
+      void slice3Repository
+        .programDays()
+        .then((days) =>
+          setNextDay(
+            days
+              .filter((item) => item.dayNo > dayNo)
+              .sort((a, b) => a.dayNo - b.dayNo)[0] ?? null
+          )
+        )
+        .catch(() => setNextDay(null));
     } catch {
       setMessage(
         '개념노트를 제출하지 못했어요. 쓴 내용은 이 화면에 남아 있어요.'
@@ -172,6 +180,11 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
       ? '이 진행일을 열 수 없어요. 진행표에서 열 수 있는 날을 확인해 주세요.'
       : null;
   const noteVisibleOnMobile = mobileView === 'note';
+  // 담당 선생님 이름: 학생 쪽에서 읽을 수 있는 원천이 아직 없어 값을 비워 둔다(보고 목록).
+  const teacherName = '';
+  const nextHref = nextDay
+    ? `/dashboard/student/program/days/${nextDay.dayNo}`
+    : '/dashboard/student/program';
 
   return (
     <main
@@ -189,15 +202,22 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           onTabChange={setTab}
           photos={photos}
           onPhoto={addPhoto}
-          anchors={anchors}
-          onAnchorChange={(key, value) =>
-            setAnchors((current) => ({ ...current, [key]: value }))
+          pins={pins}
+          onAddPin={(key, text) =>
+            setPins((current) =>
+              current.length >= MAX_PINS
+                ? current
+                : [...current, { id: (pinSeq.current += 1), tab: key, text }]
+            )
+          }
+          onRemovePin={(id) =>
+            setPins((current) => current.filter((pin) => pin.id !== id))
           }
           referenceAnchors={day?.referenceAnchors ?? []}
           videoUnlocked={day?.videoUnlocked ?? false}
           assignments={day?.assignments ?? []}
           dayNo={dayNo}
-          anchorsHiddenOnMobile={noteVisibleOnMobile}
+          chapHiddenOnMobile={noteVisibleOnMobile}
           statusLine={statusLine}
         />
         <div
@@ -258,6 +278,18 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           submitting={submitting}
           submitted={day?.submitted ?? false}
           ready={Boolean(day)}
+          tags={pins.map((pin) => ({
+            id: pin.id,
+            label: `${MATERIAL_TAG_PREFIX[pin.tab]} ${pin.text}`,
+          }))}
+          onTagClick={(id) => {
+            const pin = pins.find((item) => item.id === id);
+            if (pin) {
+              setTab(pin.tab);
+              setMobileView('ref');
+            }
+          }}
+          onCamera={(file) => addPhoto(tab === 'print' ? 'print' : 'book', file)}
           className={cn(!noteVisibleOnMobile && 'max-shell:hidden')}
         />
       </div>
@@ -279,21 +311,40 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           </span>
           <Dialog.Title>{dayNo}일차 개념노트 냈어요</Dialog.Title>
           <Dialog.Description className="font-body1-normal text-gray-9">
-            선생님이 핀으로 봐 줘요.
+            {teacherName ? `${teacherName} ` : ''}선생님이 오늘 밤 핀으로 봐
+            줘요.
           </Dialog.Description>
+          <Link
+            data-testid="p58-next-day"
+            href={nextHref}
+            className="border-line-line1 flex w-full items-center gap-3 rounded-2xl border p-3 text-left"
+          >
+            <span
+              aria-hidden
+              className="bg-gray-2 size-16 shrink-0 rounded-xl"
+            />
+            <span>
+              <b className="font-body1-heading text-gray-12 block">
+                다음: {nextDay?.title ?? ''}
+              </b>
+              <small className="font-label-heading text-gray-7">
+                {nextDay ? (formatDayDate(nextDay.date) ?? '') : ''}
+              </small>
+            </span>
+          </Link>
           <div className="flex w-full flex-col gap-2">
             <Button
               asChild
               size="cta"
             >
-              <Link href={PRIVATE.DASHBOARD.STUDENT}>내 학습으로</Link>
+              <Link href={nextHref}>이어서 풀기</Link>
             </Button>
             <Button
               asChild
               variant="outlined"
               size="cta"
             >
-              <Link href="/dashboard/student/program">58일 진행으로</Link>
+              <Link href={PRIVATE.DASHBOARD.STUDENT}>내 학습으로</Link>
             </Button>
           </div>
         </Dialog.Content>

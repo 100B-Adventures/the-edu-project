@@ -171,6 +171,8 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     fireEvent.change(screen.getByLabelText('교재 쪽'), {
       target: { value: '42쪽' },
     });
+    fireEvent.click(screen.getByRole('button', { name: '노트에 붙이기' }));
+    expect(screen.getByRole('button', { name: '▶ 교재 42쪽' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
 
     await waitFor(() =>
@@ -181,6 +183,13 @@ describe('MVP-H 조각 3 58일 진행일', () => {
       )
     );
     expect(await screen.findByText('+30 XP')).toBeVisible();
+    expect(await screen.findByTestId('p58-next-day')).toHaveTextContent(
+      '다음: 23일차'
+    );
+    expect(screen.getByRole('link', { name: '이어서 풀기' })).toHaveAttribute(
+      'href',
+      '/dashboard/student/program/days/23'
+    );
   });
 
   test('T-P58-5 참고 위치가 없으면 제출하지 않는다', async () => {

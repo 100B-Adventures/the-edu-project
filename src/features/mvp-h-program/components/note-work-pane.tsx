@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -17,7 +17,7 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
-import { Eraser, Pencil, Undo2 } from 'lucide-react';
+import { Camera, Eraser, Pencil, Undo2 } from 'lucide-react';
 
 /** 시안 p58-day.html 의 색 3개(남색·주황·파랑). 값은 그림 도구의 색 목록이지 화면 색이 아니다. */
 const PEN_COLORS = [
@@ -39,6 +39,11 @@ type NoteWorkPaneProps = {
   submitted: boolean;
   /** 오늘 날을 아직 못 읽었으면(불러오는 중·오류) 틀만 두고 제출을 막는다. */
   ready: boolean;
+  /** 자료 칸에서 "노트에 붙이기" 한 표지(▶ 교재 112쪽). 누르면 그 자료 탭을 다시 연다. */
+  tags: { id: number; label: string }[];
+  onTagClick: (id: number) => void;
+  /** 카메라 버튼: 자료 칸의 사진 올리기와 같은 경로로 들어간다. */
+  onCamera: (file: File) => void;
   className?: string;
 };
 
@@ -50,6 +55,9 @@ export const NoteWorkPane = ({
   submitting,
   submitted,
   ready,
+  tags,
+  onTagClick,
+  onCamera,
   className,
 }: NoteWorkPaneProps) => {
   const [tool, setTool] = useState<DrawingTool>('pen');
@@ -57,6 +65,12 @@ export const NoteWorkPane = ({
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const pickCamera = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) onCamera(file);
+  };
   const restoredRef = useRef(false);
   const persistKey = `p58-day:${dayNo}`;
   const { strokes, addStroke, eraseStrokes, undo, canUndo, setStrokes } =
@@ -171,16 +185,52 @@ export const NoteWorkPane = ({
             />
           </button>
         ))}
+        <ToolButton
+          active={false}
+          label="종이 노트 찍기"
+          onClick={() => cameraRef.current?.click()}
+        >
+          <Camera size={20} />
+        </ToolButton>
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          aria-label="종이 노트 사진 고르기"
+          onChange={pickCamera}
+        />
       </div>
       <div
         ref={surfaceRef}
         data-drawing-surface
         data-testid="solution-drawing-surface"
-        className="bg-orange-1 relative min-h-96 flex-1 overflow-hidden max-shell:h-140 max-shell:flex-none"
+        className="bg-orange-1 relative min-h-96 flex-1 overflow-hidden bg-[repeating-linear-gradient(transparent_0_1.9375rem,var(--color-orange-3)_1.9375rem_2rem)] max-shell:h-140 max-shell:flex-none"
       >
+        <div
+          data-testid="p58-note-tags"
+          className="pointer-events-none absolute top-3.5 right-6 left-6 z-10 flex flex-col items-start gap-1"
+        >
+          {tags.map((tag) => (
+            <button
+              key={tag.id}
+              type="button"
+              onClick={() => onTagClick(tag.id)}
+              className="border-orange-7 text-orange-10 font-label-heading pointer-events-auto shadow-sm inline-flex h-7 items-center gap-1.5 rounded-lg border-2 bg-white px-2.5"
+            >
+              ▶ {tag.label}
+            </button>
+          ))}
+          <div className="bg-orange-7/60 relative mt-3.5 h-0.5 w-full">
+            <span className="font-label-heading text-orange-7 absolute right-0 -top-6">
+              여기부터 이어 쓰기
+            </span>
+          </div>
+        </div>
         {strokes.length === 0 && (
           <p
-            className="font-caption-normal text-gray-6 pointer-events-none absolute inset-0 flex items-center justify-center"
+            className="font-caption-normal text-gray-6 pointer-events-none absolute inset-x-0 bottom-6 flex items-center justify-center"
             aria-hidden
           >
             펜슬로 개념노트를 써 보세요

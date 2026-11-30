@@ -1,11 +1,12 @@
 import { renderWithProviders } from '@/tests/utils';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ProgramDayWorkspace, formatDayDate } from './program-day-workspace';
 
 const mocks = vi.hoisted(() => ({
   programDay: vi.fn(),
+  programDays: vi.fn(),
   submitProgramDay: vi.fn(),
   getLearningContext: vi.fn(),
   getLearningTarget: vi.fn(),
@@ -103,7 +104,7 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
 
     const tabs = screen.getByRole('tablist', { name: '참고 자료 고르기' });
     const body = screen.getByTestId('p58-material-empty');
-    const anchors = screen.getByRole('heading', { name: '참고한 위치' });
+    const anchors = screen.getByRole('heading', { name: /교재에서 쓸 것/ });
     expect(before(title, tabs)).toBe(true);
     expect(before(tabs, body)).toBe(true);
     expect(before(body, anchors)).toBe(true);
@@ -185,7 +186,58 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     fireEvent.click(screen.getByRole('tab', { name: '인강·교무실 영상' }));
     expect(screen.getByTestId('p58-video-placeholder')).toBeVisible();
     expect(screen.getByText('영상은 준비 중이에요.')).toBeVisible();
-    expect(screen.queryByText('구간')).not.toBeInTheDocument();
+    expect(screen.getByText('구간 목록은 영상 편집 뒤에 열려요.')).toBeVisible();
+  });
+
+  test('T-FRM-25 노트에 붙이기는 표지로 쌓이고 4개까지이며 빼면 사라진다', async () => {
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    const input = await screen.findByLabelText('교재 쪽');
+    const add = screen.getByRole('button', { name: '노트에 붙이기' });
+    expect(add).toBeDisabled();
+    for (const text of ['112쪽', '113쪽', '114쪽', '115쪽']) {
+      fireEvent.change(input, { target: { value: text } });
+      fireEvent.click(add);
+    }
+    expect(
+      within(screen.getByTestId('p58-note-tags')).getAllByRole('button')
+    ).toHaveLength(4);
+    fireEvent.change(input, { target: { value: '116쪽' } });
+    expect(add).toBeDisabled();
+    expect(screen.getByText('붙일 수 있는 자리는 4개까지예요.')).toBeVisible();
+    fireEvent.click(
+      screen.getAllByRole('button', { name: '빼기' })[0] as HTMLElement
+    );
+    expect(
+      within(screen.getByTestId('p58-note-tags')).getAllByRole('button')
+    ).toHaveLength(3);
+  });
+
+  test('T-FRM-25 카메라 버튼과 사진 올리기는 같은 파일 입력을 거쳐 자료 칸에 사진이 뜬다', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:p58');
+    URL.revokeObjectURL = vi.fn();
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    const camera = await screen.findByLabelText('종이 노트 사진 고르기');
+    expect(screen.getByRole('button', { name: '종이 노트 찍기' })).toBeVisible();
+    fireEvent.change(camera, {
+      target: { files: [new File(['x'], 'n.png', { type: 'image/png' })] },
+    });
+    expect(
+      await screen.findByAltText('내가 올린 내 교재 사진')
+    ).toHaveAttribute('src', 'blob:p58');
+  });
+
+  test('T-FRM-26 필기가 없으면 제출하지 않고 안내만 한다', async () => {
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    fireEvent.change(await screen.findByLabelText('교재 쪽'), {
+      target: { value: '112쪽' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '노트에 붙이기' }));
+    // 필기가 없으면 제출하지 않는다.
+    fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
+    expect(
+      screen.getByText('개념노트와 참고 위치를 하나 이상 남겨 주세요.')
+    ).toBeVisible();
+    expect(mocks.submitProgramDay).not.toHaveBeenCalled();
   });
 
   test('formatDayDate 는 날짜를 "11/20 금" 으로 적고 모르면 null 이다', () => {
