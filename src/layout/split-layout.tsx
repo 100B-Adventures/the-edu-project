@@ -8,6 +8,7 @@ type SplitRatio =
   | 'legacy'
   | 'aside-340'
   | 'aside-360'
+  | 'best-360'
   | 'declare'
   | 'rail-200';
 
@@ -21,7 +22,9 @@ const RATIO_CLASS: Record<SplitRatio, string> = {
   legacy: 'lg:grid-split-legacy',
   'aside-340': 'shell:grid-split-aside-340 shell:gap-x-odok-split-gap',
   'aside-360': 'shell:grid-split-aside-360 shell:gap-x-odok-split-gap-path',
-  declare: 'shell:grid-split-declare',
+  /** 후보 격자 + 오른쪽 미리보기(t.tbest). 칸 폭은 aside-360 과 같고 간격만 24. */
+  'best-360': 'shell:grid-split-aside-360 shell:gap-x-odok-split-gap',
+  declare: 'shell:grid-split-declare shell:gap-x-odok-split-gap-declare',
   'rail-200': 'shell:grid-split-rail-200 shell:gap-x-odok-split-gap-rail',
 };
 

@@ -147,9 +147,9 @@ export type FeedItem = {
   bestWeekOf?: string | null;
   /** 그 노트의 고침 횟수(시안 "N번 고침" 칩). 백엔드 필드는 별도 브랜치라 없을 수 있다. */
   fixCount?: number | null;
-  /** 자기선언 종류(B5). 이 화면은 쓰지 않는다. */
-  declarationKind?: string | null;
-  /** 학년 표기. O-8 로 공개 화면에서는 그리지 않는다(공개 응답은 항상 null). */
+  /** 자기선언 항목의 종류(additive, 3.0.7 §19.26 G-5). 응답에 없으면 undefined. */
+  declarationKind?: DeclarationKind | null;
+  /** 학교급 학년(예: 고2). 공개 화면에서는 항상 null(O-8). 응답에 없으면 undefined. */
   gradeLabel?: string | null;
 };
 
@@ -191,9 +191,11 @@ export type PublishPublicNoteReceipt = {
   status: 'PENDING' | 'PUBLISHED';
 };
 
+export type DeclarationKind = 'RESOLVE' | 'RETRO' | 'PLEDGE' | 'PLAN';
+
 export type Declaration = {
   id: number;
-  kind: 'RESOLVE' | 'RETRO' | 'PLEDGE';
+  kind: DeclarationKind;
   body: string;
   redactedPreview: string;
   visibility: 'PRIVATE' | 'PUBLIC_ANON';
@@ -207,4 +209,13 @@ export type BestCandidate = {
   title: string;
   preview: string;
   selected: boolean;
+  /** 아래 여덟 칸은 후보 응답의 additive 필드(3.0.7 §19.15). 없으면 undefined 로 오고 그 칸은 그리지 않는다. */
+  noteKind?: 'CONCEPT' | 'SOLUTION' | null;
+  redactedImageUrl?: string | null;
+  fixCount?: number | null;
+  commentCount?: number | null;
+  pinCount?: number | null;
+  sourceType?: PublicNoteSourceType | null;
+  sourceId?: number | null;
+  sourceVersionNo?: number | null;
 };

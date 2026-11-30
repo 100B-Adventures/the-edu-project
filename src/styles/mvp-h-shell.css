@@ -12,6 +12,13 @@
   --spacing-odok-split-gap: 24px; /* 결제 2단 사이 */
   --spacing-odok-split-gap-path: 40px; /* 58일 진행 2단 사이 */
   --spacing-odok-split-gap-rail: 48px; /* 레벨 테스트 레일과 본문 사이 */
+  --spacing-odok-split-gap-declare: 28px; /* 자기선언 2단 사이 */
+  --spacing-odok-aside-top-declare: 84px; /* 자기선언 올리기 카드 고정 위치(시안 .me) */
+  --spacing-odok-pad-declare-top: 20px;
+  --spacing-odok-pad-declare-x: 32px;
+  --spacing-odok-pad-declare-bottom: 64px;
+  --spacing-odok-pad-declare-top-mobile: 12px;
+  --spacing-odok-pad-declare-bottom-mobile: 96px;
   --spacing-odok-aside-top: 88px; /* 결제 요약·58일 오른쪽 칸 고정 위치 */
   --spacing-odok-rail-top: 96px; /* 레벨 단계 레일 고정 위치 */
   --spacing-odok-page-x: 40px; /* 넓은 화면 좌우 안쪽 여백 */
@@ -114,6 +121,15 @@ body:has([data-odok-shell]) [data-root-content] {
   @media (min-width: 1024px) {
     padding: var(--spacing-odok-pad-default-top) var(--spacing-odok-page-x)
       var(--spacing-odok-pad-default-bottom);
+  }
+}
+
+@utility odok-page-pad-declare {
+  padding: var(--spacing-odok-pad-declare-top-mobile) var(--spacing-section-gap)
+    var(--spacing-odok-pad-declare-bottom-mobile);
+  @media (min-width: 1024px) {
+    padding: var(--spacing-odok-pad-declare-top)
+      var(--spacing-odok-pad-declare-x) var(--spacing-odok-pad-declare-bottom);
   }
 }
 

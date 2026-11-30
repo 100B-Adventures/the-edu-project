@@ -47,6 +47,8 @@ const SPLIT_PAD_CLASS: Record<Slice3Width, string> = {
 const STICKY_CLASS: Partial<Record<SplitRatio, string>> = {
   'aside-340': 'shell:sticky shell:top-odok-aside-top',
   'aside-360': 'shell:sticky shell:top-odok-aside-top',
+  'best-360': 'shell:sticky shell:top-odok-aside-top',
+  declare: 'shell:sticky shell:top-odok-aside-top-declare',
   'rail-200': 'shell:sticky shell:top-odok-rail-top',
 };
 
@@ -73,6 +75,16 @@ export const Slice3Header = ({
     )}
   </header>
 );
+
+/** 1023 이하 한 줄로 쌓일 때 오른쪽 칸이 위로 올라오는 비율(시안 declare .me order:-1). */
+const ASIDE_FIRST_ON_MOBILE: Partial<Record<SplitRatio, string>> = {
+  declare: 'max-shell:order-first',
+};
+
+/** 폭 대신 비율이 안쪽 여백을 정하는 화면. */
+const PAD_BY_RATIO: Partial<Record<SplitRatio, string>> = {
+  declare: 'odok-page-pad-declare',
+};
 
 export const Slice3Page = ({
   eyebrow,
@@ -101,7 +113,11 @@ export const Slice3Page = ({
   const headerInPane = split && headerPlacement === 'pane';
   const asideCell = split ? (
     <div
-      className={cn('min-w-0', STICKY_CLASS[asideRatio])}
+      className={cn(
+        'min-w-0',
+        STICKY_CLASS[asideRatio],
+        ASIDE_FIRST_ON_MOBILE[asideRatio]
+      )}
       data-split-aside={asideSide}
     >
       {aside}
@@ -119,7 +135,10 @@ export const Slice3Page = ({
         'mx-auto flex w-full flex-col',
         WIDTH_CLASS[width],
         split
-          ? cn('gap-block-gap', SPLIT_PAD_CLASS[width])
+          ? cn(
+              'gap-block-gap',
+              PAD_BY_RATIO[asideRatio] ?? SPLIT_PAD_CLASS[width]
+            )
           : 'px-section-gap py-section-gap gap-block-gap'
       )}
       data-testid="mvp-h-slice3-page"

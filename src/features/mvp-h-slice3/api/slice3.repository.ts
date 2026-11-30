@@ -305,6 +305,19 @@ export const slice3Repository = {
       params: { weekOf },
     });
   },
+  /** 선생님 핀 꽂기. 소스 종류에 맞는 기존 핀 API 를 부른다(3.0.7 §19.26 G-8). */
+  addTeacherPin: async (
+    sourceType: PublicNoteSourceType,
+    sourceId: number,
+    versionNo: number,
+    body: string
+  ) => {
+    const path =
+      sourceType === 'UNIT_NOTE_PAGE'
+        ? `/teacher/unit-notes/pages/${sourceId}/pins`
+        : `/teacher/solution-notes/${sourceId}/versions/${versionNo}/pins`;
+    await api.private.post(path, { versionNo, x: 0.5, y: 0.5, body });
+  },
   confirmProgramEnrollment: async (enrollmentId: number) => {
     const response = await api.private.post(
       `/teacher/program-enrollments/${enrollmentId}/confirm`

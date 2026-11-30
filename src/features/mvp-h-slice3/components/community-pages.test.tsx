@@ -483,7 +483,7 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
   test('T-S2-UI-04 교무실 베스트의 역할, 빈 상태, 오류 복구 탐색을 보인다', async () => {
     const view = renderWithProviders(<BestNotesPage />);
 
-    expect(await screen.findByText('이번 주 후보가 없어요')).toBeVisible();
+    expect(await screen.findByText('이번 주 후보가 아직 없어요')).toBeVisible();
     expect(screen.getByText('선생님 전용')).toBeVisible();
     expect(screen.getByRole('link', { name: '학생 현황으로' })).toHaveAttribute(
       'href',
