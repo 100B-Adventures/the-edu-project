@@ -4,12 +4,12 @@ import { useState } from 'react';
 
 import type { BlockInput } from '@/features/schedule/api/schedule-api';
 import {
-  TRACK_LABEL,
-} from '@/features/schedule/components/week-time-grid';
+  BLOCK_KINDS,
+  type BlockKind,
+} from '@/features/schedule/api/schedule-api';
 import {
-  TRACK_ORDER,
-  type TrackKey,
-  type TrackTotal,
+  type DistRow,
+  KIND_LABEL,
   hoursLabel,
 } from '@/features/schedule/model/time-axis';
 import { Button } from '@/shared/components/ui/button';
@@ -18,7 +18,7 @@ type DayOption = { key: string; label: string };
 
 type Props = {
   dayOptions: DayOption[];
-  totals: TrackTotal[];
+  totals: DistRow[];
   pending: boolean;
   onCreate: (input: BlockInput, onSaved: () => void) => void;
 };
@@ -39,7 +39,7 @@ export const ScheduleSidePanel = ({
   onCreate,
 }: Props) => {
   const [title, setTitle] = useState('');
-  const [track, setTrack] = useState<TrackKey>('SELF');
+  const [kind, setKind] = useState<BlockKind>('CONCEPT_NOTE');
   const [dayKey, setDayKey] = useState(dayOptions[0]?.key ?? '');
   const [hour, setHour] = useState(18);
   const selectedDay = dayOptions.some((option) => option.key === dayKey)
@@ -58,7 +58,8 @@ export const ScheduleSidePanel = ({
         date: selectedDay,
         startMin: hour * 60,
         endMin: (hour + 1) * 60,
-        track,
+        track: 'SELF',
+        kind,
         title: trimmed,
         todoId: null,
         treeNodeId: null,
@@ -95,19 +96,20 @@ export const ScheduleSidePanel = ({
             aria-label="종류"
             className="flex flex-wrap gap-1.5"
           >
-            {TRACK_ORDER.map((key) => (
+            {BLOCK_KINDS.map((key) => (
               <button
                 key={key}
                 type="button"
-                aria-pressed={track === key}
-                onClick={() => setTrack(key)}
+                data-testid={`kind-chip-${key}`}
+                aria-pressed={kind === key}
+                onClick={() => setKind(key)}
                 className={`font-caption-heading h-9 rounded-full border px-3 ${
-                  track === key
+                  kind === key
                     ? 'border-gray-12 bg-gray-12 text-white'
                     : 'border-line-line1 text-gray-12 bg-white'
                 }`}
               >
-                {TRACK_LABEL[key]}
+                {KIND_LABEL[key]}
               </button>
             ))}
           </div>
@@ -161,11 +163,11 @@ export const ScheduleSidePanel = ({
         <div className="grid gap-2">
           {totals.map((row) => (
             <div
-              key={row.track}
-              data-testid={`dist-${row.track}`}
+              key={row.key}
+              data-testid={`dist-${row.key}`}
               className="font-caption-heading grid grid-cols-[72px_minmax(0,1fr)_80px] items-center gap-2"
             >
-              <span>{TRACK_LABEL[row.track]}</span>
+              <span>{row.label}</span>
               <span className="bg-gray-3 relative block h-2.5 overflow-hidden rounded-full">
                 <i
                   className="absolute inset-y-0 left-0 rounded-full bg-orange-9"

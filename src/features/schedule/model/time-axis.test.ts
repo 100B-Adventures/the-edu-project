@@ -3,7 +3,7 @@ import {
   HOUR_PX,
   buildAxis,
   blockRect,
-  distributeByTrack,
+  distributeByKind,
   foldGroups,
   hoursLabel,
   isBlockDone,
@@ -63,21 +63,28 @@ describe('time-axis 시간 축', () => {
     expect(rect).toEqual({ top: 5 * HOUR_PX + 2, height: HOUR_PX - 4 });
   });
 
-  it('배분은 트랙마다 계획·실제 분을 합산하고 시간 글자는 소수 첫째 자리', () => {
-    const totals = distributeByTrack([
-      { track: 'SELF', plannedMinutes: 90, actualMinutes: 60 },
-      { track: 'SELF', plannedMinutes: 60, actualMinutes: 90 },
-      { track: 'ACADEMY', plannedMinutes: 120, actualMinutes: 0 },
+  it('T-SCH-KIND 배분은 종류별로 합산하고 학원·인강 트랙은 종류와 상관없이 마지막 행, 종류 없음은 기타', () => {
+    const rows = distributeByKind([
+      { track: 'SELF', kind: 'CONCEPT_NOTE', plannedMinutes: 90, actualMinutes: 60 },
+      { track: 'TEACHER', kind: 'CONCEPT_NOTE', plannedMinutes: 60, actualMinutes: 90 },
+      { track: 'ACADEMY', kind: 'BLANK', plannedMinutes: 120, actualMinutes: 0 },
     ]);
-    expect(totals.find((row) => row.track === 'SELF')).toMatchObject({ planned: 150, actual: 150 });
-    expect(totals.find((row) => row.track === 'TEACHER')).toMatchObject({ planned: 0, actual: 0 });
+    expect(rows.map((row) => row.label)).toEqual([
+      '개념노트', '풀이노트', '백지', 'N회독', '학원·인강',
+    ]);
+    expect(rows[0]).toMatchObject({ planned: 150, actual: 150 });
+    expect(rows[2]).toMatchObject({ planned: 0, actual: 0 });
+    expect(rows[4]).toMatchObject({ planned: 120, actual: 0 });
+    const withNull = distributeByKind([
+      { track: 'SELF', kind: null, plannedMinutes: 60, actualMinutes: 30 },
+    ]);
+    expect(withNull.at(-1)).toMatchObject({ key: 'ETC', label: '기타', planned: 60, actual: 30 });
     expect(hoursLabel(150)).toBe('2.5');
     expect(hoursLabel(120)).toBe('2');
   });
 
-  it('완료는 계획 분을 실제 분이 채운 블록만', () => {
-    expect(isBlockDone({ plannedMinutes: 60, actualMinutes: 60 })).toBe(true);
-    expect(isBlockDone({ plannedMinutes: 60, actualMinutes: 10 })).toBe(false);
-    expect(isBlockDone({ plannedMinutes: 0, actualMinutes: 0 })).toBe(false);
+  it('완료는 오늘 할 일에 연결된 블록만', () => {
+    expect(isBlockDone({ todoId: 5 })).toBe(true);
+    expect(isBlockDone({ todoId: null })).toBe(false);
   });
 });

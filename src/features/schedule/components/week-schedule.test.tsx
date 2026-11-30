@@ -54,6 +54,7 @@ const block = (id: number, overrides: Record<string, unknown> = {}) => ({
   actualMinutes: 0,
   todoId: null,
   treeNodeId: null,
+  kind: null,
   ...overrides,
 });
 
@@ -129,7 +130,7 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
       block(1, { track: 'TEACHER' }),
       block(2, { track: 'SELF', date: dayKey(1), startMin: 18 * 60, endMin: 19 * 60 + 30 }),
       block(3, { track: 'ACADEMY', date: dayKey(2) }),
-      block(4, { date: dayKey(3), plannedMinutes: 60, actualMinutes: 60 }),
+      block(4, { date: dayKey(3), todoId: 11 }),
     ];
     render(<WeekSchedule />);
 
@@ -195,12 +196,21 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
     expect(mocks.remove).toHaveBeenCalledWith(7, expect.anything());
   });
 
+  it('T-FRM-12b 종류 칩 5개가 시안 순서(개념노트·풀이노트·백지·N회독·기타)로 있다', () => {
+    render(<WeekSchedule />);
+
+    const chips = within(screen.getByRole('group', { name: '종류' })).getAllByRole('button');
+    expect(chips.map((chip) => chip.textContent)).toEqual([
+      '개념노트', '풀이노트', '백지', 'N회독', '기타',
+    ]);
+  });
+
   it('T-SCH-2 등록 패널에서 요일·시간·종류를 고르고 시간표에 넣기를 누르면 블록 생성을 부른다', async () => {
     const user = userEvent.setup();
     render(<WeekSchedule />);
 
     await user.type(screen.getByLabelText('할 일'), '학원 프린트 3장');
-    await user.click(screen.getByRole('button', { name: '선생님 배정' }));
+    await user.click(screen.getByRole('button', { name: '풀이노트' }));
     await user.selectOptions(screen.getByLabelText('요일'), dayKey(2));
     await user.selectOptions(screen.getByLabelText('시간'), '22');
     await user.click(screen.getByRole('button', { name: '시간표에 넣기' }));
@@ -210,7 +220,8 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
         date: dayKey(2),
         startMin: 22 * 60,
         endMin: 23 * 60,
-        track: 'TEACHER',
+        track: 'SELF',
+        kind: 'SOLUTION_NOTE',
         title: '학원 프린트 3장',
         todoId: null,
         treeNodeId: null,
@@ -246,10 +257,17 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
   });
 
   it('이번 주 배분은 트랙별 실제/계획 시간을 보인다', () => {
-    mocks.blocks = [block(1, { track: 'TEACHER', plannedMinutes: 150, actualMinutes: 60 })];
+    mocks.blocks = [
+      block(1, { kind: 'CONCEPT_NOTE', plannedMinutes: 150, actualMinutes: 60 }),
+      block(2, { track: 'ACADEMY', plannedMinutes: 120, actualMinutes: 120 }),
+      block(3, { plannedMinutes: 30, actualMinutes: 0 }),
+    ];
     render(<WeekSchedule />);
 
-    expect(screen.getByTestId('dist-TEACHER')).toHaveTextContent('1/2.5시간');
-    expect(screen.getByTestId('dist-ACADEMY')).toHaveTextContent('0/0시간');
+    expect(screen.getByTestId('dist-CONCEPT_NOTE')).toHaveTextContent('1/2.5시간');
+    expect(screen.getByTestId('dist-ACADEMY')).toHaveTextContent('2/2시간');
+    expect(screen.getByTestId('dist-BLANK')).toHaveTextContent('0/0시간');
+    // 종류가 없는 블록은 기타 행에 센다
+    expect(screen.getByTestId('dist-ETC')).toHaveTextContent('0/0.5시간');
   });
 });

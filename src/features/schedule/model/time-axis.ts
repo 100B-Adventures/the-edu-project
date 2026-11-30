@@ -1,3 +1,4 @@
+import type { BlockKind } from '@/features/schedule/api/schedule-api';
 import type { PositionedBlock } from '@/features/schedule/model/overlap-layout';
 
 /** 시안 v3.0.3 plan.html `.wb .hr` 한 시간 줄 높이(수치표 PL-01). */
@@ -92,35 +93,56 @@ export const foldGroups = <T extends TimeBlock>(
 
 export type TrackKey = 'TEACHER' | 'SELF' | 'ACADEMY';
 export const TRACK_ORDER: TrackKey[] = ['TEACHER', 'SELF', 'ACADEMY'];
-export type TrackTotal = { track: TrackKey; planned: number; actual: number };
 
-/** 이번 주 배분: 트랙마다 계획 분과 실제 분을 합산한다(서버 호출 없음). */
-export const distributeByTrack = (
+/** 시안 종류 칩 5개(순서 고정). */
+export const KIND_LABEL: Record<BlockKind, string> = {
+  CONCEPT_NOTE: '개념노트',
+  SOLUTION_NOTE: '풀이노트',
+  BLANK: '백지',
+  N_READ: 'N회독',
+  ETC: '기타',
+};
+
+export type DistRowKey = Exclude<BlockKind, 'ETC'> | 'ACADEMY' | 'ETC';
+export type DistRow = { key: DistRowKey; label: string; planned: number; actual: number };
+
+/**
+ * 이번 주 배분 행(시안 plan.html): 개념노트·풀이노트·백지·N회독·학원·인강.
+ * 학원·인강 트랙 블록은 종류와 상관없이 마지막 행에 센다. 그 밖의 블록은 종류별로 세고,
+ * 종류가 없거나 기타인 블록은 "기타" 행에 센다(시안에 없는 행이라 0 이면 그리지 않는다).
+ */
+export const distributeByKind = (
   blocks: Array<{
     track: TrackKey;
+    kind: BlockKind | null;
     plannedMinutes: number;
     actualMinutes: number;
   }>
-): TrackTotal[] =>
-  TRACK_ORDER.map((track) => ({
-    track,
-    planned: blocks
-      .filter((block) => block.track === track)
-      .reduce((sum, block) => sum + block.plannedMinutes, 0),
-    actual: blocks
-      .filter((block) => block.track === track)
-      .reduce((sum, block) => sum + block.actualMinutes, 0),
-  }));
+): DistRow[] => {
+  const keyOf = (block: { track: TrackKey; kind: BlockKind | null }): DistRowKey =>
+    block.track === 'ACADEMY' ? 'ACADEMY' : (block.kind ?? 'ETC');
+  const sum = (key: DistRowKey, field: 'plannedMinutes' | 'actualMinutes') =>
+    blocks
+      .filter((block) => keyOf(block) === key)
+      .reduce((total, block) => total + block[field], 0);
+  const keys: DistRowKey[] = ['CONCEPT_NOTE', 'SOLUTION_NOTE', 'BLANK', 'N_READ', 'ACADEMY', 'ETC'];
+  return keys
+    .map((key) => ({
+      key,
+      label: key === 'ACADEMY' ? '학원·인강' : KIND_LABEL[key],
+      planned: sum(key, 'plannedMinutes'),
+      actual: sum(key, 'actualMinutes'),
+    }))
+    .filter((row) => row.key !== 'ETC' || row.planned + row.actual > 0);
+};
 
 /** 분 → "2.5" 같은 시간 글자(정수면 소수점 없음). */
 export const hoursLabel = (minutes: number) =>
   String(Math.round((minutes / 60) * 10) / 10);
 
-/** 완료: 계획 분을 실제 분이 채웠을 때. */
-export const isBlockDone = (block: {
-  plannedMinutes: number;
-  actualMinutes: number;
-}) => block.plannedMinutes > 0 && block.actualMinutes >= block.plannedMinutes;
+/** 완료: 오늘 할 일(todo)에 연결된 블록(FDD §19.8). */
+export const isBlockDone = (block: { todoId: number | null }) =>
+  block.todoId !== null;
 
 export const minuteLabel = (minute: number) =>
   `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(

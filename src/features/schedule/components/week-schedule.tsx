@@ -16,9 +16,10 @@ import {
 import { layoutOverlaps } from '@/features/schedule/model/overlap-layout';
 import {
   buildAxis,
-  distributeByTrack,
+  distributeByKind,
   minuteLabel,
 } from '@/features/schedule/model/time-axis';
+import { PenIcon } from '@/shared/components/icons';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 
@@ -79,7 +80,7 @@ export const WeekSchedule = () => {
     [blocks, from]
   );
   const axis = useMemo(() => buildAxis(blocks), [blocks]);
-  const totals = useMemo(() => distributeByTrack(blocks), [blocks]);
+  const totals = useMemo(() => distributeByKind(blocks), [blocks]);
   const detail = blocks.filter((block) => selected.includes(block.id));
 
   const create = (input: BlockInput, onSaved: () => void) => {
@@ -172,9 +173,10 @@ export const WeekSchedule = () => {
             <div
               role="alert"
               data-testid="week-save-error"
-              className="border-line-line1 rounded-card gap-content-gap flex items-center justify-between border bg-white p-4"
+              className="border-line-line1 rounded-card gap-content-gap flex items-center border bg-white p-4"
             >
-              <span className="font-body2-normal text-gray-11">
+              <PenIcon className="text-orange-9 shrink-0" size={24} />
+              <span className="font-body2-normal text-gray-11 mr-auto">
                 <b className="font-body1-heading text-gray-12 block">
                   저장하지 못했어요
                 </b>
