@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 
+import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import {
   BookOpen,
@@ -60,7 +61,8 @@ export const EditRail = ({
         folded ? 'w-9' : 'shell:w-21 w-16'
       )}
     >
-      <button
+      <Button
+        variant="unstyled"
         type="button"
         aria-label={folded ? '참고 칸 펴기' : '참고 칸 접기'}
         aria-expanded={!folded}
@@ -73,12 +75,13 @@ export const EditRail = ({
       >
         {folded ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
         {!folded && <span>접기</span>}
-      </button>
+      </Button>
       {!folded &&
         launchers.map((panel) => {
           const open = isOpen(panel.id);
           return (
-            <button
+            <Button
+              variant="unstyled"
               key={panel.id}
               type="button"
               aria-pressed={open}
@@ -106,7 +109,7 @@ export const EditRail = ({
                   {panel.badge}
                 </span>
               )}
-            </button>
+            </Button>
           );
         })}
     </aside>
