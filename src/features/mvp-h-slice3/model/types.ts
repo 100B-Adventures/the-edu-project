@@ -88,7 +88,13 @@ export type Program = {
   totalDays: number;
   bufferCoupons: number;
   coupons: BufferCoupon[];
+  /** 시작한 지 며칠째(쉬는 날 포함, additive). 없으면 currentDay 로 대신한다. */
+  elapsedDays?: number | null;
+  /** 58일 누적 합계(additive). 없으면 타일 값은 "–". */
+  stats?: ProgramStats | null;
 };
+
+export type ProgramStats = { solved: number; notes: number; pins: number };
 
 export type ProgramAssignment = {
   assignmentKey: string;
@@ -112,6 +118,12 @@ export type ProgramDay = {
   notePhoto?: { url: string; alt?: string | null } | null;
   /** 백지 다시 풀기 현황(additive, G-2). target 0 이면 그날은 줄이 없다. */
   blankRetry?: { done: number; target: number } | null;
+  /** 쿠폰으로 메운 날(additive). */
+  couponUsed?: boolean;
+  /** 그날 성장 격자 상세(additive): 푼 문제·쓴 노트·받은 핀. */
+  dayStats?: ProgramStats | null;
+  /** 그날 쓴 노트 사진 최대 2장(additive). */
+  dayNotePhotos?: Array<{ url: string; alt?: string | null }> | null;
 };
 
 export type FeedItem = {

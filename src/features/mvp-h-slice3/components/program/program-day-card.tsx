@@ -30,7 +30,7 @@ export const ProgramDayCard = ({
   onCouponUse,
 }: ProgramDayCardProps) => {
   const state = nodeState(day, program.currentDay);
-  const reachable = state === 'done' || state === 'today';
+  const reachable = state === 'done' || state === 'fill' || state === 'today';
   const hasLesson = day.assignments.some((item) => item.type === 'LESSON');
   const dayHref = `/dashboard/student/program/days/${day.dayNo}`;
   const doneCount = day.assignments.filter(
@@ -69,6 +69,7 @@ export const ProgramDayCard = ({
             </b>
             <span className="font-caption-heading text-gray-9">
               {state === 'today' ? '오늘' : formatMonthDay(day.date)}
+              {state === 'fill' ? ' · 버퍼 쿠폰' : ''}
             </span>
           </p>
           <h3 className="font-headline2-heading text-text-main text-heading-wrap">

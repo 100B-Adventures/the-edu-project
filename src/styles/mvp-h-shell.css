@@ -134,3 +134,8 @@ body:has([data-odok-shell]) [data-root-content] {
     display: block;
   }
 }
+
+.odok-week {
+  position: relative;
+  z-index: 1;
+}

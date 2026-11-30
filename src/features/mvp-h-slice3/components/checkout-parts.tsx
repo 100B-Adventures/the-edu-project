@@ -19,10 +19,18 @@ export const CheckoutProductCard = ({
   <Card data-testid="checkout-product">
     <Card.Header className="mb-0 items-center">
       <div
-        aria-hidden
         data-testid="checkout-product-image"
-        className="bg-gray-1 rounded-card aspect-3/4 w-24 shrink-0"
-      />
+        className="bg-gray-1 rounded-card aspect-3/4 w-24 shrink-0 overflow-hidden"
+      >
+        {product?.imageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 상품 이미지 URL
+          <img
+            src={product.imageUrl}
+            alt=""
+            className="size-full object-cover"
+          />
+        )}
+      </div>
       <div className="mr-auto">
         <Card.Title>
           {title ?? (product ? planTypeLabel(product.planType) : '상품')}

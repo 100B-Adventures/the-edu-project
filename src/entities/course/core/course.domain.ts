@@ -96,6 +96,8 @@ const CourseProductSchema = z.object({
   // 백엔드 미제공 — planType 에서 라벨 생성(TIER_COPY). optional.
   planLabel: z.string().optional(),
   price: z.number(),
+  /** 상품 카드 이미지(결제 화면). 백엔드가 주면 쓰고 없으면 빈 틀. */
+  imageUrl: z.string().nullish(),
   refundGuaranteed: z.boolean(),
   reviewManaged: z.boolean(),
   best: z.boolean(),

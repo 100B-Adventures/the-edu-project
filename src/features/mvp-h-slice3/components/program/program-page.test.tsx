@@ -208,4 +208,60 @@ describe('58일 진행 화면 틀 (FDD 3.0.7 §19.11, T-FRM-18~20)', () => {
     expect(screen.getByTestId('p58-hero-ring')).toBeInTheDocument();
     expect(screen.getByTestId('p58-growth-grid')).toBeInTheDocument();
   });
+
+  test('편차 닫기: 도로 SVG 와 합계 타일 라벨이 있고 값은 응답에 없으면 "–"다', async () => {
+    renderWithProviders(<ProgramPathPage />);
+    await screen.findByTestId('p58-week-1');
+    expect(screen.getByTestId('p58-road').querySelector('path')).not.toBeNull();
+    const stats = screen.getByTestId('p58-growth-stats');
+    expect(stats).toHaveTextContent('푼 문제');
+    expect(stats).toHaveTextContent('쓴 노트');
+    expect(stats).toHaveTextContent('받은 핀');
+    expect(stats.textContent?.match(/–/g)).toHaveLength(3);
+  });
+
+  test('편차 닫기: stats·elapsedDays·couponUsed·dayStats 가 오면 그 값으로 그린다', async () => {
+    mocks.program.mockResolvedValue({
+      ...PROGRAM,
+      elapsedDays: 26,
+      stats: { solved: 214, notes: 31, pins: 46 },
+    });
+    mocks.programDays.mockResolvedValue(
+      DAYS.map((d) =>
+        d.dayNo === 9
+          ? { ...d, couponUsed: true }
+          : d.dayNo === 24
+            ? {
+                ...d,
+                dayStats: { solved: 10, notes: 2, pins: 2 },
+                dayNotePhotos: [{ url: 'https://x/a.jpg' }],
+              }
+            : d
+      )
+    );
+    renderWithProviders(<ProgramPathPage />);
+    await screen.findByTestId('p58-week-1');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      '26일째'
+    );
+    expect(screen.getByTestId('p58-growth-stats')).toHaveTextContent('214');
+    expect(screen.getByTestId('p58-node-9')).toHaveAttribute(
+      'data-state',
+      'fill'
+    );
+    expect(screen.getByTestId('p58-node-9')).toHaveTextContent('◇ 쿠폰');
+    expect(screen.queryByTestId('p58-growth-detail')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^24일째/ }));
+    const detail = screen.getByTestId('p58-growth-detail');
+    expect(detail).toHaveTextContent('24일째');
+    expect(screen.getByTestId('p58-growth-detail-stats')).toHaveTextContent(
+      '10'
+    );
+    expect(
+      screen.getByTestId('p58-growth-photo-0').querySelector('img')
+    ).not.toBeNull();
+    expect(
+      screen.getByTestId('p58-growth-photo-1').querySelector('img')
+    ).toBeNull();
+  });
 });

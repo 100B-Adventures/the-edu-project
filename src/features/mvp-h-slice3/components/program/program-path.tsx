@@ -1,6 +1,9 @@
+import { useRef } from 'react';
+
 import { groupWeeks } from '../../model/program-progress';
 import type { Program, ProgramDay } from '../../model/types';
 import { Slice3Status } from '../slice3-layout';
+import { useRoadPath } from './program-road';
 import { ProgramWeekRow } from './program-week-row';
 
 type ProgramPathProps = {
@@ -20,46 +23,66 @@ export const ProgramPath = ({
   onSelect,
   loading,
   failed,
-}: ProgramPathProps) => (
-  <section
-    aria-label="커리큘럼 길"
-    data-testid="p58-path"
-    className="gap-block-gap flex min-w-0 flex-col"
-  >
-    {loading ? (
-      <Slice3Status
-        title="진행표를 불러오는 중이에요"
-        description="결제와 등록 상태를 확인하고 있어요."
-      />
-    ) : failed || !program ? (
-      <Slice3Status
-        title="진행 중인 프로그램이 없어요"
-        description="등록이 확인되면 58일 진행표가 열려요."
-      />
-    ) : (
-      <>
-        <div>
-          {groupWeeks(days).map((week, index) => (
-            <ProgramWeekRow
-              key={index}
-              week={index + 1}
-              days={week}
-              currentDay={program.currentDay}
-              selectedDay={selectedDay}
-              onSelect={onSelect}
-            />
-          ))}
-        </div>
-        <div
-          data-testid="p58-buffer"
-          className="border-orange-3 bg-orange-1 rounded-card p-card-pad gap-block-gap flex items-center border border-dashed"
-        >
-          <b className="font-display3-heading text-orange-10 whitespace-nowrap">
-            {program.bufferCoupons}장
-          </b>
-          <p className="font-body2-heading text-gray-12">버퍼 쿠폰</p>
-        </div>
-      </>
-    )}
-  </section>
-);
+}: ProgramPathProps) => {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const road = useRoadPath(boxRef, [days, selectedDay, loading, failed]);
+  return (
+    <section
+      aria-label="커리큘럼 길"
+      data-testid="p58-path"
+      className="gap-block-gap flex min-w-0 flex-col"
+    >
+      {loading ? (
+        <Slice3Status
+          title="진행표를 불러오는 중이에요"
+          description="결제와 등록 상태를 확인하고 있어요."
+        />
+      ) : failed || !program ? (
+        <Slice3Status
+          title="진행 중인 프로그램이 없어요"
+          description="등록이 확인되면 58일 진행표가 열려요."
+        />
+      ) : (
+        <>
+          <div
+            ref={boxRef}
+            className="relative"
+          >
+            <svg
+              aria-hidden
+              data-testid="p58-road"
+              className="pointer-events-none absolute inset-0 size-full overflow-visible"
+            >
+              <path
+                d={road}
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="stroke-gray-2 shell:stroke-16 stroke-10"
+              />
+            </svg>
+            {groupWeeks(days).map((week, index) => (
+              <ProgramWeekRow
+                key={index}
+                week={index + 1}
+                days={week}
+                currentDay={program.currentDay}
+                selectedDay={selectedDay}
+                onSelect={onSelect}
+              />
+            ))}
+          </div>
+          <div
+            data-testid="p58-buffer"
+            className="border-orange-3 bg-orange-1 rounded-card p-card-pad gap-block-gap flex items-center border border-dashed"
+          >
+            <b className="font-display3-heading text-orange-10 whitespace-nowrap">
+              {program.bufferCoupons}장
+            </b>
+            <p className="font-body2-heading text-gray-12">버퍼 쿠폰</p>
+          </div>
+        </>
+      )}
+    </section>
+  );
+};

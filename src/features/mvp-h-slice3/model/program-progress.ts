@@ -1,7 +1,7 @@
 import type { Program, ProgramDay } from './types';
 
-/** 길의 한 칸 상태. 쿠폰으로 메운 날을 가리키는 값은 응답에 없어 'fill' 은 아직 없다. */
-export type ProgramNodeState = 'done' | 'today' | 'miss' | 'future';
+/** 길의 한 칸 상태. fill = 쿠폰으로 메운 날(couponUsed). */
+export type ProgramNodeState = 'done' | 'fill' | 'today' | 'miss' | 'future';
 
 export const PROGRAM_TOTAL_DAYS = 58;
 export const DAYS_PER_WEEK = 7;
@@ -13,6 +13,7 @@ export const nodeState = (
   day: ProgramDay,
   currentDay: number
 ): ProgramNodeState => {
+  if (day.couponUsed) return 'fill';
   if (isDayDone(day)) return 'done';
   if (day.status === 'MISSED') return 'miss';
   if (currentDay > 0 && day.dayNo === currentDay) return 'today';
@@ -64,5 +65,8 @@ export const blankRetryCount = (
 export const programHeadline = (program: Program | null) => {
   if (!program || program.currentDay === 0)
     return { lead: '58일 진행', em: '시작 전' };
-  return { lead: '58일 진행', em: `${program.currentDay}일째` };
+  return {
+    lead: '58일 진행',
+    em: `${program.elapsedDays ?? program.currentDay}일째`,
+  };
 };

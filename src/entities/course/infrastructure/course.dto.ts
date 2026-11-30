@@ -181,6 +181,7 @@ const CourseProductDtoSchema = z.object({
   // (필수로 두면 parse throw → tier 섹션 return null → 3티어가 화면에 안 뜸.)
   planLabel: z.string().optional(),
   price: z.number(),
+  imageUrl: z.string().nullish(),
   refundGuaranteed: z.boolean().optional().default(false),
   reviewManaged: z.boolean().optional().default(false),
   best: z.boolean().optional().default(false),

@@ -6,6 +6,7 @@ import type { ProgramDay } from '../../model/types';
 
 const NODE_LABEL: Record<ProgramNodeState, string> = {
   done: '했음',
+  fill: '쿠폰으로 메움',
   today: '오늘',
   miss: '못 함',
   future: '',
@@ -13,6 +14,7 @@ const NODE_LABEL: Record<ProgramNodeState, string> = {
 
 const NODE_CLASS: Record<ProgramNodeState, string> = {
   done: 'size-9 shell:size-11 border-orange-10 bg-orange-10 text-gray-white',
+  fill: 'size-9 shell:size-11 border-orange-10 bg-orange-10 text-gray-white',
   today:
     'size-12 shell:size-16 border-5 shell:border-6 border-orange-10 bg-white text-text-main',
   miss: 'size-9 shell:size-11 border-gray-3 bg-gray-1 text-system-warning',
@@ -84,7 +86,7 @@ export const ProgramWeekRow = ({
       <ol
         data-area="nodes"
         aria-label={`${week}주차 날짜`}
-        className="relative flex justify-between self-start before:absolute before:inset-x-0 before:top-1/2 before:-z-10 before:h-2.5 before:rounded-full before:bg-gray-2 shell:before:h-4"
+        className="relative flex justify-between self-start"
       >
         {days.map((day) => {
           const state = nodeState(day, currentDay);
@@ -101,6 +103,7 @@ export const ProgramWeekRow = ({
               <Button
                 variant="unstyled"
                 aria-label={`${day.dayNo}일차 ${day.title} ${NODE_LABEL[state]}`.trim()}
+                data-road-node
                 aria-pressed={day.dayNo === selectedDay}
                 onClick={() => onSelect(day.dayNo)}
                 className={cn(
@@ -110,7 +113,7 @@ export const ProgramWeekRow = ({
                     'outline-text-main outline-2 outline-offset-2'
                 )}
               >
-                {state === 'done'
+                {state === 'done' || state === 'fill'
                   ? '✓'
                   : state === 'miss'
                     ? '✕'
@@ -118,6 +121,11 @@ export const ProgramWeekRow = ({
                       ? day.dayNo
                       : ''}
               </Button>
+              {state === 'fill' && (
+                <span className="font-caption-heading text-orange-10">
+                  ◇ 쿠폰
+                </span>
+              )}
               {state === 'miss' && (
                 <span className="font-caption-heading text-gray-9">못 함</span>
               )}

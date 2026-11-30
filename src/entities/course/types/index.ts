@@ -34,9 +34,7 @@ export type UpdateProgressPayload = z.infer<typeof payload.updateProgress>;
 export type CreateCourseOrderPayload = z.infer<
   typeof payload.createCourseOrder
 >;
-export type SubmitCheckpointPayload = z.infer<
-  typeof payload.submitCheckpoint
->;
+export type SubmitCheckpointPayload = z.infer<typeof payload.submitCheckpoint>;
 export type SaveWatchPositionPayload = z.infer<
   typeof payload.saveWatchPosition
 >;

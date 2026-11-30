@@ -106,9 +106,7 @@ const updateLessonProgress = async (
 const getCourseProducts = async (
   courseId: number
 ): Promise<CourseProduct[]> => {
-  const response = await api.public.get(
-    `/public/courses/${courseId}/products`
-  );
+  const response = await api.public.get(`/public/courses/${courseId}/products`);
   const list = unwrapEnvelope(response, z.array(z.unknown()));
   return list.map(toCourseProduct);
 };
