@@ -119,4 +119,41 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
       'true'
     );
   });
+  it('T-DR03 내 학습 본문에 공통 제목(h1 내 학습)이 하나 있다', () => {
+    renderWithQuery(<TodayPage />);
+
+    const titles = screen.getAllByRole('heading', { level: 1 });
+    expect(titles).toHaveLength(1);
+    expect(titles[0]).toHaveTextContent('내 학습');
+    expect(titles[0]).toHaveClass('font-odok-heavy');
+  });
+
+  it('T-DR01 본문 칸과 오른쪽 칸(회고)을 두 칸 격자로 나눈다', () => {
+    renderWithQuery(<TodayPage />);
+
+    const page = screen.getByTestId('today-page');
+    expect(page).toHaveClass(
+      'grid',
+      'items-start',
+      'shell:grid-cols-[minmax(0,1fr)_var(--spacing-odok-aside)]',
+      'odok-wide:grid-cols-[minmax(0,1fr)_var(--spacing-odok-aside-wide)]'
+    );
+    expect(screen.getByRole('complementary')).toContainElement(
+      screen.getByTestId('weekly-retro')
+    );
+  });
+
+  it('T-DR02 받은 것은 가로 흐름 카드 칸이고 카드는 1:1.05 비율 모서리 16px 토큰이다', () => {
+    renderWithQuery(<TodayPage />);
+
+    const region = screen.getByRole('region', { name: '받은 것' });
+    const card = region.querySelector('li');
+    expect(card).toHaveTextContent('선생님이 보낸 다음 할 일');
+    expect(card).toHaveClass('aspect-odok-recv', 'rounded-section');
+    expect(region.querySelector('ul')).toHaveClass(
+      'grid-flow-col',
+      'gap-odok-recv-gap',
+      'overflow-x-auto'
+    );
+  });
 });

@@ -16,6 +16,7 @@ import { YearSchedule } from '@/features/schedule/components/year-schedule';
 import { useScheduleQuery } from '@/features/schedule/hooks/use-schedule';
 import { ActionCard } from '@/shared/components/action-card/action-card';
 import { ScreenState } from '@/shared/components/screen-state';
+import { PageTitle } from '@/shared/components/ui/page-title';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { StatChip } from '@/shared/components/ui/stat-chip';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
@@ -24,6 +25,16 @@ import { pickTodayAction } from '../model/pick-today-action';
 import { ReceivedList } from './received-list';
 
 type TodayTab = 'today' | 'week' | 'year';
+
+/**
+ * 수치표 D-01. 390 은 1열(안쪽 16·16·32, 간격 20), 1024~1279 는 본문 1fr : 오른쪽 290(간격 24, 안쪽 28·28·56),
+ * 1280 이상은 최대 1240 에 1fr : 340(간격 40, 안쪽 32·40·64). 위쪽 맞춤.
+ */
+const TODAY_LAYOUT = [
+  'max-w-odok-body mx-auto grid w-full grid-cols-1 items-start gap-5 px-4 pt-4 pb-8',
+  'shell:grid-cols-[minmax(0,1fr)_var(--spacing-odok-aside)] shell:gap-6 shell:px-7 shell:pt-7 shell:pb-14',
+  'odok-wide:grid-cols-[minmax(0,1fr)_var(--spacing-odok-aside-wide)] odok-wide:gap-10 odok-wide:px-10 odok-wide:pt-8 odok-wide:pb-16',
+].join(' ');
 
 /** 내 학습의 오늘·이번 주·연간을 같은 주소에서 전환한다. */
 export const TodayPage = () => {
@@ -68,65 +79,76 @@ export const TodayPage = () => {
 
   return (
     <div
-      className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col"
+      className={TODAY_LAYOUT}
       data-testid="today-page"
     >
-      {SHELL_CAPABILITIES.schedule && (
-        <SegmentedTabs
-          ariaLabel="학습 기간"
-          variant="underline"
-          items={[
-            { id: 'today', label: '오늘' },
-            { id: 'week', label: '이번 주' },
-            { id: 'year', label: '연간' },
-          ]}
-          value={tab}
-          onChange={(id) => setTab(id as TodayTab)}
+      <header className="gap-content-gap col-span-full flex flex-wrap items-end justify-between">
+        <PageTitle>내 학습</PageTitle>
+        {SHELL_CAPABILITIES.schedule && (
+          <SegmentedTabs
+            ariaLabel="학습 기간"
+            variant="underline"
+            items={[
+              { id: 'today', label: '오늘' },
+              { id: 'week', label: '이번 주' },
+              { id: 'year', label: '연간' },
+            ]}
+            value={tab}
+            onChange={(id) => setTab(id as TodayTab)}
+          />
+        )}
+      </header>
+      <div className="gap-block-gap flex min-w-0 flex-col">
+        <ReceivedList
+          items={messagesQuery.data ?? []}
+          isError={messagesQuery.isError}
+          onRetry={() => messagesQuery.refetch()}
         />
-      )}
-      <ReceivedList items={messagesQuery.data ?? []} />
-      {tab === 'today' && (
-        <>
-          <ScreenState
-            status={status}
-            error={{ onRetry: () => todosQuery.refetch() }}
-          >
-            <ActionCard
-              eyebrow="오늘 할 일 하나"
-              title={action.title}
-              subtitle={action.subtitle}
-              cta={{
-                label: action.cta.label,
-                href: action.cta.href,
-                disabled: pendingId !== null,
-                onClick:
-                  action.cta.todoId === undefined
-                    ? undefined
-                    : () => {
-                        const id = action.cta.todoId as number;
-                        setPendingId(id);
-                        updateTodo.mutate(
-                          { id, input: { status: 'DONE' } },
-                          { onSettled: () => setPendingId(null) }
-                        );
-                      },
-              }}
-            />
-            {total > 0 && (
-              <div className="gap-content-gap flex flex-wrap">
-                <StatChip
-                  label="이번 주 할 일"
-                  value={`${done}/${total}`}
-                  tone="brand"
-                />
-              </div>
-            )}
-          </ScreenState>
-        </>
-      )}
-      {tab === 'week' && <WeekSchedule />}
-      {tab === 'year' && <YearSchedule />}
-      <WeeklyRetroCard />
+        {tab === 'today' && (
+          <>
+            <ScreenState
+              status={status}
+              error={{ onRetry: () => todosQuery.refetch() }}
+            >
+              <ActionCard
+                eyebrow="오늘 할 일 하나"
+                title={action.title}
+                subtitle={action.subtitle}
+                cta={{
+                  label: action.cta.label,
+                  href: action.cta.href,
+                  disabled: pendingId !== null,
+                  onClick:
+                    action.cta.todoId === undefined
+                      ? undefined
+                      : () => {
+                          const id = action.cta.todoId as number;
+                          setPendingId(id);
+                          updateTodo.mutate(
+                            { id, input: { status: 'DONE' } },
+                            { onSettled: () => setPendingId(null) }
+                          );
+                        },
+                }}
+              />
+              {total > 0 && (
+                <div className="gap-content-gap flex flex-wrap">
+                  <StatChip
+                    label="이번 주 할 일"
+                    value={`${done}/${total}`}
+                    tone="brand"
+                  />
+                </div>
+              )}
+            </ScreenState>
+          </>
+        )}
+        {tab === 'week' && <WeekSchedule />}
+        {tab === 'year' && <YearSchedule />}
+      </div>
+      <aside className="min-w-0">
+        <WeeklyRetroCard />
+      </aside>
     </div>
   );
 };
