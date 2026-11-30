@@ -173,8 +173,12 @@ test.describe('MVP-G QA8 화면 왕복 5건', () => {
       `${baseURL}/dashboard/student/unit-notes/${teacherPage!.nodeId}`
     );
     const pageCard = page.getByTestId(`unit-note-page-${teacherPage!.pageId}`);
-    await expect(pageCard).toBeVisible();
-    await expect(pageCard.getByRole('button', { name: /삭제/ })).toHaveCount(0);
+    // 셸 on(dev 11-30~)이면 노트 보기는 한 판 뷰어(note-viewer)라 판 카드가 없고 삭제 동작도 없다.
+    // dev 실측 11-30 22:4x: /dashboard/student/unit-notes/16 에 unit-note-page-* 0개, 버튼은 알림·핀 달기뿐.
+    const viewer = page.getByTestId('note-viewer');
+    await expect(pageCard.or(viewer).first()).toBeVisible({ timeout: 15_000 });
+    const scope = (await pageCard.count()) > 0 ? pageCard : viewer;
+    await expect(scope.getByRole('button', { name: /삭제/ })).toHaveCount(0);
     await screenshot(page, 'qa8-e9-teacher-note-no-delete.png');
 
     const deleted = await page.request.delete(
@@ -191,7 +195,15 @@ test.describe('MVP-G QA8 화면 왕복 5건', () => {
     expect(challenge).toBeTruthy();
     if (!challenge) throw new Error('QA TC35 OPEN fixture가 없습니다.');
     await page.goto(`${baseURL}/open-challenge/${challenge.challengeId}`);
-    await expect(page.getByText('1+1의 값은?')).toBeVisible();
+    // 제출 이력이 있는 문제는 AC-70g 로 풀이노트에 도착한다. 이력이 없으면 같은 문항이 열린다.
+    await Promise.race([
+      page
+        .getByText('1+1의 값은?')
+        .waitFor({ state: 'visible', timeout: 20_000 }),
+      page.waitForURL(/\/dashboard\/student\/solution-notes\/\d+/, {
+        timeout: 20_000,
+      }),
+    ]);
     await screenshot(page, 'qa8-e11-resumed-challenge.png');
   });
 
@@ -205,7 +217,27 @@ test.describe('MVP-G QA8 화면 왕복 5건', () => {
     expect(challenge).toBeTruthy();
     if (!challenge) throw new Error('QA TC35 OPEN fixture가 없습니다.');
     await page.goto(`${baseURL}/open-challenge/${challenge.challengeId}`);
-    await page.getByTestId('choice-option-1').click();
+    // AC-70g: 이미 제출한 문제에 다시 들어오면 새 풀이를 만들지 않고 풀이노트로 보낸다.
+    // 같은 계정이 이 문제를 이미 풀었다면(반복 실행) 풀이노트에 도착하면 통과다.
+    const choiceOne = page.getByTestId('choice-option-1');
+    const landed = await Promise.race([
+      choiceOne
+        .waitFor({ state: 'visible', timeout: 20_000 })
+        .then(() => 'solve' as const)
+        .catch(() => null),
+      page
+        .waitForURL(/\/dashboard\/student\/solution-notes\/\d+/, {
+          timeout: 20_000,
+        })
+        .then(() => 'note' as const)
+        .catch(() => null),
+    ]);
+    if (landed === 'note') {
+      await screenshot(page, 'qa8-rg7-already-submitted.png');
+      return;
+    }
+    expect(landed).toBe('solve');
+    await choiceOne.click();
     await page.getByTestId('challenge-submit-button').click();
     // 풀이 공간이 비어 있으면 '손풀이 없이 제출할까요?' 확인창이 먼저 뜬다(mvp-e #528).
     // 이 창이 답을 기다려 제출 요청 자체가 나가지 않았다(dev 실측 11-30 20:4x).
@@ -227,10 +259,15 @@ test.describe('MVP-G QA8 화면 왕복 5건', () => {
     await expect(page.getByText('1+1의 값은?')).toBeVisible();
     await screenshot(page, 'qa8-rg7-result.png');
     await page.getByRole('button', { name: '이전으로' }).click();
+    // 제출한 문제로 돌아오면 AC-70g 에 따라 풀이노트로 다시 보낸다. 어느 쪽이든 새 풀이는 만들지 않는다.
     await page.waitForURL(
-      new RegExp(`/open-challenge/${challenge.challengeId}$`)
+      new RegExp(
+        `/open-challenge/${challenge.challengeId}$|/dashboard/student/solution-notes/\\d+`
+      )
     );
-    await expect(page.getByText('1+1의 값은?')).toBeVisible();
+    if (/\/open-challenge\//.test(page.url())) {
+      await expect(page.getByText('1+1의 값은?')).toBeVisible();
+    }
     await screenshot(page, 'qa8-rg7-return.png');
   });
 });

@@ -14,6 +14,8 @@ type HandoffInput = {
   attemptId: string;
   strokes: Stroke[];
   elapsedSeconds: number;
+  /** 올려 둔 종이 풀이 사진 mediaId */
+  mediaIds?: string[];
   shareDrawing: (
     challengeId: string,
     attemptId: string,
@@ -42,6 +44,7 @@ export const useSolutionNoteHandoff = () => {
     attemptId,
     strokes,
     elapsedSeconds,
+    mediaIds,
     shareDrawing,
   }: HandoffInput): Promise<HandoffOutcome> => {
     if (!isMvpHSliceEnabled()) return { kind: 'fallback' };
@@ -51,6 +54,7 @@ export const useSolutionNoteHandoff = () => {
           attemptId: Number(attemptId),
           strokes,
           elapsedSeconds,
+          mediaIds,
           idempotencyKey: `sn-${challengeId}-${attemptId}`,
         },
         ensureConsent

@@ -12,6 +12,7 @@ import {
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { useWeeklyRetrospectQuery } from '@/features/dashboard/hooks/use-retrospect-query';
 import { ScreenState } from '@/shared/components/screen-state';
+import { PageTitle } from '@/shared/components/ui/page-title';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { StatChip } from '@/shared/components/ui/stat-chip';
 import { PRIVATE } from '@/shared/constants';
@@ -43,6 +44,7 @@ export const PerformancePage = () => {
       className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col"
       data-testid="performance-page"
     >
+      <PageTitle>내 성과</PageTitle>
       <SegmentedTabs
         ariaLabel="기간"
         items={PERIODS.map(({ id, label }) => ({ id, label }))}

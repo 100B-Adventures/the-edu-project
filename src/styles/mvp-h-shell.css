@@ -6,6 +6,34 @@
   --spacing-odok-tabbar-height: 64px;
   /* 교무실 오른쪽 칸(시안 t-room.html .gr 320) */
   --spacing-office-aside: 320px;
+
+  /* 공통 페이지 제목(ptitle, 수치표 C-20·D-02)과 절 제목(D-02). 0~760 은 작은 값 */
+  --text-odok-ptitle: 28px;
+  --text-odok-ptitle-sm: 22px;
+  --text-odok-ptitle-sub: 15px;
+  --text-odok-ptitle-sub-sm: 13px;
+  --text-odok-section: 26px;
+  --text-odok-section-sm: 22px;
+  --font-weight-odok-heavy: 850;
+  --leading-odok-title: 1.25;
+  --tracking-odok-title: -0.02em;
+  --breakpoint-odok-title: 761px;
+
+  /* 오른쪽 칸을 가진 2단 본문(수치표 D-01·R-01). 1024~1279 와 1280 이상 */
+  --spacing-odok-aside: 290px;
+  --spacing-odok-aside-wide: 340px;
+  --spacing-odok-aside-review: 300px;
+  --spacing-odok-aside-review-wide: 360px;
+  --spacing-odok-split-gap: 24px;
+  --spacing-odok-split-gap-wide: 40px;
+  --container-odok-body: 1240px;
+  --breakpoint-odok-wide: 1280px;
+
+  /* 받은 것 가로 흐름 칸(D-04·D-05) */
+  --spacing-odok-recv-card: 220px;
+  --spacing-odok-recv-gap: 14px;
+  --aspect-odok-recv: 1 / 1.05;
+  --shadow-odok-card: 0 4px 14px rgb(0 0 0 / 0.05);
 }
 
 /* 새 앱 틀은 자기 상단 바가 있어 전역 헤더를 모든 폭에서 숨긴다. */
@@ -13,6 +41,22 @@ body:has([data-odok-shell]) [data-global-header] {
   display: none;
 }
 
+/* 하단 탭(고정 64px)이 본문 끝을 가리지 않게 본문 아래 여유를 body 에 둔다. 1024 이상은 탭이 없다. */
+@media (max-width: 1023.98px) {
+  body:has([data-odok-shell]) {
+    padding-bottom: calc(
+      var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom)
+    );
+  }
+}
+
 body:has([data-odok-shell]) [data-root-content] {
   margin-top: 0;
+}
+
+/* 한국어는 어절 중간에서 줄을 바꾸지 않고(keep-all), 긴 영문·주소는 넘치지 않게 어디서든 꺾는다.
+   셸 루트에만 걸어 셸 꺼짐 화면은 그대로다. 글자 하나가 다음 줄로 넘어가는 결함(N회독 "이제 풀 / 때") 방지. */
+[data-odok-shell] {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }

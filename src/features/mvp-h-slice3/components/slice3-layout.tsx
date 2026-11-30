@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
 
 import { Card } from '@/shared/components/ui/card';
+import { PageTitle } from '@/shared/components/ui/page-title';
 
 type Slice3PageProps = {
   eyebrow: string;
   title: string;
+  /** 제목 옆 보조 글(예: "26일째"). */
+  titleSuffix?: string;
   description: string;
   children: ReactNode;
 };
@@ -12,6 +15,7 @@ type Slice3PageProps = {
 export const Slice3Page = ({
   eyebrow,
   title,
+  titleSuffix,
   description,
   children,
 }: Slice3PageProps) => (
@@ -21,9 +25,7 @@ export const Slice3Page = ({
   >
     <header className="gap-content-gap flex flex-col">
       <p className="font-caption-heading text-orange-10">{eyebrow}</p>
-      <h1 className="font-display3-heading text-text-main text-heading-wrap">
-        {title}
-      </h1>
+      <PageTitle sub={titleSuffix}>{title}</PageTitle>
       <p className="font-body2-normal text-gray-9 text-two-lines">
         {description}
       </p>

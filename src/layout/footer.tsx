@@ -14,7 +14,7 @@ export const Footer = () => {
           <Link
             href={PUBLIC.CORE.INDEX}
             aria-label="디에듀 홈으로 이동"
-            className="max-tablet:min-h-touch-min max-tablet:inline-flex max-tablet:items-center"
+            className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center"
           >
             <Image
               src="/logo.svg"
@@ -74,6 +74,24 @@ export const Footer = () => {
           className="max-tablet:min-h-touch-min max-tablet:inline-flex max-tablet:items-center hover:underline"
         >
           서비스 이용약관 바로 가기
+        </Link>
+        <Link
+          href="/privacy/tracking"
+          className="max-tablet:min-h-touch-min max-tablet:inline-flex max-tablet:items-center ml-4 hover:underline"
+        >
+          자동 수집 도구 안내
+        </Link>
+        <Link
+          href="/account-deletion"
+          className="max-tablet:min-h-touch-min max-tablet:inline-flex max-tablet:items-center ml-4 hover:underline"
+        >
+          계정 삭제 안내
+        </Link>
+        <Link
+          href="/updates"
+          className="max-tablet:min-h-touch-min max-tablet:inline-flex max-tablet:items-center ml-4 hover:underline"
+        >
+          업데이트 소식
         </Link>
         <Link
           href="/about"

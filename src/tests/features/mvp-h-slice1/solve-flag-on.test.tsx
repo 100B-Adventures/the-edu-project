@@ -44,6 +44,13 @@ vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
     isPending: false,
   })),
 }));
+// 이 시험은 제출 이력이 없는 문제를 푼다. 재진입 분기(AC-70g)는 challenge-solve-client.test 가 본다.
+vi.mock('@/features/solution-note/hooks/use-solution-note', () => ({
+  useSubmittedSolutionNoteQuery: vi.fn(() => ({
+    isChecking: false,
+    noteId: null,
+  })),
+}));
 vi.mock('@/features/social/hooks', () => ({
   usePublicInvitePreviewQuery: vi.fn(() => ({ data: undefined })),
   useClaimGuestSessionMutation: vi.fn(() => ({
@@ -52,6 +59,9 @@ vi.mock('@/features/social/hooks', () => ({
   })),
 }));
 vi.mock('@/features/social', () => ({ ChallengeShareButton: () => null }));
+vi.mock('@/features/point/hooks/use-point', () => ({
+  useMyPointWalletQuery: vi.fn(() => ({ data: { balance: 1200 } })),
+}));
 vi.mock('@/shared/components/drawing', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('@/shared/components/drawing')>();

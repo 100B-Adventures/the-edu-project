@@ -250,15 +250,13 @@ export const WeeklyRetroCard = ({ className }: Props) => {
                   key={option.key}
                   type="button"
                   className={cn(
-                    'font-caption-heading flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border px-3 py-2.5',
+                    'font-caption-heading min-h-touch-min flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border px-3 py-2.5',
                     isSelected
                       ? 'border-orange-7 bg-gray-white text-orange-10'
                       : 'border-orange-3 bg-gray-white text-gray-9 hover:border-orange-7'
                   )}
                   aria-pressed={isSelected}
-                  onClick={() =>
-                    setMoodChipKey(isSelected ? null : option.key)
-                  }
+                  onClick={() => setMoodChipKey(isSelected ? null : option.key)}
                   data-testid={`student-retrospect-mood-${option.key.toLowerCase()}`}
                 >
                   <MoodIcon
@@ -276,7 +274,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
           <div>
             <label
               htmlFor="student-retrospect-learned"
-              className="font-caption-heading text-orange-10"
+              className="font-caption-heading text-orange-10 min-h-touch-min inline-flex items-center"
             >
               배운 것
             </label>
@@ -294,7 +292,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
           <div>
             <label
               htmlFor="student-retrospect-regret"
-              className="font-caption-heading text-orange-10"
+              className="font-caption-heading text-orange-10 min-h-touch-min inline-flex items-center"
             >
               아쉬운 것
             </label>

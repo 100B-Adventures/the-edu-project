@@ -30,7 +30,7 @@ const ParentProfileSchema = base.parent.transform((profile) => ({
  * Union 타입 - 필드 구조로 구분
  * - teacherNoteCount 있으면 선생님
  * - desc만 있고 teacherNoteCount 없으면 학생
- * - name, email만 있으면 보호자
+ * - desc 없이 name 만 있으면 보호자 (이메일은 공개 응답에서 제거됨)
  * ────────────────────────────────────────────────────*/
 const ProfileSchema = z.union([
   TeacherProfileSchema,

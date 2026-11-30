@@ -1,19 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { type CourseProduct } from '@/entities/course';
 import { Button, StatusBadge, showBottomToast } from '@/shared/components/ui';
+import { PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
 
-import {
-  useCourseProductsQuery,
-  useCreateCourseOrderMutation,
-} from '../../hooks';
+import { useCourseProductsQuery } from '../../hooks';
 import { dailyPriceLabel, planTypeLabel, priceLabel } from '../../lib/format';
 
 /* ─────────────────────────────────────────────────────
@@ -61,18 +58,20 @@ const CERT_WINDOW_DAYS = 90;
 
 type CourseTierSectionProps = {
   courseId: number;
-  isAuthenticated: boolean;
-  onRequireLogin: () => void;
+  /** 오독공 3.0 셸(/checkout 이동)에서만 쓴다. 셸이 꺼진 운영은 상담 링크만 두므로 필요 없다. */
+  isAuthenticated?: boolean;
+  onRequireLogin?: () => void;
 };
 
 /* ─────────────────────────────────────────────────────
  * 3티어 선택·구매 섹션
  *  - 129,000(자율) / 190,000(관리형·BEST) / 790,000(1:1 프리미엄)
- *  - 실결제 confirm은 PG 미정(⛔ R-A)이라 스텁 — 주문 생성까지만 요청한다.
+ *  - 오독공 3.0 셸을 켠 환경(mvp-h)은 /checkout 으로 보내 실결제를 진행한다.
+ *  - 셸이 꺼진 운영(v2.0.25)은 결제 연동 전이라 '상담 신청' 링크만 둔다(가격은 비교 기준으로 유지).
  * ────────────────────────────────────────────────────*/
 export const CourseTierSection = ({
   courseId,
-  isAuthenticated,
+  isAuthenticated = false,
   onRequireLogin,
 }: CourseTierSectionProps) => {
   const router = useRouter();
@@ -81,13 +80,7 @@ export const CourseTierSection = ({
     isLoading,
     isError,
   } = useCourseProductsQuery(courseId);
-  const { mutate: createOrder, isPending } = useCreateCourseOrderMutation();
-  const [pendingProductId, setPendingProductId] = useState<number | null>(null);
-  const [orderStub, setOrderStub] = useState<{
-    orderKey: string;
-    amount: number;
-    planLabel: string;
-  } | null>(null);
+  const shellOn = isMvpHShellEnabled();
 
   if (isLoading) {
     return <CourseTierSkeleton />;
@@ -99,32 +92,11 @@ export const CourseTierSection = ({
 
   const handlePurchase = (product: CourseProduct) => {
     if (!isAuthenticated) {
-      onRequireLogin();
+      onRequireLogin?.();
       return;
     }
-    if (isMvpHShellEnabled()) {
-      router.push(
-        `/checkout?courseId=${courseId}&productId=${product.productId}`
-      );
-      return;
-    }
-    setPendingProductId(product.productId);
-    createOrder(
-      { courseId, productId: product.productId, studentId: null },
-      {
-        onSuccess: (result) => {
-          setOrderStub({
-            orderKey: result.orderKey,
-            amount: result.amount,
-            // 백엔드는 planLabel 을 주지 않는다 → planType 으로 라벨 생성.
-            planLabel:
-              result.planLabel ??
-              planTypeLabel(result.planType ?? product.planType),
-          });
-          showBottomToast('주문이 생성됐어요. 결제 연동은 준비 중이에요.');
-        },
-        onSettled: () => setPendingProductId(null),
-      }
+    router.push(
+      `/checkout?courseId=${courseId}&productId=${product.productId}`
     );
   };
 
@@ -148,8 +120,6 @@ export const CourseTierSection = ({
               honestNote: '',
             };
             const isPremium = product.planType === 'PREMIUM_1ON1';
-            const isSubmitting =
-              isPending && pendingProductId === product.productId;
 
             return (
               <div
@@ -183,6 +153,11 @@ export const CourseTierSection = ({
                   <span className="font-caption-normal text-key-color-primary tabular-nums">
                     {dailyPriceLabel(product.price)}
                   </span>
+                  {!shellOn && (
+                    <span className="font-caption-normal text-text-sub2">
+                      결제는 상담 뒤 안내
+                    </span>
+                  )}
                   {copy.comparison && (
                     <span className="font-caption-normal text-text-sub2">
                       {copy.comparison}
@@ -225,7 +200,21 @@ export const CourseTierSection = ({
                   </p>
                 )}
 
-                {isPremium ? (
+                {!shellOn ? (
+                  <Button
+                    asChild
+                    variant={product.best ? 'primary' : 'outlined'}
+                    size="medium"
+                    className="w-full"
+                  >
+                    <Link
+                      href={PUBLIC.CONSULT.INDEX}
+                      data-testid="course-tier-consult-link"
+                    >
+                      상담 신청
+                    </Link>
+                  </Button>
+                ) : isPremium ? (
                   // ⛔ 회장 확인 필요: 790 티어(1:1 프리미엄) 혜택 실체 미정
                   // (frd-v2.md §9 R-E 연장선 — 배정 튜터·1:1 커리큘럼 구성이
                   //  확정되지 않아 구매 버튼은 "상담 신청"으로 대체한다)
@@ -246,29 +235,15 @@ export const CourseTierSection = ({
                     variant={product.best ? 'primary' : 'outlined'}
                     size="medium"
                     className="w-full"
-                    disabled={isSubmitting}
                     onClick={() => handlePurchase(product)}
                   >
-                    {isSubmitting ? '주문 생성 중…' : '이 티어로 시작하기'}
+                    이 티어로 시작하기
                   </Button>
                 )}
               </div>
             );
           })}
       </div>
-
-      {orderStub && (
-        <div className="border-line-line2 rounded-card flex flex-col gap-1 border border-dashed bg-white p-4">
-          <span className="font-body2-heading text-text-main">
-            주문이 생성됐어요 — {orderStub.planLabel} ·{' '}
-            {priceLabel(orderStub.amount)}
-          </span>
-          <span className="font-caption-normal text-text-sub2">
-            주문번호 {orderStub.orderKey} · 실제 결제 연동(PG)은 준비 중이에요.
-            미검증: 결제 승인·웹훅은 dev 미배포라 실 API로 확인 못 했어요.
-          </span>
-        </div>
-      )}
     </section>
   );
 };
