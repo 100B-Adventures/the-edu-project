@@ -155,8 +155,13 @@ export const ProgramPathPage = () => {
   };
   return (
     <Slice3Page
-      eyebrow="58일 프로그램"
-      title={program.data?.courseTitle ?? '오늘 할 하루를 준비하고 있어요'}
+      eyebrow={program.data?.courseTitle ?? '58일 프로그램'}
+      title="58일 진행"
+      titleSuffix={
+        program.data && program.data.currentDay > 0
+          ? `${program.data.currentDay}일째`
+          : undefined
+      }
       description="못 한 날은 실패가 아니라 조정할 날이에요. 버퍼 쿠폰으로 흐름을 이어 가세요."
     >
       {program.loading || days.loading ? (
