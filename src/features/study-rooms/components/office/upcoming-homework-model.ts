@@ -63,7 +63,9 @@ export const useUpcomingHomework = (
     enabled && role === 'student'
   );
   const query = role === 'teacher' ? teacherQuery : studentQuery;
-  const items = pickUpcomingHomework(query.data?.content ?? []);
+  const items = pickUpcomingHomework<UpcomingHomeworkItem>(
+    query.data?.content ?? []
+  );
   const status: UpcomingHomeworkStatus = query.isError
     ? 'error'
     : !enabled || query.isPending
