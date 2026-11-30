@@ -1,6 +1,7 @@
 'use client';
 
 import { PublicRedactedNoteImage } from '@/features/public-note-redaction/components/public-redacted-note-image';
+import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import { Star } from 'lucide-react';
 
@@ -47,8 +48,8 @@ export const BestCandidateCard = ({
     )}
     data-testid="best-candidate-card"
   >
-    <button
-      type="button"
+    <Button
+      variant="unstyled"
       onClick={onOpen}
       aria-label={`${candidate.studentName} ${candidate.title} 크게 보기`}
       aria-pressed={active}
@@ -71,9 +72,9 @@ export const BestCandidateCard = ({
         {candidate.studentName} · {candidate.title}
       </b>
       <BestCounts candidate={candidate} />
-    </button>
-    <button
-      type="button"
+    </Button>
+    <Button
+      variant="unstyled"
       onClick={onStar}
       aria-label={
         candidate.selected
@@ -92,6 +93,6 @@ export const BestCandidateCard = ({
         aria-hidden
         className="size-5"
       />
-    </button>
+    </Button>
   </div>
 );
