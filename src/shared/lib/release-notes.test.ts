@@ -2,15 +2,11 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { parsePublicReleaseNotes as parseUntyped } from '../../../scripts/release-notes.mjs';
+import { parsePublicReleaseNotes } from '../../../scripts/release-notes.mjs';
 import {
   CURRENT_PUBLIC_RELEASE_NOTE,
   PUBLIC_RELEASE_NOTES,
 } from './release-notes';
-
-const parsePublicReleaseNotes = parseUntyped as (
-  source: string
-) => Array<{ version: string }>;
 
 // 버전 문자열을 박지 않는다. 릴리스마다 깨지던 스냅샷 시험을 코드가 보장하는 규칙으로 바꿨다.
 const releaseManifest = readFileSync(
