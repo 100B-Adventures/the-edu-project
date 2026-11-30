@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { SplitLayout } from '@/layout/split-layout';
 import type { SplitRatio } from '@/layout/split-layout';
 import { Card } from '@/shared/components/ui/card';
+import { PageTitle } from '@/shared/components/ui/page-title';
 import { cn } from '@/shared/lib';
 
 type Slice3Width = 'default' | 'narrow' | 'wide' | 'path';
@@ -10,6 +11,8 @@ type Slice3Width = 'default' | 'narrow' | 'wide' | 'path';
 type Slice3PageProps = {
   eyebrow?: string;
   title?: string;
+  /** 제목 옆 보조 글(예: "26일째"). */
+  titleSuffix?: string;
   description?: string;
   /** 있으면 기본 머리(눈썹·제목·설명)를 대신한다. 58일 진행의 큰 제목과 고리가 쓴다. */
   hero?: ReactNode;
@@ -50,19 +53,19 @@ const STICKY_CLASS: Partial<Record<SplitRatio, string>> = {
 export const Slice3Header = ({
   eyebrow,
   title,
+  titleSuffix,
   description,
 }: {
   eyebrow?: string;
   title: string;
+  titleSuffix?: string;
   description?: string;
 }) => (
   <header className="gap-content-gap flex flex-col">
     {eyebrow && (
       <p className="font-caption-heading text-orange-10">{eyebrow}</p>
     )}
-    <h1 className="font-display3-heading text-text-main text-heading-wrap">
-      {title}
-    </h1>
+    <PageTitle sub={titleSuffix}>{title}</PageTitle>
     {description && (
       <p className="font-body2-normal text-gray-9 text-two-lines">
         {description}
@@ -74,6 +77,7 @@ export const Slice3Header = ({
 export const Slice3Page = ({
   eyebrow,
   title,
+  titleSuffix,
   description,
   hero,
   width = 'default',
@@ -89,6 +93,7 @@ export const Slice3Page = ({
       <Slice3Header
         eyebrow={eyebrow}
         title={title}
+        titleSuffix={titleSuffix}
         description={description}
       />
     ) : null);

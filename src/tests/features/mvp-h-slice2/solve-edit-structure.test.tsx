@@ -1,0 +1,435 @@
+import { ChallengeSolveClient } from '@/features/open-challenge/components/solve/challenge-solve-client';
+import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
+import { renderWithProviders } from '@/tests/utils';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+const startAttempt = vi.hoisted(() => vi.fn());
+const uploadPhoto = vi.hoisted(() => vi.fn());
+vi.mock('@/features/solution-note/upload-paper-photo', () => ({
+  MAX_PAPER_PHOTOS: 5,
+  uploadPaperPhoto: uploadPhoto,
+}));
+const wallet = vi.hoisted(() => vi.fn());
+vi.mock('@/features/point/hooks/use-point', () => ({
+  useMyPointWalletQuery: wallet,
+}));
+vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
+  useOpenChallengeDetailQuery: vi.fn(),
+  useCoachOpeningQuery: vi.fn(() => ({ data: undefined })),
+  useMyOpenChallengeDetailQuery: vi.fn(() => ({ data: undefined })),
+  useStartChallengeAttemptMutation: vi.fn(() => ({
+    mutateAsync: startAttempt,
+    isPending: false,
+  })),
+  useSubmitChallengeAnswerMutation: vi.fn(() => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  })),
+  useGuestGradeChallengeMutation: vi.fn(() => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  })),
+  useCreateChallengeReviewMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
+  useChallengeSolutionMutation: vi.fn(() => ({
+    mutate: vi.fn(),
+    isPending: false,
+  })),
+  useFinishAiCoachingSessionMutation: vi.fn(() => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  })),
+}));
+vi.mock('@/features/social/hooks', () => ({
+  usePublicInvitePreviewQuery: vi.fn(() => ({ data: undefined })),
+  useClaimGuestSessionMutation: vi.fn(() => ({
+    mutate: vi.fn(),
+    isPending: false,
+  })),
+}));
+vi.mock('@/features/social', () => ({ ChallengeShareButton: () => null }));
+vi.mock('@/features/edit-shell/components/concept-note-panel', () => ({
+  ConceptNotePanel: () => <div>개념노트 내용</div>,
+}));
+vi.mock('@/features/open-challenge/components/solve/ai-coach-panel', () => ({
+  AiCoachPanel: () => <div>AI 질문 내용</div>,
+}));
+vi.mock('@/shared/lib/analytics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/lib/analytics')>()),
+  trackOcStart: vi.fn(),
+  trackOcSubmit: vi.fn(),
+}));
+
+const challenge = {
+  id: 4167,
+  subject: '수학',
+  topic: '이차방정식',
+  questionText: '다음 문제를 풀어보세요.',
+  questionImageUrl: null,
+  choices: ['1', '2', '3', '4'],
+};
+
+/** DOM 순서로 a 가 b 보다 앞(위·왼쪽)인지 */
+const before = (a: HTMLElement, b: HTMLElement) =>
+  Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html 칸 순서)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    startAttempt.mockReset();
+    uploadPhoto.mockReset();
+    uploadPhoto.mockResolvedValue('media-1');
+    wallet.mockReturnValue({ data: { balance: 1200 } });
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: challenge,
+      isLoading: false,
+      isError: false,
+    } as never);
+  });
+  afterEach(() => cleanup());
+
+  test('로그인 학생은 편집 셸 표식 네 개가 전부 있다', () => {
+    const { container } = renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    // S14.mjs STRUCT day.solve 의 선택자와 같은 것
+    expect(container.querySelector('[data-view]')).not.toBeNull();
+    expect(
+      container.querySelector('[role=tablist][aria-label="편집 보기"]')
+    ).not.toBeNull();
+    expect(
+      container.querySelector('nav[aria-label="편집 도구"]')
+    ).not.toBeNull();
+    expect(
+      container.querySelector('aside[aria-label="참고 칸"]')
+    ).not.toBeNull();
+    // FDD §19.10 testid 레지스트리
+    for (const id of [
+      'edit-shell-root',
+      'edit-view-switch',
+      'edit-bottom-bar',
+      'edit-rail',
+    ]) {
+      expect(screen.getByTestId(id)).toBeInTheDocument();
+    }
+  });
+
+  test('시안 칸 순서: 머리(제목·보기 전환·타이머) → 문제 | 풀이 → 아래 막대, 오른쪽 줄은 맨 뒤', () => {
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    const title = screen.getByRole('heading', { name: '문제 풀이' });
+    const switcher = screen.getByTestId('edit-view-switch');
+    const timer = screen.getByTestId('solve-timer');
+    const problem = screen.getByTestId('solve-problem');
+    const pad = screen.getByTestId('solve-pad');
+    const bottom = screen.getByTestId('edit-bottom-bar');
+    const rail = screen.getByTestId('edit-rail');
+    expect(before(title, switcher)).toBe(true);
+    expect(before(switcher, timer)).toBe(true);
+    expect(before(timer, problem)).toBe(true);
+    expect(before(problem, pad)).toBe(true);
+    expect(before(pad, rail)).toBe(true);
+    expect(before(rail, bottom)).toBe(true);
+    expect(within(bottom).getByTestId('challenge-submit-button')).toBeVisible();
+    expect(within(bottom).getByTestId('solve-selected-answer')).toBeVisible();
+  });
+
+  test('오른쪽 줄 런처는 시안 순서이고 해당 창이 있는 것만 있다(죽은 버튼 0)', () => {
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    const rail = screen.getByTestId('edit-rail');
+    const order = [
+      'edit-rail-condition',
+      'edit-rail-concept-note',
+      'edit-rail-ai-ask',
+    ].map((id) => within(rail).getByTestId(id));
+    expect(before(order[0]!, order[1]!)).toBe(true);
+    expect(before(order[1]!, order[2]!)).toBe(true);
+    // 예전 풀이는 기록이 없으면 런처 자체가 없다
+    expect(within(rail).queryByTestId('edit-rail-history')).toBeNull();
+    // 아래 도구 줄에는 창 버튼이 없다
+    const bottom = screen.getByTestId('edit-bottom-bar');
+    expect(
+      within(bottom).queryByRole('button', { name: '개념노트' })
+    ).toBeNull();
+  });
+
+  test('조건해석 런처를 누르면 준비 중 한 장만 열리고 입력 칸은 없다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    await user.click(screen.getByTestId('edit-rail-condition'));
+    const docked = screen.getByTestId('docked-condition');
+    expect(within(docked).getByText('조건해석은 준비 중이에요')).toBeVisible();
+    expect(within(docked).queryByRole('textbox')).toBeNull();
+  });
+
+  test('E-SLV-2 문제 이미지를 못 불러오면 안내와 다시 버튼이 뜨고 필기 칸은 그대로다', async () => {
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: { ...challenge, questionImageUrl: 'https://example.test/q.png' },
+      isLoading: false,
+      isError: false,
+    } as never);
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    fireEvent.error(screen.getByAltText('이차방정식 문제 이미지'));
+    const card = screen.getByTestId('solve-question-image-error');
+    expect(
+      within(card).getByText('문제 이미지를 불러오지 못했어요')
+    ).toBeVisible();
+    expect(screen.getByTestId('solve-pad')).toBeVisible();
+    await user.click(within(card).getByRole('button', { name: '다시' }));
+    expect(screen.queryByTestId('solve-question-image-error')).toBeNull();
+    expect(screen.getByAltText('이차방정식 문제 이미지')).toBeInTheDocument();
+  });
+
+  test('E-SLV-1 인터넷이 끊기면 안내 띠가 뜨고 제출 버튼은 연결되면 제출로 바뀐다', () => {
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    expect(screen.queryByTestId('solve-offline-banner')).toBeNull();
+    const spy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(screen.getByTestId('solve-offline-banner')).toHaveTextContent(
+      '필기는 이 기기에 저장되고 타이머는 계속 가요'
+    );
+    expect(screen.getByTestId('challenge-submit-button')).toHaveTextContent(
+      '연결되면 제출'
+    );
+    expect(screen.getByTestId('challenge-submit-button')).toBeDisabled();
+    spy.mockRestore();
+  });
+
+  test('머리 줄: 포인트 잔액 배지·타이머·전체 화면 버튼이 있고 배치 토글이 보기 전환 옆에 있다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    expect(screen.getByTestId('solve-points')).toHaveTextContent(
+      '1,200 포인트'
+    );
+    const toggle = screen.getByTestId('solve-layout-toggle');
+    const switcher = screen.getByTestId('edit-view-switch');
+    expect(before(switcher, toggle)).toBe(true);
+    expect(before(toggle, screen.getByTestId('solve-points'))).toBe(true);
+    expect(
+      before(
+        screen.getByTestId('solve-points'),
+        screen.getByTestId('solve-timer')
+      )
+    ).toBe(true);
+    expect(
+      before(
+        screen.getByTestId('solve-timer'),
+        screen.getByTestId('solve-fullscreen')
+      )
+    ).toBe(true);
+    await user.click(
+      screen.getByRole('button', { name: '위아래로 나눠 보기' })
+    );
+    expect(screen.getByTestId('solve-edit-body')).toHaveAttribute(
+      'data-lay',
+      'col'
+    );
+    // 로고는 홈으로 간다(편집 셸 머리)
+    expect(screen.getByTestId('edit-shell-logo')).toHaveAttribute('href', '/');
+  });
+
+  test('잔액을 못 읽으면 배지는 "– 포인트" 빈 상태다', () => {
+    wallet.mockReturnValue({ data: undefined });
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    expect(screen.getByTestId('solve-points')).toHaveTextContent('– 포인트');
+  });
+
+  test('전체 화면 버튼은 지원하지 않는 브라우저에서 숨기지 않고 비활성이다', () => {
+    Object.defineProperty(document, 'fullscreenEnabled', {
+      configurable: true,
+      value: false,
+    });
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    expect(screen.getByTestId('solve-fullscreen')).toBeDisabled();
+    Object.defineProperty(document, 'fullscreenEnabled', {
+      configurable: true,
+      value: true,
+    });
+  });
+
+  test('해설 런처는 해설 비용 배지가 있고, 창을 열기만 해서는 시도(attempt)를 만들지 않는다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    const launcher = screen.getByTestId('edit-rail-explanation');
+    expect(launcher).toHaveTextContent('30 포인트');
+    await user.click(launcher);
+    expect(screen.getByTestId('docked-explanation')).toBeVisible();
+    expect(startAttempt).not.toHaveBeenCalled();
+    // 해설 보기를 확정하는 대화상자까지는 시도를 만들지 않는다
+    await user.click(
+      within(screen.getByTestId('docked-explanation')).getByRole('button', {
+        name: '정답 해설',
+      })
+    );
+    expect(startAttempt).not.toHaveBeenCalled();
+  });
+
+  test('아래 막대에 펜·지우개·되돌리기가 있고 펜을 한 번 더 누르면 색·굵기 창이 열린다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    const bottom = screen.getByTestId('edit-bottom-bar');
+    expect(within(bottom).getByTestId('solve-tool-pen')).toBeVisible();
+    expect(within(bottom).getByTestId('solve-tool-eraser')).toBeVisible();
+    expect(within(bottom).getByTestId('solve-tool-undo')).toBeDisabled();
+    await user.click(within(bottom).getByTestId('solve-tool-eraser'));
+    expect(within(bottom).getByTestId('solve-tool-eraser')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    await user.click(within(bottom).getByTestId('solve-tool-pen'));
+    await user.click(within(bottom).getByTestId('solve-tool-pen'));
+    expect(screen.getByTestId('solve-pen-popover')).toBeVisible();
+  });
+
+  test('종이 풀이 사진을 고르면 바로 올리고 미리보기에 올렸다고 보이며 지울 수 있다', async () => {
+    const user = userEvent.setup();
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+    URL.revokeObjectURL = vi.fn();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    await user.upload(
+      screen.getByTestId('solve-photo-input'),
+      new File(['x'], '풀이.png', { type: 'image/png' })
+    );
+    const preview = await screen.findByTestId('solve-photo-preview');
+    expect(uploadPhoto).toHaveBeenCalledTimes(1);
+    expect(within(preview).getByText('풀이.png')).toBeVisible();
+    expect(await within(preview).findByText(/올렸어요/)).toBeVisible();
+    expect(
+      before(
+        screen.getByTestId('solve-photo-list'),
+        screen.getByTestId('solution-drawing-surface')
+      )
+    ).toBe(true);
+    await user.click(
+      within(preview).getByRole('button', { name: '올린 사진 지우기' })
+    );
+    expect(screen.queryByTestId('solve-photo-preview')).toBeNull();
+  });
+
+  test('사진 올리기가 실패하면 다시 시도 안내가 뜨고 제출이 막히며, 다시 시도하면 풀린다', async () => {
+    const user = userEvent.setup();
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+    URL.revokeObjectURL = vi.fn();
+    uploadPhoto.mockRejectedValueOnce(new Error('presign failed'));
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    await user.click(screen.getByTestId('choice-option-0'));
+    await user.upload(
+      screen.getByTestId('solve-photo-input'),
+      new File(['x'], '풀이.png', { type: 'image/png' })
+    );
+    expect(await screen.findByText(/사진을 올리지 못했어요/)).toBeVisible();
+    expect(screen.getByTestId('challenge-submit-button')).toBeDisabled();
+    await user.click(screen.getByTestId('solve-photo-retry'));
+    expect(await screen.findByText(/올렸어요/)).toBeVisible();
+    expect(uploadPhoto).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('challenge-submit-button')).toBeEnabled();
+  });
+
+  test('시험지형에서는 풀이 칸이 문제 종이 위에 덮이는 배치 규칙을 가진다', () => {
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    const pad = screen.getByTestId('solve-pad');
+    expect(pad.className).toContain('group-data-[view=paper]/shell:absolute');
+    expect(pad.className).toContain(
+      'group-data-[view=paper]/shell:top-[var(--paper-head)]'
+    );
+    expect(
+      screen
+        .getByTestId('solve-edit-body')
+        .style.getPropertyValue('--paper-head')
+    ).toBe('0px');
+  });
+
+  test('비회원은 편집 셸 없이 기존 풀이 화면(v2)이다', () => {
+    const { container } = renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn={false}
+      />
+    );
+    expect(container.querySelector('[data-view]')).toBeNull();
+    expect(screen.queryByTestId('edit-rail')).toBeNull();
+    expect(screen.getByTestId('focus-mode-on-button')).toBeInTheDocument();
+  });
+});

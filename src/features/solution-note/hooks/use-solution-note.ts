@@ -6,6 +6,26 @@ import {
 import { reviewKeys } from '@/entities/wrong-answer';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+/**
+ * 이 문제에 이미 제출한 내 풀이노트(최신 1건)를 찾는다(AC-70g, FDD E-SLV-4).
+ * 기록이 없으면 noteId 는 null 이고, 확인이 끝나기 전에는 isChecking 이다.
+ */
+export const useSubmittedSolutionNoteQuery = (
+  challengeId: number,
+  enabled: boolean
+) => {
+  const query = useQuery({
+    queryKey: solutionNoteKeys.byChallenge(challengeId),
+    queryFn: () => solutionNoteRepository.getHistory(challengeId),
+    enabled: enabled && Number.isInteger(challengeId) && challengeId > 0,
+    retry: false,
+  });
+  return {
+    isChecking: enabled && query.isPending && !query.isError,
+    noteId: query.data?.items[0]?.solutionNoteId ?? null,
+  };
+};
+
 export const useSolutionNoteDetailQuery = (id: number) =>
   useQuery({
     queryKey: solutionNoteKeys.detail(id),

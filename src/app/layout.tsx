@@ -1,16 +1,26 @@
+import { Suspense } from 'react';
+
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import Script from 'next/script';
 
+import { AdPixelsScript } from '@/app/_components/ad-pixels-script';
 import { DesktopSiteNotice } from '@/app/_components/desktop-site-notice';
+import { Ga4Script } from '@/app/_components/ga4-script';
 import { PwaRegister } from '@/app/_components/pwa-register';
 import { StaleVersionReload } from '@/app/_components/stale-version-reload';
 import { StrokesOutboxDrain } from '@/app/_components/strokes-outbox-drain';
+import { WhatsNewCard } from '@/app/_components/whats-new-card';
 import { SITE_CONFIG } from '@/config/site';
 import { GlobalRoleNavigationShell } from '@/features/dashboard/components/global-role-navigation-shell';
 import { Header } from '@/layout/header';
 import { GlobalProvider } from '@/providers';
 import '@/shared/components/editor/styles/text-editor.css';
+import {
+  ANALYTICS_BLOCKED_FLAG,
+  tokenUrlGuardScript,
+} from '@/shared/lib/analytics/token-url-guard';
+import { INTERNAL_TRAFFIC_SCRIPT } from '@/shared/lib/analytics/internal-traffic';
 import { APP_VERSION_IDENTITY } from '@/shared/lib/app-version';
 import { STALE_ASSET_GUARD } from '@/shared/lib/stale-asset-guard';
 import '@/styles/globals.css';
@@ -33,7 +43,12 @@ export const metadata: Metadata = {
     apple: '/icons/apple-touch-icon-180.png',
   },
   verification: {
-    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+    // Search Console URL 접두어 속성 https://hongong.today/ 소유 확인(2026-11-03). 지우면 확인이 풀린다.
+    google: [
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+      'shS3EGG6rnVs3_FgI-a2qeehdlsyqn2mOD_1Ojxy1yc',
+      '69VG23UnnyYvrV8yuqRhCF9Ajp_-vdR2gibjoYbO8fI',
+    ].filter((value): value is string => Boolean(value)),
     other: {
       'naver-site-verification':
         process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION ?? '',
@@ -61,6 +76,10 @@ export default function RootLayout({
   const shouldLoadGtm =
     Boolean(gtmId) && process.env.NEXT_PUBLIC_ENABLE_GTM === 'true';
 
+  // Microsoft Clarity(세션 녹화·히트맵, 2026-11-03). 운영 빌드에서만 켠다. ID 는 공개값.
+  const clarityId = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || 'z7rli8ee4r';
+  const shouldLoadClarity = process.env.NEXT_PUBLIC_APP_ENV === 'production';
+
   return (
     <html
       lang="ko"
@@ -74,6 +93,24 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: STALE_ASSET_GUARD,
+          }}
+        />
+        {/* 토큰 주소 판정. 분석 스크립트보다 먼저 돌아야 해서 인라인이다. */}
+        <script dangerouslySetInnerHTML={{ __html: tokenUrlGuardScript() }} />
+        {shouldLoadClarity && (
+          <Script
+            id="clarity-init"
+            strategy="afterInteractive"
+            dangerouslySetInnerHTML={{
+              __html: `if(!window.${ANALYTICS_BLOCKED_FLAG})(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${clarityId}");`,
+            }}
+          />
+        )}
+        {/* 내부 방문 제외 표식(?internal=1/0). GTM 보다 먼저 돌아 GA4 이벤트에
+         * traffic_type=internal 을 붙인다. 새 스크립트·픽셀이 아니며 GA4 를 켜지 않는다. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: INTERNAL_TRAFFIC_SCRIPT,
           }}
         />
       </head>
@@ -102,7 +139,7 @@ export default function RootLayout({
               strategy="afterInteractive"
               dangerouslySetInnerHTML={{
                 __html: `
-                  (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+                  if(!window.${ANALYTICS_BLOCKED_FLAG})(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
                   new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
                   j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                   'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
@@ -124,12 +161,19 @@ export default function RootLayout({
           </noscript>
         )}
         <GlobalProvider>
+          <Suspense fallback={null}>
+            <AdPixelsScript />
+          </Suspense>
           <Header />
           <StrokesOutboxDrain />
           <GlobalRoleNavigationShell>{children}</GlobalRoleNavigationShell>
         </GlobalProvider>
         <PwaRegister />
+        <Ga4Script />
         <StaleVersionReload />
+        <Suspense fallback={null}>
+          <WhatsNewCard />
+        </Suspense>
       </body>
     </html>
   );

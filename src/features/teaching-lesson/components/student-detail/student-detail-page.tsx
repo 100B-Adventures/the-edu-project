@@ -132,7 +132,7 @@ const RecentNotes = ({
           <li key={note.noteId}>
             <Link
               href={`/dashboard/teacher/students/${studentId}/notes/${note.nodeId}`}
-              className="border-line-line1 rounded-row px-card-pad py-content-gap gap-block-gap flex items-center justify-between border bg-white"
+              className="border-line-line1 rounded-card px-card-pad py-content-gap gap-block-gap flex items-center justify-between border bg-white"
             >
               <span className="font-body2-normal text-text-main text-single-line">
                 {note.title}
@@ -168,7 +168,7 @@ const StuckList = ({ items }: { items: StudentOverview['stuck'] }) => {
         {items.map((item, index) => (
           <li
             key={`${item.kind}-${item.at}-${index}`}
-            className="border-line-line1 rounded-row px-card-pad py-content-gap border bg-white"
+            className="border-line-line1 rounded-card px-card-pad py-content-gap border bg-white"
           >
             <p className="font-body2-normal text-text-main text-single-line">
               {item.title}

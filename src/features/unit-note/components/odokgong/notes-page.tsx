@@ -5,7 +5,9 @@ import { useMemo, useState } from 'react';
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
 import { SearchInput } from '@/shared/components/ui';
+import { PageTitle } from '@/shared/components/ui/page-title';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
+import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useStoredChoice } from '@/shared/lib/use-stored-choice';
 
 import { NotesGrid } from './notes-grid';
@@ -22,7 +24,6 @@ import {
   summarizeSubjects,
 } from './notes-model';
 import { UnitNotesBelow } from './unit-notes-below';
-import { subjectDisplayLabel } from '@/shared/constants/subject';
 
 const SORT_LABELS: Record<NoteSort, string> = {
   recent: '최근 갱신순',
@@ -69,6 +70,7 @@ export const NotesPage = () => {
       className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col"
       data-testid="notes-page"
     >
+      <PageTitle>내 노트</PageTitle>
       <ScreenState
         status={
           libraryQuery.isError
