@@ -10,7 +10,7 @@ import { ChallengeShareButton } from '@/features/social';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { BackButton, Button } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
-import { Timer } from 'lucide-react';
+import { RefreshCw, Timer, WifiOff } from 'lucide-react';
 
 type StatBadge = { key: string; label: string; className: string };
 
@@ -54,6 +54,73 @@ const SolveTimer = () => {
   );
 };
 
+/** 인터넷 연결 여부. 끊기면 필기는 이 기기에 저장되고 제출만 연결 뒤로 미룬다(시안 E-SLV-1). */
+const useOnline = () => {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const sync = () => setOnline(navigator.onLine);
+    sync();
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => {
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
+  }, []);
+  return online;
+};
+
+/** 문제 이미지를 못 불러왔을 때(시안 E-SLV-2). 필기 칸은 그대로 쓸 수 있다. */
+const QuestionImage = ({ src, alt }: { src: string; alt: string }) => {
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  if (failed) {
+    return (
+      <div
+        role="status"
+        data-testid="solve-question-image-error"
+        className="border-line-line2 bg-gray-1 rounded-lg border border-dashed p-4 text-center"
+      >
+        <WifiOff
+          size={24}
+          className="text-orange-9 mx-auto"
+        />
+        <p className="font-body2-heading text-text-main mt-2">
+          문제 이미지를 불러오지 못했어요
+        </p>
+        <p className="font-caption-normal text-gray-9">
+          필기 칸은 그대로 쓸 수 있어요
+        </p>
+        <Button
+          type="button"
+          variant="outlined"
+          className="mt-3"
+          onClick={() => {
+            setFailed(false);
+            setAttempt((value) => value + 1);
+          }}
+        >
+          <RefreshCw size={16} />
+          다시
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="border-line-line2 bg-gray-1 overflow-hidden rounded-lg border p-3">
+      <Image
+        key={attempt}
+        src={src}
+        alt={alt}
+        width={760}
+        height={420}
+        className="max-h-105 w-full object-contain"
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
+};
+
 /**
  * 로그인 학생의 문제 풀이 화면(day.solve). 편집 셸 위에 문제 칸·풀이 칸을 얹는다.
  * 시안 v3.0.3 solve.html: 머리(뒤로·제목·보기 전환·타이머) / 본문(문제 | 풀이) / 아래 막대(제출) / 오른쪽 도구 줄.
@@ -75,6 +142,7 @@ export const SolveEditLayout = ({
   historyCount,
   onOpenHistory,
 }: SolveEditLayoutProps) => {
+  const online = useOnline();
   const extraPanels = [
     {
       id: 'condition',
@@ -133,6 +201,16 @@ export const SolveEditLayout = ({
       data-testid="solve-edit-page"
       className="max-w-page-max gap-content-gap p-card-pad mx-auto flex w-full flex-col"
     >
+      {!online && (
+        <p
+          role="status"
+          data-testid="solve-offline-banner"
+          className="bg-orange-1 text-orange-11 font-body2-heading rounded-card flex items-center gap-2 px-4 py-2"
+        >
+          <WifiOff size={16} />
+          인터넷이 끊겼어요 · 필기는 이 기기에 저장되고 타이머는 계속 가요
+        </p>
+      )}
       {contextNotices}
       <EditShell
         challengeId={Number(challengeId)}
@@ -173,7 +251,7 @@ export const SolveEditLayout = ({
             </p>
             <Button
               onClick={onSubmit}
-              disabled={!selectedAnswer || isSubmitting}
+              disabled={!selectedAnswer || isSubmitting || !online}
               aria-label={
                 isSubmitting
                   ? '제출 중...'
@@ -184,7 +262,11 @@ export const SolveEditLayout = ({
               data-testid="challenge-submit-button"
               className="shrink-0"
             >
-              {isSubmitting ? '제출 중...' : '풀이 제출'}
+              {isSubmitting
+                ? '제출 중...'
+                : online
+                  ? '풀이 제출'
+                  : '연결되면 제출'}
             </Button>
           </>
         }
@@ -232,15 +314,10 @@ export const SolveEditLayout = ({
                 {challenge.questionText}
               </p>
               {challenge.questionImageUrl && (
-                <div className="border-line-line2 bg-gray-1 overflow-hidden rounded-lg border p-3">
-                  <Image
-                    src={challenge.questionImageUrl}
-                    alt={`${challenge.topic} 문제 이미지`}
-                    width={760}
-                    height={420}
-                    className="max-h-105 w-full object-contain"
-                  />
-                </div>
+                <QuestionImage
+                  src={challenge.questionImageUrl}
+                  alt={`${challenge.topic} 문제 이미지`}
+                />
               )}
             </div>
             <div

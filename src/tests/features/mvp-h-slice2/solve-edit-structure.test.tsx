@@ -1,7 +1,13 @@
 import { ChallengeSolveClient } from '@/features/open-challenge/components/solve/challenge-solve-client';
 import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { renderWithProviders } from '@/tests/utils';
-import { cleanup, screen, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -165,6 +171,52 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     const docked = screen.getByTestId('docked-condition');
     expect(within(docked).getByText('조건해석은 준비 중이에요')).toBeVisible();
     expect(within(docked).queryByRole('textbox')).toBeNull();
+  });
+
+  test('E-SLV-2 문제 이미지를 못 불러오면 안내와 다시 버튼이 뜨고 필기 칸은 그대로다', async () => {
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: { ...challenge, questionImageUrl: 'https://example.test/q.png' },
+      isLoading: false,
+      isError: false,
+    } as never);
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    fireEvent.error(screen.getByAltText('이차방정식 문제 이미지'));
+    const card = screen.getByTestId('solve-question-image-error');
+    expect(
+      within(card).getByText('문제 이미지를 불러오지 못했어요')
+    ).toBeVisible();
+    expect(screen.getByTestId('solve-pad')).toBeVisible();
+    await user.click(within(card).getByRole('button', { name: '다시' }));
+    expect(screen.queryByTestId('solve-question-image-error')).toBeNull();
+    expect(screen.getByAltText('이차방정식 문제 이미지')).toBeInTheDocument();
+  });
+
+  test('E-SLV-1 인터넷이 끊기면 안내 띠가 뜨고 제출 버튼은 연결되면 제출로 바뀐다', () => {
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    expect(screen.queryByTestId('solve-offline-banner')).toBeNull();
+    const spy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(screen.getByTestId('solve-offline-banner')).toHaveTextContent(
+      '필기는 이 기기에 저장되고 타이머는 계속 가요'
+    );
+    expect(screen.getByTestId('challenge-submit-button')).toHaveTextContent(
+      '연결되면 제출'
+    );
+    expect(screen.getByTestId('challenge-submit-button')).toBeDisabled();
+    spy.mockRestore();
   });
 
   test('비회원은 편집 셸 없이 기존 풀이 화면(v2)이다', () => {
