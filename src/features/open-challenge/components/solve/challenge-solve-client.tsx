@@ -226,8 +226,14 @@ export const ChallengeSolveClient = ({
     return pending;
   }, [challengeId, startAttemptMutation]);
 
+  const redirectedNoteIdRef = useRef<number | null>(null);
   useEffect(() => {
-    if (submittedNoteId !== null) {
+    // router 객체 정체성이 렌더마다 바뀌어도 같은 노트로는 한 번만 보낸다(재진입 루프 방지).
+    if (
+      submittedNoteId !== null &&
+      redirectedNoteIdRef.current !== submittedNoteId
+    ) {
+      redirectedNoteIdRef.current = submittedNoteId;
       router.replace(PRIVATE.DASHBOARD.SOLUTION_NOTE(submittedNoteId));
     }
   }, [router, submittedNoteId]);
