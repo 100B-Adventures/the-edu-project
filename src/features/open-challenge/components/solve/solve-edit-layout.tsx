@@ -16,6 +16,10 @@ import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { ChallengeShareButton } from '@/features/social';
 import {
+  MAX_PAPER_PHOTOS,
+  uploadPaperPhoto,
+} from '@/features/solution-note/upload-paper-photo';
+import {
   PAD_COLORS,
   PEN_SIZES,
   type PadControls,
@@ -59,6 +63,8 @@ type SolveEditLayoutProps = {
   isSubmitting: boolean;
   onSubmit: () => void;
   onStrokesChange: (strokes: Stroke[]) => void;
+  /** 올리기를 마친 종이 풀이 사진의 mediaId 목록(풀이노트 생성 요청에 싣는다) */
+  onPaperMediaIdsChange: (mediaIds: string[]) => void;
   /** AI 질문 창 내용(AiCoachPanel) */
   aiCoach: ReactNode;
   /** 해설 창: 열기만 해서는 시도를 만들지 않고, 해설 보기를 확정할 때만 부른다 */
@@ -190,6 +196,15 @@ const FullscreenButton = () => {
   );
 };
 
+type PaperPhoto = {
+  key: number;
+  file: File;
+  name: string;
+  url: string;
+  status: 'uploading' | 'done' | 'failed';
+  mediaId?: string;
+};
+
 type Orientation = 'row' | 'col';
 const LAY_KEY = 'odk.solve.lay';
 
@@ -249,9 +264,12 @@ const LayoutToggle = ({
 const SolveToolBar = ({
   controls,
   onPickPhoto,
+  photoFull,
 }: {
   controls: PadControls;
   onPickPhoto: (file: File) => void;
+  /** 사진을 다섯 장 다 올린 상태 */
+  photoFull: boolean;
 }) => {
   const [penOpen, setPenOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -393,6 +411,7 @@ const SolveToolBar = ({
         variant="unstyled"
         type="button"
         data-testid="solve-photo-button"
+        disabled={photoFull}
         title="종이에 쓴 풀이를 찍어 이 칸에 붙여요"
         onClick={() => fileRef.current?.click()}
         className="border-line-line1 text-gray-9 rounded-control-compact min-h-touch-min gap-inline-gap-xs font-body2-heading flex items-center border bg-white px-3"
@@ -436,6 +455,7 @@ export const SolveEditLayout = ({
   isSubmitting,
   onSubmit,
   onStrokesChange,
+  onPaperMediaIdsChange,
   aiCoach,
   attemptId,
   ensureAttempt,
@@ -447,9 +467,10 @@ export const SolveEditLayout = ({
   const controls = usePadControls();
   const { data: wallet } = useMyPointWalletQuery();
   const [orientation, setOrientation] = useState<Orientation>('row');
-  const [photo, setPhoto] = useState<{ url: string; name: string } | null>(
-    null
-  );
+  const [photos, setPhotos] = useState<PaperPhoto[]>([]);
+  const photoSeq = useRef(0);
+  const photosRef = useRef<PaperPhoto[]>([]);
+  photosRef.current = photos;
   const [paperHead, setPaperHead] = useState(0);
   const headRef = useRef<HTMLDivElement>(null);
 
@@ -478,12 +499,53 @@ export const SolveEditLayout = ({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // 종이 풀이 사진: 고르면 바로 올리고(presign → PUT), 올리기를 마친 것의 mediaId 만 위로 알린다.
+  const patchPhoto = (key: number, patch: Partial<PaperPhoto>) =>
+    setPhotos((list) =>
+      list.map((item) => (item.key === key ? { ...item, ...patch } : item))
+    );
+  const startUpload = (key: number, file: File) => {
+    patchPhoto(key, { status: 'uploading' });
+    uploadPaperPhoto(file).then(
+      (mediaId) => patchPhoto(key, { status: 'done', mediaId }),
+      () => patchPhoto(key, { status: 'failed' })
+    );
+  };
+  const addPhoto = (file: File) => {
+    if (photosRef.current.length >= MAX_PAPER_PHOTOS) return;
+    const key = ++photoSeq.current;
+    setPhotos((list) => [
+      ...list,
+      {
+        key,
+        file,
+        name: file.name,
+        url: URL.createObjectURL(file),
+        status: 'uploading',
+      },
+    ]);
+    startUpload(key, file);
+  };
+  const removePhoto = (key: number) => {
+    const target = photosRef.current.find((item) => item.key === key);
+    if (target) URL.revokeObjectURL(target.url);
+    setPhotos((list) => list.filter((item) => item.key !== key));
+  };
+  useEffect(() => {
+    onPaperMediaIdsChange(
+      photos.flatMap((item) =>
+        item.status === 'done' && item.mediaId ? [item.mediaId] : []
+      )
+    );
+  }, [photos, onPaperMediaIdsChange]);
   useEffect(
     () => () => {
-      if (photo) URL.revokeObjectURL(photo.url);
+      photosRef.current.forEach((item) => URL.revokeObjectURL(item.url));
     },
-    [photo]
+    []
   );
+  // 올리는 중이거나 올리지 못한 사진이 있으면 제출을 잠깐 막는다(사진이 말없이 빠지지 않게).
+  const photoBlocked = photos.some((item) => item.status !== 'done');
   const extraPanels = [
     {
       id: 'condition',
@@ -613,9 +675,8 @@ export const SolveEditLayout = ({
           <>
             <SolveToolBar
               controls={controls}
-              onPickPhoto={(file) =>
-                setPhoto({ url: URL.createObjectURL(file), name: file.name })
-              }
+              onPickPhoto={addPhoto}
+              photoFull={photos.length >= MAX_PAPER_PHOTOS}
             />
             <p
               className="text-gray-8 font-body2-normal min-w-0 flex-1 truncate"
@@ -634,7 +695,9 @@ export const SolveEditLayout = ({
             </p>
             <Button
               onClick={onSubmit}
-              disabled={!selectedAnswer || isSubmitting || !online}
+              disabled={
+                !selectedAnswer || isSubmitting || !online || photoBlocked
+              }
               aria-label={
                 isSubmitting
                   ? '제출 중...'
@@ -733,31 +796,68 @@ export const SolveEditLayout = ({
               'group-data-[view=paper]/shell:[&_[data-drawing-surface]]:border-transparent group-data-[view=paper]/shell:[&_[data-drawing-surface]]:bg-transparent'
             )}
           >
-            {photo && (
-              <div
-                data-testid="solve-photo-preview"
-                className="border-line-line1 rounded-card gap-content-gap flex items-center border bg-white p-2"
+            {photos.length > 0 && (
+              <ul
+                data-testid="solve-photo-list"
+                className="gap-inline-gap flex flex-col"
               >
-                {/* 미리보기는 브라우저가 만든 임시 주소라 next/image 최적화 대상이 아니다 */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={photo.url}
-                  alt="올린 종이 풀이 사진"
-                  className="rounded-control-compact max-h-40 object-contain"
-                />
-                <span className="font-body2-normal text-gray-9 min-w-0 flex-1 truncate">
-                  {photo.name}
-                </span>
-                <Button
-                  variant="unstyled"
-                  type="button"
-                  aria-label="올린 사진 지우기"
-                  onClick={() => setPhoto(null)}
-                  className="text-gray-9 min-h-touch-min min-w-touch-min flex items-center justify-center"
-                >
-                  <X size={18} />
-                </Button>
-              </div>
+                {photos.map((item) => (
+                  <li
+                    key={item.key}
+                    data-testid="solve-photo-preview"
+                    data-status={item.status}
+                    className="border-line-line1 rounded-card gap-content-gap flex items-center border bg-white p-2"
+                  >
+                    {/* 미리보기는 브라우저가 만든 임시 주소라 next/image 최적화 대상이 아니다 */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={item.url}
+                      alt="올린 종이 풀이 사진"
+                      className="rounded-control-compact max-h-40 object-contain"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="font-body2-normal text-gray-9 block truncate">
+                        {item.name}
+                      </span>
+                      <span
+                        role="status"
+                        className={cn(
+                          'font-caption-normal block',
+                          item.status === 'failed'
+                            ? 'text-system-warning'
+                            : 'text-gray-9'
+                        )}
+                      >
+                        {item.status === 'uploading' && '올리는 중이에요'}
+                        {item.status === 'done' &&
+                          '올렸어요 · 제출하면 풀이노트에 같이 남아요'}
+                        {item.status === 'failed' &&
+                          '사진을 올리지 못했어요. 다시 시도하거나 지워 주세요'}
+                      </span>
+                    </span>
+                    {item.status === 'failed' && (
+                      <Button
+                        type="button"
+                        variant="outlined"
+                        data-testid="solve-photo-retry"
+                        onClick={() => startUpload(item.key, item.file)}
+                      >
+                        <RefreshCw size={16} />
+                        다시 시도
+                      </Button>
+                    )}
+                    <Button
+                      variant="unstyled"
+                      type="button"
+                      aria-label="올린 사진 지우기"
+                      onClick={() => removePhoto(item.key)}
+                      className="text-gray-9 min-h-touch-min min-w-touch-min flex items-center justify-center"
+                    >
+                      <X size={18} />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
             )}
             <SolutionDrawingPad
               controls={controls}

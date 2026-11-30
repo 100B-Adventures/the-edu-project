@@ -114,6 +114,8 @@ export const ChallengeSolveClient = ({
   const [isQuestionOpen, setIsQuestionOpen] = useState(true);
   const [isInviteContextOpen, setIsInviteContextOpen] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  // 풀이노트에 붙일 종이 풀이 사진(이미 올린 것의 mediaId)
+  const [paperMediaIds, setPaperMediaIds] = useState<string[]>([]);
   const { handoff, consentDialog } = useSolutionNoteHandoff();
   // 제출 전체(채점, 동의, 손필기 업로드, 풀이노트 생성)가 끝날 때까지 두 번째 제출을 막는다.
   const submittingRef = useRef(false);
@@ -417,6 +419,7 @@ export const ChallengeSolveClient = ({
         attemptId,
         strokes: drawingStrokes,
         elapsedSeconds: Math.round((Date.now() - mountTimeRef.current) / 1000),
+        mediaIds: paperMediaIds,
         shareDrawing,
       });
       if (outcome.kind === 'navigated') return;
@@ -734,6 +737,7 @@ export const ChallengeSolveClient = ({
           isSubmitting={isSubmitting}
           onSubmit={handleSubmit}
           onStrokesChange={setDrawingStrokes}
+          onPaperMediaIdsChange={setPaperMediaIds}
           aiCoach={<AiCoachPanel {...aiCoachPanelProps} />}
           attemptId={aiAttemptId}
           ensureAttempt={ensureAttempt}
