@@ -172,9 +172,15 @@
     --type-tracking-label: -0.015em;
     --component-control-lg: 50px;
     --component-control-xs: 40px;
-    --component-chip-min: 32px;
     --component-badge-min: 22px;
     --component-target-gap: 6px;
+  }
+}
+
+/* 누름 칩 최소 높이는 1024 미만 전부 모바일 규격 44px 이고, 데스크톱 폭에서만 32px 로 줄인다 */
+@media (min-width: 1024px) {
+  :root {
+    --component-chip-min: 32px;
   }
 }
 
