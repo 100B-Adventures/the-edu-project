@@ -394,10 +394,10 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     render(<TodayTodoCard />);
     await user.click(screen.getByTestId('student-todo-add-toggle'));
 
-    expect(
-      screen.queryByText(/오픈챌린지|응시장|포인트|학습 보상/)
-    ).toBeNull();
-    expect(screen.getByTestId('student-todos-card')).not.toHaveTextContent('777');
+    expect(screen.queryByText(/오픈챌린지|응시장|포인트|학습 보상/)).toBeNull();
+    expect(screen.getByTestId('student-todos-card')).not.toHaveTextContent(
+      '777'
+    );
     expect(screen.getAllByText(/추천 문제/).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: /기출 1세트/ })).toBeNull();
   });
