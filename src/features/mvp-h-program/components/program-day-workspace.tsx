@@ -11,6 +11,8 @@ import {
 
 import Link from 'next/link';
 
+import { programDayLearningRepository } from '@/features/mvp-h-program/api/program-day-learning.repository';
+import { shellRepository } from '@/entities/shell';
 import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-resource';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import type { ProgramDay } from '@/features/mvp-h-slice3/model/types';
@@ -69,6 +71,8 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
   const [pins, setPins] = useState<MaterialPin[]>([]);
   const pinSeq = useRef(0);
   const [nextDay, setNextDay] = useState<ProgramDay | null>(null);
+  const [nextTitle, setNextTitle] = useState('');
+  const [teacherName, setTeacherName] = useState('');
   const [photos, setPhotos] = useState<
     Partial<Record<'book' | 'print', string>>
   >({});
@@ -143,16 +147,28 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
       );
       await resource.reload();
       setDoneOpen(true);
-      // 다음 일차 칸: 진행표 목록에서 이어지는 날을 찾는다. 못 읽으면 칸만 비워 둔다.
+      // 담당 선생님 이름: 이 일차가 묶인 스터디룸(learning-context) → 교무실 머리 카드 요약(teacherName).
+      void programDayLearningRepository
+        .getLearningContext(dayNo)
+        .then((context) => shellRepository.getOfficeSummary(context.studyRoomId))
+        .then((summary) => setTeacherName(summary.teacherName ?? ''))
+        .catch(() => setTeacherName(''));
+      // 다음 일차 칸: 진행표 목록에서 이어지는 날을 찾고, 그 날의 학습 대상 제목을 읽는다.
       void slice3Repository
         .programDays()
-        .then((days) =>
-          setNextDay(
+        .then(async (days) => {
+          const next =
             days
               .filter((item) => item.dayNo > dayNo)
-              .sort((a, b) => a.dayNo - b.dayNo)[0] ?? null
-          )
-        )
+              .sort((a, b) => a.dayNo - b.dayNo)[0] ?? null;
+          setNextDay(next);
+          setNextTitle('');
+          if (!next) return;
+          const target = await programDayLearningRepository
+            .getLearningTarget(next.dayNo)
+            .catch(() => null);
+          setNextTitle(target?.lessonTitle ?? '');
+        })
         .catch(() => setNextDay(null));
     } catch {
       setMessage(
@@ -180,8 +196,6 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
       ? '이 진행일을 열 수 없어요. 진행표에서 열 수 있는 날을 확인해 주세요.'
       : null;
   const noteVisibleOnMobile = mobileView === 'note';
-  // 담당 선생님 이름: 학생 쪽에서 읽을 수 있는 원천이 아직 없어 값을 비워 둔다(보고 목록).
-  const teacherName = '';
   const nextHref = nextDay
     ? `/dashboard/student/program/days/${nextDay.dayNo}`
     : '/dashboard/student/program';
@@ -231,21 +245,23 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
               ['ref', '자료에서 붙일 곳'],
             ] as const
           ).map(([key, label]) => (
-            <button
+            <Button
+        variant="unstyled"
+        size="none"
               key={key}
               type="button"
               role="tab"
               aria-selected={mobileView === key}
               onClick={() => setMobileView(key)}
               className={cn(
-                'font-body2-heading min-h-11 flex-1 rounded-lg',
+                'font-body2-heading min-h-11 flex-1 rounded-lg border-0',
                 mobileView === key
                   ? 'text-gray-12 bg-white shadow-sm'
                   : 'text-gray-7'
               )}
             >
               {label}
-            </button>
+            </Button>
           ))}
         </div>
         <div
@@ -325,7 +341,7 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
             />
             <span>
               <b className="font-body1-heading text-gray-12 block">
-                다음: {nextDay?.title ?? ''}
+                다음: {nextTitle || (nextDay?.title ?? '')}
               </b>
               <small className="font-label-heading text-gray-7">
                 {nextDay ? (formatDayDate(nextDay.date) ?? '') : ''}

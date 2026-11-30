@@ -12,6 +12,11 @@ const mocks = vi.hoisted(() => ({
   submitProgramDay: vi.fn(),
   getLearningContext: vi.fn(),
   getLearningTarget: vi.fn(),
+  getOfficeSummary: vi.fn(),
+}));
+
+vi.mock('@/entities/shell', () => ({
+  shellRepository: { getOfficeSummary: mocks.getOfficeSummary },
 }));
 
 vi.mock('@/shared/components/drawing/model/drawing-storage', () => ({
@@ -128,6 +133,7 @@ describe('MVP-H 조각 3 58일 진행일', () => {
       },
     ]);
     mocks.useBufferCoupon.mockResolvedValue(undefined);
+    mocks.getOfficeSummary.mockResolvedValue({ teacherName: '김지훈' });
     mocks.getLearningContext.mockResolvedValue({
       courseId: 9,
       studyRoomId: 31,
@@ -181,8 +187,13 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     );
     expect(await screen.findByText('+30 XP')).toBeVisible();
     expect(await screen.findByTestId('p58-next-day')).toHaveTextContent(
-      '다음: 23일차'
+      '다음: 17일차 함수 복습'
     );
+    expect(mocks.getOfficeSummary).toHaveBeenCalledWith(31);
+    expect(mocks.getLearningTarget).toHaveBeenCalledWith(23);
+    expect(
+      await screen.findByText('김지훈 선생님이 오늘 밤 핀으로 봐 줘요.')
+    ).toBeVisible();
     expect(screen.getByRole('link', { name: '이어서 풀기' })).toHaveAttribute(
       'href',
       '/dashboard/student/program/days/23'
