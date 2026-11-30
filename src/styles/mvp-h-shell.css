@@ -51,3 +51,10 @@ body:has([data-odok-shell]) [data-global-header] {
 body:has([data-odok-shell]) [data-root-content] {
   margin-top: 0;
 }
+
+/* 한국어는 어절 중간에서 줄을 바꾸지 않고(keep-all), 긴 영문·주소는 넘치지 않게 어디서든 꺾는다.
+   셸 루트에만 걸어 셸 꺼짐 화면은 그대로다. 글자 하나가 다음 줄로 넘어가는 결함(N회독 "이제 풀 / 때") 방지. */
+[data-odok-shell] {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
