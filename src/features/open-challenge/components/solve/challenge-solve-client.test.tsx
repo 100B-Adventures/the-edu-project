@@ -57,6 +57,10 @@ vi.mock('@/features/social', () => ({
   ChallengeShareButton: () => null,
 }));
 
+vi.mock('@/features/point/hooks/use-point', () => ({
+  useMyPointWalletQuery: vi.fn(() => ({ data: { balance: 1200 } })),
+}));
+
 vi.mock('@/shared/components/drawing', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('@/shared/components/drawing')>();
@@ -490,6 +494,8 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
       />
     );
 
+    // 편집 셸: AI 질문은 오른쪽 도구 줄의 런처를 눌러 연 창 안에 있다(시안 solve.html rrail)
+    await user.click(screen.getByTestId('edit-rail-ai-ask'));
     await user.click(screen.getByTestId('mock-coach-ensure-attempt'));
     await user.click(screen.getByTestId('mock-draw-stroke'));
     await user.click(screen.getByTestId('choice-option-0'));

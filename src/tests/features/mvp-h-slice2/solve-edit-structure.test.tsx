@@ -16,12 +16,17 @@ vi.mock('next/navigation', async (importOriginal) => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
+const startAttempt = vi.hoisted(() => vi.fn());
+const wallet = vi.hoisted(() => vi.fn());
+vi.mock('@/features/point/hooks/use-point', () => ({
+  useMyPointWalletQuery: wallet,
+}));
 vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
   useOpenChallengeDetailQuery: vi.fn(),
   useCoachOpeningQuery: vi.fn(() => ({ data: undefined })),
   useMyOpenChallengeDetailQuery: vi.fn(() => ({ data: undefined })),
   useStartChallengeAttemptMutation: vi.fn(() => ({
-    mutateAsync: vi.fn(),
+    mutateAsync: startAttempt,
     isPending: false,
   })),
   useSubmitChallengeAnswerMutation: vi.fn(() => ({
@@ -74,6 +79,8 @@ const before = (a: HTMLElement, b: HTMLElement) =>
 describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html 칸 순서)', () => {
   beforeEach(() => {
     localStorage.clear();
+    startAttempt.mockReset();
+    wallet.mockReturnValue({ data: { balance: 1200 } });
     vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
       data: challenge,
       isLoading: false,
@@ -217,6 +224,131 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     );
     expect(screen.getByTestId('challenge-submit-button')).toBeDisabled();
     spy.mockRestore();
+  });
+
+  test('머리 줄: 포인트 잔액 배지·타이머·전체 화면 버튼이 있고 배치 토글이 보기 전환 옆에 있다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    expect(screen.getByTestId('solve-points')).toHaveTextContent('1,200 포인트');
+    const toggle = screen.getByTestId('solve-layout-toggle');
+    const switcher = screen.getByTestId('edit-view-switch');
+    expect(before(switcher, toggle)).toBe(true);
+    expect(before(toggle, screen.getByTestId('solve-points'))).toBe(true);
+    expect(before(screen.getByTestId('solve-points'), screen.getByTestId('solve-timer'))).toBe(true);
+    expect(before(screen.getByTestId('solve-timer'), screen.getByTestId('solve-fullscreen'))).toBe(true);
+    await user.click(screen.getByRole('button', { name: '위아래로 나눠 보기' }));
+    expect(screen.getByTestId('solve-edit-body')).toHaveAttribute('data-lay', 'col');
+    // 로고는 홈으로 간다(편집 셸 머리)
+    expect(screen.getByTestId('edit-shell-logo')).toHaveAttribute('href', '/');
+  });
+
+  test('잔액을 못 읽으면 배지는 "– 포인트" 빈 상태다', () => {
+    wallet.mockReturnValue({ data: undefined });
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    expect(screen.getByTestId('solve-points')).toHaveTextContent('– 포인트');
+  });
+
+  test('전체 화면 버튼은 지원하지 않는 브라우저에서 숨기지 않고 비활성이다', () => {
+    Object.defineProperty(document, 'fullscreenEnabled', {
+      configurable: true,
+      value: false,
+    });
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    expect(screen.getByTestId('solve-fullscreen')).toBeDisabled();
+    Object.defineProperty(document, 'fullscreenEnabled', {
+      configurable: true,
+      value: true,
+    });
+  });
+
+  test('해설 런처는 해설 비용 배지가 있고, 창을 열기만 해서는 시도(attempt)를 만들지 않는다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    const launcher = screen.getByTestId('edit-rail-explanation');
+    expect(launcher).toHaveTextContent('30 포인트');
+    await user.click(launcher);
+    expect(screen.getByTestId('docked-explanation')).toBeVisible();
+    expect(startAttempt).not.toHaveBeenCalled();
+    // 해설 보기를 확정하는 대화상자까지는 시도를 만들지 않는다
+    await user.click(
+      within(screen.getByTestId('docked-explanation')).getByRole('button', {
+        name: '정답 해설',
+      })
+    );
+    expect(startAttempt).not.toHaveBeenCalled();
+  });
+
+  test('아래 막대에 펜·지우개·되돌리기가 있고 펜을 한 번 더 누르면 색·굵기 창이 열린다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    const bottom = screen.getByTestId('edit-bottom-bar');
+    expect(within(bottom).getByTestId('solve-tool-pen')).toBeVisible();
+    expect(within(bottom).getByTestId('solve-tool-eraser')).toBeVisible();
+    expect(within(bottom).getByTestId('solve-tool-undo')).toBeDisabled();
+    await user.click(within(bottom).getByTestId('solve-tool-eraser'));
+    expect(within(bottom).getByTestId('solve-tool-eraser')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(within(bottom).getByTestId('solve-tool-pen'));
+    await user.click(within(bottom).getByTestId('solve-tool-pen'));
+    expect(screen.getByTestId('solve-pen-popover')).toBeVisible();
+  });
+
+  test('종이 풀이 사진을 고르면 풀이 칸 위에 미리보기가 뜨고 지울 수 있다', async () => {
+    const user = userEvent.setup();
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+    URL.revokeObjectURL = vi.fn();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    await user.upload(
+      screen.getByTestId('solve-photo-input'),
+      new File(['x'], '풀이.png', { type: 'image/png' })
+    );
+    const preview = screen.getByTestId('solve-photo-preview');
+    expect(within(preview).getByText('풀이.png')).toBeVisible();
+    expect(before(preview, screen.getByTestId('solution-drawing-surface'))).toBe(true);
+    await user.click(within(preview).getByRole('button', { name: '올린 사진 지우기' }));
+    expect(screen.queryByTestId('solve-photo-preview')).toBeNull();
+  });
+
+  test('시험지형에서는 풀이 칸이 문제 종이 위에 덮이는 배치 규칙을 가진다', () => {
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    const pad = screen.getByTestId('solve-pad');
+    expect(pad.className).toContain('group-data-[view=paper]/shell:absolute');
+    expect(pad.className).toContain('group-data-[view=paper]/shell:top-[var(--paper-head)]');
+    expect(screen.getByTestId('solve-edit-body').style.getPropertyValue('--paper-head')).toBe('0px');
   });
 
   test('비회원은 편집 셸 없이 기존 풀이 화면(v2)이다', () => {

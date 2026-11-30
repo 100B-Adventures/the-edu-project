@@ -52,6 +52,9 @@ vi.mock('@/features/social/hooks', () => ({
   })),
 }));
 vi.mock('@/features/social', () => ({ ChallengeShareButton: () => null }));
+vi.mock('@/features/point/hooks/use-point', () => ({
+  useMyPointWalletQuery: vi.fn(() => ({ data: { balance: 1200 } })),
+}));
 vi.mock('@/shared/components/drawing', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('@/shared/components/drawing')>();

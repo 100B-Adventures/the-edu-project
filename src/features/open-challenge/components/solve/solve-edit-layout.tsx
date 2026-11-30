@@ -1,16 +1,48 @@
 'use client';
 
-import { type ReactNode, type RefObject, useEffect, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import Image from 'next/image';
 
 import { type ChallengeDetail } from '@/entities/open-challenge';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { ChallengeShareButton } from '@/features/social';
-import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
+import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
+import {
+  PAD_COLORS,
+  PEN_SIZES,
+  type PadControls,
+  SolutionDrawingPad,
+  type Stroke,
+  usePadControls,
+} from '@/shared/components/drawing';
 import { BackButton, Button } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
-import { RefreshCw, Timer, WifiOff } from 'lucide-react';
+import {
+  Camera,
+  Eraser,
+  Maximize2,
+  Minimize2,
+  Pencil,
+  PanelLeft,
+  PanelTop,
+  Redo2,
+  RefreshCw,
+  Timer,
+  Trash2,
+  Undo2,
+  WifiOff,
+  X,
+} from 'lucide-react';
+
+import { SolutionPanel } from './solution-panel';
 
 type StatBadge = { key: string; label: string; className: string };
 
@@ -29,6 +61,10 @@ type SolveEditLayoutProps = {
   onStrokesChange: (strokes: Stroke[]) => void;
   /** AI 질문 창 내용(AiCoachPanel) */
   aiCoach: ReactNode;
+  /** 해설 창: 열기만 해서는 시도를 만들지 않고, 해설 보기를 확정할 때만 부른다 */
+  attemptId: string | null;
+  ensureAttempt: () => Promise<string>;
+  onSolutionViewed: () => void;
   historyCount: number;
   onOpenHistory: () => void;
 };
@@ -121,6 +157,244 @@ const QuestionImage = ({ src, alt }: { src: string; alt: string }) => {
   );
 };
 
+/** 머리 줄 전체 화면 버튼. 브라우저가 지원하지 않으면 숨기지 않고 비활성으로 둔다. */
+const FullscreenButton = () => {
+  const [active, setActive] = useState(false);
+  const [supported, setSupported] = useState(true);
+  useEffect(() => {
+    setSupported(Boolean(document.fullscreenEnabled));
+    const sync = () => setActive(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  const toggle = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.();
+  };
+  return (
+    <button
+      type="button"
+      data-testid="solve-fullscreen"
+      aria-label={active ? '전체 화면 닫기' : '전체 화면'}
+      aria-pressed={active}
+      disabled={!supported}
+      onClick={toggle}
+      className={cn(
+        'border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border disabled:opacity-40',
+        active ? 'bg-gray-12 text-white' : 'text-gray-9 bg-white'
+      )}
+    >
+      {active ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+    </button>
+  );
+};
+
+type Orientation = 'row' | 'col';
+const LAY_KEY = 'odk.solve.lay';
+
+/** 문제·풀이 배치 전환(좌우 / 위아래). 시안 머리의 두 칸 토글. */
+const LayoutToggle = ({
+  value,
+  onChange,
+}: {
+  value: Orientation;
+  onChange: (next: Orientation) => void;
+}) => (
+  <div
+    role="group"
+    aria-label="문제와 풀이 배치"
+    data-testid="solve-layout-toggle"
+    className="bg-gray-1 rounded-control-compact flex p-0.5"
+  >
+    {(
+      [
+        ['row', '좌우로 나눠 보기', <PanelLeft key="r" size={18} />],
+        ['col', '위아래로 나눠 보기', <PanelTop key="c" size={18} />],
+      ] as const
+    ).map(([id, label, icon]) => (
+      <button
+        key={id}
+        type="button"
+        aria-label={label}
+        aria-pressed={value === id}
+        onClick={() => onChange(id)}
+        className={cn(
+          'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center',
+          value === id ? 'text-orange-11 bg-white shadow-sm' : 'text-gray-9'
+        )}
+      >
+        {icon}
+      </button>
+    ))}
+  </div>
+);
+
+/** 아래 막대의 필기 도구. 도구 상태는 usePadControls 가 쥐고 패드는 받기만 한다. */
+const SolveToolBar = ({
+  controls,
+  onPickPhoto,
+}: {
+  controls: PadControls;
+  onPickPhoto: (file: File) => void;
+}) => {
+  const [penOpen, setPenOpen] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const iconButton =
+    'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center disabled:opacity-30';
+  return (
+    <div
+      role="toolbar"
+      aria-label="필기 도구"
+      data-testid="solve-tools"
+      className="gap-inline-gap relative flex items-center"
+    >
+      <button
+        type="button"
+        aria-label="펜(한 번 더 누르면 색·굵기)"
+        aria-pressed={controls.tool === 'pen'}
+        data-testid="solve-tool-pen"
+        onClick={() => {
+          if (controls.tool === 'pen') setPenOpen((open) => !open);
+          else {
+            controls.setTool('pen');
+            setPenOpen(false);
+          }
+        }}
+        className={cn(
+          iconButton,
+          controls.tool === 'pen' ? 'bg-orange-1 text-orange-11' : 'text-gray-9'
+        )}
+      >
+        <Pencil size={20} />
+      </button>
+      <button
+        type="button"
+        aria-label="지우개"
+        aria-pressed={controls.tool === 'eraser'}
+        data-testid="solve-tool-eraser"
+        onClick={() => {
+          controls.setTool('eraser');
+          setPenOpen(false);
+        }}
+        className={cn(
+          iconButton,
+          controls.tool === 'eraser'
+            ? 'bg-orange-1 text-orange-11'
+            : 'text-gray-9'
+        )}
+      >
+        <Eraser size={20} />
+      </button>
+      <button
+        type="button"
+        aria-label="되돌리기"
+        data-testid="solve-tool-undo"
+        disabled={!controls.canUndo}
+        onClick={controls.undo}
+        className={cn(iconButton, 'text-gray-9')}
+      >
+        <Undo2 size={20} />
+      </button>
+      {penOpen && (
+        <div
+          role="group"
+          aria-label="펜 색과 굵기"
+          data-testid="solve-pen-popover"
+          className="border-line-line1 rounded-card gap-inline-gap absolute bottom-full left-0 mb-2 flex items-center border bg-white p-2 shadow-lg"
+        >
+          {PAD_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-label={`색상 ${c}`}
+              aria-pressed={controls.color === c}
+              onClick={() => controls.setColor(c)}
+              className="flex min-h-touch-min min-w-touch-min items-center justify-center"
+            >
+              <span
+                className={cn(
+                  'block size-6 rounded-full',
+                  controls.color === c && 'outline-2 outline-offset-2'
+                )}
+                style={{ backgroundColor: c, outlineColor: c }}
+              />
+            </button>
+          ))}
+          <span
+            className="bg-line-line1 h-6 w-px"
+            aria-hidden
+          />
+          {PEN_SIZES.map((sz) => (
+            <button
+              key={sz}
+              type="button"
+              aria-label={`굵기 ${sz}`}
+              aria-pressed={controls.size === sz}
+              onClick={() => controls.setSize(sz)}
+              className={cn(
+                iconButton,
+                controls.size === sz ? 'bg-orange-1' : 'hover:bg-gray-1'
+              )}
+            >
+              <span
+                className="bg-gray-12 block rounded-full"
+                style={{ width: sz + 2, height: sz + 2 }}
+              />
+            </button>
+          ))}
+          <span
+            className="bg-line-line1 h-6 w-px"
+            aria-hidden
+          />
+          <button
+            type="button"
+            aria-label="다시 실행"
+            disabled={!controls.canRedo}
+            onClick={controls.redo}
+            className={cn(iconButton, 'text-gray-9')}
+          >
+            <Redo2 size={18} />
+          </button>
+          <button
+            type="button"
+            aria-label="전체 지우기"
+            disabled={!controls.hasStrokes}
+            onClick={controls.clear}
+            className={cn(iconButton, 'text-gray-9')}
+          >
+            <Trash2 size={18} />
+          </button>
+        </div>
+      )}
+      <button
+        type="button"
+        data-testid="solve-photo-button"
+        title="종이에 쓴 풀이를 찍어 이 칸에 붙여요"
+        onClick={() => fileRef.current?.click()}
+        className="border-line-line1 text-gray-9 rounded-control-compact min-h-touch-min gap-inline-gap-xs font-body2-heading flex items-center border bg-white px-3"
+      >
+        <Camera size={20} />
+        <span className="max-shell:hidden">종이 풀이 사진 올리기</span>
+        <span className="sr-only shell:hidden">종이 풀이 사진 올리기</span>
+      </button>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        data-testid="solve-photo-input"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="종이 풀이 사진 고르기"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) onPickPhoto(file);
+          event.target.value = '';
+        }}
+      />
+    </div>
+  );
+};
+
 /**
  * 로그인 학생의 문제 풀이 화면(day.solve). 편집 셸 위에 문제 칸·풀이 칸을 얹는다.
  * 시안 v3.0.3 solve.html: 머리(뒤로·제목·보기 전환·타이머) / 본문(문제 | 풀이) / 아래 막대(제출) / 오른쪽 도구 줄.
@@ -139,10 +413,53 @@ export const SolveEditLayout = ({
   onSubmit,
   onStrokesChange,
   aiCoach,
+  attemptId,
+  ensureAttempt,
+  onSolutionViewed,
   historyCount,
   onOpenHistory,
 }: SolveEditLayoutProps) => {
   const online = useOnline();
+  const controls = usePadControls();
+  const { data: wallet } = useMyPointWalletQuery();
+  const [orientation, setOrientation] = useState<Orientation>('row');
+  const [photo, setPhoto] = useState<{ url: string; name: string } | null>(
+    null
+  );
+  const [paperHead, setPaperHead] = useState(0);
+  const headRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(LAY_KEY) === 'col') setOrientation('col');
+    } catch {
+      // 저장소가 막혀도 좌우 배치로 시작한다.
+    }
+  }, []);
+  const changeOrientation = (next: Orientation) => {
+    setOrientation(next);
+    try {
+      localStorage.setItem(LAY_KEY, next);
+    } catch {
+      // 저장은 편의일 뿐이다.
+    }
+  };
+  // 시험지형: 풀이 칸이 문제·보기 아래 빈 종이 위에 덮이도록 문제 머리 높이를 잰다.
+  useEffect(() => {
+    const el = headRef.current;
+    if (!el) return;
+    const update = () => setPaperHead(el.offsetHeight);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(
+    () => () => {
+      if (photo) URL.revokeObjectURL(photo.url);
+    },
+    [photo]
+  );
   const extraPanels = [
     {
       id: 'condition',
@@ -159,6 +476,29 @@ export const SolveEditLayout = ({
             조건을 끊어 읽고 식으로 세우는 도우미가 곧 와요. 지금은 문제 풀이로
             돌아가 풀어 주세요.
           </p>
+        </section>
+      ),
+    },
+    {
+      id: 'explanation',
+      label: '해설',
+      cost: '30 포인트',
+      content: (
+        <section
+          aria-label="해설"
+          className="gap-content-gap flex flex-col"
+        >
+          <h2 className="font-body1-heading text-gray-12">해설</h2>
+          <p className="font-body2-normal text-gray-9">
+            해설을 펼치면 30 포인트가 차감돼요. 창을 여는 것만으로는 차감되지
+            않아요.
+          </p>
+          <SolutionPanel
+            attemptId={attemptId}
+            isLoggedIn
+            ensureAttempt={ensureAttempt}
+            onViewed={onSolutionViewed}
+          />
         </section>
       ),
     },
@@ -224,7 +564,20 @@ export const SolveEditLayout = ({
         }
         statusSlot={
           <div className="gap-inline-gap ml-auto flex items-center">
+            <LayoutToggle
+              value={orientation}
+              onChange={changeOrientation}
+            />
+            <span
+              data-testid="solve-points"
+              className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading px-3 py-1.5"
+            >
+              {wallet?.balance != null
+                ? `${wallet.balance.toLocaleString('ko-KR')} 포인트`
+                : '– 포인트'}
+            </span>
             <SolveTimer />
+            <FullscreenButton />
             <ChallengeShareButton
               challengeId={Number(challengeId)}
               variant="outlined"
@@ -234,6 +587,12 @@ export const SolveEditLayout = ({
         }
         bottomBar={
           <>
+            <SolveToolBar
+              controls={controls}
+              onPickPhoto={(file) =>
+                setPhoto({ url: URL.createObjectURL(file), name: file.name })
+              }
+            />
             <p
               className="text-gray-8 font-body2-normal min-w-0 flex-1 truncate"
               data-testid="solve-selected-answer"
@@ -273,19 +632,22 @@ export const SolveEditLayout = ({
       >
         <div
           data-testid="solve-edit-body"
+          data-lay={orientation}
+          style={{ '--paper-head': `${paperHead}px` } as CSSProperties}
           className={cn(
-            'gap-content-gap grid min-w-0 grid-cols-1',
-            // 시험지형은 한 줄로 쌓고, 나머지 세 보기는 1024 이상에서 좌우 비율을 바꾼다(시안 보기 전환 4칸)
-            'shell:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
-            'shell:group-data-[view=split]/shell:grid-cols-2',
-            'shell:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]'
+            'gap-content-gap relative grid min-w-0 grid-cols-1',
+            // 문제 크게·반반·풀이 크게는 1024 이상 좌우 배치일 때 비율을 바꾼다. 위아래 배치와 시험지형은 한 줄(시안 보기 전환 4칸 + 배치 토글)
+            'shell:data-[lay=row]:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
+            'shell:data-[lay=row]:group-data-[view=split]/shell:grid-cols-2',
+            'shell:data-[lay=row]:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]'
           )}
         >
           <section
             aria-label="문제"
             data-testid="solve-problem"
-            className="border-line-line1 rounded-card min-w-0 overflow-hidden border bg-white"
+            className="border-line-line1 rounded-card min-w-0 overflow-hidden border bg-white group-data-[view=paper]/shell:min-h-[calc(var(--paper-head)+640px)]"
           >
+            <div ref={headRef}>
             <div className="p-card-pad gap-content-gap flex flex-col">
               <p className="text-gray-8 font-body2-normal flex min-w-0 items-center gap-2">
                 <span>{challenge.subject}</span>
@@ -335,13 +697,45 @@ export const SolveEditLayout = ({
                 </p>
               )}
             </div>
+            </div>
           </section>
           <section
             aria-label="풀이 칸"
             data-testid="solve-pad"
-            className="gap-content-gap flex min-w-0 flex-col"
+            className={cn(
+              'gap-content-gap flex min-w-0 flex-col',
+              // 시험지형: 풀이 칸이 문제 종이 위에 덮인다(문제·보기는 눌러지고, 필기는 그 아래 빈 종이에)
+              'group-data-[view=paper]/shell:absolute group-data-[view=paper]/shell:inset-x-0 group-data-[view=paper]/shell:top-[var(--paper-head)] group-data-[view=paper]/shell:z-10 group-data-[view=paper]/shell:px-3',
+              'group-data-[view=paper]/shell:[&_[data-drawing-surface]]:border-transparent group-data-[view=paper]/shell:[&_[data-drawing-surface]]:bg-transparent'
+            )}
           >
+            {photo && (
+              <div
+                data-testid="solve-photo-preview"
+                className="border-line-line1 rounded-card gap-content-gap flex items-center border bg-white p-2"
+              >
+                {/* 미리보기는 브라우저가 만든 임시 주소라 next/image 최적화 대상이 아니다 */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photo.url}
+                  alt="올린 종이 풀이 사진"
+                  className="rounded-control-compact max-h-40 object-contain"
+                />
+                <span className="font-body2-normal text-gray-9 min-w-0 flex-1 truncate">
+                  {photo.name}
+                </span>
+                <button
+                  type="button"
+                  aria-label="올린 사진 지우기"
+                  onClick={() => setPhoto(null)}
+                  className="text-gray-9 min-h-touch-min min-w-touch-min flex items-center justify-center"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            )}
             <SolutionDrawingPad
+              controls={controls}
               onStrokesChange={onStrokesChange}
               persistKey={`open-challenge-solve:${challengeId}`}
               height={520}

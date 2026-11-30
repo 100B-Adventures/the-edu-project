@@ -735,6 +735,11 @@ export const ChallengeSolveClient = ({
           onSubmit={handleSubmit}
           onStrokesChange={setDrawingStrokes}
           aiCoach={<AiCoachPanel {...aiCoachPanelProps} />}
+          attemptId={aiAttemptId}
+          ensureAttempt={ensureAttempt}
+          onSolutionViewed={() => {
+            solutionViewedRef.current = true;
+          }}
           historyCount={
             hasChallengeHistory
               ? (challengeHistory?.attempts.length ?? 0) +
