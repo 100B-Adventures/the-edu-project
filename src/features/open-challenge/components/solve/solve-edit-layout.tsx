@@ -13,8 +13,8 @@ import Image from 'next/image';
 
 import { type ChallengeDetail } from '@/entities/open-challenge';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
-import { ChallengeShareButton } from '@/features/social';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
+import { ChallengeShareButton } from '@/features/social';
 import {
   PAD_COLORS,
   PEN_SIZES,
@@ -30,9 +30,9 @@ import {
   Eraser,
   Maximize2,
   Minimize2,
-  Pencil,
   PanelLeft,
   PanelTop,
+  Pencil,
   Redo2,
   RefreshCw,
   Timer,
@@ -172,7 +172,8 @@ const FullscreenButton = () => {
     else void document.documentElement.requestFullscreen?.();
   };
   return (
-    <button
+    <Button
+      variant="unstyled"
       type="button"
       data-testid="solve-fullscreen"
       aria-label={active ? '전체 화면 닫기' : '전체 화면'}
@@ -185,7 +186,7 @@ const FullscreenButton = () => {
       )}
     >
       {active ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-    </button>
+    </Button>
   );
 };
 
@@ -208,11 +209,26 @@ const LayoutToggle = ({
   >
     {(
       [
-        ['row', '좌우로 나눠 보기', <PanelLeft key="r" size={18} />],
-        ['col', '위아래로 나눠 보기', <PanelTop key="c" size={18} />],
+        [
+          'row',
+          '좌우로 나눠 보기',
+          <PanelLeft
+            key="r"
+            size={18}
+          />,
+        ],
+        [
+          'col',
+          '위아래로 나눠 보기',
+          <PanelTop
+            key="c"
+            size={18}
+          />,
+        ],
       ] as const
     ).map(([id, label, icon]) => (
-      <button
+      <Button
+        variant="unstyled"
         key={id}
         type="button"
         aria-label={label}
@@ -224,7 +240,7 @@ const LayoutToggle = ({
         )}
       >
         {icon}
-      </button>
+      </Button>
     ))}
   </div>
 );
@@ -248,7 +264,8 @@ const SolveToolBar = ({
       data-testid="solve-tools"
       className="gap-inline-gap relative flex items-center"
     >
-      <button
+      <Button
+        variant="unstyled"
         type="button"
         aria-label="펜(한 번 더 누르면 색·굵기)"
         aria-pressed={controls.tool === 'pen'}
@@ -266,8 +283,9 @@ const SolveToolBar = ({
         )}
       >
         <Pencil size={20} />
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="unstyled"
         type="button"
         aria-label="지우개"
         aria-pressed={controls.tool === 'eraser'}
@@ -284,8 +302,9 @@ const SolveToolBar = ({
         )}
       >
         <Eraser size={20} />
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="unstyled"
         type="button"
         aria-label="되돌리기"
         data-testid="solve-tool-undo"
@@ -294,7 +313,7 @@ const SolveToolBar = ({
         className={cn(iconButton, 'text-gray-9')}
       >
         <Undo2 size={20} />
-      </button>
+      </Button>
       {penOpen && (
         <div
           role="group"
@@ -303,13 +322,14 @@ const SolveToolBar = ({
           className="border-line-line1 rounded-card gap-inline-gap absolute bottom-full left-0 mb-2 flex items-center border bg-white p-2 shadow-lg"
         >
           {PAD_COLORS.map((c) => (
-            <button
+            <Button
+              variant="unstyled"
               key={c}
               type="button"
               aria-label={`색상 ${c}`}
               aria-pressed={controls.color === c}
               onClick={() => controls.setColor(c)}
-              className="flex min-h-touch-min min-w-touch-min items-center justify-center"
+              className="min-h-touch-min min-w-touch-min flex items-center justify-center"
             >
               <span
                 className={cn(
@@ -318,14 +338,15 @@ const SolveToolBar = ({
                 )}
                 style={{ backgroundColor: c, outlineColor: c }}
               />
-            </button>
+            </Button>
           ))}
           <span
             className="bg-line-line1 h-6 w-px"
             aria-hidden
           />
           {PEN_SIZES.map((sz) => (
-            <button
+            <Button
+              variant="unstyled"
               key={sz}
               type="button"
               aria-label={`굵기 ${sz}`}
@@ -340,13 +361,14 @@ const SolveToolBar = ({
                 className="bg-gray-12 block rounded-full"
                 style={{ width: sz + 2, height: sz + 2 }}
               />
-            </button>
+            </Button>
           ))}
           <span
             className="bg-line-line1 h-6 w-px"
             aria-hidden
           />
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             aria-label="다시 실행"
             disabled={!controls.canRedo}
@@ -354,8 +376,9 @@ const SolveToolBar = ({
             className={cn(iconButton, 'text-gray-9')}
           >
             <Redo2 size={18} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="unstyled"
             type="button"
             aria-label="전체 지우기"
             disabled={!controls.hasStrokes}
@@ -363,10 +386,11 @@ const SolveToolBar = ({
             className={cn(iconButton, 'text-gray-9')}
           >
             <Trash2 size={18} />
-          </button>
+          </Button>
         </div>
       )}
-      <button
+      <Button
+        variant="unstyled"
         type="button"
         data-testid="solve-photo-button"
         title="종이에 쓴 풀이를 찍어 이 칸에 붙여요"
@@ -375,8 +399,8 @@ const SolveToolBar = ({
       >
         <Camera size={20} />
         <span className="max-shell:hidden">종이 풀이 사진 올리기</span>
-        <span className="sr-only shell:hidden">종이 풀이 사진 올리기</span>
-      </button>
+        <span className="shell:hidden sr-only">종이 풀이 사진 올리기</span>
+      </Button>
       <input
         ref={fileRef}
         type="file"
@@ -648,55 +672,55 @@ export const SolveEditLayout = ({
             className="border-line-line1 rounded-card min-w-0 overflow-hidden border bg-white group-data-[view=paper]/shell:min-h-[calc(var(--paper-head)+640px)]"
           >
             <div ref={headRef}>
-            <div className="p-card-pad gap-content-gap flex flex-col">
-              <p className="text-gray-8 font-body2-normal flex min-w-0 items-center gap-2">
-                <span>{challenge.subject}</span>
-                <span>›</span>
-                <span className="text-text-main truncate font-semibold">
-                  {challenge.topic}
-                </span>
-              </p>
-              {statBadges.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {statBadges.map((badge) => (
-                    <span
-                      key={badge.key}
-                      data-testid={`challenge-stat-badge-${badge.key}`}
-                      className={cn(
-                        'rounded-pill font-caption-heading px-2.5 py-1',
-                        badge.className
-                      )}
-                    >
-                      {badge.label}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <p className="text-text-main font-body1-normal leading-relaxed whitespace-pre-line">
-                {challenge.questionText}
-              </p>
-              {challenge.questionImageUrl && (
-                <QuestionImage
-                  src={challenge.questionImageUrl}
-                  alt={`${challenge.topic} 문제 이미지`}
-                />
-              )}
-            </div>
-            <div
-              ref={choiceSectionRef}
-              tabIndex={-1}
-              className="border-line-line1 p-card-pad flex scroll-mt-6 flex-col gap-3 border-t outline-none"
-            >
-              <p className="font-body1-heading text-text-main">
-                답을 직접 선택해 주세요
-              </p>
-              {answerPicker}
-              {submitError && (
-                <p className="text-system-warning font-body2-heading">
-                  {submitError}
+              <div className="p-card-pad gap-content-gap flex flex-col">
+                <p className="text-gray-8 font-body2-normal flex min-w-0 items-center gap-2">
+                  <span>{challenge.subject}</span>
+                  <span>›</span>
+                  <span className="text-text-main truncate font-semibold">
+                    {challenge.topic}
+                  </span>
                 </p>
-              )}
-            </div>
+                {statBadges.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {statBadges.map((badge) => (
+                      <span
+                        key={badge.key}
+                        data-testid={`challenge-stat-badge-${badge.key}`}
+                        className={cn(
+                          'rounded-pill font-caption-heading px-2.5 py-1',
+                          badge.className
+                        )}
+                      >
+                        {badge.label}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <p className="text-text-main font-body1-normal leading-relaxed whitespace-pre-line">
+                  {challenge.questionText}
+                </p>
+                {challenge.questionImageUrl && (
+                  <QuestionImage
+                    src={challenge.questionImageUrl}
+                    alt={`${challenge.topic} 문제 이미지`}
+                  />
+                )}
+              </div>
+              <div
+                ref={choiceSectionRef}
+                tabIndex={-1}
+                className="border-line-line1 p-card-pad flex scroll-mt-6 flex-col gap-3 border-t outline-none"
+              >
+                <p className="font-body1-heading text-text-main">
+                  답을 직접 선택해 주세요
+                </p>
+                {answerPicker}
+                {submitError && (
+                  <p className="text-system-warning font-body2-heading">
+                    {submitError}
+                  </p>
+                )}
+              </div>
             </div>
           </section>
           <section
@@ -724,14 +748,15 @@ export const SolveEditLayout = ({
                 <span className="font-body2-normal text-gray-9 min-w-0 flex-1 truncate">
                   {photo.name}
                 </span>
-                <button
+                <Button
+                  variant="unstyled"
                   type="button"
                   aria-label="올린 사진 지우기"
                   onClick={() => setPhoto(null)}
                   className="text-gray-9 min-h-touch-min min-w-touch-min flex items-center justify-center"
                 >
                   <X size={18} />
-                </button>
+                </Button>
               </div>
             )}
             <SolutionDrawingPad
