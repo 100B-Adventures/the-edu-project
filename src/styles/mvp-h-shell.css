@@ -4,6 +4,32 @@
   --spacing-odok-topbar-height: 64px;
   --spacing-odok-topbar-height-mobile: 56px;
   --spacing-odok-tabbar-height: 64px;
+
+  /* 홈 노트 부채꼴(시안 home.html .fan/.fc 수치 그대로) */
+  --spacing-fan-card: 230px; /* 카드 폭(데스크톱) */
+  --spacing-fan-card-mobile: 130px; /* 카드 폭(휴대폰) */
+  --spacing-fan-drop: 18px; /* 양 끝 카드가 내려간 높이 */
+  --spacing-fan-lift: 10px; /* 가운데 카드가 올라간 높이, 호버 때 더 올라가는 높이 */
+  --spacing-fan-overlap: 10px; /* 카드끼리 겹친 폭(데스크톱) */
+  --spacing-fan-overlap-mobile: 14px; /* 겹친 폭(휴대폰) */
+  --spacing-fan-max-width: 1120px;
+  --radius-fan-image: 6px;
+  --shadow-fan: 0 1px 2px rgb(0 0 0 / 0.08), 0 14px 32px rgb(22 24 28 / 0.12);
+}
+
+/* 홈 노트 부채꼴 한 장: 기울기(--fan-r)와 높낮이(--fan-y)는 카드마다 정하고, 호버하면 똑바로 서며 10px 올라간다. */
+.odok-fan-card {
+  translate: 0 var(--fan-y, 0px);
+  rotate: var(--fan-r, 0deg);
+  transition:
+    translate 0.3s var(--ease-out-quart),
+    rotate 0.3s var(--ease-out-quart);
+}
+
+.odok-fan-card:hover {
+  translate: 0 calc(var(--fan-y, 0px) - var(--spacing-fan-lift));
+  rotate: 0deg;
+  z-index: 2;
 }
 
 /* 새 앱 틀은 자기 상단 바가 있어 전역 헤더를 모든 폭에서 숨긴다. */

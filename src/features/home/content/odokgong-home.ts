@@ -63,3 +63,35 @@ export const PROGRAM_BOARD = {
   title: '학원·인강에서 배운 걸\n58일 동안 내 손으로 다시 씁니다',
   cta: '58일 프로그램 보기',
 } as const;
+
+/** 선생님 영상 칸(시안 home.html `.vids`). FDD §5.2: 정적 콘텐츠이고 눌러 가는 곳은 커뮤니티다. */
+export const TEACHER_VIDEOS = [
+  {
+    id: 'why-write',
+    title: '개념노트는 왜 직접 써야 할까',
+    teacher: '조성진 선생님',
+    duration: '12:48',
+    img: ODOK_ASSETS.illust.studyRoom,
+  },
+  {
+    id: 'finish-solution',
+    title: '풀이노트를 끝까지 쓰는 법',
+    teacher: '조성진 선생님',
+    duration: '08:31',
+    img: ODOK_ASSETS.icon.profileTeacher,
+  },
+  {
+    id: 'n-review',
+    title: 'N회독, 잊을 때쯤 다시 푸는 이유',
+    teacher: '조성진 선생님',
+    duration: '15:06',
+    img: ODOK_ASSETS.thumb.noteInstantRate,
+  },
+] as const;
+
+/** 광고 칸(시안 home.html `.ad`). 정적 칸이고 외부 광고 스크립트는 쓰지 않는다(D-096). */
+export const HOME_AD = {
+  img: ODOK_ASSETS.thumb.ebookP107Concept,
+  title: '수능특강 수학 정답 해설 PDF',
+  source: 'EBS · 학습',
+} as const;

@@ -7,7 +7,7 @@ import { EbookLibraryPage } from '@/features/mvp-h-slice3/components/library-pro
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { renderWithProviders } from '@/tests/utils';
 import { screen, waitFor } from '@testing-library/react';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -172,5 +172,66 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
     expect(srcOf(await screen.findByTestId('library-book-cover'))).toBe(
       ODOK_ASSETS.illust.ebookHero
     );
+  });
+  test('AST-7 부채꼴 수치가 시안 값(18px·-10px·230px) 토큰으로 있다', () => {
+    const css = readFileSync(
+      resolve(PUBLIC_DIR, '../src/styles/mvp-h-shell.css'),
+      'utf-8'
+    );
+    expect(css).toContain('--spacing-fan-card: 230px');
+    expect(css).toContain('--spacing-fan-drop: 18px');
+    expect(css).toContain('--spacing-fan-lift: 10px');
+  });
+
+  test('AST-8 선생님 영상 세 칸이 시안 그림 파일을 그리고 시간 표시가 있다', () => {
+    renderWithProviders(<OdokgongHome />);
+    const images = screen.getAllByTestId('teacher-video-image');
+    expect(images.map(srcOf)).toEqual([
+      ODOK_ASSETS.illust.studyRoom,
+      ODOK_ASSETS.icon.profileTeacher,
+      ODOK_ASSETS.thumb.noteInstantRate,
+    ]);
+    expect(screen.getByText('12:48')).toBeTruthy();
+  });
+
+  test('AST-9 광고 칸이 시안 그림 파일을 그리고 외부 스크립트가 없다', () => {
+    const { container } = renderWithProviders(<OdokgongHome />);
+    expect(srcOf(screen.getByTestId('home-ad-image'))).toBe(
+      ODOK_ASSETS.thumb.ebookP107Concept
+    );
+    expect(container.querySelector('script')).toBeNull();
+  });
+
+  test('AST-10 이번 주 우수 노트가 0건이면 칸을 지우지 않고 "아직 없어요" 를 보인다', async () => {
+    renderWithProviders(<OdokgongHome />);
+    expect(await screen.findByTestId('home-best-notes-empty')).toBeTruthy();
+    expect(screen.getByTestId('home-best-notes').textContent).toContain(
+      '아직 없어요'
+    );
+  });
+
+  test('AST-11 우수 노트가 있으면 서버가 준 그림과 종류 칩을 보인다', async () => {
+    mocks.feed.mockImplementation(async (kind: string) =>
+      kind === 'NOTE'
+        ? [
+            {
+              id: 5,
+              kind: 'NOTE',
+              title: '도함수 정의 세 가지',
+              preview: '',
+              cheers: 3,
+              best: true,
+              noteKind: 'CONCEPT',
+              source: null,
+              redactedImageUrl: 'https://img.example/n5.png',
+            },
+          ]
+        : []
+    );
+    renderWithProviders(<OdokgongHome />);
+    expect(srcOf(await screen.findByTestId('home-best-note-image'))).toBe(
+      'https://img.example/n5.png'
+    );
+    expect(screen.getByText('개념')).toBeTruthy();
   });
 });
