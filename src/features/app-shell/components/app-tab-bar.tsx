@@ -9,13 +9,22 @@ import type { NavItem } from '../model/nav-config';
 import { NavIcon } from './nav-icon';
 
 /** 1024 미만(태블릿 포함)의 하단 탭. 높이 64. 탭 수만큼 같은 폭으로 나눈다. */
-export const AppTabBar = ({ items }: { items: NavItem[] }) => {
+export const AppTabBar = ({
+  items,
+  testId = 'odok-tab-bar',
+  label = '모바일 주요 메뉴',
+}: {
+  items: NavItem[];
+  /** 구조 표식. 비회원 공개 틀은 public-tab-bar. */
+  testId?: string;
+  label?: string;
+}) => {
   const pathname = usePathname();
   return (
     <nav
-      aria-label="모바일 주요 메뉴"
+      aria-label={label}
       className="border-gray-3 bg-gray-white min-h-odok-tabbar-height shell:hidden fixed right-0 bottom-0 left-0 z-(--z-layer-chrome) flex border-t pb-[env(safe-area-inset-bottom)]"
-      data-testid="odok-tab-bar"
+      data-testid={testId}
     >
       {items.map((item) => {
         const active = item.match.test(pathname);
