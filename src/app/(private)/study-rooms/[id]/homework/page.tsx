@@ -59,8 +59,17 @@ export default function HomeworkPage() {
     keyword: search || undefined,
   };
 
-  const teacherListQuery = useGetTeacherHomeworkList(studyRoomId, pageable);
-  const studentListQuery = useGetStudentHomeworkList(studyRoomId, pageable);
+  // 역할에 맞는 목록만 부른다. 둘 다 부르면 선생님은 학생 API 에서 403 을 받는다(S14 회귀 관찰).
+  const teacherListQuery = useGetTeacherHomeworkList(
+    studyRoomId,
+    pageable,
+    role === 'ROLE_TEACHER'
+  );
+  const studentListQuery = useGetStudentHomeworkList(
+    studyRoomId,
+    pageable,
+    role !== undefined && role !== 'ROLE_TEACHER'
+  );
 
   const activeQuery =
     role === 'ROLE_TEACHER' ? teacherListQuery : studentListQuery;

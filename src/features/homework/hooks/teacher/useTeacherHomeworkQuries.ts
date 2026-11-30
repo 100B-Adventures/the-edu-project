@@ -5,12 +5,13 @@ import { useQuery } from '@tanstack/react-query';
 // 과제 리스트를 불러옴
 export const useGetTeacherHomeworkList = (
   studyRoomId: number,
-  query: HomeworkPageable
+  query: HomeworkPageable,
+  enabled = true
 ) => {
   return useQuery({
     queryKey: TeacherHomeworkQueryKey.list(studyRoomId, query),
     queryFn: () => repository.teacher.getList(studyRoomId, query),
-    enabled: !!studyRoomId,
+    enabled: enabled && !!studyRoomId,
   });
 };
 
