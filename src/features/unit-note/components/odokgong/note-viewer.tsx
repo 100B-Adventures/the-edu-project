@@ -16,6 +16,7 @@ import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
+import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
@@ -192,6 +193,10 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
   const students = useStudentNoteDetailQuery(studentId ?? 0, nodeId);
   const query = studentId ? students : own;
   const detail = query.data?.detail;
+  /** 상세에는 nodeId 만 있어, 단원 이름은 같은 응답의 nodes 에서 같은 nodeId 행을 찾는다. */
+  const title = query.data?.nodes.find(
+    (node) => node.nodeId === nodeId
+  )?.displayName;
 
   const forbidden =
     studentId !== undefined &&
@@ -204,6 +209,7 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
       data-testid="note-viewer"
       data-readonly={studentId ? 'true' : 'false'}
     >
+      {title && <PageTitle className="mb-4">{title}</PageTitle>}
       <ScreenState
         status={
           forbidden
