@@ -126,6 +126,8 @@ const responseFor = (url: URL, role: 'student' | 'teacher') => {
         pages: [
           {
             pageId: 33,
+            // 단권화 응답 계약(dto PageSchema)이 versionId 를 필수로 요구한다. 없으면 파싱 실패로 스켈레톤에 머문다.
+            versionId: 1,
             position: 1,
             source: 'PEN',
             fileName: 'slice2-note.png',

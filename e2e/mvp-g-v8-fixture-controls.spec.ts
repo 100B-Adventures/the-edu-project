@@ -119,7 +119,7 @@ test.describe('MVP-G TC35 제어 fixture', () => {
         body: okBody([{ id: 1052, name: 'QA TC35 빈 문제은행반' }]),
       })
     );
-    await page.route('**/api/v1/common/tree', (route) =>
+    await page.route('**/api/v1/{admin,common}/tree', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -177,7 +177,7 @@ test.describe('MVP-G TC35 제어 fixture', () => {
         body: okBody([]),
       })
     );
-    await page.route('**/api/v1/common/tree', (route) =>
+    await page.route('**/api/v1/{admin,common}/tree', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -227,7 +227,7 @@ test.describe('MVP-G TC35 제어 fixture', () => {
         body: okBody([{ id: 1052, name: 'QA TC35 저장실패반' }]),
       })
     );
-    await page.route('**/api/v1/common/tree', (route) =>
+    await page.route('**/api/v1/{admin,common}/tree', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',

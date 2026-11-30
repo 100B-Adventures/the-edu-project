@@ -68,6 +68,8 @@ test.describe('mvp-g reqa design6', () => {
     test(`a-members-empty @${vp.name}`, async ({ browser }) => {
       test.setTimeout(60_000);
       const { context, page } = await openAdminPage(browser, vp);
+      // 관리자 로그인 직후 착지는 /dashboard 다(역할 홈 규칙). 회원 화면은 직접 연다.
+      await page.goto('/admin/members');
       await expect(page).toHaveURL(/\/admin\/members(?:\?|$)/);
       const memberSearch = page.getByPlaceholder('이름 또는 이메일로 검색');
       await expect(memberSearch).toBeVisible();
@@ -95,11 +97,17 @@ test.describe('mvp-g reqa design6', () => {
           });
         }
       );
+      // 관리자 로그인 직후 착지는 /dashboard 다(역할 홈 규칙). 회원 화면은 직접 연다.
+      await page.goto('/admin/members');
       await expect(page).toHaveURL(/\/admin\/members(?:\?|$)/);
+      // 조회 실패는 react-query 기본 재시도 3회(1·2·4초 대기)를 거친 뒤에야 오류 상태가 된다.
+      await expect(page.getByTestId('admin-members')).toBeVisible();
+      await expect(page.getByTestId('admin-members-error')).toBeVisible({
+        timeout: 45_000,
+      });
       await expect(
         page.getByText('회원 목록을 불러오는 중입니다.')
-      ).toHaveCount(0, { timeout: 45_000 });
-      await expect(page.getByTestId('admin-members-error')).toBeVisible();
+      ).toHaveCount(0);
       expect(routeHits).toBeGreaterThan(0);
       await shot(page, 'a-members-error', vp.name);
       await context.close();

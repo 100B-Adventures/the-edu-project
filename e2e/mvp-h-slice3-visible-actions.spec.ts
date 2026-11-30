@@ -388,6 +388,12 @@ const slice3OnlyRoutes = [
   '/library/3/chapters/1',
 ] as const;
 
+const closedPathnames = new Set(
+  slice3OnlyRoutes.map((route) => new URL(route, 'http://local').pathname)
+);
+const isClosedWhenShellOff = (target: string) =>
+  closedPathnames.has(new URL(target, 'http://local').pathname);
+
 const legacyRoutes = [
   '/community/column',
   '/community/column/1',
@@ -437,7 +443,14 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       for (const [name, target] of screens) {
-        await page.goto(target);
+        const response = await page.goto(target);
+        if (phase === 'off' && isClosedWhenShellOff(target)) {
+          // 셸 OFF 에서 조각 3 주소는 미들웨어가 본문 없는 404 로 닫는다(src/middleware.ts).
+          // 본문이 없는 것이 정상이므로 상태만 확인하고 가림·넘침 검사는 건너뛴다.
+          expect(response?.status(), target).toBe(404);
+          await screenshot(page, name, width);
+          continue;
+        }
         await expect(page.locator('body')).toBeVisible();
         expect(
           (await page.locator('body').boundingBox())?.width ?? 0
@@ -445,7 +458,8 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
         expect(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= window.innerWidth
-          )
+          ),
+          `${name} @${width} 가로 넘침`
         ).toBe(true);
         await screenshot(page, name, width);
       }
@@ -495,7 +509,10 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
     const save = page.getByRole('button', { name: '비공개로 저장하기' });
     const saveBox = await save.boundingBox();
     await save.click();
-    await expect(page.getByText('공개 전 가림 미리보기')).toBeVisible();
+    // 저장 뒤 카드의 상태 배지는 '가림 미리보기'다(공개 전 안내 문구는 페이지 설명으로 옮겨졌다).
+    await expect(
+      page.getByText('가림 미리보기', { exact: true })
+    ).toBeVisible();
 
     await page.goto('/community');
     const noteLink = page.getByRole('link', { name: '노트 보기' });

@@ -102,6 +102,11 @@ export default defineConfig({
       name: `shared-account-${index + 1}`,
       use: { ...devices['Desktop Chrome'] },
       testMatch,
+      // 의존 프로젝트는 CLI --grep-invert 가 걸리지 않는다(11-30 run 46406931688 에서
+      // 원격 릴리즈 게이트가 PR 단계에서 돌았다, --list 로 6건 재현). 그래서 프로젝트에서 직접 뺀다.
+      // 게이트를 일부러 돌릴 때만 E2E_REMOTE_GATE=1.
+      grepInvert:
+        process.env.E2E_REMOTE_GATE === '1' ? undefined : /원격 릴리즈 게이트/,
       fullyParallel: false,
       dependencies: index === 0 ? [] : [`shared-account-${index}`],
     })),

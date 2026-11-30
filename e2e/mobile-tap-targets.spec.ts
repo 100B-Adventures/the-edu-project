@@ -15,6 +15,9 @@ const ERROR_COPY = /데이터를 불러올 수 없습니다|불러오지 못했�
 const INTERACTIVE_SELECTOR =
   'a[href],button,[role="button"],input:not([type="hidden"]),select,textarea,summary,label[for]';
 
+const COLUMN_WITH_LINK = '/community/column/<본문 링크가 있는 글>';
+const COLUMN_LINK = '.notion-editor-content a.notion-link';
+
 const screens: ScreenContract[] = [
   {
     path: '/register',
@@ -49,10 +52,10 @@ const screens: ScreenContract[] = [
   },
   {
     path: '/welcome',
-    ready: (page) => page.getByLabel('THE EDU 홈으로 이동'),
+    ready: (page) => page.getByLabel('디에듀 홈으로 이동'),
     targets: (page) => [
-      page.getByLabel('THE EDU 홈으로 이동'),
-      page.locator('a[href="mailto:the.edu.devs@gmail.com"]'),
+      page.getByLabel('디에듀 홈으로 이동'),
+      page.locator('a[href="mailto:support@hongong.today"]'),
       page.getByLabel('이용약관 전문 보기'),
     ],
   },
@@ -65,16 +68,11 @@ const screens: ScreenContract[] = [
     ],
   },
   {
-    path: '/community/column/38',
-    ready: (page) =>
-      page
-        .locator('.notion-editor-content a.notion-link')
-        .filter({ hasText: '디에듀 스터디룸' }),
-    targets: (page) => [
-      page
-        .locator('.notion-editor-content a.notion-link')
-        .filter({ hasText: '디에듀 스터디룸' }),
-    ],
+    // 칼럼 본문 링크. 예전에는 id 38 에 고정했지만 dev 백엔드에는 그 칼럼이 없다(404).
+    // 데이터 id 에 기대지 않도록 공개 칼럼 목록에서 본문 링크가 있는 글을 찾아 잰다.
+    path: COLUMN_WITH_LINK,
+    ready: (page) => page.locator(COLUMN_LINK).first(),
+    targets: (page) => [page.locator(COLUMN_LINK).first()],
   },
 ];
 
@@ -105,13 +103,55 @@ const measureTarget = async (target: Locator) => {
   });
 };
 
+const findColumnPathWithLink = async (page: Page): Promise<string | null> => {
+  const list = await page.request.get('/api/v1/public/column-articles', {
+    params: { size: 50 },
+  });
+  if (!list.ok()) return null;
+  const listBody = (await list.json()) as {
+    data?: { content?: Array<{ id: number }> };
+  };
+  for (const { id } of listBody.data?.content ?? []) {
+    // 화면을 일일이 열지 않고 본문 JSON 에 링크 표시(mark)가 있는 글만 고른다.
+    const detail = await page.request.get(
+      `/api/v1/public/column-articles/${id}`
+    );
+    if (!detail.ok()) continue;
+    const detailBody = (await detail.json()) as {
+      data?: { content?: string };
+    };
+    if (/"type"\s*:\s*"link"/.test(detailBody.data?.content ?? '')) {
+      return `/community/column/${id}`;
+    }
+  }
+  return null;
+};
+
 const findUndersizedTargets = (page: Page) =>
   page.locator(INTERACTIVE_SELECTOR).evaluateAll((elements) =>
     elements
       .filter((element) => {
         const node = element as HTMLElement;
+        // Next dev 서버가 shadow DOM(<nextjs-portal>)에 얹는 개발 도구 버튼(32px)은 제품 화면이 아니다.
+        // Playwright 선택자는 shadow DOM 안까지 들어가므로 여기서 제외한다. 제품 요소는 그대로 잰다.
+        const root = node.getRootNode();
+        if (
+          root instanceof ShadowRoot &&
+          root.host.tagName === 'NEXTJS-PORTAL'
+        ) {
+          return false;
+        }
         const rect = node.getBoundingClientRect();
-        return node.offsetParent !== null && rect.width > 0 && rect.height > 0;
+        // Radix Select 가 폼 안에 두는 1×1 숨김 <select>(aria-hidden)는 사람이 누르는 대상이 아니다.
+        const visuallyHidden =
+          node.getAttribute('aria-hidden') === 'true' ||
+          (rect.width <= 1 && rect.height <= 1);
+        return (
+          node.offsetParent !== null &&
+          rect.width > 0 &&
+          rect.height > 0 &&
+          !visuallyHidden
+        );
       })
       .map((element) => {
         const rect = element.getBoundingClientRect();
@@ -139,12 +179,28 @@ test('TC-MOBILE-TAP-44-001 390폭 대상 화면은 44px 미만 탭이 없고 중
 
   const browserErrors: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error') browserErrors.push(message.text());
+    // next dev 는 서버 쪽 Node 경고(DeprecationWarning)를 브라우저 콘솔 error 로 옮겨 찍는다. 화면 오류가 아니다.
+    if (message.type() !== 'error') return;
+    if (/DeprecationWarning/.test(message.text())) return;
+    browserErrors.push(message.text());
   });
   page.on('pageerror', (error) => browserErrors.push(error.message));
 
-  for (const screen of screens) {
+  for (const declared of screens) {
+    let screen = declared;
     const errorCountBeforeNavigation = browserErrors.length;
+    if (screen.path === COLUMN_WITH_LINK) {
+      const found = await findColumnPathWithLink(page);
+      if (found === null) {
+        // 대상 백엔드에 본문 링크가 있는 칼럼이 없으면 이 화면만 건너뛰고 사유를 리포트에 남긴다.
+        test.info().annotations.push({
+          type: 'skipped-screen',
+          description: `${screen.path}: 본문 링크가 있는 공개 칼럼이 없어 측정하지 못했다`,
+        });
+        continue;
+      }
+      screen = { ...declared, path: found };
+    }
     const response = await page.goto(screen.path, {
       waitUntil: 'domcontentloaded',
     });

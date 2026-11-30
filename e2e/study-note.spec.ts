@@ -71,7 +71,9 @@ test.describe.serial('스터디노트 CRUD', () => {
 
     const titleInput = page.getByTestId('note-title-input');
     await titleInput.clear();
-    await titleInput.fill('수정된 E2E 수업노트');
+    // 같은 스터디룸에 같은 제목이 있으면 서버가 DUPLICATED_TEACHING_NOTE_TITLE 로 거절해
+    // 편집 화면에 머문다. 이전 실행이 남긴 노트와 겹치지 않게 제목을 매번 새로 만든다.
+    await titleInput.fill(`수정된 E2E 수업노트-${Date.now()}`);
 
     await expect(page.getByTestId('note-submit-button')).toBeEnabled();
     await page.getByTestId('note-submit-button').click();
