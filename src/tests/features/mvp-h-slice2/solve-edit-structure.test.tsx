@@ -38,6 +38,10 @@ vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
     isPending: false,
   })),
   useCreateChallengeReviewMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
+  useChallengeSolutionMutation: vi.fn(() => ({
+    mutate: vi.fn(),
+    isPending: false,
+  })),
   useFinishAiCoachingSessionMutation: vi.fn(() => ({
     mutateAsync: vi.fn(),
     isPending: false,
