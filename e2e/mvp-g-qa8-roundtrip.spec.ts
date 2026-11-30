@@ -205,8 +205,12 @@ test.describe('MVP-G QA8 화면 왕복 5건', () => {
     await page.goto(`${baseURL}/open-challenge/${challenge.challengeId}`);
     await page.getByTestId('choice-option-1').click();
     await page.getByTestId('challenge-submit-button').click();
+    // mvp-h 조각 1 플래그 on 환경(dev)에서는 제출 뒤 결과가 풀이노트다(설계 S25,
+    // use-solution-note-handoff). off 면 기존 결과 화면. 둘 다 문제 본문과 '이전으로'를 보인다.
     await page.waitForURL(
-      new RegExp(`/open-challenge/${challenge.challengeId}/result`)
+      new RegExp(
+        `/open-challenge/${challenge.challengeId}/result|/dashboard/student/solution-notes/\\d+`
+      )
     );
     await expect(page.getByText('1+1의 값은?')).toBeVisible();
     await screenshot(page, 'qa8-rg7-result.png');
