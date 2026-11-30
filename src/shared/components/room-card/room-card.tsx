@@ -8,6 +8,10 @@ type RoomCardProps = {
   memberCounts?: { teacher: number; student: number };
   noteCount?: number;
   lectureCount?: number;
+  /** 머리 카드 위 작은 글("교무실"·"스터디룸 · 1:1 수업"). 없으면 안 그린다. */
+  kindLabel?: string;
+  /** 머리 카드 왼쪽 방 그림 주소. 없으면 안 그린다. */
+  artSrc?: string;
   href?: string;
   selected?: boolean;
   variant?: 'office' | 'chip' | 'row';
@@ -21,6 +25,8 @@ export const RoomCard = ({
   memberCounts,
   noteCount,
   lectureCount,
+  kindLabel,
+  artSrc,
   href,
   selected = false,
   variant = 'office',
@@ -55,15 +61,14 @@ export const RoomCard = ({
     lectureCount !== undefined ? `강의 ${lectureCount}` : null,
   ].filter(Boolean);
 
-  const card = (
-    <section
-      className={cn(
-        'border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white',
-        variant === 'row' && 'flex-row items-center justify-between',
-        className
-      )}
-    >
+  const body = (
+    <>
       <div className="min-w-0">
+        {kindLabel && (
+          <span className="font-caption-heading text-orange-11">
+            {kindLabel}
+          </span>
+        )}
         <h2 className="font-headline2-heading text-text-main text-heading-wrap">
           {name}
         </h2>
@@ -75,6 +80,36 @@ export const RoomCard = ({
         <p className="font-caption-normal text-gray-9 numeric-tabular">
           {stats.join('  ·  ')}
         </p>
+      )}
+    </>
+  );
+
+  const card = (
+    <section
+      className={cn(
+        'border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white',
+        artSrc && 'gap-block-gap flex-row items-center',
+        variant === 'row' && 'flex-row items-center justify-between',
+        className
+      )}
+    >
+      {artSrc ? (
+        <>
+          <span
+            data-testid="office-header-art"
+            className="border-line-line1 rounded-card size-24 flex flex-none items-center justify-center overflow-hidden border bg-white"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={artSrc}
+              alt="스터디룸 그림"
+              className="size-20 object-contain"
+            />
+          </span>
+          <div className="gap-content-gap flex min-w-0 flex-col">{body}</div>
+        </>
+      ) : (
+        body
       )}
     </section>
   );

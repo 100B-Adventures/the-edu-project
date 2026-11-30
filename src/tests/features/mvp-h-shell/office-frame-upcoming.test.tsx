@@ -31,6 +31,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
   useOfficeSummaryQuery: () => mocks.summary,
+  useNoticesQuery: () => ({ data: [], isError: false, isPending: false }),
+}));
+vi.mock('@/features/study-notes/hooks', () => ({
+  useGetTeacherNoteMembers: () => ({ data: undefined, isError: false, isPending: false, refetch: vi.fn() }),
+  useGetStudentNoteMembers: () => ({ data: undefined, isError: false, isPending: false, refetch: vi.fn() }),
 }));
 vi.mock('@/features/dashboard/hooks/use-student-dashboard-query', () => ({
   useStudentDashboardStudyRoomListQuery: () => ({ data: [] }),

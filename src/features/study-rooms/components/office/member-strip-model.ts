@@ -1,0 +1,20 @@
+import type { StudyNoteMember } from '@/features/study-notes/model';
+
+/** 구성원 줄에 먼저 보이는 학생 수(시안 t-room.html:76 `.ms`, 나머지는 "+N 더 보기"). */
+export const MEMBER_STRIP_LIMIT = 12;
+
+/** 줄에 올릴 학생: 학부모·종료된 학생은 빼고, 앞에서 LIMIT 명. */
+export const pickStripStudents = (
+  members: readonly StudyNoteMember[],
+  limit: number = MEMBER_STRIP_LIMIT
+): StudyNoteMember[] =>
+  members
+    .filter((m) => m.role === 'ROLE_STUDENT' && !m.isTerminated)
+    .slice(0, limit);
+
+/** 머리 카드 구성원 수(전체) 에서 줄에 보인 수를 뺀 나머지. 음수는 0. */
+export const hiddenStudentCount = (total: number, shown: number) =>
+  Math.max(total - shown, 0);
+
+/** 아바타 자리 글자: 이름 첫 글자. */
+export const initialOf = (name: string) => Array.from(name.trim())[0] ?? '?';
