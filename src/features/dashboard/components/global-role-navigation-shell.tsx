@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { usePathname } from 'next/navigation';
 
+import { PublicHomeCtaBar } from '@/features/app-shell/components/public-home-cta-bar';
 import { PublicTabBar } from '@/features/app-shell/components/public-tab-bar';
 import { isPublicFrameRoute } from '@/features/app-shell/model/public-frame';
 import { useSession } from '@/providers/session/session-context';
@@ -49,7 +50,12 @@ export const GlobalRoleNavigationShell = ({
         {children}
       </div>
       <RoleBottomNavigation role={role} />
-      {showPublicTabBar && <PublicTabBar />}
+      {showPublicTabBar && (
+        <>
+          {pathname === '/' && <PublicHomeCtaBar />}
+          <PublicTabBar />
+        </>
+      )}
     </>
   );
 };

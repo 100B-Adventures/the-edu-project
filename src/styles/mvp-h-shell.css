@@ -21,6 +21,16 @@ body:has([data-odok-shell]) [data-root-content] {
   --spacing-public-gnb-height: 68px;
   --spacing-public-gnb-height-mobile: 58px;
   --container-public-gnb: 1280px;
+  /* 시안 home.html:13-16·94-96 GNB 글자·색·선. 15.5/14.5px 는 일반 글자 스케일에 없는 시안 수치다. */
+  --text-public-gnb: 15.5px;
+  --text-public-gnb-sm: 14.5px;
+  --text-public-gnb-login: 15px;
+  --font-weight-public-gnb: 750;
+  --color-public-paper: #fbfaf7;
+  --color-public-line: #e7e2db;
+  /* 홈 아래 고정 CTA 막대(home.html:86-88·123): 버튼 52, 위아래 10, 위 1px 선 */
+  --spacing-public-cta-height: 52px;
+  --spacing-public-cta-bar: 73px;
 }
 
 body:has([data-public-gnb]) {
@@ -37,6 +47,19 @@ body:has([data-public-gnb]) {
   body:has([data-testid='public-tab-bar']) [data-root-content] {
     padding-bottom: calc(
       var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom)
+    );
+  }
+}
+
+/* X11: 홈 CTA 막대는 아래 탭 위에 쌓이므로 본문 아래를 둘 다 비운다. */
+@media (max-width: 1023px) {
+  body:has([data-testid='public-tab-bar']):has(
+      [data-testid='public-home-cta']
+    )
+    [data-root-content] {
+    padding-bottom: calc(
+      var(--spacing-odok-tabbar-height) + var(--spacing-public-cta-bar) +
+        env(safe-area-inset-bottom)
     );
   }
 }

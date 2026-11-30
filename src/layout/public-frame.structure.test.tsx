@@ -154,6 +154,27 @@ describe('W-1 공개 틀 구조 (비회원, 셸 켬)', () => {
     expect(screen.queryByTestId('public-tab-bar')).toBeNull();
   });
 
+  it('T-FRM-02 홈에서만 CTA 막대(전자책·레벨 테스트 받기)가 있고 아래 탭 앞에 놓인다', () => {
+    renderFrame('/');
+    const cta = screen.getByTestId('public-home-cta');
+    expect(labelsOf(cta)).toEqual(['전자책', '레벨 테스트 받기']);
+    expect(
+      cta.compareDocumentPosition(screen.getByTestId('public-tab-bar')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('T-FRM-02 홈 밖에서는 CTA 막대가 없다', () => {
+    renderFrame('/community');
+    expect(screen.queryByTestId('public-home-cta')).toBeNull();
+  });
+
+  it('D-a 공개 GNB 로고는 홈("/")으로 간다', () => {
+    const { container } = renderFrame('/community');
+    const logo = container.querySelector('header [aria-label="오독공"]');
+    expect(logo?.closest('a')?.getAttribute('href')).toBe('/');
+  });
+
   it('T-FRM-03 로그인한 회원에게는 공개 틀(GNB 표식·아래 탭)이 없다', () => {
     mocks.member = { role: 'ROLE_MEMBER', name: '회원' };
     mocks.status = 'authenticated';

@@ -19,7 +19,6 @@ import {
   PopoverTrigger,
 } from '@/shared/components/ui/popover';
 import { PUBLIC } from '@/shared/constants';
-import { cn } from '@/shared/lib';
 import { trackGnbLogoClick, trackGnbMenuClick } from '@/shared/lib/analytics';
 
 const GNB_LINKS = buildPublicGnbLinks();
@@ -37,7 +36,7 @@ export const PublicGnb = () => {
 
   return (
     <header
-      className="h-public-gnb-height-mobile shell:h-public-gnb-height bg-gray-white border-gray-3 px-section-gap shell:px-10 fixed top-0 right-0 left-0 z-50 flex min-w-0 items-center border-b"
+      className="h-public-gnb-height-mobile shell:h-public-gnb-height bg-public-paper/95 border-public-line px-section-gap shell:px-10 fixed top-0 right-0 left-0 z-50 flex min-w-0 items-center border-b backdrop-blur-sm"
       data-global-header
       data-public-gnb
     >
@@ -60,10 +59,7 @@ export const PublicGnb = () => {
               key={href}
               href={href}
               aria-current={pathname.startsWith(href) ? 'page' : undefined}
-              className={cn(
-                'h-touch-min flex items-center px-3.5 text-base font-bold',
-                pathname.startsWith(href) ? 'text-orange-9' : 'text-gray-12'
-              )}
+              className="h-touch-min text-public-gnb font-public-gnb text-gray-11 flex items-center px-3.5"
             >
               {label}
             </Link>
@@ -72,14 +68,14 @@ export const PublicGnb = () => {
 
         <Link
           href={PUBLIC.CORE.LOGIN}
-          className="h-touch-min text-gray-12 flex items-center px-3 text-base font-bold"
+          className="h-touch-min text-public-gnb-login font-public-gnb text-gray-12 flex items-center px-3"
           data-testid="public-gnb-login"
         >
           로그인
         </Link>
         <Link
           href={PUBLIC.CORE.SIGNUP}
-          className="h-touch-min bg-orange-9 text-gray-white rounded-pill flex items-center px-5 text-base font-bold"
+          className="h-touch-min bg-orange-9 text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
           data-testid="public-gnb-signup"
         >
           가입
