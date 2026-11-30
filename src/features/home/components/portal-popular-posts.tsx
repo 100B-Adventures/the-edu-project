@@ -56,7 +56,7 @@ export function PortalPopularPosts({ videos = [] }: PortalPopularPostsProps) {
           <h2 className="font-headline2-heading">칼럼</h2>
           <Link
             href={PUBLIC.BOARD.LIST}
-            className="font-label-normal text-text-sub2"
+            className="font-label-normal text-text-sub2 min-h-touch-min inline-flex items-center"
           >
             더보기 →
           </Link>

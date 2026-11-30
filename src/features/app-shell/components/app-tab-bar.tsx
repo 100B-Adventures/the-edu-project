@@ -34,7 +34,7 @@ export const AppTabBar = ({
             href={item.href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'min-h-odok-tabbar-height gap-inline-gap-xs text-ui-compact flex flex-1 flex-col items-center justify-center font-bold transition-colors duration-100 active:opacity-90',
+              'gap-inline-gap-xs text-ui-compact flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center font-bold transition-colors duration-100 active:opacity-90',
               active ? 'text-orange-9' : 'text-gray-8'
             )}
           >
@@ -42,7 +42,9 @@ export const AppTabBar = ({
               name={item.icon}
               className="size-5"
             />
-            {item.tabLabel ?? item.label}
+            <span className="whitespace-nowrap">
+              {item.tabLabel ?? item.label}
+            </span>
           </Link>
         );
       })}

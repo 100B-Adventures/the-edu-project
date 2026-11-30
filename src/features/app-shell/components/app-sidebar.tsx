@@ -45,7 +45,7 @@ export const AppSidebar = ({
               href={item.href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'min-h-touch-min gap-content-gap rounded-row font-body2-heading flex items-center px-3 transition-colors duration-100',
+                'min-h-touch-min gap-content-gap rounded-card font-body2-heading flex items-center px-3 transition-colors duration-100',
                 active
                   ? 'bg-orange-1 text-orange-9'
                   : 'text-gray-9 hover:bg-gray-1'

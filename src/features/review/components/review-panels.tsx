@@ -10,6 +10,7 @@ import {
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { Skeleton } from '@/shared/components/loading';
 import { Button, EmptyState } from '@/shared/components/ui';
+import { PageTitle } from '@/shared/components/ui/page-title';
 import { cn } from '@/shared/lib';
 
 import { useReviewCardsQuery } from '../hooks/use-review';
@@ -38,12 +39,12 @@ export const LevelBar = ({ overview }: { overview: ReviewOverview }) => {
       aria-label="레벨"
       className="flex flex-wrap items-center gap-x-5 gap-y-3 lg:flex-nowrap"
     >
-      <h1 className="font-headline1-heading text-text-main shrink-0">
+      <PageTitle
+        className="shrink-0"
+        sub={`회독 ${overview.reviewDay}일째`}
+      >
         N회독
-        <span className="font-label-normal text-text-sub1 ml-2.5">
-          회독 {overview.reviewDay}일째
-        </span>
-      </h1>
+      </PageTitle>
       <div className="order-last w-full min-w-0 lg:order-none lg:w-auto lg:flex-1">
         <div className="font-body2-heading text-text-main flex justify-between">
           <span>

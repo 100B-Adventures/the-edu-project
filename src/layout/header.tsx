@@ -270,7 +270,7 @@ export const Header = () => {
             </DropdownMenu>
 
             {session?.role && (
-              <div className="text-gray-white desktop:flex hidden items-center rounded-[40px] border px-2 py-[2px] text-[12px] font-[400px]">
+              <div className="text-gray-white desktop:flex rounded-pill font-caption-normal hidden shrink-0 items-center border px-2 py-0.5 whitespace-nowrap">
                 {ROLE_META_MAP[session.role]?.label}
               </div>
             )}

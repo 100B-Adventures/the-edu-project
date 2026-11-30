@@ -14,7 +14,7 @@ export const Footer = () => {
           <Link
             href={PUBLIC.CORE.INDEX}
             aria-label="디에듀 홈으로 이동"
-            className="max-tablet:min-h-touch-min max-tablet:inline-flex max-tablet:items-center"
+            className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center"
           >
             <Image
               src="/logo.svg"

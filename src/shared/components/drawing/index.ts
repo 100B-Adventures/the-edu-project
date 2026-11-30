@@ -1,6 +1,12 @@
 export { DrawingCanvas } from './ui/drawing-canvas';
 export { DrawingPanel } from './ui/drawing-panel';
-export { SolutionDrawingPad } from './ui/solution-drawing-pad';
+export {
+  PAD_COLORS,
+  PEN_SIZES,
+  SolutionDrawingPad,
+  usePadControls,
+  type PadControls,
+} from './ui/solution-drawing-pad';
 export { DrawingToolbar } from './ui/drawing-toolbar';
 export { exportPdf } from './utils/export-pdf';
 export {

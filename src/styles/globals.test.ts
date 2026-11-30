@@ -67,7 +67,7 @@ describe('폰 사용성 토큰 계약', () => {
     expect(css).toMatch(/--text-xs:\s*var\(--type-caption-size\)\s*;/);
   });
 
-  it('MOB-TYPE-02 768px 이상에서 기존 태블릿 글자값을 복원해 확대를 거절한다', () => {
+  it('MOB-TYPE-02 768px 이상에서 태블릿 글자값을 복원하되 글자 하한 13px 아래로는 내리지 않는다', () => {
     const tabletRule = topLevelRules(css).find(
       ({ prelude }) => prelude === '@media (min-width: 768px)'
     );
@@ -75,8 +75,8 @@ describe('폰 사용성 토큰 계약', () => {
     expect(tabletRule?.body).toMatch(/--type-display-1-size:\s*48px\s*;/);
     expect(tabletRule?.body).toMatch(/--type-title-size:\s*30px\s*;/);
     expect(tabletRule?.body).toMatch(/--type-label-size:\s*14px\s*;/);
-    expect(tabletRule?.body).toMatch(/--type-caption-size:\s*12px\s*;/);
-    expect(tabletRule?.body).toMatch(/--type-ui-compact-size:\s*10\.5px\s*;/);
+    expect(tabletRule?.body).toMatch(/--type-caption-size:\s*13px\s*;/);
+    expect(tabletRule?.body).toMatch(/--type-ui-compact-size:\s*13px\s*;/);
   });
 
   it('MOB-ACTION-01 누를 수 있는 공통 요소에 100ms 이내 눌림 반응을 제공한다', () => {

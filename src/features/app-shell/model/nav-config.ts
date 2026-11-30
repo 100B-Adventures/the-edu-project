@@ -141,7 +141,8 @@ export const buildShellNav = ({
           '이번 주 베스트',
           '/dashboard/teacher/best',
           'best',
-          /^\/dashboard\/teacher\/best\/?$/
+          /^\/dashboard\/teacher\/best\/?$/,
+          '베스트'
         )
       : null;
     const my = item(

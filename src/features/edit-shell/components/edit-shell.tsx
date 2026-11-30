@@ -5,8 +5,12 @@ import {
   type PointerEvent as ReactPointerEvent,
   useEffect,
   useReducer,
+  useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
+
+import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
 
@@ -33,6 +37,18 @@ const RESIZE_POSITION: Record<string, string> = {
   nw: 'left-0 top-0 -translate-x-1/2 -translate-y-1/2 cursor-nw-resize',
 };
 
+/**
+ * 창 내용이 사는 자리. 내용은 한 번 만든 host 에 포털로 그려 두고, 이 슬롯이 host 를 붙이고 뗀다.
+ * 창을 닫았다 열거나 붙였다 떼도 내용의 상태(AI 질문 대화 등)가 사라지지 않는다.
+ */
+const PanelSlot = ({ host }: { host: HTMLElement }) => (
+  <div
+    ref={(node) => {
+      if (node && host.parentElement !== node) node.appendChild(host);
+    }}
+  />
+);
+
 export const EditShell = ({
   children,
   challengeId,
@@ -42,7 +58,8 @@ export const EditShell = ({
   titleSlot,
   statusSlot,
 }: {
-  children: ReactNode;
+  /** 함수로 주면 지금 보기(view)를 받아 그린다(시험지형 덮어쓰기 등). */
+  children: ReactNode | ((view: EditViewMode) => ReactNode);
   challengeId?: number;
   extraPanels?: Array<{
     id: string;
@@ -96,6 +113,22 @@ export const EditShell = ({
     ...extraPanels,
   ];
   const panelById = new Map(panels.map((panel) => [panel.id, panel]));
+
+  // 한 번이라도 열린 창은 host 에 계속 그려 둔다(닫아도 상태 유지). 처음 열기 전에는 내용을 만들지 않는다.
+  const openedRef = useRef(new Set<string>());
+  const hostsRef = useRef(new Map<string, HTMLDivElement>());
+  for (const panelId of [...dock.docked, ...Object.keys(dock.floating)]) {
+    if (panelById.has(panelId)) openedRef.current.add(panelId);
+  }
+  const hostFor = (panelId: string) => {
+    let host = hostsRef.current.get(panelId);
+    if (!host) {
+      host = document.createElement('div');
+      host.className = 'h-full';
+      hostsRef.current.set(panelId, host);
+    }
+    return host;
+  };
 
   useEffect(() => {
     localStorage.setItem('odk.solve.view', view);
@@ -158,6 +191,14 @@ export const EditShell = ({
       data-testid="edit-shell-root"
     >
       <div className="gap-content-gap flex flex-wrap items-center">
+        <Link
+          href="/"
+          aria-label="오독공 홈"
+          data-testid="edit-shell-logo"
+          className="font-headline2-heading text-text-main min-h-touch-min inline-flex items-center"
+        >
+          오<span className="text-orange-9">독</span>공
+        </Link>
         {titleSlot}
         <div data-testid="edit-view-switch">
           <ViewModeSwitch
@@ -169,7 +210,9 @@ export const EditShell = ({
       </div>
       <div className="gap-content-gap flex min-w-0 items-start">
         <div className="gap-content-gap shell:grid-cols-[minmax(0,1fr)_20rem] grid min-w-0 flex-1">
-          <div className="min-w-0">{children}</div>
+          <div className="min-w-0">
+            {typeof children === 'function' ? children(view) : children}
+          </div>
           {dock.docked.some((panelId) => panelById.has(panelId)) && (
             <aside className="gap-content-gap flex min-h-96 flex-col">
               {dock.docked.map((panelId, index) => {
@@ -205,7 +248,7 @@ export const EditShell = ({
                         </Button>
                       </div>
                     )}
-                    {panel.content}
+                    <PanelSlot host={hostFor(panelId)} />
                   </section>
                 ) : null;
               })}
@@ -328,7 +371,7 @@ export const EditShell = ({
                   창 닫기
                 </Button>
               </div>
-              {panel.content}
+              <PanelSlot host={hostFor(panelId)} />
             </div>
             {!fullscreen &&
               ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map((direction) => (
@@ -351,6 +394,11 @@ export const EditShell = ({
           </section>
         );
       })}
+      {panels
+        .filter((panel) => openedRef.current.has(panel.id))
+        .map((panel) =>
+          createPortal(panel.content, hostFor(panel.id), panel.id)
+        )}
     </div>
   );
 };

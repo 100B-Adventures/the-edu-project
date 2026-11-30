@@ -155,9 +155,9 @@
     --type-display-2-size: 36px;
     --type-title-size: 30px;
     --type-label-size: 14px;
-    --type-caption-size: 12px;
-    --type-ui-compact-size: 10.5px;
-    --type-ui-choice-size: 11.5px;
+    --type-caption-size: 13px;
+    --type-ui-compact-size: 13px;
+    --type-ui-choice-size: 13px;
     --type-coach-size: 13.5px;
     --type-leading-display: 1.25;
     --type-leading-title: 1.25;
@@ -172,9 +172,15 @@
     --type-tracking-label: -0.015em;
     --component-control-lg: 50px;
     --component-control-xs: 40px;
-    --component-chip-min: 32px;
     --component-badge-min: 22px;
     --component-target-gap: 6px;
+  }
+}
+
+/* 누름 칩 최소 높이는 1024 미만 전부 모바일 규격 44px 이고, 데스크톱 폭에서만 32px 로 줄인다 */
+@media (min-width: 1024px) {
+  :root {
+    --component-chip-min: 32px;
   }
 }
 
@@ -532,6 +538,7 @@ body {
   --spacing-row-gap: 7px; /* 목록 행 사이 간격 */
   --spacing-content-gap: 8px; /* 타일·콘텐츠 묶음 */
   --spacing-grid-gap: 11px; /* 오늘의 문제·수업 카드 격자 */
+  --spacing-feed-best-card: 78%; /* 시안 .best .hx>*{width:78%} (legacy-v3.16.0:26902) */
   --spacing-column-gap: 16px; /* 2단 배치 열 간격 */
   --spacing-room-gap: 20px; /* 스터디룸 좌우 영역 */
   --spacing-empty-pad-x: 22px; /* 빈 상태 가로 여백 */
@@ -631,6 +638,9 @@ body {
   --breakpoint-tablet: 768px;
   --breakpoint-shell: 1024px;
   --breakpoint-desktop: 1200px;
+  /* 커뮤니티 피드 격자: 시안 legacy-v3.16.0 sz() 700 초과 3열, 앱 본문 폭 1000 초과(사이드바 260 포함 1261) 4열 */
+  --breakpoint-feed-m: 701px;
+  --breakpoint-feed-l: 1261px;
 
   /* 애니메이션 */
   --ease-out-quart: cubic-bezier(0.65, 0, 0.35, 1);

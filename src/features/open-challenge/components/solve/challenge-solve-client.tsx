@@ -10,11 +10,17 @@ import {
   useClaimGuestSessionMutation,
   usePublicInvitePreviewQuery,
 } from '@/features/social/hooks';
+import { useSubmittedSolutionNoteQuery } from '@/features/solution-note/hooks/use-solution-note';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { BackButton, Button, Dialog, Prompt } from '@/shared/components/ui';
-import { PUBLIC } from '@/shared/constants';
+import { PageTitle } from '@/shared/components/ui/page-title';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { trackOcStart, trackOcSubmit } from '@/shared/lib/analytics';
+import {
+  isMvpHShellEnabled,
+  isMvpHSliceEnabled,
+} from '@/shared/lib/mvp-h-slice';
 import {
   Bot,
   ChevronDown,
@@ -114,6 +120,8 @@ export const ChallengeSolveClient = ({
   const [isQuestionOpen, setIsQuestionOpen] = useState(true);
   const [isInviteContextOpen, setIsInviteContextOpen] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  // 풀이노트에 붙일 종이 풀이 사진(이미 올린 것의 mediaId)
+  const [paperMediaIds, setPaperMediaIds] = useState<string[]>([]);
   const { handoff, consentDialog } = useSolutionNoteHandoff();
   // 제출 전체(채점, 동의, 손필기 업로드, 풀이노트 생성)가 끝날 때까지 두 번째 제출을 막는다.
   const submittingRef = useRef(false);
@@ -164,6 +172,14 @@ export const ChallengeSolveClient = ({
     challengeId,
     { enabled: isLoggedIn }
   );
+  // AC-70g: 이미 제출한 문제에 다시 들어오면 새 풀이를 만들지 않고 풀이노트로 보낸다.
+  // 시험 응시 중인 문제는 해설이 보이면 안 되므로 보내지 않는다.
+  const isExamChallenge = challenge?.examRoundCode != null;
+  const submittedNote = useSubmittedSolutionNoteQuery(
+    Number(challengeId),
+    isLoggedIn && isMvpHSliceEnabled() && !hasGuestSession && !isExamChallenge
+  );
+  const submittedNoteId = isExamChallenge ? null : submittedNote.noteId;
   const startAttemptMutation = useStartChallengeAttemptMutation();
   const submitAnswerMutation = useSubmitChallengeAnswerMutation(challengeId);
   const guestGradeMutation = useGuestGradeChallengeMutation(challengeId);
@@ -209,6 +225,12 @@ export const ChallengeSolveClient = ({
     startAttemptPromiseRef.current = pending;
     return pending;
   }, [challengeId, startAttemptMutation]);
+
+  useEffect(() => {
+    if (submittedNoteId !== null) {
+      router.replace(PRIVATE.DASHBOARD.SOLUTION_NOTE(submittedNoteId));
+    }
+  }, [router, submittedNoteId]);
 
   // AI 코치 패널 폭 — 마지막으로 쓰던 값을 기억한다(브라우저별 저장).
   useEffect(() => {
@@ -417,6 +439,7 @@ export const ChallengeSolveClient = ({
         attemptId,
         strokes: drawingStrokes,
         elapsedSeconds: Math.round((Date.now() - mountTimeRef.current) / 1000),
+        mediaIds: paperMediaIds,
         shareDrawing,
       });
       if (outcome.kind === 'navigated') return;
@@ -477,7 +500,13 @@ export const ChallengeSolveClient = ({
     setAiSessionId(null);
   };
 
-  if (isChallengeLoading) return <ChallengeSolveSkeleton />;
+  if (
+    isChallengeLoading ||
+    submittedNote.isChecking ||
+    submittedNoteId !== null
+  ) {
+    return <ChallengeSolveSkeleton />;
+  }
 
   if (isChallengeError || !challenge) {
     return (
@@ -585,8 +614,9 @@ export const ChallengeSolveClient = ({
               <Dialog.Title className="text-text-main text-base font-bold">
                 AI 힌트
               </Dialog.Title>
-              <button
+              <Button
                 type="button"
+                variant="unstyled"
                 onClick={() => setIsMobileAiOpen(false)}
                 className="hover:bg-gray-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full"
                 aria-label="AI 힌트 닫기"
@@ -595,7 +625,7 @@ export const ChallengeSolveClient = ({
                   size={18}
                   className="text-gray-7"
                 />
-              </button>
+              </Button>
             </div>
           </Dialog.Header>
           <Dialog.Body>
@@ -734,7 +764,13 @@ export const ChallengeSolveClient = ({
           isSubmitting={isSubmitting}
           onSubmit={handleSubmit}
           onStrokesChange={setDrawingStrokes}
+          onPaperMediaIdsChange={setPaperMediaIds}
           aiCoach={<AiCoachPanel {...aiCoachPanelProps} />}
+          attemptId={aiAttemptId}
+          ensureAttempt={ensureAttempt}
+          onSolutionViewed={() => {
+            solutionViewedRef.current = true;
+          }}
           historyCount={
             hasChallengeHistory
               ? (challengeHistory?.attempts.length ?? 0) +
@@ -864,6 +900,15 @@ export const ChallengeSolveClient = ({
               />
             )}
           </div>
+
+          {isMvpHShellEnabled() && (
+            <PageTitle
+              className={cn('mb-3', isFocusMode && 'max-lg:hidden')}
+              sub={challenge.topic}
+            >
+              문제 풀이
+            </PageTitle>
+          )}
 
           <div
             className={cn(
