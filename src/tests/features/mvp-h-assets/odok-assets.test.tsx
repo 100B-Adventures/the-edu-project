@@ -1,3 +1,65 @@
+import { OdokgongHome } from '@/features/home/components/odokgong-home/odokgong-home';
+import {
+  CheckoutPage,
+  PayDonePage,
+} from '@/features/mvp-h-slice3/components/checkout-pages';
+import { EbookLibraryPage } from '@/features/mvp-h-slice3/components/library-program-pages';
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { renderWithProviders } from '@/tests/utils';
+import { screen, waitFor } from '@testing-library/react';
+import { existsSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  caps: { levelTest: true, declarations: false, bestNotes: false },
+  searchQuery: '',
+  status: 'authenticated' as 'authenticated' | 'unauthenticated',
+  feed: vi.fn(),
+  confirmOrder: vi.fn(),
+  program: vi.fn(),
+  library: vi.fn(),
+  publicLibrary: vi.fn(),
+  getCourseProducts: vi.fn(),
+}));
+
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useSearchParams: () => new URLSearchParams(mocks.searchQuery),
+}));
+vi.mock('@/features/app-shell/model/shell-capabilities', () => ({
+  SHELL_CAPABILITIES: mocks.caps,
+}));
+vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
+  useResumeQuery: () => ({ data: null }),
+}));
+vi.mock('@/features/community/column/hooks/use-column-list', () => ({
+  useColumnList: () => ({
+    data: { content: [] },
+    isLoading: false,
+    isError: false,
+  }),
+}));
+vi.mock('next/script', () => ({ default: () => null }));
+vi.mock('@/providers/session/session-context', () => ({
+  useSession: () => ({ member: null, status: mocks.status }),
+}));
+vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
+  slice3Repository: {
+    feed: mocks.feed,
+    confirmOrder: mocks.confirmOrder,
+    program: mocks.program,
+    library: mocks.library,
+    publicLibrary: mocks.publicLibrary,
+  },
+}));
+vi.mock('@/entities/course', () => ({
+  repository: { getCourseProducts: mocks.getCourseProducts },
+}));
+vi.mock('@/features/mvp-h-program/components/program-learning-actions', () => ({
+  ProgramLearningActions: () => null,
+}));
+
 const PUBLIC_DIR = resolve(__dirname, '../../../../public');
 const srcOf = (el: HTMLElement) => el.getAttribute('src') ?? '';
 const allPaths = [
