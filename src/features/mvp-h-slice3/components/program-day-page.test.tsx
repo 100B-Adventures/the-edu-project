@@ -18,15 +18,12 @@ vi.mock('../api/slice3.repository', () => ({
   slice3Repository: mocks,
 }));
 
-vi.mock(
-  '@/features/mvp-h-program/api/program-day-learning.repository',
-  () => ({
-    programDayLearningRepository: {
-      getLearningContext: mocks.getLearningContext,
-      getLearningTarget: mocks.getLearningTarget,
-    },
-  })
-);
+vi.mock('@/features/mvp-h-program/api/program-day-learning.repository', () => ({
+  programDayLearningRepository: {
+    getLearningContext: mocks.getLearningContext,
+    getLearningTarget: mocks.getLearningTarget,
+  },
+}));
 
 describe('MVP-H 조각 3 58일 진행일', () => {
   beforeEach(() => {
@@ -151,19 +148,35 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     expect(mocks.submitProgramDay).not.toHaveBeenCalled();
   });
 
-  test('T-P58-3 지나간 날만 버퍼 쿠폰으로 열고 미래 날짜는 잠근다', async () => {
+  test('T-P58-3 지나간 날만 버퍼 쿠폰으로 열고 미래 날짜는 잠근다(시안 날 카드: 못 함 → 쿠폰 쓰고 다시 하기)', async () => {
     renderWithProviders(<ProgramPathPage />);
 
-    expect(await screen.findByText('메우는 날')).toBeVisible();
-    expect(screen.getAllByText('시작 전').length).toBeGreaterThan(0);
+    const missed = await screen.findByRole('button', {
+      name: '17일차 17일차 못 함',
+    });
+    expect(screen.getByTestId('p58-node-17')).toHaveAttribute(
+      'data-state',
+      'miss'
+    );
+    fireEvent.click(missed);
     expect(
-      screen.getByRole('button', { name: '버퍼 쿠폰으로 열기' })
+      screen.getByRole('button', { name: '쿠폰 쓰고 다시 하기' })
     ).toBeEnabled();
-    expect(screen.getByRole('button', { name: '시작 전' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: '버퍼 쿠폰으로 열기' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: '쿠폰 쓰고 다시 하기' })
+    );
     await waitFor(() =>
       expect(mocks.useBufferCoupon).toHaveBeenCalledWith(7, '2026-11-17')
     );
+
+    fireEvent.click(screen.getByRole('button', { name: '23일차 23일차' }));
+    expect(screen.getByTestId('p58-node-23')).toHaveAttribute(
+      'data-state',
+      'future'
+    );
+    expect(
+      screen.getByRole('button', { name: '11/23에 열려요' })
+    ).toBeDisabled();
   });
 
   test('T-P58-1 과제 키별 자동 집계 상태를 화면에 보인다', async () => {
@@ -194,8 +207,9 @@ describe('MVP-H 조각 3 58일 진행일', () => {
 
     renderWithProviders(<ProgramDayPage dayNo={17} />);
 
-    expect(await screen.findByRole('link', { name: '영상 이어 보기' }))
-      .toHaveAttribute('href', '/courses/9/learn?lesson=170');
+    expect(
+      await screen.findByRole('link', { name: '영상 이어 보기' })
+    ).toHaveAttribute('href', '/courses/9/learn?lesson=170');
     expect(
       screen.getByRole('link', { name: '과제 제출·피드백 확인' })
     ).toHaveAttribute('href', '/study-rooms/31/homework');
@@ -245,9 +259,12 @@ describe('MVP-H 조각 3 58일 진행일', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '영상 다시 연결' }));
 
-    await waitFor(() => expect(mocks.getLearningTarget).toHaveBeenCalledTimes(2));
-    expect(await screen.findByRole('link', { name: '영상 이어 보기' }))
-      .toHaveAttribute('href', '/courses/9/learn?lesson=170');
+    await waitFor(() =>
+      expect(mocks.getLearningTarget).toHaveBeenCalledTimes(2)
+    );
+    expect(
+      await screen.findByRole('link', { name: '영상 이어 보기' })
+    ).toHaveAttribute('href', '/courses/9/learn?lesson=170');
     expect(
       screen.getByRole('link', { name: '과제 제출·피드백 확인' })
     ).toHaveAttribute('href', '/study-rooms/31/homework');

@@ -1,0 +1,147 @@
+import Link from 'next/link';
+
+import { Button } from '@/shared/components/ui/button';
+import { cn } from '@/shared/lib';
+
+import { formatMonthDay, nodeState } from '../../model/program-progress';
+import type { Program, ProgramDay } from '../../model/types';
+
+const ASSIGNMENT_LABEL = {
+  LESSON: '오늘 영상',
+  CHALLENGE: '오늘 문제',
+  NOTE: '오늘 풀이 기록',
+} as const;
+
+type ProgramDayCardProps = {
+  day: ProgramDay;
+  program: Program;
+  /** 1023 이하에서 아래 시트로 뜬 상태. 1024 이상에서는 항상 오른쪽 칸에 있다. */
+  sheetOpen: boolean;
+  onClose: () => void;
+  onCouponUse: (date: string | null) => void;
+};
+
+/** 선택한 날 카드: 영상 칸 + 할 일 줄 + 쿠폰·열림 행동(시안 .day). 날 화면(p58.day)으로는 경로만 건다. */
+export const ProgramDayCard = ({
+  day,
+  program,
+  sheetOpen,
+  onClose,
+  onCouponUse,
+}: ProgramDayCardProps) => {
+  const state = nodeState(day, program.currentDay);
+  const reachable = state === 'done' || state === 'today';
+  const hasLesson = day.assignments.some((item) => item.type === 'LESSON');
+  const dayHref = `/dashboard/student/program/days/${day.dayNo}`;
+  const doneCount = day.assignments.filter(
+    (item) => item.status === 'DONE'
+  ).length;
+  return (
+    <>
+      {sheetOpen && (
+        <Button
+          variant="unstyled"
+          aria-label="날 카드 닫기"
+          onClick={onClose}
+          className="shell:hidden fixed inset-0 z-(--z-layer-disclosure) bg-black/40"
+        />
+      )}
+      <section
+        aria-label={`${day.dayNo}일차 카드`}
+        aria-live="polite"
+        data-testid="p58-day-card"
+        className={cn(
+          'border-gray-3 rounded-card overflow-hidden border bg-white',
+          sheetOpen
+            ? 'max-h-screen-content max-shell:fixed max-shell:inset-x-0 max-shell:bottom-0 max-shell:z-(--z-layer-dialog) max-shell:overflow-auto max-shell:rounded-b-none'
+            : 'max-shell:hidden'
+        )}
+      >
+        <div className="bg-gray-12 relative flex aspect-video items-center justify-center">
+          <span className="font-caption-heading text-gray-white absolute right-3 bottom-2 rounded bg-black/55 px-2">
+            {hasLesson ? '개념 영상' : '영상 없음 · 백지에 한 주 쓰기'}
+          </span>
+        </div>
+        <div className="p-card-pad gap-content-gap flex flex-col">
+          <p className="gap-content-gap flex items-baseline">
+            <b className="font-headline2-heading text-orange-10">
+              {day.dayNo}일차
+            </b>
+            <span className="font-caption-heading text-gray-9">
+              {state === 'today' ? '오늘' : formatMonthDay(day.date)}
+            </span>
+          </p>
+          <h3 className="font-headline2-heading text-text-main text-heading-wrap">
+            {day.title}
+          </h3>
+          <p className="font-caption-heading text-gray-12">
+            {day.dayNo}일차 할 일 · {doneCount}/{day.assignments.length}
+          </p>
+          <ul className="gap-content-gap flex flex-col">
+            {day.assignments.map((item) => (
+              <li
+                key={item.assignmentKey}
+                data-state={item.status === 'DONE' ? 'on' : 'todo'}
+              >
+                {reachable ? (
+                  <Link
+                    href={dayHref}
+                    className="border-gray-3 rounded-card min-h-touch-min gap-grid-gap px-card-pad font-body2-heading flex items-center border"
+                  >
+                    <span aria-hidden>
+                      {item.status === 'DONE' ? '✓' : '·'}
+                    </span>
+                    <span
+                      className={cn(
+                        'text-text-main',
+                        item.status === 'DONE' && 'text-gray-9 line-through'
+                      )}
+                    >
+                      {ASSIGNMENT_LABEL[item.type]}
+                    </span>
+                  </Link>
+                ) : (
+                  <span
+                    aria-disabled
+                    className="border-gray-3 rounded-card min-h-touch-min gap-grid-gap px-card-pad font-body2-heading text-gray-9 flex items-center border opacity-60"
+                  >
+                    {ASSIGNMENT_LABEL[item.type]}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {state === 'miss' && (
+            <Button
+              onClick={() => onCouponUse(day.date)}
+              disabled={!program.bufferCoupons}
+              className="w-full"
+            >
+              쿠폰 쓰고 다시 하기
+            </Button>
+          )}
+          {state === 'future' && (
+            <Button
+              variant="outlined"
+              disabled
+              className="w-full"
+            >
+              {formatMonthDay(day.date)
+                ? `${formatMonthDay(day.date)}에 열려요`
+                : '시작 전'}
+            </Button>
+          )}
+          {reachable && (
+            <Button
+              asChild
+              variant="secondary"
+              className="w-full"
+            >
+              <Link href={dayHref}>하루 열기</Link>
+            </Button>
+          )}
+        </div>
+      </section>
+    </>
+  );
+};

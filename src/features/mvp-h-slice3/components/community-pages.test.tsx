@@ -406,7 +406,9 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     expect(
       await screen.findByRole('img', { name: '등차수열 가림 사본' })
     ).toHaveAttribute('src', 'https://public.example/redacted-91');
-    expect(screen.getByRole('region', { name: '공개 노트 댓글' })).toBeVisible();
+    expect(
+      screen.getByRole('region', { name: '공개 노트 댓글' })
+    ).toBeVisible();
     expect(mocks.commentPublicNoteIds).toEqual([91]);
     view.unmount();
 

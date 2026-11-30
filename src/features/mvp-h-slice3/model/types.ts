@@ -108,6 +108,10 @@ export type ProgramDay = {
   date: string | null;
   assignments: ProgramAssignment[];
   done: boolean;
+  /** 그 주 마지막 제출일의 필기 사진(백엔드 additive, 3.0.7 §19.26 G-1). 응답에 없으면 undefined. */
+  notePhoto?: { url: string; alt?: string | null } | null;
+  /** 백지 다시 풀기 현황(additive, G-2). target 0 이면 그날은 줄이 없다. */
+  blankRetry?: { done: number; target: number } | null;
 };
 
 export type FeedItem = {

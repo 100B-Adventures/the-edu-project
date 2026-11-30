@@ -15,14 +15,6 @@ import { slice3Repository } from '../api/slice3.repository';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
 import { Slice3Page, Slice3Status } from './slice3-layout';
 
-const PROGRAM_DAY_LABEL: Record<string, string> = {
-  LOCKED: '시작 전',
-  OPEN: '오늘',
-  MISSED: '메우는 날',
-  SUBMITTED: '제출 완료',
-  COMPLETED: '완료',
-};
-
 const SanitizedChapterBody = ({ bodyHtml }: { bodyHtml: string }) => {
   const [safeHtml, setSafeHtml] = useState('');
   useEffect(() => {
@@ -130,110 +122,7 @@ export const EbookLibraryPage = () => {
   );
 };
 
-export const ProgramPathPage = () => {
-  const loadProgram = useCallback(() => slice3Repository.program(), []);
-  const loadDays = useCallback(() => slice3Repository.programDays(), []);
-  const program = useSlice3Resource(loadProgram);
-  const days = useSlice3Resource(loadDays);
-  const [couponError, setCouponError] = useState('');
-  const handleCouponUse = async (forDate: string | null) => {
-    const coupon = program.data?.coupons[0];
-    if (!coupon || !forDate) {
-      setCouponError('사용할 수 있는 쿠폰이나 날짜가 없어요.');
-      return;
-    }
-    setCouponError('');
-    try {
-      await slice3Repository.useBufferCoupon(coupon.id, forDate);
-      await Promise.all([program.reload(), days.reload()]);
-    } catch {
-      setCouponError(
-        '버퍼 쿠폰을 사용하지 못했어요. 남은 쿠폰과 진행일을 확인해 주세요.'
-      );
-      await Promise.all([program.reload(), days.reload()]);
-    }
-  };
-  return (
-    <Slice3Page
-      eyebrow="58일 프로그램"
-      title={program.data?.courseTitle ?? '오늘 할 하루를 준비하고 있어요'}
-      description="못 한 날은 실패가 아니라 조정할 날이에요. 버퍼 쿠폰으로 흐름을 이어 가세요."
-    >
-      {program.loading || days.loading ? (
-        <Slice3Status
-          title="진행표를 불러오는 중이에요"
-          description="결제와 등록 상태를 확인하고 있어요."
-        />
-      ) : program.error || days.error || !program.data ? (
-        <Slice3Status
-          title="진행 중인 프로그램이 없어요"
-          description="등록이 확인되면 58일 진행표가 열려요."
-        />
-      ) : (
-        <>
-          <div className="gap-content-gap flex flex-wrap">
-            <span className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading px-4 py-2">
-              {program.data.currentDay === 0
-                ? '선생님 확인 뒤 시작해요'
-                : `현재 ${program.data.currentDay}일차`}
-            </span>
-            <span className="bg-gray-1 text-gray-9 rounded-pill font-caption-heading px-4 py-2">
-              버퍼 쿠폰 {program.data.bufferCoupons}장
-            </span>
-          </div>
-          <div className="gap-grid-gap grid sm:grid-cols-2 lg:grid-cols-4">
-            {days.data?.map((day) => (
-              <Card key={day.dayNo}>
-                <Card.Header>
-                  <div>
-                    <Card.Title>{day.title}</Card.Title>
-                    <Card.Description>
-                      {PROGRAM_DAY_LABEL[day.status] ?? day.status}
-                    </Card.Description>
-                  </div>
-                </Card.Header>
-                <Card.Footer>
-                  {day.status === 'MISSED' ? (
-                    <Button
-                      variant="outlined"
-                      disabled={!program.data?.bufferCoupons}
-                      onClick={() => void handleCouponUse(day.date)}
-                    >
-                      버퍼 쿠폰으로 열기
-                    </Button>
-                  ) : day.status === 'LOCKED' ? (
-                    <Button
-                      variant="outlined"
-                      disabled
-                    >
-                      시작 전
-                    </Button>
-                  ) : (
-                    <Button
-                      asChild
-                      variant="secondary"
-                    >
-                      <Link
-                        href={`/dashboard/student/program/days/${day.dayNo}`}
-                      >
-                        하루 열기
-                      </Link>
-                    </Button>
-                  )}
-                </Card.Footer>
-              </Card>
-            ))}
-          </div>
-          {couponError && (
-            <p className="font-body2-heading text-system-warning">
-              {couponError}
-            </p>
-          )}
-        </>
-      )}
-    </Slice3Page>
-  );
-};
+export { ProgramPathPage } from './program/program-page';
 
 export const EbookChapterPage = ({
   ebookId,
