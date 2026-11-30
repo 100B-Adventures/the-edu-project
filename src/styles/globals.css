@@ -155,9 +155,9 @@
     --type-display-2-size: 36px;
     --type-title-size: 30px;
     --type-label-size: 14px;
-    --type-caption-size: 12px;
-    --type-ui-compact-size: 10.5px;
-    --type-ui-choice-size: 11.5px;
+    --type-caption-size: 13px;
+    --type-ui-compact-size: 13px;
+    --type-ui-choice-size: 13px;
     --type-coach-size: 13.5px;
     --type-leading-display: 1.25;
     --type-leading-title: 1.25;
@@ -172,9 +172,15 @@
     --type-tracking-label: -0.015em;
     --component-control-lg: 50px;
     --component-control-xs: 40px;
-    --component-chip-min: 32px;
     --component-badge-min: 22px;
     --component-target-gap: 6px;
+  }
+}
+
+/* 누름 칩 최소 높이는 1024 미만 전부 모바일 규격 44px 이고, 데스크톱 폭에서만 32px 로 줄인다 */
+@media (min-width: 1024px) {
+  :root {
+    --component-chip-min: 32px;
   }
 }
 

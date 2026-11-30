@@ -10,11 +10,17 @@ import {
   useClaimGuestSessionMutation,
   usePublicInvitePreviewQuery,
 } from '@/features/social/hooks';
+import { useSubmittedSolutionNoteQuery } from '@/features/solution-note/hooks/use-solution-note';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { BackButton, Button, Dialog, Prompt } from '@/shared/components/ui';
-import { PUBLIC } from '@/shared/constants';
+import { PageTitle } from '@/shared/components/ui/page-title';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { trackOcStart, trackOcSubmit } from '@/shared/lib/analytics';
+import {
+  isMvpHShellEnabled,
+  isMvpHSliceEnabled,
+} from '@/shared/lib/mvp-h-slice';
 import {
   Bot,
   ChevronDown,
@@ -166,6 +172,14 @@ export const ChallengeSolveClient = ({
     challengeId,
     { enabled: isLoggedIn }
   );
+  // AC-70g: 이미 제출한 문제에 다시 들어오면 새 풀이를 만들지 않고 풀이노트로 보낸다.
+  // 시험 응시 중인 문제는 해설이 보이면 안 되므로 보내지 않는다.
+  const isExamChallenge = challenge?.examRoundCode != null;
+  const submittedNote = useSubmittedSolutionNoteQuery(
+    Number(challengeId),
+    isLoggedIn && isMvpHSliceEnabled() && !hasGuestSession && !isExamChallenge
+  );
+  const submittedNoteId = isExamChallenge ? null : submittedNote.noteId;
   const startAttemptMutation = useStartChallengeAttemptMutation();
   const submitAnswerMutation = useSubmitChallengeAnswerMutation(challengeId);
   const guestGradeMutation = useGuestGradeChallengeMutation(challengeId);
@@ -211,6 +225,12 @@ export const ChallengeSolveClient = ({
     startAttemptPromiseRef.current = pending;
     return pending;
   }, [challengeId, startAttemptMutation]);
+
+  useEffect(() => {
+    if (submittedNoteId !== null) {
+      router.replace(PRIVATE.DASHBOARD.SOLUTION_NOTE(submittedNoteId));
+    }
+  }, [router, submittedNoteId]);
 
   // AI 코치 패널 폭 — 마지막으로 쓰던 값을 기억한다(브라우저별 저장).
   useEffect(() => {
@@ -480,7 +500,13 @@ export const ChallengeSolveClient = ({
     setAiSessionId(null);
   };
 
-  if (isChallengeLoading) return <ChallengeSolveSkeleton />;
+  if (
+    isChallengeLoading ||
+    submittedNote.isChecking ||
+    submittedNoteId !== null
+  ) {
+    return <ChallengeSolveSkeleton />;
+  }
 
   if (isChallengeError || !challenge) {
     return (
@@ -873,6 +899,15 @@ export const ChallengeSolveClient = ({
               />
             )}
           </div>
+
+          {isMvpHShellEnabled() && (
+            <PageTitle
+              className={cn('mb-3', isFocusMode && 'max-lg:hidden')}
+              sub={challenge.topic}
+            >
+              문제 풀이
+            </PageTitle>
+          )}
 
           <div
             className={cn(

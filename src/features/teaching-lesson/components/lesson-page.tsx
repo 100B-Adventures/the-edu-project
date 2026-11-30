@@ -14,6 +14,7 @@ import {
   Input,
   showBottomToast,
 } from '@/shared/components/ui';
+import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { useRole } from '@/shared/hooks/use-role';
 import { getApiError } from '@/shared/lib';
@@ -305,7 +306,7 @@ export const LessonPage = ({ studyRoomId }: LessonPageProps) => {
         <TeacherLesson studyRoomId={studyRoomId} />
       ) : (
         <>
-          <h1 className="font-headline1-heading text-text-main">1:1 수업</h1>
+          <PageTitle>1:1 수업</PageTitle>
           <StudentLesson studyRoomId={studyRoomId} />
         </>
       )}
