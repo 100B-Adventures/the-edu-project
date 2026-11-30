@@ -138,7 +138,8 @@ async function probeChallengeAnswer(page: Page, challengeId: number) {
 
 test.describe('MVP-G v2.0 원격 릴리즈 게이트', () => {
   test('health와 401 문구 비노출을 관찰한다', async ({ page }) => {
-    const apiBase = process.env.E2E_API_BASE_URL ?? 'https://apidev.hongong.today';
+    const apiBase =
+      process.env.E2E_API_BASE_URL ?? 'https://apidev.hongong.today';
     const response = await page.request.get(
       `${apiBase}/api/admin/actuator/health`
     );
@@ -471,15 +472,15 @@ test.describe('MVP-G v2.0 원격 릴리즈 게이트', () => {
       `/api/v1/teacher/inbox/wrong-answers/${examWrong!.id}/comments`,
       { comment }
     );
-    await student.page.goto('/dashboard/student/wrong-answers');
+    // mvp-h 조각 1 이후 오답 창고는 오늘 큐의 한 문제만 보인다(전체 카드 목록 없음).
+    // 이 오답이 오늘 큐에 오른다는 보장이 없으므로 그 오답의 회독 화면을 직접 연다.
+    await student.page.goto(
+      `/dashboard/student/wrong-answers/${examWrong!.id}`
+    );
     await expect(
-      student.page.getByTestId(`wrong-answer-card-${examWrong!.id}`)
-    ).toBeVisible();
-    await student.page
-      .getByTestId(`wrong-answer-review-${examWrong!.id}`)
-      .click();
+      student.page.getByTestId('wrong-answer-teacher-comment')
+    ).toContainText(comment);
     await attachScreenshot(student.page, 'actual-r1-student-teacher-comment');
-    await expect(student.page.getByText(comment)).toBeVisible();
 
     const pin = await api<{ id: number }>(
       teacher.page,

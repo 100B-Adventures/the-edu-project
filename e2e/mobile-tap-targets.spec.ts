@@ -179,7 +179,10 @@ test('TC-MOBILE-TAP-44-001 390폭 대상 화면은 44px 미만 탭이 없고 중
 
   const browserErrors: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error') browserErrors.push(message.text());
+    // next dev 는 서버 쪽 Node 경고(DeprecationWarning)를 브라우저 콘솔 error 로 옮겨 찍는다. 화면 오류가 아니다.
+    if (message.type() !== 'error') return;
+    if (/DeprecationWarning/.test(message.text())) return;
+    browserErrors.push(message.text());
   });
   page.on('pageerror', (error) => browserErrors.push(error.message));
 
