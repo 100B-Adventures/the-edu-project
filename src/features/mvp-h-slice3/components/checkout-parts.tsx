@@ -1,0 +1,148 @@
+'use client';
+
+import type { CourseProduct } from '@/entities/course';
+import { planTypeLabel } from '@/features/course/lib/format';
+import { Card } from '@/shared/components/ui/card';
+
+const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
+
+export const PAY_METHODS = ['카카오페이', '토스페이', '카드'] as const;
+
+/** 위쪽 상품 카드: 지금 고른 상품의 이름과 가격. */
+export const CheckoutProductCard = ({
+  title,
+  product,
+}: {
+  title: string | null;
+  product: CourseProduct | undefined;
+}) => (
+  <Card data-testid="checkout-product">
+    <Card.Header className="mb-0 items-center">
+      <div
+        aria-hidden
+        data-testid="checkout-product-image"
+        className="bg-gray-1 rounded-card aspect-3/4 w-24 shrink-0"
+      />
+      <div className="mr-auto">
+        <Card.Title>
+          {title ?? (product ? planTypeLabel(product.planType) : '상품')}
+        </Card.Title>
+        {product && (
+          <Card.Description>
+            {planTypeLabel(product.planType)} · {won(product.price)}
+          </Card.Description>
+        )}
+      </div>
+    </Card.Header>
+  </Card>
+);
+
+/** 상품 고르기: 시안의 2칸 선택. 상품이 하나면 한 칸. */
+export const CheckoutProductChoice = ({
+  products,
+  productId,
+  onChange,
+}: {
+  products: CourseProduct[];
+  productId: number;
+  onChange: (id: number) => void;
+}) => (
+  <div
+    role="radiogroup"
+    aria-label="상품"
+    data-testid="checkout-choice"
+    className="gap-content-gap grid grid-cols-2"
+  >
+    {products.map((product) => (
+      <label
+        key={product.productId}
+        className="border-line-line2 rounded-card min-h-touch-min p-card-pad has-[:checked]:border-orange-10 flex cursor-pointer flex-col border bg-white"
+      >
+        <span className="font-body2-heading text-text-main">
+          {planTypeLabel(product.planType)}
+        </span>
+        <span className="font-caption-normal text-gray-9">
+          {won(product.price)}
+        </span>
+        <input
+          type="radio"
+          name="product"
+          className="sr-only"
+          checked={productId === product.productId}
+          onChange={() => onChange(product.productId)}
+        />
+      </label>
+    ))}
+  </div>
+);
+
+/** 할인 코드: 친구 링크로 들어온 코드가 있을 때만. 적용 여부와 금액은 서버가 확정한다. */
+export const CheckoutCodeBox = ({ code }: { code: string }) => (
+  <Card data-testid="checkout-code">
+    <Card.Title>할인 코드</Card.Title>
+    <p className="font-body2-heading text-text-main mt-content-gap border-line-line2 rounded-card p-card-pad border">
+      {code}
+    </p>
+    <p className="font-caption-normal text-gray-9 mt-content-gap">
+      친구 코드가 입력됐어요. 최종 적용 여부와 금액은 서버에서 확인해요.
+    </p>
+  </Card>
+);
+
+/** 결제 수단 3열. 선택은 화면 표시이고 결제창은 토스가 연다(요청 본문은 그대로). */
+export const CheckoutPayMethods = ({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (method: string) => void;
+}) => (
+  <Card data-testid="checkout-methods">
+    <Card.Title className="mb-grid-gap">결제 수단</Card.Title>
+    <div
+      role="radiogroup"
+      aria-label="결제 수단"
+      className="gap-content-gap grid grid-cols-3"
+    >
+      {PAY_METHODS.map((method) => (
+        <label
+          key={method}
+          className="border-line-line2 rounded-card min-h-control-md font-body2-heading text-text-main has-[:checked]:border-orange-10 has-[:checked]:text-orange-10 flex cursor-pointer items-center justify-center border"
+        >
+          {method}
+          <input
+            type="radio"
+            name="pay-method"
+            className="sr-only"
+            checked={value === method}
+            onChange={() => onChange(method)}
+          />
+        </label>
+      ))}
+    </div>
+  </Card>
+);
+
+/** 오류·확인 중 안내 카드(시안 E-CHK-1, E-CHK-2). */
+export const CheckoutNotice = ({
+  tone,
+  title,
+  description,
+}: {
+  tone: 'error' | 'wait';
+  title: string;
+  description: string;
+}) => (
+  <Card
+    data-testid={tone === 'error' ? 'checkout-error' : 'checkout-wait'}
+    role={tone === 'error' ? 'alert' : 'status'}
+    className={tone === 'error' ? 'border-system-warning' : 'bg-orange-1'}
+  >
+    <Card.Title
+      className={tone === 'error' ? 'text-system-warning' : 'text-text-main'}
+    >
+      {title}
+    </Card.Title>
+    <Card.Description>{description}</Card.Description>
+  </Card>
+);

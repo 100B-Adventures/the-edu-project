@@ -4,6 +4,52 @@
   --spacing-odok-topbar-height: 64px;
   --spacing-odok-topbar-height-mobile: 56px;
   --spacing-odok-tabbar-height: 64px;
+
+  /* 2단 틀(SplitLayout 비율 4종, FDD 3.0.7 §19.4). 수치 = 시안 v3.0.3 checkout·level·p58-path·declare. */
+  --spacing-odok-aside-wide: 340px; /* 결제 요약 */
+  --spacing-odok-aside-review-wide: 360px; /* 58일 진행 오른쪽 칸 */
+  --spacing-odok-rail-level: 200px; /* 레벨 테스트 단계 레일 */
+  --spacing-odok-split-gap: 24px; /* 결제 2단 사이 */
+  --spacing-odok-split-gap-path: 40px; /* 58일 진행 2단 사이 */
+  --spacing-odok-split-gap-rail: 48px; /* 레벨 테스트 레일과 본문 사이 */
+  --spacing-odok-aside-top: 88px; /* 결제 요약·58일 오른쪽 칸 고정 위치 */
+  --spacing-odok-rail-top: 96px; /* 레벨 단계 레일 고정 위치 */
+  --spacing-odok-page-x: 40px; /* 넓은 화면 좌우 안쪽 여백 */
+  --spacing-odok-pad-narrow-top: 28px;
+  --spacing-odok-pad-narrow-bottom: 96px;
+  --spacing-odok-pad-narrow-bottom-mobile: 120px;
+  --spacing-odok-pad-default-top: 40px;
+  --spacing-odok-pad-default-bottom: 72px;
+  --spacing-odok-pad-default-bottom-mobile: 40px;
+  --spacing-odok-pad-wide-top: 40px;
+  --spacing-odok-pad-wide-bottom: 64px;
+  --spacing-odok-pad-wide-top-mobile: 20px;
+  --spacing-odok-pad-wide-bottom-mobile: 32px;
+  --container-odok-narrow: 960px; /* 결제 */
+  --container-odok-wide-page: 1180px; /* t.tbest 같은 넓은 2단 */
+  --container-odok-path: 1280px; /* 58일 진행 */
+  --spacing-odok-note-card: 150px; /* 주 카드 노트 사진(≥1280) */
+  --spacing-odok-note-card-mobile: 88px;
+  --spacing-odok-week-min: 170px;
+  --spacing-odok-week-min-wide: 210px;
+  --spacing-odok-week-pad-bottom: 30px;
+}
+
+/* SplitLayout 비율. 활성 폭은 모두 shell(1024). 1023 이하는 1열. */
+@utility grid-split-aside-340 {
+  grid-template-columns: minmax(0, 1fr) var(--spacing-odok-aside-wide);
+}
+
+@utility grid-split-aside-360 {
+  grid-template-columns: minmax(0, 1fr) var(--spacing-odok-aside-review-wide);
+}
+
+@utility grid-split-declare {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+}
+
+@utility grid-split-rail-200 {
+  grid-template-columns: var(--spacing-odok-rail-level) minmax(0, 1fr);
 }
 
 /* 새 앱 틀은 자기 상단 바가 있어 전역 헤더를 모든 폭에서 숨긴다. */
@@ -13,4 +59,78 @@ body:has([data-odok-shell]) [data-global-header] {
 
 body:has([data-odok-shell]) [data-root-content] {
   margin-top: 0;
+}
+
+/* Slice3Page 안쪽 여백. 시안 v3.0.3 checkout(좁은 폭)·level(기본 폭)·p58-path(넓은 폭)의 padding. */
+@utility odok-page-pad-narrow {
+  padding: var(--spacing-section-gap) var(--spacing-section-gap)
+    var(--spacing-odok-pad-narrow-bottom-mobile);
+  @media (min-width: 1024px) {
+    padding: var(--spacing-odok-pad-narrow-top) var(--spacing-odok-page-x)
+      var(--spacing-odok-pad-narrow-bottom);
+  }
+}
+
+@utility odok-page-pad-rail {
+  padding: var(--spacing-section-gap) var(--spacing-section-gap)
+    var(--spacing-odok-pad-default-bottom-mobile);
+  @media (min-width: 1024px) {
+    padding: var(--spacing-odok-pad-default-top) var(--spacing-odok-page-x)
+      var(--spacing-odok-pad-default-bottom);
+  }
+}
+
+@utility odok-page-pad-path {
+  padding: var(--spacing-odok-pad-wide-top-mobile) var(--spacing-section-gap)
+    var(--spacing-odok-pad-wide-bottom-mobile);
+  @media (min-width: 1024px) {
+    padding: var(--spacing-odok-pad-wide-top) var(--spacing-odok-page-x)
+      var(--spacing-odok-pad-wide-bottom);
+  }
+}
+
+/* 58일 진행 주 한 칸(시안 p58-path.html .wk). 폭마다 칸 배치가 달라 CSS 로 둔다.
+   ≥1280 노트 카드 150 좌우 번갈아 · 1024~1279 노트 카드 없음 · ≤1023 노트 카드 88 오른쪽. */
+.odok-week {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--spacing-odok-note-card-mobile);
+  grid-template-areas: 'lab note' 'nodes nodes';
+  gap: var(--spacing-grid-gap) var(--spacing-block-gap);
+  padding: var(--spacing-section-gap) 0 var(--spacing-odok-week-pad-bottom);
+  align-items: center;
+}
+.odok-week > [data-area='lab'] {
+  grid-area: lab;
+}
+.odok-week > [data-area='nodes'] {
+  grid-area: nodes;
+}
+.odok-week > [data-area='note'] {
+  grid-area: note;
+}
+@media (min-width: 1024px) {
+  .odok-week {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'lab' 'nodes';
+    min-height: var(--spacing-odok-week-min);
+    padding-bottom: var(--spacing-section-gap);
+  }
+  .odok-week > [data-area='note'] {
+    display: none;
+  }
+}
+@media (min-width: 1280px) {
+  .odok-week {
+    grid-template-columns: minmax(0, 1fr) var(--spacing-odok-note-card);
+    grid-template-areas: 'lab note' 'nodes note';
+    column-gap: var(--spacing-odok-split-gap-path);
+    min-height: var(--spacing-odok-week-min-wide);
+  }
+  .odok-week[data-note-side='left'] {
+    grid-template-columns: var(--spacing-odok-note-card) minmax(0, 1fr);
+    grid-template-areas: 'note lab' 'note nodes';
+  }
+  .odok-week > [data-area='note'] {
+    display: block;
+  }
 }

@@ -12,6 +12,15 @@ import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 
 import { slice3Repository } from '../api/slice3.repository';
+import {
+  CheckoutCodeBox,
+  CheckoutNotice,
+  CheckoutPayMethods,
+  CheckoutProductCard,
+  CheckoutProductChoice,
+  PAY_METHODS,
+} from './checkout-parts';
+import { CheckoutSummary } from './checkout-summary';
 import { Slice3Page, Slice3Status } from './slice3-layout';
 
 type TossPayment = {
@@ -45,6 +54,8 @@ export const CheckoutPage = () => {
   const [order, setOrder] = useState<CourseOrderCreateResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [agreed, setAgreed] = useState(true);
+  const [payMethod, setPayMethod] = useState<string>(PAY_METHODS[0]);
 
   useEffect(() => {
     if (!Number.isInteger(courseId) || courseId <= 0) return;
@@ -106,82 +117,76 @@ export const CheckoutPage = () => {
     }
   };
 
+  const selected = products.find((item) => item.productId === productId);
+  const validCourse = Number.isInteger(courseId) && courseId > 0;
+  const amount = order?.amount ?? selected?.price ?? 0;
+  const planType = order?.planType ?? selected?.planType;
+
   return (
     <Slice3Page
-      eyebrow="안전 결제"
-      title="무엇을 사는지 마지막으로 확인해요"
-      description="토스페이먼츠 시험 환경에서만 열립니다. 승인 전에는 수강 등록이 생기지 않아요."
+      title="결제"
+      width="narrow"
+      aside={
+        <CheckoutSummary
+          amount={amount}
+          step={order ? 'pay' : 'order'}
+          busy={busy}
+          disabled={order ? false : !productId || !validCourse}
+          digital={planType === 'SELF_PACED'}
+          agreed={agreed}
+          onAgreeChange={setAgreed}
+          onSubmit={() => void (order ? pay() : createOrder())}
+        />
+      }
     >
       <Script
         src="https://js.tosspayments.com/v2/standard"
         strategy="afterInteractive"
       />
-      {!Number.isInteger(courseId) || courseId <= 0 ? (
-        <Slice3Status
-          title="상품 주소를 확인해 주세요"
-          description="판매 화면에서 다시 결제를 시작해 주세요."
-        />
-      ) : !order ? (
-        <Card>
-          <Card.Content className="gap-content-gap flex flex-col">
-            {products.map((product) => (
-              <label
-                key={product.productId}
-                className="border-line-line2 rounded-card min-h-touch-min flex cursor-pointer items-center justify-between border p-4"
-              >
-                <span className="font-body2-heading text-text-main">
-                  {product.planType}
-                </span>
-                <span className="font-body2-normal text-gray-9">
-                  {product.price.toLocaleString()}원
-                </span>
-                <input
-                  type="radio"
-                  name="product"
-                  checked={productId === product.productId}
-                  onChange={() => setProductId(product.productId)}
-                />
-              </label>
-            ))}
-            {friendCode && (
-              <p className="font-caption-normal text-gray-9">
-                친구 코드가 입력됐어요: {friendCode}. 최종 적용 여부와 금액은
-                서버에서 확인해요.
-              </p>
+      <section
+        aria-label="주문 내용"
+        data-testid="checkout-form"
+        className="gap-block-gap flex min-w-0 flex-col"
+      >
+        {!validCourse ? (
+          <Slice3Status
+            title="상품 주소를 확인해 주세요"
+            description="판매 화면에서 다시 결제를 시작해 주세요."
+          />
+        ) : (
+          <>
+            <CheckoutProductCard
+              title={order?.courseTitle ?? null}
+              product={selected}
+            />
+            {!order && products.length > 0 && (
+              <CheckoutProductChoice
+                products={products}
+                productId={productId}
+                onChange={setProductId}
+              />
             )}
-            <Button
-              onClick={createOrder}
-              isLoading={busy}
-              disabled={!productId}
-              size="cta"
-            >
-              주문 내용 확인하기
-            </Button>
-          </Card.Content>
-        </Card>
-      ) : (
-        <Card>
-          <Card.Header>
-            <div>
-              <Card.Title>{order.courseTitle}</Card.Title>
-              <Card.Description>
-                {order.amount.toLocaleString()}원 · {order.planType}
-              </Card.Description>
-            </div>
-          </Card.Header>
-          <Card.Footer>
-            <Button
-              onClick={pay}
-              size="cta"
-            >
-              토스 시험 결제로 이동
-            </Button>
-          </Card.Footer>
-        </Card>
-      )}
-      {error && (
-        <p className="font-body2-heading text-system-warning">{error}</p>
-      )}
+            {friendCode && <CheckoutCodeBox code={friendCode} />}
+            {error ? (
+              <CheckoutNotice
+                tone="error"
+                title="결제가 끝나지 않았어요"
+                description={error}
+              />
+            ) : busy ? (
+              <CheckoutNotice
+                tone="wait"
+                title="결제를 확인하고 있어요"
+                description="화면을 닫아도 돼요. 이중 결제는 안 되게 막아 뒀어요."
+              />
+            ) : null}
+            <CheckoutPayMethods
+              value={payMethod}
+              onChange={setPayMethod}
+            />
+          </>
+        )}
+      </section>
     </Slice3Page>
   );
 };

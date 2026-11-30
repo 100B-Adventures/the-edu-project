@@ -2,14 +2,27 @@ import React from 'react';
 
 import { cn } from '@/shared/lib';
 
+type SplitRatio =
+  | 'v22'
+  | 'agenda'
+  | 'legacy'
+  | 'aside-340'
+  | 'aside-360'
+  | 'declare'
+  | 'rail-200';
+
 type SplitLayoutProps = React.ComponentPropsWithRef<'div'> & {
-  ratio?: 'v22' | 'agenda' | 'legacy';
+  ratio?: SplitRatio;
 };
 
-const RATIO_CLASS: Record<NonNullable<SplitLayoutProps['ratio']>, string> = {
+const RATIO_CLASS: Record<SplitRatio, string> = {
   v22: 'lg:grid-split-v22',
   agenda: 'lg:grid-split-agenda',
   legacy: 'lg:grid-split-legacy',
+  'aside-340': 'shell:grid-split-aside-340 shell:gap-x-odok-split-gap',
+  'aside-360': 'shell:grid-split-aside-360 shell:gap-x-odok-split-gap-path',
+  declare: 'shell:grid-split-declare',
+  'rail-200': 'shell:grid-split-rail-200 shell:gap-x-odok-split-gap-rail',
 };
 
 const SplitLayoutRoot = ({
@@ -40,3 +53,4 @@ const SplitLayoutPane = ({
 export const SplitLayout = Object.assign(SplitLayoutRoot, {
   Pane: SplitLayoutPane,
 });
+export type { SplitRatio };

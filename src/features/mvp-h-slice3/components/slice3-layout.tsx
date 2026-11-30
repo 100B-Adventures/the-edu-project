@@ -1,36 +1,136 @@
 import type { ReactNode } from 'react';
 
+import { SplitLayout } from '@/layout/split-layout';
+import type { SplitRatio } from '@/layout/split-layout';
 import { Card } from '@/shared/components/ui/card';
+import { cn } from '@/shared/lib';
+
+type Slice3Width = 'default' | 'narrow' | 'wide' | 'path';
 
 type Slice3PageProps = {
-  eyebrow: string;
-  title: string;
-  description: string;
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  /** 있으면 기본 머리(눈썹·제목·설명)를 대신한다. 58일 진행의 큰 제목과 고리가 쓴다. */
+  hero?: ReactNode;
+  /** 본문 폭: default 1120 · narrow 960(결제) · wide 1180 · path 1280(58일 진행). */
+  width?: Slice3Width;
+  /** 있으면 본문 옆에 한 칸을 더 둔 2단으로 그린다(1023 이하는 1열). */
+  aside?: ReactNode;
+  asideRatio?: SplitRatio;
+  /** 'start' 면 aside 가 왼쪽 칸(레벨 테스트 단계 레일), 기본은 오른쪽 칸. */
+  asideSide?: 'start' | 'end';
+  /** 'pane' 이면 머리를 본문 칸 안에 둔다(레벨 테스트는 레일이 맨 위부터 시작). */
+  headerPlacement?: 'top' | 'pane';
   children: ReactNode;
 };
+
+const WIDTH_CLASS: Record<Slice3Width, string> = {
+  default: 'max-w-280',
+  narrow: 'max-w-odok-narrow',
+  wide: 'max-w-odok-wide-page',
+  path: 'max-w-odok-path',
+};
+
+/** 2단일 때만 시안 padding 을 쓴다. 단열은 지금 값 그대로. */
+const SPLIT_PAD_CLASS: Record<Slice3Width, string> = {
+  default: 'odok-page-pad-rail',
+  narrow: 'odok-page-pad-narrow',
+  wide: 'odok-page-pad-rail',
+  path: 'odok-page-pad-path',
+};
+
+/** 고정 칸이 붙는 위치(1024 이상). aside-340·360 은 위 88, 레일은 위 96. */
+const STICKY_CLASS: Partial<Record<SplitRatio, string>> = {
+  'aside-340': 'shell:sticky shell:top-odok-aside-top',
+  'aside-360': 'shell:sticky shell:top-odok-aside-top',
+  'rail-200': 'shell:sticky shell:top-odok-rail-top',
+};
+
+export const Slice3Header = ({
+  eyebrow,
+  title,
+  description,
+}: {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+}) => (
+  <header className="gap-content-gap flex flex-col">
+    {eyebrow && (
+      <p className="font-caption-heading text-orange-10">{eyebrow}</p>
+    )}
+    <h1 className="font-display3-heading text-text-main text-heading-wrap">
+      {title}
+    </h1>
+    {description && (
+      <p className="font-body2-normal text-gray-9 text-two-lines">
+        {description}
+      </p>
+    )}
+  </header>
+);
 
 export const Slice3Page = ({
   eyebrow,
   title,
   description,
+  hero,
+  width = 'default',
+  aside,
+  asideRatio = 'aside-340',
+  asideSide = 'end',
+  headerPlacement = 'top',
   children,
-}: Slice3PageProps) => (
-  <main
-    className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col"
-    data-testid="mvp-h-slice3-page"
-  >
-    <header className="gap-content-gap flex flex-col">
-      <p className="font-caption-heading text-orange-10">{eyebrow}</p>
-      <h1 className="font-display3-heading text-text-main text-heading-wrap">
-        {title}
-      </h1>
-      <p className="font-body2-normal text-gray-9 text-two-lines">
-        {description}
-      </p>
-    </header>
-    {children}
-  </main>
-);
+}: Slice3PageProps) => {
+  const header =
+    hero ??
+    (title ? (
+      <Slice3Header
+        eyebrow={eyebrow}
+        title={title}
+        description={description}
+      />
+    ) : null);
+  const split = aside !== undefined && aside !== null;
+  const headerInPane = split && headerPlacement === 'pane';
+  const asideCell = split ? (
+    <div
+      className={cn('min-w-0', STICKY_CLASS[asideRatio])}
+      data-split-aside={asideSide}
+    >
+      {aside}
+    </div>
+  ) : null;
+  const mainCell = (
+    <div className="gap-block-gap flex min-w-0 flex-col">
+      {headerInPane && header}
+      {children}
+    </div>
+  );
+  return (
+    <main
+      className={cn(
+        'mx-auto flex w-full flex-col',
+        WIDTH_CLASS[width],
+        split
+          ? cn('gap-block-gap', SPLIT_PAD_CLASS[width])
+          : 'px-section-gap py-section-gap gap-block-gap'
+      )}
+      data-testid="mvp-h-slice3-page"
+    >
+      {!headerInPane && header}
+      {split ? (
+        <SplitLayout ratio={asideRatio}>
+          {asideSide === 'start' ? asideCell : mainCell}
+          {asideSide === 'start' ? mainCell : asideCell}
+        </SplitLayout>
+      ) : (
+        children
+      )}
+    </main>
+  );
+};
 
 export const Slice3Status = ({
   title,
