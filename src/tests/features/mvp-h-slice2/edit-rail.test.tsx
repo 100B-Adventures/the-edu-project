@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -92,6 +94,41 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
       'data-fold',
       'fold'
     );
+  });
+
+  it('창을 닫았다 다시 열어도 창 안의 상태(대화 등)가 사라지지 않는다', async () => {
+    const user = userEvent.setup();
+    const Counter = () => {
+      const [count, setCount] = useState(0);
+      return (
+        <button
+          type="button"
+          onClick={() => setCount((value) => value + 1)}
+        >
+          대화 {count}
+        </button>
+      );
+    };
+    renderWithQuery(
+      <EditShell
+        rail={{ screen: 'solve' }}
+        extraPanels={[{ id: 'ai-ask', label: 'AI 질문', content: <Counter /> }]}
+      >
+        필기
+      </EditShell>
+    );
+    await user.click(screen.getByTestId('edit-rail-ai-ask'));
+    await user.click(screen.getByRole('button', { name: '대화 0' }));
+    expect(screen.getByRole('button', { name: '대화 1' })).toBeVisible();
+    await user.click(screen.getByTestId('edit-rail-ai-ask'));
+    expect(screen.queryByRole('button', { name: /^대화/ })).toBeNull();
+    await user.click(screen.getByTestId('edit-rail-ai-ask'));
+    expect(screen.getByRole('button', { name: '대화 1' })).toBeVisible();
+  });
+
+  it('머리에 오독공 로고가 있고 홈으로 간다', () => {
+    renderWithQuery(<EditShell>필기</EditShell>);
+    expect(screen.getByTestId('edit-shell-logo')).toHaveAttribute('href', '/');
   });
 
   it('rail 을 안 켜면 도구 줄이 없고 아래 줄에 창 버튼이 그대로 있다(회귀)', () => {
