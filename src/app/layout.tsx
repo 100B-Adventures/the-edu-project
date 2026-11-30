@@ -11,6 +11,7 @@ import { GlobalRoleNavigationShell } from '@/features/dashboard/components/globa
 import { Header } from '@/layout/header';
 import { GlobalProvider } from '@/providers';
 import '@/shared/components/editor/styles/text-editor.css';
+import { INTERNAL_TRAFFIC_SCRIPT } from '@/shared/lib/analytics/internal-traffic';
 import { APP_VERSION_IDENTITY } from '@/shared/lib/app-version';
 import { STALE_ASSET_GUARD } from '@/shared/lib/stale-asset-guard';
 import '@/styles/globals.css';
@@ -74,6 +75,13 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: STALE_ASSET_GUARD,
+          }}
+        />
+        {/* 내부 방문 제외 표식(?internal=1/0). GTM 보다 먼저 돌아 GA4 이벤트에
+         * traffic_type=internal 을 붙인다. 새 스크립트·픽셀이 아니며 GA4 를 켜지 않는다. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: INTERNAL_TRAFFIC_SCRIPT,
           }}
         />
       </head>
