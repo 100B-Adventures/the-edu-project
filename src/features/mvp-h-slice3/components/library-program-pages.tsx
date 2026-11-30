@@ -6,6 +6,8 @@ import Link from 'next/link';
 
 import { ProgramLearningActions } from '@/features/mvp-h-program/components/program-learning-actions';
 import { useSession } from '@/providers/session/session-context';
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 import { Input } from '@/shared/components/ui/input';
@@ -84,6 +86,12 @@ export const EbookLibraryPage = () => {
             {resource.data.map((book) => (
               <Card key={book.ebookId}>
                 <Card.Header>
+                  <OdokImage
+                    src={ODOK_ASSETS.illust.ebookHero}
+                    alt={`${book.title} 표지`}
+                    data-testid="library-book-cover"
+                    className="rounded-card aspect-[3/4] w-24 shrink-0 object-cover"
+                  />
                   <div>
                     <Card.Title>{book.title}</Card.Title>
                     <Card.Description>

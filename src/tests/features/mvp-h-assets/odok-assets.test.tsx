@@ -1,0 +1,102 @@
+const PUBLIC_DIR = resolve(__dirname, '../../../../public');
+const srcOf = (el: HTMLElement) => el.getAttribute('src') ?? '';
+const allPaths = [
+  ...Object.values(ODOK_ASSETS.icon),
+  ...Object.values(ODOK_ASSETS.illust),
+  ...Object.values(ODOK_ASSETS.thumb),
+];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.searchQuery = '';
+  mocks.status = 'authenticated';
+  mocks.feed.mockResolvedValue([]);
+});
+
+describe('오독공 시안 이미지 에셋(D-b)', () => {
+  test('AST-1 상수에 적은 모든 경로가 public/odok 아래 실제 파일이고 2MB 이하다', () => {
+    expect(allPaths).toHaveLength(30);
+    for (const path of allPaths) {
+      expect(path.startsWith('/odok/')).toBe(true);
+      const file = resolve(PUBLIC_DIR, `.${path}`);
+      expect(existsSync(file), path).toBe(true);
+      expect(statSync(file).size, path).toBeGreaterThan(1000);
+      expect(statSync(file).size, path).toBeLessThanOrEqual(2 * 1024 * 1024);
+    }
+  });
+
+  test('AST-2 홈 공부 흐름 네 칸이 how-1~4 파일을 그린다', async () => {
+    renderWithProviders(<OdokgongHome />);
+    const images = await screen.findAllByTestId('home-flow-image');
+    expect(images.map(srcOf)).toEqual([
+      ODOK_ASSETS.illust.how1,
+      ODOK_ASSETS.illust.how2,
+      ODOK_ASSETS.illust.how3,
+      ODOK_ASSETS.illust.how4,
+    ]);
+  });
+
+  test('AST-3 홈 공개 진입 카드가 레벨 문제지·전자책 표지 파일을 그린다', () => {
+    renderWithProviders(<OdokgongHome />);
+    const images = screen.getAllByTestId('entry-card-image');
+    expect(images.map(srcOf)).toEqual([
+      ODOK_ASSETS.illust.workbookRedCircles,
+      ODOK_ASSETS.illust.ebookHero,
+    ]);
+  });
+
+  test('AST-4 결제 화면 상품 그림이 study-room 파일을 가리킨다', async () => {
+    mocks.searchQuery = 'courseId=1&productId=2';
+    mocks.getCourseProducts.mockResolvedValue([
+      { productId: 2, planType: 'STANDARD', price: 280000 },
+    ]);
+    renderWithProviders(<CheckoutPage />);
+    expect(srcOf(await screen.findByTestId('checkout-product-image'))).toBe(
+      ODOK_ASSETS.illust.studyRoom
+    );
+  });
+
+  test('AST-5 결제 완료 카드가 프로그램은 study-room, 전자책은 ebook-hero 파일을 그린다', async () => {
+    mocks.confirmOrder.mockResolvedValue(undefined);
+    mocks.program.mockResolvedValue({});
+    mocks.library.mockResolvedValue([]);
+    mocks.searchQuery = 'paymentKey=k&orderId=o&amount=100&type=ebook';
+    const ebook = renderWithProviders(<PayDonePage />);
+    await waitFor(() =>
+      expect(srcOf(screen.getByTestId('checkout-product-image'))).toBe(
+        ODOK_ASSETS.illust.ebookHero
+      )
+    );
+    ebook.unmount();
+    mocks.searchQuery = 'paymentKey=k&orderId=o&amount=100';
+    renderWithProviders(<PayDonePage />);
+    await waitFor(() =>
+      expect(srcOf(screen.getByTestId('checkout-product-image'))).toBe(
+        ODOK_ASSETS.illust.studyRoom
+      )
+    );
+  });
+
+  test('AST-6 서재 책 카드가 전자책 표지 파일을 그린다', async () => {
+    mocks.publicLibrary.mockResolvedValue([
+      {
+        ebookId: 7,
+        title: '개념노트',
+        chapterCount: 12,
+        previewChapterCount: 2,
+      },
+    ]);
+    mocks.library.mockResolvedValue([
+      {
+        ebookId: 7,
+        title: '개념노트',
+        chapterCount: 12,
+        previewChapterCount: 2,
+      },
+    ]);
+    renderWithProviders(<EbookLibraryPage />);
+    expect(srcOf(await screen.findByTestId('library-book-cover'))).toBe(
+      ODOK_ASSETS.illust.ebookHero
+    );
+  });
+});
