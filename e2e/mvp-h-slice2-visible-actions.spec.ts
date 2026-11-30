@@ -7,7 +7,10 @@ import { setAuthCookie } from './helpers/auth-mock';
 
 const phase = process.env.MVP_H_EVIDENCE_PHASE === 'off' ? 'off' : 'on';
 const evidenceDir =
-  process.env.MVP_H_EVIDENCE_DIR ?? '/tmp/dedu-slice2-evidence';
+  process.env.MVP_H_EVIDENCE_DIR ??
+  // 공용 /tmp 고정 경로는 앞선 잡이 다른 소유자로 남기면 EACCES 로 죽는다(run 46340048524).
+  // 잡마다 비워지는 작업 폴더 안에 둔다.
+  path.join(process.cwd(), 'test-results', 'mvp-h-slice2-evidence');
 const evidenceStamp =
   process.env.MVP_H_EVIDENCE_STAMP ?? 'v1.1.0-gpt-codex-20261126-2210';
 const widths = [390, 1024, 1440] as const;
