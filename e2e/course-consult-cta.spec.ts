@@ -73,12 +73,14 @@ test.describe('코스 유료 티어 상담 CTA', () => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await page.goto('/courses/1000');
 
+      // 가격은 티어 카드 가격 줄에 정확히 한 번 나온다. 관리형 카드의 혜택 문구('등급 인증 시 190,000원
+      // 전액 환급')에도 같은 숫자가 있어 부분 일치로 찾으면 2건이 잡힌다 → 전체 일치로 가격 줄만 고른다.
       const consultationLinks = page.getByTestId('course-tier-consult-link');
       await expect(consultationLinks).toHaveCount(3);
       await expect(page.getByText('결제는 상담 뒤 안내')).toHaveCount(3);
-      await expect(page.getByText('129,000원')).toBeVisible();
-      await expect(page.getByText('190,000원')).toBeVisible();
-      await expect(page.getByText('790,000원')).toBeVisible();
+      await expect(page.getByText('129,000원', { exact: true })).toBeVisible();
+      await expect(page.getByText('190,000원', { exact: true })).toBeVisible();
+      await expect(page.getByText('790,000원', { exact: true })).toBeVisible();
       await expect(page.getByText('이 티어로 시작하기')).toHaveCount(0);
       await expect(
         page.getByText(/주문번호|PG사 미정|미검증|dev\/stage/)
