@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -11,6 +10,7 @@ import {
   buildPublicGnbLinks,
   buildPublicMenuLinks,
 } from '@/features/app-shell/model/public-frame';
+import { Button } from '@/shared/components/ui/button';
 import {
   Popover,
   PopoverContent,
@@ -20,6 +20,7 @@ import {
 } from '@/shared/components/ui/popover';
 import { PUBLIC } from '@/shared/constants';
 import { trackGnbLogoClick, trackGnbMenuClick } from '@/shared/lib/analytics';
+import { Menu } from 'lucide-react';
 
 const GNB_LINKS = buildPublicGnbLinks();
 const MENU_LINKS = buildPublicMenuLinks();
@@ -86,20 +87,16 @@ export const PublicGnb = () => {
           onOpenChange={setMenuOpen}
         >
           <PopoverTrigger asChild>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               aria-label="햄버거 메뉴"
-              className="shell:hidden flex h-11 w-11 items-center justify-center rounded-lg"
+              className="shell:hidden"
               onClick={() => trackGnbMenuClick(null)}
             >
-              <Image
-                src="/ic_hamburger.svg"
-                alt=""
-                width={24}
-                height={24}
-                className="invert"
-              />
-            </button>
+              <Menu aria-hidden />
+            </Button>
           </PopoverTrigger>
           <PopoverContent
             align="end"
