@@ -490,6 +490,8 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
       />
     );
 
+    // 편집 셸: AI 질문은 오른쪽 도구 줄 런처를 눌러 연 창 안에 있다
+    await user.click(screen.getByTestId('edit-rail-ai-ask'));
     await user.click(screen.getByTestId('mock-coach-ensure-attempt'));
     await user.click(screen.getByTestId('mock-draw-stroke'));
     await user.click(screen.getByTestId('choice-option-0'));
