@@ -4,6 +4,8 @@
   --spacing-odok-topbar-height: 64px;
   --spacing-odok-topbar-height-mobile: 56px;
   --spacing-odok-tabbar-height: 64px;
+  /* 교무실 오른쪽 칸(시안 t-room.html .gr 320) */
+  --spacing-office-aside: 320px;
 }
 
 /* 새 앱 틀은 자기 상단 바가 있어 전역 헤더를 모든 폭에서 숨긴다. */

@@ -1,0 +1,88 @@
+import Link from 'next/link';
+
+import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
+
+import {
+  type UpcomingHomeworkItem,
+  type UpcomingHomeworkStatus,
+  deadlineBadge,
+  formatDeadline,
+} from './upcoming-homework-model';
+
+type UpcomingHomeworkProps = {
+  studyRoomId: number;
+  status: Exclude<UpcomingHomeworkStatus, 'empty'>;
+  items: readonly UpcomingHomeworkItem[];
+  onRetry: () => void;
+};
+
+/**
+ * 교무실 오른쪽 "다가오는 과제" 칸(시안 t-room.html:89 `.rside .card` + `.tl` 세로 줄).
+ * 가까운 마감 3건을 세로 줄 위 점으로 잇고, 첫 줄(가장 가까운 것)만 주황 점. 0건이면 이 칸을 그리지 않는다(부모가 판단).
+ */
+export const UpcomingHomework = ({
+  studyRoomId,
+  status,
+  items,
+  onRetry,
+}: UpcomingHomeworkProps) => (
+  <section
+    aria-label="다가오는 과제"
+    aria-busy={status === 'loading'}
+    data-testid="upcoming-homework"
+    className="border-line-line1 rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
+  >
+    <h3 className="font-headline2-heading text-text-main">다가오는 과제</h3>
+    {status === 'loading' && (
+      <p className="font-body2-normal text-gray-9">불러오는 중이에요</p>
+    )}
+    {status === 'error' && (
+      <div className="gap-content-gap flex flex-col items-start">
+        <p className="font-body2-normal text-gray-9">
+          과제를 불러오지 못했어요
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="min-h-control-sm px-button-chip-x rounded-pill font-caption-heading border-line-line1 text-gray-9 border bg-white"
+        >
+          다시 불러오기
+        </button>
+      </div>
+    )}
+    {status === 'ready' && (
+      <ol className="border-line-line1 ml-1 flex flex-col border-l-2">
+        {items.map((item, index) => (
+          <li
+            key={item.id}
+            className="relative pb-3 pl-4 last:pb-0"
+          >
+            <span
+              aria-hidden
+              className={cn(
+                'absolute top-1 -left-1.75 size-3 rounded-full border-2 bg-white',
+                index === 0
+                  ? 'border-orange-9 bg-orange-9'
+                  : 'border-line-line1'
+              )}
+            />
+            <Link
+              href={PRIVATE.HOMEWORK.DETAIL(studyRoomId, item.id)}
+              className="block min-w-0 break-words"
+            >
+              <b className="font-body2-heading text-text-main block">
+                {item.title}
+              </b>
+              <small className="font-caption-normal text-gray-9">
+                {[deadlineBadge(item), formatDeadline(item.deadline)]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    )}
+  </section>
+);
