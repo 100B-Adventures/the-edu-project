@@ -123,6 +123,12 @@ export type FeedItem = {
     id: number;
   } | null;
   redactedImageUrl: string | null;
+  /** 자기선언 항목의 종류(additive, 3.0.7 §19.26 G-5). 응답에 없으면 undefined. */
+  declarationKind?: DeclarationKind | null;
+  /** 학교급 학년(예: 고2). 공개 화면에서는 항상 null(O-8). 응답에 없으면 undefined. */
+  gradeLabel?: string | null;
+  authorAlias?: string | null;
+  publishedAt?: string | null;
 };
 
 export type CommunityTab = 'NOTE' | 'VIDEO' | 'ARTICLE' | 'DECLARATION';
@@ -165,9 +171,11 @@ export type PublishPublicNoteReceipt = {
   status: 'PENDING' | 'PUBLISHED';
 };
 
+export type DeclarationKind = 'RESOLVE' | 'RETRO' | 'PLEDGE' | 'PLAN';
+
 export type Declaration = {
   id: number;
-  kind: 'RESOLVE' | 'RETRO' | 'PLEDGE';
+  kind: DeclarationKind;
   body: string;
   redactedPreview: string;
   visibility: 'PRIVATE' | 'PUBLIC_ANON';
@@ -181,4 +189,13 @@ export type BestCandidate = {
   title: string;
   preview: string;
   selected: boolean;
+  /** 아래 여덟 칸은 후보 응답의 additive 필드(3.0.7 §19.15). 없으면 undefined 로 오고 그 칸은 그리지 않는다. */
+  noteKind?: 'CONCEPT' | 'SOLUTION' | null;
+  redactedImageUrl?: string | null;
+  fixCount?: number | null;
+  commentCount?: number | null;
+  pinCount?: number | null;
+  sourceType?: PublicNoteSourceType | null;
+  sourceId?: number | null;
+  sourceVersionNo?: number | null;
 };

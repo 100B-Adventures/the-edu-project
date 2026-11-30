@@ -1,0 +1,211 @@
+'use client';
+
+import { useCallback, useState } from 'react';
+
+import { Button } from '@/shared/components/ui/button';
+import { EmptyState } from '@/shared/components/ui/empty-state';
+import { StatusBadge } from '@/shared/components/ui/status-badge';
+import { cn } from '@/shared/lib';
+import { AlertTriangle, FileText } from 'lucide-react';
+
+import { slice3Repository } from '../../api/slice3.repository';
+import { useSlice3Resource } from '../../hooks/use-slice3-resource';
+import type { DeclarationKind, FeedItem } from '../../model/types';
+import { Slice3Status } from '../slice3-layout';
+import { DECLARATION_KINDS, declarationKindLabel } from './declaration-kinds';
+
+type KindFilter = 'ALL' | DeclarationKind;
+
+const monthDay = (iso?: string | null) => {
+  if (!iso) return null;
+  const match = /^\d{4}-(\d{2})-(\d{2})/.exec(iso);
+  return match ? `${Number(match[1])}/${Number(match[2])}` : null;
+};
+
+/** 공개 선언 한 줄(첫 줄)과 나머지 본문. 공개 목록은 가림 사본만 준다. */
+const splitPreview = (preview: string) => {
+  const [first, ...rest] = preview.trim().split(/\r?\n/);
+  return { headline: first, body: rest.join(' ').trim() };
+};
+
+const DeclarationCard = ({
+  item,
+  onJoin,
+}: {
+  item: FeedItem;
+  onJoin: (kind?: DeclarationKind | null) => void;
+}) => {
+  const [reported, setReported] = useState<'idle' | 'done' | 'failed'>('idle');
+  const { headline, body } = splitPreview(item.preview);
+  const label = declarationKindLabel(item.declarationKind);
+  const meta = ['익명', item.gradeLabel, monthDay(item.publishedAt)]
+    .filter(Boolean)
+    .join(' · ');
+  const report = async () => {
+    try {
+      await slice3Repository.reportContent(
+        'DECLARATION',
+        item.id,
+        'INAPPROPRIATE'
+      );
+      setReported('done');
+    } catch {
+      setReported('failed');
+    }
+  };
+  return (
+    <article
+      className="border-line-line1 rounded-card p-card-pad gap-content-gap grid border bg-white"
+      data-testid="declare-card"
+    >
+      <div className="font-caption-heading text-gray-9 gap-content-gap flex items-center">
+        {label && (
+          <StatusBadge
+            variant="primary"
+            label={label}
+          />
+        )}
+        <span>{meta}</span>
+      </div>
+      <q className="font-headline2-heading text-text-main text-heading-wrap [quotes:none]">
+        {headline}
+      </q>
+      {body && (
+        <p className="font-body2-normal text-gray-9 text-three-lines">{body}</p>
+      )}
+      <div className="gap-content-gap flex flex-wrap items-center">
+        <span
+          className="border-line-line2 font-caption-heading text-text-main rounded-pill px-button-chip-x min-h-control-sm inline-flex items-center border"
+          data-testid="declare-cheers"
+        >
+          응원 {item.cheers}
+        </span>
+        <Button
+          variant="outlined"
+          size="chip"
+          onClick={() => onJoin(item.declarationKind)}
+        >
+          나도 다짐하기
+        </Button>
+        <Button
+          variant="ghost"
+          size="chip"
+          className="text-gray-9 ml-auto"
+          onClick={() => void report()}
+          disabled={reported === 'done'}
+        >
+          {reported === 'done' ? '신고했어요' : '신고'}
+        </Button>
+      </div>
+      {reported !== 'idle' && (
+        <p
+          role="status"
+          className="font-caption-normal text-gray-9"
+        >
+          {reported === 'done'
+            ? '신고 사유를 운영팀이 확인해요.'
+            : '신고를 접수하지 못했어요. 잠시 뒤 다시 눌러 주세요.'}
+        </p>
+      )}
+    </article>
+  );
+};
+
+export const DeclarationList = ({
+  refreshKey,
+  onJoin,
+}: {
+  refreshKey: number;
+  onJoin: (kind?: DeclarationKind | null) => void;
+}) => {
+  const [filter, setFilter] = useState<KindFilter>('ALL');
+  const load = useCallback(
+    () =>
+      slice3Repository
+        .feed('DECLARATION')
+        .then((items) => ({ items, refreshKey })),
+    [refreshKey]
+  );
+  const resource = useSlice3Resource(load);
+  const items = resource.data?.items ?? [];
+  const shown =
+    filter === 'ALL'
+      ? items
+      : items.filter((item) => item.declarationKind === filter);
+
+  return (
+    <div className="gap-section-gap flex flex-col">
+      <header className="gap-content-gap flex flex-wrap items-baseline">
+        <h1 className="font-display-2 text-text-main">자기선언</h1>
+        <small className="font-body2-heading text-gray-9">
+          실전편을 쓰고 AI 다면 평가까지 받은 다짐 · 익명
+        </small>
+      </header>
+      <div
+        role="group"
+        aria-label="실전편 쪽"
+        className="gap-inline-gap flex flex-wrap"
+      >
+        {[{ id: 'ALL' as const, label: '전체' }, ...DECLARATION_KINDS].map(
+          (chip) => (
+            <Button
+              key={chip.id}
+              variant={filter === chip.id ? 'primary' : 'outlined'}
+              size="chip"
+              aria-pressed={filter === chip.id}
+              onClick={() => setFilter(chip.id)}
+            >
+              {chip.label}
+            </Button>
+          )
+        )}
+      </div>
+      {resource.loading && !resource.data ? (
+        <Slice3Status
+          title="자기선언을 불러오는 중이에요"
+          description="잠시만 기다려 주세요."
+        />
+      ) : resource.error ? (
+        <EmptyState
+          icon={
+            <AlertTriangle
+              aria-hidden
+              className="size-8"
+            />
+          }
+          title="자기선언을 불러오지 못했어요"
+          description="잠시 뒤 다시 시도해 주세요."
+          action={
+            <Button onClick={() => void resource.reload()}>
+              다시 불러오기
+            </Button>
+          }
+        />
+      ) : shown.length ? (
+        <div
+          className={cn('gap-block-gap grid')}
+          data-testid="declare-cards"
+        >
+          {shown.map((item) => (
+            <DeclarationCard
+              key={item.id}
+              item={item}
+              onJoin={onJoin}
+            />
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          icon={
+            <FileText
+              aria-hidden
+              className="size-8"
+            />
+          }
+          title="아직 올라온 자기선언이 없어요"
+          description="실전편 한 쪽을 쓰면 여기에 처음으로 올릴 수 있어요."
+        />
+      )}
+    </div>
+  );
+};
