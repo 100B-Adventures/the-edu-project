@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
@@ -42,13 +43,14 @@ export const UpcomingHomework = ({
         <p className="font-body2-normal text-gray-9">
           과제를 불러오지 못했어요
         </p>
-        <button
+        <Button
           type="button"
+          variant="outlined"
+          size="compact"
           onClick={onRetry}
-          className="min-h-control-sm px-button-chip-x rounded-pill font-caption-heading border-line-line1 text-gray-9 border bg-white"
         >
           다시 불러오기
-        </button>
+        </Button>
       </div>
     )}
     {status === 'ready' && (
