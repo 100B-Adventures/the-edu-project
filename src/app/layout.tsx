@@ -20,6 +20,7 @@ import {
   ANALYTICS_BLOCKED_FLAG,
   tokenUrlGuardScript,
 } from '@/shared/lib/analytics/token-url-guard';
+import { INTERNAL_TRAFFIC_SCRIPT } from '@/shared/lib/analytics/internal-traffic';
 import { APP_VERSION_IDENTITY } from '@/shared/lib/app-version';
 import { STALE_ASSET_GUARD } from '@/shared/lib/stale-asset-guard';
 import '@/styles/globals.css';
@@ -105,6 +106,13 @@ export default function RootLayout({
             }}
           />
         )}
+        {/* 내부 방문 제외 표식(?internal=1/0). GTM 보다 먼저 돌아 GA4 이벤트에
+         * traffic_type=internal 을 붙인다. 새 스크립트·픽셀이 아니며 GA4 를 켜지 않는다. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: INTERNAL_TRAFFIC_SCRIPT,
+          }}
+        />
       </head>
       <body className="bg-gray-1 antialiased">
         {/* 승인 디자인의 앱 글꼴. CDN이 실패하면 로컬 Pretendard로 즉시 폴백한다. */}
