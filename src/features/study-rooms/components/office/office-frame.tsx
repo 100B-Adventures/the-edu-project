@@ -12,6 +12,10 @@ import { Button } from '@/shared/components/ui/button';
 import { Dialog } from '@/shared/components/ui/dialog';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
+
+import { UpcomingHomework } from './upcoming-homework';
+import { useUpcomingHomework } from './upcoming-homework-model';
 
 type OfficeFrameProps = {
   studyRoomId: number;
@@ -56,6 +60,10 @@ export const OfficeFrame = ({
     (summaryQuery.error as { response?: { status?: number } } | null)?.response
       ?.status === 403;
   const activeTab = segment === 'lesson' ? 'note' : segment;
+  // 방 구성원으로 확인된 뒤에만 과제를 부른다(403 방지). 1:1 수업 화면은 자기 2단이 있어 오른쪽 칸을 얹지 않는다.
+  const upcoming = useUpcomingHomework(studyRoomId, role, !!summary);
+  const showAside =
+    segment !== 'lesson' && !!summary && upcoming.status !== 'empty';
 
   return (
     <div
@@ -132,7 +140,34 @@ export const OfficeFrame = ({
               </Dialog.Content>
             </Dialog>
           </div>
-          <div>{children}</div>
+          <div
+            className={cn(
+              'gap-block-gap grid min-w-0 grid-cols-1 items-start',
+              showAside &&
+                'shell:grid-cols-[minmax(0,1fr)_var(--spacing-office-aside)]'
+            )}
+          >
+            <div
+              className="min-w-0"
+              data-testid="office-main"
+            >
+              {children}
+            </div>
+            {showAside && upcoming.status !== 'empty' && (
+              <aside
+                aria-label="교무실 오른쪽 칸"
+                data-testid="office-aside"
+                className="min-w-0"
+              >
+                <UpcomingHomework
+                  studyRoomId={studyRoomId}
+                  status={upcoming.status}
+                  items={upcoming.items}
+                  onRetry={upcoming.refetch}
+                />
+              </aside>
+            )}
+          </div>
         </>
       )}
     </div>
