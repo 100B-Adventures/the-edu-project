@@ -10,9 +10,11 @@ import { Input } from '@/shared/components/ui/input';
 import { Textarea } from '@/shared/components/ui/textarea';
 
 import { useLevelTestFlow } from '../hooks/use-level-test-flow';
+import { deriveLevelStep } from '../model/level-steps';
 import type { LevelAnswerDraft } from '../model/types';
 import { LevelProblemCard } from './level-problem-card';
-import { Slice3Page, Slice3Status } from './slice3-layout';
+import { LevelFrame } from './level-step-rail';
+import { Slice3Status } from './slice3-layout';
 
 const EMPTY_DRAFT: LevelAnswerDraft = {
   selectedAnswer: '',
@@ -58,6 +60,22 @@ export const LevelTestPage = () => {
     }
   };
 
+  const answeredAll =
+    flow.problems.length === 3 &&
+    flow.problems.every(
+      (problem) =>
+        (flow.drafts[problem.problemSetId]?.selectedAnswer ?? '') !== ''
+    );
+  const step = deriveLevelStep({
+    loading: flow.loadingResume,
+    expired: flow.expired,
+    phase,
+    answeredAll,
+    submitting: flow.busy && flow.problems.length === 3,
+    resultStatus: flow.result ? flow.result.status : null,
+    shared,
+  });
+
   const start = () =>
     flow.start({
       privacyConsent,
@@ -70,7 +88,8 @@ export const LevelTestPage = () => {
 
   if (flow.loadingResume) {
     return (
-      <Slice3Page
+      <LevelFrame
+        step={step}
         eyebrow="25분 진단"
         title="이전 레벨 테스트를 확인하고 있어요"
         description="같은 기기에서 풀던 답안이 있으면 이어서 보여 드려요."
@@ -79,13 +98,14 @@ export const LevelTestPage = () => {
           title="잠시만 기다려 주세요"
           description="새 테스트를 만들지 않고 기존 게스트 세션을 확인합니다."
         />
-      </Slice3Page>
+      </LevelFrame>
     );
   }
 
   if (flow.expired) {
     return (
-      <Slice3Page
+      <LevelFrame
+        step={step}
         eyebrow="레벨 테스트"
         title="이전 테스트를 이어갈 수 없어요"
         description="만료되었거나 이 기기의 게스트 세션과 맞지 않는 테스트예요."
@@ -103,7 +123,7 @@ export const LevelTestPage = () => {
         >
           새 레벨 테스트 시작
         </Button>
-      </Slice3Page>
+      </LevelFrame>
     );
   }
 
@@ -112,7 +132,8 @@ export const LevelTestPage = () => {
       flow.result.status === 'WAITING_TEACHER' ||
       flow.result.status === 'FAILED';
     return (
-      <Slice3Page
+      <LevelFrame
+        step={step}
         eyebrow="레벨 테스트 결과"
         title={
           waiting
@@ -205,12 +226,13 @@ export const LevelTestPage = () => {
             <Link href="/courses">58일 프로그램 보기</Link>
           </Button>
         </div>
-      </Slice3Page>
+      </LevelFrame>
     );
   }
 
   return (
-    <Slice3Page
+    <LevelFrame
+      step={step}
       eyebrow="25분 진단"
       title="어디서 막히는지부터 찾아볼게요"
       description="정답 개수로 줄 세우지 않고, 풀이에서 다음 학습 실마리를 찾습니다."
@@ -429,6 +451,6 @@ export const LevelTestPage = () => {
           {flow.error}
         </p>
       )}
-    </Slice3Page>
+    </LevelFrame>
   );
 };

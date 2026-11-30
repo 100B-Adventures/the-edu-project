@@ -1,0 +1,125 @@
+import type { ReactNode } from 'react';
+
+import { cn } from '@/shared/lib';
+
+import { LEVEL_STEPS, levelStepIndex } from '../model/level-steps';
+import type { LevelStepKey } from '../model/level-steps';
+import { Slice3Header, Slice3Page } from './slice3-layout';
+
+const CheckMark = () => (
+  <svg
+    aria-hidden
+    viewBox="0 0 24 24"
+    className="size-3.5 fill-none stroke-current stroke-[3]"
+  >
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
+/** 1024 이상 왼쪽 레일. 완료 = 주황 채움 원, 현재 = 연주황 배경(시안 .steps). */
+export const LevelStepRail = ({ step }: { step: LevelStepKey }) => {
+  const current = levelStepIndex(step);
+  return (
+    <nav
+      aria-label="레벨 테스트 단계"
+      data-testid="level-step-rail"
+      className="gap-content-gap shell:flex hidden flex-col"
+    >
+      <p className="font-caption-heading text-gray-9">레벨 테스트 · 약 25분</p>
+      <ol className="flex flex-col gap-0.5">
+        {LEVEL_STEPS.map((item, index) => {
+          const state =
+            index < current ? 'done' : index === current ? 'cur' : 'next';
+          return (
+            <li
+              key={item.key}
+              data-testid={`level-step-${item.key}`}
+              data-state={state}
+              aria-current={state === 'cur' ? 'step' : undefined}
+              className={cn(
+                'gap-grid-gap font-body2-heading min-h-touch-min rounded-card flex items-center px-3',
+                state === 'cur' && 'bg-orange-1 text-text-main',
+                state === 'done' && 'text-gray-12',
+                state === 'next' && 'text-gray-9'
+              )}
+            >
+              <span
+                className={cn(
+                  'font-caption-heading flex size-6 shrink-0 items-center justify-center rounded-full border-2',
+                  state === 'done' &&
+                    'border-orange-10 bg-orange-10 text-gray-white',
+                  state === 'cur' && 'border-orange-10 text-orange-10 bg-white',
+                  state === 'next' && 'border-gray-5 text-gray-9 bg-white'
+                )}
+              >
+                {state === 'done' ? <CheckMark /> : index + 1}
+              </span>
+              {item.label}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+};
+
+/** 1023 이하 4px 막대 8칸. 지나온 칸과 현재 칸이 켜진다(시안 .mobsteps). */
+export const LevelStepBars = ({ step }: { step: LevelStepKey }) => {
+  const current = levelStepIndex(step);
+  return (
+    <div
+      role="img"
+      aria-label={`레벨 테스트 8단계 중 ${current + 1}단계`}
+      data-testid="level-step-bars"
+      className="shell:hidden flex gap-1"
+    >
+      {LEVEL_STEPS.map((item, index) => (
+        <i
+          key={item.key}
+          data-on={index <= current ? 'true' : 'false'}
+          className={cn(
+            'rounded-pill h-1 flex-1',
+            index <= current ? 'bg-orange-10' : 'bg-gray-3'
+          )}
+        />
+      ))}
+    </div>
+  );
+};
+
+type LevelFrameProps = {
+  step: LevelStepKey;
+  eyebrow: string;
+  title: string;
+  description: string;
+  children: ReactNode;
+};
+
+/** 레벨 테스트 모든 상태가 같은 틀(왼쪽 레일 200 + 본문)을 쓴다. 로딩·오류·결과에서도 레일은 남는다. */
+export const LevelFrame = ({
+  step,
+  eyebrow,
+  title,
+  description,
+  children,
+}: LevelFrameProps) => (
+  <Slice3Page
+    width="default"
+    asideRatio="rail-200"
+    asideSide="start"
+    headerPlacement="pane"
+    aside={<LevelStepRail step={step} />}
+    hero={
+      <>
+        <LevelStepBars step={step} />
+        <Slice3Header
+          eyebrow={eyebrow}
+          title={title}
+          description={description}
+        />
+      </>
+    }
+  >
+    {children}
+  </Slice3Page>
+);
