@@ -4,6 +4,8 @@
   --spacing-odok-topbar-height: 64px;
   --spacing-odok-topbar-height-mobile: 56px;
   --spacing-odok-tabbar-height: 64px;
+  /* 교무실 오른쪽 칸(시안 t-room.html .gr 320) */
+  --spacing-office-aside: 320px;
 
   /* 2단 틀(SplitLayout 비율 4종, FDD 3.0.7 §19.4). 수치 = 시안 v3.0.3 checkout·level·p58-path·declare. */
   --spacing-odok-aside-wide: 340px; /* 결제 요약 */
@@ -78,6 +80,8 @@
   --spacing-odok-split-gap: 24px;
   --spacing-odok-split-gap-wide: 40px;
   --container-odok-body: 1240px;
+  --container-odok-weekgrid: 640px;
+  --container-odok-cell: 90px;
   --breakpoint-odok-wide: 1280px;
 
   /* 받은 것 가로 흐름 칸(D-04·D-05) */
@@ -85,6 +89,32 @@
   --spacing-odok-recv-gap: 14px;
   --aspect-odok-recv: 1 / 1.05;
   --shadow-odok-card: 0 4px 14px rgb(0 0 0 / 0.05);
+
+  /* 홈 노트 부채꼴(시안 home.html .fan/.fc 수치 그대로) */
+  --spacing-fan-card: 230px; /* 카드 폭(데스크톱) */
+  --spacing-fan-card-mobile: 130px; /* 카드 폭(휴대폰) */
+  --spacing-fan-drop: 18px; /* 양 끝 카드가 내려간 높이 */
+  --spacing-fan-lift: 10px; /* 가운데 카드가 올라간 높이, 호버 때 더 올라가는 높이 */
+  --spacing-fan-overlap: 10px; /* 카드끼리 겹친 폭(데스크톱) */
+  --spacing-fan-overlap-mobile: 14px; /* 겹친 폭(휴대폰) */
+  --spacing-fan-max-width: 1120px;
+  --radius-fan-image: 6px;
+  --shadow-fan: 0 1px 2px rgb(0 0 0 / 0.08), 0 14px 32px rgb(22 24 28 / 0.12);
+}
+
+/* 홈 노트 부채꼴 한 장: 기울기(--fan-r)와 높낮이(--fan-y)는 카드마다 정하고, 호버하면 똑바로 서며 10px 올라간다. */
+.odok-fan-card {
+  translate: 0 var(--fan-y, 0px);
+  rotate: var(--fan-r, 0deg);
+  transition:
+    translate 0.3s var(--ease-out-quart),
+    rotate 0.3s var(--ease-out-quart);
+}
+
+.odok-fan-card:hover {
+  translate: 0 calc(var(--fan-y, 0px) - var(--spacing-fan-lift));
+  rotate: 0deg;
+  z-index: 2;
 }
 
 /* 새 앱 틀은 자기 상단 바가 있어 전역 헤더를 모든 폭에서 숨긴다. */
@@ -191,6 +221,55 @@ body:has([data-odok-shell]) [data-root-content] {
 .odok-week {
   position: relative;
   z-index: 1;
+}
+
+/* 비회원 공개 틀(FDD v3.0.7 §19.5, design-spec H-01·C-10).
+ * GNB 높이: 1023 이하 58, 1024 이상 68. 아래 탭 64 + safe-area 만큼 본문 아래를 비운다. */
+@theme {
+  --spacing-public-gnb-height: 68px;
+  --spacing-public-gnb-height-mobile: 58px;
+  --container-public-gnb: 1280px;
+  /* 시안 home.html:13-16·94-96 GNB 글자·색·선. 15.5/14.5px 는 일반 글자 스케일에 없는 시안 수치다. */
+  --text-public-gnb: 15.5px;
+  --text-public-gnb-sm: 14.5px;
+  --text-public-gnb-login: 15px;
+  --font-weight-public-gnb: 750;
+  --color-public-paper: #fbfaf7;
+  --color-public-line: #e7e2db;
+  /* 홈 아래 고정 CTA 막대(home.html:86-88·123): 버튼 52, 위아래 10, 위 1px 선 */
+  --spacing-public-cta-height: 52px;
+  --spacing-public-cta-bar: 73px;
+}
+
+body:has([data-public-gnb]) {
+  --spacing-header-height: var(--spacing-public-gnb-height-mobile);
+}
+
+@media (min-width: 1024px) {
+  body:has([data-public-gnb]) {
+    --spacing-header-height: var(--spacing-public-gnb-height);
+  }
+}
+
+@media (max-width: 1023px) {
+  body:has([data-testid='public-tab-bar']) [data-root-content] {
+    padding-bottom: calc(
+      var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom)
+    );
+  }
+}
+
+/* X11: 홈 CTA 막대는 아래 탭 위에 쌓이므로 본문 아래를 둘 다 비운다. */
+@media (max-width: 1023px) {
+  body:has([data-testid='public-tab-bar']):has(
+      [data-testid='public-home-cta']
+    )
+    [data-root-content] {
+    padding-bottom: calc(
+      var(--spacing-odok-tabbar-height) + var(--spacing-public-cta-bar) +
+        env(safe-area-inset-bottom)
+    );
+  }
 }
 
 /* 한국어는 어절 중간에서 줄을 바꾸지 않고(keep-all), 긴 영문·주소는 넘치지 않게 어디서든 꺾는다.

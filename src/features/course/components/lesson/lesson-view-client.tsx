@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
 import { type LessonProblem, type LessonSegment } from '@/entities/course';
-import { MathMarkdown } from '@/shared/components/markdown';
 import { Button } from '@/shared/components/ui';
 import { PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
@@ -21,6 +20,7 @@ import {
 } from '../../hooks';
 import { LessonRow } from '../common/lesson-row';
 import { ConceptNoteRewardPanel } from './concept-note-reward-panel';
+import { LessonBody } from './lesson-video-placeholder';
 import { SegmentCheckpointDialog } from './segment-checkpoint-dialog';
 import { SegmentStageBar } from './segment-stage-bar';
 
@@ -163,16 +163,11 @@ export const LessonViewClient = ({ courseId }: { courseId: number }) => {
             )}
 
             <article className="min-h-40">
-              {selected.contentRef && selected.contentRef.trim().length > 0 ? (
-                <MathMarkdown
-                  content={selected.contentRef}
-                  className="font-body2-normal text-text-main"
-                />
-              ) : (
-                <p className="font-body2-normal text-text-sub2">
-                  콘텐츠 준비 중이에요.
-                </p>
-              )}
+              <LessonBody
+                contentRef={selected.contentRef}
+                thumbnailUrl={selected.thumbnailUrl}
+                title={selected.title}
+              />
             </article>
 
             {segmentGroup && segmentGroup.segments.length > 0 && (

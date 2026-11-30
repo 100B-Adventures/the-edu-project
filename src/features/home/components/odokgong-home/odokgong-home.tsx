@@ -6,7 +6,11 @@ import Link from 'next/link';
 
 import { useResumeQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
+import { HomeAdSlot } from '@/features/home/components/odokgong-home/home-ad-slot';
+import { HomeBestNotes } from '@/features/home/components/odokgong-home/home-best-notes';
+import { HomeNoteFan } from '@/features/home/components/odokgong-home/home-note-fan';
 import { PublicEntryCards } from '@/features/home/components/odokgong-home/public-entry-cards';
+import { TeacherVideoStrip } from '@/features/home/components/odokgong-home/teacher-video-strip';
 import { PortalPopularPosts } from '@/features/home/components/portal-popular-posts';
 import {
   DEFAULT_HERO_VARIANT,
@@ -18,6 +22,7 @@ import {
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import type { FeedItem } from '@/features/mvp-h-slice3/model/types';
 import { useSession } from '@/providers/session/session-context';
+import { OdokImage } from '@/shared/assets/odok-image';
 import { ActionCard } from '@/shared/components/action-card/action-card';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
@@ -52,6 +57,7 @@ const ResumeLine = () => {
 const CommunityHighlights = () => {
   const [declarations, setDeclarations] = useState<FeedItem[]>([]);
   const [bestNotes, setBestNotes] = useState<FeedItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -68,53 +74,48 @@ const CommunityHighlights = () => {
         if (!active) return;
         setDeclarations([]);
         setBestNotes([]);
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
       });
     return () => {
       active = false;
     };
   }, []);
 
-  if (declarations.length === 0 && bestNotes.length === 0) return null;
-
   return (
-    <section
-      aria-label="학생 공개 기록"
-      className="gap-grid-gap tablet:grid-cols-2 grid"
-    >
-      {declarations.length > 0 && (
-        <div className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white">
-          <h2 className="font-body2-heading text-text-main">자기선언</h2>
-          {declarations.map((item) => (
-            <p
-              key={item.id}
-              className="font-body2-normal text-gray-9"
-            >
-              {item.preview}
-            </p>
-          ))}
-          <Link
-            href="/community"
-            className="font-label-heading text-orange-11 min-h-touch-min flex items-center"
-          >
-            공개 다짐 더 보기
-          </Link>
-        </div>
+    <>
+      {SHELL_CAPABILITIES.bestNotes && (
+        <HomeBestNotes
+          items={bestNotes}
+          loaded={loaded}
+        />
       )}
-      {bestNotes.length > 0 && (
-        <div className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white">
-          <h2 className="font-body2-heading text-text-main">이번 주 우수</h2>
-          {bestNotes.map((item) => (
+      {SHELL_CAPABILITIES.declarations && declarations.length > 0 && (
+        <section
+          aria-label="학생 공개 기록"
+          className="gap-grid-gap grid"
+        >
+          <div className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white">
+            <h2 className="font-body2-heading text-text-main">자기선언</h2>
+            {declarations.map((item) => (
+              <p
+                key={item.id}
+                className="font-body2-normal text-gray-9"
+              >
+                {item.preview}
+              </p>
+            ))}
             <Link
-              key={item.id}
-              href={`/community/notes/${item.id}`}
-              className="font-body2-normal text-gray-9"
+              href="/community"
+              className="font-label-heading text-orange-11 min-h-touch-min flex items-center"
             >
-              {item.title}
+              공개 다짐 더 보기
             </Link>
-          ))}
-        </div>
+          </div>
+        </section>
       )}
-    </section>
+    </>
   );
 };
 
@@ -158,6 +159,7 @@ export const OdokgongHome = () => {
             </Link>
           )}
         </div>
+        <HomeNoteFan />
       </section>
 
       <section
@@ -187,6 +189,8 @@ export const OdokgongHome = () => {
         </ul>
       </section>
 
+      <TeacherVideoStrip />
+
       <PortalPopularPosts />
 
       <PublicEntryCards />
@@ -204,11 +208,19 @@ export const OdokgongHome = () => {
             key={step.title}
             className="border-line-line1 rounded-card p-card-pad border bg-white"
           >
+            <OdokImage
+              src={step.img}
+              alt={step.alt}
+              data-testid="home-flow-image"
+              className="rounded-card mb-3 aspect-[4/3] w-full object-cover"
+            />
             <h3 className="font-body2-heading text-text-main">{step.title}</h3>
             <p className="font-body2-normal text-gray-9">{step.body}</p>
           </div>
         ))}
       </section>
+
+      <HomeAdSlot />
     </main>
   );
 };

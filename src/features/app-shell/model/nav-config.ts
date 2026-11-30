@@ -15,7 +15,11 @@ export type NavIconName =
   | 'best'
   | 'community'
   | 'my'
-  | 'more';
+  | 'more'
+  | 'home'
+  | 'ebook'
+  | 'level'
+  | 'login';
 
 export type NavItem = {
   key: string;

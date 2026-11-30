@@ -36,10 +36,15 @@ export const useOfficeSummaryQuery = (roomId: number) =>
   });
 
 /** N5 공지 읽기. 학생·선생님 모두 읽는다. */
-export const useNoticesQuery = (role: 'student' | 'teacher', roomId: number) =>
+export const useNoticesQuery = (
+  role: 'student' | 'teacher',
+  roomId: number,
+  enabled = true
+) =>
   useQuery({
     queryKey: shellKeys.notices(role, roomId),
     queryFn: () => shellRepository.getNotices(role, roomId),
+    enabled,
   });
 
 export const useNoticeMutations = (roomId: number) => {

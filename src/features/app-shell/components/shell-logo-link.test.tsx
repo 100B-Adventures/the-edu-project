@@ -1,0 +1,43 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { AppSidebar } from './app-sidebar';
+import { AppTopBar } from './app-top-bar';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/dashboard/student',
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+}));
+vi.mock('@/features/auth/hooks/use-auth', () => ({
+  useAuth: () => ({ logout: vi.fn() }),
+}));
+vi.mock('@/features/profile-image/hooks/use-profile-image', () => ({
+  useProfileImage: () => ({ data: undefined }),
+}));
+vi.mock('@/features/point/hooks/use-point', () => ({
+  useMyPointWalletQuery: () => ({ data: undefined }),
+}));
+vi.mock('@/features/notifications/components/notification-popover', () => ({
+  NotificationPopover: () => null,
+}));
+
+describe('D-a 앱 셸 로고는 홈으로 간다', () => {
+  it('상단 바(모바일 머리) 로고 href === "/"', () => {
+    render(<AppTopBar role="ROLE_STUDENT" />);
+    expect(
+      screen.getByLabelText('오독공').closest('a')?.getAttribute('href')
+    ).toBe('/');
+  });
+
+  it('사이드바 로고 href === "/"', () => {
+    render(
+      <AppSidebar
+        role="ROLE_STUDENT"
+        items={[]}
+      />
+    );
+    expect(
+      screen.getByLabelText('오독공').closest('a')?.getAttribute('href')
+    ).toBe('/');
+  });
+});

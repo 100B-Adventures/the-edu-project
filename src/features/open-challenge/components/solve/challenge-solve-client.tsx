@@ -226,8 +226,14 @@ export const ChallengeSolveClient = ({
     return pending;
   }, [challengeId, startAttemptMutation]);
 
+  const redirectedNoteIdRef = useRef<number | null>(null);
   useEffect(() => {
-    if (submittedNoteId !== null) {
+    // router 객체 정체성이 렌더마다 바뀌어도 같은 노트로는 한 번만 보낸다(재진입 루프 방지).
+    if (
+      submittedNoteId !== null &&
+      redirectedNoteIdRef.current !== submittedNoteId
+    ) {
+      redirectedNoteIdRef.current = submittedNoteId;
       router.replace(PRIVATE.DASHBOARD.SOLUTION_NOTE(submittedNoteId));
     }
   }, [router, submittedNoteId]);
@@ -614,8 +620,9 @@ export const ChallengeSolveClient = ({
               <Dialog.Title className="text-text-main text-base font-bold">
                 AI 힌트
               </Dialog.Title>
-              <button
+              <Button
                 type="button"
+                variant="unstyled"
                 onClick={() => setIsMobileAiOpen(false)}
                 className="hover:bg-gray-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full"
                 aria-label="AI 힌트 닫기"
@@ -624,7 +631,7 @@ export const ChallengeSolveClient = ({
                   size={18}
                   className="text-gray-7"
                 />
-              </button>
+              </Button>
             </div>
           </Dialog.Header>
           <Dialog.Body>

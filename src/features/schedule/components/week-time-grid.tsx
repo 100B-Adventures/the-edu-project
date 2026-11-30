@@ -67,7 +67,7 @@ export const WeekTimeGrid = ({ days, layouts, axis, onSelect }: Props) => {
       className="border-line-line1 rounded-card max-w-full overflow-hidden border bg-white"
     >
       <div className="max-w-full overflow-x-auto">
-        <div className="min-w-[640px] shell:min-w-0">
+        <div className="min-w-odok-weekgrid shell:min-w-0">
           <div
             className={`${COLUMNS} border-line-line1 border-b`}
             data-testid="week-day-header"
@@ -130,9 +130,9 @@ export const WeekTimeGrid = ({ days, layouts, axis, onSelect }: Props) => {
                         const place =
                           block.column === 0
                             ? overlapped
-                              ? 'left-1 right-1 @min-[90px]:right-1/2'
+                              ? 'left-1 right-1 @odok-cell:right-1/2'
                               : 'left-1 right-1'
-                            : 'right-1 left-1/2 hidden @min-[90px]:block';
+                            : 'right-1 left-1/2 hidden @odok-cell:block';
                         return (
                           <button
                             key={block.id}
@@ -170,13 +170,13 @@ export const WeekTimeGrid = ({ days, layouts, axis, onSelect }: Props) => {
                           data-testid={`week-fold-${day.key}-${fold.group}`}
                           aria-label={`겹친 일정 ${fold.ids.length}개 보기`}
                           onClick={() => onSelect(fold.ids)}
-                          className={`font-caption-heading border-orange-9 text-orange-11 absolute right-1 z-10 h-6 rounded-full border bg-white px-2 ${fold.hiddenWide === 0 ? '@min-[90px]:hidden' : ''}`}
+                          className={`font-caption-heading border-orange-9 text-orange-11 absolute right-1 z-10 h-6 rounded-full border bg-white px-2 ${fold.hiddenWide === 0 ? '@odok-cell:hidden' : ''}`}
                           style={{ top: rect.top + rect.height - BLOCK_GAP_PX * 2 }}
                         >
-                          <span className="@min-[90px]:hidden">
+                          <span className="@odok-cell:hidden">
                             +{fold.hiddenNarrow}
                           </span>
-                          <span className="hidden @min-[90px]:inline">
+                          <span className="hidden @odok-cell:inline">
                             +{fold.hiddenWide}
                           </span>
                         </button>

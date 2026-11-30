@@ -124,6 +124,8 @@ export type ProgramDay = {
   dayStats?: ProgramStats | null;
   /** 그날 쓴 노트 사진 최대 2장(additive). */
   dayNotePhotos?: Array<{ url: string; alt?: string | null }> | null;
+  /** 백엔드 B7①(additive). 오늘 단원 노드. 없으면 필기는 이 기기에만 남는다. */
+  conceptNodeId?: number | null;
 };
 
 export type FeedItem = {
