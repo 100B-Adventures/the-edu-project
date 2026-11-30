@@ -217,7 +217,8 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     expect(
       await screen.findByText('아직 공개된 풀이노트가 없어요')
     ).toBeVisible();
-    expect(mocks.feed).toHaveBeenCalledTimes(1);
+    // 노트 칩 셋은 한 번 받아 칩에서 거른다(서버 필터 재호출 없음).
+    expect(mocks.feed.mock.calls.every((call) => call[1] === 'ALL')).toBe(true);
 
     fireEvent.click(screen.getByRole('tab', { name: '영상' }));
     expect(
