@@ -39,6 +39,15 @@ body:has([data-odok-shell]) [data-global-header] {
   display: none;
 }
 
+/* 하단 탭(고정 64px)이 본문 끝을 가리지 않게 본문 아래 여유를 body 에 둔다. 1024 이상은 탭이 없다. */
+@media (max-width: 1023.98px) {
+  body:has([data-odok-shell]) {
+    padding-bottom: calc(
+      var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom)
+    );
+  }
+}
+
 body:has([data-odok-shell]) [data-root-content] {
   margin-top: 0;
 }
