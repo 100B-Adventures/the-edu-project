@@ -5,14 +5,13 @@ import {
 } from '@/features/mvp-h-slice3/components/checkout-pages';
 import { EbookLibraryPage } from '@/features/mvp-h-slice3/components/library-program-pages';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
-import { renderWithProviders } from '@/tests/utils';
-import { screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  caps: { levelTest: true, declarations: false, bestNotes: false },
+  caps: { levelTest: true, declarations: false, bestNotes: true },
   searchQuery: '',
   status: 'authenticated' as 'authenticated' | 'unauthenticated',
   feed: vi.fn(),
@@ -88,7 +87,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   });
 
   test('AST-2 홈 공부 흐름 네 칸이 how-1~4 파일을 그린다', async () => {
-    renderWithProviders(<OdokgongHome />);
+    render(<OdokgongHome />);
     const images = await screen.findAllByTestId('home-flow-image');
     expect(images.map(srcOf)).toEqual([
       ODOK_ASSETS.illust.how1,
@@ -99,7 +98,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   });
 
   test('AST-2b 홈 첫 화면 부채꼴이 시안 노트 다섯 장 파일을 그린다', () => {
-    renderWithProviders(<OdokgongHome />);
+    render(<OdokgongHome />);
     const images = screen.getAllByTestId('home-fan-image');
     expect(images.map(srcOf)).toEqual([
       ODOK_ASSETS.thumb.noteDerivative,
@@ -111,7 +110,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   });
 
   test('AST-3 홈 공개 진입 카드가 레벨 문제지·전자책 표지 파일을 그린다', () => {
-    renderWithProviders(<OdokgongHome />);
+    render(<OdokgongHome />);
     const images = screen.getAllByTestId('entry-card-image');
     expect(images.map(srcOf)).toEqual([
       ODOK_ASSETS.illust.workbookRedCircles,
@@ -124,7 +123,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
     mocks.getCourseProducts.mockResolvedValue([
       { productId: 2, planType: 'STANDARD', price: 280000 },
     ]);
-    renderWithProviders(<CheckoutPage />);
+    render(<CheckoutPage />);
     expect(srcOf(await screen.findByTestId('checkout-product-image'))).toBe(
       ODOK_ASSETS.illust.studyRoom
     );
@@ -135,7 +134,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
     mocks.program.mockResolvedValue({});
     mocks.library.mockResolvedValue([]);
     mocks.searchQuery = 'paymentKey=k&orderId=o&amount=100&type=ebook';
-    const ebook = renderWithProviders(<PayDonePage />);
+    const ebook = render(<PayDonePage />);
     await waitFor(() =>
       expect(srcOf(screen.getByTestId('checkout-product-image'))).toBe(
         ODOK_ASSETS.illust.ebookHero
@@ -143,7 +142,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
     );
     ebook.unmount();
     mocks.searchQuery = 'paymentKey=k&orderId=o&amount=100';
-    renderWithProviders(<PayDonePage />);
+    render(<PayDonePage />);
     await waitFor(() =>
       expect(srcOf(screen.getByTestId('checkout-product-image'))).toBe(
         ODOK_ASSETS.illust.studyRoom
@@ -168,7 +167,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
         previewChapterCount: 2,
       },
     ]);
-    renderWithProviders(<EbookLibraryPage />);
+    render(<EbookLibraryPage />);
     expect(srcOf(await screen.findByTestId('library-book-cover'))).toBe(
       ODOK_ASSETS.illust.ebookHero
     );
@@ -184,7 +183,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   });
 
   test('AST-8 선생님 영상 세 칸이 시안 그림 파일을 그리고 시간 표시가 있다', () => {
-    renderWithProviders(<OdokgongHome />);
+    render(<OdokgongHome />);
     const images = screen.getAllByTestId('teacher-video-image');
     expect(images.map(srcOf)).toEqual([
       ODOK_ASSETS.illust.studyRoom,
@@ -195,7 +194,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   });
 
   test('AST-9 광고 칸이 시안 그림 파일을 그리고 외부 스크립트가 없다', () => {
-    const { container } = renderWithProviders(<OdokgongHome />);
+    const { container } = render(<OdokgongHome />);
     expect(srcOf(screen.getByTestId('home-ad-image'))).toBe(
       ODOK_ASSETS.thumb.ebookP107Concept
     );
@@ -203,7 +202,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   });
 
   test('AST-10 이번 주 우수 노트가 0건이면 칸을 지우지 않고 "아직 없어요" 를 보인다', async () => {
-    renderWithProviders(<OdokgongHome />);
+    render(<OdokgongHome />);
     expect(await screen.findByTestId('home-best-notes-empty')).toBeTruthy();
     expect(screen.getByTestId('home-best-notes').textContent).toContain(
       '아직 없어요'
@@ -228,7 +227,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
           ]
         : []
     );
-    renderWithProviders(<OdokgongHome />);
+    render(<OdokgongHome />);
     expect(srcOf(await screen.findByTestId('home-best-note-image'))).toBe(
       'https://img.example/n5.png'
     );
