@@ -149,10 +149,9 @@ describe('MVP-H W-3 pub.feed 구조 (FDD 3.0.7 §19.7·§19.16, 시안 틀 위�
       await screen.findByText('로그인하면 응원할 수 있어요')
     ).toBeVisible();
     expect(screen.getByRole('button', { name: '나중에' })).toBeVisible();
-    expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute(
-      'href',
-      '/login?redirect=%2Fcommunity'
-    );
+    expect(
+      screen.getByRole('link', { name: '카카오로 3초 로그인' })
+    ).toHaveAttribute('href', '/login?redirect=%2Fcommunity');
     expect(mocks.cheer).not.toHaveBeenCalled();
   });
 

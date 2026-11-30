@@ -40,7 +40,7 @@ export const LoginPromptDialog = ({
           <Link
             href={`${PUBLIC.CORE.LOGIN}?redirect=${encodeURIComponent('/community')}`}
           >
-            로그인
+            카카오로 3초 로그인
           </Link>
         </Button>
       </Dialog.Footer>
