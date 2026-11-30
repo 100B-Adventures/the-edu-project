@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -11,6 +10,7 @@ import {
   buildPublicGnbLinks,
   buildPublicMenuLinks,
 } from '@/features/app-shell/model/public-frame';
+import { Button } from '@/shared/components/ui/button';
 import {
   Popover,
   PopoverContent,
@@ -19,8 +19,8 @@ import {
   PopoverTrigger,
 } from '@/shared/components/ui/popover';
 import { PUBLIC } from '@/shared/constants';
-import { cn } from '@/shared/lib';
 import { trackGnbLogoClick, trackGnbMenuClick } from '@/shared/lib/analytics';
+import { Menu } from 'lucide-react';
 
 const GNB_LINKS = buildPublicGnbLinks();
 const MENU_LINKS = buildPublicMenuLinks();
@@ -37,7 +37,7 @@ export const PublicGnb = () => {
 
   return (
     <header
-      className="h-public-gnb-height-mobile shell:h-public-gnb-height bg-gray-white border-gray-3 px-section-gap shell:px-10 fixed top-0 right-0 left-0 z-50 flex min-w-0 items-center border-b"
+      className="h-public-gnb-height-mobile shell:h-public-gnb-height bg-public-paper/95 border-public-line px-section-gap shell:px-10 fixed top-0 right-0 left-0 z-50 flex min-w-0 items-center border-b backdrop-blur-sm"
       data-global-header
       data-public-gnb
     >
@@ -60,10 +60,7 @@ export const PublicGnb = () => {
               key={href}
               href={href}
               aria-current={pathname.startsWith(href) ? 'page' : undefined}
-              className={cn(
-                'h-touch-min flex items-center px-3.5 text-base font-bold',
-                pathname.startsWith(href) ? 'text-orange-9' : 'text-gray-12'
-              )}
+              className="h-touch-min text-public-gnb font-public-gnb text-gray-11 flex items-center px-3.5"
             >
               {label}
             </Link>
@@ -72,14 +69,14 @@ export const PublicGnb = () => {
 
         <Link
           href={PUBLIC.CORE.LOGIN}
-          className="h-touch-min text-gray-12 flex items-center px-3 text-base font-bold"
+          className="h-touch-min text-public-gnb-login font-public-gnb text-gray-12 flex items-center px-3"
           data-testid="public-gnb-login"
         >
           로그인
         </Link>
         <Link
           href={PUBLIC.CORE.SIGNUP}
-          className="h-touch-min bg-orange-9 text-gray-white rounded-pill flex items-center px-5 text-base font-bold"
+          className="h-touch-min bg-orange-9 text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
           data-testid="public-gnb-signup"
         >
           가입
@@ -90,20 +87,16 @@ export const PublicGnb = () => {
           onOpenChange={setMenuOpen}
         >
           <PopoverTrigger asChild>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               aria-label="햄버거 메뉴"
-              className="shell:hidden flex h-11 w-11 items-center justify-center rounded-lg"
+              className="shell:hidden"
               onClick={() => trackGnbMenuClick(null)}
             >
-              <Image
-                src="/ic_hamburger.svg"
-                alt=""
-                width={24}
-                height={24}
-                className="invert"
-              />
-            </button>
+              <Menu aria-hidden />
+            </Button>
           </PopoverTrigger>
           <PopoverContent
             align="end"

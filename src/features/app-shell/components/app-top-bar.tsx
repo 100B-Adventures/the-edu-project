@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 
 import { useAuth } from '@/features/auth/hooks/use-auth';
@@ -91,9 +92,12 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
             <ChevronLeft aria-hidden />
           </Button>
         ) : (
-          <span className="shell:hidden">
+          <Link
+            href="/"
+            className="shell:hidden inline-flex items-center"
+          >
             <OdokLogo />
-          </span>
+          </Link>
         )}
         <h1 className="font-headline2-heading text-gray-12 truncate">
           {title}
