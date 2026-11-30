@@ -532,6 +532,7 @@ body {
   --spacing-row-gap: 7px; /* 목록 행 사이 간격 */
   --spacing-content-gap: 8px; /* 타일·콘텐츠 묶음 */
   --spacing-grid-gap: 11px; /* 오늘의 문제·수업 카드 격자 */
+  --spacing-feed-best-card: 78%; /* 시안 .best .hx>*{width:78%} (legacy-v3.16.0:26902) */
   --spacing-column-gap: 16px; /* 2단 배치 열 간격 */
   --spacing-room-gap: 20px; /* 스터디룸 좌우 영역 */
   --spacing-empty-pad-x: 22px; /* 빈 상태 가로 여백 */

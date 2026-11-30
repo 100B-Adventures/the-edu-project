@@ -37,7 +37,7 @@ export const BestWeekBand = ({ items }: { items: FeedItem[] }) => {
         {best.items.map((item) => (
           <li
             key={item.id}
-            className="feed-m:w-auto w-4/5 shrink-0 snap-start"
+            className="feed-m:w-auto w-feed-best-card shrink-0 snap-start"
             data-testid="feed-best-card"
           >
             <Link
