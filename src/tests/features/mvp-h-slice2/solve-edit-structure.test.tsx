@@ -17,6 +17,13 @@ vi.mock('next/navigation', async (importOriginal) => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 const startAttempt = vi.hoisted(() => vi.fn());
+// jsdom 에는 indexedDB 가 없다. 그리기판의 로컬 저장소 읽기·쓰기는 시험에서 비운다.
+vi.mock('@/shared/components/drawing/model/drawing-storage', () => ({
+  savePageStrokes: vi.fn(async () => undefined),
+  loadPageStrokes: vi.fn(async () => []),
+  saveCanvasHeight: vi.fn(async () => undefined),
+  loadCanvasHeight: vi.fn(async () => undefined),
+}));
 const uploadPhoto = vi.hoisted(() => vi.fn());
 vi.mock('@/features/solution-note/upload-paper-photo', () => ({
   MAX_PAPER_PHOTOS: 5,
