@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import { useResumeQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
+import { HomeNoteFan } from '@/features/home/components/odokgong-home/home-note-fan';
 import { PublicEntryCards } from '@/features/home/components/odokgong-home/public-entry-cards';
 import { PortalPopularPosts } from '@/features/home/components/portal-popular-posts';
 import {
@@ -159,6 +160,7 @@ export const OdokgongHome = () => {
             </Link>
           )}
         </div>
+        <HomeNoteFan />
       </section>
 
       <section

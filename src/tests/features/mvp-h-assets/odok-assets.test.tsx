@@ -36,6 +36,18 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
     ]);
   });
 
+  test('AST-2b 홈 첫 화면 부채꼴이 시안 노트 다섯 장 파일을 그린다', () => {
+    renderWithProviders(<OdokgongHome />);
+    const images = screen.getAllByTestId('home-fan-image');
+    expect(images.map(srcOf)).toEqual([
+      ODOK_ASSETS.thumb.noteDerivative,
+      ODOK_ASSETS.thumb.sol6481,
+      ODOK_ASSETS.thumb.noteRatio,
+      ODOK_ASSETS.thumb.keepSolution,
+      ODOK_ASSETS.thumb.noteSummary,
+    ]);
+  });
+
   test('AST-3 홈 공개 진입 카드가 레벨 문제지·전자책 표지 파일을 그린다', () => {
     renderWithProviders(<OdokgongHome />);
     const images = screen.getAllByTestId('entry-card-image');
