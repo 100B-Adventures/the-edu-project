@@ -1,5 +1,5 @@
 import { renderWithProviders } from '@/tests/utils';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
@@ -28,6 +28,16 @@ const mocks = vi.hoisted(() => ({
   routerPush: vi.fn(),
   commentPublicNoteIds: [] as number[],
   searchQuery: '',
+  sessionStatus: 'authenticated' as 'authenticated' | 'unauthenticated',
+}));
+
+vi.mock('@/providers/session/session-context', () => ({
+  useSession: () => ({
+    status: mocks.sessionStatus,
+    member: null,
+    error: null,
+    refresh: vi.fn(),
+  }),
 }));
 
 vi.mock('next/navigation', async (importOriginal) => ({
@@ -110,6 +120,7 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     vi.clearAllMocks();
     mocks.commentPublicNoteIds.length = 0;
     mocks.searchQuery = '';
+    mocks.sessionStatus = 'authenticated';
     mocks.feed.mockResolvedValue([]);
     mocks.getColumnList.mockResolvedValue({
       pageNumber: 0,
@@ -172,42 +183,41 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     });
   });
 
-  test('T-S2-UI-01 노트·영상·글과 자기선언 탭, 서버 노트 필터를 탐색한다', async () => {
+  test('T-S2-UI-01 상위 탭 2칸과 노트·개념·풀이·영상·글 칩을 탐색한다', async () => {
     renderWithProviders(<PublicFeedPage />);
 
-    expect(await screen.findByText('아직 공개된 노트가 없어요')).toBeVisible();
-    const publishLinks = screen.getAllByRole('link', {
-      name: '내 노트 올리기',
-    });
-    expect(publishLinks).toHaveLength(2);
-    publishLinks.forEach((link) => {
-      expect(link).toHaveAttribute('href', '/dashboard/student/unit-notes');
-    });
-    expect(screen.getByRole('tab', { name: '노트' })).toHaveAttribute(
+    expect(await screen.findByText('아직 올라온 노트가 없어요')).toBeVisible();
+    expect(
+      screen.getAllByRole('link', { name: '내 노트 올리기' })
+    ).toHaveLength(1);
+    expect(
+      screen.getByRole('link', { name: '내 노트 올리기' })
+    ).toHaveAttribute('href', '/dashboard/student/unit-notes');
+    expect(screen.getByRole('link', { name: '올리기' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: '노트·영상·글' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
-    expect(screen.getByRole('tab', { name: '영상' })).toBeVisible();
-    expect(screen.getByRole('tab', { name: '글' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: '자기선언' })).toHaveAttribute(
+      'href',
+      '/declarations/new'
+    );
     expect(screen.getByRole('tab', { name: '전체' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
-    expect(screen.getByRole('tab', { name: '개념' })).toBeVisible();
-    expect(screen.getByRole('tab', { name: '풀이' })).toBeVisible();
     expect(mocks.feed).toHaveBeenLastCalledWith('NOTE', 'ALL');
 
-    fireEvent.click(screen.getByRole('tab', { name: '개념' }));
+    fireEvent.click(screen.getByRole('tab', { name: '개념노트' }));
     expect(
       await screen.findByText('아직 공개된 개념노트가 없어요')
     ).toBeVisible();
-    expect(mocks.feed).toHaveBeenLastCalledWith('NOTE', 'CONCEPT');
 
-    fireEvent.click(screen.getByRole('tab', { name: '풀이' }));
+    fireEvent.click(screen.getByRole('tab', { name: '풀이노트' }));
     expect(
       await screen.findByText('아직 공개된 풀이노트가 없어요')
     ).toBeVisible();
-    expect(mocks.feed).toHaveBeenLastCalledWith('NOTE', 'SOLUTION');
+    expect(mocks.feed).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('tab', { name: '영상' }));
     expect(
@@ -226,10 +236,6 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
       size: 10,
       sort: 'LATEST',
     });
-
-    fireEvent.click(screen.getByRole('tab', { name: '자기선언' }));
-    expect(await screen.findByText('아직 올라온 다짐이 없어요')).toBeVisible();
-    expect(mocks.feed).toHaveBeenLastCalledWith('DECLARATION', undefined);
   });
 
   test('T-S2-UI-05 노트 제목이 아니라 서버 source로 종류를 표시한다', async () => {
@@ -248,8 +254,9 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
 
     renderWithProviders(<PublicFeedPage />);
 
-    expect(await screen.findByText('풀이노트')).toBeVisible();
-    expect(screen.queryByText('개념노트')).not.toBeInTheDocument();
+    const card = within(await screen.findByTestId('feed-photo-card'));
+    expect(card.getByText('풀이노트')).toBeVisible();
+    expect(card.queryByText('개념노트')).not.toBeInTheDocument();
   });
 
   test('T-S2-MODERATION-02 PENDING 접수는 공개 상세로 이동하지 않고 승인 대기를 안내한다', async () => {
@@ -406,7 +413,9 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     expect(
       await screen.findByRole('img', { name: '등차수열 가림 사본' })
     ).toHaveAttribute('src', 'https://public.example/redacted-91');
-    expect(screen.getByRole('region', { name: '공개 노트 댓글' })).toBeVisible();
+    expect(
+      screen.getByRole('region', { name: '공개 노트 댓글' })
+    ).toBeVisible();
     expect(mocks.commentPublicNoteIds).toEqual([91]);
     view.unmount();
 

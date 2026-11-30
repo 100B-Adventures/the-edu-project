@@ -123,9 +123,17 @@ export type FeedItem = {
     id: number;
   } | null;
   redactedImageUrl: string | null;
+  /** 공개 카드 한 줄(작성자 별칭). 없으면 "익명". */
+  authorAlias?: string | null;
+  /** 공개 시각(ISO). 카드 한 줄의 "M/D" 로 쓴다. */
+  publishedAt?: string | null;
+  /** 이 노트가 우수로 뽑힌 주의 월요일("2026-11-23"). 뽑히지 않았으면 null. 백엔드 B6/B8 additive 필드라 없을 수 있다. */
+  bestWeekOf?: string | null;
+  /** 자기선언 종류(B5). 이 화면은 쓰지 않는다. */
+  declarationKind?: string | null;
+  /** 학년 표기. O-8 로 공개 화면에서는 그리지 않는다(공개 응답은 항상 null). */
+  gradeLabel?: string | null;
 };
-
-export type CommunityTab = 'NOTE' | 'VIDEO' | 'ARTICLE' | 'DECLARATION';
 
 export type NoteKindFilter = 'ALL' | 'CONCEPT' | 'SOLUTION';
 
