@@ -16,12 +16,18 @@ import {
   showBottomToast,
 } from '@/shared/components/ui';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
+import { cn } from '@/shared/lib';
 import { createId } from '@/shared/lib/create-id';
 
 type NoticeListProps = {
   roomId: number;
   role: 'student' | 'teacher';
 };
+
+/** 시안 E-ROOM-5(긴 글): 이만큼을 넘으면 세 줄로 접고 "펼치기" 를 둔다. */
+export const NOTICE_FOLD_CHARS = 120;
+export const isLongNoticeBody = (body: string) =>
+  body.length > NOTICE_FOLD_CHARS || body.split('\n').length > 3;
 
 const TITLE_MAX = 120;
 const BODY_MAX = 4000;
@@ -105,6 +111,8 @@ const NoticeRow = ({
   canEdit: boolean;
 }) => {
   const { remove } = useNoticeMutations(roomId);
+  const [open, setOpen] = useState(false);
+  const long = isLongNoticeBody(notice.body);
   return (
     <li className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white">
       <div className="gap-content-gap flex items-center">
@@ -118,9 +126,26 @@ const NoticeRow = ({
           {notice.title}
         </h3>
       </div>
-      <p className="font-body2-normal text-gray-10 whitespace-pre-wrap">
+      <p
+        data-testid="notice-body"
+        className={cn(
+          'font-body2-normal text-gray-10 whitespace-pre-wrap',
+          long && !open && 'line-clamp-3'
+        )}
+      >
         {notice.body}
       </p>
+      {long && (
+        <Button
+          variant="ghost"
+          size="compact"
+          className="self-start"
+          aria-expanded={open}
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          {open ? '접기' : '펼치기'}
+        </Button>
+      )}
       <div className="font-caption-normal text-gray-8 flex items-center justify-between">
         <span>
           {notice.authorName ? `${notice.authorName} · ` : ''}
