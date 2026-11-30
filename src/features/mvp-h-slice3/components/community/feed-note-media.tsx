@@ -1,5 +1,6 @@
 import { PublicRedactedNoteImage } from '@/features/public-note-redaction/components/public-redacted-note-image';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
+import { History } from 'lucide-react';
 
 import type { FeedItem } from '../../model/types';
 
@@ -17,10 +18,13 @@ export const FeedNoteMedia = ({
   item,
   ratioClass,
   badgeLabel,
+  showFix = false,
 }: {
   item: FeedItem;
   ratioClass: string;
   badgeLabel: string;
+  /** 시안 .fixb: 우수 카드 사진 오른쪽 아래 "N번 고침". 값이 없거나 0이면 그리지 않는다. */
+  showFix?: boolean;
 }) => (
   <div
     className={`bg-gray-1 relative w-full overflow-hidden ${ratioClass}`}
@@ -42,5 +46,17 @@ export const FeedNoteMedia = ({
       label={badgeLabel}
       className="absolute top-2 left-2 bg-white"
     />
+    {showFix && item.fixCount ? (
+      <span
+        className="font-caption-heading bg-gray-12 rounded-pill absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 text-white"
+        data-testid="feed-fix-chip"
+      >
+        <History
+          aria-hidden
+          className="size-3.5"
+        />
+        {item.fixCount}번 고침
+      </span>
+    ) : null}
   </div>
 );

@@ -166,7 +166,7 @@ export const PublicFeedPage = () => {
       />
       {mode === 'NOTE' ? (
         <div
-          className="gap-grid-gap tablet:grid-cols-3 desktop:grid-cols-4 grid grid-cols-2"
+          className="gap-block-gap feed-m:grid-cols-3 feed-l:grid-cols-4 grid grid-cols-2"
           data-testid="feed-photo-grid"
         >
           {statusBox ? (

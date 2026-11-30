@@ -33,11 +33,11 @@ export const BestWeekBand = ({ items }: { items: FeedItem[] }) => {
           <span className="font-caption-normal text-gray-9">{range}</span>
         )}
       </div>
-      <ul className="gap-grid-gap tablet:grid tablet:grid-cols-3 tablet:overflow-visible flex snap-x overflow-x-auto">
+      <ul className="gap-block-gap feed-m:grid feed-m:grid-cols-3 feed-m:overflow-visible flex snap-x overflow-x-auto">
         {best.items.map((item) => (
           <li
             key={item.id}
-            className="tablet:w-auto w-64 shrink-0 snap-start"
+            className="feed-m:w-auto w-4/5 shrink-0 snap-start"
             data-testid="feed-best-card"
           >
             <Link
@@ -49,6 +49,7 @@ export const BestWeekBand = ({ items }: { items: FeedItem[] }) => {
                 item={item}
                 ratioClass="aspect-[4/3] rounded-card border border-line-line1"
                 badgeLabel={noteKindLabel(item)}
+                showFix
               />
               <b className="font-body2-heading text-text-main truncate">
                 {item.title}

@@ -60,7 +60,7 @@ describe('MVP-H W-3 pub.feed 구조 (FDD 3.0.7 §19.7·§19.16, 시안 틀 위�
 
   test('T-FRM-07 STRUCT testid 4종과 칸 순서(제목→탭→우수 띠→칩→사진 격자)를 DOM 순서로 단언한다', async () => {
     mocks.feed.mockResolvedValue([
-      note(1, { bestWeekOf: '2026-11-17' }),
+      note(1, { bestWeekOf: '2026-11-17', fixCount: 6 }),
       note(2, { bestWeekOf: '2026-11-17' }),
       note(3, { bestWeekOf: '2026-11-17' }),
       note(4, { bestWeekOf: '2026-11-10' }),
@@ -94,6 +94,9 @@ describe('MVP-H W-3 pub.feed 구조 (FDD 3.0.7 §19.7·§19.16, 시안 틀 위�
       expect.stringContaining('노트 3'),
     ]);
     expect(order(bandCards)).toBe(true);
+    // 시안 .fixb: 값이 있는 카드만 "N번 고침"(사진 오른쪽 아래)
+    expect(within(bandCards[0]).getByText('6번 고침')).toBeVisible();
+    expect(within(bandCards[1]).queryByTestId('feed-fix-chip')).toBeNull();
 
     // 칩: 전체·개념노트·풀이노트·영상·글 (왼→오른)
     expect(

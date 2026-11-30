@@ -129,6 +129,8 @@ export type FeedItem = {
   publishedAt?: string | null;
   /** 이 노트가 우수로 뽑힌 주의 월요일("2026-11-23"). 뽑히지 않았으면 null. 백엔드 B6/B8 additive 필드라 없을 수 있다. */
   bestWeekOf?: string | null;
+  /** 그 노트의 고침 횟수(시안 "N번 고침" 칩). 백엔드 필드는 별도 브랜치라 없을 수 있다. */
+  fixCount?: number | null;
   /** 자기선언 종류(B5). 이 화면은 쓰지 않는다. */
   declarationKind?: string | null;
   /** 학년 표기. O-8 로 공개 화면에서는 그리지 않는다(공개 응답은 항상 null). */

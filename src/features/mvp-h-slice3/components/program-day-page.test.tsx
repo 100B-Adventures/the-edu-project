@@ -18,15 +18,12 @@ vi.mock('../api/slice3.repository', () => ({
   slice3Repository: mocks,
 }));
 
-vi.mock(
-  '@/features/mvp-h-program/api/program-day-learning.repository',
-  () => ({
-    programDayLearningRepository: {
-      getLearningContext: mocks.getLearningContext,
-      getLearningTarget: mocks.getLearningTarget,
-    },
-  })
-);
+vi.mock('@/features/mvp-h-program/api/program-day-learning.repository', () => ({
+  programDayLearningRepository: {
+    getLearningContext: mocks.getLearningContext,
+    getLearningTarget: mocks.getLearningTarget,
+  },
+}));
 
 describe('MVP-H 조각 3 58일 진행일', () => {
   beforeEach(() => {
@@ -194,8 +191,9 @@ describe('MVP-H 조각 3 58일 진행일', () => {
 
     renderWithProviders(<ProgramDayPage dayNo={17} />);
 
-    expect(await screen.findByRole('link', { name: '영상 이어 보기' }))
-      .toHaveAttribute('href', '/courses/9/learn?lesson=170');
+    expect(
+      await screen.findByRole('link', { name: '영상 이어 보기' })
+    ).toHaveAttribute('href', '/courses/9/learn?lesson=170');
     expect(
       screen.getByRole('link', { name: '과제 제출·피드백 확인' })
     ).toHaveAttribute('href', '/study-rooms/31/homework');
@@ -245,9 +243,12 @@ describe('MVP-H 조각 3 58일 진행일', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '영상 다시 연결' }));
 
-    await waitFor(() => expect(mocks.getLearningTarget).toHaveBeenCalledTimes(2));
-    expect(await screen.findByRole('link', { name: '영상 이어 보기' }))
-      .toHaveAttribute('href', '/courses/9/learn?lesson=170');
+    await waitFor(() =>
+      expect(mocks.getLearningTarget).toHaveBeenCalledTimes(2)
+    );
+    expect(
+      await screen.findByRole('link', { name: '영상 이어 보기' })
+    ).toHaveAttribute('href', '/courses/9/learn?lesson=170');
     expect(
       screen.getByRole('link', { name: '과제 제출·피드백 확인' })
     ).toHaveAttribute('href', '/study-rooms/31/homework');
