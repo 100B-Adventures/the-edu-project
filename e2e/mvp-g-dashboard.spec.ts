@@ -297,7 +297,7 @@ const setupDashboardApi = async (
 test.describe('MVP-G 학생 대시보드 코어', () => {
   test('시험이 없고 채점 풀이가 충분하면 시험 아닌 참고 등급을 실제 화면에 표시한다', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const consoleErrors: string[] = [];
     page.on('console', (message) => {
       if (message.type() === 'error') consoleErrors.push(message.text());
@@ -331,17 +331,17 @@ test.describe('MVP-G 학생 대시보드 코어', () => {
     }
     expect(consoleErrors).toEqual([]);
     await page.screenshot({
-      path: '/tmp/d034-student-dashboard-full.png',
+      path: testInfo.outputPath('d034-student-dashboard-full.png'),
       fullPage: true,
     });
     await reference.screenshot({
-      path: '/tmp/mvp-g-stage5-s-grade-reference.png',
+      path: testInfo.outputPath('mvp-g-stage5-s-grade-reference.png'),
     });
   });
 
   test('근거가 없으면 실제 화면의 내 위치 영역에 숫자를 표시하지 않는다', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await setupDashboardApi(page, {
       assignedExams: [],
       report: EMPTY_DASHBOARD_REPORT,
@@ -353,12 +353,14 @@ test.describe('MVP-G 학생 대시보드 코어', () => {
     await expect(none).toBeVisible();
     await expect(none).toContainText('아직 등급을 계산할 자료가 없어요');
     await expect(none).not.toContainText(/[0-9]/);
-    await none.screenshot({ path: '/tmp/mvp-g-stage5-s-grade-none.png' });
+    await none.screenshot({
+      path: testInfo.outputPath('mvp-g-stage5-s-grade-none.png'),
+    });
   });
 
   test('오답 응답 순서와 무관하게 오늘 큐 position 1의 한 문제를 렌더한다', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await setupDashboardApi(page);
 
     await page.goto('/dashboard/student');
@@ -377,7 +379,7 @@ test.describe('MVP-G 학생 대시보드 코어', () => {
     await expect(page.getByText('졸업한 문제')).toHaveCount(0);
 
     await page.screenshot({
-      path: '/tmp/mvp-g-wrong-answer-today-review.png',
+      path: testInfo.outputPath('mvp-g-wrong-answer-today-review.png'),
       fullPage: true,
     });
   });

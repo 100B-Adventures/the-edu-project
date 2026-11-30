@@ -68,6 +68,8 @@ test.describe('mvp-g reqa design6', () => {
     test(`a-members-empty @${vp.name}`, async ({ browser }) => {
       test.setTimeout(60_000);
       const { context, page } = await openAdminPage(browser, vp);
+      // 관리자 로그인 직후 착지는 /dashboard 다(역할 홈 규칙). 회원 화면은 직접 연다.
+      await page.goto('/admin/members');
       await expect(page).toHaveURL(/\/admin\/members(?:\?|$)/);
       const memberSearch = page.getByPlaceholder('이름 또는 이메일로 검색');
       await expect(memberSearch).toBeVisible();
@@ -95,6 +97,8 @@ test.describe('mvp-g reqa design6', () => {
           });
         }
       );
+      // 관리자 로그인 직후 착지는 /dashboard 다(역할 홈 규칙). 회원 화면은 직접 연다.
+      await page.goto('/admin/members');
       await expect(page).toHaveURL(/\/admin\/members(?:\?|$)/);
       await expect(
         page.getByText('회원 목록을 불러오는 중입니다.')

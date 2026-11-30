@@ -69,9 +69,13 @@ test.describe('MVP-G 3단계 1024×768 첫 화면', () => {
     await expect(
       page.getByRole('heading', { name: '내 학습 지도' })
     ).toBeVisible();
-    await expect(
-      page.getByTestId('learning-map').getByText('오픈챌린지').first()
-    ).toBeVisible();
+    // 학습 지도는 과목·단원 현황만 보여 준다. 오픈챌린지 문구는 이 카드에 없다
+    // (src/tests/features/mvp-g-student-results-folding.test.tsx 가 같은 계약을 단위로 고정).
+    await expect(page.getByTestId('learning-map-summary')).toBeVisible();
+    await expect(page.getByTestId('learning-map-group-ALGEBRA')).toBeVisible();
+    await expect(page.getByTestId('learning-map')).not.toContainText(
+      '오픈챌린지'
+    );
     await expect(page.getByRole('button', { name: /필기|업로드/ })).toHaveCount(
       0
     );

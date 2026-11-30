@@ -68,16 +68,21 @@ test.describe('학생 v22 대시보드 계약', () => {
     await expect(page.getByTestId('student-onboarding')).toHaveCount(0);
   });
 
-  test('근거가 없으면 등급 숫자를 만들지 않고 응시장 행동을 보인다', async ({
+  test('근거가 없으면 등급 숫자를 만들지 않고 응시장·오픈챌린지 진입은 숨긴다', async ({
     page,
   }) => {
     await page.goto(PRIVATE.DASHBOARD.STUDENT);
 
+    // D-034: 학생 화면에는 응시장·오픈챌린지 진입을 두지 않는다.
+    // 같은 계약을 단위(mvp-g-stage5.test.tsx)와 mvp-g-dashboard.spec.ts 가 고정한다.
     const position = page.getByTestId('expected-grade-none');
     await expect(position).toContainText('아직 등급을 계산할 자료가 없어요');
+    await expect(position).not.toContainText(/[0-9]/);
+    await expect(position.getByRole('link')).toHaveCount(0);
+    await expect(position).not.toContainText(/응시장|오픈챌린지/);
     await expect(
-      page.getByRole('link', { name: /응시장 열기/ })
-    ).toHaveAttribute('href', PRIVATE.DASHBOARD.EXAM_HALL);
+      page.locator(`a[href="${PRIVATE.DASHBOARD.EXAM_HALL}"]`)
+    ).toHaveCount(0);
   });
 
   test('시험과 수업 데이터가 없어도 오늘의 문제 빈 상태를 보인다', async ({
@@ -107,9 +112,8 @@ test.describe('학생 v22 대시보드 계약', () => {
 
     const agenda = page.getByTestId('student-agenda-flow-card');
     await expect(agenda).toBeVisible();
-    await expect(agenda.getByRole('link', { name: /돌아보기/ })).toHaveAttribute(
-      'href',
-      PRIVATE.DASHBOARD.STUDENT_LOOK_BACK
-    );
+    await expect(
+      agenda.getByRole('link', { name: /돌아보기/ })
+    ).toHaveAttribute('href', PRIVATE.DASHBOARD.STUDENT_LOOK_BACK);
   });
 });
