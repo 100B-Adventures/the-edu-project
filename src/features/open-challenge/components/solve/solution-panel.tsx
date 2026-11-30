@@ -13,6 +13,13 @@ type SolutionPanelProps = {
   /** 현재 풀이 attempt id. 없으면(풀이 시작 전) 해설을 열 수 없다. */
   attemptId: string | null;
   isLoggedIn: boolean;
+  /**
+   * 주면 풀이를 시작하기 전에도 해설 창을 열 수 있고, 시도(attempt)는 "해설 보기"를 확정하는 순간에만 만든다.
+   * 창을 여는 것만으로는 시도도 해설 조회도 일어나지 않는다.
+   */
+  ensureAttempt?: () => Promise<string>;
+  /** 해설 본문을 실제로 받아 펼친 직후 한 번 */
+  onViewed?: () => void;
 };
 
 const SOLUTION_COST = 30;
@@ -26,21 +33,32 @@ const SOLUTION_COST = 30;
 export const SolutionPanel = ({
   attemptId,
   isLoggedIn,
+  ensureAttempt,
+  onViewed,
 }: SolutionPanelProps) => {
   const [isWarningOpen, setIsWarningOpen] = useState(false);
   const [solution, setSolution] = useState<ChallengeSolution | null>(null);
   const solutionMutation = useChallengeSolutionMutation();
 
   // 풀이를 시작(attempt 생성)하고 로그인된 상태에서만 해설을 열 수 있다.
-  const canViewSolution = isLoggedIn && !!attemptId;
+  const canViewSolution = isLoggedIn && (!!attemptId || !!ensureAttempt);
 
-  const handleConfirmView = () => {
-    if (!attemptId) return;
+  const handleConfirmView = async () => {
+    let targetAttemptId = attemptId;
+    if (!targetAttemptId && ensureAttempt) {
+      try {
+        targetAttemptId = await ensureAttempt();
+      } catch {
+        return;
+      }
+    }
+    if (!targetAttemptId) return;
 
-    solutionMutation.mutate(attemptId, {
+    solutionMutation.mutate(targetAttemptId, {
       onSuccess: (data) => {
         setSolution(data);
         setIsWarningOpen(false);
+        onViewed?.();
       },
     });
   };
@@ -126,7 +144,7 @@ export const SolutionPanel = ({
           <Dialog.Footer className="flex-col">
             <Button
               type="button"
-              onClick={handleConfirmView}
+              onClick={() => void handleConfirmView()}
               disabled={solutionMutation.isPending}
               className="w-full"
             >

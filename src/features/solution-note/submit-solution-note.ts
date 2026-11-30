@@ -12,6 +12,8 @@ type SubmitInput = {
   elapsedSeconds: number;
   /** 단답형 주관식 채점 불가 문제일 때만 학생이 고른 값 */
   selfJudgement?: 'CORRECT' | 'WRONG' | null;
+  /** 올려 둔 종이 풀이 사진 mediaId(최대 5) */
+  mediaIds?: string[];
   idempotencyKey: string;
 };
 
@@ -56,6 +58,7 @@ export const submitSolutionNote = async (
     strokes,
     elapsedSeconds,
     selfJudgement = null,
+    mediaIds,
     idempotencyKey,
   }: SubmitInput,
   ensureConsent: (force?: boolean) => Promise<boolean>
@@ -73,6 +76,7 @@ export const submitSolutionNote = async (
         handwriting,
         confirmEmpty: strokes.length === 0,
         selfJudgement,
+        ...(mediaIds && mediaIds.length > 0 ? { mediaIds } : {}),
       },
       idempotencyKey
     );
