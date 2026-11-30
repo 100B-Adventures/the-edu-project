@@ -1,6 +1,7 @@
 'use client';
 
 import type { ChallengeInvitePreview } from '@/entities/social';
+import { Button } from '@/shared/components/ui/button';
 
 type InviteContextBannerProps = {
   invitePreview: ChallengeInvitePreview;
@@ -17,7 +18,8 @@ export const InviteContextBanner = ({
   onToggle,
 }: InviteContextBannerProps) => (
   <section className="border-orange-7 bg-orange-1 mb-5 rounded-r-xl border-l-4 px-4 py-3">
-    <button
+    <Button
+      variant="unstyled"
       type="button"
       onClick={() => onToggle()}
       aria-expanded={isInviteContextOpen}
@@ -43,7 +45,7 @@ export const InviteContextBanner = ({
             ? '결과가 열렸습니다'
             : '도전 기록 보기'}
       </span>
-    </button>
+    </Button>
     {isInviteContextOpen && (
       <div className="border-orange-3 mt-3 grid gap-2 border-t pt-3 text-xs sm:grid-cols-3">
         <span className="text-text-sub1">
