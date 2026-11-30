@@ -172,7 +172,7 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     const teacher = within(strip).getByTestId('member-strip-teacher');
     const students = within(strip).getAllByTestId('member-strip-student');
     expect(students).toHaveLength(3);
-    expect(before(teacher, students[0])).toBe(true);
+    expect(before(teacher, students[0]!)).toBe(true);
     expect(within(teacher).getByText('김지훈')).toBeTruthy();
     expect(screen.queryByRole('tab', { name: '구성원' })).toBeNull();
   });

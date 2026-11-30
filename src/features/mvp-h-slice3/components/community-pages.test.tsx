@@ -31,7 +31,8 @@ const mocks = vi.hoisted(() => ({
   sessionStatus: 'authenticated' as 'authenticated' | 'unauthenticated',
 }));
 
-vi.mock('@/providers/session/session-context', () => ({
+vi.mock('@/providers/session/session-context', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/providers/session/session-context')>()),
   useSession: () => ({
     status: mocks.sessionStatus,
     member: null,

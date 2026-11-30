@@ -12,7 +12,8 @@ const mocks = vi.hoisted(() => ({
   sessionStatus: 'unauthenticated' as 'authenticated' | 'unauthenticated',
 }));
 
-vi.mock('@/providers/session/session-context', () => ({
+vi.mock('@/providers/session/session-context', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/providers/session/session-context')>()),
   useSession: () => ({
     status: mocks.sessionStatus,
     member: null,
@@ -46,7 +47,7 @@ const order = (nodes: HTMLElement[]) =>
     i === 0
       ? true
       : Boolean(
-          nodes[i - 1].compareDocumentPosition(node) &
+          nodes[i - 1]!.compareDocumentPosition(node) &
             Node.DOCUMENT_POSITION_FOLLOWING
         )
   );
@@ -95,8 +96,8 @@ describe('MVP-H W-3 pub.feed 구조 (FDD 3.0.7 §19.7·§19.16, 시안 틀 위�
     ]);
     expect(order(bandCards)).toBe(true);
     // 시안 .fixb: 값이 있는 카드만 "N번 고침"(사진 오른쪽 아래)
-    expect(within(bandCards[0]).getByText('6번 고침')).toBeVisible();
-    expect(within(bandCards[1]).queryByTestId('feed-fix-chip')).toBeNull();
+    expect(within(bandCards[0]!).getByText('6번 고침')).toBeVisible();
+    expect(within(bandCards[1]!).queryByTestId('feed-fix-chip')).toBeNull();
 
     // 칩: 전체·개념노트·풀이노트·영상·글 (왼→오른)
     expect(
@@ -108,7 +109,7 @@ describe('MVP-H W-3 pub.feed 구조 (FDD 3.0.7 §19.7·§19.16, 시안 틀 위�
     // 사진 격자: 카드 5장, 사진 + 제목 + 작성자 한 줄, 학년 없음(O-8)
     const cards = within(grid).getAllByTestId('feed-photo-card');
     expect(cards).toHaveLength(5);
-    const first = within(cards[0]);
+    const first = within(cards[0]!);
     expect(first.getByRole('img')).toHaveAttribute(
       'src',
       'https://img.example/1.png'
