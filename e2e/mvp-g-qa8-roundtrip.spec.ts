@@ -173,8 +173,12 @@ test.describe('MVP-G QA8 화면 왕복 5건', () => {
       `${baseURL}/dashboard/student/unit-notes/${teacherPage!.nodeId}`
     );
     const pageCard = page.getByTestId(`unit-note-page-${teacherPage!.pageId}`);
-    await expect(pageCard).toBeVisible();
-    await expect(pageCard.getByRole('button', { name: /삭제/ })).toHaveCount(0);
+    // 셸 on(dev 11-30~)이면 노트 보기는 한 판 뷰어(note-viewer)라 판 카드가 없고 삭제 동작도 없다.
+    // dev 실측 11-30 22:4x: /dashboard/student/unit-notes/16 에 unit-note-page-* 0개, 버튼은 알림·핀 달기뿐.
+    const viewer = page.getByTestId('note-viewer');
+    await expect(pageCard.or(viewer).first()).toBeVisible({ timeout: 15_000 });
+    const scope = (await pageCard.count()) > 0 ? pageCard : viewer;
+    await expect(scope.getByRole('button', { name: /삭제/ })).toHaveCount(0);
     await screenshot(page, 'qa8-e9-teacher-note-no-delete.png');
 
     const deleted = await page.request.delete(
