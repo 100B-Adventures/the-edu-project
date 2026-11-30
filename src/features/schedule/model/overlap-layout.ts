@@ -52,3 +52,6 @@ export const assignOverlapColumns = <T extends TimeBlock>(
   flush();
   return result;
 };
+
+/** FDD §6.1b 의 이름. 같은 시간 블록은 막지 않고 열을 나눠 배치한다. */
+export const layoutOverlaps = assignOverlapColumns;

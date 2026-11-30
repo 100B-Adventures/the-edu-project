@@ -94,7 +94,8 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
     await user.click(week);
     expect(screen.getByText('이번 주 시간표 화면')).toBeVisible();
     expect(screen.getByText('선생님이 보낸 다음 할 일')).toBeVisible();
-    expect(screen.getByTestId('weekly-retro')).toBeVisible();
+    // 시안 plan.html: 이번 주는 전폭 시간표라 오른쪽 회고 카드를 그리지 않는다(FDD §19.8, 삭제가 아니라 조건).
+    expect(screen.queryByTestId('weekly-retro')).not.toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: '연간' }));
     expect(screen.getByText('연간 일정 화면')).toBeVisible();
     expect(screen.getByText('선생님이 보낸 다음 할 일')).toBeVisible();

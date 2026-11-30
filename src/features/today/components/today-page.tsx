@@ -11,6 +11,7 @@ import {
 } from '@/features/dashboard/hooks';
 import { useDailyProblemsQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
 import { useReviewOverviewQuery } from '@/features/review/hooks/use-review';
+import { ScheduleLegend } from '@/features/schedule/components/schedule-legend';
 import { WeekSchedule } from '@/features/schedule/components/week-schedule';
 import { YearSchedule } from '@/features/schedule/components/year-schedule';
 import { useScheduleQuery } from '@/features/schedule/hooks/use-schedule';
@@ -35,6 +36,10 @@ const TODAY_LAYOUT = [
   'shell:grid-cols-[minmax(0,1fr)_var(--spacing-odok-aside)] shell:gap-6 shell:px-7 shell:pt-7 shell:pb-14',
   'odok-wide:grid-cols-[minmax(0,1fr)_var(--spacing-odok-aside-wide)] odok-wide:gap-10 odok-wide:px-10 odok-wide:pt-8 odok-wide:pb-16',
 ].join(' ');
+
+/** 이번 주(시간표)는 시안 plan.html 의 바깥 틀(안쪽 위 16·좌우 28·아래 64, 간격 16)을 따른다. */
+const WEEK_LAYOUT =
+  'max-w-odok-body mx-auto grid w-full grid-cols-1 items-start gap-4 px-3 pt-2.5 pb-24 shell:px-7 shell:pt-4 shell:pb-16';
 
 /** 내 학습의 오늘·이번 주·연간을 같은 주소에서 전환한다. */
 export const TodayPage = () => {
@@ -79,10 +84,12 @@ export const TodayPage = () => {
 
   return (
     <div
-      className={TODAY_LAYOUT}
+      className={tab === 'week' ? WEEK_LAYOUT : TODAY_LAYOUT}
       data-testid="today-page"
     >
-      <header className="gap-content-gap col-span-full flex flex-wrap items-end justify-between">
+      <header
+        className={`gap-content-gap col-span-full flex flex-wrap items-end ${tab === 'week' ? 'justify-start' : 'justify-between'}`}
+      >
         <PageTitle>내 학습</PageTitle>
         {SHELL_CAPABILITIES.schedule && (
           <SegmentedTabs
@@ -97,8 +104,11 @@ export const TodayPage = () => {
             onChange={(id) => setTab(id as TodayTab)}
           />
         )}
+        {tab === 'week' && <ScheduleLegend className="shell:ml-auto" />}
       </header>
-      <div className="gap-block-gap flex min-w-0 flex-col">
+      <div
+        className={`gap-block-gap flex min-w-0 flex-col ${tab === 'week' ? 'col-span-full' : ''}`}
+      >
         <ReceivedList
           items={messagesQuery.data ?? []}
           isError={messagesQuery.isError}
@@ -146,9 +156,11 @@ export const TodayPage = () => {
         {tab === 'week' && <WeekSchedule />}
         {tab === 'year' && <YearSchedule />}
       </div>
-      <aside className="min-w-0">
-        <WeeklyRetroCard />
-      </aside>
+      {tab !== 'week' && (
+        <aside className="min-w-0">
+          <WeeklyRetroCard />
+        </aside>
+      )}
     </div>
   );
 };
