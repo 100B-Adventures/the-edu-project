@@ -14,6 +14,40 @@ const mocks = vi.hoisted(() => ({
   getLearningTarget: vi.fn(),
 }));
 
+vi.mock('@/shared/components/drawing/model/drawing-storage', () => ({
+  loadPageStrokes: vi.fn().mockResolvedValue([]),
+  savePageStrokes: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/shared/components/drawing', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/shared/components/drawing')>();
+  return {
+    ...actual,
+    DrawingCanvas: ({
+      onStrokeAdd,
+    }: {
+      onStrokeAdd: (stroke: import('@/shared/components/drawing').Stroke) => void;
+    }) => (
+      <button
+        type="button"
+        onClick={() =>
+          onStrokeAdd({
+            id: 's1',
+            pageNumber: 0,
+            points: [{ x: 0.1, y: 0.1 }],
+            color: '#1d2a52',
+            size: 3,
+            tool: 'pen',
+          })
+        }
+      >
+        필기 한 획
+      </button>
+    ),
+  };
+});
+
 vi.mock('../api/slice3.repository', () => ({
   slice3Repository: mocks,
 }));
@@ -31,6 +65,19 @@ vi.mock(
 describe('MVP-H 조각 3 58일 진행일', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // jsdom 은 크기를 0 으로 돌려줘 필기 캔버스가 안 그려진다. 폭만 흉내 낸다.
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get: () => 600,
+    });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+      }
+    );
     mocks.programDay.mockResolvedValue({
       dayNo: 17,
       title: '17일차',
@@ -110,43 +157,39 @@ describe('MVP-H 조각 3 58일 진행일', () => {
   test('T-P58-4 제출 전 영상은 잠기고 풀이 제출 뒤 열린다', async () => {
     renderWithProviders(<ProgramDayPage dayNo={17} />);
 
-    expect(
-      await screen.findByText('제출 전에는 영상이 잠겨 있어요.')
-    ).toBeVisible();
+    fireEvent.click(
+      await screen.findByRole('tab', { name: '인강·교무실 영상' })
+    );
+    expect(screen.getByText('영상은 준비 중이에요.')).toBeVisible();
+    expect(screen.getByText('제출 전에는 영상이 잠겨 있어요.')).toBeVisible();
     expect(
       screen.getByRole('button', { name: '영상 이어 보기' })
     ).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText('오늘 풀이'), {
-      target: { value: '막힌 식을 다시 정리했어요.' },
-    });
+    fireEvent.click(screen.getByRole('tab', { name: '내 교재' }));
+    fireEvent.click(screen.getByRole('button', { name: '필기 한 획' }));
     fireEvent.change(screen.getByLabelText('교재 쪽'), {
       target: { value: '42쪽' },
     });
-    fireEvent.click(
-      screen.getByRole('button', { name: '풀이 제출하고 영상 열기' })
-    );
+    fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
 
     await waitFor(() =>
       expect(mocks.submitProgramDay).toHaveBeenCalledWith(
         17,
-        '막힌 식을 다시 정리했어요.',
+        '손필기 개념노트 · 17일차',
         ['교재 쪽: 42쪽']
       )
     );
+    expect(await screen.findByText('+30 XP')).toBeVisible();
   });
 
   test('T-P58-5 참고 위치가 없으면 제출하지 않는다', async () => {
     renderWithProviders(<ProgramDayPage dayNo={17} />);
-    fireEvent.change(await screen.findByLabelText('오늘 풀이'), {
-      target: { value: '풀이' },
-    });
-    fireEvent.click(
-      screen.getByRole('button', { name: '풀이 제출하고 영상 열기' })
-    );
+    fireEvent.click(await screen.findByRole('button', { name: '필기 한 획' }));
+    fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
 
     expect(
-      screen.getByText('풀이와 참고 위치를 하나 이상 남겨 주세요.')
+      screen.getByText('개념노트와 참고 위치를 하나 이상 남겨 주세요.')
     ).toBeVisible();
     expect(mocks.submitProgramDay).not.toHaveBeenCalled();
   });
@@ -164,11 +207,6 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     await waitFor(() =>
       expect(mocks.useBufferCoupon).toHaveBeenCalledWith(7, '2026-11-17')
     );
-  });
-
-  test('T-P58-1 과제 키별 자동 집계 상태를 화면에 보인다', async () => {
-    renderWithProviders(<ProgramDayPage dayNo={17} />);
-    expect(await screen.findByText('할 일 · 오늘 풀이 기록')).toBeVisible();
   });
 
   test('T-P58-4 열린 영상 버튼은 실제 코스 차시로 이동한다', async () => {
@@ -193,6 +231,9 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     });
 
     renderWithProviders(<ProgramDayPage dayNo={17} />);
+    fireEvent.click(
+      await screen.findByRole('tab', { name: '인강·교무실 영상' })
+    );
 
     expect(await screen.findByRole('link', { name: '영상 이어 보기' }))
       .toHaveAttribute('href', '/courses/9/learn?lesson=170');
@@ -231,6 +272,9 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     });
 
     renderWithProviders(<ProgramDayPage dayNo={17} />);
+    fireEvent.click(
+      await screen.findByRole('tab', { name: '인강·교무실 영상' })
+    );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       '영상 연결을 불러오지 못했어요. 풀이 기록은 저장되어 있어요.'
@@ -268,6 +312,9 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     });
 
     renderWithProviders(<ProgramDayPage dayNo={17} />);
+    fireEvent.click(
+      await screen.findByRole('tab', { name: '인강·교무실 영상' })
+    );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       '영상 연결을 불러오지 못했어요. 풀이 기록은 저장되어 있어요.'
@@ -301,6 +348,9 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     });
 
     renderWithProviders(<ProgramDayPage dayNo={17} />);
+    fireEvent.click(
+      await screen.findByRole('tab', { name: '인강·교무실 영상' })
+    );
 
     await waitFor(() =>
       expect(mocks.getLearningTarget).toHaveBeenCalledWith(17)

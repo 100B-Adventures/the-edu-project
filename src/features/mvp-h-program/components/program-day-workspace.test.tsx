@@ -1,0 +1,196 @@
+import { renderWithProviders } from '@/tests/utils';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import { ProgramDayWorkspace, formatDayDate } from './program-day-workspace';
+
+const mocks = vi.hoisted(() => ({
+  programDay: vi.fn(),
+  submitProgramDay: vi.fn(),
+  getLearningContext: vi.fn(),
+  getLearningTarget: vi.fn(),
+}));
+
+vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
+  slice3Repository: mocks,
+}));
+vi.mock(
+  '@/features/mvp-h-program/api/program-day-learning.repository',
+  () => ({
+    programDayLearningRepository: {
+      getLearningContext: mocks.getLearningContext,
+      getLearningTarget: mocks.getLearningTarget,
+    },
+  })
+);
+vi.mock('@/shared/components/drawing/model/drawing-storage', () => ({
+  loadPageStrokes: vi.fn().mockResolvedValue([]),
+  savePageStrokes: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/shared/components/drawing', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/components/drawing')>()),
+  // jsdom 에는 canvas 2d 가 없다. 구조 시험은 칸 자리만 본다.
+  DrawingCanvas: () => null,
+}));
+
+const OPEN_DAY = {
+  dayNo: 22,
+  title: '부정적분의 뜻',
+  status: 'OPEN',
+  videoUnlocked: false,
+  submitted: false,
+  referenceAnchors: [],
+  date: '2026-11-20',
+  assignments: [],
+  done: false,
+};
+
+const SPLIT_KEY = 'odk.p58.vw';
+
+/** DOM 순서: a 가 b 보다 앞(왼쪽·위)에 있다. */
+const before = (a: HTMLElement, b: HTMLElement) =>
+  Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§19.16)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.removeItem(SPLIT_KEY);
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get: () => 600,
+    });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+      }
+    );
+    mocks.programDay.mockResolvedValue(OPEN_DAY);
+    mocks.getLearningContext.mockResolvedValue({ courseId: 9, studyRoomId: 31 });
+    mocks.getLearningTarget.mockResolvedValue({
+      courseId: 9,
+      studyRoomId: 31,
+      lessonId: 170,
+      lessonTitle: '22일차',
+    });
+  });
+
+  test('T-FRM-21 STRUCT testid 5개가 모두 있고 자료 칸 → 손잡이 → 작업면 순서다', async () => {
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    await screen.findByRole('heading', { name: '부정적분의 뜻 · 개념노트 1쪽' });
+
+    const page = screen.getByTestId('mvp-h-slice3-page');
+    const material = screen.getByTestId('p58-material-pane');
+    const splitter = screen.getByTestId('p58-splitter');
+    const work = screen.getByTestId('p58-work-surface');
+    const surface = screen.getByTestId('solution-drawing-surface');
+    expect(page).toContainElement(material);
+    expect(page).toContainElement(work);
+    expect(work).toContainElement(surface);
+    expect(before(material, splitter)).toBe(true);
+    expect(before(splitter, work)).toBe(true);
+  });
+
+  test('T-FRM-21 자료 칸 안은 머리 → 자료 탭 → 자료 본문 → 참고 위치, 작업면 안은 도구 줄 → 패드 → 아래 막대 순서다', async () => {
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    const title = await screen.findByRole('heading', {
+      name: '부정적분의 뜻 · 개념노트 1쪽',
+    });
+    expect(screen.getByText('22일차 · 11/20 금 · 오늘 과제')).toBeVisible();
+
+    const tabs = screen.getByRole('tablist', { name: '참고 자료 고르기' });
+    const body = screen.getByTestId('p58-material-empty');
+    const anchors = screen.getByRole('heading', { name: '참고한 위치' });
+    expect(before(title, tabs)).toBe(true);
+    expect(before(tabs, body)).toBe(true);
+    expect(before(body, anchors)).toBe(true);
+    expect(
+      screen.getAllByRole('tab', { name: /내 교재|인강·교무실 영상|학원 프린트/ })
+        .map((tab) => tab.textContent)
+    ).toEqual(['내 교재', '인강·교무실 영상', '학원 프린트']);
+    expect(
+      screen.getByRole('button', { name: '+ 사진 올리기' })
+    ).toBeVisible();
+
+    const toolbar = screen.getByRole('toolbar', { name: '필기 도구' });
+    const surface = screen.getByTestId('solution-drawing-surface');
+    const submit = screen.getByRole('button', { name: '개념노트 제출' });
+    const oldNotes = screen.getByRole('link', { name: '예전 노트 보기' });
+    expect(before(toolbar, surface)).toBe(true);
+    expect(before(surface, oldNotes)).toBe(true);
+    expect(before(oldNotes, submit)).toBe(true);
+    expect(
+      ['펜', '지우개', '되돌리기', '남색 펜', '주황 펜', '파랑 펜'].every(
+        (name) => screen.getByRole('button', { name })
+      )
+    ).toBe(true);
+  });
+
+  test('T-FRM-22 불러오는 중에도 틀 표식 5개가 남고 제출은 막힌다', () => {
+    mocks.programDay.mockReturnValue(new Promise(() => undefined));
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    for (const id of [
+      'mvp-h-slice3-page',
+      'p58-material-pane',
+      'p58-splitter',
+      'p58-work-surface',
+      'solution-drawing-surface',
+    ])
+      expect(screen.getByTestId(id)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '오늘 할 일을 불러오는 중이에요.'
+    );
+    expect(screen.getByRole('button', { name: '개념노트 제출' })).toBeDisabled();
+  });
+
+  test('T-FRM-22 열 수 없는 날은 오류 한 줄과 함께 틀 표식이 남는다', async () => {
+    mocks.programDay.mockRejectedValue(new Error('404'));
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '이 진행일을 열 수 없어요.'
+    );
+    expect(screen.getByTestId('p58-work-surface')).toBeInTheDocument();
+    expect(screen.getByTestId('p58-material-pane')).toBeInTheDocument();
+  });
+
+  test('T-FRM-23 손잡이는 role=separator 이고 방향키 2%씩, 30~60 범위, localStorage 에 남는다', async () => {
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    const splitter = await screen.findByRole('separator', {
+      name: '자료·노트 너비 조절',
+    });
+    expect(splitter).toHaveAttribute('aria-valuenow', '46');
+    fireEvent.keyDown(splitter, { key: 'ArrowRight' });
+    expect(splitter).toHaveAttribute('aria-valuenow', '48');
+    expect(window.localStorage.getItem(SPLIT_KEY)).toBe('48');
+    for (let i = 0; i < 12; i += 1)
+      fireEvent.keyDown(splitter, { key: 'ArrowRight' });
+    expect(splitter).toHaveAttribute('aria-valuenow', '60');
+    for (let i = 0; i < 20; i += 1)
+      fireEvent.keyDown(splitter, { key: 'ArrowLeft' });
+    expect(splitter).toHaveAttribute('aria-valuenow', '30');
+  });
+
+  test('T-FRM-24 자료 탭을 누르면 본문이 바뀌고 영상 탭은 준비 중 자리다', async () => {
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    expect(
+      await screen.findByText('교재 쪽을 사진으로 올리면 여기서 보면서 써요.')
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: '학원 프린트' }));
+    expect(
+      screen.getByText('학원 프린트를 사진으로 올리면 여기서 보면서 써요.')
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: '인강·교무실 영상' }));
+    expect(screen.getByTestId('p58-video-placeholder')).toBeVisible();
+    expect(screen.getByText('영상은 준비 중이에요.')).toBeVisible();
+    expect(screen.queryByText('구간')).not.toBeInTheDocument();
+  });
+
+  test('formatDayDate 는 날짜를 "11/20 금" 으로 적고 모르면 null 이다', () => {
+    expect(formatDayDate('2026-11-20')).toBe('11/20 금');
+    expect(formatDayDate(null)).toBeNull();
+    expect(formatDayDate('x')).toBeNull();
+  });
+});
