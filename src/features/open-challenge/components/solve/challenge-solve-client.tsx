@@ -10,11 +10,17 @@ import {
   useClaimGuestSessionMutation,
   usePublicInvitePreviewQuery,
 } from '@/features/social/hooks';
+import { useSubmittedSolutionNoteQuery } from '@/features/solution-note/hooks/use-solution-note';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { BackButton, Button, Dialog, Prompt } from '@/shared/components/ui';
-import { PUBLIC } from '@/shared/constants';
+import { PageTitle } from '@/shared/components/ui/page-title';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { trackOcStart, trackOcSubmit } from '@/shared/lib/analytics';
+import {
+  isMvpHShellEnabled,
+  isMvpHSliceEnabled,
+} from '@/shared/lib/mvp-h-slice';
 import {
   Bot,
   ChevronDown,
@@ -40,8 +46,10 @@ import { AiCoachPanel } from './ai-coach-panel';
 import { ChallengeHistoryDialog } from './challenge-history-dialog';
 import { ChallengeSolveSkeleton } from './challenge-solve-skeleton';
 import { ChoiceList } from './choice-list';
+import { InviteContextBanner } from './invite-context-banner';
 import { persistSolveResult } from './persist-result';
 import { ShortAnswerInput } from './short-answer-input';
+import { SolveEditLayout } from './solve-edit-layout';
 import { useDrawingShare } from './use-drawing-share';
 import { useSolutionNoteHandoff } from './use-solution-note-handoff';
 
@@ -112,6 +120,8 @@ export const ChallengeSolveClient = ({
   const [isQuestionOpen, setIsQuestionOpen] = useState(true);
   const [isInviteContextOpen, setIsInviteContextOpen] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  // 풀이노트에 붙일 종이 풀이 사진(이미 올린 것의 mediaId)
+  const [paperMediaIds, setPaperMediaIds] = useState<string[]>([]);
   const { handoff, consentDialog } = useSolutionNoteHandoff();
   // 제출 전체(채점, 동의, 손필기 업로드, 풀이노트 생성)가 끝날 때까지 두 번째 제출을 막는다.
   const submittingRef = useRef(false);
@@ -162,6 +172,14 @@ export const ChallengeSolveClient = ({
     challengeId,
     { enabled: isLoggedIn }
   );
+  // AC-70g: 이미 제출한 문제에 다시 들어오면 새 풀이를 만들지 않고 풀이노트로 보낸다.
+  // 시험 응시 중인 문제는 해설이 보이면 안 되므로 보내지 않는다.
+  const isExamChallenge = challenge?.examRoundCode != null;
+  const submittedNote = useSubmittedSolutionNoteQuery(
+    Number(challengeId),
+    isLoggedIn && isMvpHSliceEnabled() && !hasGuestSession && !isExamChallenge
+  );
+  const submittedNoteId = isExamChallenge ? null : submittedNote.noteId;
   const startAttemptMutation = useStartChallengeAttemptMutation();
   const submitAnswerMutation = useSubmitChallengeAnswerMutation(challengeId);
   const guestGradeMutation = useGuestGradeChallengeMutation(challengeId);
@@ -207,6 +225,18 @@ export const ChallengeSolveClient = ({
     startAttemptPromiseRef.current = pending;
     return pending;
   }, [challengeId, startAttemptMutation]);
+
+  const redirectedNoteIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    // router 객체 정체성이 렌더마다 바뀌어도 같은 노트로는 한 번만 보낸다(재진입 루프 방지).
+    if (
+      submittedNoteId !== null &&
+      redirectedNoteIdRef.current !== submittedNoteId
+    ) {
+      redirectedNoteIdRef.current = submittedNoteId;
+      router.replace(PRIVATE.DASHBOARD.SOLUTION_NOTE(submittedNoteId));
+    }
+  }, [router, submittedNoteId]);
 
   // AI 코치 패널 폭 — 마지막으로 쓰던 값을 기억한다(브라우저별 저장).
   useEffect(() => {
@@ -415,6 +445,7 @@ export const ChallengeSolveClient = ({
         attemptId,
         strokes: drawingStrokes,
         elapsedSeconds: Math.round((Date.now() - mountTimeRef.current) / 1000),
+        mediaIds: paperMediaIds,
         shareDrawing,
       });
       if (outcome.kind === 'navigated') return;
@@ -475,7 +506,13 @@ export const ChallengeSolveClient = ({
     setAiSessionId(null);
   };
 
-  if (isChallengeLoading) return <ChallengeSolveSkeleton />;
+  if (
+    isChallengeLoading ||
+    submittedNote.isChecking ||
+    submittedNoteId !== null
+  ) {
+    return <ChallengeSolveSkeleton />;
+  }
 
   if (isChallengeError || !challenge) {
     return (
@@ -569,6 +606,189 @@ export const ChallengeSolveClient = ({
       onSelect={handleAnswerSelect}
     />
   );
+
+  // 두 화면(편집 셸·기존)이 같은 대화상자 묶음을 쓴다.
+  const overlays = (
+    <>
+      <Dialog
+        isOpen={isMobileAiOpen}
+        onOpenChange={setIsMobileAiOpen}
+      >
+        <Dialog.Content className="h-[82vh] w-full max-w-[calc(100%-2rem)] gap-3 p-4 sm:max-w-120">
+          <Dialog.Header>
+            <div className="flex items-center justify-between gap-3">
+              <Dialog.Title className="text-text-main text-base font-bold">
+                AI 힌트
+              </Dialog.Title>
+              <Button
+                type="button"
+                variant="unstyled"
+                onClick={() => setIsMobileAiOpen(false)}
+                className="hover:bg-gray-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full"
+                aria-label="AI 힌트 닫기"
+              >
+                <X
+                  size={18}
+                  className="text-gray-7"
+                />
+              </Button>
+            </div>
+          </Dialog.Header>
+          <Dialog.Body>
+            <AiCoachPanel
+              challengeId={challengeId}
+              attemptId={aiAttemptId}
+              isLoggedIn={isLoggedIn}
+              hasGuestSession={hasGuestSession}
+              openingMessage={coachOpening?.message}
+              ensureAttempt={ensureAttempt}
+              onAttemptCleared={handleAiAttemptCleared}
+              onSessionChange={setAiSessionId}
+              drawingStrokes={drawingStrokes}
+              onSolutionViewed={() => {
+                solutionViewedRef.current = true;
+              }}
+              onMessageSent={() => {
+                messageCountRef.current += 1;
+              }}
+            />
+          </Dialog.Body>
+        </Dialog.Content>
+      </Dialog>
+
+      {consentDialog}
+
+      <ChallengeHistoryDialog
+        challengeId={challengeId}
+        challenge={challenge}
+        isOpen={isHistoryOpen}
+        onOpenChange={setIsHistoryOpen}
+      />
+
+      <Prompt
+        isOpen={isEmptyDrawingPromptOpen}
+        onOpenChange={setIsEmptyDrawingPromptOpen}
+      >
+        <Prompt.Content>
+          <Prompt.Header>
+            <Prompt.Title>손풀이 없이 제출할까요?</Prompt.Title>
+            <Prompt.Description className="text-text-sub1 text-center text-sm">
+              풀이 공간에 쓴 내용이 없어요. 실수로 비운 것은 아닌지 한 번 확인해
+              주세요.
+            </Prompt.Description>
+          </Prompt.Header>
+          <Prompt.Footer>
+            <Prompt.Cancel>계속 풀기</Prompt.Cancel>
+            <Prompt.Action onClick={handleEmptyDrawingSubmit}>
+              손풀이 없이 제출
+            </Prompt.Action>
+          </Prompt.Footer>
+        </Prompt.Content>
+      </Prompt>
+
+      <SignupSheet
+        isOpen={isSignupSheetOpen}
+        onOpenChange={setIsSignupSheetOpen}
+        trigger={signupTrigger}
+        challengeId={challengeId}
+        isCorrect={guestGradeResult ?? undefined}
+        hasGuestSession={hasGuestSession}
+        inviteToken={inviteToken || undefined}
+      />
+
+      <Dialog
+        isOpen={isLoginDialogOpen}
+        onOpenChange={setIsLoginDialogOpen}
+      >
+        <Dialog.Content className="w-full max-w-90 gap-5 p-6 text-center">
+          <Dialog.Header className="items-center">
+            <div className="bg-orange-1 flex h-14 w-14 items-center justify-center rounded-full">
+              <Bot
+                size={28}
+                className="text-orange-7"
+              />
+            </div>
+            <Dialog.Title className="text-text-main text-lg font-bold">
+              로그인이 필요해요
+            </Dialog.Title>
+            <Dialog.Description className="text-gray-8 text-sm leading-relaxed">
+              문제를 풀고 기록을 남기려면 로그인이 필요해요.
+            </Dialog.Description>
+          </Dialog.Header>
+          <Dialog.Footer className="flex-col">
+            <Button
+              type="button"
+              onClick={() => {
+                // 복귀 파라미터는 redirect 로 통일(도전장 흐름과 동일 규약).
+                const redirect = encodeURIComponent(
+                  PUBLIC.OPEN_CHALLENGE.DETAIL(challengeId)
+                );
+                router.replace(`${PUBLIC.CORE.LOGIN}?redirect=${redirect}`);
+              }}
+              className="w-full"
+            >
+              로그인하기
+            </Button>
+            <Button
+              type="button"
+              variant="outlined"
+              onClick={() => setIsLoginDialogOpen(false)}
+              className="w-full"
+            >
+              계속 둘러보기
+            </Button>
+          </Dialog.Footer>
+        </Dialog.Content>
+      </Dialog>
+    </>
+  );
+
+  // MVP-H B1(DR-09): 로그인 학생은 편집 셸 풀이 화면. 비회원은 아래 v2 화면 그대로.
+  if (isLoggedIn) {
+    return (
+      <>
+        <SolveEditLayout
+          challengeId={challengeId}
+          challenge={challenge}
+          statBadges={statBadges}
+          contextNotices={
+            <>
+              {invitePreview && (
+                <InviteContextBanner
+                  invitePreview={invitePreview}
+                  isOpen={isInviteContextOpen}
+                  isResultUnlocked={isInviteResultUnlocked}
+                  onToggle={() => setIsInviteContextOpen((open) => !open)}
+                />
+              )}
+            </>
+          }
+          answerPicker={answerPicker}
+          choiceSectionRef={choiceSectionRef}
+          submitError={submitError}
+          selectedAnswer={selectedAnswer}
+          isSubmitting={isSubmitting}
+          onSubmit={handleSubmit}
+          onStrokesChange={setDrawingStrokes}
+          onPaperMediaIdsChange={setPaperMediaIds}
+          aiCoach={<AiCoachPanel {...aiCoachPanelProps} />}
+          attemptId={aiAttemptId}
+          ensureAttempt={ensureAttempt}
+          onSolutionViewed={() => {
+            solutionViewedRef.current = true;
+          }}
+          historyCount={
+            hasChallengeHistory
+              ? (challengeHistory?.attempts.length ?? 0) +
+                (challengeHistory?.reviews.length ?? 0)
+              : 0
+          }
+          onOpenHistory={() => setIsHistoryOpen(true)}
+        />
+        {overlays}
+      </>
+    );
+  }
 
   return (
     <div className="flex h-[calc(100vh-var(--spacing-header-height,64px))] overflow-hidden">
@@ -687,6 +907,15 @@ export const ChallengeSolveClient = ({
             )}
           </div>
 
+          {isMvpHShellEnabled() && (
+            <PageTitle
+              className={cn('mb-3', isFocusMode && 'max-lg:hidden')}
+              sub={challenge.topic}
+            >
+              문제 풀이
+            </PageTitle>
+          )}
+
           <div
             className={cn(
               'text-gray-8 mb-3 flex min-w-0 items-center gap-2 text-sm',
@@ -701,72 +930,12 @@ export const ChallengeSolveClient = ({
           </div>
 
           {invitePreview && (
-            <section className="border-orange-7 bg-orange-1 mb-5 rounded-r-xl border-l-4 px-4 py-3">
-              <button
-                type="button"
-                onClick={() => setIsInviteContextOpen((open) => !open)}
-                aria-expanded={isInviteContextOpen}
-                className="flex w-full items-center gap-3 text-left"
-              >
-                <span className="text-orange-10 flex size-9 shrink-0 items-center justify-center rounded-full bg-white font-bold">
-                  {(invitePreview.inviterName ?? '친구').slice(0, 1)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <strong className="text-text-main block text-sm">
-                    {invitePreview.inviterName ?? '친구'}님이 보낸 도전
-                  </strong>
-                  <span className="text-text-sub1 block truncate text-xs">
-                    {invitePreview.opponentSolvedAt
-                      ? `상대는 ${new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(invitePreview.opponentSolvedAt))}에 풀었어요`
-                      : '상대가 푸는 중이에요'}
-                  </span>
-                </span>
-                <span className="text-orange-10 text-xs font-bold">
-                  {isInviteContextOpen
-                    ? '도전 기록 접기'
-                    : isInviteResultUnlocked
-                      ? '결과가 열렸습니다'
-                      : '도전 기록 보기'}
-                </span>
-              </button>
-              {isInviteContextOpen && (
-                <div className="border-orange-3 mt-3 grid gap-2 border-t pt-3 text-xs sm:grid-cols-3">
-                  <span className="text-text-sub1">
-                    보낸 시각
-                    <br />
-                    <b className="text-text-main">
-                      {invitePreview.sentAt
-                        ? new Intl.DateTimeFormat('ko-KR', {
-                            month: 'numeric',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          }).format(new Date(invitePreview.sentAt))
-                        : '기록 없음'}
-                    </b>
-                  </span>
-                  <span className="text-text-sub1">
-                    상대 제출
-                    <br />
-                    <b className="text-text-main">
-                      {invitePreview.opponentSolvedAt ? '제출 완료' : '푸는 중'}
-                    </b>
-                  </span>
-                  <span className="text-text-sub1">
-                    잠긴 기록
-                    <br />
-                    <b className="text-text-main">
-                      {invitePreview.lockedFieldCount}개
-                    </b>
-                  </span>
-                  {invitePreview.lockReason && (
-                    <p className="text-text-sub1 sm:col-span-3">
-                      {invitePreview.lockReason}
-                    </p>
-                  )}
-                </div>
-              )}
-            </section>
+            <InviteContextBanner
+              invitePreview={invitePreview}
+              isOpen={isInviteContextOpen}
+              isResultUnlocked={isInviteResultUnlocked}
+              onToggle={() => setIsInviteContextOpen((open) => !open)}
+            />
           )}
 
           {hasChallengeHistory && (
@@ -985,135 +1154,7 @@ export const ChallengeSolveClient = ({
         </div>
       </div>
 
-      <Dialog
-        isOpen={isMobileAiOpen}
-        onOpenChange={setIsMobileAiOpen}
-      >
-        <Dialog.Content className="h-[82vh] w-full max-w-[calc(100%-2rem)] gap-3 p-4 sm:max-w-120">
-          <Dialog.Header>
-            <div className="flex items-center justify-between gap-3">
-              <Dialog.Title className="text-text-main text-base font-bold">
-                AI 힌트
-              </Dialog.Title>
-              <button
-                type="button"
-                onClick={() => setIsMobileAiOpen(false)}
-                className="hover:bg-gray-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full"
-                aria-label="AI 힌트 닫기"
-              >
-                <X
-                  size={18}
-                  className="text-gray-7"
-                />
-              </button>
-            </div>
-          </Dialog.Header>
-          <Dialog.Body>
-            <AiCoachPanel
-              challengeId={challengeId}
-              attemptId={aiAttemptId}
-              isLoggedIn={isLoggedIn}
-              hasGuestSession={hasGuestSession}
-              openingMessage={coachOpening?.message}
-              ensureAttempt={ensureAttempt}
-              onAttemptCleared={handleAiAttemptCleared}
-              onSessionChange={setAiSessionId}
-              drawingStrokes={drawingStrokes}
-              onSolutionViewed={() => {
-                solutionViewedRef.current = true;
-              }}
-              onMessageSent={() => {
-                messageCountRef.current += 1;
-              }}
-            />
-          </Dialog.Body>
-        </Dialog.Content>
-      </Dialog>
-
-      {consentDialog}
-
-      <ChallengeHistoryDialog
-        challengeId={challengeId}
-        challenge={challenge}
-        isOpen={isHistoryOpen}
-        onOpenChange={setIsHistoryOpen}
-      />
-
-      <Prompt
-        isOpen={isEmptyDrawingPromptOpen}
-        onOpenChange={setIsEmptyDrawingPromptOpen}
-      >
-        <Prompt.Content>
-          <Prompt.Header>
-            <Prompt.Title>손풀이 없이 제출할까요?</Prompt.Title>
-            <Prompt.Description className="text-text-sub1 text-center text-sm">
-              풀이 공간에 쓴 내용이 없어요. 실수로 비운 것은 아닌지 한 번 확인해
-              주세요.
-            </Prompt.Description>
-          </Prompt.Header>
-          <Prompt.Footer>
-            <Prompt.Cancel>계속 풀기</Prompt.Cancel>
-            <Prompt.Action onClick={handleEmptyDrawingSubmit}>
-              손풀이 없이 제출
-            </Prompt.Action>
-          </Prompt.Footer>
-        </Prompt.Content>
-      </Prompt>
-
-      <SignupSheet
-        isOpen={isSignupSheetOpen}
-        onOpenChange={setIsSignupSheetOpen}
-        trigger={signupTrigger}
-        challengeId={challengeId}
-        isCorrect={guestGradeResult ?? undefined}
-        hasGuestSession={hasGuestSession}
-        inviteToken={inviteToken || undefined}
-      />
-
-      <Dialog
-        isOpen={isLoginDialogOpen}
-        onOpenChange={setIsLoginDialogOpen}
-      >
-        <Dialog.Content className="w-full max-w-90 gap-5 p-6 text-center">
-          <Dialog.Header className="items-center">
-            <div className="bg-orange-1 flex h-14 w-14 items-center justify-center rounded-full">
-              <Bot
-                size={28}
-                className="text-orange-7"
-              />
-            </div>
-            <Dialog.Title className="text-text-main text-lg font-bold">
-              로그인이 필요해요
-            </Dialog.Title>
-            <Dialog.Description className="text-gray-8 text-sm leading-relaxed">
-              문제를 풀고 기록을 남기려면 로그인이 필요해요.
-            </Dialog.Description>
-          </Dialog.Header>
-          <Dialog.Footer className="flex-col">
-            <Button
-              type="button"
-              onClick={() => {
-                // 복귀 파라미터는 redirect 로 통일(도전장 흐름과 동일 규약).
-                const redirect = encodeURIComponent(
-                  PUBLIC.OPEN_CHALLENGE.DETAIL(challengeId)
-                );
-                router.replace(`${PUBLIC.CORE.LOGIN}?redirect=${redirect}`);
-              }}
-              className="w-full"
-            >
-              로그인하기
-            </Button>
-            <Button
-              type="button"
-              variant="outlined"
-              onClick={() => setIsLoginDialogOpen(false)}
-              className="w-full"
-            >
-              계속 둘러보기
-            </Button>
-          </Dialog.Footer>
-        </Dialog.Content>
-      </Dialog>
+      {overlays}
     </div>
   );
 };

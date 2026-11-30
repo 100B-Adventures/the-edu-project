@@ -1,3 +1,5 @@
+import mockRouter from 'next-router-mock';
+
 import { renderWithProviders } from '@/tests/utils';
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,6 +16,11 @@ const solveMocks = vi.hoisted(() => ({
   createReviewAsync: vi.fn(),
   finishSessionAsync: vi.fn(),
   uploadDrawingAsync: vi.fn(),
+  submittedNote: vi.fn(),
+}));
+
+vi.mock('@/features/solution-note/hooks/use-solution-note', () => ({
+  useSubmittedSolutionNoteQuery: vi.fn(() => solveMocks.submittedNote()),
 }));
 
 /* ────────────────────────────────────────────────────────
@@ -55,6 +62,10 @@ vi.mock('@/features/social/hooks', () => ({
 
 vi.mock('@/features/social', () => ({
   ChallengeShareButton: () => null,
+}));
+
+vi.mock('@/features/point/hooks/use-point', () => ({
+  useMyPointWalletQuery: vi.fn(() => ({ data: { balance: 1200 } })),
 }));
 
 vi.mock('@/shared/components/drawing', async (importOriginal) => {
@@ -136,8 +147,54 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
     Object.values(solveMocks).forEach((mock) => mock.mockReset());
     solveMocks.invitePreview.mockReturnValue({ data: undefined });
     solveMocks.challengeHistory.mockReturnValue({ data: undefined });
+    solveMocks.submittedNote.mockReturnValue({
+      isChecking: false,
+      noteId: null,
+    });
   });
   afterEach(() => cleanup());
+
+  test('T-D15-1 이미 제출한 문제에 다시 들어오면 풀이 화면 대신 풀이노트로 보내고 시도를 만들지 않는다', async () => {
+    solveMocks.submittedNote.mockReturnValue({ isChecking: false, noteId: 88 });
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: baseChallenge,
+      isLoading: false,
+      isError: false,
+    } as never);
+
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId={CHALLENGE_ID}
+        isLoggedIn
+      />
+    );
+
+    await waitFor(() =>
+      expect(mockRouter.asPath).toBe('/dashboard/student/solution-notes/88')
+    );
+    expect(
+      screen.queryByTestId('challenge-submit-button')
+    ).not.toBeInTheDocument();
+    expect(solveMocks.startAttemptAsync).not.toHaveBeenCalled();
+    expect(solveMocks.submitAnswerAsync).not.toHaveBeenCalled();
+  });
+
+  test('T-D15-2 제출 이력이 없으면 풀이 화면이 그대로 열린다', () => {
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: baseChallenge,
+      isLoading: false,
+      isError: false,
+    } as never);
+
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId={CHALLENGE_ID}
+        isLoggedIn
+      />
+    );
+
+    expect(screen.getByTestId('challenge-submit-button')).toBeInTheDocument();
+  });
 
   test('선택지가 없는 문제(주관식 등)는 풀이 UI 대신 미지원 안내를 보여준다', () => {
     vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
@@ -490,6 +547,8 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
       />
     );
 
+    // 편집 셸: AI 질문은 오른쪽 도구 줄의 런처를 눌러 연 창 안에 있다(시안 solve.html rrail)
+    await user.click(screen.getByTestId('edit-rail-ai-ask'));
     await user.click(screen.getByTestId('mock-coach-ensure-attempt'));
     await user.click(screen.getByTestId('mock-draw-stroke'));
     await user.click(screen.getByTestId('choice-option-0'));

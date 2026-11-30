@@ -1,8 +1,12 @@
 import {
+  BookOpen,
   BookOpenCheck,
   ChartNoAxesCombined,
+  ClipboardCheck,
   GraduationCap,
+  House,
   type LucideIcon,
+  LogIn,
   MessagesSquare,
   NotebookPen,
   School,
@@ -27,6 +31,10 @@ const ICONS: Record<NavIconName, LucideIcon> = {
   community: MessagesSquare,
   my: UserRound,
   more: Sparkles,
+  home: House,
+  ebook: BookOpen,
+  level: ClipboardCheck,
+  login: LogIn,
 };
 
 export const NavIcon = ({

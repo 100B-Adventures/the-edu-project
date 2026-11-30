@@ -108,7 +108,7 @@ const CommunityHighlights = () => {
             ))}
             <Link
               href="/community"
-              className="font-label-heading text-orange-11"
+              className="font-label-heading text-orange-11 min-h-touch-min flex items-center"
             >
               공개 다짐 더 보기
             </Link>

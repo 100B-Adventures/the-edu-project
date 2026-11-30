@@ -2,7 +2,10 @@
 
 import type { ReactNode } from 'react';
 
-import { useOfficeSummaryQuery } from '@/features/app-shell/hooks/use-shell-queries';
+import {
+  useNoticesQuery,
+  useOfficeSummaryQuery,
+} from '@/features/app-shell/hooks/use-shell-queries';
 import { useStudentDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-student-dashboard-query';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import { StudyroomSidebar } from '@/features/study-rooms/components/sidebar';
@@ -12,6 +15,12 @@ import { Button } from '@/shared/components/ui/button';
 import { Dialog } from '@/shared/components/ui/dialog';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
+
+import { MemberStrip } from './member-strip';
+import { OfficeNoticeCard } from './office-notice-card';
+import { UpcomingHomework } from './upcoming-homework';
+import { useUpcomingHomework } from './upcoming-homework-model';
 
 type OfficeFrameProps = {
   studyRoomId: number;
@@ -56,6 +65,19 @@ export const OfficeFrame = ({
     (summaryQuery.error as { response?: { status?: number } } | null)?.response
       ?.status === 403;
   const activeTab = segment === 'lesson' ? 'note' : segment;
+  // 방 구성원으로 확인된 뒤에만 과제를 부른다(403 방지). 1:1 수업 화면은 자기 2단이 있어 오른쪽 칸을 얹지 않는다.
+  const upcoming = useUpcomingHomework(studyRoomId, role, !!summary);
+  const noticesQuery = useNoticesQuery(role, studyRoomId, !!summary);
+  const latestNotice = noticesQuery.data?.[0];
+  const showAside =
+    segment !== 'lesson' &&
+    !!summary &&
+    (upcoming.status !== 'empty' || !!latestNotice);
+  // 방 종류 라벨: 응답에 방 종류 필드가 없어 학생 수로 가른다(백엔드 B-2 전까지 임시).
+  const kindLabel =
+    summary && summary.memberCounts.student <= 1
+      ? '스터디룸 · 1:1 수업'
+      : '교무실';
 
   return (
     <div
@@ -81,11 +103,22 @@ export const OfficeFrame = ({
             teacherName={summary.teacherName}
             memberCounts={summary.memberCounts}
             noteCount={summary.noteCount}
+            kindLabel={kindLabel}
+            artSrc="/studyroom/room-art.jpg"
           />
         )}
       </ScreenState>
       {!forbidden && (
         <>
+          {summary && (
+            <MemberStrip
+              studyRoomId={studyRoomId}
+              role={role}
+              teacherName={summary.teacherName}
+              memberCounts={summary.memberCounts}
+              enabled
+            />
+          )}
           {rooms.length > 1 && (
             <div className="gap-content-gap flex flex-wrap">
               {rooms.map((room) => (
@@ -132,7 +165,42 @@ export const OfficeFrame = ({
               </Dialog.Content>
             </Dialog>
           </div>
-          <div>{children}</div>
+          <div
+            className={cn(
+              'gap-block-gap grid min-w-0 grid-cols-1 items-start',
+              showAside &&
+                'shell:grid-cols-[minmax(0,1fr)_var(--spacing-office-aside)]'
+            )}
+          >
+            <div
+              className="min-w-0"
+              data-testid="office-main"
+            >
+              {children}
+            </div>
+            {showAside && (
+              <aside
+                aria-label="교무실 오른쪽 칸"
+                data-testid="office-aside"
+                className="gap-block-gap flex min-w-0 flex-col"
+              >
+                {upcoming.status !== 'empty' && (
+                  <UpcomingHomework
+                    studyRoomId={studyRoomId}
+                    status={upcoming.status}
+                    items={upcoming.items}
+                    onRetry={upcoming.refetch}
+                  />
+                )}
+                {latestNotice && (
+                  <OfficeNoticeCard
+                    studyRoomId={studyRoomId}
+                    notice={latestNotice}
+                  />
+                )}
+              </aside>
+            )}
+          </div>
         </>
       )}
     </div>

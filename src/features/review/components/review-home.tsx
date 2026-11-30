@@ -14,6 +14,7 @@ import { Button, EmptyState, showBottomToast } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { getApiError } from '@/shared/lib';
+import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { BookOpenText, ChartLine, LayoutGrid, Shuffle } from 'lucide-react';
 
 import {
@@ -55,7 +56,27 @@ const toCardsQuery = (view: ReviewView, filter: Filter): ReviewCardsQuery => {
   return { view: 'curve' };
 };
 
+/**
+ * 수치표 R-01: 본문 아래 안쪽 120px(390 은 150px)을 비워 고정 막대가 본문을 덮지 않게 한다.
+ * 셸이 꺼져 있으면 기존 폭·여백 그대로다.
+ */
+const BODY_CLASS = {
+  shell:
+    'max-w-odok-body gap-4 px-4 pt-4 pb-37.5 shell:px-7 shell:pt-6 shell:pb-30 odok-wide:px-10 odok-wide:pt-7',
+  legacy: 'max-w-page-max gap-section-gap p-card-pad pb-32',
+} as const;
+
+/** 고정 막대: 셸이면 사이드바(208) 오른쪽부터, 1024 미만은 하단 탭 위. */
+const DOCK_CLASS = {
+  shell:
+    'bottom-control-xl shell:bottom-0 shell:left-odok-sidebar-width left-0 right-0',
+  legacy:
+    'bottom-control-xl left-0 right-0 lg:bottom-0 lg:left-(--spacing-sidebar-width)',
+} as const;
+
 export const ReviewHome = () => {
+  const shellOn = isMvpHShellEnabled();
+  const bodyClass = shellOn ? BODY_CLASS.shell : BODY_CLASS.legacy;
   const router = useRouter();
   const [view, setView] = useState<ReviewView>('curve');
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
@@ -119,7 +140,7 @@ export const ReviewHome = () => {
       : '지금 다시 풀 문제';
 
   return (
-    <div className="max-w-page-max gap-section-gap p-card-pad mx-auto flex w-full flex-col pb-32">
+    <div className={cn(bodyClass, 'mx-auto flex w-full flex-col')}>
       <LevelBar overview={overview} />
       {overview.quest && (
         <QuestSection
@@ -208,7 +229,12 @@ export const ReviewHome = () => {
           }
         />
       )}
-      <div className="border-line-line1 bottom-control-xl fixed right-0 left-0 z-(--z-layer-chrome) flex items-center justify-end gap-3 border-t bg-white p-3 pb-[calc(var(--spacing-card-pad)+env(safe-area-inset-bottom))] lg:bottom-0 lg:left-(--spacing-sidebar-width)">
+      <div
+        className={cn(
+          DOCK_CLASS[shellOn ? 'shell' : 'legacy'],
+          'border-line-line1 fixed z-(--z-layer-chrome) flex items-center justify-end gap-3 border-t bg-white p-3 pb-[calc(var(--spacing-card-pad)+env(safe-area-inset-bottom))]'
+        )}
+      >
         <Button
           size="large"
           className="gap-2"

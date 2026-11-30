@@ -2,6 +2,11 @@
 
 import type { ReactNode } from 'react';
 
+import { usePathname } from 'next/navigation';
+
+import { PublicHomeCtaBar } from '@/features/app-shell/components/public-home-cta-bar';
+import { PublicTabBar } from '@/features/app-shell/components/public-tab-bar';
+import { isPublicFrameRoute } from '@/features/app-shell/model/public-frame';
 import { useSession } from '@/providers/session/session-context';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
@@ -15,6 +20,12 @@ export const GlobalRoleNavigationShell = ({
 }) => {
   const session = useSession();
   const role = session.member?.role;
+  const pathname = usePathname();
+  // 비회원 공개 8화면의 1023 이하 아래 탭(FDD §19.5). 셸을 끄면 그리지 않는다.
+  const showPublicTabBar =
+    isMvpHShellEnabled() &&
+    session.status === 'unauthenticated' &&
+    isPublicFrameRoute(pathname);
 
   // mvp-h shell: 켜면 학생·선생님의 하단 메뉴는 OdokgongShell 의 하단 탭이 그린다.
   if (
@@ -39,6 +50,12 @@ export const GlobalRoleNavigationShell = ({
         {children}
       </div>
       <RoleBottomNavigation role={role} />
+      {showPublicTabBar && (
+        <>
+          {pathname === '/' && <PublicHomeCtaBar />}
+          <PublicTabBar />
+        </>
+      )}
     </>
   );
 };

@@ -4,6 +4,38 @@
   --spacing-odok-topbar-height: 64px;
   --spacing-odok-topbar-height-mobile: 56px;
   --spacing-odok-tabbar-height: 64px;
+  /* 교무실 오른쪽 칸(시안 t-room.html .gr 320) */
+  --spacing-office-aside: 320px;
+
+  /* 공통 페이지 제목(ptitle, 수치표 C-20·D-02)과 절 제목(D-02). 0~760 은 작은 값 */
+  --text-odok-ptitle: 28px;
+  --text-odok-ptitle-sm: 22px;
+  --text-odok-ptitle-sub: 15px;
+  --text-odok-ptitle-sub-sm: 13px;
+  --text-odok-section: 26px;
+  --text-odok-section-sm: 22px;
+  --font-weight-odok-heavy: 850;
+  --leading-odok-title: 1.25;
+  --tracking-odok-title: -0.02em;
+  --breakpoint-odok-title: 761px;
+
+  /* 오른쪽 칸을 가진 2단 본문(수치표 D-01·R-01). 1024~1279 와 1280 이상 */
+  --spacing-odok-aside: 290px;
+  --spacing-odok-aside-wide: 340px;
+  --spacing-odok-aside-review: 300px;
+  --spacing-odok-aside-review-wide: 360px;
+  --spacing-odok-split-gap: 24px;
+  --spacing-odok-split-gap-wide: 40px;
+  --container-odok-body: 1240px;
+  --container-odok-weekgrid: 640px;
+  --container-odok-cell: 90px;
+  --breakpoint-odok-wide: 1280px;
+
+  /* 받은 것 가로 흐름 칸(D-04·D-05) */
+  --spacing-odok-recv-card: 220px;
+  --spacing-odok-recv-gap: 14px;
+  --aspect-odok-recv: 1 / 1.05;
+  --shadow-odok-card: 0 4px 14px rgb(0 0 0 / 0.05);
 
   /* 홈 노트 부채꼴(시안 home.html .fan/.fc 수치 그대로) */
   --spacing-fan-card: 230px; /* 카드 폭(데스크톱) */
@@ -37,6 +69,71 @@ body:has([data-odok-shell]) [data-global-header] {
   display: none;
 }
 
+/* 하단 탭(고정 64px)이 본문 끝을 가리지 않게 본문 아래 여유를 body 에 둔다. 1024 이상은 탭이 없다. */
+@media (max-width: 1023.98px) {
+  body:has([data-odok-shell]) {
+    padding-bottom: calc(
+      var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom)
+    );
+  }
+}
+
 body:has([data-odok-shell]) [data-root-content] {
   margin-top: 0;
+}
+
+/* 비회원 공개 틀(FDD v3.0.7 §19.5, design-spec H-01·C-10).
+ * GNB 높이: 1023 이하 58, 1024 이상 68. 아래 탭 64 + safe-area 만큼 본문 아래를 비운다. */
+@theme {
+  --spacing-public-gnb-height: 68px;
+  --spacing-public-gnb-height-mobile: 58px;
+  --container-public-gnb: 1280px;
+  /* 시안 home.html:13-16·94-96 GNB 글자·색·선. 15.5/14.5px 는 일반 글자 스케일에 없는 시안 수치다. */
+  --text-public-gnb: 15.5px;
+  --text-public-gnb-sm: 14.5px;
+  --text-public-gnb-login: 15px;
+  --font-weight-public-gnb: 750;
+  --color-public-paper: #fbfaf7;
+  --color-public-line: #e7e2db;
+  /* 홈 아래 고정 CTA 막대(home.html:86-88·123): 버튼 52, 위아래 10, 위 1px 선 */
+  --spacing-public-cta-height: 52px;
+  --spacing-public-cta-bar: 73px;
+}
+
+body:has([data-public-gnb]) {
+  --spacing-header-height: var(--spacing-public-gnb-height-mobile);
+}
+
+@media (min-width: 1024px) {
+  body:has([data-public-gnb]) {
+    --spacing-header-height: var(--spacing-public-gnb-height);
+  }
+}
+
+@media (max-width: 1023px) {
+  body:has([data-testid='public-tab-bar']) [data-root-content] {
+    padding-bottom: calc(
+      var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom)
+    );
+  }
+}
+
+/* X11: 홈 CTA 막대는 아래 탭 위에 쌓이므로 본문 아래를 둘 다 비운다. */
+@media (max-width: 1023px) {
+  body:has([data-testid='public-tab-bar']):has(
+      [data-testid='public-home-cta']
+    )
+    [data-root-content] {
+    padding-bottom: calc(
+      var(--spacing-odok-tabbar-height) + var(--spacing-public-cta-bar) +
+        env(safe-area-inset-bottom)
+    );
+  }
+}
+
+/* 한국어는 어절 중간에서 줄을 바꾸지 않고(keep-all), 긴 영문·주소는 넘치지 않게 어디서든 꺾는다.
+   셸 루트에만 걸어 셸 꺼짐 화면은 그대로다. 글자 하나가 다음 줄로 넘어가는 결함(N회독 "이제 풀 / 때") 방지. */
+[data-odok-shell] {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }

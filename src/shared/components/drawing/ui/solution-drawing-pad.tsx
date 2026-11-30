@@ -18,7 +18,7 @@ import { DrawingCanvas } from './drawing-canvas';
  *  - 태블릿 퍼스트: 큰 캔버스, 펜슬 1순위, 터치 타깃 ≥44px.
  * ────────────────────────────────────────────────────*/
 
-const PAD_COLORS = [
+export const PAD_COLORS = [
   '#1a1a1a',
   '#ff4805',
   '#2563eb',
@@ -26,10 +26,65 @@ const PAD_COLORS = [
   '#6b7280',
 ] as const;
 
-const PEN_SIZES = [3, 5, 8] as const;
+export const PEN_SIZES = [3, 5, 8] as const;
 const DEFAULT_HEIGHT = 440;
 
+/**
+ * 도구 상태를 패드 밖(아래 막대 등)으로 끌어올리는 훅.
+ * 패드에 `controls` 로 넘기면 패드는 이 상태를 받기만 하고 자기 도구 줄은 그리지 않는다.
+ */
+export const usePadControls = () => {
+  const [tool, setTool] = useState<DrawingTool>('pen');
+  const [color, setColor] = useState<string>(PAD_COLORS[0]);
+  const [size, setSize] = useState<number>(PEN_SIZES[1]);
+  const apiRef = useRef<{
+    undo: () => void;
+    redo: () => void;
+    clear: () => void;
+  } | null>(null);
+  const [flags, setFlagsState] = useState({
+    canUndo: false,
+    canRedo: false,
+    hasStrokes: false,
+  });
+  const setFlags = useCallback(
+    (next: { canUndo: boolean; canRedo: boolean; hasStrokes: boolean }) =>
+      setFlagsState((prev) =>
+        prev.canUndo === next.canUndo &&
+        prev.canRedo === next.canRedo &&
+        prev.hasStrokes === next.hasStrokes
+          ? prev
+          : next
+      ),
+    []
+  );
+  const register = useCallback((api: typeof apiRef.current) => {
+    apiRef.current = api;
+  }, []);
+  const undo = useCallback(() => apiRef.current?.undo(), []);
+  const redo = useCallback(() => apiRef.current?.redo(), []);
+  const clear = useCallback(() => apiRef.current?.clear(), []);
+  return {
+    tool,
+    setTool,
+    color,
+    setColor,
+    size,
+    setSize,
+    ...flags,
+    undo,
+    redo,
+    clear,
+    register,
+    setFlags,
+  };
+};
+
+export type PadControls = ReturnType<typeof usePadControls>;
+
 type SolutionDrawingPadProps = {
+  /** 도구 상태를 밖에서 쥘 때. 주면 이 패드는 도구 줄을 그리지 않는다. */
+  controls?: PadControls;
   /** 획이 바뀔 때마다 호출 — 부모가 스냅샷·빈 여부 판단에 사용 */
   onStrokesChange?: (strokes: Stroke[]) => void;
   /** 캔버스 가시 높이(px). 기본 440 (태블릿 기준) */
@@ -52,10 +107,14 @@ export function SolutionDrawingPad({
   resetVersion,
   initialStrokes,
   className,
+  controls,
 }: SolutionDrawingPadProps) {
-  const [tool, setTool] = useState<DrawingTool>('pen');
-  const [color, setColor] = useState<string>(PAD_COLORS[0]);
-  const [size, setSize] = useState<number>(PEN_SIZES[1]);
+  const [ownTool, setTool] = useState<DrawingTool>('pen');
+  const [ownColor, setColor] = useState<string>(PAD_COLORS[0]);
+  const [ownSize, setSize] = useState<number>(PEN_SIZES[1]);
+  const tool = controls ? controls.tool : ownTool;
+  const color = controls ? controls.color : ownColor;
+  const size = controls ? controls.size : ownSize;
   const [canvasWidth, setCanvasWidth] = useState(0);
 
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -151,6 +210,21 @@ export function SolutionDrawingPad({
     return () => ro.disconnect();
   }, []);
 
+  // 도구를 밖에서 쥘 때: 되돌리기·다시·지우기를 밖에 내주고 상태 표식을 알려 준다.
+  const registerControls = controls?.register;
+  const setControlFlags = controls?.setFlags;
+  useEffect(() => {
+    registerControls?.({ undo, redo, clear: clearStrokes });
+    return () => registerControls?.(null);
+  }, [registerControls, undo, redo, clearStrokes]);
+  useEffect(() => {
+    setControlFlags?.({
+      canUndo,
+      canRedo,
+      hasStrokes: strokes.length > 0,
+    });
+  }, [setControlFlags, canUndo, canRedo, strokes.length]);
+
   const handleToolChange = useCallback((next: DrawingTool) => {
     setTool(next);
   }, []);
@@ -193,113 +267,124 @@ export function SolutionDrawingPad({
         )}
       </div>
 
+      {controls && persistKey && savedAt && (
+        <span
+          className="font-caption-normal text-gray-6 whitespace-nowrap"
+          aria-live="polite"
+        >
+          저장됨 {savedAt}
+        </span>
+      )}
+
       {/* ── 툴바 (터치 타깃 ≥44px) ── */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1">
-          <PadToolButton
-            active={tool === 'pen'}
-            onClick={() => handleToolChange('pen')}
-            label="펜"
-          >
-            <Pencil size={20} />
-          </PadToolButton>
-          <PadToolButton
-            active={tool === 'eraser'}
-            onClick={() => handleToolChange('eraser')}
-            label="지우개"
-          >
-            <Eraser size={20} />
-          </PadToolButton>
-        </div>
+      {!controls && (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1">
+            <PadToolButton
+              active={tool === 'pen'}
+              onClick={() => handleToolChange('pen')}
+              label="펜"
+            >
+              <Pencil size={20} />
+            </PadToolButton>
+            <PadToolButton
+              active={tool === 'eraser'}
+              onClick={() => handleToolChange('eraser')}
+              label="지우개"
+            >
+              <Eraser size={20} />
+            </PadToolButton>
+          </div>
 
-        {tool !== 'eraser' && (
-          <>
-            <div className="bg-line-line1 h-6 w-px shrink-0" />
-            <div className="flex items-center gap-1.5">
-              {PAD_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setColor(c)}
-                  aria-label={`색상 ${c}`}
-                  className={cn(
-                    'flex size-11 items-center justify-center rounded-full',
-                    'transition-transform hover:scale-105'
-                  )}
-                >
-                  <span
+          {tool !== 'eraser' && (
+            <>
+              <div className="bg-line-line1 h-6 w-px shrink-0" />
+              <div className="flex items-center gap-1.5">
+                {PAD_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setColor(c)}
+                    aria-label={`색상 ${c}`}
                     className={cn(
-                      'block size-6 rounded-full',
-                      color === c &&
-                        'ring-2 ring-white ring-offset-2 ring-offset-white outline-2 outline-current'
+                      'flex size-11 items-center justify-center rounded-full',
+                      'transition-transform hover:scale-105'
                     )}
-                    style={{ backgroundColor: c, color: c }}
-                  />
-                </button>
-              ))}
-            </div>
+                  >
+                    <span
+                      className={cn(
+                        'block size-6 rounded-full',
+                        color === c &&
+                          'ring-2 ring-white ring-offset-2 ring-offset-white outline-2 outline-current'
+                      )}
+                      style={{ backgroundColor: c, color: c }}
+                    />
+                  </button>
+                ))}
+              </div>
 
-            <div className="bg-line-line1 h-6 w-px shrink-0" />
-            <div className="flex items-center gap-1">
-              {PEN_SIZES.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setSize(s)}
-                  aria-label={`굵기 ${s}`}
-                  className={cn(
-                    'flex size-11 items-center justify-center rounded-lg transition-colors',
-                    size === s ? 'bg-orange-1' : 'hover:bg-gray-1'
-                  )}
-                >
-                  <span
+              <div className="bg-line-line1 h-6 w-px shrink-0" />
+              <div className="flex items-center gap-1">
+                {PEN_SIZES.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setSize(s)}
+                    aria-label={`굵기 ${s}`}
                     className={cn(
-                      'block rounded-full',
-                      size === s ? 'bg-orange-7' : 'bg-gray-7'
+                      'flex size-11 items-center justify-center rounded-lg transition-colors',
+                      size === s ? 'bg-orange-1' : 'hover:bg-gray-1'
                     )}
-                    style={{ width: s + 2, height: s + 2 }}
-                  />
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+                  >
+                    <span
+                      className={cn(
+                        'block rounded-full',
+                        size === s ? 'bg-orange-7' : 'bg-gray-7'
+                      )}
+                      style={{ width: s + 2, height: s + 2 }}
+                    />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
 
-        <div className="flex-1" />
+          <div className="flex-1" />
 
-        {persistKey && savedAt && (
-          <span
-            className="font-caption-normal text-gray-6 mr-1 whitespace-nowrap"
-            aria-live="polite"
-          >
-            저장됨 {savedAt}
-          </span>
-        )}
+          {persistKey && savedAt && (
+            <span
+              className="font-caption-normal text-gray-6 mr-1 whitespace-nowrap"
+              aria-live="polite"
+            >
+              저장됨 {savedAt}
+            </span>
+          )}
 
-        <div className="flex items-center gap-1">
-          <PadIconButton
-            onClick={undo}
-            disabled={!canUndo}
-            label="실행 취소"
-          >
-            <Undo2 size={18} />
-          </PadIconButton>
-          <PadIconButton
-            onClick={redo}
-            disabled={!canRedo}
-            label="다시 실행"
-          >
-            <Redo2 size={18} />
-          </PadIconButton>
-          <PadIconButton
-            onClick={clearStrokes}
-            disabled={strokes.length === 0}
-            label="전체 지우기"
-          >
-            <Trash2 size={18} />
-          </PadIconButton>
+          <div className="flex items-center gap-1">
+            <PadIconButton
+              onClick={undo}
+              disabled={!canUndo}
+              label="실행 취소"
+            >
+              <Undo2 size={18} />
+            </PadIconButton>
+            <PadIconButton
+              onClick={redo}
+              disabled={!canRedo}
+              label="다시 실행"
+            >
+              <Redo2 size={18} />
+            </PadIconButton>
+            <PadIconButton
+              onClick={clearStrokes}
+              disabled={strokes.length === 0}
+              label="전체 지우기"
+            >
+              <Trash2 size={18} />
+            </PadIconButton>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

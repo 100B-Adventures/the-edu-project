@@ -56,6 +56,31 @@ describe('시험 항목 S17 N회독 홈', () => {
     expect(urls).toContain('/student/review/cards');
   });
 
+  it('T-DR04 N회독 제목은 공통 제목 하나이고 보조 글은 한 번만 나온다', async () => {
+    renderWithQuery(<ReviewHome />);
+    const title = await screen.findByRole('heading', { level: 1 });
+    expect(title).toHaveClass('font-odok-heavy');
+    expect(title.firstChild?.textContent).toBe('N회독');
+    expect(screen.getAllByText(/회독 \d+일째/)).toHaveLength(1);
+  });
+
+  it('T-DR06 셸이 켜지면 본문 아래 안쪽을 비우고 고정 막대는 사이드바 오른쪽에서 시작한다', async () => {
+    vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'on');
+    try {
+      renderWithQuery(<ReviewHome />);
+      const random = await screen.findByTestId('review-random');
+      const dock = random.parentElement as HTMLElement;
+      expect(dock).toHaveClass('shell:left-odok-sidebar-width', 'fixed');
+      expect(dock.parentElement).toHaveClass(
+        'pb-37.5',
+        'shell:pb-30',
+        'max-w-odok-body'
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('S17-2 카드를 누르면 미리보기가 열리고 해설 없이 다시 풀기가 백지 화면으로 이동한다', async () => {
     const user = userEvent.setup();
     renderWithQuery(<ReviewHome />);

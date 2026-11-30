@@ -282,7 +282,10 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       <h1 className="font-headline1-heading text-text-main">
         백지에 다시 풀기
       </h1>
-      <EditShell challengeId={challengeId ?? undefined}>
+      <EditShell
+        challengeId={challengeId ?? undefined}
+        rail={{ screen: 'blank' }}
+      >
         <div className="gap-section-gap flex flex-col">
       <section
         aria-label="문제"

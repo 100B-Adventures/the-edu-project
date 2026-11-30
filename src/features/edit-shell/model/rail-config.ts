@@ -1,0 +1,65 @@
+/**
+ * 편집 셸 오른쪽 도구 줄(rrail)의 런처 표. FDD 3.0.7 §19.10, 시안 solve.html:560-572.
+ * 화면마다 보이는 런처가 다르다. 창이 실제로 있는 것만 그린다(죽은 버튼 0).
+ */
+export type RailScreen = 'solve' | 'blank' | 'write';
+
+/** 시안 순서: 조건해석 · 개념노트 · 해설 · AI 질문 · 예전 풀이 · 문제 · 참고자료 */
+export const RAIL_ORDER = [
+  'condition',
+  'concept-note',
+  'explanation',
+  'ai-ask',
+  'history',
+  'problem',
+  'references',
+] as const;
+
+export type RailPanelId = (typeof RAIL_ORDER)[number];
+
+export const RAIL_LAUNCHERS: Record<RailScreen, readonly RailPanelId[]> = {
+  // 풀이: 문제 칸이 이미 화면에 있어 '문제' 런처는 없다(시안 :417 `body:not(.s-write) [data-w=prob]` 숨김)
+  solve: [
+    'condition',
+    'concept-note',
+    'explanation',
+    'ai-ask',
+    'history',
+    'references',
+  ],
+  // 백지 다시 풀기: 조건해석 제외 다섯(시안 :417)
+  blank: ['concept-note', 'explanation', 'ai-ask', 'history', 'references'],
+  // 노트 쓰기: 개념노트·해설(비용 배지 없음)·AI 질문·문제·참고자료. 예전 풀이는 숨김(시안 :295-297)
+  write: ['concept-note', 'explanation', 'ai-ask', 'problem', 'references'],
+};
+
+/** 해설 비용 배지는 풀이·백지에만, 노트 쓰기에서는 숨긴다(시안 `body.s-write .rrail .cost`). */
+export const showsCostBadge = (screen: RailScreen) => screen !== 'write';
+
+export type RailPanel = {
+  id: string;
+  label: string;
+  badge?: string | number;
+  /** 해설 비용처럼 작은 배지 문구 */
+  cost?: string;
+};
+
+/** 화면 표와 실제 창 목록의 교집합을 시안 순서로 돌려준다. */
+export const visibleLaunchers = <T extends RailPanel>(
+  screen: RailScreen,
+  panels: readonly T[]
+): T[] => {
+  const allowed = RAIL_LAUNCHERS[screen];
+  const byId = new Map(panels.map((panel) => [panel.id, panel]));
+  return allowed
+    .map((id) => byId.get(id))
+    .filter((panel): panel is T => panel !== undefined)
+    .map((panel) =>
+      panel.cost && !showsCostBadge(screen)
+        ? { ...panel, cost: undefined }
+        : panel
+    );
+};
+
+export type RailFold = 'open' | 'fold';
+export const RAIL_STORAGE_KEY = 'odk.solve.rail';

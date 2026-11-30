@@ -2,6 +2,15 @@ import { api } from '@/shared/api';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 import { z } from 'zod';
 
+export const BLOCK_KINDS = [
+  'CONCEPT_NOTE',
+  'SOLUTION_NOTE',
+  'BLANK',
+  'N_READ',
+  'ETC',
+] as const;
+export type BlockKind = (typeof BLOCK_KINDS)[number];
+
 const blockSchema = z.object({
   id: z.number(),
   date: z.string(),
@@ -13,6 +22,8 @@ const blockSchema = z.object({
   actualMinutes: z.number(),
   todoId: z.number().nullable(),
   treeNodeId: z.number().nullable(),
+  /** 종류 칩. 서버가 모르는 값이거나 비어 있으면 null(화면은 기타로 센다). */
+  kind: z.enum(BLOCK_KINDS).nullable().catch(null),
 });
 
 const eventSchema = z.object({
@@ -33,8 +44,8 @@ export type ScheduleBlock = z.infer<typeof blockSchema>;
 export type YearEvent = z.infer<typeof eventSchema>;
 export type BlockInput = Omit<
   ScheduleBlock,
-  'id' | 'plannedMinutes' | 'actualMinutes'
->;
+  'id' | 'plannedMinutes' | 'actualMinutes' | 'kind'
+> & { kind?: BlockKind | null };
 export type YearEventInput = Omit<YearEvent, 'id'>;
 
 const getSchedule = async (from: string, to: string) => {
