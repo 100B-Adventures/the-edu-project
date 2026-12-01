@@ -14,3 +14,8 @@ export type ShellMessage = z.infer<typeof dto.messageList>['items'][number];
 export type MessagePayload = z.infer<typeof payload.message>;
 export type StudentOverview = z.infer<typeof dto.studentOverview>;
 export type AppPolicy = z.infer<typeof dto.appPolicy>;
+export type TodayReceivedItem = z.infer<
+  typeof dto.todayReceived
+>['items'][number];
+export type TodayTasks = z.infer<typeof dto.todayTasks>;
+export type TodayTaskItem = TodayTasks['items'][number];
