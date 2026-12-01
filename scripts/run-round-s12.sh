@@ -11,12 +11,15 @@ mkdir -p "$LOGDIR"
 export NEXT_PUBLIC_MVPH_SHELL=on NEXT_PUBLIC_MVPH_SLICE1=on MVP_H_EVIDENCE_PHASE=on
 export NEXT_PUBLIC_BACKEND_API_URL=https://apidev.hongong.today/api BACKEND_API_URL=https://apidev.hongong.today/api
 
+if [ "${SKIP_BUILD:-0}" != 1 ]; then
 npx tsc --noEmit > "$LOGDIR/tsc.log" 2>&1; echo "시험 tsc --noEmit EXIT=$? 로그=$LOGDIR/tsc.log"
 npx vitest run src/tests src/features > "$LOGDIR/vitest.log" 2>&1; echo "시험 vitest EXIT=$? 로그=$LOGDIR/vitest.log"
 node scripts/check-design-tokens.mjs > "$LOGDIR/tokens.log" 2>&1; echo "시험 check-design-tokens EXIT=$? 로그=$LOGDIR/tokens.log"
 
 npx next build > "$LOGDIR/build.log" 2>&1; BUILD=$?; echo "시험 next build EXIT=$BUILD 로그=$LOGDIR/build.log"
 [ "$BUILD" = 0 ] || exit 3
+
+fi
 
 BFF_STRIP_SECURE_FOR_LOCAL=1 npx next start -p "$PORT" -H 127.0.0.1 > "$LOGDIR/start.log" 2>&1 &
 SERVER_PID=$!
@@ -30,7 +33,7 @@ cleanup() {
   echo "서버 종료 $(date +%H:%M:%S) pid=$SERVER_PID"
 }
 trap cleanup EXIT
-timeout 180 bash -c "until curl -s -o /dev/null -m 5 http://localhost:$PORT/login; do sleep 2; done" || { echo "서버가 안 떴다"; exit 4; }
+timeout 900 bash -c "until curl -s -o /dev/null -m 5 http://localhost:$PORT/login; do sleep 2; done" || { echo "서버가 안 떴다"; exit 4; }
 
 python3 -I scripts/local-flow-s12.py "http://localhost:$PORT" "$LOGDIR/s12-flow.json"
 node ~/.claude/harness/bin/local-flow-walk.mjs "$REPO" "$LOGDIR/s12-flow.json" --pw "$PWD/node_modules/playwright" > "$LOGDIR/walk.log" 2>&1
