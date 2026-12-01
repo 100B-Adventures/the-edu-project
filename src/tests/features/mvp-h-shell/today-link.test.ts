@@ -31,3 +31,25 @@ describe('오늘 도착 주소 표(FDD v3.0.9 §18.6)', () => {
     expect(rows[2]?.cta.href).toBe('/dashboard/student/review');
   });
 });
+
+describe('할 일 줄 사진·핀(N12 detail, 시안 .it 펼침)', () => {
+  it('T-LNK04 N12 줄의 사진·핀 좌표·마지막 한마디가 화면 줄에 그대로 실린다', () => {
+    const rows = tasksFromServer([
+      {
+        id: 'PIN:x',
+        kind: 'PIN_FIX',
+        title: '미분',
+        status: 'TODO',
+        photo: { url: 'https://cdn.test/a.png', alt: '미분' },
+        link: { type: 'NOTE_WRITE', params: { nodeId: 8, pageId: 4646 } },
+        detail: {
+          pins: [{ n: 1, x: 0.4, y: 0.3 }],
+          say: { text: '부호를 다시 확인해 보자' },
+        },
+      },
+    ]);
+    expect(rows[0]?.photo?.url).toBe('https://cdn.test/a.png');
+    expect(rows[0]?.pins).toEqual([{ n: 1, x: 0.4, y: 0.3 }]);
+    expect(rows[0]?.say).toBe('부호를 다시 확인해 보자');
+  });
+});

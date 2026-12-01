@@ -160,6 +160,13 @@ const todayReceivedItem = z.object({
   link: todayLink,
 });
 const todayReceived = z.object({ items: z.array(todayReceivedItem) });
+const todayDetail = z.object({
+  pins: z.array(z.object({ n: z.number(), x: z.number(), y: z.number() })),
+  say: z
+    .object({ from: todayFrom.nullable().optional(), text: z.string() })
+    .nullable()
+    .optional(),
+});
 const todayTaskItem = z.object({
   id: z.string(),
   kind: z.string(),
@@ -170,6 +177,7 @@ const todayTaskItem = z.object({
   from: todayFrom.nullable().optional(),
   pinCount: z.number().nullable().optional(),
   link: todayLink,
+  detail: todayDetail.nullable().optional(),
 });
 const todayTasks = z.object({
   items: z.array(todayTaskItem),

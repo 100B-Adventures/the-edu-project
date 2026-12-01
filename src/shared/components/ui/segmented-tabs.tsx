@@ -31,7 +31,7 @@ const tabClass = (
   variant === 'segment'
     ? cn(
         BASE,
-        'rounded-pill flex-1',
+        'rounded-pill px-5',
         active ? 'bg-gray-12 text-white' : 'text-gray-9 hover:bg-gray-3'
       )
     : variant === 'pill'
