@@ -38,6 +38,10 @@ vi.mock('@/features/teaching-lesson/hooks/use-lesson', () => ({
     isPending: false,
   }),
   useAttachProblemMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUploadBoardPhotosMutation: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
   useSaveLessonInfoMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useTeacherLessonInfoQuery: () => ({ data: undefined }),
   useNoteProblemsQueries: () => [],
