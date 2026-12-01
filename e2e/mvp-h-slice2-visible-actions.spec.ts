@@ -227,12 +227,20 @@ const collectConsoleErrors = (page: Page) => {
   return errors;
 };
 
+// 가로 넘침이면 원인 요소(오른쪽 끝이 화면 밖인 것)를 메시지에 담는다.
 const expectNoPageOverflow = async (page: Page) => {
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth
-    )
-  ).toBe(true);
+  const culprits = await page.evaluate(() => {
+    if (document.documentElement.scrollWidth <= window.innerWidth) return [];
+    return Array.from(document.body.querySelectorAll('*'))
+      .map((el) => ({ el, right: el.getBoundingClientRect().right }))
+      .filter(({ right }) => right > window.innerWidth + 1)
+      .slice(0, 8)
+      .map(
+        ({ el, right }) =>
+          `${el.tagName.toLowerCase()}[${el.getAttribute('data-testid') ?? ''}].${String(el.className).slice(0, 60)} right=${Math.round(right)} vw=${window.innerWidth}`
+      );
+  });
+  expect(culprits, '가로 넘침 원인 요소').toEqual([]);
 };
 
 test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
@@ -254,7 +262,7 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
         await expect(week).toBeVisible();
         expect((await week.boundingBox())?.width ?? 0).toBeGreaterThan(0);
         await week.click();
-        await expect(page.getByTestId('week-grid')).toBeVisible();
+        await expect(page.getByTestId('week-time-grid')).toBeVisible();
         await expectNoPageOverflow(page);
         await screenshot(page, 'student-week', width);
 

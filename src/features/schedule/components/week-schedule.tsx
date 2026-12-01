@@ -90,7 +90,7 @@ export const WeekSchedule = () => {
 
   return (
     <div
-      className="gap-block-gap flex min-w-0 flex-col"
+      className="@container gap-block-gap flex min-w-0 flex-col"
       data-testid="week-schedule"
     >
       <div className="gap-inline-gap flex items-center justify-end">
@@ -122,11 +122,11 @@ export const WeekSchedule = () => {
           className="border-line-line1 rounded-card font-body2-heading text-gray-11 border border-dashed p-10 text-center"
           data-testid="week-empty"
         >
-          아직 내가 등록한 일정이 없어요. 오른쪽에서 하나 넣어 보세요.
+          아직 내가 등록한 일정이 없어요. 내 할 일 등록 칸에서 하나 넣어 보세요.
         </p>
       )}
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-5 shell:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 @odok-weekwide:grid-cols-[minmax(0,1fr)_320px]">
         <div className="gap-block-gap flex min-w-0 flex-col">
           <WeekTimeGrid
             days={days}
