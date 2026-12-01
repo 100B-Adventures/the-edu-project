@@ -31,10 +31,16 @@ export const TodayTaskList = ({
   pendingId,
   onComplete,
 }: TodayTaskListProps) => {
-  const [openKey, setOpenKey] = useState<string | null>(tasks[0]?.key ?? null);
-  const active = tasks.some((task) => task.key === openKey)
-    ? openKey
-    : (tasks[0]?.key ?? null);
+  const [openKey, setOpenKey] = useState<string | null | undefined>(
+    undefined
+  );
+  /* 사용자가 고르기 전(undefined)에는 맨 윗줄이 열려 있다. 줄이 서버 값으로 바뀌어도 맨 윗줄 규칙이 유지된다. */
+  const active =
+    openKey === undefined
+      ? (tasks[0]?.key ?? null)
+      : tasks.some((task) => task.key === openKey)
+        ? openKey
+        : null;
 
   return (
     <section

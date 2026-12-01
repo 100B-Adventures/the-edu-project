@@ -13,13 +13,20 @@ const password = process.env.MVPH_PASSWORD;
 const watch = (page: Page) => {
   const bad: string[] = [];
   page.on('response', (r) => {
-    if (r.status() >= 400 && !r.url().includes('/_next/'))
+    // N11·N12 는 apidev 에 아직 배포 전이면 404 다(화면은 예전 목록으로 대신 그린다). 배포 뒤에는 이 예외를 뺀다.
+    const pendingDeploy =
+      r.status() === 404 && /\/student\/today\/(received|tasks)$/.test(r.url());
+    if (r.status() >= 400 && !pendingDeploy && !r.url().includes('/_next/'))
       bad.push(`${r.status()} ${r.url()}`);
   });
   const consoleErrors: string[] = [];
   page.on('console', (m) => {
     // 개발 서버의 HMR 웹소켓 연결 실패는 제품 오류가 아니라 서버 종류 차이라 제외한다.
-    if (m.type() === 'error' && !m.text().includes('webpack-hmr'))
+    if (
+      m.type() === 'error' &&
+      !m.text().includes('webpack-hmr') &&
+      !/status of 404/.test(m.text()) /* 위 N11·N12 배포 전 404 의 브라우저 줄 */
+    )
       consoleErrors.push(m.text());
   });
   return { bad, consoleErrors };
