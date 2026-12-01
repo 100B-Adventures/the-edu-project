@@ -27,6 +27,7 @@ describe('공개 틀 모델 (FDD §19.5)', () => {
     '/courses',
     '/courses/12',
     '/library',
+    '/ebook',
     '/consult',
     '/level',
     '/login',

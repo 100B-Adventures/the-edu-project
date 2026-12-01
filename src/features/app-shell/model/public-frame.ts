@@ -11,7 +11,7 @@ type Capabilities = Record<ShellCapability, boolean>;
 
 /** 공개 8화면 경로: 홈·레벨·프로그램·전자책·피드·노트·로그인·고민상담. */
 const PUBLIC_FRAME_ROUTE =
-  /^\/(?:community(?:\/.*)?|courses(?:\/[^/]+)?|library|consult|level|login|declarations\/.*)?$/;
+  /^\/(?:community(?:\/.*)?|courses(?:\/[^/]+)?|library|ebook|consult|level|login|declarations\/.*)?$/;
 
 export const isPublicFrameRoute = (pathname: string | null | undefined) =>
   pathname != null && PUBLIC_FRAME_ROUTE.test(pathname);
@@ -25,7 +25,7 @@ export const buildPublicGnbLinks = (
   { label: '58일 프로그램', href: PUBLIC.COURSE.LIST },
   { label: '커뮤니티', href: PUBLIC.COMMUNITY.BASE },
   ...(capabilities.ebookLibrary
-    ? [{ label: '전자책', href: '/library' }]
+    ? [{ label: '전자책', href: '/ebook' }]
     : []),
   { label: '고민상담', href: PUBLIC.CONSULT.INDEX },
   ...(capabilities.levelTest
@@ -65,7 +65,7 @@ export const buildPublicTabs = (
       /^\/(community|declarations)(\/.*)?$/
     ),
     capabilities.ebookLibrary
-      ? tab('ebook', '전자책', '/library', 'ebook', /^\/library(\/.*)?$/)
+      ? tab('ebook', '전자책', '/ebook', 'ebook', /^\/(library|ebook)(\/.*)?$/)
       : null,
     capabilities.levelTest
       ? tab(
