@@ -649,7 +649,7 @@ export const SolveEditLayout = ({
           </div>
         }
         statusSlot={
-          <div className="gap-inline-gap ml-auto flex items-center">
+          <div className="gap-inline-gap ml-auto flex max-w-full flex-wrap items-center justify-end">
             <LayoutToggle
               value={orientation}
               onChange={changeOrientation}

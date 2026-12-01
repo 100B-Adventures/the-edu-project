@@ -1,0 +1,275 @@
+import { type Page, expect, test } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+
+/**
+ * 풀이 → 제출 → 풀이노트 → 참고 칸 → 고친 풀이 저장 흐름(로컬 실서버 + 개발 DB, 헤드리스 실제 조작).
+ * 스테이징 테스트 계정이 있을 때만 돈다(없으면 건너뜀). 환경: MVPH_STUDENT_EMAIL, MVPH_PASSWORD, E2E_BASE_URL.
+ * 선택: FLOW_CAPTURE_DIR(캡처 저장 폴더), FLOW_ID(증거 줄에 적을 흐름 ID).
+ * 판정: 죽은 클릭 0 · 응답 4xx/5xx 0 · 콘솔 오류 0 · 새로고침 뒤 유지.
+ */
+const email = process.env.MVPH_STUDENT_EMAIL;
+const password = process.env.MVPH_PASSWORD;
+const captureDir = process.env.FLOW_CAPTURE_DIR;
+const flowId = process.env.FLOW_ID ?? 'solve-to-note';
+
+test.skip(!email || !password, 'MVPH 스테이징 학생 계정 환경변수가 없다');
+
+type Probe = { bad: string[]; consoleErrors: string[] };
+
+const watch = (page: Page): Probe => {
+  const probe: Probe = { bad: [], consoleErrors: [] };
+  page.on('response', (res) => {
+    const url = new URL(res.url());
+    if (
+      res.status() >= 400 &&
+      (url.pathname.startsWith('/api/') ||
+        url.host === new URL(page.url()).host)
+    ) {
+      probe.bad.push(
+        `${res.status()} ${res.request().method()} ${url.pathname}`
+      );
+    }
+  });
+  page.on('console', (msg) => {
+    if (msg.type() === 'error')
+      probe.consoleErrors.push(msg.text().slice(0, 160));
+  });
+  page.on('pageerror', (error) =>
+    probe.consoleErrors.push(error.message.slice(0, 160))
+  );
+  return probe;
+};
+
+const login = async (page: Page) => {
+  await page.goto('/login');
+  await page.getByTestId('login-email-input').fill(email ?? '');
+  await page.getByTestId('login-password-input').fill(password ?? '');
+  await Promise.all([
+    page.waitForURL((url) => !url.pathname.startsWith('/login'), {
+      timeout: 60_000,
+    }),
+    page.keyboard.press('Enter'),
+  ]);
+};
+
+const overflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+const snapshot = (page: Page) =>
+  page.evaluate(() => `${location.href}|${document.body.innerHTML.length}`);
+
+/** 누르고 나서 주소·화면·요청 중 하나라도 바뀌지 않으면 죽은 클릭이다. */
+const liveClick = async (
+  page: Page,
+  click: () => Promise<void>,
+  label: string
+) => {
+  let requests = 0;
+  const count = () => (requests += 1);
+  page.on('request', count);
+  const before = await snapshot(page);
+  await click();
+  await page.waitForTimeout(700);
+  page.off('request', count);
+  const after = await snapshot(page);
+  expect(before !== after || requests > 0, `죽은 클릭: ${label}`).toBe(true);
+};
+
+let step = 0;
+const total = 8;
+const log = async (
+  page: Page,
+  probe: Probe,
+  screen: string,
+  action: string
+) => {
+  step += 1;
+  let shot = '-';
+  if (captureDir) {
+    mkdirSync(captureDir, { recursive: true });
+    shot = path.join(
+      captureDir,
+      `${String(step).padStart(2, '0')}-${screen}.png`
+    );
+    await page.screenshot({ path: shot });
+  }
+  process.stdout.write(
+    `흐름 ${flowId} ${step}/${total} ${screen} ${action} → 도달 · 4xx5xx=${probe.bad.length} · console=${probe.consoleErrors.length} · 캡처=${shot}\n`
+  );
+};
+
+const unsolvedChallenge = async (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    const list = await (
+      await fetch('/api/v1/public/challenges?size=40')
+    ).text();
+    const ids = Array.from(
+      list.matchAll(/"(?:challengeId|id)"\s*:\s*(\d+)/g)
+    ).map((m) => m[1] as string);
+    const open: string[] = [];
+    for (const id of Array.from(new Set(ids))) {
+      const notes = await (
+        await fetch(`/api/v1/student/solution-notes?challengeId=${id}`)
+      ).text();
+      if (/"items"\s*:\s*\[\s*\]/.test(notes)) open.push(id);
+    }
+    return open;
+  });
+
+/** 아직 안 푼 객관식 문제를 열어 풀이 화면에 도달한다. */
+const openUnsolved = async (page: Page) => {
+  const candidates = await unsolvedChallenge(page);
+  test.skip(candidates.length === 0, '아직 안 푼 문제가 없다');
+  for (const id of candidates) {
+    await page.goto(`/open-challenge/${id}`);
+    await page.waitForLoadState('networkidle');
+    const choice = page.getByRole('button', { name: '1', exact: true }).first();
+    if (await choice.isVisible().catch(() => false)) return id;
+  }
+  return null;
+};
+
+test.describe('풀이 화면 사용자 경로(실서버)', () => {
+  test('문제 풀이 390: 진입 → 답 고르기 → 필기 → 제출 가능, 가로 넘침 없음', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page);
+    expect(
+      await openUnsolved(page),
+      '객관식 문제로 풀이 화면에 도달'
+    ).not.toBeNull();
+    await expect(page.getByTestId('solve-edit-page')).toBeVisible({
+      timeout: 60_000,
+    });
+    expect(await overflow(page), '가로 넘침(px)').toBeLessThanOrEqual(1);
+    await page.getByRole('button', { name: '1', exact: true }).first().click();
+    await expect(page.getByTestId('solve-selected-answer')).toBeVisible();
+    const pad = page.getByTestId('solve-pad');
+    await pad.scrollIntoViewIfNeeded();
+    const box = await pad.boundingBox();
+    expect(box).toBeTruthy();
+    if (box) {
+      await page.mouse.move(box.x + 30, box.y + 40);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 120, box.y + 90, { steps: 8 });
+      await page.mouse.up();
+    }
+    await expect(page.getByTestId('challenge-submit-button')).toBeEnabled();
+    expect(await overflow(page), '필기 뒤 가로 넘침(px)').toBeLessThanOrEqual(
+      1
+    );
+  });
+
+  test('풀이 작성 → 제출 → 풀이노트 → 참고 칸 → 고친 풀이 저장 → 새로고침 뒤 유지(1024)', async ({
+    page,
+  }) => {
+    test.setTimeout(420_000);
+    const probe = watch(page);
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await login(page);
+    await log(page, probe, 'login', '로그인');
+
+    const reached = await openUnsolved(page);
+    expect(reached, '객관식 문제로 풀이 화면에 도달').not.toBeNull();
+    await expect(page.getByTestId('solve-edit-page')).toBeVisible();
+    await expect(page.locator('aside[aria-label="참고 칸"]')).toBeVisible();
+    expect(await overflow(page), '풀이 화면 가로 넘침(px)').toBeLessThanOrEqual(
+      1
+    );
+    await log(page, probe, 'solve', '문제 풀이 화면 열기(참고 칸 보임)');
+
+    await liveClick(
+      page,
+      () =>
+        page.getByRole('button', { name: '1', exact: true }).first().click(),
+      '답 1 고르기'
+    );
+    await expect(page.getByTestId('solve-selected-answer')).toContainText(
+      '선택함'
+    );
+    await log(page, probe, 'solve', '답 고르기');
+
+    const pad = page.getByTestId('solve-pad');
+    await pad.scrollIntoViewIfNeeded();
+    const box = await pad.boundingBox();
+    expect(box).toBeTruthy();
+    if (box) {
+      await page.mouse.move(box.x + 30, box.y + 40);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 140, box.y + 100, { steps: 8 });
+      await page.mouse.up();
+    }
+    await log(page, probe, 'solve', '풀이 칸에 필기');
+
+    await liveClick(
+      page,
+      () => page.getByTestId('edit-rail-concept-note').click(),
+      '참고 칸 개념노트 열기(풀이 화면)'
+    );
+    await log(page, probe, 'solve', '참고 칸 개념노트 열기');
+
+    await expect(page.getByTestId('challenge-submit-button')).toBeEnabled();
+    await liveClick(
+      page,
+      () => page.getByTestId('challenge-submit-button').click(),
+      '풀이 제출'
+    );
+    await page.waitForURL(/\/dashboard\/student\/solution-notes\/\d+/, {
+      timeout: 90_000,
+    });
+    await page.waitForLoadState('networkidle');
+    const noteUrl = page.url();
+    await log(page, probe, 'solnote', '풀이 제출 → 풀이노트로 이동');
+
+    await expect(page.locator('aside[aria-label="참고 칸"]')).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(page.getByTestId('edit-rrail')).toBeVisible();
+    await liveClick(
+      page,
+      () => page.getByTestId('edit-rail-concept-note').click(),
+      '참고 칸 개념노트 열기(풀이노트)'
+    );
+    await expect(
+      page
+        .getByTestId('docked-concept-note')
+        .or(page.getByTestId('floating-concept-note'))
+    ).toBeVisible();
+    await log(page, probe, 'solnote', '참고 칸 열기');
+
+    const save = page.getByTestId('note-save-fix');
+    await expect(save).toBeVisible({ timeout: 60_000 });
+    const noteId = noteUrl.match(/solution-notes\/(\d+)/)?.[1];
+    const saved = page.waitForResponse(
+      (res) =>
+        res.request().method() !== 'GET' &&
+        res.url().includes(`/solution-notes/${noteId}`),
+      { timeout: 90_000 }
+    );
+    await save.click();
+    const savedRes = await saved;
+    expect(savedRes.status(), '고친 풀이 저장 응답').toBeLessThan(400);
+    await page.waitForTimeout(800);
+    await log(page, probe, 'solnote', '고친 풀이 저장');
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator('aside[aria-label="참고 칸"]')).toBeVisible({
+      timeout: 60_000,
+    });
+    const version = await page.evaluate(async (id) => {
+      const res = await fetch(`/api/v1/student/solution-notes/${id}`);
+      const text = await res.text();
+      return Number(text.match(/"currentVersionNo"\s*:\s*(\d+)/)?.[1] ?? 0);
+    }, noteId);
+    expect(version, '저장 뒤 현재 판 번호').toBeGreaterThanOrEqual(2);
+    await log(page, probe, 'solnote', '새로고침(저장한 판 유지)');
+    process.stdout.write(
+      `흐름 ${flowId} 새로고침 뒤 유지=예(판 ${version}) · 두 계정 왕복=해당 없음 · 판정=${probe.bad.length === 0 && probe.consoleErrors.length === 0 ? '됐다' : '안 됐다(4xx5xx/console)'}\n`
+    );
+    expect(probe.bad, '응답 4xx·5xx').toEqual([]);
+    expect(probe.consoleErrors, '콘솔 오류').toEqual([]);
+  });
+});

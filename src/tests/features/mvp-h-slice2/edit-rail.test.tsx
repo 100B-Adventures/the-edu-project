@@ -34,7 +34,7 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
         필기
       </EditShell>
     );
-    const rail = screen.getByTestId('edit-rail');
+    const rail = screen.getByTestId('edit-rrail');
     expect(rail).toHaveAttribute('aria-label', '참고 칸');
     expect(within(rail).getByTestId('edit-rail-concept-note')).toBeVisible();
     expect(within(rail).getByTestId('edit-rail-history')).toHaveTextContent(
@@ -76,7 +76,7 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
       </EditShell>
     );
     await user.click(screen.getByTestId('edit-rail-fold'));
-    expect(screen.getByTestId('edit-rail')).toHaveAttribute(
+    expect(screen.getByTestId('edit-rrail')).toHaveAttribute(
       'data-fold',
       'fold'
     );
@@ -90,7 +90,7 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
         필기
       </EditShell>
     );
-    expect(screen.getByTestId('edit-rail')).toHaveAttribute(
+    expect(screen.getByTestId('edit-rrail')).toHaveAttribute(
       'data-fold',
       'fold'
     );
@@ -133,7 +133,7 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
 
   it('rail 을 안 켜면 도구 줄이 없고 아래 줄에 창 버튼이 그대로 있다(회귀)', () => {
     renderWithQuery(<EditShell extraPanels={EXTRA}>필기</EditShell>);
-    expect(screen.queryByTestId('edit-rail')).toBeNull();
+    expect(screen.queryByTestId('edit-rrail')).toBeNull();
     expect(screen.getByRole('button', { name: '참고자료' })).toBeVisible();
   });
 });

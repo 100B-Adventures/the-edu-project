@@ -464,7 +464,10 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           </Link>
         </Button>
       </header>
-      <EditShell challengeId={detail.challengeId ?? undefined}>
+      <EditShell
+        challengeId={detail.challengeId ?? undefined}
+        rail={{ screen: 'blank' }}
+      >
         <div className="gap-block-gap flex flex-col">
           {conflictRefreshFailed && (
             <section
