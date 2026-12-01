@@ -1,6 +1,8 @@
 'use client';
 
 import { type ShellMessage, messageText } from '@/entities/shell';
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 import { SectionTitle } from '@/shared/components/ui/page-title';
@@ -17,7 +19,8 @@ const shortDate = (regDate: string) => regDate.slice(5, 10).replace('-', '/');
 
 /**
  * 선생님이 보낸 것(수치표 D-04·D-05). 가로 흐름 카드 칸이 최소 220px 이고 넘치면 가로로 밀어 넘긴다.
- * 카드는 1:1.05 비율, 모서리 16px. 서버 응답에 사진이 없어 카드는 글만 담는다. 0건이면 자리가 없다.
+ * 카드는 1:1.05 비율, 모서리 16px. 서버 응답에 사진이 없어 글 카드(`data-photo="none"`, 시안에 없는 E-TDY-4)로 그리고,
+ * 시안 `.rc` 처럼 왼쪽 아래에 종류 칩(핀 알약 자리, E-TDY-7), 오른쪽 아래에 보낸 이 아바타와 이름을 둔다. 0건이면 자리가 없다.
  */
 export const ReceivedList = ({
   items,
@@ -59,13 +62,29 @@ export const ReceivedList = ({
         {items.map((message) => (
           <li
             key={message.id}
-            className="aspect-odok-recv rounded-section border-line-line1 bg-gray-1 p-card-pad shadow-odok-card gap-content-gap flex snap-start flex-col justify-between border"
+            data-testid="received-card"
+            data-photo="none"
+            className="aspect-odok-recv rounded-section border-line-line1 bg-gray-1 p-card-pad shadow-odok-card gap-content-gap relative flex snap-start flex-col border"
           >
-            <p className="font-body1-heading text-text-main line-clamp-6">
+            <p className="font-body1-heading text-text-main line-clamp-5">
               {messageText(message)}
             </p>
             <span className="font-caption-normal text-gray-9">
               {shortDate(message.regDate)}
+            </span>
+            <span className="inset-x-card-pad bottom-card-pad absolute flex items-center justify-between">
+              <span className="rounded-pill border-orange-9 text-orange-11 font-label-heading min-h-control-sm inline-flex items-center border-2 bg-white px-3">
+                한마디
+              </span>
+              <span className="rounded-pill font-label-heading text-text-main gap-inline-gap flex items-center bg-white/90 py-0.5 pr-2.5 pl-0.5">
+                <OdokImage
+                  src={ODOK_ASSETS.icon.profileTeacher}
+                  alt=""
+                  data-testid="received-card-avatar"
+                  className="size-8 rounded-full object-cover"
+                />
+                선생님
+              </span>
             </span>
           </li>
         ))}

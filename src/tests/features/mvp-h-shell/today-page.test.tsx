@@ -157,4 +157,19 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
       'overflow-x-auto'
     );
   });
+
+  it('T-DR02b 받은 것 카드는 시안 .rc 처럼 종류 칩과 보낸 이 아바타를 담고 사진 없는 글 카드로 표시된다', () => {
+    renderWithQuery(<TodayPage />);
+
+    const card = screen
+      .getByRole('region', { name: '받은 것' })
+      .querySelector('li');
+    expect(card).toHaveAttribute('data-photo', 'none');
+    expect(card).toHaveTextContent('한마디');
+    expect(card).toHaveTextContent('선생님');
+    expect(card?.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('/odok/icon/')
+    );
+  });
 });
