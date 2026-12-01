@@ -332,8 +332,6 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             onStrokesChange={setStrokes}
             persistKey={`mvph-blank:${wrongAnswerId}`}
           />
-<<<<<<< HEAD
-=======
           <div className="gap-inline-gap flex flex-wrap items-center">
             <input
               ref={paperInputRef}
@@ -373,7 +371,6 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               </span>
             )}
           </div>
->>>>>>> origin/develop
           {hasAnswerField ? (
             <section
               aria-label="답"
