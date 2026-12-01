@@ -64,7 +64,7 @@ describe('T-TDY-LIST 오늘 할 일 줄 목록 (대조표 #23·#24)', () => {
     const rows = screen.getAllByTestId('today-task-row');
     expect(rows.map((r) => r.dataset.open)).toEqual(['true', 'false', 'false']);
     expect(screen.getByText('3개 중 1개 완료')).toBeInTheDocument();
-    await userEvent.click(rows[2].querySelector('button') as HTMLElement);
+    await userEvent.click(rows[2]?.querySelector('button') as HTMLElement);
     expect(
       screen.getAllByTestId('today-task-row').map((r) => r.dataset.open)
     ).toEqual(['false', 'false', 'true']);
