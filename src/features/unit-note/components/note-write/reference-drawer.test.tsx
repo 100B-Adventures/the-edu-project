@@ -38,7 +38,7 @@ describe('시험 항목 QA1 참고자료 내 사진 올리기 (시안 solve.html
       expect(mocks.add).toHaveBeenCalledWith({
         kind: 'MEDIA',
         title: 'ref.png',
-        url: 'media://9',
+        mediaId: 9,
       })
     );
   });

@@ -44,7 +44,7 @@ export const ReferenceDrawer = ({ pageId }: { pageId: number }) => {
       await references.add.mutateAsync({
         kind: 'MEDIA',
         title: file.name,
-        url: `media://${uploaded.mediaAssetId}`,
+        mediaId: uploaded.mediaAssetId,
       });
       showBottomToast('참고자료에 사진을 붙였어요.');
     } catch {

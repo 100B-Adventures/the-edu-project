@@ -21,6 +21,8 @@ export type HandwritingResult = {
 
 export type UploadHandwritingInput = {
   strokes: Stroke[];
+  /** 종이 풀이 사진. 있으면 PNG 에 획 아래 배경으로 깔아 한 장으로 올린다(시안 solve.html:557). */
+  paperPhoto?: File | null;
   /**
    * 동의가 없어 획 좌표는 올리지 않는다(PNG 만 저장, FDD §5.1). 획 객체를 만들지도 올리지도 않고
    * strokesDeferred 도 false 다. 나중에 다시 붙일 대상이 아니기 때문이다.
