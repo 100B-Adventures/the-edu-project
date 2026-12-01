@@ -58,6 +58,8 @@ vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
   }),
 }));
 
+vi.mock('./note-upload-button', () => ({ NoteUploadButton: () => null }));
+vi.mock('./problem-import-dialog', () => ({ ProblemImportDialog: () => null }));
 vi.mock('./unit-notes-below', () => ({
   UnitNotesBelow: ({
     nodeId,
