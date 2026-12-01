@@ -1,5 +1,5 @@
 import { renderWithProviders } from '@/tests/utils';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ProgramDayWorkspace, formatDayDate } from './program-day-workspace';
@@ -15,15 +15,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
   slice3Repository: mocks,
 }));
-vi.mock(
-  '@/features/mvp-h-program/api/program-day-learning.repository',
-  () => ({
-    programDayLearningRepository: {
-      getLearningContext: mocks.getLearningContext,
-      getLearningTarget: mocks.getLearningTarget,
-    },
-  })
-);
+vi.mock('@/features/mvp-h-program/api/program-day-learning.repository', () => ({
+  programDayLearningRepository: {
+    getLearningContext: mocks.getLearningContext,
+    getLearningTarget: mocks.getLearningTarget,
+  },
+}));
 vi.mock('@/shared/components/drawing/model/drawing-storage', () => ({
   loadPageStrokes: vi.fn().mockResolvedValue([]),
   savePageStrokes: vi.fn().mockResolvedValue(undefined),
@@ -70,7 +67,10 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
       }
     );
     mocks.programDay.mockResolvedValue(OPEN_DAY);
-    mocks.getLearningContext.mockResolvedValue({ courseId: 9, studyRoomId: 31 });
+    mocks.getLearningContext.mockResolvedValue({
+      courseId: 9,
+      studyRoomId: 31,
+    });
     mocks.getLearningTarget.mockResolvedValue({
       courseId: 9,
       studyRoomId: 31,
@@ -81,7 +81,9 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
 
   test('T-FRM-21 STRUCT testid 5개가 모두 있고 자료 칸 → 손잡이 → 작업면 순서다', async () => {
     renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
-    await screen.findByRole('heading', { name: '부정적분의 뜻 · 개념노트 1쪽' });
+    await screen.findByRole('heading', {
+      name: '부정적분의 뜻 · 개념노트 1쪽',
+    });
 
     const page = screen.getByTestId('mvp-h-slice3-page');
     const material = screen.getByTestId('p58-material-pane');
@@ -109,12 +111,11 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     expect(before(tabs, body)).toBe(true);
     expect(before(body, anchors)).toBe(true);
     expect(
-      screen.getAllByRole('tab', { name: /내 교재|인강·교무실 영상|학원 프린트/ })
+      screen
+        .getAllByRole('tab', { name: /내 교재|인강·교무실 영상|학원 프린트/ })
         .map((tab) => tab.textContent)
     ).toEqual(['내 교재', '인강·교무실 영상', '학원 프린트']);
-    expect(
-      screen.getByRole('button', { name: '+ 사진 올리기' })
-    ).toBeVisible();
+    expect(screen.getByRole('button', { name: '+ 사진 올리기' })).toBeVisible();
 
     const toolbar = screen.getByRole('toolbar', { name: '필기 도구' });
     const surface = screen.getByTestId('solution-drawing-surface');
@@ -144,14 +145,19 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     expect(screen.getByRole('status')).toHaveTextContent(
       '오늘 할 일을 불러오는 중이에요.'
     );
-    expect(screen.getByRole('button', { name: '개념노트 제출' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: '개념노트 제출' })
+    ).toBeDisabled();
   });
 
   test('T-FRM-22 열 수 없는 날은 오류 한 줄과 함께 틀 표식이 남는다', async () => {
     mocks.programDay.mockRejectedValue(new Error('404'));
     renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      '이 진행일을 열 수 없어요.'
+    // 불러오는 중 표시도 role=status 라 먼저 잡힐 수 있다. 오류 문구로 바뀔 때까지 기다린다.
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        '이 진행일을 열 수 없어요.'
+      )
     );
     expect(screen.getByTestId('p58-work-surface')).toBeInTheDocument();
     expect(screen.getByTestId('p58-material-pane')).toBeInTheDocument();
@@ -186,7 +192,9 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     fireEvent.click(screen.getByRole('tab', { name: '인강·교무실 영상' }));
     expect(screen.getByTestId('p58-video-placeholder')).toBeVisible();
     expect(screen.getByText('영상은 준비 중이에요.')).toBeVisible();
-    expect(screen.getByText('구간 목록은 영상 편집 뒤에 열려요.')).toBeVisible();
+    expect(
+      screen.getByText('구간 목록은 영상 편집 뒤에 열려요.')
+    ).toBeVisible();
   });
 
   test('T-FRM-25 노트에 붙이기는 표지로 쌓이고 4개까지이며 빼면 사라진다', async () => {
@@ -217,7 +225,9 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     URL.revokeObjectURL = vi.fn();
     renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
     const camera = await screen.findByLabelText('종이 노트 사진 고르기');
-    expect(screen.getByRole('button', { name: '종이 노트 찍기' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: '종이 노트 찍기' })
+    ).toBeVisible();
     fireEvent.change(camera, {
       target: { files: [new File(['x'], 'n.png', { type: 'image/png' })] },
     });

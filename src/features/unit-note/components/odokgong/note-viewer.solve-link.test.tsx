@@ -4,26 +4,32 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { NoteViewer } from './note-viewer';
 
-vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
-  useUnitNoteDetailQuery: () => ({
-    data: {
-      totalPages: 1,
-      nodes: [
-        { nodeId: 15, displayName: '다른 단원' },
-        { nodeId: 16, displayName: '수와 식' },
-      ],
-      detail: {
-        nodeId: 16,
-        pages: [],
-        teachingLayers: [],
-        relatedProblems: [{ wrongAnswerId: 77 }],
+vi.mock(
+  '@/features/unit-note/hooks/use-unit-note-query',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/features/unit-note/hooks/use-unit-note-query')
+    >()),
+    useUnitNoteDetailQuery: () => ({
+      data: {
+        totalPages: 1,
+        nodes: [
+          { nodeId: 15, displayName: '다른 단원' },
+          { nodeId: 16, displayName: '수와 식' },
+        ],
+        detail: {
+          nodeId: 16,
+          pages: [],
+          teachingLayers: [],
+          relatedProblems: [{ wrongAnswerId: 77 }],
+        },
       },
-    },
-    isPending: false,
-    isError: false,
-    refetch: vi.fn(),
-  }),
-}));
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
+  })
+);
 vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
   useNotePins: () => ({ data: [] }),
   useNotePinMutations: () => ({
