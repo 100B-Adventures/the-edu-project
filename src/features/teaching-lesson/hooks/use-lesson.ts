@@ -1,3 +1,4 @@
+import { StudyNoteQueryKey } from '@/entities/study-note';
 import {
   type LessonInfoPayload,
   teachingNoteKeys,
@@ -106,3 +107,15 @@ export const useWeeklyQuestionMutation = (studyRoomId: number) =>
     mutationFn: (input: { title: string; content: string }) =>
       teachingNoteRepository.askWeeklyQuestion(studyRoomId, input),
   });
+
+/** 판서 사진을 올려 수업노트로 만든다. 끝나면 수업노트 목록을 다시 읽어 새 줄이 보인다. */
+export const useUploadBoardPhotosMutation = (studyRoomId: number) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (files: File[]) =>
+      teachingNoteRepository.createBoardPhotoNote({ studyRoomId, files }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: StudyNoteQueryKey.all });
+    },
+  });
+};

@@ -20,6 +20,7 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
+import { NoteUploadButton } from './note-upload-button';
 
 type NoteViewerProps = {
   nodeId: number;
@@ -210,6 +211,11 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
       data-readonly={studentId ? 'true' : 'false'}
     >
       {title && <PageTitle className="mb-4">{title}</PageTitle>}
+      {studentId === undefined && (
+        <div className="mb-4">
+          <NoteUploadButton nodeId={nodeId} />
+        </div>
+      )}
       <ScreenState
         status={
           forbidden

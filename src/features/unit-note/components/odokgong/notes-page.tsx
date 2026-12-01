@@ -10,6 +10,7 @@ import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useStoredChoice } from '@/shared/lib/use-stored-choice';
 
+import { NoteUploadButton } from './note-upload-button';
 import { NotesGrid } from './notes-grid';
 import {
   NOTE_SORTS,
@@ -63,6 +64,9 @@ export const NotesPage = () => {
     );
     return sortLeaves(filterByQuery(inSubject, query), sort);
   }, [nodes, subject, query, sort]);
+  const allLeaves = useMemo(() => leafNodes(nodes), [nodes]);
+  const uploadTargetId =
+    selectedNodeId ?? allLeaves[0]?.nodeId ?? null;
   const hasAnyNote = nodes.some((node) => node.pageCount > 0);
 
   return (
@@ -71,6 +75,30 @@ export const NotesPage = () => {
       data-testid="notes-page"
     >
       <PageTitle>내 노트</PageTitle>
+      {uploadTargetId !== null && (
+        <div className="gap-content-gap flex flex-wrap items-start">
+          <select
+            aria-label="올릴 단원"
+            className="border-line-line2 min-h-11 rounded-lg border bg-white px-3"
+            value={uploadTargetId}
+            onChange={(event) => setSelectedNodeId(Number(event.target.value))}
+            data-testid="note-upload-target"
+          >
+            {allLeaves.map((leaf) => (
+              <option
+                key={leaf.nodeId}
+                value={leaf.nodeId}
+              >
+                {leaf.displayName}
+              </option>
+            ))}
+          </select>
+          <NoteUploadButton
+            key={uploadTargetId}
+            nodeId={uploadTargetId}
+          />
+        </div>
+      )}
       <ScreenState
         status={
           libraryQuery.isError
