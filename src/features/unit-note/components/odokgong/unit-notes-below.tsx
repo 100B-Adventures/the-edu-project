@@ -16,6 +16,7 @@ import { NoteCard } from '@/shared/components/note-card/note-card';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button, Select } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
+import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { cn } from '@/shared/lib';
 import { useQuery } from '@tanstack/react-query';
 import { Upload } from 'lucide-react';
@@ -143,6 +144,22 @@ export const UnitNotesBelow = ({
         }
         error={{ onRetry: () => detailQuery.refetch() }}
       >
+        {/* 시안 notes.html:166 .bo16 h2: 펼친 칸 머리 '과목 대단원' (FDD §20.4.17 NL8) */}
+        {node && (
+          <h2
+            className="font-title-heading text-text-main"
+            data-testid="unit-heading"
+          >
+            {[
+              subjectDisplayLabel(node.subject),
+              detailQuery.data?.nodes.find(
+                (item) => item.nodeId === node.parentId
+              )?.displayName ?? node.displayName,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          </h2>
+        )}
         {/* 시안 notes.html:166 펼친 칸: 개념노트 / 풀이노트 두 칸 */}
         <div className="gap-block-gap tablet:grid-cols-2 grid grid-cols-1">
           <div

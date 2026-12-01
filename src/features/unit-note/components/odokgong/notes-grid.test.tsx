@@ -38,6 +38,7 @@ describe('S10 개념노트 책장', () => {
         view="bundle"
         selectedNodeId={null}
         onSelect={onSelect}
+        onNewUnit={vi.fn()}
       />
     );
 
@@ -55,6 +56,7 @@ describe('S10 개념노트 책장', () => {
         view="bundle"
         selectedNodeId={null}
         onSelect={onSelect}
+        onNewUnit={vi.fn()}
       />
     );
 
@@ -70,6 +72,7 @@ describe('S10 개념노트 책장', () => {
         view="bundle"
         selectedNodeId={null}
         onSelect={vi.fn()}
+        onNewUnit={vi.fn()}
       />
     );
     expect(screen.getByTestId('notes-open-pins')).toHaveTextContent(
@@ -84,6 +87,7 @@ describe('S10 개념노트 책장', () => {
         view="bundle"
         selectedNodeId={null}
         onSelect={vi.fn()}
+        onNewUnit={vi.fn()}
       />
     );
     expect(screen.queryByTestId('notes-open-pins')).toBeNull();

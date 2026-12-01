@@ -57,7 +57,7 @@ export const NotesPage = () => {
     'bundle',
     NOTE_VIEWS
   );
-  const [subject, setSubject] = useState<string>('ALL');
+  const [pickedSubject, setPickedSubject] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const resultsRef = useRef<HTMLDivElement>(null);
   const belowRef = useRef<HTMLDivElement>(null);
@@ -72,9 +72,15 @@ export const NotesPage = () => {
     [libraryQuery.data]
   );
   const subjects = useMemo(() => summarizeSubjects(nodes), [nodes]);
+  // 시안 notes.html:160 의 과목 칩에는 '전체'가 없다. 고른 과목이 없으면 노트가 있는 첫 과목을 연다.
+  const subject =
+    pickedSubject ??
+    (subjects.find((item) => item.written > 0) ?? subjects[0])?.subject ??
+    '';
+  const setSubject = setPickedSubject;
   const leaves = useMemo(() => {
     const inSubject = leafNodes(nodes).filter(
-      (leaf) => subject === 'ALL' || leaf.subject === subject
+      (leaf) => leaf.subject === subject
     );
     return sortLeaves(filterByQuery(inSubject, query), sort);
   }, [nodes, subject, query, sort]);
@@ -84,18 +90,16 @@ export const NotesPage = () => {
     belowRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     belowRef.current?.focus({ preventScroll: true });
   }, [selectedNodeId]);
-  const subjectTabs = [
-    { id: 'ALL', label: '전체' },
-    ...subjects.map((item) => ({
-      id: item.subject,
-      label: `${subjectDisplayLabel(item.subject) ?? '기타'} ${item.written}/${item.total}`,
-    })),
-  ];
+  const subjectTabs = subjects.map((item) => ({
+    id: item.subject,
+    label: `${subjectDisplayLabel(item.subject) ?? '기타'} ${item.written}/${item.total}`,
+  }));
   // 책장(과목) 넘김: 시안 notes.html:160 data-shm. 끝에서는 반대쪽 끝으로 돈다.
   const shiftSubject = (step: number) => {
     const at = subjectTabs.findIndex((tab) => tab.id === subject);
+    if (subjectTabs.length === 0) return;
     const next = (at + step + subjectTabs.length) % subjectTabs.length;
-    setSubject(subjectTabs[next]?.id ?? 'ALL');
+    setSubject(subjectTabs[next]?.id ?? subject);
   };
   const allLeaves = useMemo(() => leafNodes(nodes), [nodes]);
   // 헤더 '개념노트 쓰기': 시안 notes.html:153 → note.write. 쓰기 화면은 기존 쪽(pageId)이 있어야 열리므로
@@ -115,8 +119,11 @@ export const NotesPage = () => {
         <PageTitle>내 노트</PageTitle>
         <div className="gap-inline-gap flex items-center">
           <Button
-            variant="ghost"
+            type="button"
+            variant="outlined"
             aria-label="개념노트 쓰기"
+            title="개념노트 쓰기"
+            className="size-11 shrink-0 rounded-full p-0"
             disabled={leaves.length === 0}
             onClick={() => {
               if (writeTarget?.coverPage) {
@@ -133,20 +140,24 @@ export const NotesPage = () => {
               setWriteSignal((n) => n + 1);
             }}
           >
-            개념노트 쓰기
+            <Plus
+              size={20}
+              aria-hidden="true"
+            />
           </Button>
           <Button
             type="button"
             variant="outlined"
-            className="gap-2"
+            aria-label="풀이 올리기"
+            title="풀이 올리기"
+            className="size-11 shrink-0 rounded-full p-0"
             onClick={() => setImportOpen(true)}
             data-testid="notes-head-solve-upload"
           >
             <Upload
-              size={18}
+              size={20}
               aria-hidden="true"
             />
-            풀이 올리기
           </Button>
         </div>
       </div>
@@ -175,6 +186,7 @@ export const NotesPage = () => {
               type="button"
               variant="ghost"
               aria-label="이전 책장"
+              className="shrink-0"
               onClick={() => shiftSubject(-1)}
             >
               <ChevronLeft
@@ -184,6 +196,7 @@ export const NotesPage = () => {
             </Button>
             <SegmentedTabs
               ariaLabel="과목"
+              className="min-w-0 flex-1"
               items={subjectTabs}
               value={subject}
               onChange={setSubject}
@@ -192,6 +205,7 @@ export const NotesPage = () => {
               type="button"
               variant="ghost"
               aria-label="다음 책장"
+              className="shrink-0"
               onClick={() => shiftSubject(1)}
             >
               <ChevronRight
@@ -249,21 +263,8 @@ export const NotesPage = () => {
               view={view}
               selectedNodeId={selectedNodeId}
               onSelect={setSelectedNodeId}
+              onNewUnit={() => setPickerOpen(true)}
             />
-            <Button
-              type="button"
-              variant="outlined"
-              className="border-line-line2 mt-3 gap-2 border-dashed"
-              aria-label="새 단원 (대단원 고르기)"
-              onClick={() => setPickerOpen(true)}
-              data-testid="notes-new-unit"
-            >
-              <Plus
-                size={18}
-                aria-hidden="true"
-              />
-              새 단원
-            </Button>
           </div>
         </section>
         {selectedNodeId !== null && (
