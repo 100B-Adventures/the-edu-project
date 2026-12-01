@@ -114,6 +114,7 @@ export const UnitNotesBelow = ({
     queryFn: () => solutionNoteRepository.getHistoryByNode(nodeId),
   });
   const pages = detailQuery.data?.detail?.pages ?? [];
+  const lastPage = pages.length > 0 ? pages[pages.length - 1] : null;
   const solutions = solutionsQuery.data?.items ?? [];
   const node = detailQuery.data?.nodes.find((item) => item.nodeId === nodeId);
   const ready = Boolean(node);
@@ -179,14 +180,31 @@ export const UnitNotesBelow = ({
             </li>
           ))}
         </ul>
-        {onWrite && (
-          <Button
-            variant="ghost"
-            onClick={onWrite}
-          >
-            개념노트 추가
-          </Button>
-        )}
+        {onWrite &&
+          (lastPage ? (
+            // 시안 notes.html:166 개념노트 추가 → note.write. 쓰기 화면은 기존 쪽(pageId)이 있어야 열려서 마지막 쪽에 새 판을 쓴다.
+            <Button
+              asChild
+              variant="ghost"
+            >
+              <Link
+                href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
+                  nodeId,
+                  lastPage.pageId
+                )}
+              >
+                개념노트 추가
+              </Link>
+            </Button>
+          ) : (
+            // 쪽이 하나도 없는 단원은 첫 쪽을 올리는 아래 편집기로 간다.
+            <Button
+              variant="ghost"
+              onClick={onWrite}
+            >
+              개념노트 추가
+            </Button>
+          ))}
         <h2 className="font-body2-heading text-text-main">
           풀이노트 {solutions.length}
         </h2>
