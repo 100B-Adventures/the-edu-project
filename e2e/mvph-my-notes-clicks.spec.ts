@@ -97,6 +97,14 @@ test.describe('mvp-h 내 노트 클릭 전수 (D-c)', () => {
         const before = await stateOf(page);
         await target.scrollIntoViewIfNeeded();
         await target.click({ timeout: 10_000 });
+        if (isCard) {
+          // 첫 방문은 개발 서버가 화면을 컴파일하느라 늦다. 늦는 것과 죽은 것을 가른다.
+          await page
+            .waitForURL((u) => u.pathname !== before.url.split('?')[0], {
+              timeout: 20_000,
+            })
+            .catch(() => undefined);
+        }
         await page.waitForTimeout(800);
         const after = await stateOf(page);
         const moved = after.url !== before.url;

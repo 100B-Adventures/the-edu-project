@@ -50,9 +50,12 @@ const SidePanel = ({
 export const PinPanel = ({
   pageId,
   scope,
+  fixHref,
 }: {
   pageId: number;
   scope: 'student' | 'teacher';
+  /** 학생 본인 화면에서만: 안 고친 핀이 있으면 그 쪽의 쓰기 화면으로 간다(시안 '핀 N개 고치기'). */
+  fixHref?: string;
 }) => {
   const pins = useNotePins(pageId, scope);
   const mutations = useNotePinMutations(pageId, scope);
@@ -62,6 +65,9 @@ export const PinPanel = ({
     ...(pins.data ?? []).map((pin) => pin.versionNo)
   );
   const authorKind = scope === 'teacher' ? 'TEACHER' : 'STUDENT';
+  const openCount = (pins.data ?? []).filter(
+    (pin) => pin.status === 'OPEN'
+  ).length;
   const add = () => {
     const trimmed = body.trim();
     if (!trimmed) return;
@@ -115,6 +121,14 @@ export const PinPanel = ({
             </li>
           ))}
         </ul>
+      )}
+      {fixHref && openCount > 0 && (
+        <Button
+          asChild
+          variant="ghost"
+        >
+          <Link href={fixHref}>핀 {openCount}개 고치기</Link>
+        </Button>
       )}
     </section>
   );
@@ -182,6 +196,11 @@ const SidePanelContent = ({
         <PinPanel
           pageId={pageId}
           scope={pinScope}
+          fixHref={
+            pinScope === 'student'
+              ? PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(detail.nodeId, pageId)
+              : undefined
+          }
         />
       )}
     </aside>
