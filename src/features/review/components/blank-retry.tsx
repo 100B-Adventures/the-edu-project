@@ -131,6 +131,9 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
+  // 시안 solve.html:557 '종이 풀이 사진 올리기': 찍은 종이 풀이를 필기판 PNG 의 배경으로 깔아 올린다.
+  const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
+  const paperInputRef = useRef<HTMLInputElement>(null);
   const [selectedAnswer, setSelectedAnswer] = useState('');
   const [selfJudgement, setSelfJudgement] = useState<
     'CORRECT' | 'WRONG' | null
@@ -198,6 +201,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       let handwriting = await handwritingRepository.uploadHandwriting({
         strokes,
         pngOnly: !strokesSaved,
+        ...(paperPhoto ? { paperPhoto } : {}),
       });
       const payload = {
         blankSessionId: sessionId,
@@ -219,6 +223,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           handwriting = await handwritingRepository.uploadHandwriting({
             strokes,
             pngOnly: !strokesSaved,
+            ...(paperPhoto ? { paperPhoto } : {}),
           });
           payload.handwriting = handwriting;
         }
@@ -287,99 +292,138 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         rail={{ screen: 'blank' }}
       >
         <div className="gap-section-gap flex flex-col">
-      <section
-        aria-label="문제"
-        className="border-line-line1 rounded-card p-card-pad flex flex-col gap-3 border bg-white"
-      >
-        <p className="font-body1-heading text-text-main">
-          {challenge?.questionText ??
-            item?.questionText ??
-            item?.title ??
-            '문제'}
-        </p>
-        {(challenge?.questionImageUrl ?? item?.questionImageUrl) && (
-          <span className="relative block h-64 w-full">
-            <Image
-              src={
-                (challenge?.questionImageUrl ??
-                  item?.questionImageUrl) as string
-              }
-              alt="문제"
-              fill
-              unoptimized
-              className="object-contain object-left"
-            />
-          </span>
-        )}
-      </section>
-      {expired && (
-        <ExpiredSessionCard
-          onRestart={handleRestart}
-          onViewNotes={() => setExpired(false)}
-          restarting={startMutation.isPending}
-        />
-      )}
-      <SolutionDrawingPad
-        onStrokesChange={setStrokes}
-        persistKey={`mvph-blank:${wrongAnswerId}`}
-      />
-      {hasAnswerField ? (
-        <section
-          aria-label="답"
-          className="flex flex-col gap-2"
-        >
-          {challenge?.answerType === 'MULTIPLE_CHOICE' ? (
-            <ul className="flex flex-wrap gap-2">
-              {challenge.choices.map((choice) => {
-                const on = selectedAnswer === choice;
-                return (
-                  <li key={choice}>
-                    <Button
-                      variant="unstyled"
-                      aria-pressed={on}
-                      onClick={() => setSelectedAnswer(choice)}
-                      data-testid="blank-choice"
-                      className={cn(
-                        'min-h-touch-min rounded-button font-body2-heading border px-4',
-                        on
-                          ? 'border-orange-9 bg-orange-1 text-orange-10'
-                          : 'border-line-line2 bg-white'
-                      )}
-                    >
-                      {choice}
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <Input
-              aria-label="답"
-              placeholder="답"
-              value={selectedAnswer}
-              onChange={(event) => setSelectedAnswer(event.target.value)}
+          <section
+            aria-label="문제"
+            className="border-line-line1 rounded-card p-card-pad flex flex-col gap-3 border bg-white"
+          >
+            <p className="font-body1-heading text-text-main">
+              {challenge?.questionText ??
+                item?.questionText ??
+                item?.title ??
+                '문제'}
+            </p>
+            {(challenge?.questionImageUrl ?? item?.questionImageUrl) && (
+              <span className="relative block h-64 w-full">
+                <Image
+                  src={
+                    (challenge?.questionImageUrl ??
+                      item?.questionImageUrl) as string
+                  }
+                  alt="문제"
+                  fill
+                  unoptimized
+                  className="object-contain object-left"
+                />
+              </span>
+            )}
+          </section>
+          {expired && (
+            <ExpiredSessionCard
+              onRestart={handleRestart}
+              onViewNotes={() => setExpired(false)}
+              restarting={startMutation.isPending}
             />
           )}
-        </section>
-      ) : (
-        <section
-          aria-label="맞았나요"
-          className="flex gap-2"
-        >
-          <Button
-            variant={selfJudgement === 'CORRECT' ? 'primary' : 'outlined'}
-            onClick={() => setSelfJudgement('CORRECT')}
-          >
-            맞았어요
-          </Button>
-          <Button
-            variant={selfJudgement === 'WRONG' ? 'primary' : 'outlined'}
-            onClick={() => setSelfJudgement('WRONG')}
-          >
-            틀렸어요
-          </Button>
-        </section>
-      )}
+          <SolutionDrawingPad
+            onStrokesChange={setStrokes}
+            persistKey={`mvph-blank:${wrongAnswerId}`}
+          />
+          <div className="gap-inline-gap flex flex-wrap items-center">
+            <input
+              ref={paperInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="sr-only"
+              tabIndex={-1}
+              aria-label="종이 풀이 사진 고르기"
+              data-testid="blank-paper-input"
+              onChange={(event) => {
+                const file = event.target.files?.[0] ?? null;
+                event.target.value = '';
+                if (file) setPaperPhoto(file);
+              }}
+            />
+            <Button
+              variant="outlined"
+              onClick={() => paperInputRef.current?.click()}
+              data-testid="blank-paper-button"
+            >
+              종이 풀이 사진 올리기
+            </Button>
+            {paperPhoto && (
+              <span
+                className="font-body2-normal text-gray-10 gap-inline-gap flex items-center"
+                data-testid="blank-paper-chip"
+              >
+                {paperPhoto.name}
+                <Button
+                  size="small"
+                  variant="ghost"
+                  onClick={() => setPaperPhoto(null)}
+                >
+                  빼기
+                </Button>
+              </span>
+            )}
+          </div>
+          {hasAnswerField ? (
+            <section
+              aria-label="답"
+              className="flex flex-col gap-2"
+            >
+              {challenge?.answerType === 'MULTIPLE_CHOICE' ? (
+                <ul className="flex flex-wrap gap-2">
+                  {challenge.choices.map((choice) => {
+                    const on = selectedAnswer === choice;
+                    return (
+                      <li key={choice}>
+                        <Button
+                          variant="unstyled"
+                          aria-pressed={on}
+                          onClick={() => setSelectedAnswer(choice)}
+                          data-testid="blank-choice"
+                          className={cn(
+                            'min-h-touch-min rounded-button font-body2-heading border px-4',
+                            on
+                              ? 'border-orange-9 bg-orange-1 text-orange-10'
+                              : 'border-line-line2 bg-white'
+                          )}
+                        >
+                          {choice}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <Input
+                  aria-label="답"
+                  placeholder="답"
+                  value={selectedAnswer}
+                  onChange={(event) => setSelectedAnswer(event.target.value)}
+                />
+              )}
+            </section>
+          ) : (
+            <section
+              aria-label="맞았나요"
+              className="flex gap-2"
+            >
+              <Button
+                variant={selfJudgement === 'CORRECT' ? 'primary' : 'outlined'}
+                onClick={() => setSelfJudgement('CORRECT')}
+              >
+                맞았어요
+              </Button>
+              <Button
+                variant={selfJudgement === 'WRONG' ? 'primary' : 'outlined'}
+                onClick={() => setSelfJudgement('WRONG')}
+              >
+                틀렸어요
+              </Button>
+            </section>
+          )}
         </div>
       </EditShell>
       <div className="border-line-line1 bottom-control-xl fixed right-0 left-0 z-(--z-layer-chrome) flex justify-end border-t bg-white p-3 lg:bottom-0 lg:left-(--spacing-sidebar-width)">

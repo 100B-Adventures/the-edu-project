@@ -31,6 +31,8 @@ type ExportOptions = {
   background?: string | null;
   /** 물리 픽셀 배율. 미지정 시 max(devicePixelRatio, 2) */
   scale?: number;
+  /** 종이 풀이 사진 등 획 아래에 깔 그림(가로에 맞춰 비율 유지로 그린다). */
+  backgroundImage?: CanvasImageSource & { width: number; height: number };
 };
 
 const resolveCanvasSize = (
@@ -95,6 +97,14 @@ const renderStrokesToCanvas = (
   if (background) {
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, width, height);
+  }
+
+  const photo = options.backgroundImage;
+  if (photo && photo.width > 0 && photo.height > 0) {
+    const ratio = Math.min(width / photo.width, height / photo.height);
+    const w = photo.width * ratio;
+    const h = photo.height * ratio;
+    ctx.drawImage(photo, (width - w) / 2, (height - h) / 2, w, h);
   }
 
   // layoutSize를 논리 크기로 명시 — 물리 캔버스가 scale배 커졌어도

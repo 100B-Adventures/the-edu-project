@@ -204,10 +204,78 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
       'href',
       '/study-rooms/4/note/7/edit'
     );
-    expect(screen.getByTestId('lesson-upload-photo')).toHaveAttribute(
-      'href',
-      '/study-rooms/4/note/new'
+    // 판서 사진 올리기는 링크가 아니라 파일 선택 버튼이다(시안 t-lesson.html:171).
+    expect(screen.getByTestId('lesson-upload-photo').tagName).toBe('BUTTON');
+    expect(screen.getByTestId('lesson-photo-input')).toHaveAttribute(
+      'type',
+      'file'
     );
+  });
+
+  it('S22-6b 선생님이 사진을 고르면 presign → R2 PUT → 수업노트 생성 순서로 보낸다', async () => {
+    const user = userEvent.setup();
+    mocks.role.role = 'ROLE_TEACHER';
+    mocks.post.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/common/media/presign-batch'
+          ? {
+              data: {
+                mediaAssetList: [
+                  {
+                    mediaId: 'm-1',
+                    uploadUrl: 'https://r2.example/put',
+                    headers: {},
+                  },
+                ],
+              },
+            }
+          : {}
+      )
+    );
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithQuery(<LessonPage studyRoomId={4} />);
+    const input = await screen.findByTestId('lesson-photo-input');
+    await user.upload(
+      input,
+      new File(['x'], 'board.png', { type: 'image/png' })
+    );
+    await waitFor(() =>
+      expect(mocks.post.mock.calls.map((call) => call[0])).toEqual([
+        '/common/media/presign-batch',
+        '/teacher/teaching-notes',
+      ])
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://r2.example/put',
+      expect.objectContaining({ method: 'PUT' })
+    );
+    expect(mocks.post.mock.calls[1]![1]).toMatchObject({
+      studyRoomId: 4,
+      mediaIds: ['m-1'],
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it('S22-6c 거절: 사진 올리기에 실패하면 수업노트를 만들지 않는다', async () => {
+    const user = userEvent.setup();
+    mocks.role.role = 'ROLE_TEACHER';
+    mocks.post.mockResolvedValue({
+      data: {
+        mediaAssetList: [
+          { mediaId: 'm-1', uploadUrl: 'https://r2.example/put', headers: {} },
+        ],
+      },
+    });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
+    renderWithQuery(<LessonPage studyRoomId={4} />);
+    await user.upload(
+      await screen.findByTestId('lesson-photo-input'),
+      new File(['x'], 'board.png', { type: 'image/png' })
+    );
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
+    expect(mocks.post.mock.calls[0]![0]).toBe('/common/media/presign-batch');
+    vi.unstubAllGlobals();
   });
 
   it.each([['ROLE_PARENT'], ['ROLE_ADMIN'], [undefined as unknown as string]])(

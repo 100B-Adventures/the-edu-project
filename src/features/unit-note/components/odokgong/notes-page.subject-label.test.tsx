@@ -21,6 +21,7 @@ vi.mock('@/shared/components/ui', async (orig) => ({
 }));
 
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useAppendUnitNotePages: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteLibraryQuery: () => ({
     data: {
       nodes: [

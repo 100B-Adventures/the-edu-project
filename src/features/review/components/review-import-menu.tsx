@@ -2,8 +2,11 @@
 
 import { useRef, useState } from 'react';
 
+import { useRouter } from 'next/navigation';
+
 import { handwritingRepository } from '@/entities/handwriting';
 import { Button, Dialog, Input, showBottomToast } from '@/shared/components/ui';
+import { PRIVATE } from '@/shared/constants';
 import { BookOpen, Camera, CheckCheck, Plus } from 'lucide-react';
 
 import { useImportProblemsMutation } from '../hooks/use-review';
@@ -30,6 +33,7 @@ export const ReviewImportMenu = () => {
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const importMutation = useImportProblemsMutation();
+  const router = useRouter();
 
   const closeDialog = () => setDialog(null);
 
@@ -53,6 +57,17 @@ export const ReviewImportMenu = () => {
         photoSha256: uploaded.map((item) => item.sha256),
       });
       report(result.created.length, result.skippedDuplicates.length);
+      // 시안 review.html:265 — 사진으로 넣으면 바로 풀이 화면으로 간다.
+      const first = result.created[0];
+      if (first) {
+        window.setTimeout(
+          () =>
+            router.push(
+              PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(first.wrongAnswerId)
+            ),
+          700
+        );
+      }
     } catch {
       showBottomToast('사진을 넣지 못했어요. 다시 시도해 주세요.');
     } finally {
@@ -69,7 +84,8 @@ export const ReviewImportMenu = () => {
         channel: 'TEXTBOOK',
         textbook: {
           title: title.trim(),
-          page: Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : null,
+          page:
+            Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : null,
           number: trimmedNumber,
         },
       });
@@ -185,7 +201,7 @@ export const ReviewImportMenu = () => {
         isOpen={dialog === 'textbook'}
         onOpenChange={(open) => !open && closeDialog()}
       >
-        <Dialog.Content className="max-w-dialog-sm gap-4 p-card-pad">
+        <Dialog.Content className="max-w-dialog-sm p-card-pad gap-4">
           <Dialog.Header>
             <Dialog.Title>교재에서</Dialog.Title>
             <Dialog.Description className="sr-only">
@@ -239,7 +255,7 @@ export const ReviewImportMenu = () => {
         isOpen={dialog === 'today'}
         onOpenChange={(open) => !open && closeDialog()}
       >
-        <Dialog.Content className="max-w-dialog-sm gap-4 p-card-pad">
+        <Dialog.Content className="max-w-dialog-sm p-card-pad gap-4">
           <Dialog.Header>
             <Dialog.Title>오늘 푼 문제</Dialog.Title>
             <Dialog.Description className="sr-only">

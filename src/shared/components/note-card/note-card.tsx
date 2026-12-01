@@ -78,5 +78,10 @@ export const NoteCard = ({
       </article>
     );
 
-  return href && slot === 'filled' ? <Link href={href}>{body}</Link> : body;
+  return href && slot === 'filled' ? <Link
+      href={href}
+      aria-label={`${title} 열기`}
+    >
+      {body}
+    </Link> : body;
 };

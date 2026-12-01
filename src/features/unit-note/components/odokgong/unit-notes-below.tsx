@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -14,9 +14,11 @@ import { ConceptNoteCommentContainer } from '@/features/concept-note-comment';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { NoteCard } from '@/shared/components/note-card/note-card';
 import { ScreenState } from '@/shared/components/screen-state';
-import { Select } from '@/shared/components/ui';
+import { Button, Select } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
 import { useQuery } from '@tanstack/react-query';
+import { Upload } from 'lucide-react';
 
 import { UnitNoteEditor } from '../unit-note-editor';
 
@@ -90,15 +92,40 @@ const UnitNoteVersionCaller = ({
 };
 
 /** 고른 단원 아래에 그 단원의 개념노트와 풀이노트를 같이 보인다(AC-68a). */
-export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
+export const UnitNotesBelow = ({
+  nodeId,
+  writeSignal = 0,
+  onWrite,
+  onOpenImport,
+}: {
+  nodeId: number;
+  /** 값이 오르면 쓰기 칸으로 스크롤한다(헤더 '개념노트 쓰기'). */
+  writeSignal?: number;
+  /** 있으면 '개념노트 추가' 칸을 그린다(시안 notes.html 개념노트 칸 끝). */
+  onWrite?: () => void;
+  /** 문제 가져오기 창 열기(시안 notes.html:166·183). */
+  onOpenImport: () => void;
+}) => {
+  const writeRef = useRef<HTMLDivElement>(null);
+  const [flash, setFlash] = useState(false);
   const detailQuery = useUnitNoteDetailQuery(nodeId);
   const solutionsQuery = useQuery({
     queryKey: solutionNoteKeys.byNode(nodeId),
     queryFn: () => solutionNoteRepository.getHistoryByNode(nodeId),
   });
   const pages = detailQuery.data?.detail?.pages ?? [];
+  const lastPage = pages.length > 0 ? pages[pages.length - 1] : null;
   const solutions = solutionsQuery.data?.items ?? [];
   const node = detailQuery.data?.nodes.find((item) => item.nodeId === nodeId);
+  const ready = Boolean(node);
+  useEffect(() => {
+    if (writeSignal === 0 || !ready) return;
+    writeRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    // 어디로 왔는지 보이게 쓰기 칸을 잠깐 테두리로 강조한다.
+    setFlash(true);
+    const timer = setTimeout(() => setFlash(false), 1600);
+    return () => clearTimeout(timer);
+  }, [writeSignal, ready]);
 
   return (
     <section
@@ -153,9 +180,48 @@ export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
             </li>
           ))}
         </ul>
+        {onWrite &&
+          (lastPage ? (
+            // 시안 notes.html:166 개념노트 추가 → note.write. 쓰기 화면은 기존 쪽(pageId)이 있어야 열려서 마지막 쪽에 새 판을 쓴다.
+            <Button
+              asChild
+              variant="ghost"
+            >
+              <Link
+                href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
+                  nodeId,
+                  lastPage.pageId
+                )}
+              >
+                개념노트 추가
+              </Link>
+            </Button>
+          ) : (
+            // 쪽이 하나도 없는 단원은 첫 쪽을 올리는 아래 편집기로 간다.
+            <Button
+              variant="ghost"
+              onClick={onWrite}
+            >
+              개념노트 추가
+            </Button>
+          ))}
         <h2 className="font-body2-heading text-text-main">
           풀이노트 {solutions.length}
         </h2>
+        <Button
+          type="button"
+          variant="outlined"
+          className="border-orange-9 text-orange-10 gap-2 self-start border-2 border-dashed"
+          aria-label={`${node?.displayName ?? '이 단원'} 풀이 올리기`}
+          onClick={onOpenImport}
+          data-testid="unit-solution-upload-card"
+        >
+          <Upload
+            size={18}
+            aria-hidden="true"
+          />
+          풀이 올리기
+        </Button>
         <ul className="gap-grid-gap tablet:grid-cols-4 grid grid-cols-2">
           {solutions.map((item) => (
             <li key={item.solutionNoteId}>
@@ -177,11 +243,20 @@ export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
           ))}
         </ul>
         {node && (
-          <UnitNoteEditor
-            nodeId={nodeId}
-            displayName={node.displayName}
-            nextPageNumber={pages.length + 1}
-          />
+          <div
+            ref={writeRef}
+            data-testid="note-write-anchor"
+            className={cn(
+              'rounded-card',
+              flash && 'ring-orange-9 ring-2 ring-offset-2'
+            )}
+          >
+            <UnitNoteEditor
+              nodeId={nodeId}
+              displayName={node.displayName}
+              nextPageNumber={pages.length + 1}
+            />
+          </div>
         )}
       </ScreenState>
     </section>
