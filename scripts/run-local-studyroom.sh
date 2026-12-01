@@ -44,5 +44,13 @@ if [ -n "${S14_DIR:-}" ]; then
   S14_EXIT=$?
   echo "S14 EXIT=$S14_EXIT 로그=$LOGDIR/s14.log"
 fi
-echo "결과 e2e=$E2E_EXIT s14=$S14_EXIT"
+WALK_EXIT=skip
+if [ -n "${WALK_REPO:-}" ]; then
+  python3 -I scripts/local-flow-s12.py "http://127.0.0.1:$PORT" "$LOGDIR/s12-flow.json"
+  ~/.claude/harness/bin/heavy-slot.sh node ~/.claude/harness/bin/local-flow-walk.mjs "$WALK_REPO" "$LOGDIR/s12-flow.json" --pw "$PWD/node_modules/playwright" > "$LOGDIR/walk.log" 2>&1
+  python3 -I ~/.claude/harness/bin/local-done-check.py "$WALK_REPO" S12 > "$LOGDIR/done-check.log" 2>&1
+  WALK_EXIT=$?
+  echo "local-done-check S12 EXIT=$WALK_EXIT 로그=$LOGDIR/done-check.log"
+fi
+echo "결과 e2e=$E2E_EXIT s14=$S14_EXIT walk=$WALK_EXIT"
 [ "$E2E_EXIT" = 0 ]
