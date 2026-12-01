@@ -17,10 +17,13 @@ vi.mock('@/shared/api', () => ({
   api: { private: { get: mocks.get, put: mocks.put, post: mocks.post } },
 }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mocks.push, back: vi.fn() }),
+  useRouter: () => ({ push: mocks.push, back: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/study-rooms/7/lesson',
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('@/shared/hooks/use-role', () => ({ useRole: () => mocks.role }));
 vi.mock('@/features/study-notes/hooks', () => ({
+  useGetStudentNoteDetail: () => ({ isPending: false, data: { content: '' } }),
   useGetTeacherNoteDetail: () => ({
     isPending: false,
     data: {
