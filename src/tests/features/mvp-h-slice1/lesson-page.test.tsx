@@ -192,10 +192,9 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
     renderWithQuery(<LessonPage studyRoomId={4} />);
     const tabs = await screen.findByTestId('lesson-student-tabs');
     expect(tabs).toHaveTextContent('민서');
-    expect(tabs.querySelector('a')).toHaveAttribute(
-      'href',
-      '/dashboard/teacher/students/9'
-    );
+    // 대조표 LS11: 학생 칩은 화면을 옮기지 않고 그 자리에서 바꾼다(링크가 아니라 버튼).
+    expect(tabs.querySelector('a')).toBeNull();
+    expect(tabs.querySelector('button')).toHaveAttribute('aria-pressed', 'true');
     expect(await screen.findByAltText('판서 사진')).toBeInTheDocument();
     expect(await screen.findByTestId('lesson-problem-card')).toHaveTextContent(
       '다시 풀기'
