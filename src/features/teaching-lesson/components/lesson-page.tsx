@@ -26,7 +26,6 @@ import {
   useWeeklyQuestionMutation,
 } from '../hooks/use-lesson';
 import { LessonDayRow } from './lesson-day-row';
-import { ShareNoteButton } from './share-note-button';
 import { TeacherLesson } from './teacher-lesson';
 
 type LessonPageProps = { studyRoomId: number };
@@ -164,9 +163,6 @@ const StudentLesson = ({ studyRoomId }: LessonPageProps) => {
 
   return (
     <div className="gap-section-gap flex flex-col">
-      <div className="flex justify-end">
-        <ShareNoteButton teachingNoteId={noteRows[0]?.id} />
-      </div>
       <div className="gap-section-gap grid lg:grid-cols-[2fr_1fr]">
         <div className="gap-section-gap flex flex-col">
           <Panel

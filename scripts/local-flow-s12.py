@@ -33,30 +33,30 @@ flows = [
     {
         "flow_id": "T-ROOM",
         "steps": steps(teacher, [
-            {"screen": "t.room", "goto": f"{R}/homework"},
-            {"screen": "t.room", "click": {"role": "tab", "name": "공지"}, "expect": {"url": "/notice"}},
-            {"screen": "t.room", "click": {"role": "tab", "name": "질문"}, "expect": {"url": "/qna"}},
-            {"screen": "t.room", "click": {"role": "tab", "name": "강의"}, "expect": {"url": "/note"}},
-            {"screen": "t.room", "goto": f"{R}/homework"},
-            {"screen": "t.room", "click": {"role": "button", "name": "학생 초대하기"}},
-            {"screen": "t.room", "click": {"testid": "room-preview-button"}, "expect": {"url": "/study-room-preview/"}},
-            {"screen": "t.room", "click": {"role": "button", "name": "방 관리"}, "expect": {"text": "방 관리"}},
-            {"screen": "t.room", "goto": f"{R}/note", "expect": {"role": "link", "name": "강의 영상 올리기"}},
-            {"screen": "t.room", "goto": f"{R}/homework", "expect": {"role": "link", "name": "개념노트 과제 내기"}},
-            {"screen": "t.room", "goto": f"{R}/notice"},
-            {"screen": "t.room", "reload": True, "expect": {"role": "tab", "name": "공지"}},
+            {"screen": "t-room.html", "goto": f"{R}/homework"},
+            {"screen": "t-room.html", "click": {"role": "tab", "name": "공지"}, "expect": {"url": "/notice"}},
+            {"screen": "t-room.html", "click": {"role": "tab", "name": "질문"}, "expect": {"url": "/qna"}},
+            {"screen": "t-room.html", "click": {"role": "tab", "name": "강의"}, "expect": {"url": "/note"}},
+            {"screen": "t-room.html", "goto": f"{R}/homework"},
+            {"screen": "t-room.html", "click": {"role": "button", "name": "학생 초대하기"}},
+            {"screen": "t-room.html", "click": {"role": "button", "name": "방 관리"}, "expect": {"text": "방 관리"}},
+            {"screen": "t-room.html", "click": {"testid": "room-preview-button"}, "expect": {"url": "/study-room-preview/"}},
+            {"screen": "t-room.html", "goto": f"{R}/note", "expect": {"role": "link", "name": "강의 영상 올리기"}},
+            {"screen": "t-room.html", "goto": f"{R}/homework", "expect": {"role": "link", "name": "개념노트 과제 내기"}},
+            {"screen": "t-room.html", "goto": f"{R}/notice"},
+            {"screen": "t-room.html", "reload": True, "expect": {"role": "tab", "name": "공지"}},
         ]),
-        "elements": [{"screen": "t.room", "url": f"{R}/homework", "prototype": proto + "t-room.html"}],
+        "elements": [{"screen": "t-room.html", "url": f"{R}/note", "prototype": proto + "t-room.html"}],
     },
     {
         "flow_id": "T-NOTICE-TEACHER",
         "steps": steps(teacher, [
-            {"screen": "t.room", "goto": f"{R}/notice"},
-            {"screen": "t.room", "click": {"testid": "notice-write-open"}, "expect": {"role": "button", "name": "공지 올리기"}},
-            {"screen": "t.room", "fill": {"label": "공지 제목", "value": title}},
-            {"screen": "t.room", "fill": {"label": "공지 내용", "value": "로컬 흐름 시험 글"}},
-            {"screen": "t.room", "click": {"role": "button", "name": "공지 올리기"}, "expect": {"text": title}},
-            {"screen": "t.room", "reload": True, "expect": {"text": title}},
+            {"screen": "t-room.html", "goto": f"{R}/notice"},
+            {"screen": "t-room.html", "click": {"testid": "notice-write-open"}, "expect": {"role": "button", "name": "공지 올리기"}},
+            {"screen": "t-room.html", "fill": {"label": "공지 제목", "value": title}},
+            {"screen": "t-room.html", "fill": {"label": "공지 내용", "value": "로컬 흐름 시험 글"}},
+            {"screen": "t-room.html", "click": {"role": "button", "name": "공지 올리기"}, "expect": {"text": title}},
+            {"screen": "t-room.html", "reload": True, "expect": {"text": title}},
         ]),
     },
     {
@@ -69,19 +69,19 @@ flows = [
     {
         "flow_id": "T-LESSON",
         "steps": steps(teacher, [
-            {"screen": "t.lesson", "goto": f"{R}/lesson", "expect": {"role": "button", "name": "카톡으로 공유"}},
-            {"screen": "t.lesson", "click": {"role": "button", "name": "카톡으로 공유"}},
-            {"screen": "t.lesson", "reload": True, "expect": {"role": "button", "name": "카톡으로 공유"}},
+            {"screen": "t-lesson.html", "goto": f"{R}/lesson", "expect": {"role": "button", "name": "카톡으로 공유"}},
+            {"screen": "t-lesson.html", "click": {"role": "button", "name": "카톡으로 공유"}},
+            {"screen": "t-lesson.html", "reload": True, "expect": {"role": "button", "name": "카톡으로 공유"}},
         ]),
-        "elements": [{"screen": "t.lesson", "url": f"{R}/lesson", "prototype": proto + "t-lesson.html"}],
+        "elements": [{"screen": "t-lesson.html", "url": f"{R}/lesson", "prototype": proto + "t-lesson.html"}],
     },
     {
         "flow_id": "S-LESSON-DAY",
         "steps": steps(student, [
-            {"screen": "s.lesson", "goto": f"{R}/lesson", "expect": {"testid": "lesson-day-row"}},
-            {"screen": "s.lesson", "click": {"css": "[data-testid=lesson-day-row] button[aria-expanded]"}, "expect": {"role": "link", "name": "자세히"}},
-            {"screen": "s.lesson", "click": {"testid": "lesson-share-student"}},
-            {"screen": "s.lesson", "reload": True, "expect": {"testid": "lesson-day-row"}},
+            {"screen": "t-lesson.html", "goto": f"{R}/lesson", "expect": {"testid": "lesson-day-row"}},
+            {"screen": "t-lesson.html", "click": {"css": "[data-testid=lesson-day-row] button[aria-expanded]"}},
+            {"screen": "t-lesson.html", "click": {"css": "[data-testid=lesson-day-row] button[aria-expanded]"}, "expect": {"role": "link", "name": "자세히"}},
+            {"screen": "t-lesson.html", "reload": True, "expect": {"testid": "lesson-day-row"}},
         ]),
     },
     {
@@ -89,23 +89,23 @@ flows = [
         "steps": steps(teacher, [
             {"screen": "t.students", "goto": "/dashboard/teacher"},
             {"screen": "t.students", "click": {"css": "a[href*='/dashboard/teacher/students/']"}, "expect": {"testid": "student-detail-page"}},
-            {"screen": "t.tstudent", "click": {"role": "button", "name": "내일 같이 보자"}, "expect": {"text": "내일 같이 보자"}},
-            {"screen": "t.tstudent", "click": {"testid": "student-detail-back"}, "expect": {"url": "/dashboard/teacher"}},
+            {"screen": "t-student.html", "click": {"role": "button", "name": "내일 같이 보자"}, "expect": {"text": "내일 같이 보자"}},
+            {"screen": "t-student.html", "click": {"testid": "student-detail-back"}, "expect": {"url": "/dashboard/teacher"}},
         ]),
     },
     {
         "flow_id": "S-FREE-ROOM",
         "steps": steps(student, [
-            {"screen": "free.room", "goto": "/dashboard/student/room", "expect": {"testid": "free-room"}},
-            {"screen": "free.room", "click": {"role": "link", "name": "58일 프로그램 보기"}, "expect": {"url": "/courses"}},
+            {"screen": "t-lesson.html", "goto": "/dashboard/student/room", "expect": {"testid": "free-room"}},
+            {"screen": "t-lesson.html", "click": {"role": "link", "name": "58일 프로그램 보기"}, "expect": {"url": "/courses"}},
         ]),
     },
     {
         "flow_id": "T-NAV-STUDENT",
         "steps": steps(student, [
             {"screen": "shell", "goto": "/dashboard/student"},
-            {"screen": "shell", "click": {"role": "link", "name": "스터디룸"}, "expect": {"url": "/lesson"}},
+            {"screen": "shell", "click": {"role": "link", "name": "교무실"}, "expect": {"url": "/note"}},
         ]),
     },
 ]
-json.dump({"slice": "S12", "base_url": base, "goto_timeout_ms": 60000, "warmup": ["/", "/login", f"{R}/lesson"], "flows": flows}, open(out, "w"), ensure_ascii=False, indent=1)
+json.dump({"slice": "S12", "base_url": base, "prototype": "/mnt/hdd/d-edu/docs/design/prototypes/mvp-h-오독공-앱화면-v3.25.0-claude-opus-20261122-1713/screens", "viewport": {"width": 1440, "height": 900}, "goto_timeout_ms": 60000, "warmup": ["/", "/login", f"{R}/lesson"], "flows": flows}, open(out, "w"), ensure_ascii=False, indent=1)
