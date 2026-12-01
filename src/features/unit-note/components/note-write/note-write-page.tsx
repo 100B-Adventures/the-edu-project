@@ -10,6 +10,7 @@ import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { saveNoteDraft } from '@/features/unit-note/lib/note-draft-store';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
+import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
 import { Button } from '@/shared/components/ui/button';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
@@ -149,6 +150,11 @@ export const NoteWritePage = ({
             onChange={(event) => setText(event.target.value)}
             className="border-line-line2 rounded-input font-body1-normal p-card-pad min-h-24 w-full resize-none border"
             placeholder="필기에 덧붙일 설명이 있으면 적어보세요"
+          />
+          {/* 종이 노트 사진 올리기(시안 solve.html:557·812): 찍은 종이 노트를 이 단원의 새 쪽으로 올린다. */}
+          <NoteUploadButton
+            nodeId={nodeId}
+            label="종이 노트 사진 올리기"
           />
           <div className="flex items-center justify-between">
             <p className="font-body2-normal text-gray-9">

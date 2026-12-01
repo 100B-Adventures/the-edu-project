@@ -28,6 +28,7 @@ vi.mock('@/features/concept-note-comment', () => ({
 }));
 
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useAppendUnitNotePages: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteDetailQuery: () => ({
     data: {
       nodes: [{ nodeId: 12, displayName: '지수' }],
@@ -65,7 +66,7 @@ describe('S10 선택한 단원 첫 노트 작성', () => {
     HTMLElement.prototype.scrollIntoView = vi.fn();
 
     const user = userEvent.setup();
-    renderWithProviders(<UnitNotesBelow nodeId={12} />);
+    renderWithProviders(<UnitNotesBelow nodeId={12} onOpenImport={vi.fn()} />);
 
     expect(
       await screen.findByTestId('unit-note-editor-props')

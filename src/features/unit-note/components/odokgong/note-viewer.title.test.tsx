@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { NoteViewer } from './note-viewer';
 
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useAppendUnitNotePages: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteDetailQuery: () => ({
     data: {
       totalPages: 1,

@@ -4,13 +4,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
-import { SearchInput } from '@/shared/components/ui';
-import { Button } from '@/shared/components/ui/button';
+import { Button, SearchInput } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useStoredChoice } from '@/shared/lib/use-stored-choice';
+import { Upload } from 'lucide-react';
 
+import { NoteUploadButton } from './note-upload-button';
+import { ProblemImportDialog } from './problem-import-dialog';
 import { NotesGrid } from './notes-grid';
 import { UnitNotesBelow } from './unit-notes-below';
 import {
@@ -56,6 +58,7 @@ export const NotesPage = () => {
   const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null);
   /** 헤더 '개념노트 쓰기'를 누를 때마다 올라가 아래 패널이 쓰기 칸으로 간다. */
   const [writeSignal, setWriteSignal] = useState(0);
+  const [importOpen, setImportOpen] = useState(false);
 
   const nodes = useMemo(
     () => libraryQuery.data?.nodes ?? [],
@@ -74,6 +77,9 @@ export const NotesPage = () => {
     belowRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     belowRef.current?.focus({ preventScroll: true });
   }, [selectedNodeId]);
+  const allLeaves = useMemo(() => leafNodes(nodes), [nodes]);
+  const uploadTargetId =
+    selectedNodeId ?? allLeaves[0]?.nodeId ?? null;
   const hasAnyNote = nodes.some((node) => node.pageCount > 0);
 
   return (
@@ -83,20 +89,59 @@ export const NotesPage = () => {
     >
       <div className="gap-content-gap flex items-center justify-between">
         <PageTitle>내 노트</PageTitle>
-        <Button
-          variant="ghost"
-          aria-label="개념노트 쓰기"
-          disabled={leaves.length === 0}
-          onClick={() => {
-            // 고른 단원이 없으면 가장 위 단원에서 시작한다. 쓰기 칸은 아래 패널에 있다.
-            if (selectedNodeId === null && leaves[0])
-              setSelectedNodeId(leaves[0].nodeId);
-            setWriteSignal((n) => n + 1);
-          }}
-        >
-          개념노트 쓰기
-        </Button>
+        <div className="gap-inline-gap flex items-center">
+          <Button
+            variant="ghost"
+            aria-label="개념노트 쓰기"
+            disabled={leaves.length === 0}
+            onClick={() => {
+              // 고른 단원이 없으면 가장 위 단원에서 시작한다. 쓰기 칸은 아래 패널에 있다.
+              if (selectedNodeId === null && leaves[0])
+                setSelectedNodeId(leaves[0].nodeId);
+              setWriteSignal((n) => n + 1);
+            }}
+          >
+            개념노트 쓰기
+          </Button>
+          <Button
+            type="button"
+            variant="outlined"
+            className="gap-2"
+            onClick={() => setImportOpen(true)}
+            data-testid="notes-head-solve-upload"
+          >
+            <Upload
+              size={18}
+              aria-hidden="true"
+            />
+            풀이 올리기
+          </Button>
+        </div>
       </div>
+      {uploadTargetId !== null && (
+        <div className="gap-content-gap flex flex-wrap items-start">
+          <select
+            aria-label="올릴 단원"
+            className="border-line-line2 min-h-11 rounded-lg border bg-white px-3"
+            value={uploadTargetId}
+            onChange={(event) => setSelectedNodeId(Number(event.target.value))}
+            data-testid="note-upload-target"
+          >
+            {allLeaves.map((leaf) => (
+              <option
+                key={leaf.nodeId}
+                value={leaf.nodeId}
+              >
+                {leaf.displayName}
+              </option>
+            ))}
+          </select>
+          <NoteUploadButton
+            key={uploadTargetId}
+            nodeId={uploadTargetId}
+          />
+        </div>
+      )}
       <ScreenState
         status={
           libraryQuery.isError
@@ -182,10 +227,15 @@ export const NotesPage = () => {
               nodeId={selectedNodeId}
               writeSignal={writeSignal}
               onWrite={() => setWriteSignal((n) => n + 1)}
+              onOpenImport={() => setImportOpen(true)}
             />
           </div>
         )}
       </ScreenState>
+      <ProblemImportDialog
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+      />
     </div>
   );
 };
