@@ -19,6 +19,7 @@ import { cn } from '@/shared/lib';
 
 import { MemberStrip } from './member-strip';
 import { OfficeNoticeCard } from './office-notice-card';
+import { roomKindLabel, roomMetaLine } from './office-summary-model';
 import { UpcomingHomework } from './upcoming-homework';
 import { useUpcomingHomework } from './upcoming-homework-model';
 
@@ -69,15 +70,15 @@ export const OfficeFrame = ({
   const upcoming = useUpcomingHomework(studyRoomId, role, !!summary);
   const noticesQuery = useNoticesQuery(role, studyRoomId, !!summary);
   const latestNotice = noticesQuery.data?.[0];
+  // 시안 E-ROOM-3: 공지가 0건이어도 오른쪽 칸에 "공지" 카드가 빈 문구로 남는다. 공지를 읽는 중·실패면 카드를 안 그린다.
+  const noticesReady = !noticesQuery.isPending && !noticesQuery.isError;
   const showAside =
     segment !== 'lesson' &&
     !!summary &&
-    (upcoming.status !== 'empty' || !!latestNotice);
-  // 방 종류 라벨: 응답에 방 종류 필드가 없어 학생 수로 가른다(백엔드 B-2 전까지 임시).
-  const kindLabel =
-    summary && summary.memberCounts.student <= 1
-      ? '스터디룸 · 1:1 수업'
-      : '교무실';
+    (upcoming.status !== 'empty' || noticesReady);
+  const kindLabel = summary ? roomKindLabel(summary) : undefined;
+  const metaLine = summary ? roomMetaLine(summary) : undefined;
+  const pendingQuestions = summary?.pendingQuestionCount ?? 0;
 
   return (
     <div
@@ -104,6 +105,7 @@ export const OfficeFrame = ({
             memberCounts={summary.memberCounts}
             noteCount={summary.noteCount}
             kindLabel={kindLabel}
+            metaLine={metaLine}
             artSrc="/studyroom/room-art.jpg"
           />
         )}
@@ -140,6 +142,10 @@ export const OfficeFrame = ({
               items={TABS.map((tab) => ({
                 id: tab.id,
                 label: tab.label,
+                badge:
+                  tab.id === 'qna' && pendingQuestions > 0
+                    ? pendingQuestions
+                    : undefined,
                 href: `/study-rooms/${studyRoomId}/${tab.path}`,
               }))}
             />
@@ -192,10 +198,10 @@ export const OfficeFrame = ({
                     onRetry={upcoming.refetch}
                   />
                 )}
-                {latestNotice && (
+                {noticesReady && (
                   <OfficeNoticeCard
                     studyRoomId={studyRoomId}
-                    notice={latestNotice}
+                    notice={latestNotice ?? null}
                   />
                 )}
               </aside>

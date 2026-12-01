@@ -36,6 +36,14 @@ const officeSummary = z.object({
   memberCounts: z.object({ teacher: z.number(), student: z.number() }),
   noteCount: z.number(),
   lectureCount: z.number(),
+  /** B-2. PROGRAM_58 / ONE_ON_ONE / ONE_TO_MANY. 모르면 null. */
+  roomKind: z.string().nullish(),
+  cohortNo: z.number().nullish(),
+  periodStart: z.string().nullish(),
+  periodEnd: z.string().nullish(),
+  recordedLectureCount: z.number().nullish(),
+  /** B-4. 질문 탭 미응답 개수. */
+  pendingQuestionCount: z.number().nullish(),
 });
 
 const notice = z.object({

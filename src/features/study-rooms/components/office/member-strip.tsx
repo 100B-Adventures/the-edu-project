@@ -15,6 +15,7 @@ import {
   MEMBER_STRIP_LIMIT,
   hiddenStudentCount,
   initialOf,
+  memberStatusLabel,
   pickStripStudents,
 } from './member-strip-model';
 
@@ -39,7 +40,7 @@ const Avatar = ({
   <span
     aria-hidden
     className={cn(
-      'size-11 rounded-full bg-gray-2 text-gray-9 font-body2-heading flex items-center justify-center overflow-hidden',
+      'bg-gray-2 text-gray-9 font-body2-heading flex size-11 items-center justify-center overflow-hidden rounded-full',
       accent && 'outline-orange-9 outline-2 outline-offset-1'
     )}
   >
@@ -125,6 +126,14 @@ export const MemberStrip = ({
             </b>
             <small className="font-caption-normal text-gray-9">선생님</small>
           </li>
+          {students.length === 0 && !query.isPending && (
+            <li
+              data-testid="member-strip-empty"
+              className="font-body2-normal text-gray-9 flex items-center"
+            >
+              아직 학생이 없어요
+            </li>
+          )}
           {students.map((student) => (
             <li
               key={student.id}
@@ -138,6 +147,17 @@ export const MemberStrip = ({
               <b className="font-caption-heading text-text-main">
                 {student.name}
               </b>
+              {memberStatusLabel(student) && (
+                <small
+                  data-testid="member-strip-status"
+                  className={cn(
+                    'font-caption-normal',
+                    student.submittedToday ? 'text-green-700' : 'text-gray-9'
+                  )}
+                >
+                  {memberStatusLabel(student)}
+                </small>
+              )}
             </li>
           ))}
           {hidden > 0 && (
@@ -149,7 +169,7 @@ export const MemberStrip = ({
               >
                 <span
                   aria-hidden
-                  className="border-line-line1 size-11 text-gray-9 font-caption-heading flex items-center justify-center rounded-full border border-dashed bg-white"
+                  className="border-line-line1 text-gray-9 font-caption-heading flex size-11 items-center justify-center rounded-full border border-dashed bg-white"
                 >
                   +{hidden}
                 </span>
