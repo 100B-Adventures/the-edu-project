@@ -92,6 +92,7 @@ export const collaborationApi = {
       kind: 'URL' | 'MEDIA' | 'TEXTBOOK' | 'PRINT';
       title: string;
       url?: string;
+      mediaId?: number;
       anchor?: string;
     }
   ) => {

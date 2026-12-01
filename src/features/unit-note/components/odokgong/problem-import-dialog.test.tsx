@@ -13,6 +13,20 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/entities/handwriting', () => ({
   handwritingRepository: { uploadImportPhoto: mocks.uploadImportPhoto },
 }));
+vi.mock('../../api/import-sources-api', () => ({
+  importSourcesApi: {
+    teacherProblems: vi
+      .fn()
+      .mockResolvedValue([
+        {
+          problemId: 1,
+          teachingNoteId: 2,
+          challengeId: 4012,
+          title: '선생님 문제',
+        },
+      ]),
+  },
+}));
 vi.mock('@/features/review/hooks/use-review', () => ({
   useImportProblemsMutation: () => ({
     isPending: false,
@@ -90,6 +104,22 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
     );
     await waitFor(() => expect(mocks.uploadImportPhoto).toHaveBeenCalled());
     expect(mocks.importProblems).not.toHaveBeenCalled();
+  });
+
+  it('QA1-12 선생님이 올린 문제 출처를 고르면 내 방 문제가 풀이노트로 링크와 함께 보인다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ProblemImportDialog
+        isOpen
+        onClose={vi.fn()}
+      />
+    );
+    await user.click(screen.getByTestId('problem-import-src-t'));
+    expect(await screen.findByText('선생님 문제')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '풀이노트로' })).toHaveAttribute(
+      'href',
+      '/open-challenge/4012'
+    );
   });
 
   it('QA1-7 커뮤니티 출처를 고르면 목록의 풀이노트로 링크가 그 문제 화면을 가리킨다', async () => {

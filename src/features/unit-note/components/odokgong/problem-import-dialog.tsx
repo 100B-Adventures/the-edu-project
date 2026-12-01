@@ -8,9 +8,12 @@ import { handwritingRepository } from '@/entities/handwriting';
 import { useOpenChallengeListQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { useImportProblemsMutation } from '@/features/review/hooks/use-review';
 import { Button, Dialog, showBottomToast } from '@/shared/components/ui';
-import { Camera, Share2, Users } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Camera, GraduationCap, Share2, Users } from 'lucide-react';
 
-type Source = 'cam' | 'c' | 'sh';
+import { importSourcesApi } from '../../api/import-sources-api';
+
+type Source = 'cam' | 't' | 'c' | 'sh';
 
 const SOURCES: Array<{
   key: Source;
@@ -23,6 +26,12 @@ const SOURCES: Array<{
     label: '사진으로 올리기',
     hint: '풀 문제·푼 문제',
     Icon: Camera,
+  },
+  {
+    key: 't',
+    label: '선생님이 올린 문제',
+    hint: '내 방 수업노트',
+    Icon: GraduationCap,
   },
   {
     key: 'c',
@@ -41,7 +50,7 @@ const SOURCES: Array<{
 /**
  * 문제 가져오기 창(시안 notes.html:137-139·171-178, 열기 :153·:166·:183).
  * 출처 버튼 / 목록 / 닫기. 사진은 기존 가져오기 API(PHOTO), 커뮤니티 문제는 기존 공개 목록을 쓴다.
- * 시안의 '선생님이 올린 문제' 출처는 학생이 선생님 문제 목록을 읽는 API 가 없어 넣지 않았다.
+ * 선생님이 올린 문제는 GET /api/student/import-sources?kind=TEACHER(NB-12).
  */
 export const ProblemImportDialog = ({
   isOpen,
@@ -55,6 +64,12 @@ export const ProblemImportDialog = ({
   const fileRef = useRef<HTMLInputElement>(null);
   const importMutation = useImportProblemsMutation();
   const community = useOpenChallengeListQuery({});
+  const teacher = useQuery({
+    queryKey: ['unit-note', 'import-sources', 'TEACHER'],
+    queryFn: () => importSourcesApi.teacherProblems(),
+    enabled: isOpen && source === 't',
+    retry: 1,
+  });
 
   const handlePhotos = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []).slice(0, 4);
@@ -100,7 +115,7 @@ export const ProblemImportDialog = ({
         </Dialog.Header>
         <Dialog.Body className="gap-3">
           <div
-            className="gap-inline-gap grid grid-cols-1 sm:grid-cols-3"
+            className="gap-inline-gap grid grid-cols-1 sm:grid-cols-4"
             role="group"
             aria-label="출처"
           >
@@ -153,6 +168,39 @@ export const ProblemImportDialog = ({
                 사진 찍기 · 앨범에서 고르기
               </Button>
             </div>
+          )}
+          {source === 't' && (
+            <ul
+              className="gap-inline-gap flex max-h-72 flex-col overflow-auto"
+              data-testid="problem-import-teacher-list"
+            >
+              {(teacher.data ?? []).map((item) => (
+                <li
+                  key={item.problemId}
+                  className="border-line-line1 rounded-card gap-content-gap flex items-center border p-2"
+                >
+                  <b className="font-body2-heading min-w-0 flex-1 truncate">
+                    {item.title || '제목 없는 문제'}
+                  </b>
+                  {item.challengeId !== null && (
+                    <Button
+                      asChild
+                      size="small"
+                      variant="outlined"
+                    >
+                      <Link href={`/open-challenge/${item.challengeId}`}>
+                        풀이노트로
+                      </Link>
+                    </Button>
+                  )}
+                </li>
+              ))}
+              {teacher.isSuccess && teacher.data.length === 0 && (
+                <li className="font-body2-normal text-gray-9">
+                  선생님이 올린 문제가 아직 없어요.
+                </li>
+              )}
+            </ul>
           )}
           {source === 'c' && (
             <ul
