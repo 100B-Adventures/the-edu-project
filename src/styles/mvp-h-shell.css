@@ -84,6 +84,8 @@
   --container-odok-body: 1240px;
   --container-odok-weekgrid: 640px;
   --container-odok-cell: 90px;
+  /* 이번 주 시간표 옆에 등록 칸을 나란히 두는 최소 본문 폭(시안 today.html 은 격자만 한 줄, 좁으면 아래로) */
+  --container-odok-weekwide: 1000px;
   --breakpoint-odok-wide: 1280px;
 
   /* 받은 것 가로 흐름 칸(D-04·D-05) */

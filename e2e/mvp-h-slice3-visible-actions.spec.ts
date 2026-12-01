@@ -565,10 +565,16 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
     );
     if (phase === 'off') return;
 
-    const grid = page.getByTestId('week-grid');
+    // 시안 v3.25.0 screens/today.html:202·309 — 이번 주는 시간 축 격자(.tt: 52px 시간 칸 + 7열 minmax(0,1fr)).
+    // 옛 7칸 카드 .days 는 hidden 으로 남아 있다. 그래서 7열은 요일 열(week-day-*) 7개로 센다.
+    const grid = page.getByTestId('week-time-grid');
     await expect(grid).toBeVisible();
     const layout = await grid.evaluate((viewport) => {
-      const cards = Array.from(viewport.querySelectorAll('article'));
+      const cards = Array.from(
+        viewport.querySelectorAll(
+          '[data-testid^="week-day-"]:not([data-testid="week-day-header"])'
+        )
+      );
       const last = cards.at(-1)?.getBoundingClientRect();
       const bounds = viewport.getBoundingClientRect();
       return {
@@ -586,7 +592,8 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
     const previous = page.getByRole('button', { name: '이전 주' });
     const previousBox = await previous.boundingBox();
     expect(previousBox?.height ?? 0).toBeGreaterThan(0);
-    const range = page.locator('section[aria-label="이번 주 시간표"] strong');
+    // 주 범위 글자는 시간표 카드 위 줄(week-schedule 머리)에 있다.
+    const range = page.getByTestId('week-schedule').locator('strong').first();
     const before = await range.textContent();
     await previous.click();
     await expect(range).not.toHaveText(before ?? '');
