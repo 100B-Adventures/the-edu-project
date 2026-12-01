@@ -248,25 +248,65 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
                   : 'ready'
         }
         error={{ onRetry: () => query.refetch() }}
-        empty={{ title: '아직 올린 노트가 없어요' }}
+        empty={{
+          title: '아직 올린 노트가 없어요',
+          action:
+            studentId === undefined && detail?.relatedProblems[0] ? (
+              <Button
+                asChild
+                variant="outlined"
+              >
+                <Link
+                  data-testid="note-solve-concept"
+                  href={PRIVATE.DASHBOARD.WRONG_ANSWER_REVIEW(
+                    detail.relatedProblems[0].wrongAnswerId
+                  )}
+                >
+                  이 개념으로 풀기
+                </Link>
+              </Button>
+            ) : undefined,
+        }}
         forbidden={{ title: '같은 방의 학생 노트만 볼 수 있어요' }}
       >
         {detail && (
           <div className="gap-block-gap flex flex-col">
             {studentId === undefined && detail.pages[0] && (
-              <Button
-                asChild
-                className="self-end"
-              >
-                <Link
-                  href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
-                    nodeId,
-                    detail.pages[0].pageId
-                  )}
-                >
-                  노트 쓰기
-                </Link>
-              </Button>
+              <div className="gap-content-gap flex flex-wrap items-center justify-end">
+                {detail.relatedProblems[0] ? (
+                  <Button
+                    asChild
+                    variant="outlined"
+                  >
+                    <Link
+                      data-testid="note-solve-concept"
+                      href={PRIVATE.DASHBOARD.WRONG_ANSWER_REVIEW(
+                        detail.relatedProblems[0].wrongAnswerId
+                      )}
+                    >
+                      이 개념으로 풀기
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outlined"
+                    disabled
+                    data-testid="note-solve-concept"
+                  >
+                    이 개념으로 풀 문제가 아직 없어요
+                  </Button>
+                )}
+                <Button asChild>
+                  <Link
+                    href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
+                      nodeId,
+                      detail.pages[0].pageId
+                    )}
+                  >
+                    노트 쓰기
+                  </Link>
+                </Button>
+              </div>
             )}
             <div className="gap-block-gap shell:grid shell:grid-cols-[1fr_20rem] flex flex-col">
               <ol className="gap-block-gap flex min-w-0 flex-col">

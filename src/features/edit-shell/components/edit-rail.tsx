@@ -53,7 +53,7 @@ export const EditRail = ({
   return (
     <aside
       aria-label="참고 칸"
-      data-testid="edit-rail"
+      data-testid="edit-rrail"
       data-fold={fold}
       className={cn(
         'border-line-line1 gap-inline-gap-xs shell:top-18 sticky top-0 flex shrink-0 flex-col self-start border-l bg-white p-1.5',
