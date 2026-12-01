@@ -59,7 +59,9 @@
 
 @utility grid-split-rail-200 {
   grid-template-columns: var(--spacing-odok-rail-level) minmax(0, 1fr);
+}
 
+@theme {
   /* 공통 페이지 제목(ptitle, 수치표 C-20·D-02)과 절 제목(D-02). 0~760 은 작은 값 */
   --text-odok-ptitle: 28px;
   --text-odok-ptitle-sm: 22px;
