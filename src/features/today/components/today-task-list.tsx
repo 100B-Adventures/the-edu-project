@@ -1,0 +1,116 @@
+'use client';
+
+import { useState } from 'react';
+
+import Link from 'next/link';
+
+import { Button } from '@/shared/components/ui/button';
+import { SectionTitle } from '@/shared/components/ui/page-title';
+import { cn } from '@/shared/lib';
+import { ChevronDown } from 'lucide-react';
+
+import type { TodayTask } from '../model/pick-today-action';
+
+type TodayTaskListProps = {
+  tasks: TodayTask[];
+  total: number;
+  done: number;
+  /** 완료 요청 중인 할 일 id. 그동안 같은 줄의 버튼을 막는다. */
+  pendingId: number | null;
+  onComplete: (todoId: number) => void;
+};
+
+/**
+ * 오늘 할 일 줄 목록(시안 today.html `.it`: 한 줄만 펴지는 아코디언, 첫 줄이 펴진 채 시작).
+ * 줄마다 행동 버튼이 하나. 이동이 있으면 링크, 없으면 완료 표시.
+ */
+export const TodayTaskList = ({
+  tasks,
+  total,
+  done,
+  pendingId,
+  onComplete,
+}: TodayTaskListProps) => {
+  const [openKey, setOpenKey] = useState<string | null>(tasks[0]?.key ?? null);
+  const active = tasks.some((task) => task.key === openKey)
+    ? openKey
+    : (tasks[0]?.key ?? null);
+
+  return (
+    <section
+      aria-label="오늘 할 일"
+      className="gap-block-gap flex flex-col"
+      data-testid="today-task-list"
+    >
+      <div className="gap-content-gap flex items-baseline">
+        <SectionTitle>오늘 할 일</SectionTitle>
+        {total > 0 && (
+          <small className="font-label-normal text-gray-9">
+            {total}개 중 {done}개 완료
+          </small>
+        )}
+      </div>
+      <ul className="gap-content-gap flex flex-col">
+        {tasks.map((task) => {
+          const open = task.key === active;
+          return (
+            <li
+              key={task.key}
+              data-testid="today-task-row"
+              data-open={open}
+              className="rounded-section border-line-line1 border bg-white"
+            >
+              <Button
+                variant="unstyled"
+                size="none"
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpenKey(open ? null : task.key)}
+                className="p-card-pad min-h-touch-min gap-content-gap flex w-full cursor-pointer items-center justify-between text-left"
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-body1-heading text-text-main">
+                    {task.title}
+                  </span>
+                  <span className="font-caption-normal text-gray-9">
+                    {task.meta}
+                  </span>
+                </span>
+                <ChevronDown
+                  aria-hidden
+                  className={cn(
+                    'size-5 shrink-0 transition-transform',
+                    open && 'rotate-180'
+                  )}
+                />
+              </Button>
+              {open && (
+                <div className="px-card-pad pb-card-pad">
+                  {task.cta.href ? (
+                    <Link
+                      href={task.cta.href}
+                      className="min-h-control-sm px-button-default-x rounded-button bg-orange-9 font-body2-heading hover:bg-orange-10 border-orange-10 inline-flex items-center justify-center border text-white"
+                    >
+                      {task.cta.label}
+                    </Link>
+                  ) : (
+                    <Button
+                      size="small"
+                      disabled={pendingId !== null}
+                      onClick={() => {
+                        if (task.cta.todoId !== undefined)
+                          onComplete(task.cta.todoId);
+                      }}
+                    >
+                      {task.cta.label}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};

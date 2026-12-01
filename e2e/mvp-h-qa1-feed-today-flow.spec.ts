@@ -73,6 +73,20 @@ for (const width of [1440, 390]) {
       await expect(chip).toHaveAttribute('aria-pressed', 'true');
       await chip.click();
       await expect(chip).toHaveAttribute('aria-pressed', 'false');
+      // 오늘 할 일 줄 목록(대조표 #23·#24): 첫 줄이 펴진 채 시작, 줄을 누르면 그 줄만 펴지고 행동 버튼이 간다.
+      const list = page.getByTestId('today-task-list');
+      await expect(list).toBeVisible({ timeout: 60_000 });
+      const rows = list.getByTestId('today-task-row');
+      await expect(rows.first()).toHaveAttribute('data-open', 'true');
+      const reviewRow = rows.filter({ hasText: '오늘 다시 볼 문제' });
+      await reviewRow.locator('button').first().click();
+      await expect(reviewRow).toHaveAttribute('data-open', 'true');
+      await expect(rows.first()).toHaveAttribute('data-open', 'false');
+      await reviewRow.getByRole('link', { name: 'N회독 열기' }).click();
+      await page.waitForURL(/\/dashboard\/student\/review/, {
+        timeout: 60_000,
+      });
+      await page.goto('/dashboard/student');
       // 전체 보기 → 내 노트
       await region.getByRole('link', { name: '전체 보기' }).click();
       await page.waitForURL(/\/dashboard\/student\/unit-notes/, {
@@ -80,10 +94,7 @@ for (const width of [1440, 390]) {
       });
       await page.goto('/dashboard/student');
       await page.reload();
-      await region
-        .locator('[data-testid="received-card"] a')
-        .first()
-        .click();
+      await region.locator('[data-testid="received-card"] a').first().click();
       await page.waitForURL(/\/study-rooms\/\d+\/note/, { timeout: 60_000 });
       expect(bad).toEqual([]);
       expect(consoleErrors).toEqual([]);

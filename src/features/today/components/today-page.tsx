@@ -22,8 +22,9 @@ import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { StatChip } from '@/shared/components/ui/stat-chip';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
 
-import { pickTodayAction } from '../model/pick-today-action';
+import { buildTodayTasks, pickTodayAction } from '../model/pick-today-action';
 import { ReceivedList } from './received-list';
+import { TodayTaskList } from './today-task-list';
 
 type TodayTab = 'today' | 'week' | 'year';
 
@@ -74,6 +75,24 @@ export const TodayPage = () => {
     [todosQuery.data, reviewEnabled, reviewQuery.data, problemsQuery.data]
   );
 
+  const tasks = useMemo(
+    () =>
+      buildTodayTasks({
+        todos: todosQuery.data?.items ?? [],
+        reviewEnabled,
+        reviewDueCount: reviewQuery.data?.curve?.dueNow ?? 0,
+        firstProblem: problemsQuery.data?.items[0] ?? null,
+      }),
+    [todosQuery.data, reviewEnabled, reviewQuery.data, problemsQuery.data]
+  );
+  const completeTodo = (id: number) => {
+    setPendingId(id);
+    updateTodo.mutate(
+      { id, input: { status: 'DONE' } },
+      { onSettled: () => setPendingId(null) }
+    );
+  };
+
   const status = todosQuery.isError
     ? 'error'
     : todosQuery.isPending
@@ -120,28 +139,38 @@ export const TodayPage = () => {
               status={status}
               error={{ onRetry: () => todosQuery.refetch() }}
             >
-              <ActionCard
-                eyebrow="오늘 할 일 하나"
-                title={action.title}
-                subtitle={action.subtitle}
-                cta={{
-                  label: action.cta.label,
-                  href: action.cta.href,
-                  disabled: pendingId !== null,
-                  onClick:
-                    action.cta.todoId === undefined
-                      ? undefined
-                      : () => {
-                          const id = action.cta.todoId as number;
-                          setPendingId(id);
-                          updateTodo.mutate(
-                            { id, input: { status: 'DONE' } },
-                            { onSettled: () => setPendingId(null) }
-                          );
-                        },
-                }}
-              />
-              {total > 0 && (
+              {tasks.length > 0 ? (
+                <TodayTaskList
+                  tasks={tasks}
+                  total={total}
+                  done={done}
+                  pendingId={pendingId}
+                  onComplete={completeTodo}
+                />
+              ) : (
+                <ActionCard
+                  eyebrow="오늘 할 일 하나"
+                  title={action.title}
+                  subtitle={action.subtitle}
+                  cta={{
+                    label: action.cta.label,
+                    href: action.cta.href,
+                    disabled: pendingId !== null,
+                    onClick:
+                      action.cta.todoId === undefined
+                        ? undefined
+                        : () => {
+                            const id = action.cta.todoId as number;
+                            setPendingId(id);
+                            updateTodo.mutate(
+                              { id, input: { status: 'DONE' } },
+                              { onSettled: () => setPendingId(null) }
+                            );
+                          },
+                  }}
+                />
+              )}
+              {tasks.length === 0 && total > 0 && (
                 <div className="gap-content-gap flex flex-wrap">
                   <StatChip
                     label="이번 주 할 일"

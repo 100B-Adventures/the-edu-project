@@ -79,3 +79,65 @@ export const pickTodayAction = ({
       : { label: '내 노트 보기', href: PRIVATE.DASHBOARD.UNIT_NOTES },
   };
 };
+
+export type TodayTask = {
+  key: string;
+  kind: 'TODO' | 'REVIEW' | 'PROBLEM';
+  title: string;
+  meta: string;
+  cta: { label: string; href?: string; todoId?: number };
+};
+
+const MAX_TASKS = 5;
+
+/**
+ * 오늘 할 일 줄 목록(FDD §18.5 줄 순서 중 클라이언트가 가진 원천): 선생님이 준 할 일 → 오늘 마감 N회독 →
+ * 오늘의 문제 첫 항목 → 내가 만든 할 일. 최대 5줄. 줄마다 가는 곳이 있으면 href, 없으면 완료 표시(todoId).
+ * 할 일 응답에 도착 화면 필드가 없어 할 일 줄은 완료 표시만 준다(서버 N12 `link` 가 생기면 그 값으로 바꾼다).
+ */
+export const buildTodayTasks = ({
+  todos,
+  reviewEnabled = true,
+  reviewDueCount,
+  firstProblem,
+}: TodayInput): TodayTask[] => {
+  const open = todos
+    .filter((todo) => todo.status === 'TODO')
+    .sort((a, b) => a.weekOf.localeCompare(b.weekOf) || a.id - b.id);
+  const toTask = (todo: TodayTodo): TodayTask => ({
+    key: `todo-${todo.id}`,
+    kind: 'TODO',
+    title: todo.title,
+    meta:
+      todo.assignerRole === 'TEACHER' ? '선생님이 준 할 일' : '내가 정한 할 일',
+    cta: { label: '다 했어요', todoId: todo.id },
+  });
+  const tasks: TodayTask[] = open
+    .filter((todo) => todo.assignerRole === 'TEACHER')
+    .map(toTask);
+  if (reviewEnabled && reviewDueCount > 0) {
+    tasks.push({
+      key: 'review',
+      kind: 'REVIEW',
+      title: `오늘 다시 볼 문제 ${reviewDueCount}개`,
+      meta: '잊기 전에 한 번 더 봐요',
+      cta: { label: 'N회독 열기', href: PRIVATE.DASHBOARD.STUDENT_REVIEW },
+    });
+  }
+  if (firstProblem?.challengeId) {
+    tasks.push({
+      key: 'problem',
+      kind: 'PROBLEM',
+      title: '오늘의 문제 하나',
+      meta: firstProblem.reason,
+      cta: {
+        label: '풀어보기',
+        href: PUBLIC.OPEN_CHALLENGE.DETAIL(firstProblem.challengeId),
+      },
+    });
+  }
+  tasks.push(
+    ...open.filter((todo) => todo.assignerRole !== 'TEACHER').map(toTask)
+  );
+  return tasks.slice(0, MAX_TASKS);
+};

@@ -1,0 +1,94 @@
+import { TodayTaskList } from '@/features/today/components/today-task-list';
+import {
+  type TodayTodo,
+  buildTodayTasks,
+} from '@/features/today/model/pick-today-action';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+const todo = (
+  id: number,
+  assignerRole: TodayTodo['assignerRole'],
+  weekOf = '2026-11-30',
+  status: TodayTodo['status'] = 'TODO'
+): TodayTodo => ({ id, title: `할 일 ${id}`, status, assignerRole, weekOf });
+
+describe('T-TDY-LIST 오늘 할 일 줄 목록 (대조표 #23·#24)', () => {
+  it('T-TDY-LIST-1 선생님 할 일 → N회독 → 오늘의 문제 → 내가 만든 할 일 순서로 최대 5줄을 만든다', () => {
+    const tasks = buildTodayTasks({
+      todos: [
+        todo(1, 'SELF'),
+        todo(2, 'TEACHER', '2026-12-07'),
+        todo(3, 'TEACHER', '2026-11-30'),
+        todo(4, 'TEACHER', '2026-11-30', 'DONE'),
+        todo(5, 'SELF'),
+        todo(6, 'SELF'),
+      ],
+      reviewDueCount: 2,
+      firstProblem: { challengeId: 9, reason: '어제 막힌 유형' },
+    });
+    expect(tasks.map((t) => t.key)).toEqual([
+      'todo-3',
+      'todo-2',
+      'review',
+      'problem',
+      'todo-1',
+    ]);
+    expect(tasks.find((t) => t.key === 'review')?.cta.href).toBe(
+      '/dashboard/student/review'
+    );
+    expect(tasks.find((t) => t.key === 'problem')?.cta.href).toContain('9');
+  });
+
+  it('T-TDY-LIST-2 할 일·N회독·문제가 하나도 없으면 줄이 0개다(빈 상태 카드가 대신 나온다)', () => {
+    expect(
+      buildTodayTasks({ todos: [], reviewDueCount: 0, firstProblem: null })
+    ).toEqual([]);
+  });
+
+  it('T-TDY-LIST-3 첫 줄이 펴진 채 시작하고 다른 줄을 누르면 그 줄만 펴진다', async () => {
+    const tasks = buildTodayTasks({
+      todos: [todo(1, 'TEACHER'), todo(2, 'TEACHER', '2026-12-07')],
+      reviewDueCount: 1,
+    });
+    render(
+      <TodayTaskList
+        tasks={tasks}
+        total={3}
+        done={1}
+        pendingId={null}
+        onComplete={vi.fn()}
+      />
+    );
+    const rows = screen.getAllByTestId('today-task-row');
+    expect(rows.map((r) => r.dataset.open)).toEqual(['true', 'false', 'false']);
+    expect(screen.getByText('3개 중 1개 완료')).toBeInTheDocument();
+    await userEvent.click(rows[2].querySelector('button') as HTMLElement);
+    expect(
+      screen.getAllByTestId('today-task-row').map((r) => r.dataset.open)
+    ).toEqual(['false', 'false', 'true']);
+    expect(screen.getByRole('link', { name: 'N회독 열기' })).toHaveAttribute(
+      'href',
+      '/dashboard/student/review'
+    );
+  });
+
+  it('T-TDY-LIST-4 할 일 줄의 "다 했어요"는 그 할 일 id 로 완료 요청을 낸다', async () => {
+    const onComplete = vi.fn();
+    render(
+      <TodayTaskList
+        tasks={buildTodayTasks({
+          todos: [todo(42, 'TEACHER')],
+          reviewDueCount: 0,
+        })}
+        total={1}
+        done={0}
+        pendingId={null}
+        onComplete={onComplete}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: '다 했어요' }));
+    expect(onComplete).toHaveBeenCalledWith(42);
+  });
+});
