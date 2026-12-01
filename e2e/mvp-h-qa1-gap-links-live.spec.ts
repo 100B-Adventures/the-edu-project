@@ -38,6 +38,38 @@ const watch = (page: Page): Probe => {
   return probe;
 };
 
+/**
+ * 로컬 주소(127.0.0.1)는 개발 저장소(R2) 의 CORS 허용 목록에 없다. 풀이 사진 올리기(PUT)와 노트 그림 읽기(GET)가
+ * 브라우저 CORS 로 막혀 "손풀이를 올리지 못했어요" 와 콘솔 오류가 나므로, 저장소 호출만 로컬에서 대신 받는다(제품 코드는 그대로).
+ * 기존 e2e/open-challenge.spec.ts 의 E2E_LOCAL_UPLOAD_STUB 와 같은 기법이다.
+ */
+const PNG_1X1 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64'
+);
+const stubStorage = async (page: Page) => {
+  if (process.env.E2E_LOCAL_UPLOAD_STUB !== '1') return;
+  await page.route(/r2\.cloudflarestorage\.com/, async (route) => {
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': '*',
+      'access-control-allow-methods': 'GET,PUT,OPTIONS',
+    };
+    const method = route.request().method();
+    if (method === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+    } else if (method === 'PUT') {
+      await route.fulfill({ status: 200, headers, body: '' });
+    } else {
+      await route.fulfill({
+        status: 200,
+        headers: { ...headers, 'content-type': 'image/png' },
+        body: PNG_1X1,
+      });
+    }
+  });
+};
+
 const login = async (page: Page) => {
   await page.goto('/login');
   await page.getByTestId('login-email-input').fill(email ?? '');
@@ -97,6 +129,7 @@ test.describe('대조표 #17~#22 풀이로 가는 길(실서버)', () => {
   }) => {
     await page.setViewportSize({ width: 1024, height: 900 });
     const probe = watch(page);
+    await stubStorage(page);
     await login(page);
     const programRaw = await getJson<unknown>(page, '/api/v1/student/program');
     const daysRaw = await getJson<unknown>(
@@ -144,6 +177,7 @@ test.describe('대조표 #17~#22 풀이로 가는 길(실서버)', () => {
   test('#18 개념노트 창 항목 → 창 안 상세 → ‹ 목록', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 900 });
     const probe = watch(page);
+    await stubStorage(page);
     await login(page);
     await page.goto('/dashboard/student/solution-notes/11');
     await page.waitForLoadState('networkidle');
@@ -173,6 +207,7 @@ test.describe('대조표 #17~#22 풀이로 가는 길(실서버)', () => {
   test("#19 노트 보기 '이 개념으로 풀기' → 풀이 화면", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 900 });
     const probe = watch(page);
+    await stubStorage(page);
     await login(page);
     await page.goto('/dashboard/student/unit-notes');
     await page.waitForLoadState('networkidle');
