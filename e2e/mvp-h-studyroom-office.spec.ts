@@ -131,7 +131,9 @@ test.describe('교무실(선생님)', () => {
       await expect(strip.getByTestId('member-strip-teacher')).toBeVisible();
       await expect(page.getByTestId('office-header-art')).toBeVisible();
       await expect(
-        page.getByText(/^(교무실|스터디룸 · 1:1 수업|교무실 · 58일 프로그램)$/)
+        page
+          .getByText(/^(교무실|스터디룸 · 1:1 수업|교무실 · 58일 프로그램)$/)
+          .first()
       ).toBeVisible();
       const more = strip.getByTestId('member-strip-more');
       if (await more.count()) {

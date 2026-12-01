@@ -27,7 +27,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-timeout 180 bash -c "until grep -q 'Ready' '$LOGDIR/dev.log'; do sleep 2; done" || { echo "서버가 안 떴다"; exit 3; }
+timeout 600 bash -c "until grep -q 'Ready' '$LOGDIR/dev.log'; do sleep 2; done" || { echo "서버가 안 떴다"; exit 3; }
 # 첫 요청이 컴파일 대기로 시간 초과 나지 않게 데운다.
 for p in login dashboard/teacher study-rooms/759/homework study-rooms/759/notice study-rooms/759/lesson; do
   curl -s -o /dev/null -m 120 "http://127.0.0.1:$PORT/$p"

@@ -301,3 +301,34 @@ test('흐름 t.lesson: 수업노트 진입 → 카톡으로 공유(복사 성공
   expect(probe.errors, 'console').toEqual([]);
   await context.close();
 });
+
+test('흐름 대조표 #10·#11: 학생 사이드바의 스터디룸은 수업노트(/lesson)로, 58일 학생의 교무실은 /note 로 간다', async ({
+  browser,
+}) => {
+  const { context, page, probe } = await newPage(
+    browser,
+    process.env.MVPH_STUDENT_EMAIL!
+  );
+  await page.goto('/dashboard/student');
+  const nav = page.getByTestId('odok-sidebar');
+  await expect(nav).toBeVisible({ timeout: 60000 });
+  const room = nav.getByRole('link', { name: /^(스터디룸|교무실)$/ }).first();
+  await expect(room).toBeVisible({ timeout: 60000 });
+  const label = (await room.innerText()).trim();
+  const href = (await room.getAttribute('href')) ?? '';
+  await room.click();
+  await page.waitForURL(/\/study-rooms\/\d+\/(lesson|note)/, {
+    timeout: 90000,
+  });
+  if (label === '스터디룸') {
+    expect(href).toMatch(/\/lesson$/);
+    await expect(page).toHaveURL(/\/lesson$/);
+  } else {
+    expect(href).toMatch(/\/note$/);
+  }
+  line(
+    `흐름 T-NAV 1/1 shell 학생 사이드바 '${label}' 누름 → ${new URL(page.url()).pathname} · 4xx5xx=${probe.bad.length} · console=${probe.errors.length + probe.pageErrors.length} · 캡처=${await shot(page, 't-nav-student-room')}`
+  );
+  expect(probe.bad, '4xx5xx').toEqual([]);
+  await context.close();
+});

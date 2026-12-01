@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import type { NoteProblems } from '@/entities/teaching-note';
+import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import { useGetStudentNotesList } from '@/features/study-notes/hooks';
 import { Skeleton } from '@/shared/components/loading';
 import {
@@ -25,6 +26,7 @@ import {
   useSaveMemoMutation,
   useWeeklyQuestionMutation,
 } from '../hooks/use-lesson';
+import { FreeRoom } from './free-room';
 import { TeacherLesson } from './teacher-lesson';
 
 type LessonPageProps = { studyRoomId: number };
@@ -281,6 +283,7 @@ const StudentLesson = ({ studyRoomId }: LessonPageProps) => {
 
 export const LessonPage = ({ studyRoomId }: LessonPageProps) => {
   const { role, isLoading } = useRole();
+  const track = useShellTrackQuery(role === 'ROLE_STUDENT');
   // 서버 렌더와 브라우저 첫 렌더가 같도록, 마운트 전에는 항상 같은 스켈레톤을 그린다.
   // useRole 은 캐시된 세션을 initialData 로 즉시 돌려줘서 첫 렌더부터 역할 화면이 나올 수 있다.
   const [mounted, setMounted] = useState(false);
@@ -304,6 +307,8 @@ export const LessonPage = ({ studyRoomId }: LessonPageProps) => {
     <div className="gap-section-gap flex flex-col">
       {role === 'ROLE_TEACHER' ? (
         <TeacherLesson studyRoomId={studyRoomId} />
+      ) : track.data?.track === 'FREE' ? (
+        <FreeRoom studyRoomId={studyRoomId} />
       ) : (
         <>
           <PageTitle>1:1 수업</PageTitle>
