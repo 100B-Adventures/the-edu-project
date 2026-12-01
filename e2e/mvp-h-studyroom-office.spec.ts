@@ -3,21 +3,28 @@ import { type Page, expect, test } from '@playwright/test';
 /**
  * 스터디룸 3.0 교무실: 주요 버튼을 실제로 눌러 화면이 바뀌는지 본다(죽은 버튼 방어).
  * 실서버(로컬 next start, NEXT_PUBLIC_MVPH_SHELL=on) + 스테이징 백엔드 + 스테이징 계정.
- * 쓰기 없음: 공지 입력 칸은 열고 닫기만 한다.
+ * 쓰기 1건: 공지 쓰기 경로(스테이징 방 759에 시험 공지 1건).
  * 환경: MVPH_TEACHER_EMAIL, MVPH_STUDENT_EMAIL, MVPH_PASSWORD, S_ROOM(기본 759)
  */
 const ROOM = Number(process.env.S_ROOM || 759);
 const PASSWORD = process.env.MVPH_PASSWORD || '';
 
 const login = async (page: Page, email: string) => {
-  await page.goto('/login', { waitUntil: 'networkidle' });
-  await page.getByTestId('login-email-input').fill(email);
-  await page.getByTestId('login-password-input').fill(PASSWORD);
+  await page.goto('/login', { waitUntil: 'load' });
+  const emailInput = page.getByTestId('login-email-input');
+  const passwordInput = page.getByTestId('login-password-input');
+  // 하이드레이션 전에 채우면 React 가 값을 비운다. 값이 남을 때까지 다시 채운다.
+  await expect(async () => {
+    await emailInput.fill(email);
+    await passwordInput.fill(PASSWORD);
+    await expect(emailInput).toHaveValue(email, { timeout: 1000 });
+    await expect(passwordInput).toHaveValue(PASSWORD, { timeout: 1000 });
+  }).toPass({ timeout: 60000 });
   await Promise.all([
     page.waitForURL((u) => !u.pathname.startsWith('/login'), {
-      timeout: 30000,
+      timeout: 60000,
     }),
-    page.keyboard.press('Enter'),
+    passwordInput.press('Enter'),
   ]);
 };
 
@@ -78,6 +85,27 @@ test.describe('교무실(선생님)', () => {
     await expect(page.getByLabel('공지 내용')).toBeVisible();
     await page.getByRole('button', { name: '취소' }).click();
     await expect(page.getByLabel('공지 제목')).toHaveCount(0);
+  });
+
+  test('사용자 경로: 공지 탭 → 공지 쓰기 → 제목·내용 입력 → 올리기 → 목록에 새 공지가 보인다', async ({
+    page,
+  }) => {
+    await login(page, process.env.MVPH_TEACHER_EMAIL!);
+    await page.goto(`/study-rooms/${ROOM}/note`);
+    await tab(page, '공지').click();
+    await page.waitForURL(`**/study-rooms/${ROOM}/notice`);
+    await page.getByTestId('notice-write-open').click({ timeout: 30000 });
+    const title = `E2E 공지 ${Date.now()}`;
+    await page.getByLabel('공지 제목').fill(title);
+    await page.getByLabel('공지 내용').fill('교무실 사용자 경로 시험 글');
+    await page.getByRole('button', { name: '공지 올리기' }).click();
+    // 성공하면 입력 칸이 닫히고 목록에 새 제목이 나온다.
+    await expect(page.getByLabel('공지 제목')).toHaveCount(0, {
+      timeout: 30000,
+    });
+    await expect(
+      page.getByTestId('notice-list').getByText(title).first()
+    ).toBeVisible({ timeout: 30000 });
   });
 
   test('방 메뉴 버튼은 서랍을 열고 닫는다', async ({ page }) => {

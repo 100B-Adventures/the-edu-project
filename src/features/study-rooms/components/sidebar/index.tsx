@@ -142,12 +142,24 @@ export const StudyroomSidebar = ({
   const handleThumbnailDelete = () => updateThumbnail(null);
 
   // 초대 링크 복사 후 Bottom Toast 표시, token 수정 필요
+  const [openingLesson, setOpeningLesson] = useState(false);
+  const [inviteResult, setInviteResult] = useState<{
+    ok: boolean;
+    link: string;
+  } | null>(null);
   const handleCopyInviteLink = async () => {
     if (invitation === undefined) return;
 
     const inviteLink = `${typeof window !== 'undefined' ? window.location.origin : ''}/invite?token=${invitation.token}`;
-    await navigator.clipboard.writeText(inviteLink);
-    showBottomToast('학생 초대 링크가 복사됐어요. 링크를 공유해보세요');
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setInviteResult({ ok: true, link: inviteLink });
+      showBottomToast('학생 초대 링크가 복사됐어요. 링크를 공유해보세요');
+    } catch {
+      // 복사 권한이 거부돼도 처리 안 된 오류로 남기지 않는다. 링크를 화면에 보여 직접 복사하게 한다.
+      setInviteResult({ ok: false, link: inviteLink });
+      showBottomToast('복사하지 못했어요. 아래 링크를 직접 복사해 주세요');
+    }
   };
 
   if (!segment) return null;
@@ -238,6 +250,28 @@ export const StudyroomSidebar = ({
               imgUrl="/studynotes/invite_student.svg"
               disabled={!invitation?.enabled}
             />
+            {inviteResult && (
+              <div
+                role="status"
+                data-testid="study-room-invite-result"
+                className="font-caption-normal text-gray-9 flex flex-col gap-2"
+              >
+                <p>
+                  {inviteResult.ok
+                    ? '초대 링크를 복사했어요'
+                    : '복사하지 못했어요. 아래 링크를 직접 복사해 주세요'}
+                </p>
+                {!inviteResult.ok && (
+                  <input
+                    readOnly
+                    value={inviteResult.link}
+                    aria-label="학생 초대 링크"
+                    onFocus={(e) => e.currentTarget.select()}
+                    className="border-line-line1 rounded-card min-h-touch-min w-full border px-3"
+                  />
+                )}
+              </div>
+            )}
             {/*
               H3: 조건 없는 영구 비활성 금지. 못 누르는 이유를 화면에 적는다.
               QA 8차 C조는 이 두 조작이 "조건 없는 비활성"으로 보인다고 판정했는데,
@@ -271,7 +305,9 @@ export const StudyroomSidebar = ({
               <Toggle
                 checked={invitation?.enabled ?? false}
                 onCheckedChange={toggleInvitation}
-                disabled={isInvitationPending || (isInvitationLoading && !invitation)}
+                disabled={
+                  isInvitationPending || (isInvitationLoading && !invitation)
+                }
                 aria-label="초대 링크 활성화"
               />
               <div className="flex flex-1 flex-col gap-0.5">
@@ -306,10 +342,14 @@ export const StudyroomSidebar = ({
           studyRoomId={studyRoomId}
           canManage={canManage}
         />
-        {isMvpHSliceEnabled() && (
+        {/* 이미 1:1 수업 화면이면 같은 곳으로 가는 버튼은 누르면 아무 일도 없으니 그리지 않는다. */}
+        {isMvpHSliceEnabled() && segment !== 'lesson' && (
           <SidebarButton
-            onClick={() => router.push(PRIVATE.ROOM.LESSON(studyRoomId))}
-            btnName="1:1 수업"
+            onClick={() => {
+              setOpeningLesson(true);
+              router.push(PRIVATE.ROOM.LESSON(studyRoomId));
+            }}
+            btnName={openingLesson ? '1:1 수업 여는 중' : '1:1 수업'}
             imgUrl="/studynotes/invite_student.svg"
           />
         )}

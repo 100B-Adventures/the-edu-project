@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
@@ -22,6 +22,19 @@ type UpcomingHomeworkProps = {
  * 교무실 오른쪽 "다가오는 과제" 칸(시안 t-room.html:89 `.rside .card` + `.tl` 세로 줄).
  * 가까운 마감 3건을 세로 줄 위 점으로 잇고, 첫 줄(가장 가까운 것)만 주황 점. 0건이면 이 칸을 그리지 않는다(부모가 판단).
  */
+/** 이동이 느릴 때 눌렸음을 바로 보인다(누르면 아무 일 없는 것처럼 보이는 것을 막는다). */
+const LinkPending = () => {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <small
+      role="status"
+      className="font-caption-normal text-orange-9 block"
+    >
+      여는 중
+    </small>
+  ) : null;
+};
+
 export const UpcomingHomework = ({
   studyRoomId,
   status,
@@ -81,6 +94,7 @@ export const UpcomingHomework = ({
                   .filter(Boolean)
                   .join(' · ')}
               </small>
+              <LinkPending />
             </Link>
           </li>
         ))}

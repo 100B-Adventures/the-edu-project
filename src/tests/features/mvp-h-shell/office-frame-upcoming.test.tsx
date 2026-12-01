@@ -63,6 +63,7 @@ vi.mock('@/features/study-rooms/components/sidebar', () => ({
   StudyroomSidebar: () => null,
 }));
 vi.mock('next/link', () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({
     href,
     children,
