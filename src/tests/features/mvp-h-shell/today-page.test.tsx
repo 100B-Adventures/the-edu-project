@@ -165,6 +165,10 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
       .getByRole('region', { name: '받은 것' })
       .querySelector('li');
     expect(card).toHaveAttribute('data-photo', 'none');
+    expect(card?.querySelector('a')).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/study-rooms\/\d+\/note$/)
+    );
     expect(card).toHaveTextContent('한마디');
     expect(card).toHaveTextContent('선생님');
     expect(card?.querySelector('img')).toHaveAttribute(

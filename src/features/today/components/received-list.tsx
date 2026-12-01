@@ -1,11 +1,14 @@
 'use client';
 
+import Link from 'next/link';
+
 import { type ShellMessage, messageText } from '@/entities/shell';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 import { SectionTitle } from '@/shared/components/ui/page-title';
+import { PRIVATE } from '@/shared/constants/route';
 
 type ReceivedListProps = {
   items: ShellMessage[];
@@ -66,6 +69,11 @@ export const ReceivedList = ({
             data-photo="none"
             className="aspect-odok-recv rounded-section border-line-line1 bg-gray-1 p-card-pad shadow-odok-card gap-content-gap relative flex snap-start flex-col border"
           >
+            <Link
+              href={PRIVATE.ROOM.DETAIL(message.roomId)}
+              aria-label={`${messageText(message)} 보낸 수업으로 가기`}
+              className="rounded-section absolute inset-0 z-10"
+            />
             <p className="font-body1-heading text-text-main line-clamp-5">
               {messageText(message)}
             </p>
