@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { applySetCookies } from './utils.cookies';
 
@@ -43,5 +43,45 @@ describe('refresh-token Path 를 BFF 경로로 교정', () => {
     expect(
       target.headers.getSetCookie().some((c) => c.includes('Path=/;'))
     ).toBe(true);
+  });
+});
+
+describe('BFF_STRIP_SECURE_FOR_LOCAL: 로컬 걷기 서버에서만 세션 쿠키를 http 에 저장', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const apply = () => {
+    const source = new Response(null, {
+      headers: {
+        'Set-Cookie':
+          'Authorization=abc; Path=/; Domain=.hongong.today; HttpOnly; Secure; SameSite=NONE',
+      },
+    });
+    const target = new NextResponse(null);
+    applySetCookies(source, target);
+    return target.headers.getSetCookie().join('\n');
+  };
+
+  it('T-COOKIE-LOCAL-1 변수가 없으면 production 에서 Domain·Secure 를 그대로 둔다', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://example.com');
+    const out = apply();
+    expect(out).toMatch(/Domain=\.hongong\.today/);
+    expect(out).toMatch(/Secure/);
+  });
+
+  it("T-COOKIE-LOCAL-2 변수가 '1' 이면 production 이어도 Domain·Secure 를 뗀다", () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://example.com');
+    vi.stubEnv('BFF_STRIP_SECURE_FOR_LOCAL', '1');
+    const out = apply();
+    expect(out).not.toMatch(/Domain=/i);
+    expect(out).not.toMatch(/Secure/i);
+    expect(out).toMatch(/SameSite=Lax/i);
+  });
+
+  it("T-COOKIE-LOCAL-3 변수가 '0' 이면 켜지지 않는다", () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://example.com');
+    vi.stubEnv('BFF_STRIP_SECURE_FOR_LOCAL', '0');
+    expect(apply()).toMatch(/Secure/);
   });
 });
