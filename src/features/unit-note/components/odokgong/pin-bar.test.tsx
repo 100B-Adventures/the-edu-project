@@ -33,7 +33,7 @@ describe('NL4 핀 띠', () => {
     render(<PinBar nodes={[node(1, '지수', 1), node(2, '로그', 3)]} />);
     const link = screen.getByTestId('notes-pin-bar');
     expect(link).toHaveAttribute('href', '/dashboard/student/unit-notes/2');
-    expect(link).toHaveTextContent('로그 노트 · 핀 3');
+    expect(link).toHaveTextContent('로그 · 핀 3');
   });
 
   it('T-PINBAR-2 거절: 남은 핀이 없으면 띠를 그리지 않는다', () => {

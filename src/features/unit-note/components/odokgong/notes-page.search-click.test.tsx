@@ -5,6 +5,15 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { NotesPage } from './notes-page';
 
+const state = vi.hoisted(() => ({
+  push: vi.fn(),
+  cover: null as { pageId: number } | null,
+}));
+vi.mock('./program-task-strip', () => ({ ProgramTaskStrip: () => null }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: state.push }),
+}));
+
 const node = (
   id: number,
   subject: string,
@@ -18,6 +27,7 @@ const node = (
   name: `단원 ${id}`,
   displayName: `단원 ${id}`,
   parentId: null,
+  coverPage: id === 1 ? state.cover : null,
   children: [],
   updatedAt: '2026-11-29T10:00:00',
 });
@@ -145,5 +155,18 @@ describe('NotesPage 클릭 대상(D-c)', () => {
     await user.click(screen.getByRole('button', { name: '이전 책장' }));
     await user.click(screen.getByRole('button', { name: '이전 책장' }));
     expect(tabs().at(-1)).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('T-NOTE-CLICK-7 헤더 개념노트 쓰기는 쪽이 있는 단원이면 그 단원의 쓰기 화면(note.write)으로 이동한다', async () => {
+    const user = userEvent.setup();
+    Element.prototype.scrollIntoView = vi.fn();
+    state.cover = { pageId: 91 };
+    state.push.mockClear();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: '개념노트 쓰기' }));
+    expect(state.push).toHaveBeenCalledWith(
+      '/dashboard/student/unit-notes/1/write?pageId=91'
+    );
+    state.cover = null;
   });
 });

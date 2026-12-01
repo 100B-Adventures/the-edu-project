@@ -4,7 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { NotesPage } from './notes-page';
 
-const node = (id: number, subject: string, depth: number, pageCount: number) => ({
+const node = (
+  id: number,
+  subject: string,
+  depth: number,
+  pageCount: number
+) => ({
   nodeId: id,
   subject,
   depth,
@@ -15,6 +20,7 @@ const node = (id: number, subject: string, depth: number, pageCount: number) => 
   updatedAt: '2026-11-29T10:00:00',
 });
 
+vi.mock('./program-task-strip', () => ({ ProgramTaskStrip: () => null }));
 vi.mock('@/shared/components/ui', async (orig) => ({
   ...(await orig<object>()),
   SearchInput: () => <input aria-label="단원 검색" />,
