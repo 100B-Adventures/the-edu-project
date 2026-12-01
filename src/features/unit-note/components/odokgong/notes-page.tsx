@@ -121,9 +121,10 @@ export const NotesPage = () => {
           <Button
             type="button"
             variant="outlined"
+            size="icon"
             aria-label="개념노트 쓰기"
             title="개념노트 쓰기"
-            className="size-11 shrink-0 rounded-full p-0"
+            className="shrink-0 rounded-full"
             disabled={leaves.length === 0}
             onClick={() => {
               if (writeTarget?.coverPage) {
@@ -148,9 +149,10 @@ export const NotesPage = () => {
           <Button
             type="button"
             variant="outlined"
+            size="icon"
             aria-label="풀이 올리기"
             title="풀이 올리기"
-            className="size-11 shrink-0 rounded-full p-0"
+            className="shrink-0 rounded-full"
             onClick={() => setImportOpen(true)}
             data-testid="notes-head-solve-upload"
           >
