@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """local-flow-walk.mjs 용 흐름 JSON(S12 교무실·수업노트)을 만든다. 계정은 실행 직전 env 에서 채워 scratch 에만 쓴다.
-사용: python3 local-flow-s12.py <base_url> <출력.json>   env: MVPH_TEACHER_EMAIL MVPH_STUDENT_EMAIL MVPH_PASSWORD S_ROOM"""
+사용: python3 local-flow-s12.py <base_url> <출력.json>   env: S_ROOM(기본 759). 계정·비밀번호는 걷기 도구가 ${ENV} 로 실행 때 채운다"""
 import json, os, sys, time
 
 base, out = sys.argv[1], sys.argv[2]
@@ -13,7 +13,7 @@ def login(email, start=1):
     return [
         {"n": start, "screen": "pub.login", "goto": "/login"},
         {"n": start + 1, "screen": "pub.login", "fill": {"testid": "login-email-input", "value": email}},
-        {"n": start + 2, "screen": "pub.login", "fill": {"testid": "login-password-input", "value": os.environ["MVPH_PASSWORD"]}},
+        {"n": start + 2, "screen": "pub.login", "fill": {"testid": "login-password-input", "value": "${MVPH_PASSWORD}"}},
         {"n": start + 3, "screen": "pub.login", "click": {"role": "button", "name": "계속"}, "expect": {"url": "/dashboard"}},
     ]
 
@@ -27,7 +27,7 @@ def steps(email, rest):
     return s
 
 
-teacher, student = os.environ["MVPH_TEACHER_EMAIL"], os.environ["MVPH_STUDENT_EMAIL"]
+teacher, student = "${MVPH_TEACHER_EMAIL}", "${MVPH_STUDENT_EMAIL}"
 R = f"/study-rooms/{room}"
 flows = [
     {
@@ -108,4 +108,4 @@ flows = [
         ]),
     },
 ]
-json.dump({"slice": "S12", "base_url": base, "flows": flows}, open(out, "w"), ensure_ascii=False, indent=1)
+json.dump({"slice": "S12", "base_url": base, "goto_timeout_ms": 60000, "warmup": ["/", "/login", f"{R}/lesson"], "flows": flows}, open(out, "w"), ensure_ascii=False, indent=1)
