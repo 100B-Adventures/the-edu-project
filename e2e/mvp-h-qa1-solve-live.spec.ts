@@ -77,7 +77,7 @@ const liveClick = async (
 };
 
 let step = 0;
-const total = 8;
+const total = 10;
 const log = async (
   page: Page,
   probe: Probe,
@@ -217,6 +217,12 @@ test.describe('풀이 화면 사용자 경로(실서버)', () => {
       () => page.getByTestId('challenge-submit-button').click(),
       '풀이 제출'
     );
+    // 제출 직후 화면은 결과 보기에 머문다. 같은 문제를 다시 열면 풀이노트로 보낸다(T-D15).
+    await expect(page.getByText('문제 결과는 저장됐어요')).toBeVisible({
+      timeout: 90_000,
+    });
+    await log(page, probe, 'solve', '제출 결과 보기');
+    await page.goto(`/open-challenge/${reached}`);
     await page.waitForURL(/\/dashboard\/student\/solution-notes\/\d+/, {
       timeout: 90_000,
     });

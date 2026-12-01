@@ -32,6 +32,7 @@ import {
   UnitPanel,
 } from './review-panels';
 import { ReviewPreviewDialog } from './review-preview-dialog';
+import { ReviewProgramRequired } from './review-program-required';
 
 const VIEW_TABS: Array<{
   view: ReviewView;
@@ -148,6 +149,7 @@ export const ReviewHome = () => {
           onOpen={openBlank}
         />
       )}
+      <ReviewProgramRequired />
       <div
         role="tablist"
         aria-label="보기 전환"
