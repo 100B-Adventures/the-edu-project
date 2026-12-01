@@ -496,11 +496,15 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
     const tossBox = await toss.boundingBox();
 
     await page.goto('/dashboard/student/program');
-    const coupon = page.getByRole('button', { name: '버퍼 쿠폰으로 열기' });
+    // 시안 p58-path.html:188·220 — 못 한 날 노드를 누르면 날 카드에 '쿠폰 쓰고 다시 하기'가 뜬다.
+    await page.getByRole('button', { name: /^17일차 .*못 함/ }).click();
+    const coupon = page.getByRole('button', { name: '쿠폰 쓰고 다시 하기' });
+    await expect(coupon).toBeVisible();
     const couponBox = await coupon.boundingBox();
     expect(couponBox?.width ?? 0).toBeGreaterThan(0);
     await coupon.click();
-    await expect(page.getByText('현재 18일차')).toBeVisible();
+    // 쿠폰 사용 뒤에도 오늘(현재 진행일)은 18일차로 유지된다.
+    await expect(page.getByText('18일차 과제 현황')).toBeVisible();
 
     await page.goto('/declarations/new');
     await page
