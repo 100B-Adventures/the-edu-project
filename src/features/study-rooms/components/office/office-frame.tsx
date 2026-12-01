@@ -19,6 +19,8 @@ import { cn } from '@/shared/lib';
 
 import { MemberStrip } from './member-strip';
 import { OfficeNoticeCard } from './office-notice-card';
+import { roomKindLabel, roomMetaLine } from './office-summary-model';
+import { TeacherCreateActions } from './teacher-create-actions';
 import { UpcomingHomework } from './upcoming-homework';
 import { useUpcomingHomework } from './upcoming-homework-model';
 
@@ -41,7 +43,7 @@ const TABS = [
 
 /**
  * 교무실 틀(FDD §5.7). 머리 카드, 방 전환 칩(방이 둘 이상일 때), 탭 넷(주소로 가름), 본문.
- * 방 안 왼쪽 메뉴는 상시 열린 둘째 사이드바가 아니라 "방 메뉴" 서랍에 두고, 기능은 하나도 지우지 않는다.
+ * 방 안 왼쪽 메뉴는 상시 열린 둘째 사이드바가 아니라 "방 관리" 서랍(구성원 줄 머리의 버튼)에 두고, 기능은 하나도 지우지 않는다.
  */
 export const OfficeFrame = ({
   studyRoomId,
@@ -69,15 +71,15 @@ export const OfficeFrame = ({
   const upcoming = useUpcomingHomework(studyRoomId, role, !!summary);
   const noticesQuery = useNoticesQuery(role, studyRoomId, !!summary);
   const latestNotice = noticesQuery.data?.[0];
+  // 시안 E-ROOM-3: 공지가 0건이어도 오른쪽 칸에 "공지" 카드가 빈 문구로 남는다. 공지를 읽는 중·실패면 카드를 안 그린다.
+  const noticesReady = !noticesQuery.isPending && !noticesQuery.isError;
   const showAside =
     segment !== 'lesson' &&
     !!summary &&
-    (upcoming.status !== 'empty' || !!latestNotice);
-  // 방 종류 라벨: 응답에 방 종류 필드가 없어 학생 수로 가른다(백엔드 B-2 전까지 임시).
-  const kindLabel =
-    summary && summary.memberCounts.student <= 1
-      ? '스터디룸 · 1:1 수업'
-      : '교무실';
+    (upcoming.status !== 'empty' || noticesReady);
+  const kindLabel = summary ? roomKindLabel(summary) : undefined;
+  const metaLine = summary ? roomMetaLine(summary) : undefined;
+  const pendingQuestions = summary?.pendingQuestionCount ?? 0;
 
   return (
     <div
@@ -104,6 +106,7 @@ export const OfficeFrame = ({
             memberCounts={summary.memberCounts}
             noteCount={summary.noteCount}
             kindLabel={kindLabel}
+            metaLine={metaLine}
             artSrc="/studyroom/room-art.jpg"
           />
         )}
@@ -117,6 +120,29 @@ export const OfficeFrame = ({
               teacherName={summary.teacherName}
               memberCounts={summary.memberCounts}
               enabled
+              actions={
+                <Dialog>
+                  <Dialog.Trigger asChild>
+                    <Button
+                      variant="outlined"
+                      size="compact"
+                    >
+                      방 관리
+                    </Button>
+                  </Dialog.Trigger>
+                  <Dialog.Content className="p-card-pad w-120">
+                    <Dialog.Title className="font-headline2-heading">
+                      방 관리
+                    </Dialog.Title>
+                    <StudyroomSidebar
+                      studyRoomId={studyRoomId}
+                      segment={segment}
+                      selectedGroupId={selectedGroupId}
+                      onSelectGroup={onSelectGroup}
+                    />
+                  </Dialog.Content>
+                </Dialog>
+              }
             />
           )}
           {rooms.length > 1 && (
@@ -132,39 +158,31 @@ export const OfficeFrame = ({
               ))}
             </div>
           )}
-          <div className="gap-content-gap flex flex-wrap items-center justify-between">
-            <SegmentedTabs
-              ariaLabel="교무실 탭"
-              variant="underline"
-              value={activeTab}
-              items={TABS.map((tab) => ({
-                id: tab.id,
-                label: tab.label,
-                href: `/study-rooms/${studyRoomId}/${tab.path}`,
-              }))}
-            />
-            <Dialog>
-              <Dialog.Trigger asChild>
-                <Button
-                  variant="outlined"
-                  size="compact"
-                >
-                  방 메뉴
-                </Button>
-              </Dialog.Trigger>
-              <Dialog.Content className="p-card-pad w-120">
-                <Dialog.Title className="font-headline2-heading">
-                  방 메뉴
-                </Dialog.Title>
-                <StudyroomSidebar
-                  studyRoomId={studyRoomId}
-                  segment={segment}
-                  selectedGroupId={selectedGroupId}
-                  onSelectGroup={onSelectGroup}
-                />
-              </Dialog.Content>
-            </Dialog>
-          </div>
+          {segment !== 'lesson' && (
+            <div className="gap-content-gap flex flex-wrap items-center justify-between">
+              <SegmentedTabs
+                ariaLabel="교무실 탭"
+                variant="underline"
+                value={activeTab}
+                items={TABS.map((tab) => ({
+                  id: tab.id,
+                  label: tab.label,
+                  badge:
+                    tab.id === 'qna' && pendingQuestions > 0
+                      ? pendingQuestions
+                      : undefined,
+                  href: `/study-rooms/${studyRoomId}/${tab.path}`,
+                }))}
+              />
+            </div>
+          )}
+          {role === 'teacher' &&
+            (segment === 'note' || segment === 'homework') && (
+              <TeacherCreateActions
+                studyRoomId={studyRoomId}
+                segment={segment}
+              />
+            )}
           <div
             className={cn(
               'gap-block-gap grid min-w-0 grid-cols-1 items-start',
@@ -192,10 +210,10 @@ export const OfficeFrame = ({
                     onRetry={upcoming.refetch}
                   />
                 )}
-                {latestNotice && (
+                {noticesReady && (
                   <OfficeNoticeCard
                     studyRoomId={studyRoomId}
-                    notice={latestNotice}
+                    notice={latestNotice ?? null}
                   />
                 )}
               </aside>

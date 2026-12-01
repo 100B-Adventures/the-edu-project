@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -44,6 +44,7 @@ export const BaseHeader = ({
   onThumbnailDelete,
 }: BaseHeaderProps) => {
   const [showMenu, setShowMenu] = useState(false);
+  const [opening, setOpening] = useState(false);
   const router = useRouter();
   const teacherId = useMemberStore((s) => s.member?.id);
   const role = useMemberStore((s) => s.member?.role);
@@ -59,9 +60,21 @@ export const BaseHeader = ({
     }
   };
 
+  // 프리뷰 화면은 서버에서 그려 와서 주소가 바뀌기까지 시간이 걸리고, 내 정보(teacherId)가 아직 안 왔을 수도 있다.
+  // 누른 즉시 버튼 글이 바뀌어 눌렸음을 보이고, 이동에 필요한 값이 갖춰지는 대로 이동한다.
   const onMoveToPreview = () => {
-    router.push(`/study-room-preview/${studyRoomId}/${teacherId}`);
+    if (opening) return;
+    setOpening(true);
   };
+
+  useEffect(() => {
+    if (!opening) return;
+    if (studyRoomId !== undefined && teacherId !== undefined) {
+      router.push(`/study-room-preview/${studyRoomId}/${teacherId}`);
+    }
+    const timer = window.setTimeout(() => setOpening(false), 15000);
+    return () => window.clearTimeout(timer);
+  }, [opening, studyRoomId, teacherId, router]);
 
   return (
     <div className={wrapperClassName}>
@@ -93,6 +106,8 @@ export const BaseHeader = ({
             className={cn(
               'border-gray-5 bg-gray-12/40 font-label-normal absolute top-2 right-2 z-10 flex h-8 w-20 cursor-pointer items-center justify-center gap-2 rounded-[8px] border pt-1 pr-2.5 pb-1 pl-1.5 text-white'
             )}
+            data-testid="room-preview-button"
+            aria-busy={opening}
             onClick={(e) => {
               e.stopPropagation();
               onMoveToPreview();
@@ -104,7 +119,7 @@ export const BaseHeader = ({
               width={14}
               height={14}
             />
-            프리뷰
+            {opening ? '여는 중' : '프리뷰'}
           </button>
         )}
 

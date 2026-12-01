@@ -12,6 +12,8 @@ type RoomCardProps = {
   kindLabel?: string;
   /** 머리 카드 왼쪽 방 그림 주소. 없으면 안 그린다. */
   artSrc?: string;
+  /** 선생님 줄 아래 한 줄(녹화 강의 수·기간). 없으면 안 그린다. */
+  metaLine?: string;
   href?: string;
   selected?: boolean;
   variant?: 'office' | 'chip' | 'row';
@@ -27,6 +29,7 @@ export const RoomCard = ({
   lectureCount,
   kindLabel,
   artSrc,
+  metaLine,
   href,
   selected = false,
   variant = 'office',
@@ -76,6 +79,14 @@ export const RoomCard = ({
           <p className="font-body2-normal text-gray-9">{teacherName} 선생님</p>
         )}
       </div>
+      {metaLine && (
+        <p
+          data-testid="office-meta-line"
+          className="font-caption-normal text-gray-9 numeric-tabular"
+        >
+          {metaLine}
+        </p>
+      )}
       {stats.length > 0 && (
         <p className="font-caption-normal text-gray-9 numeric-tabular">
           {stats.join('  ·  ')}
@@ -97,7 +108,7 @@ export const RoomCard = ({
         <>
           <span
             data-testid="office-header-art"
-            className="border-line-line1 rounded-card size-24 flex flex-none items-center justify-center overflow-hidden border bg-white"
+            className="border-line-line1 rounded-card flex size-24 flex-none items-center justify-center overflow-hidden border bg-white"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

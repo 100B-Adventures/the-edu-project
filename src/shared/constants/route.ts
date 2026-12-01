@@ -54,6 +54,7 @@ const DASHBOARD = {
   TEACHER_EXAMS_FOR_ROOM: (studyRoomId: number) =>
     `/dashboard/teacher/exams?studyRoomId=${studyRoomId}`,
   STUDENT: '/dashboard/student',
+  STUDENT_ROOM: '/dashboard/student/room',
   STUDENT_RESULTS: '/dashboard/student/results',
   STUDENT_LOOK_BACK: '/dashboard/student/look-back',
   PARENT: '/dashboard/parent',
