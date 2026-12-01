@@ -48,7 +48,10 @@ const sanitizeCookieForLocalhost = (cookie: string) => {
   // 로컬 production 실행에서는 dev 백엔드 Domain 쿠키를 localhost에 저장할 수 없다.
   // Vercel Preview도 vercel.app 도메인이므로 백엔드 Domain과 불일치 → 제거 필요
   const isPreview = process.env.VERCEL_ENV === 'preview';
+  // 로컬 걷기·QA 서버만 켜는 명시 변수. 운영·Vercel 에는 없다(기본 꺼짐).
+  const forceLocal = process.env.BFF_STRIP_SECURE_FOR_LOCAL === '1';
   if (
+    !forceLocal &&
     !isLocalRuntime() &&
     !isPreview &&
     process.env.NODE_ENV === 'production'
@@ -57,7 +60,10 @@ const sanitizeCookieForLocalhost = (cookie: string) => {
   }
 
   let sanitized = cookie.replace(/Domain=[^;]+;?\s*/i, '');
-  if (isLocalRuntime() && process.env.NODE_ENV !== 'production') {
+  if (
+    forceLocal ||
+    (isLocalRuntime() && process.env.NODE_ENV !== 'production')
+  ) {
     sanitized = sanitized
       .replace(/;?\s*Secure/gi, '')
       .replace(/SameSite=None/gi, 'SameSite=Lax');
