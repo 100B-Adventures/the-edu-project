@@ -28,7 +28,7 @@ describe('오픈챌린지 문제 상세 응답 계약', () => {
   });
 
   it('번호 필드가 아예 없어도 null 이다(1번으로 만들지 않는다)', () => {
-    const { questionNumber: _omit, ...rest } = { ...base, questionNumber: 3 };
+    const rest: Partial<typeof base & { questionNumber: number }> = { ...base };
     expect(dto.detail.parse(rest).questionNumber).toBeNull();
   });
 
