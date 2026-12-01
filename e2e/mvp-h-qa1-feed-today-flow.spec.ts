@@ -79,9 +79,11 @@ for (const width of [1440, 390]) {
       const rows = list.getByTestId('today-task-row');
       await expect(rows.first()).toHaveAttribute('data-open', 'true');
       const reviewRow = rows.filter({ hasText: '오늘 다시 볼 문제' });
+      // 줄 머리를 누르면 접히고 다시 누르면 펴진다(한 줄만 펴지는 아코디언).
+      await reviewRow.locator('button').first().click();
+      await expect(reviewRow).toHaveAttribute('data-open', 'false');
       await reviewRow.locator('button').first().click();
       await expect(reviewRow).toHaveAttribute('data-open', 'true');
-      await expect(rows.first()).toHaveAttribute('data-open', 'false');
       await reviewRow.getByRole('link', { name: 'N회독 열기' }).click();
       await page.waitForURL(/\/dashboard\/student\/review/, {
         timeout: 60_000,
