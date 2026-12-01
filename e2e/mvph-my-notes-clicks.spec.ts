@@ -46,6 +46,12 @@ const stateOf = (page: Page) =>
       .join(','),
     dialogs: document.querySelectorAll('[role="dialog"]').length,
     focus: document.activeElement?.getAttribute('data-testid') ?? '',
+    belowInView: (() => {
+      const el = document.querySelector('[data-testid="notes-below"]');
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.top < innerHeight && r.bottom > 0;
+    })(),
   }));
 
 test.describe('mvp-h 내 노트 클릭 전수 (D-c)', () => {
@@ -73,7 +79,7 @@ test.describe('mvp-h 내 노트 클릭 전수 (D-c)', () => {
       expect(count, '클릭 대상이 하나도 안 보인다').toBeGreaterThan(0);
 
       const dead: string[] = [];
-      const cardDestinations: string[] = [];
+      const cardsOpened: string[] = [];
       for (let i = 0; i < count; i += 1) {
         await openNotes(page);
         const visible = page
@@ -94,15 +100,25 @@ test.describe('mvp-h 내 노트 클릭 전수 (D-c)', () => {
           (await target.getAttribute('aria-selected')) === 'true' ||
           (await target.getAttribute('aria-pressed')) === 'true';
         const isCard = /노트 열기|첫 노트 쓰기/.test(label);
+        const isWrite = label === '개념노트 쓰기';
         const before = await stateOf(page);
         await target.scrollIntoViewIfNeeded();
         await target.click({ timeout: 10_000 });
-        if (isCard) {
-          // 첫 방문은 개발 서버가 화면을 컴파일하느라 늦다. 늦는 것과 죽은 것을 가른다.
+        if (isCard || isWrite) {
+          // 단원 카드·헤더 쓰기: 아래 패널이 열리고 눈에 보이는 자리로 와야 산다(첫 방문은 컴파일로 늦다).
           await page
-            .waitForURL((u) => u.pathname !== before.url.split('?')[0], {
-              timeout: 20_000,
-            })
+            .waitForFunction(
+              () => {
+                const el = document.querySelector(
+                  '[data-testid="notes-below"]'
+                );
+                if (!el) return false;
+                const r = el.getBoundingClientRect();
+                return r.top < innerHeight && r.bottom > 0;
+              },
+              undefined,
+              { timeout: 20_000 }
+            )
             .catch(() => undefined);
         }
         await page.waitForTimeout(800);
@@ -113,21 +129,34 @@ test.describe('mvp-h 내 노트 클릭 전수 (D-c)', () => {
           after.aria !== before.aria ||
           after.dialogs !== before.dialogs ||
           after.focus !== before.focus;
-        // 단원 카드는 선택 표시만 바뀌는 것으로는 부족하고 URL 이 바뀌어야 산다.
-        if (disabled || (isCard ? !moved : !changed && !alreadyOn))
-          dead.push(`#${i} ${label}`);
-        if (moved && isCard) {
-          cardDestinations.push(after.url);
-          // 목적 화면이 실제로 열리고 오류가 아니다
-          await expect(page.getByTestId('note-viewer')).toBeVisible({
-            timeout: 30_000,
-          });
-        }
+        const alive =
+          isCard || isWrite
+            ? after.belowInView
+            : changed || alreadyOn;
+        if (disabled || !alive) dead.push(`#${i} ${label}`);
+        if (isCard) cardsOpened.push(label);
       }
       expect(dead, `죽은 클릭: ${dead.join(' | ')}`).toEqual([]);
-      for (const url of cardDestinations) {
-        expect(url).toMatch(/^\/dashboard\/student\/unit-notes\/\d+/);
-      }
+      expect(cardsOpened.length, '누른 단원 카드가 없다').toBeGreaterThan(0);
+
+      // 열린 단원 패널의 노트 링크는 실제 노트 화면으로 간다(시안 data-go=note.view).
+      await openNotes(page);
+      await page
+        .getByTestId('notes-page')
+        .getByRole('button', { name: /노트 열기$/ })
+        .first()
+        .click();
+      const pageLink = page
+        .getByTestId('notes-below')
+        .getByRole('link', { name: /쪽/ })
+        .first();
+      await pageLink.click({ timeout: 30_000 });
+      await page.waitForURL(/\/dashboard\/student\/unit-notes\/\d+/, {
+        timeout: 30_000,
+      });
+      await expect(page.getByTestId('note-viewer')).toBeVisible({
+        timeout: 30_000,
+      });
     });
   }
 });

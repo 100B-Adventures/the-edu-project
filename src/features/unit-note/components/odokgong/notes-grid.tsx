@@ -1,11 +1,9 @@
 'use client';
 
-import Link from 'next/link';
-
 import type { UnitNoteNode } from '@/entities/unit-note';
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { NoteCard } from '@/shared/components/note-card/note-card';
-import { PRIVATE } from '@/shared/constants';
+import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 
 import type { NoteView } from './notes-model';
@@ -13,6 +11,8 @@ import type { NoteView } from './notes-model';
 type NotesGridProps = {
   leaves: UnitNoteNode[];
   view: NoteView;
+  selectedNodeId: number | null;
+  onSelect: (nodeId: number) => void;
 };
 
 const cardProps = (leaf: UnitNoteNode) =>
@@ -34,6 +34,8 @@ const cardProps = (leaf: UnitNoteNode) =>
 export const NotesGrid = ({
   leaves,
   view,
+  selectedNodeId,
+  onSelect,
 }: NotesGridProps) => (
   <ul
     className={cn(
@@ -50,6 +52,8 @@ export const NotesGrid = ({
           className={cn(
             'relative',
             view === 'bundle' && filled && 'pr-1 pb-1',
+            selectedNodeId === leaf.nodeId &&
+              'rounded-card ring-orange-9 ring-2'
           )}
         >
           {view === 'bundle' && filled && (
@@ -64,20 +68,24 @@ export const NotesGrid = ({
               />
             </>
           )}
-          <Link
-            href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(leaf.nodeId)}
+          <Button
+            type="button"
+            variant="unstyled"
+            size="none"
+            onClick={() => onSelect(leaf.nodeId)}
+            aria-pressed={selectedNodeId === leaf.nodeId}
             aria-label={
               filled
                 ? `${leaf.displayName} 노트 열기`
                 : `${leaf.displayName} 첫 노트 쓰기`
             }
-            className="relative block w-full text-left"
+            className="relative block w-full border-0 text-left whitespace-normal"
           >
             <NoteCard
               {...cardProps(leaf)}
               density={view === 'book' ? 'row' : 'cover'}
             />
-          </Link>
+          </Button>
         </li>
       );
     })}

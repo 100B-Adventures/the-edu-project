@@ -28,32 +28,37 @@ const node = (pageCount: number): UnitNoteNode => ({
 describe('S10 개념노트 책장', () => {
   afterEach(() => cleanup());
 
-  it('S10-3 거절: 비어 있는 책등도 죽지 않고 단원 노트 화면(첫 노트 쓰기)으로 이어진다', async () => {
+  it('S10-3 거절: 비어 있는 책등도 첫 노트 작성 대상으로 선택된다', async () => {
+    const onSelect = vi.fn();
     const user = userEvent.setup();
     renderWithProviders(
       <NotesGrid
         leaves={[node(0)]}
         view="bundle"
+        selectedNodeId={null}
+        onSelect={onSelect}
       />
     );
 
-    const link = screen.getByRole('link', { name: '지수 첫 노트 쓰기' });
-    expect(link).toHaveAttribute('href', '/dashboard/student/unit-notes/12');
-    await user.click(link);
+    await user.click(screen.getByRole('button', { name: '지수 첫 노트 쓰기' }));
+
+    expect(onSelect).toHaveBeenCalledWith(12);
   });
 
-  it('S10-4 정상: 노트가 있는 책등은 단원 노트 보기로 가는 링크다', async () => {
+  it('S10-4 정상: 노트가 있는 책등도 같은 단원 아래 내용을 연다', async () => {
+    const onSelect = vi.fn();
+    const user = userEvent.setup();
     renderWithProviders(
       <NotesGrid
         leaves={[node(2)]}
-        view="book"
+        view="bundle"
+        selectedNodeId={null}
+        onSelect={onSelect}
       />
     );
 
-    expect(screen.getByRole('link', { name: '지수 노트 열기' })).toHaveAttribute(
-      'href',
-      '/dashboard/student/unit-notes/12'
-    );
-    expect(screen.queryByRole('button')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '지수 노트 열기' }));
+
+    expect(onSelect).toHaveBeenCalledWith(12);
   });
 });

@@ -20,7 +20,6 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
-import { UnitNotesBelow } from './unit-notes-below';
 
 type NoteViewerProps = {
   nodeId: number;
@@ -290,11 +289,6 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
           </div>
         )}
       </ScreenState>
-      {studentId === undefined && (
-        <div className="mt-6">
-          <UnitNotesBelow nodeId={nodeId} />
-        </div>
-      )}
     </div>
   );
 };

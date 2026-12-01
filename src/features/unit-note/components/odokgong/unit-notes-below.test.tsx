@@ -104,3 +104,28 @@ describe('S10 선택한 단원 첫 노트 작성', () => {
     );
   });
 });
+
+describe('D-c 개념노트 추가 칸', () => {
+  it('T-BELOW-ADD-1 개념노트 추가를 누르면 onWrite 가 불린다', async () => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    const onWrite = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <UnitNotesBelow
+        nodeId={12}
+        onWrite={onWrite}
+      />
+    );
+    await user.click(
+      await screen.findByRole('button', { name: '개념노트 추가' })
+    );
+    expect(onWrite).toHaveBeenCalledTimes(1);
+  });
+
+  it('T-BELOW-ADD-2 거절: onWrite 가 없으면 개념노트 추가 칸을 그리지 않는다', async () => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    renderWithProviders(<UnitNotesBelow nodeId={12} />);
+    await screen.findByTestId('unit-note-editor-props');
+    expect(screen.queryByRole('button', { name: '개념노트 추가' })).toBeNull();
+  });
+});

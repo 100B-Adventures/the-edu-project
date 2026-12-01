@@ -1,16 +1,18 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
 import { SearchInput } from '@/shared/components/ui';
+import { Button } from '@/shared/components/ui/button';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useStoredChoice } from '@/shared/lib/use-stored-choice';
 
 import { NotesGrid } from './notes-grid';
+import { UnitNotesBelow } from './unit-notes-below';
 import {
   NOTE_SORTS,
   NOTE_VIEWS,
@@ -50,6 +52,10 @@ export const NotesPage = () => {
   const [subject, setSubject] = useState<string>('ALL');
   const [query, setQuery] = useState('');
   const resultsRef = useRef<HTMLDivElement>(null);
+  const belowRef = useRef<HTMLDivElement>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null);
+  /** 헤더 '개념노트 쓰기'를 누를 때마다 올라가 아래 패널이 쓰기 칸으로 간다. */
+  const [writeSignal, setWriteSignal] = useState(0);
 
   const nodes = useMemo(
     () => libraryQuery.data?.nodes ?? [],
@@ -62,6 +68,12 @@ export const NotesPage = () => {
     );
     return sortLeaves(filterByQuery(inSubject, query), sort);
   }, [nodes, subject, query, sort]);
+  // 단원을 누르면 아래 패널이 문서 아래쪽에 생긴다. 보이는 곳으로 끌고 와야 눌렀다는 반응이 보인다.
+  useEffect(() => {
+    if (selectedNodeId === null) return;
+    belowRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    belowRef.current?.focus({ preventScroll: true });
+  }, [selectedNodeId]);
   const hasAnyNote = nodes.some((node) => node.pageCount > 0);
 
   return (
@@ -69,7 +81,22 @@ export const NotesPage = () => {
       className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col"
       data-testid="notes-page"
     >
-      <PageTitle>내 노트</PageTitle>
+      <div className="gap-content-gap flex items-center justify-between">
+        <PageTitle>내 노트</PageTitle>
+        <Button
+          variant="ghost"
+          aria-label="개념노트 쓰기"
+          disabled={leaves.length === 0}
+          onClick={() => {
+            // 고른 단원이 없으면 가장 위 단원에서 시작한다. 쓰기 칸은 아래 패널에 있다.
+            if (selectedNodeId === null && leaves[0])
+              setSelectedNodeId(leaves[0].nodeId);
+            setWriteSignal((n) => n + 1);
+          }}
+        >
+          개념노트 쓰기
+        </Button>
+      </div>
       <ScreenState
         status={
           libraryQuery.isError
@@ -139,8 +166,25 @@ export const NotesPage = () => {
           <NotesGrid
             leaves={leaves}
             view={view}
+            selectedNodeId={selectedNodeId}
+            onSelect={setSelectedNodeId}
           />
         </div>
+        {selectedNodeId !== null && (
+          <div
+            ref={belowRef}
+            tabIndex={-1}
+            data-testid="notes-below"
+            className="outline-none"
+          >
+            <UnitNotesBelow
+              key={selectedNodeId}
+              nodeId={selectedNodeId}
+              writeSignal={writeSignal}
+              onWrite={() => setWriteSignal((n) => n + 1)}
+            />
+          </div>
+        )}
       </ScreenState>
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -15,6 +15,7 @@ import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note
 import { NoteCard } from '@/shared/components/note-card/note-card';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Select } from '@/shared/components/ui';
+import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { useQuery } from '@tanstack/react-query';
 
@@ -90,7 +91,18 @@ const UnitNoteVersionCaller = ({
 };
 
 /** 고른 단원 아래에 그 단원의 개념노트와 풀이노트를 같이 보인다(AC-68a). */
-export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
+export const UnitNotesBelow = ({
+  nodeId,
+  writeSignal = 0,
+  onWrite,
+}: {
+  nodeId: number;
+  /** 값이 오르면 쓰기 칸으로 스크롤한다(헤더 '개념노트 쓰기'). */
+  writeSignal?: number;
+  /** 있으면 '개념노트 추가' 칸을 그린다(시안 notes.html 개념노트 칸 끝). */
+  onWrite?: () => void;
+}) => {
+  const writeRef = useRef<HTMLDivElement>(null);
   const detailQuery = useUnitNoteDetailQuery(nodeId);
   const solutionsQuery = useQuery({
     queryKey: solutionNoteKeys.byNode(nodeId),
@@ -99,6 +111,11 @@ export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
   const pages = detailQuery.data?.detail?.pages ?? [];
   const solutions = solutionsQuery.data?.items ?? [];
   const node = detailQuery.data?.nodes.find((item) => item.nodeId === nodeId);
+  const ready = Boolean(node);
+  useEffect(() => {
+    if (writeSignal > 0 && ready)
+      writeRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [writeSignal, ready]);
 
   return (
     <section
@@ -153,6 +170,14 @@ export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
             </li>
           ))}
         </ul>
+        {onWrite && (
+          <Button
+            variant="ghost"
+            onClick={onWrite}
+          >
+            개념노트 추가
+          </Button>
+        )}
         <h2 className="font-body2-heading text-text-main">
           풀이노트 {solutions.length}
         </h2>
@@ -177,11 +202,16 @@ export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
           ))}
         </ul>
         {node && (
-          <UnitNoteEditor
-            nodeId={nodeId}
-            displayName={node.displayName}
-            nextPageNumber={pages.length + 1}
-          />
+          <div
+            ref={writeRef}
+            data-testid="note-write-anchor"
+          >
+            <UnitNoteEditor
+              nodeId={nodeId}
+              displayName={node.displayName}
+              nextPageNumber={pages.length + 1}
+            />
+          </div>
         )}
       </ScreenState>
     </section>

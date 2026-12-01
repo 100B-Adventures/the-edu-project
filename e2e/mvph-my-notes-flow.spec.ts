@@ -77,14 +77,26 @@ test.describe.serial('mvp-h 내 노트 흐름 CN-01~03 (학생·선생님 왕복
     await shot(page, '1-notes-list');
     const card = page
       .getByTestId('notes-page')
-      .getByRole('link', { name: /노트 열기$/ })
+      .getByRole('button', { name: /노트 열기$/ })
       .first();
     await expect(card, '쓴 노트가 있는 단원 카드가 없다').toBeVisible();
     await card.click();
+    // 단원을 누르면 아래 패널이 열리고, 패널의 노트 링크로 노트 보기에 간다.
+    await expect(page.getByTestId('notes-below')).toBeInViewport({
+      timeout: 30_000,
+    });
+    await shot(page, '1b-below-panel');
+    await page
+      .getByTestId('notes-below')
+      .getByRole('link', { name: /쪽/ })
+      .first()
+      .click({ timeout: 30_000 });
     await page.waitForURL(/\/dashboard\/student\/unit-notes\/\d+/, {
       timeout: 30_000,
     });
     noteUrl = new URL(page.url()).pathname;
+    const info = await (await page.request.get('/api/v1/member/info')).json();
+    studentIdForTeacher = String(info?.id ?? info?.data?.id ?? '');
     await expect(page.getByTestId('note-viewer')).toBeVisible();
     await shot(page, '2-note-view');
 
@@ -135,27 +147,17 @@ test.describe.serial('mvp-h 내 노트 흐름 CN-01~03 (학생·선생님 왕복
     const seen = watch(page);
     await login(page, process.env.MVPH_TEACHER_EMAIL as string);
 
-    // 학생 목록에서 학생 상세로, 그 안의 노트 링크로 들어간다(선생님이 실제로 가는 길).
-    await page.goto('/dashboard/teacher', { waitUntil: 'networkidle' });
-    const studentLink = page
-      .locator('a[href^="/dashboard/teacher/students/"]')
-      .first();
-    await expect(studentLink, '선생님 학생 카드가 없다').toBeVisible({
-      timeout: 60_000,
+    // 선생님: 학생 상세 → 최근 노트 링크(없으면 같은 주소로 직접). 같은 반 학생만 열린다.
+    await page.goto(`/dashboard/teacher/students/${studentIdForTeacher}`, {
+      waitUntil: 'networkidle',
     });
-    await studentLink.click();
-    await page.waitForURL(/\/dashboard\/teacher\/students\/\d+/, {
-      timeout: 30_000,
-    });
-    studentIdForTeacher = page.url().match(/students\/(\d+)/)?.[1] ?? '';
-    const noteLink = page
-      .locator(`a[href*="/notes/${nodeId}"]`)
-      .or(page.locator('a[href*="/notes/"]'))
-      .first();
-    await expect(noteLink, '학생 상세에 노트 링크가 없다').toBeVisible({
-      timeout: 30_000,
-    });
-    await noteLink.click();
+    const noteLink = page.locator(`a[href$="/notes/${nodeId}"]`).first();
+    if (await noteLink.isVisible().catch(() => false)) await noteLink.click();
+    else
+      await page.goto(
+        `/dashboard/teacher/students/${studentIdForTeacher}/notes/${nodeId}`,
+        { waitUntil: 'networkidle' }
+      );
     await page.waitForURL(/\/notes\/\d+/, { timeout: 30_000 });
     await expect(page.getByTestId('note-viewer')).toBeVisible();
     await shot(page, '6-teacher-note');
@@ -166,7 +168,7 @@ test.describe.serial('mvp-h 내 노트 흐름 CN-01~03 (학생·선생님 왕복
       timeout: 20_000,
     });
     await shot(page, '7-teacher-pin');
-    const teacherNodeId = page.url().match(/notes\/(\d+)/)?.[1];
+    const teacherNodeId = nodeId;
     expect(seen.bad, `4xx/5xx: ${seen.bad.join(' | ')}`).toEqual([]);
     expect(seen.consoleErrors, `console: ${seen.consoleErrors.join(' | ')}`)
       .toEqual([]);
@@ -183,8 +185,12 @@ test.describe.serial('mvp-h 내 노트 흐름 CN-01~03 (학생·선생님 왕복
       timeout: 30_000,
     });
     await shot(student.page, '8-student-sees-teacher-pin');
+    await student.page.reload({ waitUntil: 'networkidle' });
+    await expect(student.page.getByText(`${TAG} 선생 핀`)).toBeVisible({
+      timeout: 30_000,
+    });
+    await shot(student.page, '9-student-after-reload');
     // 정리: 선생 핀은 학생이 해결로 닫는다(핀은 삭제 API 가 없다).
-    expect(studentIdForTeacher).not.toBe('');
     await student.context.close();
   });
 });

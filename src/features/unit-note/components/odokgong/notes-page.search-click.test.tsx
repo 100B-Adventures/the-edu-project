@@ -58,24 +58,52 @@ vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
   }),
 }));
 
+vi.mock('./unit-notes-below', () => ({
+  UnitNotesBelow: ({
+    nodeId,
+    writeSignal,
+  }: {
+    nodeId: number;
+    writeSignal: number;
+  }) => (
+    <div data-testid="below-stub">
+      {nodeId}:{writeSignal}
+    </div>
+  ),
+}));
+
+const renderPage = () =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NotesPage />
+    </QueryClientProvider>
+  );
+
 describe('NotesPage 클릭 대상(D-c)', () => {
-  it('T-NOTE-CLICK-1 검색 버튼을 누르면 결과 영역으로 초점이 옮겨 가고 단원 카드는 링크다', async () => {
+  it('T-NOTE-CLICK-1 검색 버튼을 누르면 결과 영역으로 초점이 옮겨 간다', async () => {
     const user = userEvent.setup();
     Element.prototype.scrollIntoView = vi.fn();
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <NotesPage />
-      </QueryClientProvider>
-    );
-
+    renderPage();
     await user.click(screen.getByRole('button', { name: '검색' }));
-
     expect(screen.getByTestId('notes-results')).toHaveFocus();
-    for (const link of screen.getAllByRole('link')) {
-      expect(link.getAttribute('href')).toMatch(
-        /^\/dashboard\/student\/unit-notes\/\d+$/
-      );
-    }
-    expect(screen.getAllByRole('link').length).toBeGreaterThan(0);
+  });
+
+  it('T-NOTE-CLICK-2 단원 카드를 누르면 아래 패널이 열리고 그 패널로 스크롤·초점이 간다', async () => {
+    const user = userEvent.setup();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    renderPage();
+    await user.click(screen.getByRole('button', { name: /노트 열기$/ }));
+    expect(screen.getByTestId('below-stub')).toBeInTheDocument();
+    expect(scroll).toHaveBeenCalled();
+    expect(screen.getByTestId('notes-below')).toHaveFocus();
+  });
+
+  it('T-NOTE-CLICK-3 헤더 개념노트 쓰기는 고른 단원이 없어도 첫 단원을 열고 쓰기 신호를 올린다', async () => {
+    const user = userEvent.setup();
+    Element.prototype.scrollIntoView = vi.fn();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: '개념노트 쓰기' }));
+    expect(screen.getByTestId('below-stub').textContent).toMatch(/:1$/);
   });
 });
