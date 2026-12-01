@@ -40,3 +40,8 @@ node ~/.claude/harness/bin/local-flow-walk.mjs "$REPO" "$LOGDIR/s12-flow.json" -
 echo "걷기 EXIT=$? 로그=$LOGDIR/walk.log"
 python3 -I ~/.claude/harness/bin/local-done-check.py "$REPO" S12 --json > "$LOGDIR/done-check.json" 2>&1
 echo "local-done-check S12 EXIT=$? 로그=$LOGDIR/done-check.json"
+python3 -I scripts/local-flow-s12.py "http://localhost:$PORT" "$LOGDIR/s12m-flow.json" 390 S12m
+node ~/.claude/harness/bin/local-flow-walk.mjs "$REPO" "$LOGDIR/s12m-flow.json" --pw "$PWD/node_modules/playwright" > "$LOGDIR/walk390.log" 2>&1
+echo "걷기(390) EXIT=$? 로그=$LOGDIR/walk390.log"
+python3 -I ~/.claude/harness/bin/local-done-check.py "$REPO" S12m --json > "$LOGDIR/done-check390.json" 2>&1
+echo "local-done-check S12m EXIT=$? 로그=$LOGDIR/done-check390.json"

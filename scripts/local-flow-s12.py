@@ -118,4 +118,6 @@ for _flow in flows:
     for _step in _flow["steps"]:
         if _step.get("screen") == "t-room.html":
             _step["sections_excluded"] = EXCLUDED_ROOM
-json.dump({"slice": "S12", "base_url": base, "prototype": "/mnt/hdd/d-edu/docs/design/prototypes/mvp-h-오독공-앱화면-v3.25.0-claude-opus-20261122-1713/screens", "viewport": {"width": 1440, "height": 900}, "goto_timeout_ms": 60000, "warmup": ["/", "/login", f"{R}/lesson"], "flows": flows}, open(out, "w"), ensure_ascii=False, indent=1)
+_W = int(sys.argv[3]) if len(sys.argv) > 3 else 1440
+_SLICE = sys.argv[4] if len(sys.argv) > 4 else "S12"
+json.dump({"slice": _SLICE, "base_url": base, "prototype": "/mnt/hdd/d-edu/docs/design/prototypes/mvp-h-오독공-앱화면-v3.25.0-claude-opus-20261122-1713/screens", "viewport": {"width": _W, "height": 900 if _W > 600 else 844}, "goto_timeout_ms": 60000, "warmup": ["/", "/login", f"{R}/lesson"], "flows": flows}, open(out, "w"), ensure_ascii=False, indent=1)
