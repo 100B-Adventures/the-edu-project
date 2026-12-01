@@ -1,5 +1,7 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import Link from 'next/link';
 
 import { cn } from '@/shared/lib';
@@ -8,6 +10,8 @@ export type SegmentedTabItem = {
   id: string;
   label: string;
   badge?: number;
+  /** 글자 앞 아이콘(교무실 탭: 시안 t-room 의 탭 아이콘). */
+  icon?: ReactNode;
   /** 있으면 상태가 아니라 주소로 가르는 링크 탭(교무실 탭). */
   href?: string;
 };
@@ -57,6 +61,7 @@ export const SegmentedTabs = ({
       const active = tab.id === value;
       const content = (
         <>
+          {tab.icon}
           {tab.label}
           {tab.badge ? (
             <span className="font-caption-heading numeric-tabular">

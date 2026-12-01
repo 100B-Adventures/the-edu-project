@@ -1,0 +1,141 @@
+import { LectureList } from '@/features/study-rooms/components/office/lecture-list';
+import {
+  formatDuration,
+  progressPercent,
+} from '@/features/study-rooms/components/office/lecture-list-model';
+import { RoomPreviewButton } from '@/features/study-rooms/components/office/room-preview-button';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  memberId: 5 as number | undefined,
+}));
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock('next/link', () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+  }) => (
+    <a
+      href={href}
+      {...rest}
+    >
+      {children}
+    </a>
+  ),
+}));
+vi.mock('@/store', () => ({
+  useMemberStore: (selector: (s: { member: { id?: number } }) => unknown) =>
+    selector({ member: { id: mocks.memberId } }),
+}));
+
+const lectures = [
+  {
+    lessonId: 1,
+    courseId: 7,
+    orderNo: 1,
+    title: '다항식의 연산',
+    durationSec: 2538,
+    thumbnailUrl: '/t/1.jpg',
+    progressStatus: 'COMPLETED',
+  },
+  {
+    lessonId: 2,
+    courseId: 7,
+    orderNo: 2,
+    title: '항등식',
+    durationSec: null,
+    thumbnailUrl: null,
+    progressStatus: 'IN_PROGRESS',
+  },
+  {
+    lessonId: 3,
+    courseId: 7,
+    orderNo: 3,
+    title: '나머지정리',
+    durationSec: 600,
+    thumbnailUrl: null,
+    progressStatus: 'NOT_STARTED',
+  },
+];
+
+describe('교무실 강의 목록 (시안 t-room .lec)', () => {
+  beforeEach(() => mocks.push.mockReset());
+
+  it('L-1 강의마다 줄이 생기고 길이 알약과 강좌 수강 화면 링크가 있다', () => {
+    render(
+      <LectureList
+        lectures={lectures}
+        showProgress
+      />
+    );
+    const rows = screen.getAllByTestId('lecture-row');
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveAttribute('href', '/courses/7/learn');
+    expect(rows[0]).toHaveTextContent('1강 다항식의 연산');
+    expect(rows[0]).toHaveTextContent('42:18');
+  });
+
+  it('L-2 학생은 다 봤어요·보는 중·아직 안 봤어요 상태를 본다', () => {
+    render(
+      <LectureList
+        lectures={lectures}
+        showProgress
+      />
+    );
+    expect(screen.getByText('다 봤어요')).toBeInTheDocument();
+    expect(screen.getByText('보는 중')).toBeInTheDocument();
+    expect(screen.getByText('아직 안 봤어요')).toBeInTheDocument();
+  });
+
+  it('L-3 선생님은 시청 상태를 보지 않는다(거절해야 하는 입력: showProgress=false)', () => {
+    render(
+      <LectureList
+        lectures={lectures}
+        showProgress={false}
+      />
+    );
+    expect(screen.queryByText('다 봤어요')).toBeNull();
+  });
+
+  it('L-4 진행 칸 수와 길이 표기 경계값', () => {
+    expect(progressPercent('COMPLETED')).toBe(100);
+    expect(progressPercent('IN_PROGRESS')).toBe(50);
+    expect(progressPercent('NOT_STARTED')).toBe(0);
+    expect(formatDuration(null)).toBe('');
+    expect(formatDuration(0)).toBe('');
+    expect(formatDuration(65)).toBe('1:05');
+  });
+});
+
+describe('교무실 프리뷰 버튼(옛 방 머리와 함께 사라졌던 기능)', () => {
+  beforeEach(() => {
+    mocks.push.mockReset();
+    mocks.memberId = 5;
+  });
+
+  it('P-1 누르면 즉시 여는 중으로 바뀌고 프리뷰 주소로 이동한다', () => {
+    render(<RoomPreviewButton studyRoomId={759} />);
+    fireEvent.click(screen.getByTestId('room-preview-button'));
+    expect(mocks.push).toHaveBeenCalledWith('/study-room-preview/759/5');
+    expect(screen.getByTestId('room-preview-button')).toHaveTextContent(
+      '여는 중'
+    );
+  });
+
+  it('P-2 내 정보가 아직 없으면 눌린 표시만 하고 이동하지 않는다', () => {
+    mocks.memberId = undefined;
+    render(<RoomPreviewButton studyRoomId={759} />);
+    fireEvent.click(screen.getByTestId('room-preview-button'));
+    expect(screen.getByTestId('room-preview-button')).toHaveTextContent(
+      '여는 중'
+    );
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+});

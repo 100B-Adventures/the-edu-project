@@ -109,4 +109,13 @@ flows = [
         ]),
     },
 ]
+# 시안에 있으나 FDD 결정표가 3.0 에서 만들지 않기로 한 구획(OD-H28·D-134, AC-67e·f). 그 외는 빼지 않는다.
+EXCLUDED_ROOM = [
+    {"name": "질문 올리기", "reason": "FDD v3.0.9 OD-H28·D-134: 질문 30P 지출 UI 는 3.0 에서 만들지 않는다(포인트에 질문 지출 항목 없음)"},
+    {"name": "방이 자라요", "reason": "FDD v3.0.9 OD-H28·D-134·AC-67f: 방 꾸밈 규칙 근거 없음, 노트 수만 보인다"},
+]
+for _flow in flows:
+    for _step in _flow["steps"]:
+        if _step.get("screen") == "t-room.html":
+            _step["sections_excluded"] = EXCLUDED_ROOM
 json.dump({"slice": "S12", "base_url": base, "prototype": "/mnt/hdd/d-edu/docs/design/prototypes/mvp-h-오독공-앱화면-v3.25.0-claude-opus-20261122-1713/screens", "viewport": {"width": 1440, "height": 900}, "goto_timeout_ms": 60000, "warmup": ["/", "/login", f"{R}/lesson"], "flows": flows}, open(out, "w"), ensure_ascii=False, indent=1)

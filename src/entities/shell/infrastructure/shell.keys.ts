@@ -7,6 +7,8 @@ export const shellKeys = {
   todayReceived: () => [...shellKeys.all, 'today-received'] as const,
   todayTasks: () => [...shellKeys.all, 'today-tasks'] as const,
   office: (roomId: number) => [...shellKeys.all, 'office', roomId] as const,
+  lectures: (roomId: number) =>
+    [...shellKeys.all, 'lectures', roomId] as const,
   notices: (role: 'student' | 'teacher', roomId: number) =>
     [...shellKeys.all, 'notices', role, roomId] as const,
   overview: (studentId: number, roomId?: number) =>

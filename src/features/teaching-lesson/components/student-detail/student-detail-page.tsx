@@ -51,7 +51,12 @@ const Activity14d = ({ days }: { days: StudentOverview['activity14d'] }) => {
       aria-label="최근 2주"
       className="border-line-line1 rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
     >
-      <h2 className="font-body2-heading text-text-main">최근 2주</h2>
+      <h2 className="font-body2-heading text-text-main">
+        최근 2주 활동{' '}
+        <small className="font-caption-normal text-gray-9">
+          하루 공부 시간(분)
+        </small>
+      </h2>
       <ol className="gap-inline-gap-xs flex h-24 items-end">
         {days.map((day) => {
           const height = Math.round((day.studyMinutes / max) * 100);
@@ -134,7 +139,12 @@ const RecentNotes = ({
       aria-label="최근 노트"
       className="gap-content-gap flex flex-col"
     >
-      <h2 className="font-body2-heading text-text-main">최근 노트</h2>
+      <h2 className="font-body2-heading text-text-main">
+        최근 노트{' '}
+        <small className="font-caption-normal text-gray-9">
+          누르면 핀 꽂기 · 피드백에 붙이기
+        </small>
+      </h2>
       <ul className="gap-row-gap flex flex-col">
         {notes.map((note) => {
           const attachment: Attachment = {

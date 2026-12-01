@@ -8,6 +8,7 @@ export type ResumeItem = NonNullable<ResumeResponse['item']>;
 export type GrowthPeriods = z.infer<typeof dto.periods>;
 export type PeriodBlock = GrowthPeriods['week'];
 export type OfficeSummary = z.infer<typeof dto.officeSummary>;
+export type RoomLecture = z.infer<typeof dto.lectureList>['lectures'][number];
 export type Notice = z.infer<typeof dto.notice>;
 export type NoticePayload = z.infer<typeof payload.notice>;
 export type ShellMessage = z.infer<typeof dto.messageList>['items'][number];

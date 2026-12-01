@@ -16,6 +16,7 @@ import {
   useSearchParams,
 } from 'next/navigation';
 
+import { useRoomLecturesQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { StudyNotesList } from '@/features/study-notes/components/list';
 import { StudyNoteSearchFilterBar } from '@/features/study-notes/components/search-filter-bar';
 import { StudyNoteGroupContext } from '@/features/study-notes/contexts/study-note-group.context';
@@ -31,6 +32,7 @@ import {
   StudyNoteSortKey,
 } from '@/features/study-notes/model';
 import { StudyRoomDetailLayout } from '@/features/study-rooms/components/common/layout';
+import { LectureList } from '@/features/study-rooms/components/office/lecture-list';
 import { MiniSpinner } from '@/shared/components/loading';
 import { useRole } from '@/shared/hooks/use-role';
 
@@ -55,6 +57,9 @@ export default function StudyNotePage() {
   const { role } = useRole();
   const { id } = useParams();
   const studyRoomId = Number(id);
+
+  const lecturesQuery = useRoomLecturesQuery(studyRoomId);
+  const lectures = lecturesQuery.data ?? [];
 
   const pageable: StudyNoteGroupPageable = {
     page: currentPage - 1,
@@ -159,7 +164,19 @@ export default function StudyNotePage() {
     return <MiniSpinner />;
   }
 
-  return (
+  const noteCount = currentQuery.data?.content.length ?? 0;
+  // 방에 연결된 강좌의 강의가 있으면 강의 탭 본문은 강의 목록이다(시안 t-room 강의 카드).
+  // 수업노트가 하나도 없으면 빈 수업노트 안내와 검색줄은 그리지 않는다.
+  if (lectures.length > 0 && !currentQuery.isPending && noteCount === 0) {
+    return (
+      <LectureList
+        lectures={lectures}
+        showProgress={role === 'ROLE_STUDENT'}
+      />
+    );
+  }
+
+  const notesBlock = (
     <StudyRoomDetailLayout
       filter={
         <StudyNoteSearchFilterBar
@@ -184,5 +201,16 @@ export default function StudyNotePage() {
         canManage={role === 'ROLE_TEACHER'}
       />
     </StudyRoomDetailLayout>
+  );
+
+  if (lectures.length === 0) return notesBlock;
+  return (
+    <div className="gap-block-gap flex flex-col">
+      <LectureList
+        lectures={lectures}
+        showProgress={role === 'ROLE_STUDENT'}
+      />
+      {notesBlock}
+    </div>
   );
 }
