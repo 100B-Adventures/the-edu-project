@@ -28,6 +28,7 @@ import {
   usePadControls,
 } from '@/shared/components/drawing';
 import { BackButton, Button } from '@/shared/components/ui';
+import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import {
   Camera,
@@ -644,7 +645,7 @@ export const SolveEditLayout = ({
         extraPanels={extraPanels}
         titleSlot={
           <div className="gap-inline-gap flex items-center">
-            <BackButton />
+            <BackButton homeHref={PRIVATE.DASHBOARD.STUDENT} />
             <h1 className="font-headline2-heading text-text-main">문제 풀이</h1>
           </div>
         }

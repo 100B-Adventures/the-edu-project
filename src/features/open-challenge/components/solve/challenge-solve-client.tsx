@@ -163,6 +163,7 @@ export const ChallengeSolveClient = ({
     data: challenge,
     isLoading: isChallengeLoading,
     isError: isChallengeError,
+    refetch: refetchChallenge,
   } = useOpenChallengeDetailQuery(challengeId);
   const { data: coachOpening } = useCoachOpeningQuery(challengeId);
   const { data: invitePreview } = usePublicInvitePreviewQuery(inviteToken, {
@@ -523,6 +524,15 @@ export const ChallengeSolveClient = ({
         <p className="text-gray-8 text-sm">
           링크가 잘못됐거나 삭제된 문제일 수 있어요.
         </p>
+        {isChallengeError && (
+          <Button
+            type="button"
+            data-testid="solve-reload"
+            onClick={() => void refetchChallenge()}
+          >
+            다시 불러오기
+          </Button>
+        )}
         <Button
           type="button"
           variant="outlined"

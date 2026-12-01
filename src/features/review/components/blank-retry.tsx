@@ -17,6 +17,7 @@ import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { Skeleton } from '@/shared/components/loading';
 import {
+  BackButton,
   Button,
   EmptyState,
   Input,
@@ -279,9 +280,12 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
 
   return (
     <div className="max-w-page-max gap-section-gap p-card-pad mx-auto flex w-full flex-col pb-32">
-      <h1 className="font-headline1-heading text-text-main">
-        백지에 다시 풀기
-      </h1>
+      <header className="flex items-center gap-3">
+        <BackButton homeHref={PRIVATE.DASHBOARD.STUDENT} />
+        <h1 className="font-headline1-heading text-text-main">
+          백지에 다시 풀기
+        </h1>
+      </header>
       <EditShell
         challengeId={challengeId ?? undefined}
         rail={{ screen: 'blank' }}

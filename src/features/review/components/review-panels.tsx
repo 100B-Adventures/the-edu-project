@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 
 import {
   type ReviewCard as ReviewCardData,
@@ -11,6 +12,7 @@ import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { Skeleton } from '@/shared/components/loading';
 import { Button, EmptyState } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
+import { PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
 import { useReviewCardsQuery } from '../hooks/use-review';
@@ -117,7 +119,7 @@ export const QuestSection = ({
     </div>
     {quest.items.length === 0 ? (
       <p className="font-body2-normal text-text-sub1">
-        오늘 퀘스트가 비었어요.
+        퀘스트는 첫 문제를 풀면 열려요.
       </p>
     ) : (
       <ul className="tablet:gap-3 grid grid-cols-3 gap-2">
@@ -368,7 +370,22 @@ export const CardGrid = ({
           }
         />
       ) : items.length === 0 ? (
-        <EmptyState title="여기에 맞는 문제가 없어요" />
+        <EmptyState
+          title="여기에 맞는 문제가 없어요"
+          action={
+            <Button
+              asChild
+              variant="outlined"
+            >
+              <Link
+                href={PUBLIC.OPEN_CHALLENGE.LIST}
+                data-testid="review-empty-practice"
+              >
+                유형 연습 하러 가기
+              </Link>
+            </Button>
+          }
+        />
       ) : (
         <div className="grid gap-4 lg:grid-cols-3">
           {items.map((card) => (

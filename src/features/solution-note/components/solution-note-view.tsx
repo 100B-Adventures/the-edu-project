@@ -446,7 +446,10 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   return (
     <div className="max-w-page-max gap-section-gap p-card-pad mx-auto flex w-full flex-col pb-48 lg:pb-32">
       <header className="flex flex-wrap items-center gap-3">
-        <BackButton className="min-h-11" />
+        <BackButton
+          className="min-h-11"
+          homeHref={PRIVATE.DASHBOARD.STUDENT}
+        />
         <h1 className="font-headline1-heading text-text-main">풀이노트</h1>
         <span className="font-label-normal text-text-sub1">
           {formatSubmittedAt(detail.versions[0]?.createdAt)}
