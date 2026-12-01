@@ -10,6 +10,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Textarea } from '@/shared/components/ui/textarea';
 
 import { useLevelTestFlow } from '../hooks/use-level-test-flow';
+import { checkoutHref, useSalesOffers } from '../hooks/use-sales-offers';
 import { deriveLevelStep } from '../model/level-steps';
 import type { LevelAnswerDraft } from '../model/types';
 import { LevelProblemCard } from './level-problem-card';
@@ -36,6 +37,8 @@ export const LevelTestPage = () => {
   const [goal, setGoal] = useState('');
   const [worry, setWorry] = useState('');
   const [shared, setShared] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const offers = useSalesOffers();
 
   useEffect(() => {
     if (flow.session) setPhase('answers');
@@ -74,6 +77,7 @@ export const LevelTestPage = () => {
     submitting: flow.busy && flow.problems.length === 3,
     resultStatus: flow.result ? flow.result.status : null,
     shared,
+    applying,
   });
 
   const start = () =>
@@ -123,6 +127,50 @@ export const LevelTestPage = () => {
         >
           새 레벨 테스트 시작
         </Button>
+      </LevelFrame>
+    );
+  }
+
+  if (flow.result && applying) {
+    const program = offers.data?.program ?? null;
+    return (
+      <LevelFrame
+        step={step}
+        eyebrow="신청·결제"
+        title="함께 58일 가 봐요"
+        description="결과를 확인했다면 58일 프로그램을 시작할 수 있어요."
+      >
+        <Card data-testid="level-apply-box">
+          <Card.Header>
+            <div>
+              <Card.Title>58일 프로그램</Card.Title>
+              <Card.Description>
+                {program ? `${program.price.toLocaleString('ko-KR')}원 · ` : ''}
+                한 번 결제 · 결제는 다음 화면에서 한 번 더 확인해요
+              </Card.Description>
+            </div>
+          </Card.Header>
+          <Card.Footer className="gap-content-gap flex flex-wrap">
+            <Button
+              asChild
+              size="cta"
+            >
+              <Link href={program ? checkoutHref(program) : '/courses'}>
+                결제하고 시작하기
+              </Link>
+            </Button>
+            <Button
+              variant="outlined"
+              size="cta"
+              onClick={() => setApplying(false)}
+            >
+              결과로
+            </Button>
+          </Card.Footer>
+        </Card>
+        <p className="font-caption-normal text-gray-9">
+          생각이 바뀌면 결제하지 않아도 돼요.
+        </p>
       </LevelFrame>
     );
   }
@@ -222,9 +270,7 @@ export const LevelTestPage = () => {
           >
             {shared ? '공유 링크를 준비했어요' : '부모님께 결과 공유'}
           </Button>
-          <Button asChild>
-            <Link href="/courses">58일 프로그램 보기</Link>
-          </Button>
+          <Button onClick={() => setApplying(true)}>58일 프로그램 신청</Button>
         </div>
       </LevelFrame>
     );

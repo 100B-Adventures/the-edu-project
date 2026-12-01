@@ -37,7 +37,7 @@ const ENTRY_CARDS: EntryCard[] = [
   {
     title: '전자책',
     body: '구매한 오독공 전자책과 미리보기를 확인합니다.',
-    href: '/library',
+    href: '/ebook',
     cta: '전자책 보기',
     Icon: BookOpen,
     img: ODOK_ASSETS.illust.ebookHero,

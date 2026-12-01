@@ -12,6 +12,7 @@ import { Card } from '@/shared/components/ui/card';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
+import { EbookPurchaseBox } from './ebook-purchase-box';
 import { Slice3Page, Slice3Status } from './slice3-layout';
 
 const SanitizedChapterBody = ({ bodyHtml }: { bodyHtml: string }) => {
@@ -123,6 +124,7 @@ export const EbookLibraryPage = () => {
           }
         />
       )}
+      {!purchased && !resource.loading && <EbookPurchaseBox />}
     </Slice3Page>
   );
 };
@@ -181,6 +183,7 @@ export const EbookChapterPage = ({
           </Card.Footer>
         </Card>
       )}
+      {!purchased && !resource.loading && <EbookPurchaseBox />}
     </Slice3Page>
   );
 };

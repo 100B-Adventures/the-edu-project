@@ -66,9 +66,20 @@ describe('T-FRM-06 레벨 테스트 단계 도출 (FDD 3.0.7 §19.6)', () => {
     expect(deriveLevelStep({ ...base, ...patch })).toBe(expected);
   });
 
-  test('신청·결제(ok)는 어떤 입력에서도 나오지 않는다(항상 앞으로 상태)', () => {
+  test('신청·결제(ok)는 신청을 누르기 전에는 나오지 않는다', () => {
     for (const [, patch] of cases) {
       expect(deriveLevelStep({ ...base, ...patch })).not.toBe('ok');
     }
+  });
+
+  test('결과를 본 뒤 신청을 누르면 신청·결제(ok) 단계다', () => {
+    expect(
+      deriveLevelStep({
+        ...base,
+        phase: 'answers',
+        resultStatus: 'DONE',
+        applying: true,
+      })
+    ).toBe('ok');
   });
 });

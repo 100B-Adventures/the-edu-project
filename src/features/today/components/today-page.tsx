@@ -31,6 +31,7 @@ import {
   tasksFromServer,
 } from '../model/pick-today-action';
 import { ReceivedList } from './received-list';
+import { TodayProgramCard } from './today-program-card';
 import { TodayTaskList } from './today-task-list';
 
 type TodayTab = 'today' | 'week' | 'year';
@@ -200,7 +201,8 @@ export const TodayPage = () => {
         {tab === 'year' && <YearSchedule />}
       </div>
       {tab !== 'week' && (
-        <aside className="min-w-0">
+        <aside className="gap-block-gap flex min-w-0 flex-col">
+          {SHELL_CAPABILITIES.program && <TodayProgramCard />}
           <WeeklyRetroCard />
         </aside>
       )}
