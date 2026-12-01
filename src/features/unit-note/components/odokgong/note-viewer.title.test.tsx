@@ -31,6 +31,7 @@ vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
     update: { mutate: vi.fn() },
   }),
 }));
+vi.mock('./unit-notes-below', () => ({ UnitNotesBelow: () => null }));
 vi.mock('../../hooks/use-student-note-detail', () => ({
   useStudentNoteDetailQuery: () => ({ data: undefined }),
 }));

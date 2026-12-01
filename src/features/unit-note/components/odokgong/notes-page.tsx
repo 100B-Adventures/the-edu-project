@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
@@ -23,7 +23,6 @@ import {
   sortLeaves,
   summarizeSubjects,
 } from './notes-model';
-import { UnitNotesBelow } from './unit-notes-below';
 
 const SORT_LABELS: Record<NoteSort, string> = {
   recent: '최근 갱신순',
@@ -50,7 +49,7 @@ export const NotesPage = () => {
   );
   const [subject, setSubject] = useState<string>('ALL');
   const [query, setQuery] = useState('');
-  const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   const nodes = useMemo(
     () => libraryQuery.data?.nodes ?? [],
@@ -111,6 +110,12 @@ export const NotesPage = () => {
         <SearchInput
           value={query}
           onChange={setQuery}
+          onSearch={(value) => {
+            // 입력하는 즉시 걸러지므로 검색 버튼은 결과 쪽으로 초점을 옮긴다(눌러도 반응이 없는 버튼을 두지 않는다).
+            setQuery(value.trim());
+            resultsRef.current?.focus();
+            resultsRef.current?.scrollIntoView({ block: 'start' });
+          }}
           placeholder="단원 이름으로 찾기"
           aria-label="단원 검색"
         />
@@ -119,18 +124,23 @@ export const NotesPage = () => {
             첫 노트를 올리면 여기 한 칸이 채워져요.
           </p>
         )}
-        <NotesGrid
-          leaves={leaves}
-          view={view}
-          selectedNodeId={selectedNodeId}
-          onSelect={setSelectedNodeId}
-        />
-        {selectedNodeId !== null && (
-          <UnitNotesBelow
-            key={selectedNodeId}
-            nodeId={selectedNodeId}
+        <div
+          ref={resultsRef}
+          tabIndex={-1}
+          data-testid="notes-results"
+          className="outline-none"
+        >
+          <p
+            role="status"
+            className="font-caption-normal text-gray-9 mb-2"
+          >
+            단원 {leaves.length}개
+          </p>
+          <NotesGrid
+            leaves={leaves}
+            view={view}
           />
-        )}
+        </div>
       </ScreenState>
     </div>
   );
