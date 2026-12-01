@@ -11,10 +11,7 @@ import { PUBLIC } from '@/shared/constants';
 import { getApiError } from '@/shared/lib';
 import { useMemberStore } from '@/store';
 
-import {
-  useLessonInfoQuery,
-  useWeeklyQuestionMutation,
-} from '../hooks/use-lesson';
+import { useWeeklyQuestionMutation } from '../hooks/use-lesson';
 
 const LEVEL_TEST_HREF = '/level';
 const TITLE_MAX = 40;

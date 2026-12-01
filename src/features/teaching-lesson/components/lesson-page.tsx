@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import type { NoteProblems } from '@/entities/teaching-note';
@@ -15,7 +14,7 @@ import {
   showBottomToast,
 } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
-import { PRIVATE, PUBLIC } from '@/shared/constants';
+import { PUBLIC } from '@/shared/constants';
 import { useRole } from '@/shared/hooks/use-role';
 import { getApiError } from '@/shared/lib';
 
