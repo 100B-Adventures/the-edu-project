@@ -28,7 +28,7 @@ vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
         excerpt: null,
         link: {
           type: 'NOTE_VIEW',
-          params: { unitNoteId: 31, pageId: 812, versionNo: 3 },
+          params: { nodeId: 31, pageId: 812, versionNo: 3 },
         },
       },
       {
@@ -185,7 +185,7 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
     expect(photoCard).toHaveAttribute('data-photo', 'yes');
     expect(photoCard?.querySelector('a')).toHaveAttribute(
       'href',
-      '/dashboard/student/unit-notes/31'
+      '/dashboard/student/unit-notes/31?pageId=812'
     );
     expect(photoCard).toHaveTextContent('핀 2');
     expect(photoCard).toHaveTextContent('김선생');
