@@ -1,4 +1,7 @@
+import type { TodayTaskItem } from '@/entities/shell';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
+
+import { hrefOfTodayLink } from './today-link';
 
 export type TodayTodo = {
   id: number;
@@ -85,8 +88,53 @@ export type TodayTask = {
   kind: 'TODO' | 'REVIEW' | 'PROBLEM';
   title: string;
   meta: string;
+  /** 서버(N12)가 준 줄 사진. 없으면 글 줄. */
+  photo?: { url: string; alt: string } | null;
+  done?: boolean;
   cta: { label: string; href?: string; todoId?: number };
 };
+
+const CTA_LABEL: Record<string, string> = {
+  PIN_FIX: '고치러 가기',
+  REVIEW: 'N회독 열기',
+  PROBLEM: '풀어보기',
+};
+
+/**
+ * 서버 N12 줄 → 화면 줄. link.type 이 TODO_DONE 이면 이동이 아니라 완료 표시(todoId)를 주고,
+ * 그 밖에는 주소 표(today-link)로 도착 화면을 정한다. 주소를 못 정하는 줄은 버튼 없이 글로만 둔다.
+ */
+export const tasksFromServer = (items: TodayTaskItem[]): TodayTask[] =>
+  items.map((item) => {
+    const done = item.status === 'DONE';
+    const base = {
+      key: item.id,
+      kind: (item.kind === 'REVIEW' || item.kind === 'PROBLEM'
+        ? item.kind
+        : 'TODO') as TodayTask['kind'],
+      title: item.title,
+      meta:
+        item.meta ??
+        (item.from ? `${item.from.name} 선생님이 준 할 일` : ''),
+      photo: item.photo ?? null,
+      done,
+    };
+    if (item.link.type === 'TODO_DONE') {
+      const todoId = item.link.params?.todoId;
+      return {
+        ...base,
+        cta: {
+          label: done ? '완료했어요' : '다 했어요',
+          todoId: typeof todoId === 'number' && !done ? todoId : undefined,
+        },
+      };
+    }
+    const href = hrefOfTodayLink(item.link);
+    return {
+      ...base,
+      cta: { label: CTA_LABEL[item.kind] ?? '열기', href: href ?? undefined },
+    };
+  });
 
 const MAX_TASKS = 5;
 

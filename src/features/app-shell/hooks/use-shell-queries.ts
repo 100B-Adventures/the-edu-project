@@ -28,6 +28,20 @@ export const useReceivedMessagesQuery = () =>
     queryFn: shellRepository.getReceivedMessages,
   });
 
+/** N11 받은 것(사진 카드). */
+export const useTodayReceivedQuery = () =>
+  useQuery({
+    queryKey: shellKeys.todayReceived(),
+    queryFn: shellRepository.getTodayReceived,
+  });
+
+/** N12 할 일 줄. 서버에 없으면 data 가 null. */
+export const useTodayTasksQuery = () =>
+  useQuery({
+    queryKey: shellKeys.todayTasks(),
+    queryFn: shellRepository.getTodayTasks,
+  });
+
 /** N4 교무실 머리 카드. */
 export const useOfficeSummaryQuery = (roomId: number) =>
   useQuery({

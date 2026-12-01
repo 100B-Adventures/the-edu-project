@@ -9,10 +9,13 @@ import type {
   ShellMessage,
   ShellTrack,
   StudentOverview,
+  TodayReceivedItem,
+  TodayTasks,
 } from '@/entities/shell/types';
 import { api } from '@/shared/api';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 
+import { messageText } from '../model/message-text';
 import { dto, payload } from './shell.dto';
 
 /* 학생 */
@@ -33,6 +36,40 @@ const getPeriods = async (weeks?: number): Promise<GrowthPeriods> =>
 const getReceivedMessages = async (): Promise<ShellMessage[]> =>
   unwrapEnvelope(await api.private.get('/student/messages'), dto.messageList)
     .items;
+
+/** N11 받은 것. 서버에 N11 이 없으면(배포 순서) 예전 빠른 메시지를 같은 모양의 글 카드로 바꿔 쓴다. */
+const getTodayReceived = async (): Promise<TodayReceivedItem[]> => {
+  try {
+    return unwrapEnvelope(
+      await api.private.get('/student/today/received'),
+      dto.todayReceived
+    ).items;
+  } catch {
+    const messages = await getReceivedMessages();
+    return messages.map((message) => ({
+      id: `MESSAGE:${message.id}`,
+      kind: 'TEACHER_MESSAGE',
+      title: messageText(message),
+      photo: null,
+      from: { kind: 'TEACHER', name: '선생님', avatarUrl: null },
+      pinCount: null,
+      excerpt: null,
+      link: { type: 'ROOM_NOTE', params: { roomId: message.roomId } },
+    }));
+  }
+};
+
+/** N12 할 일 줄. 서버에 없으면 null 을 줘 화면이 기존 할 일·N회독·문제 목록으로 줄을 만든다. */
+const getTodayTasks = async (): Promise<TodayTasks | null> => {
+  try {
+    return unwrapEnvelope(
+      await api.private.get('/student/today/tasks'),
+      dto.todayTasks
+    );
+  } catch {
+    return null;
+  }
+};
 
 /* 공통 */
 const getOfficeSummary = async (roomId: number): Promise<OfficeSummary> =>
@@ -132,6 +169,8 @@ export const repository = {
   getResume,
   getPeriods,
   getReceivedMessages,
+  getTodayReceived,
+  getTodayTasks,
   getOfficeSummary,
   getPolicy,
   getNotices,

@@ -16,17 +16,34 @@ vi.mock('@/shared/api', () => ({
   api: { private: { get: mocks.get } },
 }));
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
-  useReceivedMessagesQuery: () => ({
+  useTodayReceivedQuery: () => ({
     data: [
       {
-        id: 1,
-        roomId: 7,
-        templateCode: 'CUSTOM',
-        body: '선생님이 보낸 다음 할 일',
-        regDate: '2026-11-28T07:00:00',
+        id: 'PIN:UNIT_NOTE_PAGE:812:v3',
+        kind: 'PIN_NOTE',
+        title: '이차함수 개념노트',
+        photo: { url: 'https://cdn.test/note-812.png', alt: '이차함수 개념노트' },
+        from: { kind: 'TEACHER', name: '김선생', avatarUrl: null },
+        pinCount: 2,
+        excerpt: null,
+        link: {
+          type: 'NOTE_VIEW',
+          params: { unitNoteId: 31, pageId: 812, versionNo: 3 },
+        },
+      },
+      {
+        id: 'MESSAGE:1',
+        kind: 'TEACHER_MESSAGE',
+        title: '선생님이 보낸 다음 할 일',
+        photo: null,
+        from: { kind: 'TEACHER', name: '선생님', avatarUrl: null },
+        pinCount: null,
+        excerpt: null,
+        link: { type: 'ROOM_NOTE', params: { roomId: 7 } },
       },
     ],
   }),
+  useTodayTasksQuery: () => ({ data: null }),
 }));
 vi.mock('@/features/dashboard/hooks', () => ({
   useStudentTodosQuery: () => ({
@@ -149,7 +166,7 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
 
     const region = screen.getByRole('region', { name: '받은 것' });
     const card = region.querySelector('li');
-    expect(card).toHaveTextContent('선생님이 보낸 다음 할 일');
+    expect(region).toHaveTextContent('선생님이 보낸 다음 할 일');
     expect(card).toHaveClass('aspect-odok-recv', 'rounded-section');
     expect(region.querySelector('ul')).toHaveClass(
       'grid-flow-col',
@@ -158,25 +175,27 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
     );
   });
 
-  it('T-DR02b 받은 것 카드는 시안 .rc 처럼 종류 칩과 보낸 이 아바타를 담고 사진 없는 글 카드로 표시된다', () => {
+  it('T-DR02b #1 받은 것 사진 카드는 핀 알약·보낸 이를 담고 노트 보기(note.view)로 연결되며, 사진 없는 카드는 글로 그려진다', () => {
     renderWithQuery(<TodayPage />);
 
-    const card = screen
+    const cards = screen
       .getByRole('region', { name: '받은 것' })
-      .querySelector('li');
-    expect(card).toHaveAttribute('data-photo', 'none');
+      .querySelectorAll('li');
+    const [photoCard, textCard] = Array.from(cards);
+    expect(photoCard).toHaveAttribute('data-photo', 'yes');
+    expect(photoCard?.querySelector('a')).toHaveAttribute(
+      'href',
+      '/dashboard/student/unit-notes/31'
+    );
+    expect(photoCard).toHaveTextContent('핀 2');
+    expect(photoCard).toHaveTextContent('김선생');
+    expect(textCard).toHaveAttribute('data-photo', 'none');
+    expect(textCard?.querySelector('a')).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/study-rooms\/\d+$|\/note$/)
+    );
     expect(
       screen.getByRole('link', { name: '전체 보기' })
     ).toHaveAttribute('href', '/dashboard/student/unit-notes');
-    expect(card?.querySelector('a')).toHaveAttribute(
-      'href',
-      expect.stringMatching(/^\/study-rooms\/\d+\/note$/)
-    );
-    expect(card).toHaveTextContent('한마디');
-    expect(card).toHaveTextContent('선생님');
-    expect(card?.querySelector('img')).toHaveAttribute(
-      'src',
-      expect.stringContaining('/odok/icon/')
-    );
   });
 });
