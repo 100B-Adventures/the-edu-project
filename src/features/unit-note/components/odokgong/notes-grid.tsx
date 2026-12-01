@@ -86,6 +86,14 @@ export const NotesGrid = ({
               density={view === 'book' ? 'row' : 'cover'}
             />
           </Button>
+          {leaf.openPins > 0 && (
+            <span
+              className="bg-orange-9 font-caption-normal absolute top-2 right-2 rounded-full px-2 py-0.5 text-white"
+              data-testid="notes-open-pins"
+            >
+              남은 핀 {leaf.openPins}
+            </span>
+          )}
         </li>
       );
     })}

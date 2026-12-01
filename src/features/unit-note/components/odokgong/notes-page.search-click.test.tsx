@@ -1,16 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { NotesPage } from './notes-page';
 
-const node = (id: number, subject: string, depth: number, pageCount: number) => ({
+const node = (
+  id: number,
+  subject: string,
+  depth: number,
+  pageCount: number
+) => ({
   nodeId: id,
   subject,
   depth,
   pageCount,
   name: `단원 ${id}`,
+  displayName: `단원 ${id}`,
   parentId: null,
   children: [],
   updatedAt: '2026-11-29T10:00:00',
@@ -107,5 +113,37 @@ describe('NotesPage 클릭 대상(D-c)', () => {
     renderPage();
     await user.click(screen.getByRole('button', { name: '개념노트 쓰기' }));
     expect(screen.getByTestId('below-stub').textContent).toMatch(/:1$/);
+  });
+
+  it('T-NOTE-CLICK-4 새 단원 → 대단원 고르기 시트에서 단원을 고르면 그 단원 노트가 열린다', async () => {
+    const user = userEvent.setup();
+    Element.prototype.scrollIntoView = vi.fn();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: /새 단원/ }));
+    expect(await screen.findByText('대단원 고르기')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /단원 1/ }));
+    expect(screen.getByTestId('below-stub').textContent).toMatch(/^1:/);
+  });
+
+  it('T-NOTE-CLICK-5 대단원 고르기 시트의 닫기를 누르면 시트가 닫힌다', async () => {
+    const user = userEvent.setup();
+    Element.prototype.scrollIntoView = vi.fn();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: /새 단원/ }));
+    await user.click(await screen.findByRole('button', { name: '닫기' }));
+    expect(screen.queryByTestId('grand-unit-picker')).toBeNull();
+  });
+
+  it('T-NOTE-CLICK-6 책장 화살표로 과목 탭이 넘어가고 끝에서는 반대쪽 끝으로 돈다', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const tabs = () =>
+      within(screen.getByRole('tablist', { name: '과목' })).getAllByRole('tab');
+    expect(tabs()[0]).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('button', { name: '다음 책장' }));
+    expect(tabs()[1]).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('button', { name: '이전 책장' }));
+    await user.click(screen.getByRole('button', { name: '이전 책장' }));
+    expect(tabs().at(-1)).toHaveAttribute('aria-selected', 'true');
   });
 });

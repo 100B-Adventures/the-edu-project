@@ -188,6 +188,7 @@ export const UnitNotesBelow = ({
               variant="ghost"
             >
               <Link
+                aria-label={`${node?.displayName ?? '이 단원'} 개념노트 더하기`}
                 href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
                   nodeId,
                   lastPage.pageId
@@ -200,6 +201,7 @@ export const UnitNotesBelow = ({
             // 쪽이 하나도 없는 단원은 첫 쪽을 올리는 아래 편집기로 간다.
             <Button
               variant="ghost"
+              aria-label={`${node?.displayName ?? '이 단원'} 개념노트 더하기`}
               onClick={onWrite}
             >
               개념노트 추가
