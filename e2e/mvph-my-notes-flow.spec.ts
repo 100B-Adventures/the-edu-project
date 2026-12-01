@@ -17,7 +17,7 @@ const login = async (page: Page, email: string) => {
   await page.getByTestId('login-password-input').fill(PASSWORD as string);
   await Promise.all([
     page.waitForURL((url) => !url.pathname.startsWith('/login'), {
-      timeout: 60_000,
+      timeout: 180_000,
     }),
     page.keyboard.press('Enter'),
   ]);

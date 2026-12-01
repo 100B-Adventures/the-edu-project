@@ -17,6 +17,7 @@ import { ScreenState } from '@/shared/components/screen-state';
 import { Select } from '@/shared/components/ui';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
 import { useQuery } from '@tanstack/react-query';
 
 import { UnitNoteEditor } from '../unit-note-editor';
@@ -103,6 +104,7 @@ export const UnitNotesBelow = ({
   onWrite?: () => void;
 }) => {
   const writeRef = useRef<HTMLDivElement>(null);
+  const [flash, setFlash] = useState(false);
   const detailQuery = useUnitNoteDetailQuery(nodeId);
   const solutionsQuery = useQuery({
     queryKey: solutionNoteKeys.byNode(nodeId),
@@ -113,8 +115,12 @@ export const UnitNotesBelow = ({
   const node = detailQuery.data?.nodes.find((item) => item.nodeId === nodeId);
   const ready = Boolean(node);
   useEffect(() => {
-    if (writeSignal > 0 && ready)
-      writeRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    if (writeSignal === 0 || !ready) return;
+    writeRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    // 어디로 왔는지 보이게 쓰기 칸을 잠깐 테두리로 강조한다.
+    setFlash(true);
+    const timer = setTimeout(() => setFlash(false), 1600);
+    return () => clearTimeout(timer);
   }, [writeSignal, ready]);
 
   return (
@@ -205,6 +211,10 @@ export const UnitNotesBelow = ({
           <div
             ref={writeRef}
             data-testid="note-write-anchor"
+            className={cn(
+              'rounded-card',
+              flash && 'ring-orange-9 ring-2 ring-offset-2'
+            )}
           >
             <UnitNoteEditor
               nodeId={nodeId}
