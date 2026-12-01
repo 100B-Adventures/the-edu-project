@@ -21,6 +21,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Upload } from 'lucide-react';
 
 import { UnitNoteEditor } from '../unit-note-editor';
+import { NoteUploadButton } from './note-upload-button';
 
 const UnitNoteVersionCaller = ({
   pageId,
@@ -142,106 +143,130 @@ export const UnitNotesBelow = ({
         }
         error={{ onRetry: () => detailQuery.refetch() }}
       >
-        <h2 className="font-body2-heading text-text-main">
-          개념노트 {pages.length}
-        </h2>
-        <ul className="gap-grid-gap tablet:grid-cols-4 grid grid-cols-2">
-          {pages.map((page) => (
-            <li key={page.pageId}>
-              <NoteCard
-                kind="concept"
-                title={`${page.position}쪽`}
-                thumbnailUrl={page.viewUrl}
-                updatedLabel={monthDayLabel(page.createdAt) || null}
-                href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}
-              />
-              <Link
-                className="text-orange-8 mt-1 inline-flex min-h-11 items-center text-xs font-bold underline"
-                href={`/learning/keyword-map?pageId=${page.pageId}`}
-              >
-                개념 후보 확인
-              </Link>
-              <Link
-                className="text-orange-8 inline-flex min-h-11 items-center text-xs font-bold underline"
-                href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, page.pageId)}
-              >
-                이 페이지에 새 판 쓰기
-              </Link>
-              <Link
-                className="text-orange-8 inline-flex min-h-11 items-center text-xs font-bold underline"
-                href={`/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=${page.pageId}`}
-              >
-                이 개념노트 익명 공개
-              </Link>
-              <UnitNoteVersionCaller
-                pageId={page.pageId}
-                initialVersionId={page.versionId}
-              />
-            </li>
-          ))}
-        </ul>
-        {onWrite &&
-          (lastPage ? (
-            // 시안 notes.html:166 개념노트 추가 → note.write. 쓰기 화면은 기존 쪽(pageId)이 있어야 열려서 마지막 쪽에 새 판을 쓴다.
+        {/* 시안 notes.html:166 펼친 칸: 개념노트 / 풀이노트 두 칸 */}
+        <div className="gap-block-gap tablet:grid-cols-2 grid grid-cols-1">
+          <div
+            className="gap-block-gap flex flex-col"
+            data-testid="unit-concept-col"
+          >
+            <h2 className="font-body2-heading text-text-main">
+              개념노트 {pages.length}
+            </h2>
+            <ul className="gap-grid-gap tablet:grid-cols-4 grid grid-cols-2">
+              {pages.map((page) => (
+                <li key={page.pageId}>
+                  <NoteCard
+                    kind="concept"
+                    title={`${page.position}쪽`}
+                    thumbnailUrl={page.viewUrl}
+                    updatedLabel={monthDayLabel(page.createdAt) || null}
+                    href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}
+                  />
+                  <Link
+                    className="text-orange-8 mt-1 inline-flex min-h-11 items-center text-xs font-bold underline"
+                    href={`/learning/keyword-map?pageId=${page.pageId}`}
+                  >
+                    개념 후보 확인
+                  </Link>
+                  <Link
+                    className="text-orange-8 inline-flex min-h-11 items-center text-xs font-bold underline"
+                    href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
+                      nodeId,
+                      page.pageId
+                    )}
+                  >
+                    이 페이지에 새 판 쓰기
+                  </Link>
+                  <Link
+                    className="text-orange-8 inline-flex min-h-11 items-center text-xs font-bold underline"
+                    href={`/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=${page.pageId}`}
+                  >
+                    이 개념노트 익명 공개
+                  </Link>
+                  <UnitNoteVersionCaller
+                    pageId={page.pageId}
+                    initialVersionId={page.versionId}
+                  />
+                </li>
+              ))}
+            </ul>
+            {onWrite &&
+              (lastPage ? (
+                // 시안 notes.html:166 개념노트 추가 → note.write. 쓰기 화면은 기존 쪽(pageId)이 있어야 열려서 마지막 쪽에 새 판을 쓴다.
+                <Button
+                  asChild
+                  variant="ghost"
+                >
+                  <Link
+                    aria-label={`${node?.displayName ?? '이 단원'} 개념노트 더하기`}
+                    href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
+                      nodeId,
+                      lastPage.pageId
+                    )}
+                  >
+                    개념노트 추가
+                  </Link>
+                </Button>
+              ) : (
+                // 쪽이 하나도 없는 단원은 첫 쪽을 올리는 아래 편집기로 간다.
+                <Button
+                  variant="ghost"
+                  aria-label={`${node?.displayName ?? '이 단원'} 개념노트 더하기`}
+                  onClick={onWrite}
+                >
+                  개념노트 추가
+                </Button>
+              ))}
+            <NoteUploadButton
+              key={nodeId}
+              nodeId={nodeId}
+            />
+          </div>
+          <div
+            className="gap-block-gap flex flex-col"
+            data-testid="unit-solution-col"
+          >
+            <h2 className="font-body2-heading text-text-main">
+              풀이노트 {solutions.length}
+            </h2>
             <Button
-              asChild
-              variant="ghost"
+              type="button"
+              variant="outlined"
+              className="border-orange-9 text-orange-10 gap-2 self-start border-2 border-dashed"
+              aria-label={`${node?.displayName ?? '이 단원'} 풀이 올리기`}
+              onClick={onOpenImport}
+              data-testid="unit-solution-upload-card"
             >
-              <Link
-                href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
-                  nodeId,
-                  lastPage.pageId
-                )}
-              >
-                개념노트 추가
-              </Link>
+              <Upload
+                size={18}
+                aria-hidden="true"
+              />
+              풀이 올리기
             </Button>
-          ) : (
-            // 쪽이 하나도 없는 단원은 첫 쪽을 올리는 아래 편집기로 간다.
-            <Button
-              variant="ghost"
-              onClick={onWrite}
-            >
-              개념노트 추가
-            </Button>
-          ))}
-        <h2 className="font-body2-heading text-text-main">
-          풀이노트 {solutions.length}
-        </h2>
-        <Button
-          type="button"
-          variant="outlined"
-          className="border-orange-9 text-orange-10 gap-2 self-start border-2 border-dashed"
-          aria-label={`${node?.displayName ?? '이 단원'} 풀이 올리기`}
-          onClick={onOpenImport}
-          data-testid="unit-solution-upload-card"
-        >
-          <Upload
-            size={18}
-            aria-hidden="true"
-          />
-          풀이 올리기
-        </Button>
-        <ul className="gap-grid-gap tablet:grid-cols-4 grid grid-cols-2">
-          {solutions.map((item) => (
-            <li key={item.solutionNoteId}>
-              <Link href={PRIVATE.DASHBOARD.SOLUTION_NOTE(item.solutionNoteId)}>
-                <NoteCard
-                  kind="solution"
-                  title={`풀이 ${item.solutionNoteId}`}
-                  thumbnailUrl={item.thumbUrl}
-                  updatedLabel={monthDayLabel(item.submittedAt) || null}
-                />
-              </Link>
-              <Link
-                className="text-orange-8 mt-1 inline-flex min-h-11 items-center text-xs font-bold underline"
-                href={`/community/notes/new?sourceType=SOLUTION_NOTE&sourceId=${item.solutionNoteId}`}
-              >
-                이 풀이노트 익명 공개
-              </Link>
-            </li>
-          ))}
-        </ul>
+            <ul className="gap-grid-gap tablet:grid-cols-4 grid grid-cols-2">
+              {solutions.map((item) => (
+                <li key={item.solutionNoteId}>
+                  <Link
+                    href={PRIVATE.DASHBOARD.SOLUTION_NOTE(item.solutionNoteId)}
+                  >
+                    <NoteCard
+                      kind="solution"
+                      title={`풀이 ${item.solutionNoteId}`}
+                      thumbnailUrl={item.thumbUrl}
+                      updatedLabel={monthDayLabel(item.submittedAt) || null}
+                    />
+                  </Link>
+                  <Link
+                    className="text-orange-8 mt-1 inline-flex min-h-11 items-center text-xs font-bold underline"
+                    href={`/community/notes/new?sourceType=SOLUTION_NOTE&sourceId=${item.solutionNoteId}`}
+                  >
+                    이 풀이노트 익명 공개
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
         {node && (
           <div
             ref={writeRef}

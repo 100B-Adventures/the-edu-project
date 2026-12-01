@@ -122,7 +122,7 @@ describe('D-c 개념노트 추가 칸', () => {
       />
     );
     expect(
-      await screen.findByRole('link', { name: '개념노트 추가' })
+      await screen.findByRole('link', { name: '지수 개념노트 더하기' })
     ).toHaveAttribute(
       'href',
       '/dashboard/student/unit-notes/12/write?pageId=91'
@@ -138,7 +138,11 @@ describe('D-c 개념노트 추가 칸', () => {
       />
     );
     await screen.findByTestId('unit-note-editor-props');
-    expect(screen.queryByRole('link', { name: '개념노트 추가' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '개념노트 추가' })).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: '지수 개념노트 더하기' })
+    ).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: '지수 개념노트 더하기' })
+    ).toBeNull();
   });
 });

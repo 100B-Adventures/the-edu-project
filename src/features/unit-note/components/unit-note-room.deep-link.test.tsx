@@ -35,6 +35,7 @@ vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
           hintFreeSolveCount: 3,
           leafLevel: 'LIT',
           lastPageAt: null,
+          openPins: 0,
           coverPage: null,
         },
       ],
