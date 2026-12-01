@@ -40,11 +40,16 @@ type EditorNode = {
 };
 
 /** 수업노트 본문(에디터 JSON)에서 판서 사진 주소만 뽑는다. */
+/** 브라우저가 못 여는 주소(알 수 없는 스킴)는 깨진 그림과 콘솔 오류만 만든다. 못 여는 건 건너뛴다. */
+const isLoadableSrc = (src: unknown): src is string =>
+  typeof src === 'string' && /^(https?:\/\/|\/(?!\/)|data:image\/)/.test(src);
+
 export const extractPhotoUrls = (content: string | undefined): string[] => {
   if (!content) return [];
   const urls: string[] = [];
   const walk = (node: EditorNode) => {
-    if (node.type === 'image' && node.attrs?.src) urls.push(node.attrs.src);
+    if (node.type === 'image' && isLoadableSrc(node.attrs?.src))
+      urls.push(node.attrs.src);
     node.content?.forEach(walk);
   };
   walk(parseEditorContent(content) as EditorNode);
