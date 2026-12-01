@@ -4,13 +4,15 @@ import { useMemo, useState } from 'react';
 
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
-import { SearchInput } from '@/shared/components/ui';
+import { Button, SearchInput } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useStoredChoice } from '@/shared/lib/use-stored-choice';
+import { Upload } from 'lucide-react';
 
 import { NoteUploadButton } from './note-upload-button';
+import { ProblemImportDialog } from './problem-import-dialog';
 import { NotesGrid } from './notes-grid';
 import {
   NOTE_SORTS,
@@ -52,6 +54,7 @@ export const NotesPage = () => {
   const [subject, setSubject] = useState<string>('ALL');
   const [query, setQuery] = useState('');
   const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   const nodes = useMemo(
     () => libraryQuery.data?.nodes ?? [],
@@ -75,6 +78,22 @@ export const NotesPage = () => {
       data-testid="notes-page"
     >
       <PageTitle>내 노트</PageTitle>
+      {/* 머리줄 풀이 올리기(시안 notes.html:153 data-act=up). 개념노트 쓰기(+)는 다른 브랜치가 같은 줄에 넣는다. */}
+      <div className="flex">
+        <Button
+          type="button"
+          variant="outlined"
+          className="gap-2"
+          onClick={() => setImportOpen(true)}
+          data-testid="notes-head-solve-upload"
+        >
+          <Upload
+            size={18}
+            aria-hidden="true"
+          />
+          풀이 올리기
+        </Button>
+      </div>
       {uploadTargetId !== null && (
         <div className="gap-content-gap flex flex-wrap items-start">
           <select
@@ -157,9 +176,14 @@ export const NotesPage = () => {
           <UnitNotesBelow
             key={selectedNodeId}
             nodeId={selectedNodeId}
+            onOpenImport={() => setImportOpen(true)}
           />
         )}
       </ScreenState>
+      <ProblemImportDialog
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+      />
     </div>
   );
 };

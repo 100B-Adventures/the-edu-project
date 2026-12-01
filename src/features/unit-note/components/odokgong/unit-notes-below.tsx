@@ -14,9 +14,10 @@ import { ConceptNoteCommentContainer } from '@/features/concept-note-comment';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { NoteCard } from '@/shared/components/note-card/note-card';
 import { ScreenState } from '@/shared/components/screen-state';
-import { Select } from '@/shared/components/ui';
+import { Button, Select } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { useQuery } from '@tanstack/react-query';
+import { Upload } from 'lucide-react';
 
 import { UnitNoteEditor } from '../unit-note-editor';
 
@@ -90,7 +91,14 @@ const UnitNoteVersionCaller = ({
 };
 
 /** 고른 단원 아래에 그 단원의 개념노트와 풀이노트를 같이 보인다(AC-68a). */
-export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
+export const UnitNotesBelow = ({
+  nodeId,
+  onOpenImport,
+}: {
+  nodeId: number;
+  /** 문제 가져오기 창 열기(시안 notes.html:166·183). */
+  onOpenImport: () => void;
+}) => {
   const detailQuery = useUnitNoteDetailQuery(nodeId);
   const solutionsQuery = useQuery({
     queryKey: solutionNoteKeys.byNode(nodeId),
@@ -156,6 +164,20 @@ export const UnitNotesBelow = ({ nodeId }: { nodeId: number }) => {
         <h2 className="font-body2-heading text-text-main">
           풀이노트 {solutions.length}
         </h2>
+        <Button
+          type="button"
+          variant="outlined"
+          className="border-orange-9 text-orange-10 gap-2 self-start border-2 border-dashed"
+          aria-label={`${node?.displayName ?? '이 단원'} 풀이 올리기`}
+          onClick={onOpenImport}
+          data-testid="unit-solution-upload-card"
+        >
+          <Upload
+            size={18}
+            aria-hidden="true"
+          />
+          풀이 올리기
+        </Button>
         <ul className="gap-grid-gap tablet:grid-cols-4 grid grid-cols-2">
           {solutions.map((item) => (
             <li key={item.solutionNoteId}>
