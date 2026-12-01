@@ -50,6 +50,11 @@ const PNG_1X1 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64'
 );
+// E2E_CROSS_ORIGIN_LOCAL=1 이면 브라우저 CORS 검사만 끄고 업로드는 실제 dev 저장소로 나간다(하네스 v1.4 cross_origin_local 과 같은 방식).
+if (process.env.E2E_CROSS_ORIGIN_LOCAL === '1') {
+  test.use({ launchOptions: { args: ['--disable-web-security'] } });
+}
+
 const stubStorage = async (page: Page) => {
   if (process.env.E2E_LOCAL_UPLOAD_STUB !== '1') return;
   await page.route(/r2\.cloudflarestorage\.com/, async (route) => {
@@ -206,6 +211,14 @@ test.describe('풀이 화면 사용자 경로(실서버)', () => {
     test.setTimeout(420_000);
     const probe = watch(page);
     await stubStorage(page);
+    page.on('response', (res) => {
+      if (
+        res.url().includes('r2.cloudflarestorage.com') &&
+        res.request().method() === 'PUT'
+      ) {
+        process.stdout.write(`  업로드 PUT 응답 ${res.status()}\n`);
+      }
+    });
     await page.setViewportSize({ width: 1024, height: 900 });
     await login(page);
     await log(page, probe, 'login', '로그인');

@@ -14,6 +14,10 @@ const email = process.env.MVPH_STUDENT_EMAIL;
 const password = process.env.MVPH_PASSWORD;
 const captureDir = process.env.FLOW_CAPTURE_DIR;
 
+// E2E_CROSS_ORIGIN_LOCAL=1 이면 브라우저 CORS 검사만 끄고 저장소 요청은 실제 dev 저장소로 나간다.
+if (process.env.E2E_CROSS_ORIGIN_LOCAL === '1') {
+  test.use({ launchOptions: { args: ['--disable-web-security'] } });
+}
 test.skip(!email || !password, 'MVPH 스테이징 학생 계정 환경변수가 없다');
 
 type Probe = { bad: string[]; consoleErrors: string[] };

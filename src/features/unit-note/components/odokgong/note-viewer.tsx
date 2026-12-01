@@ -223,7 +223,25 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
                   : 'ready'
         }
         error={{ onRetry: () => query.refetch() }}
-        empty={{ title: '아직 올린 노트가 없어요' }}
+        empty={{
+          title: '아직 올린 노트가 없어요',
+          action:
+            studentId === undefined && detail?.relatedProblems[0] ? (
+              <Button
+                asChild
+                variant="outlined"
+              >
+                <Link
+                  data-testid="note-solve-concept"
+                  href={PRIVATE.DASHBOARD.WRONG_ANSWER_REVIEW(
+                    detail.relatedProblems[0].wrongAnswerId
+                  )}
+                >
+                  이 개념으로 풀기
+                </Link>
+              </Button>
+            ) : undefined,
+        }}
         forbidden={{ title: '같은 방의 학생 노트만 볼 수 있어요' }}
       >
         {detail && (
