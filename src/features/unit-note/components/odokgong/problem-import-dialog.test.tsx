@@ -48,8 +48,14 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
 
   it('QA1-5 사진을 고르면 올려서 가져오기 API(PHOTO)로 보낸다', async () => {
     const user = userEvent.setup();
-    mocks.uploadImportPhoto.mockResolvedValue({ mediaAssetId: 7, sha256: 'ab' });
-    mocks.importProblems.mockResolvedValue({ created: [1], skippedDuplicates: [] });
+    mocks.uploadImportPhoto.mockResolvedValue({
+      mediaAssetId: 7,
+      sha256: 'ab',
+    });
+    mocks.importProblems.mockResolvedValue({
+      created: [1],
+      skippedDuplicates: [],
+    });
     renderWithProviders(
       <ProblemImportDialog
         isOpen

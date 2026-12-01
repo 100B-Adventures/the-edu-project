@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
+import { handwritingRepository } from '@/entities/handwriting';
 import { useNoteReferences } from '@/features/unit-note/hooks/use-note-collaboration';
+import { showBottomToast } from '@/shared/components/ui';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 
@@ -15,7 +17,8 @@ export const isAllowedReferenceUrl = (value: string) => {
       url.protocol === 'https:' &&
       (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'].includes(
         url.hostname
-      ) || MEDIA_DOCUMENT.test(url.pathname))
+      ) ||
+        MEDIA_DOCUMENT.test(url.pathname))
     );
   } catch {
     return false;
@@ -27,23 +30,106 @@ export const ReferenceDrawer = ({ pageId }: { pageId: number }) => {
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const valid = isAllowedReferenceUrl(url);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  // 시안 solve.html:659·829 '내 사진 올리기': 올린 사진을 이 쪽의 참고자료(MEDIA)로 붙인다.
+  const handlePhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    try {
+      const uploaded = await handwritingRepository.uploadImportPhoto(file);
+      await references.add.mutateAsync({
+        kind: 'MEDIA',
+        title: file.name,
+        url: `media://${uploaded.mediaAssetId}`,
+      });
+      showBottomToast('참고자료에 사진을 붙였어요.');
+    } catch {
+      showBottomToast('사진을 붙이지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
-    <section className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white" aria-label="참고자료 서랍">
+    <section
+      className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+      aria-label="참고자료 서랍"
+    >
       <h2 className="font-body1-heading text-gray-12">참고자료</h2>
-      <div className="gap-inline-gap grid shell:grid-cols-[1fr_2fr_auto]">
-        <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="자료 이름" aria-label="자료 이름" />
-        <Input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https 영상·문서 링크" aria-label="자료 링크" aria-invalid={url.length > 0 && !valid} />
-        <Button disabled={!title.trim() || !valid || references.add.isPending} onClick={() => references.add.mutate({ kind: 'URL', title: title.trim(), url }, { onSuccess: () => { setTitle(''); setUrl(''); } })}>
+      <div className="gap-inline-gap shell:grid-cols-[1fr_2fr_auto] grid">
+        <Input
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          placeholder="자료 이름"
+          aria-label="자료 이름"
+        />
+        <Input
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+          placeholder="https 영상·문서 링크"
+          aria-label="자료 링크"
+          aria-invalid={url.length > 0 && !valid}
+        />
+        <Button
+          disabled={!title.trim() || !valid || references.add.isPending}
+          onClick={() =>
+            references.add.mutate(
+              { kind: 'URL', title: title.trim(), url },
+              {
+                onSuccess: () => {
+                  setTitle('');
+                  setUrl('');
+                },
+              }
+            )
+          }
+        >
           붙이기
         </Button>
       </div>
-      {url.length > 0 && !valid && <p className="font-caption-normal text-system-warning">https 영상 또는 문서 파일 링크만 저장할 수 있어요.</p>}
-      <ul className="gap-inline-gap grid shell:grid-cols-3">
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="참고자료 사진 고르기"
+        data-testid="reference-photo-input"
+        onChange={(event) => void handlePhoto(event)}
+      />
+      <Button
+        variant="outlined"
+        className="self-start"
+        isLoading={uploading}
+        loadingText="올리는 중"
+        onClick={() => fileRef.current?.click()}
+        data-testid="reference-photo-button"
+      >
+        내 사진 올리기
+      </Button>
+      {url.length > 0 && !valid && (
+        <p className="font-caption-normal text-system-warning">
+          https 영상 또는 문서 파일 링크만 저장할 수 있어요.
+        </p>
+      )}
+      <ul className="gap-inline-gap shell:grid-cols-3 grid">
         {(references.query.data ?? []).map((reference) => (
-          <li key={reference.id} className="bg-gray-1 rounded-control-compact p-content-gap">
+          <li
+            key={reference.id}
+            className="bg-gray-1 rounded-control-compact p-content-gap"
+          >
             <b className="font-body2-heading text-gray-12">{reference.title}</b>
-            <Button size="compact" variant="ghost" onClick={() => references.remove.mutate(reference.id)}>빼기</Button>
+            <Button
+              size="compact"
+              variant="ghost"
+              onClick={() => references.remove.mutate(reference.id)}
+            >
+              빼기
+            </Button>
           </li>
         ))}
       </ul>

@@ -18,9 +18,24 @@ const SOURCES: Array<{
   hint: string;
   Icon: typeof Camera;
 }> = [
-  { key: 'cam', label: '사진으로 올리기', hint: '풀 문제·푼 문제', Icon: Camera },
-  { key: 'c', label: '커뮤니티 문제', hint: '다른 학생이 고민 중', Icon: Users },
-  { key: 'sh', label: '내가 고민한 문제 나누기', hint: '커뮤니티에 올리기', Icon: Share2 },
+  {
+    key: 'cam',
+    label: '사진으로 올리기',
+    hint: '풀 문제·푼 문제',
+    Icon: Camera,
+  },
+  {
+    key: 'c',
+    label: '커뮤니티 문제',
+    hint: '다른 학생이 고민 중',
+    Icon: Users,
+  },
+  {
+    key: 'sh',
+    label: '내가 고민한 문제 나누기',
+    hint: '커뮤니티에 올리기',
+    Icon: Share2,
+  },
 ];
 
 /**
@@ -74,7 +89,7 @@ export const ProblemImportDialog = ({
       onOpenChange={(open) => !open && onClose()}
     >
       <Dialog.Content
-        className="max-w-dialog-sm gap-4 p-card-pad"
+        className="max-w-dialog-sm p-card-pad gap-4"
         data-testid="problem-import-dialog"
       >
         <Dialog.Header>
