@@ -161,7 +161,9 @@ test.describe('MVP-G QA8 화면 왕복 5건', () => {
       );
       const detail = (await detailResponse.json()).data.detail;
       const pageItem = detail?.pages?.find(
-        (item: { source: string }) => item.source === 'TEACHER'
+        (item: { source: string; hiddenByStudent?: boolean }) =>
+          // 학생이 숨긴 선생님 쪽은 셸 꺼짐 화면에서 접힌 영역에만 그려진다(보이는 카드가 아니다).
+          item.source === 'TEACHER' && item.hiddenByStudent !== true
       );
       if (pageItem) {
         teacherPage = { nodeId: node.nodeId, pageId: pageItem.pageId };
