@@ -489,8 +489,9 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
     const order = page.getByRole('button', { name: '주문 내용 확인하기' });
     const orderBox = await order.boundingBox();
     expect(orderBox?.height ?? 0).toBeGreaterThan(0);
+    // 시안 checkout.html:66 — 주문 확인 뒤 같은 버튼이 '{금액} 결제하기'로 바뀐다(토스 시험 결제로 넘어가는 자리).
     await order.click();
-    const toss = page.getByRole('button', { name: '토스 시험 결제로 이동' });
+    const toss = page.getByRole('button', { name: /원 결제하기$/ });
     await expect(toss).toBeVisible();
     const tossBox = await toss.boundingBox();
 
