@@ -11,10 +11,10 @@ title = f"로컬시험 공지 {int(time.time())}"
 
 def login(email, start=1):
     return [
-        {"n": start, "screen": "pub.login", "goto": "/login"},
-        {"n": start + 1, "screen": "pub.login", "fill": {"testid": "login-email-input", "value": email}},
-        {"n": start + 2, "screen": "pub.login", "fill": {"testid": "login-password-input", "value": "${MVPH_PASSWORD}"}},
-        {"n": start + 3, "screen": "pub.login", "click": {"role": "button", "name": "계속"}, "expect": {"url": "/dashboard"}},
+        {"n": start, "goto": "/login"},
+        {"n": start + 1, "fill": {"testid": "login-email-input", "value": email}},
+        {"n": start + 2, "fill": {"testid": "login-password-input", "value": "${MVPH_PASSWORD}"}},
+        {"n": start + 3, "click": {"role": "button", "name": "계속"}, "expect": {"url": "/dashboard"}},
     ]
 
 
