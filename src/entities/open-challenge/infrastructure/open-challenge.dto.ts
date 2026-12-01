@@ -73,12 +73,8 @@ const RecommendedChallengeDtoSchema = z.object({
 
 const ChallengeDetailDtoSchema = ChallengeListItemDtoSchema.extend({
   topic: z.string().optional(),
-  // 서버가 번호 없는 문제(직접 만든 문제·QA 문항)에 null 을 준다. null 이면 풀이 화면이 '문제를 찾을 수 없어요'로 떨어졌다.
-  questionNumber: z
-    .number()
-    .nullable()
-    .optional()
-    .transform((value) => value ?? 1),
+  // 서버가 번호 없는 문제(직접 만든 문제·QA 문항)에 null 을 준다. 번호를 지어내지 않고 null 로 받는다(화면이 번호 칸을 숨긴다).
+  questionNumber: z.number().nullable().optional().default(null),
   questionText: z
     .string()
     .nullable()

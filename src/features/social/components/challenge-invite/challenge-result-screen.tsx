@@ -410,7 +410,9 @@ const ResultBody = ({ result }: { result: ChallengeInviteResult }) => {
             {challengeSubjectDisplay && (
               <span className="border-line-line2 rounded-full border bg-white px-3 py-1.5 text-xs">
                 <b className="text-text-main">
-                  {challengeSubjectDisplay} {challengeDetail.questionNumber}번
+                  {challengeSubjectDisplay}
+                  {challengeDetail.questionNumber !== null &&
+                    ` ${challengeDetail.questionNumber}번`}
                 </b>
               </span>
             )}

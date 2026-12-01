@@ -137,7 +137,8 @@ const ProblemBand = ({ challengeId }: { challengeId: number | null }) => {
             !open && 'truncate'
           )}
         >
-          {challenge.questionNumber}. {challenge.questionText}
+          {challenge.questionNumber !== null && `${challenge.questionNumber}. `}
+          {challenge.questionText}
         </span>
         <ChevronDown
           size={20}
