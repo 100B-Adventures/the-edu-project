@@ -28,6 +28,7 @@ vi.mock('@/features/concept-note-comment', () => ({
 }));
 
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useAppendUnitNotePages: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteDetailQuery: () => ({
     data: {
       nodes: [{ nodeId: 12, displayName: '지수' }],
@@ -65,7 +66,12 @@ describe('S10 선택한 단원 첫 노트 작성', () => {
     HTMLElement.prototype.scrollIntoView = vi.fn();
 
     const user = userEvent.setup();
-    renderWithProviders(<UnitNotesBelow nodeId={12} />);
+    renderWithProviders(
+      <UnitNotesBelow
+        nodeId={12}
+        onOpenImport={vi.fn()}
+      />
+    );
 
     expect(
       await screen.findByTestId('unit-note-editor-props')
@@ -102,5 +108,37 @@ describe('S10 선택한 단원 첫 노트 작성', () => {
     expect(screen.getByTestId('concept-note-comment-props')).toHaveTextContent(
       '{"pageId":91,"versionId":930051}'
     );
+  });
+});
+
+describe('D-c 개념노트 추가 칸', () => {
+  it('T-BELOW-ADD-1 쪽이 있으면 개념노트 추가는 마지막 쪽의 쓰기 화면으로 가는 링크다', async () => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    renderWithProviders(
+      <UnitNotesBelow
+        nodeId={12}
+        onWrite={vi.fn()}
+        onOpenImport={vi.fn()}
+      />
+    );
+    expect(
+      await screen.findByRole('link', { name: '개념노트 추가' })
+    ).toHaveAttribute(
+      'href',
+      '/dashboard/student/unit-notes/12/write?pageId=91'
+    );
+  });
+
+  it('T-BELOW-ADD-2 거절: onWrite 가 없으면 개념노트 추가 칸을 그리지 않는다', async () => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    renderWithProviders(
+      <UnitNotesBelow
+        nodeId={12}
+        onOpenImport={vi.fn()}
+      />
+    );
+    await screen.findByTestId('unit-note-editor-props');
+    expect(screen.queryByRole('link', { name: '개념노트 추가' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '개념노트 추가' })).toBeNull();
   });
 });

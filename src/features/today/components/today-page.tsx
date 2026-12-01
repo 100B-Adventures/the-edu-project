@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { useReceivedMessagesQuery } from '@/features/app-shell/hooks/use-shell-queries';
+import {
+  useTodayReceivedQuery,
+  useTodayTasksQuery,
+} from '@/features/app-shell/hooks/use-shell-queries';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { WeeklyRetroCard } from '@/features/dashboard/components/student/weekly-retro-card';
 import {
@@ -22,9 +25,14 @@ import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { StatChip } from '@/shared/components/ui/stat-chip';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
 
-import { pickTodayAction } from '../model/pick-today-action';
+import {
+  buildTodayTasks,
+  pickTodayAction,
+  tasksFromServer,
+} from '../model/pick-today-action';
 import { ReceivedList } from './received-list';
 import { TodayProgramCard } from './today-program-card';
+import { TodayTaskList } from './today-task-list';
 
 type TodayTab = 'today' | 'week' | 'year';
 
@@ -48,7 +56,8 @@ export const TodayPage = () => {
   const todosQuery = useStudentTodosQuery();
   const reviewQuery = useReviewOverviewQuery('curve', reviewEnabled);
   const problemsQuery = useDailyProblemsQuery();
-  const messagesQuery = useReceivedMessagesQuery();
+  const messagesQuery = useTodayReceivedQuery();
+  const serverTasksQuery = useTodayTasksQuery();
   const updateTodo = useUpdateTodo();
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [tab, setTab] = useState<TodayTab>('today');
@@ -74,6 +83,30 @@ export const TodayPage = () => {
       }),
     [todosQuery.data, reviewEnabled, reviewQuery.data, problemsQuery.data]
   );
+
+  const tasks = useMemo(() => {
+    const server = serverTasksQuery.data;
+    if (server && server.items.length > 0) return tasksFromServer(server.items);
+    return buildTodayTasks({
+      todos: todosQuery.data?.items ?? [],
+      reviewEnabled,
+      reviewDueCount: reviewQuery.data?.curve?.dueNow ?? 0,
+      firstProblem: problemsQuery.data?.items[0] ?? null,
+    });
+  }, [
+    serverTasksQuery.data,
+    todosQuery.data,
+    reviewEnabled,
+    reviewQuery.data,
+    problemsQuery.data,
+  ]);
+  const completeTodo = (id: number) => {
+    setPendingId(id);
+    updateTodo.mutate(
+      { id, input: { status: 'DONE' } },
+      { onSettled: () => setPendingId(null) }
+    );
+  };
 
   const status = todosQuery.isError
     ? 'error'
@@ -121,28 +154,38 @@ export const TodayPage = () => {
               status={status}
               error={{ onRetry: () => todosQuery.refetch() }}
             >
-              <ActionCard
-                eyebrow="오늘 할 일 하나"
-                title={action.title}
-                subtitle={action.subtitle}
-                cta={{
-                  label: action.cta.label,
-                  href: action.cta.href,
-                  disabled: pendingId !== null,
-                  onClick:
-                    action.cta.todoId === undefined
-                      ? undefined
-                      : () => {
-                          const id = action.cta.todoId as number;
-                          setPendingId(id);
-                          updateTodo.mutate(
-                            { id, input: { status: 'DONE' } },
-                            { onSettled: () => setPendingId(null) }
-                          );
-                        },
-                }}
-              />
-              {total > 0 && (
+              {tasks.length > 0 ? (
+                <TodayTaskList
+                  tasks={tasks}
+                  total={total}
+                  done={done}
+                  pendingId={pendingId}
+                  onComplete={completeTodo}
+                />
+              ) : (
+                <ActionCard
+                  eyebrow="오늘 할 일 하나"
+                  title={action.title}
+                  subtitle={action.subtitle}
+                  cta={{
+                    label: action.cta.label,
+                    href: action.cta.href,
+                    disabled: pendingId !== null,
+                    onClick:
+                      action.cta.todoId === undefined
+                        ? undefined
+                        : () => {
+                            const id = action.cta.todoId as number;
+                            setPendingId(id);
+                            updateTodo.mutate(
+                              { id, input: { status: 'DONE' } },
+                              { onSettled: () => setPendingId(null) }
+                            );
+                          },
+                  }}
+                />
+              )}
+              {tasks.length === 0 && total > 0 && (
                 <div className="gap-content-gap flex flex-wrap">
                   <StatChip
                     label="이번 주 할 일"

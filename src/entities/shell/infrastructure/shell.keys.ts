@@ -4,6 +4,8 @@ export const shellKeys = {
   resume: () => [...shellKeys.all, 'resume'] as const,
   periods: (weeks?: number) => [...shellKeys.all, 'periods', weeks] as const,
   messages: () => [...shellKeys.all, 'messages'] as const,
+  todayReceived: () => [...shellKeys.all, 'today-received'] as const,
+  todayTasks: () => [...shellKeys.all, 'today-tasks'] as const,
   office: (roomId: number) => [...shellKeys.all, 'office', roomId] as const,
   notices: (role: 'student' | 'teacher', roomId: number) =>
     [...shellKeys.all, 'notices', role, roomId] as const,

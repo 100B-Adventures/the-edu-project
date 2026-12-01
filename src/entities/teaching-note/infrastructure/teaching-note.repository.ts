@@ -3,6 +3,7 @@ import type {
   LessonInfoPayload,
 } from '@/entities/teaching-note/types';
 import { api } from '@/shared/api';
+import type { PresignBatchResponse } from '@/shared/components/editor';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 
 import { dto, payload } from './teaching-note.dto';
@@ -129,7 +130,64 @@ const askWeeklyQuestion = async (
   return unwrapEnvelope(response, dto.weeklyQuestion);
 };
 
+/**
+ * 판서 사진을 올려 수업노트 한 건으로 만든다(시안 t-lesson.html:171 "판서 사진 올리기").
+ * presign-batch(PENDING_ATTACHMENT) → R2 PUT → POST /teacher/teaching-notes(본문 이미지 노드 + mediaIds).
+ * 새 백엔드 API 는 쓰지 않는다: 수업노트 작성 화면이 쓰는 것과 같다.
+ */
+const createBoardPhotoNote = async (input: {
+  studyRoomId: number;
+  files: File[];
+}) => {
+  const presign = await api.private.post<PresignBatchResponse>(
+    '/common/media/presign-batch',
+    {
+      mediaAssetList: input.files.map((file) => ({
+        fileName: file.name,
+        contentType: file.type || 'image/jpeg',
+        sizeBytes: file.size,
+        targetType: 'PENDING_ATTACHMENT',
+      })),
+    }
+  );
+  const items = presign.data.mediaAssetList;
+  if (items.length !== input.files.length)
+    throw new Error('사진 업로드 주소를 받지 못했어요.');
+  await Promise.all(
+    items.map(async (item, index) => {
+      const response = await fetch(item.uploadUrl, {
+        method: 'PUT',
+        headers: item.headers,
+        body: input.files[index],
+      });
+      if (!response.ok) throw new Error('사진 업로드에 실패했어요.');
+    })
+  );
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const content = {
+    type: 'doc',
+    content: [
+      ...items.map((item) => ({
+        type: 'image',
+        attrs: { src: `media://${item.mediaId}` },
+      })),
+      { type: 'paragraph' },
+    ],
+  };
+  await api.private.post('/teacher/teaching-notes', {
+    studyRoomId: input.studyRoomId,
+    title: `${now.getMonth() + 1}/${now.getDate()} 판서 ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
+    content: JSON.stringify(content),
+    visibility: 'STUDY_ROOM_STUDENTS_ONLY',
+    taughtAt: now.toISOString(),
+    mediaIds: items.map((item) => item.mediaId),
+  });
+  return { mediaIds: items.map((item) => item.mediaId) };
+};
+
 export const teachingNoteRepository = {
+  createBoardPhotoNote,
   askWeeklyQuestion,
   getLessonInfo,
   getTeacherLessonInfo,

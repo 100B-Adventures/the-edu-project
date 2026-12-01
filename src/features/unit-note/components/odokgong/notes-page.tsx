@@ -1,16 +1,20 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
-import { SearchInput } from '@/shared/components/ui';
+import { Button, SearchInput } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useStoredChoice } from '@/shared/lib/use-stored-choice';
+import { Upload } from 'lucide-react';
 
+import { NoteUploadButton } from './note-upload-button';
+import { ProblemImportDialog } from './problem-import-dialog';
 import { NotesGrid } from './notes-grid';
+import { UnitNotesBelow } from './unit-notes-below';
 import {
   NOTE_SORTS,
   NOTE_VIEWS,
@@ -23,7 +27,6 @@ import {
   sortLeaves,
   summarizeSubjects,
 } from './notes-model';
-import { UnitNotesBelow } from './unit-notes-below';
 
 const SORT_LABELS: Record<NoteSort, string> = {
   recent: '최근 갱신순',
@@ -50,7 +53,12 @@ export const NotesPage = () => {
   );
   const [subject, setSubject] = useState<string>('ALL');
   const [query, setQuery] = useState('');
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const belowRef = useRef<HTMLDivElement>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null);
+  /** 헤더 '개념노트 쓰기'를 누를 때마다 올라가 아래 패널이 쓰기 칸으로 간다. */
+  const [writeSignal, setWriteSignal] = useState(0);
+  const [importOpen, setImportOpen] = useState(false);
 
   const nodes = useMemo(
     () => libraryQuery.data?.nodes ?? [],
@@ -63,6 +71,15 @@ export const NotesPage = () => {
     );
     return sortLeaves(filterByQuery(inSubject, query), sort);
   }, [nodes, subject, query, sort]);
+  // 단원을 누르면 아래 패널이 문서 아래쪽에 생긴다. 보이는 곳으로 끌고 와야 눌렀다는 반응이 보인다.
+  useEffect(() => {
+    if (selectedNodeId === null) return;
+    belowRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    belowRef.current?.focus({ preventScroll: true });
+  }, [selectedNodeId]);
+  const allLeaves = useMemo(() => leafNodes(nodes), [nodes]);
+  const uploadTargetId =
+    selectedNodeId ?? allLeaves[0]?.nodeId ?? null;
   const hasAnyNote = nodes.some((node) => node.pageCount > 0);
 
   return (
@@ -70,7 +87,61 @@ export const NotesPage = () => {
       className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col"
       data-testid="notes-page"
     >
-      <PageTitle>내 노트</PageTitle>
+      <div className="gap-content-gap flex items-center justify-between">
+        <PageTitle>내 노트</PageTitle>
+        <div className="gap-inline-gap flex items-center">
+          <Button
+            variant="ghost"
+            aria-label="개념노트 쓰기"
+            disabled={leaves.length === 0}
+            onClick={() => {
+              // 고른 단원이 없으면 가장 위 단원에서 시작한다. 쓰기 칸은 아래 패널에 있다.
+              if (selectedNodeId === null && leaves[0])
+                setSelectedNodeId(leaves[0].nodeId);
+              setWriteSignal((n) => n + 1);
+            }}
+          >
+            개념노트 쓰기
+          </Button>
+          <Button
+            type="button"
+            variant="outlined"
+            className="gap-2"
+            onClick={() => setImportOpen(true)}
+            data-testid="notes-head-solve-upload"
+          >
+            <Upload
+              size={18}
+              aria-hidden="true"
+            />
+            풀이 올리기
+          </Button>
+        </div>
+      </div>
+      {uploadTargetId !== null && (
+        <div className="gap-content-gap flex flex-wrap items-start">
+          <select
+            aria-label="올릴 단원"
+            className="border-line-line2 min-h-11 rounded-lg border bg-white px-3"
+            value={uploadTargetId}
+            onChange={(event) => setSelectedNodeId(Number(event.target.value))}
+            data-testid="note-upload-target"
+          >
+            {allLeaves.map((leaf) => (
+              <option
+                key={leaf.nodeId}
+                value={leaf.nodeId}
+              >
+                {leaf.displayName}
+              </option>
+            ))}
+          </select>
+          <NoteUploadButton
+            key={uploadTargetId}
+            nodeId={uploadTargetId}
+          />
+        </div>
+      )}
       <ScreenState
         status={
           libraryQuery.isError
@@ -111,6 +182,12 @@ export const NotesPage = () => {
         <SearchInput
           value={query}
           onChange={setQuery}
+          onSearch={(value) => {
+            // 입력하는 즉시 걸러지므로 검색 버튼은 결과 쪽으로 초점을 옮긴다(눌러도 반응이 없는 버튼을 두지 않는다).
+            setQuery(value.trim());
+            resultsRef.current?.focus();
+            resultsRef.current?.scrollIntoView({ block: 'start' });
+          }}
           placeholder="단원 이름으로 찾기"
           aria-label="단원 검색"
         />
@@ -119,19 +196,46 @@ export const NotesPage = () => {
             첫 노트를 올리면 여기 한 칸이 채워져요.
           </p>
         )}
-        <NotesGrid
-          leaves={leaves}
-          view={view}
-          selectedNodeId={selectedNodeId}
-          onSelect={setSelectedNodeId}
-        />
-        {selectedNodeId !== null && (
-          <UnitNotesBelow
-            key={selectedNodeId}
-            nodeId={selectedNodeId}
+        <div
+          ref={resultsRef}
+          tabIndex={-1}
+          data-testid="notes-results"
+          className="outline-none"
+        >
+          <p
+            role="status"
+            className="font-caption-normal text-gray-9 mb-2"
+          >
+            단원 {leaves.length}개
+          </p>
+          <NotesGrid
+            leaves={leaves}
+            view={view}
+            selectedNodeId={selectedNodeId}
+            onSelect={setSelectedNodeId}
           />
+        </div>
+        {selectedNodeId !== null && (
+          <div
+            ref={belowRef}
+            tabIndex={-1}
+            data-testid="notes-below"
+            className="outline-none"
+          >
+            <UnitNotesBelow
+              key={selectedNodeId}
+              nodeId={selectedNodeId}
+              writeSignal={writeSignal}
+              onWrite={() => setWriteSignal((n) => n + 1)}
+              onOpenImport={() => setImportOpen(true)}
+            />
+          </div>
         )}
       </ScreenState>
+      <ProblemImportDialog
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+      />
     </div>
   );
 };
