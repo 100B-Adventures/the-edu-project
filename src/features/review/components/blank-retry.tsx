@@ -132,6 +132,9 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
+  // 시안 solve.html:557 '종이 풀이 사진 올리기': 찍은 종이 풀이를 필기판 PNG 의 배경으로 깔아 올린다.
+  const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
+  const paperInputRef = useRef<HTMLInputElement>(null);
   const [selectedAnswer, setSelectedAnswer] = useState('');
   const [selfJudgement, setSelfJudgement] = useState<
     'CORRECT' | 'WRONG' | null
@@ -199,6 +202,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       let handwriting = await handwritingRepository.uploadHandwriting({
         strokes,
         pngOnly: !strokesSaved,
+        ...(paperPhoto ? { paperPhoto } : {}),
       });
       const payload = {
         blankSessionId: sessionId,
@@ -220,6 +224,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           handwriting = await handwritingRepository.uploadHandwriting({
             strokes,
             pngOnly: !strokesSaved,
+            ...(paperPhoto ? { paperPhoto } : {}),
           });
           payload.handwriting = handwriting;
         }
@@ -327,6 +332,48 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             onStrokesChange={setStrokes}
             persistKey={`mvph-blank:${wrongAnswerId}`}
           />
+<<<<<<< HEAD
+=======
+          <div className="gap-inline-gap flex flex-wrap items-center">
+            <input
+              ref={paperInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="sr-only"
+              tabIndex={-1}
+              aria-label="종이 풀이 사진 고르기"
+              data-testid="blank-paper-input"
+              onChange={(event) => {
+                const file = event.target.files?.[0] ?? null;
+                event.target.value = '';
+                if (file) setPaperPhoto(file);
+              }}
+            />
+            <Button
+              variant="outlined"
+              onClick={() => paperInputRef.current?.click()}
+              data-testid="blank-paper-button"
+            >
+              종이 풀이 사진 올리기
+            </Button>
+            {paperPhoto && (
+              <span
+                className="font-body2-normal text-gray-10 gap-inline-gap flex items-center"
+                data-testid="blank-paper-chip"
+              >
+                {paperPhoto.name}
+                <Button
+                  size="small"
+                  variant="ghost"
+                  onClick={() => setPaperPhoto(null)}
+                >
+                  빼기
+                </Button>
+              </span>
+            )}
+          </div>
+>>>>>>> origin/develop
           {hasAnswerField ? (
             <section
               aria-label="답"

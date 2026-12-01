@@ -3,21 +3,14 @@
 import { FormEvent, useEffect, useState } from 'react';
 
 import type { RetrospectMood } from '@/entities/retrospect';
+import { useAppPolicyQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { Skeleton } from '@/shared/components/loading';
 import { Button, Textarea, showBottomToast } from '@/shared/components/ui';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import { handleApiError } from '@/shared/lib/errors/error-handler';
 import { classifyRetrospectError } from '@/shared/lib/errors/errors';
-import {
-  BatteryLow,
-  CalendarCheck,
-  CalendarX,
-  CircleGauge,
-  Flame,
-  RefreshCw,
-  Wind,
-} from 'lucide-react';
+import { BatteryLow, CircleGauge, Flame, RefreshCw, Wind } from 'lucide-react';
 
 import {
   useSaveRetrospect,
@@ -29,23 +22,15 @@ type Props = {
 };
 
 /**
- * 시안 v23 `.chips`(HTML:636): 회고 컨디션 칩 5개 `집중 잘됨/보통/산만함/계획대로/밀림`.
- * 백엔드 계약(retrospect.dto.ts `mood = z.enum(['TIRED','OKAY','FOCUSED'])`)은 3종뿐이라
- * 저장 시 5라벨 → 3enum으로 매핑한다(⛔ 계약 영향: 산만함·밀림이 같은 TIRED로, 집중
- * 잘됨·계획대로가 같은 FOCUSED로 저장돼 서버 조회 시 라벨이 완전히 복원되진 않는다).
- * 화면에는 선택한 라벨 자체를 별도로 기억해 5칩 중 정확히 하나만 켜진 것처럼 보인다.
+ * 시안 today.html 기분 칩 넷(뿌듯·아쉬움·지침·막막, FDD v3.0.9 §20 TD14). 다섯째 "밀림" 은 없앴다.
+ * 서버 mood enum 은 3종(TIRED·OKAY·FOCUSED) 그대로라 지침·막막이 같은 TIRED 로 저장된다
+ * (⛔ 계약 영향: 서버에서 다시 읽으면 TIRED 는 첫 칩인 지침으로 보인다). 선택한 라벨은 화면이 따로 기억한다.
  */
 const MOOD_CHIP_OPTIONS = [
-  { key: 'FOCUSED_WELL', label: '집중 잘됨', icon: Flame, mood: 'FOCUSED' },
-  { key: 'OKAY', label: '보통', icon: CircleGauge, mood: 'OKAY' },
-  { key: 'DISTRACTED', label: '산만함', icon: Wind, mood: 'TIRED' },
-  {
-    key: 'ON_PLAN',
-    label: '계획대로',
-    icon: CalendarCheck,
-    mood: 'FOCUSED',
-  },
-  { key: 'BEHIND', label: '밀림', icon: CalendarX, mood: 'TIRED' },
+  { key: 'PROUD', label: '뿌듯', icon: Flame, mood: 'FOCUSED' },
+  { key: 'REGRET', label: '아쉬움', icon: CircleGauge, mood: 'OKAY' },
+  { key: 'WORN', label: '지침', icon: BatteryLow, mood: 'TIRED' },
+  { key: 'STUCK', label: '막막', icon: Wind, mood: 'TIRED' },
 ] as const satisfies ReadonlyArray<{
   key: string;
   label: string;
@@ -60,27 +45,17 @@ const moodToChipKey = (mood: RetrospectMood | null): MoodChipKey | null =>
   MOOD_CHIP_OPTIONS.find((option) => option.mood === mood)?.key ?? null;
 
 /**
- * 시안 v23 `.fld`(HTML:637-638): `배운 것`/`아쉬운 것` 2필드.
- * 저장 스키마(retrospect payload `content`)는 단일 문자열이라, 두 필드를 구분자로
- * 이어 붙여 저장하고 불러올 때 같은 구분자로 되돌린다(⛔ 계약 영향: 구분자를 학생이
- * 직접 입력하면 필드가 잘못 나뉜다. 표시 전용 파싱이라 저장은 항상 안전).
+ * 시안 today.html 오늘 회고는 한 칸 "오늘 가장 막힌 한 줄"(TD13). 예전에 두 칸으로 저장한 값
+ * (`배운 것` + 구분자 + `아쉬운 것`)은 읽을 때 한 줄로 이어 보여 준다. 저장은 항상 한 줄이다.
  */
-const RETRO_FIELD_DELIMITER = '\n---아쉬운 것---\n';
+const LEGACY_DELIMITER = '\n---아쉬운 것---\n';
 
-const splitRetroContent = (
-  content: string | null
-): { learned: string; regret: string } => {
-  if (!content) return { learned: '', regret: '' };
-  const [learned = '', regret = ''] = content.split(RETRO_FIELD_DELIMITER);
-  return { learned, regret };
-};
-
-const joinRetroContent = (learned: string, regret: string): string => {
-  const trimmedLearned = learned.trim();
-  const trimmedRegret = regret.trim();
-  if (!trimmedLearned && !trimmedRegret) return '';
-  return `${trimmedLearned}${RETRO_FIELD_DELIMITER}${trimmedRegret}`;
-};
+const toOneLine = (content: string | null): string =>
+  (content ?? '')
+    .split(LEGACY_DELIMITER)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(' ');
 
 const formatMonthDay = (date: string) => {
   const [, month = '', day = ''] = date.split('-');
@@ -105,8 +80,8 @@ export const WeeklyRetroCard = ({ className }: Props) => {
   const todayQuery = useTodayRetrospectQuery();
   const saveRetrospect = useSaveRetrospect();
   const [moodChipKey, setMoodChipKey] = useState<MoodChipKey | null>(null);
-  const [learnedContent, setLearnedContent] = useState('');
-  const [regretContent, setRegretContent] = useState('');
+  const [oneLine, setOneLine] = useState('');
+  const policyQuery = useAppPolicyQuery();
   const [formError, setFormError] = useState<string | null>(null);
   const [initializedRetrospectId, setInitializedRetrospectId] = useState<
     number | null
@@ -119,11 +94,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
     }
 
     setMoodChipKey(moodToChipKey(todayRetrospect.mood));
-    const { learned, regret } = splitRetroContent(
-      todayRetrospect.content ?? null
-    );
-    setLearnedContent(learned);
-    setRegretContent(regret);
+    setOneLine(toOneLine(todayRetrospect.content ?? null));
     setInitializedRetrospectId(todayRetrospect.id);
   }, [initializedRetrospectId, todayQuery.data?.retrospect]);
 
@@ -178,7 +149,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
     const mood =
       MOOD_CHIP_OPTIONS.find((option) => option.key === moodChipKey)?.mood ??
       null;
-    const joinedContent = joinRetroContent(learnedContent, regretContent);
+    const joinedContent = oneLine.trim();
     if (!mood && !joinedContent) {
       setFormError('오늘 컨디션을 고르거나 한 줄 회고를 남겨주세요.');
       return;
@@ -270,43 +241,23 @@ export const WeeklyRetroCard = ({ className }: Props) => {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-col gap-3">
-          <div>
-            <label
-              htmlFor="student-retrospect-learned"
-              className="font-caption-heading text-orange-10 min-h-touch-min inline-flex items-center"
-            >
-              배운 것
-            </label>
-            <Textarea
-              id="student-retrospect-learned"
-              value={learnedContent}
-              onChange={(event) => setLearnedContent(event.target.value)}
-              maxLength={500}
-              rows={2}
-              className="border-orange-3 mt-2 bg-white px-3 py-3"
-              placeholder="예: 등비수열 합 공식에서 항의 개수를 잘못 세는 게 문제였다"
-              data-testid="student-retrospect-learned"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="student-retrospect-regret"
-              className="font-caption-heading text-orange-10 min-h-touch-min inline-flex items-center"
-            >
-              아쉬운 것
-            </label>
-            <Textarea
-              id="student-retrospect-regret"
-              value={regretContent}
-              onChange={(event) => setRegretContent(event.target.value)}
-              maxLength={500}
-              rows={2}
-              className="border-orange-3 mt-2 bg-white px-3 py-3"
-              placeholder="예: 18번은 또 틀렸다"
-              data-testid="student-retrospect-regret"
-            />
-          </div>
+        <div className="mt-4">
+          <label
+            htmlFor="student-retrospect-line"
+            className="font-caption-heading text-orange-10 min-h-touch-min inline-flex items-center"
+          >
+            오늘 가장 막힌 한 줄
+          </label>
+          <Textarea
+            id="student-retrospect-line"
+            value={oneLine}
+            onChange={(event) => setOneLine(event.target.value)}
+            maxLength={120}
+            rows={2}
+            className="border-orange-3 mt-2 bg-white px-3 py-3"
+            placeholder="예: 외분점 공식에서 부호를 또 헷갈렸다"
+            data-testid="student-retrospect-line"
+          />
         </div>
 
         {formError && (
@@ -326,7 +277,10 @@ export const WeeklyRetroCard = ({ className }: Props) => {
           disabled={saveRetrospect.isPending}
           data-testid="student-retrospect-save"
         >
-          {today.written ? '오늘 회고 수정하기' : '오늘 회고 저장하기'}
+          {today.written ? '회고 고치기' : '회고 남기기'}
+          {policyQuery.data
+            ? ` · +${policyQuery.data.scoreTable.retrospectExp} EXP`
+            : ''}
         </Button>
         <p className="font-caption-normal text-gray-8 mt-3 text-center">
           이 회고는 나와 선생님이 봐요 · 부모님께는 공유되지 않아요.

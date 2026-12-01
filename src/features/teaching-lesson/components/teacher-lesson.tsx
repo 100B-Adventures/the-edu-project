@@ -1,8 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-
-import Link from 'next/link';
+import { type ChangeEvent, useRef, useState } from 'react';
 
 import { useGetTeacherNotesList } from '@/features/study-notes/hooks';
 import { Skeleton } from '@/shared/components/loading';
@@ -12,7 +10,6 @@ import {
   Input,
   showBottomToast,
 } from '@/shared/components/ui';
-import { PRIVATE } from '@/shared/constants';
 import { Camera, Link2 } from 'lucide-react';
 
 import {
@@ -21,6 +18,7 @@ import {
   useNoteProblemsQueries,
   useSaveLessonInfoMutation,
   useTeacherLessonInfoQuery,
+  useUploadBoardPhotosMutation,
 } from '../hooks/use-lesson';
 import {
   DayRow,
@@ -42,6 +40,8 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
   const savedInfo = useTeacherLessonInfoQuery(studyRoomId);
   const shareMutation = useCreateShareLinkMutation();
   const attachMutation = useAttachProblemMutation();
+  const uploadMutation = useUploadBoardPhotosMutation(studyRoomId);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [weeklyRule, setWeeklyRule] = useState<string | null>(null);
   const [nextAt, setNextAt] = useState<string | null>(null);
   const [minutes, setMinutes] = useState<string | null>(null);
@@ -91,6 +91,18 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
     }
   };
 
+  const handlePhotos = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    if (files.length === 0) return;
+    try {
+      await uploadMutation.mutateAsync(files);
+      showBottomToast(`판서 사진 ${files.length}장을 올렸어요.`);
+    } catch {
+      showBottomToast('사진을 올리지 못했어요. 다시 시도해 주세요.');
+    }
+  };
+
   const handleAttach = async () => {
     const challengeId = Number(attachId);
     if (!attachNoteId || !Number.isInteger(challengeId) || challengeId <= 0)
@@ -131,20 +143,28 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
           />
           카톡으로 공유
         </Button>
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/heic,image/heif"
+          multiple
+          className="sr-only"
+          tabIndex={-1}
+          aria-label="판서 사진 고르기"
+          onChange={(event) => void handlePhotos(event)}
+          data-testid="lesson-photo-input"
+        />
         <Button
-          asChild
           className="gap-2"
+          isLoading={uploadMutation.isPending}
+          onClick={() => photoInputRef.current?.click()}
+          data-testid="lesson-upload-photo"
         >
-          <Link
-            href={PRIVATE.NOTE.CREATE(studyRoomId)}
-            data-testid="lesson-upload-photo"
-          >
-            <Camera
-              size={18}
-              aria-hidden="true"
-            />
-            판서 사진 올리기
-          </Link>
+          <Camera
+            size={18}
+            aria-hidden="true"
+          />
+          판서 사진 올리기
         </Button>
       </div>
       {firstNoteId !== undefined && <StudentTabs noteId={firstNoteId} />}
