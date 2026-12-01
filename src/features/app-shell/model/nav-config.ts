@@ -30,11 +30,15 @@ export type NavItem = {
   match: RegExp;
   /** 하단 탭에서만 쓰는 짧은 이름(없으면 label). */
   tabLabel?: string;
+  /** 'more' 이면 사이드바에서 '더 보기' 소제목 아래에 모인다(시안 _shell.js NAV 의 '더 보기' 줄). */
+  group?: 'more';
 };
 
 export type ShellNav = {
   sidebar: NavItem[];
   tabs: NavItem[];
+  /** 사이드바 맨 아래 한 칸(시안 nav.bot: 마이페이지). */
+  footer: NavItem;
 };
 
 type NavContext = {
@@ -87,12 +91,30 @@ const GROWTH = item(
   /^\/dashboard\/student\/(results|look-back)\/?$/,
   '성과'
 );
-const COMMUNITY = item(
-  'community',
-  '커뮤니티',
-  PUBLIC.COMMUNITY.BASE,
-  'community',
-  /^\/community(\/.*)?$/
+const COMMUNITY: NavItem = {
+  ...item(
+    'community',
+    '커뮤니티',
+    PUBLIC.COMMUNITY.BASE,
+    'community',
+    /^\/community(\/.*)?$/
+  ),
+  group: 'more',
+};
+const LEVEL_TEST: NavItem = {
+  ...item('level-test', '레벨 테스트', '/level', 'level', /^\/level(\/.*)?$/),
+  group: 'more',
+};
+const EBOOK: NavItem = {
+  ...item('ebook', '전자책', '/library', 'ebook', /^\/library(\/.*)?$/),
+  group: 'more',
+};
+const MYPAGE_ITEM = item(
+  'mypage',
+  '마이페이지',
+  PRIVATE.MYPAGE,
+  'my',
+  /^\/mypage(\/.*)?$/
 );
 
 const roomItem = (label: string, roomId: number): NavItem =>
@@ -159,10 +181,12 @@ export const buildShellNav = ({
     if (capabilities.bestNotes) {
       core.push(COMMUNITY);
     }
-    return { sidebar: core, tabs };
+    return { sidebar: core, tabs, footer: my };
   }
 
-  const room = roomId ? roomItem('스터디룸', roomId) : null;
+  const room = roomId
+    ? roomItem(track === 'PAID' ? '교무실' : '스터디룸', roomId)
+    : null;
   const programItem =
     track === 'PAID' && capabilities.program
       ? item(
@@ -186,6 +210,8 @@ export const buildShellNav = ({
     review,
     GROWTH,
     capabilities.bestNotes ? COMMUNITY : null,
+    capabilities.levelTest ? LEVEL_TEST : null,
+    capabilities.ebookLibrary ? EBOOK : null,
   ].filter((value): value is NavItem => value !== null);
 
   // 하단 탭: FREE 는 방 탭이 없고(58일 탭은 조각 3 전까지 그리지 않음), ONE 은 스터디룸, PAID 는 교무실.
@@ -201,5 +227,5 @@ export const buildShellNav = ({
     .filter((value): value is NavItem => value !== null)
     .slice(0, 5);
 
-  return { sidebar, tabs };
+  return { sidebar, tabs, footer: MYPAGE_ITEM };
 };

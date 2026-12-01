@@ -34,6 +34,13 @@ describe('D-a 앱 셸 로고는 홈으로 간다', () => {
       <AppSidebar
         role="ROLE_STUDENT"
         items={[]}
+        footer={{
+          key: 'mypage',
+          label: '마이페이지',
+          href: '/mypage',
+          icon: 'my',
+          match: /^\/mypage/,
+        }}
       />
     );
     expect(

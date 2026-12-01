@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 
 import type { RetrospectMood } from '@/entities/retrospect';
@@ -7,6 +8,7 @@ import { useAppPolicyQuery } from '@/features/app-shell/hooks/use-shell-queries'
 import { Skeleton } from '@/shared/components/loading';
 import { Button, Textarea, showBottomToast } from '@/shared/components/ui';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
+import { PRIVATE } from '@/shared/constants/route';
 import { cn } from '@/shared/lib';
 import { handleApiError } from '@/shared/lib/errors/error-handler';
 import { classifyRetrospectError } from '@/shared/lib/errors/errors';
@@ -285,6 +287,12 @@ export const WeeklyRetroCard = ({ className }: Props) => {
         <p className="font-caption-normal text-gray-8 mt-3 text-center">
           이 회고는 나와 선생님이 봐요 · 부모님께는 공유되지 않아요.
         </p>
+        <Link
+          href={PRIVATE.DASHBOARD.STUDENT_RESULTS}
+          className="font-label-heading text-orange-11 min-h-touch-min mt-2 inline-flex w-full items-center justify-center"
+        >
+          지난 회고 몰아 보기
+        </Link>
       </form>
     </section>
   );

@@ -69,7 +69,7 @@ describe('MVP-H 조각 2 연간 일정', () => {
     const expected = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     renderWithQuery(<YearSchedule />);
 
-    await user.click(screen.getByRole('button', { name: '일정 추가' }));
+    await user.click(screen.getByRole('button', { name: '+ 시험·모의고사 추가' }));
 
     expect(screen.getByLabelText('시작일')).toHaveValue(expected);
   });

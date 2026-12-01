@@ -39,6 +39,7 @@ export const OdokgongShell = ({
     >
       <AppSidebar
         items={nav.sidebar}
+        footer={nav.footer}
         role={role}
       />
       <AppTopBar
