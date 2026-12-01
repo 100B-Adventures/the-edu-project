@@ -33,6 +33,7 @@ const nodes: UnitNoteNode[] = [
     leafLevel: 'DEEP',
     coverPage: null,
     lastPageAt: null,
+    openPins: 0,
   },
   ...[
     ['arithmetic_sequence', '등차수열', 11, 1],
@@ -57,6 +58,7 @@ const nodes: UnitNoteNode[] = [
       leafLevel:
         Number(pageCount) === 0 ? 'GRAY' : nodeId === 14 ? 'DEEP' : 'LIT',
       lastPageAt: null,
+      openPins: 0,
       coverPage:
         Number(pageCount) === 0
           ? null

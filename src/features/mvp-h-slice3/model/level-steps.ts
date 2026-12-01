@@ -28,15 +28,18 @@ export type LevelStepState = {
   /** 결과가 있으면 그 상태(QUEUED = 채점 대기), 없으면 null */
   resultStatus: string | null;
   shared: boolean;
+  /** 결과를 본 뒤 '58일 프로그램 신청'을 눌러 신청·결제 단계에 있다 */
+  applying?: boolean;
 };
 
 /**
- * 지금 화면이 8단계 중 어디인가. 'ok'(신청·결제)는 결제 화면으로 넘어가는 단계라
- * 이 화면에서는 어떤 입력에서도 나오지 않는다(항상 "앞으로").
+ * 지금 화면이 8단계 중 어디인가. 'ok'(신청·결제)는 결과를 본 뒤 '58일 프로그램 신청'을
+ * 눌렀을 때만 나온다(시안 level.html:376-378).
  */
 export const deriveLevelStep = (state: LevelStepState): LevelStepKey => {
   if (state.loading || state.expired) return 'intro';
   if (state.resultStatus !== null) {
+    if (state.applying) return 'ok';
     if (state.shared) return 'share';
     return state.resultStatus === 'QUEUED' ? 'wait' : 'result';
   }

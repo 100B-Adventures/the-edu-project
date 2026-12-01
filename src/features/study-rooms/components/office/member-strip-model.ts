@@ -16,5 +16,14 @@ export const pickStripStudents = (
 export const hiddenStudentCount = (total: number, shown: number) =>
   Math.max(total - shown, 0);
 
+/** 학생 칸 아래 글(시안 t-room.html:109). 값이 없으면(학생 화면) 줄을 그리지 않는다. */
+export const memberStatusLabel = (
+  member: Pick<StudyNoteMember, 'submittedToday' | 'programDayNo'>
+): string | null => {
+  if (member.submittedToday == null) return null;
+  if (!member.submittedToday) return '아직';
+  return member.programDayNo ? `${member.programDayNo}일차 냄` : '오늘 냄';
+};
+
 /** 아바타 자리 글자: 이름 첫 글자. */
 export const initialOf = (name: string) => Array.from(name.trim())[0] ?? '?';

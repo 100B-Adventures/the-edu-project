@@ -7,12 +7,24 @@ import { ChevronLeft } from 'lucide-react';
 
 type BackButtonProps = React.ComponentPropsWithoutRef<'button'> & {
   label?: string;
+  /**
+   * 주면 router.back() 대신 이 주소로 간다(시안 data-go=today). 주소창에 `?from=/경로` 가 있으면 그쪽이 먼저다.
+   * `from` 은 같은 사이트 안 경로(/ 로 시작, // 아님)만 받는다.
+   */
+  homeHref?: string;
+};
+
+const readFrom = () => {
+  const from = new URLSearchParams(window.location.search).get('from');
+  return from && from.startsWith('/') && !from.startsWith('//') ? from : null;
 };
 
 export const BackButton = ({
   className,
   label = '이전으로',
   type = 'button',
+  homeHref,
+  onClick,
   ...props
 }: BackButtonProps) => {
   const router = useRouter();
@@ -20,7 +32,12 @@ export const BackButton = ({
   return (
     <button
       type={type}
-      onClick={() => router.back()}
+      onClick={(event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        if (homeHref) router.push(readFrom() ?? homeHref);
+        else router.back();
+      }}
       className={cn(
         'text-gray-8 hover:text-text-main flex cursor-pointer items-center gap-1 text-sm font-semibold',
         className

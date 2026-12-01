@@ -1,4 +1,6 @@
-import type { Program, ProgramDay } from './types';
+import { PUBLIC } from '@/shared/constants';
+
+import type { Program, ProgramAssignment, ProgramDay } from './types';
 
 /** 길의 한 칸 상태. fill = 쿠폰으로 메운 날(couponUsed). */
 export type ProgramNodeState = 'done' | 'fill' | 'today' | 'miss' | 'future';
@@ -69,4 +71,22 @@ export const programHeadline = (program: Program | null) => {
     lead: '58일 진행',
     em: `${program.elapsedDays ?? program.currentDay}일째`,
   };
+};
+
+/** 그날 풀어야 할 문제(CHALLENGE 과제) 중 아직 안 푼 것을 앞에 세운다. 시안 day.solve 로 가는 길의 원천. */
+export const challengeAssignments = (
+  day: ProgramDay | undefined | null
+): ProgramAssignment[] =>
+  (day?.assignments ?? [])
+    .filter((item) => item.type === 'CHALLENGE' && item.challengeId !== null)
+    .sort((a, b) => Number(a.status === 'DONE') - Number(b.status === 'DONE'));
+
+/** 풀이 화면(day.solve)으로 가는 주소. 그날 문제가 없으면 null — 부르는 쪽이 대체 주소를 정한다. */
+export const solveHrefOf = (
+  day: ProgramDay | undefined | null
+): string | null => {
+  const first = challengeAssignments(day)[0];
+  return first?.challengeId != null
+    ? PUBLIC.OPEN_CHALLENGE.DETAIL(first.challengeId)
+    : null;
 };

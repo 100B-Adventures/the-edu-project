@@ -2,19 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { useRouter } from 'next/navigation';
+
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button, SearchInput } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
+import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useStoredChoice } from '@/shared/lib/use-stored-choice';
-import { Upload } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Upload } from 'lucide-react';
 
-import { NoteUploadButton } from './note-upload-button';
-import { ProblemImportDialog } from './problem-import-dialog';
+import { GrandUnitPickerDialog } from './grand-unit-picker-dialog';
 import { NotesGrid } from './notes-grid';
-import { UnitNotesBelow } from './unit-notes-below';
 import {
   NOTE_SORTS,
   NOTE_VIEWS,
@@ -27,6 +28,10 @@ import {
   sortLeaves,
   summarizeSubjects,
 } from './notes-model';
+import { PinBar } from './pin-bar';
+import { ProblemImportDialog } from './problem-import-dialog';
+import { ProgramTaskStrip } from './program-task-strip';
+import { UnitNotesBelow } from './unit-notes-below';
 
 const SORT_LABELS: Record<NoteSort, string> = {
   recent: '최근 갱신순',
@@ -40,6 +45,7 @@ const VIEW_LABELS: Record<NoteView, string> = {
 
 /** 내 노트: 과목 칩, 보기·정렬, 단원 묶음. 안 쓴 단원은 점선 빈 칸이고 질책하지 않는다(AC-53i). */
 export const NotesPage = () => {
+  const router = useRouter();
   const libraryQuery = useUnitNoteLibraryQuery();
   const [sort, setSort] = useStoredChoice<NoteSort>(
     SORT_STORAGE_KEY,
@@ -59,6 +65,7 @@ export const NotesPage = () => {
   /** 헤더 '개념노트 쓰기'를 누를 때마다 올라가 아래 패널이 쓰기 칸으로 간다. */
   const [writeSignal, setWriteSignal] = useState(0);
   const [importOpen, setImportOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const nodes = useMemo(
     () => libraryQuery.data?.nodes ?? [],
@@ -77,9 +84,26 @@ export const NotesPage = () => {
     belowRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     belowRef.current?.focus({ preventScroll: true });
   }, [selectedNodeId]);
+  const subjectTabs = [
+    { id: 'ALL', label: '전체' },
+    ...subjects.map((item) => ({
+      id: item.subject,
+      label: `${subjectDisplayLabel(item.subject) ?? '기타'} ${item.written}/${item.total}`,
+    })),
+  ];
+  // 책장(과목) 넘김: 시안 notes.html:160 data-shm. 끝에서는 반대쪽 끝으로 돈다.
+  const shiftSubject = (step: number) => {
+    const at = subjectTabs.findIndex((tab) => tab.id === subject);
+    const next = (at + step + subjectTabs.length) % subjectTabs.length;
+    setSubject(subjectTabs[next]?.id ?? 'ALL');
+  };
   const allLeaves = useMemo(() => leafNodes(nodes), [nodes]);
-  const uploadTargetId =
-    selectedNodeId ?? allLeaves[0]?.nodeId ?? null;
+  // 헤더 '개념노트 쓰기': 시안 notes.html:153 → note.write. 쓰기 화면은 기존 쪽(pageId)이 있어야 열리므로
+  // 고른 단원(없으면 쪽이 있는 첫 단원)의 쪽으로 이동하고, 쪽이 하나도 없으면 아래 첫 쪽 편집기로 간다.
+  const writeTarget =
+    leaves.find(
+      (leaf) => leaf.nodeId === selectedNodeId && leaf.coverPage !== null
+    ) ?? leaves.find((leaf) => leaf.coverPage !== null);
   const hasAnyNote = nodes.some((node) => node.pageCount > 0);
 
   return (
@@ -95,7 +119,15 @@ export const NotesPage = () => {
             aria-label="개념노트 쓰기"
             disabled={leaves.length === 0}
             onClick={() => {
-              // 고른 단원이 없으면 가장 위 단원에서 시작한다. 쓰기 칸은 아래 패널에 있다.
+              if (writeTarget?.coverPage) {
+                router.push(
+                  PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
+                    writeTarget.nodeId,
+                    writeTarget.coverPage.pageId
+                  )
+                );
+                return;
+              }
               if (selectedNodeId === null && leaves[0])
                 setSelectedNodeId(leaves[0].nodeId);
               setWriteSignal((n) => n + 1);
@@ -118,30 +150,6 @@ export const NotesPage = () => {
           </Button>
         </div>
       </div>
-      {uploadTargetId !== null && (
-        <div className="gap-content-gap flex flex-wrap items-start">
-          <select
-            aria-label="올릴 단원"
-            className="border-line-line2 min-h-11 rounded-lg border bg-white px-3"
-            value={uploadTargetId}
-            onChange={(event) => setSelectedNodeId(Number(event.target.value))}
-            data-testid="note-upload-target"
-          >
-            {allLeaves.map((leaf) => (
-              <option
-                key={leaf.nodeId}
-                value={leaf.nodeId}
-              >
-                {leaf.displayName}
-              </option>
-            ))}
-          </select>
-          <NoteUploadButton
-            key={uploadTargetId}
-            nodeId={uploadTargetId}
-          />
-        </div>
-      )}
       <ScreenState
         status={
           libraryQuery.isError
@@ -152,69 +160,112 @@ export const NotesPage = () => {
         }
         error={{ onRetry: () => libraryQuery.refetch() }}
       >
-        <SegmentedTabs
-          ariaLabel="과목"
-          items={[
-            { id: 'ALL', label: '전체' },
-            ...subjects.map((item) => ({
-              id: item.subject,
-              label: `${subjectDisplayLabel(item.subject) ?? '기타'} ${item.written}/${item.total}`,
-            })),
-          ]}
-          value={subject}
-          onChange={setSubject}
+        <ProgramTaskStrip
+          nodes={allLeaves}
+          today={new Date().toLocaleDateString('sv-SE')}
         />
-        <div className="gap-content-gap flex flex-wrap items-center justify-between">
-          <SegmentedTabs
-            ariaLabel="보기"
-            items={NOTE_VIEWS.map((id) => ({ id, label: VIEW_LABELS[id] }))}
-            value={view}
-            onChange={(id) => setView(id as NoteView)}
-          />
-          <SegmentedTabs
-            ariaLabel="정렬"
-            variant="underline"
-            items={NOTE_SORTS.map((id) => ({ id, label: SORT_LABELS[id] }))}
-            value={sort}
-            onChange={(id) => setSort(id as NoteSort)}
-          />
-        </div>
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          onSearch={(value) => {
-            // 입력하는 즉시 걸러지므로 검색 버튼은 결과 쪽으로 초점을 옮긴다(눌러도 반응이 없는 버튼을 두지 않는다).
-            setQuery(value.trim());
-            resultsRef.current?.focus();
-            resultsRef.current?.scrollIntoView({ block: 'start' });
-          }}
-          placeholder="단원 이름으로 찾기"
-          aria-label="단원 검색"
-        />
-        {!hasAnyNote && (
-          <p className="font-body2-normal text-gray-9">
-            첫 노트를 올리면 여기 한 칸이 채워져요.
-          </p>
-        )}
-        <div
-          ref={resultsRef}
-          tabIndex={-1}
-          data-testid="notes-results"
-          className="outline-none"
+        <PinBar nodes={allLeaves} />
+        <section
+          aria-label="책장"
+          className="rounded-card border-line-line1 p-card-pad gap-block-gap flex flex-col border bg-white"
+          data-testid="notes-shelf"
         >
-          <p
-            role="status"
-            className="font-caption-normal text-gray-9 mb-2"
-          >
-            단원 {leaves.length}개
-          </p>
-          <NotesGrid
-            leaves={leaves}
-            view={view}
-            selectedNodeId={selectedNodeId}
-            onSelect={setSelectedNodeId}
+          <div className="gap-inline-gap flex items-center">
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label="이전 책장"
+              onClick={() => shiftSubject(-1)}
+            >
+              <ChevronLeft
+                size={18}
+                aria-hidden="true"
+              />
+            </Button>
+            <SegmentedTabs
+              ariaLabel="과목"
+              items={subjectTabs}
+              value={subject}
+              onChange={setSubject}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label="다음 책장"
+              onClick={() => shiftSubject(1)}
+            >
+              <ChevronRight
+                size={18}
+                aria-hidden="true"
+              />
+            </Button>
+          </div>
+          <div className="gap-content-gap flex flex-wrap items-center justify-between">
+            <SegmentedTabs
+              ariaLabel="보기"
+              items={NOTE_VIEWS.map((id) => ({ id, label: VIEW_LABELS[id] }))}
+              value={view}
+              onChange={(id) => setView(id as NoteView)}
+            />
+            <SegmentedTabs
+              ariaLabel="정렬"
+              variant="underline"
+              items={NOTE_SORTS.map((id) => ({ id, label: SORT_LABELS[id] }))}
+              value={sort}
+              onChange={(id) => setSort(id as NoteSort)}
+            />
+          </div>
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            onSearch={(value) => {
+              // 입력하는 즉시 걸러지므로 검색 버튼은 결과 쪽으로 초점을 옮긴다(눌러도 반응이 없는 버튼을 두지 않는다).
+              setQuery(value.trim());
+              resultsRef.current?.focus();
+              resultsRef.current?.scrollIntoView({ block: 'start' });
+            }}
+            placeholder="단원 이름으로 찾기"
+            aria-label="단원 검색"
           />
-        </div>
+          {!hasAnyNote && (
+            <p className="font-body2-normal text-gray-9">
+              첫 노트를 올리면 여기 한 칸이 채워져요.
+            </p>
+          )}
+          <div
+            ref={resultsRef}
+            tabIndex={-1}
+            data-testid="notes-results"
+            className="outline-none"
+          >
+            <p
+              role="status"
+              className="font-caption-normal text-gray-9 mb-2"
+            >
+              단원 {leaves.length}개
+            </p>
+            <NotesGrid
+              leaves={leaves}
+              view={view}
+              selectedNodeId={selectedNodeId}
+              onSelect={setSelectedNodeId}
+            />
+            <Button
+              type="button"
+              variant="outlined"
+              className="border-line-line2 mt-3 gap-2 border-dashed"
+              aria-label="새 단원 (대단원 고르기)"
+              onClick={() => setPickerOpen(true)}
+              data-testid="notes-new-unit"
+            >
+              <Plus
+                size={18}
+                aria-hidden="true"
+              />
+              새 단원
+            </Button>
+          </div>
+        </section>
         {selectedNodeId !== null && (
           <div
             ref={belowRef}
@@ -232,6 +283,12 @@ export const NotesPage = () => {
           </div>
         )}
       </ScreenState>
+      <GrandUnitPickerDialog
+        isOpen={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        leaves={allLeaves}
+        onPick={setSelectedNodeId}
+      />
       <ProblemImportDialog
         isOpen={importOpen}
         onClose={() => setImportOpen(false)}

@@ -19,6 +19,8 @@ const NodeSchema = z.object({
   leafLevel: z.enum(['GRAY', 'LIT', 'DEEP']),
   /** 마지막 쪽을 올린 시각. 서버가 아직 안 주면 없다. */
   lastPageAt: z.string().nullable().optional().default(null),
+  /** 이 단원에 남은(OPEN) 핀 수. 서버가 아직 안 주면 0. */
+  openPins: z.number().optional().default(0),
   coverPage: z
     .object({
       pageId: IdSchema,
@@ -128,6 +130,7 @@ const TeacherLibrarySchema = z
         hintFreeSolveCount: 0,
         leafLevel: node.pageCount > 0 ? ('LIT' as const) : ('GRAY' as const),
         lastPageAt: null,
+        openPins: 0,
         coverPage: null,
       },
     ],

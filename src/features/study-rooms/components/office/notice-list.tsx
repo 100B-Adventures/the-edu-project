@@ -32,7 +32,13 @@ export const isLongNoticeBody = (body: string) =>
 const TITLE_MAX = 120;
 const BODY_MAX = 4000;
 
-const NoticeForm = ({ roomId }: { roomId: number }) => {
+const NoticeForm = ({
+  roomId,
+  onDone,
+}: {
+  roomId: number;
+  onDone: () => void;
+}) => {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [pinned, setPinned] = useState(false);
@@ -61,6 +67,7 @@ const NoticeForm = ({ roomId }: { roomId: number }) => {
               setBody('');
               setPinned(false);
               showBottomToast('공지를 올렸어요');
+              onDone();
             },
             onError: () =>
               showBottomToast('올리지 못했어요. 잠시 뒤에 다시 해 주세요'),
@@ -90,13 +97,23 @@ const NoticeForm = ({ roomId }: { roomId: number }) => {
         />
         위에 고정
       </label>
-      <Button
-        type="submit"
-        size="small"
-        disabled={!ready || create.isPending}
-      >
-        공지 올리기
-      </Button>
+      <div className="gap-content-gap flex">
+        <Button
+          type="submit"
+          size="small"
+          disabled={!ready || create.isPending}
+        >
+          공지 올리기
+        </Button>
+        <Button
+          type="button"
+          size="small"
+          variant="outlined"
+          onClick={onDone}
+        >
+          취소
+        </Button>
+      </div>
     </form>
   );
 };
@@ -173,13 +190,31 @@ export const NoticeList = ({ roomId, role }: NoticeListProps) => {
   const forbidden =
     (query.error as { response?: { status?: number } } | null)?.response
       ?.status === 403;
+  const [writing, setWriting] = useState(false);
+  const openWriter = (
+    <Button
+      size="small"
+      onClick={() => setWriting(true)}
+      data-testid="notice-write-open"
+    >
+      {notices.length === 0 ? '첫 공지 쓰기' : '공지 쓰기'}
+    </Button>
+  );
 
   return (
     <div
       className="gap-block-gap flex flex-col"
       data-testid="notice-list"
     >
-      {role === 'teacher' && <NoticeForm roomId={roomId} />}
+      {role === 'teacher' && writing && (
+        <NoticeForm
+          roomId={roomId}
+          onDone={() => setWriting(false)}
+        />
+      )}
+      {role === 'teacher' && !writing && notices.length > 0 && (
+        <div className="flex">{openWriter}</div>
+      )}
       <ScreenState
         status={
           forbidden
@@ -193,7 +228,10 @@ export const NoticeList = ({ roomId, role }: NoticeListProps) => {
                   : 'ready'
         }
         error={{ onRetry: () => query.refetch() }}
-        empty={{ title: '아직 공지가 없어요' }}
+        empty={{
+          title: '아직 공지가 없어요',
+          action: role === 'teacher' && !writing ? openWriter : undefined,
+        }}
         forbidden={{ title: '이 방의 구성원만 볼 수 있어요' }}
       >
         <ul className="gap-block-gap flex flex-col">

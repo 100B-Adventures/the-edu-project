@@ -130,7 +130,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       'edit-shell-root',
       'edit-view-switch',
       'edit-bottom-bar',
-      'edit-rail',
+      'edit-rrail',
     ]) {
       expect(screen.getByTestId(id)).toBeInTheDocument();
     }
@@ -149,7 +149,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     const problem = screen.getByTestId('solve-problem');
     const pad = screen.getByTestId('solve-pad');
     const bottom = screen.getByTestId('edit-bottom-bar');
-    const rail = screen.getByTestId('edit-rail');
+    const rail = screen.getByTestId('edit-rrail');
     expect(before(title, switcher)).toBe(true);
     expect(before(switcher, timer)).toBe(true);
     expect(before(timer, problem)).toBe(true);
@@ -167,7 +167,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
         isLoggedIn
       />
     );
-    const rail = screen.getByTestId('edit-rail');
+    const rail = screen.getByTestId('edit-rrail');
     const order = [
       'edit-rail-condition',
       'edit-rail-concept-note',
@@ -436,7 +436,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       />
     );
     expect(container.querySelector('[data-view]')).toBeNull();
-    expect(screen.queryByTestId('edit-rail')).toBeNull();
+    expect(screen.queryByTestId('edit-rrail')).toBeNull();
     expect(screen.getByTestId('focus-mode-on-button')).toBeInTheDocument();
   });
 });

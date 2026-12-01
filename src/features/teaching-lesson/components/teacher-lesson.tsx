@@ -47,6 +47,11 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
   const [minutes, setMinutes] = useState<string | null>(null);
   const [teacherNote, setTeacherNote] = useState<string | null>(null);
   const [attachId, setAttachId] = useState('');
+  const [shareResult, setShareResult] = useState<{
+    ok: boolean;
+    text: string;
+    link?: string;
+  } | null>(null);
   const [attachNoteId, setAttachNoteId] = useState<number | null>(null);
   const noteRows: NoteRow[] = notes.data?.content ?? [];
   const problemQueries = useNoteProblemsQueries(
@@ -78,16 +83,37 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
   };
 
   const handleShare = async (teachingNoteId: number) => {
+    setShareResult({ ok: true, text: '공유 링크를 만드는 중이에요' });
+    let url: string;
     try {
-      const link = await shareMutation.mutateAsync(teachingNoteId);
+      url = (await shareMutation.mutateAsync(teachingNoteId)).url;
+    } catch {
+      setShareResult({ ok: false, text: '공유 링크를 만들지 못했어요' });
+      showBottomToast('공유 링크를 만들지 못했어요.');
+      return;
+    }
+    try {
       if (typeof navigator.share === 'function') {
-        await navigator.share({ url: link.url, title: '1:1 수업노트' });
+        await navigator.share({ url, title: '1:1 수업노트' });
+        setShareResult({ ok: true, text: '공유 창을 열었어요' });
         return;
       }
-      await navigator.clipboard.writeText(link.url);
+      await navigator.clipboard.writeText(url);
+      setShareResult({ ok: true, text: '공유 링크를 복사했어요' });
       showBottomToast('공유 링크를 복사했어요.');
-    } catch {
-      showBottomToast('공유 링크를 만들지 못했어요.');
+    } catch (error) {
+      // 사용자가 공유 창을 닫은 것은 실패가 아니다.
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        setShareResult(null);
+        return;
+      }
+      // 복사·공유가 거부되면 링크를 보여 직접 복사하게 한다.
+      setShareResult({
+        ok: false,
+        text: '복사하지 못했어요. 아래 링크를 직접 복사해 주세요',
+        link: url,
+      });
+      showBottomToast('복사하지 못했어요. 아래 링크를 직접 복사해 주세요');
     }
   };
 
@@ -167,6 +193,24 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
           판서 사진 올리기
         </Button>
       </div>
+      {shareResult && (
+        <div
+          role="status"
+          data-testid="lesson-share-result"
+          className="font-body2-normal text-gray-9 gap-content-gap flex flex-col"
+        >
+          <p>{shareResult.text}</p>
+          {shareResult.link && (
+            <input
+              readOnly
+              value={shareResult.link}
+              aria-label="공유 링크"
+              onFocus={(e) => e.currentTarget.select()}
+              className="border-line-line1 rounded-card min-h-touch-min w-full border px-3"
+            />
+          )}
+        </div>
+      )}
       {firstNoteId !== undefined && <StudentTabs noteId={firstNoteId} />}
       <div className="gap-section-gap grid 2xl:grid-cols-[1fr_320px]">
         <section

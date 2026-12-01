@@ -49,7 +49,7 @@ const ChallengeDetailSchema = z.object({
    */
   subjectCode: ChallengeSubjectSchema,
   topic: z.string(),
-  questionNumber: z.number(),
+  questionNumber: z.number().nullable(),
   questionText: z.string(),
   questionImageUrl: z.string().nullable(),
   choices: z.array(z.string()),

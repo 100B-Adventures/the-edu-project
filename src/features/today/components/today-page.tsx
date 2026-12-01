@@ -32,6 +32,7 @@ import {
 } from '../model/pick-today-action';
 import { ReceivedList } from './received-list';
 import { TodaySideCards } from './today-side-cards';
+import { TodayProgramCard } from './today-program-card';
 import { TodayTaskList } from './today-task-list';
 
 type TodayTab = 'today' | 'week' | 'year';
@@ -203,6 +204,7 @@ export const TodayPage = () => {
       </div>
       {tab !== 'week' && (
         <aside className="gap-block-gap flex min-w-0 flex-col">
+          {SHELL_CAPABILITIES.program && <TodayProgramCard />}
           <WeeklyRetroCard />
           <TodaySideCards onChangeGoal={() => setTab('year')} />
         </aside>

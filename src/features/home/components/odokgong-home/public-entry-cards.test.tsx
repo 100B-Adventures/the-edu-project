@@ -48,7 +48,7 @@ describe('PublicEntryCards', () => {
     expect(screen.queryByRole('link', { name: '레벨 테스트 받기' })).toBeNull();
     expect(
       screen.getByRole('link', { name: '전자책 보기' }).getAttribute('href')
-    ).toBe('/library');
+    ).toBe('/ebook');
     expect(
       screen.getByRole('link', { name: '고민상담 보기' }).getAttribute('href')
     ).toBe('/consult');

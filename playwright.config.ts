@@ -40,6 +40,9 @@ const WIDTHS_SPEC = /mvp-g-v8-4-widths\.spec\.ts/;
 // CI에서는 전역 workers=1이 공유 관리자 계정의 동시 로그인을 막는다.
 const ADMIN_WIDTH_SPEC = /mvp-g-search-input-width\.spec\.ts/;
 
+// 스터디룸 교무실 실서버 시험은 로컬 서버 + 스테이징 계정이 전제다. 전용 설정(playwright.studyroom.config.ts)으로만 돌린다.
+const STUDYROOM_SPEC = /mvp-h-studyroom-(office|flows|probe)\.spec\.ts/;
+
 // import path from 'path';
 // dotenv.config({ path: path.resolve(__dirname, '.env') });
 
@@ -77,6 +80,7 @@ export default defineConfig({
         DEVREMOTE_ONLY_SPECS,
         WIDTHS_SPEC,
         ADMIN_WIDTH_SPEC,
+        STUDYROOM_SPEC,
         ...SHARED_ACCOUNT_SPECS,
       ],
     },

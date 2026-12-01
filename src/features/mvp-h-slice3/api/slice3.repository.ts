@@ -189,6 +189,28 @@ export const slice3Repository = {
     return unwrapEnvelope(response, levelResultSchema) as LevelResult;
   },
   library: () => privateList<Ebook>('/student/library'),
+  /** 공개 카탈로그 id(NB-15). 서버에 아직 없거나 값이 없으면 null 을 준다. */
+  publicCatalog: async (): Promise<{
+    ebookCourseId: number | null;
+    program58CourseId: number | null;
+  } | null> => {
+    try {
+      const response = await api.public.get('/public/catalog');
+      const data = unwrapEnvelope(
+        response,
+        z.object({
+          ebookCourseId: z.number().nullish(),
+          program58CourseId: z.number().nullish(),
+        })
+      );
+      return {
+        ebookCourseId: data.ebookCourseId ?? null,
+        program58CourseId: data.program58CourseId ?? null,
+      };
+    } catch {
+      return null;
+    }
+  },
   publicLibrary: async () => {
     const response = await api.public.get('/public/library');
     return unwrapEnvelope(response, list) as Ebook[];

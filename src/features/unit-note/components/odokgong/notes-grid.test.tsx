@@ -22,6 +22,7 @@ const node = (pageCount: number): UnitNoteNode => ({
   hintFreeSolveCount: 0,
   leafLevel: 'GRAY',
   lastPageAt: null,
+  openPins: 0,
   coverPage: null,
 });
 
@@ -60,5 +61,31 @@ describe('S10 개념노트 책장', () => {
     await user.click(screen.getByRole('button', { name: '지수 노트 열기' }));
 
     expect(onSelect).toHaveBeenCalledWith(12);
+  });
+
+  it('T-NOTE-PINS-1 남은 핀이 있는 단원 묶음에만 남은 핀 N 배지를 보인다', () => {
+    renderWithProviders(
+      <NotesGrid
+        leaves={[{ ...node(1), openPins: 2 }]}
+        view="bundle"
+        selectedNodeId={null}
+        onSelect={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('notes-open-pins')).toHaveTextContent(
+      '남은 핀 2'
+    );
+  });
+
+  it('T-NOTE-PINS-2 거절: 남은 핀이 0이면 배지를 그리지 않는다', () => {
+    renderWithProviders(
+      <NotesGrid
+        leaves={[node(1)]}
+        view="bundle"
+        selectedNodeId={null}
+        onSelect={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('notes-open-pins')).toBeNull();
   });
 });

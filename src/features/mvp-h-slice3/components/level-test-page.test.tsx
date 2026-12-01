@@ -17,6 +17,18 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../api/slice3.repository', () => ({
   slice3Repository: mocks,
 }));
+vi.mock('../hooks/use-sales-offers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../hooks/use-sales-offers')>()),
+  useSalesOffers: () => ({
+    data: {
+      program: { courseId: 3, productId: 9, price: 280000 },
+      ebook: null,
+    },
+    loading: false,
+    error: false,
+    reload: vi.fn(),
+  }),
+}));
 
 const startInput = {
   privacyConsent: true,
@@ -276,6 +288,31 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       )
     ).toBeVisible();
     expect(mocks.answerLevel).toHaveBeenCalled();
+  });
+
+  test('T-LT-APPLY 결과 뒤 58일 프로그램 신청 → 신청·결제 단계 → 결제하고 시작하기가 상품 결제로 간다', async () => {
+    renderWithProviders(<LevelTestPage />);
+    await enterProfile();
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+    const radios = getSubmittedAnswerRadios();
+    fireEvent.click(radios.first);
+    fireEvent.click(radios.second);
+    fireEvent.click(radios.third);
+    fireEvent.click(screen.getByRole('button', { name: '답안 접수하기' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: '58일 프로그램 신청' })
+    );
+    expect(screen.getByText('함께 58일 가 봐요')).toBeVisible();
+    expect(
+      screen.getByTestId('level-step-ok').getAttribute('aria-current')
+    ).toBe('step');
+    expect(
+      screen.getByRole('link', { name: '결제하고 시작하기' })
+    ).toHaveAttribute('href', '/checkout?courseId=3&productId=9');
+    fireEvent.click(screen.getByRole('button', { name: '결과로' }));
+    expect(
+      await screen.findByText('선생님이 답안을 직접 확인하고 있어요')
+    ).toBeVisible();
   });
 
   test('T-LT-REPORT DONE 응답의 실제 점수, 게이지, 문항 평가와 풀이 습관을 보여 준다', async () => {

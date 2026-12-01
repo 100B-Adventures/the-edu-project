@@ -14,7 +14,7 @@ export const PublicHomeCtaBar = () => (
     }}
   >
     <Link
-      href="/library"
+      href="/ebook"
       className="h-public-cta-height border-gray-12 bg-gray-white text-gray-12 rounded-pill flex flex-1 items-center justify-center border-precision font-extrabold"
     >
       전자책
