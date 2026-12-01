@@ -67,7 +67,7 @@ for (const width of [1440, 390]) {
         timeout: 60_000,
       });
       // 기분 칩은 켜짐 상태(aria-pressed)가 바뀐다. 주소·본문이 안 바뀌어 S14 클릭 판정이 놓치는 오탐 자리.
-      const chip = page.getByTestId('student-retrospect-mood-on_plan');
+      const chip = page.getByTestId('student-retrospect-mood-proud');
       await expect(chip).toHaveAttribute('aria-pressed', 'false');
       await chip.click();
       await expect(chip).toHaveAttribute('aria-pressed', 'true');
