@@ -144,6 +144,16 @@ const messagePayload = z.object({
   roomId: z.number().int().positive(),
   templateCode: z.string().min(1),
   body: z.string().max(300).nullable().optional(),
+  /** 시안 t-student.html:144 붙임. 노트 쪽·막힌 곳을 피드백에 붙인다(FDD TS2·TS3, additive). */
+  attachments: z
+    .array(
+      z.object({
+        type: z.enum(['NOTE_PAGE', 'STUCK']),
+        id: z.string().min(1).max(80),
+      })
+    )
+    .max(5)
+    .optional(),
 });
 
 export const dto = {

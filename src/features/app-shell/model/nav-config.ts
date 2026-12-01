@@ -160,13 +160,23 @@ export const buildShellNav = ({
   }
 
   // 시안 _shell.js: 1:1·무료 학생의 '스터디룸' 은 수업노트 화면(t-lesson)으로, 58일 학생의 '교무실' 은 교무실(t-room)으로 간다(FDD §5.1).
-  const room = roomId
-    ? roomItem(
-        '스터디룸',
-        roomId,
-        track === 'PAID' ? undefined : PRIVATE.ROOM.LESSON(roomId)
-      )
-    : null;
+  // 무료 학생에게는 방이 없어 방 id 와 상관없이 무료 스터디룸 화면으로 간다(FDD LS9). 58일 학생은 이름이 '교무실' 이다(대조표 #60).
+  const room =
+    track === 'FREE'
+      ? item(
+          'room',
+          '스터디룸',
+          PRIVATE.DASHBOARD.STUDENT_ROOM,
+          'room',
+          /^\/dashboard\/student\/room\/?$/
+        )
+      : roomId
+        ? roomItem(
+            track === 'PAID' ? '교무실' : '스터디룸',
+            roomId,
+            track === 'PAID' ? undefined : PRIVATE.ROOM.LESSON(roomId)
+          )
+        : null;
   const programItem =
     track === 'PAID' && capabilities.program
       ? item(

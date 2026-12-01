@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import type { NoteDetail } from '@/entities/study-note';
 import type { NoteProblems } from '@/entities/teaching-note';
@@ -33,12 +34,13 @@ const formatDay = (iso: string) => {
 
 type EditorNode = {
   type?: string;
+  text?: string;
   attrs?: { src?: string };
   content?: EditorNode[];
 };
 
 /** 수업노트 본문(에디터 JSON)에서 판서 사진 주소만 뽑는다. */
-const extractPhotoUrls = (content: string | undefined): string[] => {
+export const extractPhotoUrls = (content: string | undefined): string[] => {
   if (!content) return [];
   const urls: string[] = [];
   const walk = (node: EditorNode) => {
@@ -47,6 +49,29 @@ const extractPhotoUrls = (content: string | undefined): string[] => {
   };
   walk(parseEditorContent(content) as EditorNode);
   return urls;
+};
+
+/** 수업노트 본문(에디터 JSON)에서 글만 줄 단위로 뽑는다. 배운 것 요점 표시용(FDD LS3). */
+export const extractLines = (content: string | undefined): string[] => {
+  if (!content) return [];
+  const lines: string[] = [];
+  const walk = (node: EditorNode) => {
+    if (node.type === 'text' && node.text) {
+      lines.push(node.text);
+      return;
+    }
+    node.content?.forEach(walk);
+  };
+  const root = parseEditorContent(content) as EditorNode;
+  root.content?.forEach((block) => {
+    const before = lines.length;
+    walk(block);
+    if (lines.length - before > 1) {
+      const joined = lines.splice(before).join('');
+      lines.push(joined);
+    }
+  });
+  return lines.filter((line) => line.trim().length > 0).slice(0, 6);
 };
 
 export const ProblemCard = ({ problem }: { problem: NoteProblemRow }) => {
@@ -217,30 +242,54 @@ export const DayRow = ({
   );
 };
 
+/**
+ * 학생 전환 칩(시안 t-lesson.html:172,241,250, FDD LS11). 누르면 화면을 옮기지 않고 주소의 ?studentId= 만 바뀐다.
+ * 선택된 칩은 aria-current 로 표시한다. 선택 값이 없으면 첫 학생이 선택된 것으로 본다.
+ */
 export const StudentTabs = ({ noteId }: { noteId: number }) => {
   const detail = useGetTeacherNoteDetail(noteId);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const students = (detail.data as NoteDetail | undefined)?.studentInfos ?? [];
   if (students.length === 0) return null;
+  const selectedRaw = Number(searchParams.get('studentId'));
+  const selectedId = students.some(
+    (student) => student.studentId === selectedRaw
+  )
+    ? selectedRaw
+    : students[0]!.studentId;
+  const select = (studentId: number) => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set('studentId', String(studentId));
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
   return (
     <nav
       aria-label="학생"
       className="flex flex-wrap gap-2"
       data-testid="lesson-student-tabs"
     >
-      {students.map((student, index) => (
-        <Link
-          key={student.studentId}
-          href={PRIVATE.DASHBOARD.TEACHER_STUDENT(student.studentId)}
-          aria-current={index === 0 ? 'true' : undefined}
-          className={
-            index === 0
-              ? 'border-orange-9 rounded-pill font-body2-heading text-text-main min-h-touch-min inline-flex items-center border-2 bg-white px-4'
-              : 'border-line-line2 rounded-pill font-body2-heading text-text-main min-h-touch-min inline-flex items-center border bg-white px-4'
-          }
-        >
-          {student.studentName}
-        </Link>
-      ))}
+      {students.map((student) => {
+        const on = student.studentId === selectedId;
+        return (
+          <Button
+            variant="unstyled"
+            key={student.studentId}
+            type="button"
+            aria-pressed={on}
+            aria-current={on ? 'true' : undefined}
+            onClick={() => select(student.studentId)}
+            className={
+              on
+                ? 'border-orange-9 rounded-pill font-body2-heading text-text-main min-h-touch-min inline-flex items-center border-2 bg-white px-4'
+                : 'border-line-line2 rounded-pill font-body2-heading text-text-main min-h-touch-min inline-flex items-center border bg-white px-4'
+            }
+          >
+            {student.studentName}
+          </Button>
+        );
+      })}
     </nav>
   );
 };

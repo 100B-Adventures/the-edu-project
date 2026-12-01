@@ -55,9 +55,14 @@ describe('N-3 입력 폼 멱등 키 생명주기', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '잘하고 있어요' }));
-    fireEvent.click(screen.getByRole('button', { name: '잘하고 있어요' }));
-    fireEvent.click(screen.getByRole('button', { name: '잘하고 있어요' }));
+    // 빠른 문구는 입력칸을 채우고, 보내기를 눌러야 나간다(FDD TS5).
+    const sendOnce = () => {
+      fireEvent.click(screen.getByRole('button', { name: '잘하고 있어' }));
+      fireEvent.click(screen.getByRole('button', { name: '보내기' }));
+    };
+    sendOnce();
+    sendOnce();
+    sendOnce();
 
     expect(mocks.sendMessage.mock.calls[0]?.[0].idempotencyKey).toBe(
       'message-one'

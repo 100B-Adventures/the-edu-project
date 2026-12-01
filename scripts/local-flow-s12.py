@@ -40,6 +40,9 @@ flows = [
             {"screen": "t.room", "goto": f"{R}/homework"},
             {"screen": "t.room", "click": {"role": "button", "name": "학생 초대하기"}},
             {"screen": "t.room", "click": {"testid": "room-preview-button"}, "expect": {"url": "/study-room-preview/"}},
+            {"screen": "t.room", "click": {"role": "button", "name": "방 관리"}, "expect": {"text": "방 관리"}},
+            {"screen": "t.room", "goto": f"{R}/note", "expect": {"role": "link", "name": "강의 영상 올리기"}},
+            {"screen": "t.room", "goto": f"{R}/homework", "expect": {"role": "link", "name": "개념노트 과제 내기"}},
             {"screen": "t.room", "goto": f"{R}/notice"},
             {"screen": "t.room", "reload": True, "expect": {"role": "tab", "name": "공지"}},
         ]),
@@ -71,6 +74,31 @@ flows = [
             {"screen": "t.lesson", "reload": True, "expect": {"role": "button", "name": "카톡으로 공유"}},
         ]),
         "elements": [{"screen": "t.lesson", "url": f"{R}/lesson", "prototype": proto + "t-lesson.html"}],
+    },
+    {
+        "flow_id": "S-LESSON-DAY",
+        "steps": steps(student, [
+            {"screen": "s.lesson", "goto": f"{R}/lesson", "expect": {"testid": "lesson-day-row"}},
+            {"screen": "s.lesson", "click": {"css": "[data-testid=lesson-day-row] button[aria-expanded]"}, "expect": {"role": "link", "name": "자세히"}},
+            {"screen": "s.lesson", "click": {"testid": "lesson-share-student"}},
+            {"screen": "s.lesson", "reload": True, "expect": {"testid": "lesson-day-row"}},
+        ]),
+    },
+    {
+        "flow_id": "T-STUDENT-DETAIL",
+        "steps": steps(teacher, [
+            {"screen": "t.students", "goto": "/dashboard/teacher"},
+            {"screen": "t.students", "click": {"css": "a[href*='/dashboard/teacher/students/']"}, "expect": {"testid": "student-detail-page"}},
+            {"screen": "t.tstudent", "click": {"role": "button", "name": "내일 같이 보자"}, "expect": {"text": "내일 같이 보자"}},
+            {"screen": "t.tstudent", "click": {"testid": "student-detail-back"}, "expect": {"url": "/dashboard/teacher"}},
+        ]),
+    },
+    {
+        "flow_id": "S-FREE-ROOM",
+        "steps": steps(student, [
+            {"screen": "free.room", "goto": "/dashboard/student/room", "expect": {"testid": "free-room"}},
+            {"screen": "free.room", "click": {"role": "link", "name": "58일 프로그램 보기"}, "expect": {"url": "/courses"}},
+        ]),
     },
     {
         "flow_id": "T-NAV-STUDENT",

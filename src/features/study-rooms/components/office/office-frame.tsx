@@ -20,6 +20,7 @@ import { cn } from '@/shared/lib';
 import { MemberStrip } from './member-strip';
 import { OfficeNoticeCard } from './office-notice-card';
 import { roomKindLabel, roomMetaLine } from './office-summary-model';
+import { TeacherCreateActions } from './teacher-create-actions';
 import { UpcomingHomework } from './upcoming-homework';
 import { useUpcomingHomework } from './upcoming-homework-model';
 
@@ -42,7 +43,7 @@ const TABS = [
 
 /**
  * 교무실 틀(FDD §5.7). 머리 카드, 방 전환 칩(방이 둘 이상일 때), 탭 넷(주소로 가름), 본문.
- * 방 안 왼쪽 메뉴는 상시 열린 둘째 사이드바가 아니라 "방 메뉴" 서랍에 두고, 기능은 하나도 지우지 않는다.
+ * 방 안 왼쪽 메뉴는 상시 열린 둘째 사이드바가 아니라 "방 관리" 서랍(구성원 줄 머리의 버튼)에 두고, 기능은 하나도 지우지 않는다.
  */
 export const OfficeFrame = ({
   studyRoomId,
@@ -119,6 +120,29 @@ export const OfficeFrame = ({
               teacherName={summary.teacherName}
               memberCounts={summary.memberCounts}
               enabled
+              actions={
+                <Dialog>
+                  <Dialog.Trigger asChild>
+                    <Button
+                      variant="outlined"
+                      size="compact"
+                    >
+                      방 관리
+                    </Button>
+                  </Dialog.Trigger>
+                  <Dialog.Content className="p-card-pad w-120">
+                    <Dialog.Title className="font-headline2-heading">
+                      방 관리
+                    </Dialog.Title>
+                    <StudyroomSidebar
+                      studyRoomId={studyRoomId}
+                      segment={segment}
+                      selectedGroupId={selectedGroupId}
+                      onSelectGroup={onSelectGroup}
+                    />
+                  </Dialog.Content>
+                </Dialog>
+              }
             />
           )}
           {rooms.length > 1 && (
@@ -134,43 +158,31 @@ export const OfficeFrame = ({
               ))}
             </div>
           )}
-          <div className="gap-content-gap flex flex-wrap items-center justify-between">
-            <SegmentedTabs
-              ariaLabel="교무실 탭"
-              variant="underline"
-              value={activeTab}
-              items={TABS.map((tab) => ({
-                id: tab.id,
-                label: tab.label,
-                badge:
-                  tab.id === 'qna' && pendingQuestions > 0
-                    ? pendingQuestions
-                    : undefined,
-                href: `/study-rooms/${studyRoomId}/${tab.path}`,
-              }))}
-            />
-            <Dialog>
-              <Dialog.Trigger asChild>
-                <Button
-                  variant="outlined"
-                  size="compact"
-                >
-                  방 메뉴
-                </Button>
-              </Dialog.Trigger>
-              <Dialog.Content className="p-card-pad w-120">
-                <Dialog.Title className="font-headline2-heading">
-                  방 메뉴
-                </Dialog.Title>
-                <StudyroomSidebar
-                  studyRoomId={studyRoomId}
-                  segment={segment}
-                  selectedGroupId={selectedGroupId}
-                  onSelectGroup={onSelectGroup}
-                />
-              </Dialog.Content>
-            </Dialog>
-          </div>
+          {segment !== 'lesson' && (
+            <div className="gap-content-gap flex flex-wrap items-center justify-between">
+              <SegmentedTabs
+                ariaLabel="교무실 탭"
+                variant="underline"
+                value={activeTab}
+                items={TABS.map((tab) => ({
+                  id: tab.id,
+                  label: tab.label,
+                  badge:
+                    tab.id === 'qna' && pendingQuestions > 0
+                      ? pendingQuestions
+                      : undefined,
+                  href: `/study-rooms/${studyRoomId}/${tab.path}`,
+                }))}
+              />
+            </div>
+          )}
+          {role === 'teacher' &&
+            (segment === 'note' || segment === 'homework') && (
+              <TeacherCreateActions
+                studyRoomId={studyRoomId}
+                segment={segment}
+              />
+            )}
           <div
             className={cn(
               'gap-block-gap grid min-w-0 grid-cols-1 items-start',

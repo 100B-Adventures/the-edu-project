@@ -1,17 +1,21 @@
 'use client';
 
+import { useState } from 'react';
+
 import Link from 'next/link';
 
 import type { StudentOverview } from '@/entities/shell';
 import { useStudentOverviewQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { ScreenState } from '@/shared/components/screen-state';
+import { Button } from '@/shared/components/ui/button';
 import { StatChip } from '@/shared/components/ui/stat-chip';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
 
 import { StudentReviewSummary } from '../student-review-summary';
-import { QuickMessage } from './quick-message';
+import { type Attachment, QuickMessage } from './quick-message';
 
 type StudentDetailPageProps = { studentId: number; roomId?: number };
 
@@ -116,9 +120,13 @@ const NoteUpdate = ({ week }: { week: StudentOverview['noteWeek'] }) => (
 const RecentNotes = ({
   studentId,
   notes,
+  attached,
+  onToggle,
 }: {
   studentId: number;
   notes: StudentOverview['recentNotes'];
+  attached: Attachment[];
+  onToggle: (attachment: Attachment) => void;
 }) => {
   if (notes.length === 0) return null;
   return (
@@ -128,35 +136,71 @@ const RecentNotes = ({
     >
       <h2 className="font-body2-heading text-text-main">최근 노트</h2>
       <ul className="gap-row-gap flex flex-col">
-        {notes.map((note) => (
-          <li key={note.noteId}>
-            <Link
-              href={`/dashboard/teacher/students/${studentId}/notes/${note.nodeId}`}
-              className="border-line-line1 rounded-card px-card-pad py-content-gap gap-block-gap flex items-center justify-between border bg-white"
+        {notes.map((note) => {
+          const attachment: Attachment = {
+            type: 'NOTE_PAGE',
+            id: String(note.noteId),
+            label: note.title,
+          };
+          const on = attached.some(
+            (item) => item.type === attachment.type && item.id === attachment.id
+          );
+          return (
+            <li
+              key={note.noteId}
+              className="gap-inline-gap flex items-stretch"
             >
-              <span className="font-body2-normal text-text-main text-single-line">
-                {note.title}
-              </span>
-              <span className="gap-inline-gap flex shrink-0 items-center">
-                {note.unconfirmed && (
-                  <StatusBadge
-                    variant="primary"
-                    label="확인 전"
-                  />
+              <Button
+                variant="unstyled"
+                type="button"
+                aria-pressed={on}
+                data-testid="recent-note-attach"
+                onClick={() => onToggle(attachment)}
+                className={cn(
+                  'rounded-card px-card-pad py-content-gap gap-block-gap flex min-w-0 flex-1 items-center justify-between border text-left',
+                  on
+                    ? 'border-orange-3 bg-orange-1'
+                    : 'border-line-line1 bg-white'
                 )}
-                <span className="font-caption-normal text-gray-8">
-                  {monthDayLabel(note.at)}
+              >
+                <span className="font-body2-normal text-text-main text-single-line">
+                  {note.title}
                 </span>
-              </span>
-            </Link>
-          </li>
-        ))}
+                <span className="gap-inline-gap flex shrink-0 items-center">
+                  {note.unconfirmed && (
+                    <StatusBadge
+                      variant="primary"
+                      label="확인 전"
+                    />
+                  )}
+                  <span className="font-caption-normal text-gray-8">
+                    {monthDayLabel(note.at)}
+                  </span>
+                </span>
+              </Button>
+              <Link
+                href={`/dashboard/teacher/students/${studentId}/notes/${note.nodeId}`}
+                className="font-caption-heading text-orange-11 min-h-touch-min inline-flex shrink-0 items-center"
+              >
+                핀 꽂기
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
 };
 
-const StuckList = ({ items }: { items: StudentOverview['stuck'] }) => {
+const StuckList = ({
+  items,
+  attached,
+  onToggle,
+}: {
+  items: StudentOverview['stuck'];
+  attached: Attachment[];
+  onToggle: (attachment: Attachment) => void;
+}) => {
   if (items.length === 0) return null;
   return (
     <section
@@ -165,21 +209,43 @@ const StuckList = ({ items }: { items: StudentOverview['stuck'] }) => {
     >
       <h2 className="font-body2-heading text-text-main">막힌 곳</h2>
       <ul className="gap-row-gap flex flex-col">
-        {items.map((item, index) => (
-          <li
-            key={`${item.kind}-${item.at}-${index}`}
-            className="border-line-line1 rounded-card px-card-pad py-content-gap border bg-white"
-          >
-            <p className="font-body2-normal text-text-main text-single-line">
-              {item.title}
-            </p>
-            {item.detail && (
-              <p className="font-caption-normal text-gray-9 text-two-lines">
-                {item.detail}
-              </p>
-            )}
-          </li>
-        ))}
+        {items.map((item, index) => {
+          const attachment: Attachment = {
+            type: 'STUCK',
+            id: `${item.kind}-${item.at}-${index}`.slice(0, 80),
+            label: item.title,
+          };
+          const on = attached.some(
+            (entry) =>
+              entry.type === attachment.type && entry.id === attachment.id
+          );
+          return (
+            <li key={attachment.id}>
+              <Button
+                variant="unstyled"
+                type="button"
+                aria-pressed={on}
+                data-testid="stuck-attach"
+                onClick={() => onToggle(attachment)}
+                className={cn(
+                  'rounded-card px-card-pad py-content-gap w-full border text-left',
+                  on
+                    ? 'border-orange-3 bg-orange-1'
+                    : 'border-line-line1 bg-white'
+                )}
+              >
+                <p className="font-body2-normal text-text-main text-single-line">
+                  {item.title}
+                </p>
+                {item.detail && (
+                  <p className="font-caption-normal text-gray-9 text-two-lines">
+                    {item.detail}
+                  </p>
+                )}
+              </Button>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -196,12 +262,31 @@ export const StudentDetailPage = ({
     (query.error as { response?: { status?: number } } | null)?.response
       ?.status === 403;
   const feedbackRoomId = roomId ?? overview?.roomId;
+  const [attached, setAttached] = useState<Attachment[]>([]);
+  const toggleAttachment = (attachment: Attachment) =>
+    setAttached((current) =>
+      current.some(
+        (item) => item.type === attachment.type && item.id === attachment.id
+      )
+        ? current.filter(
+            (item) =>
+              !(item.type === attachment.type && item.id === attachment.id)
+          )
+        : [...current, attachment].slice(0, 5)
+    );
 
   return (
     <div
       className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col"
       data-testid="student-detail-page"
     >
+      <Link
+        href={PRIVATE.DASHBOARD.TEACHER}
+        data-testid="student-detail-back"
+        className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center"
+      >
+        ← 학생 현황
+      </Link>
       <ScreenState
         status={
           forbidden
@@ -231,12 +316,21 @@ export const StudentDetailPage = ({
             <RecentNotes
               studentId={studentId}
               notes={overview.recentNotes}
+              attached={attached}
+              onToggle={toggleAttachment}
             />
-            <StuckList items={overview.stuck} />
+            <StuckList
+              items={overview.stuck}
+              attached={attached}
+              onToggle={toggleAttachment}
+            />
             {feedbackRoomId ? (
               <QuickMessage
                 studentId={studentId}
                 roomId={feedbackRoomId}
+                attachments={attached}
+                onRemoveAttachment={toggleAttachment}
+                onSent={() => setAttached([])}
               />
             ) : null}
             <StudentReviewSummary studentId={studentId} />

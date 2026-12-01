@@ -1,5 +1,7 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import Link from 'next/link';
 
 import {
@@ -26,6 +28,8 @@ type MemberStripProps = {
   memberCounts: { teacher: number; student: number };
   /** 방 구성원으로 확인된 뒤에만 부른다(403 방지). */
   enabled: boolean;
+  /** 구성원 줄 머리 오른쪽에 두는 관리 버튼(방 관리 서랍). */
+  actions?: ReactNode;
 };
 
 const Avatar = ({
@@ -68,6 +72,7 @@ export const MemberStrip = ({
   teacherName,
   memberCounts,
   enabled,
+  actions,
 }: MemberStripProps) => {
   const teacherQuery = useGetTeacherNoteMembers({
     studyRoomId,
@@ -97,6 +102,7 @@ export const MemberStrip = ({
         <small className="font-caption-normal text-gray-9 numeric-tabular">
           선생님 {memberCounts.teacher} · 학생 {memberCounts.student}
         </small>
+        {actions && <span className="ml-auto">{actions}</span>}
       </div>
       {query.isError ? (
         <div className="gap-content-gap flex items-center">

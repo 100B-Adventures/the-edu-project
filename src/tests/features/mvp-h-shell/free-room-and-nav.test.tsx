@@ -8,8 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   send: vi.fn(),
-  notes: [] as Array<{ id: number; title: string; taughtAt: string }>,
-  teacherNote: null as string | null,
+  roomId: 7 as number | null,
 }));
 
 vi.mock('next/link', () => ({
@@ -29,22 +28,16 @@ vi.mock('next/link', () => ({
     </a>
   ),
 }));
-vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
-  useOfficeSummaryQuery: () => ({
-    data: { roomName: '민서의 스터디룸', teacherName: '조성진' },
+vi.mock('@/features/app-shell/hooks/use-shell-track', () => ({
+  useShellTrackQuery: () => ({
+    data: { track: 'FREE', primaryStudyRoomId: mocks.roomId },
   }),
 }));
-vi.mock('@/features/study-notes/hooks', () => ({
-  useGetStudentNotesList: () => ({
-    data: { content: mocks.notes },
-    isPending: false,
-  }),
+vi.mock('@/store', () => ({
+  useMemberStore: (selector: (s: { member: { name: string } }) => unknown) =>
+    selector({ member: { name: '민서' } }),
 }));
 vi.mock('@/features/teaching-lesson/hooks/use-lesson', () => ({
-  useLessonInfoQuery: () => ({
-    data: { teacherNote: mocks.teacherNote },
-    isPending: false,
-  }),
   useWeeklyQuestionMutation: () => ({
     mutateAsync: mocks.send,
     isPending: false,
@@ -74,10 +67,22 @@ describe('대조표 #10·#11 학생 스터디룸 메뉴 이동 대상', () => {
     );
   });
 
-  it('무료 학생의 사이드바 스터디룸도 /lesson 으로 간다', () => {
-    expect(nav('FREE').sidebar.find((i) => i.label === '스터디룸')?.href).toBe(
-      '/study-rooms/7/lesson'
+  it('무료 학생의 사이드바 스터디룸은 무료 스터디룸 화면으로 간다(방이 없어도 보인다)', () => {
+    const free = buildShellNav({
+      role: 'ROLE_STUDENT',
+      track: 'FREE',
+      roomId: undefined,
+      sliceOneEnabled: true,
+    });
+    expect(free.sidebar.find((i) => i.label === '스터디룸')?.href).toBe(
+      '/dashboard/student/room'
     );
+  });
+
+  it('58일 학생의 사이드바 이름은 교무실이다', () => {
+    expect(
+      nav('PAID').sidebar.find((i) => i.href === '/study-rooms/7/note')?.label
+    ).toBe('교무실');
   });
 
   it('58일 학생의 교무실 탭은 그대로 교무실(/note)로 간다', () => {
@@ -91,12 +96,11 @@ describe('대조표 #12 무료 학생 스터디룸 화면', () => {
   beforeEach(() => {
     mocks.toast.mockReset();
     mocks.send.mockReset();
-    mocks.notes = [];
-    mocks.teacherNote = null;
+    mocks.roomId = 7;
   });
 
   it('받은 것이 없으면 빈 문구와 레벨 테스트 버튼, 묻기, 58일 안내가 보인다', () => {
-    render(<FreeRoom studyRoomId={7} />);
+    render(<FreeRoom />);
     expect(screen.getByTestId('free-room-empty').textContent).toContain(
       '아직 받은 것이 없어요'
     );
@@ -115,18 +119,18 @@ describe('대조표 #12 무료 학생 스터디룸 화면', () => {
     ).toBe('/courses');
   });
 
-  it('받은 수업노트가 있으면 목록으로 보이고 빈 문구는 없다', () => {
-    mocks.notes = [
-      { id: 3, title: '미분 기초', taughtAt: '2026-11-18T00:00:00' },
-    ];
-    render(<FreeRoom studyRoomId={7} />);
-    expect(screen.getByRole('link', { name: '미분 기초' })).toBeTruthy();
-    expect(screen.queryByTestId('free-room-empty')).toBeNull();
+  it('방이 아직 없으면 보내기를 막고 이유를 글로 보인다', () => {
+    mocks.roomId = null;
+    render(<FreeRoom />);
+    expect(screen.getByTestId('free-room-ask-note')).toBeTruthy();
+    expect(
+      (screen.getByTestId('free-room-send') as HTMLButtonElement).disabled
+    ).toBe(true);
   });
 
   it('질문을 쓰고 보내면 요청이 나가고 알림이 뜬다. 빈 질문은 보낼 수 없다', async () => {
     mocks.send.mockResolvedValue({});
-    render(<FreeRoom studyRoomId={7} />);
+    render(<FreeRoom />);
     const button = screen.getByTestId('free-room-send') as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('질문'), {
@@ -144,7 +148,7 @@ describe('대조표 #12 무료 학생 스터디룸 화면', () => {
     mocks.send.mockRejectedValue({
       response: { data: { code: 'WEEKLY_QUESTION_LIMIT' } },
     });
-    render(<FreeRoom studyRoomId={7} />);
+    render(<FreeRoom />);
     fireEvent.change(screen.getByLabelText('질문'), {
       target: { value: '또 질문' },
     });

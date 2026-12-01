@@ -131,12 +131,15 @@ const noticesOf = (list: Notice[]) => ({
   isPending: false,
 });
 
-const renderFrame = (role: 'teacher' | 'student' = 'student') =>
+const renderFrame = (
+  role: 'teacher' | 'student' = 'student',
+  segment = 'homework'
+) =>
   render(
     <OfficeFrame
       studyRoomId={7}
       role={role}
-      segment="homework"
+      segment={segment}
       selectedGroupId="all"
       onSelectGroup={vi.fn()}
     >
@@ -361,5 +364,45 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     mocks.members.mockReturnValue(membersOf(['민서']));
     renderFrame('student');
     expect(screen.queryByTestId('member-strip-status')).toBeNull();
+  });
+
+  it('대조표 E-3·#5: 탭 줄 옆 "방 메뉴" 버튼은 없고, 서랍은 구성원 줄 머리의 "방 관리" 로 연다', () => {
+    renderFrame('teacher');
+    expect(screen.queryByRole('button', { name: '방 메뉴' })).toBeNull();
+    const strip = screen.getByTestId('office-member-strip');
+    expect(within(strip).getByRole('button', { name: '방 관리' })).toBeTruthy();
+  });
+
+  it('대조표 #61(LS1): 1:1 수업 화면(lesson)에서는 탭 넷이 없다', () => {
+    renderFrame('student', 'lesson');
+    expect(screen.queryByRole('tablist', { name: '교무실 탭' })).toBeNull();
+    expect(screen.getByTestId('office-main')).toBeTruthy();
+  });
+
+  it('대조표 #67·#68(RM2·RM3): 선생님에게만 강의 탭 올리기 둘, 과제 탭 내기 둘이 보이고 학생은 못 본다', () => {
+    const { unmount } = renderFrame('teacher', 'note');
+    const links = screen
+      .getByTestId('teacher-create-actions')
+      .querySelectorAll('a');
+    expect(Array.from(links).map((a) => a.textContent)).toEqual([
+      '강의 영상 올리기',
+      '자료 올리기',
+    ]);
+    expect(links[0]?.getAttribute('href')).toBe(
+      '/study-rooms/7/note/new?type=VIDEO'
+    );
+    unmount();
+    renderFrame('teacher', 'homework');
+    expect(
+      screen
+        .getByRole('link', { name: '문제 내기 · N회독 필수로' })
+        .getAttribute('href')
+    ).toBe('/study-rooms/7/homework/new?kind=PROBLEM_REVIEW');
+    expect(
+      screen.getByRole('link', { name: '개념노트 과제 내기 · 내 노트로' })
+    ).toBeTruthy();
+    cleanup();
+    renderFrame('student', 'homework');
+    expect(screen.queryByTestId('teacher-create-actions')).toBeNull();
   });
 });

@@ -121,7 +121,7 @@ test('흐름 t.room: 교무실 진입 → 탭 → 프리뷰 → 학생 초대하
   // 학생 초대하기: 서랍에 있을 수 있다.
   const invite = page.getByRole('button', { name: '학생 초대하기' });
   if (!(await invite.isVisible().catch(() => false))) {
-    await page.getByRole('button', { name: '방 메뉴' }).click();
+    await page.getByRole('button', { name: '방 관리' }).click();
   }
   await expect(invite).toBeVisible({ timeout: 45000 });
   await expect(invite).toBeEnabled({ timeout: 45000 });
@@ -160,7 +160,7 @@ test('흐름 t.room: 교무실 진입 → 탭 → 프리뷰 → 학생 초대하
   await page.keyboard.press('Escape');
   const preview = page.getByTestId('room-preview-button');
   if (!(await preview.isVisible().catch(() => false))) {
-    await page.getByRole('button', { name: '방 메뉴' }).click();
+    await page.getByRole('button', { name: '방 관리' }).click();
   }
   await expect(preview).toBeVisible({ timeout: 45000 });
   await preview.click();

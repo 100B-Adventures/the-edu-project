@@ -108,13 +108,13 @@ test.describe('교무실(선생님)', () => {
     ).toBeVisible({ timeout: 30000 });
   });
 
-  test('방 메뉴 버튼은 서랍을 열고 닫는다', async ({ page }) => {
+  test('방 관리 버튼은 서랍을 열고 닫는다', async ({ page }) => {
     await login(page, process.env.MVPH_TEACHER_EMAIL!);
     await page.goto(`/study-rooms/${ROOM}/homework`);
-    await page.getByRole('button', { name: '방 메뉴' }).click();
+    await page.getByRole('button', { name: '방 관리' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText('방 메뉴')).toBeVisible();
+    await expect(dialog.getByText('방 관리')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
   });
