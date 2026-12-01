@@ -156,7 +156,51 @@ const messagePayload = z.object({
     .optional(),
 });
 
+/* N11 받은 것 · N12 할 일 줄(FDD v3.0.9 §18.6). 모르는 kind·link.type 은 화면이 글 카드로 그리므로 문자열로 받는다. */
+const todayPhoto = z.object({ url: z.string(), alt: z.string() });
+const todayFrom = z.object({
+  kind: z.string(),
+  name: z.string(),
+  avatarUrl: z.string().nullable().optional(),
+});
+const todayLink = z.object({
+  type: z.string(),
+  params: z.record(z.string(), z.unknown()).optional(),
+});
+const todayReceivedItem = z.object({
+  id: z.string(),
+  kind: z.string(),
+  title: z.string(),
+  photo: todayPhoto.nullable().optional(),
+  from: todayFrom.nullable().optional(),
+  pinCount: z.number().nullable().optional(),
+  excerpt: z.string().nullable().optional(),
+  link: todayLink,
+});
+const todayReceived = z.object({ items: z.array(todayReceivedItem) });
+const todayTaskItem = z.object({
+  id: z.string(),
+  kind: z.string(),
+  title: z.string(),
+  meta: z.string().nullable().optional(),
+  status: z.string().nullable().optional(),
+  photo: todayPhoto.nullable().optional(),
+  from: todayFrom.nullable().optional(),
+  pinCount: z.number().nullable().optional(),
+  link: todayLink,
+});
+const todayTasks = z.object({
+  items: z.array(todayTaskItem),
+  counts: z.object({
+    total: z.number(),
+    done: z.number(),
+    pins: z.number(),
+  }),
+});
+
 export const dto = {
+  todayReceived,
+  todayTasks,
   track,
   resume,
   periods,

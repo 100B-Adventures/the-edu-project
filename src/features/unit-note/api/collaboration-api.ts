@@ -89,9 +89,10 @@ export const collaborationApi = {
   addReference: async (
     pageId: number,
     input: {
-      kind: 'URL' | 'TEXTBOOK' | 'PRINT';
+      kind: 'URL' | 'MEDIA' | 'TEXTBOOK' | 'PRINT';
       title: string;
       url?: string;
+      mediaId?: number;
       anchor?: string;
     }
   ) => {

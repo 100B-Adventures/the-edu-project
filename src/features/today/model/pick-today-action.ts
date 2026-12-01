@@ -1,4 +1,7 @@
+import type { TodayTaskItem } from '@/entities/shell';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
+
+import { hrefOfTodayLink } from './today-link';
 
 export type TodayTodo = {
   id: number;
@@ -78,4 +81,111 @@ export const pickTodayAction = ({
       ? { label: 'N회독 하기', href: PRIVATE.DASHBOARD.STUDENT_REVIEW }
       : { label: '내 노트 보기', href: PRIVATE.DASHBOARD.UNIT_NOTES },
   };
+};
+
+export type TodayTask = {
+  key: string;
+  kind: 'TODO' | 'REVIEW' | 'PROBLEM';
+  title: string;
+  meta: string;
+  /** 서버(N12)가 준 줄 사진. 없으면 글 줄. */
+  photo?: { url: string; alt: string } | null;
+  done?: boolean;
+  cta: { label: string; href?: string; todoId?: number };
+};
+
+const CTA_LABEL: Record<string, string> = {
+  PIN_FIX: '고치러 가기',
+  REVIEW: 'N회독 열기',
+  PROBLEM: '풀어보기',
+};
+
+/**
+ * 서버 N12 줄 → 화면 줄. link.type 이 TODO_DONE 이면 이동이 아니라 완료 표시(todoId)를 주고,
+ * 그 밖에는 주소 표(today-link)로 도착 화면을 정한다. 주소를 못 정하는 줄은 버튼 없이 글로만 둔다.
+ */
+export const tasksFromServer = (items: TodayTaskItem[]): TodayTask[] =>
+  items.map((item) => {
+    const done = item.status === 'DONE';
+    const base = {
+      key: item.id,
+      kind: (item.kind === 'REVIEW' || item.kind === 'PROBLEM'
+        ? item.kind
+        : 'TODO') as TodayTask['kind'],
+      title: item.title,
+      meta:
+        item.meta ??
+        (item.from ? `${item.from.name} 선생님이 준 할 일` : ''),
+      photo: item.photo ?? null,
+      done,
+    };
+    if (item.link.type === 'TODO_DONE') {
+      const todoId = item.link.params?.todoId;
+      return {
+        ...base,
+        cta: {
+          label: done ? '완료했어요' : '다 했어요',
+          todoId: typeof todoId === 'number' && !done ? todoId : undefined,
+        },
+      };
+    }
+    const href = hrefOfTodayLink(item.link);
+    return {
+      ...base,
+      cta: { label: CTA_LABEL[item.kind] ?? '열기', href: href ?? undefined },
+    };
+  });
+
+const MAX_TASKS = 5;
+
+/**
+ * 오늘 할 일 줄 목록(FDD §18.5 줄 순서 중 클라이언트가 가진 원천): 선생님이 준 할 일 → 오늘 마감 N회독 →
+ * 오늘의 문제 첫 항목 → 내가 만든 할 일. 최대 5줄. 줄마다 가는 곳이 있으면 href, 없으면 완료 표시(todoId).
+ * 할 일 응답에 도착 화면 필드가 없어 할 일 줄은 완료 표시만 준다(서버 N12 `link` 가 생기면 그 값으로 바꾼다).
+ */
+export const buildTodayTasks = ({
+  todos,
+  reviewEnabled = true,
+  reviewDueCount,
+  firstProblem,
+}: TodayInput): TodayTask[] => {
+  const open = todos
+    .filter((todo) => todo.status === 'TODO')
+    .sort((a, b) => a.weekOf.localeCompare(b.weekOf) || a.id - b.id);
+  const toTask = (todo: TodayTodo): TodayTask => ({
+    key: `todo-${todo.id}`,
+    kind: 'TODO',
+    title: todo.title,
+    meta:
+      todo.assignerRole === 'TEACHER' ? '선생님이 준 할 일' : '내가 정한 할 일',
+    cta: { label: '다 했어요', todoId: todo.id },
+  });
+  const tasks: TodayTask[] = open
+    .filter((todo) => todo.assignerRole === 'TEACHER')
+    .map(toTask);
+  if (reviewEnabled && reviewDueCount > 0) {
+    tasks.push({
+      key: 'review',
+      kind: 'REVIEW',
+      title: `오늘 다시 볼 문제 ${reviewDueCount}개`,
+      meta: '잊기 전에 한 번 더 봐요',
+      cta: { label: 'N회독 열기', href: PRIVATE.DASHBOARD.STUDENT_REVIEW },
+    });
+  }
+  if (firstProblem?.challengeId) {
+    tasks.push({
+      key: 'problem',
+      kind: 'PROBLEM',
+      title: '오늘의 문제 하나',
+      meta: firstProblem.reason,
+      cta: {
+        label: '풀어보기',
+        href: PUBLIC.OPEN_CHALLENGE.DETAIL(firstProblem.challengeId),
+      },
+    });
+  }
+  tasks.push(
+    ...open.filter((todo) => todo.assignerRole !== 'TEACHER').map(toTask)
+  );
+  return tasks.slice(0, MAX_TASKS);
 };
