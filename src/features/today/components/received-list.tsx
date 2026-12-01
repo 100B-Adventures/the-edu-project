@@ -60,6 +60,12 @@ export const ReceivedList = ({
       <div className="gap-content-gap flex items-baseline">
         <SectionTitle>받은 것</SectionTitle>
         <small className="font-label-normal text-gray-9">{items.length}</small>
+        <Link
+          href={PRIVATE.DASHBOARD.UNIT_NOTES}
+          className="font-label-heading text-orange-11 min-h-touch-min ml-auto inline-flex items-center"
+        >
+          전체 보기
+        </Link>
       </div>
       <ul className="gap-odok-recv-gap shell:auto-cols-[minmax(var(--spacing-odok-recv-card),1fr)] grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col overflow-x-auto pb-1.5">
         {items.map((message) => (
