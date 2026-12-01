@@ -33,9 +33,7 @@ describe('오늘 오른쪽 카드(시안 today.html #side, TD12)', () => {
     unmount();
     mocks.track = 'PAID';
     render(<TodaySideCards onChangeGoal={vi.fn()} />);
-    expect(screen.getByRole('link', { name: /58일 진행/ })).toHaveAttribute(
-      'href',
-      '/dashboard/student/program'
-    );
+    // 58일 학생의 진행 카드는 오른쪽 위 TodayProgramCard 한 장뿐이다(중복 카드 없음).
+    expect(screen.queryByRole('link', { name: /58일 진행/ })).toBeNull();
   });
 });
