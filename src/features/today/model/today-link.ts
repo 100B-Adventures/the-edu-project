@@ -24,6 +24,9 @@ export const hrefOfTodayLink = (link: TodayLink): string | null => {
           : `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${pageId}`;
       }
       if (nodeId !== null) return PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId);
+      /* 58일 오늘 일차의 개념노트 쓰기(FDD TD4)는 그날 진행일 화면으로 간다. */
+      const dayNo = num(p.dayNo);
+      if (dayNo !== null) return PRIVATE.DASHBOARD.PROGRAM_DAY(dayNo);
       const solutionId = num(p.solutionNoteId);
       return solutionId !== null
         ? PRIVATE.DASHBOARD.SOLUTION_NOTE(solutionId)

@@ -67,6 +67,7 @@ const DASHBOARD = {
   WRONG_ANSWERS: '/dashboard/student/wrong-answers',
   WRONG_ANSWER_REVIEW: (id: number) => `/dashboard/student/wrong-answers/${id}`,
   // mvp-h 조각 1: N회독 첫 화면 · 백지 다시 풀기 · 제출 뒤 풀이노트 · 선생님 학생 보기
+  PROGRAM_DAY: (dayNo: number) => `/dashboard/student/program/days/${dayNo}`,
   STUDENT_REVIEW: '/dashboard/student/review',
   STUDENT_REVIEW_BLANK: (wrongAnswerId: number) =>
     `/dashboard/student/review/blank/${wrongAnswerId}`,

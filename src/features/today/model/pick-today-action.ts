@@ -85,9 +85,11 @@ export const pickTodayAction = ({
 
 export type TodayTask = {
   key: string;
-  kind: 'TODO' | 'REVIEW' | 'PROBLEM';
+  kind: 'TODO' | 'REVIEW' | 'PROBLEM' | 'NOTE_WRITE' | 'PRACTICE_SET';
   title: string;
   meta: string;
+  /** 유형 연습 줄의 문제 격자(N12 grid, 시안 .pg). 푼 것은 done, 첫 안 푼 칸이 다음 별. */
+  grid?: { no: number; challengeId: number | null; done: boolean }[];
   /** 서버(N12)가 준 줄 사진. 없으면 글 줄. */
   photo?: { url: string; alt: string } | null;
   /** 펼침 때 사진 위에 그릴 핀 표식과 마지막 한마디(N12 detail). */
@@ -101,6 +103,7 @@ const CTA_LABEL: Record<string, string> = {
   PIN_FIX: '고치러 가기',
   REVIEW: 'N회독 열기',
   PROBLEM: '풀어보기',
+  NOTE_WRITE: '개념노트 쓰기',
 };
 
 /**
@@ -112,9 +115,13 @@ export const tasksFromServer = (items: TodayTaskItem[]): TodayTask[] =>
     const done = item.status === 'DONE';
     const base = {
       key: item.id,
-      kind: (item.kind === 'REVIEW' || item.kind === 'PROBLEM'
+      kind: (item.kind === 'REVIEW' ||
+      item.kind === 'PROBLEM' ||
+      item.kind === 'NOTE_WRITE' ||
+      item.kind === 'PRACTICE_SET'
         ? item.kind
         : 'TODO') as TodayTask['kind'],
+      grid: item.grid ?? undefined,
       title: item.title,
       meta:
         item.meta ??
@@ -135,9 +142,16 @@ export const tasksFromServer = (items: TodayTaskItem[]): TodayTask[] =>
       };
     }
     const href = hrefOfTodayLink(item.link);
+    const left = item.grid?.filter((cell) => !cell.done).length ?? 0;
+    const label =
+      item.kind === 'PRACTICE_SET'
+        ? left > 0
+          ? `남은 ${left}문제 풀러 가기`
+          : '다시 풀어 보기'
+        : (CTA_LABEL[item.kind] ?? '열기');
     return {
       ...base,
-      cta: { label: CTA_LABEL[item.kind] ?? '열기', href: href ?? undefined },
+      cta: { label, href: href ?? undefined },
     };
   });
 

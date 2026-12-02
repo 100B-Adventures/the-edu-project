@@ -7,15 +7,22 @@ import Link from 'next/link';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { SectionTitle } from '@/shared/components/ui/page-title';
+import { PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { ChevronDown } from 'lucide-react';
 
 import type { TodayTask } from '../model/pick-today-action';
+import { DueChip } from './due-chip';
 
 type TodayTaskListProps = {
   tasks: TodayTask[];
   total: number;
   done: number;
+  /** 58일 학생의 오늘 일차(머리 문구 "58일 N일차"). */
+  dayNo?: number | null;
+  /** 마감 칩(N12 dueAt, 없으면 칸 숨김). */
+  dueAt?: string | null;
+  dueKind?: string | null;
   /** 완료 요청 중인 할 일 id. 그동안 같은 줄의 버튼을 막는다. */
   pendingId: number | null;
   onComplete: (todoId: number) => void;
@@ -29,6 +36,9 @@ export const TodayTaskList = ({
   tasks,
   total,
   done,
+  dayNo,
+  dueAt,
+  dueKind,
   pendingId,
   onComplete,
 }: TodayTaskListProps) => {
@@ -53,9 +63,14 @@ export const TodayTaskList = ({
         <SectionTitle>오늘 할 일</SectionTitle>
         {total > 0 && (
           <small className="font-label-normal text-gray-9">
+            {dayNo ? `58일 ${dayNo}일차 · ` : ''}
             {total}개 중 {done}개 완료
           </small>
         )}
+        <DueChip
+          dueAt={dueAt}
+          dueKind={dueKind}
+        />
       </div>
       <ul className="gap-content-gap flex flex-col">
         {tasks.map((task) => {
@@ -119,6 +134,46 @@ export const TodayTaskList = ({
                           {pin.n}
                         </span>
                       ))}
+                    </div>
+                  )}
+                  {task.grid && task.grid.length > 0 && (
+                    <div
+                      data-testid="practice-grid"
+                      className="gap-content-gap flex flex-wrap"
+                    >
+                      {task.grid.map((cell, index) => {
+                        const next =
+                          !cell.done &&
+                          task.grid?.findIndex((c) => !c.done) === index;
+                        const tone = cell.done
+                          ? 'border-orange-9 bg-orange-1 text-orange-11'
+                          : next
+                            ? 'border-orange-9 bg-white text-orange-11'
+                            : 'border-line-line1 bg-white text-gray-9';
+                        const className = cn(
+                          'rounded-card font-label-heading flex size-10 items-center justify-center border',
+                          tone
+                        );
+                        const label = `${cell.no}번${cell.done ? ' 풀었어요' : next ? ' 다음 문제' : ''}`;
+                        return cell.challengeId !== null ? (
+                          <Link
+                            key={cell.no}
+                            href={PUBLIC.OPEN_CHALLENGE.DETAIL(cell.challengeId)}
+                            aria-label={label}
+                            data-state={cell.done ? 'done' : next ? 'next' : 'todo'}
+                            className={className}
+                          >
+                            {cell.done ? '✓' : next ? '★' : cell.no}
+                          </Link>
+                        ) : (
+                          <span
+                            key={cell.no}
+                            className={className}
+                          >
+                            {cell.no}
+                          </span>
+                        );
+                      })}
                     </div>
                   )}
                   {task.say && (

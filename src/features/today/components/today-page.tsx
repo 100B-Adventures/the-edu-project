@@ -161,6 +161,9 @@ export const TodayPage = () => {
                   tasks={tasks}
                   total={total}
                   done={done}
+                  dayNo={serverTasksQuery.data?.dayNo}
+                  dueAt={serverTasksQuery.data?.dueAt}
+                  dueKind={serverTasksQuery.data?.dueKind}
                   pendingId={pendingId}
                   onComplete={completeTodo}
                 />

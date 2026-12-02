@@ -196,6 +196,16 @@ const todayTaskItem = z.object({
   pinCount: z.number().nullable().optional(),
   link: todayLink,
   detail: todayDetail.nullable().optional(),
+  grid: z
+    .array(
+      z.object({
+        no: z.number(),
+        challengeId: z.number().nullable(),
+        done: z.boolean(),
+      })
+    )
+    .nullable()
+    .optional(),
 });
 const todayTasks = z.object({
   items: z.array(todayTaskItem),
@@ -204,6 +214,9 @@ const todayTasks = z.object({
     done: z.number(),
     pins: z.number(),
   }),
+  dayNo: z.number().nullable().optional(),
+  dueAt: z.string().nullable().optional(),
+  dueKind: z.string().nullable().optional(),
 });
 
 export const dto = {

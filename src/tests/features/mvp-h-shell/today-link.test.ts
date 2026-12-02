@@ -53,3 +53,34 @@ describe('할 일 줄 사진·핀(N12 detail, 시안 .it 펼침)', () => {
     expect(rows[0]?.say).toBe('부호를 다시 확인해 보자');
   });
 });
+
+describe('58일 오늘 줄(NOTE_WRITE dayNo·PRACTICE_SET grid, FDD TD4·TD7)', () => {
+  it('T-LNK05 개념노트 쓰기 줄은 그날 진행일 화면으로, 유형 연습 줄은 격자와 남은 문제 수 버튼을 준다', () => {
+    const rows = tasksFromServer([
+      {
+        id: 'NOTE_WRITE:22',
+        kind: 'NOTE_WRITE',
+        title: '자료 보며 개념노트 1쪽',
+        status: 'TODO',
+        link: { type: 'NOTE_WRITE', params: { dayNo: 22 } },
+      },
+      {
+        id: 'PRACTICE_SET:22',
+        kind: 'PRACTICE_SET',
+        title: '유형 연습 3문제',
+        status: 'TODO',
+        link: { type: 'CHALLENGE', params: { challengeId: 8 } },
+        grid: [
+          { no: 1, challengeId: 7, done: true },
+          { no: 2, challengeId: 8, done: false },
+          { no: 3, challengeId: 9, done: false },
+        ],
+      },
+    ]);
+    expect(rows[0]?.cta.href).toBe('/dashboard/student/program/days/22');
+    expect(rows[0]?.cta.label).toBe('개념노트 쓰기');
+    expect(rows[1]?.cta.label).toBe('남은 2문제 풀러 가기');
+    expect(rows[1]?.cta.href).toBe('/open-challenge/8');
+    expect(rows[1]?.grid).toHaveLength(3);
+  });
+});
