@@ -68,8 +68,9 @@ describe('MVP-H 조각 2 노트 쓰기', () => {
     expect(mocks.createActivitySession).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: 'NOTE_WRITE',
-        refType: 'UNIT_NOTE_PAGE',
-        refId: 9,
+        // 같은 쪽을 다시 저장해도 409 가 나지 않도록 저장한 판(id 3)을 키로 쓴다.
+        refType: 'UNIT_NOTE_VERSION',
+        refId: 3,
       })
     );
   });

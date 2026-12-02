@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { NoteViewer } from './note-viewer';
 
+vi.mock('./linked-concepts', () => ({ LinkedConcepts: () => null }));
+vi.mock('./latest-version', () => ({ LatestVersion: () => null }));
+vi.mock('./material-panel', () => ({ MaterialPanel: () => null }));
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
   useAppendUnitNotePages: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteDetailQuery: () => ({

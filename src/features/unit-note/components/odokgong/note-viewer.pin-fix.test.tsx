@@ -4,11 +4,26 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PinPanel } from './note-viewer';
 
+vi.mock('./linked-concepts', () => ({ LinkedConcepts: () => null }));
+vi.mock('./latest-version', () => ({ LatestVersion: () => null }));
+vi.mock('./material-panel', () => ({ MaterialPanel: () => null }));
 vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
   useNotePins: () => ({
     data: [
-      { id: 1, body: '극한 기호', status: 'OPEN', authorKind: 'TEACHER', versionNo: 1 },
-      { id: 2, body: '끝난 핀', status: 'RESOLVED', authorKind: 'TEACHER', versionNo: 1 },
+      {
+        id: 1,
+        body: '극한 기호',
+        status: 'OPEN',
+        authorKind: 'TEACHER',
+        versionNo: 1,
+      },
+      {
+        id: 2,
+        body: '끝난 핀',
+        status: 'RESOLVED',
+        authorKind: 'TEACHER',
+        versionNo: 1,
+      },
     ],
   }),
   useNotePinMutations: () => ({
@@ -28,9 +43,10 @@ describe('PinPanel 핀 고치기(D-c)', () => {
         />
       </QueryClientProvider>
     );
-    expect(
-      screen.getByRole('link', { name: '핀 1개 고치기' })
-    ).toHaveAttribute('href', '/dashboard/student/unit-notes/3/write?pageId=9');
+    expect(screen.getByRole('link', { name: '핀 1개 고치기' })).toHaveAttribute(
+      'href',
+      '/dashboard/student/unit-notes/3/write?pageId=9'
+    );
   });
 
   it('T-PIN-FIX-2 거절: fixHref 가 없는 선생님 화면에는 고치기 링크가 없다', () => {

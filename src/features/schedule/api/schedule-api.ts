@@ -62,7 +62,11 @@ export type ActivitySessionInput = {
   kind: 'SOLVE' | 'NOTE_WRITE' | 'REVIEW';
   startedAt: string;
   endedAt: string;
-  refType: 'SOLUTION_NOTE' | 'UNIT_NOTE_PAGE' | 'WRONG_ANSWER';
+  refType:
+    | 'SOLUTION_NOTE'
+    | 'UNIT_NOTE_PAGE'
+    | 'UNIT_NOTE_VERSION'
+    | 'WRONG_ANSWER';
   refId: number;
 };
 
