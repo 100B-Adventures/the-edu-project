@@ -16,7 +16,10 @@ import {
   useSearchParams,
 } from 'next/navigation';
 
-import { useRoomLecturesQuery } from '@/features/app-shell/hooks/use-shell-queries';
+import {
+  useOfficeSummaryQuery,
+  useRoomLecturesQuery,
+} from '@/features/app-shell/hooks/use-shell-queries';
 import { StudyNotesList } from '@/features/study-notes/components/list';
 import { StudyNoteSearchFilterBar } from '@/features/study-notes/components/search-filter-bar';
 import { StudyNoteGroupContext } from '@/features/study-notes/contexts/study-note-group.context';
@@ -58,7 +61,12 @@ export default function StudyNotePage() {
   const { id } = useParams();
   const studyRoomId = Number(id);
 
-  const lecturesQuery = useRoomLecturesQuery(studyRoomId);
+  // 머리 카드가 강의가 있다고 한 방에서만 목록을 부른다(강의가 없는 방에서 쓸데없이 요청하지 않는다).
+  const summary = useOfficeSummaryQuery(studyRoomId).data;
+  const lecturesQuery = useRoomLecturesQuery(
+    studyRoomId,
+    (summary?.recordedLectureCount ?? 0) > 0
+  );
   const lectures = lecturesQuery.data ?? [];
 
   const pageable: StudyNoteGroupPageable = {

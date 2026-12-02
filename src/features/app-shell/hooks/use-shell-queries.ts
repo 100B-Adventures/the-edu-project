@@ -50,10 +50,11 @@ export const useOfficeSummaryQuery = (roomId: number) =>
   });
 
 /** 교무실 강의 탭: 방에 연결된 강좌의 강의 목록. */
-export const useRoomLecturesQuery = (roomId: number) =>
+export const useRoomLecturesQuery = (roomId: number, enabled = true) =>
   useQuery({
     queryKey: shellKeys.lectures(roomId),
     queryFn: () => shellRepository.getRoomLectures(roomId),
+    enabled,
   });
 
 /** N5 공지 읽기. 학생·선생님 모두 읽는다. */
