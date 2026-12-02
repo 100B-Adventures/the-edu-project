@@ -56,3 +56,38 @@ describe('오늘 할 일 목록 머리·격자(TD4·TD7)', () => {
     expect(screen.getByText(/4개 중 0개 완료/)).toBeTruthy();
   });
 });
+
+describe('줄 상태·핀 수(시안 대기/완료, 핀 N)', () => {
+  it('T-GRD03 줄 오른쪽에 대기/완료 표시가 있고, 메타에 없던 핀 수는 붙는다', async () => {
+    const { tasksFromServer } = await import(
+      '@/features/today/model/pick-today-action'
+    );
+    const rows = tasksFromServer([
+      {
+        id: 'PIN:x',
+        kind: 'PIN_FIX',
+        title: '선생님 핀 2개 고치기',
+        meta: '미분 · 김쌤',
+        pinCount: 2,
+        status: 'TODO',
+        link: { type: 'NOTE_WRITE', params: { nodeId: 8, pageId: 4646 } },
+      },
+    ]);
+    expect(rows[0]?.meta).toBe('미분 · 김쌤 · 핀 2');
+    render(
+      <TodayTaskList
+        tasks={[
+          { ...task, done: true },
+          { ...rows[0]!, key: 'b' },
+        ]}
+        total={2}
+        done={1}
+        pendingId={null}
+        onComplete={vi.fn()}
+      />
+    );
+    expect(
+      screen.getAllByTestId('task-status').map((e) => e.textContent)
+    ).toEqual(['완료', '대기']);
+  });
+});

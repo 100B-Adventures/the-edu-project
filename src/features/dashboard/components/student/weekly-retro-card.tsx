@@ -200,7 +200,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
       null;
     const joinedContent = oneLine.trim();
     if (!mood && !joinedContent) {
-      setFormError('오늘 컨디션을 고르거나 한 줄 회고를 남겨주세요.');
+      setFormError('지금 기분을 고르거나 한 줄 회고를 남겨주세요.');
       return;
     }
 
@@ -275,7 +275,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
 
         <div>
           <p className="font-caption-heading text-orange-10">
-            오늘 컨디션 · 하나만 골라도 저장돼요
+            지금 기분
           </p>
           <div className="mt-3 flex flex-nowrap gap-2">
             {MOOD_CHIP_OPTIONS.map((option) => {

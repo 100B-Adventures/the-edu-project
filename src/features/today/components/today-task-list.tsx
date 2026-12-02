@@ -106,6 +106,17 @@ export const TodayTaskList = ({
                     {task.meta}
                   </span>
                 </span>
+                <span
+                  data-testid="task-status"
+                  className={cn(
+                    'rounded-pill px-3 py-1 font-label-heading shrink-0',
+                    task.done
+                      ? 'bg-orange-1 text-orange-11'
+                      : 'bg-gray-2 text-gray-9'
+                  )}
+                >
+                  {task.done ? '완료' : '대기'}
+                </span>
                 <ChevronDown
                   aria-hidden
                   className={cn(

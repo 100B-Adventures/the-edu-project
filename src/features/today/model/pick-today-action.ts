@@ -89,6 +89,8 @@ export type TodayTask = {
   title: string;
   meta: string;
   /** 유형 연습 줄의 문제 격자(N12 grid, 시안 .pg). 푼 것은 done, 첫 안 푼 칸이 다음 별. */
+  /** 핀 고치기 줄의 핀 수(N12 pinCount). */
+  pinCount?: number;
   grid?: { no: number; challengeId: number | null; done: boolean }[];
   /** 서버(N12)가 준 줄 사진. 없으면 글 줄. */
   photo?: { url: string; alt: string } | null;
@@ -110,6 +112,10 @@ const CTA_LABEL: Record<string, string> = {
  * 서버 N12 줄 → 화면 줄. link.type 이 TODO_DONE 이면 이동이 아니라 완료 표시(todoId)를 주고,
  * 그 밖에는 주소 표(today-link)로 도착 화면을 정한다. 주소를 못 정하는 줄은 버튼 없이 글로만 둔다.
  */
+/** 메타에 핀 수가 없으면 "· 핀 N" 을 붙인다(시안 줄 메타의 핀 알약). */
+const withPinCount = (meta: string, pinCount: number | null | undefined) =>
+  pinCount && !meta.includes('핀') ? `${meta ? `${meta} · ` : ''}핀 ${pinCount}` : meta;
+
 export const tasksFromServer = (items: TodayTaskItem[]): TodayTask[] =>
   items.map((item) => {
     const done = item.status === 'DONE';
@@ -123,9 +129,11 @@ export const tasksFromServer = (items: TodayTaskItem[]): TodayTask[] =>
         : 'TODO') as TodayTask['kind'],
       grid: item.grid ?? undefined,
       title: item.title,
-      meta:
-        item.meta ??
-        (item.from ? `${item.from.name} 선생님이 준 할 일` : ''),
+      meta: withPinCount(
+        item.meta ?? (item.from ? `${item.from.name} 선생님이 준 할 일` : ''),
+        item.pinCount
+      ),
+      pinCount: item.pinCount ?? undefined,
       photo: item.photo ?? null,
       pins: item.detail?.pins ?? [],
       say: item.detail?.say?.text ?? null,
