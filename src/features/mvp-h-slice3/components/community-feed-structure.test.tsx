@@ -167,7 +167,7 @@ describe('MVP-H W-3 pub.feed 구조 (FDD 3.0.7 §19.7·§19.16, 시안 틀 위�
     mocks.feed.mockResolvedValue([note(1)]);
     renderWithProviders(<PublicFeedPage />);
     expect(await screen.findByRole('link', { name: '올리기' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '응원 18' }));
+    fireEvent.click(await screen.findByRole('button', { name: '응원 18' }));
     await waitFor(() => expect(mocks.cheer).toHaveBeenCalledWith(1));
     expect(
       await screen.findByRole('button', { name: '응원을 보냈어요' })

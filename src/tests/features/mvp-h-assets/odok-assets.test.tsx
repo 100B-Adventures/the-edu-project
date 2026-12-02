@@ -203,8 +203,9 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
 
   test('AST-10 이번 주 우수 노트가 0건이면 칸을 지우지 않고 "아직 없어요" 를 보인다', async () => {
     render(<OdokgongHome />);
-    expect(await screen.findByTestId('home-best-notes-empty')).toBeTruthy();
-    expect(screen.getByTestId('home-best-notes').textContent).toContain(
+    // 빈 칸 testid 는 '불러오는 중이에요' 와 '아직 없어요' 가 함께 쓴다. 문구가 바뀔 때까지 기다린다.
+    expect(await screen.findByText('아직 없어요')).toBeTruthy();
+    expect(screen.getByTestId('home-best-notes-empty').textContent).toBe(
       '아직 없어요'
     );
   });
