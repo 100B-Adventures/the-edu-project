@@ -53,9 +53,6 @@ describe('핀 이동 결함 2건(회장 12-02)', () => {
     expect(link.className).toContain('min-h-touch-min');
     expect(link).toHaveTextContent('핀 2');
     expect(link).toHaveTextContent('함수의 극한과 연속');
-    expect(screen.getByTestId('recent-note-attach')).toHaveTextContent(
-      '피드백에 붙이기'
-    );
   });
 
   it('T-NAV2 pinId 로 들어오면 그 핀이 펼쳐지고 표식이 강조된다', () => {

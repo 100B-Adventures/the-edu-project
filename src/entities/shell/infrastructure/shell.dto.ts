@@ -96,6 +96,8 @@ const studentOverview = z.object({
       date: z.string(),
       studyMinutes: z.number(),
       state: z.string().nullable(),
+      /** 그날 올린 노트 쪽 수(노트 업데이트 선 그래프). 옛 응답에는 없다. */
+      pages: z.number().optional().default(0),
     })
   ),
   noteWeek: z.object({
