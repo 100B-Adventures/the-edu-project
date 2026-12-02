@@ -111,6 +111,7 @@ const studentOverview = z.object({
       title: z.string(),
       at: z.string(),
       pinCount: z.number().nullable(),
+      thumbnailUrl: z.string().nullable().optional().default(null),
       unconfirmed: z.boolean(),
     })
   ),

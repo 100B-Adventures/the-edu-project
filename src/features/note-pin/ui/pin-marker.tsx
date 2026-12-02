@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 
+import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
 export type PinMarkerProps = {
@@ -29,7 +30,8 @@ export const PinMarker = ({
     onClick?.();
   };
   return (
-    <button
+    <Button
+      variant="unstyled"
       type="button"
       data-testid="pin-marker"
       data-x={x}
@@ -52,6 +54,6 @@ export const PinMarker = ({
           {label}
         </b>
       </span>
-    </button>
+    </Button>
   );
 };
