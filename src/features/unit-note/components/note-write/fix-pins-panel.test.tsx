@@ -78,4 +78,23 @@ describe('고칠 핀 참조', () => {
     toggle.click();
     expect(await screen.findByText('극한 기호')).toBeTruthy();
   });
+
+  it('T-FIXPIN-4 번호 있는 선생님 핀이 학생 본인 핀보다 앞에 나온다', async () => {
+    Object.defineProperty(window, 'innerWidth', {
+      value: 1440,
+      configurable: true,
+    });
+    state.pins = [
+      { id: 1, body: '내 핀', status: 'OPEN', authorKind: 'STUDENT' },
+      { id: 2, body: '선생님 핀', status: 'OPEN', authorKind: 'TEACHER' },
+    ];
+    render(
+      <FixPinsPanel
+        nodeId={1}
+        pageId={7}
+      />
+    );
+    const items = await screen.findAllByRole('listitem');
+    expect(items[0].textContent).toContain('선생님 핀');
+  });
 });

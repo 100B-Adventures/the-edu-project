@@ -29,9 +29,17 @@ export const FixPinsPanel = ({
     setOpen(window.innerWidth >= WIDE_PX);
   }, []);
 
-  const openPins = (pins.data ?? []).filter((pin) => pin.status === 'OPEN');
+  // 번호 있는 선생님 핀을 앞에 둔다(그림 위 표식 번호와 같은 순서).
+  const numbersFirst = pinNumbers(pins.data ?? []);
+  const openPins = (pins.data ?? [])
+    .filter((pin) => pin.status === 'OPEN')
+    .sort(
+      (a, b) =>
+        (numbersFirst.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
+          (numbersFirst.get(b.id) ?? Number.MAX_SAFE_INTEGER) || a.id - b.id
+    );
   if (openPins.length === 0) return null;
-  const numbers = pinNumbers(pins.data ?? []);
+  const numbers = numbersFirst;
   const teacherMarkers = (pins.data ?? [])
     .filter((pin) => pin.authorKind === 'TEACHER' || pin.authorKind === 'AI')
     .map((pin) => ({
@@ -41,7 +49,9 @@ export const FixPinsPanel = ({
       resolved: pin.status !== 'OPEN',
       kind: pin.authorKind as 'TEACHER' | 'AI',
     }));
-  const page = detail.data?.detail?.pages.find((item) => item.pageId === pageId);
+  const page = detail.data?.detail?.pages.find(
+    (item) => item.pageId === pageId
+  );
 
   return (
     <section
@@ -83,7 +93,7 @@ export const FixPinsPanel = ({
               </PinOverlay>
             </div>
           )}
-          <ol className="gap-inline-gap flex flex-col">
+          <ol className="gap-inline-gap flex max-h-72 flex-col overflow-y-auto">
             {openPins.map((pin) => (
               <li
                 key={pin.id}
