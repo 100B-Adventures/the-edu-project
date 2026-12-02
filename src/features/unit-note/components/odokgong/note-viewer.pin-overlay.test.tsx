@@ -8,6 +8,11 @@ vi.mock('./linked-concepts', () => ({
   LinkedConcepts: () => null,
   pickLinkedConcepts: () => [],
 }));
+const ai = vi.hoisted(() => ({ count: 0 }));
+vi.mock('./note-ai-comment', () => ({
+  NoteAiComment: () => <div data-testid="note-ai-comment" />,
+  useAiCommentCount: () => ai.count,
+}));
 vi.mock('./latest-version', () => ({ LatestVersion: () => null }));
 vi.mock('./material-panel', () => ({ MaterialPanel: () => null }));
 vi.mock('@/features/weakness-tree/hooks/use-tree', () => ({
@@ -132,5 +137,19 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(screen.getByTestId('note-open-materials')).toBeTruthy();
     fireEvent.click(screen.getByTestId('note-open-linked'));
     expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('T-NV-AI-1 머리 칩 AI 핀 N 은 AI 코멘트 개수이고 0 이면 숨는다, 코멘트 표식은 화면에 한 번 선다', () => {
+    ai.count = 1;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NoteViewer nodeId={16} />
+      </QueryClientProvider>
+    );
+    expect(screen.getByTestId('note-pin-head').textContent).toBe(
+      '선생님 핀 2 · AI 핀 1'
+    );
+    expect(screen.getAllByTestId('note-ai-comment')).toHaveLength(1);
+    ai.count = 0;
   });
 });
