@@ -114,4 +114,29 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     );
     expect(titles).toEqual(['개념노트', '풀이노트', '백지', 'N회독']);
   });
+  test('HM-HOW-2 공부하는 법 사진 네 장은 각 학습 화면으로 가는 링크다', () => {
+    render(<OdokgongHome />);
+    const links = screen
+      .getAllByTestId('home-flow-image')
+      .map((img) => img.closest('a')?.getAttribute('href'));
+    expect(links).toEqual([
+      '/dashboard/student/unit-notes',
+      '/dashboard/student',
+      '/dashboard/student',
+      '/dashboard/student/review',
+    ]);
+  });
+
+  test('HM-DCL-1 자기선언이 있으면 게시판 링크가 커뮤니티로 간다', async () => {
+    mocks.caps.declarations = true;
+    mocks.feed.mockResolvedValue([
+      { id: 1, preview: '이번 달은 개념노트 한 쪽씩', best: false },
+    ]);
+    render(<OdokgongHome />);
+    expect(await screen.findByRole('link', { name: '게시판' })).toHaveAttribute(
+      'href',
+      '/community'
+    );
+    mocks.caps.declarations = false;
+  });
 });

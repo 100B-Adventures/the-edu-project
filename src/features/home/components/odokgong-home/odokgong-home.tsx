@@ -113,7 +113,7 @@ const CommunityHighlights = () => {
               href="/community"
               className="font-label-heading text-orange-11 min-h-touch-min flex items-center"
             >
-              공개 다짐 더 보기
+              게시판
             </Link>
           </div>
         </section>
@@ -144,7 +144,7 @@ export const OdokgongHome = () => {
         data-testid="home-hero"
       >
         <p className="font-label-heading text-orange-9">{copy.eyebrow}</p>
-        <h1 className="font-display-1 font-odok-heavy text-gray-12">
+        <h1 className="font-display-hero text-gray-12">
           {heroLines[0]}
           <br />
           <em
@@ -154,21 +154,21 @@ export const OdokgongHome = () => {
             {heroLines[1]}
           </em>
         </h1>
-        <p className="font-body1-normal text-gray-10 whitespace-pre-line">
+        <p className="font-hero-sub text-gray-10 whitespace-pre-line">
           {copy.lead}
         </p>
         <div className="gap-content-gap tablet:flex hidden flex-wrap justify-center">
           {SHELL_CAPABILITIES.levelTest && (
             <Link
               href="/level"
-              className="min-h-control-lg px-button-wide-x rounded-pill bg-orange-9 font-label-heading shadow-cta inline-flex items-center justify-center text-white"
+              className="min-h-control-lg px-button-wide-x rounded-pill bg-orange-9 font-hero-cta shadow-cta inline-flex items-center justify-center text-white"
             >
               {PROGRAM_BOARD.levelCta}
             </Link>
           )}
           <Link
             href={PUBLIC.COURSE.LIST}
-            className="min-h-control-lg px-button-wide-x rounded-pill border-orange-9 font-label-heading text-orange-9 inline-flex items-center justify-center border bg-white"
+            className="min-h-control-lg px-button-wide-x rounded-pill border-orange-9 font-hero-cta text-orange-9 inline-flex items-center justify-center border bg-white"
           >
             {PROGRAM_BOARD.cta}
           </Link>
@@ -176,12 +176,12 @@ export const OdokgongHome = () => {
         {!member && (
           <p
             data-testid="home-parent-note"
-            className="font-label-normal text-gray-10"
+            className="font-hero-note text-gray-10"
           >
             {PARENT_NOTE.text}{' '}
             <Link
               href={PUBLIC.COURSE.LIST}
-              className="font-label-heading text-orange-9 underline underline-offset-4"
+              className="font-hero-note text-orange-9 underline underline-offset-4"
             >
               {PARENT_NOTE.link}
             </Link>
@@ -255,12 +255,17 @@ export const OdokgongHome = () => {
                   {step.highlight}
                 </span>
               </div>
-              <OdokImage
-                src={step.img}
-                alt={step.alt}
-                data-testid="home-flow-image"
-                className="rounded-card border-line-line1 w-full border object-cover"
-              />
+              <Link
+                href={step.href}
+                className="rounded-card block overflow-hidden"
+              >
+                <OdokImage
+                  src={step.img}
+                  alt={step.alt}
+                  data-testid="home-flow-image"
+                  className="rounded-card border-line-line1 w-full border object-cover"
+                />
+              </Link>
             </li>
           ))}
         </ol>
