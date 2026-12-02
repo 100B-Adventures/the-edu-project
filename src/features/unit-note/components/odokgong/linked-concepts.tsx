@@ -19,28 +19,22 @@ type TreeNode = {
 
 const byId = (a: TreeNode, b: TreeNode) => Number(a.nodeId) - Number(b.nodeId);
 
-/** 부모(앞 개념)·바로 다음 형제(다음 개념)·첫 자식(이어서) 중 노트가 있는 것만 고른다. 노트 없는 개념은 갈 곳이 없어 싣지 않는다. */
+/** 부모(앞 개념)·바로 다음 형제(다음 개념)·첫 자식(이어서). 노트가 없는 개념도 싣는다: 눌러 가면 그 단원 화면에서 노트를 올릴 수 있다. */
 export const pickLinkedConcepts = (
   nodes: readonly TreeNode[],
   nodeId: number
 ): { node: TreeNode; relation: Relation }[] => {
   const self = nodes.find((node) => Number(node.nodeId) === nodeId);
   if (!self) return [];
-  const withNotes = (node?: TreeNode) =>
-    node && node.unitNotePageCount > 0 ? node : undefined;
-  const parent = withNotes(nodes.find((node) => node.nodeId === self.parentId));
-  const siblings = nodes
-    .filter((node) => node.parentId === self.parentId)
-    .sort(byId);
-  const next = withNotes(
-    siblings.find(
-      (node) => Number(node.nodeId) > nodeId && node.unitNotePageCount > 0
+  const parent = nodes.find((node) => node.nodeId === self.parentId);
+  const next = nodes
+    .filter(
+      (node) => node.parentId === self.parentId && Number(node.nodeId) > nodeId
     )
-  );
-  const children = nodes
+    .sort(byId)[0];
+  const child = nodes
     .filter((node) => node.parentId === self.nodeId)
-    .sort(byId);
-  const child = withNotes(children.find((node) => node.unitNotePageCount > 0));
+    .sort(byId)[0];
   return [
     next && { node: next, relation: '다음 개념' as const },
     child && { node: child, relation: '이어서' as const },

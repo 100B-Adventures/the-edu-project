@@ -38,7 +38,7 @@ vi.mock('../../hooks/use-unit-note-query', () => ({
 }));
 
 describe('이어진 개념 패널', () => {
-  it('T-LINK-1 다음 개념·이어서·앞 개념을 노트가 있는 것만 고른다', () => {
+  it('T-LINK-1 다음 개념·이어서·앞 개념을 고른다', () => {
     const picked = pickLinkedConcepts(NODES, 8);
     expect(picked.map((p) => [p.relation, p.node.displayName])).toEqual([
       ['다음 개념', '도함수'],
@@ -47,10 +47,8 @@ describe('이어진 개념 패널', () => {
     ]);
   });
 
-  it('T-LINK-2 노트가 없는 형제는 싣지 않고, 없는 노드는 빈 목록', () => {
-    expect(
-      pickLinkedConcepts(NODES, 9).some((p) => p.node.nodeId === '10')
-    ).toBe(false);
+  it('T-LINK-2 노트가 없는 형제도 다음 개념으로 싣고, 없는 노드는 빈 목록', () => {
+    expect(pickLinkedConcepts(NODES, 9)[0].node.nodeId).toBe('10');
     expect(pickLinkedConcepts(NODES, 999)).toEqual([]);
   });
 
