@@ -8,6 +8,7 @@ import { PinOverlay } from '@/features/note-pin/ui/pin-overlay';
 import { useNotePins } from '@/features/unit-note/hooks/use-note-collaboration';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { pinNumbers } from '@/features/unit-note/lib/pin-numbers';
+import { Button } from '@/shared/components/ui/button';
 
 const WIDE_PX = 834;
 
@@ -59,8 +60,9 @@ export const FixPinsPanel = ({
       data-testid="fix-pins-panel"
       className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
     >
-      <button
+      <Button
         type="button"
+        variant="unstyled"
         aria-expanded={open}
         aria-controls="fix-pins-body"
         onClick={() => setOpen((value) => !value)}
@@ -70,7 +72,7 @@ export const FixPinsPanel = ({
         <span className="font-caption-normal text-gray-9">
           {open ? '접기' : '원래 노트와 함께 보기'}
         </span>
-      </button>
+      </Button>
       {open && (
         <div
           id="fix-pins-body"
