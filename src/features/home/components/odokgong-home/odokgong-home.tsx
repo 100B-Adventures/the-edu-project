@@ -15,9 +15,12 @@ import { PortalPopularPosts } from '@/features/home/components/portal-popular-po
 import {
   DEFAULT_HERO_VARIANT,
   HOME_HERO_COPY,
+  JOIN_BLOCK,
   NOTE_SEARCH_CHIPS,
+  PARENT_NOTE,
   PROGRAM_BOARD,
   STUDY_FLOW_FOUR,
+  STUDY_FLOW_HEADING,
 } from '@/features/home/content/odokgong-home';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import type { FeedItem } from '@/features/mvp-h-slice3/model/types';
@@ -93,7 +96,7 @@ const CommunityHighlights = () => {
       )}
       {SHELL_CAPABILITIES.declarations && declarations.length > 0 && (
         <section
-          aria-label="학생 공개 기록"
+          aria-label="자기선언과 후기"
           className="gap-grid-gap grid"
         >
           <div className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white">
@@ -120,13 +123,14 @@ const CommunityHighlights = () => {
 };
 
 /**
- * 오독공 홈(FDD §5.2). 위에서 아래: 불안 문안 → 노트 검색 칸 + 칩 →
- * 선생님 영상·칼럼 → 58일 큰 판과 공개 진입 → 커뮤니티 → 공부 흐름 네 칸.
+ * 오독공 홈(FDD §5.2). 위에서 아래(시안 home.html 순서): 불안 문안·노트 부채꼴 →
+ * 선생님 영상·칼럼 → 58일 큰 판과 공개 진입 → 노트 검색 칸 + 칩 → 커뮤니티 → 자기선언 → 공부하는 법 네 칸 → 가입.
  * 후기 영역은 실제 동의 후기 0건 계약에 따라 그리지 않는다.
  */
 export const OdokgongHome = () => {
   const { member } = useSession();
   const copy = HOME_HERO_COPY[DEFAULT_HERO_VARIANT];
+  const heroLines = copy.title.split('\n');
 
   return (
     <main
@@ -136,31 +140,62 @@ export const OdokgongHome = () => {
       {member?.role === 'ROLE_STUDENT' && <ResumeLine />}
       <section
         aria-label="오독공 소개"
-        className="rounded-section bg-orange-1 px-room-page-pad-mobile py-room-page-pad tablet:px-room-page-pad gap-block-gap flex flex-col"
+        className="gap-block-gap tablet:pt-14 flex flex-col items-center pt-6 text-center"
+        data-testid="home-hero"
       >
-        <p className="font-caption-heading text-orange-11">{copy.eyebrow}</p>
-        <h1 className="font-headline1-heading text-gray-12 whitespace-pre-line">
-          {copy.title}
+        <p className="font-label-heading text-orange-9">{copy.eyebrow}</p>
+        <h1 className="font-display-1 font-odok-heavy text-gray-12">
+          {heroLines[0]}
+          <br />
+          <em
+            data-testid="home-hero-accent"
+            className="text-orange-9 not-italic"
+          >
+            {heroLines[1]}
+          </em>
         </h1>
-        <p className="font-body2-normal text-gray-10">{copy.lead}</p>
-        <div className="gap-content-gap flex flex-wrap">
+        <p className="font-body1-normal text-gray-10 whitespace-pre-line">
+          {copy.lead}
+        </p>
+        <div className="gap-content-gap tablet:flex hidden flex-wrap justify-center">
+          {SHELL_CAPABILITIES.levelTest && (
+            <Link
+              href="/level"
+              className="min-h-control-lg px-button-wide-x rounded-pill bg-orange-9 font-label-heading shadow-cta inline-flex items-center justify-center text-white"
+            >
+              {PROGRAM_BOARD.levelCta}
+            </Link>
+          )}
           <Link
             href={PUBLIC.COURSE.LIST}
-            className="min-h-control-lg px-button-wide-x rounded-button bg-orange-9 font-label-heading shadow-cta inline-flex items-center justify-center text-white"
+            className="min-h-control-lg px-button-wide-x rounded-pill border-orange-9 font-label-heading text-orange-9 inline-flex items-center justify-center border bg-white"
           >
             {PROGRAM_BOARD.cta}
           </Link>
-          {SHELL_CAPABILITIES.declarations && (
-            <Link
-              href="/declarations/new"
-              className="min-h-control-lg px-button-wide-x rounded-button border-line-line2 font-label-heading text-gray-12 inline-flex items-center justify-center border bg-white"
-            >
-              자기선언 쓰기
-            </Link>
-          )}
         </div>
-        <HomeNoteFan />
+        {!member && (
+          <p
+            data-testid="home-parent-note"
+            className="font-label-normal text-gray-10"
+          >
+            {PARENT_NOTE.text}{' '}
+            <Link
+              href={PUBLIC.COURSE.LIST}
+              className="font-label-heading text-orange-9 underline underline-offset-4"
+            >
+              {PARENT_NOTE.link}
+            </Link>
+          </p>
+        )}
       </section>
+
+      <HomeNoteFan />
+
+      <TeacherVideoStrip />
+
+      <PortalPopularPosts />
+
+      <PublicEntryCards />
 
       <section
         aria-label="다른 학생 노트 찾기"
@@ -189,36 +224,64 @@ export const OdokgongHome = () => {
         </ul>
       </section>
 
-      <TeacherVideoStrip />
-
-      <PortalPopularPosts />
-
-      <PublicEntryCards />
-
       {(SHELL_CAPABILITIES.declarations || SHELL_CAPABILITIES.bestNotes) && (
         <CommunityHighlights />
       )}
 
       <section
-        aria-label="공부 흐름"
-        className="gap-grid-gap tablet:grid-cols-2 desktop:grid-cols-4 grid grid-cols-1"
+        aria-label="오독공으로 공부하는 법"
+        className="gap-block-gap flex flex-col"
       >
-        {STUDY_FLOW_FOUR.map((step) => (
-          <div
-            key={step.title}
-            className="border-line-line1 rounded-card p-card-pad border bg-white"
-          >
-            <OdokImage
-              src={step.img}
-              alt={step.alt}
-              data-testid="home-flow-image"
-              className="rounded-card mb-3 aspect-[4/3] w-full object-cover"
-            />
-            <h3 className="font-body2-heading text-text-main">{step.title}</h3>
-            <p className="font-body2-normal text-gray-9">{step.body}</p>
-          </div>
-        ))}
+        <div className="gap-content-gap flex flex-col items-center text-center">
+          <p className="font-label-heading text-orange-9">
+            {STUDY_FLOW_HEADING.eyebrow}
+          </p>
+          <h2 className="font-title-heading font-odok-heavy text-gray-12 whitespace-pre-line">
+            {STUDY_FLOW_HEADING.title}
+          </h2>
+        </div>
+        <ol className="gap-block-gap flex flex-col">
+          {STUDY_FLOW_FOUR.map((step) => (
+            <li
+              key={step.title}
+              className="gap-grid-gap tablet:grid-cols-2 grid grid-cols-1 items-center"
+            >
+              <div className="gap-content-gap flex flex-col">
+                <h3 className="font-headline1-heading font-odok-heavy text-text-main">
+                  {step.title}
+                </h3>
+                <p className="font-body1-normal text-gray-10">{step.body}</p>
+                <span className="rounded-button bg-orange-1 px-button-chip-x font-label-heading text-orange-9 inline-block self-start py-1.5">
+                  {step.highlight}
+                </span>
+              </div>
+              <OdokImage
+                src={step.img}
+                alt={step.alt}
+                data-testid="home-flow-image"
+                className="rounded-card border-line-line1 w-full border object-cover"
+              />
+            </li>
+          ))}
+        </ol>
       </section>
+
+      {!member && (
+        <section
+          aria-label="가입"
+          className="gap-content-gap flex flex-col items-center py-6 text-center"
+        >
+          <h2 className="font-title-heading font-odok-heavy text-gray-12">
+            {JOIN_BLOCK.title}
+          </h2>
+          <Link
+            href={PUBLIC.CORE.LOGIN}
+            className="min-h-control-lg px-button-wide-x rounded-pill bg-orange-9 font-label-heading shadow-cta inline-flex items-center justify-center text-white"
+          >
+            {JOIN_BLOCK.cta}
+          </Link>
+        </section>
+      )}
 
       <HomeAdSlot />
     </main>

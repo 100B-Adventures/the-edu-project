@@ -1,0 +1,117 @@
+import { render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import { OdokgongHome } from './odokgong-home';
+
+const mocks = vi.hoisted(() => ({
+  caps: {
+    levelTest: true,
+    declarations: false,
+    bestNotes: false,
+    ebookLibrary: true,
+  },
+  member: null as null | { role: string },
+  feed: vi.fn(),
+}));
+
+vi.mock('@/features/app-shell/model/shell-capabilities', () => ({
+  SHELL_CAPABILITIES: mocks.caps,
+}));
+vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
+  useResumeQuery: () => ({ data: null }),
+}));
+vi.mock('@/features/community/column/hooks/use-column-list', () => ({
+  useColumnList: () => ({
+    data: { content: [] },
+    isLoading: false,
+    isError: false,
+  }),
+}));
+vi.mock('next/script', () => ({ default: () => null }));
+vi.mock('@/providers/session/session-context', () => ({
+  useSession: () => ({ member: mocks.member, status: 'unauthenticated' }),
+}));
+vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
+  slice3Repository: { feed: mocks.feed },
+}));
+
+beforeEach(() => {
+  mocks.member = null;
+  mocks.caps.levelTest = true;
+  mocks.feed.mockResolvedValue([]);
+});
+
+describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
+  test('HM-HERO-1 큰 제목 둘째 줄이 주황 강조이고 분홍 카드 배경이 없다', () => {
+    render(<OdokgongHome />);
+    const hero = screen.getByTestId('home-hero');
+    expect(hero).toHaveClass('text-center');
+    expect(hero.className).not.toContain('bg-orange-1');
+    expect(screen.getByTestId('home-hero-accent')).toHaveTextContent(
+      '성적은 왜 그대로일까'
+    );
+    expect(screen.getByTestId('home-hero-accent')).toHaveClass('text-orange-9');
+  });
+
+  test('HM-HERO-2 주 버튼은 레벨 테스트, 보조 버튼은 프로그램 보기이고 자기선언 쓰기는 없다', () => {
+    render(<OdokgongHome />);
+    expect(
+      screen.getByRole('link', { name: '58일 레벨 테스트 받기' })
+    ).toHaveAttribute('href', '/level');
+    expect(
+      within(screen.getByTestId('home-hero')).getByRole('link', {
+        name: '58일 프로그램 보기',
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByText('자기선언 쓰기')).not.toBeInTheDocument();
+  });
+
+  test('HM-HERO-2b 레벨 테스트 능력이 꺼지면 주 버튼은 그리지 않는다', () => {
+    mocks.caps.levelTest = false;
+    render(<OdokgongHome />);
+    expect(
+      screen.queryByRole('link', { name: '58일 레벨 테스트 받기' })
+    ).not.toBeInTheDocument();
+  });
+
+  test('HM-HERO-3 비회원에게만 학부모 안내 줄과 가입 칸을 보인다', () => {
+    const { unmount } = render(<OdokgongHome />);
+    expect(screen.getByTestId('home-parent-note')).toHaveTextContent(
+      '학부모님께'
+    );
+    expect(screen.getByRole('link', { name: '학부모 안내' })).toHaveAttribute(
+      'href',
+      '/courses'
+    );
+    expect(
+      screen.getByRole('heading', { name: '오늘부터 내 손으로' })
+    ).toBeInTheDocument();
+    unmount();
+    mocks.member = { role: 'ROLE_STUDENT' };
+    render(<OdokgongHome />);
+    expect(screen.queryByTestId('home-parent-note')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: '오늘부터 내 손으로' })
+    ).not.toBeInTheDocument();
+  });
+
+  test('HM-HERO-4 노트 부채꼴은 히어로 밖 전체 폭에 있다', () => {
+    render(<OdokgongHome />);
+    expect(
+      screen
+        .getByTestId('home-hero')
+        .contains(screen.getByTestId('home-note-fan'))
+    ).toBe(false);
+  });
+
+  test('HM-HOW-1 공부하는 법은 개념노트·풀이노트·백지·N회독 순서다', () => {
+    render(<OdokgongHome />);
+    const section = screen.getByRole('region', {
+      name: '오독공으로 공부하는 법',
+    });
+    const titles = Array.from(section.querySelectorAll('h3')).map(
+      (h) => h.textContent
+    );
+    expect(titles).toEqual(['개념노트', '풀이노트', '백지', 'N회독']);
+  });
+});
