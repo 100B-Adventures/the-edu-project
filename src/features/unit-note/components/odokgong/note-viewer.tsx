@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -25,6 +25,7 @@ import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
 import { LatestVersion } from './latest-version';
 import { LinkedConcepts } from './linked-concepts';
 import { MaterialPanel } from './material-panel';
+import { NoteAiComment, useAiCommentCount } from './note-ai-comment';
 import { NoteUploadButton } from './note-upload-button';
 import { NoteActionBar, NoteMobileExtras } from './note-viewer-mobile';
 import { PinAuthorBadge } from './pin-author';
@@ -33,6 +34,8 @@ type NoteViewerProps = {
   nodeId: number;
   /** 있으면 선생님이 그 학생 노트를 읽는 읽기 전용 화면(N7). */
   studentId?: number;
+  /** 받은 것·할 일에서 넘어온 핀. 있으면 그 핀을 펼치고 표식을 강조한다(?pinId=). */
+  initialPinId?: number;
 };
 
 const SidePanel = ({
@@ -201,31 +204,42 @@ const SidePanelContent = ({
 type ViewPage = { pageId: number; position: number; viewUrl: string | null };
 
 /** 첫 쪽: 그림 위에 선생님·AI 핀 번호 표식을 겹친다(시안 note-view .pin2). 좌표는 핀의 x·y(0~1). 표식을 누르면 글쓴이와 글이 아래에 뜬다. */
-const PinnedPage = ({
+export const PinnedPage = ({
   page,
   scope,
+  initialPinId,
 }: {
   page: ViewPage;
   scope: 'student' | 'teacher';
+  initialPinId?: number;
 }) => {
   const pins = useNotePins(page.pageId, scope);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const numbers = pinNumbers(pins.data ?? []);
-  const shown = (pins.data ?? []).filter(
-    (pin) => pin.authorKind === 'TEACHER' || pin.authorKind === 'AI'
+  const [selectedId, setSelectedId] = useState<number | null>(
+    initialPinId ?? null
   );
+  const frame = useRef<HTMLDivElement>(null);
+  /* 핀 글이 들어온 쪽을 화면에 맞춘다(쪽 맞춤). 핀이 있는 쪽이 첫 쪽이라 한 번만 맞추면 된다. */
+  const fitted = useRef(false);
+  useEffect(() => {
+    if (initialPinId === undefined || fitted.current || !pins.data) return;
+    fitted.current = true;
+    frame.current?.scrollIntoView?.({ block: 'center' });
+  }, [initialPinId, pins.data]);
+  const numbers = pinNumbers(pins.data ?? []);
+  const shown = (pins.data ?? []).filter((pin) => pin.authorKind === 'TEACHER');
   const markers = shown.map((pin) => ({
     index: numbers.get(pin.id) ?? 0,
     x: pin.x,
     y: pin.y,
     resolved: pin.status !== 'OPEN',
     kind: pin.authorKind as 'TEACHER' | 'AI',
+    selected: pin.id === selectedId,
     onClick: () =>
       setSelectedId((current) => (current === pin.id ? null : pin.id)),
   }));
   const selected = shown.find((pin) => pin.id === selectedId);
   return (
-    <>
+    <div ref={frame}>
       <PinOverlay pins={markers}>
         <NotePageImage page={page} />
       </PinOverlay>
@@ -239,7 +253,7 @@ const PinnedPage = ({
           <p className="font-body2-normal text-text-main">{selected.body}</p>
         </aside>
       )}
-    </>
+    </div>
   );
 };
 
@@ -255,7 +269,7 @@ const NotePageImage = ({ page }: { page: ViewPage }) =>
     />
   ) : null;
 
-/** 머리 칩 '선생님 핀 N'. AI 핀이 0 이면 AI 칸은 만들지 않는다(AI 핀을 만드는 코드가 아직 없다). */
+/** 머리 칩 '선생님 핀 N · AI 핀 N'. AI 칸은 그 쪽 AI 코멘트 개수이고 0 이면 숨는다(AI 핀을 note_pin 에 만들지 않는다). */
 const PinHead = ({
   pageId,
   scope,
@@ -264,7 +278,8 @@ const PinHead = ({
   scope: 'student' | 'teacher';
 }) => {
   const pins = useNotePins(pageId, scope);
-  const { teacher, ai } = pinCounts(pins.data ?? []);
+  const ai = useAiCommentCount(pageId, scope === 'student');
+  const { teacher } = pinCounts(pins.data ?? []);
   if (teacher === 0 && ai === 0) return null;
   return (
     <span
@@ -292,7 +307,11 @@ const noteMeta = (pages?: { createdAt: string | null }[]) => {
 };
 
 /** 노트 크게 보기 + 오른쪽 패널. 선생님은 같은 화면을 읽기 전용으로 본다(AC-68c). */
-export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
+export const NoteViewer = ({
+  nodeId,
+  studentId,
+  initialPinId,
+}: NoteViewerProps) => {
   const own = useUnitNoteDetailQuery(studentId ? 0 : nodeId);
   const students = useStudentNoteDetailQuery(studentId ?? 0, nodeId);
   const query = studentId ? students : own;
@@ -364,6 +383,12 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
         {detail && (
           <div className="gap-block-gap flex flex-col">
             {studentId === undefined && detail.pages[0] && (
+              <NoteAiComment
+                pageId={detail.pages[0].pageId}
+                nodeId={nodeId}
+              />
+            )}
+            {studentId === undefined && detail.pages[0] && (
               <NoteActionBar
                 nodeId={nodeId}
                 detail={detail}
@@ -378,6 +403,7 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
                         <PinnedPage
                           page={page}
                           scope="student"
+                          initialPinId={initialPinId}
                         />
                       ) : (
                         <NotePageImage page={page} />

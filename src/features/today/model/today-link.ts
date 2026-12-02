@@ -10,7 +10,11 @@ const num = (value: unknown): number | null =>
  * 모르는 type 이나 필요한 값이 없으면 null(그 카드·줄은 이동 없이 글로만 그린다).
  * TODO_DONE 은 이동이 아니라 완료 표시라 null 이다.
  */
-export const hrefOfTodayLink = (link: TodayLink): string | null => {
+export const hrefOfTodayLink = (
+  link: TodayLink,
+  /** 고칠 핀 줄은 쓰기 화면이 아니라 노트 보기에서 그 핀을 펼쳐 준다. */
+  options?: { view?: boolean }
+): string | null => {
   const p = link.params ?? {};
   switch (link.type) {
     case 'NOTE_VIEW':
@@ -18,6 +22,14 @@ export const hrefOfTodayLink = (link: TodayLink): string | null => {
       /* 서버가 준 nodeId(단원 노드)로 간다. 노트 보기는 쪽(pageId)까지 열고, 쓰기는 쓰기 화면으로 간다. */
       const nodeId = num(p.nodeId);
       const pageId = num(p.pageId);
+      const pinId = num(p.pinId);
+      if (nodeId !== null && (link.type === 'NOTE_VIEW' || options?.view)) {
+        const query = new URLSearchParams();
+        if (pageId !== null) query.set('pageId', String(pageId));
+        if (pinId !== null) query.set('pinId', String(pinId));
+        const qs = query.toString();
+        return `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}${qs ? `?${qs}` : ''}`;
+      }
       if (nodeId !== null && pageId !== null) {
         return link.type === 'NOTE_WRITE'
           ? PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId)

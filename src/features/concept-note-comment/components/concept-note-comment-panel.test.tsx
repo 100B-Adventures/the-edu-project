@@ -197,7 +197,7 @@ describe('ConceptNoteCommentPanel', () => {
     expect(hookMocks.mutate).toHaveBeenCalledWith({ pageId: 10, versionId: 20 });
   });
 
-  test('container는 IN_PROGRESS를 자동 polling 없이 읽기 전용으로 표시한다', () => {
+  test('container는 IN_PROGRESS를 읽는 중으로만 표시하고 요청은 다시 보내지 않는다(다시 보기는 hook 이 맡는다)', () => {
     hookMocks.query.mockReturnValue({
       data: response('IN_PROGRESS'),
       isPending: false,
@@ -207,7 +207,7 @@ describe('ConceptNoteCommentPanel', () => {
     render(<ConceptNoteCommentContainer pageId={10} versionId={20} />);
     fireEvent.click(screen.getByRole('button', { name: 'AI 코멘트 펼치기' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('자동으로 새로고침하지 않아요');
+    expect(screen.getByRole('status')).toHaveTextContent('AI가 이 판을 읽고 있어요');
     expect(hookMocks.mutate).not.toHaveBeenCalled();
   });
 

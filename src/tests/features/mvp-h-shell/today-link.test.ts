@@ -18,7 +18,7 @@ describe('오늘 도착 주소 표(FDD v3.0.9 §18.6)', () => {
     expect(hrefOfTodayLink({ type: 'NOTE_VIEW', params: {} })).toBeNull();
   });
 
-  it('T-LNK03 N12 줄 #24: TODO_DONE 은 완료 버튼(todoId), PIN_FIX(NOTE_WRITE)·REVIEW 는 이동 링크가 된다', () => {
+  it('T-LNK03 N12 줄 #24: TODO_DONE 은 완료 버튼(todoId), PIN_FIX 는 노트 보기, REVIEW 는 이동 링크가 된다', () => {
     const rows = tasksFromServer([
       { id: 'TODO:9', kind: 'TODO', title: '풀기', status: 'TODO', link: { type: 'TODO_DONE', params: { todoId: 9 } } },
       { id: 'PIN:a', kind: 'PIN_FIX', title: '핀 고치기', status: 'TODO', link: { type: 'NOTE_WRITE', params: { nodeId: 31, pageId: 812 } } },
@@ -26,7 +26,7 @@ describe('오늘 도착 주소 표(FDD v3.0.9 §18.6)', () => {
     ]);
     expect(rows[0]?.cta.todoId).toBe(9);
     expect(rows[1]?.cta.href).toBe(
-      '/dashboard/student/unit-notes/31/write?pageId=812'
+      '/dashboard/student/unit-notes/31?pageId=812'
     );
     expect(rows[2]?.cta.href).toBe('/dashboard/student/review');
   });
@@ -82,5 +82,43 @@ describe('58일 오늘 줄(NOTE_WRITE dayNo·PRACTICE_SET grid, FDD TD4·TD7)', 
     expect(rows[1]?.cta.label).toBe('남은 2문제 풀러 가기');
     expect(rows[1]?.cta.href).toBe('/open-challenge/8');
     expect(rows[1]?.grid).toHaveLength(3);
+  });
+});
+
+describe('핀에서 노트 보기로 가는 전이(day.today → note.view)', () => {
+  it('T-LNK06 받은 것 핀 글은 노트 보기에 pageId·pinId 를 붙여 간다', () => {
+    expect(
+      hrefOfTodayLink({
+        type: 'NOTE_VIEW',
+        params: { nodeId: 7, pageId: 4649, pinId: 31 },
+      })
+    ).toBe('/dashboard/student/unit-notes/7?pageId=4649&pinId=31');
+  });
+
+  it('T-LNK07 선생님 핀 N개 고치기 줄은 쓰기 화면이 아니라 노트 보기에서 그 핀을 연다', () => {
+    const rows = tasksFromServer([
+      {
+        id: 'PIN:UNIT_NOTE_PAGE:4649:v1',
+        kind: 'PIN_FIX',
+        title: '선생님 핀 2개 고치기',
+        status: 'TODO',
+        link: {
+          type: 'NOTE_WRITE',
+          params: { nodeId: 7, pageId: 4649, pinId: 31 },
+        },
+      },
+    ]);
+    expect(rows[0]?.cta.href).toBe(
+      '/dashboard/student/unit-notes/7?pageId=4649&pinId=31'
+    );
+  });
+
+  it('T-LNK08 pinId 가 없는 옛 응답도 노트 보기까지는 간다', () => {
+    expect(
+      hrefOfTodayLink(
+        { type: 'NOTE_WRITE', params: { nodeId: 7, pageId: 4649 } },
+        { view: true }
+      )
+    ).toBe('/dashboard/student/unit-notes/7?pageId=4649');
   });
 });

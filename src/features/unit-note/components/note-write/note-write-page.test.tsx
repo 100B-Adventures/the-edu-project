@@ -82,7 +82,7 @@ describe('S10 실제 unit-note version caller', () => {
       '/learning/keyword-map?pageId=91&versionId=930050'
     );
     expect(screen.getByTestId('concept-note-comment-props')).toHaveTextContent(
-      '{"pageId":91,"versionId":930050}'
+      '{"pageId":91,"versionId":930050,"waiting":true}'
     );
     expect(screen.getByText('판 2 저장됨')).toBeVisible();
   });

@@ -4,11 +4,22 @@ import {
 } from '@/entities/concept-note-comment';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+/** 서버가 읽는 중(IN_PROGRESS)이면 4초마다 다시 본다. 방금 저장·업로드한 직후(waiting)엔 아직 안 만든 상태도 같이 기다린다. */
+const POLL_MS = 4000;
+
 export const useConceptNoteComment = (
   pageId: number | null,
-  versionId: number | null
+  versionId: number | null,
+  options: { waiting?: boolean } = {}
 ) =>
   useQuery({
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === 'IN_PROGRESS' ||
+        (options.waiting && status === 'NOT_GENERATED')
+        ? POLL_MS
+        : false;
+    },
     queryKey: [...conceptNoteCommentKeys.all, pageId, versionId],
     queryFn: () =>
       conceptNoteCommentRepository.get(pageId as number, versionId as number),

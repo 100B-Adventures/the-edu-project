@@ -12,7 +12,10 @@ export const metadata: Metadata = {
 
 type StudentUnitNoteRoomPageProps = {
   params: Promise<{ nodeId: string }>;
-  searchParams?: Promise<{ pageId?: string | string[] }>;
+  searchParams?: Promise<{
+    pageId?: string | string[];
+    pinId?: string | string[];
+  }>;
 };
 
 const StudentUnitNoteRoomPage = async ({
@@ -21,7 +24,13 @@ const StudentUnitNoteRoomPage = async ({
 }: StudentUnitNoteRoomPageProps) => {
   const { nodeId } = await params;
   const parsedNodeId = Number(nodeId);
-  const requestedPageId = (await searchParams)?.pageId;
+  const query = await searchParams;
+  const requestedPageId = query?.pageId;
+  const requestedPinId = query?.pinId;
+  const initialPinId =
+    typeof requestedPinId === 'string' && /^\d+$/.test(requestedPinId)
+      ? Number(requestedPinId)
+      : undefined;
   const parsedPageId =
     typeof requestedPageId === 'string' && /^\d+$/.test(requestedPageId)
       ? Number(requestedPageId)
@@ -39,7 +48,10 @@ const StudentUnitNoteRoomPage = async ({
 
   // mvp-h shell: 켜면 노트 보기(쪽 + 오른쪽 패널), 끄면 기존 단권화 방 그대로.
   return isMvpHShellEnabled() ? (
-    <NoteViewer nodeId={parsedNodeId} />
+    <NoteViewer
+      nodeId={parsedNodeId}
+      initialPinId={initialPinId}
+    />
   ) : (
     <UnitNoteRoom
       rootNodeId={parsedNodeId}
