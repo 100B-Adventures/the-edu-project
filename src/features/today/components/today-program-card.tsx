@@ -15,7 +15,7 @@ import { Card } from '@/shared/components/ui/card';
 export const TodayProgramCard = () => {
   const load = useCallback(async () => {
     const [program, days] = await Promise.all([
-      slice3Repository.program(),
+      slice3Repository.programOrNull(),
       slice3Repository.programDays(),
     ]);
     return { program, days };

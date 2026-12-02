@@ -1,48 +1,28 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StudentOwnedProducts } from './student-owned-products';
 
 const mocks = vi.hoisted(() => ({
   library: vi.fn(),
-  program: vi.fn(),
+  programOrNull: vi.fn(),
 }));
 
 vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
   slice3Repository: {
     library: mocks.library,
-    program: mocks.program,
+    programOrNull: mocks.programOrNull,
   },
 }));
-
-const notFound = (data: unknown) => {
-  const error = new AxiosError('진행 중인 프로그램 없음');
-  error.response = {
-    status: 404,
-    statusText: 'Not Found',
-    headers: {},
-    config: { headers: {} } as never,
-    data,
-  };
-  return error;
-};
-
-const programEnrollmentNotFound = () =>
-  notFound({
-    status: 404,
-    code: 'PROGRAM_ENROLLMENT_NOT_FOUND',
-    message: '진행 중인 58일 프로그램이 없습니다.',
-  });
 
 describe('S13 마이페이지 보유 상품', () => {
   beforeEach(() => {
     mocks.library.mockReset();
-    mocks.program.mockReset();
+    mocks.programOrNull.mockReset();
   });
 
   it('58일 프로그램과 전자책을 실제 목적지에 연결한다', async () => {
-    mocks.program.mockResolvedValue({
+    mocks.programOrNull.mockResolvedValue({
       enrollmentId: 11,
       courseTitle: '58일 오독공 프로그램',
       status: 'ACTIVE',
@@ -72,7 +52,7 @@ describe('S13 마이페이지 보유 상품', () => {
 
   it('두 조회가 실제 미보유를 반환하면 0건 상태를 보인다', async () => {
     mocks.library.mockResolvedValue([]);
-    mocks.program.mockRejectedValue(programEnrollmentNotFound());
+    mocks.programOrNull.mockResolvedValue(null);
 
     render(<StudentOwnedProducts />);
 
@@ -82,17 +62,9 @@ describe('S13 마이페이지 보유 상품', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('식별 코드가 없는 404는 0건으로 숨기지 않고 재시도 오류로 보인다', async () => {
+  it('프로그램 조회가 오류면 0건으로 숨기지 않고 재시도 오류로 보인다', async () => {
     mocks.library.mockResolvedValue([]);
-    mocks.program.mockRejectedValue(
-      notFound({
-        status: 404,
-        error: 'Not Found',
-        code: null,
-        message: null,
-        path: '/api/student/program',
-      })
-    );
+    mocks.programOrNull.mockRejectedValue(new Error('network'));
 
     render(<StudentOwnedProducts />);
 
@@ -118,7 +90,7 @@ describe('S13 마이페이지 보유 상품', () => {
           chapterCount: 5,
         },
       ]);
-    mocks.program.mockRejectedValue(programEnrollmentNotFound());
+    mocks.programOrNull.mockResolvedValue(null);
 
     render(<StudentOwnedProducts />);
 

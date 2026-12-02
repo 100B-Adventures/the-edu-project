@@ -228,6 +228,14 @@ export const slice3Repository = {
       `/public/library/ebooks/${ebookId}/chapters/${chapterNo}`
     ),
   program: () => privateGet<Program>('/student/program'),
+  /** 프로그램 없는 학생도 200. 확인용(내 학습·N회독·마이페이지)은 이쪽을 부른다(서버 ERROR 로그·404 없음). */
+  programOrNull: async (): Promise<Program | null> => {
+    const status = await privateGet<{
+      enrolled: boolean;
+      program: Program | null;
+    }>('/student/program/status');
+    return status.enrolled ? status.program : null;
+  },
   programDays: () => privateList<ProgramDay>('/student/program/days'),
   programDay: (dayNo: number) =>
     privateGet<ProgramDay>(`/student/program/days/${dayNo}`),
