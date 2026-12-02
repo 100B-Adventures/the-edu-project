@@ -1,8 +1,12 @@
-/** 진도 상태 → 진행 막대 칸 수(%). 기록은 상태 셋뿐이라 시청 중은 절반으로 그린다. */
-export const progressPercent = (status: string): number => {
-  if (status === 'COMPLETED') return 100;
-  if (status === 'IN_PROGRESS') return 50;
-  return 0;
+/** 진도 상태 → 진행 막대 칸 수(%). 시청 위치 데이터가 없어 '다 봤어요' 만 꽉 채우고 그 밖은 막대를 그리지 않는다(가짜 진도 금지). */
+export const progressPercent = (status: string): number =>
+  status === 'COMPLETED' ? 100 : 0;
+
+/** 상태 문구(퍼센트 없음). */
+export const progressLabel = (status: string): string => {
+  if (status === 'COMPLETED') return '다 봤어요';
+  if (status === 'IN_PROGRESS') return '보는 중';
+  return '아직 안 봤어요';
 };
 
 /** 2538 → "42:18". 길이를 모르면 빈 글자. */

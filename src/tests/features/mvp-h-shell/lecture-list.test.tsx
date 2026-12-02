@@ -94,6 +94,25 @@ describe('교무실 강의 목록 (시안 t-room .lec)', () => {
     expect(screen.getByText('아직 안 봤어요')).toBeInTheDocument();
   });
 
+  it('L-5 진행 막대는 다 봤어요에만 그려지고 보는 중·안 봄은 문구만 있다(가짜 진도 금지)', () => {
+    render(
+      <LectureList
+        lectures={lectures}
+        showProgress
+      />
+    );
+    const rows = screen.getAllByTestId('lecture-row');
+    expect(
+      rows[0]?.querySelector('[data-testid="lecture-progress-bar"]')
+    ).not.toBeNull();
+    expect(
+      rows[1]?.querySelector('[data-testid="lecture-progress-bar"]')
+    ).toBeNull();
+    expect(
+      rows[2]?.querySelector('[data-testid="lecture-progress-bar"]')
+    ).toBeNull();
+  });
+
   it('L-3 선생님은 시청 상태를 보지 않는다(거절해야 하는 입력: showProgress=false)', () => {
     render(
       <LectureList
@@ -106,7 +125,7 @@ describe('교무실 강의 목록 (시안 t-room .lec)', () => {
 
   it('L-4 진행 칸 수와 길이 표기 경계값', () => {
     expect(progressPercent('COMPLETED')).toBe(100);
-    expect(progressPercent('IN_PROGRESS')).toBe(50);
+    expect(progressPercent('IN_PROGRESS')).toBe(0);
     expect(progressPercent('NOT_STARTED')).toBe(0);
     expect(formatDuration(null)).toBe('');
     expect(formatDuration(0)).toBe('');
