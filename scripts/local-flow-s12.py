@@ -109,4 +109,15 @@ flows = [
         ]),
     },
 ]
-json.dump({"slice": "S12", "base_url": base, "prototype": "/mnt/hdd/d-edu/docs/design/prototypes/mvp-h-오독공-앱화면-v3.25.0-claude-opus-20261122-1713/screens", "viewport": {"width": 1440, "height": 900}, "goto_timeout_ms": 60000, "warmup": ["/", "/login", f"{R}/lesson"], "flows": flows}, open(out, "w"), ensure_ascii=False, indent=1)
+# 시안에 있으나 FDD 결정표가 3.0 에서 만들지 않기로 한 구획(OD-H28·D-134, AC-67e·f). 그 외는 빼지 않는다.
+EXCLUDED_ROOM = [
+    {"name": "질문 올리기", "reason": "FDD v3.0.9 696행 OD-H28 확정(3.0 에서 만들지 않는다) · 861행 G-T · 912행 D-134 로 닫힘 · 1169행 F-D134-3(질문 올리기 30P 3.0 미구현)"},
+    {"name": "방이 자라요", "reason": "FDD v3.0.9 696행 OD-H28 확정 · 1169행 F-D134-3(방이 자라요 3.0 미구현, 노트 수만 보인다) · AC-67f. 칩 줄은 §5.7(방 목록이 칩)"},
+]
+for _flow in flows:
+    for _step in _flow["steps"]:
+        if _step.get("screen") == "t-room.html":
+            _step["sections_excluded"] = EXCLUDED_ROOM
+_W = int(sys.argv[3]) if len(sys.argv) > 3 else 1440
+_SLICE = sys.argv[4] if len(sys.argv) > 4 else "S12"
+json.dump({"slice": _SLICE, "base_url": base, "prototype": "/mnt/hdd/d-edu/docs/design/prototypes/mvp-h-오독공-앱화면-v3.25.0-claude-opus-20261122-1713/screens", "viewport": {"width": _W, "height": 900 if _W > 600 else 844}, "goto_timeout_ms": 60000, "warmup": ["/", "/login", f"{R}/lesson"], "flows": flows}, open(out, "w"), ensure_ascii=False, indent=1)

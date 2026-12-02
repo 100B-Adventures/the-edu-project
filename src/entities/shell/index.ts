@@ -9,6 +9,7 @@ export type {
   NoticePayload,
   OfficeSummary,
   PeriodBlock,
+  RoomLecture,
   ResumeItem,
   ResumeResponse,
   ShellMessage,
