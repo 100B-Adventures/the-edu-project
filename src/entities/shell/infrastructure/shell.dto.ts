@@ -231,7 +231,20 @@ const todayTasks = z.object({
   dueKind: z.string().nullable().optional(),
 });
 
+const todaySide = z.object({
+  stageChip: z
+    .object({
+      label: z.string(),
+      tone: z.string().nullable().optional(),
+      grade: z.number().nullable().optional(),
+      stagnant: z.boolean().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+});
+
 export const dto = {
+  todaySide,
   todayReceived,
   todayTasks,
   track,

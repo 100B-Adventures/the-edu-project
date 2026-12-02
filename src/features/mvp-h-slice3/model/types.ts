@@ -13,6 +13,8 @@ export type LevelStartInput = {
   currentGrade: string;
   goal: string;
   worry: string;
+  /** 최근 수학 성적 등급 '1'~'6'(6=6등급 이하). 안 적으면 보내지 않는다. */
+  recentGrade?: string;
 };
 
 export type LevelProblem = {

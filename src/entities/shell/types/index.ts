@@ -18,5 +18,6 @@ export type AppPolicy = z.infer<typeof dto.appPolicy>;
 export type TodayReceivedItem = z.infer<
   typeof dto.todayReceived
 >['items'][number];
+export type TodaySide = z.infer<typeof dto.todaySide>;
 export type TodayTasks = z.infer<typeof dto.todayTasks>;
 export type TodayTaskItem = TodayTasks['items'][number];
