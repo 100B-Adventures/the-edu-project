@@ -90,6 +90,9 @@ export type TodayTask = {
   meta: string;
   /** 서버(N12)가 준 줄 사진. 없으면 글 줄. */
   photo?: { url: string; alt: string } | null;
+  /** 펼침 때 사진 위에 그릴 핀 표식과 마지막 한마디(N12 detail). */
+  pins?: { n: number; x: number; y: number }[];
+  say?: string | null;
   done?: boolean;
   cta: { label: string; href?: string; todoId?: number };
 };
@@ -117,6 +120,8 @@ export const tasksFromServer = (items: TodayTaskItem[]): TodayTask[] =>
         item.meta ??
         (item.from ? `${item.from.name} 선생님이 준 할 일` : ''),
       photo: item.photo ?? null,
+      pins: item.detail?.pins ?? [],
+      say: item.detail?.say?.text ?? null,
       done,
     };
     if (item.link.type === 'TODO_DONE') {

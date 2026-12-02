@@ -17,15 +17,24 @@ type SegmentedTabsProps = {
   value: string;
   onChange?: (id: string) => void;
   ariaLabel: string;
-  variant?: 'pill' | 'underline';
+  variant?: 'pill' | 'underline' | 'segment';
   className?: string;
 };
 
 const BASE =
   'min-h-touch-min font-body2-heading inline-flex shrink-0 items-center justify-center gap-inline-gap-xs whitespace-nowrap px-button-chip-x transition-colors duration-100';
 
-const tabClass = (variant: 'pill' | 'underline', active: boolean) =>
-  variant === 'pill'
+const tabClass = (
+  variant: 'pill' | 'underline' | 'segment',
+  active: boolean
+) =>
+  variant === 'segment'
+    ? cn(
+        BASE,
+        'rounded-pill px-5',
+        active ? 'bg-gray-12 text-white' : 'text-gray-9 hover:bg-gray-3'
+      )
+    : variant === 'pill'
     ? cn(
         BASE,
         'rounded-pill',
@@ -51,7 +60,11 @@ export const SegmentedTabs = ({
   <div
     role="tablist"
     aria-label={ariaLabel}
-    className={cn('gap-inline-gap flex overflow-x-auto', className)}
+    className={cn(
+      'gap-inline-gap flex overflow-x-auto',
+      variant === 'segment' && 'rounded-pill bg-gray-2 p-1',
+      className
+    )}
   >
     {items.map((tab) => {
       const active = tab.id === value;

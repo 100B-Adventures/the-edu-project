@@ -31,6 +31,7 @@ import {
   tasksFromServer,
 } from '../model/pick-today-action';
 import { ReceivedList } from './received-list';
+import { TodaySideCards } from './today-side-cards';
 import { TodayProgramCard } from './today-program-card';
 import { TodayTaskList } from './today-task-list';
 
@@ -113,8 +114,9 @@ export const TodayPage = () => {
     : todosQuery.isPending
       ? 'loading'
       : 'ready';
-  const total = todosQuery.data?.totalCount ?? 0;
-  const done = todosQuery.data?.doneCount ?? 0;
+  const serverCounts = serverTasksQuery.data?.counts;
+  const total = serverCounts?.total ?? todosQuery.data?.totalCount ?? 0;
+  const done = serverCounts?.done ?? todosQuery.data?.doneCount ?? 0;
 
   return (
     <div
@@ -125,19 +127,6 @@ export const TodayPage = () => {
         className={`gap-content-gap col-span-full flex flex-wrap items-end ${tab === 'week' ? 'justify-start' : 'justify-between'}`}
       >
         <PageTitle>내 학습</PageTitle>
-        {SHELL_CAPABILITIES.schedule && (
-          <SegmentedTabs
-            ariaLabel="학습 기간"
-            variant="underline"
-            items={[
-              { id: 'today', label: '오늘' },
-              { id: 'week', label: '이번 주' },
-              { id: 'year', label: '연간' },
-            ]}
-            value={tab}
-            onChange={(id) => setTab(id as TodayTab)}
-          />
-        )}
         {tab === 'week' && <ScheduleLegend className="shell:ml-auto" />}
       </header>
       <div
@@ -148,6 +137,19 @@ export const TodayPage = () => {
           isError={messagesQuery.isError}
           onRetry={() => messagesQuery.refetch()}
         />
+        {SHELL_CAPABILITIES.schedule && (
+          <SegmentedTabs
+            ariaLabel="학습 기간"
+            variant="segment"
+            items={[
+              { id: 'today', label: '오늘' },
+              { id: 'week', label: '이번 주' },
+              { id: 'year', label: '연간' },
+            ]}
+            value={tab}
+            onChange={(id) => setTab(id as TodayTab)}
+          />
+        )}
         {tab === 'today' && (
           <>
             <ScreenState
@@ -204,6 +206,7 @@ export const TodayPage = () => {
         <aside className="gap-block-gap flex min-w-0 flex-col">
           {SHELL_CAPABILITIES.program && <TodayProgramCard />}
           <WeeklyRetroCard />
+          <TodaySideCards onChangeGoal={() => setTab('year')} />
         </aside>
       )}
     </div>

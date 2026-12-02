@@ -68,7 +68,9 @@ export const YearSchedule = () => {
         <h2 className="font-headline2-heading text-gray-12">
           {year}년 학습 지도
         </h2>
-        <Button onClick={() => setAdding((value) => !value)}>일정 추가</Button>
+        <Button onClick={() => setAdding((value) => !value)}>
+          + 시험·모의고사 추가
+        </Button>
       </div>
       {adding && (
         <div className="border-line-line1 rounded-card p-card-pad gap-content-gap shell:grid-cols-3 grid border bg-white">

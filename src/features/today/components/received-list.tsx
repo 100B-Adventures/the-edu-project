@@ -114,11 +114,11 @@ export const ReceivedList = ({
                 </span>
               )}
               <span className="inset-x-card-pad bottom-card-pad absolute flex items-center justify-between">
-                <span className="rounded-pill border-orange-9 text-orange-11 font-label-heading min-h-control-sm inline-flex items-center border-2 bg-white px-3">
+                <span className="rounded-pill border-orange-9 text-orange-11 font-label-heading min-h-control-sm inline-flex shrink-0 items-center border-2 bg-white px-3 whitespace-nowrap">
                   {chipLabel(item)}
                 </span>
                 {item.from && (
-                  <span className="rounded-pill font-label-heading text-text-main gap-inline-gap flex items-center bg-white/90 py-0.5 pr-2.5 pl-0.5">
+                  <span className="rounded-pill font-label-heading text-text-main gap-inline-gap flex min-w-0 items-center bg-white/90 py-0.5 pr-2.5 pl-0.5 whitespace-nowrap">
                     <OdokImage
                       src={item.from.avatarUrl ?? ODOK_ASSETS.icon.profileTeacher}
                       alt=""

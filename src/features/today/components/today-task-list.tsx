@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import Link from 'next/link';
 
+import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { SectionTitle } from '@/shared/components/ui/page-title';
 import { cn } from '@/shared/lib';
@@ -74,7 +75,15 @@ export const TodayTaskList = ({
                 onClick={() => setOpenKey(open ? null : task.key)}
                 className="p-card-pad min-h-touch-min gap-content-gap flex w-full cursor-pointer items-center justify-between text-left"
               >
-                <span className="flex min-w-0 flex-col">
+                {task.photo && (
+                  <OdokImage
+                    src={task.photo.url}
+                    alt=""
+                    data-testid="task-thumb"
+                    className="h-12 w-16 shrink-0 rounded-card object-cover object-top"
+                  />
+                )}
+                <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-body1-heading text-text-main">
                     {task.title}
                   </span>
@@ -91,7 +100,30 @@ export const TodayTaskList = ({
                 />
               </Button>
               {open && (
-                <div className="px-card-pad pb-card-pad">
+                <div className="px-card-pad pb-card-pad gap-content-gap flex flex-col">
+                  {task.photo && (
+                    <div className="rounded-card relative overflow-hidden">
+                      <OdokImage
+                        src={task.photo.url}
+                        alt={task.photo.alt}
+                        data-testid="task-photo"
+                        className="w-full object-cover"
+                      />
+                      {task.pins?.map((pin) => (
+                        <span
+                          key={pin.n}
+                          data-testid="task-pin"
+                          style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }}
+                          className="bg-orange-9 font-label-heading absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-white"
+                        >
+                          {pin.n}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {task.say && (
+                    <p className="font-body2-normal text-text-main">{task.say}</p>
+                  )}
                   {task.cta.href ? (
                     <Link
                       href={task.cta.href}
@@ -99,18 +131,15 @@ export const TodayTaskList = ({
                     >
                       {task.cta.label}
                     </Link>
-                  ) : (
+                  ) : task.cta.todoId !== undefined ? (
                     <Button
                       size="small"
                       disabled={pendingId !== null}
-                      onClick={() => {
-                        if (task.cta.todoId !== undefined)
-                          onComplete(task.cta.todoId);
-                      }}
+                      onClick={() => onComplete(task.cta.todoId as number)}
                     >
                       {task.cta.label}
                     </Button>
-                  )}
+                  ) : null /* 도착 주소도 완료할 할 일도 없으면 죽은 버튼을 두지 않는다 */}
                 </div>
               )}
             </li>

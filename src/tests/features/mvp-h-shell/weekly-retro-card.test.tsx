@@ -11,6 +11,7 @@ vi.mock('@/features/dashboard/hooks/use-retrospect-query', () => ({
     isError: false,
     data: { date: '2026-12-01', written: false, retrospect: null },
   }),
+  useWeeklyRetrospectQuery: () => ({ data: { retrospects: [] } }),
   useSaveRetrospect: () => ({ mutate: mocks.save, isPending: false }),
 }));
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
