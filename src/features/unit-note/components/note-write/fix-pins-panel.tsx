@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import Image from 'next/image';
 
+import { PinOverlay } from '@/features/note-pin/ui/pin-overlay';
 import { useNotePins } from '@/features/unit-note/hooks/use-note-collaboration';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { pinNumbers } from '@/features/unit-note/lib/pin-numbers';
@@ -31,7 +32,16 @@ export const FixPinsPanel = ({
   const openPins = (pins.data ?? []).filter((pin) => pin.status === 'OPEN');
   if (openPins.length === 0) return null;
   const numbers = pinNumbers(pins.data ?? []);
-  const page = detail.data?.detail.pages.find((item) => item.pageId === pageId);
+  const teacherMarkers = (pins.data ?? [])
+    .filter((pin) => pin.authorKind === 'TEACHER' || pin.authorKind === 'AI')
+    .map((pin) => ({
+      index: numbers.get(pin.id) ?? 0,
+      x: pin.x,
+      y: pin.y,
+      resolved: pin.status !== 'OPEN',
+      kind: pin.authorKind as 'TEACHER' | 'AI',
+    }));
+  const page = detail.data?.detail?.pages.find((item) => item.pageId === pageId);
 
   return (
     <section
@@ -61,14 +71,16 @@ export const FixPinsPanel = ({
               data-testid="fix-pins-image"
               className="relative"
             >
-              <Image
-                src={page.viewUrl}
-                alt={`고칠 노트 ${page.position}쪽`}
-                width={1200}
-                height={1600}
-                unoptimized
-                className="rounded-card border-line-line1 h-auto w-full border bg-white"
-              />
+              <PinOverlay pins={teacherMarkers}>
+                <Image
+                  src={page.viewUrl}
+                  alt={`고칠 노트 ${page.position}쪽`}
+                  width={1200}
+                  height={1600}
+                  unoptimized
+                  className="rounded-card border-line-line1 h-auto w-full border bg-white"
+                />
+              </PinOverlay>
             </div>
           )}
           <ol className="gap-inline-gap flex flex-col">
@@ -78,7 +90,9 @@ export const FixPinsPanel = ({
                 className="bg-orange-1 rounded-button p-content-gap font-body2-normal text-orange-11 gap-inline-gap flex"
               >
                 <b className="font-body2-heading">
-                  {pin.authorKind === 'AI' ? 'AI' : numbers.get(pin.id)}
+                  {pin.authorKind === 'AI'
+                    ? 'AI'
+                    : (numbers.get(pin.id) ?? '·')}
                 </b>
                 <span>{pin.body}</span>
               </li>

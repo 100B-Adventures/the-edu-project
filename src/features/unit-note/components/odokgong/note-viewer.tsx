@@ -7,11 +7,13 @@ import Link from 'next/link';
 
 import type { UnitNoteDetail } from '@/entities/unit-note';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
+import { PinOverlay } from '@/features/note-pin/ui/pin-overlay';
 import {
   useNotePinMutations,
   useNotePins,
 } from '@/features/unit-note/hooks/use-note-collaboration';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
+import { pinCounts, pinNumbers } from '@/features/unit-note/lib/pin-numbers';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -194,6 +196,69 @@ const SidePanelContent = ({
   );
 };
 
+type ViewPage = { pageId: number; position: number; viewUrl: string | null };
+
+/** 첫 쪽: 그림 위에 선생님·AI 핀 번호 표식을 겹친다(시안 note-view .pin2). 좌표는 핀의 x·y(0~1). */
+const PinnedPage = ({
+  page,
+  scope,
+}: {
+  page: ViewPage;
+  scope: 'student' | 'teacher';
+}) => {
+  const pins = useNotePins(page.pageId, scope);
+  const numbers = pinNumbers(pins.data ?? []);
+  const markers = (pins.data ?? [])
+    .filter((pin) => pin.authorKind === 'TEACHER' || pin.authorKind === 'AI')
+    .map((pin) => ({
+      index: numbers.get(pin.id) ?? 0,
+      x: pin.x,
+      y: pin.y,
+      resolved: pin.status !== 'OPEN',
+      kind: pin.authorKind as 'TEACHER' | 'AI',
+    }));
+  return (
+    <PinOverlay pins={markers}>
+      <NotePageImage page={page} />
+    </PinOverlay>
+  );
+};
+
+const NotePageImage = ({ page }: { page: ViewPage }) =>
+  page.viewUrl ? (
+    <Image
+      src={page.viewUrl}
+      alt={`${page.position}쪽`}
+      width={1200}
+      height={1600}
+      unoptimized
+      className="rounded-card border-line-line1 h-auto w-full border bg-white"
+    />
+  ) : null;
+
+/** 머리 칩 '선생님 핀 N'. AI 핀이 0 이면 AI 칸은 만들지 않는다(AI 핀을 만드는 코드가 아직 없다). */
+const PinHead = ({
+  pageId,
+  scope,
+}: {
+  pageId: number;
+  scope: 'student' | 'teacher';
+}) => {
+  const pins = useNotePins(pageId, scope);
+  const { teacher, ai } = pinCounts(pins.data ?? []);
+  if (teacher === 0 && ai === 0) return null;
+  return (
+    <span
+      data-testid="note-pin-head"
+      className="bg-orange-1 rounded-pill font-label-heading text-orange-11 mb-4 inline-flex px-3 py-1"
+    >
+      {[teacher > 0 && `선생님 핀 ${teacher}`, ai > 0 && `AI 핀 ${ai}`]
+        .filter(Boolean)
+        .join(' · ')}
+    </span>
+  );
+};
+
 /** 노트 크게 보기 + 오른쪽 패널. 선생님은 같은 화면을 읽기 전용으로 본다(AC-68c). */
 export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
   const own = useUnitNoteDetailQuery(studentId ? 0 : nodeId);
@@ -217,6 +282,12 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
       data-readonly={studentId ? 'true' : 'false'}
     >
       {title && <PageTitle className="mb-4">{title}</PageTitle>}
+      {detail?.pages[0] && (
+        <PinHead
+          pageId={detail.pages[0].pageId}
+          scope={studentId === undefined ? 'student' : 'teacher'}
+        />
+      )}
       {studentId === undefined && (
         <div className="mb-4">
           <NoteUploadButton nodeId={nodeId} />
@@ -297,17 +368,15 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
             )}
             <div className="gap-block-gap shell:grid shell:grid-cols-[1fr_20rem] flex flex-col">
               <ol className="gap-block-gap flex min-w-0 flex-col">
-                {detail.pages.map((page) => (
+                {detail.pages.map((page, index) => (
                   <li key={page.pageId}>
-                    {page.viewUrl && (
-                      <Image
-                        src={page.viewUrl}
-                        alt={`${page.position}쪽`}
-                        width={1200}
-                        height={1600}
-                        unoptimized
-                        className="rounded-card border-line-line1 h-auto w-full border bg-white"
+                    {index === 0 ? (
+                      <PinnedPage
+                        page={page}
+                        scope={studentId === undefined ? 'student' : 'teacher'}
                       />
+                    ) : (
+                      <NotePageImage page={page} />
                     )}
                   </li>
                 ))}

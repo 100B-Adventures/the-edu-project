@@ -1,12 +1,12 @@
 type NumberedPin = { id: number; authorKind: string };
 
-/** 시안 note-view 의 번호 표식: 사람이 단 핀(선생님·학생)은 단 순서대로 1부터, AI 핀은 번호 없이 'AI'. */
+/** 시안 note-view 의 번호 표식: 선생님 핀만 단 순서대로 1부터. AI 핀은 번호 없이 'AI', 학생 본인 핀은 그림 위 표식이 없어 번호도 없다. */
 export const pinNumbers = (
   pins: readonly NumberedPin[]
 ): Map<number, number> => {
   const numbers = new Map<number, number>();
   [...pins]
-    .filter((pin) => pin.authorKind !== 'AI')
+    .filter((pin) => pin.authorKind === 'TEACHER')
     .sort((a, b) => a.id - b.id)
     .forEach((pin, index) => numbers.set(pin.id, index + 1));
   return numbers;
