@@ -22,7 +22,7 @@ type SegmentedTabsProps = {
 };
 
 const BASE =
-  'min-h-touch-min font-body2-heading inline-flex items-center justify-center gap-inline-gap-xs whitespace-nowrap px-button-chip-x transition-colors duration-100';
+  'min-h-touch-min font-body2-heading inline-flex shrink-0 items-center justify-center gap-inline-gap-xs whitespace-nowrap px-button-chip-x transition-colors duration-100';
 
 const tabClass = (variant: 'pill' | 'underline', active: boolean) =>
   variant === 'pill'

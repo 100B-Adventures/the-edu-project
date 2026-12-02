@@ -42,12 +42,12 @@ export const ProgramTaskStrip = ({
       className="rounded-card border-line-line1 gap-inline-gap p-card-pad flex flex-wrap items-center border bg-white"
       data-testid="notes-program-strip"
     >
-      <span className="font-body2-heading text-text-main">
+      <span className="bg-gray-12 font-caption-heading rounded-pill px-3 py-1 text-white">
         58일 프로그램 과제
       </span>
       <Link
         href={writeHref}
-        className="text-orange-8 inline-flex min-h-11 items-center gap-1 font-bold underline"
+        className="rounded-pill border-line-line1 text-text-main bg-gray-1 inline-flex min-h-11 items-center gap-1 border px-3 font-bold"
       >
         <NotebookPen
           size={16}
@@ -58,7 +58,7 @@ export const ProgramTaskStrip = ({
       {node && node.openPins > 0 && (
         <Link
           href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}
-          className="text-orange-8 inline-flex min-h-11 items-center font-bold underline"
+          className="rounded-pill border-line-line1 text-orange-8 bg-gray-1 inline-flex min-h-11 items-center border px-3 font-bold"
         >
           냈어요 · 선생님 핀 {node.openPins}
         </Link>
