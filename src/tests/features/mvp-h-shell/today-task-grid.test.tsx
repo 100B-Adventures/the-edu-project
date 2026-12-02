@@ -42,6 +42,23 @@ describe('오늘 할 일 목록 머리·격자(TD4·TD7)', () => {
     ).toBeTruthy();
   });
 
+  it('T-GRD03 "오늘 할 일" 제목은 줄바꿈 없이 한 줄이고 부제는 제목 아래 줄(전폭)이다', () => {
+    render(
+      <TodayTaskList
+        tasks={[task]}
+        total={6}
+        done={0}
+        dayNo={3}
+        pendingId={null}
+        onComplete={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('heading', { name: '오늘 할 일', level: 2 })).toHaveClass(
+      'whitespace-nowrap'
+    );
+    expect(screen.getByText(/58일 3일차 · 6개 중 0개 완료/)).toHaveClass('w-full');
+  });
+
   it('T-GRD02 일차가 없는 학생(1:1·무료)은 머리에 개수만 나온다', () => {
     render(
       <TodayTaskList

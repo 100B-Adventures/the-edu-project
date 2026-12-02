@@ -59,18 +59,18 @@ export const TodayTaskList = ({
       className="gap-block-gap flex flex-col"
       data-testid="today-task-list"
     >
-      <div className="gap-content-gap flex items-baseline">
-        <SectionTitle>오늘 할 일</SectionTitle>
-        {total > 0 && (
-          <small className="font-label-normal text-gray-9">
-            {dayNo ? `58일 ${dayNo}일차 · ` : ''}
-            {total}개 중 {done}개 완료
-          </small>
-        )}
+      <div className="gap-x-content-gap gap-y-inline-gap flex flex-wrap items-center">
+        <SectionTitle className="whitespace-nowrap">오늘 할 일</SectionTitle>
         <DueChip
           dueAt={dueAt}
           dueKind={dueKind}
         />
+        {total > 0 && (
+          <small className="font-label-normal text-gray-9 w-full">
+            {dayNo ? `58일 ${dayNo}일차 · ` : ''}
+            {total}개 중 {done}개 완료
+          </small>
+        )}
       </div>
       <ul className="gap-content-gap flex flex-col">
         {tasks.map((task) => {

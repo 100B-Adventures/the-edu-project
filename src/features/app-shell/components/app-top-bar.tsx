@@ -94,7 +94,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
         ) : (
           <Link
             href="/"
-            className="shell:hidden inline-flex items-center"
+            className="shell:hidden min-h-touch-min inline-flex items-center"
           >
             <OdokLogo />
           </Link>
