@@ -676,7 +676,7 @@ export const SolveEditLayout = ({
           <div
             role="toolbar"
             aria-label="쓰기 도구와 참고"
-            className="contents"
+            className="gap-inline-gap flex min-w-0 flex-1 items-center"
           >
             <SolveToolBar
               controls={controls}
