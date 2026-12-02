@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 import { Input } from '@/shared/components/ui/input';
+import { Select } from '@/shared/components/ui/select';
 import { Textarea } from '@/shared/components/ui/textarea';
 
 import { useLevelTestFlow } from '../hooks/use-level-test-flow';
@@ -36,6 +37,7 @@ export const LevelTestPage = () => {
   const [currentGrade, setCurrentGrade] = useState('');
   const [goal, setGoal] = useState('');
   const [worry, setWorry] = useState('');
+  const [recentGrade, setRecentGrade] = useState('');
   const [shared, setShared] = useState(false);
   const [applying, setApplying] = useState(false);
   const offers = useSalesOffers();
@@ -88,6 +90,7 @@ export const LevelTestPage = () => {
       currentGrade,
       goal,
       worry,
+      ...(recentGrade ? { recentGrade } : {}),
     });
 
   if (flow.loadingResume) {
@@ -384,6 +387,25 @@ export const LevelTestPage = () => {
               maxLength={30}
               placeholder="예: 3등급"
             />
+            <Select
+              value={recentGrade}
+              onValueChange={setRecentGrade}
+            >
+              <Select.Trigger
+                aria-label="최근 수학 성적 등급"
+                placeholder="최근 수학 성적(안 적어도 돼요)"
+              />
+              <Select.Content>
+                {['1', '2', '3', '4', '5', '6'].map((grade) => (
+                  <Select.Option
+                    key={grade}
+                    value={grade}
+                  >
+                    {grade === '6' ? '6등급 이하' : `${grade}등급`}
+                  </Select.Option>
+                ))}
+              </Select.Content>
+            </Select>
             <Input
               aria-label="목표"
               value={goal}

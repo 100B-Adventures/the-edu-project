@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   useTodayReceivedQuery,
+  useTodaySideQuery,
   useTodayTasksQuery,
 } from '@/features/app-shell/hooks/use-shell-queries';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
@@ -59,6 +60,7 @@ export const TodayPage = () => {
   const problemsQuery = useDailyProblemsQuery();
   const messagesQuery = useTodayReceivedQuery();
   const serverTasksQuery = useTodayTasksQuery();
+  const stageChip = useTodaySideQuery().data?.stageChip;
   const updateTodo = useUpdateTodo();
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [tab, setTab] = useState<TodayTab>('today');
@@ -126,7 +128,17 @@ export const TodayPage = () => {
       <header
         className={`gap-content-gap col-span-full flex flex-wrap items-end ${tab === 'week' ? 'justify-start' : 'justify-between'}`}
       >
-        <PageTitle>내 학습</PageTitle>
+        <div className="gap-content-gap flex flex-wrap items-center">
+          <PageTitle>내 학습</PageTitle>
+          {stageChip && (
+            <span
+              data-testid="stage-chip"
+              className="border-orange-9 text-orange-11 rounded-card px-4 min-h-chip-min font-body2-heading inline-flex items-center border"
+            >
+              {stageChip.label}
+            </span>
+          )}
+        </div>
         {tab === 'week' && <ScheduleLegend className="shell:ml-auto" />}
       </header>
       <div
