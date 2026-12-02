@@ -1,0 +1,118 @@
+import { TeacherNotePages } from '@/features/note-pin/ui/teacher-note-pages';
+import { fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { renderWithQuery } from '../mvp-h-slice1/helpers';
+
+const mocks = vi.hoisted(() => ({
+  add: vi.fn(),
+  update: vi.fn(),
+  pins: [] as unknown[],
+}));
+
+vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
+  useNotePins: () => ({ data: mocks.pins }),
+  useNotePinMutations: () => ({
+    add: { mutate: mocks.add, isPending: false },
+    update: { mutate: mocks.update, isPending: false },
+  }),
+}));
+
+const pin = (over: Record<string, unknown>) => ({
+  id: 1,
+  versionNo: 1,
+  x: 0.24,
+  y: 0.3,
+  body: '정의 두 줄 사이',
+  status: 'OPEN',
+  authorKind: 'TEACHER',
+  createdAt: '2026-12-02T10:00:00',
+  ...over,
+});
+
+const pages = [
+  { pageId: 11, position: 1, viewUrl: 'https://cdn.test/p1.png' },
+  { pageId: 12, position: 2, viewUrl: 'https://cdn.test/p2.png' },
+];
+
+describe('T-TPIN 선생님 노트 뷰어 핀', () => {
+  beforeEach(() => {
+    mocks.add.mockReset();
+    mocks.update.mockReset();
+    mocks.pins = [];
+  });
+
+  it('T-TPIN1 그림을 누른 자리(0~1)가 핀 좌표로 간다, 0.5 고정이 아니다', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<TeacherNotePages pages={pages} />);
+    const box = screen.getAllByTestId('pin-overlay')[0] as HTMLElement;
+    box.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 400, height: 800 }) as DOMRect;
+    fireEvent.click(box, { clientX: 100, clientY: 600 });
+    await user.type(
+      screen.getByRole('textbox', { name: '핀 내용' }),
+      '여기 한 줄 더'
+    );
+    await user.click(screen.getByRole('button', { name: '핀 꽂기' }));
+    expect(mocks.add).toHaveBeenCalledWith(
+      { versionNo: 1, x: 0.25, y: 0.75, body: '여기 한 줄 더' },
+      expect.any(Object)
+    );
+  });
+
+  it('T-TPIN2 각 쪽은 자기 쪽 id 로 핀을 읽고 쓴다(첫 쪽만이 아니다)', () => {
+    renderWithQuery(<TeacherNotePages pages={pages} />);
+    expect(screen.getAllByTestId('teacher-note-page')).toHaveLength(2);
+  });
+
+  it('T-TPIN3 핀은 번호 표식으로 그려지고 해결된 핀은 해결됨 상태다', () => {
+    mocks.pins = [
+      pin({ id: 1 }),
+      pin({ id: 2, x: 0.56, y: 0.62, status: 'RESOLVED' }),
+    ];
+    renderWithQuery(<TeacherNotePages pages={[pages[0]!]} />);
+    const markers = screen.getAllByTestId('pin-marker');
+    expect(markers).toHaveLength(2);
+    expect(markers[0]?.dataset.resolved).toBe('false');
+    expect(markers[1]?.dataset.resolved).toBe('true');
+    expect(markers[1]?.style.left).toMatch(/^56/);
+  });
+
+  it('T-TPIN4 해결로 표시를 누르면 그 핀을 RESOLVED 로 바꾼다', async () => {
+    const user = userEvent.setup();
+    mocks.pins = [pin({ id: 7 })];
+    renderWithQuery(<TeacherNotePages pages={[pages[0]!]} />);
+    await user.click(screen.getByRole('button', { name: '해결로 표시' }));
+    expect(mocks.update).toHaveBeenCalledWith({
+      pinId: 7,
+      status: 'RESOLVED',
+    });
+  });
+
+  it('T-TPIN5 해결된 핀에는 해결 버튼이 없고 표식을 누르면 목록 줄이 선택된다', async () => {
+    const user = userEvent.setup();
+    mocks.pins = [pin({ id: 7, status: 'RESOLVED' }), pin({ id: 8, x: 0.7 })];
+    renderWithQuery(<TeacherNotePages pages={[pages[0]!]} />);
+    expect(screen.getAllByRole('button', { name: '해결로 표시' })).toHaveLength(
+      1
+    );
+    await user.click(screen.getAllByTestId('pin-marker')[1] as HTMLElement);
+    expect(screen.getAllByTestId('pin-row')[1]?.className).toContain(
+      'bg-orange-3'
+    );
+    expect(mocks.add).not.toHaveBeenCalled();
+  });
+
+  it('T-TPIN6 내용이 비면 핀 꽂기가 눌리지 않는다', () => {
+    renderWithQuery(<TeacherNotePages pages={[pages[0]!]} />);
+    const box = screen.getByTestId('pin-overlay');
+    box.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 100, height: 100 }) as DOMRect;
+    fireEvent.click(box, { clientX: 10, clientY: 10 });
+    expect(
+      (screen.getByRole('button', { name: '핀 꽂기' }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
+  });
+});

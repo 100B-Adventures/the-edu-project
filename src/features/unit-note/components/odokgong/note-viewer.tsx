@@ -8,6 +8,7 @@ import Link from 'next/link';
 import type { UnitNoteDetail } from '@/entities/unit-note';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { PinOverlay } from '@/features/note-pin/ui/pin-overlay';
+import { TeacherNotePages } from '@/features/note-pin/ui/teacher-note-pages';
 import {
   useNotePinMutations,
   useNotePins,
@@ -369,24 +370,30 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
               />
             )}
             <div className="gap-block-gap shell:grid shell:grid-cols-[1fr_20rem] flex flex-col">
-              <ol className="gap-block-gap flex min-w-0 flex-col">
-                {detail.pages.map((page, index) => (
-                  <li key={page.pageId}>
-                    {index === 0 ? (
-                      <PinnedPage
-                        page={page}
-                        scope={studentId === undefined ? 'student' : 'teacher'}
-                      />
-                    ) : (
-                      <NotePageImage page={page} />
-                    )}
-                  </li>
-                ))}
-              </ol>
+              {studentId === undefined ? (
+                <ol className="gap-block-gap flex min-w-0 flex-col">
+                  {detail.pages.map((page, index) => (
+                    <li key={page.pageId}>
+                      {index === 0 ? (
+                        <PinnedPage
+                          page={page}
+                          scope="student"
+                        />
+                      ) : (
+                        <NotePageImage page={page} />
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <TeacherNotePages pages={detail.pages} />
+              )}
               <SidePanel
                 detail={detail}
                 showProblems={studentId === undefined}
-                pageId={detail.pages[0]?.pageId}
+                pageId={
+                  studentId === undefined ? detail.pages[0]?.pageId : undefined
+                }
                 pinScope={studentId === undefined ? 'student' : 'teacher'}
               />
             </div>

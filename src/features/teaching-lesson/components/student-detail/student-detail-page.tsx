@@ -145,7 +145,7 @@ const RecentNotes = ({
           누르면 핀 꽂기 · 피드백에 붙이기
         </small>
       </h2>
-      <ul className="gap-row-gap flex flex-col">
+      <ul className="gap-block-gap grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
         {notes.map((note) => {
           const attachment: Attachment = {
             type: 'NOTE_PAGE',
@@ -155,10 +155,12 @@ const RecentNotes = ({
           const on = attached.some(
             (item) => item.type === attachment.type && item.id === attachment.id
           );
+          const pins = note.pinCount ?? 0;
           return (
             <li
               key={note.noteId}
-              className="gap-inline-gap flex items-stretch"
+              data-testid="recent-note-card"
+              className="gap-inline-gap flex min-w-0 flex-col"
             >
               <Button
                 variant="unstyled"
@@ -167,22 +169,41 @@ const RecentNotes = ({
                 data-testid="recent-note-attach"
                 onClick={() => onToggle(attachment)}
                 className={cn(
-                  'rounded-card px-card-pad py-content-gap gap-block-gap flex min-w-0 flex-1 items-center justify-between border text-left',
+                  'rounded-card gap-content-gap flex min-w-0 flex-col overflow-hidden border text-left',
                   on
                     ? 'border-orange-3 bg-orange-1'
                     : 'border-line-line1 bg-white'
                 )}
               >
-                <span className="font-body2-normal text-text-main text-single-line">
-                  {note.title}
-                </span>
-                <span className="gap-inline-gap flex shrink-0 items-center">
-                  {note.unconfirmed && (
-                    <StatusBadge
-                      variant="primary"
-                      label="확인 전"
+                <span className="bg-gray-2 relative block aspect-[4/3] w-full">
+                  {note.thumbnailUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={note.thumbnailUrl}
+                      alt=""
+                      className="size-full object-cover"
                     />
                   )}
+                  <span className="absolute top-2 right-2">
+                    {pins > 0 ? (
+                      <StatusBadge
+                        variant="primary"
+                        label={`핀 ${pins}`}
+                      />
+                    ) : (
+                      note.unconfirmed && (
+                        <StatusBadge
+                          variant="primary"
+                          label="확인 전"
+                        />
+                      )
+                    )}
+                  </span>
+                </span>
+                <span className="px-content-gap pb-content-gap flex min-w-0 flex-col">
+                  <span className="font-body2-normal text-text-main text-single-line">
+                    {note.title}
+                  </span>
                   <span className="font-caption-normal text-gray-8">
                     {monthDayLabel(note.at)}
                   </span>
@@ -190,7 +211,8 @@ const RecentNotes = ({
               </Button>
               <Link
                 href={`/dashboard/teacher/students/${studentId}/notes/${note.nodeId}`}
-                className="font-caption-heading text-orange-11 min-h-touch-min inline-flex shrink-0 items-center"
+                data-testid="recent-note-pin-link"
+                className="font-caption-heading text-orange-11 min-h-touch-min inline-flex items-center justify-center"
               >
                 핀 꽂기
               </Link>
