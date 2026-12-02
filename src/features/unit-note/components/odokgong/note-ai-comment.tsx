@@ -9,10 +9,12 @@ import { isAiWaiting } from '@/features/unit-note/lib/ai-wait';
 import { useQuery } from '@tanstack/react-query';
 
 /** 그 쪽의 가장 새 판 id. 쓰기에서 저장한 판이 AI 코멘트의 대상이다(LatestVersion 과 같은 쿼리). */
-const useLatestVersionId = (pageId: number) => {
+const useLatestVersionId = (pageId: number, enabled = true) => {
   const versions = useQuery({
     queryKey: ['unit-note', 'page-versions', pageId],
     queryFn: () => collaborationApi.versions(pageId),
+    /* 선생님 화면에서는 학생용 판 목록 API 를 부르지 않는다(403). */
+    enabled,
   });
   return versions.data?.at(-1)?.id ?? null;
 };
@@ -26,7 +28,7 @@ export const useAiCommentCount = (
   enabled: boolean,
   nodeId?: number
 ) => {
-  const versionId = useLatestVersionId(pageId);
+  const versionId = useLatestVersionId(pageId, enabled);
   const comment = useConceptNoteComment(
     enabled ? pageId : null,
     enabled ? versionId : null,
