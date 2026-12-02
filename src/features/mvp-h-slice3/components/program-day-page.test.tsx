@@ -32,7 +32,9 @@ vi.mock('@/shared/components/drawing', async (importOriginal) => {
     DrawingCanvas: ({
       onStrokeAdd,
     }: {
-      onStrokeAdd: (stroke: import('@/shared/components/drawing').Stroke) => void;
+      onStrokeAdd: (
+        stroke: import('@/shared/components/drawing').Stroke
+      ) => void;
     }) => (
       <button
         type="button"

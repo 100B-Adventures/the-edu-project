@@ -89,7 +89,9 @@ const enterProfile = async () => {
     fireEvent.click(checkbox);
   }
   fireEvent.click(screen.getByLabelText(/개인정보 처리/));
-  fireEvent.click(screen.getByRole('button', { name: '레벨 테스트 시작하기' }));
+  fireEvent.click(
+    screen.getByRole('button', { name: '레벨 테스트 시작 · 약 25분' })
+  );
   fireEvent.change(screen.getByLabelText('학년'), {
     target: { value: startInput.schoolLevel },
   });
@@ -141,7 +143,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     renderWithProviders(<LevelTestPage />);
 
     expect(
-      await screen.findByRole('button', { name: '레벨 테스트 시작하기' })
+      await screen.findByRole('button', { name: '0/3 · 셋 다 맞으면 시작' })
     ).toBeDisabled();
     expect(
       screen.getByRole('link', { name: '전자책부터 둘러보기' })

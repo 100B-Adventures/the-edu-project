@@ -59,7 +59,7 @@ describe('레벨 테스트 화면 틀 (FDD 3.0.7 §19.6, T-FRM-05)', () => {
     const boxes = screen.getAllByRole('checkbox');
     boxes.forEach((box) => fireEvent.click(box));
     fireEvent.click(
-      screen.getByRole('button', { name: '레벨 테스트 시작하기' })
+      screen.getByRole('button', { name: '레벨 테스트 시작 · 약 25분' })
     );
     expect(screen.getByTestId('level-step-form')).toHaveAttribute(
       'aria-current',

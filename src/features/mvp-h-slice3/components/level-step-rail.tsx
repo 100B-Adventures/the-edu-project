@@ -92,6 +92,8 @@ type LevelFrameProps = {
   eyebrow: string;
   title: string;
   description: string;
+  /** 첫 화면처럼 제목이 두 줄 강조 제목일 때 Slice3Header 대신 쓴다. */
+  heading?: ReactNode;
   children: ReactNode;
 };
 
@@ -101,6 +103,7 @@ export const LevelFrame = ({
   eyebrow,
   title,
   description,
+  heading,
   children,
 }: LevelFrameProps) => (
   <Slice3Page
@@ -112,11 +115,19 @@ export const LevelFrame = ({
     hero={
       <>
         <LevelStepBars step={step} />
-        <Slice3Header
-          eyebrow={eyebrow}
-          title={title}
-          description={description}
-        />
+        {heading ? (
+          <header className="gap-content-gap flex flex-col">
+            <p className="font-caption-heading text-orange-10">{eyebrow}</p>
+            {heading}
+            <p className="font-body2-normal text-gray-9">{description}</p>
+          </header>
+        ) : (
+          <Slice3Header
+            eyebrow={eyebrow}
+            title={title}
+            description={description}
+          />
+        )}
       </>
     }
   >

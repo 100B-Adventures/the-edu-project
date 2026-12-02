@@ -1,0 +1,219 @@
+'use client';
+
+import Link from 'next/link';
+
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { OdokImage } from '@/shared/assets/odok-image';
+import { Button } from '@/shared/components/ui/button';
+import { cn } from '@/shared/lib';
+import { Check, Gift } from 'lucide-react';
+
+/** 시안 level.html `WHO`: 이런 학생을 받아요. 세 칸을 모두 눌러야 시작이 열린다. */
+export const LEVEL_WHO = [
+  '매일 개념노트를 직접 쓸 학생',
+  '모르는 문제를 끝까지 풀 학생',
+  '58일 동안 매일 30분 이상',
+] as const;
+
+export const LevelIntroHeading = () => (
+  <h1 className="font-display-intro text-text-main">
+    오독공은
+    <br />
+    <em className="text-orange-9 not-italic">아무나 받지 않아요</em>
+  </h1>
+);
+
+type LevelIntroProps = {
+  readiness: boolean[];
+  onToggle: (index: number, value: boolean) => void;
+  privacyConsent: boolean;
+  onPrivacyConsent: (value: boolean) => void;
+  aiConsent: boolean;
+  onAiConsent: (value: boolean) => void;
+  onStart: () => void;
+};
+
+const ConsentRow = ({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) => (
+  <label className="font-caption-normal text-gray-10 min-h-touch-min flex items-center gap-3">
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={(event) => onChange(event.target.checked)}
+    />
+    {label}
+  </label>
+);
+
+/** 시안 level.html `.ia-res`: 25분 뒤 받는 AI 분석 리포트의 모양을 보이는 예시(실제 학생 결과 아님). */
+const LevelResultPreview = () => (
+  <section
+    aria-label="25분 뒤 받는 것"
+    className="gap-content-gap flex flex-col"
+  >
+    <span className="font-label-heading text-orange-9 border-orange-9 rounded-pill inline-flex h-9 items-center gap-1.5 self-start border bg-white px-3.5">
+      <Gift
+        size={16}
+        aria-hidden="true"
+      />
+      25분 뒤 받는 것
+    </span>
+    <div className="rounded-card border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white shadow-sm">
+      <p className="font-caption-heading text-orange-11">
+        AI 분석 리포트 · 결과 예시
+      </p>
+      <div className="flex flex-col">
+        <small className="font-caption-normal text-gray-9">
+          고1 지우 · 현재 학습 유형
+        </small>
+        <b className="font-headline1-heading text-text-main">설명 직전형</b>
+        <em className="font-caption-heading text-orange-9 not-italic">
+          노트 습관 2단계 / 5
+        </em>
+      </div>
+      <p className="font-body2-normal text-gray-10">
+        풀이 방향은 잡지만, 정의와 조건을 말로 정리하기 전에 계산으로 넘어가요.
+      </p>
+      <ul className="gap-content-gap flex flex-col">
+        {[
+          ['정의를 내 말로 옮기기', 72],
+          ['풀이 끝까지 밀기', 48],
+          ['조건 끊어 읽기', 35],
+        ].map(([name, value]) => (
+          <li
+            key={name}
+            className="font-caption-heading text-gray-10 flex items-center gap-3"
+          >
+            <span className="w-36 shrink-0">{name}</span>
+            <span className="bg-gray-3 rounded-pill h-2.5 flex-1 overflow-hidden">
+              <span
+                className="bg-orange-9 rounded-pill block h-full"
+                style={{ width: `${value}%` }}
+              />
+            </span>
+            <b className="w-6 text-right">{value}</b>
+          </li>
+        ))}
+      </ul>
+      <OdokImage
+        src={ODOK_ASSETS.thumb.keepSolution}
+        alt="AI 가 번호를 남긴 지우의 풀이"
+        className="rounded-card border-line-line1 h-40 w-full border object-cover object-left-top"
+      />
+      <h4 className="font-body2-heading text-text-main">58일 동안 바꿀 것 3</h4>
+      <ol className="gap-content-gap flex flex-col">
+        {[
+          ['정의 한 줄로 다시 쓰기', '새 개념마다 내 말로'],
+          ['조건에 번호 붙이기', '문제 읽을 때 조건을 ①②③으로'],
+          ['풀이 끝 문장 남기기', '왜 이 답인지 마지막 줄로'],
+        ].map(([title, hint]) => (
+          <li
+            key={title}
+            className="flex flex-col"
+          >
+            <b className="font-body2-heading text-text-main">{title}</b>
+            <small className="font-caption-normal text-gray-9">{hint}</small>
+          </li>
+        ))}
+      </ol>
+      <p className="font-caption-heading text-gray-10 flex items-center gap-1.5">
+        <Check
+          size={14}
+          aria-hidden="true"
+        />
+        선생님이 확인한 뒤 확정돼요
+      </p>
+    </div>
+  </section>
+);
+
+/** 레벨 테스트 첫 화면(시안 level.html `intro`): 받는 학생 확인 + 시작 + 결과 예시. */
+export const LevelIntro = ({
+  readiness,
+  onToggle,
+  privacyConsent,
+  onPrivacyConsent,
+  aiConsent,
+  onAiConsent,
+  onStart,
+}: LevelIntroProps) => {
+  const count = readiness.filter(Boolean).length;
+  const ready = count === LEVEL_WHO.length;
+  return (
+    <div className="gap-block-gap desktop:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] grid grid-cols-1 items-start">
+      <div className="gap-content-gap flex flex-col">
+        <div
+          role="group"
+          aria-label="이런 학생을 받아요"
+          className="rounded-card border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white"
+        >
+          <b className="font-body1-heading text-text-main">
+            이런 학생을 받아요
+          </b>
+          {LEVEL_WHO.map((label, index) => (
+            <label
+              key={label}
+              className={cn(
+                'font-body2-heading min-h-touch-min rounded-card border-line-line1 flex cursor-pointer items-center gap-3 border px-3',
+                readiness[index] && 'border-orange-9 bg-orange-1'
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={readiness[index]}
+                onChange={(event) => onToggle(index, event.target.checked)}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+        <ConsentRow
+          label="레벨 테스트 진행을 위한 개인정보 처리에 동의해요."
+          checked={privacyConsent}
+          onChange={onPrivacyConsent}
+        />
+        <ConsentRow
+          label="답안의 AI 보조 분석에 동의해요. 거절해도 선생님이 확인해요."
+          checked={aiConsent}
+          onChange={onAiConsent}
+        />
+        <Button
+          onClick={onStart}
+          disabled={!ready || !privacyConsent}
+          size="cta"
+        >
+          {ready
+            ? '레벨 테스트 시작 · 약 25분'
+            : `${count}/3 · 셋 다 맞으면 시작`}
+        </Button>
+        <p className="font-caption-normal text-gray-9">
+          떨어져도 지금 수준과 갈 방향을 받아 가요
+        </p>
+        {(!ready || !privacyConsent) && (
+          <div className="gap-content-gap flex flex-wrap">
+            <Button
+              asChild
+              variant="outlined"
+            >
+              <Link href="/library">전자책부터 둘러보기</Link>
+            </Button>
+            <Button
+              asChild
+              variant="ghost"
+            >
+              <Link href="/consult">고민 상담 보기</Link>
+            </Button>
+          </div>
+        )}
+      </div>
+      <LevelResultPreview />
+    </div>
+  );
+};
