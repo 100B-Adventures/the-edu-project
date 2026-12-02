@@ -1,8 +1,11 @@
 'use client';
 
+import Link from 'next/link';
+
 import type { UnitNoteDetail } from '@/entities/unit-note';
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { useNoteReferences } from '@/features/unit-note/hooks/use-note-collaboration';
+import { PRIVATE } from '@/shared/constants';
 
 /**
  * 시안 note-view '자료' 창. 이번 판은 수업 층(수업노트)과 전자책 쪽수만 싣는다.
@@ -88,7 +91,20 @@ const MaterialBody = ({
             key={layer.teachingNoteId}
             className="font-body2-normal text-gray-10"
           >
-            <span className="text-text-main font-bold">{layer.title}</span>
+            {layer.studyRoomId ? (
+              <Link
+                href={PRIVATE.NOTE.DETAIL(
+                  layer.studyRoomId,
+                  layer.teachingNoteId
+                )}
+                data-testid="note-material-link"
+                className="min-h-touch-min text-text-main inline-flex items-center font-bold underline"
+              >
+                {layer.title}
+              </Link>
+            ) : (
+              <span className="text-text-main font-bold">{layer.title}</span>
+            )}
             {layer.taughtAt && (
               <span className="text-gray-8 ml-1">
                 {monthDayLabel(layer.taughtAt)}

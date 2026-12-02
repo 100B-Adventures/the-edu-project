@@ -76,7 +76,7 @@ export const LinkedConcepts = ({ nodeId }: { nodeId: number }) => {
                   className="min-h-touch-min gap-inline-gap flex flex-col"
                 >
                   <span className="bg-gray-1 rounded-button relative block aspect-[4/3] overflow-hidden">
-                    {src && (
+                    {src ? (
                       <Image
                         src={src}
                         alt=""
@@ -85,6 +85,13 @@ export const LinkedConcepts = ({ nodeId }: { nodeId: number }) => {
                         unoptimized
                         className="size-full object-cover object-left-top"
                       />
+                    ) : (
+                      <span
+                        data-testid="note-linked-empty"
+                        className="border-line-line2 font-caption-normal text-gray-9 flex size-full items-center justify-center border border-dashed"
+                      >
+                        아직 노트가 없어요
+                      </span>
                     )}
                   </span>
                   <b className="font-body2-heading text-text-main text-single-line">
