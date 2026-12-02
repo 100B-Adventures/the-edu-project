@@ -1,4 +1,5 @@
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { PRIVATE } from '@/shared/constants';
 
 /** 오독공 홈 정적 문안. 서버 호출 없는 콘텐츠다(FDD §5.2). 첫 화면 문안은 a(기본)·b·c 중 하나를 고른다. */
 
@@ -39,6 +40,7 @@ export const STUDY_FLOW_HEADING = {
 
 export const STUDY_FLOW_FOUR = [
   {
+    href: PRIVATE.DASHBOARD.UNIT_NOTES,
     title: '개념노트',
     body: '학원 프린트·인강 캡처를 옆에 띄워 두고, 내 말로 한 쪽을 써요.',
     highlight: '학원·인강에서 본 자료를 제대로 공부할 수 있어요',
@@ -46,6 +48,7 @@ export const STUDY_FLOW_FOUR = [
     alt: '개념노트 쓰기 화면: 오른쪽에 참고 자료',
   },
   {
+    href: PRIVATE.DASHBOARD.STUDENT,
     title: '풀이노트',
     body: '해설 없이 혼자 끝까지 풀고, 제출하면 해설이 바로 옆에 떠서 내 논리와 비교해요.',
     highlight: '끝까지 혼자 풀어 낸 힘이 시험장에서 나와요',
@@ -53,6 +56,7 @@ export const STUDY_FLOW_FOUR = [
     alt: '풀이노트 화면',
   },
   {
+    href: PRIVATE.DASHBOARD.STUDENT,
     title: '백지',
     body: '고친 풀이를 덮고, 빈 종이에 처음부터 다시 풀어요.',
     highlight: '보고 아는 것과 쓸 수 있는 것은 달라요',
@@ -60,6 +64,7 @@ export const STUDY_FLOW_FOUR = [
     alt: '백지 다시 풀기 화면',
   },
   {
+    href: PRIVATE.DASHBOARD.STUDENT_REVIEW,
     title: 'N회독',
     body: '잊을 때쯤 다시 풀 문제를 날짜에 맞춰 꺼내 줘요.',
     highlight: '한 번 푼 문제는 머릿속에 꼭꼭 담아요',

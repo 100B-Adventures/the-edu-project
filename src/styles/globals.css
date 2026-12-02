@@ -130,6 +130,13 @@
   --type-ui-choice-size: 14px;
   --type-coach-size: 16px;
   --type-desktop-site-notice-size: 32px;
+  /* 공개 홈 히어로 전용(시안 home.html .hero.h23, 1024 미만 값). 다른 화면은 display-1 을 쓴다. */
+  --type-display-hero-size: 34px;
+  --type-hero-sub-size: 16px;
+  --type-hero-cta-size: 17px;
+  --type-hero-note-size: 14px;
+  --type-leading-display-hero: 1.14;
+  --type-tracking-display-hero: -0.045em;
   --type-leading-display: 1.2;
   --type-leading-title: 1.25;
   --type-leading-headline-1: 1.3;
@@ -181,6 +188,14 @@
 @media (min-width: 1024px) {
   :root {
     --component-chip-min: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --type-display-hero-size: 60px;
+    --type-hero-sub-size: 20px;
+    --type-hero-note-size: 15px;
   }
 }
 
@@ -788,6 +803,30 @@ body {
   font-size: var(--type-caption-size);
   line-height: var(--type-leading-caption);
   letter-spacing: var(--type-tracking-caption);
+}
+
+@utility font-display-hero {
+  font-weight: 850;
+  font-size: var(--type-display-hero-size);
+  line-height: var(--type-leading-display-hero);
+  letter-spacing: var(--type-tracking-display-hero);
+}
+
+@utility font-hero-sub {
+  font-weight: 650;
+  font-size: var(--type-hero-sub-size);
+  line-height: 1.5;
+}
+
+@utility font-hero-cta {
+  font-weight: 800;
+  font-size: var(--type-hero-cta-size);
+}
+
+@utility font-hero-note {
+  font-weight: 700;
+  font-size: var(--type-hero-note-size);
+  line-height: 1.5;
 }
 
 @utility mobile-touch-target {
