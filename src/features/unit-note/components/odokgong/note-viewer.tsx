@@ -6,7 +6,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import type { UnitNoteDetail } from '@/entities/unit-note';
-import { monthDayLabel } from '@/features/app-shell/model/format';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import {
   useNotePinMutations,
@@ -20,6 +19,9 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
+import { LatestVersion } from './latest-version';
+import { LinkedConcepts } from './linked-concepts';
+import { MaterialPanel } from './material-panel';
 import { NoteUploadButton } from './note-upload-button';
 
 type NoteViewerProps = {
@@ -150,27 +152,12 @@ const SidePanelContent = ({
       className="gap-block-gap flex flex-col"
       aria-label="노트 옆 패널"
     >
-      <section className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white">
-        <h2 className="font-body2-heading text-text-main">
-          자료 {detail.teachingLayers.length}
-        </h2>
-        <ul className="gap-content-gap flex flex-col">
-          {detail.teachingLayers.map((layer) => (
-            <li
-              key={layer.teachingNoteId}
-              className="font-body2-normal text-gray-10"
-            >
-              <span className="text-text-main font-bold">{layer.title}</span>
-              {layer.taughtAt && (
-                <span className="text-gray-8 ml-1">
-                  {monthDayLabel(layer.taughtAt)}
-                </span>
-              )}
-              <p className="text-two-lines text-gray-9">{layer.summary}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <MaterialPanel
+        detail={detail}
+        pageId={showProblems ? pageId : undefined}
+      />
+      {showProblems && <LinkedConcepts nodeId={detail.nodeId} />}
+      {showProblems && pageId && <LatestVersion pageId={pageId} />}
       {showProblems && (
         <section className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white">
           <h2 className="font-body2-heading text-text-main">

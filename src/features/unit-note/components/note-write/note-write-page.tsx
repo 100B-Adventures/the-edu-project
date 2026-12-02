@@ -8,12 +8,13 @@ import { ConceptNoteCommentContainer } from '@/features/concept-note-comment';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
 import { saveNoteDraft } from '@/features/unit-note/lib/note-draft-store';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
-import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
 import { Button } from '@/shared/components/ui/button';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
+import { FixPinsPanel } from './fix-pins-panel';
 import { ReferenceDrawer } from './reference-drawer';
 
 type SavedHandwriting = { text: string; strokes: Stroke[] };
@@ -50,6 +51,11 @@ export const NoteWritePage = ({
   } | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  // 쓰기 화면은 항상 맨 위에서 연다. 보기 화면을 아래로 내린 채 들어오면 브라우저가 스크롤을 새 쪽 길이로 눌러 둔 채 남기고,
+  // 새 쪽 첫 요소가 이미 화면 안이라 Next 가 맨 위로 되돌리지 않는다(실측 127).
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
   // 다시 열면 마지막으로 저장한 판(글·필기)을 그대로 이어서 보여 준다.
   const versionsQuery = useQuery({
     queryKey: ['unit-note', 'page-versions', pageId],
@@ -114,6 +120,10 @@ export const NoteWritePage = ({
           활동 {Math.floor(elapsedSeconds / 60)}분 {elapsedSeconds % 60}초
         </p>
       </header>
+      <FixPinsPanel
+        nodeId={nodeId}
+        pageId={pageId}
+      />
       <EditShell
         rail={{ screen: 'write' }}
         extraPanels={[
