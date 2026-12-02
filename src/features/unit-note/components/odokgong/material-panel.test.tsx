@@ -52,4 +52,22 @@ describe('자료 패널', () => {
     expect(screen.getByRole('heading', { name: '자료 3' })).toBeTruthy();
     expect(screen.getByText('전자책 · 107쪽')).toBeTruthy();
   });
+
+  it('T-MAT-3 스터디룸을 아는 수업 자료는 그 수업노트로 가는 링크이고, 모르면 글자만 보인다', () => {
+    refs.data = [];
+    const d = detail(2) as unknown as {
+      teachingLayers: { studyRoomId?: number }[];
+    };
+    d.teachingLayers[0]!.studyRoomId = 760;
+    render(
+      <MaterialPanel
+        detail={d as never}
+        pageId={1}
+      />
+    );
+    expect(
+      screen.getByRole('link', { name: '수업 1' }).getAttribute('href')
+    ).toBe('/study-rooms/760/note/1');
+    expect(screen.queryByRole('link', { name: '수업 2' })).toBeNull();
+  });
 });

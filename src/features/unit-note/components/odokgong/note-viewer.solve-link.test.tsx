@@ -4,6 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { NoteViewer } from './note-viewer';
 
+vi.mock('./note-ai-comment', () => ({
+  NoteAiComment: () => null,
+  useAiCommentCount: () => 0,
+}));
 vi.mock('./linked-concepts', () => ({ LinkedConcepts: () => null }));
 vi.mock('./latest-version', () => ({ LatestVersion: () => null }));
 vi.mock('./material-panel', () => ({ MaterialPanel: () => null }));

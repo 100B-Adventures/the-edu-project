@@ -58,6 +58,8 @@ const TeachingLayerSchema = z.object({
   title: z.string(),
   summary: z.string(),
   taughtAt: z.string().nullable(),
+  /** 그 수업노트가 있는 스터디룸. 서버가 아직 안 주면 없어서 링크 없이 보인다. */
+  studyRoomId: IdSchema.nullable().optional(),
 });
 
 const ProblemSchema = z.object({

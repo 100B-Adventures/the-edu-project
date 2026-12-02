@@ -25,6 +25,7 @@ import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
 import { LatestVersion } from './latest-version';
 import { LinkedConcepts } from './linked-concepts';
 import { MaterialPanel } from './material-panel';
+import { NoteAiComment, useAiCommentCount } from './note-ai-comment';
 import { NoteUploadButton } from './note-upload-button';
 import { NoteActionBar, NoteMobileExtras } from './note-viewer-mobile';
 import { PinAuthorBadge } from './pin-author';
@@ -225,9 +226,7 @@ export const PinnedPage = ({
     frame.current?.scrollIntoView?.({ block: 'center' });
   }, [initialPinId, pins.data]);
   const numbers = pinNumbers(pins.data ?? []);
-  const shown = (pins.data ?? []).filter(
-    (pin) => pin.authorKind === 'TEACHER' || pin.authorKind === 'AI'
-  );
+  const shown = (pins.data ?? []).filter((pin) => pin.authorKind === 'TEACHER');
   const markers = shown.map((pin) => ({
     index: numbers.get(pin.id) ?? 0,
     x: pin.x,
@@ -270,7 +269,7 @@ const NotePageImage = ({ page }: { page: ViewPage }) =>
     />
   ) : null;
 
-/** 머리 칩 '선생님 핀 N'. AI 핀이 0 이면 AI 칸은 만들지 않는다(AI 핀을 만드는 코드가 아직 없다). */
+/** 머리 칩 '선생님 핀 N · AI 핀 N'. AI 칸은 그 쪽 AI 코멘트 개수이고 0 이면 숨는다(AI 핀을 note_pin 에 만들지 않는다). */
 const PinHead = ({
   pageId,
   scope,
@@ -279,7 +278,8 @@ const PinHead = ({
   scope: 'student' | 'teacher';
 }) => {
   const pins = useNotePins(pageId, scope);
-  const { teacher, ai } = pinCounts(pins.data ?? []);
+  const ai = useAiCommentCount(pageId, scope === 'student');
+  const { teacher } = pinCounts(pins.data ?? []);
   if (teacher === 0 && ai === 0) return null;
   return (
     <span
@@ -382,6 +382,12 @@ export const NoteViewer = ({
       >
         {detail && (
           <div className="gap-block-gap flex flex-col">
+            {studentId === undefined && detail.pages[0] && (
+              <NoteAiComment
+                pageId={detail.pages[0].pageId}
+                nodeId={nodeId}
+              />
+            )}
             {studentId === undefined && detail.pages[0] && (
               <NoteActionBar
                 nodeId={nodeId}

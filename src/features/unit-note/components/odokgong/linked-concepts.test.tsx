@@ -59,4 +59,14 @@ describe('이어진 개념 패널', () => {
       screen.getByRole('link', { name: /도함수/ }).getAttribute('href')
     ).toBe('/dashboard/student/unit-notes/9');
   });
+
+  it('T-LINK-4 연결된 단원에 노트 사진이 있으면 그 사진, 없으면 "아직 노트가 없어요" 빈 칸을 그린다', () => {
+    const { container } = render(<LinkedConcepts nodeId={8} />);
+    expect(
+      container.querySelectorAll('img[src="https://img/9.png"]')
+    ).toHaveLength(1);
+    expect(screen.getAllByTestId('note-linked-empty').length).toBeGreaterThan(
+      0
+    );
+  });
 });
