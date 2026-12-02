@@ -6,7 +6,11 @@ import { type RoomLecture } from '@/entities/shell';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
-import { formatDuration, progressPercent } from './lecture-list-model';
+import {
+  formatDuration,
+  progressLabel,
+  progressPercent,
+} from './lecture-list-model';
 
 type LectureListProps = {
   lectures: readonly RoomLecture[];
@@ -51,13 +55,11 @@ export const LectureList = ({ lectures, showProgress }: LectureListProps) => (
                   {duration}
                 </em>
               )}
-              {showProgress && percent > 0 && (
+              {showProgress && percent === 100 && (
                 <i
                   aria-hidden
-                  className={cn(
-                    'bg-orange-9 absolute bottom-0 left-0 block h-1',
-                    percent === 100 ? 'w-full' : 'w-1/2'
-                  )}
+                  data-testid="lecture-progress-bar"
+                  className="bg-orange-9 absolute bottom-0 left-0 block h-1 w-full"
                 />
               )}
             </span>
@@ -67,11 +69,7 @@ export const LectureList = ({ lectures, showProgress }: LectureListProps) => (
               </b>
               {showProgress && (
                 <small className="font-caption-normal text-gray-9 block">
-                  {percent === 100
-                    ? '다 봤어요'
-                    : percent > 0
-                      ? '보는 중'
-                      : '아직 안 봤어요'}
+                  {progressLabel(lecture.progressStatus)}
                 </small>
               )}
             </span>
