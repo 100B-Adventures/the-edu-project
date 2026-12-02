@@ -66,7 +66,7 @@ const STUDENT_HOME = item(
   PRIVATE.DASHBOARD.STUDENT,
   'learn',
   /^\/dashboard\/student\/?$/,
-  '학습'
+  '내 학습'
 );
 const NOTES = item(
   'notes',
@@ -206,7 +206,8 @@ export const buildShellNav = ({
           '58일 진행',
           '/dashboard/student/program',
           'program',
-          /^\/dashboard\/student\/program(\/.*)?$/
+          /^\/dashboard\/student\/program(\/.*)?$/,
+          '58일'
         )
       : null;
   const levelItem =

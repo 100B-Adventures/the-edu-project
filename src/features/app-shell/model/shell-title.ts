@@ -38,5 +38,6 @@ export const shellTitleForPath = (
   const table = role === 'ROLE_TEACHER' ? TEACHER_TITLES : STUDENT_TITLES;
   const matched = table.find(([pattern]) => pattern.test(pathname));
   if (matched) return matched[1];
-  return role === 'ROLE_TEACHER' ? '학생 현황' : '내 학습';
+  // 학생 홈(내 학습)은 시안 today.html 처럼 상단 바 제목을 비운다(화면 안에 같은 제목이 있다).
+  return role === 'ROLE_TEACHER' ? '학생 현황' : '';
 };

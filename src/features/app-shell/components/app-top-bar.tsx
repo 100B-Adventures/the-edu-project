@@ -99,9 +99,11 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
             <OdokLogo />
           </Link>
         )}
-        <h1 className="font-headline2-heading text-gray-12 truncate">
-          {title}
-        </h1>
+        {title && (
+          <h1 className="font-headline2-heading text-gray-12 truncate">
+            {title}
+          </h1>
+        )}
       </div>
       <div className="gap-content-gap flex items-center">
         <AppTopBarWeeklyUsage enabled={role === 'ROLE_TEACHER'} />

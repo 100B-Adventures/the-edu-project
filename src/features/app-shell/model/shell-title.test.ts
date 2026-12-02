@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { shellTitleForPath } from './shell-title';
 
 const STUDENT_CASES: Array<[string, string]> = [
-  ['/dashboard/student', '내 학습'],
+  ['/dashboard/student', ''],
   ['/open-challenge/4008', '문제 풀이'],
   ['/open-challenge/4012/result', '문제 풀이'],
   ['/library', '내 서재'],
