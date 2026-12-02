@@ -28,6 +28,7 @@ vi.mock('@/features/concept-note-comment', () => ({
 }));
 
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useUnitNoteLibraryQuery: () => ({ data: { nodes: [] } }),
   useAppendUnitNotePages: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteDetailQuery: () => ({
     data: {

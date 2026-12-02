@@ -11,7 +11,10 @@ import {
 import { repository } from '@/entities/unit-note';
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { ConceptNoteCommentContainer } from '@/features/concept-note-comment';
-import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
+import {
+  useUnitNoteDetailQuery,
+  useUnitNoteLibraryQuery,
+} from '@/features/unit-note/hooks/use-unit-note-query';
 import { NoteCard } from '@/shared/components/note-card/note-card';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button, DropdownMenu, Select } from '@/shared/components/ui';
@@ -111,6 +114,8 @@ export const UnitNotesBelow = ({
   const writeRef = useRef<HTMLDivElement>(null);
   const [flash, setFlash] = useState(false);
   const detailQuery = useUnitNoteDetailQuery(nodeId);
+  // 단일 단원 조회 응답에는 그 단원 하나뿐이라 대단원 이름은 전체 목록(캐시)에서 찾는다.
+  const libraryQuery = useUnitNoteLibraryQuery();
   const solutionsQuery = useQuery({
     queryKey: solutionNoteKeys.byNode(nodeId),
     queryFn: () => solutionNoteRepository.getHistoryByNode(nodeId),
@@ -152,7 +157,7 @@ export const UnitNotesBelow = ({
           >
             {[
               subjectDisplayLabel(node.subject),
-              detailQuery.data?.nodes.find(
+              libraryQuery.data?.nodes.find(
                 (item) => item.nodeId === node.parentId
               )?.displayName ?? node.displayName,
             ]
