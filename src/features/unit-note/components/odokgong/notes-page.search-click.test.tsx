@@ -169,4 +169,30 @@ describe('NotesPage 클릭 대상(D-c)', () => {
     );
     state.cover = null;
   });
+
+  it('T-NOTE-R4-1 과목 칩에 전체가 없고 노트가 있는 첫 과목이 열려 그 과목 단원만 보인다(시안 notes.html:160)', () => {
+    renderPage();
+    const tabs = within(screen.getByRole('tablist', { name: '과목' }));
+    expect(tabs.queryByRole('tab', { name: '전체' })).toBeNull();
+    expect(tabs.getByRole('tab', { selected: true })).toHaveTextContent(
+      '중학 수학 1/1'
+    );
+    const results = within(screen.getByTestId('notes-results'));
+    expect(results.getByText('단원 1')).toBeInTheDocument();
+    expect(results.queryByText('단원 2')).toBeNull();
+  });
+
+  it('T-NOTE-R4-2 머리 쓰기·올리기는 글자 없는 원형 아이콘 버튼이고 새 단원 점선 칸은 단원 줄 끝에 있다(시안 notes.html:153·164)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const write = screen.getByRole('button', { name: '개념노트 쓰기' });
+    const upload = screen.getByTestId('notes-head-solve-upload');
+    expect(write).toHaveTextContent('');
+    expect(upload).toHaveTextContent('');
+    const list = within(screen.getByTestId('notes-results')).getByRole('list');
+    const tile = within(list).getByTestId('notes-new-unit');
+    expect(tile).toHaveTextContent('새 단원');
+    await user.click(tile);
+    expect(screen.getByTestId('grand-unit-picker')).toBeInTheDocument();
+  });
 });

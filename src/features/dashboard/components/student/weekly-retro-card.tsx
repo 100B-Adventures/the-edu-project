@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 
 import type { RetrospectMood } from '@/entities/retrospect';
@@ -7,6 +8,7 @@ import { useAppPolicyQuery } from '@/features/app-shell/hooks/use-shell-queries'
 import { Skeleton } from '@/shared/components/loading';
 import { Button, Textarea, showBottomToast } from '@/shared/components/ui';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
+import { PRIVATE } from '@/shared/constants/route';
 import { cn } from '@/shared/lib';
 import { handleApiError } from '@/shared/lib/errors/error-handler';
 import { classifyRetrospectError } from '@/shared/lib/errors/errors';
@@ -15,6 +17,7 @@ import { BatteryLow, CircleGauge, Flame, RefreshCw, Wind } from 'lucide-react';
 import {
   useSaveRetrospect,
   useTodayRetrospectQuery,
+  useWeeklyRetrospectQuery,
 } from '../../hooks/use-retrospect-query';
 
 type Props = {
@@ -57,6 +60,48 @@ const toOneLine = (content: string | null): string =>
     .filter(Boolean)
     .join(' ');
 
+const WEEKDAY_LABELS = ['월', '화', '수', '목', '금', '토', '일'];
+
+/** 이번 주 월~일 7개 점(시안 today.html `.dots`): 회고를 쓴 날은 채우고 오늘은 테두리만 강조한다. */
+const WeekDots = ({ dates, today }: { dates: Set<string>; today: string }) => {
+  const base = new Date(`${today}T00:00:00`);
+  const monday = new Date(base);
+  monday.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+  return (
+    <ol
+      className="mt-4 flex justify-between"
+      aria-label="이번 주 회고 기록"
+      data-testid="retro-week-dots"
+    >
+      {WEEKDAY_LABELS.map((label, index) => {
+        const day = new Date(monday);
+        day.setDate(monday.getDate() + index);
+        const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+        const written = dates.has(key);
+        return (
+          <li
+            key={key}
+            data-written={written}
+            className="gap-1 flex flex-col items-center"
+          >
+            <span
+              className={cn(
+                'size-5 rounded-full border-2',
+                written
+                  ? 'border-orange-9 bg-orange-9'
+                  : key === today
+                    ? 'border-orange-9 bg-white'
+                    : 'border-gray-4 bg-gray-2'
+              )}
+            />
+            <span className="font-caption-normal text-gray-8">{label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+};
+
 const formatMonthDay = (date: string) => {
   const [, month = '', day = ''] = date.split('-');
   return `${Number(month)}/${Number(day)}`;
@@ -78,6 +123,7 @@ const WeeklyRetroLoading = ({ className }: Props) => (
 
 export const WeeklyRetroCard = ({ className }: Props) => {
   const todayQuery = useTodayRetrospectQuery();
+  const weeklyQuery = useWeeklyRetrospectQuery();
   const saveRetrospect = useSaveRetrospect();
   const [moodChipKey, setMoodChipKey] = useState<MoodChipKey | null>(null);
   const [oneLine, setOneLine] = useState('');
@@ -137,6 +183,9 @@ export const WeeklyRetroCard = ({ className }: Props) => {
   }
 
   const today = todayQuery.data;
+  const weeklyDates = new Set(
+    (weeklyQuery.data?.retrospects ?? []).map((item) => item.reflectDate)
+  );
   const handleSaveError = (error: unknown) => {
     handleApiError(error, classifyRetrospectError, {
       onField: setFormError,
@@ -205,11 +254,30 @@ export const WeeklyRetroCard = ({ className }: Props) => {
         onSubmit={handleSave}
         data-testid="student-retrospect-form"
       >
+        <div className="mb-4">
+          <label
+            htmlFor="student-retrospect-line"
+            className="font-caption-heading text-orange-10 min-h-touch-min inline-flex items-center"
+          >
+            오늘 가장 막힌 한 줄
+          </label>
+          <Textarea
+            id="student-retrospect-line"
+            value={oneLine}
+            onChange={(event) => setOneLine(event.target.value)}
+            maxLength={120}
+            rows={2}
+            className="border-orange-3 mt-2 bg-white px-3 py-3"
+            placeholder="예: 외분점 공식에서 부호를 또 헷갈렸다"
+            data-testid="student-retrospect-line"
+          />
+        </div>
+
         <div>
           <p className="font-caption-heading text-orange-10">
             오늘 컨디션 · 하나만 골라도 저장돼요
           </p>
-          <div className="tablet:flex-row mt-3 flex flex-col flex-wrap gap-2">
+          <div className="mt-3 flex flex-nowrap gap-2">
             {MOOD_CHIP_OPTIONS.map((option) => {
               const MoodIcon = option.icon;
               const isSelected = moodChipKey === option.key;
@@ -221,7 +289,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
                   key={option.key}
                   type="button"
                   className={cn(
-                    'font-caption-heading min-h-touch-min flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border px-3 py-2.5',
+                    'font-caption-heading min-h-touch-min flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 py-2.5 whitespace-nowrap',
                     isSelected
                       ? 'border-orange-7 bg-gray-white text-orange-10'
                       : 'border-orange-3 bg-gray-white text-gray-9 hover:border-orange-7'
@@ -239,25 +307,6 @@ export const WeeklyRetroCard = ({ className }: Props) => {
               );
             })}
           </div>
-        </div>
-
-        <div className="mt-4">
-          <label
-            htmlFor="student-retrospect-line"
-            className="font-caption-heading text-orange-10 min-h-touch-min inline-flex items-center"
-          >
-            오늘 가장 막힌 한 줄
-          </label>
-          <Textarea
-            id="student-retrospect-line"
-            value={oneLine}
-            onChange={(event) => setOneLine(event.target.value)}
-            maxLength={120}
-            rows={2}
-            className="border-orange-3 mt-2 bg-white px-3 py-3"
-            placeholder="예: 외분점 공식에서 부호를 또 헷갈렸다"
-            data-testid="student-retrospect-line"
-          />
         </div>
 
         {formError && (
@@ -282,9 +331,19 @@ export const WeeklyRetroCard = ({ className }: Props) => {
             ? ` · +${policyQuery.data.scoreTable.retrospectExp} EXP`
             : ''}
         </Button>
+        <WeekDots
+          dates={weeklyDates}
+          today={today.date}
+        />
         <p className="font-caption-normal text-gray-8 mt-3 text-center">
           이 회고는 나와 선생님이 봐요 · 부모님께는 공유되지 않아요.
         </p>
+        <Link
+          href={PRIVATE.DASHBOARD.STUDENT_RESULTS}
+          className="font-label-heading text-orange-11 min-h-touch-min mt-2 inline-flex w-full items-center justify-center"
+        >
+          지난 회고 몰아 보기
+        </Link>
       </form>
     </section>
   );

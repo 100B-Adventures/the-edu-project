@@ -3,7 +3,11 @@ import Link from 'next/link';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 
-import { formatMonthDay, nodeState } from '../../model/program-progress';
+import {
+  formatMonthDay,
+  nodeState,
+  solveHrefOf,
+} from '../../model/program-progress';
 import type { Program, ProgramDay } from '../../model/types';
 
 const ASSIGNMENT_LABEL = {
@@ -33,6 +37,9 @@ export const ProgramDayCard = ({
   const reachable = state === 'done' || state === 'fill' || state === 'today';
   const hasLesson = day.assignments.some((item) => item.type === 'LESSON');
   const dayHref = `/dashboard/student/program/days/${day.dayNo}`;
+  /** 시안 p58-path: 할 일 줄마다 가는 곳이 다르다. 문제는 풀이 화면, 영상·기록은 그날 화면. */
+  const itemHref = (type: ProgramDay['assignments'][number]['type']) =>
+    type === 'CHALLENGE' ? (solveHrefOf(day) ?? dayHref) : dayHref;
   const doneCount = day.assignments.filter(
     (item) => item.status === 'DONE'
   ).length;
@@ -86,7 +93,8 @@ export const ProgramDayCard = ({
               >
                 {reachable ? (
                   <Link
-                    href={dayHref}
+                    href={itemHref(item.type)}
+                    data-testid={`p58-assignment-${item.type.toLowerCase()}`}
                     className="border-gray-3 rounded-card min-h-touch-min gap-grid-gap px-card-pad font-body2-heading flex items-center border"
                   >
                     <span aria-hidden>

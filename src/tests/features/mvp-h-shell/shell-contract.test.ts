@@ -47,6 +47,8 @@ describe('T-SHL-A 앱 셸 계약', () => {
       'growth',
       // 커뮤니티 탭은 D-133·D-134 로 학생 메뉴에 포함됐다(조각 1 스위치와 무관).
       'community',
+      'level-test',
+      'ebook',
     ]);
   });
 
@@ -71,6 +73,41 @@ describe('T-SHL-A 앱 셸 계약', () => {
     expect(
       shellTitleForPath('/dashboard/teacher/students/5', 'ROLE_TEACHER')
     ).toBe('학생 상세');
+  });
+
+  it('T-SHL-A3b 학생 메뉴는 시안 _shell.js 순서(내 학습·방·노트·N회독·성과 / 더 보기: 커뮤니티·레벨 테스트·전자책)와 마이페이지 칸을 갖고, 58일은 방 이름이 교무실이다', () => {
+    const one = buildShellNav({
+      role: 'ROLE_STUDENT',
+      track: 'ONE',
+      roomId: 7,
+      sliceOneEnabled: true,
+    });
+    expect(one.sidebar.map(({ label }) => label)).toEqual([
+      '내 학습',
+      '스터디룸',
+      '내 노트',
+      'N회독',
+      '내 성과',
+      '커뮤니티',
+      '레벨 테스트',
+      '전자책',
+    ]);
+    expect(
+      one.sidebar.filter(({ group }) => group === 'more').map(({ href }) => href)
+    ).toEqual(['/community', '/level', '/library']);
+    expect(one.footer).toMatchObject({ label: '마이페이지', href: '/mypage' });
+
+    const paid = buildShellNav({
+      role: 'ROLE_STUDENT',
+      track: 'PAID',
+      roomId: 7,
+      sliceOneEnabled: true,
+    });
+    expect(paid.sidebar.map(({ label }) => label).slice(0, 3)).toEqual([
+      '내 학습',
+      '58일 진행',
+      '교무실',
+    ]);
   });
 
   it('T-SHL-A4 역할이 다른 공지 조회는 캐시를 공유하지 않는다', () => {

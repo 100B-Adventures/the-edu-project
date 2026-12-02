@@ -36,6 +36,14 @@ const officeSummary = z.object({
   memberCounts: z.object({ teacher: z.number(), student: z.number() }),
   noteCount: z.number(),
   lectureCount: z.number(),
+  /** B-2. PROGRAM_58 / ONE_ON_ONE / ONE_TO_MANY. 모르면 null. */
+  roomKind: z.string().nullish(),
+  cohortNo: z.number().nullish(),
+  periodStart: z.string().nullish(),
+  periodEnd: z.string().nullish(),
+  recordedLectureCount: z.number().nullish(),
+  /** B-4. 질문 탭 미응답 개수. */
+  pendingQuestionCount: z.number().nullish(),
 });
 
 const notice = z.object({
@@ -136,6 +144,16 @@ const messagePayload = z.object({
   roomId: z.number().int().positive(),
   templateCode: z.string().min(1),
   body: z.string().max(300).nullable().optional(),
+  /** 시안 t-student.html:144 붙임. 노트 쪽·막힌 곳을 피드백에 붙인다(FDD TS2·TS3, additive). */
+  attachments: z
+    .array(
+      z.object({
+        type: z.enum(['NOTE_PAGE', 'STUCK']),
+        id: z.string().min(1).max(80),
+      })
+    )
+    .max(5)
+    .optional(),
 });
 
 /* N11 받은 것 · N12 할 일 줄(FDD v3.0.9 §18.6). 모르는 kind·link.type 은 화면이 글 카드로 그리므로 문자열로 받는다. */
@@ -160,6 +178,13 @@ const todayReceivedItem = z.object({
   link: todayLink,
 });
 const todayReceived = z.object({ items: z.array(todayReceivedItem) });
+const todayDetail = z.object({
+  pins: z.array(z.object({ n: z.number(), x: z.number(), y: z.number() })),
+  say: z
+    .object({ from: todayFrom.nullable().optional(), text: z.string() })
+    .nullable()
+    .optional(),
+});
 const todayTaskItem = z.object({
   id: z.string(),
   kind: z.string(),
@@ -170,6 +195,7 @@ const todayTaskItem = z.object({
   from: todayFrom.nullable().optional(),
   pinCount: z.number().nullable().optional(),
   link: todayLink,
+  detail: todayDetail.nullable().optional(),
 });
 const todayTasks = z.object({
   items: z.array(todayTaskItem),

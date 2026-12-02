@@ -11,10 +11,14 @@ import {
 
 import Link from 'next/link';
 
-import { programDayLearningRepository } from '@/features/mvp-h-program/api/program-day-learning.repository';
 import { shellRepository } from '@/entities/shell';
-import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-resource';
+import { programDayLearningRepository } from '@/features/mvp-h-program/api/program-day-learning.repository';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
+import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-resource';
+import {
+  challengeAssignments,
+  solveHrefOf,
+} from '@/features/mvp-h-slice3/model/program-progress';
 import type { ProgramDay } from '@/features/mvp-h-slice3/model/types';
 import type { Stroke } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
@@ -150,7 +154,9 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
       // 담당 선생님 이름: 이 일차가 묶인 스터디룸(learning-context) → 교무실 머리 카드 요약(teacherName).
       void programDayLearningRepository
         .getLearningContext(dayNo)
-        .then((context) => shellRepository.getOfficeSummary(context.studyRoomId))
+        .then((context) =>
+          shellRepository.getOfficeSummary(context.studyRoomId)
+        )
         .then((summary) => setTeacherName(summary.teacherName ?? ''))
         .catch(() => setTeacherName(''));
       // 다음 일차 칸: 진행표 목록에서 이어지는 날을 찾고, 그 날의 학습 대상 제목을 읽는다.
@@ -196,18 +202,22 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
       ? '이 진행일을 열 수 없어요. 진행표에서 열 수 있는 날을 확인해 주세요.'
       : null;
   const noteVisibleOnMobile = mobileView === 'note';
-  const nextHref = nextDay
+  const nextDayHref = nextDay
     ? `/dashboard/student/program/days/${nextDay.dayNo}`
     : '/dashboard/student/program';
+  /** 시안 p58-day: 완료 창의 '다음: 유형 연습'·'이어서 풀기' 는 풀이 화면으로 간다. 그날 문제가 없을 때만 다음 진행일로 대신한다. */
+  const solveHref = solveHrefOf(day);
+  const nextHref = solveHref ?? nextDayHref;
+  const solveCount = challengeAssignments(day).length;
 
   return (
     <main
       data-testid="mvp-h-slice3-page"
-      className="px-3 pt-3 pb-4 shell:px-7 shell:pt-5 shell:pb-7"
+      className="shell:px-7 shell:pt-5 shell:pb-7 px-3 pt-3 pb-4"
     >
       <div
         ref={gridRef}
-        className="flex flex-col gap-3 shell:grid shell:h-[calc(100vh-4rem)] shell:min-h-155 shell:grid-cols-[minmax(0,var(--p58-vw))_calc(var(--spacing)*2.5)_minmax(0,1fr)] shell:gap-0"
+        className="shell:grid shell:h-[calc(100vh-4rem)] shell:min-h-155 shell:grid-cols-[minmax(0,var(--p58-vw))_calc(var(--spacing)*2.5)_minmax(0,1fr)] shell:gap-0 flex flex-col gap-3"
       >
         <ProgramMaterialPane
           kicker={kicker}
@@ -235,7 +245,7 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           statusLine={statusLine}
         />
         <div
-          className="mseg border-line-line1 bg-gray-1 flex rounded-xl border p-1 shell:hidden"
+          className="mseg border-line-line1 bg-gray-1 shell:hidden flex rounded-xl border p-1"
           role="tablist"
           aria-label="모바일 보기 전환"
         >
@@ -246,8 +256,8 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
             ] as const
           ).map(([key, label]) => (
             <Button
-        variant="unstyled"
-        size="none"
+              variant="unstyled"
+              size="none"
               key={key}
               type="button"
               role="tab"
@@ -282,7 +292,7 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           onPointerUp={() => {
             draggingRef.current = false;
           }}
-          className="group hidden cursor-col-resize items-center justify-center shell:flex"
+          className="group shell:flex hidden cursor-col-resize items-center justify-center"
         >
           <span className="bg-gray-4 group-hover:bg-orange-7 group-focus-visible:bg-orange-7 h-11 w-1 rounded-full" />
         </div>
@@ -305,7 +315,9 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
               setMobileView('ref');
             }
           }}
-          onCamera={(file) => addPhoto(tab === 'print' ? 'print' : 'book', file)}
+          onCamera={(file) =>
+            addPhoto(tab === 'print' ? 'print' : 'book', file)
+          }
           className={cn(!noteVisibleOnMobile && 'max-shell:hidden')}
         />
       </div>
@@ -341,10 +353,16 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
             />
             <span>
               <b className="font-body1-heading text-gray-12 block">
-                다음: {nextTitle || (nextDay?.title ?? '')}
+                {solveHref
+                  ? `다음: 유형 연습 ${solveCount}문제`
+                  : `다음: ${nextTitle || (nextDay?.title ?? '')}`}
               </b>
               <small className="font-label-heading text-gray-7">
-                {nextDay ? (formatDayDate(nextDay.date) ?? '') : ''}
+                {solveHref
+                  ? '풀이 화면으로 가요'
+                  : nextDay
+                    ? (formatDayDate(nextDay.date) ?? '')
+                    : ''}
               </small>
             </span>
           </Link>
@@ -353,7 +371,12 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
               asChild
               size="cta"
             >
-              <Link href={nextHref}>이어서 풀기</Link>
+              <Link
+                href={nextHref}
+                data-testid="p58-continue-solve"
+              >
+                이어서 풀기
+              </Link>
             </Button>
             <Button
               asChild

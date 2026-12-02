@@ -25,6 +25,8 @@ export const transformMembersData = (
       avatarSrc: info.profileImageUrl || undefined,
       consultationCount: info.consultationCount ?? 0,
       isTerminated: member.studentInfo.state === 'TERMINATED',
+      submittedToday: info.submittedToday,
+      programDayNo: info.programDayNo,
     });
 
     const entries: StudyNoteMember[] = [

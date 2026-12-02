@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react';
 
 import { OfficeFrame } from '@/features/study-rooms/components/office/office-frame';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Notice = {
@@ -56,6 +62,7 @@ vi.mock('@/features/study-rooms/components/sidebar', () => ({
   StudyroomSidebar: () => null,
 }));
 vi.mock('next/link', () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({
     href,
     children,
@@ -118,14 +125,21 @@ const homework = (n: number) => ({
   refetch: vi.fn(),
 });
 
-const noticesOf = (list: Notice[]) => ({ data: list, isError: false, isPending: false });
+const noticesOf = (list: Notice[]) => ({
+  data: list,
+  isError: false,
+  isPending: false,
+});
 
-const renderFrame = (role: 'teacher' | 'student' = 'student') =>
+const renderFrame = (
+  role: 'teacher' | 'student' = 'student',
+  segment = 'homework'
+) =>
   render(
     <OfficeFrame
       studyRoomId={7}
       role={role}
-      segment="homework"
+      segment={segment}
       selectedGroupId="all"
       onSelectGroup={vi.fn()}
     >
@@ -140,7 +154,9 @@ const before = (a: Element, b: Element) =>
 describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room·t.room)', () => {
   beforeEach(() => {
     mocks.members.mockReturnValue(membersOf(['민서', '지우', '서준']));
-    mocks.notices.mockReturnValue(noticesOf([notice(1, '3기 단톡방 열렸어요')]));
+    mocks.notices.mockReturnValue(
+      noticesOf([notice(1, '3기 단톡방 열렸어요')])
+    );
     mocks.teacherList.mockReturnValue(homework(2));
     mocks.studentList.mockReturnValue(homework(2));
   });
@@ -191,7 +207,9 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     renderFrame('teacher');
     const strip = screen.getByTestId('office-member-strip');
     expect(within(strip).queryByText('학부모')).toBeNull();
-    expect(within(strip).getAllByTestId('member-strip-student')).toHaveLength(12);
+    expect(within(strip).getAllByTestId('member-strip-student')).toHaveLength(
+      12
+    );
     const more = within(strip).getByTestId('member-strip-more');
     expect(more.textContent).toContain('+26');
     expect(more.getAttribute('href')).toBe('/study-rooms/7/member');
@@ -205,15 +223,27 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
 
   it('구성원 응답이 실패하면 다시 불러오기 버튼이 refetch 를 부른다(죽은 버튼 방지)', () => {
     const refetch = vi.fn();
-    mocks.members.mockReturnValue({ data: undefined, isError: true, isPending: false, refetch });
+    mocks.members.mockReturnValue({
+      data: undefined,
+      isError: true,
+      isPending: false,
+      refetch,
+    });
     renderFrame('student');
     const strip = screen.getByTestId('office-member-strip');
-    fireEvent.click(within(strip).getByRole('button', { name: '다시 불러오기' }));
+    fireEvent.click(
+      within(strip).getByRole('button', { name: '다시 불러오기' })
+    );
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('오른쪽 공지 카드는 최근 공지 1건을 보이고 누르면 공지 탭으로 간다', () => {
-    mocks.notices.mockReturnValue(noticesOf([notice(1, '3기 단톡방 열렸어요'), notice(2, '버퍼 쿠폰 쓰는 법')]));
+    mocks.notices.mockReturnValue(
+      noticesOf([
+        notice(1, '3기 단톡방 열렸어요'),
+        notice(2, '버퍼 쿠폰 쓰는 법'),
+      ])
+    );
     renderFrame('student');
     const card = screen.getByTestId('office-notice-card');
     expect(within(card).getByText('3기 단톡방 열렸어요')).toBeTruthy();
@@ -222,17 +252,23 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     expect(link.getAttribute('href')).toBe('/study-rooms/7/notice');
   });
 
-  it('과제도 공지도 0건이면 오른쪽 칸을 그리지 않고, 공지만 있어도 칸은 열린다', () => {
+  it('공지가 0건이면 오른쪽 칸에 공지 카드가 빈 문구로 남고, 공지를 읽는 중이면 칸을 그리지 않는다', () => {
     mocks.studentList.mockReturnValue(homework(0));
     mocks.notices.mockReturnValue(noticesOf([]));
     const first = renderFrame('student');
-    expect(screen.queryByTestId('office-aside')).toBeNull();
-    first.unmount();
-    mocks.notices.mockReturnValue(noticesOf([notice(1, '공지 하나')]));
-    renderFrame('student');
     expect(screen.getByTestId('office-aside')).toBeTruthy();
     expect(screen.queryByTestId('upcoming-homework')).toBeNull();
-    expect(screen.getByTestId('office-notice-card')).toBeTruthy();
+    expect(screen.getByTestId('office-notice-empty').textContent).toBe(
+      '아직 공지가 없어요'
+    );
+    first.unmount();
+    mocks.notices.mockReturnValue({
+      data: undefined,
+      isError: false,
+      isPending: true,
+    });
+    renderFrame('student');
+    expect(screen.queryByTestId('office-aside')).toBeNull();
   });
 
   it('머리 카드에 방 그림과 방 종류 라벨이 있다(학생 1명이면 1:1, 그 외 교무실)', () => {
@@ -251,5 +287,122 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
       memberCounts: { teacher: 1, student: 3 },
       noteCount: 12,
     };
+  });
+
+  it('백엔드 B-2 roomKind 로 종류 라벨을, 녹화 강의 수·기간으로 머리 한 줄을 그린다', () => {
+    mocks.summary.data = {
+      roomName: '공통수학1 · 58일 3기',
+      teacherName: '김지훈',
+      memberCounts: { teacher: 1, student: 38 },
+      noteCount: 312,
+      lectureCount: 3,
+      roomKind: 'PROGRAM_58',
+      periodStart: '2026-10-30',
+      periodEnd: '2026-12-25',
+      recordedLectureCount: 24,
+      pendingQuestionCount: 3,
+    };
+    renderFrame('teacher');
+    expect(screen.getByText('교무실 · 58일 프로그램')).toBeTruthy();
+    expect(screen.getByTestId('office-meta-line').textContent).toBe(
+      '녹화 강의 24 · 10/30 ~ 12/25'
+    );
+    mocks.summary.data = {
+      roomName: '공통수학1 · 58일 3기',
+      teacherName: '김지훈',
+      memberCounts: { teacher: 1, student: 3 },
+      noteCount: 12,
+    };
+  });
+
+  it('B-4 질문 미응답 개수가 질문 탭 옆 배지로 보인다(0이면 없다)', () => {
+    mocks.summary.data = {
+      roomName: '방',
+      teacherName: '김지훈',
+      memberCounts: { teacher: 1, student: 3 },
+      noteCount: 1,
+      pendingQuestionCount: 3,
+    };
+    const first = renderFrame('teacher');
+    const tab = screen.getByRole('tab', { name: /질문/ });
+    expect(tab.textContent).toContain('3');
+    first.unmount();
+    mocks.summary.data = {
+      roomName: '방',
+      teacherName: '김지훈',
+      memberCounts: { teacher: 1, student: 3 },
+      noteCount: 1,
+      pendingQuestionCount: 0,
+    };
+    renderFrame('teacher');
+    expect(screen.getByRole('tab', { name: /질문/ }).textContent).toBe('질문');
+    mocks.summary.data = {
+      roomName: '공통수학1 · 58일 3기',
+      teacherName: '김지훈',
+      memberCounts: { teacher: 1, student: 3 },
+      noteCount: 12,
+    };
+  });
+
+  it('B-1 선생님 구성원 줄에 학생별 "N일차 냄/오늘 냄/아직" 이 보이고, 값이 없으면 줄이 없다', () => {
+    const res = membersOf(['민서', '지우', '서준']);
+    const infos = res.data.data.members as Array<{
+      studentInfo: Record<string, unknown>;
+    }>;
+    const set = (i: number, v: Record<string, unknown>) =>
+      Object.assign(infos[i]?.studentInfo ?? {}, v);
+    set(0, { submittedToday: true, programDayNo: 22 });
+    set(1, { submittedToday: true });
+    set(2, { submittedToday: false });
+    mocks.members.mockReturnValue(res);
+    const first = renderFrame('teacher');
+    const labels = screen
+      .getAllByTestId('member-strip-status')
+      .map((e) => e.textContent);
+    expect(labels).toEqual(['22일차 냄', '오늘 냄', '아직']);
+    first.unmount();
+    mocks.members.mockReturnValue(membersOf(['민서']));
+    renderFrame('student');
+    expect(screen.queryByTestId('member-strip-status')).toBeNull();
+  });
+
+  it('대조표 E-3·#5: 탭 줄 옆 "방 메뉴" 버튼은 없고, 서랍은 구성원 줄 머리의 "방 관리" 로 연다', () => {
+    renderFrame('teacher');
+    expect(screen.queryByRole('button', { name: '방 메뉴' })).toBeNull();
+    const strip = screen.getByTestId('office-member-strip');
+    expect(within(strip).getByRole('button', { name: '방 관리' })).toBeTruthy();
+  });
+
+  it('대조표 #61(LS1): 1:1 수업 화면(lesson)에서는 탭 넷이 없다', () => {
+    renderFrame('student', 'lesson');
+    expect(screen.queryByRole('tablist', { name: '교무실 탭' })).toBeNull();
+    expect(screen.getByTestId('office-main')).toBeTruthy();
+  });
+
+  it('대조표 #67·#68(RM2·RM3): 선생님에게만 강의 탭 올리기 둘, 과제 탭 내기 둘이 보이고 학생은 못 본다', () => {
+    const { unmount } = renderFrame('teacher', 'note');
+    const links = screen
+      .getByTestId('teacher-create-actions')
+      .querySelectorAll('a');
+    expect(Array.from(links).map((a) => a.textContent)).toEqual([
+      '강의 영상 올리기',
+      '자료 올리기',
+    ]);
+    expect(links[0]?.getAttribute('href')).toBe(
+      '/study-rooms/7/note/new?type=VIDEO'
+    );
+    unmount();
+    renderFrame('teacher', 'homework');
+    expect(
+      screen
+        .getByRole('link', { name: '문제 내기 · N회독 필수로' })
+        .getAttribute('href')
+    ).toBe('/study-rooms/7/homework/new?kind=PROBLEM_REVIEW');
+    expect(
+      screen.getByRole('link', { name: '개념노트 과제 내기 · 내 노트로' })
+    ).toBeTruthy();
+    cleanup();
+    renderFrame('student', 'homework');
+    expect(screen.queryByTestId('teacher-create-actions')).toBeNull();
   });
 });

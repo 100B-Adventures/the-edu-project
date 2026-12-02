@@ -50,6 +50,10 @@ export interface MemberInfo {
   outDate: string | null;
   consultationCount?: number;
   state?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'TERMINATED';
+  /** B-1. 오늘 낸 것이 있나(선생님 목록에서만 채움). */
+  submittedToday?: boolean | null;
+  /** B-1. 58일 방이면 오늘이 몇 일차. */
+  programDayNo?: number | null;
 }
 
 export interface StudyMember {
@@ -81,6 +85,8 @@ export interface StudyNoteMember {
   avatarSrc?: string;
   consultationCount: number;
   isTerminated: boolean;
+  submittedToday?: boolean | null;
+  programDayNo?: number | null;
 }
 
 export type ListArgs = {

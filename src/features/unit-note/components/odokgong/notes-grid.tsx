@@ -5,6 +5,7 @@ import { monthDayLabel } from '@/features/app-shell/model/format';
 import { NoteCard } from '@/shared/components/note-card/note-card';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
+import { Plus } from 'lucide-react';
 
 import type { NoteView } from './notes-model';
 
@@ -13,6 +14,8 @@ type NotesGridProps = {
   view: NoteView;
   selectedNodeId: number | null;
   onSelect: (nodeId: number) => void;
+  /** 시안 notes.html:164 data-act="pick": 끝의 점선 '새 단원' 칸 */
+  onNewUnit: () => void;
 };
 
 const cardProps = (leaf: UnitNoteNode) =>
@@ -36,6 +39,7 @@ export const NotesGrid = ({
   view,
   selectedNodeId,
   onSelect,
+  onNewUnit,
 }: NotesGridProps) => (
   <ul
     className={cn(
@@ -97,5 +101,22 @@ export const NotesGrid = ({
         </li>
       );
     })}
+    <li className="relative">
+      <Button
+        type="button"
+        variant="unstyled"
+        size="none"
+        onClick={onNewUnit}
+        aria-label="새 단원 (대단원 고르기)"
+        data-testid="notes-new-unit"
+        className="rounded-card border-line-line2 text-gray-9 gap-inline-gap flex aspect-[4/3] min-h-32 w-full flex-col items-center justify-center border border-dashed bg-white/60"
+      >
+        <Plus
+          size={24}
+          aria-hidden="true"
+        />
+        <span className="font-body2-heading">새 단원</span>
+      </Button>
+    </li>
   </ul>
 );

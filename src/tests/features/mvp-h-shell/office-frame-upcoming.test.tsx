@@ -31,11 +31,21 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
   useOfficeSummaryQuery: () => mocks.summary,
-  useNoticesQuery: () => ({ data: [], isError: false, isPending: false }),
+  useNoticesQuery: () => ({ data: undefined, isError: false, isPending: true }),
 }));
 vi.mock('@/features/study-notes/hooks', () => ({
-  useGetTeacherNoteMembers: () => ({ data: undefined, isError: false, isPending: false, refetch: vi.fn() }),
-  useGetStudentNoteMembers: () => ({ data: undefined, isError: false, isPending: false, refetch: vi.fn() }),
+  useGetTeacherNoteMembers: () => ({
+    data: undefined,
+    isError: false,
+    isPending: false,
+    refetch: vi.fn(),
+  }),
+  useGetStudentNoteMembers: () => ({
+    data: undefined,
+    isError: false,
+    isPending: false,
+    refetch: vi.fn(),
+  }),
 }));
 vi.mock('@/features/dashboard/hooks/use-student-dashboard-query', () => ({
   useStudentDashboardStudyRoomListQuery: () => ({ data: [] }),
@@ -53,6 +63,7 @@ vi.mock('@/features/study-rooms/components/sidebar', () => ({
   StudyroomSidebar: () => null,
 }));
 vi.mock('next/link', () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({
     href,
     children,

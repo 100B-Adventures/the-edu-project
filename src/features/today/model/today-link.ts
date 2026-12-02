@@ -15,8 +15,15 @@ export const hrefOfTodayLink = (link: TodayLink): string | null => {
   switch (link.type) {
     case 'NOTE_VIEW':
     case 'NOTE_WRITE': {
-      const id = num(p.unitNoteId);
-      if (id !== null) return PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(id);
+      /* 서버가 준 nodeId(단원 노드)로 간다. 노트 보기는 쪽(pageId)까지 열고, 쓰기는 쓰기 화면으로 간다. */
+      const nodeId = num(p.nodeId);
+      const pageId = num(p.pageId);
+      if (nodeId !== null && pageId !== null) {
+        return link.type === 'NOTE_WRITE'
+          ? PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId)
+          : `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${pageId}`;
+      }
+      if (nodeId !== null) return PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId);
       const solutionId = num(p.solutionNoteId);
       return solutionId !== null
         ? PRIVATE.DASHBOARD.SOLUTION_NOTE(solutionId)
