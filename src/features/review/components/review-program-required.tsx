@@ -47,7 +47,7 @@ const RequiredRow = ({
 
 /** 시안 review.html 의 "58일 프로그램 필수 · 새로 풀 문제": 오늘 일차의 새로 풀 문제를 풀이 화면으로 잇는다. 58일 학생이 아니거나 오늘 문제가 없으면 그리지 않는다. */
 export const ReviewProgramRequired = () => {
-  const loadProgram = useCallback(() => slice3Repository.program(), []);
+  const loadProgram = useCallback(() => slice3Repository.programOrNull(), []);
   const loadDays = useCallback(() => slice3Repository.programDays(), []);
   const program = useSlice3Resource(loadProgram);
   const days = useSlice3Resource(loadDays);
