@@ -106,6 +106,7 @@ const CTA_LABEL: Record<string, string> = {
   REVIEW: 'N회독 열기',
   PROBLEM: '풀어보기',
   NOTE_WRITE: '개념노트 쓰기',
+  BLANK_RETRY: '백지에 풀기',
 };
 
 /**
