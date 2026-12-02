@@ -14,12 +14,12 @@ import { ConceptNoteCommentContainer } from '@/features/concept-note-comment';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { NoteCard } from '@/shared/components/note-card/note-card';
 import { ScreenState } from '@/shared/components/screen-state';
-import { Button, Select } from '@/shared/components/ui';
+import { Button, DropdownMenu, Select } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { cn } from '@/shared/lib';
 import { useQuery } from '@tanstack/react-query';
-import { Upload } from 'lucide-react';
+import { MoreHorizontal, Upload } from 'lucide-react';
 
 import { UnitNoteEditor } from '../unit-note-editor';
 import { NoteUploadButton } from './note-upload-button';
@@ -179,27 +179,44 @@ export const UnitNotesBelow = ({
                     updatedLabel={monthDayLabel(page.createdAt) || null}
                     href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}
                   />
-                  <Link
-                    className="text-orange-8 mt-1 inline-flex min-h-11 items-center text-xs font-bold underline"
-                    href={`/learning/keyword-map?pageId=${page.pageId}`}
-                  >
-                    개념 후보 확인
-                  </Link>
-                  <Link
-                    className="text-orange-8 inline-flex min-h-11 items-center text-xs font-bold underline"
-                    href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
-                      nodeId,
-                      page.pageId
-                    )}
-                  >
-                    이 페이지에 새 판 쓰기
-                  </Link>
-                  <Link
-                    className="text-orange-8 inline-flex min-h-11 items-center text-xs font-bold underline"
-                    href={`/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=${page.pageId}`}
-                  >
-                    이 개념노트 익명 공개
-                  </Link>
+                  {/* 시안 notes.html:151 card() 에는 카드 아래 링크가 없다. 결정표에 근거가 없어 화면에서 걷고, 기능은 '더보기' 메뉴로 남긴다. */}
+                  <DropdownMenu>
+                    <DropdownMenu.Trigger
+                      className="text-gray-9 hover:bg-gray-1 mt-1 flex min-h-11 min-w-11 items-center justify-center rounded-md"
+                      aria-label={`${page.position}쪽 더보기`}
+                    >
+                      <MoreHorizontal
+                        size={18}
+                        aria-hidden="true"
+                      />
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Content className="flex min-w-44 flex-col items-stretch">
+                      <DropdownMenu.Item asChild>
+                        <Link
+                          href={`/learning/keyword-map?pageId=${page.pageId}`}
+                        >
+                          개념 후보 확인
+                        </Link>
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Item asChild>
+                        <Link
+                          href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
+                            nodeId,
+                            page.pageId
+                          )}
+                        >
+                          이 페이지에 새 판 쓰기
+                        </Link>
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Item asChild>
+                        <Link
+                          href={`/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=${page.pageId}`}
+                        >
+                          이 개념노트 익명 공개
+                        </Link>
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu>
                   <UnitNoteVersionCaller
                     pageId={page.pageId}
                     initialVersionId={page.versionId}

@@ -78,21 +78,25 @@ describe('S10 선택한 단원 첫 노트 작성', () => {
     ).toHaveTextContent(
       '{"nodeId":12,"displayName":"지수","nextPageNumber":2}'
     );
+    // 카드 아래에는 주황 링크 대신 '더보기' 버튼 하나만 보이고(시안 notes.html:151), 기능은 메뉴에 있다.
+    expect(screen.queryByRole('link', { name: '개념 후보 확인' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: '1쪽 더보기' }));
     expect(
-      screen.getByRole('link', { name: '개념 후보 확인' })
+      screen.getByRole('menuitem', { name: '개념 후보 확인' })
     ).toHaveAttribute('href', '/learning/keyword-map?pageId=91');
     expect(
-      screen.getByRole('link', { name: '이 페이지에 새 판 쓰기' })
+      screen.getByRole('menuitem', { name: '이 페이지에 새 판 쓰기' })
     ).toHaveAttribute(
       'href',
       '/dashboard/student/unit-notes/12/write?pageId=91'
     );
     expect(
-      screen.getByRole('link', { name: '이 개념노트 익명 공개' })
+      screen.getByRole('menuitem', { name: '이 개념노트 익명 공개' })
     ).toHaveAttribute(
       'href',
       '/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=91'
     );
+    await user.keyboard('{Escape}');
 
     await user.click(
       await screen.findByRole('combobox', { name: '91번 페이지 판 선택' })
