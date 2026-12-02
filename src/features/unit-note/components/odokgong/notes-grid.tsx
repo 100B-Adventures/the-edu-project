@@ -43,9 +43,10 @@ export const NotesGrid = ({
 }: NotesGridProps) => (
   <ul
     className={cn(
-      'gap-grid-gap grid grid-cols-1',
-      view === 'bundle' && 'tablet:grid-cols-3 desktop:grid-cols-4',
-      view === 'book' && 'tablet:grid-cols-2'
+      'gap-grid-gap grid',
+      // 시안 notes.html:164 책장: 390 은 두 칸씩, 834 이상은 고정 폭 카드가 한 줄로 이어진다(FDD §5.4·AC-53d).
+      view === 'bundle' && 'tablet:flex tablet:flex-wrap grid-cols-2',
+      view === 'book' && 'tablet:grid-cols-2 grid-cols-1'
     )}
   >
     {leaves.map((leaf) => {
@@ -55,6 +56,7 @@ export const NotesGrid = ({
           key={leaf.nodeId}
           className={cn(
             'relative',
+            view === 'bundle' && 'tablet:w-48',
             view === 'bundle' && filled && 'pr-1 pb-1',
             selectedNodeId === leaf.nodeId &&
               'rounded-card ring-orange-9 ring-2'
@@ -101,7 +103,7 @@ export const NotesGrid = ({
         </li>
       );
     })}
-    <li className="relative">
+    <li className={cn('relative', view === 'bundle' && 'tablet:w-48')}>
       <Button
         type="button"
         variant="unstyled"
