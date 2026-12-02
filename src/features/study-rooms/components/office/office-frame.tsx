@@ -209,7 +209,7 @@ export const OfficeFrame = ({
             )}
           >
             <div
-              className="min-w-0"
+              className="min-w-0 overflow-x-auto"
               data-testid="office-main"
             >
               {children}
