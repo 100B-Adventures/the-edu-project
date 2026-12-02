@@ -100,6 +100,10 @@ export const slice3Repository = {
     );
     return unwrapEnvelope(response, unknownValue) as LevelSession;
   },
+  /** 로그인 뒤 비회원으로 푼 레벨 테스트를 내 계정으로 승계(api-contract 3.0.4 S09). 실패해도 레벨 흐름은 계속한다. */
+  claimLevel: async (): Promise<void> => {
+    await api.private.post(`/common/level-tests/${levelGuestToken()}/claim`);
+  },
   levelProblems: async (testId: number): Promise<LevelProblems> => {
     const response = await api.public.get(
       `/public/level-tests/${testId}/problems`,

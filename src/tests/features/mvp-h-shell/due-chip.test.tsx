@@ -23,6 +23,19 @@ describe('마감 칩(FDD TD5)', () => {
     expect(chip.textContent).toContain('14:31:41');
   });
 
+  it('T-DUE03 마감 칩은 한 줄 알약이다(줄바꿈 없음·숫자 폭 고정)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-02T00:00:00Z'));
+    render(
+      <DueChip
+        dueAt="2026-12-02T10:36:34Z"
+        dueKind="DEADLINE"
+      />
+    );
+    const chip = screen.getByTestId('due-chip');
+    expect(chip).toHaveClass('whitespace-nowrap', 'tabular-nums', 'shrink-0');
+  });
+
   it('T-DUE02 마감 값이 없거나 지났으면 칸을 그리지 않는다', () => {
     const { container, rerender } = render(
       <DueChip

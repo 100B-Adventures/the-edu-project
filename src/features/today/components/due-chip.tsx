@@ -29,7 +29,7 @@ export const DueChip = ({ dueAt, dueKind }: DueChipProps) => {
   return (
     <span
       data-testid="due-chip"
-      className="rounded-pill bg-gray-2 px-3 py-1 font-label-heading text-text-main ml-auto"
+      className="rounded-pill bg-gray-2 px-3 py-1 font-label-heading text-text-main ml-auto shrink-0 whitespace-nowrap tabular-nums"
     >
       {dueKind === 'LESSON' ? '수업까지' : '마감'}{' '}
       <b>{formatRemaining(target - now)}</b>

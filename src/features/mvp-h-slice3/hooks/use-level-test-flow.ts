@@ -1,8 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 import axios from 'axios';
+
+import { SessionProviderContext } from '@/providers/session/session-context';
 
 import { slice3Repository } from '../api/slice3.repository';
 import type {
@@ -78,6 +80,8 @@ const draftsFromProblems = (
 
 export const useLevelTestFlow = () => {
   const startedAtRef = useRef(Date.now());
+  const sessionStatusRef = useRef(useContext(SessionProviderContext)?.status);
+  sessionStatusRef.current = useContext(SessionProviderContext)?.status;
   const testIdRef = useRef<number | null>(null);
   const [session, setSession] = useState<LevelSession | null>(null);
   const [problems, setProblems] = useState<LevelProblem[]>([]);
@@ -154,6 +158,10 @@ export const useLevelTestFlow = () => {
     ) => {
       setExpired(false);
       const nextSession = await slice3Repository.startLevel(input);
+      // 로그인한 학생이면 이 레벨 테스트를 내 것으로 승계한다(오늘 화면 단계 배지가 읽는다). 실패는 흐름을 막지 않는다.
+      if (sessionStatusRef.current === 'authenticated') {
+        void slice3Repository.claimLevel().catch(() => undefined);
+      }
       testIdRef.current = nextSession.testId;
       setSession(nextSession);
       window.localStorage.setItem(
