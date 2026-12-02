@@ -11,6 +11,15 @@ const pinSchema = z.object({
   status: z.enum(['OPEN', 'RESOLVED', 'HIDDEN']),
   authorKind: z.enum(['TEACHER', 'AI', 'STUDENT']),
   createdAt: z.string(),
+  /** 글쓴이. 서버가 아직 안 주는 판에서도 읽히도록 선택 항목. AI 핀은 memberId·사진 없이 이름만 온다. */
+  author: z
+    .object({
+      memberId: z.number().nullable(),
+      name: z.string().nullable(),
+      profileImageUrl: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 
 const referenceSchema = z.object({

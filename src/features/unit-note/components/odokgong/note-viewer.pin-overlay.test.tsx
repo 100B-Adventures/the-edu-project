@@ -1,12 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { NoteViewer } from './note-viewer';
 
-vi.mock('./linked-concepts', () => ({ LinkedConcepts: () => null }));
+vi.mock('./linked-concepts', () => ({
+  LinkedConcepts: () => null,
+  pickLinkedConcepts: () => [],
+}));
 vi.mock('./latest-version', () => ({ LatestVersion: () => null }));
 vi.mock('./material-panel', () => ({ MaterialPanel: () => null }));
+vi.mock('@/features/weakness-tree/hooks/use-tree', () => ({
+  useMyTreeQuery: () => ({ data: { groups: [] }, isPending: false }),
+}));
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
   useAppendUnitNotePages: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteDetailQuery: () => ({
@@ -36,6 +42,7 @@ vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
         status: 'OPEN',
         authorKind: 'TEACHER',
         versionNo: 1,
+        author: { memberId: 7, name: '김쌤', profileImageUrl: null },
       },
       {
         id: 2,
@@ -57,6 +64,7 @@ vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
       },
     ],
   }),
+  useNoteReferences: () => ({ query: { data: [] } }),
   useNotePinMutations: () => ({
     add: { mutate: vi.fn(), isPending: false },
     update: { mutate: vi.fn() },
@@ -87,5 +95,42 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
       </QueryClientProvider>
     );
     expect(screen.getByTestId('note-pin-head').textContent).toBe('선생님 핀 2');
+  });
+
+  it('T-NV-AUTHOR-1 표식을 누르면 글쓴이 이름과 핀 글이 아래에 뜨고 핀 글 줄에도 이름이 있다', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NoteViewer nodeId={16} />
+      </QueryClientProvider>
+    );
+    fireEvent.click(screen.getAllByTestId('pin-marker')[0]!);
+    const detail = screen.getByTestId('pin-detail');
+    expect(detail.textContent).toContain('김쌤');
+    expect(detail.textContent).toContain('극한 기호');
+    expect(screen.getAllByTestId('pin-author').length).toBeGreaterThan(1);
+  });
+
+  it('T-NV-BAR-1 아래 행동 막대는 안 고친 핀이 있으면 "핀 3개 고치기", 풀 문제가 없으면 이유와 함께 비활성이다', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NoteViewer nodeId={16} />
+      </QueryClientProvider>
+    );
+    const bar = screen.getByTestId('note-action-bar');
+    expect(bar.textContent).toContain('핀 3개 고치기');
+    const solve = screen.getByTestId('note-solve-concept');
+    expect(solve).toBeDisabled();
+    expect(solve.textContent).toContain('풀 문제가 아직 없어요');
+  });
+
+  it('T-NV-FLOAT-1 떠 있는 버튼은 자료·이어진 개념 둘이고 누르면 서랍이 열린다', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NoteViewer nodeId={16} />
+      </QueryClientProvider>
+    );
+    expect(screen.getByTestId('note-open-materials')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('note-open-linked'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 });
