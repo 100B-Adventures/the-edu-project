@@ -95,15 +95,16 @@ const FloatButton = ({
   onClick: () => void;
   testId: string;
 }) => (
-  <button
+  <Button
     type="button"
+    variant="unstyled"
     data-testid={testId}
     onClick={onClick}
     className="min-h-touch-min bg-gray-white border-line-line1 rounded-pill shadow-popover font-body2-heading text-text-main gap-inline-gap flex items-center border px-4"
   >
     {label}
     <Badge count={count} />
-  </button>
+  </Button>
 );
 
 const Drawer = ({
