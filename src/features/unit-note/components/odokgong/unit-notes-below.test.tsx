@@ -97,7 +97,13 @@ describe('S10 선택한 단원 첫 노트 작성', () => {
       'href',
       '/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=91'
     );
-    await user.keyboard('{Escape}');
+    // 판 선택·AI 코멘트는 메뉴 항목을 눌러야 열린다(안 누르면 판 목록 요청도 없음).
+    expect(
+      screen.queryByRole('combobox', { name: '91번 페이지 판 선택' })
+    ).toBeNull();
+    await user.click(
+      screen.getByRole('menuitem', { name: '판 선택·AI 코멘트' })
+    );
 
     await user.click(
       await screen.findByRole('combobox', { name: '91번 페이지 판 선택' })

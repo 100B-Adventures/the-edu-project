@@ -113,6 +113,8 @@ export const UnitNotesBelow = ({
 }) => {
   const writeRef = useRef<HTMLDivElement>(null);
   const [flash, setFlash] = useState(false);
+  // 판 선택·AI 코멘트는 시안 카드에 없어(notes.html:151) 메뉴에서 열 때만 그린다. 안 열면 판 목록 요청도 하지 않는다.
+  const [versionPanels, setVersionPanels] = useState<number[]>([]);
   const detailQuery = useUnitNoteDetailQuery(nodeId);
   // 단일 단원 조회 응답에는 그 단원 하나뿐이라 대단원 이름은 전체 목록(캐시)에서 찾는다.
   const libraryQuery = useUnitNoteLibraryQuery();
@@ -213,6 +215,17 @@ export const UnitNotesBelow = ({
                           이 페이지에 새 판 쓰기
                         </Link>
                       </DropdownMenu.Item>
+                      <DropdownMenu.Item
+                        onSelect={() =>
+                          setVersionPanels((open) =>
+                            open.includes(page.pageId)
+                              ? open
+                              : [...open, page.pageId]
+                          )
+                        }
+                      >
+                        판 선택·AI 코멘트
+                      </DropdownMenu.Item>
                       <DropdownMenu.Item asChild>
                         <Link
                           href={`/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=${page.pageId}`}
@@ -222,10 +235,12 @@ export const UnitNotesBelow = ({
                       </DropdownMenu.Item>
                     </DropdownMenu.Content>
                   </DropdownMenu>
-                  <UnitNoteVersionCaller
-                    pageId={page.pageId}
-                    initialVersionId={page.versionId}
-                  />
+                  {versionPanels.includes(page.pageId) && (
+                    <UnitNoteVersionCaller
+                      pageId={page.pageId}
+                      initialVersionId={page.versionId}
+                    />
+                  )}
                 </li>
               ))}
             </ul>
