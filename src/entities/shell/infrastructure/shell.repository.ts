@@ -11,6 +11,7 @@ import type {
   ShellTrack,
   StudentOverview,
   TodayReceivedItem,
+  TodaySide,
   TodayTasks,
 } from '@/entities/shell/types';
 import { api } from '@/shared/api';
@@ -66,6 +67,18 @@ const getTodayTasks = async (): Promise<TodayTasks | null> => {
     return unwrapEnvelope(
       await api.private.get('/student/today/tasks'),
       dto.todayTasks
+    );
+  } catch {
+    return null;
+  }
+};
+
+/** N13 오른쪽 칸(이번 판은 단계 배지만). 서버에 없거나 값이 없으면 null 이라 배지를 그리지 않는다. */
+const getTodaySide = async (): Promise<TodaySide | null> => {
+  try {
+    return unwrapEnvelope(
+      await api.private.get('/student/today/side'),
+      dto.todaySide
     );
   } catch {
     return null;
@@ -180,6 +193,7 @@ export const repository = {
   getReceivedMessages,
   getTodayReceived,
   getTodayTasks,
+  getTodaySide,
   getOfficeSummary,
   getRoomLectures,
   getPolicy,

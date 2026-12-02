@@ -10,6 +10,7 @@ import { OVERVIEW, renderWithQuery } from '../mvp-h-slice1/helpers';
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   updateTodo: vi.fn(),
+  side: vi.fn(() => ({ data: null as unknown })),
 }));
 
 vi.mock('@/shared/api', () => ({
@@ -44,6 +45,7 @@ vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
     ],
   }),
   useTodayTasksQuery: () => ({ data: null }),
+  useTodaySideQuery: () => mocks.side(),
 }));
 vi.mock('@/features/dashboard/hooks', () => ({
   useStudentTodosQuery: () => ({
@@ -137,6 +139,18 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
       'true'
     );
   });
+  it('T-SHL-C38 단계 배지는 서버 stageChip 값이 있을 때만 제목 옆에 나오고 없으면 숨는다', () => {
+    const { unmount } = renderWithQuery(<TodayPage />);
+    expect(screen.queryByTestId('stage-chip')).not.toBeInTheDocument();
+    unmount();
+    mocks.side.mockReturnValue({
+      data: { stageChip: { label: '3등급 정체 단계', tone: 'BRAND' } },
+    });
+    renderWithQuery(<TodayPage />);
+    expect(screen.getByTestId('stage-chip')).toHaveTextContent('3등급 정체 단계');
+    mocks.side.mockReturnValue({ data: null });
+  });
+
   it('T-DR03 내 학습 본문에 공통 제목(h1 내 학습)이 하나 있다', () => {
     renderWithQuery(<TodayPage />);
 

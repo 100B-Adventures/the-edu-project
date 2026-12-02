@@ -42,6 +42,13 @@ export const useTodayTasksQuery = () =>
     queryFn: shellRepository.getTodayTasks,
   });
 
+/** N13 제목 옆 단계 배지. 값이 없으면 data 가 null 이거나 stageChip 이 없다. */
+export const useTodaySideQuery = () =>
+  useQuery({
+    queryKey: shellKeys.todaySide(),
+    queryFn: shellRepository.getTodaySide,
+  });
+
 /** N4 교무실 머리 카드. */
 export const useOfficeSummaryQuery = (roomId: number) =>
   useQuery({
