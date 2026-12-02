@@ -102,6 +102,15 @@ flows = [
         ]),
     },
     {
+        "flow_id": "S-ROOM-760",
+        "steps": steps(student, [
+            {"screen": "t-room.html", "goto": "/study-rooms/760/note", "expect": {"testid": "lecture-list"}},
+            {"screen": "t-room.html", "goto": "/study-rooms/760/homework", "expect": {"testid": "upcoming-homework"}},
+            {"screen": "t-room.html", "goto": "/study-rooms/760/notice", "expect": {"testid": "office-aside"}},
+        ]),
+        "elements": [{"screen": "t-room.html", "url": "/study-rooms/760/note", "prototype": proto + "t-room.html"}],
+    },
+    {
         "flow_id": "T-NAV-STUDENT",
         "steps": steps(student, [
             {"screen": "shell", "goto": "/dashboard/student"},
