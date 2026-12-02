@@ -219,7 +219,7 @@ const LayoutToggle = ({
 }) => (
   <div
     role="group"
-    aria-label="문제와 풀이 배치"
+    aria-label="보기 전환"
     data-testid="solve-layout-toggle"
     className="bg-gray-1 rounded-control-compact flex p-0.5"
   >
@@ -279,7 +279,7 @@ const SolveToolBar = ({
   return (
     <div
       role="toolbar"
-      aria-label="필기 도구"
+      aria-label="펜 도구"
       data-testid="solve-tools"
       className="gap-inline-gap relative flex items-center"
     >
@@ -673,7 +673,11 @@ export const SolveEditLayout = ({
           </div>
         }
         bottomBar={
-          <>
+          <div
+            role="toolbar"
+            aria-label="쓰기 도구와 참고"
+            className="gap-inline-gap flex min-w-0 flex-1 items-center"
+          >
             <SolveToolBar
               controls={controls}
               onPickPhoto={addPhoto}
@@ -715,7 +719,7 @@ export const SolveEditLayout = ({
                   ? '풀이 제출'
                   : '연결되면 제출'}
             </Button>
-          </>
+          </div>
         }
       >
         <div

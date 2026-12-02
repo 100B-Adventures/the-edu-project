@@ -11,8 +11,15 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
+import { cn } from '@/shared/lib';
 import { useStoredChoice } from '@/shared/lib/use-stored-choice';
-import { ChevronLeft, ChevronRight, Plus, Upload } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  SlidersHorizontal,
+  Upload,
+} from 'lucide-react';
 
 import { GrandUnitPickerDialog } from './grand-unit-picker-dialog';
 import { NotesGrid } from './notes-grid';
@@ -59,6 +66,9 @@ export const NotesPage = () => {
   );
   const [pickedSubject, setPickedSubject] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  // 보기·정렬·검색은 FDD §5.4(AC-68a)로 유지하되 시안 notes.html 배치에 맞춰 접어 둔다. 검색어가 있으면 펼쳐 둔다.
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const showTools = toolsOpen || query !== '';
   const resultsRef = useRef<HTMLDivElement>(null);
   const belowRef = useRef<HTMLDivElement>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null);
@@ -216,33 +226,65 @@ export const NotesPage = () => {
               />
             </Button>
           </div>
-          <div className="gap-content-gap flex flex-wrap items-center justify-between">
-            <SegmentedTabs
-              ariaLabel="보기"
-              items={NOTE_VIEWS.map((id) => ({ id, label: VIEW_LABELS[id] }))}
-              value={view}
-              onChange={(id) => setView(id as NoteView)}
-            />
-            <SegmentedTabs
-              ariaLabel="정렬"
-              variant="underline"
-              items={NOTE_SORTS.map((id) => ({ id, label: SORT_LABELS[id] }))}
-              value={sort}
-              onChange={(id) => setSort(id as NoteSort)}
-            />
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="보기·정렬·검색"
+              title="보기·정렬·검색"
+              aria-expanded={showTools}
+              aria-controls="notes-tools"
+              onClick={() => setToolsOpen((open) => !open)}
+              data-testid="notes-tools-toggle"
+              className={cn('rounded-full', showTools && 'bg-gray-1')}
+            >
+              <SlidersHorizontal
+                size={18}
+                aria-hidden="true"
+              />
+            </Button>
           </div>
-          <SearchInput
-            value={query}
-            onChange={setQuery}
-            onSearch={(value) => {
-              // 입력하는 즉시 걸러지므로 검색 버튼은 결과 쪽으로 초점을 옮긴다(눌러도 반응이 없는 버튼을 두지 않는다).
-              setQuery(value.trim());
-              resultsRef.current?.focus();
-              resultsRef.current?.scrollIntoView({ block: 'start' });
-            }}
-            placeholder="단원 이름으로 찾기"
-            aria-label="단원 검색"
-          />
+          {showTools && (
+            <div
+              id="notes-tools"
+              className="gap-block-gap flex flex-col"
+            >
+              <div className="gap-content-gap flex flex-wrap items-center justify-between">
+                <SegmentedTabs
+                  ariaLabel="보기"
+                  items={NOTE_VIEWS.map((id) => ({
+                    id,
+                    label: VIEW_LABELS[id],
+                  }))}
+                  value={view}
+                  onChange={(id) => setView(id as NoteView)}
+                />
+                <SegmentedTabs
+                  ariaLabel="정렬"
+                  variant="underline"
+                  items={NOTE_SORTS.map((id) => ({
+                    id,
+                    label: SORT_LABELS[id],
+                  }))}
+                  value={sort}
+                  onChange={(id) => setSort(id as NoteSort)}
+                />
+              </div>
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                onSearch={(value) => {
+                  // 입력하는 즉시 걸러지므로 검색 버튼은 결과 쪽으로 초점을 옮긴다(눌러도 반응이 없는 버튼을 두지 않는다).
+                  setQuery(value.trim());
+                  resultsRef.current?.focus();
+                  resultsRef.current?.scrollIntoView({ block: 'start' });
+                }}
+                placeholder="단원 이름으로 찾기"
+                aria-label="단원 검색"
+              />
+            </div>
+          )}
           {!hasAnyNote && (
             <p className="font-body2-normal text-gray-9">
               첫 노트를 올리면 여기 한 칸이 채워져요.

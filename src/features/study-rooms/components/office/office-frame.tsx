@@ -16,10 +16,17 @@ import { Dialog } from '@/shared/components/ui/dialog';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
+import {
+  CalendarCheck,
+  Megaphone,
+  MessageSquare,
+  PlayCircle,
+} from 'lucide-react';
 
 import { MemberStrip } from './member-strip';
 import { OfficeNoticeCard } from './office-notice-card';
 import { roomKindLabel, roomMetaLine } from './office-summary-model';
+import { RoomPreviewButton } from './room-preview-button';
 import { TeacherCreateActions } from './teacher-create-actions';
 import { UpcomingHomework } from './upcoming-homework';
 import { useUpcomingHomework } from './upcoming-homework-model';
@@ -35,10 +42,10 @@ type OfficeFrameProps = {
 };
 
 const TABS = [
-  { id: 'note', label: '강의', path: 'note' },
-  { id: 'homework', label: '과제', path: 'homework' },
-  { id: 'notice', label: '공지', path: 'notice' },
-  { id: 'qna', label: '질문', path: 'qna' },
+  { id: 'note', label: '강의', path: 'note', Icon: PlayCircle },
+  { id: 'homework', label: '과제', path: 'homework', Icon: CalendarCheck },
+  { id: 'notice', label: '공지', path: 'notice', Icon: Megaphone },
+  { id: 'qna', label: '질문', path: 'qna', Icon: MessageSquare },
 ] as const;
 
 /**
@@ -121,27 +128,32 @@ export const OfficeFrame = ({
               memberCounts={summary.memberCounts}
               enabled
               actions={
-                <Dialog>
-                  <Dialog.Trigger asChild>
-                    <Button
-                      variant="outlined"
-                      size="compact"
-                    >
-                      방 관리
-                    </Button>
-                  </Dialog.Trigger>
-                  <Dialog.Content className="p-card-pad w-120">
-                    <Dialog.Title className="font-headline2-heading">
-                      방 관리
-                    </Dialog.Title>
-                    <StudyroomSidebar
-                      studyRoomId={studyRoomId}
-                      segment={segment}
-                      selectedGroupId={selectedGroupId}
-                      onSelectGroup={onSelectGroup}
-                    />
-                  </Dialog.Content>
-                </Dialog>
+                <div className="gap-inline-gap flex items-center">
+                  {role === 'teacher' && (
+                    <RoomPreviewButton studyRoomId={studyRoomId} />
+                  )}
+                  <Dialog>
+                    <Dialog.Trigger asChild>
+                      <Button
+                        variant="outlined"
+                        size="compact"
+                      >
+                        방 관리
+                      </Button>
+                    </Dialog.Trigger>
+                    <Dialog.Content className="p-card-pad w-120">
+                      <Dialog.Title className="font-headline2-heading">
+                        방 관리
+                      </Dialog.Title>
+                      <StudyroomSidebar
+                        studyRoomId={studyRoomId}
+                        segment={segment}
+                        selectedGroupId={selectedGroupId}
+                        onSelectGroup={onSelectGroup}
+                      />
+                    </Dialog.Content>
+                  </Dialog>
+                </div>
               }
             />
           )}
@@ -167,6 +179,12 @@ export const OfficeFrame = ({
                 items={TABS.map((tab) => ({
                   id: tab.id,
                   label: tab.label,
+                  icon: (
+                    <tab.Icon
+                      aria-hidden
+                      className="size-4"
+                    />
+                  ),
                   badge:
                     tab.id === 'qna' && pendingQuestions > 0
                       ? pendingQuestions
@@ -191,7 +209,7 @@ export const OfficeFrame = ({
             )}
           >
             <div
-              className="min-w-0"
+              className="min-w-0 overflow-x-auto"
               data-testid="office-main"
             >
               {children}

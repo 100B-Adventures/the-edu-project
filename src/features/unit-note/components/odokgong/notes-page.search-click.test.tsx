@@ -102,6 +102,7 @@ describe('NotesPage 클릭 대상(D-c)', () => {
     const user = userEvent.setup();
     Element.prototype.scrollIntoView = vi.fn();
     renderPage();
+    await user.click(screen.getByTestId('notes-tools-toggle'));
     await user.click(screen.getByRole('button', { name: '검색' }));
     expect(screen.getByTestId('notes-results')).toHaveFocus();
   });
@@ -194,5 +195,17 @@ describe('NotesPage 클릭 대상(D-c)', () => {
     expect(tile).toHaveTextContent('새 단원');
     await user.click(tile);
     expect(screen.getByTestId('grand-unit-picker')).toBeInTheDocument();
+  });
+
+  it('T-NOTE-R5-1 보기·정렬·검색은 접혀 있다가 누르면 펼쳐진다(FDD §5.4 유지, 시안 배치에 가깝게)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const toggle = screen.getByTestId('notes-tools-toggle');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('tablist', { name: '보기' })).toBeNull();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('tablist', { name: '보기' })).toBeInTheDocument();
+    expect(screen.getByRole('tablist', { name: '정렬' })).toBeInTheDocument();
   });
 });
