@@ -4,6 +4,8 @@
   --spacing-odok-topbar-height: 64px;
   --spacing-odok-topbar-height-mobile: 56px;
   --spacing-odok-tabbar-height: 64px;
+  /* 노트 보기 바탕(시안 note-view.html:7 body background) */
+  --color-odok-note-bg: #f3f0eb;
   /* 교무실 오른쪽 칸(시안 t-room.html .gr 320) */
   --spacing-office-aside: 320px;
 
