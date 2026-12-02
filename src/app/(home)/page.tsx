@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  // mvp-h shell: 켜면 오독공 홈(불안 문안·노트 검색·58일 판·공부 흐름), 끄면 기존 포털 홈 그대로.
+  // mvp-h shell: 켜면 오독공 홈(불안 문안·노트 검색·58일 판·공부하는 법), 끄면 기존 포털 홈 그대로.
   const shellOn = isMvpHShellEnabled();
   return (
     <>
