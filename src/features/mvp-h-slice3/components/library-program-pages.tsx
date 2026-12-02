@@ -111,18 +111,22 @@ export const EbookLibraryPage = () => {
           </Button>
         </>
       ) : (
-        <Slice3Status
-          title={
-            purchased
-              ? '아직 서재가 비어 있어요'
-              : '미리 볼 책을 준비하고 있어요'
-          }
-          description={
-            purchased
-              ? '전자책을 구매하면 이곳에 바로 보여요.'
-              : '전자책 판매 화면을 먼저 둘러보세요.'
-          }
-        />
+        <div
+          data-testid="library-empty"
+          className="rounded-card border-line-line1 p-card-pad gap-block-gap mx-auto flex w-full max-w-130 flex-col items-center border border-dashed text-center"
+        >
+          <b className="font-headline1-heading font-odok-heavy text-text-main">
+            {purchased ? '서재가 비어 있어요' : '미리 볼 책을 준비하고 있어요'}
+          </b>
+          {purchased && (
+            <Button
+              asChild
+              size="cta"
+            >
+              <Link href="/level">58일 레벨 테스트 받기</Link>
+            </Button>
+          )}
+        </div>
       )}
       {!purchased && !resource.loading && <EbookPurchaseBox />}
     </Slice3Page>
