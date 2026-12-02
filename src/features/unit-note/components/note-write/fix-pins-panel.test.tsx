@@ -95,6 +95,6 @@ describe('고칠 핀 참조', () => {
       />
     );
     const items = await screen.findAllByRole('listitem');
-    expect(items[0].textContent).toContain('선생님 핀');
+    expect(items[0]?.textContent).toContain('선생님 핀');
   });
 });

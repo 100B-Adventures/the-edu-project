@@ -75,9 +75,9 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     );
     const markers = screen.getAllByTestId('pin-marker');
     expect(markers).toHaveLength(2);
-    expect(markers[0].getAttribute('data-x')).toBe('0.24');
-    expect(markers[0].getAttribute('aria-label')).toContain('핀 1');
-    expect(markers[1].getAttribute('aria-label')).toContain('핀 2');
+    expect(markers[0]?.getAttribute('data-x')).toBe('0.24');
+    expect(markers[0]?.getAttribute('aria-label')).toContain('핀 1');
+    expect(markers[1]?.getAttribute('aria-label')).toContain('핀 2');
   });
 
   it('T-NV-PIN-2 머리 칩은 "선생님 핀 2" 이고 AI 핀이 0 이라 AI 칸은 숨는다', () => {

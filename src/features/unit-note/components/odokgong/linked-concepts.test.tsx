@@ -48,7 +48,7 @@ describe('이어진 개념 패널', () => {
   });
 
   it('T-LINK-2 노트가 없는 형제도 다음 개념으로 싣고, 없는 노드는 빈 목록', () => {
-    expect(pickLinkedConcepts(NODES, 9)[0].node.nodeId).toBe('10');
+    expect(pickLinkedConcepts(NODES, 9)[0]?.node.nodeId).toBe('10');
     expect(pickLinkedConcepts(NODES, 999)).toEqual([]);
   });
 
