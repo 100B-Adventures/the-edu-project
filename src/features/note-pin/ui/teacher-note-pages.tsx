@@ -5,10 +5,12 @@ import { useState } from 'react';
 import Image from 'next/image';
 
 import { PinOverlay } from '@/features/note-pin/ui/pin-overlay';
+import { PinAuthorBadge } from '@/features/unit-note/components/odokgong/pin-author';
 import {
   useNotePinMutations,
   useNotePins,
 } from '@/features/unit-note/hooks/use-note-collaboration';
+import { pinNumbers } from '@/features/unit-note/lib/pin-numbers';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib/utils';
@@ -38,11 +40,12 @@ const TeacherPage = ({ page }: { page: NotePage }) => {
     1,
     ...(pins.data ?? []).map((pin) => pin.versionNo)
   );
-  const markers = shown.map((pin, i) => ({
-    index: i + 1,
+  const numbers = pinNumbers(pins.data ?? []);
+  const markers = shown.map((pin) => ({
+    index: numbers.get(pin.id) ?? 0,
     x: pin.x,
     y: pin.y,
-    resolved: pin.status === 'RESOLVED',
+    resolved: pin.status !== 'OPEN',
     kind: pin.authorKind === 'AI' ? ('AI' as const) : ('TEACHER' as const),
     onClick: () => setSelected(pin.id),
   }));
@@ -50,7 +53,7 @@ const TeacherPage = ({ page }: { page: NotePage }) => {
     ? [
         ...markers,
         {
-          index: shown.length + 1,
+          index: Math.max(0, ...numbers.values()) + 1,
           x: draft.x,
           y: draft.y,
           resolved: false,
@@ -131,7 +134,7 @@ const TeacherPage = ({ page }: { page: NotePage }) => {
           className="gap-row-gap flex flex-col"
           aria-label={`${page.position}쪽 핀 목록`}
         >
-          {shown.map((pin, i) => (
+          {shown.map((pin) => (
             <li
               key={pin.id}
               data-testid="pin-row"
@@ -142,8 +145,11 @@ const TeacherPage = ({ page }: { page: NotePage }) => {
                 pin.status === 'RESOLVED' ? 'text-gray-9' : 'text-orange-11'
               )}
             >
-              <b>{pin.authorKind === 'AI' ? 'AI' : i + 1}</b>
-              <span className="min-w-0 flex-1">{pin.body}</span>
+              <b>{pin.authorKind === 'AI' ? 'AI' : numbers.get(pin.id)}</b>
+              <span className="min-w-0 flex-1">
+                <PinAuthorBadge pin={pin} />
+                <span className="block">{pin.body}</span>
+              </span>
               {pin.status === 'RESOLVED' ? (
                 <span className="font-caption-heading shrink-0">해결됨</span>
               ) : (

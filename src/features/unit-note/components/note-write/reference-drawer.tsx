@@ -29,6 +29,7 @@ export const ReferenceDrawer = ({ pageId }: { pageId: number }) => {
   const references = useNoteReferences(pageId);
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
+  const [page, setPage] = useState('');
   const valid = isAllowedReferenceUrl(url);
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -91,6 +92,27 @@ export const ReferenceDrawer = ({ pageId }: { pageId: number }) => {
           붙이기
         </Button>
       </div>
+      <div className="gap-inline-gap flex">
+        <Input
+          value={page}
+          onChange={(event) => setPage(event.target.value)}
+          placeholder="전자책 쪽수 (예: 107쪽)"
+          aria-label="전자책 쪽수"
+          maxLength={40}
+        />
+        <Button
+          variant="outlined"
+          disabled={!page.trim() || references.add.isPending}
+          onClick={() =>
+            references.add.mutate(
+              { kind: 'TEXTBOOK', title: '전자책', anchor: page.trim() },
+              { onSuccess: () => setPage('') }
+            )
+          }
+        >
+          쪽수 붙이기
+        </Button>
+      </div>
       <input
         ref={fileRef}
         type="file"
@@ -122,7 +144,11 @@ export const ReferenceDrawer = ({ pageId }: { pageId: number }) => {
             key={reference.id}
             className="bg-gray-1 rounded-control-compact p-content-gap"
           >
-            <b className="font-body2-heading text-gray-12">{reference.title}</b>
+            <b className="font-body2-heading text-gray-12">
+              {reference.kind === 'TEXTBOOK' || reference.kind === 'PRINT'
+                ? `${reference.title} · ${reference.anchor ?? ''}`
+                : reference.title}
+            </b>
             <Button
               size="compact"
               variant="ghost"

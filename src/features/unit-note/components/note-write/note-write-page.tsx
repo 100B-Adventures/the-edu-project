@@ -8,12 +8,13 @@ import { ConceptNoteCommentContainer } from '@/features/concept-note-comment';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
 import { saveNoteDraft } from '@/features/unit-note/lib/note-draft-store';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
-import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
 import { Button } from '@/shared/components/ui/button';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
+import { FixPinsPanel } from './fix-pins-panel';
 import { ReferenceDrawer } from './reference-drawer';
 
 type SavedHandwriting = { text: string; strokes: Stroke[] };
@@ -50,6 +51,11 @@ export const NoteWritePage = ({
   } | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  // 쓰기 화면은 항상 맨 위에서 연다. 보기 화면을 아래로 내린 채 들어오면 브라우저가 스크롤을 새 쪽 길이로 눌러 둔 채 남기고,
+  // 새 쪽 첫 요소가 이미 화면 안이라 Next 가 맨 위로 되돌리지 않는다(실측 127).
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
   // 다시 열면 마지막으로 저장한 판(글·필기)을 그대로 이어서 보여 준다.
   const versionsQuery = useQuery({
     queryKey: ['unit-note', 'page-versions', pageId],
@@ -81,13 +87,20 @@ export const NoteWritePage = ({
     onSuccess: (result) => {
       setSavedVersion(result);
       setDraftSaved(false);
+      // 활동 원장은 (학생, ref_type, ref_id) 가 유일하고 시간이 겹치면 거절한다(409 DUPLICATED/OVERLAP).
+      // 쪽(page)을 키로 쓰면 같은 쪽의 두 번째 저장이 늘 409 라서, 저장한 판(version)을 키로 쓰고
+      // 다음 저장의 시작을 이번 끝으로 옮겨 구간이 겹치지 않게 한다.
+      const endedAt = new Date().toISOString();
       void scheduleApi
         .createActivitySession({
           kind: 'NOTE_WRITE',
           startedAt: startedAt.current,
-          endedAt: new Date().toISOString(),
-          refType: 'UNIT_NOTE_PAGE',
-          refId: pageId,
+          endedAt,
+          refType: 'UNIT_NOTE_VERSION',
+          refId: result.id,
+        })
+        .then(() => {
+          startedAt.current = endedAt;
         })
         .catch(() => undefined);
     },
@@ -114,6 +127,10 @@ export const NoteWritePage = ({
           활동 {Math.floor(elapsedSeconds / 60)}분 {elapsedSeconds % 60}초
         </p>
       </header>
+      <FixPinsPanel
+        nodeId={nodeId}
+        pageId={pageId}
+      />
       <EditShell
         rail={{ screen: 'write' }}
         extraPanels={[

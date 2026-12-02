@@ -6,14 +6,15 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import type { UnitNoteDetail } from '@/entities/unit-note';
-import { monthDayLabel } from '@/features/app-shell/model/format';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
+import { PinOverlay } from '@/features/note-pin/ui/pin-overlay';
 import { TeacherNotePages } from '@/features/note-pin/ui/teacher-note-pages';
 import {
   useNotePinMutations,
   useNotePins,
 } from '@/features/unit-note/hooks/use-note-collaboration';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
+import { pinCounts, pinNumbers } from '@/features/unit-note/lib/pin-numbers';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -21,7 +22,12 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
+import { LatestVersion } from './latest-version';
+import { LinkedConcepts } from './linked-concepts';
+import { MaterialPanel } from './material-panel';
 import { NoteUploadButton } from './note-upload-button';
+import { NoteActionBar, NoteMobileExtras } from './note-viewer-mobile';
+import { PinAuthorBadge } from './pin-author';
 
 type NoteViewerProps = {
   nodeId: number;
@@ -105,7 +111,8 @@ export const PinPanel = ({
               key={pin.id}
               className="bg-orange-1 rounded-button p-content-gap font-body2-normal text-orange-11"
             >
-              <span>{pin.body}</span>
+              <PinAuthorBadge pin={pin} />
+              <span className="block">{pin.body}</span>
               {pin.status === 'OPEN' && pin.authorKind === authorKind && (
                 <Button
                   variant="ghost"
@@ -151,27 +158,15 @@ const SidePanelContent = ({
       className="gap-block-gap flex flex-col"
       aria-label="노트 옆 패널"
     >
-      <section className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white">
-        <h2 className="font-body2-heading text-text-main">
-          자료 {detail.teachingLayers.length}
-        </h2>
-        <ul className="gap-content-gap flex flex-col">
-          {detail.teachingLayers.map((layer) => (
-            <li
-              key={layer.teachingNoteId}
-              className="font-body2-normal text-gray-10"
-            >
-              <span className="text-text-main font-bold">{layer.title}</span>
-              {layer.taughtAt && (
-                <span className="text-gray-8 ml-1">
-                  {monthDayLabel(layer.taughtAt)}
-                </span>
-              )}
-              <p className="text-two-lines text-gray-9">{layer.summary}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* 1024 이상은 카드 패널. 그 미만은 오른쪽 떠 있는 버튼이 서랍으로 연다(NoteMobileExtras). */}
+      <div className="gap-block-gap shell:flex hidden flex-col">
+        <MaterialPanel
+          detail={detail}
+          pageId={showProblems ? pageId : undefined}
+        />
+        {showProblems && <LinkedConcepts nodeId={detail.nodeId} />}
+      </div>
+      {showProblems && pageId && <LatestVersion pageId={pageId} />}
       {showProblems && (
         <section className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white">
           <h2 className="font-body2-heading text-text-main">
@@ -197,15 +192,103 @@ const SidePanelContent = ({
         <PinPanel
           pageId={pageId}
           scope={pinScope}
-          fixHref={
-            pinScope === 'student'
-              ? PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(detail.nodeId, pageId)
-              : undefined
-          }
         />
       )}
     </aside>
   );
+};
+
+type ViewPage = { pageId: number; position: number; viewUrl: string | null };
+
+/** 첫 쪽: 그림 위에 선생님·AI 핀 번호 표식을 겹친다(시안 note-view .pin2). 좌표는 핀의 x·y(0~1). 표식을 누르면 글쓴이와 글이 아래에 뜬다. */
+const PinnedPage = ({
+  page,
+  scope,
+}: {
+  page: ViewPage;
+  scope: 'student' | 'teacher';
+}) => {
+  const pins = useNotePins(page.pageId, scope);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const numbers = pinNumbers(pins.data ?? []);
+  const shown = (pins.data ?? []).filter(
+    (pin) => pin.authorKind === 'TEACHER' || pin.authorKind === 'AI'
+  );
+  const markers = shown.map((pin) => ({
+    index: numbers.get(pin.id) ?? 0,
+    x: pin.x,
+    y: pin.y,
+    resolved: pin.status !== 'OPEN',
+    kind: pin.authorKind as 'TEACHER' | 'AI',
+    onClick: () =>
+      setSelectedId((current) => (current === pin.id ? null : pin.id)),
+  }));
+  const selected = shown.find((pin) => pin.id === selectedId);
+  return (
+    <>
+      <PinOverlay pins={markers}>
+        <NotePageImage page={page} />
+      </PinOverlay>
+      {selected && (
+        <aside
+          data-testid="pin-detail"
+          aria-label="핀 설명"
+          className="border-line-line1 rounded-card p-card-pad gap-inline-gap mt-3 flex flex-col border bg-white"
+        >
+          <PinAuthorBadge pin={selected} />
+          <p className="font-body2-normal text-text-main">{selected.body}</p>
+        </aside>
+      )}
+    </>
+  );
+};
+
+const NotePageImage = ({ page }: { page: ViewPage }) =>
+  page.viewUrl ? (
+    <Image
+      src={page.viewUrl}
+      alt={`${page.position}쪽`}
+      width={1200}
+      height={1600}
+      unoptimized
+      className="rounded-card border-line-line1 h-auto w-full border bg-white"
+    />
+  ) : null;
+
+/** 머리 칩 '선생님 핀 N'. AI 핀이 0 이면 AI 칸은 만들지 않는다(AI 핀을 만드는 코드가 아직 없다). */
+const PinHead = ({
+  pageId,
+  scope,
+}: {
+  pageId: number;
+  scope: 'student' | 'teacher';
+}) => {
+  const pins = useNotePins(pageId, scope);
+  const { teacher, ai } = pinCounts(pins.data ?? []);
+  if (teacher === 0 && ai === 0) return null;
+  return (
+    <span
+      data-testid="note-pin-head"
+      className="bg-orange-1 rounded-pill font-label-heading text-orange-11 mb-4 inline-flex px-3 py-1"
+    >
+      {[teacher > 0 && `선생님 핀 ${teacher}`, ai > 0 && `AI 핀 ${ai}`]
+        .filter(Boolean)
+        .join(' · ')}
+    </span>
+  );
+};
+
+/** 시안 머리 '22일차 · 11/20 · 1쪽' 중 서버가 주는 것만: 올린 날(M/D)과 쪽수. 일차는 노트에 없어 싣지 않는다. */
+const noteMeta = (pages?: { createdAt: string | null }[]) => {
+  if (!pages || pages.length === 0) return undefined;
+  const created = pages[0]?.createdAt;
+  const match = created ? /^\d{4}-(\d{2})-(\d{2})/.exec(created) : null;
+  return [
+    match && `${Number(match[1])}/${Number(match[2])}`,
+    `${pages.length}쪽`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 };
 
 /** 노트 크게 보기 + 오른쪽 패널. 선생님은 같은 화면을 읽기 전용으로 본다(AC-68c). */
@@ -230,11 +313,19 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
       data-testid="note-viewer"
       data-readonly={studentId ? 'true' : 'false'}
     >
-      {title && <PageTitle className="mb-4">{title}</PageTitle>}
-      {studentId === undefined && (
-        <div className="mb-4">
-          <NoteUploadButton nodeId={nodeId} />
-        </div>
+      {title && (
+        <PageTitle
+          className="mb-4"
+          sub={noteMeta(detail?.pages)}
+        >
+          {title}
+        </PageTitle>
+      )}
+      {detail?.pages[0] && (
+        <PinHead
+          pageId={detail.pages[0].pageId}
+          scope={studentId === undefined ? 'student' : 'teacher'}
+        />
       )}
       <ScreenState
         status={
@@ -273,56 +364,23 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
         {detail && (
           <div className="gap-block-gap flex flex-col">
             {studentId === undefined && detail.pages[0] && (
-              <div className="gap-content-gap flex flex-wrap items-center justify-end">
-                {detail.relatedProblems[0] ? (
-                  <Button
-                    asChild
-                    variant="outlined"
-                  >
-                    <Link
-                      data-testid="note-solve-concept"
-                      href={PRIVATE.DASHBOARD.WRONG_ANSWER_REVIEW(
-                        detail.relatedProblems[0].wrongAnswerId
-                      )}
-                    >
-                      이 개념으로 풀기
-                    </Link>
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outlined"
-                    disabled
-                    data-testid="note-solve-concept"
-                  >
-                    이 개념으로 풀 문제가 아직 없어요
-                  </Button>
-                )}
-                <Button asChild>
-                  <Link
-                    href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
-                      nodeId,
-                      detail.pages[0].pageId
-                    )}
-                  >
-                    노트 쓰기
-                  </Link>
-                </Button>
-              </div>
+              <NoteActionBar
+                nodeId={nodeId}
+                detail={detail}
+              />
             )}
             <div className="gap-block-gap shell:grid shell:grid-cols-[1fr_20rem] flex flex-col">
               {studentId === undefined ? (
                 <ol className="gap-block-gap flex min-w-0 flex-col">
-                  {detail.pages.map((page) => (
+                  {detail.pages.map((page, index) => (
                     <li key={page.pageId}>
-                      {page.viewUrl && (
-                        <Image
-                          src={page.viewUrl}
-                          alt={`${page.position}쪽`}
-                          width={1200}
-                          height={1600}
-                          unoptimized
-                          className="rounded-card border-line-line1 h-auto w-full border bg-white"
+                      {index === 0 ? (
+                        <PinnedPage
+                          page={page}
+                          scope="student"
                         />
+                      ) : (
+                        <NotePageImage page={page} />
                       )}
                     </li>
                   ))}
@@ -342,6 +400,23 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
           </div>
         )}
       </ScreenState>
+      {studentId === undefined && (
+        <div className="mt-8">
+          <NoteUploadButton nodeId={nodeId} />
+        </div>
+      )}
+      {studentId === undefined && detail?.pages[0] && (
+        <>
+          <div
+            aria-hidden
+            className="shell:hidden h-24"
+          />
+          <NoteMobileExtras
+            nodeId={nodeId}
+            detail={detail}
+          />
+        </>
+      )}
     </div>
   );
 };
