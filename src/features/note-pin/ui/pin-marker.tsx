@@ -11,6 +11,8 @@ export type PinMarkerProps = {
   y: number;
   resolved: boolean;
   kind: 'TEACHER' | 'AI';
+  /** 받은 것·할 일에서 넘어온 핀처럼 지금 펼쳐진 핀을 강조한다. */
+  selected?: boolean;
   onClick?: () => void;
 };
 
@@ -21,6 +23,7 @@ export const PinMarker = ({
   y,
   resolved,
   kind,
+  selected,
   onClick,
 }: PinMarkerProps) => {
   const label = kind === 'AI' ? 'AI' : String(index);
@@ -38,6 +41,7 @@ export const PinMarker = ({
       data-y={y}
       data-resolved={resolved}
       data-kind={kind}
+      data-selected={selected ? 'true' : undefined}
       aria-label={`${kind === 'AI' ? 'AI 핀' : `핀 ${index}`} · ${state}`}
       onClick={handle}
       style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
@@ -47,7 +51,8 @@ export const PinMarker = ({
         className={cn(
           'shadow-popover flex size-8 -rotate-45 items-center justify-center rounded-full rounded-bl-none',
           kind === 'AI' ? 'bg-gray-11' : 'bg-orange-9',
-          resolved && 'opacity-40'
+          resolved && 'opacity-40',
+          selected && 'ring-orange-11 ring-4'
         )}
       >
         <b className="font-caption-heading text-gray-white rotate-45">

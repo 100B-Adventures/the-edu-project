@@ -150,7 +150,7 @@ export const tasksFromServer = (items: TodayTaskItem[]): TodayTask[] =>
         },
       };
     }
-    const href = hrefOfTodayLink(item.link);
+    const href = hrefOfTodayLink(item.link, { view: item.kind === 'PIN_FIX' });
     const left = item.grid?.filter((cell) => !cell.done).length ?? 0;
     const label =
       item.kind === 'PRACTICE_SET'

@@ -122,7 +122,7 @@ const NoteUpdate = ({ week }: { week: StudentOverview['noteWeek'] }) => (
   </div>
 );
 
-const RecentNotes = ({
+export const RecentNotes = ({
   studentId,
   notes,
   attached,
@@ -142,7 +142,7 @@ const RecentNotes = ({
       <h2 className="font-body2-heading text-text-main">
         최근 노트{' '}
         <small className="font-caption-normal text-gray-9">
-          누르면 핀 꽂기 · 피드백에 붙이기
+          카드를 누르면 핀 꽂기
         </small>
       </h2>
       <ul className="gap-block-gap grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -162,14 +162,12 @@ const RecentNotes = ({
               data-testid="recent-note-card"
               className="gap-inline-gap flex min-w-0 flex-col"
             >
-              <Button
-                variant="unstyled"
-                type="button"
-                aria-pressed={on}
-                data-testid="recent-note-attach"
-                onClick={() => onToggle(attachment)}
+              {/* 카드 전체가 노트 뷰어로 가는 링크다(누르면 핀 꽂기). 피드백에 붙이기는 아래 별도 버튼. */}
+              <Link
+                href={`/dashboard/teacher/students/${studentId}/notes/${note.nodeId}`}
+                data-testid="recent-note-card-link"
                 className={cn(
-                  'rounded-card gap-content-gap flex min-w-0 flex-col overflow-hidden border text-left',
+                  'rounded-card gap-content-gap min-h-touch-min flex min-w-0 flex-col overflow-hidden border text-left',
                   on
                     ? 'border-orange-3 bg-orange-1'
                     : 'border-line-line1 bg-white'
@@ -208,14 +206,17 @@ const RecentNotes = ({
                     {monthDayLabel(note.at)}
                   </span>
                 </span>
-              </Button>
-              <Link
-                href={`/dashboard/teacher/students/${studentId}/notes/${note.nodeId}`}
-                data-testid="recent-note-pin-link"
+              </Link>
+              <Button
+                variant="unstyled"
+                type="button"
+                aria-pressed={on}
+                data-testid="recent-note-attach"
+                onClick={() => onToggle(attachment)}
                 className="font-caption-heading text-orange-11 min-h-touch-min inline-flex items-center justify-center"
               >
-                핀 꽂기
-              </Link>
+                {on ? '피드백에서 빼기' : '피드백에 붙이기'}
+              </Button>
             </li>
           );
         })}
