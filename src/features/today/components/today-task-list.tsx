@@ -82,49 +82,52 @@ export const TodayTaskList = ({
               data-open={open}
               className="rounded-section border-line-line1 border bg-white"
             >
-              <Button
-                variant="unstyled"
-                size="none"
-                type="button"
-                aria-expanded={open}
-                onClick={() => setOpenKey(open ? null : task.key)}
-                className="p-card-pad min-h-touch-min gap-content-gap flex w-full cursor-pointer items-center justify-between text-left"
-              >
-                {task.photo && (
-                  <OdokImage
-                    src={task.photo.url}
-                    alt=""
-                    data-testid="task-thumb"
-                    className="h-12 w-16 shrink-0 rounded-card object-cover object-top"
-                  />
-                )}
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-body1-heading text-text-main">
-                    {task.title}
-                  </span>
-                  <span className="font-caption-normal text-gray-9">
-                    {task.meta}
-                  </span>
-                </span>
-                <span
-                  data-testid="task-status"
-                  className={cn(
-                    'rounded-pill px-3 py-1 font-label-heading shrink-0',
-                    task.done
-                      ? 'bg-orange-1 text-orange-11'
-                      : 'bg-gray-2 text-gray-9'
-                  )}
+              {/* 접근성 아코디언 표준: 제목(h3) 안에 펼침 버튼. 화면 읽기 도구가 할 일 이름을 제목으로 잡는다. */}
+              <h3>
+                <Button
+                  variant="unstyled"
+                  size="none"
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setOpenKey(open ? null : task.key)}
+                  className="p-card-pad min-h-touch-min gap-content-gap flex w-full cursor-pointer items-center justify-between text-left"
                 >
-                  {task.done ? '완료' : '대기'}
-                </span>
-                <ChevronDown
-                  aria-hidden
-                  className={cn(
-                    'size-5 shrink-0 transition-transform',
-                    open && 'rotate-180'
+                  {task.photo && (
+                    <OdokImage
+                      src={task.photo.url}
+                      alt=""
+                      data-testid="task-thumb"
+                      className="h-12 w-16 shrink-0 rounded-card object-cover object-top"
+                    />
                   )}
-                />
-              </Button>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="font-body1-heading text-text-main">
+                      {task.title}
+                    </span>
+                    <span className="font-caption-normal text-gray-9">
+                      {task.meta}
+                    </span>
+                  </span>
+                  <span
+                    data-testid="task-status"
+                    className={cn(
+                      'rounded-pill px-3 py-1 font-label-heading shrink-0',
+                      task.done
+                        ? 'bg-orange-1 text-orange-11'
+                        : 'bg-gray-2 text-gray-9'
+                    )}
+                  >
+                    {task.done ? '완료' : '대기'}
+                  </span>
+                  <ChevronDown
+                    aria-hidden
+                    className={cn(
+                      'size-5 shrink-0 transition-transform',
+                      open && 'rotate-180'
+                    )}
+                  />
+                </Button>
+              </h3>
               {open && (
                 <div className="px-card-pad pb-card-pad gap-content-gap flex flex-col">
                   {task.photo && (
