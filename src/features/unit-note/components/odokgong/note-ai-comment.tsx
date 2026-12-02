@@ -5,6 +5,7 @@ import {
   useConceptNoteComment,
 } from '@/features/concept-note-comment';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import { isAiWaiting } from '@/features/unit-note/lib/ai-wait';
 import { useQuery } from '@tanstack/react-query';
 
 /** 그 쪽의 가장 새 판 id. 쓰기에서 저장한 판이 AI 코멘트의 대상이다(LatestVersion 과 같은 쿼리). */
@@ -20,24 +21,40 @@ const useLatestVersionId = (pageId: number) => {
  * 머리 칩 'AI 핀 N' 의 N: 그 쪽 가장 새 판의 AI 코멘트가 만들어져 있으면 1, 없으면 0.
  * note_pin 의 AI 종류는 만들지 않는다. 코멘트를 요청하는 코드도 여기엔 없다(요청은 패널의 버튼만).
  */
-export const useAiCommentCount = (pageId: number, enabled: boolean) => {
+export const useAiCommentCount = (
+  pageId: number,
+  enabled: boolean,
+  nodeId?: number
+) => {
   const versionId = useLatestVersionId(pageId);
   const comment = useConceptNoteComment(
     enabled ? pageId : null,
-    enabled ? versionId : null
+    enabled ? versionId : null,
+    {
+      waiting:
+        enabled && isAiWaiting([`page:${pageId}`, `node:${nodeId ?? 0}`]),
+    }
   );
   return comment.data?.status === 'READY' ? 1 : 0;
 };
 
 /** 노트 보기의 AI 코멘트 접힌 표식(AC-48d). 펼치면 요약·잘한 점·보충·참고, 없으면 기존 '요청' 버튼. */
-export const NoteAiComment = ({ pageId }: { pageId: number }) => {
+export const NoteAiComment = ({
+  pageId,
+  nodeId,
+}: {
+  pageId: number;
+  nodeId: number;
+}) => {
   const versionId = useLatestVersionId(pageId);
   if (versionId === null) return null;
+  const waiting = isAiWaiting([`page:${pageId}`, `node:${nodeId}`]);
   return (
     <div data-testid="note-ai-comment">
       <ConceptNoteCommentContainer
         pageId={pageId}
         versionId={versionId}
+        waiting={waiting}
       />
     </div>
   );

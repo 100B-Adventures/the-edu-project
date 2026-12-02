@@ -9,6 +9,7 @@ import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
+import { isAiWaiting, markAiWait } from '@/features/unit-note/lib/ai-wait';
 import { saveNoteDraft } from '@/features/unit-note/lib/note-draft-store';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
@@ -86,6 +87,7 @@ export const NoteWritePage = ({
       ),
     onSuccess: (result) => {
       setSavedVersion(result);
+      markAiWait(`page:${pageId}`);
       setDraftSaved(false);
       // 활동 원장은 (학생, ref_type, ref_id) 가 유일하고 시간이 겹치면 거절한다(409 DUPLICATED/OVERLAP).
       // 쪽(page)을 키로 쓰면 같은 쪽의 두 번째 저장이 늘 409 라서, 저장한 판(version)을 키로 쓰고
@@ -202,6 +204,7 @@ export const NoteWritePage = ({
           <ConceptNoteCommentContainer
             pageId={pageId}
             versionId={savedVersion.id}
+            waiting={isAiWaiting([`page:${pageId}`])}
           />
         </div>
       )}

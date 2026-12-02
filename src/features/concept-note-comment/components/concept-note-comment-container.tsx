@@ -77,15 +77,13 @@ export const conceptNoteCommentErrorState = (
     case 'CONCEPT_NOTE_COMMENT_DAILY_LIMIT':
       return {
         status: 'unavailable',
-        message:
-          '오늘 AI 코멘트 3번을 다 썼어요. 이 판은 선생님이 먼저 봐요',
+        message: '오늘 AI 코멘트 3번을 다 썼어요. 이 판은 선생님이 먼저 봐요',
         access,
       };
     case 'CONCEPT_NOTE_COMMENT_FREE_NOT_ELIGIBLE':
       return {
         status: 'unavailable',
-        message:
-          '무료 AI 의견은 첫 개념노트 첫 판에서 한 번만 받을 수 있어요',
+        message: '무료 AI 의견은 첫 개념노트 첫 판에서 한 번만 받을 수 있어요',
         access,
       };
     case 'CONCEPT_NOTE_COMMENT_MEDIA_UNAVAILABLE':
@@ -97,7 +95,8 @@ export const conceptNoteCommentErrorState = (
     case 'CONCEPT_NOTE_COMMENT_FREE_MONTHLY_BUDGET_EXHAUSTED':
       return {
         status: 'unavailable',
-        message: '이번 달 무료 AI 코멘트를 모두 사용했어요. 다음 달에 다시 요청해 주세요',
+        message:
+          '이번 달 무료 AI 코멘트를 모두 사용했어요. 다음 달에 다시 요청해 주세요',
         access,
       };
     case 'CONCEPT_NOTE_COMMENT_PROGRAM_MONTHLY_BUDGET_EXHAUSTED':
@@ -117,7 +116,8 @@ export const conceptNoteCommentErrorState = (
 };
 
 const toViewState = (
-  comment: ConceptNoteComment
+  comment: ConceptNoteComment,
+  waiting = false
 ): ConceptNoteCommentViewState => {
   const access = toAccess(comment);
   if (comment.status === 'READY') {
@@ -126,7 +126,14 @@ const toViewState = (
   if (comment.status === 'IN_PROGRESS') {
     return {
       status: 'in-progress',
-      message: 'AI가 이 판을 읽고 있어요. 자동으로 새로고침하지 않아요',
+      message: 'AI가 이 판을 읽고 있어요',
+      access,
+    };
+  }
+  if (waiting && comment.status === 'NOT_GENERATED') {
+    return {
+      status: 'in-progress',
+      message: 'AI가 이 판을 읽고 있어요',
       access,
     };
   }
@@ -151,14 +158,17 @@ export type ConceptNoteCommentContainerProps = {
   pageId: number;
   versionId: number;
   onPageSelect?: (pageNumber: number) => void;
+  /** 방금 저장·업로드해서 서버가 자동으로 요청한 직후면 true: '읽는 중'으로 보이고 결과가 나올 때까지 다시 본다. */
+  waiting?: boolean;
 };
 
 export const ConceptNoteCommentContainer = ({
   pageId,
   versionId,
   onPageSelect,
+  waiting = false,
 }: ConceptNoteCommentContainerProps) => {
-  const comment = useConceptNoteComment(pageId, versionId);
+  const comment = useConceptNoteComment(pageId, versionId, { waiting });
   const generate = useGenerateConceptNoteComment();
   const access = comment.data ? toAccess(comment.data) : undefined;
 
@@ -167,7 +177,7 @@ export const ConceptNoteCommentContainer = ({
     : generate.isError
       ? conceptNoteCommentErrorState(generate.error, access)
       : comment.data
-        ? toViewState(comment.data)
+        ? toViewState(comment.data, waiting)
         : comment.isPending
           ? { status: 'loading' }
           : conceptNoteCommentErrorState(comment.error);

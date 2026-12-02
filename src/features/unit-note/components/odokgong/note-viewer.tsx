@@ -211,9 +211,7 @@ const PinnedPage = ({
   const pins = useNotePins(page.pageId, scope);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const numbers = pinNumbers(pins.data ?? []);
-  const shown = (pins.data ?? []).filter(
-    (pin) => pin.authorKind === 'TEACHER'
-  );
+  const shown = (pins.data ?? []).filter((pin) => pin.authorKind === 'TEACHER');
   const markers = shown.map((pin) => ({
     index: numbers.get(pin.id) ?? 0,
     x: pin.x,
@@ -365,7 +363,10 @@ export const NoteViewer = ({ nodeId, studentId }: NoteViewerProps) => {
         {detail && (
           <div className="gap-block-gap flex flex-col">
             {studentId === undefined && detail.pages[0] && (
-              <NoteAiComment pageId={detail.pages[0].pageId} />
+              <NoteAiComment
+                pageId={detail.pages[0].pageId}
+                nodeId={nodeId}
+              />
             )}
             {studentId === undefined && detail.pages[0] && (
               <NoteActionBar

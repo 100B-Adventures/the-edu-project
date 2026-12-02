@@ -5,6 +5,7 @@ import { ChangeEvent, useState } from 'react';
 import { type UnitNoteLibrary, repository } from '@/entities/unit-note';
 import { PDFDocument } from 'pdf-lib';
 
+import { markAiWait } from '../lib/ai-wait';
 import { useAppendUnitNotePages } from './use-unit-note-query';
 
 export type UploadRow = {
@@ -74,6 +75,7 @@ export const useUnitNoteUploadRows = (
       });
       rememberSavedPages(library);
       updateRow(row.id, { status: 'SAVED', mediaId: uploaded.mediaId });
+      markAiWait(`node:${nodeId}`);
     } catch (error) {
       updateRow(row.id, {
         status: 'FAILED',
@@ -119,6 +121,7 @@ export const useUnitNoteUploadRows = (
       successfulRows.forEach((row) =>
         updateRow(row.id, { status: 'SAVED', mediaId: row.mediaId })
       );
+      markAiWait(`node:${nodeId}`);
     } catch (error) {
       successfulRows.forEach((row) =>
         updateRow(row.id, {
@@ -157,7 +160,6 @@ export const useUnitNoteUploadRows = (
       ]);
     }
   };
-
 
   return {
     uploadRows,
