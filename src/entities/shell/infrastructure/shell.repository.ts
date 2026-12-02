@@ -5,6 +5,7 @@ import type {
   Notice,
   NoticePayload,
   OfficeSummary,
+  RoomLecture,
   ResumeResponse,
   ShellMessage,
   ShellTrack,
@@ -77,6 +78,14 @@ const getOfficeSummary = async (roomId: number): Promise<OfficeSummary> =>
     await api.private.get(`/common/study-rooms/${roomId}/office-summary`),
     dto.officeSummary
   );
+
+const getRoomLectures = async (roomId: number): Promise<RoomLecture[]> =>
+  (
+    await unwrapEnvelope(
+      await api.private.get(`/common/study-rooms/${roomId}/lectures`),
+      dto.lectureList
+    )
+  ).lectures;
 
 const getPolicy = async (): Promise<AppPolicy> =>
   unwrapEnvelope(await api.private.get('/common/app-policy'), dto.appPolicy);
@@ -172,6 +181,7 @@ export const repository = {
   getTodayReceived,
   getTodayTasks,
   getOfficeSummary,
+  getRoomLectures,
   getPolicy,
   getNotices,
   createNotice,

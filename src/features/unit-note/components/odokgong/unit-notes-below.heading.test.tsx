@@ -17,6 +17,19 @@ vi.mock('@/features/concept-note-comment', () => ({
   ConceptNoteCommentContainer: () => null,
 }));
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useUnitNoteLibraryQuery: () => ({
+    data: {
+      nodes: [
+        {
+          nodeId: 7,
+          subject: 'CALCULUS_1',
+          displayName: 'II. 미분',
+          parentId: null,
+        },
+        { nodeId: 8, subject: 'CALCULUS_1', displayName: '미분', parentId: 7 },
+      ],
+    },
+  }),
   useAppendUnitNotePages: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteDetailQuery: () => ({
     data: {

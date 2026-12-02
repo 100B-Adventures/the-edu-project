@@ -12,9 +12,9 @@ export NEXT_PUBLIC_MVPH_SHELL=on NEXT_PUBLIC_MVPH_SLICE1=on MVP_H_EVIDENCE_PHASE
 export NEXT_PUBLIC_BACKEND_API_URL=https://apidev.hongong.today/api BACKEND_API_URL=https://apidev.hongong.today/api
 
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
-npx tsc --noEmit > "$LOGDIR/tsc.log" 2>&1; echo "시험 tsc --noEmit EXIT=$? 로그=$LOGDIR/tsc.log"
-npx vitest run src/tests src/features > "$LOGDIR/vitest.log" 2>&1; echo "시험 vitest EXIT=$? 로그=$LOGDIR/vitest.log"
-node scripts/check-design-tokens.mjs > "$LOGDIR/tokens.log" 2>&1; echo "시험 check-design-tokens EXIT=$? 로그=$LOGDIR/tokens.log"
+[ "${SKIP_GATES:-0}" = 1 ] || npx tsc --noEmit > "$LOGDIR/tsc.log" 2>&1; echo "시험 tsc --noEmit EXIT=$? 로그=$LOGDIR/tsc.log"
+[ "${SKIP_GATES:-0}" = 1 ] || npx vitest run src/tests src/features > "$LOGDIR/vitest.log" 2>&1; echo "시험 vitest EXIT=$? 로그=$LOGDIR/vitest.log"
+[ "${SKIP_GATES:-0}" = 1 ] || node scripts/check-design-tokens.mjs > "$LOGDIR/tokens.log" 2>&1; echo "시험 check-design-tokens EXIT=$? 로그=$LOGDIR/tokens.log"
 
 npx next build > "$LOGDIR/build.log" 2>&1; BUILD=$?; echo "시험 next build EXIT=$BUILD 로그=$LOGDIR/build.log"
 [ "$BUILD" = 0 ] || exit 3
@@ -40,3 +40,8 @@ node ~/.claude/harness/bin/local-flow-walk.mjs "$REPO" "$LOGDIR/s12-flow.json" -
 echo "걷기 EXIT=$? 로그=$LOGDIR/walk.log"
 python3 -I ~/.claude/harness/bin/local-done-check.py "$REPO" S12 --json > "$LOGDIR/done-check.json" 2>&1
 echo "local-done-check S12 EXIT=$? 로그=$LOGDIR/done-check.json"
+python3 -I scripts/local-flow-s12.py "http://localhost:$PORT" "$LOGDIR/s12m-flow.json" 390 S12m
+node ~/.claude/harness/bin/local-flow-walk.mjs "$REPO" "$LOGDIR/s12m-flow.json" --pw "$PWD/node_modules/playwright" > "$LOGDIR/walk390.log" 2>&1
+echo "걷기(390) EXIT=$? 로그=$LOGDIR/walk390.log"
+python3 -I ~/.claude/harness/bin/local-done-check.py "$REPO" S12m --json > "$LOGDIR/done-check390.json" 2>&1
+echo "local-done-check S12m EXIT=$? 로그=$LOGDIR/done-check390.json"

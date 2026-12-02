@@ -237,6 +237,12 @@ export const ReviewHome = () => {
           'border-line-line1 fixed z-(--z-layer-chrome) flex items-center justify-end gap-3 border-t bg-white p-3 pb-[calc(var(--spacing-card-pad)+env(safe-area-inset-bottom))]'
         )}
       >
+        <p
+          className="font-body1-heading text-text-main mr-auto"
+          data-testid="review-random-hint"
+        >
+          고르기 어려우면 <b className="text-orange-10">아무 문제나 하나</b>
+        </p>
         <Button
           size="large"
           className="gap-2"

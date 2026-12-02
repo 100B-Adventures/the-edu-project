@@ -46,6 +46,18 @@ const officeSummary = z.object({
   pendingQuestionCount: z.number().nullish(),
 });
 
+const lecture = z.object({
+  lessonId: z.number(),
+  courseId: z.number(),
+  orderNo: z.number(),
+  title: z.string(),
+  durationSec: z.number().nullish(),
+  thumbnailUrl: z.string().nullish(),
+  progressStatus: z.string(),
+});
+
+const lectureList = z.object({ lectures: z.array(lecture) });
+
 const notice = z.object({
   id: z.number().int(),
   title: z.string(),
@@ -226,6 +238,7 @@ export const dto = {
   resume,
   periods,
   officeSummary,
+  lectureList,
   notice,
   noticeList,
   messageList,
