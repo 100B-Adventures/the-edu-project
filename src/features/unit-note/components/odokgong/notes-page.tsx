@@ -14,10 +14,10 @@ import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { cn } from '@/shared/lib';
 import { useStoredChoice } from '@/shared/lib/use-stored-choice';
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Plus,
+  SlidersHorizontal,
   Upload,
 } from 'lucide-react';
 
@@ -230,20 +230,18 @@ export const NotesPage = () => {
             <Button
               type="button"
               variant="ghost"
-              size="compact"
+              size="icon"
+              aria-label="보기·정렬·검색"
+              title="보기·정렬·검색"
               aria-expanded={showTools}
               aria-controls="notes-tools"
               onClick={() => setToolsOpen((open) => !open)}
               data-testid="notes-tools-toggle"
+              className={cn('rounded-full', showTools && 'bg-gray-1')}
             >
-              보기·정렬·검색
-              <ChevronDown
-                size={16}
+              <SlidersHorizontal
+                size={18}
                 aria-hidden="true"
-                className={cn(
-                  'transition-transform',
-                  showTools && 'rotate-180'
-                )}
               />
             </Button>
           </div>
