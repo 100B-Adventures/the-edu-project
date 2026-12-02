@@ -31,7 +31,9 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
   test('T-EBK-3 전자책 상품이 있는 강의의 판매 상세로 바로 보낸다', async () => {
     state.ebook = { courseId: 4, productId: 21, price: 99000 };
     render(<EbookSalesEntry />);
-    await waitFor(() => expect(state.replace).toHaveBeenCalledWith('/courses/4'));
+    await waitFor(() =>
+      expect(state.replace).toHaveBeenCalledWith('/courses/4')
+    );
   });
 
   test('T-EBK-4 상품이 없으면 이유와 서재 미리보기 길을 보여 준다', () => {

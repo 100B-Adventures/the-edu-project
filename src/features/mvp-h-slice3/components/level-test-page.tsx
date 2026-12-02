@@ -13,6 +13,7 @@ import { useLevelTestFlow } from '../hooks/use-level-test-flow';
 import { checkoutHref, useSalesOffers } from '../hooks/use-sales-offers';
 import { deriveLevelStep } from '../model/level-steps';
 import type { LevelAnswerDraft } from '../model/types';
+import { LevelIntro, LevelIntroHeading } from './level-intro';
 import { LevelProblemCard } from './level-problem-card';
 import { LevelFrame } from './level-step-rail';
 import { Slice3Status } from './slice3-layout';
@@ -279,85 +280,35 @@ export const LevelTestPage = () => {
   return (
     <LevelFrame
       step={step}
-      eyebrow="25분 진단"
-      title="어디서 막히는지부터 찾아볼게요"
-      description="정답 개수로 줄 세우지 않고, 풀이에서 다음 학습 실마리를 찾습니다."
+      eyebrow={phase === 'readiness' ? '오독공 58일' : '25분 진단'}
+      title={
+        phase === 'readiness'
+          ? '오독공은 아무나 받지 않아요'
+          : '어디서 막히는지부터 찾아볼게요'
+      }
+      description={
+        phase === 'readiness'
+          ? '58일 동안 끝까지 해낼 수 있는지 먼저 확인해요.'
+          : '정답 개수로 줄 세우지 않고, 풀이에서 다음 학습 실마리를 찾습니다.'
+      }
+      heading={phase === 'readiness' ? <LevelIntroHeading /> : undefined}
     >
       {phase === 'readiness' ? (
-        <Card>
-          <Card.Header>
-            <div>
-              <Card.Title>시작 전 확인</Card.Title>
-              <Card.Description>
-                종이와 펜을 준비하고, 중간에 나가도 이어서 할 수 있어요.
-              </Card.Description>
-            </div>
-          </Card.Header>
-          <Card.Content className="gap-content-gap flex flex-col">
-            {[
-              '25분 동안 내 힘으로 세 문제를 풀 수 있어요.',
-              '정답보다 풀이 과정과 막힌 지점을 남길게요.',
-              '결과는 선생님 확인 뒤 확정된다는 걸 이해했어요.',
-            ].map((label, index) => (
-              <label
-                key={label}
-                className="font-body2-normal text-text-main min-h-touch-min flex items-center gap-3"
-              >
-                <input
-                  type="checkbox"
-                  checked={readiness[index]}
-                  onChange={(event) =>
-                    setReadiness((current) =>
-                      current.map((value, itemIndex) =>
-                        itemIndex === index ? event.target.checked : value
-                      )
-                    )
-                  }
-                />
-                {label}
-              </label>
-            ))}
-            <label className="font-body2-normal text-text-main min-h-touch-min flex items-center gap-3">
-              <input
-                type="checkbox"
-                checked={privacyConsent}
-                onChange={(event) => setPrivacyConsent(event.target.checked)}
-              />
-              레벨 테스트 진행을 위한 개인정보 처리에 동의해요.
-            </label>
-            <label className="font-body2-normal text-text-main min-h-touch-min flex items-center gap-3">
-              <input
-                type="checkbox"
-                checked={aiConsent}
-                onChange={(event) => setAiConsent(event.target.checked)}
-              />
-              답안의 AI 보조 분석에 동의해요. 거절해도 선생님이 확인해요.
-            </label>
-            <Button
-              onClick={() => setPhase('profile')}
-              disabled={!readiness.every(Boolean) || !privacyConsent}
-              size="cta"
-            >
-              레벨 테스트 시작하기
-            </Button>
-            {(!readiness.every(Boolean) || !privacyConsent) && (
-              <div className="gap-content-gap flex flex-wrap">
-                <Button
-                  asChild
-                  variant="outlined"
-                >
-                  <Link href="/library">전자책부터 둘러보기</Link>
-                </Button>
-                <Button
-                  asChild
-                  variant="ghost"
-                >
-                  <Link href="/consult">고민 상담 보기</Link>
-                </Button>
-              </div>
-            )}
-          </Card.Content>
-        </Card>
+        <LevelIntro
+          readiness={readiness}
+          onToggle={(index, value) =>
+            setReadiness((current) =>
+              current.map((item, itemIndex) =>
+                itemIndex === index ? value : item
+              )
+            )
+          }
+          privacyConsent={privacyConsent}
+          onPrivacyConsent={setPrivacyConsent}
+          aiConsent={aiConsent}
+          onAiConsent={setAiConsent}
+          onStart={() => setPhase('profile')}
+        />
       ) : phase === 'profile' ? (
         <Card>
           <Card.Header>

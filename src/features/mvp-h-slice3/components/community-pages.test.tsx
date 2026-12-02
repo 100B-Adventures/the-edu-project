@@ -32,7 +32,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/providers/session/session-context', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/providers/session/session-context')>()),
+  ...(await importOriginal<
+    typeof import('@/providers/session/session-context')
+  >()),
   useSession: () => ({
     status: mocks.sessionStatus,
     member: null,
