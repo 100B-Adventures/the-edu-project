@@ -120,7 +120,7 @@ describe('NotesPage 클릭 대상(D-c)', () => {
     const tabs = () =>
       within(screen.getByRole('tablist', { name: '과목' })).getAllByRole('tab');
     expect(tabs()[0]).toHaveAttribute('aria-selected', 'true');
-    await user.click(tabs()[1]);
+    await user.click(tabs()[1] as HTMLElement);
     expect(tabs()[1]).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByTestId('below-stub')).toBeNull();
     expect(screen.queryByRole('button', { name: /노트 열기$/ })).toBeNull();
