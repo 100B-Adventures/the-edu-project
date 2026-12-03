@@ -7,6 +7,7 @@ const item = z.object({
   reflectDate: z.string(),
   content: z.string().nullable(),
   mood: mood.nullable(),
+  aiSummary: z.string().nullish(),
 });
 
 const today = z.object({

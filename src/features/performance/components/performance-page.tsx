@@ -16,6 +16,7 @@ import { PRIVATE } from '@/shared/constants';
 import { type PeriodId, PeriodTabs } from './period-tabs';
 import { RetroSection } from './retro-section';
 import { StatGrid } from './stat-grid';
+import { WeekGroups } from './week-groups';
 import { WeeklyPagesChart } from './weekly-pages-chart';
 
 const isFirstDay = (block: {
@@ -41,6 +42,7 @@ export const PerformancePage = () => {
   const policyQuery = useAppPolicyQuery();
   const retroQuery = useWeeklyRetrospectQuery();
   const block = periodsQuery.data?.[period];
+  const program = periodsQuery.data?.program;
   const retro = retroQuery.data;
   const retroTitle = retro
     ? `이번 주 회고 · ${monthDayLabel(retro.weekOf)} ~ ${monthDayLabel(retro.weekEnd)}`
@@ -58,6 +60,18 @@ export const PerformancePage = () => {
           onChange={setPeriod}
         />
       </div>
+      {program && (
+        <p
+          data-testid="perf-subtitle"
+          className="font-body1-normal text-gray-10"
+        >
+          오독공 {program.totalDays}일 · {program.dayNo}일째 ·{' '}
+          {monthDayLabel(program.startedOn)
+            .replace('월 ', '/')
+            .replace('일', '')}{' '}
+          시작
+        </p>
+      )}
       <ScreenState
         status={
           periodsQuery.isError
@@ -78,6 +92,7 @@ export const PerformancePage = () => {
             <StatGrid
               block={block}
               period={period}
+              level={periodsQuery.data?.level}
               expSub={
                 policyQuery.data
                   ? `풀이 고치기 +${policyQuery.data.scoreTable.solutionReviseExp} EXP`
@@ -89,11 +104,13 @@ export const PerformancePage = () => {
                 {CHART_TITLE[period]}
               </h2>
               <WeeklyPagesChart
-                weeks={periodsQuery.data?.weeklyPages ?? []}
+                weeks={periodsQuery.data?.weeklyKinds ?? []}
                 period={period}
-                pages={block.pagesWritten}
-                revisions={block.revisions}
-                reviews={block.reviews}
+                total={{
+                  pages: block.pagesWritten,
+                  blankSolves: block.blankSolves,
+                  reviews: block.reviews,
+                }}
               />
             </section>
           </>
@@ -106,9 +123,11 @@ export const PerformancePage = () => {
           reflectDate: item.reflectDate,
           mood: item.mood,
           text: item.content,
+          aiSummary: item.aiSummary,
         }))}
         summary={retro?.aiSummary ?? null}
       />
+      <WeekGroups weeks={periodsQuery.data?.weeklyKinds ?? []} />
       <Link
         href={PRIVATE.LEARNING.KEYWORD_MAP}
         className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center"

@@ -2,34 +2,52 @@ import { monthDayLabel } from '@/features/app-shell/model/format';
 
 import type { PeriodId } from './period-tabs';
 
-type WeekBar = { weekStart: string; pages: number };
+export type WeekKind = {
+  weekStart: string;
+  pages: number;
+  blankSolves: number;
+  reviews: number;
+};
+type Kinds = Pick<WeekKind, 'pages' | 'blankSolves' | 'reviews'>;
 
 const OVERFLOW_WEEKS = 8;
 const SCALE_MIN = 40;
+const SEGMENTS = [
+  { key: 'pages', label: '개념노트', color: 'bg-orange-9' },
+  { key: 'blankSolves', label: '풀이', color: 'bg-orange-5' },
+  { key: 'reviews', label: '회독', color: 'bg-gray-6' },
+] as const;
+const sumOf = (k: Kinds) => k.pages + k.blankSolves + k.reviews;
 
 const Bar = ({
   label,
-  pages,
+  kinds,
   scale,
   current,
 }: {
   label: string;
-  pages: number;
+  kinds: Kinds;
   scale: number;
   current: boolean;
 }) => (
-  <div className="gap-inline-gap-xs flex h-full shrink-0 grow-0 basis-14 flex-col items-center justify-end">
+  <div
+    data-testid="perf-bar"
+    className="gap-inline-gap-xs flex h-full shrink-0 grow-0 basis-14 flex-col items-center justify-end"
+  >
     <div
       className="flex w-9 flex-col-reverse overflow-hidden rounded-t-lg rounded-b-sm"
-      style={{ height: `${(pages / scale) * 100}%` }}
+      style={{ height: `${(sumOf(kinds) / scale) * 100}%` }}
     >
-      <i
-        className="bg-orange-9 block"
-        style={{ flex: Math.max(pages, 0) }}
-      />
+      {SEGMENTS.map((segment) => (
+        <i
+          key={segment.key}
+          className={`${segment.color} block`}
+          style={{ flex: kinds[segment.key] }}
+        />
+      ))}
     </div>
     <b className="font-caption-heading text-text-main numeric-tabular">
-      {pages}
+      {sumOf(kinds)}
     </b>
     <span
       className={
@@ -44,25 +62,20 @@ const Bar = ({
 );
 
 /**
- * 시안 perf.html:83-86 `.wk2`·`.sbw`·`.sb` — 주별 쌓기 막대. 값은 주마다 쓴 쪽 하나뿐이라 한 종류만 쌓는다.
- * 쉬어 간 주는 낮은 막대일 뿐이고 경고 표시가 없다(AC-47k). 8주를 넘으면 가로로 넘겨 보고 알약을 단다(:86).
- * 월간·전체는 시안 규칙대로 막대 한 개·합계 칸(:87)으로 바꾼다.
+ * 시안 perf.html:83-87 `.wk2`·`.sbw`·`.sb`·`.lg3`·`.tot` — 주별 종류별 쌓기 막대(개념노트 → 백지 풀이 → 회독, 아래에서 위).
+ * 값은 unit_note_page·blank_retry_session·wrong_answer_review 의 주별 집계다. 8주를 넘으면 가로로 넘겨 보고 알약을 단다(:86).
+ * 월간은 이번 달 막대 한 개, 전체는 합계 세 칸(:87).
  */
 export const WeeklyPagesChart = ({
   weeks,
   period,
-  pages,
-  revisions,
-  reviews,
+  total,
 }: {
-  weeks: WeekBar[];
+  weeks: WeekKind[];
   period: PeriodId;
-  pages: number;
-  revisions: number;
-  reviews: number;
+  total: Kinds;
 }) => {
-  const max = Math.max(...weeks.map((week) => week.pages), 1);
-  const scale = Math.max(SCALE_MIN, max);
+  const scale = Math.max(SCALE_MIN, ...weeks.map(sumOf));
   const over = weeks.length > OVERFLOW_WEEKS;
   return (
     <figure
@@ -92,7 +105,7 @@ export const WeeklyPagesChart = ({
             <Bar
               key={week.weekStart}
               label={monthDayLabel(week.weekStart)}
-              pages={week.pages}
+              kinds={week}
               scale={scale}
               current={index === weeks.length - 1}
             />
@@ -103,26 +116,25 @@ export const WeeklyPagesChart = ({
         <div className="flex h-55 items-end">
           <Bar
             label="이번 달"
-            pages={pages}
-            scale={Math.max(SCALE_MIN, pages)}
+            kinds={total}
+            scale={Math.max(SCALE_MIN, sumOf(total))}
             current
           />
         </div>
       )}
       {period === 'total' && (
         <div className="gap-grid-gap shell:grid-cols-3 grid grid-cols-1">
-          {[
-            ['쓴 쪽', pages],
-            ['고친 횟수', revisions],
-            ['회독', reviews],
-          ].map(([label, value]) => (
+          {SEGMENTS.map((segment) => (
             <div
-              key={label}
+              key={segment.key}
               className="border-line-line1 rounded-card p-card-pad border"
             >
-              <span className="font-body2-heading text-gray-9">{label}</span>
+              <span className="font-body2-heading text-gray-9 gap-inline-gap-xs flex items-center">
+                <i className={`${segment.color} size-2.5 rounded-sm`} />
+                {segment.label}
+              </span>
               <b className="font-headline2-heading text-text-main numeric-tabular block">
-                {value}
+                {total[segment.key]}
               </b>
             </div>
           ))}
@@ -134,9 +146,15 @@ export const WeeklyPagesChart = ({
         </span>
       )}
       <div className="gap-content-gap font-caption-normal text-gray-9 mt-2.5 flex">
-        <span className="gap-inline-gap-xs flex items-center">
-          <i className="bg-orange-9 size-2.5 rounded-sm" />쓴 쪽
-        </span>
+        {SEGMENTS.map((segment) => (
+          <span
+            key={segment.key}
+            className="gap-inline-gap-xs flex items-center"
+          >
+            <i className={`${segment.color} size-2.5 rounded-sm`} />
+            {segment.label}
+          </span>
+        ))}
       </div>
     </figure>
   );

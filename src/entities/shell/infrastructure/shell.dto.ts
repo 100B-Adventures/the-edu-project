@@ -21,6 +21,7 @@ const periodBlock = z.object({
   revisions: z.number().int(),
   reviews: z.number().int(),
   exp: z.number().int(),
+  blankSolves: z.number().int().default(0),
 });
 const periods = z.object({
   week: periodBlock,
@@ -28,6 +29,32 @@ const periods = z.object({
   total: periodBlock,
   weeklyPages: z.array(z.object({ weekStart: z.string(), pages: z.number() })),
   activeExpScope: z.string(),
+  weeklyKinds: z
+    .array(
+      z.object({
+        weekStart: z.string(),
+        pages: z.number(),
+        blankSolves: z.number(),
+        reviews: z.number(),
+        reflectionLine: z.string().nullish(),
+      })
+    )
+    .default([]),
+  level: z
+    .object({
+      level: z.number(),
+      exp: z.number(),
+      expToNextLevel: z.number(),
+      progressPercent: z.number(),
+    })
+    .nullish(),
+  program: z
+    .object({
+      startedOn: z.string(),
+      dayNo: z.number(),
+      totalDays: z.number(),
+    })
+    .nullish(),
 });
 
 const officeSummary = z.object({

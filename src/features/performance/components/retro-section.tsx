@@ -14,6 +14,7 @@ export type RetroRow = {
   reflectDate: string;
   mood: Mood | null;
   text: string | null;
+  aiSummary?: string | null;
 };
 
 const MOOD_LABEL: Record<Mood, string> = {
@@ -47,6 +48,15 @@ const RetroCard = ({ row }: { row: RetroRow }) => (
     <div className="p-card-pad">
       {row.text && (
         <p className="font-body1-heading text-text-main">{row.text}</p>
+      )}
+      {row.aiSummary && (
+        <p
+          data-testid="perf-retro-ai"
+          className="bg-orange-1 rounded-row font-body2-normal text-text-main mt-2 px-3 py-2"
+        >
+          <b className="font-caption-heading text-orange-9 mr-2">AI</b>
+          {row.aiSummary}
+        </p>
       )}
     </div>
   </li>
