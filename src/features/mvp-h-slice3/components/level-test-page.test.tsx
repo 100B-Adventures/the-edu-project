@@ -1,5 +1,5 @@
 import { renderWithProviders } from '@/tests/utils';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { LevelTestPage } from './level-test-page';
@@ -317,7 +317,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     ).toBeVisible();
   });
 
-  test('T-LT-REPORT DONE 응답의 실제 점수, 게이지, 문항 평가와 풀이 습관을 보여 준다', async () => {
+  test('T-LT-REPORT 승인 시안의 제목, 3칸 요약, 습관 4칸, 레이더와 풀이 영역을 보여 준다', async () => {
     mocks.submitLevel.mockResolvedValue({
       testId: 7,
       resultCode: 'GRADED',
@@ -352,13 +352,30 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     fireEvent.click(screen.getByRole('button', { name: '답안 접수하기' }));
 
     expect(await screen.findByText('20점')).toBeVisible();
+    expect(screen.getByText('AI 평가 결과 · 오독공 58일')).toBeVisible();
+    expect(
+      screen.getByRole('heading', {
+        name: 'AI 평가가 끝났어요, 선생님과 다음 목표를 정해요',
+      })
+    ).toBeVisible();
+    expect(screen.getByText('지금 예상 등급')).toBeVisible();
+    expect(screen.getByText('58일 목표')).toBeVisible();
+    expect(screen.getByText('AI 신뢰도')).toBeVisible();
     expect(screen.getByText('4가지 풀이 습관 진단')).toBeVisible();
+    const habitCards = screen.getAllByTestId('level-result-habit-card');
+    expect(habitCards).toHaveLength(4);
+    expect(
+      habitCards.map(
+        (card) => within(card).getByRole('heading', { level: 3 }).textContent
+      )
+    ).toEqual(['개념 설명', '풀이 끝까지', '조건해석', '노트 습관']);
+    expect(screen.getByTestId('level-result-radar')).toBeVisible();
     expect(screen.getByText('AI가 본 내 풀이')).toBeVisible();
-    expect(screen.getAllByText('LEVEL-3')).toHaveLength(2);
     expect(screen.getByText('확률 풀이를 다시 확인해요.')).toBeVisible();
     expect(
       screen.getByText('식을 먼저 적고 계산을 이어 가는 습관이 보여요.')
     ).toBeVisible();
+    expect(screen.getByTestId('level-result-handwriting-empty')).toBeVisible();
     expect(
       screen.getByText('AI 보조 분석이며 선생님 확인 전 참고 자료예요.')
     ).toBeVisible();

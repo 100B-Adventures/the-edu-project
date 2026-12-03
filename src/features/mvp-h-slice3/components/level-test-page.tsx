@@ -16,7 +16,10 @@ import { deriveLevelStep } from '../model/level-steps';
 import type { LevelAnswerDraft } from '../model/types';
 import { LevelIntro, LevelIntroHeading } from './level-intro';
 import { LevelProblemCard } from './level-problem-card';
-import { LevelResultReport } from './level-result-report';
+import {
+  LevelResultHeading,
+  LevelResultReport,
+} from './level-result-report';
 import { LevelFrame } from './level-step-rail';
 import { Slice3Status } from './slice3-layout';
 
@@ -184,27 +187,30 @@ export const LevelTestPage = () => {
     const waiting =
       flow.result.status === 'WAITING_TEACHER' ||
       flow.result.status === 'FAILED';
+    const resultReport =
+      !waiting && flow.result.status === 'DONE' ? flow.result.report : null;
     return (
       <LevelFrame
         step={step}
-        eyebrow="레벨 테스트 결과"
+        eyebrow={
+          resultReport ? 'AI 평가 결과 · 오독공 58일' : '레벨 테스트 결과'
+        }
         title={
           waiting
             ? '선생님이 답안을 직접 확인하고 있어요'
             : '진단 결과가 준비됐어요'
         }
-        description={flow.result.disclaimer}
+        description={resultReport?.styleComment ?? flow.result.disclaimer}
+        heading={resultReport ? <LevelResultHeading /> : undefined}
       >
-        <Slice3Status
-          title={flow.result.summary}
-          description={
-            waiting
-              ? '제출한 답안은 저장됐어요. 다시 풀지 않아도 됩니다.'
-              : '확정 등급이 아니라 다음 학습 방향을 정하기 위한 참고 결과예요.'
-          }
-        />
-        {!waiting && flow.result.status === 'DONE' && flow.result.report ? (
-          <LevelResultReport report={flow.result.report} />
+        {waiting ? (
+          <Slice3Status
+            title={flow.result.summary}
+            description="제출한 답안은 저장됐어요. 다시 풀지 않아도 됩니다."
+          />
+        ) : null}
+        {resultReport ? (
+          <LevelResultReport report={resultReport} />
         ) : !waiting && flow.result.status === 'DONE' ? (
           <Slice3Status
             title="상세 결과를 불러오지 못했어요"
