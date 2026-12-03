@@ -1,5 +1,9 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+
+import Link from 'next/link';
+
 import {
   ConceptNoteCommentContainer,
   useConceptNoteComment,
@@ -10,7 +14,7 @@ import { Button } from '@/shared/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
 
 /** 그 쪽의 가장 새 판 id. 쓰기에서 저장한 판이 AI 코멘트의 대상이다(LatestVersion 과 같은 쿼리). */
-const useLatestVersionId = (pageId: number, enabled = true) => {
+export const useLatestVersionId = (pageId: number, enabled = true) => {
   const versions = useQuery({
     queryKey: ['unit-note', 'page-versions', pageId],
     queryFn: () => collaborationApi.versions(pageId),
@@ -45,21 +49,51 @@ export const useAiCommentCount = (
 export const NoteAiComment = ({
   pageId,
   nodeId,
+  openSignal = 0,
 }: {
   pageId: number;
   nodeId: number;
+  /** 종이 위 AI 표식을 누를 때마다 오른다: 카드를 펼치고 그 자리로 내려간다. */
+  openSignal?: number;
 }) => {
   const versionId = useLatestVersionId(pageId);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (openSignal === 0) return;
+    const frame = requestAnimationFrame(() =>
+      ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [openSignal]);
   if (versionId === null) return null;
   const waiting = isAiWaiting([`page:${pageId}`, `node:${nodeId}`]);
   return (
-    <div data-testid="note-ai-comment">
+    <div
+      ref={ref}
+      data-testid="note-ai-comment"
+    >
       <ConceptNoteCommentContainer
         pageId={pageId}
         versionId={versionId}
         waiting={waiting}
+        openSignal={openSignal}
       />
     </div>
+  );
+};
+
+/** 저장한 가장 새 판의 개념 후보 확인(keyword-map). 쓰기 화면에 있던 링크를 노트 보기로 옮겼다. */
+export const NoteKeywordMapLink = ({ pageId }: { pageId: number }) => {
+  const versionId = useLatestVersionId(pageId);
+  if (versionId === null) return null;
+  return (
+    <Link
+      data-testid="note-keyword-map-link"
+      href={`/learning/keyword-map?pageId=${pageId}&versionId=${versionId}`}
+      className="text-orange-8 min-h-touch-min flex w-fit items-center text-sm font-bold underline"
+    >
+      이 판의 개념 후보 확인
+    </Link>
   );
 };
 
@@ -70,9 +104,11 @@ export const NoteAiComment = ({
 export const NoteAiMarker = ({
   pageId,
   nodeId,
+  onOpen,
 }: {
   pageId: number;
   nodeId: number;
+  onOpen: () => void;
 }) => {
   const ready = useAiCommentCount(pageId, true, nodeId) > 0;
   const waiting = isAiWaiting([`page:${pageId}`, `node:${nodeId}`]);
@@ -83,11 +119,7 @@ export const NoteAiMarker = ({
       variant="unstyled"
       data-testid="note-ai-marker"
       aria-label={ready ? 'AI 코멘트 보기' : 'AI 코멘트 생성 중'}
-      onClick={() =>
-        document
-          .querySelector('[data-testid="note-ai-comment"]')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      }
+      onClick={onOpen}
       className="bg-orange-9 rounded-pill font-label-heading min-h-touch-min min-w-touch-min absolute top-3 right-3 z-10 px-3 text-white"
     >
       {ready ? 'AI' : 'AI…'}
