@@ -62,7 +62,7 @@ describe('대조표 #145·#146 선생님 학생 상세 피드백 (TS2~TS5)', () 
       attachments: [{ type: 'NOTE_PAGE', id: '11' }],
     });
     fireEvent.click(
-      screen.getByRole('button', { name: '붙임 빼기 도함수 정의' })
+      screen.getByRole('button', { name: '붙인 것 빼기 도함수 정의' })
     );
     expect(onRemove).toHaveBeenCalled();
   });

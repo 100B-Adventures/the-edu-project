@@ -123,7 +123,7 @@ export const QuickMessage = ({
                   <Button
                     variant="unstyled"
                     type="button"
-                    aria-label={`붙임 빼기 ${attachment.label}`}
+                    aria-label={`붙인 것 빼기 ${attachment.label}`}
                     className="min-h-touch-min min-w-touch-min"
                     onClick={() => onRemoveAttachment?.(attachment)}
                   >

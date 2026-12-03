@@ -278,15 +278,19 @@ export const NoteUpdateCard = ({
   );
 };
 
+/** 시안 t-student.html:125-128 소량 상태: 최근 노트 4장(한 줄). */
+const NOTE_CARD_MAX = 4;
+
 export const RecentNotes = ({
   studentId,
   notes,
   attached,
+  onToggle,
 }: {
   studentId: number;
   notes: StudentOverview['recentNotes'];
   attached: Attachment[];
-  /** 시안은 카드를 누르면 피드백에 붙지만, 지금은 카드를 노트 뷰어 링크로 쓴다(시안 변경 요청 대기). */
+  /** 카드 본문은 그 노트로 이동하고, '피드백에 붙이기' 버튼이 입력 막대에 붙인다(시안 v3.25.3 패치). */
   onToggle?: (attachment: Attachment) => void;
 }) => {
   if (notes.length === 0) return null;
@@ -296,7 +300,7 @@ export const RecentNotes = ({
       aria-label="최근 노트"
       className="tstu-nts"
     >
-      <CardTitle hint="카드를 누르면 핀 꽂기">최근 노트</CardTitle>
+      <CardTitle hint="누르면 핀 꽂기 · 피드백에 붙이기">최근 노트</CardTitle>
       {first && (
         <Link
           href={`/dashboard/teacher/students/${studentId}/notes/${first.nodeId}`}
@@ -307,7 +311,7 @@ export const RecentNotes = ({
         </Link>
       )}
       <ul className="tstu-notes">
-        {notes.map((note) => {
+        {notes.slice(0, NOTE_CARD_MAX).map((note) => {
           const attachment: Attachment = {
             type: 'NOTE_PAGE',
             id: String(note.noteId),
@@ -350,6 +354,22 @@ export const RecentNotes = ({
                   </small>
                 </span>
               </Link>
+              <Button
+                variant="unstyled"
+                type="button"
+                aria-pressed={on}
+                aria-label={`피드백에 붙이기 ${note.title}`}
+                data-testid="recent-note-attach"
+                onClick={() => onToggle?.(attachment)}
+                className={cn(
+                  'tstu-note-attach font-caption-heading rounded-button min-h-touch-min min-w-touch-min absolute top-2 left-2 z-10 border px-2',
+                  on
+                    ? 'border-orange-9 bg-orange-9 text-white'
+                    : 'border-line-line1 text-text-main bg-white'
+                )}
+              >
+                {on ? '붙임' : '붙이기'}
+              </Button>
             </li>
           );
         })}
