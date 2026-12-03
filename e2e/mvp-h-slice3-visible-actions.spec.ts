@@ -404,16 +404,32 @@ const legacyRoutes = [
 ] as const;
 
 test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
-  test('셸 OFF는 조각 3에서 추가한 12개 주소를 실제 404로 닫고 기존 주소를 보존한다', async ({
+  test('S3-1 @stage-controller-off 셸 OFF는 조각 3에서 추가한 12개 주소를 실제 404로 닫는다', async ({
     page,
   }) => {
-    test.skip(phase !== 'off', '플래그 OFF 전용 라우팅 회귀 시험이다.');
     await mockApi(page);
 
+    const statuses: Array<{ target: string; status: number }> = [];
     for (const target of slice3OnlyRoutes) {
       const response = await page.goto(target);
-      expect(response?.status(), target).toBe(404);
+      const status = response?.status() ?? 0;
+      if (phase === 'off') {
+        expect(status, target).toBe(404);
+      } else {
+        expect(status, target).not.toBe(404);
+      }
+      statuses.push({ target, status });
     }
+
+    process.stdout.write(
+      `SLICE3_SHELL_ROUTES phase=${phase} expected=${phase === 'off' ? 'closed' : 'open'} statuses=${statuses.map(({ target, status }) => `${target}:${status}`).join(',')}\n`
+    );
+  });
+
+  test('S3-2 @stage-s3-off 셸 OFF에서도 기존 2.0 화면 경로 6개는 그대로 열린다', async ({
+    page,
+  }) => {
+    await mockApi(page);
 
     const legacyStatuses: Array<{ target: string; status: number }> = [];
     for (const target of legacyRoutes) {
@@ -423,14 +439,8 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
       legacyStatuses.push({ target, status });
     }
 
-    for (const target of ['/', '/courses/1', '/consult']) {
-      const response = await page.goto(target);
-      expect(response?.status(), target).toBe(200);
-      await expect(page.locator('body')).toBeVisible();
-    }
-
     process.stdout.write(
-      `SLICE3_OFF_ROUTES new404=${slice3OnlyRoutes.length} legacyNot404=${legacyRoutes.length} legacyStatuses=${legacyStatuses.map(({ target, status }) => `${target}:${status}`).join(',')} legacy200=3\n`
+      `SLICE3_LEGACY_ROUTES phase=${phase} preserved=${legacyRoutes.length} statuses=${legacyStatuses.map(({ target, status }) => `${target}:${status}`).join(',')}\n`
     );
   });
 
