@@ -93,7 +93,7 @@ export const NotesPage = () => {
 
   return (
     <div
-      className="px-section-gap py-section-gap shell:gap-4.5 mx-auto flex w-full max-w-280 flex-col gap-3.5"
+      className="shell:gap-4.5 shell:px-odok-page-x shell:pt-6 shell:pb-18 mx-auto flex w-full max-w-310 flex-col gap-3.5 px-4 pt-4 pb-24"
       data-testid="notes-page"
     >
       <div className="flex items-center gap-2.5">
