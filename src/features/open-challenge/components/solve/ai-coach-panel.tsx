@@ -945,30 +945,36 @@ export const AiCoachPanel = ({
           {/* 빠른 동작 칩. 개념/힌트는 권장(쉽게), 정답 해설은 차감 명시(신중) */}
           <div className="flex flex-col gap-2 px-4 pb-2">
             <div className="flex flex-wrap gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outlined"
+                size="chip"
                 onClick={() => sendMessage(HINT_ONE_PROMPT, 'hint')}
                 disabled={!hasLoadedSettings || isSending}
-                className="border-line-line1 font-label-heading hover:bg-gray-1 min-h-11 cursor-pointer rounded-full border bg-white px-3 disabled:cursor-not-allowed disabled:opacity-40"
+                className="min-h-11"
               >
                 힌트 하나만
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="outlined"
+                size="chip"
                 onClick={() => sendMessage(WRONG_PART_PROMPT, 'chat')}
                 disabled={!hasLoadedSettings || isSending}
-                className="border-line-line1 font-label-heading hover:bg-gray-1 min-h-11 cursor-pointer rounded-full border bg-white px-3 disabled:cursor-not-allowed disabled:opacity-40"
+                className="min-h-11"
               >
                 내 풀이 어디가 틀렸나요?
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="outlined"
+                size="chip"
                 onClick={() => sendMessage(SIMILAR_NOTE_PROMPT, 'chat')}
                 disabled={!hasLoadedSettings || isSending}
-                className="border-line-line1 font-label-heading hover:bg-gray-1 min-h-11 cursor-pointer rounded-full border bg-white px-3 disabled:cursor-not-allowed disabled:opacity-40"
+                className="min-h-11"
               >
                 비슷한 개념노트 찾아줘
-              </button>
+              </Button>
             </div>
             <button
               type="button"
