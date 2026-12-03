@@ -25,7 +25,7 @@ const SelectTrigger = ({
   return (
     <SelectPrimitives.Trigger
       className={cn(
-        'border-line-line3 bg-gray-scale-white rounded-button relative flex h-9 items-center justify-between border pr-11 pl-3 text-start text-sm outline-hidden',
+        'border-line-line3 bg-gray-scale-white rounded-button shell:h-9 relative flex h-11 items-center justify-between border pr-11 pl-3 text-start text-sm outline-hidden',
         'min-w-27.5',
         'mock-placeholder:text-text-sub2',
         '[&>span]:min-w-0',
@@ -94,7 +94,7 @@ const SelectOption = ({ className, children, ...props }: SelectOptionProps) => {
   return (
     <SelectPrimitives.Item
       className={cn(
-        'relative flex h-8 cursor-pointer items-center justify-center px-3 outline-hidden select-none',
+        'shell:h-8 relative flex h-11 cursor-pointer items-center justify-center px-3 outline-hidden select-none',
         'focus:bg-gray-scale-gray-5',
         'mock-[state=checked]:text-key-color-primary',
         'mock-disabled:pointer-events-none',

@@ -34,9 +34,9 @@ const LIMIT_OPTIONS: Array<{ value: StudyNoteLimit; label: string }> = [
 
 const SELECT_STYLES = {
   trigger:
-    'border-line-line2 h-9 rounded-button pr-8 pl-2 text-sm min-w-27.5 text-[var(--color-text-sub2)] whitespace-nowrap mock-[state=open]:border-line-line3 focus:ring-0 focus:outline-none px-3 font-label-normal',
+    'border-line-line2 h-11 shell:h-9 rounded-button pr-8 pl-2 text-sm min-w-27.5 text-[var(--color-text-sub2)] whitespace-nowrap mock-[state=open]:border-line-line3 focus:ring-0 focus:outline-none px-3 font-label-normal',
   option:
-    'flex h-8 border-b-0 text-center w-full font-body2-normal justify-center items-center',
+    'flex h-11 shell:h-8 border-b-0 text-center w-full font-body2-normal justify-center items-center',
 };
 
 export const StudyNoteSearchFilterBar = ({

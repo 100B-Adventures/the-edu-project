@@ -140,32 +140,51 @@ export const MemberStrip = ({
               아직 학생이 없어요
             </li>
           )}
-          {students.map((student) => (
-            <li
-              key={student.id}
-              data-testid="member-strip-student"
-              className="gap-content-gap flex min-w-18 flex-none flex-col items-center text-center"
-            >
-              <Avatar
-                name={student.name}
-                src={student.avatarSrc}
-              />
-              <b className="font-caption-heading text-text-main">
-                {student.name}
-              </b>
-              {memberStatusLabel(student) && (
-                <small
-                  data-testid="member-strip-status"
-                  className={cn(
-                    'font-caption-normal',
-                    student.submittedToday ? 'text-green-700' : 'text-gray-9'
-                  )}
-                >
-                  {memberStatusLabel(student)}
-                </small>
-              )}
-            </li>
-          ))}
+          {students.map((student) => {
+            const body = (
+              <>
+                <Avatar
+                  name={student.name}
+                  src={student.avatarSrc}
+                />
+                <b className="font-caption-heading text-text-main">
+                  {student.name}
+                </b>
+                {memberStatusLabel(student, role) && (
+                  <small
+                    data-testid="member-strip-status"
+                    className={cn(
+                      'font-caption-normal',
+                      student.submittedToday ? 'text-green-700' : 'text-gray-9'
+                    )}
+                  >
+                    {memberStatusLabel(student, role)}
+                  </small>
+                )}
+              </>
+            );
+            const cls =
+              'gap-content-gap flex min-w-18 flex-none flex-col items-center text-center';
+            return (
+              <li
+                key={student.id}
+                data-testid="member-strip-student"
+                className={role === 'teacher' ? 'flex-none' : cls}
+              >
+                {role === 'teacher' ? (
+                  <Link
+                    href={`/dashboard/teacher/students/${student.id}`}
+                    data-testid="member-strip-student-link"
+                    className={cn(cls, 'min-h-touch-min')}
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  body
+                )}
+              </li>
+            );
+          })}
           {hidden > 0 && (
             <li className="min-w-18 flex-none">
               <Link

@@ -359,7 +359,11 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     const labels = screen
       .getAllByTestId('member-strip-status')
       .map((e) => e.textContent);
-    expect(labels).toEqual(['22일차 냄', '오늘 냄', '아직']);
+    expect(labels).toEqual(['22일차 냄', '오늘 냄', '아직 · 알림']);
+    const links = screen.getAllByTestId('member-strip-student-link');
+    expect(links[0]?.getAttribute('href')).toMatch(
+      /^\/dashboard\/teacher\/students\/\d+$/
+    );
     first.unmount();
     mocks.members.mockReturnValue(membersOf(['민서']));
     renderFrame('student');

@@ -1,19 +1,12 @@
 'use client';
 
-import QuestionListWrapper from './qna-list-wrapper';
+import { TeacherQnaCards } from './teacher-qna-cards';
 
 type Props = {
   studyRoomId: number;
 };
 
+/** 교무실 질문 탭(선생님): 시안 t-room.html 질문 카드. 오른쪽 칸·탭은 OfficeFrame 이 그린다. */
 export default function TeacherQuestionSession({ studyRoomId }: Props) {
-  return (
-    <div className="">
-      <p className="font-headline1-heading mb-9 whitespace-pre-wrap">
-        {'학생들이 피드백을 기다리고 있어요.\n답변을 남겨주세요!'}
-      </p>
-      {/* TODO: 질문 목록 API 연동*/}
-      <QuestionListWrapper studyRoomId={studyRoomId} />
-    </div>
-  );
+  return <TeacherQnaCards studyRoomId={studyRoomId} />;
 }

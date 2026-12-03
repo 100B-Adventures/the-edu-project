@@ -18,10 +18,13 @@ export const hiddenStudentCount = (total: number, shown: number) =>
 
 /** 학생 칸 아래 글(시안 t-room.html:109). 값이 없으면(학생 화면) 줄을 그리지 않는다. */
 export const memberStatusLabel = (
-  member: Pick<StudyNoteMember, 'submittedToday' | 'programDayNo'>
+  member: Pick<StudyNoteMember, 'submittedToday' | 'programDayNo'>,
+  role: 'teacher' | 'student' = 'student'
 ): string | null => {
   if (member.submittedToday == null) return null;
-  if (!member.submittedToday) return '아직';
+  // 시안 t-room.html:112 선생님 칸은 아직 안 낸 학생에 "아직 · 알림"(칸 전체가 학생 상세로 가는 링크, 별도 동작 없음).
+  if (!member.submittedToday)
+    return role === 'teacher' ? '아직 · 알림' : '아직';
   return member.programDayNo ? `${member.programDayNo}일차 냄` : '오늘 냄';
 };
 
