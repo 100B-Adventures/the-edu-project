@@ -1,10 +1,8 @@
 import { OdokgongHome } from '@/features/home/components/odokgong-home/odokgong-home';
 import { TeacherVideoStrip } from '@/features/home/components/odokgong-home/teacher-video-strip';
 import { TEACHER_VIDEOS } from '@/features/home/content/odokgong-home';
-import {
-  CheckoutPage,
-  PayDonePage,
-} from '@/features/mvp-h-slice3/components/checkout-pages';
+import { CheckoutPage } from '@/features/mvp-h-slice3/components/checkout-pages';
+import { PayDonePage } from '@/features/mvp-h-slice3/components/pay-done-page';
 import { EbookLibraryPage } from '@/features/mvp-h-slice3/components/library-program-pages';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { render, screen, waitFor } from '@testing-library/react';

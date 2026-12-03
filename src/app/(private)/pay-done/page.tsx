@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 
 import { notFound } from 'next/navigation';
 
-import { PayDonePage } from '@/features/mvp-h-slice3/components/checkout-pages';
+import { PayDonePage } from '@/features/mvp-h-slice3/components/pay-done-page';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 
 export default function PayDoneRoute() {

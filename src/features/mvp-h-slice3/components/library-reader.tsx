@@ -1,0 +1,149 @@
+'use client';
+
+import { useCallback, useState } from 'react';
+
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { OdokImage } from '@/shared/assets/odok-image';
+import { Button } from '@/shared/components/ui/button';
+import { cn } from '@/shared/lib';
+
+import { slice3Repository } from '../api/slice3.repository';
+import { useSlice3Resource } from '../hooks/use-slice3-resource';
+import type { Ebook } from '../model/types';
+import { SanitizedChapterBody } from './chapter-body';
+
+/** 시안 library.html `.rd`: 장 이름 + 큰 제목 + 본문 + 이전·다음. 본문은 서버 장 API 값 그대로. */
+const ChapterReader = ({
+  ebookId,
+  chapterNo,
+  chapterCount,
+  onMove,
+}: {
+  ebookId: number;
+  chapterNo: number;
+  chapterCount: number;
+  onMove: (next: number) => void;
+}) => {
+  const load = useCallback(
+    () => slice3Repository.chapter(ebookId, chapterNo),
+    [ebookId, chapterNo]
+  );
+  const resource = useSlice3Resource(load);
+  return (
+    <article
+      data-testid="library-reader"
+      className="max-w-odok-reader min-w-0"
+    >
+      <div className="font-body2-heading text-orange-9">{chapterNo}장</div>
+      {resource.loading ? (
+        <p className="text-gray-9 font-bold">본문을 불러오는 중이에요</p>
+      ) : resource.error || !resource.data ? (
+        <div className="gap-block-gap flex flex-col items-start">
+          <p className="text-text-main font-bold">이 장을 열 수 없어요</p>
+          <Button
+            variant="secondary"
+            onClick={resource.reload}
+          >
+            다시 불러오기
+          </Button>
+        </div>
+      ) : (
+        <>
+          <h1 className="text-odok-reader-title max-shell:text-odok-reader-title-mobile text-text-main my-content-gap font-black tracking-tight">
+            {resource.data.title}
+          </h1>
+          <SanitizedChapterBody bodyHtml={resource.data.bodyHtml} />
+        </>
+      )}
+      <nav
+        aria-label="장 이동"
+        className="border-line-line1 pt-card-pad mt-section-gap flex justify-between border-t"
+      >
+        {chapterNo > 1 ? (
+          <Button
+            variant="outlined"
+            onClick={() => onMove(chapterNo - 1)}
+          >
+            {chapterNo - 1}장 이전
+          </Button>
+        ) : (
+          <span />
+        )}
+        {chapterNo < chapterCount && (
+          <Button onClick={() => onMove(chapterNo + 1)}>
+            {chapterNo + 1}장 다음
+          </Button>
+        )}
+      </nav>
+    </article>
+  );
+};
+
+/** 시안 library.html 2열: 왼쪽 표지·목차 레일(≥1024 고정, 미만은 표지만) | 오른쪽 읽기 칸. */
+export const LibraryReader = ({ books }: { books: Ebook[] }) => {
+  const [bookIndex, setBookIndex] = useState(0);
+  const [chapterNo, setChapterNo] = useState(1);
+  const book = books[bookIndex] ?? books[0];
+  const chapters = Array.from({ length: book.chapterCount }, (_, i) => i + 1);
+  return (
+    <div className="shell:grid-cols-[var(--spacing-odok-library-rail)_minmax(0,1fr)] gap-odok-library-gap max-shell:gap-section-gap pt-odok-library-pad-top pb-odok-library-pad-bottom px-odok-page-x max-shell:px-section-gap mx-auto grid w-full max-w-odok-wide-page grid-cols-1 items-start">
+      <aside
+        data-testid="library-toc"
+        className="border-line-line1 rounded-odok-done-card p-card-pad shell:sticky shell:top-odok-library-toc-top min-w-0 border bg-white"
+      >
+        <div className="gap-block-gap flex items-center">
+          <OdokImage
+            src={ODOK_ASSETS.illust.ebookHero}
+            alt={`${book.title} 표지`}
+            data-testid="library-book-cover"
+            className="w-odok-library-cover aspect-[3/4] rounded-control-compact object-cover"
+          />
+          <b className="font-body2-heading text-text-main min-w-0">
+            {book.title}
+          </b>
+        </div>
+        {books.length > 1 && (
+          <div className="gap-content-gap mt-block-gap flex flex-wrap">
+            {books.map((b, i) => (
+              <Button
+                key={b.ebookId}
+                size="chip"
+                variant={i === bookIndex ? 'primary' : 'outlined'}
+                onClick={() => {
+                  setBookIndex(i);
+                  setChapterNo(1);
+                }}
+              >
+                {b.title}
+              </Button>
+            ))}
+          </div>
+        )}
+        <div className="max-shell:hidden mt-block-gap flex flex-col">
+          {chapters.map((no) => (
+            <button
+              key={no}
+              type="button"
+              aria-current={no === chapterNo ? 'true' : undefined}
+              onClick={() => setChapterNo(no)}
+              className={cn(
+                'min-h-touch-min rounded-row p-content-gap font-body2-heading flex w-full cursor-pointer items-center text-left',
+                no === chapterNo
+                  ? 'bg-orange-1 text-orange-10'
+                  : 'text-text-main'
+              )}
+            >
+              {no}장
+            </button>
+          ))}
+        </div>
+      </aside>
+      <ChapterReader
+        ebookId={book.ebookId}
+        chapterNo={chapterNo}
+        chapterCount={book.chapterCount}
+        onMove={setChapterNo}
+      />
+    </div>
+  );
+};

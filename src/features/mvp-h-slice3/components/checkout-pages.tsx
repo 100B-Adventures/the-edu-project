@@ -1,17 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Script from 'next/script';
 
 import { repository as courseRepository } from '@/entities/course';
 import type { CourseOrderCreateResult, CourseProduct } from '@/entities/course';
-import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
-import { OdokImage } from '@/shared/assets/odok-image';
-import { Button } from '@/shared/components/ui/button';
-import { Card } from '@/shared/components/ui/card';
 import { isAxiosError } from 'axios';
 
 import { slice3Repository } from '../api/slice3.repository';
@@ -203,142 +198,6 @@ export const CheckoutPage = () => {
           </>
         )}
       </section>
-    </Slice3Page>
-  );
-};
-
-/** 결제·결제 완료 카드의 상품 그림(시안 checkout.html·pay-done.html `.pd img`·`.rc img`, 96px 3:4). */
-const CheckoutProductThumb = ({ src, alt }: { src: string; alt: string }) => (
-  <OdokImage
-    src={src}
-    alt={alt}
-    data-testid="checkout-product-image"
-    className="rounded-card aspect-[3/4] w-24 shrink-0 object-cover"
-  />
-);
-
-export const PayDonePage = () => {
-  const params = useSearchParams();
-  const once = useRef(false);
-  const [status, setStatus] = useState<
-    'confirming' | 'activating' | 'done' | 'pending' | 'error'
-  >('confirming');
-  const type = params.get('type') === 'ebook' ? 'ebook' : 'program';
-
-  useEffect(() => {
-    if (once.current) return;
-    once.current = true;
-    const paymentKey = params.get('paymentKey') ?? '';
-    const orderKey = params.get('orderId') ?? '';
-    const amount = Number(params.get('amount'));
-    if (
-      !paymentKey ||
-      !orderKey ||
-      !Number.isSafeInteger(amount) ||
-      amount < 0
-    ) {
-      setStatus('error');
-      return;
-    }
-    let active = true;
-    const confirmAndWaitForAccess = async () => {
-      try {
-        await slice3Repository.confirmOrder(paymentKey, orderKey, amount);
-        if (!active) return;
-        setStatus('activating');
-        for (let attempt = 0; attempt < 5; attempt += 1) {
-          try {
-            if (type === 'ebook') await slice3Repository.library();
-            else await slice3Repository.program();
-            if (active) setStatus('done');
-            return;
-          } catch {
-            if (attempt < 4) {
-              await new Promise((resolve) => window.setTimeout(resolve, 2000));
-            }
-          }
-        }
-        if (active) setStatus('pending');
-      } catch {
-        if (active) setStatus('error');
-      }
-    };
-    void confirmAndWaitForAccess();
-    return () => {
-      active = false;
-    };
-  }, [params, type]);
-
-  return (
-    <Slice3Page
-      eyebrow="결제 결과"
-      title={
-        status === 'done'
-          ? '결제가 완료됐어요'
-          : status === 'pending'
-            ? '결제는 완료됐고 등록을 확인하고 있어요'
-            : status === 'error'
-              ? '결제 확인이 끝나지 않았어요'
-              : '결제 접수를 확인하고 있어요'
-      }
-      description="브라우저 결과만 믿지 않고 서버가 주문 번호와 금액을 다시 확인합니다."
-    >
-      {(status === 'confirming' || status === 'activating') && (
-        <Slice3Status
-          title={status === 'confirming' ? '접수 확인 중' : '사용 권한 확인 중'}
-          description="브라우저 결과가 아니라 서버 등록까지 확인하고 있어요. 최대 10초 걸릴 수 있어요."
-        />
-      )}
-      {status === 'pending' && (
-        <Slice3Status
-          title="결제는 중복되지 않아요"
-          description="다시 결제하지 마세요. 등록 확인이 늦어지고 있어 주문 내역을 먼저 확인해 주세요."
-        />
-      )}
-      {status === 'error' && (
-        <Slice3Status
-          title="승인 여부를 확인해 주세요"
-          description="다시 결제하지 말고 주문 내역을 먼저 확인해 주세요."
-        />
-      )}
-      {status === 'done' && (
-        <Card>
-          <Card.Header>
-            <CheckoutProductThumb
-              src={
-                type === 'ebook'
-                  ? ODOK_ASSETS.illust.ebookHero
-                  : ODOK_ASSETS.illust.studyRoom
-              }
-              alt={type === 'ebook' ? '전자책 표지' : '58일 프로그램'}
-            />
-            <div>
-              <Card.Title>
-                {type === 'ebook'
-                  ? '내 서재에서 바로 읽을 수 있어요'
-                  : '58일 사전 과제를 시작해 주세요'}
-              </Card.Title>
-              <Card.Description>
-                결제 승인과 수강 등록이 함께 확인됐어요.
-              </Card.Description>
-            </div>
-          </Card.Header>
-          <Card.Footer>
-            <Button
-              asChild
-              size="cta"
-            >
-              <Link
-                href={
-                  type === 'ebook' ? '/library' : '/dashboard/student/program'
-                }
-              >
-                {type === 'ebook' ? '내 서재 열기' : '58일 진행표 열기'}
-              </Link>
-            </Button>
-          </Card.Footer>
-        </Card>
-      )}
     </Slice3Page>
   );
 };

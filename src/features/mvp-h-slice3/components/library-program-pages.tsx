@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 
 import Link from 'next/link';
 
@@ -9,30 +9,14 @@ import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
+import { BookOpen } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
+import { SanitizedChapterBody } from './chapter-body';
 import { EbookPurchaseBox } from './ebook-purchase-box';
+import { LibraryReader } from './library-reader';
 import { Slice3Page, Slice3Status } from './slice3-layout';
-
-const SanitizedChapterBody = ({ bodyHtml }: { bodyHtml: string }) => {
-  const [safeHtml, setSafeHtml] = useState('');
-  useEffect(() => {
-    let active = true;
-    void import('dompurify').then(({ default: DOMPurify }) => {
-      if (active) setSafeHtml(DOMPurify.sanitize(bodyHtml));
-    });
-    return () => {
-      active = false;
-    };
-  }, [bodyHtml]);
-  return (
-    <div
-      className="font-body1-normal text-text-main whitespace-pre-wrap"
-      dangerouslySetInnerHTML={{ __html: safeHtml }}
-    />
-  );
-};
 
 export const EbookLibraryPage = () => {
   const { status } = useSession();
@@ -43,6 +27,29 @@ export const EbookLibraryPage = () => {
     [purchased]
   );
   const resource = useSlice3Resource(load);
+  if (purchased && !resource.loading && !resource.error) {
+    if (resource.data?.length) return <LibraryReader books={resource.data} />;
+    return (
+      <main
+        data-testid="library-empty"
+        className="max-w-odok-library-empty mt-odok-library-empty-top p-odok-library-empty-pad border-line-line1 gap-block-gap rounded-odok-done-card max-shell:mx-section-gap mx-auto flex w-full flex-col items-center border border-dashed text-center"
+      >
+        <BookOpen
+          aria-hidden="true"
+          className="size-odok-done-next-icon text-gray-9"
+        />
+        <b className="font-headline1-heading font-odok-heavy text-text-main">
+          서재가 비어 있어요
+        </b>
+        <Button
+          asChild
+          size="cta"
+        >
+          <Link href="/level">58일 레벨 테스트 받기</Link>
+        </Button>
+      </main>
+    );
+  }
   return (
     <Slice3Page
       eyebrow="내 서재"

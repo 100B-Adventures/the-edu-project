@@ -1,0 +1,328 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { OdokImage } from '@/shared/assets/odok-image';
+import { Button } from '@/shared/components/ui/button';
+import { cn } from '@/shared/lib';
+import { BookOpen, Check, Clock, Target } from 'lucide-react';
+
+import { slice3Repository } from '../api/slice3.repository';
+import type { Program } from '../model/types';
+
+type PayDoneStatus = 'confirming' | 'activating' | 'done' | 'pending' | 'error';
+
+const won = (amount: number) => `${amount.toLocaleString('ko-KR')}원`;
+
+/** 시안 pay-done.html `.ok`: 88px 원 안의 큰 표시. 확인 중에는 회색 바탕 시계. */
+const DoneBadge = ({ waiting }: { waiting?: boolean }) => (
+  <span
+    aria-hidden="true"
+    className={cn(
+      'size-odok-done-icon grid shrink-0 place-items-center rounded-full text-white',
+      waiting ? 'bg-line-line2' : 'bg-orange-9'
+    )}
+  >
+    {waiting ? (
+      <Clock className="size-odok-done-icon-glyph" />
+    ) : (
+      <Check
+        className="size-odok-done-icon-glyph"
+        strokeWidth={3}
+      />
+    )}
+  </span>
+);
+
+const DoneTitle = ({ children }: { children: string }) => (
+  <h1 className="text-odok-done-title max-shell:text-odok-done-title-mobile text-text-main font-black tracking-tight">
+    {children}
+  </h1>
+);
+
+/** 시안 `.rc`: 80px 그림 + 이름 + 보조 줄. */
+const ReceiptCard = ({
+  src,
+  alt,
+  name,
+  meta,
+}: {
+  src: string;
+  alt: string;
+  name: string;
+  meta: string;
+}) => (
+  <section
+    data-testid="pay-done-receipt"
+    className="border-line-line1 rounded-odok-done-card p-odok-done-card-pad gap-odok-done-gap grid w-full grid-cols-[var(--spacing-odok-done-thumb)_minmax(0,1fr)] items-center border bg-white text-left"
+  >
+    <OdokImage
+      src={src}
+      alt={alt}
+      data-testid="checkout-product-image"
+      className="aspect-[3/4] w-odok-done-thumb rounded-card object-cover"
+    />
+    <div className="min-w-0">
+      <b className="text-odok-done-card-title text-text-main font-bold">
+        {name}
+      </b>
+      <small className="text-gray-9 block font-bold">{meta}</small>
+    </div>
+  </section>
+);
+
+/** 시안 `.nx`: 주황 2px 테두리 강조 카드 + 오른쪽 버튼(휴대폰은 줄바꿈 뒤 전폭). */
+const NextCard = ({
+  icon,
+  title,
+  meta,
+  href,
+  action,
+}: {
+  icon: 'book' | 'target';
+  title: string;
+  meta: string;
+  href: string;
+  action: string;
+}) => (
+  <section
+    data-testid="pay-done-next"
+    className="border-orange-9 rounded-odok-done-card p-odok-done-card-pad gap-odok-done-gap bg-orange-1 max-shell:flex-wrap flex w-full items-center border-2 text-left"
+  >
+    {icon === 'book' ? (
+      <BookOpen
+        aria-hidden="true"
+        className="size-odok-done-next-icon text-orange-9 shrink-0"
+      />
+    ) : (
+      <Target
+        aria-hidden="true"
+        className="size-odok-done-next-icon text-orange-9 shrink-0"
+      />
+    )}
+    <div className="min-w-0">
+      <b className="text-odok-done-card-title text-text-main block font-bold">
+        {title}
+      </b>
+      <small className="text-gray-9 font-bold">{meta}</small>
+    </div>
+    <Button
+      asChild
+      size="cta"
+      className="max-shell:ml-0 max-shell:w-full ml-auto"
+    >
+      <Link href={href}>{action}</Link>
+    </Button>
+  </section>
+);
+
+const ChipLink = ({ href, children }: { href: string; children: string }) => (
+  <Button
+    asChild
+    size="chip"
+    variant="outlined"
+  >
+    <Link href={href}>{children}</Link>
+  </Button>
+);
+
+/** 시안 `.steps`: 결제 → 선생님 판단 → 1일차. 점은 끝난 단계만 주황. */
+const Steps = ({
+  steps,
+}: {
+  steps: Array<{ label: string; done: boolean }>;
+}) => (
+  <ol
+    data-testid="pay-done-steps"
+    className="gap-content-gap flex w-full flex-col text-left"
+  >
+    {steps.map((step, index) => (
+      <li
+        key={step.label}
+        className="border-line-line1 min-h-odok-done-step-h gap-block-gap flex items-center border-b font-bold"
+      >
+        <i
+          aria-hidden="true"
+          className={cn(
+            'size-odok-done-step-dot font-caption-heading grid shrink-0 place-items-center rounded-full border-2 not-italic',
+            step.done
+              ? 'border-orange-9 bg-orange-9 text-white'
+              : 'border-line-line1 text-text-main'
+          )}
+        >
+          {step.done ? '✓' : index + 1}
+        </i>
+        {step.label}
+      </li>
+    ))}
+  </ol>
+);
+
+export const PayDonePage = () => {
+  const params = useSearchParams();
+  const once = useRef(false);
+  const [status, setStatus] = useState<PayDoneStatus>('confirming');
+  const [program, setProgram] = useState<Program | null>(null);
+  const type = params.get('type') === 'ebook' ? 'ebook' : 'program';
+  const amount = Number(params.get('amount'));
+
+  useEffect(() => {
+    if (once.current) return;
+    once.current = true;
+    const paymentKey = params.get('paymentKey') ?? '';
+    const orderKey = params.get('orderId') ?? '';
+    const paid = Number(params.get('amount'));
+    if (!paymentKey || !orderKey || !Number.isSafeInteger(paid) || paid < 0) {
+      setStatus('error');
+      return;
+    }
+    let active = true;
+    const confirmAndWaitForAccess = async () => {
+      try {
+        await slice3Repository.confirmOrder(paymentKey, orderKey, paid);
+        if (!active) return;
+        setStatus('activating');
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          try {
+            if (type === 'ebook') await slice3Repository.library();
+            else if (active) setProgram(await slice3Repository.program());
+            if (active) setStatus('done');
+            return;
+          } catch {
+            if (attempt < 4) {
+              await new Promise((resolve) => window.setTimeout(resolve, 2000));
+            }
+          }
+        }
+        if (active) setStatus('pending');
+      } catch {
+        if (active) setStatus('error');
+      }
+    };
+    void confirmAndWaitForAccess();
+    return () => {
+      active = false;
+    };
+  }, [params, type]);
+
+  const waiting = status !== 'done';
+  const receiptMeta = Number.isSafeInteger(amount) ? won(amount) : '';
+  const dayNo = Math.max(program?.currentDay ?? 1, 1);
+
+  return (
+    <main
+      data-testid="mvp-h-slice3-page"
+      className="max-w-odok-done pt-odok-done-pad-top pb-odok-done-pad-bottom px-odok-done-pad-x max-shell:pt-odok-done-pad-top-mobile max-shell:pb-odok-done-pad-bottom-mobile max-shell:px-section-gap gap-odok-done-gap mx-auto flex w-full flex-col items-center text-center"
+    >
+      <DoneBadge waiting={waiting} />
+      {status === 'confirming' || status === 'activating' ? (
+        <>
+          <DoneTitle>결제를 확인하고 있어요</DoneTitle>
+          <span
+            role="status"
+            data-testid="slice3-status"
+            className="font-caption-heading text-gray-9 bg-gray-2 rounded-pill px-button-chip-x inline-flex min-h-control-sm items-center"
+          >
+            {status === 'confirming'
+              ? '결제 승인 확인 중 · 보통 10초'
+              : '사용 권한 확인 중 · 최대 10초'}
+          </span>
+        </>
+      ) : status === 'pending' ? (
+        <>
+          <DoneTitle>결제는 완료됐고 등록을 확인하고 있어요</DoneTitle>
+          <span
+            role="status"
+            data-testid="slice3-status"
+            className="font-caption-heading text-gray-9 bg-gray-2 rounded-pill px-button-chip-x inline-flex min-h-control-sm items-center"
+          >
+            다시 결제하지 마세요 · 등록 확인이 늦어지고 있어요
+          </span>
+          <Button
+            variant="outlined"
+            onClick={() => window.location.reload()}
+          >
+            다시 확인
+          </Button>
+        </>
+      ) : status === 'error' ? (
+        <>
+          <DoneTitle>결제 확인이 끝나지 않았어요</DoneTitle>
+          <span
+            role="status"
+            data-testid="slice3-status"
+            className="font-caption-heading text-gray-9 bg-gray-2 rounded-pill px-button-chip-x inline-flex min-h-control-sm items-center"
+          >
+            다시 결제하지 말고 주문 내역을 먼저 확인해 주세요
+          </span>
+          <Button
+            variant="outlined"
+            onClick={() => window.location.reload()}
+          >
+            다시 확인
+          </Button>
+        </>
+      ) : type === 'ebook' ? (
+        <>
+          <DoneTitle>전자책이 내 서재에 들어왔어요</DoneTitle>
+          <ReceiptCard
+            src={ODOK_ASSETS.illust.ebookHero}
+            alt="전자책 표지"
+            name="오독공 개념노트 전자책"
+            meta={receiptMeta}
+          />
+          <NextCard
+            icon="book"
+            title="내 서재에서 바로 읽을 수 있어요"
+            meta="결제 승인과 등록이 함께 확인됐어요"
+            href="/library"
+            action="내 서재 열기"
+          />
+          <ChipLink href="/level">58일 프로그램 상담 받기</ChipLink>
+        </>
+      ) : (
+        <>
+          <DoneTitle>
+            {program?.status === 'ACTIVE'
+              ? '58일 프로그램이 시작됐어요'
+              : '58일 자리를 잡았어요'}
+          </DoneTitle>
+          <ReceiptCard
+            src={ODOK_ASSETS.illust.studyRoom}
+            alt="58일 프로그램"
+            name={program?.courseTitle ?? '58일 프로그램'}
+            meta={receiptMeta}
+          />
+          <Steps
+            steps={[
+              { label: '결제', done: true },
+              {
+                label: '선생님 판단 · 함께해요',
+                done: program?.status === 'ACTIVE',
+              },
+              {
+                label:
+                  program?.status === 'ACTIVE'
+                    ? `${dayNo}일차 열림`
+                    : '선생님이 확인하면 1일차가 열려요',
+                done: false,
+              },
+            ]}
+          />
+          <NextCard
+            icon="target"
+            title={`${dayNo}일차 오늘 할 일`}
+            meta="영상 · 개념노트 · 유형 연습"
+            href="/dashboard/student/program"
+            action={`${dayNo}일차 보기`}
+          />
+          <ChipLink href="/library">내 서재 보기</ChipLink>
+        </>
+      )}
+    </main>
+  );
+};
