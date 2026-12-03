@@ -21,6 +21,8 @@ const node = (
 });
 
 vi.mock('./program-task-strip', () => ({ ProgramTaskStrip: () => null }));
+// 첫 폴더의 펼친 칸이 처음부터 열리므로 이 시험(과목 칩 이름)과 무관한 아래 패널은 비운다.
+vi.mock('./unit-notes-below', () => ({ UnitNotesBelow: () => null }));
 vi.mock('@/shared/components/ui', async (orig) => ({
   ...(await orig<object>()),
   SearchInput: () => <input aria-label="단원 검색" />,
