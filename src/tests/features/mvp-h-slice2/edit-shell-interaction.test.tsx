@@ -78,9 +78,9 @@ describe('MVP-H 조각 2 편집 셸 조작', () => {
       </EditShell>
     );
 
-    for (const [id, label] of [
-      ['concept-note', '개념노트'],
-      ['references', '참고자료'],
+    for (const { id, label } of [
+      { id: 'concept-note', label: '개념노트' },
+      { id: 'references', label: '참고자료' },
     ]) {
       const win = within(screen.getByTestId(`docked-${id}`));
       expect(win.getByText(label)).toBeVisible();
