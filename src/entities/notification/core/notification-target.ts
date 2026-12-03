@@ -19,6 +19,7 @@ export type NotificationTargetMetadata = {
   targetType?: string;
   targetId?: string;
   commentId?: string;
+  publicNoteId?: string;
 } | null;
 
 const pathSegment = (value?: string): string | null => {
@@ -67,13 +68,16 @@ export const getNotificationTarget = (
         ? `/study-rooms/${studyRoomId}/note`
         : '/mypage?tab=profile';
     }
-    case 'STUDY_ROOM':
+    case 'STUDY_ROOM': {
+      const publicNoteId = pathSegment(metadata?.publicNoteId);
+      if (publicNoteId) return `/community/notes/${publicNoteId}`;
       return (
         getShellNoticeTarget(category, metadata) ??
         (studyRoomId
           ? `/study-rooms/${studyRoomId}/note`
           : '/mypage?tab=profile')
       );
+    }
     case 'QNA': {
       const qnaId = pathSegment(metadata?.qnaId);
       if (studyRoomId && qnaId) {
@@ -105,8 +109,8 @@ export const getNotificationTarget = (
       if (!nodeId) return '/dashboard/student/unit-notes';
 
       const query = new URLSearchParams();
-      const pageId = metadata?.pageId?.trim();
-      const pinId = metadata?.pinId?.trim();
+      const pageId = pathSegment(metadata?.pageId);
+      const pinId = pathSegment(metadata?.pinId);
       if (pageId) query.set('page', pageId);
       if (pinId) query.set('pin', pinId);
 
