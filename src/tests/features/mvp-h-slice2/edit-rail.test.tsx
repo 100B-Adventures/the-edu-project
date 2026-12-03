@@ -158,7 +158,8 @@ describe('T-FRM-16 합친 창은 좁은 화면에서 화면 위에 뜬다(시안
     await user.click(screen.getByTestId('edit-rail-condition'));
     const sheet = screen.getByTestId('docked-history');
     expect(sheet.className).toMatch(/(^|\s)fixed(\s|$)/);
-    expect(sheet.className).toContain('bottom-2');
+    expect(sheet.className).toContain('--spacing-odok-tabbar-height');
+    expect(sheet.className).toContain('safe-area-inset-bottom');
     expect(sheet.className).toContain('max-h-[70vh]');
     expect(sheet.className).toContain('shell:static');
     expect(sheet.className).not.toContain('top-17.5');

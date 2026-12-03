@@ -228,10 +228,10 @@ export const EditShell = ({
                     className={cn(
                       'border-line-line1 rounded-card p-card-pad bg-gray-1 border',
                       // 1024 미만 배치(시안 solve.html): 조건해석은 .cond(436행) 전체 높이 오버레이,
-                      // 나머지 창은 .win(176행) 하단 시트 left/right 8·bottom 8·max-height 70vh.
+                      // 나머지 창은 .win(176행) 하단 시트 left/right 8·max-height 70vh, 아래는 탭 바 높이+safe-area+8 로 탭 바 위에 띄운다(오케스트레이터 결정 12-03).
                       panelId === 'condition'
                         ? 'shell:static shell:z-auto shell:overflow-visible shell:shadow-none fixed inset-x-2 top-17.5 bottom-37.5 z-40 overflow-auto shadow-2xl'
-                        : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 bottom-2 z-40 max-h-[70vh] overflow-auto shadow-2xl'
+                        : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-40 max-h-[70vh] overflow-auto shadow-2xl'
                     )}
                     data-testid={`docked-${panelId}`}
                   >
