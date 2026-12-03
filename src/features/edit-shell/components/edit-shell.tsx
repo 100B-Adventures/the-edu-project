@@ -236,7 +236,10 @@ export const EditShell = ({
                     data-testid={`docked-${panelId}`}
                   >
                     {rail && (
-                      <div className="gap-inline-gap mb-content-gap flex justify-end">
+                      <div className="gap-inline-gap mb-content-gap flex items-center justify-end">
+                        <p className="font-body1-heading text-text-main mr-auto">
+                          {panel.label}
+                        </p>
                         <Button
                           variant="ghost"
                           aria-label={`${panel.label} 창 떼기`}

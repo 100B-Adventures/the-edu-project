@@ -164,6 +164,56 @@ describe('AiCoachPanel 지연 대화 시작', () => {
     expect(onMessageSent).toHaveBeenCalledTimes(1);
   });
 
+  // S4 인수: 답을 못 받아도 안전한 문구로 끝나고 같은 문장을 다시 보낼 수 있다.
+  test('S4-AC3 답장 실패 시 안전한 안내를 보이고 쓴 문장을 입력창에 되돌린다', async () => {
+    coachMocks.sendMessage = vi
+      .fn()
+      .mockImplementation(
+        (_payload: unknown, options?: { onError?: () => void }) => {
+          options?.onError?.();
+        }
+      );
+    renderWithProviders(
+      <AiCoachPanel
+        challengeId="42"
+        attemptId={null}
+        isLoggedIn
+        ensureAttempt={coachMocks.ensureAttempt}
+        onAttemptCleared={vi.fn()}
+      />
+    );
+    const input = screen.getByTestId('ai-coach-message-input');
+    fireEvent.change(input, { target: { value: '첫 단계가 궁금해' } });
+    fireEvent.click(screen.getByTestId('ai-coach-send-button'));
+
+    expect(
+      await screen.findByText(/AI 코치 응답을 불러오지 못했어요/)
+    ).toBeVisible();
+    expect(input).toHaveValue('첫 단계가 궁금해');
+  });
+
+  test('S4-AC1 빠른 질문 칩 "힌트 하나만" 은 hint 의도로 전송한다', async () => {
+    renderWithProviders(
+      <AiCoachPanel
+        challengeId="42"
+        attemptId={null}
+        isLoggedIn
+        ensureAttempt={coachMocks.ensureAttempt}
+        onAttemptCleared={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '힌트 하나만' }));
+
+    await waitFor(() => {
+      expect(coachMocks.sendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          params: expect.objectContaining({ intent: 'hint' }),
+        }),
+        expect.anything()
+      );
+    });
+  });
+
   test('첫 session 생성 실패 시 입력을 보존하고 같은 문장으로 재시도한다', async () => {
     coachMocks.createSessionAsync.mockRejectedValueOnce(
       new Error('temporary session create failure')
