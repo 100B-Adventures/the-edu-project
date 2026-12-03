@@ -30,23 +30,25 @@ export const EbookLibraryPage = () => {
   if (purchased && !resource.loading && !resource.error) {
     if (resource.data?.length) return <LibraryReader books={resource.data} />;
     return (
-      <main
-        data-testid="library-empty"
-        className="max-w-odok-library-empty mt-odok-library-empty-top p-odok-library-empty-pad border-line-line1 gap-block-gap rounded-odok-done-card max-shell:mx-section-gap mx-auto flex w-full flex-col items-center border border-dashed text-center"
-      >
-        <BookOpen
-          aria-hidden="true"
-          className="size-odok-done-next-icon text-gray-9"
-        />
-        <b className="font-headline1-heading font-odok-heavy text-text-main">
-          서재가 비어 있어요
-        </b>
-        <Button
-          asChild
-          size="cta"
+      <main className="px-section-gap pt-odok-library-empty-top">
+        <section
+          data-testid="library-empty"
+          className="max-w-odok-library-empty p-odok-library-empty-pad border-line-line1 gap-block-gap rounded-odok-done-card mx-auto flex w-full flex-col items-center border border-dashed text-center"
         >
-          <Link href="/level">58일 레벨 테스트 받기</Link>
-        </Button>
+          <BookOpen
+            aria-hidden="true"
+            className="size-odok-done-next-icon text-gray-9"
+          />
+          <b className="font-headline1-heading font-odok-heavy text-text-main">
+            서재가 비어 있어요
+          </b>
+          <Button
+            asChild
+            size="cta"
+          >
+            <Link href="/level">58일 레벨 테스트 받기</Link>
+          </Button>
+        </section>
       </main>
     );
   }
