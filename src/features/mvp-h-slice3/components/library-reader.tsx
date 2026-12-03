@@ -84,6 +84,7 @@ export const LibraryReader = ({ books }: { books: Ebook[] }) => {
   const [bookIndex, setBookIndex] = useState(0);
   const [chapterNo, setChapterNo] = useState(1);
   const book = books[bookIndex] ?? books[0];
+  if (!book) return null;
   const chapters = Array.from({ length: book.chapterCount }, (_, i) => i + 1);
   return (
     <div className="shell:grid-cols-[var(--spacing-odok-library-rail)_minmax(0,1fr)] gap-odok-library-gap max-shell:gap-section-gap pt-odok-library-pad-top pb-odok-library-pad-bottom px-odok-page-x max-shell:px-section-gap mx-auto grid w-full max-w-odok-wide-page grid-cols-1 items-start">

@@ -9,7 +9,6 @@ import { repository as courseRepository } from '@/entities/course';
 import type { CourseOrderCreateResult, CourseProduct } from '@/entities/course';
 import { isAxiosError } from 'axios';
 
-import { slice3Repository } from '../api/slice3.repository';
 import {
   CheckoutCodeBox,
   CheckoutNotice,
