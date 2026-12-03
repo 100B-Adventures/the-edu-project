@@ -21,6 +21,7 @@ import {
   PROGRAM_BOARD,
   STUDY_FLOW_FOUR,
   STUDY_FLOW_HEADING,
+  TEACHER_VIDEOS,
 } from '@/features/home/content/odokgong-home';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import type { FeedItem } from '@/features/mvp-h-slice3/model/types';
@@ -191,7 +192,9 @@ export const OdokgongHome = () => {
 
       <HomeNoteFan />
 
-      <TeacherVideoStrip />
+      <TeacherVideoStrip
+        videos={SHELL_CAPABILITIES.homeVideos ? TEACHER_VIDEOS : []}
+      />
 
       <PortalPopularPosts />
 

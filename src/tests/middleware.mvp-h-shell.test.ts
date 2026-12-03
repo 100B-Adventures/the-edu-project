@@ -44,9 +44,9 @@ describe('MVP-H 셸 비활성 미들웨어', () => {
   it('F-OFF-ROUTE-2 셸을 꺼도 기존 공개 주소는 통과시킨다', () => {
     vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'false');
 
-    expect(
-      middleware(new NextRequest('http://localhost:3000/')).status
-    ).toBe(200);
+    expect(middleware(new NextRequest('http://localhost:3000/')).status).toBe(
+      200
+    );
   });
 
   it('F-OFF-ROUTE-3 셸을 켜면 신규 비공개 주소는 기존 인증 가드를 따른다', () => {
@@ -56,7 +56,9 @@ describe('MVP-H 셸 비활성 미들웨어', () => {
       new NextRequest('http://localhost:3000/dashboard/student/program')
     );
     expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toContain('/login?from=%2Fdashboard');
+    expect(response.headers.get('location')).toContain(
+      '/login?from=%2Fdashboard'
+    );
   });
 
   it('F-ON-GUEST-1 셸을 켜면 비회원 공개 화면은 로그인 없이 통과한다', () => {
@@ -69,6 +71,7 @@ describe('MVP-H 셸 비활성 미들웨어', () => {
       '/library/3/chapters/1',
       '/community',
       '/community/notes/1',
+      '/checkout', // 시안 v3.25.2 checkout.html roles anon: 보기만 연다(주문·결제는 서버가 로그인 요구)
     ]) {
       const response = middleware(
         new NextRequest(`http://localhost:3000${path}`)
@@ -78,12 +81,11 @@ describe('MVP-H 셸 비활성 미들웨어', () => {
     }
   });
 
-  it('F-ON-GUEST-2 셸을 켜도 작성·결제·대시보드는 비회원을 로그인으로 보낸다', () => {
+  it('F-ON-GUEST-2 셸을 켜도 작성·결제 완료·대시보드는 비회원을 로그인으로 보낸다', () => {
     vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'true');
 
     for (const path of [
       '/community/notes/new',
-      '/checkout',
       '/pay-done',
       '/declarations/new',
       '/dashboard/teacher/best',

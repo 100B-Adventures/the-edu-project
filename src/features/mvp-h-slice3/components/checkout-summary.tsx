@@ -8,8 +8,6 @@ export type CheckoutSummaryProps = {
   amount: number;
   /** 할인 금액(원). 서버가 확정해 주기 전에는 0 이고 줄을 그리지 않는다. */
   discount?: number;
-  /** 주문 전 'order', 주문 뒤 'pay'. 같은 버튼 자리에서 한 단계씩 진행한다. */
-  step: 'order' | 'pay';
   busy: boolean;
   disabled: boolean;
   digital: boolean;
@@ -23,7 +21,6 @@ const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 export const CheckoutSummary = ({
   amount,
   discount = 0,
-  step,
   busy,
   disabled,
   digital,
@@ -32,11 +29,7 @@ export const CheckoutSummary = ({
   onSubmit,
 }: CheckoutSummaryProps) => {
   const total = Math.max(amount - discount, 0);
-  const buttonLabel = busy
-    ? '확인 중이에요'
-    : step === 'order'
-      ? '주문 내용 확인하기'
-      : `${won(total)} 결제하기`;
+  const buttonLabel = busy ? '확인 중이에요' : `${won(total)} 결제하기`;
   return (
     <aside
       aria-label="주문 요약"

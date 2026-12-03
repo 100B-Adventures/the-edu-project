@@ -13,6 +13,7 @@ const capabilities = {
   bestNotes: true,
   declarations: true,
   homeReviews: false,
+  homeVideos: false,
 };
 
 describe('MVP-H S2 커뮤니티 탐색 계약', () => {

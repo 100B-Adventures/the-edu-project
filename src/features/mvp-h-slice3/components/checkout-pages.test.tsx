@@ -73,7 +73,7 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
     const summary = screen.getByTestId('checkout-summary');
     const text = summary.textContent ?? '';
     expect(text.indexOf('상품')).toBeLessThan(text.indexOf('결제'));
-    const button = screen.getByRole('button', { name: '주문 내용 확인하기' });
+    const button = screen.getByRole('button', { name: '280,000원 결제하기' });
     const consent = screen.getByRole('checkbox', { name: '환불 안내 동의' });
     expect(follows(button, consent)).toBe(true);
     expect(text).toContain('280,000원');
@@ -82,7 +82,7 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
   test('T-FRM-14 동의 안 하면 결제 버튼이 비활성이다', async () => {
     renderWithProviders(<CheckoutPage />);
     const button = await screen.findByRole('button', {
-      name: '주문 내용 확인하기',
+      name: '280,000원 결제하기',
     });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(screen.getByRole('checkbox', { name: '환불 안내 동의' }));
@@ -96,7 +96,7 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
       'MIN3K'
     );
     fireEvent.click(
-      await screen.findByRole('button', { name: '주문 내용 확인하기' })
+      await screen.findByRole('button', { name: '280,000원 결제하기' })
     );
     await waitFor(() =>
       expect(mocks.createCourseOrder).toHaveBeenCalledWith({
@@ -110,11 +110,35 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
     ).toBeEnabled();
   });
 
+  test('비회원이 결제를 시작하면(401) 로그인으로 보내고 같은 결제 화면으로 돌아오게 한다', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', {
+      ...window.location,
+      assign,
+      origin: 'http://x',
+    });
+    mocks.createCourseOrder.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 401 },
+    });
+    mocks.search = new URLSearchParams('courseId=7&productId=71');
+    renderWithProviders(<CheckoutPage />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: '280,000원 결제하기' })
+    );
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith(
+        `/login?redirect=${encodeURIComponent('/checkout?courseId=7&productId=71')}`
+      )
+    );
+    vi.unstubAllGlobals();
+  });
+
   test('시안 E-CHK-1 주문 실패는 "결제가 끝나지 않았어요" 카드로 보인다', async () => {
     mocks.createCourseOrder.mockRejectedValue(new Error('x'));
     renderWithProviders(<CheckoutPage />);
     fireEvent.click(
-      await screen.findByRole('button', { name: '주문 내용 확인하기' })
+      await screen.findByRole('button', { name: '280,000원 결제하기' })
     );
     expect(await screen.findByTestId('checkout-error')).toHaveTextContent(
       '결제가 끝나지 않았어요'
@@ -128,7 +152,7 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
     expect(screen.getByTestId('checkout-form')).toBeInTheDocument();
     expect(screen.getByTestId('checkout-summary')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: '주문 내용 확인하기' })
+      screen.getByRole('button', { name: '0원 결제하기' })
     ).toBeDisabled();
   });
 

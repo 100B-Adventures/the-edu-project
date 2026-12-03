@@ -12,6 +12,7 @@ import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
+import { isAxiosError } from 'axios';
 
 import { slice3Repository } from '../api/slice3.repository';
 import {
@@ -71,26 +72,37 @@ export const CheckoutPage = () => {
   }, [courseId, productId]);
 
   const createOrder = async () => {
-    if (!productId) return;
+    if (!productId) return null;
     setBusy(true);
     setError('');
     try {
-      setOrder(
-        await courseRepository.createCourseOrder({
-          courseId,
-          productId,
-          shareCode: friendCode || undefined,
-        })
-      );
-    } catch {
+      const created = await courseRepository.createCourseOrder({
+        courseId,
+        productId,
+        shareCode: friendCode || undefined,
+      });
+      setOrder(created);
+      return created;
+    } catch (caught) {
+      if (isAxiosError(caught) && caught.response?.status === 401) {
+        // 비회원이 결제를 시작하면 로그인으로 보내고, 로그인 뒤 같은 상품 결제 화면으로 돌아온다.
+        window.location.assign(
+          `/login?redirect=${encodeURIComponent(
+            `/checkout?courseId=${courseId}&productId=${productId}${friendCode ? `&ref=${friendCode}` : ''}`
+          )}`
+        );
+        return null;
+      }
       setError('주문을 만들지 못했어요. 로그인과 수강 상태를 확인해 주세요.');
+      return null;
     } finally {
       setBusy(false);
     }
   };
 
-  const pay = async () => {
-    if (!order) return;
+  const pay = async (target: CourseOrderCreateResult | null = order) => {
+    if (!target) return;
+    const order = target;
     const clientKey = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
     if (!clientKey.startsWith('test_ck_') || !window.TossPayments) {
       setError(
@@ -128,16 +140,18 @@ export const CheckoutPage = () => {
     <Slice3Page
       title="결제"
       width="narrow"
+      asideRatio="aside-340"
       aside={
         <CheckoutSummary
           amount={amount}
-          step={order ? 'pay' : 'order'}
           busy={busy}
           disabled={order ? false : !productId || !validCourse}
           digital={planType === 'SELF_PACED'}
           agreed={agreed}
           onAgreeChange={setAgreed}
-          onSubmit={() => void (order ? pay() : createOrder())}
+          onSubmit={() =>
+            void (order ? pay(order) : createOrder().then((made) => pay(made)))
+          }
         />
       }
     >

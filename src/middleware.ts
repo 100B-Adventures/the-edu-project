@@ -48,9 +48,11 @@ const MVP_H_SHELL_ONLY_PATHS = [
 
 // 셸이 켜졌을 때 비회원도 여는 공개 화면. 화면이 비회원용 분기(전자책 미리보기,
 // 게스트 토큰 레벨테스트, 공개 피드)를 이미 갖고 있고 백엔드는 /api/v1/public/** 로 잠금을 지킨다.
-// 작성·결제·대시보드(/community/notes/new, /checkout, /dashboard/**)는 여기 넣지 않는다.
+// 결제 화면(/checkout)은 시안 v3.25.2 checkout.html 이 비회원도 열도록 해(roles anon) 보기만 연다. 주문 생성·결제는
+// 서버가 로그인을 요구하고, 비회원이 누르면 화면이 로그인으로 보낸다. 작성·대시보드(/community/notes/new, /dashboard/**)는 넣지 않는다.
 // 공개 노트 상세는 숫자 ID 만 연다(S2 FR57). new·edit·숫자 아닌 주소는 로그인 가드로 간다.
 const MVP_H_SHELL_GUEST_PATHS = [
+  /^\/checkout$/,
   /^\/community$/,
   /^\/community\/notes\/\d+$/,
   /^\/level$/,

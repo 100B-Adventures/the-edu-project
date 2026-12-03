@@ -1,4 +1,6 @@
 import { OdokgongHome } from '@/features/home/components/odokgong-home/odokgong-home';
+import { TeacherVideoStrip } from '@/features/home/components/odokgong-home/teacher-video-strip';
+import { TEACHER_VIDEOS } from '@/features/home/content/odokgong-home';
 import {
   CheckoutPage,
   PayDonePage,
@@ -182,8 +184,16 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
     expect(css).toContain('--spacing-fan-lift: 10px');
   });
 
-  test('AST-8 선생님 영상 세 칸이 시안 그림 파일을 그리고 시간 표시가 있다', () => {
+  test('AST-8b D-142 공개 홈은 영상이 0건이면 선생님 영상 칸을 통째로 숨긴다', () => {
     render(<OdokgongHome />);
+    expect(screen.queryByTestId('teacher-video-strip')).toBeNull();
+    expect(screen.queryByText('조성진 선생님 영상')).toBeNull();
+    const { container } = render(<TeacherVideoStrip videos={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  test('AST-8 선생님 영상 세 칸이 시안 그림 파일을 그리고 시간 표시가 있다', () => {
+    render(<TeacherVideoStrip videos={TEACHER_VIDEOS} />);
     const images = screen.getAllByTestId('teacher-video-image');
     expect(images.map(srcOf)).toEqual([
       ODOK_ASSETS.illust.studyRoom,

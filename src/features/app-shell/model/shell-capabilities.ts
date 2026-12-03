@@ -13,6 +13,8 @@ export const SHELL_CAPABILITIES = {
   bestNotes: true,
   declarations: true,
   homeReviews: false,
+  // D-142: 공개 홈 선생님 영상은 실제 영상 데이터가 있을 때만 그린다. 지금은 영상 테이블·공개 메타가 없어 0건이라 숨긴다.
+  homeVideos: false,
   phoneLogin: false,
 } as const;
 

@@ -16,6 +16,7 @@ const ALL = {
   bestNotes: true,
   declarations: true,
   homeReviews: false,
+  homeVideos: false,
   phoneLogin: false,
 };
 
