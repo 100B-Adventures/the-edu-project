@@ -66,6 +66,7 @@ export const ReceivedList = ({
 
   return (
     <section
+      id="received"
       aria-label="받은 것"
       className="gap-block-gap flex flex-col"
     >

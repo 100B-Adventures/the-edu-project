@@ -42,7 +42,7 @@ describe('T-SHL-N 알림 이동(day.noti)', () => {
         studyRoomId: '7',
         messageId: '33',
       })
-    ).toBe('/dashboard/student');
+    ).toBe('/dashboard/student#received');
   });
 
   it('실제 알림 DTO 파싱 후에도 messageId 목적지와 라벨을 보존한다', () => {
@@ -56,7 +56,7 @@ describe('T-SHL-N 알림 이동(day.noti)', () => {
       read: false,
     });
 
-    expect(parsed.targetUrl).toBe('/dashboard/student');
+    expect(parsed.targetUrl).toBe('/dashboard/student#received');
     expect(parsed.categoryKorean).toBe('선생님 메시지');
     expect(parsed.targetMetadata?.messageId).toBe('33');
   });

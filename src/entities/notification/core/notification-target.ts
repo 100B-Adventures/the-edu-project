@@ -33,6 +33,9 @@ const pathSegment = (value?: string): string | null => {
   return normalized ? encodeURIComponent(normalized) : null;
 };
 
+/** 학생 홈 '받은 것' 구역(선생님 한마디 카드가 있는 자리). 이미 그 화면이어도 hash 이동으로 스크롤된다. */
+export const RECEIVED_SECTION_TARGET = '/dashboard/student#received';
+
 /**
  * 오독공 셸 전용 알림 이동 규칙(day.noti).
  * 공지 알림은 스터디룸 공지 탭으로 보낸다.
@@ -49,7 +52,7 @@ export const getShellNoticeTarget = (
   if (pathSegment(metadata?.noticeId)) {
     return `/study-rooms/${studyRoomId}/notice`;
   }
-  if (pathSegment(metadata?.messageId)) return '/dashboard/student';
+  if (pathSegment(metadata?.messageId)) return RECEIVED_SECTION_TARGET;
   return null;
 };
 
