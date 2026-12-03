@@ -11,6 +11,7 @@ vi.mock('./linked-concepts', () => ({
 const ai = vi.hoisted(() => ({ count: 0 }));
 vi.mock('./note-ai-comment', () => ({
   NoteAiComment: () => <div data-testid="note-ai-comment" />,
+  NoteAiMarker: () => null,
   useAiCommentCount: () => ai.count,
 }));
 vi.mock('./latest-version', () => ({ LatestVersion: () => null }));

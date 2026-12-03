@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { renderWithProviders } from '@/tests/utils';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -10,6 +10,11 @@ import { NoteWritePage } from './note-write-page';
 const mocks = vi.hoisted(() => ({
   saveVersion: vi.fn(),
   versions: vi.fn().mockResolvedValue([]),
+  push: vi.fn(),
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mocks.push }),
 }));
 
 vi.mock('@/features/concept-note-comment', () => ({
@@ -60,7 +65,7 @@ vi.mock('@/shared/components/drawing', () => ({
 }));
 
 describe('S10 실제 unit-note version caller', () => {
-  it('S10-VERSION-1 저장 응답 id를 keyword-map과 AI 코멘트의 versionId로 전달한다', async () => {
+  it('S10-VERSION-1 새 판 저장이 성공하면 그 쪽의 노트 보기로 이동한다(시안 note.write→note.view)', async () => {
     mocks.saveVersion.mockResolvedValue({ id: 930050, versionNo: 2 });
     const user = userEvent.setup();
     renderWithProviders(
@@ -75,16 +80,11 @@ describe('S10 실제 unit-note version caller', () => {
     );
     await user.click(screen.getByRole('button', { name: '새 판 저장' }));
 
-    expect(
-      await screen.findByRole('link', { name: '이 판의 개념 후보 확인' })
-    ).toHaveAttribute(
-      'href',
-      '/learning/keyword-map?pageId=91&versionId=930050'
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/dashboard/student/unit-notes/12?pageId=91'
+      )
     );
-    expect(screen.getByTestId('concept-note-comment-props')).toHaveTextContent(
-      '{"pageId":91,"versionId":930050,"waiting":true}'
-    );
-    expect(screen.getByText('판 2 저장됨')).toBeVisible();
   });
 
   it('S10-REOPEN-1 다시 열면 마지막으로 저장한 판의 글과 필기를 이어서 보여 준다', async () => {
@@ -106,9 +106,7 @@ describe('S10 실제 unit-note version caller', () => {
       />
     );
 
-    expect(
-      await screen.findByDisplayValue('판 2에 적은 설명')
-    ).toBeVisible();
+    expect(await screen.findByDisplayValue('판 2에 적은 설명')).toBeVisible();
     expect(screen.getByTestId('initial-strokes')).toHaveTextContent(
       'saved-stroke'
     );

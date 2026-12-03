@@ -22,7 +22,11 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
-import { NoteAiComment, useAiCommentCount } from './note-ai-comment';
+import {
+  NoteAiComment,
+  NoteAiMarker,
+  useAiCommentCount,
+} from './note-ai-comment';
 import { NoteUploadButton } from './note-upload-button';
 import {
   NoteActionBar,
@@ -368,12 +372,18 @@ const NoteStage = ({
             <TeacherNotePages pages={detail.pages} />
           ) : (
             <>
-              <PinnedPage
-                key={page.pageId}
-                page={page}
-                scope="student"
-                initialPinId={initialPinId}
-              />
+              <div className="relative">
+                <PinnedPage
+                  key={page.pageId}
+                  page={page}
+                  scope="student"
+                  initialPinId={initialPinId}
+                />
+                <NoteAiMarker
+                  pageId={page.pageId}
+                  nodeId={nodeId}
+                />
+              </div>
               <NoteAiComment
                 pageId={page.pageId}
                 nodeId={nodeId}

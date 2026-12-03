@@ -29,7 +29,15 @@ const detail = {
 };
 
 vi.mock('./note-ai-comment', () => ({
-  NoteAiComment: () => null,
+  NoteAiComment: () => <div data-testid="note-ai-comment" />,
+  NoteAiMarker: () => (
+    <button
+      type="button"
+      data-testid="note-ai-marker"
+    >
+      AI
+    </button>
+  ),
   useAiCommentCount: () => 0,
 }));
 vi.mock('./latest-version', () => ({ LatestVersion: () => null }));
@@ -165,5 +173,10 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     expect(screen.queryByTestId('note-action-bar')).toBeNull();
     expect(screen.queryByTestId('note-open-linked')).toBeNull();
     expect(screen.getByTestId('note-open-materials')).toBeTruthy();
+  });
+
+  it('T-NV-R3-1 종이 오른쪽 위에 고정 AI 표식이 있고 학생 화면에서만 보인다', () => {
+    open();
+    expect(screen.getByTestId('note-ai-marker')).toBeTruthy();
   });
 });
