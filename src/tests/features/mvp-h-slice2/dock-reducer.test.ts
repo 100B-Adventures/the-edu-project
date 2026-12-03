@@ -32,6 +32,60 @@ describe('MVP-H 조각 2 편집 셸 창 배치', () => {
       height: 900,
     });
     expect(fullscreen.fullscreenId).toBe('concept-note');
-    expect(dockReducer(fullscreen, { type: 'RESTORE' }).fullscreenId).toBeNull();
+    expect(
+      dockReducer(fullscreen, { type: 'RESTORE' }).fullscreenId
+    ).toBeNull();
+  });
+
+  // 시안 solve.html 65·66·67·717 줄: min 은 제목줄만 남기고 big 은 넓게, 다시 누르면 원래대로.
+  it('T-EDS-10 접기·크게는 토글이고 크게는 떠 있는 창 크기를 되돌린다', () => {
+    const floated = dockReducer(
+      dockReducer(createDockState(), { type: 'OPEN', panelId: 'ai-ask' }),
+      { type: 'FLOAT', panelId: 'ai-ask', x: 0, y: 0 }
+    );
+    const collapsed = dockReducer(floated, {
+      type: 'COLLAPSE',
+      panelId: 'ai-ask',
+    });
+    expect(collapsed.collapsed).toEqual(['ai-ask']);
+    expect(
+      dockReducer(collapsed, { type: 'COLLAPSE', panelId: 'ai-ask' }).collapsed
+    ).toEqual([]);
+
+    const big = dockReducer(floated, {
+      type: 'ENLARGE',
+      panelId: 'ai-ask',
+      width: 760,
+      height: 720,
+    });
+    expect(big.floating['ai-ask']).toMatchObject({ width: 760, height: 720 });
+    const back = dockReducer(big, {
+      type: 'ENLARGE',
+      panelId: 'ai-ask',
+      width: 760,
+      height: 720,
+    });
+    expect(back.floating['ai-ask']).toMatchObject({ width: 360, height: 480 });
+    expect(Object.keys(back.enlarged ?? {})).toEqual([]);
+  });
+
+  it('T-EDS-10 붙은 창을 크게 하면 열 비중만 바뀌고 닫으면 접힘·크게가 풀린다', () => {
+    const docked = dockReducer(createDockState(), {
+      type: 'OPEN',
+      panelId: 'ai-ask',
+    });
+    const enlarged = dockReducer(docked, {
+      type: 'ENLARGE',
+      panelId: 'ai-ask',
+      width: 760,
+      height: 720,
+    });
+    expect(Object.keys(enlarged.enlarged ?? {})).toEqual(['ai-ask']);
+    const closed = dockReducer(
+      dockReducer(enlarged, { type: 'COLLAPSE', panelId: 'ai-ask' }),
+      { type: 'CLOSE', panelId: 'ai-ask' }
+    );
+    expect(closed.collapsed).toEqual([]);
+    expect(Object.keys(closed.enlarged ?? {})).toEqual([]);
   });
 });

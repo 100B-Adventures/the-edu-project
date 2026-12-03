@@ -84,13 +84,63 @@ describe('MVP-H 조각 2 편집 셸 조작', () => {
     ]) {
       const win = within(screen.getByTestId(`docked-${id}`));
       expect(win.getByText(label)).toBeVisible();
-      for (const name of [`${label} 창 떼기`, `${label} 닫기`]) {
+      for (const name of [
+        `${label} 창 떼기`,
+        `${label} 크게`,
+        `${label} 접기`,
+        `${label} 닫기`,
+      ]) {
         const button = win.getByRole('button', { name });
         expect(button).toBeVisible();
         expect(button.querySelector('svg')).not.toBeNull();
         expect(button).toHaveTextContent('');
       }
     }
+    localStorage.removeItem('odk.solve.dock');
+  });
+
+  // 시안 solve.html 261·262·263줄: 붙은 창은 400px(25rem) 한 열을 같이 쓰고, 접으면 제목줄만 남는다.
+  it('T-EDS-11 붙은 창은 한 열(25rem)을 같이 쓰고 접기는 내용만 숨긴다', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(
+      'odk.solve.dock',
+      JSON.stringify({
+        docked: ['concept-note', 'references'],
+        floating: {},
+        fullscreenId: null,
+      })
+    );
+    renderWithQuery(
+      <EditShell
+        rail={{ screen: 'solve' }}
+        extraPanels={[
+          {
+            id: 'references',
+            label: '참고자료',
+            content: <div>참고자료 내용</div>,
+          },
+        ]}
+      >
+        필기 내용
+      </EditShell>
+    );
+    const stack = screen.getByTestId('docked-stack');
+    expect(stack.parentElement?.className).toContain('25rem');
+    expect(within(stack).getByTestId('docked-concept-note')).toBeVisible();
+    expect(within(stack).getByTestId('docked-references')).toBeVisible();
+
+    const fold = screen.getByRole('button', { name: '참고자료 접기' });
+    await user.click(fold);
+    expect(fold).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('참고자료 내용').closest('.hidden')).not.toBeNull();
+    expect(screen.getByText('개념노트 내용').closest('.hidden')).toBeNull();
+    await user.click(fold);
+    expect(screen.getByText('참고자료 내용').closest('.hidden')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: '참고자료 크게' }));
+    expect(screen.getByTestId('docked-references').className).toContain(
+      'flex-[3]'
+    );
     localStorage.removeItem('odk.solve.dock');
   });
 });
