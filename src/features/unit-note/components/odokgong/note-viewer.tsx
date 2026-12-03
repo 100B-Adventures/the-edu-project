@@ -25,6 +25,7 @@ import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
 import {
   NoteAiComment,
   NoteAiMarker,
+  NoteKeywordMapLink,
   useAiCommentCount,
 } from './note-ai-comment';
 import { NoteUploadButton } from './note-upload-button';
@@ -282,6 +283,7 @@ const NoteStage = ({
   );
   const [windowOpen, setWindowOpen] = useState(false);
   const [wide, setWide] = useState(false);
+  const [aiOpen, setAiOpen] = useState(0);
   const teacher = studentId !== undefined;
   const column = cn(
     'shell:w-[min(760px,100%)]',
@@ -382,12 +384,15 @@ const NoteStage = ({
                 <NoteAiMarker
                   pageId={page.pageId}
                   nodeId={nodeId}
+                  onOpen={() => setAiOpen((n) => n + 1)}
                 />
               </div>
               <NoteAiComment
                 pageId={page.pageId}
                 nodeId={nodeId}
+                openSignal={aiOpen}
               />
+              <NoteKeywordMapLink pageId={page.pageId} />
               <PinListBelow pageId={page.pageId} />
               <NoteUploadButton nodeId={nodeId} />
             </>

@@ -21,9 +21,7 @@ vi.mock('../hooks/use-concept-note-comment', () => ({
   useGenerateConceptNoteComment: hookMocks.mutation,
 }));
 
-const response = (
-  status: 'READY' | 'NOT_GENERATED' | 'IN_PROGRESS'
-) => ({
+const response = (status: 'READY' | 'NOT_GENERATED' | 'IN_PROGRESS') => ({
   commentId: status === 'READY' ? 123 : null,
   pageId: 10,
   versionId: 20,
@@ -78,12 +76,16 @@ describe('ConceptNoteCommentPanel', () => {
       />
     );
 
-    expect(screen.queryByText('정의와 예시가 한 흐름으로 이어져 있어요.')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('정의와 예시가 한 흐름으로 이어져 있어요.')
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'AI 코멘트 펼치기' }));
 
     expect(screen.getByText('오늘 2/3회 남음')).toBeInTheDocument();
-    expect(screen.getByText('AI가 읽고 쓴 의견이라 틀릴 수 있어요.')).toBeInTheDocument();
+    expect(
+      screen.getByText('AI가 읽고 쓴 의견이라 틀릴 수 있어요.')
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '2쪽' }));
     expect(onPageSelect).toHaveBeenCalledWith(2);
   });
@@ -159,8 +161,12 @@ describe('ConceptNoteCommentPanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       '자동으로 새로고침하지 않아요'
     );
-    expect(screen.queryByRole('button', { name: 'AI 코멘트 요청' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '다시 요청' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'AI 코멘트 요청' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: '다시 요청' })
+    ).not.toBeInTheDocument();
   });
 
   test('서버가 요청 불가로 확정한 상태에는 재시도 버튼을 만들지 않는다', () => {
@@ -177,7 +183,9 @@ describe('ConceptNoteCommentPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'AI 코멘트 펼치기' }));
 
     expect(screen.getByText('오늘 0/3회 남음')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '다시 요청' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: '다시 요청' })
+    ).not.toBeInTheDocument();
   });
 
   test('container는 NOT_GENERATED와 서버 권리를 소비하고 명시 클릭 때만 POST한다', () => {
@@ -187,14 +195,22 @@ describe('ConceptNoteCommentPanel', () => {
       error: null,
     });
 
-    render(<ConceptNoteCommentContainer pageId={10} versionId={20} />);
+    render(
+      <ConceptNoteCommentContainer
+        pageId={10}
+        versionId={20}
+      />
+    );
 
     expect(hookMocks.mutate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'AI 코멘트 펼치기' }));
     expect(screen.getByText('오늘 2/3회 남음')).toBeInTheDocument();
     expect(hookMocks.mutate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'AI 코멘트 요청' }));
-    expect(hookMocks.mutate).toHaveBeenCalledWith({ pageId: 10, versionId: 20 });
+    expect(hookMocks.mutate).toHaveBeenCalledWith({
+      pageId: 10,
+      versionId: 20,
+    });
   });
 
   test('container는 IN_PROGRESS를 읽는 중으로만 표시하고 요청은 다시 보내지 않는다(다시 보기는 hook 이 맡는다)', () => {
@@ -204,10 +220,17 @@ describe('ConceptNoteCommentPanel', () => {
       error: null,
     });
 
-    render(<ConceptNoteCommentContainer pageId={10} versionId={20} />);
+    render(
+      <ConceptNoteCommentContainer
+        pageId={10}
+        versionId={20}
+      />
+    );
     fireEvent.click(screen.getByRole('button', { name: 'AI 코멘트 펼치기' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('AI가 이 판을 읽고 있어요');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'AI가 이 판을 읽고 있어요'
+    );
     expect(hookMocks.mutate).not.toHaveBeenCalled();
   });
 

@@ -160,6 +160,8 @@ export type ConceptNoteCommentContainerProps = {
   onPageSelect?: (pageNumber: number) => void;
   /** 방금 저장·업로드해서 서버가 자동으로 요청한 직후면 true: '읽는 중'으로 보이고 결과가 나올 때까지 다시 본다. */
   waiting?: boolean;
+  /** 값이 오르면 코멘트 카드를 펼친다. */
+  openSignal?: number;
 };
 
 export const ConceptNoteCommentContainer = ({
@@ -167,6 +169,7 @@ export const ConceptNoteCommentContainer = ({
   versionId,
   onPageSelect,
   waiting = false,
+  openSignal,
 }: ConceptNoteCommentContainerProps) => {
   const comment = useConceptNoteComment(pageId, versionId, { waiting });
   const generate = useGenerateConceptNoteComment();
@@ -185,6 +188,7 @@ export const ConceptNoteCommentContainer = ({
   return (
     <ConceptNoteCommentPanel
       state={state}
+      openSignal={openSignal}
       onPageSelect={onPageSelect}
       onRequest={
         state.status === 'not-generated'

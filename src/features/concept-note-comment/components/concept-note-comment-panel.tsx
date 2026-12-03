@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import type {
   ConceptNoteCommentContent,
@@ -17,6 +17,8 @@ type ConceptNoteCommentPanelProps = {
   onRetry?: () => void;
   onPageSelect?: (pageNumber: number) => void;
   className?: string;
+  /** 값이 0 보다 커지는 순간 펼친다(바깥 표식이 올린다). */
+  openSignal?: number;
 };
 
 const CommentItems = ({
@@ -73,12 +75,13 @@ const ReadyComment = ({
     <p className="font-body2-heading text-text-main">{content.summary}</p>
     <section className="gap-inline-gap flex flex-col">
       <h3 className="font-caption-heading text-gray-11">잘한 점</h3>
-      <CommentItems items={content.strengths} onPageSelect={onPageSelect} />
+      <CommentItems
+        items={content.strengths}
+        onPageSelect={onPageSelect}
+      />
     </section>
     <section className="gap-inline-gap flex flex-col">
-      <h3 className="font-caption-heading text-gray-11">
-        보충이 필요한 점
-      </h3>
+      <h3 className="font-caption-heading text-gray-11">보충이 필요한 점</h3>
       <CommentItems
         items={content.improvements}
         emptyText="이번 판에서는 따로 보충할 곳을 못 찾았어요"
@@ -114,8 +117,13 @@ export const ConceptNoteCommentPanel = ({
   onRetry,
   onPageSelect,
   className,
+  openSignal = 0,
 }: ConceptNoteCommentPanelProps) => {
   const [expanded, setExpanded] = useState(false);
+  // 바깥(노트 보기의 종이 위 AI 표식)이 신호를 올리면 펼친다.
+  useEffect(() => {
+    if (openSignal > 0) setExpanded(true);
+  }, [openSignal]);
   const contentId = useId();
 
   return (
@@ -127,23 +135,26 @@ export const ConceptNoteCommentPanel = ({
       <Button
         variant="unstyled"
         size="none"
-        className="bg-indigo-700 text-white shadow-card flex size-touch-min items-center justify-center rounded-full"
+        className="shadow-card size-touch-min flex items-center justify-center rounded-full bg-indigo-700 text-white"
         aria-expanded={expanded}
         aria-controls={contentId}
         aria-label={expanded ? 'AI 코멘트 접기' : 'AI 코멘트 펼치기'}
         onClick={() => setExpanded((value) => !value)}
       >
-        <Bot aria-hidden="true" className="size-5" />
+        <Bot
+          aria-hidden="true"
+          className="size-5"
+        />
       </Button>
 
       {expanded && (
         <div
           id={contentId}
-          className="border-gray-4 bg-gray-1 rounded-card p-card-pad gap-content-gap mt-inline-gap flex w-full max-w-120 flex-col border shadow-card"
+          className="border-gray-4 bg-gray-1 rounded-card p-card-pad gap-content-gap mt-inline-gap shadow-card flex w-full max-w-120 flex-col border"
         >
           <header className="gap-inline-gap flex flex-wrap items-center justify-between">
             <div className="gap-inline-gap flex items-center">
-              <span className="bg-indigo-700 font-caption-heading rounded-pill px-2 py-1 text-white">
+              <span className="font-caption-heading rounded-pill bg-indigo-700 px-2 py-1 text-white">
                 AI
               </span>
               <h2 className="font-body2-heading text-text-main">AI 코멘트</h2>
@@ -156,7 +167,10 @@ export const ConceptNoteCommentPanel = ({
           </p>
 
           {state.status === 'loading' && (
-            <div className="gap-inline-gap flex items-center" role="status">
+            <div
+              className="gap-inline-gap flex items-center"
+              role="status"
+            >
               <span
                 aria-hidden="true"
                 className="border-gray-4 border-t-gray-12 size-5 animate-spin rounded-full border-2"
@@ -190,19 +204,23 @@ export const ConceptNoteCommentPanel = ({
           )}
 
           {state.status === 'in-progress' && (
-            <div className="gap-inline-gap flex items-center" role="status">
+            <div
+              className="gap-inline-gap flex items-center"
+              role="status"
+            >
               <span
                 aria-hidden="true"
                 className="border-gray-4 border-t-gray-12 size-5 animate-spin rounded-full border-2"
               />
-              <p className="font-body2-normal text-gray-10">
-                {state.message}
-              </p>
+              <p className="font-body2-normal text-gray-10">{state.message}</p>
             </div>
           )}
 
           {(state.status === 'error' || state.status === 'unavailable') && (
-            <div className="gap-content-gap flex flex-col" role="alert">
+            <div
+              className="gap-content-gap flex flex-col"
+              role="alert"
+            >
               <p className="font-body2-heading text-text-main">
                 {state.message}
               </p>
@@ -212,7 +230,10 @@ export const ConceptNoteCommentPanel = ({
                   className="self-start"
                   onClick={onRetry}
                 >
-                  <RotateCcw aria-hidden="true" className="mr-2 size-4" />
+                  <RotateCcw
+                    aria-hidden="true"
+                    className="mr-2 size-4"
+                  />
                   다시 요청
                 </Button>
               )}
@@ -226,7 +247,10 @@ export const ConceptNoteCommentPanel = ({
             onClick={() => setExpanded(false)}
           >
             접기
-            <ChevronDown aria-hidden="true" className="ml-1 size-4" />
+            <ChevronDown
+              aria-hidden="true"
+              className="ml-1 size-4"
+            />
           </Button>
         </div>
       )}
