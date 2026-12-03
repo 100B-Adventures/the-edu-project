@@ -5,7 +5,9 @@ import Link from 'next/link';
 import type { UnitNoteDetail } from '@/entities/unit-note';
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { useNoteReferences } from '@/features/unit-note/hooks/use-note-collaboration';
+import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib/utils';
 
 /**
  * 시안 note-view '자료' 창. 이번 판은 수업 층(수업노트)과 전자책 쪽수만 싣는다.
@@ -13,13 +15,21 @@ import { PRIVATE } from '@/shared/constants';
  */
 type Textbook = { id: number; title: string; anchor: string | null };
 
+type Pick = {
+  selectedId?: number | null;
+  /** 있으면 수업 자료 줄이 눌러 펼치는 버튼이 된다(시안 note-view .sx: 누르면 크게 펼침). */
+  onSelect?: (teachingNoteId: number | null) => void;
+};
+
 const StudentMaterials = ({
   detail,
   pageId,
+  selectedId,
+  onSelect,
 }: {
   detail: UnitNoteDetail;
   pageId: number;
-}) => {
+} & Pick) => {
   const references = useNoteReferences(pageId);
   const textbooks = (references.query.data ?? []).filter(
     (reference) => reference.kind === 'TEXTBOOK' || reference.kind === 'PRINT'
@@ -28,6 +38,8 @@ const StudentMaterials = ({
     <MaterialBody
       detail={detail}
       textbooks={textbooks}
+      selectedId={selectedId}
+      onSelect={onSelect}
     />
   );
 };
@@ -36,29 +48,37 @@ const StudentMaterials = ({
 export const MaterialPanel = ({
   detail,
   pageId,
+  selectedId,
+  onSelect,
 }: {
   detail: UnitNoteDetail;
   pageId?: number;
-}) =>
+} & Pick) =>
   pageId ? (
     <StudentMaterials
       detail={detail}
       pageId={pageId}
+      selectedId={selectedId}
+      onSelect={onSelect}
     />
   ) : (
     <MaterialBody
       detail={detail}
       textbooks={[]}
+      selectedId={selectedId}
+      onSelect={onSelect}
     />
   );
 
 const MaterialBody = ({
   detail,
   textbooks,
+  selectedId,
+  onSelect,
 }: {
   detail: UnitNoteDetail;
   textbooks: Textbook[];
-}) => {
+} & Pick) => {
   const count = detail.teachingLayers.length + textbooks.length;
 
   return (
@@ -86,33 +106,89 @@ const MaterialBody = ({
             </span>
           </li>
         ))}
-        {detail.teachingLayers.map((layer) => (
-          <li
-            key={layer.teachingNoteId}
-            className="font-body2-normal text-gray-10"
-          >
-            {layer.studyRoomId ? (
-              <Link
-                href={PRIVATE.NOTE.DETAIL(
-                  layer.studyRoomId,
-                  layer.teachingNoteId
-                )}
-                data-testid="note-material-link"
-                className="min-h-touch-min text-text-main inline-flex items-center font-bold underline"
-              >
-                {layer.title}
-              </Link>
-            ) : (
+        {detail.teachingLayers.map((layer) => {
+          const picked = onSelect && selectedId === layer.teachingNoteId;
+          const body = (
+            <>
               <span className="text-text-main font-bold">{layer.title}</span>
-            )}
-            {layer.taughtAt && (
-              <span className="text-gray-8 ml-1">
-                {monthDayLabel(layer.taughtAt)}
-              </span>
-            )}
-            <p className="text-two-lines text-gray-9">{layer.summary}</p>
-          </li>
-        ))}
+              {layer.taughtAt && (
+                <span className="text-gray-8 ml-1">
+                  {monthDayLabel(layer.taughtAt)}
+                </span>
+              )}
+              <p className="text-two-lines text-gray-9">{layer.summary}</p>
+            </>
+          );
+          return (
+            <li
+              key={layer.teachingNoteId}
+              className="font-body2-normal text-gray-10"
+            >
+              {onSelect ? (
+                <Button
+                  type="button"
+                  variant="unstyled"
+                  data-testid="note-material-pick"
+                  aria-pressed={!!picked}
+                  onClick={() => onSelect(picked ? null : layer.teachingNoteId)}
+                  className={cn(
+                    'min-h-touch-min rounded-button block h-auto w-full p-1.5 text-left whitespace-normal',
+                    picked && 'bg-orange-1'
+                  )}
+                >
+                  {body}
+                </Button>
+              ) : (
+                <>
+                  {layer.studyRoomId ? (
+                    <Link
+                      href={PRIVATE.NOTE.DETAIL(
+                        layer.studyRoomId,
+                        layer.teachingNoteId
+                      )}
+                      data-testid="note-material-link"
+                      className="min-h-touch-min text-text-main inline-flex items-center font-bold underline"
+                    >
+                      {layer.title}
+                    </Link>
+                  ) : (
+                    <span className="text-text-main font-bold">
+                      {layer.title}
+                    </span>
+                  )}
+                  {layer.taughtAt && (
+                    <span className="text-gray-8 ml-1">
+                      {monthDayLabel(layer.taughtAt)}
+                    </span>
+                  )}
+                  <p className="text-two-lines text-gray-9">{layer.summary}</p>
+                </>
+              )}
+              {picked && (
+                <div
+                  data-testid="note-material-preview"
+                  className="bg-gray-1 rounded-button p-card-pad gap-inline-gap mt-1.5 flex flex-col"
+                >
+                  <p className="font-body2-heading text-text-main">
+                    노트를 크게 펼쳤어요. 자료 창은 옮기거나 접을 수 있어요.
+                  </p>
+                  {layer.studyRoomId && (
+                    <Link
+                      href={PRIVATE.NOTE.DETAIL(
+                        layer.studyRoomId,
+                        layer.teachingNoteId
+                      )}
+                      data-testid="note-material-link"
+                      className="min-h-touch-min text-text-main inline-flex items-center font-bold underline"
+                    >
+                      수업노트 열기
+                    </Link>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

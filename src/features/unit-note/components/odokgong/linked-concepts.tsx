@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
+import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 
 import { useUnitNoteLibraryQuery } from '../../hooks/use-unit-note-query';
@@ -43,7 +44,24 @@ export const pickLinkedConcepts = (
 };
 
 /** 시안 note-view.html '이어진 개념' 창: 다음·이어서·앞 개념 카드(그림 + 이름 + 관계). 데이터는 GET /api/common/tree. */
-export const LinkedConcepts = ({ nodeId }: { nodeId: number }) => {
+export type LinkedOpen = {
+  nodeId: number;
+  name: string;
+  relation: string;
+  src?: string;
+};
+
+export const LinkedConcepts = ({
+  nodeId,
+  onOpen,
+  extra,
+}: {
+  nodeId: number;
+  /** 있으면 카드를 눌렀을 때 이동하지 않고 이 노트를 크게 보여 달라고 알린다(시안 .lbx). */
+  onOpen?: (item: LinkedOpen) => void;
+  /** 카드 격자 끝에 붙는 카드(시안 '이 개념 쓰는 문제'). */
+  extra?: React.ReactNode;
+}) => {
   const tree = useMyTreeQuery();
   const library = useUnitNoteLibraryQuery();
   const nodes = (tree.data?.groups ?? []).flatMap((group) => group.nodes);
@@ -61,7 +79,7 @@ export const LinkedConcepts = ({ nodeId }: { nodeId: number }) => {
       <h2 className="font-body2-heading text-text-main">
         이어진 개념 {items.length}
       </h2>
-      {items.length === 0 ? (
+      {items.length === 0 && !extra ? (
         <p className="font-body2-normal text-gray-9">
           {tree.isPending ? '불러오는 중이에요' : '이어진 개념이 아직 없어요'}
         </p>
@@ -71,39 +89,83 @@ export const LinkedConcepts = ({ nodeId }: { nodeId: number }) => {
             const src = cover(node.nodeId);
             return (
               <li key={node.nodeId}>
-                <Link
-                  href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(Number(node.nodeId))}
-                  className="min-h-touch-min gap-inline-gap flex flex-col"
-                >
-                  <span className="bg-gray-1 rounded-button relative block aspect-[4/3] overflow-hidden">
-                    {src ? (
-                      <Image
-                        src={src}
-                        alt=""
-                        width={320}
-                        height={240}
-                        unoptimized
-                        className="size-full object-cover object-left-top"
-                      />
-                    ) : (
-                      <span
-                        data-testid="note-linked-empty"
-                        className="border-line-line2 font-caption-normal text-gray-9 flex size-full items-center justify-center border border-dashed"
-                      >
-                        아직 노트가 없어요
-                      </span>
-                    )}
-                  </span>
-                  <b className="font-body2-heading text-text-main text-single-line">
-                    {node.displayName}
-                  </b>
-                  <small className="font-caption-normal text-gray-9">
-                    {relation}
-                  </small>
-                </Link>
+                {onOpen ? (
+                  <Button
+                    type="button"
+                    variant="unstyled"
+                    data-testid="note-linked-open"
+                    onClick={() =>
+                      onOpen({
+                        nodeId: Number(node.nodeId),
+                        name: node.displayName,
+                        relation,
+                        src: src ?? undefined,
+                      })
+                    }
+                    className="min-h-touch-min gap-inline-gap h-auto w-full flex-col items-stretch text-left"
+                  >
+                    <span className="bg-gray-1 rounded-button relative block aspect-[4/3] overflow-hidden">
+                      {src ? (
+                        <Image
+                          src={src}
+                          alt=""
+                          width={320}
+                          height={240}
+                          unoptimized
+                          className="size-full object-cover object-left-top"
+                        />
+                      ) : (
+                        <span
+                          data-testid="note-linked-empty"
+                          className="border-line-line2 font-caption-normal text-gray-9 flex size-full items-center justify-center border border-dashed"
+                        >
+                          아직 노트가 없어요
+                        </span>
+                      )}
+                    </span>
+                    <b className="font-body2-heading text-text-main text-single-line">
+                      {node.displayName}
+                    </b>
+                    <small className="font-caption-normal text-gray-9">
+                      {relation}
+                    </small>
+                  </Button>
+                ) : (
+                  <Link
+                    href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(Number(node.nodeId))}
+                    className="min-h-touch-min gap-inline-gap flex flex-col"
+                  >
+                    <span className="bg-gray-1 rounded-button relative block aspect-[4/3] overflow-hidden">
+                      {src ? (
+                        <Image
+                          src={src}
+                          alt=""
+                          width={320}
+                          height={240}
+                          unoptimized
+                          className="size-full object-cover object-left-top"
+                        />
+                      ) : (
+                        <span
+                          data-testid="note-linked-empty"
+                          className="border-line-line2 font-caption-normal text-gray-9 flex size-full items-center justify-center border border-dashed"
+                        >
+                          아직 노트가 없어요
+                        </span>
+                      )}
+                    </span>
+                    <b className="font-body2-heading text-text-main text-single-line">
+                      {node.displayName}
+                    </b>
+                    <small className="font-caption-normal text-gray-9">
+                      {relation}
+                    </small>
+                  </Link>
+                )}
               </li>
             );
           })}
+          {extra}
         </ul>
       )}
     </section>
