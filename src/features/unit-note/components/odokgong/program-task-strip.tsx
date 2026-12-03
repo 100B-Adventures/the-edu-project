@@ -10,7 +10,7 @@ import { cn } from '@/shared/lib';
 import { useQuery } from '@tanstack/react-query';
 
 const LINK =
-  'border-line-line1 flex min-h-11 flex-wrap items-center gap-2 rounded-[10px] border px-3 py-1.5';
+  'border-line-line1 flex min-h-11 flex-wrap items-center gap-2 rounded-odok-paper border px-3 py-1.5';
 
 /** "2026-12-02" → "12/2". 값이 없으면 빈 문자열. */
 const dueLabel = (date: string | null) => {
@@ -66,10 +66,10 @@ export const ProgramTaskStrip = ({
   const due = dueLabel(pending?.date ?? null);
   return (
     <div
-      className="border-line-line1 border-l-gray-12 flex flex-wrap items-center gap-2.5 rounded-[14px] border border-l-4 bg-white px-3.5 py-2.5"
+      className="border-line-line1 border-l-gray-12 rounded-odok-strip flex flex-wrap items-center gap-2.5 border border-l-4 bg-white px-3.5 py-2.5"
       data-testid="notes-program-strip"
     >
-      <span className="bg-gray-12 rounded-md px-2 py-1 text-[13px] font-black text-white">
+      <span className="bg-gray-12 rounded-md px-2 py-1 text-xs font-black text-white">
         58일 프로그램 과제
       </span>
       {pending && pendingNodeId !== null && (
@@ -77,10 +77,10 @@ export const ProgramTaskStrip = ({
           href={writeHref}
           className={LINK}
         >
-          <b className="text-text-main text-[15px] font-extrabold">
+          <b className="text-text-main text-odok-row-title font-extrabold">
             {pending.title} · 개념노트
           </b>
-          <small className="text-gray-9 text-[13px] font-bold">
+          <small className="text-gray-9 text-xs font-bold">
             {pending.dayNo}일차{due && ` · ${due} 까지`} · 아직
           </small>
           <span className="text-orange-9 text-sm font-extrabold">쓰기</span>
@@ -91,10 +91,10 @@ export const ProgramTaskStrip = ({
           href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(submittedNodeId)}
           className={cn(LINK, 'bg-gray-1')}
         >
-          <b className="text-text-main text-[15px] font-extrabold">
+          <b className="text-text-main text-odok-row-title font-extrabold">
             {submitted.title} · 개념노트
           </b>
-          <small className="text-gray-9 text-[13px] font-bold">
+          <small className="text-gray-9 text-xs font-bold">
             {submitted.dayNo}일차 · 냈어요
             {submittedNode && submittedNode.openPins > 0
               ? ` · 선생님 핀 ${submittedNode.openPins}`

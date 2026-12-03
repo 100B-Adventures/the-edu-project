@@ -18,12 +18,12 @@ type NotesGridProps = {
 
 /** 뒤 장 두 겹: 시안 .fsh 는 -4deg·+6px 씩 어긋나고 올리면 1.6배로 벌어진다. 위 장은 곧게 선다. */
 const BACK_SHEETS = [
-  '-rotate-[4deg] translate-x-[6px] group-hover:-rotate-[6.4deg] group-hover:translate-x-[9.6px]',
-  '-rotate-[8deg] translate-x-[12px] group-hover:-rotate-[12.8deg] group-hover:translate-x-[19.2px]',
+  '-rotate-[4deg] translate-x-1.5 group-hover:-rotate-[6.4deg] group-hover:translate-x-2.5',
+  '-rotate-[8deg] translate-x-3 group-hover:-rotate-[12.8deg] group-hover:translate-x-5',
 ] as const;
 
 const SHEET =
-  'absolute inset-[8px_18px_0_6px] origin-bottom-left overflow-hidden rounded-[10px] bg-white shadow-[0_1px_2px_#0002,0_6px_16px_#0000001a] transition-transform duration-200';
+  'absolute inset-[8px_18px_0_6px] origin-bottom-left overflow-hidden rounded-odok-paper bg-white shadow-[0_1px_2px_#0002,0_6px_16px_#0000001a] transition-transform duration-200';
 
 /**
  * 단원 폴더 격자(시안 notes.html:111-125 .fgrid·.fold). 쓴 단원만 겹친 종이 폴더로 보이고,
@@ -38,7 +38,7 @@ export const NotesGrid = ({
 }: NotesGridProps) => (
   <ul
     data-testid="notes-folders"
-    className="grid grid-cols-2 gap-x-3 gap-y-4 min-[601px]:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] min-[601px]:gap-x-4 min-[601px]:gap-y-5"
+    className="odok-fold:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] odok-fold:gap-x-4 odok-fold:gap-y-5 grid grid-cols-2 gap-x-3 gap-y-4"
   >
     {leaves.map((leaf) => {
       const filled = leaf.pageCount > 0;
@@ -79,7 +79,7 @@ export const NotesGrid = ({
                   SHEET,
                   !filled &&
                     'border-line-line2 bg-gray-1 text-gray-9 grid place-items-center border-2 border-dashed shadow-none',
-                  selected && 'outline-orange-9 outline-[3px] outline-offset-2'
+                  selected && 'outline-orange-9 outline-3 outline-offset-2'
                 )}
               >
                 {filled && leaf.coverPage?.viewUrl ? (
@@ -104,7 +104,7 @@ export const NotesGrid = ({
                   role="img"
                   aria-label={`남은 핀 ${leaf.openPins}개`}
                   data-testid="notes-open-pins"
-                  className="bg-orange-9 absolute top-0 right-3 z-10 grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[13px] font-extrabold text-white not-italic shadow-[0_2px_6px_#0003]"
+                  className="bg-orange-9 absolute top-0 right-3 z-10 grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-extrabold text-white not-italic shadow-[0_2px_6px_#0003]"
                 >
                   {leaf.openPins}
                 </i>
@@ -121,7 +121,7 @@ export const NotesGrid = ({
                 {leaf.displayName}
               </b>
               {filled && (
-                <span className="bg-gray-1 text-gray-9 shrink-0 rounded-full px-2 py-0.5 text-[13px] font-extrabold">
+                <span className="bg-gray-1 text-gray-9 shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold">
                   {leaf.pageCount}
                 </span>
               )}

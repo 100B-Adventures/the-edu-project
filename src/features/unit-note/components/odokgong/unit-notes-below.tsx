@@ -16,7 +16,7 @@ import {
   useUnitNoteLibraryQuery,
 } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
-import { DropdownMenu, Select } from '@/shared/components/ui';
+import { Button, DropdownMenu, Select } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { cn } from '@/shared/lib';
@@ -172,7 +172,7 @@ export const UnitNotesBelow = ({
               className="bg-orange-9 size-2.5 rounded-full"
             />
             <h2
-              className="font-title-heading text-text-main flex-1 text-[22px] font-extrabold"
+              className="font-title-heading text-text-main text-odok-unit-title flex-1 font-extrabold"
               data-testid="unit-heading"
             >
               {[
@@ -187,10 +187,10 @@ export const UnitNotesBelow = ({
           </div>
         )}
         {/* 시안 notes.html:166 펼친 칸: 개념노트 / 풀이노트 두 칸 */}
-        <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
+        <div className="shell:grid-cols-2 grid grid-cols-1 gap-4">
           <section
             aria-label="개념노트"
-            className="bg-gray-1 grid content-start gap-2 rounded-[20px] p-3"
+            className="bg-gray-1 rounded-odok-panel grid content-start gap-2 p-3"
             data-testid="unit-concept-col"
           >
             <div className="flex items-center">
@@ -201,7 +201,7 @@ export const UnitNotesBelow = ({
                 />
                 개념노트
               </h2>
-              <span className="text-gray-9 text-[13px] font-extrabold">
+              <span className="text-gray-9 text-xs font-extrabold">
                 {pages.length}
               </span>
             </div>
@@ -293,8 +293,10 @@ export const UnitNotesBelow = ({
                     </Link>
                   ) : (
                     // 쪽이 하나도 없는 단원은 첫 쪽을 올리는 아래 편집기로 간다.
-                    <button
+                    <Button
                       type="button"
+                      variant="unstyled"
+                      size="none"
                       aria-label={`${node?.displayName ?? '이 단원'} 개념노트 더하기`}
                       onClick={onWrite}
                       className="grid w-full gap-1.5 text-left"
@@ -308,7 +310,7 @@ export const UnitNotesBelow = ({
                       <b className="text-gray-9 truncate text-sm font-bold">
                         개념노트 추가
                       </b>
-                    </button>
+                    </Button>
                   )}
                 </li>
               )}
@@ -326,7 +328,7 @@ export const UnitNotesBelow = ({
           </section>
           <section
             aria-label="풀이노트"
-            className="bg-gray-1 grid content-start gap-2 rounded-[20px] p-3"
+            className="bg-gray-1 rounded-odok-panel grid content-start gap-2 p-3"
             data-testid="unit-solution-col"
           >
             <div className="flex items-center">
@@ -337,7 +339,7 @@ export const UnitNotesBelow = ({
                 />
                 풀이노트
               </h2>
-              <span className="text-gray-9 text-[13px] font-extrabold">
+              <span className="text-gray-9 text-xs font-extrabold">
                 {solutions.length}
               </span>
             </div>
@@ -383,8 +385,10 @@ export const UnitNotesBelow = ({
                 </li>
               ))}
               <li className="min-w-0">
-                <button
+                <Button
                   type="button"
+                  variant="unstyled"
+                  size="none"
                   aria-label={`${node?.displayName ?? '이 단원'} 풀이 올리기`}
                   onClick={onOpenImport}
                   data-testid="unit-solution-upload-card"
@@ -399,7 +403,7 @@ export const UnitNotesBelow = ({
                   <b className="text-gray-9 truncate text-sm font-bold">
                     풀이 올리기
                   </b>
-                </button>
+                </Button>
               </li>
             </ul>
           </section>

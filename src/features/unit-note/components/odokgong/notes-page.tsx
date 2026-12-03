@@ -93,7 +93,7 @@ export const NotesPage = () => {
 
   return (
     <div
-      className="px-section-gap py-section-gap mx-auto flex w-full max-w-280 flex-col gap-3.5 min-[1024px]:gap-4.5"
+      className="px-section-gap py-section-gap shell:gap-4.5 mx-auto flex w-full max-w-280 flex-col gap-3.5"
       data-testid="notes-page"
     >
       <div className="flex items-center gap-2.5">
@@ -162,7 +162,7 @@ export const NotesPage = () => {
         {!hasAnyNote && activeNodeId === null ? (
           <div
             data-testid="notes-empty"
-            className="border-line-line1 flex flex-col items-center rounded-[18px] border border-dashed p-9 text-center"
+            className="border-line-line1 rounded-odok-empty flex flex-col items-center border border-dashed p-9 text-center"
           >
             <BookOpen
               size={40}
@@ -188,7 +188,7 @@ export const NotesPage = () => {
           <>
             <section
               aria-label="책장"
-              className="border-line-line1 flex flex-col gap-3 rounded-[20px] border bg-white px-4 pt-4 pb-3"
+              className="border-line-line1 rounded-odok-panel flex flex-col gap-3 border bg-white px-4 pt-4 pb-3"
               data-testid="notes-shelf"
             >
               <SubjectChips

@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/shared/components/ui/button';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { cn } from '@/shared/lib';
 
@@ -21,19 +22,21 @@ export const SubjectChips = ({
   <div
     role="tablist"
     aria-label="과목"
-    className="gap-inline-gap flex flex-nowrap overflow-x-auto pb-1 [scrollbar-width:none] min-[761px]:flex-wrap min-[761px]:overflow-visible min-[761px]:pb-0"
+    className="gap-inline-gap odok-title:flex-wrap odok-title:overflow-visible odok-title:pb-0 flex flex-nowrap overflow-x-auto pb-1 [scrollbar-width:none]"
   >
     {subjects.map((item) => {
       const active = item.subject === value;
       return (
-        <button
+        <Button
           key={item.subject}
           type="button"
+          variant="unstyled"
+          size="none"
           role="tab"
           aria-selected={active}
           onClick={() => onChange(item.subject)}
           className={cn(
-            'rounded-pill min-h-touch-min inline-flex shrink-0 items-center border px-3.5 text-sm font-bold whitespace-nowrap min-[761px]:min-h-9',
+            'rounded-pill min-h-touch-min odok-title:min-h-9 inline-flex shrink-0 items-center border px-3.5 text-sm font-bold whitespace-nowrap',
             active
               ? 'border-orange-9 text-orange-9 bg-orange-1'
               : 'border-line-line1 text-text-main bg-white'
@@ -45,7 +48,7 @@ export const SubjectChips = ({
               {item.written}
             </small>
           )}
-        </button>
+        </Button>
       );
     })}
   </div>

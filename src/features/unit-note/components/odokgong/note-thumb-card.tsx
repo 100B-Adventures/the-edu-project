@@ -45,14 +45,14 @@ export const NoteThumbCard = ({
         )}
         <span
           className={cn(
-            'absolute top-1.5 left-1.5 inline-flex h-6 items-center rounded-full px-2 text-[13px] font-extrabold text-white',
+            'absolute top-1.5 left-1.5 inline-flex h-6 items-center rounded-full px-2 text-xs font-extrabold text-white',
             kind === '개념' ? 'bg-orange-9' : 'bg-gray-12'
           )}
         >
           {kind}
         </span>
         {fixCount > 0 && (
-          <span className="border-line-line1 text-text-main absolute right-1.5 bottom-1.5 inline-flex h-6 items-center gap-0.5 rounded-full border bg-white px-2 text-[13px] font-extrabold">
+          <span className="border-line-line1 text-text-main absolute right-1.5 bottom-1.5 inline-flex h-6 items-center gap-0.5 rounded-full border bg-white px-2 text-xs font-extrabold">
             <RotateCcw
               size={12}
               aria-hidden="true"
