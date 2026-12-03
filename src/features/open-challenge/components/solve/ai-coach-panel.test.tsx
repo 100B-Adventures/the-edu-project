@@ -239,6 +239,43 @@ describe('AiCoachPanel 지연 대화 시작', () => {
     });
   });
 
+  test('S4-AC7 서버가 COACHING 상태로 답해도 입력창과 칩은 잠기지 않는다', async () => {
+    coachMocks.sendMessage = vi.fn().mockImplementation(
+      (
+        _payload: unknown,
+        options?: {
+          onSuccess?: (response: {
+            reply: string;
+            progressionStep: number;
+            status: 'COACHING';
+          }) => void;
+        }
+      ) => {
+        options?.onSuccess?.({
+          reply: '이어서 해 볼까요?',
+          progressionStep: 1,
+          status: 'COACHING',
+        });
+      }
+    );
+    renderWithProviders(
+      <AiCoachPanel
+        challengeId="42"
+        attemptId={null}
+        isLoggedIn
+        ensureAttempt={coachMocks.ensureAttempt}
+        onAttemptCleared={vi.fn()}
+      />
+    );
+    const input = screen.getByTestId('ai-coach-message-input');
+    fireEvent.change(input, { target: { value: '다음은요?' } });
+    fireEvent.click(screen.getByTestId('ai-coach-send-button'));
+
+    expect(await screen.findByText('이어서 해 볼까요?')).toBeVisible();
+    expect(input).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: '힌트 하나만' })).toBeEnabled();
+  });
+
   test('첫 session 생성 실패 시 입력을 보존하고 같은 문장으로 재시도한다', async () => {
     coachMocks.createSessionAsync.mockRejectedValueOnce(
       new Error('temporary session create failure')

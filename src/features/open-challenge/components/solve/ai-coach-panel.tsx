@@ -316,6 +316,13 @@ const getProgressStepLabel = (step: AiCoachProgressStep) => {
   }
 };
 
+/**
+ * 서버가 COACHING 을 돌려줘도 답은 이미 도착했다. COACHING 은 화면에서 '답을 기다리는 중' 신호라
+ * 그대로 쓰면 입력창과 칩이 잠긴 채 풀리지 않는다(dev 390 실측 2026-12-04). 사용자 차례로 돌린다.
+ */
+const settledStatus = (status: AiCoachStatus): AiCoachStatus =>
+  status === 'COACHING' || status === 'READY' ? 'WAITING_ANSWER' : status;
+
 const MarkdownMessage = ({ content }: { content: string }) => {
   const [html, setHtml] = useState('');
 
@@ -526,7 +533,7 @@ export const AiCoachPanel = ({
           ? restored
           : [createAiMessage(openingMessage ?? getIntroMessage(nextSettings))]
       );
-      setStatus(session.status === 'READY' ? 'WAITING_ANSWER' : session.status);
+      setStatus(settledStatus(session.status));
       setIsSettingsOpen(false);
       return String(session.sessionId);
     } catch {
@@ -652,7 +659,7 @@ export const AiCoachPanel = ({
               toProgressStep(response.progressionStep)
             ),
           ]);
-          setStatus(response.status);
+          setStatus(settledStatus(response.status));
         },
         onError: () => {
           setMessages((previousMessages) => [
@@ -893,7 +900,7 @@ export const AiCoachPanel = ({
                 size="chip"
                 onClick={() => sendMessage(HINT_ONE_PROMPT, 'hint')}
                 disabled={!hasLoadedSettings || isSending}
-                className="min-h-11 disabled:opacity-100"
+                className="disabled:border-line-line1 disabled:text-text-main min-h-11 disabled:bg-white disabled:opacity-100"
               >
                 힌트 하나만
               </Button>
@@ -903,7 +910,7 @@ export const AiCoachPanel = ({
                 size="chip"
                 onClick={() => sendMessage(WRONG_PART_PROMPT, 'chat')}
                 disabled={!hasLoadedSettings || isSending}
-                className="min-h-11 disabled:opacity-100"
+                className="disabled:border-line-line1 disabled:text-text-main min-h-11 disabled:bg-white disabled:opacity-100"
               >
                 내 풀이 어디가 틀렸나요?
               </Button>
@@ -916,7 +923,7 @@ export const AiCoachPanel = ({
                   shellActions?.openPanel('concept-note');
                 }}
                 disabled={!hasLoadedSettings || isSending}
-                className="min-h-11 disabled:opacity-100"
+                className="disabled:border-line-line1 disabled:text-text-main min-h-11 disabled:bg-white disabled:opacity-100"
               >
                 비슷한 개념노트 찾아줘
               </Button>
