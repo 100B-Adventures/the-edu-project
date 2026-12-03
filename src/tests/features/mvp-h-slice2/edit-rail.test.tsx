@@ -155,8 +155,8 @@ describe('T-FRM-16 합친 창은 좁은 화면에서 화면 위에 뜬다(시안
     const stack = screen.getByTestId('docked-stack');
     expect(stack).toContainElement(screen.getByTestId('docked-history'));
     expect(stack.className).toMatch(/(^|\s)fixed(\s|$)/);
-    expect(stack.className).toContain('top-[70px]');
-    expect(stack.className).toContain('bottom-[150px]');
+    expect(stack.className).toContain('top-17.5');
+    expect(stack.className).toContain('bottom-37.5');
     expect(stack.className).toContain('shell:static');
   });
 });
