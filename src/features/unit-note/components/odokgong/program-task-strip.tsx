@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import type { UnitNoteNode } from '@/entities/unit-note';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
+import type { ProgramDay } from '@/features/mvp-h-slice3/model/types';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { useQuery } from '@tanstack/react-query';
@@ -38,11 +39,14 @@ export const ProgramTaskStrip = ({
     staleTime: 60_000,
   });
   const list = days.data ?? [];
+  // 개념노트 단원(conceptNodeId)이 없는 날은 이 띠에 올릴 쓰기 대상이 없다. 낸 날(done·submitted)은 빼고 오늘 것을 먼저 본다.
+  const handedIn = (item: ProgramDay) => item.done || item.submitted;
   const pending =
-    list.find((item) => item.date === today && !item.done) ??
-    list.find((item) => !item.done && item.conceptNodeId);
+    list.find(
+      (item) => item.date === today && !handedIn(item) && item.conceptNodeId
+    ) ?? list.find((item) => !handedIn(item) && item.conceptNodeId);
   const submitted = [...list]
-    .filter((item) => item.done && item.conceptNodeId)
+    .filter((item) => handedIn(item) && item.conceptNodeId)
     .sort((a, b) => b.dayNo - a.dayNo)[0];
   const pendingNodeId = pending?.conceptNodeId ?? null;
   const submittedNodeId = submitted?.conceptNodeId ?? null;
