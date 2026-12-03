@@ -24,9 +24,14 @@ const CATEGORY_TO_KOREAN: Record<string, string> = {
 
 const getCategoryKorean = (
   category: string,
-  metadata: { noticeId?: string; messageId?: string } | null
+  metadata: {
+    noticeId?: string;
+    messageId?: string;
+    publicNoteId?: string;
+  } | null
 ): string => {
   if (category === 'STUDY_ROOM' && metadata?.noticeId) return '공지';
+  if (category === 'STUDY_ROOM' && metadata?.publicNoteId) return '베스트';
   if (category === 'STUDY_ROOM' && metadata?.messageId) return '선생님 메시지';
   return (
     CATEGORY_TO_KOREAN[category as keyof typeof CATEGORY_TO_KOREAN] || '기타'

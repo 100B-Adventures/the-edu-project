@@ -1,3 +1,4 @@
+import { domain } from '@/entities/notification/core';
 import {
   type NotificationTargetMetadata,
   getNotificationTarget,
@@ -25,7 +26,7 @@ const CATEGORY_TARGET_CASES: TargetCase[] = [
   {
     category: 'STUDY_ROOM',
     metadata: { studyRoomId: '7', messageId: '3' },
-    expected: '/dashboard/student',
+    expected: '/dashboard/student#received',
   },
   {
     category: 'STUDY_ROOM',
@@ -131,5 +132,39 @@ describe('S13 알림 종류별 대상 화면 계약', () => {
         noticeId: '3',
       })
     ).toBeNull();
+  });
+});
+
+describe('S13 STUDY_ROOM 알림 분류 표기', () => {
+  const label = (targetMetadata: Record<string, string>) =>
+    domain.schema.parse({
+      id: 9,
+      message: 'x',
+      category: 'STUDY_ROOM',
+      targetMetadata,
+      regDate: '2026-12-04T09:00:00',
+      read: false,
+    }).categoryKorean;
+
+  it('T-NOTI-S13-L1 베스트 선정 알림은 스터디룸 초대가 아니라 베스트로 표기된다', () => {
+    expect(label({ publicNoteId: '6' })).toBe('베스트');
+  });
+
+  it('T-NOTI-S13-L2 초대·공지·선생님 메시지 표기는 그대로다', () => {
+    expect(label({ studyRoomId: '7' })).toBe('스터디룸 초대');
+    expect(label({ studyRoomId: '7', noticeId: '2' })).toBe('공지');
+    expect(label({ studyRoomId: '7', messageId: '3' })).toBe('선생님 메시지');
+  });
+
+  it('T-NOTI-S13-L3 거절: 메시지 알림이 이동 없음(null)이 되지 않는다', () => {
+    const parsed = domain.schema.parse({
+      id: 10,
+      message: '선생님이 한마디 보냈어요',
+      category: 'STUDY_ROOM',
+      targetMetadata: { studyRoomId: '7', messageId: '3' },
+      regDate: '2026-12-04T09:00:00',
+      read: false,
+    });
+    expect(parsed.targetUrl).toBe('/dashboard/student#received');
   });
 });
