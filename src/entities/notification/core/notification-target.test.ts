@@ -136,6 +136,13 @@ describe('S13 알림 종류별 대상 화면 계약', () => {
 });
 
 describe('S13 STUDY_ROOM 알림 분류 표기', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'on');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   const label = (targetMetadata: Record<string, string>) =>
     domain.schema.parse({
       id: 9,
