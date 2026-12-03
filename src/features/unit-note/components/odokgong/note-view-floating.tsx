@@ -153,7 +153,7 @@ const FloatWindow = ({
       className={cn(
         'border-line-line1 rounded-card shadow-popover flex min-w-70 flex-col overflow-hidden border bg-white',
         'fixed right-2 bottom-18 left-2 z-40 max-h-[62vh]',
-        'shell:absolute shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
+        'shell:fixed shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
         big && 'shell:h-[min(80vh,760px)] shell:w-[min(760px,70vw)]',
         min ? 'h-auto' : className
       )}
@@ -264,7 +264,7 @@ export const NoteFloatingTools = ({
       <FloatWindow
         open={open.includes('materials')}
         title="자료"
-        className="shell:top-6 shell:h-95"
+        className="shell:top-[calc(var(--spacing-odok-topbar-height)+1.5rem)] shell:h-95"
         onClose={() => close('materials')}
       >
         <MaterialPanel
@@ -276,7 +276,7 @@ export const NoteFloatingTools = ({
       <FloatWindow
         open={open.includes('linked')}
         title="이어진 개념"
-        className="shell:top-105 shell:h-75"
+        className="shell:top-[calc(var(--spacing-odok-topbar-height)+26.25rem)] shell:h-75"
         onClose={() => close('linked')}
       >
         <LinkedConcepts nodeId={nodeId} />

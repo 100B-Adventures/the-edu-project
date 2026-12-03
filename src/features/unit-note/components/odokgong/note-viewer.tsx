@@ -409,15 +409,13 @@ const StudentNoteStage = ({
             </span>
           )}
         </div>
-        <div className="shell:w-[min(760px,100%)] w-full">
+        <div className="shell:w-[min(760px,100%)] gap-block-gap flex w-full flex-col">
           <PinnedPage
             key={page.pageId}
             page={page}
             scope="student"
             initialPinId={initialPinId}
           />
-        </div>
-        <div className="shell:w-[min(760px,100%)] gap-block-gap flex w-full flex-col">
           <NoteAiComment
             pageId={page.pageId}
             nodeId={nodeId}
