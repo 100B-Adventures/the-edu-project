@@ -214,7 +214,12 @@ export const EditShell = ({
             {typeof children === 'function' ? children(view) : children}
           </div>
           {dock.docked.some((panelId) => panelById.has(panelId)) && (
-            <aside className="gap-content-gap flex min-h-96 flex-col">
+            <aside
+              data-testid="docked-stack"
+              // 시안 solve.html:436 — 1024 미만에서는 .cond 가 화면 위에 뜬다(left/right 8, top 70, bottom 150).
+              // 흐름 안에 두면 합친 창이 본문 아래 1800px 밖으로 밀려 열리지 않은 것처럼 보인다.
+              className="gap-content-gap shell:static shell:z-auto shell:min-h-96 shell:overflow-visible shell:shadow-none fixed inset-x-2 top-[70px] bottom-[150px] z-40 flex flex-col overflow-auto rounded-2xl shadow-2xl"
+            >
               {dock.docked.map((panelId, index) => {
                 const panel = panelById.get(panelId);
                 return panel ? (

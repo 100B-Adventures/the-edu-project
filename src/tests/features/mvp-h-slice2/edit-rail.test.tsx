@@ -137,3 +137,26 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
     expect(screen.getByRole('button', { name: '참고자료' })).toBeVisible();
   });
 });
+
+describe('T-FRM-16 합친 창은 좁은 화면에서 화면 위에 뜬다(시안 solve.html:436)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('런처로 연 창이 든 칸이 1024 미만에서 fixed 오버레이이고 shell 이상에서만 흐름에 들어간다', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(
+      <EditShell
+        rail={{ screen: 'solve' }}
+        extraPanels={EXTRA}
+      >
+        필기
+      </EditShell>
+    );
+    await user.click(screen.getByTestId('edit-rail-history'));
+    const stack = screen.getByTestId('docked-stack');
+    expect(stack).toContainElement(screen.getByTestId('docked-history'));
+    expect(stack.className).toMatch(/(^|\s)fixed(\s|$)/);
+    expect(stack.className).toContain('top-[70px]');
+    expect(stack.className).toContain('bottom-[150px]');
+    expect(stack.className).toContain('shell:static');
+  });
+});
