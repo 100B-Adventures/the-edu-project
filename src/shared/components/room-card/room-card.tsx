@@ -37,10 +37,10 @@ export const RoomCard = ({
 }: RoomCardProps) => {
   if (variant === 'chip') {
     const chip = cn(
-      'min-h-chip-min px-button-chip-x rounded-pill font-caption-heading inline-flex items-center border',
+      'min-h-touch-min px-button-chip-x rounded-pill font-label-heading inline-flex shrink-0 items-center border whitespace-nowrap',
       selected
-        ? 'border-orange-3 bg-orange-1 text-orange-11'
-        : 'border-line-line1 text-gray-9 bg-white',
+        ? 'border-text-main bg-text-main text-white'
+        : 'border-line-line1 text-text-main bg-white',
       className
     );
     return href ? (
