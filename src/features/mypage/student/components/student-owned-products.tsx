@@ -11,30 +11,14 @@ import type {
   Program,
 } from '@/features/mvp-h-slice3/model/types';
 import { Button, StatusBadge } from '@/shared/components/ui';
-import { getApiError } from '@/shared/lib/get-api-error';
-import { isAxiosError } from 'axios';
 
 type OwnedProducts = {
   ebooks: Ebook[];
   program: Program | null;
 };
 
-const PROGRAM_ENROLLMENT_NOT_FOUND = 'PROGRAM_ENROLLMENT_NOT_FOUND';
-
-const loadProgram = async (): Promise<Program | null> => {
-  try {
-    return await slice3Repository.program();
-  } catch (error) {
-    if (
-      isAxiosError(error) &&
-      error.response?.status === 404 &&
-      getApiError(error)?.code === PROGRAM_ENROLLMENT_NOT_FOUND
-    ) {
-      return null;
-    }
-    throw error;
-  }
-};
+const loadProgram = (): Promise<Program | null> =>
+  slice3Repository.programOrNull();
 
 const loadOwnedProducts = async (): Promise<OwnedProducts> => {
   const [ebooks, program] = await Promise.all([

@@ -6,6 +6,7 @@ import {
 } from '@/features/concept-note-comment';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { isAiWaiting } from '@/features/unit-note/lib/ai-wait';
+import { Button } from '@/shared/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
 
 /** 그 쪽의 가장 새 판 id. 쓰기에서 저장한 판이 AI 코멘트의 대상이다(LatestVersion 과 같은 쿼리). */
@@ -59,5 +60,37 @@ export const NoteAiComment = ({
         waiting={waiting}
       />
     </div>
+  );
+};
+
+/**
+ * 종이 오른쪽 위 고정 'AI' 표식(시안 .ai-mark). AI 코멘트에는 종이 위 좌표가 없어 위치는 늘 같은 자리다.
+ * 코멘트가 만들어졌거나 만들어지는 중일 때만 보이고, 누르면 그 아래 AI 코멘트 카드로 내려간다.
+ */
+export const NoteAiMarker = ({
+  pageId,
+  nodeId,
+}: {
+  pageId: number;
+  nodeId: number;
+}) => {
+  const ready = useAiCommentCount(pageId, true, nodeId) > 0;
+  const waiting = isAiWaiting([`page:${pageId}`, `node:${nodeId}`]);
+  if (!ready && !waiting) return null;
+  return (
+    <Button
+      type="button"
+      variant="unstyled"
+      data-testid="note-ai-marker"
+      aria-label={ready ? 'AI 코멘트 보기' : 'AI 코멘트 생성 중'}
+      onClick={() =>
+        document
+          .querySelector('[data-testid="note-ai-comment"]')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }
+      className="bg-orange-9 rounded-pill font-label-heading min-h-touch-min min-w-touch-min absolute top-3 right-3 z-10 px-3 text-white"
+    >
+      {ready ? 'AI' : 'AI…'}
+    </Button>
   );
 };

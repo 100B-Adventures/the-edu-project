@@ -1,0 +1,182 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { NoteViewer } from './note-viewer';
+
+const detail = {
+  nodeId: 16,
+  pages: [{ pageId: 11, position: 1, viewUrl: 'https://img/11.png' }],
+  teachingLayers: [
+    {
+      teachingNoteId: 5,
+      title: '22일차 강의',
+      summary: '순간변화율',
+      taughtAt: null,
+      studyRoomId: 760,
+    },
+  ],
+  relatedProblems: [
+    {
+      wrongAnswerId: 9,
+      title: '미분 문제',
+      questionText: '',
+      sourceText: '',
+      reviewCount: 0,
+      status: 'ACTIVE',
+    },
+  ],
+};
+
+vi.mock('./note-ai-comment', () => ({
+  NoteAiComment: () => <div data-testid="note-ai-comment" />,
+  NoteAiMarker: () => (
+    <button
+      type="button"
+      data-testid="note-ai-marker"
+    >
+      AI
+    </button>
+  ),
+  useAiCommentCount: () => 0,
+}));
+vi.mock('./latest-version', () => ({ LatestVersion: () => null }));
+vi.mock('@/features/note-pin/ui/teacher-note-pages', () => ({
+  TeacherNotePages: () => <div data-testid="teacher-pages" />,
+}));
+vi.mock('@/features/weakness-tree/hooks/use-tree', () => ({
+  useMyTreeQuery: () => ({
+    data: {
+      groups: [
+        {
+          nodes: [
+            {
+              nodeId: '1',
+              parentId: null,
+              displayName: '수',
+              unitNotePageCount: 0,
+            },
+            {
+              nodeId: '16',
+              parentId: '1',
+              displayName: '수와 식',
+              unitNotePageCount: 1,
+            },
+            {
+              nodeId: '17',
+              parentId: '1',
+              displayName: '다항식',
+              unitNotePageCount: 1,
+            },
+          ],
+        },
+      ],
+    },
+    isPending: false,
+  }),
+}));
+vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useAppendUnitNotePages: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useUnitNoteLibraryQuery: () => ({
+    data: {
+      nodes: [{ nodeId: 17, coverPage: { viewUrl: 'https://img/17.png' } }],
+    },
+  }),
+  useUnitNoteDetailQuery: () => ({
+    data: {
+      totalPages: 1,
+      nodes: [{ nodeId: 16, displayName: '수와 식' }],
+      detail,
+    },
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}));
+vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
+  useNotePins: () => ({ data: [] }),
+  useNoteReferences: () => ({ query: { data: [] } }),
+  useNotePinMutations: () => ({
+    add: { mutate: vi.fn(), isPending: false },
+    update: { mutate: vi.fn(), isPending: false },
+  }),
+}));
+vi.mock('../../hooks/use-student-note-detail', () => ({
+  useStudentNoteDetailQuery: () => ({
+    data: {
+      totalPages: 1,
+      nodes: [{ nodeId: 16, displayName: '수와 식' }],
+      detail,
+    },
+    isPending: false,
+  }),
+}));
+
+const open = (props: { studentId?: number } = {}) =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NoteViewer
+        nodeId={16}
+        {...props}
+      />
+    </QueryClientProvider>
+  );
+
+describe('노트 보기 2차(시안 v3.25.2)', () => {
+  it('T-NV-R2-1 자료를 누르면 펼침 안내가 뜨고 종이가 넓어지며, 다시 누르면 닫힌다', () => {
+    open();
+    fireEvent.click(screen.getByTestId('note-open-materials'));
+    expect(
+      screen.getByTestId('note-open-materials').getAttribute('aria-label')
+    ).toBe('자료1');
+    fireEvent.click(screen.getByTestId('note-material-pick'));
+    expect(screen.getByTestId('note-material-preview').textContent).toContain(
+      '노트를 크게 펼쳤어요'
+    );
+    expect(screen.getByTestId('note-material-link').getAttribute('href')).toBe(
+      '/study-rooms/760/note/5'
+    );
+    expect(document.querySelector('[class*="1040px"]')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('note-material-pick'));
+    expect(screen.queryByTestId('note-material-preview')).toBeNull();
+    expect(document.querySelector('[class*="1040px"]')).toBeNull();
+  });
+
+  it('T-NV-R2-2 이어진 개념 카드를 누르면 크게 보기 레이어가 뜨고 "이 노트 열기"는 그 노트로 가는 링크, 닫기로 닫힌다', () => {
+    open();
+    fireEvent.click(screen.getByTestId('note-open-linked'));
+    fireEvent.click(screen.getAllByTestId('note-linked-open')[0]!);
+    const box = screen.getByRole('dialog', { name: '노트 크게 보기' });
+    expect(
+      within(box)
+        .getByRole('link', { name: '이 노트 열기' })
+        .getAttribute('href')
+    ).toBe('/dashboard/student/unit-notes/17');
+    fireEvent.click(within(box).getByRole('button', { name: '닫기' }));
+    expect(screen.queryByRole('dialog', { name: '노트 크게 보기' })).toBeNull();
+  });
+
+  it('T-NV-R2-3 이어진 개념 창 끝에 "이 개념 쓰는 문제" 카드가 있고 그 문제 복습으로 간다', () => {
+    open();
+    fireEvent.click(screen.getByTestId('note-open-linked'));
+    const card = screen.getByTestId('note-linked-problems');
+    expect(card.textContent).toContain('N회독 1문제');
+    expect(card.getAttribute('href')).toContain('9');
+  });
+
+  it('T-NV-R2-4 선생님 화면도 같은 1단이고 "학생 상세 ›" 링크가 있으며 학생 전용 막대는 없다', () => {
+    open({ studentId: 5 });
+    expect(screen.getByTestId('teacher-pages')).toBeTruthy();
+    expect(screen.getByTestId('note-student-detail').getAttribute('href')).toBe(
+      '/dashboard/teacher/students/5'
+    );
+    expect(screen.queryByTestId('note-action-bar')).toBeNull();
+    expect(screen.queryByTestId('note-open-linked')).toBeNull();
+    expect(screen.getByTestId('note-open-materials')).toBeTruthy();
+  });
+
+  it('T-NV-R3-1 종이 오른쪽 위에 고정 AI 표식이 있고 학생 화면에서만 보인다', () => {
+    open();
+    expect(screen.getByTestId('note-ai-marker')).toBeTruthy();
+  });
+});

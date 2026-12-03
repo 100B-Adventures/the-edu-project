@@ -1,0 +1,459 @@
+'use client';
+
+import { useState } from 'react';
+
+import Link from 'next/link';
+
+import type { UnitNoteDetail } from '@/entities/unit-note';
+import {
+  useNotePins,
+  useNoteReferences,
+} from '@/features/unit-note/hooks/use-note-collaboration';
+import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
+import { Button } from '@/shared/components/ui/button';
+import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib/utils';
+import { Maximize2, Minus, Network, PlayCircle, X } from 'lucide-react';
+
+import { LatestVersion } from './latest-version';
+import {
+  LinkedConcepts,
+  type LinkedOpen,
+  pickLinkedConcepts,
+} from './linked-concepts';
+import { MaterialPanel } from './material-panel';
+
+type WindowKey = 'materials' | 'linked';
+
+/**
+ * 시안 note-view 아래 떠 있는 행동 막대(.acts): '이 개념으로 풀기' + '핀 N개 고치기'/'노트 쓰기'.
+ * 1024 이상은 노트 영역 아래 가운데에, 미만은 탭 막대 위 왼쪽에 뜬다. 자료 창이 열리면 좁은 폭에서는 숨는다.
+ */
+export const NoteActionBar = ({
+  nodeId,
+  detail,
+  pageId,
+  hidden,
+}: {
+  nodeId: number;
+  detail: UnitNoteDetail;
+  pageId: number;
+  hidden?: boolean;
+}) => {
+  const pins = useNotePins(pageId, 'student');
+  const openCount = (pins.data ?? []).filter(
+    (pin) => pin.status === 'OPEN'
+  ).length;
+  const problem = detail.relatedProblems[0];
+  return (
+    <div
+      data-testid="note-action-bar"
+      className={cn(
+        'border-line-line1 rounded-card shadow-popover gap-inline-gap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex border bg-white p-1.5',
+        'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-20',
+        hidden && 'max-shell:hidden'
+      )}
+    >
+      {problem ? (
+        <Button
+          asChild
+          variant="outlined"
+          className="max-shell:flex-1 h-11"
+        >
+          <Link
+            data-testid="note-solve-concept"
+            href={PRIVATE.DASHBOARD.WRONG_ANSWER_REVIEW(problem.wrongAnswerId)}
+          >
+            이 개념으로 풀기
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          variant="outlined"
+          disabled
+          title="풀 문제가 아직 없어요"
+          data-testid="note-solve-concept"
+          className="max-shell:flex-1 h-11"
+        >
+          이 개념으로 풀기
+          <span className="sr-only"> · 풀 문제가 아직 없어요</span>
+        </Button>
+      )}
+      <Button
+        asChild
+        className="max-shell:flex-1 h-11"
+      >
+        <Link
+          data-testid="note-write-link"
+          href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId)}
+        >
+          {openCount > 0 ? `핀 ${openCount}개 고치기` : '노트 쓰기'}
+        </Link>
+      </Button>
+    </div>
+  );
+};
+
+const FloatButton = ({
+  label,
+  count,
+  on,
+  onClick,
+  testId,
+  children,
+}: {
+  label: string;
+  count: number;
+  on: boolean;
+  onClick: () => void;
+  testId: string;
+  children: React.ReactNode;
+}) => (
+  <Button
+    type="button"
+    variant="unstyled"
+    data-testid={testId}
+    aria-label={`${label}${count}`}
+    aria-pressed={on}
+    onClick={onClick}
+    className="font-caption-heading text-text-sub flex h-auto flex-col items-center gap-1.5"
+  >
+    <span
+      className={cn(
+        'shadow-card border-line-line1 shell:size-14 relative flex size-12.5 items-center justify-center rounded-full border',
+        on ? 'bg-orange-9 text-gray-white' : 'text-orange-9 bg-white'
+      )}
+    >
+      {children}
+      <b className="bg-text-main text-gray-white font-caption-heading rounded-pill absolute -top-1 -right-1 min-w-5 px-1.5 text-center">
+        {count}
+      </b>
+    </span>
+    <span className="max-shell:hidden">{label}</span>
+  </Button>
+);
+
+const FloatWindow = ({
+  open,
+  title,
+  className,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  className: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) => {
+  const [min, setMin] = useState(false);
+  const [big, setBig] = useState(false);
+  if (!open) return null;
+  return (
+    <section
+      role="dialog"
+      aria-label={title}
+      data-testid="note-float-window"
+      className={cn(
+        'border-line-line1 rounded-card shadow-popover flex min-w-70 flex-col overflow-hidden border bg-white',
+        'fixed right-2 bottom-18 left-2 z-40 max-h-[62vh]',
+        'shell:fixed shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
+        big && 'shell:h-[min(80vh,760px)] shell:w-[min(760px,70vw)]',
+        min ? 'h-auto' : className
+      )}
+    >
+      <div className="border-line-line1 flex h-12 flex-none items-center gap-2 border-b pr-2 pl-3">
+        <b className="font-body2-heading flex-1 truncate">{title}</b>
+        <Button
+          variant="ghost"
+          aria-label="접기"
+          className="size-9 p-0"
+          onClick={() => setMin((value) => !value)}
+        >
+          <Minus aria-hidden="true" />
+        </Button>
+        <Button
+          variant="ghost"
+          aria-label="크게"
+          className="max-shell:hidden size-9 p-0"
+          onClick={() => setBig((value) => !value)}
+        >
+          <Maximize2 aria-hidden="true" />
+        </Button>
+        <Button
+          variant="ghost"
+          aria-label="닫기"
+          className="size-9 p-0"
+          onClick={onClose}
+        >
+          <X aria-hidden="true" />
+        </Button>
+      </div>
+      {!min && (
+        <div className="gap-content-gap p-content-gap flex flex-1 flex-col overflow-auto">
+          {children}
+        </div>
+      )}
+    </section>
+  );
+};
+
+/** 시안 note-view .lbx: 이어진 개념에서 노트를 누르면 같은 화면 위에 크게 보여 주고, 열기 버튼으로 그 노트로 간다. */
+const NoteLightbox = ({
+  item,
+  onClose,
+}: {
+  item: LinkedOpen;
+  onClose: () => void;
+}) => (
+  <div
+    role="dialog"
+    aria-label="노트 크게 보기"
+    data-testid="note-lightbox"
+    className="shell:p-6 fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3"
+  >
+    <figure className="rounded-card flex max-h-[92vh] w-full max-w-[min(53.75rem,96vw)] flex-col overflow-hidden bg-white">
+      {item.src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={item.src}
+          alt=""
+          className="bg-gray-1 max-h-[calc(92vh-4.5rem)] w-full object-contain"
+        />
+      ) : (
+        <p className="font-body2-normal text-gray-9 p-card-pad">
+          아직 노트가 없어요
+        </p>
+      )}
+      <figcaption className="border-line-line1 gap-inline-gap p-card-pad flex flex-wrap items-center border-t">
+        <b className="font-body1-heading text-text-main">{item.name}</b>
+        <small className="font-caption-normal text-gray-9">
+          {item.relation}
+        </small>
+        <span className="flex-1" />
+        <Button
+          type="button"
+          variant="outlined"
+          className="h-11"
+          onClick={onClose}
+        >
+          닫기
+        </Button>
+        <Button
+          asChild
+          className="h-11"
+        >
+          <Link
+            data-testid="note-lightbox-go"
+            href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(item.nodeId)}
+          >
+            이 노트 열기
+          </Link>
+        </Button>
+      </figcaption>
+    </figure>
+  </div>
+);
+
+/**
+ * 시안 note-view 오른쪽 떠 있는 동그라미 둘(자료·이어진 개념)과 누르면 열리는 창.
+ * 1024 이상은 오른쪽 세로 가운데에서 두 창이 같이 열릴 수 있고, 미만은 아래 시트 하나만 열린다.
+ */
+type ToolsProps = {
+  materialCount: number;
+  /** 없으면(선생님 화면) 이어진 개념 동그라미와 창을 만들지 않는다. */
+  linkedCount?: number;
+  materials: (pick: {
+    selectedId: number | null;
+    onSelect: (id: number | null) => void;
+  }) => React.ReactNode;
+  linked?: (open: (item: LinkedOpen) => void) => React.ReactNode;
+  onWindowOpen?: (open: boolean) => void;
+  /** 자료를 눌러 펼친 동안 true. 종이가 넓어진다(시안 body.big, 1024 이상). */
+  onWide?: (wide: boolean) => void;
+};
+
+const FloatingShell = ({
+  materialCount,
+  linkedCount,
+  materials,
+  linked,
+  onWindowOpen,
+  onWide,
+}: ToolsProps) => {
+  const [open, setOpen] = useState<WindowKey[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [lightbox, setLightbox] = useState<LinkedOpen | null>(null);
+  const change = (next: WindowKey[]) => {
+    setOpen(next);
+    onWindowOpen?.(next.length > 0);
+    if (!next.includes('materials')) {
+      setSelectedId(null);
+      onWide?.(false);
+    }
+  };
+  const toggle = (key: WindowKey) => {
+    const narrow = window.innerWidth < 1024;
+    if (open.includes(key)) return change(open.filter((k) => k !== key));
+    change(narrow ? [key] : [...open, key]);
+  };
+  const close = (key: WindowKey) => change(open.filter((k) => k !== key));
+  const select = (id: number | null) => {
+    setSelectedId(id);
+    onWide?.(id !== null);
+  };
+  return (
+    <>
+      <div
+        data-testid="note-float-buttons"
+        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 fixed right-3 bottom-35 z-(--z-layer-chrome) flex flex-col items-center"
+      >
+        <FloatButton
+          testId="note-open-materials"
+          label="자료"
+          count={materialCount}
+          on={open.includes('materials')}
+          onClick={() => toggle('materials')}
+        >
+          <PlayCircle
+            aria-hidden="true"
+            className="size-6.5"
+          />
+        </FloatButton>
+        {linked && linkedCount !== undefined && (
+          <FloatButton
+            testId="note-open-linked"
+            label="이어진 개념"
+            count={linkedCount}
+            on={open.includes('linked')}
+            onClick={() => toggle('linked')}
+          >
+            <Network
+              aria-hidden="true"
+              className="size-6.5"
+            />
+          </FloatButton>
+        )}
+      </div>
+      <FloatWindow
+        open={open.includes('materials')}
+        title="자료"
+        className="shell:top-[calc(var(--spacing-odok-topbar-height)+1.5rem)] shell:h-95"
+        onClose={() => close('materials')}
+      >
+        {materials({ selectedId, onSelect: select })}
+      </FloatWindow>
+      {linked && (
+        <FloatWindow
+          open={open.includes('linked')}
+          title="이어진 개념"
+          className="shell:top-[calc(var(--spacing-odok-topbar-height)+26.25rem)] shell:h-75"
+          onClose={() => close('linked')}
+        >
+          {linked(setLightbox)}
+        </FloatWindow>
+      )}
+      {lightbox && (
+        <NoteLightbox
+          item={lightbox}
+          onClose={() => setLightbox(null)}
+        />
+      )}
+    </>
+  );
+};
+
+/** 학생 화면: 자료(수업 층·전자책 쪽수)와 이어진 개념(+이 개념 쓰는 문제 카드). */
+export const NoteFloatingTools = ({
+  nodeId,
+  detail,
+  pageId,
+  onWindowOpen,
+  onWide,
+}: {
+  nodeId: number;
+  detail: UnitNoteDetail;
+  pageId: number;
+  onWindowOpen?: (open: boolean) => void;
+  onWide?: (wide: boolean) => void;
+}) => {
+  const references = useNoteReferences(pageId);
+  const tree = useMyTreeQuery();
+  const textbooks = (references.query.data ?? []).filter(
+    (reference) => reference.kind === 'TEXTBOOK' || reference.kind === 'PRINT'
+  );
+  const linkedCount = pickLinkedConcepts(
+    (tree.data?.groups ?? []).flatMap((group) => group.nodes),
+    nodeId
+  ).length;
+  const problem = detail.relatedProblems[0];
+  return (
+    <FloatingShell
+      materialCount={detail.teachingLayers.length + textbooks.length}
+      linkedCount={linkedCount}
+      onWindowOpen={onWindowOpen}
+      onWide={onWide}
+      materials={(pick) => (
+        <>
+          <MaterialPanel
+            detail={detail}
+            pageId={pageId}
+            selectedId={pick.selectedId}
+            onSelect={pick.onSelect}
+          />
+          <LatestVersion pageId={pageId} />
+        </>
+      )}
+      linked={(open) => (
+        <LinkedConcepts
+          nodeId={nodeId}
+          onOpen={open}
+          extra={
+            problem && (
+              <li>
+                <Link
+                  data-testid="note-linked-problems"
+                  href={PRIVATE.DASHBOARD.WRONG_ANSWER_REVIEW(
+                    problem.wrongAnswerId
+                  )}
+                  className="border-line-line1 rounded-button min-h-touch-min p-inline-gap flex h-full flex-col border"
+                >
+                  <b className="font-body2-heading text-text-main">
+                    이 개념 쓰는 문제
+                  </b>
+                  <small className="font-caption-normal text-gray-9">
+                    N회독 {detail.relatedProblems.length}문제
+                  </small>
+                </Link>
+              </li>
+            )
+          }
+        />
+      )}
+    />
+  );
+};
+
+/** 선생님 화면: 학생 데이터를 부르지 않으므로 자료(수업 층)만 싣는다. */
+export const TeacherFloatingTools = ({
+  detail,
+  onWindowOpen,
+  onWide,
+}: {
+  detail: UnitNoteDetail;
+  onWindowOpen?: (open: boolean) => void;
+  onWide?: (wide: boolean) => void;
+}) => (
+  <FloatingShell
+    materialCount={detail.teachingLayers.length}
+    onWindowOpen={onWindowOpen}
+    onWide={onWide}
+    materials={(pick) => (
+      <MaterialPanel
+        detail={detail}
+        selectedId={pick.selectedId}
+        onSelect={pick.onSelect}
+      />
+    )}
+  />
+);

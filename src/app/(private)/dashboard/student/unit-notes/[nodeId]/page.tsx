@@ -51,6 +51,7 @@ const StudentUnitNoteRoomPage = async ({
     <NoteViewer
       nodeId={parsedNodeId}
       initialPinId={initialPinId}
+      initialPageId={selectedPageId}
     />
   ) : (
     <UnitNoteRoom

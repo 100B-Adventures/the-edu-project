@@ -2,18 +2,18 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
-import { ConceptNoteCommentContainer } from '@/features/concept-note-comment';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
-import { isAiWaiting, markAiWait } from '@/features/unit-note/lib/ai-wait';
+import { markAiWait } from '@/features/unit-note/lib/ai-wait';
 import { saveNoteDraft } from '@/features/unit-note/lib/note-draft-store';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { PRIVATE } from '@/shared/constants';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { FixPinsPanel } from './fix-pins-panel';
 import { ReferenceDrawer } from './reference-drawer';
@@ -43,6 +43,8 @@ export const NoteWritePage = ({
   nodeId: number;
   pageId: number;
 }) => {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const [text, setText] = useState('');
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const startedAt = useRef(new Date().toISOString());
@@ -88,6 +90,13 @@ export const NoteWritePage = ({
     onSuccess: (result) => {
       setSavedVersion(result);
       markAiWait(`page:${pageId}`);
+      // 시안 note.write→note.view: 저장하면 그 쪽의 노트 보기로 간다. AI 코멘트 '생성 중'은 보기 쪽이 이어서 보여 준다.
+      void queryClient.invalidateQueries({
+        queryKey: ['unit-note', 'page-versions', pageId],
+      });
+      router.push(
+        `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${pageId}`
+      );
       setDraftSaved(false);
       // 활동 원장은 (학생, ref_type, ref_id) 가 유일하고 시간이 겹치면 거절한다(409 DUPLICATED/OVERLAP).
       // 쪽(page)을 키로 쓰면 같은 쪽의 두 번째 저장이 늘 409 라서, 저장한 판(version)을 키로 쓰고
@@ -193,21 +202,6 @@ export const NoteWritePage = ({
           </div>
         </section>
       </EditShell>
-      {savedVersion && (
-        <div className="gap-content-gap flex flex-col">
-          <Link
-            className="text-orange-8 min-h-11 w-fit py-3 text-sm font-bold underline"
-            href={`/learning/keyword-map?pageId=${pageId}&versionId=${savedVersion.id}`}
-          >
-            이 판의 개념 후보 확인
-          </Link>
-          <ConceptNoteCommentContainer
-            pageId={pageId}
-            versionId={savedVersion.id}
-            waiting={isAiWaiting([`page:${pageId}`])}
-          />
-        </div>
-      )}
     </main>
   );
 };
