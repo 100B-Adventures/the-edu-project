@@ -239,8 +239,9 @@ export const EditShell = ({
             {dock.docked.some((panelId) => panelById.has(panelId)) && (
               <aside
                 data-testid="docked-stack"
+                // 높이 = 화면 − 위 머리 줄(약 136px) 뒤 9rem 만큼 빼서 처음 화면에서도 입력 줄이 접힘선 위에 온다(시안 261줄 #rstack 은 top 72·bottom 0 고정).
                 // 1024 미만: 칸 자체는 사라지고(contents) 합친 창이 각자 화면 위에 뜬다. 1024 이상은 기존 오른쪽 열.
-                className="shell:sticky shell:top-18 shell:flex shell:h-[calc(100dvh-4.5rem)] shell:flex-col shell:gap-content-gap contents"
+                className="shell:sticky shell:top-18 shell:flex shell:h-[calc(100dvh-9rem)] shell:flex-col shell:gap-content-gap contents"
               >
                 {dock.docked.map((panelId, index) => {
                   const panel = panelById.get(panelId);
