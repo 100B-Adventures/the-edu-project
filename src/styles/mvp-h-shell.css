@@ -315,11 +315,11 @@ body:has([data-public-gnb]) {
   --spacing-tstu-stuck-thumb-h: 78px;
   --spacing-tstu-cmp-max: 1216px;
   --spacing-tstu-cmp-input-h: 44px;
-  --spacing-tstu-cmp-input-h-mobile: 40px;
+  --spacing-tstu-cmp-input-h-mobile: 44px; /* 시안 40 → 모바일 누름 44 최소선(standard-design §17.3) */
   --spacing-tstu-cmp-quick-h: 42px;
-  --spacing-tstu-cmp-quick-h-mobile: 38px;
+  --spacing-tstu-cmp-quick-h-mobile: 44px;
   --spacing-tstu-cmp-send-h: 48px;
-  --spacing-tstu-cmp-send-h-mobile: 38px;
+  --spacing-tstu-cmp-send-h-mobile: 44px;
   --spacing-tstu-cmp-send-w: 96px;
   --spacing-tstu-cmp-send-w-mobile: 64px;
   --spacing-tstu-cmp-pad: 10px;
@@ -398,6 +398,9 @@ body:has([data-public-gnb]) {
   background: transparent;
   border-bottom: 3px solid var(--gray-4);
 }
+.tstu-bar[data-state='miss'] > i {
+  background: transparent;
+}
 .tstu-bar > span {
   position: absolute;
   bottom: -28px;
@@ -441,6 +444,7 @@ body:has([data-public-gnb]) {
 }
 .tstu-stuck-thumb {
   height: var(--spacing-tstu-stuck-thumb-h);
+  overflow: hidden;
 }
 /* 고정 피드백 막대(시안 .cmp): 아래 탭(64) 위에 뜬다. */
 .tstu-cmp {

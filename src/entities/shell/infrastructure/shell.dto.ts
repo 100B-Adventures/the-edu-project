@@ -123,6 +123,7 @@ const studentOverview = z.object({
       title: z.string(),
       at: z.string(),
       detail: z.string().nullable(),
+      thumbnailUrl: z.string().nullable().optional().default(null),
     })
   ),
   messages: z.array(messageItem),
