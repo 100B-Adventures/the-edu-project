@@ -82,10 +82,7 @@ export const LevelResultReport = ({ report }: { report: LevelReport }) => {
 
       <Card>
         <Card.Header>
-          <div>
-            <Card.Title>AI가 본 내 풀이</Card.Title>
-            <Card.Description>{report.styleComment}</Card.Description>
-          </div>
+          <Card.Title>AI가 본 내 풀이</Card.Title>
         </Card.Header>
         <Card.Content>
           <p className="font-caption-normal text-gray-9">
