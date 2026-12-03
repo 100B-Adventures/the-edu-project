@@ -26,7 +26,7 @@ export const PinBar = ({ nodes }: { nodes: UnitNoteNode[] }) => {
       href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(top.nodeId)}
       data-testid="notes-pin-bar"
       aria-label={`${top.displayName} 노트 · 핀 ${top.openPins}개 받았어요`}
-      className="rounded-card bg-gray-12 gap-inline-gap p-card-pad flex min-h-11 items-center text-white"
+      className="rounded-odok-panel bg-gray-12 flex min-h-13 items-center gap-2.5 px-3 py-2 text-white"
     >
       {avatarUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- 서명된 외부 주소라 next/image 최적화 대상이 아니다
@@ -45,7 +45,7 @@ export const PinBar = ({ nodes }: { nodes: UnitNoteNode[] }) => {
       )}
       <span className="font-body2-heading flex-1">{top.displayName}</span>
       <span
-        className="bg-orange-9 font-caption-heading rounded-pill px-3 py-1 text-white"
+        className="bg-orange-9 rounded-pill px-2 py-0.5 text-xs font-extrabold text-white"
         data-testid="notes-pin-count"
       >
         핀 {top.openPins}
