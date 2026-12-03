@@ -189,6 +189,9 @@ export const LevelTestPage = () => {
       flow.result.status === 'FAILED';
     const resultReport =
       !waiting && flow.result.status === 'DONE' ? flow.result.report : null;
+    const hasHandwriting = Object.values(flow.drafts).some(
+      (draft) => draft.handwritingMediaId !== null
+    );
     return (
       <LevelFrame
         step={step}
@@ -210,7 +213,10 @@ export const LevelTestPage = () => {
           />
         ) : null}
         {resultReport ? (
-          <LevelResultReport report={resultReport} />
+          <LevelResultReport
+            report={resultReport}
+            hasHandwriting={hasHandwriting}
+          />
         ) : !waiting && flow.result.status === 'DONE' ? (
           <Slice3Status
             title="상세 결과를 불러오지 못했어요"

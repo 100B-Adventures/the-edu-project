@@ -1,6 +1,5 @@
 import {
   FileText,
-  ImageOff,
   Lightbulb,
   PenLine,
   Search,
@@ -24,7 +23,7 @@ const HABIT_AXES = [
 const EmptyHabitRadar = () => (
   <div className="flex min-h-56 items-center justify-center">
     <svg
-      aria-label="네 가지 풀이 습관 레이더 차트, 진단 데이터 미제공"
+      aria-label="네 가지 풀이 습관 레이더 차트, 선생님 확인 중"
       className="text-gray-4 h-auto w-full max-w-56"
       data-testid="level-result-radar"
       role="img"
@@ -90,7 +89,7 @@ const EmptyHabitRadar = () => (
         x="120"
         y="115"
       >
-        데이터 없음
+        확인 중
       </text>
     </svg>
   </div>
@@ -104,7 +103,13 @@ export const LevelResultHeading = () => (
   </h1>
 );
 
-export const LevelResultReport = ({ report }: { report: LevelReport }) => {
+export const LevelResultReport = ({
+  report,
+  hasHandwriting,
+}: {
+  report: LevelReport;
+  hasHandwriting: boolean;
+}) => {
   const sectionByName = new Map(
     report.sections.map((section) => [section.name, section])
   );
@@ -140,7 +145,12 @@ export const LevelResultReport = ({ report }: { report: LevelReport }) => {
                 className="border-line-line1 gap-content-gap flex min-h-row-min flex-col items-center justify-center border-r p-card-pad text-center last:border-r-0"
               >
                 <span className="font-caption-heading text-gray-9">{label}</span>
-                <strong className="font-body1-heading text-gray-7">미제공</strong>
+                <strong
+                  aria-label="선생님 확인 중"
+                  className="font-body1-heading text-gray-7"
+                >
+                  <span aria-hidden="true">&mdash;</span>
+                </strong>
               </div>
             ))}
           </Card.Content>
@@ -172,13 +182,19 @@ export const LevelResultReport = ({ report }: { report: LevelReport }) => {
                         <h3 className="font-body1-heading text-text-main">
                           {name}
                         </h3>
-                        <strong className="font-body1-heading text-gray-7">
-                          {section ? `${section.score}점` : '미제공'}
+                        <strong
+                          aria-label={section ? undefined : '선생님 확인 중'}
+                          className="font-body1-heading text-gray-7"
+                        >
+                          {section ? (
+                            `${section.score}점`
+                          ) : (
+                            <span aria-hidden="true">&mdash;</span>
+                          )}
                         </strong>
                       </div>
                       <p className="font-caption-normal text-gray-9">
-                        {section?.comment ??
-                          '결과 API에 이 진단 항목이 포함되지 않았어요.'}
+                        {section?.comment ?? '선생님 확인 뒤 알려 드려요'}
                       </p>
                     </div>
                   </Card.Content>
@@ -200,16 +216,18 @@ export const LevelResultReport = ({ report }: { report: LevelReport }) => {
               className="bg-gray-1 gap-content-gap flex min-h-56 flex-col items-center justify-center p-card-pad text-center"
               data-testid="level-result-handwriting-empty"
             >
-              <ImageOff
+              <FileText
                 aria-hidden="true"
                 className="text-gray-7"
                 size={32}
               />
               <p className="font-body2-heading text-text-main">
-                제출한 필기 이미지를 표시할 수 없어요
+                {hasHandwriting
+                  ? '올린 필기를 선생님이 보고 있어요'
+                  : '선생님이 풀이를 확인하고 있어요'}
               </p>
               <p className="font-caption-normal text-gray-9">
-                결과 API에 필기 이미지 주소가 포함되지 않았어요.
+                선생님 확인 뒤 풀이 피드백을 알려 드려요.
               </p>
             </div>
             <div className="gap-grid-gap flex flex-col justify-center p-card-pad">
@@ -226,7 +244,7 @@ export const LevelResultReport = ({ report }: { report: LevelReport }) => {
                 </ul>
               ) : (
                 <p className="font-body2-normal text-gray-9">
-                  문항별 분석 내용이 제공되지 않았어요.
+                  선생님 확인 뒤 풀이 피드백을 알려 드려요.
                 </p>
               )}
               <p className="font-caption-normal text-gray-9">
