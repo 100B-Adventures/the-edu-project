@@ -1,4 +1,5 @@
 import { repository } from '@/entities/open-challenge';
+import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { renderWithProviders } from '@/tests/utils';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -211,6 +212,30 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         }),
         expect.anything()
       );
+    });
+  });
+
+  // 시안 solve.html 727 줄 ask(): 세 번째 칩은 답과 함께 개념노트 창을 연다.
+  test('S4-AC6 빠른 질문 칩 "비슷한 개념노트 찾아줘" 는 질문을 보내고 개념노트 창을 연다', async () => {
+    const openPanel = vi.fn();
+    renderWithProviders(
+      <EditShellActionsContext.Provider value={{ openPanel }}>
+        <AiCoachPanel
+          challengeId="42"
+          attemptId={null}
+          isLoggedIn
+          ensureAttempt={coachMocks.ensureAttempt}
+          onAttemptCleared={vi.fn()}
+        />
+      </EditShellActionsContext.Provider>
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: '비슷한 개념노트 찾아줘' })
+    );
+
+    expect(openPanel).toHaveBeenCalledWith('concept-note');
+    await waitFor(() => {
+      expect(coachMocks.sendMessage).toHaveBeenCalled();
     });
   });
 

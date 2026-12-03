@@ -14,6 +14,7 @@ import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
+import { ExternalLink, X } from 'lucide-react';
 
 import { createDockState, dockReducer } from '../model/dock-reducer';
 import {
@@ -23,6 +24,7 @@ import {
   type RailScreen,
   visibleLaunchers,
 } from '../model/rail-config';
+import { EditShellActionsContext } from '../model/shell-actions';
 import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
 import { type EditViewMode, ViewModeSwitch } from './view-mode-switch';
@@ -153,6 +155,10 @@ export const EditShell = ({
     ? visibleLaunchers(rail.screen, panels)
     : [];
 
+  const shellActions = {
+    openPanel: (panelId: string) => dispatch({ type: 'OPEN', panelId }),
+  };
+
   const beginResize = (
     panelId: string,
     direction: string,
@@ -186,234 +192,248 @@ export const EditShell = ({
   };
 
   return (
-    <div
-      className="group/shell gap-content-gap flex min-w-0 flex-col"
-      data-view={view}
-      data-testid="edit-shell-root"
-    >
-      <div className="gap-content-gap flex flex-wrap items-center">
-        <Link
-          href="/"
-          aria-label="오독공 홈"
-          data-testid="edit-shell-logo"
-          className="font-headline2-heading text-text-main min-h-touch-min inline-flex items-center"
-        >
-          오<span className="text-orange-9">독</span>공
-        </Link>
-        {titleSlot}
-        <div data-testid="edit-view-switch">
-          <ViewModeSwitch
-            value={view}
-            onChange={setView}
-          />
-        </div>
-        {statusSlot}
-      </div>
-      <div className="gap-content-gap flex min-w-0 items-start">
-        <div className="gap-content-gap shell:grid-cols-[minmax(0,1fr)_20rem] grid min-w-0 flex-1">
-          <div className="min-w-0">
-            {typeof children === 'function' ? children(view) : children}
+    <EditShellActionsContext.Provider value={shellActions}>
+      <div
+        className="group/shell gap-content-gap flex min-w-0 flex-col"
+        data-view={view}
+        data-testid="edit-shell-root"
+      >
+        <div className="gap-content-gap flex flex-wrap items-center">
+          <Link
+            href="/"
+            aria-label="오독공 홈"
+            data-testid="edit-shell-logo"
+            className="font-headline2-heading text-text-main min-h-touch-min inline-flex items-center"
+          >
+            오<span className="text-orange-9">독</span>공
+          </Link>
+          {titleSlot}
+          <div data-testid="edit-view-switch">
+            <ViewModeSwitch
+              value={view}
+              onChange={setView}
+            />
           </div>
-          {dock.docked.some((panelId) => panelById.has(panelId)) && (
-            <aside
-              data-testid="docked-stack"
-              // 1024 미만: 칸 자체는 사라지고(contents) 합친 창이 각자 화면 위에 뜬다. 1024 이상은 기존 오른쪽 열.
-              className="shell:flex shell:min-h-96 shell:flex-col shell:gap-content-gap contents"
-            >
-              {dock.docked.map((panelId, index) => {
-                const panel = panelById.get(panelId);
-                return panel ? (
-                  <section
-                    key={panelId}
-                    className={cn(
-                      'border-line-line1 rounded-card p-card-pad bg-gray-1 border',
-                      // 1024 미만 배치(시안 solve.html): 조건해석은 .cond(436행) 전체 높이 오버레이,
-                      // 나머지 창은 .win(176행) 하단 시트 left/right 8·max-height 70vh, 아래는 탭 바 높이+safe-area+8 로 탭 바 위에 띄운다(오케스트레이터 결정 12-03).
-                      panelId === 'condition'
-                        ? 'shell:static shell:z-auto shell:overflow-visible shell:shadow-none fixed inset-x-2 top-17.5 bottom-37.5 z-40 overflow-auto shadow-2xl'
-                        : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-40 max-h-[70vh] overflow-auto shadow-2xl'
-                    )}
-                    data-testid={`docked-${panelId}`}
-                  >
-                    {rail && (
-                      <div className="gap-inline-gap mb-content-gap flex items-center justify-end">
-                        <p className="font-body1-heading text-text-main mr-auto">
-                          {panel.label}
-                        </p>
-                        <Button
-                          variant="ghost"
-                          aria-label={`${panel.label} 창 떼기`}
-                          onClick={() =>
-                            dispatch({
-                              type: 'FLOAT',
-                              panelId,
-                              x: 24 + index * 32,
-                              y: 24 + index * 32,
-                            })
-                          }
-                        >
-                          창 떼기
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          aria-label={`${panel.label} 닫기`}
-                          onClick={() => dispatch({ type: 'CLOSE', panelId })}
-                        >
-                          닫기
-                        </Button>
-                      </div>
-                    )}
-                    <PanelSlot host={hostFor(panelId)} />
-                  </section>
-                ) : null;
-              })}
-            </aside>
+          {statusSlot}
+        </div>
+        <div className="gap-content-gap flex min-w-0 items-start">
+          <div className="gap-content-gap shell:grid-cols-[minmax(0,1fr)_20rem] grid min-w-0 flex-1">
+            <div className="min-w-0">
+              {typeof children === 'function' ? children(view) : children}
+            </div>
+            {dock.docked.some((panelId) => panelById.has(panelId)) && (
+              <aside
+                data-testid="docked-stack"
+                // 1024 미만: 칸 자체는 사라지고(contents) 합친 창이 각자 화면 위에 뜬다. 1024 이상은 기존 오른쪽 열.
+                className="shell:flex shell:min-h-96 shell:flex-col shell:gap-content-gap contents"
+              >
+                {dock.docked.map((panelId, index) => {
+                  const panel = panelById.get(panelId);
+                  return panel ? (
+                    <section
+                      key={panelId}
+                      className={cn(
+                        'border-line-line1 rounded-card p-card-pad bg-gray-1 border',
+                        // 1024 미만 배치(시안 solve.html): 조건해석은 .cond(436행) 전체 높이 오버레이,
+                        // 나머지 창은 .win(176행) 하단 시트 left/right 8·max-height 70vh, 아래는 탭 바 높이+safe-area+8 로 탭 바 위에 띄운다(오케스트레이터 결정 12-03).
+                        panelId === 'condition'
+                          ? 'shell:static shell:z-auto shell:overflow-visible shell:shadow-none fixed inset-x-2 top-17.5 bottom-37.5 z-40 overflow-auto shadow-2xl'
+                          : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-40 max-h-[70vh] overflow-auto shadow-2xl'
+                      )}
+                      data-testid={`docked-${panelId}`}
+                    >
+                      {rail && (
+                        <div className="gap-inline-gap mb-content-gap flex items-center justify-end">
+                          <p className="font-body1-heading text-text-main mr-auto">
+                            {panel.label}
+                          </p>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`${panel.label} 창 떼기`}
+                            title="창으로 떼기"
+                            onClick={() =>
+                              dispatch({
+                                type: 'FLOAT',
+                                panelId,
+                                x: 24 + index * 32,
+                                y: 24 + index * 32,
+                              })
+                            }
+                          >
+                            <ExternalLink
+                              size={18}
+                              aria-hidden
+                            />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`${panel.label} 닫기`}
+                            title="닫기"
+                            onClick={() => dispatch({ type: 'CLOSE', panelId })}
+                          >
+                            <X
+                              size={18}
+                              aria-hidden
+                            />
+                          </Button>
+                        </div>
+                      )}
+                      <PanelSlot host={hostFor(panelId)} />
+                    </section>
+                  ) : null;
+                })}
+              </aside>
+            )}
+          </div>
+          {rail && (
+            <EditRail
+              launchers={launchers}
+              isOpen={isPanelOpen}
+              onToggle={(panelId, open) =>
+                dispatch(
+                  open ? { type: 'CLOSE', panelId } : { type: 'OPEN', panelId }
+                )
+              }
+              fold={railFold}
+              onFoldChange={setRailFold}
+            />
           )}
         </div>
-        {rail && (
-          <EditRail
-            launchers={launchers}
-            isOpen={isPanelOpen}
-            onToggle={(panelId, open) =>
-              dispatch(
-                open ? { type: 'CLOSE', panelId } : { type: 'OPEN', panelId }
-              )
-            }
-            fold={railFold}
-            onFoldChange={setRailFold}
-          />
-        )}
-      </div>
-      <nav
-        className="border-line-line1 rounded-card p-content-gap gap-inline-gap bottom-tabbar-height sticky flex flex-wrap items-center border bg-white"
-        aria-label="편집 도구"
-        data-testid="edit-bottom-bar"
-      >
-        {!rail &&
-          panels.map((panel, index) => {
-            const open =
-              dock.docked.includes(panel.id) ||
-              Boolean(dock.floating[panel.id]);
-            return (
-              <div
-                key={panel.id}
-                className="gap-inline-gap flex"
-              >
-                <Button
-                  variant="outlined"
-                  onClick={() =>
-                    dispatch(
-                      open
-                        ? { type: 'CLOSE', panelId: panel.id }
-                        : { type: 'OPEN', panelId: panel.id }
-                    )
-                  }
+        <nav
+          className="border-line-line1 rounded-card p-content-gap gap-inline-gap bottom-tabbar-height sticky flex flex-wrap items-center border bg-white"
+          aria-label="편집 도구"
+          data-testid="edit-bottom-bar"
+        >
+          {!rail &&
+            panels.map((panel, index) => {
+              const open =
+                dock.docked.includes(panel.id) ||
+                Boolean(dock.floating[panel.id]);
+              return (
+                <div
+                  key={panel.id}
+                  className="gap-inline-gap flex"
                 >
-                  {panel.label}
-                </Button>
-                {open && (
                   <Button
-                    variant="ghost"
-                    aria-label={`${panel.label} 창 떼기`}
+                    variant="outlined"
                     onClick={() =>
-                      dispatch({
-                        type: 'FLOAT',
-                        panelId: panel.id,
-                        x: 24 + index * 32,
-                        y: 24 + index * 32,
-                      })
+                      dispatch(
+                        open
+                          ? { type: 'CLOSE', panelId: panel.id }
+                          : { type: 'OPEN', panelId: panel.id }
+                      )
                     }
                   >
-                    창 떼기
+                    {panel.label}
                   </Button>
-                )}
-              </div>
-            );
-          })}
-        {bottomBar}
-      </nav>
-      {Object.entries(dock.floating).map(([panelId, floating]) => {
-        const panel = panelById.get(panelId);
-        if (!panel) return null;
-        const fullscreen = dock.fullscreenId === panelId;
-        return (
-          <section
-            key={panelId}
-            data-testid={`floating-${panelId}`}
-            className={`border-line-line1 fixed z-50 overflow-visible border bg-white shadow-xl ${fullscreen ? 'inset-0' : 'rounded-card'}`}
-            style={
-              fullscreen
-                ? undefined
-                : {
-                    left: floating.x,
-                    top: floating.y,
-                    width: floating.width,
-                    height: floating.height,
-                  }
-            }
-          >
-            <div className="p-card-pad h-full overflow-auto">
-              <div className="gap-inline-gap mb-content-gap flex flex-wrap justify-end">
-                <Button
-                  variant="ghost"
-                  aria-label={`${panel.label} 창 붙이기`}
-                  onClick={() => dispatch({ type: 'DOCK', panelId })}
-                >
-                  창 붙이기
-                </Button>
-                <Button
-                  variant="ghost"
-                  aria-label={
-                    fullscreen
-                      ? `${panel.label} 전체 화면 닫기`
-                      : `${panel.label} 전체 화면`
-                  }
-                  onClick={() =>
-                    dispatch(
+                  {open && (
+                    <Button
+                      variant="ghost"
+                      aria-label={`${panel.label} 창 떼기`}
+                      onClick={() =>
+                        dispatch({
+                          type: 'FLOAT',
+                          panelId: panel.id,
+                          x: 24 + index * 32,
+                          y: 24 + index * 32,
+                        })
+                      }
+                    >
+                      창 떼기
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          {bottomBar}
+        </nav>
+        {Object.entries(dock.floating).map(([panelId, floating]) => {
+          const panel = panelById.get(panelId);
+          if (!panel) return null;
+          const fullscreen = dock.fullscreenId === panelId;
+          return (
+            <section
+              key={panelId}
+              data-testid={`floating-${panelId}`}
+              className={`border-line-line1 fixed z-50 overflow-visible border bg-white shadow-xl ${fullscreen ? 'inset-0' : 'rounded-card'}`}
+              style={
+                fullscreen
+                  ? undefined
+                  : {
+                      left: floating.x,
+                      top: floating.y,
+                      width: floating.width,
+                      height: floating.height,
+                    }
+              }
+            >
+              <div className="p-card-pad h-full overflow-auto">
+                <div className="gap-inline-gap mb-content-gap flex flex-wrap justify-end">
+                  <Button
+                    variant="ghost"
+                    aria-label={`${panel.label} 창 붙이기`}
+                    onClick={() => dispatch({ type: 'DOCK', panelId })}
+                  >
+                    창 붙이기
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    aria-label={
                       fullscreen
-                        ? { type: 'RESTORE' }
-                        : { type: 'FULLSCREEN', panelId }
-                    )
-                  }
-                >
-                  {fullscreen ? '전체 화면 닫기' : '전체 화면'}
-                </Button>
-                <Button
-                  variant="ghost"
-                  aria-label={`${panel.label} 창 닫기`}
-                  onClick={() => dispatch({ type: 'CLOSE', panelId })}
-                >
-                  창 닫기
-                </Button>
+                        ? `${panel.label} 전체 화면 닫기`
+                        : `${panel.label} 전체 화면`
+                    }
+                    onClick={() =>
+                      dispatch(
+                        fullscreen
+                          ? { type: 'RESTORE' }
+                          : { type: 'FULLSCREEN', panelId }
+                      )
+                    }
+                  >
+                    {fullscreen ? '전체 화면 닫기' : '전체 화면'}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    aria-label={`${panel.label} 창 닫기`}
+                    onClick={() => dispatch({ type: 'CLOSE', panelId })}
+                  >
+                    창 닫기
+                  </Button>
+                </div>
+                <PanelSlot host={hostFor(panelId)} />
               </div>
-              <PanelSlot host={hostFor(panelId)} />
-            </div>
-            {!fullscreen &&
-              ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map((direction) => (
-                <button
-                  key={direction}
-                  type="button"
-                  aria-label={`${panel.label} ${direction} 방향으로 창 크기 조절`}
-                  data-resize-direction={direction}
-                  className={`absolute flex size-11 items-center justify-center ${RESIZE_POSITION[direction]}`}
-                  onPointerDown={(event) =>
-                    beginResize(panelId, direction, event)
-                  }
-                >
-                  <span
-                    className="bg-orange-7 size-3 rounded-full"
-                    aria-hidden
-                  />
-                </button>
-              ))}
-          </section>
-        );
-      })}
-      {panels
-        .filter((panel) => openedRef.current.has(panel.id))
-        .map((panel) =>
-          createPortal(panel.content, hostFor(panel.id), panel.id)
-        )}
-    </div>
+              {!fullscreen &&
+                ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map(
+                  (direction) => (
+                    <button
+                      key={direction}
+                      type="button"
+                      aria-label={`${panel.label} ${direction} 방향으로 창 크기 조절`}
+                      data-resize-direction={direction}
+                      className={`absolute flex size-11 items-center justify-center ${RESIZE_POSITION[direction]}`}
+                      onPointerDown={(event) =>
+                        beginResize(panelId, direction, event)
+                      }
+                    >
+                      <span
+                        className="bg-orange-7 size-3 rounded-full"
+                        aria-hidden
+                      />
+                    </button>
+                  )
+                )}
+            </section>
+          );
+        })}
+        {panels
+          .filter((panel) => openedRef.current.has(panel.id))
+          .map((panel) =>
+            createPortal(panel.content, hostFor(panel.id), panel.id)
+          )}
+      </div>
+    </EditShellActionsContext.Provider>
   );
 };

@@ -1,5 +1,5 @@
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -51,5 +51,46 @@ describe('MVP-H 조각 2 편집 셸 조작', () => {
     );
     expect(screen.queryByTestId('floating-concept-note')).toBeNull();
     expect(screen.getByText('개념노트 내용')).toBeVisible();
+  });
+
+  // 시안 solve.html 622·629 줄 .wt: 제목 + 아이콘 버튼. 셸의 모든 도킹 창이 같은 제목줄을 쓴다.
+  it('T-EDS-9 도킹 창 제목줄은 창 이름과 아이콘 버튼(글자 없음, 접근성 이름 유지)을 전 창에 같이 준다', () => {
+    localStorage.setItem(
+      'odk.solve.dock',
+      JSON.stringify({
+        docked: ['concept-note', 'references'],
+        floating: {},
+        fullscreenId: null,
+      })
+    );
+    renderWithQuery(
+      <EditShell
+        rail={{ screen: 'solve' }}
+        extraPanels={[
+          {
+            id: 'references',
+            label: '참고자료',
+            content: <div>참고자료 내용</div>,
+          },
+        ]}
+      >
+        필기 내용
+      </EditShell>
+    );
+
+    for (const [id, label] of [
+      ['concept-note', '개념노트'],
+      ['references', '참고자료'],
+    ]) {
+      const win = within(screen.getByTestId(`docked-${id}`));
+      expect(win.getByText(label)).toBeVisible();
+      for (const name of [`${label} 창 떼기`, `${label} 닫기`]) {
+        const button = win.getByRole('button', { name });
+        expect(button).toBeVisible();
+        expect(button.querySelector('svg')).not.toBeNull();
+        expect(button).toHaveTextContent('');
+      }
+    }
+    localStorage.removeItem('odk.solve.dock');
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -8,6 +8,7 @@ import {
   type AiCoachingPreference,
   repository,
 } from '@/entities/open-challenge';
+import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { useSolutionViewCostQuery } from '@/features/point/hooks/use-point';
 import { type Stroke, useDrawingUpload } from '@/shared/components/drawing';
 import { Button, Dialog } from '@/shared/components/ui';
@@ -315,23 +316,6 @@ const getProgressStepLabel = (step: AiCoachProgressStep) => {
   }
 };
 
-const getStatusLabel = (status: AiCoachStatus) => {
-  switch (status) {
-    case 'READY':
-      return '시작 전';
-    case 'COACHING':
-      return '코칭 중';
-    case 'WAITING_ANSWER':
-      return '답변 대기';
-    case 'GUIDE_TO_PROBLEM':
-      return '답 선택 유도';
-    case 'FINISHED':
-      return '종료';
-    case 'ABANDONED':
-      return '중단';
-  }
-};
-
 const MarkdownMessage = ({ content }: { content: string }) => {
   const [html, setHtml] = useState('');
 
@@ -395,6 +379,7 @@ export const AiCoachPanel = ({
   const [sessionId, setSessionId] = useState('');
   const [isSolutionWarningOpen, setIsSolutionWarningOpen] = useState(false);
   const [hasViewedSolution, setHasViewedSolution] = useState(false);
+  const shellActions = useContext(EditShellActionsContext);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const hasStartedSessionRef = useRef(false);
 
@@ -792,50 +777,7 @@ export const AiCoachPanel = ({
 
   return (
     <>
-      <div className="border-line-line1 h-112 max-h-[60vh] flex flex-col rounded-xl border bg-white">
-        <div className="border-line-line1 flex items-center justify-between gap-3 border-b px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <div
-              className={cn(
-                'h-2.5 w-2.5 rounded-full',
-                status === 'READY' ? 'bg-gray-5' : 'bg-orange-7'
-              )}
-            />
-            <span className="font-body1-heading text-text-main">AI 코치</span>
-            {status !== 'READY' && (
-              <span className="text-gray-7 truncate text-xs">
-                {getStatusLabel(status)}
-              </span>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setIsSettingsOpen(true)}
-              className="hover:bg-gray-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full"
-              aria-label="AI 코치 맞춤 설정 수정"
-            >
-              <Settings
-                size={16}
-                className="text-gray-7"
-              />
-            </button>
-            {status !== 'READY' && (
-              <button
-                type="button"
-                onClick={handleRestart}
-                className="hover:bg-gray-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full"
-                aria-label="AI 코치 다시 시작"
-              >
-                <RotateCcw
-                  size={16}
-                  className="text-gray-7"
-                />
-              </button>
-            )}
-          </div>
-        </div>
-
+      <div className="flex h-112 max-h-[60vh] flex-col bg-white">
         <>
           <div
             ref={scrollAreaRef}
@@ -944,7 +886,7 @@ export const AiCoachPanel = ({
 
           {/* 빠른 동작 칩. 개념/힌트는 권장(쉽게), 정답 해설은 차감 명시(신중) */}
           <div className="flex flex-col gap-2 px-4 pb-2">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="outlined"
@@ -969,12 +911,43 @@ export const AiCoachPanel = ({
                 type="button"
                 variant="outlined"
                 size="chip"
-                onClick={() => sendMessage(SIMILAR_NOTE_PROMPT, 'chat')}
+                onClick={() => {
+                  sendMessage(SIMILAR_NOTE_PROMPT, 'chat');
+                  shellActions?.openPanel('concept-note');
+                }}
                 disabled={!hasLoadedSettings || isSending}
                 className="min-h-11"
               >
                 비슷한 개념노트 찾아줘
               </Button>
+              <span className="ml-auto flex items-center">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsSettingsOpen(true)}
+                  aria-label="AI 코치 맞춤 설정 수정"
+                >
+                  <Settings
+                    size={16}
+                    className="text-gray-7"
+                  />
+                </Button>
+                {status !== 'READY' && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={handleRestart}
+                    aria-label="AI 코치 다시 시작"
+                  >
+                    <RotateCcw
+                      size={16}
+                      className="text-gray-7"
+                    />
+                  </Button>
+                )}
+              </span>
             </div>
             <button
               type="button"
