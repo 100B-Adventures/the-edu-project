@@ -351,8 +351,10 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     fireEvent.click(radios.third);
     fireEvent.click(screen.getByRole('button', { name: '답안 접수하기' }));
 
-    expect(await screen.findByText('총점 20점')).toBeVisible();
-    expect(screen.getByText('LEVEL-3 · 0점')).toBeVisible();
+    expect(await screen.findByText('20점')).toBeVisible();
+    expect(screen.getByText('4가지 풀이 습관 진단')).toBeVisible();
+    expect(screen.getByText('AI가 본 내 풀이')).toBeVisible();
+    expect(screen.getAllByText('LEVEL-3')).toHaveLength(2);
     expect(screen.getByText('확률 풀이를 다시 확인해요.')).toBeVisible();
     expect(
       screen.getByText('식을 먼저 적고 계산을 이어 가는 습관이 보여요.')
