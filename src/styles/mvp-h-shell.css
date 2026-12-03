@@ -621,7 +621,7 @@ body:has([data-public-gnb]) {
   --spacing-odok-library-cover: 56px;
   --spacing-odok-library-progress-h: 6px;
   --spacing-odok-library-toc-top: 88px;
-  --spacing-odok-library-empty-w: 520px;
+  --container-odok-library-empty: 520px;
   --spacing-odok-library-empty-pad: 36px;
   --spacing-odok-library-empty-top: 64px;
   --text-odok-reader-title: 34px;
