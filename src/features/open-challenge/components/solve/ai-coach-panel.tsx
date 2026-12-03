@@ -96,10 +96,12 @@ const DEFAULT_AI_COACH_SETTINGS: AiCoachSettings = {
 };
 
 const SOLUTION_COST = 30;
+const SLOW_REPLY_MS = 8000;
+const HINT_ONE_PROMPT = '힌트 하나만 알려 주세요';
+const WRONG_PART_PROMPT = '내 풀이 어디가 틀렸나요?';
+const SIMILAR_NOTE_PROMPT = '비슷한 개념노트 찾아줘';
 
 // 칩 클릭 시 보내는 템플릿 메시지. 백엔드 progression(progressionStep)이 단계 답변을 싣는다.
-const CONCEPT_PROMPT = '이 문제 개념부터 알려줘';
-const HINT_PROMPT = '다음 힌트 줘';
 
 const MARKDOWN_SANITIZE_OPTIONS = {
   USE_PROFILES: { html: true, mathMl: true },
@@ -435,6 +437,16 @@ export const AiCoachPanel = ({
   const isSending = status === 'COACHING' || isBusy;
   // AI가 실제로 답변을 생성 중인 정확한 신호. 타이핑 인디케이터용(무관한 mutation 제외).
   const isAiReplying = status === 'COACHING' || sendMessageMutation.isPending;
+  // 답이 SLOW_REPLY_MS 넘게 걸리면 기다리는 중이라고 한 줄 안내한다.
+  const [isSlowReply, setIsSlowReply] = useState(false);
+  useEffect(() => {
+    if (!isAiReplying) {
+      setIsSlowReply(false);
+      return;
+    }
+    const timer = setTimeout(() => setIsSlowReply(true), SLOW_REPLY_MS);
+    return () => clearTimeout(timer);
+  }, [isAiReplying]);
   // 풀이를 시작(attempt 생성)하고 로그인한 상태에서만, 아직 안 본 해설을 열 수 있다.
   const canViewSolution = isLoggedIn && !!attemptId && !hasViewedSolution;
 
@@ -665,6 +677,8 @@ export const AiCoachPanel = ({
             ),
           ]);
           setStatus('WAITING_ANSWER');
+          // 실패해도 쓴 문장을 입력창에 되돌려 같은 문장을 다시 보낼 수 있게 한다.
+          setInputMessage((current) => current || trimmedMessage);
         },
       }
     );
@@ -778,7 +792,7 @@ export const AiCoachPanel = ({
 
   return (
     <>
-      <div className="border-line-line1 flex h-full flex-col rounded-xl border bg-white">
+      <div className="border-line-line1 h-112 max-h-[60vh] flex flex-col rounded-xl border bg-white">
         <div className="border-line-line1 flex items-center justify-between gap-3 border-b px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <div
@@ -825,7 +839,7 @@ export const AiCoachPanel = ({
         <>
           <div
             ref={scrollAreaRef}
-            className="ai-coach-conversation flex flex-1 flex-col gap-4 overflow-y-auto p-4"
+            className="ai-coach-conversation flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
           >
             {messages.map((message) => (
               <div
@@ -915,28 +929,45 @@ export const AiCoachPanel = ({
                   <span className="bg-orange-7/60 h-2 w-2 animate-bounce rounded-full [animation-delay:-0.15s]" />
                   <span className="bg-orange-7/60 h-2 w-2 animate-bounce rounded-full" />
                 </div>
+                {isSlowReply && (
+                  <span
+                    role="status"
+                    data-testid="ai-coach-slow-notice"
+                    className="text-gray-7 font-body2-normal self-center"
+                  >
+                    답이 늦어지고 있어요. 조금만 기다려 주세요.
+                  </span>
+                )}
               </div>
             )}
           </div>
 
           {/* 빠른 동작 칩. 개념/힌트는 권장(쉽게), 정답 해설은 차감 명시(신중) */}
           <div className="flex flex-col gap-2 px-4 pb-2">
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => sendMessage(CONCEPT_PROMPT, 'concept')}
+                onClick={() => sendMessage(HINT_ONE_PROMPT, 'hint')}
                 disabled={!hasLoadedSettings || isSending}
-                className="border-orange-3 bg-orange-1 text-orange-7 hover:bg-orange-2 flex h-11 flex-1 cursor-pointer items-center justify-center rounded-xl border text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                className="border-line-line1 font-label-heading hover:bg-gray-1 min-h-11 cursor-pointer rounded-full border bg-white px-3 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                개념 보기
+                힌트 하나만
               </button>
               <button
                 type="button"
-                onClick={() => sendMessage(HINT_PROMPT, 'hint')}
+                onClick={() => sendMessage(WRONG_PART_PROMPT, 'chat')}
                 disabled={!hasLoadedSettings || isSending}
-                className="border-orange-3 bg-orange-1 text-orange-7 hover:bg-orange-2 flex h-11 flex-1 cursor-pointer items-center justify-center rounded-xl border text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                className="border-line-line1 font-label-heading hover:bg-gray-1 min-h-11 cursor-pointer rounded-full border bg-white px-3 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                힌트 보기
+                내 풀이 어디가 틀렸나요?
+              </button>
+              <button
+                type="button"
+                onClick={() => sendMessage(SIMILAR_NOTE_PROMPT, 'chat')}
+                disabled={!hasLoadedSettings || isSending}
+                className="border-line-line1 font-label-heading hover:bg-gray-1 min-h-11 cursor-pointer rounded-full border bg-white px-3 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                비슷한 개념노트 찾아줘
               </button>
             </div>
             <button
@@ -961,9 +992,9 @@ export const AiCoachPanel = ({
               placeholder={
                 status === 'COACHING'
                   ? 'AI 코치가 생각 중이에요...'
-                  : '메시지를 입력하세요...'
+                  : '막힌 곳을 물어보세요'
               }
-              className="placeholder:text-gray-6 font-body2-normal flex-1 outline-none disabled:cursor-not-allowed"
+              className="placeholder:text-gray-6 font-body2-normal border-line-line1 min-h-11 min-w-0 flex-1 rounded-xl border px-3 outline-none disabled:cursor-not-allowed"
               data-testid="ai-coach-message-input"
             />
             <button
@@ -975,11 +1006,11 @@ export const AiCoachPanel = ({
                 status === 'COACHING' ||
                 isBusy
               }
-              className="bg-orange-7 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white disabled:cursor-not-allowed disabled:opacity-40"
+              className="bg-orange-7 font-body2-heading min-h-11 shrink-0 cursor-pointer rounded-xl px-4 whitespace-nowrap text-white disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="AI 코치에게 메시지 보내기"
               data-testid="ai-coach-send-button"
             >
-              <Send size={14} />
+              보내기
             </button>
           </div>
         </>
