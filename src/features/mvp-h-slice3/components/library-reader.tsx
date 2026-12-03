@@ -122,20 +122,21 @@ export const LibraryReader = ({ books }: { books: Ebook[] }) => {
         )}
         <div className="max-shell:hidden mt-block-gap flex flex-col">
           {chapters.map((no) => (
-            <button
+            <Button
               key={no}
-              type="button"
+              variant="ghost"
+              size="none"
               aria-current={no === chapterNo ? 'true' : undefined}
               onClick={() => setChapterNo(no)}
               className={cn(
-                'min-h-touch-min rounded-row p-content-gap font-body2-heading flex w-full cursor-pointer items-center text-left',
+                'min-h-touch-min rounded-row p-content-gap font-body2-heading w-full justify-start text-left',
                 no === chapterNo
                   ? 'bg-orange-1 text-orange-10'
                   : 'text-text-main'
               )}
             >
               {no}장
-            </button>
+            </Button>
           ))}
         </div>
       </aside>
