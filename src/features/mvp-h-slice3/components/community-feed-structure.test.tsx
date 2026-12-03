@@ -1,13 +1,11 @@
 import { renderWithProviders } from '@/tests/utils';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { PublicFeedPage } from './community-pages';
 
 const mocks = vi.hoisted(() => ({
   feed: vi.fn(),
-  cheer: vi.fn(),
-  reportContent: vi.fn(),
   getColumnList: vi.fn(),
   sessionStatus: 'unauthenticated' as 'authenticated' | 'unauthenticated',
 }));
@@ -147,30 +145,21 @@ describe('MVP-H W-3 pub.feed 구조 (FDD 3.0.7 §19.7·§19.16, 시안 틀 위�
     expect(screen.queryByTestId('feed-photo-card')).not.toBeInTheDocument();
   });
 
-  test('T-FRM-09b 비로그인 응원은 API 를 부르지 않고 로그인 안내 창(나중에·로그인)을 연다', async () => {
+  test('T-FRM-09b 격자 카드는 사진·제목·메타 전체가 상세로 이동하고 작성 행동을 두지 않는다', async () => {
     mocks.feed.mockResolvedValue([note(1)]);
     renderWithProviders(<PublicFeedPage />);
-    fireEvent.click(await screen.findByRole('button', { name: '응원 18' }));
     expect(
-      await screen.findByText('로그인하면 응원할 수 있어요')
-    ).toBeVisible();
-    expect(screen.getByRole('button', { name: '나중에' })).toBeVisible();
-    expect(
-      screen.getByRole('link', { name: '카카오로 3초 로그인' })
-    ).toHaveAttribute('href', '/login?redirect=%2Fcommunity');
-    expect(mocks.cheer).not.toHaveBeenCalled();
+      await screen.findByRole('link', { name: '노트 1 노트 보기' })
+    ).toHaveAttribute('href', '/community/notes/1');
+    expect(screen.queryByRole('button', { name: /응원/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /신고/ })).toBeNull();
   });
 
-  test('T-FRM-09c 로그인 상태의 응원은 API 를 호출하고 "올리기" 버튼이 보인다', async () => {
+  test('T-FRM-09c 로그인 상태에서도 격자는 같은 읽기 구조를 유지하고 "올리기" 진입만 보인다', async () => {
     mocks.sessionStatus = 'authenticated';
-    mocks.cheer.mockResolvedValue(undefined);
     mocks.feed.mockResolvedValue([note(1)]);
     renderWithProviders(<PublicFeedPage />);
     expect(await screen.findByRole('link', { name: '올리기' })).toBeVisible();
-    fireEvent.click(await screen.findByRole('button', { name: '응원 18' }));
-    await waitFor(() => expect(mocks.cheer).toHaveBeenCalledWith(1));
-    expect(
-      await screen.findByRole('button', { name: '응원을 보냈어요' })
-    ).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /응원/ })).toBeNull();
   });
 });

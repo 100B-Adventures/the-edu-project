@@ -153,7 +153,9 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     expect(
       within(composer).getByTestId('declare-source-slot')
     ).toHaveTextContent('준비 중');
-    expect(within(composer).getByLabelText('자기선언 내용')).toBeVisible();
+    expect(
+      within(composer).getByLabelText('자기선언 한 줄과 본문')
+    ).toBeVisible();
     expect(within(composer).getByText(/AI 다면 평가/)).toBeVisible();
     expect(
       within(composer).getByRole('switch', { name: '커뮤니티에 공개' })
@@ -199,7 +201,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     fireEvent.click(
       within(at(cards, 3)).getByRole('button', { name: '나도 다짐하기' })
     );
-    expect(screen.getByLabelText('자기선언 내용')).toHaveFocus();
+    expect(screen.getByLabelText('자기선언 한 줄과 본문')).toHaveFocus();
     expect(
       screen.getByRole('button', { name: '계획', pressed: true })
     ).toBeVisible();
@@ -240,7 +242,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     renderWithProviders(<DeclarationPage />);
     const composer = await screen.findByTestId('declare-composer');
 
-    fireEvent.change(within(composer).getByLabelText('자기선언 내용'), {
+    fireEvent.change(within(composer).getByLabelText('자기선언 한 줄과 본문'), {
       target: { value: '매일 한 문제' },
     });
     fireEvent.click(
