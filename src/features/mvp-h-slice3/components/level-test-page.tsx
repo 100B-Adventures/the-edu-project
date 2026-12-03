@@ -16,6 +16,7 @@ import { deriveLevelStep } from '../model/level-steps';
 import type { LevelAnswerDraft } from '../model/types';
 import { LevelIntro, LevelIntroHeading } from './level-intro';
 import { LevelProblemCard } from './level-problem-card';
+import { LevelResultReport } from './level-result-report';
 import { LevelFrame } from './level-step-rail';
 import { Slice3Status } from './slice3-layout';
 
@@ -203,64 +204,7 @@ export const LevelTestPage = () => {
           }
         />
         {!waiting && flow.result.status === 'DONE' && flow.result.report ? (
-          <div className="gap-block-gap grid">
-            <Card>
-              <Card.Header>
-                <div>
-                  <Card.Title>
-                    총점 {flow.result.report.totalScore}점
-                  </Card.Title>
-                  <Card.Description>
-                    세 문제의 실제 채점 결과예요.
-                  </Card.Description>
-                </div>
-              </Card.Header>
-              <Card.Content className="gap-content-gap grid sm:grid-cols-3">
-                {flow.result.report.gauge.map((item) => (
-                  <div
-                    key={item.name}
-                    className="border-line-line1 rounded-card p-card-pad border"
-                  >
-                    <p className="font-caption-heading text-gray-9">
-                      {item.name}
-                    </p>
-                    <p className="font-headline2-heading text-text-main">
-                      {item.score}점
-                    </p>
-                  </div>
-                ))}
-              </Card.Content>
-            </Card>
-            <div className="gap-grid-gap grid md:grid-cols-3">
-              {flow.result.report.sections.map((section) => (
-                <Card key={section.name}>
-                  <Card.Header>
-                    <div>
-                      <Card.Title>
-                        {section.name} · {section.score}점
-                      </Card.Title>
-                      <Card.Description>{section.comment}</Card.Description>
-                    </div>
-                  </Card.Header>
-                </Card>
-              ))}
-            </div>
-            <Card>
-              <Card.Header>
-                <div>
-                  <Card.Title>풀이 습관</Card.Title>
-                  <Card.Description>
-                    {flow.result.report.styleComment}
-                  </Card.Description>
-                </div>
-              </Card.Header>
-              <Card.Content>
-                <p className="font-caption-normal text-gray-9">
-                  {flow.result.report.disclaimer}
-                </p>
-              </Card.Content>
-            </Card>
-          </div>
+          <LevelResultReport report={flow.result.report} />
         ) : !waiting && flow.result.status === 'DONE' ? (
           <Slice3Status
             title="상세 결과를 불러오지 못했어요"
