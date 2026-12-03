@@ -67,8 +67,14 @@ export const OfficeFrame = ({
   const teacherRooms = useTeacherDashboardStudyRoomListQuery({
     enabled: role === 'teacher',
   });
-  const rooms =
-    (role === 'student' ? studentRooms.data : teacherRooms.data) ?? [];
+  // 선생님 대시보드 방 목록은 학생마다 한 줄씩 내려와 같은 방이 여러 번 온다. 칩은 방 하나에 하나.
+  const rooms = Array.from(
+    new Map(
+      ((role === 'student' ? studentRooms.data : teacherRooms.data) ?? []).map(
+        (room) => [room.id, room]
+      )
+    ).values()
+  );
   const summary = summaryQuery.data;
   const forbidden =
     (summaryQuery.error as { response?: { status?: number } } | null)?.response
@@ -90,7 +96,7 @@ export const OfficeFrame = ({
 
   return (
     <div
-      className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col"
+      className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-295 flex-col"
       data-testid="office-frame"
     >
       <ScreenState
@@ -158,7 +164,10 @@ export const OfficeFrame = ({
             />
           )}
           {rooms.length > 1 && (
-            <div className="gap-content-gap flex flex-wrap">
+            <div
+              className="gap-content-gap flex overflow-x-auto"
+              data-testid="room-switch-chips"
+            >
               {rooms.map((room) => (
                 <RoomCard
                   key={room.id}
