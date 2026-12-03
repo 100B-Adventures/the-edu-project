@@ -26,7 +26,27 @@ vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
 }));
 
 vi.mock('@/features/dashboard/hooks/use-retrospect-query', () => ({
-  useWeeklyRetrospectQuery: () => ({ data: { retrospects: [] } }),
+  useWeeklyRetrospectQuery: () => ({
+    data: {
+      weekOf: '2026-11-23',
+      weekEnd: '2026-11-29',
+      aiSummary: '이번 주는 그림부터 그리니 풀렸어요.',
+      retrospects: [
+        {
+          id: 1,
+          reflectDate: '2026-11-25',
+          mood: 'TIRED',
+          content: '막막했다',
+        },
+        {
+          id: 2,
+          reflectDate: '2026-11-24',
+          mood: 'FOCUSED',
+          content: '뿌듯하다',
+        },
+      ],
+    },
+  }),
 }));
 
 const renderPage = () => {
@@ -45,19 +65,18 @@ describe('PerformancePage 서버 성과값 계약', () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(
-      within(screen.getByText('쓴 쪽').parentElement as HTMLElement).getByText(
-        '7'
-      )
-    ).toBeVisible();
-    expect(screen.getByText('41')).toBeVisible();
+    const k4 = within(screen.getByTestId('perf-k4'));
+    expect(k4.getByText('10')).toBeVisible();
+    expect(k4.getByText('쓴 7쪽 · 고친 3번')).toBeVisible();
+    expect(k4.getByText('41')).toBeVisible();
     expect(screen.getByText('풀이 고치기 +13 EXP')).toBeVisible();
 
     await user.click(screen.getByRole('tab', { name: '월간' }));
 
-    expect(screen.getByText('29')).toBeVisible();
-    expect(screen.getByText('166')).toBeVisible();
-    expect(screen.queryByText('41')).not.toBeInTheDocument();
+    const month = within(screen.getByTestId('perf-k4'));
+    expect(month.getByText('40')).toBeVisible();
+    expect(month.getByText('166')).toBeVisible();
+    expect(month.queryByText('41')).not.toBeInTheDocument();
   });
 
   it('T-PERF-2 전체 성과에 기간 장부와 다른 활동 기준을 명시한다', async () => {
@@ -66,16 +85,56 @@ describe('PerformancePage 서버 성과값 계약', () => {
 
     await user.click(screen.getByRole('tab', { name: '전체' }));
 
-    expect(screen.getByText('507')).toBeVisible();
+    expect(
+      within(screen.getByTestId('perf-k4')).getByText('507')
+    ).toBeVisible();
     expect(screen.getByText('오독공 활동 기준')).toBeVisible();
   });
 
   it('T-PERF-3 개념 지도 보기는 키워드 맵(FR-50) 화면으로 이어진다', () => {
     renderPage();
 
-    expect(screen.getByRole('link', { name: '개념 지도 보기' })).toHaveAttribute(
-      'href',
-      '/learning/keyword-map'
+    expect(
+      screen.getByRole('link', { name: '개념 지도 보기' })
+    ).toHaveAttribute('href', '/learning/keyword-map');
+  });
+
+  it('T-PERF-4 시안 배치: 폭 295·1024 이상 4열(미만 2열)·기간 탭은 제목 옆', () => {
+    renderPage();
+
+    expect(screen.getByTestId('performance-page').className).toContain(
+      'max-w-295'
     );
+    expect(screen.getByTestId('perf-k4').className).toContain(
+      'shell:grid-cols-4'
+    );
+    expect(screen.getByTestId('perf-k4').className).toContain('grid-cols-2');
+    expect(
+      screen.getByRole('heading', { name: '내 성과', level: 1 })
+    ).toBeVisible();
+    expect(screen.getByRole('tab', { name: '주간' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+  });
+
+  it('T-PERF-5 회고: 요약 카드 → 하루 카드, 막막했던 날 칩이 지친 날만 남긴다', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(
+      screen.getByRole('heading', {
+        name: '이번 주 회고 · 11월 23일 ~ 11월 29일',
+      })
+    ).toBeVisible();
+    expect(screen.getByTestId('perf-retro-summary')).toHaveTextContent(
+      '그림부터 그리니'
+    );
+    expect(screen.getAllByTestId('perf-retro-card')).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: '막막했던 날' }));
+
+    expect(screen.getAllByTestId('perf-retro-card')).toHaveLength(1);
+    expect(screen.getByText('막막했다')).toBeVisible();
   });
 });

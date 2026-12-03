@@ -1,57 +1,143 @@
 import { monthDayLabel } from '@/features/app-shell/model/format';
 
+import type { PeriodId } from './period-tabs';
+
 type WeekBar = { weekStart: string; pages: number };
 
+const OVERFLOW_WEEKS = 8;
+const SCALE_MIN = 40;
+
+const Bar = ({
+  label,
+  pages,
+  scale,
+  current,
+}: {
+  label: string;
+  pages: number;
+  scale: number;
+  current: boolean;
+}) => (
+  <div className="gap-inline-gap-xs flex h-full shrink-0 grow-0 basis-14 flex-col items-center justify-end">
+    <div
+      className="flex w-9 flex-col-reverse overflow-hidden rounded-t-lg rounded-b-sm"
+      style={{ height: `${(pages / scale) * 100}%` }}
+    >
+      <i
+        className="bg-orange-9 block"
+        style={{ flex: Math.max(pages, 0) }}
+      />
+    </div>
+    <b className="font-caption-heading text-text-main numeric-tabular">
+      {pages}
+    </b>
+    <span
+      className={
+        current
+          ? 'font-caption-normal text-orange-9'
+          : 'font-caption-normal text-gray-9'
+      }
+    >
+      {label}
+    </span>
+  </div>
+);
+
 /**
- * 주마다 쓴 쪽 막대. 쉬어 간 주는 낮은 막대일 뿐이고 빨강·경고·"놓친 주" 표시가 없다(AC-47k).
- * 높이는 가장 많이 쓴 주를 100%로 한 비율이다(값은 막대 위 숫자로도 읽힌다).
+ * 시안 perf.html:83-86 `.wk2`·`.sbw`·`.sb` — 주별 쌓기 막대. 값은 주마다 쓴 쪽 하나뿐이라 한 종류만 쌓는다.
+ * 쉬어 간 주는 낮은 막대일 뿐이고 경고 표시가 없다(AC-47k). 8주를 넘으면 가로로 넘겨 보고 알약을 단다(:86).
+ * 월간·전체는 시안 규칙대로 막대 한 개·합계 칸(:87)으로 바꾼다.
  */
-export const WeeklyPagesChart = ({ weeks }: { weeks: WeekBar[] }) => {
-  if (weeks.length === 0) return null;
+export const WeeklyPagesChart = ({
+  weeks,
+  period,
+  pages,
+  revisions,
+  reviews,
+}: {
+  weeks: WeekBar[];
+  period: PeriodId;
+  pages: number;
+  revisions: number;
+  reviews: number;
+}) => {
   const max = Math.max(...weeks.map((week) => week.pages), 1);
+  const scale = Math.max(SCALE_MIN, max);
+  const over = weeks.length > OVERFLOW_WEEKS;
   return (
     <figure
-      className="border-line-line1 rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
-      aria-label="주마다 쓴 쪽"
+      data-testid="perf-chart"
+      className="border-line-line1 rounded-section p-card-pad relative border bg-white pb-3"
+      aria-label={
+        period === 'week'
+          ? '주마다 쓴 쪽'
+          : period === 'month'
+            ? '달마다 쓴 쪽'
+            : '지금까지 쓴 쪽'
+      }
     >
-      <figcaption className="font-body2-heading text-text-main">
-        주마다 쓴 쪽
-      </figcaption>
-      <ol className="gap-inline-gap-xs flex h-32 items-end">
-        {weeks.map((week) => {
-          const height = Math.round((week.pages / max) * 100);
-          return (
-            <li
+      {period === 'week' && (
+        <div
+          className="flex h-55 items-end gap-4 overflow-x-auto pb-1"
+          style={
+            over
+              ? {
+                  maskImage:
+                    'linear-gradient(90deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent)',
+                }
+              : undefined
+          }
+        >
+          {weeks.map((week, index) => (
+            <Bar
               key={week.weekStart}
-              className="gap-inline-gap-xs flex h-full min-w-0 flex-1 flex-col items-center justify-end"
-              title={`${monthDayLabel(week.weekStart)} 주`}
+              label={monthDayLabel(week.weekStart)}
+              pages={week.pages}
+              scale={scale}
+              current={index === weeks.length - 1}
+            />
+          ))}
+        </div>
+      )}
+      {period === 'month' && (
+        <div className="flex h-55 items-end">
+          <Bar
+            label="이번 달"
+            pages={pages}
+            scale={Math.max(SCALE_MIN, pages)}
+            current
+          />
+        </div>
+      )}
+      {period === 'total' && (
+        <div className="gap-grid-gap shell:grid-cols-3 grid grid-cols-1">
+          {[
+            ['쓴 쪽', pages],
+            ['고친 횟수', revisions],
+            ['회독', reviews],
+          ].map(([label, value]) => (
+            <div
+              key={label}
+              className="border-line-line1 rounded-card p-card-pad border"
             >
-              <span className="font-caption-normal text-gray-9 numeric-tabular">
-                {week.pages}
-              </span>
-              <span
-                className="min-h-0 w-full flex-1"
-                aria-hidden="true"
-              >
-                <svg
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  className="h-full w-full"
-                >
-                  <rect
-                    x="0"
-                    y={100 - height}
-                    width="100"
-                    height={height}
-                    rx="4"
-                    className="fill-orange-5"
-                  />
-                </svg>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+              <span className="font-body2-heading text-gray-9">{label}</span>
+              <b className="font-headline2-heading text-text-main numeric-tabular block">
+                {value}
+              </b>
+            </div>
+          ))}
+        </div>
+      )}
+      {over && period === 'week' && (
+        <span className="font-caption-heading text-orange-9 border-orange-4 rounded-pill absolute top-3.5 right-5 border bg-white px-2.5 py-0.5">
+          8주 넘음 · 옆으로 넘겨 보기
+        </span>
+      )}
+      <div className="gap-content-gap font-caption-normal text-gray-9 mt-2.5 flex">
+        <span className="gap-inline-gap-xs flex items-center">
+          <i className="bg-orange-9 size-2.5 rounded-sm" />쓴 쪽
+        </span>
+      </div>
     </figure>
   );
 };

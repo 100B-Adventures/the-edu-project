@@ -1,0 +1,159 @@
+'use client';
+
+import { useState } from 'react';
+
+import Link from 'next/link';
+
+import { monthDayLabel } from '@/features/app-shell/model/format';
+import { Button } from '@/shared/components/ui/button';
+import { PRIVATE } from '@/shared/constants';
+
+type Mood = 'TIRED' | 'OKAY' | 'FOCUSED';
+export type RetroRow = {
+  id: number;
+  reflectDate: string;
+  mood: Mood | null;
+  text: string | null;
+};
+
+const MOOD_LABEL: Record<Mood, string> = {
+  TIRED: '지쳤어요',
+  OKAY: '보통이에요',
+  FOCUSED: '집중했어요',
+};
+const FIRST_COUNT = 4;
+
+const dayOf = (iso: string) => String(Number(iso.slice(8, 10)));
+
+/** 시안 perf.html:23-30 `.rt` — 96px 날짜 칸 + 본문. 기분은 글자로만 말한다(색 평가 없음). */
+const RetroCard = ({ row }: { row: RetroRow }) => (
+  <li
+    data-testid="perf-retro-card"
+    className="border-line-line1 rounded-section shell:grid-cols-[6rem_minmax(0,1fr)] grid grid-cols-[4rem_minmax(0,1fr)] overflow-hidden border bg-white"
+  >
+    <div className="bg-gray-1 border-line-line1 gap-inline-gap-xs flex flex-col items-center justify-center border-r p-2">
+      <small className="font-caption-normal text-gray-9">
+        {monthDayLabel(row.reflectDate).split(' ')[0]}
+      </small>
+      <b className="font-headline2-heading text-text-main numeric-tabular">
+        {dayOf(row.reflectDate)}
+      </b>
+      {row.mood && (
+        <span className="font-caption-heading border-line-line1 rounded-pill border bg-white px-2 py-0.5">
+          {MOOD_LABEL[row.mood]}
+        </span>
+      )}
+    </div>
+    <div className="p-card-pad">
+      {row.text && (
+        <p className="font-body1-heading text-text-main">{row.text}</p>
+      )}
+    </div>
+  </li>
+);
+
+/**
+ * 시안 perf.html:98-100·126-129 — 제목 줄(기간·개수·칩) → 요약 카드(.rsum) → 하루 회고 카드 → 더 보기(.more).
+ * 선생님 편지·AI 한마디(카드별)·첨부는 회고 API 에 없어 그리지 않는다. AI 요약은 있을 때만 요약 카드로 보인다.
+ */
+export const RetroSection = ({
+  title,
+  rows,
+  summary,
+}: {
+  title: string;
+  rows: RetroRow[];
+  summary: string | null;
+}) => {
+  const [filter, setFilter] = useState<'all' | 'tired'>('all');
+  const [expanded, setExpanded] = useState(false);
+  const filtered =
+    filter === 'tired' ? rows.filter((row) => row.mood === 'TIRED') : rows;
+  const visible = expanded ? filtered : filtered.slice(0, FIRST_COUNT);
+  return (
+    <section
+      aria-label={title}
+      data-testid="perf-retro"
+      className="gap-content-gap flex flex-col"
+    >
+      <div className="gap-inline-gap flex flex-wrap items-baseline">
+        <h2 className="font-headline2-heading text-text-main">{title}</h2>
+        <small className="font-body2-heading text-gray-9">
+          {rows.length}개
+        </small>
+        {
+          <div
+            role="group"
+            aria-label="회고 거르기"
+            className="gap-inline-gap-xs shell:ml-auto shell:w-auto flex w-full"
+          >
+            {(
+              [
+                ['all', '전체'],
+                ['tired', '막막했던 날'],
+              ] as const
+            ).map(([id, label]) => (
+              <Button
+                key={id}
+                aria-pressed={filter === id}
+                variant={filter === id ? 'primary' : 'outlined'}
+                size="chip"
+                onClick={() => setFilter(id)}
+                className={
+                  filter === id
+                    ? 'bg-gray-12 border-gray-12 hover:bg-gray-12'
+                    : ''
+                }
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        }
+      </div>
+      {rows.length === 0 ? (
+        <div className="border-line-line1 rounded-section p-block-gap border border-dashed text-center">
+          <b className="font-body1-heading text-text-main block">
+            아직 남긴 회고가 없어요
+          </b>
+          <p className="font-body2-normal text-gray-9">
+            내 학습에서 오늘 회고를 한 줄 남기면 여기에 모여요
+          </p>
+          <Link
+            href={PRIVATE.DASHBOARD.STUDENT}
+            className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center"
+          >
+            오늘 회고 쓰기
+          </Link>
+        </div>
+      ) : (
+        <ul className="gap-content-gap flex flex-col">
+          {summary && (
+            <li
+              data-testid="perf-retro-summary"
+              className="rounded-section border-orange-4 bg-orange-1 p-card-pad font-body2-normal text-text-main border"
+            >
+              {summary}
+            </li>
+          )}
+          {visible.map((row) => (
+            <RetroCard
+              key={row.id}
+              row={row}
+            />
+          ))}
+        </ul>
+      )}
+      {!expanded && filtered.length > FIRST_COUNT && (
+        <Button
+          variant="outlined"
+          size="medium"
+          onClick={() => setExpanded(true)}
+          className="w-full border-dashed"
+        >
+          이전 회고 {filtered.length - FIRST_COUNT}개 더 보기
+        </Button>
+      )}
+    </section>
+  );
+};
