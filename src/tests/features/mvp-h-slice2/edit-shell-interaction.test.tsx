@@ -134,6 +134,10 @@ describe('MVP-H 조각 2 편집 셸 조작', () => {
     expect(fold).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('참고자료 내용').closest('.hidden')).not.toBeNull();
     expect(screen.getByText('개념노트 내용').closest('.hidden')).toBeNull();
+    // 시안 263줄 .win.min{min-height:0}: 접힌 창은 제목줄 높이만 쓴다.
+    expect(screen.getByTestId('docked-references').className).not.toContain(
+      'min-h-35'
+    );
     await user.click(fold);
     expect(screen.getByText('참고자료 내용').closest('.hidden')).toBeNull();
 

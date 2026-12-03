@@ -248,13 +248,13 @@ export const EditShell = ({
                     <section
                       key={panelId}
                       className={cn(
-                        'border-line-line1 rounded-card p-card-pad bg-gray-1 shell:min-h-35 flex min-h-0 flex-col border',
+                        'border-line-line1 rounded-card p-card-pad bg-gray-1 flex min-h-0 flex-col border',
                         // 시안 262·263줄: 붙은 창은 열을 똑같이 나눠 갖고(flex 1), 접으면 제목줄 높이만 쓴다. 크게는 비중 3.
                         collapsedIds.includes(panelId)
                           ? 'shell:flex-none'
                           : enlargedIds.includes(panelId)
-                            ? 'shell:flex-[3]'
-                            : 'shell:flex-1',
+                            ? 'shell:min-h-35 shell:flex-[3]'
+                            : 'shell:min-h-35 shell:flex-1',
                         // 1024 미만 배치(시안 solve.html): 조건해석은 .cond(436행) 전체 높이 오버레이,
                         // 나머지 창은 .win(176행) 하단 시트 left/right 8·max-height 70vh, 아래는 탭 바 높이+safe-area+8 로 탭 바 위에 띄운다(오케스트레이터 결정 12-03).
                         panelId === 'condition'
