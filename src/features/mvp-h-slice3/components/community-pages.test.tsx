@@ -462,7 +462,7 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     });
     renderWithProviders(<DeclarationPage />);
 
-    fireEvent.change(screen.getByLabelText('자기선언 내용'), {
+    fireEvent.change(screen.getByLabelText('자기선언 한 줄과 본문'), {
       target: { value: '매일 한 문제를 다시 풀겠다.' },
     });
     fireEvent.click(screen.getByRole('checkbox'));

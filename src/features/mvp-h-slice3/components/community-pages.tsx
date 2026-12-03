@@ -20,6 +20,7 @@ import { AlertTriangle, FileText, Search } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
+import { formatFeedDate } from '../model/best-week';
 import type { FeedItem } from '../model/types';
 import { ArticleCard } from './community/article-card';
 import { BestWeekBand } from './community/best-week-band';
@@ -223,17 +224,15 @@ export const PublicNotePage = ({ id }: { id: number }) => {
   };
   return (
     <Slice3Page
-      eyebrow="공개 노트"
-      title="공개 노트"
-      description="작성자가 공개에 동의한 익명 가림 사본이에요."
+      width="wide"
+      hero={<CommunityNav />}
     >
-      <Button
-        asChild
-        variant="ghost"
-        className="self-start"
+      <Link
+        href="/community"
+        className="font-caption-normal text-gray-9 hover:text-text-main self-start"
       >
-        <Link href="/community">커뮤니티로 돌아가기</Link>
-      </Button>
+        커뮤니티 › 노트
+      </Link>
       {resource.loading ? (
         <Slice3Status
           title="노트를 불러오는 중이에요"
@@ -256,61 +255,78 @@ export const PublicNotePage = ({ id }: { id: number }) => {
           }
         />
       ) : (
-        <div className="gap-grid-gap grid items-start lg:grid-cols-3">
-          <Card className="lg:col-span-2">
-            <Card.Header>
-              <div className="gap-content-gap flex flex-col">
-                <div className="gap-inline-gap flex flex-wrap">
-                  <StatusBadge
-                    variant="primary"
-                    label="익명 공개"
-                  />
-                  <StatusBadge
-                    variant="default"
-                    label="개인정보 가림"
-                  />
-                  {resource.data.best && (
-                    <StatusBadge
-                      variant="success"
-                      label="이번 주 베스트"
-                    />
-                  )}
-                </div>
-                <Card.Title>{resource.data.title}</Card.Title>
-                <Card.Description>
-                  공개 전 이름·학교·연락처를 가린 노트예요.
-                </Card.Description>
-              </div>
-            </Card.Header>
-            <Card.Content className="gap-content-gap flex flex-col">
-              {resource.data.redactedImageUrl && (
-                <PublicRedactedNoteImage
-                  redactedImageUrl={resource.data.redactedImageUrl}
-                  alt={`${resource.data.title} 가림 사본`}
+        <section
+          className="gap-block-gap flex flex-col"
+          data-testid="public-note-detail"
+        >
+          <header className="gap-content-gap flex flex-col">
+            <h1 className="font-display3-heading text-text-main text-heading-wrap">
+              {resource.data.title}
+            </h1>
+            <div className="gap-inline-gap flex flex-wrap items-center">
+              <StatusBadge
+                variant="primary"
+                label="익명 공개"
+              />
+              <StatusBadge
+                variant="default"
+                label="개인정보 가림"
+              />
+              {resource.data.best && (
+                <StatusBadge
+                  variant="success"
+                  label="이번 주 베스트"
                 />
               )}
-              <p className="font-body1-normal text-text-main whitespace-pre-wrap">
-                {resource.data.preview}
-              </p>
-            </Card.Content>
-            <Card.Footer>
-              <Button
-                onClick={cheer}
-                disabled={cheered}
-              >
-                {cheered ? '응원을 보냈어요' : '응원 보내기'}
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={report}
-                disabled={reported}
-              >
-                {reported ? '신고를 접수했어요' : '신고하기'}
-              </Button>
-            </Card.Footer>
-          </Card>
-          <CommunityCommentContainer publicNoteId={id} />
-        </div>
+              <span className="font-caption-normal text-gray-9">
+                {[
+                  resource.data.authorAlias?.trim() || '익명',
+                  formatFeedDate(resource.data.publishedAt),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </div>
+          </header>
+          <div className="gap-grid-gap grid items-start lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <Card.Header>
+                <div className="gap-content-gap flex flex-col">
+                  <Card.Description>
+                    공개 전 이름·학교·연락처를 가린 노트예요.
+                  </Card.Description>
+                </div>
+              </Card.Header>
+              <Card.Content className="gap-content-gap flex flex-col">
+                {resource.data.redactedImageUrl && (
+                  <PublicRedactedNoteImage
+                    redactedImageUrl={resource.data.redactedImageUrl}
+                    alt={`${resource.data.title} 가림 사본`}
+                  />
+                )}
+                <p className="font-body1-normal text-text-main whitespace-pre-wrap">
+                  {resource.data.preview}
+                </p>
+              </Card.Content>
+              <Card.Footer>
+                <Button
+                  onClick={cheer}
+                  disabled={cheered}
+                >
+                  {cheered ? '응원을 보냈어요' : '응원 보내기'}
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={report}
+                  disabled={reported}
+                >
+                  {reported ? '신고를 접수했어요' : '신고하기'}
+                </Button>
+              </Card.Footer>
+            </Card>
+            <CommunityCommentContainer publicNoteId={id} />
+          </div>
+        </section>
       )}
     </Slice3Page>
   );

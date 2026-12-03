@@ -151,7 +151,7 @@ export const DeclarationComposer = ({
       </div>
       <Textarea
         id="declaration-body"
-        aria-label="자기선언 내용"
+        aria-label="자기선언 한 줄과 본문"
         rows={5}
         maxLength={2000}
         value={body}
