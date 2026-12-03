@@ -345,6 +345,13 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     await enterProfile();
     expect(await screen.findByText(problems[0].prompt)).toBeVisible();
 
+    fireEvent.change(screen.getByLabelText('1번 필기 PNG'), {
+      target: {
+        files: [new File(['png'], 'solution.png', { type: 'image/png' })],
+      },
+    });
+    expect(await screen.findByText('solution.png 저장됨')).toBeVisible();
+
     const radios = getSubmittedAnswerRadios();
     fireEvent.click(radios.first);
     fireEvent.click(radios.second);
@@ -371,6 +378,13 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     ).toEqual(['개념 설명', '풀이 끝까지', '조건해석', '노트 습관']);
     expect(screen.getByTestId('level-result-radar')).toBeVisible();
     expect(screen.getByText('AI가 본 내 풀이')).toBeVisible();
+    expect(document.body.textContent).not.toContain('API');
+    expect(screen.queryByText('미제공')).not.toBeInTheDocument();
+    expect(screen.getAllByText('\u2014')).toHaveLength(7);
+    expect(screen.getAllByText('선생님 확인 뒤 알려 드려요')).toHaveLength(4);
+    expect(
+      screen.getByText('올린 필기를 선생님이 보고 있어요')
+    ).toBeVisible();
     expect(screen.getByText('확률 풀이를 다시 확인해요.')).toBeVisible();
     expect(
       screen.getByText('식을 먼저 적고 계산을 이어 가는 습관이 보여요.')
