@@ -22,10 +22,15 @@ export type NotificationTargetMetadata = {
   publicNoteId?: string;
 } | null;
 
-const pathSegment = (value?: string): string | null => {
+const queryValue = (value?: string): string | null => {
   const normalized = value?.trim();
   if (!normalized || /^(undefined|null|nan)$/i.test(normalized)) return null;
-  return encodeURIComponent(normalized);
+  return normalized;
+};
+
+const pathSegment = (value?: string): string | null => {
+  const normalized = queryValue(value);
+  return normalized ? encodeURIComponent(normalized) : null;
 };
 
 /**
@@ -109,8 +114,8 @@ export const getNotificationTarget = (
       if (!nodeId) return '/dashboard/student/unit-notes';
 
       const query = new URLSearchParams();
-      const pageId = pathSegment(metadata?.pageId);
-      const pinId = pathSegment(metadata?.pinId);
+      const pageId = queryValue(metadata?.pageId);
+      const pinId = queryValue(metadata?.pinId);
       if (pageId) query.set('page', pageId);
       if (pinId) query.set('pin', pinId);
 
