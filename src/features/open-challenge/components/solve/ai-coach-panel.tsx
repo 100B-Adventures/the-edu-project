@@ -777,7 +777,7 @@ export const AiCoachPanel = ({
 
   return (
     <>
-      <div className="flex h-112 max-h-[60vh] flex-col bg-white">
+      <div className="shell:h-full shell:max-h-none flex h-112 max-h-[60vh] flex-col bg-white">
         <>
           <div
             ref={scrollAreaRef}
