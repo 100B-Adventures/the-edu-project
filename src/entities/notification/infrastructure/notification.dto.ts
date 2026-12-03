@@ -19,7 +19,7 @@ const NotificationCategorySchema = z.enum([
 /**
  * targetMetadata: 카테고리별 메타데이터
  * - QNA: qnaId, studyRoomId
- * - STUDY_ROOM: studyRoomId + noticeId 또는 messageId
+ * - STUDY_ROOM: studyRoomId + noticeId/messageId 또는 legacy publicNoteId
  * - TEACHING_NOTE: teachingNoteId, studyRoomId (legacy payload는 studyRoomId 생략 가능)
  * - HOMEWORK: homeworkId, studyRoomId
  * - COLUMN_ARTICLE: articleId, title
@@ -47,6 +47,7 @@ const TargetMetadataSchema = z.object({
   targetType: z.string().optional(),
   targetId: z.string().optional(),
   commentId: z.string().optional(),
+  publicNoteId: z.string().optional(),
 });
 
 /* ─────────────────────────────────────────────────────

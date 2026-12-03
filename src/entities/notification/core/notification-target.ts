@@ -19,12 +19,18 @@ export type NotificationTargetMetadata = {
   targetType?: string;
   targetId?: string;
   commentId?: string;
+  publicNoteId?: string;
 } | null;
 
-const pathSegment = (value?: string): string | null => {
+const queryValue = (value?: string): string | null => {
   const normalized = value?.trim();
   if (!normalized || /^(undefined|null|nan)$/i.test(normalized)) return null;
-  return encodeURIComponent(normalized);
+  return normalized;
+};
+
+const pathSegment = (value?: string): string | null => {
+  const normalized = queryValue(value);
+  return normalized ? encodeURIComponent(normalized) : null;
 };
 
 /**
@@ -67,13 +73,16 @@ export const getNotificationTarget = (
         ? `/study-rooms/${studyRoomId}/note`
         : '/mypage?tab=profile';
     }
-    case 'STUDY_ROOM':
+    case 'STUDY_ROOM': {
+      const publicNoteId = pathSegment(metadata?.publicNoteId);
+      if (publicNoteId) return `/community/notes/${publicNoteId}`;
       return (
         getShellNoticeTarget(category, metadata) ??
         (studyRoomId
           ? `/study-rooms/${studyRoomId}/note`
           : '/mypage?tab=profile')
       );
+    }
     case 'QNA': {
       const qnaId = pathSegment(metadata?.qnaId);
       if (studyRoomId && qnaId) {
@@ -105,8 +114,8 @@ export const getNotificationTarget = (
       if (!nodeId) return '/dashboard/student/unit-notes';
 
       const query = new URLSearchParams();
-      const pageId = metadata?.pageId?.trim();
-      const pinId = metadata?.pinId?.trim();
+      const pageId = queryValue(metadata?.pageId);
+      const pinId = queryValue(metadata?.pinId);
       if (pageId) query.set('page', pageId);
       if (pinId) query.set('pin', pinId);
 
