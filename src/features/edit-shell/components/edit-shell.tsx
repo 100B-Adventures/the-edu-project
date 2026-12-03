@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
+import { cn } from '@/shared/lib';
 
 import { createDockState, dockReducer } from '../model/dock-reducer';
 import {
@@ -216,16 +217,22 @@ export const EditShell = ({
           {dock.docked.some((panelId) => panelById.has(panelId)) && (
             <aside
               data-testid="docked-stack"
-              // 시안 solve.html:436 — 1024 미만에서는 .cond 가 화면 위에 뜬다(left/right 8, top 70, bottom 150).
-              // 흐름 안에 두면 합친 창이 본문 아래 1800px 밖으로 밀려 열리지 않은 것처럼 보인다.
-              className="gap-content-gap shell:static shell:z-auto shell:min-h-96 shell:overflow-visible shell:shadow-none fixed inset-x-2 top-17.5 bottom-37.5 z-40 flex flex-col overflow-auto rounded-2xl shadow-2xl"
+              // 1024 미만: 칸 자체는 사라지고(contents) 합친 창이 각자 화면 위에 뜬다. 1024 이상은 기존 오른쪽 열.
+              className="shell:flex shell:min-h-96 shell:flex-col shell:gap-content-gap contents"
             >
               {dock.docked.map((panelId, index) => {
                 const panel = panelById.get(panelId);
                 return panel ? (
                   <section
                     key={panelId}
-                    className="border-line-line1 rounded-card p-card-pad bg-gray-1 border"
+                    className={cn(
+                      'border-line-line1 rounded-card p-card-pad bg-gray-1 border',
+                      // 1024 미만 배치(시안 solve.html): 조건해석은 .cond(436행) 전체 높이 오버레이,
+                      // 나머지 창은 .win(176행) 하단 시트 left/right 8·bottom 8·max-height 70vh.
+                      panelId === 'condition'
+                        ? 'shell:static shell:z-auto shell:overflow-visible shell:shadow-none fixed inset-x-2 top-17.5 bottom-37.5 z-40 overflow-auto shadow-2xl'
+                        : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 bottom-2 z-40 max-h-[70vh] overflow-auto shadow-2xl'
+                    )}
                     data-testid={`docked-${panelId}`}
                   >
                     {rail && (
