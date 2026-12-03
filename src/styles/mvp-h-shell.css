@@ -600,6 +600,14 @@ body:has([data-public-gnb]) {
   --spacing-odok-done-step-h: 48px;
   --spacing-odok-done-step-dot: 28px;
   --radius-odok-done-card: 20px;
+  /* 내 노트(시안 notes.html:15·35·128·130·54·114): 책장·펼친 칸 20 · 과제 띠 14 · 빈 상태 18 · 폴더 종이·링크 10 */
+  --radius-odok-panel: 20px;
+  --radius-odok-strip: 14px;
+  --radius-odok-empty: 18px;
+  --radius-odok-paper: 10px;
+  --text-odok-row-title: 15px;
+  --text-odok-unit-title: 22px;
+  --breakpoint-odok-fold: 601px;
   --text-odok-done-title: 32px;
   --text-odok-done-title-mobile: 26px;
   --text-odok-done-card-title: 18px;

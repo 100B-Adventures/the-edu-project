@@ -1,124 +1,167 @@
 'use client';
 
+import Image from 'next/image';
+
 import type { UnitNoteNode } from '@/entities/unit-note';
-import { monthDayLabel } from '@/features/app-shell/model/format';
-import { NoteCard } from '@/shared/components/note-card/note-card';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import { Plus } from 'lucide-react';
 
-import type { NoteView } from './notes-model';
-
 type NotesGridProps = {
   leaves: UnitNoteNode[];
-  view: NoteView;
   selectedNodeId: number | null;
   onSelect: (nodeId: number) => void;
-  /** 시안 notes.html:164 data-act="pick": 끝의 점선 '새 단원' 칸 */
+  /** 시안 notes.html:164 data-act="pick": 끝의 점선 '새 단원' 칸. false 면 칸을 그리지 않는다(과목에 더 만들 단원이 없을 때). */
+  showNewUnit?: boolean;
   onNewUnit: () => void;
 };
 
-const cardProps = (leaf: UnitNoteNode) =>
-  leaf.pageCount > 0
-    ? ({
-        slot: 'filled',
-        kind: 'concept',
-        title: leaf.displayName,
-        thumbnailUrl: leaf.coverPage?.viewUrl ?? null,
-        pageCount: leaf.pageCount,
-        updatedLabel: monthDayLabel(leaf.lastPageAt) || null,
-      } as const)
-    : ({ slot: 'empty', kind: 'concept', title: leaf.displayName } as const);
+/** 뒤 장 두 겹: 시안 .fsh 는 -4deg·+6px 씩 어긋나고 올리면 1.6배로 벌어진다. 위 장은 곧게 선다. */
+const BACK_SHEETS = [
+  '-rotate-[4deg] translate-x-1.5 group-hover:-rotate-[6.4deg] group-hover:translate-x-2.5',
+  '-rotate-[8deg] translate-x-3 group-hover:-rotate-[12.8deg] group-hover:translate-x-5',
+] as const;
+
+const SHEET =
+  'absolute inset-[8px_18px_0_6px] origin-bottom-left overflow-hidden rounded-odok-paper bg-white shadow-[0_1px_2px_#0002,0_6px_16px_#0000001a] transition-transform duration-200';
 
 /**
- * 겹친 묶음(기본)은 단원마다 종이 두 장을 뒤에 깔아 쌓인 느낌을 주고, 책 줄은 한 줄씩 보인다.
- * 390 은 한 열, 834 이상은 격자(AC-53d). 표(role=table)로 그리지 않는다.
+ * 단원 폴더 격자(시안 notes.html:111-125 .fgrid·.fold). 쓴 단원만 겹친 종이 폴더로 보이고,
+ * 이름 줄은 '점 + 단원 이름 + 쪽 수'다. 390 은 두 열, 그 위는 190 이상 칸이 자동으로 늘어난다.
  */
 export const NotesGrid = ({
   leaves,
-  view,
   selectedNodeId,
   onSelect,
+  showNewUnit = true,
   onNewUnit,
 }: NotesGridProps) => (
   <ul
-    className={cn(
-      'gap-grid-gap grid',
-      // 시안 notes.html:164 책장: 390 은 두 칸씩, 834 이상은 고정 폭 카드가 한 줄로 이어진다(FDD §5.4·AC-53d).
-      view === 'bundle' && 'tablet:flex tablet:flex-wrap grid-cols-2',
-      view === 'book' && 'tablet:grid-cols-2 grid-cols-1'
-    )}
+    data-testid="notes-folders"
+    className="odok-fold:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] odok-fold:gap-x-4 odok-fold:gap-y-5 grid grid-cols-2 gap-x-3 gap-y-4"
   >
     {leaves.map((leaf) => {
       const filled = leaf.pageCount > 0;
+      const selected = selectedNodeId === leaf.nodeId;
+      const sheets = Math.min(3, Math.max(1, leaf.pageCount));
       return (
         <li
           key={leaf.nodeId}
-          className={cn(
-            'relative',
-            view === 'bundle' && 'tablet:w-48',
-            view === 'bundle' && filled && 'pr-1 pb-1',
-            selectedNodeId === leaf.nodeId &&
-              'rounded-card ring-orange-9 ring-2'
-          )}
+          className="min-w-0"
         >
-          {view === 'bundle' && filled && (
-            <>
-              <span
-                aria-hidden
-                className="rounded-card border-line-line1 absolute inset-0 translate-x-1 translate-y-1 rotate-1 border bg-white"
-              />
-              <span
-                aria-hidden
-                className="rounded-card border-line-line1 absolute inset-0 translate-x-0.5 translate-y-0.5 -rotate-1 border bg-white"
-              />
-            </>
-          )}
           <Button
             type="button"
             variant="unstyled"
             size="none"
             onClick={() => onSelect(leaf.nodeId)}
-            aria-pressed={selectedNodeId === leaf.nodeId}
+            aria-pressed={selected}
             aria-label={
               filled
                 ? `${leaf.displayName} 노트 열기`
                 : `${leaf.displayName} 첫 노트 쓰기`
             }
-            className="relative block w-full border-0 text-left whitespace-normal"
+            className="group grid w-full content-start gap-2.5 border-0 text-left whitespace-normal"
           >
-            <NoteCard
-              {...cardProps(leaf)}
-              density={view === 'book' ? 'row' : 'cover'}
-            />
-          </Button>
-          {leaf.openPins > 0 && (
-            <span
-              className="bg-orange-9 font-caption-normal absolute top-2 right-2 rounded-full px-2 py-0.5 text-white"
-              data-testid="notes-open-pins"
-            >
-              남은 핀 {leaf.openPins}
+            <span className="relative block aspect-[4/3]">
+              {filled
+                ? [...BACK_SHEETS.slice(0, sheets - 1)]
+                    .reverse()
+                    .map((tilt) => (
+                      <span
+                        key={tilt}
+                        aria-hidden
+                        className={cn(SHEET, tilt)}
+                      />
+                    ))
+                : null}
+              <span
+                className={cn(
+                  SHEET,
+                  !filled &&
+                    'border-line-line2 bg-gray-1 text-gray-9 grid place-items-center border-2 border-dashed shadow-none',
+                  selected && 'outline-orange-9 outline-3 outline-offset-2'
+                )}
+              >
+                {filled && leaf.coverPage?.viewUrl ? (
+                  <Image
+                    src={leaf.coverPage.viewUrl}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 190px, 50vw"
+                    unoptimized
+                    className="object-cover object-top"
+                  />
+                ) : null}
+                {!filled && (
+                  <Plus
+                    size={28}
+                    aria-hidden="true"
+                  />
+                )}
+              </span>
+              {leaf.openPins > 0 && (
+                <i
+                  role="img"
+                  aria-label={`남은 핀 ${leaf.openPins}개`}
+                  data-testid="notes-open-pins"
+                  className="bg-orange-9 absolute top-0 right-3 z-10 grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-extrabold text-white not-italic shadow-[0_2px_6px_#0003]"
+                >
+                  {leaf.openPins}
+                </i>
+              )}
             </span>
-          )}
+            <span className="flex min-w-0 items-center gap-2 text-base">
+              <i className="bg-orange-9 size-2 shrink-0 rounded-full" />
+              <b
+                className={cn(
+                  'min-w-0 truncate font-extrabold',
+                  !filled && 'text-gray-9'
+                )}
+              >
+                {leaf.displayName}
+              </b>
+              {filled && (
+                <span className="bg-gray-1 text-gray-9 shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold">
+                  {leaf.pageCount}
+                </span>
+              )}
+            </span>
+          </Button>
         </li>
       );
     })}
-    <li className={cn('relative', view === 'bundle' && 'tablet:w-48')}>
-      <Button
-        type="button"
-        variant="unstyled"
-        size="none"
-        onClick={onNewUnit}
-        aria-label="새 단원 (대단원 고르기)"
-        data-testid="notes-new-unit"
-        className="rounded-card border-line-line2 text-gray-9 gap-inline-gap flex aspect-[4/3] min-h-32 w-full flex-col items-center justify-center border border-dashed bg-white/60"
-      >
-        <Plus
-          size={24}
-          aria-hidden="true"
-        />
-        <span className="font-body2-heading">새 단원</span>
-      </Button>
-    </li>
+    {showNewUnit && (
+      <li className="min-w-0">
+        <Button
+          type="button"
+          variant="unstyled"
+          size="none"
+          onClick={onNewUnit}
+          aria-label="새 단원 (대단원 고르기)"
+          data-testid="notes-new-unit"
+          className="grid w-full content-start gap-2.5 border-0 text-left whitespace-normal"
+        >
+          <span className="relative block aspect-[4/3]">
+            <span
+              className={cn(
+                SHEET,
+                'border-line-line2 bg-gray-1 text-gray-9 grid place-items-center border-2 border-dashed shadow-none'
+              )}
+            >
+              <Plus
+                size={28}
+                aria-hidden="true"
+              />
+            </span>
+          </span>
+          <span className="flex min-w-0 items-center gap-2 text-base">
+            <i className="bg-gray-5 size-2 shrink-0 rounded-full" />
+            <b className="text-gray-9 min-w-0 truncate font-extrabold">
+              새 단원
+            </b>
+          </span>
+        </Button>
+      </li>
+    )}
   </ul>
 );

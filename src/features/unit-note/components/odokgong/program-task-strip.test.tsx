@@ -33,7 +33,7 @@ const node = (openPins: number): UnitNoteNode =>
   }) as UnitNoteNode;
 
 describe('NL3 58일 프로그램 과제 띠', () => {
-  it('T-PTASK-1 오늘 과제의 단원 개념노트 쓰기 링크와 선생님 핀 링크를 보인다', async () => {
+  it('T-PTASK-1 오늘 과제의 쓰기 링크와, 이미 낸 개념노트의 선생님 핀 링크를 한 띠에 보인다', async () => {
     state.fail = false;
     state.days = [
       {
@@ -41,25 +41,44 @@ describe('NL3 58일 프로그램 과제 띠', () => {
         title: '도함수의 정의',
         date: '2026-12-02',
         done: false,
+        submitted: false,
         conceptNodeId: 5,
+      },
+      {
+        dayNo: 4,
+        title: '개념노트 단원이 없는 날',
+        date: '2026-12-03',
+        done: false,
+        submitted: false,
+        conceptNodeId: null,
+      },
+      {
+        dayNo: 2,
+        title: '미분계수',
+        date: '2026-12-01',
+        done: false,
+        submitted: true,
+        conceptNodeId: 6,
       },
     ];
     renderFresh(
       <ProgramTaskStrip
-        nodes={[node(2)]}
+        nodes={[node(0), { ...node(2), nodeId: 6 } as UnitNoteNode]}
         today="2026-12-02"
       />
     );
-    expect(
-      await screen.findByRole('link', { name: /도함수의 정의 · 개념노트 쓰기/ })
-    ).toHaveAttribute(
+    const write = await screen.findByRole('link', {
+      name: /도함수의 정의 · 개념노트/,
+    });
+    expect(write).toHaveAttribute(
       'href',
       '/dashboard/student/unit-notes/5/write?pageId=77'
     );
-    expect(screen.getByRole('link', { name: /선생님 핀 2/ })).toHaveAttribute(
-      'href',
-      '/dashboard/student/unit-notes/5'
-    );
+    expect(write).toHaveTextContent('3일차 · 12/2 까지 · 아직');
+    expect(write).toHaveTextContent('쓰기');
+    const done = screen.getByRole('link', { name: /미분계수 · 개념노트/ });
+    expect(done).toHaveAttribute('href', '/dashboard/student/unit-notes/6');
+    expect(done).toHaveTextContent('2일차 · 냈어요 · 선생님 핀 2');
   });
 
   it('T-PTASK-2 거절: 58일 학생이 아니라 목록 호출이 실패하면 띠를 그리지 않는다', async () => {
