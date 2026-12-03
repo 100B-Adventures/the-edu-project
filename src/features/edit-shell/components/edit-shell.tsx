@@ -14,7 +14,7 @@ import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
-import { ExternalLink, X } from 'lucide-react';
+import { ExternalLink, Maximize2, Minus, X } from 'lucide-react';
 
 import { createDockState, dockReducer } from '../model/dock-reducer';
 import {
@@ -46,6 +46,7 @@ const RESIZE_POSITION: Record<string, string> = {
  */
 const PanelSlot = ({ host }: { host: HTMLElement }) => (
   <div
+    className="h-full"
     ref={(node) => {
       if (node && host.parentElement !== node) node.appendChild(host);
     }}
@@ -149,6 +150,13 @@ export const EditShell = ({
     }
   }, [railFold]);
 
+  const collapsedIds = dock.collapsed ?? [];
+  const enlargedIds = Object.keys(dock.enlarged ?? {});
+  /** 시안 67줄 .win.big: 폭 min(760px,70vw)·높이 min(80vh,760px). */
+  const bigSize = () => ({
+    width: Math.min(760, window.innerWidth * 0.7),
+    height: Math.min(window.innerHeight * 0.8, 760),
+  });
   const isPanelOpen = (panelId: string) =>
     dock.docked.includes(panelId) || Boolean(dock.floating[panelId]);
   const launchers: RailPanel[] = rail
@@ -217,7 +225,14 @@ export const EditShell = ({
           {statusSlot}
         </div>
         <div className="gap-content-gap flex min-w-0 items-start">
-          <div className="gap-content-gap shell:grid-cols-[minmax(0,1fr)_20rem] grid min-w-0 flex-1">
+          <div
+            // 시안 solve.html 261줄 #rstack 폭 var(--rw,400px) = 25rem. 붙은 창이 있을 때만 그 열을 둔다.
+            className={cn(
+              'gap-content-gap grid min-w-0 flex-1',
+              dock.docked.some((panelId) => panelById.has(panelId)) &&
+                'shell:grid-cols-[minmax(0,1fr)_25rem]'
+            )}
+          >
             <div className="min-w-0">
               {typeof children === 'function' ? children(view) : children}
             </div>
@@ -225,7 +240,7 @@ export const EditShell = ({
               <aside
                 data-testid="docked-stack"
                 // 1024 미만: 칸 자체는 사라지고(contents) 합친 창이 각자 화면 위에 뜬다. 1024 이상은 기존 오른쪽 열.
-                className="shell:flex shell:min-h-96 shell:flex-col shell:gap-content-gap contents"
+                className="shell:sticky shell:top-18 shell:flex shell:h-[calc(100dvh-4.5rem)] shell:flex-col shell:gap-content-gap contents"
               >
                 {dock.docked.map((panelId, index) => {
                   const panel = panelById.get(panelId);
@@ -233,12 +248,21 @@ export const EditShell = ({
                     <section
                       key={panelId}
                       className={cn(
-                        'border-line-line1 rounded-card p-card-pad bg-gray-1 border',
+                        'border-line-line1 rounded-card p-card-pad bg-gray-1 shell:min-h-35 flex min-h-0 flex-col border',
+                        // 시안 262·263줄: 붙은 창은 열을 똑같이 나눠 갖고(flex 1), 접으면 제목줄 높이만 쓴다. 크게는 비중 3.
+                        collapsedIds.includes(panelId)
+                          ? 'shell:flex-none'
+                          : enlargedIds.includes(panelId)
+                            ? 'shell:flex-[3]'
+                            : 'shell:flex-1',
                         // 1024 미만 배치(시안 solve.html): 조건해석은 .cond(436행) 전체 높이 오버레이,
                         // 나머지 창은 .win(176행) 하단 시트 left/right 8·max-height 70vh, 아래는 탭 바 높이+safe-area+8 로 탭 바 위에 띄운다(오케스트레이터 결정 12-03).
                         panelId === 'condition'
                           ? 'shell:static shell:z-auto shell:overflow-visible shell:shadow-none fixed inset-x-2 top-17.5 bottom-37.5 z-40 overflow-auto shadow-2xl'
-                          : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-40 max-h-[70vh] overflow-auto shadow-2xl'
+                          : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-40 overflow-auto shadow-2xl ' +
+                              (enlargedIds.includes(panelId)
+                                ? 'max-h-[86vh]'
+                                : 'max-h-[70vh]')
                       )}
                       data-testid={`docked-${panelId}`}
                     >
@@ -269,6 +293,40 @@ export const EditShell = ({
                           <Button
                             variant="ghost"
                             size="icon"
+                            aria-label={`${panel.label} 크게`}
+                            aria-pressed={enlargedIds.includes(panelId)}
+                            title="크게"
+                            onClick={() =>
+                              dispatch({
+                                type: 'ENLARGE',
+                                panelId,
+                                ...bigSize(),
+                              })
+                            }
+                          >
+                            <Maximize2
+                              size={18}
+                              aria-hidden
+                            />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`${panel.label} 접기`}
+                            aria-pressed={collapsedIds.includes(panelId)}
+                            title="접기"
+                            onClick={() =>
+                              dispatch({ type: 'COLLAPSE', panelId })
+                            }
+                          >
+                            <Minus
+                              size={18}
+                              aria-hidden
+                            />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             aria-label={`${panel.label} 닫기`}
                             title="닫기"
                             onClick={() => dispatch({ type: 'CLOSE', panelId })}
@@ -280,7 +338,14 @@ export const EditShell = ({
                           </Button>
                         </div>
                       )}
-                      <PanelSlot host={hostFor(panelId)} />
+                      <div
+                        className={cn(
+                          'min-h-0 flex-1 overflow-auto',
+                          collapsedIds.includes(panelId) && 'hidden'
+                        )}
+                      >
+                        <PanelSlot host={hostFor(panelId)} />
+                      </div>
                     </section>
                   ) : null;
                 })}
@@ -365,12 +430,46 @@ export const EditShell = ({
                       left: floating.x,
                       top: floating.y,
                       width: floating.width,
-                      height: floating.height,
+                      // 시안 66줄 .win.min{height:auto}: 접으면 제목줄만 남는다.
+                      height: collapsedIds.includes(panelId)
+                        ? 'auto'
+                        : floating.height,
                     }
               }
             >
               <div className="p-card-pad h-full overflow-auto">
-                <div className="gap-inline-gap mb-content-gap flex flex-wrap justify-end">
+                <div className="gap-inline-gap mb-content-gap flex flex-wrap items-center justify-end">
+                  <p className="font-body1-heading text-text-main mr-auto">
+                    {panel.label}
+                  </p>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`${panel.label} 크게`}
+                    aria-pressed={enlargedIds.includes(panelId)}
+                    title="크게"
+                    onClick={() =>
+                      dispatch({ type: 'ENLARGE', panelId, ...bigSize() })
+                    }
+                  >
+                    <Maximize2
+                      size={18}
+                      aria-hidden
+                    />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`${panel.label} 접기`}
+                    aria-pressed={collapsedIds.includes(panelId)}
+                    title="접기"
+                    onClick={() => dispatch({ type: 'COLLAPSE', panelId })}
+                  >
+                    <Minus
+                      size={18}
+                      aria-hidden
+                    />
+                  </Button>
                   <Button
                     variant="ghost"
                     aria-label={`${panel.label} 창 붙이기`}
@@ -403,7 +502,9 @@ export const EditShell = ({
                     창 닫기
                   </Button>
                 </div>
-                <PanelSlot host={hostFor(panelId)} />
+                <div className={cn(collapsedIds.includes(panelId) && 'hidden')}>
+                  <PanelSlot host={hostFor(panelId)} />
+                </div>
               </div>
               {!fullscreen &&
                 ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map(

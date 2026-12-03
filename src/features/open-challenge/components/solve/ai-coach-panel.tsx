@@ -893,7 +893,7 @@ export const AiCoachPanel = ({
                 size="chip"
                 onClick={() => sendMessage(HINT_ONE_PROMPT, 'hint')}
                 disabled={!hasLoadedSettings || isSending}
-                className="min-h-11"
+                className="min-h-11 disabled:opacity-100"
               >
                 힌트 하나만
               </Button>
@@ -903,7 +903,7 @@ export const AiCoachPanel = ({
                 size="chip"
                 onClick={() => sendMessage(WRONG_PART_PROMPT, 'chat')}
                 disabled={!hasLoadedSettings || isSending}
-                className="min-h-11"
+                className="min-h-11 disabled:opacity-100"
               >
                 내 풀이 어디가 틀렸나요?
               </Button>
@@ -916,7 +916,7 @@ export const AiCoachPanel = ({
                   shellActions?.openPanel('concept-note');
                 }}
                 disabled={!hasLoadedSettings || isSending}
-                className="min-h-11"
+                className="min-h-11 disabled:opacity-100"
               >
                 비슷한 개념노트 찾아줘
               </Button>
