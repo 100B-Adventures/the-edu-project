@@ -6,6 +6,7 @@ import {
 } from '@/features/concept-note-comment';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { isAiWaiting } from '@/features/unit-note/lib/ai-wait';
+import { Button } from '@/shared/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
 
 /** 그 쪽의 가장 새 판 id. 쓰기에서 저장한 판이 AI 코멘트의 대상이다(LatestVersion 과 같은 쿼리). */
@@ -77,8 +78,9 @@ export const NoteAiMarker = ({
   const waiting = isAiWaiting([`page:${pageId}`, `node:${nodeId}`]);
   if (!ready && !waiting) return null;
   return (
-    <button
+    <Button
       type="button"
+      variant="unstyled"
       data-testid="note-ai-marker"
       aria-label={ready ? 'AI 코멘트 보기' : 'AI 코멘트 생성 중'}
       onClick={() =>
@@ -89,6 +91,6 @@ export const NoteAiMarker = ({
       className="bg-orange-9 rounded-pill font-label-heading min-h-touch-min min-w-touch-min absolute top-3 right-3 z-10 px-3 text-white"
     >
       {ready ? 'AI' : 'AI…'}
-    </button>
+    </Button>
   );
 };
