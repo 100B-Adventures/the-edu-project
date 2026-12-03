@@ -35,7 +35,6 @@ describe('S10 개념노트 책장', () => {
     renderWithProviders(
       <NotesGrid
         leaves={[node(0)]}
-        view="bundle"
         selectedNodeId={null}
         onSelect={onSelect}
         onNewUnit={vi.fn()}
@@ -53,7 +52,6 @@ describe('S10 개념노트 책장', () => {
     renderWithProviders(
       <NotesGrid
         leaves={[node(2)]}
-        view="bundle"
         selectedNodeId={null}
         onSelect={onSelect}
         onNewUnit={vi.fn()}
@@ -69,27 +67,40 @@ describe('S10 개념노트 책장', () => {
     renderWithProviders(
       <NotesGrid
         leaves={[{ ...node(1), openPins: 2 }]}
-        view="bundle"
         selectedNodeId={null}
         onSelect={vi.fn()}
         onNewUnit={vi.fn()}
       />
     );
-    expect(screen.getByTestId('notes-open-pins')).toHaveTextContent(
-      '남은 핀 2'
-    );
+    const badge = screen.getByTestId('notes-open-pins');
+    expect(badge).toHaveTextContent('2');
+    expect(badge).toHaveAttribute('aria-label', '남은 핀 2개');
   });
 
   it('T-NOTE-PINS-2 거절: 남은 핀이 0이면 배지를 그리지 않는다', () => {
     renderWithProviders(
       <NotesGrid
         leaves={[node(1)]}
-        view="bundle"
         selectedNodeId={null}
         onSelect={vi.fn()}
         onNewUnit={vi.fn()}
       />
     );
     expect(screen.queryByTestId('notes-open-pins')).toBeNull();
+  });
+
+  it('T-NOTE-S10-FOLD-1 폴더 이름 줄에 단원 이름과 쪽 수가 있고 새 단원 칸은 showNewUnit 이 거짓이면 없다', () => {
+    renderWithProviders(
+      <NotesGrid
+        leaves={[node(3)]}
+        selectedNodeId={null}
+        onSelect={vi.fn()}
+        showNewUnit={false}
+        onNewUnit={vi.fn()}
+      />
+    );
+    expect(screen.getByText('지수')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.queryByTestId('notes-new-unit')).toBeNull();
   });
 });

@@ -1,12 +1,6 @@
 import type { UnitNoteNode } from '@/entities/unit-note';
 
 export type NoteSort = 'recent' | 'order' | 'pages';
-export type NoteView = 'bundle' | 'book';
-
-export const NOTE_SORTS: readonly NoteSort[] = ['recent', 'order', 'pages'];
-export const NOTE_VIEWS: readonly NoteView[] = ['bundle', 'book'];
-export const SORT_STORAGE_KEY = 'odk.notes.sort';
-export const VIEW_STORAGE_KEY = 'odk.notes.view';
 
 /** 소단원(리프): 다른 노드의 부모가 아닌 노드. */
 export const leafNodes = (nodes: UnitNoteNode[]): UnitNoteNode[] => {
@@ -54,16 +48,4 @@ export const sortLeaves = (
     if (!b.lastPageAt) return -1;
     return b.lastPageAt.localeCompare(a.lastPageAt);
   });
-};
-
-/** 검색: 단원 이름에 검색어가 들어 있는 것(공백 무시, 대소문자 무시). */
-export const filterByQuery = (
-  leaves: UnitNoteNode[],
-  query: string
-): UnitNoteNode[] => {
-  const needle = query.replace(/\s+/g, '').toLowerCase();
-  if (!needle) return leaves;
-  return leaves.filter((leaf) =>
-    leaf.displayName.replace(/\s+/g, '').toLowerCase().includes(needle)
-  );
 };

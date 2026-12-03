@@ -5,12 +5,22 @@ import Link from 'next/link';
 import type { UnitNoteNode } from '@/entities/unit-note';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
 import { useQuery } from '@tanstack/react-query';
-import { NotebookPen } from 'lucide-react';
+
+const LINK =
+  'border-line-line1 flex min-h-11 flex-wrap items-center gap-2 rounded-[10px] border px-3 py-1.5';
+
+/** "2026-12-02" → "12/2". 값이 없으면 빈 문자열. */
+const dueLabel = (date: string | null) => {
+  const [, month, day] = date?.split('-') ?? [];
+  return month && day ? `${Number(month)}/${Number(day)}` : '';
+};
 
 /**
- * 58일 프로그램 과제 띠(시안 notes.html:153 .ptask). 58일 학생에게만 오늘 과제의
- * 단원 개념노트 쓰기 링크와, 그 단원에 선생님 핀이 남았으면 노트 보기 링크를 보인다.
+ * 58일 프로그램 과제 띠(시안 notes.html:128-132 .ptask). 58일 학생에게만 보이고 안에 링크 둘:
+ * ① 오늘(없으면 다음) 과제 '제목 · 개념노트 / N일차 · M/D 까지 · 아직 / 쓰기' → 그 단원 쓰기,
+ * ② 이미 낸 마지막 개념노트 '제목 · 개념노트 / N일차 · 냈어요 · 선생님 핀 N' → 그 노트 보기.
  * 58일 학생이 아니면(응답 오류·빈 목록·단원 없음) 띠를 그리지 않는다.
  */
 export const ProgramTaskStrip = ({
@@ -28,39 +38,64 @@ export const ProgramTaskStrip = ({
     staleTime: 60_000,
   });
   const list = days.data ?? [];
-  const day =
+  const pending =
     list.find((item) => item.date === today && !item.done) ??
     list.find((item) => !item.done && item.conceptNodeId);
-  const nodeId = day?.conceptNodeId ?? null;
-  if (!day || nodeId === null) return null;
-  const node = nodes.find((item) => item.nodeId === nodeId);
-  const writeHref = node?.coverPage
-    ? PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, node.coverPage.pageId)
-    : PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId);
+  const submitted = [...list]
+    .filter((item) => item.done && item.conceptNodeId)
+    .sort((a, b) => b.dayNo - a.dayNo)[0];
+  const pendingNodeId = pending?.conceptNodeId ?? null;
+  const submittedNodeId = submitted?.conceptNodeId ?? null;
+  if (pendingNodeId === null && submittedNodeId === null) return null;
+
+  const pendingNode = nodes.find((item) => item.nodeId === pendingNodeId);
+  const writeHref =
+    pendingNodeId === null
+      ? ''
+      : pendingNode?.coverPage
+        ? PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
+            pendingNodeId,
+            pendingNode.coverPage.pageId
+          )
+        : PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(pendingNodeId);
+  const submittedNode = nodes.find((item) => item.nodeId === submittedNodeId);
+  const due = dueLabel(pending?.date ?? null);
   return (
     <div
-      className="rounded-card border-line-line1 gap-inline-gap p-card-pad flex flex-wrap items-center border bg-white"
+      className="border-line-line1 border-l-gray-12 flex flex-wrap items-center gap-2.5 rounded-[14px] border border-l-4 bg-white px-3.5 py-2.5"
       data-testid="notes-program-strip"
     >
-      <span className="bg-gray-12 font-caption-heading rounded-pill px-3 py-1 text-white">
+      <span className="bg-gray-12 rounded-md px-2 py-1 text-[13px] font-black text-white">
         58일 프로그램 과제
       </span>
-      <Link
-        href={writeHref}
-        className="rounded-pill border-line-line1 text-text-main bg-gray-1 inline-flex min-h-11 items-center gap-1 border px-3 font-bold"
-      >
-        <NotebookPen
-          size={16}
-          aria-hidden="true"
-        />
-        {day.title} · 개념노트 쓰기
-      </Link>
-      {node && node.openPins > 0 && (
+      {pending && pendingNodeId !== null && (
         <Link
-          href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}
-          className="rounded-pill border-line-line1 text-orange-8 bg-gray-1 inline-flex min-h-11 items-center border px-3 font-bold"
+          href={writeHref}
+          className={LINK}
         >
-          냈어요 · 선생님 핀 {node.openPins}
+          <b className="text-text-main text-[15px] font-extrabold">
+            {pending.title} · 개념노트
+          </b>
+          <small className="text-gray-9 text-[13px] font-bold">
+            {pending.dayNo}일차{due && ` · ${due} 까지`} · 아직
+          </small>
+          <span className="text-orange-9 text-sm font-extrabold">쓰기</span>
+        </Link>
+      )}
+      {submitted && submittedNodeId !== null && (
+        <Link
+          href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(submittedNodeId)}
+          className={cn(LINK, 'bg-gray-1')}
+        >
+          <b className="text-text-main text-[15px] font-extrabold">
+            {submitted.title} · 개념노트
+          </b>
+          <small className="text-gray-9 text-[13px] font-bold">
+            {submitted.dayNo}일차 · 냈어요
+            {submittedNode && submittedNode.openPins > 0
+              ? ` · 선생님 핀 ${submittedNode.openPins}`
+              : ''}
+          </small>
         </Link>
       )}
     </div>

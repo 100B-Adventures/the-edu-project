@@ -70,6 +70,7 @@ describe('S10 선택한 단원 첫 노트 작성', () => {
     renderWithProviders(
       <UnitNotesBelow
         nodeId={12}
+        writeSignal={1}
         onOpenImport={vi.fn()}
       />
     );
@@ -148,12 +149,34 @@ describe('D-c 개념노트 추가 칸', () => {
         onOpenImport={vi.fn()}
       />
     );
-    await screen.findByTestId('unit-note-editor-props');
+    await screen.findByTestId('unit-heading');
     expect(
       screen.queryByRole('link', { name: '지수 개념노트 더하기' })
     ).toBeNull();
     expect(
       screen.queryByRole('button', { name: '지수 개념노트 더하기' })
     ).toBeNull();
+  });
+});
+
+describe('S10 펼친 칸 배치(시안 notes.html:166)', () => {
+  it('T-BELOW-LAYOUT-1 개념노트 카드는 그 쪽의 노트 보기로 가고, 쓰기 칸은 쪽이 있으면 닫혀 있다', async () => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    renderWithProviders(
+      <UnitNotesBelow
+        nodeId={12}
+        onWrite={vi.fn()}
+        onOpenImport={vi.fn()}
+      />
+    );
+    expect(
+      await screen.findByRole('link', { name: '1쪽 열기' })
+    ).toHaveAttribute('href', '/dashboard/student/unit-notes/12?pageId=91');
+    expect(screen.queryByTestId('unit-note-editor-props')).toBeNull();
+    expect(screen.getByTestId('unit-concept-col')).toBeInTheDocument();
+    expect(screen.getByTestId('unit-solution-col')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '지수 풀이 올리기' })
+    ).toBeInTheDocument();
   });
 });
