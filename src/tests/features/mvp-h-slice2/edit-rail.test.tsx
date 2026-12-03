@@ -138,25 +138,34 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
   });
 });
 
-describe('T-FRM-16 합친 창은 좁은 화면에서 화면 위에 뜬다(시안 solve.html:436)', () => {
+describe('T-FRM-16 합친 창은 좁은 화면에서 화면 위에 뜬다(시안 solve.html:176·436)', () => {
   beforeEach(() => localStorage.clear());
 
-  it('런처로 연 창이 든 칸이 1024 미만에서 fixed 오버레이이고 shell 이상에서만 흐름에 들어간다', async () => {
+  it('조건해석은 .cond 전체 높이 오버레이, 나머지 창은 .win 하단 시트이고 shell 이상에서만 흐름에 들어간다', async () => {
     const user = userEvent.setup();
     renderWithQuery(
       <EditShell
         rail={{ screen: 'solve' }}
-        extraPanels={EXTRA}
+        extraPanels={[
+          ...EXTRA,
+          { id: 'condition', label: '조건해석', content: <div>조건 내용</div> },
+        ]}
       >
         필기
       </EditShell>
     );
     await user.click(screen.getByTestId('edit-rail-history'));
-    const stack = screen.getByTestId('docked-stack');
-    expect(stack).toContainElement(screen.getByTestId('docked-history'));
-    expect(stack.className).toMatch(/(^|\s)fixed(\s|$)/);
-    expect(stack.className).toContain('top-17.5');
-    expect(stack.className).toContain('bottom-37.5');
-    expect(stack.className).toContain('shell:static');
+    await user.click(screen.getByTestId('edit-rail-condition'));
+    const sheet = screen.getByTestId('docked-history');
+    expect(sheet.className).toMatch(/(^|\s)fixed(\s|$)/);
+    expect(sheet.className).toContain('bottom-2');
+    expect(sheet.className).toContain('max-h-[70vh]');
+    expect(sheet.className).toContain('shell:static');
+    expect(sheet.className).not.toContain('top-17.5');
+    const cond = screen.getByTestId('docked-condition');
+    expect(cond.className).toContain('top-17.5');
+    expect(cond.className).toContain('bottom-37.5');
+    expect(cond.className).toContain('shell:static');
+    expect(screen.getByTestId('docked-stack').className).toContain('contents');
   });
 });
