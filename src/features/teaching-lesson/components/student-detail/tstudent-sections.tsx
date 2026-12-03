@@ -38,7 +38,7 @@ const StatCell = ({
 }) => (
   <div
     data-testid="tstu-stat"
-    className="border-line-line1 rounded-card p-content-gap text-center border"
+    className="border-line-line1 rounded-card p-content-gap border text-center"
   >
     <small className="font-caption-heading text-gray-9 block">{label}</small>
     <b
@@ -123,7 +123,10 @@ export const ProfileCard = ({ overview }: { overview: StudentOverview }) => {
 
 /** 막대 눈금: 40분 간격 4칸. 가장 긴 날이 눈금 위로 넘으면 눈금 끝을 40분 단위로 올린다. */
 const axisMax = (days: StudentOverview['activity14d']) =>
-  Math.max(120, Math.ceil(Math.max(...days.map((d) => d.studyMinutes), 0) / 40) * 40);
+  Math.max(
+    120,
+    Math.ceil(Math.max(...days.map((d) => d.studyMinutes), 0) / 40) * 40
+  );
 
 export const ActivityCard = ({
   days,
@@ -150,22 +153,33 @@ export const ActivityCard = ({
         >
           {days.map((day, index) => {
             const off = day.studyMinutes <= 0;
+            const missed = off && day.state === 'MISSED';
             const today = index === days.length - 1;
             const height = off ? 3 : Math.round((day.studyMinutes / max) * 100);
             return (
               <li
                 key={day.date}
                 className="tstu-bar"
-                data-state={off ? 'off' : 'on'}
-                title={`${monthDayLabel(day.date)} ${off ? '쉬는 날' : `${day.studyMinutes}분`}`}
+                data-state={missed ? 'miss' : off ? 'off' : 'on'}
+                title={`${monthDayLabel(day.date)} ${missed ? '못 한 날' : off ? '쉬는 날' : `${day.studyMinutes}분`}`}
               >
                 <i style={{ height: `${height}%` }} />
                 <span
                   className={cn(
                     'font-caption-normal',
-                    today ? 'text-orange-9 font-bold' : 'text-gray-9'
+                    today
+                      ? 'text-orange-9 font-bold'
+                      : missed
+                        ? 'text-system-warning-text'
+                        : 'text-gray-9'
                   )}
                 >
+                  {missed && (
+                    <>
+                      X
+                      <br />
+                    </>
+                  )}
                   {Number(day.date.slice(8, 10))}
                   {today && (
                     <>
@@ -182,6 +196,7 @@ export const ActivityCard = ({
       <p className="font-caption-heading text-gray-9 gap-block-gap mt-2 flex">
         <span>공부 시간</span>
         <span>쉬는 날은 회색 선</span>
+        <span className="text-system-warning-text">X 못 한 날</span>
       </p>
     </section>
   );
@@ -334,7 +349,7 @@ export const RecentNotes = ({
               <Link
                 href={`/dashboard/teacher/students/${studentId}/notes/${note.nodeId}`}
                 data-testid="recent-note-card-link"
-                className="absolute inset-0 min-h-touch-min"
+                className="min-h-touch-min absolute inset-0"
               >
                 {note.thumbnailUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -345,7 +360,11 @@ export const RecentNotes = ({
                   />
                 )}
                 <span className="border-orange-9 text-orange-11 font-caption-heading rounded-button absolute top-2 right-2 border bg-white px-2">
-                  {pins > 0 ? `핀 ${pins}` : note.unconfirmed ? '확인 전' : '핀 0'}
+                  {pins > 0
+                    ? `핀 ${pins}`
+                    : note.unconfirmed
+                      ? '확인 전'
+                      : '핀 0'}
                 </span>
                 <span className="font-label-heading absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pt-6 pb-2 text-white">
                   {note.title}
@@ -426,7 +445,17 @@ export const StuckList = ({
                     : 'border-line-line1 bg-white'
                 )}
               >
-                <span className="tstu-stuck-thumb bg-gray-1 rounded-button block" />
+                <span className="tstu-stuck-thumb bg-gray-1 rounded-button block">
+                  {item.thumbnailUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.thumbnailUrl}
+                      alt=""
+                      data-testid="stuck-thumb"
+                      className="object-top-left size-full object-cover"
+                    />
+                  )}
+                </span>
                 <span className="min-w-0">
                   <b className="font-body2-heading text-text-main block">
                     {item.title}
