@@ -46,7 +46,7 @@ export const NoteActionBar = ({
       data-testid="note-action-bar"
       className={cn(
         'border-line-line1 rounded-card shadow-popover gap-inline-gap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex border bg-white p-1.5',
-        'shell:absolute shell:right-auto shell:bottom-[18px] shell:left-1/2 shell:-translate-x-1/2 right-20',
+        'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-20',
         hidden && 'max-shell:hidden'
       )}
     >
@@ -234,7 +234,7 @@ export const NoteFloatingTools = ({
     <>
       <div
         data-testid="note-float-buttons"
-        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[22px] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 fixed right-3 bottom-35 z-(--z-layer-chrome) flex flex-col items-center"
+        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 fixed right-3 bottom-35 z-(--z-layer-chrome) flex flex-col items-center"
       >
         <FloatButton
           testId="note-open-materials"

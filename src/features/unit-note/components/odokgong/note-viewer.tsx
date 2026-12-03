@@ -369,7 +369,7 @@ const StudentNoteStage = ({
       <div className="shell:absolute shell:inset-0 shell:overflow-auto shell:flex shell:flex-col shell:items-center shell:gap-3.5 shell:pt-6 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-3 pb-35">
         <div className="shell:w-[min(760px,100%)] shell:pb-0 flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 pb-2.5">
           {title && (
-            <h1 className="font-title2-heading text-text-main shell:text-[22px]">
+            <h1 className="font-title2-heading text-text-main shell:text-[1.375rem]">
               {title}
             </h1>
           )}
