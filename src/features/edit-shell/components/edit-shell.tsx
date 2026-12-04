@@ -96,6 +96,7 @@ export const EditShell = ({
       defaultView
     );
   });
+  const solveScreen = rail?.screen === 'solve';
   const [dock, dispatch] = useReducer(dockReducer, undefined, () => {
     if (typeof window === 'undefined') return createDockState();
     try {
@@ -213,7 +214,15 @@ export const EditShell = ({
         data-view={view}
         data-testid="edit-shell-root"
       >
-        <div className="gap-content-gap flex flex-wrap items-center">
+        <div
+          data-testid="edit-shell-header"
+          className={cn(
+            'gap-content-gap',
+            solveScreen
+              ? 'max-shell:grid max-shell:grid-cols-[auto_minmax(0,1fr)_auto] max-shell:items-center shell:flex shell:flex-wrap shell:items-center'
+              : 'flex flex-wrap items-center'
+          )}
+        >
           {showLogo && (
             <Link
               href="/"
@@ -224,8 +233,23 @@ export const EditShell = ({
               오<span className="text-orange-9">독</span>공
             </Link>
           )}
-          {titleSlot}
-          <div data-testid="edit-view-switch">
+          <div
+            className={cn(
+              'min-w-0',
+              solveScreen
+                ? 'max-shell:col-start-1 max-shell:row-start-1 shell:contents'
+                : 'contents'
+            )}
+          >
+            {titleSlot}
+          </div>
+          <div
+            data-testid="edit-view-switch"
+            className={cn(
+              solveScreen &&
+                'max-shell:col-start-2 max-shell:row-start-2 max-shell:min-w-0 shell:order-1'
+            )}
+          >
             <ViewModeSwitch
               value={view}
               onChange={setView}
@@ -233,7 +257,7 @@ export const EditShell = ({
           </div>
           {statusSlot}
         </div>
-        <div className="gap-content-gap flex min-w-0 items-start">
+        <div className="gap-content-gap relative flex min-w-0 items-start">
           <div
             // 시안 solve.html 261줄 #rstack 폭 var(--rw,400px) = 25rem. 붙은 창이 있을 때만 그 열을 둔다.
             className={cn(
@@ -373,11 +397,17 @@ export const EditShell = ({
               }
               fold={railFold}
               onFoldChange={setRailFold}
+              mobileOverlay={solveScreen}
             />
           )}
         </div>
         <nav
-          className="border-line-line1 rounded-card p-content-gap gap-inline-gap bottom-odok-tabbar-height shell:bottom-0 sticky z-30 flex flex-wrap items-center border bg-white"
+          className={cn(
+            'border-line-line1 rounded-card p-content-gap gap-inline-gap sticky z-30 flex flex-wrap items-center border bg-white',
+            solveScreen
+              ? 'bottom-0'
+              : 'bottom-odok-tabbar-height shell:bottom-0'
+          )}
           aria-label="편집 도구"
           data-testid="edit-bottom-bar"
         >

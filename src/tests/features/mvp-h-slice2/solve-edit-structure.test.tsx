@@ -66,7 +66,9 @@ vi.mock('@/features/social/hooks', () => ({
     isPending: false,
   })),
 }));
-vi.mock('@/features/social', () => ({ ChallengeShareButton: () => null }));
+vi.mock('@/features/social', () => ({
+  ChallengeShareButton: () => <button type="button">도전장 보내기</button>,
+}));
 vi.mock('@/features/edit-shell/components/concept-note-panel', () => ({
   ConceptNotePanel: () => <div>개념노트 내용</div>,
 }));
@@ -85,7 +87,7 @@ const challenge = {
   topic: '이차방정식',
   questionText: '다음 문제를 풀어보세요.',
   questionImageUrl: null,
-  choices: ['1', '2', '3', '4'],
+  choices: ['1', '2', '3', '4', '5'],
 };
 
 /** DOM 순서로 a 가 b 보다 앞(위·왼쪽)인지 */
@@ -259,20 +261,17 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     );
     const toggle = screen.getByTestId('solve-layout-toggle');
     const switcher = screen.getByTestId('edit-view-switch');
-    expect(before(switcher, toggle)).toBe(true);
-    expect(before(toggle, screen.getByTestId('solve-points'))).toBe(true);
+    expect(switcher.className).toContain('shell:order-1');
+    expect(toggle.parentElement?.className).toContain('shell:order-2');
+    expect(screen.getByTestId('solve-points').className).toContain(
+      'shell:order-3'
+    );
+    expect(screen.getByTestId('solve-timer').className).toContain(
+      'shell:order-4'
+    );
     expect(
-      before(
-        screen.getByTestId('solve-points'),
-        screen.getByTestId('solve-timer')
-      )
-    ).toBe(true);
-    expect(
-      before(
-        screen.getByTestId('solve-timer'),
-        screen.getByTestId('solve-fullscreen')
-      )
-    ).toBe(true);
+      screen.getByTestId('solve-fullscreen').parentElement?.className
+    ).toContain('shell:order-5');
     await user.click(
       screen.getByRole('button', { name: '위아래로 나눠 보기' })
     );
@@ -483,12 +482,65 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     );
     const bar = screen.getByTestId('edit-bottom-bar');
     expect(bar.className).toContain('sticky');
-    expect(bar.className).toContain('shell:bottom-0');
+    expect(bar.className).toContain('bottom-0');
     expect(within(bar).getByTestId('solve-tool-pen')).toBeInTheDocument();
     expect(within(bar).getByTestId('solve-photo-button')).toBeInTheDocument();
     expect(
       within(bar).getByTestId('challenge-submit-button')
     ).toBeInTheDocument();
+  });
+
+  test('S8-390 시안 줄: 2행 머리·떠 있는 레일·한 줄 선택지·2단 아래 막대이며 데스크톱 시험지 안내는 세로선을 피한다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+
+    const header = screen.getByTestId('edit-shell-header');
+    expect(header.className).toContain(
+      'max-shell:grid-cols-[auto_minmax(0,1fr)_auto]'
+    );
+    expect(screen.getByTestId('edit-view-switch').className).toContain(
+      'max-shell:row-start-2'
+    );
+    expect(screen.getByTestId('solve-timer').className).toContain(
+      'max-shell:row-start-2'
+    );
+    expect(screen.getByTestId('solve-points').className).toContain(
+      'max-shell:row-start-1'
+    );
+
+    await user.click(screen.getByTestId('solve-more-actions'));
+    expect(screen.getByTestId('solve-layout-toggle')).toBeInTheDocument();
+    expect(screen.getByTestId('solve-fullscreen')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '도전장 보내기' })
+    ).toBeInTheDocument();
+
+    const rail = screen.getByTestId('edit-rrail');
+    expect(rail.className).toContain('max-shell:fixed');
+    expect(rail.className).toContain('max-shell:right-0');
+
+    expect(screen.getByTestId('choice-list').className).toContain(
+      'grid-cols-5'
+    );
+    expect(screen.getAllByTestId(/choice-option-/)).toHaveLength(5);
+
+    const bottom = screen.getByTestId('edit-bottom-bar');
+    expect(bottom.className).toContain('bottom-0');
+    expect(screen.getByTestId('challenge-submit-button').className).toContain(
+      'max-shell:w-full'
+    );
+    expect(screen.getByTestId('solve-selected-answer').className).not.toMatch(
+      /(^|\s)truncate(\s|$)/
+    );
+
+    expect(screen.getByTestId('solve-pad').className).toContain(
+      '[&_[data-drawing-surface]>div[aria-hidden]]:shell:-translate-x-1/4'
+    );
   });
 
   test('비회원은 편집 셸 없이 기존 풀이 화면(v2)이다', () => {

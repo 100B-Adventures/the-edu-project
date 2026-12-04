@@ -14,6 +14,8 @@ type OdokgongShellProps = {
   back?: boolean;
   /** 풀이 화면처럼 틀을 빼고 본문만 그릴 때. */
   bare?: boolean;
+  /** 풀이 화면처럼 자체 머리·아래 막대를 쓰면 1023 이하 앱 크롬만 숨긴다. */
+  hideMobileChrome?: boolean;
 };
 
 /**
@@ -26,6 +28,7 @@ export const OdokgongShell = ({
   children,
   back = false,
   bare = false,
+  hideMobileChrome = false,
 }: OdokgongShellProps) => {
   const nav = useShellNav(role);
 
@@ -42,12 +45,18 @@ export const OdokgongShell = ({
         footer={nav.footer}
         role={role}
       />
-      <AppTopBar
-        role={role}
-        back={back}
-      />
+      <div
+        className={
+          hideMobileChrome ? 'max-shell:hidden shell:contents' : 'contents'
+        }
+      >
+        <AppTopBar
+          role={role}
+          back={back}
+        />
+      </div>
       <div className="w-full">{children}</div>
-      <AppTabBar items={nav.tabs} />
+      {!hideMobileChrome && <AppTabBar items={nav.tabs} />}
     </div>
   );
 };

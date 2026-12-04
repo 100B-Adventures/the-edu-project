@@ -1,5 +1,7 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
+
 import { OdokgongShell } from '@/features/app-shell/components/odokgong-shell';
 import { DashboardSidebar } from '@/features/dashboard/components/dashboard-sidebar';
 import { useSession } from '@/providers';
@@ -29,6 +31,7 @@ import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
  * 본문 랜드마크(`<main>`)는 각 페이지가 소유하므로 셸은 `<div>`로 감싼다(중첩 main 방지).
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const { member, status } = useSession();
   const isAuthenticated = status === 'authenticated';
   const role = member?.role;
@@ -39,7 +42,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isAuthenticated &&
     (role === 'ROLE_STUDENT' || role === 'ROLE_TEACHER')
   ) {
-    return <OdokgongShell role={role}>{children}</OdokgongShell>;
+    const solveRoute = /^\/open-challenge\/[^/]+\/?$/.test(pathname);
+    return (
+      <OdokgongShell
+        role={role}
+        hideMobileChrome={solveRoute}
+      >
+        {children}
+      </OdokgongShell>
+    );
   }
 
   return (

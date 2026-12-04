@@ -13,7 +13,6 @@ import Image from 'next/image';
 import { type ChallengeDetail } from '@/entities/open-challenge';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
-import { ChallengeShareButton } from '@/features/social';
 import {
   MAX_PAPER_PHOTOS,
   uploadPaperPhoto,
@@ -32,14 +31,9 @@ import { cn } from '@/shared/lib';
 import {
   Camera,
   Eraser,
-  Maximize2,
-  Minimize2,
-  PanelLeft,
-  PanelTop,
   Pencil,
   Redo2,
   RefreshCw,
-  Timer,
   Trash2,
   Undo2,
   WifiOff,
@@ -47,6 +41,10 @@ import {
 } from 'lucide-react';
 
 import { SolutionPanel } from './solution-panel';
+import {
+  SolveHeaderActions,
+  type SolveOrientation,
+} from './solve-header-actions';
 
 type StatBadge = { key: string; label: string; className: string };
 
@@ -73,27 +71,6 @@ type SolveEditLayoutProps = {
   onSolutionViewed: () => void;
   historyCount: number;
   onOpenHistory: () => void;
-};
-
-const formatElapsed = (seconds: number) =>
-  `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-
-/** 풀이를 시작한 뒤 흐른 시간. 화면을 떠났다 와도 이 화면이 열려 있는 동안 계속 간다. */
-const SolveTimer = () => {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const id = window.setInterval(() => setSeconds((value) => value + 1), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  return (
-    <span
-      data-testid="solve-timer"
-      className="font-headline2-heading text-orange-10 numeric-tabular inline-flex items-center gap-1"
-    >
-      <Timer size={18} />
-      {formatElapsed(seconds)}
-    </span>
-  );
 };
 
 /** 인터넷 연결 여부. 끊기면 필기는 이 기기에 저장되고 제출만 연결 뒤로 미룬다(시안 E-SLV-1). */
@@ -163,39 +140,6 @@ const QuestionImage = ({ src, alt }: { src: string; alt: string }) => {
   );
 };
 
-/** 머리 줄 전체 화면 버튼. 브라우저가 지원하지 않으면 숨기지 않고 비활성으로 둔다. */
-const FullscreenButton = () => {
-  const [active, setActive] = useState(false);
-  const [supported, setSupported] = useState(true);
-  useEffect(() => {
-    setSupported(Boolean(document.fullscreenEnabled));
-    const sync = () => setActive(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', sync);
-    return () => document.removeEventListener('fullscreenchange', sync);
-  }, []);
-  const toggle = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void document.documentElement.requestFullscreen?.();
-  };
-  return (
-    <Button
-      variant="unstyled"
-      type="button"
-      data-testid="solve-fullscreen"
-      aria-label={active ? '전체 화면 닫기' : '전체 화면'}
-      aria-pressed={active}
-      disabled={!supported}
-      onClick={toggle}
-      className={cn(
-        'border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border disabled:opacity-40',
-        active ? 'bg-gray-12 text-white' : 'text-gray-9 bg-white'
-      )}
-    >
-      {active ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-    </Button>
-  );
-};
-
 type PaperPhoto = {
   key: number;
   file: File;
@@ -205,60 +149,7 @@ type PaperPhoto = {
   mediaId?: string;
 };
 
-type Orientation = 'row' | 'col';
 const LAY_KEY = 'odk.solve.lay';
-
-/** 문제·풀이 배치 전환(좌우 / 위아래). 시안 머리의 두 칸 토글. */
-const LayoutToggle = ({
-  value,
-  onChange,
-}: {
-  value: Orientation;
-  onChange: (next: Orientation) => void;
-}) => (
-  <div
-    role="group"
-    aria-label="보기 전환"
-    data-testid="solve-layout-toggle"
-    className="bg-gray-1 rounded-control-compact flex p-0.5"
-  >
-    {(
-      [
-        [
-          'row',
-          '좌우로 나눠 보기',
-          <PanelLeft
-            key="r"
-            size={18}
-          />,
-        ],
-        [
-          'col',
-          '위아래로 나눠 보기',
-          <PanelTop
-            key="c"
-            size={18}
-          />,
-        ],
-      ] as const
-    ).map(([id, label, icon]) => (
-      <Button
-        variant="unstyled"
-        key={id}
-        type="button"
-        aria-label={label}
-        aria-pressed={value === id}
-        onClick={() => onChange(id)}
-        className={cn(
-          'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center',
-          value === id ? 'text-orange-11 bg-white shadow-sm' : 'text-gray-9'
-        )}
-      >
-        {icon}
-      </Button>
-    ))}
-  </div>
-);
 
 /** 아래 막대의 필기 도구. 도구 상태는 usePadControls 가 쥐고 패드는 받기만 한다. */
 const SolveToolBar = ({
@@ -466,7 +357,7 @@ export const SolveEditLayout = ({
   const online = useOnline();
   const controls = usePadControls();
   const { data: wallet } = useMyPointWalletQuery();
-  const [orientation, setOrientation] = useState<Orientation>('row');
+  const [orientation, setOrientation] = useState<SolveOrientation>('row');
   const [photos, setPhotos] = useState<PaperPhoto[]>([]);
   const photoSeq = useRef(0);
   const photosRef = useRef<PaperPhoto[]>([]);
@@ -479,7 +370,7 @@ export const SolveEditLayout = ({
       // 저장소가 막혀도 좌우 배치로 시작한다.
     }
   }, []);
-  const changeOrientation = (next: Orientation) => {
+  const changeOrientation = (next: SolveOrientation) => {
     setOrientation(next);
     try {
       localStorage.setItem(LAY_KEY, next);
@@ -664,7 +555,7 @@ export const SolveEditLayout = ({
         defaultView="paper"
         showLogo={false}
         titleSlot={
-          <div className="gap-inline-gap flex items-center">
+          <div className="gap-inline-gap flex min-w-0 items-center">
             {/* 시안 solve.html:519 머리: 글자 없는 뒤로 화살표 + 제목 + 흐린 보조 제목 */}
             <BackButton
               homeHref={PRIVATE.DASHBOARD.STUDENT}
@@ -672,40 +563,27 @@ export const SolveEditLayout = ({
               aria-label="내 학습으로"
               className="min-h-touch-min min-w-touch-min justify-center [&>span]:sr-only"
             />
-            <h1 className="font-headline2-heading text-text-main">문제 풀이</h1>
+            <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
+              문제 풀이
+            </h1>
             <span className="text-gray-8 font-body2-heading max-shell:hidden truncate">
               {challenge.topic}
             </span>
           </div>
         }
         statusSlot={
-          <div className="gap-inline-gap ml-auto flex max-w-full flex-wrap items-center justify-end">
-            <LayoutToggle
-              value={orientation}
-              onChange={changeOrientation}
-            />
-            <span
-              data-testid="solve-points"
-              className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading px-3 py-1.5"
-            >
-              {wallet?.balance != null
-                ? `${wallet.balance.toLocaleString('ko-KR')} 포인트`
-                : '– 포인트'}
-            </span>
-            <SolveTimer />
-            <FullscreenButton />
-            <ChallengeShareButton
-              challengeId={Number(challengeId)}
-              variant="outlined"
-              size="small"
-            />
-          </div>
+          <SolveHeaderActions
+            challengeId={Number(challengeId)}
+            orientation={orientation}
+            onOrientationChange={changeOrientation}
+            pointBalance={wallet?.balance}
+          />
         }
         bottomBar={
           <div
             role="toolbar"
             aria-label="쓰기 도구와 참고"
-            className="gap-inline-gap flex min-w-0 flex-1 items-center"
+            className="gap-inline-gap max-shell:flex-wrap flex min-w-0 flex-1 items-center"
           >
             <SolveToolBar
               controls={controls}
@@ -713,7 +591,7 @@ export const SolveEditLayout = ({
               photoFull={photos.length >= MAX_PAPER_PHOTOS}
             />
             <p
-              className="text-gray-8 font-body2-normal min-w-0 flex-1 truncate"
+              className="text-gray-8 font-body2-normal shell:truncate min-w-0 flex-1"
               data-testid="solve-selected-answer"
             >
               {selectedAnswer ? (
@@ -740,7 +618,7 @@ export const SolveEditLayout = ({
                     : '답 먼저 고르기'
               }
               data-testid="challenge-submit-button"
-              className="shrink-0"
+              className="max-shell:w-full shrink-0"
             >
               {isSubmitting
                 ? '제출 중...'
@@ -887,7 +765,7 @@ export const SolveEditLayout = ({
                       tabIndex={-1}
                       className="border-line-line1 p-card-pad flex scroll-mt-6 flex-col gap-3 border-t outline-none"
                     >
-                      <p className="font-body1-heading text-text-main">
+                      <p className="font-body1-heading text-text-main max-shell:sr-only">
                         답을 직접 선택해 주세요
                       </p>
                       {answerPicker}
@@ -906,7 +784,7 @@ export const SolveEditLayout = ({
                     'gap-content-gap flex min-w-0 flex-col',
                     // 시험지형: 풀이 칸이 문제 종이 전체 위에 덮인다(문제·보기 머리는 z-20 으로 위에 떠서 눌러진다)
                     paper &&
-                      'absolute inset-0 z-10 [&_[data-drawing-surface]]:border-transparent [&_[data-drawing-surface]]:bg-transparent'
+                      '[&_[data-drawing-surface]>div[aria-hidden]]:shell:-translate-x-1/4 absolute inset-0 z-10 [&_[data-drawing-surface]]:border-transparent [&_[data-drawing-surface]]:bg-transparent'
                   )}
                 >
                   {!paper && photoList}
