@@ -123,13 +123,12 @@ export const BestNotesPage = () => {
 
   const hero = (
     <header className="gap-content-gap flex flex-col">
-      <p className="font-caption-heading text-orange-10">선생님 교무실</p>
-      <h1 className="font-display3-heading text-text-main text-heading-wrap">
-        이번 주 베스트
-      </h1>
-      <p className="font-body2-normal text-gray-9">
-        {weekRange(weekOf)} · 내 수업 학생이 공개한 노트만 후보예요. 선정과 선물
-        발송은 선생님이 직접 확인합니다.
+      <h1 className="sr-only">이번 주 베스트</h1>
+      <p
+        className="font-body2-heading text-gray-9"
+        data-testid="best-week-range"
+      >
+        {weekRange(weekOf)}
       </p>
     </header>
   );

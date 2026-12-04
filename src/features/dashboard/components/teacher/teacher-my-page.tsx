@@ -98,7 +98,7 @@ const TeacherInviteCodeCard = () => {
       {roomList.length === 0 ? (
         <>
           <div className="border-orange-4 text-orange-11 rounded-row p-card-pad border border-dashed text-center text-xs font-bold">
-            수업이 아직 없어서 코드를 만들 수 없습니다
+            수업이 아직 없어서 코드를 만들 수 없어요
           </div>
           <Link
             href={PRIVATE.DASHBOARD.TEACHER}
@@ -115,8 +115,8 @@ const TeacherInviteCodeCard = () => {
             data-clarity-mask="true"
           >
             {invitation.isPending
-              ? '코드를 불러오는 중입니다'
-              : (token ?? '이 수업의 초대 코드가 꺼져 있습니다')}
+              ? '코드를 불러오는 중이에요'
+              : (token ?? '이 수업의 초대 코드가 꺼져 있어요')}
           </div>
           <div className="mt-block-gap gap-content-gap flex">
             <UnstyledButton
@@ -143,8 +143,7 @@ const TeacherInviteCodeCard = () => {
             </UnstyledButton>
           </div>
           <p className="text-gray-8 text-ui-choice mt-content-gap">
-            학생은 초대 코드 넣기 화면(/invite)에 이 코드를 붙여넣거나, 보낸
-            링크를 눌러 들어옵니다.
+            학생은 이 코드를 붙여넣거나, 보낸 링크를 눌러 들어와요.
           </p>
           {!token && !invitation.isPending && (
             <UnstyledButton
@@ -165,6 +164,21 @@ const TeacherInviteCodeCard = () => {
   );
 };
 
+/** 시안 t.tmy 의 '내 수업 N개' 줄. 교무실 목록 응답의 개수만 쓰고 없는 값은 만들지 않는다. */
+const TeacherRoomCount = () => {
+  const rooms = useTeacherDashboardStudyRoomListQuery();
+  if (!rooms.data) return null;
+  return (
+    <dl
+      className="gap-content-gap mt-content-gap flex items-center text-sm"
+      data-testid="teacher-room-count"
+    >
+      <dt className="text-gray-8">내 수업</dt>
+      <dd className="text-gray-12 font-bold">{rooms.data.length}개</dd>
+    </dl>
+  );
+};
+
 export const TeacherMyPage = ({ memberName }: { memberName: string }) => (
   <div className="bg-system-background min-h-screen w-full">
     <PageLayout
@@ -175,7 +189,7 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => (
       <div className="col-span-full">
         <h1 className="text-gray-12 font-headline1-heading">마이페이지</h1>
         <p className="text-gray-9 font-caption-normal mt-inline-gap-xs">
-          내 정보와 학생 초대, 알림 설정을 한곳에서 관리합니다.
+          내 정보와 학생 초대, 알림 설정을 한곳에서 관리해요.
         </p>
       </div>
       <div className="gap-block-gap grid min-w-0">
@@ -183,9 +197,6 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => (
           <Card.Header>
             <div>
               <Card.Title>내 정보</Card.Title>
-              <Card.Description>
-                서버가 확인한 현재 계정 정보만 표시합니다.
-              </Card.Description>
             </div>
             <Button
               asChild
@@ -200,10 +211,7 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => (
               <dt className="text-gray-8">이름</dt>
               <dd className="text-gray-12 font-bold">{memberName}</dd>
             </dl>
-            <p className="text-gray-8 font-caption-normal mt-card-pad">
-              과목과 지도 대상은 현재 교사 기본 정보 계약에 없어 표시하지
-              않습니다.
-            </p>
+            <TeacherRoomCount />
           </Card.Content>
         </Card>
         <TeacherInviteCodeCard />
@@ -214,7 +222,7 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => (
             <div>
               <Card.Title>알림 설정</Card.Title>
               <Card.Description>
-                받는 알림의 실제 상태는 설정 화면에서 관리합니다.
+                받을 알림은 설정에서 바꿀 수 있어요.
               </Card.Description>
             </div>
           </Card.Header>
@@ -242,10 +250,10 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => (
           </Card.Header>
           <Card.Content className="border-gray-3 bg-gray-2 rounded-row p-card-pad border border-dashed text-center">
             <b className="text-gray-12 block text-sm">
-              사용 시간 집계가 아직 연결되지 않았습니다
+              이번 주 사용 시간은 곧 보여 드릴게요
             </b>
             <p className="text-gray-8 font-caption-normal mt-content-gap">
-              현재 교사 응답에는 사용 시간 필드가 없어 숫자를 만들지 않습니다.
+              수업노트와 피드백을 쓴 시간이 쌓이면 여기에 나와요.
             </p>
           </Card.Content>
         </Card>

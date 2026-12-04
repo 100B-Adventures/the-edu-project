@@ -14,7 +14,7 @@ export const BestSendBar = ({ count }: { count: number }) => (
       label={`${count}개 골랐어요`}
     />
     <span className="font-caption-normal text-gray-9 min-w-0 flex-1">
-      선정과 선물 발송은 선생님이 직접 확인해요. 알림 보내기는 준비 중이에요.
+      선정과 선물 발송은 선생님이 직접 확인해요.
     </span>
     <Button
       disabled
