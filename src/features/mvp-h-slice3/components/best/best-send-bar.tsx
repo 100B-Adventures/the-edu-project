@@ -2,12 +2,12 @@ import { Button } from '@/shared/components/ui/button';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { Send } from 'lucide-react';
 
-/** 아래 고정 막대: n개 골랐어요 + 고른 학생에게 알리기.
+/** 목록 아래 막대(본문 흐름 안, 카드를 덮지 않는다): n개 골랐어요 + 고른 학생에게 알리기.
  *  알림 발송 엔드포인트가 아직 없어(백엔드 범위 밖) 누를 수 없는 상태로 두고 이유를 막대에 적는다. */
 export const BestSendBar = ({ count }: { count: number }) => (
   <div
     data-testid="best-send-bar"
-    className="border-line-line1 p-section-gap gap-block-gap sticky bottom-0 z-10 flex flex-wrap items-center border-t bg-white"
+    className="border-line-line1 p-section-gap gap-block-gap flex flex-wrap items-center border-t bg-white"
   >
     <StatusBadge
       variant={count ? 'primary' : 'default'}
