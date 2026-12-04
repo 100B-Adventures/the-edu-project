@@ -36,7 +36,7 @@ const startInput = {
   aiConsent: false,
   schoolLevel: '고2',
   currentGrade: '3등급',
-  goal: '풀이 습관 고치기',
+  goal: '2등급',
   worry: '계산에서 자주 막혀요',
 };
 
@@ -108,6 +108,24 @@ const enterProfile = async () => {
   fireEvent.click(screen.getByRole('button', { name: '문제 풀기 시작' }));
 };
 
+const uploadAllAndOpenDeclaration = async () => {
+  const inputs = screen.getAllByLabelText(/번 필기 PNG/);
+  inputs.forEach((input, index) => {
+    fireEvent.change(input, {
+      target: {
+        files: [
+          new File([`png-${index}`], `solution-${index + 1}.png`, {
+            type: 'image/png',
+          }),
+        ],
+      },
+    });
+  });
+  await waitFor(() => expect(screen.getAllByText('✓ 올림')).toHaveLength(3));
+  fireEvent.click(screen.getByRole('button', { name: '3/3 올림 · 다음' }));
+  expect(await screen.findByLabelText('공부 의지 선언')).toBeVisible();
+};
+
 describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -165,6 +183,14 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     expect(screen.getByText(problems[1].prompt)).toBeVisible();
     expect(screen.getByText(problems[2].prompt)).toBeVisible();
     expect(screen.getAllByRole('radio')).toHaveLength(12);
+    expect(screen.getByText('2 / 3 · 고2 · 목표 2등급 맞춤')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: '나에게 맞춘 문제 3개' })
+    ).toHaveClass('shell:text-odok-level-title');
+    expect(
+      screen.getByRole('button', { name: '0/3 올림 · 다음' })
+    ).toBeDisabled();
+    expect(screen.queryByLabelText('공부 의지 선언')).not.toBeInTheDocument();
   });
 
   test('T-EDG-LVL-2 같은 게스트의 저장 답안과 필기를 새로 만들지 않고 재개한다', async () => {
@@ -186,7 +212,8 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     expect(await screen.findByText(problems[0].prompt)).toBeVisible();
     expect(mocks.startLevel).not.toHaveBeenCalled();
     expect(screen.getByRole('radio', { name: '4' })).toBeChecked();
-    expect(screen.getByText('저장된 필기를 이어서 사용해요.')).toBeVisible();
+    expect(screen.getByText('✓ 올림')).toBeVisible();
+    expect(screen.getByRole('button', { name: '다시 올리기' })).toBeEnabled();
   });
 
   test('T-EDG-LVL-2 문제 조회 실패는 같은 세션으로 다시 불러와 복구한다', async () => {
@@ -250,7 +277,8 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '다시 올리기' }));
 
-    expect(await screen.findByText('solution.png 저장됨')).toBeVisible();
+    expect(await screen.findByText('solution.png')).toBeVisible();
+    expect(screen.getByText('✓ 올림')).toBeVisible();
     expect(mocks.uploadLevelHandwriting).toHaveBeenCalledTimes(2);
   });
 
@@ -280,7 +308,10 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     fireEvent.click(radios.first);
     fireEvent.click(radios.second);
     fireEvent.click(radios.third);
-    fireEvent.click(screen.getByRole('button', { name: '답안 접수하기' }));
+    await uploadAllAndOpenDeclaration();
+    fireEvent.click(
+      screen.getByRole('button', { name: '레벨 테스트 제출하기' })
+    );
 
     expect(
       await screen.findByText('선생님이 답안을 직접 확인하고 있어요')
@@ -301,7 +332,10 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     fireEvent.click(radios.first);
     fireEvent.click(radios.second);
     fireEvent.click(radios.third);
-    fireEvent.click(screen.getByRole('button', { name: '답안 접수하기' }));
+    await uploadAllAndOpenDeclaration();
+    fireEvent.click(
+      screen.getByRole('button', { name: '레벨 테스트 제출하기' })
+    );
     fireEvent.click(
       await screen.findByRole('button', { name: '58일 프로그램 신청' })
     );
@@ -377,13 +411,29 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
         files: [new File(['png'], 'solution.png', { type: 'image/png' })],
       },
     });
-    expect(await screen.findByText('solution.png 저장됨')).toBeVisible();
+    expect(await screen.findByText('solution.png')).toBeVisible();
 
     const radios = getSubmittedAnswerRadios();
     fireEvent.click(radios.first);
     fireEvent.click(radios.second);
     fireEvent.click(radios.third);
-    fireEvent.click(screen.getByRole('button', { name: '답안 접수하기' }));
+    const remainingUploads = screen.getAllByLabelText(/번 필기 PNG/).slice(1);
+    remainingUploads.forEach((input, index) => {
+      fireEvent.change(input, {
+        target: {
+          files: [
+            new File([`png-${index}`], `solution-${index + 2}.png`, {
+              type: 'image/png',
+            }),
+          ],
+        },
+      });
+    });
+    await waitFor(() => expect(screen.getAllByText('✓ 올림')).toHaveLength(3));
+    fireEvent.click(screen.getByRole('button', { name: '3/3 올림 · 다음' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: '레벨 테스트 제출하기' })
+    );
 
     expect(await screen.findByText('20점')).toBeVisible();
     expect(screen.getByText('AI 평가 결과 · 오독공 58일')).toBeVisible();
@@ -421,9 +471,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       screen.queryByText('선생님 확인 뒤 알려 드려요')
     ).not.toBeInTheDocument();
     expect(screen.getByText('개념을 식으로 설명했어요.')).toBeVisible();
-    expect(
-      screen.getByText("조건 '반드시' 표시를 놓쳤어요")
-    ).toBeVisible();
+    expect(screen.getByText("조건 '반드시' 표시를 놓쳤어요")).toBeVisible();
     expect(
       screen.getByText('식을 먼저 적고 계산을 이어 가는 습관이 보여요.')
     ).toBeVisible();
@@ -475,7 +523,10 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     fireEvent.click(radios.first);
     fireEvent.click(radios.second);
     fireEvent.click(radios.third);
-    fireEvent.click(screen.getByRole('button', { name: '답안 접수하기' }));
+    await uploadAllAndOpenDeclaration();
+    fireEvent.click(
+      screen.getByRole('button', { name: '레벨 테스트 제출하기' })
+    );
 
     expect(
       await screen.findByText('상세 결과를 불러오지 못했어요')
@@ -493,7 +544,10 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     fireEvent.click(radios.first);
     fireEvent.click(radios.second);
     fireEvent.click(radios.third);
-    fireEvent.click(screen.getByRole('button', { name: '답안 접수하기' }));
+    await uploadAllAndOpenDeclaration();
+    fireEvent.click(
+      screen.getByRole('button', { name: '레벨 테스트 제출하기' })
+    );
 
     expect(
       await screen.findByText(

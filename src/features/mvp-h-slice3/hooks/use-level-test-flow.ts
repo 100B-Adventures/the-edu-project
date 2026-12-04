@@ -2,9 +2,8 @@
 
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 
-import axios from 'axios';
-
 import { SessionProviderContext } from '@/providers/session/session-context';
+import axios from 'axios';
 
 import { slice3Repository } from '../api/slice3.repository';
 import type {
@@ -20,6 +19,7 @@ const RESUME_KEY = 'odokgong.level.resume-v1';
 type ResumeSnapshot = {
   testId: number;
   drafts: Record<number, LevelAnswerDraft>;
+  profile?: LevelStartInput;
 };
 
 const readSnapshot = (): ResumeSnapshot | null => {
@@ -83,7 +83,9 @@ export const useLevelTestFlow = () => {
   const sessionStatusRef = useRef(useContext(SessionProviderContext)?.status);
   sessionStatusRef.current = useContext(SessionProviderContext)?.status;
   const testIdRef = useRef<number | null>(null);
+  const profileRef = useRef<LevelStartInput | null>(null);
   const [session, setSession] = useState<LevelSession | null>(null);
+  const [profile, setProfile] = useState<LevelStartInput | null>(null);
   const [problems, setProblems] = useState<LevelProblem[]>([]);
   const [drafts, setDrafts] = useState<Record<number, LevelAnswerDraft>>({});
   const [result, setResult] = useState<LevelResult | null>(null);
@@ -98,7 +100,11 @@ export const useLevelTestFlow = () => {
       if (testIdRef.current === null) return;
       window.localStorage.setItem(
         RESUME_KEY,
-        JSON.stringify({ testId: testIdRef.current, drafts: nextDrafts })
+        JSON.stringify({
+          testId: testIdRef.current,
+          drafts: nextDrafts,
+          ...(profileRef.current ? { profile: profileRef.current } : {}),
+        })
       );
     },
     []
@@ -157,6 +163,8 @@ export const useLevelTestFlow = () => {
       savedDrafts: Record<number, LevelAnswerDraft> = {}
     ) => {
       setExpired(false);
+      profileRef.current = input;
+      setProfile(input);
       const nextSession = await slice3Repository.startLevel(input);
       // 로그인한 학생이면 이 레벨 테스트를 내 것으로 승계한다(오늘 화면 단계 배지가 읽는다). 실패는 흐름을 막지 않는다.
       if (sessionStatusRef.current === 'authenticated') {
@@ -166,7 +174,11 @@ export const useLevelTestFlow = () => {
       setSession(nextSession);
       window.localStorage.setItem(
         RESUME_KEY,
-        JSON.stringify({ testId: nextSession.testId, drafts: savedDrafts })
+        JSON.stringify({
+          testId: nextSession.testId,
+          drafts: savedDrafts,
+          profile: input,
+        })
       );
       if (nextSession.status === 'SUBMITTED') {
         setResult(await slice3Repository.levelResult(nextSession.testId));
@@ -184,6 +196,8 @@ export const useLevelTestFlow = () => {
       return;
     }
     testIdRef.current = snapshot.testId;
+    profileRef.current = snapshot.profile ?? null;
+    setProfile(snapshot.profile ?? null);
     void loadProblems(snapshot.testId, snapshot.drafts)
       .then(async (payload) => {
         if (payload && payload.status !== 'IN_PROGRESS') {
@@ -350,7 +364,9 @@ export const useLevelTestFlow = () => {
   const restart = () => {
     window.localStorage.removeItem(RESUME_KEY);
     testIdRef.current = null;
+    profileRef.current = null;
     setSession(null);
+    setProfile(null);
     setProblems([]);
     setDrafts({});
     setResult(null);
@@ -360,6 +376,7 @@ export const useLevelTestFlow = () => {
 
   return {
     session,
+    profile,
     problems,
     drafts,
     result,

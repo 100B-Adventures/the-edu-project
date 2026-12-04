@@ -20,7 +20,7 @@ export type LevelStepState = {
   loading: boolean;
   /** 이어갈 수 없는 이전 테스트 */
   expired: boolean;
-  phase: 'readiness' | 'profile' | 'answers';
+  phase: 'readiness' | 'profile' | 'answers' | 'declaration';
   /** 문제 세 개 모두 답을 골랐다(남은 일은 사진 첨부 선택과 제출) */
   answeredAll: boolean;
   /** 답안을 서버에 보내는 중 */
@@ -46,7 +46,7 @@ export const deriveLevelStep = (state: LevelStepState): LevelStepKey => {
   if (state.submitting) return 'wait';
   if (state.phase === 'readiness') return 'intro';
   if (state.phase === 'profile') return 'form';
-  return state.answeredAll ? 'photo' : 'probs';
+  return state.phase === 'declaration' ? 'photo' : 'probs';
 };
 
 export const levelStepIndex = (key: LevelStepKey) =>

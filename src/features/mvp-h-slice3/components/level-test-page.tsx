@@ -32,9 +32,9 @@ export const LevelTestPage = () => {
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [aiConsent, setAiConsent] = useState(false);
   const [readiness, setReadiness] = useState([false, false, false]);
-  const [phase, setPhase] = useState<'readiness' | 'profile' | 'answers'>(
-    'readiness'
-  );
+  const [phase, setPhase] = useState<
+    'readiness' | 'profile' | 'answers' | 'declaration'
+  >('readiness');
   const [schoolLevel, setSchoolLevel] = useState('');
   const [currentGrade, setCurrentGrade] = useState('');
   const [goal, setGoal] = useState('');
@@ -47,6 +47,15 @@ export const LevelTestPage = () => {
   useEffect(() => {
     if (flow.session) setPhase('answers');
   }, [flow.session]);
+
+  useEffect(() => {
+    if (!flow.profile) return;
+    setSchoolLevel(flow.profile.schoolLevel);
+    setCurrentGrade(flow.profile.currentGrade);
+    setGoal(flow.profile.goal);
+    setWorry(flow.profile.worry);
+    setRecentGrade(flow.profile.recentGrade ?? '');
+  }, [flow.profile]);
 
   const shareResult = async () => {
     const text =
@@ -73,6 +82,10 @@ export const LevelTestPage = () => {
       (problem) =>
         (flow.drafts[problem.problemSetId]?.selectedAnswer ?? '') !== ''
     );
+  const uploadedCount = flow.problems.filter(
+    (problem) =>
+      (flow.drafts[problem.problemSetId]?.handwritingMediaId ?? null) !== null
+  ).length;
   const step = deriveLevelStep({
     loading: flow.loadingResume,
     expired: flow.expired,
@@ -244,16 +257,28 @@ export const LevelTestPage = () => {
   return (
     <LevelFrame
       step={step}
-      eyebrow={phase === 'readiness' ? '오독공 58일' : '25분 진단'}
+      eyebrow={
+        phase === 'readiness'
+          ? '오독공 58일'
+          : phase === 'answers'
+            ? `2 / 3 · ${schoolLevel || '학년 입력'} · 목표 ${goal || '입력'} 맞춤`
+            : phase === 'declaration'
+              ? '3 / 3 · 선택'
+              : '1 / 3'
+      }
       title={
         phase === 'readiness'
           ? '오독공은 아무나 받지 않아요'
-          : '어디서 막히는지부터 찾아볼게요'
+          : phase === 'declaration'
+            ? '실전편까지 쓰면 더 정밀하게 봐요'
+            : '어디서 막히는지부터 찾아볼게요'
       }
       description={
         phase === 'readiness'
           ? '58일 동안 끝까지 해낼 수 있는지 먼저 확인해요.'
-          : '정답 개수로 줄 세우지 않고, 풀이에서 다음 학습 실마리를 찾습니다.'
+          : phase === 'declaration'
+            ? '문제 풀이에 공부 의지 선언을 더하면 목표와 실행 계획까지 함께 확인해요.'
+            : '정답 개수로 줄 세우지 않고, 풀이에서 다음 학습 실마리를 찾습니다.'
       }
       heading={phase === 'readiness' ? <LevelIntroHeading /> : undefined}
     >
@@ -334,7 +359,9 @@ export const LevelTestPage = () => {
               placeholder="풀이는 했는데 어디서 막히는지 적어 주세요."
             />
             <Button
-              onClick={() => void start()}
+              onClick={() =>
+                flow.session ? setPhase('answers') : void start()
+              }
               isLoading={flow.busy}
               disabled={
                 !schoolLevel.trim() ||
@@ -344,10 +371,50 @@ export const LevelTestPage = () => {
               }
               size="cta"
             >
-              문제 풀기 시작
+              {flow.session ? '다음 · 맞춤 문제 받기' : '문제 풀기 시작'}
             </Button>
           </Card.Content>
         </Card>
+      ) : phase === 'declaration' ? (
+        <div className="gap-grid-gap flex flex-col">
+          <Card>
+            <Card.Header>
+              <div>
+                <Card.Title>공부 의지 선언은 선택이에요</Card.Title>
+                <Card.Description>
+                  지금은 비공개로 저장하고, 가입 뒤 가림 미리보기를 확인해
+                  공개할 수 있어요.
+                </Card.Description>
+              </div>
+            </Card.Header>
+            <Textarea
+              aria-label="공부 의지 선언"
+              rows={4}
+              maxLength={2000}
+              value={declaration}
+              onChange={(event) => setDeclaration(event.target.value)}
+            />
+          </Card>
+          <div className="gap-content-gap flex">
+            <Button
+              type="button"
+              variant="outlined"
+              size="cta"
+              className="flex-1"
+              onClick={() => setPhase('answers')}
+            >
+              이전
+            </Button>
+            <Button
+              onClick={() => void flow.submit(declaration)}
+              isLoading={flow.busy}
+              size="cta"
+              className="flex-1"
+            >
+              레벨 테스트 제출하기
+            </Button>
+          </div>
+        </div>
       ) : flow.session ? (
         <div className="gap-grid-gap flex flex-col">
           {flow.loadingProblems && (
@@ -393,33 +460,26 @@ export const LevelTestPage = () => {
             />
           ))}
           {flow.problems.length === 3 && (
-            <>
-              <Card>
-                <Card.Header>
-                  <div>
-                    <Card.Title>공부 의지 선언은 선택이에요</Card.Title>
-                    <Card.Description>
-                      지금은 비공개로 저장하고, 가입 뒤 가림 미리보기를 확인해
-                      공개할 수 있어요.
-                    </Card.Description>
-                  </div>
-                </Card.Header>
-                <Textarea
-                  aria-label="공부 의지 선언"
-                  rows={4}
-                  maxLength={2000}
-                  value={declaration}
-                  onChange={(event) => setDeclaration(event.target.value)}
-                />
-              </Card>
+            <div className="gap-content-gap flex">
               <Button
-                onClick={() => void flow.submit(declaration)}
-                isLoading={flow.busy}
+                type="button"
+                variant="outlined"
                 size="cta"
+                className="flex-1"
+                onClick={() => setPhase('profile')}
               >
-                답안 접수하기
+                이전
               </Button>
-            </>
+              <Button
+                type="button"
+                size="cta"
+                className="flex-1"
+                disabled={uploadedCount < 3 || !answeredAll}
+                onClick={() => setPhase('declaration')}
+              >
+                {uploadedCount}/3 올림 · 다음
+              </Button>
+            </div>
           )}
         </div>
       ) : null}

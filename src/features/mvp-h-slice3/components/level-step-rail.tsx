@@ -107,7 +107,6 @@ export const LevelFrame = ({
   children,
 }: LevelFrameProps) => {
   const isProblemStep = step === 'probs';
-  const resolvedEyebrow = isProblemStep ? '2 / 3 · 맞춤 진단' : eyebrow;
   const resolvedTitle = isProblemStep ? '나에게 맞춘 문제 3개' : title;
   const resolvedDescription = isProblemStep
     ? '답보다 풀이 과정을 봐요. 종이에 풀고 사진을 올려도 되고, 여기서 바로 써도 돼요.'
@@ -131,9 +130,14 @@ export const LevelFrame = ({
             </header>
           ) : (
             <Slice3Header
-              eyebrow={resolvedEyebrow}
+              eyebrow={eyebrow}
               title={resolvedTitle}
               description={resolvedDescription}
+              titleClassName={
+                isProblemStep
+                  ? 'text-odok-level-title-sm shell:text-odok-level-title'
+                  : undefined
+              }
             />
           )}
         </>
