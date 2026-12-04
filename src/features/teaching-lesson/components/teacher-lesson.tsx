@@ -40,7 +40,7 @@ type TeacherLessonProps = { studyRoomId: number };
 const LIST_PAGEABLE = { page: 0, size: 20, sortKey: 'LATEST_EDITED' } as const;
 const HOMEWORK_PAGEABLE = {
   page: 0,
-  size: 3,
+  size: 20,
   sortKey: 'DEADLINE_IMMINENT',
 } as const;
 
@@ -91,7 +91,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
 
   const saved = savedInfo.data;
   const firstNoteId = noteRows[0]?.id;
-  const homeworkRows = homeworks.data?.content ?? [];
+  const homeworkRows = homeworks.data?.content.slice(0, 3) ?? [];
   const nextDday = getDday(saved?.nextLesson?.at);
 
   const handleSave = async () => {
