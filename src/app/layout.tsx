@@ -15,6 +15,7 @@ import { GlobalRoleNavigationShell } from '@/features/dashboard/components/globa
 import { Header } from '@/layout/header';
 import { GlobalProvider } from '@/providers';
 import '@/shared/components/editor/styles/text-editor.css';
+import { internalMarkerScript } from '@/shared/lib/analytics/internal-marker';
 import {
   ANALYTICS_BLOCKED_FLAG,
   tokenUrlGuardScript,
@@ -100,7 +101,7 @@ export default function RootLayout({
             id="clarity-init"
             strategy="afterInteractive"
             dangerouslySetInnerHTML={{
-              __html: `if(!window.${ANALYTICS_BLOCKED_FLAG})(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${clarityId}");`,
+              __html: `if(!window.${ANALYTICS_BLOCKED_FLAG}){${internalMarkerScript()}(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${clarityId}");if(__sjInternal)window.clarity("set","internal","1");}`,
             }}
           />
         )}
