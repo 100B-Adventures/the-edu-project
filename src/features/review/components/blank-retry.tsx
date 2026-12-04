@@ -353,7 +353,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   // 시안 solve.html 689행(백지 단계): 풀이 화면 머리·반반 배치·아래 도구 줄을 그대로 쓴다.
   // 풀이 화면의 쓰기 도구 부품은 solve-edit-layout 안에 있어 여기서는 EditShell 의 머리·아래 줄만 공유한다.
   return (
-    <div className="max-w-page-max p-card-pad mx-auto flex w-full flex-col">
+    <div className="max-w-page-max p-card-pad max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
       <EditShell
         challengeId={challengeId ?? undefined}
         rail={{ screen: 'blank' }}

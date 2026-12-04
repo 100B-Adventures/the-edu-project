@@ -112,12 +112,12 @@ export const YearSchedule = () => {
         status={query.isPending ? 'loading' : query.isError ? 'error' : 'ready'}
         error={{ onRetry: () => query.refetch() }}
       >
-        {/* 시안 plan.html .yr: 1월~12월을 가로 한 줄로 늘어놓고 달 아래에 일정 칩을 둔다. 좁은 화면은 가로로 민다. */}
+        {/* 시안 plan.html .yr: 1월~12월을 가로 한 줄로 늘어놓고 달 아래에 일정 칩을 둔다. 1023px 이하 좁은 화면만 가로로 밀고, 1024 이상은 12칸을 1fr 로 한 줄에 다 보인다. */}
         <div
           className="border-line-line1 rounded-card p-card-pad overflow-x-auto border bg-white"
           data-testid="year-strip"
         >
-          <ol className="gap-inline-gap grid min-w-210 grid-cols-12">
+          <ol className="gap-inline-gap grid max-[1023px]:min-w-210 grid-cols-12">
             {months.map((month) => {
               const events = allEvents.filter(
                 (event) => Number(event.startsOn.slice(5, 7)) === month
