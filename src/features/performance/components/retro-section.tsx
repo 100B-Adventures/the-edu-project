@@ -87,7 +87,7 @@ const RetroCard = ({ row }: { row: RetroRow }) => (
 
 /**
  * 시안 perf.html:98-100·126-129 — 제목 줄(기간·개수·칩) → 요약 카드(.rsum) → 하루 회고 카드 → 더 보기(.more).
- * 선생님 편지·AI 한마디(카드별)·첨부는 회고 API 에 없어 그리지 않는다. AI 요약은 있을 때만 요약 카드로 보인다.
+ * 회고 API 의 AI 요약과 받은 메시지 API 의 선생님 편지를 날짜로 묶어 한 카드에 보여 준다.
  */
 export const RetroSection = ({
   title,
