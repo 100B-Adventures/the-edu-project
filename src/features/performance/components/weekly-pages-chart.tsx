@@ -4,6 +4,7 @@ import type { PeriodId } from './period-tabs';
 
 export type WeekKind = {
   weekStart: string;
+  label?: string;
   pages: number;
   blankSolves: number;
   reviews: number;
@@ -104,7 +105,7 @@ export const WeeklyPagesChart = ({
           {weeks.map((week, index) => (
             <Bar
               key={week.weekStart}
-              label={monthDayLabel(week.weekStart)}
+              label={week.label ?? monthDayLabel(week.weekStart)}
               kinds={week}
               scale={scale}
               current={index === weeks.length - 1}

@@ -1,8 +1,14 @@
+import Image from 'next/image';
+
 import { monthDayLabel } from '@/features/app-shell/model/format';
 
 import type { WeekKind } from './weekly-pages-chart';
 
-export type WeekGroup = WeekKind & { reflectionLine?: string | null };
+export type WeekGroup = WeekKind & {
+  reflectionLine?: string | null;
+  photoUrls?: string[];
+  teacherLine?: string | null;
+};
 
 const MAX_ROWS = 6;
 const addDays = (iso: string, days: number) => {
@@ -12,14 +18,17 @@ const addDays = (iso: string, days: number) => {
 };
 
 /**
- * 시안 perf.html:88-89 `.wbk` — 주마다 묶어 보기. 칸: 주 · 종류별 횟수 · 그 주 회고 한 줄.
- * 사진·선생님 한마디 칸은 연결된 테이블이 없어 그리지 않는다. 활동·회고가 없는 주는 건너뛴다.
+ * 시안 perf.html:88-89·123 `.wbk` — 주 · 종류별 횟수 · 사진 · 내 한 줄 · 선생님 한마디.
+ * 값이 없는 칸은 다른 데이터를 꾸며 넣지 않고 빈 상태 문구를 쓴다.
  */
 export const WeekGroups = ({ weeks }: { weeks: WeekGroup[] }) => {
   const rows = weeks
     .filter(
       (week) =>
-        week.pages + week.blankSolves + week.reviews > 0 || week.reflectionLine
+        week.pages + week.blankSolves + week.reviews > 0 ||
+        week.reflectionLine ||
+        week.teacherLine ||
+        week.photoUrls?.length
     )
     .reverse()
     .slice(0, MAX_ROWS);
@@ -42,11 +51,11 @@ export const WeekGroups = ({ weeks }: { weeks: WeekGroup[] }) => {
             <li
               key={week.weekStart}
               data-testid="perf-week-row"
-              className="border-line-line1 rounded-card p-card-pad gap-content-gap shell:grid-cols-[7rem_10rem_minmax(0,1fr)] grid grid-cols-2 items-center border bg-white"
+              className="border-line-line1 rounded-card p-card-pad gap-content-gap shell:grid-cols-[7rem_9rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] grid grid-cols-2 items-center border bg-white"
             >
               <div>
                 <b className="font-body1-heading text-text-main block">
-                  {monthDayLabel(week.weekStart)}
+                  {week.label ?? monthDayLabel(week.weekStart)}
                 </b>
                 <small className="font-caption-normal text-gray-9">
                   ~ {monthDayLabel(addDays(week.weekStart, 6))}
@@ -57,11 +66,36 @@ export const WeekGroups = ({ weeks }: { weeks: WeekGroup[] }) => {
                 <span>풀이 {week.blankSolves}</span>
                 <span>회독 {week.reviews}</span>
               </div>
-              {week.reflectionLine && (
-                <p className="font-body2-normal text-text-main shell:col-span-1 col-span-2">
-                  {week.reflectionLine}
-                </p>
-              )}
+              <div className="gap-inline-gap-xs shell:col-span-1 col-span-2 grid grid-cols-2">
+                {(week.photoUrls ?? []).slice(0, 2).map((url, index) => (
+                  <Image
+                    key={url}
+                    src={url}
+                    alt={`${week.label ?? monthDayLabel(week.weekStart)} 노트 사진 ${index + 1}`}
+                    width={160}
+                    height={96}
+                    unoptimized
+                    className="rounded-row h-18 w-full object-cover"
+                  />
+                ))}
+                {(week.photoUrls ?? []).length === 0 && (
+                  <span className="bg-gray-1 rounded-row font-caption-normal text-gray-8 col-span-2 flex h-18 items-center justify-center">
+                    노트 사진이 아직 없어요
+                  </span>
+                )}
+              </div>
+              <p className="font-body2-normal text-text-main shell:col-span-1 col-span-2">
+                <small className="font-caption-heading text-gray-9 block">
+                  나의 한 줄
+                </small>
+                {week.reflectionLine ?? '남긴 한 줄이 없어요'}
+              </p>
+              <p className="font-body2-normal text-gray-10 shell:col-span-1 col-span-2">
+                <small className="font-caption-heading text-gray-9 block">
+                  선생님 한마디
+                </small>
+                {week.teacherLine ?? '선생님 한마디가 아직 없어요'}
+              </p>
             </li>
           ))}
         </ul>

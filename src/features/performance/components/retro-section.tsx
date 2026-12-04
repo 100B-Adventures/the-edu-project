@@ -15,6 +15,7 @@ export type RetroRow = {
   mood: Mood | null;
   text: string | null;
   aiSummary?: string | null;
+  teacherLetters?: Array<{ id: number; text: string; at: string }>;
 };
 
 const MOOD_LABEL: Record<Mood, string> = {
@@ -58,6 +59,28 @@ const RetroCard = ({ row }: { row: RetroRow }) => (
           {row.aiSummary}
         </p>
       )}
+      {!row.aiSummary && (
+        <p
+          data-testid="perf-retro-ai-empty"
+          className="rounded-row font-body2-normal text-gray-9 mt-2 bg-indigo-50 px-3 py-2"
+        >
+          <b className="font-caption-heading mr-2 text-indigo-700">AI</b>
+          AI 한 줄을 준비 중이에요
+        </p>
+      )}
+      {(row.teacherLetters ?? []).map((letter) => (
+        <div
+          key={letter.id}
+          data-testid="perf-teacher-letter"
+          className="bg-orange-1 border-orange-4 rounded-row font-body2-normal text-text-main mt-2 border px-3 py-2"
+        >
+          <div className="font-caption-heading text-orange-10 mb-1 flex justify-between">
+            <span>선생님 편지</span>
+            <time>{monthDayLabel(letter.at.slice(0, 10))}</time>
+          </div>
+          {letter.text}
+        </div>
+      ))}
     </div>
   </li>
 );
@@ -75,10 +98,17 @@ export const RetroSection = ({
   rows: RetroRow[];
   summary: string | null;
 }) => {
-  const [filter, setFilter] = useState<'all' | 'tired'>('all');
+  const [filter, setFilter] = useState<'all' | 'teacher' | 'tired'>('all');
   const [expanded, setExpanded] = useState(false);
-  const filtered =
-    filter === 'tired' ? rows.filter((row) => row.mood === 'TIRED') : rows;
+  const letterCount = rows.reduce(
+    (count, row) => count + (row.teacherLetters?.length ?? 0),
+    0
+  );
+  const filtered = rows.filter((row) => {
+    if (filter === 'teacher') return Boolean(row.teacherLetters?.length);
+    if (filter === 'tired') return row.mood === 'TIRED';
+    return true;
+  });
   const visible = expanded ? filtered : filtered.slice(0, FIRST_COUNT);
   return (
     <section
@@ -89,7 +119,7 @@ export const RetroSection = ({
       <div className="gap-inline-gap flex flex-wrap items-baseline">
         <h2 className="font-headline2-heading text-text-main">{title}</h2>
         <small className="font-body2-heading text-gray-9">
-          {rows.length}개
+          {rows.length}개 · 선생님 편지 {letterCount}
         </small>
         {
           <div
@@ -100,6 +130,7 @@ export const RetroSection = ({
             {(
               [
                 ['all', '전체'],
+                ['teacher', '선생님 편지'],
                 ['tired', '막막했던 날'],
               ] as const
             ).map(([id, label]) => (
@@ -136,14 +167,24 @@ export const RetroSection = ({
             오늘 회고 쓰기
           </Link>
         </div>
+      ) : filter === 'teacher' && filtered.length === 0 ? (
+        <div className="border-line-line1 rounded-section p-block-gap border border-dashed text-center">
+          <b className="font-body1-heading text-text-main block">
+            받은 선생님 편지가 없어요
+          </b>
+          <p className="font-body2-normal text-gray-9">
+            선생님 편지가 오면 회고와 함께 여기에 모여요
+          </p>
+        </div>
       ) : (
         <ul className="gap-content-gap flex flex-col">
-          {summary && (
+          {filter === 'all' && (
             <li
               data-testid="perf-retro-summary"
               className="rounded-section border-orange-4 bg-orange-1 p-card-pad font-body2-normal text-text-main border"
             >
-              {summary}
+              <b className="font-caption-heading mr-2 text-indigo-700">AI</b>
+              {summary ?? '회고가 더 쌓이면 이번 주 AI 요약이 보여요.'}
             </li>
           )}
           {visible.map((row) => (

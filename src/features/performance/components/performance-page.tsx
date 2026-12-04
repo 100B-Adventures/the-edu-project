@@ -4,9 +4,11 @@ import { useState } from 'react';
 
 import Link from 'next/link';
 
+import { messageText } from '@/entities/shell/model/message-text';
 import {
   useAppPolicyQuery,
   useGrowthPeriodsQuery,
+  useReceivedMessagesQuery,
 } from '@/features/app-shell/hooks/use-shell-queries';
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { useWeeklyRetrospectQuery } from '@/features/dashboard/hooks/use-retrospect-query';
@@ -32,6 +34,26 @@ const CHART_TITLE: Record<PeriodId, string> = {
   total: '지금까지 쓴 쪽',
 };
 
+const DELTA_LABEL: Record<PeriodId, string> = {
+  week: '이번 주',
+  month: '이번 달',
+  total: '지금까지',
+};
+
+const mondayOf = (iso: string) => {
+  const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
+  const date = new Date(Date.UTC(year!, month! - 1, day!));
+  const daysFromMonday = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - daysFromMonday);
+  return date.toISOString().slice(0, 10);
+};
+
+const programWeekLabel = (weekStart: string, programStart: string) => {
+  const from = Date.parse(`${programStart}T00:00:00Z`);
+  const to = Date.parse(`${weekStart}T00:00:00Z`);
+  return `${Math.floor((to - from) / (7 * 24 * 60 * 60 * 1000)) + 1}주`;
+};
+
 /**
  * 내 성과(시안 v3.25.2 perf.html). 제목+기간 탭 → 핵심 숫자 → 쓴 쪽 막대 → 회고 목록.
  * 폭·여백은 시안 `.pw`(:8, 1024 미만 :49). 등수·비교·질책 문구가 없다(AC-47d·47k).
@@ -40,10 +62,34 @@ export const PerformancePage = () => {
   const [period, setPeriod] = useState<PeriodId>('week');
   const periodsQuery = useGrowthPeriodsQuery();
   const policyQuery = useAppPolicyQuery();
+  const messagesQuery = useReceivedMessagesQuery();
   const retroQuery = useWeeklyRetrospectQuery();
   const block = periodsQuery.data?.[period];
   const program = periodsQuery.data?.program;
   const retro = retroQuery.data;
+  const programWeekStart = program ? mondayOf(program.startedOn) : null;
+  const programWeeks = (periodsQuery.data?.weeklyKinds ?? [])
+    .filter((week) => !programWeekStart || week.weekStart >= programWeekStart)
+    .map((week) => ({
+      ...week,
+      label: programWeekStart
+        ? programWeekLabel(week.weekStart, programWeekStart)
+        : undefined,
+    }));
+  const messages = (messagesQuery.data ?? [])
+    .map((message) => ({
+      id: message.id,
+      at: message.regDate,
+      text: messageText(message),
+      weekStart: mondayOf(message.regDate),
+    }))
+    .filter((message) => message.text);
+  const weeksWithTeacher = programWeeks.map((week) => ({
+    ...week,
+    teacherLine: messages.find(
+      (message) => message.weekStart === week.weekStart
+    )?.text,
+  }));
   const retroTitle = retro
     ? `이번 주 회고 · ${monthDayLabel(retro.weekOf)} ~ ${monthDayLabel(retro.weekEnd)}`
     : '이번 주 회고';
@@ -90,9 +136,15 @@ export const PerformancePage = () => {
               </p>
             )}
             <StatGrid
-              block={block}
+              total={periodsQuery.data?.total ?? block}
+              delta={block}
               period={period}
               level={periodsQuery.data?.level}
+              deltaLabel={
+                period === 'total' && program
+                  ? `${monthDayLabel(program.startedOn).replace('월 ', '/').replace('일', '')}부터`
+                  : DELTA_LABEL[period]
+              }
               expSub={
                 policyQuery.data
                   ? `풀이 고치기 +${policyQuery.data.scoreTable.solutionReviseExp} EXP`
@@ -104,7 +156,7 @@ export const PerformancePage = () => {
                 {CHART_TITLE[period]}
               </h2>
               <WeeklyPagesChart
-                weeks={periodsQuery.data?.weeklyKinds ?? []}
+                weeks={programWeeks}
                 period={period}
                 total={{
                   pages: block.pagesWritten,
@@ -124,10 +176,13 @@ export const PerformancePage = () => {
           mood: item.mood,
           text: item.content,
           aiSummary: item.aiSummary,
+          teacherLetters: messages.filter(
+            (message) => message.at.slice(0, 10) === item.reflectDate
+          ),
         }))}
         summary={retro?.aiSummary ?? null}
       />
-      <WeekGroups weeks={periodsQuery.data?.weeklyKinds ?? []} />
+      <WeekGroups weeks={weeksWithTeacher} />
       <Link
         href={PRIVATE.LEARNING.KEYWORD_MAP}
         className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center"

@@ -29,6 +29,7 @@ const periods = {
       blankSolves: 1,
       reviews: 0,
       reflectionLine: '지난주 한 줄',
+      photoUrls: ['https://img.test/note-1.png', 'https://img.test/note-2.png'],
     },
     {
       weekStart: '2026-11-23',
@@ -36,22 +37,41 @@ const periods = {
       blankSolves: 4,
       reviews: 2,
       reflectionLine: null,
+      photoUrls: [],
     },
   ],
-  level: { level: 3, exp: 250, expToNextLevel: 50, progressPercent: 50 },
+  level: {
+    level: 3,
+    exp: 250,
+    expToNextLevel: 50,
+    progressPercent: 50,
+    currentLevelExp: 50,
+    expPerLevel: 100,
+  },
   program: { startedOn: '2026-11-01', dayNo: 26, totalDays: 58 },
   activeExpScope: 'MVPH_LEDGER',
 };
 
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
+  useAppPolicyQuery: () => ({
+    data: { scoreTable: { solutionReviseExp: 2 } },
+  }),
   useGrowthPeriodsQuery: () => ({
     data: periods,
     isPending: false,
     isError: false,
     refetch: vi.fn(),
   }),
-  useAppPolicyQuery: () => ({
-    data: { scoreTable: { solutionReviseExp: 13 } },
+  useReceivedMessagesQuery: () => ({
+    data: [
+      {
+        id: 9,
+        roomId: 1,
+        templateCode: 'CUSTOM',
+        body: '그림부터 그린 점이 좋았어요.',
+        regDate: '2026-11-25T20:30:00',
+      },
+    ],
   }),
 }));
 
@@ -97,20 +117,20 @@ describe('PerformancePage 서버 성과값 계약', () => {
     renderPage();
 
     const k4 = within(screen.getByTestId('perf-k4'));
-    expect(k4.getByText('10')).toBeVisible();
-    expect(k4.getByText('쓴 7쪽 · 고친 3번')).toBeVisible();
-    expect(k4.getByText('4문제')).toBeVisible();
-    expect(k4.getByText('Lv 3')).toBeVisible();
-    expect(k4.getByText(/이 기간 41 EXP/)).toBeVisible();
-    expect(k4.getByText(/풀이 고치기 \+13 EXP/)).toBeVisible();
+    expect(k4.getByText('115')).toBeVisible();
+    expect(k4.getByText('쓴 84쪽 · 고친 31번')).toBeVisible();
+    expect(k4.getByText('17문제')).toBeVisible();
+    expect(k4.getByText('Lv.3')).toBeVisible();
+    expect(k4.getByText('50 / 100 EXP')).toBeVisible();
+    expect(k4.getByText('이번 주 +10')).toBeVisible();
 
     await user.click(screen.getByRole('tab', { name: '월간' }));
 
     const month = within(screen.getByTestId('perf-k4'));
-    expect(month.getByText('40')).toBeVisible();
-    expect(month.getByText(/이 기간 166 EXP/)).toBeVisible();
-    expect(month.getByText('9문제')).toBeVisible();
-    expect(month.queryByText(/이 기간 41 EXP/)).not.toBeInTheDocument();
+    expect(month.getByText('115')).toBeVisible();
+    expect(month.getByText('이번 달 +40')).toBeVisible();
+    expect(month.getByText('이번 달 +9')).toBeVisible();
+    expect(month.queryByText('이번 주 +10')).not.toBeInTheDocument();
   });
 
   it('T-PERF-2 전체 성과에 기간 장부와 다른 활동 기준을 명시한다', async () => {
@@ -120,7 +140,7 @@ describe('PerformancePage 서버 성과값 계약', () => {
     await user.click(screen.getByRole('tab', { name: '전체' }));
 
     expect(
-      within(screen.getByTestId('perf-k4')).getByText(/507 EXP/)
+      within(screen.getByTestId('perf-k4')).getAllByText('11/1부터')[0]
     ).toBeVisible();
     expect(screen.getByText(/오독공 활동 기준/)).toBeVisible();
   });
@@ -165,6 +185,10 @@ describe('PerformancePage 서버 성과값 계약', () => {
       '그림부터 그리니'
     );
     expect(screen.getAllByTestId('perf-retro-card')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: '선생님 편지' })).toBeVisible();
+    expect(screen.getByTestId('perf-teacher-letter')).toHaveTextContent(
+      '그림부터 그린 점이 좋았어요.'
+    );
 
     await user.click(screen.getByRole('button', { name: '막막했던 날' }));
 
@@ -178,6 +202,7 @@ describe('PerformancePage 서버 성과값 계약', () => {
     const bars = screen.getAllByTestId('perf-bar');
     expect(bars).toHaveLength(2);
     expect(within(bars[1]!).getByText('13')).toBeVisible();
+    expect(within(bars[1]!).getByText('5주')).toBeVisible();
     expect(bars[1]!.querySelectorAll('i')).toHaveLength(3);
   });
 
@@ -193,6 +218,8 @@ describe('PerformancePage 서버 성과값 계약', () => {
     const rows = screen.getAllByTestId('perf-week-row');
     expect(rows).toHaveLength(2);
     expect(rows[1]).toHaveTextContent('지난주 한 줄');
+    expect(within(rows[1]!).getAllByRole('img')).toHaveLength(2);
+    expect(rows[1]).toHaveTextContent('선생님 한마디');
   });
 
   it('T-PERF-8 카드별 AI 한마디는 값이 있는 카드에만 보인다', () => {
