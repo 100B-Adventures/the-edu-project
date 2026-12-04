@@ -83,18 +83,18 @@ export const ScheduleSidePanel = ({
             시간표에 바로 들어가요
           </small>
         </h3>
-        <div className="grid gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
           <input
             aria-label="할 일"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="예: 수학 오답 3문제"
-            className="border-line-line1 font-body2-normal h-11 rounded-lg border bg-white px-3"
+            className="border-line-line1 font-body2-normal h-11 w-full min-w-0 rounded-lg border bg-white px-3"
           />
           <div
             role="group"
             aria-label="종류"
-            className="flex flex-wrap gap-1.5"
+            className="flex min-w-0 flex-wrap gap-1.5"
           >
             {BLOCK_KINDS.map((key) => (
               <button
@@ -113,7 +113,7 @@ export const ScheduleSidePanel = ({
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
             <select
               aria-label="요일"
               value={selectedDay}
@@ -141,7 +141,7 @@ export const ScheduleSidePanel = ({
           </div>
           <Button
             type="button"
-            className="h-11 w-full justify-center"
+            className="h-11 w-full min-w-0 justify-center"
             onClick={submit}
             disabled={pending || title.trim() === ''}
           >
