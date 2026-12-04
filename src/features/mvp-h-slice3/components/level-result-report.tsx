@@ -289,6 +289,7 @@ export const LevelResultReport = ({
           <Card.Content className="grid p-0 md:grid-cols-2">
             {report.handwritingImageUrl ? (
               <div className="bg-gray-1 relative min-h-56 overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element -- 필기 이미지는 서버 presigned URL이라 호스트가 동적이다. */}
                 <img
                   alt="레벨 테스트에 올린 필기"
                   className="h-full min-h-56 w-full object-contain"
