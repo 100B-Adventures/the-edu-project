@@ -9,6 +9,7 @@ const Tile = ({
   value,
   unit,
   sub,
+  delta,
   className,
   children,
   testId,
@@ -17,6 +18,7 @@ const Tile = ({
   value: number | string;
   unit?: string;
   sub?: string;
+  delta?: string;
   className?: string;
   children?: React.ReactNode;
   testId?: string;
@@ -26,12 +28,17 @@ const Tile = ({
     className={`border-line-line1 rounded-card px-card-pad py-content-gap flex flex-col border ${className ?? ''}`}
   >
     <small className="font-body2-heading text-gray-9">{label}</small>
-    <b className="font-display3-heading text-text-main numeric-tabular">
+    <b className="font-display-2 text-text-main numeric-tabular">
       {value}
       {unit}
     </b>
     {children}
     {sub && <span className="font-caption-normal text-gray-9">{sub}</span>}
+    {delta && (
+      <em className="font-caption-heading text-success-11 mt-1 not-italic">
+        {delta}
+      </em>
+    )}
   </div>
 );
 
@@ -40,14 +47,18 @@ const Tile = ({
  * 칸: 개념노트 쓰고 고친 것 · 백지 풀이(blank_retry_session) · 회독 · 레벨·경험치(user_level + 이 기간 EXP).
  */
 export const StatGrid = ({
-  block,
+  total,
+  delta,
   period,
   level,
+  deltaLabel,
   expSub,
 }: {
-  block: PeriodBlock;
+  total: PeriodBlock;
+  delta: PeriodBlock;
   period: PeriodId;
   level?: Level | null;
+  deltaLabel: string;
   expSub?: string;
 }) => (
   <div
@@ -56,27 +67,45 @@ export const StatGrid = ({
   >
     <Tile
       label="개념노트 쓰고 고친 것"
-      value={block.pagesWritten + block.revisions}
-      sub={`쓴 ${block.pagesWritten}쪽 · 고친 ${block.revisions}번`}
+      value={total.pagesWritten + total.revisions}
+      sub={`쓴 ${total.pagesWritten}쪽 · 고친 ${total.revisions}번`}
+      delta={
+        period === 'total'
+          ? deltaLabel
+          : `${deltaLabel} +${delta.pagesWritten + delta.revisions}`
+      }
     />
     <Tile
       label="백지 풀이"
-      value={block.blankSolves}
+      value={total.blankSolves}
       unit="문제"
+      delta={
+        period === 'total' ? deltaLabel : `${deltaLabel} +${delta.blankSolves}`
+      }
     />
     <Tile
       label="회독"
-      value={block.reviews}
+      value={total.reviews}
       unit="번"
+      delta={
+        period === 'total' ? deltaLabel : `${deltaLabel} +${delta.reviews}`
+      }
     />
     <Tile
       label="레벨 · 경험치"
       testId="perf-level"
-      value={level ? `Lv ${level.level}` : block.exp}
+      value={level ? `Lv.${level.level}` : total.exp}
       sub={
+        level
+          ? `${level.currentLevelExp ?? level.exp} / ${level.expPerLevel ?? level.exp + level.expToNextLevel} EXP`
+          : period === 'total'
+            ? `${total.exp} EXP · 오독공 활동 기준`
+            : `${delta.exp} EXP`
+      }
+      delta={
         period === 'total'
-          ? `${block.exp} EXP · 오독공 활동 기준`
-          : `이 기간 ${block.exp} EXP${expSub ? ` · ${expSub}` : ''}`
+          ? '오독공 활동 기준'
+          : `${deltaLabel} +${delta.exp} EXP${expSub ? ` · ${expSub}` : ''}`
       }
       className="bg-orange-1"
     >

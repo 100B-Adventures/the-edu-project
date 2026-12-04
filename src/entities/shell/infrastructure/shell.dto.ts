@@ -37,6 +37,7 @@ const periods = z.object({
         blankSolves: z.number(),
         reviews: z.number(),
         reflectionLine: z.string().nullish(),
+        photoUrls: z.array(z.string()).optional().default([]),
       })
     )
     .default([]),
@@ -46,6 +47,8 @@ const periods = z.object({
       exp: z.number(),
       expToNextLevel: z.number(),
       progressPercent: z.number(),
+      currentLevelExp: z.number().optional(),
+      expPerLevel: z.number().optional(),
     })
     .nullish(),
   program: z
