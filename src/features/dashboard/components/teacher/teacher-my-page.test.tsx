@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
 import { TeacherMyPage } from './teacher-my-page';
@@ -6,10 +6,14 @@ import { TeacherMyPage } from './teacher-my-page';
 vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
   useTeacherDashboardStudyRoomListQuery: () => ({
     data: [
-      { id: 1, name: '수업 A' },
-      { id: 2, name: '수업 B' },
+      { id: 1, name: '수업 A', studentId: 11 },
+      { id: 2, name: '수업 B', studentId: 12 },
+      { id: 3, name: '수업 C', studentId: 11 },
     ],
   }),
+}));
+vi.mock('@/features/profile-image/hooks/use-profile-image', () => ({
+  useProfileImage: () => ({ data: { imageUrl: null } }),
 }));
 vi.mock('@/features/study-rooms/hooks/use-invitation-query', () => ({
   useInvitationQuery: () => ({
@@ -27,25 +31,61 @@ vi.mock('@/layout', () => ({
 }));
 
 describe('TeacherMyPage 시안 t.tmy', () => {
-  test('T-TMY-1 내 수업 개수를 교무실 목록에서 보여준다', () => {
+  test('T-TMY-1 프로필 카드는 이름과 고치기 링크를 둔다', () => {
     render(<TeacherMyPage memberName="김선생" />);
-    expect(screen.getByTestId('teacher-room-count')).toHaveTextContent(
-      '내 수업2개'
+    const card = screen.getByTestId('teacher-profile-card');
+    expect(within(card).getByText('김선생')).toBeVisible();
+    expect(within(card).getByRole('link', { name: '고치기' })).toHaveAttribute(
+      'href',
+      '/mypage?tab=profile'
     );
-    expect(screen.getByText('김선생')).toBeVisible();
   });
 
-  test('T-TMY-2 개발 설명·계약 문구가 화면에 나오지 않는다', () => {
+  test('T-TMY-2 목록 카드는 로그인·내 수업·초대 링크·정산 순서이고 수업·학생 수는 목록에서 센다', () => {
+    render(<TeacherMyPage memberName="김선생" />);
+    const list = screen.getByTestId('teacher-info-list');
+    const titles = within(list)
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('b')?.textContent);
+    expect(titles.slice(0, 4)).toEqual(['로그인', '내 수업', '초대 링크', '정산']);
+    expect(screen.getByTestId('teacher-room-count')).toHaveTextContent(
+      '3개 · 학생 2명'
+    );
+    expect(screen.getByTestId('teacher-invite-row')).toHaveTextContent(
+      '수업 A · 켜짐'
+    );
+    expect(screen.getByTestId('teacher-settlement-row')).toHaveTextContent(
+      '준비 중이에요'
+    );
+  });
+
+  test('T-TMY-3 알림·공개 카드는 스위치 대신 설정 열기 이동이다', () => {
+    render(<TeacherMyPage memberName="김선생" />);
+    const notify = screen.getByTestId('teacher-notify-card');
+    expect(within(notify).getAllByRole('link', { name: /설정 열기/ })).toHaveLength(3);
+    const pub = screen.getByTestId('teacher-public-card');
+    expect(within(pub).getAllByRole('link', { name: /설정 열기/ })).toHaveLength(2);
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
+  test('T-TMY-4 초대 링크 행을 펼치면 코드 복사·링크로 보내기가 눌린다', () => {
+    render(<TeacherMyPage memberName="김선생" />);
+    expect(screen.queryByTestId('teacher-invite-code-copy')).toBeNull();
+    fireEvent.click(screen.getByTestId('teacher-invite-row'));
+    expect(screen.getByTestId('teacher-invite-code-card')).toBeVisible();
+    expect(screen.getByTestId('teacher-invite-code-copy')).toBeEnabled();
+    expect(screen.getByTestId('teacher-invite-code-share')).toBeEnabled();
+    expect(screen.getByTestId('teacher-invite-code-value')).toHaveTextContent(
+      'tok-1'
+    );
+  });
+
+  test('T-TMY-5 개발 설명·계약 문구가 화면에 나오지 않는다', () => {
     const { container } = render(<TeacherMyPage memberName="김선생" />);
+    fireEvent.click(screen.getByTestId('teacher-invite-row'));
     const text = container.textContent ?? '';
     for (const banned of ['서버가 확인', '계약', '필드', '숫자를 만들지', '/invite']) {
       expect(text).not.toContain(banned);
     }
-  });
-
-  test('T-TMY-3 코드 복사·링크로 보내기 버튼은 코드가 있을 때 눌린다', () => {
-    render(<TeacherMyPage memberName="김선생" />);
-    expect(screen.getByTestId('teacher-invite-code-copy')).toBeEnabled();
-    expect(screen.getByTestId('teacher-invite-code-share')).toBeEnabled();
   });
 });

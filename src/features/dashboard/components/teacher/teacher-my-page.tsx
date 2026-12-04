@@ -1,32 +1,89 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
+import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import { useInvitationQuery } from '@/features/study-rooms/hooks/use-invitation-query';
 import { useToggleInvitation } from '@/features/study-rooms/hooks/use-toggle-invitation';
 import { PageLayout } from '@/layout';
-import { Button, Card } from '@/shared/components/ui';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
-import { PRIVATE } from '@/shared/constants';
+import {
+  DEFAULT_PROFILE_IMAGE,
+  PRIVATE,
+  getProfileImageSrc,
+} from '@/shared/constants';
+import { cn } from '@/shared/lib';
+import {
+  Building2,
+  ChevronRight,
+  CreditCard,
+  Link2,
+  Smartphone,
+} from 'lucide-react';
 
 /**
- * 승인 디자인 v22 `tMyOk` 3706~3709 `학생 초대 코드` 카드 + `코드 복사`·`링크로 보내기`.
- *
- * v22 는 선생님 1인당 코드 한 개를 그리지만, 서버의 초대 계약은 스터디룸마다
- * 초대 링크를 발행하는 구조다(`GET/PUT /api/teacher/study-rooms/{id}/invitation`).
- * 학생이 실제로 들어오는 경로(`/invite?token=...`)도 그 계약 위에 이미 서 있다.
- * 그래서 코드는 수업을 고른 뒤 그 수업의 초대 토큰으로 발행한다.
- * 두 버튼은 모두 진짜 동작한다: 복사는 클립보드, 보내기는 공유 시트(없으면 클립보드).
+ * 시안 t.tmy(legacy-v3.16.0.html 27311~27318): 프로필 카드 → 목록 카드(행마다 ›) → 알림 → 공개.
+ * 서버 값이 있는 칸(수업 수·학생 수·초대 상태)만 채우고, 값이 없는 칸은 숫자를 만들지 않는다.
+ * 알림·공개는 저장 API 가 없어 스위치를 흉내 내지 않고 '설정 열기' 이동으로 둔다.
  */
-const TeacherInviteCodeCard = () => {
-  const rooms = useTeacherDashboardStudyRoomListQuery();
+const CARD = 'border-line-line1 rounded-card border bg-white';
+const ROW =
+  'border-gray-2 min-h-row-min gap-content-gap px-card-pad flex items-center border-t py-3 first:border-t-0';
+
+type RoomList = NonNullable<
+  ReturnType<typeof useTeacherDashboardStudyRoomListQuery>['data']
+>;
+
+const RowText = ({ title, meta }: { title: string; meta: string }) => (
+  <span className="grid min-w-0 flex-1 gap-0.5 text-left">
+    <b className="text-gray-12 text-sm">{title}</b>
+    <small className="text-gray-8 font-caption-normal truncate">{meta}</small>
+  </span>
+);
+
+const LinkRow = ({
+  icon,
+  title,
+  meta,
+  href,
+  testId,
+}: {
+  icon: ReactNode;
+  title: string;
+  meta: string;
+  href: string;
+  testId?: string;
+}) => (
+  <li>
+    <Link
+      href={href}
+      data-testid={testId}
+      className={cn(ROW, 'min-h-touch-min')}
+    >
+      <span className="text-gray-9 shrink-0">{icon}</span>
+      <RowText
+        title={title}
+        meta={meta}
+      />
+      <ChevronRight
+        aria-hidden
+        className="text-gray-8 size-5 shrink-0"
+      />
+    </Link>
+  </li>
+);
+
+/** 초대 링크 행 + 펼침. 코드 복사·링크 보내기·수업 고르기는 예전 카드 그대로(testid 유지). */
+const TeacherInviteRow = ({ roomList }: { roomList: RoomList }) => {
+  const [open, setOpen] = useState(false);
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
-  const roomList = useMemo(() => rooms.data ?? [], [rooms.data]);
   const activeRoomId = selectedRoomId ?? roomList[0]?.id ?? null;
+  const activeRoom = roomList.find((room) => room.id === activeRoomId);
 
   useEffect(() => {
     const firstRoom = roomList[0];
@@ -44,6 +101,13 @@ const TeacherInviteCodeCard = () => {
   const inviteLink = token
     ? `${typeof window !== 'undefined' ? window.location.origin : ''}/invite?token=${token}`
     : null;
+
+  const meta =
+    roomList.length === 0
+      ? '수업이 아직 없어요'
+      : invitation.isPending
+        ? '확인하는 중이에요'
+        : `${activeRoom?.name ?? '수업'} · ${token ? '켜짐' : '꺼짐'}`;
 
   const copyCode = async () => {
     if (!token) return;
@@ -66,214 +130,335 @@ const TeacherInviteCodeCard = () => {
   };
 
   return (
-    <Card data-testid="teacher-invite-code-card">
-      <div className="mb-block-gap">
-        <h2 className="font-body2-heading">학생 초대 코드</h2>
-        <p className="text-gray-8 font-caption-normal">
-          학생이 이 코드를 넣으면 고른 수업에 바로 들어옵니다
-        </p>
-      </div>
-
-      {roomList.length > 1 && (
-        <label className="text-gray-8 font-caption-heading mb-block-gap block">
-          코드를 발행할 수업
-          <select
-            value={activeRoomId ?? ''}
-            onChange={(event) => setSelectedRoomId(Number(event.target.value))}
-            data-testid="teacher-invite-code-room"
-            className="border-gray-3 text-gray-12 mt-inline-gap-xs min-h-control-sm rounded-input px-button-compact-x w-full border text-sm font-bold"
-          >
-            {roomList.map((room) => (
-              <option
-                key={room.id}
-                value={room.id}
-              >
-                {room.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      {roomList.length === 0 ? (
-        <>
-          <div className="border-orange-4 text-orange-11 rounded-row p-card-pad border border-dashed text-center text-xs font-bold">
-            수업이 아직 없어서 코드를 만들 수 없어요
-          </div>
-          <Link
-            href={PRIVATE.DASHBOARD.TEACHER}
-            className="border-gray-3 min-h-control-sm rounded-button px-button-compact-x mt-block-gap flex items-center justify-center border text-center text-xs font-bold"
-          >
-            수업 만들러 가기
-          </Link>
-        </>
-      ) : (
-        <>
-          <div
-            className="border-orange-4 text-orange-11 rounded-row p-card-pad border border-dashed text-center text-sm font-extrabold tracking-widest break-all"
-            data-testid="teacher-invite-code-value"
-            data-clarity-mask="true"
-          >
-            {invitation.isPending
-              ? '코드를 불러오는 중이에요'
-              : (token ?? '이 수업의 초대 코드가 꺼져 있어요')}
-          </div>
-          <div className="mt-block-gap gap-content-gap flex">
-            <UnstyledButton
-              variant="unstyled"
-              size="none"
-              type="button"
-              onClick={copyCode}
-              disabled={!token}
-              data-testid="teacher-invite-code-copy"
-              className="border-gray-3 min-h-control-sm rounded-button flex-1 cursor-pointer border text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              코드 복사
-            </UnstyledButton>
-            <UnstyledButton
-              variant="unstyled"
-              size="none"
-              type="button"
-              onClick={shareLink}
-              disabled={!inviteLink}
-              data-testid="teacher-invite-code-share"
-              className="border-gray-3 min-h-control-sm rounded-button flex-1 cursor-pointer border text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              링크로 보내기
-            </UnstyledButton>
-          </div>
-          <p className="text-gray-8 text-ui-choice mt-content-gap">
-            학생은 이 코드를 붙여넣거나, 보낸 링크를 눌러 들어와요.
-          </p>
-          {!token && !invitation.isPending && (
-            <UnstyledButton
-              variant="unstyled"
-              size="none"
-              type="button"
-              onClick={() => toggleInvitation.mutate(true)}
-              disabled={toggleInvitation.isPending}
-              data-testid="teacher-invite-code-enable"
-              className="border-orange-4 text-orange-11 mt-content-gap min-h-control-sm rounded-button w-full cursor-pointer border text-xs font-bold"
-            >
-              {toggleInvitation.isPending ? '켜는 중' : '초대 코드 켜기'}
-            </UnstyledButton>
+    <li>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="teacher-invite-panel"
+        data-testid="teacher-invite-row"
+        onClick={() => setOpen((value) => !value)}
+        className={cn(ROW, 'min-h-touch-min w-full cursor-pointer')}
+      >
+        <span className="text-gray-9 shrink-0">
+          <Link2
+            aria-hidden
+            className="size-5"
+          />
+        </span>
+        <RowText
+          title="초대 링크"
+          meta={meta}
+        />
+        <ChevronRight
+          aria-hidden
+          className={cn(
+            'text-gray-8 size-5 shrink-0 transition-transform',
+            open && 'rotate-90'
           )}
-        </>
+        />
+      </button>
+      {open && (
+        <div
+          id="teacher-invite-panel"
+          data-testid="teacher-invite-code-card"
+          className="border-gray-2 px-card-pad bg-gray-1 border-t py-4"
+        >
+          <p className="text-gray-8 font-caption-normal mb-block-gap">
+            학생이 이 코드를 넣으면 고른 수업에 바로 들어옵니다
+          </p>
+
+          {roomList.length > 1 && (
+            <label className="text-gray-8 font-caption-heading mb-block-gap block">
+              코드를 발행할 수업
+              <select
+                value={activeRoomId ?? ''}
+                onChange={(event) =>
+                  setSelectedRoomId(Number(event.target.value))
+                }
+                data-testid="teacher-invite-code-room"
+                className="border-gray-3 text-gray-12 mt-inline-gap-xs min-h-control-sm rounded-input px-button-compact-x w-full border bg-white text-sm font-bold"
+              >
+                {roomList.map((room) => (
+                  <option
+                    key={room.id}
+                    value={room.id}
+                  >
+                    {room.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {roomList.length === 0 ? (
+            <>
+              <div className="border-orange-4 text-orange-11 rounded-row p-card-pad border border-dashed bg-white text-center text-xs font-bold">
+                수업이 아직 없어서 코드를 만들 수 없어요
+              </div>
+              <Link
+                href={PRIVATE.DASHBOARD.TEACHER}
+                className="border-gray-3 min-h-control-sm rounded-button px-button-compact-x mt-block-gap flex items-center justify-center border bg-white text-center text-xs font-bold"
+              >
+                수업 만들러 가기
+              </Link>
+            </>
+          ) : (
+            <>
+              <div
+                className="border-orange-4 text-orange-11 rounded-row p-card-pad border border-dashed bg-white text-center text-sm font-extrabold tracking-widest break-all"
+                data-testid="teacher-invite-code-value"
+                data-clarity-mask="true"
+              >
+                {invitation.isPending
+                  ? '코드를 불러오는 중이에요'
+                  : (token ?? '이 수업의 초대 코드가 꺼져 있어요')}
+              </div>
+              <div className="mt-block-gap gap-content-gap flex">
+                <UnstyledButton
+                  variant="unstyled"
+                  size="none"
+                  type="button"
+                  onClick={copyCode}
+                  disabled={!token}
+                  data-testid="teacher-invite-code-copy"
+                  className="border-gray-3 min-h-control-sm rounded-button flex-1 cursor-pointer border bg-white text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  코드 복사
+                </UnstyledButton>
+                <UnstyledButton
+                  variant="unstyled"
+                  size="none"
+                  type="button"
+                  onClick={shareLink}
+                  disabled={!inviteLink}
+                  data-testid="teacher-invite-code-share"
+                  className="border-gray-3 min-h-control-sm rounded-button flex-1 cursor-pointer border bg-white text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  링크로 보내기
+                </UnstyledButton>
+              </div>
+              <p className="text-gray-8 text-ui-choice mt-content-gap">
+                학생은 이 코드를 붙여넣거나, 보낸 링크를 눌러 들어와요.
+              </p>
+              {!token && !invitation.isPending && (
+                <UnstyledButton
+                  variant="unstyled"
+                  size="none"
+                  type="button"
+                  onClick={() => toggleInvitation.mutate(true)}
+                  disabled={toggleInvitation.isPending}
+                  data-testid="teacher-invite-code-enable"
+                  className="border-orange-4 text-orange-11 mt-content-gap min-h-control-sm rounded-button w-full cursor-pointer border bg-white text-xs font-bold"
+                >
+                  {toggleInvitation.isPending ? '켜는 중' : '초대 코드 켜기'}
+                </UnstyledButton>
+              )}
+            </>
+          )}
+        </div>
       )}
-    </Card>
+    </li>
   );
 };
 
-/** 시안 t.tmy 의 '내 수업 N개' 줄. 교무실 목록 응답의 개수만 쓰고 없는 값은 만들지 않는다. */
-const TeacherRoomCount = () => {
+const SettingRow = ({
+  label,
+  detail,
+  href = PRIVATE.SETTINGS,
+}: {
+  label: string;
+  detail: string;
+  href?: string;
+}) => (
+  <li className={ROW}>
+    <span className="grid min-w-0 flex-1 gap-0.5">
+      <b className="text-sm">{label}</b>
+      <small className="text-gray-8">{detail}</small>
+    </span>
+    <Link
+      href={href}
+      className="border-gray-3 text-gray-11 min-h-control-sm rounded-button px-button-compact-x ml-auto inline-flex shrink-0 items-center border text-xs font-bold"
+      aria-label={`${label} 설정 열기`}
+    >
+      설정 열기
+    </Link>
+  </li>
+);
+
+const SectionCard = ({
+  title,
+  testId,
+  children,
+}: {
+  title: string;
+  testId?: string;
+  children: ReactNode;
+}) => (
+  <section
+    className={CARD}
+    data-testid={testId}
+    aria-label={title}
+  >
+    <h2 className="font-body1-heading text-gray-12 px-card-pad pt-card-pad pb-2">
+      {title}
+    </h2>
+    <ul>{children}</ul>
+  </section>
+);
+
+export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
   const rooms = useTeacherDashboardStudyRoomListQuery();
-  if (!rooms.data) return null;
-  return (
-    <dl
-      className="gap-content-gap mt-content-gap flex items-center text-sm"
-      data-testid="teacher-room-count"
-    >
-      <dt className="text-gray-8">내 수업</dt>
-      <dd className="text-gray-12 font-bold">{rooms.data.length}개</dd>
-    </dl>
+  const profileImage = useProfileImage({ enabled: true });
+  const roomList = useMemo(() => rooms.data ?? [], [rooms.data]);
+  const studentCount = useMemo(
+    () =>
+      new Set(
+        roomList
+          .map((room) => room.studentId)
+          .filter((id): id is number => id !== null)
+      ).size,
+    [roomList]
   );
-};
+  const roomMeta = !rooms.data
+    ? '불러오는 중이에요'
+    : studentCount > 0
+      ? `${roomList.length}개 · 학생 ${studentCount}명`
+      : `${roomList.length}개`;
 
-export const TeacherMyPage = ({ memberName }: { memberName: string }) => (
-  <div className="bg-system-background min-h-screen w-full">
-    <PageLayout
-      width="content"
-      className="gap-section-gap desktop:grid-cols-2 grid grid-cols-1 items-start"
-      data-testid="teacher-my-page"
-    >
-      <div className="col-span-full">
-        <h1 className="text-gray-12 font-headline1-heading">마이페이지</h1>
-        <p className="text-gray-9 font-caption-normal mt-inline-gap-xs">
-          내 정보와 학생 초대, 알림 설정을 한곳에서 관리해요.
-        </p>
-      </div>
-      <div className="gap-block-gap grid min-w-0">
-        <Card>
-          <Card.Header>
-            <div>
-              <Card.Title>내 정보</Card.Title>
-            </div>
-            <Button
-              asChild
-              variant="outlined"
-              size="xsmall"
+  return (
+    <div className="bg-system-background min-h-screen w-full">
+      <PageLayout
+        width="content"
+        className="gap-section-gap grid grid-cols-1 items-start"
+        data-testid="teacher-my-page"
+      >
+        <h1 className="sr-only">마이페이지</h1>
+
+        <section
+          className={cn(CARD, 'p-card-pad gap-block-gap flex items-center')}
+          aria-label="프로필"
+          data-testid="teacher-profile-card"
+        >
+          <Image
+            src={getProfileImageSrc(
+              profileImage.data?.imageUrl,
+              DEFAULT_PROFILE_IMAGE.COMMON
+            )}
+            alt=""
+            width={64}
+            height={64}
+            className="rounded-pill size-16 shrink-0 object-cover"
+          />
+          <b className="text-gray-12 font-body1-heading min-w-0 flex-1 truncate">
+            {memberName}
+          </b>
+          <Link
+            href={`${PRIVATE.MYPAGE}?tab=profile`}
+            className="border-gray-3 text-gray-11 min-h-control-sm rounded-button px-button-compact-x inline-flex shrink-0 items-center border text-xs font-bold"
+          >
+            고치기
+          </Link>
+        </section>
+
+        <section
+          className={CARD}
+          aria-label="내 정보 목록"
+          data-testid="teacher-info-list"
+        >
+          <ul>
+            <LinkRow
+              icon={
+                <Smartphone
+                  aria-hidden
+                  className="size-5"
+                />
+              }
+              title="로그인"
+              meta="환경설정에서 확인해요"
+              href={PRIVATE.SETTINGS}
+              testId="teacher-login-row"
+            />
+            <LinkRow
+              icon={
+                <Building2
+                  aria-hidden
+                  className="size-5"
+                />
+              }
+              title="내 수업"
+              meta={roomMeta}
+              href={PRIVATE.DASHBOARD.TEACHER}
+              testId="teacher-room-count"
+            />
+            <TeacherInviteRow roomList={roomList} />
+            <li
+              className={ROW}
+              data-testid="teacher-settlement-row"
             >
-              <Link href={`${PRIVATE.MYPAGE}?tab=profile`}>수정</Link>
-            </Button>
-          </Card.Header>
-          <Card.Content>
-            <dl className="gap-content-gap flex items-center text-sm">
-              <dt className="text-gray-8">이름</dt>
-              <dd className="text-gray-12 font-bold">{memberName}</dd>
-            </dl>
-            <TeacherRoomCount />
-          </Card.Content>
-        </Card>
-        <TeacherInviteCodeCard />
-      </div>
-      <div className="gap-block-gap grid min-w-0">
-        <Card>
-          <Card.Header>
-            <div>
-              <Card.Title>알림 설정</Card.Title>
-              <Card.Description>
-                받을 알림은 설정에서 바꿀 수 있어요.
-              </Card.Description>
-            </div>
-          </Card.Header>
-          <Card.Content>
-            <Setting
-              label="학생이 질문을 남겼을 때"
-              detail="질문·답변 알림"
-            />
-            <Setting
-              label="새 수업노트 활동이 생겼을 때"
-              detail="수업노트 알림"
-            />
-            <Setting
-              label="학생이 시험을 제출했을 때"
-              detail="서비스 알림"
-            />
-          </Card.Content>
-        </Card>
-        <Card data-testid="teacher-weekly-usage-empty">
-          <Card.Header>
-            <div>
-              <Card.Title>이번 주 사용 시간</Card.Title>
-              <Card.Description>교사 활동 시간 집계</Card.Description>
-            </div>
-          </Card.Header>
-          <Card.Content className="border-gray-3 bg-gray-2 rounded-row p-card-pad border border-dashed text-center">
+              <span className="text-gray-9 shrink-0">
+                <CreditCard
+                  aria-hidden
+                  className="size-5"
+                />
+              </span>
+              <RowText
+                title="정산"
+                meta="준비 중이에요"
+              />
+            </li>
+          </ul>
+        </section>
+
+        <SectionCard
+          title="알림"
+          testId="teacher-notify-card"
+        >
+          <SettingRow
+            label="학생이 질문을 남겼을 때"
+            detail="질문·답변 알림"
+          />
+          <SettingRow
+            label="새 수업노트 활동이 생겼을 때"
+            detail="수업노트 알림"
+          />
+          <SettingRow
+            label="학생이 시험을 제출했을 때"
+            detail="서비스 알림"
+          />
+        </SectionCard>
+
+        <SectionCard
+          title="공개"
+          testId="teacher-public-card"
+        >
+          <SettingRow
+            label="프로필 공개"
+            detail="누구에게 보일지 내 정보에서 바꿔요"
+            href={`${PRIVATE.MYPAGE}?tab=profile`}
+          />
+          <SettingRow
+            label="이메일 공개"
+            detail="누구에게 보일지 내 정보에서 바꿔요"
+            href={`${PRIVATE.MYPAGE}?tab=profile`}
+          />
+        </SectionCard>
+
+        <section
+          className={cn(CARD, 'p-card-pad')}
+          data-testid="teacher-weekly-usage-empty"
+          aria-label="이번 주 사용 시간"
+        >
+          <h2 className="font-body1-heading text-gray-12">이번 주 사용 시간</h2>
+          <div className="border-gray-3 bg-gray-2 rounded-row p-card-pad mt-content-gap border border-dashed text-center">
             <b className="text-gray-12 block text-sm">
               이번 주 사용 시간은 곧 보여 드릴게요
             </b>
             <p className="text-gray-8 font-caption-normal mt-content-gap">
               수업노트와 피드백을 쓴 시간이 쌓이면 여기에 나와요.
             </p>
-          </Card.Content>
-        </Card>
-      </div>
-    </PageLayout>
-  </div>
-);
-
-const Setting = ({ label, detail }: { label: string; detail: string }) => (
-  <div className="border-gray-2 min-h-row-min gap-content-gap flex items-center border-t py-3 first:border-t-0">
-    <div>
-      <b className="block text-sm">{label}</b>
-      <small className="text-gray-8">{detail}</small>
+          </div>
+        </section>
+      </PageLayout>
     </div>
-    <Link
-      href={PRIVATE.SETTINGS}
-      className="border-gray-3 text-gray-11 min-h-control-sm rounded-button px-button-compact-x ml-auto inline-flex items-center border text-xs font-bold"
-      aria-label={`${label} 알림 설정 열기`}
-    >
-      설정 열기
-    </Link>
-  </div>
-);
+  );
+};

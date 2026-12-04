@@ -16,4 +16,10 @@ describe('BestSendBar', () => {
       screen.getByRole('button', { name: /고른 학생에게 알리기/ })
     ).toBeDisabled();
   });
+
+  test('T-TBEST-3 발송 막대는 본문 흐름 안에 있어 카드를 덮지 않는다(sticky·fixed 아님)', () => {
+    render(<BestSendBar count={3} />);
+    const bar = screen.getByTestId('best-send-bar');
+    expect(bar.className).not.toMatch(/\b(sticky|fixed|absolute)\b/);
+  });
 });

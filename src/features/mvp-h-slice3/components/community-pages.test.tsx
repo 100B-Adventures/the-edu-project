@@ -487,7 +487,7 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     const view = renderWithProviders(<BestNotesPage />);
 
     expect(await screen.findByText('이번 주 후보가 아직 없어요')).toBeVisible();
-    expect(screen.getByText('선생님 전용')).toBeVisible();
+    expect(screen.queryByText('선생님 전용')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '학생 현황으로' })).toHaveAttribute(
       'href',
       '/dashboard/teacher'

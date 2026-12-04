@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 import { Input } from '@/shared/components/ui/input';
-import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { AlertTriangle, Trophy } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
@@ -232,20 +231,11 @@ export const BestNotesPage = () => {
         aria-label="후보 노트"
         className="gap-section-gap flex min-w-0 flex-col"
       >
-        <div className="gap-content-gap flex flex-wrap items-center">
-          <StatusBadge
-            variant="primary"
-            label="선생님 전용"
-          />
-          <span className="font-caption-normal text-gray-9">
-            내 교무실에 연결된 학생의 공개 노트만 보여요.
-          </span>
-        </div>
         {listState}
-        {enrollment}
         {all.length > 0 && (
           <BestSendBar count={all.filter((c) => c.selected).length} />
         )}
+        {enrollment}
       </section>
     </Slice3Page>
   );
