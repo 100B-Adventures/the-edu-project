@@ -33,9 +33,16 @@ describe('T-FRM-06 레벨 테스트 단계 도출 (FDD 3.0.7 §19.6)', () => {
     ['이전 테스트 만료', { expired: true, phase: 'answers' }, 'intro'],
     ['프로필 입력', { phase: 'profile' }, 'form'],
     ['문제 푸는 중(답 미완)', { phase: 'answers' }, 'probs'],
+    // 승인 시안 level.html:350-352는 문제 풀이와 필기 업로드를 `probs` 한 단계에 둔다.
     [
-      '세 문제 답 완료 = 사진 선택',
+      '세 문제 답 완료 = 문제·필기 단계 유지',
       { phase: 'answers', answeredAll: true },
+      'probs',
+    ],
+    // 승인 시안 level.html:362-366에서 실전편 선택 화면에 들어갈 때만 `photo` 단계다.
+    [
+      '실전편 선택 진입',
+      { phase: 'declaration', answeredAll: true },
       'photo',
     ],
     [

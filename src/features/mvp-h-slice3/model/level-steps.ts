@@ -21,7 +21,7 @@ export type LevelStepState = {
   /** 이어갈 수 없는 이전 테스트 */
   expired: boolean;
   phase: 'readiness' | 'profile' | 'answers' | 'declaration';
-  /** 문제 세 개 모두 답을 골랐다(남은 일은 사진 첨부 선택과 제출) */
+  /** 문제 세 개 모두 답을 골랐다(필기 업로드는 같은 문제 단계에서 별도로 확인) */
   answeredAll: boolean;
   /** 답안을 서버에 보내는 중 */
   submitting: boolean;
