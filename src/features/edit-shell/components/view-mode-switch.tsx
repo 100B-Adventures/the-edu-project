@@ -1,16 +1,114 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import { useRouter } from 'next/navigation';
 
-import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
+import { Button } from '@/shared/components/ui';
+import { cn } from '@/shared/lib';
 
 export type EditViewMode = 'paper' | 'problem' | 'split' | 'solution';
 
-const ITEMS = [
-  { id: 'paper', label: '시험지형' },
-  { id: 'problem', label: '문제 크게' },
-  { id: 'split', label: '반반' },
-  { id: 'solution', label: '풀이 크게' },
+const Svg = ({ children }: { children: ReactNode }) => (
+  <svg
+    viewBox="0 0 24 24"
+    width={20}
+    height={20}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+  >
+    {children}
+  </svg>
+);
+
+/** 시안 solve.html:521 보기 전환 네 칸: 아이콘 + 설명 글(title·aria-label). */
+const ITEMS: Array<{ id: EditViewMode; label: string; icon: ReactNode }> = [
+  {
+    id: 'paper',
+    label: '시험지형',
+    icon: (
+      <Svg>
+        <rect
+          x="5"
+          y="3"
+          width="14"
+          height="18"
+          rx="2"
+        />
+        <path d="M8 8h8M8 12h8M8 16h5" />
+      </Svg>
+    ),
+  },
+  {
+    id: 'problem',
+    label: '문제 크게',
+    icon: (
+      <Svg>
+        <rect
+          x="3"
+          y="4"
+          width="12"
+          height="16"
+          rx="2"
+        />
+        <rect
+          x="17"
+          y="4"
+          width="4"
+          height="16"
+          rx="1.5"
+        />
+      </Svg>
+    ),
+  },
+  {
+    id: 'split',
+    label: '반반',
+    icon: (
+      <Svg>
+        <rect
+          x="3"
+          y="4"
+          width="8"
+          height="16"
+          rx="2"
+        />
+        <rect
+          x="13"
+          y="4"
+          width="8"
+          height="16"
+          rx="2"
+        />
+      </Svg>
+    ),
+  },
+  {
+    id: 'solution',
+    label: '풀이 크게',
+    icon: (
+      <Svg>
+        <rect
+          x="3"
+          y="4"
+          width="4"
+          height="16"
+          rx="1.5"
+        />
+        <rect
+          x="9"
+          y="4"
+          width="12"
+          height="16"
+          rx="2"
+        />
+      </Svg>
+    ),
+  },
 ];
 
 export const ViewModeSwitch = ({
@@ -22,8 +120,7 @@ export const ViewModeSwitch = ({
 }) => {
   const router = useRouter();
 
-  const change = (id: string) => {
-    const mode = id as EditViewMode;
+  const change = (mode: EditViewMode) => {
     onChange(mode);
     localStorage.setItem('odk.solve.view', mode);
     // 기존 풀이 화면들의 next/navigation mock 계약을 불필요하게 넓히지 않는다.
@@ -36,11 +133,31 @@ export const ViewModeSwitch = ({
   };
 
   return (
-    <SegmentedTabs
-      ariaLabel="편집 보기"
-      items={ITEMS}
-      value={value}
-      onChange={change}
-    />
+    <div
+      role="tablist"
+      aria-label="편집 보기"
+      className="bg-gray-1 rounded-control-compact flex p-0.5"
+    >
+      {ITEMS.map((item) => (
+        <Button
+          key={item.id}
+          variant="unstyled"
+          type="button"
+          role="tab"
+          aria-selected={value === item.id}
+          aria-label={item.label}
+          title={item.label}
+          onClick={() => change(item.id)}
+          className={cn(
+            'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center',
+            value === item.id
+              ? 'text-orange-11 bg-white shadow-sm'
+              : 'text-gray-9'
+          )}
+        >
+          {item.icon}
+        </Button>
+      ))}
+    </div>
   );
 };

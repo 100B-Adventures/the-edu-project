@@ -172,9 +172,11 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       'edit-rail-condition',
       'edit-rail-concept-note',
       'edit-rail-ai-ask',
+      'edit-rail-references',
     ].map((id) => within(rail).getByTestId(id));
     expect(before(order[0]!, order[1]!)).toBe(true);
     expect(before(order[1]!, order[2]!)).toBe(true);
+    expect(before(order[2]!, order[3]!)).toBe(true);
     // 예전 풀이는 기록이 없으면 런처 자체가 없다
     expect(within(rail).queryByTestId('edit-rail-history')).toBeNull();
     // 아래 도구 줄에는 창 버튼이 없다
@@ -278,8 +280,8 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       'data-lay',
       'col'
     );
-    // 로고는 홈으로 간다(편집 셸 머리)
-    expect(screen.getByTestId('edit-shell-logo')).toHaveAttribute('href', '/');
+    // 시안 solve.html:519 머리에는 오독공 글자가 없다(사이드 메뉴가 이미 있다)
+    expect(screen.queryByTestId('edit-shell-logo')).toBeNull();
   });
 
   test('잔액을 못 읽으면 배지는 "– 포인트" 빈 상태다', () => {
@@ -409,23 +411,84 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     expect(screen.getByTestId('challenge-submit-button')).toBeEnabled();
   });
 
-  test('시험지형에서는 풀이 칸이 문제 종이 위에 덮이는 배치 규칙을 가진다', () => {
+  // 시안 solve.html:521·96~98: 처음 보기는 시험지형, 필기는 종이 전체 위에 덮이고 문제 머리는 그 위에서 눌러진다.
+  test('S4-BODY-1 처음 보기는 시험지형이고 필기 칸이 종이 전체를 덮는다', () => {
+    localStorage.removeItem('odk.solve.view');
     renderWithProviders(
       <ChallengeSolveClient
         challengeId="4167"
         isLoggedIn
       />
     );
-    const pad = screen.getByTestId('solve-pad');
-    expect(pad.className).toContain('group-data-[view=paper]/shell:absolute');
-    expect(pad.className).toContain(
-      'group-data-[view=paper]/shell:top-[var(--paper-head)]'
+    expect(screen.getByTestId('edit-shell-root')).toHaveAttribute(
+      'data-view',
+      'paper'
     );
+    const pad = screen.getByTestId('solve-pad');
+    expect(pad.className).toContain('absolute');
+    expect(pad.className).toContain('inset-0');
+    expect(screen.getByTestId('solve-edit-body').className).toContain(
+      'shell:grid-cols-2'
+    );
+  });
+
+  // 시안 solve.html:521: 보기 전환 네 칸은 글자 탭이 아니라 아이콘 + 이름표
+  test('S4-BODY-2 보기 전환은 아이콘 네 칸이고 이름은 접근성 이름으로 남는다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    const tabs = within(
+      screen.getByRole('tablist', { name: '편집 보기' })
+    ).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual([
+      '시험지형',
+      '문제 크게',
+      '반반',
+      '풀이 크게',
+    ]);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    expect(tabs[0]).toHaveTextContent('');
+    await user.click(tabs[2]);
+    expect(screen.getByTestId('edit-shell-root')).toHaveAttribute(
+      'data-view',
+      'split'
+    );
+  });
+
+  // 시안 solve.html:560~572: 오른쪽 레일에 참고자료까지 일곱 칸(풀이에는 '문제' 제외 여섯)
+  test('S4-BODY-3 오른쪽 레일에 참고자료가 있고 필기 칸 아래 안내 박스는 없다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    await user.click(screen.getByTestId('edit-rail-references'));
+    expect(screen.getByTestId('solve-references')).toBeInTheDocument();
+    expect(screen.queryByText(/이 손풀이는 이 문제를 푼 사람들/)).toBeNull();
+  });
+
+  // 시안 solve.html:556: 아래 도구 줄에 펜·지우개·되돌리기·사진 올리기와 풀이 제출이 같이 있다
+  test('S4-BODY-4 아래 도구 줄에 도구와 제출이 있고 화면 아래에 붙는다', () => {
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    const bar = screen.getByTestId('edit-bottom-bar');
+    expect(bar.className).toContain('sticky');
+    expect(bar.className).toContain('shell:bottom-0');
+    expect(within(bar).getByTestId('solve-tool-pen')).toBeInTheDocument();
+    expect(within(bar).getByTestId('solve-photo-button')).toBeInTheDocument();
     expect(
-      screen
-        .getByTestId('solve-edit-body')
-        .style.getPropertyValue('--paper-head')
-    ).toBe('0px');
+      within(bar).getByTestId('challenge-submit-button')
+    ).toBeInTheDocument();
   });
 
   test('비회원은 편집 셸 없이 기존 풀이 화면(v2)이다', () => {

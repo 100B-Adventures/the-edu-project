@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  type CSSProperties,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -472,8 +471,6 @@ export const SolveEditLayout = ({
   const photoSeq = useRef(0);
   const photosRef = useRef<PaperPhoto[]>([]);
   photosRef.current = photos;
-  const [paperHead, setPaperHead] = useState(0);
-  const headRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -490,16 +487,6 @@ export const SolveEditLayout = ({
       // 저장은 편의일 뿐이다.
     }
   };
-  // 시험지형: 풀이 칸이 문제·보기 아래 빈 종이 위에 덮이도록 문제 머리 높이를 잰다.
-  useEffect(() => {
-    const el = headRef.current;
-    if (!el) return;
-    const update = () => setPaperHead(el.offsetHeight);
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
   // 종이 풀이 사진: 고르면 바로 올리고(presign → PUT), 올리기를 마친 것의 mediaId 만 위로 알린다.
   const patchPhoto = (key: number, patch: Partial<PaperPhoto>) =>
     setPhotos((list) =>
@@ -594,6 +581,37 @@ export const SolveEditLayout = ({
       label: 'AI 질문',
       content: aiCoach,
     },
+    {
+      id: 'references',
+      label: '참고자료',
+      content: (
+        <section
+          aria-label="참고자료"
+          data-testid="solve-references"
+          className="gap-content-gap flex flex-col"
+        >
+          {photos.length === 0 ? (
+            <p className="font-body2-normal text-gray-9">
+              올린 종이 풀이 사진이 여기에 모여요.
+            </p>
+          ) : (
+            <ul className="gap-inline-gap flex flex-col">
+              {photos.map((item) => (
+                <li key={item.key}>
+                  {/* 미리보기는 브라우저가 만든 임시 주소라 next/image 최적화 대상이 아니다 */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.url}
+                    alt={`참고자료 ${item.name}`}
+                    className="rounded-control-compact w-full object-contain"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ),
+    },
     ...(historyCount > 0
       ? [
           {
@@ -643,10 +661,21 @@ export const SolveEditLayout = ({
         challengeId={Number(challengeId)}
         rail={{ screen: 'solve' }}
         extraPanels={extraPanels}
+        defaultView="paper"
+        showLogo={false}
         titleSlot={
           <div className="gap-inline-gap flex items-center">
-            <BackButton homeHref={PRIVATE.DASHBOARD.STUDENT} />
+            {/* 시안 solve.html:519 머리: 글자 없는 뒤로 화살표 + 제목 + 흐린 보조 제목 */}
+            <BackButton
+              homeHref={PRIVATE.DASHBOARD.STUDENT}
+              label="내 학습으로"
+              aria-label="내 학습으로"
+              className="min-h-touch-min min-w-touch-min justify-center [&>span]:sr-only"
+            />
             <h1 className="font-headline2-heading text-text-main">문제 풀이</h1>
+            <span className="text-gray-8 font-body2-heading max-shell:hidden truncate">
+              {challenge.topic}
+            </span>
           </div>
         }
         statusSlot={
@@ -722,161 +751,176 @@ export const SolveEditLayout = ({
           </div>
         }
       >
-        <div
-          data-testid="solve-edit-body"
-          data-lay={orientation}
-          style={{ '--paper-head': `${paperHead}px` } as CSSProperties}
-          className={cn(
-            'gap-content-gap relative grid min-w-0 grid-cols-1',
-            // 문제 크게·반반·풀이 크게는 1024 이상 좌우 배치일 때 비율을 바꾼다. 위아래 배치와 시험지형은 한 줄(시안 보기 전환 4칸 + 배치 토글)
-            'shell:data-[lay=row]:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
-            'shell:data-[lay=row]:group-data-[view=split]/shell:grid-cols-2',
-            'shell:data-[lay=row]:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]'
-          )}
-        >
-          <section
-            aria-label="문제"
-            data-testid="solve-problem"
-            className="border-line-line1 rounded-card min-w-0 overflow-hidden border bg-white group-data-[view=paper]/shell:min-h-[calc(var(--paper-head)+640px)]"
-          >
-            <div ref={headRef}>
-              <div className="p-card-pad gap-content-gap flex flex-col">
-                <p className="text-gray-8 font-body2-normal flex min-w-0 items-center gap-2">
-                  <span>{challenge.subject}</span>
-                  <span>›</span>
-                  <span className="text-text-main truncate font-semibold">
-                    {challenge.topic}
-                  </span>
-                </p>
-                {statBadges.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {statBadges.map((badge) => (
-                      <span
-                        key={badge.key}
-                        data-testid={`challenge-stat-badge-${badge.key}`}
-                        className={cn(
-                          'rounded-pill font-caption-heading px-2.5 py-1',
-                          badge.className
-                        )}
-                      >
-                        {badge.label}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                <p className="text-text-main font-body1-normal leading-relaxed whitespace-pre-line">
-                  {challenge.questionText}
-                </p>
-                {challenge.questionImageUrl && (
-                  <QuestionImage
-                    src={challenge.questionImageUrl}
-                    alt={`${challenge.topic} 문제 이미지`}
+        {(view) => {
+          const paper = view === 'paper';
+          const photoList = photos.length > 0 && (
+            <ul
+              data-testid="solve-photo-list"
+              className="gap-inline-gap flex flex-col"
+            >
+              {photos.map((item) => (
+                <li
+                  key={item.key}
+                  data-testid="solve-photo-preview"
+                  data-status={item.status}
+                  className="border-line-line1 rounded-card gap-content-gap flex items-center border bg-white p-2"
+                >
+                  {/* 미리보기는 브라우저가 만든 임시 주소라 next/image 최적화 대상이 아니다 */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.url}
+                    alt="올린 종이 풀이 사진"
+                    className="rounded-control-compact max-h-40 object-contain"
                   />
-                )}
-              </div>
+                  <span className="min-w-0 flex-1">
+                    <span className="font-body2-normal text-gray-9 block truncate">
+                      {item.name}
+                    </span>
+                    <span
+                      role="status"
+                      className={cn(
+                        'font-caption-normal block',
+                        item.status === 'failed'
+                          ? 'text-system-warning'
+                          : 'text-gray-9'
+                      )}
+                    >
+                      {item.status === 'uploading' && '올리는 중이에요'}
+                      {item.status === 'done' &&
+                        '올렸어요 · 제출하면 풀이노트에 같이 남아요'}
+                      {item.status === 'failed' &&
+                        '사진을 올리지 못했어요. 다시 시도하거나 지워 주세요'}
+                    </span>
+                  </span>
+                  {item.status === 'failed' && (
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      data-testid="solve-photo-retry"
+                      onClick={() => startUpload(item.key, item.file)}
+                    >
+                      <RefreshCw size={16} />
+                      다시 시도
+                    </Button>
+                  )}
+                  <Button
+                    variant="unstyled"
+                    type="button"
+                    aria-label="올린 사진 지우기"
+                    onClick={() => removePhoto(item.key)}
+                    className="text-gray-9 min-h-touch-min min-w-touch-min flex items-center justify-center"
+                  >
+                    <X size={18} />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          );
+          return (
+            <div
+              className={cn(
+                paper && 'bg-gray-2 rounded-card p-card-pad shell:p-content-gap'
+              )}
+            >
+              {paper && photoList}
               <div
-                ref={choiceSectionRef}
-                tabIndex={-1}
-                className="border-line-line1 p-card-pad flex scroll-mt-6 flex-col gap-3 border-t outline-none"
-              >
-                <p className="font-body1-heading text-text-main">
-                  답을 직접 선택해 주세요
-                </p>
-                {answerPicker}
-                {submitError && (
-                  <p className="text-system-warning font-body2-heading">
-                    {submitError}
-                  </p>
+                data-testid="solve-edit-body"
+                data-lay={orientation}
+                className={cn(
+                  'gap-content-gap relative grid min-w-0 grid-cols-1',
+                  // 시험지형(시안 solve.html:96~98 .paper): 흰 종이 한 장, 가운데 세로선, 필기는 종이 전체 위에 덮인다
+                  paper &&
+                    'max-w-page-max shell:grid-cols-2 mx-auto min-h-240 gap-0 bg-white shadow-lg',
+                  // 문제 크게·반반·풀이 크게는 1024 이상 좌우 배치일 때 비율을 바꾼다. 위아래 배치는 한 줄
+                  'shell:data-[lay=row]:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
+                  'shell:data-[lay=row]:group-data-[view=split]/shell:grid-cols-2',
+                  'shell:data-[lay=row]:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]'
                 )}
+              >
+                <section
+                  aria-label="문제"
+                  data-testid="solve-problem"
+                  className={cn(
+                    'min-w-0 overflow-hidden',
+                    paper
+                      ? 'shell:border-gray-12 shell:border-r-2'
+                      : 'border-line-line1 rounded-card border bg-white'
+                  )}
+                >
+                  <div className={cn(paper && 'relative z-20')}>
+                    <div className="p-card-pad gap-content-gap flex flex-col">
+                      <p className="text-gray-8 font-body2-normal flex min-w-0 items-center gap-2">
+                        <span>{challenge.subject}</span>
+                        <span>›</span>
+                        <span className="text-text-main truncate font-semibold">
+                          {challenge.topic}
+                        </span>
+                      </p>
+                      {statBadges.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {statBadges.map((badge) => (
+                            <span
+                              key={badge.key}
+                              data-testid={`challenge-stat-badge-${badge.key}`}
+                              className={cn(
+                                'rounded-pill font-caption-heading px-2.5 py-1',
+                                badge.className
+                              )}
+                            >
+                              {badge.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <p className="text-text-main font-body1-normal leading-relaxed whitespace-pre-line">
+                        {challenge.questionText}
+                      </p>
+                      {challenge.questionImageUrl && (
+                        <QuestionImage
+                          src={challenge.questionImageUrl}
+                          alt={`${challenge.topic} 문제 이미지`}
+                        />
+                      )}
+                    </div>
+                    <div
+                      ref={choiceSectionRef}
+                      tabIndex={-1}
+                      className="border-line-line1 p-card-pad flex scroll-mt-6 flex-col gap-3 border-t outline-none"
+                    >
+                      <p className="font-body1-heading text-text-main">
+                        답을 직접 선택해 주세요
+                      </p>
+                      {answerPicker}
+                      {submitError && (
+                        <p className="text-system-warning font-body2-heading">
+                          {submitError}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </section>
+                <section
+                  aria-label="풀이 칸"
+                  data-testid="solve-pad"
+                  className={cn(
+                    'gap-content-gap flex min-w-0 flex-col',
+                    // 시험지형: 풀이 칸이 문제 종이 전체 위에 덮인다(문제·보기 머리는 z-20 으로 위에 떠서 눌러진다)
+                    paper &&
+                      'absolute inset-0 z-10 [&_[data-drawing-surface]]:border-transparent [&_[data-drawing-surface]]:bg-transparent'
+                  )}
+                >
+                  {!paper && photoList}
+                  <SolutionDrawingPad
+                    controls={controls}
+                    onStrokesChange={onStrokesChange}
+                    persistKey={`open-challenge-solve:${challengeId}`}
+                    height={paper ? 960 : 520}
+                  />
+                </section>
               </div>
             </div>
-          </section>
-          <section
-            aria-label="풀이 칸"
-            data-testid="solve-pad"
-            className={cn(
-              'gap-content-gap flex min-w-0 flex-col',
-              // 시험지형: 풀이 칸이 문제 종이 위에 덮인다(문제·보기는 눌러지고, 필기는 그 아래 빈 종이에)
-              'group-data-[view=paper]/shell:absolute group-data-[view=paper]/shell:inset-x-0 group-data-[view=paper]/shell:top-[var(--paper-head)] group-data-[view=paper]/shell:z-10 group-data-[view=paper]/shell:px-3',
-              'group-data-[view=paper]/shell:[&_[data-drawing-surface]]:border-transparent group-data-[view=paper]/shell:[&_[data-drawing-surface]]:bg-transparent'
-            )}
-          >
-            {photos.length > 0 && (
-              <ul
-                data-testid="solve-photo-list"
-                className="gap-inline-gap flex flex-col"
-              >
-                {photos.map((item) => (
-                  <li
-                    key={item.key}
-                    data-testid="solve-photo-preview"
-                    data-status={item.status}
-                    className="border-line-line1 rounded-card gap-content-gap flex items-center border bg-white p-2"
-                  >
-                    {/* 미리보기는 브라우저가 만든 임시 주소라 next/image 최적화 대상이 아니다 */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.url}
-                      alt="올린 종이 풀이 사진"
-                      className="rounded-control-compact max-h-40 object-contain"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="font-body2-normal text-gray-9 block truncate">
-                        {item.name}
-                      </span>
-                      <span
-                        role="status"
-                        className={cn(
-                          'font-caption-normal block',
-                          item.status === 'failed'
-                            ? 'text-system-warning'
-                            : 'text-gray-9'
-                        )}
-                      >
-                        {item.status === 'uploading' && '올리는 중이에요'}
-                        {item.status === 'done' &&
-                          '올렸어요 · 제출하면 풀이노트에 같이 남아요'}
-                        {item.status === 'failed' &&
-                          '사진을 올리지 못했어요. 다시 시도하거나 지워 주세요'}
-                      </span>
-                    </span>
-                    {item.status === 'failed' && (
-                      <Button
-                        type="button"
-                        variant="outlined"
-                        data-testid="solve-photo-retry"
-                        onClick={() => startUpload(item.key, item.file)}
-                      >
-                        <RefreshCw size={16} />
-                        다시 시도
-                      </Button>
-                    )}
-                    <Button
-                      variant="unstyled"
-                      type="button"
-                      aria-label="올린 사진 지우기"
-                      onClick={() => removePhoto(item.key)}
-                      className="text-gray-9 min-h-touch-min min-w-touch-min flex items-center justify-center"
-                    >
-                      <X size={18} />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <SolutionDrawingPad
-              controls={controls}
-              onStrokesChange={onStrokesChange}
-              persistKey={`open-challenge-solve:${challengeId}`}
-              height={520}
-            />
-            <p className="border-orange-3 bg-orange-1 text-text-main font-body2-normal rounded-xl border px-4 py-3 leading-relaxed">
-              이 손풀이는 이 문제를 푼 사람들에게 내 이름과 함께 보여요. 맞든
-              틀리든 올라가고, 언제든 내릴 수 있어요. 내리면 30일 뒤 이미지가
-              완전히 삭제돼요.
-            </p>
-          </section>
-        </div>
+          );
+        }}
       </EditShell>
     </div>
   );

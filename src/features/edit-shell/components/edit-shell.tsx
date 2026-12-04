@@ -61,6 +61,8 @@ export const EditShell = ({
   bottomBar,
   titleSlot,
   statusSlot,
+  defaultView = 'split',
+  showLogo = true,
 }: {
   /** 함수로 주면 지금 보기(view)를 받아 그린다(시험지형 덮어쓰기 등). */
   children: ReactNode | ((view: EditViewMode) => ReactNode);
@@ -82,11 +84,16 @@ export const EditShell = ({
   titleSlot?: ReactNode;
   /** 보기 전환 오른쪽(타이머·상태). 시안 머리 줄. */
   statusSlot?: ReactNode;
+  /** 저장된 보기가 없을 때 처음 보기. 풀이 화면은 시안 solve.html:521 처럼 시험지형. */
+  defaultView?: EditViewMode;
+  /** 머리 줄 왼쪽 오독공 글자. 사이드 메뉴가 이미 있는 화면은 끈다(시안 머리에는 없다). */
+  showLogo?: boolean;
 }) => {
   const [view, setView] = useState<EditViewMode>(() => {
-    if (typeof window === 'undefined') return 'split';
+    if (typeof window === 'undefined') return defaultView;
     return (
-      (localStorage.getItem('odk.solve.view') as EditViewMode | null) ?? 'split'
+      (localStorage.getItem('odk.solve.view') as EditViewMode | null) ??
+      defaultView
     );
   });
   const [dock, dispatch] = useReducer(dockReducer, undefined, () => {
@@ -207,14 +214,16 @@ export const EditShell = ({
         data-testid="edit-shell-root"
       >
         <div className="gap-content-gap flex flex-wrap items-center">
-          <Link
-            href="/"
-            aria-label="오독공 홈"
-            data-testid="edit-shell-logo"
-            className="font-headline2-heading text-text-main min-h-touch-min inline-flex items-center"
-          >
-            오<span className="text-orange-9">독</span>공
-          </Link>
+          {showLogo && (
+            <Link
+              href="/"
+              aria-label="오독공 홈"
+              data-testid="edit-shell-logo"
+              className="font-headline2-heading text-text-main min-h-touch-min inline-flex items-center"
+            >
+              오<span className="text-orange-9">독</span>공
+            </Link>
+          )}
           {titleSlot}
           <div data-testid="edit-view-switch">
             <ViewModeSwitch
@@ -368,7 +377,7 @@ export const EditShell = ({
           )}
         </div>
         <nav
-          className="border-line-line1 rounded-card p-content-gap gap-inline-gap bottom-tabbar-height sticky flex flex-wrap items-center border bg-white"
+          className="border-line-line1 rounded-card p-content-gap gap-inline-gap bottom-odok-tabbar-height shell:bottom-0 sticky z-30 flex flex-wrap items-center border bg-white"
           aria-label="편집 도구"
           data-testid="edit-bottom-bar"
         >
