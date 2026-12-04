@@ -43,6 +43,19 @@ const levelResultSchema = z.object({
       ),
       styleComment: z.string(),
       disclaimer: z.string(),
+      habits: z
+        .array(
+          z.object({
+            key: z.enum(['concept', 'finish', 'condition', 'note']),
+            grade: z.string(),
+            comment: z.string(),
+          })
+        )
+        .nullish(),
+      expectedGrade: z.number().int().min(1).max(9).nullish(),
+      targetGrade: z.number().int().min(1).max(9).nullish(),
+      confidence: z.number().int().min(0).max(100).nullish(),
+      handwritingImageUrl: z.string().nullish(),
     })
     .nullable(),
 });

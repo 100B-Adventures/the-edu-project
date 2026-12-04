@@ -157,13 +157,32 @@ describe('MVP-H S5/S6 레벨 테스트 API 계약', () => {
           ],
           styleComment: '식을 먼저 적었어요.',
           disclaimer: 'AI 보조 분석이에요.',
+          habits: [
+            {
+              key: 'concept',
+              grade: 'A-',
+              comment: '개념을 식으로 설명했어요.',
+            },
+          ],
+          expectedGrade: 3,
+          targetGrade: 2,
+          confidence: 82,
+          handwritingImageUrl: 'https://media.example/solution.png',
         },
       },
     });
 
     await expect(slice3Repository.submitLevel(41)).resolves.toMatchObject({
       status: 'DONE',
-      report: { totalScore: 20, styleComment: '식을 먼저 적었어요.' },
+      report: {
+        totalScore: 20,
+        styleComment: '식을 먼저 적었어요.',
+        habits: [{ key: 'concept', grade: 'A-' }],
+        expectedGrade: 3,
+        targetGrade: 2,
+        confidence: 82,
+        handwritingImageUrl: 'https://media.example/solution.png',
+      },
     });
   });
 
