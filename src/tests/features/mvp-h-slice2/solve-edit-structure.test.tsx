@@ -522,7 +522,9 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
 
     const rail = screen.getByTestId('edit-rrail');
     expect(rail.className).toContain('max-shell:fixed');
+    expect(rail.className).toContain('max-shell:top-auto');
     expect(rail.className).toContain('max-shell:right-0');
+    expect(rail.className).toContain('max-shell:bottom-33');
 
     expect(screen.getByTestId('choice-list').className).toContain(
       'grid-cols-5'
