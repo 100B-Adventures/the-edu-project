@@ -13,14 +13,14 @@ import {
 
 type UpcomingHomeworkProps = {
   studyRoomId: number;
-  status: Exclude<UpcomingHomeworkStatus, 'empty'>;
+  status: UpcomingHomeworkStatus;
   items: readonly UpcomingHomeworkItem[];
   onRetry: () => void;
 };
 
 /**
  * 교무실 오른쪽 "다가오는 과제" 칸(시안 t-room.html:89 `.rside .card` + `.tl` 세로 줄).
- * 가까운 마감 3건을 세로 줄 위 점으로 잇고, 첫 줄(가장 가까운 것)만 주황 점. 0건이면 이 칸을 그리지 않는다(부모가 판단).
+ * 가까운 마감 3건을 세로 줄 위 점으로 잇고, 첫 줄(가장 가까운 것)만 주황 점. 0건이면 빈 상태 문구를 남긴다.
  */
 /** 이동이 느릴 때 눌렸음을 바로 보인다(누르면 아무 일 없는 것처럼 보이는 것을 막는다). */
 const LinkPending = () => {
@@ -65,6 +65,14 @@ export const UpcomingHomework = ({
           다시 불러오기
         </Button>
       </div>
+    )}
+    {status === 'empty' && (
+      <p
+        data-testid="upcoming-homework-empty"
+        className="font-body2-normal text-gray-9"
+      >
+        다가오는 과제가 없어요
+      </p>
     )}
     {status === 'ready' && (
       <ol className="border-line-line1 ml-1 flex flex-col border-l-2">

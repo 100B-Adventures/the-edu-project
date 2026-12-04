@@ -47,6 +47,7 @@ export interface QnADetailResponse {
 export interface QnAMessage {
   id: number;
   content: string;
+  resolvedContent?: { content: string };
   authorType: Role;
   authorName: string;
   authorProfileImageUrl: string | null;
