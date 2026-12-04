@@ -26,6 +26,7 @@ beforeAll(() => {
 
     return {
       ...actual,
+      usePathname: vi.fn(() => '/dashboard/student'),
       useSearchParams: vi.fn(() => ({
         get: vi.fn(() => null),
       })),

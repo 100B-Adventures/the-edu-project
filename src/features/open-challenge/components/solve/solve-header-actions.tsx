@@ -1,0 +1,193 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+import { ChallengeShareButton } from '@/features/social';
+import { Button } from '@/shared/components/ui';
+import { cn } from '@/shared/lib';
+import {
+  Maximize2,
+  Minimize2,
+  MoreHorizontal,
+  PanelLeft,
+  PanelTop,
+  Timer,
+} from 'lucide-react';
+
+export type SolveOrientation = 'row' | 'col';
+
+type SolveHeaderActionsProps = {
+  challengeId: number;
+  orientation: SolveOrientation;
+  onOrientationChange: (next: SolveOrientation) => void;
+  pointBalance?: number;
+};
+
+const formatElapsed = (seconds: number) =>
+  `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+
+/** 풀이를 시작한 뒤 흐른 시간. 화면이 열려 있는 동안 계속 간다. */
+const SolveTimer = () => {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setSeconds((value) => value + 1), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <span
+      data-testid="solve-timer"
+      className="font-headline2-heading text-orange-10 numeric-tabular max-shell:col-start-1 max-shell:row-start-2 shell:order-4 inline-flex items-center gap-1 whitespace-nowrap"
+    >
+      <Timer size={18} />
+      {formatElapsed(seconds)}
+    </span>
+  );
+};
+
+/** 머리 줄 전체 화면 버튼. 브라우저가 지원하지 않으면 숨기지 않고 비활성으로 둔다. */
+const FullscreenButton = () => {
+  const [active, setActive] = useState(false);
+  const [supported, setSupported] = useState(true);
+  useEffect(() => {
+    setSupported(Boolean(document.fullscreenEnabled));
+    const sync = () => setActive(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  const toggle = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.();
+  };
+  return (
+    <Button
+      variant="unstyled"
+      type="button"
+      data-testid="solve-fullscreen"
+      aria-label={active ? '전체 화면 닫기' : '전체 화면'}
+      aria-pressed={active}
+      disabled={!supported}
+      onClick={toggle}
+      className={cn(
+        'border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border disabled:opacity-40',
+        active ? 'bg-gray-12 text-white' : 'text-gray-9 bg-white'
+      )}
+    >
+      {active ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+    </Button>
+  );
+};
+
+/** 문제·풀이 배치 전환(좌우 / 위아래). 시안 머리의 두 칸 토글. */
+const LayoutToggle = ({
+  value,
+  onChange,
+}: {
+  value: SolveOrientation;
+  onChange: (next: SolveOrientation) => void;
+}) => (
+  <div
+    role="group"
+    aria-label="보기 전환"
+    data-testid="solve-layout-toggle"
+    className="bg-gray-1 rounded-control-compact flex p-0.5"
+  >
+    {(
+      [
+        [
+          'row',
+          '좌우로 나눠 보기',
+          <PanelLeft
+            key="r"
+            size={18}
+          />,
+        ],
+        [
+          'col',
+          '위아래로 나눠 보기',
+          <PanelTop
+            key="c"
+            size={18}
+          />,
+        ],
+      ] as const
+    ).map(([id, label, icon]) => (
+      <Button
+        variant="unstyled"
+        key={id}
+        type="button"
+        aria-label={label}
+        aria-pressed={value === id}
+        onClick={() => onChange(id)}
+        className={cn(
+          'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center',
+          value === id ? 'text-orange-11 bg-white shadow-sm' : 'text-gray-9'
+        )}
+      >
+        {icon}
+      </Button>
+    ))}
+  </div>
+);
+
+/**
+ * 390 머리 줄은 타이머·보기 네 칸만 바로 보이고, 분할·전체 화면·도전장은 더보기에 둔다.
+ * 1024 이상에서는 wrapper가 display:contents가 되어 기존 머리 순서를 그대로 유지한다.
+ */
+export const SolveHeaderActions = ({
+  challengeId,
+  orientation,
+  onOrientationChange,
+  pointBalance,
+}: SolveHeaderActionsProps) => {
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  return (
+    <>
+      <div className="max-shell:col-start-3 max-shell:row-start-2 max-shell:relative shell:contents">
+        <Button
+          variant="unstyled"
+          type="button"
+          data-testid="solve-more-actions"
+          aria-label="풀이 화면 더보기"
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen((open) => !open)}
+          className="border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min text-gray-9 shell:hidden flex items-center justify-center border bg-white"
+        >
+          <MoreHorizontal size={20} />
+        </Button>
+        <div
+          className={cn(
+            'border-line-line1 rounded-card gap-inline-gap shell:contents absolute top-full right-0 z-40 mt-2 flex flex-col items-stretch border bg-white p-2 shadow-lg',
+            !moreOpen && 'max-shell:hidden'
+          )}
+        >
+          <div className="shell:order-2">
+            <LayoutToggle
+              value={orientation}
+              onChange={onOrientationChange}
+            />
+          </div>
+          <div className="shell:order-5">
+            <FullscreenButton />
+          </div>
+          <div className="shell:order-6">
+            <ChallengeShareButton
+              challengeId={challengeId}
+              variant="outlined"
+              size="small"
+            />
+          </div>
+        </div>
+      </div>
+      <span
+        data-testid="solve-points"
+        className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading max-shell:col-start-3 max-shell:row-start-1 shell:order-3 px-3 py-1.5 whitespace-nowrap"
+      >
+        {pointBalance != null
+          ? `${pointBalance.toLocaleString('ko-KR')} 포인트`
+          : '– 포인트'}
+      </span>
+      <SolveTimer />
+    </>
+  );
+};

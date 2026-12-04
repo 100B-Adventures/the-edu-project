@@ -11,6 +11,12 @@ export const ChoiceList = ({
   selected,
   onSelect,
 }: ChoiceListProps) => {
+  const mobileColsClass =
+    choices.length >= 5
+      ? 'grid-cols-5'
+      : choices.length === 3
+        ? 'grid-cols-3'
+        : 'grid-cols-4';
   const desktopColsClass =
     choices.length >= 5
       ? 'md:grid-cols-5'
@@ -19,7 +25,10 @@ export const ChoiceList = ({
         : 'md:grid-cols-4';
 
   return (
-    <div className={cn('grid grid-cols-1 gap-3', desktopColsClass)}>
+    <div
+      data-testid="choice-list"
+      className={cn('grid gap-2 md:gap-3', mobileColsClass, desktopColsClass)}
+    >
       {choices.map((choice, idx) => {
         const isSelected = selected === choice;
         return (
@@ -29,7 +38,7 @@ export const ChoiceList = ({
             data-testid={`choice-option-${idx}`}
             onClick={() => onSelect(choice)}
             className={cn(
-              'flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 px-3 py-4 text-sm font-medium transition-colors md:flex-col md:py-5',
+              'rounded-control-compact min-h-touch-min flex cursor-pointer items-center justify-center gap-1 border px-1 py-1 text-sm font-medium transition-colors md:flex-col md:gap-2 md:rounded-xl md:border-2 md:px-3 md:py-5',
               isSelected
                 ? 'border-orange-7 bg-orange-1 text-orange-8'
                 : 'border-line-line1 text-text-main hover:border-line-line2 hover:bg-gray-1 bg-white'
@@ -37,13 +46,15 @@ export const ChoiceList = ({
           >
             <span
               className={cn(
-                'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold',
                 isSelected ? 'bg-orange-7 text-white' : 'bg-gray-1 text-gray-8'
               )}
             >
               {idx + 1}
             </span>
-            {choice !== String(idx + 1) && <span>{choice}</span>}
+            {choice !== String(idx + 1) && (
+              <span className="max-shell:sr-only">{choice}</span>
+            )}
           </button>
         );
       })}
