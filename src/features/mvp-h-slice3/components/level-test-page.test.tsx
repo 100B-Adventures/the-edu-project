@@ -2,6 +2,7 @@ import { renderWithProviders } from '@/tests/utils';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { LevelResultReport } from './level-result-report';
 import { LevelTestPage } from './level-test-page';
 
 const mocks = vi.hoisted(() => ({
@@ -339,6 +340,32 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
         ],
         styleComment: '식을 먼저 적고 계산을 이어 가는 습관이 보여요.',
         disclaimer: 'AI 보조 분석이며 선생님 확인 전 참고 자료예요.',
+        habits: [
+          {
+            key: 'concept',
+            grade: 'A-',
+            comment: '개념을 식으로 설명했어요.',
+          },
+          {
+            key: 'finish',
+            grade: 'B',
+            comment: '풀이를 마지막 단계까지 이어 갔어요.',
+          },
+          {
+            key: 'condition',
+            grade: 'C+',
+            comment: '조건 하나를 다시 확인하면 좋아요.',
+          },
+          {
+            key: 'note',
+            grade: 'C',
+            comment: '계산 줄을 나누어 적어 보세요.',
+          },
+        ],
+        expectedGrade: 3,
+        targetGrade: 2,
+        confidence: 82,
+        handwritingImageUrl: 'https://media.example/solution.png',
       },
     });
     renderWithProviders(<LevelTestPage />);
@@ -362,12 +389,15 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     expect(screen.getByText('AI 평가 결과 · 오독공 58일')).toBeVisible();
     expect(
       screen.getByRole('heading', {
-        name: 'AI 평가가 끝났어요, 선생님과 다음 목표를 정해요',
+        name: '지금은 3등급, 58일 뒤 2등급을 노려요',
       })
     ).toBeVisible();
     expect(screen.getByText('지금 예상 등급')).toBeVisible();
     expect(screen.getByText('58일 목표')).toBeVisible();
     expect(screen.getByText('AI 신뢰도')).toBeVisible();
+    expect(screen.getByText('3등급')).toBeVisible();
+    expect(screen.getByText('2등급')).toBeVisible();
+    expect(screen.getByText('82%')).toBeVisible();
     expect(screen.getByText('4가지 풀이 습관 진단')).toBeVisible();
     const habitCards = screen.getAllByTestId('level-result-habit-card');
     expect(habitCards).toHaveLength(4);
@@ -376,23 +406,52 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
         (card) => within(card).getByRole('heading', { level: 3 }).textContent
       )
     ).toEqual(['개념 설명', '풀이 끝까지', '조건해석', '노트 습관']);
+    expect(
+      habitCards.map(
+        (card) => within(card).getByText(/^(A-|B|C\+|C)$/).textContent
+      )
+    ).toEqual(['A-', 'B', 'C+', 'C']);
     expect(screen.getByTestId('level-result-radar')).toBeVisible();
+    expect(screen.getByTestId('level-result-radar-values')).toBeVisible();
     expect(screen.getByText('AI가 본 내 풀이')).toBeVisible();
     expect(document.body.textContent).not.toContain('API');
     expect(screen.queryByText('미제공')).not.toBeInTheDocument();
-    expect(screen.getAllByText('\u2014')).toHaveLength(7);
-    expect(screen.getAllByText('선생님 확인 뒤 알려 드려요')).toHaveLength(4);
+    expect(screen.queryByText('\u2014')).not.toBeInTheDocument();
     expect(
-      screen.getByText('올린 필기를 선생님이 보고 있어요')
-    ).toBeVisible();
-    expect(screen.getByText('확률 풀이를 다시 확인해요.')).toBeVisible();
+      screen.queryByText('선생님 확인 뒤 알려 드려요')
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('개념을 식으로 설명했어요.')).toBeVisible();
     expect(
       screen.getByText('식을 먼저 적고 계산을 이어 가는 습관이 보여요.')
     ).toBeVisible();
-    expect(screen.getByTestId('level-result-handwriting-empty')).toBeVisible();
+    expect(
+      screen.getByTestId('level-result-handwriting-image')
+    ).toHaveAttribute('src', 'https://media.example/solution.png');
     expect(
       screen.getByText('AI 보조 분석이며 선생님 확인 전 참고 자료예요.')
     ).toBeVisible();
+  });
+
+  test('T-LT-REPORT-EMPTY 구조화 채점 필드가 없으면 가짜 값 없이 기존 빈 상태를 유지한다', () => {
+    renderWithProviders(
+      <LevelResultReport
+        hasHandwriting={false}
+        report={{
+          totalScore: 20,
+          gauge: [],
+          sections: [],
+          styleComment: '풀이를 확인하고 있어요.',
+          disclaimer: '선생님 확인 전 참고 결과예요.',
+        }}
+      />
+    );
+
+    expect(screen.getAllByText('\u2014')).toHaveLength(7);
+    expect(screen.getAllByText('선생님 확인 뒤 알려 드려요')).toHaveLength(4);
+    expect(
+      screen.queryByTestId('level-result-radar-values')
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('level-result-handwriting-empty')).toBeVisible();
   });
 
   test('T-LT-REPORT-MISSING DONE인데 report가 없으면 가짜 점수 대신 안전 상태를 보인다', async () => {
