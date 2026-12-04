@@ -159,7 +159,7 @@ export const DayRow = ({
   const day = formatDay(note.taughtAt);
   return (
     <li
-      className="border-line-line1 py-section-gap grid gap-3 border-b xl:grid-cols-[96px_1fr]"
+      className="border-line-line1 py-section-gap grid gap-3 border-b lg:grid-cols-[72px_minmax(0,1fr)]"
       data-testid="lesson-day"
     >
       <div>
@@ -251,7 +251,13 @@ export const DayRow = ({
  * 학생 전환 칩(시안 t-lesson.html:172,241,250, FDD LS11). 누르면 화면을 옮기지 않고 주소의 ?studentId= 만 바뀐다.
  * 선택된 칩은 aria-current 로 표시한다. 선택 값이 없으면 첫 학생이 선택된 것으로 본다.
  */
-export const StudentTabs = ({ noteId }: { noteId: number }) => {
+export const StudentTabs = ({
+  noteId,
+  showHeading = false,
+}: {
+  noteId: number;
+  showHeading?: boolean;
+}) => {
   const detail = useGetTeacherNoteDetail(noteId);
   const router = useRouter();
   const pathname = usePathname();
@@ -269,32 +275,42 @@ export const StudentTabs = ({ noteId }: { noteId: number }) => {
     next.set('studentId', String(studentId));
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   };
+  const selectedStudent = students.find(
+    (student) => student.studentId === selectedId
+  );
   return (
-    <nav
-      aria-label="학생"
-      className="flex flex-wrap gap-2"
-      data-testid="lesson-student-tabs"
-    >
-      {students.map((student) => {
-        const on = student.studentId === selectedId;
-        return (
-          <Button
-            variant="unstyled"
-            key={student.studentId}
-            type="button"
-            aria-pressed={on}
-            aria-current={on ? 'true' : undefined}
-            onClick={() => select(student.studentId)}
-            className={
-              on
-                ? 'border-orange-9 rounded-pill font-body2-heading text-text-main min-h-touch-min inline-flex items-center border-2 bg-white px-4'
-                : 'border-line-line2 rounded-pill font-body2-heading text-text-main min-h-touch-min inline-flex items-center border bg-white px-4'
-            }
-          >
-            {student.studentName}
-          </Button>
-        );
-      })}
-    </nav>
+    <div className="gap-content-gap flex min-w-0 flex-col">
+      {showHeading && (
+        <h1 className="font-headline1-heading text-text-main text-break-safe">
+          {selectedStudent?.studentName ?? '학생'} · 1:1 수업노트
+        </h1>
+      )}
+      <nav
+        aria-label="학생"
+        className="flex flex-wrap gap-2"
+        data-testid="lesson-student-tabs"
+      >
+        {students.map((student) => {
+          const on = student.studentId === selectedId;
+          return (
+            <Button
+              variant="unstyled"
+              key={student.studentId}
+              type="button"
+              aria-pressed={on}
+              aria-current={on ? 'true' : undefined}
+              onClick={() => select(student.studentId)}
+              className={
+                on
+                  ? 'border-orange-9 rounded-pill font-body2-heading text-text-main min-h-touch-min inline-flex items-center border-2 bg-white px-4'
+                  : 'border-line-line2 rounded-pill font-body2-heading text-text-main min-h-touch-min inline-flex items-center border bg-white px-4'
+              }
+            >
+              {student.studentName}
+            </Button>
+          );
+        })}
+      </nav>
+    </div>
   );
 };

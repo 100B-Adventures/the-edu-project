@@ -148,11 +148,20 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
   };
 
   return (
-    <div className="gap-section-gap flex flex-col">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-headline1-heading text-text-main mr-auto">
-          1:1 수업
-        </h1>
+    <div className="gap-section-gap mx-auto flex w-full max-w-screen-xl flex-col">
+      <div className="gap-content-gap flex flex-wrap items-start">
+        <div className="mr-auto min-w-0">
+          {firstNoteId !== undefined ? (
+            <StudentTabs
+              noteId={firstNoteId}
+              showHeading
+            />
+          ) : (
+            <h1 className="font-headline1-heading text-text-main">
+              1:1 수업노트
+            </h1>
+          )}
+        </div>
         <Button
           variant="outlined"
           className="gap-2"
@@ -211,8 +220,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
           )}
         </div>
       )}
-      {firstNoteId !== undefined && <StudentTabs noteId={firstNoteId} />}
-      <div className="gap-section-gap grid 2xl:grid-cols-[1fr_320px]">
+      <div className="gap-section-gap grid lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
         <section
           aria-label="수업노트"
           data-testid="lesson-notes"
@@ -239,7 +247,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
             </ul>
           )}
         </section>
-        <aside className="gap-section-gap flex flex-col">
+        <aside className="gap-section-gap flex min-w-0 flex-col">
           {attachNoteId !== null && (
             <section
               aria-label="같이 푼 문제 넣기"

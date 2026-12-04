@@ -92,6 +92,8 @@ const RoomRenameDialog = ({
 
 // 시안 v23 `.filters`(HTML:427-433): 정렬 칩 2개(손볼것순/최근접속순) + 검색.
 type RoomSortKey = 'TODO' | 'RECENT';
+type RoomViewMode = 'LIST' | 'CARD';
+type StudentFilter = 'ALL' | 'PROGRAM' | 'ONE' | 'FREE';
 
 const KOREAN_ROOM_COUNT: Record<number, string> = {
   1: '한',
@@ -111,6 +113,10 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
     refetch,
   } = useTeacherDashboardStudyRoomListQuery();
   const [sortKey, setSortKey] = useState<RoomSortKey>('TODO');
+  const [viewMode, setViewMode] = useState<RoomViewMode>(() =>
+    isMvpHShellEnabled() ? 'LIST' : 'CARD'
+  );
+  const [studentFilter, setStudentFilter] = useState<StudentFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const rooms = [...studyRooms].sort((a, b) => {
     // "최근 접속 순"은 학생 마지막 접속 데이터가 아직 없어(⛔ 데이터 없음, 항목20과 동일
@@ -118,13 +124,19 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
     if (sortKey === 'RECENT') return b.todoCount - a.todoCount;
     return b.todoCount - a.todoCount;
   });
+  const filteredRooms = rooms.filter((room) => {
+    if (studentFilter === 'PROGRAM') return /오독공/.test(room.name);
+    if (studentFilter === 'ONE') return Boolean(room.studentName);
+    if (studentFilter === 'FREE') return !room.studentName;
+    return true;
+  });
   const searchedRooms = searchQuery.trim()
-    ? rooms.filter((room) =>
+    ? filteredRooms.filter((room) =>
         `${room.studentName ?? ''} ${room.name}`
           .toLowerCase()
           .includes(searchQuery.trim().toLowerCase())
       )
-    : rooms;
+    : filteredRooms;
   const activeRooms = searchedRooms.filter(
     (room) => room.enrollmentStatus !== 'CLOSED'
   );
@@ -156,7 +168,9 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
     <div className="bg-system-background min-h-screen w-full">
       <PageLayout className="gap-block-gap flex flex-col">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-gray-12 font-headline2-heading">내 수업</h2>
+          <h2 className="text-gray-12 font-headline2-heading">
+            {isMvpHShellEnabled() ? '학생 현황' : '내 수업'}
+          </h2>
           {/* 시안 v23 `.titlerow .mini`(HTML:442-443): 빈 상태에선 "0건" 문구를 숨긴다. */}
           {rooms.length > 0 && (
             <span
@@ -179,6 +193,50 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
             </Link>
           )}
         </div>
+        {rooms.length > 0 && isMvpHShellEnabled() && (
+          <div
+            className="border-gray-3 flex flex-wrap items-center border-b"
+            aria-label="학생 유형"
+          >
+            {(
+              [
+                ['ALL', '전체', rooms.length],
+                [
+                  'PROGRAM',
+                  '오독공 3기',
+                  rooms.filter((room) => /오독공/.test(room.name)).length,
+                ],
+                [
+                  'ONE',
+                  '1:1',
+                  rooms.filter((room) => Boolean(room.studentName)).length,
+                ],
+                [
+                  'FREE',
+                  '무료',
+                  rooms.filter((room) => !room.studentName).length,
+                ],
+              ] as const
+            ).map(([value, label, count]) => (
+              <UnstyledButton
+                key={value}
+                variant="unstyled"
+                size="none"
+                type="button"
+                aria-pressed={studentFilter === value}
+                onClick={() => setStudentFilter(value)}
+                className={cn(
+                  'min-h-touch-min px-button-compact-x border-b-2 text-sm font-bold',
+                  studentFilter === value
+                    ? 'border-orange-9 text-gray-12'
+                    : 'text-gray-9 border-transparent'
+                )}
+              >
+                {label} {count}
+              </UnstyledButton>
+            ))}
+          </div>
+        )}
         {rooms.length > 0 && (
           <div
             className="gap-row-gap flex flex-wrap items-center"
@@ -222,6 +280,36 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
               className="border-gray-3 min-h-control-sm rounded-button min-w-45 flex-1 border px-3 text-xs"
               data-testid="teacher-rooms-search"
             />
+            {isMvpHShellEnabled() && (
+              <div
+                className="border-gray-3 rounded-button ml-auto flex border bg-white p-1"
+                aria-label="학생 현황 보기 방식"
+              >
+                {(
+                  [
+                    ['LIST', '목록'],
+                    ['CARD', '카드'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <UnstyledButton
+                    key={value}
+                    variant="unstyled"
+                    size="none"
+                    type="button"
+                    aria-pressed={viewMode === value}
+                    onClick={() => setViewMode(value)}
+                    className={cn(
+                      'min-h-control-sm rounded-button px-button-compact-x text-xs font-bold',
+                      viewMode === value
+                        ? 'bg-gray-12 text-white'
+                        : 'text-gray-9'
+                    )}
+                  >
+                    {label}
+                  </UnstyledButton>
+                ))}
+              </div>
+            )}
           </div>
         )}
         {isPending ? (
@@ -306,161 +394,285 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
           </section>
         ) : (
           <>
-            <div
-              className="gap-grid-gap grid md:grid-cols-2"
-              data-testid="teacher-rooms-list"
-            >
-              {activeRooms.map((room) => (
-                <article
-                  key={`${room.id}-${room.studentName ?? 'empty'}`}
-                  className="border-gray-3 p-card-pad rounded-card relative flex min-w-0 flex-col border bg-white"
-                  data-testid={`teacher-room-card-${room.id}`}
+            {viewMode === 'LIST' ? (
+              <div className="gap-grid-gap grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                <section
+                  aria-label="내가 할 일"
+                  className="min-w-0"
+                  data-testid="teacher-todo-list"
                 >
-                  <div className="flex items-start gap-2">
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-gray-12 text-three-lines text-base font-extrabold">
-                        {/* 셸: 학생 현황에서 학생을 고르면 학생 상세로 간다(시안 t.thome next, S12). */}
-                        {isMvpHShellEnabled() && room.studentId ? (
+                  <h3 className="text-gray-12 font-body1-heading mb-3 flex items-center gap-2">
+                    내가 할 일
+                    <b className="text-orange-9 tabular-nums">
+                      {activeRooms.filter((room) => room.todoCount > 0).length}
+                    </b>
+                  </h3>
+                  <ul className="border-gray-3 rounded-card divide-gray-3 divide-y border bg-white">
+                    {activeRooms
+                      .filter((room) => room.todoCount > 0)
+                      .slice(0, 4)
+                      .map((room, index) => (
+                        <li
+                          key={`todo-${room.id}-${room.studentId ?? 'empty'}-${index}`}
+                        >
                           <Link
-                            href={PRIVATE.DASHBOARD.TEACHER_STUDENT(
-                              room.studentId
-                            )}
-                            className="hover:text-orange-11 min-h-touch-min inline-flex items-center"
-                            data-testid={`teacher-room-student-link-${room.id}`}
+                            href={PRIVATE.ROOM.MANAGE(room.id)}
+                            className="hover:bg-gray-1 min-h-row-min gap-content-gap flex items-center px-4 py-3"
                           >
-                            {room.studentName ?? room.name}
+                            <span className="bg-orange-2 text-orange-11 font-label-heading rounded-pill min-h-touch-min min-w-touch-min grid place-items-center">
+                              {(room.studentName ?? room.name).slice(0, 1)}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <b className="text-gray-12 text-sm">
+                                {room.studentName ?? room.name}
+                              </b>
+                              <small className="text-gray-9 text-single-line block">
+                                {room.todoBreakdown.commentNeeded > 0
+                                  ? '피드백 남기기'
+                                  : room.todoBreakdown.todoApproval > 0
+                                    ? '할 일 승인'
+                                    : '학습 기록 확인'}
+                              </small>
+                            </span>
+                            <b className="text-orange-9 tabular-nums">
+                              {room.todoCount}
+                            </b>
+                            <span aria-hidden="true">›</span>
                           </Link>
-                        ) : (
-                          (room.studentName ?? room.name)
-                        )}
-                      </h3>
-                      {/*
+                        </li>
+                      ))}
+                    {activeRooms.every((room) => room.todoCount === 0) && (
+                      <li className="text-gray-9 p-card-pad text-sm">
+                        지금 바로 손볼 학생 기록이 없어요.
+                      </li>
+                    )}
+                  </ul>
+                </section>
+                <section
+                  aria-label="학생 목록"
+                  className="min-w-0"
+                >
+                  <h3 className="text-gray-12 font-body1-heading mb-3 flex items-center gap-2">
+                    학생
+                    <b className="tabular-nums">{activeRooms.length}</b>
+                    <span className="text-gray-9 text-ui-compact ml-auto font-normal">
+                      손볼 것 순
+                    </span>
+                  </h3>
+                  <div
+                    className="border-gray-3 rounded-card divide-gray-3 divide-y overflow-hidden border bg-white"
+                    data-testid="teacher-rooms-list"
+                  >
+                    {activeRooms.map((room, index) => (
+                      <article
+                        key={`${room.id}-${room.studentId ?? 'empty'}-${index}`}
+                        className="hover:bg-gray-1 min-h-row-min gap-content-gap relative flex min-w-0 items-center px-4 py-3"
+                        data-testid={`teacher-room-card-${room.id}`}
+                      >
+                        <span className="bg-gray-2 text-gray-11 font-label-heading rounded-pill min-h-touch-min min-w-touch-min grid place-items-center">
+                          {(room.studentName ?? room.name).slice(0, 1)}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          {room.studentId ? (
+                            <Link
+                              href={PRIVATE.DASHBOARD.TEACHER_STUDENT(
+                                room.studentId
+                              )}
+                              className="text-gray-12 font-body2-heading hover:text-orange-11 min-h-touch-min inline-flex items-center"
+                              data-testid={`teacher-room-student-link-${room.id}`}
+                            >
+                              {room.studentName ?? room.name}
+                            </Link>
+                          ) : (
+                            <b className="text-gray-12 text-sm">{room.name}</b>
+                          )}
+                          <small className="text-gray-9 text-single-line block">
+                            {room.name}
+                          </small>
+                        </span>
+                        <span className="text-gray-9 text-ui-compact hidden text-right sm:block">
+                          <b className="text-gray-12 block tabular-nums">
+                            {room.todoCount}
+                          </b>
+                          손볼 것
+                        </span>
+                        <Link
+                          href={
+                            room.studentId
+                              ? PRIVATE.DASHBOARD.TEACHER_STUDENT(
+                                  room.studentId
+                                )
+                              : PRIVATE.ROOM.DETAIL(room.id)
+                          }
+                          aria-label={`${room.studentName ?? room.name} 열기`}
+                          className="min-h-touch-min min-w-touch-min rounded-button grid place-items-center"
+                        >
+                          ›
+                        </Link>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            ) : (
+              <div
+                className="gap-grid-gap grid md:grid-cols-2"
+                data-testid="teacher-rooms-list"
+              >
+                {activeRooms.map((room, index) => (
+                  <article
+                    key={`${room.id}-${room.studentId ?? 'empty'}-${index}`}
+                    className="border-gray-3 p-card-pad rounded-card relative flex min-w-0 flex-col border bg-white"
+                    data-testid={`teacher-room-card-${room.id}`}
+                  >
+                    <div className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-gray-12 text-three-lines text-base font-extrabold">
+                          {/* 셸: 학생 현황에서 학생을 고르면 학생 상세로 간다(시안 t.thome next, S12). */}
+                          {isMvpHShellEnabled() && room.studentId ? (
+                            <Link
+                              href={PRIVATE.DASHBOARD.TEACHER_STUDENT(
+                                room.studentId
+                              )}
+                              className="hover:text-orange-11 min-h-touch-min inline-flex items-center"
+                              data-testid={`teacher-room-student-link-${room.id}`}
+                            >
+                              {room.studentName ?? room.name}
+                            </Link>
+                          ) : (
+                            (room.studentName ?? room.name)
+                          )}
+                        </h3>
+                        {/*
                         시안 v23 카드 부제(HTML:402-407)는 "고2·화목 8시·1대1"처럼
                         학년·요일시간을 보여준다. 그 필드(학년/수업 요일시간)가 room
                         스키마에 없어(⛔ 데이터 없음) 있는 필드(스터디룸 이름)만 노출한다.
                       */}
-                      <p className="text-gray-9 text-ui-choice mt-1">
-                        {room.name}
-                      </p>
-                    </div>
-                    <span className="bg-gray-2 text-gray-10 min-h-badge-min rounded-pill px-button-chip-x text-ui-compact inline-flex items-center font-extrabold">
-                      {room.studentName ? '1대1' : '그룹'}
-                    </span>
-                    <UnstyledButton
-                      variant="unstyled"
-                      size="none"
-                      type="button"
-                      aria-label={`${room.studentName ?? room.name} 스터디룸 더 보기`}
-                      aria-expanded={openMenuRoomId === room.id}
-                      onClick={() =>
-                        setOpenMenuRoomId((current) =>
-                          current === room.id ? null : room.id
-                        )
-                      }
-                      className="border-gray-3 text-gray-9 hover:bg-gray-1 min-h-touch-min min-w-touch-min rounded-button cursor-pointer border text-sm font-bold"
-                    >
-                      ···
-                    </UnstyledButton>
-                  </div>
-                  {openMenuRoomId === room.id && (
-                    <div className="border-gray-3 shadow-popover top-control-lg right-card-pad rounded-row absolute z-10 w-47 border bg-white p-1">
-                      {/* 승인 디자인 v22 `roomCard` 3323~3325: 메뉴 4개 */}
-                      <UnstyledButton
-                        variant="unstyled"
-                        size="none"
-                        type="button"
-                        onClick={() => {
-                          setRenamingRoomId(room.id);
-                          setOpenMenuRoomId(null);
-                        }}
-                        className="hover:bg-gray-1 min-h-touch-min rounded-button block w-full px-3 text-left text-xs font-bold"
-                      >
-                        스터디룸 이름 수정
-                      </UnstyledButton>
-                      <Link
-                        href={PRIVATE.ROOM.MEMBERS(room.id)}
-                        onClick={() => setOpenMenuRoomId(null)}
-                        className="hover:bg-gray-1 min-h-touch-min rounded-button flex w-full items-center px-3 text-left text-xs font-bold"
-                      >
-                        학생 초대
-                      </Link>
-                      <Link
-                        href={PRIVATE.NOTE.CREATE(room.id)}
-                        onClick={() => setOpenMenuRoomId(null)}
-                        className="hover:bg-gray-1 min-h-touch-min rounded-button flex w-full items-center px-3 text-left text-xs font-bold"
-                      >
-                        기록 일지 쓰기
-                      </Link>
-                      <UnstyledButton
-                        variant="unstyled"
-                        size="none"
-                        type="button"
-                        disabled={statusMutation.isPending}
-                        onClick={() => changeRoomStatus(room.id, 'CLOSED')}
-                        className="text-system-warning-text hover:bg-system-warning-alt min-h-touch-min rounded-button block w-full px-3 text-left text-xs font-bold disabled:opacity-50"
-                      >
-                        이 수업 종료하기
-                      </UnstyledButton>
-                    </div>
-                  )}
-                  {renamingRoomId === room.id && (
-                    <RoomRenameDialog
-                      studyRoomId={room.id}
-                      currentName={room.name}
-                      onClose={() => setRenamingRoomId(null)}
-                    />
-                  )}
-                  <div
-                    className={cn(
-                      'p-card-pad rounded-row mt-3 min-w-0 border',
-                      room.todoCount > 0
-                        ? 'border-orange-3 bg-orange-1'
-                        : 'border-gray-3 bg-system-background'
-                    )}
-                  >
-                    <div className="flex items-end gap-2">
-                      <b
-                        className={cn(
-                          'font-headline1-heading tabular-nums',
-                          room.todoCount > 0 ? 'text-orange-9' : 'text-gray-7'
-                        )}
-                      >
-                        {room.todoCount}
-                      </b>
-                      <span className="text-gray-9 text-ui-compact mb-1 font-extrabold">
-                        손볼 것
+                        <p className="text-gray-9 text-ui-choice mt-1">
+                          {room.name}
+                        </p>
+                      </div>
+                      <span className="bg-gray-2 text-gray-10 min-h-badge-min rounded-pill px-button-chip-x text-ui-compact inline-flex items-center font-extrabold">
+                        {room.studentName ? '1대1' : '그룹'}
                       </span>
+                      <UnstyledButton
+                        variant="unstyled"
+                        size="none"
+                        type="button"
+                        aria-label={`${room.studentName ?? room.name} 스터디룸 더 보기`}
+                        aria-expanded={openMenuRoomId === room.id}
+                        onClick={() =>
+                          setOpenMenuRoomId((current) =>
+                            current === room.id ? null : room.id
+                          )
+                        }
+                        className="border-gray-3 text-gray-9 hover:bg-gray-1 min-h-touch-min min-w-touch-min rounded-button cursor-pointer border text-sm font-bold"
+                      >
+                        ···
+                      </UnstyledButton>
                     </div>
-                    <p className="text-gray-11 text-break-safe mt-2 text-xs leading-relaxed font-bold">
-                      피드백 달 것 {room.todoBreakdown.commentNeeded} · 할 일
-                      승인 {room.todoBreakdown.todoApproval} · 못했어요 사유{' '}
-                      {room.todoBreakdown.notDoneReason} · 미확인 제출{' '}
-                      {room.todoBreakdown.unreadSubmission}
-                    </p>
-                  </div>
-                  <div className="gap-inline-gap mt-3 flex min-w-0 items-center">
-                    <span className="text-gray-9 text-ui-compact text-two-lines min-w-0 flex-1 font-semibold">
-                      학생 화면에 넣을 내용을 확인합니다
-                    </span>
-                    <Link
-                      href={
-                        room.todoCount > 0
-                          ? PRIVATE.ROOM.MANAGE(room.id)
-                          : PRIVATE.ROOM.DETAIL(room.id)
-                      }
+                    {openMenuRoomId === room.id && (
+                      <div className="border-gray-3 shadow-popover top-control-lg right-card-pad rounded-row absolute z-10 w-47 border bg-white p-1">
+                        {/* 승인 디자인 v22 `roomCard` 3323~3325: 메뉴 4개 */}
+                        <UnstyledButton
+                          variant="unstyled"
+                          size="none"
+                          type="button"
+                          onClick={() => {
+                            setRenamingRoomId(room.id);
+                            setOpenMenuRoomId(null);
+                          }}
+                          className="hover:bg-gray-1 min-h-touch-min rounded-button block w-full px-3 text-left text-xs font-bold"
+                        >
+                          스터디룸 이름 수정
+                        </UnstyledButton>
+                        <Link
+                          href={PRIVATE.ROOM.MEMBERS(room.id)}
+                          onClick={() => setOpenMenuRoomId(null)}
+                          className="hover:bg-gray-1 min-h-touch-min rounded-button flex w-full items-center px-3 text-left text-xs font-bold"
+                        >
+                          학생 초대
+                        </Link>
+                        <Link
+                          href={PRIVATE.NOTE.CREATE(room.id)}
+                          onClick={() => setOpenMenuRoomId(null)}
+                          className="hover:bg-gray-1 min-h-touch-min rounded-button flex w-full items-center px-3 text-left text-xs font-bold"
+                        >
+                          기록 일지 쓰기
+                        </Link>
+                        <UnstyledButton
+                          variant="unstyled"
+                          size="none"
+                          type="button"
+                          disabled={statusMutation.isPending}
+                          onClick={() => changeRoomStatus(room.id, 'CLOSED')}
+                          className="text-system-warning-text hover:bg-system-warning-alt min-h-touch-min rounded-button block w-full px-3 text-left text-xs font-bold disabled:opacity-50"
+                        >
+                          이 수업 종료하기
+                        </UnstyledButton>
+                      </div>
+                    )}
+                    {renamingRoomId === room.id && (
+                      <RoomRenameDialog
+                        studyRoomId={room.id}
+                        currentName={room.name}
+                        onClose={() => setRenamingRoomId(null)}
+                      />
+                    )}
+                    <div
                       className={cn(
-                        'min-h-control-sm rounded-button px-button-compact-x inline-flex items-center justify-center border text-xs font-bold',
+                        'p-card-pad rounded-row mt-3 min-w-0 border',
                         room.todoCount > 0
-                          ? 'border-orange-10 bg-orange-9 text-gray-white'
-                          : 'border-gray-3 text-gray-11 bg-white'
+                          ? 'border-orange-3 bg-orange-1'
+                          : 'border-gray-3 bg-system-background'
                       )}
                     >
-                      {room.todoCount > 0 ? '학습 관리 열기' : '스터디룸 열기'}
-                    </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
+                      <div className="flex items-end gap-2">
+                        <b
+                          className={cn(
+                            'font-headline1-heading tabular-nums',
+                            room.todoCount > 0 ? 'text-orange-9' : 'text-gray-7'
+                          )}
+                        >
+                          {room.todoCount}
+                        </b>
+                        <span className="text-gray-9 text-ui-compact mb-1 font-extrabold">
+                          손볼 것
+                        </span>
+                      </div>
+                      <p className="text-gray-11 text-break-safe mt-2 text-xs leading-relaxed font-bold">
+                        피드백 달 것 {room.todoBreakdown.commentNeeded} · 할 일
+                        승인 {room.todoBreakdown.todoApproval} · 못했어요 사유{' '}
+                        {room.todoBreakdown.notDoneReason} · 미확인 제출{' '}
+                        {room.todoBreakdown.unreadSubmission}
+                      </p>
+                    </div>
+                    <div className="gap-inline-gap mt-3 flex min-w-0 items-center">
+                      <span className="text-gray-9 text-ui-compact text-two-lines min-w-0 flex-1 font-semibold">
+                        학생 화면에 넣을 내용을 확인합니다
+                      </span>
+                      <Link
+                        href={
+                          room.todoCount > 0
+                            ? PRIVATE.ROOM.MANAGE(room.id)
+                            : PRIVATE.ROOM.DETAIL(room.id)
+                        }
+                        className={cn(
+                          'min-h-control-sm rounded-button px-button-compact-x inline-flex items-center justify-center border text-xs font-bold',
+                          room.todoCount > 0
+                            ? 'border-orange-10 bg-orange-9 text-gray-white'
+                            : 'border-gray-3 text-gray-11 bg-white'
+                        )}
+                      >
+                        {room.todoCount > 0
+                          ? '학습 관리 열기'
+                          : '스터디룸 열기'}
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
             {closedRooms.length > 0 && (
               <section
                 className="border-gray-3 text-gray-9 p-card-pad rounded-row bg-system-background border text-sm"

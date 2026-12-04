@@ -190,11 +190,17 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
   it('S22-6 선생님 화면은 학생 탭, 판서 사진, 같이 푼 문제 카드, 힌트, 업로드 링크를 보인다', async () => {
     mocks.role.role = 'ROLE_TEACHER';
     renderWithQuery(<LessonPage studyRoomId={4} />);
+    expect(
+      await screen.findByRole('heading', { name: '민서 · 1:1 수업노트' })
+    ).toBeInTheDocument();
     const tabs = await screen.findByTestId('lesson-student-tabs');
     expect(tabs).toHaveTextContent('민서');
     // 대조표 LS11: 학생 칩은 화면을 옮기지 않고 그 자리에서 바꾼다(링크가 아니라 버튼).
     expect(tabs.querySelector('a')).toBeNull();
-    expect(tabs.querySelector('button')).toHaveAttribute('aria-pressed', 'true');
+    expect(tabs.querySelector('button')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     expect(await screen.findByAltText('판서 사진')).toBeInTheDocument();
     expect(await screen.findByTestId('lesson-problem-card')).toHaveTextContent(
       '다시 풀기'

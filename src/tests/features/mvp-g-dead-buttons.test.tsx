@@ -209,6 +209,11 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     });
     render(<DashboardTeacher initialMemberName="한지원" />);
 
+    expect(screen.getByTestId('teacher-todo-list')).toBeVisible();
+    expect(screen.getByRole('button', { name: '목록' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     expect(screen.getByRole('link', { name: '김서준' })).toHaveAttribute(
       'href',
       '/dashboard/teacher/students/3007'

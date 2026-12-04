@@ -83,8 +83,15 @@ export const StudentDetailPage = ({
               attached={attached}
               onToggle={toggleAttachment}
             />
+            {/* 승인 시안 t-student.html:144~150 뒤에는 고정 피드백 막대만 온다.
+                N회독 기능은 지우지 않고 접힌 보조 정보로 내려 기본 화면 높이를 시안과 맞춘다. */}
             <section className="tstu-empty-card">
-              <StudentReviewSummary studentId={studentId} />
+              <details>
+                <summary className="font-body1-heading text-text-main min-h-touch-min cursor-pointer py-2">
+                  학생 N회독 자세히 보기
+                </summary>
+                <StudentReviewSummary studentId={studentId} />
+              </details>
             </section>
           </div>
         )}
