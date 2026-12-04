@@ -450,9 +450,9 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       '반반',
       '풀이 크게',
     ]);
-    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
-    expect(tabs[0]).toHaveTextContent('');
-    await user.click(tabs[2]);
+    expect(tabs[0]!).toHaveAttribute('aria-selected', 'true');
+    expect(tabs[0]!).toHaveTextContent('');
+    await user.click(tabs[2]!);
     expect(screen.getByTestId('edit-shell-root')).toHaveAttribute(
       'data-view',
       'split'
