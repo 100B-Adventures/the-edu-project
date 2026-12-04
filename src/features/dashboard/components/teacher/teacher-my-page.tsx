@@ -6,7 +6,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
-import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import { useInvitationQuery } from '@/features/study-rooms/hooks/use-invitation-query';
 import { useToggleInvitation } from '@/features/study-rooms/hooks/use-toggle-invitation';
 import { PageLayout } from '@/layout';
@@ -80,7 +79,7 @@ const LinkRow = ({
 
 /** 초대 링크 행 + 펼침. 코드 복사·링크 보내기·수업 고르기는 예전 카드 그대로(testid 유지). */
 const TeacherInviteRow = ({ roomList }: { roomList: RoomList }) => {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
   const activeRoomId = selectedRoomId ?? roomList[0]?.id ?? null;
   const activeRoom = roomList.find((room) => room.id === activeRoomId);
@@ -308,7 +307,6 @@ const SectionCard = ({
 
 export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
   const rooms = useTeacherDashboardStudyRoomListQuery();
-  const profileImage = useProfileImage({ enabled: true });
   const roomList = useMemo(() => rooms.data ?? [], [rooms.data]);
   const studentCount = useMemo(
     () =>
@@ -340,10 +338,7 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
           data-testid="teacher-profile-card"
         >
           <Image
-            src={getProfileImageSrc(
-              profileImage.data?.imageUrl,
-              DEFAULT_PROFILE_IMAGE.COMMON
-            )}
+            src={getProfileImageSrc(null, DEFAULT_PROFILE_IMAGE.COMMON)}
             alt=""
             width={64}
             height={64}

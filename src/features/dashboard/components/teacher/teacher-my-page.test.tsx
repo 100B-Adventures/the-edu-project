@@ -12,9 +12,6 @@ vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
     ],
   }),
 }));
-vi.mock('@/features/profile-image/hooks/use-profile-image', () => ({
-  useProfileImage: () => ({ data: { imageUrl: null } }),
-}));
 vi.mock('@/features/study-rooms/hooks/use-invitation-query', () => ({
   useInvitationQuery: () => ({
     data: { enabled: true, token: 'tok-1' },
@@ -68,21 +65,22 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
-  test('T-TMY-4 초대 링크 행을 펼치면 코드 복사·링크로 보내기가 눌린다', () => {
+  test('T-TMY-4 초대 링크 행은 처음부터 펼쳐져 코드·복사·보내기가 보이고, 눌러 접었다 다시 펼 수 있다', () => {
     render(<TeacherMyPage memberName="김선생" />);
-    expect(screen.queryByTestId('teacher-invite-code-copy')).toBeNull();
-    fireEvent.click(screen.getByTestId('teacher-invite-row'));
     expect(screen.getByTestId('teacher-invite-code-card')).toBeVisible();
     expect(screen.getByTestId('teacher-invite-code-copy')).toBeEnabled();
     expect(screen.getByTestId('teacher-invite-code-share')).toBeEnabled();
     expect(screen.getByTestId('teacher-invite-code-value')).toHaveTextContent(
       'tok-1'
     );
+    fireEvent.click(screen.getByTestId('teacher-invite-row'));
+    expect(screen.queryByTestId('teacher-invite-code-copy')).toBeNull();
+    fireEvent.click(screen.getByTestId('teacher-invite-row'));
+    expect(screen.getByTestId('teacher-invite-code-copy')).toBeEnabled();
   });
 
   test('T-TMY-5 개발 설명·계약 문구가 화면에 나오지 않는다', () => {
     const { container } = render(<TeacherMyPage memberName="김선생" />);
-    fireEvent.click(screen.getByTestId('teacher-invite-row'));
     const text = container.textContent ?? '';
     for (const banned of ['서버가 확인', '계약', '필드', '숫자를 만들지', '/invite']) {
       expect(text).not.toContain(banned);
