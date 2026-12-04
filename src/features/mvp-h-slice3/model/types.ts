@@ -60,6 +60,15 @@ export type LevelResult = {
     sections: Array<{ name: string; score: number; comment: string }>;
     styleComment: string;
     disclaimer: string;
+    habits?: Array<{
+      key: 'concept' | 'finish' | 'condition' | 'note';
+      grade: string;
+      comment: string;
+    }> | null;
+    expectedGrade?: number | null;
+    targetGrade?: number | null;
+    confidence?: number | null;
+    handwritingImageUrl?: string | null;
   } | null;
 };
 

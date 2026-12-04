@@ -16,10 +16,7 @@ import { deriveLevelStep } from '../model/level-steps';
 import type { LevelAnswerDraft } from '../model/types';
 import { LevelIntro, LevelIntroHeading } from './level-intro';
 import { LevelProblemCard } from './level-problem-card';
-import {
-  LevelResultHeading,
-  LevelResultReport,
-} from './level-result-report';
+import { LevelResultHeading, LevelResultReport } from './level-result-report';
 import { LevelFrame } from './level-step-rail';
 import { Slice3Status } from './slice3-layout';
 
@@ -204,7 +201,14 @@ export const LevelTestPage = () => {
             : '진단 결과가 준비됐어요'
         }
         description={resultReport?.styleComment ?? flow.result.disclaimer}
-        heading={resultReport ? <LevelResultHeading /> : undefined}
+        heading={
+          resultReport ? (
+            <LevelResultHeading
+              expectedGrade={resultReport.expectedGrade}
+              targetGrade={resultReport.targetGrade}
+            />
+          ) : undefined
+        }
       >
         {waiting ? (
           <Slice3Status
@@ -216,6 +220,7 @@ export const LevelTestPage = () => {
           <LevelResultReport
             report={resultReport}
             hasHandwriting={hasHandwriting}
+            summary={flow.result.summary}
           />
         ) : !waiting && flow.result.status === 'DONE' ? (
           <Slice3Status
