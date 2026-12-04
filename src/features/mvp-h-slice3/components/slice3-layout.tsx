@@ -57,17 +57,24 @@ export const Slice3Header = ({
   title,
   titleSuffix,
   description,
+  titleClassName,
 }: {
   eyebrow?: string;
   title: string;
   titleSuffix?: string;
   description?: string;
+  titleClassName?: string;
 }) => (
   <header className="gap-content-gap flex flex-col">
     {eyebrow && (
       <p className="font-caption-heading text-orange-10">{eyebrow}</p>
     )}
-    <PageTitle sub={titleSuffix}>{title}</PageTitle>
+    <PageTitle
+      sub={titleSuffix}
+      className={titleClassName}
+    >
+      {title}
+    </PageTitle>
     {description && (
       <p className="font-body2-normal text-gray-9 text-two-lines">
         {description}

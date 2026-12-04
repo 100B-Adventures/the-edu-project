@@ -35,6 +35,17 @@ export const LevelProblemCard = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const lastFileRef = useRef<File | null>(null);
   const [upload, setUpload] = useState<LevelUploadState>(EMPTY_UPLOAD);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  const readPreview = (file: File) =>
+    new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.addEventListener('load', () =>
+        resolve(typeof reader.result === 'string' ? reader.result : null)
+      );
+      reader.addEventListener('error', () => resolve(null));
+      reader.readAsDataURL(file);
+    });
 
   const uploadFile = async (file: File) => {
     if (file.type !== 'image/png') {
@@ -57,7 +68,9 @@ export const LevelProblemCard = ({
     lastFileRef.current = file;
     setUpload({ status: 'uploading', fileName: file.name });
     try {
+      const preview = readPreview(file);
       const mediaId = await onUpload(file);
+      setPreviewUrl(await preview);
       setUpload({ status: 'saved', fileName: file.name, mediaId });
     } catch {
       setUpload({
@@ -84,16 +97,17 @@ export const LevelProblemCard = ({
           </div>
         </Card.Header>
         <Card.Content className="gap-content-gap flex flex-col">
-          <p className="font-body1-normal text-text-main whitespace-pre-wrap">
-            {problem.prompt}
-          </p>
-          {problem.imageUrl && (
+          {problem.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- 문제 이미지는 서버 presigned URL이라 호스트가 동적이다.
             <img
               src={problem.imageUrl}
-              alt={`${index + 1}번 문제 그림`}
+              alt={`${index + 1}번 문제`}
               className="rounded-card border-line-normal max-h-96 w-full border object-contain"
             />
+          ) : (
+            <p className="font-body1-normal text-text-main whitespace-pre-wrap">
+              {problem.prompt}
+            </p>
           )}
 
           {problem.choices.length > 0 ? (
@@ -133,15 +147,26 @@ export const LevelProblemCard = ({
       </div>
 
       <div
-        className="bg-gray-1 border-line-normal p-card-pad gap-content-gap shell:w-odok-rail-level shell:border-t-0 shell:border-l flex shrink-0 flex-col justify-center border-t"
+        className="bg-gray-1 border-line-normal p-card-pad gap-content-gap max-shell:flex-row max-shell:items-center shell:w-odok-rail-level shell:border-t-0 shell:border-l flex shrink-0 flex-col justify-center border-t"
         data-testid="level-problem-upload-pane"
       >
-        <div>
-          <p className="font-body2-heading text-text-main">필기 풀이 올리기</p>
-          <p className="font-caption-normal text-text-sub">
-            종이에 푼 과정이 보이도록 PNG로 올려 주세요.
-          </p>
-        </div>
+        {previewUrl && upload.status === 'saved' ? (
+          // eslint-disable-next-line @next/next/no-img-element -- 업로드 직후 로컬 미리보기라 Next Image 최적화 대상이 아니다.
+          <img
+            src={previewUrl}
+            alt={`${index + 1}번 필기 미리보기`}
+            className="rounded-card border-line-normal max-shell:size-24 max-shell:shrink-0 shell:h-36 shell:w-full border object-cover"
+          />
+        ) : (
+          <div>
+            <p className="font-body2-heading text-text-main">
+              필기 풀이 올리기
+            </p>
+            <p className="font-caption-normal text-text-sub">
+              종이에 푼 과정이 보이도록 PNG로 올려 주세요.
+            </p>
+          </div>
+        )}
         <input
           ref={inputRef}
           type="file"
@@ -153,22 +178,49 @@ export const LevelProblemCard = ({
             if (file) void uploadFile(file);
           }}
         />
-        <div className="gap-content-gap flex flex-wrap items-center">
-          <Button
-            type="button"
-            variant="outlined"
-            disabled={upload.status === 'uploading'}
-            className="shell:w-full"
-            onClick={() => inputRef.current?.click()}
-          >
-            {upload.status === 'uploading' ? '올리는 중…' : '필기 PNG 선택'}
-          </Button>
-          {upload.status === 'saved' && (
-            <p
-              role="status"
-              className="font-caption-heading text-system-success"
+        <div className="gap-content-gap flex w-full flex-wrap items-center">
+          {upload.status === 'uploading' ? (
+            <Button
+              type="button"
+              variant="outlined"
+              disabled
+              className="shell:w-full"
             >
-              {upload.fileName} 저장됨
+              올리는 중…
+            </Button>
+          ) : upload.status === 'saved' || draft.handwritingMediaId !== null ? (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                className="shell:w-full"
+                onClick={() => inputRef.current?.click()}
+              >
+                다시 올리기
+              </Button>
+              <p
+                role="status"
+                className="font-caption-heading text-system-success"
+              >
+                ✓ 올림
+              </p>
+            </>
+          ) : (
+            <Button
+              type="button"
+              variant="outlined"
+              className="shell:w-full"
+              onClick={() => inputRef.current?.click()}
+            >
+              필기 PNG 선택
+            </Button>
+          )}
+          {upload.status === 'saved' && upload.fileName && (
+            <p
+              className="font-caption-normal text-text-sub w-full"
+              data-testid="level-upload-file-name"
+            >
+              {upload.fileName}
             </p>
           )}
         </div>
@@ -192,14 +244,6 @@ export const LevelProblemCard = ({
               </Button>
             )}
           </div>
-        )}
-        {draft.handwritingMediaId !== null && upload.status === 'idle' && (
-          <p
-            role="status"
-            className="font-caption-heading text-system-success"
-          >
-            저장된 필기를 이어서 사용해요.
-          </p>
         )}
       </div>
     </Card>

@@ -37,4 +37,31 @@ describe('레벨 테스트 문제 카드(승인 시안 level.html probs)', () =>
     expect(screen.getByRole('radio', { name: '2' })).toBeChecked();
     expect(screen.getByRole('button', { name: '필기 PNG 선택' })).toBeEnabled();
   });
+
+  test('T-LT-UI-IMAGE 문제 이미지가 있으면 글 문제 대신 시험지 이미지를 우선한다', () => {
+    render(
+      <LevelProblemCard
+        index={0}
+        problem={{
+          ...problem,
+          imageUrl: 'https://media.example/q4003.png',
+        }}
+        draft={{
+          selectedAnswer: '',
+          elapsedSeconds: 0,
+          handwritingMediaId: null,
+        }}
+        onAnswerChange={vi.fn()}
+        onAnswerSave={vi.fn()}
+        onUpload={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('img', { name: '1번 문제' })).toHaveAttribute(
+      'src',
+      'https://media.example/q4003.png'
+    );
+    expect(screen.queryByText(problem.prompt)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+  });
 });
