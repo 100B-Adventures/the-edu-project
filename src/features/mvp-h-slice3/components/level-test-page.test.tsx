@@ -322,7 +322,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     mocks.submitLevel.mockResolvedValue({
       testId: 7,
       resultCode: 'GRADED',
-      summary: '학습 방향 분석 완료',
+      summary: "조건 '반드시' 표시를 놓쳤어요",
       status: 'DONE',
       benefitKind: 'NONE',
       disclaimer: '선생님 확인 전 참고 결과예요.',
@@ -421,6 +421,9 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       screen.queryByText('선생님 확인 뒤 알려 드려요')
     ).not.toBeInTheDocument();
     expect(screen.getByText('개념을 식으로 설명했어요.')).toBeVisible();
+    expect(
+      screen.getByText("조건 '반드시' 표시를 놓쳤어요")
+    ).toBeVisible();
     expect(
       screen.getByText('식을 먼저 적고 계산을 이어 가는 습관이 보여요.')
     ).toBeVisible();

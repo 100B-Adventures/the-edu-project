@@ -220,6 +220,7 @@ export const LevelTestPage = () => {
           <LevelResultReport
             report={resultReport}
             hasHandwriting={hasHandwriting}
+            summary={flow.result.summary}
           />
         ) : !waiting && flow.result.status === 'DONE' ? (
           <Slice3Status

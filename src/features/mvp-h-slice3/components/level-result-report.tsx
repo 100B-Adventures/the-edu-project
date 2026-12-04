@@ -166,20 +166,16 @@ export const LevelResultHeading = ({
 export const LevelResultReport = ({
   report,
   hasHandwriting,
+  summary,
 }: {
   report: LevelReport;
   hasHandwriting: boolean;
+  summary?: string | null;
 }) => {
   const habitByKey = new Map(
     (report.habits ?? []).map((habit) => [habit.key, habit])
   );
-  const analysisPoints = Array.from(
-    new Set(
-      (report.habits?.length ? report.habits : report.sections)
-        .map((item) => item.comment)
-        .filter(Boolean)
-    )
-  ).slice(0, 3);
+  const analysisPoints = summary?.trim() ? [summary.trim()] : [];
   const summaryValues = [
     report.expectedGrade ? `${report.expectedGrade}등급` : null,
     report.targetGrade ? `${report.targetGrade}등급` : null,
