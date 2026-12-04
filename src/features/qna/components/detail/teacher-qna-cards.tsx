@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import Link from 'next/link';
 
+import { TextViewer, parseEditorContent } from '@/shared/components/editor';
 import { ScreenState } from '@/shared/components/screen-state';
 import { showBottomToast } from '@/shared/components/ui';
 import { Button } from '@/shared/components/ui/button';
@@ -21,7 +22,7 @@ import type { QnAListItem } from '../../types';
 const PAGE_SIZE = 20;
 const ANSWER_MAX = 1000;
 
-/** 시안 t-room.html:107 질문 카드(.qa): 머리(학생 이름) · 질문 한 줄 · 답(있으면) 또는 선생님 '답 쓰기'. 30P·질문 사진은 목록·상세 응답에 값이 없어 그리지 않는다. */
+/** 시안 t-room.html:107 질문 카드(.qa): 머리(학생 이름) · 질문 내용·사진 · 답(있으면) 또는 선생님 '답 쓰기'. */
 const QnaCard = ({
   studyRoomId,
   question,
@@ -41,7 +42,12 @@ const QnaCard = ({
   const answers = (detail.data?.messages ?? []).filter(
     (message) => message.authorType === 'ROLE_TEACHER'
   );
+  const questions = (detail.data?.messages ?? []).filter(
+    (message) => message.authorType === 'ROLE_STUDENT'
+  );
   const lastAnswer = answers[answers.length - 1];
+  const firstQuestion = questions[0];
+  const questionContent = firstQuestion?.resolvedContent?.content;
   const trimmed = body.trim();
 
   const submit = () =>
@@ -87,6 +93,14 @@ const QnaCard = ({
       >
         {question.title}
       </Link>
+      {questionContent && (
+        <div
+          className="bg-system-background rounded-card p-content-gap"
+          data-testid="qna-question-content"
+        >
+          <TextViewer value={parseEditorContent(questionContent)} />
+        </div>
+      )}
       {lastAnswer && (
         <div className="bg-system-background rounded-card font-body2-heading p-content-gap">
           <b>{lastAnswer.authorName} 선생님</b> {lastAnswer.content}
