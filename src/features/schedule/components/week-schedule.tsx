@@ -126,7 +126,7 @@ export const WeekSchedule = () => {
         </p>
       )}
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-5 @odok-weekwide:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 @min-odok-weekwide:grid-cols-[minmax(0,1fr)_320px]">
         <div className="gap-block-gap flex min-w-0 flex-col">
           <WeekTimeGrid
             days={days}

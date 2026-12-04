@@ -144,11 +144,14 @@ export const TodayPage = () => {
       <div
         className={`gap-block-gap flex min-w-0 flex-col ${tab === 'week' ? 'col-span-full' : ''}`}
       >
-        <ReceivedList
-          items={messagesQuery.data ?? []}
-          isError={messagesQuery.isError}
-          onRetry={() => messagesQuery.refetch()}
-        />
+        {/* 시안 plan.html: 이번 주는 받은 것 띠 없이 시간표만 둔다. 오늘·연간에서는 그대로 보인다. */}
+        {tab !== 'week' && (
+          <ReceivedList
+            items={messagesQuery.data ?? []}
+            isError={messagesQuery.isError}
+            onRetry={() => messagesQuery.refetch()}
+          />
+        )}
         {SHELL_CAPABILITIES.schedule && (
           <SegmentedTabs
             ariaLabel="학습 기간"

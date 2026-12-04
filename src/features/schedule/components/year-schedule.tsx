@@ -13,6 +13,7 @@ import {
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
+import { cn } from '@/shared/lib';
 
 export const YearSchedule = () => {
   const today = new Date();
@@ -21,6 +22,7 @@ export const YearSchedule = () => {
   const query = useYearEventsQuery(`${year}-01-01`, `${year}-12-31`);
   const mutations = useYearEventMutations();
   const [adding, setAdding] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState<YearEventInput | null>(null);
   const [draft, setDraft] = useState<YearEventInput>({
@@ -31,8 +33,11 @@ export const YearSchedule = () => {
     targetGrade: null,
   });
   const months = Array.from({ length: 12 }, (_, index) => index + 1);
+  const allEvents = query.data ?? [];
+  const selected = allEvents.find((event) => event.id === selectedId) ?? null;
 
   const startEditing = (event: YearEvent) => {
+    setSelectedId(event.id);
     setEditingId(event.id);
     setEditDraft({
       kind: event.kind,
@@ -107,113 +112,153 @@ export const YearSchedule = () => {
         status={query.isPending ? 'loading' : query.isError ? 'error' : 'ready'}
         error={{ onRetry: () => query.refetch() }}
       >
-        <ol className="gap-content-gap flex flex-col">
-          {months.map((month) => {
-            const events = (query.data ?? []).filter(
-              (event) => Number(event.startsOn.slice(5, 7)) === month
-            );
-            const current =
-              today.getFullYear() === year && today.getMonth() + 1 === month;
-            return (
-              <li
-                key={month}
-                data-testid="year-month-row"
-                data-current-month={current ? 'true' : 'false'}
-                className="border-line-line1 rounded-card p-card-pad gap-content-gap shell:grid-cols-[5rem_1fr] grid min-h-20 border bg-white"
-              >
-                <div>
-                  <b className="font-body1-heading text-gray-12">{month}월</b>
+        {/* 시안 plan.html .yr: 1월~12월을 가로 한 줄로 늘어놓고 달 아래에 일정 칩을 둔다. 좁은 화면은 가로로 민다. */}
+        <div
+          className="border-line-line1 rounded-card p-card-pad overflow-x-auto border bg-white"
+          data-testid="year-strip"
+        >
+          <ol className="gap-inline-gap grid min-w-210 grid-cols-12">
+            {months.map((month) => {
+              const events = allEvents.filter(
+                (event) => Number(event.startsOn.slice(5, 7)) === month
+              );
+              const current =
+                today.getFullYear() === year && today.getMonth() + 1 === month;
+              return (
+                <li
+                  key={month}
+                  data-testid="year-month-row"
+                  data-current-month={current ? 'true' : 'false'}
+                  className="gap-inline-gap flex min-w-0 flex-col"
+                >
+                  <b
+                    className={cn(
+                      'font-body2-heading rounded-card py-1.5 text-center',
+                      current ? 'bg-orange-1 text-orange-10' : 'text-gray-9'
+                    )}
+                  >
+                    {month}월
+                  </b>
                   {current && (
-                    <p className="font-caption-normal text-orange-10">오늘</p>
+                    <span className="font-caption-normal text-orange-10 text-center">
+                      오늘
+                    </span>
                   )}
-                </div>
-                {events.length === 0 ? (
-                  <p className="font-body2-normal text-gray-8">
-                    등록한 일정이 없어요
-                  </p>
-                ) : (
-                  <ul className="gap-inline-gap flex flex-col">
+                  <ul className="border-line-line1 gap-inline-gap flex min-h-30 flex-col border-l border-dashed px-1">
                     {events.map((event) => (
-                      <li
-                        key={event.id}
-                        className="gap-content-gap flex items-center justify-between"
-                      >
-                        {editingId === event.id && editDraft ? (
-                          <div className="gap-inline-gap shell:flex-row flex w-full flex-col">
-                            <Input
-                              value={editDraft.title}
-                              onChange={(changeEvent) =>
-                                setEditDraft({
-                                  ...editDraft,
-                                  title: changeEvent.target.value,
-                                })
-                              }
-                              aria-label="일정 제목 수정"
-                            />
-                            <Input
-                              type="date"
-                              value={editDraft.startsOn}
-                              onChange={(changeEvent) =>
-                                setEditDraft({
-                                  ...editDraft,
-                                  startsOn: changeEvent.target.value,
-                                })
-                              }
-                              aria-label="시작일 수정"
-                            />
-                            <Button
-                              onClick={saveEdit}
-                              disabled={mutations.update.isPending}
-                            >
-                              수정 저장
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              onClick={() => {
-                                setEditingId(null);
-                                setEditDraft(null);
-                              }}
-                            >
-                              취소
-                            </Button>
-                          </div>
-                        ) : (
-                          <>
-                            <div>
-                              <b className="font-body1-heading text-gray-12">
-                                {event.title}
-                              </b>
-                              <p className="font-body2-normal text-gray-9">
-                                {event.startsOn}
-                                {event.endsOn ? ` ~ ${event.endsOn}` : ''}
-                              </p>
-                            </div>
-                            <div className="gap-inline-gap flex">
-                              <Button
-                                variant="ghost"
-                                onClick={() => startEditing(event)}
-                              >
-                                수정
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                onClick={() =>
-                                  mutations.remove.mutate(event.id)
-                                }
-                              >
-                                삭제
-                              </Button>
-                            </div>
-                          </>
-                        )}
+                      <li key={event.id}>
+                        <button
+                          type="button"
+                          aria-pressed={selectedId === event.id}
+                          onClick={() => {
+                            setSelectedId(
+                              selectedId === event.id ? null : event.id
+                            );
+                            setEditingId(null);
+                            setEditDraft(null);
+                          }}
+                          className={cn(
+                            'font-caption-heading rounded-card w-full px-1.5 py-1 text-left break-words',
+                            event.kind === 'EXAM'
+                              ? 'border-gray-12 text-gray-12 border-2 bg-white'
+                              : 'bg-gray-12 text-white',
+                            selectedId === event.id && 'outline-orange-9 outline-2'
+                          )}
+                        >
+                          <span className="block">{event.title}</span>
+                          <small className="block font-normal opacity-80">
+                            {event.startsOn.slice(5).replace('-', '/')}
+                          </small>
+                        </button>
                       </li>
                     ))}
                   </ul>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        {allEvents.length === 0 && (
+          <p className="font-body2-normal text-gray-8">
+            등록한 일정이 없어요. 위 버튼으로 시험·모의고사를 넣어 보세요.
+          </p>
+        )}
+        {selected && (
+          <div
+            className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+            data-testid="year-event-detail"
+          >
+            {editingId === selected.id && editDraft ? (
+              <div className="gap-inline-gap shell:flex-row flex w-full flex-col">
+                <Input
+                  value={editDraft.title}
+                  onChange={(changeEvent) =>
+                    setEditDraft({
+                      ...editDraft,
+                      title: changeEvent.target.value,
+                    })
+                  }
+                  aria-label="일정 제목 수정"
+                />
+                <Input
+                  type="date"
+                  value={editDraft.startsOn}
+                  onChange={(changeEvent) =>
+                    setEditDraft({
+                      ...editDraft,
+                      startsOn: changeEvent.target.value,
+                    })
+                  }
+                  aria-label="시작일 수정"
+                />
+                <Button
+                  onClick={saveEdit}
+                  disabled={mutations.update.isPending}
+                >
+                  수정 저장
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setEditingId(null);
+                    setEditDraft(null);
+                  }}
+                >
+                  취소
+                </Button>
+              </div>
+            ) : (
+              <div className="gap-content-gap flex items-center justify-between">
+                <div>
+                  <b className="font-body1-heading text-gray-12">
+                    {selected.title}
+                  </b>
+                  <p className="font-body2-normal text-gray-9">
+                    {selected.startsOn}
+                    {selected.endsOn ? ` ~ ${selected.endsOn}` : ''}
+                  </p>
+                </div>
+                <div className="gap-inline-gap flex">
+                  <Button
+                    variant="ghost"
+                    onClick={() => startEditing(selected)}
+                  >
+                    수정
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      mutations.remove.mutate(selected.id);
+                      setSelectedId(null);
+                    }}
+                  >
+                    삭제
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </ScreenState>
     </section>
   );

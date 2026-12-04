@@ -1,5 +1,5 @@
 import { BlankRetry } from '@/features/review/components/blank-retry';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -352,5 +352,17 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
       String(c[0]).endsWith('/blank-retries')
     );
     expect(call?.[2]).toEqual({ headers: { 'Idempotency-Key': 'blank-88' } });
+  });
+
+  it('S23-13 문제와 풀이 칸은 반반 두 칸이고 제출은 아래 도구 줄 안에 있어 캔버스를 덮지 않는다', async () => {
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    const submit = await screen.findByTestId('blank-submit');
+    expect(screen.getByTestId('blank-body')).toHaveClass('shell:grid-cols-2');
+    expect(
+      within(screen.getByTestId('edit-bottom-bar')).getByTestId('blank-submit')
+    ).toBe(submit);
+    expect(submit.closest('.fixed')).toBeNull();
+    expect(screen.getByRole('region', { name: '문제' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '풀이 칸' })).toBeVisible();
   });
 });

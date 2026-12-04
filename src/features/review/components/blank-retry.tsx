@@ -283,56 +283,100 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
     );
   }
 
+  const answerPicker = hasAnswerField ? (
+    <section
+      aria-label="답"
+      className="flex flex-col gap-2"
+    >
+      {challenge?.answerType === 'MULTIPLE_CHOICE' ? (
+        <ul className="flex flex-wrap gap-2">
+          {challenge.choices.map((choice) => {
+            const on = selectedAnswer === choice;
+            return (
+              <li key={choice}>
+                <Button
+                  variant="unstyled"
+                  aria-pressed={on}
+                  onClick={() => setSelectedAnswer(choice)}
+                  data-testid="blank-choice"
+                  className={cn(
+                    'min-h-touch-min rounded-button font-body2-heading border px-4',
+                    on
+                      ? 'border-orange-9 bg-orange-1 text-orange-10'
+                      : 'border-line-line2 bg-white'
+                  )}
+                >
+                  {choice}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <Input
+          aria-label="답"
+          placeholder="답"
+          value={selectedAnswer}
+          onChange={(event) => setSelectedAnswer(event.target.value)}
+        />
+      )}
+    </section>
+  ) : (
+    <section
+      aria-label="맞았나요"
+      className="flex gap-2"
+    >
+      <Button
+        variant={selfJudgement === 'CORRECT' ? 'primary' : 'outlined'}
+        onClick={() => setSelfJudgement('CORRECT')}
+      >
+        맞았어요
+      </Button>
+      <Button
+        variant={selfJudgement === 'WRONG' ? 'primary' : 'outlined'}
+        onClick={() => setSelfJudgement('WRONG')}
+      >
+        틀렸어요
+      </Button>
+    </section>
+  );
+  const answerStatus = hasAnswerField
+    ? selectedAnswer.trim() === ''
+      ? '아직 답을 고르지 않았어요'
+      : `${selectedAnswer.trim()} 선택함`
+    : selfJudgement === null
+      ? '맞았는지 골라 주세요'
+      : selfJudgement === 'CORRECT'
+        ? '맞았어요 선택함'
+        : '틀렸어요 선택함';
+
+  // 시안 solve.html 689행(백지 단계): 풀이 화면 머리·반반 배치·아래 도구 줄을 그대로 쓴다.
+  // 풀이 화면의 쓰기 도구 부품은 solve-edit-layout 안에 있어 여기서는 EditShell 의 머리·아래 줄만 공유한다.
   return (
-    <div className="max-w-page-max gap-section-gap p-card-pad mx-auto flex w-full flex-col pb-32">
-      <header className="flex items-center gap-3">
-        <BackButton homeHref={PRIVATE.DASHBOARD.STUDENT} />
-        <h1 className="font-headline1-heading text-text-main">
-          백지에 다시 풀기
-        </h1>
-      </header>
+    <div className="max-w-page-max p-card-pad mx-auto flex w-full flex-col">
       <EditShell
         challengeId={challengeId ?? undefined}
         rail={{ screen: 'blank' }}
-      >
-        <div className="gap-section-gap flex flex-col">
-          <section
-            aria-label="문제"
-            className="border-line-line1 rounded-card p-card-pad flex flex-col gap-3 border bg-white"
-          >
-            <p className="font-body1-heading text-text-main">
-              {challenge?.questionText ??
-                item?.questionText ??
-                item?.title ??
-                '문제'}
-            </p>
-            {(challenge?.questionImageUrl ?? item?.questionImageUrl) && (
-              <span className="relative block h-64 w-full">
-                <Image
-                  src={
-                    (challenge?.questionImageUrl ??
-                      item?.questionImageUrl) as string
-                  }
-                  alt="문제"
-                  fill
-                  unoptimized
-                  className="object-contain object-left"
-                />
-              </span>
-            )}
-          </section>
-          {expired && (
-            <ExpiredSessionCard
-              onRestart={handleRestart}
-              onViewNotes={() => setExpired(false)}
-              restarting={startMutation.isPending}
+        showLogo={false}
+        titleSlot={
+          <div className="gap-inline-gap flex min-w-0 items-center">
+            <BackButton
+              homeHref={PRIVATE.DASHBOARD.STUDENT}
+              label="이전으로"
+              aria-label="이전으로"
+              className="min-h-touch-min min-w-touch-min justify-center [&>span]:sr-only"
             />
-          )}
-          <SolutionDrawingPad
-            onStrokesChange={setStrokes}
-            persistKey={`mvph-blank:${wrongAnswerId}`}
-          />
-          <div className="gap-inline-gap flex flex-wrap items-center">
+            <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
+              백지에 다시 풀기
+            </h1>
+          </div>
+        }
+        bottomBar={
+          <div
+            role="toolbar"
+            aria-label="쓰기 도구와 참고"
+            className="gap-inline-gap max-shell:flex-wrap flex min-w-0 flex-1 items-center"
+          >
             <input
               ref={paperInputRef}
               type="file"
@@ -370,77 +414,81 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 </Button>
               </span>
             )}
+            <p className="text-gray-8 font-body2-normal shell:truncate min-w-0 flex-1">
+              {answerStatus}
+            </p>
+            <Button
+              size="large"
+              disabled={answerMissing}
+              isLoading={submitting || finishMutation.isPending}
+              onClick={() => void handleSubmit()}
+              data-testid="blank-submit"
+              className="max-shell:w-full shrink-0"
+            >
+              다 풀었어요
+            </Button>
           </div>
-          {hasAnswerField ? (
-            <section
-              aria-label="답"
-              className="flex flex-col gap-2"
-            >
-              {challenge?.answerType === 'MULTIPLE_CHOICE' ? (
-                <ul className="flex flex-wrap gap-2">
-                  {challenge.choices.map((choice) => {
-                    const on = selectedAnswer === choice;
-                    return (
-                      <li key={choice}>
-                        <Button
-                          variant="unstyled"
-                          aria-pressed={on}
-                          onClick={() => setSelectedAnswer(choice)}
-                          data-testid="blank-choice"
-                          className={cn(
-                            'min-h-touch-min rounded-button font-body2-heading border px-4',
-                            on
-                              ? 'border-orange-9 bg-orange-1 text-orange-10'
-                              : 'border-line-line2 bg-white'
-                          )}
-                        >
-                          {choice}
-                        </Button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <Input
-                  aria-label="답"
-                  placeholder="답"
-                  value={selectedAnswer}
-                  onChange={(event) => setSelectedAnswer(event.target.value)}
-                />
-              )}
-            </section>
-          ) : (
-            <section
-              aria-label="맞았나요"
-              className="flex gap-2"
-            >
-              <Button
-                variant={selfJudgement === 'CORRECT' ? 'primary' : 'outlined'}
-                onClick={() => setSelfJudgement('CORRECT')}
-              >
-                맞았어요
-              </Button>
-              <Button
-                variant={selfJudgement === 'WRONG' ? 'primary' : 'outlined'}
-                onClick={() => setSelfJudgement('WRONG')}
-              >
-                틀렸어요
-              </Button>
-            </section>
+        }
+      >
+        <div className="gap-section-gap flex flex-col">
+          {expired && (
+            <ExpiredSessionCard
+              onRestart={handleRestart}
+              onViewNotes={() => setExpired(false)}
+              restarting={startMutation.isPending}
+            />
           )}
+          <div
+            data-testid="blank-body"
+            className={cn(
+              'gap-content-gap grid min-w-0 grid-cols-1',
+              // 반반(문제 | 캔버스)은 1024 이상 좌우 배치. 문제 크게·풀이 크게는 비율만 바꾼다.
+              'shell:grid-cols-2',
+              'shell:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
+              'shell:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]'
+            )}
+          >
+            <section
+              aria-label="문제"
+              className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col gap-3 border bg-white"
+            >
+              <p className="font-body1-heading text-text-main">
+                {challenge?.questionText ??
+                  item?.questionText ??
+                  item?.title ??
+                  '문제'}
+              </p>
+              {(challenge?.questionImageUrl ?? item?.questionImageUrl) && (
+                <span className="relative block h-64 w-full">
+                  <Image
+                    src={
+                      (challenge?.questionImageUrl ??
+                        item?.questionImageUrl) as string
+                    }
+                    alt="문제"
+                    fill
+                    unoptimized
+                    className="object-contain object-left"
+                  />
+                </span>
+              )}
+              <div className="border-line-line1 border-t pt-3">
+                {answerPicker}
+              </div>
+            </section>
+            <section
+              aria-label="풀이 칸"
+              className="gap-content-gap flex min-w-0 flex-col"
+            >
+              <SolutionDrawingPad
+                onStrokesChange={setStrokes}
+                persistKey={`mvph-blank:${wrongAnswerId}`}
+                height={520}
+              />
+            </section>
+          </div>
         </div>
       </EditShell>
-      <div className="border-line-line1 bottom-control-xl fixed right-0 left-0 z-(--z-layer-chrome) flex justify-end border-t bg-white p-3 lg:bottom-0 lg:left-(--spacing-sidebar-width)">
-        <Button
-          size="large"
-          disabled={answerMissing}
-          isLoading={submitting || finishMutation.isPending}
-          onClick={() => void handleSubmit()}
-          data-testid="blank-submit"
-        >
-          다 풀었어요
-        </Button>
-      </div>
       {consentDialog}
     </div>
   );

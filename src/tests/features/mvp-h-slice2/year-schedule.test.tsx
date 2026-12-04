@@ -31,9 +31,11 @@ vi.mock('@/features/schedule/hooks/use-schedule', () => ({
 }));
 
 describe('MVP-H 조각 2 연간 일정', () => {
-  it('T-SCH-7 이벤트 수와 무관하게 1월부터 12월까지 고정 행을 그린다', () => {
+  it('T-SCH-7 이벤트 수와 무관하게 1월부터 12월까지 12칸을 가로 한 줄로 그린다', () => {
     renderWithQuery(<YearSchedule />);
 
+    const strip = screen.getByTestId('year-strip');
+    expect(strip.querySelector('ol')).toHaveClass('grid-cols-12');
     expect(screen.getAllByTestId('year-month-row')).toHaveLength(12);
     expect(screen.getByText('1월')).toBeVisible();
     expect(screen.getByText('12월')).toBeVisible();
@@ -44,6 +46,7 @@ describe('MVP-H 조각 2 연간 일정', () => {
     const user = userEvent.setup();
     renderWithQuery(<YearSchedule />);
 
+    await user.click(screen.getByRole('button', { name: /기말고사/ }));
     await user.click(screen.getByRole('button', { name: '수정' }));
     const title = screen.getByRole('textbox', { name: '일정 제목 수정' });
     await user.clear(title);
@@ -61,6 +64,18 @@ describe('MVP-H 조각 2 연간 일정', () => {
       },
       expect.objectContaining({ onSuccess: expect.any(Function) })
     );
+  });
+
+  it('T-SCH-8 칩을 고르면 삭제 버튼이 보이고 다시 누르면 닫힌다', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<YearSchedule />);
+
+    expect(screen.queryByRole('button', { name: '삭제' })).toBeNull();
+    const chip = screen.getByRole('button', { name: /기말고사/ });
+    await user.click(chip);
+    expect(screen.getByRole('button', { name: '삭제' })).toBeVisible();
+    await user.click(chip);
+    expect(screen.queryByRole('button', { name: '삭제' })).toBeNull();
   });
 
   it('T-SCH-7b 일정 추가는 하드코딩한 날짜 대신 오늘을 기본값으로 쓴다', async () => {

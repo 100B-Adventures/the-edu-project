@@ -152,7 +152,7 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
 
     const first = screen.getByTestId('week-block-1');
     const second = screen.getByTestId('week-block-2');
-    expect(first).toHaveClass('@odok-cell:right-1/2');
+    expect(first).toHaveClass('@min-odok-cell:right-1/2');
     expect(second).toHaveClass('left-1/2');
     expect(screen.queryByTestId(/^week-fold-/)).toBeInTheDocument(); // 좁은 칸에서 둘째를 접는 칩
   });

@@ -130,9 +130,9 @@ export const WeekTimeGrid = ({ days, layouts, axis, onSelect }: Props) => {
                         const place =
                           block.column === 0
                             ? overlapped
-                              ? 'left-1 right-1 @odok-cell:right-1/2'
+                              ? 'left-1 right-1 @min-odok-cell:right-1/2'
                               : 'left-1 right-1'
-                            : 'right-1 left-1/2 hidden @odok-cell:block';
+                            : 'right-1 left-1/2 hidden @min-odok-cell:block';
                         return (
                           <button
                             key={block.id}
@@ -170,13 +170,13 @@ export const WeekTimeGrid = ({ days, layouts, axis, onSelect }: Props) => {
                           data-testid={`week-fold-${day.key}-${fold.group}`}
                           aria-label={`겹친 일정 ${fold.ids.length}개 보기`}
                           onClick={() => onSelect(fold.ids)}
-                          className={`font-caption-heading border-orange-9 text-orange-11 absolute right-1 z-10 h-6 rounded-full border bg-white px-2 ${fold.hiddenWide === 0 ? '@odok-cell:hidden' : ''}`}
+                          className={`font-caption-heading border-orange-9 text-orange-11 absolute right-1 z-10 h-6 rounded-full border bg-white px-2 ${fold.hiddenWide === 0 ? '@min-odok-cell:hidden' : ''}`}
                           style={{ top: rect.top + rect.height - BLOCK_GAP_PX * 2 }}
                         >
-                          <span className="@odok-cell:hidden">
+                          <span className="@min-odok-cell:hidden">
                             +{fold.hiddenNarrow}
                           </span>
-                          <span className="hidden @odok-cell:inline">
+                          <span className="hidden @min-odok-cell:inline">
                             +{fold.hiddenWide}
                           </span>
                         </button>
