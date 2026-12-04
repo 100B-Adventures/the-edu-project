@@ -204,6 +204,13 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     );
   });
 
+  it('T-RETRY-3 풀이노트의 다시 풀기는 ?retry=1 주소로 풀이 화면을 연다', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    await user.click(await screen.findByTestId('note-retry-solve'));
+    expect(mocks.push).toHaveBeenCalledWith('/open-challenge/11?retry=1');
+  });
+
   it('S21-4 고치기를 누르면 그림판이 열리고 저장 버튼으로 바뀐다', async () => {
     const user = userEvent.setup();
     mocks.get.mockImplementation((url: string) => {

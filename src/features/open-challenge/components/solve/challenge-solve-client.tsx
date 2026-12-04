@@ -113,6 +113,8 @@ export const ChallengeSolveClient = ({
   const router = useRouter();
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get('inviteToken') ?? '';
+  // 풀이노트의 '다시 풀기'가 붙이는 표시. 이때만 제출한 문제도 풀이 화면을 연다(시안 solve.html).
+  const isRetry = searchParams.get('retry') === '1';
   const hasGuestSession = searchParams.get('guestSession') === '1';
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   // 풀이는 손글씨 전용 — 펜으로만 기록하며, 미입력 제출도 허용한다(보조 기록).
@@ -180,12 +182,14 @@ export const ChallengeSolveClient = ({
     Number(challengeId),
     // 문제 상세가 와서 시험 응시 여부를 안 뒤에만 확인한다(상세 전에 먼저 돌아 시험 문제까지 보내거나, 응답 순서에 따라 결과가 갈리는 것을 막는다).
     challenge != null &&
+    !isRetry &&
     isLoggedIn &&
     isMvpHSliceEnabled() &&
     !hasGuestSession &&
     !isExamChallenge
   );
-  const submittedNoteId = isExamChallenge ? null : submittedNote.noteId;
+  const submittedNoteId =
+    isExamChallenge || isRetry ? null : submittedNote.noteId;
   const startAttemptMutation = useStartChallengeAttemptMutation();
   const submitAnswerMutation = useSubmitChallengeAnswerMutation(challengeId);
   const guestGradeMutation = useGuestGradeChallengeMutation(challengeId);

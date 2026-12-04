@@ -28,7 +28,7 @@ import {
   EmptyState,
   showBottomToast,
 } from '@/shared/components/ui';
-import { PRIVATE } from '@/shared/constants';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { getApiError } from '@/shared/lib';
 import { ChevronDown, Pencil } from 'lucide-react';
@@ -579,6 +579,19 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                 aria-hidden="true"
               />
               고치기
+            </Button>
+          )}
+          {!fixing && detail.challengeId !== null && (
+            <Button
+              size="large"
+              variant="outlined"
+              className="h-auto flex-col gap-0 py-2 lg:flex-row lg:gap-2"
+              onClick={() =>
+                router.push(PUBLIC.OPEN_CHALLENGE.RETRY(detail.challengeId!))
+              }
+              data-testid="note-retry-solve"
+            >
+              다시 풀기
             </Button>
           )}
           {canBlank && detail.wrongAnswer && (

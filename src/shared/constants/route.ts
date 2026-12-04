@@ -210,6 +210,8 @@ const OPEN_CHALLENGE = {
   // 오픈챌린지 리스트가 사이트 메인('/')으로 승격됨. 상세/결과는 기존 경로 유지.
   LIST: '/',
   DETAIL: (id: string | number) => `/open-challenge/${id}`,
+  /** 제출한 문제를 일부러 다시 풀 때. 주소로 바로 들어오면 풀이노트로 보내고(AC-70g), 이 주소만 풀이 화면을 연다. */
+  RETRY: (id: string | number) => `/open-challenge/${id}?retry=1`,
   RESULT: (id: string | number) => `/open-challenge/${id}/result`,
 } as const;
 

@@ -1,3 +1,5 @@
+import { useSearchParams } from 'next/navigation';
+
 import mockRouter from 'next-router-mock';
 
 import { renderWithProviders } from '@/tests/utils';
@@ -676,5 +678,61 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
     await user.keyboard('{Escape}');
 
     expect(screen.getByTestId('focus-mode-on-button')).toBeInTheDocument();
+  });
+
+  test('T-RETRY-1 ?retry=1 로 들어오면 제출한 문제여도 풀이노트로 이동하지 않고 풀이 화면이 열린다', async () => {
+    solveMocks.submittedNote.mockReturnValue({ isChecking: false, noteId: 88 });
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: baseChallenge,
+      isLoading: false,
+      isError: false,
+    } as never);
+    const original = vi.mocked(useSearchParams).getMockImplementation();
+    vi.mocked(useSearchParams).mockImplementation(
+      () =>
+        ({
+          get: (key: string) => (key === 'retry' ? '1' : null),
+        }) as never
+    );
+    await mockRouter.push(`/open-challenge/${CHALLENGE_ID}?retry=1`);
+
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId={CHALLENGE_ID}
+        isLoggedIn
+      />
+    );
+
+    try {
+      expect(
+        await screen.findByTestId('challenge-submit-button')
+      ).toBeInTheDocument();
+      expect(mockRouter.asPath).toBe(
+        `/open-challenge/${CHALLENGE_ID}?retry=1`
+      );
+    } finally {
+      if (original) vi.mocked(useSearchParams).mockImplementation(original);
+    }
+  });
+
+  test('T-RETRY-2 retry 표시가 없으면 제출한 문제는 풀이노트로 이동한다', async () => {
+    solveMocks.submittedNote.mockReturnValue({ isChecking: false, noteId: 88 });
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: baseChallenge,
+      isLoading: false,
+      isError: false,
+    } as never);
+    await mockRouter.push(`/open-challenge/${CHALLENGE_ID}`);
+
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId={CHALLENGE_ID}
+        isLoggedIn
+      />
+    );
+
+    await waitFor(() =>
+      expect(mockRouter.asPath).toBe('/dashboard/student/solution-notes/88')
+    );
   });
 });
