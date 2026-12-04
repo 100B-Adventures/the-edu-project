@@ -18,7 +18,9 @@ export const useSubmittedSolutionNoteQuery = (
     queryKey: solutionNoteKeys.byChallenge(challengeId),
     queryFn: () => solutionNoteRepository.getHistory(challengeId),
     enabled: enabled && Number.isInteger(challengeId) && challengeId > 0,
-    retry: false,
+    // 한 번 실패했다고 조용히 풀이 화면으로 떨어지면 같은 주소가 열 때마다 다른 화면이 된다. 두 번 더 시도하고, 끝내 실패하면 그때 풀이 화면을 연다.
+    retry: 2,
+    retryDelay: 400,
   });
   return {
     isChecking: enabled && query.isPending && !query.isError,

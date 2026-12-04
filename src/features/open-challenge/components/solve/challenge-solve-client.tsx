@@ -178,7 +178,12 @@ export const ChallengeSolveClient = ({
   const isExamChallenge = challenge?.examRoundCode != null;
   const submittedNote = useSubmittedSolutionNoteQuery(
     Number(challengeId),
-    isLoggedIn && isMvpHSliceEnabled() && !hasGuestSession && !isExamChallenge
+    // 문제 상세가 와서 시험 응시 여부를 안 뒤에만 확인한다(상세 전에 먼저 돌아 시험 문제까지 보내거나, 응답 순서에 따라 결과가 갈리는 것을 막는다).
+    challenge != null &&
+    isLoggedIn &&
+    isMvpHSliceEnabled() &&
+    !hasGuestSession &&
+    !isExamChallenge
   );
   const submittedNoteId = isExamChallenge ? null : submittedNote.noteId;
   const startAttemptMutation = useStartChallengeAttemptMutation();
