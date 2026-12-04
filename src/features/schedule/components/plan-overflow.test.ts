@@ -18,7 +18,7 @@ describe('day.plan 가로 넘침 방지와 day.blank 390 아래 여백', () => {
 
   test('T-OVF-2 연간 12칸은 1024 이상에서 min-w 없이 한 줄에 다 보이고 1023 이하만 가로로 민다', () => {
     const src = read('features/schedule/components/year-schedule.tsx');
-    expect(src).toContain('max-[1023px]:min-w-210');
+    expect(src).toContain('max-shell:min-w-210');
     expect(src).not.toMatch(/(^|[\s"])min-w-210/);
     expect(src).toContain('grid-cols-12');
     expect(src).toContain('overflow-x-auto');
