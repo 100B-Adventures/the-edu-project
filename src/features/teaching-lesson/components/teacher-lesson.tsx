@@ -2,6 +2,7 @@
 
 import { type ChangeEvent, useRef, useState } from 'react';
 
+import { useGetTeacherHomeworkList } from '@/features/homework/hooks/teacher/useTeacherHomeworkQuries';
 import { useGetTeacherNotesList } from '@/features/study-notes/hooks';
 import { Skeleton } from '@/shared/components/loading';
 import {
@@ -10,7 +11,14 @@ import {
   Input,
   showBottomToast,
 } from '@/shared/components/ui';
-import { Camera, Link2 } from 'lucide-react';
+import {
+  CalendarDays,
+  Camera,
+  Film,
+  Link2,
+  ListChecks,
+  NotebookPen,
+} from 'lucide-react';
 
 import {
   useAttachProblemMutation,
@@ -30,6 +38,27 @@ import {
 type TeacherLessonProps = { studyRoomId: number };
 
 const LIST_PAGEABLE = { page: 0, size: 20, sortKey: 'LATEST_EDITED' } as const;
+const HOMEWORK_PAGEABLE = {
+  page: 0,
+  size: 3,
+  sortKey: 'DEADLINE_IMMINENT',
+} as const;
+
+const getDday = (iso: string | null | undefined) => {
+  if (!iso) return null;
+  const today = new Date();
+  const date = new Date(iso);
+  today.setHours(0, 0, 0, 0);
+  date.setHours(0, 0, 0, 0);
+  const days = Math.ceil((date.getTime() - today.getTime()) / 86_400_000);
+  if (days === 0) return 'D-DAY';
+  return days > 0 ? `D-${days}` : `D+${Math.abs(days)}`;
+};
+
+const formatHomeworkDday = (dday: number) => {
+  if (dday === 0) return 'D-DAY';
+  return dday > 0 ? `D-${dday}` : `D+${Math.abs(dday)}`;
+};
 
 export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
   const notes = useGetTeacherNotesList({
@@ -41,6 +70,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
   const shareMutation = useCreateShareLinkMutation();
   const attachMutation = useAttachProblemMutation();
   const uploadMutation = useUploadBoardPhotosMutation(studyRoomId);
+  const homeworks = useGetTeacherHomeworkList(studyRoomId, HOMEWORK_PAGEABLE);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [weeklyRule, setWeeklyRule] = useState<string | null>(null);
   const [nextAt, setNextAt] = useState<string | null>(null);
@@ -61,6 +91,8 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
 
   const saved = savedInfo.data;
   const firstNoteId = noteRows[0]?.id;
+  const homeworkRows = homeworks.data?.content ?? [];
+  const nextDday = getDday(saved?.nextLesson?.at);
 
   const handleSave = async () => {
     const minutesValue = Number(minutes ?? saved?.nextLesson?.minutes ?? 0);
@@ -220,7 +252,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
           )}
         </div>
       )}
-      <div className="gap-section-gap grid lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
+      <div className="gap-section-gap grid lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section
           aria-label="수업노트"
           data-testid="lesson-notes"
@@ -242,6 +274,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
                   isAttachOpen={attachNoteId === note.id}
                   onPickAttach={() => setAttachNoteId(note.id)}
                   onShare={() => void handleShare(note.id)}
+                  defaultOpen={index === 0}
                 />
               ))}
             </ul>
@@ -275,11 +308,33 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
             </section>
           )}
           <section
-            aria-label="수업 정보"
-            data-testid="lesson-info"
+            aria-label="다음 수업"
             className="border-line-line1 rounded-card p-card-pad flex flex-col gap-3 border bg-white"
           >
-            <h2 className="font-headline2-heading text-text-main">수업 정보</h2>
+            <div className="flex items-start gap-3">
+              <CalendarDays
+                className="text-orange-10"
+                size={20}
+                aria-hidden="true"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="font-label-heading text-text-sub1">다음 수업</p>
+                <p className="font-headline2-heading text-text-main mt-1">
+                  {nextDday ?? '일정 미정'}
+                </p>
+                {saved?.nextLesson?.at && (
+                  <p className="font-body2-normal text-text-sub1 mt-1">
+                    {new Date(saved.nextLesson.at).toLocaleString('ko-KR', {
+                      month: 'numeric',
+                      day: 'numeric',
+                      weekday: 'short',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </p>
+                )}
+              </div>
+            </div>
             <Input
               aria-label="다음 수업"
               type="datetime-local"
@@ -289,7 +344,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
             <Input
               aria-label="수업 시간(분)"
               inputMode="numeric"
-              placeholder="분"
+              placeholder="수업 시간(분)"
               value={
                 minutes ??
                 (saved?.nextLesson?.minutes
@@ -298,6 +353,91 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
               }
               onChange={(event) => setMinutes(event.target.value)}
             />
+          </section>
+
+          <section
+            aria-label="이번 주 과제"
+            className="border-line-line1 rounded-card p-card-pad flex flex-col gap-3 border bg-white"
+            data-testid="lesson-homeworks"
+          >
+            <div className="flex items-center gap-2">
+              <ListChecks
+                className="text-orange-10"
+                size={20}
+                aria-hidden="true"
+              />
+              <h2 className="font-headline2-heading text-text-main">
+                이번 주 과제
+              </h2>
+            </div>
+            {homeworks.isPending ? (
+              <Skeleton.Block className="h-20 w-full" />
+            ) : homeworkRows.length > 0 ? (
+              <ul className="flex flex-col gap-3">
+                {homeworkRows.map((homework) => (
+                  <li
+                    key={homework.id}
+                    className="border-line-line1 border-b pb-3 last:border-b-0 last:pb-0"
+                  >
+                    <p className="font-body2-heading text-text-main text-break-safe">
+                      {homework.title}
+                    </p>
+                    <p className="font-label-normal text-text-sub1 mt-1">
+                      {formatHomeworkDday(homework.dday)} · 제출{' '}
+                      {homework.submittedCount}/{homework.totalStudentCount}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="font-body2-normal text-text-sub1">
+                이번 주 과제가 아직 없어요.
+              </p>
+            )}
+          </section>
+
+          <section
+            aria-label="참고 영상"
+            className="border-line-line1 rounded-card p-card-pad flex flex-col gap-3 border bg-white"
+          >
+            <div className="flex items-center gap-2">
+              <Film
+                className="text-orange-10"
+                size={20}
+                aria-hidden="true"
+              />
+              <h2 className="font-headline2-heading text-text-main">
+                참고 영상
+              </h2>
+            </div>
+            <p className="font-body2-normal text-text-sub1">
+              연결된 참고 영상이 없어요.
+            </p>
+          </section>
+
+          <section
+            aria-label="매주 일정과 메모"
+            data-testid="lesson-info"
+            className="border-line-line1 rounded-card p-card-pad flex flex-col gap-3 border bg-white"
+          >
+            <div className="flex items-center gap-2">
+              <NotebookPen
+                className="text-orange-10"
+                size={20}
+                aria-hidden="true"
+              />
+              <h2 className="font-headline2-heading text-text-main">
+                매주 일정 · 메모
+              </h2>
+            </div>
+            <p className="font-body2-normal text-text-main whitespace-pre-wrap">
+              {saved?.weekly || '정기 수업 일정이 없어요.'}
+            </p>
+            {saved?.myMemo && (
+              <p className="font-body2-normal text-text-sub1 whitespace-pre-wrap">
+                {saved.myMemo}
+              </p>
+            )}
             <Input
               aria-label="정기 수업"
               placeholder="예: 화 목 19:00"
@@ -317,7 +457,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
               onClick={() => void handleSave()}
               data-testid="lesson-info-save"
             >
-              저장
+              수업 정보 저장
             </Button>
           </section>
         </aside>

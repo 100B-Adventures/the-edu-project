@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -13,13 +13,13 @@ import { useGetTeacherNoteDetail } from '@/features/study-notes/hooks';
 import { parseEditorContent } from '@/shared/components/editor';
 import { Button } from '@/shared/components/ui';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
-import { Plus, RotateCcw } from 'lucide-react';
+import { BookOpen, ChevronDown, Plus, RotateCcw } from 'lucide-react';
 
 export type NoteRow = { id: number; title: string; taughtAt: string };
 type NoteProblemRow = NoteProblems['problems'][number];
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const;
-const MAX_PHOTOS = 2;
+const MAX_PHOTOS = 3;
 
 export const toLocalInput = (iso: string | null | undefined) =>
   iso ? iso.slice(0, 16) : '';
@@ -93,17 +93,25 @@ export const ProblemCard = ({ problem }: { problem: NoteProblemRow }) => {
       className="border-line-line1 rounded-card flex min-w-0 flex-col overflow-hidden border bg-white"
       data-testid="lesson-problem-card"
     >
-      <span className="bg-gray-1 relative block h-28 w-full">
-        {photo && (
+      {photo ? (
+        <span className="bg-gray-1 relative block h-28 w-full">
           <Image
             src={photo}
-            alt=""
+            alt={`${problem.title ?? '같이 푼 문제'} 문제 이미지`}
             fill
             unoptimized
             className="object-contain"
           />
-        )}
-      </span>
+        </span>
+      ) : (
+        <span className="border-line-line1 text-text-sub1 font-body2-normal min-h-touch-min flex items-center gap-2 border-b px-3 py-2">
+          <BookOpen
+            size={16}
+            aria-hidden="true"
+          />
+          문제 이미지가 없어요
+        </span>
+      )}
       <div className="flex flex-1 flex-col gap-2 p-3">
         <span className="font-body2-heading text-text-main truncate">
           {problem.title ?? '문제'}
@@ -118,7 +126,7 @@ export const ProblemCard = ({ problem }: { problem: NoteProblemRow }) => {
                 size={16}
                 aria-hidden="true"
               />
-              다시 풀기
+              풀이노트 쓰기
             </Link>
           )}
           {problem.solvedTogether && (
@@ -140,6 +148,7 @@ type DayRowProps = {
   isAttachOpen: boolean;
   onPickAttach: () => void;
   onShare: () => void;
+  defaultOpen?: boolean;
 };
 
 export const DayRow = ({
@@ -150,97 +159,177 @@ export const DayRow = ({
   isAttachOpen,
   onPickAttach,
   onShare,
+  defaultOpen = false,
 }: DayRowProps) => {
+  const [open, setOpen] = useState(defaultOpen);
   const detail = useGetTeacherNoteDetail(note.id);
   const content = (detail.data as NoteDetail | undefined)?.resolvedContent
     ?.content;
   const photos = useMemo(() => extractPhotoUrls(content), [content]);
   const shown = photos.slice(0, MAX_PHOTOS);
+  const lines = useMemo(() => extractLines(content), [content]);
   const day = formatDay(note.taughtAt);
   return (
     <li
-      className="border-line-line1 py-section-gap grid gap-3 border-b lg:grid-cols-[72px_minmax(0,1fr)]"
+      className="relative grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3 pb-6 lg:grid-cols-[6rem_minmax(0,1fr)]"
       data-testid="lesson-day"
     >
-      <div>
+      <div className="relative pr-3 text-right">
+        <span className="bg-orange-9 absolute top-2 right-[-1.0625rem] z-10 size-3 rounded-full ring-4 ring-white" />
         <p className="font-headline2-heading text-text-main">{day.date}</p>
         <p className="font-body2-normal text-text-sub1">{day.weekday}</p>
       </div>
-      <div className="flex min-w-0 flex-col gap-3">
-        <div className="grid grid-cols-3 gap-2">
-          {shown.map((url) => (
-            <span
-              key={url}
-              className="border-line-line1 bg-gray-1 rounded-card relative block h-28 overflow-hidden border"
-            >
-              <Image
-                src={url}
-                alt="판서 사진"
-                fill
-                unoptimized
-                className="object-cover"
-              />
+      <div className="border-line-line1 relative min-w-0 border-l pl-5">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="border-line-line1 rounded-card min-h-touch-min flex w-full items-center gap-3 border bg-white px-4 py-3 text-left"
+          data-testid="lesson-day-toggle"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="font-body1-heading text-text-main block truncate">
+              {note.title}
             </span>
-          ))}
-          <Link
-            href={PRIVATE.NOTE.EDIT(studyRoomId, note.id)}
-            className="border-orange-9 text-orange-10 font-label-heading rounded-card flex h-28 flex-col items-center justify-center gap-1 border-2 border-dashed"
-            data-testid="lesson-add-photo"
-          >
-            <Plus
-              size={20}
-              aria-hidden="true"
-            />
-            사진
-          </Link>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-body1-heading text-text-main min-w-0 basis-full truncate">
-            {note.title}
-          </h3>
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={onPickAttach}
-            aria-pressed={isAttachOpen}
-            data-testid="lesson-attach-pick"
-          >
-            같이 푼 문제 넣기
-          </Button>
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={onShare}
-            data-testid="lesson-share"
-          >
-            공유 링크 복사
-          </Button>
-        </div>
-        {problems.length > 0 && (
-          <div data-testid="lesson-note-problems">
-            <h4 className="font-body2-heading text-text-main mb-2">
-              같이 푼 문제
-            </h4>
-            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {problems.map((problem) => (
-                <ProblemCard
-                  key={problem.problemId}
-                  problem={problem}
+            <span className="font-label-normal text-text-sub1 block">
+              판서 {photos.length}장 · 같이 푼 문제 {problems.length}개
+            </span>
+          </span>
+          <ChevronDown
+            size={20}
+            aria-hidden="true"
+            className={open ? 'rotate-180' : undefined}
+          />
+        </button>
+        {open && (
+          <article className="border-line-line1 rounded-card mt-3 flex min-w-0 flex-col gap-5 border bg-white p-4 lg:p-6">
+            <section aria-label="배운 것">
+              <p className="font-label-heading text-orange-10 mb-1">배운 것</p>
+              <h3 className="font-headline2-heading text-text-main">
+                {note.title}
+              </h3>
+              {shown.length > 0 ? (
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {shown.map((url) => (
+                    <span
+                      key={url}
+                      className="border-line-line1 bg-gray-1 rounded-card relative block h-40 overflow-hidden border"
+                    >
+                      <Image
+                        src={url}
+                        alt="판서 사진"
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="font-body2-normal text-text-sub1 mt-3">
+                  등록된 판서 사진이 없어요.
+                </p>
+              )}
+              {lines.length > 0 ? (
+                <ul className="mt-3 space-y-2">
+                  {lines.map((line) => (
+                    <li
+                      key={line}
+                      className="font-body2-normal text-text-main flex gap-2"
+                    >
+                      <span
+                        className="text-orange-10"
+                        aria-hidden="true"
+                      >
+                        •
+                      </span>
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="font-body2-normal text-text-sub1 mt-3">
+                  기록된 수업 요점이 없어요.
+                </p>
+              )}
+              <Link
+                href={PRIVATE.NOTE.EDIT(studyRoomId, note.id)}
+                className="border-orange-9 text-orange-10 font-label-heading rounded-pill min-h-touch-min mt-3 inline-flex items-center gap-1 border px-3"
+                data-testid="lesson-add-photo"
+              >
+                <Plus
+                  size={16}
+                  aria-hidden="true"
                 />
-              ))}
-            </ul>
-          </div>
-        )}
-        {hint && (
-          <div
-            className="border-orange-9 bg-orange-1 rounded-card border-l-4 px-4 py-3"
-            data-testid="lesson-hint"
-          >
-            <p className="font-label-heading text-orange-10">선생님 힌트</p>
-            <p className="font-body1-heading text-text-main whitespace-pre-wrap">
-              {hint}
-            </p>
-          </div>
+                판서 사진과 요점 추가
+              </Link>
+            </section>
+
+            <section
+              className="bg-orange-1 rounded-card px-4 py-3"
+              data-testid="lesson-concept-note"
+            >
+              <p className="font-body2-heading text-text-main">
+                내 개념노트에 반영
+              </p>
+              <p className="font-body2-normal text-text-sub1 mt-1">
+                연결할 개념노트 정보가 없어요.
+              </p>
+            </section>
+
+            <section data-testid="lesson-note-problems">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-body1-heading text-text-main">
+                  같이 푼 문제
+                </h4>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={onPickAttach}
+                  aria-pressed={isAttachOpen}
+                  data-testid="lesson-attach-pick"
+                >
+                  같이 푼 문제 넣기
+                </Button>
+              </div>
+              {problems.length > 0 ? (
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {problems.map((problem) => (
+                    <ProblemCard
+                      key={problem.problemId}
+                      problem={problem}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p className="font-body2-normal text-text-sub1">
+                  같이 푼 문제가 아직 없어요.
+                </p>
+              )}
+            </section>
+
+            <section
+              className="border-orange-9 bg-orange-1 rounded-card border-l-4 px-4 py-3"
+              data-testid="lesson-hint"
+            >
+              <p className="font-label-heading text-orange-10">
+                선생님이 한 말
+              </p>
+              <p className="font-body1-heading text-text-main mt-1 whitespace-pre-wrap">
+                {hint || '남겨 둔 선생님 한마디가 없어요.'}
+              </p>
+            </section>
+
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={onShare}
+              className="self-start"
+              data-testid="lesson-share"
+            >
+              공유 링크 복사
+            </Button>
+          </article>
         )}
       </div>
     </li>

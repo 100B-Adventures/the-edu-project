@@ -52,6 +52,22 @@ vi.mock('@/features/study-notes/hooks', () => ({
     },
   }),
 }));
+vi.mock('@/features/homework/hooks/teacher/useTeacherHomeworkQuries', () => ({
+  useGetTeacherHomeworkList: () => ({
+    isPending: false,
+    data: {
+      content: [
+        {
+          id: 41,
+          title: '등차수열 1~12번',
+          dday: 2,
+          submittedCount: 1,
+          totalStudentCount: 2,
+        },
+      ],
+    },
+  }),
+}));
 
 const LESSON = {
   nextLesson: { at: '2026-11-25T19:00:00', minutes: 60, mode: '대면' },
@@ -203,8 +219,20 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
     );
     expect(await screen.findByAltText('판서 사진')).toBeInTheDocument();
     expect(await screen.findByTestId('lesson-problem-card')).toHaveTextContent(
-      '다시 풀기'
+      '풀이노트 쓰기'
     );
+    expect(screen.getByTestId('lesson-problem-card')).toHaveTextContent(
+      '문제 이미지가 없어요'
+    );
+    expect(screen.getByTestId('lesson-concept-note')).toHaveTextContent(
+      '연결할 개념노트 정보가 없어요'
+    );
+    expect(screen.getByTestId('lesson-homeworks')).toHaveTextContent(
+      '등차수열 1~12번'
+    );
+    expect(
+      screen.getByRole('heading', { name: '참고 영상' })
+    ).toBeInTheDocument();
     expect(await screen.findByTestId('lesson-hint')).toHaveTextContent(
       '오답 먼저'
     );
