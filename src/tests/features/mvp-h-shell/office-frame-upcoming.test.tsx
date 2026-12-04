@@ -155,10 +155,12 @@ describe('교무실 틀: 다가오는 과제 (T-SHL-G10 / STRUCT t.room)', () =>
     expect(frame).toContainElement(main);
   });
 
-  it('마감 있는 과제가 0건이면 다가오는 과제 칸을 그리지 않는다', () => {
+  it('마감 있는 과제가 0건이면 다가오는 과제 카드에 빈 상태를 남긴다', () => {
     renderFrame();
-    expect(screen.queryByTestId('office-aside')).toBeNull();
-    expect(screen.queryByText('다가오는 과제')).toBeNull();
+    expect(screen.getByTestId('office-aside')).toBeInTheDocument();
+    expect(screen.getByTestId('upcoming-homework-empty')).toHaveTextContent(
+      '다가오는 과제가 없어요'
+    );
     expect(screen.getByTestId('pane')).toBeInTheDocument();
   });
 

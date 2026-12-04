@@ -129,6 +129,7 @@ const noticesOf = (list: Notice[]) => ({
   data: list,
   isError: false,
   isPending: false,
+  refetch: vi.fn(),
 });
 
 const renderFrame = (
@@ -252,12 +253,14 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     expect(link.getAttribute('href')).toBe('/study-rooms/7/notice');
   });
 
-  it('공지가 0건이면 오른쪽 칸에 공지 카드가 빈 문구로 남고, 공지를 읽는 중이면 칸을 그리지 않는다', () => {
+  it('공지가 0건이거나 읽는 중이어도 오른쪽 칸과 두 카드 자리를 유지한다', () => {
     mocks.studentList.mockReturnValue(homework(0));
     mocks.notices.mockReturnValue(noticesOf([]));
     const first = renderFrame('student');
     expect(screen.getByTestId('office-aside')).toBeTruthy();
-    expect(screen.queryByTestId('upcoming-homework')).toBeNull();
+    expect(screen.getByTestId('upcoming-homework-empty')).toHaveTextContent(
+      '다가오는 과제가 없어요'
+    );
     expect(screen.getByTestId('office-notice-empty').textContent).toBe(
       '아직 공지가 없어요'
     );
@@ -266,9 +269,28 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
       data: undefined,
       isError: false,
       isPending: true,
+      refetch: vi.fn(),
     });
     renderFrame('student');
-    expect(screen.queryByTestId('office-aside')).toBeNull();
+    const aside = screen.getByTestId('office-aside');
+    expect(within(aside).getByTestId('office-notice-card')).toHaveAttribute(
+      'aria-busy',
+      'true'
+    );
+    expect(within(aside).getByText('불러오는 중이에요')).toBeTruthy();
+  });
+
+  it('공지 요청 실패면 공지 카드 안에서만 다시 불러온다', () => {
+    const refetch = vi.fn();
+    mocks.notices.mockReturnValue({
+      data: undefined,
+      isError: true,
+      isPending: false,
+      refetch,
+    });
+    renderFrame('student');
+    fireEvent.click(screen.getByRole('button', { name: '공지 다시 불러오기' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('머리 카드에 방 그림과 방 종류 라벨이 있다(학생 1명이면 1:1, 그 외 교무실)', () => {

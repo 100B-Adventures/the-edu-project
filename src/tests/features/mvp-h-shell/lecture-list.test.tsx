@@ -72,7 +72,9 @@ describe('교무실 강의 목록 (시안 t-room .lec)', () => {
     render(
       <LectureList
         lectures={lectures}
+        status="ready"
         showProgress
+        onRetry={vi.fn()}
       />
     );
     const rows = screen.getAllByTestId('lecture-row');
@@ -86,7 +88,9 @@ describe('교무실 강의 목록 (시안 t-room .lec)', () => {
     render(
       <LectureList
         lectures={lectures}
+        status="ready"
         showProgress
+        onRetry={vi.fn()}
       />
     );
     expect(screen.getByText('다 봤어요')).toBeInTheDocument();
@@ -98,7 +102,9 @@ describe('교무실 강의 목록 (시안 t-room .lec)', () => {
     render(
       <LectureList
         lectures={lectures}
+        status="ready"
         showProgress
+        onRetry={vi.fn()}
       />
     );
     const rows = screen.getAllByTestId('lecture-row');
@@ -117,10 +123,55 @@ describe('교무실 강의 목록 (시안 t-room .lec)', () => {
     render(
       <LectureList
         lectures={lectures}
+        status="ready"
         showProgress={false}
+        onRetry={vi.fn()}
       />
     );
     expect(screen.queryByText('다 봤어요')).toBeNull();
+  });
+
+  it('L-6 자료 필드가 없는 현재 API에서는 각 강의의 자료 칸에 빈 상태를 보인다', () => {
+    render(
+      <LectureList
+        lectures={lectures}
+        status="ready"
+        showProgress
+        onRetry={vi.fn()}
+      />
+    );
+    expect(screen.getAllByTestId('lecture-resource-empty')).toHaveLength(3);
+    expect(screen.getAllByText('자료 없음')).toHaveLength(3);
+  });
+
+  it('L-7 강의가 0건이면 시안의 빈 상태 문구를 보인다', () => {
+    render(
+      <LectureList
+        lectures={[]}
+        status="empty"
+        showProgress
+        onRetry={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('lecture-list-empty')).toHaveTextContent(
+      '아직 올린 강의가 없어요'
+    );
+  });
+
+  it('L-8 강의 요청 실패면 다시 불러오기 버튼이 동작한다', () => {
+    const onRetry = vi.fn();
+    render(
+      <LectureList
+        lectures={[]}
+        status="error"
+        showProgress
+        onRetry={onRetry}
+      />
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: '강의 다시 불러오기' })
+    );
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it('L-4 진행 칸 수와 길이 표기 경계값', () => {

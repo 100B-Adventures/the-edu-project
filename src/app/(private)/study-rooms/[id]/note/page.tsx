@@ -61,13 +61,26 @@ export default function StudyNotePage() {
   const { id } = useParams();
   const studyRoomId = Number(id);
 
-  // 머리 카드가 강의가 있다고 한 방에서만 목록을 부른다(강의가 없는 방에서 쓸데없이 요청하지 않는다).
-  const summary = useOfficeSummaryQuery(studyRoomId).data;
+  // 머리 카드가 강의가 있다고 한 방에서만 목록을 부른다(강의가 없는 방은 시안의 빈 상태를 쓴다).
+  const summaryQuery = useOfficeSummaryQuery(studyRoomId);
+  const summary = summaryQuery.data;
+  const hasRecordedLectures = (summary?.recordedLectureCount ?? 0) > 0;
   const lecturesQuery = useRoomLecturesQuery(
     studyRoomId,
-    (summary?.recordedLectureCount ?? 0) > 0
+    hasRecordedLectures
   );
   const lectures = lecturesQuery.data ?? [];
+  const lectureStatus = !summary
+    ? 'loading'
+    : !hasRecordedLectures
+      ? 'empty'
+      : lecturesQuery.isError
+        ? 'error'
+        : lecturesQuery.isPending
+          ? 'loading'
+          : lectures.length === 0
+            ? 'empty'
+            : 'ready';
 
   const pageable: StudyNoteGroupPageable = {
     page: currentPage - 1,
@@ -172,18 +185,6 @@ export default function StudyNotePage() {
     return <MiniSpinner />;
   }
 
-  const noteCount = currentQuery.data?.content.length ?? 0;
-  // 방에 연결된 강좌의 강의가 있으면 강의 탭 본문은 강의 목록이다(시안 t-room 강의 카드).
-  // 수업노트가 하나도 없으면 빈 수업노트 안내와 검색줄은 그리지 않는다.
-  if (lectures.length > 0 && !currentQuery.isPending && noteCount === 0) {
-    return (
-      <LectureList
-        lectures={lectures}
-        showProgress={role === 'ROLE_STUDENT'}
-      />
-    );
-  }
-
   const notesBlock = (
     <StudyRoomDetailLayout
       filter={
@@ -211,14 +212,27 @@ export default function StudyNotePage() {
     </StudyRoomDetailLayout>
   );
 
-  if (lectures.length === 0) return notesBlock;
   return (
     <div className="gap-block-gap flex flex-col">
       <LectureList
         lectures={lectures}
+        status={lectureStatus}
         showProgress={role === 'ROLE_STUDENT'}
+        onRetry={() => lecturesQuery.refetch()}
       />
-      {notesBlock}
+      <section
+        aria-labelledby="study-note-heading"
+        data-testid="study-note-tools"
+        className="gap-content-gap flex min-w-0 flex-col"
+      >
+        <h2
+          id="study-note-heading"
+          className="font-headline2-heading text-text-main"
+        >
+          수업 노트
+        </h2>
+        {notesBlock}
+      </section>
     </div>
   );
 }

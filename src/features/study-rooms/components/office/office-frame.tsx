@@ -84,12 +84,15 @@ export const OfficeFrame = ({
   const upcoming = useUpcomingHomework(studyRoomId, role, !!summary);
   const noticesQuery = useNoticesQuery(role, studyRoomId, !!summary);
   const latestNotice = noticesQuery.data?.[0];
-  // 시안 E-ROOM-3: 공지가 0건이어도 오른쪽 칸에 "공지" 카드가 빈 문구로 남는다. 공지를 읽는 중·실패면 카드를 안 그린다.
-  const noticesReady = !noticesQuery.isPending && !noticesQuery.isError;
-  const showAside =
-    segment !== 'lesson' &&
-    !!summary &&
-    (upcoming.status !== 'empty' || noticesReady);
+  const noticeStatus = noticesQuery.isError
+    ? 'error'
+    : noticesQuery.isPending
+      ? 'loading'
+      : latestNotice
+        ? 'ready'
+        : 'empty';
+  // 시안의 오른쪽 칸은 과제·공지의 정상/빈/로딩/오류 상태에서 같은 자리를 유지한다.
+  const showAside = segment !== 'lesson' && !!summary;
   const kindLabel = summary ? roomKindLabel(summary) : undefined;
   const metaLine = summary ? roomMetaLine(summary) : undefined;
   const pendingQuestions = summary?.pendingQuestionCount ?? 0;
@@ -229,20 +232,18 @@ export const OfficeFrame = ({
                 data-testid="office-aside"
                 className="gap-block-gap flex min-w-0 flex-col"
               >
-                {upcoming.status !== 'empty' && (
-                  <UpcomingHomework
-                    studyRoomId={studyRoomId}
-                    status={upcoming.status}
-                    items={upcoming.items}
-                    onRetry={upcoming.refetch}
-                  />
-                )}
-                {noticesReady && (
-                  <OfficeNoticeCard
-                    studyRoomId={studyRoomId}
-                    notice={latestNotice ?? null}
-                  />
-                )}
+                <UpcomingHomework
+                  studyRoomId={studyRoomId}
+                  status={upcoming.status}
+                  items={upcoming.items}
+                  onRetry={upcoming.refetch}
+                />
+                <OfficeNoticeCard
+                  studyRoomId={studyRoomId}
+                  status={noticeStatus}
+                  notice={latestNotice ?? null}
+                  onRetry={() => noticesQuery.refetch()}
+                />
               </aside>
             )}
           </div>

@@ -2,11 +2,16 @@ import Link from 'next/link';
 
 import type { Notice } from '@/entities/shell/types';
 import { monthDayLabel } from '@/features/app-shell/model/format';
+import { Button } from '@/shared/components/ui/button';
+
+type OfficeNoticeStatus = 'loading' | 'error' | 'empty' | 'ready';
 
 type OfficeNoticeCardProps = {
   studyRoomId: number;
-  /** 공지가 없으면 null: 카드는 남기고 빈 문구만 보인다. */
+  status: OfficeNoticeStatus;
+  /** ready가 아니거나 공지가 없으면 null이다. */
   notice: Notice | null;
+  onRetry: () => void;
 };
 
 /**
@@ -15,15 +20,36 @@ type OfficeNoticeCardProps = {
  */
 export const OfficeNoticeCard = ({
   studyRoomId,
+  status,
   notice,
+  onRetry,
 }: OfficeNoticeCardProps) => (
   <section
     aria-label="공지"
+    aria-busy={status === 'loading'}
     data-testid="office-notice-card"
     className="border-line-line1 rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
   >
     <h3 className="font-headline2-heading text-text-main">공지</h3>
-    {notice ? (
+    {status === 'loading' && (
+      <p className="font-body2-normal text-gray-9">불러오는 중이에요</p>
+    )}
+    {status === 'error' && (
+      <div className="gap-content-gap flex flex-col items-start">
+        <p className="font-body2-normal text-gray-9">
+          공지를 불러오지 못했어요
+        </p>
+        <Button
+          type="button"
+          variant="outlined"
+          size="compact"
+          onClick={onRetry}
+        >
+          공지 다시 불러오기
+        </Button>
+      </div>
+    )}
+    {status === 'ready' && notice && (
       <Link
         href={`/study-rooms/${studyRoomId}/notice`}
         className="block min-w-0 break-words"
@@ -40,7 +66,8 @@ export const OfficeNoticeCard = ({
             .join(' · ')}
         </small>
       </Link>
-    ) : (
+    )}
+    {status === 'empty' && (
       <p
         data-testid="office-notice-empty"
         className="font-body2-normal text-gray-9"
