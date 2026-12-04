@@ -1,0 +1,40 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, test, vi } from 'vitest';
+
+import { LevelProblemCard } from './level-problem-card';
+
+const problem = {
+  problemSetId: 178,
+  problemRef: 'S5-1',
+  prompt: '2x + 3 = 11일 때 x의 값은?',
+  imageUrl: null,
+  choices: ['2', '3', '4', '5'],
+  point: 10,
+  submittedAnswer: null,
+  handwritingMediaId: null,
+};
+
+describe('레벨 테스트 문제 카드(승인 시안 level.html probs)', () => {
+  test('T-LT-UI 문제와 풀이 업로드를 두 패널로 나누고 답 선택 기능을 보존한다', () => {
+    render(
+      <LevelProblemCard
+        index={0}
+        problem={problem}
+        draft={{
+          selectedAnswer: '2',
+          elapsedSeconds: 0,
+          handwritingMediaId: null,
+        }}
+        onAnswerChange={vi.fn()}
+        onAnswerSave={vi.fn()}
+        onUpload={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('level-problem-answer-pane')).toBeVisible();
+    expect(screen.getByTestId('level-problem-upload-pane')).toBeVisible();
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    expect(screen.getByRole('radio', { name: '2' })).toBeChecked();
+    expect(screen.getByRole('button', { name: '필기 PNG 선택' })).toBeEnabled();
+  });
+});

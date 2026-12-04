@@ -105,32 +105,41 @@ export const LevelFrame = ({
   description,
   heading,
   children,
-}: LevelFrameProps) => (
-  <Slice3Page
-    width="default"
-    asideRatio="rail-200"
-    asideSide="start"
-    headerPlacement="pane"
-    aside={<LevelStepRail step={step} />}
-    hero={
-      <>
-        <LevelStepBars step={step} />
-        {heading ? (
-          <header className="gap-content-gap flex flex-col">
-            <p className="font-caption-heading text-orange-10">{eyebrow}</p>
-            {heading}
-            <p className="font-body2-normal text-gray-9">{description}</p>
-          </header>
-        ) : (
-          <Slice3Header
-            eyebrow={eyebrow}
-            title={title}
-            description={description}
-          />
-        )}
-      </>
-    }
-  >
-    {children}
-  </Slice3Page>
-);
+}: LevelFrameProps) => {
+  const isProblemStep = step === 'probs';
+  const resolvedEyebrow = isProblemStep ? '2 / 3 · 맞춤 진단' : eyebrow;
+  const resolvedTitle = isProblemStep ? '나에게 맞춘 문제 3개' : title;
+  const resolvedDescription = isProblemStep
+    ? '답보다 풀이 과정을 봐요. 종이에 풀고 사진을 올려도 되고, 여기서 바로 써도 돼요.'
+    : description;
+
+  return (
+    <Slice3Page
+      width="default"
+      asideRatio="rail-200"
+      asideSide="start"
+      headerPlacement="pane"
+      aside={<LevelStepRail step={step} />}
+      hero={
+        <>
+          <LevelStepBars step={step} />
+          {heading && !isProblemStep ? (
+            <header className="gap-content-gap flex flex-col">
+              <p className="font-caption-heading text-orange-10">{eyebrow}</p>
+              {heading}
+              <p className="font-body2-normal text-gray-9">{description}</p>
+            </header>
+          ) : (
+            <Slice3Header
+              eyebrow={resolvedEyebrow}
+              title={resolvedTitle}
+              description={resolvedDescription}
+            />
+          )}
+        </>
+      }
+    >
+      {children}
+    </Slice3Page>
+  );
+};

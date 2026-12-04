@@ -1,0 +1,114 @@
+'use client';
+
+import type { ReactNode } from 'react';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+import { cn } from '@/shared/lib';
+
+import type { NavItem } from '../model/nav-config';
+import { buildPublicTabs } from '../model/public-frame';
+import { NavIcon } from './nav-icon';
+import { OdokLogo } from './odok-logo';
+
+const tabs = buildPublicTabs();
+const browseItems = tabs.filter((item) =>
+  ['home', 'community', 'ebook'].includes(item.key)
+);
+const levelItem = tabs.find((item) => item.key === 'level');
+const loginItem = tabs.find((item) => item.key === 'login');
+
+const GuestNavLink = ({ item }: { item: NavItem }) => {
+  const pathname = usePathname();
+  const active = item.match.test(pathname);
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'min-h-touch-min gap-content-gap rounded-card font-body2-heading flex items-center px-3 transition-colors duration-100',
+        active ? 'bg-orange-1 text-orange-9' : 'text-gray-9 hover:bg-gray-1'
+      )}
+    >
+      <NavIcon
+        name={item.icon}
+        className="size-5"
+      />
+      {item.label}
+    </Link>
+  );
+};
+
+/** 승인 시안 level.html 의 비회원 앱 틀. 공개 탐색 링크와 로그인은 그대로 보존한다. */
+export const LevelGuestShell = ({ children }: { children: ReactNode }) => (
+  <div
+    className="bg-system-background shell:pl-odok-sidebar-width min-h-screen"
+    data-odok-shell
+    data-level-guest-shell
+  >
+    <aside
+      className="bg-gray-white border-gray-3 px-sidebar-pad-x py-sidebar-pad-y w-odok-sidebar-width shell:flex fixed top-0 bottom-0 left-0 z-(--z-layer-chrome) hidden flex-col border-r"
+      data-testid="level-guest-sidebar"
+    >
+      <Link
+        href="/"
+        className="min-h-touch-min mb-content-gap inline-flex items-center px-2"
+      >
+        <OdokLogo />
+      </Link>
+      <p className="font-caption-heading text-gray-8 mb-content-gap px-2">
+        둘러보기
+      </p>
+      <nav
+        aria-label="공개 주요 메뉴"
+        className="gap-inline-gap flex flex-col"
+      >
+        {browseItems.map((item) => (
+          <GuestNavLink
+            key={item.key}
+            item={item}
+          />
+        ))}
+        {levelItem && (
+          <>
+            <p className="font-caption-heading text-gray-8 mt-block-gap px-2">
+              오독공 58일
+            </p>
+            <GuestNavLink item={levelItem} />
+          </>
+        )}
+      </nav>
+      {loginItem && (
+        <nav
+          aria-label="로그인"
+          className="border-gray-3 pt-content-gap mt-auto flex flex-col border-t"
+        >
+          <GuestNavLink item={loginItem} />
+        </nav>
+      )}
+    </aside>
+
+    <header
+      className="bg-gray-white border-gray-3 h-odok-topbar-height-mobile shell:h-odok-topbar-height px-appbar-pad-x sticky top-0 z-(--z-layer-chrome) flex items-center justify-between border-b"
+      data-testid="level-guest-topbar"
+    >
+      <div className="min-w-0">
+        <p className="font-headline2-heading text-gray-12 truncate">
+          58일 레벨 테스트
+        </p>
+        <p className="font-caption-normal text-gray-9 truncate">
+          오독공 · 약 25분
+        </p>
+      </div>
+      <Link
+        href="/login"
+        className="bg-orange-9 text-gray-white min-h-touch-min rounded-card font-body2-heading inline-flex items-center px-4"
+      >
+        로그인
+      </Link>
+    </header>
+
+    <div className="w-full">{children}</div>
+  </div>
+);

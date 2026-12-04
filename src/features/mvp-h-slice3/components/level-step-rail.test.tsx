@@ -1,9 +1,20 @@
+import { LevelGuestShell } from '@/features/app-shell/components/level-guest-shell';
 import { renderWithProviders } from '@/tests/utils';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { LEVEL_STEPS } from '../model/level-steps';
+import { LevelFrame } from './level-step-rail';
 import { LevelTestPage } from './level-test-page';
+
+vi.mock('next/navigation', async () => {
+  const actual = await vi.importActual('next-router-mock');
+  return {
+    ...actual,
+    usePathname: () => '/level',
+    useSearchParams: () => ({ get: () => null }),
+  };
+});
 
 vi.mock('../api/slice3.repository', () => ({
   slice3Repository: {
@@ -73,5 +84,43 @@ describe('레벨 테스트 화면 틀 (FDD 3.0.7 §19.6, T-FRM-05)', () => {
       'data-state',
       'next'
     );
+  });
+
+  test('T-FRM-05 문제 단계는 승인 시안의 제목과 안내 문구를 쓴다', () => {
+    renderWithProviders(
+      <LevelFrame
+        step="probs"
+        eyebrow="25분 진단"
+        title="대체 제목"
+        description="대체 설명"
+      >
+        <div>문제</div>
+      </LevelFrame>
+    );
+    expect(
+      screen.getByRole('heading', { name: '나에게 맞춘 문제 3개' })
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        '답보다 풀이 과정을 봐요. 종이에 풀고 사진을 올려도 되고, 여기서 바로 써도 돼요.'
+      )
+    ).toBeVisible();
+  });
+
+  test('T-FRM-05 비회원 레벨 화면은 승인 시안의 앱 셸과 공개 이동 경로를 보존한다', () => {
+    renderWithProviders(
+      <LevelGuestShell>
+        <div>레벨 본문</div>
+      </LevelGuestShell>
+    );
+
+    expect(screen.getByTestId('level-guest-sidebar')).toBeVisible();
+    expect(screen.getByTestId('level-guest-topbar')).toHaveTextContent(
+      '58일 레벨 테스트'
+    );
+    expect(
+      screen.getByRole('navigation', { name: '공개 주요 메뉴' })
+    ).toHaveTextContent('홈커뮤니티전자책오독공 58일레벨 테스트');
+    expect(screen.getAllByRole('link', { name: '로그인' })).toHaveLength(2);
   });
 });
