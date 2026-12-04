@@ -86,9 +86,9 @@ const REVIEW = item(
 const GROWTH = item(
   'growth',
   '내 성과',
-  PRIVATE.DASHBOARD.STUDENT_RESULTS,
+  PRIVATE.LEARNING.INDEX,
   'growth',
-  /^\/dashboard\/student\/(results|look-back)\/?$/,
+  /^(?:\/learning|\/dashboard\/student\/(?:results|look-back))\/?$/,
   '성과'
 );
 const COMMUNITY: NavItem = {
