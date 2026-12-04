@@ -32,6 +32,16 @@ vi.mock('@/features/study-notes/hooks', () => ({
   }),
 }));
 
+vi.mock(
+  '@/features/homework/hooks/teacher/useTeacherHomeworkQuries',
+  () => ({
+    useGetTeacherHomeworkList: () => ({
+      data: { content: [] },
+      isPending: false,
+    }),
+  })
+);
+
 vi.mock('@/features/teaching-lesson/hooks/use-lesson', () => ({
   useCreateShareLinkMutation: () => ({
     mutateAsync: mocks.shareMutate,
