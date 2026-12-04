@@ -12,6 +12,9 @@ vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
     ],
   }),
 }));
+vi.mock('@/features/profile-image/hooks/use-profile-image', () => ({
+  useProfileImage: () => ({ data: { imageUrl: null } }),
+}));
 vi.mock('@/features/study-rooms/hooks/use-invitation-query', () => ({
   useInvitationQuery: () => ({
     data: { enabled: true, token: 'tok-1' },

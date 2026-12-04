@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
+import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import { useInvitationQuery } from '@/features/study-rooms/hooks/use-invitation-query';
 import { useToggleInvitation } from '@/features/study-rooms/hooks/use-toggle-invitation';
 import { PageLayout } from '@/layout';
@@ -307,6 +308,7 @@ const SectionCard = ({
 
 export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
   const rooms = useTeacherDashboardStudyRoomListQuery();
+  const profileImage = useProfileImage({ enabled: true });
   const roomList = useMemo(() => rooms.data ?? [], [rooms.data]);
   const studentCount = useMemo(
     () =>
@@ -338,7 +340,10 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
           data-testid="teacher-profile-card"
         >
           <Image
-            src={getProfileImageSrc(null, DEFAULT_PROFILE_IMAGE.COMMON)}
+            src={getProfileImageSrc(
+              profileImage.data?.imageUrl,
+              DEFAULT_PROFILE_IMAGE.COMMON
+            )}
             alt=""
             width={64}
             height={64}

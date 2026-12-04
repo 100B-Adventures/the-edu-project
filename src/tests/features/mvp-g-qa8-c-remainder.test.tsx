@@ -24,6 +24,10 @@ vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
   useTeacherDashboardStudyRoomListQuery: mocks.rooms,
 }));
 
+vi.mock('@/features/profile-image/hooks/use-profile-image', () => ({
+  useProfileImage: () => ({ data: { imageUrl: null } }),
+}));
+
 vi.mock('@/features/study-rooms/hooks/use-invitation-query', () => ({
   useInvitationQuery: mocks.invitation,
 }));
