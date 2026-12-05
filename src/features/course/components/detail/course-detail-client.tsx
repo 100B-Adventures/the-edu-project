@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { type Lesson } from '@/entities/course';
+import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import { useSession } from '@/providers';
 import { Button } from '@/shared/components/ui';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   BookOpen,
@@ -27,6 +29,7 @@ import {
 } from '../../lib/format';
 import { LessonRow } from '../common/lesson-row';
 import { CourseTierSection } from './course-tier-section';
+import { EbookCourseDetail } from './ebook-course-detail';
 
 const HERO_COVER_URL =
   'https://cdn0000.airklass.com/videos/0000428465/screenshot-w720-h480?v=3452735007';
@@ -119,9 +122,19 @@ export const CourseDetailClient = ({ courseId }: CourseDetailClientProps) => {
     refetch,
   } = useCourseDetailQuery(courseId);
   const { data: lessons } = useCourseLessonsQuery(courseId);
+  // 전자책 코스(공개 카탈로그의 ebookCourseId)는 58일 전용 문구 대신 전자책 판매 상세를 쓴다(시안 pub.ebook).
+  const catalog = useQuery({
+    queryKey: ['public-catalog'],
+    queryFn: () => slice3Repository.publicCatalog(),
+    staleTime: 5 * 60 * 1000,
+  });
   // 유료 티어는 CourseTierSection 이 상담 신청으로 연결한다.
 
-  if (isLoading) return <CourseDetailSkeleton />;
+  if (isLoading || catalog.isLoading) return <CourseDetailSkeleton />;
+
+  if (catalog.data?.ebookCourseId === courseId) {
+    return <EbookCourseDetail courseId={courseId} />;
+  }
 
   if (isError || !course) {
     return (
