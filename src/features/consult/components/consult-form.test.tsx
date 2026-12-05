@@ -80,7 +80,7 @@ describe('고민 올리기 폼 (시안 pub.worry · D-149)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '이대로 올리기' }));
     await waitFor(() => expect(mocks.createLead).toHaveBeenCalledTimes(1));
-    expect(mocks.createLead.mock.calls[0][0]).toMatchObject({
+    expect(mocks.createLead.mock.calls[0]?.[0]).toMatchObject({
       topic: '문제를 못 풀어요',
       consentPublish: true,
       consentPrivacy: true,
@@ -99,7 +99,7 @@ describe('고민 올리기 폼 (시안 pub.worry · D-149)', () => {
     await waitFor(() => expect(primary).not.toBeDisabled());
     fireEvent.click(primary);
     await waitFor(() => expect(mocks.createLead).toHaveBeenCalledTimes(1));
-    expect(mocks.createLead.mock.calls[0][0]).toMatchObject({ consentPublish: false });
+    expect(mocks.createLead.mock.calls[0]?.[0]).toMatchObject({ consentPublish: false });
     expect(await screen.findByTestId('consult-sent')).toHaveTextContent(
       '비공개로만 답해요'
     );

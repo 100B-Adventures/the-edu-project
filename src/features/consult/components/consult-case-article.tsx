@@ -35,10 +35,9 @@ export function ConsultCaseArticle({
 }) {
   const paragraphs = detail.body.split(/\n{2,}/).filter((p) => p.trim());
   // 시안: 답의 첫 줄은 소제목(굵게). 짧은 한 줄이고 뒤에 문단이 이어질 때만 소제목으로 본다.
+  const first = paragraphs[0] ?? '';
   const hasHeading =
-    paragraphs.length > 1 &&
-    paragraphs[0].length <= 60 &&
-    !paragraphs[0].includes('\n');
+    paragraphs.length > 1 && first.length <= 60 && !first.includes('\n');
   return (
     <article
       className="mx-auto flex w-full max-w-reading flex-col gap-6 px-4 py-8 md:px-8"
