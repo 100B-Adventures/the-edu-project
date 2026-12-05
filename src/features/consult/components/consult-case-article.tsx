@@ -12,15 +12,13 @@ import { ChevronLeft, Pencil } from 'lucide-react';
 import { ConsultCaseRows } from './consult-cases';
 import { ConsultReactions } from './consult-reactions';
 
-const publishedLabel = (iso: string) =>
-  new Intl.DateTimeFormat('ko-KR', {
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Seoul',
-  }).format(new Date(iso));
+// 서버가 한국 시각 그대로 준 문자열(시간대 표시 없음)이다. 서버 렌더가 UTC 로 읽어 9시간 밀리지 않게 글자 그대로 쓴다.
+export const publishedLabel = (iso: string) => {
+  const match = /^\d{4}-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(iso);
+  if (!match) return '';
+  const [, month, day, hour, minute] = match;
+  return `${Number(month)}월 ${Number(day)}일 ${hour}:${minute}`;
+};
 
 /**
  * 답변 공개 글(시안 SCR.worrya · pub.worry.ans). 뒤로 → 배지 → 제목 → 답한 사람 → 올라온 고민(익명) →
