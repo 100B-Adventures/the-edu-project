@@ -133,7 +133,12 @@ export const CourseDetailClient = ({ courseId }: CourseDetailClientProps) => {
   if (isLoading || catalog.isLoading) return <CourseDetailSkeleton />;
 
   if (catalog.data?.ebookCourseId === courseId) {
-    return <EbookCourseDetail courseId={courseId} />;
+    return (
+      <EbookCourseDetail
+        courseId={courseId}
+        programCourseId={catalog.data.program58CourseId}
+      />
+    );
   }
 
   if (isError || !course) {
