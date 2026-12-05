@@ -179,4 +179,18 @@ describe('pub.ebook 전자책 코스 상세', () => {
     await screen.findByTestId('ebook-course-detail');
     expect(container.textContent ?? '').not.toContain('510원');
   });
+
+  test('T-EBK-8 등급별 카드는 시안처럼 1024 이상 3칸, 중간 2칸, 좁은 폭 1칸이다', async () => {
+    mocks.catalog.mockResolvedValue({
+      ebookCourseId: 1003,
+      program58CourseId: 1002,
+    });
+    const { container } = renderFresh(<CourseDetailClient courseId={1003} />);
+    await screen.findByTestId('ebook-course-detail');
+    const grid = Array.from(container.querySelectorAll('article'))
+      .find((node) => node.textContent?.includes('3등급 미만'))
+      ?.parentElement;
+    expect(grid).toHaveClass('md:grid-cols-2', 'lg:grid-cols-3');
+    expect(grid).not.toHaveClass('grid-cols-2');
+  });
 });

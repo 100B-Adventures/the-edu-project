@@ -600,7 +600,7 @@ export const EbookCourseDetail = ({
           title="1등급의 공부법이 4등급에게는 독이 됩니다"
           lead={'"해설을 보면 실력이 늘지 않는다"는 말은 3등급 이상에게는 맞습니다. 3등급 미만에게는 최악의 조언이에요.'}
         >
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {GRADES.map(([grade, text], index) => (
               <article
                 key={grade}
