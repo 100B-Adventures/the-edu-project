@@ -41,7 +41,8 @@ const ConsultationCaseListItemDtoSchema = z.object({
   question: z.string(),
   summary: z.string(),
   category: z.string(),
-  avatarKey: z.string(),
+  // 관리자 공개 처리로 올라간 글은 아바타가 없다(null). 화면은 이 값을 쓰지 않는다.
+  avatarKey: z.string().nullish().transform((value) => value ?? ''),
   publishedAt: z.string(),
   likeCount: z.number().default(0),
   commentCount: z.number().default(0),
