@@ -76,7 +76,7 @@ export const LevelBar = ({ overview }: { overview: ReviewOverview }) => {
         </div>
       </div>
       <span className="border-orange-9 text-orange-10 font-headline2-heading rounded-card min-h-control-sm ml-auto flex items-center border-2 px-4">
-        {(wallet.data?.balance ?? 0).toLocaleString('ko-KR')} P
+        {(wallet.data?.balance ?? 0).toLocaleString('ko-KR')} 포인트
       </span>
     </section>
   );

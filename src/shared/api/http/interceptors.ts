@@ -74,7 +74,20 @@ export const installHttpInterceptors = () => {
           throw new AuthError('SESSION_EXPIRED');
         }
 
-        await ensureRefreshSession();
+        try {
+          await ensureRefreshSession();
+        } catch (refreshError) {
+          // D-20: 갱신 자체가 거절되면 조용히 실패하지 않고 원인을 남긴 채 로그인으로 보낸다(만료·폐기 구분은 상태 코드로).
+          console.warn('[auth] 세션 갱신 실패', getStatus(refreshError as AxiosError));
+          ShowErrorToast(
+            'SESSION_EXPIRED',
+            '세션이 만료되었습니다. 다시 로그인해 주세요.'
+          );
+          if (typeof window !== 'undefined') {
+            window.location.href = `/login?returnUrl=${window.location.pathname}`;
+          }
+          throw new AuthError('SESSION_EXPIRED');
+        }
         return http.private(markRetry(cfg));
       }
 

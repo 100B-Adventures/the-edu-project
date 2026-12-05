@@ -105,7 +105,7 @@ export const EditRail = ({
               </span>
               {panel.label}
               {panel.cost && (
-                <small className="bg-orange-1 text-orange-9 rounded-pill px-1">
+                <small className="bg-orange-1 text-orange-9 rounded-pill font-caption-normal px-1">
                   {panel.cost}
                 </small>
               )}

@@ -346,6 +346,7 @@ export const EditShell = ({
                           <Button
                             variant="ghost"
                             size="icon"
+                            className="min-h-touch-min min-w-touch-min"
                             aria-label={`${panel.label} 접기`}
                             aria-pressed={collapsedIds.includes(panelId)}
                             title="접기"
@@ -500,6 +501,7 @@ export const EditShell = ({
                   <Button
                     variant="ghost"
                     size="icon"
+                    className="min-h-touch-min min-w-touch-min"
                     aria-label={`${panel.label} 접기`}
                     aria-pressed={collapsedIds.includes(panelId)}
                     title="접기"

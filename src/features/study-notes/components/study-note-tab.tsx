@@ -22,7 +22,7 @@ const baseCls =
 
 export const StudyNoteTab = ({ studyRoomId, mode, path }: Props) => {
   return (
-    <ul className="flex gap-2">
+    <ul className="flex max-w-full gap-2 overflow-x-auto pb-px">
       {TABS_CONFIG.map((tab) => {
         if (tab.role === 'ROLE_TEACHER' && mode !== 'ROLE_TEACHER') {
           return null;
