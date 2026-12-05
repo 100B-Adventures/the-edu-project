@@ -132,6 +132,16 @@ function isPublicMvpHCommentsRequest(req: NextRequest) {
   );
 }
 
+// D-149 공개 상담 글의 좋아요 수·댓글 목록만 비회원에게 연다(읽기 전용). 쓰기·신고는 인증 가드를 유지한다.
+function isPublicConsultationReadRequest(req: NextRequest) {
+  return (
+    req.method === 'GET' &&
+    /^\/api\/v1\/consultation\/cases\/\d+\/(reactions|comments)$/.test(
+      req.nextUrl.pathname
+    )
+  );
+}
+
 function isPublicMvpHNotePageRequest(req: NextRequest) {
   return (
     req.method === 'GET' &&
@@ -190,6 +200,10 @@ export function middleware(req: NextRequest) {
 
   // 공개 노트 댓글 목록만 비회원에게 연다. 등록·삭제와 다른 MVP-H API는 인증 가드를 유지한다.
   if (isPublicMvpHCommentsRequest(req)) {
+    return NextResponse.next();
+  }
+
+  if (isPublicConsultationReadRequest(req)) {
     return NextResponse.next();
   }
 
