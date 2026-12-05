@@ -78,6 +78,7 @@ export const installHttpInterceptors = () => {
           await ensureRefreshSession();
         } catch (refreshError) {
           // D-20: 갱신 자체가 거절되면 조용히 실패하지 않고 원인을 남긴 채 로그인으로 보낸다(만료·폐기 구분은 상태 코드로).
+          // eslint-disable-next-line no-console -- D-20: 갱신 실패 원인(상태 코드)을 남기는 유일한 자리
           console.warn('[auth] 세션 갱신 실패', getStatus(refreshError as AxiosError));
           ShowErrorToast(
             'SESSION_EXPIRED',
