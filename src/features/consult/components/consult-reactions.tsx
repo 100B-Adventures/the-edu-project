@@ -55,7 +55,7 @@ const ReportDialog = ({
           <Dialog.Title>
             {target?.commentId == null ? '이 글 신고하기' : '이 댓글 신고하기'}
           </Dialog.Title>
-          <Dialog.Description>
+          <Dialog.Description className="sr-only">
             선생님이 확인하고 필요하면 내려요. 신고한 사람은 알리지 않아요.
           </Dialog.Description>
         </Dialog.Header>
@@ -167,10 +167,9 @@ const CommentRow = ({
             aria-label="댓글 신고"
           >
             <Flag
-              className="mr-inline-gap size-3.5"
+              className="size-3.5"
               aria-hidden
             />
-            신고
           </Button>
         )}
         {comment.canHide && (
@@ -267,12 +266,12 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
           onClick={() =>
             loggedIn ? setReportTarget({}) : setPrompt('신고')
           }
+          aria-label="글 신고"
         >
           <Flag
-            className="mr-inline-gap size-3.5"
+            className="size-3.5"
             aria-hidden
           />
-          글 신고
         </Button>
       </div>
 

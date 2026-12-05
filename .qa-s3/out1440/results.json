@@ -1,0 +1,35 @@
+[
+ {
+  "w": 1440,
+  "step": "A-kakao",
+  "status": "fail",
+  "ms": 151,
+  "visible": true,
+  "box": {
+   "x": 448,
+   "y": 420,
+   "width": 544,
+   "height": 56
+  },
+  "q": {
+   "host": "accounts.kakao.com",
+   "path": "/login",
+   "client_id": "MISSING",
+   "redirect_uri": null
+  },
+  "err": null,
+  "hrefHasClient": true,
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 1440,
+  "step": "B1-email-login",
+  "status": "fail",
+  "err": "TimeoutError: page.waitForURL: Timeout 90000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n==============================================",
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ }
+]

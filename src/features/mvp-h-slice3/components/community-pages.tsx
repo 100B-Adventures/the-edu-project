@@ -12,11 +12,12 @@ import { CommunityCommentContainer } from '@/features/community-comment';
 import { PublicRedactedNoteImage } from '@/features/public-note-redaction/components/public-redacted-note-image';
 import { useSession } from '@/providers/session/session-context';
 import { Button } from '@/shared/components/ui/button';
+import { DropdownMenu } from '@/shared/components/ui/dropdown-menu';
 import { Card } from '@/shared/components/ui/card';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { PRIVATE } from '@/shared/constants';
-import { AlertTriangle, FileText, Search } from 'lucide-react';
+import { AlertTriangle, FileText, Heart, MoreHorizontal, Search } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
@@ -290,13 +291,6 @@ export const PublicNotePage = ({ id }: { id: number }) => {
           </header>
           <div className="gap-grid-gap grid items-start lg:grid-cols-3">
             <Card className="lg:col-span-2">
-              <Card.Header>
-                <div className="gap-content-gap flex flex-col">
-                  <Card.Description>
-                    공개 전 이름·학교·연락처를 가린 노트예요.
-                  </Card.Description>
-                </div>
-              </Card.Header>
               <Card.Content className="gap-content-gap flex flex-col">
                 {resource.data.redactedImageUrl && (
                   <PublicRedactedNoteImage
@@ -308,20 +302,42 @@ export const PublicNotePage = ({ id }: { id: number }) => {
                   {resource.data.preview}
                 </p>
               </Card.Content>
-              <Card.Footer>
+              <Card.Footer className="justify-between">
                 <Button
+                  type="button"
+                  variant="ghost"
                   onClick={cheer}
                   disabled={cheered}
+                  aria-label={cheered ? '응원을 보냈어요' : '응원 보내기'}
+                  aria-pressed={cheered}
+                  className="gap-inline-gap text-gray-10 aria-pressed:text-orange-11"
                 >
-                  {cheered ? '응원을 보냈어요' : '응원 보내기'}
+                  <Heart
+                    aria-hidden
+                    className="size-5"
+                    fill={cheered ? 'currentColor' : 'none'}
+                  />
+                  {resource.data.cheers + (cheered ? 1 : 0)}
                 </Button>
-                <Button
-                  variant="ghost"
-                  onClick={report}
-                  disabled={reported}
-                >
-                  {reported ? '신고를 접수했어요' : '신고하기'}
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenu.Trigger
+                    aria-label="더보기"
+                    className="text-gray-9 flex min-h-11 min-w-11 items-center justify-center rounded-md"
+                  >
+                    <MoreHorizontal
+                      size={18}
+                      aria-hidden
+                    />
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Content className="flex min-w-36 flex-col items-stretch">
+                    <DropdownMenu.Item
+                      disabled={reported}
+                      onSelect={() => void report()}
+                    >
+                      {reported ? '신고를 접수했어요' : '신고하기'}
+                    </DropdownMenu.Item>
+                  </DropdownMenu.Content>
+                </DropdownMenu>
               </Card.Footer>
             </Card>
             <CommunityCommentContainer publicNoteId={id} />

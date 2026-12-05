@@ -1,0 +1,4 @@
+[heavy-slot] ⏸ 자원 대기: 앞에 0개 · 실행 중 3/6 · 남는 메모리 1958MB(필요 2048 이상) (빈 메모리 11205MB, 스왑 99%)
+1440 A-kakao fail {"ms":151,"visible":true,"box":{"x":448,"y":420,"width":544,"height":56},"q":{"host":"accounts.kakao.com","path":"/login","client_id":"MISSING","redirect_uri":null},"err":null,"hrefHasClient":true,"api4xx5xx":[],"console":[],"pageerror":[]}
+1440 B1-email-login fail {"err":"TimeoutError: page.waitForURL: Timeout 90000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n==============================================","api4xx5xx":[],"console":[],"pageerror":[]}
+EXIT=0

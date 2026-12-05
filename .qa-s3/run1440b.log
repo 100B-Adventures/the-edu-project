@@ -1,0 +1,3 @@
+1440 A-kakao pass {"ms":67,"visible":true,"box":{"x":448,"y":420,"width":544,"height":56},"q":{"host":"kauth.kakao.com","path":"/oauth/authorize","client_id":"present","redirect_uri":"https://apidev.hongong.today/api/auth/kakao/callback"},"err":null,"landedAfterRedirect":"https://accounts.kakao.com/login/","hrefHasCl
+1440 B1-email-login fail {"err":"TimeoutError: page.waitForURL: Timeout 90000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n==============================================","api4xx5xx":[],"console":[],"pageerror":[]}
+EXIT=0

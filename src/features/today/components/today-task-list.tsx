@@ -94,6 +94,7 @@ export const TodayTaskList = ({
                 >
                   {task.photo && (
                     <OdokImage
+                      hideIfTiny
                       src={task.photo.url}
                       alt=""
                       data-testid="task-thumb"
@@ -133,6 +134,7 @@ export const TodayTaskList = ({
                   {task.photo && (
                     <div className="rounded-card relative overflow-hidden">
                       <OdokImage
+                        hideIfTiny
                         src={task.photo.url}
                         alt={task.photo.alt}
                         data-testid="task-photo"
