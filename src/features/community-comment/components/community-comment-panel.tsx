@@ -176,9 +176,6 @@ export const CommunityCommentPanel = ({
             <p className="font-body2-heading text-text-main">
               아직 댓글이 없어요.
             </p>
-            <p className="font-caption-normal text-gray-9">
-              이 노트에서 도움받은 점을 첫 댓글로 남겨 보세요.
-            </p>
           </div>
         ) : (
           <ul className="gap-content-gap flex flex-col">

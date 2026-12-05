@@ -19,6 +19,8 @@ interface ProfileAvatarProps {
   src?: string | null;
   fallbackSrc?: string;
   alt: string;
+  /** 프로필 사진이 없을 때 기본 일러스트 대신 보일 한 글자(시안 .ava: 이름 첫 글자). */
+  initial?: string;
   size?: number;
   memberId?: number;
   role?: Role;
@@ -36,6 +38,7 @@ export const ProfileAvatar = ({
   src,
   fallbackSrc = DEFAULT_PROFILE_IMAGE.COMMON,
   alt,
+  initial,
   size = 40,
   memberId,
   role,
@@ -51,7 +54,18 @@ export const ProfileAvatar = ({
 
   const href = getProfileHref(memberId, role);
 
-  const avatar = (
+  const avatar = initial && !src?.trim() ? (
+    <span
+      role="img"
+      aria-label={alt}
+      className={cn(
+        'bg-gray-2 text-gray-12 font-label-heading inline-flex shrink-0 items-center justify-center rounded-full',
+        className
+      )}
+    >
+      {initial.slice(0, 1)}
+    </span>
+  ) : (
     <Image
       src={imageSrc}
       alt={alt}

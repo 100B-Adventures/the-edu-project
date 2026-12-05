@@ -1,0 +1,318 @@
+[
+ {
+  "w": 1440,
+  "step": "A-kakao",
+  "status": "pass",
+  "ms": 42,
+  "visible": true,
+  "box": {
+   "x": 448,
+   "y": 420,
+   "width": 544,
+   "height": 56
+  },
+  "q": {
+   "host": "kauth.kakao.com",
+   "path": "/oauth/authorize",
+   "client_id": "present",
+   "redirect_uri": "https://apidev.hongong.today/api/auth/kakao/callback"
+  },
+  "err": null,
+  "landedAfterRedirect": "https://accounts.kakao.com/login/",
+  "hrefHasClient": true,
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 1440,
+  "step": "B1-email-login",
+  "status": "pass",
+  "ms": 2554,
+  "url": "/learning",
+  "overflow": {
+   "sw": 1440,
+   "cw": 1440
+  },
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 1440,
+  "step": "B2-menu-open",
+  "status": "pass",
+  "items": [
+   true,
+   true,
+   true
+  ],
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 1440,
+  "step": "B2-마이페이지",
+  "status": "pass",
+  "url": "/mypage",
+  "overflow": {
+   "sw": 1440,
+   "cw": 1440
+  },
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 1440,
+  "step": "B2-환경설정",
+  "status": "pass",
+  "url": "/settings",
+  "overflow": {
+   "sw": 1440,
+   "cw": 1440
+  },
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 1440,
+  "step": "C-column",
+  "status": "pass",
+  "listCount": 10,
+  "detail": "/community/column/479",
+  "h1": "오답노트를 버리지 않게 만든 세 줄 규칙",
+  "listOverflow": {
+   "sw": 1440,
+   "cw": 1440
+  },
+  "detailOverflow": {
+   "sw": 1440,
+   "cw": 1440
+  },
+  "list": {
+   "api4xx5xx": [],
+   "console": [],
+   "pageerror": []
+  },
+  "detail_log": {
+   "api4xx5xx": [],
+   "console": [],
+   "pageerror": []
+  }
+ },
+ {
+  "w": 1440,
+  "step": "D1-list",
+  "status": "pass",
+  "openChallengeRedirectsTo": "/",
+  "links": 13,
+  "from": "home+challenges",
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 1440,
+  "step": "D2-solve-open",
+  "status": "pass",
+  "target": "/open-challenge/4008",
+  "landed": "/open-challenge/4008",
+  "kind": "choice",
+  "submitBtn": 1,
+  "overflow": {
+   "sw": 1440,
+   "cw": 1440
+  },
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 1440,
+  "step": "D3-answer",
+  "status": "pass",
+  "submitEnabled": true,
+  "label": "풀이 제출"
+ },
+ {
+  "w": 1440,
+  "step": "D4-submit-click-cancel",
+  "status": "pass",
+  "emptyPromptShown": true,
+  "urlAfter": "/open-challenge/4008",
+  "note": "제출 확정 안 함(쓰기 1건 규칙)",
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 1440,
+  "step": "E-logout",
+  "status": "info",
+  "url": "/open-challenge/4008",
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 390,
+  "step": "A-kakao",
+  "status": "pass",
+  "ms": 35,
+  "visible": true,
+  "box": {
+   "x": 16,
+   "y": 420,
+   "width": 358,
+   "height": 56
+  },
+  "q": {
+   "host": "kauth.kakao.com",
+   "path": "/oauth/authorize",
+   "client_id": "present",
+   "redirect_uri": "https://apidev.hongong.today/api/auth/kakao/callback"
+  },
+  "err": null,
+  "landedAfterRedirect": "https://accounts.kakao.com/login/",
+  "hrefHasClient": true,
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 390,
+  "step": "B1-email-login",
+  "status": "pass",
+  "ms": 2172,
+  "url": "/learning",
+  "overflow": {
+   "sw": 390,
+   "cw": 390
+  },
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 390,
+  "step": "B2-menu-open",
+  "status": "pass",
+  "items": [
+   true,
+   true,
+   true
+  ],
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 390,
+  "step": "B2-마이페이지",
+  "status": "pass",
+  "url": "/mypage",
+  "overflow": {
+   "sw": 390,
+   "cw": 390
+  },
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 390,
+  "step": "B2-환경설정",
+  "status": "pass",
+  "url": "/settings",
+  "overflow": {
+   "sw": 390,
+   "cw": 390
+  },
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 390,
+  "step": "C-column",
+  "status": "pass",
+  "listCount": 10,
+  "detail": "/community/column/479",
+  "h1": "오답노트를 버리지 않게 만든 세 줄 규칙",
+  "listOverflow": {
+   "sw": 390,
+   "cw": 390
+  },
+  "detailOverflow": {
+   "sw": 390,
+   "cw": 390
+  },
+  "list": {
+   "api4xx5xx": [],
+   "console": [],
+   "pageerror": []
+  },
+  "detail_log": {
+   "api4xx5xx": [],
+   "console": [],
+   "pageerror": []
+  }
+ },
+ {
+  "w": 390,
+  "step": "D1-list",
+  "status": "pass",
+  "openChallengeRedirectsTo": "/",
+  "links": 13,
+  "from": "home+challenges",
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 390,
+  "step": "D2-solve-open",
+  "status": "pass",
+  "target": "/open-challenge/4008",
+  "landed": "/open-challenge/4008",
+  "kind": "choice",
+  "submitBtn": 1,
+  "overflow": {
+   "sw": 390,
+   "cw": 390
+  },
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 390,
+  "step": "D3-answer",
+  "status": "pass",
+  "submitEnabled": true,
+  "label": "풀이 제출"
+ },
+ {
+  "w": 390,
+  "step": "D4-submit-click-cancel",
+  "status": "pass",
+  "emptyPromptShown": true,
+  "urlAfter": "/open-challenge/4008",
+  "note": "제출 확정 안 함(쓰기 1건 규칙)",
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ },
+ {
+  "w": 390,
+  "step": "E-logout",
+  "status": "info",
+  "url": "/open-challenge/4008",
+  "api4xx5xx": [],
+  "console": [],
+  "pageerror": []
+ }
+]

@@ -1,0 +1,15 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch({ headless: true });
+const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+p.on('response', (r) => { if (!r.url().includes('_next/static') && !r.url().includes('.png')) console.log(r.status(), r.request().method(), r.url().replace('http://localhost:3417','').slice(0,100), Date.now()-t0); });
+p.on('console', (m) => { if (m.type()==='error') console.log('CON', m.text().slice(0,200)); });
+await p.goto('http://localhost:3417/login', { waitUntil: 'networkidle', timeout: 120000 }); await p.waitForTimeout(2000);
+await p.getByTestId('login-email-input').fill(process.env.MVPH_STUDENT_EMAIL);
+await p.getByTestId('login-password-input').fill(process.env.MVPH_PASSWORD);
+var t0 = Date.now();
+console.log('btn disabled', await p.getByTestId('login-submit-button').isDisabled()); await p.getByTestId('login-submit-button').click();
+await p.waitForTimeout(40000);
+console.log('URL', p.url(), Date.now()-t0);
+console.log((await p.locator('body').innerText()).slice(0,300));
+await p.screenshot({ path: '.qa-s3/dbg.png' });
+await b.close();
