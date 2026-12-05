@@ -1,0 +1,23 @@
+1440 A-kakao pass {"ms":42,"visible":true,"box":{"x":448,"y":420,"width":544,"height":56},"q":{"host":"kauth.kakao.com","path":"/oauth/authorize","client_id":"present","redirect_uri":"https://apidev.hongong.today/api/auth/kakao/callback"},"err":null,"landedAfterRedirect":"https://accounts.kakao.com/login/","hrefHasCl
+1440 B1-email-login pass {"ms":2554,"url":"/learning","overflow":{"sw":1440,"cw":1440},"api4xx5xx":[],"console":[],"pageerror":[]}
+1440 B2-menu-open pass {"items":[true,true,true],"api4xx5xx":[],"console":[],"pageerror":[]}
+1440 B2-마이페이지 pass {"url":"/mypage","overflow":{"sw":1440,"cw":1440},"api4xx5xx":[],"console":[],"pageerror":[]}
+1440 B2-환경설정 pass {"url":"/settings","overflow":{"sw":1440,"cw":1440},"api4xx5xx":[],"console":[],"pageerror":[]}
+1440 C-column pass {"listCount":10,"detail":"/community/column/479","h1":"오답노트를 버리지 않게 만든 세 줄 규칙","listOverflow":{"sw":1440,"cw":1440},"detailOverflow":{"sw":1440,"cw":1440},"list":{"api4xx5xx":[],"console":[],"pageerror":[]},"detail_log":{"api4xx5xx":[],"console":[],"pageerror":[]}}
+1440 D1-list pass {"openChallengeRedirectsTo":"/","links":13,"from":"home+challenges","api4xx5xx":[],"console":[],"pageerror":[]}
+1440 D2-solve-open pass {"target":"/open-challenge/4008","landed":"/open-challenge/4008","kind":"choice","submitBtn":1,"overflow":{"sw":1440,"cw":1440},"api4xx5xx":[],"console":[],"pageerror":[]}
+1440 D3-answer pass {"submitEnabled":true,"label":"풀이 제출"}
+1440 D4-submit-click-cancel pass {"emptyPromptShown":true,"urlAfter":"/open-challenge/4008","note":"제출 확정 안 함(쓰기 1건 규칙)","api4xx5xx":[],"console":[],"pageerror":[]}
+1440 E-logout info {"url":"/open-challenge/4008","api4xx5xx":[],"console":[],"pageerror":[]}
+390 A-kakao pass {"ms":35,"visible":true,"box":{"x":16,"y":420,"width":358,"height":56},"q":{"host":"kauth.kakao.com","path":"/oauth/authorize","client_id":"present","redirect_uri":"https://apidev.hongong.today/api/auth/kakao/callback"},"err":null,"landedAfterRedirect":"https://accounts.kakao.com/login/","hrefHasCli
+390 B1-email-login pass {"ms":2172,"url":"/learning","overflow":{"sw":390,"cw":390},"api4xx5xx":[],"console":[],"pageerror":[]}
+390 B2-menu-open pass {"items":[true,true,true],"api4xx5xx":[],"console":[],"pageerror":[]}
+390 B2-마이페이지 pass {"url":"/mypage","overflow":{"sw":390,"cw":390},"api4xx5xx":[],"console":[],"pageerror":[]}
+390 B2-환경설정 pass {"url":"/settings","overflow":{"sw":390,"cw":390},"api4xx5xx":[],"console":[],"pageerror":[]}
+390 C-column pass {"listCount":10,"detail":"/community/column/479","h1":"오답노트를 버리지 않게 만든 세 줄 규칙","listOverflow":{"sw":390,"cw":390},"detailOverflow":{"sw":390,"cw":390},"list":{"api4xx5xx":[],"console":[],"pageerror":[]},"detail_log":{"api4xx5xx":[],"console":[],"pageerror":[]}}
+390 D1-list pass {"openChallengeRedirectsTo":"/","links":13,"from":"home+challenges","api4xx5xx":[],"console":[],"pageerror":[]}
+390 D2-solve-open pass {"target":"/open-challenge/4008","landed":"/open-challenge/4008","kind":"choice","submitBtn":1,"overflow":{"sw":390,"cw":390},"api4xx5xx":[],"console":[],"pageerror":[]}
+390 D3-answer pass {"submitEnabled":true,"label":"풀이 제출"}
+390 D4-submit-click-cancel pass {"emptyPromptShown":true,"urlAfter":"/open-challenge/4008","note":"제출 확정 안 함(쓰기 1건 규칙)","api4xx5xx":[],"console":[],"pageerror":[]}
+390 E-logout info {"url":"/open-challenge/4008","api4xx5xx":[],"console":[],"pageerror":[]}
+EXIT=0

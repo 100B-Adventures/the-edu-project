@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import Link from 'next/link';
 
 import type { TodayReceivedItem } from '@/entities/shell';
@@ -42,6 +44,9 @@ export const ReceivedList = ({
   isError,
   onRetry,
 }: ReceivedListProps) => {
+  const [tinyIds, setTinyIds] = useState<ReadonlySet<TodayReceivedItem['id']>>(
+    () => new Set()
+  );
   if (isError) {
     return (
       <EmptyState
@@ -83,7 +88,7 @@ export const ReceivedList = ({
       <ul className="gap-odok-recv-gap shell:auto-cols-[minmax(var(--spacing-odok-recv-card),1fr)] grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col overflow-x-auto pb-1.5">
         {items.map((item) => {
           const href = hrefOfTodayLink(item.link);
-          const photo = item.photo ?? null;
+          const photo = tinyIds.has(item.id) ? null : (item.photo ?? null);
           return (
             <li
               key={item.id}
@@ -100,6 +105,8 @@ export const ReceivedList = ({
               )}
               {photo ? (
                 <OdokImage
+                  hideIfTiny
+                  onTiny={() => setTinyIds((prev) => new Set(prev).add(item.id))}
                   src={photo.url}
                   alt={photo.alt}
                   className="size-full object-cover object-top"

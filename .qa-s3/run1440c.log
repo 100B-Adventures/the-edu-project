@@ -1,0 +1,12 @@
+1440 A-kakao pass {"ms":66,"visible":true,"box":{"x":448,"y":420,"width":544,"height":56},"q":{"host":"kauth.kakao.com","path":"/oauth/authorize","client_id":"present","redirect_uri":"https://apidev.hongong.today/api/auth/kakao/callback"},"err":null,"landedAfterRedirect":"https://accounts.kakao.com/login/","hrefHasCl
+1440 B1-email-login pass {"ms":3276,"url":"/learning","overflow":{"sw":1440,"cw":1440},"api4xx5xx":[],"console":[],"pageerror":[]}
+1440 B2-menu-open pass {"items":[true,true,true],"api4xx5xx":[],"console":[],"pageerror":[]}
+1440 B2-마이페이지 fail {"url":"/community/column","err":"TimeoutError: locator.click: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('마이페이지', { exact: true }).first()\u001b[22m\n\u001b[2m    - locato","api4xx5xx":[],"console":[],"pageerror":[]}
+1440 B2-환경설정 pass {"url":"/settings","overflow":{"sw":1440,"cw":1440},"api4xx5xx":[],"console":[],"pageerror":[]}
+1440 C-column pass {"listCount":10,"detail":"/community/column/479","h1":"오답노트를 버리지 않게 만든 세 줄 규칙","listOverflow":{"sw":1440,"cw":1440},"detailOverflow":{"sw":1440,"cw":1440},"list":{"api4xx5xx":[],"console":[],"pageerror":[]},"detail_log":{"api4xx5xx":[],"console":[],"pageerror":[]}}
+1440 D1-list pass {"openChallengeRedirectsTo":"/","links":1,"from":"home","api4xx5xx":[],"console":[],"pageerror":[]}
+1440 D2-solve-open pass {"target":"/open-challenge/4771","landed":"/open-challenge/4771","kind":"choice","submitBtn":1,"overflow":{"sw":1440,"cw":1440},"api4xx5xx":[],"console":[],"pageerror":[]}
+1440 D3-answer pass {"submitEnabled":true,"label":"풀이 제출"}
+1440 D4-submit observed {"ms":1707,"url":"/open-challenge/4771/result","overflow":{"sw":1440,"cw":1440},"api4xx5xx":[],"console":[],"pageerror":[]}
+1440 E-logout fail {"err":"TimeoutError: locator.click: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('로그아웃', { exact: true }).first()\u001b[22m\n\u001b[2m    - locator resolved to <span class=\"desktop:inline relative "}
+EXIT=0

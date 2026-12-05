@@ -58,6 +58,7 @@ export const MemberListItem = ({
               : DEFAULT_PROFILE_IMAGE.STUDENT
           }
           alt={`${member.name} 프로필`}
+          initial={member.name}
           size={36}
           memberId={!isParent ? Number(member.id) : undefined}
           role={member.role}

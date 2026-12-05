@@ -1,0 +1,5 @@
+export NEXT_PUBLIC_MVPH_SHELL=off NEXT_PUBLIC_MVPH_SLICE1=off
+export NEXT_PUBLIC_BACKEND_API_URL=https://apidev.hongong.today/api BACKEND_API_URL=https://apidev.hongong.today/api
+export NEXT_PUBLIC_KAKAO_CLIENT_ID=3016cb2a4624bdf01e596bf322ad915d
+export NEXT_TELEMETRY_DISABLED=1
+export BFF_STRIP_SECURE_FOR_LOCAL=1
