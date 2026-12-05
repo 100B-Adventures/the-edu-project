@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
 import { useCreateConsultationLead } from '@/features/consult/hooks/use-consult-form';
 import {
   CONSENT_VERSION,
+  CONSULT_TOPICS,
   ConsultFormSchema,
   ConsultForm as ConsultFormValues,
   isMinorByBirthYear,
@@ -22,6 +24,7 @@ import {
   RequiredMark,
   Textarea,
 } from '@/shared/components/ui';
+import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { cn } from '@/shared/lib';
 import { trackLeadConversion } from '@/shared/lib/analytics';
 import { mayBeUnder14ByBirthYear } from '@/shared/lib/analytics/ad-pixels';
@@ -30,10 +33,23 @@ import {
   handleApiError,
 } from '@/shared/lib/errors';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Eye, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 
+import { hasMaskedParts, maskForPublic } from '../model/mask-preview';
+
+import { ConsultCases } from './consult-cases';
+
+type Step = 'form' | 'preview' | 'sent';
+
+/**
+ * 고민 올리기(시안 SCR.worry · pub.worry). 단계 = 쓰기 → (공개 동의 시) 바꾼 글 미리보기 → 올라갔어요.
+ * D-149: 시안과 달리 연락처·출생연도를 받는 비공개 상담 신청을 유지하고, 공개 동의는 선택이다.
+ */
 export function ConsultForm() {
   const searchParams = useSearchParams();
+  const [step, setStep] = useState<Step>('form');
   const [receiptNo, setReceiptNo] = useState<string | null>(null);
+  const [sentPublic, setSentPublic] = useState(false);
 
   const mutation = useCreateConsultationLead();
 
@@ -42,6 +58,8 @@ export function ConsultForm() {
     handleSubmit,
     watch,
     setValue,
+    getValues,
+    trigger,
     formState: { errors, isValid },
   } = useForm<ConsultFormValues>({
     resolver: zodResolver(ConsultFormSchema),
@@ -58,10 +76,12 @@ export function ConsultForm() {
 
   const role = watch('role');
   const birthYear = watch('birthYear');
+  const topic = watch('topic');
+  const consentPublish = watch('consentPublish') === true;
   const showGuardianNotice =
     isMinorByBirthYear(birthYear) && role === 'STUDENT';
 
-  const onSubmit = (data: ConsultFormValues) => {
+  const submit = (data: ConsultFormValues) => {
     mutation.mutate(
       {
         role: data.role,
@@ -69,10 +89,11 @@ export function ConsultForm() {
         contact: data.contact,
         birthYear: data.birthYear,
         message: data.message,
+        topic: data.topic,
         consentPrivacy: data.consentPrivacy,
         consentPublish: data.consentPublish,
         consentVersion: CONSENT_VERSION,
-        source: 'home_consult_cta',
+        source: 'consult_page',
         utmSource: searchParams.get('utm_source') ?? undefined,
         utmMedium: searchParams.get('utm_medium') ?? undefined,
         utmCampaign: searchParams.get('utm_campaign') ?? undefined,
@@ -80,6 +101,8 @@ export function ConsultForm() {
       {
         onSuccess: (result) => {
           setReceiptNo(result.receiptNo);
+          setSentPublic(data.consentPublish === true);
+          setStep('sent');
           trackLeadConversion('consult', result.receiptNo, {
             adsAllowed: !(
               data.role === 'STUDENT' && mayBeUnder14ByBirthYear(data.birthYear)
@@ -94,106 +117,179 @@ export function ConsultForm() {
     );
   };
 
-  if (receiptNo) {
+  /** 공개에 동의했으면 올리기 전에 바꾼 글을 먼저 보여 준다. 동의하지 않았으면 바로 접수한다. */
+  const onPrimary = async () => {
+    if (!(await trigger())) return;
+    if (consentPublish) {
+      setStep('preview');
+      return;
+    }
+    await handleSubmit(submit)();
+  };
+
+  if (step === 'sent') {
     return (
-      <div className="border-line-line1 flex flex-col items-center gap-2 rounded-xl border bg-white px-8 py-14 text-center">
-        <p className="font-title-heading">고민이 잘 접수됐어요</p>
-        <p className="font-body2-normal text-text-sub2">
-          접수번호 {receiptNo} · 선생님이 직접 확인하고 순서대로 연락드려요.
-        </p>
+      <div className="gap-block-gap flex flex-col">
+        <div
+          className="border-line-line1 rounded-card gap-content-gap flex flex-col border bg-white p-6"
+          data-testid="consult-sent"
+        >
+          <StatusBadge
+            variant="success"
+            label="접수됐어요"
+            className="w-max"
+          />
+          <b className="font-headline2-heading">
+            {sentPublic
+              ? '답은 공개 글로 와요. 길면 이틀 걸려요.'
+              : '답은 남기신 연락처로 보내 드려요. 길면 이틀 걸려요.'}
+          </b>
+          <span className="font-body2-normal text-text-sub2">
+            접수번호 {receiptNo} ·{' '}
+            {sentPublic
+              ? '답이 올라가면 이름·학교를 지운 글로 올라가요.'
+              : '공개 동의를 하지 않아 비공개로만 답해요.'}
+          </span>
+        </div>
+        <div className="border-line-line1 rounded-card gap-content-gap flex flex-col border bg-white p-6">
+          <b className="font-body1-heading">답을 기다리는 동안</b>
+          <span className="font-body2-normal text-text-sub2">
+            무료 진단 세 문제로 어느 단원에서 막히는지 자리만 봐요. 로그인 없이
+            5분, 점수·등급 예측은 하지 않아요.
+          </span>
+          <Button
+            asChild
+            className="w-max"
+          >
+            <Link href="/level">무료 진단 세 문제 풀기</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === 'preview') {
+    const original = getValues('message');
+    const name = getValues('name');
+    const masked = maskForPublic(original, name);
+    return (
+      <div
+        className="border-line-line1 rounded-card gap-content-gap flex flex-col border bg-white p-6"
+        data-testid="consult-preview"
+      >
+        <b className="font-body1-heading flex items-center gap-2">
+          <Eye
+            className="size-5"
+            aria-hidden
+          />
+          이렇게 바꿔서 올려요
+        </b>
+        <div className="bg-orange-1 rounded-card gap-2 p-4 flex flex-col">
+          {hasMaskedParts(original, name) && (
+            <span className="font-caption-normal text-text-sub2 line-through">
+              {original}
+            </span>
+          )}
+          <span
+            className="font-body1-normal whitespace-pre-line"
+            data-testid="consult-preview-masked"
+          >
+            {masked}
+          </span>
+        </div>
+        <span className="font-caption-normal text-text-sub2">
+          이름·학교·반·학원 이름과 연락처를 지웠어요. 선생님이 답하면 이 글로
+          올라가요. 올리기 싫으면 &quot;고치기&quot;에서 공개 동의를 풀어
+          주세요. 연락처와 출생연도는 공개되지 않아요.
+        </span>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            disabled={mutation.isPending}
+            onClick={handleSubmit(submit)}
+          >
+            <Send
+              className="mr-inline-gap size-4"
+              aria-hidden
+            />
+            {mutation.isPending ? '접수 중' : '이대로 올리기'}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setStep('form')}
+          >
+            고치기
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
     <Form
-      onSubmit={handleSubmit(onSubmit)}
-      className="border-line-line1 flex flex-col gap-8 rounded-xl border bg-white px-6 py-8 md:px-10 md:py-10"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onPrimary();
+      }}
+      className="gap-content-gap flex flex-col"
     >
-      {/* 학생 / 학부모 */}
-      <Form.Item error={!!errors.role}>
+      <div className="flex flex-col gap-1.5">
+        <span className="font-label-heading text-key-color-primary flex items-center gap-1.5">
+          <MessageCircle
+            className="size-4"
+            aria-hidden
+          />
+          단체 대화방에서 쓰던 그 고민
+        </span>
+        <h1 className="font-title-heading text-2xl leading-[135%] tracking-tight lg:text-3xl">
+          수학 공부 고민을 적어 두면, 답을 공개 글로 올려 드려요
+        </h1>
+        <p className="font-body2-normal text-text-sub2">
+          조성진 선생님이 글로 답해요. 신청은 비공개로 받고, 공개에 동의한
+          답만 이름·학교를 지워서 올려요.
+        </p>
+      </div>
+
+      <Form.Item>
         <Form.Label className="font-body1-heading">
-          누가 상담을 받으시나요? <RequiredMark />
+          무엇에 대한 고민이에요?
         </Form.Label>
-        <RadioGroup
-          className="mt-2 flex-row gap-6"
-          value={role}
-          onValueChange={(v) =>
-            setValue('role', v as ConsultFormValues['role'], {
-              shouldValidate: true,
-            })
-          }
+        <div
+          className="mt-2 flex flex-wrap gap-2"
+          role="group"
+          aria-label="고민 종류"
         >
-          <RadioGroup.Option value="STUDENT">학생 본인</RadioGroup.Option>
-          <RadioGroup.Option value="PARENT">학부모</RadioGroup.Option>
-        </RadioGroup>
-        <Form.ErrorMessage className="text-sm">
-          {errors.role?.message}
-        </Form.ErrorMessage>
+          {CONSULT_TOPICS.map((t) => (
+            <Button
+              key={t}
+              type="button"
+              size="chip"
+              variant="outlined"
+              aria-pressed={topic === t}
+              className={cn(
+                topic === t && 'border-gray-12 bg-gray-12 hover:bg-gray-12 text-white'
+              )}
+              onClick={() =>
+                setValue('topic', topic === t ? undefined : t, {
+                  shouldValidate: true,
+                })
+              }
+            >
+              {t}
+            </Button>
+          ))}
+        </div>
       </Form.Item>
 
-      {/* 태어난 해 */}
-      <Form.Item error={!!errors.birthYear}>
-        <Form.Label className="font-body1-heading">
-          태어난 해 <RequiredMark />
-        </Form.Label>
-        <Form.Control>
-          <Input
-            type="number"
-            placeholder="예: 2010"
-            {...register('birthYear', { valueAsNumber: true })}
-          />
-        </Form.Control>
-        <Form.ErrorMessage className="text-sm">
-          {errors.birthYear?.message}
-        </Form.ErrorMessage>
-        {showGuardianNotice && (
-          <p className="text-system-warning mt-2 text-sm">
-            만 14세 미만은 개인정보보호법상 보호자 동의가 필요해요. 위에서
-            &quot;학부모&quot;를 선택해 대신 접수해주세요.
-          </p>
-        )}
-      </Form.Item>
-
-      {/* 이름(선택) */}
-      <Form.Item error={!!errors.name}>
-        <Form.Label className="font-body1-heading">호칭 (선택)</Form.Label>
-        <Form.Control>
-          <Input
-            placeholder="어떻게 불러드릴까요?"
-            {...register('name')}
-          />
-        </Form.Control>
-        <Form.ErrorMessage className="text-sm">
-          {errors.name?.message}
-        </Form.ErrorMessage>
-      </Form.Item>
-
-      {/* 연락처 */}
-      <Form.Item error={!!errors.contact}>
-        <Form.Label className="font-body1-heading">
-          연락처 <RequiredMark />
-        </Form.Label>
-        <Form.Control>
-          <Input
-            placeholder="휴대폰 번호 또는 이메일"
-            {...register('contact')}
-          />
-        </Form.Control>
-        <Form.ErrorMessage className="text-sm">
-          {errors.contact?.message}
-        </Form.ErrorMessage>
-      </Form.Item>
-
-      {/* 고민 내용 */}
       <Form.Item error={!!errors.message}>
         <Form.Label className="font-body1-heading">
-          어떤 고민이 있으신가요? <RequiredMark />
+          고민을 적어 주세요 <RequiredMark />
         </Form.Label>
         <Form.Control>
           <Textarea
             rows={6}
-            placeholder="예: 개념은 아는데 3등급에서 안 올라요. 어떻게 학습 습관을 잡아야 할지 모르겠어요."
+            placeholder="예: 개념 강의는 다 들었는데 시험지 앞에서 첫 줄이 안 써져요. 어디서부터 다시 해야 할지 모르겠어요."
             {...register('message')}
           />
         </Form.Control>
@@ -207,8 +303,102 @@ export function ConsultForm() {
         </div>
       </Form.Item>
 
-      {/* 동의 */}
+      {/* 시안에 없는 칸: D-149 로 연락처·출생연도를 받는 비공개 상담 신청을 유지한다 */}
+      <fieldset className="border-line-line1 rounded-card gap-content-gap flex flex-col border bg-white p-4">
+        <legend className="font-body1-heading px-1">
+          답을 받을 곳 (공개되지 않아요)
+        </legend>
+        <Form.Item error={!!errors.role}>
+          <Form.Label className="font-body1-heading">
+            누가 상담을 받으시나요? <RequiredMark />
+          </Form.Label>
+          <RadioGroup
+            className="mt-2 flex-row gap-6"
+            value={role}
+            onValueChange={(v) =>
+              setValue('role', v as ConsultFormValues['role'], {
+                shouldValidate: true,
+              })
+            }
+          >
+            <RadioGroup.Option value="STUDENT">학생 본인</RadioGroup.Option>
+            <RadioGroup.Option value="PARENT">학부모</RadioGroup.Option>
+          </RadioGroup>
+          <Form.ErrorMessage className="text-sm">
+            {errors.role?.message}
+          </Form.ErrorMessage>
+        </Form.Item>
+
+        <Form.Item error={!!errors.birthYear}>
+          <Form.Label className="font-body1-heading">
+            태어난 해 <RequiredMark />
+          </Form.Label>
+          <Form.Control>
+            <Input
+              type="number"
+              placeholder="예: 2010"
+              {...register('birthYear', { valueAsNumber: true })}
+            />
+          </Form.Control>
+          <Form.ErrorMessage className="text-sm">
+            {errors.birthYear?.message}
+          </Form.ErrorMessage>
+          {showGuardianNotice && (
+            <p className="text-system-warning mt-2 text-sm">
+              만 14세 미만은 개인정보보호법상 보호자 동의가 필요해요. 위에서
+              &quot;학부모&quot;를 선택해 대신 접수해주세요.
+            </p>
+          )}
+        </Form.Item>
+
+        <Form.Item error={!!errors.name}>
+          <Form.Label className="font-body1-heading">호칭 (선택)</Form.Label>
+          <Form.Control>
+            <Input
+              placeholder="어떻게 불러드릴까요?"
+              {...register('name')}
+            />
+          </Form.Control>
+          <Form.ErrorMessage className="text-sm">
+            {errors.name?.message}
+          </Form.ErrorMessage>
+        </Form.Item>
+
+        <Form.Item error={!!errors.contact}>
+          <Form.Label className="font-body1-heading">
+            연락처 <RequiredMark />
+          </Form.Label>
+          <Form.Control>
+            <Input
+              placeholder="휴대폰 번호 또는 이메일"
+              {...register('contact')}
+            />
+          </Form.Control>
+          <Form.ErrorMessage className="text-sm">
+            {errors.contact?.message}
+          </Form.ErrorMessage>
+        </Form.Item>
+      </fieldset>
+
       <div className="flex flex-col gap-3">
+        <Checkbox.Label className="bg-gray-1 rounded-card items-start gap-3 p-4">
+          <Checkbox
+            checked={consentPublish}
+            onCheckedChange={(checked) =>
+              setValue('consentPublish', checked === true)
+            }
+          />
+          <span className="flex flex-col">
+            <b className="font-body2-heading">
+              이 고민과 답을 공개 글로 올리는 데 동의해요. (선택)
+            </b>
+            <span className="font-caption-normal text-text-sub2">
+              올리기 전에 이름·학교를 지운 글을 먼저 보여 드려요. 동의하지
+              않아도 비공개로 답을 받아요.
+            </span>
+          </span>
+        </Checkbox.Label>
+
         <Form.Item error={!!errors.consentPrivacy}>
           <Checkbox.Label className="items-start gap-3">
             <Checkbox
@@ -234,19 +424,6 @@ export function ConsultForm() {
             {errors.consentPrivacy?.message}
           </Form.ErrorMessage>
         </Form.Item>
-
-        <Checkbox.Label className="items-start gap-3">
-          <Checkbox
-            checked={watch('consentPublish')}
-            onCheckedChange={(checked) =>
-              setValue('consentPublish', checked === true)
-            }
-          />
-          <span className="font-body2-normal">
-            (선택) 답변이 도움될 만하다고 판단되면, 개인정보를 지운 익명 사례로
-            다른 학생·학부모에게 공개하는 데 동의합니다.
-          </span>
-        </Checkbox.Label>
       </div>
 
       <Button
@@ -254,8 +431,34 @@ export function ConsultForm() {
         size="large"
         disabled={mutation.isPending || !isValid}
       >
-        {mutation.isPending ? '접수 중' : '비공개로 고민 남기기'}
+        {mutation.isPending
+          ? '접수 중'
+          : consentPublish
+            ? '바꾼 글 보고 올리기'
+            : '비공개로 고민 남기기'}
       </Button>
+      <span className="font-caption-normal text-text-sub2 flex items-center gap-1.5">
+        <ShieldCheck
+          className="size-4 shrink-0"
+          aria-hidden
+        />
+        상담 신청이나 결제로 바로 이어지지 않아요. 연락처는 선생님만 봐요.
+      </span>
     </Form>
   );
 }
+
+/** /consult 본문: 왼쪽 폼, 오른쪽(휴대폰은 아래) 먼저 올라온 고민과 답. */
+export function ConsultPageBody() {
+  return (
+    <div className="mx-auto grid w-full max-w-shell-wide grid-cols-1 gap-10 px-4 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-20">
+      <section>
+        <ConsultForm />
+      </section>
+      <aside className="flex flex-col gap-4">
+        <ConsultCases />
+      </aside>
+    </div>
+  );
+}
+

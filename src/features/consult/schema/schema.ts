@@ -6,11 +6,21 @@ import { z } from 'zod';
  * 입력하지 않고 페이지 진입 시 자동 캡처하므로, react-hook-form이
  * 다루는 필드만 여기서 정의한다 (api-contract §4.2, frd §4.5.2).
  * ────────────────────────────────────────────────────*/
+/** 시안 pub.worry '무엇에 대한 고민이에요?' 칩 5개. 서버 ConsultationLeadService.TOPICS 와 같다. */
+export const CONSULT_TOPICS = [
+  '개념이 안 잡혀요',
+  '문제를 못 풀어요',
+  '공부 방법',
+  '시간 관리',
+  '시험 불안',
+] as const;
+
 export const ConsultFormSchema = z
   .object({
     role: z.enum(['STUDENT', 'PARENT'], {
       message: '학생인지 학부모인지 선택해주세요.',
     }),
+    topic: z.enum(CONSULT_TOPICS).optional(),
     name: z.string().max(30, '30자 이내로 입력해주세요.').optional(),
     contact: z
       .string()

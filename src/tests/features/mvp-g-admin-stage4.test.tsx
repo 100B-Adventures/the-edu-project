@@ -40,6 +40,15 @@ vi.mock('@/features/admin-operations/hooks/use-admin-operations', () => ({
   useAdminStudyRooms: mocks.rooms,
   useAdminConsultations: mocks.consultations,
   useUpdateAdminConsultation: () => ({ mutate: vi.fn(), isPending: false }),
+  useConsultationPublish: () => ({
+    preview: { data: undefined, isLoading: false },
+    publish: { mutate: vi.fn(), isPending: false },
+    unpublish: { mutate: vi.fn(), isPending: false },
+  }),
+  useConsultationReports: () => ({
+    reports: { data: [], isError: false },
+    resolve: { mutate: vi.fn(), isPending: false },
+  }),
   useAdminSummary: () => ({
     data: {
       totalMemberCount: 34,

@@ -11,6 +11,8 @@ import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants/route';
 import { cn } from '@/shared/lib';
 
+import { AdminConsultationPublish } from './admin-consultation-publish';
+import { AdminConsultationReports } from './admin-consultation-reports';
 import {
   useAdminConsultations,
   useAdminSummary,
@@ -460,7 +462,9 @@ export const AdminConsultations = () => {
                   // "답변 보내고 완료 처 / 리" 로 쪼개지던 것을 막는다.
                   // 한 줄에 안 들어가면 두 번째 버튼이 아래 줄로 내려간다.
                   className="border-orange-11 bg-orange-10 min-h-11 flex-1 rounded-lg border px-3 text-xs font-extrabold whitespace-nowrap text-white disabled:opacity-50"
-                  disabled={!answer.trim() || update.isPending}
+                  disabled={
+                    !answer.trim() || update.isPending || selectedCase.published
+                  }
                   onClick={() => updateCase('ANSWERED')}
                 >
                   답변 보내고 완료 처리
@@ -470,7 +474,7 @@ export const AdminConsultations = () => {
                   size="none"
                   type="button"
                   className="border-gray-3 min-h-11 rounded-lg border px-3 text-xs font-extrabold whitespace-nowrap"
-                  disabled={update.isPending}
+                  disabled={update.isPending || selectedCase.published}
                   onClick={() => updateCase('IN_PROGRESS')}
                 >
                   처리 중으로 두기
@@ -481,6 +485,7 @@ export const AdminConsultations = () => {
                 자리에서 열 수 없습니다(학습 데이터 격리 §5.4).
               </p>
             </section>
+            <AdminConsultationPublish item={selectedCase} />
             <section className="border-gray-3 rounded-xl border bg-white p-4">
               <div className="mb-3 flex items-baseline justify-between">
                 <h2 className="text-sm font-extrabold">이 사람 계정</h2>
@@ -530,6 +535,7 @@ export const AdminConsultations = () => {
           </div>
         </div>
       )}
+      <AdminConsultationReports />
     </PageLayout>
   );
 };

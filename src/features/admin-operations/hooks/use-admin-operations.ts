@@ -83,6 +83,49 @@ export const useUpdateAdminConsultation = () => {
   });
 };
 
+/** D-149 답한 건을 이름·학교를 가린 공개 글로 올리기 / 내리기. */
+export const useConsultationPublish = (caseId: number | null, open: boolean) => {
+  const queryClient = useQueryClient();
+  const preview = useQuery({
+    queryKey: [...adminOperationsKeys.all, 'publish-preview', caseId],
+    queryFn: () => adminOperationsRepository.getPublishPreview(caseId as number),
+    enabled: open && caseId !== null,
+  });
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: adminOperationsKeys.all });
+  const publish = useMutation({
+    mutationFn: (input: { title: string; maskedQuestion: string }) =>
+      adminOperationsRepository.publishConsultation(caseId as number, input),
+    onSuccess: refresh,
+    onError: (error) => handleApiError(error, classifyAdminMemberError, {}),
+  });
+  const unpublish = useMutation({
+    mutationFn: () =>
+      adminOperationsRepository.unpublishConsultation(caseId as number),
+    onSuccess: refresh,
+    onError: (error) => handleApiError(error, classifyAdminMemberError, {}),
+  });
+  return { preview, publish, unpublish };
+};
+
+export const useConsultationReports = () => {
+  const queryClient = useQueryClient();
+  const reports = useQuery({
+    queryKey: adminOperationsKeys.consultationReports(),
+    queryFn: () => adminOperationsRepository.getConsultationReports('OPEN'),
+  });
+  const resolve = useMutation({
+    mutationFn: (reportId: number) =>
+      adminOperationsRepository.resolveConsultationReport(reportId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: adminOperationsKeys.consultationReports(),
+      }),
+    onError: (error) => handleApiError(error, classifyAdminMemberError, {}),
+  });
+  return { reports, resolve };
+};
+
 export const useAdminSummary = () =>
   useQuery({
     queryKey: adminOperationsKeys.summary(),

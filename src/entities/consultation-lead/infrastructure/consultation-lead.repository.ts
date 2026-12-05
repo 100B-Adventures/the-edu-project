@@ -33,8 +33,74 @@ const getCaseDetail = async (id: number) => {
   return unwrapEnvelope(response, dto.caseDetail);
 };
 
+/* ─────────────────────────────────────────────────────
+ * D-149 공개 글 반응. 읽기는 비로그인도 되고(로그인했으면 내 좋아요 여부가 같이 온다),
+ * 쓰기는 로그인 회원만 한다. 비로그인 읽기는 세션 만료 때 로그인 화면으로 튕기지 않게 public 클라이언트로 보낸다.
+ * ────────────────────────────────────────────────────*/
+const reader = (loggedIn: boolean) => (loggedIn ? api.private : api.public);
+const caseBase = (id: number) => `/consultation/cases/${id}`;
+
+const getReactions = async (id: number, loggedIn: boolean) =>
+  unwrapEnvelope(
+    await reader(loggedIn).get(`${caseBase(id)}/reactions`),
+    dto.reactions
+  );
+
+const setLike = async (id: number, liked: boolean) =>
+  unwrapEnvelope(
+    await api.private.put(`${caseBase(id)}/like`, { liked }),
+    dto.reactions
+  );
+
+const getComments = async (id: number, loggedIn: boolean) =>
+  unwrapEnvelope(
+    await reader(loggedIn).get(`${caseBase(id)}/comments`),
+    dto.comments
+  );
+
+const addComment = async (id: number, content: string) =>
+  unwrapEnvelope(
+    await api.private.post(`${caseBase(id)}/comments`, { content }),
+    dto.comment
+  );
+
+const deleteComment = async (id: number, commentId: number) => {
+  await api.private.delete(`${caseBase(id)}/comments/${commentId}`);
+};
+
+/** 관리자 전용: 신고된 댓글을 숨기거나 숨김을 푼다. */
+const setCommentHidden = async (commentId: number, hidden: boolean) => {
+  await api.private.patch(`/admin/consultation-comments/${commentId}/hidden`, {
+    hidden,
+  });
+};
+
+const report = async (
+  id: number,
+  target: { commentId?: number; reason: string; detail?: string }
+) => {
+  const url =
+    target.commentId == null
+      ? `${caseBase(id)}/reports`
+      : `${caseBase(id)}/comments/${target.commentId}/reports`;
+  return unwrapEnvelope(
+    await api.private.post(url, {
+      reason: target.reason,
+      detail: target.detail,
+    }),
+    dto.reportResult
+  );
+};
+
 export const repository = {
   createLead,
   getCaseList,
   getCaseDetail,
+  getReactions,
+  setLike,
+  getComments,
+  addComment,
+  deleteComment,
+  setCommentHidden,
+  report,
 };

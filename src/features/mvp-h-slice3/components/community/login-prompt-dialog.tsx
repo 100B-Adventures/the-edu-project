@@ -11,10 +11,13 @@ export const LoginPromptDialog = ({
   open,
   action,
   onClose,
+  redirectTo = '/community',
 }: {
   open: boolean;
-  action: '응원' | '신고';
+  action: '응원' | '신고' | '좋아요' | '댓글';
   onClose: () => void;
+  /** 로그인한 뒤 돌아올 화면. 기본은 커뮤니티, 고민상담 공개 글은 그 글 주소를 넘긴다. */
+  redirectTo?: string;
 }) => (
   <Dialog
     isOpen={open}
@@ -38,7 +41,7 @@ export const LoginPromptDialog = ({
         </Button>
         <Button asChild>
           <Link
-            href={`${PUBLIC.CORE.LOGIN}?redirect=${encodeURIComponent('/community')}`}
+            href={`${PUBLIC.CORE.LOGIN}?redirect=${encodeURIComponent(redirectTo)}`}
           >
             카카오로 3초 로그인
           </Link>

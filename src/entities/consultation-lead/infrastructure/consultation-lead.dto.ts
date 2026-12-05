@@ -22,6 +22,7 @@ const ConsultationLeadPayloadSchema = z.object({
   consentPublish: z.boolean().optional().default(false),
   consentVersion: z.string().max(20),
   source: z.string().max(50).optional(),
+  topic: z.string().max(30).optional(),
   utmSource: z.string().max(100).optional(),
   utmMedium: z.string().max(100).optional(),
   utmCampaign: z.string().max(100).optional(),
@@ -42,6 +43,8 @@ const ConsultationCaseListItemDtoSchema = z.object({
   category: z.string(),
   avatarKey: z.string(),
   publishedAt: z.string(),
+  likeCount: z.number().default(0),
+  commentCount: z.number().default(0),
 });
 
 const ConsultationCaseListDtoSchema = z.object({
@@ -57,7 +60,45 @@ const ConsultationCaseDetailDtoSchema = ConsultationCaseListItemDtoSchema.extend
   }
 );
 
+/* ─────────────────────────────────────────────────────
+ * D-149 공개 글 좋아요·댓글·신고 (/api/consultation/cases/{id}/...)
+ * ────────────────────────────────────────────────────*/
+const ConsultationReactionsDtoSchema = z.object({
+  likeCount: z.number(),
+  commentCount: z.number(),
+  likedByMe: z.boolean(),
+  loggedIn: z.boolean(),
+});
+
+const ConsultationCommentDtoSchema = z.object({
+  commentId: z.number(),
+  authorLabel: z.string(),
+  staff: z.boolean(),
+  content: z.string(),
+  createdAt: z.string(),
+  mine: z.boolean(),
+  canDelete: z.boolean(),
+  hidden: z.boolean(),
+  canHide: z.boolean(),
+});
+
+const ConsultationReportResultDtoSchema = z.object({
+  accepted: z.boolean(),
+  duplicate: z.boolean(),
+});
+
+export const CONSULTATION_REPORT_REASONS = [
+  ['ABUSE', '욕설·비난이 있어요'],
+  ['PRIVACY', '이름·학교 같은 개인정보가 보여요'],
+  ['SPAM', '광고·홍보예요'],
+  ['OTHER', '그 밖의 이유'],
+] as const;
+
 export const dto = {
+  reactions: ConsultationReactionsDtoSchema,
+  comment: ConsultationCommentDtoSchema,
+  comments: z.array(ConsultationCommentDtoSchema),
+  reportResult: ConsultationReportResultDtoSchema,
   leadPayload: ConsultationLeadPayloadSchema,
   leadResponse: ConsultationLeadResponseSchema,
   caseListItem: ConsultationCaseListItemDtoSchema,

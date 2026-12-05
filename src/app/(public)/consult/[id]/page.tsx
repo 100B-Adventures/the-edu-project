@@ -1,10 +1,9 @@
 import { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { SITE_CONFIG } from '@/config/site';
 import { repository } from '@/entities/consultation-lead';
-import { PUBLIC } from '@/shared/constants';
+import { ConsultCaseArticle } from '@/features/consult/components/consult-case-article';
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -38,33 +37,18 @@ export default async function ConsultCaseDetailPage({ params }: PageProps) {
 
   try {
     const detail = await repository.getCaseDetail(numericId);
+    // 다른 고민과 답은 덤이다. 못 불러와도 글은 보인다.
+    const others = await repository
+      .getCaseList({ page: 0, size: 5 })
+      .then((list) =>
+        list.content.filter((c) => c.caseId !== numericId).slice(0, 4)
+      )
+      .catch(() => []);
     return (
-      <div className="mx-auto w-full max-w-reading px-4 py-10 md:px-8">
-        <Link
-          href={PUBLIC.CONSULT.INDEX}
-          className="font-label-normal text-text-sub2 mb-6 inline-block"
-        >
-          ← 상담소로 돌아가기
-        </Link>
-        <span className="font-label-normal text-key-color-primary">
-          {detail.category}
-        </span>
-        <h1 className="font-title-heading mt-2 mb-6 text-2xl leading-[135%] tracking-tight lg:text-3xl">
-          {detail.question}
-        </h1>
-        <p className="font-body1-normal text-text-main whitespace-pre-line">
-          {detail.body}
-        </p>
-        <div className="border-line-line1 mt-10 rounded-xl border bg-white p-6 text-center">
-          <p className="font-body1-heading mb-2">비슷한 고민이 있나요?</p>
-          <Link
-            href={PUBLIC.CONSULT.INDEX}
-            className="text-key-color-primary font-body2-heading"
-          >
-            비공개로 고민 남기기 →
-          </Link>
-        </div>
-      </div>
+      <ConsultCaseArticle
+        detail={detail}
+        others={others}
+      />
     );
   } catch {
     notFound();

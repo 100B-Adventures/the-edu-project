@@ -61,6 +61,28 @@ const consultationCase = z.object({
   answer: z.string().nullable(),
   answeredAt: z.string().nullable(),
   delayed: z.boolean(),
+  /** D-149: 신청자가 공개에 동의했는지 / 지금 공개 글로 올라가 있는지. */
+  consentPublish: z.boolean().default(false),
+  published: z.boolean().default(false),
+});
+
+const consultationPublishPreview = z.object({
+  title: z.string(),
+  maskedQuestion: z.string(),
+  consentPublish: z.boolean(),
+});
+
+const consultationReport = z.object({
+  id: z.number(),
+  targetType: z.enum(['CASE', 'COMMENT']),
+  caseId: z.number(),
+  commentId: z.number().nullable(),
+  reporterId: z.number(),
+  reason: z.string(),
+  detail: z.string().nullable(),
+  status: z.string(),
+  regDate: z.string(),
+  handledAt: z.string().nullable(),
 });
 
 const consultationCases = z.object({
@@ -92,6 +114,12 @@ export const adminOperationsSchema = {
   consultationCasesResponse: sharedSchema.response(consultationCases),
   consultationCase,
   consultationCaseResponse: sharedSchema.response(consultationCase),
+  consultationPublishPreview,
+  consultationPublishPreviewResponse: sharedSchema.response(
+    consultationPublishPreview
+  ),
+  consultationReports: z.array(consultationReport),
+  consultationReportsResponse: sharedSchema.response(z.array(consultationReport)),
   summary,
   summaryResponse: sharedSchema.response(summary),
   consultationUpdate: z.object({
@@ -110,4 +138,8 @@ export type AdminPublicHall = z.infer<typeof publicHall>;
 export type AdminStudyRoomList = z.infer<typeof studyRooms>;
 export type AdminConsultationList = z.infer<typeof consultationCases>;
 export type AdminConsultationCase = z.infer<typeof consultationCase>;
+export type AdminConsultationReport = z.infer<typeof consultationReport>;
+export type AdminConsultationPublishPreview = z.infer<
+  typeof consultationPublishPreview
+>;
 export type AdminSummary = z.infer<typeof summary>;

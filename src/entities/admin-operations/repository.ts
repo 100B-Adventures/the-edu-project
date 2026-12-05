@@ -67,6 +67,40 @@ const updateConsultation = async (
   return adminOperationsSchema.consultationCaseResponse.parse(response).data;
 };
 
+const getPublishPreview = async (caseId: number) => {
+  const id = z.number().int().positive().parse(caseId);
+  const response = await api.private.get(
+    `/admin/consultation-cases/${id}/publish-preview`
+  );
+  return adminOperationsSchema.consultationPublishPreviewResponse.parse(
+    response
+  ).data;
+};
+
+const publishConsultation = async (
+  caseId: number,
+  input: { title: string; maskedQuestion: string }
+): Promise<void> => {
+  const id = z.number().int().positive().parse(caseId);
+  await api.private.post(`/admin/consultation-cases/${id}/publish`, input);
+};
+
+const unpublishConsultation = async (caseId: number): Promise<void> => {
+  const id = z.number().int().positive().parse(caseId);
+  await api.private.post(`/admin/consultation-cases/${id}/unpublish`, {});
+};
+
+const getConsultationReports = async (status?: 'OPEN' | 'RESOLVED') => {
+  const response = await api.private.get('/admin/consultation-reports', {
+    params: { status },
+  });
+  return adminOperationsSchema.consultationReportsResponse.parse(response).data;
+};
+
+const resolveConsultationReport = async (reportId: number): Promise<void> => {
+  await api.private.patch(`/admin/consultation-reports/${reportId}/resolve`);
+};
+
 const getSummary = async (): Promise<AdminSummary> => {
   const response = await api.private.get('/admin/summary');
   return adminOperationsSchema.summaryResponse.parse(response).data;
@@ -79,5 +113,10 @@ export const adminOperationsRepository = {
   getStudyRooms,
   getConsultations,
   updateConsultation,
+  getPublishPreview,
+  publishConsultation,
+  unpublishConsultation,
+  getConsultationReports,
+  resolveConsultationReport,
   getSummary,
 };

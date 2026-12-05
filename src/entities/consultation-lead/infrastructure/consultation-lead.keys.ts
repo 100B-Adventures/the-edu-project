@@ -6,4 +6,8 @@ export const consultationCaseKeys = {
   list: (page = 0, size = 10) =>
     [...consultationCaseKeys.all, 'list', { page, size }] as const,
   detail: (id: number) => [...consultationCaseKeys.all, 'detail', id] as const,
+  reactions: (id: number) =>
+    [...consultationCaseKeys.all, 'reactions', id] as const,
+  comments: (id: number) =>
+    [...consultationCaseKeys.all, 'comments', id] as const,
 };
