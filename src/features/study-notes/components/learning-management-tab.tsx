@@ -293,28 +293,28 @@ export const LearningManagementTab = ({ studyRoomId }: Props) => {
         <div className="mt-4 grid grid-cols-3 gap-2">
           <Link
             href={actions[0].href}
-            className="rounded-lg border p-3 text-left text-xs font-extrabold"
+            className="font-caption-heading min-h-touch-min rounded-lg border p-3 text-left"
           >
             ＋ 개념 노트
-            <small className="text-gray-9 max-tablet:text-xs mt-1 block font-normal">
+            <small className="text-gray-9 font-caption-normal mt-1 block">
               단권화에 넣기
             </small>
           </Link>
           <Link
             href={actions[1].href}
-            className="rounded-lg border p-3 text-left text-xs font-extrabold"
+            className="font-caption-heading min-h-touch-min rounded-lg border p-3 text-left"
           >
             ＋ 할 일
-            <small className="text-gray-9 max-tablet:text-xs mt-1 block font-normal">
+            <small className="text-gray-9 font-caption-normal mt-1 block">
               오늘 할 일에 꽂기
             </small>
           </Link>
           <Link
             href={actions[2].href}
-            className="rounded-lg border p-3 text-left text-xs font-extrabold"
+            className="font-caption-heading min-h-touch-min rounded-lg border p-3 text-left"
           >
             ＋ 피드백
-            <small className="text-gray-9 max-tablet:text-xs mt-1 block font-normal">
+            <small className="text-gray-9 font-caption-normal mt-1 block">
               오답에 코멘트
             </small>
           </Link>

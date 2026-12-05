@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import Link from 'next/link';
+
 import { SplitLayout } from '@/layout/split-layout';
 import type { SplitRatio } from '@/layout/split-layout';
 import { Card } from '@/shared/components/ui/card';
@@ -166,9 +168,12 @@ export const Slice3Page = ({
 export const Slice3Status = ({
   title,
   description,
+  action,
 }: {
   title: string;
   description: string;
+  /** 이용권이 없을 때(403 ENTITLEMENT_REQUIRED) 결제로 이어 주는 링크. */
+  action?: { href: string; label: string };
 }) => (
   <Card data-testid="slice3-status">
     <Card.Header>
@@ -177,5 +182,15 @@ export const Slice3Status = ({
         <Card.Description>{description}</Card.Description>
       </div>
     </Card.Header>
+    {action && (
+      <Card.Footer>
+        <Link
+          href={action.href}
+          className="font-label-heading text-orange-11 min-h-touch-min inline-flex items-center"
+        >
+          {action.label}
+        </Link>
+      </Card.Footer>
+    )}
   </Card>
 );

@@ -28,7 +28,7 @@ export const HomeBestNotes = ({
       </div>
       <Link
         href={PUBLIC.COMMUNITY.BASE}
-        className="min-h-touch-min font-label-heading text-gray-12 inline-flex items-center"
+        className="min-h-touch-min min-w-touch-min font-label-heading text-gray-12 inline-flex items-center justify-center"
       >
         더 보기
       </Link>

@@ -60,7 +60,7 @@ export const Footer = () => {
             <span className="font-semibold">문의 이메일</span> |{' '}
             <a
               href="mailto:support@hongong.today"
-              className="max-tablet:min-h-touch-min max-tablet:inline-flex max-tablet:items-center hover:underline"
+              className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center hover:underline"
             >
               support@hongong.today
             </a>
@@ -71,32 +71,32 @@ export const Footer = () => {
           href={link.terms}
           aria-label="이용약관 전문 보기"
           target="_blank"
-          className="max-tablet:min-h-touch-min max-tablet:inline-flex max-tablet:items-center hover:underline"
+          className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center hover:underline"
         >
           서비스 이용약관 바로 가기
         </Link>
         <Link
           href="/privacy/tracking"
-          className="max-tablet:min-h-touch-min max-tablet:inline-flex max-tablet:items-center ml-4 hover:underline"
+          className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center ml-4 hover:underline"
         >
           자동 수집 도구 안내
         </Link>
         <Link
           href="/account-deletion"
-          className="max-tablet:min-h-touch-min max-tablet:inline-flex max-tablet:items-center ml-4 hover:underline"
+          className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center ml-4 hover:underline"
         >
           계정 삭제 안내
         </Link>
         <Link
           href="/updates"
-          className="max-tablet:min-h-touch-min max-tablet:inline-flex max-tablet:items-center ml-4 hover:underline"
+          className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center ml-4 hover:underline"
         >
           업데이트 소식
         </Link>
         <Link
           href="/about"
           lang="en"
-          className="max-tablet:min-h-touch-min max-tablet:inline-flex max-tablet:items-center ml-4 hover:underline"
+          className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center ml-4 hover:underline"
         >
           About (English)
         </Link>

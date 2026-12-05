@@ -182,7 +182,7 @@ export const OdokgongHome = () => {
             {PARENT_NOTE.text}{' '}
             <Link
               href={PUBLIC.COURSE.LIST}
-              className="font-hero-note text-orange-9 underline underline-offset-4"
+              className="font-hero-note text-orange-9 min-h-touch-min inline-flex items-center underline underline-offset-4"
             >
               {PARENT_NOTE.link}
             </Link>

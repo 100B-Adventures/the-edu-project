@@ -8,6 +8,7 @@ import { useUpdateStudyRoomTitle } from '@/features/study-rooms/components/sideb
 import { useTeacherStudyRoomDetailQuery } from '@/features/study-rooms/hooks';
 import { PageLayout } from '@/layout';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
+import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
@@ -168,9 +169,11 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
     <div className="bg-system-background min-h-screen w-full">
       <PageLayout className="gap-block-gap flex flex-col">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-gray-12 font-headline2-heading">
-            {isMvpHShellEnabled() ? '학생 현황' : '내 수업'}
-          </h2>
+          {isMvpHShellEnabled() ? (
+            <PageTitle>학생 현황</PageTitle>
+          ) : (
+            <h2 className="text-gray-12 font-headline2-heading">내 수업</h2>
+          )}
           {/* 시안 v23 `.titlerow .mini`(HTML:442-443): 빈 상태에선 "0건" 문구를 숨긴다. */}
           {rooms.length > 0 && (
             <span

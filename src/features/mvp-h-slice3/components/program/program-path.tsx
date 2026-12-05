@@ -41,6 +41,7 @@ export const ProgramPath = ({
         <Slice3Status
           title="진행 중인 프로그램이 없어요"
           description="등록이 확인되면 58일 진행표가 열려요."
+          action={{ href: '/level', label: '58일 시작하기' }}
         />
       ) : (
         <>
