@@ -12,9 +12,9 @@ export default async function LoginPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   // D-18: 이미 로그인한 사람에게 로그인 화면을 다시 보이지 않는다.
-  // 가드가 되돌려 보낸 길(from·redirect 가 붙음)은 세션이 서버에서 거절된 경우일 수 있어 보내지 않는다(왕복 방지).
+  // 가드가 되돌려 보낸 길(from·redirect·returnUrl 이 붙음)은 세션이 서버에서 거절된 경우일 수 있어 보내지 않는다(왕복 방지).
   const query = await searchParams;
-  if (isMvpHShellEnabled() && !query.from && !query.redirect) {
+  if (isMvpHShellEnabled() && !query.from && !query.redirect && !query.returnUrl) {
     const home = await getAuthedHomePath();
     if (home) redirect(home);
   }
