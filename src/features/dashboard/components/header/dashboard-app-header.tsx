@@ -72,7 +72,7 @@ const StudentSummaryChips = ({ memberName }: { memberName: string }) => {
     [null, `Lv.${level}`, true, false],
     [
       '포인트',
-      `${pointBalance.toLocaleString('ko-KR')}`,
+      `${pointBalance.toLocaleString('ko-KR')}P`,
       false,
       isD034HiddenForRole('ROLE_STUDENT', 'student.header.points'),
     ],
