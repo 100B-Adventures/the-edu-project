@@ -44,13 +44,13 @@ export const SubjectChips = ({
           href={`/study-rooms/${studyRoomId}/note?course=${subject.courseId}`}
           aria-current={subject.courseId === current ? 'true' : undefined}
           className={cn(
-            'rounded-pill min-h-touch-min font-body2-heading flex shrink-0 items-center border px-4',
+            'rounded-pill min-h-touch-min font-body2-heading flex max-w-60 shrink-0 items-center border px-4',
             subject.courseId === current
               ? 'bg-text-main border-text-main text-white'
               : 'border-line-line1 text-text-main bg-white'
           )}
         >
-          {subject.title}
+          <span className="truncate">{subject.title}</span>
         </Link>
       ))}
     </nav>
