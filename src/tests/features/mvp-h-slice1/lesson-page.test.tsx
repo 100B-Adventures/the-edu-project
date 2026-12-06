@@ -103,24 +103,36 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
 
   it('S22-1 학생은 수업 정보와 수업노트에 붙은 문제를 같이 푼 문제로 본다', async () => {
     renderWithQuery(<LessonPage studyRoomId={4} />);
-    expect(await screen.findByText(/11\/25 19:00/)).toBeInTheDocument();
-    expect(await screen.findAllByTestId('lesson-problem')).toHaveLength(1);
+    expect(await screen.findByText(/수 19:00/)).toBeInTheDocument();
+    expect(await screen.findAllByTestId('lesson-problem-card')).toHaveLength(1);
     expect(screen.getByText('7. 미분')).toBeInTheDocument();
     expect(screen.getByText('오답 먼저')).toBeInTheDocument();
   });
 
-  it('S22-2 같이 푼 문제를 누르면 그 문제 풀이 화면으로 이동한다', async () => {
-    const user = userEvent.setup();
+  it('S22-2 같이 푼 문제 카드의 풀이노트 쓰기는 그 문제 풀이 화면으로 가는 링크다', async () => {
     renderWithQuery(<LessonPage studyRoomId={4} />);
-    await user.click((await screen.findAllByTestId('lesson-problem'))[0]!);
-    expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4006');
+    const link = await screen.findByRole('link', { name: /풀이노트 쓰기/ });
+    expect(link).toHaveAttribute('href', '/open-challenge/4006');
+  });
+
+  it('S22-2b 학생 화면은 세로 날짜 타임라인·다음 수업 D-n·이번 주 과제 칸을 갖고, 시안에 없는 "선생님께 질문" 폼은 없다(DD-12)', async () => {
+    renderWithQuery(<LessonPage studyRoomId={4} />);
+    expect(await screen.findByTestId('lesson-day-row')).toHaveTextContent(
+      '11/20'
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('lesson-next')).toHaveTextContent(/D-|오늘|미정/)
+    );
+    expect(screen.getByTestId('lesson-homework')).toBeInTheDocument();
+    expect(screen.queryByTestId('lesson-weekly-send')).toBeNull();
+    expect(screen.getByText('내 개념노트에 반영')).toBeInTheDocument();
   });
 
   it('S22-3 내 메모 저장은 lesson-info/memo 로 PUT 한다', async () => {
     const user = userEvent.setup();
     mocks.put.mockResolvedValue({});
     renderWithQuery(<LessonPage studyRoomId={4} />);
-    await screen.findByText(/11\/25/);
+    await screen.findByText(/수 19:00/);
     await user.click(screen.getByTestId('lesson-memo-save'));
     await waitFor(() => expect(mocks.put).toHaveBeenCalled());
     expect(mocks.put.mock.calls[0]![0]).toBe(
@@ -178,29 +190,6 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
       challengeId: 11,
       solvedTogether: true,
     });
-  });
-
-  it('S22-6 이번 주 질문 보내기는 weekly-question 으로 제목과 내용을 POST 한다', async () => {
-    const user = userEvent.setup();
-    mocks.post.mockResolvedValue({ contextId: 5, weekStart: '2026-11-23' });
-    renderWithQuery(<LessonPage studyRoomId={4} />);
-    await user.type(await screen.findByLabelText('질문 제목'), '합 공식');
-    await user.type(screen.getByLabelText('질문 내용'), '왜 그런가요');
-    await user.click(screen.getByTestId('lesson-weekly-send'));
-    await waitFor(() => expect(mocks.post).toHaveBeenCalled());
-    expect(mocks.post.mock.calls[0]![0]).toBe(
-      '/student/study-rooms/4/weekly-question'
-    );
-    expect(mocks.post.mock.calls[0]![1]).toMatchObject({
-      title: '합 공식',
-      content: '왜 그런가요',
-    });
-  });
-
-  it('S22-7 거절: 제목이 비면 보내기 버튼이 눌리지 않는다', async () => {
-    renderWithQuery(<LessonPage studyRoomId={4} />);
-    await screen.findByLabelText('질문 제목');
-    expect(screen.getByTestId('lesson-weekly-send')).toBeDisabled();
   });
 
   it('S22-6 선생님 화면은 학생 탭, 판서 사진, 같이 푼 문제 카드, 힌트, 업로드 링크를 보인다', async () => {

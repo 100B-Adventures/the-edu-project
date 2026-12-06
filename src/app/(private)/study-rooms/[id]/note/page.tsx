@@ -1,12 +1,13 @@
 'use client';
 
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 
 import {
   useOfficeSummaryQuery,
   useRoomLecturesQuery,
 } from '@/features/app-shell/hooks/use-shell-queries';
 import { LectureList } from '@/features/study-rooms/components/office/lecture-list';
+import { pickSubjects } from '@/features/study-rooms/components/office/subject-chips';
 import { MiniSpinner } from '@/shared/components/loading';
 import { useRole } from '@/shared/hooks/use-role';
 
@@ -23,7 +24,17 @@ export default function StudyNotePage() {
   const summary = summaryQuery.data;
   const hasRecordedLectures = (summary?.recordedLectureCount ?? 0) > 0;
   const lecturesQuery = useRoomLecturesQuery(studyRoomId, hasRecordedLectures);
-  const lectures = lecturesQuery.data ?? [];
+  const allLectures = lecturesQuery.data ?? [];
+  // 과목 칩(주소의 course)이 가리킨 강좌만 보인다. 값이 없으면 첫 강좌.
+  const subjects = pickSubjects(allLectures);
+  const courseParam = Number(useSearchParams()?.get('course'));
+  const courseId = subjects.some((subject) => subject.courseId === courseParam)
+    ? courseParam
+    : subjects[0]?.courseId;
+  const lectures =
+    subjects.length > 1
+      ? allLectures.filter((lecture) => lecture.courseId === courseId)
+      : allLectures;
   const lectureStatus = !summary
     ? 'loading'
     : !hasRecordedLectures

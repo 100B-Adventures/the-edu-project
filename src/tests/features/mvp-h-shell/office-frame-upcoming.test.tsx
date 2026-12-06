@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
   useOfficeSummaryQuery: () => mocks.summary,
+  useRoomLecturesQuery: () => ({ data: undefined }),
   useNoticesQuery: () => ({ data: undefined, isError: false, isPending: true }),
 }));
 vi.mock('@/features/study-notes/hooks', () => ({

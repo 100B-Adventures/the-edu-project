@@ -84,6 +84,10 @@ const lecture = z.object({
   durationSec: z.number().nullish(),
   thumbnailUrl: z.string().nullish(),
   progressStatus: z.string(),
+  /** 강좌 이름. 교무실 과목 칩. */
+  courseTitle: z.string().nullish(),
+  /** 강의 자료(PDF) 주소. 없으면 null. */
+  materialUrl: z.string().nullish(),
 });
 
 const lectureList = z.object({ lectures: z.array(lecture) });

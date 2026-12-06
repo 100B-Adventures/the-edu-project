@@ -1,0 +1,417 @@
+'use client';
+
+import { useState } from 'react';
+
+import Image from 'next/image';
+import Link from 'next/link';
+
+import type { NoteDetail } from '@/entities/study-note';
+import { useGetStudentHomeworkList } from '@/features/homework/hooks/student/useStudentHomeworkQuries';
+import {
+  useGetStudentNoteDetail,
+  useGetStudentNotesList,
+} from '@/features/study-notes/hooks';
+import { Skeleton } from '@/shared/components/loading';
+import { Button, EmptyState, Input, showBottomToast } from '@/shared/components/ui';
+import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
+import { Camera, Check, ChevronRight, PenLine, Repeat } from 'lucide-react';
+
+import {
+  useLessonInfoQuery,
+  useNoteProblemsQueries,
+  useSaveMemoMutation,
+} from '../hooks/use-lesson';
+import {
+  ProblemCard,
+  extractLines,
+  extractPhotoUrls,
+} from './teacher-lesson-parts';
+
+type StudentLessonProps = { studyRoomId: number };
+
+type NoteRow = { id: number; title: string; taughtAt: string };
+
+const LIST_PAGEABLE = { page: 0, size: 20, sortKey: 'LATEST_EDITED' } as const;
+const HOMEWORK_PAGEABLE = {
+  page: 0,
+  size: 20,
+  sortKey: 'DEADLINE_IMMINENT',
+} as const;
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+const dayParts = (iso: string | null | undefined) => {
+  if (!iso) return { date: '', weekday: '' };
+  const date = new Date(iso);
+  return {
+    date: `${date.getMonth() + 1}/${date.getDate()}`,
+    weekday: WEEKDAYS[date.getDay()] ?? '',
+  };
+};
+
+/** 다음 수업까지 남은 날: 오늘이면 "오늘", 아니면 "D-2". 날짜를 못 읽으면 null. */
+export const nextLessonDday = (iso: string | null | undefined, now = new Date()) => {
+  if (!iso) return null;
+  const target = new Date(iso);
+  if (Number.isNaN(target.getTime())) return null;
+  const from = new Date(now);
+  from.setHours(0, 0, 0, 0);
+  target.setHours(0, 0, 0, 0);
+  const days = Math.round((target.getTime() - from.getTime()) / 86_400_000);
+  if (days < 0) return null;
+  return days === 0 ? '오늘' : `D-${days}`;
+};
+
+const nextLessonLine = (
+  next:
+    | { at?: string | null; minutes?: number | null; mode?: string | null }
+    | null
+    | undefined
+) => {
+  if (!next?.at) return null;
+  const date = new Date(next.at);
+  const time = `${WEEKDAYS[date.getDay()]} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  return [time, next.minutes ? `${next.minutes}분` : null, next.mode]
+    .filter(Boolean)
+    .join(' · ');
+};
+
+/** 펼친 날: 배운 것(판서 겹친 묶음 + 요점) · 같이 푼 문제 카드. 시안 t-lesson.html `.tlc`. */
+const OpenDay = ({
+  studyRoomId,
+  note,
+}: {
+  studyRoomId: number;
+  note: NoteRow;
+}) => {
+  const detail = useGetStudentNoteDetail(note.id);
+  const content = (detail.data as NoteDetail | undefined)?.content;
+  const photos = extractPhotoUrls(content);
+  const lines = extractLines(content);
+  const [problemQuery] = useNoteProblemsQueries('student', [note.id]);
+  const problems = problemQuery?.data?.problems ?? [];
+  return (
+    <div
+      className="gap-block-gap flex flex-col"
+      data-testid="lesson-day-detail"
+    >
+      <h3 className="font-headline2-heading text-text-main">
+        배운 것 · {note.title}
+      </h3>
+      {detail.isPending ? (
+        <Skeleton.Block className="h-40 w-full" />
+      ) : (
+        <div className="gap-block-gap grid md:grid-cols-[1.1fr_1fr]">
+          {photos.length > 0 && (
+            <Link
+              href={PRIVATE.NOTE.DETAIL(studyRoomId, note.id)}
+              aria-label={`${note.title} 판서 ${photos.length}장 넘겨 보기`}
+              className={cn(
+                'border-line-line1 rounded-card relative block aspect-4/3 border bg-white',
+                photos.length > 1 && 'shadow-odok-card'
+              )}
+            >
+              <Image
+                src={photos[0]!}
+                alt={`${note.title} 판서 첫 장`}
+                fill
+                unoptimized
+                className="rounded-card object-cover object-top-left"
+              />
+              <span className="rounded-pill font-caption-heading absolute right-2 bottom-2 inline-flex items-center gap-1 bg-black/75 px-3 py-1 text-white">
+                판서 {photos.length}장
+              </span>
+            </Link>
+          )}
+          <div className="gap-content-gap flex flex-col">
+            {lines.length > 0 && (
+              <ul className="gap-inline-gap flex flex-col">
+                {lines.map((line, index) => (
+                  <li
+                    key={`${index}-${line}`}
+                    className="rounded-button font-body2-heading text-text-main bg-gray-1 px-3 py-2"
+                  >
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Button
+              asChild
+              size="cta"
+            >
+              <Link href={PRIVATE.DASHBOARD.UNIT_NOTES}>
+                <PenLine
+                  aria-hidden
+                  className="size-4"
+                />
+                내 개념노트에 반영
+              </Link>
+            </Button>
+          </div>
+        </div>
+      )}
+      <h3 className="font-headline2-heading text-text-main gap-inline-gap flex items-center">
+        같이 푼 문제
+        <small className="font-caption-normal text-gray-9 inline-flex items-center gap-1">
+          <Repeat
+            aria-hidden
+            className="size-3.5"
+          />
+          N회독에 자동으로 들어가요
+        </small>
+      </h3>
+      {problemQuery?.isPending ? (
+        <Skeleton.Block className="h-28 w-full" />
+      ) : problems.length === 0 ? (
+        <p className="font-body2-normal text-gray-9">같이 푼 문제가 없어요.</p>
+      ) : (
+        <ul className="gap-content-gap grid grid-cols-2 lg:grid-cols-3">
+          {problems.map((problem) => (
+            <ProblemCard
+              key={problem.problemId}
+              problem={problem}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+const Box = ({
+  title,
+  children,
+  testId,
+}: {
+  title: string;
+  children: React.ReactNode;
+  testId?: string;
+}) => (
+  <section
+    aria-label={title}
+    data-testid={testId}
+    className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+  >
+    <h3 className="font-headline2-heading text-text-main">{title}</h3>
+    {children}
+  </section>
+);
+
+/**
+ * 1:1 학생 스터디룸(시안 t-lesson.html role=one, DD-12): 날짜가 이어지는 세로 타임라인(첫 날 펼침),
+ * 오른쪽에 다음 수업 D-n · 이번 주 과제 체크리스트 · 매주 일정·메모.
+ * 시안에 없는 "선생님께 질문" 폼은 두지 않는다. 참고 영상은 올리는 곳(필드)이 없어 칸을 두지 않는다.
+ */
+export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
+  const info = useLessonInfoQuery(studyRoomId);
+  const notes = useGetStudentNotesList({
+    studyRoomId,
+    pageable: LIST_PAGEABLE,
+  });
+  const homeworks = useGetStudentHomeworkList(studyRoomId, HOMEWORK_PAGEABLE);
+  const memoMutation = useSaveMemoMutation(studyRoomId);
+  const [memo, setMemo] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
+  const noteRows: NoteRow[] = notes.data?.content ?? [];
+  const activeId = openId ?? noteRows[0]?.id ?? null;
+  const memoValue = memo ?? info.data?.myMemo ?? '';
+  const dday = nextLessonDday(info.data?.nextLesson?.at);
+  const line = nextLessonLine(info.data?.nextLesson);
+  const hwItems = (homeworks.data?.content ?? []).slice(0, 5);
+  const hwDone = hwItems.filter((item) => item.status !== 'NOT_SUBMIT').length;
+
+  const handleSaveMemo = async () => {
+    try {
+      await memoMutation.mutateAsync(memoValue);
+      showBottomToast('메모를 저장했어요.');
+    } catch {
+      showBottomToast('저장하지 못했어요. 다시 시도해 주세요.');
+    }
+  };
+
+  return (
+    <div className="gap-block-gap shell:grid-cols-[minmax(0,1fr)_var(--spacing-office-aside)] grid items-start">
+      <section
+        aria-label="배운 것"
+        data-testid="lesson-notes"
+        className="relative flex min-w-0 flex-col"
+      >
+        {notes.isPending ? (
+          <Skeleton.Block className="h-40 w-full" />
+        ) : noteRows.length === 0 ? (
+          <EmptyState
+            icon={<Camera aria-hidden />}
+            title="아직 수업노트가 없어요"
+            description="첫 수업 뒤 선생님이 판서·같이 푼 문제를 올려요"
+          />
+        ) : (
+          <ol className="gap-block-gap flex flex-col">
+            {noteRows.map((note) => {
+              const day = dayParts(note.taughtAt);
+              const open = note.id === activeId;
+              return (
+                <li
+                  key={note.id}
+                  data-testid="lesson-day-row"
+                  className="gap-content-gap grid grid-cols-[3.5rem_minmax(0,1fr)] lg:grid-cols-[6rem_minmax(0,1fr)]"
+                >
+                  <div className="flex flex-col items-center">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'size-4 rounded-full border-4 bg-white',
+                        open
+                          ? 'border-orange-9 ring-orange-3 ring-4'
+                          : 'border-gray-5'
+                      )}
+                    />
+                    <b
+                      className={cn(
+                        'font-headline2-heading',
+                        open ? 'text-orange-10' : 'text-text-main'
+                      )}
+                    >
+                      {day.date}
+                    </b>
+                    <small className="font-caption-normal text-gray-9">
+                      {day.weekday}
+                    </small>
+                  </div>
+                  <div className="border-line-line1 rounded-card min-w-0 border bg-white">
+                    {open ? (
+                      <div className="p-card-pad">
+                        <OpenDay
+                          studyRoomId={studyRoomId}
+                          note={note}
+                        />
+                      </div>
+                    ) : (
+                      <Button
+                        variant="unstyled"
+                        type="button"
+                        aria-expanded={false}
+                        onClick={() => setOpenId(note.id)}
+                        className="min-h-touch-min gap-content-gap flex w-full items-center p-3 text-left"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <b className="font-body1-heading text-text-main block truncate">
+                            {note.title}
+                          </b>
+                        </span>
+                        <ChevronRight
+                          aria-hidden
+                          className="text-gray-9 size-5"
+                        />
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
+      <aside
+        aria-label="수업 오른쪽 칸"
+        className="gap-block-gap flex min-w-0 flex-col"
+      >
+        <Box
+          title="다음 수업"
+          testId="lesson-next"
+        >
+          {info.isPending ? (
+            <Skeleton.Block className="h-12 w-full" />
+          ) : (
+            <>
+              <b className="font-headline1-heading text-orange-10">
+                {dday ?? '미정'}
+              </b>
+              <p className="font-body2-heading text-text-main">
+                {line ?? '정해진 수업이 없어요.'}
+              </p>
+            </>
+          )}
+        </Box>
+        <Box
+          title="이번 주 과제"
+          testId="lesson-homework"
+        >
+          {homeworks.isPending ? (
+            <Skeleton.Block className="h-16 w-full" />
+          ) : hwItems.length === 0 ? (
+            <p className="font-body2-normal text-gray-9">
+              올라온 과제가 없어요.
+            </p>
+          ) : (
+            <>
+              <p className="font-caption-heading text-orange-10">
+                {hwDone}/{hwItems.length} 완료
+              </p>
+              <ul className="flex flex-col">
+                {hwItems.map((item) => {
+                  const done = item.status !== 'NOT_SUBMIT';
+                  return (
+                    <li
+                      key={item.id}
+                      className="border-line-line1 gap-content-gap min-h-touch-min flex items-center border-t first:border-t-0"
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'rounded-button flex size-6 shrink-0 items-center justify-center border-2',
+                          done
+                            ? 'bg-orange-9 border-orange-9 text-white'
+                            : 'border-gray-5'
+                        )}
+                      >
+                        {done && <Check className="size-3.5" />}
+                      </span>
+                      <Link
+                        href={PRIVATE.HOMEWORK.DETAIL(studyRoomId, item.id)}
+                        className={cn(
+                          'font-body2-heading min-w-0 flex-1 truncate',
+                          done ? 'text-gray-9 line-through' : 'text-text-main'
+                        )}
+                      >
+                        {item.title}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </Box>
+        <Box
+          title="매주 일정·메모"
+          testId="lesson-memo"
+        >
+          {info.data?.weekly && (
+            <p className="font-body2-normal text-text-main">
+              {info.data.weekly}
+            </p>
+          )}
+          {info.data?.teacherNote && (
+            <p className="font-body2-normal text-text-sub1 whitespace-pre-wrap">
+              {info.data.teacherNote}
+            </p>
+          )}
+          <Input
+            aria-label="메모 입력"
+            value={memoValue}
+            maxLength={500}
+            onChange={(event) => setMemo(event.target.value)}
+          />
+          <Button
+            isLoading={memoMutation.isPending}
+            onClick={() => void handleSaveMemo()}
+            data-testid="lesson-memo-save"
+          >
+            저장
+          </Button>
+        </Box>
+      </aside>
+    </div>
+  );
+};
