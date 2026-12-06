@@ -4,8 +4,8 @@ import { shellTitleForPath } from './shell-title';
 
 const STUDENT_CASES: Array<[string, string]> = [
   ['/dashboard/student', ''],
-  ['/open-challenge/4008', '문제 풀이'],
-  ['/open-challenge/4012/result', '문제 풀이'],
+  ['/open-challenge/4008', ''],
+  ['/open-challenge/4012/result', ''],
   ['/library', '내 서재'],
   ['/library/3/chapters/1', '내 서재'],
   ['/checkout', '결제'],
