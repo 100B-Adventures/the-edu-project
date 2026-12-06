@@ -28,7 +28,10 @@ import { useGetStudentHomeworkList } from '@/features/homework/hooks/student/use
 import { useGetTeacherHomeworkList } from '@/features/homework/hooks/teacher/useTeacherHomeworkQuries';
 import { StudyNoteGroupContext } from '@/features/study-notes/contexts/study-note-group.context';
 import { StudyRoomDetailLayout } from '@/features/study-rooms/components/common/layout';
+import { HomeworkRows } from '@/features/study-rooms/components/office/homework-rows';
+import { Pagination } from '@/shared/components/ui/pagination';
 import { useRole } from '@/shared/hooks/use-role';
+import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 
 export default function HomeworkPage() {
   const router = useRouter();
@@ -128,6 +131,38 @@ export default function HomeworkPage() {
     totalPages: homeworks?.totalPages ?? 1,
     onPageChange: handlePageChange,
   };
+
+  // 교무실 틀(OfficeFrame)이 켜지면 시안 t-room.html 과제 행 목록. 검색·정렬 줄은 시안에 없어 두지 않는다(쪽 이동은 둔다).
+  if (
+    isMvpHShellEnabled() &&
+    (role === 'ROLE_TEACHER' || role === 'ROLE_STUDENT')
+  ) {
+    return (
+      <div className="gap-block-gap flex flex-col">
+        {role === 'ROLE_TEACHER' ? (
+          <HomeworkRows
+            role="teacher"
+            studyRoomId={studyRoomId}
+            items={teacherListQuery.data?.content ?? []}
+            isPending={isPending}
+            onRefresh={teacherListQuery.refetch}
+          />
+        ) : (
+          <HomeworkRows
+            role="student"
+            studyRoomId={studyRoomId}
+            items={studentListQuery.data?.content ?? []}
+            isPending={isPending}
+          />
+        )}
+        {page.totalPages > 1 && (
+          <div className="flex justify-center">
+            <Pagination {...page} />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <StudyRoomDetailLayout

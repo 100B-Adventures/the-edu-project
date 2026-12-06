@@ -8,6 +8,7 @@ import { TextViewer, parseEditorContent } from '@/shared/components/editor';
 import { ScreenState } from '@/shared/components/screen-state';
 import { showBottomToast } from '@/shared/components/ui';
 import { Button } from '@/shared/components/ui/button';
+import { Pagination } from '@/shared/components/ui/pagination';
 import { cn } from '@/shared/lib';
 import { getRelativeTimeString } from '@/shared/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
@@ -26,19 +27,22 @@ const ANSWER_MAX = 1000;
 const QnaCard = ({
   studyRoomId,
   question,
+  role,
 }: {
   studyRoomId: number;
   question: QnAListItem;
+  role: 'ROLE_TEACHER' | 'ROLE_STUDENT';
 }) => {
   const queryClient = useQueryClient();
   const [writing, setWriting] = useState(false);
   const [body, setBody] = useState('');
   const done = question.status === 'COMPLETED';
-  const detail = useQnADetailQuery('ROLE_TEACHER', {
+  const isTeacher = role === 'ROLE_TEACHER';
+  const detail = useQnADetailQuery(role, {
     studyRoomId,
     contextId: question.id,
   });
-  const write = useWriteQnAMessageMutation('ROLE_TEACHER');
+  const write = useWriteQnAMessageMutation(role);
   const answers = (detail.data?.messages ?? []).filter(
     (message) => message.authorType === 'ROLE_TEACHER'
   );
@@ -106,7 +110,15 @@ const QnaCard = ({
           <b>{lastAnswer.authorName} 선생님</b> {lastAnswer.content}
         </div>
       )}
-      {!done && !writing && (
+      {!done && !isTeacher && (
+        <small
+          className="font-caption-heading text-gray-9"
+          data-testid="qna-waiting"
+        >
+          답 기다리는 중
+        </small>
+      )}
+      {!done && isTeacher && !writing && (
         <Button
           size="small"
           className="self-start"
@@ -115,7 +127,7 @@ const QnaCard = ({
           답 쓰기
         </Button>
       )}
-      {!done && writing && (
+      {!done && isTeacher && writing && (
         <div className="gap-content-gap flex flex-col">
           <textarea
             aria-label="답변 내용"
@@ -150,13 +162,21 @@ const QnaCard = ({
   );
 };
 
-export const TeacherQnaCards = ({ studyRoomId }: { studyRoomId: number }) => {
-  const query = useQnAsQuery('ROLE_TEACHER', {
+const QnaCards = ({
+  studyRoomId,
+  role,
+}: {
+  studyRoomId: number;
+  role: 'ROLE_TEACHER' | 'ROLE_STUDENT';
+}) => {
+  const [page, setPage] = useState(1);
+  const query = useQnAsQuery(role, {
     studyRoomId,
-    pageable: { page: 0, size: PAGE_SIZE, sort: [] },
+    pageable: { page: page - 1, size: PAGE_SIZE, sort: [] },
     sort: 'LATEST',
   });
   const items = query.data?.content ?? [];
+  const totalPages = query.data?.totalPages ?? 1;
   return (
     <ScreenState
       status={query.isError ? 'error' : query.isPending ? 'loading' : 'ready'}
@@ -179,10 +199,35 @@ export const TeacherQnaCards = ({ studyRoomId }: { studyRoomId: number }) => {
               key={question.id}
               studyRoomId={studyRoomId}
               question={question}
+              role={role}
             />
           ))}
         </ul>
       )}
+      {totalPages > 1 && (
+        <div className="mt-block-gap flex justify-center">
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
+        </div>
+      )}
     </ScreenState>
   );
 };
+
+export const TeacherQnaCards = ({ studyRoomId }: { studyRoomId: number }) => (
+  <QnaCards
+    studyRoomId={studyRoomId}
+    role="ROLE_TEACHER"
+  />
+);
+
+/** 학생 질문 탭: 선생님 카드와 같은 모양에서 답 쓰기 대신 "답 기다리는 중". 새 질문은 떠 있는 "질문 올리기"가 연다. */
+export const StudentQnaCards = ({ studyRoomId }: { studyRoomId: number }) => (
+  <QnaCards
+    studyRoomId={studyRoomId}
+    role="ROLE_STUDENT"
+  />
+);

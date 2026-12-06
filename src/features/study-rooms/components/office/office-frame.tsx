@@ -101,13 +101,18 @@ export const OfficeFrame = ({
   const kindLabel = summary ? roomKindLabel(summary) : undefined;
   const metaLine = summary ? roomMetaLine(summary) : undefined;
   const pendingQuestions = summary?.pendingQuestionCount ?? 0;
-  // 과목 칩: 강의 탭에서만, 강의가 있는 방에서만(같은 질의라 note 화면과 한 번만 부른다).
+  // 과목 칩: 네 탭 모두 같은 줄(시안 t-room.html `.sj` 는 탭과 무관하게 보인다). 강의가 있는 방에서만(같은 질의라 note 화면과 한 번만 부른다).
   const lecturesQuery = useRoomLecturesQuery(
     studyRoomId,
-    segment === 'note' && (summary?.recordedLectureCount ?? 0) > 0
+    segment !== 'lesson' && (summary?.recordedLectureCount ?? 0) > 0
   );
   const subjects = pickSubjects(lecturesQuery.data ?? []);
   const courseParam = Number(useSearchParams()?.get('course'));
+  const selectedCourseId = subjects.some(
+    (subject) => subject.courseId === courseParam
+  )
+    ? courseParam
+    : undefined;
 
   return (
     <div
@@ -194,15 +199,12 @@ export const OfficeFrame = ({
               ))}
             </div>
           )}
-          {segment === 'note' && subjects.length > 0 && (
+          {segment !== 'lesson' && subjects.length > 0 && (
             <SubjectChips
               studyRoomId={studyRoomId}
+              segment={activeTab}
               subjects={subjects}
-              selectedCourseId={
-                subjects.some((subject) => subject.courseId === courseParam)
-                  ? courseParam
-                  : undefined
-              }
+              selectedCourseId={selectedCourseId}
             />
           )}
           {segment !== 'lesson' && (
@@ -224,7 +226,9 @@ export const OfficeFrame = ({
                     tab.id === 'qna' && pendingQuestions > 0
                       ? pendingQuestions
                       : undefined,
-                  href: `/study-rooms/${studyRoomId}/${tab.path}`,
+                  href: `/study-rooms/${studyRoomId}/${tab.path}${
+                    selectedCourseId ? `?course=${selectedCourseId}` : ''
+                  }`,
                 }))}
               />
             </div>

@@ -16,6 +16,8 @@ export const pickSubjects = (lectures: readonly RoomLecture[]) => {
 
 type SubjectChipsProps = {
   studyRoomId: number;
+  /** 지금 보는 탭(note·homework·notice·qna). 칩을 눌러도 그 탭에 머문다. 기본은 강의 탭. */
+  segment?: string;
   subjects: readonly { courseId: number; title: string }[];
   /** 고른 강좌. 없으면 첫 칩. */
   selectedCourseId?: number;
@@ -27,6 +29,7 @@ type SubjectChipsProps = {
  */
 export const SubjectChips = ({
   studyRoomId,
+  segment = 'note',
   subjects,
   selectedCourseId,
 }: SubjectChipsProps) => {
@@ -41,7 +44,7 @@ export const SubjectChips = ({
       {subjects.map((subject) => (
         <Link
           key={subject.courseId}
-          href={`/study-rooms/${studyRoomId}/note?course=${subject.courseId}`}
+          href={`/study-rooms/${studyRoomId}/${segment}?course=${subject.courseId}`}
           aria-current={subject.courseId === current ? 'true' : undefined}
           className={cn(
             'rounded-pill min-h-touch-min font-body2-heading flex max-w-60 shrink-0 items-center border px-4',
