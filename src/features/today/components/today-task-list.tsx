@@ -113,7 +113,7 @@ export const TodayTaskList = ({
                       'rounded-pill font-label-heading shrink-0 px-3 py-1',
                       task.done
                         ? 'bg-orange-1 text-orange-11'
-                        : 'bg-gray-2 text-gray-9'
+                        : 'border-orange-9 text-orange-11 border bg-white'
                     )}
                   >
                     {task.done ? '완료' : '대기'}

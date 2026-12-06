@@ -99,7 +99,7 @@ export const LectureList = ({
             <Link
               href={PRIVATE.COURSE.LEARN(lecture.courseId)}
               data-testid="lecture-row"
-              className="gap-block-gap px-card-pad py-content-gap hover:bg-gray-1 shell:grid-cols-[auto_minmax(0,1fr)_auto] grid grid-cols-[auto_minmax(0,1fr)] items-center"
+              className="gap-block-gap px-card-pad py-content-gap hover:bg-gray-1 grid grid-cols-[auto_minmax(0,1fr)] items-center"
             >
               <span className="rounded-card shell:w-40 relative block aspect-video w-28 shrink-0 overflow-hidden bg-black">
                 {lecture.thumbnailUrl ? (
@@ -133,17 +133,22 @@ export const LectureList = ({
                   </small>
                 )}
               </span>
-              <span
-                data-testid="lecture-resource-empty"
-                className="font-caption-heading text-gray-9 gap-inline-gap shell:col-start-3 col-start-2 inline-flex items-center"
+            </Link>
+            {lecture.materialUrl && (
+              <a
+                href={lecture.materialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="lecture-material"
+                className="font-caption-heading text-text-main border-line-line1 rounded-button gap-inline-gap min-h-touch-min mr-card-pad mb-content-gap inline-flex items-center border px-2"
               >
                 <FileText
                   aria-hidden
                   className="size-4"
                 />
-                자료 없음
-              </span>
-            </Link>
+                자료 PDF
+              </a>
+            )}
           </li>
         );
       })}

@@ -1,8 +1,16 @@
 const STUDENT_TITLES: Array<[RegExp, string]> = [
+  // 시안 notes: 내 노트 목록은 상단 바에 제목이 없다(화면 안에 큰 제목이 있다). 노트 보기(하위 경로)는 아래 규칙으로 '내 노트'.
+  [/^\/dashboard\/student\/unit-notes\/?$/, ''],
+  // 시안 p58-path·review·perf·t-room·t-lesson: 상단 바 제목이 비어 있다(화면 안에 같은 제목이 있다). p58-day(하루)는 '58일 진행'.
+  [/^\/dashboard\/student\/program\/?$/, ''],
+  [/^\/dashboard\/student\/results\/?$/, ''],
+  [/^\/dashboard\/student\/review\/?$/, ''],
+  [/^\/study-rooms\/\d+\/(lesson|note|homework|qna)?\/?$/, ''],
   [/^\/community\/notes\/new\/?$/, '공개 노트'],
   [/^\/community(\/.*)?$/, '커뮤니티'],
   [/^\/declarations\/new\/?$/, '자기선언'],
-  [/^\/open-challenge\/\d+(\/.*)?$/, '문제 풀이'],
+  // 시안 solve: 풀이 화면은 자체 머리줄(뒤로·문제 풀이·보기·EXP·타이머)이 있어 상단 바 제목을 비운다.
+  [/^\/open-challenge\/\d+(\/.*)?$/, ''],
   [/^\/library(\/.*)?$/, '내 서재'],
   [/^\/checkout\/?$/, '결제'],
   [/^\/pay-done\/?$/, '결제 완료'],
