@@ -111,7 +111,7 @@ export const OfficeFrame = ({
 
   return (
     <div
-      className="px-section-gap py-section-gap gap-block-gap max-shell:pb-40 mx-auto flex w-full max-w-295 flex-col"
+      className="px-section-gap py-section-gap gap-block-gap max-shell:pb-28 mx-auto flex w-full max-w-295 flex-col"
       data-testid="office-frame"
     >
       <ScreenState
@@ -237,25 +237,22 @@ export const OfficeFrame = ({
               />
             )}
           {role === 'student' && segment !== 'lesson' && !!summary && (
-            // 390: 하단 탭 바로 위 전체 폭 막대로 두어 강의 줄 위에 떠서 제목을 가리지 않는다(목록 끝 여백은 프레임 pb). 1024 이상은 시안 .fab 오른쪽 아래.
-            <div className="max-shell:border-line-line1 max-shell:fixed max-shell:inset-x-0 max-shell:bottom-16 max-shell:z-(--z-layer-chrome) max-shell:border-t max-shell:bg-white max-shell:p-3">
-              <Button
-                asChild
-                size="cta"
-                className="shadow-odok-card shell:right-8 shell:bottom-8 shell:fixed shell:z-(--z-layer-chrome) max-shell:w-full"
+            <Button
+              asChild
+              size="cta"
+              className="shadow-odok-card shell:right-8 shell:bottom-8 fixed right-4 bottom-20 z-(--z-layer-chrome)"
+            >
+              <Link
+                href={`/study-rooms/${studyRoomId}/qna/new`}
+                data-testid="office-ask-fab"
               >
-                <Link
-                  href={`/study-rooms/${studyRoomId}/qna/new`}
-                  data-testid="office-ask-fab"
-                >
-                  <MessageSquare
-                    aria-hidden
-                    className="size-5"
-                  />
-                  질문 올리기
-                </Link>
-              </Button>
-            </div>
+                <MessageSquare
+                  aria-hidden
+                  className="size-5"
+                />
+                질문 올리기
+              </Link>
+            </Button>
           )}
           <div
             className={cn(
