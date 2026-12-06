@@ -69,6 +69,9 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
   const avatarHref =
     role === 'ROLE_TEACHER' ? PRIVATE.DASHBOARD.TEACHER_MY : PRIVATE.MYPAGE;
   const title = shellTitleForPath(pathname, role);
+  // 시안 note-view: 노트 보기 머리는 뒤로 화살표 + "내 노트"(DD-07).
+  const showBack =
+    back || /^\/dashboard\/student\/unit-notes\/\d+/.test(pathname);
 
   const handleLogout = () => {
     logout();
@@ -81,7 +84,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
       data-testid="odok-top-bar"
     >
       <div className="gap-content-gap flex min-w-0 items-center">
-        {back ? (
+        {showBack ? (
           <Button
             type="button"
             variant="ghost"

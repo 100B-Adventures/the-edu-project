@@ -25,7 +25,6 @@ import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
 import {
   NoteAiComment,
   NoteAiMarker,
-  NoteKeywordMapLink,
   useAiCommentCount,
 } from './note-ai-comment';
 import { NoteUploadButton } from './note-upload-button';
@@ -387,12 +386,14 @@ const NoteStage = ({
                   onOpen={() => setAiOpen((n) => n + 1)}
                 />
               </div>
-              <NoteAiComment
-                pageId={page.pageId}
-                nodeId={nodeId}
-                openSignal={aiOpen}
-              />
-              <NoteKeywordMapLink pageId={page.pageId} />
+              {/* 시안 note-view 에 없는 코멘트 카드·개념 후보 링크는 AI 표식을 누르기 전까지 숨긴다(DD-07). */}
+              {aiOpen > 0 && (
+                <NoteAiComment
+                  pageId={page.pageId}
+                  nodeId={nodeId}
+                  openSignal={aiOpen}
+                />
+              )}
               <PinListBelow pageId={page.pageId} />
               <NoteUploadButton nodeId={nodeId} />
             </>

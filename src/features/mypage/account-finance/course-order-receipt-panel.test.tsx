@@ -69,7 +69,7 @@ describe('S13 계정 및 결제 주문 영수증', () => {
     render(<CourseOrderReceiptPanel />);
 
     expect(screen.getByText('KRW 129,000')).toBeVisible();
-    expect(screen.getByText('PAID')).toBeVisible();
+    expect(screen.getByText('결제 완료')).toBeVisible();
     expect(screen.getByText('2026-11-29T09:01:02')).toBeVisible();
     expect(screen.getByText('간편결제')).toBeVisible();
     expect(screen.getByText(/확정 여부: 미확정/)).toBeVisible();

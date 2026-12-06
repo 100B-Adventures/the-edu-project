@@ -39,6 +39,16 @@ const refundInquiryPayload = (
   mediaIds: [],
 });
 
+/** 주문 상태를 영문 코드로 보이지 않게 한국어로(DD-21). */
+const orderStatusLabel: Record<string, string> = {
+  PENDING: '결제 대기',
+  CONFIRMING: '결제 확인 중',
+  PAID: '결제 완료',
+  CANCELLED: '취소됨',
+  FAILED: '결제 실패',
+  EXPIRED: '기한 만료',
+};
+
 export const CourseOrderReceiptPanel = () => {
   const receipts = useCourseOrderReceipts();
   const inquiry = useCreateInquiry();
@@ -141,7 +151,7 @@ export const CourseOrderReceiptPanel = () => {
             <dt>결제 금액</dt>
             <dd>{`${receipt.currency} ${receipt.amount.toLocaleString('ko-KR')}`}</dd>
             <dt>주문 상태</dt>
-            <dd>{receipt.status}</dd>
+            <dd>{orderStatusLabel[receipt.status] ?? receipt.status}</dd>
             {receipt.paidAt !== null && (
               <>
                 <dt>결제 시각</dt>

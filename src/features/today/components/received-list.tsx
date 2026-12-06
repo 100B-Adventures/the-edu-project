@@ -106,7 +106,9 @@ export const ReceivedList = ({
               {photo ? (
                 <OdokImage
                   hideIfTiny
-                  onTiny={() => setTinyIds((prev) => new Set(prev).add(item.id))}
+                  onTiny={() =>
+                    setTinyIds((prev) => new Set(prev).add(item.id))
+                  }
                   src={photo.url}
                   alt={photo.alt}
                   className="size-full object-cover object-top"
@@ -128,7 +130,9 @@ export const ReceivedList = ({
                 {item.from && (
                   <span className="rounded-pill font-label-heading text-text-main gap-inline-gap flex min-w-0 items-center bg-white/90 py-0.5 pr-2.5 pl-0.5 whitespace-nowrap">
                     <OdokImage
-                      src={item.from.avatarUrl ?? ODOK_ASSETS.icon.profileTeacher}
+                      src={
+                        item.from.avatarUrl ?? ODOK_ASSETS.icon.profileTeacher
+                      }
                       alt=""
                       data-testid="received-card-avatar"
                       className="size-8 rounded-full object-cover"

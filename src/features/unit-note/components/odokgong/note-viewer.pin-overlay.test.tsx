@@ -11,7 +11,13 @@ vi.mock('./linked-concepts', () => ({
 const ai = vi.hoisted(() => ({ count: 0 }));
 vi.mock('./note-ai-comment', () => ({
   NoteAiComment: () => <div data-testid="note-ai-comment" />,
-  NoteAiMarker: () => null,
+  NoteAiMarker: ({ onOpen }: { onOpen: () => void }) => (
+    <button
+      type="button"
+      data-testid="ai-marker-open"
+      onClick={onOpen}
+    />
+  ),
   NoteKeywordMapLink: () => null,
   useAiCommentCount: () => ai.count,
 }));
@@ -151,6 +157,9 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(screen.getByTestId('note-pin-head').textContent).toBe(
       '선생님 핀 2 · AI 핀 1'
     );
+    // 시안에 없는 코멘트 카드는 AI 표식을 누르기 전에는 없다.
+    expect(screen.queryByTestId('note-ai-comment')).toBeNull();
+    fireEvent.click(screen.getByTestId('ai-marker-open'));
     expect(screen.getAllByTestId('note-ai-comment')).toHaveLength(1);
     ai.count = 0;
   });

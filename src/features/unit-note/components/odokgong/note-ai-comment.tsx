@@ -120,7 +120,7 @@ export const NoteAiMarker = ({
       data-testid="note-ai-marker"
       aria-label={ready ? 'AI 코멘트 보기' : 'AI 코멘트 생성 중'}
       onClick={onOpen}
-      className="bg-orange-9 rounded-pill font-label-heading min-h-touch-min min-w-touch-min absolute top-3 right-3 z-10 px-3 text-white"
+      className="bg-ai-mark rounded-pill font-label-heading min-h-touch-min min-w-touch-min absolute top-3 right-3 z-10 px-3 text-white"
     >
       {ready ? 'AI' : 'AI…'}
     </Button>
