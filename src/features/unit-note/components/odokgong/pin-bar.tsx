@@ -4,8 +4,9 @@ import Link from 'next/link';
 
 import type { UnitNoteNode } from '@/entities/unit-note';
 import { useTodayReceivedQuery } from '@/features/app-shell/hooks/use-shell-queries';
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { PRIVATE } from '@/shared/constants';
-import { ChevronRight, Pin } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 /**
  * 핀 띠(시안 notes.html:156 .pinbar → note.view). 고칠 핀이 남은 단원이 있으면
@@ -28,21 +29,14 @@ export const PinBar = ({ nodes }: { nodes: UnitNoteNode[] }) => {
       aria-label={`${top.displayName} 노트 · 핀 ${top.openPins}개 받았어요`}
       className="rounded-odok-panel bg-gray-12 flex min-h-13 items-center gap-2.5 px-3 py-2 text-white"
     >
-      {avatarUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- 서명된 외부 주소라 next/image 최적화 대상이 아니다
-        <img
-          src={avatarUrl}
-          alt=""
-          className="size-8 shrink-0 rounded-full object-cover"
-        />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15"
-        >
-          <Pin size={16} />
-        </span>
-      )}
+      {/* 선생님 사진: 받은 핀 작성자 사진, 없으면 선생님 기본 사진(시안은 항상 사진). */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- 서명된 외부 주소라 next/image 최적화 대상이 아니다 */}
+      <img
+        src={avatarUrl ?? ODOK_ASSETS.icon.profileTeacher}
+        alt=""
+        data-testid="notes-pin-teacher"
+        className="size-8 shrink-0 rounded-full object-cover"
+      />
       <span className="font-body2-heading flex-1">{top.displayName}</span>
       <span
         className="bg-orange-9 rounded-pill px-2 py-0.5 text-xs font-extrabold text-white"

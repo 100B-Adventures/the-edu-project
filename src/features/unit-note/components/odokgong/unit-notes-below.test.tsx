@@ -170,7 +170,7 @@ describe('S10 펼친 칸 배치(시안 notes.html:166)', () => {
       />
     );
     expect(
-      await screen.findByRole('link', { name: '1쪽 열기' })
+      await screen.findByRole('link', { name: '지수 개념노트 열기' })
     ).toHaveAttribute('href', '/dashboard/student/unit-notes/12?pageId=91');
     expect(screen.queryByTestId('unit-note-editor-props')).toBeNull();
     expect(screen.getByTestId('unit-concept-col')).toBeInTheDocument();

@@ -213,7 +213,7 @@ export const UnitNotesBelow = ({
                 >
                   <NoteThumbCard
                     kind="개념"
-                    title={`${page.position}쪽`}
+                    title={`${node?.displayName ?? '이 단원'} 개념노트${pages.length > 1 ? ` ${page.position}쪽` : ''}`}
                     thumbnailUrl={page.viewUrl}
                     href={`${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${page.pageId}`}
                     menu={
