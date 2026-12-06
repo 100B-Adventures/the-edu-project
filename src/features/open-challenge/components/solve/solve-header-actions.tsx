@@ -175,8 +175,8 @@ export const SolveHeaderActions = ({
         className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading max-shell:col-start-3 max-shell:row-start-1 shell:order-3 px-3 py-1.5 whitespace-nowrap"
       >
         {pointBalance != null
-          ? `${pointBalance.toLocaleString('ko-KR')} EXP`
-          : '– EXP'}
+          ? `${pointBalance.toLocaleString('ko-KR')}P`
+          : '– P'}
       </span>
       <SolveTimer />
     </>
