@@ -116,7 +116,7 @@ export const OfficeFrame = ({
 
   return (
     <div
-      className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-295 flex-col"
+      className="px-section-gap py-section-gap gap-block-gap max-shell:pb-28 mx-auto flex w-full max-w-295 flex-col"
       data-testid="office-frame"
     >
       <ScreenState

@@ -37,9 +37,10 @@ export const RoomCard = ({
 }: RoomCardProps) => {
   if (variant === 'chip') {
     const chip = cn(
-      'min-h-touch-min px-button-chip-x rounded-pill font-label-heading inline-flex shrink-0 items-center border whitespace-nowrap',
+      'min-h-touch-min px-button-chip-x rounded-pill font-label-heading inline-flex max-w-60 shrink-0 items-center border whitespace-nowrap',
+      // 방 전환 칩의 선택은 주황 테두리다. 검정 채움은 과목 칩 몫이라 한 줄에 선택 색이 둘 나오지 않는다.
       selected
-        ? 'border-text-main bg-text-main text-white'
+        ? 'border-orange-9 bg-orange-1 text-orange-11'
         : 'border-line-line1 text-text-main bg-white',
       className
     );
@@ -49,10 +50,12 @@ export const RoomCard = ({
         className={chip}
         aria-current={selected ? 'page' : undefined}
       >
-        {name}
+        <span className="truncate">{name}</span>
       </Link>
     ) : (
-      <span className={chip}>{name}</span>
+      <span className={chip}>
+        <span className="truncate">{name}</span>
+      </span>
     );
   }
 
