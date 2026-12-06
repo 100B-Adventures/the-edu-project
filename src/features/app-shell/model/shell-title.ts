@@ -1,6 +1,11 @@
 const STUDENT_TITLES: Array<[RegExp, string]> = [
   // 시안 notes: 내 노트 목록은 상단 바에 제목이 없다(화면 안에 큰 제목이 있다). 노트 보기(하위 경로)는 아래 규칙으로 '내 노트'.
   [/^\/dashboard\/student\/unit-notes\/?$/, ''],
+  // 시안 p58-path·review·perf·t-room·t-lesson: 상단 바 제목이 비어 있다(화면 안에 같은 제목이 있다). p58-day(하루)는 '58일 진행'.
+  [/^\/dashboard\/student\/program\/?$/, ''],
+  [/^\/dashboard\/student\/results\/?$/, ''],
+  [/^\/dashboard\/student\/review\/?$/, ''],
+  [/^\/study-rooms\/\d+\/(lesson|note|homework|qna)?\/?$/, ''],
   [/^\/community\/notes\/new\/?$/, '공개 노트'],
   [/^\/community(\/.*)?$/, '커뮤니티'],
   [/^\/declarations\/new\/?$/, '자기선언'],
