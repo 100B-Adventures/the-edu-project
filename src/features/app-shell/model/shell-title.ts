@@ -5,7 +5,7 @@ const STUDENT_TITLES: Array<[RegExp, string]> = [
   [/^\/dashboard\/student\/program\/?$/, ''],
   [/^\/dashboard\/student\/results\/?$/, ''],
   [/^\/dashboard\/student\/review\/?$/, ''],
-  [/^\/study-rooms\/\d+\/(lesson|note|homework|qna)?\/?$/, ''],
+  [/^\/study-rooms\/\d+\/(lesson|note|homework|notice|qna)?\/?$/, ''],
   [/^\/community\/notes\/new\/?$/, '공개 노트'],
   [/^\/community(\/.*)?$/, '커뮤니티'],
   [/^\/declarations\/new\/?$/, '자기선언'],

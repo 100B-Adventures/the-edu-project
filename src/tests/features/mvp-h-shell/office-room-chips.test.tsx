@@ -17,13 +17,14 @@ const mocks = vi.hoisted(() => ({
     isPending: false,
     refetch: vi.fn(),
   },
+  lectures: undefined as unknown,
   teacherList: vi.fn(),
   studentList: vi.fn(),
 }));
 
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
   useOfficeSummaryQuery: () => mocks.summary,
-  useRoomLecturesQuery: () => ({ data: undefined }),
+  useRoomLecturesQuery: () => ({ data: mocks.lectures }),
   useNoticesQuery: () => ({ data: undefined, isError: false, isPending: true }),
 }));
 vi.mock('@/features/study-notes/hooks', () => ({
@@ -95,7 +96,10 @@ describe('교무실 방 전환 칩 (시안 t-room.html .sj)', () => {
       refetch: vi.fn(),
     });
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    mocks.lectures = undefined;
+  });
 
   it('T-ROOM-C1 선생님 방 목록이 학생마다 한 줄씩 와도 같은 방 칩은 하나만 그린다', () => {
     render(
@@ -112,4 +116,36 @@ describe('교무실 방 전환 칩 (시안 t-room.html .sj)', () => {
     const chips = screen.getByTestId('room-switch-chips');
     expect(chips.querySelectorAll('a')).toHaveLength(2);
   });
+
+  it.each(['note', 'homework', 'notice', 'qna'])(
+    'T-ROOM-C2 R6 C-4 과목 칩 줄이 %s 탭에도 같이 보이고 칩을 눌러도 그 탭에 머문다',
+    (segment) => {
+      mocks.lectures = [
+        { lessonId: 1, courseId: 7, courseTitle: '공통수학1' },
+        { lessonId: 2, courseId: 8, courseTitle: '공통수학2' },
+        { lessonId: 3, courseId: 9, courseTitle: '대수' },
+      ];
+      mocks.summary.data = {
+        ...(mocks.summary.data as object),
+        recordedLectureCount: 3,
+      };
+      render(
+        <OfficeFrame
+          studyRoomId={760}
+          role="teacher"
+          segment={segment}
+          selectedGroupId="all"
+          onSelectGroup={() => {}}
+        >
+          <div />
+        </OfficeFrame>
+      );
+      const chips = screen.getByTestId('subject-chips').querySelectorAll('a');
+      expect(chips).toHaveLength(3);
+      expect(chips[1]).toHaveAttribute(
+        'href',
+        `/study-rooms/760/${segment}?course=8`
+      );
+    }
+  );
 });

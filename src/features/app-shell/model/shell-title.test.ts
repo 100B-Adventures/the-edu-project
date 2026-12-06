@@ -25,6 +25,10 @@ const STUDENT_CASES: Array<[string, string]> = [
   ['/mypage', '마이페이지'],
   ['/study-rooms/759/homework', ''],
   ['/study-rooms/759/lesson', ''],
+  // R6 C-3: 공지 탭만 제목이 달랐다. 네 탭의 상단 바 제목은 같다(시안 t-room 은 제목을 비운다).
+  ['/study-rooms/759/note', ''],
+  ['/study-rooms/759/notice', ''],
+  ['/study-rooms/759/qna', ''],
 ];
 
 describe('셸 상단 막대 제목 표', () => {
