@@ -110,6 +110,9 @@ export const QuestSection = ({
   >
     <div className="mb-3 flex items-center gap-2.5">
       <h2 className="font-headline2-heading text-text-main">오늘 퀘스트</h2>
+      <small className="font-caption-normal text-gray-9">
+        추천 {quest.items.length}문제 · 누르면 문제부터 봐요
+      </small>
       <span className="font-body1-heading text-orange-10 ml-auto">
         +{quest.expReward} EXP
       </span>

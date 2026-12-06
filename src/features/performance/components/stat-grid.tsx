@@ -9,6 +9,7 @@ const Tile = ({
   value,
   unit,
   sub,
+  subClassName,
   delta,
   className,
   children,
@@ -18,6 +19,7 @@ const Tile = ({
   value: number | string;
   unit?: string;
   sub?: string;
+  subClassName?: string;
   delta?: string;
   className?: string;
   children?: React.ReactNode;
@@ -33,9 +35,13 @@ const Tile = ({
       {unit}
     </b>
     {children}
-    {sub && <span className="font-caption-normal text-gray-9">{sub}</span>}
+    {sub && (
+      <span className={subClassName ?? 'font-caption-normal text-gray-10'}>
+        {sub}
+      </span>
+    )}
     {delta && (
-      <em className="font-caption-heading text-success-11 mt-1 not-italic">
+      <em className="font-caption-heading text-system-success-text mt-1 not-italic">
         {delta}
       </em>
     )}
@@ -52,7 +58,6 @@ export const StatGrid = ({
   period,
   level,
   deltaLabel,
-  expSub,
 }: {
   total: PeriodBlock;
   delta: PeriodBlock;
@@ -102,11 +107,8 @@ export const StatGrid = ({
             ? `${total.exp} EXP · 오독공 활동 기준`
             : `${delta.exp} EXP`
       }
-      delta={
-        period === 'total'
-          ? '오독공 활동 기준'
-          : `${deltaLabel} +${delta.exp} EXP${expSub ? ` · ${expSub}` : ''}`
-      }
+      subClassName="font-caption-heading text-system-success-text"
+      delta={period === 'total' ? '오독공 활동 기준' : undefined}
     >
       {level && (
         <span
