@@ -643,9 +643,9 @@ body {
   --radius-input: 8px;
   --radius-row: 9px; /* 목록 행 */
   --radius-card: 12px; /* 카드 */
-  --radius-checkbox: 5px;
-  --radius-focus: 6px; /* 포커스 링 */
-  --radius-control-compact: 4px;
+  --radius-checkbox: 8px;
+  --radius-focus: 8px; /* 포커스 링 */
+  --radius-control-compact: 8px;
   --radius-section: 16px;
   --radius-pill: 999px; /* 칩·배지·게이지 트랙 */
 

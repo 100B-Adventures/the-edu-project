@@ -65,6 +65,8 @@
 
 @theme {
   /* 공통 페이지 제목(ptitle, 수치표 C-20·D-02)과 절 제목(D-02). 0~760 은 작은 값 */
+  --text-odok-bar-title: 18px; /* 상단 막대 제목 C-08: 390 */
+  --text-odok-bar-title-lg: 20px; /* 상단 막대 제목 C-08: 1024 이상 */
   --text-odok-menu: 15.5px; /* 사이드바 메뉴(C-05) */
   --text-odok-logo: 21px; /* 사이드바 로고 */
   --text-odok-logo-bar: 19px; /* 상단 막대 로고 */
@@ -610,8 +612,8 @@ body:has([data-testid='public-tab-bar']) [data-root-content] {
   --radius-odok-done-card: 20px;
   /* 내 노트(시안 notes.html:15·35·128·130·54·114): 책장·펼친 칸 20 · 과제 띠 14 · 빈 상태 18 · 폴더 종이·링크 10 */
   --radius-odok-panel: 20px;
-  --radius-odok-strip: 14px;
-  --radius-odok-empty: 18px;
+  --radius-odok-strip: 12px;
+  --radius-odok-empty: 20px;
   --radius-odok-paper: 10px;
   --text-odok-row-title: 15px;
   --text-odok-unit-title: 22px;

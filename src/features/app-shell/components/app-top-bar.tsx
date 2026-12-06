@@ -100,7 +100,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
           </Link>
         )}
         {title && (
-          <h1 className="font-headline2-heading text-gray-12 truncate">
+          <h1 className="text-odok-bar-title shell:text-odok-bar-title-lg font-extrabold text-gray-12 truncate">
             {title}
           </h1>
         )}

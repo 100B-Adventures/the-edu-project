@@ -1,3 +1,7 @@
+'use client';
+
+import { useState } from 'react';
+
 import { PublicRedactedNoteImage } from '@/features/public-note-redaction/components/public-redacted-note-image';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { History } from 'lucide-react';
@@ -25,38 +29,46 @@ export const FeedNoteMedia = ({
   badgeLabel: string;
   /** 시안 .fixb: 우수 카드 사진 오른쪽 아래 "N번 고침". 값이 없거나 0이면 그리지 않는다. */
   showFix?: boolean;
-}) => (
-  <div
-    className={`bg-gray-1 relative w-full overflow-hidden ${ratioClass}`}
-    data-testid="feed-note-media"
-  >
-    {item.redactedImageUrl ? (
-      <PublicRedactedNoteImage
-        redactedImageUrl={item.redactedImageUrl}
-        alt={`${item.title} 가림 사본`}
-        className="size-full rounded-none object-cover object-top"
-      />
-    ) : (
-      <p className="font-body2-normal text-gray-9 p-card-pad line-clamp-6">
-        {item.preview}
-      </p>
-    )}
-    <StatusBadge
-      variant="default"
-      label={badgeLabel}
-      className="absolute top-2 left-2 bg-white"
-    />
-    {showFix && item.fixCount ? (
-      <span
-        className="font-caption-heading bg-gray-12 rounded-pill absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 text-white"
-        data-testid="feed-fix-chip"
-      >
-        <History
-          aria-hidden
-          className="size-3.5"
+}) => {
+  // 1x1 자리표시 사진(naturalWidth <= 2)은 사진으로 치지 않고 글 요약 틀로 돌린다.
+  const [tiny, setTiny] = useState(false);
+  const photo = item.redactedImageUrl && !tiny ? item.redactedImageUrl : null;
+  return (
+    <div
+      className={`bg-gray-1 relative w-full overflow-hidden ${ratioClass}`}
+      data-testid="feed-note-media"
+    >
+      {photo ? (
+        <PublicRedactedNoteImage
+          redactedImageUrl={photo}
+          onLoad={(event) => {
+            if (event.currentTarget.naturalWidth <= 2) setTiny(true);
+          }}
+          alt={`${item.title} 가림 사본`}
+          className="size-full rounded-none object-cover object-top"
         />
-        {item.fixCount}번 고침
-      </span>
-    ) : null}
-  </div>
-);
+      ) : (
+        <p className="font-body2-normal text-gray-9 p-card-pad line-clamp-6">
+          {item.preview}
+        </p>
+      )}
+      <StatusBadge
+        variant="default"
+        label={badgeLabel}
+        className="absolute top-2 left-2 bg-white"
+      />
+      {showFix && item.fixCount ? (
+        <span
+          className="font-caption-heading bg-gray-12 rounded-pill absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 text-white"
+          data-testid="feed-fix-chip"
+        >
+          <History
+            aria-hidden
+            className="size-3.5"
+          />
+          {item.fixCount}번 고침
+        </span>
+      ) : null}
+    </div>
+  );
+};
