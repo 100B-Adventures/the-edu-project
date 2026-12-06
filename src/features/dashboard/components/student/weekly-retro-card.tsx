@@ -249,7 +249,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
       </div>
 
       <form
-        className="border-orange-3 bg-orange-1 mt-4 rounded-xl border p-4"
+        className="mt-4"
         onSubmit={handleSave}
         data-testid="student-retrospect-form"
       >
