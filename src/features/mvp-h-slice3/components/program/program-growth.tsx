@@ -13,9 +13,23 @@ import type { Program, ProgramDay, ProgramStats } from '../../model/types';
 
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];
 
+/** 끝낸 날은 그날 푼 문제·쓴 노트·받은 핀 합으로 4단계 주황(시안 .hm l1~l4). 값이 없으면 3단계. */
+const HEAT_CLASS = [
+  'border-orange-3 bg-orange-3',
+  'border-orange-5 bg-orange-5',
+  'border-orange-8 bg-orange-8',
+  'border-orange-10 bg-orange-10',
+] as const;
+
+export const heatLevel = (stats: ProgramStats | null | undefined): number => {
+  if (!stats) return 2;
+  const sum = stats.solved + stats.notes + stats.pins;
+  return sum >= 12 ? 3 : sum >= 6 ? 2 : sum >= 3 ? 1 : 0;
+};
+
 const CELL_CLASS = {
-  done: 'border-orange-10 bg-orange-10',
-  fill: 'border-orange-10 bg-orange-10',
+  done: 'border-orange-8 bg-orange-8',
+  fill: 'border-orange-8 bg-orange-8',
   today: 'border-text-main border-2 bg-white',
   miss: 'border-gray-5 border-dashed bg-transparent',
   future: 'border-gray-3 border-dashed bg-transparent',
@@ -70,6 +84,7 @@ export const ProgramGrowth = ({
     const day = days.find((item) => item.dayNo === index + 1);
     return {
       dayNo: index + 1,
+      stats: day?.dayStats,
       state: day
         ? nodeState(day, program?.currentDay ?? 0)
         : ('future' as const),
@@ -131,12 +146,27 @@ export const ProgramGrowth = ({
               className={cn(
                 'aspect-video w-full rounded-md border',
                 CELL_CLASS[cell.state],
+                (cell.state === 'done' || cell.state === 'fill') &&
+                  HEAT_CLASS[heatLevel(cell.stats)],
                 picked === cell.dayNo && 'outline-orange-11 outline-3'
               )}
             />
           </div>
         ))}
       </div>
+      <p
+        aria-hidden
+        className="font-caption-normal text-gray-9 gap-inline-gap flex items-center"
+      >
+        적게
+        {HEAT_CLASS.map((cls) => (
+          <i
+            key={cls}
+            className={cn('h-3 w-4 rounded-sm border', cls)}
+          />
+        ))}
+        많이
+      </p>
       {pickedDay && (
         <div
           data-testid="p58-growth-detail"

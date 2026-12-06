@@ -2,6 +2,8 @@
 
 import { type ChangeEvent, useRef, useState } from 'react';
 
+import Link from 'next/link';
+
 import {
   type ProgramAssignmentLink,
   ProgramLearningActions,
@@ -10,7 +12,7 @@ import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib';
-import { Play } from 'lucide-react';
+import { ArrowLeft, Play } from 'lucide-react';
 
 
 export type MaterialTab = 'book' | 'vid' | 'print';
@@ -137,6 +139,18 @@ export const ProgramMaterialPane = ({
       className={cn('flex min-h-0 flex-col gap-3.5 shell:pr-3.5', className)}
     >
       <div>
+        <Link
+          href="/dashboard/student/program"
+          aria-label="58일 진행으로 돌아가기"
+          data-testid="p58-day-back"
+          className="min-h-touch-min text-gray-12 gap-inline-gap font-body2-heading inline-flex items-center"
+        >
+          <ArrowLeft
+            aria-hidden
+            className="size-5"
+          />
+          58일 진행
+        </Link>
         <p className="font-body2-heading text-orange-7">{kicker}</p>
         <h1 className="font-headline1-heading text-gray-12 text-heading-wrap">
           {title}

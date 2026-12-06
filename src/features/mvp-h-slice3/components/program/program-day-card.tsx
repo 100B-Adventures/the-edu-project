@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { BookOpen, Check, ChevronRight, Play } from 'lucide-react';
+
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 
@@ -10,10 +12,16 @@ import {
 } from '../../model/program-progress';
 import type { Program, ProgramDay } from '../../model/types';
 
+/** 시안 p58-path 할 일 줄: 굵은 이름 + 작은 보조 문구 + 오른쪽 이동 표시. */
 const ASSIGNMENT_LABEL = {
-  LESSON: '오늘 영상',
-  CHALLENGE: '오늘 문제',
-  NOTE: '오늘 풀이 기록',
+  LESSON: '개념 영상 보기',
+  CHALLENGE: '유형 연습',
+  NOTE: '자료 보며 개념노트',
+} as const;
+const ASSIGNMENT_HINT = {
+  LESSON: '인강',
+  CHALLENGE: '문제 풀이',
+  NOTE: '교재·인강',
 } as const;
 
 type ProgramDayCardProps = {
@@ -65,6 +73,16 @@ export const ProgramDayCard = ({
         )}
       >
         <div className="bg-gray-12 relative flex aspect-video items-center justify-center">
+          <span
+            aria-hidden
+            className="text-text-main flex size-15 items-center justify-center rounded-full bg-white"
+          >
+            {hasLesson ? (
+              <Play className="size-6" />
+            ) : (
+              <BookOpen className="size-6" />
+            )}
+          </span>
           <span className="font-caption-heading text-gray-white absolute right-3 bottom-2 rounded bg-black/55 px-2">
             {hasLesson ? '개념 영상' : '영상 없음 · 백지에 한 주 쓰기'}
           </span>
@@ -82,6 +100,15 @@ export const ProgramDayCard = ({
           <h3 className="font-headline2-heading text-text-main text-heading-wrap">
             {day.title}
           </h3>
+          {reachable && (
+            <Link
+              href={dayHref}
+              data-testid="p58-day-open"
+              className="font-body2-heading text-gray-9 min-h-touch-min inline-flex items-center underline"
+            >
+              {day.dayNo}일차 자세히 ›
+            </Link>
+          )}
           <p className="font-caption-heading text-gray-12">
             {day.dayNo}일차 할 일 · {doneCount}/{day.assignments.length}
           </p>
@@ -97,17 +124,32 @@ export const ProgramDayCard = ({
                     data-testid={`p58-assignment-${item.type.toLowerCase()}`}
                     className="border-gray-3 rounded-card min-h-touch-min gap-grid-gap px-card-pad font-body2-heading flex items-center border"
                   >
-                    <span aria-hidden>
-                      {item.status === 'DONE' ? '✓' : '·'}
-                    </span>
                     <span
+                      aria-hidden
                       className={cn(
-                        'text-text-main',
+                        'rounded-button flex size-6 shrink-0 items-center justify-center border-2',
+                        item.status === 'DONE'
+                          ? 'border-orange-10 bg-orange-10 text-gray-white'
+                          : 'border-gray-5'
+                      )}
+                    >
+                      {item.status === 'DONE' && <Check className="size-3.5" />}
+                    </span>
+                    <b
+                      className={cn(
+                        'text-text-main min-w-0 flex-1',
                         item.status === 'DONE' && 'text-gray-9 line-through'
                       )}
                     >
                       {ASSIGNMENT_LABEL[item.type]}
-                    </span>
+                    </b>
+                    <small className="font-caption-normal text-gray-9">
+                      {ASSIGNMENT_HINT[item.type]}
+                    </small>
+                    <ChevronRight
+                      aria-hidden
+                      className="text-gray-9 size-5"
+                    />
                   </Link>
                 ) : (
                   <span
@@ -138,15 +180,6 @@ export const ProgramDayCard = ({
               {formatMonthDay(day.date)
                 ? `${formatMonthDay(day.date)}에 열려요`
                 : '시작 전'}
-            </Button>
-          )}
-          {reachable && (
-            <Button
-              asChild
-              variant="secondary"
-              className="w-full"
-            >
-              <Link href={dayHref}>하루 열기</Link>
             </Button>
           )}
         </div>
