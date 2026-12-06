@@ -42,9 +42,7 @@ export const TodayTaskList = ({
   pendingId,
   onComplete,
 }: TodayTaskListProps) => {
-  const [openKey, setOpenKey] = useState<string | null | undefined>(
-    undefined
-  );
+  const [openKey, setOpenKey] = useState<string | null | undefined>(undefined);
   /* 사용자가 고르기 전(undefined)에는 맨 윗줄이 열려 있다. 줄이 서버 값으로 바뀌어도 맨 윗줄 규칙이 유지된다. */
   const active =
     openKey === undefined
@@ -98,7 +96,7 @@ export const TodayTaskList = ({
                       src={task.photo.url}
                       alt=""
                       data-testid="task-thumb"
-                      className="h-12 w-16 shrink-0 rounded-card object-cover object-top"
+                      className="rounded-card shell:h-19 shell:w-50 h-16 w-24 shrink-0 object-cover object-top"
                     />
                   )}
                   <span className="flex min-w-0 flex-1 flex-col">
@@ -112,7 +110,7 @@ export const TodayTaskList = ({
                   <span
                     data-testid="task-status"
                     className={cn(
-                      'rounded-pill px-3 py-1 font-label-heading shrink-0',
+                      'rounded-pill font-label-heading shrink-0 px-3 py-1',
                       task.done
                         ? 'bg-orange-1 text-orange-11'
                         : 'bg-gray-2 text-gray-9'
@@ -144,7 +142,10 @@ export const TodayTaskList = ({
                         <span
                           key={pin.n}
                           data-testid="task-pin"
-                          style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }}
+                          style={{
+                            left: `${pin.x * 100}%`,
+                            top: `${pin.y * 100}%`,
+                          }}
                           className="bg-orange-9 font-label-heading absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-white"
                         >
                           {pin.n}
@@ -174,9 +175,13 @@ export const TodayTaskList = ({
                         return cell.challengeId !== null ? (
                           <Link
                             key={cell.no}
-                            href={PUBLIC.OPEN_CHALLENGE.DETAIL(cell.challengeId)}
+                            href={PUBLIC.OPEN_CHALLENGE.DETAIL(
+                              cell.challengeId
+                            )}
                             aria-label={label}
-                            data-state={cell.done ? 'done' : next ? 'next' : 'todo'}
+                            data-state={
+                              cell.done ? 'done' : next ? 'next' : 'todo'
+                            }
                             className={className}
                           >
                             {cell.done ? '✓' : next ? '★' : cell.no}
@@ -193,24 +198,28 @@ export const TodayTaskList = ({
                     </div>
                   )}
                   {task.say && (
-                    <p className="font-body2-normal text-text-main">{task.say}</p>
+                    <p className="font-body2-normal text-text-main">
+                      {task.say}
+                    </p>
                   )}
-                  {task.cta.href ? (
-                    <Link
-                      href={task.cta.href}
-                      className="min-h-control-sm px-button-default-x rounded-button bg-orange-9 font-body2-heading hover:bg-orange-10 border-orange-10 inline-flex items-center justify-center border text-white"
-                    >
-                      {task.cta.label}
-                    </Link>
-                  ) : task.cta.todoId !== undefined ? (
-                    <Button
-                      size="small"
-                      disabled={pendingId !== null}
-                      onClick={() => onComplete(task.cta.todoId as number)}
-                    >
-                      {task.cta.label}
-                    </Button>
-                  ) : null /* 도착 주소도 완료할 할 일도 없으면 죽은 버튼을 두지 않는다 */}
+                  {
+                    task.cta.href ? (
+                      <Link
+                        href={task.cta.href}
+                        className="min-h-control-sm px-button-default-x rounded-button bg-orange-9 font-body2-heading hover:bg-orange-10 border-orange-10 inline-flex items-center justify-center border text-white"
+                      >
+                        {task.cta.label}
+                      </Link>
+                    ) : task.cta.todoId !== undefined ? (
+                      <Button
+                        size="small"
+                        disabled={pendingId !== null}
+                        onClick={() => onComplete(task.cta.todoId as number)}
+                      >
+                        {task.cta.label}
+                      </Button>
+                    ) : null /* 도착 주소도 완료할 할 일도 없으면 죽은 버튼을 두지 않는다 */
+                  }
                 </div>
               )}
             </li>

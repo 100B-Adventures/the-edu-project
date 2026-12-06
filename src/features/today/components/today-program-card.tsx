@@ -23,8 +23,9 @@ export const TodayProgramCard = () => {
   const { data } = useSlice3Resource(load);
   const program = data?.program;
   if (!program || program.currentDay <= 0) return null;
-  const title = data.days.find((day) => day.dayNo === program.currentDay)
-    ?.title;
+  const title = data.days.find(
+    (day) => day.dayNo === program.currentDay
+  )?.title;
   return (
     <Link
       href="/dashboard/student/program"

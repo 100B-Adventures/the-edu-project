@@ -15,16 +15,14 @@ vi.mock('@/entities/handwriting', () => ({
 }));
 vi.mock('../../api/import-sources-api', () => ({
   importSourcesApi: {
-    teacherProblems: vi
-      .fn()
-      .mockResolvedValue([
-        {
-          problemId: 1,
-          teachingNoteId: 2,
-          challengeId: 4012,
-          title: '선생님 문제',
-        },
-      ]),
+    teacherProblems: vi.fn().mockResolvedValue([
+      {
+        problemId: 1,
+        teachingNoteId: 2,
+        challengeId: 4012,
+        title: '선생님 문제',
+      },
+    ]),
   },
 }));
 vi.mock('@/features/review/hooks/use-review', () => ({

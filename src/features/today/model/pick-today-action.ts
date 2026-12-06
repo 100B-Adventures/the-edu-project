@@ -115,7 +115,9 @@ const CTA_LABEL: Record<string, string> = {
  */
 /** 메타에 핀 수가 없으면 "· 핀 N" 을 붙인다(시안 줄 메타의 핀 알약). */
 const withPinCount = (meta: string, pinCount: number | null | undefined) =>
-  pinCount && !meta.includes('핀') ? `${meta ? `${meta} · ` : ''}핀 ${pinCount}` : meta;
+  pinCount && !meta.includes('핀')
+    ? `${meta ? `${meta} · ` : ''}핀 ${pinCount}`
+    : meta;
 
 export const tasksFromServer = (items: TodayTaskItem[]): TodayTask[] =>
   items.map((item) => {
