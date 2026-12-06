@@ -51,6 +51,15 @@ export default function HomeworkLayout({ children }: LayoutProps) {
     return null;
   }
 
+  // mvp-h 셸: 교무실 틀(OfficeFrame)이 이미 머리·탭·방 메뉴를 그린다. 여기서 옛 방 카드와 탭을 또 그리지 않는다.
+  if (
+    isHomeworkRootPage &&
+    isMvpHShellEnabled() &&
+    (role === 'ROLE_TEACHER' || role === 'ROLE_STUDENT')
+  ) {
+    return <>{children}</>;
+  }
+
   if (isHomeworkRootPage) {
     return (
       <StudyNoteGroupContext.Provider
