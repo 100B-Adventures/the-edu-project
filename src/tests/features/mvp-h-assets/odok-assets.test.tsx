@@ -109,10 +109,11 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
     ]);
   });
 
-  test('AST-3 홈 공개 진입 카드가 레벨 문제지·전자책 표지 파일을 그린다', () => {
+  test('AST-3 홈 공개 진입 카드가 58일 노트 사진·레벨 문제지·전자책 표지 파일을 그린다(시안 home.html .off)', () => {
     render(<OdokgongHome />);
     const images = screen.getAllByTestId('entry-card-image');
     expect(images.map(srcOf)).toEqual([
+      ODOK_ASSETS.thumb.noteDerivative,
       ODOK_ASSETS.illust.workbookRedCircles,
       ODOK_ASSETS.illust.ebookHero,
     ]);
