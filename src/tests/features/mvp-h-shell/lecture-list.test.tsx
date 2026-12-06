@@ -131,17 +131,24 @@ describe('교무실 강의 목록 (시안 t-room .lec)', () => {
     expect(screen.queryByText('다 봤어요')).toBeNull();
   });
 
-  it('L-6 자료 필드가 없는 현재 API에서는 각 강의의 자료 칸에 빈 상태를 보인다', () => {
+  it('L-6 자료 주소가 있는 강의에만 "자료 PDF" 버튼이 있고 없는 강의에는 아무것도 그리지 않는다(DD-04)', () => {
     render(
       <LectureList
-        lectures={lectures}
+        lectures={[
+          { ...lectures[0]!, materialUrl: 'https://m.example/1.pdf' },
+          lectures[1]!,
+          { ...lectures[2]!, materialUrl: null },
+        ]}
         status="ready"
         showProgress
         onRetry={vi.fn()}
       />
     );
-    expect(screen.getAllByTestId('lecture-resource-empty')).toHaveLength(3);
-    expect(screen.getAllByText('자료 없음')).toHaveLength(3);
+    const buttons = screen.getAllByTestId('lecture-material');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveAttribute('href', 'https://m.example/1.pdf');
+    expect(buttons[0]).toHaveTextContent('자료 PDF');
+    expect(screen.queryByText('자료 없음')).toBeNull();
   });
 
   it('L-7 강의가 0건이면 시안의 빈 상태 문구를 보인다', () => {

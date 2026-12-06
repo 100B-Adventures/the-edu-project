@@ -3,10 +3,12 @@
 import type { ReactNode } from 'react';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 
 import {
   useNoticesQuery,
   useOfficeSummaryQuery,
+  useRoomLecturesQuery,
 } from '@/features/app-shell/hooks/use-shell-queries';
 import { useStudentDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-student-dashboard-query';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
@@ -29,6 +31,7 @@ import { MemberStrip } from './member-strip';
 import { OfficeNoticeCard } from './office-notice-card';
 import { roomKindLabel, roomMetaLine } from './office-summary-model';
 import { RoomPreviewButton } from './room-preview-button';
+import { SubjectChips, pickSubjects } from './subject-chips';
 import { TeacherCreateActions } from './teacher-create-actions';
 import { UpcomingHomework } from './upcoming-homework';
 import { useUpcomingHomework } from './upcoming-homework-model';
@@ -98,6 +101,13 @@ export const OfficeFrame = ({
   const kindLabel = summary ? roomKindLabel(summary) : undefined;
   const metaLine = summary ? roomMetaLine(summary) : undefined;
   const pendingQuestions = summary?.pendingQuestionCount ?? 0;
+  // 과목 칩: 강의 탭에서만, 강의가 있는 방에서만(같은 질의라 note 화면과 한 번만 부른다).
+  const lecturesQuery = useRoomLecturesQuery(
+    studyRoomId,
+    segment === 'note' && (summary?.recordedLectureCount ?? 0) > 0
+  );
+  const subjects = pickSubjects(lecturesQuery.data ?? []);
+  const courseParam = Number(useSearchParams()?.get('course'));
 
   return (
     <div
@@ -183,6 +193,17 @@ export const OfficeFrame = ({
                 />
               ))}
             </div>
+          )}
+          {segment === 'note' && subjects.length > 0 && (
+            <SubjectChips
+              studyRoomId={studyRoomId}
+              subjects={subjects}
+              selectedCourseId={
+                subjects.some((subject) => subject.courseId === courseParam)
+                  ? courseParam
+                  : undefined
+              }
+            />
           )}
           {segment !== 'lesson' && (
             <div className="gap-content-gap flex flex-wrap items-center justify-between">
