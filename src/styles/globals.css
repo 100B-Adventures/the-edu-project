@@ -42,6 +42,8 @@
   --system-background: #faf8f5;
   --system-dim: #0000004d;
   --system-safe: #aad800;
+  /* 시안 _shell.css --ai: AI 표식 색 */
+  --ai-mark: #4b4fc4;
   --system-safe-alt: #eaffbd;
   --system-success: #34c759;
   --system-success-alt: #dcf9e3;
@@ -449,6 +451,7 @@ body {
   --color-system-background: var(--system-background);
   --color-system-dim: var(--system-dim);
   --color-system-safe: var(--system-safe);
+  --color-ai-mark: var(--ai-mark);
   --color-system-safe-alt: var(--system-safe-alt);
   --color-system-success: var(--system-success);
   --color-system-success-alt: var(--system-success-alt);

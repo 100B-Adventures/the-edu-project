@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { TodayProgramCard } from './today-program-card';
 
-const mocks = vi.hoisted(() => ({ programOrNull: vi.fn(), programDays: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  programOrNull: vi.fn(),
+  programDays: vi.fn(),
+}));
 vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
   slice3Repository: mocks,
 }));

@@ -16,7 +16,11 @@ const LINK =
  * 58일 = 진행 카드(오른쪽 위 일차 카드 TodayProgramCard 가 맡는다), 1:1 = 다음 수업 카드, 무료 = 내가 정한 목표 카드. 그리고 58일 레벨 테스트 입구.
  * 일차·남은 시간 같은 값은 N13 이 오면 채운다. 그 전에는 도착 화면으로 가는 입구만 둔다.
  */
-export const TodaySideCards = ({ onChangeGoal }: { onChangeGoal: () => void }) => {
+export const TodaySideCards = ({
+  onChangeGoal,
+}: {
+  onChangeGoal: () => void;
+}) => {
   const trackQuery = useShellTrackQuery(true);
   const track = trackQuery.data?.track;
   const roomId = trackQuery.data?.primaryStudyRoomId ?? null;

@@ -12,7 +12,13 @@ vi.mock('./note-ai-comment', () => ({
   NoteAiComment: ({ pageId }: { pageId: number }) => (
     <div data-testid="note-ai-comment">{`AI 코멘트 쪽 ${pageId}`}</div>
   ),
-  NoteAiMarker: () => null,
+  NoteAiMarker: ({ onOpen }: { onOpen: () => void }) => (
+    <button
+      type="button"
+      data-testid="ai-marker-open"
+      onClick={onOpen}
+    />
+  ),
   NoteKeywordMapLink: () => null,
   useAiCommentCount: (pageId: number) => (pageId === 22 ? 1 : 0),
 }));
@@ -67,6 +73,7 @@ const open = (props: { initialPageId?: number } = {}) =>
 describe('노트 보기 쪽 넘김과 쪽별 AI 코멘트', () => {
   it('T-NV-PAGE-1 한 번에 한 쪽만 보이고 › 로 다음 쪽, 그 쪽의 AI 코멘트가 붙는다', () => {
     open();
+    fireEvent.click(screen.getByTestId('ai-marker-open'));
     expect(screen.getByTestId('note-ai-comment').textContent).toContain('11');
     fireEvent.click(screen.getByRole('button', { name: '다음 쪽' }));
     expect(screen.getByTestId('note-ai-comment').textContent).toContain('22');
@@ -75,12 +82,14 @@ describe('노트 보기 쪽 넘김과 쪽별 AI 코멘트', () => {
 
   it('T-NV-PAGE-2 ?pageId 로 들어오면 그 쪽을 연다(뒤쪽 AI 코멘트 표식 포함)', () => {
     open({ initialPageId: 22 });
+    fireEvent.click(screen.getByTestId('ai-marker-open'));
     expect(screen.getByTestId('note-ai-comment').textContent).toContain('22');
     expect(screen.getByTestId('note-pin-head').textContent).toBe('AI 핀 1');
   });
 
   it('T-NV-PAGE-3 키보드 좌우 화살표로 쪽을 넘긴다', () => {
     open();
+    fireEvent.click(screen.getByTestId('ai-marker-open'));
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     expect(screen.getByTestId('note-ai-comment').textContent).toContain('22');
     fireEvent.keyDown(window, { key: 'ArrowLeft' });

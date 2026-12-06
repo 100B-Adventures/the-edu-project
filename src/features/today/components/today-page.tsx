@@ -32,8 +32,8 @@ import {
   tasksFromServer,
 } from '../model/pick-today-action';
 import { ReceivedList } from './received-list';
-import { TodaySideCards } from './today-side-cards';
 import { TodayProgramCard } from './today-program-card';
+import { TodaySideCards } from './today-side-cards';
 import { TodayTaskList } from './today-task-list';
 
 type TodayTab = 'today' | 'week' | 'year';
@@ -133,7 +133,7 @@ export const TodayPage = () => {
           {stageChip && (
             <span
               data-testid="stage-chip"
-              className="border-orange-9 text-orange-11 rounded-card px-4 min-h-chip-min font-body2-heading inline-flex items-center border"
+              className="border-orange-9 text-orange-11 rounded-card min-h-chip-min font-body2-heading inline-flex items-center border px-4"
             >
               {stageChip.label}
             </span>
