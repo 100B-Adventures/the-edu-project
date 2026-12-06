@@ -1,7 +1,5 @@
 'use client';
 
-import Link from 'next/link';
-
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
@@ -66,6 +64,12 @@ const LevelResultPreview = () => (
         aria-hidden="true"
       />
       25분 뒤 받는 것
+    </span>
+    <span
+      data-testid="level-capacity-badge"
+      className="font-label-heading rounded-pill border-orange-9 text-orange-10 inline-flex h-10 items-center self-start border bg-white px-4 shadow-sm"
+    >
+      4기 정원 40명
     </span>
     <div className="rounded-card border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white shadow-sm">
       <p className="font-caption-heading text-orange-11">
@@ -200,22 +204,12 @@ export const LevelIntro = ({
         <p className="font-caption-normal text-gray-9">
           떨어져도 지금 수준과 갈 방향을 받아 가요
         </p>
-        {(!ready || !privacyConsent) && (
-          <div className="gap-content-gap flex flex-wrap">
-            <Button
-              asChild
-              variant="outlined"
-            >
-              <Link href="/library">전자책부터 둘러보기</Link>
-            </Button>
-            <Button
-              asChild
-              variant="ghost"
-            >
-              <Link href="/consult">고민 상담 보기</Link>
-            </Button>
-          </div>
-        )}
+        <p
+          data-testid="level-guest-note"
+          className="font-caption-normal text-gray-9"
+        >
+          로그인 없이 시작해요. 결과를 저장할 때만 카카오로 3초 로그인.
+        </p>
       </div>
       <LevelResultPreview />
     </div>

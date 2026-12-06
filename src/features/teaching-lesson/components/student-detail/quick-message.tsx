@@ -2,11 +2,7 @@
 
 import { useRef, useState } from 'react';
 
-import { messageText } from '@/entities/shell';
-import {
-  useSendMessageMutation,
-  useSentMessagesQuery,
-} from '@/features/app-shell/hooks/use-shell-queries';
+import { useSendMessageMutation } from '@/features/app-shell/hooks/use-shell-queries';
 import { Button, showBottomToast } from '@/shared/components/ui';
 import { createId } from '@/shared/lib/create-id';
 
@@ -41,9 +37,7 @@ export const QuickMessage = ({
   onSent,
 }: QuickMessageProps) => {
   const [custom, setCustom] = useState('');
-  const sentQuery = useSentMessagesQuery(studentId, roomId);
   const send = useSendMessageMutation(studentId);
-  const sent = sentQuery.data ?? [];
   const trimmed = custom.trim();
   const idempotencyKey = useRef<string | null>(null);
   if (idempotencyKey.current === null) {
@@ -79,28 +73,6 @@ export const QuickMessage = ({
 
   return (
     <>
-      {sent.length > 0 && (
-        <div className="tstu mt-0">
-          <section
-            aria-label="보낸 피드백"
-            className="tstu-empty-card"
-          >
-            <h2 className="font-body1-heading text-text-main mb-3">
-              보낸 피드백
-            </h2>
-            <ul className="gap-inline-gap flex flex-col">
-              {sent.slice(0, 5).map((message) => (
-                <li
-                  key={message.id}
-                  className="font-body2-normal text-gray-10 text-single-line"
-                >
-                  {messageText(message)}
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      )}
       {/* 시안 .cmp: 화면 아래 고정 막대. 붙임 칩, 입력칸, 빠른 문구 3개, 보내기가 한 줄(휴대폰은 위 한 줄 통째 + 아래 한 줄). */}
       <div
         className="tstu-cmp"

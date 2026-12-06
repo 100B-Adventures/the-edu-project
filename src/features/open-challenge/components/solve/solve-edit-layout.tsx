@@ -447,7 +447,7 @@ export const SolveEditLayout = ({
     {
       id: 'explanation',
       label: '해설',
-      cost: '30 포인트',
+      cost: '30P',
       content: (
         <section
           aria-label="해설"
@@ -455,7 +455,7 @@ export const SolveEditLayout = ({
         >
           <h2 className="font-body1-heading text-gray-12">해설</h2>
           <p className="font-body2-normal text-gray-9">
-            해설을 펼치면 30 포인트가 차감돼요. 창을 여는 것만으로는 차감되지
+            해설을 펼치면 30P가 차감돼요. 창을 여는 것만으로는 차감되지
             않아요.
           </p>
           <SolutionPanel
