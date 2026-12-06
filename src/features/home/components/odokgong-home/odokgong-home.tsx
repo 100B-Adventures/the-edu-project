@@ -11,7 +11,7 @@ import { HomeBestNotes } from '@/features/home/components/odokgong-home/home-bes
 import { HomeNoteFan } from '@/features/home/components/odokgong-home/home-note-fan';
 import { PublicEntryCards } from '@/features/home/components/odokgong-home/public-entry-cards';
 import { TeacherVideoStrip } from '@/features/home/components/odokgong-home/teacher-video-strip';
-import { PortalPopularPosts } from '@/features/home/components/portal-popular-posts';
+import { HomeColumnList } from '@/features/home/components/odokgong-home/home-column-list';
 import {
   DEFAULT_HERO_VARIANT,
   HOME_HERO_COPY,
@@ -27,7 +27,6 @@ import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository'
 import type { FeedItem } from '@/features/mvp-h-slice3/model/types';
 import { useSession } from '@/providers/session/session-context';
 import { OdokImage } from '@/shared/assets/odok-image';
-import { ActionCard } from '@/shared/components/action-card/action-card';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
 
@@ -47,14 +46,25 @@ const ResumeLine = () => {
   const { data } = useResumeQuery();
   const item = data?.item;
   if (!item || (item.kind === 'REVIEW' && !isMvpHSliceEnabled())) return null;
+  // 시안 home.html `.rb` 띠: 굵은 "이어서 하기" + 한 줄 + 오른쪽 "내 학습" 버튼.
   return (
-    <ActionCard
-      variant="line"
-      eyebrow="이어서 하기"
-      title={item.title}
-      subtitle={item.subtitle ?? undefined}
-      cta={{ label: RESUME_LABEL[item.kind], href: RESUME_HREF[item.kind] }}
-    />
+    <section
+      aria-label="이어서 하기"
+      data-testid="home-resume"
+      className="border-line-line1 rounded-card gap-content-gap px-card-pad flex flex-wrap items-center border bg-white py-2"
+    >
+      <b className="font-body1-heading text-text-main">이어서 하기</b>
+      <span className="font-body2-normal text-gray-9 min-w-0 flex-1 truncate">
+        {[item.title, item.subtitle].filter(Boolean).join(' · ')}
+      </span>
+      <Link
+        href={RESUME_HREF[item.kind]}
+        aria-label={`내 학습 · ${RESUME_LABEL[item.kind]}`}
+        className="min-h-touch-min rounded-pill bg-orange-9 font-label-heading inline-flex items-center px-5 text-white"
+      >
+        내 학습
+      </Link>
+    </section>
   );
 };
 
@@ -192,11 +202,16 @@ export const OdokgongHome = () => {
 
       <HomeNoteFan />
 
-      <TeacherVideoStrip
-        videos={SHELL_CAPABILITIES.homeVideos ? TEACHER_VIDEOS : []}
-      />
-
-      <PortalPopularPosts />
+      <section
+        aria-label="선생님 영상과 칼럼"
+        data-testid="home-media"
+        className="gap-block-gap desktop:grid-cols-[2.1fr_1fr] grid grid-cols-1"
+      >
+        <TeacherVideoStrip
+          videos={SHELL_CAPABILITIES.homeVideos ? TEACHER_VIDEOS : []}
+        />
+        <HomeColumnList />
+      </section>
 
       <PublicEntryCards />
 

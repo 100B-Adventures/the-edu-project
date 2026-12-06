@@ -13,8 +13,8 @@ export const SHELL_CAPABILITIES = {
   bestNotes: true,
   declarations: true,
   homeReviews: false,
-  // D-142: 공개 홈 선생님 영상은 실제 영상 데이터가 있을 때만 그린다. 지금은 영상 테이블·공개 메타가 없어 0건이라 숨긴다.
-  homeVideos: false,
+  // D-142 는 영상 데이터가 없어 숨겼으나, 시안 정합 지시(DD-01, 12-06)로 조성진 선생님 영상 3개(정적 문안)를 그린다.
+  homeVideos: true,
   phoneLogin: false,
 } as const;
 
