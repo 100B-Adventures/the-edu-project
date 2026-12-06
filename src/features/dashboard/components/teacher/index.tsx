@@ -429,7 +429,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                               <b className="text-gray-12 text-sm">
                                 {room.studentName ?? room.name}
                               </b>
-                              <small className="text-gray-9 text-single-line block">
+                              <small className="text-gray-9 font-caption-normal text-single-line block">
                                 {room.todoBreakdown.commentNeeded > 0
                                   ? '피드백 남기기'
                                   : room.todoBreakdown.todoApproval > 0

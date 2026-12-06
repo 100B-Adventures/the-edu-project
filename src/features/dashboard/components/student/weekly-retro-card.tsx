@@ -12,7 +12,7 @@ import { PRIVATE } from '@/shared/constants/route';
 import { cn } from '@/shared/lib';
 import { handleApiError } from '@/shared/lib/errors/error-handler';
 import { classifyRetrospectError } from '@/shared/lib/errors/errors';
-import { BatteryLow, CircleGauge, Flame, RefreshCw, Wind } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 
 import {
   useSaveRetrospect,
@@ -30,14 +30,13 @@ type Props = {
  * (⛔ 계약 영향: 서버에서 다시 읽으면 TIRED 는 첫 칩인 지침으로 보인다). 선택한 라벨은 화면이 따로 기억한다.
  */
 const MOOD_CHIP_OPTIONS = [
-  { key: 'PROUD', label: '뿌듯', icon: Flame, mood: 'FOCUSED' },
-  { key: 'REGRET', label: '아쉬움', icon: CircleGauge, mood: 'OKAY' },
-  { key: 'WORN', label: '지침', icon: BatteryLow, mood: 'TIRED' },
-  { key: 'STUCK', label: '막막', icon: Wind, mood: 'TIRED' },
+  { key: 'PROUD', label: '뿌듯', mood: 'FOCUSED' },
+  { key: 'REGRET', label: '아쉬움', mood: 'OKAY' },
+  { key: 'WORN', label: '지침', mood: 'TIRED' },
+  { key: 'STUCK', label: '막막', mood: 'TIRED' },
 ] as const satisfies ReadonlyArray<{
   key: string;
   label: string;
-  icon: typeof BatteryLow;
   mood: RetrospectMood;
 }>;
 
@@ -279,7 +278,6 @@ export const WeeklyRetroCard = ({ className }: Props) => {
           </p>
           <div className="mt-3 flex flex-nowrap gap-2">
             {MOOD_CHIP_OPTIONS.map((option) => {
-              const MoodIcon = option.icon;
               const isSelected = moodChipKey === option.key;
 
               return (
@@ -298,10 +296,6 @@ export const WeeklyRetroCard = ({ className }: Props) => {
                   onClick={() => setMoodChipKey(isSelected ? null : option.key)}
                   data-testid={`student-retrospect-mood-${option.key.toLowerCase()}`}
                 >
-                  <MoodIcon
-                    size={16}
-                    aria-hidden
-                  />
                   {option.label}
                 </UnstyledButton>
               );

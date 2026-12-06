@@ -97,7 +97,7 @@ describe('MVP-H 로그인·상단 프로필 회귀', () => {
   it('REG-H-PROFILE-03 선생님 상단 바의 기존 포인트 진입 정보를 보존한다', () => {
     render(<AppTopBar role="ROLE_TEACHER" />);
 
-    expect(screen.getByText('1,200P')).toBeVisible();
+    expect(screen.getByText('1,200')).toBeVisible();
   });
 
   it('REG-H-PROFILE-04 선생님 상단 바의 이번 주 사용 한도를 보존한다', () => {

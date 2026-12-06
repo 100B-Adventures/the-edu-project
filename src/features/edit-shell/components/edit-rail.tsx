@@ -75,7 +75,7 @@ export const EditRail = ({
         onClick={() => onFoldChange(folded ? 'open' : 'fold')}
         className={cn(
           'border-line-line1 text-gray-8 font-caption-heading hover:bg-gray-1 rounded-control-compact flex items-center justify-center border',
-          folded ? 'h-30 [writing-mode:vertical-rl]' : 'h-9'
+          folded ? 'h-30 min-w-touch-min [writing-mode:vertical-rl]' : 'min-h-touch-min'
         )}
       >
         {folded ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}

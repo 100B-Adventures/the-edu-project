@@ -65,7 +65,10 @@ export const StudentGuardianConnection = () => {
             : guardianNames}
         </small>
       </span>
-      <Link href={PRIVATE.DASHBOARD.CONNECTIONS}>
+      <Link
+        href={PRIVATE.DASHBOARD.CONNECTIONS}
+        className="min-h-touch-min inline-flex items-center"
+      >
         <StatusBadge
           variant={guardians.length > 0 ? 'success' : 'default'}
           label="연결 관리"

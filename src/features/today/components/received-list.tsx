@@ -94,7 +94,7 @@ export const ReceivedList = ({
               key={item.id}
               data-testid="received-card"
               data-photo={photo ? 'yes' : 'none'}
-              className={`aspect-odok-recv rounded-section border-line-line1 shadow-odok-card relative snap-start overflow-hidden border ${photo ? 'bg-gray-1' : 'bg-gray-1 p-card-pad gap-content-gap flex flex-col'}`}
+              className={`aspect-odok-recv rounded-section border-line-line1 shadow-odok-card relative snap-start overflow-hidden border ${photo ? 'bg-gray-1' : 'bg-orange-1 border-orange-3 p-card-pad gap-content-gap flex flex-col'}`}
             >
               {href && (
                 <Link

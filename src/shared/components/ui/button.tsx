@@ -50,7 +50,11 @@ const buttonVariants = cva(
           'h-control-xs px-button-compact-x font-body2-heading disabled:font-body2-normal',
         cta: 'min-h-control-lg px-button-default-x font-label-heading shadow-cta active:shadow-none',
         compact: 'min-h-control-sm px-button-compact-x font-caption-heading',
-        chip: 'min-h-control-sm rounded-pill px-button-chip-x font-caption-heading',
+        chip: cn(
+          'h-chip-visible relative rounded-pill px-button-chip-x font-caption-heading',
+          // 보이는 높이는 30px, 누름 영역은 위아래 7px 씩 넓혀 44px(수치표 C-13)
+          "after:absolute after:inset-x-0 after:-inset-y-chip-hit after:content-['']"
+        ),
         icon: 'size-touch-min p-0',
         none: '',
       },

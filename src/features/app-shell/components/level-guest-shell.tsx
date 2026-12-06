@@ -90,7 +90,7 @@ export const LevelGuestShell = ({ children }: { children: ReactNode }) => (
     </aside>
 
     <header
-      className="bg-gray-white border-gray-3 h-odok-topbar-height-mobile shell:h-odok-topbar-height px-appbar-pad-x sticky top-0 z-(--z-layer-chrome) flex items-center justify-between border-b"
+      className="bg-gray-white border-gray-3 h-odok-topbar-height-mobile shell:h-odok-topbar-height px-appbar-pad-x-mobile shell:px-appbar-pad-x sticky top-0 z-(--z-layer-chrome) flex items-center justify-between border-b"
       data-testid="level-guest-topbar"
     >
       <div className="min-w-0">

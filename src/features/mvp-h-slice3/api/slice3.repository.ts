@@ -1,5 +1,6 @@
 import { api } from '@/shared/api';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
+import { isAxiosError } from 'axios';
 import { z } from 'zod';
 
 import type {
@@ -205,7 +206,15 @@ export const slice3Repository = {
     );
     return unwrapEnvelope(response, levelResultSchema) as LevelResult;
   },
-  library: () => privateList<Ebook>('/student/library'),
+  /** 미결제 학생은 서버가 403 ENTITLEMENT_REQUIRED(D-3)라 화면에는 빈 서재로 보인다. */
+  library: async (): Promise<Ebook[]> => {
+    try {
+      return await privateList<Ebook>('/student/library');
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 403) return [];
+      throw error;
+    }
+  },
   /** 공개 카탈로그 id(NB-15). 서버에 아직 없거나 값이 없으면 null 을 준다. */
   publicCatalog: async (): Promise<{
     ebookCourseId: number | null;

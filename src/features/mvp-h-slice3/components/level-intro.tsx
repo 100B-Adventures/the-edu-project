@@ -42,12 +42,14 @@ const ConsentRow = ({
   checked: boolean;
   onChange: (value: boolean) => void;
 }) => (
-  <label className="font-caption-normal text-gray-10 min-h-touch-min flex items-center gap-3">
+  <label className="font-caption-normal text-gray-10 min-h-touch-min relative flex items-center gap-3">
     <input
       type="checkbox"
+      className="peer absolute inset-0 size-full cursor-pointer opacity-0"
       checked={checked}
       onChange={(event) => onChange(event.target.checked)}
     />
+    <span aria-hidden className="border-gray-5 size-5 shrink-0 rounded-checkbox border bg-white peer-checked:border-orange-9 peer-checked:bg-orange-9 peer-focus-visible:outline-2 peer-focus-visible:outline-orange-9" />
     {label}
   </label>
 );
@@ -161,15 +163,17 @@ export const LevelIntro = ({
             <label
               key={label}
               className={cn(
-                'font-body2-heading min-h-touch-min rounded-card border-line-line1 flex cursor-pointer items-center gap-3 border px-3',
+                'font-body2-heading min-h-touch-min rounded-card border-line-line1 relative flex cursor-pointer items-center gap-3 border px-3',
                 readiness[index] && 'border-orange-9 bg-orange-1'
               )}
             >
               <input
                 type="checkbox"
+                className="peer absolute inset-0 size-full cursor-pointer opacity-0"
                 checked={readiness[index]}
                 onChange={(event) => onToggle(index, event.target.checked)}
               />
+              <span aria-hidden className="border-gray-5 size-5 shrink-0 rounded-checkbox border bg-white peer-checked:border-orange-9 peer-checked:bg-orange-9 peer-focus-visible:outline-2 peer-focus-visible:outline-orange-9" />
               {label}
             </label>
           ))}

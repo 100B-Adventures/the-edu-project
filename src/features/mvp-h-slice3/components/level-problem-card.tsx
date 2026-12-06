@@ -118,9 +118,10 @@ export const LevelProblemCard = ({
               {problem.choices.map((choice, choiceIndex) => (
                 <label
                   key={`${problem.problemSetId}-${choiceIndex}`}
-                  className="font-body2-normal text-text-main border-line-normal rounded-card min-h-touch-min flex cursor-pointer items-center gap-3 border px-4 py-3"
+                  className="font-body2-normal text-text-main border-line-normal rounded-card min-h-touch-min relative flex cursor-pointer items-center gap-3 border px-4 py-3"
                 >
                   <input
+                    className="peer absolute inset-0 size-full cursor-pointer opacity-0"
                     type="radio"
                     name={`level-answer-${problem.problemSetId}`}
                     value={choice}
@@ -130,6 +131,7 @@ export const LevelProblemCard = ({
                       onAnswerSave(event.target.value);
                     }}
                   />
+                  <span aria-hidden className="border-gray-5 size-5 shrink-0 rounded-pill border bg-white peer-checked:border-orange-9 peer-checked:bg-orange-9 peer-focus-visible:outline-2 peer-focus-visible:outline-orange-9" />
                   {choice}
                 </label>
               ))}

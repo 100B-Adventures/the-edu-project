@@ -30,7 +30,7 @@ export const AppSidebar = ({
         href={item.href}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'min-h-touch-min gap-content-gap rounded-card font-body2-heading flex items-center px-3 transition-colors duration-100',
+          'min-h-touch-min gap-content-gap rounded-card text-odok-menu flex items-center px-3 font-bold transition-colors duration-100',
           active ? 'bg-orange-1 text-orange-9' : 'text-gray-9 hover:bg-gray-1'
         )}
       >
@@ -52,11 +52,13 @@ export const AppSidebar = ({
         href="/"
         className="min-h-touch-min mb-block-gap inline-flex items-center px-2"
       >
-        <OdokLogo />
+        <OdokLogo size="side" />
       </Link>
-      <p className="font-caption-heading text-gray-8 mb-content-gap px-2">
-        {role === 'ROLE_TEACHER' ? '선생님 교무실' : '학생 학습'}
-      </p>
+      {role === 'ROLE_TEACHER' && (
+        <p className="font-caption-heading text-gray-8 mb-content-gap px-2">
+          선생님 교무실
+        </p>
+      )}
       <nav
         aria-label="주요 메뉴"
         className="gap-inline-gap flex flex-col"

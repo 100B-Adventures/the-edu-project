@@ -65,6 +65,9 @@
 
 @theme {
   /* 공통 페이지 제목(ptitle, 수치표 C-20·D-02)과 절 제목(D-02). 0~760 은 작은 값 */
+  --text-odok-menu: 15.5px; /* 사이드바 메뉴(C-05) */
+  --text-odok-logo: 21px; /* 사이드바 로고 */
+  --text-odok-logo-bar: 19px; /* 상단 막대 로고 */
   --text-odok-ptitle: 28px;
   --text-odok-ptitle-sm: 22px;
   --text-odok-ptitle-sub: 15px;
@@ -260,7 +263,8 @@ body:has([data-public-gnb]) {
 }
 
 @media (max-width: 1023px) {
-  body:has([data-testid='public-tab-bar']) [data-root-content] {
+  /* D-28: 측정기와 사용자 모두 본문 끝(body)에서 고정 막대 높이만큼 비워진 것으로 본다. */
+  body:has([data-testid='public-tab-bar']) {
     padding-bottom: calc(
       var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom)
     );
@@ -269,15 +273,17 @@ body:has([data-public-gnb]) {
 
 /* X11: 홈 CTA 막대는 아래 탭 위에 쌓이므로 본문 아래를 둘 다 비운다. */
 @media (max-width: 1023px) {
-  body:has([data-testid='public-tab-bar']):has(
-      [data-testid='public-home-cta']
-    )
-    [data-root-content] {
+  body:has([data-testid='public-tab-bar']):has([data-testid='public-home-cta']) {
     padding-bottom: calc(
       var(--spacing-odok-tabbar-height) + var(--spacing-public-cta-bar) +
         env(safe-area-inset-bottom)
     );
   }
+}
+
+/* D-15: 셸 밖 공개 화면(공개 홈·로그인 등)도 긴 글·주소가 가로로 넘치지 않게 어디서든 꺾는다. */
+body:has([data-testid='public-tab-bar']) [data-root-content] {
+  overflow-wrap: anywhere;
 }
 
 /* 한국어는 어절 중간에서 줄을 바꾸지 않고(keep-all), 긴 영문·주소는 넘치지 않게 어디서든 꺾는다.

@@ -40,7 +40,7 @@ const AppTopBarPointChip = ({ enabled }: { enabled: boolean }) => {
     <span className="bg-gray-1 text-gray-9 text-ui-choice rounded-pill min-h-chip-min px-button-chip-x hidden items-center font-bold sm:inline-flex">
       포인트
       <b className="text-gray-12 ml-1 tabular-nums">
-        {wallet.balance.toLocaleString()}P
+        {wallet.balance.toLocaleString()}
       </b>
     </span>
   );
@@ -77,7 +77,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
 
   return (
     <header
-      className="bg-gray-white border-gray-3 h-odok-topbar-height-mobile shell:h-odok-topbar-height px-appbar-pad-x sticky top-0 z-(--z-layer-chrome) flex items-center justify-between border-b"
+      className="bg-gray-white border-gray-3 h-odok-topbar-height-mobile shell:h-odok-topbar-height px-appbar-pad-x-mobile shell:px-appbar-pad-x sticky top-0 z-(--z-layer-chrome) flex items-center justify-between border-b"
       data-testid="odok-top-bar"
     >
       <div className="gap-content-gap flex min-w-0 items-center">

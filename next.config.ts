@@ -48,6 +48,14 @@ const nextConfig: NextConfig = {
             key: 'x-app-version',
             value: appVersionIdentity,
           },
+          // D-4: 보안 헤더 4종(QA4 security-report). 프레임은 같은 출처만 허용한다.
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=31536000; includeSubDomains',
+          },
         ],
       },
     ];
