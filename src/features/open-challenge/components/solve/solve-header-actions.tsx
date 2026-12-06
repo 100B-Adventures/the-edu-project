@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 
-import { ChallengeShareButton } from '@/features/social';
 import { Button } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
 import {
@@ -36,9 +35,9 @@ const SolveTimer = () => {
   return (
     <span
       data-testid="solve-timer"
-      className="font-headline2-heading text-orange-10 numeric-tabular max-shell:col-start-1 max-shell:row-start-2 shell:order-4 inline-flex items-center gap-1 whitespace-nowrap"
+      className="font-headline1-heading text-orange-10 numeric-tabular max-shell:col-start-1 max-shell:row-start-2 shell:order-4 inline-flex items-center gap-1 whitespace-nowrap"
     >
-      <Timer size={18} />
+      <Timer size={22} />
       {formatElapsed(seconds)}
     </span>
   );
@@ -134,7 +133,6 @@ const LayoutToggle = ({
  * 1024 이상에서는 wrapper가 display:contents가 되어 기존 머리 순서를 그대로 유지한다.
  */
 export const SolveHeaderActions = ({
-  challengeId,
   orientation,
   onOrientationChange,
   pointBalance,
@@ -170,13 +168,6 @@ export const SolveHeaderActions = ({
           <div className="shell:order-5">
             <FullscreenButton />
           </div>
-          <div className="shell:order-6">
-            <ChallengeShareButton
-              challengeId={challengeId}
-              variant="outlined"
-              size="small"
-            />
-          </div>
         </div>
       </div>
       <span
@@ -184,8 +175,8 @@ export const SolveHeaderActions = ({
         className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading max-shell:col-start-3 max-shell:row-start-1 shell:order-3 px-3 py-1.5 whitespace-nowrap"
       >
         {pointBalance != null
-          ? `${pointBalance.toLocaleString('ko-KR')} 포인트`
-          : '– 포인트'}
+          ? `${pointBalance.toLocaleString('ko-KR')} EXP`
+          : '– EXP'}
       </span>
       <SolveTimer />
     </>

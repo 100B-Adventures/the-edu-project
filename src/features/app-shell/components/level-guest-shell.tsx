@@ -98,7 +98,7 @@ export const LevelGuestShell = ({ children }: { children: ReactNode }) => (
           58일 레벨 테스트
         </p>
         <p className="font-caption-normal text-gray-9 truncate">
-          오독공 · 약 25분
+          오독공 4기 · 11/24 시작
         </p>
       </div>
       <Link

@@ -2,10 +2,13 @@
 
 import { useState } from 'react';
 
+import { useRouter } from 'next/navigation';
+
 import { useStudentOverviewQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { ScreenState } from '@/shared/components/screen-state';
+import { Button } from '@/shared/components/ui/button';
+import { ArrowLeft } from 'lucide-react';
 
-import { StudentReviewSummary } from '../student-review-summary';
 import { type Attachment, QuickMessage } from './quick-message';
 import {
   ActivityCard,
@@ -24,6 +27,7 @@ export const StudentDetailPage = ({
   studentId,
   roomId,
 }: StudentDetailPageProps) => {
+  const router = useRouter();
   const query = useStudentOverviewQuery(studentId, roomId);
   const overview = query.data;
   const forbidden =
@@ -62,6 +66,22 @@ export const StudentDetailPage = ({
         forbidden={{ title: '같은 방 학생만 볼 수 있어요' }}
       >
         {overview && (
+          <Button
+            variant="unstyled"
+            size="none"
+            aria-label="뒤로"
+            data-testid="tstu-back"
+            className="min-h-touch-min text-gray-12 gap-inline-gap font-body2-heading mb-2 inline-flex items-center"
+            onClick={() => router.back()}
+          >
+            <ArrowLeft
+              aria-hidden
+              className="size-5"
+            />
+            뒤로
+          </Button>
+        )}
+        {overview && (
           <div
             className="tstu"
             data-testid="tstu-grid"
@@ -83,16 +103,6 @@ export const StudentDetailPage = ({
               attached={attached}
               onToggle={toggleAttachment}
             />
-            {/* 승인 시안 t-student.html:144~150 뒤에는 고정 피드백 막대만 온다.
-                N회독 기능은 지우지 않고 접힌 보조 정보로 내려 기본 화면 높이를 시안과 맞춘다. */}
-            <section className="tstu-empty-card">
-              <details>
-                <summary className="font-body1-heading text-text-main min-h-touch-min cursor-pointer py-2">
-                  학생 N회독 자세히 보기
-                </summary>
-                <StudentReviewSummary studentId={studentId} />
-              </details>
-            </section>
           </div>
         )}
         {overview && feedbackRoomId ? (

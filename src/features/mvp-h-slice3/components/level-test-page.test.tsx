@@ -158,18 +158,14 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     });
   });
 
-  test('T-LT-13 세 줄 확인 전에는 시작이 닫히고 다른 길은 눌린다', async () => {
+  test('T-LT-13 세 줄 확인 전에는 시작이 닫히고 시안에 없는 보조 버튼은 없다', async () => {
     renderWithProviders(<LevelTestPage />);
 
     expect(
       await screen.findByRole('button', { name: '0/3 · 셋 다 맞으면 시작' })
     ).toBeDisabled();
-    expect(
-      screen.getByRole('link', { name: '전자책부터 둘러보기' })
-    ).toHaveAttribute('href', '/library');
-    expect(
-      screen.getByRole('link', { name: '고민 상담 보기' })
-    ).toHaveAttribute('href', '/consult');
+    expect(screen.queryByRole('link', { name: '전자책부터 둘러보기' })).toBeNull();
+    expect(screen.queryByRole('link', { name: '고민 상담 보기' })).toBeNull();
   });
 
   test('T-LT-2 시작 뒤 실제 문제 본문과 보기 세 묶음을 보여 준다', async () => {
