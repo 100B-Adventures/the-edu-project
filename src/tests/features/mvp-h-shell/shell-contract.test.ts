@@ -142,7 +142,8 @@ describe('T-SHL-A 앱 셸 계약', () => {
     );
     expect(globals).toContain("@import './mvp-h-shell.css'");
     expect(globals).not.toContain('data-odok-shell');
-    expect(quickMessage).toContain("messageText } from '@/entities/shell'");
+    // 시안 t-student 에는 보낸 피드백 목록이 없어 messageText 를 쓰지 않는다(DD-14). 빠른 피드백 보내기만 남긴다.
+    expect(quickMessage).not.toContain("messageText } from '@/entities/shell'");
     expect(quickMessage).not.toContain('@/features/today');
   });
 
