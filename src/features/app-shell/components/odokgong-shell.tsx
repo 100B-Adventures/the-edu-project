@@ -36,7 +36,7 @@ export const OdokgongShell = ({
 
   return (
     <div
-      className="bg-system-background shell:pl-odok-sidebar-width min-h-screen"
+      className="bg-system-background shell:pl-odok-sidebar-width shell:before:content-[''] shell:before:w-odok-sidebar-width shell:before:bg-gray-white shell:before:border-gray-3 shell:before:pointer-events-none shell:before:absolute shell:before:inset-y-0 shell:before:left-0 shell:before:border-r relative min-h-screen"
       data-odok-shell
       data-private-role={role}
     >

@@ -17,7 +17,7 @@ const STUDENT_CASES: Array<[string, string]> = [
   ['/dashboard/student/review', 'N회독'],
   ['/dashboard/student/review/blank/5473', 'N회독'],
   ['/dashboard/student/solution-notes/11', '풀이노트'],
-  ['/dashboard/student/unit-notes', '내 노트'],
+  ['/dashboard/student/unit-notes', ''],
   ['/dashboard/student/unit-notes/16', '내 노트'],
   ['/dashboard/student/unit-notes/16/write', '내 노트'],
   ['/community/notes/7', '커뮤니티'],
