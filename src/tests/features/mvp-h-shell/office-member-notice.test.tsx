@@ -366,7 +366,7 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     };
   });
 
-  it('B-1 선생님 구성원 줄에 학생별 "N일차 냄/오늘 냄/아직" 이 보이고, 값이 없으면 줄이 없다', () => {
+  it('B-1 선생님 구성원 줄에 학생별 "N일차 냄/오늘 냄/오늘 안 냄" 이 보이고, 값이 없으면 줄이 없다', () => {
     const res = membersOf(['민서', '지우', '서준']);
     const infos = res.data.data.members as Array<{
       studentInfo: Record<string, unknown>;
@@ -381,7 +381,7 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     const labels = screen
       .getAllByTestId('member-strip-status')
       .map((e) => e.textContent);
-    expect(labels).toEqual(['22일차 냄', '오늘 냄', '아직 · 알림']);
+    expect(labels).toEqual(['22일차 냄', '오늘 냄', '오늘 안 냄 · 알림']);
     const links = screen.getAllByTestId('member-strip-student-link');
     expect(links[0]?.getAttribute('href')).toMatch(
       /^\/dashboard\/teacher\/students\/\d+$/

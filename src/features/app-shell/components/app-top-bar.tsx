@@ -100,7 +100,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
           </Link>
         )}
         {title && (
-          <h1 className="text-odok-bar-title shell:text-odok-bar-title-lg font-extrabold text-gray-12 truncate">
+          <h1 className="text-odok-bar-title shell:text-odok-bar-title-lg text-gray-12 truncate font-extrabold">
             {title}
           </h1>
         )}
@@ -108,7 +108,9 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
       <div className="gap-content-gap flex items-center">
         <AppTopBarWeeklyUsage enabled={role === 'ROLE_TEACHER'} />
         <AppTopBarPointChip enabled={role === 'ROLE_TEACHER'} />
-        <NotificationPopover />
+        <span className="text-gray-12 flex">
+          <NotificationPopover />
+        </span>
         <DropdownMenu>
           <DropdownMenu.Trigger
             aria-label="내 정보"

@@ -130,7 +130,9 @@ export const MemberStrip = ({
             <b className="font-caption-heading text-text-main">
               {teacherName ?? '선생님'}
             </b>
-            <small className="font-caption-normal text-gray-9">선생님</small>
+            <small className="font-caption-heading bg-orange-1 text-orange-11 rounded-pill px-2">
+              선생님
+            </small>
           </li>
           {students.length === 0 && !query.isPending && (
             <li

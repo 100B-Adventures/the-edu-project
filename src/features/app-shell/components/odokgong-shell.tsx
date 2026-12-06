@@ -44,6 +44,7 @@ export const OdokgongShell = ({
         items={nav.sidebar}
         footer={nav.footer}
         role={role}
+        subtitle={nav.subtitle}
       />
       <div
         className={

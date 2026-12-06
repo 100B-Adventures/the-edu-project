@@ -1,7 +1,6 @@
+import { GlobalRoleNavigationShell } from '@/features/dashboard/components/global-role-navigation-shell';
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { GlobalRoleNavigationShell } from '@/features/dashboard/components/global-role-navigation-shell';
 
 import { Header } from './header';
 
@@ -103,8 +102,7 @@ describe('W-1 공개 틀 구조 (비회원, 셸 켬)', () => {
       order.reduce((prev, cur) => {
         expect(prev).not.toBeNull();
         expect(
-          prev!.compareDocumentPosition(cur!) &
-            Node.DOCUMENT_POSITION_FOLLOWING
+          prev!.compareDocumentPosition(cur!) & Node.DOCUMENT_POSITION_FOLLOWING
         ).toBeTruthy();
         return cur;
       });
@@ -124,9 +122,8 @@ describe('W-1 공개 틀 구조 (비회원, 셸 켬)', () => {
         '로그인',
       ]);
       expect(
-        screen
-          .getByText('본문')
-          .compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING
+        screen.getByText('본문').compareDocumentPosition(tabs) &
+          Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
     }
   );

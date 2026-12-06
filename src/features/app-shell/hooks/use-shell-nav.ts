@@ -1,10 +1,22 @@
 import { useMemo } from 'react';
 
+import type { StudentTrack } from '@/entities/shell';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
 
 import { buildShellNav } from '../model/nav-config';
 import { useShellTrackQuery } from './use-shell-track';
+
+/** 시안 _shell.js NAV 의 label: 사이드바 로고 아래 역할·유형 부제. */
+export const shellSubtitle = (
+  role: ShellRole,
+  track?: StudentTrack
+): string => {
+  if (role === 'ROLE_TEACHER') return '선생님';
+  if (track === 'PAID') return '58일 프로그램';
+  if (track === 'ONE') return '1:1 수업';
+  return '혼자 하는 학생';
+};
 
 export type ShellRole = 'ROLE_STUDENT' | 'ROLE_TEACHER';
 
@@ -22,7 +34,10 @@ export const useShellNav = (role: ShellRole) => {
   const sliceOneEnabled = isMvpHSliceEnabled();
 
   return useMemo(
-    () => buildShellNav({ role, track, roomId, sliceOneEnabled }),
+    () => ({
+      ...buildShellNav({ role, track, roomId, sliceOneEnabled }),
+      subtitle: shellSubtitle(role, track),
+    }),
     [role, track, roomId, sliceOneEnabled]
   );
 };

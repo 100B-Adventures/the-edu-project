@@ -1,3 +1,4 @@
+/** 시안 _shell.js 의 bell 선 아이콘(stroke 1.8). 색은 글자색(currentColor)을 따르고, 안 읽은 알림이 있으면 오른쪽 위에 주황 점. */
 export default function NotificationIcon({
   hasNotifications,
 }: {
@@ -5,34 +6,25 @@ export default function NotificationIcon({
 }) {
   return (
     <svg
-      width="24"
-      height="24"
+      width="22"
+      height="22"
       viewBox="0 0 24 24"
       fill="none"
-      xmlns="http://www.w3.org/2000/svg"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
     >
-      <path
-        d="M10 21H14"
-        stroke="white"
-        strokeWidth="1.5"
-        strokeMiterlimit="10"
-        strokeLinecap="round"
-      />
-      <path
-        d="M12 3V2"
-        stroke="white"
-        strokeWidth="1.5"
-        strokeMiterlimit="10"
-        strokeLinecap="round"
-      />
-      <path
-        d="M21 18H3L5.57143 15.5V9.25C5.57143 5.6275 8.14286 3 12 3C15.8571 3 18.4286 5.6275 18.4286 9.25V15.5L21 18Z"
-        fill="white"
-      />
+      <path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
       {hasNotifications && (
-        <path
-          d="M17.5 11C19.9853 11 22 8.98528 22 6.5C22 4.01472 19.9853 2 17.5 2C15.0147 2 13 4.01472 13 6.5C13 8.98528 15.0147 11 17.5 11Z"
+        <circle
+          cx="18.5"
+          cy="5.5"
+          r="3.5"
           fill="var(--orange-7)"
+          stroke="none"
         />
       )}
     </svg>

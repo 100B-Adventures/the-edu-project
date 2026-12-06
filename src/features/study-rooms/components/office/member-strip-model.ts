@@ -22,9 +22,9 @@ export const memberStatusLabel = (
   role: 'teacher' | 'student' = 'student'
 ): string | null => {
   if (member.submittedToday == null) return null;
-  // 시안 t-room.html:112 선생님 칸은 아직 안 낸 학생에 "아직 · 알림"(칸 전체가 학생 상세로 가는 링크, 별도 동작 없음).
+  // 회장 12-06: 시안의 "아직"은 뜻이 안 통한다. 뜻이 보이는 "오늘 안 냄"으로 쓴다(선생님 칸은 학생 상세로 가는 링크).
   if (!member.submittedToday)
-    return role === 'teacher' ? '아직 · 알림' : '아직';
+    return role === 'teacher' ? '오늘 안 냄 · 알림' : '오늘 안 냄';
   return member.programDayNo ? `${member.programDayNo}일차 냄` : '오늘 냄';
 };
 

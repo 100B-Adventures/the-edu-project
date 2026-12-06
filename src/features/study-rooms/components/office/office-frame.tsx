@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react';
 
+import Link from 'next/link';
+
 import {
   useNoticesQuery,
   useOfficeSummaryQuery,
@@ -115,7 +117,7 @@ export const OfficeFrame = ({
         error={{ onRetry: () => summaryQuery.refetch() }}
         forbidden={{ title: '이 방의 구성원만 볼 수 있어요' }}
       >
-        {summary && (
+        {summary && segment !== 'lesson' && (
           <RoomCard
             name={summary.roomName}
             teacherName={summary.teacherName}
@@ -129,7 +131,7 @@ export const OfficeFrame = ({
       </ScreenState>
       {!forbidden && (
         <>
-          {summary && (
+          {summary && segment !== 'lesson' && (
             <MemberStrip
               studyRoomId={studyRoomId}
               role={role}
@@ -166,7 +168,7 @@ export const OfficeFrame = ({
               }
             />
           )}
-          {rooms.length > 1 && (
+          {rooms.length > 1 && segment !== 'lesson' && (
             <div
               className="gap-content-gap flex overflow-x-auto"
               data-testid="room-switch-chips"
@@ -213,6 +215,24 @@ export const OfficeFrame = ({
                 segment={segment}
               />
             )}
+          {role === 'student' && segment !== 'lesson' && !!summary && (
+            <Button
+              asChild
+              size="cta"
+              className="shadow-odok-card shell:right-8 shell:bottom-8 fixed right-4 bottom-20 z-(--z-layer-chrome)"
+            >
+              <Link
+                href={`/study-rooms/${studyRoomId}/qna/new`}
+                data-testid="office-ask-fab"
+              >
+                <MessageSquare
+                  aria-hidden
+                  className="size-5"
+                />
+                질문 올리기
+              </Link>
+            </Button>
+          )}
           <div
             className={cn(
               'gap-block-gap grid min-w-0 grid-cols-1 items-start',

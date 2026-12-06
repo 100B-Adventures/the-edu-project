@@ -156,10 +156,11 @@ export const buildShellNav = ({
       : null;
     const my = item(
       'my',
-      '마이',
+      '마이페이지',
       PRIVATE.DASHBOARD.TEACHER_MY,
       'my',
-      /^\/dashboard\/teacher\/my\/?$/
+      /^\/dashboard\/teacher\/my\/?$/,
+      '마이'
     );
     const core = [students, office, lesson, best].filter(
       (value): value is NavItem => value !== null

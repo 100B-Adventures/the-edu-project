@@ -1,7 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { Fragment } from 'react';
+
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { cn } from '@/shared/lib';
@@ -15,11 +16,13 @@ import { OdokLogo } from './odok-logo';
 export const AppSidebar = ({
   items,
   footer,
-  role,
+  subtitle,
 }: {
   items: NavItem[];
   footer: NavItem;
   role: ShellRole;
+  /** 로고 아래 역할·유형 부제(시안 .logo small). */
+  subtitle?: string;
 }) => {
   const pathname = usePathname();
   const renderItem = (item: NavItem) => {
@@ -48,17 +51,19 @@ export const AppSidebar = ({
       className="bg-gray-white border-gray-3 px-sidebar-pad-x py-sidebar-pad-y w-odok-sidebar-width shell:flex fixed top-0 bottom-0 left-0 z-(--z-layer-chrome) hidden flex-col border-r"
       data-testid="odok-sidebar"
     >
-      <Link
-        href="/"
-        className="min-h-touch-min mb-block-gap inline-flex items-center px-2"
-      >
-        <OdokLogo size="side" />
-      </Link>
-      {role === 'ROLE_TEACHER' && (
-        <p className="font-caption-heading text-gray-8 mb-content-gap px-2">
-          선생님 교무실
-        </p>
-      )}
+      <div className="mb-block-gap px-2">
+        <Link
+          href="/"
+          className="min-h-touch-min inline-flex items-center"
+        >
+          <OdokLogo size="side" />
+        </Link>
+        {subtitle && (
+          <small className="font-caption-heading text-gray-9 -mt-2 block">
+            {subtitle}
+          </small>
+        )}
+      </div>
       <nav
         aria-label="주요 메뉴"
         className="gap-inline-gap flex flex-col"

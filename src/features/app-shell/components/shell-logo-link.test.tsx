@@ -48,3 +48,23 @@ describe('D-a 앱 셸 로고는 홈으로 간다', () => {
     ).toBe('/');
   });
 });
+
+describe('DD-02 사이드바 로고 아래 역할별 부제', () => {
+  it('부제가 로고 아래에 보인다', () => {
+    render(
+      <AppSidebar
+        role="ROLE_STUDENT"
+        subtitle="58일 프로그램"
+        items={[]}
+        footer={{
+          key: 'mypage',
+          label: '마이페이지',
+          href: '/mypage',
+          icon: 'my',
+          match: /^\/mypage/,
+        }}
+      />
+    );
+    expect(screen.getByText('58일 프로그램')).toBeVisible();
+  });
+});

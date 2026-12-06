@@ -246,7 +246,9 @@ export const Header = () => {
                 session.role !== 'ROLE_ADMIN' && session.role !== 'ROLE_STUDENT'
               }
             />
-            <NotificationPopover />
+            <span className="flex text-white">
+              <NotificationPopover />
+            </span>
 
             <DropdownMenu>
               <DropdownMenu.Trigger

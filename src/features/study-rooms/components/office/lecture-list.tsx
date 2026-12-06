@@ -99,9 +99,9 @@ export const LectureList = ({
             <Link
               href={PRIVATE.COURSE.LEARN(lecture.courseId)}
               data-testid="lecture-row"
-              className="gap-block-gap px-card-pad py-content-gap hover:bg-gray-1 grid grid-cols-[auto_minmax(0,1fr)] items-center shell:grid-cols-[auto_minmax(0,1fr)_auto]"
+              className="gap-block-gap px-card-pad py-content-gap hover:bg-gray-1 shell:grid-cols-[auto_minmax(0,1fr)_auto] grid grid-cols-[auto_minmax(0,1fr)] items-center"
             >
-              <span className="rounded-card relative block aspect-video w-28 shrink-0 overflow-hidden bg-black shell:w-40">
+              <span className="rounded-card shell:w-40 relative block aspect-video w-28 shrink-0 overflow-hidden bg-black">
                 {lecture.thumbnailUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -135,7 +135,7 @@ export const LectureList = ({
               </span>
               <span
                 data-testid="lecture-resource-empty"
-                className="font-caption-heading text-gray-9 gap-inline-gap col-start-2 inline-flex items-center shell:col-start-3"
+                className="font-caption-heading text-gray-9 gap-inline-gap shell:col-start-3 col-start-2 inline-flex items-center"
               >
                 <FileText
                   aria-hidden
