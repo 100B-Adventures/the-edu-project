@@ -67,7 +67,7 @@ const LevelResultPreview = () => (
     </span>
     <span
       data-testid="level-capacity-badge"
-      className="font-caption-heading rounded-pill bg-gray-12 inline-flex h-8 items-center self-start px-3 text-white"
+      className="font-label-heading rounded-pill border-orange-9 text-orange-10 inline-flex h-10 items-center self-start border bg-white px-4 shadow-sm"
     >
       4기 정원 40명
     </span>
