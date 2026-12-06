@@ -206,7 +206,7 @@ describe('PerformancePage 서버 성과값 계약', () => {
     expect(bars[1]!.querySelectorAll('i')).toHaveLength(3);
   });
 
-  it('T-PERF-7 기간 부제는 시작일에서 센 N일째, 레벨 칸은 진행 막대, 주마다 묶어 보기는 활동 있는 주만', () => {
+  it('T-PERF-7 기간 부제는 시작일에서 센 N일째, 레벨 칸은 진행 막대(주마다 묶어 보기 표는 시안에 없어 그리지 않는다)', () => {
     renderPage();
 
     expect(screen.getByTestId('perf-subtitle')).toHaveTextContent(
@@ -215,11 +215,7 @@ describe('PerformancePage 서버 성과값 계약', () => {
     expect(
       screen.getByRole('progressbar', { name: '다음 레벨까지' })
     ).toHaveAttribute('aria-valuenow', '50');
-    const rows = screen.getAllByTestId('perf-week-row');
-    expect(rows).toHaveLength(2);
-    expect(rows[1]).toHaveTextContent('지난주 한 줄');
-    expect(within(rows[1]!).getAllByRole('img')).toHaveLength(2);
-    expect(rows[1]).toHaveTextContent('선생님 한마디');
+    expect(screen.queryByTestId('perf-week-row')).toBeNull();
   });
 
   it('T-PERF-8 카드별 AI 한마디는 값이 있는 카드에만 보인다', () => {

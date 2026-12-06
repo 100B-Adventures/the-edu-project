@@ -43,7 +43,7 @@ export const LevelBar = ({ overview }: { overview: ReviewOverview }) => {
     >
       <PageTitle
         className="shrink-0"
-        sub={`회독 ${overview.reviewDay}일째`}
+        sub={`잊을 때쯤 다시 · 회독 ${overview.reviewDay}일째`}
       >
         N회독
       </PageTitle>
@@ -64,19 +64,16 @@ export const LevelBar = ({ overview }: { overview: ReviewOverview }) => {
           aria-valuemax={100}
           className="mt-2 flex h-3 gap-1"
         >
-          {Array.from({ length: 10 }, (_, index) => (
-            <span
-              key={index}
-              className={cn(
-                'rounded-pill h-full flex-1',
-                index < Math.round(ratio / 10) ? 'bg-orange-9' : 'bg-gray-2'
-              )}
+          <span className="bg-gray-2 h-full flex-1 overflow-hidden rounded-full">
+            <i
+              className="bg-orange-9 block h-full"
+              style={{ width: `${ratio}%` }}
             />
-          ))}
+          </span>
         </div>
       </div>
       <span className="border-orange-9 text-orange-10 font-headline2-heading rounded-card min-h-control-sm ml-auto flex items-center border-2 px-4">
-        {(wallet.data?.balance ?? 0).toLocaleString('ko-KR')} 포인트
+        {(wallet.data?.balance ?? 0).toLocaleString('ko-KR')} P
       </span>
     </section>
   );

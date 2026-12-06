@@ -49,12 +49,9 @@ describe('PublicEntryCards', () => {
     expect(
       screen.getByRole('link', { name: '전자책 보기' }).getAttribute('href')
     ).toBe('/ebook');
-    expect(
-      screen.getByRole('link', { name: '고민상담 보기' }).getAttribute('href')
-    ).toBe('/consult');
-    expect(
-      screen.getByRole('link', { name: '로그인하기' }).getAttribute('href')
-    ).toBe('/login');
+    // 시안 .off 는 프로그램·레벨 테스트·전자책 셋뿐이다. 고민상담·로그인은 상단 메뉴에 있고 타일로 두지 않는다.
+    expect(screen.queryByRole('link', { name: '고민상담 보기' })).toBeNull();
+    expect(screen.queryByRole('link', { name: '로그인하기' })).toBeNull();
   });
 
   it('S7-홈-4 전체 홈은 실제 후기 0건에서 후기 영역과 가짜 후기를 그리지 않는다', async () => {

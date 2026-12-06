@@ -18,7 +18,6 @@ import { PRIVATE } from '@/shared/constants';
 import { type PeriodId, PeriodTabs } from './period-tabs';
 import { RetroSection } from './retro-section';
 import { StatGrid } from './stat-grid';
-import { WeekGroups } from './week-groups';
 import { WeeklyPagesChart } from './weekly-pages-chart';
 
 const isFirstDay = (block: {
@@ -84,12 +83,6 @@ export const PerformancePage = () => {
       weekStart: mondayOf(message.regDate),
     }))
     .filter((message) => message.text);
-  const weeksWithTeacher = programWeeks.map((week) => ({
-    ...week,
-    teacherLine: messages.find(
-      (message) => message.weekStart === week.weekStart
-    )?.text,
-  }));
   const retroTitle = retro
     ? `이번 주 회고 · ${monthDayLabel(retro.weekOf)} ~ ${monthDayLabel(retro.weekEnd)}`
     : '이번 주 회고';
@@ -182,7 +175,6 @@ export const PerformancePage = () => {
         }))}
         summary={retro?.aiSummary ?? null}
       />
-      <WeekGroups weeks={weeksWithTeacher} />
       <Link
         href={PRIVATE.LEARNING.KEYWORD_MAP}
         className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center"

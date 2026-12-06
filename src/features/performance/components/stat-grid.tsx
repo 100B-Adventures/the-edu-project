@@ -107,7 +107,6 @@ export const StatGrid = ({
           ? '오독공 활동 기준'
           : `${deltaLabel} +${delta.exp} EXP${expSub ? ` · ${expSub}` : ''}`
       }
-      className="bg-orange-1"
     >
       {level && (
         <span
