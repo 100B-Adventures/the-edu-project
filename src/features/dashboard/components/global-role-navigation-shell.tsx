@@ -6,7 +6,10 @@ import { usePathname } from 'next/navigation';
 
 import { PublicHomeCtaBar } from '@/features/app-shell/components/public-home-cta-bar';
 import { PublicTabBar } from '@/features/app-shell/components/public-tab-bar';
-import { isPublicFrameRoute } from '@/features/app-shell/model/public-frame';
+import {
+  isAuthedPublicFrameRoute,
+  isPublicFrameRoute,
+} from '@/features/app-shell/model/public-frame';
 import { useSession } from '@/providers/session/session-context';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
@@ -27,11 +30,29 @@ export const GlobalRoleNavigationShell = ({
     session.status === 'unauthenticated' &&
     isPublicFrameRoute(pathname);
 
+  const shellRole =
+    isMvpHShellEnabled() && (role === 'ROLE_STUDENT' || role === 'ROLE_TEACHER')
+      ? role
+      : null;
+
+  // D-154: 로그인한 학생·선생님이 공개 화면(홈·커뮤니티 등)을 볼 때는 공개 GNB 틀과 공개 아래 탭(로그인 칸만 내 학습/교무실)을 쓴다.
+  if (shellRole && isAuthedPublicFrameRoute(pathname)) {
+    return (
+      <>
+        <div
+          className="mt-header-height flex flex-col"
+          data-root-content
+        >
+          {children}
+        </div>
+        {pathname === '/' && <PublicHomeCtaBar />}
+        <PublicTabBar authedRole={shellRole} />
+      </>
+    );
+  }
+
   // mvp-h shell: 켜면 학생·선생님의 하단 메뉴는 OdokgongShell 의 하단 탭이 그린다.
-  if (
-    isMvpHShellEnabled() &&
-    (role === 'ROLE_STUDENT' || role === 'ROLE_TEACHER')
-  ) {
+  if (shellRole) {
     return <>{children}</>;
   }
 

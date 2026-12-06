@@ -17,7 +17,7 @@ const capabilities = {
 };
 
 describe('MVP-H S2 커뮤니티 탐색 계약', () => {
-  test('T-S2-NAV-01 학생과 선생님 사이드바에 커뮤니티를 연결한다', () => {
+  test('T-S2-NAV-01 D-154 학생·선생님 사이드바와 하단 탭에서 커뮤니티를 뺀다(공개 GNB 로 간다)', () => {
     const student = buildShellNav({
       role: 'ROLE_STUDENT',
       sliceOneEnabled: false,
@@ -29,11 +29,12 @@ describe('MVP-H S2 커뮤니티 탐색 계약', () => {
       capabilities,
     });
 
-    expect(student.sidebar.map((item) => item.label)).toContain('커뮤니티');
+    expect(student.sidebar.map((item) => item.label)).not.toContain('커뮤니티');
     expect(student.tabs.map((item) => item.label)).not.toContain('커뮤니티');
-    expect(teacher.sidebar.map((item) => item.label)).toEqual(
-      expect.arrayContaining(['이번 주 베스트', '커뮤니티'])
+    expect(teacher.sidebar.map((item) => item.label)).toContain(
+      '이번 주 베스트'
     );
+    expect(teacher.sidebar.map((item) => item.label)).not.toContain('커뮤니티');
     expect(teacher.tabs.map((item) => item.label)).not.toContain('커뮤니티');
   });
 

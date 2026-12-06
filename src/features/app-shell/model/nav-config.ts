@@ -1,5 +1,5 @@
 import type { StudentTrack } from '@/entities/shell';
-import { PRIVATE, PUBLIC } from '@/shared/constants';
+import { PRIVATE } from '@/shared/constants';
 
 import { SHELL_CAPABILITIES, type ShellCapability } from './shell-capabilities';
 
@@ -91,16 +91,6 @@ const GROWTH = item(
   /^(?:\/learning|\/dashboard\/student\/(?:results|look-back))\/?$/,
   '성과'
 );
-const COMMUNITY: NavItem = {
-  ...item(
-    'community',
-    '커뮤니티',
-    PUBLIC.COMMUNITY.BASE,
-    'community',
-    /^\/community(\/.*)?$/
-  ),
-  group: 'more',
-};
 const LEVEL_TEST: NavItem = {
   ...item('level-test', '레벨 테스트', '/level', 'level', /^\/level(\/.*)?$/),
   group: 'more',
@@ -175,9 +165,7 @@ export const buildShellNav = ({
       (value): value is NavItem => value !== null
     );
     const tabs = [...core, my];
-    if (capabilities.bestNotes) {
-      core.push(COMMUNITY);
-    }
+    // D-154: 커뮤니티는 대시보드 사이드바에서 뺐다. 공개 GNB 로 간다.
     return { sidebar: core, tabs, footer: my };
   }
 
@@ -222,7 +210,6 @@ export const buildShellNav = ({
     NOTES,
     review,
     GROWTH,
-    capabilities.bestNotes ? COMMUNITY : null,
     capabilities.levelTest ? LEVEL_TEST : null,
     capabilities.ebookLibrary ? EBOOK : null,
   ].filter((value): value is NavItem => value !== null);

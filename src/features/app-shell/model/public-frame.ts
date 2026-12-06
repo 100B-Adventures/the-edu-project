@@ -1,4 +1,4 @@
-import { PUBLIC } from '@/shared/constants';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
 
 import type { NavItem } from './nav-config';
 import { SHELL_CAPABILITIES, type ShellCapability } from './shell-capabilities';
@@ -16,6 +16,16 @@ const PUBLIC_FRAME_ROUTE =
 export const isPublicFrameRoute = (pathname: string | null | undefined) =>
   pathname != null && PUBLIC_FRAME_ROUTE.test(pathname);
 
+/**
+ * D-154: 로그인한 학생·선생님도 홈·커뮤니티·프로그램·전자책·상담은 공개 GNB 틀로 본다(대시보드 사이드바를 띄우지 않는다).
+ * 작성·수정(`/community/notes/new`)·내 서재·레벨 테스트·선언 작성은 대시보드 틀에 남는다.
+ */
+const AUTHED_PUBLIC_FRAME_ROUTE =
+  /^\/(?:community(?:\/notes\/\d+)?|courses(?:\/[^/]+)?|ebook|consult)?$/;
+
+export const isAuthedPublicFrameRoute = (pathname: string | null | undefined) =>
+  pathname != null && AUTHED_PUBLIC_FRAME_ROUTE.test(pathname);
+
 export type PublicGnbLink = { label: string; href: string };
 
 /** GNB 메뉴 5개(시안 순서). 전자책·레벨 테스트는 능력이 true 일 때만. */
@@ -24,9 +34,7 @@ export const buildPublicGnbLinks = (
 ): PublicGnbLink[] => [
   { label: '58일 프로그램', href: PUBLIC.COURSE.LIST },
   { label: '커뮤니티', href: PUBLIC.COMMUNITY.BASE },
-  ...(capabilities.ebookLibrary
-    ? [{ label: '전자책', href: '/ebook' }]
-    : []),
+  ...(capabilities.ebookLibrary ? [{ label: '전자책', href: '/ebook' }] : []),
   { label: '고민상담', href: PUBLIC.CONSULT.INDEX },
   ...(capabilities.levelTest
     ? [{ label: '58일 레벨 테스트', href: '/level' }]
@@ -53,7 +61,8 @@ const tab = (
 
 /** 비회원 아래 탭 5칸(시안 _shell.js:56 NAV.anon.tabs): 홈·커뮤니티·전자책·레벨 테스트·로그인. */
 export const buildPublicTabs = (
-  capabilities: Capabilities = SHELL_CAPABILITIES
+  capabilities: Capabilities = SHELL_CAPABILITIES,
+  authedRole?: 'ROLE_STUDENT' | 'ROLE_TEACHER'
 ): NavItem[] =>
   [
     tab('home', '홈', '/', 'home', /^\/$/),
@@ -77,5 +86,27 @@ export const buildPublicTabs = (
           '레벨 테스트'
         )
       : null,
-    tab('login', '로그인', PUBLIC.CORE.LOGIN, 'login', /^\/login(\/.*)?$/),
+    authedRole === 'ROLE_TEACHER'
+      ? tab(
+          'entry',
+          '교무실',
+          PRIVATE.DASHBOARD.TEACHER,
+          'students',
+          /^\/dashboard\/teacher(\/.*)?$/
+        )
+      : authedRole === 'ROLE_STUDENT'
+        ? tab(
+            'entry',
+            '내 학습',
+            PRIVATE.DASHBOARD.STUDENT,
+            'learn',
+            /^\/dashboard\/student(\/.*)?$/
+          )
+        : tab(
+            'login',
+            '로그인',
+            PUBLIC.CORE.LOGIN,
+            'login',
+            /^\/login(\/.*)?$/
+          ),
   ].filter((value): value is NavItem => value !== null);

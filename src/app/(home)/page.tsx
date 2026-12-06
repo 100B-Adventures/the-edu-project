@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
 
 import { OdokgongHome } from '@/features/home/components/odokgong-home/odokgong-home';
 import { PortalHome } from '@/features/home/components/portal-home';
 import { Footer } from '@/layout/footer';
 import { PageViewTracker } from '@/shared/components/analytics';
-import { getAuthedHomePath } from '@/shared/lib/authed-home';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 
 // MVP-G 공개 포털 홈 — frd-public-portal-v1 §4.1 모듈 순서(모바일 고정,
@@ -22,11 +20,6 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   // mvp-h shell: 켜면 오독공 홈(불안 문안·노트 검색·58일 판·공부하는 법), 끄면 기존 포털 홈 그대로.
   const shellOn = isMvpHShellEnabled();
-  // D-18: 로그인한 사람의 홈은 대시보드다. 공개 랜딩을 대시보드 셸 안에 띄우지 않는다.
-  if (shellOn) {
-    const home = await getAuthedHomePath();
-    if (home) redirect(home);
-  }
   return (
     <>
       <PageViewTracker pageName="open-challenge" />

@@ -52,7 +52,8 @@ export default async function HomePage({
   // sanitizeRedirect 오픈 리다이렉트 가드를 거친 안전한 경로만 복귀시킨다)
   const { from } = await searchParams;
   const safeFrom = resolveDashboardFromRedirect(from);
-  if (safeFrom) redirect(safeFrom);
+  // D-154: from 이 /login 자신이면 로그인 화면으로 되돌아가 폼이 다시 뜬다. 무시하고 역할별 대시보드로 간다.
+  if (safeFrom && !/^\/login(?:[/?#]|$)/.test(safeFrom)) redirect(safeFrom);
 
   const session = await fetchMemberRole();
 

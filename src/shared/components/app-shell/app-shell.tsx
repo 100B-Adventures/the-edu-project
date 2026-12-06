@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 
 import { OdokgongShell } from '@/features/app-shell/components/odokgong-shell';
+import { isAuthedPublicFrameRoute } from '@/features/app-shell/model/public-frame';
 import { DashboardSidebar } from '@/features/dashboard/components/dashboard-sidebar';
 import { useSession } from '@/providers';
 import { cn } from '@/shared/lib';
@@ -42,6 +43,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isAuthenticated &&
     (role === 'ROLE_STUDENT' || role === 'ROLE_TEACHER')
   ) {
+    // D-154: 홈·커뮤니티 등 공개 화면은 대시보드 사이드바 없이 공개 GNB 틀로 본다.
+    if (isAuthedPublicFrameRoute(pathname)) return <>{children}</>;
     const solveRoute = /^\/open-challenge\/[^/]+\/?$/.test(pathname);
     return (
       <OdokgongShell

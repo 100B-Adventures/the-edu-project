@@ -18,7 +18,7 @@ import {
   PopoverNav,
   PopoverTrigger,
 } from '@/shared/components/ui/popover';
-import { PUBLIC } from '@/shared/constants';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { trackGnbLogoClick, trackGnbMenuClick } from '@/shared/lib/analytics';
 import { Menu } from 'lucide-react';
 
@@ -31,7 +31,21 @@ const MENU_LINKS = buildPublicMenuLinks();
  * 로고 · 로그인 · 가입과 햄버거(58일 프로그램·고민상담)만 둔다. 아래 탭은 PublicTabBar 몫.
  * 전역 헤더 속성(data-global-header)은 유지해 기존 레이아웃 규칙이 그대로 걸린다.
  */
-export const PublicGnb = () => {
+type PublicGnbMember = { role: 'ROLE_STUDENT' | 'ROLE_TEACHER' };
+
+/** D-154: 로그인 상태의 진입 링크. 학생은 내 학습, 선생님은 교무실. */
+const entryOf = (role: PublicGnbMember['role']) =>
+  role === 'ROLE_TEACHER'
+    ? { label: '교무실', href: PRIVATE.DASHBOARD.TEACHER }
+    : { label: '내 학습', href: PRIVATE.DASHBOARD.STUDENT };
+
+export const PublicGnb = ({
+  member,
+  profileImageSrc,
+}: {
+  member?: PublicGnbMember;
+  profileImageSrc?: string;
+} = {}) => {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -41,7 +55,7 @@ export const PublicGnb = () => {
       data-global-header
       data-public-gnb
     >
-      <div className="mx-auto flex w-full max-w-public-gnb min-w-0 items-center gap-1.5">
+      <div className="max-w-public-gnb mx-auto flex w-full min-w-0 items-center gap-1.5">
         <Link
           href={PUBLIC.CORE.INDEX}
           className="min-h-touch-min mr-auto inline-flex items-center"
@@ -67,20 +81,47 @@ export const PublicGnb = () => {
           ))}
         </nav>
 
-        <Link
-          href={PUBLIC.CORE.LOGIN}
-          className="h-touch-min text-public-gnb-login font-public-gnb text-gray-12 flex items-center px-3"
-          data-testid="public-gnb-login"
-        >
-          로그인
-        </Link>
-        <Link
-          href={PUBLIC.CORE.SIGNUP}
-          className="h-touch-min bg-orange-9 text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
-          data-testid="public-gnb-signup"
-        >
-          가입
-        </Link>
+        {member ? (
+          <>
+            <Link
+              href={entryOf(member.role).href}
+              className="h-touch-min bg-orange-9 text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
+              data-testid="public-gnb-entry"
+            >
+              {entryOf(member.role).label}
+            </Link>
+            <Link
+              href={PRIVATE.MYPAGE}
+              aria-label="내 정보"
+              className="size-touch-min flex items-center justify-center"
+              data-testid="public-gnb-profile"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- 프로필 이미지는 서명 URL 이라 호스트가 동적이다. */}
+              <img
+                src={profileImageSrc}
+                alt=""
+                className="rounded-pill size-8 object-cover"
+              />
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link
+              href={PUBLIC.CORE.LOGIN}
+              className="h-touch-min text-public-gnb-login font-public-gnb text-gray-12 flex items-center px-3"
+              data-testid="public-gnb-login"
+            >
+              로그인
+            </Link>
+            <Link
+              href={PUBLIC.CORE.SIGNUP}
+              className="h-touch-min bg-orange-9 text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
+              data-testid="public-gnb-signup"
+            >
+              가입
+            </Link>
+          </>
+        )}
 
         <Popover
           open={menuOpen}

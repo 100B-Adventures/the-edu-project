@@ -45,8 +45,7 @@ describe('T-SHL-A 앱 셸 계약', () => {
       'room',
       'notes',
       'growth',
-      // 커뮤니티 탭은 D-133·D-134 로 학생 메뉴에 포함됐다(조각 1 스위치와 무관).
-      'community',
+      // D-154: 커뮤니티는 대시보드 사이드바에서 뺐다(공개 GNB 로 간다).
       'level-test',
       'ebook',
     ]);
@@ -75,7 +74,7 @@ describe('T-SHL-A 앱 셸 계약', () => {
     ).toBe('학생 상세');
   });
 
-  it('T-SHL-A3b 학생 메뉴는 시안 _shell.js 순서(내 학습·방·노트·N회독·성과 / 더 보기: 커뮤니티·레벨 테스트·전자책)와 마이페이지 칸을 갖고, 58일은 방 이름이 교무실이다', () => {
+  it('T-SHL-A3b 학생 메뉴는 시안 _shell.js 순서(내 학습·방·노트·N회독·성과 / 더 보기: 레벨 테스트·전자책)와 마이페이지 칸을 갖고, 58일은 방 이름이 교무실이다', () => {
     const one = buildShellNav({
       role: 'ROLE_STUDENT',
       track: 'ONE',
@@ -88,13 +87,14 @@ describe('T-SHL-A 앱 셸 계약', () => {
       '내 노트',
       'N회독',
       '내 성과',
-      '커뮤니티',
       '레벨 테스트',
       '전자책',
     ]);
     expect(
-      one.sidebar.filter(({ group }) => group === 'more').map(({ href }) => href)
-    ).toEqual(['/community', '/level', '/library']);
+      one.sidebar
+        .filter(({ group }) => group === 'more')
+        .map(({ href }) => href)
+    ).toEqual(['/level', '/library']);
     expect(one.footer).toMatchObject({ label: '마이페이지', href: '/mypage' });
 
     const paid = buildShellNav({

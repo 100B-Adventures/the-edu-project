@@ -6,7 +6,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 
-import { buildPublicGnbLinks } from '@/features/app-shell/model/public-frame';
+import {
+  buildPublicGnbLinks,
+  isAuthedPublicFrameRoute,
+} from '@/features/app-shell/model/public-frame';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { NotificationPopover } from '@/features/notifications/components/notification-popover';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
@@ -41,11 +44,11 @@ import {
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { useMemberStore } from '@/store';
 
-import { PublicGnb } from './public-gnb';
 import {
   shouldShowDesktopDiscoveryLinks,
   shouldShowMobileDiscoveryLinks,
 } from './header-policy';
+import { PublicGnb } from './public-gnb';
 
 const SHELL_DISCOVERY_LINKS: ReadonlyArray<readonly [string, string]> =
   buildPublicGnbLinks().map(({ label, href }) => [label, href] as const);
@@ -96,6 +99,20 @@ export const Header = () => {
 
   // 비회원 + 셸 켬: 시안 공개 머리. 셸을 끄면 아래 기존 머리가 그대로다(T-FRM-04).
   if (shellOn && !session) return <PublicGnb />;
+  // D-154: 로그인한 학생·선생님이 공개 화면(홈·커뮤니티 등)에 있으면 같은 공개 GNB 에 "내 학습/교무실"과 프로필을 보인다.
+  if (
+    shellOn &&
+    session &&
+    (session.role === 'ROLE_STUDENT' || session.role === 'ROLE_TEACHER') &&
+    isAuthedPublicFrameRoute(pathname)
+  ) {
+    return (
+      <PublicGnb
+        member={{ role: session.role }}
+        profileImageSrc={profileImageSrc}
+      />
+    );
+  }
 
   return (
     <header

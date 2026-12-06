@@ -132,6 +132,27 @@ export const resolveDashboardFromRedirect = (
   return sanitizeRedirect(decoded);
 };
 
+/**
+ * 로그인이 이미 된 사람이 /login 에 왔을 때 보낼 곳.
+ * 카카오 콜백은 /dashboard?from=<가드가 붙인 /login?from=...> 로 착지해 다시 /login 으로 되돌려 보낸다(D-154 실측:
+ * 상단은 프로필, 본문은 로그인 폼). from·redirect·returnUrl 중 안전한 앱 내부 경로를 쓰되 /login 자신은 제외하고,
+ * 없으면 역할별 대시보드(home)로 보낸다.
+ */
+export const resolveAuthedLoginTarget = ({
+  home,
+  candidates,
+}: {
+  home: string;
+  candidates: Array<string | string[] | null | undefined>;
+}): string => {
+  for (const raw of candidates) {
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    const safe = resolveDashboardFromRedirect(value);
+    if (safe && !/^\/login(?:[/?#]|$)/.test(safe)) return safe;
+  }
+  return home;
+};
+
 export const buildPostSignupLoginQuery = ({
   inviteToken,
   from,
