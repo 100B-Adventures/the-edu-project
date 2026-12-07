@@ -241,10 +241,13 @@ export const PayDonePage = () => {
             data-testid="slice3-status"
             className="font-caption-heading text-gray-9 bg-gray-2 rounded-pill px-button-chip-x min-h-control-sm inline-flex items-center"
           >
-            {status === 'confirming'
-              ? '처리 중이에요 · 결제 승인 확인 중 · 보통 10초'
-              : '처리 중이에요 · 사용 권한 확인 중 · 최대 10초'}
+            처리 중이에요
           </span>
+          <p className="font-body2-normal text-gray-9">
+            {status === 'confirming'
+              ? '자리를 잡고 있어요. 10초 안에 끝나요'
+              : '사용 권한을 확인하고 있어요. 10초 안에 끝나요'}
+          </p>
         </>
       ) : status === 'pending' ? (
         <>

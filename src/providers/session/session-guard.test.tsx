@@ -1,16 +1,24 @@
-import { fireEvent, render, screen, act } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { SessionGuard } from './session-guard';
 
 const mocks = vi.hoisted(() => ({
+  replace: vi.fn(),
   status: 'error' as string,
+  expired: false,
   refresh: vi.fn(),
 }));
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: mocks.replace }),
+}));
 vi.mock('@/providers/session/session-context', () => ({
-  useSession: () => ({ status: mocks.status, refresh: mocks.refresh }),
+  useSession: () => ({
+    status: mocks.status,
+    refresh: mocks.refresh,
+    expired: mocks.expired,
+  }),
 }));
 
 afterEach(() => vi.useRealTimers());
@@ -57,5 +65,45 @@ describe('세션 보호막 장애 문구(D9-04)', () => {
     );
     expect(screen.getByText('본문')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  test('T-D10-03-1 세션 조회가 403 이라 로그인 정보가 없으면 문구와 다시 로그인 버튼이 보이고 누르면 로그인으로 간다', () => {
+    mocks.status = 'unauthenticated';
+    mocks.expired = true;
+    render(
+      <SessionGuard>
+        <div>본문</div>
+      </SessionGuard>
+    );
+    expect(
+      screen.getByText('로그인 정보를 확인할 수 없어요.')
+    ).toBeInTheDocument();
+    mocks.replace.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: '다시 로그인' }));
+    expect(mocks.replace).toHaveBeenCalledTimes(1);
+  });
+
+  test('T-D10-03-3 쿠키가 없던 로그아웃 상태는 문구 없이 바로 로그인으로 보낸다', () => {
+    mocks.status = 'unauthenticated';
+    mocks.expired = false;
+    mocks.replace.mockClear();
+    render(
+      <SessionGuard>
+        <div>본문</div>
+      </SessionGuard>
+    );
+    expect(screen.queryByText('다시 로그인')).toBeNull();
+    expect(mocks.replace).toHaveBeenCalledTimes(1);
+  });
+
+  test('T-D10-03-2 로그인된 세션이면 안내 없이 본문만 보인다(거절 경로 아님)', () => {
+    mocks.status = 'authenticated';
+    render(
+      <SessionGuard>
+        <div>본문</div>
+      </SessionGuard>
+    );
+    expect(screen.queryByText('다시 로그인')).toBeNull();
+    expect(screen.getByText('본문')).toBeInTheDocument();
   });
 });

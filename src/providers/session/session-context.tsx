@@ -14,6 +14,8 @@ export interface SessionSnapshot {
   status: SessionStatus;
   member: MemberDTO | null;
   error: unknown;
+  /** 로그인 쿠키는 있었는데 세션 조회가 401·403 으로 비어 돌아온 경우(D10-03). */
+  expired?: boolean;
 }
 
 export interface SessionContextValue extends SessionSnapshot {

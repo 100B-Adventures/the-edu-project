@@ -224,7 +224,7 @@ export const LevelTestPage = () => {
         {waiting ? (
           <Slice3Status
             title={flow.result.summary}
-            description="제출한 답안은 저장됐어요. 다시 풀지 않아도 됩니다."
+            description="AI 평가가 늦어져서 선생님이 먼저 볼게요. 쓴 답안은 저장돼 있어요. 다시 풀지 않아도 돼요"
           />
         ) : null}
         {resultReport ? (
