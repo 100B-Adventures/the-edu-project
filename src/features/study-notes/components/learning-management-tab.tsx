@@ -107,7 +107,7 @@ const FeedbackRowView = ({
       {row.studentQuestion
         ? pill('질문 옴', 'done')
         : pill(row.sourceLabel ?? '오답', 'plain')}
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 basis-40">
         <b className="block truncate text-sm">
           {row.studentName ?? `학생 ${row.studentId}`} ·{' '}
           {row.title ?? `오답 ${row.wrongAnswerId}`}
@@ -203,7 +203,7 @@ const TodoRowView = ({
     {row.kind === 'NOT_DONE'
       ? pill('못했어요', 'plain')
       : pill('승인 대기', 'plain')}
-    <span className="min-w-0 flex-1">
+    <span className="min-w-0 flex-1 basis-40">
       <b className="block truncate text-sm">
         {row.studentName ?? `학생 ${row.studentId}`} · {row.title}
       </b>
@@ -358,7 +358,7 @@ export const LearningManagementTab = ({ studyRoomId }: Props) => {
               )}
               <Link
                 href={action.href}
-                className="border-orange-4 text-orange-11 max-tablet:min-h-touch-min inline-flex h-fit items-center rounded-md border px-3 py-2 text-xs font-bold"
+                className="border-orange-4 text-orange-11 max-lg:min-h-touch-min inline-flex h-fit items-center rounded-md border px-3 py-2 text-xs font-bold"
               >
                 {action.button}
               </Link>
@@ -378,7 +378,7 @@ export const LearningManagementTab = ({ studyRoomId }: Props) => {
                     className={rowClass}
                     data-testid={`learning-management-note-row-${row.pageId}`}
                   >
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 basis-40">
                       <b className="block truncate text-sm">
                         {row.studentName ?? `학생 ${row.studentId}`} ·{' '}
                         {row.title}

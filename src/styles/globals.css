@@ -1006,6 +1006,7 @@ body {
   }
 }
 
+/* 1023 이하는 전부 모바일 규격이다(standard-design.md §17.5). 768~1023 의 태블릿 폭도 44px 를 지킨다. */
 @media (max-width: 1023.98px) {
   :where(button, [role='button'], [role='tab'], summary, label[for]):not(
       :disabled

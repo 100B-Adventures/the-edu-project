@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 
 import packageJson from './package.json';
 import { resolveAppEnvironment } from './src/config/app-environment';
+import { CSP_REPORT_ONLY_HEADER } from './src/config/csp-report-only';
 
 const resolveBuildCommit = () => {
   const vercelCommit = process.env.VERCEL_GIT_COMMIT_SHA?.trim();
@@ -56,6 +57,8 @@ const nextConfig: NextConfig = {
             key: 'Strict-Transport-Security',
             value: 'max-age=31536000; includeSubDomains',
           },
+          // D7-12: 차단 없이 보고만 한다(Report-Only). 출처 목록은 csp-report-only.ts.
+          CSP_REPORT_ONLY_HEADER,
         ],
       },
     ];

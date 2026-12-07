@@ -214,6 +214,10 @@ export type Declaration = {
   visibility: 'PRIVATE' | 'PUBLIC_ANON';
   evalStatus: 'QUEUED' | 'COMPLETED' | 'WAITING' | 'NONE';
   evaluation: string | null;
+  /** D7-04: 올린 사진의 mediaId. 사진 없이 저장했으면 null. */
+  photoMediaId?: string | null;
+  /** 본인에게만 보이는 임시 주소. 공개 피드에는 사진을 싣지 않는다. */
+  photoUrl?: string | null;
 };
 
 export type BestCandidate = {
