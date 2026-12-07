@@ -147,7 +147,7 @@ export const UnitNotesBelow = ({
     return () => clearTimeout(timer);
   }, [writeSignal, ready]);
   const addCard =
-    'border-line-line2 text-gray-9 bg-white grid aspect-[3/4] place-items-center rounded-xl border-2 border-dashed';
+    'border-line-line2 text-gray-9 bg-white grid aspect-[3/4] place-items-center rounded-card border-2 border-dashed';
 
   return (
     <section
@@ -219,7 +219,7 @@ export const UnitNotesBelow = ({
                     menu={
                       <DropdownMenu>
                         <DropdownMenu.Trigger
-                          className="text-gray-9 absolute top-0 right-0 flex min-h-11 min-w-11 items-center justify-center rounded-md bg-white/80 hover:bg-white"
+                          className="text-gray-9 absolute top-0 right-0 flex min-h-11 min-w-11 items-center justify-center rounded-input bg-white/80 hover:bg-white"
                           aria-label={`${page.position}쪽 더보기`}
                         >
                           <MoreHorizontal
@@ -362,7 +362,7 @@ export const UnitNotesBelow = ({
                     menu={
                       <DropdownMenu>
                         <DropdownMenu.Trigger
-                          className="text-gray-9 absolute top-0 right-0 flex min-h-11 min-w-11 items-center justify-center rounded-md bg-white/80 hover:bg-white"
+                          className="text-gray-9 absolute top-0 right-0 flex min-h-11 min-w-11 items-center justify-center rounded-input bg-white/80 hover:bg-white"
                           aria-label={`풀이 ${item.solutionNoteId} 더보기`}
                         >
                           <MoreHorizontal

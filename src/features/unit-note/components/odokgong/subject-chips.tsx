@@ -36,7 +36,7 @@ export const SubjectChips = ({
           aria-selected={active}
           onClick={() => onChange(item.subject)}
           className={cn(
-            'rounded-pill min-h-touch-min odok-title:min-h-9 inline-flex shrink-0 items-center border px-3.5 text-sm font-bold whitespace-nowrap',
+            'rounded-pill min-h-touch-min shell:min-h-9 inline-flex shrink-0 items-center border px-3.5 text-sm font-bold whitespace-nowrap',
             active
               ? 'border-orange-9 text-orange-9 bg-orange-1'
               : 'border-line-line1 text-text-main bg-white'

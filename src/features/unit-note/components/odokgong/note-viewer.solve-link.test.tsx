@@ -48,14 +48,13 @@ vi.mock('../../hooks/use-student-note-detail', () => ({
   useStudentNoteDetailQuery: () => ({ data: undefined }),
 }));
 
-describe('NoteViewer 이 개념으로 풀기(쪽 없음)', () => {
-  it('대조표 #19 쪽이 없어도 연결 문제가 있으면 이 개념으로 풀기가 풀이 복습으로 간다', () => {
+describe('NoteViewer 쪽 없음', () => {
+  it('쪽이 없으면 "이 개념으로 풀기"를 두지 않는다(시안 v3.1.9 에 없음, 회장 12-07)', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <NoteViewer nodeId={16} />
       </QueryClientProvider>
     );
-    const link = screen.getByTestId('note-solve-concept');
-    expect(link).toHaveAttribute('href', expect.stringContaining('77'));
+    expect(screen.queryByTestId('note-solve-concept')).toBeNull();
   });
 });

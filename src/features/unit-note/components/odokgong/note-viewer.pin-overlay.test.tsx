@@ -123,7 +123,7 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(screen.getAllByTestId('pin-author').length).toBeGreaterThan(0);
   });
 
-  it('T-NV-BAR-1 아래 행동 막대는 안 고친 핀이 있으면 "핀 3개 고치기", 풀 문제가 없으면 이유와 함께 비활성이다', () => {
+  it('T-NV-BAR-1 아래 막대는 시안 v3.1.9 대로 펜·지우개·핀 표시 끄기가 있고 안 고친 핀이 있으면 "핀 3개 고치기", "이 개념으로 풀기"·"노트 쓰기"는 없다', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <NoteViewer nodeId={16} />
@@ -131,9 +131,24 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     );
     const bar = screen.getByTestId('note-action-bar');
     expect(bar.textContent).toContain('핀 3개 고치기');
-    const solve = screen.getByTestId('note-solve-concept');
-    expect(solve).toBeDisabled();
-    expect(solve.textContent).toContain('풀 문제가 아직 없어요');
+    expect(bar.textContent).toContain('펜');
+    expect(bar.textContent).toContain('지우개');
+    expect(bar.textContent).toContain('핀 표시 끄기');
+    expect(bar.textContent).not.toContain('이 개념으로 풀기');
+    expect(bar.textContent).not.toContain('노트 쓰기');
+    expect(screen.queryByTestId('note-solve-concept')).toBeNull();
+  });
+
+  it('T-NV-BAR-2 핀 표시 끄기를 누르면 그림 위 핀 표식이 사라지고 문구가 핀 표시 켜기로 바뀐다', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NoteViewer nodeId={16} />
+      </QueryClientProvider>
+    );
+    const toggle = screen.getByTestId('note-pin-toggle');
+    fireEvent.click(toggle);
+    expect(toggle.textContent).toContain('핀 표시 켜기');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('T-NV-FLOAT-1 떠 있는 버튼은 자료·이어진 개념 둘이고 누르면 서랍이 열린다', () => {

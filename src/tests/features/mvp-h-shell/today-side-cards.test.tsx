@@ -1,7 +1,6 @@
+import { TodaySideCards } from '@/features/today/components/today-side-cards';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-
-import { TodaySideCards } from '@/features/today/components/today-side-cards';
 
 const mocks = vi.hoisted(() => ({ track: 'FREE' as string }));
 vi.mock('@/features/app-shell/hooks/use-shell-track', () => ({
@@ -11,11 +10,22 @@ vi.mock('@/features/app-shell/hooks/use-shell-track', () => ({
 }));
 
 describe('오늘 오른쪽 카드(시안 today.html #side, TD12)', () => {
-  it('T-SIDE01 무료 학생은 목표 카드의 목표 바꾸기가 연간 탭으로 가게 하고 레벨 테스트 입구가 있다', () => {
+  it('T-SIDE01 무료 학생은 이번 주 공부 카드(막대·N개 중 M개)의 계획 바꾸기가 연간 탭으로 가게 하고 레벨 테스트 입구가 있다', () => {
     mocks.track = 'FREE';
     const onChangeGoal = vi.fn();
-    render(<TodaySideCards onChangeGoal={onChangeGoal} />);
-    fireEvent.click(screen.getByRole('button', { name: '목표 바꾸기' }));
+    render(
+      <TodaySideCards
+        onChangeGoal={onChangeGoal}
+        done={3}
+        total={5}
+      />
+    );
+    expect(screen.getByText('이번 주 공부')).toBeTruthy();
+    expect(screen.getByText('이번 주 할 일 5개 중 3개')).toBeTruthy();
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe(
+      '3'
+    );
+    fireEvent.click(screen.getByRole('button', { name: '계획 바꾸기' }));
     expect(onChangeGoal).toHaveBeenCalledTimes(1);
     expect(
       screen.getByRole('link', { name: '58일 레벨 테스트' })
@@ -29,7 +39,7 @@ describe('오늘 오른쪽 카드(시안 today.html #side, TD12)', () => {
       'href',
       '/study-rooms/7/lesson'
     );
-    expect(screen.queryByRole('button', { name: '목표 바꾸기' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '계획 바꾸기' })).toBeNull();
     unmount();
     mocks.track = 'PAID';
     render(<TodaySideCards onChangeGoal={vi.fn()} />);

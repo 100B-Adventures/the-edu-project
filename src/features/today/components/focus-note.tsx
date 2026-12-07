@@ -1,0 +1,134 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+import { Textarea } from '@/shared/components/ui';
+import { Button } from '@/shared/components/ui/button';
+import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
+import { cn } from '@/shared/lib';
+
+/**
+ * 오른쪽 칸 맨 위 "자주 볼 메모 · 명언" 카드(시안 v3.1.9 today.html `.focus-note`).
+ * 서버에 메모 저장 API 가 아직 없어(⛔ 계약 없음) 메모·켜기·탭은 이 브라우저에만 저장한다.
+ * "선생님 한 줄"은 데이터 원천이 없어 그리지 않는다.
+ */
+const STORAGE_KEY = 'odok.today.focus-note.v1';
+
+type FocusTab = 'memo' | 'quote';
+
+type Saved = { text: string; on: boolean; tab: FocusTab };
+
+const QUOTES = [
+  '틀린 문제는 오늘의 가장 정확한 선생님이에요.',
+  '어제 막힌 한 줄을 오늘 한 번 더 풀면 내 것이 돼요.',
+  '개념은 그림 먼저, 공식은 그다음이에요.',
+] as const;
+
+const read = (): Saved => {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<Saved>;
+      return {
+        text: typeof parsed.text === 'string' ? parsed.text : '',
+        on: parsed.on !== false,
+        tab: parsed.tab === 'quote' ? 'quote' : 'memo',
+      };
+    }
+  } catch {
+    /* 저장소를 못 읽으면 기본값으로 보인다 */
+  }
+  return { text: '', on: true, tab: 'memo' };
+};
+
+const write = (value: Saved) => {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+  } catch {
+    /* 저장 실패는 화면 동작을 막지 않는다 */
+  }
+};
+
+export const FocusNote = ({ className }: { className?: string }) => {
+  const [state, setState] = useState<Saved>({
+    text: '',
+    on: true,
+    tab: 'memo',
+  });
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setState(read());
+    setReady(true);
+  }, []);
+  const update = (patch: Partial<Saved>) =>
+    setState((current) => {
+      const next = { ...current, ...patch };
+      write(next);
+      return next;
+    });
+  const quote = QUOTES[new Date().getDate() % QUOTES.length];
+
+  return (
+    <section
+      aria-label="자주 볼 메모와 명언"
+      data-testid="focus-note"
+      className={cn(
+        'rounded-odok-panel border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white',
+        className
+      )}
+    >
+      <div className="gap-inline-gap flex items-center justify-between">
+        <SegmentedTabs
+          ariaLabel="메모 종류"
+          variant="segment"
+          items={[
+            { id: 'memo', label: '자주 볼 메모' },
+            { id: 'quote', label: '명언' },
+          ]}
+          value={state.tab}
+          onChange={(id) => update({ tab: id as FocusTab })}
+        />
+        <Button
+          type="button"
+          variant="unstyled"
+          size="none"
+          aria-pressed={state.on}
+          data-testid="focus-note-switch"
+          onClick={() => update({ on: !state.on })}
+          className={cn(
+            'rounded-pill min-h-touch-min font-label-heading min-w-touch-min border px-3',
+            state.on
+              ? 'border-gray-12 bg-gray-12 text-white'
+              : 'border-line-line1 text-gray-9 bg-white'
+          )}
+        >
+          {state.on ? 'ON' : 'OFF'}
+        </Button>
+      </div>
+      {state.on && ready && state.tab === 'memo' && (
+        <Textarea
+          aria-label="자주 볼 메모"
+          data-testid="focus-note-text"
+          rows={3}
+          maxLength={120}
+          value={state.text}
+          onChange={(event) => update({ text: event.target.value })}
+          placeholder="자꾸 틀리는 것 한 줄을 적어 두세요"
+        />
+      )}
+      {state.on && state.tab === 'quote' && (
+        <p
+          data-testid="focus-note-quote"
+          className="font-body1-heading text-text-main"
+        >
+          {quote}
+        </p>
+      )}
+      {!state.on && (
+        <p className="font-caption-normal text-gray-9">
+          메모를 꺼 두었어요. ON 을 누르면 다시 보여요.
+        </p>
+      )}
+    </section>
+  );
+};

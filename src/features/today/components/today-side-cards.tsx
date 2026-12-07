@@ -7,7 +7,7 @@ import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants/route';
 
 const CARD =
-  'rounded-section border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white';
+  'rounded-odok-panel border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white';
 const LINK =
   'font-label-heading text-orange-11 min-h-touch-min inline-flex items-center';
 
@@ -18,8 +18,13 @@ const LINK =
  */
 export const TodaySideCards = ({
   onChangeGoal,
+  done = 0,
+  total = 0,
 }: {
   onChangeGoal: () => void;
+  /** 이번 주 할 일 완료·전체 개수(시안 v3.1.9 "이번 주 공부" 막대). */
+  done?: number;
+  total?: number;
 }) => {
   const trackQuery = useShellTrackQuery(true);
   const track = trackQuery.data?.track;
@@ -42,17 +47,42 @@ export const TodaySideCards = ({
         </Link>
       )}
       {track === 'FREE' && (
-        <div className={CARD}>
-          <b className="font-body1-heading text-text-main">내가 정한 목표</b>
+        <div
+          className={CARD}
+          data-testid="week-study-card"
+        >
+          <div className="gap-content-gap flex items-baseline">
+            <b className="font-body1-heading text-text-main">이번 주 공부</b>
+            <small className="font-caption-normal text-gray-9">
+              일요일까지
+            </small>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="이번 주 공부 진행"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(total, 1)}
+            aria-valuenow={Math.min(done, Math.max(total, 1))}
+            className="bg-gray-3 h-2 overflow-hidden rounded-full"
+          >
+            <i
+              className="bg-orange-9 block h-full rounded-full"
+              style={{
+                width: `${total > 0 ? Math.round((done / total) * 100) : 0}%`,
+              }}
+            />
+          </div>
           <span className="font-caption-normal text-gray-9">
-            이번 주 목표는 연간 화면에서 정하고 고쳐요
+            {total > 0
+              ? `이번 주 할 일 ${total}개 중 ${done}개`
+              : '이번 주 할 일을 아직 안 정했어요'}
           </span>
           <Button
             variant="secondary"
             size="compact"
             onClick={onChangeGoal}
           >
-            목표 바꾸기
+            계획 바꾸기
           </Button>
         </div>
       )}

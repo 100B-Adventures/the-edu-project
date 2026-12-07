@@ -140,10 +140,13 @@ export const PinnedPage = ({
   page,
   scope,
   initialPinId,
+  pinsHidden = false,
 }: {
   page: ViewPage;
   scope: 'student' | 'teacher';
   initialPinId?: number;
+  /** 시안 '핀 표시 끄기': 그림 위 표식을 숨긴다. */
+  pinsHidden?: boolean;
 }) => {
   const pins = useNotePins(page.pageId, scope);
   const [selectedId, setSelectedId] = useState<number | null>(
@@ -159,7 +162,7 @@ export const PinnedPage = ({
   }, [initialPinId, pins.data]);
   const numbers = pinNumbers(pins.data ?? []);
   const shown = (pins.data ?? []).filter((pin) => pin.authorKind === 'TEACHER');
-  const markers = shown.map((pin) => ({
+  const markers = (pinsHidden ? [] : shown).map((pin) => ({
     index: numbers.get(pin.id) ?? 0,
     x: pin.x,
     y: pin.y,
@@ -283,6 +286,7 @@ const NoteStage = ({
   const [windowOpen, setWindowOpen] = useState(false);
   const [wide, setWide] = useState(false);
   const [aiOpen, setAiOpen] = useState(0);
+  const [pinsHidden, setPinsHidden] = useState(false);
   const teacher = studentId !== undefined;
   const column = cn(
     'shell:w-[min(760px,100%)]',
@@ -379,6 +383,7 @@ const NoteStage = ({
                   page={page}
                   scope="student"
                   initialPinId={initialPinId}
+                  pinsHidden={pinsHidden}
                 />
                 <NoteAiMarker
                   pageId={page.pageId}
@@ -420,6 +425,8 @@ const NoteStage = ({
             detail={detail}
             pageId={page.pageId}
             hidden={windowOpen}
+            pinsHidden={pinsHidden}
+            onTogglePins={() => setPinsHidden((hidden) => !hidden)}
           />
         </>
       )}
@@ -499,25 +506,7 @@ export const NoteViewer = ({
                   : 'ready'
         }
         error={{ onRetry: () => query.refetch() }}
-        empty={{
-          title: '아직 올린 노트가 없어요',
-          action:
-            studentId === undefined && detail?.relatedProblems[0] ? (
-              <Button
-                asChild
-                variant="outlined"
-              >
-                <Link
-                  data-testid="note-solve-concept"
-                  href={PRIVATE.DASHBOARD.WRONG_ANSWER_REVIEW(
-                    detail.relatedProblems[0].wrongAnswerId
-                  )}
-                >
-                  이 개념으로 풀기
-                </Link>
-              </Button>
-            ) : undefined,
-        }}
+        empty={{ title: '아직 올린 노트가 없어요' }}
         forbidden={{ title: '같은 방의 학생 노트만 볼 수 있어요' }}
       >
         {null}

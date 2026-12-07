@@ -132,8 +132,8 @@ export const NotesPage = () => {
           type="button"
           variant="outlined"
           size="icon"
-          aria-label="풀이 올리기"
-          title="풀이 올리기"
+          aria-label="새 문제 풀기"
+          title="새 문제 풀기"
           className="shrink-0 rounded-full"
           onClick={() => setImportOpen(true)}
           data-testid="notes-head-solve-upload"

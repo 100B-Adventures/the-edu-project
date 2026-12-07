@@ -1,7 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
+
+import Link from 'next/link';
 
 import type { RetrospectMood } from '@/entities/retrospect';
 import { useAppPolicyQuery } from '@/features/app-shell/hooks/use-shell-queries';
@@ -81,7 +82,7 @@ const WeekDots = ({ dates, today }: { dates: Set<string>; today: string }) => {
           <li
             key={key}
             data-written={written}
-            className="gap-1 flex flex-col items-center"
+            className="flex flex-col items-center gap-1"
           >
             <span
               className={cn(
@@ -101,6 +102,11 @@ const WeekDots = ({ dates, today }: { dates: Set<string>; today: string }) => {
   );
 };
 
+const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
+
+const weekdayLabel = (date: string) =>
+  WEEKDAY_KO[new Date(`${date}T00:00:00`).getDay()] ?? '';
+
 const formatMonthDay = (date: string) => {
   const [, month = '', day = ''] = date.split('-');
   return `${Number(month)}/${Number(day)}`;
@@ -109,7 +115,7 @@ const formatMonthDay = (date: string) => {
 const WeeklyRetroLoading = ({ className }: Props) => (
   <section
     className={cn(
-      'bg-gray-white border-gray-4 flex flex-col gap-3 rounded-2xl border p-6',
+      'bg-gray-white border-gray-4 rounded-odok-panel flex flex-col gap-3 border p-6',
       className
     )}
     data-testid="student-retrospect-loading"
@@ -128,6 +134,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
   const [oneLine, setOneLine] = useState('');
   const policyQuery = useAppPolicyQuery();
   const [formError, setFormError] = useState<string | null>(null);
+  const [closed, setClosed] = useState(false);
   const [initializedRetrospectId, setInitializedRetrospectId] = useState<
     number | null
   >(null);
@@ -151,7 +158,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
     return (
       <section
         className={cn(
-          'bg-gray-white border-gray-4 flex flex-col items-center rounded-2xl border px-6 py-10 text-center',
+          'bg-gray-white border-gray-4 rounded-odok-panel flex flex-col items-center border px-6 py-10 text-center',
           className
         )}
         data-testid="student-retrospect-error"
@@ -228,27 +235,38 @@ export const WeeklyRetroCard = ({ className }: Props) => {
   return (
     <section
       className={cn(
-        'bg-gray-white border-gray-4 flex flex-col rounded-2xl border p-6',
+        'bg-gray-white border-gray-4 rounded-odok-panel flex flex-col border p-6',
         className
       )}
       aria-labelledby="student-retrospect-title"
       data-testid="student-retrospect-card"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3
-            id="student-retrospect-title"
-            className="font-body1-heading text-gray-12"
-          >
-            오늘 회고
-          </h3>
-          <p className="font-caption-normal text-gray-8 mt-1">
-            {formatMonthDay(today.date)} · 한 줄이면 충분해요
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h3
+          id="student-retrospect-title"
+          className="font-body1-heading text-gray-12 flex items-baseline gap-2"
+        >
+          오늘 회고
+          <small className="font-caption-normal text-gray-8">
+            {formatMonthDay(today.date)} {weekdayLabel(today.date)}
+          </small>
+        </h3>
+        <UnstyledButton
+          variant="unstyled"
+          size="none"
+          type="button"
+          aria-expanded={!closed}
+          aria-label={closed ? '회고 열기' : '회고 닫기'}
+          data-testid="student-retrospect-toggle"
+          onClick={() => setClosed((value) => !value)}
+          className="border-gray-4 text-gray-9 size-touch-min flex shrink-0 items-center justify-center rounded-full border"
+        >
+          {closed ? '+' : '×'}
+        </UnstyledButton>
       </div>
 
       <form
+        hidden={closed}
         className="mt-4"
         onSubmit={handleSave}
         data-testid="student-retrospect-form"
@@ -256,7 +274,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
         <div className="mb-4">
           <label
             htmlFor="student-retrospect-line"
-            className="font-caption-heading text-orange-10 min-h-touch-min inline-flex items-center"
+            className="font-body2-heading text-text-main min-h-touch-min inline-flex items-center"
           >
             오늘 가장 막힌 한 줄
           </label>
@@ -266,16 +284,14 @@ export const WeeklyRetroCard = ({ className }: Props) => {
             onChange={(event) => setOneLine(event.target.value)}
             maxLength={120}
             rows={2}
-            className="border-orange-3 mt-2 bg-white px-3 py-3"
+            className="mt-2 bg-white px-3 py-3"
             placeholder="예: 외분점 공식에서 부호를 또 헷갈렸다"
             data-testid="student-retrospect-line"
           />
         </div>
 
         <div>
-          <p className="font-caption-heading text-orange-10">
-            지금 기분
-          </p>
+          <p className="font-body2-heading text-text-main">지금 기분</p>
           <div className="mt-3 flex flex-nowrap gap-2">
             {MOOD_CHIP_OPTIONS.map((option) => {
               const isSelected = moodChipKey === option.key;
@@ -289,8 +305,8 @@ export const WeeklyRetroCard = ({ className }: Props) => {
                   className={cn(
                     'font-caption-heading min-h-touch-min flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 py-2.5 whitespace-nowrap',
                     isSelected
-                      ? 'border-orange-7 bg-gray-white text-orange-10'
-                      : 'border-orange-3 bg-gray-white text-gray-9 hover:border-orange-7'
+                      ? 'border-gray-12 bg-gray-12 text-white'
+                      : 'border-line-line1 bg-gray-white text-text-main hover:border-gray-12'
                   )}
                   aria-pressed={isSelected}
                   onClick={() => setMoodChipKey(isSelected ? null : option.key)}

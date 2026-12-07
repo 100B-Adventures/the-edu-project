@@ -26,70 +26,85 @@ import { MaterialPanel } from './material-panel';
 type WindowKey = 'materials' | 'linked';
 
 /**
- * 시안 note-view 아래 떠 있는 행동 막대(.acts): '이 개념으로 풀기' + '핀 N개 고치기'/'노트 쓰기'.
+ * 시안 v3.1.9 note-view 아래 떠 있는 막대(.acts): 펜 · 지우개 · 핀 표시 끄기 + (고칠 핀이 있으면) 핀 N개 고치기.
+ * 펜·지우개는 쓰기 화면이 그리기 도구를 가지고 있어 그 쪽의 쓰기 화면으로 보낸다.
+ * 시안 막대에 없는 '이 개념으로 풀기'·'노트 쓰기'는 두지 않는다(회장 12-07: 요청한 적 없음).
  * 1024 이상은 노트 영역 아래 가운데에, 미만은 탭 막대 위 왼쪽에 뜬다. 자료 창이 열리면 좁은 폭에서는 숨는다.
  */
 export const NoteActionBar = ({
   nodeId,
-  detail,
   pageId,
   hidden,
+  pinsHidden,
+  onTogglePins,
 }: {
   nodeId: number;
   detail: UnitNoteDetail;
   pageId: number;
   hidden?: boolean;
+  pinsHidden: boolean;
+  onTogglePins: () => void;
 }) => {
   const pins = useNotePins(pageId, 'student');
   const openCount = (pins.data ?? []).filter(
     (pin) => pin.status === 'OPEN'
   ).length;
-  const problem = detail.relatedProblems[0];
+  const writeHref = PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId);
   return (
     <div
       data-testid="note-action-bar"
       className={cn(
         'border-line-line1 rounded-card shadow-popover gap-inline-gap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex border bg-white p-1.5',
-        'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-20',
+        'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-3 justify-center',
         hidden && 'max-shell:hidden'
       )}
     >
-      {problem ? (
-        <Button
-          asChild
-          variant="outlined"
-          className="max-shell:flex-1 h-11"
-        >
-          <Link
-            data-testid="note-solve-concept"
-            href={PRIVATE.DASHBOARD.WRONG_ANSWER_REVIEW(problem.wrongAnswerId)}
-          >
-            이 개념으로 풀기
-          </Link>
-        </Button>
-      ) : (
-        <Button
-          variant="outlined"
-          disabled
-          title="풀 문제가 아직 없어요"
-          data-testid="note-solve-concept"
-          className="max-shell:flex-1 h-11"
-        >
-          이 개념으로 풀기
-          <span className="sr-only"> · 풀 문제가 아직 없어요</span>
-        </Button>
-      )}
       <Button
         asChild
-        className="max-shell:flex-1 h-11"
+        variant="outlined"
+        className="shell:px-3 h-11 shrink-0 px-2 whitespace-nowrap"
       >
         <Link
-          data-testid="note-write-link"
-          href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId)}
+          data-testid="note-tool-pen"
+          href={writeHref}
         >
-          {openCount > 0 ? `핀 ${openCount}개 고치기` : '노트 쓰기'}
+          펜
         </Link>
       </Button>
+      <Button
+        asChild
+        variant="outlined"
+        className="shell:px-3 h-11 shrink-0 px-2 whitespace-nowrap"
+      >
+        <Link
+          data-testid="note-tool-erase"
+          href={writeHref}
+        >
+          지우개
+        </Link>
+      </Button>
+      <Button
+        variant="outlined"
+        aria-pressed={!pinsHidden}
+        data-testid="note-pin-toggle"
+        onClick={onTogglePins}
+        className="shell:px-3 h-11 shrink-0 px-2 whitespace-nowrap"
+      >
+        {pinsHidden ? '핀 표시 켜기' : '핀 표시 끄기'}
+      </Button>
+      {openCount > 0 && (
+        <Button
+          asChild
+          className="shell:px-3 h-11 shrink-0 px-2 whitespace-nowrap"
+        >
+          <Link
+            data-testid="note-write-link"
+            href={writeHref}
+          >
+            핀 {openCount}개 고치기
+          </Link>
+        </Button>
+      )}
     </div>
   );
 };

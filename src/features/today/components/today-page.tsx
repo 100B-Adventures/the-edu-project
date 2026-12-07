@@ -31,6 +31,7 @@ import {
   pickTodayAction,
   tasksFromServer,
 } from '../model/pick-today-action';
+import { FocusNote } from './focus-note';
 import { ReceivedList } from './received-list';
 import { TodayProgramCard } from './today-program-card';
 import { TodaySideCards } from './today-side-cards';
@@ -223,8 +224,13 @@ export const TodayPage = () => {
       {tab !== 'week' && (
         <aside className="gap-block-gap flex min-w-0 flex-col">
           {SHELL_CAPABILITIES.program && <TodayProgramCard />}
+          <TodaySideCards
+            onChangeGoal={() => setTab('year')}
+            done={done}
+            total={total}
+          />
+          <FocusNote />
           <WeeklyRetroCard />
-          <TodaySideCards onChangeGoal={() => setTab('year')} />
         </aside>
       )}
     </div>
