@@ -273,7 +273,7 @@ const SettingRow = ({
   <li className={ROW}>
     <span className="grid min-w-0 flex-1 gap-0.5">
       <b className="text-sm">{label}</b>
-      <small className="text-gray-8">{detail}</small>
+      <small className="font-caption-normal text-gray-8">{detail}</small>
     </span>
     <Link
       href={href}

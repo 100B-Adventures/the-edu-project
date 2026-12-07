@@ -489,7 +489,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                           ) : (
                             <b className="text-gray-12 text-sm">{room.name}</b>
                           )}
-                          <small className="text-gray-9 text-single-line block">
+                          <small className="font-caption-normal text-gray-9 text-single-line block">
                             {room.name}
                           </small>
                         </span>
