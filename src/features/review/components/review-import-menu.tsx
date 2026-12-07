@@ -191,7 +191,7 @@ export const ReviewImportMenu = () => {
         type="file"
         accept="image/*"
         multiple
-        className="sr-only"
+        className="hidden"
         aria-label="사진 고르기"
         data-testid="review-import-file"
         onChange={(event) => void handlePhotoSelected(event)}

@@ -316,7 +316,7 @@ const SolveToolBar = ({
         type="file"
         accept="image/*"
         data-testid="solve-photo-input"
-        className="sr-only"
+        className="hidden"
         tabIndex={-1}
         aria-label="종이 풀이 사진 고르기"
         onChange={(event) => {

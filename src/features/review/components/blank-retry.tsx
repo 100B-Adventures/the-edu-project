@@ -382,7 +382,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               type="file"
               accept="image/*"
               capture="environment"
-              className="sr-only"
+              className="hidden"
               tabIndex={-1}
               aria-label="종이 풀이 사진 고르기"
               data-testid="blank-paper-input"
