@@ -21,6 +21,7 @@ import {
   isMvpHShellEnabled,
   isMvpHSliceEnabled,
 } from '@/shared/lib/mvp-h-slice';
+import axios from 'axios';
 import {
   Bot,
   ChevronDown,
@@ -165,6 +166,7 @@ export const ChallengeSolveClient = ({
     data: challenge,
     isLoading: isChallengeLoading,
     isError: isChallengeError,
+    error: challengeError,
     refetch: refetchChallenge,
   } = useOpenChallengeDetailQuery(challengeId);
   const { data: coachOpening } = useCoachOpeningQuery(challengeId);
@@ -182,11 +184,11 @@ export const ChallengeSolveClient = ({
     Number(challengeId),
     // 문제 상세가 와서 시험 응시 여부를 안 뒤에만 확인한다(상세 전에 먼저 돌아 시험 문제까지 보내거나, 응답 순서에 따라 결과가 갈리는 것을 막는다).
     challenge != null &&
-    !isRetry &&
-    isLoggedIn &&
-    isMvpHSliceEnabled() &&
-    !hasGuestSession &&
-    !isExamChallenge
+      !isRetry &&
+      isLoggedIn &&
+      isMvpHSliceEnabled() &&
+      !hasGuestSession &&
+      !isExamChallenge
   );
   const submittedNoteId =
     isExamChallenge || isRetry ? null : submittedNote.noteId;
@@ -525,13 +527,25 @@ export const ChallengeSolveClient = ({
   }
 
   if (isChallengeError || !challenge) {
+    // 서버가 못 준 것(5xx·끊김)과 없는 문제(4xx)를 나눠 말한다. 둘 다 "다시 시도"는 준다(D10-02).
+    const serverDown =
+      challengeError != null &&
+      (!axios.isAxiosError(challengeError) ||
+        !challengeError.response ||
+        challengeError.response.status >= 500);
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 text-center">
+      <div
+        role="alert"
+        data-testid="solve-load-error"
+        className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 text-center"
+      >
         <p className="font-body1-heading text-text-main">
-          문제를 찾을 수 없어요.
+          {serverDown ? '문제를 불러오지 못했어요.' : '문제를 찾을 수 없어요.'}
         </p>
         <p className="text-gray-8 text-sm">
-          링크가 잘못됐거나 삭제된 문제일 수 있어요.
+          {serverDown
+            ? '잠시 뒤에 다시 시도해 주세요. 쓰던 풀이는 이 기기에 남아 있어요.'
+            : '링크가 잘못됐거나 삭제된 문제일 수 있어요.'}
         </p>
         {isChallengeError && (
           <Button
@@ -539,7 +553,7 @@ export const ChallengeSolveClient = ({
             data-testid="solve-reload"
             onClick={() => void refetchChallenge()}
           >
-            다시 불러오기
+            다시 시도
           </Button>
         )}
         <Button

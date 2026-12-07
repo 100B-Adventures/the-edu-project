@@ -109,13 +109,18 @@ export const EditShell = ({
   const [railFold, setRailFold] = useState<RailFold>(() => {
     if (typeof window === 'undefined') return 'open';
     try {
-      return localStorage.getItem(RAIL_STORAGE_KEY) === 'fold'
-        ? 'fold'
-        : 'open';
+      const saved = localStorage.getItem(RAIL_STORAGE_KEY);
+      // D10-01: 풀이 화면은 손가락 폭(1024 미만)에서 오른쪽 도구 줄이 5번 선택지를 덮는다.
+      // 저장된 선택이 없으면 접힌 채로 시작하고, 펼치기는 사용자가 고른다.
+      if (saved === null && solveScreen && window.innerWidth < 1024) {
+        return 'fold';
+      }
+      return saved === 'fold' ? 'fold' : 'open';
     } catch {
       return 'open';
     }
   });
+  const railTouched = useRef(false);
   const panels = [
     {
       id: 'concept-note',
@@ -151,6 +156,8 @@ export const EditShell = ({
   }, [dock]);
 
   useEffect(() => {
+    // 사용자가 접거나 폈을 때만 저장한다(폭에 따른 처음 값이 데스크톱 선택으로 남지 않게).
+    if (!railTouched.current) return;
     try {
       localStorage.setItem(RAIL_STORAGE_KEY, railFold);
     } catch {
@@ -416,7 +423,10 @@ export const EditShell = ({
                 )
               }
               fold={railFold}
-              onFoldChange={setRailFold}
+              onFoldChange={(next) => {
+                railTouched.current = true;
+                setRailFold(next);
+              }}
               mobileOverlay={solveScreen}
             />
           )}

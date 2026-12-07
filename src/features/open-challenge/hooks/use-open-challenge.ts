@@ -32,6 +32,14 @@ const retryUnlessNotFound = (failureCount: number, error: unknown) => {
   return failureCount < 3;
 };
 
+/** 문제 상세(D10-02): 4xx 는 다시 불러도 같으니 바로 오류를 보이고, 5xx·끊김은 한 번만 짧게 다시 한다. */
+const retryDetail = (failureCount: number, error: unknown) => {
+  if (axios.isAxiosError(error) && (error.response?.status ?? 0) < 500) {
+    if (error.response) return false;
+  }
+  return failureCount < 1;
+};
+
 const ERROR_REDIRECT_DELAY_MS = 1500;
 
 // 정답 제출 반영(포인트/레벨/약점트리)은 백엔드 AFTER_COMMIT 이벤트 핸들러가
@@ -64,7 +72,8 @@ export const useOpenChallengeDetailQuery = (
     queryKey: openChallengeKeys.detail(id),
     queryFn: () => repository.getDetail(id),
     enabled: (options?.enabled ?? true) && id.length > 0,
-    retry: retryUnlessNotFound,
+    retry: retryDetail,
+    retryDelay: 800,
   });
 
 export const useCoachOpeningQuery = (

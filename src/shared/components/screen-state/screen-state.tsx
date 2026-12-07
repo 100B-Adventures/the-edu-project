@@ -22,7 +22,13 @@ type ScreenStateProps = {
   /** 로딩 뼈대. 없으면 블록 셋. */
   skeleton?: ReactNode;
   empty?: { title: string; description?: string; action?: ReactNode };
-  error?: { title?: string; description?: string; onRetry?: () => void };
+  error?: {
+    title?: string;
+    description?: string;
+    /** 다시 불러오기 버튼 글자. 기본은 "다시 시도". */
+    retryLabel?: string;
+    onRetry?: () => void;
+  };
   forbidden?: { title?: string; description?: string; action?: ReactNode };
 };
 
@@ -116,7 +122,7 @@ export const ScreenState = ({
               size="compact"
               onClick={error.onRetry}
             >
-              다시 시도
+              {error?.retryLabel ?? '다시 시도'}
             </Button>
           )
         }

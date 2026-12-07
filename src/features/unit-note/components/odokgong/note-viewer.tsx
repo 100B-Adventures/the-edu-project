@@ -340,7 +340,7 @@ const pageStep =
 /**
  * 노트 보기(시안 v3.25.2 note-view, 설계 수치 = design-spec §1).
  * 모든 폭에서 1단: 가운데 노트 종이가 주인공이고, 오른쪽 떠 있는 동그라미 둘(자료·이어진 개념)이 창을 열고,
- * 아래 떠 있는 막대가 '이 개념으로 풀기'·'핀 N개 고치기'를 맡는다. 여러 쪽은 한 쪽씩 보고 ‹ › 나 좌우 화살표로 넘긴다.
+ * 아래 떠 있는 막대가 '핀 N개 고치기' 등을 맡는다. 여러 쪽은 한 쪽씩 보고 ‹ › 나 좌우 화살표로 넘긴다.
  */
 const NoteStage = ({
   nodeId,
@@ -586,7 +586,7 @@ export const NoteViewer = ({
                   ? 'empty'
                   : 'ready'
         }
-        error={{ onRetry: () => query.refetch() }}
+        error={{ retryLabel: '다시 불러오기', onRetry: () => query.refetch() }}
         empty={{ title: '아직 올린 노트가 없어요' }}
         forbidden={{ title: '같은 방의 학생 노트만 볼 수 있어요' }}
       >

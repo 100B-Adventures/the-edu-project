@@ -18,11 +18,8 @@ type FocusTab = 'memo' | 'quote';
 
 type Saved = { text: string; on: boolean; tab: FocusTab };
 
-const QUOTES = [
-  '틀린 문제는 오늘의 가장 정확한 선생님이에요.',
-  '어제 막힌 한 줄을 오늘 한 번 더 풀면 내 것이 돼요.',
-  '개념은 그림 먼저, 공식은 그다음이에요.',
-] as const;
+/** 시안 v3.1.9 today.html 의 명언 문구(D-157: 시안끼리 다르면 3.1.9). */
+const QUOTES = ['설명할 수 있을 때 비로소 내 것이 된다.'] as const;
 
 const read = (): Saved => {
   try {

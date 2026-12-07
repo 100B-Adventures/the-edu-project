@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { toast } from 'react-toastify';
 
 import Link from 'next/link';
 
@@ -54,7 +55,7 @@ export const NoteActionBar = ({
     <div
       data-testid="note-action-bar"
       className={cn(
-        'border-line-line1 rounded-card shadow-popover gap-inline-gap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex border bg-white p-1.5',
+        'border-line-line1 rounded-card shadow-popover gap-inline-gap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-wrap border bg-white p-1.5',
         'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-3 justify-center',
         hidden && 'max-shell:hidden'
       )}
@@ -91,6 +92,14 @@ export const NoteActionBar = ({
         className="shell:px-3 h-11 shrink-0 px-2 whitespace-nowrap"
       >
         {pinsHidden ? '핀 표시 켜기' : '핀 표시 끄기'}
+      </Button>
+      {/* 시안 v3.1.9 note-view `.acts [data-save]`(D-157). 쓴 노트는 쓰는 화면에서 자동 저장되니 여기서는 저장돼 있음을 알린다. */}
+      <Button
+        data-testid="note-save"
+        onClick={() => toast.success('노트를 저장했어요')}
+        className="shell:px-3 h-11 shrink-0 px-2 whitespace-nowrap"
+      >
+        저장
       </Button>
       {openCount > 0 && (
         <Button

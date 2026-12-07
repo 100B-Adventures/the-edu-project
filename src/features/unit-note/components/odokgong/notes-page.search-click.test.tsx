@@ -84,14 +84,6 @@ describe('NotesPage 클릭 대상(D-c)', () => {
     expect(screen.getByTestId('notes-below')).toHaveFocus();
   });
 
-  it('T-NOTE-CLICK-3 헤더 개념노트 쓰기는 고른 단원이 없어도 펼친 단원에 쓰기 신호를 올린다', async () => {
-    const user = userEvent.setup();
-    Element.prototype.scrollIntoView = vi.fn();
-    renderPage();
-    await user.click(screen.getByRole('button', { name: '개념노트 쓰기' }));
-    expect(screen.getByTestId('below-stub').textContent).toMatch(/:1$/);
-  });
-
   it('T-NOTE-CLICK-4 새 단원 → 대단원 고르기 시트에서 단원을 고르면 그 단원 폴더가 생기고 노트가 열린다', async () => {
     const user = userEvent.setup();
     Element.prototype.scrollIntoView = vi.fn();
@@ -126,19 +118,6 @@ describe('NotesPage 클릭 대상(D-c)', () => {
     expect(screen.queryByRole('button', { name: /노트 열기$/ })).toBeNull();
   });
 
-  it('T-NOTE-CLICK-7 헤더 개념노트 쓰기는 쪽이 있는 단원이면 그 단원의 쓰기 화면(note.write)으로 이동한다', async () => {
-    const user = userEvent.setup();
-    Element.prototype.scrollIntoView = vi.fn();
-    state.cover = { pageId: 91 };
-    state.push.mockClear();
-    renderPage();
-    await user.click(screen.getByRole('button', { name: '개념노트 쓰기' }));
-    expect(state.push).toHaveBeenCalledWith(
-      '/dashboard/student/unit-notes/1/write?pageId=91'
-    );
-    state.cover = null;
-  });
-
   it('T-NOTE-R4-1 과목 칩에 전체가 없고 노트가 있는 첫 과목이 열려 그 과목에서 쓴 단원만 폴더로 보인다(시안 notes.html:159-164)', () => {
     renderPage();
     const tabs = within(screen.getByRole('tablist', { name: '과목' }));
@@ -155,9 +134,9 @@ describe('NotesPage 클릭 대상(D-c)', () => {
   it('T-NOTE-R4-2 머리 쓰기·올리기는 글자 없는 원형 아이콘 버튼이고 새 단원 점선 칸은 폴더 줄 끝에 있다(시안 notes.html:153·164)', async () => {
     const user = userEvent.setup();
     renderPage();
-    const write = screen.getByRole('button', { name: '개념노트 쓰기' });
+    // D-157: 머리의 "개념노트 쓰기" 아이콘은 회장 요청 원문에 없는 추가라 뺐다. 올리기만 남는다.
+    expect(screen.queryByRole('button', { name: '개념노트 쓰기' })).toBeNull();
     const upload = screen.getByTestId('notes-head-solve-upload');
-    expect(write).toHaveTextContent('');
     expect(upload).toHaveTextContent('');
     const list = within(screen.getByTestId('notes-results')).getByRole('list');
     const tile = within(list).getByTestId('notes-new-unit');

@@ -2,14 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { useRouter } from 'next/navigation';
-
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
 import { useOnline } from '@/shared/components/screen-state/use-online';
 import { Button } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
-import { PRIVATE } from '@/shared/constants';
 import { BookOpen, Plus, Upload } from 'lucide-react';
 
 import { GrandUnitPickerDialog } from './grand-unit-picker-dialog';
@@ -27,7 +24,6 @@ import { UnitNotesBelow } from './unit-notes-below';
  * 안 쓴 단원은 폴더로 늘어놓지 않고 끝의 점선 '새 단원' 칸에서 고른다(질책하지 않는다, AC-53i).
  */
 export const NotesPage = () => {
-  const router = useRouter();
   const online = useOnline();
   const libraryQuery = useUnitNoteLibraryQuery();
   const [pickedSubject, setPickedSubject] = useState<string | null>(null);
@@ -77,12 +73,6 @@ export const NotesPage = () => {
     belowRef.current?.focus({ preventScroll: true });
   }, [selectedNodeId]);
 
-  // 헤더 '개념노트 쓰기': 시안 notes.html:153 → note.write. 쓰기 화면은 기존 쪽(pageId)이 있어야 열리므로
-  // 펼친 단원(없으면 쪽이 있는 첫 단원)의 쪽으로 이동하고, 쪽이 하나도 없으면 아래 첫 쪽 편집기로 간다.
-  const writeTarget =
-    folders.find(
-      (leaf) => leaf.nodeId === activeNodeId && leaf.coverPage !== null
-    ) ?? folders.find((leaf) => leaf.coverPage !== null);
   const hasAnyNote = nodes.some((node) => node.pageCount > 0);
   const hasMoreUnits = inSubject.length > folders.length;
 
@@ -100,36 +90,6 @@ export const NotesPage = () => {
     >
       <div className="flex items-center gap-2.5">
         <PageTitle className="flex-1">내 노트</PageTitle>
-        <Button
-          type="button"
-          variant="outlined"
-          size="icon"
-          aria-label="개념노트 쓰기"
-          title="개념노트 쓰기"
-          className="shrink-0 rounded-full"
-          onClick={() => {
-            if (writeTarget?.coverPage) {
-              router.push(
-                PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
-                  writeTarget.nodeId,
-                  writeTarget.coverPage.pageId
-                )
-              );
-              return;
-            }
-            if (activeNodeId === null) {
-              setPickerOpen(true);
-              return;
-            }
-            setSelectedNodeId(activeNodeId);
-            setWriteSignal((n) => n + 1);
-          }}
-        >
-          <Plus
-            size={20}
-            aria-hidden="true"
-          />
-        </Button>
         <Button
           type="button"
           variant="outlined"

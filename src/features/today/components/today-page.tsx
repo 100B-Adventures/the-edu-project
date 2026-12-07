@@ -26,6 +26,7 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { StatChip } from '@/shared/components/ui/stat-chip';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
+import axios from 'axios';
 
 import {
   buildTodayTasks,
@@ -110,11 +111,17 @@ export const TodayPage = () => {
     );
   };
 
-  const status = todosQuery.isError
-    ? 'error'
-    : todosQuery.isPending
-      ? 'loading'
-      : 'ready';
+  // 시안 E-C3: 403 은 역할·트랙 안내로, 남의 것은 404 처럼 존재를 숨긴다.
+  const forbidden =
+    axios.isAxiosError(todosQuery.error) &&
+    todosQuery.error.response?.status === 403;
+  const status = forbidden
+    ? 'forbidden'
+    : todosQuery.isError
+      ? 'error'
+      : todosQuery.isPending
+        ? 'loading'
+        : 'ready';
   const serverCounts = serverTasksQuery.data?.counts;
   const total = serverCounts?.total ?? todosQuery.data?.totalCount ?? 0;
   const done = serverCounts?.done ?? todosQuery.data?.doneCount ?? 0;
@@ -186,6 +193,10 @@ export const TodayPage = () => {
           <>
             <ScreenState
               status={status}
+              forbidden={{
+                description:
+                  '58일 프로그램 학생 화면이에요. 남의 노트·주문은 있는지도 알려 주지 않아요.',
+              }}
               error={{ onRetry: () => todosQuery.refetch() }}
             >
               {tasks.length > 0 ? (

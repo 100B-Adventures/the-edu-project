@@ -3,7 +3,7 @@ import { useSearchParams } from 'next/navigation';
 import mockRouter from 'next-router-mock';
 
 import { renderWithProviders } from '@/tests/utils';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -285,6 +285,28 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
     expect(
       screen.getByRole('button', { name: '문제 목록으로 가기' })
     ).toBeInTheDocument();
+  });
+
+  test('T-EDG-SLV-2 문제 API 가 500 이면 스켈레톤이 아니라 오류 문구와 "다시 시도" 를 보여준다(D10-02)', () => {
+    const refetch = vi.fn();
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: { isAxiosError: true, response: { status: 500 } },
+      refetch,
+    } as never);
+
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4006"
+        isLoggedIn
+      />
+    );
+
+    expect(screen.getByText('문제를 불러오지 못했어요.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   test('정상 문제는 기존처럼 선택지와 제출 버튼을 보여준다', () => {
