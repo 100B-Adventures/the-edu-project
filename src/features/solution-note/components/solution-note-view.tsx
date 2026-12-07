@@ -202,7 +202,7 @@ const ExplanationPane = ({ solutionNoteId }: { solutionNoteId: number }) => {
         <h2 className="font-headline2-heading text-text-main">해설</h2>
         {explanationQuery.data && explanationQuery.data.cost.points > 0 && (
           <span className="font-caption-heading text-orange-10 bg-orange-1 rounded-pill px-3 py-1">
-            {explanationQuery.data.cost.points} P
+            {explanationQuery.data.cost.points} 포인트
           </span>
         )}
       </header>

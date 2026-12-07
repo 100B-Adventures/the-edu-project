@@ -295,7 +295,7 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     const balanceCard = screen.getByLabelText('포인트 잔액');
     expect(balanceCard).toHaveTextContent('120');
     expect(balanceCard).toContainElement(screen.getByTestId('level-badge'));
-    expect(screen.getByText('30P')).toBeVisible();
+    expect(screen.getByText('30 포인트')).toBeVisible();
     expect(screen.getByText('해설 1회 열람')).toBeVisible();
     expect(screen.getByText('혼자 다시 풀어 정답')).toBeVisible();
     expect(screen.getByText('오답을 스스로 고치면 적립')).toBeVisible();

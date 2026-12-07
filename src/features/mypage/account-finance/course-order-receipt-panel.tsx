@@ -39,6 +39,9 @@ const refundInquiryPayload = (
   mediaIds: [],
 });
 
+/** 마이페이지는 가장 최근 주문 하나만 펴 두고 나머지는 "더 보기" 로 접는다(시안 day.me 결제·영수증 한 줄). */
+const VISIBLE_RECEIPTS = 1;
+
 /** 주문 상태를 영문 코드로 보이지 않게 한국어로(DD-21). */
 const orderStatusLabel: Record<string, string> = {
   PENDING: '결제 대기',
@@ -55,6 +58,7 @@ export const CourseOrderReceiptPanel = () => {
   const [confirmationReceipt, setConfirmationReceipt] =
     useState<CourseOrderReceipt | null>(null);
   const [inquiryError, setInquiryError] = useState('');
+  const [showAllReceipts, setShowAllReceipts] = useState(false);
 
   const submitInquiry = (receipt: CourseOrderReceipt) => {
     const targetTeacherId = receipt.refundInquiry.targetTeacherId;
@@ -135,7 +139,10 @@ export const CourseOrderReceiptPanel = () => {
       data-testid="course-order-receipt-panel"
     >
       <h2 className="text-gray-12 text-sm font-bold">결제·영수증</h2>
-      {receipts.data.map((receipt) => (
+      {(showAllReceipts
+        ? receipts.data
+        : receipts.data.slice(0, VISIBLE_RECEIPTS)
+      ).map((receipt) => (
         <article
           key={receipt.orderId}
           className="border-gray-3 rounded-card gap-content-gap p-card-pad flex flex-col border"
@@ -205,6 +212,17 @@ export const CourseOrderReceiptPanel = () => {
           )}
         </article>
       ))}
+
+      {!showAllReceipts && receipts.data.length > VISIBLE_RECEIPTS && (
+        <Button
+          variant="outlined"
+          size="small"
+          data-testid="receipt-show-all"
+          onClick={() => setShowAllReceipts(true)}
+        >
+          이전 주문 {receipts.data.length - VISIBLE_RECEIPTS}건 더 보기
+        </Button>
+      )}
 
       <ConfirmDialog
         open={confirmationReceipt !== null}

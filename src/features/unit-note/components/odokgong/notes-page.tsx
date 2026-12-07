@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
+import { useOnline } from '@/shared/components/screen-state/use-online';
 import { Button } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
@@ -27,6 +28,7 @@ import { UnitNotesBelow } from './unit-notes-below';
  */
 export const NotesPage = () => {
   const router = useRouter();
+  const online = useOnline();
   const libraryQuery = useUnitNoteLibraryQuery();
   const [pickedSubject, setPickedSubject] = useState<string | null>(null);
   const belowRef = useRef<HTMLDivElement>(null);
@@ -135,6 +137,7 @@ export const NotesPage = () => {
           aria-label="새 문제 풀기"
           title="새 문제 풀기"
           className="shrink-0 rounded-full"
+          disabled={!online}
           onClick={() => setImportOpen(true)}
           data-testid="notes-head-solve-upload"
         >
@@ -144,6 +147,15 @@ export const NotesPage = () => {
           />
         </Button>
       </div>
+      {!online && (
+        <p
+          role="status"
+          data-testid="notes-offline-reason"
+          className="font-body2-normal text-gray-9"
+        >
+          연결되면 문제 가져오기와 풀이 올리기를 쓸 수 있어요
+        </p>
+      )}
       <ScreenState
         status={
           libraryQuery.isError

@@ -202,7 +202,7 @@ describe('MVP-G 공통 앱 헤더', () => {
     expect(screen.getByText('0개')).toBeVisible();
     expect(screen.getByText('0일')).toBeVisible();
     expect(screen.getByText('Lv.0')).toBeVisible();
-    expect(screen.getByText('0P').closest('span')).toHaveClass('hidden');
+    expect(screen.getByText('0 포인트').closest('span')).toHaveClass('hidden');
   });
 
   it('선생님 지표 데이터가 없으면 0건을 표시한다', () => {

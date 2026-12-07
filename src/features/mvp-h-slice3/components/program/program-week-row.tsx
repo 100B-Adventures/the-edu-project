@@ -21,7 +21,13 @@ const NODE_CLASS: Record<ProgramNodeState, string> = {
   future: 'size-11 border-gray-5 bg-white text-gray-9',
 };
 
-/** 노트 카드: 사진이 있으면 4:3 사진, 없을 때만 그 주 날 제목 둘의 글자 카드(FDD G-1). */
+/** 서버가 단원 이름 대신 "3일차" 같은 날짜 이름만 주면 주차 제목으로 쓰지 않는다(없는 값을 지어내지 않는다). */
+const weekTitleOf = (days: ProgramDay[]) => {
+  const title = days[0]?.title?.trim() ?? '';
+  return /^\d+\s*일차$/.test(title) ? '' : title;
+};
+
+/** 노트 카드: 사진이 있으면 사진, 없으면 사진 자리만 비워 둔다(시안 .card-n, 글자 카드로 채우지 않는다). */
 const WeekNoteCard = ({ days }: { days: ProgramDay[] }) => {
   const photo = [...days].reverse().find((day) => day.notePhoto)?.notePhoto;
   return (
@@ -37,11 +43,8 @@ const WeekNoteCard = ({ days }: { days: ProgramDay[] }) => {
           className="size-full object-cover object-top"
         />
       ) : (
-        <p className="font-caption-heading text-gray-9 p-card-pad">
-          {days
-            .slice(0, 2)
-            .map((day) => day.title)
-            .join(' · ')}
+        <p className="font-caption-normal text-gray-8 p-card-pad">
+          이번 주 노트 사진이 아직 없어요
         </p>
       )}
     </div>
@@ -76,7 +79,9 @@ export const ProgramWeekRow = ({
         className="min-w-0 self-end"
       >
         <p className="font-headline2-heading text-text-main">{week}주차</p>
-        <p className="font-body2-heading text-gray-9">{days[0]?.title}</p>
+        {weekTitleOf(days) && (
+          <p className="font-body2-heading text-gray-9">{weekTitleOf(days)}</p>
+        )}
         {isNow && (
           <span className="bg-orange-1 text-orange-10 font-caption-heading rounded-pill mt-content-gap inline-block px-2">
             지금 여기

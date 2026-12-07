@@ -158,6 +158,25 @@ export const EditShell = ({
     }
   }, [railFold]);
 
+  // D9-03: 풀이 화면 아래 도구 줄(손가락 폭에서는 줄이 꺾여 124px 까지 커진다)이 본문 끝을 가리지 않게,
+  // 줄 높이를 body 변수로 알려 mvp-h-shell.css 가 본문 아래 여유를 그만큼 둔다.
+  useEffect(() => {
+    if (!solveScreen) return;
+    const bar = document.querySelector<HTMLElement>(
+      '[data-testid="edit-bottom-bar"]'
+    );
+    if (!bar) return;
+    const apply = () =>
+      document.body.style.setProperty('--edit-bar-h', `${bar.offsetHeight}px`);
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      document.body.style.removeProperty('--edit-bar-h');
+    };
+  }, [solveScreen]);
+
   const collapsedIds = dock.collapsed ?? [];
   const enlargedIds = Object.keys(dock.enlarged ?? {});
   /** 시안 67줄 .win.big: 폭 min(760px,70vw)·높이 min(80vh,760px). */
@@ -411,6 +430,7 @@ export const EditShell = ({
           )}
           aria-label="편집 도구"
           data-testid="edit-bottom-bar"
+          data-edit-bar-solve={solveScreen ? '' : undefined}
         >
           {!rail &&
             panels.map((panel, index) => {

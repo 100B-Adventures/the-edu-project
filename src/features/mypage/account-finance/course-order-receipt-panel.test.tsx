@@ -198,4 +198,28 @@ describe('S13 계정 및 결제 주문 영수증', () => {
     expect(screen.getByText(/정책 상태: 앱 결제 상품 아님/)).toBeVisible();
     expect(screen.queryByRole('listitem')).toBeNull();
   });
+
+  it('T-AF-8 주문이 여럿이면 가장 최근 하나만 펴 두고 나머지는 "더 보기" 로 접는다(시안 day.me 결제·영수증)', () => {
+    mocks.useReceipts.mockReturnValue({
+      data: [
+        receipt({ orderId: 41, courseTitle: '58일 오독공 프로그램' }),
+        receipt({ orderId: 40, courseTitle: '오독공 전자책' }),
+        receipt({ orderId: 39, courseTitle: '레벨 테스트' }),
+      ],
+      isLoading: false,
+      isError: false,
+      refetch: mocks.refetch,
+    });
+
+    render(<CourseOrderReceiptPanel />);
+
+    expect(screen.getByText('58일 오독공 프로그램')).toBeVisible();
+    expect(screen.queryByText('오독공 전자책')).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: '이전 주문 2건 더 보기' })
+    );
+    expect(screen.getByText('오독공 전자책')).toBeVisible();
+    expect(screen.getByText('레벨 테스트')).toBeVisible();
+    expect(screen.queryByTestId('receipt-show-all')).toBeNull();
+  });
 });

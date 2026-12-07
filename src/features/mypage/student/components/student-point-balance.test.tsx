@@ -27,7 +27,7 @@ describe('S13 마이페이지 포인트 잔액', () => {
 
     render(<StudentPointBalance />);
 
-    expect(screen.getByText('1,234P')).toBeVisible();
+    expect(screen.getByText('1,234 포인트')).toBeVisible();
   });
 
   it('잔액 0을 정상 값으로 표시한다', () => {
@@ -40,7 +40,7 @@ describe('S13 마이페이지 포인트 잔액', () => {
 
     render(<StudentPointBalance />);
 
-    expect(screen.getByText('0P')).toBeVisible();
+    expect(screen.getByText('0 포인트')).toBeVisible();
     expect(screen.queryByText('포인트 잔액을 불러오지 못했어요.')).toBeNull();
   });
 
@@ -54,7 +54,7 @@ describe('S13 마이페이지 포인트 잔액', () => {
 
     render(<StudentPointBalance />);
 
-    expect(screen.queryByText('0P')).toBeNull();
+    expect(screen.queryByText('0 포인트')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '포인트 다시 불러오기' }));
     expect(mocks.refetch).toHaveBeenCalledTimes(1);
   });

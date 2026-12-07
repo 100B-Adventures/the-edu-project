@@ -105,7 +105,7 @@ export const ScreenState = ({
     return (
       <EmptyState
         role="alert"
-        title={error?.title ?? '불러오지 못했어요'}
+        title={error?.title ?? '불러오지 못했어요 · 다시'}
         description="잠시 뒤에 다시 시도해 주세요."
         action={
           error?.onRetry && (

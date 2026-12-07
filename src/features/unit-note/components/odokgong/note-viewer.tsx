@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { Maximize2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -21,6 +20,7 @@ import { Input } from '@/shared/components/ui/input';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
+import { Maximize2 } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
 import {
@@ -211,10 +211,36 @@ const NotePageImage = ({
 }: {
   page: ViewPage;
   onZoom?: () => void;
-}) =>
-  page.viewUrl ? (
+}) => {
+  // 쪽 이미지 한 장이 실패하면 그 쪽만 "다시 불러오기"를 준다(시안 E-NVW-2). 나머지 쪽·핀·패널은 그대로다.
+  const [failedAt, setFailedAt] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  if (page.viewUrl && failedAt === `${page.viewUrl}#${attempt}`) {
+    return (
+      <div
+        role="status"
+        data-testid="note-page-image-failed"
+        className="rounded-card border-line-line1 bg-gray-1 p-card-pad gap-inline-gap flex flex-col items-center border text-center"
+      >
+        <p className="font-body2-normal text-text-sub1">
+          {page.position}쪽 사진을 불러오지 못했어요
+        </p>
+        <Button
+          type="button"
+          variant="outlined"
+          size="compact"
+          onClick={() => setAttempt((count) => count + 1)}
+        >
+          다시 불러오기
+        </Button>
+      </div>
+    );
+  }
+  return page.viewUrl ? (
     <>
       <Image
+        key={attempt}
+        onError={() => setFailedAt(`${page.viewUrl}#${attempt}`)}
         src={page.viewUrl}
         alt={`${page.position}쪽`}
         width={1200}
@@ -257,6 +283,7 @@ const NotePageImage = ({
       )}
     </>
   ) : null;
+};
 
 /** 머리 칩 '선생님 핀 N · AI 핀 N'. AI 칸은 그 쪽 AI 코멘트 개수이고 0 이면 숨는다(AI 핀을 note_pin 에 만들지 않는다). */
 const PinHead = ({

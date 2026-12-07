@@ -446,7 +446,7 @@ export const AiCoachPanel = ({
   const solutionCostQuery = useSolutionViewCostQuery({ enabled: isLoggedIn });
   const isSolutionFree = solutionCostQuery.data?.free ?? false;
   const solutionCostP = solutionCostQuery.data?.cost ?? SOLUTION_COST;
-  const solutionCostLabel = isSolutionFree ? '무료' : `−${solutionCostP}P`;
+  const solutionCostLabel = isSolutionFree ? '무료' : `−${solutionCostP} 포인트`;
 
   useEffect(() => {
     if (myPreferenceQuery.data && !settings) {
@@ -1042,7 +1042,7 @@ export const AiCoachPanel = ({
                 <>
                   해설을 보면{' '}
                   <span className="text-orange-7 font-semibold tabular-nums">
-                    −{solutionCostP}P
+                    −{solutionCostP} 포인트
                   </span>{' '}
                   차감되고, 이 문제는 약점 지도에 채워지지 않아요. 그래도
                   볼까요?

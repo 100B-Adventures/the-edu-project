@@ -73,7 +73,7 @@ export const LevelBar = ({ overview }: { overview: ReviewOverview }) => {
         </div>
       </div>
       <span className="border-orange-9 text-orange-10 font-headline2-heading rounded-card min-h-control-sm ml-auto flex items-center border-2 px-4">
-        {(wallet.data?.balance ?? 0).toLocaleString('ko-KR')} P
+        {(wallet.data?.balance ?? 0).toLocaleString('ko-KR')} 포인트
       </span>
     </section>
   );
@@ -284,6 +284,16 @@ export const SituationPanel = ({
   </section>
 );
 
+/** 복습 횟수(1~5회) 칸 색. 시안 .u0~.u4 는 연한 주황에서 진한 주황으로 간다. */
+const REVIEW_STEP_CLASS = [
+  'bg-orange-3 text-text-main',
+  'bg-orange-5 text-text-main',
+  'bg-orange-7 text-gray-white',
+  'bg-orange-9 text-gray-white',
+  'bg-orange-10 text-gray-white',
+] as const;
+
+/** 단원별(시안 review.html drawUnit): 단원 이름 · 복습 횟수별 쌓은 막대 · 문제 수. */
 export const UnitPanel = ({
   units,
   filter,
@@ -295,8 +305,25 @@ export const UnitPanel = ({
 }) => (
   <section
     aria-label="단원별"
-    className="grid gap-3 lg:grid-cols-3"
+    className="gap-inline-gap flex flex-col"
   >
+    <div className="flex items-center justify-between">
+      <h2 className="font-headline2-heading text-text-main">단원별</h2>
+      <span
+        aria-hidden
+        className="font-caption-heading text-text-sub1 flex items-center gap-2"
+      >
+        {REVIEW_STEP_CLASS.map((step, index) => (
+          <span
+            key={step}
+            className="flex items-center gap-1"
+          >
+            <i className={cn('inline-block size-2.5 rounded-sm', step)} />
+            {index + 1}회
+          </span>
+        ))}
+      </span>
+    </div>
     {units.map((unit) => {
       const nodeId = unit.treeNodeId;
       const on = filter.kind === 'unit' && filter.nodeId === nodeId;
@@ -309,18 +336,37 @@ export const UnitPanel = ({
           onClick={() => nodeId !== null && onPick(nodeId)}
           data-testid="review-unit"
           className={cn(
-            SECTION_BUTTON_BASE,
-            'flex items-center justify-between py-3',
-            on
-              ? 'border-orange-9 bg-orange-1 border-2'
-              : 'border-line-line1 bg-white'
+            'min-h-touch-min rounded-card gap-content-gap px-content-gap grid w-full grid-cols-[minmax(0,1fr)_auto] items-center py-2 text-left',
+            'shell:grid-cols-[12.5rem_minmax(0,1fr)_4.5rem]',
+            on ? 'bg-orange-1' : 'bg-white'
           )}
         >
-          <span className="truncate">{unit.name}</span>
-          <span className="text-orange-10">
-            {unit.count}
-            {unit.dueNow > 0 && ` · 지금 ${unit.dueNow}`}
+          <b className="font-body1-heading text-text-main truncate">
+            {unit.name}
+          </b>
+          <span
+            data-testid="review-unit-bar"
+            className="max-shell:order-3 max-shell:col-span-2 flex h-5 min-w-0 overflow-hidden rounded-full"
+          >
+            {unit.byReviewCount.map((value, index) =>
+              value > 0 ? (
+                <i
+                  key={index}
+                  style={{ flex: value }}
+                  className={cn(
+                    'font-caption-heading flex items-center justify-center not-italic',
+                    REVIEW_STEP_CLASS[Math.min(index, 4)]
+                  )}
+                >
+                  {value}
+                </i>
+              ) : null
+            )}
           </span>
+          <small className="font-body2-normal text-text-sub1 text-right">
+            {unit.count}문제
+            {unit.dueNow > 0 && ` · 지금 ${unit.dueNow}`}
+          </small>
         </Button>
       );
     })}

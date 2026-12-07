@@ -257,7 +257,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       />
     );
     expect(screen.getByTestId('solve-points')).toHaveTextContent(
-      '1,200P'
+      '1,200 포인트'
     );
     const toggle = screen.getByTestId('solve-layout-toggle');
     const switcher = screen.getByTestId('edit-view-switch');
@@ -291,7 +291,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
         isLoggedIn
       />
     );
-    expect(screen.getByTestId('solve-points')).toHaveTextContent('– P');
+    expect(screen.getByTestId('solve-points')).toHaveTextContent('– 포인트');
   });
 
   test('전체 화면 버튼은 지원하지 않는 브라우저에서 숨기지 않고 비활성이다', () => {
@@ -321,7 +321,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       />
     );
     const launcher = screen.getByTestId('edit-rail-explanation');
-    expect(launcher).toHaveTextContent('30P');
+    expect(launcher).toHaveTextContent('30 포인트');
     await user.click(launcher);
     expect(screen.getByTestId('docked-explanation')).toBeVisible();
     expect(startAttempt).not.toHaveBeenCalled();

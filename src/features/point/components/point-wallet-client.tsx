@@ -86,7 +86,7 @@ const TransactionRow = ({
         }`}
       >
         {earn ? '+' : '−'}
-        {Math.abs(amount)}P
+        {Math.abs(amount)} 포인트
       </span>
     </li>
   );
@@ -187,7 +187,7 @@ export const PointWalletClient = () => {
                       ? '비용 확인 필요'
                       : solutionIsFree
                         ? '이번 1회 무료'
-                        : `${solutionPrice.toLocaleString('ko-KR')}P`}
+                        : `${solutionPrice.toLocaleString('ko-KR')} 포인트`}
                 </span>
               </div>
               <p className="text-gray-8 font-caption-normal leading-relaxed">

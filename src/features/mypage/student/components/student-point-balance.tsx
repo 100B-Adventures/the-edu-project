@@ -46,7 +46,7 @@ export const StudentPointBalance = () => {
       </span>
       <StatusBadge
         variant="default"
-        label={`${wallet.data.balance.toLocaleString('ko-KR')}P`}
+        label={`${wallet.data.balance.toLocaleString('ko-KR')} 포인트`}
       />
     </div>
   );

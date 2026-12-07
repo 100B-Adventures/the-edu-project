@@ -136,7 +136,7 @@ export const SolutionPanel = ({
             <Dialog.Description className="text-gray-8 text-sm leading-relaxed">
               해설을 보면{' '}
               <span className="text-orange-7 font-semibold tabular-nums">
-                −{SOLUTION_COST}P
+                −{SOLUTION_COST} 포인트
               </span>{' '}
               차감되고, 이 문제는 약점 지도에 채워지지 않아요. 그래도 볼까요?
             </Dialog.Description>
@@ -150,7 +150,7 @@ export const SolutionPanel = ({
             >
               {solutionMutation.isPending
                 ? '해설 불러오는 중...'
-                : `해설 보기 (−${SOLUTION_COST}P)`}
+                : `해설 보기 (−${SOLUTION_COST} 포인트)`}
             </Button>
             <Button
               type="button"

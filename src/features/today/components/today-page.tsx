@@ -21,6 +21,7 @@ import { YearSchedule } from '@/features/schedule/components/year-schedule';
 import { useScheduleQuery } from '@/features/schedule/hooks/use-schedule';
 import { ActionCard } from '@/shared/components/action-card/action-card';
 import { ScreenState } from '@/shared/components/screen-state';
+import { useOnline } from '@/shared/components/screen-state/use-online';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { StatChip } from '@/shared/components/ui/stat-chip';
@@ -59,6 +60,7 @@ export const TodayPage = () => {
   const serverTasksQuery = useTodayTasksQuery();
   const stageChip = useTodaySideQuery().data?.stageChip;
   const updateTodo = useUpdateTodo();
+  const online = useOnline();
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [tab, setTab] = useState<TodayTab>('today');
   const defaultApplied = useRef(false);
@@ -117,14 +119,36 @@ export const TodayPage = () => {
   const total = serverCounts?.total ?? todosQuery.data?.totalCount ?? 0;
   const done = serverCounts?.done ?? todosQuery.data?.doneCount ?? 0;
 
+  const todayActionCard = (
+    <ActionCard
+      eyebrow="오늘 할 일 하나"
+      title={action.title}
+      subtitle={action.subtitle}
+      cta={{
+        label: action.cta.label,
+        href: action.cta.href,
+        disabled: pendingId !== null,
+        onClick:
+          action.cta.todoId === undefined
+            ? undefined
+            : () => {
+                const id = action.cta.todoId as number;
+                setPendingId(id);
+                updateTodo.mutate(
+                  { id, input: { status: 'DONE' } },
+                  { onSettled: () => setPendingId(null) }
+                );
+              },
+      }}
+    />
+  );
+
   return (
     <div
       className={TODAY_LAYOUT}
       data-testid="today-page"
     >
-      <header
-        className="gap-content-gap col-span-full flex flex-wrap items-end justify-between"
-      >
+      <header className="gap-content-gap col-span-full flex flex-wrap items-end justify-between">
         <div className="gap-content-gap flex flex-wrap items-center">
           <PageTitle>내 학습</PageTitle>
           {stageChip && (
@@ -176,27 +200,7 @@ export const TodayPage = () => {
                   onComplete={completeTodo}
                 />
               ) : (
-                <ActionCard
-                  eyebrow="오늘 할 일 하나"
-                  title={action.title}
-                  subtitle={action.subtitle}
-                  cta={{
-                    label: action.cta.label,
-                    href: action.cta.href,
-                    disabled: pendingId !== null,
-                    onClick:
-                      action.cta.todoId === undefined
-                        ? undefined
-                        : () => {
-                            const id = action.cta.todoId as number;
-                            setPendingId(id);
-                            updateTodo.mutate(
-                              { id, input: { status: 'DONE' } },
-                              { onSettled: () => setPendingId(null) }
-                            );
-                          },
-                  }}
-                />
+                todayActionCard
               )}
               {tasks.length === 0 && total > 0 && (
                 <div className="gap-content-gap flex flex-wrap">
@@ -208,12 +212,23 @@ export const TodayPage = () => {
                 </div>
               )}
             </ScreenState>
+            {/* 시안 E-TDY-1: 받은 것·할 일·회고는 칸마다 독립이라 할 일 조회가 실패해도 "오늘 할 일 하나" 카드는 뜬다. */}
+            {status === 'error' && todayActionCard}
           </>
         )}
         {tab === 'week' && <WeekSchedule />}
         {tab === 'year' && <YearSchedule />}
       </div>
       <aside className="gap-block-gap flex min-w-0 flex-col">
+        {!online && (
+          <p
+            role="status"
+            data-testid="today-offline-band"
+            className="rounded-card bg-gray-1 text-gray-9 font-body2-normal p-card-pad"
+          >
+            쓰던 회고는 이 기기에 남아 있어요 · 연결되면 저장돼요
+          </p>
+        )}
         {SHELL_CAPABILITIES.program && <TodayProgramCard />}
         <TodaySideCards
           onChangeGoal={() => setTab('year')}

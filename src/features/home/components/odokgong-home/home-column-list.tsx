@@ -16,7 +16,7 @@ export const formatColumnDate = (iso: string | null | undefined) => {
  * 칼럼 API 를 재사용한다. 0건·오류면 한 줄 안내만 둔다.
  */
 export const HomeColumnList = () => {
-  const { data, isLoading, isError } = useColumnList({
+  const { data, isLoading, isError, refetch } = useColumnList({
     page: 0,
     sort: 'LATEST',
   });
@@ -38,10 +38,22 @@ export const HomeColumnList = () => {
       </div>
       {isLoading ? (
         <p className="font-body2-normal text-gray-9">불러오는 중이에요</p>
-      ) : isError || posts.length === 0 ? (
-        <p className="font-body2-normal text-gray-9">
-          {isError ? '글을 불러오지 못했어요' : '칼럼을 준비하고 있어요'}
+      ) : isError ? (
+        <p
+          role="alert"
+          className="font-body2-normal text-gray-9"
+        >
+          불러오지 못했어요 ·{' '}
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="min-h-touch-min min-w-touch-min text-orange-10 font-body2-heading inline-flex items-center justify-center underline"
+          >
+            다시
+          </button>
         </p>
+      ) : posts.length === 0 ? (
+        <p className="font-body2-normal text-gray-9">칼럼을 준비하고 있어요</p>
       ) : (
         <ul>
           {posts.map((post) => (
