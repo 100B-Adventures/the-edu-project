@@ -1,5 +1,7 @@
 'use client';
 
+import type React from 'react';
+
 import type { CourseProduct } from '@/entities/course';
 import { planTypeLabel } from '@/features/course/lib/format';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
@@ -90,15 +92,32 @@ export const CheckoutProductChoice = ({
 );
 
 /** 할인 코드: 친구 링크로 들어온 코드가 있을 때만. 적용 여부와 금액은 서버가 확정한다. */
-export const CheckoutCodeBox = ({ code }: { code: string }) => (
+export const CheckoutCodeBox = ({
+  code,
+  problem,
+}: {
+  code: string;
+  /** 서버가 코드를 쓸 수 없다고 한 경우의 한 줄(시안 E-CHK-4). 결제는 막지 않는다. */
+  problem?: string;
+}) => (
   <Card data-testid="checkout-code">
     <Card.Title>할인 코드</Card.Title>
     <p className="font-body2-heading text-text-main mt-content-gap border-line-line2 rounded-card p-card-pad border">
       {code}
     </p>
-    <p className="font-caption-normal text-gray-9 mt-content-gap">
-      친구 코드가 입력됐어요. 최종 적용 여부와 금액은 서버에서 확인해요.
-    </p>
+    {problem ? (
+      <p
+        role="alert"
+        data-testid="checkout-code-problem"
+        className="font-caption-heading text-system-warning mt-content-gap"
+      >
+        {problem}
+      </p>
+    ) : (
+      <p className="font-caption-normal text-gray-9 mt-content-gap">
+        친구 코드가 입력됐어요. 최종 적용 여부와 금액은 서버에서 확인해요.
+      </p>
+    )}
   </Card>
 );
 
@@ -141,10 +160,12 @@ export const CheckoutNotice = ({
   tone,
   title,
   description,
+  action,
 }: {
   tone: 'error' | 'wait';
   title: string;
   description: string;
+  action?: React.ReactNode;
 }) => (
   <Card
     data-testid={tone === 'error' ? 'checkout-error' : 'checkout-wait'}
@@ -157,5 +178,6 @@ export const CheckoutNotice = ({
       {title}
     </Card.Title>
     <Card.Description>{description}</Card.Description>
+    {action && <div className="mt-content-gap">{action}</div>}
   </Card>
 );

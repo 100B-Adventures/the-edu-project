@@ -86,7 +86,7 @@ describe('시험 항목 S30 공유 페이지 메타 화면(FDD §8)', () => {
     expect(screen.queryByTestId('share-lesson-date')).toBeNull();
   });
 
-  it('S30-4 열 수 없는 링크는 안내만 보이고 로그인 안내는 없다', async () => {
+  it('S30-4 만료된 링크는 만료 안내만 보이고 로그인 안내는 없다', async () => {
     // 서버가 404 SHARE_NOT_FOUND 봉투를 돌려주는 경우(만료·회수·없는 토큰 모두 같다)
     mocks.publicGet.mockResolvedValue({
       status: 404,
@@ -94,7 +94,7 @@ describe('시험 항목 S30 공유 페이지 메타 화면(FDD §8)', () => {
       data: null,
     });
     renderWithQuery(<ShareMetaView token="BAD" />);
-    expect(await screen.findByText('열 수 없는 링크예요')).toBeInTheDocument();
+    expect(await screen.findByText('이 링크는 만료됐어요')).toBeInTheDocument();
     expect(screen.queryByTestId('share-login-prompt')).toBeNull();
   });
 

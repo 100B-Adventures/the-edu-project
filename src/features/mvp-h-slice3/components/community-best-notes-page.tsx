@@ -10,7 +10,10 @@ import { Input } from '@/shared/components/ui/input';
 import { AlertTriangle, Trophy } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
-import { useSlice3Resource } from '../hooks/use-slice3-resource';
+import {
+  isForbiddenError,
+  useSlice3Resource,
+} from '../hooks/use-slice3-resource';
 import type { BestCandidate } from '../model/types';
 import { BestCandidateGrid } from './best/best-candidate-grid';
 import { type BestKind, BestKindTabs } from './best/best-kind-tabs';
@@ -44,6 +47,7 @@ export const BestNotesPage = () => {
   const [mobileDetail, setMobileDetail] = useState(false);
   const [enrollmentId, setEnrollmentId] = useState('');
   const [enrollmentMessage, setEnrollmentMessage] = useState('');
+  const [pickMessage, setPickMessage] = useState('');
   const all = useMemo(() => resource.data ?? [], [resource.data]);
   const hasKinds = all.some((candidate) => candidate.noteKind);
   const counts = {
@@ -59,8 +63,19 @@ export const BestNotesPage = () => {
       document.getElementById('best-reason')?.focus();
       return;
     }
-    if (selected) await slice3Repository.deleteBest(id, weekOf);
-    else await slice3Repository.pickBest(id, selectedReason ?? '', weekOf);
+    setPickMessage('');
+    try {
+      if (selected) await slice3Repository.deleteBest(id, weekOf);
+      else await slice3Repository.pickBest(id, selectedReason ?? '', weekOf);
+    } catch (caught) {
+      // 시안 E-TBS-2: 방을 같이 쓰지 않는 학생의 노트는 403 으로 막히고, 이유를 한 줄로 알린다.
+      setPickMessage(
+        isForbiddenError(caught)
+          ? '같은 방 학생의 노트만 고를 수 있어요. 담당 학생인지 확인해 주세요.'
+          : '베스트로 고르지 못했어요. 잠시 뒤 다시 눌러 주세요.'
+      );
+      return;
+    }
     await resource.reload();
   };
   const confirmEnrollment = async () => {
@@ -140,13 +155,18 @@ export const BestNotesPage = () => {
       />
     ) : resource.error ? (
       <EmptyState
+        role="alert"
         icon={
           <AlertTriangle
             aria-hidden
             className="size-8"
           />
         }
-        title="후보를 불러오지 못했어요"
+        title={
+          resource.forbidden
+            ? '같은 방 학생의 노트만 볼 수 있어요'
+            : '후보를 불러오지 못했어요'
+        }
         description="선생님 권한과 교무실 연결을 확인한 뒤 다시 불러와 주세요."
         action={
           <div className="gap-content-gap flex flex-wrap justify-center">
@@ -231,6 +251,15 @@ export const BestNotesPage = () => {
         aria-label="후보 노트"
         className="gap-section-gap flex min-w-0 flex-col"
       >
+        {pickMessage && (
+          <p
+            role="alert"
+            data-testid="best-pick-message"
+            className="font-body2-heading text-system-warning"
+          >
+            {pickMessage}
+          </p>
+        )}
         {listState}
         {all.length > 0 && (
           <BestSendBar count={all.filter((c) => c.selected).length} />

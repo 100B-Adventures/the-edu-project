@@ -42,6 +42,7 @@ const NoticeForm = ({
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [pinned, setPinned] = useState(false);
+  const [failed, setFailed] = useState(false);
   const { create } = useNoticeMutations(roomId);
   const ready = title.trim().length > 0 && body.trim().length > 0;
   const idempotencyKey = useRef<string | null>(null);
@@ -55,6 +56,7 @@ const NoticeForm = ({
       onSubmit={(event) => {
         event.preventDefault();
         if (!ready) return;
+        setFailed(false);
         create.mutate(
           {
             input: { title, body, pinned },
@@ -69,8 +71,10 @@ const NoticeForm = ({
               showBottomToast('공지를 올렸어요');
               onDone();
             },
-            onError: () =>
-              showBottomToast('올리지 못했어요. 잠시 뒤에 다시 해 주세요'),
+            onError: () => {
+              setFailed(true);
+              showBottomToast('저장하지 못했어요 · 다시 눌러 주세요');
+            },
           }
         );
       }}
@@ -89,6 +93,15 @@ const NoticeForm = ({
         placeholder="공지 내용"
         aria-label="공지 내용"
       />
+      {failed && (
+        <p
+          role="alert"
+          data-testid="notice-save-failed"
+          className="font-body2-heading text-system-warning"
+        >
+          저장하지 못했어요 · 다시 눌러 주세요. 쓴 내용은 그대로 남아 있어요.
+        </p>
+      )}
       <label className="font-body2-normal text-gray-10 gap-content-gap min-h-touch-min flex items-center">
         <input
           type="checkbox"
@@ -232,7 +245,7 @@ export const NoticeList = ({ roomId, role }: NoticeListProps) => {
           title: '아직 공지가 없어요',
           action: role === 'teacher' && !writing ? openWriter : undefined,
         }}
-        forbidden={{ title: '이 방의 구성원만 볼 수 있어요' }}
+        forbidden={{ title: '이 방의 구성원이 아니에요' }}
       >
         <ul className="gap-block-gap flex flex-col">
           {notices.map((notice) => (

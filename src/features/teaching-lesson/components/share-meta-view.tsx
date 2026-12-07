@@ -65,7 +65,15 @@ export const ShareMetaView = ({ token }: Props) => {
     return <Skeleton.Block className="h-40 w-full" />;
   }
   if (query.isError || !query.data) {
-    return <EmptyState title="열 수 없는 링크예요" />;
+    // 시안 E-LSN-1: 로그인을 요구하지 않고 만료 안내 한 장과 새 링크 요청 한 줄만 둔다.
+    return (
+      <EmptyState
+        role="alert"
+        data-testid="share-expired"
+        title="이 링크는 만료됐어요"
+        description="방 선생님에게 새 링크를 보내 달라고 부탁해 주세요."
+      />
+    );
   }
   const meta = query.data;
   const lessonDate = formatLessonDate(meta.taughtAt);

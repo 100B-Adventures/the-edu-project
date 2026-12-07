@@ -81,3 +81,77 @@ describe('결제 완료(시안 pay-done.html)', () => {
     ).toHaveAttribute('href', '/level');
   });
 });
+
+describe('결제 완료 장애 문구(시안 E-PDN-1·2, D7-10)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.query = 'paymentKey=k&orderId=o&amount=280000';
+  });
+
+  test('T-EDG-PDN-1 승인 확인 중에는 "처리 중이에요" 를 보인다', async () => {
+    mocks.confirmOrder.mockReturnValue(new Promise(() => {}));
+    render(<PayDonePage />);
+    expect(await screen.findByTestId('slice3-status')).toHaveTextContent(
+      '처리 중이에요'
+    );
+  });
+
+  test('T-EDG-PDN-1b 등록 확인이 10초 넘게 늦으면 "확인되면 알려 드려요" 와 내 학습으로 버튼을 보인다', async () => {
+    // 재조회 간격(2초 x 4)을 기다리지 않도록 window.setTimeout 을 바로 실행으로 바꾼다.
+    const realSetTimeout = window.setTimeout.bind(window);
+    const timer = vi
+      .spyOn(window, 'setTimeout')
+      .mockImplementation(((handler: TimerHandler, delay?: number) => {
+        if (delay === 2000 && typeof handler === 'function') {
+          handler();
+          return 0;
+        }
+        return realSetTimeout(handler, delay);
+      }) as typeof window.setTimeout);
+    try {
+      mocks.confirmOrder.mockResolvedValue({});
+      mocks.program.mockRejectedValue(new Error('아직 없음'));
+      render(<PayDonePage />);
+      expect(await screen.findByText('확인되면 알려 드려요')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '내 학습으로' })).toHaveAttribute(
+        'href',
+        '/dashboard/student'
+      );
+      expect(mocks.program).toHaveBeenCalledTimes(5);
+    } finally {
+      timer.mockRestore();
+    }
+  });
+
+  test('T-EDG-PDN-2 남의 주문(확인 API 404)은 "찾을 수 없어요" 한 장과 내 학습으로 버튼만 보인다', async () => {
+    mocks.confirmOrder.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 404 },
+    });
+    render(<PayDonePage />);
+    expect(
+      await screen.findByRole('heading', { name: '찾을 수 없어요' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '내 학습으로' })).toBeInTheDocument();
+  });
+
+  test('T-EDG-PDN-2b 결제 정보가 하나도 없는 주소도 "찾을 수 없어요", 확인 API 는 부르지 않는다', async () => {
+    mocks.query = '';
+    render(<PayDonePage />);
+    expect(
+      await screen.findByRole('heading', { name: '찾을 수 없어요' })
+    ).toBeInTheDocument();
+    expect(mocks.confirmOrder).not.toHaveBeenCalled();
+  });
+
+  test('T-EDG-PDN-3 서버 5xx 는 찾을 수 없다고 하지 않고 확인이 끝나지 않았다고 말한다', async () => {
+    mocks.confirmOrder.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 500 },
+    });
+    render(<PayDonePage />);
+    expect(
+      await screen.findByRole('heading', { name: '결제 확인이 끝나지 않았어요' })
+    ).toBeInTheDocument();
+  });
+});

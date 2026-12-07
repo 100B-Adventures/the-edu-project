@@ -209,9 +209,7 @@ export const LevelTestPage = () => {
           resultReport ? 'AI 평가 결과 · 오독공 58일' : '레벨 테스트 결과'
         }
         title={
-          waiting
-            ? '선생님이 답안을 직접 확인하고 있어요'
-            : '진단 결과가 준비됐어요'
+          waiting ? '선생님이 직접 보고 알려 드려요' : '진단 결과가 준비됐어요'
         }
         description={resultReport?.styleComment ?? flow.result.disclaimer}
         heading={

@@ -12,6 +12,8 @@ export type CheckoutSummaryProps = {
   disabled: boolean;
   digital: boolean;
   agreed: boolean;
+  /** 결제가 끝나지 않고 돌아왔으면 버튼 문구를 "다시 결제"로 바꾼다(시안 E-CHK-1). */
+  retry?: boolean;
   onAgreeChange: (value: boolean) => void;
   onSubmit: () => void;
 };
@@ -25,11 +27,16 @@ export const CheckoutSummary = ({
   disabled,
   digital,
   agreed,
+  retry = false,
   onAgreeChange,
   onSubmit,
 }: CheckoutSummaryProps) => {
   const total = Math.max(amount - discount, 0);
-  const buttonLabel = busy ? '확인 중이에요' : `${won(total)} 결제하기`;
+  const buttonLabel = busy
+    ? '확인 중이에요'
+    : retry
+      ? `${won(total)} 다시 결제`
+      : `${won(total)} 결제하기`;
   return (
     <aside
       aria-label="주문 요약"

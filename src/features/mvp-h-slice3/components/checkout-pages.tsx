@@ -7,6 +7,7 @@ import Script from 'next/script';
 
 import { repository as courseRepository } from '@/entities/course';
 import type { CourseOrderCreateResult, CourseProduct } from '@/entities/course';
+import { useOnline } from '@/shared/components/screen-state';
 import { isAxiosError } from 'axios';
 
 import {
@@ -41,8 +42,34 @@ declare global {
   }
 }
 
+/** 토스가 failUrl 로 돌려주는 code 를 한 줄로 푼다(시안 E-CHK-1: 사유는 코드별 한 줄). */
+export const payFailReason = (code: string | null) => {
+  if (!code) return '';
+  if (code === 'PAY_PROCESS_CANCELED' || code === 'USER_CANCEL')
+    return '결제를 취소했어요. 결제된 금액은 없어요.';
+  if (code === 'PAY_PROCESS_ABORTED')
+    return '결제가 중간에 멈췄어요. 결제된 금액은 없어요.';
+  if (code.startsWith('REJECT_') || code === 'INVALID_CARD_COMPANY')
+    return '카드사에서 승인하지 않았어요. 다른 카드로 다시 시도해 보세요.';
+  return '결제가 끝나지 않았어요. 결제된 금액은 없어요.';
+};
+
+/** 친구 코드를 서버가 쓸 수 없다고 한 응답인지(만료·없는 코드). */
+const isCodeProblem = (error: unknown) => {
+  if (!isAxiosError(error)) return false;
+  const status = error.response?.status;
+  const code = String(error.response?.data?.code ?? '');
+  return (
+    (status === 400 || status === 404 || status === 409 || status === 410) &&
+    /SHARE|REFERRAL|FRIEND|COUPON|PROMO/.test(code)
+  );
+};
+
 export const CheckoutPage = () => {
   const params = useSearchParams();
+  const online = useOnline();
+  const failCode = params.get('code');
+  const [codeProblem, setCodeProblem] = useState('');
   const courseId = Number(params.get('courseId'));
   const selectedProductId = Number(params.get('productId'));
   const friendCode = params.get('ref') ?? '';
@@ -70,11 +97,22 @@ export const CheckoutPage = () => {
     setBusy(true);
     setError('');
     try {
-      const created = await courseRepository.createCourseOrder({
-        courseId,
-        productId,
-        shareCode: friendCode || undefined,
-      });
+      let created: CourseOrderCreateResult;
+      try {
+        created = await courseRepository.createCourseOrder({
+          courseId,
+          productId,
+          shareCode: friendCode || undefined,
+        });
+      } catch (caught) {
+        if (!friendCode || !isCodeProblem(caught)) throw caught;
+        // 시안 E-CHK-4: 쓸 수 없는 코드는 결제를 막지 않고 정가로 다시 주문한다.
+        setCodeProblem('이 코드는 쓸 수 없어요. 정가로 결제돼요.');
+        created = await courseRepository.createCourseOrder({
+          courseId,
+          productId,
+        });
+      }
       setOrder(created);
       return created;
     } catch (caught) {
@@ -115,7 +153,7 @@ export const CheckoutPage = () => {
         orderId: order.orderKey,
         orderName: order.courseTitle,
         successUrl: `${window.location.origin}/pay-done?type=${type}`,
-        failUrl: `${window.location.origin}/checkout?courseId=${courseId}&productId=${productId}`,
+        failUrl: `${window.location.origin}/checkout?courseId=${courseId}&productId=${productId}${friendCode ? `&ref=${encodeURIComponent(friendCode)}` : ''}`,
         customerName: order.customerName,
       });
     } catch {
@@ -139,9 +177,10 @@ export const CheckoutPage = () => {
         <CheckoutSummary
           amount={amount}
           busy={busy}
-          disabled={order ? false : !productId || !validCourse}
+          disabled={!online || (order ? false : !productId || !validCourse)}
           digital={planType === 'SELF_PACED'}
           agreed={agreed}
+          retry={Boolean(failCode)}
           onAgreeChange={setAgreed}
           onSubmit={() =>
             void (order ? pay(order) : createOrder().then((made) => pay(made)))
@@ -176,12 +215,29 @@ export const CheckoutPage = () => {
                 onChange={setProductId}
               />
             )}
-            {friendCode && <CheckoutCodeBox code={friendCode} />}
-            {error ? (
+            {friendCode && (
+              <CheckoutCodeBox
+                code={friendCode}
+                problem={codeProblem || undefined}
+              />
+            )}
+            {!online ? (
+              <CheckoutNotice
+                tone="wait"
+                title="확인 중이에요"
+                description="인터넷이 끊겼어요. 연결되면 결제 상태를 다시 확인해요. 그동안 결제 버튼은 잠겨 있어요."
+              />
+            ) : error ? (
               <CheckoutNotice
                 tone="error"
                 title="결제가 끝나지 않았어요"
                 description={error}
+              />
+            ) : failCode ? (
+              <CheckoutNotice
+                tone="error"
+                title="결제가 끝나지 않았어요"
+                description={`${payFailReason(failCode)} 같은 상품·금액으로 다시 결제할 수 있어요.`}
               />
             ) : busy ? (
               <CheckoutNotice

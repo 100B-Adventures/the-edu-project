@@ -22,8 +22,8 @@ type ScreenStateProps = {
   /** 로딩 뼈대. 없으면 블록 셋. */
   skeleton?: ReactNode;
   empty?: { title: string; description?: string; action?: ReactNode };
-  error?: { title?: string; onRetry?: () => void };
-  forbidden?: { title?: string; description?: string };
+  error?: { title?: string; description?: string; onRetry?: () => void };
+  forbidden?: { title?: string; description?: string; action?: ReactNode };
 };
 
 /** 시안 E-C1: 부분 로딩이 5초를 넘으면 안내 한 줄. */
@@ -96,8 +96,10 @@ export const ScreenState = ({
       <EmptyState
         title={forbidden?.title ?? '찾을 수 없어요'}
         description={
-          forbidden?.description ?? '남의 노트·주문은 있는지도 알려 주지 않아요.'
+          forbidden?.description ??
+          '남의 노트·주문은 있는지도 알려 주지 않아요.'
         }
+        action={forbidden?.action}
       />
     );
   }
@@ -106,7 +108,7 @@ export const ScreenState = ({
       <EmptyState
         role="alert"
         title={error?.title ?? '불러오지 못했어요 · 다시'}
-        description="잠시 뒤에 다시 시도해 주세요."
+        description={error?.description ?? '잠시 뒤에 다시 시도해 주세요.'}
         action={
           error?.onRetry && (
             <Button

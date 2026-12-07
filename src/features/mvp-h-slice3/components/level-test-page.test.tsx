@@ -312,7 +312,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     );
 
     expect(
-      await screen.findByText('선생님이 답안을 직접 확인하고 있어요')
+      await screen.findByText('선생님이 직접 보고 알려 드려요')
     ).toBeVisible();
     expect(
       screen.getByText(
@@ -346,7 +346,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     ).toHaveAttribute('href', '/checkout?courseId=3&productId=9');
     fireEvent.click(screen.getByRole('button', { name: '결과로' }));
     expect(
-      await screen.findByText('선생님이 답안을 직접 확인하고 있어요')
+      await screen.findByText('선생님이 직접 보고 알려 드려요')
     ).toBeVisible();
   });
 

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   reportContent: vi.fn(),
   createDeclaration: vi.fn(),
   uploadDeclarationPhoto: vi.fn(),
+  getDeclaration: vi.fn(),
   publishDeclaration: vi.fn(),
   bestCandidates: vi.fn(),
   pickBest: vi.fn(),
@@ -108,6 +109,8 @@ const follows = (a: Element, b: Element) =>
 describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM-25~29)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.sessionStorage.clear();
+    mocks.getDeclaration.mockRejectedValue(new Error('기억한 선언 없음'));
     mocks.feed.mockResolvedValue(FEED);
     mocks.bestCandidates.mockResolvedValue(CANDIDATES);
     mocks.reportContent.mockResolvedValue({ created: true });

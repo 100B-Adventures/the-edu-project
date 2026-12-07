@@ -369,6 +369,11 @@ export const slice3Repository = {
     if (!put.ok) throw new Error('사진을 올리지 못했어요.');
     return media.mediaId;
   },
+  /** 본인 선언 한 건. 사진 주소(photoUrl)는 본인에게만 내려온다. */
+  getDeclaration: async (id: number): Promise<Declaration> => {
+    const response = await api.private.get(`/student/declarations/${id}`);
+    return unwrapEnvelope(response, unknownValue) as Declaration;
+  },
   publishDeclaration: async (id: number): Promise<Declaration> => {
     const response = await api.private.patch(
       `/student/declarations/${id}/visibility`,

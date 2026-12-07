@@ -55,7 +55,7 @@ const DeclarationCard = ({
   };
   return (
     <article
-      className="border-line-line1 rounded-card p-card-pad gap-content-gap grid border bg-white"
+      className="border-line-line1 rounded-card p-card-pad gap-content-gap grid min-w-0 grid-cols-[minmax(0,1fr)] border bg-white [overflow-wrap:anywhere]"
       data-testid="declare-card"
     >
       <div className="font-caption-heading text-gray-9 gap-content-gap flex items-center">
