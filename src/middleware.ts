@@ -40,9 +40,11 @@ const MVP_H_SHELL_ONLY_PATHS = [
   /^\/checkout$/,
   /^\/dashboard\/student\/program(?:\/|$)/,
   /^\/dashboard\/teacher\/best$/,
+  /^\/dashboard\/teacher\/(?:profile|requests)$/,
   /^\/declarations\/new$/,
   /^\/level$/,
   /^\/library(?:\/|$)/,
+  /^\/notifications$/,
   /^\/pay-done$/,
 ] as const;
 
@@ -235,6 +237,7 @@ export const config = {
     '/pay-done',
     '/study-rooms/:path*',
     '/mypage',
+    '/notifications',
     '/admin/:path*',
     '/403',
   ],

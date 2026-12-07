@@ -19,7 +19,7 @@ export default function StudyroomSection({
           key={studyroom.id}
         >
           <Image
-            src={'/studyroom/profile.svg'}
+            src={'/studyroom/room-art.jpg'}
             alt={'스터디룸 리스트 이미지'}
             width={100}
             height={100}

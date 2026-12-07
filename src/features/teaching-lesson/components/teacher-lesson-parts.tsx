@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -13,7 +13,7 @@ import { useGetTeacherNoteDetail } from '@/features/study-notes/hooks';
 import { parseEditorContent } from '@/shared/components/editor';
 import { Button } from '@/shared/components/ui';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
-import { BookOpen, ChevronDown, Plus, RotateCcw } from 'lucide-react';
+import { BookOpen, Plus, RotateCcw } from 'lucide-react';
 
 export type NoteRow = { id: number; title: string; taughtAt: string };
 type NoteProblemRow = NoteProblems['problems'][number];
@@ -148,7 +148,6 @@ type DayRowProps = {
   isAttachOpen: boolean;
   onPickAttach: () => void;
   onShare: () => void;
-  defaultOpen?: boolean;
 };
 
 export const DayRow = ({
@@ -159,9 +158,7 @@ export const DayRow = ({
   isAttachOpen,
   onPickAttach,
   onShare,
-  defaultOpen = false,
 }: DayRowProps) => {
-  const [open, setOpen] = useState(defaultOpen);
   const detail = useGetTeacherNoteDetail(note.id);
   const content = (detail.data as NoteDetail | undefined)?.resolvedContent
     ?.content;
@@ -180,28 +177,14 @@ export const DayRow = ({
         <p className="font-body2-normal text-text-sub1">{day.weekday}</p>
       </div>
       <div className="border-line-line1 relative min-w-0 border-l pl-5">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
-          className="border-line-line1 rounded-card min-h-touch-min flex w-full items-center gap-3 border bg-white px-4 py-3 text-left"
-          data-testid="lesson-day-toggle"
+        <p
+          className="font-label-normal text-text-sub1 mb-2"
+          data-testid="lesson-day-summary"
         >
-          <span className="min-w-0 flex-1">
-            <span className="font-body1-heading text-text-main block truncate">
-              {note.title}
-            </span>
-            <span className="font-label-normal text-text-sub1 block">
-              판서 {photos.length}장 · 같이 푼 문제 {problems.length}개
-            </span>
-          </span>
-          <ChevronDown
-            size={20}
-            aria-hidden="true"
-            className={open ? 'rotate-180' : undefined}
-          />
-        </button>
-        {open && (
+          {note.title} · 판서 {photos.length}장 · 같이 푼 문제 {problems.length}
+          개
+        </p>
+        {
           <article className="border-line-line1 rounded-card mt-3 flex min-w-0 flex-col gap-5 border bg-white p-4 lg:p-6">
             <section aria-label="배운 것">
               <p className="font-label-heading text-orange-10 mb-1">배운 것</p>
@@ -209,11 +192,11 @@ export const DayRow = ({
                 {note.title}
               </h3>
               {shown.length > 0 ? (
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="mt-3 grid grid-cols-3 gap-2">
                   {shown.map((url) => (
                     <span
                       key={url}
-                      className="border-line-line1 bg-gray-1 rounded-card relative block h-40 overflow-hidden border"
+                      className="border-line-line1 bg-gray-1 rounded-card relative block aspect-square overflow-hidden border"
                     >
                       <Image
                         src={url}
@@ -293,7 +276,7 @@ export const DayRow = ({
                 </Button>
               </div>
               {problems.length > 0 ? (
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {problems.map((problem) => (
                     <ProblemCard
                       key={problem.problemId}
@@ -312,9 +295,7 @@ export const DayRow = ({
               className="border-orange-9 bg-orange-1 rounded-card border-l-4 px-4 py-3"
               data-testid="lesson-hint"
             >
-              <p className="font-label-heading text-orange-10">
-                선생님이 한 말
-              </p>
+              <p className="font-label-heading text-orange-10">선생님 힌트</p>
               <p className="font-body1-heading text-text-main mt-1 whitespace-pre-wrap">
                 {hint || '남겨 둔 선생님 한마디가 없어요.'}
               </p>
@@ -330,7 +311,7 @@ export const DayRow = ({
               공유 링크 복사
             </Button>
           </article>
-        )}
+        }
       </div>
     </li>
   );

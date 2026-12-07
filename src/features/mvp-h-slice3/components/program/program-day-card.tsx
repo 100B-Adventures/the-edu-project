@@ -1,9 +1,8 @@
 import Link from 'next/link';
 
-import { BookOpen, Check, ChevronRight, Play } from 'lucide-react';
-
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
+import { BookOpen, Check, ChevronRight, Play } from 'lucide-react';
 
 import {
   formatMonthDay,

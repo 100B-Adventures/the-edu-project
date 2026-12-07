@@ -21,6 +21,7 @@ type SubjectChipsProps = {
   subjects: readonly { courseId: number; title: string }[];
   /** 고른 강좌. 없으면 첫 칩. */
   selectedCourseId?: number;
+  className?: string;
 };
 
 /**
@@ -32,6 +33,7 @@ export const SubjectChips = ({
   segment = 'note',
   subjects,
   selectedCourseId,
+  className,
 }: SubjectChipsProps) => {
   if (subjects.length === 0) return null;
   const current = selectedCourseId ?? subjects[0]!.courseId;
@@ -39,7 +41,7 @@ export const SubjectChips = ({
     <nav
       aria-label="과목"
       data-testid="subject-chips"
-      className="gap-inline-gap flex overflow-x-auto"
+      className={cn('gap-inline-gap flex overflow-x-auto', className)}
     >
       {subjects.map((subject) => (
         <Link

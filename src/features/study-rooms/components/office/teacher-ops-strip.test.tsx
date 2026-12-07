@@ -1,0 +1,36 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { TeacherOpsStrip } from './teacher-ops-strip';
+
+describe('선생님 교무실 오늘 할 운영 (3.1.9 t-room)', () => {
+  it('T-OPS-1 답 대기 질문 수를 제목에 쓰고 각 칸이 해당 탭으로 간다', () => {
+    render(
+      <TeacherOpsStrip
+        studyRoomId={760}
+        pendingQuestions={3}
+        courseQuery="?course=5"
+      />
+    );
+    expect(screen.getByText('답해야 할 질문 3')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: '공지 쓰기' }).getAttribute('href')
+    ).toBe('/study-rooms/760/notice?course=5');
+    expect(
+      screen
+        .getByRole('link', { name: '미제출 학생 보기' })
+        .getAttribute('href')
+    ).toBe('/study-rooms/760/homework?course=5');
+  });
+
+  it('T-OPS-2 답 대기 질문이 0 이면 숫자를 만들어 붙이지 않는다', () => {
+    render(
+      <TeacherOpsStrip
+        studyRoomId={760}
+        pendingQuestions={0}
+        courseQuery=""
+      />
+    );
+    expect(screen.getByText('답해야 할 질문')).toBeTruthy();
+  });
+});

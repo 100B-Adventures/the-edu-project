@@ -25,7 +25,7 @@ export default function QnAWriteDetail({ studyRoomId }: Props) {
             {!isPending && currStudyRoom}
           </h3>
           <Image
-            src="/studyroom/profile.svg"
+            src="/studyroom/room-art.jpg"
             alt="select-area"
             width={300}
             height={300}

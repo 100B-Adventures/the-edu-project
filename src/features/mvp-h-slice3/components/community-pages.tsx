@@ -12,12 +12,18 @@ import { CommunityCommentContainer } from '@/features/community-comment';
 import { PublicRedactedNoteImage } from '@/features/public-note-redaction/components/public-redacted-note-image';
 import { useSession } from '@/providers/session/session-context';
 import { Button } from '@/shared/components/ui/button';
-import { DropdownMenu } from '@/shared/components/ui/dropdown-menu';
 import { Card } from '@/shared/components/ui/card';
+import { DropdownMenu } from '@/shared/components/ui/dropdown-menu';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { PRIVATE } from '@/shared/constants';
-import { AlertTriangle, FileText, Heart, MoreHorizontal, Search } from 'lucide-react';
+import {
+  AlertTriangle,
+  FileText,
+  Heart,
+  MoreHorizontal,
+  Search,
+} from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';

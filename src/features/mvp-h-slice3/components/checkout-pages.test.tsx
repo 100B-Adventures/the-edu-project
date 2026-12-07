@@ -151,9 +151,7 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
     expect(await screen.findByTestId('slice3-status')).toBeInTheDocument();
     expect(screen.getByTestId('checkout-form')).toBeInTheDocument();
     expect(screen.getByTestId('checkout-summary')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: '0원 결제하기' })
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: '0원 결제하기' })).toBeDisabled();
   });
 
   test('편차 닫기: imageUrl 이 있으면 그 그림, 없으면 시안 에셋 그림이다', async () => {

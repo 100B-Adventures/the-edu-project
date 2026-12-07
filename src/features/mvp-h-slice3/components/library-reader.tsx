@@ -87,7 +87,7 @@ export const LibraryReader = ({ books }: { books: Ebook[] }) => {
   if (!book) return null;
   const chapters = Array.from({ length: book.chapterCount }, (_, i) => i + 1);
   return (
-    <div className="shell:grid-cols-[var(--spacing-odok-library-rail)_minmax(0,1fr)] gap-odok-library-gap max-shell:gap-section-gap pt-odok-library-pad-top pb-odok-library-pad-bottom px-odok-page-x max-shell:px-section-gap mx-auto grid w-full max-w-odok-wide-page grid-cols-1 items-start">
+    <div className="shell:grid-cols-[var(--spacing-odok-library-rail)_minmax(0,1fr)] gap-odok-library-gap max-shell:gap-section-gap pt-odok-library-pad-top pb-odok-library-pad-bottom px-odok-page-x max-shell:px-section-gap max-w-odok-wide-page mx-auto grid w-full grid-cols-1 items-start">
       <aside
         data-testid="library-toc"
         className="border-line-line1 rounded-odok-done-card p-card-pad shell:sticky shell:top-odok-library-toc-top min-w-0 border bg-white"
@@ -97,7 +97,7 @@ export const LibraryReader = ({ books }: { books: Ebook[] }) => {
             src={ODOK_ASSETS.illust.ebookHero}
             alt={`${book.title} 표지`}
             data-testid="library-book-cover"
-            className="w-odok-library-cover aspect-[3/4] rounded-control-compact object-cover"
+            className="w-odok-library-cover rounded-control-compact aspect-[3/4] object-cover"
           />
           <b className="font-body2-heading text-text-main min-w-0">
             {book.title}

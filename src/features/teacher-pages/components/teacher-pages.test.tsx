@@ -1,0 +1,33 @@
+import { buildShellNav } from '@/features/app-shell/model/nav-config';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { TeacherProfilePage } from './teacher-profile-page';
+import { TeacherRequestsPage } from './teacher-requests-page';
+
+describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
+  it('T-TP-1 1:1 신청 화면은 API 가 없어 가짜 카드 없이 0건 문구를 보인다', () => {
+    render(<TeacherRequestsPage />);
+    expect(screen.getByText('아직 받은 신청이 없어요')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '학생 현황으로' })).toBeTruthy();
+  });
+
+  it('T-TP-2 프로필 화면은 이름 없이도 열리고 수정 링크가 마이페이지로 간다', () => {
+    render(<TeacherProfilePage />);
+    expect(screen.getByText('내 프로필')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '프로필 정보 수정' })).toBeTruthy();
+  });
+
+  it('T-TP-3 선생님 사이드바에 내 프로필과 1:1 신청 줄이 있고 거절해야 할 경로는 눌리지 않는다', () => {
+    const nav = buildShellNav({
+      role: 'ROLE_TEACHER',
+      roomId: 760,
+      sliceOneEnabled: true,
+    });
+    const profile = nav.sidebar.find((i) => i.key === 'profile')!;
+    const requests = nav.sidebar.find((i) => i.key === 'requests')!;
+    expect(profile.match.test('/dashboard/teacher/profile')).toBe(true);
+    expect(requests.match.test('/dashboard/teacher/requests')).toBe(true);
+    expect(profile.match.test('/dashboard/teacher/requests')).toBe(false);
+  });
+});

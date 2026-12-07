@@ -183,7 +183,9 @@ export const DeclarationList = ({
         />
       ) : shown.length ? (
         <div
-          className={cn('gap-block-gap grid')}
+          className={cn(
+            'gap-block-gap grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
+          )}
           data-testid="declare-cards"
         >
           {shown.map((item) => (

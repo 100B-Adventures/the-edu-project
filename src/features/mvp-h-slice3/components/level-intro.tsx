@@ -47,7 +47,10 @@ const ConsentRow = ({
       checked={checked}
       onChange={(event) => onChange(event.target.checked)}
     />
-    <span aria-hidden className="border-gray-5 size-5 shrink-0 rounded-checkbox border bg-white peer-checked:border-orange-9 peer-checked:bg-orange-9 peer-focus-visible:outline-2 peer-focus-visible:outline-orange-9" />
+    <span
+      aria-hidden
+      className="border-gray-5 rounded-checkbox peer-checked:border-orange-9 peer-checked:bg-orange-9 peer-focus-visible:outline-orange-9 size-5 shrink-0 border bg-white peer-focus-visible:outline-2"
+    />
     {label}
   </label>
 );
@@ -177,7 +180,10 @@ export const LevelIntro = ({
                 checked={readiness[index]}
                 onChange={(event) => onToggle(index, event.target.checked)}
               />
-              <span aria-hidden className="border-gray-5 size-5 shrink-0 rounded-checkbox border bg-white peer-checked:border-orange-9 peer-checked:bg-orange-9 peer-focus-visible:outline-2 peer-focus-visible:outline-orange-9" />
+              <span
+                aria-hidden
+                className="border-gray-5 rounded-checkbox peer-checked:border-orange-9 peer-checked:bg-orange-9 peer-focus-visible:outline-orange-9 size-5 shrink-0 border bg-white peer-focus-visible:outline-2"
+              />
               {label}
             </label>
           ))}

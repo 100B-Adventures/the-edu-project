@@ -274,7 +274,6 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
                   isAttachOpen={attachNoteId === note.id}
                   onPickAttach={() => setAttachNoteId(note.id)}
                   onShare={() => void handleShare(note.id)}
-                  defaultOpen={index === 0}
                 />
               ))}
             </ul>

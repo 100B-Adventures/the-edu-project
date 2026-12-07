@@ -133,7 +133,16 @@ export const buildShellNav = ({
       /^\/dashboard\/teacher(\/students(\/.*)?)?\/?$/,
       '학생'
     );
-    const office = roomId ? roomItem('교무실', roomId) : null;
+    // 선생님의 '교무실' 과 '수업노트' 가 동시에 눌린 모양으로 보이던 결함(6회차 QA): 수업노트(/lesson) 경로는 교무실 줄이 맡지 않는다.
+    const office = roomId
+      ? item(
+          'room',
+          '교무실',
+          PRIVATE.ROOM.DETAIL(roomId),
+          'room',
+          /^\/study-rooms\/\d+(?!\/lesson(\/|$))(\/.*)?$/
+        )
+      : null;
     const lesson =
       roomId && sliceOneEnabled
         ? item(
@@ -162,7 +171,23 @@ export const buildShellNav = ({
       /^\/dashboard\/teacher\/my\/?$/,
       '마이'
     );
-    const core = [students, office, lesson, best].filter(
+    const profile = item(
+      'profile',
+      '내 프로필',
+      '/dashboard/teacher/profile',
+      'my',
+      /^\/dashboard\/teacher\/profile\/?$/,
+      '프로필'
+    );
+    const requests = item(
+      'requests',
+      '1:1 신청',
+      '/dashboard/teacher/requests',
+      'lesson',
+      /^\/dashboard\/teacher\/requests\/?$/,
+      '신청'
+    );
+    const core = [profile, students, office, lesson, requests, best].filter(
       (value): value is NavItem => value !== null
     );
     const tabs = [...core, my];

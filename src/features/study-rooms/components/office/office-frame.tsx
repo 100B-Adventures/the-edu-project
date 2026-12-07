@@ -33,6 +33,7 @@ import { roomKindLabel, roomMetaLine } from './office-summary-model';
 import { RoomPreviewButton } from './room-preview-button';
 import { SubjectChips, pickSubjects } from './subject-chips';
 import { TeacherCreateActions } from './teacher-create-actions';
+import { TeacherOpsStrip } from './teacher-ops-strip';
 import { UpcomingHomework } from './upcoming-homework';
 import { useUpcomingHomework } from './upcoming-homework-model';
 
@@ -183,30 +184,40 @@ export const OfficeFrame = ({
               }
             />
           )}
-          {rooms.length > 1 && segment !== 'lesson' && (
-            <div
-              className="gap-content-gap flex overflow-x-auto"
-              data-testid="room-switch-chips"
-            >
-              {rooms.map((room) => (
-                <RoomCard
-                  key={room.id}
-                  variant="chip"
-                  name={room.name}
-                  href={PRIVATE.ROOM.DETAIL(room.id)}
-                  selected={room.id === studyRoomId}
-                />
-              ))}
-            </div>
-          )}
-          {segment !== 'lesson' && subjects.length > 0 && (
-            <SubjectChips
-              studyRoomId={studyRoomId}
-              segment={activeTab}
-              subjects={subjects}
-              selectedCourseId={selectedCourseId}
-            />
-          )}
+          {segment !== 'lesson' &&
+            (rooms.length > 1 || subjects.length > 0) && (
+              // 방 전환 칩과 과목 칩은 한 줄에 둔다(6회차 QA D6-14: 두 줄로 꺾여 보였다). 넘치면 줄 안에서 옆으로 민다.
+              <div
+                className="gap-content-gap flex items-center overflow-x-auto"
+                data-testid="chip-row"
+              >
+                {rooms.length > 1 && (
+                  <div
+                    className="gap-content-gap flex shrink-0"
+                    data-testid="room-switch-chips"
+                  >
+                    {rooms.map((room) => (
+                      <RoomCard
+                        key={room.id}
+                        variant="chip"
+                        name={room.name}
+                        href={PRIVATE.ROOM.DETAIL(room.id)}
+                        selected={room.id === studyRoomId}
+                      />
+                    ))}
+                  </div>
+                )}
+                {subjects.length > 0 && (
+                  <SubjectChips
+                    studyRoomId={studyRoomId}
+                    segment={activeTab}
+                    subjects={subjects}
+                    selectedCourseId={selectedCourseId}
+                    className="shrink-0 overflow-visible"
+                  />
+                )}
+              </div>
+            )}
           {segment !== 'lesson' && (
             <div className="gap-content-gap flex flex-wrap items-center justify-between">
               <SegmentedTabs
@@ -232,6 +243,15 @@ export const OfficeFrame = ({
                 }))}
               />
             </div>
+          )}
+          {role === 'teacher' && segment === 'note' && (
+            <TeacherOpsStrip
+              studyRoomId={studyRoomId}
+              pendingQuestions={pendingQuestions}
+              courseQuery={
+                selectedCourseId ? `?course=${selectedCourseId}` : ''
+              }
+            />
           )}
           {role === 'teacher' &&
             (segment === 'note' || segment === 'homework') && (

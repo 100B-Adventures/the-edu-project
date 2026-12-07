@@ -72,10 +72,9 @@ describe('결제 완료(시안 pay-done.html)', () => {
     mocks.library.mockResolvedValue([]);
     render(<PayDonePage />);
     await waitFor(() =>
-      expect(screen.getByRole('link', { name: '내 서재 열기' })).toHaveAttribute(
-        'href',
-        '/library'
-      )
+      expect(
+        screen.getByRole('link', { name: '내 서재 열기' })
+      ).toHaveAttribute('href', '/library')
     );
     expect(
       screen.getByRole('link', { name: '58일 프로그램 상담 받기' })

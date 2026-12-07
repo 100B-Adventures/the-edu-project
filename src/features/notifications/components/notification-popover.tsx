@@ -2,6 +2,7 @@
 
 import { useEffect, useReducer, useState } from 'react';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { NotificationItem } from '@/entities/notification';
@@ -125,14 +126,24 @@ export function NotificationPopover() {
         <PopoverContent className={NOTIFICATION_POPOVER_CLASS_NAME}>
           <header className="flex items-center justify-between border-b px-6 py-4">
             <h2 className="text-lg font-semibold">알림</h2>
-            <PopoverClose asChild>
-              <button
-                type="button"
-                className="cursor-pointer text-sm text-gray-500 hover:text-gray-700"
-              >
-                닫기
-              </button>
-            </PopoverClose>
+            <div className="flex items-center gap-4">
+              <PopoverClose asChild>
+                <Link
+                  href="/notifications"
+                  className="text-sm text-gray-500 hover:text-gray-700"
+                >
+                  모두 보기
+                </Link>
+              </PopoverClose>
+              <PopoverClose asChild>
+                <button
+                  type="button"
+                  className="cursor-pointer text-sm text-gray-500 hover:text-gray-700"
+                >
+                  닫기
+                </button>
+              </PopoverClose>
+            </div>
           </header>
 
           {isLoading && (

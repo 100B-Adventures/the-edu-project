@@ -25,6 +25,7 @@ const STUDENT_TITLES: Array<[RegExp, string]> = [
   [/^\/study-rooms\/\d+(\/.*)?$/, '교무실'],
   [/^\/dashboard\/qna(\/.*)?$/, '질문'],
   [/^\/mypage(\/.*)?$/, '마이페이지'],
+  [/^\/notifications\/?$/, '알림'],
 ];
 
 const TEACHER_TITLES: Array<[RegExp, string]> = [
@@ -32,6 +33,9 @@ const TEACHER_TITLES: Array<[RegExp, string]> = [
   [/^\/community(\/.*)?$/, '커뮤니티'],
   [/^\/dashboard\/teacher\/students\/\d+(\/.*)?$/, '학생 상세'],
   [/^\/dashboard\/teacher\/my\/?$/, '마이'],
+  [/^\/dashboard\/teacher\/profile\/?$/, '내 프로필'],
+  [/^\/notifications\/?$/, '알림'],
+  [/^\/dashboard\/teacher\/requests\/?$/, '1:1 신청 승인'],
   [/^\/study-rooms\/\d+\/lesson(\/.*)?$/, '수업노트'],
   [/^\/study-rooms\/\d+(\/.*)?$/, '교무실'],
 ];

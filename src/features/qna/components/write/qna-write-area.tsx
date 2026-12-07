@@ -6,7 +6,10 @@ import { Controller, useFormContext } from 'react-hook-form';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { useGetTeacherNotesList } from '@/features/study-notes/hooks';
+import {
+  useGetStudentNotesList,
+  useGetTeacherNotesList,
+} from '@/features/study-notes/hooks';
 import { StudyNoteGroupPageable } from '@/features/study-notes/model';
 import { ColumnLayout } from '@/layout/column-layout';
 import { TextEditor, prepareContentForSave } from '@/shared/components/editor';
@@ -14,6 +17,7 @@ import { RequiredMark, Select } from '@/shared/components/ui';
 import { Button } from '@/shared/components/ui/button';
 import { Form } from '@/shared/components/ui/form';
 import { Input } from '@/shared/components/ui/input';
+import { useRole } from '@/shared/hooks/use-role';
 import { classifyQnaError, handleApiError } from '@/shared/lib/errors';
 import type { JSONContent } from '@tiptap/react';
 
@@ -39,11 +43,19 @@ const WriteArea = ({ studyRoomId }: Props) => {
     sortKey: 'LATEST_EDITED',
   };
 
-  const { data: notes } = useGetTeacherNotesList({
+  // 역할에 맞는 목록 하나만 부른다. 학생이 선생님 전용 API 를 부르면 403 이 두 번 나고 연결 목록이 빈다(6회차 QA D6-12).
+  const { role } = useRole();
+  const teacherNotes = useGetTeacherNotesList({
     studyRoomId: roomId,
     pageable: NOTE_PAGEABLE,
-    enabled: !!roomId,
+    enabled: !!roomId && role === 'ROLE_TEACHER',
   });
+  const studentNotes = useGetStudentNotesList({
+    studyRoomId: roomId,
+    pageable: NOTE_PAGEABLE,
+    enabled: !!roomId && role === 'ROLE_STUDENT',
+  });
+  const notes = role === 'ROLE_TEACHER' ? teacherNotes.data : studentNotes.data;
 
   const { mutate, isPending } = useWriteQnAMutation();
   const {

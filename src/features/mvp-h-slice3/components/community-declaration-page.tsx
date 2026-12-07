@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { useRouter } from 'next/navigation';
+
 import type { DeclarationKind } from '../model/types';
 import { DeclarationComposer } from './declaration/declaration-composer';
 import { DeclarationList } from './declaration/declaration-list';
@@ -10,13 +12,19 @@ import { Slice3Page } from './slice3-layout';
 
 /** 자기선언: 왼쪽 목록 + 오른쪽 올리기 카드 2단(시안 declare.html). 조립만 한다. */
 export const DeclarationPage = () => {
+  const router = useRouter();
   const [kind, setKind] = useState<DeclarationKind>('RESOLVE');
   const [refreshKey, setRefreshKey] = useState(0);
   const join = (next?: DeclarationKind | null) => {
     if (next) setKind(next);
     const field = document.getElementById('declaration-body');
-    field?.scrollIntoView?.({ block: 'center' });
-    field?.focus();
+    // 쓰기 칸이 화면에 없으면(로그인 전·좁은 폭) 눌러도 아무 일이 없던 결함(6회차 QA D6-08): 쓰기 화면으로 보낸다.
+    if (!field) {
+      router.push('/declarations/new');
+      return;
+    }
+    field.scrollIntoView?.({ block: 'center' });
+    field.focus();
   };
 
   return (

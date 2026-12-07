@@ -64,7 +64,7 @@ const ReceiptCard = ({
       src={src}
       alt={alt}
       data-testid="checkout-product-image"
-      className="aspect-[3/4] w-odok-done-thumb rounded-card object-cover"
+      className="w-odok-done-thumb rounded-card aspect-[3/4] object-cover"
     />
     <div className="min-w-0">
       <b className="text-odok-done-card-title text-text-main font-bold">
@@ -225,7 +225,7 @@ export const PayDonePage = () => {
           <span
             role="status"
             data-testid="slice3-status"
-            className="font-caption-heading text-gray-9 bg-gray-2 rounded-pill px-button-chip-x inline-flex min-h-control-sm items-center"
+            className="font-caption-heading text-gray-9 bg-gray-2 rounded-pill px-button-chip-x min-h-control-sm inline-flex items-center"
           >
             {status === 'confirming'
               ? '결제 승인 확인 중 · 보통 10초'
@@ -238,7 +238,7 @@ export const PayDonePage = () => {
           <span
             role="status"
             data-testid="slice3-status"
-            className="font-caption-heading text-gray-9 bg-gray-2 rounded-pill px-button-chip-x inline-flex min-h-control-sm items-center"
+            className="font-caption-heading text-gray-9 bg-gray-2 rounded-pill px-button-chip-x min-h-control-sm inline-flex items-center"
           >
             다시 결제하지 마세요 · 등록 확인이 늦어지고 있어요
           </span>
@@ -255,7 +255,7 @@ export const PayDonePage = () => {
           <span
             role="status"
             data-testid="slice3-status"
-            className="font-caption-heading text-gray-9 bg-gray-2 rounded-pill px-button-chip-x inline-flex min-h-control-sm items-center"
+            className="font-caption-heading text-gray-9 bg-gray-2 rounded-pill px-button-chip-x min-h-control-sm inline-flex items-center"
           >
             다시 결제하지 말고 주문 내역을 먼저 확인해 주세요
           </span>

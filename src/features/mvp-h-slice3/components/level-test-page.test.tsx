@@ -164,7 +164,9 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     expect(
       await screen.findByRole('button', { name: '0/3 · 셋 다 맞으면 시작' })
     ).toBeDisabled();
-    expect(screen.queryByRole('link', { name: '전자책부터 둘러보기' })).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: '전자책부터 둘러보기' })
+    ).toBeNull();
     expect(screen.queryByRole('link', { name: '고민 상담 보기' })).toBeNull();
   });
 

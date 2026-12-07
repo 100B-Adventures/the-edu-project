@@ -73,7 +73,7 @@ export const StudyRoomCard = ({ studyRoom }: StudyRoomCardProps) => {
           )}
         >
           <Image
-            src={studyRoom.thumbnailUrl || '/studyroom/profile.svg'}
+            src={studyRoom.thumbnailUrl || '/studyroom/room-art.jpg'}
             width={440}
             height={150}
             alt="스터디룸 프리뷰 기본 이미지"
