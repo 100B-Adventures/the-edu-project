@@ -14,7 +14,7 @@ import type { DeclarationKind, FeedItem } from '../../model/types';
 import { Slice3Status } from '../slice3-layout';
 import { DECLARATION_KINDS, declarationKindLabel } from './declaration-kinds';
 
-type KindFilter = 'ALL' | DeclarationKind;
+type KindFilter = 'ALL' | 'EXEC' | DeclarationKind;
 
 const monthDay = (iso?: string | null) => {
   if (!iso) return null;
@@ -128,10 +128,13 @@ export const DeclarationList = ({
   );
   const resource = useSlice3Resource(load);
   const items = resource.data?.items ?? [];
+  // '실행 기록'(3.1.9 declare 필터)은 공개 목록 응답에 실행 기록 값이 없어 항상 빈 상태다. 값을 지어내지 않는다.
   const shown =
     filter === 'ALL'
       ? items
-      : items.filter((item) => item.declarationKind === filter);
+      : filter === 'EXEC'
+        ? []
+        : items.filter((item) => item.declarationKind === filter);
 
   return (
     <div className="gap-section-gap flex flex-col">
@@ -146,19 +149,21 @@ export const DeclarationList = ({
         aria-label="실전편 쪽"
         className="gap-inline-gap flex flex-wrap"
       >
-        {[{ id: 'ALL' as const, label: '전체' }, ...DECLARATION_KINDS].map(
-          (chip) => (
-            <Button
-              key={chip.id}
-              variant={filter === chip.id ? 'primary' : 'outlined'}
-              size="chip"
-              aria-pressed={filter === chip.id}
-              onClick={() => setFilter(chip.id)}
-            >
-              {chip.label}
-            </Button>
-          )
-        )}
+        {[
+          { id: 'ALL' as const, label: '전체' },
+          ...DECLARATION_KINDS,
+          { id: 'EXEC' as const, label: '실행 기록' },
+        ].map((chip) => (
+          <Button
+            key={chip.id}
+            variant={filter === chip.id ? 'primary' : 'outlined'}
+            size="chip"
+            aria-pressed={filter === chip.id}
+            onClick={() => setFilter(chip.id)}
+          >
+            {chip.label}
+          </Button>
+        ))}
       </div>
       {resource.loading && !resource.data ? (
         <Slice3Status
@@ -204,8 +209,16 @@ export const DeclarationList = ({
               className="size-8"
             />
           }
-          title="아직 올라온 자기선언이 없어요"
-          description="실전편 한 쪽을 쓰면 여기에 처음으로 올릴 수 있어요."
+          title={
+            filter === 'EXEC'
+              ? '아직 올라온 실행 기록이 없어요'
+              : '아직 올라온 자기선언이 없어요'
+          }
+          description={
+            filter === 'EXEC'
+              ? '실행 기록은 아직 공개 목록에 연결되지 않았어요.'
+              : '실전편 한 쪽을 쓰면 여기에 처음으로 올릴 수 있어요.'
+          }
         />
       )}
     </div>

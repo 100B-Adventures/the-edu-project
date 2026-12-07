@@ -2,51 +2,39 @@ import Link from 'next/link';
 
 import { PRIVATE } from '@/shared/constants';
 
+import {
+  type UpcomingHomeworkItem,
+  formatDeadline,
+} from './upcoming-homework-model';
+
 type TeacherOpsStripProps = {
   studyRoomId: number;
   pendingQuestions: number;
   courseQuery: string;
+  /** 방 요약의 강의 수. 없으면 숫자를 쓰지 않는다. */
+  lectureCount?: number | null;
+  /** 가까운 마감 과제(있는 API 값). 제출 인원은 목록 응답에 없어 쓰지 않는다. */
+  upcomingHomework?: readonly UpcomingHomeworkItem[];
 };
 
+const ACTION =
+  'border-line-line2 rounded-pill font-label-heading text-text-main min-h-touch-min inline-flex items-center border px-3';
+const PRIMARY =
+  'bg-gray-12 rounded-pill font-label-heading min-h-touch-min inline-flex items-center px-3 text-white';
+
 /**
- * 오늘 할 운영(3.1.9 t-room 의 강의 운영·과제 제출 현황·답해야 할 질문·공지). 서버 숫자가 있는 칸(답 대기 질문)만 숫자를 쓰고,
- * 나머지는 해당 탭으로 가는 링크로 둔다. 숫자를 만들어 넣지 않는다.
+ * 오늘 할 운영(3.1.9 t-room 의 강의 운영·과제 제출 현황·답해야 할 질문·공지).
+ * 서버에 값이 있는 칸(강의 수·가까운 마감 과제·답 대기 질문 수)만 값을 쓰고, 없는 값(제출 n/N, 시청률)은 만들지 않는다.
  */
 export const TeacherOpsStrip = ({
   studyRoomId,
   pendingQuestions,
   courseQuery,
+  lectureCount,
+  upcomingHomework = [],
 }: TeacherOpsStripProps) => {
   const base = `/study-rooms/${studyRoomId}`;
-  const cards = [
-    {
-      key: 'lecture',
-      title: '강의 운영',
-      action: '강의 관리',
-      href: `${base}/note${courseQuery}`,
-    },
-    {
-      key: 'homework',
-      title: '과제 제출 현황',
-      action: '미제출 학생 보기',
-      href: `${PRIVATE.HOMEWORK.LIST(studyRoomId)}${courseQuery}`,
-    },
-    {
-      key: 'qna',
-      title:
-        pendingQuestions > 0
-          ? `답해야 할 질문 ${pendingQuestions}`
-          : '답해야 할 질문',
-      action: '질문 보기',
-      href: `${base}/qna${courseQuery}`,
-    },
-    {
-      key: 'notice',
-      title: '공지',
-      action: '공지 쓰기',
-      href: `${base}/notice${courseQuery}`,
-    },
-  ];
+  const homeworks = upcomingHomework.slice(0, 2);
   return (
     <section
       aria-label="오늘 할 운영"
@@ -54,23 +42,83 @@ export const TeacherOpsStrip = ({
       data-testid="teacher-ops-strip"
     >
       <h2 className="font-headline2-heading text-text-main">오늘 할 운영</h2>
-      <ul className="gap-content-gap grid grid-cols-2 lg:grid-cols-4">
-        {cards.map((card) => (
-          <li
-            key={card.key}
-            className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white"
+      <ul className="gap-content-gap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
+          <span className="font-body1-heading text-text-main">강의 운영</span>
+          <span className="font-body2-normal text-gray-9">
+            {typeof lectureCount === 'number'
+              ? `강의 ${lectureCount}개`
+              : '강의 수를 불러오지 못했어요'}
+          </span>
+          <Link
+            href={`${base}/note${courseQuery}`}
+            className={`${PRIMARY} self-start`}
           >
-            <span className="font-body1-heading text-text-main">
-              {card.title}
+            강의 관리
+          </Link>
+        </li>
+        <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
+          <span className="font-body1-heading text-text-main">
+            과제 제출 현황
+          </span>
+          {homeworks.length > 0 ? (
+            <ul className="flex flex-col gap-1">
+              {homeworks.map((item) => (
+                <li
+                  key={item.id}
+                  className="font-body2-normal text-gray-9 truncate"
+                >
+                  {item.title} · {formatDeadline(item.deadline)} 마감
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className="font-body2-normal text-gray-9">
+              다가오는 과제가 없어요
             </span>
+          )}
+          <div className="flex flex-wrap gap-2">
             <Link
-              href={card.href}
-              className="border-line-line2 rounded-pill font-label-heading text-text-main min-h-touch-min inline-flex items-center self-start border px-3"
+              href={PRIVATE.HOMEWORK.CREATE(studyRoomId)}
+              className={PRIMARY}
             >
-              {card.action}
+              새 과제 만들기
             </Link>
-          </li>
-        ))}
+            <Link
+              href={`${PRIVATE.HOMEWORK.LIST(studyRoomId)}${courseQuery}`}
+              className={ACTION}
+            >
+              미제출 학생 보기
+            </Link>
+          </div>
+        </li>
+        <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
+          <span className="font-body1-heading text-text-main">
+            {pendingQuestions > 0
+              ? `답해야 할 질문 ${pendingQuestions}`
+              : '답해야 할 질문'}
+          </span>
+          <span className="font-body2-normal text-gray-9">
+            {pendingQuestions > 0
+              ? '답을 기다리는 질문이 있어요'
+              : '답을 기다리는 질문이 없어요'}
+          </span>
+          <Link
+            href={`${base}/qna${courseQuery}`}
+            className={`${ACTION} self-start`}
+          >
+            질문 보기
+          </Link>
+        </li>
+        <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
+          <span className="font-body1-heading text-text-main">공지</span>
+          <Link
+            href={`${base}/notice${courseQuery}`}
+            className={`${PRIMARY} self-start`}
+          >
+            공지 쓰기
+          </Link>
+        </li>
       </ul>
     </section>
   );

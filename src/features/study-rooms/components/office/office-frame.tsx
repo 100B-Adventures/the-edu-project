@@ -258,6 +258,8 @@ export const OfficeFrame = ({
             <TeacherOpsStrip
               studyRoomId={studyRoomId}
               pendingQuestions={pendingQuestions}
+              lectureCount={summary?.lectureCount}
+              upcomingHomework={upcoming.items}
               courseQuery={
                 selectedCourseId ? `?course=${selectedCourseId}` : ''
               }

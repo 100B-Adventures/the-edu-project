@@ -9,10 +9,25 @@ describe('선생님 교무실 오늘 할 운영 (3.1.9 t-room)', () => {
       <TeacherOpsStrip
         studyRoomId={760}
         pendingQuestions={3}
+        lectureCount={12}
+        upcomingHomework={[
+          {
+            id: 1,
+            title: '등차수열 5문제',
+            deadline: '2026-12-10T23:59:00',
+            deadlineLabel: 'UPCOMING',
+            dday: 3,
+          },
+        ]}
         courseQuery="?course=5"
       />
     );
     expect(screen.getByText('답해야 할 질문 3')).toBeTruthy();
+    expect(screen.getByText('강의 12개')).toBeTruthy();
+    expect(screen.getByText(/등차수열 5문제/)).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: '새 과제 만들기' }).getAttribute('href')
+    ).toBe('/study-rooms/760/homework/new');
     expect(
       screen.getByRole('link', { name: '공지 쓰기' }).getAttribute('href')
     ).toBe('/study-rooms/760/notice?course=5');

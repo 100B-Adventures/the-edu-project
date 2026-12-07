@@ -204,6 +204,25 @@ export const DeclarationComposer = ({
           만 14세 미만은 지금 공개할 수 없어요. 나만 보기로 저장돼요.
         </p>
       )}
+      <div
+        data-testid="declare-week-toggle"
+        className="border-line-line2 rounded-card p-content-gap gap-section-gap flex items-center border opacity-60"
+      >
+        <Toggle
+          aria-label="이번 주 기록 함께 보이기"
+          checked={false}
+          disabled
+          onCheckedChange={() => undefined}
+        />
+        <span className="flex min-w-0 flex-col">
+          <b className="font-body2-heading text-text-main">
+            이번 주 기록 함께 보이기
+          </b>
+          <small className="font-caption-normal text-gray-9">
+            이번 주 기록을 읽는 API 가 아직 없어 켤 수 없어요
+          </small>
+        </span>
+      </div>
       <section
         aria-label="공개 전 안내"
         data-testid="declare-disclosure"

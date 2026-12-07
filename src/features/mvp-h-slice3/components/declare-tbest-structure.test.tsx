@@ -147,6 +147,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
       '회고',
       '다짐',
       '계획',
+      '실행 기록',
     ]);
 
     // 오른쪽: 가져오기 자리표시 · 글 · AI 평가 · 공개 스위치 · 규칙 · 저장
@@ -166,6 +167,19 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     expect(
       within(composer).getByRole('button', { name: '비공개로 저장하기' })
     ).toBeEnabled();
+  });
+
+  test('T-FRM-25b 실행 기록 칩은 값이 없어 빈 상태를 보이고 이번 주 기록 스위치는 켤 수 없다', async () => {
+    renderWithProviders(<DeclarationPage />);
+    const list = await screen.findByTestId('declare-list');
+    await within(list).findAllByTestId('declare-card');
+    fireEvent.click(within(list).getByRole('button', { name: '실행 기록' }));
+    expect(
+      await within(list).findByText('아직 올라온 실행 기록이 없어요')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('switch', { name: '이번 주 기록 함께 보이기' })
+    ).toBeDisabled();
   });
 
   test('T-FRM-25 종류 칩을 누르면 declarationKind 로 목록이 걸러지고 PLAN 칩이 있다', async () => {
