@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
 import Link from 'next/link';
@@ -51,8 +51,24 @@ export const NoteActionBar = ({
     (pin) => pin.status === 'OPEN'
   ).length;
   const writeHref = PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId);
+  const barRef = useRef<HTMLDivElement>(null);
+  // 막대가 두 줄로 접히면 키가 변한다. 실측 높이를 body 변수로 두어 오른쪽 떠 있는 버튼이 그만큼 올라가게 한다.
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const apply = () =>
+      document.body.style.setProperty('--note-bar-h', `${bar.offsetHeight}px`);
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      document.body.style.removeProperty('--note-bar-h');
+    };
+  }, [hidden]);
   return (
     <div
+      ref={barRef}
       data-testid="note-action-bar"
       className={cn(
         'border-line-line1 rounded-card shadow-popover gap-inline-gap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-wrap border bg-white p-1.5',
@@ -330,7 +346,7 @@ const FloatingShell = ({
     <>
       <div
         data-testid="note-float-buttons"
-        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 fixed right-3 bottom-35 z-(--z-layer-chrome) flex flex-col items-center"
+        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+1.5rem+var(--note-bar-h,3.5rem))] z-(--z-layer-chrome) flex flex-col items-center"
       >
         <FloatButton
           testId="note-open-materials"
