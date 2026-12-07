@@ -29,7 +29,11 @@ import {
 
 import { MemberStrip } from './member-strip';
 import { OfficeNoticeCard } from './office-notice-card';
-import { roomKindLabel, roomMetaLine } from './office-summary-model';
+import {
+  roomKindLabel,
+  roomMetaLine,
+  roomPeriodProgress,
+} from './office-summary-model';
 import { RoomPreviewButton } from './room-preview-button';
 import { SubjectChips, pickSubjects } from './subject-chips';
 import { TeacherCreateActions } from './teacher-create-actions';
@@ -115,6 +119,47 @@ export const OfficeFrame = ({
     ? courseParam
     : undefined;
 
+  // 선생님 화면은 3.1.9 t-room 처럼 구성원을 오른쪽 칸(공지 아래)에 둔다(7회차 QA 교무실 좌우 2단).
+  const teacherSplit = role === 'teacher' && showAside;
+  const memberStrip =
+    summary && segment !== 'lesson' ? (
+      <MemberStrip
+        studyRoomId={studyRoomId}
+        role={role}
+        teacherName={summary.teacherName}
+        memberCounts={summary.memberCounts}
+        enabled
+        actions={
+          <div className="gap-inline-gap flex items-center">
+            {role === 'teacher' && (
+              <RoomPreviewButton studyRoomId={studyRoomId} />
+            )}
+            <Dialog>
+              <Dialog.Trigger asChild>
+                <Button
+                  variant="outlined"
+                  size="compact"
+                >
+                  방 관리
+                </Button>
+              </Dialog.Trigger>
+              <Dialog.Content className="p-card-pad w-120">
+                <Dialog.Title className="font-headline2-heading">
+                  방 관리
+                </Dialog.Title>
+                <StudyroomSidebar
+                  studyRoomId={studyRoomId}
+                  segment={segment}
+                  selectedGroupId={selectedGroupId}
+                  onSelectGroup={onSelectGroup}
+                />
+              </Dialog.Content>
+            </Dialog>
+          </div>
+        }
+      />
+    ) : null;
+
   return (
     <div
       className="px-section-gap py-section-gap gap-block-gap max-shell:pb-28 mx-auto flex w-full max-w-295 flex-col"
@@ -141,49 +186,14 @@ export const OfficeFrame = ({
             noteCount={summary.noteCount}
             kindLabel={kindLabel}
             metaLine={metaLine}
+            progress={summary ? roomPeriodProgress(summary) : undefined}
             artSrc="/studyroom/room-art.jpg"
           />
         )}
       </ScreenState>
       {!forbidden && (
         <>
-          {summary && segment !== 'lesson' && (
-            <MemberStrip
-              studyRoomId={studyRoomId}
-              role={role}
-              teacherName={summary.teacherName}
-              memberCounts={summary.memberCounts}
-              enabled
-              actions={
-                <div className="gap-inline-gap flex items-center">
-                  {role === 'teacher' && (
-                    <RoomPreviewButton studyRoomId={studyRoomId} />
-                  )}
-                  <Dialog>
-                    <Dialog.Trigger asChild>
-                      <Button
-                        variant="outlined"
-                        size="compact"
-                      >
-                        방 관리
-                      </Button>
-                    </Dialog.Trigger>
-                    <Dialog.Content className="p-card-pad w-120">
-                      <Dialog.Title className="font-headline2-heading">
-                        방 관리
-                      </Dialog.Title>
-                      <StudyroomSidebar
-                        studyRoomId={studyRoomId}
-                        segment={segment}
-                        selectedGroupId={selectedGroupId}
-                        onSelectGroup={onSelectGroup}
-                      />
-                    </Dialog.Content>
-                  </Dialog>
-                </div>
-              }
-            />
-          )}
+          {!teacherSplit && memberStrip}
           {segment !== 'lesson' &&
             (rooms.length > 1 || subjects.length > 0) && (
               // 방 전환 칩과 과목 칩은 한 줄에 둔다(6회차 QA D6-14: 두 줄로 꺾여 보였다). 넘치면 줄 안에서 옆으로 민다.
@@ -309,6 +319,7 @@ export const OfficeFrame = ({
                   notice={latestNotice ?? null}
                   onRetry={() => noticesQuery.refetch()}
                 />
+                {teacherSplit && memberStrip}
               </aside>
             )}
           </div>

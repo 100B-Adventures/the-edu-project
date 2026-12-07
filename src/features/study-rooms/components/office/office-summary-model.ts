@@ -36,3 +36,21 @@ export const roomMetaLine = (summary: OfficeSummary): string | undefined => {
   if (start && end) parts.push(`${start} ~ ${end}`);
   return parts.length ? parts.join(' · ') : undefined;
 };
+
+/**
+ * 머리 카드 진행률 막대(시안 t-room 의 "3기 평균 진행"). 학생별 진도 평균 값은 서버에 없어,
+ * 방 기간(시작~끝) 안에서 오늘이 어디쯤인지만 보여 준다. 기간이 없거나 읽을 수 없으면 막대를 그리지 않는다.
+ */
+export const roomPeriodProgress = (
+  summary: Pick<OfficeSummary, 'periodStart' | 'periodEnd'>,
+  now: Date = new Date()
+): { label: string; percent: number } | undefined => {
+  if (!summary.periodStart || !summary.periodEnd) return undefined;
+  const start = Date.parse(summary.periodStart);
+  const end = Date.parse(summary.periodEnd);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start)
+    return undefined;
+  const ratio = (now.getTime() - start) / (end - start);
+  const percent = Math.round(Math.min(Math.max(ratio, 0), 1) * 100);
+  return { label: '기간 진행', percent };
+};

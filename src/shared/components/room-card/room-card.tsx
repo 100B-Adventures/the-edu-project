@@ -14,6 +14,8 @@ type RoomCardProps = {
   artSrc?: string;
   /** 선생님 줄 아래 한 줄(녹화 강의 수·기간). 없으면 안 그린다. */
   metaLine?: string;
+  /** 머리 카드 오른쪽 진행률 막대. 없으면 안 그린다. */
+  progress?: { label: string; percent: number };
   href?: string;
   selected?: boolean;
   variant?: 'office' | 'chip' | 'row';
@@ -30,6 +32,7 @@ export const RoomCard = ({
   kindLabel,
   artSrc,
   metaLine,
+  progress,
   href,
   selected = false,
   variant = 'office',
@@ -94,6 +97,30 @@ export const RoomCard = ({
         <p className="font-caption-normal text-gray-9 numeric-tabular">
           {stats.join('  ·  ')}
         </p>
+      )}
+      {progress && (
+        <div
+          data-testid="office-progress"
+          className="gap-inline-gap flex max-w-80 flex-col"
+        >
+          <span className="font-caption-heading text-text-main numeric-tabular flex justify-between">
+            <span>{progress.label}</span>
+            <span>{progress.percent}%</span>
+          </span>
+          <span
+            role="progressbar"
+            aria-label={progress.label}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress.percent}
+            className="bg-gray-3 rounded-pill block h-2 overflow-hidden"
+          >
+            <span
+              className="bg-orange-9 rounded-pill block h-full"
+              style={{ width: `${progress.percent}%` }}
+            />
+          </span>
+        </div>
       )}
     </>
   );

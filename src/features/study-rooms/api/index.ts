@@ -1,19 +1,20 @@
 // API 팩토리
-import { createTeacherStudyRoomApi } from '@/features/study-rooms/api/room.api.teacher';
 import { createStudentStudyRoomApi } from '@/features/study-rooms/api/room.api.student';
-
+import { createTeacherStudyRoomApi } from '@/features/study-rooms/api/room.api.teacher';
+import { createStudyNoteGroupInfiniteOption } from '@/features/study-rooms/api/room.query.options.infinite';
+import { createStudentStudyRoomQueryOptions } from '@/features/study-rooms/api/room.query.options.student';
 // 쿼리옵션
 import { createTeacherStudyRoomQueryOptions } from '@/features/study-rooms/api/room.query.options.teacher';
-import { createStudentStudyRoomQueryOptions } from '@/features/study-rooms/api/room.query.options.student';
-import { createStudyNoteGroupInfiniteOption } from '@/features/study-rooms/api/room.query.options.infinite';
 
 // API 인스턴스
 export const teacherStudyRoomApi = createTeacherStudyRoomApi();
 export const studentStudyRoomApi = createStudentStudyRoomApi();
 
 // 쿼리 옵션 객체
-export const teacherStudyRoomQueryOptions = createTeacherStudyRoomQueryOptions(teacherStudyRoomApi);
-export const studentStudyRoomQueryOptions = createStudentStudyRoomQueryOptions(studentStudyRoomApi);
+export const teacherStudyRoomQueryOptions =
+  createTeacherStudyRoomQueryOptions(teacherStudyRoomApi);
+export const studentStudyRoomQueryOptions =
+  createStudentStudyRoomQueryOptions(studentStudyRoomApi);
 
 // API 인스턴스에서 노트그룹 메서드 추출
 const teacherGroupApi = teacherStudyRoomApi.getStudyNoteGroup;
