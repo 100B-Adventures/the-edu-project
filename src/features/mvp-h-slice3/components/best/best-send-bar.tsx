@@ -13,7 +13,7 @@ export const BestSendBar = ({ count }: { count: number }) => (
       variant={count ? 'primary' : 'default'}
       label={`${count}개 골랐어요`}
     />
-    <span className="font-caption-normal text-gray-9 min-w-0 flex-1">
+    <span className="font-caption-normal text-gray-9 min-w-0 flex-1 basis-40">
       선정과 선물 발송은 선생님이 직접 확인해요.
     </span>
     <Button

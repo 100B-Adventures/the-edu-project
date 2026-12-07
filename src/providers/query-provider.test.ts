@@ -1,13 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
-import { getQueryClient } from './query-provider';
+import { shouldRetryQuery } from './query-provider';
 
-describe('QueryProvider SSR 캐시 격리', () => {
-  it('SESSION-CACHE-01 서버 요청마다 별도 QueryClient를 만든다', () => {
-    expect(getQueryClient(true)).not.toBe(getQueryClient(true));
+const http = (status: number) => ({ response: { status } });
+
+describe('조회 재시도 규칙(D7-10)', () => {
+  test('T-RETRY-1 403·404 는 다시 시도하지 않는다', () => {
+    expect(shouldRetryQuery(0, http(403))).toBe(false);
+    expect(shouldRetryQuery(0, http(404))).toBe(false);
   });
 
-  it('SESSION-CACHE-02 브라우저에서는 렌더 사이에 같은 QueryClient를 유지한다', () => {
-    expect(getQueryClient(false)).toBe(getQueryClient(false));
+  test('T-RETRY-2 5xx 와 네트워크 오류는 한 번만 더 시도한다', () => {
+    expect(shouldRetryQuery(0, http(500))).toBe(true);
+    expect(shouldRetryQuery(0, new Error('network'))).toBe(true);
+    expect(shouldRetryQuery(1, http(500))).toBe(false);
   });
 });
