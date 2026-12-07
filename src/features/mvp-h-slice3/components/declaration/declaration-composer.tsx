@@ -10,7 +10,7 @@ import { cn } from '@/shared/lib';
 
 import { slice3Repository } from '../../api/slice3.repository';
 import type { Declaration, DeclarationKind } from '../../model/types';
-import { DECLARATION_KINDS } from './declaration-kinds';
+import { DECLARATION_KINDS, declarationKindLabel } from './declaration-kinds';
 
 export const declarationEvaluation = (
   declaration: Declaration,
@@ -204,6 +204,38 @@ export const DeclarationComposer = ({
           만 14세 미만은 지금 공개할 수 없어요. 나만 보기로 저장돼요.
         </p>
       )}
+      <section
+        aria-label="공개 전 안내"
+        data-testid="declare-disclosure"
+        className="bg-gray-1 rounded-card p-content-gap gap-content-gap flex flex-col"
+      >
+        <h3 className="font-body2-heading text-text-main">
+          공개하면 왜 좋은가요
+        </h3>
+        <ul className="font-body2-normal text-text-main gap-content-gap flex flex-col">
+          <li>
+            <b>남에게 보인 약속은 다시 시작할 핑계를 줄여요.</b> 한 줄이 다음
+            공부의 시작점이 돼요.
+          </li>
+          <li>
+            <b>이름·학교·성적은 보이지 않아요.</b> 언제든 나만 보기로 돌릴 수
+            있어요.
+          </li>
+        </ul>
+      </section>
+      <div
+        aria-label="공개될 모습 미리보기"
+        data-testid="declare-preview"
+        className="border-line-line1 rounded-card p-content-gap gap-content-gap flex flex-col border"
+      >
+        <small className="font-caption-heading text-gray-9">공개될 모습</small>
+        <span className="font-caption-heading text-gray-9">
+          {declarationKindLabel(kind) ?? '다짐'} · 익명
+        </span>
+        <q className="font-body1-heading text-text-main [quotes:none]">
+          {body.trim().split(/\r?\n/)[0] || '여기에 쓴 첫 줄이 보여요'}
+        </q>
+      </div>
       <p className="font-caption-normal text-gray-9">
         공개하면 이름 대신 학년만 보여요. 학교·얼굴·연락처는 가려 주세요. 순위나
         점수는 만들지 않아요.

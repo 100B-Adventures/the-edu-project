@@ -4,6 +4,8 @@ import { useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
+import { Button } from '@/shared/components/ui/button';
+
 import type { DeclarationKind } from '../model/types';
 import { DeclarationComposer } from './declaration/declaration-composer';
 import { DeclarationList } from './declaration/declaration-list';
@@ -40,16 +42,42 @@ export const DeclarationPage = () => {
         />
       }
     >
-      <section
-        aria-label="자기선언 목록"
-        data-testid="declare-list"
-        className="min-w-0"
-      >
-        <DeclarationList
-          refreshKey={refreshKey}
-          onJoin={join}
-        />
-      </section>
+      <div className="min-w-0">
+        <section
+          aria-label="사진으로 자기선언 시작"
+          data-testid="declare-hero"
+          className="border-line-line1 rounded-card p-card-pad gap-content-gap mb-block-gap flex flex-wrap items-center justify-between border bg-white"
+        >
+          <div className="min-w-0">
+            <small className="font-caption-heading text-orange-10">
+              사진이 먼저예요
+            </small>
+            <h2 className="font-headline2-heading text-text-main">
+              오늘 쓴 패드·종이를 그대로 올려요
+            </h2>
+            <p className="font-body2-normal text-gray-9">
+              한 줄 다짐은 사진 뒤에 붙어요. 공개 전 이름과 학교는 가려져요.
+              사진 첨부는 준비 중이라 지금은 다짐 글만 저장돼요.
+            </p>
+          </div>
+          <Button
+            onClick={() => join()}
+            size="compact"
+          >
+            다짐 쓰러 가기
+          </Button>
+        </section>
+        <section
+          aria-label="자기선언 목록"
+          data-testid="declare-list"
+          className="min-w-0"
+        >
+          <DeclarationList
+            refreshKey={refreshKey}
+            onJoin={join}
+          />
+        </section>
+      </div>
     </Slice3Page>
   );
 };
