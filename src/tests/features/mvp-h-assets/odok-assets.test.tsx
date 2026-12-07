@@ -86,7 +86,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
     }
   });
 
-  test('AST-2 홈 공부 흐름 네 칸이 how-1~4 파일을 그린다', async () => {
+  test('AST-2 홈 공부 흐름 다섯 칸이 how-1~4 와 note-derivative 파일을 그린다', async () => {
     render(<OdokgongHome />);
     const images = await screen.findAllByTestId('home-flow-image');
     expect(images.map(srcOf)).toEqual([
@@ -94,6 +94,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
       ODOK_ASSETS.illust.how2,
       ODOK_ASSETS.illust.how3,
       ODOK_ASSETS.illust.how4,
+      ODOK_ASSETS.thumb.noteDerivative,
     ]);
   });
 

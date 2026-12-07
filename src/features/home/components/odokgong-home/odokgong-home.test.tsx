@@ -112,9 +112,9 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     const titles = Array.from(section.querySelectorAll('h3')).map(
       (h) => h.textContent
     );
-    expect(titles).toEqual(['개념노트', '풀이노트', '백지', 'N회독']);
+    expect(titles).toEqual(['개념노트', '풀이노트', '백지', 'N회독', '회고와 성과']);
   });
-  test('HM-HOW-2 공부하는 법 사진 네 장은 각 학습 화면으로 가는 링크다', () => {
+  test('HM-HOW-2 공부하는 법 사진 다섯 장은 각 학습 화면으로 가는 링크다', () => {
     render(<OdokgongHome />);
     const links = screen
       .getAllByTestId('home-flow-image')
@@ -124,6 +124,7 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
       '/dashboard/student',
       '/dashboard/student',
       '/dashboard/student/review',
+      '/dashboard/student/results',
     ]);
   });
 

@@ -38,6 +38,7 @@ export const STUDY_FLOW_HEADING = {
   title: '학원·인강에서 본 자료를\n제대로 내 것으로 만들어요',
 } as const;
 
+/** 시안 3.1.9 home.html 의 다섯 칸(개념노트·풀이노트·백지·N회독·회고와 성과). 이름은 예전 네 칸 때 그대로다. */
 export const STUDY_FLOW_FOUR = [
   {
     href: PRIVATE.DASHBOARD.UNIT_NOTES,
@@ -70,6 +71,14 @@ export const STUDY_FLOW_FOUR = [
     highlight: '한 번 푼 문제는 머릿속에 꼭꼭 담아요',
     img: ODOK_ASSETS.illust.how4,
     alt: 'N회독 화면',
+  },
+  {
+    href: PRIVATE.DASHBOARD.STUDENT_RESULTS,
+    title: '회고와 성과',
+    body: '오늘 막힌 줄과 고친 이유를 짧게 남기고, 일주일 뒤 노트와 선생님 피드백을 함께 돌아봐요.',
+    highlight: '공부량보다 내가 바꾼 생각을 남겨요',
+    img: ODOK_ASSETS.thumb.noteDerivative,
+    alt: '주간 회고와 학습 성과 화면',
   },
 ] as const;
 
