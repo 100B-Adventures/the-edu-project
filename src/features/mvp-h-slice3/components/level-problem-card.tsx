@@ -121,7 +121,7 @@ export const LevelProblemCard = ({
                   className="font-body2-normal text-text-main border-line-normal rounded-card min-h-touch-min relative flex cursor-pointer items-center gap-3 border px-4 py-3"
                 >
                   <input
-                    className="peer absolute inset-0 size-full cursor-pointer opacity-0"
+                    className="peer min-h-touch-min absolute inset-0 size-full cursor-pointer opacity-0"
                     type="radio"
                     name={`level-answer-${problem.problemSetId}`}
                     value={choice}

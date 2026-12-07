@@ -13,12 +13,12 @@ const NODE_LABEL: Record<ProgramNodeState, string> = {
 };
 
 const NODE_CLASS: Record<ProgramNodeState, string> = {
-  done: 'size-9 shell:size-11 border-orange-10 bg-orange-10 text-gray-white',
-  fill: 'size-9 shell:size-11 border-orange-10 bg-orange-10 text-gray-white',
+  done: 'size-11 border-orange-10 bg-orange-10 text-gray-white',
+  fill: 'size-11 border-orange-10 bg-orange-10 text-gray-white',
   today:
     'size-12 shell:size-16 border-5 shell:border-6 border-orange-10 bg-white text-text-main',
-  miss: 'size-9 shell:size-11 border-gray-3 bg-gray-1 text-system-warning',
-  future: 'size-9 shell:size-11 border-gray-5 bg-white text-gray-9',
+  miss: 'size-11 border-gray-3 bg-gray-1 text-system-warning',
+  future: 'size-11 border-gray-5 bg-white text-gray-9',
 };
 
 /** 노트 카드: 사진이 있으면 4:3 사진, 없을 때만 그 주 날 제목 둘의 글자 카드(FDD G-1). */

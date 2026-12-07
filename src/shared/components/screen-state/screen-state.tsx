@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/empty-state';
@@ -26,6 +26,27 @@ type ScreenStateProps = {
   forbidden?: { title?: string; description?: string };
 };
 
+/** 시안 E-C1: 부분 로딩이 5초를 넘으면 안내 한 줄. */
+const SLOW_MS = 5000;
+
+const SlowNotice = () => {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!slow) return null;
+  return (
+    <p
+      role="status"
+      data-testid="screen-state-slow"
+      className="font-body2-normal text-gray-9"
+    >
+      오래 걸리고 있어요 · 조금만 기다려 주세요
+    </p>
+  );
+};
+
 const DefaultSkeleton = () => (
   <div
     className="gap-block-gap flex flex-col"
@@ -35,6 +56,7 @@ const DefaultSkeleton = () => (
     <Skeleton.Block className="h-24 w-full" />
     <Skeleton.Block className="h-24 w-full" />
     <Skeleton.Block className="h-24 w-full" />
+    <SlowNotice />
   </div>
 );
 
@@ -56,18 +78,25 @@ export const ScreenState = ({
     return (
       <EmptyState
         role="status"
-        title="인터넷 연결이 끊겼어요"
-        description="연결되면 이어서 보여 드릴게요."
+        title="인터넷이 끊겼어요 · 쓰던 건 이 기기에 저장돼요"
+        description="연결되면 보내요. 연결되면 이어서 보여 드릴게요."
       />
     );
   }
-  if (status === 'loading') return <>{skeleton ?? <DefaultSkeleton />}</>;
+  if (status === 'loading') {
+    return (
+      <>
+        {skeleton ?? <DefaultSkeleton />}
+        {skeleton && <SlowNotice />}
+      </>
+    );
+  }
   if (status === 'forbidden') {
     return (
       <EmptyState
-        title={forbidden?.title ?? '이 화면은 볼 수 없어요'}
+        title={forbidden?.title ?? '찾을 수 없어요'}
         description={
-          forbidden?.description ?? '볼 수 있는 계정으로 들어와 주세요.'
+          forbidden?.description ?? '남의 노트·주문은 있는지도 알려 주지 않아요.'
         }
       />
     );

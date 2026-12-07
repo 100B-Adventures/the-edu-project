@@ -84,14 +84,14 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
       '/courses'
     );
     expect(
-      screen.getByRole('heading', { name: '오늘부터 내 손으로' })
+      screen.getByRole('heading', { name: '혼자 공부할 때도 오독공을 써 보세요' })
     ).toBeInTheDocument();
     unmount();
     mocks.member = { role: 'ROLE_STUDENT' };
     render(<OdokgongHome />);
     expect(screen.queryByTestId('home-parent-note')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: '오늘부터 내 손으로' })
+      screen.queryByRole('heading', { name: '혼자 공부할 때도 오독공을 써 보세요' })
     ).not.toBeInTheDocument();
   });
 

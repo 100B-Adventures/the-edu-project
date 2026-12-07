@@ -80,8 +80,19 @@ export const PARENT_NOTE = {
 } as const;
 
 export const JOIN_BLOCK = {
-  title: '오늘부터 내 손으로',
-  cta: '가입하기',
+  eyebrow: '수업을 신청하지 않아도 괜찮아요',
+  title: '혼자 공부할 때도 오독공을 써 보세요',
+  cta: '무료로 내 노트 시작하기',
+} as const;
+
+/** 첫 진입 전자책 안내 창(시안 3.1.9 home.html `.pp.a`). */
+export const EBOOK_NOTICE = {
+  tag: '실전편 메일을 받았다면 쿠폰이 있어요',
+  title: '당신은 1등급을 원하지 않는다',
+  sub: '이론편 + 실전편 · 조성진 선생님',
+  cta: '전자책 받기',
+  snooze: '7일 동안 보지 않기',
+  imageAlt: '당신은 1등급을 원하지 않는다 이론편·실전편 표지',
 } as const;
 
 export const PROGRAM_BOARD = {

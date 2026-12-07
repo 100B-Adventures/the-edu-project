@@ -174,7 +174,7 @@ export const NoteWorkPane = ({
               setColor(c.value);
               setTool('pen');
             }}
-            className="flex size-11 items-center justify-center rounded-full border-0"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full border-0"
           >
             <span
               className={cn(
@@ -302,7 +302,7 @@ const ToolButton = ({
     disabled={disabled}
     onClick={onClick}
     className={cn(
-      'flex size-11 items-center justify-center rounded-xl border-0 transition-colors disabled:opacity-30',
+      'flex size-11 shrink-0 items-center justify-center rounded-xl border-0 transition-colors disabled:opacity-30',
       active ? 'bg-gray-12 text-white' : 'text-gray-9 hover:bg-gray-1'
     )}
   >

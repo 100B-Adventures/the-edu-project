@@ -43,7 +43,7 @@ const ConsentRow = ({
   <label className="font-caption-normal text-gray-10 min-h-touch-min relative flex items-center gap-3">
     <input
       type="checkbox"
-      className="peer absolute inset-0 size-full cursor-pointer opacity-0"
+      className="peer min-h-touch-min absolute inset-0 size-full cursor-pointer opacity-0"
       checked={checked}
       onChange={(event) => onChange(event.target.checked)}
     />
@@ -176,7 +176,7 @@ export const LevelIntro = ({
             >
               <input
                 type="checkbox"
-                className="peer absolute inset-0 size-full cursor-pointer opacity-0"
+                className="peer min-h-touch-min absolute inset-0 size-full cursor-pointer opacity-0"
                 checked={readiness[index]}
                 onChange={(event) => onToggle(index, event.target.checked)}
               />

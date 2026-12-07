@@ -31,7 +31,7 @@ export const HomeColumnList = () => {
         <h2 className="font-headline2-heading text-text-main">칼럼</h2>
         <Link
           href={PUBLIC.BOARD.LIST}
-          className="min-h-touch-min font-label-heading text-gray-12 inline-flex items-center"
+          className="min-h-touch-min min-w-touch-min font-label-heading text-gray-12 inline-flex items-center justify-center"
         >
           더 보기
         </Link>

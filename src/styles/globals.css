@@ -1006,7 +1006,7 @@ body {
   }
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   :where(button, [role='button'], [role='tab'], summary, label[for]):not(
       :disabled
     ) {

@@ -8,6 +8,7 @@ import { useResumeQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { HomeAdSlot } from '@/features/home/components/odokgong-home/home-ad-slot';
 import { HomeBestNotes } from '@/features/home/components/odokgong-home/home-best-notes';
+import { EbookNoticeDialog } from '@/features/home/components/odokgong-home/ebook-notice-dialog';
 import { HomeColumnList } from '@/features/home/components/odokgong-home/home-column-list';
 import { HomeNoteFan } from '@/features/home/components/odokgong-home/home-note-fan';
 import { HomeOrderSteps } from '@/features/home/components/odokgong-home/home-order-steps';
@@ -297,6 +298,9 @@ export const OdokgongHome = () => {
           aria-label="가입"
           className="gap-content-gap flex flex-col items-center py-6 text-center"
         >
+          <p className="font-label-heading text-orange-9">
+            {JOIN_BLOCK.eyebrow}
+          </p>
           <h2 className="font-title-heading font-odok-heavy text-gray-12">
             {JOIN_BLOCK.title}
           </h2>
@@ -310,6 +314,7 @@ export const OdokgongHome = () => {
       )}
 
       <HomeAdSlot />
+      {!member && <EbookNoticeDialog />}
     </main>
   );
 };
