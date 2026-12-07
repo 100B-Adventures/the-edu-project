@@ -107,7 +107,7 @@ export const CheckoutPage = () => {
       } catch (caught) {
         if (!friendCode || !isCodeProblem(caught)) throw caught;
         // 시안 E-CHK-4: 쓸 수 없는 코드는 결제를 막지 않고 정가로 다시 주문한다.
-        setCodeProblem('이 코드는 쓸 수 없어요. 정가로 결제돼요.');
+        setCodeProblem('이 코드는 쓸 수 없어요. 결제는 정가로 이어갈 수 있어요');
         created = await courseRepository.createCourseOrder({
           courseId,
           productId,

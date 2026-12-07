@@ -46,20 +46,24 @@ export const SessionGuard = ({
   fallback,
 }: SessionGuardProps) => {
   const router = useRouter();
-  const { status, refresh } = useSession();
+  const { status, refresh, expired } = useSession();
 
   const resolvedFallback =
     fallback ?? (status === 'loading' ? <SessionGuardFallback /> : null);
 
+  const buildLoginUrl = () => {
+    const token = new URLSearchParams(window.location.search).get('token');
+    return token
+      ? `${redirectTo}?token=${encodeURIComponent(token)}`
+      : redirectTo;
+  };
+
   useEffect(() => {
-    if (status === 'unauthenticated') {
-      const token = new URLSearchParams(window.location.search).get('token');
-      const loginUrl = token
-        ? `${redirectTo}?token=${encodeURIComponent(token)}`
-        : redirectTo;
-      router.replace(loginUrl);
-    }
-  }, [status, router, redirectTo]);
+    // 쿠키가 있었는데 세션이 비어 온 경우는 바로 보내지 않고 문구를 먼저 보인다.
+    if (status === 'unauthenticated' && !expired)
+      router.replace(buildLoginUrl());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, expired, router, redirectTo]);
 
   if (status === 'authenticated') return <>{children}</>;
   if (status === 'loading') return <>{resolvedFallback}</>;
@@ -83,6 +87,31 @@ export const SessionGuard = ({
           onClick={() => void refresh()}
         >
           다시 시도
+        </Button>
+      </div>
+    );
+  }
+
+  if (status === 'unauthenticated' && expired && !fallback) {
+    // D10-03: 세션 조회가 401·403 이면 머리 막대만 남는 빈 화면 대신 문구와 다음 행동을 보인다.
+    return (
+      <div
+        role="alert"
+        data-testid="session-expired"
+        className="gap-content-gap px-card-pad flex h-screen flex-col items-center justify-center bg-white text-center"
+      >
+        <p className="font-headline2-heading text-text-main">
+          로그인 정보를 확인할 수 없어요.
+        </p>
+        <p className="font-body2-normal text-gray-9">
+          다시 로그인하면 이어서 볼 수 있어요.
+        </p>
+        <Button
+          variant="secondary"
+          size="compact"
+          onClick={() => router.replace(buildLoginUrl())}
+        >
+          다시 로그인
         </Button>
       </div>
     );

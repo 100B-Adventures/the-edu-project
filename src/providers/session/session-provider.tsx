@@ -71,12 +71,13 @@ export const SessionProvider = ({
       status: status,
       member: member || null,
       error: isError ? 'SESSION_ERROR' : null,
+      expired: initialHasSession && status === 'unauthenticated',
       refresh: async () => {
         const result = await refetch();
         return result.data || null;
       },
     }),
-    [status, member, isError, refetch]
+    [status, member, isError, refetch, initialHasSession]
   );
 
   return (
