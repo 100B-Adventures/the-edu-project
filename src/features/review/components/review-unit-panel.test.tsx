@@ -33,7 +33,7 @@ describe('N회독 단원별 보기(시안 review.html drawUnit)', () => {
     const bars = screen.getAllByTestId('review-unit-bar');
     expect(bars).toHaveLength(2);
     // 값이 0 인 칸은 그리지 않고, 있는 칸은 값을 글자로 보인다.
-    expect(bars[0].children).toHaveLength(3);
+    expect(bars[0]?.children).toHaveLength(3);
     expect(bars[0]).toHaveTextContent('321');
     expect(screen.getByText(/6문제 · 지금 2/)).toBeVisible();
   });
@@ -48,7 +48,7 @@ describe('N회독 단원별 보기(시안 review.html drawUnit)', () => {
       />
     );
     const rows = screen.getAllByTestId('review-unit');
-    fireEvent.click(rows[0]);
+    fireEvent.click(rows[0] as HTMLElement);
     expect(onPick).toHaveBeenCalledWith(11);
     expect(rows[1]).toBeDisabled();
   });
