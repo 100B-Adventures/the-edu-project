@@ -9,12 +9,19 @@ import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
+import { isAxiosError } from 'axios';
 import { BookOpen, Check, Clock, Target } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
 import type { Program } from '../model/types';
 
-type PayDoneStatus = 'confirming' | 'activating' | 'done' | 'pending' | 'error';
+type PayDoneStatus =
+  | 'confirming'
+  | 'activating'
+  | 'done'
+  | 'pending'
+  | 'error'
+  | 'notfound';
 
 const won = (amount: number) => `${amount.toLocaleString('ko-KR')}원`;
 
@@ -176,6 +183,11 @@ export const PayDonePage = () => {
     const paymentKey = params.get('paymentKey') ?? '';
     const orderKey = params.get('orderId') ?? '';
     const paid = Number(params.get('amount'));
+    // 주소에 결제 정보가 하나도 없으면 있는 주문이 아니다. 남의 주문도 같은 말로만 답한다(시안 E-PDN-2).
+    if (!paymentKey && !orderKey && !params.get('amount')) {
+      setStatus('notfound');
+      return;
+    }
     if (!paymentKey || !orderKey || !Number.isSafeInteger(paid) || paid < 0) {
       setStatus('error');
       return;
@@ -199,8 +211,10 @@ export const PayDonePage = () => {
           }
         }
         if (active) setStatus('pending');
-      } catch {
-        if (active) setStatus('error');
+      } catch (caught) {
+        const code = isAxiosError(caught) ? caught.response?.status : undefined;
+        if (active)
+          setStatus(code === 403 || code === 404 ? 'notfound' : 'error');
       }
     };
     void confirmAndWaitForAccess();
@@ -228,8 +242,8 @@ export const PayDonePage = () => {
             className="font-caption-heading text-gray-9 bg-gray-2 rounded-pill px-button-chip-x min-h-control-sm inline-flex items-center"
           >
             {status === 'confirming'
-              ? '결제 승인 확인 중 · 보통 10초'
-              : '사용 권한 확인 중 · 최대 10초'}
+              ? '처리 중이에요 · 결제 승인 확인 중 · 보통 10초'
+              : '처리 중이에요 · 사용 권한 확인 중 · 최대 10초'}
           </span>
         </>
       ) : status === 'pending' ? (
@@ -242,11 +256,34 @@ export const PayDonePage = () => {
           >
             다시 결제하지 마세요 · 등록 확인이 늦어지고 있어요
           </span>
-          <Button
-            variant="outlined"
-            onClick={() => window.location.reload()}
+          <p className="font-body2-heading text-text-main">
+            확인되면 알려 드려요
+          </p>
+          <div className="gap-content-gap flex flex-wrap justify-center">
+            <Button
+              variant="outlined"
+              onClick={() => window.location.reload()}
+            >
+              다시 확인
+            </Button>
+            <Button asChild>
+              <Link href="/dashboard/student">내 학습으로</Link>
+            </Button>
+          </div>
+        </>
+      ) : status === 'notfound' ? (
+        <>
+          <DoneTitle>찾을 수 없어요</DoneTitle>
+          <p
+            role="alert"
+            data-testid="slice3-status"
+            className="font-body2-normal text-gray-9"
           >
-            다시 확인
+            없는 주문이거나 내 주문이 아니에요. 남의 주문은 있는지도 알려 주지
+            않아요.
+          </p>
+          <Button asChild>
+            <Link href="/dashboard/student">내 학습으로</Link>
           </Button>
         </>
       ) : status === 'error' ? (

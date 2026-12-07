@@ -1,11 +1,12 @@
 'use client';
 
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
 import { useSession } from '@/providers/session/session-context';
 import { FullScreenLoader } from '@/shared/components/loading';
+import { Button } from '@/shared/components/ui/button';
 import { PUBLIC } from '@/shared/constants/route';
 
 interface SessionGuardProps {
@@ -14,8 +15,29 @@ interface SessionGuardProps {
   fallback?: ReactNode;
 }
 
+/** 시안 E-C1: 불러오기가 5초를 넘으면 안내 한 줄을 로더 위에 덧붙인다. */
+const SLOW_MS = 5000;
+
 const SessionGuardFallback = () => {
-  return <FullScreenLoader title={'디에듀를 불러오는 중...'} />;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <>
+      <FullScreenLoader title={'디에듀를 불러오는 중...'} />
+      {slow && (
+        <p
+          role="status"
+          data-testid="session-slow"
+          className="font-body2-heading text-text-main fixed inset-x-0 bottom-24 z-(--z-layer-loading) text-center"
+        >
+          오래 걸리고 있어요 · 조금만 기다려 주세요
+        </p>
+      )}
+    </>
+  );
 };
 
 export const SessionGuard = ({
@@ -24,7 +46,7 @@ export const SessionGuard = ({
   fallback,
 }: SessionGuardProps) => {
   const router = useRouter();
-  const { status } = useSession();
+  const { status, refresh } = useSession();
 
   const resolvedFallback =
     fallback ?? (status === 'loading' ? <SessionGuardFallback /> : null);
@@ -42,12 +64,26 @@ export const SessionGuard = ({
   if (status === 'authenticated') return <>{children}</>;
   if (status === 'loading') return <>{resolvedFallback}</>;
   if (status === 'error') {
+    // 배경(흰색)과 같은 글자색이면 안 보인다. 본문 토큰(대비 4.5:1 이상)을 쓰고, 다시 시도 버튼을 둔다.
     return (
-      <div className="flex h-screen flex-col items-center justify-center text-white">
-        <p className="mb-2 text-lg font-semibold">
+      <div
+        role="alert"
+        data-testid="session-error"
+        className="gap-content-gap px-card-pad flex h-screen flex-col items-center justify-center bg-white text-center"
+      >
+        <p className="font-headline2-heading text-text-main">
           세션 정보를 불러오는 데 실패했습니다.
         </p>
-        <p className="text-sm text-gray-200">잠시 후 다시 시도해주세요.</p>
+        <p className="font-body2-normal text-gray-9">
+          잠시 후 다시 시도해주세요.
+        </p>
+        <Button
+          variant="secondary"
+          size="compact"
+          onClick={() => void refresh()}
+        >
+          다시 시도
+        </Button>
       </div>
     );
   }

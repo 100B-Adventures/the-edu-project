@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { useStudentOverviewQuery } from '@/features/app-shell/hooks/use-shell-queries';
@@ -63,7 +64,19 @@ export const StudentDetailPage = ({
                 : 'ready'
         }
         error={{ onRetry: () => query.refetch() }}
-        forbidden={{ title: '같은 방 학생만 볼 수 있어요' }}
+        forbidden={{
+          title: '담당 학생이 아니에요',
+          description:
+            '같은 방 학생만 볼 수 있어요. 학생 현황에서 다시 골라 주세요.',
+          action: (
+            <Button
+              asChild
+              variant="outlined"
+            >
+              <Link href="/dashboard/teacher">학생 현황으로</Link>
+            </Button>
+          ),
+        }}
       >
         {overview && (
           <Button

@@ -176,7 +176,27 @@ export const OfficeFrame = ({
                 : 'ready'
         }
         error={{ onRetry: () => summaryQuery.refetch() }}
-        forbidden={{ title: '이 방의 구성원만 볼 수 있어요' }}
+        forbidden={{
+          title: '이 방의 구성원이 아니에요',
+          description:
+            '초대받은 방만 볼 수 있어요. 내 방 목록에서 골라 주세요.',
+          action: (
+            <Button
+              asChild
+              variant="outlined"
+            >
+              <Link
+                href={
+                  role === 'teacher'
+                    ? PRIVATE.DASHBOARD.TEACHER
+                    : PRIVATE.DASHBOARD.STUDENT
+                }
+              >
+                내 방 목록으로
+              </Link>
+            </Button>
+          ),
+        }}
       >
         {summary && segment !== 'lesson' && (
           <RoomCard

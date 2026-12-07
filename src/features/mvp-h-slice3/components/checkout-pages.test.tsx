@@ -166,3 +166,82 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
     );
   });
 });
+
+describe('결제 장애 문구(시안 E-CHK-1·2·4, D7-10)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.search = new URLSearchParams('courseId=7&productId=71');
+    mocks.getCourseProducts.mockResolvedValue(PRODUCTS);
+    mocks.createCourseOrder.mockResolvedValue(ORDER);
+  });
+
+  test('T-EDG-CHK-1 토스 실패로 돌아오면 사유 한 줄과 "다시 결제" 버튼, 같은 금액이 남는다', async () => {
+    mocks.search = new URLSearchParams(
+      'courseId=7&productId=71&ref=FRIEND1&code=PAY_PROCESS_CANCELED'
+    );
+    renderWithProviders(<CheckoutPage />);
+    expect(await screen.findByTestId('checkout-error')).toHaveTextContent(
+      '결제를 취소했어요'
+    );
+    expect(
+      await screen.findByRole('button', { name: '280,000원 다시 결제' })
+    ).toBeEnabled();
+    expect(screen.getByTestId('checkout-code')).toHaveTextContent('FRIEND1');
+  });
+
+  test('T-EDG-CHK-1b 실패 코드가 없으면 실패 카드도 "다시 결제" 도 없다(거절 경로)', async () => {
+    renderWithProviders(<CheckoutPage />);
+    await screen.findByRole('button', { name: '280,000원 결제하기' });
+    expect(screen.queryByTestId('checkout-error')).toBeNull();
+  });
+
+  test('T-EDG-CHK-2 오프라인이면 "확인 중이에요" 를 보이고 결제 버튼을 잠근다', async () => {
+    const online = vi.spyOn(window.navigator, 'onLine', 'get');
+    online.mockReturnValue(false);
+    renderWithProviders(<CheckoutPage />);
+    expect(await screen.findByTestId('checkout-wait')).toHaveTextContent(
+      '확인 중이에요'
+    );
+    expect(
+      screen.getByRole('button', { name: '280,000원 결제하기' })
+    ).toBeDisabled();
+    online.mockRestore();
+  });
+
+  test('T-EDG-CHK-4 쓸 수 없는 친구 코드는 코드 칸 아래 한 줄을 보이고 정가로 다시 주문한다', async () => {
+    mocks.search = new URLSearchParams('courseId=7&productId=71&ref=OLD');
+    mocks.createCourseOrder
+      .mockRejectedValueOnce({
+        isAxiosError: true,
+        response: { status: 409, data: { code: 'SHARE_CODE_EXPIRED' } },
+      })
+      .mockResolvedValueOnce(ORDER);
+    renderWithProviders(<CheckoutPage />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: '280,000원 결제하기' })
+    );
+    expect(
+      await screen.findByTestId('checkout-code-problem')
+    ).toHaveTextContent('이 코드는 쓸 수 없어요');
+    await waitFor(() =>
+      expect(mocks.createCourseOrder).toHaveBeenLastCalledWith({
+        courseId: 7,
+        productId: 71,
+      })
+    );
+  });
+
+  test('T-EDG-CHK-4b 코드와 무관한 주문 실패는 코드 문구 없이 실패 카드만 보인다', async () => {
+    mocks.search = new URLSearchParams('courseId=7&productId=71&ref=OK');
+    mocks.createCourseOrder.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 500, data: { code: 'INTERNAL_SERVER_ERROR' } },
+    });
+    renderWithProviders(<CheckoutPage />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: '280,000원 결제하기' })
+    );
+    expect(await screen.findByTestId('checkout-error')).toBeInTheDocument();
+    expect(screen.queryByTestId('checkout-code-problem')).toBeNull();
+  });
+});

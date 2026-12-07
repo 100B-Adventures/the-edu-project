@@ -17,6 +17,8 @@ import {
   useLearningManagementQuery,
 } from '@/features/study-notes/hooks/use-learning-management';
 import { Skeleton } from '@/shared/components/loading';
+import { ScreenState } from '@/shared/components/screen-state';
+import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants/route';
 
 type Props = {
@@ -274,6 +276,34 @@ export const LearningManagementTab = ({ studyRoomId }: Props) => {
     mutations.acknowledgeWrongAnswer.isPending ||
     mutations.acknowledgeAllWrongAnswers.isPending ||
     mutations.saveComment.isPending;
+
+  // 시안 E-ROOM-1: 이 방 구성원이 아니면 403 한 장과 내 방 목록 링크, 그 밖의 실패는 다시 시도.
+  if (query.isError) {
+    const forbidden =
+      (query.error as { response?: { status?: number } } | null)?.response
+        ?.status === 403;
+    return (
+      <div data-testid="learning-management-tab">
+        <ScreenState
+          status={forbidden ? 'forbidden' : 'error'}
+          error={{ onRetry: () => void query.refetch() }}
+          forbidden={{
+            title: '이 방의 구성원이 아니에요',
+            description:
+              '초대받은 방만 볼 수 있어요. 내 방 목록에서 골라 주세요.',
+            action: (
+              <Button
+                asChild
+                variant="outlined"
+              >
+                <Link href={PRIVATE.DASHBOARD.TEACHER}>내 방 목록으로</Link>
+              </Button>
+            ),
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div

@@ -55,7 +55,36 @@ export const declarationEvaluation = (
   };
 };
 
+const LAST_SAVED_KEY = 'declare-last-saved-id';
+const rememberSaved = (id: number | null) => {
+  try {
+    if (id === null) sessionStorage.removeItem(LAST_SAVED_KEY);
+    else sessionStorage.setItem(LAST_SAVED_KEY, String(id));
+  } catch {
+    /* 저장소를 못 쓰는 환경이면 새로고침 복원만 건너뛴다 */
+  }
+};
+const recallSaved = (): number | null => {
+  try {
+    const id = Number(sessionStorage.getItem(LAST_SAVED_KEY));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  } catch {
+    return null;
+  }
+};
+
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+
+/** 저장 응답에 사진 주소가 비어 있으면 한 건 조회로 채운다(D9-01). 실패해도 저장 결과는 그대로 쓴다. */
+const withPhotoUrl = async (declaration: Declaration): Promise<Declaration> => {
+  if (!declaration.photoMediaId || declaration.photoUrl) return declaration;
+  try {
+    const fresh = await slice3Repository.getDeclaration(declaration.id);
+    return { ...declaration, photoUrl: fresh.photoUrl ?? null };
+  } catch {
+    return declaration;
+  }
+};
 
 type DeclarationComposerProps = {
   kind: DeclarationKind;
@@ -82,6 +111,24 @@ export const DeclarationComposer = ({
   const [photoConfirmed, setPhotoConfirmed] = useState(false);
   const [savedConfirmed, setSavedConfirmed] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  /** 새로고침해도 방금 저장한 선언(사진 포함)이 본인 화면에 다시 보이게 한다(D9-01). */
+  useEffect(() => {
+    const id = recallSaved();
+    if (!id) return;
+    let alive = true;
+    slice3Repository
+      .getDeclaration(id)
+      .then((declaration) => {
+        if (!alive) return;
+        setSaved(declaration);
+        setSavedAiConsent(declaration.evalStatus !== 'NONE');
+      })
+      .catch(() => rememberSaved(null));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!photo) return setPhotoPreview(null);
@@ -136,7 +183,8 @@ export const DeclarationComposer = ({
         aiConsent,
         photoMediaId
       );
-      setSaved(declaration);
+      setSaved(await withPhotoUrl(declaration));
+      rememberSaved(declaration.id);
       setSavedAiConsent(aiConsent);
       setSavedConfirmed(photoConfirmed);
       clearPhoto();
@@ -228,7 +276,8 @@ export const DeclarationComposer = ({
               className="rounded-card max-h-64 w-full object-contain"
             />
             <p className="font-caption-normal text-gray-9">
-              사진은 나만 볼 수 있어요. 공개하면 가려진 글만 커뮤니티에 올라가요.
+              사진은 나만 볼 수 있어요. 공개하면 가려진 글만 커뮤니티에
+              올라가요.
             </p>
             <Button
               variant="outlined"
@@ -361,6 +410,22 @@ export const DeclarationComposer = ({
           <p className="font-caption-normal text-gray-9">
             {evaluation.description}
           </p>
+          {saved.photoUrl && (
+            <figure
+              className="gap-content-gap flex flex-col"
+              data-testid="declare-saved-photo"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- 서버가 주는 본인 전용 임시 주소라 next/image 도메인 등록 대상이 아니다 */}
+              <img
+                src={saved.photoUrl}
+                alt="내가 올린 사진"
+                className="rounded-card max-h-64 w-full object-contain"
+              />
+              <figcaption className="font-caption-normal text-gray-9">
+                사진은 나만 볼 수 있어요. 공개 목록에는 올라가지 않아요.
+              </figcaption>
+            </figure>
+          )}
           <p className="font-body2-normal text-text-main whitespace-pre-wrap">
             {saved.redactedPreview}
           </p>
