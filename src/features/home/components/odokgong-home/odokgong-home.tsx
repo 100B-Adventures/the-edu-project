@@ -8,10 +8,11 @@ import { useResumeQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { HomeAdSlot } from '@/features/home/components/odokgong-home/home-ad-slot';
 import { HomeBestNotes } from '@/features/home/components/odokgong-home/home-best-notes';
+import { HomeColumnList } from '@/features/home/components/odokgong-home/home-column-list';
 import { HomeNoteFan } from '@/features/home/components/odokgong-home/home-note-fan';
+import { HomeOrderSteps } from '@/features/home/components/odokgong-home/home-order-steps';
 import { PublicEntryCards } from '@/features/home/components/odokgong-home/public-entry-cards';
 import { TeacherVideoStrip } from '@/features/home/components/odokgong-home/teacher-video-strip';
-import { HomeColumnList } from '@/features/home/components/odokgong-home/home-column-list';
 import {
   DEFAULT_HERO_VARIANT,
   HOME_HERO_COPY,
@@ -214,6 +215,8 @@ export const OdokgongHome = () => {
       </section>
 
       <PublicEntryCards />
+
+      <HomeOrderSteps levelEnabled={SHELL_CAPABILITIES.levelTest} />
 
       <section
         aria-label="다른 학생 노트 찾기"
