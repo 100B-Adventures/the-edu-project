@@ -183,16 +183,10 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
     <div className="gap-section-gap mx-auto flex w-full max-w-screen-xl flex-col">
       <div className="gap-content-gap flex flex-wrap items-start">
         <div className="mr-auto min-w-0">
-          {firstNoteId !== undefined ? (
-            <StudentTabs
-              noteId={firstNoteId}
-              showHeading
-            />
-          ) : (
-            <h1 className="font-headline1-heading text-text-main">
-              1:1 수업노트
-            </h1>
-          )}
+          <StudentTabs
+            studyRoomId={studyRoomId}
+            showHeading
+          />
         </div>
         <Button
           variant="outlined"

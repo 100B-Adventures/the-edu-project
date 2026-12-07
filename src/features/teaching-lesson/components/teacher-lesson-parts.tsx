@@ -9,7 +9,11 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { NoteDetail } from '@/entities/study-note';
 import type { NoteProblems } from '@/entities/teaching-note';
 import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
-import { useGetTeacherNoteDetail } from '@/features/study-notes/hooks';
+import {
+  useGetTeacherNoteDetail,
+  useGetTeacherNoteMembers,
+} from '@/features/study-notes/hooks';
+import { transformMembersData } from '@/features/study-notes/model/transform';
 import { parseEditorContent } from '@/shared/components/editor';
 import { Button } from '@/shared/components/ui';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
@@ -322,18 +326,34 @@ export const DayRow = ({
  * 선택된 칩은 aria-current 로 표시한다. 선택 값이 없으면 첫 학생이 선택된 것으로 본다.
  */
 export const StudentTabs = ({
-  noteId,
+  studyRoomId,
   showHeading = false,
 }: {
-  noteId: number;
+  studyRoomId: number;
   showHeading?: boolean;
 }) => {
-  const detail = useGetTeacherNoteDetail(noteId);
+  // 학생 탭은 방 구성원 API 로 붙인다(7회차 QA D7-05). 수업노트 상세의 studentInfos 는 노트에 학생을 연결하지 않으면 비어 탭이 안 나왔다.
+  const membersQuery = useGetTeacherNoteMembers({
+    studyRoomId,
+    page: 0,
+    size: 50,
+  });
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const students = (detail.data as NoteDetail | undefined)?.studentInfos ?? [];
-  if (students.length === 0) return null;
+  const students = transformMembersData(membersQuery.data?.data)
+    .filter((member) => member.role === 'ROLE_STUDENT' && !member.isTerminated)
+    .map((member) => ({
+      studentId: Number(member.id),
+      studentName: member.name,
+    }));
+  if (students.length === 0) {
+    return showHeading ? (
+      <h1 className="font-headline1-heading text-text-main text-break-safe">
+        1:1 수업
+      </h1>
+    ) : null;
+  }
   const selectedRaw = Number(searchParams.get('studentId'));
   const selectedId = students.some(
     (student) => student.studentId === selectedRaw
@@ -352,7 +372,7 @@ export const StudentTabs = ({
     <div className="gap-content-gap flex min-w-0 flex-col">
       {showHeading && (
         <h1 className="font-headline1-heading text-text-main text-break-safe">
-          {selectedStudent?.studentName ?? '학생'} · 1:1 수업노트
+          {selectedStudent?.studentName ?? '학생'} · 1:1 수업
         </h1>
       )}
       <nav

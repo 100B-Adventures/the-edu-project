@@ -39,6 +39,26 @@ vi.mock('@/features/study-notes/hooks', () => ({
       studentInfos: [{ studentId: 9, studentName: '민서', readAt: null }],
     },
   }),
+  useGetTeacherNoteMembers: () => ({
+    isPending: false,
+    data: {
+      data: {
+        members: [
+          {
+            studentInfo: {
+              id: 9,
+              name: '민서',
+              email: 'a@b.c',
+              role: 'ROLE_STUDENT',
+              joinDate: '2026-11-01',
+              outDate: null,
+              state: 'ACTIVE',
+            },
+          },
+        ],
+      },
+    },
+  }),
   useGetStudentNotesList: () => ({
     isPending: false,
     data: {
@@ -196,7 +216,7 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
     mocks.role.role = 'ROLE_TEACHER';
     renderWithQuery(<LessonPage studyRoomId={4} />);
     expect(
-      await screen.findByRole('heading', { name: '민서 · 1:1 수업노트' })
+      await screen.findByRole('heading', { name: '민서 · 1:1 수업' })
     ).toBeInTheDocument();
     const tabs = await screen.findByTestId('lesson-student-tabs');
     expect(tabs).toHaveTextContent('민서');

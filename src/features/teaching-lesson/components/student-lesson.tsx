@@ -12,7 +12,12 @@ import {
   useGetStudentNotesList,
 } from '@/features/study-notes/hooks';
 import { Skeleton } from '@/shared/components/loading';
-import { Button, EmptyState, Input, showBottomToast } from '@/shared/components/ui';
+import {
+  Button,
+  EmptyState,
+  Input,
+  showBottomToast,
+} from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { Camera, Check, ChevronRight, PenLine, Repeat } from 'lucide-react';
@@ -50,7 +55,10 @@ const dayParts = (iso: string | null | undefined) => {
 };
 
 /** 다음 수업까지 남은 날: 오늘이면 "오늘", 아니면 "D-2". 날짜를 못 읽으면 null. */
-export const nextLessonDday = (iso: string | null | undefined, now = new Date()) => {
+export const nextLessonDday = (
+  iso: string | null | undefined,
+  now = new Date()
+) => {
   if (!iso) return null;
   const target = new Date(iso);
   if (Number.isNaN(target.getTime())) return null;
@@ -116,7 +124,7 @@ const OpenDay = ({
                 alt={`${note.title} 판서 첫 장`}
                 fill
                 unoptimized
-                className="rounded-card object-cover object-top-left"
+                className="rounded-card object-top-left object-cover"
               />
               <span className="rounded-pill font-caption-heading absolute right-2 bottom-2 inline-flex items-center gap-1 bg-black/75 px-3 py-1 text-white">
                 판서 {photos.length}장
