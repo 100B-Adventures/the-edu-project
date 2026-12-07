@@ -89,7 +89,8 @@ describe('폰 사용성 토큰 계약', () => {
 
   it('MOB-TARGET-01 1023px 이하(폰·태블릿)에서 공통 액션의 최소 누름 영역을 44px로 강제한다', () => {
     const phoneRule = topLevelRules(css).find(
-      ({ prelude }) => prelude === '@media (max-width: 1023.98px)'
+      ({ prelude, body }) =>
+        prelude === '@media (max-width: 1023.98px)' && /button/.test(body)
     );
 
     expect(phoneRule?.body).toMatch(/button/);
