@@ -112,12 +112,9 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
     expect(week).toHaveClass('min-h-touch-min');
     await user.click(week);
     expect(screen.getByText('이번 주 시간표 화면')).toBeVisible();
-    // 시안 plan.html: 이번 주는 받은 것 띠 없이 시간표만 둔다(오늘·연간에는 그대로 있다).
-    expect(
-      screen.queryByText('선생님이 보낸 다음 할 일')
-    ).not.toBeInTheDocument();
-    // 시안 plan.html: 이번 주는 전폭 시간표라 오른쪽 회고 카드를 그리지 않는다(FDD §19.8, 삭제가 아니라 조건).
-    expect(screen.queryByTestId('weekly-retro')).not.toBeInTheDocument();
+    // D7-02: 탭은 가운데 영역만 바꾼다. 받은 것·회고는 이번 주에도 남는다.
+    expect(screen.getByText('선생님이 보낸 다음 할 일')).toBeVisible();
+    expect(screen.getByTestId('weekly-retro')).toBeVisible();
     await user.click(screen.getByRole('tab', { name: '연간' }));
     expect(screen.getByText('연간 일정 화면')).toBeVisible();
     expect(screen.getByText('선생님이 보낸 다음 할 일')).toBeVisible();

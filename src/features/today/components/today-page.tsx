@@ -49,10 +49,6 @@ const TODAY_LAYOUT = [
   'odok-wide:grid-cols-[minmax(0,1fr)_var(--spacing-odok-aside-wide)] odok-wide:gap-10 odok-wide:px-10 odok-wide:pt-8 odok-wide:pb-16',
 ].join(' ');
 
-/** 이번 주(시간표)는 시안 plan.html 의 바깥 틀(안쪽 위 16·좌우 28·아래 64, 간격 16)을 따른다. */
-const WEEK_LAYOUT =
-  'max-w-odok-body mx-auto grid w-full grid-cols-1 items-start gap-4 px-3 pt-2.5 pb-24 shell:px-7 shell:pt-4 shell:pb-16';
-
 /** 내 학습의 오늘·이번 주·연간을 같은 주소에서 전환한다. */
 export const TodayPage = () => {
   const reviewEnabled = isMvpHSliceEnabled();
@@ -123,11 +119,11 @@ export const TodayPage = () => {
 
   return (
     <div
-      className={tab === 'week' ? WEEK_LAYOUT : TODAY_LAYOUT}
+      className={TODAY_LAYOUT}
       data-testid="today-page"
     >
       <header
-        className={`gap-content-gap col-span-full flex flex-wrap items-end ${tab === 'week' ? 'justify-start' : 'justify-between'}`}
+        className="gap-content-gap col-span-full flex flex-wrap items-end justify-between"
       >
         <div className="gap-content-gap flex flex-wrap items-center">
           <PageTitle>내 학습</PageTitle>
@@ -142,17 +138,13 @@ export const TodayPage = () => {
         </div>
         {tab === 'week' && <ScheduleLegend className="shell:ml-auto" />}
       </header>
-      <div
-        className={`gap-block-gap flex min-w-0 flex-col ${tab === 'week' ? 'col-span-full' : ''}`}
-      >
-        {/* 시안 plan.html: 이번 주는 받은 것 띠 없이 시간표만 둔다. 오늘·연간에서는 그대로 보인다. */}
-        {tab !== 'week' && (
-          <ReceivedList
-            items={messagesQuery.data ?? []}
-            isError={messagesQuery.isError}
-            onRetry={() => messagesQuery.refetch()}
-          />
-        )}
+      <div className="gap-block-gap flex min-w-0 flex-col">
+        {/* 시안 v3.1.9 today.html: 탭은 가운데 영역만 바꾼다. 받은 것·오른쪽 카드는 오늘·이번 주·연간 모두 남는다(D7-02). */}
+        <ReceivedList
+          items={messagesQuery.data ?? []}
+          isError={messagesQuery.isError}
+          onRetry={() => messagesQuery.refetch()}
+        />
         {SHELL_CAPABILITIES.schedule && (
           <SegmentedTabs
             ariaLabel="학습 기간"
@@ -221,18 +213,16 @@ export const TodayPage = () => {
         {tab === 'week' && <WeekSchedule />}
         {tab === 'year' && <YearSchedule />}
       </div>
-      {tab !== 'week' && (
-        <aside className="gap-block-gap flex min-w-0 flex-col">
-          {SHELL_CAPABILITIES.program && <TodayProgramCard />}
-          <TodaySideCards
-            onChangeGoal={() => setTab('year')}
-            done={done}
-            total={total}
-          />
-          <FocusNote />
-          <WeeklyRetroCard />
-        </aside>
-      )}
+      <aside className="gap-block-gap flex min-w-0 flex-col">
+        {SHELL_CAPABILITIES.program && <TodayProgramCard />}
+        <TodaySideCards
+          onChangeGoal={() => setTab('year')}
+          done={done}
+          total={total}
+        />
+        <FocusNote />
+        <WeeklyRetroCard />
+      </aside>
     </div>
   );
 };
