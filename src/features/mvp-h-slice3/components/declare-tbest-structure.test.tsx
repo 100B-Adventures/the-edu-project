@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   feed: vi.fn(),
   reportContent: vi.fn(),
   createDeclaration: vi.fn(),
+  uploadDeclarationPhoto: vi.fn(),
   publishDeclaration: vi.fn(),
   bestCandidates: vi.fn(),
   pickBest: vi.fn(),
@@ -169,7 +170,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     ).toBeEnabled();
   });
 
-  test('T-FRM-25b 실행 기록 칩은 값이 없어 빈 상태를 보이고 이번 주 기록 스위치는 켤 수 없다', async () => {
+  test('T-FRM-25b 실행 기록 칩은 값이 없어 빈 상태를 보이고 읽을 API 가 없는 이번 주 기록 스위치는 그리지 않는다(D8-01)', async () => {
     renderWithProviders(<DeclarationPage />);
     const list = await screen.findByTestId('declare-list');
     await within(list).findAllByTestId('declare-card');
@@ -178,8 +179,64 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
       await within(list).findByText('아직 올라온 실행 기록이 없어요')
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('switch', { name: '이번 주 기록 함께 보이기' })
-    ).toBeDisabled();
+      screen.queryByRole('switch', { name: '이번 주 기록 함께 보이기' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/API 가 아직 없어/)).not.toBeInTheDocument();
+  });
+
+  test('T-DCL-PHOTO-1 사진을 고르면 미리보기·확인 체크가 나오고 확인 전에는 공개로 저장할 수 없다(D7-04)', async () => {
+    mocks.uploadDeclarationPhoto.mockResolvedValue('media-key-1');
+    mocks.createDeclaration.mockResolvedValue({
+      id: 7,
+      kind: 'RESOLVE',
+      body: '사진과 함께',
+      redactedPreview: '사진과 함께',
+      visibility: 'PRIVATE',
+      evalStatus: 'NONE',
+      evaluation: null,
+      photoMediaId: 'media-key-1',
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:photo');
+    URL.revokeObjectURL = vi.fn();
+    renderWithProviders(<DeclarationPage />);
+    const composer = await screen.findByTestId('declare-composer');
+    fireEvent.change(within(composer).getByLabelText('자기선언 한 줄과 본문'), {
+      target: { value: '사진과 함께' },
+    });
+    fireEvent.click(within(composer).getByRole('switch', { name: '커뮤니티에 공개' }));
+    const file = new File(['x'], 'pad.jpg', { type: 'image/jpeg' });
+    fireEvent.change(within(composer).getByTestId('declare-photo-input'), {
+      target: { files: [file] },
+    });
+    expect(
+      await within(composer).findByAltText('올릴 사진 미리보기')
+    ).toBeInTheDocument();
+    const save = within(composer).getByRole('button', { name: '공개로 저장하기' });
+    expect(save).toBeDisabled();
+    fireEvent.click(within(composer).getByTestId('declare-photo-confirm'));
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(mocks.createDeclaration).toHaveBeenCalledWith(
+        'RESOLVE',
+        '사진과 함께',
+        false,
+        'media-key-1'
+      )
+    );
+    expect(mocks.uploadDeclarationPhoto).toHaveBeenCalledWith(file);
+  });
+
+  test('T-DCL-PHOTO-2 사진이 아닌 파일은 올리지 않고 안내한다', async () => {
+    renderWithProviders(<DeclarationPage />);
+    const composer = await screen.findByTestId('declare-composer');
+    fireEvent.change(within(composer).getByTestId('declare-photo-input'), {
+      target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] },
+    });
+    expect(
+      await within(composer).findByText('사진 파일(JPG·PNG)만 올릴 수 있어요.')
+    ).toBeInTheDocument();
+    expect(within(composer).queryByAltText('올릴 사진 미리보기')).toBeNull();
   });
 
   test('T-FRM-25 종류 칩을 누르면 declarationKind 로 목록이 걸러지고 PLAN 칩이 있다', async () => {

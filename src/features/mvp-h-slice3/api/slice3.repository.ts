@@ -1,4 +1,5 @@
 import { api } from '@/shared/api';
+import type { PresignBatchResponse } from '@/shared/components/editor';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 import { isAxiosError } from 'axios';
 import { z } from 'zod';
@@ -333,14 +334,40 @@ export const slice3Repository = {
   createDeclaration: async (
     kind: Declaration['kind'],
     body: string,
-    aiConsent: boolean
+    aiConsent: boolean,
+    photoMediaId?: string | null
   ): Promise<Declaration> => {
     const response = await api.private.post(
       '/student/declarations',
-      { kind, body, aiConsent },
+      { kind, body, aiConsent, ...(photoMediaId ? { photoMediaId } : {}) },
       { headers: { 'Idempotency-Key': window.crypto.randomUUID() } }
     );
     return unwrapEnvelope(response, unknownValue) as Declaration;
+  },
+  /** 노트 사진과 같은 presigned 업로드(/common/media/presign-batch)로 사진을 올리고 mediaId 를 돌려준다. */
+  uploadDeclarationPhoto: async (file: File): Promise<string> => {
+    const response = await api.private.post<PresignBatchResponse>(
+      '/common/media/presign-batch',
+      {
+        mediaAssetList: [
+          {
+            fileName: file.name,
+            contentType: file.type,
+            sizeBytes: file.size,
+            targetType: 'DECLARATION_PHOTO',
+          },
+        ],
+      }
+    );
+    const media = response.data.mediaAssetList[0];
+    if (!media) throw new Error('사진 업로드 정보를 받지 못했어요.');
+    const put = await fetch(media.uploadUrl, {
+      method: 'PUT',
+      headers: media.headers,
+      body: file,
+    });
+    if (!put.ok) throw new Error('사진을 올리지 못했어요.');
+    return media.mediaId;
   },
   publishDeclaration: async (id: number): Promise<Declaration> => {
     const response = await api.private.patch(

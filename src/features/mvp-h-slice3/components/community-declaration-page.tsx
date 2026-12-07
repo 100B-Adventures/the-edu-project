@@ -57,7 +57,6 @@ export const DeclarationPage = () => {
             </h2>
             <p className="font-body2-normal text-gray-9">
               한 줄 다짐은 사진 뒤에 붙어요. 공개 전 이름과 학교는 가려져요.
-              사진 첨부는 준비 중이라 지금은 다짐 글만 저장돼요.
             </p>
           </div>
           <Button

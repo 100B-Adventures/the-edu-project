@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/shared/components/ui/button';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { Toggle } from '@/shared/components/ui/toggle';
+import { TouchCheckbox } from '@/shared/components/ui/touch-checkbox';
 import { cn } from '@/shared/lib';
 
 import { slice3Repository } from '../../api/slice3.repository';
@@ -54,6 +55,8 @@ export const declarationEvaluation = (
   };
 };
 
+const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+
 type DeclarationComposerProps = {
   kind: DeclarationKind;
   onKindChange: (kind: DeclarationKind) => void;
@@ -74,6 +77,38 @@ export const DeclarationComposer = ({
   const [savedAiConsent, setSavedAiConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoConfirmed, setPhotoConfirmed] = useState(false);
+  const [savedConfirmed, setSavedConfirmed] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!photo) return setPhotoPreview(null);
+    const url = URL.createObjectURL(photo);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  const pickPhoto = (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      return setMessage('사진 파일(JPG·PNG)만 올릴 수 있어요.');
+    }
+    if (file.size > PHOTO_MAX_BYTES) {
+      return setMessage('사진은 10MB 까지 올릴 수 있어요.');
+    }
+    setMessage('');
+    setPhotoConfirmed(false);
+    setPhoto(file);
+  };
+  const clearPhoto = () => {
+    setPhoto(null);
+    setPhotoConfirmed(false);
+    if (fileInput.current) fileInput.current.value = '';
+  };
+  /** 사진을 붙였으면 가려진 모습을 확인해야 공개로 저장할 수 있다(시안 declare.html #cfm). */
+  const publishBlocked = Boolean(photo) && !photoConfirmed;
 
   const publishSaved = async (id: number) => {
     try {
@@ -92,13 +127,19 @@ export const DeclarationComposer = ({
     setBusy(true);
     setMessage('');
     try {
+      const photoMediaId = photo
+        ? await slice3Repository.uploadDeclarationPhoto(photo)
+        : null;
       const declaration = await slice3Repository.createDeclaration(
         kind,
         body,
-        aiConsent
+        aiConsent,
+        photoMediaId
       );
       setSaved(declaration);
       setSavedAiConsent(aiConsent);
+      setSavedConfirmed(photoConfirmed);
+      clearPhoto();
       if (wantPublic) await publishSaved(declaration.id);
       else onChanged();
     } catch {
@@ -158,6 +199,48 @@ export const DeclarationComposer = ({
         onChange={(event) => setBody(event.target.value)}
       />
       <section
+        aria-label="사진 올리기"
+        data-testid="declare-photo"
+        className="border-line-line2 rounded-card p-content-gap gap-content-gap flex flex-col border"
+      >
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          data-testid="declare-photo-input"
+          onChange={(event) => pickPhoto(event.target.files?.[0])}
+        />
+        <Button
+          variant="outlined"
+          size="cta"
+          onClick={() => fileInput.current?.click()}
+        >
+          {photo ? '다른 사진으로 바꾸기' : '사진을 찍거나 올리기'}
+        </Button>
+        {photoPreview && (
+          <div className="gap-content-gap flex flex-col">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 임시 주소(blob) 미리보기라 next/image 를 못 쓴다 */}
+            <img
+              src={photoPreview}
+              alt="올릴 사진 미리보기"
+              className="rounded-card max-h-64 w-full object-contain"
+            />
+            <p className="font-caption-normal text-gray-9">
+              사진은 나만 볼 수 있어요. 공개하면 가려진 글만 커뮤니티에 올라가요.
+            </p>
+            <Button
+              variant="outlined"
+              size="chip"
+              onClick={clearPhoto}
+            >
+              사진 지우기
+            </Button>
+          </div>
+        )}
+      </section>
+      <section
         aria-label="AI 다면 평가"
         className="bg-gray-1 rounded-card p-content-gap gap-content-gap flex flex-col"
       >
@@ -165,8 +248,7 @@ export const DeclarationComposer = ({
           AI 다면 평가 (올리기 전 미리보기)
         </b>
         <label className="font-body2-normal text-text-main min-h-touch-min flex items-center gap-3">
-          <input
-            type="checkbox"
+          <TouchCheckbox
             checked={aiConsent}
             onChange={(event) => setAiConsent(event.target.checked)}
           />
@@ -204,25 +286,6 @@ export const DeclarationComposer = ({
           만 14세 미만은 지금 공개할 수 없어요. 나만 보기로 저장돼요.
         </p>
       )}
-      <div
-        data-testid="declare-week-toggle"
-        className="border-line-line2 rounded-card p-content-gap gap-section-gap flex items-center border opacity-60"
-      >
-        <Toggle
-          aria-label="이번 주 기록 함께 보이기"
-          checked={false}
-          disabled
-          onCheckedChange={() => undefined}
-        />
-        <span className="flex min-w-0 flex-col">
-          <b className="font-body2-heading text-text-main">
-            이번 주 기록 함께 보이기
-          </b>
-          <small className="font-caption-normal text-gray-9">
-            이번 주 기록을 읽는 API 가 아직 없어 켤 수 없어요
-          </small>
-        </span>
-      </div>
       <section
         aria-label="공개 전 안내"
         data-testid="declare-disclosure"
@@ -255,6 +318,16 @@ export const DeclarationComposer = ({
           {body.trim().split(/\r?\n/)[0] || '여기에 쓴 첫 줄이 보여요'}
         </q>
       </div>
+      {photo && (
+        <label className="font-body2-normal text-text-main min-h-touch-min flex items-center gap-3">
+          <TouchCheckbox
+            data-testid="declare-photo-confirm"
+            checked={photoConfirmed}
+            onChange={(event) => setPhotoConfirmed(event.target.checked)}
+          />
+          가려진 모습을 확인했어요
+        </label>
+      )}
       <p className="font-caption-normal text-gray-9">
         공개하면 이름 대신 학년만 보여요. 학교·얼굴·연락처는 가려 주세요. 순위나
         점수는 만들지 않아요.
@@ -262,6 +335,7 @@ export const DeclarationComposer = ({
       <Button
         onClick={save}
         isLoading={busy}
+        disabled={wantPublic && publishBlocked}
         size="cta"
       >
         {wantPublic ? '공개로 저장하기' : '비공개로 저장하기'}
@@ -307,9 +381,22 @@ export const DeclarationComposer = ({
             <p className="font-caption-normal text-gray-9">
               연락처와 이메일을 가린 미리보기만 익명으로 공개해요.
             </p>
+            {saved.photoMediaId && saved.visibility !== 'PUBLIC_ANON' && (
+              <label className="font-body2-normal text-text-main min-h-touch-min flex items-center gap-3">
+                <TouchCheckbox
+                  data-testid="declare-saved-confirm"
+                  checked={savedConfirmed}
+                  onChange={(event) => setSavedConfirmed(event.target.checked)}
+                />
+                가려진 모습을 확인했어요
+              </label>
+            )}
             <Button
               onClick={publish}
-              disabled={saved.visibility === 'PUBLIC_ANON'}
+              disabled={
+                saved.visibility === 'PUBLIC_ANON' ||
+                (Boolean(saved.photoMediaId) && !savedConfirmed)
+              }
             >
               {saved.visibility === 'PUBLIC_ANON'
                 ? '익명 공개 중'
