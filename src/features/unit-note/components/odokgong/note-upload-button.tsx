@@ -34,7 +34,7 @@ export const NoteUploadButton = ({
         type="file"
         accept="image/jpeg,image/png,image/heic,image/heif,application/pdf"
         multiple
-        className="sr-only"
+        className="hidden"
         tabIndex={-1}
         aria-label={label}
         onChange={(event) => void handleFiles(event)}

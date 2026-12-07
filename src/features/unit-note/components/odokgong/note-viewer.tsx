@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { Maximize2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -27,6 +28,7 @@ import {
   NoteAiMarker,
   useAiCommentCount,
 } from './note-ai-comment';
+import { NotePhotoZoom } from './note-photo-zoom';
 import { NoteUploadButton } from './note-upload-button';
 import {
   NoteActionBar,
@@ -152,6 +154,7 @@ export const PinnedPage = ({
   const [selectedId, setSelectedId] = useState<number | null>(
     initialPinId ?? null
   );
+  const [zoomOpen, setZoomOpen] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
   /* 핀 글이 들어온 쪽을 화면에 맞춘다(쪽 맞춤). 핀이 있는 쪽이 첫 쪽이라 한 번만 맞추면 된다. */
   const fitted = useRef(false);
@@ -176,8 +179,18 @@ export const PinnedPage = ({
   return (
     <div ref={frame}>
       <PinOverlay pins={markers}>
-        <NotePageImage page={page} />
+        <NotePageImage
+          page={page}
+          onZoom={() => setZoomOpen(true)}
+        />
       </PinOverlay>
+      {zoomOpen && page.viewUrl && (
+        <NotePhotoZoom
+          src={page.viewUrl}
+          title={`${page.position}쪽`}
+          onClose={() => setZoomOpen(false)}
+        />
+      )}
       {selected && (
         <aside
           data-testid="pin-detail"
@@ -192,16 +205,57 @@ export const PinnedPage = ({
   );
 };
 
-const NotePageImage = ({ page }: { page: ViewPage }) =>
+const NotePageImage = ({
+  page,
+  onZoom,
+}: {
+  page: ViewPage;
+  onZoom?: () => void;
+}) =>
   page.viewUrl ? (
-    <Image
-      src={page.viewUrl}
-      alt={`${page.position}쪽`}
-      width={1200}
-      height={1600}
-      unoptimized
-      className="rounded-card border-line-line1 h-auto w-full border bg-white"
-    />
+    <>
+      <Image
+        src={page.viewUrl}
+        alt={`${page.position}쪽`}
+        width={1200}
+        height={1600}
+        unoptimized
+        data-testid="note-page-image"
+        className={cn(
+          'rounded-card border-line-line1 h-auto w-full border bg-white',
+          onZoom && 'cursor-zoom-in'
+        )}
+        {...(onZoom && {
+          role: 'button',
+          tabIndex: 0,
+          title: '눌러서 크게 보기',
+          onClick: onZoom,
+          onKeyDown: (event: React.KeyboardEvent) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              onZoom();
+            }
+          },
+        })}
+      />
+      {onZoom && (
+        <Button
+          type="button"
+          variant="outlined"
+          size="icon"
+          aria-label="크게 보기"
+          title="크게 보기"
+          data-testid="note-zoom-button"
+          className="absolute top-2 right-2 z-10 rounded-full bg-white"
+          onClick={onZoom}
+        >
+          <Maximize2
+            size={20}
+            aria-hidden="true"
+          />
+        </Button>
+      )}
+    </>
   ) : null;
 
 /** 머리 칩 '선생님 핀 N · AI 핀 N'. AI 칸은 그 쪽 AI 코멘트 개수이고 0 이면 숨는다(AI 핀을 note_pin 에 만들지 않는다). */

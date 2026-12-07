@@ -45,5 +45,11 @@ describe('오늘 오른쪽 카드(시안 today.html #side, TD12)', () => {
     render(<TodaySideCards onChangeGoal={vi.fn()} />);
     // 58일 학생의 진행 카드는 오른쪽 위 TodayProgramCard 한 장뿐이다(중복 카드 없음).
     expect(screen.queryByRole('link', { name: /58일 진행/ })).toBeNull();
+    // D7-03: 유료 학생에게도 이번 주 공부 카드와 계획 바꾸기가 보인다(할 일 0건이면 0건 문구).
+    expect(screen.getByTestId('week-study-card')).toBeVisible();
+    expect(
+      screen.getByText('이번 주 할 일을 아직 안 정했어요')
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: '계획 바꾸기' })).toBeVisible();
   });
 });
