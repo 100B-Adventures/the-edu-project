@@ -209,7 +209,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
           type="file"
           accept="image/jpeg,image/png,image/heic,image/heif"
           multiple
-          className="sr-only"
+          className="hidden"
           tabIndex={-1}
           aria-label="판서 사진 고르기"
           onChange={(event) => void handlePhotos(event)}

@@ -97,7 +97,7 @@ export const MemberStrip = ({
       data-testid="office-member-strip"
       className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
     >
-      <div className="gap-content-gap flex items-baseline">
+      <div className="gap-content-gap flex flex-wrap items-baseline">
         <h2 className="font-body1-heading text-text-main">구성원</h2>
         <small className="font-caption-normal text-gray-9 numeric-tabular">
           선생님 {memberCounts.teacher} · 학생 {memberCounts.student}
