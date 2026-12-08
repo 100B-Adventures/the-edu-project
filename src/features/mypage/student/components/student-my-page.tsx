@@ -18,10 +18,10 @@ import {
   Card,
   EmptyState,
   ProfileAvatar,
-  StatusBadge,
 } from '@/shared/components/ui';
 import { Toggle } from '@/shared/components/ui/toggle';
 import { PRIVATE } from '@/shared/constants';
+import { ChevronRight } from 'lucide-react';
 
 import { StudentGuardianConnection } from './student-guardian-connection';
 import { StudentOwnedProducts } from './student-owned-products';
@@ -149,9 +149,10 @@ const AccountInformation = () => {
               접수한 문의와 답변을 확인해요.
             </small>
           </span>
-          <StatusBadge
-            variant="default"
-            label="보기"
+          <ChevronRight
+            size={20}
+            aria-hidden="true"
+            className="text-gray-8 shrink-0"
           />
         </Link>
       </Card.Content>

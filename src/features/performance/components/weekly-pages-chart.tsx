@@ -65,7 +65,7 @@ const Bar = ({
 /**
  * 시안 perf.html:83-87 `.wk2`·`.sbw`·`.sb`·`.lg3`·`.tot` — 주별 종류별 쌓기 막대(개념노트 → 백지 풀이 → 회독, 아래에서 위).
  * 값은 unit_note_page·blank_retry_session·wrong_answer_review 의 주별 집계다. 8주를 넘으면 가로로 넘겨 보고 알약을 단다(:86).
- * 월간은 이번 달 막대 한 개, 전체는 합계 세 칸(:87).
+ * 전체는 합계 세 칸(:87). 월간은 시안에서 뺐다.
  */
 export const WeeklyPagesChart = ({
   weeks,
@@ -83,11 +83,7 @@ export const WeeklyPagesChart = ({
       data-testid="perf-chart"
       className="border-line-line1 rounded-section p-card-pad relative border bg-white pb-3"
       aria-label={
-        period === 'week'
-          ? '주마다 쓴 쪽'
-          : period === 'month'
-            ? '달마다 쓴 쪽'
-            : '지금까지 쓴 쪽'
+        period === 'week' ? '주마다 쓴 쪽' : '지금까지 쓴 쪽'
       }
     >
       {period === 'week' && (
@@ -111,16 +107,6 @@ export const WeeklyPagesChart = ({
               current={index === weeks.length - 1}
             />
           ))}
-        </div>
-      )}
-      {period === 'month' && (
-        <div className="flex h-55 items-end">
-          <Bar
-            label="이번 달"
-            kinds={total}
-            scale={Math.max(SCALE_MIN, sumOf(total))}
-            current
-          />
         </div>
       )}
       {period === 'total' && (

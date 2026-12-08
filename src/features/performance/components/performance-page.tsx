@@ -29,13 +29,11 @@ const isFirstDay = (block: {
 
 const CHART_TITLE: Record<PeriodId, string> = {
   week: '주마다 쓴 쪽',
-  month: '달마다 쓴 쪽',
   total: '지금까지 쓴 쪽',
 };
 
 const DELTA_LABEL: Record<PeriodId, string> = {
   week: '이번 주',
-  month: '이번 달',
   total: '지금까지',
 };
 

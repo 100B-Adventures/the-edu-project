@@ -169,12 +169,16 @@ const OpenDay = ({
           N회독에 자동으로 들어가요
         </small>
       </h3>
+      {/* 같이 푼 문제 목록: 시안 t-lesson.html:74·93 .pq3 — 1024 미만은 카드 폭 72%(최소 200px)로 옆으로 밀어 넘기고, 이상은 세 칸 */}
       {problemQuery?.isPending ? (
         <Skeleton.Block className="h-28 w-full" />
       ) : problems.length === 0 ? (
         <p className="font-body2-normal text-gray-9">같이 푼 문제가 없어요.</p>
       ) : (
-        <ul className="gap-content-gap grid grid-cols-2 lg:grid-cols-3">
+        <ul
+          data-testid="lesson-problem-list"
+          className="gap-content-gap shell:auto-cols-auto shell:grid-flow-row shell:grid-cols-3 shell:overflow-visible grid auto-cols-[minmax(200px,72%)] grid-flow-col overflow-x-auto"
+        >
           {problems.map((problem) => (
             <ProblemCard
               key={problem.problemId}

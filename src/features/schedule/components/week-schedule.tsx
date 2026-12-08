@@ -178,7 +178,7 @@ export const WeekSchedule = () => {
               <PenIcon className="text-orange-9 shrink-0" size={24} />
               <span className="font-body2-normal text-gray-11 mr-auto">
                 <b className="font-body1-heading text-gray-12 block">
-                  저장하지 못했어요
+                  저장하지 못했어요 · 다시
                 </b>
                 쓰던 내용은 그대로 있어요. 시간표에는 아직 안 들어갔어요
               </span>
