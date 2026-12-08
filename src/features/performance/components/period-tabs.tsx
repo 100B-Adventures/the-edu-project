@@ -2,11 +2,11 @@
 
 import { Button } from '@/shared/components/ui/button';
 
-export type PeriodId = 'week' | 'month' | 'total';
+/** 시안 perf.html 머리말: "월간 탭 제거, 계획·회고의 실행 단위는 주간 하나" → 주간·전체 두 칸. */
+export type PeriodId = 'week' | 'total';
 
 const PERIODS: ReadonlyArray<{ id: PeriodId; label: string }> = [
   { id: 'week', label: '주간' },
-  { id: 'month', label: '월간' },
   { id: 'total', label: '전체' },
 ];
 

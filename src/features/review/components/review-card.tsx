@@ -24,7 +24,13 @@ const reasonText = (card: ReviewCardData) =>
   card.reasonText ||
   card.reasons.map((code) => STUCK_REASON_LABEL[code] ?? code).join(' · ');
 
-/** 시안 review.html `.pc` 카드: 썸네일 · 기한 배지 · 단원 · 제목 · 이유 · 회독 점 */
+/** 시안 review.html:254 `.ft em`: 오늘 풀 차례면 그렇게, 아니면 "다시 풀 날 내일" 처럼 기한 글자에서 "풀 때"를 뺀다. */
+const nextText = (card: ReviewCardData) =>
+  card.dueBadge.kind === 'DUE_NOW'
+    ? '오늘 다시 풀 차례'
+    : `다시 풀 날 ${card.dueBadge.label.replace(/\s*풀 때$/, '')}`.trim();
+
+/** 시안 review.html `.pc` 카드: 썸네일(없으면 빈 자리) · 기한 배지 · 이유 칩 · 단원 · 제목 · 회독 점과 다음 차례 */
 export const ReviewCard = ({ card, onOpen }: ReviewCardProps) => {
   const total = card.maxReviews || MAX_REVIEWS_FALLBACK;
   const reasons = reasonText(card);
@@ -35,7 +41,7 @@ export const ReviewCard = ({ card, onOpen }: ReviewCardProps) => {
       data-testid="review-card"
       className="border-line-line1 rounded-card hover:border-orange-9 flex min-w-0 flex-col overflow-hidden border bg-white text-left"
     >
-      <span className="bg-gray-1 relative block h-40 w-full overflow-hidden">
+      <span className="bg-gray-1 relative block h-40 shell:h-48 w-full overflow-hidden">
         {card.thumbUrl ? (
           <Image
             src={card.thumbUrl}
@@ -44,11 +50,7 @@ export const ReviewCard = ({ card, onOpen }: ReviewCardProps) => {
             unoptimized
             className="object-cover object-top-left"
           />
-        ) : (
-          <span className="font-headline1-heading text-gray-7 flex h-full items-center justify-center">
-            {(card.title ?? '?').slice(0, 1)}
-          </span>
-        )}
+        ) : null}
         <span
           className={cn(
             'rounded-pill font-caption-heading absolute top-3 left-3 inline-flex min-h-badge-min items-center px-2.5',
@@ -59,32 +61,41 @@ export const ReviewCard = ({ card, onOpen }: ReviewCardProps) => {
         </span>
       </span>
       <span className="flex min-w-0 flex-col gap-1 p-card-pad">
-        {card.unitName && (
-          <span className="font-caption-normal text-text-sub1 truncate">
-            {card.unitName}
-          </span>
-        )}
-        <span className="font-body1-heading text-text-main truncate">
-          {card.title ?? '문제'}
-        </span>
         {reasons && (
           <span className="font-caption-heading text-orange-10 bg-orange-1 rounded-button w-fit px-2 py-0.5">
             {reasons}
           </span>
         )}
+        {card.unitName && (
+          <span className="font-body2-heading text-text-sub1 truncate">
+            {card.unitName}
+          </span>
+        )}
+        <span className="font-headline2-heading text-text-main truncate">
+          {card.title ?? '문제'}
+        </span>
         <span className="mt-1 flex items-center gap-1.5">
           {Array.from({ length: total }, (_, index) => (
             <span
               key={index}
               className={cn(
-                'size-3 rounded-full',
+                'size-3.5 rounded-full',
                 index < card.reviewCount ? 'bg-orange-9' : 'bg-gray-3'
               )}
             />
           ))}
-          <span className="font-label-heading text-text-main ml-2">
+          <span
+            data-testid="review-card-count"
+            className="font-label-heading text-text-main ml-2"
+          >
             {card.reviewCount}/{total}회독
           </span>
+          <em
+            data-testid="review-card-next"
+            className="font-label-heading text-text-sub1 ml-auto not-italic"
+          >
+            {nextText(card)}
+          </em>
         </span>
       </span>
     </Button>

@@ -97,6 +97,7 @@ export const QuestThumb = ({ url }: { url: string | null | undefined }) => (
   </span>
 );
 
+// 문제 카드 줄: 시안 review.html:98·114 .row3 — 1024 미만은 카드 폭 78%(최소 230px)로 옆으로 밀어 넘기고, 이상은 세 칸.
 export const QuestSection = ({
   quest,
   onOpen,
@@ -122,11 +123,14 @@ export const QuestSection = ({
         퀘스트는 첫 문제를 풀면 열려요.
       </p>
     ) : (
-      <ul className="tablet:gap-3 grid grid-cols-3 gap-2">
+      <ul className="gap-content-gap shell:auto-cols-auto shell:grid-flow-row shell:grid-cols-3 shell:overflow-visible grid auto-cols-[minmax(230px,78%)] snap-x snap-mandatory grid-flow-col overflow-x-auto pb-1">
         {quest.items.map((item) => {
           const done = item.solvedStatus === 'SOLVED';
           return (
-            <li key={item.position}>
+            <li
+              key={item.position}
+              className="snap-start"
+            >
               <Button
                 variant="unstyled"
                 disabled={item.wrongAnswerId === null || done}

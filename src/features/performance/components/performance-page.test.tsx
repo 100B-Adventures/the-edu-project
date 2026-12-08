@@ -112,8 +112,7 @@ const renderPage = () => {
 };
 
 describe('PerformancePage 서버 성과값 계약', () => {
-  it('T-PERF-1 기간 탭과 EXP 정책을 서버 응답 값으로 교체한다', async () => {
-    const user = userEvent.setup();
+  it('T-PERF-1 기간 탭(주간·전체, 월간 없음)과 EXP 정책을 서버 응답 값으로 교체한다', async () => {
     renderPage();
 
     const k4 = within(screen.getByTestId('perf-k4'));
@@ -124,13 +123,10 @@ describe('PerformancePage 서버 성과값 계약', () => {
     expect(k4.getByText('50 / 100 EXP')).toBeVisible();
     expect(k4.getByText('이번 주 +10')).toBeVisible();
 
-    await user.click(screen.getByRole('tab', { name: '월간' }));
-
-    const month = within(screen.getByTestId('perf-k4'));
-    expect(month.getByText('115')).toBeVisible();
-    expect(month.getByText('이번 달 +40')).toBeVisible();
-    expect(month.getByText('이번 달 +9')).toBeVisible();
-    expect(month.queryByText('이번 주 +10')).not.toBeInTheDocument();
+    // 시안 perf.html: 월간 탭은 뺀다. 기간 칸은 주간·전체 둘이다.
+    expect(screen.queryByRole('tab', { name: '월간' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '주간' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '전체' })).toBeInTheDocument();
   });
 
   it('T-PERF-2 전체 성과에 기간 장부와 다른 활동 기준을 명시한다', async () => {

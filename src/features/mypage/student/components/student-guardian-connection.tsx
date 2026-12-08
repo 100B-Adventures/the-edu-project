@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 
-import { Button, StatusBadge } from '@/shared/components/ui';
+import { Button } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
+import { ChevronRight } from 'lucide-react';
 
 import { useStudentGuardianConnections } from '../hooks/use-student-guardian-connections';
 
@@ -52,8 +53,11 @@ export const StudentGuardianConnection = () => {
     )
     .join(', ');
 
+  // 시안 legacy day.me `.li`: 행 전체가 누르는 자리이고 오른쪽에 chevron 만 둔다.
   return (
-    <div
+    <Link
+      href={PRIVATE.DASHBOARD.CONNECTIONS}
+      aria-label="연결 관리"
       className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3"
       data-testid="student-guardian-connection"
     >
@@ -65,15 +69,11 @@ export const StudentGuardianConnection = () => {
             : guardianNames}
         </small>
       </span>
-      <Link
-        href={PRIVATE.DASHBOARD.CONNECTIONS}
-        className="min-h-touch-min inline-flex items-center"
-      >
-        <StatusBadge
-          variant={guardians.length > 0 ? 'success' : 'default'}
-          label="연결 관리"
-        />
-      </Link>
-    </div>
+      <ChevronRight
+        size={20}
+        aria-hidden="true"
+        className="text-gray-8 shrink-0"
+      />
+    </Link>
   );
 };

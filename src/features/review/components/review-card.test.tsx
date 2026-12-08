@@ -1,0 +1,63 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { ReviewCard as ReviewCardData } from '@/entities/wrong-answer';
+
+import { ReviewCard } from './review-card';
+
+const baseCard = (patch: Partial<ReviewCardData> = {}): ReviewCardData => ({
+  wrongAnswerId: 1,
+  challengeId: 10,
+  title: '외분점 좌표',
+  unitName: '수학 · 내분점과 외분점',
+  thumbUrl: null,
+  reasons: [],
+  reasonText: '마무리 못 함',
+  dueBadge: { kind: 'DUE_NOW', label: '이제 풀 때' },
+  reviewCount: 2,
+  maxReviews: 5,
+  ...patch,
+});
+
+describe('N회독 문제 카드(시안 review.html:254 .pc)', () => {
+  it('T-REV-CARD-1 사진이 없으면 글자 대신 빈 자리를 두고, 이유·단원·제목·회독 순서로 보인다', () => {
+    const { container } = render(
+      <ReviewCard
+        card={baseCard()}
+        onOpen={vi.fn()}
+      />
+    );
+    expect(container.querySelector('img')).toBeNull();
+    const text = screen.getByTestId('review-card').textContent ?? '';
+    expect(text.indexOf('마무리 못 함')).toBeLessThan(
+      text.indexOf('수학 · 내분점과 외분점')
+    );
+    expect(text.indexOf('수학 · 내분점과 외분점')).toBeLessThan(
+      text.indexOf('외분점 좌표')
+    );
+    expect(screen.getByTestId('review-card-count')).toHaveTextContent(
+      '2/5회독'
+    );
+  });
+
+  it('T-REV-CARD-2 지금 풀 차례면 "오늘 다시 풀 차례", 아니면 "다시 풀 날 내일"로 보인다', () => {
+    const { rerender } = render(
+      <ReviewCard
+        card={baseCard()}
+        onOpen={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('review-card-next')).toHaveTextContent(
+      '오늘 다시 풀 차례'
+    );
+    rerender(
+      <ReviewCard
+        card={baseCard({ dueBadge: { kind: 'TOMORROW', label: '내일 풀 때' } })}
+        onOpen={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('review-card-next')).toHaveTextContent(
+      '다시 풀 날 내일'
+    );
+  });
+});
