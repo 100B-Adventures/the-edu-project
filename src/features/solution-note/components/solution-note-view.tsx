@@ -22,6 +22,7 @@ import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { savePageStrokes } from '@/shared/components/drawing/model/drawing-storage';
 import { Skeleton } from '@/shared/components/loading';
+import { ScreenState } from '@/shared/components/screen-state';
 import {
   BackButton,
   Button,
@@ -212,7 +213,7 @@ const ExplanationPane = ({ solutionNoteId }: { solutionNoteId: number }) => {
         )}
         {explanationQuery.isError && (
           <EmptyState
-            title="해설을 불러오지 못했어요"
+            title="해설을 불러오지 못했어요 · 다시"
             action={
               <Button
                 variant="outlined"
@@ -420,18 +421,16 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     );
   }
   if (!detail) {
+    // 시안 E-SNT-1: 풀이노트를 못 읽으면 "불러오지 못했어요 · 다시" 한 줄과 다시 읽기만 준다(ScreenState 기본 오류 문구).
     return (
       <div className="max-w-page-max p-card-pad mx-auto w-full">
-        <EmptyState
-          title="풀이노트를 찾을 수 없어요"
-          action={
-            <Button
-              variant="outlined"
-              onClick={() => void detailQuery.refetch()}
-            >
-              다시 시도
-            </Button>
-          }
+        <ScreenState
+          status="error"
+          error={{
+            title: '해설을 불러오지 못했어요 · 다시',
+            description: '제출한 풀이는 그대로 남아 있어요.',
+            onRetry: () => void detailQuery.refetch(),
+          }}
         />
       </div>
     );

@@ -249,7 +249,7 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
     mocks.createError = true;
     view.rerender(<WeekSchedule />);
 
-    expect(screen.getByTestId('week-save-error')).toHaveTextContent('저장하지 못했어요');
+    expect(screen.getByTestId('week-save-error')).toHaveTextContent('저장하지 못했어요 · 다시');
     expect(screen.getByLabelText('할 일')).toHaveValue('쓰던 내용');
     mocks.create.mockClear();
     await user.click(screen.getByRole('button', { name: '다시' }));

@@ -498,12 +498,13 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     );
   });
 
-  it('S21-5 풀이노트를 못 찾으면 오류 상태를 보이고 다시 시도 버튼이 있다', async () => {
+  it('S21-5 풀이노트를 못 읽으면 "해설을 불러오지 못했어요 · 다시"와 다시 시도 버튼이 있다(T-EDG-SNT-1)', async () => {
     mocks.get.mockRejectedValue(new Error('404'));
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
     expect(
-      await screen.findByText('풀이노트를 찾을 수 없어요')
+      await screen.findByText('해설을 불러오지 못했어요 · 다시')
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
   });
 });
 
