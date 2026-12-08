@@ -78,6 +78,7 @@ export const CheckoutPage = () => {
   const [order, setOrder] = useState<CourseOrderCreateResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [agreed, setAgreed] = useState(true);
   const [payMethod, setPayMethod] = useState<string>(PAY_METHODS[0]);
 
@@ -89,7 +90,12 @@ export const CheckoutPage = () => {
         setProducts(items);
         if (!productId && items[0]) setProductId(items[0].productId);
       })
-      .catch(() => setError('상품 정보를 불러오지 못했어요.'));
+      .catch(() => {
+        setLoadFailed(true);
+        setError(
+          '상품 정보를 불러오지 못했어요. 결제되지 않았어요. 잠시 뒤 다시 결제해 주세요.'
+        );
+      });
   }, [courseId, productId]);
 
   const createOrder = async () => {
@@ -230,7 +236,9 @@ export const CheckoutPage = () => {
             ) : error ? (
               <CheckoutNotice
                 tone="error"
-                title="결제가 끝나지 않았어요"
+                title={
+                  loadFailed ? '불러오지 못했어요 · 다시' : '결제가 끝나지 않았어요'
+                }
                 description={error}
               />
             ) : failCode ? (

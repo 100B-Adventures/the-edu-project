@@ -140,4 +140,12 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     );
     mocks.caps.declarations = false;
   });
+
+  test('HM-RVW-1 후기 칸은 서버 값이 없으면 예시 없이 빈 상태 한 줄만 둔다', () => {
+    render(<OdokgongHome />);
+    const box = screen.getByTestId('home-reviews');
+    expect(box).toHaveTextContent('후기');
+    expect(box).toHaveTextContent('아직 후기가 없어요');
+    expect(box).not.toHaveTextContent('예시');
+  });
 });

@@ -70,6 +70,23 @@ const ResumeLine = () => {
   );
 };
 
+/** 시안 3.1.9 home.html #b7 후기 칸. 서버에 동의 후기 값이 없어 예시를 지어내지 않고 빈 상태만 둔다. */
+const HomeReviews = () => (
+  <section
+    aria-label="후기"
+    data-testid="home-reviews"
+    className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+  >
+    <h2 className="font-body2-heading text-text-main">후기</h2>
+    <p className="font-caption-heading text-gray-9">
+      오독공 프로그램 · 1:1 수업
+    </p>
+    <p className="font-body2-normal text-gray-9">
+      아직 후기가 없어요. 실제 후기가 모이면 이 자리에 들어와요.
+    </p>
+  </section>
+);
+
 const CommunityHighlights = () => {
   const [declarations, setDeclarations] = useState<FeedItem[]>([]);
   const [bestNotes, setBestNotes] = useState<FeedItem[]>([]);
@@ -109,7 +126,7 @@ const CommunityHighlights = () => {
       )}
       {SHELL_CAPABILITIES.declarations && declarations.length > 0 && (
         <section
-          aria-label="자기선언과 후기"
+          aria-label="자기선언"
           className="gap-grid-gap grid"
         >
           <div className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white">
@@ -138,7 +155,7 @@ const CommunityHighlights = () => {
 /**
  * 오독공 홈(FDD §5.2). 위에서 아래(시안 home.html 순서): 불안 문안·노트 부채꼴 →
  * 선생님 영상·칼럼 → 58일 큰 판과 공개 진입 → 노트 검색 칸 + 칩 → 커뮤니티 → 자기선언 → 공부하는 법 네 칸 → 가입.
- * 후기 영역은 실제 동의 후기 0건 계약에 따라 그리지 않는다.
+ * 후기 칸은 서버 값이 없어 빈 상태로만 둔다(예시 후기를 지어내지 않는다).
  */
 export const OdokgongHome = () => {
   const { member } = useSession();
@@ -249,6 +266,8 @@ export const OdokgongHome = () => {
       {(SHELL_CAPABILITIES.declarations || SHELL_CAPABILITIES.bestNotes) && (
         <CommunityHighlights />
       )}
+
+      <HomeReviews />
 
       <section
         aria-label="오독공으로 공부하는 법"

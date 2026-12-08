@@ -189,6 +189,16 @@ describe('결제 장애 문구(시안 E-CHK-1·2·4, D7-10)', () => {
     expect(screen.getByTestId('checkout-code')).toHaveTextContent('FRIEND1');
   });
 
+  test('T-EDG-CHK-1c 상품 정보를 못 불러오면 "불러오지 못했어요 · 다시" 카드와 "다시 결제" 안내가 보인다', async () => {
+    mocks.getCourseProducts.mockRejectedValue(new Error('500'));
+    renderWithProviders(<CheckoutPage />);
+    expect(
+      await screen.findByText('불러오지 못했어요 · 다시')
+    ).toBeInTheDocument();
+    expect(screen.getByText(/다시 결제해 주세요/)).toBeInTheDocument();
+    expect(screen.queryByText('결제가 끝나지 않았어요')).toBeNull();
+  });
+
   test('T-EDG-CHK-1b 실패 코드가 없으면 실패 카드도 "다시 결제" 도 없다(거절 경로)', async () => {
     renderWithProviders(<CheckoutPage />);
     await screen.findByRole('button', { name: '280,000원 결제하기' });

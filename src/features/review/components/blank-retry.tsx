@@ -64,7 +64,7 @@ const ExpiredSessionCard = ({
     className="border-orange-9 bg-orange-1 rounded-card p-card-pad flex flex-col gap-3 border"
   >
     <p className="font-body1-heading text-text-main">
-      시간이 지나 이 풀이 세션이 닫혔어요. 쓴 필기는 그대로 남아 있어요.
+      시간이 지나서 새로 시작해야 해요. 쓴 필기는 그대로 남아 있어요.
     </p>
     <div className="flex gap-2">
       <Button
