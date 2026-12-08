@@ -521,7 +521,7 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
       .getByLabel('자기선언 내용')
       .fill('오늘 한 문제를 끝까지 풀게요.');
     await page.getByRole('checkbox').check();
-    const save = page.getByRole('button', { name: '비공개로 저장하기' });
+    const save = page.getByRole('button', { name: '비공개하고 다짐하기' });
     const saveBox = await save.boundingBox();
     await save.click();
     // 저장 뒤 카드의 상태 배지는 '가림 미리보기'다(공개 전 안내 문구는 페이지 설명으로 옮겨졌다).

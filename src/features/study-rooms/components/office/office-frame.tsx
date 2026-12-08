@@ -211,6 +211,24 @@ export const OfficeFrame = ({
           />
         )}
       </ScreenState>
+      {!forbidden && role === 'teacher' && !!summary && segment !== 'lesson' && (
+        // 시안 3.1.9 t-room `.risk` 칩. 서버에 값이 있는 "답 기다리는 질문"만 쓰고 밀림·미제출 인원은 값이 없어 만들지 않는다.
+        <ul
+          className="gap-content-gap flex flex-wrap"
+          data-testid="office-risk-chips"
+        >
+          <li>
+            <Link
+              href={`/study-rooms/${studyRoomId}/qna`}
+              className="rounded-pill bg-orange-1 font-caption-heading text-orange-11 min-h-touch-min px-button-chip-x inline-flex items-center"
+            >
+              {pendingQuestions > 0
+                ? `답 기다리는 질문 ${pendingQuestions}`
+                : '답 기다리는 질문 없음'}
+            </Link>
+          </li>
+        </ul>
+      )}
       {!forbidden && (
         <>
           {!teacherSplit && memberStrip}

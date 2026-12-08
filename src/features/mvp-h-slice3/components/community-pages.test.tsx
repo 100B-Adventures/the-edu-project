@@ -466,7 +466,7 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
       target: { value: '매일 한 문제를 다시 풀겠다.' },
     });
     fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: '비공개로 저장하기' }));
+    fireEvent.click(screen.getByRole('button', { name: '비공개하고 다짐하기' }));
 
     expect(await screen.findByText('평가는 나중에 붙어요')).toBeVisible();
     expect(screen.getByText(/선언은 안전하게 저장됐어요/)).toBeVisible();

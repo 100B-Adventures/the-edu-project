@@ -35,11 +35,18 @@ describe('PublicEntryCards', () => {
   it('S7-홈-3 기본 capability에서 58일 실제 주소를 연결하고 레벨 진입을 숨긴다', () => {
     render(<PublicEntryCards />);
 
+    // 시안 3.1.9 home.html #b4 A안: 전자책 → (레벨 테스트) → 58일 순서 띠 + 1:1 한 줄.
     expect(
-      screen.getByRole('heading', {
-        name: /학원·인강에서 배운 걸\s+58일 동안 내 손으로 다시 씁니다/,
-      })
+      screen.getByRole('heading', { name: '전자책부터, 이 순서로 와요' })
     ).toBeTruthy();
+    expect(screen.getByTestId('home-step-ebook')).toHaveTextContent('1 · 전자책');
+    expect(screen.queryByTestId('home-step-level')).toBeNull();
+    expect(screen.getByTestId('home-step-program')).toHaveTextContent(
+      '2 · 58일 프로그램'
+    );
+    expect(screen.getByTestId('home-one-to-one')).toHaveTextContent(
+      '지금 조성진 선생님께 수업받고 있나요?'
+    );
     expect(
       screen
         .getByRole('link', { name: '58일 프로그램 보기' })

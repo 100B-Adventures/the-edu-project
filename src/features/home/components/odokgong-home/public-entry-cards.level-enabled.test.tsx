@@ -18,5 +18,11 @@ describe('PublicEntryCards level capability', () => {
         .getByRole('link', { name: '레벨 테스트 받기' })
         .getAttribute('href')
     ).toBe('/level');
+    expect(screen.getByTestId('home-step-level')).toHaveTextContent(
+      '2 · 레벨 테스트'
+    );
+    expect(screen.getByTestId('home-step-program')).toHaveTextContent(
+      '3 · 58일 프로그램'
+    );
   });
 });

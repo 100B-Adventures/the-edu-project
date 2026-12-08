@@ -169,7 +169,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
       within(composer).getByText(/순위나 점수는 만들지 않아요/)
     ).toBeVisible();
     expect(
-      within(composer).getByRole('button', { name: '비공개로 저장하기' })
+      within(composer).getByRole('button', { name: '비공개하고 다짐하기' })
     ).toBeEnabled();
   });
 
@@ -214,7 +214,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     expect(
       await within(composer).findByAltText('올릴 사진 미리보기')
     ).toBeInTheDocument();
-    const save = within(composer).getByRole('button', { name: '공개로 저장하기' });
+    const save = within(composer).getByRole('button', { name: '공개하고 다짐하기' });
     expect(save).toBeDisabled();
     fireEvent.click(within(composer).getByTestId('declare-photo-confirm'));
     expect(save).toBeEnabled();
@@ -297,7 +297,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     mocks.feed.mockResolvedValue([]);
     renderWithProviders(<DeclarationPage />);
     expect(
-      await screen.findByText('아직 올라온 자기선언이 없어요')
+      await screen.findByText('아직 올라온 다짐이 없어요')
     ).toBeVisible();
     expect(screen.getByTestId('declare-composer')).toBeVisible();
   });
@@ -323,7 +323,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
       within(composer).getByRole('switch', { name: '커뮤니티에 공개' })
     );
     fireEvent.click(
-      within(composer).getByRole('button', { name: '공개로 저장하기' })
+      within(composer).getByRole('button', { name: '공개하고 다짐하기' })
     );
 
     await waitFor(() =>

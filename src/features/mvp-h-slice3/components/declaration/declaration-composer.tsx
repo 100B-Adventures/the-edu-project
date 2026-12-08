@@ -387,7 +387,7 @@ export const DeclarationComposer = ({
         disabled={wantPublic && publishBlocked}
         size="cta"
       >
-        {wantPublic ? '공개로 저장하기' : '비공개로 저장하기'}
+        {wantPublic ? '공개하고 다짐하기' : '비공개하고 다짐하기'}
       </Button>
       {saved && evaluation && (
         <div

@@ -212,7 +212,7 @@ export const DeclarationList = ({
           title={
             filter === 'EXEC'
               ? '아직 올라온 실행 기록이 없어요'
-              : '아직 올라온 자기선언이 없어요'
+              : '아직 올라온 다짐이 없어요'
           }
           description={
             filter === 'EXEC'
