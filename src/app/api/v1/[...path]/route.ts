@@ -17,6 +17,10 @@ import { applyAdminReturnCookieForBff } from '@/shared/lib/bff/utils.admin-cooki
 if (!serverEnv.backendApiUrl) throw new Error('BASE_URL is not defined');
 
 /**
+ * (2026-12-09) 이 catch-all 은 더 이상 요청을 받지 않는다. next.config.ts rewrites 가 /api/v1/:path* 를
+ * 백엔드로 직접 넘기고(afterFiles 는 동적 라우트보다 먼저 맞는다), auth·dashboard·member 정적 라우트만 핸들러로 남는다.
+ * 파일은 기존 계약 테스트가 import 해서 남겼다. BFF 완전 제거 때 테스트와 함께 지운다(구현현황 백로그 참조).
+ *
  * BFF Catch-all Route Handler
  *
  * 모든 /api/v1/* 요청을 백엔드로 프록시합니다.

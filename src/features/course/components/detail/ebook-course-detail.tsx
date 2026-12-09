@@ -267,7 +267,7 @@ const PickList = ({
             >
               <span
                 className={cn(
-                  'rounded-button flex size-6 shrink-0 items-center justify-center border-2 text-white',
+                  'rounded-checkbox flex size-6 shrink-0 items-center justify-center border-2 text-white',
                   on
                     ? 'border-key-color-primary bg-key-color-primary'
                     : 'border-gray-5'
@@ -839,7 +839,7 @@ export const EbookCourseDetail = ({
           {programCourseId != null && (
             <Link
               href={PUBLIC.COURSE.DETAIL(programCourseId)}
-              className="font-caption-normal text-text-sub2 underline"
+              className="font-caption-normal text-text-sub2 min-h-touch-min inline-flex items-center underline"
             >
               매일 첨삭까지 받고 싶다면 · 58일 프로그램
             </Link>

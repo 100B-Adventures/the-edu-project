@@ -186,7 +186,7 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     });
   });
 
-  test('T-S2-UI-01 상위 탭 2칸과 노트·개념·풀이·영상·글 칩을 탐색한다', async () => {
+  test('T-S2-UI-01 상위 탭 4칸(노트·영상·글·자기선언)과 노트 칩(전체·개념·풀이)을 탐색한다', async () => {
     renderWithProviders(<PublicFeedPage />);
 
     expect(await screen.findByText('아직 올라온 노트가 없어요')).toBeVisible();
@@ -197,7 +197,7 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
       screen.getByRole('link', { name: '내 노트 올리기' })
     ).toHaveAttribute('href', '/dashboard/student/unit-notes');
     expect(screen.getByRole('link', { name: '올리기' })).toBeVisible();
-    expect(screen.getByRole('tab', { name: '노트·영상·글' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: '노트' })).toHaveAttribute(
       'aria-selected',
       'true'
     );

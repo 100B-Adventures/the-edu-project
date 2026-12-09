@@ -20,6 +20,11 @@ vi.mock('@/features/app-shell/model/shell-capabilities', () => ({
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
   useResumeQuery: () => ({ data: null }),
 }));
+vi.mock('@/features/app-shell/hooks/use-shell-track', () => ({
+  useShellTrackQuery: () => ({
+    data: { track: 'FREE', primaryStudyRoomId: null },
+  }),
+}));
 vi.mock('@/features/community/column/hooks/use-column-list', () => ({
   useColumnList: () => ({
     data: { content: [] },

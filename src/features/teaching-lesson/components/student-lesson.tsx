@@ -382,7 +382,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
                       <Link
                         href={PRIVATE.HOMEWORK.DETAIL(studyRoomId, item.id)}
                         className={cn(
-                          'font-body2-heading min-w-0 flex-1 truncate',
+                          'font-body2-heading min-h-touch-min flex min-w-0 flex-1 items-center truncate',
                           done ? 'text-gray-9 line-through' : 'text-text-main'
                         )}
                       >

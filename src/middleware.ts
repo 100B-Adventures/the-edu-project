@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import {
+  isChargingRequest,
+  isForeignOrigin,
+} from '@/shared/lib/bff/origin-guard';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { decodeJwt } from 'jose';
 
@@ -169,6 +173,21 @@ export function middleware(req: NextRequest) {
       status: 204,
       headers: corsHeaders,
     });
+  }
+
+  // 카탈로그 BFF 프록시가 rewrites 로 바뀌어 라우트 핸들러의 출처 검사가 사라졌다. 포인트가 나가는 요청의 출처 검사를 여기서 한다(교차 리뷰 P1-2).
+  if (
+    pathname.startsWith('/api/v1/') &&
+    isChargingRequest(
+      req.method,
+      pathname.replace(/^\/api\/v1\//, '').split('/')
+    ) &&
+    isForeignOrigin(req.headers, req.nextUrl.host)
+  ) {
+    return NextResponse.json(
+      { code: 'FORBIDDEN_ORIGIN', message: '허용되지 않은 출처의 요청입니다.' },
+      { status: 403 }
+    );
   }
 
   if (isInfraRequest(req)) {
