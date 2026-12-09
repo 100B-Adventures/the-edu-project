@@ -245,6 +245,7 @@ export const NoteWritePage = ({
       <EditShell
         rail={{ screen: 'write' }}
         defaultView={compact ? 'paper' : 'split'}
+        defaultRailFold={compact}
         bottomBar={
           compact ? (
             <div

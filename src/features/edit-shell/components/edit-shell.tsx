@@ -58,6 +58,7 @@ export const EditShell = ({
   challengeId,
   extraPanels = [],
   initialFloating,
+  defaultRailFold = false,
   rail,
   bottomBar,
   titleSlot,
@@ -79,6 +80,8 @@ export const EditShell = ({
   }>;
   /** 저장된 창 배치가 없을 때 이 창을 떠 있는 창으로 먼저 연다(시안 note-view 해설 창). */
   initialFloating?: string;
+  /** 저장된 접힘 값이 없을 때 도우미 줄을 접은 채 시작한다(노트쓰기 모바일: 필기판 전체 폭). */
+  defaultRailFold?: boolean;
   /** 켜면 창 런처가 아래 도구 줄에서 오른쪽 도구 줄로 옮겨 간다(FDD §19.10). 끄면 기존 그대로. */
   rail?: { screen: RailScreen };
   /** 아래 도구 줄에 붙일 화면별 도구(펜·제출 등). */
@@ -115,9 +118,11 @@ export const EditShell = ({
       const saved = localStorage.getItem(RAIL_STORAGE_KEY);
       // 시안 solve.html(390): 도우미 줄은 펼친 채 시작한다. 5번 선택지가 가려지지 않게
       // 아래 data-rail 로 선택 칸에 줄 폭만큼 오른쪽 여유를 둔다(D10-01 의 원인을 접기 대신 여백으로 닫는다).
-      return saved === 'fold' ? 'fold' : 'open';
+      if (saved === 'fold') return 'fold';
+      if (saved === 'open') return 'open';
+      return defaultRailFold ? 'fold' : 'open';
     } catch {
-      return 'open';
+      return defaultRailFold ? 'fold' : 'open';
     }
   });
   const railTouched = useRef(false);
