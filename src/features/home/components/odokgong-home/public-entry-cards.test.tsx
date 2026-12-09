@@ -1,5 +1,11 @@
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { OdokgongHome } from './odokgong-home';
@@ -76,5 +82,53 @@ describe('PublicEntryCards', () => {
     expect(
       within(home).queryByRole('region', { name: '수강 후기' })
     ).toBeNull();
+  });
+
+  it('R13-HOME-1 순서 띠는 한 번만 나오고 쿠폰 줄과 수업 신청서 쓰기 링크가 있다(R12 F01)', () => {
+    render(<OdokgongHome />);
+    expect(
+      screen.getAllByRole('heading', { name: '전자책부터, 이 순서로 와요' })
+    ).toHaveLength(1);
+    expect(
+      screen.getByRole('link', { name: '메일로 받은 쿠폰이 있어요' })
+    ).toHaveAttribute('href', '/ebook');
+    expect(
+      screen.getByRole('link', { name: '수업 신청서 쓰기' })
+    ).toHaveAttribute('href', '/dashboard/student/room');
+  });
+
+  it('R13-HOME-2 58일·1:1 학생이면 버튼이 58일 이어서·스터디룸 가기로 바뀐다(시안 r-paid·r-one)', () => {
+    const { unmount } = render(<PublicEntryCards track="PAID" />);
+    expect(screen.getByRole('link', { name: '58일 이어서' })).toHaveAttribute(
+      'href',
+      '/dashboard/student/program'
+    );
+    unmount();
+    render(
+      <PublicEntryCards
+        track="ONE"
+        roomId={759}
+      />
+    );
+    expect(screen.getByRole('link', { name: '스터디룸 가기' })).toHaveAttribute(
+      'href',
+      '/study-rooms/759/lesson'
+    );
+    expect(screen.queryByRole('link', { name: '수업 신청서 쓰기' })).toBeNull();
+  });
+
+  it('R13-HOME-3 피드 API 가 실패하면 그 칸만 "불러오지 못했어요 · 다시"를 보이고 다시 누르면 재요청한다(R12 F13)', async () => {
+    vi.mocked(slice3Repository.feed).mockRejectedValue(new Error('feed down'));
+    render(<OdokgongHome />);
+    const box = await screen.findByTestId('home-feed-error');
+    expect(box).toHaveTextContent('불러오지 못했어요 · 다시');
+    expect(
+      screen.getByRole('region', { name: '오독공으로 공부하는 법' })
+    ).toBeTruthy();
+    vi.mocked(slice3Repository.feed).mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    await waitFor(() => {
+      expect(screen.queryByTestId('home-feed-error')).toBeNull();
+    });
   });
 });

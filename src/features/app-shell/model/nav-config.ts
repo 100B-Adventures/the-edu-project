@@ -190,7 +190,12 @@ export const buildShellNav = ({
     const core = [profile, students, office, lesson, requests, best].filter(
       (value): value is NavItem => value !== null
     );
-    const tabs = [...core, my];
+    // 시안 3.1.9 _shell.js NAV.teacher.tabs 5칸(D-155, R12 F05): 홈(1:1 신청)·학생·교무실·수업노트·프로필.
+    // 베스트·마이는 사이드바(footer 포함)에서만 간다. 7칸이면 390 폭에서 글자가 붙는다.
+    const homeTab: NavItem = { ...requests, icon: 'home', tabLabel: '홈' };
+    const tabs = [homeTab, students, office, lesson, profile].filter(
+      (value): value is NavItem => value !== null
+    );
     // D-154: 커뮤니티는 대시보드 사이드바에서 뺐다. 공개 GNB 로 간다.
     return { sidebar: core, tabs, footer: my };
   }

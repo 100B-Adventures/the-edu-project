@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
+import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import { useResumeQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { HomeAdSlot } from '@/features/home/components/odokgong-home/home-ad-slot';
@@ -11,7 +12,6 @@ import { HomeBestNotes } from '@/features/home/components/odokgong-home/home-bes
 import { EbookNoticeDialog } from '@/features/home/components/odokgong-home/ebook-notice-dialog';
 import { HomeColumnList } from '@/features/home/components/odokgong-home/home-column-list';
 import { HomeNoteFan } from '@/features/home/components/odokgong-home/home-note-fan';
-import { HomeOrderSteps } from '@/features/home/components/odokgong-home/home-order-steps';
 import { PublicEntryCards } from '@/features/home/components/odokgong-home/public-entry-cards';
 import { TeacherVideoStrip } from '@/features/home/components/odokgong-home/teacher-video-strip';
 import {
@@ -70,6 +70,17 @@ const ResumeLine = () => {
   );
 };
 
+/** 로그인 학생의 58일·1:1 유형에 맞춰 버튼을 바꾼다(시안 r-paid·r-one). 유형을 못 읽으면 비로그인과 같다. */
+const StudentEntryCards = () => {
+  const { data } = useShellTrackQuery(true);
+  return (
+    <PublicEntryCards
+      track={data?.track}
+      roomId={data?.primaryStudyRoomId}
+    />
+  );
+};
+
 /** 시안 3.1.9 home.html #b7 후기 칸. 서버에 동의 후기 값이 없어 예시를 지어내지 않고 빈 상태만 둔다. */
 const HomeReviews = () => (
   <section
@@ -91,9 +102,13 @@ const CommunityHighlights = () => {
   const [declarations, setDeclarations] = useState<FeedItem[]>([]);
   const [bestNotes, setBestNotes] = useState<FeedItem[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setFailed(false);
+    setLoaded(false);
     void Promise.all([
       slice3Repository.feed('DECLARATION'),
       slice3Repository.feed('NOTE'),
@@ -107,6 +122,7 @@ const CommunityHighlights = () => {
         if (!active) return;
         setDeclarations([]);
         setBestNotes([]);
+        setFailed(true);
       })
       .finally(() => {
         if (active) setLoaded(true);
@@ -114,7 +130,30 @@ const CommunityHighlights = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
+
+  // 시안 E-HOME-2: 피드 API 가 실패해도 다른 섹션은 그대로 두고 이 칸만 한 줄 + 다시 불러오기.
+  if (failed) {
+    return (
+      <section
+        aria-label="커뮤니티"
+        role="alert"
+        data-testid="home-feed-error"
+        className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-wrap items-center justify-between border bg-white"
+      >
+        <p className="font-body2-heading text-text-main">
+          불러오지 못했어요 · 다시
+        </p>
+        <button
+          type="button"
+          onClick={() => setAttempt((value) => value + 1)}
+          className="border-orange-9 text-orange-9 font-label-heading min-h-touch-min rounded-pill inline-flex items-center border bg-white px-5"
+        >
+          다시 불러오기
+        </button>
+      </section>
+    );
+  }
 
   return (
     <>
@@ -232,9 +271,11 @@ export const OdokgongHome = () => {
         <HomeColumnList />
       </section>
 
-      <PublicEntryCards />
-
-      <HomeOrderSteps levelEnabled={SHELL_CAPABILITIES.levelTest} />
+      {member?.role === 'ROLE_STUDENT' ? (
+        <StudentEntryCards />
+      ) : (
+        <PublicEntryCards />
+      )}
 
       <section
         aria-label="다른 학생 노트 찾기"

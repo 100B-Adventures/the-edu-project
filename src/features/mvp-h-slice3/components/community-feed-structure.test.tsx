@@ -76,10 +76,12 @@ describe('MVP-H W-3 pub.feed 구조 (FDD 3.0.7 §19.7·§19.16, 시안 틀 위�
     const grid = screen.getByTestId('feed-photo-grid');
     expect(order([title, tabs, band, chips, grid])).toBe(true);
 
-    // 상위 탭: 노트·영상·글 | 자기선언 (왼→오른)
+    // 상위 탭: 노트 · 영상 · 글 · 자기선언 (왼→오른, 시안 3.1.9 .ctab)
     const topTabs = within(tabs).getAllByRole('tab');
     expect(topTabs.map((t) => t.textContent)).toEqual([
-      '노트·영상·글',
+      '노트',
+      '영상',
+      '글',
       '자기선언',
     ]);
     expect(screen.getByRole('tablist', { name: '커뮤니티 탭' })).toBeVisible();
@@ -99,12 +101,12 @@ describe('MVP-H W-3 pub.feed 구조 (FDD 3.0.7 §19.7·§19.16, 시안 틀 위�
     expect(within(bandCards[0]!).getByText('6번 고침')).toBeVisible();
     expect(within(bandCards[1]!).queryByTestId('feed-fix-chip')).toBeNull();
 
-    // 칩: 전체·개념노트·풀이노트·영상·글 (왼→오른)
+    // 칩: 전체·개념노트·풀이노트 (왼→오른, 영상·글은 위 탭이 맡는다)
     expect(
       within(chips)
         .getAllByRole('tab')
         .map((t) => t.textContent)
-    ).toEqual(['전체', '개념노트', '풀이노트', '영상', '글']);
+    ).toEqual(['전체', '개념노트', '풀이노트']);
 
     // 사진 격자: 카드 5장, 사진 + 제목 + 작성자 한 줄, 학년 없음(O-8)
     const cards = within(grid).getAllByTestId('feed-photo-card');

@@ -175,7 +175,7 @@ export const CourseDetailClient = ({ courseId }: CourseDetailClientProps) => {
   };
 
   return (
-    <div className="pb-24 lg:pb-0">
+    <div className="pb-[calc(var(--spacing-odok-tabbar-height)+6rem+env(safe-area-inset-bottom))] lg:pb-0">
       <section
         className="bg-gray-12 lg:rounded-section relative -mx-4 overflow-hidden px-4 py-14 text-white sm:-mx-6 sm:px-6 lg:mx-0 lg:px-10"
         aria-labelledby="course-title"
@@ -555,7 +555,7 @@ export const CourseDetailClient = ({ courseId }: CourseDetailClientProps) => {
         </aside>
       </div>
 
-      <div className="border-line-line2 fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(23,19,15,0.12)] backdrop-blur lg:hidden">
+      <div className="border-line-line2 fixed inset-x-0 bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 border-t bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(23,19,15,0.12)] backdrop-blur lg:hidden">
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="font-caption-heading text-text-main truncate">
             {free ? '무료 수강' : priceLabel(course.price)}

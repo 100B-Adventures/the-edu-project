@@ -45,8 +45,12 @@ export const GlobalRoleNavigationShell = ({
         >
           {children}
         </div>
-        {pathname === '/' && <PublicHomeCtaBar />}
-        <PublicTabBar authedRole={shellRole} />
+        {/* 시안 3.1.9 home.html: 홈은 아래 탭 없이 떠 있는 CTA 막대 하나만 둔다(D-155, R12 F01). */}
+        {pathname === '/' ? (
+          <PublicHomeCtaBar />
+        ) : (
+          <PublicTabBar authedRole={shellRole} />
+        )}
       </>
     );
   }
@@ -73,8 +77,7 @@ export const GlobalRoleNavigationShell = ({
       <RoleBottomNavigation role={role} />
       {showPublicTabBar && (
         <>
-          {pathname === '/' && <PublicHomeCtaBar />}
-          <PublicTabBar />
+          {pathname === '/' ? <PublicHomeCtaBar /> : <PublicTabBar />}
         </>
       )}
     </>
