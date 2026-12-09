@@ -18,6 +18,7 @@ import {
 import { reviewRepository } from '@/entities/wrong-answer';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
+import { hasStoredStrokes } from '@/features/solution-note/stroke-fetch';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { savePageStrokes } from '@/shared/components/drawing/model/drawing-storage';
@@ -274,14 +275,25 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     if (!detail) return;
     const key = `mvph-fix:${solutionNoteId}:${detail.currentVersionNo}`;
     baseStrokesRef.current = [];
+    const summary = detail.versions.find(
+      (item) => item.versionNo === detail.currentVersionNo
+    );
+    // 저장된 손글씨가 없으면(획 0개) 획 파일 요청 자체를 보내지 않는다.
+    if (summary?.strokeCount === 0 && auto) return;
     try {
-      const version = await solutionNoteRepository.getVersion(
-        solutionNoteId,
-        detail.currentVersionNo
-      );
-      if (version.strokesUrl) {
+      const version =
+        summary?.strokeCount === 0
+          ? null
+          : await solutionNoteRepository.getVersion(
+              solutionNoteId,
+              detail.currentVersionNo
+            );
+      if (
+        version &&
+        hasStoredStrokes(summary?.strokeCount, version.strokesUrl)
+      ) {
         const previous = await handwritingRepository.fetchStrokes(
-          version.strokesUrl
+          version.strokesUrl as string
         );
         baseStrokesRef.current = previous;
         await savePageStrokes(key, 0, previous);
