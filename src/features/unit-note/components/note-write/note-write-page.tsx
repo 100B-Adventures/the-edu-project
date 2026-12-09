@@ -16,13 +16,13 @@ import {
 } from '@/features/unit-note/lib/note-draft-store';
 import {
   SolutionDrawingPad,
-  usePadControls,
   type Stroke,
+  usePadControls,
 } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
-import { Eraser, Pencil, Undo2 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Eraser, Pencil, Undo2 } from 'lucide-react';
 
 import { FixPinsPanel } from './fix-pins-panel';
 import { ReferenceDrawer } from './reference-drawer';
@@ -246,55 +246,6 @@ export const NoteWritePage = ({
         rail={{ screen: 'write' }}
         defaultView={compact ? 'paper' : 'split'}
         defaultRailFold={compact}
-        bottomBar={
-          compact ? (
-            <div
-              role="toolbar"
-              aria-label="쓰기 도구"
-              data-testid="note-write-tools"
-              className="gap-inline-gap flex min-w-0 flex-1 items-center"
-            >
-              <Button
-                variant="unstyled"
-                type="button"
-                aria-label="펜"
-                aria-pressed={padControls.tool === 'pen'}
-                onClick={() => padControls.setTool('pen')}
-                className="rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center"
-              >
-                <Pencil size={20} />
-              </Button>
-              <Button
-                variant="unstyled"
-                type="button"
-                aria-label="지우개"
-                aria-pressed={padControls.tool === 'eraser'}
-                onClick={() => padControls.setTool('eraser')}
-                className="rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center"
-              >
-                <Eraser size={20} />
-              </Button>
-              <Button
-                variant="unstyled"
-                type="button"
-                aria-label="되돌리기"
-                disabled={!padControls.canUndo}
-                onClick={padControls.undo}
-                className="rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center disabled:opacity-30"
-              >
-                <Undo2 size={20} />
-              </Button>
-              <span className="flex-1" />
-              <Button
-                disabled={!text.trim() && strokes.length === 0}
-                isLoading={save.isPending}
-                onClick={() => save.mutate()}
-              >
-                저장
-              </Button>
-            </div>
-          ) : undefined
-        }
         extraPanels={[
           {
             id: 'references',
@@ -355,6 +306,53 @@ export const NoteWritePage = ({
           </div>
         </section>
       </EditShell>
+      {compact && (
+        <div
+          role="toolbar"
+          aria-label="쓰기 도구"
+          data-testid="note-write-tools"
+          className="border-line-line1 rounded-card p-content-gap gap-inline-gap bottom-odok-tabbar-height shell:hidden fixed inset-x-3 z-40 flex items-center border bg-white"
+        >
+          <Button
+            variant="unstyled"
+            type="button"
+            aria-label="펜"
+            aria-pressed={padControls.tool === 'pen'}
+            onClick={() => padControls.setTool('pen')}
+            className="rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center"
+          >
+            <Pencil size={20} />
+          </Button>
+          <Button
+            variant="unstyled"
+            type="button"
+            aria-label="지우개"
+            aria-pressed={padControls.tool === 'eraser'}
+            onClick={() => padControls.setTool('eraser')}
+            className="rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center"
+          >
+            <Eraser size={20} />
+          </Button>
+          <Button
+            variant="unstyled"
+            type="button"
+            aria-label="되돌리기"
+            disabled={!padControls.canUndo}
+            onClick={padControls.undo}
+            className="rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center disabled:opacity-30"
+          >
+            <Undo2 size={20} />
+          </Button>
+          <span className="flex-1" />
+          <Button
+            disabled={!text.trim() && strokes.length === 0}
+            isLoading={save.isPending}
+            onClick={() => save.mutate()}
+          >
+            저장
+          </Button>
+        </div>
+      )}
     </main>
   );
 };
