@@ -2,6 +2,8 @@ import { notificationKeys, repository } from '@/entities/notification';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 const ONE_MINUTE = 60 * 1000;
+// 1분 폴링이 Vercel 함수 호출을 소진시켜 5분으로 늘린다(2026-12-09). 탭이 숨겨져 있으면 react-query 기본값대로 멈춘다.
+const POLL_INTERVAL = 5 * ONE_MINUTE;
 
 // 전체 알림 목록 조회
 // TODO SSE 전환 예정
@@ -10,7 +12,8 @@ export const useNotifications = (options?: { enabled?: boolean }) =>
     queryKey: notificationKeys.list(),
     queryFn: repository.notification.getList,
     staleTime: ONE_MINUTE,
-    refetchInterval: ONE_MINUTE,
+    refetchInterval: POLL_INTERVAL,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     enabled: options?.enabled ?? true,
   });
@@ -21,7 +24,8 @@ export const useUnreadNotifications = () =>
     queryKey: notificationKeys.unread(),
     queryFn: repository.notification.getUnread,
     staleTime: ONE_MINUTE,
-    refetchInterval: ONE_MINUTE,
+    refetchInterval: POLL_INTERVAL,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
   });
 
