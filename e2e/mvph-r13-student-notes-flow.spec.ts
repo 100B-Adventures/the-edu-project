@@ -12,7 +12,21 @@ const OUT =
   path.join(process.cwd(), 'test-results-mvph-r13', 'png');
 const WIDTHS = [390, 1024, 1280] as const;
 
+// 미리보기 주소(임시 터널)는 R2 버킷 CORS 허용 목록 밖이라 직접 PUT 이 막힌다(환경 한계, D-157: 버킷 CORS 는 건드리지 않는다).
+// E2E_STUB_R2=1 이면 업로드 PUT 만 시험 쪽에서 200 으로 받고, 나머지(presign·쪽 추가·판 저장)는 실서버로 간다.
+const stubR2 = async (page: Page) => {
+  if (process.env.E2E_STUB_R2 !== '1') return;
+  await page.route(/r2\.cloudflarestorage\.com/, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', etag: '"r13"' },
+      body: '',
+    })
+  );
+};
+
 const login = async (page: Page) => {
+  await stubR2(page);
   await page.goto('/login', { waitUntil: 'networkidle' });
   await page.getByTestId('login-email-input').fill(EMAIL as string);
   await page.getByTestId('login-password-input').fill(PASSWORD as string);
@@ -70,8 +84,11 @@ const watch = (page: Page) => {
 
 test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
   test.skip(!PASSWORD || !EMAIL, 'MVPH_* 계정 환경변수 필요');
-  let createdPageId = '';
-  let createdNodeId = '';
+  // 저장이 안 되는 환경(미리보기 터널은 R2 CORS 밖)에서는 E2E_EXISTING_NOTE=<nodeId>:<pageId> 로 이미 있는 노트에서
+  // 막대·펜 이동까지만 실측하고, 저장 이후 단언은 E2E_SKIP_SAVE=1 로 건너뛴다(건너뛴 사실을 로그에 남긴다).
+  const [envNode = '', envPage = ''] = (process.env.E2E_EXISTING_NOTE ?? '').split(':');
+  let createdPageId = envPage;
+  let createdNodeId = envNode;
 
   for (const width of WIDTHS) {
     test(`[${width}] 내 노트 → 개념노트 추가 → 쓰고 저장 → 새 노트가 열리고 목록에 한 장 늘어난다`, async ({
@@ -110,13 +127,25 @@ test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
       const posts: string[] = [];
       page.on('response', (res) => {
         const r = res.request();
-        if (r.method() === 'POST' && /unit-notes/.test(res.url()))
+        if (r.method() === 'POST' && /unit-notes/.test(res.url())) {
+          void res.text().then((t) => posts.push(`BODY ${t.slice(0, 300)} REQ ${(r.postData() ?? '').slice(0, 200)}`)).catch(() => undefined);
           posts.push(`${res.status()} ${res.url().replace(/^https?:\/\/[^/]+/, '')}`);
+        }
+      });
+      const diag: string[] = [];
+      page.on('requestfailed', (r) => diag.push(`REQFAIL ${r.method()} ${r.url().replace(/\?.*/, '').slice(0, 120)} ${r.failure()?.errorText}`));
+      page.on('console', (m) => {
+        if (m.type() === 'error') diag.push(`CONSOLE ${m.text().slice(0, 200)}`);
       });
       await save.first().click();
-      await page.waitForURL(/\/unit-notes\/\d+\?pageId=\d+/, {
-        timeout: 120_000,
-      });
+      try {
+        await page.waitForURL(/\/unit-notes\/\d+\?pageId=\d+/, {
+          timeout: 120_000,
+        });
+      } catch (error) {
+        console.log(`R13-FLOW 저장 실패 진단 posts=${JSON.stringify(posts)} diag=${JSON.stringify(diag.slice(0, 8))} alert=${JSON.stringify(await page.locator('[role=alert]').allInnerTexts())}`);
+        throw error;
+      }
       const viewUrl = new URL(page.url());
       const newPageId = viewUrl.searchParams.get('pageId')!;
       expect(before.some((h) => h.includes(`pageId=${newPageId}`))).toBe(false);
@@ -185,6 +214,11 @@ test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
         { timeout: 60_000 }
       );
       await expect(page.locator('canvas').first()).toBeVisible({ timeout: 60_000 });
+      if (process.env.E2E_SKIP_SAVE === '1') {
+        console.log(`R13-FLOW [${width}] 펜 → ${new URL(page.url()).pathname}${new URL(page.url()).search} (저장 이후는 R2 CORS 로 미검증)`);
+        await context.close();
+        return;
+      }
       await stroke(page);
       const memo = `R13-fix-${width}-${Date.now()}`;
       await page.locator('textarea').first().fill(memo);

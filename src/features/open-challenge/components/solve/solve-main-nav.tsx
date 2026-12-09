@@ -13,12 +13,13 @@ export const SOLVE_NAV = [
 
 /**
  * 시안 solve.html:553-559 주 메뉴(rail)의 이동 목적지. 시험 모드 레이아웃은 그대로 두고 같은 목적지만 칩 줄로 둔다.
+ * 시안 rail 이 보이는 폭(shell 이상)은 사이드바가 같은 목적지를 이미 갖고 있어 칩은 모바일에서만 보인다.
  */
 export const SolveMainNav = () => (
   <nav
     aria-label="주 메뉴"
     data-testid="solve-main-nav"
-    className="gap-inline-gap flex flex-wrap"
+    className="gap-inline-gap shell:hidden flex flex-wrap"
   >
     {SOLVE_NAV.map((item) => (
       <Button

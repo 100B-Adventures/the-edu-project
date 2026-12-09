@@ -33,6 +33,10 @@ for (const width of [390, 1024, 1280] as const) {
     await expect(page.getByTestId('p58-day-card').first()).toBeAttached({
       timeout: 90_000,
     });
+    if (width < 1024) {
+      // 1023 이하는 날 카드가 아래 시트로 뜬다: 지금 골라진 날 칸(오늘 또는 했음)을 눌러 연다(시안 p58-path).
+      await page.getByRole('button', { name: /^\d+일차 /, pressed: true }).first().click();
+    }
     const open = page.getByTestId('p58-day-open').first();
     await expect(open).toBeVisible({ timeout: 60_000 });
     await open.click();
@@ -57,6 +61,14 @@ for (const width of [390, 1024, 1280] as const) {
     await page.mouse.down();
     for (let i = 1; i <= 12; i += 1) await page.mouse.move(x + i * 8, y + i * 3, { steps: 2 });
     await page.mouse.up();
+    // PRD: 개념노트 제출은 참고 위치를 하나 이상 붙여야 한다(교재 쪽 입력 → 노트에 붙이기).
+    const pageInput = page.getByRole('textbox', { name: '교재 쪽' });
+    if (!(await pageInput.isVisible().catch(() => false))) {
+      const matTab = page.getByRole('button', { name: /참고 자료|자료/ }).first();
+      if (await matTab.isVisible().catch(() => false)) await matTab.click();
+    }
+    await pageInput.fill('112쪽');
+    await page.getByRole('button', { name: '노트에 붙이기' }).click();
     await submit.click();
     const cont = page.getByTestId('p58-continue-solve');
     await expect(cont).toBeVisible({ timeout: 90_000 });
@@ -77,7 +89,7 @@ const SOLVE_CHIPS: Array<[string, RegExp]> = [
   ['레벨 테스트', /\/level$/],
   ['커뮤니티', /\/community$/],
 ];
-for (const width of [390, 1280] as const) {
+for (const width of [390] as const) {
   test(`[${width}] 풀이 화면 주 메뉴 칩이 시안 목적지로 이동한다`, async ({ browser }) => {
     test.skip(!PASSWORD || !EMAIL, 'MVPH_* 계정 환경변수 필요');
     test.setTimeout(420_000);

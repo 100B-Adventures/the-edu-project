@@ -304,7 +304,7 @@ export const EditShell = ({
             data-testid="edit-view-switch"
             className={cn(
               solveScreen &&
-                'max-shell:col-start-2 max-shell:row-start-2 max-shell:min-w-0 shell:order-1'
+                'max-shell:col-span-2 max-shell:col-start-1 max-shell:row-start-2 max-shell:min-w-0 shell:order-1'
             )}
           >
             <ViewModeSwitch
