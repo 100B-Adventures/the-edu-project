@@ -455,7 +455,7 @@ export const EditShell = ({
                 railTouched.current = true;
                 setRailFold(next);
               }}
-              mobileOverlay={solveScreen}
+              mobileOverlay={solveScreen || rail?.screen === 'write'}
             />
           )}
         </div>
