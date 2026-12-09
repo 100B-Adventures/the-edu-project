@@ -23,6 +23,7 @@ import {
   Heart,
   MoreHorizontal,
   Search,
+  Share2,
 } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
@@ -31,12 +32,13 @@ import { formatFeedDate } from '../model/best-week';
 import type { FeedItem } from '../model/types';
 import { ArticleCard } from './community/article-card';
 import { BestWeekBand } from './community/best-week-band';
-import { CommunityNav } from './community/community-nav';
+import { type CommunityTab, CommunityNav } from './community/community-nav';
 import {
   type FeedFilter,
   FeedFilterChips,
 } from './community/feed-filter-chips';
 import { NotePhotoCard } from './community/note-photo-card';
+import { OtherNotes } from './community/other-notes';
 import { Slice3Page, Slice3Status } from './slice3-layout';
 
 const noteEmptyTitle = (filter: FeedFilter) =>
@@ -49,8 +51,7 @@ const noteEmptyTitle = (filter: FeedFilter) =>
 export const PublicFeedPage = () => {
   const { status } = useSession();
   const [filter, setFilter] = useState<FeedFilter>('ALL');
-  const mode =
-    filter === 'VIDEO' ? 'VIDEO' : filter === 'ARTICLE' ? 'ARTICLE' : 'NOTE';
+  const [mode, setMode] = useState<CommunityTab>('NOTE');
   const load = useCallback(async () => {
     if (mode === 'VIDEO') return { mode, items: [] };
     if (mode === 'ARTICLE') {
@@ -164,14 +165,19 @@ export const PublicFeedPage = () => {
           </Button>
         )}
       </header>
-      <CommunityNav />
+      <CommunityNav
+        value={mode}
+        onChange={setMode}
+      />
       {mode === 'NOTE' && !resource.loading && (
         <BestWeekBand items={allNotes} />
       )}
-      <FeedFilterChips
-        value={filter}
-        onChange={setFilter}
-      />
+      {mode === 'NOTE' && (
+        <FeedFilterChips
+          value={filter}
+          onChange={setFilter}
+        />
+      )}
       {mode === 'NOTE' ? (
         <div
           className="gap-block-gap feed-m:grid-cols-3 feed-l:grid-cols-4 grid grid-cols-2"
@@ -213,6 +219,15 @@ export const PublicNotePage = ({ id }: { id: number }) => {
   const resource = useSlice3Resource(load);
   const [cheered, setCheered] = useState(false);
   const [reported, setReported] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
   const cheer = async () => {
     try {
       await slice3Repository.cheer(id);
@@ -236,7 +251,7 @@ export const PublicNotePage = ({ id }: { id: number }) => {
     >
       <Link
         href="/community"
-        className="font-caption-normal text-gray-9 hover:text-text-main self-start"
+        className="font-caption-normal text-gray-9 hover:text-text-main min-h-touch-min inline-flex items-center self-start"
       >
         커뮤니티 › 노트
       </Link>
@@ -325,6 +340,19 @@ export const PublicNotePage = ({ id }: { id: number }) => {
                   />
                   {resource.data.cheers + (cheered ? 1 : 0)}
                 </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => void copyLink()}
+                  aria-label={copied ? '링크를 복사했어요' : '링크 복사'}
+                  className="gap-inline-gap text-gray-10"
+                >
+                  <Share2
+                    aria-hidden
+                    className="size-5"
+                  />
+                  {copied ? '복사했어요' : '공유'}
+                </Button>
                 <DropdownMenu>
                   <DropdownMenu.Trigger
                     aria-label="더보기"
@@ -348,6 +376,7 @@ export const PublicNotePage = ({ id }: { id: number }) => {
             </Card>
             <CommunityCommentContainer publicNoteId={id} />
           </div>
+          <OtherNotes currentId={id} />
         </section>
       )}
     </Slice3Page>

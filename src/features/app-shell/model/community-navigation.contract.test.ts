@@ -48,15 +48,21 @@ describe('MVP-H S2 커뮤니티 탐색 계약', () => {
     );
   });
 
-  test('T-DR05-NAV 선생님 하단 탭 넷째 글자는 "베스트", 사이드바는 "이번 주 베스트"를 유지한다', () => {
+  test('T-DR05-NAV 선생님 하단 탭은 시안 3.1.9 의 5칸(홈·학생·교무실·수업노트·프로필)이고, 베스트는 사이드바 "이번 주 베스트"로 간다(R12 F05)', () => {
     const teacher = buildShellNav({
       role: 'ROLE_TEACHER',
       roomId: 7,
       sliceOneEnabled: true,
       capabilities,
     });
-    const best = teacher.tabs.find((item) => item.key === 'best');
-    expect(best?.tabLabel).toBe('베스트');
+    expect(teacher.tabs.map((item) => item.tabLabel ?? item.label)).toEqual([
+      '홈',
+      '학생',
+      '교무실',
+      '수업노트',
+      '프로필',
+    ]);
+    const best = teacher.sidebar.find((item) => item.key === 'best');
     expect(best?.label).toBe('이번 주 베스트');
     expect(teacher.sidebar.map((item) => item.label)).toContain(
       '이번 주 베스트'

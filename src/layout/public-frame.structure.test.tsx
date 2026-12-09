@@ -109,7 +109,7 @@ describe('W-1 공개 틀 구조 (비회원, 셸 켬)', () => {
     }
   );
 
-  it.each(FRAME_SCREENS)(
+  it.each(FRAME_SCREENS.filter(([, path]) => path !== '/'))(
     'T-FRM-02 %s: 아래 탭 5칸이 홈·커뮤니티·전자책·레벨 테스트·로그인 순서이고 본문 뒤에 놓인다',
     (_screen, path) => {
       renderFrame(path);
@@ -151,14 +151,11 @@ describe('W-1 공개 틀 구조 (비회원, 셸 켬)', () => {
     expect(screen.queryByTestId('public-tab-bar')).toBeNull();
   });
 
-  it('T-FRM-02 홈에서만 CTA 막대(전자책·레벨 테스트 받기)가 있고 아래 탭 앞에 놓인다', () => {
+  it('T-FRM-02 홈에서만 CTA 막대(전자책·레벨 테스트 받기)가 있고 아래 탭은 없다(시안 3.1.9, R12 F01)', () => {
     renderFrame('/');
     const cta = screen.getByTestId('public-home-cta');
     expect(labelsOf(cta)).toEqual(['전자책', '레벨 테스트 받기']);
-    expect(
-      cta.compareDocumentPosition(screen.getByTestId('public-tab-bar')) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    expect(screen.queryByTestId('public-tab-bar')).toBeNull();
   });
 
   it('T-FRM-02 홈 밖에서는 CTA 막대가 없다', () => {

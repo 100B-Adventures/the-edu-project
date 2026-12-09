@@ -283,18 +283,18 @@ body:has([data-public-gnb]) {
   }
 }
 
-/* X11: 홈 CTA 막대는 아래 탭 위에 쌓이므로 본문 아래를 둘 다 비운다. */
+/* X11(3.1.9 .mbar): 홈은 아래 탭 없이 떠 있는 CTA 막대만 있다. 본문 아래를 막대 높이 + 띄운 12px 만큼 비운다. */
 @media (max-width: 1023px) {
-  body:has([data-testid='public-tab-bar']):has([data-testid='public-home-cta']) {
+  body:has([data-testid='public-home-cta']) {
     padding-bottom: calc(
-      var(--spacing-odok-tabbar-height) + var(--spacing-public-cta-bar) +
-        env(safe-area-inset-bottom)
+      var(--spacing-public-cta-bar) + 12px + env(safe-area-inset-bottom)
     );
   }
 }
 
 /* D-15: 셸 밖 공개 화면(공개 홈·로그인 등)도 긴 글·주소가 가로로 넘치지 않게 어디서든 꺾는다. */
-body:has([data-testid='public-tab-bar']) [data-root-content] {
+body:has([data-testid='public-tab-bar']) [data-root-content],
+body:has([data-testid='public-home-cta']) [data-root-content] {
   overflow-wrap: anywhere;
 }
 

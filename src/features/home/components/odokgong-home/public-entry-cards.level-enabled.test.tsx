@@ -25,4 +25,11 @@ describe('PublicEntryCards level capability', () => {
       '3 · 58일 프로그램'
     );
   });
+
+  it('R13-HOME-4 레벨 테스트가 켜지면 58일 칸 링크는 "레벨 테스트부터"로 /level 에 간다(시안 .p0)', () => {
+    render(<PublicEntryCards />);
+    expect(
+      screen.getByRole('link', { name: '레벨 테스트부터' }).getAttribute('href')
+    ).toBe('/level');
+  });
 });
