@@ -263,7 +263,10 @@ export const EditShell = ({
   return (
     <EditShellActionsContext.Provider value={shellActions}>
       <div
-        className="group/shell gap-content-gap flex min-w-0 flex-col"
+        className={cn(
+          'group/shell gap-content-gap flex min-w-0 flex-col',
+          rail?.screen === 'write' && 'max-shell:pb-24'
+        )}
         data-view={view}
         data-rail={rail ? railFold : undefined}
         data-testid="edit-shell-root"
@@ -464,7 +467,10 @@ export const EditShell = ({
             'border-line-line1 rounded-card p-content-gap gap-inline-gap sticky z-30 flex flex-wrap items-center border bg-white',
             solveScreen
               ? 'bottom-0'
-              : 'bottom-odok-tabbar-height shell:bottom-0'
+              : 'bottom-odok-tabbar-height shell:bottom-0',
+            // 시안 note-view: 노트쓰기 모바일의 펜 도구 줄은 아래에 떠 있다(흐름에서 빠진다).
+            rail?.screen === 'write' &&
+              'max-shell:fixed max-shell:inset-x-3 max-shell:z-40'
           )}
           aria-label="편집 도구"
           data-testid="edit-bottom-bar"
