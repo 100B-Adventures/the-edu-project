@@ -1,0 +1,70 @@
+// R13 흐름 J2: 58일 길 → 일차 → 일차 상세 → 개념노트 쓰고 제출 → 완료 창 "이어서 풀기" → 풀이 화면.
+// 시안 p58-day: day.solve 는 제출 뒤 완료 창에만 있다(FL-06 은 결함이 아님을 이 흐름으로 확인한다).
+// 실행: MVPH_STUDENT_EMAIL, MVPH_PASSWORD + E2E_BASE_URL (playwright.mvph-r13.config.ts)
+import { type Page, expect, test } from '@playwright/test';
+
+const PASSWORD = process.env.MVPH_PASSWORD;
+const EMAIL = process.env.MVPH_STUDENT_EMAIL;
+
+const login = async (page: Page) => {
+  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.getByTestId('login-email-input').fill(EMAIL as string);
+  await page.getByTestId('login-password-input').fill(PASSWORD as string);
+  await Promise.all([
+    page.waitForURL((url) => !url.pathname.startsWith('/login'), {
+      timeout: 180_000,
+    }),
+    page.keyboard.press('Enter'),
+  ]);
+};
+
+for (const width of [390, 1024, 1280] as const) {
+  test(`[${width}] J2 58일 길 → 일차 → 일차 상세 → 개념노트 제출 → 이어서 풀기로 풀이 화면`, async ({
+    browser,
+  }) => {
+    test.skip(!PASSWORD || !EMAIL, 'MVPH_* 계정 환경변수 필요');
+    test.setTimeout(420_000);
+    const context = await browser.newContext({
+      viewport: { width, height: width < 800 ? 844 : 900 },
+    });
+    const page = await context.newPage();
+    await login(page);
+    await page.goto('/dashboard/student/program', { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('p58-day-card').first()).toBeAttached({
+      timeout: 90_000,
+    });
+    const open = page.getByTestId('p58-day-open').first();
+    await expect(open).toBeVisible({ timeout: 60_000 });
+    await open.click();
+    await page.waitForURL(/\/program\/days\/\d+/, { timeout: 60_000 });
+    const dayUrl = new URL(page.url()).pathname;
+
+    if (width < 1024) {
+      const noteTab = page.getByRole('button', { name: /^노트$|내 노트|개념노트 쓰기/ }).first();
+      if (await noteTab.isVisible().catch(() => false)) await noteTab.click();
+    }
+    const submit = page.getByRole('button', { name: /개념노트 (제출|냈어요)/ });
+    await expect(submit).toBeVisible({ timeout: 60_000 });
+    const already = (await submit.innerText()).includes('냈어요');
+    test.skip(already, `${dayUrl} 는 이미 제출된 날이라 완료 창에 닿을 수 없다(다른 날로 다시 시험)`);
+
+    const canvas = page.locator('canvas').first();
+    await canvas.scrollIntoViewIfNeeded();
+    const box = (await canvas.boundingBox())!;
+    const x = box.x + box.width * 0.3;
+    const y = box.y + box.height * 0.3;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i += 1) await page.mouse.move(x + i * 8, y + i * 3, { steps: 2 });
+    await page.mouse.up();
+    await submit.click();
+    const cont = page.getByTestId('p58-continue-solve');
+    await expect(cont).toBeVisible({ timeout: 90_000 });
+    const href = await cont.getAttribute('href');
+    await cont.click();
+    await page.waitForURL((u) => u.pathname !== dayUrl, { timeout: 60_000 });
+    console.log(`R13-FLOW J2 [${width}] ${dayUrl} 제출 → 이어서 풀기 href=${href} → 도착 ${new URL(page.url()).pathname}`);
+    expect(new URL(page.url()).pathname).toBe(new URL(href!, page.url()).pathname);
+    await context.close();
+  });
+}

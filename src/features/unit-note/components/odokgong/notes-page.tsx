@@ -2,11 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import Link from 'next/link';
+
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
 import { useOnline } from '@/shared/components/screen-state/use-online';
 import { Button } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
+import { PRIVATE } from '@/shared/constants';
 import { BookOpen, Plus, Upload } from 'lucide-react';
 
 import { GrandUnitPickerDialog } from './grand-unit-picker-dialog';
@@ -90,6 +93,43 @@ export const NotesPage = () => {
     >
       <div className="flex items-center gap-2.5">
         <PageTitle className="flex-1">내 노트</PageTitle>
+        {/* 시안 notes.html:153 머리의 + 버튼(note.write): 펼친 단원에 새 개념노트를 쓴다. 단원이 없으면 단원 고르기부터. */}
+        {activeNodeId !== null ? (
+          <Button
+            asChild
+            variant="outlined"
+            size="icon"
+            className="shrink-0 rounded-full"
+          >
+            <Link
+              href={PRIVATE.DASHBOARD.UNIT_NOTE_NEW(activeNodeId)}
+              aria-label="개념노트 쓰기"
+              title="개념노트 쓰기"
+              data-testid="notes-head-write"
+            >
+              <Plus
+                size={20}
+                aria-hidden="true"
+              />
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="outlined"
+            size="icon"
+            aria-label="개념노트 쓰기"
+            title="개념노트 쓰기"
+            className="shrink-0 rounded-full"
+            onClick={() => setPickerOpen(true)}
+            data-testid="notes-head-write"
+          >
+            <Plus
+              size={20}
+              aria-hidden="true"
+            />
+          </Button>
+        )}
         <Button
           type="button"
           variant="outlined"
