@@ -124,7 +124,7 @@ describe('S10 선택한 단원 첫 노트 작성', () => {
 });
 
 describe('D-c 개념노트 추가 칸', () => {
-  it('T-BELOW-ADD-1 쪽이 있으면 개념노트 추가는 마지막 쪽의 쓰기 화면으로 가는 링크다', async () => {
+  it('T-BELOW-ADD-1 쪽이 있어도 개념노트 추가는 이미 있는 쪽이 아니라 새 노트 쓰기 화면(pageId 없음)으로 가는 링크다', async () => {
     HTMLElement.prototype.scrollIntoView = vi.fn();
     renderWithProviders(
       <UnitNotesBelow
@@ -135,10 +135,7 @@ describe('D-c 개념노트 추가 칸', () => {
     );
     expect(
       await screen.findByRole('link', { name: '지수 개념노트 더하기' })
-    ).toHaveAttribute(
-      'href',
-      '/dashboard/student/unit-notes/12/write?pageId=91'
-    );
+    ).toHaveAttribute('href', '/dashboard/student/unit-notes/12/write');
   });
 
   it('T-BELOW-ADD-2 거절: onWrite 가 없으면 개념노트 추가 칸을 그리지 않는다', async () => {

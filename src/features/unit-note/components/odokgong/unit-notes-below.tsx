@@ -272,13 +272,10 @@ export const UnitNotesBelow = ({
               {onWrite && (
                 <li className="min-w-0">
                   {lastPage ? (
-                    // 시안 notes.html:166 개념노트 추가 → note.write. 쓰기 화면은 기존 쪽(pageId)이 있어야 열려서 마지막 쪽에 새 판을 쓴다.
+                    // 시안 notes.html:166 개념노트 추가 → note.write. 새 노트 쓰기 화면(쪽 없이 열림)으로 가고, 저장하면 이 단원에 새 쪽이 생긴다.
                     <Link
                       aria-label={`${node?.displayName ?? '이 단원'} 개념노트 더하기`}
-                      href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
-                        nodeId,
-                        lastPage.pageId
-                      )}
+                      href={PRIVATE.DASHBOARD.UNIT_NOTE_NEW(nodeId)}
                       className="grid gap-1.5"
                     >
                       <span className={addCard}>

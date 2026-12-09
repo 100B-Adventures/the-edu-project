@@ -23,6 +23,7 @@ import { cn } from '@/shared/lib/utils';
 import { Maximize2 } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
+import { LatestVersion } from './latest-version';
 import {
   NoteAiComment,
   NoteAiMarker,
@@ -32,6 +33,7 @@ import { NotePhotoZoom } from './note-photo-zoom';
 import { NoteUploadButton } from './note-upload-button';
 import {
   NoteActionBar,
+  NoteFixPinsLink,
   NoteFloatingTools,
   TeacherFloatingTools,
 } from './note-view-floating';
@@ -497,6 +499,12 @@ const NoteStage = ({
                   openSignal={aiOpen}
                 />
               )}
+              {/* 펜으로 고쳐 쓴 가장 새 판은 본문에서 바로 보인다(자료 창 안에 숨기지 않는다). */}
+              <LatestVersion pageId={page.pageId} />
+              <NoteFixPinsLink
+                nodeId={nodeId}
+                pageId={page.pageId}
+              />
               <PinListBelow pageId={page.pageId} />
               <NoteUploadButton nodeId={nodeId} />
             </>

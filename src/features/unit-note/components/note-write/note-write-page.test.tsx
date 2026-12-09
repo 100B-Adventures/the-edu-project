@@ -9,6 +9,8 @@ import { NoteWritePage } from './note-write-page';
 
 const mocks = vi.hoisted(() => ({
   saveVersion: vi.fn(),
+  upload: vi.fn(),
+  append: vi.fn(),
   versions: vi.fn().mockResolvedValue([]),
   push: vi.fn(),
   loadDraft: vi.fn().mockResolvedValue(null),
@@ -46,7 +48,15 @@ vi.mock('@/features/unit-note/lib/note-draft-store', () => ({
   clearNoteDraft: mocks.clearDraft,
 }));
 
+vi.mock('@/features/unit-note/hooks/use-unit-note-query', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/features/unit-note/hooks/use-unit-note-query')
+  >()),
+  useAppendUnitNotePages: () => ({ mutateAsync: mocks.append }),
+}));
+
 vi.mock('@/shared/components/drawing', () => ({
+  useDrawingUpload: () => ({ uploadDrawingAsync: mocks.upload }),
   usePadControls: () => ({
     tool: 'pen',
     setTool: vi.fn(),
@@ -158,6 +168,47 @@ describe('S10 실제 unit-note version caller', () => {
     const event = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
+  });
+});
+
+describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () => {
+  it('T-NWR-NEW-1 필기를 올려 이 단원에 새 쪽을 만들고(저장 호출 1건), 그 새 쪽의 노트 보기로 간다', async () => {
+    mocks.upload.mockResolvedValue({ mediaId: 'media-new' });
+    mocks.append.mockResolvedValue({
+      detail: { pages: [{ pageId: 91 }, { pageId: 128 }] },
+    });
+    mocks.saveVersion.mockResolvedValue({ id: 930099, versionNo: 1 });
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    expect(mocks.versions).not.toHaveBeenCalledWith(undefined);
+    expect(screen.getByRole('button', { name: '노트 저장' })).toBeDisabled();
+
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.click(screen.getByRole('button', { name: '노트 저장' }));
+
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/dashboard/student/unit-notes/12?pageId=128'
+      )
+    );
+    expect(mocks.append).toHaveBeenCalledWith({
+      pages: [{ source: 'PEN', mediaId: 'media-new', cover: false }],
+    });
+    expect(mocks.saveVersion).toHaveBeenCalledWith(12, 128, expect.any(String));
+  });
+
+  it('T-NWR-NEW-2 거절: 필기가 없으면 글만 있어도 저장 버튼이 막혀 쪽을 만들지 않는다', async () => {
+    mocks.append.mockClear();
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.type(
+      await screen.findByPlaceholderText('필기에 덧붙일 설명이 있으면 적어보세요'),
+      '글만'
+    );
+    expect(screen.getByRole('button', { name: '노트 저장' })).toBeDisabled();
+    expect(mocks.append).not.toHaveBeenCalled();
   });
 });
 

@@ -8,6 +8,7 @@ import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
+import { useAppendUnitNotePages } from '@/features/unit-note/hooks/use-unit-note-query';
 import { markAiWait } from '@/features/unit-note/lib/ai-wait';
 import {
   clearNoteDraft,
@@ -17,6 +18,7 @@ import {
 import {
   SolutionDrawingPad,
   type Stroke,
+  useDrawingUpload,
   usePadControls,
 } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
@@ -50,8 +52,12 @@ export const NoteWritePage = ({
   pageId,
 }: {
   nodeId: number;
-  pageId: number;
+  /** 없으면 새 개념노트(시안 note.write): 저장할 때 이 단원에 새 쪽을 만든다. 있으면 그 쪽의 새 판을 쓴다. */
+  pageId?: number;
 }) => {
+  const isNew = pageId === undefined;
+  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
+  const appendMutation = useAppendUnitNotePages(nodeId);
   const router = useRouter();
   const queryClient = useQueryClient();
   const [text, setText] = useState('');
@@ -86,7 +92,7 @@ export const NoteWritePage = ({
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
   // 다시 열면 마지막으로 저장한 판(글·필기)을 그대로 이어서 보여 준다.
-  const draftKey = `${nodeId}:${pageId}`;
+  const draftKey = `${nodeId}:${pageId ?? 'new'}`;
   // 시안 E-NWR-5: 저장하지 않은 채 나갔던 초안이 이 기기에 있으면 "이어 쓰기"를 제안한다.
   const [pendingDraft, setPendingDraft] = useState<SavedHandwriting | null>(
     null
@@ -105,9 +111,12 @@ export const NoteWritePage = ({
   }, [draftKey]);
   const versionsQuery = useQuery({
     queryKey: ['unit-note', 'page-versions', pageId],
-    queryFn: () => collaborationApi.versions(pageId),
+    queryFn: () => collaborationApi.versions(pageId as number),
+    enabled: !isNew,
     retry: 1,
   });
+  // 새 노트는 불러올 저장본이 없어 바로 쓸 수 있다.
+  const padReady = isNew || versionsQuery.isFetchedAfterMount;
   const latest = versionsQuery.data?.at(-1);
   const latestSaved = parseSavedHandwriting(latest?.handwriting);
   const hydratedRef = useRef(false);
@@ -144,23 +153,52 @@ export const NoteWritePage = ({
     }, 1000);
     return () => window.clearTimeout(timer);
   }, [dirty, draftKey, text, strokes]);
+  // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
+  const canSave = isNew
+    ? strokes.length > 0
+    : text.trim() !== '' || strokes.length > 0;
   const save = useMutation({
-    mutationFn: () =>
-      collaborationApi.saveVersion(
+    mutationFn: async () => {
+      const handwriting = JSON.stringify({
+        text,
+        strokes,
+        savedAt: new Date().toISOString(),
+      });
+      if (pageId !== undefined) {
+        const version = await collaborationApi.saveVersion(
+          nodeId,
+          pageId,
+          handwriting
+        );
+        return { ...version, pageId };
+      }
+      // 새 노트: 필기를 그림으로 올려 이 단원의 새 쪽을 만들고, 글·필기 원본은 그 쪽의 첫 판으로 남긴다.
+      const uploaded = await drawingUpload.uploadDrawingAsync(strokes);
+      const library = await appendMutation.mutateAsync({
+        pages: [{ source: 'PEN', mediaId: uploaded.mediaId, cover: false }],
+      });
+      const created = Math.max(
+        ...(library.detail?.pages ?? []).map((page) => page.pageId)
+      );
+      if (!Number.isFinite(created)) throw new Error('새 쪽을 찾지 못했어요.');
+      const version = await collaborationApi.saveVersion(
         nodeId,
-        pageId,
-        JSON.stringify({ text, strokes, savedAt: new Date().toISOString() })
-      ),
+        created,
+        handwriting
+      );
+      return { ...version, pageId: created };
+    },
     onSuccess: (result) => {
+      const savedPageId = result.pageId;
       setSavedVersion(result);
       void clearNoteDraft(draftKey);
-      markAiWait(`page:${pageId}`);
+      markAiWait(`page:${savedPageId}`);
       // 시안 note.write→note.view: 저장하면 그 쪽의 노트 보기로 간다. AI 코멘트 '생성 중'은 보기 쪽이 이어서 보여 준다.
       void queryClient.invalidateQueries({
-        queryKey: ['unit-note', 'page-versions', pageId],
+        queryKey: ['unit-note', 'page-versions', savedPageId],
       });
       router.push(
-        `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${pageId}`
+        `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${savedPageId}`
       );
       setDraftSaved(false);
       // 활동 원장은 (학생, ref_type, ref_id) 가 유일하고 시간이 겹치면 거절한다(409 DUPLICATED/OVERLAP).
@@ -181,10 +219,7 @@ export const NoteWritePage = ({
         .catch(() => undefined);
     },
     onError: async () => {
-      await saveNoteDraft(
-        `${nodeId}:${pageId}`,
-        JSON.stringify({ text, strokes })
-      );
+      await saveNoteDraft(draftKey, JSON.stringify({ text, strokes }));
       setDraftSaved(true);
     },
   });
@@ -239,7 +274,7 @@ export const NoteWritePage = ({
           </div>
         </section>
       )}
-      {showPins && (
+      {showPins && pageId !== undefined && (
         <FixPinsPanel
           nodeId={nodeId}
           pageId={pageId}
@@ -249,13 +284,17 @@ export const NoteWritePage = ({
         rail={{ screen: 'write' }}
         defaultView={compact ? 'paper' : 'split'}
         defaultRailFold={compact}
-        extraPanels={[
-          {
-            id: 'references',
-            label: '참고자료',
-            content: <ReferenceDrawer pageId={pageId} />,
-          },
-        ]}
+        extraPanels={
+          pageId === undefined
+            ? []
+            : [
+                {
+                  id: 'references',
+                  label: '참고자료',
+                  content: <ReferenceDrawer pageId={pageId} />,
+                },
+              ]
+        }
       >
         <section className="border-line-line1 rounded-card p-card-pad max-shell:border-0 max-shell:p-0 gap-content-gap flex min-h-96 flex-col border bg-white">
           <label
@@ -264,12 +303,12 @@ export const NoteWritePage = ({
           >
             필기 판
           </label>
-          {versionsQuery.isFetchedAfterMount ? (
+          {padReady ? (
             <SolutionDrawingPad
               key={resumedStrokes ? 'resumed' : 'saved'}
               height={compact ? 520 : 360}
               controls={compact ? padControls : undefined}
-              persistKey={`note-write:${nodeId}:${pageId}`}
+              persistKey={`note-write:${nodeId}:${pageId ?? 'new'}`}
               initialStrokes={resumedStrokes ?? latestSaved?.strokes}
               onStrokesChange={setStrokes}
             />
@@ -297,14 +336,16 @@ export const NoteWritePage = ({
                 ? '저장하지 못해 이 기기에 초안을 남겼어요.'
                 : savedVersion
                   ? `판 ${savedVersion.versionNo} 저장됨`
-                  : '저장하면 새 판이 쌓여요.'}
+                  : isNew
+                    ? '필기를 하면 저장할 수 있어요.'
+                    : '저장하면 새 판이 쌓여요.'}
             </p>
             <Button
-              disabled={!text.trim() && strokes.length === 0}
+              disabled={!canSave}
               isLoading={save.isPending}
               onClick={() => save.mutate()}
             >
-              새 판 저장
+              {isNew ? '노트 저장' : '새 판 저장'}
             </Button>
           </div>
         </section>
@@ -358,7 +399,7 @@ export const NoteWritePage = ({
             {showPins ? '핀 표시 끄기' : '핀 표시 켜기'}
           </Button>
           <Button
-            disabled={!text.trim() && strokes.length === 0}
+            disabled={!canSave}
             isLoading={save.isPending}
             onClick={() => save.mutate()}
           >

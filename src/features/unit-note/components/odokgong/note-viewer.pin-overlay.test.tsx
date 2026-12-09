@@ -123,19 +123,25 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(screen.getAllByTestId('pin-author').length).toBeGreaterThan(0);
   });
 
-  it('T-NV-BAR-1 아래 막대는 시안 v3.1.9 대로 펜·지우개·핀 표시 끄기가 있고 안 고친 핀이 있으면 "핀 3개 고치기", "이 개념으로 풀기"·"노트 쓰기"는 없다', () => {
+  it('T-NV-BAR-1 아래 막대는 시안 v3.1.9 대로 펜·지우개·핀 표시 끄기·저장 한 줄이고, "이 개념으로 풀기"·"노트 쓰기"는 없다. "핀 3개 고치기"는 막대 밖 본문에 있다', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <NoteViewer nodeId={16} />
       </QueryClientProvider>
     );
     const bar = screen.getByTestId('note-action-bar');
-    expect(bar.textContent).toContain('핀 3개 고치기');
+    expect(bar.className).toContain('flex-nowrap');
+    expect(bar.className).not.toContain('flex-wrap');
     expect(bar.textContent).toContain('펜');
     expect(bar.textContent).toContain('지우개');
     expect(bar.textContent).toContain('핀 표시 끄기');
+    expect(bar.textContent).toContain('저장');
+    expect(bar.textContent).not.toContain('핀 3개 고치기');
     expect(bar.textContent).not.toContain('이 개념으로 풀기');
     expect(bar.textContent).not.toContain('노트 쓰기');
+    const fix = screen.getByTestId('note-write-link');
+    expect(bar.contains(fix)).toBe(false);
+    expect(fix.textContent).toContain('핀 3개 고치기');
     expect(screen.queryByTestId('note-solve-concept')).toBeNull();
   });
 

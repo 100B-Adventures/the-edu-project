@@ -76,6 +76,9 @@ const DASHBOARD = {
     `/dashboard/teacher/students/${studentId}`,
   UNIT_NOTES: '/dashboard/student/unit-notes',
   UNIT_NOTE_ROOM: (id: number) => `/dashboard/student/unit-notes/${id}`,
+  /** 새 개념노트 쓰기(쪽을 아직 만들지 않은 빈 판, 시안 note.write). 저장하면 그 단원의 새 쪽이 생긴다. */
+  UNIT_NOTE_NEW: (nodeId: number) =>
+    `/dashboard/student/unit-notes/${nodeId}/write`,
   UNIT_NOTE_WRITE: (nodeId: number, pageId: number) =>
     `/dashboard/student/unit-notes/${nodeId}/write?pageId=${pageId}`,
   EXAM_ATTEMPT: (id: number) => `/dashboard/student/exams/${id}`,

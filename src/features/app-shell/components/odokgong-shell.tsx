@@ -56,7 +56,14 @@ export const OdokgongShell = ({
           back={back}
         />
       </div>
-      <div className="w-full">{children}</div>
+      {/* 휴대폰 폭에서 아래 고정 탭 막대가 마지막 버튼(예: 답변 '작성하기')을 가리지 않게 막대 높이만큼 비워 둔다. */}
+      <div
+        className={
+          hideMobileChrome ? 'w-full' : 'max-shell:pb-odok-tabbar-height w-full'
+        }
+      >
+        {children}
+      </div>
       {!hideMobileChrome && <AppTabBar items={nav.tabs} />}
     </div>
   );

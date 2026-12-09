@@ -16,7 +16,6 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
 import { Maximize2, Minus, Network, PlayCircle, X } from 'lucide-react';
 
-import { LatestVersion } from './latest-version';
 import {
   LinkedConcepts,
   type LinkedOpen,
@@ -26,8 +25,36 @@ import { MaterialPanel } from './material-panel';
 
 type WindowKey = 'materials' | 'linked';
 
+/** 고칠 핀(OPEN)이 있으면 '핀 N개 고치기'. 시안 막대(.acts)는 한 줄이라 막대 밖, 노트 아래 본문 흐름에 둔다. */
+export const NoteFixPinsLink = ({
+  nodeId,
+  pageId,
+}: {
+  nodeId: number;
+  pageId: number;
+}) => {
+  const pins = useNotePins(pageId, 'student');
+  const openCount = (pins.data ?? []).filter(
+    (pin) => pin.status === 'OPEN'
+  ).length;
+  if (openCount === 0) return null;
+  return (
+    <Button
+      asChild
+      className="min-h-touch-min self-start px-4"
+    >
+      <Link
+        data-testid="note-write-link"
+        href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId)}
+      >
+        핀 {openCount}개 고치기
+      </Link>
+    </Button>
+  );
+};
+
 /**
- * 시안 v3.1.9 note-view 아래 떠 있는 막대(.acts): 펜 · 지우개 · 핀 표시 끄기 + (고칠 핀이 있으면) 핀 N개 고치기.
+ * 시안 v3.1.9 note-view 아래 떠 있는 막대(.acts): 펜 · 지우개 · 핀 표시 끄기 · 저장, 한 줄.
  * 펜·지우개는 쓰기 화면이 그리기 도구를 가지고 있어 그 쪽의 쓰기 화면으로 보낸다.
  * 시안 막대에 없는 '이 개념으로 풀기'·'노트 쓰기'는 두지 않는다(회장 12-07: 요청한 적 없음).
  * 1024 이상은 노트 영역 아래 가운데에, 미만은 탭 막대 위 왼쪽에 뜬다. 자료 창이 열리면 좁은 폭에서는 숨는다.
@@ -46,10 +73,6 @@ export const NoteActionBar = ({
   pinsHidden: boolean;
   onTogglePins: () => void;
 }) => {
-  const pins = useNotePins(pageId, 'student');
-  const openCount = (pins.data ?? []).filter(
-    (pin) => pin.status === 'OPEN'
-  ).length;
   const writeHref = PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId);
   const barRef = useRef<HTMLDivElement>(null);
   // 막대가 두 줄로 접히면 키가 변한다. 실측 높이를 body 변수로 두어 오른쪽 떠 있는 버튼이 그만큼 올라가게 한다.
@@ -71,7 +94,7 @@ export const NoteActionBar = ({
       ref={barRef}
       data-testid="note-action-bar"
       className={cn(
-        'border-line-line1 rounded-card shadow-popover gap-inline-gap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-wrap border bg-white p-1.5',
+        'border-line-line1 rounded-card shadow-popover gap-inline-gap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
         'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-3 justify-center',
         hidden && 'max-shell:hidden'
       )}
@@ -117,19 +140,6 @@ export const NoteActionBar = ({
       >
         저장
       </Button>
-      {openCount > 0 && (
-        <Button
-          asChild
-          className="shell:px-3 h-11 shrink-0 px-2 whitespace-nowrap"
-        >
-          <Link
-            data-testid="note-write-link"
-            href={writeHref}
-          >
-            핀 {openCount}개 고치기
-          </Link>
-        </Button>
-      )}
     </div>
   );
 };
@@ -434,15 +444,12 @@ export const NoteFloatingTools = ({
       onWindowOpen={onWindowOpen}
       onWide={onWide}
       materials={(pick) => (
-        <>
-          <MaterialPanel
-            detail={detail}
-            pageId={pageId}
-            selectedId={pick.selectedId}
-            onSelect={pick.onSelect}
-          />
-          <LatestVersion pageId={pageId} />
-        </>
+        <MaterialPanel
+          detail={detail}
+          pageId={pageId}
+          selectedId={pick.selectedId}
+          onSelect={pick.onSelect}
+        />
       )}
       linked={(open) => (
         <LinkedConcepts
