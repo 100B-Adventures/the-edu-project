@@ -174,6 +174,8 @@ export const TodayPage = () => {
         <ReceivedList
           items={messagesQuery.data ?? []}
           isError={messagesQuery.isError}
+          error={messagesQuery.error}
+          isLoading={messagesQuery.isPending}
           onRetry={() => messagesQuery.refetch()}
         />
         {SHELL_CAPABILITIES.schedule && (
@@ -223,8 +225,10 @@ export const TodayPage = () => {
                 </div>
               )}
             </ScreenState>
-            {/* 시안 E-TDY-1: 받은 것·할 일·회고는 칸마다 독립이라 할 일 조회가 실패해도 "오늘 할 일 하나" 카드는 뜬다. */}
-            {status === 'error' && todayActionCard}
+            {/* 시안 E-TDY-1: 받은 것·할 일·회고는 칸마다 독립이라 어느 한 조회가 실패해도 "오늘 할 일 하나" 카드는 뜬다. */}
+            {(status === 'error' ||
+              (messagesQuery.isError && tasks.length > 0)) &&
+              todayActionCard}
           </>
         )}
         {tab === 'week' && <WeekSchedule />}

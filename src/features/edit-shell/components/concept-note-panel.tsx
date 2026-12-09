@@ -97,7 +97,9 @@ export const ConceptNotePanel = ({ challengeId }: { challengeId?: number }) => {
                 data-testid={`concept-note-item-${note.pageId}`}
                 className="border-line-line1 rounded-control-compact p-content-gap min-h-touch-min w-full border bg-white text-left"
               >
-                <b className="font-body2-heading text-gray-12">{note.title}</b>
+                <b className="font-body2-heading text-gray-12 line-clamp-2 break-words">
+                  {note.title}
+                </b>
                 <p className="font-caption-normal text-gray-9">
                   {note.nodeName} · 판 {Math.max(1, note.revisionCount)}
                 </p>

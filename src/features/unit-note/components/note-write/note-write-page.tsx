@@ -9,7 +9,11 @@ import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
 import { markAiWait } from '@/features/unit-note/lib/ai-wait';
-import { saveNoteDraft } from '@/features/unit-note/lib/note-draft-store';
+import {
+  clearNoteDraft,
+  loadNoteDraft,
+  saveNoteDraft,
+} from '@/features/unit-note/lib/note-draft-store';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
@@ -60,6 +64,23 @@ export const NoteWritePage = ({
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
   // 다시 열면 마지막으로 저장한 판(글·필기)을 그대로 이어서 보여 준다.
+  const draftKey = `${nodeId}:${pageId}`;
+  // 시안 E-NWR-5: 저장하지 않은 채 나갔던 초안이 이 기기에 있으면 "이어 쓰기"를 제안한다.
+  const [pendingDraft, setPendingDraft] = useState<SavedHandwriting | null>(
+    null
+  );
+  const [resumedStrokes, setResumedStrokes] = useState<Stroke[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadNoteDraft(draftKey).then((raw) => {
+      const parsed = parseSavedHandwriting(raw);
+      if (alive && parsed && (parsed.text.trim() || parsed.strokes.length > 0))
+        setPendingDraft(parsed);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [draftKey]);
   const versionsQuery = useQuery({
     queryKey: ['unit-note', 'page-versions', pageId],
     queryFn: () => collaborationApi.versions(pageId),
@@ -80,6 +101,27 @@ export const NoteWritePage = ({
     );
     return () => window.clearInterval(timer);
   }, []);
+  const dirty = (text.trim() !== '' || strokes.length > 0) && !savedVersion;
+  // 저장하지 않은 변경이 있는 채 탭을 닫거나 뒤로 가면 브라우저 확인창을 띄운다.
+  useEffect(() => {
+    if (!dirty) return;
+    const guard = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', guard);
+    return () => window.removeEventListener('beforeunload', guard);
+  }, [dirty]);
+  // 쓰는 동안 이 기기에 초안을 계속 남겨, 닫아도 다음 진입에서 이어 쓸 수 있게 한다.
+  useEffect(() => {
+    if (!dirty) return;
+    const timer = window.setTimeout(() => {
+      void saveNoteDraft(draftKey, JSON.stringify({ text, strokes })).catch(
+        () => undefined
+      );
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [dirty, draftKey, text, strokes]);
   const save = useMutation({
     mutationFn: () =>
       collaborationApi.saveVersion(
@@ -89,6 +131,7 @@ export const NoteWritePage = ({
       ),
     onSuccess: (result) => {
       setSavedVersion(result);
+      void clearNoteDraft(draftKey);
       markAiWait(`page:${pageId}`);
       // 시안 note.write→note.view: 저장하면 그 쪽의 노트 보기로 간다. AI 코멘트 '생성 중'은 보기 쪽이 이어서 보여 준다.
       void queryClient.invalidateQueries({
@@ -138,6 +181,42 @@ export const NoteWritePage = ({
           활동 {Math.floor(elapsedSeconds / 60)}분 {elapsedSeconds % 60}초
         </p>
       </header>
+      {pendingDraft && (
+        <section
+          role="status"
+          aria-label="저장하지 않은 내용"
+          data-testid="note-draft-resume"
+          className="border-orange-9 bg-orange-1 rounded-card p-card-pad gap-content-gap flex flex-col border"
+        >
+          <p className="font-body1-heading text-text-main">
+            저장하지 않은 내용이 있어요
+          </p>
+          <p className="font-body2-normal text-gray-9">
+            지난번에 쓰다 만 노트가 이 기기에 남아 있어요. 이어 쓸까요?
+          </p>
+          <div className="gap-inline-gap flex">
+            <Button
+              variant="outlined"
+              onClick={() => {
+                void clearNoteDraft(draftKey);
+                setPendingDraft(null);
+              }}
+            >
+              지우기
+            </Button>
+            <Button
+              onClick={() => {
+                setText(pendingDraft.text);
+                setStrokes(pendingDraft.strokes);
+                setResumedStrokes(pendingDraft.strokes);
+                setPendingDraft(null);
+              }}
+            >
+              이어 쓰기
+            </Button>
+          </div>
+        </section>
+      )}
       <FixPinsPanel
         nodeId={nodeId}
         pageId={pageId}
@@ -161,9 +240,10 @@ export const NoteWritePage = ({
           </label>
           {versionsQuery.isFetchedAfterMount ? (
             <SolutionDrawingPad
+              key={resumedStrokes ? 'resumed' : 'saved'}
               height={360}
               persistKey={`note-write:${nodeId}:${pageId}`}
-              initialStrokes={latestSaved?.strokes}
+              initialStrokes={resumedStrokes ?? latestSaved?.strokes}
               onStrokesChange={setStrokes}
             />
           ) : (

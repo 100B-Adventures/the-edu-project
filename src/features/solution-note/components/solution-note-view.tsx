@@ -60,6 +60,10 @@ const formatSubmittedAt = (iso: string | undefined) => {
   return `${date.getMonth() + 1}/${date.getDate()} 제출`;
 };
 
+/** 시안 A11 머리 칩 "걸린 시간 12:30". 서버가 준 풀이 시간(초)을 분:초로 보인다. */
+const formatElapsed = (seconds: number) =>
+  `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+
 const stuckRequiredMessage = '틀린 문제는 하나는 골라야 N회독에 들어가요.';
 
 const CIRCLED: Record<string, string> = {
@@ -454,6 +458,14 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         <span className="font-label-normal text-text-sub1">
           {formatSubmittedAt(detail.versions[0]?.createdAt)}
         </span>
+        {detail.elapsedSeconds > 0 && (
+          <span
+            data-testid="note-elapsed-chip"
+            className="rounded-pill font-caption-heading min-h-badge-min border-line-line2 text-text-sub1 inline-flex items-center border bg-white px-3"
+          >
+            걸린 시간 {formatElapsed(detail.elapsedSeconds)}
+          </span>
+        )}
         <Labels detail={detail} />
         <Button
           asChild

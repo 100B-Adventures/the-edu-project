@@ -12,7 +12,9 @@ import {
 import type { BlankRetryResult } from '@/entities/wrong-answer';
 import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { SolveTimer } from '@/features/open-challenge/components/solve/solve-header-actions';
 import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
+import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
 import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
 import { Skeleton } from '@/shared/components/loading';
@@ -63,8 +65,12 @@ const ExpiredSessionCard = ({
     data-testid="blank-expired"
     className="border-orange-9 bg-orange-1 rounded-card p-card-pad flex flex-col gap-3 border"
   >
-    <p className="font-body1-heading text-text-main">
-      시간이 지나서 새로 시작해야 해요. 쓴 필기는 그대로 남아 있어요.
+    <h2 className="font-body1-heading text-text-main">
+      시간이 지나서 새로 시작해야 해요
+    </h2>
+    <p className="font-body2-normal text-gray-9">
+      백지 풀이는 12시간 안에 내야 해요. 쓰던 필기는 이 기기에 남아 있어서 새로
+      시작한 칸에 옮겨 쓸 수 있어요
     </p>
     <div className="flex gap-2">
       <Button
@@ -158,6 +164,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   );
   const challenge = challengeQuery.data;
   const hasAnswerField = challengeId !== null;
+  const { data: wallet } = useMyPointWalletQuery();
 
   useEffect(() => {
     if (startedRef.current) return;
@@ -268,6 +275,26 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       </div>
     );
   }
+  if (wrongAnswers.isError) {
+    return (
+      <div className="max-w-page-max p-card-pad mx-auto w-full">
+        <EmptyState
+          role="alert"
+          title="불러오지 못했어요 · 다시"
+          description="쓰던 필기는 이 기기에 그대로 남아 있어요"
+          action={
+            <Button
+              variant="secondary"
+              size="compact"
+              onClick={() => void wrongAnswers.refetch()}
+            >
+              다시 불러오기
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
   if (sessionId === null || wrongAnswers.isPending) {
     return (
       <div className="max-w-page-max p-card-pad mx-auto w-full">
@@ -371,6 +398,25 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             </h1>
           </div>
         }
+        statusSlot={
+          <>
+            <span
+              data-testid="blank-points"
+              className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading px-3 py-1.5 whitespace-nowrap"
+            >
+              {wallet?.balance != null
+                ? `${wallet.balance.toLocaleString('ko-KR')} 포인트`
+                : '– 포인트'}
+            </span>
+            <SolveTimer />
+            <span
+              data-testid="blank-register-badge"
+              className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading px-3 py-1.5"
+            >
+              끝까지 쓰면 내 풀이노트에 등록돼요
+            </span>
+          </>
+        }
         bottomBar={
           <div
             role="toolbar"
@@ -425,7 +471,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               data-testid="blank-submit"
               className="max-shell:w-full shrink-0"
             >
-              다 풀었어요
+              답지를 덮고 썼어요 · 풀이노트에 등록
             </Button>
           </div>
         }

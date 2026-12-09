@@ -18,9 +18,9 @@ const frame = (ratio: 'declare' | 'best-360' | 'aside-340') =>
 const asideCell = () => screen.getByTestId('right').parentElement!;
 
 describe('Slice3Page 오른쪽 칸 슬롯 요청 4건 (B5② → B5①)', () => {
-  test('① declare: 1023 이하에서 오른쪽 올리기 카드가 위로 온다(order-first), 다른 비율은 아니다', () => {
+  test('① declare: 1023 이하에서도 올리기 카드는 위로 오지 않는다(시안 3.1.9 declare@390: 머리 카드 → 피드 → 올리기 폼), 다른 비율도 같다', () => {
     const { unmount } = frame('declare');
-    expect(asideCell().className).toContain('max-shell:order-first');
+    expect(asideCell().className).not.toContain('order-first');
     unmount();
     frame('aside-340');
     expect(asideCell().className).not.toContain('order-first');

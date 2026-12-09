@@ -1,16 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
 import type { TodayReceivedItem } from '@/entities/shell';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
+import { Skeleton } from '@/shared/components/loading';
 import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 import { SectionTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants/route';
+import axios from 'axios';
 
 import { hrefOfTodayLink } from '../model/today-link';
 
@@ -18,7 +20,91 @@ type ReceivedListProps = {
   items: TodayReceivedItem[];
   /** 받아 오지 못했을 때(시안 E-TDY-1). 다시 부르는 함수가 있으면 "다시" 버튼을 준다. */
   isError?: boolean;
+  /** 실패한 요청의 오류. 403(역할·트랙)과 404(남의 것)를 안내 문구로 가른다(시안 E-C3). */
+  error?: unknown;
+  /** 처음 받아 오는 중(시안 E-C1). 5초가 넘으면 "오래 걸리고 있어요"와 다시 불러오기를 더한다. */
+  isLoading?: boolean;
   onRetry?: () => void;
+};
+
+const SLOW_MS = 5000;
+
+/** 시안 E-C1: 첫 칸 자리 높이를 지킨 뼈대. 5초가 넘으면 안내 한 줄과 다시 불러오기. */
+const ReceivedLoading = ({ onRetry }: { onRetry?: () => void }) => {
+  const [slow, setSlow] = useState(false);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
+    // 150ms 안에 끝나면 뼈대를 그리지 않는다(깜빡임 방지).
+    const quick = window.setTimeout(() => setShown(true), 150);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(quick);
+    };
+  }, []);
+  if (!shown) return null;
+  return (
+    <section
+      aria-label="받은 것"
+      aria-busy="true"
+      data-testid="received-loading"
+      className="gap-content-gap flex flex-col"
+    >
+      <Skeleton.Block className="aspect-odok-recv shell:w-full w-[62%]" />
+      {slow && (
+        <p
+          role="status"
+          data-testid="received-slow"
+          className="font-body2-normal text-gray-9 gap-content-gap flex flex-wrap items-center"
+        >
+          오래 걸리고 있어요 · 받은 칸부터 먼저 보여 드려요
+          {onRetry && (
+            <Button
+              variant="secondary"
+              size="compact"
+              onClick={onRetry}
+            >
+              다시 불러오기
+            </Button>
+          )}
+        </p>
+      )}
+    </section>
+  );
+};
+
+/** 긴 글 카드 본문: 3줄에서 말줄임하고 "더 보기"로 펼친다(시안 E-C5). */
+const ReceivedText = ({ text }: { text: string }) => {
+  const [open, setOpen] = useState(false);
+  const [clipped, setClipped] = useState(text.length > 60);
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const node = ref.current;
+    // 줄 수를 잴 수 있을 때만 실제 잘림으로 판단하고, 못 재면(길이 추정) 글자 수로 둔다.
+    if (node && !open && node.clientHeight > 0)
+      setClipped(node.scrollHeight > node.clientHeight + 1);
+  }, [text, open]);
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto pb-12">
+      <p
+        ref={ref}
+        className={`font-body1-heading text-text-main break-words ${open ? '' : 'line-clamp-3'}`}
+      >
+        {text}
+      </p>
+      {(clipped || open) && (
+        <Button
+          variant="unstyled"
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="font-label-heading text-orange-11 min-h-touch-min relative z-20 inline-flex items-center"
+        >
+          {open ? '접기' : '더 보기'}
+        </Button>
+      )}
+    </div>
+  );
 };
 
 const CHIP_LABEL: Record<string, string> = {
@@ -42,11 +128,49 @@ const chipLabel = (item: TodayReceivedItem) =>
 export const ReceivedList = ({
   items,
   isError,
+  error,
+  isLoading,
   onRetry,
 }: ReceivedListProps) => {
   const [tinyIds, setTinyIds] = useState<ReadonlySet<TodayReceivedItem['id']>>(
     () => new Set()
   );
+  if (isLoading) return <ReceivedLoading onRetry={onRetry} />;
+  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+  if (isError && status === 403) {
+    return (
+      <EmptyState
+        role="status"
+        title="58일 프로그램 학생 화면이에요"
+        description="레벨 테스트를 받고 선생님 판단 뒤 시작해요"
+        action={
+          <Link
+            href="/level"
+            className="font-label-heading text-orange-11 min-h-touch-min inline-flex items-center"
+          >
+            레벨 테스트 받기 · 15분
+          </Link>
+        }
+      />
+    );
+  }
+  if (isError && status === 404) {
+    return (
+      <EmptyState
+        role="status"
+        title="찾을 수 없어요"
+        description="주소가 바뀌었거나 없어진 페이지예요"
+        action={
+          <Link
+            href={PRIVATE.DASHBOARD.STUDENT}
+            className="font-label-heading text-orange-11 min-h-touch-min inline-flex items-center"
+          >
+            내 학습으로
+          </Link>
+        }
+      />
+    );
+  }
   if (isError) {
     return (
       <EmptyState
@@ -114,12 +238,10 @@ export const ReceivedList = ({
                   className="size-full object-cover object-top"
                 />
               ) : (
-                <p className="font-body1-heading text-text-main line-clamp-5">
-                  {item.excerpt ?? item.title}
-                </p>
+                <ReceivedText text={item.excerpt ?? item.title} />
               )}
               {photo && (
-                <span className="font-body2-heading text-text-main absolute inset-x-0 top-0 truncate bg-gradient-to-b from-white to-transparent px-3 py-2.5">
+                <span className="font-body2-heading text-text-main absolute inset-x-0 top-0 line-clamp-2 bg-gradient-to-b from-white to-transparent px-3 py-2.5 break-words">
                   {item.title}
                 </span>
               )}

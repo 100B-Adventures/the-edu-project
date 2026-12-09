@@ -318,7 +318,10 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           onCamera={(file) =>
             addPhoto(tab === 'print' ? 'print' : 'book', file)
           }
-          className={cn(!noteVisibleOnMobile && 'max-shell:hidden')}
+          className={cn(
+            'max-shell:order-2',
+            !noteVisibleOnMobile && 'max-shell:hidden'
+          )}
         />
       </div>
       {message && (

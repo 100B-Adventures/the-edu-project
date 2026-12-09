@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import Link from 'next/link';
 
 import type { NotificationCategory } from '@/entities/notification';
@@ -21,7 +23,7 @@ import {
 } from '@/shared/components/ui';
 import { Toggle } from '@/shared/components/ui/toggle';
 import { PRIVATE } from '@/shared/constants';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, CreditCard, Smartphone } from 'lucide-react';
 
 import { StudentGuardianConnection } from './student-guardian-connection';
 import { StudentOwnedProducts } from './student-owned-products';
@@ -115,6 +117,58 @@ const StudentProfileSummary = () => {
   );
 };
 
+/**
+ * 시안 M27(3.25.2)의 행 목록: 아이콘 칸 · 제목 · 보조 글 · 오른쪽 chevron.
+ * 내용이 큰 행(결제·영수증)은 펼친 채 시작하고 머리 줄을 눌러 접을 수 있다. 기능은 그대로 안에 둔다.
+ */
+const ExpandRow = ({
+  icon,
+  title,
+  description,
+  testId,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  testId: string;
+  children: React.ReactNode;
+}) => {
+  const [open, setOpen] = useState(true);
+  return (
+    <div
+      className="border-gray-3 border-t first:border-t-0"
+      data-testid={testId}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="min-h-row-min gap-content-gap flex w-full items-center py-3 text-left"
+      >
+        <span
+          aria-hidden
+          className="text-gray-9 flex size-6 shrink-0 items-center justify-center"
+        >
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1">
+          <b className="text-gray-12 block text-sm">{title}</b>
+          <small className="text-gray-8 text-ui-choice block">
+            {description}
+          </small>
+        </span>
+        <ChevronRight
+          size={20}
+          aria-hidden="true"
+          className={`text-gray-8 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
+        />
+      </button>
+      {open && <div className="pb-3">{children}</div>}
+    </div>
+  );
+};
+
 const AccountInformation = () => {
   const basicInfo = useStudentBasicInfo();
 
@@ -125,6 +179,12 @@ const AccountInformation = () => {
       </Card.Header>
       <Card.Content>
         <div className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3 first:border-t-0">
+          <span
+            aria-hidden
+            className="text-gray-9 flex size-6 shrink-0 items-center justify-center"
+          >
+            <Smartphone size={20} />
+          </span>
           <span className="min-w-0 flex-1">
             <b className="text-gray-12 block text-sm">로그인</b>
             <small className="text-gray-8 text-ui-choice block truncate">
@@ -134,7 +194,14 @@ const AccountInformation = () => {
         </div>
 
         <StudentSchoolGradeRow />
-        <CourseOrderReceiptPanel />
+        <ExpandRow
+          testId="student-receipt-row"
+          icon={<CreditCard size={20} />}
+          title="결제·영수증"
+          description="주문 내역과 환불 정책을 확인해요."
+        >
+          <CourseOrderReceiptPanel />
+        </ExpandRow>
         <StudentGuardianConnection />
         <StudentOwnedProducts />
         <StudentPointBalance />

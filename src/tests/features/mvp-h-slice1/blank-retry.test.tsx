@@ -320,7 +320,7 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
     await user.click(screen.getByTestId('blank-submit'));
     expect(await screen.findByTestId('blank-expired')).toHaveTextContent(
-      '쓴 필기는 그대로 남아 있어요'
+      '쓰던 필기는 이 기기에 남아 있어서'
     );
     // 필기 보기: 안내만 접히고 화면(필기 칸·답)은 그대로다.
     await user.click(screen.getByTestId('blank-expired-view'));

@@ -110,11 +110,8 @@ export const EditShell = ({
     if (typeof window === 'undefined') return 'open';
     try {
       const saved = localStorage.getItem(RAIL_STORAGE_KEY);
-      // D10-01: 풀이 화면은 손가락 폭(1024 미만)에서 오른쪽 도구 줄이 5번 선택지를 덮는다.
-      // 저장된 선택이 없으면 접힌 채로 시작하고, 펼치기는 사용자가 고른다.
-      if (saved === null && solveScreen && window.innerWidth < 1024) {
-        return 'fold';
-      }
+      // 시안 solve.html(390): 도우미 줄은 펼친 채 시작한다. 5번 선택지가 가려지지 않게
+      // 아래 data-rail 로 선택 칸에 줄 폭만큼 오른쪽 여유를 둔다(D10-01 의 원인을 접기 대신 여백으로 닫는다).
       return saved === 'fold' ? 'fold' : 'open';
     } catch {
       return 'open';
@@ -238,6 +235,7 @@ export const EditShell = ({
       <div
         className="group/shell gap-content-gap flex min-w-0 flex-col"
         data-view={view}
+        data-rail={rail ? railFold : undefined}
         data-testid="edit-shell-root"
       >
         <div

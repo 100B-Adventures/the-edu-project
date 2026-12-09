@@ -12,6 +12,18 @@ import { Skeleton } from '@/shared/components/loading';
 import { Button, EmptyState } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { cn } from '@/shared/lib/utils';
+import { Bell, Heart, MessageCircle, NotebookPen } from 'lucide-react';
+
+/** 시안 M26 아이콘 칸: 종류 이름으로 아이콘을 고른다(응원·질문·노트·그 밖은 종). */
+const KindIcon = ({ kind }: { kind: string }) => {
+  const props = { size: 20, 'aria-hidden': true } as const;
+  if (kind.includes('응원')) return <Heart {...props} />;
+  if (kind.includes('질문') || kind.includes('답변'))
+    return <MessageCircle {...props} />;
+  if (kind.includes('노트') || kind.includes('핀'))
+    return <NotebookPen {...props} />;
+  return <Bell {...props} />;
+};
 
 /**
  * 알림 목록 화면(6회차 QA D6-06: 팝오버만 있고 목록 화면이 없었다). 팝오버와 같은 데이터·읽음 처리를 쓴다.
@@ -66,16 +78,24 @@ export const NotificationListPage = () => {
               <button
                 type="button"
                 onClick={() => open(item)}
-                className="min-h-touch-min px-card-pad flex w-full items-start justify-between gap-3 py-4 text-left"
+                className={cn(
+                  'min-h-touch-min px-card-pad gap-content-gap flex w-full items-center py-3 text-left',
+                  // 시안 M26: 읽지 않은 줄은 옅은 주황 바탕으로 강조한다.
+                  !item.isRead && 'bg-orange-1'
+                )}
                 data-testid={`notification-row-${item.id}`}
+                data-unread={!item.isRead}
               >
+                <span
+                  aria-hidden
+                  className="border-line-line1 text-gray-9 flex size-10 shrink-0 items-center justify-center rounded-full border bg-white"
+                >
+                  <KindIcon kind={item.categoryKorean} />
+                </span>
                 <span className="min-w-0 flex-1">
-                  <span className="font-label-heading text-text-sub1 block">
-                    {item.categoryKorean}
-                  </span>
                   <span
                     className={cn(
-                      'mt-1 block',
+                      'block',
                       item.isRead
                         ? 'font-body2-normal text-text-sub2'
                         : 'font-body2-heading text-text-main'
@@ -83,9 +103,9 @@ export const NotificationListPage = () => {
                   >
                     {item.message}
                   </span>
-                </span>
-                <span className="font-label-normal text-text-sub1 shrink-0">
-                  {item.relativeTime}
+                  <span className="font-label-normal text-text-sub1 block">
+                    {item.categoryKorean} · {item.relativeTime}
+                  </span>
                 </span>
               </button>
             </li>

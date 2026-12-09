@@ -85,10 +85,8 @@ export const Slice3Header = ({
   </header>
 );
 
-/** 1023 이하 한 줄로 쌓일 때 오른쪽 칸이 위로 올라오는 비율(시안 declare .me order:-1). */
-const ASIDE_FIRST_ON_MOBILE: Partial<Record<SplitRatio, string>> = {
-  declare: 'max-shell:order-first',
-};
+/** 1023 이하 한 줄로 쌓일 때 오른쪽 칸이 위로 올라오는 비율. 자기선언은 시안 declare@390 대로 머리 카드 → 피드 → 올리기 폼 순서라 올리지 않는다. */
+const ASIDE_FIRST_ON_MOBILE: Partial<Record<SplitRatio, string>> = {};
 
 /** 폭 대신 비율이 안쪽 여백을 정하는 화면. */
 const PAD_BY_RATIO: Partial<Record<SplitRatio, string>> = {

@@ -277,7 +277,7 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     render(<StudentMyPage />);
 
     const account = screen.getByTestId('student-account-information');
-    const receipt = within(account).getByText('결제·영수증');
+    const receipt = within(account).getByTestId('student-receipt-row');
     const guardian = within(account).getByText('연결된 보호자가 없어요.');
     expect(
       receipt.compareDocumentPosition(guardian) &

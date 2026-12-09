@@ -139,24 +139,37 @@ export const ViewModeSwitch = ({
       className="bg-gray-1 rounded-control-compact flex p-0.5"
     >
       {ITEMS.map((item) => (
-        <Button
+        <span
           key={item.id}
-          variant="unstyled"
-          type="button"
-          role="tab"
-          aria-selected={value === item.id}
-          aria-label={item.label}
-          title={item.label}
-          onClick={() => change(item.id)}
-          className={cn(
-            'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center',
-            value === item.id
-              ? 'text-orange-11 bg-white shadow-sm'
-              : 'text-gray-9'
-          )}
+          className="relative flex"
         >
-          {item.icon}
-        </Button>
+          <Button
+            variant="unstyled"
+            type="button"
+            role="tab"
+            aria-selected={value === item.id}
+            aria-label={item.label}
+            title={item.label}
+            onClick={() => change(item.id)}
+            className={cn(
+              'rounded-control-compact min-h-touch-min min-w-touch-min relative flex items-center justify-center',
+              value === item.id
+                ? 'text-orange-11 bg-white shadow-sm'
+                : 'text-gray-9'
+            )}
+          >
+            {item.icon}
+          </Button>
+          {value === item.id && (
+            <span
+              aria-hidden
+              data-testid="view-mode-tip"
+              className="bg-orange-11 rounded-pill font-caption-heading pointer-events-none absolute top-full left-1/2 z-30 mt-1 -translate-x-1/2 px-2 py-0.5 whitespace-nowrap text-white"
+            >
+              {item.label}
+            </span>
+          )}
+        </span>
       ))}
     </div>
   );

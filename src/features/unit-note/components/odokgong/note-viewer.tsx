@@ -47,6 +47,8 @@ type NoteViewerProps = {
   initialPageId?: number;
 };
 
+const PIN_PREVIEW_COUNT = 5;
+
 export const PinPanel = ({
   pageId,
   scope,
@@ -60,6 +62,8 @@ export const PinPanel = ({
   const pins = useNotePins(pageId, scope);
   const mutations = useNotePinMutations(pageId, scope);
   const [body, setBody] = useState('');
+  // 시안 note-view 에는 핀 글 목록이 길게 이어지지 않는다. 처음엔 몇 개만 보이고 나머지는 펼쳐서 본다.
+  const [allShown, setAllShown] = useState(false);
   const latestVersion = Math.max(
     1,
     ...(pins.data ?? []).map((pin) => pin.versionNo)
@@ -99,7 +103,10 @@ export const PinPanel = ({
         <p className="font-body2-normal text-gray-9">아직 달린 핀이 없어요</p>
       ) : (
         <ul className="gap-inline-gap flex flex-col">
-          {pins.data?.map((pin) => (
+          {(allShown
+            ? pins.data
+            : pins.data?.slice(0, PIN_PREVIEW_COUNT)
+          )?.map((pin) => (
             <li
               key={pin.id}
               className="bg-orange-1 rounded-button p-content-gap font-body2-normal text-orange-11"
@@ -122,6 +129,16 @@ export const PinPanel = ({
             </li>
           ))}
         </ul>
+      )}
+      {(pins.data?.length ?? 0) > PIN_PREVIEW_COUNT && (
+        <Button
+          variant="outlined"
+          aria-expanded={allShown}
+          data-testid="pin-list-toggle"
+          onClick={() => setAllShown((value) => !value)}
+        >
+          {allShown ? '핀 접기' : `핀 ${pins.data?.length}개 모두 보기`}
+        </Button>
       )}
       {fixHref && openCount > 0 && (
         <Button

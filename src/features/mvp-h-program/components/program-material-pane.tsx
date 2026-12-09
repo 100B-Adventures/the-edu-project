@@ -136,7 +136,12 @@ export const ProgramMaterialPane = ({
     <section
       aria-label="참고 자료"
       data-testid="p58-material-pane"
-      className={cn('flex min-h-0 flex-col gap-3.5 shell:pr-3.5', className)}
+      className={cn(
+        'shell:pr-3.5 flex min-h-0 flex-col gap-3.5',
+        // 390: 시안 p58-day 는 구간 목록(.chap)이 보기 전환 칸(.mseg) 아래에 온다. 칸을 풀어 두 줄을 같은 열에 놓고 order 로 맞춘다.
+        'max-shell:contents',
+        className
+      )}
     >
       <div>
         <Link
@@ -296,7 +301,7 @@ export const ProgramMaterialPane = ({
       <div
         data-testid="p58-chapters"
         className={cn(
-          'flex min-h-0 flex-col gap-1.5 overflow-auto',
+          'flex min-h-0 flex-col gap-1.5 overflow-auto max-shell:order-1',
           chapHiddenOnMobile && 'max-shell:hidden'
         )}
       >

@@ -26,7 +26,7 @@ const formatElapsed = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
 /** 풀이를 시작한 뒤 흐른 시간. 화면이 열려 있는 동안 계속 간다. */
-const SolveTimer = () => {
+export const SolveTimer = () => {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const id = window.setInterval(() => setSeconds((value) => value + 1), 1000);

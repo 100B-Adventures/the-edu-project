@@ -46,24 +46,25 @@ export const DeclarationPage = () => {
         <section
           aria-label="사진으로 자기선언 시작"
           data-testid="declare-hero"
-          className="border-line-line1 rounded-card p-card-pad gap-content-gap mb-block-gap flex flex-wrap items-center justify-between border bg-white"
+          className="bg-gray-12 rounded-section p-card-pad gap-content-gap mb-block-gap flex flex-col text-white"
         >
           <div className="min-w-0">
-            <small className="font-caption-heading text-orange-10">
+            <small className="font-caption-heading text-white/80">
               사진이 먼저예요
             </small>
-            <h2 className="font-headline2-heading text-text-main">
+            <h2 className="font-headline1-heading text-white">
               오늘 쓴 패드·종이를 그대로 올려요
             </h2>
-            <p className="font-body2-normal text-gray-9">
+            <p className="font-body2-normal text-white/80">
               한 줄 다짐은 사진 뒤에 붙어요. 공개 전 이름과 학교는 가려져요.
             </p>
           </div>
           <Button
+            variant="unstyled"
             onClick={() => join()}
-            size="compact"
+            className="rounded-card min-h-touch-min font-body1-heading w-full border-2 border-dashed border-white/60 text-white"
           >
-            다짐 쓰러 가기
+            + 사진 찍기·올리기
           </Button>
         </section>
         <section

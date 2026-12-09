@@ -38,6 +38,7 @@ import { RoomPreviewButton } from './room-preview-button';
 import { SubjectChips, pickSubjects } from './subject-chips';
 import { TeacherCreateActions } from './teacher-create-actions';
 import { TeacherOpsStrip } from './teacher-ops-strip';
+import { TodayLectureCard } from './today-lecture-card';
 import { UpcomingHomework } from './upcoming-homework';
 import { useUpcomingHomework } from './upcoming-homework-model';
 
@@ -121,6 +122,8 @@ export const OfficeFrame = ({
 
   // 선생님 화면은 3.1.9 t-room 처럼 구성원을 오른쪽 칸(공지 아래)에 둔다(7회차 QA 교무실 좌우 2단).
   const teacherSplit = role === 'teacher' && showAside;
+  // 시안 room-student(390): 머리 → 오늘 강의 → 다가오는 과제·공지 → 구성원. 탭과 본문은 그 아래에 둬 길을 잃지 않게 한다.
+  const studentStack = role === 'student' && segment !== 'lesson';
   const memberStrip =
     summary && segment !== 'lesson' ? (
       <MemberStrip
@@ -198,6 +201,26 @@ export const OfficeFrame = ({
           ),
         }}
       >
+        {summary && segment === 'lesson' && role === 'student' && (
+          // 시안 3.1.9 lesson-one 머리: 방 그림 · 스터디룸 · 선생님 이름.
+          <header
+            data-testid="lesson-room-head"
+            className="gap-content-gap flex items-center"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/studyroom/room-art.jpg"
+              alt=""
+              className="rounded-card size-14 shrink-0 object-cover"
+            />
+            <h1 className="font-headline2-heading text-text-main">스터디룸</h1>
+            {summary.teacherName && (
+              <span className="font-body1-heading text-text-main ml-auto truncate">
+                {summary.teacherName} 선생님
+              </span>
+            )}
+          </header>
+        )}
         {summary && segment !== 'lesson' && (
           <RoomCard
             name={summary.roomName}
@@ -231,12 +254,23 @@ export const OfficeFrame = ({
       )}
       {!forbidden && (
         <>
-          {!teacherSplit && memberStrip}
+          {role === 'student' && segment !== 'lesson' && (
+            <TodayLectureCard lectures={lecturesQuery.data ?? []} />
+          )}
+          {!teacherSplit &&
+            (studentStack && memberStrip ? (
+              <div className="max-shell:order-6 min-w-0">{memberStrip}</div>
+            ) : (
+              memberStrip
+            ))}
           {segment !== 'lesson' &&
             (rooms.length > 1 || subjects.length > 0) && (
               // 방 전환 칩과 과목 칩은 한 줄에 둔다(6회차 QA D6-14: 두 줄로 꺾여 보였다). 넘치면 줄 안에서 옆으로 민다.
               <div
-                className="gap-content-gap flex items-center overflow-x-auto"
+                className={cn(
+                  'gap-content-gap flex items-center overflow-x-auto',
+                  studentStack && 'max-shell:order-3'
+                )}
                 data-testid="chip-row"
               >
                 {rooms.length > 1 && (
@@ -267,7 +301,12 @@ export const OfficeFrame = ({
               </div>
             )}
           {segment !== 'lesson' && (
-            <div className="gap-content-gap flex flex-wrap items-center justify-between">
+            <div
+              className={cn(
+                'gap-content-gap flex flex-wrap items-center justify-between',
+                studentStack && 'max-shell:order-3'
+              )}
+            >
               <SegmentedTabs
                 ariaLabel="교무실 탭"
                 variant="underline"
@@ -331,12 +370,16 @@ export const OfficeFrame = ({
           <div
             className={cn(
               'gap-block-gap grid min-w-0 grid-cols-1 items-start',
+              studentStack && 'max-shell:contents',
               showAside &&
                 'shell:grid-cols-[minmax(0,1fr)_var(--spacing-office-aside)]'
             )}
           >
             <div
-              className="min-w-0 overflow-x-auto"
+              className={cn(
+                'min-w-0 overflow-x-auto',
+                studentStack && 'max-shell:order-4'
+              )}
               data-testid="office-main"
             >
               {children}
@@ -345,7 +388,10 @@ export const OfficeFrame = ({
               <aside
                 aria-label="교무실 오른쪽 칸"
                 data-testid="office-aside"
-                className="gap-block-gap flex min-w-0 flex-col"
+                className={cn(
+                  'gap-block-gap flex min-w-0 flex-col',
+                  studentStack && 'max-shell:order-2'
+                )}
               >
                 <UpcomingHomework
                   studyRoomId={studyRoomId}

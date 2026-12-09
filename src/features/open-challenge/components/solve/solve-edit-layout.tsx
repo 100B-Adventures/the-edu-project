@@ -763,7 +763,7 @@ export const SolveEditLayout = ({
                     <div
                       ref={choiceSectionRef}
                       tabIndex={-1}
-                      className="border-line-line1 p-card-pad flex scroll-mt-6 flex-col gap-3 border-t outline-none"
+                      className="border-line-line1 p-card-pad max-shell:group-data-[rail=open]/shell:pr-20 flex scroll-mt-6 flex-col gap-3 border-t outline-none"
                     >
                       <p className="font-body1-heading text-text-main max-shell:sr-only">
                         답을 직접 선택해 주세요

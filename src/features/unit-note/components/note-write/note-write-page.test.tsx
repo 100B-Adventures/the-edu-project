@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   saveVersion: vi.fn(),
   versions: vi.fn().mockResolvedValue([]),
   push: vi.fn(),
+  loadDraft: vi.fn().mockResolvedValue(null),
+  clearDraft: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -39,7 +41,9 @@ vi.mock('@/features/unit-note/api/collaboration-api', () => ({
 }));
 
 vi.mock('@/features/unit-note/lib/note-draft-store', () => ({
-  saveNoteDraft: vi.fn(),
+  saveNoteDraft: vi.fn().mockResolvedValue(undefined),
+  loadNoteDraft: mocks.loadDraft,
+  clearNoteDraft: mocks.clearDraft,
 }));
 
 vi.mock('@/shared/components/drawing', () => ({
@@ -111,5 +115,42 @@ describe('S10 실제 unit-note version caller', () => {
       'saved-stroke'
     );
     expect(mocks.versions).toHaveBeenCalledWith(91);
+  });
+
+  it('S10-NWR5-1 저장하지 않고 나갔던 초안이 이 기기에 있으면 "저장하지 않은 내용이 있어요"와 이어 쓰기를 보이고, 이어 쓰면 글이 돌아온다(시안 E-NWR-5)', async () => {
+    mocks.loadDraft.mockResolvedValueOnce(
+      JSON.stringify({ text: '이어 쓸 초안', strokes: [] })
+    );
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+
+    expect(
+      await screen.findByText('저장하지 않은 내용이 있어요')
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '이어 쓰기' }));
+    expect(await screen.findByDisplayValue('이어 쓸 초안')).toBeVisible();
+    expect(screen.queryByTestId('note-draft-resume')).toBeNull();
+  });
+
+  it('S10-NWR5-2 초안이 없으면 이어 쓰기 제안을 그리지 않고, 내용이 있는 채 탭을 닫으려 하면 확인창을 건다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    expect(screen.queryByTestId('note-draft-resume')).toBeNull();
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
   });
 });
