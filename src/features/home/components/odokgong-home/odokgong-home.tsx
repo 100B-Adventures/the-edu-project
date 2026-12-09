@@ -29,6 +29,7 @@ import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository'
 import type { FeedItem } from '@/features/mvp-h-slice3/model/types';
 import { useSession } from '@/providers/session/session-context';
 import { OdokImage } from '@/shared/assets/odok-image';
+import { Button } from '@/shared/components/ui/button';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
 
@@ -144,13 +145,15 @@ const CommunityHighlights = () => {
         <p className="font-body2-heading text-text-main">
           불러오지 못했어요 · 다시
         </p>
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="cta"
+          className="rounded-pill"
           onClick={() => setAttempt((value) => value + 1)}
-          className="border-orange-9 text-orange-9 font-label-heading min-h-touch-min rounded-pill inline-flex items-center border bg-white px-5"
         >
           다시 불러오기
-        </button>
+        </Button>
       </section>
     );
   }
