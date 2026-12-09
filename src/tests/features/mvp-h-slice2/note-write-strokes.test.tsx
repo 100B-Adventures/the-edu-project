@@ -20,6 +20,12 @@ vi.mock('@/features/unit-note/components/note-write/reference-drawer', () => ({
   ReferenceDrawer: () => null,
 }));
 vi.mock('@/shared/components/drawing', () => ({
+  usePadControls: () => ({
+    tool: 'pen',
+    setTool: vi.fn(),
+    canUndo: false,
+    undo: vi.fn(),
+  }),
   SolutionDrawingPad: ({
     onStrokesChange,
   }: {

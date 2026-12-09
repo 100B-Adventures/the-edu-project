@@ -14,9 +14,14 @@ import {
   loadNoteDraft,
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
-import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
+import {
+  SolutionDrawingPad,
+  usePadControls,
+  type Stroke,
+} from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
+import { Eraser, Pencil, Undo2 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { FixPinsPanel } from './fix-pins-panel';
@@ -50,6 +55,22 @@ export const NoteWritePage = ({
   const router = useRouter();
   const queryClient = useQueryClient();
   const [text, setText] = useState('');
+  // 시안 note-view(390): 모바일 폭에서는 필기판이 전체 폭이고 펜 도구는 아래에 떠 있다.
+  // 데스크톱은 패드가 도구 줄을 직접 그린다.
+  const padControls = usePadControls();
+  const [compact, setCompact] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(max-width: 1023px)').matches === true
+  );
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const query = window.matchMedia('(max-width: 1023px)');
+    const apply = () => setCompact(query.matches);
+    apply();
+    query.addEventListener('change', apply);
+    return () => query.removeEventListener('change', apply);
+  }, []);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const startedAt = useRef(new Date().toISOString());
   const [savedVersion, setSavedVersion] = useState<{
@@ -223,6 +244,56 @@ export const NoteWritePage = ({
       />
       <EditShell
         rail={{ screen: 'write' }}
+        defaultView={compact ? 'paper' : 'split'}
+        bottomBar={
+          compact ? (
+            <div
+              role="toolbar"
+              aria-label="쓰기 도구"
+              data-testid="note-write-tools"
+              className="gap-inline-gap flex min-w-0 flex-1 items-center"
+            >
+              <Button
+                variant="unstyled"
+                type="button"
+                aria-label="펜"
+                aria-pressed={padControls.tool === 'pen'}
+                onClick={() => padControls.setTool('pen')}
+                className="rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center"
+              >
+                <Pencil size={20} />
+              </Button>
+              <Button
+                variant="unstyled"
+                type="button"
+                aria-label="지우개"
+                aria-pressed={padControls.tool === 'eraser'}
+                onClick={() => padControls.setTool('eraser')}
+                className="rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center"
+              >
+                <Eraser size={20} />
+              </Button>
+              <Button
+                variant="unstyled"
+                type="button"
+                aria-label="되돌리기"
+                disabled={!padControls.canUndo}
+                onClick={padControls.undo}
+                className="rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center disabled:opacity-30"
+              >
+                <Undo2 size={20} />
+              </Button>
+              <span className="flex-1" />
+              <Button
+                disabled={!text.trim() && strokes.length === 0}
+                isLoading={save.isPending}
+                onClick={() => save.mutate()}
+              >
+                저장
+              </Button>
+            </div>
+          ) : undefined
+        }
         extraPanels={[
           {
             id: 'references',
@@ -231,7 +302,7 @@ export const NoteWritePage = ({
           },
         ]}
       >
-        <section className="border-line-line1 rounded-card p-card-pad gap-content-gap flex min-h-96 flex-col border bg-white">
+        <section className="border-line-line1 rounded-card p-card-pad max-shell:border-0 max-shell:p-0 gap-content-gap flex min-h-96 flex-col border bg-white">
           <label
             htmlFor="note-handwriting"
             className="font-body1-heading text-gray-12"
@@ -241,7 +312,8 @@ export const NoteWritePage = ({
           {versionsQuery.isFetchedAfterMount ? (
             <SolutionDrawingPad
               key={resumedStrokes ? 'resumed' : 'saved'}
-              height={360}
+              height={compact ? 520 : 360}
+              controls={compact ? padControls : undefined}
               persistKey={`note-write:${nodeId}:${pageId}`}
               initialStrokes={resumedStrokes ?? latestSaved?.strokes}
               onStrokesChange={setStrokes}
