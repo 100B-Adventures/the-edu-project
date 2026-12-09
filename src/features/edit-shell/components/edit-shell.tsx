@@ -57,6 +57,7 @@ export const EditShell = ({
   children,
   challengeId,
   extraPanels = [],
+  initialFloating,
   rail,
   bottomBar,
   titleSlot,
@@ -76,6 +77,8 @@ export const EditShell = ({
     /** 오른쪽 도구 줄 런처의 작은 배지(예: 해설 비용) */
     cost?: string;
   }>;
+  /** 저장된 창 배치가 없을 때 이 창을 떠 있는 창으로 먼저 연다(시안 note-view 해설 창). */
+  initialFloating?: string;
   /** 켜면 창 런처가 아래 도구 줄에서 오른쪽 도구 줄로 옮겨 간다(FDD §19.10). 끄면 기존 그대로. */
   rail?: { screen: RailScreen };
   /** 아래 도구 줄에 붙일 화면별 도구(펜·제출 등). */
@@ -147,6 +150,28 @@ export const EditShell = ({
   useEffect(() => {
     localStorage.setItem('odk.solve.view', view);
   }, [view]);
+
+  const hadSavedDock = useRef<boolean | null>(null);
+  if (hadSavedDock.current === null) {
+    try {
+      hadSavedDock.current =
+        typeof window !== 'undefined' &&
+        localStorage.getItem('odk.solve.dock') !== null;
+    } catch {
+      hadSavedDock.current = false;
+    }
+  }
+
+  useEffect(() => {
+    if (!initialFloating || hadSavedDock.current) return;
+    hadSavedDock.current = true;
+    dispatch({
+      type: 'FLOAT',
+      panelId: initialFloating,
+      x: Math.max(16, window.innerWidth - 384),
+      y: 120,
+    });
+  }, [initialFloating]);
 
   useEffect(() => {
     localStorage.setItem('odk.solve.dock', JSON.stringify(dock));

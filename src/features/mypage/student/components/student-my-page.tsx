@@ -25,6 +25,7 @@ import { Toggle } from '@/shared/components/ui/toggle';
 import { PRIVATE } from '@/shared/constants';
 import { ChevronRight, CreditCard, Smartphone } from 'lucide-react';
 
+import { StudentAccountExit } from './student-account-exit';
 import { StudentGuardianConnection } from './student-guardian-connection';
 import { StudentOwnedProducts } from './student-owned-products';
 import { StudentPointBalance } from './student-point-balance';
@@ -381,6 +382,7 @@ export const StudentMyPage = () => (
       <AccountInformation />
       <NotificationSettings />
       <PublicSettings />
+      <StudentAccountExit />
     </PageLayout>
   </div>
 );

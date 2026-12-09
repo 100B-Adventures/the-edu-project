@@ -26,6 +26,14 @@ vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,
 }));
 
+vi.mock('@/features/auth/hooks/use-auth', () => ({
+  useAuth: () => ({ logout: vi.fn(), isLoggingOut: false }),
+}));
+
+vi.mock('@/features/settings/components/withdraw-dialog', () => ({
+  default: () => null,
+}));
+
 vi.mock('@/features/mypage/common/hooks/student/use-basic-info', () => ({
   useStudentBasicInfo: mocks.basicInfo,
   useUpdateStudentBasicInfo: () => ({

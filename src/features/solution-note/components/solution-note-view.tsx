@@ -196,63 +196,54 @@ export const ExplanationText = ({ text }: { text: string }) => {
   return <>{parts}</>;
 };
 
-const ExplanationPane = ({ solutionNoteId }: { solutionNoteId: number }) => {
-  const explanationQuery = useSolutionExplanationQuery(solutionNoteId);
-  return (
-    <section
-      aria-label="해설"
-      className="border-line-line1 rounded-card flex min-w-0 flex-col border bg-white"
-    >
-      <header className="border-line-line1 p-card-pad flex items-center gap-2 border-b">
-        <h2 className="font-headline2-heading text-text-main">해설</h2>
-        {explanationQuery.data && explanationQuery.data.cost.points > 0 && (
-          <span className="font-caption-heading text-orange-10 bg-orange-1 rounded-pill px-3 py-1">
-            {explanationQuery.data.cost.points} 포인트
-          </span>
-        )}
-      </header>
-      <div className="p-card-pad flex flex-col gap-3">
-        {explanationQuery.isPending && (
-          <Skeleton.Block className="h-40 w-full" />
-        )}
-        {explanationQuery.isError && (
-          <EmptyState
-            title="해설을 불러오지 못했어요 · 다시"
-            action={
-              <Button
-                variant="outlined"
-                onClick={() => void explanationQuery.refetch()}
-              >
-                다시 시도
-              </Button>
-            }
-          />
-        )}
-        {explanationQuery.data?.steps.map((step) => (
-          <article
-            key={step.no}
-            data-testid="explanation-step"
-            className="border-line-line1 rounded-card p-card-pad border"
+const ExplanationBody = ({
+  explanationQuery,
+}: {
+  explanationQuery: ReturnType<typeof useSolutionExplanationQuery>;
+}) => (
+  <div
+    aria-label="해설"
+    role="region"
+    className="flex min-w-0 flex-col gap-3"
+    data-testid="explanation-body"
+  >
+    {explanationQuery.isPending && <Skeleton.Block className="h-40 w-full" />}
+    {explanationQuery.isError && (
+      <EmptyState
+        title="해설을 불러오지 못했어요 · 다시"
+        action={
+          <Button
+            variant="outlined"
+            onClick={() => void explanationQuery.refetch()}
           >
-            <h3 className="font-body1-heading text-text-main">
-              {step.no}. {step.tag ?? ''}
-            </h3>
-            <p className="font-body1-normal text-text-main mt-1 whitespace-pre-wrap">
-              <ExplanationText text={step.text} />
-            </p>
-          </article>
-        ))}
-        {explanationQuery.data &&
-          explanationQuery.data.steps.length === 0 &&
-          explanationQuery.data.fullText && (
-            <p className="font-body1-normal text-text-main whitespace-pre-wrap">
-              <ExplanationText text={explanationQuery.data.fullText} />
-            </p>
-          )}
-      </div>
-    </section>
-  );
-};
+            다시 시도
+          </Button>
+        }
+      />
+    )}
+    {explanationQuery.data?.steps.map((step) => (
+      <article
+        key={step.no}
+        data-testid="explanation-step"
+        className="border-line-line1 rounded-card p-card-pad border"
+      >
+        <h3 className="font-body1-heading text-text-main">
+          {step.no}. {step.tag ?? ''}
+        </h3>
+        <p className="font-body1-normal text-text-main mt-1 whitespace-pre-wrap">
+          <ExplanationText text={step.text} />
+        </p>
+      </article>
+    ))}
+    {explanationQuery.data &&
+      explanationQuery.data.steps.length === 0 &&
+      explanationQuery.data.fullText && (
+        <p className="font-body1-normal text-text-main whitespace-pre-wrap">
+          <ExplanationText text={explanationQuery.data.fullText} />
+        </p>
+      )}
+  </div>
+);
 
 export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   // 지난번에 획 업로드가 실패해 보관함에 남은 획이 있으면 이 화면을 열 때 다시 붙여 본다(교차 리뷰 P1-9).
@@ -261,6 +252,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   }, []);
   const router = useRouter();
   const detailQuery = useSolutionNoteDetailQuery(solutionNoteId);
+  const explanationQuery = useSolutionExplanationQuery(solutionNoteId);
+  const explanationCost = explanationQuery.data?.cost.points ?? 0;
   const reviseMutation = useReviseSolutionNoteMutation(solutionNoteId);
   const stuckMutation = useSaveStuckReasonsMutation(solutionNoteId);
   const [fixing, setFixing] = useState(false);
@@ -482,6 +475,15 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       <EditShell
         challengeId={detail.challengeId ?? undefined}
         rail={{ screen: 'blank' }}
+        extraPanels={[
+          {
+            id: 'explanation',
+            label: '해설',
+            cost: explanationCost > 0 ? `${explanationCost} 포인트` : undefined,
+            content: <ExplanationBody explanationQuery={explanationQuery} />,
+          },
+        ]}
+        initialFloating="explanation"
       >
         <div className="gap-block-gap flex flex-col">
           {conflictRefreshFailed && (
@@ -503,7 +505,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             </section>
           )}
           <ProblemBand challengeId={detail.challengeId} />
-          <div className="gap-section-gap grid min-w-0 lg:grid-cols-2">
+          <div className="gap-section-gap grid min-w-0">
             <section
               aria-label="내 풀이"
               className="border-line-line1 rounded-card flex min-w-0 flex-col border bg-white"
@@ -551,7 +553,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                 )}
               </div>
             </section>
-            <ExplanationPane solutionNoteId={solutionNoteId} />
           </div>
           <ConditionComingSoon />
         </div>
