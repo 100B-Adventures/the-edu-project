@@ -1,8 +1,12 @@
 import { renderWithProviders } from '@/tests/utils';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { configure, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { CheckoutPage } from './checkout-pages';
+
+// CI 러너에서 전체 시험을 병렬로 돌리면 findBy 기본 1초 안에 못 그려 장애 문구 시험 3건이 흔들린다(2026-12-09 PR #848).
+// 로컬 단독·폴더 실행은 통과하므로 코드 결함이 아니라 대기 시간 문제다. 이 파일만 5초로 늘린다.
+configure({ asyncUtilTimeout: 5000 });
 
 const mocks = vi.hoisted(() => ({
   getCourseProducts: vi.fn(),
