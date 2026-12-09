@@ -37,6 +37,13 @@ export const PublicEntryCards = ({
   roomId?: number | null;
 } = {}) => {
   const levelOn = Boolean(SHELL_CAPABILITIES.levelTest);
+  // 시안 .ln.p0 "레벨 테스트부터"(비로그인·무료), .p1 "58일 이어서"(58일 학생). 레벨 테스트가 꺼져 있으면 프로그램 안내로 둔다.
+  const [programLabel, programHref] =
+    track === 'PAID'
+      ? ['58일 이어서', '/dashboard/student/program']
+      : levelOn
+        ? ['레벨 테스트부터', '/level']
+        : ['58일 프로그램 보기', '/courses'];
   const steps = [
     <article
       key="ebook"
@@ -116,11 +123,11 @@ export const PublicEntryCards = ({
         레벨 테스트 뒤 선생님이 확인하고 시작해요
       </p>
       <Link
-        href={track === 'PAID' ? '/dashboard/student/program' : '/courses'}
-        aria-label={track === 'PAID' ? '58일 이어서' : '58일 프로그램 보기'}
+        href={programHref}
+        aria-label={programLabel}
         className={STEP_LINK}
       >
-        {track === 'PAID' ? '58일 이어서' : '58일 프로그램 보기'}
+        {programLabel}
         <ChevronRight
           aria-hidden
           className="size-4"
