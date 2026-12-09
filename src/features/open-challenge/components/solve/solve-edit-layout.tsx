@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 
 import { SolutionPanel } from './solution-panel';
+import { SolveMainNav } from './solve-main-nav';
 import {
   SolveHeaderActions,
   type SolveOrientation,
@@ -800,6 +801,7 @@ export const SolveEditLayout = ({
           );
         }}
       </EditShell>
+      <SolveMainNav />
     </div>
   );
 };

@@ -68,3 +68,32 @@ for (const width of [390, 1024, 1280] as const) {
     await context.close();
   });
 }
+
+// FL-11: 풀이 화면 주 메뉴 칩 → 시안 목적지(칩마다 이동 URL 실측)
+const SOLVE_CHIPS: Array<[string, RegExp]> = [
+  ['58일 진행', /\/dashboard\/student\/program$/],
+  ['내 노트 전체', /\/dashboard\/student\/unit-notes$/],
+  ['N회독', /\/dashboard\/student\/review$/],
+  ['레벨 테스트', /\/level$/],
+  ['커뮤니티', /\/community$/],
+];
+for (const width of [390, 1280] as const) {
+  test(`[${width}] 풀이 화면 주 메뉴 칩이 시안 목적지로 이동한다`, async ({ browser }) => {
+    test.skip(!PASSWORD || !EMAIL, 'MVPH_* 계정 환경변수 필요');
+    test.setTimeout(420_000);
+    const context = await browser.newContext({ viewport: { width, height: width < 800 ? 844 : 900 } });
+    const page = await context.newPage();
+    await login(page);
+    const seen: string[] = [];
+    for (const [label, re] of SOLVE_CHIPS) {
+      await page.goto('/open-challenge/4006', { waitUntil: 'networkidle' });
+      const nav = page.getByTestId('solve-main-nav');
+      await nav.scrollIntoViewIfNeeded();
+      await nav.getByRole('link', { name: label }).click();
+      await page.waitForURL(re, { timeout: 90_000 });
+      seen.push(`${label}→${new URL(page.url()).pathname}`);
+    }
+    console.log(`R13-FLOW 풀이 칩 [${width}] ${seen.join(' ; ')}`);
+    await context.close();
+  });
+}
