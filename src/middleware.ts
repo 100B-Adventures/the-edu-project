@@ -155,8 +155,55 @@ function isPublicMvpHNotePageRequest(req: NextRequest) {
   );
 }
 
+const FIRST_VISIT_COOKIE = 'odk_first';
+const FIRST_VISIT_MAX_AGE = 60 * 60 * 24 * 90;
+
+/** 첫 진입 경로 종류(AC-58j): 공개 노트·공개 피드·랜딩·판매 화면·기타. 노트 식별자 외 개인정보는 넣지 않는다. */
+export const firstVisitEntry = (
+  pathname: string
+): { kind: string; noteId?: string } => {
+  const note = /^\/community\/notes\/(\d+)/.exec(pathname);
+  if (note) return { kind: 'PUBLIC_NOTE', noteId: note[1] };
+  if (pathname === '/community' || pathname.startsWith('/community/'))
+    return { kind: 'PUBLIC_FEED' };
+  if (pathname === '/') return { kind: 'LANDING' };
+  if (
+    pathname.startsWith('/checkout') ||
+    pathname.startsWith('/library') ||
+    pathname.startsWith('/level')
+  )
+    return { kind: 'SALES' };
+  return { kind: 'OTHER' };
+};
+
+/** 비회원이 처음 문서를 열 때만, 서버가 첫 진입 경로와 시각을 1차 쿠키로 남긴다(AC-58j). 이미 있으면 덮지 않는다. */
+const withFirstVisitCookie = (req: NextRequest, res: NextResponse) => {
+  if (req.method !== 'GET') return res;
+  if (!(req.headers.get('accept') ?? '').includes('text/html')) return res;
+  if (req.nextUrl.pathname.startsWith('/api/')) return res;
+  if (req.cookies.get(FIRST_VISIT_COOKIE)) return res;
+  if (req.cookies.get('Authorization')) return res;
+  const entry = firstVisitEntry(req.nextUrl.pathname);
+  res.cookies.set(
+    FIRST_VISIT_COOKIE,
+    encodeURIComponent(JSON.stringify({ ...entry, at: new Date().toISOString() })),
+    {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: req.nextUrl.protocol === 'https:',
+      path: '/',
+      maxAge: FIRST_VISIT_MAX_AGE,
+    }
+  );
+  return res;
+};
+
 // 미들웨어 메인함수
 export function middleware(req: NextRequest) {
+  return withFirstVisitCookie(req, handleRequest(req));
+}
+
+function handleRequest(req: NextRequest) {
   const { pathname, origin } = req.nextUrl;
 
   if (req.method === 'OPTIONS') {
