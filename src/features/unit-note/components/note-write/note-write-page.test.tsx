@@ -160,3 +160,32 @@ describe('S10 실제 unit-note version caller', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 });
+
+describe('F16 모바일 펜 도구 줄의 핀 표시 끄기', () => {
+  it('F16-PIN-1 모바일 폭에서 핀 표시 끄기를 누르면 고칠 핀 칸이 사라지고 다시 켤 수 있다', async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+    const user = userEvent.setup();
+    try {
+      renderWithProviders(
+        <NoteWritePage
+          nodeId={12}
+          pageId={91}
+        />
+      );
+      const toggle = await screen.findByTestId('note-write-pin-toggle');
+      expect(toggle).toHaveTextContent('핀 표시 끄기');
+      await user.click(toggle);
+      expect(toggle).toHaveTextContent('핀 표시 켜기');
+      await user.click(toggle);
+      expect(toggle).toHaveTextContent('핀 표시 끄기');
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+});

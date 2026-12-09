@@ -58,6 +58,7 @@ export const NoteWritePage = ({
   // 시안 note-view(390): 모바일 폭에서는 필기판이 전체 폭이고 펜 도구는 아래에 떠 있다.
   // 데스크톱은 패드가 도구 줄을 직접 그린다.
   const padControls = usePadControls();
+  const [showPins, setShowPins] = useState(true);
   const [compact, setCompact] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -238,10 +239,12 @@ export const NoteWritePage = ({
           </div>
         </section>
       )}
-      <FixPinsPanel
-        nodeId={nodeId}
-        pageId={pageId}
-      />
+      {showPins && (
+        <FixPinsPanel
+          nodeId={nodeId}
+          pageId={pageId}
+        />
+      )}
       <EditShell
         rail={{ screen: 'write' }}
         defaultView={compact ? 'paper' : 'split'}
@@ -343,7 +346,17 @@ export const NoteWritePage = ({
           >
             <Undo2 size={20} />
           </Button>
-          <span className="flex-1" />
+          <Button
+            variant="outlined"
+            type="button"
+            size="xsmall"
+            aria-pressed={!showPins}
+            onClick={() => setShowPins((value) => !value)}
+            data-testid="note-write-pin-toggle"
+            className="min-h-touch-min flex-1"
+          >
+            {showPins ? '핀 표시 끄기' : '핀 표시 켜기'}
+          </Button>
           <Button
             disabled={!text.trim() && strokes.length === 0}
             isLoading={save.isPending}
