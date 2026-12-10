@@ -1,14 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
+import { SessionProviderContext } from '@/providers/session/session-context';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 import { Input } from '@/shared/components/ui/input';
 import { Select } from '@/shared/components/ui/select';
 import { Textarea } from '@/shared/components/ui/textarea';
+import { PUBLIC } from '@/shared/constants';
 
 import { useLevelTestFlow } from '../hooks/use-level-test-flow';
 import { checkoutHref, useSalesOffers } from '../hooks/use-sales-offers';
@@ -16,12 +18,20 @@ import {
   levelPagerLabel,
   levelPagerNext,
   levelPagerPrev,
+  levelSaveHref,
 } from '../model/level-pager';
 import { deriveLevelStep } from '../model/level-steps';
 import type { LevelAnswerDraft } from '../model/types';
 import { LevelIntro, LevelIntroHeading } from './level-intro';
 import { LevelProblemCard } from './level-problem-card';
 import { LevelResultHeading, LevelResultReport } from './level-result-report';
+import {
+  LEVEL_GOAL_CHIPS,
+  LEVEL_GRADE_CHIPS,
+  LEVEL_SCORE_CHIPS,
+  LEVEL_WORRY_CHIPS,
+  LevelChips,
+} from './level-chips';
 import { LevelFrame } from './level-step-rail';
 import { Slice3Status } from './slice3-layout';
 
@@ -38,6 +48,7 @@ export const LevelTestPage = () => {
   const [aiConsent, setAiConsent] = useState(false);
   const [readiness, setReadiness] = useState([false, false, false]);
   const [probIdx, setProbIdx] = useState(0);
+  const guest = useContext(SessionProviderContext)?.status !== 'authenticated';
   const [phase, setPhase] = useState<
     'readiness' | 'profile' | 'answers' | 'declaration'
   >('readiness');
@@ -254,6 +265,29 @@ export const LevelTestPage = () => {
           </Button>
           <Button onClick={() => setApplying(true)}>58일 프로그램 신청</Button>
         </div>
+        {guest && flow.session && (
+          <div
+            data-testid="level-guest-save"
+            className="gap-content-gap flex flex-wrap"
+          >
+            <Button
+              asChild
+              variant="outlined"
+            >
+              <Link href={levelSaveHref(PUBLIC.CORE.SIGNUP, flow.session.testId)}>
+                가입하고 결과 저장
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outlined"
+            >
+              <Link href={levelSaveHref(PUBLIC.CORE.LOGIN, flow.session.testId)}>
+                로그인하고 결과 저장
+              </Link>
+            </Button>
+          </div>
+        )}
       </LevelFrame>
     );
   }
@@ -324,12 +358,24 @@ export const LevelTestPage = () => {
             </div>
           </Card.Header>
           <Card.Content className="gap-content-gap flex flex-col">
+            <LevelChips
+              label="학년"
+              options={LEVEL_GRADE_CHIPS}
+              value={schoolLevel}
+              onPick={setSchoolLevel}
+            />
             <Input
               aria-label="학년"
               value={schoolLevel}
               onChange={(event) => setSchoolLevel(event.target.value)}
               maxLength={30}
               placeholder="예: 고2"
+            />
+            <LevelChips
+              label="현재 성적"
+              options={LEVEL_SCORE_CHIPS}
+              value={currentGrade}
+              onPick={setCurrentGrade}
             />
             <Input
               aria-label="현재 성적"
@@ -357,12 +403,24 @@ export const LevelTestPage = () => {
                 ))}
               </Select.Content>
             </Select>
+            <LevelChips
+              label="목표"
+              options={LEVEL_GOAL_CHIPS}
+              value={goal}
+              onPick={setGoal}
+            />
             <Input
               aria-label="목표"
               value={goal}
               onChange={(event) => setGoal(event.target.value)}
               maxLength={200}
               placeholder="58일 뒤 바꾸고 싶은 것"
+            />
+            <LevelChips
+              label="공부 고민"
+              options={LEVEL_WORRY_CHIPS}
+              value={worry}
+              onPick={setWorry}
             />
             <Textarea
               aria-label="공부 고민"

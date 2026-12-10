@@ -12,3 +12,7 @@ export const levelPagerPrev = (index: number): LevelPagerStep =>
 
 export const levelPagerNext = (index: number, total: number): LevelPagerStep =>
   index >= total - 1 ? { kind: 'photo' } : { kind: 'problem', index: index + 1 };
+
+/** FDD LV8: 비회원이 가입·로그인을 거쳐도 결과를 잃지 않게 testId 를 복귀 주소에 싣는다(복귀 파라미터는 redirect 규약). */
+export const levelSaveHref = (base: string, testId: number) =>
+  `${base}?redirect=${encodeURIComponent(`/level?testId=${testId}`)}`;
