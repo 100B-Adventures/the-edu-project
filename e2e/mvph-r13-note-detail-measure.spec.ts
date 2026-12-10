@@ -31,10 +31,10 @@ for (const w of WIDTHS) {
     await login(page);
     await page.goto(NOTE, { waitUntil: 'domcontentloaded' });
     await page.getByTestId('note-view-stage').waitFor({ timeout: 180_000 });
-    const h1 = await css(page, 'h1');
+    const h1 = await css(page, '[data-testid=note-view-stage] h1');
     expect(h1.fw).toBe('900');
     expect(h1.fs).toBe(w >= 1024 ? '22px' : '20px');
-    expect(await page.locator('h1').first().innerText()).toContain('개념노트');
+    expect(await page.locator('[data-testid=note-view-stage] h1').first().innerText()).toContain('개념노트');
     const meta = await css(page, '[data-testid=note-meta]');
     expect(meta).toMatchObject({ fs: '13.5px', fw: '700', color: 'rgb(107, 114, 128)' });
     expect(await page.getByTestId('note-meta').innerText()).toContain('편집 중 · 자동 저장');
@@ -59,7 +59,8 @@ for (const w of WIDTHS) {
     expect(bar!.y + bar!.height).toBeLessThanOrEqual(900);
     expect(bar!.x).toBeGreaterThanOrEqual(0);
     expect(bar!.x + bar!.width).toBeLessThanOrEqual(w);
-    await expect(page.getByTestId('odok-sidebar')).toBeHidden();
+    // 왼쪽 메뉴는 문서에 있지만 전체 화면 막 밑에 가려진다(그 자리를 누르면 막이 받는다).
+    expect(await page.evaluate(() => document.elementFromPoint(20, 450)?.closest('[data-testid=odok-sidebar]') === null)).toBe(true);
     for (const b of await page.getByTestId('note-action-bar').locator('button').all()) {
       const svg = await b.locator('svg').first().boundingBox();
       expect(svg!.width).toBeGreaterThanOrEqual(16);
@@ -67,4 +68,34 @@ for (const w of WIDTHS) {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('note-view-stage')).toHaveAttribute('data-full', 'false');
   });
+}
+
+// 문제 풀이·노트 쓰기도 같은 기준(시안 solve.html:793·824~825): 칸을 누르면 셸이 화면 전체를 덮고 머리·막대는 그 안에 떠 있다.
+const FULL_SCREENS = [
+  { name: '문제 풀이', path: '/open-challenge/4006', click: '[data-testid=solve-problem] p.whitespace-pre-line' },
+  { name: '노트 쓰기', path: '/dashboard/student/unit-notes/17/write', click: '[data-testid=edit-shell-body]' },
+] as const;
+for (const screen of FULL_SCREENS) {
+  for (const w of WIDTHS) {
+    test(`T-ELM-EDIT-FULL ${screen.name} 전체 화면은 화면 전부를 덮고 막대가 화면 안에 있다 (${w})`, async ({ page }) => {
+      test.skip(!EMAIL || !PASSWORD, '계정 환경변수 필요');
+      await page.setViewportSize({ width: w, height: 900 });
+      await login(page);
+      await page.goto(screen.path, { waitUntil: 'domcontentloaded' });
+      await page.getByTestId('edit-shell-root').waitFor({ timeout: 180_000 });
+      await page.locator(screen.click).first().click({ position: { x: 20, y: 8 } });
+      await expect(page.getByTestId('edit-shell-root')).toHaveAttribute('data-full', 'true');
+      const root = await page.getByTestId('edit-shell-root').boundingBox();
+      expect(root).toMatchObject({ x: 0, y: 0, width: w, height: 900 });
+      for (const id of ['edit-shell-header', 'edit-bottom-bar']) {
+        const box = await page.getByTestId(id).boundingBox();
+        expect(box!.x).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(w);
+        expect(box!.y).toBeGreaterThanOrEqual(0);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(900);
+      }
+      await page.getByTestId('edit-full-exit').click();
+      await expect(page.getByTestId('edit-shell-root')).toHaveAttribute('data-full', 'false');
+    });
+  }
 }

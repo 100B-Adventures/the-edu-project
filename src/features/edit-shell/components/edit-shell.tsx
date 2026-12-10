@@ -2,6 +2,7 @@
 
 import {
   type ReactNode,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   useEffect,
   useReducer,
@@ -14,7 +15,7 @@ import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
-import { ExternalLink, Maximize2, Minus, X } from 'lucide-react';
+import { ExternalLink, Maximize2, Minimize2, Minus, X } from 'lucide-react';
 
 import { createDockState, dockReducer } from '../model/dock-reducer';
 import {
@@ -106,6 +107,29 @@ export const EditShell = ({
     );
   });
   const solveScreen = rail?.screen === 'solve';
+  // 시안 solve.html:824~825 goFull: 문제·풀이·노트 칸을 누르면 그 칸이 화면 전체를 채우고 위(머리)·아래(도구) 막대는 떠 있다.
+  // Esc 와 '전체 화면 끄기'로 돌아온다. 쓰기 칸의 캔버스는 전체 화면일 때만 펜을 받는다(시안 `body:not(.full) .pad canvas{pointer-events:none}`).
+  const [full, setFull] = useState(false);
+  const fullEnabled = Boolean(rail);
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFull(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [full]);
+  const goFull = (event: ReactMouseEvent<HTMLElement>) => {
+    if (full || !fullEnabled) return;
+    const target = event.target as HTMLElement;
+    if (
+      target.closest(
+        'button,a,select,input,textarea,label,[role=radio],[role=button],[role=separator]'
+      )
+    )
+      return;
+    setFull(true);
+  };
   const [dock, dispatch] = useReducer(dockReducer, undefined, () => {
     if (typeof window === 'undefined') return createDockState();
     try {
@@ -268,8 +292,11 @@ export const EditShell = ({
       <div
         className={cn(
           'group/shell gap-content-gap flex min-w-0 flex-col',
-          rail?.screen === 'write' && 'max-shell:pb-24'
+          rail?.screen === 'write' && !full && 'max-shell:pb-24',
+          full &&
+            'bg-gray-white fixed inset-0 z-(--z-layer-dialog) gap-0 overflow-auto'
         )}
+        data-full={full ? 'true' : 'false'}
         data-view={view}
         data-rail={rail ? railFold : undefined}
         data-testid="edit-shell-root"
@@ -278,8 +305,13 @@ export const EditShell = ({
           data-testid="edit-shell-header"
           className={cn(
             'gap-content-gap',
+            full &&
+              'border-line-line1 shadow-odok-2 fixed top-3 left-2 right-2 z-(--z-layer-dialog) max-w-[calc(100%-1rem)] rounded-2xl border bg-white/95 px-3 py-1.5 backdrop-blur-sm shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2',
             solveScreen
-              ? 'max-shell:grid max-shell:grid-cols-[auto_minmax(0,1fr)_auto] max-shell:items-center shell:flex shell:flex-wrap shell:items-center'
+              ? cn(
+                  'max-shell:grid max-shell:grid-cols-[auto_minmax(0,1fr)_auto] max-shell:items-center shell:flex shell:items-center',
+                  full ? 'shell:flex-nowrap' : 'shell:flex-wrap'
+                )
               : 'flex flex-wrap items-center'
           )}
         >
@@ -318,8 +350,30 @@ export const EditShell = ({
             )}
           </div>
           {statusSlot}
+          {full && (
+            <Button
+              type="button"
+              variant="outlined"
+              size="compact"
+              data-testid="edit-full-exit"
+              onClick={() => setFull(false)}
+              className="gap-1.5 rounded-full"
+            >
+              <Minimize2
+                size={16}
+                aria-hidden
+              />
+              전체 화면 끄기
+            </Button>
+          )}
         </div>
-        <div className="gap-content-gap relative flex min-w-0 items-start">
+        <div
+          className={cn(
+            'gap-content-gap relative flex min-w-0 items-start',
+            full && 'min-h-dvh px-2 pt-31 pb-38 shell:pt-21 shell:pb-28'
+          )}
+          onClick={goFull}
+        >
           <div
             // 시안 solve.html 261줄 #rstack 폭 var(--rw,400px) = 25rem. 붙은 창이 있을 때만 그 열을 둔다.
             className={cn(
@@ -328,7 +382,14 @@ export const EditShell = ({
                 'shell:grid-cols-[minmax(0,1fr)_25rem]'
             )}
           >
-            <div className="min-w-0">
+            <div
+              className={cn(
+                'min-w-0',
+                fullEnabled && !full && '[&_canvas]:pointer-events-none',
+                fullEnabled && !full && 'cursor-zoom-in'
+              )}
+              data-testid="edit-shell-body"
+            >
               {typeof children === 'function' ? children(view) : children}
             </div>
             {dock.docked.some((panelId) => panelById.has(panelId)) && (
@@ -470,9 +531,12 @@ export const EditShell = ({
         <nav
           className={cn(
             'border-line-line1 rounded-card p-content-gap gap-inline-gap sticky z-30 flex flex-wrap items-center border bg-white',
-            solveScreen
-              ? 'bottom-0'
-              : 'bottom-odok-tabbar-height shell:bottom-0'
+            !full &&
+              (solveScreen
+                ? 'bottom-0'
+                : 'bottom-odok-tabbar-height shell:bottom-0'),
+            full &&
+              'shadow-odok-2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2'
           )}
           aria-label="편집 도구"
           data-testid="edit-bottom-bar"

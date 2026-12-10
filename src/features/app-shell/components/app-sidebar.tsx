@@ -51,7 +51,7 @@ export const AppSidebar = ({
       className="bg-gray-white border-gray-3 px-sidebar-pad-x py-sidebar-pad-y w-odok-sidebar-width shell:flex fixed top-0 bottom-0 left-0 z-(--z-layer-chrome) hidden flex-col border-r"
       data-testid="odok-sidebar"
     >
-      <div className="mb-block-gap px-2">
+      <div className="mb-6 px-3 pt-1">
         <Link
           href="/"
           className="min-h-touch-min inline-flex items-center"
@@ -59,7 +59,7 @@ export const AppSidebar = ({
           <OdokLogo size="side" />
         </Link>
         {subtitle && (
-          <small className="font-caption-heading text-gray-9 -mt-2 block">
+          <small className="font-caption-heading text-gray-9 -mt-0.5 block">
             {subtitle}
           </small>
         )}
@@ -73,7 +73,7 @@ export const AppSidebar = ({
             {index === firstMore && (
               <p
                 data-testid="sidebar-group-more"
-                className="font-caption-heading text-gray-8 mt-content-gap px-2"
+                className="font-caption-heading text-gray-8 flex h-10.5 items-center px-3"
               >
                 더 보기
               </p>

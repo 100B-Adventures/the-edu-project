@@ -1,0 +1,54 @@
+import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { renderWithQuery } from '../mvp-h-slice1/helpers';
+
+vi.mock('@/features/edit-shell/components/concept-note-panel', () => ({
+  ConceptNotePanel: () => <div>개념노트 내용</div>,
+}));
+
+// 시안 v3.1.9 solve.html:793·824~825 goFull: 칸을 누르면 화면 전체, Esc·'전체 화면 끄기'로 복귀.
+describe('편집 셸 전체 화면(시안 solve.html:824)', () => {
+  const open = () =>
+    renderWithQuery(
+      <EditShell rail={{ screen: 'write' }}>
+        <p data-testid="paper">필기 칸</p>
+        <button type="button">칸 안 버튼</button>
+      </EditShell>
+    );
+
+  it('T-ELM-FULL-1 칸을 누르면 셸이 화면 전체를 덮고 막대는 위·아래에 뜬다', () => {
+    open();
+    const root = screen.getByTestId('edit-shell-root');
+    expect(root.getAttribute('data-full')).toBe('false');
+    fireEvent.click(screen.getByTestId('paper'));
+    expect(root.getAttribute('data-full')).toBe('true');
+    expect(root.className).toContain('fixed');
+    expect(root.className).toContain('inset-0');
+    expect(screen.getByTestId('edit-shell-header').className).toContain('fixed');
+    expect(screen.getByTestId('edit-bottom-bar').className).toContain('fixed');
+  });
+
+  it('T-ELM-FULL-2 칸 안 버튼을 누르면 전체 화면이 되지 않는다(거절)', () => {
+    open();
+    fireEvent.click(screen.getByText('칸 안 버튼'));
+    expect(
+      screen.getByTestId('edit-shell-root').getAttribute('data-full')
+    ).toBe('false');
+  });
+
+  it('T-ELM-FULL-3 Esc 와 전체 화면 끄기 버튼으로 돌아온다', () => {
+    open();
+    fireEvent.click(screen.getByTestId('paper'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(
+      screen.getByTestId('edit-shell-root').getAttribute('data-full')
+    ).toBe('false');
+    fireEvent.click(screen.getByTestId('paper'));
+    fireEvent.click(screen.getByTestId('edit-full-exit'));
+    expect(
+      screen.getByTestId('edit-shell-root').getAttribute('data-full')
+    ).toBe('false');
+  });
+});

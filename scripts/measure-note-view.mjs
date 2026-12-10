@@ -17,7 +17,7 @@ const SEL = {
   },
   app: {
     topTitle: '[data-testid=odok-top-bar] h1', topSub: '[data-testid=shell-sub]', h1: '[data-testid=note-view-stage] h1',
-    meta: '[data-testid=note-meta]', chip: '[data-testid=note-pin-head]', paper: '[data-testid=note-page-image]',
+    meta: '[data-testid=note-meta]', chip: '[data-testid=note-pin-chip], [data-testid=note-pin-head]', paper: '[data-testid=note-page-image]',
     paperImg: '[data-testid=note-page-image]', navItem: '[data-testid=odok-sidebar] nav a:not([aria-current=page])',
     navOn: '[data-testid=odok-sidebar] nav a[aria-current=page]', navIcon: '[data-testid=odok-sidebar] nav a svg',
     fabIcon: '[data-testid=note-open-materials] > span', fabLabel: '[data-testid=note-open-materials] > span:last-child',

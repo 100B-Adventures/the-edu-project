@@ -105,17 +105,20 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
           </Link>
         )}
         {title && (
-          <h1 className="text-odok-bar-title shell:text-odok-bar-title-lg text-gray-12 truncate font-extrabold">
-            {title}
-          </h1>
-        )}
-        {title && sub && (
-          <small
-            data-testid="shell-sub"
-            className="text-gray-9 truncate text-[0.78125rem] font-semibold"
-          >
-            {sub}
-          </small>
+          // 시안 note-view 위 막대: 제목 아래 한 줄로 '과목 · 단원'(보조줄)
+          <div className="flex min-w-0 flex-col justify-center">
+            <h1 className="text-odok-bar-title shell:text-odok-bar-title-lg text-gray-12 truncate font-extrabold">
+              {title}
+            </h1>
+            {sub && (
+              <small
+                data-testid="shell-sub"
+                className="text-gray-9 truncate text-[0.78125rem] leading-tight font-semibold"
+              >
+                {sub}
+              </small>
+            )}
+          </div>
         )}
       </div>
       <div className="gap-content-gap flex items-center">

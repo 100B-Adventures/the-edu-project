@@ -289,7 +289,7 @@ const NotePageImage = ({
         <div
           data-testid="note-page-blank"
           className={cn(
-            'aspect-3/4 w-full rounded-odok-paper bg-white shadow-odok-paper',
+            'aspect-3/4 w-full rounded-odok-paper bg-gray-1 shadow-odok-paper',
             onZoom && tapZoom && 'cursor-zoom-in'
           )}
           {...(onZoom &&
@@ -394,9 +394,15 @@ const PinHead = ({
       aria-pressed={!hidden}
       title={hidden ? '눌러서 핀 표시 켜기' : '눌러서 핀 표시 끄기'}
       onClick={onToggle}
-      className={cn(chip, hidden && 'opacity-50')}
+      // 보이는 칩은 시안 30px, 누르는 영역만 44px(손가락 규칙).
+      className="min-h-touch-min self-start"
     >
-      {label}
+      <span
+        data-testid="note-pin-chip"
+        className={cn(chip, hidden && 'opacity-50')}
+      >
+        {label}
+      </span>
     </Button>
   );
 };
@@ -514,27 +520,19 @@ const NoteStage = ({
       data-full={full ? 'true' : 'false'}
       data-testid="note-view-stage"
     >
-      {full && (
-        <Button
-          type="button"
-          variant="outlined"
-          size="compact"
-          data-testid="note-full-exit"
-          onClick={closeFull}
-          className="shadow-odok-1 absolute top-3 right-3 z-20 gap-1.5 rounded-full bg-white"
-        >
-          <Minimize2
-            size={16}
-            aria-hidden="true"
-          />
-          전체 화면 끄기
-        </Button>
-      )}
-      <div className="shell:absolute shell:inset-0 shell:overflow-auto shell:flex shell:flex-col shell:items-center shell:gap-3.5 shell:pt-6 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-3 pb-35">
+      <div
+        className={cn(
+          'shell:absolute shell:inset-0 shell:overflow-auto shell:flex shell:flex-col shell:items-center shell:gap-3.5',
+          full
+            ? 'h-dvh overflow-auto px-0 pt-26 pb-30 shell:pt-0 shell:pr-0 shell:pb-30 shell:pl-0'
+            : 'shell:pt-6 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-3 pb-35'
+        )}
+      >
         <div
           className={cn(
-            column,
-            'shell:pb-0 flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 pb-2.5'
+            full
+              ? 'border-line-line1 shadow-odok-2 fixed top-3 right-3 left-3 z-20 flex w-auto flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border bg-white/95 px-3 py-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2'
+              : cn(column, 'shell:pb-0 flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 pb-2.5')
           )}
         >
           {title && (
@@ -569,6 +567,22 @@ const NoteStage = ({
             hidden={pinsHidden}
             onToggle={teacher ? undefined : () => setPinsHidden((h) => !h)}
           />
+          {full && (
+            <Button
+              type="button"
+              variant="outlined"
+              size="compact"
+              data-testid="note-full-exit"
+              onClick={closeFull}
+              className="gap-1.5 rounded-full bg-white"
+            >
+              <Minimize2
+                size={16}
+                aria-hidden="true"
+              />
+              전체 화면 끄기
+            </Button>
+          )}
           {!teacher && total > 1 && (
             <span
               data-testid="note-page-nav"
@@ -600,7 +614,14 @@ const NoteStage = ({
             </span>
           )}
         </div>
-        <div className={cn(column, 'gap-block-gap flex w-full flex-col')}>
+        <div
+          className={cn(
+            full ? 'gap-block-gap flex w-full flex-col' : column,
+            !full && 'gap-block-gap flex w-full flex-col',
+            full &&
+              '[&_[data-testid=note-zoom-button]]:hidden [&_img]:rounded-none [&_img]:shadow-none [&_[data-testid=note-page-blank]]:rounded-none [&_[data-testid=note-page-blank]]:shadow-none'
+          )}
+        >
           {teacher ? (
             <TeacherNotePages pages={detail.pages} />
           ) : (
