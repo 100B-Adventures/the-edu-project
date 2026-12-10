@@ -158,6 +158,17 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
     expect(screen.getByRole('button', { name: '0원 결제하기' })).toBeDisabled();
   });
 
+  test('T-CK-LOAD 상품을 읽는 동안에는 결제 버튼이 꺼져 있고 0원 결제하기가 보이지 않는다(R16-01)', async () => {
+    mocks.search = new URLSearchParams('courseId=7&productId=71');
+    mocks.getCourseProducts.mockReturnValue(new Promise(() => undefined));
+    renderWithProviders(<CheckoutPage />);
+    const button = await screen.findByRole('button', {
+      name: '상품을 불러오는 중이에요',
+    });
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '0원 결제하기' })).toBeNull();
+  });
+
   test('편차 닫기: imageUrl 이 있으면 그 그림, 없으면 시안 에셋 그림이다', async () => {
     mocks.getCourseProducts.mockResolvedValue([
       { ...PRODUCTS[1], imageUrl: 'https://x/p.webp' },

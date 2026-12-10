@@ -205,6 +205,7 @@ export const CheckoutPage = () => {
           digital={planType === 'SELF_PACED'}
           agreed={agreed}
           retry={Boolean(failCode)}
+          loading={!order && !selected && validCourse && Boolean(productId)}
           onAgreeChange={setAgreed}
           onSubmit={() =>
             void (order ? pay(order) : createOrder().then((made) => pay(made)))

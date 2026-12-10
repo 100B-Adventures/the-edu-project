@@ -14,6 +14,8 @@ export type CheckoutSummaryProps = {
   agreed: boolean;
   /** 결제가 끝나지 않고 돌아왔으면 버튼 문구를 "다시 결제"로 바꾼다(시안 E-CHK-1). */
   retry?: boolean;
+  /** 상품 금액이 정해지기 전(상품을 읽는 중)이면 버튼을 꺼 두고 '0원 결제하기' 를 보이지 않는다(R16-01). */
+  loading?: boolean;
   onAgreeChange: (value: boolean) => void;
   onSubmit: () => void;
 };
@@ -28,11 +30,14 @@ export const CheckoutSummary = ({
   digital,
   agreed,
   retry = false,
+  loading = false,
   onAgreeChange,
   onSubmit,
 }: CheckoutSummaryProps) => {
   const total = Math.max(amount - discount, 0);
-  const buttonLabel = busy
+  const buttonLabel = loading
+    ? '상품을 불러오는 중이에요'
+    : busy
     ? '확인 중이에요'
     : retry
       ? `${won(total)} 다시 결제`
@@ -64,7 +69,7 @@ export const CheckoutSummary = ({
         size="cta"
         onClick={onSubmit}
         isLoading={busy}
-        disabled={disabled || busy || !agreed}
+        disabled={disabled || busy || loading || !agreed}
         className="w-full"
       >
         {buttonLabel}
