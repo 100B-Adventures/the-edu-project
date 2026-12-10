@@ -128,7 +128,14 @@ export type ProgramDay = {
   /** 그 주 마지막 제출일의 필기 사진(백엔드 additive, 3.0.7 §19.26 G-1). 응답에 없으면 undefined. */
   notePhoto?: { url: string; alt?: string | null } | null;
   /** 백지 다시 풀기 현황(additive, G-2). target 0 이면 그날은 줄이 없다. */
-  blankRetry?: { done: number; target: number } | null;
+  blankRetry?: {
+    done: number;
+    target: number;
+    /** 다음에 다시 풀 틀린 문제(additive, 백엔드 04408f2). 없으면(null) N회독으로 보낸다. */
+    nextWrongAnswerId?: number | null;
+  } | null;
+  /** 그날 유형 연습 첫 문제(additive, PP2). */
+  practiceFirstChallengeId?: number | null;
   /** 쿠폰으로 메운 날(additive). */
   couponUsed?: boolean;
   /** 그날 성장 격자 상세(additive): 푼 문제·쓴 노트·받은 핀. */

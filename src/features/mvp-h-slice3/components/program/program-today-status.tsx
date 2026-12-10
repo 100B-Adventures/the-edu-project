@@ -5,6 +5,7 @@ import { PRIVATE } from '@/shared/constants';
 import {
   type AssignmentCount,
   blankRetryCount,
+  blankRetryHref,
   countAssignments,
 } from '../../model/program-progress';
 import type { ProgramDay } from '../../model/types';
@@ -46,7 +47,7 @@ export const ProgramTodayStatus = ({
       label: '백지 다시 풀기',
       count: blank,
       go: '백지',
-      href: PRIVATE.DASHBOARD.STUDENT_REVIEW,
+      href: blankRetryHref(today),
     },
   ];
   const rows = candidates.filter((row): row is StatusRow => row !== null);

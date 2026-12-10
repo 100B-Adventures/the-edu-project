@@ -66,6 +66,7 @@ for (const width of [390, 1024, 1280] as const) {
       await page.goto(`/dashboard/student/program/days/${dayNo}`, { waitUntil: 'networkidle' });
       if (width < 1024) {
         const noteTab = page.getByRole('button', { name: /^노트$|내 노트|개념노트 쓰기/ }).first();
+        await noteTab.waitFor({ state: 'visible', timeout: 20_000 }).catch(() => undefined);
         if (await noteTab.isVisible().catch(() => false)) await noteTab.click();
       }
       canSubmit = await settle();

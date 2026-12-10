@@ -1,14 +1,13 @@
 import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
-import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { BookOpen, Check, ChevronRight, Play } from 'lucide-react';
 
 import {
+  dayItemHref,
   formatMonthDay,
   nodeState,
-  solveHrefOf,
 } from '../../model/program-progress';
 import type { Program, ProgramDay } from '../../model/types';
 
@@ -50,11 +49,7 @@ export const ProgramDayCard = ({
    * 노트 줄은 개념노트 쓰기(대단원 고른 뒤 쓰기 = 내 노트), 문제는 풀이 화면, 영상은 그날 화면.
    */
   const itemHref = (type: ProgramDay['assignments'][number]['type']) =>
-    type === 'CHALLENGE'
-      ? (solveHrefOf(day) ?? dayHref)
-      : type === 'NOTE'
-        ? PRIVATE.DASHBOARD.UNIT_NOTES
-        : dayHref;
+    dayItemHref(day, type);
   const doneCount = day.assignments.filter(
     (item) => item.status === 'DONE'
   ).length;

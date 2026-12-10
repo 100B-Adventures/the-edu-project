@@ -1,4 +1,4 @@
-import { PUBLIC } from '@/shared/constants';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
 
 import type { Program, ProgramAssignment, ProgramDay } from './types';
 
@@ -62,6 +62,34 @@ export const blankRetryCount = (
   const retry = day?.blankRetry;
   if (!retry || retry.target <= 0) return null;
   return { done: retry.done, total: retry.target };
+};
+
+/** FDD PP1: 백지 다시 풀기 링크. 다음 문제가 있으면 그 백지 화면, 없으면 N회독. */
+export const blankRetryHref = (day: ProgramDay | undefined | null): string => {
+  const id = day?.blankRetry?.nextWrongAnswerId;
+  return id != null
+    ? PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(id)
+    : PRIVATE.DASHBOARD.STUDENT_REVIEW;
+};
+
+/** FDD PP2: 날 카드 할 일 줄의 목적지. 노트=그 단원 노트(없으면 내 노트), 문제=풀이, 영상·기록=그날 화면. */
+export const dayItemHref = (
+  day: ProgramDay,
+  type: ProgramDay['assignments'][number]['type']
+): string => {
+  const dayHref = PRIVATE.DASHBOARD.PROGRAM_DAY(day.dayNo);
+  if (type === 'NOTE')
+    return day.conceptNodeId != null
+      ? PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(day.conceptNodeId)
+      : PRIVATE.DASHBOARD.UNIT_NOTES;
+  if (type === 'CHALLENGE')
+    return (
+      solveHrefOf(day) ??
+      (day.practiceFirstChallengeId != null
+        ? programSolveHref(day.practiceFirstChallengeId, day.dayNo)
+        : dayHref)
+    );
+  return dayHref;
 };
 
 export const programHeadline = (program: Program | null) => {

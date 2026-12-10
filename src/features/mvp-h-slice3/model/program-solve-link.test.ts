@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  blankRetryHref,
   challengeAssignments,
+  dayItemHref,
   continueSolveHref,
   solveHrefOf,
 } from './program-progress';
@@ -86,5 +88,36 @@ describe('FDD §20.4.6 PD4 완료 창 세 버튼 목적지(p58-day.html:149-150)
     );
     const open = day([item('b', 'CHALLENGE', 4052)]);
     expect(continueSolveHref(open, [open])).toBe(solveHrefOf(open));
+  });
+});
+
+describe('백엔드 04408f2 연결(FDD PP1·PP2)', () => {
+  it('T-ELM-PP1 다음 틀린 문제가 있으면 백지 화면, null 이면 N회독', () => {
+    const withNext = {
+      ...day([]),
+      blankRetry: { done: 0, target: 2, nextWrongAnswerId: 99 },
+    } as ProgramDay;
+    expect(blankRetryHref(withNext)).toBe('/dashboard/student/review/blank/99');
+    const none = {
+      ...day([]),
+      blankRetry: { done: 2, target: 2, nextWrongAnswerId: null },
+    } as ProgramDay;
+    expect(blankRetryHref(none)).toBe('/dashboard/student/review');
+    expect(blankRetryHref(undefined)).toBe('/dashboard/student/review');
+  });
+  it('T-ELM-PP2 노트→그 단원 노트, 문제→풀이(연습 첫 문제), 영상→그날. 필드가 없어도 깨지지 않는다', () => {
+    const full = {
+      ...day([item('a', 'NOTE', null), item('b', 'LESSON', null)]),
+      conceptNodeId: 31,
+      practiceFirstChallengeId: 4052,
+    } as ProgramDay;
+    expect(dayItemHref(full, 'NOTE')).toBe('/dashboard/student/unit-notes/31');
+    expect(dayItemHref(full, 'CHALLENGE')).toBe(
+      '/open-challenge/4052?from=program&day=22'
+    );
+    expect(dayItemHref(full, 'LESSON')).toBe('/dashboard/student/program/days/22');
+    const bare = day([]);
+    expect(dayItemHref(bare, 'NOTE')).toBe('/dashboard/student/unit-notes');
+    expect(dayItemHref(bare, 'CHALLENGE')).toBe('/dashboard/student/program/days/22');
   });
 });
