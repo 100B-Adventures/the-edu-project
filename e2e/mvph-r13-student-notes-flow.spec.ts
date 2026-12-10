@@ -263,7 +263,7 @@ test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
       await expect(page.getByTestId('note-view-stage')).toHaveAttribute('data-full', 'true');
       await expect(page.getByTestId('note-action-bar')).toBeVisible();
       await shot(page, `${width}-7-view-full`);
-      await page.getByRole('button', { name: '전체 화면 닫기' }).click();
+      await page.getByTestId('note-full-exit').click();
       await expect(page.getByTestId('note-view-stage')).toHaveAttribute('data-full', 'false');
       await context.close();
     });

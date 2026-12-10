@@ -71,28 +71,27 @@ const open = (props: { initialPageId?: number } = {}) =>
   );
 
 describe('노트 보기 쪽 넘김과 쪽별 AI 코멘트', () => {
-  it('T-NV-PAGE-1 한 번에 한 쪽만 보이고 › 로 다음 쪽, 그 쪽의 AI 코멘트가 붙는다', () => {
+  it('T-NV-PAGE-1 한 번에 한 쪽만 보이고 › 로 다음 쪽이 열린다(쪽 안내는 머리 칩 옆)', () => {
     open();
-    fireEvent.click(screen.getByTestId('ai-marker-open'));
-    expect(screen.getByTestId('note-ai-comment').textContent).toContain('11');
+    expect(screen.getByTestId('note-meta').textContent).toContain('2쪽');
+    expect(screen.getByTestId('note-page-nav').textContent).toContain('1 / 2쪽');
     fireEvent.click(screen.getByRole('button', { name: '다음 쪽' }));
-    expect(screen.getByTestId('note-ai-comment').textContent).toContain('22');
+    expect(screen.getByTestId('note-page-nav').textContent).toContain('2 / 2쪽');
     expect(screen.getByTestId('note-pin-head').textContent).toBe('AI 핀 1');
+    expect(screen.queryByTestId('note-ai-marker')).toBeNull();
   });
 
-  it('T-NV-PAGE-2 ?pageId 로 들어오면 그 쪽을 연다(뒤쪽 AI 코멘트 표식 포함)', () => {
+  it('T-NV-PAGE-2 ?pageId 로 들어오면 그 쪽을 연다', () => {
     open({ initialPageId: 22 });
-    fireEvent.click(screen.getByTestId('ai-marker-open'));
-    expect(screen.getByTestId('note-ai-comment').textContent).toContain('22');
+    expect(screen.getByTestId('note-page-nav').textContent).toContain('2 / 2쪽');
     expect(screen.getByTestId('note-pin-head').textContent).toBe('AI 핀 1');
   });
 
   it('T-NV-PAGE-3 키보드 좌우 화살표로 쪽을 넘긴다', () => {
     open();
-    fireEvent.click(screen.getByTestId('ai-marker-open'));
     fireEvent.keyDown(window, { key: 'ArrowRight' });
-    expect(screen.getByTestId('note-ai-comment').textContent).toContain('22');
+    expect(screen.getByTestId('note-page-nav').textContent).toContain('2 / 2쪽');
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    expect(screen.getByTestId('note-ai-comment').textContent).toContain('11');
+    expect(screen.getByTestId('note-page-nav').textContent).toContain('1 / 2쪽');
   });
 });

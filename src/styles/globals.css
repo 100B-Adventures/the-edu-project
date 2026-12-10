@@ -89,6 +89,11 @@
   --orange-11: #9b2900;
   --orange-12: #561700;
 
+  /* 시안 v3.1.9 공통 셸 강조색(--acc·--acc-deep·--acc-line). 노트 상세·사이드 메뉴가 시안 값으로 맞춘다(회장 12-10). */
+  --odok-acc: #e24a1b;
+  --odok-acc-deep: #b8380f;
+  --odok-acc-line: #f5c3ad;
+
   /* Gray: White + 1-12 + Black */
   --gray-white: #ffffff;
   --gray-1: #faf8f5;
@@ -513,6 +518,9 @@ body {
   --color-orange-7: var(--orange-7);
   --color-orange-8: var(--orange-8);
   --color-orange-9: var(--orange-9);
+  --color-odok-acc: var(--odok-acc);
+  --color-odok-acc-deep: var(--odok-acc-deep);
+  --color-odok-acc-line: var(--odok-acc-line);
   --color-orange-10: var(--orange-10);
   --color-orange-11: var(--orange-11);
   --color-orange-12: var(--orange-12);
@@ -651,12 +659,17 @@ body {
   --radius-control-compact: 8px;
   --radius-section: 16px;
   --radius-pill: 999px; /* 칩·배지·게이지 트랙 */
+  --radius-odok-paper: 6px; /* 시안 .paper */
+  --radius-odok-bar: 14px; /* 시안 .acts 막대 */
 
   /* ========================================
     그림자 (장식 그림자 금지. 아래 둘만 허용)
     ======================================== */
   --shadow-cta: 0 4px 0 var(--orange-10); /* 큰 버튼 */
   --shadow-popover: 0 6px 18px rgb(26 26 26 / 0.13); /* 팝오버 */
+  --shadow-odok-1: 0 1px 2px rgb(22 24 28 / 0.06), 0 2px 8px rgb(22 24 28 / 0.04); /* 시안 --sh-1 */
+  --shadow-odok-2: 0 12px 32px rgb(22 24 28 / 0.14), 0 2px 6px rgb(22 24 28 / 0.08); /* 시안 --sh-2 */
+  --shadow-odok-paper: 0 18px 44px rgb(40 30 20 / 0.16); /* 시안 .paper */
 
   /* 브레이크포인트 */
   --breakpoint-tablet: 768px;

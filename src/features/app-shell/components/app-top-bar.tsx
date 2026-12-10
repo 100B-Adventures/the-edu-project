@@ -23,6 +23,7 @@ import { ChevronLeft } from 'lucide-react';
 
 import type { ShellRole } from '../hooks/use-shell-nav';
 import { shellTitleForPath } from '../model/shell-title';
+import { useShellSubValue } from '../model/shell-sub';
 import { showBackFor } from '../model/show-back';
 import { OdokLogo } from './odok-logo';
 
@@ -72,6 +73,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
   const title = shellTitleForPath(pathname, role);
   // 시안 note-view: 노트 보기 머리는 뒤로 화살표 + "내 노트"(DD-07).
   const showBack = back || showBackFor(pathname);
+  const sub = useShellSubValue();
 
   const handleLogout = () => {
     logout();
@@ -106,6 +108,14 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
           <h1 className="text-odok-bar-title shell:text-odok-bar-title-lg text-gray-12 truncate font-extrabold">
             {title}
           </h1>
+        )}
+        {title && sub && (
+          <small
+            data-testid="shell-sub"
+            className="text-gray-9 truncate text-[0.78125rem] font-semibold"
+          >
+            {sub}
+          </small>
         )}
       </div>
       <div className="gap-content-gap flex items-center">

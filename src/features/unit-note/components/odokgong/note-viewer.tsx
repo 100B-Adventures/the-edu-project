@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { createPortal } from 'react-dom';
+
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -14,20 +16,18 @@ import {
 } from '@/features/unit-note/hooks/use-note-collaboration';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { pinCounts, pinNumbers } from '@/features/unit-note/lib/pin-numbers';
+import { useShellSub } from '@/features/app-shell/model/shell-sub';
+import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
-import { Maximize2 } from 'lucide-react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
-import {
-  NoteAiComment,
-  NoteAiMarker,
-  useAiCommentCount,
-} from './note-ai-comment';
+import { useAiCommentCount } from './note-ai-comment';
 import { NotePhotoZoom } from './note-photo-zoom';
 import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
 import { NoteUploadButton } from './note-upload-button';
@@ -289,7 +289,7 @@ const NotePageImage = ({
         <div
           data-testid="note-page-blank"
           className={cn(
-            'rounded-card border-line-line1 aspect-3/4 w-full border bg-white',
+            'aspect-3/4 w-full rounded-odok-paper bg-white shadow-odok-paper',
             onZoom && tapZoom && 'cursor-zoom-in'
           )}
           {...(onZoom &&
@@ -311,7 +311,7 @@ const NotePageImage = ({
         unoptimized
         data-testid="note-page-image"
         className={cn(
-          'rounded-card border-line-line1 h-auto w-full border bg-white',
+          'h-auto w-full rounded-odok-paper bg-white shadow-odok-paper',
           onZoom && tapZoom && 'cursor-zoom-in'
         )}
         {...(onZoom &&
@@ -374,7 +374,7 @@ const PinHead = ({
     .filter(Boolean)
     .join(' · ');
   const chip =
-    'bg-orange-1 rounded-pill font-label-heading text-orange-11 mb-4 inline-flex px-3 py-1';
+    'bg-orange-1 border-odok-acc-line text-odok-acc-deep rounded-pill inline-flex h-[1.875rem] items-center self-start border px-3 text-[0.8125rem] font-bold';
   if (!onToggle) {
     return (
       <span
@@ -458,7 +458,6 @@ const NoteStage = ({
   );
   const [windowOpen, setWindowOpen] = useState(false);
   const [wide, setWide] = useState(false);
-  const [aiOpen, setAiOpen] = useState(0);
   const [pinsHidden, setPinsHidden] = useState(false);
   const [full, setFull] = useState(false);
   const teacher = studentId !== undefined;
@@ -481,25 +480,56 @@ const NoteStage = ({
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [total]);
-  const meta = noteMeta(detail.pages);
+  const meta = `${total}쪽`;
   const ink = useNoteInk(nodeId, page.pageId, page.source, !teacher);
+  // 시안 solve.html:793·824: 노트를 누르면 화면을 채우고 바로 펜이 써진다. Esc·'전체 화면 끄기'로 돌아온다.
+  const openFull = () => {
+    setFull(true);
+    ink.setTool('pen');
+  };
+  const closeFull = () => {
+    setFull(false);
+    ink.setTool('view');
+  };
   useEffect(() => {
     if (!full) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFull(false);
+      if (event.key === 'Escape') {
+        setFull(false);
+        ink.setTool('view');
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [full]);
-  return (
+  const content = (
     <div
       className={cn(
-        'bg-odok-note-bg shell:relative shell:h-[calc(100dvh-4rem)] shell:min-h-150 shell:overflow-hidden',
-        full && 'fixed inset-0 z-50 h-dvh! min-h-0!'
+        'bg-odok-note-bg',
+        full
+          ? 'fixed inset-0 z-(--z-layer-dialog) h-dvh overflow-hidden'
+          : 'shell:relative shell:h-[calc(100dvh-4rem)] shell:min-h-150 shell:overflow-hidden'
       )}
       data-full={full ? 'true' : 'false'}
       data-testid="note-view-stage"
     >
+      {full && (
+        <Button
+          type="button"
+          variant="outlined"
+          size="compact"
+          data-testid="note-full-exit"
+          onClick={closeFull}
+          className="shadow-odok-1 absolute top-3 right-3 z-20 gap-1.5 rounded-full bg-white"
+        >
+          <Minimize2
+            size={16}
+            aria-hidden="true"
+          />
+          전체 화면 끄기
+        </Button>
+      )}
       <div className="shell:absolute shell:inset-0 shell:overflow-auto shell:flex shell:flex-col shell:items-center shell:gap-3.5 shell:pt-6 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-3 pb-35">
         <div
           className={cn(
@@ -508,13 +538,22 @@ const NoteStage = ({
           )}
         >
           {title && (
-            <h1 className="font-title2-heading text-text-main shell:text-[1.375rem]">
-              {title}
+            <h1 className="text-text-main text-xl leading-tight font-black tracking-[-0.02em] shell:text-[1.375rem]">
+              {title} 개념노트
             </h1>
           )}
-          {meta && (
-            <small className="font-body2-heading text-text-sub">{meta}</small>
-          )}
+          <small
+            data-testid="note-meta"
+            className="text-gray-9 text-[0.84375rem] font-bold"
+          >
+            {[
+              teacher ? null : '편집 중 · 자동 저장',
+              ink.dirty && !teacher ? '저장 전' : null,
+              meta,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </small>
           {teacher && (
             <Link
               data-testid="note-student-detail"
@@ -523,20 +562,6 @@ const NoteStage = ({
             >
               학생 상세 ›
             </Link>
-          )}
-          {!teacher && (
-            <span
-              data-testid="note-editing"
-              className="font-body2-heading text-orange-11"
-            >
-              {ink.tool === 'view'
-                ? ink.dirty
-                  ? '저장하지 않은 변경이 있어요'
-                  : null
-                : ink.dirty
-                  ? '편집 중 · 저장 전'
-                  : '편집 중'}
-            </span>
           )}
           <PinHead
             pageId={page.pageId}
@@ -588,22 +613,9 @@ const NoteStage = ({
                   initialPinId={initialPinId}
                   pinsHidden={pinsHidden}
                   ink={ink}
-                  onOpenFull={() => setFull(true)}
-                />
-                <NoteAiMarker
-                  pageId={page.pageId}
-                  nodeId={nodeId}
-                  onOpen={() => setAiOpen((n) => n + 1)}
+                  onOpenFull={openFull}
                 />
               </div>
-              {/* 시안 note-view 에 없는 코멘트 카드·개념 후보 링크는 AI 표식을 누르기 전까지 숨긴다(DD-07). */}
-              {aiOpen > 0 && (
-                <NoteAiComment
-                  pageId={page.pageId}
-                  nodeId={nodeId}
-                  openSignal={aiOpen}
-                />
-              )}
               <PinListBelow pageId={page.pageId} />
             </>
           )}
@@ -627,13 +639,17 @@ const NoteStage = ({
           <NoteActionBar
             ink={ink}
             full={full}
-            onToggleFull={() => setFull((on) => !on)}
+            onToggleFull={() => (full ? closeFull() : openFull())}
             hidden={windowOpen}
           />
         </>
       )}
     </div>
   );
+  // 전체 화면은 셸(왼쪽 메뉴·머리) 바깥, 문서 맨 위 층에 그린다. 위·아래 막대만 그 위에 떠 있다.
+  return full && typeof document !== 'undefined'
+    ? createPortal(content, document.body)
+    : content;
 };
 
 /** 노트 크게 보기 + 오른쪽 패널. 선생님은 같은 화면을 읽기 전용으로 본다(AC-68c). */
@@ -651,6 +667,16 @@ export const NoteViewer = ({
   const title = query.data?.nodes.find(
     (node) => node.nodeId === nodeId
   )?.displayName;
+
+  const node = query.data?.nodes.find((item) => item.nodeId === nodeId);
+  // 시안 note-view 상단 바: '내 노트' 아래 작은 글씨 '과목 · 단원'.
+  useShellSub(
+    studentId === undefined && node
+      ? [subjectDisplayLabel(node.subject), node.displayName]
+          .filter(Boolean)
+          .join(' · ')
+      : ''
+  );
 
   const forbidden =
     studentId !== undefined &&

@@ -172,7 +172,7 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
-  it('T-NV-AI-1 머리 칩 AI 핀 N 은 AI 코멘트 개수이고 0 이면 숨는다, 코멘트 표식은 화면에 한 번 선다', () => {
+  it('T-NV-AI-1 머리 칩 AI 핀 N 은 AI 코멘트 개수이고 0 이면 숨는다, 코멘트 표식·카드는 화면에 없다', () => {
     ai.count = 1;
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -182,10 +182,8 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(screen.getByTestId('note-pin-head').textContent).toBe(
       '선생님 핀 2 · AI 핀 1'
     );
-    // 시안에 없는 코멘트 카드는 AI 표식을 누르기 전에는 없다.
+    expect(screen.queryByTestId('ai-marker-open')).toBeNull();
     expect(screen.queryByTestId('note-ai-comment')).toBeNull();
-    fireEvent.click(screen.getByTestId('ai-marker-open'));
-    expect(screen.getAllByTestId('note-ai-comment')).toHaveLength(1);
     ai.count = 0;
   });
 });

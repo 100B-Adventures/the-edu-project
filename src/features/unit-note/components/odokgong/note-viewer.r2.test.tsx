@@ -176,20 +176,24 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     expect(screen.getByTestId('note-open-materials')).toBeTruthy();
   });
 
-  it('T-NV-R3-1 종이 오른쪽 위에 고정 AI 표식이 있고 학생 화면에서만 보인다', () => {
+  it('T-NV-R3-1 시안 note-view 에 없는 보라색 AI 표식은 종이 위에 없다(전체 화면 버튼을 가리지 않는다)', () => {
     open();
-    expect(screen.getByTestId('note-ai-marker')).toBeTruthy();
+    expect(screen.queryByTestId('note-ai-marker')).toBeNull();
   });
 
   it('T-NV-ZOOM-1 노트를 누르면 화면 전체로 커지고(위·아래 막대는 떠 있다) 막대의 전체 화면 닫기로 돌아온다', () => {
     open();
-    const stage = screen.getByTestId('note-view-stage');
-    expect(stage.getAttribute('data-full')).toBe('false');
+    const stage = () => screen.getByTestId('note-view-stage');
+    expect(stage().getAttribute('data-full')).toBe('false');
     fireEvent.click(screen.getByTestId('note-page-image'));
-    expect(stage.getAttribute('data-full')).toBe('true');
+    expect(stage().getAttribute('data-full')).toBe('true');
+    // 노트를 누르면 바로 펜이 써진다(시안 solve.html:793).
+    expect(screen.getByTestId('note-ink-layer').getAttribute('data-tool')).toBe('pen');
+    // 전체 화면은 셸 바깥(문서 맨 위 층)에 그린다.
+    expect(stage().parentElement).toBe(document.body);
     expect(screen.getByTestId('note-action-bar')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '전체 화면 닫기' }));
-    expect(stage.getAttribute('data-full')).toBe('false');
+    fireEvent.click(screen.getByTestId('note-full-exit'));
+    expect(stage().getAttribute('data-full')).toBe('false');
   });
 
   it('T-NV-ZOOM-3 사진 모서리의 크게 보기 버튼으로도 전체 화면이 열린다(핀이 사진 가운데를 가려도 열 수 있다)', () => {
@@ -203,10 +207,9 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
   it('T-NV-ZOOM-2 키보드 Enter 로도 열리고 Esc 로 닫힌다', () => {
     open();
     fireEvent.keyDown(screen.getByTestId('note-page-image'), { key: 'Enter' });
-    const stage = screen.getByTestId('note-view-stage');
-    expect(stage.getAttribute('data-full')).toBe('true');
+    expect(screen.getByTestId('note-view-stage').getAttribute('data-full')).toBe('true');
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(stage.getAttribute('data-full')).toBe('false');
+    expect(screen.getByTestId('note-view-stage').getAttribute('data-full')).toBe('false');
   });
 
   it('T-NV-INK-1 펜을 고르면 그림을 눌러도 전체 화면으로 가지 않고(눌러서 쓴다), 필기 층이 켜진다', () => {

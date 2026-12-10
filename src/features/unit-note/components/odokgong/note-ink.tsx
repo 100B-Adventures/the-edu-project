@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import {
+  clearNoteDraft,
+  loadNoteDraft,
+  saveNoteDraft,
+} from '@/features/unit-note/lib/note-draft-store';
 import { parseSavedHandwriting } from '@/features/unit-note/components/note-write/note-write-page';
 import {
   DrawingCanvas,
@@ -25,6 +30,8 @@ export type NoteInk = {
   dirty: boolean;
   saving: boolean;
   canUndo: boolean;
+  /** 저장된 획을 새로 불러올 때마다 올라간다(캔버스를 그 획으로 다시 세운다). */
+  revision: number;
   /** 펜으로 쓴 노트는 저장된 획이 곧 본문이라 쪽 그림을 덮어 그리지 않는다. */
   hideImage: boolean;
   add: (stroke: Stroke) => void;
@@ -49,6 +56,8 @@ export const useNoteInk = (
   const [tool, setTool] = useState<InkTool>('view');
   const [dirty, setDirty] = useState(false);
   const [hideImage, setHideImage] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const draftKey = `view:${nodeId}:${pageId}`;
   const textRef = useRef('');
   const loadedFor = useRef<number | null>(null);
   const versions = useQuery({
@@ -72,8 +81,35 @@ export const useNoteInk = (
     const saved = parseSavedHandwriting(latest?.handwriting);
     textRef.current = saved?.text ?? '';
     setStrokes(saved?.strokes ?? []);
+    setRevision((n) => n + 1);
     setHideImage(source === 'PEN' && (saved?.strokes.length ?? 0) > 0);
-  }, [versions.isSuccess, latest, pageId, source, setStrokes]);
+    // 자동 저장(기기 초안): 저장 버튼을 누르기 전에 닫았던 필기가 있으면 그것을 이어서 쓴다.
+    void loadNoteDraft(draftKey).then((raw) => {
+      if (!raw || loadedFor.current !== pageId) return;
+      try {
+        const draft = JSON.parse(raw) as { strokes?: Stroke[] };
+        if (Array.isArray(draft.strokes)) {
+          setStrokes(draft.strokes);
+          setRevision((n) => n + 1);
+          setDirty(true);
+        }
+      } catch {
+        /* 깨진 초안은 무시한다 */
+      }
+    });
+  }, [versions.isSuccess, latest, pageId, source, setStrokes, draftKey]);
+
+  // 자동 저장: 고친 뒤 0.8초 쉬면 이 기기에 초안으로만 남긴다(서버 이력은 늘지 않는다).
+  useEffect(() => {
+    if (!dirty) return;
+    const timer = window.setTimeout(() => {
+      void saveNoteDraft(
+        draftKey,
+        JSON.stringify({ strokes: store.strokes })
+      ).catch(() => undefined);
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [dirty, store.strokes, draftKey]);
 
   const save = useMutation({
     mutationFn: () =>
@@ -88,6 +124,7 @@ export const useNoteInk = (
       ),
     onSuccess: () => {
       setDirty(false);
+      void clearNoteDraft(draftKey);
       toast.success('노트를 저장했어요');
       void queryClient.invalidateQueries({
         queryKey: ['unit-note', 'page-versions', pageId],
@@ -103,6 +140,7 @@ export const useNoteInk = (
     dirty,
     saving: save.isPending,
     canUndo: store.canUndo,
+    revision,
     hideImage,
     add: (stroke) => {
       store.addStroke(stroke);
@@ -140,10 +178,12 @@ export const NoteInkLayer = ({ ink }: { ink: NoteInk }) => {
       ref={ref}
       data-testid="note-ink-layer"
       data-tool={ink.tool}
+      data-strokes={ink.strokes.length}
       className={cn('absolute inset-0', !writing && 'pointer-events-none')}
     >
       {size.width > 0 && size.height > 0 && (
         <DrawingCanvas
+          key={`${ink.revision}-${size.width}x${size.height}`}
           strokes={ink.strokes}
           tool={ink.tool === 'eraser' ? 'eraser' : 'pen'}
           color={PAD_COLORS[0]}

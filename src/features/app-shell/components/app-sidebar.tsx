@@ -33,8 +33,8 @@ export const AppSidebar = ({
         href={item.href}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'min-h-touch-min gap-content-gap rounded-card text-odok-menu flex items-center px-3 font-bold transition-colors duration-100',
-          active ? 'bg-orange-1 text-orange-9' : 'text-gray-9 hover:bg-gray-1'
+          'gap-content-gap rounded-card flex h-11 items-center px-3 text-[0.96875rem] font-bold transition-colors duration-100',
+          active ? 'bg-orange-1 text-odok-acc-deep' : 'text-gray-10 hover:bg-gray-1'
         )}
       >
         <NavIcon
@@ -66,7 +66,7 @@ export const AppSidebar = ({
       </div>
       <nav
         aria-label="주요 메뉴"
-        className="gap-inline-gap flex flex-col"
+        className="flex flex-col"
       >
         {items.map((item, index) => (
           <Fragment key={item.key}>

@@ -143,19 +143,20 @@ export const NoteActionBar = ({
   }, [hidden]);
   const pick = (tool: 'pen' | 'eraser') =>
     ink.setTool(ink.tool === tool ? 'view' : tool);
-  const iconButton = 'size-11 shrink-0 p-0';
+  const iconButton = 'shrink-0';
   return (
     <div
       ref={barRef}
       data-testid="note-action-bar"
       className={cn(
-        'border-line-line1 rounded-card shadow-popover gap-inline-gap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
+        'border-line-line1 shadow-odok-2 gap-inline-gap fixed rounded-odok-bar bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
         'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-3 justify-center',
         full && 'bottom-3 fixed',
         hidden && 'max-shell:hidden'
       )}
     >
       <Button
+        size="icon"
         variant={ink.tool === 'pen' ? 'primary' : 'outlined'}
         aria-label="펜"
         aria-pressed={ink.tool === 'pen'}
@@ -169,6 +170,7 @@ export const NoteActionBar = ({
         />
       </Button>
       <Button
+        size="icon"
         variant={ink.tool === 'eraser' ? 'primary' : 'outlined'}
         aria-label="지우개"
         aria-pressed={ink.tool === 'eraser'}
@@ -182,6 +184,7 @@ export const NoteActionBar = ({
         />
       </Button>
       <Button
+        size="icon"
         variant="outlined"
         aria-label="되돌리기"
         data-testid="note-tool-undo"
@@ -195,8 +198,9 @@ export const NoteActionBar = ({
         />
       </Button>
       <Button
+        size="icon"
         variant="outlined"
-        aria-label={full ? '전체 화면 닫기' : '전체 화면으로 보기'}
+        aria-label={full ? '전체 화면 끄기' : '전체 화면으로 보기'}
         data-testid="note-full-view"
         onClick={onToggleFull}
         className={iconButton}
@@ -215,6 +219,7 @@ export const NoteActionBar = ({
       </Button>
       {/* 시안 v3.1.9 note-view `.acts [data-save]`(D-157). 눌러야 저장하고, 한 번 누르면 이력 한 줄이 남는다. */}
       <Button
+        size="icon"
         data-testid="note-save"
         aria-label="저장"
         disabled={ink.saving}
@@ -252,16 +257,16 @@ const FloatButton = ({
     aria-label={`${label}${count}`}
     aria-pressed={on}
     onClick={onClick}
-    className="font-caption-heading text-text-sub flex h-auto flex-col items-center gap-1.5"
+    className="text-gray-10 flex h-auto flex-col items-center gap-1.5 text-[0.78125rem] font-bold"
   >
     <span
       className={cn(
-        'shadow-card border-line-line1 shell:size-14 relative flex size-12.5 items-center justify-center rounded-full border',
-        on ? 'bg-orange-9 text-gray-white' : 'text-orange-9 bg-white'
+        'shadow-odok-1 border-line-line1 shell:size-14 relative flex size-12.5 items-center justify-center rounded-full border',
+        on ? 'bg-odok-acc border-odok-acc text-gray-white' : 'text-odok-acc bg-white'
       )}
     >
       {children}
-      <b className="bg-text-main text-gray-white font-caption-heading rounded-pill absolute -top-1 -right-1 min-w-5 px-1.5 text-center">
+      <b className="bg-text-main text-gray-white rounded-pill absolute py-px text-[0.6875rem] leading-4 font-extrabold -top-1 -right-1 min-w-5 px-1.5 text-center">
         {count}
       </b>
     </span>
