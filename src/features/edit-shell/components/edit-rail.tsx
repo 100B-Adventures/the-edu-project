@@ -61,7 +61,7 @@ export const EditRail = ({
       className={cn(
         'border-line-line1 gap-inline-gap-xs shell:top-18 sticky top-0 flex shrink-0 flex-col self-start border-l bg-white p-1.5',
         mobileOverlay &&
-          'max-shell:fixed max-shell:top-auto max-shell:right-0 max-shell:bottom-33 max-shell:z-40 max-h-[calc(100dvh-10rem)] overflow-y-auto',
+          'max-shell:fixed max-shell:top-auto max-shell:right-0 max-shell:bottom-33 max-shell:z-[45] max-h-[calc(100dvh-10rem)] overflow-y-auto',
         'rounded-l-card',
         folded ? 'w-9' : 'shell:w-21 w-16'
       )}
