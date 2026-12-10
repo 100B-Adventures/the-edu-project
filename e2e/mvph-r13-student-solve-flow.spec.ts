@@ -55,6 +55,11 @@ for (const width of [390, 1280] as const) {
       await tab.click({ timeout: 15_000 });
       await expect(tab).toHaveAttribute('aria-selected', 'true');
       modeRects[name] = await canvasRect(page);
+      // 회장 12-10: 문제 크게·풀이 크게(2대1)에서는 가운데 세로선이 남지 않는다. 반반에서만 분할선이 보인다.
+      if (width >= 1024 && name !== '시험지형') {
+        const lineShown = await page.getByTestId('solve-splitter').isVisible().catch(() => false);
+        expect(lineShown, `${name} 보기의 가운데 세로선`).toBe(name === '반반');
+      }
       seen.push(`${name} ${modeRects[name]}`);
     }
 

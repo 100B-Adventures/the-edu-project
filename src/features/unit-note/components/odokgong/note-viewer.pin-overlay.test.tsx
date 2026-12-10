@@ -127,7 +127,7 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(screen.queryByTestId('pin-detail')).toBeNull();
   });
 
-  it('T-NV-BAR-1 아래 막대는 시안 v3.1.9 대로 펜·지우개·핀 표시 끄기·저장 한 줄이고, "이 개념으로 풀기"·"노트 쓰기"는 없다. "핀 3개 고치기"는 막대 밖 본문에 있다', () => {
+  it('T-NV-BAR-1 아래 막대는 풀이 화면과 같은 아이콘 도구(펜·지우개·되돌리기·저장)이고, 핀 켜고 끄기·"이 개념으로 풀기"·"노트 쓰기"·"핀 고치기"는 막대에 없다', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <NoteViewer nodeId={16} />
@@ -136,29 +136,29 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     const bar = screen.getByTestId('note-action-bar');
     expect(bar.className).toContain('flex-nowrap');
     expect(bar.className).not.toContain('flex-wrap');
-    expect(bar.textContent).toContain('펜');
-    expect(bar.textContent).toContain('지우개');
-    expect(bar.textContent).toContain('핀 표시 끄기');
-    expect(bar.textContent).toContain('저장');
-    expect(bar.textContent).not.toContain('핀 3개 고치기');
-    expect(bar.textContent).not.toContain('이 개념으로 풀기');
-    expect(bar.textContent).not.toContain('노트 쓰기');
-    const fix = screen.getByTestId('note-write-link');
-    expect(bar.contains(fix)).toBe(false);
-    expect(fix.textContent).toContain('핀 3개 고치기');
+    for (const name of ['펜', '지우개', '되돌리기', '저장']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    }
+    expect(bar.textContent).toBe('');
+    expect(screen.queryByTestId('note-pin-toggle')).toBeNull();
+    expect(screen.queryByTestId('note-write-link')).toBeNull();
     expect(screen.queryByTestId('note-solve-concept')).toBeNull();
+    // 펜은 다른 쓰기 화면으로 보내는 링크가 아니라 그 자리에서 쓰는 도구다.
+    expect(screen.getByTestId('note-tool-pen').tagName).toBe('BUTTON');
   });
 
-  it('T-NV-BAR-2 핀 표시 끄기를 누르면 그림 위 핀 표식이 사라지고 문구가 핀 표시 켜기로 바뀐다', () => {
+  it('T-NV-BAR-2 위쪽 "선생님 핀 N" 칩을 누르면 그림 위 핀 표식이 사라지고 다시 누르면 돌아온다', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <NoteViewer nodeId={16} />
       </QueryClientProvider>
     );
-    const toggle = screen.getByTestId('note-pin-toggle');
-    fireEvent.click(toggle);
-    expect(toggle.textContent).toContain('핀 표시 켜기');
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    const chip = screen.getByTestId('note-pin-head');
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(chip);
+    expect(chip.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(chip);
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('T-NV-FLOAT-1 떠 있는 버튼은 자료·이어진 개념 둘이고 누르면 서랍이 열린다', () => {

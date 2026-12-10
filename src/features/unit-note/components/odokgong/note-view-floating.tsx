@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { toast } from 'react-toastify';
 
 import Link from 'next/link';
 
@@ -14,7 +13,18 @@ import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
-import { Maximize2, Minus, Network, PlayCircle, X } from 'lucide-react';
+import {
+  Eraser,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Network,
+  Pencil,
+  PlayCircle,
+  Save,
+  Undo2,
+  X,
+} from 'lucide-react';
 
 import {
   LinkedConcepts,
@@ -22,6 +32,7 @@ import {
   pickLinkedConcepts,
 } from './linked-concepts';
 import { MaterialPanel } from './material-panel';
+import type { NoteInk } from './note-ink';
 
 type WindowKey = 'materials' | 'linked';
 
@@ -100,26 +111,21 @@ export const NoteFixPinsLink = ({
 };
 
 /**
- * 시안 v3.1.9 note-view 아래 떠 있는 막대(.acts): 펜 · 지우개 · 핀 표시 끄기 · 저장, 한 줄.
- * 펜·지우개는 쓰기 화면이 그리기 도구를 가지고 있어 그 쪽의 쓰기 화면으로 보낸다.
- * 시안 막대에 없는 '이 개념으로 풀기'·'노트 쓰기'는 두지 않는다(회장 12-07: 요청한 적 없음).
+ * 시안 v3.1.9 note-view 아래 떠 있는 막대(.acts): 풀이 화면과 같은 아이콘 도구 한 줄(펜 · 지우개 · 되돌리기 · 저장).
+ * 펜·지우개는 그 자리에서 쓰는 도구라 다른 쓰기 화면으로 보내지 않는다. 핀 표시 켜고 끄기는 위쪽 '선생님 핀 N' 칩을 누른다.
  * 1024 이상은 노트 영역 아래 가운데에, 미만은 탭 막대 위 왼쪽에 뜬다. 자료 창이 열리면 좁은 폭에서는 숨는다.
  */
 export const NoteActionBar = ({
-  nodeId,
-  pageId,
+  ink,
+  full,
+  onToggleFull,
   hidden,
-  pinsHidden,
-  onTogglePins,
 }: {
-  nodeId: number;
-  detail: UnitNoteDetail;
-  pageId: number;
+  ink: NoteInk;
+  full: boolean;
+  onToggleFull: () => void;
   hidden?: boolean;
-  pinsHidden: boolean;
-  onTogglePins: () => void;
 }) => {
-  const writeHref = PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId);
   const barRef = useRef<HTMLDivElement>(null);
   // 막대가 두 줄로 접히면 키가 변한다. 실측 높이를 body 변수로 두어 오른쪽 떠 있는 버튼이 그만큼 올라가게 한다.
   useEffect(() => {
@@ -135,6 +141,9 @@ export const NoteActionBar = ({
       document.body.style.removeProperty('--note-bar-h');
     };
   }, [hidden]);
+  const pick = (tool: 'pen' | 'eraser') =>
+    ink.setTool(ink.tool === tool ? 'view' : tool);
+  const iconButton = 'size-11 shrink-0 p-0';
   return (
     <div
       ref={barRef}
@@ -142,49 +151,80 @@ export const NoteActionBar = ({
       className={cn(
         'border-line-line1 rounded-card shadow-popover gap-inline-gap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
         'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-3 justify-center',
+        full && 'bottom-3 fixed',
         hidden && 'max-shell:hidden'
       )}
     >
       <Button
-        asChild
-        variant="outlined"
-        className="shell:px-3 h-11 shrink-0 px-2 whitespace-nowrap"
+        variant={ink.tool === 'pen' ? 'primary' : 'outlined'}
+        aria-label="펜"
+        aria-pressed={ink.tool === 'pen'}
+        data-testid="note-tool-pen"
+        onClick={() => pick('pen')}
+        className={iconButton}
       >
-        <Link
-          data-testid="note-tool-pen"
-          href={writeHref}
-        >
-          펜
-        </Link>
+        <Pencil
+          size={20}
+          aria-hidden="true"
+        />
       </Button>
       <Button
-        asChild
-        variant="outlined"
-        className="shell:px-3 h-11 shrink-0 px-2 whitespace-nowrap"
+        variant={ink.tool === 'eraser' ? 'primary' : 'outlined'}
+        aria-label="지우개"
+        aria-pressed={ink.tool === 'eraser'}
+        data-testid="note-tool-erase"
+        onClick={() => pick('eraser')}
+        className={iconButton}
       >
-        <Link
-          data-testid="note-tool-erase"
-          href={writeHref}
-        >
-          지우개
-        </Link>
+        <Eraser
+          size={20}
+          aria-hidden="true"
+        />
       </Button>
       <Button
         variant="outlined"
-        aria-pressed={!pinsHidden}
-        data-testid="note-pin-toggle"
-        onClick={onTogglePins}
-        className="shell:px-3 h-11 shrink-0 px-2 whitespace-nowrap"
+        aria-label="되돌리기"
+        data-testid="note-tool-undo"
+        disabled={!ink.canUndo}
+        onClick={ink.undo}
+        className={iconButton}
       >
-        {pinsHidden ? '핀 표시 켜기' : '핀 표시 끄기'}
+        <Undo2
+          size={20}
+          aria-hidden="true"
+        />
       </Button>
-      {/* 시안 v3.1.9 note-view `.acts [data-save]`(D-157). 쓴 노트는 쓰는 화면에서 자동 저장되니 여기서는 저장돼 있음을 알린다. */}
+      <Button
+        variant="outlined"
+        aria-label={full ? '전체 화면 닫기' : '전체 화면으로 보기'}
+        data-testid="note-full-view"
+        onClick={onToggleFull}
+        className={iconButton}
+      >
+        {full ? (
+          <Minimize2
+            size={20}
+            aria-hidden="true"
+          />
+        ) : (
+          <Maximize2
+            size={20}
+            aria-hidden="true"
+          />
+        )}
+      </Button>
+      {/* 시안 v3.1.9 note-view `.acts [data-save]`(D-157). 눌러야 저장하고, 한 번 누르면 이력 한 줄이 남는다. */}
       <Button
         data-testid="note-save"
-        onClick={() => toast.success('노트를 저장했어요')}
-        className="shell:px-3 h-11 shrink-0 px-2 whitespace-nowrap"
+        aria-label="저장"
+        disabled={ink.saving}
+        onClick={ink.save}
+        className={iconButton}
       >
-        저장
+        <Save
+          size={20}
+          aria-hidden="true"
+        />
       </Button>
     </div>
   );

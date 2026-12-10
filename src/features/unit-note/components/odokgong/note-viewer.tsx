@@ -23,17 +23,16 @@ import { cn } from '@/shared/lib/utils';
 import { Maximize2 } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
-import { LatestVersion } from './latest-version';
 import {
   NoteAiComment,
   NoteAiMarker,
   useAiCommentCount,
 } from './note-ai-comment';
 import { NotePhotoZoom } from './note-photo-zoom';
+import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
 import { NoteUploadButton } from './note-upload-button';
 import {
   NoteActionBar,
-  NoteFixPinsLink,
   NoteFloatingTools,
   TeacherFloatingTools,
 } from './note-view-floating';
@@ -162,10 +161,16 @@ export const PinnedPage = ({
   scope,
   initialPinId,
   pinsHidden = false,
+  ink,
+  onOpenFull,
 }: {
   page: ViewPage;
   scope: 'student' | 'teacher';
   initialPinId?: number;
+  /** 그 자리에서 쓰기(학생 노트). 있으면 그림 위에 필기 층을 얹는다. */
+  ink?: NoteInk;
+  /** 있으면 크게 보기를 화면 전체 보기로 연다(없으면 사진 확대 창). */
+  onOpenFull?: () => void;
   /** 시안 '핀 표시 끄기': 그림 위 표식을 숨긴다. */
   pinsHidden?: boolean;
 }) => {
@@ -207,8 +212,11 @@ export const PinnedPage = ({
       <PinOverlay pins={markers}>
         <NotePageImage
           page={page}
-          onZoom={() => setZoomOpen(true)}
+          onZoom={onOpenFull ?? (() => setZoomOpen(true))}
+          tapZoom={!ink || ink.tool === 'view'}
+          blank={ink?.hideImage}
         />
+        {ink && <NoteInkLayer ink={ink} />}
         {opened.map((pin) => (
           <aside
             key={pin.id}
@@ -227,7 +235,7 @@ export const PinnedPage = ({
           </aside>
         ))}
       </PinOverlay>
-      {zoomOpen && page.viewUrl && (
+      {!onOpenFull && zoomOpen && page.viewUrl && (
         <NotePhotoZoom
           src={page.viewUrl}
           title={`${page.position}쪽`}
@@ -241,9 +249,15 @@ export const PinnedPage = ({
 const NotePageImage = ({
   page,
   onZoom,
+  tapZoom = true,
+  blank = false,
 }: {
   page: ViewPage;
   onZoom?: () => void;
+  /** false 면 그림을 눌러도 크게 보기로 가지 않는다(펜·지우개를 고른 상태: 누르면 쓴다). */
+  tapZoom?: boolean;
+  /** 펜으로 쓴 노트: 저장된 획이 본문이라 쪽 그림 대신 빈 종이를 깐다. */
+  blank?: boolean;
 }) => {
   // 쪽 이미지 한 장이 실패하면 그 쪽만 "다시 불러오기"를 준다(시안 E-NVW-2). 나머지 쪽·핀·패널은 그대로다.
   const [failedAt, setFailedAt] = useState<string | null>(null);
@@ -271,6 +285,22 @@ const NotePageImage = ({
   }
   return page.viewUrl ? (
     <>
+      {blank ? (
+        <div
+          data-testid="note-page-blank"
+          className={cn(
+            'rounded-card border-line-line1 aspect-3/4 w-full border bg-white',
+            onZoom && tapZoom && 'cursor-zoom-in'
+          )}
+          {...(onZoom &&
+            tapZoom && {
+              role: 'button',
+              tabIndex: 0,
+              title: '눌러서 크게 보기',
+              onClick: onZoom,
+            })}
+        />
+      ) : (
       <Image
         key={attempt}
         onError={() => setFailedAt(`${page.viewUrl}#${attempt}`)}
@@ -282,21 +312,23 @@ const NotePageImage = ({
         data-testid="note-page-image"
         className={cn(
           'rounded-card border-line-line1 h-auto w-full border bg-white',
-          onZoom && 'cursor-zoom-in'
+          onZoom && tapZoom && 'cursor-zoom-in'
         )}
-        {...(onZoom && {
-          role: 'button',
-          tabIndex: 0,
-          title: '눌러서 크게 보기',
-          onClick: onZoom,
-          onKeyDown: (event: React.KeyboardEvent) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              onZoom();
-            }
-          },
-        })}
+        {...(onZoom &&
+          tapZoom && {
+            role: 'button',
+            tabIndex: 0,
+            title: '눌러서 크게 보기',
+            onClick: onZoom,
+            onKeyDown: (event: React.KeyboardEvent) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onZoom();
+              }
+            },
+          })}
       />
+      )}
       {onZoom && (
         <Button
           type="button"
@@ -322,23 +354,50 @@ const NotePageImage = ({
 const PinHead = ({
   pageId,
   scope,
+  hidden,
+  onToggle,
 }: {
   pageId: number;
   scope: 'student' | 'teacher';
+  /** 학생 노트: 이 칩을 눌러 그림 위 핀 표시를 켜고 끈다. */
+  hidden?: boolean;
+  onToggle?: () => void;
 }) => {
   const pins = useNotePins(pageId, scope);
   const ai = useAiCommentCount(pageId, scope === 'student');
   const { teacher } = pinCounts(pins.data ?? []);
   if (teacher === 0 && ai === 0) return null;
+  const label = [
+    teacher > 0 && `선생님 핀 ${teacher}`,
+    ai > 0 && `AI 핀 ${ai}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const chip =
+    'bg-orange-1 rounded-pill font-label-heading text-orange-11 mb-4 inline-flex px-3 py-1';
+  if (!onToggle) {
+    return (
+      <span
+        data-testid="note-pin-head"
+        className={chip}
+      >
+        {label}
+      </span>
+    );
+  }
   return (
-    <span
+    <Button
+      type="button"
+      variant="unstyled"
+      size="none"
       data-testid="note-pin-head"
-      className="bg-orange-1 rounded-pill font-label-heading text-orange-11 mb-4 inline-flex px-3 py-1"
+      aria-pressed={!hidden}
+      title={hidden ? '눌러서 핀 표시 켜기' : '눌러서 핀 표시 끄기'}
+      onClick={onToggle}
+      className={cn(chip, hidden && 'opacity-50')}
     >
-      {[teacher > 0 && `선생님 핀 ${teacher}`, ai > 0 && `AI 핀 ${ai}`]
-        .filter(Boolean)
-        .join(' · ')}
-    </span>
+      {label}
+    </Button>
   );
 };
 
@@ -401,10 +460,11 @@ const NoteStage = ({
   const [wide, setWide] = useState(false);
   const [aiOpen, setAiOpen] = useState(0);
   const [pinsHidden, setPinsHidden] = useState(false);
+  const [full, setFull] = useState(false);
   const teacher = studentId !== undefined;
   const column = cn(
     'shell:w-[min(760px,100%)]',
-    wide && 'shell:w-[min(1040px,100%)]'
+    (wide || full) && 'shell:w-[min(1040px,100%)]'
   );
   const total = detail.pages.length;
   const page = detail.pages[Math.min(index, total - 1)]!;
@@ -422,9 +482,22 @@ const NoteStage = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [total]);
   const meta = noteMeta(detail.pages);
+  const ink = useNoteInk(nodeId, page.pageId, page.source, !teacher);
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFull(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [full]);
   return (
     <div
-      className="bg-odok-note-bg shell:relative shell:h-[calc(100dvh-4rem)] shell:min-h-150 shell:overflow-hidden"
+      className={cn(
+        'bg-odok-note-bg shell:relative shell:h-[calc(100dvh-4rem)] shell:min-h-150 shell:overflow-hidden',
+        full && 'fixed inset-0 z-50 h-dvh! min-h-0!'
+      )}
+      data-full={full ? 'true' : 'false'}
       data-testid="note-view-stage"
     >
       <div className="shell:absolute shell:inset-0 shell:overflow-auto shell:flex shell:flex-col shell:items-center shell:gap-3.5 shell:pt-6 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-3 pb-35">
@@ -451,9 +524,25 @@ const NoteStage = ({
               학생 상세 ›
             </Link>
           )}
+          {!teacher && (
+            <span
+              data-testid="note-editing"
+              className="font-body2-heading text-orange-11"
+            >
+              {ink.tool === 'view'
+                ? ink.dirty
+                  ? '저장하지 않은 변경이 있어요'
+                  : null
+                : ink.dirty
+                  ? '편집 중 · 저장 전'
+                  : '편집 중'}
+            </span>
+          )}
           <PinHead
             pageId={page.pageId}
             scope={teacher ? 'teacher' : 'student'}
+            hidden={pinsHidden}
+            onToggle={teacher ? undefined : () => setPinsHidden((h) => !h)}
           />
           {!teacher && total > 1 && (
             <span
@@ -498,6 +587,8 @@ const NoteStage = ({
                   scope="student"
                   initialPinId={initialPinId}
                   pinsHidden={pinsHidden}
+                  ink={ink}
+                  onOpenFull={() => setFull(true)}
                 />
                 <NoteAiMarker
                   pageId={page.pageId}
@@ -513,15 +604,7 @@ const NoteStage = ({
                   openSignal={aiOpen}
                 />
               )}
-              {/* 펜으로 고쳐 쓴 가장 새 판은 본문에서 바로 보인다(자료 창 안에 숨기지 않는다). */}
-              <LatestVersion pageId={page.pageId} />
-              <NoteFixPinsLink
-                nodeId={nodeId}
-                pageId={page.pageId}
-                pageIds={detail.pages.map((entry) => entry.pageId)}
-              />
               <PinListBelow pageId={page.pageId} />
-              <NoteUploadButton nodeId={nodeId} />
             </>
           )}
         </div>
@@ -542,12 +625,10 @@ const NoteStage = ({
             onWide={setWide}
           />
           <NoteActionBar
-            nodeId={nodeId}
-            detail={detail}
-            pageId={page.pageId}
+            ink={ink}
+            full={full}
+            onToggleFull={() => setFull((on) => !on)}
             hidden={windowOpen}
-            pinsHidden={pinsHidden}
-            onTogglePins={() => setPinsHidden((hidden) => !hidden)}
           />
         </>
       )}

@@ -232,7 +232,8 @@ export const NoteWritePage = ({
       void queryClient.invalidateQueries({
         queryKey: ['unit-note', 'page-versions', savedPageId],
       });
-      router.push(
+      // 저장한 뒤 뒤로 가기는 쓰기 화면이 아니라 내 노트 목록이다: 쓰기 화면 항목을 기록에서 빼고(replace) 노트 보기로 간다.
+      router.replace(
         `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${savedPageId}`
       );
       setDraftSaved(false);

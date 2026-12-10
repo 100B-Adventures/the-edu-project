@@ -181,39 +181,44 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     expect(screen.getByTestId('note-ai-marker')).toBeTruthy();
   });
 
-  it('T-NV-ZOOM-1 노트 사진을 누르면 크게 보기 창이 뜨고 확대·축소·닫기가 된다(D7-01)', () => {
+  it('T-NV-ZOOM-1 노트를 누르면 화면 전체로 커지고(위·아래 막대는 떠 있다) 막대의 전체 화면 닫기로 돌아온다', () => {
     open();
-    expect(screen.queryByTestId('note-photo-zoom')).toBeNull();
+    const stage = screen.getByTestId('note-view-stage');
+    expect(stage.getAttribute('data-full')).toBe('false');
     fireEvent.click(screen.getByTestId('note-page-image'));
-    const dialog = screen.getByRole('dialog', { name: '노트 크게 보기' });
-    expect(dialog).toBeTruthy();
-    expect(screen.getByTestId('note-photo-zoom-level').textContent).toBe(
-      '100%'
-    );
-    fireEvent.click(screen.getByRole('button', { name: '확대' }));
-    expect(screen.getByTestId('note-photo-zoom-level').textContent).toBe(
-      '150%'
-    );
-    fireEvent.click(screen.getByRole('button', { name: '축소' }));
-    expect(screen.getByTestId('note-photo-zoom-level').textContent).toBe(
-      '100%'
-    );
-    expect(screen.getByRole('button', { name: '축소' })).toBeDisabled();
-    fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
-    expect(screen.queryByTestId('note-photo-zoom')).toBeNull();
+    expect(stage.getAttribute('data-full')).toBe('true');
+    expect(screen.getByTestId('note-action-bar')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '전체 화면 닫기' }));
+    expect(stage.getAttribute('data-full')).toBe('false');
   });
 
-  it('T-NV-ZOOM-3 사진 모서리의 크게 보기 버튼으로도 같은 창이 열린다(핀이 사진 가운데를 가려도 열 수 있다)', () => {
+  it('T-NV-ZOOM-3 사진 모서리의 크게 보기 버튼으로도 전체 화면이 열린다(핀이 사진 가운데를 가려도 열 수 있다)', () => {
     open();
     fireEvent.click(screen.getByTestId('note-zoom-button'));
-    expect(screen.getByRole('dialog', { name: '노트 크게 보기' })).toBeTruthy();
+    expect(screen.getByTestId('note-view-stage').getAttribute('data-full')).toBe(
+      'true'
+    );
   });
 
   it('T-NV-ZOOM-2 키보드 Enter 로도 열리고 Esc 로 닫힌다', () => {
     open();
     fireEvent.keyDown(screen.getByTestId('note-page-image'), { key: 'Enter' });
-    expect(screen.getByTestId('note-photo-zoom')).toBeTruthy();
+    const stage = screen.getByTestId('note-view-stage');
+    expect(stage.getAttribute('data-full')).toBe('true');
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByTestId('note-photo-zoom')).toBeNull();
+    expect(stage.getAttribute('data-full')).toBe('false');
+  });
+
+  it('T-NV-INK-1 펜을 고르면 그림을 눌러도 전체 화면으로 가지 않고(눌러서 쓴다), 필기 층이 켜진다', () => {
+    open();
+    fireEvent.click(screen.getByTestId('note-tool-pen'));
+    expect(screen.getByTestId('note-ink-layer').getAttribute('data-tool')).toBe(
+      'pen'
+    );
+    fireEvent.click(screen.getByTestId('note-page-image'));
+    expect(screen.getByTestId('note-view-stage').getAttribute('data-full')).toBe(
+      'false'
+    );
+    expect(screen.queryByText('내가 쓴 판', { exact: false })).toBeNull();
   });
 });

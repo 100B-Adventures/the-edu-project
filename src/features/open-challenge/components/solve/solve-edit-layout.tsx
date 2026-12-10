@@ -477,6 +477,7 @@ export const SolveEditLayout = ({
     {
       id: 'condition',
       label: '조건해석',
+      cost: '준비 중',
       content: (
         <section
           aria-label="조건해석"
@@ -781,6 +782,7 @@ export const SolveEditLayout = ({
                   <SolveSplitter
                     containerRef={bodyRef}
                     step={split ?? 50}
+                    hideInFocusView={split === null}
                     onChange={(next) => {
                       setSplit(next);
                       writeSplit(next);

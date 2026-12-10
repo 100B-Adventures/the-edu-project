@@ -1,6 +1,5 @@
 import { renderWithProviders } from '@/tests/utils';
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { UnitNotesBelow } from './unit-notes-below';
@@ -10,21 +9,6 @@ vi.mock('@/entities/solution-note', () => ({
   solutionNoteRepository: {
     getHistoryByNode: vi.fn().mockResolvedValue({ items: [] }),
   },
-}));
-
-vi.mock('@/entities/unit-note', () => ({
-  repository: {
-    getVersions: vi.fn().mockResolvedValue([
-      { id: 930050, versionNo: 1 },
-      { id: 930051, versionNo: 2 },
-    ]),
-  },
-}));
-
-vi.mock('@/features/concept-note-comment', () => ({
-  ConceptNoteCommentContainer: (props: Record<string, number>) => (
-    <div data-testid="concept-note-comment-props">{JSON.stringify(props)}</div>
-  ),
 }));
 
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
@@ -51,75 +35,24 @@ vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
   }),
 }));
 
-vi.mock('../unit-note-editor', () => ({
-  UnitNoteEditor: (props: {
-    nodeId: number;
-    displayName: string;
-    nextPageNumber: number;
-  }) => <div data-testid="unit-note-editor-props">{JSON.stringify(props)}</div>,
-}));
-
-describe('S10 선택한 단원 첫 노트 작성', () => {
-  it('S10-5 실제 선택 페이지를 개념 후보 확인 경로와 편집기에 전달한다', async () => {
-    HTMLElement.prototype.hasPointerCapture = vi.fn(() => false);
-    HTMLElement.prototype.setPointerCapture = vi.fn();
-    HTMLElement.prototype.releasePointerCapture = vi.fn();
+describe('S10 선택한 단원 노트 칸', () => {
+  it('S10-5 개념노트 카드에는 시안에 없는 더보기 메뉴(개념 후보·새 판·판 선택·익명 공개)와 옛 편집기가 없다', async () => {
     HTMLElement.prototype.scrollIntoView = vi.fn();
-
-    const user = userEvent.setup();
     renderWithProviders(
       <UnitNotesBelow
         nodeId={12}
-        writeSignal={1}
+        onWrite={vi.fn()}
         onOpenImport={vi.fn()}
       />
     );
-
-    expect(
-      await screen.findByTestId('unit-note-editor-props')
-    ).toHaveTextContent(
-      '{"nodeId":12,"displayName":"지수","nextPageNumber":2}'
-    );
-    // 카드 아래에는 주황 링크 대신 '더보기' 버튼 하나만 보이고(시안 notes.html:151), 기능은 메뉴에 있다.
-    expect(screen.queryByRole('link', { name: '개념 후보 확인' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: '1쪽 더보기' }));
-    expect(
-      screen.getByRole('menuitem', { name: '개념 후보 확인' })
-    ).toHaveAttribute('href', '/learning/keyword-map?pageId=91');
-    expect(
-      screen.getByRole('menuitem', { name: '이 페이지에 새 판 쓰기' })
-    ).toHaveAttribute(
-      'href',
-      '/dashboard/student/unit-notes/12/write?pageId=91'
-    );
-    expect(
-      screen.getByRole('menuitem', { name: '이 개념노트 익명 공개' })
-    ).toHaveAttribute(
-      'href',
-      '/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=91'
-    );
-    // 판 선택·AI 코멘트는 메뉴 항목을 눌러야 열린다(안 누르면 판 목록 요청도 없음).
-    expect(
-      screen.queryByRole('combobox', { name: '91번 페이지 판 선택' })
-    ).toBeNull();
-    await user.click(
-      screen.getByRole('menuitem', { name: '판 선택·AI 코멘트' })
-    );
-
-    await user.click(
-      await screen.findByRole('combobox', { name: '91번 페이지 판 선택' })
-    );
-    await user.click(screen.getByRole('option', { name: '2판' }));
-
-    expect(
-      screen.getByRole('link', { name: '선택한 판 개념 후보 확인' })
-    ).toHaveAttribute(
-      'href',
-      '/learning/keyword-map?pageId=91&versionId=930051'
-    );
-    expect(screen.getByTestId('concept-note-comment-props')).toHaveTextContent(
-      '{"pageId":91,"versionId":930051}'
-    );
+    expect(await screen.findByText('개념노트 추가')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '1쪽 더보기' })).toBeNull();
+    expect(screen.queryByText('개념 후보 확인')).toBeNull();
+    expect(screen.queryByText('이 페이지에 새 판 쓰기')).toBeNull();
+    expect(screen.queryByText('판 선택·AI 코멘트')).toBeNull();
+    expect(screen.queryByText('이 개념노트 익명 공개')).toBeNull();
+    expect(screen.queryByTestId('unit-note-editor-props')).toBeNull();
+    expect(screen.queryByTestId('note-write-anchor')).toBeNull();
   });
 });
 

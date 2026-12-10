@@ -1,25 +1,20 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-
 import Link from 'next/link';
 
 import {
   solutionNoteKeys,
   solutionNoteRepository,
 } from '@/entities/solution-note';
-import { repository } from '@/entities/unit-note';
 import { monthDayLabel } from '@/features/app-shell/model/format';
-import { ConceptNoteCommentContainer } from '@/features/concept-note-comment';
 import {
   useUnitNoteDetailQuery,
   useUnitNoteLibraryQuery,
 } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
-import { Button, DropdownMenu, Select } from '@/shared/components/ui';
+import { Button, DropdownMenu } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
-import { cn } from '@/shared/lib';
 import { useQuery } from '@tanstack/react-query';
 import {
   MoreHorizontal,
@@ -29,78 +24,7 @@ import {
   Upload,
 } from 'lucide-react';
 
-import { UnitNoteEditor } from '../unit-note-editor';
 import { NoteThumbCard } from './note-thumb-card';
-import { NoteUploadButton } from './note-upload-button';
-
-const UnitNoteVersionCaller = ({
-  pageId,
-  initialVersionId,
-}: {
-  pageId: number;
-  initialVersionId: number | null;
-}) => {
-  const [selectedVersionId, setSelectedVersionId] = useState(
-    initialVersionId?.toString() ?? ''
-  );
-  const versions = useQuery({
-    queryKey: ['unit-note-versions', pageId],
-    queryFn: () => repository.getVersions(pageId),
-  });
-  const selectedVersion = versions.data?.find(
-    (version) => version.id.toString() === selectedVersionId
-  );
-
-  if (versions.isPending) {
-    return <p className="font-caption-normal text-gray-8">판 불러오는 중</p>;
-  }
-
-  if (versions.isError) {
-    return (
-      <p className="font-caption-normal text-system-warning">
-        저장된 판을 불러오지 못했어요
-      </p>
-    );
-  }
-
-  return (
-    <div className="gap-inline-gap mt-2 flex flex-col">
-      <Select
-        value={selectedVersionId}
-        onValueChange={setSelectedVersionId}
-      >
-        <Select.Trigger
-          aria-label={`${pageId}번 페이지 판 선택`}
-          placeholder="판 선택"
-        />
-        <Select.Content>
-          {versions.data.map((version) => (
-            <Select.Option
-              key={version.id}
-              value={version.id.toString()}
-            >
-              {version.versionNo}판
-            </Select.Option>
-          ))}
-        </Select.Content>
-      </Select>
-      {selectedVersion && (
-        <>
-          <Link
-            className="text-orange-8 inline-flex min-h-11 items-center text-xs font-bold underline"
-            href={`/learning/keyword-map?pageId=${pageId}&versionId=${selectedVersion.id}`}
-          >
-            선택한 판 개념 후보 확인
-          </Link>
-          <ConceptNoteCommentContainer
-            pageId={pageId}
-            versionId={selectedVersion.id}
-          />
-        </>
-      )}
-    </div>
-  );
-};
 
 /**
  * 고른 단원 아래 펼친 칸(시안 notes.html:35-42,166 .bo16). 머리는 '색 점 + 과목 대단원', 그 아래 왼쪽 개념노트·
@@ -108,22 +32,15 @@ const UnitNoteVersionCaller = ({
  */
 export const UnitNotesBelow = ({
   nodeId,
-  writeSignal = 0,
   onWrite,
   onOpenImport,
 }: {
   nodeId: number;
-  /** 값이 오르면 쓰기 칸을 열고 스크롤한다(헤더 '개념노트 쓰기'). */
-  writeSignal?: number;
   /** 있으면 '개념노트 추가' 카드를 그린다(시안 notes.html:166 개념노트 칸 끝). */
   onWrite?: () => void;
   /** 문제 가져오기 창 열기(시안 notes.html:166·183). */
   onOpenImport: () => void;
 }) => {
-  const writeRef = useRef<HTMLDivElement>(null);
-  const [flash, setFlash] = useState(false);
-  // 판 선택·AI 코멘트는 시안 카드에 없어(notes.html:151) 메뉴에서 열 때만 그린다. 안 열면 판 목록 요청도 하지 않는다.
-  const [versionPanels, setVersionPanels] = useState<number[]>([]);
   const detailQuery = useUnitNoteDetailQuery(nodeId);
   // 단일 단원 조회 응답에는 그 단원 하나뿐이라 대단원 이름은 전체 목록(캐시)에서 찾는다.
   const libraryQuery = useUnitNoteLibraryQuery();
@@ -132,20 +49,8 @@ export const UnitNotesBelow = ({
     queryFn: () => solutionNoteRepository.getHistoryByNode(nodeId),
   });
   const pages = detailQuery.data?.detail?.pages ?? [];
-  const lastPage = pages.length > 0 ? pages[pages.length - 1] : null;
   const solutions = solutionsQuery.data?.items ?? [];
   const node = detailQuery.data?.nodes.find((item) => item.nodeId === nodeId);
-  const ready = Boolean(node);
-  // 인라인 쓰기 칸은 시안에 없다. 쪽이 하나도 없는 단원이거나 헤더 '개념노트 쓰기'를 눌렀을 때만 연다.
-  const editorOpen = ready && (writeSignal > 0 || pages.length === 0);
-  useEffect(() => {
-    if (writeSignal === 0 || !ready) return;
-    writeRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-    // 어디로 왔는지 보이게 쓰기 칸을 잠깐 테두리로 강조한다.
-    setFlash(true);
-    const timer = setTimeout(() => setFlash(false), 1600);
-    return () => clearTimeout(timer);
-  }, [writeSignal, ready]);
   const addCard =
     'border-line-line2 text-gray-9 bg-white grid aspect-[3/4] place-items-center rounded-card border-2 border-dashed';
 
@@ -216,112 +121,30 @@ export const UnitNotesBelow = ({
                     title={`${node?.displayName ?? '이 단원'} 개념노트${pages.length > 1 ? ` ${page.position}쪽` : ''}`}
                     thumbnailUrl={page.viewUrl}
                     href={`${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${page.pageId}`}
-                    menu={
-                      <DropdownMenu>
-                        <DropdownMenu.Trigger
-                          className="text-gray-9 absolute top-0 right-0 flex min-h-11 min-w-11 items-center justify-center rounded-input bg-white/80 hover:bg-white"
-                          aria-label={`${page.position}쪽 더보기`}
-                        >
-                          <MoreHorizontal
-                            size={18}
-                            aria-hidden="true"
-                          />
-                        </DropdownMenu.Trigger>
-                        <DropdownMenu.Content className="flex min-w-44 flex-col items-stretch">
-                          <DropdownMenu.Item asChild>
-                            <Link
-                              href={`/learning/keyword-map?pageId=${page.pageId}`}
-                            >
-                              개념 후보 확인
-                            </Link>
-                          </DropdownMenu.Item>
-                          <DropdownMenu.Item asChild>
-                            <Link
-                              href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(
-                                nodeId,
-                                page.pageId
-                              )}
-                            >
-                              이 페이지에 새 판 쓰기
-                            </Link>
-                          </DropdownMenu.Item>
-                          <DropdownMenu.Item
-                            onSelect={() =>
-                              setVersionPanels((open) =>
-                                open.includes(page.pageId)
-                                  ? open
-                                  : [...open, page.pageId]
-                              )
-                            }
-                          >
-                            판 선택·AI 코멘트
-                          </DropdownMenu.Item>
-                          <DropdownMenu.Item asChild>
-                            <Link
-                              href={`/community/notes/new?sourceType=UNIT_NOTE_PAGE&sourceId=${page.pageId}`}
-                            >
-                              이 개념노트 익명 공개
-                            </Link>
-                          </DropdownMenu.Item>
-                        </DropdownMenu.Content>
-                      </DropdownMenu>
-                    }
                   />
                 </li>
               ))}
               {onWrite && (
                 <li className="min-w-0">
-                  {lastPage ? (
-                    // 시안 notes.html:166 개념노트 추가 → note.write. 새 노트 쓰기 화면(쪽 없이 열림)으로 가고, 저장하면 이 단원에 새 쪽이 생긴다.
-                    <Link
-                      aria-label={`${node?.displayName ?? '이 단원'} 개념노트 더하기`}
-                      href={PRIVATE.DASHBOARD.UNIT_NOTE_NEW(nodeId)}
-                      className="grid gap-1.5"
-                    >
-                      <span className={addCard}>
-                        <Plus
-                          size={24}
-                          aria-hidden="true"
-                        />
-                      </span>
-                      <b className="text-gray-9 truncate text-sm font-bold">
-                        개념노트 추가
-                      </b>
-                    </Link>
-                  ) : (
-                    // 쪽이 하나도 없는 단원은 첫 쪽을 올리는 아래 편집기로 간다.
-                    <Button
-                      type="button"
-                      variant="unstyled"
-                      size="none"
-                      aria-label={`${node?.displayName ?? '이 단원'} 개념노트 더하기`}
-                      onClick={onWrite}
-                      className="grid w-full gap-1.5 text-left"
-                    >
-                      <span className={addCard}>
-                        <Plus
-                          size={24}
-                          aria-hidden="true"
-                        />
-                      </span>
-                      <b className="text-gray-9 truncate text-sm font-bold">
-                        개념노트 추가
-                      </b>
-                    </Button>
-                  )}
+                  {/* 시안 notes.html:166 개념노트 추가 → note.write. 쪽이 하나도 없는 단원도 같은 쓰기 화면으로 간다. */}
+                  <Link
+                    aria-label={`${node?.displayName ?? '이 단원'} 개념노트 더하기`}
+                    href={PRIVATE.DASHBOARD.UNIT_NOTE_NEW(nodeId)}
+                    className="grid gap-1.5"
+                  >
+                    <span className={addCard}>
+                      <Plus
+                        size={24}
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <b className="text-gray-9 truncate text-sm font-bold">
+                      개념노트 추가
+                    </b>
+                  </Link>
                 </li>
               )}
             </ul>
-            {versionPanels.map((pageId) => (
-              <UnitNoteVersionCaller
-                key={pageId}
-                pageId={pageId}
-                initialVersionId={
-                  pages.find((page) => page.pageId === pageId)?.versionId ??
-                  null
-                }
-              />
-            ))}
           </section>
           <section
             aria-label="풀이노트"
@@ -405,26 +228,6 @@ export const UnitNotesBelow = ({
             </ul>
           </section>
         </div>
-        {editorOpen && node && (
-          <div
-            ref={writeRef}
-            data-testid="note-write-anchor"
-            className={cn(
-              'rounded-card gap-block-gap flex flex-col',
-              flash && 'ring-orange-9 ring-2 ring-offset-2'
-            )}
-          >
-            <UnitNoteEditor
-              nodeId={nodeId}
-              displayName={node.displayName}
-              nextPageNumber={pages.length + 1}
-            />
-            <NoteUploadButton
-              key={nodeId}
-              nodeId={nodeId}
-            />
-          </div>
-        )}
       </ScreenState>
     </section>
   );

@@ -16,10 +16,13 @@ export const SolveSplitter = ({
   containerRef,
   step,
   onChange,
+  hideInFocusView = false,
 }: {
   containerRef: RefObject<HTMLElement | null>;
   step: SplitStep;
   onChange: (next: SplitStep) => void;
+  /** 문제 크게·풀이 크게 보기는 2대1 비율이라 가운데 선이 맞지 않는다. 직접 옮긴 비율이 없으면 그 보기에서는 선을 그리지 않는다. */
+  hideInFocusView?: boolean;
 }) => {
   const dragging = useRef(false);
   const move = (clientX: number) => {
@@ -55,7 +58,9 @@ export const SolveSplitter = ({
       className={cn(
         'bg-gray-5 hover:bg-orange-9 focus-visible:bg-orange-9 absolute inset-y-0 z-20 hidden w-1.5 -translate-x-1/2 cursor-col-resize touch-none',
         'shell:group-data-[lay=row]/split:block',
-        SPLIT_HANDLE_CLASS[step]
+        SPLIT_HANDLE_CLASS[step],
+        hideInFocusView &&
+          'shell:group-data-[view=problem]/shell:hidden! shell:group-data-[view=solution]/shell:hidden!'
       )}
     />
   );

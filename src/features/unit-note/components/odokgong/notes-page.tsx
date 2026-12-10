@@ -35,7 +35,6 @@ export const NotesPage = () => {
   /** '새 단원'에서 골라 아직 쪽이 없는 단원도 폴더로 보이게 둔다. */
   const [pickedNodeIds, setPickedNodeIds] = useState<number[]>([]);
   /** 헤더 '개념노트 쓰기'를 누를 때마다 올라가 아래 패널이 쓰기 칸으로 간다. */
-  const [writeSignal, setWriteSignal] = useState(0);
   const [importOpen, setImportOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -231,11 +230,7 @@ export const NotesPage = () => {
                 <UnitNotesBelow
                   key={activeNodeId}
                   nodeId={activeNodeId}
-                  writeSignal={writeSignal}
-                  onWrite={() => {
-                    setSelectedNodeId(activeNodeId);
-                    setWriteSignal((n) => n + 1);
-                  }}
+                  onWrite={() => setSelectedNodeId(activeNodeId)}
                   onOpenImport={() => setImportOpen(true)}
                 />
               </div>

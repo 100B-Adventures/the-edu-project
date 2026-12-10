@@ -180,10 +180,28 @@ test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
       expect(seen.errors.filter((e) => !/Failed to load resource/.test(e))).toEqual([]);
       await context.close();
     });
+
+    test(`[${width}] 저장한 뒤 뒤로 가기(위 뒤로 버튼·브라우저 뒤로)는 쓰기 화면이 아니라 내 노트 목록이다`, async ({
+      browser,
+    }) => {
+      test.setTimeout(420_000);
+      test.skip(!createdPageId, '앞 시험이 노트를 만들지 못했다');
+      const context = await browser.newContext({
+        viewport: { width, height: width < 800 ? 844 : 900 },
+      });
+      const page = await context.newPage();
+      await login(page);
+      await page.goto('/dashboard/student/unit-notes', { waitUntil: 'networkidle' });
+      await page.goto(`/dashboard/student/unit-notes/${createdNodeId}?pageId=${createdPageId}`, { waitUntil: 'networkidle' });
+      await expect(page.getByTestId('note-view-stage')).toBeVisible({ timeout: 90_000 });
+      await page.goBack({ waitUntil: 'networkidle' });
+      expect(new URL(page.url()).pathname, '노트 보기에서 뒤로 = 내 노트 목록').toBe('/dashboard/student/unit-notes');
+      await context.close();
+    });
   }
 
   for (const width of WIDTHS) {
-    test(`[${width}] 노트 상세: 하단 도구 막대가 시안대로 한 줄이고, 펜을 누르면 그 노트를 고쳐 쓰고 저장하면 상세 본문에 새 판이 보인다`, async ({
+    test(`[${width}] 노트 상세: 노트 한 장만 보이고, 아이콘 막대로 그 자리에서 쓰고 저장하면 같은 한 장에 반영되며, 누르면 전체 화면이 된다`, async ({
       browser,
     }) => {
       test.setTimeout(420_000);
@@ -195,52 +213,58 @@ test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
       await login(page);
       const viewPath = `/dashboard/student/unit-notes/${createdNodeId}?pageId=${createdPageId}`;
       await page.goto(viewPath, { waitUntil: 'networkidle' });
-      await expect(page.getByTestId('note-action-bar')).toBeVisible({
-        timeout: 90_000,
-      });
-
-      // 회장 ③: 도구 막대는 펜·지우개·핀 표시 끄기·저장 한 줄(같은 높이).
       const bar = page.getByTestId('note-action-bar');
-      const ys = await bar.locator('a,button').evaluateAll((els) =>
-        els.map((el) => Math.round(el.getBoundingClientRect().y))
-      );
-      const labels = await bar.locator('a,button').allInnerTexts();
-      console.log(`R13-FLOW [${width}] 막대 ${labels.join('/')} y=${JSON.stringify(ys)}`);
-      expect(labels).toEqual(['펜', '지우개', '핀 표시 끄기', '저장']);
+      await expect(bar).toBeVisible({ timeout: 90_000 });
+
+      // 막대는 풀이 화면과 같은 아이콘 도구 한 줄(펜·지우개·되돌리기·전체 화면·저장). 글자 버튼 4개가 아니다.
+      const names = await bar.getByRole('button').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+      console.log(`R13-FLOW [${width}] 막대 ${names.join('/')}`);
+      expect(names).toEqual(['펜', '지우개', '되돌리기', '전체 화면으로 보기', '저장']);
+      expect(await bar.innerText()).toBe('');
+      const ys = await bar.locator('button').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().y)));
       expect(new Set(ys).size, '막대가 한 줄이다').toBe(1);
-      if (width < 1024) {
-        const tabs = await page.locator('nav a').allInnerTexts();
-        console.log(`R13-FLOW [${width}] 하단 탭 ${tabs.map((t) => t.trim()).filter(Boolean).join('/')}`);
-      }
+      // 시안에 없는 것: 판 블록·핀 고치기 링크·사진 올리기·핀 켜고 끄기 막대 버튼.
+      await expect(page.getByText(/내가 쓴 판|새 판|핀 \d+개 고치기/)).toHaveCount(0);
+      await expect(page.getByTestId('note-latest-version')).toHaveCount(0);
+      await expect(page.getByTestId('note-pin-toggle')).toHaveCount(0);
+      await expect(page.getByTestId('note-upload-button')).toHaveCount(0);
+      await expect(page.getByTestId('note-page-image').or(page.getByTestId('note-page-blank'))).toHaveCount(1);
       await shot(page, `${width}-5-view-bar`);
 
-      // 회장 ④: 펜 → 그 노트의 쓰기 화면 → 쓰고 저장 → 상세 본문에 새 판.
-      await bar.getByRole('link', { name: '펜' }).click();
-      await page.waitForURL(
-        new RegExp(`/unit-notes/${createdNodeId}/write\\?pageId=${createdPageId}$`),
-        { timeout: 60_000 }
-      );
-      await expect(page.locator('canvas').first()).toBeVisible({ timeout: 60_000 });
+      // 펜: 다른 쓰기 화면으로 가지 않고 같은 주소에서 그 자리에 쓴다.
+      await bar.getByRole('button', { name: '펜' }).click();
+      expect(page.url()).toContain(viewPath);
+      const layer = page.getByTestId('note-ink-layer');
+      await expect(layer).toHaveAttribute('data-tool', 'pen');
+      const box = (await layer.boundingBox())!;
+      await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+      await page.mouse.down();
+      for (let i = 1; i <= 14; i += 1) await page.mouse.move(box.x + box.width * 0.3 + i * 9, box.y + box.height * 0.3 + Math.sin(i / 2) * 18, { steps: 2 });
+      await page.mouse.up();
+      await expect(page.getByTestId('note-editing')).toContainText('편집 중');
       if (process.env.E2E_SKIP_SAVE === '1') {
-        console.log(`R13-FLOW [${width}] 펜 → ${new URL(page.url()).pathname}${new URL(page.url()).search} (저장 이후는 R2 CORS 로 미검증)`);
-        await context.close();
-        return;
+        console.log(`R13-FLOW [${width}] 펜 → 같은 주소에서 씀(저장 이후는 미검증)`);
+      } else {
+        const saved = page.waitForResponse((res) => res.request().method() === 'POST' && /\/pages\/\d+\/versions/.test(res.url()), { timeout: 60_000 });
+        await bar.getByRole('button', { name: '저장' }).click();
+        expect((await saved).status()).toBeLessThan(300);
+        // 저장 뒤에도 노트는 한 장이다(아래에 새 판 블록이 생기지 않는다).
+        await expect(page.getByTestId('note-page-image').or(page.getByTestId('note-page-blank'))).toHaveCount(1);
+        await expect(page.getByText(/내가 쓴 판/)).toHaveCount(0);
+        await page.reload({ waitUntil: 'networkidle' });
+        await expect(page.getByTestId('note-ink-layer')).toBeVisible({ timeout: 90_000 });
+        console.log(`R13-FLOW [${width}] 저장 뒤 새로 고침해도 그 한 장에 필기가 남음`);
       }
-      await stroke(page);
-      const memo = `R13-fix-${width}-${Date.now()}`;
-      await page.locator('textarea').first().fill(memo);
-      await page.getByRole('button', { name: /^(새 판 저장|저장)$/ }).first().click();
-      await page.waitForURL(
-        new RegExp(`/unit-notes/${createdNodeId}\\?pageId=${createdPageId}$`),
-        { timeout: 120_000 }
-      );
-      const latest = page.getByTestId('note-latest-version');
-      await expect(latest).toBeVisible({ timeout: 60_000 });
-      await expect(latest).toContainText(memo);
-      console.log(
-        `R13-FLOW [${width}] 펜 수정 저장 뒤 상세 본문 "${(await latest.innerText()).replace(/\s+/g, ' ').slice(0, 60)}" 보임`
-      );
       await shot(page, `${width}-6-view-after-edit`);
+
+      // 펜을 끄고 노트를 누르면 전체 화면(위·아래 막대는 떠 있다). 닫기로 돌아온다.
+      await page.getByRole('button', { name: '펜' }).click();
+      await page.getByTestId('note-page-image').or(page.getByTestId('note-page-blank')).click();
+      await expect(page.getByTestId('note-view-stage')).toHaveAttribute('data-full', 'true');
+      await expect(page.getByTestId('note-action-bar')).toBeVisible();
+      await shot(page, `${width}-7-view-full`);
+      await page.getByRole('button', { name: '전체 화면 닫기' }).click();
+      await expect(page.getByTestId('note-view-stage')).toHaveAttribute('data-full', 'false');
       await context.close();
     });
   }
