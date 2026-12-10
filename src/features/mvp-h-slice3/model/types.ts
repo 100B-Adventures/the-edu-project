@@ -225,6 +225,8 @@ export type Declaration = {
   photoMediaId?: string | null;
   /** 본인에게만 보이는 임시 주소. 공개 피드에는 사진을 싣지 않는다. */
   photoUrl?: string | null;
+  /** 이번 주 기록 함께 보이기(기본 꺼짐, 서버 show_weekly_log). */
+  showWeeklyLog?: boolean;
 };
 
 export type BestCandidate = {

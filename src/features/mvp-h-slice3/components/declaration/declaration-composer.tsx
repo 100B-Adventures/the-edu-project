@@ -445,6 +445,32 @@ export const DeclarationComposer = ({
                 가려진 모습을 확인했어요
               </label>
             )}
+            <label className="gap-inline-gap font-body2-normal text-text-main flex items-center">
+              <TouchCheckbox
+                data-testid="declare-weekly-log"
+                checked={saved.showWeeklyLog === true}
+                onChange={(event) =>
+                  void slice3Repository
+                    .setDeclarationWeeklyLog(
+                      saved.id,
+                      saved.visibility,
+                      event.target.checked
+                    )
+                    .then(setSaved)
+                    .catch(() =>
+                      setMessage('바꾸지 못했어요. 다시 눌러 주세요.')
+                    )
+                }
+              />
+              <span>
+                이번 주 기록 함께 보이기
+                <small className="font-caption-normal text-gray-9 block">
+                  {saved.showWeeklyLog
+                    ? '켜져 있어요 · 공개 글에 이번 주 기록이 함께 보여요'
+                    : '꺼져 있어요 · 기록이 없는 주는 표시하지 않아요'}
+                </small>
+              </span>
+            </label>
             <Button
               onClick={publish}
               disabled={

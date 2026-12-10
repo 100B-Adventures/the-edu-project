@@ -387,6 +387,18 @@ export const slice3Repository = {
     );
     return unwrapEnvelope(response, unknownValue) as Declaration;
   },
+  /** D2(AC-87c): 이번 주 기록 함께 보이기. 공개 범위는 그대로 두고 이 값만 바꾼다. */
+  setDeclarationWeeklyLog: async (
+    id: number,
+    visibility: Declaration['visibility'],
+    showWeeklyLog: boolean
+  ): Promise<Declaration> => {
+    const response = await api.private.patch(
+      `/student/declarations/${id}/visibility`,
+      { visibility, showWeeklyLog }
+    );
+    return unwrapEnvelope(response, unknownValue) as Declaration;
+  },
   bestCandidates: () => privateList<BestCandidate>('/teacher/best-candidates'),
   pickBest: async (id: number, reason: string, weekOf: string) => {
     await api.private.post(`/teacher/public-notes/${id}/best`, {

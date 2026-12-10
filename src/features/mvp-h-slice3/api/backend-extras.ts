@@ -218,7 +218,8 @@ export type LessonRequestResult =
   | 'ALREADY_PENDING'
   | 'LOGIN'
   | 'FAILED'
-  | 'NO_TEACHER';
+  | 'NO_TEACHER'
+  | 'NOT_ACCEPTING';
 
 export const backendExtras = {
   myLetters: async (
@@ -293,6 +294,16 @@ export const backendExtras = {
     teacherId: number;
     message: string;
     preferredTime?: string;
+    /** 신청서 두 갈래(FDD NB-16): 지금 수업 중·새 상담. 서버가 모르면 무시한다(추가 필드). */
+    track?: 'CURRENT_STUDENT' | 'NEW_CONSULT';
+    applicant?: 'STUDENT' | 'PARENT';
+    grade?: string;
+    score?: string;
+    goal?: string;
+    wanted?: string;
+    blocked?: string;
+    days?: string;
+    inviteCode?: string;
   }): Promise<LessonRequestResult> => {
     try {
       await api.private.post('/student/lesson-requests', input);
@@ -300,9 +311,27 @@ export const backendExtras = {
     } catch (error) {
       const status = (error as { response?: { status?: number } })?.response
         ?.status;
-      if (status === 409) return 'ALREADY_PENDING';
+      if (status === 409) {
+        const code = (error as { response?: { data?: { code?: string } } })
+          ?.response?.data?.code;
+        return code === 'LESSON_REQUEST_NOT_ACCEPTING'
+          ? 'NOT_ACCEPTING'
+          : 'ALREADY_PENDING';
+      }
       if (status === 401 || status === 403) return 'LOGIN';
       return 'FAILED';
+    }
+  },
+  /** 선생님이 지금 새 신청을 받는가(GET /public/lesson-intake, Q4). 못 읽으면 받는 것으로 본다. */
+  lessonIntakeAccepting: async (teacherId: number): Promise<boolean> => {
+    try {
+      const body = unwrapEnvelope(
+        await api.public.get(`/public/lesson-intake?teacherId=${teacherId}`),
+        anyValue
+      ) as { accepting?: boolean } | null;
+      return body?.accepting !== false;
+    } catch {
+      return true;
     }
   },
   /**
