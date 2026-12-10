@@ -297,7 +297,7 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/dashboard/student/unit-notes/11/write?pageId=33');
-      const input = page.getByLabel('필기 판');
+      const input = page.getByLabel('필기 칸');
       await expect(input).toBeVisible();
       const surface = page.getByTestId('solution-drawing-surface');
       const surfaceBox = await surface.boundingBox();
@@ -315,7 +315,7 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
       await expect(split).toBeVisible();
       await split.click();
       await expect(split).toHaveAttribute('aria-selected', 'true');
-      await page.getByRole('button', { name: '새 판 저장' }).click();
+      await page.getByRole('button', { name: '저장' }).click();
       await expect(page.getByText('판 2 저장됨')).toBeVisible();
       await expect
         .poll(() => observations.activityBodies.length)

@@ -75,7 +75,10 @@ export const EditRail = ({
         onClick={() => onFoldChange(folded ? 'open' : 'fold')}
         className={cn(
           'border-line-line1 text-gray-8 font-caption-heading hover:bg-gray-1 rounded-control-compact flex items-center justify-center border',
-          folded ? 'h-30 min-w-touch-min [writing-mode:vertical-rl]' : 'min-h-touch-min'
+          // 시안 solve.html:411 `.rfold{display:none}`: 좁은 폭에서는 펼친 줄에 접기 버튼이 없다(참고 줄이 문제를 덜 가린다).
+          folded
+            ? 'h-30 min-w-touch-min [writing-mode:vertical-rl]'
+            : 'min-h-touch-min max-shell:hidden'
         )}
       >
         {folded ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
@@ -93,7 +96,7 @@ export const EditRail = ({
               data-testid={`edit-rail-${panel.id}`}
               onClick={() => onToggle(panel.id, open)}
               className={cn(
-                'rounded-control-compact font-caption-heading relative flex h-13 w-full flex-col items-center justify-center gap-1 whitespace-nowrap',
+                'rounded-control-compact font-caption-heading relative flex h-13 w-full flex-col items-center justify-center gap-0.5 whitespace-nowrap max-shell:h-auto max-shell:min-h-12 max-shell:py-1',
                 'shell:h-16',
                 open
                   ? 'bg-orange-1 text-orange-11'

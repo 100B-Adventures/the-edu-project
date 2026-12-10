@@ -69,7 +69,9 @@ export const EditShell = ({
   showViewSwitch = true,
 }: {
   /** 함수로 주면 지금 보기(view)를 받아 그린다(시험지형 덮어쓰기 등). */
-  children: ReactNode | ((view: EditViewMode) => ReactNode);
+  children:
+    | ReactNode
+    | ((view: EditViewMode, shell: { full: boolean }) => ReactNode);
   challengeId?: number;
   extraPanels?: Array<{
     id: string;
@@ -309,10 +311,16 @@ export const EditShell = ({
               'border-line-line1 shadow-odok-2 fixed top-3 left-2 right-2 z-(--z-layer-dialog) max-w-[calc(100%-1rem)] rounded-2xl border bg-white/95 px-3 py-1.5 backdrop-blur-sm shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2',
             solveScreen
               ? cn(
-                  'max-shell:grid max-shell:grid-cols-[auto_minmax(0,1fr)_auto] max-shell:items-center shell:flex shell:items-center',
-                  full ? 'shell:flex-nowrap' : 'shell:flex-wrap'
+                  full
+                    ? 'flex flex-nowrap items-center'
+                    : 'max-shell:grid max-shell:grid-cols-[auto_minmax(0,1fr)_auto] max-shell:items-center shell:flex shell:flex-wrap shell:items-center'
                 )
-              : 'flex flex-wrap items-center'
+              : full
+                ? 'flex flex-nowrap items-center'
+                : 'flex flex-wrap items-center',
+            // 좁은 폭 전체 화면: 머리를 한 줄로 줄인다(제목 · 시간 · 끄기). 포인트·더보기·부제는 전체 화면을 끄면 나온다.
+            full &&
+              'max-shell:[&_[data-testid=solve-points]]:hidden max-shell:[&_[data-testid=solve-more-actions]]:hidden max-shell:[&_[data-testid=note-write-points]]:hidden max-shell:[&_[data-testid=note-write-subtitle]]:hidden max-shell:[&_[data-testid=solve-timer]]:order-none! max-shell:[&_[data-testid=solve-timer]]:ml-auto'
           )}
         >
           {showLogo && (
@@ -339,7 +347,9 @@ export const EditShell = ({
             data-testid="edit-view-switch"
             className={cn(
               solveScreen &&
-                'max-shell:col-span-2 max-shell:col-start-2 max-shell:row-start-2 max-shell:min-w-0 shell:order-1'
+                'max-shell:col-span-2 max-shell:col-start-2 max-shell:row-start-2 max-shell:min-w-0 shell:order-1',
+              // 좁은 폭 전체 화면: 머리를 한 줄로(종이가 주인공). 보기 전환은 전체 화면을 끄면 다시 나온다.
+              full && 'max-shell:hidden'
             )}
           >
             {showViewSwitch && (
@@ -363,7 +373,7 @@ export const EditShell = ({
                 size={16}
                 aria-hidden
               />
-              전체 화면 끄기
+              <span className="max-shell:sr-only">전체 화면 끄기</span>
             </Button>
           )}
         </div>
@@ -385,12 +395,18 @@ export const EditShell = ({
             <div
               className={cn(
                 'min-w-0',
+                // 좁은 폭: 오른쪽 참고 줄(떠 있음)이 필기 종이를 가리지 않게 줄 폭만큼 비켜 둔다.
+                // 전체 화면: 칸이 위·아래 여백만 빼고 화면 높이를 다 쓴다(시안 `body.full .body{height:100vh}`).
+                full &&
+                  '[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-17.25rem)] shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-12.25rem)]',
+                rail?.screen === 'write' &&
+                  'max-shell:group-data-[rail=open]/shell:pr-17 max-shell:group-data-[rail=fold]/shell:pr-10',
                 fullEnabled && !full && '[&_canvas]:pointer-events-none',
                 fullEnabled && !full && 'cursor-zoom-in'
               )}
               data-testid="edit-shell-body"
             >
-              {typeof children === 'function' ? children(view) : children}
+              {typeof children === 'function' ? children(view, { full }) : children}
             </div>
             {dock.docked.some((panelId) => panelById.has(panelId)) && (
               <aside
@@ -535,6 +551,8 @@ export const EditShell = ({
               (solveScreen
                 ? 'bottom-0'
                 : 'bottom-odok-tabbar-height shell:bottom-0'),
+            full &&
+              'max-shell:[&_[data-testid=note-write-tools]]:flex-nowrap max-shell:[&_[data-testid=note-write-save]]:w-auto! max-shell:[&_[data-testid=note-write-pin-toggle]]:hidden max-shell:[&_[data-note-upload-label]]:sr-only',
             full &&
               'shadow-odok-2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2'
           )}

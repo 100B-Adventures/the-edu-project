@@ -18,7 +18,7 @@ export const ConditionComingSoon = () => (
         조건해석은 준비 중이에요
       </h2>
       <p className="font-body2-normal text-gray-9">
-        문제의 조건을 단계별로 정리하는 기능은 다음 판에서 열립니다.
+        문제의 조건을 단계별로 정리하는 기능은 곧 열릴 예정이에요.
       </p>
     </div>
   </section>

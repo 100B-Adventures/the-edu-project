@@ -507,7 +507,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
               data-testid="note-conflict-refresh-error"
             >
               <p className="font-body2-heading text-system-warning-text">
-                최신 판을 불러오지 못했어요. 쓴 필기는 그대로 남아 있어요.
+                최신 내용을 불러오지 못했어요. 쓴 필기는 그대로 남아 있어요.
               </p>
               <Button
                 variant="outlined"

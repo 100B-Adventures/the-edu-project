@@ -99,3 +99,35 @@ for (const screen of FULL_SCREENS) {
     });
   }
 }
+
+// D12/E2E: 위 막대 뒤로가기, 문제풀이 칸 안의 글자 버튼 없음(시안 solve.html 에 없음), 빈 단원의 추가 입구.
+test('T-ELM-TOPBACK 노트 쓰기에서 위 막대 뒤로가기는 내 노트 목록으로 간다 (1280)', async ({ page }) => {
+  test.skip(!EMAIL || !PASSWORD, '계정 환경변수 필요');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await login(page);
+  await page.goto('/dashboard/student/unit-notes', { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('odok-sidebar').waitFor({ timeout: 180_000 });
+  await page.goto('/dashboard/student/unit-notes/17/write', { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('edit-shell-root').waitFor({ timeout: 180_000 });
+  await page.getByRole('button', { name: /뒤로/ }).or(page.getByRole('link', { name: /뒤로/ })).first().click();
+  await page.waitForURL((u) => /\/dashboard\/student\/unit-notes\/?$/.test(u.pathname), { timeout: 60_000 });
+});
+
+test('T-ELM-NOZOOM 문제풀이 칸 안에 문제 크게·풀이 크게 글자 버튼이 없다 (1280)', async ({ page }) => {
+  test.skip(!EMAIL || !PASSWORD, '계정 환경변수 필요');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await login(page);
+  await page.goto('/open-challenge/4006', { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('edit-shell-root').waitFor({ timeout: 180_000 });
+  await expect(page.getByTestId('solve-zoom-problem')).toHaveCount(0);
+  await expect(page.getByTestId('solve-zoom-pad')).toHaveCount(0);
+});
+
+test('T-ELM-EMPTYUNIT 빈 단원 쓰기 화면은 개념노트 추가 화면으로 열린다 (1024)', async ({ page }) => {
+  test.skip(!EMAIL || !PASSWORD, '계정 환경변수 필요');
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await login(page);
+  await page.goto('/dashboard/student/unit-notes/17/write', { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('edit-shell-root').waitFor({ timeout: 180_000 });
+  await expect(page.getByTestId('note-write-save')).toBeVisible();
+});

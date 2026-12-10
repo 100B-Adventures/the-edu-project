@@ -141,12 +141,10 @@ describe('PerformancePage 서버 성과값 계약', () => {
     expect(screen.getByText(/오독공 활동 기준/)).toBeVisible();
   });
 
-  it('T-PERF-3 개념 지도 보기는 키워드 맵(FR-50) 화면으로 이어진다', () => {
+  it('T-PERF-3 시안 perf.html 에 없는 개념 지도 링크는 화면에 없다(D12)', () => {
     renderPage();
 
-    expect(
-      screen.getByRole('link', { name: '개념 지도 보기' })
-    ).toHaveAttribute('href', '/learning/keyword-map');
+    expect(screen.queryByRole('link', { name: '개념 지도 보기' })).toBeNull();
   });
 
   it('T-PERF-4 시안 배치: 폭 295·1024 이상 4열(미만 2열)·기간 탭은 제목 옆', () => {

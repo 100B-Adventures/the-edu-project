@@ -106,7 +106,7 @@ vi.mock('@/shared/components/drawing', () => ({
 }));
 
 describe('S10 실제 unit-note version caller', () => {
-  it('S10-VERSION-1 새 판 저장이 성공하면 그 쪽의 노트 보기로 이동한다(시안 note.write→note.view)', async () => {
+  it('S10-VERSION-1 저장이 성공하면 그 쪽의 노트 보기로 이동한다(시안 note.write→note.view)', async () => {
     mocks.saveVersion.mockResolvedValue({ id: 930050, versionNo: 2 });
     const user = userEvent.setup();
     renderWithProviders(
@@ -119,7 +119,7 @@ describe('S10 실제 unit-note version caller', () => {
     await user.click(
       await screen.findByRole('button', { name: '시험 획 추가' })
     );
-    await user.click(screen.getByRole('button', { name: '새 판 저장' }));
+    await user.click(screen.getByRole('button', { name: '저장' }));
 
     await waitFor(() =>
       expect(mocks.push).toHaveBeenCalledWith(

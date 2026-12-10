@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 
-import Link from 'next/link';
 
 import { messageText } from '@/entities/shell/model/message-text';
 import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
@@ -14,7 +13,6 @@ import {
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { useWeeklyRetrospectQuery } from '@/features/dashboard/hooks/use-retrospect-query';
 import { ScreenState } from '@/shared/components/screen-state';
-import { PRIVATE } from '@/shared/constants';
 
 import { perfSubtitle } from '../model/perf-subtitle';
 
@@ -187,12 +185,6 @@ export const PerformancePage = () => {
         }))}
         summary={retro?.aiSummary ?? null}
       />
-      <Link
-        href={PRIVATE.LEARNING.KEYWORD_MAP}
-        className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center"
-      >
-        개념 지도 보기
-      </Link>
     </div>
   );
 };

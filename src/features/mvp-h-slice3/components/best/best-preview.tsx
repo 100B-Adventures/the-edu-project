@@ -142,7 +142,7 @@ export const BestPreview = ({
                       aria-label="핀 내용"
                       value={pinBody}
                       onChange={(event) => setPinBody(event.target.value)}
-                      placeholder="이 판에 남길 핀"
+                      placeholder="이 쪽에 남길 핀"
                     />
                     <Button
                       disabled={!pinBody.trim()}

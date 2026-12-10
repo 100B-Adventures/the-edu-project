@@ -90,7 +90,7 @@ export const PinPanel = ({
         <Input
           value={body}
           onChange={(event) => setBody(event.target.value)}
-          placeholder="이 판에 남길 핀"
+          placeholder="이 쪽에 남길 핀"
           aria-label="핀 내용"
         />
         <Button
@@ -542,7 +542,10 @@ const NoteStage = ({
           )}
           <small
             data-testid="note-meta"
-            className="text-gray-9 text-[0.84375rem] font-bold"
+            className={cn(
+              'text-gray-9 text-[0.84375rem] font-bold',
+              full && 'max-shell:hidden'
+            )}
           >
             {[
               teacher ? null : '편집 중 · 자동 저장',
@@ -580,7 +583,7 @@ const NoteStage = ({
                 size={16}
                 aria-hidden="true"
               />
-              전체 화면 끄기
+              <span className="max-shell:sr-only">전체 화면 끄기</span>
             </Button>
           )}
           {!teacher && total > 1 && (

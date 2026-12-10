@@ -275,7 +275,7 @@ export const NoteWritePage = ({
       isLoading={save.isPending}
       onClick={() => save.mutate()}
     >
-      {isNew ? '노트 저장' : '새 판 저장'}
+      {isNew ? '노트 저장' : '저장'}
     </Button>
   );
 
@@ -473,7 +473,7 @@ export const NoteWritePage = ({
         }
       >
         <section className="border-line-line1 rounded-card p-card-pad max-shell:border-0 max-shell:p-0 gap-content-gap flex min-h-96 flex-col border bg-white">
-          <h2 className="sr-only">필기 판</h2>
+          <h2 className="sr-only">필기 칸</h2>
           {padReady ? (
             <SolutionDrawingPad
               key={resumedStrokes ? 'resumed' : 'saved'}
@@ -486,7 +486,7 @@ export const NoteWritePage = ({
           ) : (
             <div
               className="rounded-card bg-gray-2 h-90 w-full animate-pulse"
-              aria-label="저장한 판을 불러오는 중"
+              aria-label="저장한 노트를 불러오는 중"
             />
           )}
           {!isNew && (
@@ -509,7 +509,7 @@ export const NoteWritePage = ({
                 ? `판 ${savedVersion.versionNo} 저장됨`
                 : isNew
                   ? '필기를 하면 저장할 수 있어요.'
-                  : '저장하면 새 판이 쌓여요.'}
+                  : '저장하면 이 노트에 반영돼요.'}
           </p>
         </section>
       </EditShell>

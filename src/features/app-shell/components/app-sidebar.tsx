@@ -84,7 +84,7 @@ export const AppSidebar = ({
       </nav>
       <nav
         aria-label="내 정보"
-        className="border-gray-3 pt-content-gap mt-auto flex flex-col border-t"
+        className="border-gray-3 pt-content-gap mt-auto mb-1 flex flex-col border-t"
       >
         {renderItem(footer)}
       </nav>

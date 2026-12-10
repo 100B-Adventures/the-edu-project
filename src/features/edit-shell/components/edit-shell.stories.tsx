@@ -8,7 +8,7 @@ const meta = {
   args: {
     children: (
       <div className="border-line-line1 rounded-card p-card-pad min-h-96 border bg-white">
-        필기 판
+        필기 칸
       </div>
     ),
   },

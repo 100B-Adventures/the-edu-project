@@ -60,7 +60,7 @@ export const NoteUploadButton = ({
             aria-hidden="true"
           />
         )}
-        {label}
+        <span data-note-upload-label>{label}</span>
       </Button>
       {uploadRows.length > 0 && (
         <ul

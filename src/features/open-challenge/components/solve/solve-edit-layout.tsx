@@ -47,7 +47,6 @@ import {
   readSplit,
   writeSplit,
 } from '../../model/solve-split';
-import { type ZoomPane, paneHidden } from '../../model/solve-zoom';
 import { SolutionPanel } from './solution-panel';
 import {
   SolveHeaderActions,
@@ -380,20 +379,11 @@ export const SolveEditLayout = ({
   const [stacked, setStacked] = useState(false);
   // FDD SV2: 어디서 왔는지(?from=program&day=N 등)를 머리 칩으로 보인다.
   // FDD SV6: 칸 하나를 크게 본다(누르면 전체, Esc 로 원래 배치). SV3: 해설을 연 적이 있으면 배지.
-  const [zoom, setZoom] = useState<ZoomPane>(null);
   // FDD SV5: 분할선으로 바꾼 비율(없으면 보기 모드 비율). 새로 고침 뒤에도 남는다.
   const [split, setSplit] = useState<SplitStep | null>(null);
   useEffect(() => setSplit(readSplit()), []);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [solutionOpened, setSolutionOpened] = useState(false);
-  useEffect(() => {
-    if (zoom === null) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setZoom(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [zoom]);
   const [sourceChip, setSourceChip] = useState<string | null>(null);
   useEffect(() => {
     setSourceChip(solveSourceChip(window.location.search));
@@ -689,7 +679,7 @@ export const SolveEditLayout = ({
           </div>
         }
       >
-        {(view) => {
+        {(view, shell) => {
           const paper = view === 'paper';
           const photoList = photos.length > 0 && (
             <ul
@@ -774,11 +764,10 @@ export const SolveEditLayout = ({
                   'shell:data-[lay=row]:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
                   'shell:data-[lay=row]:group-data-[view=split]/shell:grid-cols-2',
                   'shell:data-[lay=row]:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]',
-                  split !== null && !paper && SPLIT_GRID_CLASS[split],
-                  zoom !== null && 'shell:data-[lay=row]:grid-cols-1'
+                  split !== null && !paper && SPLIT_GRID_CLASS[split]
                 )}
               >
-                {!paper && zoom === null && (
+                {!paper && (
                   <SolveSplitter
                     containerRef={bodyRef}
                     step={split ?? 50}
@@ -794,7 +783,6 @@ export const SolveEditLayout = ({
                   data-testid="solve-problem"
                   className={cn(
                     'relative min-w-0 overflow-hidden',
-                    paneHidden(zoom, 'problem') && 'hidden',
                     paper
                       ? 'shell:border-gray-12 shell:border-r-2'
                       : 'border-line-line1 rounded-card border bg-white'
@@ -809,21 +797,6 @@ export const SolveEditLayout = ({
                           {challenge.topic}
                         </span>
                       </p>
-                      {!paper && (
-                        <Button
-                          variant="unstyled"
-                          size="none"
-                          type="button"
-                          data-testid="solve-zoom-problem"
-                          aria-pressed={zoom === 'problem'}
-                          onClick={() =>
-                            setZoom(zoom === 'problem' ? null : 'problem')
-                          }
-                          className="min-h-touch-min font-caption-heading text-gray-9 self-end"
-                        >
-                          {zoom === 'problem' ? '원래 배치 (Esc)' : '문제 크게'}
-                        </Button>
-                      )}
                       {solutionOpened && (
                         <span
                           data-testid="solve-badge-solution"
@@ -880,34 +853,24 @@ export const SolveEditLayout = ({
                   data-testid="solve-pad"
                   className={cn(
                     'gap-content-gap flex min-w-0 flex-col',
-                    paneHidden(zoom, 'solution') && 'hidden',
                     // 시험지형: 풀이 칸이 문제 종이 전체 위에 덮인다(문제·보기 머리는 z-20 으로 위에 떠서 눌러진다)
                     paper &&
                       '[&_[data-drawing-surface]>div[aria-hidden]]:shell:-translate-x-1/4 absolute inset-0 z-10 [&_[data-drawing-surface]]:border-transparent [&_[data-drawing-surface]]:bg-transparent'
                   )}
                 >
-                  {!paper && (
-                    <Button
-                      variant="unstyled"
-                      size="none"
-                      type="button"
-                      data-testid="solve-zoom-pad"
-                      aria-pressed={zoom === 'solution'}
-                      onClick={() =>
-                        setZoom(zoom === 'solution' ? null : 'solution')
-                      }
-                      className="min-h-touch-min font-caption-heading text-gray-9 self-end"
-                    >
-                      {zoom === 'solution' ? '원래 배치 (Esc)' : '풀이 크게'}
-                    </Button>
-                  )}
                   {!paper && photoList}
                   <SolutionDrawingPad
                     controls={controls}
                     onStrokesChange={onStrokesChange}
                     persistKey={`open-challenge-solve:${challengeId}`}
                     height={
-                      paper ? 960 : stacked ? STACKED_PAD_HEIGHT[view] : 520
+                      paper
+                        ? 960
+                        : shell.full
+                          ? Math.max(520, window.innerHeight - (stacked ? 340 : 270))
+                          : stacked
+                            ? STACKED_PAD_HEIGHT[view]
+                            : 520
                     }
                   />
                 </section>
