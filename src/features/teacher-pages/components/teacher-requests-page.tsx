@@ -67,6 +67,7 @@ export const TeacherRequestsPage = () => {
             1:1 신청
             <span
               data-testid="teacher-requests-count"
+              aria-label="대기 0건"
               className="bg-orange-10 font-caption-heading inline-flex size-7 items-center justify-center rounded-full text-white"
             >
               0

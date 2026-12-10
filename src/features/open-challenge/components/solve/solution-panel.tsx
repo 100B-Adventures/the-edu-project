@@ -8,6 +8,7 @@ import { Button, Dialog } from '@/shared/components/ui';
 import { BookOpenCheck, TriangleAlert } from 'lucide-react';
 
 import { useChallengeSolutionMutation } from '../../hooks/use-open-challenge';
+import { solutionAskCopy } from '../../model/solution-ask';
 
 type SolutionPanelProps = {
   /** 현재 풀이 attempt id. 없으면(풀이 시작 전) 해설을 열 수 없다. */
@@ -36,6 +37,7 @@ export const SolutionPanel = ({
   ensureAttempt,
   onViewed,
 }: SolutionPanelProps) => {
+  const askCopy = solutionAskCopy(false, SOLUTION_COST);
   const [isWarningOpen, setIsWarningOpen] = useState(false);
   const [solution, setSolution] = useState<ChallengeSolution | null>(null);
   const solutionMutation = useChallengeSolutionMutation();
@@ -131,14 +133,23 @@ export const SolutionPanel = ({
               />
             </div>
             <Dialog.Title className="text-text-main text-lg font-bold">
-              해설을 볼까요?
+              {askCopy.title}
             </Dialog.Title>
-            <Dialog.Description className="text-gray-8 text-sm leading-relaxed">
-              해설을 보면{' '}
-              <span className="text-orange-7 font-semibold tabular-nums">
-                −{SOLUTION_COST} 포인트
-              </span>{' '}
-              차감되고, 이 문제는 약점 지도에 채워지지 않아요. 그래도 볼까요?
+            <Dialog.Description asChild>
+              <ul
+                data-testid="solution-ask-lines"
+                className="text-gray-9 gap-content-gap flex flex-col text-left text-sm font-semibold"
+              >
+                {askCopy.lines.map((line, index) => (
+                  <li
+                    key={line}
+                    className="flex gap-2"
+                  >
+                    <b className="text-orange-10">{index + 1}</b>
+                    {line}
+                  </li>
+                ))}
+              </ul>
             </Dialog.Description>
           </Dialog.Header>
           <Dialog.Footer className="flex-col">
@@ -150,7 +161,7 @@ export const SolutionPanel = ({
             >
               {solutionMutation.isPending
                 ? '해설 불러오는 중...'
-                : `해설 보기 (−${SOLUTION_COST} 포인트)`}
+                : askCopy.confirm}
             </Button>
             <Button
               type="button"

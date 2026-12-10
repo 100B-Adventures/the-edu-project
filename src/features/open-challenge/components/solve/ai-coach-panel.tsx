@@ -43,6 +43,7 @@ import {
   type AiCoachSettings,
   AiCoachSettingsDialog,
 } from './ai-coach-settings-dialog';
+import { solutionAskCopy } from '../../model/solution-ask';
 
 type AiCoachProgressStep = 'concept' | 'approach' | 'hint' | 'final';
 type AiCoachMessageRole = 'ai' | 'user';
@@ -447,6 +448,7 @@ export const AiCoachPanel = ({
   const isSolutionFree = solutionCostQuery.data?.free ?? false;
   const solutionCostP = solutionCostQuery.data?.cost ?? SOLUTION_COST;
   const solutionCostLabel = isSolutionFree ? '무료' : `−${solutionCostP} 포인트`;
+  const askCopy = solutionAskCopy(isSolutionFree, solutionCostP);
 
   useEffect(() => {
     if (myPreferenceQuery.data && !settings) {
@@ -1028,26 +1030,23 @@ export const AiCoachPanel = ({
               />
             </div>
             <Dialog.Title className="text-text-main text-lg font-bold">
-              해설을 볼까요?
+              {askCopy.title}
             </Dialog.Title>
-            <Dialog.Description className="text-gray-8 text-sm leading-relaxed">
-              {isSolutionFree ? (
-                <>
-                  이번 해설은{' '}
-                  <span className="text-orange-7 font-semibold">무료</span>
-                  예요 (포인트 차감 없음). 단, 이 문제는 약점 지도에 채워지지
-                  않아요. 그래도 볼까요?
-                </>
-              ) : (
-                <>
-                  해설을 보면{' '}
-                  <span className="text-orange-7 font-semibold tabular-nums">
-                    −{solutionCostP} 포인트
-                  </span>{' '}
-                  차감되고, 이 문제는 약점 지도에 채워지지 않아요. 그래도
-                  볼까요?
-                </>
-              )}
+            <Dialog.Description asChild>
+              <ul
+                data-testid="solution-ask-lines"
+                className="text-gray-9 gap-content-gap flex flex-col text-left text-sm font-semibold"
+              >
+                {askCopy.lines.map((line, index) => (
+                  <li
+                    key={line}
+                    className="flex gap-2"
+                  >
+                    <b className="text-orange-10">{index + 1}</b>
+                    {line}
+                  </li>
+                ))}
+              </ul>
             </Dialog.Description>
           </Dialog.Header>
           <Dialog.Footer className="flex-col">
@@ -1059,7 +1058,7 @@ export const AiCoachPanel = ({
             >
               {solutionMutation.isPending
                 ? '해설 불러오는 중...'
-                : `해설 보기 (${solutionCostLabel})`}
+                : askCopy.confirm}
             </Button>
             <Button
               type="button"
