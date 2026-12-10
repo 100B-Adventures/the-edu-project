@@ -48,7 +48,7 @@ describe('S10 선택한 단원 노트 칸', () => {
     expect(await screen.findByText('개념노트 추가')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '1쪽 더보기' })).toBeNull();
     expect(screen.queryByText('개념 후보 확인')).toBeNull();
-    expect(screen.queryByText('이 페이지에 새 판 쓰기')).toBeNull();
+    expect(screen.queryByText('이 페이지에 다시 쓰기')).toBeNull();
     expect(screen.queryByText('판 선택·AI 코멘트')).toBeNull();
     expect(screen.queryByText('이 개념노트 익명 공개')).toBeNull();
     expect(screen.queryByTestId('unit-note-editor-props')).toBeNull();

@@ -316,7 +316,8 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
       await split.click();
       await expect(split).toHaveAttribute('aria-selected', 'true');
       await page.getByRole('button', { name: '저장' }).click();
-      await expect(page.getByText('판 2 저장됨')).toBeVisible();
+      // D-159: 학생에게 '판' 은 없다. 저장하면 그 노트 보기로 간다.
+      await expect(page).toHaveURL(/\/dashboard\/student\/unit-notes\/\d+\?pageId=\d+/);
       await expect
         .poll(() => observations.activityBodies.length)
         .toBe(widths.indexOf(width) + 1);

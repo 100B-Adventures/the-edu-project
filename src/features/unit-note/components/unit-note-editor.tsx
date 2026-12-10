@@ -300,14 +300,14 @@ export const UnitNoteEditor = ({
                   className="text-orange-8 min-h-11 w-fit py-3 text-xs font-bold underline"
                   href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId)}
                 >
-                  새 판 쓰기
+                  다시 쓰기
                 </Link>
               )}
               <Link
                 className="text-orange-8 min-h-11 w-fit py-3 text-xs font-bold underline"
                 href={`/learning/keyword-map?pageId=${pageId}&versionId=${versionId}`}
               >
-                새 판 개념 후보 확인
+                개념 후보 확인
               </Link>
               {publicNotePublishingEnabled && (
                 <Link

@@ -127,13 +127,13 @@ describe('S10 개념노트 원격 저장', () => {
       screen.getByRole('link', { name: '개념노트 확인' })
     ).toHaveAttribute('href', '/learning/keyword-map?pageId=91');
     expect(
-      screen.getByRole('link', { name: '새 판 쓰기' })
+      screen.getByRole('link', { name: '다시 쓰기' })
     ).toHaveAttribute(
       'href',
       '/dashboard/student/unit-notes/12/write?pageId=91'
     );
     expect(
-      screen.getByRole('link', { name: '새 판 개념 후보 확인' })
+      screen.getByRole('link', { name: '개념 후보 확인' })
     ).toHaveAttribute(
       'href',
       '/learning/keyword-map?pageId=91&versionId=930050'
@@ -201,12 +201,12 @@ describe('S10 개념노트 원격 저장', () => {
       await screen.findByRole('link', { name: '개념노트 확인' })
     ).toHaveAttribute('href', '/learning/keyword-map?pageId=93');
     expect(
-      screen.getByRole('link', { name: '새 판 개념 후보 확인' })
+      screen.getByRole('link', { name: '개념 후보 확인' })
     ).toHaveAttribute(
       'href',
       '/learning/keyword-map?pageId=93&versionId=930053'
     );
-    expect(screen.queryByRole('link', { name: '새 판 쓰기' })).toBeNull();
+    expect(screen.queryByRole('link', { name: '다시 쓰기' })).toBeNull();
     expect(
       screen.queryByRole('link', { name: '개념노트 익명 공개' })
     ).toBeNull();
@@ -215,7 +215,7 @@ describe('S10 개념노트 원격 저장', () => {
     );
   });
 
-  it('S10-4 bestNotes OFF: 새 판 쓰기는 유지하고 익명 공개만 숨긴다', async () => {
+  it('S10-4 bestNotes OFF: 다시 쓰기는 유지하고 익명 공개만 숨긴다', async () => {
     mocks.bestNotesEnabled = false;
     mocks.append.mockResolvedValue(libraryWithPage(94, 930054));
     const user = userEvent.setup();
@@ -230,7 +230,7 @@ describe('S10 개념노트 원격 저장', () => {
     await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
     await user.click(screen.getByTestId('unit-note-save-drawing'));
 
-    expect(await screen.findByRole('link', { name: '새 판 쓰기' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: '다시 쓰기' })).toHaveAttribute(
       'href',
       '/dashboard/student/unit-notes/12/write?pageId=94'
     );

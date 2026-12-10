@@ -135,7 +135,7 @@ describe('S10 실제 unit-note version caller', () => {
         id: 2,
         versionNo: 2,
         handwriting: JSON.stringify({
-          text: '판 2에 적은 설명',
+          text: '두 번째 저장에 적은 설명',
           strokes: [{ id: 'saved-stroke', points: [] }],
         }),
       },
@@ -147,7 +147,7 @@ describe('S10 실제 unit-note version caller', () => {
       />
     );
 
-    expect(await screen.findByDisplayValue('판 2에 적은 설명')).toBeVisible();
+    expect(await screen.findByDisplayValue('두 번째 저장에 적은 설명')).toBeVisible();
     expect(screen.getByTestId('initial-strokes')).toHaveTextContent(
       'saved-stroke'
     );
