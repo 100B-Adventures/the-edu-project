@@ -11,7 +11,7 @@ export const OdokLogo = ({
 }) => (
   <span
     className={cn(
-      'inline-flex items-baseline font-semibold tracking-tight',
+      'inline-flex items-baseline font-black tracking-[-0.05em]',
       size === 'side' ? 'text-odok-logo' : 'text-odok-logo-bar',
       className
     )}

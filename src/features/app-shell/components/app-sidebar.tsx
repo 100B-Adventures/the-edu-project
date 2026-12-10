@@ -59,7 +59,7 @@ export const AppSidebar = ({
           <OdokLogo size="side" />
         </Link>
         {subtitle && (
-          <small className="font-caption-heading text-gray-9 -mt-0.5 block">
+          <small className="text-gray-9 -mt-0.5 block text-[0.78125rem] font-semibold">
             {subtitle}
           </small>
         )}
@@ -73,7 +73,7 @@ export const AppSidebar = ({
             {index === firstMore && (
               <p
                 data-testid="sidebar-group-more"
-                className="font-caption-heading text-gray-8 flex h-10.5 items-center px-3"
+                className="text-gray-8 flex h-10.5 items-center px-3 text-xs font-bold"
               >
                 더 보기
               </p>
