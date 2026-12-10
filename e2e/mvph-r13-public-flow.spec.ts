@@ -12,6 +12,10 @@ for (const width of WIDTHS) {
     const context = await browser.newContext({
       viewport: { width, height: width < 800 ? 844 : 900 },
     });
+    // 첫 방문 전자책 안내 창(home-ebook-notice)은 7일 숨김 값을 미리 넣어 클릭을 가리지 않게 한다.
+    await context.addInitScript(() => {
+      window.localStorage.setItem('odok.home.ebook-notice.hide-until', String(Date.now() + 7 * 86_400_000));
+    });
     const page = await context.newPage();
     await page.goto('/', { waitUntil: 'networkidle' });
     const finder = page.getByRole('region', { name: '다른 학생 노트 찾기' });
