@@ -99,16 +99,30 @@ const rewardText = (result: BlankRetryResult) => {
 
 const ResultPanel = ({ result }: { result: BlankRetryResult }) => {
   const reward = rewardText(result);
+  // 시안 solve.html:885 도장: 링 '내 풀이노트 등록' · '내 풀이노트에 등록됐어요' · '잊을 때쯤 N회독에 다시 나와요' · 'N회독에서 보기'.
   return (
     <section
       aria-label="백지 결과"
-      className="border-orange-9 rounded-section p-card-pad flex flex-col gap-3 border-2 bg-white"
+      className="border-orange-9 rounded-section p-card-pad flex flex-col items-center gap-3 border-2 bg-white text-center"
       data-testid="blank-result"
     >
+      <span
+        data-testid="blank-stamp"
+        className="border-orange-9 text-orange-10 font-body2-heading flex size-24 items-center justify-center rounded-full border-4 text-center leading-tight"
+      >
+        내 풀이노트
+        <br />
+        등록
+      </span>
       <h2 className="font-headline2-heading text-text-main">
-        {result.countedAsReview ? `${result.reviewCount}회독` : '저장했어요'}
+        내 풀이노트에 등록됐어요
         {result.graduated && ' · 졸업'}
       </h2>
+      <p className="font-body2-normal text-text-sub1">
+        {result.countedAsReview
+          ? `백지에 다시 풀었어요 · 이 문제 ${result.reviewCount}회독`
+          : '잊을 때쯤 N회독에 다시 나와요'}
+      </p>
       {reward && (
         <p
           className="font-headline2-heading text-orange-10"
@@ -119,14 +133,15 @@ const ResultPanel = ({ result }: { result: BlankRetryResult }) => {
       )}
       {result.nextReviewAt && !result.graduated && (
         <p className="font-body2-normal text-text-sub1">
-          다음 회독 {result.nextReviewAt.slice(5, 10).replace('-', '/')}
+          잊을 때쯤 N회독에 다시 나와요 · 다음 회독{' '}
+          {result.nextReviewAt.slice(5, 10).replace('-', '/')}
         </p>
       )}
       <Button
         asChild
         size="large"
       >
-        <Link href={PRIVATE.DASHBOARD.STUDENT_REVIEW}>N회독으로</Link>
+        <Link href={PRIVATE.DASHBOARD.STUDENT_REVIEW}>N회독에서 보기</Link>
       </Button>
     </section>
   );
@@ -474,7 +489,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               data-testid="blank-submit"
               className="max-shell:w-full shrink-0"
             >
-              풀이노트로 남기기 +30 EXP
+              답지를 덮고 썼어요
+              <b className="font-caption-heading ml-2">풀이노트에 등록</b>
             </Button>
           </div>
         }
@@ -529,11 +545,27 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               aria-label="풀이 칸"
               className="gap-content-gap flex min-w-0 flex-col"
             >
-              <SolutionDrawingPad
-                onStrokesChange={setStrokes}
-                persistKey={`mvph-blank:${wrongAnswerId}`}
-                height={520}
-              />
+              <div className="relative">
+                <SolutionDrawingPad
+                  onStrokesChange={setStrokes}
+                  persistKey={`mvph-blank:${wrongAnswerId}`}
+                  height={520}
+                />
+                {strokes.length === 0 && (
+                  // 시안 solve.html:588 .blankhint: 아직 안 쓴 칸의 안내(손이 닿지 않는 글자).
+                  <p
+                    data-testid="blank-hint"
+                    className="text-gray-6 pointer-events-none absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center"
+                  >
+                    <b className="font-headline2-heading text-gray-5 block">
+                      해설을 닫고 처음부터
+                    </b>
+                    <span className="font-body2-heading">
+                      여기 쓴 풀이가 풀이노트가 돼요
+                    </span>
+                  </p>
+                )}
+              </div>
             </section>
           </div>
         </div>
