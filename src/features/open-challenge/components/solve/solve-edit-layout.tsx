@@ -41,7 +41,9 @@ import {
 } from 'lucide-react';
 
 import { solveSourceChip } from '../../model/solve-source';
+import { readSplit, writeSplit, SPLIT_GRID_CLASS, type SplitStep } from '../../model/solve-split';
 import { type ZoomPane, paneHidden } from '../../model/solve-zoom';
+import { SolveSplitter } from './solve-splitter';
 import { SolutionPanel } from './solution-panel';
 import { SolveMainNav } from './solve-main-nav';
 import {
@@ -374,6 +376,10 @@ export const SolveEditLayout = ({
   // FDD SV2: 어디서 왔는지(?from=program&day=N 등)를 머리 칩으로 보인다.
   // FDD SV6: 칸 하나를 크게 본다(누르면 전체, Esc 로 원래 배치). SV3: 해설을 연 적이 있으면 배지.
   const [zoom, setZoom] = useState<ZoomPane>(null);
+  // FDD SV5: 분할선으로 바꾼 비율(없으면 보기 모드 비율). 새로 고침 뒤에도 남는다.
+  const [split, setSplit] = useState<SplitStep | null>(null);
+  useEffect(() => setSplit(readSplit()), []);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [solutionOpened, setSolutionOpened] = useState(false);
   useEffect(() => {
     if (zoom === null) return;
@@ -750,10 +756,11 @@ export const SolveEditLayout = ({
             >
               {paper && photoList}
               <div
+                ref={bodyRef}
                 data-testid="solve-edit-body"
                 data-lay={orientation}
                 className={cn(
-                  'gap-content-gap relative grid min-w-0 grid-cols-1',
+                  'group/split gap-content-gap relative grid min-w-0 grid-cols-1',
                   // 시험지형(시안 solve.html:96~98 .paper): 흰 종이 한 장, 가운데 세로선, 필기는 종이 전체 위에 덮인다
                   paper &&
                     'max-w-page-max shell:grid-cols-2 mx-auto min-h-240 gap-0 bg-white shadow-lg',
@@ -761,9 +768,20 @@ export const SolveEditLayout = ({
                   'shell:data-[lay=row]:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
                   'shell:data-[lay=row]:group-data-[view=split]/shell:grid-cols-2',
                   'shell:data-[lay=row]:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]',
+                  split !== null && !paper && SPLIT_GRID_CLASS[split],
                   zoom !== null && 'shell:data-[lay=row]:grid-cols-1'
                 )}
               >
+                {!paper && zoom === null && (
+                  <SolveSplitter
+                    containerRef={bodyRef}
+                    step={split ?? 50}
+                    onChange={(next) => {
+                      setSplit(next);
+                      writeSplit(next);
+                    }}
+                  />
+                )}
                 <section
                   aria-label="문제"
                   data-testid="solve-problem"

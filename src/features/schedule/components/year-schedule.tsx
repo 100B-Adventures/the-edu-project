@@ -15,6 +15,8 @@ import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib';
 
+import { YEAR_EVENT_KINDS, nearestDeadlines } from '../model/year-events';
+
 export const YearSchedule = () => {
   const today = new Date();
   const year = today.getFullYear();
@@ -34,6 +36,7 @@ export const YearSchedule = () => {
   });
   const months = Array.from({ length: 12 }, (_, index) => index + 1);
   const allEvents = query.data ?? [];
+  const deadlines = nearestDeadlines(allEvents, todayDate);
   const selected = allEvents.find((event) => event.id === selectedId) ?? null;
 
   const startEditing = (event: YearEvent) => {
@@ -87,6 +90,27 @@ export const YearSchedule = () => {
             placeholder="예: 2학기 기말고사"
             aria-label="일정 제목"
           />
+          <select
+            aria-label="일정 종류"
+            data-testid="year-event-kind"
+            value={draft.kind}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                kind: event.target.value as YearEventInput['kind'],
+              })
+            }
+            className="border-line-line1 rounded-card min-h-touch-min border bg-white px-3"
+          >
+            {YEAR_EVENT_KINDS.map((kind) => (
+              <option
+                key={kind.value}
+                value={kind.value}
+              >
+                {kind.label}
+              </option>
+            ))}
+          </select>
           <Input
             type="date"
             value={draft.startsOn}
@@ -178,6 +202,23 @@ export const YearSchedule = () => {
             })}
           </ol>
         </div>
+        {deadlines.length > 0 && (
+          <ol
+            aria-label="가까운 마감"
+            data-testid="year-deadlines"
+            className="border-line-line1 rounded-card p-card-pad gap-inline-gap flex flex-col border bg-white"
+          >
+            {deadlines.map((item) => (
+              <li
+                key={item.id}
+                className="font-body2-heading flex items-center justify-between"
+              >
+                <span className="text-gray-12">{item.title}</span>
+                <span className="text-orange-10">{item.dday}</span>
+              </li>
+            ))}
+          </ol>
+        )}
         {allEvents.length === 0 && (
           <p className="font-body2-normal text-gray-8">
             등록한 일정이 없어요. 위 버튼으로 시험·모의고사를 넣어 보세요.
