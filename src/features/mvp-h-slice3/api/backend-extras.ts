@@ -323,6 +323,25 @@ export const backendExtras = {
       return status === 409 ? 'CONFLICT' : 'FAILED';
     }
   },
+  /** 선생님이 대기 신청을 처리한다(AC-88g). existingStudent = '지금 수업하는 학생인가요' 의 예/아니오. */
+  answerLessonRequest: async (
+    id: number,
+    accept: boolean,
+    existingStudent: boolean,
+    reason?: string
+  ): Promise<'OK' | 'CONFLICT' | 'FAILED'> => {
+    try {
+      await api.private.patch(
+        `/teacher/lesson-requests/${id}/${accept ? 'accept' : 'decline'}`,
+        accept ? { existingStudent } : { existingStudent, reason }
+      );
+      return 'OK';
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response
+        ?.status;
+      return status === 409 ? 'CONFLICT' : 'FAILED';
+    }
+  },
   mentorTeacherId: async (): Promise<number | null> => {
     const configured = Number(process.env.NEXT_PUBLIC_MENTOR_TEACHER_ID);
     if (Number.isInteger(configured) && configured > 0) return configured;

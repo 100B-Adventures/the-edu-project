@@ -11,7 +11,9 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
     renderWithProviders(<TeacherRequestsPage />);
     expect(screen.getByTestId('teacher-requests-copy')).toBeTruthy();
     expect(screen.getByTestId('teacher-requests-count').textContent).toBe('0');
-    expect(screen.getByTestId('teacher-requests-summary').textContent).toContain('1:1 신청 처리');
+    expect(
+      screen.getByTestId('teacher-requests-summary').textContent
+    ).toContain('1:1 신청 처리');
     expect(screen.getByTestId('teacher-requests-shortcuts')).toBeTruthy();
     expect(screen.getByText('새 1:1 신청이 없어요')).toBeTruthy();
     expect(screen.getByRole('link', { name: /학생 현황/ })).toBeTruthy();

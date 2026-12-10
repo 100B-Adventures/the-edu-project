@@ -18,13 +18,125 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 import { ChevronRight, Home, Inbox, Users } from 'lucide-react';
 
+/** 신청 한 건. 시안 t-requests.html 97~135: '지금 수업하는 학생인가요' 를 골라야 승인·거절이 저장된다(AC-88g). */
+const RequestRow = ({
+  request,
+  onDone,
+}: {
+  request: LessonRequestRow;
+  onDone: (id: number) => void;
+}) => {
+  const [existing, setExisting] = useState<boolean | null>(null);
+  const [needChoice, setNeedChoice] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const answer = async (accept: boolean) => {
+    if (existing === null) {
+      setNeedChoice(true);
+      return;
+    }
+    setBusy(true);
+    setFailed(false);
+    const result = await backendExtras.answerLessonRequest(
+      request.id,
+      accept,
+      existing
+    );
+    setBusy(false);
+    if (result === 'FAILED') {
+      setFailed(true);
+      return;
+    }
+    showBottomToast(accept ? '수락했어요' : '거절했어요');
+    onDone(request.id);
+  };
+  return (
+    <li className="px-card-pad gap-inline-gap flex flex-col py-3">
+      <b className="font-body2-heading text-text-main">
+        {request.studentName || '학생'}
+        {request.preferredTime ? (
+          <small className="font-caption-normal text-gray-9 ml-2">
+            {request.preferredTime}
+          </small>
+        ) : null}
+      </b>
+      <p className="font-caption-heading text-gray-9">{request.message}</p>
+      <fieldset
+        data-testid="request-existing"
+        className={
+          needChoice
+            ? 'border-system-warning rounded-card gap-content-gap flex flex-wrap items-center border p-2'
+            : 'gap-content-gap flex flex-wrap items-center'
+        }
+      >
+        <legend className="font-caption-heading text-gray-10">
+          지금 수업하는 학생인가요
+        </legend>
+        {[
+          { label: '예', value: true },
+          { label: '아니오', value: false },
+        ].map((option) => (
+          <label
+            key={option.label}
+            className="min-h-touch-min font-body2-heading flex items-center gap-2"
+          >
+            <input
+              type="radio"
+              name={`existing-${request.id}`}
+              checked={existing === option.value}
+              onChange={() => {
+                setExisting(option.value);
+                setNeedChoice(false);
+              }}
+            />
+            {option.label}
+          </label>
+        ))}
+      </fieldset>
+      {needChoice && (
+        <p
+          role="alert"
+          className="font-caption-heading text-system-warning"
+        >
+          지금 수업하는 학생인지 먼저 골라 주세요
+        </p>
+      )}
+      {failed && (
+        <p
+          role="alert"
+          className="font-caption-heading text-system-warning"
+        >
+          저장하지 못했어요. 다시 눌러 주세요
+        </p>
+      )}
+      <div className="gap-content-gap flex">
+        <Button
+          type="button"
+          isLoading={busy}
+          onClick={() => void answer(true)}
+        >
+          수락
+        </Button>
+        <Button
+          type="button"
+          variant="outlined"
+          disabled={busy}
+          onClick={() => void answer(false)}
+        >
+          거절
+        </Button>
+      </div>
+    </li>
+  );
+};
+
 const LINK_ROW =
   'min-h-touch-min gap-inline-gap flex items-center px-card-pad py-3';
 
 /**
  * 선생님 홈(시안 3.1.9 t-requests, clean-frames t-requests-teacher-empty-390/1280).
  * 위에서 아래로: 제목 → 이번 주 한 줄 → 1:1 신청 카드(빈 상태: 아이콘·제목·초대 코드 안내·초대 링크 복사) → 학생 현황·교무실 두 줄.
- * 1:1 신청서를 받는 서버 API 가 아직 없어 신청은 0건이고 가짜 카드는 만들지 않는다.
+ * 신청 카드는 서버 목록(GET /teacher/lesson-requests)에서만 온다. 0건이면 초대 링크 복사 안내(AC-88g).
  * 이번 주 한 줄의 공개선언 확인·쓴 시간은 집계 API 가 없어 "–" 로 둔다.
  */
 export const TeacherRequestsPage = () => {
@@ -99,59 +211,52 @@ export const TeacherRequestsPage = () => {
             className="divide-line-line1 divide-y"
           >
             {requests.map((request) => (
-              <li
+              <RequestRow
                 key={request.id}
-                className="px-card-pad flex flex-col gap-1 py-3"
-              >
-                <b className="font-body2-heading text-text-main">
-                  {request.studentName || '학생'}
-                  {request.preferredTime ? (
-                    <small className="font-caption-normal text-gray-9 ml-2">
-                      {request.preferredTime}
-                    </small>
-                  ) : null}
-                </b>
-                <p className="font-caption-heading text-gray-9">
-                  {request.message}
-                </p>
-              </li>
+                request={request}
+                onDone={(id) =>
+                  setRequests((rows) => rows.filter((row) => row.id !== id))
+                }
+              />
             ))}
           </ul>
         )}
-        <div className="gap-content-gap px-card-pad flex flex-col items-center py-10 text-center">
-          <Inbox
-            aria-hidden
-            className="text-text-main size-8"
-          />
-          <b className="font-body1-heading text-text-main">
-            새 1:1 신청이 없어요
-          </b>
-          <p className="font-caption-heading text-gray-9">
-            {token
-              ? `수업하는 학생에게 초대 링크나 코드 ${token} 를 보내면 신청 없이 바로 들어와요`
-              : '수업하는 학생에게 초대 링크나 코드를 보내면 신청 없이 바로 들어와요'}
-          </p>
-          {token ? (
-            <Button
-              type="button"
-              variant="outlined"
-              data-testid="teacher-requests-copy"
-              onClick={() => void copyLink()}
-            >
-              초대 링크 복사
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="outlined"
-              data-testid="teacher-requests-copy"
-              disabled={!room || toggle.isPending}
-              onClick={() => toggle.mutate(true)}
-            >
-              초대 링크 만들기
-            </Button>
-          )}
-        </div>
+        {requests.length === 0 && (
+          <div className="gap-content-gap px-card-pad flex flex-col items-center py-10 text-center">
+            <Inbox
+              aria-hidden
+              className="text-text-main size-8"
+            />
+            <b className="font-body1-heading text-text-main">
+              새 1:1 신청이 없어요
+            </b>
+            <p className="font-caption-heading text-gray-9">
+              {token
+                ? `수업하는 학생에게 초대 링크나 코드 ${token} 를 보내면 신청 없이 바로 들어와요`
+                : '수업하는 학생에게 초대 링크나 코드를 보내면 신청 없이 바로 들어와요'}
+            </p>
+            {token ? (
+              <Button
+                type="button"
+                variant="outlined"
+                data-testid="teacher-requests-copy"
+                onClick={() => void copyLink()}
+              >
+                초대 링크 복사
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outlined"
+                data-testid="teacher-requests-copy"
+                disabled={!room || toggle.isPending}
+                onClick={() => toggle.mutate(true)}
+              >
+                초대 링크 만들기
+              </Button>
+            )}
+          </div>
+        )}
       </section>
       <nav
         aria-label="바로가기"
