@@ -18,7 +18,7 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
     expect(screen.getByRole('link', { name: '프로필 정보 수정' })).toBeTruthy();
   });
 
-  it('T-TP-3 선생님 사이드바에 내 프로필과 1:1 신청 줄이 있고 거절해야 할 경로는 눌리지 않는다', () => {
+  it('T-TP-3 선생님 사이드바에 내 프로필과 선생님 홈(1:1 신청) 줄이 있고 거절해야 할 경로는 눌리지 않는다', () => {
     const nav = buildShellNav({
       role: 'ROLE_TEACHER',
       roomId: 760,

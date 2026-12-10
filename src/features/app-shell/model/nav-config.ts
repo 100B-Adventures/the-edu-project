@@ -179,20 +179,21 @@ export const buildShellNav = ({
       /^\/dashboard\/teacher\/profile\/?$/,
       '프로필'
     );
+    // 시안 3.1.9 _shell.js NAV.teacher.items 첫 칸: ['t-requests','home','선생님 홈'] (FL-33).
     const requests = item(
       'requests',
-      '1:1 신청',
+      '선생님 홈',
       '/dashboard/teacher/requests',
-      'lesson',
+      'home',
       /^\/dashboard\/teacher\/requests\/?$/,
       '신청'
     );
-    const core = [profile, students, office, lesson, requests, best].filter(
+    const core = [requests, profile, students, office, lesson, best].filter(
       (value): value is NavItem => value !== null
     );
     // 시안 3.1.9 _shell.js NAV.teacher.tabs 5칸(D-155, R12 F05): 홈(1:1 신청)·학생·교무실·수업노트·프로필.
     // 베스트·마이는 사이드바(footer 포함)에서만 간다. 7칸이면 390 폭에서 글자가 붙는다.
-    const homeTab: NavItem = { ...requests, icon: 'home', tabLabel: '홈' };
+    const homeTab: NavItem = { ...requests, tabLabel: '홈' };
     const tabs = [homeTab, students, office, lesson, profile].filter(
       (value): value is NavItem => value !== null
     );
@@ -247,13 +248,15 @@ export const buildShellNav = ({
 
   // 하단 탭: FREE 는 방 탭이 없고(58일 탭은 조각 3 전까지 그리지 않음), ONE 은 스터디룸, PAID 는 교무실.
   const roomTab = track === 'PAID' ? roomItem('교무실', roomId ?? 0) : room;
+  // 시안 _shell.js: FREE 탭은 내 학습·노트·N회독·성과·58일(레벨) 순, PAID 는 내 학습·58일·교무실·노트·N회독.
   const tabs = [
     STUDENT_HOME,
-    track === 'PAID' ? programItem : levelItem,
+    track === 'PAID' ? programItem : null,
     track === 'FREE' || !roomId ? null : roomTab,
     NOTES,
     review,
     GROWTH,
+    track === 'FREE' ? levelItem : null,
   ]
     .filter((value): value is NavItem => value !== null)
     .slice(0, 5);
