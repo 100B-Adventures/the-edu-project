@@ -167,6 +167,11 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     );
     expect(screen.getByText('영상은 준비 중이에요.')).toBeVisible();
     expect(screen.getByText('제출 전에는 영상이 잠겨 있어요.')).toBeVisible();
+    // T-ELM-PD5 3.1.9 p58-day.html:152 emptyGo: 58일 진행으로 가는 버튼
+    expect(screen.getByTestId('p58-video-locked-back')).toHaveAttribute(
+      'href',
+      '/dashboard/student/program'
+    );
     expect(
       screen.getByRole('button', { name: '영상 이어 보기' })
     ).toBeDisabled();

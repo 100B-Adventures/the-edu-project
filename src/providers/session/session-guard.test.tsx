@@ -107,3 +107,19 @@ describe('세션 보호막 장애 문구(D9-04)', () => {
     expect(screen.getByText('본문')).toBeInTheDocument();
   });
 });
+
+describe('비회원 막힘 뒤 원래 화면(FDD §20.4.8 SH7)', () => {
+  test('T-ELM-SH7 현재 경로를 redirect 로 싣고, token 이 있으면 기존 방식 그대로', async () => {
+    const { buildGuardLoginUrl } = await import('./session-guard');
+    expect(
+      buildGuardLoginUrl('/login', '/dashboard/student/review', '?tab=a')
+    ).toBe('/login?redirect=%2Fdashboard%2Fstudent%2Freview%3Ftab%3Da');
+    expect(buildGuardLoginUrl('/login', '/invite', '?token=abc')).toBe(
+      '/login?token=abc'
+    );
+  });
+  test('T-ELM-SH7 거절: 외부·이상한 경로는 싣지 않는다', async () => {
+    const { buildGuardLoginUrl } = await import('./session-guard');
+    expect(buildGuardLoginUrl('/login', '//evil.com', '')).toBe('/login');
+  });
+});

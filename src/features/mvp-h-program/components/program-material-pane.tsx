@@ -253,6 +253,20 @@ export const ProgramMaterialPane = ({
               제출 전에는 영상이 잠겨 있어요.
             </p>
           )}
+          {!videoUnlocked && (
+            <Button
+              asChild
+              variant="outlined"
+              size="cta"
+            >
+              <Link
+                href="/dashboard/student/program"
+                data-testid="p58-video-locked-back"
+              >
+                58일 진행
+              </Link>
+            </Button>
+          )}
           <ProgramLearningActions
             dayNo={dayNo}
             videoUnlocked={videoUnlocked}

@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
+import { sanitizeRedirect } from '@/features/auth/lib/redirect';
 import { useSession } from '@/providers/session/session-context';
 import { FullScreenLoader } from '@/shared/components/loading';
 import { Button } from '@/shared/components/ui/button';
@@ -40,6 +41,25 @@ const SessionGuardFallback = () => {
   );
 };
 
+/**
+ * FDD SH7(시안 3.1.9 _shell.js:95 비회원 막힘 '로그인하면 이어서 볼 수 있어요'): 로그인 뒤 원래 화면으로 돌아오도록
+ * 현재 경로를 redirect 로 싣는다. token 은 기존대로 유지하고, 안전한 내부 경로만 싣는다.
+ */
+export const buildGuardLoginUrl = (
+  loginPath: string,
+  pathname: string,
+  search: string
+): string => {
+  const params = new URLSearchParams(search);
+  const token = params.get('token');
+  const back = sanitizeRedirect(`${pathname}${search}`);
+  const query = new URLSearchParams();
+  if (token) query.set('token', token);
+  if (back && back !== loginPath && !token) query.set('redirect', back);
+  const text = query.toString();
+  return text ? `${loginPath}?${text}` : loginPath;
+};
+
 export const SessionGuard = ({
   children,
   redirectTo = PUBLIC.CORE.LOGIN,
@@ -51,12 +71,12 @@ export const SessionGuard = ({
   const resolvedFallback =
     fallback ?? (status === 'loading' ? <SessionGuardFallback /> : null);
 
-  const buildLoginUrl = () => {
-    const token = new URLSearchParams(window.location.search).get('token');
-    return token
-      ? `${redirectTo}?token=${encodeURIComponent(token)}`
-      : redirectTo;
-  };
+  const buildLoginUrl = () =>
+    buildGuardLoginUrl(
+      redirectTo,
+      window.location.pathname,
+      window.location.search
+    );
 
   useEffect(() => {
     // 쿠키가 있었는데 세션이 비어 온 경우는 바로 보내지 않고 문구를 먼저 보인다.
