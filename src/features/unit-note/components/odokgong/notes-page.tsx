@@ -120,6 +120,9 @@ export const NotesPage = () => {
             aria-label="개념노트 쓰기"
             title="개념노트 쓰기"
             className="shrink-0 rounded-full"
+            // 노트 목록을 받기 전에는 어느 단원에 쓸지 몰라 단원 고르기로 갈 뿐이다. 받은 뒤 링크로 바뀌는 사이 눌리지 않게 막아 첫 누름이 헛돌지 않게 한다(QA N-4).
+            disabled={libraryQuery.isPending}
+            aria-busy={libraryQuery.isPending}
             onClick={() => setPickerOpen(true)}
             data-testid="notes-head-write"
           >
