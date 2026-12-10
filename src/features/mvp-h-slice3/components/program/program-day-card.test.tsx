@@ -44,7 +44,7 @@ const program = {
 } as unknown as Program;
 
 describe('대조표 #22 날 카드 할 일 줄이 가는 곳', () => {
-  it('T-GAP-22c 문제 줄은 풀이 화면으로, 영상·기록 줄은 그날 화면으로 간다', () => {
+  it('T-ELM-PP2 T-GAP-22c 문제 줄은 풀이 화면으로, 영상·기록 줄은 그날 화면으로 간다', () => {
     render(
       <ProgramDayCard
         day={day}
@@ -64,7 +64,7 @@ describe('대조표 #22 날 카드 할 일 줄이 가는 곳', () => {
     );
     expect(screen.getByTestId('p58-assignment-note')).toHaveAttribute(
       'href',
-      '/dashboard/student/program/days/22'
+      '/dashboard/student/unit-notes'
     );
   });
 });

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
+import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { BookOpen, Check, ChevronRight, Play } from 'lucide-react';
 
@@ -44,9 +45,16 @@ export const ProgramDayCard = ({
   const reachable = state === 'done' || state === 'fill' || state === 'today';
   const hasLesson = day.assignments.some((item) => item.type === 'LESSON');
   const dayHref = `/dashboard/student/program/days/${day.dayNo}`;
-  /** 시안 p58-path: 할 일 줄마다 가는 곳이 다르다. 문제는 풀이 화면, 영상·기록은 그날 화면. */
+  /**
+   * 시안 p58-path.html:216 go=['note.write','day.solve','review']: 할 일 줄마다 가는 곳이 다르다(FDD PP2).
+   * 노트 줄은 개념노트 쓰기(대단원 고른 뒤 쓰기 = 내 노트), 문제는 풀이 화면, 영상은 그날 화면.
+   */
   const itemHref = (type: ProgramDay['assignments'][number]['type']) =>
-    type === 'CHALLENGE' ? (solveHrefOf(day) ?? dayHref) : dayHref;
+    type === 'CHALLENGE'
+      ? (solveHrefOf(day) ?? dayHref)
+      : type === 'NOTE'
+        ? PRIVATE.DASHBOARD.UNIT_NOTES
+        : dayHref;
   const doneCount = day.assignments.filter(
     (item) => item.status === 'DONE'
   ).length;
