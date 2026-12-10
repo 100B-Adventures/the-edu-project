@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 
+import { TeacherInviteRow } from '@/features/dashboard/components/teacher/teacher-my-page';
+import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import { PageLayout } from '@/layout';
 import { EmptyState } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
@@ -11,7 +13,9 @@ import { PRIVATE } from '@/shared/constants';
  * 1:1 신청 승인(3.1.9 t-requests). 학생이 낸 1:1 수업 신청서를 받는 서버 API 가 아직 없다.
  * 가짜 신청 카드를 만들지 않고, 시안 배치(제목 → 안내 → 목록 자리)대로 0건 상태를 보여 준다.
  */
-export const TeacherRequestsPage = () => (
+export const TeacherRequestsPage = () => {
+  const rooms = useTeacherDashboardStudyRoomListQuery();
+  return (
   <PageLayout className="gap-block-gap flex flex-col">
     <PageTitle>1:1 신청 승인</PageTitle>
     <p className="font-body2-normal text-text-sub1">
@@ -35,5 +39,13 @@ export const TeacherRequestsPage = () => (
         }
       />
     </section>
+    {/* FL-35(R15): 시안 선생님 홈 빈 상태의 '초대 링크 복사'. 초대 API 는 이미 있어 기존 행을 그대로 쓴다. */}
+    <ul
+      aria-label="학생 초대"
+      data-testid="teacher-requests-invite"
+    >
+      <TeacherInviteRow roomList={rooms.data ?? []} />
+    </ul>
   </PageLayout>
-);
+  );
+};

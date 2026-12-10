@@ -21,6 +21,39 @@ type Pick = {
   onSelect?: (teachingNoteId: number | null) => void;
 };
 
+/** 시안 note-view .sx: 왼쪽 썸네일 칸(길이·쪽수 배지) + 오른쪽 2줄 제목과 부제. 썸네일 이미지는 자료 데이터에 없어 어두운 칸으로 둔다. */
+const MaterialThumb = ({ badge }: { badge?: string | null }) => (
+  <span
+    data-testid="note-material-thumb"
+    className="bg-gray-12 rounded-button relative block h-15 w-24 shrink-0 overflow-hidden"
+  >
+    {badge && (
+      <em className="font-caption-heading absolute right-1 bottom-1 rounded bg-black/70 px-1 text-white not-italic">
+        {badge}
+      </em>
+    )}
+  </span>
+);
+
+const MaterialText = ({
+  title,
+  sub,
+}: {
+  title: string;
+  sub?: string | null;
+}) => (
+  <span className="min-w-0">
+    <b className="font-body2-heading text-text-main text-two-lines block leading-snug">
+      {title}
+    </b>
+    {sub && (
+      <small className="font-caption-heading text-gray-9 text-two-lines block">
+        {sub}
+      </small>
+    )}
+  </span>
+);
+
 const StudentMaterials = ({
   detail,
   pageId,
@@ -101,23 +134,26 @@ const MaterialBody = ({
             key={`ref-${reference.id}`}
             className="font-body2-normal text-gray-10"
           >
-            <span className="text-text-main font-bold">
-              {reference.title} · {reference.anchor}
+            <span className="p-1.5 grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2.5">
+              <MaterialThumb badge={reference.anchor} />
+              <MaterialText
+                title={`${reference.title} · ${reference.anchor}`}
+              />
             </span>
           </li>
         ))}
         {detail.teachingLayers.map((layer) => {
           const picked = onSelect && selectedId === layer.teachingNoteId;
           const body = (
-            <>
-              <span className="text-text-main font-bold">{layer.title}</span>
-              {layer.taughtAt && (
-                <span className="text-gray-8 ml-1">
-                  {monthDayLabel(layer.taughtAt)}
-                </span>
-              )}
-              <p className="text-two-lines text-gray-9">{layer.summary}</p>
-            </>
+            <span className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2.5">
+              <MaterialThumb
+                badge={layer.taughtAt ? monthDayLabel(layer.taughtAt) : null}
+              />
+              <MaterialText
+                title={layer.title}
+                sub={layer.summary}
+              />
+            </span>
           );
           return (
             <li

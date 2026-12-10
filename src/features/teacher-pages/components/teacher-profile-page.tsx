@@ -31,7 +31,7 @@ export const TeacherProfilePage = () => {
               href={publicHref}
               className="bg-orange-9 rounded-pill font-label-heading min-h-touch-min inline-flex items-center px-4 text-white"
             >
-              학생에게 보이는 화면 보기
+              학생 화면 미리보기
             </Link>
           )}
           <Link

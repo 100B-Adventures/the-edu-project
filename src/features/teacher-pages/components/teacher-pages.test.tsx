@@ -1,4 +1,5 @@
 import { buildShellNav } from '@/features/app-shell/model/nav-config';
+import { renderWithProviders } from '@/tests/utils';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -7,7 +8,8 @@ import { TeacherRequestsPage } from './teacher-requests-page';
 
 describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
   it('T-TP-1 1:1 신청 화면은 API 가 없어 가짜 카드 없이 0건 문구를 보인다', () => {
-    render(<TeacherRequestsPage />);
+    renderWithProviders(<TeacherRequestsPage />);
+    expect(screen.getByTestId('teacher-requests-invite')).toBeTruthy();
     expect(screen.getByText('아직 받은 신청이 없어요')).toBeTruthy();
     expect(screen.getByRole('link', { name: '학생 현황으로' })).toBeTruthy();
   });

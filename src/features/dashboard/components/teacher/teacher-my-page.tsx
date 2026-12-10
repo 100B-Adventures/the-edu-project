@@ -79,7 +79,7 @@ const LinkRow = ({
 );
 
 /** 초대 링크 행 + 펼침. 코드 복사·링크 보내기·수업 고르기는 예전 카드 그대로(testid 유지). */
-const TeacherInviteRow = ({ roomList }: { roomList: RoomList }) => {
+export const TeacherInviteRow = ({ roomList }: { roomList: RoomList }) => {
   const [open, setOpen] = useState(true);
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
   const activeRoomId = selectedRoomId ?? roomList[0]?.id ?? null;
