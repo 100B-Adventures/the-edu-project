@@ -1,8 +1,14 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+
 import Link from 'next/link';
 
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
+import {
+  type LessonRequestRow,
+  backendExtras,
+} from '@/features/mvp-h-slice3/api/backend-extras';
 import { useInvitationQuery } from '@/features/study-rooms/hooks/use-invitation-query';
 import { useToggleInvitation } from '@/features/study-rooms/hooks/use-toggle-invitation';
 import { PageLayout } from '@/layout';
@@ -28,6 +34,16 @@ export const TeacherRequestsPage = () => {
     enabled: room !== undefined,
   });
   const toggle = useToggleInvitation(room?.id ?? 0);
+  const [requests, setRequests] = useState<LessonRequestRow[]>([]);
+  useEffect(() => {
+    let active = true;
+    void backendExtras.teacherLessonRequests().then((rows) => {
+      if (active) setRequests(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const token = invitation.data?.enabled ? invitation.data.token : null;
   const inviteLink = token
     ? `${typeof window !== 'undefined' ? window.location.origin : ''}/invite?token=${token}`
@@ -67,16 +83,41 @@ export const TeacherRequestsPage = () => {
             1:1 신청
             <span
               data-testid="teacher-requests-count"
-              aria-label="대기 0건"
+              aria-label={`대기 ${requests.length}건`}
               className="bg-orange-10 font-caption-heading inline-flex size-7 items-center justify-center rounded-full text-white"
             >
-              0
+              {requests.length}
             </span>
           </h2>
           <span className="font-caption-heading text-gray-9">
             초대 코드 신청이 맨 위
           </span>
         </header>
+        {requests.length > 0 && (
+          <ul
+            data-testid="teacher-requests-rows"
+            className="divide-line-line1 divide-y"
+          >
+            {requests.map((request) => (
+              <li
+                key={request.id}
+                className="px-card-pad flex flex-col gap-1 py-3"
+              >
+                <b className="font-body2-heading text-text-main">
+                  {request.studentName || '학생'}
+                  {request.preferredTime ? (
+                    <small className="font-caption-normal text-gray-9 ml-2">
+                      {request.preferredTime}
+                    </small>
+                  ) : null}
+                </b>
+                <p className="font-caption-heading text-gray-9">
+                  {request.message}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="gap-content-gap px-card-pad flex flex-col items-center py-10 text-center">
           <Inbox
             aria-hidden

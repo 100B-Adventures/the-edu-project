@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
-import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import { useResumeQuery } from '@/features/app-shell/hooks/use-shell-queries';
+import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
+import { EbookNoticeDialog } from '@/features/home/components/odokgong-home/ebook-notice-dialog';
 import { HomeAdSlot } from '@/features/home/components/odokgong-home/home-ad-slot';
 import { HomeBestNotes } from '@/features/home/components/odokgong-home/home-best-notes';
-import { EbookNoticeDialog } from '@/features/home/components/odokgong-home/ebook-notice-dialog';
 import { HomeColumnList } from '@/features/home/components/odokgong-home/home-column-list';
 import { HomeNoteFan } from '@/features/home/components/odokgong-home/home-note-fan';
 import { PublicEntryCards } from '@/features/home/components/odokgong-home/public-entry-cards';
@@ -25,6 +25,10 @@ import {
   STUDY_FLOW_HEADING,
   TEACHER_VIDEOS,
 } from '@/features/home/content/odokgong-home';
+import {
+  type HomeReview,
+  backendExtras,
+} from '@/features/mvp-h-slice3/api/backend-extras';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import type { FeedItem } from '@/features/mvp-h-slice3/model/types';
 import { useSession } from '@/providers/session/session-context';
@@ -83,21 +87,53 @@ const StudentEntryCards = () => {
 };
 
 /** 시안 3.1.9 home.html #b7 후기 칸. 서버에 동의 후기 값이 없어 예시를 지어내지 않고 빈 상태만 둔다. */
-const HomeReviews = () => (
-  <section
-    aria-label="후기"
-    data-testid="home-reviews"
-    className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
-  >
-    <h2 className="font-body2-heading text-text-main">후기</h2>
-    <p className="font-caption-heading text-gray-9">
-      오독공 프로그램 · 1:1 수업
-    </p>
-    <p className="font-body2-normal text-gray-9">
-      아직 후기가 없어요. 실제 후기가 모이면 이 자리에 들어와요.
-    </p>
-  </section>
-);
+const HomeReviews = () => {
+  const [reviews, setReviews] = useState<HomeReview[]>([]);
+  useEffect(() => {
+    let active = true;
+    void backendExtras.homeReviews(2).then((rows) => {
+      if (active) setReviews(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return (
+    <section
+      aria-label="후기"
+      data-testid="home-reviews"
+      className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+    >
+      <h2 className="font-body2-heading text-text-main">후기</h2>
+      <p className="font-caption-heading text-gray-9">
+        오독공 프로그램 · 1:1 수업
+      </p>
+      {reviews.length === 0 ? (
+        <p className="font-body2-normal text-gray-9">
+          아직 후기가 없어요. 실제 후기가 모이면 이 자리에 들어와요.
+        </p>
+      ) : (
+        <ul className="gap-content-gap flex flex-col">
+          {reviews.map((review) => (
+            <li
+              key={review.id}
+              data-testid="home-review-item"
+              className="font-body2-normal text-text-main"
+            >
+              <q className="[quotes:none]">{review.body}</q>
+              <small className="font-caption-normal text-gray-9 ml-2">
+                {[review.authorLabel, review.gradeLabel]
+                  .filter(Boolean)
+                  .join(' · ')}
+                {review.example ? ' · 예시' : ''}
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
 
 const CommunityHighlights = () => {
   const [declarations, setDeclarations] = useState<FeedItem[]>([]);
