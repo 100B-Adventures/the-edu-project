@@ -78,7 +78,9 @@ export const ProgramWeekRow = ({
         data-area="lab"
         className="min-w-0 self-end"
       >
-        <p className="font-headline2-heading text-text-main">{week}주차</p>
+        <p className="font-title-heading text-odok-unit-title text-text-main">
+          {week}주차
+        </p>
         {weekTitleOf(days) && (
           <p className="font-body2-heading text-gray-9">{weekTitleOf(days)}</p>
         )}

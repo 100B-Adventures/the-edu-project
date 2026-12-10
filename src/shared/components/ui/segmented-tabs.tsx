@@ -35,7 +35,7 @@ const tabClass = (
   variant === 'segment'
     ? cn(
         BASE,
-        'rounded-pill px-5',
+        'rounded-row px-5',
         active ? 'bg-gray-12 text-white' : 'text-gray-9 hover:bg-gray-3'
       )
     : variant === 'pill'
@@ -66,7 +66,7 @@ export const SegmentedTabs = ({
     aria-label={ariaLabel}
     className={cn(
       'gap-inline-gap flex overflow-x-auto',
-      variant === 'segment' && 'rounded-pill bg-gray-2 p-1',
+      variant === 'segment' && 'rounded-row bg-gray-2 p-1',
       className
     )}
   >

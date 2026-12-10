@@ -69,7 +69,7 @@ export const ProgramTaskStrip = ({
       className="border-line-line1 border-l-gray-12 rounded-odok-strip mb-4 flex flex-wrap items-center gap-2.5 border border-l-4 bg-white px-3.5 py-2.5"
       data-testid="notes-program-strip"
     >
-      <span className="bg-gray-12 rounded-input px-2 py-1 text-xs font-black text-white">
+      <span className="bg-gray-12 rounded-odok-paper px-2 py-0.75 text-xs font-black text-white">
         58일 프로그램 과제
       </span>
       {pending && pendingNodeId !== null && (
@@ -83,7 +83,7 @@ export const ProgramTaskStrip = ({
           <small className="text-gray-9 text-xs font-bold">
             {pending.dayNo}일차{due && ` · ${due} 까지`} · 아직
           </small>
-          <span className="text-orange-9 text-sm font-extrabold">쓰기</span>
+          <span className="text-odok-acc text-sm font-extrabold">쓰기</span>
         </Link>
       )}
       {submitted && submittedNodeId !== null && (
