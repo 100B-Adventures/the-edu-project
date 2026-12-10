@@ -20,6 +20,8 @@ const CATEGORY_TO_KOREAN: Record<string, string> = {
   SOLUTION_COMMENT: '풀이 댓글',
   TODAY_TASK: '오늘 할 일',
   COMMUNITY_COMMENT: '커뮤니티 댓글',
+  LESSON_REQUEST: '1:1 수업 신청',
+  TUTORIAL_DONE: '튜토리얼',
 };
 
 const getCategoryKorean = (

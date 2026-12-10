@@ -73,6 +73,16 @@ const CATEGORY_TARGET_CASES: TargetCase[] = [
     metadata: { targetType: 'PUBLIC_NOTE', targetId: '47' },
     expected: '/community/notes/47',
   },
+  {
+    category: 'LESSON_REQUEST',
+    metadata: { requestId: '5' },
+    expected: '/dashboard/teacher',
+  },
+  {
+    category: 'TUTORIAL_DONE',
+    metadata: { studentId: '9' },
+    expected: '/dashboard/teacher',
+  },
   { category: 'NOTICE', metadata: null, expected: null },
   { category: 'SYSTEM', metadata: null, expected: null },
   { category: 'ALL', metadata: null, expected: null },

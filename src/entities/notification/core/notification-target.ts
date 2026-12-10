@@ -14,6 +14,8 @@ export type NotificationTargetMetadata = {
   pinId?: string;
   solutionNoteId?: string;
   reminderDate?: string;
+  requestId?: string;
+  studentId?: string;
   dayNo?: string;
   targetPath?: string;
   targetType?: string;
@@ -139,6 +141,10 @@ export const getNotificationTarget = (
         ? `/community/notes/${publicNoteId}`
         : '/community';
     }
+    case 'LESSON_REQUEST':
+      return '/dashboard/teacher';
+    case 'TUTORIAL_DONE':
+      return '/dashboard/teacher';
     case 'NOTICE':
     case 'SYSTEM':
     default:
