@@ -16,6 +16,7 @@ import { programDayLearningRepository } from '@/features/mvp-h-program/api/progr
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import { StudentGate } from '@/features/app-shell/components/student-gate';
+import { useShellSub } from '@/features/app-shell/model/shell-sub';
 import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-resource';
 import {
   challengeAssignments,
@@ -199,6 +200,8 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
   ]
     .filter(Boolean)
     .join(' · ');
+  // 시안 p58-day Shell.mount sub: 상단 바 '58일 진행' 아래 '22일차 · 11/20 금'.
+  useShellSub([`${dayNo}일차`, dateLabel].filter(Boolean).join(' · '));
   const topic =
     day && !/^\d+일차$/.test(day.title.trim()) ? `${day.title} · ` : '';
   const title = `${topic}개념노트 1쪽`;

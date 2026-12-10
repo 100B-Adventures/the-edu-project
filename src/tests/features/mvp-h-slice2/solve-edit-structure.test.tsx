@@ -321,7 +321,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       />
     );
     const launcher = screen.getByTestId('edit-rail-explanation');
-    expect(launcher).toHaveTextContent('30 포인트');
+    expect(launcher).toHaveTextContent('30 EXP');
     await user.click(launcher);
     expect(screen.getByTestId('docked-explanation')).toBeVisible();
     expect(startAttempt).not.toHaveBeenCalled();

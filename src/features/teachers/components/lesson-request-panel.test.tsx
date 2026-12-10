@@ -47,6 +47,7 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
     message: '안녕하세요',
     preferredTime: null,
     status,
+    declineReason: null,
   });
   it('T-ELM-LT3 이미 보낸 신청이 대기 중이면 처음부터 확인 대기 화면이다(시안 waitA)', async () => {
     vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([

@@ -132,7 +132,7 @@ export const NoteWorkPane = ({
       <div
         role="toolbar"
         aria-label="필기 도구"
-        className="border-gray-2 flex flex-wrap items-center gap-1.5 border-b p-3"
+        className="border-gray-2 shell:flex-nowrap shell:gap-1 shell:px-2.5 flex flex-wrap items-center gap-1.5 border-b p-3"
       >
         <p className="font-body1-heading text-gray-12 mr-auto whitespace-nowrap max-shell:hidden">
           내 개념노트
@@ -174,7 +174,7 @@ export const NoteWorkPane = ({
               setColor(c.value);
               setTool('pen');
             }}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full border-0"
+            className="shell:size-9 flex size-11 shrink-0 items-center justify-center rounded-full border-0"
           >
             <span
               className={cn(
@@ -208,7 +208,7 @@ export const NoteWorkPane = ({
         ref={surfaceRef}
         data-drawing-surface
         data-testid="solution-drawing-surface"
-        className="bg-orange-1 relative min-h-96 flex-1 overflow-hidden bg-[repeating-linear-gradient(transparent_0_1.9375rem,var(--color-orange-3)_1.9375rem_2rem)] max-shell:h-140 max-shell:flex-none"
+        className="bg-surface-note-pad relative min-h-96 flex-1 overflow-hidden bg-[repeating-linear-gradient(transparent_0_1.9375rem,var(--color-line-note-pad)_1.9375rem_2rem)] max-shell:h-140 max-shell:flex-none"
       >
         <div
           data-testid="p58-note-tags"
@@ -304,7 +304,7 @@ const ToolButton = ({
     disabled={disabled}
     onClick={onClick}
     className={cn(
-      'flex size-11 shrink-0 items-center justify-center rounded-xl border-0 transition-colors disabled:opacity-30',
+      'shell:size-9.5 flex size-11 shrink-0 items-center justify-center rounded-xl border-0 transition-colors disabled:opacity-30',
       active ? 'bg-gray-12 text-white' : 'text-gray-9 hover:bg-gray-1'
     )}
   >
