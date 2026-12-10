@@ -35,22 +35,23 @@ const tabClass = (
   variant === 'segment'
     ? cn(
         BASE,
-        'rounded-row px-5',
+        // 시안 today.html:159 보이는 높이 38px, 누르는 영역은 위아래 3px 씩 넓혀 44px.
+        "relative h-9.5 min-h-0 rounded-row px-5 after:absolute after:inset-x-0 after:-inset-y-0.75 after:content-['']",
         active ? 'bg-gray-12 text-white' : 'text-gray-9 hover:bg-gray-3'
       )
     : variant === 'pill'
-    ? cn(
-        BASE,
-        'rounded-pill',
-        active ? 'bg-orange-1 text-orange-11' : 'text-gray-9 hover:bg-gray-1'
-      )
-    : cn(
-        BASE,
-        'border-b-2',
-        active
-          ? 'border-orange-9 text-orange-11'
-          : 'text-gray-9 border-transparent'
-      );
+      ? cn(
+          BASE,
+          'rounded-pill',
+          active ? 'bg-orange-1 text-orange-11' : 'text-gray-9 hover:bg-gray-1'
+        )
+      : cn(
+          BASE,
+          'border-b-2',
+          active
+            ? 'border-orange-9 text-orange-11'
+            : 'text-gray-9 border-transparent'
+        );
 
 /** 탭 묶음. `href` 가 있는 항목은 링크, 없으면 `onChange` 로 값을 바꾼다. */
 export const SegmentedTabs = ({

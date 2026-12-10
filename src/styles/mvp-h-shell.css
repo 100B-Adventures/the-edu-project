@@ -682,4 +682,6 @@ html[data-solve-full='true'] [data-shell-body] {
 /* 주색 버튼 배경은 _shell.css 를 쓰는 학생 화면만 --acc-deep. 공개·선생님·알림·마이는 legacy 시안이라 #d13800 그대로(코디네이터 12-11). */
 [data-odok-shell][data-private-role='student'] {
   --color-orange-9: var(--odok-acc-deep);
+  /* 보조 글자색: 시안 --mute rgb(107,114,128) = gray-9 (QA C-3, 앱 gray-8 #7c7c7c 가 20곳에서 달랐다). */
+  --color-gray-8: var(--gray-9);
 }

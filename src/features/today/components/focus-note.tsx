@@ -93,7 +93,7 @@ export const FocusNote = ({ className }: { className?: string }) => {
           data-testid="focus-note-switch"
           onClick={() => update({ on: !state.on })}
           className={cn(
-            'rounded-row min-h-touch-min font-label-heading min-w-touch-min border px-3',
+            "rounded-row min-w-touch-min font-label-heading relative h-9.5 border px-3 after:absolute after:inset-x-0 after:-inset-y-0.75 after:content-['']",
             state.on
               ? 'border-gray-12 bg-gray-12 text-white'
               : 'border-line-line1 text-gray-9 bg-white'
