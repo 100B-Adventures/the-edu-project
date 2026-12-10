@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react';
 
+import { TutorialGuide } from '@/features/tutorial/components/tutorial-guide';
+
 import { type ShellRole, useShellNav } from '../hooks/use-shell-nav';
 import { AppSidebar } from './app-sidebar';
 import { AppTabBar } from './app-tab-bar';
@@ -66,6 +68,7 @@ export const OdokgongShell = ({
         {children}
       </div>
       {!hideMobileChrome && <AppTabBar items={nav.tabs} />}
+      {role === 'ROLE_STUDENT' && <TutorialGuide />}
     </div>
   );
 };

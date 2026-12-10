@@ -1,0 +1,108 @@
+import { TutorialGuide } from '@/features/tutorial/components/tutorial-guide';
+import {
+  TUTORIAL_STEPS,
+  currentTutorialStep,
+} from '@/features/tutorial/model/steps';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  get: vi.fn(),
+  complete: vi.fn(),
+  skip: vi.fn(),
+  quit: vi.fn(),
+}));
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard/student' }));
+vi.mock('@/features/tutorial/api/tutorial.repository', () => ({
+  tutorialRepository: mocks,
+}));
+
+const wrap = () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <TutorialGuide />
+    </QueryClientProvider>
+  );
+};
+
+describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
+  beforeEach(() => {
+    Object.values(mocks).forEach((fn) => fn.mockReset());
+    mocks.complete.mockResolvedValue(false);
+    mocks.skip.mockResolvedValue(undefined);
+    mocks.quit.mockResolvedValue(undefined);
+  });
+
+  it('T-TUT-1 마친 단계 다음이 지금 단계다(1·2 마침 → 3단계), 다 마치면 없다', () => {
+    expect(currentTutorialStep([])?.step).toBe(1);
+    expect(
+      currentTutorialStep([
+        { step: 1, state: 'DONE', exp: 10 },
+        { step: 2, state: 'SKIPPED', exp: 0 },
+      ])?.step
+    ).toBe(3);
+    expect(
+      currentTutorialStep(
+        TUTORIAL_STEPS.map((def) => ({ step: def.step, state: 'DONE', exp: 0 }))
+      )
+    ).toBeNull();
+    expect(TUTORIAL_STEPS.reduce((sum, def) => sum + def.exp, 0)).toBe(60);
+  });
+
+  it('T-TUT-2 열린 튜토리얼은 지금 단계를 보여 주고, 행동 단계는 서버에 마침을 묻는다', async () => {
+    mocks.get.mockResolvedValue({ status: 'OPEN', steps: [], totalExp: 0 });
+    wrap();
+    const guide = await screen.findByTestId('tutorial-guide');
+    expect(guide).toHaveAttribute('data-step', '1');
+    expect(guide).toHaveTextContent('첫 개념노트 쓰기');
+    await waitFor(() => expect(mocks.complete).toHaveBeenCalledWith(1));
+  });
+
+  it('T-TUT-3 서버가 1단계를 마쳤다고 하면 곧바로 2단계로 넘어간다(시안 결함 15: 저장 뒤 이어짐)', async () => {
+    mocks.get
+      .mockResolvedValueOnce({ status: 'OPEN', steps: [], totalExp: 0 })
+      .mockResolvedValue({
+        status: 'OPEN',
+        steps: [{ step: 1, state: 'DONE', exp: 10 }],
+        totalExp: 10,
+      });
+    mocks.complete.mockResolvedValue(true);
+    wrap();
+    await waitFor(() =>
+      expect(screen.getByTestId('tutorial-guide')).toHaveAttribute(
+        'data-step',
+        '2'
+      )
+    );
+  });
+
+  it('T-TUT-4 읽기 단계의 "확인했어요" 는 마침을 보내고, "다음에 계속하기" 는 그만두기를 보낸다', async () => {
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: [{ step: 1, state: 'DONE', exp: 10 }],
+      totalExp: 10,
+    });
+    wrap();
+    await userEvent.click(
+      await screen.findByRole('button', { name: '확인했어요' })
+    );
+    expect(mocks.complete).toHaveBeenCalledWith(2);
+    await userEvent.click(
+      screen.getByRole('button', { name: '다음에 계속하기' })
+    );
+    expect(mocks.quit).toHaveBeenCalled();
+  });
+
+  it('T-TUT-5 그만뒀거나 끝난 튜토리얼은 아무것도 그리지 않는다', async () => {
+    mocks.get.mockResolvedValue({ status: 'QUIT', steps: [], totalExp: 0 });
+    wrap();
+    await waitFor(() => expect(mocks.get).toHaveBeenCalled());
+    expect(screen.queryByTestId('tutorial-guide')).toBeNull();
+  });
+});
