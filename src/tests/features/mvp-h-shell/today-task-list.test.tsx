@@ -91,4 +91,45 @@ describe('T-TDY-LIST 오늘 할 일 줄 목록 (대조표 #23·#24)', () => {
     await userEvent.click(screen.getByRole('button', { name: '다 했어요' }));
     expect(onComplete).toHaveBeenCalledWith(42);
   });
+
+  it('T-TDY-LIST-SAY 핀 줄의 한마디는 한 사람의 아바타·AI 동그라미와 함께 말풍선으로 보인다(시안 today.html .say)', async () => {
+    const base = {
+      key: 'PIN:a',
+      kind: 'TODO' as const,
+      title: '핀 2개 고치기',
+      meta: '',
+      cta: { label: '노트 다시 쓰기', href: '/x' },
+    };
+    render(
+      <TodayTaskList
+        tasks={[
+          {
+            ...base,
+            say: '정의 두 줄 사이에 극한 기호가 빠졌어요.',
+            sayFrom: { kind: 'TEACHER', name: '김쌤', avatarUrl: '/t.png' },
+          },
+          {
+            ...base,
+            key: 'PIN:b',
+            say: '정의역 조건을 첫 줄로 올려요.',
+            sayFrom: { kind: 'AI', name: 'AI' },
+          },
+        ]}
+        total={2}
+        done={0}
+        pendingId={null}
+        onComplete={vi.fn()}
+      />
+    );
+    const first = screen.getByTestId('task-say');
+    expect(first.querySelector('img')).not.toBeNull();
+    await userEvent.click(
+      screen
+        .getAllByTestId('today-task-row')[1]
+        ?.querySelector('button') as HTMLElement
+    );
+    const second = screen.getByTestId('task-say');
+    expect(second.textContent).toContain('AI');
+    expect(second.querySelector('img')).toBeNull();
+  });
 });

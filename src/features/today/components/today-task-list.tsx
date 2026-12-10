@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import Link from 'next/link';
 
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { SectionTitle } from '@/shared/components/ui/page-title';
@@ -198,9 +199,32 @@ export const TodayTaskList = ({
                     </div>
                   )}
                   {task.say && (
-                    <p className="font-body2-normal text-text-main">
-                      {task.say}
-                    </p>
+                    // 시안 today.html .ex .say: 한마디를 한 사람(선생님 사진·AI 동그라미) 옆에 말풍선으로.
+                    <div
+                      data-testid="task-say"
+                      className="gap-content-gap flex items-center"
+                    >
+                      {task.sayFrom?.kind === 'AI' ? (
+                        <span
+                          aria-hidden
+                          className="bg-orange-9 font-caption-heading flex size-9 shrink-0 items-center justify-center rounded-full text-white"
+                        >
+                          AI
+                        </span>
+                      ) : (
+                        <OdokImage
+                          src={
+                            task.sayFrom?.avatarUrl ??
+                            ODOK_ASSETS.icon.profileTeacher
+                          }
+                          alt={task.sayFrom?.name ?? '선생님'}
+                          className="size-9 shrink-0 rounded-full object-cover"
+                        />
+                      )}
+                      <p className="font-body2-heading text-text-main rounded-card bg-gray-1 px-3 py-2">
+                        {task.say}
+                      </p>
+                    </div>
                   )}
                   {
                     task.cta.href ? (

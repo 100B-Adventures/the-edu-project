@@ -97,6 +97,8 @@ export type TodayTask = {
   /** 펼침 때 사진 위에 그릴 핀 표식과 마지막 한마디(N12 detail). */
   pins?: { n: number; x: number; y: number }[];
   say?: string | null;
+  /** 한마디를 한 사람(N12 detail.say.from). 선생님이면 아바타, AI 면 AI 동그라미로 그린다. */
+  sayFrom?: { kind: string; name: string; avatarUrl?: string | null } | null;
   done?: boolean;
   cta: { label: string; href?: string; todoId?: number };
 };
@@ -140,6 +142,7 @@ export const tasksFromServer = (items: TodayTaskItem[]): TodayTask[] =>
       photo: item.photo ?? null,
       pins: item.detail?.pins ?? [],
       say: item.detail?.say?.text ?? null,
+      sayFrom: item.detail?.say?.from ?? null,
       done,
     };
     if (item.link.type === 'TODO_DONE') {
