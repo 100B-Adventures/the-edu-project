@@ -198,12 +198,37 @@ const FloatWindow = ({
 }) => {
   const [min, setMin] = useState(false);
   const [big, setBig] = useState(false);
+  // 시안 note-view: 1024 이상에서는 머리줄(⋮⋮)을 잡고 창을 옮길 수 있다. 미만은 아래 시트라 옮기지 않는다.
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (window.innerWidth < 1024) return;
+    if ((event.target as HTMLElement).closest('button')) return;
+    const box = event.currentTarget.parentElement!.getBoundingClientRect();
+    const dx = event.clientX - box.left;
+    const dy = event.clientY - box.top;
+    const handle = event.currentTarget;
+    handle.setPointerCapture?.(event.pointerId);
+    const move = (next: PointerEvent) =>
+      setPos({
+        left: Math.max(0, Math.min(window.innerWidth - 120, next.clientX - dx)),
+        top: Math.max(0, Math.min(window.innerHeight - 48, next.clientY - dy)),
+      });
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener(
+      'pointerup',
+      () => handle.removeEventListener('pointermove', move),
+      { once: true }
+    );
+  };
   if (!open) return null;
   return (
     <section
       role="dialog"
       aria-label={title}
       data-testid="note-float-window"
+      style={
+        pos ? { left: pos.left, top: pos.top, right: 'auto' } : undefined
+      }
       className={cn(
         'border-line-line1 rounded-card shadow-popover flex min-w-70 flex-col overflow-hidden border bg-white',
         'fixed right-2 bottom-18 left-2 z-40 max-h-[62vh]',
@@ -212,7 +237,17 @@ const FloatWindow = ({
         min ? 'h-auto' : className
       )}
     >
-      <div className="border-line-line1 flex h-12 flex-none items-center gap-2 border-b pr-2 pl-3">
+      <div
+        data-testid="note-float-grip"
+        onPointerDown={startDrag}
+        className="border-line-line1 shell:cursor-grab flex h-12 flex-none touch-none items-center gap-2 border-b pr-2 pl-3"
+      >
+        <span
+          aria-hidden="true"
+          className="text-gray-6 max-shell:hidden"
+        >
+          ⋮⋮
+        </span>
         <b className="font-body2-heading flex-1 truncate">{title}</b>
         <Button
           variant="ghost"
@@ -387,7 +422,7 @@ const FloatingShell = ({
       </div>
       <FloatWindow
         open={open.includes('materials')}
-        title="자료"
+        title="자료 · 누르면 재생"
         className="shell:top-[calc(var(--spacing-odok-topbar-height)+1.5rem)] shell:h-95"
         onClose={() => close('materials')}
       >

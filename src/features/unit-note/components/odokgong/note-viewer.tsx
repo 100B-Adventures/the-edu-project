@@ -170,8 +170,9 @@ export const PinnedPage = ({
   pinsHidden?: boolean;
 }) => {
   const pins = useNotePins(page.pageId, scope);
-  const [selectedId, setSelectedId] = useState<number | null>(
-    initialPinId ?? null
+  // 시안 note-view .pin2: 표식을 누를 때마다 그 핀의 말풍선이 그림 위에서 열리고 닫힌다(여러 개가 동시에 열릴 수 있다).
+  const [openIds, setOpenIds] = useState<number[]>(
+    initialPinId === undefined ? [] : [initialPinId]
   );
   const [zoomOpen, setZoomOpen] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
@@ -190,11 +191,17 @@ export const PinnedPage = ({
     y: pin.y,
     resolved: pin.status !== 'OPEN',
     kind: pin.authorKind as 'TEACHER' | 'AI',
-    selected: pin.id === selectedId,
+    selected: openIds.includes(pin.id),
     onClick: () =>
-      setSelectedId((current) => (current === pin.id ? null : pin.id)),
+      setOpenIds((current) =>
+        current.includes(pin.id)
+          ? current.filter((id) => id !== pin.id)
+          : [...current, pin.id]
+      ),
   }));
-  const selected = shown.find((pin) => pin.id === selectedId);
+  const opened = pinsHidden
+    ? []
+    : shown.filter((pin) => openIds.includes(pin.id));
   return (
     <div ref={frame}>
       <PinOverlay pins={markers}>
@@ -202,6 +209,23 @@ export const PinnedPage = ({
           page={page}
           onZoom={() => setZoomOpen(true)}
         />
+        {opened.map((pin) => (
+          <aside
+            key={pin.id}
+            data-testid="pin-detail"
+            aria-label="핀 설명"
+            style={{
+              top: `${pin.y * 100}%`,
+              ...(pin.x > 0.5
+                ? { right: `${(1 - pin.x) * 100 + 4}%` }
+                : { left: `${pin.x * 100 + 4}%` }),
+            }}
+            className="rounded-card shadow-popover p-card-pad gap-inline-gap absolute z-10 flex w-[min(60%,16rem)] -translate-y-1/2 flex-col bg-white"
+          >
+            <PinAuthorBadge pin={pin} />
+            <p className="font-body2-normal text-text-main">{pin.body}</p>
+          </aside>
+        ))}
       </PinOverlay>
       {zoomOpen && page.viewUrl && (
         <NotePhotoZoom
@@ -209,16 +233,6 @@ export const PinnedPage = ({
           title={`${page.position}쪽`}
           onClose={() => setZoomOpen(false)}
         />
-      )}
-      {selected && (
-        <aside
-          data-testid="pin-detail"
-          aria-label="핀 설명"
-          className="border-line-line1 rounded-card p-card-pad gap-inline-gap mt-3 flex flex-col border bg-white"
-        >
-          <PinAuthorBadge pin={selected} />
-          <p className="font-body2-normal text-text-main">{selected.body}</p>
-        </aside>
       )}
     </div>
   );
@@ -612,7 +626,17 @@ export const NoteViewer = ({
                   : 'ready'
         }
         error={{ retryLabel: '다시 불러오기', onRetry: () => query.refetch() }}
-        empty={{ title: '아직 올린 노트가 없어요' }}
+        empty={{
+          title: '노트를 찾을 수 없어요',
+          action: (
+            <Link
+              href={PRIVATE.DASHBOARD.UNIT_NOTES}
+              className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center"
+            >
+              내 노트
+            </Link>
+          ),
+        }}
         forbidden={{ title: '같은 방의 학생 노트만 볼 수 있어요' }}
       >
         {null}

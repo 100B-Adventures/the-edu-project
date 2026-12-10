@@ -110,7 +110,7 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(screen.getByTestId('note-pin-head').textContent).toBe('선생님 핀 2');
   });
 
-  it('T-NV-AUTHOR-1 표식을 누르면 글쓴이 이름과 핀 글이 아래에 뜬다', () => {
+  it('T-NV-AUTHOR-1 T-ELM-NV2 표식을 누르면 글쓴이 이름과 핀 글이 그림 위 말풍선으로 뜨고, 다시 누르면 닫힌다(시안 .pin2)', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <NoteViewer nodeId={16} />
@@ -121,6 +121,10 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(detail.textContent).toContain('김쌤');
     expect(detail.textContent).toContain('극한 기호');
     expect(screen.getAllByTestId('pin-author').length).toBeGreaterThan(0);
+    // 말풍선은 그림을 감싼 겹침 칸 안에 있다(그림 아래 따로 뜨지 않는다).
+    expect(screen.getByTestId('pin-overlay').contains(detail)).toBe(true);
+    fireEvent.click(screen.getAllByTestId('pin-marker')[0]!);
+    expect(screen.queryByTestId('pin-detail')).toBeNull();
   });
 
   it('T-NV-BAR-1 아래 막대는 시안 v3.1.9 대로 펜·지우개·핀 표시 끄기·저장 한 줄이고, "이 개념으로 풀기"·"노트 쓰기"는 없다. "핀 3개 고치기"는 막대 밖 본문에 있다', () => {
