@@ -141,7 +141,7 @@ const ChipLink = ({ href, children }: { href: string; children: string }) => (
 const Steps = ({
   steps,
 }: {
-  steps: Array<{ label: string; done: boolean }>;
+  steps: Array<{ label: string; done: boolean; current?: boolean }>;
 }) => (
   <ol
     data-testid="pay-done-steps"
@@ -150,7 +150,13 @@ const Steps = ({
     {steps.map((step, index) => (
       <li
         key={step.label}
-        className="border-line-line1 min-h-odok-done-step-h gap-block-gap flex items-center border-b font-bold"
+        // FDD PY4: 지금 단계(PENDING 은 2단계, ACTIVE 는 3단계)를 강조한다.
+        aria-current={step.current ? 'step' : undefined}
+        data-current={step.current ? 'true' : undefined}
+        className={cn(
+          'border-line-line1 min-h-odok-done-step-h gap-block-gap flex items-center border-b font-bold',
+          step.current && 'bg-orange-1 text-orange-11'
+        )}
       >
         <i
           aria-hidden="true"
@@ -171,6 +177,15 @@ const Steps = ({
 
 export const PayDonePage = () => {
   const params = useSearchParams();
+  // FDD PY3: '다시 확인'은 누르면 확인 호출 1회, 연타해도 1회.
+  const [rechecking, setRechecking] = useState(false);
+  const recheckedRef = useRef(false);
+  const recheck = () => {
+    if (recheckedRef.current) return;
+    recheckedRef.current = true;
+    setRechecking(true);
+    window.location.reload();
+  };
   const once = useRef(false);
   const [status, setStatus] = useState<PayDoneStatus>('confirming');
   const [program, setProgram] = useState<Program | null>(null);
@@ -265,7 +280,8 @@ export const PayDonePage = () => {
           <div className="gap-content-gap flex flex-wrap justify-center">
             <Button
               variant="outlined"
-              onClick={() => window.location.reload()}
+              onClick={recheck}
+              disabled={rechecking}
             >
               다시 확인
             </Button>
@@ -301,7 +317,8 @@ export const PayDonePage = () => {
           </span>
           <Button
             variant="outlined"
-            onClick={() => window.location.reload()}
+            onClick={recheck}
+            disabled={rechecking}
           >
             다시 확인
           </Button>
@@ -343,6 +360,7 @@ export const PayDonePage = () => {
               {
                 label: '선생님 판단 · 함께해요',
                 done: program?.status === 'ACTIVE',
+                current: program?.status !== 'ACTIVE',
               },
               {
                 label:
@@ -350,6 +368,7 @@ export const PayDonePage = () => {
                     ? `${dayNo}일차 열림`
                     : '선생님이 확인하면 1일차가 열려요',
                 done: false,
+                current: program?.status === 'ACTIVE',
               },
             ]}
           />
@@ -357,7 +376,12 @@ export const PayDonePage = () => {
             icon="target"
             title={`${dayNo}일차 오늘 할 일`}
             meta="영상 · 개념노트 · 유형 연습"
-            href="/dashboard/student/program"
+            // FDD PY2: ACTIVE 는 오늘 할 일(내 학습), 확인 전(PENDING_TEACHER)은 사전과제 안내가 있는 진행표에 머문다.
+            href={
+              program?.status === 'ACTIVE'
+                ? '/dashboard/student'
+                : '/dashboard/student/program'
+            }
             action={`${dayNo}일차 보기`}
           />
           <ChipLink href="/library">내 서재 보기</ChipLink>

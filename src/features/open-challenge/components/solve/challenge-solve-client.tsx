@@ -760,15 +760,15 @@ export const ChallengeSolveClient = ({
               }}
               className="w-full"
             >
-              로그인하기
+              카카오로 3초 로그인
             </Button>
             <Button
               type="button"
               variant="outlined"
-              onClick={() => setIsLoginDialogOpen(false)}
+              onClick={() => router.push('/level')}
               className="w-full"
             >
-              계속 둘러보기
+              레벨 테스트 먼저 받기
             </Button>
           </Dialog.Footer>
         </Dialog.Content>

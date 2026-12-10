@@ -471,7 +471,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               data-testid="blank-submit"
               className="max-shell:w-full shrink-0"
             >
-              답지를 덮고 썼어요 · 풀이노트에 등록
+              풀이노트로 남기기 +30 EXP
             </Button>
           </div>
         }

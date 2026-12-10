@@ -42,9 +42,10 @@ describe('결제 완료(시안 pay-done.html)', () => {
       '280,000원'
     );
     expect(screen.getByTestId('pay-done-steps').children).toHaveLength(3);
+    // FDD PY2: ACTIVE 면 오늘 할 일(내 학습)로 간다.
     expect(screen.getByRole('link', { name: '1일차 보기' })).toHaveAttribute(
       'href',
-      '/dashboard/student/program'
+      '/dashboard/student'
     );
     expect(screen.getByRole('link', { name: '내 서재 보기' })).toHaveAttribute(
       'href',
@@ -153,5 +154,60 @@ describe('결제 완료 장애 문구(시안 E-PDN-1·2, D7-10)', () => {
     expect(
       await screen.findByRole('heading', { name: '결제 확인이 끝나지 않았어요' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('T-ELM 결제 완료 요소(FDD §20.4.4)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.query = 'paymentKey=k&orderId=o&amount=280000';
+  });
+
+  test('T-ELM-PY2 두 상태에서 1일차 보기 목적지가 다르다(ACTIVE 내 학습 · 확인 전 진행표)', async () => {
+    mocks.confirmOrder.mockResolvedValue({});
+    mocks.program.mockResolvedValue({
+      courseTitle: '58일 프로그램',
+      status: 'PENDING_TEACHER',
+      currentDay: 1,
+    });
+    render(<PayDonePage />);
+    expect(
+      await screen.findByRole('link', { name: '1일차 보기' })
+    ).toHaveAttribute('href', '/dashboard/student/program');
+  });
+
+  test('T-ELM-PY4 확인 전에는 2단계, 시작된 뒤에는 3단계가 강조된다', async () => {
+    mocks.confirmOrder.mockResolvedValue({});
+    mocks.program.mockResolvedValue({
+      courseTitle: '58일 프로그램',
+      status: 'PENDING_TEACHER',
+      currentDay: 1,
+    });
+    render(<PayDonePage />);
+    const steps = (await screen.findByTestId('pay-done-steps')).children;
+    expect(steps[1]).toHaveAttribute('aria-current', 'step');
+    expect(steps[2]).not.toHaveAttribute('aria-current');
+  });
+
+  test('T-ELM-PY3 다시 확인은 연타해도 한 번만 다시 불러온다', async () => {
+    mocks.query = 'amount=280000';
+    const reload = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...original, reload },
+    });
+    try {
+      render(<PayDonePage />);
+      const button = await screen.findByRole('button', { name: '다시 확인' });
+      button.click();
+      button.click();
+      expect(reload).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: original,
+      });
+    }
   });
 });

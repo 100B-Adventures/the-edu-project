@@ -2,6 +2,8 @@
 
 import { type ReactNode, useEffect, useState } from 'react';
 
+import Link from 'next/link';
+
 import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 
@@ -105,7 +107,17 @@ export const ScreenState = ({
           forbidden?.description ??
           '남의 노트·주문은 있는지도 알려 주지 않아요.'
         }
-        action={forbidden?.action}
+        // FDD SH9: 막힌 화면에서도 갈 길을 하나 준다(기본 '내 학습으로').
+        action={
+          forbidden?.action ?? (
+            <Link
+              href="/dashboard/student"
+              className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center"
+            >
+              내 학습으로
+            </Link>
+          )
+        }
       />
     );
   }

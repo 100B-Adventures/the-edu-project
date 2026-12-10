@@ -288,7 +288,7 @@ export const OdokgongHome = () => {
           다른 학생 노트 찾기
         </h2>
         <Link
-          href={PUBLIC.COMMUNITY.COLUMN.LIST}
+          href={PUBLIC.COMMUNITY.BASE}
           className="border-line-line2 rounded-input min-h-touch-min px-card-pad font-body2-normal text-gray-8 flex items-center border"
         >
           단원, 문제 출처 (예: 미분계수, 2027 6월)
@@ -297,7 +297,7 @@ export const OdokgongHome = () => {
           {NOTE_SEARCH_CHIPS.map((chip) => (
             <li key={chip}>
               <Link
-                href={PUBLIC.COMMUNITY.COLUMN.LIST}
+                href={PUBLIC.COMMUNITY.BASE}
                 className="min-h-chip-min px-button-chip-x rounded-pill border-line-line1 font-caption-heading text-gray-9 inline-flex items-center border bg-white"
               >
                 {chip}

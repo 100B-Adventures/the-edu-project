@@ -30,7 +30,7 @@ export const HomeColumnList = () => {
       <div className="flex items-baseline justify-between">
         <h2 className="font-headline2-heading text-text-main">칼럼</h2>
         <Link
-          href={PUBLIC.BOARD.LIST}
+          href={PUBLIC.COMMUNITY.COLUMN.LIST}
           className="min-h-touch-min min-w-touch-min font-label-heading text-gray-12 inline-flex items-center justify-center"
         >
           더 보기

@@ -30,4 +30,11 @@ describe('ScreenState 공통 문구(시안 E-C1·C3·C4)', () => {
     ).toBeTruthy();
     expect(screen.getByText(/연결되면 보내요/)).toBeTruthy();
   });
+
+  test('T-ELM-SH9 권한 없음 화면에도 기본 길 "내 학습으로" 버튼이 있다', () => {
+    render(<ScreenState status="forbidden" />);
+    expect(
+      screen.getByRole('link', { name: '내 학습으로' })
+    ).toHaveAttribute('href', '/dashboard/student');
+  });
 });
