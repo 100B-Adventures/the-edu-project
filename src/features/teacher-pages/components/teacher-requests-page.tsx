@@ -74,11 +74,13 @@ const RequestRow = ({
   };
   return (
     <li data-testid="teacher-request-row">
-      <button
+      <Button
         type="button"
+        variant="unstyled"
+        size="none"
         aria-expanded={open}
         onClick={onToggle}
-        className="min-h-touch-min px-card-pad flex w-full items-center justify-between gap-3 py-3 text-left"
+        className="min-h-touch-min px-card-pad w-full justify-between gap-3 py-3 text-left"
       >
         <span className="flex min-w-0 flex-col">
           <b className="font-body2-heading text-text-main truncate">
@@ -91,7 +93,7 @@ const RequestRow = ({
         <small className="font-caption-heading text-gray-9 shrink-0">
           대기
         </small>
-      </button>
+      </Button>
       {open && (
         <div className="px-card-pad gap-inline-gap flex flex-col pb-4">
           {request.message && (
