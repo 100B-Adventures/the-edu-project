@@ -129,7 +129,7 @@ export const ReviewImportMenu = () => {
           size={18}
           aria-hidden="true"
         />
-        문제 가져오기
+        문제 올리기
       </Button>
       {menuOpen && (
         <div

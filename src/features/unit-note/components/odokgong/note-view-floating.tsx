@@ -301,7 +301,10 @@ const FloatWindow = ({
           className="size-9 p-0"
           onClick={() => setMin((value) => !value)}
         >
-          <Minus aria-hidden="true" />
+          <Minus
+            aria-hidden="true"
+            className="size-5 shrink-0"
+          />
         </Button>
         <Button
           variant="ghost"
@@ -309,7 +312,10 @@ const FloatWindow = ({
           className="max-shell:hidden size-9 p-0"
           onClick={() => setBig((value) => !value)}
         >
-          <Maximize2 aria-hidden="true" />
+          <Maximize2
+            aria-hidden="true"
+            className="size-5 shrink-0"
+          />
         </Button>
         <Button
           variant="ghost"
@@ -317,7 +323,10 @@ const FloatWindow = ({
           className="size-9 p-0"
           onClick={onClose}
         >
-          <X aria-hidden="true" />
+          <X
+            aria-hidden="true"
+            className="size-5 shrink-0"
+          />
         </Button>
       </div>
       {!min && (

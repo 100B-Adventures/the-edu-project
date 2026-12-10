@@ -76,16 +76,17 @@ describe('W-1 공개 틀 구조 (비회원, 셸 켬)', () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it.each(FRAME_SCREENS)(
-    'T-FRM-01 %s: GNB 메뉴 5개가 시안 순서로 있고 로그인·가입이 그 뒤에 온다',
+    'T-FRM-01 %s: GNB 메뉴가 시안 3.1.9 순서로(커뮤니티는 B0-3 예외) 있고 로그인·가입이 그 뒤에 온다',
     (_screen, path) => {
       const { container } = renderFrame(path);
       const gnb = screen.getByTestId('public-gnb');
       expect(labelsOf(gnb)).toEqual([
-        '58일 프로그램',
+        '공부 방법',
+        '학생 노트',
         '커뮤니티',
-        '전자책',
-        '고민상담',
-        '58일 레벨 테스트',
+        '책·프로그램',
+        '1:1 수업',
+        '무료 레벨 테스트',
       ]);
       const login = screen.getByTestId('public-gnb-login');
       const signup = screen.getByTestId('public-gnb-signup');

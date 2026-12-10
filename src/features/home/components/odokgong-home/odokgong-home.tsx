@@ -281,6 +281,7 @@ export const OdokgongHome = () => {
       )}
 
       <section
+        id="b8"
         aria-label="다른 학생 노트 찾기"
         className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
       >
@@ -314,6 +315,7 @@ export const OdokgongHome = () => {
       <HomeReviews />
 
       <section
+        id="b6"
         aria-label="오독공으로 공부하는 법"
         className="gap-block-gap flex flex-col"
       >

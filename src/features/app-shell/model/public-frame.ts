@@ -28,16 +28,22 @@ export const isAuthedPublicFrameRoute = (pathname: string | null | undefined) =>
 
 export type PublicGnbLink = { label: string; href: string };
 
-/** GNB 메뉴 5개(시안 순서). 전자책·레벨 테스트는 능력이 true 일 때만. */
+/**
+ * GNB 메뉴(시안 3.1.9 home.html:311): 공부 방법·학생 노트(홈 앵커)·책·프로그램·1:1 수업·무료 레벨 테스트.
+ * 커뮤니티는 요청 B0-3(12-06) 예외로 그대로 둔다. 전자책·레벨 테스트는 능력이 true 일 때만.
+ */
 export const buildPublicGnbLinks = (
   capabilities: Capabilities = SHELL_CAPABILITIES
 ): PublicGnbLink[] => [
-  { label: '58일 프로그램', href: PUBLIC.COURSE.LIST },
+  { label: '공부 방법', href: '/#b6' },
+  { label: '학생 노트', href: '/#b8' },
   { label: '커뮤니티', href: PUBLIC.COMMUNITY.BASE },
-  ...(capabilities.ebookLibrary ? [{ label: '전자책', href: '/ebook' }] : []),
-  { label: '고민상담', href: PUBLIC.CONSULT.INDEX },
+  ...(capabilities.ebookLibrary
+    ? [{ label: '책·프로그램', href: '/ebook' }]
+    : [{ label: '58일 프로그램', href: PUBLIC.COURSE.LIST }]),
+  { label: '1:1 수업', href: '/teachers' },
   ...(capabilities.levelTest
-    ? [{ label: '58일 레벨 테스트', href: '/level' }]
+    ? [{ label: '무료 레벨 테스트', href: '/level' }]
     : []),
 ];
 

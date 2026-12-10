@@ -54,9 +54,11 @@ describe('공개 틀 모델 (FDD §19.5)', () => {
       levelTest: false,
     });
     expect(links.map((l) => l.label)).toEqual([
-      '58일 프로그램',
+      '공부 방법',
+      '학생 노트',
       '커뮤니티',
-      '고민상담',
+      '58일 프로그램',
+      '1:1 수업',
     ]);
     expect(
       buildPublicTabs({ ...ALL, levelTest: false }).map((t) => t.key)
@@ -68,5 +70,18 @@ describe('공개 틀 모델 (FDD §19.5)', () => {
     for (const { href } of buildPublicMenuLinks()) {
       expect(tabHrefs).not.toContain(href);
     }
+  });
+});
+
+describe('홈 상단 메뉴 시안 3.1.9 (R15-11, home.html:311)', () => {
+  it('T-ELM-HM-GNB 공부 방법·학생 노트·책·프로그램·1:1 수업·무료 레벨 테스트 순서, 커뮤니티는 B0-3 예외로 유지', () => {
+    expect(buildPublicGnbLinks(ALL).map((l) => l.label)).toEqual([
+      '공부 방법',
+      '학생 노트',
+      '커뮤니티',
+      '책·프로그램',
+      '1:1 수업',
+      '무료 레벨 테스트',
+    ]);
   });
 });

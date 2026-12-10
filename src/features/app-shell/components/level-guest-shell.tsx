@@ -5,12 +5,20 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { useSession } from '@/providers/session/session-context';
 import { cn } from '@/shared/lib';
 
 import type { NavItem } from '../model/nav-config';
 import { buildPublicTabs } from '../model/public-frame';
 import { NavIcon } from './nav-icon';
+import { OdokgongShell } from './odokgong-shell';
 import { OdokLogo } from './odok-logo';
+
+/** 로그인한 학생·선생님이면 그 역할, 아니면 null(비회원 틀). */
+export const levelShellRole = (
+  role: string | null | undefined
+): 'ROLE_STUDENT' | 'ROLE_TEACHER' | null =>
+  role === 'ROLE_STUDENT' || role === 'ROLE_TEACHER' ? role : null;
 
 const tabs = buildPublicTabs();
 const browseItems = tabs.filter((item) =>
@@ -41,7 +49,14 @@ const GuestNavLink = ({ item }: { item: NavItem }) => {
 };
 
 /** 승인 시안 level.html 의 비회원 앱 틀. 공개 탐색 링크와 로그인은 그대로 보존한다. */
-export const LevelGuestShell = ({ children }: { children: ReactNode }) => (
+export const LevelGuestShell = ({ children }: { children: ReactNode }) => {
+  const session = useSession();
+  const role = session.member?.role;
+  // R15-12: 로그인한 학생·선생님은 비회원 틀(로그인 버튼·둘러보기 사이드바) 대신 자기 역할 셸을 쓴다.
+  if (levelShellRole(role)) {
+    return <OdokgongShell role={levelShellRole(role)!}>{children}</OdokgongShell>;
+  }
+  return (
   <div
     className="bg-system-background shell:pl-odok-sidebar-width min-h-screen"
     data-odok-shell
@@ -112,3 +127,4 @@ export const LevelGuestShell = ({ children }: { children: ReactNode }) => (
     <div className="w-full">{children}</div>
   </div>
 );
+};

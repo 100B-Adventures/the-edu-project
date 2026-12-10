@@ -314,6 +314,13 @@ test.describe.serial('R13 노트 상세 떠 있는 창·크게 보기·하단 �
       const windows = await page.getByTestId('note-float-window').count();
       console.log(`R13-FLOW [${width}] 창 두 개를 차례로 눌렀을 때 열린 창 ${windows}`);
       expect(windows).toBe(width < 1024 ? 1 : 2);
+      // R15-14: 창 머리 접기·크게·닫기 아이콘(svg)이 실제로 보인다(너비 > 0). 390 은 크게 버튼이 숨는다.
+      for (const name of width < 1024 ? ['접기', '닫기'] : ['접기', '크게', '닫기']) {
+        const icon = page.getByTestId('note-float-window').last().getByRole('button', { name }).locator('svg');
+        const box = await icon.boundingBox();
+        console.log(`R13-FLOW [${width}] 창 머리 ${name} 아이콘 너비 ${box?.width}`);
+        expect(box?.width ?? 0).toBeGreaterThan(0);
+      }
       if (width >= 1024) {
         const win = page.getByRole('dialog', { name: /자료/ });
         const before = (await win.boundingBox())!;
