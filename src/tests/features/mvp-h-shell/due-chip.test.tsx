@@ -54,3 +54,15 @@ describe('마감 칩(FDD TD5)', () => {
     expect(formatRemaining(3_661_000)).toBe('01:01:01');
   });
 });
+
+describe('마감 칩 시안 모양(FDD §20.4.5 TD5, today.html .due)', () => {
+  it('T-ELM-TD5 하루 이상은 D-N, 6시간·1시간 미만과 지남은 단계가 다르다', async () => {
+    const { formatDue, dueTone } = await import('@/features/today/components/due-chip');
+    expect(formatDue(26 * 3600e3 + 5 * 60e3)).toBe('D-1 02:05');
+    expect(formatDue(3_661_000)).toBe('01:01:01');
+    expect(dueTone(7 * 3600e3)).toBe('calm');
+    expect(dueTone(5 * 3600e3)).toBe('near');
+    expect(dueTone(30 * 60e3)).toBe('hot');
+    expect(dueTone(0)).toBe('late');
+  });
+});

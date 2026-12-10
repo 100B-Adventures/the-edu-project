@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+import { cn } from '@/shared/lib';
 
 type DueChipProps = {
   /** ISO 시각(서버 N12 dueAt). 없거나 이미 지났으면 칸을 그리지 않는다. */
@@ -16,6 +18,19 @@ export const formatRemaining = (ms: number): string => {
   return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
 };
 
+/** 시안 _shell.js odkDue: 하루 이상 남으면 "D-1 05:30", 그보다 적으면 "시:분:초". */
+export const formatDue = (ms: number): string => {
+  const minutes = Math.max(0, Math.floor(ms / 60000));
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  if (days >= 1) return `D-${days} ${pad(hours % 24)}:${pad(minutes % 60)}`;
+  return formatRemaining(ms);
+};
+
+/** 시안 .due.near(6시간 미만)·.hot(1시간 미만)·.late(지남). */
+export const dueTone = (ms: number): 'late' | 'hot' | 'near' | 'calm' =>
+  ms <= 0 ? 'late' : ms < 3600e3 ? 'hot' : ms < 6 * 3600e3 ? 'near' : 'calm';
+
 /** 목록 머리 오른쪽 마감 칩. 1초마다 남은 시간을 갱신한다(FDD TD5). */
 export const DueChip = ({ dueAt, dueKind }: DueChipProps) => {
   const target = dueAt ? Date.parse(dueAt) : NaN;
@@ -25,14 +40,34 @@ export const DueChip = ({ dueAt, dueKind }: DueChipProps) => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  if (Number.isNaN(target) || now === null || target <= now) return null;
+  // 처음부터 지난 값은 그리지 않는다. 화면을 보는 동안 0 이 되면 "마감"으로 바뀐다(FDD TD5).
+  const seenLive = useRef(false);
+  if (!Number.isNaN(target) && now !== null && target > now) {
+    seenLive.current = true;
+  }
+  if (Number.isNaN(target) || now === null) return null;
+  if (target <= now && !seenLive.current) return null;
+  const left = target - now;
+  const tone = dueTone(left);
   return (
     <span
       data-testid="due-chip"
-      className="rounded-pill bg-gray-2 font-label-heading text-text-main ml-auto shrink-0 px-3 py-1 whitespace-nowrap tabular-nums"
+      data-tone={tone}
+      className={cn(
+        'rounded-pill font-label-heading ml-auto shrink-0 px-3 py-1 whitespace-nowrap tabular-nums',
+        tone === 'calm' && 'bg-gray-2 text-text-main',
+        tone === 'near' && 'bg-orange-1 text-orange-11',
+        tone === 'hot' && 'bg-orange-2 text-orange-11 animate-pulse',
+        tone === 'late' && 'bg-gray-2 text-system-warning'
+      )}
     >
-      {dueKind === 'LESSON' ? '수업까지' : '마감'}{' '}
-      <b>{formatRemaining(target - now)}</b>
+      {tone === 'late' ? (
+        '마감'
+      ) : (
+        <>
+          {dueKind === 'LESSON' ? '수업까지' : '마감'} <b>{formatDue(left)}</b>
+        </>
+      )}
     </span>
   );
 };

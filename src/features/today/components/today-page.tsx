@@ -7,6 +7,7 @@ import {
   useTodaySideQuery,
   useTodayTasksQuery,
 } from '@/features/app-shell/hooks/use-shell-queries';
+import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { WeeklyRetroCard } from '@/features/dashboard/components/student/weekly-retro-card';
 import {
@@ -33,6 +34,7 @@ import {
   pickTodayAction,
   tasksFromServer,
 } from '../model/pick-today-action';
+import { stageChipLabel } from '../model/stage-chip';
 import { FocusNote } from './focus-note';
 import { ReceivedList } from './received-list';
 import { TodayProgramCard } from './today-program-card';
@@ -59,7 +61,10 @@ export const TodayPage = () => {
   const problemsQuery = useDailyProblemsQuery();
   const messagesQuery = useTodayReceivedQuery();
   const serverTasksQuery = useTodayTasksQuery();
-  const stageChip = useTodaySideQuery().data?.stageChip;
+  const stageChip = stageChipLabel(
+    useTodaySideQuery().data?.stageChip?.label,
+    useShellTrackQuery(true).data?.track
+  );
   const updateTodo = useUpdateTodo();
   const online = useOnline();
   const [pendingId, setPendingId] = useState<number | null>(null);
@@ -163,7 +168,7 @@ export const TodayPage = () => {
               data-testid="stage-chip"
               className="border-orange-9 text-orange-11 rounded-card min-h-chip-min font-body2-heading inline-flex items-center border px-4"
             >
-              {stageChip.label}
+              {stageChip}
             </span>
           )}
         </div>
