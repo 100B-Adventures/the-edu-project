@@ -40,6 +40,7 @@ import {
   X,
 } from 'lucide-react';
 
+import { solveSourceChip } from '../../model/solve-source';
 import { SolutionPanel } from './solution-panel';
 import { SolveMainNav } from './solve-main-nav';
 import {
@@ -369,6 +370,11 @@ export const SolveEditLayout = ({
   const [orientation, setOrientation] = useState<SolveOrientation>('row');
   // 1023 이하는 문제와 풀이가 위아래로 쌓이므로 보기(문제 크게·반반·풀이 크게)는 풀이 칸 높이로 구분한다.
   const [stacked, setStacked] = useState(false);
+  // FDD SV2: 어디서 왔는지(?from=program&day=N 등)를 머리 칩으로 보인다.
+  const [sourceChip, setSourceChip] = useState<string | null>(null);
+  useEffect(() => {
+    setSourceChip(solveSourceChip(window.location.search));
+  }, []);
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
     const query = window.matchMedia('(max-width: 1023px)');
@@ -585,6 +591,14 @@ export const SolveEditLayout = ({
             <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
               문제 풀이
             </h1>
+            {sourceChip && (
+              <span
+                data-testid="solve-source-chip"
+                className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading px-3 py-1 whitespace-nowrap"
+              >
+                {sourceChip}
+              </span>
+            )}
             <span className="text-gray-8 font-body2-heading max-shell:hidden truncate">
               {challenge.topic}
             </span>

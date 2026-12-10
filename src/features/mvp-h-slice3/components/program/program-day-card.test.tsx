@@ -56,7 +56,7 @@ describe('대조표 #22 날 카드 할 일 줄이 가는 곳', () => {
     );
     expect(screen.getByTestId('p58-assignment-challenge')).toHaveAttribute(
       'href',
-      '/open-challenge/4052'
+      '/open-challenge/4052?from=program&day=22'
     );
     expect(screen.getByTestId('p58-assignment-lesson')).toHaveAttribute(
       'href',

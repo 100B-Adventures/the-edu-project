@@ -17,7 +17,14 @@ const CheckMark = () => (
 );
 
 /** 1024 이상 왼쪽 레일. 완료 = 주황 채움 원, 현재 = 연주황 배경(시안 .steps). */
-export const LevelStepRail = ({ step }: { step: LevelStepKey }) => {
+export const LevelStepRail = ({
+  step,
+  onStep,
+}: {
+  step: LevelStepKey;
+  /** FDD LV1: 있으면 지나온 단계를 눌러 돌아갈 수 있다. 제출 뒤에는 넘기지 않는다. */
+  onStep?: (key: LevelStepKey) => void;
+}) => {
   const current = levelStepIndex(step);
   return (
     <nav
@@ -54,7 +61,18 @@ export const LevelStepRail = ({ step }: { step: LevelStepKey }) => {
               >
                 {state === 'done' ? <CheckMark /> : index + 1}
               </span>
-              {item.label}
+              {onStep && index < current ? (
+                <button
+                  type="button"
+                  data-testid={`level-step-go-${item.key}`}
+                  onClick={() => onStep(item.key)}
+                  className="min-h-touch-min flex flex-1 items-center text-left"
+                >
+                  {item.label}
+                </button>
+              ) : (
+                item.label
+              )}
             </li>
           );
         })}
@@ -94,6 +112,8 @@ type LevelFrameProps = {
   description: string;
   /** 첫 화면처럼 제목이 두 줄 강조 제목일 때 Slice3Header 대신 쓴다. */
   heading?: ReactNode;
+  /** FDD LV1: 레일에서 지나온 단계로 돌아가기(제출 전에만 넘긴다). */
+  onStep?: (key: LevelStepKey) => void;
   children: ReactNode;
 };
 
@@ -104,6 +124,7 @@ export const LevelFrame = ({
   title,
   description,
   heading,
+  onStep,
   children,
 }: LevelFrameProps) => {
   const isProblemStep = step === 'probs';
@@ -118,7 +139,12 @@ export const LevelFrame = ({
       asideRatio="rail-200"
       asideSide="start"
       headerPlacement="pane"
-      aside={<LevelStepRail step={step} />}
+      aside={
+        <LevelStepRail
+          step={step}
+          onStep={onStep}
+        />
+      }
       hero={
         <>
           <LevelStepBars step={step} />

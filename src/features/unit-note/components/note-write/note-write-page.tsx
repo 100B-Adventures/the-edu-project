@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
+import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
 import { useAppendUnitNotePages } from '@/features/unit-note/hooks/use-unit-note-query';
@@ -34,6 +35,7 @@ import {
   NoteAiAskPanel,
   NoteExplanationPanel,
   NoteProblemPanel,
+  noteWriteSubtitle,
 } from './note-write-panels';
 import { ReferenceDrawer } from './reference-drawer';
 
@@ -233,6 +235,11 @@ export const NoteWritePage = ({
   });
 
   const { data: wallet } = useMyPointWalletQuery();
+  const tree = useMyTreeQuery();
+  const subtitle = noteWriteSubtitle(
+    (tree.data?.groups ?? []).flatMap((group) => group.nodes),
+    nodeId
+  );
   const saveButton = (
     <Button
       size="cta"
@@ -313,6 +320,14 @@ export const NoteWritePage = ({
             />
             <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
               개념노트 쓰기
+              {subtitle && (
+                <small
+                  data-testid="note-write-subtitle"
+                  className="font-body2-heading text-text-sub ml-2"
+                >
+                  {subtitle}
+                </small>
+              )}
             </h1>
           </div>
         }

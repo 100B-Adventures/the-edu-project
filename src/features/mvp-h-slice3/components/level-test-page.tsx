@@ -252,9 +252,19 @@ export const LevelTestPage = () => {
     );
   }
 
+  // FDD LV1: 제출 전에는 레일에서 지나온 단계(첫 화면·정보 입력·문제)로 돌아갈 수 있다. 제출 뒤에는 막는다.
+  const goStep = flow.result
+    ? undefined
+    : (key: string) => {
+        if (key === 'intro') setPhase('readiness');
+        else if (key === 'form') setPhase('profile');
+        else if (key === 'probs') setPhase('answers');
+      };
+
   return (
     <LevelFrame
       step={step}
+      onStep={goStep}
       eyebrow={
         phase === 'readiness'
           ? '오독공 58일'

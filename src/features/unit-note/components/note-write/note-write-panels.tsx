@@ -3,7 +3,8 @@
 import Link from 'next/link';
 
 import { repository as treeRepository } from '@/entities/tree';
-import { PUBLIC } from '@/shared/constants';
+import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
+import { PUBLIC, subjectLabel } from '@/shared/constants';
 import { useQuery } from '@tanstack/react-query';
 
 /**
@@ -122,3 +123,13 @@ export const NoteAiAskPanel = ({ nodeId }: { nodeId: number }) => (
     />
   </section>
 );
+
+/** FDD NW12: 쓰기 화면 제목 옆에 '과목 · 단원'. 트리에 없는 단원이면 null. */
+export const noteWriteSubtitle = (
+  nodes: ReadonlyArray<{ nodeId: string; subject: string; displayName: string }>,
+  nodeId: number
+): string | null => {
+  const node = nodes.find((entry) => Number(entry.nodeId) === nodeId);
+  if (!node) return null;
+  return `${subjectLabel(node.subject)} · ${node.displayName}`;
+};

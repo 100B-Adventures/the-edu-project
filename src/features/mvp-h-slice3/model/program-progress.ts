@@ -87,9 +87,18 @@ export const solveHrefOf = (
 ): string | null => {
   const first = challengeAssignments(day)[0];
   return first?.challengeId != null
-    ? PUBLIC.OPEN_CHALLENGE.DETAIL(first.challengeId)
+    ? programSolveHref(first.challengeId, day?.dayNo)
     : null;
 };
+
+/** FDD SV2: 58일에서 풀이 화면으로 올 때 출처(?from=program&day=N)를 싣는다. 풀이 머리에 "58일 N일차"로 보인다. */
+export const programSolveHref = (
+  challengeId: string | number,
+  dayNo?: number
+): string =>
+  dayNo
+    ? `${PUBLIC.OPEN_CHALLENGE.DETAIL(challengeId)}?from=program&day=${dayNo}`
+    : PUBLIC.OPEN_CHALLENGE.DETAIL(challengeId);
 
 /**
  * 시안 p58.day 완료 창 '이어서 풀기'(data-go=day.solve): 어느 일차에서 눌러도 같은 규칙으로 풀이 화면 한 곳으로 간다.
@@ -104,7 +113,7 @@ export const continueSolveHref = (
     challengeAssignments(candidate).find((item) => item.status !== 'DONE');
   const own = open(day);
   if (own?.challengeId != null)
-    return PUBLIC.OPEN_CHALLENGE.DETAIL(own.challengeId);
+    return programSolveHref(own.challengeId, day?.dayNo);
   const from = day?.dayNo ?? 0;
   const ordered = [...days].sort((a, b) => a.dayNo - b.dayNo);
   const later = ordered.filter((item) => item.dayNo > from);
@@ -112,7 +121,7 @@ export const continueSolveHref = (
   for (const candidate of [...later, ...earlier]) {
     const found = open(candidate);
     if (found?.challengeId != null)
-      return PUBLIC.OPEN_CHALLENGE.DETAIL(found.challengeId);
+      return programSolveHref(found.challengeId, candidate.dayNo);
   }
   const done = challengeAssignments(day)[0];
   if (done?.challengeId != null)

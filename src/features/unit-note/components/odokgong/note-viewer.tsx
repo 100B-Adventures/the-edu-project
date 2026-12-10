@@ -518,6 +518,7 @@ const NoteStage = ({
               <NoteFixPinsLink
                 nodeId={nodeId}
                 pageId={page.pageId}
+                pageIds={detail.pages.map((entry) => entry.pageId)}
               />
               <PinListBelow pageId={page.pageId} />
               <NoteUploadButton nodeId={nodeId} />

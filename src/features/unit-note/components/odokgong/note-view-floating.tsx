@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
 import Link from 'next/link';
@@ -26,30 +26,76 @@ import { MaterialPanel } from './material-panel';
 type WindowKey = 'materials' | 'linked';
 
 /** 고칠 핀(OPEN)이 있으면 '핀 N개 고치기'. 시안 막대(.acts)는 한 줄이라 막대 밖, 노트 아래 본문 흐름에 둔다. */
+/** FDD NV7: 쪽마다 고칠 핀 수를 받아 핀이 있는 첫 쪽과 전체 개수를 돌려준다. */
+export const firstPageWithOpenPins = (
+  entries: Array<{ pageId: number; openCount: number }>
+) => {
+  const first = entries.find((entry) => entry.openCount > 0);
+  return {
+    firstPageId: first?.pageId ?? null,
+    total: entries.reduce((sum, entry) => sum + entry.openCount, 0),
+  };
+};
+
+/** 쪽 하나의 고칠 핀 수를 부모에 알린다(쪽마다 핀 조회는 useNotePins 하나로 통일). */
+const OpenPinProbe = ({
+  pageId,
+  onCount,
+}: {
+  pageId: number;
+  onCount: (pageId: number, count: number) => void;
+}) => {
+  const pins = useNotePins(pageId, 'student');
+  const count = (pins.data ?? []).filter((pin) => pin.status === 'OPEN').length;
+  useEffect(() => onCount(pageId, count), [pageId, count, onCount]);
+  return null;
+};
+
 export const NoteFixPinsLink = ({
   nodeId,
   pageId,
+  pageIds,
 }: {
   nodeId: number;
   pageId: number;
+  /** 있으면 모든 쪽의 핀을 살펴 핀이 있는 첫 쪽으로 보낸다(FDD NV7). */
+  pageIds?: number[];
 }) => {
-  const pins = useNotePins(pageId, 'student');
-  const openCount = (pins.data ?? []).filter(
-    (pin) => pin.status === 'OPEN'
-  ).length;
-  if (openCount === 0) return null;
+  const ids = pageIds && pageIds.length > 0 ? pageIds : [pageId];
+  const [counts, setCounts] = useState<Record<number, number>>({});
+  const report = useCallback(
+    (id: number, count: number) =>
+      setCounts((current) =>
+        current[id] === count ? current : { ...current, [id]: count }
+      ),
+    []
+  );
+  const { firstPageId, total: openCount } = firstPageWithOpenPins(
+    ids.map((id) => ({ pageId: id, openCount: counts[id] ?? 0 }))
+  );
+  const probes = ids.map((id) => (
+    <OpenPinProbe
+      key={id}
+      pageId={id}
+      onCount={report}
+    />
+  ));
+  if (openCount === 0 || firstPageId === null) return <>{probes}</>;
   return (
-    <Button
-      asChild
-      className="min-h-touch-min self-start px-4"
-    >
-      <Link
-        data-testid="note-write-link"
-        href={PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId)}
+    <>
+      {probes}
+      <Button
+        asChild
+        className="min-h-touch-min self-start px-4"
       >
-        핀 {openCount}개 고치기
-      </Link>
-    </Button>
+        <Link
+          data-testid="note-write-link"
+          href={`${PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, firstPageId)}&fixPins=1`}
+        >
+          핀 {openCount}개 고치기
+        </Link>
+      </Button>
+    </>
   );
 };
 
