@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
@@ -43,19 +43,48 @@ export const SolveTimer = () => {
   );
 };
 
-/** 머리 줄 전체 화면 버튼. 브라우저가 지원하지 않으면 숨기지 않고 비활성으로 둔다. */
+/**
+ * 머리 줄 전체 화면 버튼(시안 solve.html setFull). 브라우저 전체 화면과 함께, 앱의 왼쪽 메뉴·위 막대·아래 탭을 걷는다
+ * (html[data-solve-full]). Esc 로 브라우저 전체 화면이 풀리면 같이 돌아오고, 이 화면을 떠나면 반드시 되돌린다.
+ */
 const FullscreenButton = () => {
   const [active, setActive] = useState(false);
-  const [supported, setSupported] = useState(true);
+  const fullscreenAsked = useRef(false);
   useEffect(() => {
-    setSupported(Boolean(document.fullscreenEnabled));
-    const sync = () => setActive(Boolean(document.fullscreenElement));
+    const root = document.documentElement;
+    const sync = () => {
+      if (!document.fullscreenElement && root.dataset.solveFull === 'true') {
+        // 브라우저 전체 화면이 사용자가 Esc 로 풀렸다: 메뉴도 돌려 놓는다.
+        if (fullscreenAsked.current) {
+          delete root.dataset.solveFull;
+          fullscreenAsked.current = false;
+          setActive(false);
+        }
+      }
+    };
     document.addEventListener('fullscreenchange', sync);
-    return () => document.removeEventListener('fullscreenchange', sync);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      delete root.dataset.solveFull;
+    };
   }, []);
   const toggle = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void document.documentElement.requestFullscreen?.();
+    const root = document.documentElement;
+    const next = !active;
+    setActive(next);
+    if (next) {
+      root.dataset.solveFull = 'true';
+      if (document.fullscreenEnabled) {
+        fullscreenAsked.current = true;
+        void root.requestFullscreen?.().catch(() => {
+          fullscreenAsked.current = false;
+        });
+      }
+    } else {
+      delete root.dataset.solveFull;
+      fullscreenAsked.current = false;
+      if (document.fullscreenElement) void document.exitFullscreen();
+    }
   };
   return (
     <Button
@@ -64,7 +93,6 @@ const FullscreenButton = () => {
       data-testid="solve-fullscreen"
       aria-label={active ? '전체 화면 닫기' : '전체 화면'}
       aria-pressed={active}
-      disabled={!supported}
       onClick={toggle}
       className={cn(
         'border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border disabled:opacity-40',

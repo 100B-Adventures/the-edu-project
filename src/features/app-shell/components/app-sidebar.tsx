@@ -50,6 +50,7 @@ export const AppSidebar = ({
     <aside
       className="bg-gray-white border-gray-3 px-sidebar-pad-x py-sidebar-pad-y w-odok-sidebar-width shell:flex fixed top-0 bottom-0 left-0 z-(--z-layer-chrome) hidden flex-col border-r"
       data-testid="odok-sidebar"
+      data-shell-chrome
     >
       <div className="mb-6 px-3 pt-1">
         <Link

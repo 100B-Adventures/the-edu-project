@@ -294,7 +294,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     expect(screen.getByTestId('solve-points')).toHaveTextContent('– 포인트');
   });
 
-  test('전체 화면 버튼은 지원하지 않는 브라우저에서 숨기지 않고 비활성이다', () => {
+  test('T-N3 전체 화면 버튼은 브라우저 전체 화면이 없어도 눌리고, 왼쪽 메뉴·위 막대를 걷는 표시를 켠다(시안 setFull)', () => {
     Object.defineProperty(document, 'fullscreenEnabled', {
       configurable: true,
       value: false,
@@ -305,7 +305,13 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
         isLoggedIn
       />
     );
-    expect(screen.getByTestId('solve-fullscreen')).toBeDisabled();
+    const button = screen.getByTestId('solve-fullscreen');
+    expect(button).not.toBeDisabled();
+    fireEvent.click(button);
+    expect(document.documentElement.dataset.solveFull).toBe('true');
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(button);
+    expect(document.documentElement.dataset.solveFull).toBeUndefined();
     Object.defineProperty(document, 'fullscreenEnabled', {
       configurable: true,
       value: true,

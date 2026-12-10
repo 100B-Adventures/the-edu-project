@@ -84,6 +84,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
     <header
       className="bg-gray-white border-gray-3 h-odok-topbar-height-mobile shell:h-odok-topbar-height px-appbar-pad-x-mobile shell:px-appbar-pad-x sticky top-0 z-(--z-layer-chrome) flex items-center justify-between border-b"
       data-testid="odok-top-bar"
+      data-shell-chrome
     >
       <div className="flex min-w-0 items-center gap-3">
         {showBack ? (
