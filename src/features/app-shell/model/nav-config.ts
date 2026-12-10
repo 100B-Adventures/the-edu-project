@@ -65,7 +65,8 @@ const STUDENT_HOME = item(
   '내 학습',
   PRIVATE.DASHBOARD.STUDENT,
   'learn',
-  /^\/dashboard\/student\/?$/,
+  // 시안 solve.html: 백지 다시 풀기도 '내 학습' 이 강조된다(QA C-7).
+  /^\/dashboard\/student(\/?$|\/review\/blank\/)/,
   '내 학습'
 );
 const NOTES = item(
@@ -81,7 +82,7 @@ const REVIEW = item(
   'N회독',
   PRIVATE.DASHBOARD.STUDENT_REVIEW,
   'review',
-  /^\/dashboard\/student\/(review|wrong-answers)(\/.*)?$/
+  /^\/dashboard\/student\/(review(?!\/blank\/)|wrong-answers)(\/.*)?$/
 );
 const GROWTH = item(
   'growth',
