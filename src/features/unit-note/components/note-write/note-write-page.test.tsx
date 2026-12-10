@@ -198,7 +198,10 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     mocks.append.mockResolvedValue({
       detail: { pages: [{ pageId: 91 }, { pageId: 128 }] },
     });
-    mocks.saveVersion.mockResolvedValue({ id: 930099, versionNo: 1 });
+    mocks.saveVersion.mockClear();
+    mocks.versions.mockResolvedValue([
+      { id: 930099, versionNo: 1, handwriting: '{"strokes":[]}' },
+    ]);
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
     expect(mocks.versions).not.toHaveBeenCalledWith(undefined);
@@ -214,10 +217,60 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
         '/dashboard/student/unit-notes/12?pageId=128'
       )
     );
+    // 저장 1번 = 쪽 추가 POST 1번에 필기를 같이 싣고, 뒤따르는 versions POST 는 없다.
     expect(mocks.append).toHaveBeenCalledWith({
-      pages: [{ source: 'PEN', mediaId: 'media-new', cover: false }],
+      pages: [
+        {
+          source: 'PEN',
+          mediaId: 'media-new',
+          cover: false,
+          handwriting: expect.any(String),
+        },
+      ],
     });
-    expect(mocks.saveVersion).toHaveBeenCalledWith(12, 128, expect.any(String));
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
+  });
+
+  it('T-NWR-NEW-3 고친 노트 저장은 새 그림 mediaId 를 같은 versions POST 에 실어 보낸다', async () => {
+    mocks.upload.mockResolvedValue({ mediaId: 'media-edit' });
+    mocks.saveVersion.mockClear();
+    mocks.saveVersion.mockResolvedValue({ id: 930060, versionNo: 3 });
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalledTimes(1));
+    expect(mocks.saveVersion).toHaveBeenCalledWith(
+      12,
+      91,
+      expect.any(String),
+      'media-edit'
+    );
+  });
+
+  it('T-NWR-NEW-4 거절: 새 노트 저장 뒤 다시 읽어 필기가 없으면(옛 백엔드) 이동하지 않는다', async () => {
+    mocks.upload.mockResolvedValue({ mediaId: 'media-new' });
+    mocks.append.mockResolvedValue({ detail: { pages: [{ pageId: 128 }] } });
+    mocks.versions.mockResolvedValue([
+      { id: 1, versionNo: 1, handwriting: null },
+    ]);
+    mocks.push.mockClear();
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.click(screen.getByRole('button', { name: '노트 저장' }));
+    await waitFor(() => expect(mocks.append).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 200));
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it('T-NWR-NEW-2 거절: 필기가 없으면 글만 있어도 저장 버튼이 막혀 쪽을 만들지 않는다', async () => {

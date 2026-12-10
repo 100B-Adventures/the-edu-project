@@ -196,29 +196,38 @@ export const NoteWritePage = ({
         strokes,
         savedAt: new Date().toISOString(),
       });
+      // 고친 노트: 새 그림을 올려 같은 저장 1번에 mediaId 로 보낸다(목록 그림이 바뀐다).
       if (pageId !== undefined) {
+        const uploaded =
+          strokes.length > 0
+            ? await drawingUpload.uploadDrawingAsync(strokes)
+            : null;
         const version = await collaborationApi.saveVersion(
           nodeId,
           pageId,
-          handwriting
+          handwriting,
+          uploaded?.mediaId
         );
         return { ...version, pageId };
       }
-      // 새 노트: 필기를 그림으로 올려 이 단원의 새 쪽을 만들고, 글·필기 원본은 그 쪽의 첫 판으로 남긴다.
+      // 새 노트: 필기를 그림으로 올려 새 쪽을 만들 때 필기 원본도 같은 POST 에 실어 첫 이력으로 남긴다(이력 1개).
       const uploaded = await drawingUpload.uploadDrawingAsync(strokes);
       const library = await appendMutation.mutateAsync({
-        pages: [{ source: 'PEN', mediaId: uploaded.mediaId, cover: false }],
+        pages: [
+          { source: 'PEN', mediaId: uploaded.mediaId, cover: false, handwriting },
+        ],
       });
       const created = Math.max(
         ...(library.detail?.pages ?? []).map((page) => page.pageId)
       );
       if (!Number.isFinite(created)) throw new Error('새 쪽을 찾지 못했어요.');
-      const version = await collaborationApi.saveVersion(
-        nodeId,
-        created,
-        handwriting
-      );
-      return { ...version, pageId: created };
+      // 다시 읽어 필기가 첫 이력에 저장됐는지 확인한다(백엔드가 새 필드를 모르면 필기가 사라지므로 저장 실패로 본다).
+      const versions = await collaborationApi.versions(created);
+      const first = versions[versions.length - 1];
+      if (!first || !first.handwriting) {
+        throw new Error('필기가 저장되지 않았어요. 잠시 뒤 다시 저장해 주세요.');
+      }
+      return { id: first.id, versionNo: first.versionNo, pageId: created };
     },
     onSuccess: (result) => {
       const savedPageId = result.pageId;

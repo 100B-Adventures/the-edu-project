@@ -153,6 +153,8 @@ const AppendPageSchema = z.object({
   source: z.enum(['PEN', 'UPLOAD']),
   mediaId: z.string().min(1),
   cover: z.boolean().default(false),
+  /** 선택. 필기 JSON 을 첫 이력에 같이 저장한다(저장 1번에 이력 1개). */
+  handwriting: z.string().optional(),
 });
 
 const AppendPayloadSchema = z.object({

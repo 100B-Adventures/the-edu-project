@@ -132,10 +132,16 @@ export const collaborationApi = {
       )
     );
   },
-  saveVersion: async (nodeId: number, pageId: number, handwriting: string) => {
+  /** mediaId(선택): 있으면 이 저장의 그림으로 그 쪽의 표시 그림·목록 그림이 바뀐다(선생님이 넣은 쪽은 400). */
+  saveVersion: async (
+    nodeId: number,
+    pageId: number,
+    handwriting: string,
+    mediaId?: string
+  ) => {
     const response = await api.private.post(
       `/student/unit-notes/${nodeId}/pages/${pageId}/versions`,
-      { kind: 'REVISION', handwriting }
+      { kind: 'REVISION', handwriting, ...(mediaId ? { mediaId } : {}) }
     );
     return unwrapEnvelope(
       response,
