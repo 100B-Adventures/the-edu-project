@@ -37,6 +37,22 @@ export const useUpdateStudentBasicInfo = () => {
           name: basicInfo.name,
         });
       }
+      // 저장이 200 이면 화면을 바로 새 값으로 바꾼다. 다시 읽어 오는 사이에 스위치가 옛 값으로 보이지 않게 한다(QA N-6).
+      queryClient.setQueryData(
+        studentKeys.mypage.basicInfo(),
+        (old: unknown) =>
+          old && typeof old === 'object'
+            ? {
+                ...old,
+                name: basicInfo.name,
+                isProfilePublic: basicInfo.isProfilePublic,
+                profilePublicKorean: basicInfo.isProfilePublic
+                  ? '공개'
+                  : '비공개',
+                learningGoal: basicInfo.learningGoal,
+              }
+            : old
+      );
       queryClient.invalidateQueries({
         queryKey: studentKeys.mypage.basicInfo(),
       });
