@@ -25,6 +25,14 @@ export const isAllowedReferenceUrl = (value: string) => {
   }
 };
 
+/** FDD NW11(3.1.9 solve.html:841 .rempty): 유튜브 링크·사진 각각이 0개일 때의 안내 문구. */
+export const referenceEmptyLines = (kinds: ReadonlyArray<string>): string[] => {
+  const lines: string[] = [];
+  if (!kinds.includes('URL')) lines.push('아직 붙인 유튜브 링크가 없어요');
+  if (!kinds.includes('MEDIA')) lines.push('아직 올린 사진이 없어요');
+  return lines;
+};
+
 export const ReferenceDrawer = ({ pageId }: { pageId: number }) => {
   const references = useNoteReferences(pageId);
   const [title, setTitle] = useState('');
@@ -138,6 +146,20 @@ export const ReferenceDrawer = ({ pageId }: { pageId: number }) => {
           https 영상 또는 문서 파일 링크만 저장할 수 있어요.
         </p>
       )}
+      {references.query.isSuccess &&
+        referenceEmptyLines(
+          (references.query.data ?? []).map((reference) => reference.kind)
+        ).map((line) => (
+          <p
+            key={line}
+            data-testid="reference-empty"
+            className="font-caption-heading text-gray-9"
+          >
+            {line}
+            <br />
+            아래에서 붙이면 이 노트에서 계속 골라 볼 수 있어요
+          </p>
+        ))}
       <ul className="gap-inline-gap shell:grid-cols-3 grid">
         {(references.query.data ?? []).map((reference) => (
           <li

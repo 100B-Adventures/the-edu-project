@@ -20,6 +20,7 @@ import { perfSubtitle } from '../model/perf-subtitle';
 
 import { type PeriodId, PeriodTabs } from './period-tabs';
 import { RetroSection } from './retro-section';
+import { TeacherLettersSection } from './teacher-letters-section';
 import { StatGrid } from './stat-grid';
 import { WeeklyPagesChart } from './weekly-pages-chart';
 
@@ -171,6 +172,7 @@ export const PerformancePage = () => {
           </>
         )}
       </ScreenState>
+      <TeacherLettersSection />
       <RetroSection
         title={retroTitle}
         rows={(retro?.retrospects ?? []).map((item) => ({

@@ -22,6 +22,7 @@ import { AiFeedbackForm } from './ai-feedback-form';
 import { ChallengeResultSkeleton } from './challenge-result-skeleton';
 import { ChallengeReward } from './challenge-reward';
 import { NextChallengeCard } from './next-challenge-card';
+import { PracticeSetDone, showPracticeSetDone } from './practice-set-done';
 import { ResultCrossCheck } from './result-cross-check';
 import { type SolutionItem, SolutionList } from './solution-list';
 
@@ -335,6 +336,12 @@ export const ChallengeResult = ({
           )}
           <AiFeedbackForm attemptId={submittedResult?.attemptId} />
           {nextChallenge && <NextChallengeCard {...nextChallenge} />}
+          {showPracticeSetDone(
+            typeof window === 'undefined'
+              ? null
+              : new URLSearchParams(window.location.search).get('set'),
+            Boolean(nextChallenge)
+          ) && <PracticeSetDone />}
         </aside>
       </div>
     </main>

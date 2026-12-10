@@ -27,6 +27,7 @@ import {
   useNoteProblemsQueries,
   useSaveMemoMutation,
 } from '../hooks/use-lesson';
+import { LessonLinks } from './lesson-links';
 import {
   ProblemCard,
   extractLines,
@@ -144,6 +145,10 @@ const OpenDay = ({
                 ))}
               </ul>
             )}
+            <LessonLinks
+              noteId={note.id}
+              editable={false}
+            />
             <Button
               asChild
               size="cta"

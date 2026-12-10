@@ -236,7 +236,7 @@ export const TodayPage = () => {
               todayActionCard}
           </>
         )}
-        {tab === 'week' && <WeekSchedule />}
+        {tab === 'week' && <WeekSchedule navigateBlocks />}
         {tab === 'year' && <YearSchedule />}
       </div>
       <aside className="gap-block-gap flex min-w-0 flex-col">

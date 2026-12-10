@@ -12,6 +12,7 @@ import {
 import type { BlankRetryResult } from '@/entities/wrong-answer';
 import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
 import { SolveTimer } from '@/features/open-challenge/components/solve/solve-header-actions';
 import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
@@ -163,6 +164,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
     { enabled: challengeId !== null }
   );
   const challenge = challengeQuery.data;
+  const history = useHistoryLauncher(challengeId);
   const hasAnswerField = challengeId !== null;
   const { data: wallet } = useMyPointWalletQuery();
 
@@ -384,6 +386,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       <EditShell
         challengeId={challengeId ?? undefined}
         rail={{ screen: 'blank' }}
+        extraPanels={history.panel ? [history.panel] : []}
         showLogo={false}
         titleSlot={
           <div className="gap-inline-gap flex min-w-0 items-center">
@@ -535,6 +538,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           </div>
         </div>
       </EditShell>
+      {history.dialog}
       {consentDialog}
     </div>
   );

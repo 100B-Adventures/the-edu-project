@@ -17,6 +17,7 @@ import {
 } from '@/entities/solution-note';
 import { reviewRepository } from '@/entities/wrong-answer';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
 import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { hasStoredStrokes } from '@/features/solution-note/stroke-fetch';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
@@ -254,6 +255,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const router = useRouter();
   const detailQuery = useSolutionNoteDetailQuery(solutionNoteId);
   const explanationQuery = useSolutionExplanationQuery(solutionNoteId);
+  const history = useHistoryLauncher(detailQuery.data?.challengeId);
   const explanationCost = explanationQuery.data?.cost.points ?? 0;
   const reviseMutation = useReviseSolutionNoteMutation(solutionNoteId);
   const stuckMutation = useSaveStuckReasonsMutation(solutionNoteId);
@@ -494,6 +496,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             cost: explanationCost > 0 ? `${explanationCost} 포인트` : undefined,
             content: <ExplanationBody explanationQuery={explanationQuery} />,
           },
+          ...(history.panel ? [history.panel] : []),
         ]}
         initialFloating="explanation"
       >
@@ -569,6 +572,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           <ConditionComingSoon />
         </div>
       </EditShell>
+      {history.dialog}
       <div className="border-line-line1 bottom-control-xl fixed right-0 left-0 z-(--z-layer-chrome) flex flex-col gap-3 border-t bg-white p-3 lg:bottom-0 lg:left-(--spacing-sidebar-width) lg:flex-row lg:items-center">
         <div className="min-w-0 lg:flex-1">
           <StuckReasonChips

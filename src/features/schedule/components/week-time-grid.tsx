@@ -41,13 +41,21 @@ type Props = {
   layouts: Record<string, PositionedBlock<ScheduleBlock>[]>;
   axis: Axis;
   onSelect: (ids: number[]) => void;
+  /** 내 학습의 이번 주 칸에서만 넘긴다(TD9). 돌려준 이동이 있으면 선택 대신 이동한다. */
+  onNavigate?: (block: ScheduleBlock) => boolean;
 };
 
 /** 시안 plan.html 의 칸 틀: 시각 열 + 요일 7칸. 칸 폭이 90 미만이면 겹침을 한 칸 + "+N" 으로 접는다. */
 const COLUMNS =
   'grid grid-cols-[48px_repeat(7,minmax(0,1fr))] shell:grid-cols-[52px_repeat(7,minmax(0,1fr))]';
 
-export const WeekTimeGrid = ({ days, layouts, axis, onSelect }: Props) => {
+export const WeekTimeGrid = ({
+  days,
+  layouts,
+  axis,
+  onSelect,
+  onNavigate,
+}: Props) => {
   const bodyRef = useRef<HTMLDivElement>(null);
   const all = Object.values(layouts).flat();
   const firstMin = all.length ? Math.min(...all.map((b) => b.startMin)) : -1;
@@ -82,7 +90,7 @@ export const WeekTimeGrid = ({ days, layouts, axis, onSelect }: Props) => {
                 <b
                   className={
                     day.isToday
-                      ? 'font-body1-heading mx-auto mt-0.5 block size-8 rounded-full bg-orange-9 leading-8 text-white'
+                      ? 'font-body1-heading bg-orange-9 mx-auto mt-0.5 block size-8 rounded-full leading-8 text-white'
                       : 'font-body1-heading text-gray-12 block'
                   }
                 >
@@ -119,7 +127,7 @@ export const WeekTimeGrid = ({ days, layouts, axis, onSelect }: Props) => {
                   <div
                     key={day.key}
                     data-testid={`week-day-${day.key}`}
-                    className={`@container border-gray-3 relative border-l ${day.isToday ? 'bg-orange-1' : ''}`}
+                    className={`border-gray-3 @container relative border-l ${day.isToday ? 'bg-orange-1' : ''}`}
                   >
                     {blocks
                       .filter((block) => block.column < 2)
@@ -141,14 +149,17 @@ export const WeekTimeGrid = ({ days, layouts, axis, onSelect }: Props) => {
                             data-track={block.track}
                             data-done={done || undefined}
                             aria-label={`${block.title} ${minuteLabel(block.startMin)}`}
-                            onClick={() => onSelect([block.id])}
+                            onClick={() => {
+                              if (onNavigate?.(block)) return;
+                              onSelect([block.id]);
+                            }}
                             className={`${TRACK_TONE[block.track]} ${place} font-caption-heading absolute overflow-hidden rounded-lg px-1.5 py-1 text-left leading-snug ${done ? 'opacity-55' : ''}`}
                             style={{ top: rect.top, height: rect.height }}
                           >
                             <span className="line-clamp-2 block">
                               {block.title}
                             </span>
-                            <small className="font-caption-normal hidden opacity-85 shell:block">
+                            <small className="font-caption-normal shell:block hidden opacity-85">
                               {TRACK_LABEL[block.track]}
                             </small>
                             {done && (
@@ -171,12 +182,14 @@ export const WeekTimeGrid = ({ days, layouts, axis, onSelect }: Props) => {
                           aria-label={`겹친 일정 ${fold.ids.length}개 보기`}
                           onClick={() => onSelect(fold.ids)}
                           className={`font-caption-heading border-orange-9 text-orange-11 absolute right-1 z-10 h-6 rounded-full border bg-white px-2 ${fold.hiddenWide === 0 ? '@min-odok-cell:hidden' : ''}`}
-                          style={{ top: rect.top + rect.height - BLOCK_GAP_PX * 2 }}
+                          style={{
+                            top: rect.top + rect.height - BLOCK_GAP_PX * 2,
+                          }}
                         >
                           <span className="@min-odok-cell:hidden">
                             +{fold.hiddenNarrow}
                           </span>
-                          <span className="hidden @min-odok-cell:inline">
+                          <span className="@min-odok-cell:inline hidden">
                             +{fold.hiddenWide}
                           </span>
                         </button>

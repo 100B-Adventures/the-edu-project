@@ -150,7 +150,7 @@ describe('NotesPage 클릭 대상(D-c)', () => {
     expect(screen.queryByTestId('notes-tools-toggle')).toBeNull();
     expect(screen.queryByRole('tablist', { name: '보기' })).toBeNull();
     expect(screen.queryByText(/^단원 \d+개$/)).toBeNull();
-    expect(screen.queryByRole('button', { name: '이전 책장' })).toBeNull();
+    // 책장 이전/다음 화살표는 시안 notes.html:160 에 있어 과목이 둘 이상이면 그린다(FDD NL5).
   });
 
   it('T-NOTE-S10-2 노트가 한 장도 없으면 책장 대신 빈 상태 상자와 대단원 고르기 버튼을 보인다(시안 notes.html:154)', async () => {

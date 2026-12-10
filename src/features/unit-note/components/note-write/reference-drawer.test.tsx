@@ -55,3 +55,15 @@ describe('시험 항목 QA1 참고자료 내 사진 올리기 (시안 solve.html
     expect(mocks.add).not.toHaveBeenCalled();
   });
 });
+
+describe('참고자료 빈 문구(FDD §20.4.16 NW11, 3.1.9 solve.html:841)', () => {
+  it('T-ELM-NW11 링크·사진이 각각 0개면 그 종류의 안내가 나오고 있으면 빠진다', async () => {
+    const { referenceEmptyLines } = await import('./reference-drawer');
+    expect(referenceEmptyLines([])).toEqual([
+      '아직 붙인 유튜브 링크가 없어요',
+      '아직 올린 사진이 없어요',
+    ]);
+    expect(referenceEmptyLines(['URL'])).toEqual(['아직 올린 사진이 없어요']);
+    expect(referenceEmptyLines(['URL', 'MEDIA'])).toEqual([]);
+  });
+});

@@ -2,6 +2,8 @@
 
 import type React from 'react';
 
+import Link from 'next/link';
+
 import type { CourseProduct } from '@/entities/course';
 import { planTypeLabel } from '@/features/course/lib/format';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
@@ -51,6 +53,70 @@ export const CheckoutProductCard = ({
     </Card.Header>
   </Card>
 );
+
+export type CourseChoice = {
+  key: 'ebook' | 'program';
+  label: string;
+  href: string;
+  selected: boolean;
+};
+
+/** FDD CK1(3.1.9 checkout.html:58): 개념노트 전자책 ↔ 58일 프로그램 4기. 판매 중인 코스만 칸이 된다. */
+export const courseChoices = (
+  offers: {
+    ebook: { courseId: number; productId: number } | null;
+    program: { courseId: number; productId: number } | null;
+  },
+  courseId: number
+): CourseChoice[] => {
+  const make = (
+    key: CourseChoice['key'],
+    label: string,
+    offer: { courseId: number; productId: number } | null
+  ): CourseChoice[] =>
+    offer
+      ? [
+          {
+            key,
+            label,
+            href: `/checkout?courseId=${offer.courseId}&productId=${offer.productId}`,
+            selected: offer.courseId === courseId,
+          },
+        ]
+      : [];
+  return [
+    ...make('ebook', '개념노트 전자책', offers.ebook),
+    ...make('program', '58일 프로그램 4기', offers.program),
+  ];
+};
+
+export const CheckoutCoursePicker = ({
+  choices,
+}: {
+  choices: CourseChoice[];
+}) =>
+  choices.length < 2 ? null : (
+    <nav
+      aria-label="상품 바꾸기"
+      data-testid="checkout-course-picker"
+      className="gap-content-gap grid grid-cols-2"
+    >
+      {choices.map((choice) => (
+        <Link
+          key={choice.key}
+          href={choice.href}
+          aria-current={choice.selected ? 'true' : undefined}
+          className={`rounded-card min-h-touch-min p-card-pad font-body2-heading flex items-center justify-center border text-center ${
+            choice.selected
+              ? 'border-orange-10 text-orange-10 bg-orange-1'
+              : 'border-line-line2 text-text-main bg-white'
+          }`}
+        >
+          {choice.label}
+        </Link>
+      ))}
+    </nav>
+  );
 
 /** 상품 고르기: 시안의 2칸 선택. 상품이 하나면 한 칸. */
 export const CheckoutProductChoice = ({

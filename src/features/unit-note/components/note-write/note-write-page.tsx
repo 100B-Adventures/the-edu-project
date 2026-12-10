@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
-import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
 import { useAppendUnitNotePages } from '@/features/unit-note/hooks/use-unit-note-query';
@@ -17,6 +16,7 @@ import {
   loadNoteDraft,
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
+import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
 import {
   SolutionDrawingPad,
   type Stroke,
@@ -62,12 +62,32 @@ export const parseSavedHandwriting = (
 export const NoteWritePage = ({
   nodeId,
   pageId,
+  lessonRefId,
 }: {
   nodeId: number;
+  /** 스터디룸 수업에서 넘어온 수업노트 id(FDD NW1). */
+  lessonRefId?: number;
   /** 없으면 새 개념노트(시안 note.write): 저장할 때 이 단원에 새 쪽을 만든다. 있으면 그 쪽의 새 판을 쓴다. */
   pageId?: number;
 }) => {
   const isNew = pageId === undefined;
+  const lessonRefDone = useRef(false);
+  // FDD NW1(3.1.9 solve.html:541·685): 같은 쪽·같은 수업노트는 한 번만 붙인다(서버도 멱등). 실패해도 쓰기는 막지 않는다.
+  const attachLessonRef = (targetPageId: number) => {
+    if (lessonRefId === undefined || lessonRefDone.current) return;
+    lessonRefDone.current = true;
+    void collaborationApi
+      .addReference(targetPageId, {
+        kind: 'TEACHING_NOTE',
+        title: '수업에서 배운 것',
+        teachingNoteId: lessonRefId,
+      })
+      .catch(() => undefined);
+  };
+  useEffect(() => {
+    if (pageId !== undefined) attachLessonRef(pageId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageId, lessonRefId]);
   const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
   const appendMutation = useAppendUnitNotePages(nodeId);
   const router = useRouter();
@@ -203,6 +223,7 @@ export const NoteWritePage = ({
     onSuccess: (result) => {
       const savedPageId = result.pageId;
       setSavedVersion(result);
+      attachLessonRef(savedPageId);
       // FDD NW4(PRD v3.0.5: 받는 것은 EXP 하나, D-158): 저장이 성공했을 때만 보상 연출. 3.1.9 solve.html:749 의 '포인트'는 시안 정정 대상.
       showBottomToast(NOTE_SAVE_REWARD_TEXT);
       void clearNoteDraft(draftKey);
@@ -333,6 +354,14 @@ export const NoteWritePage = ({
                 </small>
               )}
             </h1>
+            {lessonRefId !== undefined && (
+              <span
+                data-testid="note-write-lesson-badge"
+                className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading px-3 py-1 whitespace-nowrap"
+              >
+                스터디룸 수업에서 반영
+              </span>
+            )}
           </div>
         }
         statusSlot={

@@ -22,9 +22,6 @@ import {
 } from '../model/level-pager';
 import { deriveLevelStep } from '../model/level-steps';
 import type { LevelAnswerDraft } from '../model/types';
-import { LevelIntro, LevelIntroHeading } from './level-intro';
-import { LevelProblemCard } from './level-problem-card';
-import { LevelResultHeading, LevelResultReport } from './level-result-report';
 import {
   LEVEL_GOAL_CHIPS,
   LEVEL_GRADE_CHIPS,
@@ -32,7 +29,11 @@ import {
   LEVEL_WORRY_CHIPS,
   LevelChips,
 } from './level-chips';
+import { LevelIntro, LevelIntroHeading } from './level-intro';
+import { LevelProblemCard } from './level-problem-card';
+import { LevelResultHeading, LevelResultReport } from './level-result-report';
 import { LevelFrame } from './level-step-rail';
+import { PastLevelTests } from './past-level-tests';
 import { Slice3Status } from './slice3-layout';
 
 const EMPTY_DRAFT: LevelAnswerDraft = {
@@ -274,7 +275,9 @@ export const LevelTestPage = () => {
               asChild
               variant="outlined"
             >
-              <Link href={levelSaveHref(PUBLIC.CORE.SIGNUP, flow.session.testId)}>
+              <Link
+                href={levelSaveHref(PUBLIC.CORE.SIGNUP, flow.session.testId)}
+              >
                 가입하고 결과 저장
               </Link>
             </Button>
@@ -282,7 +285,9 @@ export const LevelTestPage = () => {
               asChild
               variant="outlined"
             >
-              <Link href={levelSaveHref(PUBLIC.CORE.LOGIN, flow.session.testId)}>
+              <Link
+                href={levelSaveHref(PUBLIC.CORE.LOGIN, flow.session.testId)}
+              >
                 로그인하고 결과 저장
               </Link>
             </Button>
@@ -331,21 +336,24 @@ export const LevelTestPage = () => {
       heading={phase === 'readiness' ? <LevelIntroHeading /> : undefined}
     >
       {phase === 'readiness' ? (
-        <LevelIntro
-          readiness={readiness}
-          onToggle={(index, value) =>
-            setReadiness((current) =>
-              current.map((item, itemIndex) =>
-                itemIndex === index ? value : item
+        <>
+          <LevelIntro
+            readiness={readiness}
+            onToggle={(index, value) =>
+              setReadiness((current) =>
+                current.map((item, itemIndex) =>
+                  itemIndex === index ? value : item
+                )
               )
-            )
-          }
-          privacyConsent={privacyConsent}
-          onPrivacyConsent={setPrivacyConsent}
-          aiConsent={aiConsent}
-          onAiConsent={setAiConsent}
-          onStart={() => setPhase('profile')}
-        />
+            }
+            privacyConsent={privacyConsent}
+            onPrivacyConsent={setPrivacyConsent}
+            aiConsent={aiConsent}
+            onAiConsent={setAiConsent}
+            onStart={() => setPhase('profile')}
+          />
+          <PastLevelTests onOpen={(id) => void flow.openPastResult(id)} />
+        </>
       ) : phase === 'profile' ? (
         <Card>
           <Card.Header>

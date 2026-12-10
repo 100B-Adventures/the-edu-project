@@ -19,6 +19,8 @@ import { Button } from '@/shared/components/ui';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { BookOpen, Plus, RotateCcw } from 'lucide-react';
 
+import { LessonLinks } from './lesson-links';
+
 export type NoteRow = { id: number; title: string; taughtAt: string };
 type NoteProblemRow = NoteProblems['problems'][number];
 
@@ -239,6 +241,12 @@ export const DayRow = ({
                   기록된 수업 요점이 없어요.
                 </p>
               )}
+              <div className="mt-3">
+                <LessonLinks
+                  noteId={note.id}
+                  editable
+                />
+              </div>
               <Link
                 href={PRIVATE.NOTE.EDIT(studyRoomId, note.id)}
                 className="border-orange-9 text-orange-10 font-label-heading rounded-pill min-h-touch-min mt-3 inline-flex items-center gap-1 border px-3"

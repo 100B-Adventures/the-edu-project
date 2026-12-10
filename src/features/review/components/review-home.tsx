@@ -21,6 +21,7 @@ import {
   useRandomProblemMutation,
   useReviewOverviewQuery,
 } from '../hooks/use-review';
+import { questItemToCard } from '../quest-preview';
 import { ReviewImportMenu } from './review-import-menu';
 import {
   CardGrid,
@@ -146,7 +147,7 @@ export const ReviewHome = () => {
       {overview.quest && (
         <QuestSection
           quest={overview.quest}
-          onOpen={openBlank}
+          onOpen={(item) => setPreview(questItemToCard(item))}
         />
       )}
       <ReviewProgramRequired />

@@ -10,13 +10,16 @@ import type { CourseOrderCreateResult, CourseProduct } from '@/entities/course';
 import { useOnline } from '@/shared/components/screen-state';
 import { isAxiosError } from 'axios';
 
+import { type SalesOffers, loadSalesOffers } from '../hooks/use-sales-offers';
 import {
   CheckoutCodeBox,
+  CheckoutCoursePicker,
   CheckoutNotice,
   CheckoutPayMethods,
   CheckoutProductCard,
   CheckoutProductChoice,
   PAY_METHODS,
+  courseChoices,
 } from './checkout-parts';
 import { CheckoutSummary } from './checkout-summary';
 import { Slice3Page, Slice3Status } from './slice3-layout';
@@ -74,6 +77,19 @@ export const CheckoutPage = () => {
   const selectedProductId = Number(params.get('productId'));
   const friendCode = params.get('ref') ?? '';
   const [products, setProducts] = useState<CourseProduct[]>([]);
+  const [offers, setOffers] = useState<SalesOffers>({
+    program: null,
+    ebook: null,
+  });
+  useEffect(() => {
+    let active = true;
+    void loadSalesOffers()
+      .then((next) => active && setOffers(next))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
   const [productId, setProductId] = useState(selectedProductId);
   const [order, setOrder] = useState<CourseOrderCreateResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -113,7 +129,9 @@ export const CheckoutPage = () => {
       } catch (caught) {
         if (!friendCode || !isCodeProblem(caught)) throw caught;
         // 시안 E-CHK-4: 쓸 수 없는 코드는 결제를 막지 않고 정가로 다시 주문한다.
-        setCodeProblem('이 코드는 쓸 수 없어요. 결제는 정가로 이어갈 수 있어요');
+        setCodeProblem(
+          '이 코드는 쓸 수 없어요. 결제는 정가로 이어갈 수 있어요'
+        );
         created = await courseRepository.createCourseOrder({
           courseId,
           productId,
@@ -214,6 +232,9 @@ export const CheckoutPage = () => {
               title={order?.courseTitle ?? null}
               product={selected}
             />
+            {!order && (
+              <CheckoutCoursePicker choices={courseChoices(offers, courseId)} />
+            )}
             {!order && products.length > 0 && (
               <CheckoutProductChoice
                 products={products}
@@ -237,7 +258,9 @@ export const CheckoutPage = () => {
               <CheckoutNotice
                 tone="error"
                 title={
-                  loadFailed ? '불러오지 못했어요 · 다시' : '결제가 끝나지 않았어요'
+                  loadFailed
+                    ? '불러오지 못했어요 · 다시'
+                    : '결제가 끝나지 않았어요'
                 }
                 description={error}
               />

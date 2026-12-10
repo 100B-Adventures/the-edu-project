@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  findMentorTeacherId,
+  parseAttachments,
   parseHomeReviews,
   parseLessonRequests,
+  parseLetters,
   parseLevelTests,
+  parseSegments,
 } from './backend-extras';
 
 describe('백엔드 04408f2 응답 모양(HM9·FL-35·LV13)', () => {
@@ -42,9 +46,17 @@ describe('백엔드 04408f2 응답 모양(HM9·FL-35·LV13)', () => {
       { id: 6, studentName: '이학생', message: 'x', status: 'PENDING' },
     ]);
     expect(rows).toHaveLength(2);
-    expect(rows[0].studentName).toBe('김학생');
-    expect(rows[1].preferredTime).toBeNull();
+    expect(rows[0]?.studentName).toBe('김학생');
+    expect(rows[1]?.preferredTime).toBeNull();
     expect(parseLessonRequests(undefined)).toEqual([]);
+    // 실제 응답은 {items:[…]} 래퍼다(LessonRequestDto.TeacherList).
+    expect(
+      parseLessonRequests({
+        items: [
+          { id: 7, studentName: '박학생', message: 'm', status: 'PENDING' },
+        ],
+      })
+    ).toHaveLength(1);
   });
   it('T-ELM-LV13 지난 레벨 테스트 목록 항목', () => {
     const rows = parseLevelTests([
@@ -72,5 +84,94 @@ describe('백엔드 04408f2 응답 모양(HM9·FL-35·LV13)', () => {
         targetGrade: 2,
       },
     ]);
+  });
+});
+
+describe('1:1 신청 대상 찾기(FDD §20 lesson.teacher)', () => {
+  it('T-ELM-LT1 공개 강사 목록 Page 에서 대표 멘토 id 를 찾고 없으면 null', () => {
+    expect(
+      findMentorTeacherId({
+        content: [
+          { id: 2, name: '다른쌤' },
+          { id: 9, name: '조성진' },
+        ],
+      })
+    ).toBe(9);
+    expect(findMentorTeacherId({ content: [] })).toBeNull();
+    expect(findMentorTeacherId(undefined)).toBeNull();
+  });
+});
+
+describe('수업노트 판서·링크 읽기(R15-05)', () => {
+  it('T-ELM-R1505 attachments 응답을 {boards, links} 로 읽고 어긋나면 빈 값', () => {
+    const ok = parseAttachments({
+      boards: [{ id: 1, mediaId: 5, url: 'https://x/a.png', sortNo: 0 }],
+      links: [{ id: 2, url: 'https://youtu.be/x', title: '도함수' }],
+    });
+    expect(ok.boards).toHaveLength(1);
+    expect(ok.links[0]).toEqual({
+      id: 2,
+      url: 'https://youtu.be/x',
+      title: '도함수',
+    });
+    expect(parseAttachments(null)).toEqual({ boards: [], links: [] });
+    expect(parseAttachments({ boards: 'x', links: 3 })).toEqual({
+      boards: [],
+      links: [],
+    });
+  });
+});
+
+describe('편지·강의 구간 응답(TD16·PF9·NB-03)', () => {
+  it('T-ELM-PF9 편지 쪽: 항목·다음 커서·안 읽은 수, 어긋나면 빈 쪽', () => {
+    const page = parseLetters({
+      items: [
+        {
+          id: 1,
+          kind: 'LETTER',
+          body: '잘했어요',
+          teacherName: '조성진',
+          createdAt: '2026-12-01T10:00:00',
+          readAt: null,
+        },
+      ],
+      nextCursor: 5,
+      totalUnread: 2,
+    });
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0]?.read).toBe(false);
+    expect(page.nextCursor).toBe(5);
+    expect(page.totalUnread).toBe(2);
+    expect(parseLetters(undefined)).toEqual({
+      items: [],
+      nextCursor: null,
+      totalUnread: 0,
+    });
+  });
+  it('T-ELM-NB03 강의 구간 목록', () => {
+    const segs = parseSegments({
+      lessonId: 3,
+      segments: [
+        {
+          id: 1,
+          sortNo: 0,
+          kind: 'VIDEO',
+          startSec: 90,
+          title: '도함수',
+          anchor: null,
+        },
+      ],
+    });
+    expect(segs).toEqual([
+      {
+        id: 1,
+        sortNo: 0,
+        kind: 'VIDEO',
+        startSec: 90,
+        title: '도함수',
+        anchor: '',
+      },
+    ]);
+    expect(parseSegments(null)).toEqual([]);
   });
 });

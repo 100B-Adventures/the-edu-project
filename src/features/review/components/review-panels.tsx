@@ -103,7 +103,7 @@ export const QuestSection = ({
   onOpen,
 }: {
   quest: NonNullable<ReviewOverview['quest']>;
-  onOpen: (wrongAnswerId: number) => void;
+  onOpen: (item: NonNullable<ReviewOverview['quest']>['items'][number]) => void;
 }) => (
   <section
     aria-label="오늘 퀘스트"
@@ -134,9 +134,7 @@ export const QuestSection = ({
               <Button
                 variant="unstyled"
                 disabled={item.wrongAnswerId === null || done}
-                onClick={() =>
-                  item.wrongAnswerId !== null && onOpen(item.wrongAnswerId)
-                }
+                onClick={() => item.wrongAnswerId !== null && onOpen(item)}
                 data-testid="review-quest-item"
                 className="border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad flex w-full flex-col items-start gap-2 border bg-white p-2 text-left disabled:opacity-60"
               >

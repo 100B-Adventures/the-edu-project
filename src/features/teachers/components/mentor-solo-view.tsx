@@ -5,6 +5,8 @@ import { MENTOR_PROFILE } from '@/features/teachers/mentor-profile';
 import { Button } from '@/shared/components/ui';
 import { PUBLIC } from '@/shared/constants';
 
+import { LessonRequestPanel } from './lesson-request-panel';
+
 /**
  * 대표 멘토 단독 프로필 (`mentorSoloView`) — frd-public-portal-v1 §4.4.
  * 초상은 7/19 실사진 이월 전까지 `data-asset-slot`으로 자리만 확보한다
@@ -60,6 +62,10 @@ export function MentorSoloView() {
             학생·학부모로 남습니다.
           </p>
         </div>
+      </div>
+
+      <div className="mt-8">
+        <LessonRequestPanel />
       </div>
 
       <section className="mt-12">

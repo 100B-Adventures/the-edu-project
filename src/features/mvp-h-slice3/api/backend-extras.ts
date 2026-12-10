@@ -33,13 +33,24 @@ export type LevelTestRow = {
   targetGrade: number | null;
 };
 
-const rows = (value: unknown): Record<string, unknown>[] =>
-  Array.isArray(value)
+/** 배열이거나 {items:[…]} 래퍼(1:1 신청 목록)면 항목만 꺼낸다. */
+const listOf = (value: unknown): unknown[] => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'object' && value !== null) {
+    const items = (value as { items?: unknown }).items;
+    if (Array.isArray(items)) return items;
+  }
+  return [];
+};
+const rows = (raw: unknown): Record<string, unknown>[] => {
+  const value = listOf(raw);
+  return Array.isArray(value)
     ? value.filter(
         (row): row is Record<string, unknown> =>
           typeof row === 'object' && row !== null
       )
     : [];
+};
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const num = (v: unknown) => (typeof v === 'number' ? v : null);
 
@@ -91,7 +102,205 @@ const safe = async <T>(
   }
 };
 
+/** 공개 강사 목록(Page.content)에서 대표 멘토(조성진)의 회원 id 를 찾는다. 못 찾으면 null. */
+export const findMentorTeacherId = (
+  value: unknown,
+  name = '조성진'
+): number | null => {
+  const page = value as { content?: unknown } | null;
+  const found = rows(page?.content ?? value).find(
+    (row) => typeof row.id === 'number' && str(row.name).includes(name)
+  );
+  return found ? (found.id as number) : null;
+};
+
+export type NoteLink = { id: number; url: string; title: string };
+export type NoteBoard = {
+  id: number;
+  mediaId: number;
+  url: string;
+  sortNo: number;
+};
+export type NoteAttachments = { boards: NoteBoard[]; links: NoteLink[] };
+
+/** GET /common/teaching-notes/{id}/attachments 의 {boards, links}. 모양이 어긋나면 빈 값. */
+export const parseAttachments = (value: unknown): NoteAttachments => {
+  const v = (value ?? {}) as { boards?: unknown; links?: unknown };
+  return {
+    boards: rows(v.boards)
+      .filter((r) => typeof r.id === 'number' && str(r.url) !== '')
+      .map((r) => ({
+        id: r.id as number,
+        mediaId: num(r.mediaId) ?? 0,
+        url: str(r.url),
+        sortNo: num(r.sortNo) ?? 0,
+      })),
+    links: rows(v.links)
+      .filter((r) => typeof r.id === 'number' && str(r.url) !== '')
+      .map((r) => ({
+        id: r.id as number,
+        url: str(r.url),
+        title: str(r.title),
+      })),
+  };
+};
+
+export type TeacherLetter = {
+  id: number;
+  kind: string;
+  body: string;
+  teacherName: string;
+  createdAt: string;
+  read: boolean;
+};
+export type LetterPage = {
+  items: TeacherLetter[];
+  nextCursor: number | null;
+  totalUnread: number;
+};
+
+/** GET /student/letters 의 {items, nextCursor, totalUnread}. 어긋나면 빈 쪽. */
+export const parseLetters = (value: unknown): LetterPage => {
+  const v = (value ?? {}) as { nextCursor?: unknown; totalUnread?: unknown };
+  return {
+    items: rows(value)
+      .filter((r) => typeof r.id === 'number' && str(r.body) !== '')
+      .map((r) => ({
+        id: r.id as number,
+        kind: str(r.kind),
+        body: str(r.body),
+        teacherName: str(r.teacherName),
+        createdAt: str(r.createdAt),
+        read: typeof r.readAt === 'string',
+      })),
+    nextCursor: num(v.nextCursor),
+    totalUnread: num(v.totalUnread) ?? 0,
+  };
+};
+
+export type LessonSegment = {
+  id: number;
+  sortNo: number;
+  kind: string;
+  startSec: number | null;
+  title: string;
+  anchor: string;
+};
+
+/** GET /common/lessons/{id}/segments 의 {lessonId, segments}. */
+export const parseSegments = (value: unknown): LessonSegment[] =>
+  rows((value as { segments?: unknown } | null)?.segments)
+    .filter((r) => typeof r.id === 'number')
+    .map((r) => ({
+      id: r.id as number,
+      sortNo: num(r.sortNo) ?? 0,
+      kind: str(r.kind),
+      startSec: num(r.startSec),
+      title: str(r.title),
+      anchor: str(r.anchor),
+    }));
+
+export type LinkResult = 'OK' | 'INVALID' | 'FAILED';
+
+export type LessonRequestResult =
+  | 'SENT'
+  | 'ALREADY_PENDING'
+  | 'LOGIN'
+  | 'FAILED';
+
 export const backendExtras = {
+  myLetters: async (
+    opts: { kind?: string; unread?: boolean } = {}
+  ): Promise<LetterPage> => {
+    try {
+      const query = new URLSearchParams();
+      if (opts.kind) query.set('kind', opts.kind);
+      if (opts.unread) query.set('unread', 'true');
+      const response = await api.private.get(
+        `/student/letters?${query.toString()}`
+      );
+      return parseLetters(unwrapEnvelope(response, anyValue));
+    } catch {
+      return { items: [], nextCursor: null, totalUnread: 0 };
+    }
+  },
+  markLetterRead: async (letterId: number): Promise<boolean> => {
+    try {
+      await api.private.patch(`/student/letters/${letterId}/read`);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  lessonSegments: async (lessonId: number): Promise<LessonSegment[]> => {
+    try {
+      const response = await api.private.get(
+        `/common/lessons/${lessonId}/segments`
+      );
+      return parseSegments(unwrapEnvelope(response, anyValue));
+    } catch {
+      return [];
+    }
+  },
+  noteAttachments: async (noteId: number): Promise<NoteAttachments> => {
+    try {
+      const response = await api.private.get(
+        `/common/teaching-notes/${noteId}/attachments`
+      );
+      return parseAttachments(unwrapEnvelope(response, anyValue));
+    } catch {
+      return { boards: [], links: [] };
+    }
+  },
+  /** R15-05: 수업노트에 영상 링크 붙이기. 400 REFERENCE_URL_INVALID 는 주소 모양 오류로 따로 알린다. */
+  addNoteLink: async (
+    noteId: number,
+    input: { url: string; title?: string }
+  ): Promise<LinkResult> => {
+    try {
+      await api.private.post(`/teacher/teaching-notes/${noteId}/links`, input);
+      return 'OK';
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response
+        ?.status;
+      return status === 400 ? 'INVALID' : 'FAILED';
+    }
+  },
+  removeNoteLink: async (noteId: number, linkId: number): Promise<boolean> => {
+    try {
+      await api.private.delete(
+        `/teacher/teaching-notes/${noteId}/links/${linkId}`
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  /** 학생 1:1 신청(POST /student/lesson-requests). 409 LESSON_REQUEST_ALREADY_PENDING 은 이미 보낸 것으로 본다. */
+  sendLessonRequest: async (input: {
+    teacherId: number;
+    message: string;
+    preferredTime?: string;
+  }): Promise<LessonRequestResult> => {
+    try {
+      await api.private.post('/student/lesson-requests', input);
+      return 'SENT';
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response
+        ?.status;
+      if (status === 409) return 'ALREADY_PENDING';
+      if (status === 401 || status === 403) return 'LOGIN';
+      return 'FAILED';
+    }
+  },
+  mentorTeacherId: async (): Promise<number | null> => {
+    try {
+      const response = await api.public.get('/public/teachers?page=0&size=20');
+      return findMentorTeacherId(unwrapEnvelope(response, anyValue));
+    } catch {
+      return null;
+    }
+  },
   homeReviews: (limit = 2) =>
     safe(
       async () =>
