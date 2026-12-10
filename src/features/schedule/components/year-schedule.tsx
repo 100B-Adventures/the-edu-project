@@ -13,8 +13,11 @@ import {
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
+import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import { cn } from '@/shared/lib';
+import { useQuery } from '@tanstack/react-query';
 
+import { programBand } from '../model/program-band';
 import { YEAR_EVENT_KINDS, nearestDeadlines } from '../model/year-events';
 
 export const YearSchedule = () => {
@@ -36,6 +39,12 @@ export const YearSchedule = () => {
   });
   const months = Array.from({ length: 12 }, (_, index) => index + 1);
   const allEvents = query.data ?? [];
+  const program = useQuery({
+    queryKey: ['year-program-band'],
+    queryFn: slice3Repository.programOrNull,
+    retry: false,
+  });
+  const band = programBand(program.data ?? null, todayDate);
   const deadlines = nearestDeadlines(allEvents, todayDate);
   const selected = allEvents.find((event) => event.id === selectedId) ?? null;
 
@@ -202,6 +211,15 @@ export const YearSchedule = () => {
             })}
           </ol>
         </div>
+        {band && (
+          <p
+            data-testid="year-program-band"
+            className="bg-orange-1 text-orange-11 rounded-card font-body2-heading px-4 py-2"
+          >
+            {band.label} · {band.startsOn.slice(5).replace('-', '/')} ~{' '}
+            {band.endsOn.slice(5).replace('-', '/')}
+          </p>
+        )}
         {deadlines.length > 0 && (
           <ol
             aria-label="가까운 마감"

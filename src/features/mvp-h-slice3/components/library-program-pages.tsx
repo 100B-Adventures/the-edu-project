@@ -12,6 +12,7 @@ import { Card } from '@/shared/components/ui/card';
 import { BookOpen } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
+import { nextChapterNo } from '../model/chapter-nav';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
 import { SanitizedChapterBody } from './chapter-body';
 import { EbookPurchaseBox } from './ebook-purchase-box';
@@ -161,6 +162,13 @@ export const EbookChapterPage = ({
     [ebookId, chapterNo, purchased]
   );
   const resource = useSlice3Resource(load);
+  const loadLibrary = useCallback(() => slice3Repository.library(), []);
+  const library = useSlice3Resource(loadLibrary);
+  const next = nextChapterNo(
+    chapterNo,
+    library.data?.find((book) => book.ebookId === ebookId),
+    purchased
+  );
   return (
     <Slice3Page
       eyebrow="내 서재"
@@ -187,6 +195,16 @@ export const EbookChapterPage = ({
             <SanitizedChapterBody bodyHtml={resource.data.bodyHtml} />
           </Card.Content>
           <Card.Footer>
+            {next !== null && (
+              <Button asChild>
+                <Link
+                  data-testid="ebook-next-chapter"
+                  href={`/library/${ebookId}/chapters/${next}`}
+                >
+                  다음 장 · {next}장
+                </Link>
+              </Button>
+            )}
             <Button
               asChild
               variant="outlined"
