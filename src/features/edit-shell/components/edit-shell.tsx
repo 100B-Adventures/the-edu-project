@@ -113,6 +113,12 @@ export const EditShell = ({
   // Esc 와 '전체 화면 끄기'로 돌아온다. 쓰기 칸의 캔버스는 전체 화면일 때만 펜을 받는다(시안 `body:not(.full) .pad canvas{pointer-events:none}`).
   const [full, setFull] = useState(false);
   const fullEnabled = Boolean(rail);
+  const [enterHint, setEnterHint] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enterHint) return;
+    const timer = window.setTimeout(() => setEnterHint(null), 2500);
+    return () => window.clearTimeout(timer);
+  }, [enterHint]);
   useEffect(() => {
     if (!full) return;
     const onKey = (event: KeyboardEvent) => {
@@ -131,6 +137,12 @@ export const EditShell = ({
     )
       return;
     setFull(true);
+    // 시안 solve.html:824 toast: 크게 열린 뒤 첫 필기부터 쓰인다는 안내.
+    setEnterHint(
+      rail?.screen === 'write'
+        ? '노트를 크게 열었어요 · 이제 써요'
+        : '크게 열었어요 · 이제 써요'
+    );
   };
   const [dock, dispatch] = useReducer(dockReducer, undefined, () => {
     if (typeof window === 'undefined') return createDockState();
@@ -384,6 +396,15 @@ export const EditShell = ({
           )}
           onClick={goFull}
         >
+          {enterHint && (
+            <p
+              role="status"
+              data-testid="edit-shell-enter-hint"
+              className="bg-gray-12 text-gray-white rounded-pill font-body2-heading fixed bottom-28 left-1/2 z-50 -translate-x-1/2 px-4 py-2 whitespace-nowrap"
+            >
+              {enterHint}
+            </p>
+          )}
           <div
             // 시안 solve.html 261줄 #rstack 폭 var(--rw,400px) = 25rem. 붙은 창이 있을 때만 그 열을 둔다.
             className={cn(

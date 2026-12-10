@@ -46,6 +46,11 @@ const shot = async (page: Page, name: string) => {
 const stroke = async (page: Page) => {
   const canvas = page.locator('canvas').first();
   await canvas.scrollIntoViewIfNeeded();
+  // R16-09: 시안은 크게 열기 전에는 캔버스가 펜을 받지 않는다(solve.html:274). 칸을 한 번 눌러 크게 연 뒤 쓴다.
+  if ((await canvas.evaluate((el) => getComputedStyle(el).pointerEvents)) === 'none') {
+    await canvas.click({ force: true });
+    await expect(canvas).toHaveCSS('pointer-events', 'auto');
+  }
   const box = (await canvas.boundingBox())!;
   const x = box.x + box.width * 0.25;
   const y = box.y + box.height * 0.3;

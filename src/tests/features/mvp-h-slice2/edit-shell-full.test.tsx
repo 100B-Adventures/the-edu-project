@@ -30,6 +30,18 @@ describe('편집 셸 전체 화면(시안 solve.html:824)', () => {
     expect(screen.getByTestId('edit-bottom-bar').className).toContain('fixed');
   });
 
+  it('T-ELM-FULL-4 크게 열리기 전에는 캔버스가 펜을 받지 않고, 크게 열면 "이제 써요" 안내가 뜬다(R16-09: 시안 solve.html:274·824)', () => {
+    open();
+    const body = screen.getByTestId('edit-shell-body');
+    expect(body.className).toContain('[&_canvas]:pointer-events-none');
+    expect(screen.queryByTestId('edit-shell-enter-hint')).toBeNull();
+    fireEvent.click(screen.getByTestId('paper'));
+    expect(body.className).not.toContain('[&_canvas]:pointer-events-none');
+    expect(screen.getByTestId('edit-shell-enter-hint')).toHaveTextContent(
+      '노트를 크게 열었어요 · 이제 써요'
+    );
+  });
+
   it('T-ELM-FULL-2 칸 안 버튼을 누르면 전체 화면이 되지 않는다(거절)', () => {
     open();
     fireEvent.click(screen.getByText('칸 안 버튼'));
