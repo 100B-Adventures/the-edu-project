@@ -1,5 +1,6 @@
 import { renderWithProviders } from '@/tests/utils';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ProgramDayPage, ProgramPathPage } from './library-program-pages';
@@ -16,7 +17,15 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/entities/shell', () => ({
-  shellRepository: { getOfficeSummary: mocks.getOfficeSummary },
+  shellKeys: { track: () => ['shell', 'track'] },
+  shellRepository: {
+    getOfficeSummary: mocks.getOfficeSummary,
+    getTrack: vi.fn().mockResolvedValue({
+      track: 'PAID',
+      primaryStudyRoomId: null,
+      studyRoomCount: 0,
+    }),
+  },
 }));
 
 vi.mock('@/shared/components/drawing/model/drawing-storage', () => ({
@@ -419,5 +428,27 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     expect(
       screen.getByRole('button', { name: '영상 이어 보기' })
     ).toBeDisabled();
+  });
+});
+
+describe('막힘 화면(시안 _shell.js:97, R16-07)', () => {
+  test('T-GATE-5 58일 학생이 아니면(무료) 막힘 화면만 보이고 일차 본문은 그리지 않는다', async () => {
+    const { shellRepository } = await import('@/entities/shell');
+    vi.mocked(shellRepository.getTrack).mockResolvedValue({
+      track: 'FREE',
+      primaryStudyRoomId: null,
+      studyRoomCount: 0,
+    });
+    // 공용 QueryClient 에 앞 시험의 PAID 가 캐시돼 있어 이 시험만 새 클라이언트를 쓴다.
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ProgramDayPage dayNo={17} />
+      </QueryClientProvider>
+    );
+    await waitFor(() => expect(shellRepository.getTrack).toHaveBeenCalled());
+    expect(
+      await screen.findByText('58일 프로그램 학생 화면이에요')
+    ).toBeVisible();
+    expect(screen.queryByTestId('mvp-h-slice3-page')).toBeNull();
   });
 });

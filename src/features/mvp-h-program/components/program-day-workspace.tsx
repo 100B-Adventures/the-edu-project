@@ -14,6 +14,8 @@ import Link from 'next/link';
 import { shellRepository } from '@/entities/shell';
 import { programDayLearningRepository } from '@/features/mvp-h-program/api/program-day-learning.repository';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
+import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
+import { StudentGate } from '@/features/app-shell/components/student-gate';
 import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-resource';
 import {
   challengeAssignments,
@@ -69,6 +71,7 @@ export const formatDayDate = (date: string | null) => {
 export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
   const load = useCallback(() => slice3Repository.programDay(dayNo), [dayNo]);
   const resource = useSlice3Resource(load);
+  const track = useShellTrackQuery(true).data?.track;
   const day = resource.data;
 
   const [tab, setTab] = useState<MaterialTab>('book');
@@ -209,6 +212,9 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
   const nextHref = continueSolveHref(day, allDays);
   const solveHref = solveHrefOf(day);
   const solveCount = challengeAssignments(day).length;
+
+  // 시안 _shell.js:97: 58일 학생이 아니면(무료·1:1) 막힘 화면만 보이고 일차 본문은 그리지 않는다(R16-07).
+  if (track === 'FREE' || track === 'ONE') return <StudentGate kind="unpaid" />;
 
   return (
     <main

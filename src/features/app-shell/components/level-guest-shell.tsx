@@ -12,7 +12,9 @@ import type { NavItem } from '../model/nav-config';
 import { buildPublicTabs } from '../model/public-frame';
 import { NavIcon } from './nav-icon';
 import { OdokgongShell } from './odokgong-shell';
+import { useShellTrackQuery } from '../hooks/use-shell-track';
 import { OdokLogo } from './odok-logo';
+import { StudentGate } from './student-gate';
 
 /** 로그인한 학생·선생님이면 그 역할, 아니면 null(비회원 틀). */
 export const levelShellRole = (
@@ -53,8 +55,23 @@ export const LevelGuestShell = ({ children }: { children: ReactNode }) => {
   const session = useSession();
   const role = session.member?.role;
   // R15-12: 로그인한 학생·선생님은 비회원 틀(로그인 버튼·둘러보기 사이드바) 대신 자기 역할 셸을 쓴다.
+  const track = useShellTrackQuery(role === 'ROLE_STUDENT').data?.track;
   if (levelShellRole(role)) {
-    return <OdokgongShell role={levelShellRole(role)!}>{children}</OdokgongShell>;
+    // 시안 level.html Shell.mount roles=[anon,free,paid]: 선생님·1:1 학생은 막힘 화면(_shell.js gate), 본문은 그리지 않는다.
+    const gate =
+      role === 'ROLE_TEACHER' ? (
+        <StudentGate kind="teacher" />
+      ) : track === 'ONE' ? (
+        <StudentGate
+          kind="other"
+          role="one"
+        />
+      ) : null;
+    return (
+      <OdokgongShell role={levelShellRole(role)!}>
+        {gate ?? children}
+      </OdokgongShell>
+    );
   }
   return (
   <div
