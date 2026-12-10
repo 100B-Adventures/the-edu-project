@@ -116,12 +116,19 @@ test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
       const writeUrl = new URL(page.url());
       expect(writeUrl.search, '새 노트는 pageId 없이 열린다').toBe('');
       await expect(page.getByText('개념노트 쓰기').first()).toBeVisible();
-      await expect(page.locator('textarea').first()).toHaveValue('');
+      // FL-29②: 시안 note.write 구조 - 머리(뒤로·제목·포인트), 오른쪽 줄 도구, 아래 도구 줄(펜·지우개·되돌리기·사진 올리기·노트 저장).
+      await expect(page.getByTestId('note-write-points')).toBeVisible();
+      await expect(page.getByTestId('edit-rrail')).toBeVisible();
+      const railTools = await page.getByTestId('edit-rrail').getByRole('button').allInnerTexts();
+      console.log(`R13-FLOW [${width}] 쓰기 오른쪽 줄 ${JSON.stringify(railTools.map((t) => t.replace(/\s+/g, ' ').trim()))}`);
+      for (const name of ['펜', '지우개', '되돌리기']) await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+      await expect(page.getByTestId('note-upload-button')).toBeVisible();
+      await expect(page.getByTestId('note-write-save')).toHaveText('노트 저장');
+      await expect(page.locator('textarea')).toHaveCount(0);
       await shot(page, `${width}-2-write-new`);
 
       // 2) 쓰고 저장
       await stroke(page);
-      await page.locator('textarea').first().fill(`R13-${width} ${Date.now()}`);
       const save = page.getByRole('button', { name: /^(노트 저장|저장)$/ });
       await expect(save.first()).toBeEnabled();
       const posts: string[] = [];
@@ -278,4 +285,111 @@ test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
     console.log(`R13-FLOW [390] 내 학습 개념노트 줄 ${n}개: ${results.join(' ; ')}`);
     await context.close();
   });
+});
+
+// FL-31·32: 시안 3.1.9 note-view 오른쪽 세로 버튼(자료·이어진 개념)과 떠 있는 창, 크게 보기(lbx).
+// FL-33: 58일 학생 하단 탭 5칸(시안 _shell.js NAV.paid.tabs).
+test.describe.serial('R13 노트 상세 떠 있는 창·크게 보기·하단 탭 (회장 12-10 09:5x)', () => {
+  test.skip(!PASSWORD || !EMAIL, 'MVPH_* 계정 환경변수 필요');
+  const [envNode = '', envPage = ''] = (process.env.E2E_EXISTING_NOTE ?? '').split(':');
+
+  for (const width of WIDTHS) {
+    test(`[${width}] 노트 상세: 자료·이어진 개념 버튼이 창을 열고(390 은 한 번에 하나), 1024+ 는 머리줄을 끌어 옮기며, 닫으면 사라진다`, async ({
+      browser,
+    }) => {
+      test.setTimeout(300_000);
+      test.skip(!envNode, 'E2E_EXISTING_NOTE=<nodeId>:<pageId> 필요');
+      const context = await browser.newContext({
+        viewport: { width, height: width < 800 ? 844 : 900 },
+      });
+      const page = await context.newPage();
+      await login(page);
+      await page.goto(`/dashboard/student/unit-notes/${envNode}?pageId=${envPage}`, { waitUntil: 'networkidle' });
+      await expect(page.getByTestId('note-float-buttons')).toBeVisible({ timeout: 90_000 });
+      const fabs = await page.getByTestId('note-float-buttons').getByRole('button').allInnerTexts();
+      console.log(`R13-FLOW [${width}] 오른쪽 세로 버튼 ${JSON.stringify(fabs.map((t) => t.replace(/\s+/g, ' ').trim()))}`);
+      await page.getByTestId('note-open-materials').click();
+      await expect(page.getByRole('dialog', { name: /자료/ })).toBeVisible();
+      await page.getByTestId('note-open-linked').click();
+      const windows = await page.getByTestId('note-float-window').count();
+      console.log(`R13-FLOW [${width}] 창 두 개를 차례로 눌렀을 때 열린 창 ${windows}`);
+      expect(windows).toBe(width < 1024 ? 1 : 2);
+      if (width >= 1024) {
+        const win = page.getByRole('dialog', { name: /자료/ });
+        const before = (await win.boundingBox())!;
+        const grip = win.getByTestId('note-float-grip');
+        const g = (await grip.boundingBox())!;
+        await page.mouse.move(g.x + 12, g.y + g.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(g.x - 140, g.y + 80, { steps: 6 });
+        await page.mouse.up();
+        const after = (await win.boundingBox())!;
+        console.log(`R13-FLOW [${width}] 창 끌기 x ${Math.round(before.x)}→${Math.round(after.x)} y ${Math.round(before.y)}→${Math.round(after.y)}`);
+        expect(Math.abs(after.x - before.x) + Math.abs(after.y - before.y)).toBeGreaterThan(40);
+      }
+      // 크게 보기: 이어진 개념 노트를 누르면 전체 화면 대화상자가 열리고 닫기·이 노트 열기가 있다.
+      const lbxOpened = await (async () => {
+        const items = page.getByTestId('note-float-window').last().locator('li button');
+        if ((await items.count()) === 0) return false;
+        await items.first().click();
+        return true;
+      })();
+      if (lbxOpened) {
+        const lbx = page.getByRole('dialog', { name: '노트 크게 보기' });
+        await expect(lbx).toBeVisible();
+        await expect(lbx.getByRole('button', { name: '닫기' })).toBeVisible();
+        await expect(lbx.getByTestId('note-lightbox-go')).toBeVisible();
+        await shot(page, `${width}-6-lightbox`);
+        await lbx.getByRole('button', { name: '닫기' }).click();
+        await expect(lbx).toBeHidden();
+      } else {
+        console.log(`R13-FLOW [${width}] 이어진 개념 항목 0건이라 크게 보기는 미검증`);
+      }
+      await shot(page, `${width}-6-floating`);
+      await page.getByRole('button', { name: '닫기' }).first().click();
+      await context.close();
+    });
+  }
+
+  for (const width of WIDTHS) {
+    test(`[${width}] 핀 표식을 누르면 그림 위 말풍선이 열리고 다시 누르면 닫힌다`, async ({ browser }) => {
+      test.setTimeout(300_000);
+      test.skip(!envNode, 'E2E_EXISTING_NOTE=<nodeId>:<pageId> 필요');
+      const context = await browser.newContext({ viewport: { width, height: width < 800 ? 844 : 900 } });
+      const page = await context.newPage();
+      await login(page);
+      await page.goto(`/dashboard/student/unit-notes/${envNode}?pageId=${envPage}`, { waitUntil: 'networkidle' });
+      await expect(page.getByTestId('note-page-image')).toBeVisible({ timeout: 90_000 });
+      const markers = page.getByTestId('pin-marker');
+      const count = await markers.count();
+      console.log(`R13-FLOW [${width}] 핀 표식 ${count}개`);
+      test.skip(count === 0, '이 노트에는 선생님 핀이 없어 말풍선은 미검증');
+      await markers.first().click();
+      const bubble = page.getByTestId('pin-detail').first();
+      await expect(bubble).toBeVisible();
+      const inOverlay = await page.getByTestId('pin-overlay').evaluate((el) => !!el.querySelector('[data-testid="pin-detail"]'));
+      expect(inOverlay, '말풍선이 그림 위(겹침 칸 안)에 있다').toBe(true);
+      await shot(page, `${width}-7-pin-bubble`);
+      await markers.first().click();
+      await expect(page.getByTestId('pin-detail')).toHaveCount(0);
+      await context.close();
+    });
+  }
+
+  for (const width of [390] as const) {
+    test(`[${width}] 하단 탭 5칸이 시안 NAV 와 같다(58일: 내 학습·58일·교무실·노트·N회독)`, async ({ browser }) => {
+      test.setTimeout(240_000);
+      const context = await browser.newContext({ viewport: { width, height: 844 } });
+      const page = await context.newPage();
+      await login(page);
+      await page.goto('/dashboard/student', { waitUntil: 'networkidle' });
+      await page.waitForTimeout(3000);
+      const tabs = await page.locator('nav[aria-label="모바일 주요 메뉴"] a').allInnerTexts();
+      const clean = tabs.map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      console.log(`R13-FLOW [${width}] 하단 탭 ${JSON.stringify(clean)}`);
+      expect(clean.length).toBe(5);
+      expect(clean).not.toContain('커뮤니티');
+      await context.close();
+    });
+  }
 });
