@@ -4,7 +4,9 @@ import { FormEvent, useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
+import { messageText } from '@/entities/shell/model/message-text';
 import type { RetrospectMood } from '@/entities/retrospect';
+import { useReceivedMessagesQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { useAppPolicyQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { Skeleton } from '@/shared/components/loading';
 import { Button, Textarea, showBottomToast } from '@/shared/components/ui';
@@ -20,6 +22,7 @@ import {
   useTodayRetrospectQuery,
   useWeeklyRetrospectQuery,
 } from '../../hooks/use-retrospect-query';
+import { retroLinkLabel } from './retro-letters';
 
 type Props = {
   className?: string;
@@ -129,6 +132,10 @@ const WeeklyRetroLoading = ({ className }: Props) => (
 export const WeeklyRetroCard = ({ className }: Props) => {
   const todayQuery = useTodayRetrospectQuery();
   const weeklyQuery = useWeeklyRetrospectQuery();
+  const messagesQuery = useReceivedMessagesQuery();
+  const letterCount = (messagesQuery.data ?? []).filter((message) =>
+    messageText(message)
+  ).length;
   const saveRetrospect = useSaveRetrospect();
   const [moodChipKey, setMoodChipKey] = useState<MoodChipKey | null>(null);
   const [oneLine, setOneLine] = useState('');
@@ -352,7 +359,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
           href={PRIVATE.DASHBOARD.STUDENT_RESULTS}
           className="font-label-heading text-orange-11 min-h-touch-min mt-2 inline-flex w-full items-center justify-center"
         >
-          지난 회고 몰아 보기
+          {retroLinkLabel(letterCount)}
         </Link>
       </form>
     </section>
