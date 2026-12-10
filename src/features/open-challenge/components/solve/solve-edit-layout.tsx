@@ -52,7 +52,6 @@ import {
   SolveHeaderActions,
   type SolveOrientation,
 } from './solve-header-actions';
-import { SolveMainNav } from './solve-main-nav';
 import { SolveSplitter } from './solve-splitter';
 
 type StatBadge = { key: string; label: string; className: string };
@@ -317,8 +316,7 @@ const SolveToolBar = ({
         className="border-line-line1 text-gray-9 rounded-control-compact min-h-touch-min gap-inline-gap-xs font-body2-heading flex items-center border bg-white px-3"
       >
         <Camera size={20} />
-        <span className="max-shell:hidden">종이 풀이 사진 올리기</span>
-        <span className="shell:hidden sr-only">종이 풀이 사진 올리기</span>
+        <span>종이 풀이 사진 올리기</span>
       </Button>
       <input
         ref={fileRef}
@@ -486,7 +484,7 @@ export const SolveEditLayout = ({
     {
       id: 'explanation',
       label: '해설',
-      cost: '30 포인트',
+      cost: '30 EXP',
       content: (
         <section
           aria-label="해설"
@@ -494,7 +492,7 @@ export const SolveEditLayout = ({
         >
           <h2 className="font-body1-heading text-gray-12">해설</h2>
           <p className="font-body2-normal text-gray-9">
-            해설을 펼치면 30 포인트가 차감돼요. 창을 여는 것만으로는 차감되지
+            해설을 펼치면 30 EXP가 차감돼요. 창을 여는 것만으로는 차감되지
             않아요.
           </p>
           <SolutionPanel
@@ -879,7 +877,6 @@ export const SolveEditLayout = ({
           );
         }}
       </EditShell>
-      <SolveMainNav />
     </div>
   );
 };
