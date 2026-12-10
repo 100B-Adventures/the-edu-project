@@ -1,7 +1,6 @@
+import { TodayTaskList } from '@/features/today/components/today-task-list';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-
-import { TodayTaskList } from '@/features/today/components/today-task-list';
 
 const task = {
   key: 'PRACTICE_SET:22',
@@ -53,10 +52,12 @@ describe('오늘 할 일 목록 머리·격자(TD4·TD7)', () => {
         onComplete={vi.fn()}
       />
     );
-    expect(screen.getByRole('heading', { name: '오늘 할 일', level: 2 })).toHaveClass(
-      'whitespace-nowrap'
+    expect(
+      screen.getByRole('heading', { name: '오늘 할 일', level: 2 })
+    ).toHaveClass('whitespace-nowrap');
+    expect(screen.getByText(/58일 3일차 · 6개 중 0개 완료/)).toHaveClass(
+      'w-full'
     );
-    expect(screen.getByText(/58일 3일차 · 6개 중 0개 완료/)).toHaveClass('w-full');
   });
 
   it('T-GRD02 일차가 없는 학생(1:1·무료)은 머리에 개수만 나온다', () => {

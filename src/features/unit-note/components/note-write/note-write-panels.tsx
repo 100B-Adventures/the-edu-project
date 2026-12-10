@@ -3,7 +3,6 @@
 import Link from 'next/link';
 
 import { repository as treeRepository } from '@/entities/tree';
-import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
 import { PUBLIC, subjectLabel } from '@/shared/constants';
 import { useQuery } from '@tanstack/react-query';
 

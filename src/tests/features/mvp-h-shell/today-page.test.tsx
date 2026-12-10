@@ -23,7 +23,10 @@ vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
         id: 'PIN:UNIT_NOTE_PAGE:812:v3',
         kind: 'PIN_NOTE',
         title: '이차함수 개념노트',
-        photo: { url: 'https://cdn.test/note-812.png', alt: '이차함수 개념노트' },
+        photo: {
+          url: 'https://cdn.test/note-812.png',
+          alt: '이차함수 개념노트',
+        },
         from: { kind: 'TEACHER', name: '김선생', avatarUrl: null },
         pinCount: 2,
         excerpt: null,
@@ -147,7 +150,9 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
       data: { stageChip: { label: '3등급 정체 단계', tone: 'BRAND' } },
     });
     renderWithQuery(<TodayPage />);
-    expect(screen.getByTestId('stage-chip')).toHaveTextContent('3등급 정체 단계');
+    expect(screen.getByTestId('stage-chip')).toHaveTextContent(
+      '3등급 정체 단계'
+    );
     mocks.side.mockReturnValue({ data: null });
   });
 
@@ -208,8 +213,9 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
       'href',
       expect.stringMatching(/^\/study-rooms\/\d+$|\/note$/)
     );
-    expect(
-      screen.getByRole('link', { name: '전체 보기' })
-    ).toHaveAttribute('href', '/dashboard/student/unit-notes');
+    expect(screen.getByRole('link', { name: '전체 보기' })).toHaveAttribute(
+      'href',
+      '/dashboard/student/unit-notes'
+    );
   });
 });

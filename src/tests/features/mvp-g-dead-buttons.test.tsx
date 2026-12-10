@@ -28,6 +28,16 @@ vi.mock('@/shared/lib/mvp-h-slice', async (orig) => ({
   isMvpHShellEnabled: () => mocks.shell,
 }));
 
+vi.mock('@/features/app-shell/hooks/use-shell-queries', async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  useReceivedMessagesQuery: () => ({ data: [] }),
+  useAppPolicyQuery: () => ({ data: { scoreTable: { retrospectExp: 10 } } }),
+}));
+
+vi.mock('@/features/app-shell/hooks/use-shell-track', () => ({
+  useShellTrackQuery: () => ({ data: { track: 'PAID' } }),
+}));
+
 vi.mock('@/features/dashboard/hooks/use-todo-query', () => ({
   useApproveTodoRecommendation: () => ({
     isPending: false,

@@ -1,7 +1,6 @@
+import { WeeklyRetroCard } from '@/features/dashboard/components/student/weekly-retro-card';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-
-import { WeeklyRetroCard } from '@/features/dashboard/components/student/weekly-retro-card';
 
 vi.mock('@/features/dashboard/hooks/use-retrospect-query', () => ({
   useTodayRetrospectQuery: () => ({
@@ -21,6 +20,7 @@ vi.mock('@/features/dashboard/hooks/use-retrospect-query', () => ({
 }));
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
   useAppPolicyQuery: () => ({ data: { scoreTable: { retrospectExp: 10 } } }),
+  useReceivedMessagesQuery: () => ({ data: [] }),
 }));
 
 describe('오늘 회고 카드 순서·주간 점(시안 today.html, FDD v3.0.9 TD13~15)', () => {
@@ -37,7 +37,9 @@ describe('오늘 회고 카드 순서·주간 점(시안 today.html, FDD v3.0.9 
     const dots = screen.getByTestId('retro-week-dots').querySelectorAll('li');
     expect(dots).toHaveLength(7);
     expect(
-      Array.from(dots).filter((li) => li.getAttribute('data-written') === 'true')
+      Array.from(dots).filter(
+        (li) => li.getAttribute('data-written') === 'true'
+      )
     ).toHaveLength(2);
   });
 });

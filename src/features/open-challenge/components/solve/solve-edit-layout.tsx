@@ -41,15 +41,20 @@ import {
 } from 'lucide-react';
 
 import { solveSourceChip } from '../../model/solve-source';
-import { readSplit, writeSplit, SPLIT_GRID_CLASS, type SplitStep } from '../../model/solve-split';
+import {
+  SPLIT_GRID_CLASS,
+  type SplitStep,
+  readSplit,
+  writeSplit,
+} from '../../model/solve-split';
 import { type ZoomPane, paneHidden } from '../../model/solve-zoom';
-import { SolveSplitter } from './solve-splitter';
 import { SolutionPanel } from './solution-panel';
-import { SolveMainNav } from './solve-main-nav';
 import {
   SolveHeaderActions,
   type SolveOrientation,
 } from './solve-header-actions';
+import { SolveMainNav } from './solve-main-nav';
+import { SolveSplitter } from './solve-splitter';
 
 type StatBadge = { key: string; label: string; className: string };
 
@@ -803,7 +808,9 @@ export const SolveEditLayout = ({
                         </span>
                       </p>
                       {!paper && (
-                        <button
+                        <Button
+                          variant="unstyled"
+                          size="none"
                           type="button"
                           data-testid="solve-zoom-problem"
                           aria-pressed={zoom === 'problem'}
@@ -813,7 +820,7 @@ export const SolveEditLayout = ({
                           className="min-h-touch-min font-caption-heading text-gray-9 self-end"
                         >
                           {zoom === 'problem' ? '원래 배치 (Esc)' : '문제 크게'}
-                        </button>
+                        </Button>
                       )}
                       {solutionOpened && (
                         <span
@@ -878,7 +885,9 @@ export const SolveEditLayout = ({
                   )}
                 >
                   {!paper && (
-                    <button
+                    <Button
+                      variant="unstyled"
+                      size="none"
                       type="button"
                       data-testid="solve-zoom-pad"
                       aria-pressed={zoom === 'solution'}
@@ -888,14 +897,16 @@ export const SolveEditLayout = ({
                       className="min-h-touch-min font-caption-heading text-gray-9 self-end"
                     >
                       {zoom === 'solution' ? '원래 배치 (Esc)' : '풀이 크게'}
-                    </button>
+                    </Button>
                   )}
                   {!paper && photoList}
                   <SolutionDrawingPad
                     controls={controls}
                     onStrokesChange={onStrokesChange}
                     persistKey={`open-challenge-solve:${challengeId}`}
-                    height={paper ? 960 : stacked ? STACKED_PAD_HEIGHT[view] : 520}
+                    height={
+                      paper ? 960 : stacked ? STACKED_PAD_HEIGHT[view] : 520
+                    }
                   />
                 </section>
               </div>

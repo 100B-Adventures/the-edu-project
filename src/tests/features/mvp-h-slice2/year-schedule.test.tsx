@@ -39,7 +39,8 @@ describe('MVP-H 조각 2 연간 일정', () => {
     expect(screen.getAllByTestId('year-month-row')).toHaveLength(12);
     expect(screen.getByText('1월')).toBeVisible();
     expect(screen.getByText('12월')).toBeVisible();
-    expect(screen.getByText('기말고사')).toBeVisible();
+    // 오늘이 일정 12일 안쪽이면 "다가오는" 목록에도 같은 제목이 한 번 더 나온다(날짜에 따라 1~2개).
+    expect(screen.getAllByText('기말고사')[0]).toBeVisible();
   });
 
   it('T-SCH-4 기존 연간 일정을 수정하면 같은 id와 서버 입력을 보낸다', async () => {

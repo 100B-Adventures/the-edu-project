@@ -39,6 +39,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
   useOpenChallengeDetailQuery: () => ({ data: undefined }),
+  useMyOpenChallengeDetailQuery: () => ({ data: undefined }),
 }));
 
 vi.mock('@/shared/components/drawing', () => ({

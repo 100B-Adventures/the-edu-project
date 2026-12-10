@@ -141,7 +141,9 @@ const ExpandRow = ({
       className="border-gray-3 border-t first:border-t-0"
       data-testid={testId}
     >
-      <button
+      <Button
+        variant="unstyled"
+        size="none"
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -164,7 +166,7 @@ const ExpandRow = ({
           aria-hidden="true"
           className={`text-gray-8 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
         />
-      </button>
+      </Button>
       {open && <div className="pb-3">{children}</div>}
     </div>
   );

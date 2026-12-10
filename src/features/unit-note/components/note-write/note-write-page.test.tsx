@@ -222,7 +222,6 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
 
   it('T-NWR-NEW-2 거절: 필기가 없으면 글만 있어도 저장 버튼이 막혀 쪽을 만들지 않는다', async () => {
     mocks.append.mockClear();
-    const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
     // 시안 note.write: 새 노트에는 글 입력칸이 없고 필기만 있다.
     expect(await screen.findByRole('button', { name: '노트 저장' })).toBeDisabled();

@@ -175,9 +175,7 @@ describe('교무실 강의 목록 (시안 t-room .lec)', () => {
         onRetry={onRetry}
       />
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: '강의 다시 불러오기' })
-    );
+    fireEvent.click(screen.getByRole('button', { name: '강의 다시 불러오기' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 

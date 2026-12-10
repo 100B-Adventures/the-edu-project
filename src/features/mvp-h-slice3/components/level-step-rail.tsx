@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 
 import { LEVEL_STEPS, levelStepIndex } from '../model/level-steps';
@@ -62,14 +63,16 @@ export const LevelStepRail = ({
                 {state === 'done' ? <CheckMark /> : index + 1}
               </span>
               {onStep && index < current ? (
-                <button
+                <Button
+                  variant="unstyled"
+                  size="none"
                   type="button"
                   data-testid={`level-step-go-${item.key}`}
                   onClick={() => onStep(item.key)}
                   className="min-h-touch-min flex flex-1 items-center text-left"
                 >
                   {item.label}
-                </button>
+                </Button>
               ) : (
                 item.label
               )}

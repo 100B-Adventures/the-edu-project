@@ -40,6 +40,7 @@ vi.mock('@/features/dashboard/hooks/use-wrong-answer-query', () => ({
   }),
 }));
 vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
+  useMyOpenChallengeDetailQuery: () => ({ data: undefined }),
   useOpenChallengeDetailQuery: () => ({
     data: {
       questionText: '합은?',

@@ -16,6 +16,7 @@ vi.mock('@/features/dashboard/hooks/use-retrospect-query', () => ({
 }));
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
   useAppPolicyQuery: () => ({ data: { scoreTable: { retrospectExp: 10 } } }),
+  useReceivedMessagesQuery: () => ({ data: [] }),
 }));
 
 describe('T-ELM-TD13·TD14·TD15 오늘 회고 카드(시안 today.html)', () => {

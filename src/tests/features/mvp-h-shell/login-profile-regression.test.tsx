@@ -156,14 +156,17 @@ describe('MVP-H 로그인·상단 프로필 회귀', () => {
     );
     expect(screen.queryByAltText('디에듀 로고')).not.toBeInTheDocument();
     expect(screen.queryByAltText('BETA')).not.toBeInTheDocument();
+    // 시안 3.1.9 home.html:311 GNB: 전자책이 열려 있으면 "책·프로그램"(/ebook), 아니면 "58일 프로그램"(/courses).
     expect(
       screen
-        .getAllByRole('link', { name: '58일 프로그램' })
-        .every((entry) => entry.getAttribute('href') === '/courses')
+        .getAllByRole('link', { name: /^(58일 프로그램|책·프로그램)$/ })
+        .every((entry) =>
+          ['/courses', '/ebook'].includes(entry.getAttribute('href') ?? '')
+        )
     ).toBe(true);
     // 레벨 테스트 진입은 SHELL_CAPABILITIES.levelTest 가 켜졌을 때만 보인다(S6 완료 뒤 켜짐).
     const levelEntries = screen.queryAllByRole('link', {
-      name: '58일 레벨 테스트',
+      name: /레벨 테스트/,
     });
     if (SHELL_CAPABILITIES.levelTest) {
       expect(levelEntries.length).toBeGreaterThan(0);
