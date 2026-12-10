@@ -152,7 +152,7 @@ test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
       await expect(page.getByTestId('note-viewer')).toBeVisible();
       await shot(page, `${width}-3-view-new`);
       createdPageId = newPageId;
-      createdNodeId = viewUrl.pathname.split('/')[4];
+      createdNodeId = viewUrl.pathname.split('/')[4] ?? '';
 
       // 3) 회장 ②: 목록에 새 노트가 한 장 늘어난다.
       await page.goto('/dashboard/student/unit-notes', {

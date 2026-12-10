@@ -20,6 +20,7 @@ vi.mock('@/features/unit-note/components/note-write/reference-drawer', () => ({
   ReferenceDrawer: () => null,
 }));
 vi.mock('@/shared/components/drawing', () => ({
+  useDrawingUpload: () => ({ uploadDrawingAsync: vi.fn() }),
   usePadControls: () => ({
     tool: 'pen',
     setTool: vi.fn(),

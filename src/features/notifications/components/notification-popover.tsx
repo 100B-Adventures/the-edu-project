@@ -27,7 +27,7 @@ import {
 } from '@/shared/components/ui/popover';
 import { PRIVATE } from '@/shared/constants';
 import { trackGnbAlarmClick } from '@/shared/lib/analytics';
-import { cn } from '@/shared/lib/utils';
+import { cn, extractText } from '@/shared/lib/utils';
 import { useMemberStore } from '@/store';
 import { Settings, Trash2Icon } from 'lucide-react';
 
@@ -199,7 +199,7 @@ export function NotificationPopover() {
                       <span
                         className={`mt-1 line-clamp-2 block text-sm leading-relaxed hover:underline ${item.isRead ? 'font-body2-normal text-text-sub2' : 'font-body2-heading'}`}
                       >
-                        {item.message}
+                        {extractText(item.message)}
                       </span>
                     </span>
                     <span className="ml-3 shrink-0 text-xs text-gray-400">

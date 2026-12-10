@@ -18,6 +18,7 @@ import {
   repository,
 } from '@/entities/open-challenge';
 import { pointKeys } from '@/entities/point';
+import { shellKeys } from '@/entities/shell';
 import { treeKeys } from '@/entities/tree';
 import { PUBLIC } from '@/shared/constants';
 import { handleApiError } from '@/shared/lib/errors/error-handler';
@@ -199,7 +200,12 @@ export const useSubmitChallengeAnswerMutation = (challengeId: string) => {
         queryClient.invalidateQueries({ queryKey: pointKeys.all });
         queryClient.invalidateQueries({ queryKey: levelKeys.all });
         queryClient.invalidateQueries({ queryKey: treeKeys.all });
+        // FL-27: 내 성과(기간 성과·주별 쪽 수)도 제출 직후 수치가 바뀐다.
+        queryClient.invalidateQueries({
+          queryKey: [...shellKeys.all, 'periods'],
+        });
       }, AFTER_COMMIT_INVALIDATE_DELAY_MS);
+      queryClient.invalidateQueries({ queryKey: [...shellKeys.all, 'periods'] });
     },
     onError: (error) => {
       handleApiError(error, classifyOpenChallengeError, {

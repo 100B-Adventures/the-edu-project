@@ -132,9 +132,9 @@ export const NoteWorkPane = ({
       <div
         role="toolbar"
         aria-label="필기 도구"
-        className="border-gray-2 flex items-center gap-1.5 border-b p-3"
+        className="border-gray-2 flex flex-wrap items-center gap-1.5 border-b p-3"
       >
-        <p className="font-body1-heading text-gray-12 mr-auto max-shell:hidden">
+        <p className="font-body1-heading text-gray-12 mr-auto whitespace-nowrap max-shell:hidden">
           내 개념노트
           <small className="font-label-heading text-gray-7 ml-1.5">
             {label} · 1쪽째
@@ -252,9 +252,9 @@ export const NoteWorkPane = ({
           />
         )}
       </div>
-      <div className="border-gray-2 flex flex-wrap items-center gap-2.5 border-t p-3">
+      <div className="border-gray-2 flex items-center gap-2.5 border-t p-3">
         <span
-          className="font-label-heading text-gray-7 mr-auto flex items-center gap-1.5"
+          className="font-label-heading text-gray-7 mr-auto flex min-w-0 items-center gap-1.5 truncate"
           aria-live="polite"
         >
           <i className="bg-system-success size-2 rounded-full" />
@@ -264,11 +264,13 @@ export const NoteWorkPane = ({
           asChild
           variant="outlined"
           size="cta"
+          className="shrink-0 whitespace-nowrap"
         >
           <Link href={PRIVATE.DASHBOARD.UNIT_NOTES}>예전 노트 보기</Link>
         </Button>
         <Button
           size="cta"
+          className="shrink-0 whitespace-nowrap"
           isLoading={submitting}
           onClick={onSubmit}
           disabled={submitted || !ready}

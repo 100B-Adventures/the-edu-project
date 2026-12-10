@@ -141,7 +141,7 @@ export const SolveHeaderActions = ({
 
   return (
     <>
-      <div className="max-shell:col-start-3 max-shell:row-start-2 max-shell:relative shell:contents">
+      <div className="max-shell:col-start-2 max-shell:row-start-1 max-shell:relative max-shell:justify-self-end shell:contents">
         <Button
           variant="unstyled"
           type="button"

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { challengeAssignments, solveHrefOf } from './program-progress';
+import {
+  challengeAssignments,
+  continueSolveHref,
+  solveHrefOf,
+} from './program-progress';
 import type { ProgramDay } from './types';
 
 const day = (assignments: ProgramDay['assignments']): ProgramDay =>
@@ -39,5 +43,33 @@ describe('대조표 #17·#20~#22 풀이 화면으로 가는 주소', () => {
   it('T-GAP-22b 그날 문제 과제가 없으면 null 이라 부르는 쪽이 대체 주소를 쓴다', () => {
     expect(solveHrefOf(day([item('n', 'NOTE', null)]))).toBeNull();
     expect(solveHrefOf(undefined)).toBeNull();
+  });
+});
+
+describe('FL-28 이어서 풀기는 어느 일차에서도 같은 규칙의 한 곳으로 간다', () => {
+  const other = (dayNo: number, assignments: ProgramDay['assignments']) =>
+    ({ ...day(assignments), dayNo }) as ProgramDay;
+
+  it('T-FL28a 그날 안 푼 문제가 있으면 그 문제', () => {
+    const today = day([item('a', 'CHALLENGE', 4052)]);
+    expect(continueSolveHref(today, [])).toBe('/open-challenge/4052');
+  });
+
+  it('T-FL28b 그날 문제가 없으면 진행표에서 뒤 일차의 안 푼 문제', () => {
+    const today = day([item('n', 'NOTE', null)]);
+    const days = [
+      other(21, [item('x', 'CHALLENGE', 1)]),
+      other(23, [item('y', 'CHALLENGE', 4767)]),
+    ];
+    expect(continueSolveHref(today, days)).toBe('/open-challenge/4767');
+  });
+
+  it('T-FL28c 안 푼 문제가 어디에도 없으면 푼 문제를 다시 풀기(retry)로 열어 풀이노트 404 를 피한다', () => {
+    const today = day([item('a', 'CHALLENGE', 4767, 'DONE')]);
+    expect(continueSolveHref(today, [])).toBe('/open-challenge/4767?retry=1');
+  });
+
+  it('T-FL28d 문제가 하나도 없으면 문제 목록', () => {
+    expect(continueSolveHref(day([item('n', 'NOTE', null)]), [])).toBe('/');
   });
 });

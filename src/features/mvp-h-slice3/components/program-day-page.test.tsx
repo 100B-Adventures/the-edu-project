@@ -198,7 +198,7 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     ).toBeVisible();
     expect(screen.getByRole('link', { name: '이어서 풀기' })).toHaveAttribute(
       'href',
-      '/dashboard/student/program/days/23'
+      '/'
     );
   });
 

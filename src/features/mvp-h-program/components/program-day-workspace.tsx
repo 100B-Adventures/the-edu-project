@@ -17,6 +17,7 @@ import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository'
 import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-resource';
 import {
   challengeAssignments,
+  continueSolveHref,
   solveHrefOf,
 } from '@/features/mvp-h-slice3/model/program-progress';
 import type { ProgramDay } from '@/features/mvp-h-slice3/model/types';
@@ -75,6 +76,7 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
   const [pins, setPins] = useState<MaterialPin[]>([]);
   const pinSeq = useRef(0);
   const [nextDay, setNextDay] = useState<ProgramDay | null>(null);
+  const [allDays, setAllDays] = useState<ProgramDay[]>([]);
   const [nextTitle, setNextTitle] = useState('');
   const [teacherName, setTeacherName] = useState('');
   const [photos, setPhotos] = useState<
@@ -163,6 +165,7 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
       void slice3Repository
         .programDays()
         .then(async (days) => {
+          setAllDays(days);
           const next =
             days
               .filter((item) => item.dayNo > dayNo)
@@ -202,12 +205,9 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
       ? '이 진행일을 열 수 없어요. 진행표에서 열 수 있는 날을 확인해 주세요.'
       : null;
   const noteVisibleOnMobile = mobileView === 'note';
-  const nextDayHref = nextDay
-    ? `/dashboard/student/program/days/${nextDay.dayNo}`
-    : '/dashboard/student/program';
-  /** 시안 p58-day: 완료 창의 '다음: 유형 연습'·'이어서 풀기' 는 풀이 화면으로 간다. 그날 문제가 없을 때만 다음 진행일로 대신한다. */
+  /** 시안 p58-day: 완료 창의 '다음: 유형 연습'·'이어서 풀기' 는 어느 일차에서도 같은 규칙의 풀이 화면 한 곳으로 간다(continueSolveHref). */
+  const nextHref = continueSolveHref(day, allDays);
   const solveHref = solveHrefOf(day);
-  const nextHref = solveHref ?? nextDayHref;
   const solveCount = challengeAssignments(day).length;
 
   return (

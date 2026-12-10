@@ -335,6 +335,14 @@ const SolveToolBar = ({
  * 시안 v3.0.3 solve.html: 머리(뒤로·제목·보기 전환·타이머) / 본문(문제 | 풀이) / 아래 막대(제출) / 오른쪽 도구 줄.
  * 제출·시도 시작·필기 저장 로직은 ChallengeSolveClient 가 그대로 갖고, 이 컴포넌트는 모양만 맡는다.
  */
+/** 쌓인 배치(1023 이하)에서 보기별 풀이 칸 높이. 반반=520 이 기준, 문제 크게는 낮게, 풀이 크게는 높게. */
+const STACKED_PAD_HEIGHT = {
+  paper: 960,
+  problem: 320,
+  split: 520,
+  solution: 760,
+} as const;
+
 export const SolveEditLayout = ({
   challengeId,
   challenge,
@@ -359,6 +367,16 @@ export const SolveEditLayout = ({
   const controls = usePadControls();
   const { data: wallet } = useMyPointWalletQuery();
   const [orientation, setOrientation] = useState<SolveOrientation>('row');
+  // 1023 이하는 문제와 풀이가 위아래로 쌓이므로 보기(문제 크게·반반·풀이 크게)는 풀이 칸 높이로 구분한다.
+  const [stacked, setStacked] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setStacked(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
   const [photos, setPhotos] = useState<PaperPhoto[]>([]);
   const photoSeq = useRef(0);
   const photosRef = useRef<PaperPhoto[]>([]);
@@ -793,7 +811,7 @@ export const SolveEditLayout = ({
                     controls={controls}
                     onStrokesChange={onStrokesChange}
                     persistKey={`open-challenge-solve:${challengeId}`}
-                    height={paper ? 960 : 520}
+                    height={paper ? 960 : stacked ? STACKED_PAD_HEIGHT[view] : 520}
                   />
                 </section>
               </div>

@@ -90,3 +90,32 @@ export const solveHrefOf = (
     ? PUBLIC.OPEN_CHALLENGE.DETAIL(first.challengeId)
     : null;
 };
+
+/**
+ * 시안 p58.day 완료 창 '이어서 풀기'(data-go=day.solve): 어느 일차에서 눌러도 같은 규칙으로 풀이 화면 한 곳으로 간다.
+ * 1) 그날 아직 안 푼 문제 2) 진행표에서 아직 안 푼 문제(그날부터 뒤로, 없으면 앞으로) 3) 다 풀었으면 그날 첫 문제 다시 풀기(retry)
+ * 4) 문제가 하나도 없으면 문제 목록. 푼 문제를 그냥 열면 풀이노트로 보내져 해설 404 가 나던 경로를 피한다.
+ */
+export const continueSolveHref = (
+  day: ProgramDay | undefined | null,
+  days: ProgramDay[] = []
+): string => {
+  const open = (candidate: ProgramDay | undefined | null) =>
+    challengeAssignments(candidate).find((item) => item.status !== 'DONE');
+  const own = open(day);
+  if (own?.challengeId != null)
+    return PUBLIC.OPEN_CHALLENGE.DETAIL(own.challengeId);
+  const from = day?.dayNo ?? 0;
+  const ordered = [...days].sort((a, b) => a.dayNo - b.dayNo);
+  const later = ordered.filter((item) => item.dayNo > from);
+  const earlier = ordered.filter((item) => item.dayNo < from);
+  for (const candidate of [...later, ...earlier]) {
+    const found = open(candidate);
+    if (found?.challengeId != null)
+      return PUBLIC.OPEN_CHALLENGE.DETAIL(found.challengeId);
+  }
+  const done = challengeAssignments(day)[0];
+  if (done?.challengeId != null)
+    return PUBLIC.OPEN_CHALLENGE.RETRY(done.challengeId);
+  return PUBLIC.OPEN_CHALLENGE.LIST;
+};

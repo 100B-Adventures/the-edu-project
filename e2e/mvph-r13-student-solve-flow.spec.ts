@@ -31,7 +31,18 @@ for (const width of [390, 1280] as const) {
     await page.goto('/open-challenge/4006', { waitUntil: 'networkidle' });
     await expect(page.locator('canvas').first()).toBeVisible({ timeout: 90_000 });
 
+    // FL-24: 타이머가 보기 전환 칸과 겹치지 않는다.
+    const rectOf = async (loc: ReturnType<Page['locator']>) => (await loc.boundingBox())!;
+    const timer = await rectOf(page.getByTestId('solve-timer'));
+    const tabsBox = await rectOf(page.getByRole('tablist', { name: '편집 보기' }));
+    const overlap =
+      timer.x < tabsBox.x + tabsBox.width &&
+      tabsBox.x < timer.x + timer.width &&
+      timer.y < tabsBox.y + tabsBox.height &&
+      tabsBox.y < timer.y + timer.height;
+    expect(overlap, `타이머 ${JSON.stringify(timer)} 가 보기 전환 ${JSON.stringify(tabsBox)} 와 겹치지 않는다`).toBe(false);
     const seen: string[] = [`초기 ${await canvasRect(page)}`];
+    const modeRects: Record<string, string> = {};
     for (const name of ['문제 크게', '반반', '풀이 크게', '시험지형']) {
       const tab = page.getByRole('tab', { name, exact: true });
       // 다른 칸(더보기 버튼 등)이 가리면 사용자는 못 누른다: 가운데 점의 맨 위 요소가 이 칸 자신이어야 한다.
@@ -43,8 +54,12 @@ for (const width of [390, 1280] as const) {
       expect(covered, `${name} 칸이 다른 요소에 가려지지 않는다`).toBe(false);
       await tab.click({ timeout: 15_000 });
       await expect(tab).toHaveAttribute('aria-selected', 'true');
-      seen.push(`${name} ${await canvasRect(page)}`);
+      modeRects[name] = await canvasRect(page);
+      seen.push(`${name} ${modeRects[name]}`);
     }
+
+    // FL-21: 문제 크게·반반·풀이 크게는 풀이 칸 크기가 서로 달라야 한다(390 에서도).
+    expect(new Set([modeRects['문제 크게'], modeRects['반반'], modeRects['풀이 크게']]).size, '세 보기의 풀이 칸 크기가 서로 다르다').toBe(3);
 
     // 펜: 화면 안(보이는 칸)에 쓰면 캔버스에 잉크가 남는다.
     const canvas = page.locator('canvas').first();
@@ -56,7 +71,7 @@ for (const width of [390, 1280] as const) {
         let n = 0;
         document.querySelectorAll('canvas').forEach((cv) => {
           const d = (cv as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
-          for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n += 1;
+          for (let i = 3; i < d.length; i += 4) if ((d[i] ?? 0) > 0) n += 1;
         });
         return n;
       });

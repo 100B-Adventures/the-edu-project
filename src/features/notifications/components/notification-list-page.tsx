@@ -11,7 +11,7 @@ import { PageLayout } from '@/layout';
 import { Skeleton } from '@/shared/components/loading';
 import { Button, EmptyState } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
-import { cn } from '@/shared/lib/utils';
+import { cn, extractText } from '@/shared/lib/utils';
 import { Bell, Heart, MessageCircle, NotebookPen } from 'lucide-react';
 
 /** 시안 M26 아이콘 칸: 종류 이름으로 아이콘을 고른다(응원·질문·노트·그 밖은 종). */
@@ -101,7 +101,7 @@ export const NotificationListPage = () => {
                         : 'font-body2-heading text-text-main'
                     )}
                   >
-                    {item.message}
+                    {extractText(item.message)}
                   </span>
                   <span className="font-label-normal text-text-sub1 block">
                     {item.categoryKorean} · {item.relativeTime}

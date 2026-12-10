@@ -209,6 +209,19 @@ export const ReviewHome = () => {
         title={cardsTitle}
         query={cardsQuery}
         onOpen={setPreview}
+        extra={
+          // 시안 review.html:232 '전체 보기'(data-act=all): 좁힌 목록을 전체 목록으로 되돌린다.
+          <Button
+            variant="outlined"
+            size="chip"
+            className="ml-auto"
+            data-testid="review-all-view"
+            aria-pressed={filter.kind === 'all'}
+            onClick={() => setFilter({ kind: 'all' })}
+          >
+            전체 보기
+          </Button>
+        }
       />
       {view === 'curve' && filter.kind === 'all' && overview.curve && (
         <CardGrid

@@ -285,7 +285,7 @@ const WriteArea = ({ studyRoomId }: Props) => {
             )}
           </Form.Item>
 
-          <div className="flex justify-end">
+          <div className="max-shell:pb-odok-tabbar-height flex justify-end">
             <Button
               type="submit"
               disabled={isButtonDisabled}

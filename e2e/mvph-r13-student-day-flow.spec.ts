@@ -64,7 +64,7 @@ for (const width of [390, 1024, 1280] as const) {
     // PRD: 개념노트 제출은 참고 위치를 하나 이상 붙여야 한다(교재 쪽 입력 → 노트에 붙이기).
     const pageInput = page.getByRole('textbox', { name: '교재 쪽' });
     if (!(await pageInput.isVisible().catch(() => false))) {
-      const matTab = page.getByRole('button', { name: /참고 자료|자료/ }).first();
+      const matTab = page.getByRole('tab', { name: /자료/ }).first();
       if (await matTab.isVisible().catch(() => false)) await matTab.click();
     }
     await pageInput.fill('112쪽');

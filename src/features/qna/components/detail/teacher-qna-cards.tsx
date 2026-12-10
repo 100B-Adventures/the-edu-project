@@ -9,7 +9,7 @@ import { ScreenState } from '@/shared/components/screen-state';
 import { showBottomToast } from '@/shared/components/ui';
 import { Button } from '@/shared/components/ui/button';
 import { Pagination } from '@/shared/components/ui/pagination';
-import { cn } from '@/shared/lib';
+import { cn, extractText } from '@/shared/lib';
 import { getRelativeTimeString } from '@/shared/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -107,7 +107,7 @@ const QnaCard = ({
       )}
       {lastAnswer && (
         <div className="bg-system-background rounded-card font-body2-heading p-content-gap">
-          <b>{lastAnswer.authorName} 선생님</b> {lastAnswer.content}
+          <b>{lastAnswer.authorName} 선생님</b> {extractText(lastAnswer.content)}
         </div>
       )}
       {!done && !isTeacher && (
