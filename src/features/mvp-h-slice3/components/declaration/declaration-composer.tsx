@@ -5,9 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { Textarea } from '@/shared/components/ui/textarea';
-import { Toggle } from '@/shared/components/ui/toggle';
 import { TouchCheckbox } from '@/shared/components/ui/touch-checkbox';
-import { cn } from '@/shared/lib';
 
 import { slice3Repository } from '../../api/slice3.repository';
 import type { Declaration, DeclarationKind } from '../../model/types';
@@ -100,12 +98,12 @@ export const DeclarationComposer = ({
 }: DeclarationComposerProps) => {
   const [body, setBody] = useState('');
   const [aiConsent, setAiConsent] = useState(false);
-  const [wantPublic, setWantPublic] = useState(false);
   const [under14, setUnder14] = useState(false);
   const [saved, setSaved] = useState<Declaration | null>(null);
   const [savedAiConsent, setSavedAiConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoConfirmed, setPhotoConfirmed] = useState(false);
@@ -164,15 +162,16 @@ export const DeclarationComposer = ({
       return true;
     } catch {
       setUnder14(true);
-      setWantPublic(false);
       setMessage('공개할 수 없어요. 만 14세 미만 계정은 비공개로만 저장돼요.');
       return false;
     }
   };
-  const save = async () => {
+  /** 시안 declare.html: '공개하고 다짐하기'(#pubgo) 와 '나만 보기로 저장'(#save) 두 버튼이 각자 저장한다. */
+  const save = async (wantPublic: boolean) => {
     if (!body.trim()) return setMessage('다짐을 적어 주세요.');
     setBusy(true);
     setMessage('');
+    setNotice('');
     try {
       const photoMediaId = photo
         ? await slice3Repository.uploadDeclarationPhoto(photo)
@@ -189,7 +188,10 @@ export const DeclarationComposer = ({
       setSavedConfirmed(photoConfirmed);
       clearPhoto();
       if (wantPublic) await publishSaved(declaration.id);
-      else onChanged();
+      else {
+        onChanged();
+        setNotice('나만 보기로 저장했어요');
+      }
     } catch {
       setMessage('선언을 저장하지 못했어요. 작성한 내용은 화면에 남아 있어요.');
     } finally {
@@ -304,29 +306,6 @@ export const DeclarationComposer = ({
           다짐의 AI 보조 피드백에 동의해요. 동의하지 않아도 저장할 수 있어요.
         </label>
       </section>
-      <div
-        className={cn(
-          'border-line-line2 rounded-card p-content-gap gap-section-gap flex items-center border',
-          under14 && 'opacity-60'
-        )}
-      >
-        <Toggle
-          aria-label="커뮤니티에 공개"
-          checked={wantPublic}
-          disabled={under14}
-          onCheckedChange={setWantPublic}
-        />
-        <span className="flex min-w-0 flex-col">
-          <b className="font-body2-heading text-text-main">커뮤니티에 공개</b>
-          <small className="font-caption-normal text-gray-9">
-            {under14
-              ? '만 14세 미만이라 켤 수 없어요'
-              : wantPublic
-                ? '켜졌어요. 익명·학년만 보여요'
-                : '꺼져 있어요. 켜기 전엔 나만 봐요'}
-          </small>
-        </span>
-      </div>
       {under14 && (
         <p
           role="status"
@@ -381,14 +360,24 @@ export const DeclarationComposer = ({
         공개하면 이름 대신 학년만 보여요. 학교·얼굴·연락처는 가려 주세요. 순위나
         점수는 만들지 않아요.
       </p>
-      <Button
-        onClick={save}
-        isLoading={busy}
-        disabled={wantPublic && publishBlocked}
-        size="cta"
-      >
-        {wantPublic ? '공개하고 다짐하기' : '비공개하고 다짐하기'}
-      </Button>
+      <div className="gap-inline-gap flex flex-wrap">
+        <Button
+          onClick={() => save(true)}
+          isLoading={busy}
+          disabled={under14 || publishBlocked}
+          size="cta"
+        >
+          공개하고 다짐하기
+        </Button>
+        <Button
+          variant="outlined"
+          onClick={() => save(false)}
+          disabled={busy}
+          size="cta"
+        >
+          나만 보기로 저장
+        </Button>
+      </div>
       {saved && evaluation && (
         <div
           className="border-line-line1 rounded-card p-content-gap gap-content-gap flex flex-col border"
@@ -469,6 +458,14 @@ export const DeclarationComposer = ({
             </Button>
           </div>
         </div>
+      )}
+      {notice && (
+        <p
+          role="status"
+          className="font-body2-heading text-text-main"
+        >
+          {notice}
+        </p>
       )}
       {message && (
         <p className="font-body2-heading text-system-warning">{message}</p>

@@ -163,13 +163,10 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     ).toBeVisible();
     expect(within(composer).getByText(/AI 다면 평가/)).toBeVisible();
     expect(
-      within(composer).getByRole('switch', { name: '커뮤니티에 공개' })
-    ).not.toBeChecked();
-    expect(
       within(composer).getByText(/순위나 점수는 만들지 않아요/)
     ).toBeVisible();
     expect(
-      within(composer).getByRole('button', { name: '비공개하고 다짐하기' })
+      within(composer).getByRole('button', { name: '나만 보기로 저장' })
     ).toBeEnabled();
   });
 
@@ -206,7 +203,6 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     fireEvent.change(within(composer).getByLabelText('자기선언 한 줄과 본문'), {
       target: { value: '사진과 함께' },
     });
-    fireEvent.click(within(composer).getByRole('switch', { name: '커뮤니티에 공개' }));
     const file = new File(['x'], 'pad.jpg', { type: 'image/jpeg' });
     fireEvent.change(within(composer).getByTestId('declare-photo-input'), {
       target: { files: [file] },
@@ -320,9 +316,6 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
       target: { value: '매일 한 문제' },
     });
     fireEvent.click(
-      within(composer).getByRole('switch', { name: '커뮤니티에 공개' })
-    );
-    fireEvent.click(
       within(composer).getByRole('button', { name: '공개하고 다짐하기' })
     );
 
@@ -333,7 +326,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
       await within(composer).findByText(/만 14세 미만은 지금 공개할 수 없어요/)
     ).toBeVisible();
     expect(
-      within(composer).getByRole('switch', { name: '커뮤니티에 공개' })
+      within(composer).getByRole('button', { name: '공개하고 다짐하기' })
     ).toBeDisabled();
     expect(within(composer).getByText('비공개 저장')).toBeVisible();
   });

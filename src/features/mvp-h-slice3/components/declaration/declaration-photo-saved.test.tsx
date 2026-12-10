@@ -48,7 +48,7 @@ const writeAndSave = async (withPhoto: boolean) => {
     await within(composer).findByAltText('올릴 사진 미리보기');
   }
   fireEvent.click(
-    within(composer).getByRole('button', { name: '비공개하고 다짐하기' })
+    within(composer).getByRole('button', { name: '나만 보기로 저장' })
   );
   return composer;
 };
