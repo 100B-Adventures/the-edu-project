@@ -28,7 +28,28 @@ vi.mock('@/features/concept-note-comment', () => ({
 }));
 
 vi.mock('@/features/edit-shell/components/edit-shell', () => ({
-  EditShell: ({ children }: { children: ReactNode }) => <>{children}</>,
+  EditShell: ({
+    children,
+    bottomBar,
+    extraPanels = [],
+  }: {
+    children: ReactNode;
+    bottomBar?: ReactNode;
+    extraPanels?: Array<{ id: string; label: string }>;
+  }) => (
+    <>
+      {children}
+      {bottomBar}
+      {extraPanels.map((panel) => (
+        <i
+          key={panel.id}
+          data-testid={`rail-panel-${panel.id}`}
+        >
+          {panel.label}
+        </i>
+      ))}
+    </>
+  ),
 }));
 
 vi.mock('@/features/schedule/api/schedule-api', () => ({
@@ -203,12 +224,23 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     mocks.append.mockClear();
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
-    await user.type(
-      await screen.findByPlaceholderText('필기에 덧붙일 설명이 있으면 적어보세요'),
-      '글만'
-    );
-    expect(screen.getByRole('button', { name: '노트 저장' })).toBeDisabled();
+    // 시안 note.write: 새 노트에는 글 입력칸이 없고 필기만 있다.
+    expect(await screen.findByRole('button', { name: '노트 저장' })).toBeDisabled();
+    expect(screen.queryByPlaceholderText('필기에 덧붙일 설명이 있으면 적어보세요')).toBeNull();
+    expect(screen.getByRole('button', { name: '펜' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '지우개' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '되돌리기' })).toBeVisible();
+    expect(screen.getByTestId('note-upload-button')).toBeVisible();
     expect(mocks.append).not.toHaveBeenCalled();
+  });
+});
+
+describe('T-ELM 노트 쓰기 요소(FDD §20.4.16)', () => {
+  it('T-ELM-NW5 오른쪽 줄에 해설·AI 질문·문제·참고자료 창이 실리고 쓰기 도구 줄이 있다', async () => {
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    for (const id of ['explanation', 'ai-ask', 'problem', 'references']) {
+      expect(await screen.findByTestId(`rail-panel-${id}`)).toBeTruthy();
+    }
   });
 });
 

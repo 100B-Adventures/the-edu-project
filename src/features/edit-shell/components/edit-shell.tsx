@@ -65,6 +65,7 @@ export const EditShell = ({
   statusSlot,
   defaultView = 'split',
   showLogo = true,
+  showViewSwitch = true,
 }: {
   /** 함수로 주면 지금 보기(view)를 받아 그린다(시험지형 덮어쓰기 등). */
   children: ReactNode | ((view: EditViewMode) => ReactNode);
@@ -94,6 +95,8 @@ export const EditShell = ({
   defaultView?: EditViewMode;
   /** 머리 줄 왼쪽 오독공 글자. 사이드 메뉴가 이미 있는 화면은 끈다(시안 머리에는 없다). */
   showLogo?: boolean;
+  /** 시안 note.write 는 보기 전환 4칸을 숨긴다(solve.html:288 `body.s-write .modes`). */
+  showViewSwitch?: boolean;
 }) => {
   const [view, setView] = useState<EditViewMode>(() => {
     if (typeof window === 'undefined') return defaultView;
@@ -307,10 +310,12 @@ export const EditShell = ({
                 'max-shell:col-span-2 max-shell:col-start-2 max-shell:row-start-2 max-shell:min-w-0 shell:order-1'
             )}
           >
-            <ViewModeSwitch
-              value={view}
-              onChange={setView}
-            />
+            {showViewSwitch && (
+              <ViewModeSwitch
+                value={view}
+                onChange={setView}
+              />
+            )}
           </div>
           {statusSlot}
         </div>

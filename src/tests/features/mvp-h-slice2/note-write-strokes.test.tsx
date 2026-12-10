@@ -12,8 +12,17 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/features/edit-shell/components/edit-shell', () => ({
-  EditShell: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
+  EditShell: ({
+    children,
+    bottomBar,
+  }: {
+    children: React.ReactNode;
+    bottomBar?: React.ReactNode;
+  }) => (
+    <div>
+      {children}
+      {bottomBar}
+    </div>
   ),
 }));
 vi.mock('@/features/unit-note/components/note-write/reference-drawer', () => ({

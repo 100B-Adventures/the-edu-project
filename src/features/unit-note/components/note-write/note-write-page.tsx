@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
@@ -21,12 +22,19 @@ import {
   useDrawingUpload,
   usePadControls,
 } from '@/shared/components/drawing';
-import { Button } from '@/shared/components/ui/button';
+import { BackButton, Button } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eraser, Pencil, Undo2 } from 'lucide-react';
 
 import { FixPinsPanel } from './fix-pins-panel';
+import {
+  NewNoteReferenceNotice,
+  NoteAiAskPanel,
+  NoteExplanationPanel,
+  NoteProblemPanel,
+} from './note-write-panels';
 import { ReferenceDrawer } from './reference-drawer';
 
 type SavedHandwriting = { text: string; strokes: Stroke[] };
@@ -224,20 +232,28 @@ export const NoteWritePage = ({
     },
   });
 
+  const { data: wallet } = useMyPointWalletQuery();
+  const saveButton = (
+    <Button
+      size="cta"
+      className="max-shell:w-full shell:ml-auto"
+      data-testid="note-write-save"
+      disabled={!canSave}
+      isLoading={save.isPending}
+      onClick={() => save.mutate()}
+    >
+      {isNew ? '노트 저장' : '새 판 저장'}
+    </Button>
+  );
+
   return (
     <main className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col">
-      <header>
-        <p className="font-label-heading text-orange-10">개념노트 쓰기</p>
-        <h1 className="font-headline1-heading text-gray-12">
-          내 말로 다시 적어봐요
-        </h1>
-        <p
-          className="font-body2-normal text-gray-9"
-          aria-live="off"
-        >
-          활동 {Math.floor(elapsedSeconds / 60)}분 {elapsedSeconds % 60}초
-        </p>
-      </header>
+      <p
+        className="sr-only"
+        aria-live="off"
+      >
+        활동 {Math.floor(elapsedSeconds / 60)}분 {elapsedSeconds % 60}초
+      </p>
       {pendingDraft && (
         <section
           role="status"
@@ -282,32 +298,138 @@ export const NoteWritePage = ({
       )}
       <EditShell
         rail={{ screen: 'write' }}
-        defaultView={compact ? 'paper' : 'split'}
-        defaultRailFold={compact}
-        extraPanels={
-          pageId === undefined
-            ? []
-            : [
-                {
-                  id: 'references',
-                  label: '참고자료',
-                  content: <ReferenceDrawer pageId={pageId} />,
-                },
-              ]
+        showLogo={false}
+        showViewSwitch={false}
+        defaultView="paper"
+        defaultRailFold={false}
+        titleSlot={
+          // 시안 note.write 머리: 뒤로 화살표 + "개념노트 쓰기".
+          <div className="gap-inline-gap flex min-w-0 items-center">
+            <BackButton
+              homeHref={PRIVATE.DASHBOARD.UNIT_NOTES}
+              label="내 노트로"
+              aria-label="내 노트로"
+              className="min-h-touch-min min-w-touch-min justify-center [&>span]:sr-only"
+            />
+            <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
+              개념노트 쓰기
+            </h1>
+          </div>
+        }
+        statusSlot={
+          <span
+            data-testid="note-write-points"
+            className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading px-3 py-1.5 whitespace-nowrap"
+          >
+            {wallet?.balance != null
+              ? `${wallet.balance.toLocaleString('ko-KR')} 포인트`
+              : '– 포인트'}
+          </span>
+        }
+        extraPanels={[
+          {
+            id: 'explanation',
+            label: '해설',
+            content: <NoteExplanationPanel nodeId={nodeId} />,
+          },
+          {
+            id: 'ai-ask',
+            label: 'AI 질문',
+            content: <NoteAiAskPanel nodeId={nodeId} />,
+          },
+          {
+            id: 'problem',
+            label: '문제',
+            content: <NoteProblemPanel nodeId={nodeId} />,
+          },
+          {
+            id: 'references',
+            label: '참고자료',
+            content:
+              pageId === undefined ? (
+                <NewNoteReferenceNotice />
+              ) : (
+                <ReferenceDrawer pageId={pageId} />
+              ),
+          },
+        ]}
+        bottomBar={
+          // 시안 note.write 아래 줄: 펜·지우개·되돌리기 + 종이 노트 사진 올리기 + 큰 '노트 저장'.
+          <div
+            role="toolbar"
+            aria-label="쓰기 도구"
+            data-testid="note-write-tools"
+            className="gap-inline-gap flex min-w-0 flex-1 flex-wrap items-center"
+          >
+            <Button
+              variant="unstyled"
+              type="button"
+              aria-label="펜"
+              aria-pressed={padControls.tool === 'pen'}
+              onClick={() => padControls.setTool('pen')}
+              className={cn(
+                'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border-b-2',
+                padControls.tool === 'pen'
+                  ? 'text-orange-11 border-orange-11'
+                  : 'text-gray-9 border-transparent'
+              )}
+            >
+              <Pencil size={20} />
+            </Button>
+            <Button
+              variant="unstyled"
+              type="button"
+              aria-label="지우개"
+              aria-pressed={padControls.tool === 'eraser'}
+              onClick={() => padControls.setTool('eraser')}
+              className={cn(
+                'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border-b-2',
+                padControls.tool === 'eraser'
+                  ? 'text-orange-11 border-orange-11'
+                  : 'text-gray-9 border-transparent'
+              )}
+            >
+              <Eraser size={20} />
+            </Button>
+            <Button
+              variant="unstyled"
+              type="button"
+              aria-label="되돌리기"
+              disabled={!padControls.canUndo}
+              onClick={padControls.undo}
+              className="text-gray-9 rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center disabled:opacity-30"
+            >
+              <Undo2 size={20} />
+            </Button>
+            {/* 종이 노트 사진 올리기(시안 solve.html:343·828): 찍은 종이 노트를 이 단원의 새 쪽으로 올린다. */}
+            <NoteUploadButton
+              nodeId={nodeId}
+              label="종이 노트 사진 올리기"
+            />
+            {pageId !== undefined && (
+              <Button
+                variant="outlined"
+                type="button"
+                size="xsmall"
+                aria-pressed={!showPins}
+                onClick={() => setShowPins((value) => !value)}
+                data-testid="note-write-pin-toggle"
+                className="min-h-touch-min"
+              >
+                {showPins ? '핀 표시 끄기' : '핀 표시 켜기'}
+              </Button>
+            )}
+            {saveButton}
+          </div>
         }
       >
         <section className="border-line-line1 rounded-card p-card-pad max-shell:border-0 max-shell:p-0 gap-content-gap flex min-h-96 flex-col border bg-white">
-          <label
-            htmlFor="note-handwriting"
-            className="font-body1-heading text-gray-12"
-          >
-            필기 판
-          </label>
+          <h2 className="sr-only">필기 판</h2>
           {padReady ? (
             <SolutionDrawingPad
               key={resumedStrokes ? 'resumed' : 'saved'}
-              height={compact ? 520 : 360}
-              controls={compact ? padControls : undefined}
+              height={compact ? 520 : 640}
+              controls={padControls}
               persistKey={`note-write:${nodeId}:${pageId ?? 'new'}`}
               initialStrokes={resumedStrokes ?? latestSaved?.strokes}
               onStrokesChange={setStrokes}
@@ -318,95 +440,30 @@ export const NoteWritePage = ({
               aria-label="저장한 판을 불러오는 중"
             />
           )}
-          <textarea
-            id="note-handwriting"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            className="border-line-line2 rounded-input font-body1-normal p-card-pad min-h-24 w-full resize-none border"
-            placeholder="필기에 덧붙일 설명이 있으면 적어보세요"
-          />
-          {/* 종이 노트 사진 올리기(시안 solve.html:557·812): 찍은 종이 노트를 이 단원의 새 쪽으로 올린다. */}
-          <NoteUploadButton
-            nodeId={nodeId}
-            label="종이 노트 사진 올리기"
-          />
-          <div className="flex items-center justify-between">
-            <p className="font-body2-normal text-gray-9">
-              {draftSaved
-                ? '저장하지 못해 이 기기에 초안을 남겼어요.'
-                : savedVersion
-                  ? `판 ${savedVersion.versionNo} 저장됨`
-                  : isNew
-                    ? '필기를 하면 저장할 수 있어요.'
-                    : '저장하면 새 판이 쌓여요.'}
-            </p>
-            <Button
-              disabled={!canSave}
-              isLoading={save.isPending}
-              onClick={() => save.mutate()}
-            >
-              {isNew ? '노트 저장' : '새 판 저장'}
-            </Button>
-          </div>
+          {!isNew && (
+            <textarea
+              id="note-handwriting"
+              aria-label="필기에 덧붙일 설명"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              className="border-line-line2 rounded-input font-body1-normal p-card-pad min-h-24 w-full resize-none border"
+              placeholder="필기에 덧붙일 설명이 있으면 적어보세요"
+            />
+          )}
+          <p
+            className="font-body2-normal text-gray-9"
+            data-testid="note-write-status"
+          >
+            {draftSaved
+              ? '저장하지 못해 이 기기에 초안을 남겼어요.'
+              : savedVersion
+                ? `판 ${savedVersion.versionNo} 저장됨`
+                : isNew
+                  ? '필기를 하면 저장할 수 있어요.'
+                  : '저장하면 새 판이 쌓여요.'}
+          </p>
         </section>
       </EditShell>
-      {compact && (
-        <div
-          role="toolbar"
-          aria-label="쓰기 도구"
-          data-testid="note-write-tools"
-          className="border-line-line1 rounded-card p-content-gap gap-inline-gap bottom-odok-tabbar-height shell:hidden fixed inset-x-3 z-40 flex items-center border bg-white"
-        >
-          <Button
-            variant="unstyled"
-            type="button"
-            aria-label="펜"
-            aria-pressed={padControls.tool === 'pen'}
-            onClick={() => padControls.setTool('pen')}
-            className="rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center"
-          >
-            <Pencil size={20} />
-          </Button>
-          <Button
-            variant="unstyled"
-            type="button"
-            aria-label="지우개"
-            aria-pressed={padControls.tool === 'eraser'}
-            onClick={() => padControls.setTool('eraser')}
-            className="rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center"
-          >
-            <Eraser size={20} />
-          </Button>
-          <Button
-            variant="unstyled"
-            type="button"
-            aria-label="되돌리기"
-            disabled={!padControls.canUndo}
-            onClick={padControls.undo}
-            className="rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center disabled:opacity-30"
-          >
-            <Undo2 size={20} />
-          </Button>
-          <Button
-            variant="outlined"
-            type="button"
-            size="xsmall"
-            aria-pressed={!showPins}
-            onClick={() => setShowPins((value) => !value)}
-            data-testid="note-write-pin-toggle"
-            className="min-h-touch-min flex-1"
-          >
-            {showPins ? '핀 표시 끄기' : '핀 표시 켜기'}
-          </Button>
-          <Button
-            disabled={!canSave}
-            isLoading={save.isPending}
-            onClick={() => save.mutate()}
-          >
-            저장
-          </Button>
-        </div>
-      )}
     </main>
   );
 };
