@@ -91,7 +91,12 @@ for (const width of [390, 1024, 1280] as const) {
     }
     await pageInput.fill('112쪽');
     await page.getByRole('button', { name: '노트에 붙이기' }).click();
-    await submit.click();
+    if (width < 1024 && !(await submit.isVisible().catch(() => false))) {
+      // 자료 탭으로 옮겨 붙였으면 제출 버튼이 있는 노트 탭으로 돌아온다.
+      const back = page.getByRole('tab', { name: /노트/ }).first();
+      if (await back.isVisible().catch(() => false)) await back.click();
+    }
+    await submit.click({ timeout: 30_000 });
     const cont = page.getByTestId('p58-continue-solve');
     await expect(cont).toBeVisible({ timeout: 90_000 });
     const href = await cont.getAttribute('href');
