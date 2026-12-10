@@ -46,7 +46,8 @@ export const TodaySideCards = ({
           </span>
         </Link>
       )}
-      {(track === 'FREE' || track === 'PAID') && (
+      {/* 시안 today.html:278~282 drawSide: 58일=일차 카드, 1:1=다음 수업, 그 밖(무료)만 '이번 주 공부'. 58일 학생에게는 두지 않는다. */}
+      {track === 'FREE' && (
         <div
           className={CARD}
           data-testid="week-study-card"

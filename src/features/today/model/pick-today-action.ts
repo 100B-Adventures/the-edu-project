@@ -102,7 +102,7 @@ export type TodayTask = {
 };
 
 const CTA_LABEL: Record<string, string> = {
-  PIN_FIX: '고치러 가기',
+  PIN_FIX: '노트 다시 쓰기',
   REVIEW: 'N회독 열기',
   PROBLEM: '풀어보기',
   NOTE_WRITE: '개념노트 쓰기',
