@@ -23,6 +23,8 @@ export type LessonRequestRow = {
   message: string;
   preferredTime: string | null;
   status: string;
+  /** 거절된 신청에 선생님이 남긴 한 줄(없을 수 있다). */
+  declineReason: string | null;
 };
 export type LevelTestRow = {
   id: number;
@@ -78,6 +80,10 @@ export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
       preferredTime:
         typeof r.preferredTime === 'string' ? r.preferredTime : null,
       status: str(r.status),
+      declineReason:
+        typeof r.declineReason === 'string' && r.declineReason !== ''
+          ? r.declineReason
+          : null,
     }));
 
 export const parseLevelTests = (value: unknown): LevelTestRow[] =>
@@ -304,6 +310,19 @@ export const backendExtras = {
    * 없으면 공개 강사 목록을 끝 쪽까지 넘기며 이름으로 찾는다(첫 20명만 보던 결함, QA S-15).
    * 못 찾으면 null.
    */
+  /** 학생이 대기 중인 내 신청을 취소한다(PATCH /student/lesson-requests/{id}/cancel). 이미 답이 난 것(409)은 CONFLICT. */
+  cancelLessonRequest: async (
+    id: number
+  ): Promise<'CANCELED' | 'CONFLICT' | 'FAILED'> => {
+    try {
+      await api.private.patch(`/student/lesson-requests/${id}/cancel`);
+      return 'CANCELED';
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response
+        ?.status;
+      return status === 409 ? 'CONFLICT' : 'FAILED';
+    }
+  },
   mentorTeacherId: async (): Promise<number | null> => {
     const configured = Number(process.env.NEXT_PUBLIC_MENTOR_TEACHER_ID);
     if (Number.isInteger(configured) && configured > 0) return configured;

@@ -93,3 +93,46 @@ describe('1:1 신청 선생님 식별', () => {
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+describe('1:1 신청 취소·거절 사유(시안 lesson-teacher.html wait·decl)', () => {
+  const row = (extra: Record<string, unknown>) => ({
+    id: 7,
+    studentName: '',
+    teacherName: '조성진',
+    message: '수학이 어려워요',
+    preferredTime: null,
+    status: 'PENDING',
+    declineReason: null,
+    ...extra,
+  });
+  it('T-ELM-LT7 대기 중 "신청 취소"를 확인하면 취소 요청을 보내고 신청 전 화면으로 돌아간다', async () => {
+    vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([row({})]);
+    const cancel = vi
+      .spyOn(backendExtras, 'cancelLessonRequest')
+      .mockResolvedValue('CANCELED');
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<LessonRequestPanel />);
+    fireEvent.click(await screen.findByTestId('lesson-request-cancel'));
+    await waitFor(() => expect(cancel).toHaveBeenCalledWith(7));
+    expect(await screen.findByTestId('lesson-request-canceled')).toBeVisible();
+    expect(screen.getByLabelText('신청 내용')).toBeVisible();
+  });
+  it('T-ELM-LT8 취소 확인을 거절하면 아무것도 보내지 않는다', async () => {
+    vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([row({})]);
+    const cancel = vi.spyOn(backendExtras, 'cancelLessonRequest');
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<LessonRequestPanel />);
+    fireEvent.click(await screen.findByTestId('lesson-request-cancel'));
+    expect(cancel).not.toHaveBeenCalled();
+    expect(screen.getByTestId('lesson-request-waiting')).toBeVisible();
+  });
+  it('T-ELM-LT9 거절된 신청은 선생님이 남긴 사유를 보여 준다', async () => {
+    vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([
+      row({ status: 'DECLINED', declineReason: '지금 정원이 찼어요' }),
+    ]);
+    render(<LessonRequestPanel />);
+    expect(
+      await screen.findByTestId('lesson-request-decline-reason')
+    ).toHaveTextContent('지금 정원이 찼어요');
+  });
+});

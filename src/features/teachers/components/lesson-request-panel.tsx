@@ -32,7 +32,13 @@ export const lessonRequestNotice = (
 };
 
 /** 시안 lesson-teacher.html waitA: 신청을 보낸 뒤 선생님 확인을 기다리는 화면. */
-const WaitingView = ({ row }: { row: LessonRequestRow | null }) => (
+const WaitingView = ({
+  row,
+  onCancel,
+}: {
+  row: LessonRequestRow | null;
+  onCancel: () => void;
+}) => (
   <div
     role="status"
     data-testid="lesson-request-waiting"
@@ -48,11 +54,22 @@ const WaitingView = ({ row }: { row: LessonRequestRow | null }) => (
     <p className="font-body2-normal text-gray-9">
       선생님이 확인하면 이 방이 열려요.
     </p>
+    {row && (
+      <Button
+        variant="unstyled"
+        type="button"
+        data-testid="lesson-request-cancel"
+        onClick={onCancel}
+        className="font-label-heading text-gray-9 min-h-touch-min self-start underline"
+      >
+        신청 취소
+      </Button>
+    )}
   </div>
 );
 
 /** 시안 lesson-teacher.html decl: 선생님이 받지 않은 신청. 사유 칸은 서버에 사유가 생기면 채운다. */
-const DeclinedView = () => (
+const DeclinedView = ({ row }: { row: LessonRequestRow | null }) => (
   <div
     role="status"
     data-testid="lesson-request-declined"
@@ -61,6 +78,19 @@ const DeclinedView = () => (
     <h3 className="font-headline2-heading text-text-main">
       신청이 받아들여지지 않았어요
     </h3>
+    {row?.declineReason && (
+      <p className="gap-inline-gap flex flex-col">
+        <small className="font-caption-normal text-gray-9">
+          선생님이 남긴 사유
+        </small>
+        <span
+          data-testid="lesson-request-decline-reason"
+          className="font-body1-heading text-text-main"
+        >
+          {row.declineReason}
+        </span>
+      </p>
+    )}
     <Link
       href="/"
       className="font-label-heading text-orange-11 min-h-touch-min inline-flex items-center"
@@ -80,6 +110,7 @@ export const LessonRequestPanel = () => {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<LessonRequestResult | null>(null);
   const [latest, setLatest] = useState<LessonRequestRow | null>(null);
+  const [canceled, setCanceled] = useState(false);
   useEffect(() => {
     let alive = true;
     void backendExtras.myLessonRequests().then((list) => {
@@ -95,6 +126,21 @@ export const LessonRequestPanel = () => {
     result === 'ALREADY_PENDING' ||
     (result === null && latest?.status === 'PENDING');
   const declined = result === null && latest?.status === 'DECLINED';
+
+  // 시안 lesson-teacher.html:153: 확인 뒤 취소하고 "신청을 취소했어요". 신청 전 상태(폼)로 돌아간다.
+  const cancel = async () => {
+    if (!latest) return;
+    if (!window.confirm('신청을 취소할까요? 튜토리얼 기록은 그대로 남아요'))
+      return;
+    const outcome = await backendExtras.cancelLessonRequest(latest.id);
+    if (outcome === 'FAILED') {
+      setResult('FAILED');
+      return;
+    }
+    setLatest(null);
+    setResult(null);
+    setCanceled(true);
+  };
 
   const send = async () => {
     setBusy(true);
@@ -119,9 +165,12 @@ export const LessonRequestPanel = () => {
     >
       <h2 className="font-headline2-heading text-text-main">1:1 수업 신청</h2>
       {waiting ? (
-        <WaitingView row={latest} />
+        <WaitingView
+          row={latest}
+          onCancel={cancel}
+        />
       ) : declined ? (
-        <DeclinedView />
+        <DeclinedView row={latest} />
       ) : (
         <>
           <textarea
@@ -147,6 +196,15 @@ export const LessonRequestPanel = () => {
           >
             신청서 보내기
           </Button>
+          {canceled && !notice && (
+            <p
+              role="status"
+              data-testid="lesson-request-canceled"
+              className="font-caption-heading text-gray-9"
+            >
+              신청을 취소했어요
+            </p>
+          )}
           {notice && (
             <p
               role="status"
