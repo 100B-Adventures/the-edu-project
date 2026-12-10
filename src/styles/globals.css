@@ -1079,6 +1079,23 @@ body {
     opacity: 0;
   }
 }
+.home-review-track {
+  animation: home-review-flow 40s linear infinite;
+}
+@keyframes home-review-flow {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+/* 동작 줄이기 설정이면 흐르지 않고 옆으로 직접 민다(PRD AC-82c). */
+@media (prefers-reduced-motion: reduce) {
+  .home-review-track {
+    animation: none;
+  }
+}
 .toast-fade-enter {
   animation: toast-fade-in 0.15s ease forwards;
 }

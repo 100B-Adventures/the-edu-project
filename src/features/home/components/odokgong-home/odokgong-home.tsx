@@ -86,42 +86,48 @@ const StudentEntryCards = () => {
   );
 };
 
-/** 시안 3.1.9 home.html #b7 후기 칸. 서버에 동의 후기 값이 없어 예시를 지어내지 않고 빈 상태만 둔다. */
-const HomeReviews = () => {
+/**
+ * 시안 3.1.9 home.html 377~381 후기 띠(PRD AC-82c): 동의받은 후기가 있으면 옆으로 흐르는 띠, 동작 줄이기 설정이면 멈춘다.
+ * 서버에 동의 후기가 없으면 예시를 지어내지 않고 칸을 그리지 않는다(75i).
+ */
+export const HomeReviews = () => {
   const [reviews, setReviews] = useState<HomeReview[]>([]);
   useEffect(() => {
     let active = true;
-    void backendExtras.homeReviews(2).then((rows) => {
+    void backendExtras.homeReviews(12).then((rows) => {
       if (active) setReviews(rows);
     });
     return () => {
       active = false;
     };
   }, []);
+  if (reviews.length === 0) return null;
+  // 띠가 끊기지 않게 같은 줄을 한 번 더 이어 붙인다(둘째 줄은 보조기기에서 숨긴다).
+  const loop = reviews.length > 1;
   return (
     <section
       aria-label="후기"
       data-testid="home-reviews"
-      className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+      className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col overflow-hidden border bg-white"
     >
       <h2 className="font-body2-heading text-text-main">후기</h2>
       <p className="font-caption-heading text-gray-9">
         오독공 프로그램 · 1:1 수업
       </p>
-      {reviews.length === 0 ? (
-        <p className="font-body2-normal text-gray-9">
-          아직 후기가 없어요. 실제 후기가 모이면 이 자리에 들어와요.
-        </p>
-      ) : (
-        <ul className="gap-content-gap flex flex-col">
-          {reviews.map((review) => (
+      <div className="overflow-x-auto motion-reduce:overflow-x-auto">
+        <ul
+          data-testid="home-review-track"
+          className="home-review-track gap-content-gap flex w-max"
+        >
+          {(loop ? [...reviews, ...reviews] : reviews).map((review, index) => (
             <li
-              key={review.id}
+              key={`${review.id}-${index}`}
               data-testid="home-review-item"
-              className="font-body2-normal text-text-main"
+              aria-hidden={index >= reviews.length ? true : undefined}
+              className="font-body2-normal text-text-main border-line-line1 rounded-card p-card-pad w-72 shrink-0 border"
             >
               <q className="[quotes:none]">{review.body}</q>
-              <small className="font-caption-normal text-gray-9 ml-2">
+              <small className="font-caption-normal text-gray-9 mt-1 block">
                 {[review.authorLabel, review.gradeLabel]
                   .filter(Boolean)
                   .join(' · ')}
@@ -130,7 +136,7 @@ const HomeReviews = () => {
             </li>
           ))}
         </ul>
-      )}
+      </div>
     </section>
   );
 };
