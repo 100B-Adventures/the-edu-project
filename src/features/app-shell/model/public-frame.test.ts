@@ -65,7 +65,7 @@ describe('공개 틀 모델 (FDD §19.5)', () => {
     ).toEqual(['home', 'community', 'ebook', 'login']);
   });
 
-  it('T-FRM-02 햄버거 항목은 탭에 없는 두 진입로다', () => {
+  it('T-FRM-02 햄버거 항목은 탭에 없는 진입로다', () => {
     const tabHrefs = buildPublicTabs().map((t) => t.href);
     for (const { href } of buildPublicMenuLinks()) {
       expect(tabHrefs).not.toContain(href);

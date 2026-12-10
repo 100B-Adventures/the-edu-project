@@ -137,14 +137,14 @@ describe('W-1 공개 틀 구조 (비회원, 셸 켬)', () => {
     expect(current.map((a) => a.textContent)).toEqual(['커뮤니티']);
   });
 
-  it('T-FRM-02 햄버거는 58일 프로그램·고민상담 두 항목만 담는다', async () => {
+  it('T-FRM-02 햄버거는 58일 프로그램만 담고 고민상담은 없다(AC-82f)', async () => {
     renderFrame('/');
     screen.getByRole('button', { name: '햄버거 메뉴' }).click();
     const links = await screen.findAllByRole('link', {
       name: /^(58일 프로그램|고민상담)$/,
     });
     expect(links.map((a) => a.textContent)).toContain('58일 프로그램');
-    expect(links.map((a) => a.textContent)).toContain('고민상담');
+    expect(links.map((a) => a.textContent)).not.toContain('고민상담');
   });
 
   it('T-FRM-02 공개 8화면 밖(예: 학습 화면 주소)에서는 아래 탭을 그리지 않는다', () => {

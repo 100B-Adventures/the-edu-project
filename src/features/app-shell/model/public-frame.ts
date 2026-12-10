@@ -48,12 +48,11 @@ export const buildPublicGnbLinks = (
 ];
 
 /**
- * 1023 이하 GNB 햄버거. 탭 5칸에 못 들어가는 두 진입로(58일 프로그램·고민상담)만 담는다.
- * 시안에 없는 칸(FDD §19.5 ④, X12).
+ * 1023 이하 GNB 햄버거. 탭 5칸에 못 들어가는 진입로(58일 프로그램)만 담는다.
+ * 고민상담은 위 메뉴·햄버거에서 뺀다(PRD 3.1.9 AC-82f, 화면 /consult 자체는 그대로).
  */
 export const buildPublicMenuLinks = (): PublicGnbLink[] => [
   { label: '58일 프로그램', href: PUBLIC.COURSE.LIST },
-  { label: '고민상담', href: PUBLIC.CONSULT.INDEX },
 ];
 
 const tab = (
