@@ -18,6 +18,7 @@ import { perfSubtitle } from '../model/perf-subtitle';
 
 import { type PeriodId, PeriodTabs } from './period-tabs';
 import { RetroSection } from './retro-section';
+import { WeekGroups } from './week-groups';
 import { TeacherLettersSection } from './teacher-letters-section';
 import { StatGrid } from './stat-grid';
 import { WeeklyPagesChart } from './weekly-pages-chart';
@@ -184,6 +185,19 @@ export const PerformancePage = () => {
           ),
         }))}
         summary={retro?.aiSummary ?? null}
+      />
+      {/* 시안 perf.html:102 '주마다 묶어 보기': 주 · 종류별 횟수 · 사진 · 내 한 줄 · 선생님 한마디(값이 없는 칸은 빈 문구). */}
+      <WeekGroups
+        weeks={programWeeks.map((week) => ({
+          ...week,
+          reflectionLine:
+            retro && mondayOf(retro.weekOf) === week.weekStart
+              ? (retro.retrospects[0]?.content ?? null)
+              : null,
+          teacherLine:
+            messages.find((message) => message.weekStart === week.weekStart)
+              ?.text ?? null,
+        }))}
       />
     </div>
   );

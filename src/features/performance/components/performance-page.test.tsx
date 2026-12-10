@@ -187,7 +187,9 @@ describe('PerformancePage 서버 성과값 계약', () => {
     await user.click(screen.getByRole('button', { name: '막막했던 날' }));
 
     expect(screen.getAllByTestId('perf-retro-card')).toHaveLength(1);
-    expect(screen.getByText('막막했다')).toBeVisible();
+    expect(
+      within(screen.getByTestId('perf-retro')).getByText('막막했다')
+    ).toBeVisible();
   });
 
   it('T-PERF-6 쌓기 막대는 개념노트·풀이·회독 세 칸을 주마다 쌓고 합계를 위에 보인다', () => {
@@ -200,7 +202,7 @@ describe('PerformancePage 서버 성과값 계약', () => {
     expect(bars[1]!.querySelectorAll('i')).toHaveLength(3);
   });
 
-  it('T-PERF-7 기간 부제는 시작일에서 센 N일째, 레벨 칸은 진행 막대(주마다 묶어 보기 표는 시안에 없어 그리지 않는다)', () => {
+  it('T-PERF-7 기간 부제는 시작일에서 센 N일째, 레벨 칸은 진행 막대(주마다 묶어 보기는 시안 3.1.9 perf.html:102 에 있어 그린다)', () => {
     renderPage();
 
     expect(screen.getByTestId('perf-subtitle')).toHaveTextContent(
@@ -209,7 +211,7 @@ describe('PerformancePage 서버 성과값 계약', () => {
     expect(
       screen.getByRole('progressbar', { name: '다음 레벨까지' })
     ).toHaveAttribute('aria-valuenow', '50');
-    expect(screen.queryByTestId('perf-week-row')).toBeNull();
+    expect(screen.getByTestId('perf-week-groups')).toBeInTheDocument();
   });
 
   it('T-PERF-8 카드별 AI 한마디는 값이 있는 카드에만 보인다', () => {
