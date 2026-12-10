@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 
+import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 import { Input } from '@/shared/components/ui/input';
@@ -36,6 +37,7 @@ export const LevelProblemCard = ({
   const lastFileRef = useRef<File | null>(null);
   const [upload, setUpload] = useState<LevelUploadState>(EMPTY_UPLOAD);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [shellOpen, setShellOpen] = useState(false);
 
   const readPreview = (file: File) =>
     new Promise<string | null>((resolve) => {
@@ -81,7 +83,7 @@ export const LevelProblemCard = ({
     }
   };
 
-  return (
+  const card = (
     <Card
       className="shell:flex overflow-hidden p-0"
       data-testid={`level-problem-${problem.problemSetId}`}
@@ -95,6 +97,15 @@ export const LevelProblemCard = ({
             <Card.Title className="text-orange-9">문제 {index + 1}</Card.Title>
             <Card.Description>{problem.point}점</Card.Description>
           </div>
+          {!shellOpen && (
+            <Button
+              type="button"
+              data-testid="level-open-shell"
+              onClick={() => setShellOpen(true)}
+            >
+              풀이 화면에서 풀기
+            </Button>
+          )}
         </Card.Header>
         <Card.Content className="gap-content-gap flex flex-col">
           {problem.imageUrl ? (
@@ -252,5 +263,38 @@ export const LevelProblemCard = ({
         )}
       </div>
     </Card>
+  );
+
+  // FDD LV6: 주 버튼은 편집 셸을 연다. 해설·예전 풀이·참고자료 런처는 비회원이라 만들지 않는다(extraPanels 없음).
+  if (!shellOpen) return card;
+  return (
+    <div
+      data-testid="level-solve-shell"
+      className="bg-gray-1 fixed inset-0 z-50 overflow-auto"
+    >
+      <EditShell
+        rail={{ screen: 'solve' }}
+        showLogo={false}
+        defaultView="paper"
+        titleSlot={
+          <div className="gap-inline-gap flex items-center">
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label="레벨 테스트로 돌아가기"
+              data-testid="level-close-shell"
+              onClick={() => setShellOpen(false)}
+            >
+              닫기
+            </Button>
+            <h1 className="font-headline2-heading text-text-main">
+              문제 {index + 1} 풀이
+            </h1>
+          </div>
+        }
+      >
+        {card}
+      </EditShell>
+    </div>
   );
 };

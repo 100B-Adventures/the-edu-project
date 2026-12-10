@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { renderWithProviders } from '@/tests/utils';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
 import { LevelProblemCard } from './level-problem-card';
@@ -63,5 +64,30 @@ describe('레벨 테스트 문제 카드(승인 시안 level.html probs)', () =>
     );
     expect(screen.queryByText(problem.prompt)).not.toBeInTheDocument();
     expect(screen.getAllByRole('radio')).toHaveLength(4);
+  });
+
+  test('T-ELM-LV6 주 버튼이 편집 셸을 열고, 셸 안에서도 필기 업로드 칸이 있으며 닫으면 돌아온다', () => {
+    renderWithProviders(
+      <LevelProblemCard
+        index={0}
+        problem={problem}
+        draft={{
+          selectedAnswer: '',
+          elapsedSeconds: 0,
+          handwritingMediaId: null,
+        }}
+        onAnswerChange={vi.fn()}
+        onAnswerSave={vi.fn()}
+        onUpload={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('level-solve-shell')).toBeNull();
+    fireEvent.click(screen.getByTestId('level-open-shell'));
+    expect(screen.getByTestId('level-solve-shell')).toBeTruthy();
+    expect(screen.getByLabelText('1번 필기 PNG')).toBeTruthy();
+    // 비회원: 해설·예전 풀이 런처가 없다
+    expect(screen.queryByText('해설')).toBeNull();
+    fireEvent.click(screen.getByTestId('level-close-shell'));
+    expect(screen.queryByTestId('level-solve-shell')).toBeNull();
   });
 });
