@@ -3,6 +3,12 @@
 import { useRef, useState } from 'react';
 
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import {
+  SolutionDrawingPad,
+  type Stroke,
+  exportStrokesToFile,
+  usePadControls,
+} from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 import { Input } from '@/shared/components/ui/input';
@@ -38,6 +44,27 @@ export const LevelProblemCard = ({
   const [upload, setUpload] = useState<LevelUploadState>(EMPTY_UPLOAD);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [shellOpen, setShellOpen] = useState(false);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const controls = usePadControls();
+  const [exporting, setExporting] = useState(false);
+  // FDD LV6: 셸에서 직접 쓴 필기를 PNG 로 내보내 올린다(기존 업로드 경로 uploadFile → presign).
+  const uploadDrawing = async () => {
+    if (strokes.length === 0) return;
+    setExporting(true);
+    try {
+      await uploadFile(
+        await exportStrokesToFile(strokes, `level-${index + 1}-drawing.png`)
+      );
+    } catch {
+      setUpload({
+        status: 'failed',
+        fileName: `level-${index + 1}-drawing.png`,
+        message: '필기를 이미지로 만들지 못했어요. 다시 시도해 주세요.',
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const readPreview = (file: File) =>
     new Promise<string | null>((resolve) => {
@@ -293,7 +320,29 @@ export const LevelProblemCard = ({
           </div>
         }
       >
-        {card}
+        <div className="gap-content-gap flex flex-col">
+          {card}
+          <div
+            data-testid="level-shell-pad"
+            className="gap-content-gap flex flex-col"
+          >
+            <SolutionDrawingPad
+              controls={controls}
+              onStrokesChange={setStrokes}
+              persistKey={`level-solve:${problem.problemSetId}`}
+              height={520}
+            />
+            <Button
+              type="button"
+              data-testid="level-export-drawing"
+              disabled={strokes.length === 0 || exporting}
+              isLoading={exporting}
+              onClick={() => void uploadDrawing()}
+            >
+              쓴 풀이를 PNG로 올리기
+            </Button>
+          </div>
+        </div>
       </EditShell>
     </div>
   );

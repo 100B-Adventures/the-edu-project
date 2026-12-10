@@ -4,6 +4,12 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { LevelProblemCard } from './level-problem-card';
 
+// jsdom 에는 indexedDB 가 없어 필기 패드는 빈 상자로 바꾼다(획 저장은 shared/drawing 몫).
+vi.mock('@/shared/components/drawing', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/components/drawing')>()),
+  SolutionDrawingPad: () => <div data-testid="drawing-pad-stub" />,
+}));
+
 const problem = {
   problemSetId: 178,
   problemRef: 'S5-1',
@@ -85,6 +91,8 @@ describe('레벨 테스트 문제 카드(승인 시안 level.html probs)', () =>
     fireEvent.click(screen.getByTestId('level-open-shell'));
     expect(screen.getByTestId('level-solve-shell')).toBeTruthy();
     expect(screen.getByLabelText('1번 필기 PNG')).toBeTruthy();
+    // 직접 쓴 필기를 PNG 로 올리는 버튼은 쓴 획이 없으면 눌리지 않는다
+    expect(screen.getByTestId('level-export-drawing')).toBeDisabled();
     // 비회원: 해설·예전 풀이 런처가 없다
     expect(screen.queryByText('해설')).toBeNull();
     fireEvent.click(screen.getByTestId('level-close-shell'));

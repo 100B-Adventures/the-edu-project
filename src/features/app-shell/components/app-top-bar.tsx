@@ -23,6 +23,7 @@ import { ChevronLeft } from 'lucide-react';
 
 import type { ShellRole } from '../hooks/use-shell-nav';
 import { shellTitleForPath } from '../model/shell-title';
+import { showBackFor } from '../model/show-back';
 import { OdokLogo } from './odok-logo';
 
 type AppTopBarProps = {
@@ -70,8 +71,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
     role === 'ROLE_TEACHER' ? PRIVATE.DASHBOARD.TEACHER_MY : PRIVATE.MYPAGE;
   const title = shellTitleForPath(pathname, role);
   // 시안 note-view: 노트 보기 머리는 뒤로 화살표 + "내 노트"(DD-07).
-  const showBack =
-    back || /^\/dashboard\/student\/unit-notes\/\d+/.test(pathname);
+  const showBack = back || showBackFor(pathname);
 
   const handleLogout = () => {
     logout();

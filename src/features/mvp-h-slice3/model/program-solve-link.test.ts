@@ -73,3 +73,18 @@ describe('FL-28 이어서 풀기는 어느 일차에서도 같은 규칙의 한 
     expect(continueSolveHref(day([item('n', 'NOTE', null)]), [])).toBe('/');
   });
 });
+
+describe('FDD §20.4.6 PD4 완료 창 세 버튼 목적지(p58-day.html:149-150)', () => {
+  it('T-ELM-PD4 "다음 카드"·"이어서 풀기"는 같은 풀이 화면, 풀 문제가 없으면 다른 일차의 안 푼 문제로 간다', () => {
+    const solved = day([item('a', 'CHALLENGE', 4049, 'DONE')]);
+    const later = {
+      ...day([item('z', 'CHALLENGE', 4060)]),
+      dayNo: 23,
+    } as ProgramDay;
+    expect(continueSolveHref(solved, [solved, later])).toMatch(
+      /^\/open-challenge\/4060\?from=program&day=23$/
+    );
+    const open = day([item('b', 'CHALLENGE', 4052)]);
+    expect(continueSolveHref(open, [open])).toBe(solveHrefOf(open));
+  });
+});
