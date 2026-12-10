@@ -220,6 +220,8 @@ export const slice3Repository = {
   publicCatalog: async (): Promise<{
     ebookCourseId: number | null;
     program58CourseId: number | null;
+    cohortLabel: string | null;
+    cohortCapacity: number | null;
   } | null> => {
     try {
       const response = await api.public.get('/public/catalog');
@@ -228,11 +230,15 @@ export const slice3Repository = {
         z.object({
           ebookCourseId: z.number().nullish(),
           program58CourseId: z.number().nullish(),
+          cohortLabel: z.string().nullish(),
+          cohortCapacity: z.number().nullish(),
         })
       );
       return {
         ebookCourseId: data.ebookCourseId ?? null,
         program58CourseId: data.program58CourseId ?? null,
+        cohortLabel: data.cohortLabel ?? null,
+        cohortCapacity: data.cohortCapacity ?? null,
       };
     } catch {
       return null;

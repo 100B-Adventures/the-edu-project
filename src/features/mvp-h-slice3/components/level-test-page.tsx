@@ -12,8 +12,10 @@ import { Select } from '@/shared/components/ui/select';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { PUBLIC } from '@/shared/constants';
 
+import { slice3Repository } from '../api/slice3.repository';
 import { useLevelTestFlow } from '../hooks/use-level-test-flow';
 import { checkoutHref, useSalesOffers } from '../hooks/use-sales-offers';
+import { useSlice3Resource } from '../hooks/use-slice3-resource';
 import {
   levelPagerLabel,
   levelPagerNext,
@@ -44,23 +46,27 @@ const EMPTY_DRAFT: LevelAnswerDraft = {
 
 export const LevelTestPage = () => {
   const flow = useLevelTestFlow();
-  const [declaration, setDeclaration] = useState('');
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [aiConsent, setAiConsent] = useState(false);
   const [readiness, setReadiness] = useState([false, false, false]);
   const [probIdx, setProbIdx] = useState(0);
   const guest = useContext(SessionProviderContext)?.status !== 'authenticated';
-  const [phase, setPhase] = useState<
-    'readiness' | 'profile' | 'answers' | 'declaration'
-  >('readiness');
+  const [phase, setPhase] = useState<'readiness' | 'profile' | 'answers'>(
+    'readiness'
+  );
   const [schoolLevel, setSchoolLevel] = useState('');
   const [currentGrade, setCurrentGrade] = useState('');
   const [goal, setGoal] = useState('');
   const [worry, setWorry] = useState('');
   const [recentGrade, setRecentGrade] = useState('');
   const [shared, setShared] = useState(false);
+  const [sharedVia, setSharedVia] = useState('');
   const [applying, setApplying] = useState(false);
   const offers = useSalesOffers();
+  const catalog = useSlice3Resource(slice3Repository.publicCatalog);
+  const capacityText = catalog.data?.cohortCapacity
+    ? `${catalog.data.cohortLabel ? `${catalog.data.cohortLabel} ` : ''}정원 ${catalog.data.cohortCapacity}명`
+    : null;
 
   useEffect(() => {
     if (flow.session) setPhase('answers');
@@ -75,11 +81,15 @@ export const LevelTestPage = () => {
     setRecentGrade(flow.profile.recentGrade ?? '');
   }, [flow.profile]);
 
-  const shareResult = async () => {
+  // 시안 3.1.9 level.html:393~400(AC-83m): 카카오톡·인스타·링크 복사·부모님께 보내기. 학생이 눌러야만 보낸다.
+  // 혜택(할인) 이야기는 보내는 글에 넣지 않는다(시안 .bn 안내).
+  const shareResult = async (channel: string) => {
     const text =
-      '오독공 58일 레벨 테스트를 마쳤어요. 결과는 선생님 확인 뒤 확정돼요.';
+      channel === '부모님께'
+        ? '오독공 58일 레벨 테스트 결과예요. 선생님 의견이 있으면 함께 보내요.'
+        : '나도 내 풀이로 오독공 레벨 테스트를 받았어요.';
     try {
-      if (navigator.share) {
+      if (channel !== '링크 복사' && navigator.share) {
         await navigator.share({
           title: '오독공 레벨 테스트',
           text,
@@ -89,8 +99,10 @@ export const LevelTestPage = () => {
         await navigator.clipboard.writeText(`${text} ${window.location.href}`);
       }
       setShared(true);
+      setSharedVia(channel);
     } catch {
       setShared(false);
+      setSharedVia('');
     }
   };
 
@@ -258,14 +270,30 @@ export const LevelTestPage = () => {
           />
         ) : null}
         <div className="gap-content-gap flex flex-wrap">
-          <Button
-            onClick={shareResult}
-            variant="outlined"
-          >
-            {shared ? '공유 링크를 준비했어요' : '부모님께 결과 공유'}
-          </Button>
+          {['카카오톡', '인스타 스토리', '링크 복사', '부모님께'].map(
+            (channel) => (
+              <Button
+                key={channel}
+                onClick={() => void shareResult(channel)}
+                variant="outlined"
+              >
+                {channel === '부모님께' ? '부모님께 보내기' : channel}
+              </Button>
+            )
+          )}
           <Button onClick={() => setApplying(true)}>58일 프로그램 신청</Button>
         </div>
+        {shared && (
+          <p
+            role="status"
+            data-testid="level-share-status"
+            className="font-body2-heading text-gray-11"
+          >
+            {sharedVia === '링크 복사'
+              ? '링크를 복사했어요'
+              : `${sharedVia}로 보낼 준비를 했어요`}
+          </p>
+        )}
         {guest && flow.session && (
           <div
             data-testid="level-guest-save"
@@ -315,23 +343,17 @@ export const LevelTestPage = () => {
           ? '오독공 58일'
           : phase === 'answers'
             ? `2 / 3 · ${schoolLevel || '학년 입력'} · 목표 ${goal || '입력'} 맞춤`
-            : phase === 'declaration'
-              ? '3 / 3 · 선택'
-              : '1 / 3'
+            : '1 / 3'
       }
       title={
         phase === 'readiness'
           ? '오독공은 아무나 받지 않아요'
-          : phase === 'declaration'
-            ? '실전편까지 쓰면 더 정밀하게 봐요'
-            : '어디서 막히는지부터 찾아볼게요'
+          : '어디서 막히는지부터 찾아볼게요'
       }
       description={
         phase === 'readiness'
           ? '58일 동안 끝까지 해낼 수 있는지 먼저 확인해요.'
-          : phase === 'declaration'
-            ? '문제 풀이에 공부 의지 선언을 더하면 목표와 실행 계획까지 함께 확인해요.'
-            : '정답 개수로 줄 세우지 않고, 풀이에서 다음 학습 실마리를 찾습니다.'
+          : '정답 개수로 줄 세우지 않고, 풀이에서 다음 학습 실마리를 찾습니다.'
       }
       heading={phase === 'readiness' ? <LevelIntroHeading /> : undefined}
     >
@@ -351,6 +373,7 @@ export const LevelTestPage = () => {
             aiConsent={aiConsent}
             onAiConsent={setAiConsent}
             onStart={() => setPhase('profile')}
+            capacityText={capacityText}
           />
           <PastLevelTests onOpen={(id) => void flow.openPastResult(id)} />
         </>
@@ -455,46 +478,6 @@ export const LevelTestPage = () => {
             </Button>
           </Card.Content>
         </Card>
-      ) : phase === 'declaration' ? (
-        <div className="gap-grid-gap flex flex-col">
-          <Card>
-            <Card.Header>
-              <div>
-                <Card.Title>공부 의지 선언은 선택이에요</Card.Title>
-                <Card.Description>
-                  지금은 비공개로 저장하고, 가입 뒤 가림 미리보기를 확인해
-                  공개할 수 있어요.
-                </Card.Description>
-              </div>
-            </Card.Header>
-            <Textarea
-              aria-label="공부 의지 선언"
-              rows={4}
-              maxLength={2000}
-              value={declaration}
-              onChange={(event) => setDeclaration(event.target.value)}
-            />
-          </Card>
-          <div className="gap-content-gap flex">
-            <Button
-              type="button"
-              variant="outlined"
-              size="cta"
-              className="flex-1"
-              onClick={() => setPhase('answers')}
-            >
-              이전
-            </Button>
-            <Button
-              onClick={() => void flow.submit(declaration)}
-              isLoading={flow.busy}
-              size="cta"
-              className="flex-1"
-            >
-              레벨 테스트 제출하기
-            </Button>
-          </div>
-        </div>
       ) : flow.session ? (
         <div className="gap-grid-gap flex flex-col">
           {flow.loadingProblems && (
@@ -582,13 +565,18 @@ export const LevelTestPage = () => {
                         ?.selectedAnswer ?? '') === ''
                     : uploadedCount < 3 || !answeredAll
                 }
+                isLoading={probIdx >= 2 && flow.busy}
                 onClick={() => {
                   const next = levelPagerNext(probIdx, 3);
                   if (next.kind === 'problem') setProbIdx(next.index);
-                  else setPhase('declaration');
+                  else void flow.submit('');
                 }}
               >
-                {probIdx < 2 ? '다음 문제' : `${uploadedCount}/3 올림 · 다음`}
+                {probIdx < 2
+                  ? '다음 문제'
+                  : uploadedCount < 3
+                    ? `${uploadedCount}/3 올림`
+                    : 'AI 분석 결과 바로 받기'}
               </Button>
             </div>
           )}

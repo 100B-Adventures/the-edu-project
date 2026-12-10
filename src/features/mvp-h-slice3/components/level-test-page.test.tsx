@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   createGuestDeclaration: vi.fn(),
   submitLevel: vi.fn(),
   levelResult: vi.fn(),
+  publicCatalog: vi.fn(),
 }));
 
 vi.mock('../api/slice3.repository', () => ({
@@ -125,8 +126,10 @@ const uploadAllAndOpenDeclaration = async () => {
     });
   });
   await waitFor(() => expect(screen.getAllByText('✓ 올림')).toHaveLength(3));
-  fireEvent.click(screen.getByRole('button', { name: '3/3 올림 · 다음' }));
-  expect(await screen.findByLabelText('공부 의지 선언')).toBeVisible();
+  // 3.1.9 AC-83c·83g: 마지막 문제의 단일 버튼이 바로 제출한다(선언 단계 없음).
+  expect(
+    screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
+  ).toBeVisible();
 };
 
 describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
@@ -146,6 +149,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       status: 'IN_PROGRESS',
       problems,
     });
+    mocks.publicCatalog.mockResolvedValue(null);
     mocks.uploadLevelHandwriting.mockResolvedValue(501);
     mocks.answerLevel.mockResolvedValue(undefined);
     mocks.createGuestDeclaration.mockResolvedValue({ id: 1 });
@@ -173,6 +177,26 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     expect(screen.queryByRole('link', { name: '고민 상담 보기' })).toBeNull();
   });
 
+  test('T-LT-L8-1 서버가 준 기수·정원을 칸에 그린다', async () => {
+    mocks.publicCatalog.mockResolvedValue({
+      ebookCourseId: null,
+      program58CourseId: 3,
+      cohortLabel: '4기',
+      cohortCapacity: 40,
+    });
+    renderWithProviders(<LevelTestPage />);
+    expect(await screen.findByTestId('level-capacity-badge')).toHaveTextContent(
+      '4기 정원 40명'
+    );
+  });
+
+  test('T-LT-L8-2 서버 값이 없으면 정원 글을 감춘다(AC-83n)', async () => {
+    mocks.publicCatalog.mockResolvedValue(null);
+    renderWithProviders(<LevelTestPage />);
+    await screen.findByRole('button', { name: '0/3 · 셋 다 맞으면 시작' });
+    expect(screen.queryByTestId('level-capacity-badge')).toBeNull();
+  });
+
   test('T-LT-2 시작 뒤 실제 문제 본문과 보기 세 묶음을 보여 준다', async () => {
     renderWithProviders(<LevelTestPage />);
     await enterProfile();
@@ -188,9 +212,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     expect(
       screen.getByRole('heading', { name: '나에게 맞춘 문제 3개' })
     ).toHaveClass('shell:text-odok-level-title');
-    expect(
-      screen.getByRole('button', { name: '다음 문제' })
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: '다음 문제' })).toBeDisabled();
     expect(screen.queryByLabelText('공부 의지 선언')).not.toBeInTheDocument();
   });
 
@@ -324,7 +346,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     fireEvent.click(radios.third);
     await uploadAllAndOpenDeclaration();
     fireEvent.click(
-      screen.getByRole('button', { name: '레벨 테스트 제출하기' })
+      screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
     );
 
     expect(
@@ -348,7 +370,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     fireEvent.click(radios.third);
     await uploadAllAndOpenDeclaration();
     fireEvent.click(
-      screen.getByRole('button', { name: '레벨 테스트 제출하기' })
+      screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
     );
     fireEvent.click(
       await screen.findByRole('button', { name: '58일 프로그램 신청' })
@@ -446,9 +468,8 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     await waitFor(() => expect(screen.getAllByText('✓ 올림')).toHaveLength(3));
     fireEvent.click(screen.getByRole('button', { name: '다음 문제' }));
     fireEvent.click(screen.getByRole('button', { name: '다음 문제' }));
-    fireEvent.click(screen.getByRole('button', { name: '3/3 올림 · 다음' }));
     fireEvent.click(
-      screen.getByRole('button', { name: '레벨 테스트 제출하기' })
+      screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
     );
 
     expect(await screen.findByText('20점')).toBeVisible();
@@ -541,7 +562,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     fireEvent.click(radios.third);
     await uploadAllAndOpenDeclaration();
     fireEvent.click(
-      screen.getByRole('button', { name: '레벨 테스트 제출하기' })
+      screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
     );
 
     expect(
@@ -562,7 +583,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     fireEvent.click(radios.third);
     await uploadAllAndOpenDeclaration();
     fireEvent.click(
-      screen.getByRole('button', { name: '레벨 테스트 제출하기' })
+      screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
     );
 
     expect(

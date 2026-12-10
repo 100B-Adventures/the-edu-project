@@ -29,6 +29,8 @@ type LevelIntroProps = {
   aiConsent: boolean;
   onAiConsent: (value: boolean) => void;
   onStart: () => void;
+  /** 서버가 준 '4기 정원 40명'. 값이 없으면 칸을 그리지 않는다(PRD AC-83n). */
+  capacityText?: string | null;
 };
 
 const ConsentRow = ({
@@ -56,7 +58,11 @@ const ConsentRow = ({
 );
 
 /** 시안 level.html `.ia-res`: 25분 뒤 받는 AI 분석 리포트의 모양을 보이는 예시(실제 학생 결과 아님). */
-const LevelResultPreview = () => (
+const LevelResultPreview = ({
+  capacityText,
+}: {
+  capacityText?: string | null;
+}) => (
   <section
     aria-label="25분 뒤 받는 것"
     className="gap-content-gap flex flex-col"
@@ -68,12 +74,14 @@ const LevelResultPreview = () => (
       />
       25분 뒤 받는 것
     </span>
-    <span
-      data-testid="level-capacity-badge"
-      className="font-label-heading rounded-pill border-orange-9 text-orange-10 inline-flex h-10 items-center self-start border bg-white px-4 shadow-sm"
-    >
-      4기 정원 40명
-    </span>
+    {capacityText && (
+      <span
+        data-testid="level-capacity-badge"
+        className="font-label-heading rounded-pill border-orange-9 text-orange-10 inline-flex h-10 items-center self-start border bg-white px-4 shadow-sm"
+      >
+        {capacityText}
+      </span>
+    )}
     <div className="rounded-card border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white shadow-sm">
       <p className="font-caption-heading text-orange-11">
         AI 분석 리포트 · 결과 예시
@@ -152,6 +160,7 @@ export const LevelIntro = ({
   aiConsent,
   onAiConsent,
   onStart,
+  capacityText,
 }: LevelIntroProps) => {
   const count = readiness.filter(Boolean).length;
   const ready = count === LEVEL_WHO.length;
@@ -217,7 +226,7 @@ export const LevelIntro = ({
           로그인 없이 시작해요. 결과를 저장할 때만 카카오로 3초 로그인.
         </p>
       </div>
-      <LevelResultPreview />
+      <LevelResultPreview capacityText={capacityText} />
     </div>
   );
 };
