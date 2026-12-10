@@ -30,6 +30,17 @@ import { NoteThumbCard } from './note-thumb-card';
  * 고른 단원 아래 펼친 칸(시안 notes.html:35-42,166 .bo16). 머리는 '색 점 + 과목 대단원', 그 아래 왼쪽 개념노트·
  * 오른쪽 풀이노트 두 칸이고(390 은 한 열), 칸마다 3열 카드 격자 맨 뒤에 점선 '추가' 카드가 붙는다(AC-68a).
  */
+/** 시안 notes.html:166 '과목 대단원'. 대단원 이름이 이미 과목 이름이면 과목을 한 번만 쓴다(QA N-5 '공통수학1 공통수학1'). */
+export const unitHeading = (
+  subject: string | null | undefined,
+  unit: string | null | undefined
+) => {
+  const s = subject?.trim() ?? '';
+  const u = unit?.trim() ?? '';
+  if (!s || u.startsWith(s)) return u || s;
+  return [s, u].filter(Boolean).join(' ');
+};
+
 export const UnitNotesBelow = ({
   nodeId,
   onWrite,
@@ -80,14 +91,12 @@ export const UnitNotesBelow = ({
               className="font-title-heading text-text-main text-odok-unit-title flex-1 font-extrabold"
               data-testid="unit-heading"
             >
-              {[
+              {unitHeading(
                 subjectDisplayLabel(node.subject),
                 libraryQuery.data?.nodes.find(
                   (item) => item.nodeId === node.parentId
-                )?.displayName ?? node.displayName,
-              ]
-                .filter(Boolean)
-                .join(' ')}
+                )?.displayName ?? node.displayName
+              )}
             </h2>
           </div>
         )}
@@ -182,7 +191,7 @@ export const UnitNotesBelow = ({
                     menu={
                       <DropdownMenu>
                         <DropdownMenu.Trigger
-                          className="text-gray-9 absolute top-0 right-0 flex min-h-11 min-w-11 items-center justify-center rounded-input bg-white/80 hover:bg-white"
+                          className="text-gray-9 rounded-input absolute top-0 right-0 flex min-h-11 min-w-11 items-center justify-center bg-white/80 hover:bg-white"
                           aria-label={`풀이 ${item.solutionNoteId} 더보기`}
                         >
                           <MoreHorizontal
