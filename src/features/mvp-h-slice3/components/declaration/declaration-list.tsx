@@ -28,7 +28,7 @@ const splitPreview = (preview: string) => {
   return { headline: first, body: rest.join(' ').trim() };
 };
 
-const DeclarationCard = ({
+export const DeclarationCard = ({
   item,
   onJoin,
 }: {
@@ -36,11 +36,24 @@ const DeclarationCard = ({
   onJoin: (kind?: DeclarationKind | null) => void;
 }) => {
   const [reported, setReported] = useState<'idle' | 'done' | 'failed'>('idle');
+  const [cheers, setCheers] = useState(item.cheers);
+  const [cheered, setCheered] = useState(false);
   const { headline, body } = splitPreview(item.preview);
   const label = declarationKindLabel(item.declarationKind);
   const meta = ['익명', item.gradeLabel, monthDay(item.publishedAt)]
     .filter(Boolean)
     .join(' · ');
+  // FDD DC2(3.1.9 declare.html 응원 버튼): 누르면 응원 수가 오르고, 이미 보냈거나 로그인이 없으면 올리지 않는다.
+  const cheer = async () => {
+    if (cheered) return;
+    try {
+      await slice3Repository.cheer(item.id);
+      setCheers((value) => value + 1);
+      setCheered(true);
+    } catch {
+      setCheered(false);
+    }
+  };
   const report = async () => {
     try {
       await slice3Repository.reportContent(
@@ -74,12 +87,16 @@ const DeclarationCard = ({
         <p className="font-body2-normal text-gray-9 text-three-lines">{body}</p>
       )}
       <div className="gap-content-gap flex flex-wrap items-center">
-        <span
-          className="border-line-line2 font-caption-heading text-text-main rounded-pill px-button-chip-x min-h-control-sm inline-flex items-center border"
+        <Button
+          variant="outlined"
+          size="chip"
           data-testid="declare-cheers"
+          aria-pressed={cheered}
+          aria-label={cheered ? '응원을 보냈어요' : '응원 보내기'}
+          onClick={() => void cheer()}
         >
-          응원 {item.cheers}
-        </span>
+          응원 {cheers}
+        </Button>
         <Button
           variant="outlined"
           size="chip"

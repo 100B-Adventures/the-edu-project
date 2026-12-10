@@ -24,11 +24,13 @@ import {
   usePadControls,
 } from '@/shared/components/drawing';
 import { BackButton, Button } from '@/shared/components/ui';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eraser, Pencil, Undo2 } from 'lucide-react';
 
+import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
 import { FixPinsPanel } from './fix-pins-panel';
 import {
   NewNoteReferenceNotice,
@@ -201,6 +203,8 @@ export const NoteWritePage = ({
     onSuccess: (result) => {
       const savedPageId = result.pageId;
       setSavedVersion(result);
+      // FDD NW4(PRD v3.0.5: 받는 것은 EXP 하나, D-158): 저장이 성공했을 때만 보상 연출. 3.1.9 solve.html:749 의 '포인트'는 시안 정정 대상.
+      showBottomToast(NOTE_SAVE_REWARD_TEXT);
       void clearNoteDraft(draftKey);
       markAiWait(`page:${savedPageId}`);
       // 시안 note.write→note.view: 저장하면 그 쪽의 노트 보기로 간다. AI 코멘트 '생성 중'은 보기 쪽이 이어서 보여 준다.

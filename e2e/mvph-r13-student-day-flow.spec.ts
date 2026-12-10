@@ -48,9 +48,30 @@ for (const width of [390, 1024, 1280] as const) {
       if (await noteTab.isVisible().catch(() => false)) await noteTab.click();
     }
     const submit = page.getByRole('button', { name: /개념노트 (제출|냈어요)/ });
-    await expect(submit).toBeVisible({ timeout: 60_000 });
-    const already = (await submit.innerText()).includes('냈어요');
-    test.skip(already, `${dayUrl} 는 이미 제출된 날이라 완료 창에 닿을 수 없다(다른 날로 다시 시험)`);
+    // 그날 데이터를 읽는 동안 버튼은 "개념노트 제출" 이면서 꺼져 있다. 읽기가 끝나(제출 가능 또는 "냈어요")야 판정한다.
+    const settle = async () => {
+      await expect(submit).toBeVisible({ timeout: 60_000 });
+      await expect
+        .poll(
+          async () => (await submit.isEnabled()) || (await submit.innerText()).includes('냈어요'),
+          { timeout: 60_000 }
+        )
+        .toBe(true);
+      return !(await submit.innerText()).includes('냈어요');
+    };
+    let canSubmit = await settle();
+    // 오늘 날이 이미 제출돼 있으면 아직 안 낸 앞 일차(1~3)로 옮겨 같은 흐름을 탄다(시드: r14-revert 가 1~3일차 제출 행을 지운 상태).
+    for (const dayNo of [1, 2, 3]) {
+      if (canSubmit) break;
+      await page.goto(`/dashboard/student/program/days/${dayNo}`, { waitUntil: 'networkidle' });
+      if (width < 1024) {
+        const noteTab = page.getByRole('button', { name: /^노트$|내 노트|개념노트 쓰기/ }).first();
+        if (await noteTab.isVisible().catch(() => false)) await noteTab.click();
+      }
+      canSubmit = await settle();
+    }
+    const startUrl = new URL(page.url()).pathname;
+    test.skip(!canSubmit, `${dayUrl} 와 1~3일차가 모두 제출돼 있어 완료 창에 닿을 수 없다(시드 필요)`);
 
     const canvas = page.locator('canvas').first();
     await canvas.scrollIntoViewIfNeeded();
@@ -74,8 +95,8 @@ for (const width of [390, 1024, 1280] as const) {
     await expect(cont).toBeVisible({ timeout: 90_000 });
     const href = await cont.getAttribute('href');
     await cont.click();
-    await page.waitForURL((u) => u.pathname !== dayUrl, { timeout: 60_000 });
-    console.log(`R13-FLOW J2 [${width}] ${dayUrl} 제출 → 이어서 풀기 href=${href} → 도착 ${new URL(page.url()).pathname}`);
+    await page.waitForURL((u) => u.pathname !== startUrl, { timeout: 60_000 });
+    console.log(`R13-FLOW J2 [${width}] ${startUrl} 제출 → 이어서 풀기 href=${href} → 도착 ${new URL(page.url()).pathname}`);
     expect(new URL(page.url()).pathname).toBe(new URL(href!, page.url()).pathname);
     await context.close();
   });
