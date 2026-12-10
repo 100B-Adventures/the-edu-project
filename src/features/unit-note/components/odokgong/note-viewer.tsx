@@ -374,7 +374,7 @@ const PinHead = ({
     .filter(Boolean)
     .join(' · ');
   const chip =
-    'bg-orange-1 border-odok-acc-line text-odok-acc-deep rounded-pill inline-flex h-[1.875rem] items-center self-start border px-3 text-[0.8125rem] font-bold';
+    'bg-orange-1 border-odok-acc-line text-odok-acc-deep rounded-pill inline-flex whitespace-nowrap h-[1.875rem] items-center self-start border px-3 text-[0.8125rem] font-bold';
   if (!onToggle) {
     return (
       <span
@@ -531,13 +531,19 @@ const NoteStage = ({
         <div
           className={cn(
             full
-              ? 'border-line-line1 shadow-odok-2 fixed top-3 right-3 left-3 z-20 flex w-auto flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border bg-white/95 px-3 py-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2'
+              ? 'border-line-line1 shadow-odok-2 fixed top-3 right-3 left-3 z-20 flex w-auto items-center gap-x-3 gap-y-1 max-shell:flex-nowrap max-shell:gap-x-2 shell:flex-wrap rounded-2xl border bg-white/95 px-3 py-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2'
               : cn(column, 'shell:pb-0 flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 pb-2.5')
           )}
         >
           {title && (
-            <h1 className="text-text-main text-xl leading-tight font-black tracking-[-0.02em] shell:text-[1.375rem]">
-              {title} 개념노트
+            <h1
+              className={cn(
+                'text-text-main text-xl leading-tight font-black tracking-[-0.02em] shell:text-[1.375rem]',
+                full && 'max-shell:sr-only'
+              )}
+            >
+              {title}
+              <span className={cn(full && 'max-shell:hidden')}> 개념노트</span>
             </h1>
           )}
           <small
@@ -589,7 +595,7 @@ const NoteStage = ({
           {!teacher && total > 1 && (
             <span
               data-testid="note-page-nav"
-              className="gap-inline-gap flex items-center"
+              className="gap-inline-gap flex items-center whitespace-nowrap"
             >
               <Button
                 type="button"

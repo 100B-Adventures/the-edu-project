@@ -476,7 +476,7 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     expect(screen.getByTestId('note-save-fix')).toBeInTheDocument();
     expect(screen.getByTestId('note-save-fix')).toBeDisabled();
     await user.click(
-      screen.getByRole('button', { name: '최신 판 다시 불러오기' })
+      screen.getByRole('button', { name: '다시 불러오기' })
     );
     await waitFor(() => expect(detailCalls).toBe(3));
     await waitFor(() =>

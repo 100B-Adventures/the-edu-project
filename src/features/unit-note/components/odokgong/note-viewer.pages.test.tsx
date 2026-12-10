@@ -19,7 +19,6 @@ vi.mock('./note-ai-comment', () => ({
       onClick={onOpen}
     />
   ),
-  NoteKeywordMapLink: () => null,
   useAiCommentCount: (pageId: number) => (pageId === 22 ? 1 : 0),
 }));
 vi.mock('./latest-version', () => ({ LatestVersion: () => null }));

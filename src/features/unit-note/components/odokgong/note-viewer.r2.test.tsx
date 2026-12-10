@@ -30,7 +30,6 @@ const detail = {
 
 vi.mock('./note-ai-comment', () => ({
   NoteAiComment: () => <div data-testid="note-ai-comment" />,
-  NoteKeywordMapLink: () => null,
   NoteAiMarker: () => (
     <button
       type="button"

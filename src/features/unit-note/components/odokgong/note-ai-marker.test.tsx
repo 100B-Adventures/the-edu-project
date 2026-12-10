@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   NoteAiComment,
   NoteAiMarker,
-  NoteKeywordMapLink,
 } from './note-ai-comment';
 
 const state = vi.hoisted(() => ({ count: 1, waiting: false }));
@@ -86,12 +85,5 @@ describe('종이 위 AI 표식 -> 코멘트 카드', () => {
       />
     );
     expect(screen.queryByTestId('note-ai-marker')).toBeNull();
-  });
-
-  it('T-AIM-3 노트 보기에 개념 후보 확인 링크가 가장 새 판으로 걸린다', () => {
-    render(<NoteKeywordMapLink pageId={1} />);
-    expect(
-      screen.getByRole('link', { name: '이 판의 개념 후보 확인' })
-    ).toHaveAttribute('href', '/learning/keyword-map?pageId=1&versionId=7');
   });
 });

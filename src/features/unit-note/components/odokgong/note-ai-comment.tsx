@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 
-import Link from 'next/link';
 
 import {
   ConceptNoteCommentContainer,
@@ -79,21 +78,6 @@ export const NoteAiComment = ({
         openSignal={openSignal}
       />
     </div>
-  );
-};
-
-/** 저장한 가장 새 판의 개념 후보 확인(keyword-map). 쓰기 화면에 있던 링크를 노트 보기로 옮겼다. */
-export const NoteKeywordMapLink = ({ pageId }: { pageId: number }) => {
-  const versionId = useLatestVersionId(pageId);
-  if (versionId === null) return null;
-  return (
-    <Link
-      data-testid="note-keyword-map-link"
-      href={`/learning/keyword-map?pageId=${pageId}&versionId=${versionId}`}
-      className="text-orange-8 min-h-touch-min flex w-fit items-center text-sm font-bold underline"
-    >
-      이 판의 개념 후보 확인
-    </Link>
   );
 };
 

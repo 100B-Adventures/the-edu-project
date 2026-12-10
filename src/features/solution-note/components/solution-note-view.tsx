@@ -515,7 +515,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                 className="mt-content-gap"
                 onClick={() => void refreshAfterVersionConflict()}
               >
-                최신 판 다시 불러오기
+                다시 불러오기
               </Button>
             </section>
           )}

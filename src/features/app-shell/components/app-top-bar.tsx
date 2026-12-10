@@ -85,7 +85,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
       className="bg-gray-white border-gray-3 h-odok-topbar-height-mobile shell:h-odok-topbar-height px-appbar-pad-x-mobile shell:px-appbar-pad-x sticky top-0 z-(--z-layer-chrome) flex items-center justify-between border-b"
       data-testid="odok-top-bar"
     >
-      <div className="gap-content-gap flex min-w-0 items-center">
+      <div className="flex min-w-0 items-center gap-3">
         {showBack ? (
           <Button
             type="button"
@@ -113,7 +113,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
             {sub && (
               <small
                 data-testid="shell-sub"
-                className="text-gray-9 truncate text-[0.78125rem] leading-tight font-semibold"
+                className="text-gray-9 truncate text-[0.78125rem] leading-normal font-semibold"
               >
                 {sub}
               </small>

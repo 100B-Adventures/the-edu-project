@@ -150,7 +150,7 @@ export const BestNotesPage = () => {
   const listState =
     resource.loading && !resource.data ? (
       <Slice3Status
-        title="후보를 불러오는 중이에요"
+        title="노트를 불러오는 중이에요"
         description="잠시만 기다려 주세요."
       />
     ) : resource.error ? (

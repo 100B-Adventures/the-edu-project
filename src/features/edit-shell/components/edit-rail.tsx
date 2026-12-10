@@ -96,7 +96,7 @@ export const EditRail = ({
               data-testid={`edit-rail-${panel.id}`}
               onClick={() => onToggle(panel.id, open)}
               className={cn(
-                'rounded-control-compact font-caption-heading relative flex h-13 w-full flex-col items-center justify-center gap-0.5 whitespace-nowrap max-shell:h-auto max-shell:min-h-12 max-shell:py-1',
+                'rounded-control-compact font-caption-heading relative flex h-13 w-full flex-col items-center justify-center gap-1 whitespace-nowrap',
                 'shell:h-16',
                 open
                   ? 'bg-orange-1 text-orange-11'
