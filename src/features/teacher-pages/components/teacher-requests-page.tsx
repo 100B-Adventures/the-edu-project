@@ -18,16 +18,33 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 import { ChevronRight, Home, Inbox, Users } from 'lucide-react';
 
-/** 신청 한 건. 시안 t-requests.html 97~135: '지금 수업하는 학생인가요' 를 골라야 승인·거절이 저장된다(AC-88g). */
+const DECLINE_REASONS = [
+  '일정이 안 맞아요',
+  '지금 정원이 찼어요',
+  '지금 수업 중인 학생만 신청받아요',
+  '기타',
+] as const;
+
+/**
+ * 신청 한 줄(시안 t-requests.html 97~135 변형 A): 줄을 누르면 펴지고, 펼친 곳에서
+ * '지금 수업하고 있는 학생인가요' 를 고른 뒤 '승인하고 방 열기' 또는 거절(사유 고르기 → 거절 보내기)을 한다(AC-88g).
+ * 고르지 않고 누르면 처리하지 않고 고를 칸을 가리킨다.
+ */
 const RequestRow = ({
   request,
+  open,
+  onToggle,
   onDone,
 }: {
   request: LessonRequestRow;
+  open: boolean;
+  onToggle: () => void;
   onDone: (id: number) => void;
 }) => {
   const [existing, setExisting] = useState<boolean | null>(null);
   const [needChoice, setNeedChoice] = useState(false);
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const answer = async (accept: boolean) => {
@@ -40,92 +57,156 @@ const RequestRow = ({
     const result = await backendExtras.answerLessonRequest(
       request.id,
       accept,
-      existing
+      existing,
+      accept ? undefined : (reason ?? undefined)
     );
     setBusy(false);
     if (result === 'FAILED') {
       setFailed(true);
       return;
     }
-    showBottomToast(accept ? '수락했어요' : '거절했어요');
+    showBottomToast(
+      accept
+        ? `승인했어요 · ${request.studentName || '학생'} 1:1 스터디룸이 열렸어요`
+        : '거절했어요 · 학생에게 사유가 갔어요'
+    );
     onDone(request.id);
   };
   return (
-    <li className="px-card-pad gap-inline-gap flex flex-col py-3">
-      <b className="font-body2-heading text-text-main">
-        {request.studentName || '학생'}
-        {request.preferredTime ? (
-          <small className="font-caption-normal text-gray-9 ml-2">
-            {request.preferredTime}
-          </small>
-        ) : null}
-      </b>
-      <p className="font-caption-heading text-gray-9">{request.message}</p>
-      <fieldset
-        data-testid="request-existing"
-        className={
-          needChoice
-            ? 'border-system-warning rounded-card gap-content-gap flex flex-wrap items-center border p-2'
-            : 'gap-content-gap flex flex-wrap items-center'
-        }
+    <li data-testid="teacher-request-row">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="min-h-touch-min px-card-pad flex w-full items-center justify-between gap-3 py-3 text-left"
       >
-        <legend className="font-caption-heading text-gray-10">
-          지금 수업하는 학생인가요
-        </legend>
-        {[
-          { label: '예', value: true },
-          { label: '아니오', value: false },
-        ].map((option) => (
-          <label
-            key={option.label}
-            className="min-h-touch-min font-body2-heading flex items-center gap-2"
+        <span className="flex min-w-0 flex-col">
+          <b className="font-body2-heading text-text-main truncate">
+            {request.studentName || '학생'}
+          </b>
+          <small className="font-caption-normal text-gray-9">
+            {request.preferredTime ?? '요일 미정'}
+          </small>
+        </span>
+        <small className="font-caption-heading text-gray-9 shrink-0">
+          대기
+        </small>
+      </button>
+      {open && (
+        <div className="px-card-pad gap-inline-gap flex flex-col pb-4">
+          {request.message && (
+            <p className="font-body2-normal text-text-main">
+              “{request.message}”
+            </p>
+          )}
+          <fieldset
+            data-testid="request-existing"
+            className={
+              needChoice
+                ? 'border-system-warning rounded-card gap-content-gap flex flex-wrap items-center border p-2'
+                : 'gap-content-gap flex flex-wrap items-center'
+            }
           >
-            <input
-              type="radio"
-              name={`existing-${request.id}`}
-              checked={existing === option.value}
-              onChange={() => {
-                setExisting(option.value);
-                setNeedChoice(false);
-              }}
-            />
-            {option.label}
-          </label>
-        ))}
-      </fieldset>
-      {needChoice && (
-        <p
-          role="alert"
-          className="font-caption-heading text-system-warning"
-        >
-          지금 수업하는 학생인지 먼저 골라 주세요
-        </p>
+            <legend className="font-caption-heading text-gray-10">
+              {needChoice ? '먼저 골라 주세요 · ' : ''}지금 수업하고 있는
+              학생인가요
+            </legend>
+            {[
+              { label: '예, 수업 중', value: true },
+              { label: '아니요, 새 학생', value: false },
+            ].map((option) => (
+              <label
+                key={option.label}
+                className="min-h-touch-min font-body2-heading flex items-center gap-2"
+              >
+                <input
+                  type="radio"
+                  name={`existing-${request.id}`}
+                  checked={existing === option.value}
+                  onChange={() => {
+                    setExisting(option.value);
+                    setNeedChoice(false);
+                  }}
+                />
+                {option.label}
+              </label>
+            ))}
+          </fieldset>
+          {declining && (
+            <div
+              role="radiogroup"
+              aria-label="거절 사유"
+              className="gap-inline-gap flex flex-wrap"
+            >
+              {DECLINE_REASONS.map((item) => (
+                <Button
+                  key={item}
+                  type="button"
+                  size="small"
+                  variant={reason === item ? 'primary' : 'outlined'}
+                  aria-pressed={reason === item}
+                  onClick={() => setReason(item)}
+                >
+                  {item}
+                </Button>
+              ))}
+            </div>
+          )}
+          {declining && reason === DECLINE_REASONS[2] && (
+            <p className="font-caption-heading text-gray-9">
+              학생에게 상담 문의 링크가 함께 가요
+            </p>
+          )}
+          {failed && (
+            <p
+              role="alert"
+              className="font-caption-heading text-system-warning"
+            >
+              저장하지 못했어요. 다시 눌러 주세요
+            </p>
+          )}
+          <div className="gap-content-gap flex">
+            {declining ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  isLoading={busy}
+                  onClick={() => void answer(false)}
+                >
+                  거절 보내기
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => setDeclining(false)}
+                >
+                  취소
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  isLoading={busy}
+                  onClick={() => void answer(true)}
+                >
+                  승인하고 방 열기
+                </Button>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  disabled={busy}
+                  onClick={() => setDeclining(true)}
+                >
+                  거절
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
       )}
-      {failed && (
-        <p
-          role="alert"
-          className="font-caption-heading text-system-warning"
-        >
-          저장하지 못했어요. 다시 눌러 주세요
-        </p>
-      )}
-      <div className="gap-content-gap flex">
-        <Button
-          type="button"
-          isLoading={busy}
-          onClick={() => void answer(true)}
-        >
-          수락
-        </Button>
-        <Button
-          type="button"
-          variant="outlined"
-          disabled={busy}
-          onClick={() => void answer(false)}
-        >
-          거절
-        </Button>
-      </div>
     </li>
   );
 };
@@ -147,6 +228,7 @@ export const TeacherRequestsPage = () => {
   });
   const toggle = useToggleInvitation(room?.id ?? 0);
   const [requests, setRequests] = useState<LessonRequestRow[]>([]);
+  const [openId, setOpenId] = useState<number | null>(null);
   useEffect(() => {
     let active = true;
     void backendExtras.teacherLessonRequests().then((rows) => {
@@ -214,6 +296,12 @@ export const TeacherRequestsPage = () => {
               <RequestRow
                 key={request.id}
                 request={request}
+                open={(openId ?? requests[0]?.id) === request.id}
+                onToggle={() =>
+                  setOpenId(
+                    (openId ?? requests[0]?.id) === request.id ? 0 : request.id
+                  )
+                }
                 onDone={(id) =>
                   setRequests((rows) => rows.filter((row) => row.id !== id))
                 }
