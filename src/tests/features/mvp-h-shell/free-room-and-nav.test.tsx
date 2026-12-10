@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 
 import { buildShellNav } from '@/features/app-shell/model/nav-config';
 import { FreeRoom } from '@/features/teaching-lesson/components/free-room';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
@@ -92,67 +92,16 @@ describe('대조표 #10·#11 학생 스터디룸 메뉴 이동 대상', () => {
   });
 });
 
-describe('대조표 #12 무료 학생 스터디룸 화면', () => {
-  beforeEach(() => {
-    mocks.toast.mockReset();
-    mocks.send.mockReset();
-    mocks.roomId = 7;
-  });
-
-  it('받은 것이 없으면 빈 문구와 레벨 테스트 버튼, 묻기, 58일 안내가 보인다', () => {
+describe('3.1.9 AC-89b 무료 학생 스터디룸 화면', () => {
+  it('T-FREE-ROOM-1 "수업을 신청하면 열려요" 와 1:1 수업 신청서 쓰기 버튼 하나만 보인다', () => {
     render(<FreeRoom />);
-    expect(screen.getByTestId('free-room-empty').textContent).toContain(
-      '아직 받은 것이 없어요'
-    );
+    expect(screen.getByText(/수업을 신청하면 열려요/)).toBeTruthy();
     expect(
       screen
-        .getByRole('link', { name: '58일 레벨 테스트 받기' })
+        .getByRole('link', { name: '1:1 수업 신청서 쓰기' })
         .getAttribute('href')
-    ).toBe('/level');
-    expect(
-      screen.getByText('무료 스터디룸 · 오독공 선생님이 같이 봐요')
-    ).toBeTruthy();
-    expect(
-      screen
-        .getByRole('link', { name: '58일 프로그램 보기' })
-        .getAttribute('href')
-    ).toBe('/courses');
-  });
-
-  it('방이 아직 없으면 보내기를 막고 이유를 글로 보인다', () => {
-    mocks.roomId = null;
-    render(<FreeRoom />);
-    expect(screen.getByTestId('free-room-ask-note')).toBeTruthy();
-    expect(
-      (screen.getByTestId('free-room-send') as HTMLButtonElement).disabled
-    ).toBe(true);
-  });
-
-  it('질문을 쓰고 보내면 요청이 나가고 알림이 뜬다. 빈 질문은 보낼 수 없다', async () => {
-    mocks.send.mockResolvedValue({});
-    render(<FreeRoom />);
-    const button = screen.getByTestId('free-room-send') as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('질문'), {
-      target: { value: '외분점 공식에서 왜 빼는지 모르겠어요' },
-    });
-    fireEvent.click(button);
-    await waitFor(() => expect(mocks.send).toHaveBeenCalled());
-    expect(mocks.send.mock.calls[0]?.[0].content).toBe(
-      '외분점 공식에서 왜 빼는지 모르겠어요'
-    );
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalled());
-  });
-
-  it('이번 주 질문을 이미 보냈으면 그 이유를 알린다', async () => {
-    mocks.send.mockRejectedValue({
-      response: { data: { code: 'WEEKLY_QUESTION_LIMIT' } },
-    });
-    render(<FreeRoom />);
-    fireEvent.change(screen.getByLabelText('질문'), {
-      target: { value: '또 질문' },
-    });
-    fireEvent.click(screen.getByTestId('free-room-send'));
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalled());
+    ).toBe('/teachers');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.queryByLabelText('질문')).toBeNull();
   });
 });
