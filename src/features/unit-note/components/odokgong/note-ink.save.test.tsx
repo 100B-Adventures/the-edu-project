@@ -1,0 +1,99 @@
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { type Stroke, useStrokes } from '@/shared/components/drawing';
+
+import { saveInkVersion } from './note-ink';
+
+const mocks = vi.hoisted(() => ({ saveVersion: vi.fn() }));
+
+vi.mock('@/features/unit-note/api/collaboration-api', () => ({
+  collaborationApi: { saveVersion: mocks.saveVersion, versions: vi.fn() },
+}));
+
+const stroke = (id: string): Stroke => ({
+  id,
+  pageNumber: 1,
+  points: [
+    { x: 0.1, y: 0.1 },
+    { x: 0.2, y: 0.2 },
+  ],
+  color: '#000000',
+  size: 2,
+  tool: 'pen',
+});
+
+const run = (source: string, strokes: Stroke[]) => {
+  const uploadDrawing = vi.fn().mockResolvedValue({ mediaId: 'media-ink' });
+  return {
+    uploadDrawing,
+    done: saveInkVersion({
+      nodeId: 12,
+      pageId: 91,
+      source,
+      text: '',
+      strokes,
+      uploadDrawing,
+    }),
+  };
+};
+
+describe('노트 상세 펜 저장(note-ink)', () => {
+  beforeEach(() => {
+    mocks.saveVersion.mockReset();
+    mocks.saveVersion.mockResolvedValue({ id: 5, versionNo: 2 });
+  });
+
+  it('T-INK-SAVE-1 펜으로 쓴 노트는 지금 획으로 그림을 다시 만들어 mediaId 를 같이 보낸다', async () => {
+    const { uploadDrawing, done } = run('PEN', [stroke('a')]);
+    await done;
+    expect(uploadDrawing).toHaveBeenCalledTimes(1);
+    expect(mocks.saveVersion).toHaveBeenCalledWith(
+      12,
+      91,
+      expect.any(String),
+      'media-ink'
+    );
+  });
+
+  it('T-INK-SAVE-2 사진 노트는 원본을 덮어쓰지 않도록 그림을 올리지도 mediaId 를 보내지도 않는다', async () => {
+    const { uploadDrawing, done } = run('UPLOAD', [stroke('a')]);
+    await done;
+    expect(uploadDrawing).not.toHaveBeenCalled();
+    expect(mocks.saveVersion).toHaveBeenCalledWith(
+      12,
+      91,
+      expect.any(String),
+      undefined
+    );
+  });
+
+  it('T-INK-SAVE-3 선생님이 넣은 쪽은 mediaId 를 보내지 않는다(보내면 400)', async () => {
+    const { uploadDrawing, done } = run('TEACHER', [stroke('a')]);
+    await done;
+    expect(uploadDrawing).not.toHaveBeenCalled();
+    expect(mocks.saveVersion.mock.calls[0]?.[3]).toBeUndefined();
+  });
+
+  it('T-INK-SAVE-4 지운 획은 다시 만드는 그림에 들어가지 않는다', async () => {
+    const { result } = renderHook(() => useStrokes());
+    act(() => {
+      result.current.addStroke(stroke('keep'));
+      result.current.addStroke(stroke('gone'));
+    });
+    act(() => result.current.eraseStrokes(['gone']));
+    const { uploadDrawing, done } = run('PEN', result.current.strokes);
+    await done;
+    const sent = uploadDrawing.mock.calls[0]?.[0] as Stroke[];
+    expect(sent.map((s) => s.id)).toEqual(['keep']);
+    const handwriting = JSON.parse(mocks.saveVersion.mock.calls[0]?.[2] as string);
+    expect(handwriting.strokes.map((s: Stroke) => s.id)).toEqual(['keep']);
+  });
+
+  it('T-INK-SAVE-5 거절: 획을 전부 지우면 올릴 그림이 없어 mediaId 없이 필기만 남긴다', async () => {
+    const { uploadDrawing, done } = run('PEN', []);
+    await done;
+    expect(uploadDrawing).not.toHaveBeenCalled();
+    expect(mocks.saveVersion.mock.calls[0]?.[3]).toBeUndefined();
+  });
+});

@@ -15,6 +15,7 @@ import {
   PAD_COLORS,
   PEN_SIZES,
   type Stroke,
+  useDrawingUpload,
   useStrokes,
 } from '@/shared/components/drawing';
 import { cn } from '@/shared/lib/utils';
@@ -41,6 +42,30 @@ export type NoteInk = {
 };
 
 /**
+ * 저장 한 번: 필기 이력 한 줄 + (펜으로 쓴 노트만) 지금 획으로 다시 만든 그림의 mediaId.
+ * 사진 노트(UPLOAD)는 원본 사진을 덮어쓰지 않고, 선생님이 넣은 쪽(TEACHER)은 서버가 400 으로 거절하므로
+ * 둘 다 mediaId 를 보내지 않는다. 획이 하나도 없으면 올릴 그림이 없어 보내지 않는다.
+ */
+export const saveInkVersion = async (args: {
+  nodeId: number;
+  pageId: number;
+  source: string;
+  text: string;
+  strokes: Stroke[];
+  uploadDrawing: (strokes: Stroke[]) => Promise<{ mediaId: string }>;
+}) => {
+  const { nodeId, pageId, source, text, strokes, uploadDrawing } = args;
+  const redraw = source === 'PEN' && strokes.length > 0;
+  const uploaded = redraw ? await uploadDrawing(strokes) : null;
+  return collaborationApi.saveVersion(
+    nodeId,
+    pageId,
+    JSON.stringify({ text, strokes, savedAt: new Date().toISOString() }),
+    uploaded?.mediaId
+  );
+};
+
+/**
  * 노트 상세에서 그 자리에 쓰기(시안 note-view '편집 중').
  * 쓰기 화면으로 보내지 않고, 저장된 가장 새 필기를 불러와 이어 쓰고, 저장 한 번에 이력 한 줄을 남긴다.
  */
@@ -51,6 +76,7 @@ export const useNoteInk = (
   enabled = true
 ): NoteInk => {
   const queryClient = useQueryClient();
+  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
   const store = useStrokes();
   const { setStrokes } = store;
   const [tool, setTool] = useState<InkTool>('view');
@@ -113,15 +139,14 @@ export const useNoteInk = (
 
   const save = useMutation({
     mutationFn: () =>
-      collaborationApi.saveVersion(
+      saveInkVersion({
         nodeId,
         pageId,
-        JSON.stringify({
-          text: textRef.current,
-          strokes: store.strokes,
-          savedAt: new Date().toISOString(),
-        })
-      ),
+        source,
+        text: textRef.current,
+        strokes: store.strokes,
+        uploadDrawing: drawingUpload.uploadDrawingAsync,
+      }),
     onSuccess: () => {
       setDirty(false);
       void clearNoteDraft(draftKey);

@@ -273,6 +273,35 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
+  it('T-NWR-NEW-5 확인이 실패한 뒤 다시 저장하면 쪽을 또 만들지 않고 만들어진 쪽에 versions 로 저장한다', async () => {
+    mocks.upload.mockResolvedValue({ mediaId: 'media-new' });
+    mocks.append.mockClear();
+    mocks.append.mockResolvedValue({ detail: { pages: [{ pageId: 128 }] } });
+    mocks.versions.mockResolvedValue([
+      { id: 1, versionNo: 1, handwriting: null },
+    ]);
+    mocks.saveVersion.mockClear();
+    mocks.saveVersion.mockResolvedValue({ id: 930070, versionNo: 2 });
+    mocks.push.mockClear();
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.click(screen.getByRole('button', { name: '노트 저장' }));
+    await waitFor(() => expect(mocks.append).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 200));
+    await user.click(screen.getByRole('button', { name: '노트 저장' }));
+    await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalledTimes(1));
+    expect(mocks.append).toHaveBeenCalledTimes(1);
+    expect(mocks.saveVersion).toHaveBeenCalledWith(
+      12,
+      128,
+      expect.any(String),
+      'media-new'
+    );
+  });
+
   it('T-NWR-NEW-2 거절: 필기가 없으면 글만 있어도 저장 버튼이 막혀 쪽을 만들지 않는다', async () => {
     mocks.append.mockClear();
     renderWithProviders(<NoteWritePage nodeId={12} />);

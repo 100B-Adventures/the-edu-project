@@ -89,6 +89,8 @@ export const NoteWritePage = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId, lessonRefId]);
   const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
+  // 새 노트 저장에서 쪽은 만들어졌는데 뒤 확인이 실패하면 그 쪽 번호를 기억해, 다시 저장할 때 같은 노트가 또 생기지 않게 한다.
+  const createdPageRef = useRef<number | null>(null);
   const appendMutation = useAppendUnitNotePages(nodeId);
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -196,19 +198,21 @@ export const NoteWritePage = ({
         strokes,
         savedAt: new Date().toISOString(),
       });
-      // 고친 노트: 새 그림을 올려 같은 저장 1번에 mediaId 로 보낸다(목록 그림이 바뀐다).
-      if (pageId !== undefined) {
+      // 고친 노트(또는 앞 저장에서 쪽만 만들어진 새 노트): 새 그림을 올려 같은 저장 1번에 mediaId 로 보낸다(목록 그림이 바뀐다).
+      const targetPageId = pageId ?? createdPageRef.current ?? undefined;
+      if (targetPageId !== undefined) {
         const uploaded =
           strokes.length > 0
             ? await drawingUpload.uploadDrawingAsync(strokes)
             : null;
         const version = await collaborationApi.saveVersion(
           nodeId,
-          pageId,
+          targetPageId,
           handwriting,
           uploaded?.mediaId
         );
-        return { ...version, pageId };
+        createdPageRef.current = null;
+        return { ...version, pageId: targetPageId };
       }
       // 새 노트: 필기를 그림으로 올려 새 쪽을 만들 때 필기 원본도 같은 POST 에 실어 첫 이력으로 남긴다(이력 1개).
       const uploaded = await drawingUpload.uploadDrawingAsync(strokes);
@@ -221,12 +225,14 @@ export const NoteWritePage = ({
         ...(library.detail?.pages ?? []).map((page) => page.pageId)
       );
       if (!Number.isFinite(created)) throw new Error('새 쪽을 찾지 못했어요.');
+      createdPageRef.current = created;
       // 다시 읽어 필기가 첫 이력에 저장됐는지 확인한다(백엔드가 새 필드를 모르면 필기가 사라지므로 저장 실패로 본다).
       const versions = await collaborationApi.versions(created);
       const first = versions[versions.length - 1];
       if (!first || !first.handwriting) {
         throw new Error('필기가 저장되지 않았어요. 잠시 뒤 다시 저장해 주세요.');
       }
+      createdPageRef.current = null;
       return { id: first.id, versionNo: first.versionNo, pageId: created };
     },
     onSuccess: (result) => {
