@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
 import {
   type LessonRequestResult,
+  type LessonRequestRow,
   backendExtras,
 } from '@/features/mvp-h-slice3/api/backend-extras';
 import { Button } from '@/shared/components/ui/button';
@@ -21,12 +22,53 @@ export const lessonRequestNotice = (
       return '이미 보낸 신청이 있어요 · 선생님이 확인 중이에요. 신청 내용은 그대로 보관돼요';
     case 'LOGIN':
       return '로그인하면 신청서를 보낼 수 있어요';
+    case 'NO_TEACHER':
+      return '신청받을 선생님을 찾지 못했어요. 선생님 정보가 아직 준비되지 않은 상태라 신청이 나가지 않았어요';
     case 'FAILED':
       return '신청을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요';
     default:
       return null;
   }
 };
+
+/** 시안 lesson-teacher.html waitA: 신청을 보낸 뒤 선생님 확인을 기다리는 화면. */
+const WaitingView = ({ row }: { row: LessonRequestRow | null }) => (
+  <div
+    role="status"
+    data-testid="lesson-request-waiting"
+    className="gap-content-gap flex flex-col"
+  >
+    <h3 className="font-headline2-heading text-text-main">신청을 보냈어요</h3>
+    <p className="font-body2-heading text-text-main">
+      {row?.teacherName ? `${row.teacherName} 1:1` : '1:1'}{' '}
+      <span className="bg-orange-1 text-orange-11 rounded-pill px-2 py-0.5">
+        확인 대기
+      </span>
+    </p>
+    <p className="font-body2-normal text-gray-9">
+      선생님이 확인하면 이 방이 열려요.
+    </p>
+  </div>
+);
+
+/** 시안 lesson-teacher.html decl: 선생님이 받지 않은 신청. 사유 칸은 서버에 사유가 생기면 채운다. */
+const DeclinedView = () => (
+  <div
+    role="status"
+    data-testid="lesson-request-declined"
+    className="gap-content-gap flex flex-col"
+  >
+    <h3 className="font-headline2-heading text-text-main">
+      신청이 받아들여지지 않았어요
+    </h3>
+    <Link
+      href="/"
+      className="font-label-heading text-orange-11 min-h-touch-min inline-flex items-center"
+    >
+      홈으로
+    </Link>
+  </div>
+);
 
 /**
  * 1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC: 메시지 + 희망 시간 + 보내기).
@@ -37,15 +79,29 @@ export const LessonRequestPanel = () => {
   const [time, setTime] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<LessonRequestResult | null>(null);
+  const [latest, setLatest] = useState<LessonRequestRow | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void backendExtras.myLessonRequests().then((list) => {
+      if (alive) setLatest(list[0] ?? null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const notice = lessonRequestNotice(result);
-  const waiting = result === 'SENT' || result === 'ALREADY_PENDING';
+  const waiting =
+    result === 'SENT' ||
+    result === 'ALREADY_PENDING' ||
+    (result === null && latest?.status === 'PENDING');
+  const declined = result === null && latest?.status === 'DECLINED';
 
   const send = async () => {
     setBusy(true);
     const teacherId = await backendExtras.mentorTeacherId();
     setResult(
       teacherId === null
-        ? 'FAILED'
+        ? 'NO_TEACHER'
         : await backendExtras.sendLessonRequest({
             teacherId,
             message: message.trim(),
@@ -63,13 +119,9 @@ export const LessonRequestPanel = () => {
     >
       <h2 className="font-headline2-heading text-text-main">1:1 수업 신청</h2>
       {waiting ? (
-        <p
-          role="status"
-          data-testid="lesson-request-waiting"
-          className="font-body2-heading text-text-main"
-        >
-          승인 대기 · {notice}
-        </p>
+        <WaitingView row={latest} />
+      ) : declined ? (
+        <DeclinedView />
       ) : (
         <>
           <textarea

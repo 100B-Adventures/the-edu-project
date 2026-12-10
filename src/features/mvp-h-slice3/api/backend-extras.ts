@@ -18,6 +18,8 @@ export type HomeReview = {
 export type LessonRequestRow = {
   id: number;
   studentName: string;
+  /** 학생 쪽 목록(GET /student/lesson-requests)에서만 온다. */
+  teacherName: string;
   message: string;
   preferredTime: string | null;
   status: string;
@@ -71,6 +73,7 @@ export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
     .map((r) => ({
       id: r.id as number,
       studentName: str(r.studentName),
+      teacherName: str(r.teacherName),
       message: str(r.message),
       preferredTime:
         typeof r.preferredTime === 'string' ? r.preferredTime : null,
@@ -101,6 +104,8 @@ const safe = async <T>(
     return [];
   }
 };
+
+const MENTOR_LOOKUP_MAX_PAGES = 10;
 
 /** 공개 강사 목록(Page.content)에서 대표 멘토(조성진)의 회원 id 를 찾는다. 못 찾으면 null. */
 export const findMentorTeacherId = (
@@ -206,7 +211,8 @@ export type LessonRequestResult =
   | 'SENT'
   | 'ALREADY_PENDING'
   | 'LOGIN'
-  | 'FAILED';
+  | 'FAILED'
+  | 'NO_TEACHER';
 
 export const backendExtras = {
   myLetters: async (
@@ -293,10 +299,26 @@ export const backendExtras = {
       return 'FAILED';
     }
   },
+  /**
+   * 대표 멘토(조성진)의 회원 id. 설정값 NEXT_PUBLIC_MENTOR_TEACHER_ID 가 있으면 그것을 쓰고,
+   * 없으면 공개 강사 목록을 끝 쪽까지 넘기며 이름으로 찾는다(첫 20명만 보던 결함, QA S-15).
+   * 못 찾으면 null.
+   */
   mentorTeacherId: async (): Promise<number | null> => {
+    const configured = Number(process.env.NEXT_PUBLIC_MENTOR_TEACHER_ID);
+    if (Number.isInteger(configured) && configured > 0) return configured;
     try {
-      const response = await api.public.get('/public/teachers?page=0&size=20');
-      return findMentorTeacherId(unwrapEnvelope(response, anyValue));
+      for (let page = 0; page < MENTOR_LOOKUP_MAX_PAGES; page += 1) {
+        const body = unwrapEnvelope(
+          await api.public.get(`/public/teachers?page=${page}&size=100`),
+          anyValue
+        );
+        const found = findMentorTeacherId(body);
+        if (found !== null) return found;
+        const meta = body as { last?: boolean; content?: unknown } | null;
+        if (meta?.last === true || rows(meta?.content).length === 0) break;
+      }
+      return null;
     } catch {
       return null;
     }
@@ -315,6 +337,16 @@ export const backendExtras = {
       async () =>
         unwrapEnvelope(
           await api.private.get('/teacher/lesson-requests?status=PENDING'),
+          anyValue
+        ),
+      parseLessonRequests
+    ),
+  /** 내가 보낸 1:1 신청(최신순). 대기·거절 화면(시안 lesson-teacher.html step=wait|decl)이 읽는다. */
+  myLessonRequests: () =>
+    safe(
+      async () =>
+        unwrapEnvelope(
+          await api.private.get('/student/lesson-requests'),
           anyValue
         ),
       parseLessonRequests
