@@ -17,7 +17,7 @@ import {
 import { useDailyProblemsQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
 import { useReviewOverviewQuery } from '@/features/review/hooks/use-review';
 import { ScheduleLegend } from '@/features/schedule/components/schedule-legend';
-import { WeekSchedule } from '@/features/schedule/components/week-schedule';
+import { WeekList } from '@/features/schedule/components/week-list';
 import { YearSchedule } from '@/features/schedule/components/year-schedule';
 import { useScheduleQuery } from '@/features/schedule/hooks/use-schedule';
 import { ActionCard } from '@/shared/components/action-card/action-card';
@@ -236,7 +236,7 @@ export const TodayPage = () => {
               todayActionCard}
           </>
         )}
-        {tab === 'week' && <WeekSchedule navigateBlocks />}
+        {tab === 'week' && <WeekList />}
         {tab === 'year' && <YearSchedule />}
       </div>
       <aside className="gap-block-gap flex min-w-0 flex-col">

@@ -65,8 +65,8 @@ vi.mock('@/features/dashboard/hooks/use-wrong-answer-query', () => ({
 vi.mock('@/features/dashboard/components/student/weekly-retro-card', () => ({
   WeeklyRetroCard: () => <div data-testid="weekly-retro" />,
 }));
-vi.mock('@/features/schedule/components/week-schedule', () => ({
-  WeekSchedule: () => <div>이번 주 시간표 화면</div>,
+vi.mock('@/features/schedule/components/week-list', () => ({
+  WeekList: () => <div>이번 주 시간표 화면</div>,
 }));
 vi.mock('@/features/schedule/components/year-schedule', () => ({
   YearSchedule: () => <div>연간 일정 화면</div>,

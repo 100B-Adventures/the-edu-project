@@ -575,15 +575,12 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
     );
     if (phase === 'off') return;
 
-    // 시안 v3.25.0 screens/today.html:202·309 — 이번 주는 시간 축 격자(.tt: 52px 시간 칸 + 7열 minmax(0,1fr)).
-    // 옛 7칸 카드 .days 는 hidden 으로 남아 있다. 그래서 7열은 요일 열(week-day-*) 7개로 센다.
-    const grid = page.getByTestId('week-time-grid');
+    // 시안 3.1.9 today.html#range=week — 주간 목록 + '+ 내가 할 일 넣기' + 요일 일곱 칸(PRD AC-84b). 시간 축 격자는 없다.
+    const grid = page.getByTestId('week-days');
     await expect(grid).toBeVisible();
     const layout = await grid.evaluate((viewport) => {
       const cards = Array.from(
-        viewport.querySelectorAll(
-          '[data-testid^="week-day-"]:not([data-testid="week-day-header"])'
-        )
+        viewport.querySelectorAll('[data-testid="week-day"]')
       );
       const last = cards.at(-1)?.getBoundingClientRect();
       const bounds = viewport.getBoundingClientRect();
@@ -591,31 +588,15 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
         count: cards.length,
         fits: Boolean(last && last.right <= bounds.right + 1),
         overflow: viewport.scrollWidth > viewport.clientWidth,
-        lastRight: last?.right ?? 0,
-        viewportRight: bounds.right,
-        scrollWidth: viewport.scrollWidth,
-        clientWidth: viewport.clientWidth,
       };
     });
     expect(layout).toMatchObject({ count: 7, fits: true, overflow: false });
-
-    const previous = page.getByRole('button', { name: '이전 주' });
-    const previousBox = await previous.boundingBox();
-    expect(previousBox?.height ?? 0).toBeGreaterThan(0);
-    // 주 범위 글자는 시간표 카드 위 줄(week-schedule 머리)에 있다.
-    const range = page.getByTestId('week-schedule').locator('strong').first();
-    const before = await range.textContent();
-    await previous.click();
-    await expect(range).not.toHaveText(before ?? '');
-    const after = await range.textContent();
+    await expect(page.getByTestId('week-add-toggle')).toBeVisible();
     process.stdout.write(
       `SLICE3_LOGIN_WEEK ${JSON.stringify({
         login: loginBox,
         landingPath: new URL(page.url()).pathname,
         layout,
-        previous: previousBox,
-        before,
-        after,
       })}\n`
     );
   });

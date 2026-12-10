@@ -262,7 +262,7 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
         await expect(week).toBeVisible();
         expect((await week.boundingBox())?.width ?? 0).toBeGreaterThan(0);
         await week.click();
-        await expect(page.getByTestId('week-time-grid')).toBeVisible();
+        await expect(page.getByTestId('week-days')).toBeVisible();
         await expectNoPageOverflow(page);
         await screenshot(page, 'student-week', width);
 
@@ -317,7 +317,9 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
       await expect(split).toHaveAttribute('aria-selected', 'true');
       await page.getByRole('button', { name: '저장' }).click();
       // D-159: 학생에게 '판' 은 없다. 저장하면 그 노트 보기로 간다.
-      await expect(page).toHaveURL(/\/dashboard\/student\/unit-notes\/\d+\?pageId=\d+/);
+      await expect(page).toHaveURL(
+        /\/dashboard\/student\/unit-notes\/\d+\?pageId=\d+/
+      );
       await expect
         .poll(() => observations.activityBodies.length)
         .toBe(widths.indexOf(width) + 1);
