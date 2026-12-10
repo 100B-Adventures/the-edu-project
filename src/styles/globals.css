@@ -671,8 +671,10 @@ body {
     ======================================== */
   --shadow-cta: 0 4px 0 var(--orange-10); /* 큰 버튼 */
   --shadow-popover: 0 6px 18px rgb(26 26 26 / 0.13); /* 팝오버 */
-  --shadow-odok-1: 0 1px 2px rgb(22 24 28 / 0.06), 0 2px 8px rgb(22 24 28 / 0.04); /* 시안 --sh-1 */
-  --shadow-odok-2: 0 12px 32px rgb(22 24 28 / 0.14), 0 2px 6px rgb(22 24 28 / 0.08); /* 시안 --sh-2 */
+  --shadow-odok-1:
+    0 1px 2px rgb(22 24 28 / 0.06), 0 2px 8px rgb(22 24 28 / 0.04); /* 시안 --sh-1 */
+  --shadow-odok-2:
+    0 12px 32px rgb(22 24 28 / 0.14), 0 2px 6px rgb(22 24 28 / 0.08); /* 시안 --sh-2 */
   --shadow-odok-paper: 0 18px 44px rgb(40 30 20 / 0.16); /* 시안 .paper */
 
   /* 브레이크포인트 */
@@ -713,21 +715,21 @@ body {
 
 /* 타이포그래피 */
 @utility font-display-1 {
-  font-weight: 700;
+  font-weight: var(--odok-weight-strong, 700);
   font-size: var(--type-display-1-size);
   line-height: var(--type-leading-display);
   letter-spacing: var(--type-tracking-display);
 }
 
 @utility font-display-2 {
-  font-weight: 700;
+  font-weight: var(--odok-weight-strong, 700);
   font-size: var(--type-display-2-size);
   line-height: var(--type-leading-display);
   letter-spacing: var(--type-tracking-display);
 }
 
 @utility font-title-heading {
-  font-weight: 700;
+  font-weight: var(--odok-weight-strong, 700);
   font-size: var(--type-title-size);
   line-height: var(--type-leading-title);
   letter-spacing: var(--type-tracking-heading);
@@ -748,7 +750,7 @@ body {
 }
 
 @utility font-headline1-heading {
-  font-weight: 700;
+  font-weight: var(--odok-weight-strong, 700);
   font-size: var(--type-headline-1-size);
   line-height: var(--type-leading-headline-1);
   letter-spacing: var(--type-tracking-heading);
@@ -762,7 +764,7 @@ body {
 }
 
 @utility font-headline2-heading {
-  font-weight: 600;
+  font-weight: var(--odok-weight-heading, 600);
   font-size: var(--type-headline-2-size);
   line-height: var(--type-leading-headline-2);
   letter-spacing: var(--type-tracking-heading);
@@ -776,7 +778,7 @@ body {
 }
 
 @utility font-body1-heading {
-  font-weight: 600;
+  font-weight: var(--odok-weight-heading, 600);
   font-size: var(--type-body-1-size);
   line-height: var(--type-leading-body);
   letter-spacing: var(--type-tracking-body);
@@ -790,7 +792,7 @@ body {
 }
 
 @utility font-body2-heading {
-  font-weight: 600;
+  font-weight: var(--odok-weight-heading, 600);
   font-size: var(--type-body-2-size);
   line-height: var(--type-leading-body);
   letter-spacing: var(--type-tracking-body);
@@ -804,7 +806,7 @@ body {
 }
 
 @utility font-label-heading {
-  font-weight: 600;
+  font-weight: var(--odok-weight-heading, 600);
   font-size: var(--type-label-size);
   line-height: var(--type-leading-label);
   letter-spacing: var(--type-tracking-label);
@@ -825,7 +827,7 @@ body {
 }
 
 @utility font-caption-heading {
-  font-weight: 500;
+  font-weight: var(--odok-weight-caption, 500);
   font-size: var(--type-caption-size);
   line-height: var(--type-leading-caption);
   letter-spacing: var(--type-tracking-caption);

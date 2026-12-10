@@ -444,7 +444,10 @@ body:has([data-testid='public-home-cta']) [data-root-content] {
 }
 .tstu-notes {
   display: grid;
-  grid-template-columns: repeat(4, minmax(var(--spacing-tstu-note-min-mobile), 1fr));
+  grid-template-columns: repeat(
+    4,
+    minmax(var(--spacing-tstu-note-min-mobile), 1fr)
+  );
   gap: 10px;
   overflow-x: auto;
   margin: 0 -16px;
@@ -649,4 +652,34 @@ body:has([data-testid='public-home-cta']) [data-root-content] {
   --text-odok-reader-body: 18px;
   --text-odok-reader-body-mobile: 17px;
   --leading-odok-reader-body: 1.85;
+}
+
+/* 풀이 화면 '전체 화면'(시안 solve.html setFull): 왼쪽 메뉴·위 막대·아래 탭을 걷고 내용이 화면 전부를 쓴다(QA N-3). */
+html[data-solve-full='true'] [data-shell-chrome] {
+  display: none;
+}
+html[data-solve-full='true'] [data-odok-shell] {
+  padding-left: 0;
+}
+html[data-solve-full='true'] [data-odok-shell]::before {
+  display: none;
+}
+html[data-solve-full='true'] [data-shell-body] {
+  padding-bottom: 0;
+}
+
+/*
+ * 시안 v3.1.9 _shell.css 값에 맞춘 오독공 화면 전용 글자 굵기·주색 버튼 색(QA N절, 1280 실측).
+ * 굵기 = 시안 버튼·제목 800, 칩 700. 주색 버튼 배경 = 학생 화면만 시안 --acc-deep.
+ * 글자 단계 토큰(globals.css @utility font-*)이 이 변수를 읽는다. 다른 라인 화면은 변수가 없어 기존 값 그대로다.
+ */
+[data-odok-shell] {
+  --odok-weight-strong: 800;
+  --odok-weight-heading: 800;
+  --odok-weight-caption: 700;
+}
+
+/* 주색 버튼 배경은 _shell.css 를 쓰는 학생 화면만 --acc-deep. 공개·선생님·알림·마이는 legacy 시안이라 #d13800 그대로(코디네이터 12-11). */
+[data-odok-shell][data-private-role='student'] {
+  --color-orange-9: var(--odok-acc-deep);
 }
