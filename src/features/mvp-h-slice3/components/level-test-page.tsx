@@ -12,6 +12,11 @@ import { Textarea } from '@/shared/components/ui/textarea';
 
 import { useLevelTestFlow } from '../hooks/use-level-test-flow';
 import { checkoutHref, useSalesOffers } from '../hooks/use-sales-offers';
+import {
+  levelPagerLabel,
+  levelPagerNext,
+  levelPagerPrev,
+} from '../model/level-pager';
 import { deriveLevelStep } from '../model/level-steps';
 import type { LevelAnswerDraft } from '../model/types';
 import { LevelIntro, LevelIntroHeading } from './level-intro';
@@ -32,6 +37,7 @@ export const LevelTestPage = () => {
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [aiConsent, setAiConsent] = useState(false);
   const [readiness, setReadiness] = useState([false, false, false]);
+  const [probIdx, setProbIdx] = useState(0);
   const [phase, setPhase] = useState<
     'readiness' | 'profile' | 'answers' | 'declaration'
   >('readiness');
@@ -450,22 +456,40 @@ export const LevelTestPage = () => {
               </Button>
             </Card>
           )}
+          {flow.problems.length === 3 && (
+            <p
+              data-testid="level-pager-label"
+              className="font-caption-heading text-gray-9"
+            >
+              {levelPagerLabel(probIdx, 3)}
+            </p>
+          )}
           {flow.problems.map((problem, index) => (
-            <LevelProblemCard
+            // FDD LV5: 한 번에 한 문제만 보인다. 나머지는 접어 두되 입력 상태는 유지한다.
+            <div
               key={problem.problemSetId}
-              index={index}
-              problem={problem}
-              draft={flow.drafts[problem.problemSetId] ?? EMPTY_DRAFT}
-              onAnswerChange={(answer) =>
-                flow.changeAnswer(problem.problemSetId, answer)
+              data-testid={`level-problem-${index}`}
+              className={
+                flow.problems.length === 3 && index !== probIdx
+                  ? 'hidden'
+                  : undefined
               }
-              onAnswerSave={(answer) =>
-                void flow.saveAnswer(problem.problemSetId, answer)
-              }
-              onUpload={(file) =>
-                flow.uploadHandwriting(problem.problemSetId, file)
-              }
-            />
+            >
+              <LevelProblemCard
+                index={index}
+                problem={problem}
+                draft={flow.drafts[problem.problemSetId] ?? EMPTY_DRAFT}
+                onAnswerChange={(answer) =>
+                  flow.changeAnswer(problem.problemSetId, answer)
+                }
+                onAnswerSave={(answer) =>
+                  void flow.saveAnswer(problem.problemSetId, answer)
+                }
+                onUpload={(file) =>
+                  flow.uploadHandwriting(problem.problemSetId, file)
+                }
+              />
+            </div>
           ))}
           {flow.problems.length === 3 && (
             <div className="gap-content-gap flex">
@@ -474,7 +498,11 @@ export const LevelTestPage = () => {
                 variant="outlined"
                 size="cta"
                 className="flex-1"
-                onClick={() => setPhase('profile')}
+                onClick={() => {
+                  const prev = levelPagerPrev(probIdx);
+                  if (prev.kind === 'problem') setProbIdx(prev.index);
+                  else setPhase('profile');
+                }}
               >
                 이전
               </Button>
@@ -482,10 +510,19 @@ export const LevelTestPage = () => {
                 type="button"
                 size="cta"
                 className="flex-1"
-                disabled={uploadedCount < 3 || !answeredAll}
-                onClick={() => setPhase('declaration')}
+                disabled={
+                  probIdx < 2
+                    ? (flow.drafts[flow.problems[probIdx]!.problemSetId]
+                        ?.selectedAnswer ?? '') === ''
+                    : uploadedCount < 3 || !answeredAll
+                }
+                onClick={() => {
+                  const next = levelPagerNext(probIdx, 3);
+                  if (next.kind === 'problem') setProbIdx(next.index);
+                  else setPhase('declaration');
+                }}
               >
-                {uploadedCount}/3 올림 · 다음
+                {probIdx < 2 ? '다음 문제' : `${uploadedCount}/3 올림 · 다음`}
               </Button>
             </div>
           )}

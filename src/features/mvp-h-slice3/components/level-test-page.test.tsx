@@ -109,6 +109,9 @@ const enterProfile = async () => {
 };
 
 const uploadAllAndOpenDeclaration = async () => {
+  // FDD LV5: 문제는 한 개씩. 답을 고른 문제에서 '다음 문제'를 두 번 눌러 마지막 문제로 간다.
+  fireEvent.click(screen.getByRole('button', { name: '다음 문제' }));
+  fireEvent.click(screen.getByRole('button', { name: '다음 문제' }));
   const inputs = screen.getAllByLabelText(/번 필기 PNG/);
   inputs.forEach((input, index) => {
     fireEvent.change(input, {
@@ -186,9 +189,22 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       screen.getByRole('heading', { name: '나에게 맞춘 문제 3개' })
     ).toHaveClass('shell:text-odok-level-title');
     expect(
-      screen.getByRole('button', { name: '0/3 올림 · 다음' })
+      screen.getByRole('button', { name: '다음 문제' })
     ).toBeDisabled();
     expect(screen.queryByLabelText('공부 의지 선언')).not.toBeInTheDocument();
+  });
+
+  test('T-ELM-LV5 문제는 한 개씩: n/3 표시, 다음 문제로 넘기면 마지막에 올림 버튼', async () => {
+    renderWithProviders(<LevelTestPage />);
+    await enterProfile();
+    expect(await screen.findByTestId('level-pager-label')).toHaveTextContent(
+      '1/3'
+    );
+    fireEvent.click(getSubmittedAnswerRadios().first);
+    fireEvent.click(screen.getByRole('button', { name: '다음 문제' }));
+    expect(screen.getByTestId('level-pager-label')).toHaveTextContent('2/3');
+    fireEvent.click(screen.getByRole('button', { name: '이전' }));
+    expect(screen.getByTestId('level-pager-label')).toHaveTextContent('1/3');
   });
 
   test('T-EDG-LVL-2 같은 게스트의 저장 답안과 필기를 새로 만들지 않고 재개한다', async () => {
@@ -428,6 +444,8 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       });
     });
     await waitFor(() => expect(screen.getAllByText('✓ 올림')).toHaveLength(3));
+    fireEvent.click(screen.getByRole('button', { name: '다음 문제' }));
+    fireEvent.click(screen.getByRole('button', { name: '다음 문제' }));
     fireEvent.click(screen.getByRole('button', { name: '3/3 올림 · 다음' }));
     fireEvent.click(
       screen.getByRole('button', { name: '레벨 테스트 제출하기' })
