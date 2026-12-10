@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 
 import { messageText } from '@/entities/shell/model/message-text';
+import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import {
   useAppPolicyQuery,
   useGrowthPeriodsQuery,
@@ -14,6 +15,8 @@ import { monthDayLabel } from '@/features/app-shell/model/format';
 import { useWeeklyRetrospectQuery } from '@/features/dashboard/hooks/use-retrospect-query';
 import { ScreenState } from '@/shared/components/screen-state';
 import { PRIVATE } from '@/shared/constants';
+
+import { perfSubtitle } from '../model/perf-subtitle';
 
 import { type PeriodId, PeriodTabs } from './period-tabs';
 import { RetroSection } from './retro-section';
@@ -63,6 +66,7 @@ export const PerformancePage = () => {
   const retroQuery = useWeeklyRetrospectQuery();
   const block = periodsQuery.data?.[period];
   const program = periodsQuery.data?.program;
+  const trackSubtitle = perfSubtitle(useShellTrackQuery(true).data?.track);
   const retro = retroQuery.data;
   const programWeekStart = program ? mondayOf(program.startedOn) : null;
   const programWeeks = (periodsQuery.data?.weeklyKinds ?? [])
@@ -97,6 +101,14 @@ export const PerformancePage = () => {
           onChange={setPeriod}
         />
       </div>
+      {!program && trackSubtitle && (
+        <p
+          data-testid="perf-subtitle"
+          className="font-body1-normal text-gray-10"
+        >
+          {trackSubtitle}
+        </p>
+      )}
       {program && (
         <p
           data-testid="perf-subtitle"
