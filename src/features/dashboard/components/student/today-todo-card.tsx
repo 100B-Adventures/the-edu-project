@@ -5,6 +5,7 @@ import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 
 import type { TodoItem } from '@/entities/todo';
+import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import {
   D034_STUDENT_COPY,
   isD034HiddenForRole,
@@ -23,6 +24,7 @@ import {
   useStudentTodosQuery,
   useUpdateTodo,
 } from '../../hooks/use-todo-query';
+import { todayEmptyCopy } from './today-empty-copy';
 
 type Props = {
   className?: string;
@@ -100,6 +102,8 @@ export const TodayTodoCard = ({
   onAddingChange,
 }: Props) => {
   const todosQuery = useStudentTodosQuery();
+  const trackQuery = useShellTrackQuery(true);
+  const emptyCopy = todayEmptyCopy(trackQuery.data?.track);
   const createTodo = useCreateTodo();
   const updateTodo = useUpdateTodo();
   const isControlledAdding =
@@ -121,10 +125,6 @@ export const TodayTodoCard = ({
   const [skipTodoId, setSkipTodoId] = useState<number | null>(null);
   const [skipReason, setSkipReason] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
-  const hideExamHallEntry = isD034HiddenForRole(
-    'ROLE_STUDENT',
-    'student.dashboard.todo-exam-hall-entry'
-  );
   const hidePointRewards = isD034HiddenForRole(
     'ROLE_STUDENT',
     'student.dashboard.todo-point-rewards'
@@ -414,19 +414,29 @@ export const TodayTodoCard = ({
             aria-hidden
           />
           <p className="font-body2-heading text-gray-10 mt-3">
-            오늘 배정된 할 일이 아직 없어요
+            {emptyCopy.title}
           </p>
           <p className="font-caption-normal text-gray-8 mt-1 leading-relaxed">
-            선생님이 할 일을 배정하거나 시험·{D034_STUDENT_COPY.openChallenge}
-            공급원이 연결되면 여기 쌓여요.
+            {emptyCopy.body}
           </p>
-          {!hideExamHallEntry && (
+          {emptyCopy.action === 'goal' ? (
+            <Button
+              className="mt-4"
+              data-testid="student-todos-empty-action"
+              onClick={() => setIsAdding(true)}
+            >
+              {emptyCopy.actionLabel}
+            </Button>
+          ) : (
             <Button
               asChild
               className="mt-4"
             >
-              <Link href={PRIVATE.DASHBOARD.EXAM_HALL}>
-                기출 1세트 풀고 오늘 할 일 채우기
+              <Link
+                data-testid="student-todos-empty-action"
+                href={PRIVATE.DASHBOARD.STUDENT_REVIEW}
+              >
+                {emptyCopy.actionLabel}
               </Link>
             </Button>
           )}
