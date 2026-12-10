@@ -43,7 +43,7 @@ const WeekNoteCard = ({ days }: { days: ProgramDay[] }) => {
           className="size-full object-cover object-top"
         />
       ) : (
-        <p className="font-caption-normal text-gray-8 p-card-pad">
+        <p className="font-caption-normal text-gray-8 p-card-pad max-shell:sr-only">
           이번 주 노트 사진이 아직 없어요
         </p>
       )}

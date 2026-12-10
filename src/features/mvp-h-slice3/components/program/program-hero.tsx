@@ -22,7 +22,11 @@ export const ProgramHero = ({
   const today = days.find((day) => day.dayNo === program?.currentDay);
   const lastDate = formatMonthDay(days[days.length - 1]?.date);
   const sub = today
-    ? [`${today.dayNo}일차`, today.title, lastDate && `${lastDate} 끝`]
+    ? [
+        `${today.dayNo}일차`,
+        /^\d+\s*일차$/.test(today.title?.trim() ?? '') ? '' : today.title,
+        lastDate && `${lastDate} 끝`,
+      ]
         .filter(Boolean)
         .join(' · ')
     : program && program.currentDay === 0

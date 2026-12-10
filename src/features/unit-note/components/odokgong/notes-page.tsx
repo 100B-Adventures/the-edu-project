@@ -10,7 +10,7 @@ import { useOnline } from '@/shared/components/screen-state/use-online';
 import { Button } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
-import { BookOpen, Plus, Upload } from 'lucide-react';
+import { BookOpen, PanelTop, Plus } from 'lucide-react';
 
 import { GrandUnitPickerDialog } from './grand-unit-picker-dialog';
 import { NotesGrid } from './notes-grid';
@@ -140,7 +140,7 @@ export const NotesPage = () => {
           onClick={() => setImportOpen(true)}
           data-testid="notes-head-solve-upload"
         >
-          <Upload
+          <PanelTop
             size={20}
             aria-hidden="true"
           />
