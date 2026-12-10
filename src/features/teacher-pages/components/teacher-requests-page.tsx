@@ -2,77 +2,157 @@
 
 import Link from 'next/link';
 
-import { TeacherInviteRow } from '@/features/dashboard/components/teacher/teacher-my-page';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
+import { useInvitationQuery } from '@/features/study-rooms/hooks/use-invitation-query';
+import { useToggleInvitation } from '@/features/study-rooms/hooks/use-toggle-invitation';
 import { PageLayout } from '@/layout';
-import { EmptyState } from '@/shared/components/ui';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+import { Button } from '@/shared/components/ui/button';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
+import { ChevronRight, Home, Inbox, Users } from 'lucide-react';
+
+const LINK_ROW =
+  'min-h-touch-min gap-inline-gap flex items-center px-card-pad py-3';
 
 /**
- * 1:1 신청 승인(3.1.9 t-requests). 학생이 낸 1:1 수업 신청서를 받는 서버 API 가 아직 없다.
- * 가짜 신청 카드를 만들지 않고, 시안 배치(제목 → 안내 → 목록 자리)대로 0건 상태를 보여 준다.
+ * 선생님 홈(시안 3.1.9 t-requests, clean-frames t-requests-teacher-empty-390/1280).
+ * 위에서 아래로: 제목 → 이번 주 한 줄 → 1:1 신청 카드(빈 상태: 아이콘·제목·초대 코드 안내·초대 링크 복사) → 학생 현황·교무실 두 줄.
+ * 1:1 신청서를 받는 서버 API 가 아직 없어 신청은 0건이고 가짜 카드는 만들지 않는다.
+ * 이번 주 한 줄의 공개선언 확인·쓴 시간은 집계 API 가 없어 "–" 로 둔다.
  */
 export const TeacherRequestsPage = () => {
   const rooms = useTeacherDashboardStudyRoomListQuery();
+  const room = rooms.data?.[0];
+  const invitation = useInvitationQuery(room?.id ?? 0, {
+    enabled: room !== undefined,
+  });
+  const toggle = useToggleInvitation(room?.id ?? 0);
+  const token = invitation.data?.enabled ? invitation.data.token : null;
+  const inviteLink = token
+    ? `${typeof window !== 'undefined' ? window.location.origin : ''}/invite?token=${token}`
+    : null;
+
+  const copyLink = async () => {
+    if (!inviteLink) return;
+    await navigator.clipboard.writeText(inviteLink);
+    showBottomToast('초대 링크를 복사했어요. 메시지로 보내면 됩니다');
+  };
+
   return (
-  <PageLayout className="gap-block-gap flex flex-col">
-    <PageTitle>1:1 신청 승인</PageTitle>
-    {/* FL-35(R15): 시안 선생님 홈 빈 상태의 이번 주 요약 한 줄. 신청 API 가 없어 신청은 0건, 수업 수만 실제 값. */}
-    <p
-      data-testid="teacher-requests-summary"
-      className="font-body2-heading text-text-main"
-    >
-      이번 주 · 수업 {rooms.data?.length ?? 0}개 · 새 1:1 신청 0건
-    </p>
-    <p className="font-body2-normal text-text-sub1">
-      학생이 보낸 1:1 수업 신청서가 여기에 쌓여요. 신청서를 보고 수락하거나
-      거절할 수 있어요.
-    </p>
-    <section
-      aria-label="받은 신청"
-      data-testid="teacher-requests-list"
-    >
-      <EmptyState
-        title="새 1:1 신청이 없어요"
-        description="학생이 공개 프로필에서 신청서를 쓰면 이곳에 나타나요."
-        action={
-          <Link
-            href={PRIVATE.DASHBOARD.TEACHER}
-            className="border-line-line2 rounded-pill font-label-heading text-text-main min-h-touch-min inline-flex items-center border px-4"
-          >
-            학생 현황으로
-          </Link>
-        }
-      />
-    </section>
-    {/* FL-35(R15): 시안 선생님 홈 빈 상태의 '초대 링크 복사'. 초대 API 는 이미 있어 기존 행을 그대로 쓴다. */}
-    <nav
-      aria-label="바로가기"
-      data-testid="teacher-requests-shortcuts"
-      className="gap-inline-gap flex flex-col"
-    >
-      <Link
-        href={PRIVATE.DASHBOARD.TEACHER}
-        className="border-line-line1 rounded-card min-h-touch-min font-body2-heading text-text-main flex items-center border px-4"
+    <PageLayout className="gap-block-gap flex flex-col">
+      <PageTitle>선생님 홈</PageTitle>
+      <p
+        data-testid="teacher-requests-summary"
+        className="border-line-line1 rounded-card font-caption-heading text-gray-9 px-card-pad flex flex-wrap items-center gap-x-5 gap-y-1 border bg-white py-3"
       >
-        학생 현황
-      </Link>
-      {rooms.data?.[0] && (
+        <span>이번 주</span>
+        <span>
+          1:1 신청 처리 <b className="text-text-main">0</b>
+        </span>
+        <span>
+          공개선언 확인 <b className="text-text-main">–</b>
+        </span>
+        <span>
+          쓴 시간 <b className="text-text-main">–</b>
+        </span>
+      </p>
+      <section
+        aria-label="1:1 신청"
+        data-testid="teacher-requests-list"
+        className="border-line-line1 rounded-card overflow-hidden border bg-white"
+      >
+        <header className="border-line-line1 px-card-pad flex items-center justify-between border-b py-4">
+          <h2 className="font-body1-heading text-text-main flex items-center gap-2">
+            1:1 신청
+            <span
+              data-testid="teacher-requests-count"
+              className="bg-orange-10 font-caption-heading inline-flex size-7 items-center justify-center rounded-full text-white"
+            >
+              0
+            </span>
+          </h2>
+          <span className="font-caption-heading text-gray-9">
+            초대 코드 신청이 맨 위
+          </span>
+        </header>
+        <div className="gap-content-gap px-card-pad flex flex-col items-center py-10 text-center">
+          <Inbox
+            aria-hidden
+            className="text-text-main size-8"
+          />
+          <b className="font-body1-heading text-text-main">
+            새 1:1 신청이 없어요
+          </b>
+          <p className="font-caption-heading text-gray-9">
+            {token
+              ? `수업하는 학생에게 초대 링크나 코드 ${token} 를 보내면 신청 없이 바로 들어와요`
+              : '수업하는 학생에게 초대 링크나 코드를 보내면 신청 없이 바로 들어와요'}
+          </p>
+          {token ? (
+            <Button
+              type="button"
+              variant="outlined"
+              data-testid="teacher-requests-copy"
+              onClick={() => void copyLink()}
+            >
+              초대 링크 복사
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outlined"
+              data-testid="teacher-requests-copy"
+              disabled={!room || toggle.isPending}
+              onClick={() => toggle.mutate(true)}
+            >
+              초대 링크 만들기
+            </Button>
+          )}
+        </div>
+      </section>
+      <nav
+        aria-label="바로가기"
+        data-testid="teacher-requests-shortcuts"
+        className="border-line-line1 rounded-card divide-line-line1 divide-y overflow-hidden border bg-white"
+      >
         <Link
-          href={PRIVATE.ROOM.DETAIL(rooms.data[0].id)}
-          className="border-line-line1 rounded-card min-h-touch-min font-body2-heading text-text-main flex items-center border px-4"
+          href={PRIVATE.DASHBOARD.TEACHER}
+          className={LINK_ROW}
         >
-          교무실
+          <Users
+            aria-hidden
+            className="text-text-main size-5"
+          />
+          <b className="font-body2-heading text-text-main">학생 현황</b>
+          <small className="font-caption-heading text-gray-9 flex-1">
+            오늘 노트 올린 학생
+          </small>
+          <ChevronRight
+            aria-hidden
+            className="text-gray-8 size-5"
+          />
         </Link>
-      )}
-    </nav>
-    <ul
-      aria-label="학생 초대"
-      data-testid="teacher-requests-invite"
-    >
-      <TeacherInviteRow roomList={rooms.data ?? []} />
-    </ul>
-  </PageLayout>
+        {room && (
+          <Link
+            href={PRIVATE.ROOM.DETAIL(room.id)}
+            className={LINK_ROW}
+          >
+            <Home
+              aria-hidden
+              className="text-text-main size-5"
+            />
+            <b className="font-body2-heading text-text-main">교무실</b>
+            <small className="font-caption-heading text-gray-9 flex-1">
+              {room.name}
+            </small>
+            <ChevronRight
+              aria-hidden
+              className="text-gray-8 size-5"
+            />
+          </Link>
+        )}
+      </nav>
+    </PageLayout>
   );
 };

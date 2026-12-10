@@ -9,11 +9,12 @@ import { TeacherRequestsPage } from './teacher-requests-page';
 describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
   it('T-TP-1 1:1 신청 화면은 API 가 없어 가짜 카드 없이 0건 문구를 보인다', () => {
     renderWithProviders(<TeacherRequestsPage />);
-    expect(screen.getByTestId('teacher-requests-invite')).toBeTruthy();
-    expect(screen.getByTestId('teacher-requests-summary').textContent).toContain('새 1:1 신청 0건');
+    expect(screen.getByTestId('teacher-requests-copy')).toBeTruthy();
+    expect(screen.getByTestId('teacher-requests-count').textContent).toBe('0');
+    expect(screen.getByTestId('teacher-requests-summary').textContent).toContain('1:1 신청 처리');
     expect(screen.getByTestId('teacher-requests-shortcuts')).toBeTruthy();
     expect(screen.getByText('새 1:1 신청이 없어요')).toBeTruthy();
-    expect(screen.getByRole('link', { name: '학생 현황으로' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /학생 현황/ })).toBeTruthy();
   });
 
   it('T-TP-2 프로필 화면은 이름 없이도 열리고 수정 링크가 마이페이지로 간다', () => {
