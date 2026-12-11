@@ -7,7 +7,7 @@ import { Header } from './header';
 const mocks = vi.hoisted(() => ({
   pathname: '/',
   member: null as null | { role: string; name: string },
-  status: 'unauthenticated' as 'unauthenticated' | 'authenticated',
+  status: 'unauthenticated' as 'unauthenticated' | 'authenticated' | 'loading',
 }));
 
 vi.mock('next/navigation', () => ({
@@ -185,5 +185,29 @@ describe('W-1 공개 틀 구조 (비회원, 셸 켬)', () => {
     expect(screen.queryByTestId('public-gnb')).toBeNull();
     expect(screen.queryByTestId('public-tab-bar')).toBeNull();
     expect(screen.getByRole('link', { name: '로그인' })).toBeTruthy();
+  });
+});
+
+describe('N-14 로그인 여부를 모르는 동안 깜빡임 없음', () => {
+  beforeEach(() => {
+    mocks.member = null;
+    mocks.status = 'loading';
+  });
+  afterEach(() => {
+    mocks.status = 'unauthenticated';
+  });
+
+  it('T-N14-1 학생 주소(/dashboard)에서는 공개 머리·로그인 링크 없이 빈 머리 자리만 있다', () => {
+    const { container } = renderFrame('/dashboard/student/unit-notes');
+    expect(screen.queryByRole('link', { name: '로그인' })).toBeNull();
+    const header = container.querySelector('[data-global-header]');
+    expect(header).toHaveAttribute('data-session', 'loading');
+  });
+
+  it('T-N14-2 공개 화면(/)은 로딩 중에도 공개 머리를 그대로 낸다(검색엔진·비회원 속도 그대로)', () => {
+    renderFrame('/');
+    expect(
+      screen.getAllByRole('link', { name: '로그인' }).length
+    ).toBeGreaterThan(0);
   });
 });

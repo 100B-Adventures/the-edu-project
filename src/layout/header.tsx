@@ -9,11 +9,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   buildPublicGnbLinks,
   isAuthedPublicFrameRoute,
+  isPrivateAppRoute,
 } from '@/features/app-shell/model/public-frame';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { NotificationPopover } from '@/features/notifications/components/notification-popover';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
+import { useSession } from '@/providers/session/session-context';
 import { HomeIcon } from '@/shared/components/icons';
 import { DropdownMenu } from '@/shared/components/ui/dropdown-menu';
 import {
@@ -69,6 +71,7 @@ const HeaderPointChip = ({ enabled }: { enabled: boolean }) => {
 
 export const Header = () => {
   const session = useMemberStore((s) => s.member);
+  const sessionStatus = useSession().status;
   const router = useRouter();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
@@ -97,6 +100,17 @@ export const Header = () => {
     trackGnbLogoutClick(session?.role ?? null);
   };
 
+  // N-14: 로그인해야 들어가는 주소에서 로그인 여부를 아직 모르면, 공개 머리(로그인 링크)를 깜빡이지 않고 빈 머리 자리만 둔다.
+  if (!session && sessionStatus === 'loading' && isPrivateAppRoute(pathname)) {
+    return (
+      <header
+        className="h-header-height bg-gray-12 fixed top-0 right-0 left-0 z-50 border-b border-gray-200"
+        data-global-header
+        data-session="loading"
+        aria-busy="true"
+      />
+    );
+  }
   // 비회원 + 셸 켬: 시안 공개 머리. 셸을 끄면 아래 기존 머리가 그대로다(T-FRM-04).
   if (shellOn && !session) return <PublicGnb />;
   // D-154: 로그인한 학생·선생님이 공개 화면(홈·커뮤니티 등)에 있으면 같은 공개 GNB 에 "내 학습/교무실"과 프로필을 보인다.

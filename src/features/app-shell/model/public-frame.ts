@@ -26,6 +26,16 @@ const AUTHED_PUBLIC_FRAME_ROUTE =
 export const isAuthedPublicFrameRoute = (pathname: string | null | undefined) =>
   pathname != null && AUTHED_PUBLIC_FRAME_ROUTE.test(pathname);
 
+/**
+ * 로그인해야 들어가는 앱 주소. 로그인 여부를 아직 모르는 동안(`loading`) 이 주소에서는 공개 틀·'로그인' 링크를 그리지 않는다
+ * (N-14: 로그인한 학생이 화면을 열 때마다 공개 홈 틀이 0.5초쯤 먼저 보였다). 공개 화면 주소는 해당 없다.
+ */
+const PRIVATE_APP_ROUTE =
+  /^\/(?:dashboard|study-rooms|mypage|points|notifications|settings|onboarding|learning|tree|friends|study-note|pay-done|parent|admin)(?:\/.*)?$/;
+
+export const isPrivateAppRoute = (pathname: string | null | undefined) =>
+  pathname != null && PRIVATE_APP_ROUTE.test(pathname);
+
 export type PublicGnbLink = { label: string; href: string };
 
 /**
