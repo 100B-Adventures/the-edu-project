@@ -43,6 +43,10 @@ vi.mock('@/features/point/hooks/use-point', () => ({
   useMyPointWalletQuery: () => ({ data: { balance: 1200 } }),
 }));
 
+vi.mock('@/providers/session/session-context', () => ({
+  useSession: () => ({ session: null, status: 'unauthenticated' }),
+}));
+
 vi.mock('@/store', () => ({
   useMemberStore: (selector: (state: { member: object }) => unknown) =>
     selector({
