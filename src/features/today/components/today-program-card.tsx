@@ -14,10 +14,12 @@ import { Card } from '@/shared/components/ui/card';
  */
 export const TodayProgramCard = () => {
   const load = useCallback(async () => {
-    const [program, days] = await Promise.all([
-      slice3Repository.programOrNull(),
-      slice3Repository.programDays(),
-    ]);
+    // 58일 프로그램이 없는 학생(1:1·무료)은 일차 표를 부르면 403 이 나므로 프로그램을 먼저 확인한다.
+    const program = await slice3Repository.programOrNull();
+    const days =
+      program && program.currentDay > 0
+        ? await slice3Repository.programDays()
+        : [];
     return { program, days };
   }, []);
   const { data } = useSlice3Resource(load);
