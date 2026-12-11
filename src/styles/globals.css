@@ -914,9 +914,12 @@ body {
   max-width: calc(100% - var(--spacing-dialog-viewport-offset));
 }
 
-/* 작은 창 폭(--spacing-dialog-sm). 이 도구가 없어 max-w-dialog-sm 을 쓴 창이 화면 폭을 다 쓰던 것을 막는다(손글씨 저장 동의 창 등). viewport 한도 뒤에 두어 더 좁은 쪽이 이긴다. */
+/* 작은 창 폭(--spacing-dialog-sm). 이 도구가 없어 max-w-dialog-sm 을 쓴 창이 화면 폭을 다 쓰던 것을 막는다(손글씨 저장 동의 창 등). 같은 속성의 max-w-dialog-viewport 보다 이름 순서가 앞서 져 버리므로 !important 로 이긴다. */
 @utility max-w-dialog-sm {
-  max-width: var(--spacing-dialog-sm);
+  max-width: min(
+    var(--spacing-dialog-sm),
+    calc(100% - var(--spacing-dialog-viewport-offset))
+  ) !important;
 }
 
 @utility max-w-select-viewport {
