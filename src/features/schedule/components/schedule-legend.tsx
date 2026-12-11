@@ -14,7 +14,10 @@ export const ScheduleLegend = ({ className = '' }: { className?: string }) => (
     className={`font-caption-heading text-gray-11 flex flex-wrap gap-3 ${className}`}
   >
     {TRACK_ORDER.map((track) => (
-      <span key={track} className="flex items-center gap-1.5">
+      <span
+        key={track}
+        className="flex items-center gap-1.5"
+      >
         <i className={`${SWATCH[track]} inline-block size-3 rounded-sm`} />
         {TRACK_LABEL[track]}
       </span>

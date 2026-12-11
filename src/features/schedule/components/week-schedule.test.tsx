@@ -87,9 +87,11 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
       within(grid).getByTestId(`week-day-${dayKey(offset)}`)
     );
     expect(position(axis, columns[0] as Element)).toBeTruthy();
-    columns.slice(1).forEach((column, index) =>
-      expect(position(columns[index] as Element, column)).toBeTruthy()
-    );
+    columns
+      .slice(1)
+      .forEach((column, index) =>
+        expect(position(columns[index] as Element, column)).toBeTruthy()
+      );
     expect(columns[0]).toContainElement(block1);
     // 격자 카드가 오른쪽 패널보다 앞
     expect(position(grid, panel)).toBeTruthy();
@@ -100,7 +102,9 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
         within(grid).getByTestId('week-body')
       )
     ).toBeTruthy();
-    expect(within(grid).getByTestId('week-day-header').children).toHaveLength(8);
+    expect(within(grid).getByTestId('week-day-header').children).toHaveLength(
+      8
+    );
   });
 
   it('T-FRM-11 시각 글자 16:00~24:00 이 위에서 아래로 9줄, 블록이 0건이어도 틀이 남는다', () => {
@@ -110,7 +114,15 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
       .getAllByText(/^\d\d:00$/)
       .map((node) => node.textContent);
     expect(labels).toEqual([
-      '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00', '23:00', '24:00',
+      '16:00',
+      '17:00',
+      '18:00',
+      '19:00',
+      '20:00',
+      '21:00',
+      '22:00',
+      '23:00',
+      '24:00',
     ]);
     expect(screen.getByTestId('week-time-grid')).toBeInTheDocument();
     expect(screen.getByTestId('schedule-side-panel')).toBeInTheDocument();
@@ -122,13 +134,20 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
     expect(screen.getByTestId('week-empty')).toHaveTextContent(
       '아직 내가 등록한 일정이 없어요'
     );
-    expect(screen.getByRole('button', { name: '시간표에 넣기' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: '시간표에 넣기' })
+    ).toBeDisabled();
   });
 
   it('T-FRM-12 블록은 시각으로 위치하고 트랙 색 셋과 범례 이름이 시안과 같다', () => {
     mocks.blocks = [
       block(1, { track: 'TEACHER' }),
-      block(2, { track: 'SELF', date: dayKey(1), startMin: 18 * 60, endMin: 19 * 60 + 30 }),
+      block(2, {
+        track: 'SELF',
+        date: dayKey(1),
+        startMin: 18 * 60,
+        endMin: 19 * 60 + 30,
+      }),
       block(3, { track: 'ACADEMY', date: dayKey(2) }),
       block(4, { date: dayKey(3), todoId: 11 }),
     ];
@@ -138,16 +157,27 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
     expect(screen.getByTestId('week-block-2')).toHaveClass('border-gray-12');
     expect(screen.getByTestId('week-block-3')).toHaveClass('bg-gray-3');
     // 21:00 = 16:00 에서 5줄 아래(52*5+2), 18:00~19:30 = 한 줄 반 높이
-    expect(screen.getByTestId('week-block-1')).toHaveStyle({ top: '262px', height: '48px' });
-    expect(screen.getByTestId('week-block-2')).toHaveStyle({ top: '106px', height: '74px' });
+    expect(screen.getByTestId('week-block-1')).toHaveStyle({
+      top: '262px',
+      height: '48px',
+    });
+    expect(screen.getByTestId('week-block-2')).toHaveStyle({
+      top: '106px',
+      height: '74px',
+    });
     // 완료 블록은 불투명도 55% + "완료"
     expect(screen.getByTestId('week-block-4')).toHaveClass('opacity-55');
-    expect(within(screen.getByTestId('week-block-4')).getByText('완료')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('week-block-4')).getByText('완료')
+    ).toBeInTheDocument();
     expect(screen.getByTestId('week-block-1')).not.toHaveClass('opacity-55');
   });
 
   it('T-SCH-6 겹친 블록 둘은 막지 않고 한 열 안에 나란히 둔다', () => {
-    mocks.blocks = [block(1, { endMin: 23 * 60 }), block(2, { startMin: 21 * 60 + 30, endMin: 22 * 60 + 30 })];
+    mocks.blocks = [
+      block(1, { endMin: 23 * 60 }),
+      block(2, { startMin: 21 * 60 + 30, endMin: 22 * 60 + 30 }),
+    ];
     render(<WeekSchedule />);
 
     const first = screen.getByTestId('week-block-1');
@@ -159,7 +189,9 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
 
   it('T-EDG-PLN-1 네 개가 겹치면 +N 칩이 뜨고 누르면 겹친 일정 목록이 열린다', async () => {
     const user = userEvent.setup();
-    mocks.blocks = [1, 2, 3, 4].map((id) => block(id, { startMin: 600 + id, endMin: 720 }));
+    mocks.blocks = [1, 2, 3, 4].map((id) =>
+      block(id, { startMin: 600 + id, endMin: 720 })
+    );
     render(<WeekSchedule />);
 
     const chip = screen.getByTestId(/^week-fold-/);
@@ -171,12 +203,17 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
 
     await user.click(chip);
     const detail = screen.getByTestId('week-block-detail');
-    [1, 2, 3, 4].forEach((id) => expect(detail).toHaveTextContent(`블록 ${id}`));
+    [1, 2, 3, 4].forEach((id) =>
+      expect(detail).toHaveTextContent(`블록 ${id}`)
+    );
   });
 
   it('T-SCH-6b 시간이 겹치지 않는 네 블록은 접지 않고 모두 그린다', () => {
     mocks.blocks = [1, 2, 3, 4].map((id) =>
-      block(id, { startMin: 16 * 60 + (id - 1) * 90, endMin: 16 * 60 + (id - 1) * 90 + 60 })
+      block(id, {
+        startMin: 16 * 60 + (id - 1) * 90,
+        endMin: 16 * 60 + (id - 1) * 90 + 60,
+      })
     );
     render(<WeekSchedule />);
 
@@ -199,9 +236,15 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
   it('T-FRM-12b 종류 칩 5개가 시안 순서(개념노트·풀이노트·백지·N회독·기타)로 있다', () => {
     render(<WeekSchedule />);
 
-    const chips = within(screen.getByRole('group', { name: '종류' })).getAllByRole('button');
+    const chips = within(
+      screen.getByRole('group', { name: '종류' })
+    ).getAllByRole('button');
     expect(chips.map((chip) => chip.textContent)).toEqual([
-      '개념노트', '풀이노트', '백지', 'N회독', '기타',
+      '개념노트',
+      '풀이노트',
+      '백지',
+      'N회독',
+      '기타',
     ]);
   });
 
@@ -249,7 +292,9 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
     mocks.createError = true;
     view.rerender(<WeekSchedule />);
 
-    expect(screen.getByTestId('week-save-error')).toHaveTextContent('저장하지 못했어요 · 다시');
+    expect(screen.getByTestId('week-save-error')).toHaveTextContent(
+      '저장하지 못했어요 · 다시'
+    );
     expect(screen.getByLabelText('할 일')).toHaveValue('쓰던 내용');
     mocks.create.mockClear();
     await user.click(screen.getByRole('button', { name: '다시' }));
@@ -258,13 +303,19 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
 
   it('이번 주 배분은 트랙별 실제/계획 시간을 보인다', () => {
     mocks.blocks = [
-      block(1, { kind: 'CONCEPT_NOTE', plannedMinutes: 150, actualMinutes: 60 }),
+      block(1, {
+        kind: 'CONCEPT_NOTE',
+        plannedMinutes: 150,
+        actualMinutes: 60,
+      }),
       block(2, { track: 'ACADEMY', plannedMinutes: 120, actualMinutes: 120 }),
       block(3, { plannedMinutes: 30, actualMinutes: 0 }),
     ];
     render(<WeekSchedule />);
 
-    expect(screen.getByTestId('dist-CONCEPT_NOTE')).toHaveTextContent('1/2.5시간');
+    expect(screen.getByTestId('dist-CONCEPT_NOTE')).toHaveTextContent(
+      '1/2.5시간'
+    );
     expect(screen.getByTestId('dist-ACADEMY')).toHaveTextContent('2/2시간');
     expect(screen.getByTestId('dist-BLANK')).toHaveTextContent('0/0시간');
     // 종류가 없는 블록은 기타 행에 센다

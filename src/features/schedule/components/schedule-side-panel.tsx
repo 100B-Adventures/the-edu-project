@@ -121,7 +121,10 @@ export const ScheduleSidePanel = ({
               className={SELECT_CLASS}
             >
               {dayOptions.map((option) => (
-                <option key={option.key} value={option.key}>
+                <option
+                  key={option.key}
+                  value={option.key}
+                >
                   {option.label}
                 </option>
               ))}
@@ -133,7 +136,10 @@ export const ScheduleSidePanel = ({
               className={SELECT_CLASS}
             >
               {HOUR_CHOICES.map((value) => (
-                <option key={value} value={value}>
+                <option
+                  key={value}
+                  value={value}
+                >
                   {pad(value)}:00 ~ {pad(value + 1)}:00
                 </option>
               ))}
@@ -170,7 +176,7 @@ export const ScheduleSidePanel = ({
               <span>{row.label}</span>
               <span className="bg-gray-3 relative block h-2.5 overflow-hidden rounded-full">
                 <i
-                  className="absolute inset-y-0 left-0 rounded-full bg-orange-9"
+                  className="bg-orange-9 absolute inset-y-0 left-0 rounded-full"
                   style={{ width: `${(row.actual / scale) * 100}%` }}
                 />
                 <u

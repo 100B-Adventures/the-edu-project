@@ -14,7 +14,10 @@ const mutate = vi.fn();
 const mutateAsync = vi.fn().mockResolvedValue({});
 const createTodoAsync = vi.fn().mockResolvedValue({ id: 77 });
 const updateBlockAsync = vi.fn().mockResolvedValue({});
-const mocks = vi.hoisted(() => ({ blocks: [] as unknown[] }));
+const mocks = vi.hoisted(() => ({
+  blocks: [] as unknown[],
+  tasks: [] as unknown[],
+}));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/features/schedule/hooks/use-schedule', () => ({
@@ -27,6 +30,9 @@ vi.mock('@/features/schedule/hooks/use-schedule', () => ({
     create: { mutate: vi.fn(), isPending: false, isError: false },
     update: { mutateAsync: updateBlockAsync, isPending: false },
   }),
+}));
+vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
+  useTodayTasksQuery: () => ({ data: { items: mocks.tasks } }),
 }));
 vi.mock('@/features/dashboard/hooks', () => ({
   useStudentTodosQuery: () => ({
@@ -63,6 +69,7 @@ describe('내 학습 이번 주(시안 3.1.9 today.html#range=week, AC-84b)', ()
       block(1, { track: 'TEACHER', todoId: 9, title: '유형 연습 10문제' }),
       block(2, { actualMinutes: 60, title: '개념노트 1쪽' }),
     ];
+    mocks.tasks = [];
     mutate.mockClear();
     push.mockClear();
   });
@@ -110,5 +117,31 @@ describe('내 학습 이번 주(시안 3.1.9 today.html#range=week, AC-84b)', ()
     expect(
       within(screen.getByTestId('week-list-view')).getByText('시간표에 넣기')
     ).toBeVisible();
+  });
+  it('T-WEEK-5 오늘 탭에 있는 할 일(58일 자동·선생님)이 이번 주 목록에도 보인다(N-10)', () => {
+    mocks.blocks = [];
+    mocks.tasks = [
+      {
+        id: 't1',
+        kind: 'PRACTICE_SET',
+        title: '수와 식 5문제',
+        status: 'TODO',
+        link: { type: 'CHALLENGE', params: {} },
+      },
+      {
+        id: 't2',
+        kind: 'TODO',
+        title: '선생님 숙제',
+        status: 'TODO',
+        from: { name: '조' },
+        link: { type: 'TODO_DONE', params: { todoId: 9 } },
+      },
+    ];
+    render(<WeekList />);
+    expect(screen.getAllByTestId('week-item')).toHaveLength(2);
+    expect(screen.getAllByText('58일 자동').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('선생님').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('week-empty')).toBeNull();
+    expect(screen.getByText('2개 중 0개 완료')).toBeVisible();
   });
 });

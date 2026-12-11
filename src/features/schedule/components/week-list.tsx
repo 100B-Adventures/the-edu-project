@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
+import { useTodayTasksQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import {
   useCreateTodo,
   useStudentTodosQuery,
@@ -33,7 +34,19 @@ const SOURCE_LABEL = {
   TEACHER: '선생님',
   SELF: '내가 넣음',
   ACADEMY: '학원·인강',
+  PROGRAM: '58일 자동',
 } as const;
+
+/** 일정 블록에 없지만 오늘 탭에는 있는 할 일(58일 자동·선생님·내가 넣음). 이번 주 목록이 오늘 탭과 같은 자료를 보이게 한다(N-10, AC-84b). */
+type ExtraRow = {
+  key: string;
+  title: string;
+  badge: keyof typeof SOURCE_LABEL;
+  /** 날짜를 아는 줄(오늘 할 일)이면 그 날짜, 이번 주 할 일처럼 요일이 없으면 null. */
+  date: string | null;
+  done: boolean;
+  todoId: number | null;
+};
 
 const toKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -71,6 +84,7 @@ export const WeekList = () => {
   const query = useScheduleQuery(from, to);
   const mutations = useScheduleMutations();
   const todosQuery = useStudentTodosQuery();
+  const tasksQuery = useTodayTasksQuery();
   const updateTodo = useUpdateTodo();
   const createTodo = useCreateTodo();
   const [checking, setChecking] = useState(false);
@@ -88,7 +102,46 @@ export const WeekList = () => {
   const isDone = (block: ScheduleBlock) =>
     (block.todoId !== null && todoStatus.get(block.todoId) === 'DONE') ||
     (block.plannedMinutes > 0 && block.actualMinutes >= block.plannedMinutes);
-  const doneCount = blocks.filter(isDone).length;
+  const extraRows = useMemo<ExtraRow[]>(() => {
+    const blockTodoIds = new Set(
+      blocks.map((block) => block.todoId).filter((id) => id !== null)
+    );
+    const rows: ExtraRow[] = [];
+    const shown = new Set<number>();
+    for (const item of tasksQuery.data?.items ?? []) {
+      const raw = item.link.params?.todoId;
+      const todoId = typeof raw === 'number' ? raw : null;
+      if (todoId !== null && blockTodoIds.has(todoId)) continue;
+      if (todoId !== null) shown.add(todoId);
+      rows.push({
+        key: `task-${item.id}`,
+        title: item.title,
+        badge: item.from
+          ? 'TEACHER'
+          : item.kind === 'TODO'
+            ? 'SELF'
+            : 'PROGRAM',
+        date: todayKey,
+        done: item.status === 'DONE',
+        todoId,
+      });
+    }
+    for (const todo of todosQuery.data?.items ?? []) {
+      if (blockTodoIds.has(todo.id) || shown.has(todo.id)) continue;
+      rows.push({
+        key: `todo-${todo.id}`,
+        title: todo.title,
+        badge: todo.assignerRole === 'TEACHER' ? 'TEACHER' : 'SELF',
+        date: null,
+        done: todo.status === 'DONE',
+        todoId: todo.id,
+      });
+    }
+    return rows;
+  }, [blocks, tasksQuery.data, todosQuery.data, todayKey]);
+  const doneCount =
+    blocks.filter(isDone).length + extraRows.filter((row) => row.done).length;
+  const totalCount = blocks.length + extraRows.length;
   const weekdayOf = (key: string) => days.find((day) => day.key === key);
 
   const create = (input: BlockInput, onSaved: () => void) =>
@@ -140,7 +193,7 @@ export const WeekList = () => {
           이번 주 시간표
         </h2>
         <small className="font-body2-heading text-gray-9">
-          {blocks.length}개 중 {doneCount}개 완료
+          {totalCount}개 중 {doneCount}개 완료
         </small>
       </div>
       {query.isError && (
@@ -149,7 +202,7 @@ export const WeekList = () => {
           error={{ onRetry: () => query.refetch() }}
         />
       )}
-      {!query.isPending && !query.isError && blocks.length === 0 && (
+      {!query.isPending && !query.isError && totalCount === 0 && (
         <p
           className="border-line-line1 rounded-card font-body2-heading text-gray-11 border border-dashed p-8 text-center"
           data-testid="week-empty"
@@ -213,6 +266,58 @@ export const WeekList = () => {
             </li>
           );
         })}
+        {extraRows.map((row) => (
+          <li
+            key={row.key}
+            data-testid="week-item"
+            className={cn(
+              'border-line-line1 rounded-card min-h-touch-min gap-content-gap p-card-pad flex items-center border bg-white',
+              row.done && 'bg-gray-1'
+            )}
+          >
+            <Button
+              variant="unstyled"
+              size="none"
+              aria-label={`${row.title} ${row.done ? '완료' : '완료로 표시'}`}
+              aria-pressed={row.done}
+              disabled={row.done || row.todoId === null || updateTodo.isPending}
+              onClick={() =>
+                updateTodo.mutate({
+                  id: row.todoId as number,
+                  input: { status: 'DONE' },
+                })
+              }
+              className="min-h-touch-min min-w-touch-min flex shrink-0 items-center justify-center"
+            >
+              <span
+                className={cn(
+                  'border-orange-9 flex size-6 items-center justify-center rounded-md border-2',
+                  row.done && 'bg-orange-9 text-white'
+                )}
+              >
+                {row.done ? '✓' : ''}
+              </span>
+            </Button>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <strong
+                className={cn(
+                  'font-body1-heading text-text-main truncate',
+                  row.done && 'text-gray-8 line-through'
+                )}
+              >
+                {row.title}
+              </strong>
+              <small className="font-caption-normal text-gray-9">
+                {row.date
+                  ? `${weekdayOf(row.date)?.weekday ?? ''}요일`
+                  : '이번 주'}
+              </small>
+            </span>
+            <span className="bg-gray-1 text-gray-10 rounded-pill font-caption-heading shrink-0 px-3 py-1">
+              {SOURCE_LABEL[row.badge]}
+            </span>
+          </li>
+        ))}
       </ul>
       <Button
         variant="outlined"
@@ -294,11 +399,23 @@ export const WeekList = () => {
                   </span>
                 );
               })}
-              {dayBlocks.length === 0 && (
-                <span className="font-caption-normal text-gray-8 text-center">
-                  쉼
-                </span>
-              )}
+              {extraRows
+                .filter((row) => row.date === day.key)
+                .map((row) => (
+                  <span
+                    key={row.key}
+                    className="bg-gray-1 text-gray-10 rounded-button font-caption-heading px-2 py-1 text-center"
+                  >
+                    {SOURCE_LABEL[row.badge]}
+                    {row.done && <span aria-hidden> ✓</span>}
+                  </span>
+                ))}
+              {dayBlocks.length === 0 &&
+                !extraRows.some((row) => row.date === day.key) && (
+                  <span className="font-caption-normal text-gray-8 text-center">
+                    쉼
+                  </span>
+                )}
             </div>
           );
         })}

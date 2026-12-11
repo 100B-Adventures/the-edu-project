@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import type {
   YearEvent,
   YearEventInput,
@@ -13,7 +14,6 @@ import {
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import { cn } from '@/shared/lib';
 import { useQuery } from '@tanstack/react-query';
 
@@ -150,7 +150,7 @@ export const YearSchedule = () => {
           className="border-line-line1 rounded-card p-card-pad overflow-x-auto border bg-white"
           data-testid="year-strip"
         >
-          <ol className="gap-inline-gap grid max-shell:min-w-210 grid-cols-12">
+          <ol className="gap-inline-gap max-shell:min-w-210 grid grid-cols-12">
             {months.map((month) => {
               const events = allEvents.filter(
                 (event) => Number(event.startsOn.slice(5, 7)) === month
@@ -195,7 +195,8 @@ export const YearSchedule = () => {
                             event.kind === 'EXAM'
                               ? 'border-gray-12 text-gray-12 border-2 bg-white'
                               : 'bg-gray-12 text-white',
-                            selectedId === event.id && 'outline-orange-9 outline-2'
+                            selectedId === event.id &&
+                              'outline-orange-9 outline-2'
                           )}
                         >
                           <span className="block">{event.title}</span>
