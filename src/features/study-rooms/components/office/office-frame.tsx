@@ -53,6 +53,9 @@ type OfficeFrameProps = {
   children: ReactNode;
 };
 
+const RISK_CHIP =
+  'rounded-pill bg-orange-1 font-caption-heading text-orange-11 min-h-touch-min px-button-chip-x inline-flex items-center';
+
 const TABS = [
   { id: 'note', label: '강의', path: 'note', Icon: PlayCircle },
   { id: 'homework', label: '과제', path: 'homework', Icon: CalendarCheck },
@@ -241,21 +244,55 @@ export const OfficeFrame = ({
         role === 'teacher' &&
         !!summary &&
         segment !== 'lesson' && (
-          // 시안 3.1.9 t-room `.risk` 칩. 서버에 값이 있는 "답 기다리는 질문"만 쓰고 밀림·미제출 인원은 값이 없어 만들지 않는다.
+          // 시안 3.1.9 t-room `.risk` 칩(AC-89c). 서버가 준 값만 그린다: 오늘 제출·2일 이상 밀림·답 기다리는 질문·오늘 미제출. 값이 없으면 그 칸은 안 그린다.
           <ul
             className="gap-content-gap flex flex-wrap"
             data-testid="office-risk-chips"
           >
+            {summary.submittedTodayCount != null && (
+              <li>
+                <Link
+                  href={`/study-rooms/${studyRoomId}/homework`}
+                  data-testid="office-stat-submitted"
+                  className={RISK_CHIP}
+                >
+                  오늘 제출 {summary.submittedTodayCount}명
+                </Link>
+              </li>
+            )}
+            {summary.behindTwoDaysCount != null && (
+              <li>
+                <Link
+                  href={`/study-rooms/${studyRoomId}/member`}
+                  data-testid="office-stat-behind"
+                  className={RISK_CHIP}
+                >
+                  2일 이상 밀림 {summary.behindTwoDaysCount}명
+                </Link>
+              </li>
+            )}
             <li>
               <Link
                 href={`/study-rooms/${studyRoomId}/qna`}
-                className="rounded-pill bg-orange-1 font-caption-heading text-orange-11 min-h-touch-min px-button-chip-x inline-flex items-center"
+                data-testid="office-stat-qna"
+                className={RISK_CHIP}
               >
                 {pendingQuestions > 0
                   ? `답 기다리는 질문 ${pendingQuestions}`
                   : '답 기다리는 질문 없음'}
               </Link>
             </li>
+            {summary.unsubmittedTodayCount != null && (
+              <li>
+                <Link
+                  href={`/study-rooms/${studyRoomId}/homework`}
+                  data-testid="office-stat-unsubmitted"
+                  className={RISK_CHIP}
+                >
+                  오늘 미제출 {summary.unsubmittedTodayCount}명
+                </Link>
+              </li>
+            )}
           </ul>
         )}
       {!forbidden && (

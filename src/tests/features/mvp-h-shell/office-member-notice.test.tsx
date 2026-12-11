@@ -452,4 +452,41 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     renderFrame('student', 'homework');
     expect(screen.queryByTestId('teacher-create-actions')).toBeNull();
   });
+
+  it('AC-89c 선생님 첫 화면에 오늘 제출·2일 이상 밀림·답 기다리는 질문·오늘 미제출이 있고, 값이 없는 칸은 안 그린다', () => {
+    mocks.summary.data = {
+      roomName: '공통수학1 · 58일 3기',
+      teacherName: '김지훈',
+      memberCounts: { teacher: 1, student: 38 },
+      noteCount: 12,
+      pendingQuestionCount: 3,
+      submittedTodayCount: 22,
+      behindTwoDaysCount: 4,
+      unsubmittedTodayCount: 16,
+    };
+    renderFrame('teacher', 'note');
+    expect(screen.getByTestId('office-stat-submitted')).toHaveTextContent(
+      '오늘 제출 22명'
+    );
+    expect(screen.getByTestId('office-stat-behind')).toHaveTextContent(
+      '2일 이상 밀림 4명'
+    );
+    expect(screen.getByTestId('office-stat-qna')).toHaveTextContent(
+      '답 기다리는 질문 3'
+    );
+    expect(screen.getByTestId('office-stat-unsubmitted')).toHaveTextContent(
+      '오늘 미제출 16명'
+    );
+    cleanup();
+    mocks.summary.data = {
+      roomName: '공통수학1',
+      teacherName: '김지훈',
+      memberCounts: { teacher: 1, student: 0 },
+      noteCount: 0,
+    };
+    renderFrame('teacher', 'note');
+    expect(screen.queryByTestId('office-stat-submitted')).toBeNull();
+    expect(screen.queryByTestId('office-stat-behind')).toBeNull();
+    expect(screen.queryByTestId('office-stat-unsubmitted')).toBeNull();
+  });
 });

@@ -74,6 +74,10 @@ const officeSummary = z.object({
   recordedLectureCount: z.number().nullish(),
   /** B-4. 질문 탭 미응답 개수. */
   pendingQuestionCount: z.number().nullish(),
+  /** AC-89c. 선생님에게만. 값이 없으면 칸을 그리지 않는다. */
+  submittedTodayCount: z.number().nullish(),
+  behindTwoDaysCount: z.number().nullish(),
+  unsubmittedTodayCount: z.number().nullish(),
 });
 
 const lecture = z.object({
