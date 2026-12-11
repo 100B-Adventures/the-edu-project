@@ -40,8 +40,10 @@ describe('이번 주 베스트 권한 없음(시안 E-TBS-2)', () => {
 
   const pick = async () => {
     renderWithProviders(<BestNotesPage />);
-    const preview = await screen.findByTestId('best-preview');
-    fireEvent.change(within(preview).getByLabelText(/선정 이유/), {
+    // 미리보기 칸은 후보 조회가 끝나기 전에도 빈 상태로 먼저 그려진다. 첫 후보가 골라져 선정 이유 칸이 생길 때까지 기다린다.
+    const reasonInput = await screen.findByLabelText(/선정 이유/);
+    const preview = screen.getByTestId('best-preview');
+    fireEvent.change(reasonInput, {
       target: { value: '고친 흔적이 분명해요' },
     });
     fireEvent.click(
