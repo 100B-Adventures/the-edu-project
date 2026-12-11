@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
+  useCreateTodo,
   useStudentTodosQuery,
   useUpdateTodo,
 } from '@/features/dashboard/hooks';
@@ -71,6 +72,8 @@ export const WeekList = () => {
   const mutations = useScheduleMutations();
   const todosQuery = useStudentTodosQuery();
   const updateTodo = useUpdateTodo();
+  const createTodo = useCreateTodo();
+  const [checking, setChecking] = useState(false);
   const blocks = useMemo(
     () =>
       [...(query.data?.blocks ?? [])].sort(
@@ -90,6 +93,38 @@ export const WeekList = () => {
 
   const create = (input: BlockInput, onSaved: () => void) =>
     mutations.create.mutate(input, { onSuccess: onSaved });
+  /**
+   * 체크하면 완료(PRD AC-84b '+ 내가 할 일 넣기로 넣고 체크하면 완료된다'). 학생이 직접 넣은 줄은 할 일이 아직 없으므로
+   * 할 일을 만들어 그 줄에 이어 붙인 뒤 완료로 바꾼다(A067). 앱이 만든 줄(선생님·58일)은 원래 할 일로 완료한다.
+   */
+  const complete = async (block: ScheduleBlock) => {
+    setChecking(true);
+    try {
+      let todoId = block.todoId;
+      if (todoId === null) {
+        const todo = await createTodo.mutateAsync({ title: block.title });
+        todoId = todo.id;
+        await mutations.update.mutateAsync({
+          id: block.id,
+          input: {
+            date: block.date,
+            startMin: block.startMin,
+            endMin: block.endMin,
+            track: block.track,
+            kind: block.kind,
+            title: block.title,
+            todoId,
+            treeNodeId: block.treeNodeId,
+          },
+        });
+      }
+      await updateTodo.mutateAsync({ id: todoId, input: { status: 'DONE' } });
+    } catch {
+      // 실패하면 체크가 그대로 비어 있다. 다시 누르면 이어서 시도한다.
+    } finally {
+      setChecking(false);
+    }
+  };
   const go = (block: ScheduleBlock) => {
     const href = blockDestination(block);
     if (href) router.push(href);
@@ -127,7 +162,8 @@ export const WeekList = () => {
         {blocks.map((block) => {
           const done = isDone(block);
           const day = weekdayOf(block.date);
-          const canCheck = block.todoId !== null && !done;
+          const canCheck =
+            (block.todoId !== null || block.track === 'SELF') && !done;
           return (
             <li
               key={block.id}
@@ -142,13 +178,8 @@ export const WeekList = () => {
                 size="none"
                 aria-label={`${block.title} ${done ? '완료' : '완료로 표시'}`}
                 aria-pressed={done}
-                disabled={!canCheck || updateTodo.isPending}
-                onClick={() =>
-                  updateTodo.mutate({
-                    id: block.todoId as number,
-                    input: { status: 'DONE' },
-                  })
-                }
+                disabled={!canCheck || checking || updateTodo.isPending}
+                onClick={() => void complete(block)}
                 className={cn(
                   'min-h-touch-min min-w-touch-min flex shrink-0 items-center justify-center'
                 )}

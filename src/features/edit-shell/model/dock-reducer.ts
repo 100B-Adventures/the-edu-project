@@ -28,7 +28,14 @@ export type DockAction =
       y?: number;
     }
   | { type: 'COLLAPSE'; panelId: string }
-  | { type: 'ENLARGE'; panelId: string; width: number; height: number }
+  | {
+      type: 'ENLARGE';
+      panelId: string;
+      width: number;
+      height: number;
+      /** 화면 크기. 주면 키운 창이 화면 밖으로 나가지 않게 위치를 안으로 옮긴다(A104). */
+      viewport?: { width: number; height: number };
+    }
   | { type: 'DOCK'; panelId: string }
   | { type: 'FULLSCREEN'; panelId: string }
   | { type: 'RESTORE' };
@@ -128,19 +135,25 @@ export const dockReducer = (
         };
       }
       enlarged[action.panelId] = floating ?? null;
+      if (!floating) return { ...state, enlarged };
+      const width = clamp(action.width, 280, 960);
+      const height = clamp(action.height, 240, 900);
+      const edge = 8;
+      const view = action.viewport;
+      // 창 왼쪽·위 위치를 그대로 두고 키우면 오른쪽·아래가 화면 밖으로 나가 접기·닫기를 못 누른다. 화면 안으로 옮긴다.
+      const x = view
+        ? Math.max(edge, Math.min(floating.x, view.width - width - edge))
+        : floating.x;
+      const y = view
+        ? Math.max(edge, Math.min(floating.y, view.height - height - edge))
+        : floating.y;
       return {
         ...state,
         enlarged,
-        floating: floating
-          ? {
-              ...state.floating,
-              [action.panelId]: {
-                ...floating,
-                width: clamp(action.width, 280, 960),
-                height: clamp(action.height, 240, 900),
-              },
-            }
-          : state.floating,
+        floating: {
+          ...state.floating,
+          [action.panelId]: { ...floating, x, y, width, height },
+        },
       };
     }
     case 'DOCK': {

@@ -7,6 +7,7 @@ import { api } from '@/shared/api';
 import { exportStrokesToBlob } from '@/shared/components/drawing';
 import type { Stroke } from '@/shared/components/drawing';
 import { normalizeStrokes } from '@/shared/components/drawing/lib/normalize-strokes';
+import { timeoutSignal, withTimeout } from '@/shared/lib/with-timeout';
 
 /** 획 JSON 스키마 버전. 바꾸면 서버 저장분과 호환이 깨지므로 새 번호를 만든다. */
 export const STROKES_SCHEMA_VERSION = 1;
@@ -70,6 +71,7 @@ const putObject = async (item: PresignItem, body: Blob) => {
     method: 'PUT',
     headers: item.headers,
     body,
+    signal: timeoutSignal(45_000),
   });
   if (!response.ok) {
     throw new Error('손필기 업로드에 실패했어요.');
@@ -123,7 +125,7 @@ const uploadPngOnly = async (
  * 획 객체만 실패하면 PNG 만 올리고 strokesDeferred 로 표시한다(계약 §0.4).
  * 빈 획이어도 PNG(흰 바탕)는 올린다. 서버가 strokeCount=0 으로 빈 제출을 판정한다.
  */
-const uploadHandwriting = async ({
+const uploadHandwritingInner = async ({
   strokes,
   pngOnly = false,
   paperPhoto = null,
@@ -299,6 +301,16 @@ const getConsent = async (
     !data?.currentVersion || data.version === data.currentVersion;
   return { granted: data?.granted === true && versionMatches };
 };
+
+/** 올리기 전체 상한(그림 만들기·해시·주소 받기·올리기). 넘으면 실패로 알려 제출 화면이 끝없이 돌지 않게 한다. */
+const uploadHandwriting = (
+  input: UploadHandwritingInput
+): Promise<HandwritingRef> =>
+  withTimeout(
+    uploadHandwritingInner(input),
+    60_000,
+    '손글씨를 올리는 데 너무 오래 걸려요. 다시 눌러 주세요.'
+  );
 
 export const handwritingRepository = {
   getConsent,

@@ -1,6 +1,7 @@
 import { api } from '@/shared/api';
 import type { PresignBatchResponse } from '@/shared/components/editor';
 import { perfMark } from '@/shared/lib/perf-mark';
+import { timeoutSignal, withTimeout } from '@/shared/lib/with-timeout';
 import { useMutation } from '@tanstack/react-query';
 
 import type { Stroke } from '../types';
@@ -13,6 +14,9 @@ import { exportStrokesToBlob } from '../utils/export-image';
  *  presign 흐름은 editor의 useFileUpload와 동일(공통 미디어 파이프라인).
  * ────────────────────────────────────────────────────*/
 
+/** 그림 만들기·업로드 주소·올리기 전체 상한. 넘으면 실패로 알리고 쓴 필기는 그대로 두어 다시 누르게 한다. */
+const UPLOAD_TIMEOUT_MS = 60_000;
+const PUT_TIMEOUT_MS = 45_000;
 const FILE_NAME = 'solution-drawing.png';
 const CONTENT_TYPE = 'image/png';
 
@@ -61,6 +65,7 @@ const uploadDrawing = async (
     method: 'PUT',
     headers: mediaAsset.headers,
     body: blob,
+    signal: timeoutSignal(PUT_TIMEOUT_MS),
   });
 
   if (!uploadResponse.ok) {
@@ -75,7 +80,12 @@ export const useDrawingUpload = (
   targetType: DrawingTargetType = 'PENDING_ATTACHMENT'
 ) => {
   const mutation = useMutation({
-    mutationFn: (strokes: Stroke[]) => uploadDrawing(strokes, targetType),
+    mutationFn: (strokes: Stroke[]) =>
+      withTimeout(
+        uploadDrawing(strokes, targetType),
+        UPLOAD_TIMEOUT_MS,
+        '그림을 올리는 데 너무 오래 걸려요. 쓴 필기는 그대로예요. 다시 눌러 주세요.'
+      ),
   });
 
   return {

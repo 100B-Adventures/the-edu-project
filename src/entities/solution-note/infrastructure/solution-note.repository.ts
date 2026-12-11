@@ -17,6 +17,8 @@ const create = async (
   const body = payload.createRequest.parse(input);
   const response = await api.private.post(BASE, body, {
     headers: { 'Idempotency-Key': idempotencyKey },
+    // 같은 키로 다시 보내도 같은 노트가 돌아온다. 응답이 끝없이 안 오면 45초 뒤 실패로 알려 제출 화면이 멈추지 않게 한다.
+    timeout: 45_000,
   });
   return unwrapEnvelope(response, dto.createResponse);
 };

@@ -265,12 +265,20 @@ const TutorialGuideInner = () => {
   const editSlot = useEditSlot();
   const [folded, setFolded] = useState<boolean | null>(null);
   const [begun, setBegun] = useState(false);
+  // 좁은 화면(휴대폰·작은 태블릿)에서는 접힌 채 시작한다. 펼친 서랍이 화면 아래 절반을 덮어 버튼을 못 누르던 것(T-390).
+  const [narrow, setNarrow] = useState(false);
   const query = useTutorialView();
   const view = query.data;
   const current =
     view && view.status === 'OPEN' ? currentTutorialStep(view.steps) : null;
 
   useEffect(() => setBegun(readBegun()), []);
+  useEffect(() => {
+    const update = () => setNarrow(window.innerWidth < 1024);
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
 
   // 화면이 바뀔 때마다 서버에 지금 단계를 마칠 수 있는지 다시 묻는다(조회). 마칠 수 있다고 할 때만 완료 요청을 보낸다(422 없음).
   useEffect(() => {
@@ -302,6 +310,8 @@ const TutorialGuideInner = () => {
       const wide = window.innerWidth >= 1024;
       const base = bars > 0 ? bars + 12 : wide ? 20 : 12;
       dock.style.setProperty('--tut-bottom', `${base}px`);
+      // 서랍 높이만큼 쪽 아래를 비워, 어느 화면에서든 끝까지 스크롤하면 버튼이 서랍 위로 올라오게 한다(T-390).
+      document.body.style.paddingBottom = `${Math.ceil(dock.getBoundingClientRect().height + base)}px`;
     };
     place();
     const timer = window.setInterval(place, 400);
@@ -309,6 +319,7 @@ const TutorialGuideInner = () => {
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('resize', place);
+      document.body.style.paddingBottom = '';
     };
   }, [visible, pathname]);
 
@@ -341,7 +352,7 @@ const TutorialGuideInner = () => {
 
   const fresh = view.steps.length === 0 && !begun && pathname === HOME;
   // 접힘: 시작 안내는 펼침, 그 밖에는 사용자가 정한 대로(기본 펼침).
-  const isFolded = fresh ? false : (folded ?? false);
+  const isFolded = fresh ? false : (folded ?? narrow);
   const target = hrefFor(current, view.fixTarget);
 
   return (
@@ -353,7 +364,7 @@ const TutorialGuideInner = () => {
       data-step={current.step}
       data-folded={isFolded}
       data-fresh={fresh}
-      className="border-line-line1 rounded-card shadow-card gap-inline-gap max-shell:right-3 max-shell:left-3 shell:right-5 shell:w-75 fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex flex-col border bg-white p-3"
+      className="border-line-line1 rounded-card shadow-card gap-inline-gap max-shell:right-3 max-shell:left-3 shell:right-5 shell:w-75 fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex max-h-[45vh] flex-col overflow-y-auto border bg-white p-3"
     >
       <p className="font-caption-heading text-odok-acc-deep flex items-center gap-2">
         <span>첫날 할 일</span>

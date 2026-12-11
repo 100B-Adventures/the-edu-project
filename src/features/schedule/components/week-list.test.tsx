@@ -1,10 +1,19 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WeekList } from './week-list';
 
 const push = vi.fn();
 const mutate = vi.fn();
+const mutateAsync = vi.fn().mockResolvedValue({});
+const createTodoAsync = vi.fn().mockResolvedValue({ id: 77 });
+const updateBlockAsync = vi.fn().mockResolvedValue({});
 const mocks = vi.hoisted(() => ({ blocks: [] as unknown[] }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
@@ -16,13 +25,15 @@ vi.mock('@/features/schedule/hooks/use-schedule', () => ({
   }),
   useScheduleMutations: () => ({
     create: { mutate: vi.fn(), isPending: false, isError: false },
+    update: { mutateAsync: updateBlockAsync, isPending: false },
   }),
 }));
 vi.mock('@/features/dashboard/hooks', () => ({
   useStudentTodosQuery: () => ({
     data: { items: [{ id: 9, status: 'TODO' }] },
   }),
-  useUpdateTodo: () => ({ mutate, isPending: false }),
+  useUpdateTodo: () => ({ mutate, mutateAsync, isPending: false }),
+  useCreateTodo: () => ({ mutateAsync: createTodoAsync, isPending: false }),
 }));
 
 const today = new Date();
@@ -63,15 +74,34 @@ describe('내 학습 이번 주(시안 3.1.9 today.html#range=week, AC-84b)', ()
     expect(screen.getAllByTestId('week-day')).toHaveLength(7);
     expect(screen.getByText('2개 중 1개 완료')).toBeVisible();
   });
-  it('T-WEEK-2 체크를 누르면 연결된 할 일을 완료로 바꾼다(저장 호출)', () => {
+  it('T-WEEK-2 체크를 누르면 연결된 할 일을 완료로 바꾼다(저장 호출)', async () => {
     render(<WeekList />);
     fireEvent.click(
       screen.getByRole('button', { name: '유형 연습 10문제 완료로 표시' })
     );
-    expect(mutate).toHaveBeenCalledWith({
-      id: 9,
-      input: { status: 'DONE' },
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({
+        id: 9,
+        input: { status: 'DONE' },
+      })
+    );
+  });
+  it('T-WEEK-4 직접 넣은 줄(할 일 없음)도 체크할 수 있다: 할 일을 만들어 이어 붙이고 완료로 바꾼다(A067)', async () => {
+    mocks.blocks = [block(3, { title: '내가 넣은 복습' })];
+    render(<WeekList />);
+    const check = screen.getByRole('button', {
+      name: '내가 넣은 복습 완료로 표시',
     });
+    expect(check).toBeEnabled();
+    fireEvent.click(check);
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({
+        id: 77,
+        input: { status: 'DONE' },
+      })
+    );
+    expect(createTodoAsync).toHaveBeenCalledWith({ title: '내가 넣은 복습' });
+    expect(updateBlockAsync.mock.calls[0]?.[0].input.todoId).toBe(77);
   });
   it('T-WEEK-3 "+ 내가 할 일 넣기" 를 누르면 시간표에 넣는 등록 칸이 펴진다', () => {
     render(<WeekList />);

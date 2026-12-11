@@ -1,8 +1,8 @@
 'use client';
 
 import {
-  type ReactNode,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   type PointerEvent as ReactPointerEvent,
   useEffect,
   useReducer,
@@ -259,6 +259,7 @@ export const EditShell = ({
   const bigSize = () => ({
     width: Math.min(760, window.innerWidth * 0.7),
     height: Math.min(window.innerHeight * 0.8, 760),
+    viewport: { width: window.innerWidth, height: window.innerHeight },
   });
   const isPanelOpen = (panelId: string) =>
     dock.docked.includes(panelId) || Boolean(dock.floating[panelId]);
@@ -321,7 +322,7 @@ export const EditShell = ({
           className={cn(
             'gap-content-gap',
             full &&
-              'border-line-line1 shadow-odok-2 fixed top-3 left-2 right-2 z-(--z-layer-dialog) max-w-[calc(100%-1rem)] rounded-2xl border bg-white/95 px-3 py-1.5 backdrop-blur-sm shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2',
+              'border-line-line1 shadow-odok-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2 fixed top-3 right-2 left-2 z-(--z-layer-dialog) max-w-[calc(100%-1rem)] rounded-2xl border bg-white/95 px-3 py-1.5 backdrop-blur-sm',
             solveScreen
               ? cn(
                   full
@@ -394,7 +395,7 @@ export const EditShell = ({
         <div
           className={cn(
             'gap-content-gap relative flex min-w-0 items-start',
-            full && 'min-h-dvh px-2 pt-31 pb-38 shell:pt-21 shell:pb-28'
+            full && 'shell:pt-21 shell:pb-28 min-h-dvh px-2 pt-31 pb-38'
           )}
           onClick={goFull}
         >
@@ -421,7 +422,7 @@ export const EditShell = ({
                 // 좁은 폭: 오른쪽 참고 줄(떠 있음)이 필기 종이를 가리지 않게 줄 폭만큼 비켜 둔다.
                 // 전체 화면: 칸이 위·아래 여백만 빼고 화면 높이를 다 쓴다(시안 `body.full .body{height:100vh}`).
                 full &&
-                  '[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-17.25rem)] shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-12.25rem)]',
+                  'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-12.25rem)] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-17.25rem)]',
                 rail?.screen === 'write' &&
                   'max-shell:group-data-[rail=open]/shell:pr-17 max-shell:group-data-[rail=fold]/shell:pr-10',
                 fullEnabled && !full && '[&_canvas]:pointer-events-none',
@@ -429,7 +430,9 @@ export const EditShell = ({
               )}
               data-testid="edit-shell-body"
             >
-              {typeof children === 'function' ? children(view, { full }) : children}
+              {typeof children === 'function'
+                ? children(view, { full })
+                : children}
             </div>
             {dock.docked.some((panelId) => panelById.has(panelId)) && (
               <aside
@@ -577,7 +580,7 @@ export const EditShell = ({
             full &&
               'max-shell:[&_[data-testid=note-write-tools]]:flex-nowrap max-shell:[&_[data-testid=note-write-save]]:w-auto! max-shell:[&_[data-testid=note-write-pin-toggle]]:hidden max-shell:[&_[data-note-upload-label]]:sr-only',
             full &&
-              'shadow-odok-2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2'
+              'shadow-odok-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95'
           )}
           aria-label="편집 도구"
           data-testid="edit-bottom-bar"

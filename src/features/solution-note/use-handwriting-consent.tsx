@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import { handwritingRepository } from '@/entities/handwriting';
 import { showBottomToast } from '@/shared/components/ui';
+import { withTimeout } from '@/shared/lib/with-timeout';
 
 import { HandwritingConsentDialog } from './components/handwriting-consent-dialog';
 
@@ -37,8 +38,11 @@ export const useHandwritingConsent = () => {
     async (force = false): Promise<boolean> => {
       if (!force) {
         try {
-          const status = await handwritingRepository.getConsent(
-            HANDWRITING_CONSENT_TYPE
+          // 조회가 끝나지 않으면(서버 지연) 제출이 요청도 없이 멈춘다. 8초 뒤에는 모른다고 보고 직접 묻는다.
+          const status = await withTimeout(
+            handwritingRepository.getConsent(HANDWRITING_CONSENT_TYPE),
+            8_000,
+            '동의 조회 시간 초과'
           );
           if (status.granted) return true;
         } catch {
