@@ -322,6 +322,12 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     await waitFor(() => expect(mocks.settle).toHaveBeenCalledTimes(1));
   });
 
+  it('A102 저장 막대는 편집 도구 막대(z-dialog)와 같은 층 이상이라 저장 버튼 한가운데를 가리지 않는다', async () => {
+    await openFixing();
+    const bar = screen.getByTestId('note-save-fix').closest('div.fixed');
+    expect(bar?.className).toContain('z-(--z-layer-dialog)');
+  });
+
   it('A102 저장이 끝나면 버튼이 "고친 풀이 저장함"으로 잠기고, 획 보관이 실패해도 다시 저장되지 않는다', async () => {
     mocks.upload.mockResolvedValue({
       ...PNG_ONLY_REF,

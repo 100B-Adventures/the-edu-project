@@ -599,7 +599,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         </div>
       </EditShell>
       {history.dialog}
-      <div className="border-line-line1 bottom-control-xl fixed right-0 left-0 z-(--z-layer-chrome) flex flex-col gap-3 border-t bg-white p-3 lg:bottom-0 lg:left-(--spacing-sidebar-width) lg:flex-row lg:items-center">
+      <div className="border-line-line1 bottom-control-xl fixed right-0 left-0 z-(--z-layer-dialog) flex flex-col gap-3 border-t bg-white p-3 lg:bottom-0 lg:left-(--spacing-sidebar-width) lg:flex-row lg:items-center">
         <div className="min-w-0 lg:flex-1">
           <StuckReasonChips
             selected={reasons}
