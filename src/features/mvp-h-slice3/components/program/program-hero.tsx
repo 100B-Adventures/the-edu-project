@@ -30,7 +30,15 @@ export const ProgramHero = ({
         .filter(Boolean)
         .join(' · ')
     : program && program.currentDay === 0
-      ? '선생님이 확인한 뒤 길이 열려요'
+      ? program.status === 'ACTIVE'
+        ? [
+            formatMonthDay(days[0]?.date) &&
+              `${formatMonthDay(days[0]?.date)}에 시작해요`,
+            '길은 미리 볼 수 있어요',
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : '선생님이 확인한 뒤 길이 열려요'
       : '진행표를 불러오고 있어요';
   return (
     <section
