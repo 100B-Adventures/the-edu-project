@@ -1,36 +1,35 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-
 import { createPortal } from 'react-dom';
 
 import Image from 'next/image';
 import Link from 'next/link';
 
 import type { UnitNoteDetail } from '@/entities/unit-note';
+import { useShellSub } from '@/features/app-shell/model/shell-sub';
 import { PinOverlay } from '@/features/note-pin/ui/pin-overlay';
 import { TeacherNotePages } from '@/features/note-pin/ui/teacher-note-pages';
+import { TutorialEditSlot } from '@/features/tutorial/components/tutorial-edit-slot';
 import {
   useNotePinMutations,
   useNotePins,
 } from '@/features/unit-note/hooks/use-note-collaboration';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { pinCounts, pinNumbers } from '@/features/unit-note/lib/pin-numbers';
-import { useShellSub } from '@/features/app-shell/model/shell-sub';
-import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import { TutorialEditSlot } from '@/features/tutorial/components/tutorial-edit-slot';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
+import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { cn } from '@/shared/lib/utils';
 import { Maximize2, Minimize2 } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
 import { useAiCommentCount } from './note-ai-comment';
-import { NotePhotoZoom } from './note-photo-zoom';
 import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
+import { NotePhotoZoom } from './note-photo-zoom';
 import { NoteUploadButton } from './note-upload-button';
 import {
   NoteActionBar,
@@ -105,31 +104,30 @@ export const PinPanel = ({
         <p className="font-body2-normal text-gray-9">아직 달린 핀이 없어요</p>
       ) : (
         <ul className="gap-inline-gap flex flex-col">
-          {(allShown
-            ? pins.data
-            : pins.data?.slice(0, PIN_PREVIEW_COUNT)
-          )?.map((pin) => (
-            <li
-              key={pin.id}
-              className="bg-orange-1 rounded-button p-content-gap font-body2-normal text-orange-11"
-            >
-              <PinAuthorBadge pin={pin} />
-              <span className="block">{pin.body}</span>
-              {pin.status === 'OPEN' && pin.authorKind === authorKind && (
-                <Button
-                  variant="ghost"
-                  onClick={() =>
-                    mutations.update.mutate({
-                      pinId: pin.id,
-                      status: 'RESOLVED',
-                    })
-                  }
-                >
-                  해결됨
-                </Button>
-              )}
-            </li>
-          ))}
+          {(allShown ? pins.data : pins.data?.slice(0, PIN_PREVIEW_COUNT))?.map(
+            (pin) => (
+              <li
+                key={pin.id}
+                className="bg-orange-1 rounded-button p-content-gap font-body2-normal text-orange-11"
+              >
+                <PinAuthorBadge pin={pin} />
+                <span className="block">{pin.body}</span>
+                {pin.status === 'OPEN' && pin.authorKind === authorKind && (
+                  <Button
+                    variant="ghost"
+                    onClick={() =>
+                      mutations.update.mutate({
+                        pinId: pin.id,
+                        status: 'RESOLVED',
+                      })
+                    }
+                  >
+                    해결됨
+                  </Button>
+                )}
+              </li>
+            )
+          )}
         </ul>
       )}
       {(pins.data?.length ?? 0) > PIN_PREVIEW_COUNT && (
@@ -290,7 +288,7 @@ const NotePageImage = ({
         <div
           data-testid="note-page-blank"
           className={cn(
-            'aspect-3/4 w-full rounded-odok-paper bg-gray-1 shadow-odok-paper',
+            'rounded-odok-paper bg-gray-1 shadow-odok-paper aspect-3/4 w-full',
             onZoom && tapZoom && 'cursor-zoom-in'
           )}
           {...(onZoom &&
@@ -302,33 +300,33 @@ const NotePageImage = ({
             })}
         />
       ) : (
-      <Image
-        key={attempt}
-        onError={() => setFailedAt(`${page.viewUrl}#${attempt}`)}
-        src={page.viewUrl}
-        alt={`${page.position}쪽`}
-        width={1200}
-        height={1600}
-        unoptimized
-        data-testid="note-page-image"
-        className={cn(
-          'h-auto w-full rounded-odok-paper bg-white shadow-odok-paper',
-          onZoom && tapZoom && 'cursor-zoom-in'
-        )}
-        {...(onZoom &&
-          tapZoom && {
-            role: 'button',
-            tabIndex: 0,
-            title: '눌러서 크게 보기',
-            onClick: onZoom,
-            onKeyDown: (event: React.KeyboardEvent) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                onZoom();
-              }
-            },
-          })}
-      />
+        <Image
+          key={attempt}
+          onError={() => setFailedAt(`${page.viewUrl}#${attempt}`)}
+          src={page.viewUrl}
+          alt={`${page.position}쪽`}
+          width={1200}
+          height={1600}
+          unoptimized
+          data-testid="note-page-image"
+          className={cn(
+            'rounded-odok-paper shadow-odok-paper h-auto w-full bg-white',
+            onZoom && tapZoom && 'cursor-zoom-in'
+          )}
+          {...(onZoom &&
+            tapZoom && {
+              role: 'button',
+              tabIndex: 0,
+              title: '눌러서 크게 보기',
+              onClick: onZoom,
+              onKeyDown: (event: React.KeyboardEvent) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onZoom();
+                }
+              },
+            })}
+        />
       )}
       {onZoom && (
         <Button
@@ -368,10 +366,7 @@ const PinHead = ({
   const ai = useAiCommentCount(pageId, scope === 'student');
   const { teacher } = pinCounts(pins.data ?? []);
   if (teacher === 0 && ai === 0) return null;
-  const label = [
-    teacher > 0 && `선생님 핀 ${teacher}`,
-    ai > 0 && `AI 핀 ${ai}`,
-  ]
+  const label = [teacher > 0 && `선생님 핀 ${teacher}`, ai > 0 && `AI 핀 ${ai}`]
     .filter(Boolean)
     .join(' · ');
   const chip =
@@ -525,21 +520,24 @@ const NoteStage = ({
         className={cn(
           'shell:absolute shell:inset-0 shell:overflow-auto shell:flex shell:flex-col shell:items-center shell:gap-3.5',
           full
-            ? 'h-dvh overflow-auto px-0 pt-26 pb-30 shell:pt-0 shell:pr-0 shell:pb-30 shell:pl-0'
+            ? 'shell:pt-0 shell:pr-0 shell:pb-30 shell:pl-0 h-dvh overflow-auto px-0 pt-26 pb-30'
             : 'shell:pt-6 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-3 pb-35'
         )}
       >
         <div
           className={cn(
             full
-              ? 'border-line-line1 shadow-odok-2 fixed top-3 right-3 left-3 z-20 flex w-auto items-center gap-x-3 gap-y-1 max-shell:flex-nowrap max-shell:gap-x-2 shell:flex-wrap rounded-2xl border bg-white/95 px-3 py-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2'
-              : cn(column, 'shell:pb-0 flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 pb-2.5')
+              ? 'border-line-line1 shadow-odok-2 max-shell:flex-nowrap max-shell:gap-x-2 shell:flex-wrap shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2 fixed top-3 right-3 left-3 z-20 flex w-auto items-center gap-x-3 gap-y-1 rounded-2xl border bg-white/95 px-3 py-2'
+              : cn(
+                  column,
+                  'shell:pb-0 flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 pb-2.5'
+                )
           )}
         >
           {title && (
             <h1
               className={cn(
-                'text-text-main text-xl leading-tight font-black tracking-[-0.02em] shell:text-[1.375rem]',
+                'text-text-main shell:text-[1.375rem] text-xl leading-tight font-black tracking-[-0.02em]',
                 full && 'max-shell:sr-only'
               )}
             >
@@ -630,7 +628,7 @@ const NoteStage = ({
             full ? 'gap-block-gap flex w-full flex-col' : column,
             !full && 'gap-block-gap flex w-full flex-col',
             full &&
-              '[&_[data-testid=note-zoom-button]]:hidden [&_img]:rounded-none [&_img]:shadow-none [&_[data-testid=note-page-blank]]:rounded-none [&_[data-testid=note-page-blank]]:shadow-none'
+              '[&_[data-testid=note-page-blank]]:rounded-none [&_[data-testid=note-page-blank]]:shadow-none [&_[data-testid=note-zoom-button]]:hidden [&_img]:rounded-none [&_img]:shadow-none'
           )}
         >
           {teacher ? (
@@ -715,6 +713,11 @@ export const NoteViewer = ({
     (students.error as { response?: { status?: number } } | null)?.response
       ?.status === 403;
 
+  // 없는 노트 주소(404)는 오류가 아니라 시안(note-view.html empty)의 '노트를 찾을 수 없어요 · 내 노트' 로 보인다(A133).
+  const notFound =
+    (query.error as { response?: { status?: number } } | null)?.response
+      ?.status === 404;
+
   if (detail && detail.pages.length > 0) {
     return (
       <div
@@ -757,13 +760,15 @@ export const NoteViewer = ({
         status={
           forbidden
             ? 'forbidden'
-            : query.isError
-              ? 'error'
-              : query.isPending
-                ? 'loading'
-                : !detail || detail.pages.length === 0
-                  ? 'empty'
-                  : 'ready'
+            : notFound
+              ? 'empty'
+              : query.isError
+                ? 'error'
+                : query.isPending
+                  ? 'loading'
+                  : !detail || detail.pages.length === 0
+                    ? 'empty'
+                    : 'ready'
         }
         error={{ retryLabel: '다시 불러오기', onRetry: () => query.refetch() }}
         empty={{
@@ -781,7 +786,7 @@ export const NoteViewer = ({
       >
         {null}
       </ScreenState>
-      {studentId === undefined && (
+      {studentId === undefined && !notFound && (
         <div className="mt-8">
           <NoteUploadButton nodeId={nodeId} />
         </div>
