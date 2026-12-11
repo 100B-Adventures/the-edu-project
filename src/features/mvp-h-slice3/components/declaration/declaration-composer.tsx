@@ -392,7 +392,7 @@ export const DeclarationComposer = ({
           data-testid="declare-name-note"
           className="font-caption-normal text-gray-9"
         >
-          미리보기와 달리 공개 카드에는 아직 고른 이름이 안 나가요. 지금은 '익명'으로만 보여요.
+          미리보기와 달리 공개 카드에는 아직 고른 이름이 안 나가요. 지금은 익명으로만 보여요.
         </p>
       )}
       <Button
