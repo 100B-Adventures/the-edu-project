@@ -40,3 +40,24 @@ describe('막힘 화면(시안 _shell.js gate)', () => {
     expect(screen.getByRole('link', { name: '내 학습으로' })).toBeVisible();
   });
 });
+
+describe('StudentGate 로그인 뒤 원래 화면으로 (PRD AC-90f·AC-64b)', () => {
+  it('T-GATE-RT-1 지금 보던 주소가 로그인 주소의 redirect 로 붙는다', async () => {
+    window.history.pushState({}, '', '/teachers/kim?tab=lesson');
+    render(<StudentGate kind="anon" />);
+    expect(await screen.findByRole('link', { name: /로그인/ })).toHaveAttribute(
+      'href',
+      '/login?redirect=%2Fteachers%2Fkim%3Ftab%3Dlesson'
+    );
+    window.history.pushState({}, '', '/');
+  });
+  it('T-GATE-RT-2 로그인 화면 자신에서는 redirect 를 붙이지 않는다', async () => {
+    window.history.pushState({}, '', '/login');
+    render(<StudentGate kind="anon" />);
+    expect(screen.getByRole('link', { name: /로그인/ })).toHaveAttribute(
+      'href',
+      '/login'
+    );
+    window.history.pushState({}, '', '/');
+  });
+});
