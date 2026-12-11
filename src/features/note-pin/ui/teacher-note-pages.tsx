@@ -14,6 +14,7 @@ import { pinNumbers } from '@/features/unit-note/lib/pin-numbers';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib/utils';
+import { useMemberStore } from '@/store';
 
 type NotePage = {
   pageId: number;
@@ -30,12 +31,21 @@ const TeacherPage = ({ page }: { page: NotePage }) => {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [body, setBody] = useState('');
   const [selected, setSelected] = useState<number | null>(null);
+  const myId = useMemberStore((state) => state.member?.id);
 
   const shown = (pins.data ?? []).filter(
     (pin) =>
       (pin.authorKind === 'TEACHER' || pin.authorKind === 'AI') &&
       pin.status !== 'HIDDEN'
   );
+  // A218: 내가 거둔 핀은 그림에서 빠지고, 목록에 '거둠'으로 남아 다시 꽂을 수 있다.
+  const isMine = (pin: { author?: { memberId: number | null } | null }) =>
+    myId !== undefined && pin.author?.memberId === myId;
+  const withdrawn = (pins.data ?? []).filter(
+    (pin) =>
+      pin.authorKind === 'TEACHER' && pin.status === 'HIDDEN' && isMine(pin)
+  );
+  const listed = [...shown, ...withdrawn];
   const latestVersion = Math.max(
     1,
     ...(pins.data ?? []).map((pin) => pin.versionNo)
@@ -129,12 +139,12 @@ const TeacherPage = ({ page }: { page: NotePage }) => {
           그림을 눌러 핀을 꽂아 보세요
         </p>
       )}
-      {shown.length > 0 && (
+      {listed.length > 0 && (
         <ol
           className="gap-row-gap flex flex-col"
           aria-label={`${page.position}쪽 핀 목록`}
         >
-          {shown.map((pin) => (
+          {listed.map((pin) => (
             <li
               key={pin.id}
               data-testid="pin-row"
@@ -142,7 +152,9 @@ const TeacherPage = ({ page }: { page: NotePage }) => {
               className={cn(
                 'rounded-button p-content-gap gap-content-gap font-body2-normal flex items-center',
                 selected === pin.id ? 'bg-orange-3' : 'bg-orange-1',
-                pin.status === 'RESOLVED' ? 'text-gray-9' : 'text-orange-11'
+                pin.status === 'RESOLVED' || pin.status === 'HIDDEN'
+                  ? 'text-gray-9'
+                  : 'text-orange-11'
               )}
             >
               <b>{pin.authorKind === 'AI' ? 'AI' : numbers.get(pin.id)}</b>
@@ -150,7 +162,19 @@ const TeacherPage = ({ page }: { page: NotePage }) => {
                 <PinAuthorBadge pin={pin} />
                 <span className="block">{pin.body}</span>
               </span>
-              {pin.status === 'RESOLVED' ? (
+              {pin.status === 'HIDDEN' ? (
+                <>
+                  <span className="font-caption-heading shrink-0">거둠</span>
+                  <Button
+                    variant="ghost"
+                    onClick={() =>
+                      mutations.update.mutate({ pinId: pin.id, status: 'OPEN' })
+                    }
+                  >
+                    다시 꽂기
+                  </Button>
+                </>
+              ) : pin.status === 'RESOLVED' ? (
                 <span className="font-caption-heading shrink-0">해결됨</span>
               ) : (
                 pin.authorKind === 'TEACHER' && (
@@ -166,6 +190,16 @@ const TeacherPage = ({ page }: { page: NotePage }) => {
                     해결로 표시
                   </Button>
                 )
+              )}
+              {pin.status !== 'HIDDEN' && isMine(pin) && (
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    mutations.update.mutate({ pinId: pin.id, status: 'HIDDEN' })
+                  }
+                >
+                  거두기
+                </Button>
               )}
             </li>
           ))}

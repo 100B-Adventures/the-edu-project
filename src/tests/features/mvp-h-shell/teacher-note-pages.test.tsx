@@ -1,4 +1,5 @@
 import { TeacherNotePages } from '@/features/note-pin/ui/teacher-note-pages';
+import { useMemberStore } from '@/store';
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -114,5 +115,31 @@ describe('T-TPIN 선생님 노트 뷰어 핀', () => {
       (screen.getByRole('button', { name: '핀 꽂기' }) as HTMLButtonElement)
         .disabled
     ).toBe(true);
+  });
+
+  it('T-TPIN-A218 내 핀만 거두기가 보이고, 거두면 상태만 바뀌어 다시 꽂을 수 있다', async () => {
+    useMemberStore.setState({ member: { id: 7 } } as never);
+    const user = userEvent.setup();
+    const mine = { author: { memberId: 7, name: '나', profileImageUrl: null } };
+    const other = {
+      author: { memberId: 9, name: '남', profileImageUrl: null },
+    };
+    mocks.pins = [
+      pin({ id: 1, ...mine }),
+      pin({ id: 2, ...other }),
+      pin({ id: 3, status: 'HIDDEN', ...mine }),
+    ];
+    renderWithQuery(<TeacherNotePages pages={[pages[0]!]} />);
+    // 그림에는 거두지 않은 핀 둘만 표식으로 남는다
+    expect(screen.getAllByTestId('pin-marker')).toHaveLength(2);
+    // 거두기는 내 핀(1번) 하나에만 있다. 남의 핀에는 없다
+    const give = screen.getAllByRole('button', { name: '거두기' });
+    expect(give).toHaveLength(1);
+    await user.click(give[0]!);
+    expect(mocks.update).toHaveBeenCalledWith({ pinId: 1, status: 'HIDDEN' });
+    // 이미 거둔 내 핀은 목록에 '거둠'으로 남아 다시 꽂을 수 있다
+    expect(screen.getByText('거둠')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '다시 꽂기' }));
+    expect(mocks.update).toHaveBeenCalledWith({ pinId: 3, status: 'OPEN' });
   });
 });
