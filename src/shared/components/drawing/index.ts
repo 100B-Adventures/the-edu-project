@@ -7,6 +7,7 @@ export {
   usePadControls,
   type PadControls,
 } from './ui/solution-drawing-pad';
+export { PenOptionsPopover } from './ui/pen-options-popover';
 export { DrawingToolbar } from './ui/drawing-toolbar';
 export { exportPdf } from './utils/export-pdf';
 export {

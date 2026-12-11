@@ -60,6 +60,19 @@ vi.mock('@/features/unit-note/api/collaboration-api', () => ({
   collaborationApi: {
     saveVersion: mocks.saveVersion,
     versions: mocks.versions,
+    pins: vi.fn().mockResolvedValue([
+      {
+        id: 1,
+        versionNo: 1,
+        x: 0.2,
+        y: 0.3,
+        body: '식을 한 줄 더',
+        status: 'OPEN',
+        authorKind: 'TEACHER',
+        createdAt: '2026-12-11T10:00:00',
+        author: null,
+      },
+    ]),
   },
 }));
 
@@ -86,7 +99,14 @@ vi.mock('@/shared/components/drawing', () => ({
     setTool: vi.fn(),
     canUndo: false,
     undo: vi.fn(),
+    color: '#1d1f23',
+    size: 5,
+    setColor: vi.fn(),
+    setSize: vi.fn(),
   }),
+  PenOptionsPopover: ({ testId }: { testId?: string }) => (
+    <div data-testid={testId}>색·굵기</div>
+  ),
   SolutionDrawingPad: ({
     onStrokesChange,
     initialStrokes,
@@ -327,6 +347,22 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     expect(screen.getByRole('button', { name: '되돌리기' })).toBeVisible();
     expect(screen.getByTestId('note-upload-button')).toBeVisible();
     expect(mocks.append).not.toHaveBeenCalled();
+  });
+});
+
+describe('N-13 이미 고른 펜을 한 번 더 누르면 색·굵기 칸이 열린다(시안 solve.html:716)', () => {
+  it('T-NWR-PEN-1 펜 두 번째 누름에 열리고 세 번째에 닫히며, 지우개를 누르면 닫힌다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    const pen = await screen.findByRole('button', { name: '펜' });
+    expect(screen.queryByTestId('note-write-pen-popover')).toBeNull();
+    await user.click(pen);
+    expect(screen.getByTestId('note-write-pen-popover')).toBeVisible();
+    await user.click(pen);
+    expect(screen.queryByTestId('note-write-pen-popover')).toBeNull();
+    await user.click(pen);
+    await user.click(screen.getByRole('button', { name: '지우개' }));
+    expect(screen.queryByTestId('note-write-pen-popover')).toBeNull();
   });
 });
 

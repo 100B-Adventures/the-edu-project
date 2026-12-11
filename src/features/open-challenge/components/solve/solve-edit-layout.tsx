@@ -18,9 +18,8 @@ import {
   uploadPaperPhoto,
 } from '@/features/solution-note/upload-paper-photo';
 import {
-  PAD_COLORS,
-  PEN_SIZES,
   type PadControls,
+  PenOptionsPopover,
   SolutionDrawingPad,
   type Stroke,
   usePadControls,
@@ -32,9 +31,7 @@ import {
   Camera,
   Eraser,
   Pencil,
-  Redo2,
   RefreshCw,
-  Trash2,
   Undo2,
   WifiOff,
   X,
@@ -232,79 +229,17 @@ const SolveToolBar = ({
         <Undo2 size={20} />
       </Button>
       {penOpen && (
-        <div
-          role="group"
-          aria-label="펜 색과 굵기"
-          data-testid="solve-pen-popover"
-          className="border-line-line1 rounded-card gap-inline-gap absolute bottom-full left-0 mb-2 flex items-center border bg-white p-2 shadow-lg"
-        >
-          {PAD_COLORS.map((c) => (
-            <Button
-              variant="unstyled"
-              key={c}
-              type="button"
-              aria-label={`색상 ${c}`}
-              aria-pressed={controls.color === c}
-              onClick={() => controls.setColor(c)}
-              className="min-h-touch-min min-w-touch-min flex items-center justify-center"
-            >
-              <span
-                className={cn(
-                  'block size-6 rounded-full',
-                  controls.color === c && 'outline-2 outline-offset-2'
-                )}
-                style={{ backgroundColor: c, outlineColor: c }}
-              />
-            </Button>
-          ))}
-          <span
-            className="bg-line-line1 h-6 w-px"
-            aria-hidden
-          />
-          {PEN_SIZES.map((sz) => (
-            <Button
-              variant="unstyled"
-              key={sz}
-              type="button"
-              aria-label={`굵기 ${sz}`}
-              aria-pressed={controls.size === sz}
-              onClick={() => controls.setSize(sz)}
-              className={cn(
-                iconButton,
-                controls.size === sz ? 'bg-orange-1' : 'hover:bg-gray-1'
-              )}
-            >
-              <span
-                className="bg-gray-12 block rounded-full"
-                style={{ width: sz + 2, height: sz + 2 }}
-              />
-            </Button>
-          ))}
-          <span
-            className="bg-line-line1 h-6 w-px"
-            aria-hidden
-          />
-          <Button
-            variant="unstyled"
-            type="button"
-            aria-label="다시 실행"
-            disabled={!controls.canRedo}
-            onClick={controls.redo}
-            className={cn(iconButton, 'text-gray-9')}
-          >
-            <Redo2 size={18} />
-          </Button>
-          <Button
-            variant="unstyled"
-            type="button"
-            aria-label="전체 지우기"
-            disabled={!controls.hasStrokes}
-            onClick={controls.clear}
-            className={cn(iconButton, 'text-gray-9')}
-          >
-            <Trash2 size={18} />
-          </Button>
-        </div>
+        <PenOptionsPopover
+          testId="solve-pen-popover"
+          color={controls.color}
+          size={controls.size}
+          onColor={controls.setColor}
+          onSize={controls.setSize}
+          canRedo={controls.canRedo}
+          onRedo={controls.redo}
+          hasStrokes={controls.hasStrokes}
+          onClear={controls.clear}
+        />
       )}
       <Button
         variant="unstyled"

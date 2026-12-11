@@ -8,6 +8,7 @@ import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import { useNotePins } from '@/features/unit-note/hooks/use-note-collaboration';
 import { useAppendUnitNotePages } from '@/features/unit-note/hooks/use-unit-note-query';
 import { markAiWait } from '@/features/unit-note/lib/ai-wait';
 import {
@@ -17,6 +18,7 @@ import {
 } from '@/features/unit-note/lib/note-draft-store';
 import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
 import {
+  PenOptionsPopover,
   SolutionDrawingPad,
   type Stroke,
   useDrawingUpload,
@@ -111,6 +113,12 @@ export const NoteWritePage = ({
     [paperPhotoUrl]
   );
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const [penOpen, setPenOpen] = useState(false);
+  // A217: 고칠 핀이 하나도 없으면 '핀 표시' 버튼을 숨긴다(시안 target).
+  const studentPins = useNotePins(pageId, 'student');
+  const hasPins = (studentPins.data ?? []).some(
+    (pin) => pin.status !== 'HIDDEN'
+  );
   const [showPins, setShowPins] = useState(true);
   const [compact, setCompact] = useState(
     () =>
@@ -455,27 +463,54 @@ export const NoteWritePage = ({
             data-testid="note-write-tools"
             className="gap-inline-gap flex min-w-0 flex-1 flex-wrap items-center"
           >
-            <Button
-              variant="unstyled"
-              type="button"
-              aria-label="펜"
-              aria-pressed={padControls.tool === 'pen'}
-              onClick={() => padControls.setTool('pen')}
-              className={cn(
-                'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border-b-2',
-                padControls.tool === 'pen'
-                  ? 'text-orange-11 border-orange-11'
-                  : 'text-gray-9 border-transparent'
+            <div className="relative">
+              <Button
+                variant="unstyled"
+                type="button"
+                aria-label="펜"
+                title="펜 · 한 번 더 누르면 색·굵기"
+                aria-pressed={padControls.tool === 'pen'}
+                data-testid="note-write-tool-pen"
+                onClick={() => {
+                  // 시안 solve.html:716 — 이미 펜이면 한 번 더 눌러 색·굵기 칸을 연다.
+                  if (padControls.tool === 'pen') setPenOpen((open) => !open);
+                  else {
+                    padControls.setTool('pen');
+                    setPenOpen(false);
+                  }
+                }}
+                className={cn(
+                  'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border-b-2',
+                  padControls.tool === 'pen'
+                    ? 'text-orange-11 border-orange-11'
+                    : 'text-gray-9 border-transparent'
+                )}
+              >
+                <Pencil size={20} />
+              </Button>
+              {penOpen && (
+                <PenOptionsPopover
+                  testId="note-write-pen-popover"
+                  color={padControls.color}
+                  size={padControls.size}
+                  onColor={padControls.setColor}
+                  onSize={padControls.setSize}
+                  canRedo={padControls.canRedo}
+                  onRedo={padControls.redo}
+                  hasStrokes={padControls.hasStrokes}
+                  onClear={padControls.clear}
+                />
               )}
-            >
-              <Pencil size={20} />
-            </Button>
+            </div>
             <Button
               variant="unstyled"
               type="button"
               aria-label="지우개"
               aria-pressed={padControls.tool === 'eraser'}
-              onClick={() => padControls.setTool('eraser')}
+              onClick={() => {
+                padControls.setTool('eraser');
+                setPenOpen(false);
+              }}
               className={cn(
                 'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border-b-2',
                 padControls.tool === 'eraser'
@@ -533,7 +568,7 @@ export const NoteWritePage = ({
                 {paperPhoto.name}
               </span>
             )}
-            {pageId !== undefined && (
+            {pageId !== undefined && hasPins && (
               <Button
                 variant="outlined"
                 type="button"

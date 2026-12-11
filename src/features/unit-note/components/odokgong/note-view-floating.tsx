@@ -10,6 +10,7 @@ import {
   useNoteReferences,
 } from '@/features/unit-note/hooks/use-note-collaboration';
 import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
+import { PenOptionsPopover } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
@@ -141,34 +142,54 @@ export const NoteActionBar = ({
       document.body.style.removeProperty('--note-bar-h');
     };
   }, [hidden]);
-  const pick = (tool: 'pen' | 'eraser') =>
+  const [penOpen, setPenOpen] = useState(false);
+  const pick = (tool: 'pen' | 'eraser') => {
+    // 시안 solve.html:716 — 이미 펜이면 한 번 더 눌러 색·굵기 칸을 연다. 쓰기를 끄는 것은 지우개를 한 번 더 누르는 것이다.
+    if (tool === 'pen' && ink.tool === 'pen') {
+      setPenOpen((open) => !open);
+      return;
+    }
+    setPenOpen(false);
     ink.setTool(ink.tool === tool ? 'view' : tool);
+  };
   const iconButton = 'shrink-0';
   return (
     <div
       ref={barRef}
       data-testid="note-action-bar"
       className={cn(
-        'border-line-line1 shadow-odok-2 gap-inline-gap fixed rounded-odok-bar bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
+        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
         'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-3 justify-center',
-        full && 'bottom-3 fixed',
+        full && 'fixed bottom-3',
         hidden && 'max-shell:hidden'
       )}
     >
-      <Button
-        size="icon"
-        variant={ink.tool === 'pen' ? 'primary' : 'outlined'}
-        aria-label="펜"
-        aria-pressed={ink.tool === 'pen'}
-        data-testid="note-tool-pen"
-        onClick={() => pick('pen')}
-        className={iconButton}
-      >
-        <Pencil
-          size={20}
-          aria-hidden="true"
-        />
-      </Button>
+      <div className="relative shrink-0">
+        <Button
+          size="icon"
+          variant={ink.tool === 'pen' ? 'primary' : 'outlined'}
+          aria-label="펜"
+          title="펜 · 한 번 더 누르면 색·굵기"
+          aria-pressed={ink.tool === 'pen'}
+          data-testid="note-tool-pen"
+          onClick={() => pick('pen')}
+          className={iconButton}
+        >
+          <Pencil
+            size={20}
+            aria-hidden="true"
+          />
+        </Button>
+        {penOpen && (
+          <PenOptionsPopover
+            testId="note-pen-popover"
+            color={ink.color}
+            size={ink.size}
+            onColor={ink.setColor}
+            onSize={ink.setSize}
+          />
+        )}
+      </div>
       <Button
         size="icon"
         variant={ink.tool === 'eraser' ? 'primary' : 'outlined'}
@@ -262,11 +283,13 @@ const FloatButton = ({
     <span
       className={cn(
         'shadow-odok-1 border-line-line1 shell:size-14 relative flex size-12.5 items-center justify-center rounded-full border',
-        on ? 'bg-odok-acc border-odok-acc text-gray-white' : 'text-odok-acc bg-white'
+        on
+          ? 'bg-odok-acc border-odok-acc text-gray-white'
+          : 'text-odok-acc bg-white'
       )}
     >
       {children}
-      <b className="bg-text-main text-gray-white rounded-pill absolute py-px text-[0.6875rem] leading-4 font-extrabold -top-1 -right-1 min-w-5 px-1.5 text-center">
+      <b className="bg-text-main text-gray-white rounded-pill absolute -top-1 -right-1 min-w-5 px-1.5 py-px text-center text-[0.6875rem] leading-4 font-extrabold">
         {count}
       </b>
     </span>
@@ -317,9 +340,7 @@ const FloatWindow = ({
       role="dialog"
       aria-label={title}
       data-testid="note-float-window"
-      style={
-        pos ? { left: pos.left, top: pos.top, right: 'auto' } : undefined
-      }
+      style={pos ? { left: pos.left, top: pos.top, right: 'auto' } : undefined}
       className={cn(
         'border-line-line1 rounded-card shadow-popover flex min-w-70 flex-col overflow-hidden border bg-white',
         'fixed right-2 bottom-18 left-2 z-30 max-h-[62vh]',

@@ -28,6 +28,11 @@ export type InkTool = 'view' | 'pen' | 'eraser';
 export type NoteInk = {
   tool: InkTool;
   setTool: (tool: InkTool) => void;
+  /** 펜 색·굵기(N-13: 펜을 한 번 더 누르면 열리는 칸에서 바꾼다). */
+  color: string;
+  setColor: (color: string) => void;
+  size: number;
+  setSize: (size: number) => void;
   strokes: Stroke[];
   dirty: boolean;
   saving: boolean;
@@ -81,6 +86,8 @@ export const useNoteInk = (
   const store = useStrokes();
   const { setStrokes } = store;
   const [tool, setTool] = useState<InkTool>('view');
+  const [color, setColor] = useState<string>(PAD_COLORS[0]);
+  const [size, setSize] = useState<number>(PEN_SIZES[1]);
   const [dirty, setDirty] = useState(false);
   const [hideImage, setHideImage] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -167,6 +174,10 @@ export const useNoteInk = (
   return {
     tool,
     setTool,
+    color,
+    setColor,
+    size,
+    setSize,
     strokes: store.strokes,
     dirty,
     saving: save.isPending,
@@ -217,8 +228,8 @@ export const NoteInkLayer = ({ ink }: { ink: NoteInk }) => {
           key={`${ink.revision}-${size.width}x${size.height}`}
           strokes={ink.strokes}
           tool={ink.tool === 'eraser' ? 'eraser' : 'pen'}
-          color={PAD_COLORS[0]}
-          size={PEN_SIZES[1]}
+          color={ink.color}
+          size={ink.size}
           pageSize={size}
           onStrokeAdd={ink.add}
           onStrokeErase={ink.erase}
