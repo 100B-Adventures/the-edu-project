@@ -14,7 +14,6 @@ import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib';
 import { Play } from 'lucide-react';
 
-
 export type MaterialTab = 'book' | 'vid' | 'print';
 export type MaterialPin = { id: number; tab: MaterialTab; text: string };
 
@@ -167,15 +166,15 @@ export const ProgramMaterialPane = ({
         </span>
         {TAB_ORDER.map((key) => (
           <Button
-        variant="unstyled"
-        size="none"
+            variant="unstyled"
+            size="none"
             key={key}
             type="button"
             role="tab"
             aria-selected={tab === key}
             onClick={() => onTabChange(key)}
             className={cn(
-              'font-label-heading min-h-11 rounded-full border px-3',
+              'font-label-heading shell:min-h-8.5 min-h-11 rounded-full border px-3',
               tab === key
                 ? 'bg-gray-12 border-gray-12 text-white'
                 : 'border-line-line1 text-gray-9 bg-white'
@@ -185,12 +184,12 @@ export const ProgramMaterialPane = ({
           </Button>
         ))}
         <Button
-        variant="unstyled"
-        size="none"
+          variant="unstyled"
+          size="none"
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={tab === 'vid'}
-          className="font-label-heading border-line-line1 text-gray-9 min-h-11 rounded-full border border-dashed bg-white px-3 disabled:opacity-40"
+          className="font-label-heading border-line-line1 text-gray-9 shell:min-h-8.5 min-h-11 rounded-full border border-dashed bg-white px-3 disabled:opacity-40"
         >
           + 사진 올리기
         </Button>
@@ -204,10 +203,10 @@ export const ProgramMaterialPane = ({
         />
       </div>
       {tab === 'vid' ? (
-        <div className="flex flex-col gap-3 max-shell:sticky max-shell:top-14 max-shell:z-10 max-shell:bg-white">
+        <div className="max-shell:sticky max-shell:top-14 max-shell:z-10 max-shell:bg-white flex flex-col gap-3">
           <div
             data-testid="p58-video-placeholder"
-            className="rounded-section relative aspect-video flex-none overflow-hidden bg-gray-12"
+            className="rounded-section bg-gray-12 relative aspect-video flex-none overflow-hidden"
           >
             <AssetImage
               src={ODOK_ASSETS.illust.studyRoom}
@@ -263,7 +262,9 @@ export const ProgramMaterialPane = ({
         </div>
       ) : (
         <figure
-          data-testid={photos[tab] ? 'p58-material-photo' : 'p58-material-empty'}
+          data-testid={
+            photos[tab] ? 'p58-material-photo' : 'p58-material-empty'
+          }
           className="border-line-line1 rounded-section m-0 flex-none overflow-hidden border bg-white"
         >
           {photos[tab] ? (
@@ -291,9 +292,7 @@ export const ProgramMaterialPane = ({
                 className="block max-h-105 w-full object-cover object-top"
                 fallback={<div className="min-h-40" />}
               />
-              <figcaption
-                className="font-caption-normal text-gray-7 border-gray-2 border-t px-3 py-2"
-              >
+              <figcaption className="font-caption-normal text-gray-7 border-gray-2 border-t px-3 py-2">
                 {PHOTO_EMPTY[tab as 'book' | 'print']}
               </figcaption>
             </>
@@ -303,7 +302,7 @@ export const ProgramMaterialPane = ({
       <div
         data-testid="p58-chapters"
         className={cn(
-          'flex min-h-0 flex-col gap-1.5 overflow-auto max-shell:order-1',
+          'max-shell:order-1 flex min-h-0 flex-col gap-1.5 overflow-auto',
           chapHiddenOnMobile && 'max-shell:hidden'
         )}
       >

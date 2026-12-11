@@ -211,7 +211,12 @@ export const ReceivedList = ({
       </div>
       <ul className="gap-odok-recv-gap shell:auto-cols-[minmax(var(--spacing-odok-recv-card),1fr)] grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col overflow-x-auto pb-1.5">
         {items.map((item) => {
-          const href = hrefOfTodayLink(item.link);
+          // M35: 단원 번호가 빠진 받은 노트 카드는 눌러도 반응이 없었다. 내 노트 목록으로라도 보낸다.
+          const href =
+            hrefOfTodayLink(item.link) ??
+            (item.link.type === 'NOTE_VIEW'
+              ? PRIVATE.DASHBOARD.UNIT_NOTES
+              : null);
           const photo = tinyIds.has(item.id) ? null : (item.photo ?? null);
           return (
             <li

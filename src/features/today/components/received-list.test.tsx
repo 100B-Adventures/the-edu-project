@@ -98,4 +98,25 @@ describe('ReceivedList 받은 것 상태(시안 E-C1·E-C3·E-C5)', () => {
     fireEvent.click(more);
     expect(screen.getByRole('button', { name: '접기' })).toBeTruthy();
   });
+
+  it('T-RL-6 M35 단원 번호가 빠진 받은 노트 카드도 눌리고 내 노트로 간다', () => {
+    render(
+      <ReceivedList
+        items={[
+          {
+            id: 'PIN:n:1',
+            kind: 'PIN_NOTE',
+            title: '등비수열',
+            excerpt: null,
+            link: { type: 'NOTE_VIEW', params: { pageId: 5 } },
+            from: null,
+          } as never,
+        ]}
+      />
+    );
+    expect(screen.getByRole('link', { name: '등비수열 열기' })).toHaveAttribute(
+      'href',
+      '/dashboard/student/unit-notes'
+    );
+  });
 });
