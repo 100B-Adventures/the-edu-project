@@ -21,6 +21,8 @@ const DEFAULT_WIDTH = 1000;
 const DEFAULT_BACKGROUND = '#ffffff';
 /** 첨자·지수 판독을 위한 최소 업스케일 배율(§Phase 1b A-1) */
 const MIN_EXPORT_SCALE = 2;
+/** toBlob 이 이 시간 안에 안 끝나면 실패로 본다. */
+const TO_BLOB_TIMEOUT_MS = 15_000;
 
 type ExportOptions = {
   /** 출력 캔버스 논리 너비(px). 미지정 시 획 layoutWidth 기반 자동 산정(레거시 폴백 1000) */
@@ -139,7 +141,18 @@ export function exportStrokesToBlob(
   }
 
   return new Promise((resolve, reject) => {
+    // toBlob 콜백이 영영 안 오는 기기(메모리 부족한 휴대폰의 큰 캔버스)에서 저장 버튼이 요청도 없이 계속 도는 것을 막는다.
+    const timer = setTimeout(
+      () =>
+        reject(
+          new Error(
+            '드로잉 이미지를 만드는 데 너무 오래 걸려요. 다시 눌러 주세요.'
+          )
+        ),
+      TO_BLOB_TIMEOUT_MS
+    );
     canvas.toBlob((blob) => {
+      clearTimeout(timer);
       if (blob) resolve(blob);
       else reject(new Error('드로잉 이미지를 생성하지 못했습니다.'));
     }, 'image/png');

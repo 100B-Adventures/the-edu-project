@@ -20,6 +20,7 @@ import { ScheduleLegend } from '@/features/schedule/components/schedule-legend';
 import { WeekList } from '@/features/schedule/components/week-list';
 import { YearSchedule } from '@/features/schedule/components/year-schedule';
 import { useScheduleQuery } from '@/features/schedule/hooks/use-schedule';
+import { TutorialResumeCard } from '@/features/tutorial/components/tutorial-resume-card';
 import { ActionCard } from '@/shared/components/action-card/action-card';
 import { ScreenState } from '@/shared/components/screen-state';
 import { useOnline } from '@/shared/components/screen-state/use-online';
@@ -174,6 +175,7 @@ export const TodayPage = () => {
         </div>
         {tab === 'week' && <ScheduleLegend className="shell:ml-auto" />}
       </header>
+      <TutorialResumeCard />
       <div className="gap-block-gap flex min-w-0 flex-col">
         {/* 시안 v3.1.9 today.html: 탭은 가운데 영역만 바꾼다. 받은 것·오른쪽 카드는 오늘·이번 주·연간 모두 남는다(D7-02). */}
         <ReceivedList

@@ -3,13 +3,15 @@ import { unwrapEnvelope } from '@/shared/lib/api-utils';
 import { z } from 'zod';
 
 const viewSchema = z.object({
-  status: z.enum(['OPEN', 'DONE', 'QUIT']),
+  status: z.enum(['OPEN', 'PAUSED', 'DONE', 'QUIT']),
   track: z.string().nullable().optional(),
   steps: z.array(
     z.object({ step: z.number(), state: z.string(), exp: z.number() })
   ),
   totalExp: z.number(),
   /** 4단계에서 고칠 가장 최근 풀이노트 id. 없으면 null. */
+  /** 지금 단계의 행동 흔적이 서버에 있어 마칠 수 있는 단계 번호(없으면 빈 배열). 마칠 수 없을 때는 완료 요청을 보내지 않는다. */
+  ready: z.array(z.number()).optional(),
   fixTarget: z.number().nullable().optional(),
 });
 export type TutorialView = z.infer<typeof viewSchema>;
@@ -32,6 +34,13 @@ export const tutorialRepository = {
   },
   quit: async (): Promise<void> => {
     await api.private.post('/student/tutorial/quit');
+  },
+  /** '나중에': 끝내지 않고 접어 둔다(PAUSED). 내 학습의 이어서 하기 카드로 다시 들어온다. */
+  pause: async (): Promise<void> => {
+    await api.private.post('/student/tutorial/pause');
+  },
+  resume: async (): Promise<void> => {
+    await api.private.post('/student/tutorial/resume');
   },
   restart: async (): Promise<void> => {
     await api.private.post('/student/tutorial/restart');

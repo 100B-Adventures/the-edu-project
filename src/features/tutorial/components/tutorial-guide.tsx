@@ -6,12 +6,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { Button } from '@/shared/components/ui/button';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { tutorialRepository } from '../api/tutorial.repository';
+import { TUTORIAL_KEY, useTutorialView } from '../hooks/use-tutorial';
 import { TUTORIAL_STEPS, currentTutorialStep, hrefFor } from '../model/steps';
 
-const KEY = ['student', 'tutorial'] as const;
+const KEY = TUTORIAL_KEY;
 const BEGUN_KEY = 'odok-tutorial-begun';
 const HOME = '/dashboard/student';
 
@@ -59,23 +60,23 @@ export const TutorialGuide = () => {
   const [folded, setFolded] = useState<boolean | null>(null);
   const [begun, setBegun] = useState(false);
   const [hasBar, setHasBar] = useState(false);
-  const query = useQuery({
-    queryKey: KEY,
-    queryFn: tutorialRepository.get,
-    staleTime: 15_000,
-    retry: false,
-  });
+  const query = useTutorialView();
   const view = query.data;
   const current =
     view && view.status === 'OPEN' ? currentTutorialStep(view.steps) : null;
 
   useEffect(() => setBegun(readBegun()), []);
 
-  // 화면이 바뀔 때마다 지금 단계의 행동이 서버에 있는지 한 번 묻는다. 있으면 마치고 다음 단계로 간다.
+  // 화면이 바뀔 때마다 서버에 지금 단계를 마칠 수 있는지 다시 묻는다(조회). 마칠 수 있다고 할 때만 완료 요청을 보낸다(422 없음).
+  useEffect(() => {
+    void client.invalidateQueries({ queryKey: KEY });
+  }, [pathname, client]);
   const stepNo = current?.step;
   const stepKind = current?.kind;
+  const isReady =
+    stepNo !== undefined && Boolean(view?.ready?.includes(stepNo));
   useEffect(() => {
-    if (stepNo === undefined || stepKind !== 'action') return;
+    if (stepNo === undefined || stepKind !== 'action' || !isReady) return;
     let alive = true;
     void tutorialRepository.complete(stepNo).then((done) => {
       if (done && alive) void client.invalidateQueries({ queryKey: KEY });
@@ -83,7 +84,7 @@ export const TutorialGuide = () => {
     return () => {
       alive = false;
     };
-  }, [pathname, stepNo, stepKind, client]);
+  }, [stepNo, stepKind, isReady, client]);
 
   // 아래 고정 막대 높이를 재서 서랍이 그 위에 앉게 한다(막대의 도구·저장·제출 버튼을 가리지 않는다).
   const visible = Boolean(current);
@@ -127,7 +128,7 @@ export const TutorialGuide = () => {
     await refresh();
   };
   const later = async () => {
-    await tutorialRepository.quit();
+    await tutorialRepository.pause();
     await refresh();
   };
   const skip = async () => {

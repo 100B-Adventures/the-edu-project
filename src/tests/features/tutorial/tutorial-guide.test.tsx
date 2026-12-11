@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   complete: vi.fn(),
   skip: vi.fn(),
   quit: vi.fn(),
+  pause: vi.fn(),
+  resume: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard/student' }));
@@ -37,6 +39,8 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
     mocks.complete.mockResolvedValue(false);
     mocks.skip.mockResolvedValue(undefined);
     mocks.quit.mockResolvedValue(undefined);
+    mocks.pause.mockResolvedValue(undefined);
+    mocks.resume.mockResolvedValue(undefined);
   });
 
   it('T-TUT-1 마친 단계 다음이 지금 단계다(1·2 마침 → 3단계), 다 마치면 없다', () => {
@@ -55,8 +59,26 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
     expect(TUTORIAL_STEPS.reduce((sum, def) => sum + def.exp, 0)).toBe(60);
   });
 
-  it('T-TUT-2 열린 튜토리얼은 지금 단계를 보여 주고, 행동 단계는 서버에 마침을 묻는다', async () => {
-    mocks.get.mockResolvedValue({ status: 'OPEN', steps: [], totalExp: 0 });
+  it('T-TUT-2a 서버가 마칠 수 있다고(ready) 알릴 때만 완료 요청을 보낸다 — 아니면 422 를 만들지 않는다', async () => {
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: [],
+      totalExp: 0,
+      ready: [],
+    });
+    wrap();
+    await screen.findByTestId('tutorial-guide');
+    await waitFor(() => expect(mocks.get).toHaveBeenCalled());
+    expect(mocks.complete).not.toHaveBeenCalled();
+  });
+
+  it('T-TUT-2 열린 튜토리얼은 지금 단계를 보여 주고, 서버가 마칠 수 있다고 하면 마침을 보낸다', async () => {
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: [],
+      totalExp: 0,
+      ready: [1],
+    });
     wrap();
     const guide = await screen.findByTestId('tutorial-guide');
     expect(guide).toHaveAttribute('data-step', '1');
@@ -66,7 +88,12 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
 
   it('T-TUT-3 서버가 1단계를 마쳤다고 하면 곧바로 2단계로 넘어간다(시안 결함 15: 저장 뒤 이어짐)', async () => {
     mocks.get
-      .mockResolvedValueOnce({ status: 'OPEN', steps: [], totalExp: 0 })
+      .mockResolvedValueOnce({
+        status: 'OPEN',
+        steps: [],
+        totalExp: 0,
+        ready: [1],
+      })
       .mockResolvedValue({
         status: 'OPEN',
         steps: [{ step: 1, state: 'DONE', exp: 10 }],
@@ -82,7 +109,7 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
     );
   });
 
-  it('T-TUT-4 읽기 단계의 "확인했어요" 는 마침을 보내고, "다음에 계속하기" 는 그만두기를 보낸다', async () => {
+  it('T-TUT-4 읽기 단계의 "확인했어요" 는 마침을 보내고, "다음에 계속하기" 는 끝내지 않고 접어 둔다(pause)', async () => {
     mocks.get.mockResolvedValue({
       status: 'OPEN',
       steps: [{ step: 1, state: 'DONE', exp: 10 }],
@@ -96,7 +123,8 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
     await userEvent.click(
       screen.getByRole('button', { name: '다음에 계속하기' })
     );
-    expect(mocks.quit).toHaveBeenCalled();
+    expect(mocks.pause).toHaveBeenCalled();
+    expect(mocks.quit).not.toHaveBeenCalled();
   });
 
   it('T-TUT-5 그만뒀거나 끝난 튜토리얼은 아무것도 그리지 않는다', async () => {
