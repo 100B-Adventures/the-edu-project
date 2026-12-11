@@ -97,6 +97,35 @@ type ProgramMaterialPaneProps = {
   className?: string;
 };
 
+const DIRECT_MEDIA = /\.(mp4|webm|mov|m3u8)(\?|#|$)/i;
+
+/** 차시 content_ref 가 주소일 때의 재생 자리. 바로 재생되는 파일이면 페이지 안에서, 아니면 새 창 링크로 연다. */
+const ProgramVideoPlayer = ({ url }: { url: string }) =>
+  DIRECT_MEDIA.test(url) ? (
+    <video
+      data-testid="p58-video-player"
+      className="rounded-section bg-gray-12 aspect-video w-full flex-none"
+      src={url}
+      controls
+      playsInline
+      preload="metadata"
+    />
+  ) : (
+    <Button
+      asChild
+      size="cta"
+    >
+      <a
+        data-testid="p58-video-link"
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        영상 새 창에서 보기
+      </a>
+    </Button>
+  );
+
 export const ProgramMaterialPane = ({
   kicker,
   title,
@@ -117,6 +146,7 @@ export const ProgramMaterialPane = ({
 }: ProgramMaterialPaneProps) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState('');
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const tabPins = pins.filter((pin) => pin.tab === tab);
   const full = pins.length >= MAX_PINS;
 
@@ -204,37 +234,43 @@ export const ProgramMaterialPane = ({
       </div>
       {tab === 'vid' ? (
         <div className="max-shell:sticky max-shell:top-14 max-shell:z-10 max-shell:bg-white flex flex-col gap-3">
-          <div
-            data-testid="p58-video-placeholder"
-            className="rounded-section bg-gray-12 relative aspect-video flex-none overflow-hidden"
-          >
-            <AssetImage
-              src={ODOK_ASSETS.illust.studyRoom}
-              alt="강의 영상 썸네일"
-              className="size-full object-cover opacity-90"
-            />
-            <span
-              aria-hidden
-              className="bg-orange-7 absolute inset-0 m-auto flex size-18 items-center justify-center rounded-full text-white opacity-80"
-            >
-              <Play
-                size={30}
-                fill="currentColor"
-              />
-            </span>
-            <div
-              aria-hidden
-              className="font-label-heading absolute right-0 bottom-0 left-0 flex items-center gap-2.5 bg-gradient-to-t from-black/75 to-transparent px-3.5 pt-6 pb-2.5 text-white"
-            >
-              <span>00:00</span>
-              <span className="h-1.5 flex-1 rounded-full bg-white/30" />
-              <span>--:--</span>
-              <span className="rounded-md bg-white/20 px-2">1.25×</span>
-            </div>
-          </div>
-          <p className="font-body1-heading text-gray-12">
-            영상은 준비 중이에요.
-          </p>
+          {videoUrl && videoUnlocked ? (
+            <ProgramVideoPlayer url={videoUrl} />
+          ) : (
+            <>
+              <div
+                data-testid="p58-video-placeholder"
+                className="rounded-section bg-gray-12 relative aspect-video flex-none overflow-hidden"
+              >
+                <AssetImage
+                  src={ODOK_ASSETS.illust.studyRoom}
+                  alt="강의 영상 썸네일"
+                  className="size-full object-cover opacity-90"
+                />
+                <span
+                  aria-hidden
+                  className="bg-orange-7 absolute inset-0 m-auto flex size-18 items-center justify-center rounded-full text-white opacity-80"
+                >
+                  <Play
+                    size={30}
+                    fill="currentColor"
+                  />
+                </span>
+                <div
+                  aria-hidden
+                  className="font-label-heading absolute right-0 bottom-0 left-0 flex items-center gap-2.5 bg-gradient-to-t from-black/75 to-transparent px-3.5 pt-6 pb-2.5 text-white"
+                >
+                  <span>00:00</span>
+                  <span className="h-1.5 flex-1 rounded-full bg-white/30" />
+                  <span>--:--</span>
+                  <span className="rounded-md bg-white/20 px-2">1.25×</span>
+                </div>
+              </div>
+              <p className="font-body1-heading text-gray-12">
+                영상은 준비 중이에요.
+              </p>
+            </>
+          )}
           {!videoUnlocked && (
             <p className="font-body2-normal text-gray-9">
               제출 전에는 영상이 잠겨 있어요.
@@ -258,6 +294,7 @@ export const ProgramMaterialPane = ({
             dayNo={dayNo}
             videoUnlocked={videoUnlocked}
             assignments={assignments}
+            onVideoUrl={setVideoUrl}
           />
         </div>
       ) : (
@@ -312,11 +349,6 @@ export const ProgramMaterialPane = ({
             {CHAP[tab].hint}
           </small>
         </h2>
-        {tabPins.length === 0 && tab === 'vid' && (
-          <p className="font-body2-normal text-gray-7">
-            구간 목록은 영상 편집 뒤에 열려요.
-          </p>
-        )}
         {tabPins.map((pin) => (
           <div
             key={pin.id}

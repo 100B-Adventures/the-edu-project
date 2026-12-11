@@ -3,10 +3,10 @@
 import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
-import axios from 'axios';
 
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
+import axios from 'axios';
 
 import {
   type ProgramDayLearningContext,
@@ -25,6 +25,8 @@ type ProgramLearningActionsProps = {
   dayNo: number;
   videoUnlocked: boolean;
   assignments: ProgramAssignmentLink[];
+  /** 영상 재생 주소가 정해지면 위(자료 창)에 알린다. 없으면 null. */
+  onVideoUrl?: (url: string | null) => void;
 };
 
 type ProgramLearningActionsViewProps = Pick<
@@ -137,6 +139,7 @@ export const ProgramLearningActions = ({
   dayNo,
   videoUnlocked,
   assignments,
+  onVideoUrl,
 }: ProgramLearningActionsProps) => {
   const [resolvedContext, setResolvedContext] = useState<{
     dayNo: number;
@@ -149,6 +152,14 @@ export const ProgramLearningActions = ({
   const [failedDay, setFailedDay] = useState<number | null>(null);
   const [accessDeniedDay, setAccessDeniedDay] = useState<number | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    onVideoUrl?.(
+      resolvedTarget?.dayNo === dayNo
+        ? (resolvedTarget.value.videoUrl ?? null)
+        : null
+    );
+  }, [dayNo, resolvedTarget, onVideoUrl]);
 
   useEffect(() => {
     if (!videoUnlocked) {
@@ -199,8 +210,7 @@ export const ProgramLearningActions = ({
 
   const context =
     resolvedContext?.dayNo === dayNo ? resolvedContext.value : null;
-  const target =
-    resolvedTarget?.dayNo === dayNo ? resolvedTarget.value : null;
+  const target = resolvedTarget?.dayNo === dayNo ? resolvedTarget.value : null;
   const failed = failedDay === dayNo;
   const accessDenied = accessDeniedDay === dayNo;
 

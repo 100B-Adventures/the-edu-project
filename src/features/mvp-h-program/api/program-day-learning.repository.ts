@@ -7,6 +7,8 @@ const ProgramDayLearningTargetSchema = z.object({
   studyRoomId: z.number().int().positive(),
   lessonId: z.number().int().positive().nullable(),
   lessonTitle: z.string().min(1).nullable(),
+  /** 차시 content_ref 가 http(s) 주소일 때만 온다. 없으면 영상 자리는 준비 중으로 둔다. */
+  videoUrl: z.string().nullable().optional(),
 });
 
 export type ProgramDayLearningTarget = z.infer<

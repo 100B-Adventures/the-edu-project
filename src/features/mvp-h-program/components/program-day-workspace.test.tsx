@@ -193,8 +193,30 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     expect(screen.getByTestId('p58-video-placeholder')).toBeVisible();
     expect(screen.getByText('영상은 준비 중이에요.')).toBeVisible();
     expect(
-      screen.getByText('구간 목록은 영상 편집 뒤에 열려요.')
-    ).toBeVisible();
+      screen.queryByText('구간 목록은 영상 편집 뒤에 열려요.')
+    ).not.toBeInTheDocument();
+  });
+
+  test('A149 차시 content_ref 가 영상 파일 주소면 자료 칸에서 바로 재생하고, 주소가 아니면 준비 중으로 둔다', async () => {
+    mocks.programDay.mockResolvedValue({ ...OPEN_DAY, videoUnlocked: true });
+    mocks.getLearningTarget.mockResolvedValue({
+      courseId: 9,
+      studyRoomId: 31,
+      lessonId: 170,
+      lessonTitle: '22일차',
+      videoUrl: 'https://cdn.example.com/lesson22.mp4',
+    });
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    await screen.findByRole('heading', {
+      name: '부정적분의 뜻 · 개념노트 1쪽',
+    });
+    fireEvent.click(screen.getByRole('tab', { name: '인강·교무실 영상' }));
+    const player = await screen.findByTestId('p58-video-player');
+    expect(player).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/lesson22.mp4'
+    );
+    expect(screen.queryByText('영상은 준비 중이에요.')).not.toBeInTheDocument();
   });
 
   test('T-FRM-25 노트에 붙이기는 표지로 쌓이고 4개까지이며 빼면 사라진다', async () => {
