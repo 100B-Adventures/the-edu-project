@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
-import { X } from 'lucide-react';
-
+import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
+import { useQuery } from '@tanstack/react-query';
+import { X } from 'lucide-react';
 
 import { EBOOK_NOTICE } from '../../content/odokgong-home';
 
@@ -25,7 +26,10 @@ const readHidden = () => {
 
 const writeHidden = (days: number) => {
   try {
-    window.localStorage.setItem(STORAGE_KEY, String(Date.now() + days * DAY_MS));
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      String(Date.now() + days * DAY_MS)
+    );
   } catch {
     /* 저장이 막혀도 이번 방문에서만 닫힌다 */
   }
@@ -35,15 +39,20 @@ const writeHidden = (days: number) => {
  * 첫 진입 전자책 안내 창(시안 3.1.9 home.html `.pp.a` 가운데 창, AC-63b).
  * 1:1 경로(entry=lesson)와 공유 링크(ref)로 들어오면 뜨지 않고, "7일 동안 보지 않기"를 누르면 7일 동안 숨는다.
  */
-export const EbookNoticeDialog = () => {
+export const EbookNoticeDialog = ({
+  enabled = true,
+}: {
+  enabled?: boolean;
+}) => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (!enabled) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('entry') || params.get('ref')) return;
     if (readHidden()) return;
     setOpen(true);
-  }, []);
+  }, [enabled]);
 
   if (!open) return null;
   const close = (days = 0) => {
@@ -119,5 +128,23 @@ export const EbookNoticeDialog = () => {
         </div>
       </div>
     </div>
+  );
+};
+
+/**
+ * 로그인한 학생용: 전자책을 이미 산 회원에게만 안 뜬다(PRD U1-1). 서재 조회가 끝나 비어 있을 때만 연다.
+ * 서재 조회가 실패하면 열지 않는다(산 사람에게 잘못 띄우는 쪽이 더 나쁘다).
+ */
+export const MemberEbookNotice = () => {
+  const library = useQuery({
+    queryKey: ['home', 'ebook-owned'],
+    queryFn: () => slice3Repository.library(),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+  return (
+    <EbookNoticeDialog
+      enabled={library.isSuccess && library.data.length === 0}
+    />
   );
 };

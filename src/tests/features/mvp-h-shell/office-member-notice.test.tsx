@@ -38,6 +38,9 @@ const mocks = vi.hoisted(() => ({
   studentList: vi.fn(),
 }));
 
+vi.mock('@/features/qna/components/detail/teacher-qna-cards', () => ({
+  StudentQnaCards: () => <div data-testid="qna-cards-stub" />,
+}));
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
   useOfficeSummaryQuery: () => mocks.summary,
   useRoomLecturesQuery: () => ({ data: undefined }),
@@ -167,20 +170,37 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     vi.clearAllMocks();
   });
 
-  it('STRUCT s.room: 머리 → 구성원 줄 → 탭 줄 → 본문 → 오른쪽 칸 순서가 시안(t-room.html:75-90)과 같다', () => {
+  it('STRUCT s.room: 머리 → 구성원 줄 → 본문 → 오른쪽 칸 순서이고 학생은 탭이 없다(AC-89a)', () => {
     renderFrame('student');
     const head = screen.getByRole('heading', { name: '공통수학1 · 58일 3기' });
     const strip = screen.getByTestId('office-member-strip');
-    const tabs = screen.getByRole('tablist', { name: '교무실 탭' });
     const main = screen.getByTestId('office-main');
     const aside = screen.getByTestId('office-aside');
     expect(before(head, strip)).toBe(true);
-    expect(before(strip, tabs)).toBe(true);
-    expect(before(tabs, main)).toBe(true);
+    expect(screen.queryByRole('tablist', { name: '교무실 탭' })).toBeNull();
+    expect(before(strip, main)).toBe(true);
+    expect(screen.getByTestId('office-back-overview')).toHaveAttribute(
+      'href',
+      '/study-rooms/7/note'
+    );
     expect(before(main, aside)).toBe(true);
     const upcoming = within(aside).getByTestId('upcoming-homework');
     const noticeCard = within(aside).getByTestId('office-notice-card');
     expect(before(upcoming, noticeCard)).toBe(true);
+  });
+
+  it('T-SHL-G9b 학생 한 화면(note)에는 강의·과제·공지·질문·구성원이 모두 있고 질문 전체 보기가 qna 로 간다(AC-89a·80g)', () => {
+    renderFrame('student', 'note');
+    expect(screen.getByTestId('pane')).toBeTruthy();
+    expect(screen.getByTestId('upcoming-homework')).toBeTruthy();
+    expect(screen.getByTestId('office-notice-card')).toBeTruthy();
+    expect(screen.getByTestId('office-member-strip')).toBeTruthy();
+    expect(screen.getByTestId('office-qna-section')).toBeTruthy();
+    expect(screen.getByTestId('office-qna-all')).toHaveAttribute(
+      'href',
+      '/study-rooms/7/qna'
+    );
+    expect(screen.queryByRole('tablist')).toBeNull();
   });
 
   it('T-SHL-G9 구성원이 탭이 아니라 본문에 선생님 먼저 학생 다음으로 보이고 수가 머리 카드와 같다', () => {

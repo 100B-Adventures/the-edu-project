@@ -7,7 +7,10 @@ import Link from 'next/link';
 import { useResumeQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
-import { EbookNoticeDialog } from '@/features/home/components/odokgong-home/ebook-notice-dialog';
+import {
+  EbookNoticeDialog,
+  MemberEbookNotice,
+} from '@/features/home/components/odokgong-home/ebook-notice-dialog';
 import { HomeAdSlot } from '@/features/home/components/odokgong-home/home-ad-slot';
 import { HomeBestNotes } from '@/features/home/components/odokgong-home/home-best-notes';
 import { HomeColumnList } from '@/features/home/components/odokgong-home/home-column-list';
@@ -422,6 +425,7 @@ export const OdokgongHome = () => {
 
       <HomeAdSlot />
       {!member && <EbookNoticeDialog />}
+      {member?.role === 'ROLE_STUDENT' && <MemberEbookNotice />}
     </main>
   );
 };

@@ -14,6 +14,10 @@ const mocks = vi.hoisted(() => ({
   feed: vi.fn(),
 }));
 
+vi.mock('@/features/home/components/odokgong-home/ebook-notice-dialog', () => ({
+  EbookNoticeDialog: () => null,
+  MemberEbookNotice: () => null,
+}));
 vi.mock('@/features/app-shell/model/shell-capabilities', () => ({
   SHELL_CAPABILITIES: mocks.caps,
 }));

@@ -47,7 +47,16 @@ export const UpcomingHomework = ({
     data-testid="upcoming-homework"
     className="border-line-line1 rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
   >
-    <h3 className="font-headline2-heading text-text-main">다가오는 과제</h3>
+    <div className="gap-content-gap flex items-baseline justify-between">
+      <h3 className="font-headline2-heading text-text-main">다가오는 과제</h3>
+      <Link
+        href={`/study-rooms/${studyRoomId}/homework`}
+        data-testid="upcoming-homework-all"
+        className="font-caption-heading text-gray-9 min-h-touch-min inline-flex items-center underline"
+      >
+        전체 보기
+      </Link>
+    </div>
     {status === 'loading' && (
       <p className="font-body2-normal text-gray-9">불러오는 중이에요</p>
     )}

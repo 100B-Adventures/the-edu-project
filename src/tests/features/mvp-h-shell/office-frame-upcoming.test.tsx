@@ -178,8 +178,12 @@ describe('교무실 틀: 다가오는 과제 (T-SHL-G10 / STRUCT t.room)', () =>
     );
     renderFrame();
 
-    const links = within(screen.getByTestId('upcoming-homework')).getAllByRole(
-      'link'
+    const links = within(screen.getByTestId('upcoming-homework'))
+      .getAllByRole('link')
+      .filter((a) => a.getAttribute('data-testid') !== 'upcoming-homework-all');
+    expect(screen.getByTestId('upcoming-homework-all')).toHaveAttribute(
+      'href',
+      '/study-rooms/7/homework'
     );
     expect(links.map((a) => a.textContent)).toEqual([
       '첫째오늘 마감 · 12/01 23:59',

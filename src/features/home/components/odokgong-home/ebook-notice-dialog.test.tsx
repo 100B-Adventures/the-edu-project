@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { EbookNoticeDialog } from './ebook-notice-dialog';
+import { EbookNoticeDialog, MemberEbookNotice } from './ebook-notice-dialog';
 
 describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
   beforeEach(() => {
@@ -37,6 +38,48 @@ describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
     second.unmount();
     window.history.pushState({}, '', '/?entry=lesson');
     render(<EbookNoticeDialog />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('회원용 전자책 안내 창 — 산 회원에게만 숨긴다 (PRD U1-1)', () => {
+  const libraryMock = vi.hoisted(() => ({ library: vi.fn() }));
+  vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
+    slice3Repository: libraryMock,
+  }));
+  const wrap = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemberEbookNotice />
+      </QueryClientProvider>
+    );
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.history.pushState({}, '', '/');
+    libraryMock.library.mockReset();
+  });
+
+  test('T-EBN-4 전자책을 안 산 학생(서재 비어 있음)에게는 뜬다', async () => {
+    libraryMock.library.mockResolvedValue([]);
+    wrap();
+    expect(
+      await screen.findByRole('dialog', { name: '전자책 안내' })
+    ).toBeTruthy();
+  });
+
+  test('T-EBN-5 전자책을 산 학생에게는 안 뜬다', async () => {
+    libraryMock.library.mockResolvedValue([{ id: 1 }]);
+    wrap();
+    await waitFor(() => expect(libraryMock.library).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('T-EBN-6 서재 조회가 실패하면 열지 않는다', async () => {
+    libraryMock.library.mockRejectedValue(new Error('x'));
+    wrap();
+    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

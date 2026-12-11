@@ -12,6 +12,7 @@ import {
 } from '@/features/app-shell/hooks/use-shell-queries';
 import { useStudentDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-student-dashboard-query';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
+import { StudentQnaCards } from '@/features/qna/components/detail/teacher-qna-cards';
 import { StudyroomSidebar } from '@/features/study-rooms/components/sidebar';
 import { RoomCard } from '@/shared/components/room-card/room-card';
 import { ScreenState } from '@/shared/components/screen-state';
@@ -124,6 +125,8 @@ export const OfficeFrame = ({
   const teacherSplit = role === 'teacher' && showAside;
   // 시안 room-student(390): 머리 → 오늘 강의 → 다가오는 과제·공지 → 구성원. 탭과 본문은 그 아래에 둬 길을 잃지 않게 한다.
   const studentStack = role === 'student' && segment !== 'lesson';
+  // PRD AC-89a: 학생 교무실은 탭 없이 강의·과제·공지·질문·구성원이 한 화면에 있다. 각 칸의 '전체 보기'가 기존 상세 쪽으로 간다(AC-80g).
+  const studentOnePage = role === 'student';
   const memberStrip =
     summary && segment !== 'lesson' ? (
       <MemberStrip
@@ -234,24 +237,27 @@ export const OfficeFrame = ({
           />
         )}
       </ScreenState>
-      {!forbidden && role === 'teacher' && !!summary && segment !== 'lesson' && (
-        // 시안 3.1.9 t-room `.risk` 칩. 서버에 값이 있는 "답 기다리는 질문"만 쓰고 밀림·미제출 인원은 값이 없어 만들지 않는다.
-        <ul
-          className="gap-content-gap flex flex-wrap"
-          data-testid="office-risk-chips"
-        >
-          <li>
-            <Link
-              href={`/study-rooms/${studyRoomId}/qna`}
-              className="rounded-pill bg-orange-1 font-caption-heading text-orange-11 min-h-touch-min px-button-chip-x inline-flex items-center"
-            >
-              {pendingQuestions > 0
-                ? `답 기다리는 질문 ${pendingQuestions}`
-                : '답 기다리는 질문 없음'}
-            </Link>
-          </li>
-        </ul>
-      )}
+      {!forbidden &&
+        role === 'teacher' &&
+        !!summary &&
+        segment !== 'lesson' && (
+          // 시안 3.1.9 t-room `.risk` 칩. 서버에 값이 있는 "답 기다리는 질문"만 쓰고 밀림·미제출 인원은 값이 없어 만들지 않는다.
+          <ul
+            className="gap-content-gap flex flex-wrap"
+            data-testid="office-risk-chips"
+          >
+            <li>
+              <Link
+                href={`/study-rooms/${studyRoomId}/qna`}
+                className="rounded-pill bg-orange-1 font-caption-heading text-orange-11 min-h-touch-min px-button-chip-x inline-flex items-center"
+              >
+                {pendingQuestions > 0
+                  ? `답 기다리는 질문 ${pendingQuestions}`
+                  : '답 기다리는 질문 없음'}
+              </Link>
+            </li>
+          </ul>
+        )}
       {!forbidden && (
         <>
           {role === 'student' && segment !== 'lesson' && (
@@ -300,7 +306,16 @@ export const OfficeFrame = ({
                 )}
               </div>
             )}
-          {segment !== 'lesson' && (
+          {studentOnePage && segment !== 'note' && segment !== 'lesson' && (
+            <Link
+              href={`/study-rooms/${studyRoomId}/note`}
+              data-testid="office-back-overview"
+              className="font-body2-heading text-text-sub min-h-touch-min inline-flex items-center self-start underline"
+            >
+              ‹ 스터디룸 한 화면으로
+            </Link>
+          )}
+          {segment !== 'lesson' && !studentOnePage && (
             <div
               className={cn(
                 'gap-content-gap flex flex-wrap items-center justify-between',
@@ -383,6 +398,27 @@ export const OfficeFrame = ({
               data-testid="office-main"
             >
               {children}
+              {studentOnePage && segment === 'note' && !!summary && (
+                <section
+                  aria-label="질문과 답변"
+                  data-testid="office-qna-section"
+                  className="gap-block-gap mt-block-gap flex flex-col"
+                >
+                  <div className="gap-content-gap flex items-baseline justify-between">
+                    <h3 className="font-headline2-heading text-text-main">
+                      질문과 답변
+                    </h3>
+                    <Link
+                      href={`/study-rooms/${studyRoomId}/qna`}
+                      data-testid="office-qna-all"
+                      className="font-caption-heading text-gray-9 min-h-touch-min inline-flex items-center underline"
+                    >
+                      전체 보기
+                    </Link>
+                  </div>
+                  <StudentQnaCards studyRoomId={studyRoomId} />
+                </section>
+              )}
             </div>
             {showAside && (
               <aside
