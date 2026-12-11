@@ -78,9 +78,9 @@ const LinkRow = ({
   </li>
 );
 
-/** 초대 링크 행 + 펼침. 코드 복사·링크 보내기·수업 고르기는 예전 카드 그대로(testid 유지). */
+/** 초대 링크 행 + 펼침(시안은 4줄 목록이라 처음엔 접혀 있고, 눌러야 펼친다). 코드 복사·링크 보내기·수업 고르기는 예전 카드 그대로(testid 유지). */
 export const TeacherInviteRow = ({ roomList }: { roomList: RoomList }) => {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
   const activeRoomId = selectedRoomId ?? roomList[0]?.id ?? null;
   const activeRoom = roomList.find((room) => room.id === activeRoomId);
@@ -442,22 +442,6 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
             href={`${PRIVATE.MYPAGE}?tab=profile`}
           />
         </SectionCard>
-
-        <section
-          className={cn(CARD, 'p-card-pad')}
-          data-testid="teacher-weekly-usage-empty"
-          aria-label="이번 주 사용 시간"
-        >
-          <h2 className="font-body1-heading text-gray-12">이번 주 사용 시간</h2>
-          <div className="border-gray-3 bg-gray-2 rounded-row p-card-pad mt-content-gap border border-dashed text-center">
-            <b className="text-gray-12 block text-sm">
-              이번 주 사용 시간은 곧 보여 드릴게요
-            </b>
-            <p className="text-gray-8 font-caption-normal mt-content-gap">
-              수업노트와 피드백을 쓴 시간이 쌓이면 여기에 나와요.
-            </p>
-          </div>
-        </section>
       </PageLayout>
     </div>
   );

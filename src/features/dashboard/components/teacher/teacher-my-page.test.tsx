@@ -47,7 +47,12 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     const titles = within(list)
       .getAllByRole('listitem')
       .map((item) => item.querySelector('b')?.textContent);
-    expect(titles.slice(0, 4)).toEqual(['로그인', '내 수업', '초대 링크', '정산']);
+    expect(titles.slice(0, 4)).toEqual([
+      '로그인',
+      '내 수업',
+      '초대 링크',
+      '정산',
+    ]);
     expect(screen.getByTestId('teacher-room-count')).toHaveTextContent(
       '3개 · 학생 2명'
     );
@@ -62,14 +67,21 @@ describe('TeacherMyPage 시안 t.tmy', () => {
   test('T-TMY-3 알림·공개 카드는 스위치 대신 설정 열기 이동이다', () => {
     render(<TeacherMyPage memberName="김선생" />);
     const notify = screen.getByTestId('teacher-notify-card');
-    expect(within(notify).getAllByRole('link', { name: /설정 열기/ })).toHaveLength(3);
+    expect(
+      within(notify).getAllByRole('link', { name: /설정 열기/ })
+    ).toHaveLength(3);
     const pub = screen.getByTestId('teacher-public-card');
-    expect(within(pub).getAllByRole('link', { name: /설정 열기/ })).toHaveLength(2);
+    expect(
+      within(pub).getAllByRole('link', { name: /설정 열기/ })
+    ).toHaveLength(2);
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
-  test('T-TMY-4 초대 링크 행은 처음부터 펼쳐져 코드·복사·보내기가 보이고, 눌러 접었다 다시 펼 수 있다', () => {
+  test('T-TMY-4 초대 링크 행은 시안대로 처음엔 접혀 있고, 눌러야 코드·복사·보내기가 펼쳐진다', () => {
     render(<TeacherMyPage memberName="김선생" />);
+    expect(screen.queryByTestId('teacher-invite-code-card')).toBeNull();
+    expect(screen.queryByTestId('teacher-weekly-usage-empty')).toBeNull();
+    fireEvent.click(screen.getByTestId('teacher-invite-row'));
     expect(screen.getByTestId('teacher-invite-code-card')).toBeVisible();
     expect(screen.getByTestId('teacher-invite-code-copy')).toBeEnabled();
     expect(screen.getByTestId('teacher-invite-code-share')).toBeEnabled();
@@ -78,14 +90,18 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     );
     fireEvent.click(screen.getByTestId('teacher-invite-row'));
     expect(screen.queryByTestId('teacher-invite-code-copy')).toBeNull();
-    fireEvent.click(screen.getByTestId('teacher-invite-row'));
-    expect(screen.getByTestId('teacher-invite-code-copy')).toBeEnabled();
   });
 
   test('T-TMY-5 개발 설명·계약 문구가 화면에 나오지 않는다', () => {
     const { container } = render(<TeacherMyPage memberName="김선생" />);
     const text = container.textContent ?? '';
-    for (const banned of ['서버가 확인', '계약', '필드', '숫자를 만들지', '/invite']) {
+    for (const banned of [
+      '서버가 확인',
+      '계약',
+      '필드',
+      '숫자를 만들지',
+      '/invite',
+    ]) {
       expect(text).not.toContain(banned);
     }
   });
