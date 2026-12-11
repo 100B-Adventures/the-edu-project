@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import { parseSavedHandwriting } from '@/features/unit-note/components/note-write/note-write-page';
 import {
   clearNoteDraft,
   loadNoteDraft,
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
-import { parseSavedHandwriting } from '@/features/unit-note/components/note-write/note-write-page';
 import {
   DrawingCanvas,
   PAD_COLORS,
@@ -18,6 +18,7 @@ import {
   useDrawingUpload,
   useStrokes,
 } from '@/shared/components/drawing';
+import { perfMark } from '@/shared/lib/perf-mark';
 import { cn } from '@/shared/lib/utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -138,15 +139,20 @@ export const useNoteInk = (
   }, [dirty, store.strokes, draftKey]);
 
   const save = useMutation({
-    mutationFn: () =>
-      saveInkVersion({
+    mutationFn: () => {
+      perfMark('note-save', 'start');
+      return saveInkVersion({
         nodeId,
         pageId,
         source,
         text: textRef.current,
         strokes: store.strokes,
         uploadDrawing: drawingUpload.uploadDrawingAsync,
-      }),
+      }).then((result) => {
+        perfMark('note-save', 'version-done');
+        return result;
+      });
+    },
     onSuccess: () => {
       setDirty(false);
       void clearNoteDraft(draftKey);

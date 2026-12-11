@@ -52,8 +52,9 @@ export const useAppendUnitNotePages = (nodeId: number) => {
   return useMutation({
     mutationFn: (input: AppendUnitNotePagesPayload) =>
       repository.appendPages(nodeId, input),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
+    // 목록 전체 다시 읽기를 기다리지 않는다(저장 뒤 화면 이동이 그 응답 시간만큼 늦어졌다). 서버가 돌려준 library 로 바로 이어 간다.
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
     },
     onError: handleError,
   });

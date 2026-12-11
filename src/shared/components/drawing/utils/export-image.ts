@@ -21,6 +21,8 @@ const DEFAULT_WIDTH = 1000;
 const DEFAULT_BACKGROUND = '#ffffff';
 /** 첨자·지수 판독을 위한 최소 업스케일 배율(§Phase 1b A-1) */
 const MIN_EXPORT_SCALE = 2;
+/** 기본 배율 상한. 기기 배율이 3 이어도 그림은 2배면 첨자·지수가 읽히고, 3배는 용량만 2배 이상 늘린다. */
+const MAX_DEFAULT_EXPORT_SCALE = 2;
 /** toBlob 이 이 시간 안에 안 끝나면 실패로 본다. */
 const TO_BLOB_TIMEOUT_MS = 15_000;
 
@@ -70,7 +72,16 @@ const resolveExportScale = (options: ExportOptions): number => {
     typeof window !== 'undefined' && window.devicePixelRatio
       ? window.devicePixelRatio
       : 1;
-  return Math.max(MIN_EXPORT_SCALE, dpr);
+  return Math.max(MIN_EXPORT_SCALE, Math.min(dpr, MAX_DEFAULT_EXPORT_SCALE));
+};
+
+/** 한 장 그림의 물리 픽셀 총량 상한. 넘으면 배율을 낮춰(최소 1) 휴대폰에서 PNG 인코딩·업로드가 길어지는 것을 막는다. */
+const MAX_EXPORT_PIXELS = 5_000_000;
+const capScaleByPixels = (width: number, height: number, scale: number) => {
+  const area = width * height;
+  if (area <= 0) return scale;
+  const limit = Math.sqrt(MAX_EXPORT_PIXELS / area);
+  return Math.max(1, Math.min(scale, limit));
 };
 
 /**
@@ -82,7 +93,10 @@ const renderStrokesToCanvas = (
   options: ExportOptions
 ): HTMLCanvasElement => {
   const { width, height } = resolveCanvasSize(strokes, options);
-  const scale = resolveExportScale(options);
+  const requested = resolveExportScale(options);
+  const scale = options.scale
+    ? requested
+    : capScaleByPixels(width, height, requested);
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width * scale);

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { exportStrokesToBlob } from './export-image';
+import { exportStrokesToBlob, exportStrokesToDataURL } from './export-image';
 
 describe('T-EXP-1 exportStrokesToBlob 은 toBlob 이 끝내 안 돌아와도 멈추지 않는다', () => {
   afterEach(() => {
@@ -25,5 +25,42 @@ describe('T-EXP-1 exportStrokesToBlob 은 toBlob 이 끝내 안 돌아와도 멈
     const assertion = expect(result).rejects.toThrow('너무 오래 걸려요');
     await vi.advanceTimersByTimeAsync(15_001);
     await assertion;
+  });
+});
+
+describe('T-EXP-2 내보내기 배율은 휴대폰에서 커지지 않게 막는다 (저장 7초 → 줄이기, QA b06295b)', () => {
+  const sizes = (dpr: number, layout: { w: number; h: number }) => {
+    vi.stubGlobal('devicePixelRatio', dpr);
+    let width = 0;
+    let height = 0;
+    const ctx = {
+      scale: vi.fn(),
+      fillRect: vi.fn(),
+      clearRect: vi.fn(),
+      fillStyle: '',
+    } as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(
+      function (this: HTMLCanvasElement) {
+        width = this.width;
+        height = this.height;
+        return 'data:';
+      }
+    );
+    exportStrokesToDataURL([], { width: layout.w, height: layout.h });
+    return { width, height };
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('T-EXP-2a 기기 배율 3 이어도 2배까지만 키운다', () => {
+    expect(sizes(3, { w: 390, h: 800 })).toEqual({ width: 780, height: 1600 });
+  });
+  it('T-EXP-2b 아주 긴 노트는 물리 픽셀 총량(500만)을 넘지 않게 배율을 낮춘다', () => {
+    const { width, height } = sizes(3, { w: 390, h: 6000 });
+    expect(width * height).toBeLessThanOrEqual(5_000_000 * 1.02);
+    expect(width).toBeGreaterThanOrEqual(390);
   });
 });

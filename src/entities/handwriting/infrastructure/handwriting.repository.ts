@@ -163,14 +163,14 @@ const uploadHandwriting = async ({
     throw new Error('손필기 업로드 주소를 받지 못했어요.');
   }
 
-  await putObject(pngItem, png);
-
+  // PNG 와 획 파일은 서로 기다릴 이유가 없어 함께 올린다. 획만 실패하면 PNG 만 남기고 strokesDeferred 로 표시한다.
   let strokesUploaded = true;
-  try {
-    await putObject(strokesItem, strokesBlob);
-  } catch {
-    strokesUploaded = false;
-  }
+  await Promise.all([
+    putObject(pngItem, png),
+    putObject(strokesItem, strokesBlob).catch(() => {
+      strokesUploaded = false;
+    }),
+  ]);
 
   return {
     pngMediaId: pngItem.id,

@@ -27,6 +27,7 @@ import { BackButton, Button } from '@/shared/components/ui';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
+import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eraser, Pencil, Undo2 } from 'lucide-react';
 
@@ -193,6 +194,7 @@ export const NoteWritePage = ({
     : text.trim() !== '' || strokes.length > 0;
   const save = useMutation({
     mutationFn: async () => {
+      perfMark('note-save', 'start');
       const handwriting = JSON.stringify({
         text,
         strokes,
@@ -211,6 +213,7 @@ export const NoteWritePage = ({
           handwriting,
           uploaded?.mediaId
         );
+        perfMark('note-save', 'version-done');
         createdPageRef.current = null;
         return { ...version, pageId: targetPageId };
       }
@@ -218,9 +221,15 @@ export const NoteWritePage = ({
       const uploaded = await drawingUpload.uploadDrawingAsync(strokes);
       const library = await appendMutation.mutateAsync({
         pages: [
-          { source: 'PEN', mediaId: uploaded.mediaId, cover: false, handwriting },
+          {
+            source: 'PEN',
+            mediaId: uploaded.mediaId,
+            cover: false,
+            handwriting,
+          },
         ],
       });
+      perfMark('note-save', 'pages-done');
       const created = Math.max(
         ...(library.detail?.pages ?? []).map((page) => page.pageId)
       );
@@ -230,8 +239,11 @@ export const NoteWritePage = ({
       const versions = await collaborationApi.versions(created);
       const first = versions[versions.length - 1];
       if (!first || !first.handwriting) {
-        throw new Error('필기가 저장되지 않았어요. 잠시 뒤 다시 저장해 주세요.');
+        throw new Error(
+          '필기가 저장되지 않았어요. 잠시 뒤 다시 저장해 주세요.'
+        );
       }
+      perfMark('note-save', 'versions-check-done');
       createdPageRef.current = null;
       return { id: first.id, versionNo: first.versionNo, pageId: created };
     },
@@ -251,6 +263,7 @@ export const NoteWritePage = ({
       router.replace(
         `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${savedPageId}`
       );
+      perfMark('note-save', 'navigate');
       setDraftSaved(false);
       // 활동 원장은 (학생, ref_type, ref_id) 가 유일하고 시간이 겹치면 거절한다(409 DUPLICATED/OVERLAP).
       // 쪽(page)을 키로 쓰면 같은 쪽의 두 번째 저장이 늘 409 라서, 저장한 판(version)을 키로 쓰고

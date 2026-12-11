@@ -1,5 +1,6 @@
 import { api } from '@/shared/api';
 import type { PresignBatchResponse } from '@/shared/components/editor';
+import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation } from '@tanstack/react-query';
 
 import type { Stroke } from '../types';
@@ -34,6 +35,7 @@ const uploadDrawing = async (
   }
 
   const blob = await exportStrokesToBlob(strokes);
+  perfMark('note-save', 'export-done');
 
   const presignData = await api.private.post<PresignBatchResponse>(
     '/common/media/presign-batch',
@@ -49,6 +51,7 @@ const uploadDrawing = async (
     }
   );
 
+  perfMark('note-save', 'presign-done');
   const mediaAsset = presignData.data.mediaAssetList[0];
   if (!mediaAsset) {
     throw new Error('드로잉 업로드 정보를 가져오지 못했습니다.');
@@ -64,6 +67,7 @@ const uploadDrawing = async (
     throw new Error('드로잉 업로드에 실패했습니다.');
   }
 
+  perfMark('note-save', 'upload-done');
   return { mediaId: mediaAsset.mediaId, mediaAssetId: mediaAsset.id };
 };
 
