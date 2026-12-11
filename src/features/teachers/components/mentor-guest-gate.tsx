@@ -1,0 +1,25 @@
+'use client';
+
+import type { ReactNode } from 'react';
+
+import { StudentGate } from '@/features/app-shell/components/student-gate';
+import { useSession } from '@/providers/session/session-context';
+
+/**
+ * 비회원 1:1 수업 신청 막힘(시안 3.1.9 lesson-teacher.html:155 gateAnon + _shell.js:95).
+ * 로그인하지 않았으면 선생님 소개와 신청서 대신 "로그인하면 이어서 볼 수 있어요" 화면만 보여 준다.
+ * 세션을 확인하는 동안은 아무것도 그리지 않아 신청서가 잠깐 비치지 않는다.
+ */
+export const MentorGuestGate = ({ children }: { children: ReactNode }) => {
+  const { status } = useSession();
+  if (status === 'loading') return null;
+  if (status === 'unauthenticated') {
+    return (
+      <StudentGate
+        kind="anon"
+        anonHint="가입하면 선생님께 신청할 수 있어요"
+      />
+    );
+  }
+  return <>{children}</>;
+};

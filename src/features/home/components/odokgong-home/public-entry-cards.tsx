@@ -43,7 +43,7 @@ export const PublicEntryCards = ({
       ? ['58일 이어서', '/dashboard/student/program']
       : levelOn
         ? ['레벨 테스트부터', '/level']
-        : ['58일 프로그램 보기', '/courses'];
+        : ['58일 프로그램 보기', '/program'];
   const steps = [
     <article
       key="ebook"

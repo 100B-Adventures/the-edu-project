@@ -86,7 +86,7 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     );
     expect(screen.getByRole('link', { name: '학부모 안내' })).toHaveAttribute(
       'href',
-      '/courses'
+      '/program'
     );
     expect(
       screen.getByRole('heading', { name: '혼자 공부할 때도 오독공을 써 보세요' })

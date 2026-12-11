@@ -86,19 +86,20 @@ describe('W-1 공개 틀 구조 (비회원, 셸 켬)', () => {
         '커뮤니티',
         '책·프로그램',
         '1:1 수업',
-        '무료 레벨 테스트',
       ]);
       const login = screen.getByTestId('public-gnb-login');
-      const signup = screen.getByTestId('public-gnb-signup');
+      const level = screen.getByTestId('public-gnb-level');
       expect(login.getAttribute('href')).toBe('/login');
-      expect(signup.getAttribute('href')).toBe('/register');
+      expect(level.getAttribute('href')).toBe('/level');
+      expect(level).toHaveTextContent('무료 레벨 테스트');
+      expect(screen.queryByTestId('public-gnb-signup')).toBeNull();
 
-      // 왼쪽 로고 → 메뉴 → 로그인 → 가입 (DOM 순서 = 시안 왼→오른)
+      // 왼쪽 로고 → 메뉴 → 로그인 → 무료 레벨 테스트 (DOM 순서 = 시안 왼→오른)
       const order = [
         container.querySelector('header a[href="/"]'),
         gnb,
         login,
-        signup,
+        level,
       ];
       order.reduce((prev, cur) => {
         expect(prev).not.toBeNull();

@@ -1,0 +1,97 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, test, vi } from 'vitest';
+
+import { ProgramSalesPage } from './program-sales-page';
+
+const state = vi.hoisted(() => ({
+  program: null as null | {
+    courseId: number;
+    productId: number;
+    price: number;
+  },
+}));
+
+vi.mock('../../hooks/use-sales-offers', () => ({
+  useSalesOffers: () => ({
+    data: { program: state.program, ebook: null },
+    loading: false,
+    error: false,
+    reload: vi.fn(),
+  }),
+}));
+
+describe('58일 판매 한 쪽 화면 (시안 3.1.9 pub.sales, screen-diff G절)', () => {
+  test('T-PGM-1 시안의 16개 구역이 순서대로 있다', () => {
+    render(<ProgramSalesPage />);
+    const ids = [
+      'program-hero',
+      'program-stats',
+      'program-gallery',
+      'program-pain',
+      'program-fit',
+      'program-cause',
+      'program-compare',
+      'program-plan',
+      'program-outs',
+      'program-try',
+      'program-gate',
+      'program-alone',
+      'program-reviews',
+      'program-offer',
+      'program-faq',
+      'program-steps',
+    ];
+    const nodes = ids.map((id) => screen.getByTestId(id));
+    nodes.reduce((prev, cur) => {
+      expect(
+        prev.compareDocumentPosition(cur) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      return cur;
+    });
+  });
+
+  test('T-PGM-2 첫 버튼은 레벨 테스트로 가고 결제를 바로 시작하지 않는다', () => {
+    render(<ProgramSalesPage />);
+    const hero = screen.getByTestId('program-hero');
+    expect(
+      within(hero).getByRole('link', { name: '레벨 테스트 받기' })
+    ).toHaveAttribute('href', '/level');
+    expect(
+      within(hero).getByRole('link', { name: '58일 일정 보기' })
+    ).toHaveAttribute('href', '#program-plan');
+    expect(screen.queryByRole('link', { name: /결제/ })).toBeNull();
+  });
+
+  test('T-PGM-3 가격은 서버 상품 값을 우선하고 없으면 시안 값(280,000원)을 쓴다', () => {
+    const { unmount } = render(<ProgramSalesPage />);
+    expect(
+      within(screen.getByTestId('program-buy-card')).getByText('280,000원')
+    ).toBeVisible();
+    unmount();
+    state.program = { courseId: 1, productId: 2, price: 290000 };
+    render(<ProgramSalesPage />);
+    expect(
+      within(screen.getByTestId('program-buy-card')).getByText('290,000원')
+    ).toBeVisible();
+    state.program = null;
+  });
+
+  test('T-PGM-4 "내 얘기" 칸을 누르면 고른 개수가 바뀌고 문제 뒤집기가 답을 보인다', async () => {
+    const user = userEvent.setup();
+    render(<ProgramSalesPage />);
+    const pain = screen.getByTestId('program-pain');
+    expect(within(pain).getByText('0개 골랐어요.')).toBeVisible();
+    await user.click(
+      within(pain).getByRole('button', {
+        name: '노트는 예쁘게 베껴 두고 다시 안 본다',
+      })
+    );
+    expect(within(pain).getByText('1개 골랐어요.')).toBeVisible();
+    const tryit = screen.getByTestId('program-try');
+    await user.click(
+      within(tryit).getByRole('button', { name: '풀어 보고 뒤집기' })
+    );
+    expect(within(tryit).getByText(/답은 \(4, 0\)/)).toBeVisible();
+  });
+});

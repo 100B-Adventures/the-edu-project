@@ -281,7 +281,7 @@ export const OdokgongHome = () => {
             </Link>
           )}
           <Link
-            href={PUBLIC.COURSE.LIST}
+            href="/program"
             className="min-h-control-lg px-button-wide-x rounded-pill border-orange-9 font-hero-cta text-orange-9 inline-flex items-center justify-center border bg-white"
           >
             {PROGRAM_BOARD.cta}
@@ -294,7 +294,7 @@ export const OdokgongHome = () => {
           >
             {PARENT_NOTE.text}{' '}
             <Link
-              href={PUBLIC.COURSE.LIST}
+              href="/program"
               className="font-hero-note text-orange-9 min-h-touch-min inline-flex items-center underline underline-offset-4"
             >
               {PARENT_NOTE.link}

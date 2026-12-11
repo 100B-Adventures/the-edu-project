@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { SITE_CONFIG } from '@/config/site';
+import { MentorGuestGate } from '@/features/teachers/components/mentor-guest-gate';
 import { MentorSoloView } from '@/features/teachers/components/mentor-solo-view';
 import { MENTOR_PROFILE } from '@/features/teachers/mentor-profile';
 import { PUBLIC } from '@/shared/constants';
@@ -34,5 +35,9 @@ export default async function TeacherSoloProfilePage({ params }: PageProps) {
   const { slug } = await params;
   if (slug !== PUBLIC.TEACHERS.MENTOR_SLUG) notFound();
 
-  return <MentorSoloView />;
+  return (
+    <MentorGuestGate>
+      <MentorSoloView />
+    </MentorGuestGate>
+  );
 }

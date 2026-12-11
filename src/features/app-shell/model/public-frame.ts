@@ -11,7 +11,7 @@ type Capabilities = Record<ShellCapability, boolean>;
 
 /** 공개 8화면 경로: 홈·레벨·프로그램·전자책·피드·노트·로그인·고민상담. */
 const PUBLIC_FRAME_ROUTE =
-  /^\/(?:community(?:\/.*)?|courses(?:\/[^/]+)?|library|ebook|consult|level|login|declarations\/.*)?$/;
+  /^\/(?:community(?:\/.*)?|courses(?:\/[^/]+)?|program|library|ebook|consult|level|login|declarations\/.*)?$/;
 
 export const isPublicFrameRoute = (pathname: string | null | undefined) =>
   pathname != null && PUBLIC_FRAME_ROUTE.test(pathname);
@@ -21,7 +21,7 @@ export const isPublicFrameRoute = (pathname: string | null | undefined) =>
  * 작성·수정(`/community/notes/new`)·내 서재·레벨 테스트·선언 작성은 대시보드 틀에 남는다.
  */
 const AUTHED_PUBLIC_FRAME_ROUTE =
-  /^\/(?:community(?:\/notes\/\d+)?|courses(?:\/[^/]+)?|ebook|consult)?$/;
+  /^\/(?:community(?:\/notes\/\d+)?|courses(?:\/[^/]+)?|program|ebook|consult)?$/;
 
 export const isAuthedPublicFrameRoute = (pathname: string | null | undefined) =>
   pathname != null && AUTHED_PUBLIC_FRAME_ROUTE.test(pathname);
@@ -40,7 +40,7 @@ export const buildPublicGnbLinks = (
   { label: '커뮤니티', href: PUBLIC.COMMUNITY.BASE },
   ...(capabilities.ebookLibrary
     ? [{ label: '책·프로그램', href: '/ebook' }]
-    : [{ label: '58일 프로그램', href: PUBLIC.COURSE.LIST }]),
+    : [{ label: '58일 프로그램', href: '/program' }]),
   { label: '1:1 수업', href: '/teachers' },
   ...(capabilities.levelTest
     ? [{ label: '무료 레벨 테스트', href: '/level' }]
@@ -52,7 +52,7 @@ export const buildPublicGnbLinks = (
  * 고민상담은 위 메뉴·햄버거에서 뺀다(PRD 3.1.9 AC-82f, 화면 /consult 자체는 그대로).
  */
 export const buildPublicMenuLinks = (): PublicGnbLink[] => [
-  { label: '58일 프로그램', href: PUBLIC.COURSE.LIST },
+  { label: '58일 프로그램', href: '/program' },
 ];
 
 const tab = (

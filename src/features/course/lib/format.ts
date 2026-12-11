@@ -74,3 +74,10 @@ export const groupLessonsByUnit = <T extends { unitName: string | null }>(
 
   return groups;
 };
+
+/**
+ * 공개 목록에서 감출 시험·비운영 상품(회장 12-11, screen-diff G절).
+ * 운영 데이터는 바꾸지 않고 화면·조회 조건에서만 거른다. 제목에 `[QA` 또는 `비운영` 이 들어 있으면 시험 상품이다.
+ */
+export const isHiddenTestCourse = (title: string): boolean =>
+  /\[\s*QA|비운영/i.test(title);

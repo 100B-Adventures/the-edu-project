@@ -56,10 +56,11 @@ describe('D-154 공개 GNB 클릭 이동', () => {
     );
   });
 
-  it('비회원은 로그인·가입을 보인다', () => {
+  it('비회원은 로그인·무료 레벨 테스트를 보인다(가입 칸은 없다)', () => {
     render(<PublicGnb />);
     expect(screen.getByTestId('public-gnb-login')).toBeVisible();
-    expect(screen.getByTestId('public-gnb-signup')).toBeVisible();
+    expect(screen.getByTestId('public-gnb-level')).toBeVisible();
+    expect(screen.queryByTestId('public-gnb-signup')).toBeNull();
     expect(screen.queryByTestId('public-gnb-entry')).toBeNull();
   });
 });

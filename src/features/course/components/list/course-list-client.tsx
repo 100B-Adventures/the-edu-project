@@ -6,6 +6,7 @@ import { Button } from '@/shared/components/ui';
 import { BookOpen } from 'lucide-react';
 
 import { useCoursesQuery } from '../../hooks';
+import { isHiddenTestCourse } from '../../lib/format';
 import { CourseCard } from './course-card';
 import { CourseListSkeleton } from './course-list-skeleton';
 
@@ -43,7 +44,9 @@ export const CourseListClient = () => {
     );
   }
 
-  const courses = data?.content ?? [];
+  const courses = (data?.content ?? []).filter(
+    (course) => !isHiddenTestCourse(course.title)
+  );
 
   if (courses.length === 0) {
     return (

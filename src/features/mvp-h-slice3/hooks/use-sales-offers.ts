@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 
 import { repository as courseRepository } from '@/entities/course';
+import { isHiddenTestCourse } from '@/features/course/lib/format';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useSlice3Resource } from './use-slice3-resource';
@@ -58,9 +59,12 @@ export const loadSalesOffers = async (): Promise<SalesOffers> => {
   };
   if (offers.program && offers.ebook) return offers;
   const page = await courseRepository.getCourses(0, LIST_SIZE);
-  const courses = [...page.content].sort(
-    (a, b) => Number(b.title.includes('58일')) - Number(a.title.includes('58일'))
-  );
+  const courses = page.content
+    .filter((course) => !isHiddenTestCourse(course.title))
+    .sort(
+      (a, b) =>
+        Number(b.title.includes('58일')) - Number(a.title.includes('58일'))
+    );
   for (const course of courses) {
     if (offers.program && offers.ebook) break;
     const products = await courseRepository.getCourseProducts(course.courseId);
