@@ -8,7 +8,7 @@
  */
 import { TeacherMyPage } from '@/features/dashboard/components/teacher/teacher-my-page';
 import { MyProblemsSection } from '@/features/learning/components/my-problems-section';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -82,6 +82,7 @@ describe('QA8 C조 잔여 + 제품 결함 B', () => {
     });
 
     render(<TeacherMyPage memberName="한지원" />);
+    fireEvent.click(screen.getByTestId('teacher-invite-row'));
 
     expect(screen.getByTestId('teacher-invite-code-value')).toHaveTextContent(
       'abc-token-1234'
@@ -102,6 +103,7 @@ describe('QA8 C조 잔여 + 제품 결함 B', () => {
     });
 
     render(<TeacherMyPage memberName="한지원" />);
+    fireEvent.click(screen.getByTestId('teacher-invite-row'));
     await user.click(screen.getByTestId('teacher-invite-code-share'));
 
     expect(mocks.writeText).toHaveBeenCalledWith(
@@ -120,6 +122,7 @@ describe('QA8 C조 잔여 + 제품 결함 B', () => {
     });
 
     render(<TeacherMyPage memberName="한지원" />);
+    fireEvent.click(screen.getByTestId('teacher-invite-row'));
 
     expect(screen.getByTestId('teacher-invite-code-copy')).toBeDisabled();
     expect(screen.getByTestId('teacher-invite-code-enable')).toBeEnabled();
