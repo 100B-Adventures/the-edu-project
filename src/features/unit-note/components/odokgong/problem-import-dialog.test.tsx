@@ -8,6 +8,11 @@ import { ProblemImportDialog } from './problem-import-dialog';
 const mocks = vi.hoisted(() => ({
   uploadImportPhoto: vi.fn(),
   importProblems: vi.fn(),
+  push: vi.fn(),
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mocks.push }),
 }));
 
 vi.mock('@/entities/handwriting', () => ({
@@ -84,6 +89,31 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
         photoMediaIds: [7],
         photoSha256: ['ab'],
       })
+    );
+  });
+
+  it('A121 사진으로 가져오면 만들어진 첫 문제의 풀이 화면으로 이어진다', async () => {
+    const user = userEvent.setup();
+    mocks.uploadImportPhoto.mockResolvedValue({
+      mediaAssetId: 7,
+      sha256: 'ab',
+    });
+    mocks.importProblems.mockResolvedValue({
+      created: [{ wrongAnswerId: 55 }],
+      skippedDuplicates: [],
+    });
+    renderWithProviders(
+      <ProblemImportDialog
+        isOpen
+        onClose={vi.fn()}
+      />
+    );
+    await user.upload(
+      screen.getByTestId('problem-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith(expect.stringContaining('/55'))
     );
   });
 

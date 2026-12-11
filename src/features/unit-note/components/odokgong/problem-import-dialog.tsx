@@ -3,11 +3,13 @@
 import { useRef, useState } from 'react';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import { handwritingRepository } from '@/entities/handwriting';
 import { useOpenChallengeListQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { useImportProblemsMutation } from '@/features/review/hooks/use-review';
 import { Button, Dialog, showBottomToast } from '@/shared/components/ui';
+import { PRIVATE } from '@/shared/constants';
 import { useQuery } from '@tanstack/react-query';
 import { Camera, GraduationCap, Share2, Users } from 'lucide-react';
 
@@ -63,6 +65,7 @@ export const ProblemImportDialog = ({
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const importMutation = useImportProblemsMutation();
+  const router = useRouter();
   const community = useOpenChallengeListQuery({});
   const teacher = useQuery({
     queryKey: ['unit-note', 'import-sources', 'TEACHER'],
@@ -91,6 +94,13 @@ export const ProblemImportDialog = ({
           : '이미 가져온 문제예요.'
       );
       onClose();
+      // A121 시안 notes.html:176 — 가져온 뒤 바로 풀이로 이어진다.
+      const first = result.created[0];
+      if (first) {
+        router.push(
+          PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(first.wrongAnswerId)
+        );
+      }
     } catch {
       showBottomToast('사진을 넣지 못했어요. 다시 시도해 주세요.');
     } finally {
