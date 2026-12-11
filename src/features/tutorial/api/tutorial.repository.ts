@@ -9,6 +9,8 @@ const viewSchema = z.object({
     z.object({ step: z.number(), state: z.string(), exp: z.number() })
   ),
   totalExp: z.number(),
+  /** 4단계에서 고칠 가장 최근 풀이노트 id. 없으면 null. */
+  fixTarget: z.number().nullable().optional(),
 });
 export type TutorialView = z.infer<typeof viewSchema>;
 

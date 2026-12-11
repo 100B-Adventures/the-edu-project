@@ -48,7 +48,8 @@ export const TUTORIAL_STEPS: TutorialStepDef[] = [
     exp: 10,
     text: '해설과 다른 줄이 표시돼요. 같은 풀이 위에 고쳐서 저장해요.',
     kind: 'action',
-    href: '/dashboard/student/solution-notes',
+    // 풀이노트 목록 화면은 없다. 고칠 풀이노트 상세는 hrefFor 가 서버가 준 id 로 만든다.
+    href: '/dashboard/student/review',
     cta: '풀이 고치러 가기',
   },
   {
@@ -89,3 +90,9 @@ export const currentTutorialStep = (
   const settled = new Set(steps.map((item) => item.step));
   return TUTORIAL_STEPS.find((def) => !settled.has(def.step)) ?? null;
 };
+
+/** 그 단계를 하러 가는 실제 화면. 4단계는 고칠 풀이노트 상세, 고칠 풀이가 아직 없으면 N회독(풀이부터). */
+export const hrefFor = (def: TutorialStepDef, fixTarget?: number | null) =>
+  def.step === 4 && fixTarget
+    ? `/dashboard/student/solution-notes/${fixTarget}`
+    : def.href;

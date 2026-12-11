@@ -105,4 +105,44 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
     await waitFor(() => expect(mocks.get).toHaveBeenCalled());
     expect(screen.queryByTestId('tutorial-guide')).toBeNull();
   });
+
+  it('T-TUT-6 처음 열면 일곱 단계가 한 서랍에 나열되고 "나중에 / 1단계 시작" 이 있다(시안 start)', async () => {
+    mocks.get.mockResolvedValue({ status: 'OPEN', steps: [], totalExp: 0 });
+    wrap();
+    const guide = await screen.findByTestId('tutorial-guide');
+    expect(guide).toHaveAttribute('data-fresh', 'true');
+    expect(guide.querySelectorAll('li')).toHaveLength(7);
+    expect(screen.getByText('나중에')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '1단계 시작' })).toHaveAttribute(
+      'href',
+      '/dashboard/student/unit-notes'
+    );
+  });
+
+  it('T-TUT-7 4단계 "풀이 고치러 가기"는 있는 풀이노트 상세로 가고, 풀이가 없으면 건너뛰기 안내가 뜬다 (B-1)', async () => {
+    const done = [1, 2, 3].map((step) => ({ step, state: 'DONE', exp: 5 }));
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: done,
+      totalExp: 20,
+      fixTarget: 42,
+    });
+    const { unmount } = wrap();
+    expect(
+      await screen.findByRole('link', { name: '풀이 고치러 가기' })
+    ).toHaveAttribute('href', '/dashboard/student/solution-notes/42');
+    unmount();
+
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: done,
+      totalExp: 20,
+      fixTarget: null,
+    });
+    wrap();
+    expect(
+      await screen.findByText(/고칠 풀이가 아직 없어요/)
+    ).toBeInTheDocument();
+    expect(screen.getByText('건너뛰기')).toBeInTheDocument();
+  });
 });
