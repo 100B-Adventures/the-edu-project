@@ -88,7 +88,7 @@ describe('결제 완료(시안 pay-done.html)', () => {
     );
     fireEvent.click(screen.getByTestId('pay-done-pdf'));
     expect(mocks.toast).toHaveBeenCalledWith(
-      '이론편 PDF 를 내려받고 있어요 · 링크는 내 계정에서만 열려요'
+      '이론편 PDF 파일은 아직 준비 중이에요 · 본문은 내 서재에서 바로 읽을 수 있어요'
     );
     // 누른 뒤에도 화면은 그대로다.
     expect(

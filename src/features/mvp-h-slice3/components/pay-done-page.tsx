@@ -386,7 +386,7 @@ export const PayDonePage = () => {
           <NextCard
             icon="file"
             title="이론편 PDF"
-            meta="내려받기 링크는 내 계정에서만 열려요"
+            meta="PDF 파일은 준비 중이에요 · 본문은 내 서재에서 읽어요"
             onAction={startEbookPdfDownload}
             action="이론편 PDF 내려받기"
           />

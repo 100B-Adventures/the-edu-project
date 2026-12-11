@@ -62,12 +62,12 @@ describe('내 서재 읽기 화면(시안 library.html 2열)', () => {
     ).toBeInTheDocument();
   });
 
-  test('A045 서재 입구의 이론편 PDF 내려받기는 내려받는다는 문구를 띄우고 화면은 그대로다', async () => {
+  test('A045 서재 입구의 이론편 PDF 내려받기는 준비 중이라는 문구를 띄우고 화면은 그대로다', async () => {
     render(<LibraryReader books={books} />);
     await screen.findByText('제목 1');
     fireEvent.click(screen.getByTestId('library-pdf'));
     expect(mocks.toast).toHaveBeenCalledWith(
-      '이론편 PDF 를 내려받고 있어요 · 링크는 내 계정에서만 열려요'
+      '이론편 PDF 파일은 아직 준비 중이에요 · 본문은 내 서재에서 바로 읽을 수 있어요'
     );
     expect(screen.getByText('제목 1')).toBeInTheDocument();
   });
