@@ -1,9 +1,24 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { LibraryReader } from './library-reader';
 
-const mocks = vi.hoisted(() => ({ chapter: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  chapter: vi.fn(),
+  toast: vi.fn(),
+  push: vi.fn(),
+  restart: vi.fn(),
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mocks.push }),
+}));
+vi.mock('@/shared/components/ui/bottom-toast', () => ({
+  showBottomToast: mocks.toast,
+}));
+vi.mock('@/features/tutorial/api/tutorial.repository', () => ({
+  tutorialRepository: { restart: mocks.restart },
+}));
 
 vi.mock('../api/slice3.repository', () => ({
   slice3Repository: { chapter: mocks.chapter },
@@ -45,5 +60,48 @@ describe('내 서재 읽기 화면(시안 library.html 2열)', () => {
     expect(
       screen.getByRole('button', { name: '다시 불러오기' })
     ).toBeInTheDocument();
+  });
+
+  test('A045 서재 입구의 이론편 PDF 내려받기는 내려받는다는 문구를 띄우고 화면은 그대로다', async () => {
+    render(<LibraryReader books={books} />);
+    await screen.findByText('제목 1');
+    fireEvent.click(screen.getByTestId('library-pdf'));
+    expect(mocks.toast).toHaveBeenCalledWith(
+      '이론편 PDF 를 내려받고 있어요 · 링크는 내 계정에서만 열려요'
+    );
+    expect(screen.getByText('제목 1')).toBeInTheDocument();
+  });
+
+  test('A046 친구 초대 링크 보내기는 링크를 복사하고 복사했다는 문구를 띄운다', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    render(<LibraryReader books={books} />);
+    await screen.findByText('제목 1');
+    fireEvent.click(screen.getByTestId('library-invite-copy'));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith('초대 링크를 복사했어요')
+    );
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('/level?utm_source=invite')
+    );
+    expect(screen.getByText('혜택(미정)')).toBeInTheDocument();
+  });
+
+  test('AC-63j 앱 쓰는 법은 튜토리얼을 열고 내 학습으로, 실전편 받기 링크가 있다', async () => {
+    mocks.restart.mockResolvedValue(undefined);
+    render(<LibraryReader books={books} />);
+    await screen.findByText('제목 1');
+    expect(
+      screen.getByRole('link', {
+        name: '실전편 메일을 못 받았나요? 실전편 받기',
+      })
+    ).toHaveAttribute('href', '/ebook');
+    fireEvent.click(screen.getByTestId('library-tutorial'));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith('/dashboard/student')
+    );
   });
 });

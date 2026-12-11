@@ -7,6 +7,12 @@ import { CourseDetailClient } from './course-detail-client';
 const mocks = vi.hoisted(() => ({
   catalog: vi.fn(),
   products: vi.fn(),
+  push: vi.fn(),
+}));
+
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ push: mocks.push, replace: vi.fn() }),
 }));
 
 vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
@@ -90,6 +96,19 @@ describe('pub.ebook 전자책 코스 상세', () => {
     expect(screen.getByTestId('ebook-offer')).toHaveTextContent('99,000원');
     expect(screen.getAllByTestId('ebook-buy-button')[0]).toHaveTextContent(
       '99,000원에 책 받기'
+    );
+  });
+
+  test('T-EBK-1b 비회원도 책 받기를 누르면 결제 화면으로 간다 (M16)', async () => {
+    mocks.catalog.mockResolvedValue({
+      ebookCourseId: 1003,
+      program58CourseId: 1002,
+    });
+    renderFresh(<CourseDetailClient courseId={1003} />);
+    await screen.findByTestId('ebook-course-detail');
+    fireEvent.click(screen.getAllByTestId('ebook-buy-button')[0]!);
+    expect(mocks.push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/checkout\?courseId=1003&productId=\d+$/)
     );
   });
 

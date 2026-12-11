@@ -10,13 +10,20 @@ describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
     window.history.pushState({}, '', '/');
   });
 
-  test('T-EBN-1 첫 진입에 안내 창이 뜨고 전자책 받기가 /ebook 으로 간다', () => {
+  test('T-EBN-1 첫 진입에 안내 창이 뜨고 전자책 받기가 결제 화면(/checkout)으로 간다 (M04·A018)', () => {
     render(<EbookNoticeDialog />);
     expect(screen.getByRole('dialog', { name: '전자책 안내' })).toBeTruthy();
     expect(screen.getByRole('link', { name: '전자책 받기' })).toHaveAttribute(
       'href',
-      '/ebook'
+      '/checkout?p=ebook'
     );
+  });
+
+  test('T-EBN-4 Esc 로도 닫힌다 (A016)', () => {
+    render(<EbookNoticeDialog />);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   test('T-EBN-2 7일 동안 보지 않기를 누르면 닫히고 다음 진입에 안 뜬다', () => {

@@ -12,6 +12,29 @@ const mocks = vi.hoisted(() => ({
   getCourseProducts: vi.fn(),
   createCourseOrder: vi.fn(),
   search: new URLSearchParams('courseId=7&productId=71'),
+  sessionStatus: 'authenticated' as 'authenticated' | 'unauthenticated',
+  couponCheck: vi.fn(),
+  couponRedeem: vi.fn(),
+  couponReissue: vi.fn(),
+  loadOffers: vi.fn(),
+}));
+
+vi.mock('@/providers/session/session-context', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/providers/session/session-context')
+  >()),
+  useSession: () => ({ status: mocks.sessionStatus }),
+}));
+vi.mock('../hooks/use-sales-offers', () => ({
+  loadSalesOffers: mocks.loadOffers,
+}));
+vi.mock('../api/ebook-coupon.repository', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/ebook-coupon.repository')>()),
+  ebookCouponRepository: {
+    check: mocks.couponCheck,
+    redeem: mocks.couponRedeem,
+    requestReissue: mocks.couponReissue,
+  },
 }));
 
 vi.mock('next/navigation', async () => ({
@@ -47,6 +70,8 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.search = new URLSearchParams('courseId=7&productId=71');
+    mocks.sessionStatus = 'authenticated';
+    mocks.loadOffers.mockResolvedValue({ program: null, ebook: null });
     mocks.getCourseProducts.mockResolvedValue(PRODUCTS);
     mocks.createCourseOrder.mockResolvedValue(ORDER);
   });
@@ -268,5 +293,144 @@ describe('결제 장애 문구(시안 E-CHK-1·2·4, D7-10)', () => {
     );
     expect(await screen.findByTestId('checkout-error')).toBeInTheDocument();
     expect(screen.queryByTestId('checkout-code-problem')).toBeNull();
+  });
+});
+
+const couponError = (code: string) => ({
+  isAxiosError: true,
+  response: { status: 409, data: { code } },
+});
+
+describe('이론편 쿠폰·비회원 로그인·기본 상품 (M10·M96·A035·A036·A210, PRD AC-63d~h·z)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.search = new URLSearchParams('courseId=7&productId=70');
+    mocks.sessionStatus = 'authenticated';
+    mocks.loadOffers.mockResolvedValue({ program: null, ebook: null });
+    mocks.getCourseProducts.mockResolvedValue(PRODUCTS);
+  });
+
+  test('A035 전자책은 시안 이름과 "PDF · 내 서재에 바로" 줄을 보이고 58일은 "선생님 확인 뒤 시작" 줄을 보인다', async () => {
+    renderWithProviders(<CheckoutPage />);
+    const card = await screen.findByTestId('checkout-product');
+    await waitFor(() =>
+      expect(card).toHaveTextContent('당신은 1등급을 원하지 않는다 · 이론편')
+    );
+    expect(card).toHaveTextContent('PDF · 내 서재에 바로');
+    fireEvent.click(screen.getByRole('radio', { name: /관리형/ }));
+    await waitFor(() => expect(card).toHaveTextContent('58일 프로그램 5기'));
+    expect(card).toHaveTextContent('선생님 확인 뒤 시작 · 시작 전 전액 환불');
+  });
+
+  test('M10 비회원은 결제 화면 안에서 로그인 버튼을 보고, 누르면 같은 상품 결제로 돌아오는 주소로 간다', async () => {
+    mocks.sessionStatus = 'unauthenticated';
+    renderWithProviders(<CheckoutPage />);
+    const login = await screen.findByTestId('checkout-login');
+    expect(login.getAttribute('href')).toBe(
+      `/login?redirect=${encodeURIComponent('/checkout?courseId=7&productId=70')}`
+    );
+    expect(screen.queryByRole('button', { name: /결제하기/ })).toBeNull();
+  });
+
+  test('시안 기본 상품: 주소에 상품이 없으면 판매 중인 전자책 이론편으로 결제 화면을 연다 (M04·M94)', async () => {
+    mocks.search = new URLSearchParams('p=ebook');
+    mocks.loadOffers.mockResolvedValue({
+      program: { courseId: 8, productId: 81, price: 280000 },
+      ebook: { courseId: 7, productId: 70, price: 99000 },
+    });
+    renderWithProviders(<CheckoutPage />);
+    expect(
+      await screen.findByRole('button', { name: '99,000원 결제하기' })
+    ).toBeInTheDocument();
+    expect(mocks.getCourseProducts).toHaveBeenCalledWith(7);
+  });
+
+  test('AC-63g 쿠폰 실패 5종은 칸 아래에 시안 문구로 보이고 정가 결제 단추는 그대로 눌린다', async () => {
+    const cases: Array<[string, string]> = [
+      ['EBOOK_COUPON_NOT_FOUND', '없는 쿠폰이에요'],
+      ['EBOOK_COUPON_EXPIRED', '기한이 지났어요'],
+      ['EBOOK_COUPON_USED', '이미 쓴 쿠폰이에요'],
+      ['EBOOK_COUPON_OTHER_ACCOUNT', '다른 계정에서 쓴 쿠폰이에요'],
+      ['EBOOK_COUPON_RATE_LIMITED', '잠시 뒤 다시 입력해 주세요'],
+    ];
+    renderWithProviders(<CheckoutPage />);
+    const input = await screen.findByLabelText('쿠폰 번호 12자리');
+    for (const [code, text] of cases) {
+      mocks.couponCheck.mockRejectedValueOnce(couponError(code));
+      fireEvent.change(input, { target: { value: 'K7MQX4PR9HTB' } });
+      fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
+      await waitFor(() =>
+        expect(screen.getByTestId('checkout-coupon-message')).toHaveTextContent(
+          text
+        )
+      );
+    }
+    expect(
+      screen.getByRole('button', { name: '99,000원 결제하기' })
+    ).toBeEnabled();
+  });
+
+  test('A210 기한 지남·이미 씀이면 "쿠폰 다시 받기"가 보이고 누르면 요청만 보낸다(메일은 보내지 않는다)', async () => {
+    mocks.couponCheck.mockRejectedValue(couponError('EBOOK_COUPON_EXPIRED'));
+    mocks.couponReissue.mockResolvedValue(undefined);
+    renderWithProviders(<CheckoutPage />);
+    fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
+      target: { value: 'K7MQX4PR9HTB' },
+    });
+    fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
+    fireEvent.click(await screen.findByTestId('checkout-coupon-reissue'));
+    await waitFor(() => expect(mocks.couponReissue).toHaveBeenCalledTimes(1));
+    expect(
+      await screen.findByTestId('checkout-coupon-reissue-note')
+    ).toHaveTextContent('새 쿠폰을 요청했어요');
+  });
+
+  test('A036·M96 쿠폰이 맞으면 0원·결제 수단 없음·"결제 없이 담기"가 되고 누르면 결제사 없이 완료 화면으로 간다', async () => {
+    mocks.couponCheck.mockResolvedValue(undefined);
+    mocks.couponRedeem.mockResolvedValue(undefined);
+    renderWithProviders(<CheckoutPage />);
+    fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
+      target: { value: 'k7mq x4pr 9htb' },
+    });
+    fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
+    const submit = await screen.findByTestId('checkout-free-submit');
+    expect(submit).toHaveTextContent('결제 없이 담기');
+    expect(mocks.couponCheck).toHaveBeenCalledWith('K7MQ-X4PR-9HTB');
+    expect(screen.queryByTestId('checkout-methods')).toBeNull();
+    expect(screen.getByTestId('checkout-summary')).toHaveTextContent('0원');
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(mocks.couponRedeem).toHaveBeenCalledWith(7, 'K7MQ-X4PR-9HTB')
+    );
+    expect(mocks.createCourseOrder).not.toHaveBeenCalled();
+  });
+
+  test('E-CPN 담기 저장이 실패하면 "다시 받기" 단추로 바뀌고 주문은 만들어지지 않았다고 알린다', async () => {
+    mocks.couponCheck.mockResolvedValue(undefined);
+    mocks.couponRedeem.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 500, data: { code: 'INTERNAL_SERVER_ERROR' } },
+    });
+    renderWithProviders(<CheckoutPage />);
+    fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
+      target: { value: 'K7MQX4PR9HTB' },
+    });
+    fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
+    fireEvent.click(await screen.findByTestId('checkout-free-submit'));
+    expect(await screen.findByTestId('checkout-free-submit')).toHaveTextContent(
+      '다시 받기'
+    );
+    expect(await screen.findByTestId('checkout-error')).toHaveTextContent(
+      '아직 주문은 만들어지지 않았어요'
+    );
+  });
+
+  test('AC-83h 58일 상품에는 쿠폰 칸 대신 "쿠폰 없이 결제해요" 안내가 보인다', async () => {
+    mocks.search = new URLSearchParams('courseId=7&productId=71');
+    renderWithProviders(<CheckoutPage />);
+    expect(
+      await screen.findByTestId('checkout-coupon-policy')
+    ).toHaveTextContent('58일 프로그램은 쿠폰 없이 결제해요');
+    expect(screen.queryByTestId('checkout-coupon')).toBeNull();
   });
 });

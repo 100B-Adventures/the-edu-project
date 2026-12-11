@@ -14,6 +14,18 @@ const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
 export const PAY_METHODS = ['카카오페이', '토스페이', '카드'] as const;
 
+/** 시안 checkout.html `PROD`: 상품마다 이름·보조 줄·그림이 정해져 있다(A035). */
+const PRODUCT_COPY = {
+  ebook: {
+    name: '당신은 1등급을 원하지 않는다 · 이론편',
+    sub: 'PDF · 내 서재에 바로',
+  },
+  program: {
+    name: '58일 프로그램 5기',
+    sub: '선생님 확인 뒤 시작 · 시작 전 전액 환불',
+  },
+} as const;
+
 /** 위쪽 상품 카드: 지금 고른 상품의 이름과 가격. */
 export const CheckoutProductCard = ({
   title,
@@ -21,42 +33,49 @@ export const CheckoutProductCard = ({
 }: {
   title: string | null;
   product: CourseProduct | undefined;
-}) => (
-  <Card data-testid="checkout-product">
-    <Card.Header className="mb-0 items-center">
-      {product?.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 상품 이미지 URL
-        <img
-          src={product.imageUrl}
-          alt=""
-          data-testid="checkout-product-image"
-          className="rounded-card aspect-3/4 w-24 shrink-0 object-cover"
-        />
-      ) : (
-        <OdokImage
-          src={ODOK_ASSETS.illust.studyRoom}
-          alt="58일 프로그램"
-          data-testid="checkout-product-image"
-          className="rounded-card aspect-3/4 w-24 shrink-0 object-cover"
-        />
-      )}
-      <div className="mr-auto">
-        <Card.Title>
-          {title ?? (product ? planTypeLabel(product.planType) : '상품')}
-        </Card.Title>
-        {product && (
-          <Card.Description>
-            {planTypeLabel(product.planType)} · {won(product.price)}
-          </Card.Description>
+}) => {
+  const kind = product?.planType === 'SELF_PACED' ? 'ebook' : 'program';
+  const copy = PRODUCT_COPY[kind];
+  return (
+    <Card data-testid="checkout-product">
+      <Card.Header className="mb-0 items-center">
+        {kind === 'program' && product?.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 상품 이미지 URL
+          <img
+            src={product.imageUrl}
+            alt=""
+            data-testid="checkout-product-image"
+            className="rounded-card aspect-3/4 w-24 shrink-0 object-cover"
+          />
+        ) : (
+          <OdokImage
+            src={
+              kind === 'ebook'
+                ? ODOK_ASSETS.illust.ebookHero
+                : ODOK_ASSETS.illust.studyRoom
+            }
+            alt={kind === 'ebook' ? '전자책 표지' : '58일 프로그램'}
+            data-testid="checkout-product-image"
+            className="rounded-card aspect-3/4 w-24 shrink-0 object-cover"
+          />
         )}
-      </div>
-    </Card.Header>
-  </Card>
-);
+        <div className="mr-auto">
+          <Card.Title>{product ? copy.name : (title ?? '상품')}</Card.Title>
+          {product && (
+            <Card.Description>
+              {copy.sub} · {won(product.price)}
+            </Card.Description>
+          )}
+        </div>
+      </Card.Header>
+    </Card>
+  );
+};
 
 export type CourseChoice = {
   key: 'ebook' | 'program';
   label: string;
+  sub: string;
   href: string;
   selected: boolean;
 };
@@ -72,6 +91,7 @@ export const courseChoices = (
   const make = (
     key: CourseChoice['key'],
     label: string,
+    sub: string,
     offer: { courseId: number; productId: number } | null
   ): CourseChoice[] =>
     offer
@@ -79,14 +99,15 @@ export const courseChoices = (
           {
             key,
             label,
+            sub,
             href: `/checkout?courseId=${offer.courseId}&productId=${offer.productId}`,
             selected: offer.courseId === courseId,
           },
         ]
       : [];
   return [
-    ...make('ebook', '개념노트 전자책', offers.ebook),
-    ...make('program', '58일 프로그램 4기', offers.program),
+    ...make('ebook', '전자책 이론편', '바로 열림', offers.ebook),
+    ...make('program', '58일 프로그램 5기', '선생님 확인 뒤', offers.program),
   ];
 };
 
@@ -106,13 +127,14 @@ export const CheckoutCoursePicker = ({
           key={choice.key}
           href={choice.href}
           aria-current={choice.selected ? 'true' : undefined}
-          className={`rounded-card min-h-touch-min p-card-pad font-body2-heading flex items-center justify-center border text-center ${
+          className={`rounded-card min-h-touch-min p-card-pad font-body2-heading flex flex-col items-center justify-center border text-center ${
             choice.selected
               ? 'border-orange-10 text-orange-10 bg-orange-1'
               : 'border-line-line2 text-text-main bg-white'
           }`}
         >
           {choice.label}
+          <span className="font-caption-normal text-gray-9">{choice.sub}</span>
         </Link>
       ))}
     </nav>

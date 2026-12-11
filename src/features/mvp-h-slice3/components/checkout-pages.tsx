@@ -1,16 +1,24 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Script from 'next/script';
 
 import { repository as courseRepository } from '@/entities/course';
 import type { CourseOrderCreateResult, CourseProduct } from '@/entities/course';
+import { useSession } from '@/providers/session/session-context';
 import { useOnline } from '@/shared/components/screen-state';
 import { isAxiosError } from 'axios';
 
+import {
+  type CouponFailure,
+  couponFailureOf,
+  ebookCouponRepository,
+  formatCouponCode,
+} from '../api/ebook-coupon.repository';
 import { type SalesOffers, loadSalesOffers } from '../hooks/use-sales-offers';
+import { CheckoutCouponBox, CheckoutCouponPolicy, type CouponState } from './checkout-coupon';
 import {
   CheckoutCodeBox,
   CheckoutCoursePicker,
@@ -58,6 +66,9 @@ export const payFailReason = (code: string | null) => {
 };
 
 /** 친구 코드를 서버가 쓸 수 없다고 한 응답인지(만료·없는 코드). */
+const COUPON_STORAGE_KEY = 'odok.checkout.coupon';
+const COUPON_KEEP_MS = 30 * 60 * 1000;
+
 const isCodeProblem = (error: unknown) => {
   if (!isAxiosError(error)) return false;
   const status = error.response?.status;
@@ -73,30 +84,49 @@ export const CheckoutPage = () => {
   const online = useOnline();
   const failCode = params.get('code');
   const [codeProblem, setCodeProblem] = useState('');
-  const courseId = Number(params.get('courseId'));
+  const router = useRouter();
+  const { status: sessionStatus } = useSession();
+  const authenticated = sessionStatus === 'authenticated';
+  const paramCourseId = Number(params.get('courseId'));
   const selectedProductId = Number(params.get('productId'));
+  const wantProgram = params.get('p') === 'p58';
   const friendCode = params.get('ref') ?? '';
   const [products, setProducts] = useState<CourseProduct[]>([]);
   const [offers, setOffers] = useState<SalesOffers>({
     program: null,
     ebook: null,
   });
+  const [offersReady, setOffersReady] = useState(false);
   useEffect(() => {
     let active = true;
     void loadSalesOffers()
       .then((next) => active && setOffers(next))
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => active && setOffersReady(true));
     return () => {
       active = false;
     };
   }, []);
-  const [productId, setProductId] = useState(selectedProductId);
+  /** 상품 주소(courseId)가 없으면 시안처럼 전자책 이론편(없으면 58일)을 기본으로 연다. 홈·팝업의 '전자책 받기'가 이 길이다(M04·M94). */
+  const defaultOffer = wantProgram
+    ? (offers.program ?? offers.ebook)
+    : (offers.ebook ?? offers.program);
+  const hasParamCourse = Number.isInteger(paramCourseId) && paramCourseId > 0;
+  const courseId = hasParamCourse ? paramCourseId : (defaultOffer?.courseId ?? 0);
+  const [pickedProductId, setProductId] = useState(selectedProductId);
+  const productId =
+    pickedProductId || (hasParamCourse ? 0 : (defaultOffer?.productId ?? 0));
   const [order, setOrder] = useState<CourseOrderCreateResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
   const [agreed, setAgreed] = useState(true);
   const [payMethod, setPayMethod] = useState<string>(PAY_METHODS[0]);
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState<CouponState>({ kind: 'none' });
+  const [couponCode, setCouponCode] = useState('');
+  const [reissueNote, setReissueNote] = useState('');
+  const [freeRetry, setFreeRetry] = useState(false);
 
   useEffect(() => {
     if (!Number.isInteger(courseId) || courseId <= 0) return;
@@ -191,6 +221,102 @@ export const CheckoutPage = () => {
   const validCourse = Number.isInteger(courseId) && courseId > 0;
   const amount = order?.amount ?? selected?.price ?? 0;
   const planType = order?.planType ?? selected?.planType;
+  const isEbook = planType === 'SELF_PACED';
+  const free = isEbook && coupon.kind === 'ok';
+  const here = `/checkout?courseId=${courseId}&productId=${productId}${friendCode ? `&ref=${encodeURIComponent(friendCode)}` : ''}`;
+  /** 비회원이면 로그인 주소. 로그인하면 이 결제 화면(같은 상품)으로 돌아온다(M10·M95). */
+  const loginHref =
+    sessionStatus === 'unauthenticated' && validCourse
+      ? `/login?redirect=${encodeURIComponent(here)}`
+      : undefined;
+
+  const failCoupon = (failure: CouponFailure) =>
+    setCoupon({ kind: 'fail', failure });
+
+  const applyCoupon = async (raw = couponInput) => {
+    const code = formatCouponCode(raw);
+    setCouponInput(code);
+    setReissueNote('');
+    if (!code) return;
+    if (!authenticated) {
+      // 로그인 전에는 서버에 묻지 않는다. 값은 기기에 30분 둬서 로그인 뒤에도 이어진다(AC-63e).
+      try {
+        window.sessionStorage.setItem(
+          COUPON_STORAGE_KEY,
+          JSON.stringify({ code, at: Date.now() })
+        );
+      } catch {
+        /* 저장이 막히면 로그인 뒤 다시 입력한다 */
+      }
+      setCoupon({ kind: 'none' });
+      return;
+    }
+    setCoupon({ kind: 'checking' });
+    try {
+      await ebookCouponRepository.check(code);
+      setCouponCode(code);
+      setCoupon({ kind: 'ok' });
+    } catch (caught) {
+      failCoupon(couponFailureOf(caught));
+    }
+  };
+
+  // 로그인 전에 적어 둔 쿠폰(30분)과 주소의 코드(c)를 칸에 채워 자동 적용한다. 주소에서는 지운다(AC-63e).
+  const autoApplied = useRef(false);
+  useEffect(() => {
+    if (autoApplied.current || !authenticated) return;
+    autoApplied.current = true;
+    let code = params.get('c') ?? '';
+    try {
+      const saved = JSON.parse(
+        window.sessionStorage.getItem(COUPON_STORAGE_KEY) ?? 'null'
+      ) as { code: string; at: number } | null;
+      if (!code && saved && Date.now() - saved.at < COUPON_KEEP_MS)
+        code = saved.code;
+      window.sessionStorage.removeItem(COUPON_STORAGE_KEY);
+    } catch {
+      /* 저장소를 못 읽으면 자동 적용만 건너뛴다 */
+    }
+    if (params.get('c')) {
+      const next = new URLSearchParams(window.location.search);
+      next.delete('c');
+      window.history.replaceState(null, '', `?${next.toString()}`);
+    }
+    if (code) void applyCoupon(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 로그인 확인 때 한 번만
+  }, [authenticated]);
+
+  const requestReissue = async () => {
+    try {
+      await ebookCouponRepository.requestReissue();
+      setReissueNote('새 쿠폰을 요청했어요 · 같은 메일 주소로 보내 드려요');
+    } catch {
+      setReissueNote('다시 받기 요청을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    }
+  };
+
+  /** 쿠폰으로 0원 담기: 결제사를 부르지 않고 이용권을 열고 완료 화면으로 간다(M96). */
+  const redeemFree = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await ebookCouponRepository.redeem(courseId, couponCode);
+      router.push('/pay-done?type=ebook&free=1');
+    } catch (caught) {
+      const failure = couponFailureOf(caught);
+      if (failure === 'SAVE_FAILED') {
+        setFreeRetry(true);
+        setError(
+          '저장하지 못했어요. 아직 주문은 만들어지지 않았어요. 다시 받기를 눌러 주세요.'
+        );
+      } else {
+        // 그 사이 쿠폰이 쓸 수 없게 됐으면 정가 결제로 돌아간다(막다른 길 없음, AC-63g).
+        failCoupon(failure);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Slice3Page
@@ -206,9 +332,16 @@ export const CheckoutPage = () => {
           agreed={agreed}
           retry={Boolean(failCode)}
           loading={!order && !selected && validCourse && Boolean(productId)}
+          free={free}
+          freeRetry={freeRetry}
+          loginHref={loginHref}
           onAgreeChange={setAgreed}
           onSubmit={() =>
-            void (order ? pay(order) : createOrder().then((made) => pay(made)))
+            free
+              ? void redeemFree()
+              : void (order
+                  ? pay(order)
+                  : createOrder().then((made) => pay(made)))
           }
         />
       }
@@ -222,7 +355,12 @@ export const CheckoutPage = () => {
         data-testid="checkout-form"
         className="gap-block-gap flex min-w-0 flex-col"
       >
-        {!validCourse ? (
+        {!validCourse && !offersReady ? (
+          <Slice3Status
+            title="상품을 불러오는 중이에요"
+            description="잠시만 기다려 주세요."
+          />
+        ) : !validCourse ? (
           <Slice3Status
             title="상품 주소를 확인해 주세요"
             description="판매 화면에서 다시 결제를 시작해 주세요."
@@ -243,6 +381,21 @@ export const CheckoutPage = () => {
                 onChange={setProductId}
               />
             )}
+            {!order && isEbook && (
+              <CheckoutCouponBox
+                value={couponInput}
+                state={coupon}
+                reissueNote={reissueNote}
+                loginHref={loginHref}
+                onChange={(next) => {
+                  setCouponInput(next);
+                  if (coupon.kind !== 'none') setCoupon({ kind: 'none' });
+                }}
+                onApply={() => void applyCoupon()}
+                onReissue={() => void requestReissue()}
+              />
+            )}
+            {!order && planType === 'MANAGED' && <CheckoutCouponPolicy />}
             {friendCode && (
               <CheckoutCodeBox
                 code={friendCode}
@@ -278,10 +431,12 @@ export const CheckoutPage = () => {
                 description="화면을 닫아도 돼요. 이중 결제는 안 되게 막아 뒀어요."
               />
             ) : null}
-            <CheckoutPayMethods
-              value={payMethod}
-              onChange={setPayMethod}
-            />
+            {!free && (
+              <CheckoutPayMethods
+                value={payMethod}
+                onChange={setPayMethod}
+              />
+            )}
           </>
         )}
       </section>

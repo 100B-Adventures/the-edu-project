@@ -11,6 +11,7 @@ import { slice3Repository } from '../api/slice3.repository';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
 import type { Ebook } from '../model/types';
 import { SanitizedChapterBody } from './chapter-body';
+import { LibraryEntrance, LibraryInvite } from './library-entrance';
 
 /** 시안 library.html `.rd`: 장 이름 + 큰 제목 + 본문 + 이전·다음. 본문은 서버 장 API 값 그대로. */
 const ChapterReader = ({
@@ -18,11 +19,14 @@ const ChapterReader = ({
   chapterNo,
   chapterCount,
   onMove,
+  showInvite,
 }: {
   ebookId: number;
   chapterNo: number;
   chapterCount: number;
   onMove: (next: number) => void;
+  /** 친구와 같이 쓰기 칸을 이 쪽 아래에 보인다(시안: 실전편 첫 쪽). */
+  showInvite?: boolean;
 }) => {
   const load = useCallback(
     () => slice3Repository.chapter(ebookId, chapterNo),
@@ -55,6 +59,7 @@ const ChapterReader = ({
           <SanitizedChapterBody bodyHtml={resource.data.bodyHtml} />
         </>
       )}
+      {showInvite && <LibraryInvite />}
       <nav
         aria-label="장 이동"
         className="border-line-line1 pt-card-pad mt-section-gap flex justify-between border-t"
@@ -103,6 +108,7 @@ export const LibraryReader = ({ books }: { books: Ebook[] }) => {
             {book.title}
           </b>
         </div>
+        <LibraryEntrance />
         {books.length > 1 && (
           <div className="gap-content-gap mt-block-gap flex flex-wrap">
             {books.map((b, i) => (
@@ -145,6 +151,7 @@ export const LibraryReader = ({ books }: { books: Ebook[] }) => {
         chapterNo={chapterNo}
         chapterCount={book.chapterCount}
         onMove={setChapterNo}
+        showInvite={book.title.includes('실전편') || (books.length === 1 && chapterNo === 1)}
       />
     </div>
   );

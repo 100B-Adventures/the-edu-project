@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 
@@ -16,6 +18,12 @@ export type CheckoutSummaryProps = {
   retry?: boolean;
   /** 상품 금액이 정해지기 전(상품을 읽는 중)이면 버튼을 꺼 두고 '0원 결제하기' 를 보이지 않는다(R16-01). */
   loading?: boolean;
+  /** 쿠폰이 적용돼 0원으로 담는 중(시안 `free`): 결제 수단 없이 '결제 없이 담기'. */
+  free?: boolean;
+  /** 담기 요청이 오래 걸리거나 저장에 실패해 같은 단추로 다시 받는 상태(시안 ce=save·timeout). */
+  freeRetry?: boolean;
+  /** 비회원이면 로그인 주소. 있으면 결제 단추 대신 로그인 단추를 보인다(M10). */
+  loginHref?: string;
   onAgreeChange: (value: boolean) => void;
   onSubmit: () => void;
 };
@@ -31,10 +39,53 @@ export const CheckoutSummary = ({
   agreed,
   retry = false,
   loading = false,
+  free = false,
+  freeRetry = false,
+  loginHref,
   onAgreeChange,
   onSubmit,
 }: CheckoutSummaryProps) => {
   const total = Math.max(amount - discount, 0);
+  if (free) {
+    return (
+      <aside
+        aria-label="주문 요약"
+        data-testid="checkout-summary"
+        className="border-line-line1 rounded-card p-card-pad gap-content-gap flex min-w-0 flex-col border bg-white"
+      >
+        <div className="font-body2-heading text-gray-9 flex justify-between">
+          <span>상품</span>
+          <span>이론편 PDF</span>
+        </div>
+        <div className="font-body2-heading text-orange-10 flex justify-between">
+          <span>실전편 메일 신청자 무료</span>
+          <span />
+        </div>
+        <div
+          className="border-line-line1 font-headline2-heading text-text-main pt-content-gap flex justify-between border-t"
+          aria-live="polite"
+        >
+          <span>낼 금액</span>
+          <span>0원</span>
+        </div>
+        <Button
+          size="cta"
+          data-testid="checkout-free-submit"
+          onClick={onSubmit}
+          isLoading={busy}
+          disabled={disabled || busy}
+          className="w-full"
+        >
+          {busy ? '내 서재에 넣는 중' : freeRetry ? '다시 받기' : '결제 없이 담기'}
+        </Button>
+        <p className="font-caption-normal text-gray-9 text-center">
+          {busy
+            ? '창을 닫지 말고 잠시만 기다려 주세요'
+            : '결제 없이 바로 내 서재에 들어가요'}
+        </p>
+      </aside>
+    );
+  }
   const buttonLabel = loading
     ? '상품을 불러오는 중이에요'
     : busy
@@ -65,15 +116,38 @@ export const CheckoutSummary = ({
         <span>결제</span>
         <span>{won(total)}</span>
       </div>
-      <Button
-        size="cta"
-        onClick={onSubmit}
-        isLoading={busy}
-        disabled={disabled || busy || loading || !agreed}
-        className="w-full"
-      >
-        {buttonLabel}
-      </Button>
+      {loginHref ? (
+        <>
+          <p
+            data-testid="checkout-login-note"
+            className="font-body2-heading text-gray-9"
+          >
+            로그인하면 이 화면으로 돌아와 이어서 결제할 수 있어요.
+          </p>
+          <Button
+            asChild
+            size="cta"
+            className="w-full"
+          >
+            <Link
+              href={loginHref}
+              data-testid="checkout-login"
+            >
+              로그인
+            </Link>
+          </Button>
+        </>
+      ) : (
+        <Button
+          size="cta"
+          onClick={onSubmit}
+          isLoading={busy}
+          disabled={disabled || busy || loading || !agreed}
+          className="w-full"
+        >
+          {buttonLabel}
+        </Button>
+      )}
       <label className="font-caption-normal text-gray-9 gap-content-gap flex items-center">
         <Checkbox
           checked={agreed}

@@ -10,9 +10,10 @@ import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import { isAxiosError } from 'axios';
-import { BookOpen, Check, Clock, Target } from 'lucide-react';
+import { BookOpen, Check, Clock, FileText, Target } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
+import { startEbookPdfDownload } from '../model/ebook-pdf';
 import type { Program } from '../model/types';
 
 type PayDoneStatus =
@@ -88,12 +89,15 @@ const NextCard = ({
   title,
   meta,
   href,
+  onAction,
   action,
 }: {
-  icon: 'book' | 'target';
+  icon: 'book' | 'target' | 'file';
   title: string;
   meta: string;
-  href: string;
+  /** 이동 단추. 이동이 아니라 그 자리 동작이면 onAction 을 준다. */
+  href?: string;
+  onAction?: () => void;
   action: string;
 }) => (
   <section
@@ -102,6 +106,11 @@ const NextCard = ({
   >
     {icon === 'book' ? (
       <BookOpen
+        aria-hidden="true"
+        className="size-odok-done-next-icon text-orange-9 shrink-0"
+      />
+    ) : icon === 'file' ? (
+      <FileText
         aria-hidden="true"
         className="size-odok-done-next-icon text-orange-9 shrink-0"
       />
@@ -117,13 +126,24 @@ const NextCard = ({
       </b>
       <small className="text-gray-9 font-bold">{meta}</small>
     </div>
-    <Button
-      asChild
-      size="cta"
-      className="max-shell:ml-0 max-shell:w-full ml-auto"
-    >
-      <Link href={href}>{action}</Link>
-    </Button>
+    {href ? (
+      <Button
+        asChild
+        size="cta"
+        className="max-shell:ml-0 max-shell:w-full ml-auto"
+      >
+        <Link href={href}>{action}</Link>
+      </Button>
+    ) : (
+      <Button
+        size="cta"
+        data-testid="pay-done-pdf"
+        onClick={onAction}
+        className="max-shell:ml-0 max-shell:w-full ml-auto"
+      >
+        {action}
+      </Button>
+    )}
   </section>
 );
 
@@ -187,10 +207,19 @@ export const PayDonePage = () => {
     window.location.reload();
   };
   const once = useRef(false);
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    []
+  );
   const [status, setStatus] = useState<PayDoneStatus>('confirming');
   const [program, setProgram] = useState<Program | null>(null);
   const type = params.get('type') === 'ebook' ? 'ebook' : 'program';
   const amount = Number(params.get('amount'));
+  /** 쿠폰으로 0원 담은 뒤(M96): 결제 확인 호출 없이 서재에 들어왔는지만 본다. */
+  const free = params.get('free') === '1' && type === 'ebook';
 
   useEffect(() => {
     if (once.current) return;
@@ -198,6 +227,24 @@ export const PayDonePage = () => {
     const paymentKey = params.get('paymentKey') ?? '';
     const orderKey = params.get('orderId') ?? '';
     const paid = Number(params.get('amount'));
+    if (free) {
+      void (async () => {
+        setStatus('activating');
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          try {
+            await slice3Repository.library();
+            if (mounted.current) setStatus('done');
+            return;
+          } catch {
+            if (attempt < 4) {
+              await new Promise((resolve) => window.setTimeout(resolve, 2000));
+            }
+          }
+        }
+        if (mounted.current) setStatus('pending');
+      })();
+      return;
+    }
     // 주소에 결제 정보가 하나도 없으면 있는 주문이 아니다. 남의 주문도 같은 말로만 답한다(시안 E-PDN-2).
     if (!paymentKey && !orderKey && !params.get('amount')) {
       setStatus('notfound');
@@ -236,10 +283,14 @@ export const PayDonePage = () => {
     return () => {
       active = false;
     };
-  }, [params, type]);
+  }, [params, type, free]);
 
   const waiting = status !== 'done';
-  const receiptMeta = Number.isSafeInteger(amount) ? won(amount) : '';
+  const receiptMeta = free
+    ? '실전편 메일 신청자 무료 · PDF'
+    : Number.isSafeInteger(amount)
+      ? `${won(amount)} · PDF`
+      : 'PDF';
   const dayNo = Math.max(program?.currentDay ?? 1, 1);
 
   return (
@@ -325,21 +376,21 @@ export const PayDonePage = () => {
         </>
       ) : type === 'ebook' ? (
         <>
-          <DoneTitle>전자책이 내 서재에 들어왔어요</DoneTitle>
+          <DoneTitle>이론편이 내 서재에 들어왔어요</DoneTitle>
           <ReceiptCard
             src={ODOK_ASSETS.illust.ebookHero}
             alt="전자책 표지"
-            name="오독공 개념노트 전자책"
+            name="당신은 1등급을 원하지 않는다 · 이론편"
             meta={receiptMeta}
           />
           <NextCard
-            icon="book"
-            title="내 서재에서 바로 읽을 수 있어요"
-            meta="결제 승인과 등록이 함께 확인됐어요"
-            href="/library"
-            action="내 서재 열기"
+            icon="file"
+            title="이론편 PDF"
+            meta="내려받기 링크는 내 계정에서만 열려요"
+            onAction={startEbookPdfDownload}
+            action="이론편 PDF 내려받기"
           />
-          <ChipLink href="/level">58일 프로그램 상담 받기</ChipLink>
+          <ChipLink href="/library">내 서재 가기</ChipLink>
         </>
       ) : (
         <>

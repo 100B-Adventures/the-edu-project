@@ -9,7 +9,7 @@ import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
-import { X } from 'lucide-react';
+import { Ticket, X } from 'lucide-react';
 
 import { EBOOK_NOTICE } from '../../content/odokgong-home';
 
@@ -54,6 +54,16 @@ export const EbookNoticeDialog = ({
     setOpen(true);
   }, [enabled]);
 
+  // 모달은 Esc 로도 닫힌다(A016). 닫기·바깥 누르기와 같은 동작이다.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   if (!open) return null;
   const close = (days = 0) => {
     if (days > 0) writeHidden(days);
@@ -73,11 +83,11 @@ export const EbookNoticeDialog = ({
         aria-label="전자책 안내"
         className="rounded-odok-panel fixed top-1/2 left-1/2 z-61 max-h-[70vh] w-[min(25rem,calc(100%-2.5rem))] -translate-x-1/2 -translate-y-1/2 overflow-auto bg-white"
       >
-        <div className="bg-gray-1 flex h-[min(16.25rem,30vh)] items-center justify-center p-4">
+        <div className="bg-gray-1 flex h-[min(16.25rem,30vh)] items-center justify-center overflow-hidden p-4">
           <OdokImage
             src={ODOK_ASSETS.illust.ebookHero}
             alt={EBOOK_NOTICE.imageAlt}
-            className="h-full w-auto object-contain"
+            className="h-full w-full object-contain"
           />
         </div>
         <Button
@@ -85,7 +95,7 @@ export const EbookNoticeDialog = ({
           variant="unstyled"
           size="icon"
           aria-label="닫기"
-          className="absolute top-2 right-2 rounded-full bg-white/90"
+          className="size-touch-min absolute top-2 right-2 rounded-full bg-white/90"
           onClick={() => close()}
         >
           <X
@@ -94,7 +104,11 @@ export const EbookNoticeDialog = ({
           />
         </Button>
         <div className="gap-content-gap flex flex-col px-5 pt-4 pb-2">
-          <span className="font-label-heading text-orange-11">
+          <span className="font-label-heading text-orange-11 bg-orange-1 rounded-pill min-h-control-sm inline-flex items-center gap-1.5 self-start px-3">
+            <Ticket
+              size={16}
+              aria-hidden="true"
+            />
             {EBOOK_NOTICE.tag}
           </span>
           <h2 className="font-headline2-heading text-text-main">
@@ -102,7 +116,8 @@ export const EbookNoticeDialog = ({
           </h2>
           <p className="font-body1-normal text-gray-10">{EBOOK_NOTICE.sub}</p>
           <Link
-            href="/ebook"
+            href="/checkout?p=ebook"
+            data-testid="home-ebook-notice-cta"
             className="min-h-control-lg rounded-pill bg-orange-9 font-label-heading inline-flex items-center justify-center text-white"
           >
             {EBOOK_NOTICE.cta}

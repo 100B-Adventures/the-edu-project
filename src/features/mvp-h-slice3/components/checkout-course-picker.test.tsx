@@ -17,10 +17,10 @@ describe('결제 코스 바꾸기(FDD §20.4.3 CK1, 3.1.9 checkout.html:58)', ()
     ]);
     render(<CheckoutCoursePicker choices={choices} />);
     expect(
-      screen.getByRole('link', { name: '개념노트 전자책' })
+      screen.getByRole('link', { name: /전자책 이론편/ })
     ).toHaveAttribute('href', '/checkout?courseId=3&productId=31');
     expect(
-      screen.getByRole('link', { name: '58일 프로그램 4기' })
+      screen.getByRole('link', { name: /58일 프로그램 5기/ })
     ).toHaveAttribute('aria-current', 'true');
   });
   it('T-ELM-CK1 거절: 한쪽 상품이 없으면 고르기를 그리지 않는다', () => {

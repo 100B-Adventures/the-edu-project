@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { PayDonePage } from './pay-done-page';
@@ -8,6 +8,11 @@ const mocks = vi.hoisted(() => ({
   confirmOrder: vi.fn(),
   program: vi.fn(),
   library: vi.fn(),
+  toast: vi.fn(),
+}));
+
+vi.mock('@/shared/components/ui/bottom-toast', () => ({
+  showBottomToast: mocks.toast,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -67,19 +72,43 @@ describe('결제 완료(시안 pay-done.html)', () => {
     ).toBeInTheDocument();
   });
 
-  test('T-PAYDONE-3 전자책 결제는 서재 열기와 상담 링크를 보인다', async () => {
+  test('T-PAYDONE-3 전자책 결제는 이론편 PDF 내려받기와 내 서재 가기를 보인다 (A041, 시안 pay-done)', async () => {
     mocks.query = 'paymentKey=k&orderId=o&amount=99000&type=ebook';
     mocks.confirmOrder.mockResolvedValue({});
     mocks.library.mockResolvedValue([]);
     render(<PayDonePage />);
-    await waitFor(() =>
-      expect(
-        screen.getByRole('link', { name: '내 서재 열기' })
-      ).toHaveAttribute('href', '/library')
-    );
     expect(
-      screen.getByRole('link', { name: '58일 프로그램 상담 받기' })
-    ).toHaveAttribute('href', '/level');
+      await screen.findByRole('heading', {
+        name: '이론편이 내 서재에 들어왔어요',
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '내 서재 가기' })).toHaveAttribute(
+      'href',
+      '/library'
+    );
+    fireEvent.click(screen.getByTestId('pay-done-pdf'));
+    expect(mocks.toast).toHaveBeenCalledWith(
+      '이론편 PDF 를 내려받고 있어요 · 링크는 내 계정에서만 열려요'
+    );
+    // 누른 뒤에도 화면은 그대로다.
+    expect(
+      screen.getByRole('heading', { name: '이론편이 내 서재에 들어왔어요' })
+    ).toBeInTheDocument();
+  });
+
+  test('T-PAYDONE-4 쿠폰으로 0원 담은 뒤(free=1)는 결제 확인 호출 없이 서재 확인만 하고 "실전편 메일 신청자 무료"를 보인다 (M96)', async () => {
+    mocks.query = 'type=ebook&free=1';
+    mocks.library.mockResolvedValue([{ ebookId: 1 }]);
+    render(<PayDonePage />);
+    expect(
+      await screen.findByRole('heading', {
+        name: '이론편이 내 서재에 들어왔어요',
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('pay-done-receipt')).toHaveTextContent(
+      '실전편 메일 신청자 무료 · PDF'
+    );
+    expect(mocks.confirmOrder).not.toHaveBeenCalled();
   });
 });
 

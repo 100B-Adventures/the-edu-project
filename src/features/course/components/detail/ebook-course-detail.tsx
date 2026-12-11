@@ -6,7 +6,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { useSession } from '@/providers';
 import { Button } from '@/shared/components/ui';
 import { PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
@@ -323,8 +322,6 @@ export const EbookCourseDetail = ({
   programCourseId?: number | null;
 }) => {
   const router = useRouter();
-  const { status } = useSession();
-  const isAuthenticated = status === 'authenticated';
   useCourseDetailQuery(courseId);
   const { data: products } = useCourseProductsQuery(courseId);
   const [openFaq, setOpenFaq] = useState(0);
@@ -334,12 +331,7 @@ export const EbookCourseDetail = ({
 
   const handleBuy = () => {
     if (!product) return;
-    if (!isAuthenticated) {
-      router.push(
-        `${PUBLIC.CORE.LOGIN}?redirect=${encodeURIComponent(PUBLIC.COURSE.DETAIL(courseId))}`
-      );
-      return;
-    }
+    // 비회원도 결제 화면으로 간다. 로그인은 결제 화면 안에서 하고 같은 상품 결제로 돌아온다(M16·M10).
     router.push(`/checkout?courseId=${courseId}&productId=${product.productId}`);
   };
   const buy: BuyProps = { price, disabled: !product, onBuy: handleBuy };
