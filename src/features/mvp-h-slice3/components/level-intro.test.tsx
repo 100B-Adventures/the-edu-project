@@ -6,8 +6,6 @@ import { LevelIntro, LevelIntroHeading } from './level-intro';
 const baseProps = {
   readiness: [false, false, false],
   onToggle: vi.fn(),
-  privacyConsent: false,
-  onPrivacyConsent: vi.fn(),
   aiConsent: false,
   onAiConsent: vi.fn(),
   onStart: vi.fn(),
@@ -22,7 +20,7 @@ describe('레벨 테스트 첫 화면(시안 level.html intro)', () => {
       </>
     );
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      '오독공은아무나 받지 않아요'
+      '25분 뒤,내 풀이가 리포트가 돼요'
     );
     expect(
       screen.getByRole('group', { name: '이런 학생을 받아요' })
@@ -44,13 +42,12 @@ describe('레벨 테스트 첫 화면(시안 level.html intro)', () => {
     ).toBeDisabled();
   });
 
-  test('T-LVI-3 세 칸과 개인정보 동의가 있어야 시작이 열리고 눌리면 onStart 를 부른다', () => {
+  test('T-LVI-3 세 칸만 채우면 시작이 열리고(개인정보 동의 칸은 없다, A027) 눌리면 onStart 를 부른다', () => {
     const onStart = vi.fn();
     render(
       <LevelIntro
         {...baseProps}
         readiness={[true, true, true]}
-        privacyConsent
         onStart={onStart}
       />
     );
@@ -60,15 +57,17 @@ describe('레벨 테스트 첫 화면(시안 level.html intro)', () => {
     expect(onStart).toHaveBeenCalledTimes(1);
   });
 
-  test('T-LVI-4 세 칸이 차도 개인정보 동의가 없으면 시작은 닫혀 있다', () => {
+  test('T-LVI-4 개인정보 체크 칸은 없고 시작 글 아래에 안내 한 줄만 있다(A027)', () => {
     render(
       <LevelIntro
         {...baseProps}
         readiness={[true, true, true]}
       />
     );
+    expect(screen.queryByLabelText(/개인정보 처리/)).toBeNull();
+    expect(screen.getByTestId('level-privacy-note')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: '레벨 테스트 시작 · 약 25분' })
-    ).toBeDisabled();
+    ).toBeEnabled();
   });
 });

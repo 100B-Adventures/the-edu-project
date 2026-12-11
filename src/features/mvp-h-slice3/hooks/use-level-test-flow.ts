@@ -94,6 +94,8 @@ export const useLevelTestFlow = () => {
   const [busy, setBusy] = useState(false);
   const [expired, setExpired] = useState(false);
   const [error, setError] = useState('');
+  /** 실전편 사진(선택 단계): 올린 미디어 번호. 문제 필기와 따로 둔다. */
+  const [photoMediaId, setPhotoMediaId] = useState<number | null>(null);
 
   const persist = useCallback(
     (nextDrafts: Record<number, LevelAnswerDraft>) => {
@@ -310,6 +312,15 @@ export const useLevelTestFlow = () => {
     return mediaId;
   };
 
+  const uploadFlowPhoto = async (file: File) => {
+    if (!session) throw new Error('LEVEL_TEST_SESSION_REQUIRED');
+    setPhotoMediaId(
+      await slice3Repository.uploadLevelHandwriting(session.testId, file)
+    );
+  };
+
+  const removeFlowPhoto = () => setPhotoMediaId(null);
+
   const submit = async (declaration: string) => {
     if (!session) return;
     const missing = problems.some(
@@ -396,6 +407,9 @@ export const useLevelTestFlow = () => {
     busy,
     expired,
     error,
+    photoMediaId,
+    uploadFlowPhoto,
+    removeFlowPhoto,
     setError,
     start,
     changeAnswer,

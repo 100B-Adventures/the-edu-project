@@ -1,15 +1,13 @@
 'use client';
 
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
 import { SessionProviderContext } from '@/providers/session/session-context';
 import { Button } from '@/shared/components/ui/button';
+import { useOnline } from '@/shared/components/screen-state';
 import { Card } from '@/shared/components/ui/card';
-import { Input } from '@/shared/components/ui/input';
-import { Select } from '@/shared/components/ui/select';
-import { Textarea } from '@/shared/components/ui/textarea';
 import { PUBLIC } from '@/shared/constants';
 
 import { slice3Repository } from '../api/slice3.repository';
@@ -17,23 +15,21 @@ import { useLevelTestFlow } from '../hooks/use-level-test-flow';
 import { checkoutHref, useSalesOffers } from '../hooks/use-sales-offers';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
 import {
-  levelPagerLabel,
-  levelPagerNext,
-  levelPagerPrev,
-  levelSaveHref,
-} from '../model/level-pager';
-import { deriveLevelStep } from '../model/level-steps';
-import type { LevelAnswerDraft } from '../model/types';
-import {
-  LEVEL_GOAL_CHIPS,
-  LEVEL_GRADE_CHIPS,
-  LEVEL_SCORE_CHIPS,
-  LEVEL_WORRY_CHIPS,
-  LevelChips,
-} from './level-chips';
+  EMPTY_LEVEL_FORM,
+  type LevelFormState,
+  buildStartInput,
+  canLeaveLevelForm,
+  levelFormFromProfile,
+  levelProblemsEyebrow,
+} from '../model/level-form';
+import { levelSaveHref } from '../model/level-pager';
+import { type LevelStepKey, deriveLevelStep } from '../model/level-steps';
+import type { LevelAnswerDraft, Program } from '../model/types';
+import { LevelForm } from './level-form';
 import { LevelIntro, LevelIntroHeading } from './level-intro';
 import { LevelProblemCard } from './level-problem-card';
 import { LevelResultHeading, LevelResultReport } from './level-result-report';
+import { LevelShare } from './level-share';
 import { LevelFrame } from './level-step-rail';
 import { PastLevelTests } from './past-level-tests';
 import { Slice3Status } from './slice3-layout';
@@ -46,22 +42,24 @@ const EMPTY_DRAFT: LevelAnswerDraft = {
 
 export const LevelTestPage = () => {
   const flow = useLevelTestFlow();
-  const [privacyConsent, setPrivacyConsent] = useState(false);
+  const online = useOnline();
   const [aiConsent, setAiConsent] = useState(false);
   const [readiness, setReadiness] = useState([false, false, false]);
-  const [probIdx, setProbIdx] = useState(0);
   const guest = useContext(SessionProviderContext)?.status !== 'authenticated';
-  const [phase, setPhase] = useState<'readiness' | 'profile' | 'answers'>(
-    'readiness'
-  );
-  const [schoolLevel, setSchoolLevel] = useState('');
-  const [currentGrade, setCurrentGrade] = useState('');
-  const [goal, setGoal] = useState('');
-  const [worry, setWorry] = useState('');
-  const [recentGrade, setRecentGrade] = useState('');
-  const [shared, setShared] = useState(false);
-  const [sharedVia, setSharedVia] = useState('');
-  const [applying, setApplying] = useState(false);
+  const [phase, setPhase] = useState<
+    'readiness' | 'profile' | 'answers' | 'photo'
+  >('readiness');
+  const [form, setForm] = useState<LevelFormState>(EMPTY_LEVEL_FORM);
+  /** 결과를 받은 뒤 보는 화면: 결과 → 결과 공유 → 신청·결제(시안 level.html 단계 6·7·8). */
+  const [view, setView] = useState<'result' | 'share' | 'ok'>('result');
+  const [program, setProgram] = useState<Program | null>(null);
+  const [retake, setRetake] = useState(false);
+  const [photo, setPhoto] = useState<{
+    name: string;
+    preview: string | null;
+    failed: string;
+  } | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const offers = useSalesOffers();
   const catalog = useSlice3Resource(slice3Repository.publicCatalog);
   const capacityText = catalog.data?.cohortCapacity
@@ -69,42 +67,26 @@ export const LevelTestPage = () => {
     : null;
 
   useEffect(() => {
-    if (flow.session) setPhase('answers');
+    if (flow.session) setPhase((current) => (current === 'photo' ? current : 'answers'));
   }, [flow.session]);
 
   useEffect(() => {
     if (!flow.profile) return;
-    setSchoolLevel(flow.profile.schoolLevel);
-    setCurrentGrade(flow.profile.currentGrade);
-    setGoal(flow.profile.goal);
-    setWorry(flow.profile.worry);
-    setRecentGrade(flow.profile.recentGrade ?? '');
+    setForm(levelFormFromProfile(flow.profile));
   }, [flow.profile]);
 
-  // 시안 3.1.9 level.html:393~400(AC-83m): 카카오톡·인스타·링크 복사·부모님께 보내기. 학생이 눌러야만 보낸다.
-  // 혜택(할인) 이야기는 보내는 글에 넣지 않는다(시안 .bn 안내).
-  const shareResult = async (channel: string) => {
-    const text =
-      channel === '부모님께'
-        ? '오독공 58일 레벨 테스트 결과예요. 선생님 의견이 있으면 함께 보내요.'
-        : '나도 내 풀이로 오독공 레벨 테스트를 받았어요.';
-    try {
-      if (channel !== '링크 복사' && navigator.share) {
-        await navigator.share({
-          title: '오독공 레벨 테스트',
-          text,
-          url: window.location.href,
-        });
-      } else {
-        await navigator.clipboard.writeText(`${text} ${window.location.href}`);
-      }
-      setShared(true);
-      setSharedVia(channel);
-    } catch {
-      setShared(false);
-      setSharedVia('');
-    }
-  };
+  // 58일 회원이면 첫 화면이 "다시 받기"로 바뀐다(시안 level.html `ROLE==='paid'`, A214). 비회원·무료는 묻지 않는다.
+  useEffect(() => {
+    if (guest) return;
+    let active = true;
+    void slice3Repository
+      .programOrNull()
+      .then((next) => active && setProgram(next))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [guest]);
 
   const answeredAll =
     flow.problems.length === 3 &&
@@ -123,20 +105,34 @@ export const LevelTestPage = () => {
     answeredAll,
     submitting: flow.busy && flow.problems.length === 3,
     resultStatus: flow.result ? flow.result.status : null,
-    shared,
-    applying,
+    shared: view === 'share',
+    applying: view === 'ok',
   });
 
   const start = () =>
-    flow.start({
-      privacyConsent,
-      aiConsent,
-      schoolLevel,
-      currentGrade,
-      goal,
-      worry,
-      ...(recentGrade ? { recentGrade } : {}),
-    });
+    flow.start(buildStartInput(form, { privacyConsent: true, aiConsent }));
+
+  const pickPhoto = async (file: File) => {
+    if (!flow.session) return;
+    if (file.type !== 'image/png') {
+      setPhoto({ name: file.name, preview: null, failed: '사진은 PNG 파일만 올릴 수 있어요.' });
+      return;
+    }
+    try {
+      await flow.uploadFlowPhoto(file);
+      const preview = await new Promise<string | null>((resolve) => {
+        const reader = new FileReader();
+        reader.addEventListener('load', () =>
+          resolve(typeof reader.result === 'string' ? reader.result : null)
+        );
+        reader.addEventListener('error', () => resolve(null));
+        reader.readAsDataURL(file);
+      });
+      setPhoto({ name: file.name, preview, failed: '' });
+    } catch {
+      setPhoto({ name: file.name, preview: null, failed: '사진을 올리지 못했어요. 다시 골라 주세요.' });
+    }
+  };
 
   if (flow.loadingResume) {
     return (
@@ -179,11 +175,21 @@ export const LevelTestPage = () => {
     );
   }
 
-  if (flow.result && applying) {
-    const program = offers.data?.program ?? null;
+  // 결과를 받은 뒤 단계 줄에서 눌러 돌아갈 수 있는 곳은 끝낸 결과·공유 단계뿐이다(제출 뒤 응시 단계는 닫힌다).
+  const goResultStep = (key: LevelStepKey) => {
+    if (key === 'result') setView('result');
+    else if (key === 'share') setView('share');
+  };
+  const canGoResultStep = (key: LevelStepKey) =>
+    key === 'result' || key === 'share';
+
+  if (flow.result && view === 'ok') {
+    const programOffer = offers.data?.program ?? null;
     return (
       <LevelFrame
         step={step}
+        onStep={goResultStep}
+        canGo={canGoResultStep}
         eyebrow="신청·결제"
         title="함께 58일 가 봐요"
         description="결과를 확인했다면 58일 프로그램을 시작할 수 있어요."
@@ -193,7 +199,9 @@ export const LevelTestPage = () => {
             <div>
               <Card.Title>58일 프로그램</Card.Title>
               <Card.Description>
-                {program ? `${program.price.toLocaleString('ko-KR')}원 · ` : ''}
+                {programOffer
+                  ? `${programOffer.price.toLocaleString('ko-KR')}원 · `
+                  : ''}
                 한 번 결제 · 결제는 다음 화면에서 한 번 더 확인해요
               </Card.Description>
             </div>
@@ -203,14 +211,18 @@ export const LevelTestPage = () => {
               asChild
               size="cta"
             >
-              <Link href={program ? checkoutHref(program) : '/courses'}>
+              <Link
+                href={
+                  programOffer ? checkoutHref(programOffer) : '/courses'
+                }
+              >
                 결제하고 시작하기
               </Link>
             </Button>
             <Button
               variant="outlined"
               size="cta"
-              onClick={() => setApplying(false)}
+              onClick={() => setView('result')}
             >
               결과로
             </Button>
@@ -219,6 +231,27 @@ export const LevelTestPage = () => {
         <p className="font-caption-normal text-gray-9">
           생각이 바뀌면 결제하지 않아도 돼요.
         </p>
+      </LevelFrame>
+    );
+  }
+
+  if (flow.result && view === 'share') {
+    return (
+      <LevelFrame
+        step={step}
+        onStep={goResultStep}
+        canGo={canGoResultStep}
+        eyebrow="결과 공유"
+        title="친구도 내 풀이로 받아 보게"
+        description="공유는 눌러야만 가요. 결과는 내가 고른 곳으로만 보내져요."
+      >
+        <LevelShare
+          testId={flow.result.testId}
+          expectedGrade={flow.result.report?.expectedGrade ?? null}
+          handwritingImageUrl={flow.result.report?.handwritingImageUrl ?? null}
+          onBack={() => setView('result')}
+          onNext={() => setView('ok')}
+        />
       </LevelFrame>
     );
   }
@@ -232,6 +265,7 @@ export const LevelTestPage = () => {
     const hasHandwriting = Object.values(flow.drafts).some(
       (draft) => draft.handwritingMediaId !== null
     );
+    const programOffer = offers.data?.program ?? null;
     return (
       <LevelFrame
         step={step}
@@ -270,30 +304,22 @@ export const LevelTestPage = () => {
           />
         ) : null}
         <div className="gap-content-gap flex flex-wrap">
-          {['카카오톡', '인스타 스토리', '링크 복사', '부모님께'].map(
-            (channel) => (
-              <Button
-                key={channel}
-                onClick={() => void shareResult(channel)}
-                variant="outlined"
-              >
-                {channel === '부모님께' ? '부모님께 보내기' : channel}
-              </Button>
-            )
-          )}
-          <Button onClick={() => setApplying(true)}>58일 프로그램 신청</Button>
-        </div>
-        {shared && (
-          <p
-            role="status"
-            data-testid="level-share-status"
-            className="font-body2-heading text-gray-11"
+          <Button
+            asChild
+            size="cta"
           >
-            {sharedVia === '링크 복사'
-              ? '링크를 복사했어요'
-              : `${sharedVia}로 보낼 준비를 했어요`}
-          </p>
-        )}
+            <Link href={programOffer ? `/courses/${programOffer.courseId}` : '/program'}>
+              58일 처방으로 시작하기
+            </Link>
+          </Button>
+          <Button
+            variant="outlined"
+            size="cta"
+            onClick={() => setView('share')}
+          >
+            결과 공유
+          </Button>
+        </div>
         {guest && flow.session && (
           <div
             data-testid="level-guest-save"
@@ -325,14 +351,49 @@ export const LevelTestPage = () => {
     );
   }
 
-  // FDD LV1: 제출 전에는 레일에서 지나온 단계(첫 화면·정보 입력·문제)로 돌아갈 수 있다. 제출 뒤에는 막는다.
-  const goStep = flow.result
-    ? undefined
-    : (key: string) => {
-        if (key === 'intro') setPhase('readiness');
-        else if (key === 'form') setPhase('profile');
-        else if (key === 'probs') setPhase('answers');
-      };
+  // FDD LV1: 제출 전에는 단계 줄에서 끝낸 단계(첫 화면·정보 입력·문제·사진)로 돌아갈 수 있다. 제출 뒤에는 닫힌다.
+  const goStep = (key: LevelStepKey) => {
+    if (key === 'intro') setPhase('readiness');
+    else if (key === 'form') setPhase('profile');
+    else if (key === 'probs') setPhase('answers');
+    else if (key === 'photo') setPhase('photo');
+  };
+
+  if (program?.status === 'ACTIVE' && phase === 'readiness' && !retake) {
+    return (
+      <LevelFrame
+        step={step}
+        eyebrow="오독공 58일"
+        title="58일 레벨 테스트"
+        description="지금 위치를 다시 볼 수 있어요."
+      >
+        <Card data-testid="level-retake">
+          <Card.Title>
+            {program.courseTitle} {program.currentDay}일차 진행 중이에요
+          </Card.Title>
+          <Card.Description>
+            레벨 테스트는 다시 받아 지금 위치만 볼 수 있어요
+          </Card.Description>
+          <Card.Footer>
+            <Button
+              size="cta"
+              onClick={() => {
+                setRetake(true);
+                setReadiness([true, true, true]);
+                setPhase('profile');
+              }}
+            >
+              다시 받기
+            </Button>
+          </Card.Footer>
+        </Card>
+        <PastLevelTests onOpen={(id) => void flow.openPastResult(id)} />
+      </LevelFrame>
+    );
+  }
+
+  const startFailed =
+    phase === 'profile' && !flow.session && Boolean(flow.error);
 
   return (
     <LevelFrame
@@ -340,23 +401,38 @@ export const LevelTestPage = () => {
       onStep={goStep}
       eyebrow={
         phase === 'readiness'
-          ? '오독공 58일'
+          ? `오독공 58일${catalog.data?.cohortLabel ? ` · ${catalog.data.cohortLabel}` : ''}`
           : phase === 'answers'
-            ? `2 / 3 · ${schoolLevel || '학년 입력'} · 목표 ${goal || '입력'} 맞춤`
-            : '1 / 3'
+            ? levelProblemsEyebrow(form)
+            : phase === 'photo'
+              ? '3 / 3 · 선택 항목'
+              : '1 / 3'
       }
       title={
         phase === 'readiness'
-          ? '오독공은 아무나 받지 않아요'
-          : '어디서 막히는지부터 찾아볼게요'
+          ? '25분 뒤, 내 풀이가 리포트가 돼요'
+          : phase === 'photo'
+            ? '실전편을 썼다면 사진 한 장을 더해요'
+            : '지금 어디쯤인지 알려 주세요'
       }
       description={
         phase === 'readiness'
-          ? '58일 동안 끝까지 해낼 수 있는지 먼저 확인해요.'
-          : '정답 개수로 줄 세우지 않고, 풀이에서 다음 학습 실마리를 찾습니다.'
+          ? '성적을 넣으면 현재 수준에 맞춘 문제를 고르고, 실제 풀이 사진까지 읽어 다음 58일을 보여 줘요.'
+          : phase === 'photo'
+            ? '사진은 선택이에요. 올리면 목표와 실행 습관까지 함께 읽고, 없어도 지금 풀이로 바로 분석해요.'
+            : '최근 성적을 넣으면 그 범위와 목표 사이에서 지금 풀어야 할 문제를 바로 골라요.'
       }
       heading={phase === 'readiness' ? <LevelIntroHeading /> : undefined}
     >
+      {!online && flow.session && (
+        <div
+          role="status"
+          data-testid="level-offline"
+          className="rounded-card bg-orange-1 p-card-pad font-body2-heading text-text-main"
+        >
+          인터넷이 끊겼어요. 답은 이 기기에 먼저 저장해 두고, 연결되면 제출할 수 있어요.
+        </div>
+      )}
       {phase === 'readiness' ? (
         <>
           <LevelIntro
@@ -368,8 +444,6 @@ export const LevelTestPage = () => {
                 )
               )
             }
-            privacyConsent={privacyConsent}
-            onPrivacyConsent={setPrivacyConsent}
             aiConsent={aiConsent}
             onAiConsent={setAiConsent}
             onStart={() => setPhase('profile')}
@@ -378,106 +452,105 @@ export const LevelTestPage = () => {
           <PastLevelTests onOpen={(id) => void flow.openPastResult(id)} />
         </>
       ) : phase === 'profile' ? (
-        <Card>
-          <Card.Header>
-            <div>
-              <Card.Title>지금 상태를 알려 주세요</Card.Title>
-              <Card.Description>
-                학년과 목표는 문제를 고르는 데만 쓰고, 결과는 선생님 확인 뒤
-                확정합니다.
-              </Card.Description>
-            </div>
-          </Card.Header>
-          <Card.Content className="gap-content-gap flex flex-col">
-            <LevelChips
-              label="학년"
-              options={LEVEL_GRADE_CHIPS}
-              value={schoolLevel}
-              onPick={setSchoolLevel}
-            />
-            <Input
-              aria-label="학년"
-              value={schoolLevel}
-              onChange={(event) => setSchoolLevel(event.target.value)}
-              maxLength={30}
-              placeholder="예: 고2"
-            />
-            <LevelChips
-              label="현재 성적"
-              options={LEVEL_SCORE_CHIPS}
-              value={currentGrade}
-              onPick={setCurrentGrade}
-            />
-            <Input
-              aria-label="현재 성적"
-              value={currentGrade}
-              onChange={(event) => setCurrentGrade(event.target.value)}
-              maxLength={30}
-              placeholder="예: 3등급"
-            />
-            <Select
-              value={recentGrade}
-              onValueChange={setRecentGrade}
-            >
-              <Select.Trigger
-                aria-label="최근 수학 성적 등급"
-                placeholder="최근 수학 성적(안 적어도 돼요)"
+        <LevelForm
+          form={form}
+          onChange={setForm}
+          saveFailed={startFailed}
+          busy={flow.busy}
+          canNext={canLeaveLevelForm(form)}
+          onBack={() => setPhase('readiness')}
+          onNext={() =>
+            flow.session ? setPhase('answers') : void start()
+          }
+        />
+      ) : phase === 'photo' ? (
+        <div className="gap-block-gap flex flex-col">
+          <div
+            data-testid="level-photo"
+            className="rounded-card border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white"
+          >
+            <span className="font-label-heading text-orange-10 border-orange-9 rounded-pill inline-flex h-8 items-center self-start border px-3">
+              선택
+            </span>
+            {photo?.preview && (
+              // eslint-disable-next-line @next/next/no-img-element -- 올리기 직후 로컬 미리보기라 Next Image 대상이 아니다.
+              <img
+                src={photo.preview}
+                alt="실전편 회고와 다짐 사진"
+                className="rounded-card border-line-line1 max-h-72 w-full border object-contain"
               />
-              <Select.Content>
-                {['1', '2', '3', '4', '5', '6'].map((grade) => (
-                  <Select.Option
-                    key={grade}
-                    value={grade}
-                  >
-                    {grade === '6' ? '6등급 이하' : `${grade}등급`}
-                  </Select.Option>
-                ))}
-              </Select.Content>
-            </Select>
-            <LevelChips
-              label="목표"
-              options={LEVEL_GOAL_CHIPS}
-              value={goal}
-              onPick={setGoal}
+            )}
+            <b className="font-body1-heading text-text-main">
+              {photo && !photo.failed ? '실전편 사진을 더했어요' : '실전편 사진 추가'}
+            </b>
+            <p className="font-body2-normal text-gray-10">
+              패드나 종이에 쓴 회고·다짐 한 장이면 충분해요.
+            </p>
+            <input
+              ref={photoInput}
+              type="file"
+              accept="image/png"
+              className="sr-only"
+              aria-label="실전편 사진 PNG"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void pickPhoto(file);
+                event.target.value = '';
+              }}
             />
-            <Input
-              aria-label="목표"
-              value={goal}
-              onChange={(event) => setGoal(event.target.value)}
-              maxLength={200}
-              placeholder="58일 뒤 바꾸고 싶은 것"
-            />
-            <LevelChips
-              label="공부 고민"
-              options={LEVEL_WORRY_CHIPS}
-              value={worry}
-              onPick={setWorry}
-            />
-            <Textarea
-              aria-label="공부 고민"
-              rows={4}
-              value={worry}
-              onChange={(event) => setWorry(event.target.value)}
-              maxLength={500}
-              placeholder="풀이는 했는데 어디서 막히는지 적어 주세요."
-            />
+            {photo && !photo.failed ? (
+              <Button
+                type="button"
+                variant="outlined"
+                className="self-start"
+                onClick={() => {
+                  flow.removeFlowPhoto();
+                  setPhoto(null);
+                }}
+              >
+                사진 빼기
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outlined"
+                className="self-start"
+                onClick={() => photoInput.current?.click()}
+              >
+                사진 고르기
+              </Button>
+            )}
+            {photo?.failed && (
+              <p
+                role="alert"
+                className="font-caption-heading text-system-warning"
+              >
+                {photo.failed}
+              </p>
+            )}
+          </div>
+          <div className="gap-content-gap flex">
             <Button
-              onClick={() =>
-                flow.session ? setPhase('answers') : void start()
-              }
-              isLoading={flow.busy}
-              disabled={
-                !schoolLevel.trim() ||
-                !currentGrade.trim() ||
-                !goal.trim() ||
-                !worry.trim()
-              }
+              type="button"
+              variant="outlined"
               size="cta"
+              className="flex-1"
+              onClick={() => setPhase('answers')}
             >
-              {flow.session ? '다음 · 맞춤 문제 받기' : '문제 풀기 시작'}
+              이전
             </Button>
-          </Card.Content>
-        </Card>
+            <Button
+              type="button"
+              size="cta"
+              className="flex-1"
+              disabled={!online}
+              isLoading={flow.busy}
+              onClick={() => void flow.submit('')}
+            >
+              AI 분석 결과 바로 받기
+            </Button>
+          </div>
+        </div>
       ) : flow.session ? (
         <div className="gap-grid-gap flex flex-col">
           {flow.loadingProblems && (
@@ -505,24 +578,11 @@ export const LevelTestPage = () => {
               </Button>
             </Card>
           )}
-          {flow.problems.length === 3 && (
-            <p
-              data-testid="level-pager-label"
-              className="font-caption-heading text-gray-9"
-            >
-              {levelPagerLabel(probIdx, 3)}
-            </p>
-          )}
+          {/* 시안 probs: 문제 카드 세 개를 한 화면에 쌓는다. 답과 필기 입력은 모두 남는다. */}
           {flow.problems.map((problem, index) => (
-            // FDD LV5: 한 번에 한 문제만 보인다. 나머지는 접어 두되 입력 상태는 유지한다.
             <div
               key={problem.problemSetId}
               data-testid={`level-problem-${index}`}
-              className={
-                flow.problems.length === 3 && index !== probIdx
-                  ? 'hidden'
-                  : undefined
-              }
             >
               <LevelProblemCard
                 index={index}
@@ -541,48 +601,40 @@ export const LevelTestPage = () => {
             </div>
           ))}
           {flow.problems.length === 3 && (
-            <div className="gap-content-gap flex">
-              <Button
-                type="button"
-                variant="outlined"
-                size="cta"
-                className="flex-1"
-                onClick={() => {
-                  const prev = levelPagerPrev(probIdx);
-                  if (prev.kind === 'problem') setProbIdx(prev.index);
-                  else setPhase('profile');
-                }}
-              >
-                이전
-              </Button>
-              <Button
-                type="button"
-                size="cta"
-                className="flex-1"
-                disabled={
-                  probIdx < 2
-                    ? (flow.drafts[flow.problems[probIdx]!.problemSetId]
-                        ?.selectedAnswer ?? '') === ''
-                    : uploadedCount < 3 || !answeredAll
-                }
-                isLoading={probIdx >= 2 && flow.busy}
-                onClick={() => {
-                  const next = levelPagerNext(probIdx, 3);
-                  if (next.kind === 'problem') setProbIdx(next.index);
-                  else void flow.submit('');
-                }}
-              >
-                {probIdx < 2
-                  ? '다음 문제'
-                  : uploadedCount < 3
-                    ? `${uploadedCount}/3 올림`
-                    : 'AI 분석 결과 바로 받기'}
-              </Button>
-            </div>
+            <>
+              {uploadedCount === 3 && !answeredAll && (
+                <p
+                  role="status"
+                  className="font-caption-heading text-gray-9"
+                >
+                  세 문제의 답을 모두 골라 주세요.
+                </p>
+              )}
+              <div className="gap-content-gap flex">
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="cta"
+                  className="flex-1"
+                  onClick={() => setPhase('profile')}
+                >
+                  이전
+                </Button>
+                <Button
+                  type="button"
+                  size="cta"
+                  className="flex-1"
+                  disabled={uploadedCount < 3 || !answeredAll}
+                  onClick={() => setPhase('photo')}
+                >
+                  {uploadedCount}/3 올림 · 다음
+                </Button>
+              </div>
+            </>
           )}
         </div>
       ) : null}
-      {flow.error && (
+      {flow.error && !startFailed && (
         <p
           role="alert"
           className="font-body2-heading text-system-warning"

@@ -15,17 +15,15 @@ export const LEVEL_WHO = [
 
 export const LevelIntroHeading = () => (
   <h1 className="font-display-intro text-text-main">
-    오독공은
+    25분 뒤,
     <br />
-    <em className="text-orange-9 not-italic">아무나 받지 않아요</em>
+    <em className="text-orange-9 not-italic">내 풀이가 리포트가 돼요</em>
   </h1>
 );
 
 type LevelIntroProps = {
   readiness: boolean[];
   onToggle: (index: number, value: boolean) => void;
-  privacyConsent: boolean;
-  onPrivacyConsent: (value: boolean) => void;
   aiConsent: boolean;
   onAiConsent: (value: boolean) => void;
   onStart: () => void;
@@ -155,8 +153,6 @@ const LevelResultPreview = ({
 export const LevelIntro = ({
   readiness,
   onToggle,
-  privacyConsent,
-  onPrivacyConsent,
   aiConsent,
   onAiConsent,
   onStart,
@@ -167,6 +163,16 @@ export const LevelIntro = ({
   return (
     <div className="gap-block-gap desktop:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] grid grid-cols-1 items-start">
       <div className="gap-content-gap flex flex-col">
+        <p
+          data-testid="level-route"
+          className="font-caption-heading text-gray-10 gap-inline-gap flex flex-wrap items-center"
+        >
+          <span>지금 성적·풀이 입력</span>
+          <span aria-hidden>·</span>
+          <span>25분</span>
+          <span aria-hidden>·</span>
+          <b className="text-orange-10">AI 시각 리포트</b>
+        </p>
         <div
           role="group"
           aria-label="이런 학생을 받아요"
@@ -198,18 +204,13 @@ export const LevelIntro = ({
           ))}
         </div>
         <ConsentRow
-          label="레벨 테스트 진행을 위한 개인정보 처리에 동의해요."
-          checked={privacyConsent}
-          onChange={onPrivacyConsent}
-        />
-        <ConsentRow
           label="답안의 AI 보조 분석에 동의해요. 거절해도 선생님이 확인해요."
           checked={aiConsent}
           onChange={onAiConsent}
         />
         <Button
           onClick={onStart}
-          disabled={!ready || !privacyConsent}
+          disabled={!ready}
           size="cta"
         >
           {ready
@@ -218,6 +219,12 @@ export const LevelIntro = ({
         </Button>
         <p className="font-caption-normal text-gray-9">
           떨어져도 지금 수준과 갈 방향을 받아 가요
+        </p>
+        <p
+          data-testid="level-privacy-note"
+          className="font-caption-normal text-gray-9"
+        >
+          시작하면 레벨 테스트 진행을 위한 개인정보 처리에 동의한 것으로 봐요.
         </p>
         <p
           data-testid="level-guest-note"

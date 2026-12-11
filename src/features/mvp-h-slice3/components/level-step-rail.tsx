@@ -21,10 +21,13 @@ const CheckMark = () => (
 export const LevelStepRail = ({
   step,
   onStep,
+  canGo,
 }: {
   step: LevelStepKey;
   /** FDD LV1: 있으면 지나온 단계를 눌러 돌아갈 수 있다. 제출 뒤에는 넘기지 않는다. */
   onStep?: (key: LevelStepKey) => void;
+  /** 눌러도 되는 끝낸 단계만 고른다(시안 A212: 끝낸 단계만 눌림). 없으면 지나온 단계 전부. */
+  canGo?: (key: LevelStepKey) => boolean;
 }) => {
   const current = levelStepIndex(step);
   return (
@@ -62,7 +65,7 @@ export const LevelStepRail = ({
               >
                 {state === 'done' ? <CheckMark /> : index + 1}
               </span>
-              {onStep && index < current ? (
+              {onStep && index < current && (!canGo || canGo(item.key)) ? (
                 <Button
                   variant="unstyled"
                   size="none"
@@ -117,6 +120,7 @@ type LevelFrameProps = {
   heading?: ReactNode;
   /** FDD LV1: 레일에서 지나온 단계로 돌아가기(제출 전에만 넘긴다). */
   onStep?: (key: LevelStepKey) => void;
+  canGo?: (key: LevelStepKey) => boolean;
   children: ReactNode;
 };
 
@@ -128,6 +132,7 @@ export const LevelFrame = ({
   description,
   heading,
   onStep,
+  canGo,
   children,
 }: LevelFrameProps) => {
   const isProblemStep = step === 'probs';
@@ -146,6 +151,7 @@ export const LevelFrame = ({
         <LevelStepRail
           step={step}
           onStep={onStep}
+          canGo={canGo}
         />
       }
       hero={
