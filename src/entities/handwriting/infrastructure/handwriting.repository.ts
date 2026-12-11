@@ -6,6 +6,7 @@ import type {
 import { api } from '@/shared/api';
 import { exportStrokesToBlob } from '@/shared/components/drawing';
 import type { Stroke } from '@/shared/components/drawing';
+import { normalizeStrokes } from '@/shared/components/drawing/lib/normalize-strokes';
 
 /** 획 JSON 스키마 버전. 바꾸면 서버 저장분과 호환이 깨지므로 새 번호를 만든다. */
 export const STROKES_SCHEMA_VERSION = 1;
@@ -243,7 +244,10 @@ const fetchStrokes = async (strokesUrl: string): Promise<Stroke[]> => {
     response.body.pipeThrough(new DecompressionStream('gzip'))
   ).text();
   const parsed = JSON.parse(text) as Partial<StrokesPayload>;
-  return Array.isArray(parsed.strokes) ? parsed.strokes : [];
+  return normalizeStrokes(parsed.strokes, {
+    layoutWidth: parsed.layoutWidth,
+    layoutHeight: parsed.layoutHeight,
+  });
 };
 
 /** 문제 가져오기(사진) 업로드. targetType=WRONG_ANSWER_IMPORT (§0.4 새 targetType). */

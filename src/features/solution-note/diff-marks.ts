@@ -16,7 +16,9 @@ export const computeDiffMarks = (
 ): DiffMark[] => {
   const baseIds = new Set(baseStrokes.map((stroke) => stroke.id));
   const ranges = strokes
-    .filter((stroke) => !baseIds.has(stroke.id) && stroke.points.length > 0)
+    .filter(
+      (stroke) => !baseIds.has(stroke.id) && (stroke.points?.length ?? 0) > 0
+    )
     .map((stroke) => {
       const ys = stroke.points.map((point) => clamp01(point.y));
       return { y0: Math.min(...ys), y1: Math.max(...ys) };

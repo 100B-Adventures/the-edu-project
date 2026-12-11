@@ -112,7 +112,7 @@ function renderSingleStroke(
 }
 
 function strokesSignature(strokes: Stroke[]) {
-  return strokes.map((s) => `${s.id}:${s.points.length}`).join('|');
+  return strokes.map((s) => `${s.id}:${s.points?.length ?? 0}`).join('|');
 }
 
 export function renderStrokes(
@@ -125,13 +125,15 @@ export function renderStrokes(
   ctx.clearRect(0, 0, width, height);
 
   for (const stroke of strokes) {
+    if (!Array.isArray(stroke.points) || stroke.points.length === 0) continue;
     if (liveStrokeId && stroke.id === liveStrokeId) continue;
     renderSingleStroke(ctx, stroke, width, height);
   }
 
   if (liveStrokeId) {
     const live = strokes.find((s) => s.id === liveStrokeId);
-    if (live) renderSingleStroke(ctx, live, width, height);
+    if (live && Array.isArray(live.points))
+      renderSingleStroke(ctx, live, width, height);
   }
 
   ctx.globalAlpha = 1;
@@ -504,7 +506,7 @@ export function useDrawingCanvas({
       const toEraseIds: string[] = [];
       for (const s of strokesRef.current) {
         const layoutH = s.layoutHeight ?? pageSize.height;
-        const hit = s.points.some((p) => {
+        const hit = (s.points ?? []).some((p) => {
           const dx = (p.x - x) * pageSize.width;
           const dy = (p.y - y) * layoutH;
           return dx * dx + dy * dy < ERASER_RADIUS * ERASER_RADIUS;

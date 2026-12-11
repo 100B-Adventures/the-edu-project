@@ -1,5 +1,6 @@
 import { type IDBPDatabase, openDB } from 'idb';
 
+import { normalizeStrokes } from '../lib/normalize-strokes';
 import type { DrawingSaveData, Stroke } from '../types';
 
 const DB_NAME = 'drawing-db';
@@ -49,7 +50,7 @@ export async function loadPageStrokes(
     STORE_NAME,
     buildKey(documentId, pageNumber)
   );
-  return data?.strokes ?? [];
+  return normalizeStrokes(data?.strokes);
 }
 
 export async function saveCanvasHeight(
