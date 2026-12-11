@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import type { NotificationCategory } from '@/entities/notification';
 import { CourseOrderReceiptPanel } from '@/features/mypage/account-finance';
@@ -14,6 +15,8 @@ import {
   useNotificationSettings,
   useUpdateNotificationSetting,
 } from '@/features/settings/hooks/use-notification';
+import { tutorialRepository } from '@/features/tutorial/api/tutorial.repository';
+import { TUTORIAL_KEY } from '@/features/tutorial/hooks/use-tutorial';
 import { PageLayout } from '@/layout';
 import {
   Button,
@@ -23,6 +26,7 @@ import {
 } from '@/shared/components/ui';
 import { Toggle } from '@/shared/components/ui/toggle';
 import { PRIVATE } from '@/shared/constants';
+import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, CreditCard, Smartphone } from 'lucide-react';
 
 import { StudentAccountExit } from './student-account-exit';
@@ -52,6 +56,47 @@ const NOTIFICATION_ROWS: Array<{
     description: '내 공개 노트에 새 댓글이 달리면 알려드려요.',
   },
 ];
+
+/** A181: 시안은 '그만하기' 뒤 마이페이지에서 다시 한다고 안내하지만 버튼이 없었다. */
+export const TutorialRestartRow = () => {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
+  const restart = async () => {
+    setState('busy');
+    try {
+      await tutorialRepository.restart();
+      await queryClient.invalidateQueries({ queryKey: TUTORIAL_KEY });
+      router.push(PRIVATE.DASHBOARD.STUDENT);
+    } catch {
+      setState('error');
+    }
+  };
+  return (
+    <div className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3">
+      <span className="min-w-0 flex-1">
+        <b className="text-gray-12 block text-sm">튜토리얼 다시 하기</b>
+        <small
+          className={`text-ui-choice block ${state === 'error' ? 'text-system-warning' : 'text-gray-8'}`}
+          role={state === 'error' ? 'alert' : undefined}
+        >
+          {state === 'error'
+            ? '다시 시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.'
+            : '첫 한 바퀴 안내를 처음부터 다시 봐요.'}
+        </small>
+      </span>
+      <Button
+        variant="outlined"
+        size="small"
+        isLoading={state === 'busy'}
+        onClick={() => void restart()}
+        data-testid="tutorial-restart"
+      >
+        다시 하기
+      </Button>
+    </div>
+  );
+};
 
 const StudentProfileSummary = () => {
   const basicInfo = useStudentBasicInfo();
@@ -208,6 +253,7 @@ const AccountInformation = () => {
         <StudentGuardianConnection />
         <StudentOwnedProducts />
         <StudentPointBalance />
+        <TutorialRestartRow />
 
         <Link
           href={`${PRIVATE.MYPAGE}?tab=inquiries`}
