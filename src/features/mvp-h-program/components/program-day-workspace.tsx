@@ -12,11 +12,11 @@ import {
 import Link from 'next/link';
 
 import { shellRepository } from '@/entities/shell';
+import { StudentGate } from '@/features/app-shell/components/student-gate';
+import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
+import { useShellSub } from '@/features/app-shell/model/shell-sub';
 import { programDayLearningRepository } from '@/features/mvp-h-program/api/program-day-learning.repository';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
-import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
-import { StudentGate } from '@/features/app-shell/components/student-gate';
-import { useShellSub } from '@/features/app-shell/model/shell-sub';
 import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-resource';
 import {
   challengeAssignments,
@@ -140,11 +140,15 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
 
   const submit = async () => {
     if (!day) return;
-    const referenceAnchors = pins
+    const pinned = pins
       .map((pin) => `${MATERIAL_ANCHOR_LABEL[pin.tab]}: ${pin.text}`)
       .slice(0, MAX_PINS);
-    if (strokes.length === 0 || referenceAnchors.length === 0) {
-      setMessage('개념노트와 참고 위치를 하나 이상 남겨 주세요.');
+    // A153: 시안(p58-day #sub)은 참고 위치를 붙이지 않아도 제출된다. 서버는 위치 1개 이상을 요구하므로
+    // 붙인 것이 없으면 오늘 학습 제목을 기본 위치로 보낸다. 못 내는 이유는 버튼 바로 옆에 보인다.
+    const referenceAnchors =
+      pinned.length > 0 ? pinned : [day.title.slice(0, 100)];
+    if (strokes.length === 0) {
+      setMessage('노트에 선을 먼저 그어 주세요. 그린 뒤 제출할 수 있어요.');
       return;
     }
     setSubmitting(true);
@@ -310,6 +314,7 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           label={`${dayNo}일차`}
           onStrokesChange={setStrokes}
           onSubmit={submit}
+          notice={message}
           submitting={submitting}
           submitted={day?.submitted ?? false}
           ready={Boolean(day)}
@@ -333,14 +338,6 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           )}
         />
       </div>
-      {message && (
-        <p
-          role="alert"
-          className="font-body2-heading text-system-warning mt-3"
-        >
-          {message}
-        </p>
-      )}
       <Dialog
         isOpen={doneOpen}
         onOpenChange={setDoneOpen}

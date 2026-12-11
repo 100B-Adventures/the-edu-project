@@ -264,6 +264,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const reviseMutation = useReviseSolutionNoteMutation(solutionNoteId);
   const stuckMutation = useSaveStuckReasonsMutation(solutionNoteId);
   const [fixing, setFixing] = useState(false);
+  const [fixSaved, setFixSaved] = useState(false);
   const { ensureConsent, consentDialog } = useHandwritingConsent();
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
@@ -334,7 +335,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   };
 
   const handleSaveFix = async () => {
-    if (!detail || savingRef.current || conflictRefreshFailed) return;
+    if (!detail || savingRef.current || conflictRefreshFailed || fixSaved)
+      return;
     // 업로드가 끝나기 전에는 mutation 이 pending 이 아니라서, 그 구간까지 직접 막는다.
     savingRef.current = true;
     setSaving(true);
@@ -368,9 +370,17 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         }
         saved = await reviseMutation.mutateAsync(revisePayload);
       }
+      // 서버가 저장을 받은 뒤부터는 '저장함'이다. 뒤따르는 획 보관은 실패해도 저장 자체를 되돌리지 않는다
+      // (A102: 여기서 던져 버튼이 '저장' 그대로 남으면 학생이 다시 눌러 같은 풀이·EXP 가 두 번 저장된다).
+      setFixSaved(true);
+      setFixing(false);
       // 획 업로드만 실패해 PNG 로 저장됐다면 보관함에 넣고 다시 붙인다(교차 리뷰 P1-9). 획을 올리지 않은 저장은 건너뛴다.
       if (strokesSaved) {
-        await settleDeferredStrokes(handwriting, saved.handwriting, strokes);
+        try {
+          await settleDeferredStrokes(handwriting, saved.handwriting, strokes);
+        } catch {
+          /* 저장은 끝났다. 획은 보관함에서 다음에 다시 붙는다 */
+        }
       }
       if (saved.reward.granted) {
         showBottomToast(`+${saved.reward.exp ?? 0} EXP`);
@@ -380,7 +390,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             '고친 풀이를 저장했어요.'
         );
       }
-      setFixing(false);
     } catch (error) {
       const code = getApiError(error)?.code;
       if (code === 'SOLUTION_NOTE_VERSION_CONFLICT') {
@@ -599,17 +608,23 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           />
         </div>
         <div className="flex gap-2 [&>button]:flex-1 lg:[&>button]:flex-none">
-          {fixing ? (
+          {fixing || fixSaved ? (
             <Button
               size="large"
               className="h-auto flex-col gap-0 py-2 lg:flex-row lg:gap-2"
-              disabled={conflictRefreshFailed}
+              disabled={conflictRefreshFailed || fixSaved}
               isLoading={saving || reviseMutation.isPending}
               onClick={() => void handleSaveFix()}
               data-testid="note-save-fix"
             >
-              고친 풀이 저장
-              <ExpTag exp={detail.rewardPreview?.fixExp} />
+              {fixSaved ? (
+                '고친 풀이 저장함'
+              ) : (
+                <>
+                  고친 풀이 저장
+                  <ExpTag exp={detail.rewardPreview?.fixExp} />
+                </>
+              )}
             </Button>
           ) : (
             <Button

@@ -35,6 +35,8 @@ type NoteWorkPaneProps = {
   label: string;
   onStrokesChange: (strokes: Stroke[]) => void;
   onSubmit: () => void;
+  /** 제출을 못 할 때의 이유. 버튼 바로 위에 보인다. */
+  notice?: string;
   submitting: boolean;
   submitted: boolean;
   /** 오늘 날을 아직 못 읽었으면(불러오는 중·오류) 틀만 두고 제출을 막는다. */
@@ -52,6 +54,7 @@ export const NoteWorkPane = ({
   label,
   onStrokesChange,
   onSubmit,
+  notice,
   submitting,
   submitted,
   ready,
@@ -134,7 +137,7 @@ export const NoteWorkPane = ({
         aria-label="필기 도구"
         className="border-gray-2 shell:flex-nowrap shell:gap-1 shell:px-2.5 flex flex-wrap items-center gap-1.5 border-b p-3"
       >
-        <p className="font-body1-heading text-gray-12 mr-auto whitespace-nowrap max-shell:hidden">
+        <p className="font-body1-heading text-gray-12 max-shell:hidden mr-auto whitespace-nowrap">
           내 개념노트
           <small className="font-label-heading text-gray-7 ml-1.5">
             {label} · 1쪽째
@@ -164,8 +167,8 @@ export const NoteWorkPane = ({
         </ToolButton>
         {PEN_COLORS.map((c) => (
           <Button
-        variant="unstyled"
-        size="none"
+            variant="unstyled"
+            size="none"
             key={c.value}
             type="button"
             aria-label={`${c.label} 펜`}
@@ -208,7 +211,7 @@ export const NoteWorkPane = ({
         ref={surfaceRef}
         data-drawing-surface
         data-testid="solution-drawing-surface"
-        className="bg-surface-note-pad relative min-h-96 flex-1 overflow-hidden bg-[repeating-linear-gradient(transparent_0_1.9375rem,var(--color-line-note-pad)_1.9375rem_2rem)] max-shell:h-140 max-shell:flex-none"
+        className="bg-surface-note-pad max-shell:h-140 max-shell:flex-none relative min-h-96 flex-1 overflow-hidden bg-[repeating-linear-gradient(transparent_0_1.9375rem,var(--color-line-note-pad)_1.9375rem_2rem)]"
       >
         <div
           data-testid="p58-note-tags"
@@ -216,18 +219,18 @@ export const NoteWorkPane = ({
         >
           {tags.map((tag) => (
             <Button
-        variant="unstyled"
-        size="none"
+              variant="unstyled"
+              size="none"
               key={tag.id}
               type="button"
               onClick={() => onTagClick(tag.id)}
-              className="border-orange-7 text-orange-10 font-label-heading pointer-events-auto shadow-sm inline-flex h-7 items-center gap-1.5 rounded-lg border-2 bg-white px-2.5"
+              className="border-orange-7 text-orange-10 font-label-heading pointer-events-auto inline-flex h-7 items-center gap-1.5 rounded-lg border-2 bg-white px-2.5 shadow-sm"
             >
               ▶ {tag.label}
             </Button>
           ))}
           <div className="bg-orange-7/60 relative mt-3.5 h-0.5 w-full">
-            <span className="font-label-heading text-orange-7 absolute right-0 -top-6">
+            <span className="font-label-heading text-orange-7 absolute -top-6 right-0">
               여기부터 이어 쓰기
             </span>
           </div>
@@ -252,7 +255,7 @@ export const NoteWorkPane = ({
           />
         )}
       </div>
-      <div className="border-gray-2 flex items-center gap-2.5 border-t p-3">
+      <div className="border-gray-2 flex flex-wrap items-center gap-2.5 border-t p-3">
         <span
           className="font-label-heading text-gray-7 mr-auto flex min-w-0 items-center gap-1.5 truncate"
           aria-live="polite"
@@ -268,6 +271,15 @@ export const NoteWorkPane = ({
         >
           <Link href={PRIVATE.DASHBOARD.UNIT_NOTES}>예전 노트 보기</Link>
         </Button>
+        {notice && (
+          <p
+            role="alert"
+            data-testid="note-submit-notice"
+            className="font-body2-heading text-system-warning min-w-0 basis-full"
+          >
+            {notice}
+          </p>
+        )}
         <Button
           size="cta"
           className="shrink-0 whitespace-nowrap"
@@ -296,8 +308,8 @@ const ToolButton = ({
   children: React.ReactNode;
 }) => (
   <Button
-        variant="unstyled"
-        size="none"
+    variant="unstyled"
+    size="none"
     type="button"
     aria-label={label}
     aria-pressed={active}

@@ -322,6 +322,32 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     await waitFor(() => expect(mocks.settle).toHaveBeenCalledTimes(1));
   });
 
+  it('A102 저장이 끝나면 버튼이 "고친 풀이 저장함"으로 잠기고, 획 보관이 실패해도 다시 저장되지 않는다', async () => {
+    mocks.upload.mockResolvedValue({
+      ...PNG_ONLY_REF,
+      strokesMediaId: 2,
+      strokeCount: 3,
+      strokeBytes: 100,
+      strokesSha256: 'a'.repeat(64),
+    });
+    mocks.settle.mockRejectedValueOnce(new Error('보관함 실패'));
+    mocks.post.mockImplementation((url: string) =>
+      url.endsWith('/explanation')
+        ? Promise.resolve(EXPLANATION)
+        : Promise.resolve(REVISED)
+    );
+    const user = await openFixing();
+    await user.click(screen.getByTestId('note-save-fix'));
+    await waitFor(() =>
+      expect(screen.getByTestId('note-save-fix')).toHaveTextContent(
+        '고친 풀이 저장함'
+      )
+    );
+    expect(screen.getByTestId('note-save-fix')).toBeDisabled();
+    await user.click(screen.getByTestId('note-save-fix'));
+    expect(revisions()).toHaveLength(1);
+  });
+
   it('S21-8c 서버가 동의문 버전 변경(CONSENT_REQUIRED)을 주고 다시 거절하면 획 없는 PNG 로 다시 올려 보낸다', async () => {
     mocks.upload
       .mockResolvedValueOnce({

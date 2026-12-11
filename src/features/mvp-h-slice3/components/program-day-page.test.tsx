@@ -216,15 +216,17 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     );
   });
 
-  test('T-P58-5 참고 위치가 없으면 제출하지 않는다', async () => {
+  test('T-P58-5 A153 참고 위치를 안 붙여도 선을 그었으면 제출된다(시안 p58-day #sub), 위치는 오늘 학습 제목으로 보낸다', async () => {
     renderWithProviders(<ProgramDayPage dayNo={17} />);
     fireEvent.click(await screen.findByRole('button', { name: '필기 한 획' }));
     fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
 
-    expect(
-      screen.getByText('개념노트와 참고 위치를 하나 이상 남겨 주세요.')
-    ).toBeVisible();
-    expect(mocks.submitProgramDay).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(mocks.submitProgramDay).toHaveBeenCalledTimes(1)
+    );
+    const anchors = mocks.submitProgramDay.mock.calls[0]![2] as string[];
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0]!.length).toBeGreaterThan(0);
   });
 
   test('T-P58-3 지나간 날만 버퍼 쿠폰으로 열고 미래 날짜는 잠근다(시안 날 카드: 못 함 → 쿠폰 쓰고 다시 하기)', async () => {

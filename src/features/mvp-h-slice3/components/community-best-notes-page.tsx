@@ -60,7 +60,14 @@ export const BestNotesPage = () => {
   const toggle = async (id: number, selected: boolean) => {
     const selectedReason = reason[id]?.trim();
     if (!selected && !selectedReason) {
-      document.getElementById('best-reason')?.focus();
+      // A174: 이유(AC-80o, 서버도 필수)가 비어 있으면 아무 반응이 없는 것처럼 보였다. 안내를 띄우고, 이 노트의 이유 칸이 그려진 뒤 그리로 간다.
+      setPickMessage(
+        '선정 이유를 한 줄 적어 주세요. 이유 칸에 적고 다시 눌러 주세요.'
+      );
+      window.setTimeout(
+        () => document.getElementById('best-reason')?.focus(),
+        0
+      );
       return;
     }
     setPickMessage('');

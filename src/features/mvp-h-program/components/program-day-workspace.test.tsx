@@ -244,9 +244,10 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     fireEvent.click(screen.getByRole('button', { name: '노트에 붙이기' }));
     // 필기가 없으면 제출하지 않는다.
     fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
-    expect(
-      screen.getByText('개념노트와 참고 위치를 하나 이상 남겨 주세요.')
-    ).toBeVisible();
+    // A153: 이유는 제출 버튼과 같은 줄에 보인다(화면 아래에 숨지 않는다).
+    expect(screen.getByTestId('note-submit-notice')).toHaveTextContent(
+      '노트에 선을 먼저 그어 주세요'
+    );
     expect(mocks.submitProgramDay).not.toHaveBeenCalled();
   });
 
