@@ -8,7 +8,12 @@ import {
   reviewKeys,
   reviewRepository,
 } from '@/entities/wrong-answer';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 export const useReviewOverviewQuery = (view: ReviewView, enabled = true) =>
   useQuery({
@@ -21,6 +26,27 @@ export const useReviewCardsQuery = (query: ReviewCardsQuery, enabled = true) =>
   useQuery({
     queryKey: reviewKeys.cards(query),
     queryFn: () => reviewRepository.getCards(query),
+    enabled,
+  });
+
+/**
+ * 카드 목록을 20장씩 이어 받는다(A116). 전체 보기는 모든 쪽을 받아 와서 머리의 문제 수와 카드 수가 같아진다.
+ */
+export const useReviewCardsInfiniteQuery = (
+  query: ReviewCardsQuery,
+  enabled = true
+) =>
+  useInfiniteQuery({
+    queryKey: [...reviewKeys.cards(query), 'pages'],
+    queryFn: ({ pageParam }) =>
+      reviewRepository.getCards(query, pageParam as number),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const loaded = allPages.reduce((sum, page) => sum + page.items.length, 0);
+      return lastPage.items.length > 0 && loaded < lastPage.totalCount
+        ? allPages.length
+        : undefined;
+    },
     enabled,
   });
 

@@ -82,6 +82,7 @@ export const ReviewHome = () => {
   const router = useRouter();
   const [view, setView] = useState<ReviewView>('curve');
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
+  const [showAll, setShowAll] = useState(false);
   const [preview, setPreview] = useState<ReviewCardData | null>(null);
   const overviewQuery = useReviewOverviewQuery(view);
   const randomMutation = useRandomProblemMutation();
@@ -92,6 +93,7 @@ export const ReviewHome = () => {
   const switchView = (next: ReviewView) => {
     setView(next);
     setFilter({ kind: 'all' });
+    setShowAll(false);
   };
 
   const handleRandom = async () => {
@@ -210,6 +212,7 @@ export const ReviewHome = () => {
         title={cardsTitle}
         query={cardsQuery}
         onOpen={setPreview}
+        showAll={showAll}
         extra={
           // 시안 review.html:232 '전체 보기'(data-act=all): 좁힌 목록을 전체 목록으로 되돌린다.
           <Button
@@ -217,8 +220,11 @@ export const ReviewHome = () => {
             size="chip"
             className="ml-auto"
             data-testid="review-all-view"
-            aria-pressed={filter.kind === 'all'}
-            onClick={() => setFilter({ kind: 'all' })}
+            aria-pressed={filter.kind === 'all' && showAll}
+            onClick={() => {
+              setFilter({ kind: 'all' });
+              setShowAll(true);
+            }}
           >
             전체 보기
           </Button>

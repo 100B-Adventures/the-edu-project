@@ -46,6 +46,7 @@ import {
   useSolutionNoteDetailQuery,
 } from '../hooks/use-solution-note';
 import { ConditionComingSoon } from './condition-coming-soon';
+import { DifferentLineMarks } from './different-line-marks';
 import { StuckReasonChips } from './stuck-reason-chips';
 
 type SolutionNoteViewProps = { solutionNoteId: number };
@@ -558,40 +559,42 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                 )}
               </header>
               <div className="p-card-pad">
-                <SoftBoundary
-                  key={`${padKey}-${fixing}`}
-                  fallback={
-                    <p
-                      role="alert"
-                      data-testid="note-body-fallback"
-                      className="font-body2-normal text-text-sub1"
-                    >
-                      풀이 그림을 그리지 못했어요. 새로고침하면 다시 열려요.
-                    </p>
-                  }
-                >
-                  {fixing ? (
-                    <SolutionDrawingPad
-                      persistKey={padKey}
-                      onStrokesChange={setStrokes}
-                    />
-                  ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (
-                    <span className="relative block min-h-96 w-full overflow-hidden bg-white">
-                      <Image
-                        src={latest.pngUrl}
-                        alt="제출한 풀이"
-                        width={1024}
-                        height={1400}
-                        unoptimized
-                        className="h-auto w-full"
+                <DifferentLineMarks solutionNoteId={solutionNoteId}>
+                  <SoftBoundary
+                    key={`${padKey}-${fixing}`}
+                    fallback={
+                      <p
+                        role="alert"
+                        data-testid="note-body-fallback"
+                        className="font-body2-normal text-text-sub1"
+                      >
+                        풀이 그림을 그리지 못했어요. 새로고침하면 다시 열려요.
+                      </p>
+                    }
+                  >
+                    {fixing ? (
+                      <SolutionDrawingPad
+                        persistKey={padKey}
+                        onStrokesChange={setStrokes}
                       />
-                    </span>
-                  ) : (
-                    <p className="font-body2-normal text-text-sub1">
-                      풀이 그림이 없어요.
-                    </p>
-                  )}
-                </SoftBoundary>
+                    ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (
+                      <span className="relative block min-h-96 w-full overflow-hidden bg-white">
+                        <Image
+                          src={latest.pngUrl}
+                          alt="제출한 풀이"
+                          width={1024}
+                          height={1400}
+                          unoptimized
+                          className="h-auto w-full"
+                        />
+                      </span>
+                    ) : (
+                      <p className="font-body2-normal text-text-sub1">
+                        풀이 그림이 없어요.
+                      </p>
+                    )}
+                  </SoftBoundary>
+                </DifferentLineMarks>
               </div>
             </section>
           </div>

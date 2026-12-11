@@ -2,13 +2,12 @@
 
 import { useState } from 'react';
 
-import { Button } from '@/shared/components/ui';
-
 import {
   useMyOpenChallengeDetailQuery,
   useOpenChallengeDetailQuery,
 } from '../../hooks/use-open-challenge';
 import { ChallengeHistoryDialog } from './challenge-history-dialog';
+import { HistoryListPanel } from './history-list-panel';
 
 /** 예전 풀이가 몇 건인지(시도 + 공유한 풀이). 내용이 없으면 0. */
 export const historyTotal = (
@@ -36,21 +35,10 @@ export const useHistoryLauncher = (challengeId: number | null | undefined) => {
       label: '예전 풀이',
       badge: count,
       content: (
-        <section
-          aria-label="예전 풀이"
-          className="gap-content-gap flex flex-col"
-        >
-          <p className="font-body2-normal text-gray-9">
-            전에 도전했던 문제예요. 이전 답안과 공유한 풀이를 다시 볼 수 있어요.
-          </p>
-          <Button
-            type="button"
-            variant="outlined"
-            onClick={() => setOpen(true)}
-          >
-            도전 내역 보기
-          </Button>
-        </section>
+        <HistoryListPanel
+          challengeId={id}
+          onOpenFull={() => setOpen(true)}
+        />
       ),
     },
     dialog: (

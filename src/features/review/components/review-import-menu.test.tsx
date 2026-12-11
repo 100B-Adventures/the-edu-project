@@ -45,6 +45,8 @@ describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 
       screen.getByTestId('review-import-file'),
       new File(['x'], 'p.png', { type: 'image/png' })
     );
+    // A206: 사진을 고르면 넣을 곳(새로 풀 문제·다시 풀 문제)을 묻는 확인 창이 먼저 뜬다.
+    await user.click(await screen.findByTestId('review-import-confirm-go'));
     await waitFor(() => expect(mocks.importProblems).toHaveBeenCalled());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(800);
@@ -66,10 +68,25 @@ describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 
       screen.getByTestId('review-import-file'),
       new File(['x'], 'p.png', { type: 'image/png' })
     );
+    // A206: 사진을 고르면 넣을 곳(새로 풀 문제·다시 풀 문제)을 묻는 확인 창이 먼저 뜬다.
+    await user.click(await screen.findByTestId('review-import-confirm-go'));
     await waitFor(() => expect(mocks.importProblems).toHaveBeenCalled());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(900);
     });
     expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it('A206-1 거절: 확인 창에서 취소하면 문제를 넣지 않는다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    expect(await screen.findByTestId('review-dest-new')).toBeInTheDocument();
+    expect(screen.getByTestId('review-dest-again')).toBeInTheDocument();
+    await user.click(screen.getByTestId('review-import-cancel'));
+    expect(mocks.importProblems).not.toHaveBeenCalled();
   });
 });

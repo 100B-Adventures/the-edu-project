@@ -96,7 +96,7 @@ const SelectContent = ({
     <SelectPrimitives.Portal>
       <SelectPrimitives.Content
         className={cn(
-          'border-line-line1 text-main max-w-select-viewport rounded-input relative z-50 overflow-hidden border bg-white',
+          'border-line-line1 text-main max-w-select-viewport rounded-input relative z-(--z-layer-dialog) overflow-hidden border bg-white',
           'max-h-[var(--radix-select-content-available-height)]',
           position === 'popper' &&
             'w-full min-w-[var(--radix-select-trigger-width)]',

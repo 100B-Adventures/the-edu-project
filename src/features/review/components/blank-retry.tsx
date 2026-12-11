@@ -93,7 +93,7 @@ const ExpiredSessionCard = ({
 );
 
 const rewardText = (result: BlankRetryResult) => {
-  if (result.reward.granted) return `+${result.reward.exp ?? 0} EXP`;
+  if (result.reward.granted) return `+${result.reward.exp ?? 0} 포인트`;
   return null;
 };
 

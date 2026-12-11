@@ -1,5 +1,6 @@
 import { useRouter } from 'next/navigation';
 
+import { solutionNoteRepository } from '@/entities/solution-note';
 import { submitSolutionNote } from '@/features/solution-note/submit-solution-note';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
 import type { Stroke } from '@/shared/components/drawing';
@@ -14,6 +15,8 @@ type HandoffInput = {
   attemptId: string;
   strokes: Stroke[];
   elapsedSeconds: number;
+  /** 고민 타이머 12분을 넘겨 냈다. 막힌 이유 '오래 걸림' 을 미리 골라 둔다(제출은 그대로). */
+  overdue?: boolean;
   /** 올려 둔 종이 풀이 사진 mediaId */
   mediaIds?: string[];
   shareDrawing: (
@@ -44,6 +47,7 @@ export const useSolutionNoteHandoff = () => {
     attemptId,
     strokes,
     elapsedSeconds,
+    overdue,
     mediaIds,
     shareDrawing,
   }: HandoffInput): Promise<HandoffOutcome> => {
@@ -59,6 +63,15 @@ export const useSolutionNoteHandoff = () => {
         },
         ensureConsent
       );
+      if (overdue) {
+        try {
+          await solutionNoteRepository.saveStuckReasons(solutionNoteId, [
+            'TOOK_LONG',
+          ]);
+        } catch {
+          // 미리 고르기가 안 돼도 제출은 그대로다. 학생이 풀이노트에서 직접 고른다.
+        }
+      }
       if (strokesSaved && strokes.length > 0) {
         const failure = await shareDrawing(challengeId, attemptId, strokes);
         if (failure) {

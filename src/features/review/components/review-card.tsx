@@ -41,26 +41,26 @@ export const ReviewCard = ({ card, onOpen }: ReviewCardProps) => {
       data-testid="review-card"
       className="border-line-line1 rounded-card hover:border-orange-9 flex min-w-0 flex-col overflow-hidden border bg-white text-left"
     >
-      <span className="bg-gray-1 relative block h-40 shell:h-48 w-full overflow-hidden">
+      <span className="bg-gray-1 shell:h-48 relative block h-40 w-full overflow-hidden">
         {card.thumbUrl ? (
           <Image
             src={card.thumbUrl}
             alt=""
             fill
             unoptimized
-            className="object-cover object-top-left"
+            className="object-top-left object-cover"
           />
         ) : null}
         <span
           className={cn(
-            'rounded-pill font-caption-heading absolute top-3 left-3 inline-flex min-h-badge-min items-center px-2.5',
+            'rounded-pill font-caption-heading min-h-badge-min absolute top-3 left-3 inline-flex items-center px-2.5',
             DUE_BADGE_STYLE[card.dueBadge.kind] ?? DUE_BADGE_STYLE.LATER
           )}
         >
           {card.dueBadge.label}
         </span>
       </span>
-      <span className="flex min-w-0 flex-col gap-1 p-card-pad">
+      <span className="p-card-pad flex min-w-0 flex-col gap-1">
         {reasons && (
           <span className="font-caption-heading text-orange-10 bg-orange-1 rounded-button w-fit px-2 py-0.5">
             {reasons}

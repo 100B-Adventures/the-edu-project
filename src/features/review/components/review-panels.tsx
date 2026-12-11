@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
+
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -15,7 +17,7 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import { PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
-import { useReviewCardsQuery } from '../hooks/use-review';
+import { useReviewCardsInfiniteQuery } from '../hooks/use-review';
 import { SITUATION_BUTTONS } from '../review-labels';
 import { ReviewCard } from './review-card';
 
@@ -381,21 +383,29 @@ export const CardGrid = ({
   query,
   onOpen,
   extra,
+  showAll = false,
 }: {
   title: string;
   count?: number;
   query: ReviewCardsQuery;
   onOpen: (card: ReviewCardData) => void;
   extra?: React.ReactNode;
+  /** 전체 보기: 20장 쪽을 끝까지 이어 받아 모든 문제를 펼친다(A116). */
+  showAll?: boolean;
 }) => {
-  const cardsQuery = useReviewCardsQuery(query);
-  const items = cardsQuery.data?.items ?? [];
+  const cardsQuery = useReviewCardsInfiniteQuery(query);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = cardsQuery;
+  useEffect(() => {
+    if (showAll && hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [showAll, hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const items = cardsQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const totalCount = cardsQuery.data?.pages[0]?.totalCount ?? 0;
   return (
     <section>
       <div className="mb-3 flex items-baseline gap-2">
         <h2 className="font-headline2-heading text-text-main">{title}</h2>
         <span className="text-orange-10 font-headline2-heading">
-          {count ?? cardsQuery.data?.totalCount ?? 0}
+          {count ?? totalCount}
         </span>
         {extra}
       </div>
@@ -443,6 +453,18 @@ export const CardGrid = ({
               onOpen={onOpen}
             />
           ))}
+        </div>
+      )}
+      {hasNextPage && !showAll && (
+        <div className="mt-3 flex justify-center">
+          <Button
+            variant="outlined"
+            data-testid="review-more"
+            isLoading={isFetchingNextPage}
+            onClick={() => void fetchNextPage()}
+          >
+            문제 더 보기
+          </Button>
         </div>
       )}
     </section>

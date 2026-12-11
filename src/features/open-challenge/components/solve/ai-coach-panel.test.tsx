@@ -219,7 +219,15 @@ describe('AiCoachPanel 지연 대화 시작', () => {
   test('S4-AC6 빠른 질문 칩 "비슷한 개념노트 찾아줘" 는 질문을 보내고 개념노트 창을 연다', async () => {
     const openPanel = vi.fn();
     renderWithProviders(
-      <EditShellActionsContext.Provider value={{ openPanel }}>
+      <EditShellActionsContext.Provider
+        value={{
+          openPanel,
+          dockPanel: vi.fn(),
+          view: 'split',
+          full: false,
+          setFull: vi.fn(),
+        }}
+      >
         <AiCoachPanel
           challengeId="42"
           attemptId={null}

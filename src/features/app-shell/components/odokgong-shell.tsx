@@ -2,9 +2,12 @@
 
 import type { ReactNode } from 'react';
 
+import { usePathname } from 'next/navigation';
+
 import { TutorialGuide } from '@/features/tutorial/components/tutorial-guide';
 
 import { type ShellRole, useShellNav } from '../hooks/use-shell-nav';
+import { shellSurfaceFor } from '../model/shell-surface';
 import { AppSidebar } from './app-sidebar';
 import { AppTabBar } from './app-tab-bar';
 import { AppTopBar } from './app-top-bar';
@@ -33,12 +36,13 @@ export const OdokgongShell = ({
   hideMobileChrome = false,
 }: OdokgongShellProps) => {
   const nav = useShellNav(role);
+  const surface = shellSurfaceFor(usePathname());
 
   if (bare) return <>{children}</>;
 
   return (
     <div
-      className="bg-system-background shell:pl-odok-sidebar-width shell:before:content-[''] shell:before:w-odok-sidebar-width shell:before:bg-gray-white shell:before:border-gray-3 shell:before:pointer-events-none shell:before:absolute shell:before:inset-y-0 shell:before:left-0 shell:before:border-r relative min-h-screen"
+      className={`${surface.white ? 'bg-gray-white' : 'bg-system-background'} shell:pl-odok-sidebar-width shell:before:content-[''] shell:before:w-odok-sidebar-width shell:before:bg-gray-white shell:before:border-gray-3 shell:before:pointer-events-none shell:before:absolute shell:before:inset-y-0 shell:before:left-0 shell:before:border-r relative min-h-screen`}
       data-odok-shell
       data-private-role={role}
     >
@@ -53,10 +57,12 @@ export const OdokgongShell = ({
           hideMobileChrome ? 'max-shell:hidden shell:contents' : 'contents'
         }
       >
-        <AppTopBar
-          role={role}
-          back={back}
-        />
+        {!surface.hideTopBar && (
+          <AppTopBar
+            role={role}
+            back={back}
+          />
+        )}
       </div>
       {/* 휴대폰 폭에서 아래 고정 탭 막대가 마지막 버튼(예: 답변 '작성하기')을 가리지 않게 막대 높이만큼 비워 둔다. */}
       <div

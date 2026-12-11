@@ -13,6 +13,12 @@ import { useImportProblemsMutation } from '../hooks/use-review';
 import { TodaySolvedPicker } from './today-solved-picker';
 
 type DialogKind = 'textbook' | 'today' | null;
+type ImportDestination = 'NEW' | 'AGAIN';
+type PendingImport = {
+  /** 확인 창 제목에 들어가는 이름: "사진으로 올린 문제" 등 */
+  label: string;
+  run: () => Promise<void>;
+};
 
 const MENU_ITEM_STYLE =
   'min-h-touch-min rounded-button hover:bg-orange-1 flex w-full items-center gap-3 px-3 text-left font-body2-heading';
@@ -31,6 +37,9 @@ export const ReviewImportMenu = () => {
   const [page, setPage] = useState('');
   const [number, setNumber] = useState('');
   const [uploading, setUploading] = useState(false);
+  // 시안 review.html:263 마지막 확인 창: 사진·교재·오늘 푼 문제 어느 길로 오든 "새로 풀 문제 · 다시 풀 문제" 중 넣을 곳을 고르고 넣는다.
+  const [pending, setPending] = useState<PendingImport | null>(null);
+  const [destination, setDestination] = useState<ImportDestination>('NEW');
   const fileRef = useRef<HTMLInputElement>(null);
   const importMutation = useImportProblemsMutation();
   const router = useRouter();
@@ -40,12 +49,7 @@ export const ReviewImportMenu = () => {
   const report = (created: number, skipped: number) =>
     showBottomToast(importResultMessage(created, skipped));
 
-  const handlePhotoSelected = async (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const files = Array.from(event.target.files ?? []).slice(0, 4);
-    event.target.value = '';
-    if (files.length === 0) return;
+  const uploadPhotos = async (files: File[]) => {
     setUploading(true);
     try {
       const uploaded = await Promise.all(
@@ -75,9 +79,18 @@ export const ReviewImportMenu = () => {
     }
   };
 
-  const handleTextbookSubmit = async () => {
+  const handlePhotoSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []).slice(0, 4);
+    event.target.value = '';
+    if (files.length === 0) return;
+    setPending({
+      label: '사진으로 올린 문제',
+      run: () => uploadPhotos(files),
+    });
+  };
+
+  const submitTextbook = async () => {
     const trimmedNumber = number.trim();
-    if (!title.trim() || !trimmedNumber) return;
     try {
       const pageNumber = Number(page);
       const result = await importMutation.mutateAsync({
@@ -93,23 +106,33 @@ export const ReviewImportMenu = () => {
       setTitle('');
       setPage('');
       setNumber('');
-      closeDialog();
     } catch {
       showBottomToast('교재 문제를 넣지 못했어요. 다시 시도해 주세요.');
     }
   };
 
-  const handleTodaySelected = async (attemptId: number) => {
-    try {
-      const result = await importMutation.mutateAsync({
-        channel: 'SOLVED_TODAY',
-        challengeAttemptIds: [attemptId],
-      });
-      report(result.created.length, result.skippedDuplicates.length);
-      closeDialog();
-    } catch {
-      showBottomToast('오늘 푼 문제를 넣지 못했어요. 다시 시도해 주세요.');
-    }
+  const handleTextbookSubmit = () => {
+    if (!title.trim() || !number.trim()) return;
+    closeDialog();
+    setPending({ label: '교재에서 고른 문제', run: submitTextbook });
+  };
+
+  const handleTodaySelected = (attemptId: number) => {
+    closeDialog();
+    setPending({
+      label: '오늘 푼 문제',
+      run: async () => {
+        try {
+          const result = await importMutation.mutateAsync({
+            channel: 'SOLVED_TODAY',
+            challengeAttemptIds: [attemptId],
+          });
+          report(result.created.length, result.skippedDuplicates.length);
+        } catch {
+          showBottomToast('오늘 푼 문제를 넣지 못했어요. 다시 시도해 주세요.');
+        }
+      },
+    });
   };
 
   return (
@@ -194,7 +217,7 @@ export const ReviewImportMenu = () => {
         className="hidden"
         aria-label="사진 고르기"
         data-testid="review-import-file"
-        onChange={(event) => void handlePhotoSelected(event)}
+        onChange={handlePhotoSelected}
       />
 
       <Dialog
@@ -242,7 +265,7 @@ export const ReviewImportMenu = () => {
               className="flex-1"
               disabled={!title.trim() || !number.trim()}
               isLoading={importMutation.isPending}
-              onClick={() => void handleTextbookSubmit()}
+              onClick={handleTextbookSubmit}
               data-testid="review-import-textbook-submit"
             >
               N회독에 넣기
@@ -264,8 +287,84 @@ export const ReviewImportMenu = () => {
           </Dialog.Header>
           <TodaySolvedPicker
             enabled={dialog === 'today'}
-            onPick={(attemptId) => void handleTodaySelected(attemptId)}
+            onPick={handleTodaySelected}
           />
+        </Dialog.Content>
+      </Dialog>
+
+      <Dialog
+        isOpen={pending !== null}
+        onOpenChange={(open) => !open && setPending(null)}
+      >
+        <Dialog.Content
+          className="max-w-dialog-sm p-card-pad gap-4"
+          data-testid="review-import-confirm"
+        >
+          <Dialog.Header>
+            <Dialog.Title>
+              {pending?.label ?? '문제'}를 어디에 넣을까요?
+            </Dialog.Title>
+            <Dialog.Description className="text-text-sub1 font-body2-normal">
+              넣을 곳을 고르면 바로 N회독에 반영돼요
+            </Dialog.Description>
+          </Dialog.Header>
+          <Dialog.Body className="gap-2">
+            {(
+              [
+                [
+                  'NEW',
+                  '새로 풀 문제로 넣기',
+                  '아직 안 푼 문제 · 처음 풀면 1회독이 시작돼요',
+                ],
+                [
+                  'AGAIN',
+                  '다시 풀 문제로 넣기',
+                  '이미 푼 문제 다시 풀 문제로 N회독에 넣어요',
+                ],
+              ] as const
+            ).map(([value, name, hint]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={destination === value}
+                data-testid={`review-dest-${value === 'NEW' ? 'new' : 'again'}`}
+                onClick={() => setDestination(value)}
+                className={`min-h-touch-min rounded-card flex cursor-pointer flex-col items-start border px-4 py-3 text-left ${
+                  destination === value
+                    ? 'border-orange-9 bg-orange-1'
+                    : 'border-line-line2 bg-white'
+                }`}
+              >
+                <b className="font-body2-heading text-text-main">{name}</b>
+                <small className="font-caption-normal text-gray-9">
+                  {hint}
+                </small>
+              </button>
+            ))}
+          </Dialog.Body>
+          <Dialog.Footer>
+            <Button
+              variant="outlined"
+              className="flex-1"
+              data-testid="review-import-cancel"
+              onClick={() => setPending(null)}
+            >
+              취소
+            </Button>
+            <Button
+              className="flex-1"
+              isLoading={uploading || importMutation.isPending}
+              data-testid="review-import-confirm-go"
+              onClick={() => {
+                const job = pending;
+                setPending(null);
+                if (job) void job.run();
+              }}
+            >
+              넣기
+            </Button>
+          </Dialog.Footer>
         </Dialog.Content>
       </Dialog>
     </div>

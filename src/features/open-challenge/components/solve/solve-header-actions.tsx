@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 
-import { Button } from '@/shared/components/ui';
+import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
+import { Button, showBottomToast } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
 import {
   Maximize2,
@@ -12,6 +13,11 @@ import {
   PanelTop,
   Timer,
 } from 'lucide-react';
+
+import {
+  SOLVE_TIME_LIMIT_SECONDS,
+  isOverTimeLimit,
+} from '../../model/solve-time-limit';
 
 export type SolveOrientation = 'row' | 'col';
 
@@ -25,75 +31,67 @@ type SolveHeaderActionsProps = {
 const formatElapsed = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
-/** 풀이를 시작한 뒤 흐른 시간. 화면이 열려 있는 동안 계속 간다. */
+/**
+ * 풀이를 시작한 뒤 흐른 시간. 화면이 열려 있는 동안 계속 간다.
+ * 시험지형 보기에서는 12분에서 0 까지 줄고(시안 solve.html timer.hot), 0 이 되면 "시간이 지났어요" 를 알린다.
+ * 지나도 제출은 그대로 되고, 그 풀이는 막힌 이유 '오래 걸림' 이 미리 골라진다(A098, PRD AC-60f).
+ */
 export const SolveTimer = () => {
+  const shell = useContext(EditShellActionsContext);
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const id = window.setInterval(() => setSeconds((value) => value + 1), 1000);
     return () => window.clearInterval(id);
   }, []);
+  const over = isOverTimeLimit(seconds);
+  useEffect(() => {
+    if (seconds === SOLVE_TIME_LIMIT_SECONDS) {
+      showBottomToast(
+        '시간이 지났어요 · 이대로 내면 ‘오래 걸린 문제’로 남아요'
+      );
+    }
+  }, [seconds]);
+  const exam = shell?.view === 'paper';
+  const shown = exam
+    ? Math.max(0, SOLVE_TIME_LIMIT_SECONDS - seconds)
+    : seconds;
   return (
     <span
       data-testid="solve-timer"
+      data-over={over ? 'true' : 'false'}
+      data-countdown={exam ? 'true' : 'false'}
       className="font-headline1-heading text-orange-10 numeric-tabular max-shell:col-start-1 max-shell:row-start-2 shell:order-4 inline-flex items-center gap-1 whitespace-nowrap"
     >
       <Timer size={22} />
-      {formatElapsed(seconds)}
+      {formatElapsed(shown)}
     </span>
   );
 };
 
 /**
- * 머리 줄 전체 화면 버튼(시안 solve.html setFull). 브라우저 전체 화면과 함께, 앱의 왼쪽 메뉴·위 막대·아래 탭을 걷는다
- * (html[data-solve-full]). Esc 로 브라우저 전체 화면이 풀리면 같이 돌아오고, 이 화면을 떠나면 반드시 되돌린다.
+ * 머리 줄 전체 화면 버튼(시안 solve.html setFull). 문제·풀이 칸을 누른 것과 같은 하나의 전체 화면을 켜고 끈다(A078·A079).
+ * 켜지면 왼쪽 메뉴·위 막대·아래 탭이 걷힌다(html[data-solve-full]). 이 화면을 떠나면 반드시 되돌린다.
+ * 브라우저 전체 화면(requestFullscreen)은 쓰지 않는다: 창·시트가 그 바깥 층에 그려져 가려지고, 머리 줄에 끄기 단추가 둘이 됐다.
  */
 const FullscreenButton = () => {
-  const [active, setActive] = useState(false);
-  const fullscreenAsked = useRef(false);
+  const shell = useContext(EditShellActionsContext);
+  const active = shell?.full ?? false;
   useEffect(() => {
     const root = document.documentElement;
-    const sync = () => {
-      if (!document.fullscreenElement && root.dataset.solveFull === 'true') {
-        // 브라우저 전체 화면이 사용자가 Esc 로 풀렸다: 메뉴도 돌려 놓는다.
-        if (fullscreenAsked.current) {
-          delete root.dataset.solveFull;
-          fullscreenAsked.current = false;
-          setActive(false);
-        }
-      }
-    };
-    document.addEventListener('fullscreenchange', sync);
+    if (active) root.dataset.solveFull = 'true';
+    else delete root.dataset.solveFull;
     return () => {
-      document.removeEventListener('fullscreenchange', sync);
       delete root.dataset.solveFull;
     };
-  }, []);
-  const toggle = () => {
-    const root = document.documentElement;
-    const next = !active;
-    setActive(next);
-    if (next) {
-      root.dataset.solveFull = 'true';
-      if (document.fullscreenEnabled) {
-        fullscreenAsked.current = true;
-        void root.requestFullscreen?.().catch(() => {
-          fullscreenAsked.current = false;
-        });
-      }
-    } else {
-      delete root.dataset.solveFull;
-      fullscreenAsked.current = false;
-      if (document.fullscreenElement) void document.exitFullscreen();
-    }
-  };
+  }, [active]);
   return (
     <Button
       variant="unstyled"
       type="button"
       data-testid="solve-fullscreen"
-      aria-label={active ? '전체 화면 닫기' : '전체 화면'}
+      aria-label={active ? '전체 화면 끄기' : '전체 화면'}
       aria-pressed={active}
-      onClick={toggle}
+      onClick={() => shell?.setFull(!active)}
       className={cn(
         'border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border disabled:opacity-40',
         active ? 'bg-gray-12 text-white' : 'text-gray-9 bg-white'

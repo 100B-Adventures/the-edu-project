@@ -42,6 +42,7 @@ import {
   useStartChallengeAttemptMutation,
   useSubmitChallengeAnswerMutation,
 } from '../../hooks/use-open-challenge';
+import { isOverTimeLimit } from '../../model/solve-time-limit';
 import { SignupSheet } from '../guest/signup-sheet';
 import { AiCoachPanel } from './ai-coach-panel';
 import { ChallengeHistoryDialog } from './challenge-history-dialog';
@@ -457,6 +458,9 @@ export const ChallengeSolveClient = ({
         attemptId,
         strokes: drawingStrokes,
         elapsedSeconds: Math.round((Date.now() - mountTimeRef.current) / 1000),
+        overdue: isOverTimeLimit(
+          Math.round((Date.now() - mountTimeRef.current) / 1000)
+        ),
         mediaIds: paperMediaIds,
         shareDrawing,
       });
