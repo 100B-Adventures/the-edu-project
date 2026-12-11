@@ -16,7 +16,24 @@ export type SubjectSummary = {
   total: number;
 };
 
-/** 과목별 "쓴 단원/전체 단원". 과목 순서는 응답 순서를 따른다. */
+/** 시안 notes.html CUR: 공통수학1 부터 확률과 통계까지, 중학수학이 맨 뒤. 목록에 없는 과목은 응답 순서대로 중학수학 앞에 둔다. */
+const SUBJECT_ORDER = [
+  '공통수학1',
+  '공통수학2',
+  '대수',
+  '미적분Ⅰ',
+  '미적분Ⅱ',
+  '확률과 통계',
+];
+const subjectRank = (subject: string) => {
+  const index = SUBJECT_ORDER.indexOf(subject);
+  if (index >= 0) return index;
+  return subject === '중학수학'
+    ? SUBJECT_ORDER.length + 1
+    : SUBJECT_ORDER.length;
+};
+
+/** 과목별 "쓴 단원/전체 단원". 과목 순서는 시안 순서(중학수학 맨 뒤), 나머지는 응답 순서다. */
 export const summarizeSubjects = (nodes: UnitNoteNode[]): SubjectSummary[] => {
   const map = new Map<string, SubjectSummary>();
   for (const leaf of leafNodes(nodes)) {
@@ -29,7 +46,9 @@ export const summarizeSubjects = (nodes: UnitNoteNode[]): SubjectSummary[] => {
     if (leaf.pageCount > 0) entry.written += 1;
     map.set(leaf.subject, entry);
   }
-  return [...map.values()];
+  return [...map.values()].sort(
+    (a, b) => subjectRank(a.subject) - subjectRank(b.subject)
+  );
 };
 
 /** 정렬. order 는 서버가 준 단원 순서 그대로, 안 쓴 칸은 항상 뒤. */

@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
@@ -70,6 +71,36 @@ export const parseSavedHandwriting = (
   } catch {
     return null;
   }
+};
+
+/** 시안 solve.html:793 전체 화면 단추. 편집 셸의 전체 화면 상태를 켜고 끈다(A135). */
+const NoteFullToggle = ({ full }: { full: boolean }) => {
+  const shellActions = useContext(EditShellActionsContext);
+  return (
+    <Button
+      type="button"
+      variant="outlined"
+      size="icon"
+      className="max-shell:hidden ml-auto shrink-0 rounded-full"
+      aria-label={full ? '전체 화면 끄기' : '전체 화면'}
+      title={full ? '전체 화면 끄기' : '전체 화면'}
+      aria-pressed={full}
+      data-testid="note-write-full"
+      onClick={() => shellActions?.setFull(!full)}
+    >
+      {full ? (
+        <Minimize2
+          size={18}
+          aria-hidden="true"
+        />
+      ) : (
+        <Maximize2
+          size={18}
+          aria-hidden="true"
+        />
+      )}
+    </Button>
+  );
 };
 
 export const NoteWritePage = ({
@@ -138,15 +169,8 @@ export const NoteWritePage = ({
   );
   const [showPins, setShowPins] = useState(true);
   // A135 시안 solve.html:793·824: 전체 화면 단추. 필기 칸이 화면을 채우고 펜이 써진다. Esc·'전체 화면 끄기'로 돌아온다.
+  // 전체 화면 켜기·끄기는 편집 셸 하나가 맡는다(종이를 눌러도, 이 단추를 눌러도, Esc 도 같은 상태). 여기는 그 값을 따라간다.
   const [full, setFull] = useState(false);
-  useEffect(() => {
-    if (!full) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFull(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [full]);
   const [compact, setCompact] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -552,6 +576,7 @@ export const NoteWritePage = ({
         rail={{ screen: 'write' }}
         showLogo={false}
         showViewSwitch={false}
+        onFullChange={setFull}
         defaultView="paper"
         defaultRailFold={false}
         titleSlot={
@@ -652,29 +677,7 @@ export const NoteWritePage = ({
               </p>
             </aside>
           )}
-          <Button
-            type="button"
-            variant="outlined"
-            size="icon"
-            className="max-shell:hidden ml-auto shrink-0 rounded-full"
-            aria-label={full ? '전체 화면 끄기' : '전체 화면'}
-            title={full ? '전체 화면 끄기' : '전체 화면'}
-            aria-pressed={full}
-            data-testid="note-write-full"
-            onClick={() => setFull((value) => !value)}
-          >
-            {full ? (
-              <Minimize2
-                size={18}
-                aria-hidden="true"
-              />
-            ) : (
-              <Maximize2
-                size={18}
-                aria-hidden="true"
-              />
-            )}
-          </Button>
+          <NoteFullToggle full={full} />
           {padReady ? (
             <SolutionDrawingPad
               key={resumedStrokes ? 'resumed' : 'saved'}
@@ -684,6 +687,8 @@ export const NoteWritePage = ({
               initialStrokes={resumedStrokes ?? latestSaved?.strokes}
               onStrokesChange={setStrokes}
               backgroundImageUrl={paperPhotoUrl}
+              paper="ruled"
+              emptyHint="펜슬로 개념노트를 써 보세요"
             />
           ) : (
             <div

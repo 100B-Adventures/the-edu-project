@@ -93,10 +93,15 @@ export const RetroSection = ({
   title,
   rows,
   summary,
+  onLoadOlder,
+  loadingOlder = false,
 }: {
   title: string;
   rows: RetroRow[];
   summary: string | null;
+  /** 이전 주 회고를 더 받아 온다(A156). 없으면 숨은 회고만 펼친다. */
+  onLoadOlder?: () => void;
+  loadingOlder?: boolean;
 }) => {
   const [filter, setFilter] = useState<'all' | 'teacher' | 'tired'>('all');
   const [expanded, setExpanded] = useState(false);
@@ -195,14 +200,25 @@ export const RetroSection = ({
           ))}
         </ul>
       )}
-      {!expanded && filtered.length > FIRST_COUNT && (
+      {rows.length > 0 && (expanded ? onLoadOlder : true) && (
         <Button
           variant="outlined"
           size="medium"
-          onClick={() => setExpanded(true)}
+          data-testid="perf-retro-more"
+          isLoading={loadingOlder}
+          onClick={() => {
+            if (!expanded && filtered.length > FIRST_COUNT) {
+              setExpanded(true);
+              return;
+            }
+            setExpanded(true);
+            onLoadOlder?.();
+          }}
           className="w-full border-dashed"
         >
-          이전 회고 {filtered.length - FIRST_COUNT}개 더 보기
+          {!expanded && filtered.length > FIRST_COUNT
+            ? `이전 회고 ${filtered.length - FIRST_COUNT}개 더 보기`
+            : '이전 회고 더 보기'}
         </Button>
       )}
     </section>

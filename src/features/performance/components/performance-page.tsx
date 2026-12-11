@@ -2,25 +2,25 @@
 
 import { useState } from 'react';
 
-
+import { repository as retrospectRepository } from '@/entities/retrospect';
 import { messageText } from '@/entities/shell/model/message-text';
-import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import {
   useAppPolicyQuery,
   useGrowthPeriodsQuery,
   useReceivedMessagesQuery,
 } from '@/features/app-shell/hooks/use-shell-queries';
+import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { useWeeklyRetrospectQuery } from '@/features/dashboard/hooks/use-retrospect-query';
 import { ScreenState } from '@/shared/components/screen-state';
+import { showBottomToast } from '@/shared/components/ui';
 
 import { perfSubtitle } from '../model/perf-subtitle';
-
 import { type PeriodId, PeriodTabs } from './period-tabs';
-import { RetroSection } from './retro-section';
-import { WeekGroups } from './week-groups';
-import { TeacherLettersSection } from './teacher-letters-section';
+import { type RetroRow, RetroSection } from './retro-section';
 import { StatGrid } from './stat-grid';
+import { TeacherLettersSection } from './teacher-letters-section';
+import { WeekGroups } from './week-groups';
 import { WeeklyPagesChart } from './weekly-pages-chart';
 
 const isFirstDay = (block: {
@@ -68,6 +68,42 @@ export const PerformancePage = () => {
   const program = periodsQuery.data?.program;
   const trackSubtitle = perfSubtitle(useShellTrackQuery(true).data?.track);
   const retro = retroQuery.data;
+  // 시안 perf.html:101 '이전 회고 더 보기': 누를 때마다 한 주씩 더 거슬러 올라가 받아 온다(A156).
+  const [olderRows, setOlderRows] = useState<RetroRow[]>([]);
+  const [olderWeeks, setOlderWeeks] = useState(0);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const loadOlder = async () => {
+    if (!retro || loadingOlder) return;
+    const base = new Date(`${retro.weekOf}T00:00:00Z`);
+    base.setUTCDate(base.getUTCDate() - 7 * (olderWeeks + 1));
+    setLoadingOlder(true);
+    try {
+      const week = await retrospectRepository.getWeekly(
+        base.toISOString().slice(0, 10)
+      );
+      setOlderWeeks((count) => count + 1);
+      setOlderRows((rows) => [
+        ...rows,
+        ...week.retrospects.map((item) => ({
+          id: item.id,
+          reflectDate: item.reflectDate,
+          mood: item.mood,
+          text: item.content,
+          aiSummary: item.aiSummary,
+          teacherLetters: [],
+        })),
+      ]);
+      showBottomToast(
+        week.retrospects.length > 0
+          ? `${monthDayLabel(week.weekOf)} ~ ${monthDayLabel(week.weekEnd)} 회고 ${week.retrospects.length}개를 더 불러왔어요`
+          : `${monthDayLabel(week.weekOf)} ~ ${monthDayLabel(week.weekEnd)}에는 남긴 회고가 없어요`
+      );
+    } catch {
+      showBottomToast('이전 회고를 불러오지 못했어요. 다시 눌러 주세요.');
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
   const programWeekStart = program ? mondayOf(program.startedOn) : null;
   const programWeeks = (periodsQuery.data?.weeklyKinds ?? [])
     .filter((week) => !programWeekStart || week.weekStart >= programWeekStart)
@@ -91,7 +127,7 @@ export const PerformancePage = () => {
 
   return (
     <div
-      className="shell:px-10 shell:pt-8 shell:pb-16 gap-block-gap mx-auto flex w-full max-w-295 flex-col px-4 pt-4 pb-10"
+      className="shell:px-10 shell:pt-8 shell:pb-16 gap-12 mx-auto flex w-full max-w-295 flex-col px-4 pt-4 pb-10"
       data-testid="performance-page"
     >
       <div className="gap-content-gap flex flex-wrap items-center">
@@ -174,16 +210,21 @@ export const PerformancePage = () => {
       <TeacherLettersSection />
       <RetroSection
         title={retroTitle}
-        rows={(retro?.retrospects ?? []).map((item) => ({
-          id: item.id,
-          reflectDate: item.reflectDate,
-          mood: item.mood,
-          text: item.content,
-          aiSummary: item.aiSummary,
-          teacherLetters: messages.filter(
-            (message) => message.at.slice(0, 10) === item.reflectDate
-          ),
-        }))}
+        onLoadOlder={() => void loadOlder()}
+        loadingOlder={loadingOlder}
+        rows={[
+          ...(retro?.retrospects ?? []).map((item) => ({
+            id: item.id,
+            reflectDate: item.reflectDate,
+            mood: item.mood,
+            text: item.content,
+            aiSummary: item.aiSummary,
+            teacherLetters: messages.filter(
+              (message) => message.at.slice(0, 10) === item.reflectDate
+            ),
+          })),
+          ...olderRows,
+        ]}
         summary={retro?.aiSummary ?? null}
       />
       {/* 시안 perf.html:102 '주마다 묶어 보기': 주 · 종류별 횟수 · 사진 · 내 한 줄 · 선생님 한마디(값이 없는 칸은 빈 문구). */}

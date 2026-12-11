@@ -44,11 +44,13 @@ import {
   readSplit,
   writeSplit,
 } from '../../model/solve-split';
+import { HistoryListPanel } from './history-list-panel';
 import { SolutionPanel } from './solution-panel';
 import {
   SolveHeaderActions,
   type SolveOrientation,
 } from './solve-header-actions';
+import { SolveReferencesPanel } from './solve-references-panel';
 import { SolveSplitter } from './solve-splitter';
 
 type StatBadge = { key: string; label: string; className: string };
@@ -450,33 +452,7 @@ export const SolveEditLayout = ({
     {
       id: 'references',
       label: '참고자료',
-      content: (
-        <section
-          aria-label="참고자료"
-          data-testid="solve-references"
-          className="gap-content-gap flex flex-col"
-        >
-          {photos.length === 0 ? (
-            <p className="font-body2-normal text-gray-9">
-              올린 종이 풀이 사진이 여기에 모여요.
-            </p>
-          ) : (
-            <ul className="gap-inline-gap flex flex-col">
-              {photos.map((item) => (
-                <li key={item.key}>
-                  {/* 미리보기는 브라우저가 만든 임시 주소라 next/image 최적화 대상이 아니다 */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.url}
-                    alt={`참고자료 ${item.name}`}
-                    className="rounded-control-compact w-full object-contain"
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ),
+      content: <SolveReferencesPanel photos={photos} />,
     },
     ...(historyCount > 0
       ? [
@@ -485,22 +461,10 @@ export const SolveEditLayout = ({
             label: '예전 풀이',
             badge: historyCount,
             content: (
-              <section
-                aria-label="예전 풀이"
-                className="gap-content-gap flex flex-col"
-              >
-                <p className="font-body2-normal text-gray-9">
-                  전에 도전했던 문제예요. 이전 답안과 공유한 풀이를 다시 볼 수
-                  있어요.
-                </p>
-                <Button
-                  type="button"
-                  variant="outlined"
-                  onClick={onOpenHistory}
-                >
-                  도전 내역 보기
-                </Button>
-              </section>
+              <HistoryListPanel
+                challengeId={challengeId}
+                onOpenFull={onOpenHistory}
+              />
             ),
           },
         ]

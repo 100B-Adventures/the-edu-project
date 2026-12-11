@@ -72,6 +72,7 @@ export const EditShell = ({
   defaultView = 'split',
   showLogo = true,
   showViewSwitch = true,
+  onFullChange,
 }: {
   /** 함수로 주면 지금 보기(view)를 받아 그린다(시험지형 덮어쓰기 등). */
   children:
@@ -105,6 +106,8 @@ export const EditShell = ({
   showLogo?: boolean;
   /** 시안 note.write 는 보기 전환 4칸을 숨긴다(solve.html:288 `body.s-write .modes`). */
   showViewSwitch?: boolean;
+  /** 전체 화면이 켜지고 꺼질 때 알린다(셸 바깥 화면이 같은 상태를 따라가야 할 때). */
+  onFullChange?: (full: boolean) => void;
 }) => {
   const [view, setView] = useState<EditViewMode>(() => {
     if (typeof window === 'undefined') return defaultView;
@@ -118,6 +121,10 @@ export const EditShell = ({
   // Esc 와 '전체 화면 끄기'로 돌아온다. 쓰기 칸의 캔버스는 전체 화면일 때만 펜을 받는다(시안 `body:not(.full) .pad canvas{pointer-events:none}`).
   const [full, setFull] = useState(false);
   const fullEnabled = Boolean(rail);
+  useEffect(() => {
+    onFullChange?.(full);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [full]);
   const [enterHint, setEnterHint] = useState<string | null>(null);
   useEffect(() => {
     if (!enterHint) return;
@@ -270,6 +277,13 @@ export const EditShell = ({
 
   const shellActions = {
     openPanel: (panelId: string) => dispatch({ type: 'OPEN', panelId }),
+    dockPanel: (panelId: string) => {
+      dispatch({ type: 'OPEN', panelId });
+      dispatch({ type: 'DOCK', panelId });
+    },
+    view,
+    full,
+    setFull,
   };
 
   const beginResize = (
@@ -383,7 +397,12 @@ export const EditShell = ({
               size="compact"
               data-testid="edit-full-exit"
               onClick={() => setFull(false)}
-              className="gap-1.5 rounded-full"
+              // 풀이·노트 쓰기는 머리 줄의 전체 화면 단추가 끄기도 맡는다(시안은 하나). 폰에서는 그 단추가 없어 이 단추가 끈다.
+              className={cn(
+                'gap-1.5 rounded-full',
+                (rail?.screen === 'solve' || rail?.screen === 'write') &&
+                  'shell:hidden'
+              )}
             >
               <Minimize2
                 size={16}

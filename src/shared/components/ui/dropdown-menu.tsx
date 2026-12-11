@@ -28,7 +28,7 @@ const DropdownMenuContent = ({
     <DropdownMenuPrimitives.Portal>
       <DropdownMenuPrimitives.Content
         className={cn(
-          'border-line-line1 text-text-main rounded-focus z-50 overflow-hidden border bg-white',
+          'border-line-line1 text-text-main rounded-focus z-(--z-layer-dialog) overflow-hidden border bg-white',
           'animate-in fade-in-0',
           'mock-[side=bottom]:slide-in-from-top-2 mock-[side=left]:slide-in-from-right-2 mock-[side=right]:slide-in-from-left-2 mock-[side=top]:slide-in-from-bottom-2',
           className

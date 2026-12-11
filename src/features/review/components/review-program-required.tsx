@@ -44,7 +44,7 @@ const RequiredRow = ({
               alt=""
               fill
               unoptimized
-              className="object-cover object-top-left"
+              className="object-top-left object-cover"
             />
           )}
         </span>

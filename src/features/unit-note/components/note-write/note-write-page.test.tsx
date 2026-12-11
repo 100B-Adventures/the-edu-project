@@ -27,30 +27,58 @@ vi.mock('@/features/concept-note-comment', () => ({
   ),
 }));
 
-vi.mock('@/features/edit-shell/components/edit-shell', () => ({
-  EditShell: ({
-    children,
-    bottomBar,
-    extraPanels = [],
-  }: {
-    children: ReactNode;
-    bottomBar?: ReactNode;
-    extraPanels?: Array<{ id: string; label: string }>;
-  }) => (
-    <>
-      {children}
-      {bottomBar}
-      {extraPanels.map((panel) => (
-        <i
-          key={panel.id}
-          data-testid={`rail-panel-${panel.id}`}
+vi.mock('@/features/edit-shell/components/edit-shell', async () => {
+  const { useEffect, useState } = await import('react');
+  const { EditShellActionsContext } = await import(
+    '@/features/edit-shell/model/shell-actions'
+  );
+  return {
+    EditShell: ({
+      children,
+      bottomBar,
+      extraPanels = [],
+      onFullChange,
+    }: {
+      children: ReactNode;
+      bottomBar?: ReactNode;
+      extraPanels?: Array<{ id: string; label: string }>;
+      onFullChange?: (full: boolean) => void;
+    }) => {
+      // 실제 셸처럼 전체 화면 상태와 Esc 를 셸이 들고, 쓰기 화면은 알림만 받는다.
+      const [full, setFull] = useState(false);
+      useEffect(() => onFullChange?.(full), [full, onFullChange]);
+      useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+          if (event.key === 'Escape') setFull(false);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, []);
+      return (
+        <EditShellActionsContext.Provider
+          value={{
+            openPanel: () => undefined,
+            dockPanel: () => undefined,
+            view: 'split',
+            full,
+            setFull,
+          }}
         >
-          {panel.label}
-        </i>
-      ))}
-    </>
-  ),
-}));
+          {children}
+          {bottomBar}
+          {extraPanels.map((panel) => (
+            <i
+              key={panel.id}
+              data-testid={`rail-panel-${panel.id}`}
+            >
+              {panel.label}
+            </i>
+          ))}
+        </EditShellActionsContext.Provider>
+      );
+    },
+  };
+});
 
 vi.mock('@/features/schedule/api/schedule-api', () => ({
   scheduleApi: { createActivitySession: vi.fn().mockResolvedValue(undefined) },

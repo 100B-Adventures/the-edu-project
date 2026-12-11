@@ -97,8 +97,24 @@ type SolutionDrawingPadProps = {
   initialStrokes?: Stroke[];
   /** 종이 사진을 필기 칸 바탕에 붙인다(내보내기와 같이 칸 안에 맞춰 넣는다). */
   backgroundImageUrl?: string | null;
+  /** 시안 solve.html .pad(격자 28px)와 body.s-write .pad(줄 34px). 풀이는 격자, 개념노트는 줄 노트다. */
+  paper?: 'grid' | 'ruled';
+  /** 비어 있을 때 가운데 문구. 개념노트는 풀이라는 말을 쓰지 않는다. */
+  emptyHint?: string;
   className?: string;
 };
+
+const PAPER_STYLE = {
+  grid: {
+    backgroundImage:
+      'linear-gradient(var(--gray-3) 1px, transparent 1px), linear-gradient(90deg, var(--gray-3) 1px, transparent 1px)',
+    backgroundSize: '28px 28px',
+  },
+  ruled: {
+    backgroundImage: 'linear-gradient(var(--gray-3) 1px, transparent 1px)',
+    backgroundSize: '100% 34px',
+  },
+} as const;
 
 const AUTOSAVE_DEBOUNCE_MS = 800;
 
@@ -109,6 +125,8 @@ export function SolutionDrawingPad({
   resetVersion,
   initialStrokes,
   backgroundImageUrl,
+  paper = 'grid',
+  emptyHint = '펜슬로 풀이를 적어보세요',
   className,
   controls,
 }: SolutionDrawingPadProps) {
@@ -241,8 +259,8 @@ export function SolutionDrawingPad({
         ref={surfaceRef}
         data-drawing-surface
         data-testid="solution-drawing-surface"
-        className="border-line-line1 relative overflow-hidden rounded-xl border-2 border-dashed bg-white"
-        style={{ height }}
+        className="border-line-line1 relative overflow-hidden rounded-xl border bg-white"
+        style={{ height, ...PAPER_STYLE[paper] }}
       >
         {backgroundImageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -263,7 +281,7 @@ export function SolutionDrawingPad({
               size={28}
               className="text-gray-5"
             />
-            <p className="font-caption-normal">펜슬로 풀이를 적어보세요</p>
+            <p className="font-caption-normal">{emptyHint}</p>
           </div>
         )}
 

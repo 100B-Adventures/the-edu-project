@@ -32,7 +32,7 @@ const PromptOverlay = ({
 }: PromptOverlayProps) => {
   return (
     <AlertDialogPrimitives.Overlay
-      className={cn('fixed inset-0 z-50 bg-black/70', className)}
+      className={cn('fixed inset-0 z-(--z-layer-dialog) bg-black/70', className)}
       {...props}
     >
       {children}
@@ -55,7 +55,7 @@ const PromptContent = ({
       <AlertDialogPrimitives.Content
         aria-modal
         className={cn(
-          'bg-system-background-alt max-h-dialog-viewport w-dialog-sm max-w-dialog-viewport fixed top-1/2 left-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto p-5',
+          'bg-system-background-alt max-h-dialog-viewport w-dialog-sm max-w-dialog-viewport fixed top-1/2 left-1/2 z-(--z-layer-dialog) flex -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto p-5',
           className
         )}
         {...props}

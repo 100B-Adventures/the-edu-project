@@ -31,7 +31,7 @@ const DialogOverlay = ({
 }: DialogOverlayProps) => {
   return (
     <DialogPrimitives.Overlay
-      className={cn('fixed inset-0 z-50 bg-black/30', className)}
+      className={cn('fixed inset-0 z-(--z-layer-dialog) bg-black/30', className)}
       {...props}
     >
       {children}
@@ -54,7 +54,7 @@ const DialogContent = ({
       <DialogPrimitives.Content
         aria-modal
         className={cn(
-          'bg-system-background-alt border-line-line1 max-h-dialog-viewport max-w-dialog-viewport rounded-section fixed top-1/2 left-1/2 z-50 flex w-full -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto border p-9',
+          'bg-system-background-alt border-line-line1 max-h-dialog-viewport max-w-dialog-viewport rounded-section fixed top-1/2 left-1/2 z-(--z-layer-dialog) flex w-full -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto border p-9',
           className
         )}
         {...props}

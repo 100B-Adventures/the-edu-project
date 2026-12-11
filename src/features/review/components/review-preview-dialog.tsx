@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { solutionNoteRepository } from '@/entities/solution-note';
@@ -24,9 +25,14 @@ export const ReviewPreviewDialog = ({
 }: ReviewPreviewDialogProps) => {
   const router = useRouter();
   const [noHistory, setNoHistory] = useState(false);
+  // 시안 review.html:242 '예전 풀이 보기' = 같은 창에서 "내 예전 풀이 N장을 열었어요" 와 함께 예전 풀이가 열린다(A113).
+  const [past, setPast] = useState<
+    Awaited<ReturnType<typeof solutionNoteRepository.getHistory>>['items']
+  >([]);
 
   const handleClose = () => {
     setNoHistory(false);
+    setPast([]);
     onClose();
   };
 
@@ -40,13 +46,17 @@ export const ReviewPreviewDialog = ({
       setNoHistory(true);
       return;
     }
-    const history = await solutionNoteRepository.getHistory(card.challengeId);
-    const latest = history.items[0];
-    if (!latest) {
+    try {
+      const history = await solutionNoteRepository.getHistory(card.challengeId);
+      if (history.items.length === 0) {
+        setNoHistory(true);
+        return;
+      }
+      setNoHistory(false);
+      setPast(history.items);
+    } catch {
       setNoHistory(true);
-      return;
     }
-    router.push(PRIVATE.DASHBOARD.SOLUTION_NOTE(latest.solutionNoteId));
   };
 
   return (
@@ -54,7 +64,7 @@ export const ReviewPreviewDialog = ({
       isOpen={card !== null}
       onOpenChange={(open) => !open && handleClose()}
     >
-      <Dialog.Content className="max-w-dialog-sm gap-4 p-card-pad">
+      <Dialog.Content className="max-w-dialog-sm p-card-pad gap-4">
         <Dialog.Header>
           <Dialog.Title>{card?.title ?? '문제'}</Dialog.Title>
           <Dialog.Description className="text-text-sub1 font-body2-normal">
@@ -71,9 +81,50 @@ export const ReviewPreviewDialog = ({
                 alt="내 마지막 풀이"
                 fill
                 unoptimized
-                className="object-cover object-top-left"
+                className="object-top-left object-cover"
               />
             </span>
+          )}
+          {past.length > 0 && (
+            <div
+              data-testid="review-past-solutions"
+              className="flex flex-col gap-2"
+            >
+              <p
+                role="status"
+                className="font-body2-heading text-text-main"
+              >
+                내 예전 풀이 {past.length}장을 열었어요
+              </p>
+              <ul className="flex gap-2 overflow-x-auto">
+                {past.map((item) => (
+                  <li key={item.solutionNoteId}>
+                    <Link
+                      href={PRIVATE.DASHBOARD.SOLUTION_NOTE(
+                        item.solutionNoteId
+                      )}
+                      data-testid="review-past-item"
+                      className="border-line-line1 bg-gray-1 rounded-card relative block h-24 w-32 overflow-hidden border"
+                    >
+                      {item.thumbUrl && (
+                        <Image
+                          src={item.thumbUrl}
+                          alt="예전 풀이"
+                          fill
+                          unoptimized
+                          className="object-top-left object-cover"
+                        />
+                      )}
+                      <span className="font-caption-heading absolute right-0 bottom-0 left-0 bg-white/90 px-2">
+                        {item.submittedAt
+                          ? item.submittedAt.slice(5, 10).replace('-', '/')
+                          : '예전 풀이'}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           {noHistory && (
             <p className="font-body2-normal text-text-sub1">
