@@ -69,12 +69,15 @@ vi.mock('@/features/unit-note/lib/note-draft-store', () => ({
   clearNoteDraft: mocks.clearDraft,
 }));
 
-vi.mock('@/features/unit-note/hooks/use-unit-note-query', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('@/features/unit-note/hooks/use-unit-note-query')
-  >()),
-  useAppendUnitNotePages: () => ({ mutateAsync: mocks.append }),
-}));
+vi.mock(
+  '@/features/unit-note/hooks/use-unit-note-query',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/features/unit-note/hooks/use-unit-note-query')
+    >()),
+    useAppendUnitNotePages: () => ({ mutateAsync: mocks.append }),
+  })
+);
 
 vi.mock('@/shared/components/drawing', () => ({
   useDrawingUpload: () => ({ uploadDrawingAsync: mocks.upload }),
@@ -87,11 +90,16 @@ vi.mock('@/shared/components/drawing', () => ({
   SolutionDrawingPad: ({
     onStrokesChange,
     initialStrokes,
+    backgroundImageUrl,
   }: {
     onStrokesChange: (strokes: Array<{ id: string; points: never[] }>) => void;
     initialStrokes?: Array<{ id: string }>;
+    backgroundImageUrl?: string | null;
   }) => (
     <>
+      {backgroundImageUrl && (
+        <span data-testid="pad-paper-photo">{backgroundImageUrl}</span>
+      )}
       <p data-testid="initial-strokes">
         {(initialStrokes ?? []).map((stroke) => stroke.id).join(',')}
       </p>
@@ -147,7 +155,9 @@ describe('S10 실제 unit-note version caller', () => {
       />
     );
 
-    expect(await screen.findByDisplayValue('두 번째 저장에 적은 설명')).toBeVisible();
+    expect(
+      await screen.findByDisplayValue('두 번째 저장에 적은 설명')
+    ).toBeVisible();
     expect(screen.getByTestId('initial-strokes')).toHaveTextContent(
       'saved-stroke'
     );
@@ -306,13 +316,51 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     mocks.append.mockClear();
     renderWithProviders(<NoteWritePage nodeId={12} />);
     // 시안 note.write: 새 노트에는 글 입력칸이 없고 필기만 있다.
-    expect(await screen.findByRole('button', { name: '노트 저장' })).toBeDisabled();
-    expect(screen.queryByPlaceholderText('필기에 덧붙일 설명이 있으면 적어보세요')).toBeNull();
+    expect(
+      await screen.findByRole('button', { name: '노트 저장' })
+    ).toBeDisabled();
+    expect(
+      screen.queryByPlaceholderText('필기에 덧붙일 설명이 있으면 적어보세요')
+    ).toBeNull();
     expect(screen.getByRole('button', { name: '펜' })).toBeVisible();
     expect(screen.getByRole('button', { name: '지우개' })).toBeVisible();
     expect(screen.getByRole('button', { name: '되돌리기' })).toBeVisible();
     expect(screen.getByTestId('note-upload-button')).toBeVisible();
     expect(mocks.append).not.toHaveBeenCalled();
+  });
+});
+
+describe('A137 종이 노트 사진은 이 필기 칸에 붙는다(시안 solve.html:745)', () => {
+  it('T-NWR-PHOTO-1 사진을 고르면 칸에 붙고 저장이 열리며, 저장 때 사진을 바탕으로 함께 올린다', async () => {
+    mocks.upload.mockClear();
+    mocks.upload.mockResolvedValue({ mediaId: 'media-photo' });
+    mocks.append.mockResolvedValue({
+      detail: { pages: [{ pageId: 91 }, { pageId: 140 }] },
+    });
+    mocks.versions.mockResolvedValue([
+      { id: 930100, versionNo: 1, handwriting: '{"strokes":[]}' },
+    ]);
+    URL.createObjectURL = vi.fn(() => 'blob:paper');
+    URL.revokeObjectURL = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    expect(
+      await screen.findByRole('button', { name: '노트 저장' })
+    ).toBeDisabled();
+    const file = new File(['x'], 'paper.png', { type: 'image/png' });
+    await user.upload(screen.getByTestId('note-upload-input'), file);
+    expect(await screen.findByTestId('pad-paper-photo')).toBeVisible();
+    expect(screen.getByTestId('note-paper-photo-name')).toHaveTextContent(
+      'paper.png'
+    );
+    const save = screen.getByRole('button', { name: '노트 저장' });
+    expect(save).toBeEnabled();
+    await user.click(save);
+    await waitFor(() =>
+      expect(mocks.upload).toHaveBeenCalledWith(
+        expect.objectContaining({ paperPhoto: file })
+      )
+    );
   });
 });
 

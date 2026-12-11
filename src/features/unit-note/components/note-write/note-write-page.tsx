@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
@@ -8,7 +8,6 @@ import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
-import { NoteUploadButton } from '@/features/unit-note/components/odokgong/note-upload-button';
 import { useAppendUnitNotePages } from '@/features/unit-note/hooks/use-unit-note-query';
 import { markAiWait } from '@/features/unit-note/lib/ai-wait';
 import {
@@ -29,7 +28,7 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eraser, Pencil, Undo2 } from 'lucide-react';
+import { Eraser, Pencil, Undo2, Upload } from 'lucide-react';
 
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
 import { FixPinsPanel } from './fix-pins-panel';
@@ -99,6 +98,19 @@ export const NoteWritePage = ({
   // 시안 note-view(390): 모바일 폭에서는 필기판이 전체 폭이고 펜 도구는 아래에 떠 있다.
   // 데스크톱은 패드가 도구 줄을 직접 그린다.
   const padControls = usePadControls();
+  // A137 시안 solve.html:745 — 찍은 종이 노트 사진은 책장 새 쪽이 아니라 이 필기 칸에 붙는다.
+  const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
+  const paperPhotoUrl = useMemo(
+    () => (paperPhoto ? URL.createObjectURL(paperPhoto) : null),
+    [paperPhoto]
+  );
+  useEffect(
+    () => () => {
+      if (paperPhotoUrl) URL.revokeObjectURL(paperPhotoUrl);
+    },
+    [paperPhotoUrl]
+  );
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [showPins, setShowPins] = useState(true);
   const [compact, setCompact] = useState(
     () =>
@@ -167,7 +179,9 @@ export const NoteWritePage = ({
     );
     return () => window.clearInterval(timer);
   }, []);
-  const dirty = (text.trim() !== '' || strokes.length > 0) && !savedVersion;
+  const dirty =
+    (text.trim() !== '' || strokes.length > 0 || paperPhoto !== null) &&
+    !savedVersion;
   // 저장하지 않은 변경이 있는 채 탭을 닫거나 뒤로 가면 브라우저 확인창을 띄운다.
   useEffect(() => {
     if (!dirty) return;
@@ -190,8 +204,8 @@ export const NoteWritePage = ({
   }, [dirty, draftKey, text, strokes]);
   // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
   const canSave = isNew
-    ? strokes.length > 0
-    : text.trim() !== '' || strokes.length > 0;
+    ? strokes.length > 0 || paperPhoto !== null
+    : text.trim() !== '' || strokes.length > 0 || paperPhoto !== null;
   const save = useMutation({
     mutationFn: async () => {
       perfMark('note-save', 'start');
@@ -204,8 +218,8 @@ export const NoteWritePage = ({
       const targetPageId = pageId ?? createdPageRef.current ?? undefined;
       if (targetPageId !== undefined) {
         const uploaded =
-          strokes.length > 0
-            ? await drawingUpload.uploadDrawingAsync(strokes)
+          strokes.length > 0 || paperPhoto
+            ? await drawingUpload.uploadDrawingAsync({ strokes, paperPhoto })
             : null;
         const version = await collaborationApi.saveVersion(
           nodeId,
@@ -218,7 +232,10 @@ export const NoteWritePage = ({
         return { ...version, pageId: targetPageId };
       }
       // 새 노트: 필기를 그림으로 올려 새 쪽을 만들 때 필기 원본도 같은 POST 에 실어 첫 이력으로 남긴다(이력 1개).
-      const uploaded = await drawingUpload.uploadDrawingAsync(strokes);
+      const uploaded = await drawingUpload.uploadDrawingAsync({
+        strokes,
+        paperPhoto,
+      });
       const library = await appendMutation.mutateAsync({
         pages: [
           {
@@ -479,10 +496,43 @@ export const NoteWritePage = ({
               <Undo2 size={20} />
             </Button>
             {/* 종이 노트 사진 올리기(시안 solve.html:343·828): 찍은 종이 노트를 이 단원의 새 쪽으로 올린다. */}
-            <NoteUploadButton
-              nodeId={nodeId}
-              label="종이 노트 사진 올리기"
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/heic,image/heif"
+              className="hidden"
+              tabIndex={-1}
+              aria-label="종이 노트 사진 올리기"
+              data-testid="note-upload-input"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (!file) return;
+                setPaperPhoto(file);
+                showBottomToast('종이 노트 사진을 붙였어요.');
+              }}
             />
+            <Button
+              type="button"
+              variant="outlined"
+              className="gap-2"
+              onClick={() => photoInputRef.current?.click()}
+              data-testid="note-upload-button"
+            >
+              <Upload
+                size={18}
+                aria-hidden="true"
+              />
+              <span>종이 노트 사진 올리기</span>
+            </Button>
+            {paperPhoto && (
+              <span
+                className="font-caption-normal text-gray-9 max-w-40 min-w-0 truncate"
+                data-testid="note-paper-photo-name"
+              >
+                {paperPhoto.name}
+              </span>
+            )}
             {pageId !== undefined && (
               <Button
                 variant="outlined"
@@ -510,6 +560,7 @@ export const NoteWritePage = ({
               persistKey={`note-write:${nodeId}:${pageId ?? 'new'}`}
               initialStrokes={resumedStrokes ?? latestSaved?.strokes}
               onStrokesChange={setStrokes}
+              backgroundImageUrl={paperPhotoUrl}
             />
           ) : (
             <div

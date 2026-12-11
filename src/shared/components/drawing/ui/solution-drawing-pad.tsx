@@ -95,6 +95,8 @@ type SolutionDrawingPadProps = {
   resetVersion?: number;
   /** 로컬 초안이 없을 때 처음 그릴 획(예: 서버에 저장된 마지막 판). 마운트 시 한 번만 읽는다. */
   initialStrokes?: Stroke[];
+  /** 종이 사진을 필기 칸 바탕에 붙인다(내보내기와 같이 칸 안에 맞춰 넣는다). */
+  backgroundImageUrl?: string | null;
   className?: string;
 };
 
@@ -106,6 +108,7 @@ export function SolutionDrawingPad({
   persistKey,
   resetVersion,
   initialStrokes,
+  backgroundImageUrl,
   className,
   controls,
 }: SolutionDrawingPadProps) {
@@ -241,7 +244,17 @@ export function SolutionDrawingPad({
         className="border-line-line1 relative overflow-hidden rounded-xl border-2 border-dashed bg-white"
         style={{ height }}
       >
-        {strokes.length === 0 && (
+        {backgroundImageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={backgroundImageUrl}
+            alt="붙인 종이 사진"
+            data-testid="pad-paper-photo"
+            className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+          />
+        )}
+
+        {strokes.length === 0 && !backgroundImageUrl && (
           <div
             className="text-gray-6 pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2"
             aria-hidden

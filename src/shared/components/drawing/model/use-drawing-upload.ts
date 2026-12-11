@@ -30,15 +30,23 @@ type DrawingTargetType =
   | 'CHALLENGE_REVIEW_DRAWING'
   | 'UNIT_NOTE_PAGE';
 
+/** 획만 주거나, 종이 사진을 바탕으로 같이 준다(사진만 있어도 올릴 수 있다). */
+type DrawingInput = Stroke[] | { strokes: Stroke[]; paperPhoto?: File | null };
+
 const uploadDrawing = async (
-  strokes: Stroke[],
+  input: DrawingInput,
   targetType: DrawingTargetType
 ): Promise<DrawingUploadResult> => {
-  if (strokes.length === 0) {
+  const strokes = Array.isArray(input) ? input : input.strokes;
+  const paperPhoto = Array.isArray(input) ? null : (input.paperPhoto ?? null);
+  if (strokes.length === 0 && !paperPhoto) {
     throw new Error('드로잉이 비어 있습니다.');
   }
 
-  const blob = await exportStrokesToBlob(strokes);
+  const blob = await exportStrokesToBlob(
+    strokes,
+    paperPhoto ? { backgroundImage: await createImageBitmap(paperPhoto) } : {}
+  );
   perfMark('note-save', 'export-done');
 
   const presignData = await api.private.post<PresignBatchResponse>(
@@ -80,9 +88,9 @@ export const useDrawingUpload = (
   targetType: DrawingTargetType = 'PENDING_ATTACHMENT'
 ) => {
   const mutation = useMutation({
-    mutationFn: (strokes: Stroke[]) =>
+    mutationFn: (input: DrawingInput) =>
       withTimeout(
-        uploadDrawing(strokes, targetType),
+        uploadDrawing(input, targetType),
         UPLOAD_TIMEOUT_MS,
         '그림을 올리는 데 너무 오래 걸려요. 쓴 필기는 그대로예요. 다시 눌러 주세요.'
       ),
