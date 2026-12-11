@@ -30,6 +30,7 @@ import { StatChip } from '@/shared/components/ui/stat-chip';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
 import axios from 'axios';
 
+import { blocksAsTodayTasks } from '../model/blocks-as-tasks';
 import {
   buildTodayTasks,
   pickTodayAction,
@@ -93,7 +94,23 @@ export const TodayPage = () => {
     [todosQuery.data, reviewEnabled, reviewQuery.data, problemsQuery.data]
   );
 
-  const tasks = useMemo(() => {
+  const todayBlocks = defaultScopeQuery.data?.blocks;
+  /** 오늘 요일 칸에 넣은 시간표 줄(M41). 이미 할 일 줄로 올라온 것은 빼고 뒤에 붙인다. */
+  const blockTasks = useMemo(() => {
+    const shown = new Set<number>();
+    for (const item of serverTasksQuery.data?.items ?? []) {
+      const id = item.link.params?.todoId;
+      if (typeof id === 'number') shown.add(id);
+    }
+    const doneIds = new Set(
+      (todosQuery.data?.items ?? [])
+        .filter((todo) => todo.status === 'DONE')
+        .map((todo) => todo.id)
+    );
+    return blocksAsTodayTasks(todayBlocks ?? [], shown, doneIds);
+  }, [todayBlocks, serverTasksQuery.data, todosQuery.data]);
+
+  const baseTasks = useMemo(() => {
     const server = serverTasksQuery.data;
     if (server && server.items.length > 0) return tasksFromServer(server.items);
     return buildTodayTasks({
@@ -109,6 +126,10 @@ export const TodayPage = () => {
     reviewQuery.data,
     problemsQuery.data,
   ]);
+  const tasks = useMemo(
+    () => [...baseTasks, ...blockTasks],
+    [baseTasks, blockTasks]
+  );
   const completeTodo = (id: number) => {
     setPendingId(id);
     updateTodo.mutate(
@@ -129,8 +150,12 @@ export const TodayPage = () => {
         ? 'loading'
         : 'ready';
   const serverCounts = serverTasksQuery.data?.counts;
-  const total = serverCounts?.total ?? todosQuery.data?.totalCount ?? 0;
-  const done = serverCounts?.done ?? todosQuery.data?.doneCount ?? 0;
+  const total =
+    (serverCounts?.total ?? todosQuery.data?.totalCount ?? 0) +
+    blockTasks.length;
+  const done =
+    (serverCounts?.done ?? todosQuery.data?.doneCount ?? 0) +
+    blockTasks.filter((task) => task.done).length;
 
   const todayActionCard = (
     <ActionCard

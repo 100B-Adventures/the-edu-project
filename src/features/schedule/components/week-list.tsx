@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { useTodayTasksQuery } from '@/features/app-shell/hooks/use-shell-queries';
@@ -15,6 +16,7 @@ import type {
   ScheduleBlock,
 } from '@/features/schedule/api/schedule-api';
 import { ScheduleSidePanel } from '@/features/schedule/components/schedule-side-panel';
+import { useProgramBuffer } from '@/features/schedule/hooks/use-program-buffer';
 import {
   useScheduleMutations,
   useScheduleQuery,
@@ -27,6 +29,7 @@ import {
 } from '@/features/schedule/model/time-axis';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
+import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -87,6 +90,7 @@ export const WeekList = () => {
   const tasksQuery = useTodayTasksQuery();
   const updateTodo = useUpdateTodo();
   const createTodo = useCreateTodo();
+  const buffer = useProgramBuffer();
   const [checking, setChecking] = useState(false);
   const blocks = useMemo(
     () =>
@@ -139,8 +143,13 @@ export const WeekList = () => {
     }
     return rows;
   }, [blocks, tasksQuery.data, todosQuery.data, todayKey]);
+  /** 줄 완료 여부: 할 일 상태를 알면 그것이 우선이다(체크를 눌러 바꾼 직후 오늘 할 일 줄 조회는 아직 낡았다). */
+  const isRowDone = (row: ExtraRow) =>
+    row.todoId !== null && todoStatus.has(row.todoId)
+      ? todoStatus.get(row.todoId) === 'DONE'
+      : row.done;
   const doneCount =
-    blocks.filter(isDone).length + extraRows.filter((row) => row.done).length;
+    blocks.filter(isDone).length + extraRows.filter(isRowDone).length;
   const totalCount = blocks.length + extraRows.length;
   const weekdayOf = (key: string) => days.find((day) => day.key === key);
 
@@ -178,6 +187,9 @@ export const WeekList = () => {
       setChecking(false);
     }
   };
+  /** 체크를 다시 누르면 끈다(A067, 시안 today.html:208 켜짐·꺼짐). 포인트는 서버가 처음 한 번만 준다. */
+  const reopen = (todoId: number) =>
+    updateTodo.mutate({ id: todoId, input: { status: 'TODO' } });
   const go = (block: ScheduleBlock) => {
     const href = blockDestination(block);
     if (href) router.push(href);
@@ -215,8 +227,11 @@ export const WeekList = () => {
         {blocks.map((block) => {
           const done = isDone(block);
           const day = weekdayOf(block.date);
-          const canCheck =
-            (block.todoId !== null || block.track === 'SELF') && !done;
+          const doneByTodo =
+            block.todoId !== null && todoStatus.get(block.todoId) === 'DONE';
+          const canCheck = done
+            ? doneByTodo
+            : block.todoId !== null || block.track === 'SELF';
           return (
             <li
               key={block.id}
@@ -229,10 +244,14 @@ export const WeekList = () => {
               <Button
                 variant="unstyled"
                 size="none"
-                aria-label={`${block.title} ${done ? '완료' : '완료로 표시'}`}
+                aria-label={`${block.title} ${done ? '완료 해제' : '완료로 표시'}`}
                 aria-pressed={done}
                 disabled={!canCheck || checking || updateTodo.isPending}
-                onClick={() => void complete(block)}
+                onClick={() =>
+                  done && block.todoId !== null
+                    ? reopen(block.todoId)
+                    : void complete(block)
+                }
                 className={cn(
                   'min-h-touch-min min-w-touch-min flex shrink-0 items-center justify-center'
                 )}
@@ -266,58 +285,61 @@ export const WeekList = () => {
             </li>
           );
         })}
-        {extraRows.map((row) => (
-          <li
-            key={row.key}
-            data-testid="week-item"
-            className={cn(
-              'border-line-line1 rounded-card min-h-touch-min gap-content-gap p-card-pad flex items-center border bg-white',
-              row.done && 'bg-gray-1'
-            )}
-          >
-            <Button
-              variant="unstyled"
-              size="none"
-              aria-label={`${row.title} ${row.done ? '완료' : '완료로 표시'}`}
-              aria-pressed={row.done}
-              disabled={row.done || row.todoId === null || updateTodo.isPending}
-              onClick={() =>
-                updateTodo.mutate({
-                  id: row.todoId as number,
-                  input: { status: 'DONE' },
-                })
-              }
-              className="min-h-touch-min min-w-touch-min flex shrink-0 items-center justify-center"
+        {extraRows.map((row) => {
+          const rowDone = isRowDone(row);
+          return (
+            <li
+              key={row.key}
+              data-testid="week-item"
+              className={cn(
+                'border-line-line1 rounded-card min-h-touch-min gap-content-gap p-card-pad flex items-center border bg-white',
+                rowDone && 'bg-gray-1'
+              )}
             >
-              <span
-                className={cn(
-                  'border-orange-9 flex size-6 items-center justify-center rounded-md border-2',
-                  row.done && 'bg-orange-9 text-white'
-                )}
+              <Button
+                variant="unstyled"
+                size="none"
+                aria-label={`${row.title} ${rowDone ? '완료 해제' : '완료로 표시'}`}
+                aria-pressed={rowDone}
+                disabled={row.todoId === null || updateTodo.isPending}
+                onClick={() =>
+                  updateTodo.mutate({
+                    id: row.todoId as number,
+                    input: { status: rowDone ? 'TODO' : 'DONE' },
+                  })
+                }
+                className="min-h-touch-min min-w-touch-min flex shrink-0 items-center justify-center"
               >
-                {row.done ? '✓' : ''}
+                <span
+                  className={cn(
+                    'border-orange-9 flex size-6 items-center justify-center rounded-md border-2',
+                    rowDone && 'bg-orange-9 text-white'
+                  )}
+                >
+                  {rowDone ? '✓' : ''}
+                </span>
+              </Button>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <strong
+                  className={cn(
+                    'font-body1-heading text-text-main truncate',
+                    rowDone && 'text-gray-8 line-through'
+                  )}
+                >
+                  {row.title}
+                </strong>
+                <small className="font-caption-normal text-gray-9">
+                  {row.date
+                    ? `${weekdayOf(row.date)?.weekday ?? ''}요일`
+                    : '이번 주'}
+                </small>
               </span>
-            </Button>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <strong
-                className={cn(
-                  'font-body1-heading text-text-main truncate',
-                  row.done && 'text-gray-8 line-through'
-                )}
-              >
-                {row.title}
-              </strong>
-              <small className="font-caption-normal text-gray-9">
-                {row.date
-                  ? `${weekdayOf(row.date)?.weekday ?? ''}요일`
-                  : '이번 주'}
-              </small>
-            </span>
-            <span className="bg-gray-1 text-gray-10 rounded-pill font-caption-heading shrink-0 px-3 py-1">
-              {SOURCE_LABEL[row.badge]}
-            </span>
-          </li>
-        ))}
+              <span className="bg-gray-1 text-gray-10 rounded-pill font-caption-heading shrink-0 px-3 py-1">
+                {SOURCE_LABEL[row.badge]}
+              </span>
+            </li>
+          );
+        })}
       </ul>
       <Button
         variant="outlined"
@@ -407,11 +429,27 @@ export const WeekList = () => {
                     className="bg-gray-1 text-gray-10 rounded-button font-caption-heading px-2 py-1 text-center"
                   >
                     {SOURCE_LABEL[row.badge]}
-                    {row.done && <span aria-hidden> ✓</span>}
+                    {isRowDone(row) && <span aria-hidden> ✓</span>}
                   </span>
                 ))}
+              {buffer &&
+                buffer.coupons > 0 &&
+                buffer.missedDates.has(day.key) && (
+                  <Link
+                    href={PRIVATE.DASHBOARD.PROGRAM}
+                    data-testid="week-buffer-chip"
+                    className="border-orange-9 text-orange-10 rounded-button font-caption-heading min-h-chip-min flex items-center justify-center border px-2 py-1 text-center"
+                  >
+                    버퍼로 다시
+                  </Link>
+                )}
               {dayBlocks.length === 0 &&
-                !extraRows.some((row) => row.date === day.key) && (
+                !extraRows.some((row) => row.date === day.key) &&
+                !(
+                  buffer &&
+                  buffer.coupons > 0 &&
+                  buffer.missedDates.has(day.key)
+                ) && (
                   <span className="font-caption-normal text-gray-8 text-center">
                     쉼
                   </span>

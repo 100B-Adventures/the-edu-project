@@ -17,6 +17,12 @@ const updateBlockAsync = vi.fn().mockResolvedValue({});
 const mocks = vi.hoisted(() => ({
   blocks: [] as unknown[],
   tasks: [] as unknown[],
+  todoStatus: 'TODO' as 'TODO' | 'DONE',
+  buffer: null as null | { coupons: number; missedDates: Set<string> },
+}));
+
+vi.mock('@/features/schedule/hooks/use-program-buffer', () => ({
+  useProgramBuffer: () => mocks.buffer,
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
@@ -36,7 +42,7 @@ vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
 }));
 vi.mock('@/features/dashboard/hooks', () => ({
   useStudentTodosQuery: () => ({
-    data: { items: [{ id: 9, status: 'TODO' }] },
+    data: { items: [{ id: 9, status: mocks.todoStatus }] },
   }),
   useUpdateTodo: () => ({ mutate, mutateAsync, isPending: false }),
   useCreateTodo: () => ({ mutateAsync: createTodoAsync, isPending: false }),
@@ -70,6 +76,8 @@ describe('내 학습 이번 주(시안 3.1.9 today.html#range=week, AC-84b)', ()
       block(2, { actualMinutes: 60, title: '개념노트 1쪽' }),
     ];
     mocks.tasks = [];
+    mocks.todoStatus = 'TODO';
+    mocks.buffer = null;
     mutate.mockClear();
     push.mockClear();
   });
@@ -143,5 +151,30 @@ describe('내 학습 이번 주(시안 3.1.9 today.html#range=week, AC-84b)', ()
     expect(screen.getAllByText('선생님').length).toBeGreaterThan(0);
     expect(screen.queryByTestId('week-empty')).toBeNull();
     expect(screen.getByText('2개 중 0개 완료')).toBeVisible();
+  });
+  it('T-WEEK-6 끝낸 줄의 체크를 다시 누르면 대기로 되돌린다(A067, 시안 켜짐·꺼짐)', () => {
+    mocks.todoStatus = 'DONE';
+    render(<WeekList />);
+    const check = screen.getByRole('button', {
+      name: '유형 연습 10문제 완료 해제',
+    });
+    expect(check).toBeEnabled();
+    fireEvent.click(check);
+    expect(mutate).toHaveBeenCalledWith({
+      id: 9,
+      input: { status: 'TODO' },
+    });
+  });
+  it('T-WEEK-7 못 한 날 칸에 쿠폰이 있으면 "버퍼로 다시" 가 58일 진행으로 간다(M87)', () => {
+    mocks.buffer = { coupons: 1, missedDates: new Set([key(1)]) };
+    render(<WeekList />);
+    const chip = screen.getByTestId('week-buffer-chip');
+    expect(chip).toHaveTextContent('버퍼로 다시');
+    expect(chip).toHaveAttribute('href', '/dashboard/student/program');
+  });
+  it('T-WEEK-8 쿠폰이 없으면 "버퍼로 다시" 가 없다(M87 거절)', () => {
+    mocks.buffer = { coupons: 0, missedDates: new Set([key(1)]) };
+    render(<WeekList />);
+    expect(screen.queryByTestId('week-buffer-chip')).toBeNull();
   });
 });

@@ -85,7 +85,7 @@ export const pickTodayAction = ({
 
 export type TodayTask = {
   key: string;
-  kind: 'TODO' | 'REVIEW' | 'PROBLEM' | 'NOTE_WRITE' | 'PRACTICE_SET';
+  kind: 'TODO' | 'REVIEW' | 'PROBLEM' | 'NOTE_WRITE' | 'PRACTICE_SET' | 'BLOCK';
   title: string;
   meta: string;
   /** 유형 연습 줄의 문제 격자(N12 grid, 시안 .pg). 푼 것은 done, 첫 안 푼 칸이 다음 별. */
