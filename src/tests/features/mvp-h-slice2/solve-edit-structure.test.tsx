@@ -119,7 +119,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     // S14.mjs STRUCT day.solve 의 선택자와 같은 것
     expect(container.querySelector('[data-view]')).not.toBeNull();
     expect(
-      container.querySelector('[role=tablist][aria-label="편집 보기"]')
+      container.querySelector('[role=tablist][aria-label="보기 전환"]')
     ).not.toBeNull();
     expect(
       container.querySelector('nav[aria-label="편집 도구"]')
@@ -273,7 +273,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       screen.getByTestId('solve-fullscreen').parentElement?.className
     ).toContain('shell:order-5');
     await user.click(
-      screen.getByRole('button', { name: '위아래로 나눠 보기' })
+      screen.getByRole('button', { name: '위아래 배치' })
     );
     expect(screen.getByTestId('solve-edit-body')).toHaveAttribute(
       'data-lay',
@@ -303,7 +303,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       'group-data-[view=split]/shell:grid-cols-2'
     );
     await user.click(
-      screen.getByRole('button', { name: '위아래로 나눠 보기' })
+      screen.getByRole('button', { name: '위아래 배치' })
     );
     expect(body).toHaveAttribute('data-lay', 'col');
   });
@@ -472,7 +472,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       />
     );
     const tabs = within(
-      screen.getByRole('tablist', { name: '편집 보기' })
+      screen.getByRole('tablist', { name: '보기 전환' })
     ).getAllByRole('tab');
     expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual([
       '시험지형',

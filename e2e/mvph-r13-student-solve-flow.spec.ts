@@ -34,7 +34,7 @@ for (const width of [390, 1280] as const) {
     // FL-24: 타이머가 보기 전환 칸과 겹치지 않는다.
     const rectOf = async (loc: ReturnType<Page['locator']>) => (await loc.boundingBox())!;
     const timer = await rectOf(page.getByTestId('solve-timer'));
-    const tabsBox = await rectOf(page.getByRole('tablist', { name: '편집 보기' }));
+    const tabsBox = await rectOf(page.getByRole('tablist', { name: '보기 전환' }));
     const overlap =
       timer.x < tabsBox.x + tabsBox.width &&
       tabsBox.x < timer.x + timer.width &&

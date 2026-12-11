@@ -135,7 +135,7 @@ export const ViewModeSwitch = ({
   return (
     <div
       role="tablist"
-      aria-label="편집 보기"
+      aria-label="보기 전환"
       className="bg-gray-1 rounded-control-compact flex p-0.5"
     >
       {ITEMS.map((item) => (

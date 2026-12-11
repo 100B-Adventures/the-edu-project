@@ -112,7 +112,7 @@ const LayoutToggle = ({
 }) => (
   <div
     role="group"
-    aria-label="보기 전환"
+    aria-label="배치"
     data-testid="solve-layout-toggle"
     className="bg-gray-1 rounded-control-compact flex p-0.5"
   >
@@ -120,7 +120,7 @@ const LayoutToggle = ({
       [
         [
           'row',
-          '좌우로 나눠 보기',
+          '좌우 배치',
           <PanelLeft
             key="r"
             size={18}
@@ -128,7 +128,7 @@ const LayoutToggle = ({
         ],
         [
           'col',
-          '위아래로 나눠 보기',
+          '위아래 배치',
           <PanelTop
             key="c"
             size={18}

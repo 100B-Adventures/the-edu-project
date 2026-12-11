@@ -127,7 +127,7 @@ export const PerformancePage = () => {
 
   return (
     <div
-      className="shell:px-10 shell:pt-8 shell:pb-16 gap-block-gap mx-auto flex w-full max-w-295 flex-col px-4 pt-4 pb-10"
+      className="shell:px-10 shell:pt-8 shell:pb-16 gap-12 mx-auto flex w-full max-w-295 flex-col px-4 pt-4 pb-10"
       data-testid="performance-page"
     >
       <div className="gap-content-gap flex flex-wrap items-center">

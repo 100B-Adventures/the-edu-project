@@ -7,11 +7,17 @@ const WHITE_PATHS: RegExp[] = [
   /^\/dashboard\/student\/unit-notes\/?$/,
   /^\/dashboard\/student\/unit-notes\/\d+\/write\/?$/,
   /^\/dashboard\/student\/review(\/|$)/,
+  /^\/open-challenge\/\d+\/?$/,
+  /^\/dashboard\/student\/solution-notes\/\d+\/?$/,
   /^\/dashboard\/student\/performance(\/|$)/,
   /^\/learning\/?$/,
 ];
 const NO_TOP_BAR_PATHS: RegExp[] = [
   /^\/dashboard\/student\/unit-notes\/\d+\/write\/?$/,
+  // 시안 solve.html 은 풀이·풀이노트·백지 다시 풀기 모두 앱 상단 막대 없이 화면 자체 머리 한 줄뿐이다.
+  /^\/open-challenge\/\d+\/?$/,
+  /^\/dashboard\/student\/solution-notes\/\d+\/?$/,
+  /^\/dashboard\/student\/review\/blank\/\d+\/?$/,
 ];
 
 export const shellSurfaceFor = (pathname: string | null) => ({
