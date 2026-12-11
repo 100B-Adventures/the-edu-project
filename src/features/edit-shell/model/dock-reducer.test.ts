@@ -18,6 +18,7 @@ describe('해설 창 크게 (A104)', () => {
       viewport: { width: 1024, height: 768 },
     });
     const win = next.floating.explanation;
+    if (!win) throw new Error('해설 창이 사라졌어요');
     expect(win.x + win.width).toBeLessThanOrEqual(1024 - 8);
     expect(win.y + win.height).toBeLessThanOrEqual(768 - 8);
     expect(win.x).toBeGreaterThanOrEqual(8);
