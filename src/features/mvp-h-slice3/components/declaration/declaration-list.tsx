@@ -8,11 +8,14 @@ import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { cn } from '@/shared/lib';
 import { AlertTriangle, FileText } from 'lucide-react';
 
+import { isAxiosError } from 'axios';
+
 import { slice3Repository } from '../../api/slice3.repository';
 import { useSlice3Resource } from '../../hooks/use-slice3-resource';
 import type { DeclarationKind, FeedItem } from '../../model/types';
 import { Slice3Status } from '../slice3-layout';
 import { DECLARATION_KINDS, declarationKindLabel } from './declaration-kinds';
+import { DeclarationLoginSheet } from './declaration-login-sheet';
 
 type KindFilter = 'ALL' | 'EXEC' | DeclarationKind;
 
@@ -28,14 +31,27 @@ const splitPreview = (preview: string) => {
   return { headline: first, body: rest.join(' ').trim() };
 };
 
+/** 신고 사유(시안 declare.html: 사유를 고르면 운영팀이 봐요). 서버는 50자 이하 글자를 받는다. */
+export const REPORT_REASONS = [
+  { id: 'PERSONAL_INFO', label: '이름·학교가 보여요' },
+  { id: 'INAPPROPRIATE', label: '부적절한 글이에요' },
+  { id: 'SPAM', label: '광고·도배예요' },
+] as const;
+
 export const DeclarationCard = ({
   item,
   onJoin,
+  signedIn = true,
 }: {
   item: FeedItem;
   onJoin: (kind?: DeclarationKind | null) => void;
+  /** false 면 응원·신고를 누를 때 요청 없이 로그인 시트가 뜬다(AC-71j). */
+  signedIn?: boolean;
 }) => {
-  const [reported, setReported] = useState<'idle' | 'done' | 'failed'>('idle');
+  const [reported, setReported] = useState<
+    'idle' | 'choosing' | 'done' | 'failed' | 'own'
+  >('idle');
+  const [sheet, setSheet] = useState(false);
   const [cheers, setCheers] = useState(item.cheers);
   const [cheered, setCheered] = useState(false);
   const { headline, body } = splitPreview(item.preview);
@@ -45,25 +61,31 @@ export const DeclarationCard = ({
     .join(' · ');
   // FDD DC2(3.1.9 declare.html 응원 버튼): 누르면 응원 수가 오르고, 이미 보냈거나 로그인이 없으면 올리지 않는다.
   const cheer = async () => {
+    if (!signedIn) return setSheet(true);
     if (cheered) return;
     try {
-      await slice3Repository.cheer(item.id);
+      await slice3Repository.cheerDeclaration(item.id);
       setCheers((value) => value + 1);
       setCheered(true);
     } catch {
       setCheered(false);
     }
   };
-  const report = async () => {
+  const openReport = () => {
+    if (!signedIn) return setSheet(true);
+    setReported((value) => (value === 'choosing' ? 'idle' : 'choosing'));
+  };
+  const report = async (reason: string) => {
     try {
-      await slice3Repository.reportContent(
-        'DECLARATION',
-        item.id,
-        'INAPPROPRIATE'
-      );
+      await slice3Repository.reportContent('DECLARATION', item.id, reason);
       setReported('done');
-    } catch {
-      setReported('failed');
+    } catch (caught) {
+      // 내 글이거나 이미 내려간 글이면 서버가 404 를 준다. 다시 눌러도 같으니 이유를 알려 준다.
+      setReported(
+        isAxiosError(caught) && caught.response?.status === 404
+          ? 'own'
+          : 'failed'
+      );
     }
   };
   return (
@@ -100,7 +122,9 @@ export const DeclarationCard = ({
         <Button
           variant="outlined"
           size="chip"
-          onClick={() => onJoin(item.declarationKind)}
+          onClick={() =>
+            signedIn ? onJoin(item.declarationKind) : setSheet(true)
+          }
         >
           나도 다짐하기
         </Button>
@@ -108,22 +132,53 @@ export const DeclarationCard = ({
           variant="ghost"
           size="chip"
           className="text-gray-9 ml-auto"
-          onClick={() => void report()}
+          aria-expanded={reported === 'choosing'}
+          onClick={openReport}
           disabled={reported === 'done'}
         >
           {reported === 'done' ? '신고했어요' : '신고'}
         </Button>
       </div>
-      {reported !== 'idle' && (
+      {reported === 'choosing' && (
+        <div
+          role="group"
+          aria-label="신고 사유"
+          data-testid="declare-report-reasons"
+          className="gap-content-gap flex flex-col"
+        >
+          <p className="font-caption-heading text-gray-9">
+            신고 사유를 고르면 운영팀이 봐요
+          </p>
+          <div className="gap-inline-gap flex flex-wrap">
+            {REPORT_REASONS.map((reason) => (
+              <Button
+                key={reason.id}
+                variant="outlined"
+                size="chip"
+                onClick={() => void report(reason.id)}
+              >
+                {reason.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+      {reported !== 'idle' && reported !== 'choosing' && (
         <p
           role="status"
           className="font-caption-normal text-gray-9"
         >
           {reported === 'done'
             ? '신고 사유를 운영팀이 확인해요.'
-            : '신고를 접수하지 못했어요. 잠시 뒤 다시 눌러 주세요.'}
+            : reported === 'own'
+              ? '내가 쓴 글이거나 이미 내려간 글은 신고할 수 없어요.'
+              : '신고를 접수하지 못했어요. 잠시 뒤 다시 눌러 주세요.'}
         </p>
       )}
+      <DeclarationLoginSheet
+        open={sheet}
+        onClose={() => setSheet(false)}
+      />
     </article>
   );
 };
@@ -131,9 +186,11 @@ export const DeclarationCard = ({
 export const DeclarationList = ({
   refreshKey,
   onJoin,
+  signedIn = true,
 }: {
   refreshKey: number;
   onJoin: (kind?: DeclarationKind | null) => void;
+  signedIn?: boolean;
 }) => {
   const [filter, setFilter] = useState<KindFilter>('ALL');
   const load = useCallback(
@@ -215,6 +272,7 @@ export const DeclarationList = ({
               key={item.id}
               item={item}
               onJoin={onJoin}
+              signedIn={signedIn}
             />
           ))}
         </div>

@@ -71,6 +71,9 @@ const recallSaved = (): number | null => {
   }
 };
 
+/** 학교 밖 학생의 공개 표기(AC-68e). "자퇴"·"학교 밖"·"N수" 같은 낱말은 쓰지 않는다. */
+const NAME_CHIPS = ['수능 준비', '검정고시 준비', '고등 수학'] as const;
+
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
 /** 저장 응답에 사진 주소가 비어 있으면 한 건 조회로 채운다(D9-01). 실패해도 저장 결과는 그대로 쓴다. */
@@ -108,6 +111,10 @@ export const DeclarationComposer = ({
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoConfirmed, setPhotoConfirmed] = useState(false);
   const [savedConfirmed, setSavedConfirmed] = useState(false);
+  // A053: 이번 주 기록 함께 보이기. 기본 꺼짐, 저장하기 전에도 미리보기에서 켠다.
+  const [weeklyLog, setWeeklyLog] = useState(false);
+  // A211: 공개 이름 칩(미리보기 표기). null 이면 "익명"만.
+  const [nameChip, setNameChip] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   /** 새로고침해도 방금 저장한 선언(사진 포함)이 본인 화면에 다시 보이게 한다(D9-01). */
@@ -182,7 +189,14 @@ export const DeclarationComposer = ({
         aiConsent,
         photoMediaId
       );
-      setSaved(await withPhotoUrl(declaration));
+      const stored = weeklyLog
+        ? await slice3Repository.setDeclarationWeeklyLog(
+            declaration.id,
+            declaration.visibility,
+            true
+          )
+        : declaration;
+      setSaved(await withPhotoUrl({ ...declaration, ...stored }));
       rememberSaved(declaration.id);
       setSavedAiConsent(aiConsent);
       setSavedConfirmed(photoConfirmed);
@@ -341,11 +355,52 @@ export const DeclarationComposer = ({
         <small className="font-caption-heading text-gray-9">공개될 모습</small>
         <span className="font-caption-heading text-gray-9">
           {declarationKindLabel(kind) ?? '다짐'} · 익명
+          {nameChip ? ` · ${nameChip}` : ''}
         </span>
         <q className="font-body1-heading text-text-main [quotes:none]">
           {body.trim().split(/\r?\n/)[0] || '여기에 쓴 첫 줄이 보여요'}
         </q>
       </div>
+      <div
+        role="group"
+        aria-label="공개 이름"
+        data-testid="declare-name-chips"
+        className="gap-inline-gap flex flex-wrap"
+      >
+        {NAME_CHIPS.map((chip) => (
+          <Button
+            key={chip}
+            variant={nameChip === chip ? 'primary' : 'outlined'}
+            size="chip"
+            aria-pressed={nameChip === chip}
+            onClick={() => setNameChip(chip)}
+          >
+            {chip}
+          </Button>
+        ))}
+        <Button
+          variant={nameChip === null ? 'primary' : 'outlined'}
+          size="chip"
+          aria-pressed={nameChip === null}
+          onClick={() => setNameChip(null)}
+        >
+          표시 안 함
+        </Button>
+      </div>
+      <Button
+        variant="outlined"
+        data-testid="declare-weekly-toggle"
+        aria-pressed={weeklyLog}
+        onClick={() => setWeeklyLog((value) => !value)}
+        className="h-auto flex-col items-start"
+      >
+        <span className="font-body2-heading">이번 주 기록 함께 보이기</span>
+        <small className="font-caption-normal text-gray-9">
+          {weeklyLog
+            ? '켜졌어요 · 기록이 있는 주만 공개 글에 함께 보여요'
+            : '꺼져 있어요 · 기록이 없는 주는 표시하지 않아요'}
+        </small>
+      </Button>
       {photo && (
         <label className="font-body2-normal text-text-main min-h-touch-min flex items-center gap-3">
           <TouchCheckbox

@@ -190,6 +190,20 @@ export const slice3Repository = {
     );
     return unwrapEnvelope(response, levelResultSchema) as LevelResult;
   },
+  /** 결과 공유 코드(api-contract S08): 한 레벨 테스트에 코드 하나. 다시 눌러도 같은 코드다. */
+  issueLevelShareLink: async (
+    testId: number
+  ): Promise<{ code: string; url: string }> => {
+    const response = await api.public.post(
+      `/public/level-tests/${testId}/share-links`,
+      undefined,
+      { headers: { 'X-Guest-Token': levelGuestToken() } }
+    );
+    return unwrapEnvelope(
+      response,
+      z.object({ code: z.string(), url: z.string() })
+    );
+  },
   createGuestDeclaration: async (testId: number, body: string) => {
     const response = await api.public.post(
       `/public/level-tests/${testId}/declaration`,
@@ -305,6 +319,13 @@ export const slice3Repository = {
   cheer: async (id: number) => {
     const response = await api.private.post(
       `/common/public-notes/${id}/cheers`
+    );
+    return unwrapEnvelope(response, unknownValue) as { created: boolean };
+  },
+  /** 공개 자기선언 응원. 공개 노트와 다른 표라 종류를 붙인 주소로 보낸다. */
+  cheerDeclaration: async (id: number) => {
+    const response = await api.private.post(
+      `/common/public-content/DECLARATION/${id}/cheers`
     );
     return unwrapEnvelope(response, unknownValue) as { created: boolean };
   },

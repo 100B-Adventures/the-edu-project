@@ -31,6 +31,18 @@ vi.mock('next/navigation', async (importOriginal) => ({
   }),
 }));
 
+vi.mock('@/providers/session/session-context', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/providers/session/session-context')
+  >()),
+  useSession: () => ({
+    status: 'authenticated',
+    member: null,
+    error: null,
+    refresh: vi.fn(),
+  }),
+}));
+
 vi.mock('../api/slice3.repository', () => ({ slice3Repository: mocks }));
 
 const declaration = (over: Partial<FeedItem>): FeedItem => ({
@@ -277,6 +289,9 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     ).toBeVisible();
 
     fireEvent.click(within(at(cards, 0)).getByRole('button', { name: '신고' }));
+    fireEvent.click(
+      within(at(cards, 0)).getByRole('button', { name: '부적절한 글이에요' })
+    );
     await waitFor(() =>
       expect(mocks.reportContent).toHaveBeenCalledWith(
         'DECLARATION',
