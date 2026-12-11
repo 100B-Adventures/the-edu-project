@@ -43,6 +43,7 @@ const appendResponse = {
     ],
     teachingLayers: [],
     relatedProblems: [],
+    title: null,
   },
 };
 

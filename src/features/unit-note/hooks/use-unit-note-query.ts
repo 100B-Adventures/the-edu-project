@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 
 import {
   type AppendUnitNotePagesPayload,
+  type UnitNoteLibrary,
   type UpdateUnitNotePagePayload,
   repository,
   unitNoteKeys,
@@ -87,5 +88,22 @@ export const useDeleteUnitNotePage = (nodeId: number) => {
       await queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
     },
     onError: handleError,
+  });
+};
+
+/** A124: 노트 제목 자동 저장. 서버가 돌려준 제목으로 상세 캐시를 바로 맞춘다(다시 읽지 않는다). */
+export const useRenameUnitNote = (nodeId: number) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (title: string) => repository.renameNote(nodeId, title),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(
+        unitNoteKeys.detail(nodeId),
+        (current: UnitNoteLibrary | undefined) =>
+          current?.detail
+            ? { ...current, detail: { ...current.detail, title: saved } }
+            : current
+      );
+    },
   });
 };

@@ -75,6 +75,7 @@ const nodes: UnitNoteNode[] = [
 
 const detail: UnitNoteDetail = {
   nodeId: 14,
+  title: null,
   pages: [
     {
       pageId: 140,

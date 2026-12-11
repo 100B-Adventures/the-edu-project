@@ -74,6 +74,11 @@ const ProblemSchema = z.object({
 
 const DetailSchema = z.object({
   nodeId: IdSchema,
+  /** 학생이 고친 노트 제목. 없으면(null) 화면이 단원 이름으로 만든다(A124). */
+  title: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? null),
   pages: z.array(PageSchema),
   teachingLayers: z.array(TeachingLayerSchema),
   relatedProblems: z.array(ProblemSchema),
@@ -138,6 +143,7 @@ const TeacherLibrarySchema = z
     ],
     detail: {
       nodeId: detail.nodeId,
+      title: null,
       pages: detail.pages.map((page) => ({
         ...page,
         versionId: null,

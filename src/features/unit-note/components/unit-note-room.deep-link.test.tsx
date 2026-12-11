@@ -15,6 +15,7 @@ vi.mock('@/shared/lib/mvp-h-slice', () => ({
 }));
 
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useRenameUnitNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteLibraryQuery: () => ({
     data: {
       totalPages: 1,

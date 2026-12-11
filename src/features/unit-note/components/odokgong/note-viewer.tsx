@@ -30,6 +30,7 @@ import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
 import { useAiCommentCount } from './note-ai-comment';
 import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
 import { NotePhotoZoom } from './note-photo-zoom';
+import { NoteTitle } from './note-title';
 import { NoteUploadButton } from './note-upload-button';
 import {
   NoteActionBar,
@@ -534,17 +535,27 @@ const NoteStage = ({
                 )
           )}
         >
-          {title && (
-            <h1
-              className={cn(
-                'text-text-main shell:text-[1.375rem] text-xl leading-tight font-black tracking-[-0.02em]',
-                full && 'max-shell:sr-only'
-              )}
-            >
-              {title}
-              <span className={cn(full && 'max-shell:hidden')}> 개념노트</span>
-            </h1>
-          )}
+          {title &&
+            (teacher ? (
+              <h1
+                className={cn(
+                  'text-text-main shell:text-[1.375rem] text-xl leading-tight font-black tracking-[-0.02em]',
+                  full && 'max-shell:sr-only'
+                )}
+              >
+                {detail.title ?? `${title} 개념노트`}
+              </h1>
+            ) : (
+              <NoteTitle
+                nodeId={nodeId}
+                saved={detail.title ?? null}
+                fallback={`${title} 개념노트`}
+                className={cn(
+                  'text-text-main shell:text-[1.375rem] text-xl leading-tight font-black tracking-[-0.02em]',
+                  full && 'max-shell:sr-only'
+                )}
+              />
+            ))}
           <small
             data-testid="note-meta"
             className={cn(

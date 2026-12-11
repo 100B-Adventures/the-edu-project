@@ -103,4 +103,22 @@ describe('S10 개념노트 책장', () => {
     expect(screen.getByText('3')).toBeInTheDocument();
     expect(screen.queryByTestId('notes-new-unit')).toBeNull();
   });
+
+  it('A205-1 끝의 점선 칸은 다음 안 쓴 단원 이름으로 "<단원> 첫 노트 쓰기" 라 불리고 누르면 단원 고르기를 연다', async () => {
+    const onNewUnit = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NotesGrid
+        leaves={[node(3)]}
+        selectedNodeId={null}
+        onSelect={vi.fn()}
+        nextUnitName="III. 적분"
+        onNewUnit={onNewUnit}
+      />
+    );
+    const tile = screen.getByRole('button', { name: /III. 적분 첫 노트 쓰기/ });
+    expect(tile).toHaveTextContent('새 단원');
+    await user.click(tile);
+    expect(onNewUnit).toHaveBeenCalledTimes(1);
+  });
 });

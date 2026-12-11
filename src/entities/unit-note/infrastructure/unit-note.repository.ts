@@ -7,6 +7,7 @@ import type {
 import { api } from '@/shared/api';
 import type { PresignBatchResponse } from '@/shared/components/editor';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
+import { z } from 'zod';
 
 import { dto, payload } from './unit-note.dto';
 
@@ -64,6 +65,19 @@ const deletePage = async (
   return unwrapEnvelope(response, dto.library);
 };
 
+/** A124: 노트 제목 고치기(80자, 비우면 단원 이름). 서버가 돌려준 제목을 쓴다. */
+const renameNote = async (
+  nodeId: number,
+  title: string
+): Promise<string | null> => {
+  const response = await api.private.patch(
+    `/student/unit-notes/${nodeId}/title`,
+    { title }
+  );
+  return unwrapEnvelope(response, z.object({ title: z.string().nullable() }))
+    .title;
+};
+
 const getVersions = async (pageId: number) => {
   const response = await api.private.get(
     `/student/unit-notes/pages/${pageId}/versions`
@@ -109,6 +123,7 @@ export const repository = {
   getStudentLibrary,
   appendPages,
   updatePage,
+  renameNote,
   deletePage,
   getVersions,
   uploadPageFile,

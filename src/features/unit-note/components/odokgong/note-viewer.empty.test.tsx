@@ -12,6 +12,7 @@ vi.mock('./linked-concepts', () => ({ LinkedConcepts: () => null }));
 vi.mock('./latest-version', () => ({ LatestVersion: () => null }));
 vi.mock('./material-panel', () => ({ MaterialPanel: () => null }));
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useRenameUnitNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useAppendUnitNotePages: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteDetailQuery: () => ({
     data: {

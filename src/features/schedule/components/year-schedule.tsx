@@ -150,7 +150,7 @@ export const YearSchedule = () => {
           className="border-line-line1 rounded-card p-card-pad overflow-x-auto border bg-white"
           data-testid="year-strip"
         >
-          <ol className="gap-inline-gap max-shell:min-w-210 grid grid-cols-12">
+          <ol className="gap-inline-gap max-shell:min-w-210 shell:grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] grid grid-cols-12">
             {months.map((month) => {
               const events = allEvents.filter(
                 (event) => Number(event.startsOn.slice(5, 7)) === month

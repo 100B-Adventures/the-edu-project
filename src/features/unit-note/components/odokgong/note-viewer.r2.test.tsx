@@ -76,6 +76,7 @@ vi.mock('@/features/weakness-tree/hooks/use-tree', () => ({
   }),
 }));
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useRenameUnitNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useAppendUnitNotePages: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteLibraryQuery: () => ({
     data: {

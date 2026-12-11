@@ -28,6 +28,7 @@ vi.mock('@/features/dashboard/hooks/use-wrong-answer-query', () => ({
 }));
 
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useRenameUnitNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useAppendUnitNotePages: () => ({ mutateAsync: vi.fn() }),
   useDeleteUnitNotePage: () => ({ mutate: vi.fn() }),
   useUnitNoteDetailQuery: mocks.detail,

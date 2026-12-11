@@ -219,6 +219,10 @@ export const NotesPage = () => {
                   selectedNodeId={activeNodeId}
                   onSelect={setSelectedNodeId}
                   showNewUnit={hasMoreUnits}
+                  nextUnitName={
+                    inSubject.find((leaf) => !folders.includes(leaf))
+                      ?.displayName
+                  }
                   onNewUnit={() => setPickerOpen(true)}
                 />
               </div>

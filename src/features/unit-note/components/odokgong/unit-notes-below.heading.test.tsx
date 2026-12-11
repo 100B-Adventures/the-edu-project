@@ -17,6 +17,7 @@ vi.mock('@/features/concept-note-comment', () => ({
   ConceptNoteCommentContainer: () => null,
 }));
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useRenameUnitNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteLibraryQuery: () => ({
     data: {
       nodes: [

@@ -15,6 +15,7 @@ vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
   useNotePins: () => ({ data: state.pins }),
 }));
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useRenameUnitNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteDetailQuery: () => ({
     data: {
       detail: {

@@ -26,6 +26,7 @@ vi.mock('@/features/weakness-tree/hooks/use-tree', () => ({
   useMyTreeQuery: () => ({ data: { groups: [] }, isPending: false }),
 }));
 vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
+  useRenameUnitNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useAppendUnitNotePages: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useUnitNoteDetailQuery: () => ({
     data: {

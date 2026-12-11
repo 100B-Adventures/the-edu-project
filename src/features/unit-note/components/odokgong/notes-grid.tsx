@@ -13,6 +13,8 @@ type NotesGridProps = {
   onSelect: (nodeId: number) => void;
   /** 시안 notes.html:164 data-act="pick": 끝의 점선 '새 단원' 칸. false 면 칸을 그리지 않는다(과목에 더 만들 단원이 없을 때). */
   showNewUnit?: boolean;
+  /** 점선 칸이 가리키는 다음 단원 이름(시안 notes.html:164 aria-label '<단원> 첫 노트 쓰기'). 없으면 일반 이름. */
+  nextUnitName?: string;
   onNewUnit: () => void;
 };
 
@@ -34,6 +36,7 @@ export const NotesGrid = ({
   selectedNodeId,
   onSelect,
   showNewUnit = true,
+  nextUnitName,
   onNewUnit,
 }: NotesGridProps) => (
   <ul
@@ -137,7 +140,11 @@ export const NotesGrid = ({
           variant="unstyled"
           size="none"
           onClick={onNewUnit}
-          aria-label="새 단원 (대단원 고르기)"
+          aria-label={
+            nextUnitName
+              ? `새 단원 (${nextUnitName} 첫 노트 쓰기)`
+              : '새 단원 (대단원 고르기)'
+          }
           data-testid="notes-new-unit"
           className="grid w-full content-start gap-2.5 border-0 text-left whitespace-normal"
         >
