@@ -3,7 +3,7 @@ import { TodayTodoCard } from '@/features/dashboard/components/student/today-tod
 import DashboardTeacher from '@/features/dashboard/components/teacher';
 import { LearningInboxCard } from '@/features/dashboard/components/teacher/learning-inbox-card';
 import { LearningManagementTab } from '@/features/study-notes/components/learning-management-tab';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -228,6 +228,35 @@ describe('MVP-G 죽은 버튼 회귀', () => {
       'href',
       '/dashboard/teacher/students/3007'
     );
+    mocks.shell = false;
+  });
+
+  it('T-THOME-M77 내가 할 일 줄은 방 관리가 아니라 그 학생 상세로 간다(시안 t.thome → t.tstudent)', () => {
+    mocks.shell = true;
+    mocks.teacherRooms.mockReturnValue({
+      data: [
+        {
+          id: 41,
+          name: '김서준 수업',
+          studentId: 3007,
+          studentName: '김서준',
+          state: 'ACTIVE',
+          enrollmentStatus: 'OPERATING',
+          todoCount: 2,
+          todoBreakdown: {
+            commentNeeded: 2,
+            todoApproval: 0,
+            notDoneReason: 0,
+            unreadSubmission: 0,
+          },
+        },
+      ],
+      isPending: false,
+    });
+    render(<DashboardTeacher initialMemberName="한지원" />);
+    const todo = screen.getByTestId('teacher-todo-list');
+    const row = within(todo).getByRole('link', { name: /피드백 남기기/ });
+    expect(row).toHaveAttribute('href', '/dashboard/teacher/students/3007');
     mocks.shell = false;
   });
 

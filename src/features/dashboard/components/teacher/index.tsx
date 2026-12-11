@@ -419,7 +419,14 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                           key={`todo-${room.id}-${room.studentId ?? 'empty'}-${index}`}
                         >
                           <Link
-                            href={PRIVATE.ROOM.MANAGE(room.id)}
+                            // M77 시안 t.thome 학생 카드 → t.tstudent 학생 상세. 학생이 없는 방만 방 관리로 간다.
+                            href={
+                              room.studentId
+                                ? PRIVATE.DASHBOARD.TEACHER_STUDENT(
+                                    room.studentId
+                                  )
+                                : PRIVATE.ROOM.MANAGE(room.id)
+                            }
                             className="hover:bg-gray-1 min-h-row-min gap-content-gap flex items-center px-4 py-3"
                           >
                             <span className="bg-orange-2 text-orange-11 font-label-heading rounded-pill min-h-touch-min min-w-touch-min grid place-items-center">
