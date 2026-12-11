@@ -65,7 +65,7 @@ describe('레벨 테스트 첫 화면(시안 level.html intro)', () => {
       />
     );
     expect(screen.queryByLabelText(/개인정보 처리/)).toBeNull();
-    expect(screen.getByTestId('level-privacy-note')).toBeInTheDocument();
+    expect(screen.queryByTestId('level-privacy-note')).toBeNull();
     expect(
       screen.getByRole('button', { name: '레벨 테스트 시작 · 약 25분' })
     ).toBeEnabled();

@@ -44,6 +44,7 @@ export const LevelTestPage = () => {
   const flow = useLevelTestFlow();
   const online = useOnline();
   const [aiConsent, setAiConsent] = useState(false);
+  const [privacyConsent, setPrivacyConsent] = useState(false);
   const [readiness, setReadiness] = useState([false, false, false]);
   const guest = useContext(SessionProviderContext)?.status !== 'authenticated';
   const [phase, setPhase] = useState<
@@ -110,7 +111,7 @@ export const LevelTestPage = () => {
   });
 
   const start = () =>
-    flow.start(buildStartInput(form, { privacyConsent: true, aiConsent }));
+    flow.start(buildStartInput(form, { privacyConsent, aiConsent }));
 
   const pickPhoto = async (file: File) => {
     if (!flow.session) return;
@@ -419,7 +420,7 @@ export const LevelTestPage = () => {
         phase === 'readiness'
           ? '성적을 넣으면 현재 수준에 맞춘 문제를 고르고, 실제 풀이 사진까지 읽어 다음 58일을 보여 줘요.'
           : phase === 'photo'
-            ? '사진은 선택이에요. 올리면 목표와 실행 습관까지 함께 읽고, 없어도 지금 풀이로 바로 분석해요.'
+            ? '사진은 선택이에요. 올려 두면 선생님 확인 때 함께 볼 수 있고, 없어도 지금 풀이로 바로 분석해요.'
             : '최근 성적을 넣으면 그 범위와 목표 사이에서 지금 풀어야 할 문제를 바로 골라요.'
       }
       heading={phase === 'readiness' ? <LevelIntroHeading /> : undefined}
@@ -457,7 +458,9 @@ export const LevelTestPage = () => {
           onChange={setForm}
           saveFailed={startFailed}
           busy={flow.busy}
-          canNext={canLeaveLevelForm(form)}
+          canNext={canLeaveLevelForm(form) && (privacyConsent || Boolean(flow.session))}
+          privacyConsent={privacyConsent}
+          onPrivacyConsent={setPrivacyConsent}
           onBack={() => setPhase('readiness')}
           onNext={() =>
             flow.session ? setPhase('answers') : void start()

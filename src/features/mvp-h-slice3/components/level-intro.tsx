@@ -221,12 +221,6 @@ export const LevelIntro = ({
           떨어져도 지금 수준과 갈 방향을 받아 가요
         </p>
         <p
-          data-testid="level-privacy-note"
-          className="font-caption-normal text-gray-9"
-        >
-          시작하면 레벨 테스트 진행을 위한 개인정보 처리에 동의한 것으로 봐요.
-        </p>
-        <p
           data-testid="level-guest-note"
           className="font-caption-normal text-gray-9"
         >

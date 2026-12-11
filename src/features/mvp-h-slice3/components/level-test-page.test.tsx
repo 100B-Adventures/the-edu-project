@@ -100,6 +100,7 @@ const enterProfile = async () => {
   fireEvent.change(screen.getByLabelText('고민 더 쓰기'), {
     target: { value: '계산에서 자주 막혀요' },
   });
+  fireEvent.click(screen.getByLabelText(/개인정보 처리에 동의/));
   fireEvent.click(
     screen.getByRole('button', { name: '다음 · 맞춤 문제 받기' })
   );

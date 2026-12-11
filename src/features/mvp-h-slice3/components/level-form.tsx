@@ -98,6 +98,9 @@ type LevelFormProps = {
   busy?: boolean;
   /** 서버 저장을 못 했을 때 버튼 문구를 시안 그대로 바꾼다. */
   canNext: boolean;
+  /** 개인정보 처리 동의. 시안 3.1.9 level.html 의 정보 입력에는 없는 칸이지만 미성년 학생의 성적·고민·풀이 사진을 받아 서버에 실제 값을 보낸다. */
+  privacyConsent: boolean;
+  onPrivacyConsent: (value: boolean) => void;
   onBack: () => void;
   onNext: () => void;
 };
@@ -112,6 +115,8 @@ export const LevelForm = ({
   saveFailed = false,
   busy = false,
   canNext,
+  privacyConsent,
+  onPrivacyConsent,
   onBack,
   onNext,
 }: LevelFormProps) => {
@@ -271,6 +276,22 @@ export const LevelForm = ({
           저장하지 못했어요. 고른 것과 쓴 것은 그대로 있어요.
         </p>
       )}
+      <label
+        data-testid="level-privacy-consent"
+        className="font-caption-normal text-gray-10 min-h-touch-min relative flex items-center gap-3"
+      >
+        <input
+          type="checkbox"
+          className="peer min-h-touch-min absolute inset-0 size-full cursor-pointer opacity-0"
+          checked={privacyConsent}
+          onChange={(event) => onPrivacyConsent(event.target.checked)}
+        />
+        <span
+          aria-hidden
+          className="border-gray-5 rounded-checkbox peer-checked:border-orange-9 peer-checked:bg-orange-9 peer-focus-visible:outline-orange-9 size-5 shrink-0 border bg-white peer-focus-visible:outline-2"
+        />
+        레벨 테스트 진행을 위한 개인정보 처리에 동의해요.
+      </label>
       <div className="gap-content-gap flex">
         <Button
           type="button"

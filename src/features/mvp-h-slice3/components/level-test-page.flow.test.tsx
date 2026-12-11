@@ -50,6 +50,7 @@ const fillForm = () => {
   fireEvent.click(screen.getByRole('button', { name: '2등급' }));
   fireEvent.click(screen.getByRole('button', { name: '고2' }));
   fireEvent.click(screen.getByRole('button', { name: '실수가 많음' }));
+  fireEvent.click(screen.getByLabelText(/개인정보 처리에 동의/));
   fireEvent.click(screen.getByRole('button', { name: '다음 · 맞춤 문제 받기' }));
 };
 
@@ -148,6 +149,11 @@ describe('레벨 테스트 흐름 보충(시안 3.1.9 level.html)', () => {
       screen.getByRole('button', { name: '다음 · 맞춤 문제 받기' })
     ).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '수능' }));
+    // 목표를 골라도 개인정보 동의를 안 하면 다음은 잠겨 있다(시안에 없는 칸, 미성년 학생 정보).
+    expect(
+      screen.getByRole('button', { name: '다음 · 맞춤 문제 받기' })
+    ).toBeDisabled();
+  fireEvent.click(screen.getByLabelText(/개인정보 처리에 동의/));
     expect(
       screen.getByRole('button', { name: '다음 · 맞춤 문제 받기' })
     ).toBeEnabled();
