@@ -436,4 +436,30 @@ describe('F16 모바일 펜 도구 줄의 핀 표시 끄기', () => {
       window.matchMedia = original;
     }
   });
+
+  it('A135 전체 화면 단추를 누르면 필기 칸이 화면을 채우고(data-full), 다시 누르거나 Esc 로 돌아온다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    const paper = await screen.findByTestId('note-write-paper');
+    expect(paper).toHaveAttribute('data-full', 'false');
+    await user.click(screen.getByTestId('note-write-full'));
+    expect(paper).toHaveAttribute('data-full', 'true');
+    await user.keyboard('{Escape}');
+    expect(paper).toHaveAttribute('data-full', 'false');
+  });
+
+  it('A219 종이 노트 사진을 붙이면 레벨·그래프 보러 가기가 내 성과(/learning)로 가는 링크로 생기고, 사진이 없으면 없다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    expect(screen.queryByTestId('note-write-level-link')).toBeNull();
+    const input = await screen.findByTestId('note-upload-input');
+    await user.upload(
+      input,
+      new File(['x'], 'paper.png', { type: 'image/png' })
+    );
+    expect(await screen.findByTestId('note-write-level-link')).toHaveAttribute(
+      'href',
+      '/learning'
+    );
+  });
 });

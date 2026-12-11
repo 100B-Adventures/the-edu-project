@@ -465,6 +465,15 @@ export const NoteWritePage = ({
         <span>종이 노트 사진 올리기</span>
       </Button>
       {paperPhoto && (
+        <Link
+          href={PRIVATE.LEARNING.INDEX}
+          data-testid="note-write-level-link"
+          className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center underline"
+        >
+          레벨·그래프 보러 가기
+        </Link>
+      )}
+      {paperPhoto && (
         <span
           className="font-caption-normal text-gray-9 max-w-40 min-w-0 truncate"
           data-testid="note-paper-photo-name"
