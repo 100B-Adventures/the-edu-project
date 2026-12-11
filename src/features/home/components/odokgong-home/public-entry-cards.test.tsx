@@ -61,7 +61,7 @@ describe('PublicEntryCards', () => {
     expect(screen.queryByRole('link', { name: '레벨 테스트 받기' })).toBeNull();
     expect(
       screen.getByRole('link', { name: '전자책 보기' }).getAttribute('href')
-    ).toBe('/ebook');
+    ).toBe('/checkout?p=ebook');
     // 시안 .off 는 프로그램·레벨 테스트·전자책 셋뿐이다. 고민상담·로그인은 상단 메뉴에 있고 타일로 두지 않는다.
     expect(screen.queryByRole('link', { name: '고민상담 보기' })).toBeNull();
     expect(screen.queryByRole('link', { name: '로그인하기' })).toBeNull();
@@ -91,10 +91,49 @@ describe('PublicEntryCards', () => {
     ).toHaveLength(1);
     expect(
       screen.getByRole('link', { name: '메일로 받은 쿠폰이 있어요' })
-    ).toHaveAttribute('href', '/ebook');
+    ).toHaveAttribute('href', '/checkout?p=ebook');
+    // M22: 비회원은 선생님 프로필(가입하면 선생님께 신청할 수 있어요 막힘 안내)로 간다.
     expect(
       screen.getByRole('link', { name: '수업 신청서 쓰기' })
-    ).toHaveAttribute('href', '/dashboard/student/room');
+    ).toHaveAttribute('href', '/teachers/jo-sungjin');
+  });
+
+  it('A011 상품 탭 셋(전자책·58일·1:1)을 고르면 아래 설명과 버튼이 바뀐다', () => {
+    render(<PublicEntryCards guest />);
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((tab) => tab.querySelector('small')?.textContent)).toEqual([
+      '전자책',
+      '레벨 테스트부터',
+      '지금 수업받는 학생',
+    ]);
+    const panel = () => screen.getByTestId('home-start-panel');
+    expect(panel()).toHaveAttribute('data-panel', 'ebook');
+    expect(within(panel()).getByRole('link', { name: '전자책 구매하기' })).toHaveAttribute(
+      'href',
+      '/checkout?p=ebook'
+    );
+    fireEvent.click(tabs[1]!);
+    expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
+    expect(panel()).toHaveTextContent('58일 프로그램은 아무나 받지 않아요');
+    expect(
+      within(panel()).getByRole('link', { name: '58일 프로그램 보기' })
+    ).toHaveAttribute('href', '/program');
+    fireEvent.click(tabs[2]!);
+    expect(panel()).toHaveTextContent('조성진 선생님 1:1 스터디룸');
+    expect(
+      within(panel()).getByRole('link', { name: '선생님 프로필 보기' })
+    ).toHaveAttribute('href', '/teachers/jo-sungjin');
+    fireEvent.keyDown(tabs[2]!, { key: 'ArrowRight' });
+    expect(panel()).toHaveAttribute('data-panel', 'ebook');
+  });
+
+  it('A013 비회원은 공부 흐름 그림이 문서 이동 링크라 서버의 막힘 화면으로 간다', () => {
+    render(<OdokgongHome />);
+    const images = screen.getAllByTestId('home-flow-image');
+    expect(images.length).toBeGreaterThanOrEqual(5);
+    const anchor = images[0]!.closest('a');
+    expect(anchor).toHaveAttribute('href', '/dashboard/student/unit-notes');
+    expect(anchor?.getAttribute('data-nextjs-link')).toBeNull();
   });
 
   it('R13-HOME-2 58일·1:1 학생이면 버튼이 58일 이어서·스터디룸 가기로 바뀐다(시안 r-paid·r-one)', () => {

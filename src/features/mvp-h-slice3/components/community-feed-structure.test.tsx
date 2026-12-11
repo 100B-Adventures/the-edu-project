@@ -1,5 +1,5 @@
 import { renderWithProviders } from '@/tests/utils';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { PublicFeedPage } from './community-pages';
@@ -107,6 +107,27 @@ describe('MVP-H W-3 pub.feed 구조 (FDD 3.0.7 §19.7·§19.16, 시안 틀 위�
         .getAllByRole('tab')
         .map((t) => t.textContent)
     ).toEqual(['전체', '개념노트', '풀이노트']);
+
+    // A049: 과목 칩 줄과 단원 칩 줄(시안 3.1.9 pub.feed). 누르면 그 칩이 강조된다.
+    const subjectRow = screen.getByRole('group', { name: '과목' });
+    expect(
+      within(subjectRow)
+        .getAllByRole('button')
+        .map((b) => b.textContent)
+    ).toEqual(['전체', '공통수학1', '공통수학2', '대수', '미적분I', '확률과 통계']);
+    const unitRow = screen.getByRole('group', { name: '단원' });
+    expect(
+      within(unitRow)
+        .getAllByRole('button')
+        .map((b) => b.textContent)
+    ).toEqual(['전체 단원', '함수의 극한', '미분계수', '도함수', '도함수의 활용']);
+    fireEvent.click(within(subjectRow).getByRole('button', { name: '대수' }));
+    expect(
+      within(subjectRow).getByRole('button', { name: '대수' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(subjectRow).getByRole('button', { name: '전체' })
+    ).toHaveAttribute('aria-pressed', 'false');
 
     // 사진 격자: 카드 5장, 사진 + 제목 + 작성자 한 줄, 학년 없음(O-8)
     const cards = within(grid).getAllByTestId('feed-photo-card');

@@ -224,10 +224,12 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     expect(mocks.feed.mock.calls.every((call) => call[1] === 'ALL')).toBe(true);
 
     fireEvent.click(screen.getByRole('tab', { name: '영상' }));
+    // A047: 영상 탭은 안내문이 아니라 선생님 영상 카드 목록이다(시안 3.1.9 pub.feed 영상 탭).
+    expect(await screen.findByTestId('feed-video-list')).toBeVisible();
+    expect(screen.getByText('개념노트는 왜 직접 써야 할까')).toBeVisible();
     expect(
-      await screen.findByText('영상 원천을 연결하는 중이에요')
-    ).toBeVisible();
-    expect(screen.queryByText('가상 영상')).not.toBeInTheDocument();
+      screen.queryByText('영상 원천을 연결하는 중이에요')
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: '글' }));
     expect(await screen.findByText('오답을 다시 푸는 순서')).toBeVisible();
@@ -437,6 +439,36 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     renderWithProviders(<PublicNotePage id={92} />);
     expect(await screen.findByText('본문 미리보기만 있어요.')).toBeVisible();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  test('T-A057 비회원이 응원·신고를 누르면 서버를 부르지 않고 숫자도 안 올리며 로그인 시트가 뜬다', async () => {
+    mocks.sessionStatus = 'unauthenticated';
+    mocks.feedItem.mockResolvedValue({
+      id: 8,
+      kind: 'NOTE',
+      noteKind: 'CONCEPT',
+      source: null,
+      title: '순간변화율',
+      preview: '본문',
+      cheers: 1,
+      best: false,
+      redactedImageUrl: null,
+    });
+    renderWithProviders(<PublicNotePage id={8} />);
+    const cheer = await screen.findByRole('button', { name: '응원 보내기' });
+    expect(cheer).toHaveTextContent('1');
+    fireEvent.click(cheer);
+    expect(
+      await screen.findByText('로그인하면 응원할 수 있어요')
+    ).toBeVisible();
+    expect(mocks.cheer).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', { name: '응원 보내기', hidden: true })
+    ).toHaveTextContent('1');
+    expect(screen.getByRole('link', { name: '카카오로 3초 로그인' })).toHaveAttribute(
+      'href',
+      '/login?redirect=%2Fcommunity%2Fnotes%2F8'
+    );
   });
 
   test('T-S2-UI-02 공개 노트 오류는 독립 상태와 커뮤니티 복귀를 보인다', async () => {

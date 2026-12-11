@@ -227,7 +227,7 @@ const CommunityHighlights = () => {
               </p>
             ))}
             <Link
-              href="/community"
+              href="/declarations/new"
               className="font-label-heading text-orange-11 min-h-touch-min flex items-center"
             >
               게시판
@@ -238,6 +238,35 @@ const CommunityHighlights = () => {
     </>
   );
 };
+
+/**
+ * 공부 흐름 그림(노트·풀이·백지·N회독·성과)의 링크. 학생 화면이라 비회원이 누르면 막힘 화면
+ * ("로그인하면 이어서 볼 수 있어요", A013·AC-90f)을 서버가 먼저 내므로 비회원은 문서 이동으로 간다.
+ */
+const FlowLink = ({
+  href,
+  guest,
+  children,
+}: {
+  href: string;
+  guest: boolean;
+  children: React.ReactNode;
+}) =>
+  guest ? (
+    <a
+      href={href}
+      className="rounded-card block overflow-hidden"
+    >
+      {children}
+    </a>
+  ) : (
+    <Link
+      href={href}
+      className="rounded-card block overflow-hidden"
+    >
+      {children}
+    </Link>
+  );
 
 /**
  * 오독공 홈(FDD §5.2). 위에서 아래(시안 home.html 순서): 불안 문안·노트 부채꼴 →
@@ -322,7 +351,7 @@ export const OdokgongHome = () => {
       {member?.role === 'ROLE_STUDENT' ? (
         <StudentEntryCards />
       ) : (
-        <PublicEntryCards />
+        <PublicEntryCards guest={!member} />
       )}
 
       <section
@@ -387,9 +416,9 @@ export const OdokgongHome = () => {
                   {step.highlight}
                 </span>
               </div>
-              <Link
+              <FlowLink
                 href={step.href}
-                className="rounded-card block overflow-hidden"
+                guest={!member}
               >
                 <OdokImage
                   src={step.img}
@@ -397,7 +426,7 @@ export const OdokgongHome = () => {
                   data-testid="home-flow-image"
                   className="rounded-card border-line-line1 w-full border object-cover"
                 />
-              </Link>
+              </FlowLink>
             </li>
           ))}
         </ol>

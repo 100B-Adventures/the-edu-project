@@ -137,7 +137,7 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     ]);
   });
 
-  test('HM-DCL-1 자기선언이 있으면 게시판 링크가 커뮤니티로 간다', async () => {
+  test('HM-DCL-1 자기선언이 있으면 게시판 링크가 자기선언 화면으로 간다(M19)', async () => {
     mocks.caps.declarations = true;
     mocks.feed.mockResolvedValue([
       { id: 1, preview: '이번 달은 개념노트 한 쪽씩', best: false },
@@ -145,7 +145,7 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     render(<OdokgongHome />);
     expect(await screen.findByRole('link', { name: '게시판' })).toHaveAttribute(
       'href',
-      '/community'
+      '/declarations/new'
     );
     mocks.caps.declarations = false;
   });

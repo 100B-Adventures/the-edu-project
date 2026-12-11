@@ -61,6 +61,7 @@ const MVP_H_SHELL_GUEST_PATHS = [
   /^\/checkout$/,
   /^\/community$/,
   /^\/community\/notes\/\d+$/,
+  /^\/declarations\/new$/,
   /^\/level$/,
   /^\/library(?:\/|$)/,
 ] as const;
@@ -89,6 +90,30 @@ function isInfraRequest(req: NextRequest) {
   );
 }
 
+// 비회원이 학생 화면 주소를 문서로 열면 로그인 화면으로 보내지 않고 막힘 화면("로그인하면 이어서 볼 수 있어요")을
+// 같은 주소에서 보여 준다(PRD AC-90f, 시안 _shell.js:95). 로그인 뒤에는 그 주소로 돌아온다.
+const STUDENT_GATE_PATHS = [
+  /^\/dashboard\/student(?:\/|$)/,
+  /^\/mypage$/,
+  /^\/notifications$/,
+] as const;
+
+export function isStudentGatePath(pathname: string) {
+  return STUDENT_GATE_PATHS.some((pattern) => pattern.test(pathname));
+}
+
+function studentGateResponse(req: NextRequest) {
+  if (!isMvpHShellEnabled() || req.method !== 'GET') return null;
+  if (!(req.headers.get('accept') ?? '').includes('text/html')) return null;
+  if (!isStudentGatePath(req.nextUrl.pathname)) return null;
+  const url = req.nextUrl.clone();
+  url.pathname = '/login-required';
+  url.search = /^\/dashboard\/student\/room(?:\/|$)/.test(req.nextUrl.pathname)
+    ? '?hint=lesson'
+    : '';
+  return NextResponse.rewrite(url);
+}
+
 // 인증 없으면 로그인으로
 function handleAuthGuard(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -96,6 +121,8 @@ function handleAuthGuard(req: NextRequest) {
   // const refreshToken = req.cookies.get('refresh')?.value;
 
   if (!accessToken) {
+    const gate = studentGateResponse(req);
+    if (gate) return gate;
     const url = req.nextUrl.clone();
     url.pathname = '/login';
     url.searchParams.set('from', pathname);

@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
-import { PRIVATE } from '@/shared/constants';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { ChevronRight, Ticket } from 'lucide-react';
+
+import { HomeStartTabs } from './home-start-tabs';
 
 const STEP_CARD =
   'border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white';
@@ -31,10 +33,13 @@ const Arrow = () => (
 export const PublicEntryCards = ({
   track,
   roomId,
+  guest = false,
 }: {
   /** 로그인 학생의 유형. 시안 body.r-paid(58일 이어서)·r-one(스터디룸 가기)이 버튼을 바꾼다. */
   track?: 'FREE' | 'PAID' | 'ONE';
   roomId?: number | null;
+  /** 비회원이면 1:1 버튼이 선생님 프로필(로그인 안내)로 간다(M22). */
+  guest?: boolean;
 } = {}) => {
   const levelOn = Boolean(SHELL_CAPABILITIES.levelTest);
   // 시안 .ln.p0 "레벨 테스트부터"(비로그인·무료), .p1 "58일 이어서"(58일 학생). 레벨 테스트가 꺼져 있으면 프로그램 안내로 둔다.
@@ -44,6 +49,13 @@ export const PublicEntryCards = ({
       : levelOn
         ? ['레벨 테스트부터', '/level']
         : ['58일 프로그램 보기', '/program'];
+  const oneHref =
+    track === 'ONE' && roomId
+      ? PRIVATE.ROOM.LESSON(roomId)
+      : guest
+        ? PUBLIC.TEACHERS.DETAIL
+        : PRIVATE.DASHBOARD.STUDENT_ROOM;
+  const oneLabel = track === 'ONE' ? '스터디룸 가기' : '수업 신청서 쓰기';
   const steps = [
     <article
       key="ebook"
@@ -65,7 +77,7 @@ export const PublicEntryCards = ({
           이론편 + 실전편 · 조성진 선생님
         </p>
         <Link
-          href="/ebook"
+          href="/checkout?p=ebook"
           className="font-caption-heading text-orange-11 min-h-touch-min inline-flex items-center gap-1 underline underline-offset-4"
         >
           <Ticket
@@ -75,7 +87,7 @@ export const PublicEntryCards = ({
           메일로 받은 쿠폰이 있어요
         </Link>
         <Link
-          href="/ebook"
+          href="/checkout?p=ebook"
           aria-label="전자책 보기"
           className="font-body2-heading min-h-touch-min rounded-pill bg-orange-9 inline-flex items-center self-start px-5 text-white"
         >
@@ -173,16 +185,17 @@ export const PublicEntryCards = ({
           </small>
         </div>
         <Link
-          href={
-            track === 'ONE' && roomId
-              ? PRIVATE.ROOM.LESSON(roomId)
-              : PRIVATE.DASHBOARD.STUDENT_ROOM
-          }
+          href={oneHref}
           className="font-body2-heading min-h-touch-min rounded-pill bg-gray-12 inline-flex w-full items-center justify-center px-5 text-white"
         >
-          {track === 'ONE' ? '스터디룸 가기' : '수업 신청서 쓰기'}
+          {oneLabel}
         </Link>
       </div>
+      <HomeStartTabs
+        levelOn={levelOn}
+        lessonHref={oneHref}
+        lessonLabel={track === 'ONE' ? '스터디룸 가기' : '선생님 프로필 보기'}
+      />
     </section>
   );
 };

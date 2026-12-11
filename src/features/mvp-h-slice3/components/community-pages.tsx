@@ -37,8 +37,11 @@ import {
   type FeedFilter,
   FeedFilterChips,
 } from './community/feed-filter-chips';
+import { LoginPromptDialog } from './community/login-prompt-dialog';
 import { NotePhotoCard } from './community/note-photo-card';
 import { OtherNotes } from './community/other-notes';
+import { SubjectUnitChips } from './community/subject-unit-chips';
+import { VideoList } from './community/video-list';
 import { Slice3Page, Slice3Status } from './slice3-layout';
 
 const noteEmptyTitle = (filter: FeedFilter) =>
@@ -80,18 +83,7 @@ export const PublicFeedPage = () => {
     </Button>
   );
   const statusBox =
-    mode === 'VIDEO' ? (
-      <EmptyState
-        icon={
-          <FileText
-            aria-hidden
-            className="size-8"
-          />
-        }
-        title="영상 원천을 연결하는 중이에요"
-        description="영상 원천과 학생 직접 게시 범위가 결정되면 실제 목록을 연결합니다."
-      />
-    ) : resource.loading || !data ? (
+    mode === 'VIDEO' ? null : resource.loading || !data ? (
       resource.error ? (
         <EmptyState
           icon={
@@ -178,6 +170,7 @@ export const PublicFeedPage = () => {
           onChange={setFilter}
         />
       )}
+      {mode === 'NOTE' && <SubjectUnitChips />}
       {mode === 'NOTE' ? (
         <div
           className="gap-block-gap feed-m:grid-cols-3 feed-l:grid-cols-4 grid grid-cols-2"
@@ -194,6 +187,8 @@ export const PublicFeedPage = () => {
             ))
           )}
         </div>
+      ) : mode === 'VIDEO' ? (
+        <VideoList />
       ) : (
         (statusBox ?? (
           <div className="gap-grid-gap tablet:grid-cols-2 grid">
@@ -215,6 +210,8 @@ export { DeclarationPage } from './community-declaration-page';
 export { PublishNotePage } from './community-publish-note-page';
 
 export const PublicNotePage = ({ id }: { id: number }) => {
+  const { status } = useSession();
+  const [loginAction, setLoginAction] = useState<'응원' | '신고' | null>(null);
   const load = useCallback(() => slice3Repository.feedItem(id), [id]);
   const resource = useSlice3Resource(load);
   const [cheered, setCheered] = useState(false);
@@ -229,6 +226,11 @@ export const PublicNotePage = ({ id }: { id: number }) => {
     }
   };
   const cheer = async () => {
+    // 비회원은 서버를 부르지 않고 숫자도 올리지 않는다. 로그인 시트만 띄운다(AC-71j).
+    if (status !== 'authenticated') {
+      setLoginAction('응원');
+      return;
+    }
     try {
       await slice3Repository.cheer(id);
       setCheered(true);
@@ -237,6 +239,10 @@ export const PublicNotePage = ({ id }: { id: number }) => {
     }
   };
   const report = async () => {
+    if (status !== 'authenticated') {
+      setLoginAction('신고');
+      return;
+    }
     try {
       await slice3Repository.reportContent('NOTE', id, 'INAPPROPRIATE');
       setReported(true);
@@ -379,6 +385,12 @@ export const PublicNotePage = ({ id }: { id: number }) => {
           <OtherNotes currentId={id} />
         </section>
       )}
+      <LoginPromptDialog
+        open={loginAction !== null}
+        action={loginAction ?? '응원'}
+        onClose={() => setLoginAction(null)}
+        redirectTo={`/community/notes/${id}`}
+      />
     </Slice3Page>
   );
 };
