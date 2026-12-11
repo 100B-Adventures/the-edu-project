@@ -685,3 +685,8 @@ html[data-solve-full='true'] [data-shell-body] {
   /* 보조 글자색: 시안 --mute rgb(107,114,128) = gray-9 (QA C-3, 앱 gray-8 #7c7c7c 가 20곳에서 달랐다). */
   --color-gray-8: var(--gray-9);
 }
+
+/* 시안 today.html·p58-day.html:7 은 body 바탕이 흰색이다(그 밖 화면은 _shell.css 의 --bg 베이지). 이 두 화면 루트의 data-odok-white 가 학생 셸 바탕을 흰색으로 바꾼다. */
+[data-odok-shell]:has([data-odok-white]) {
+  background-color: var(--color-gray-white);
+}

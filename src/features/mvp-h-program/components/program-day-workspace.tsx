@@ -206,8 +206,22 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
     .join(' · ');
   // 시안 p58-day Shell.mount sub: 상단 바 '58일 진행' 아래 '22일차 · 11/20 금'.
   useShellSub([`${dayNo}일차`, dateLabel].filter(Boolean).join(' · '));
-  const topic =
-    day && !/^\d+일차$/.test(day.title.trim()) ? `${day.title} · ` : '';
+  // 시안 p58-day 큰 제목 '부정적분의 뜻 · 개념노트 1쪽': 진행표 제목이 '12일차' 뿐이면 그 일차 학습 대상(차시) 이름을 쓴다.
+  const [unitTitle, setUnitTitle] = useState('');
+  useEffect(() => {
+    let alive = true;
+    void programDayLearningRepository
+      .getLearningTarget(dayNo)
+      .then((target) => {
+        if (alive) setUnitTitle(target?.lessonTitle ?? '');
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [dayNo]);
+  const named = day && !/^\d+일차$/.test(day.title.trim()) ? day.title : '';
+  const topic = named || unitTitle ? `${named || unitTitle} · ` : '';
   const title = `${topic}개념노트 1쪽`;
   const statusLine = resource.loading
     ? '오늘 할 일을 불러오는 중이에요.'
@@ -226,11 +240,12 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
   return (
     <main
       data-testid="mvp-h-slice3-page"
+      data-odok-white
       className="shell:px-7 shell:pt-5 shell:pb-7 px-3 pt-3 pb-4"
     >
       <div
         ref={gridRef}
-        className="shell:grid shell:h-[calc(100vh-4rem)] shell:min-h-155 shell:grid-cols-[minmax(0,var(--p58-vw))_calc(var(--spacing)*2.5)_minmax(0,1fr)] shell:gap-0 flex flex-col gap-3"
+        className="shell:grid shell:h-[calc(100vh-var(--spacing-odok-topbar-height)-3rem)] shell:min-h-155 shell:grid-cols-[minmax(0,var(--p58-vw))_calc(var(--spacing)*2.5)_minmax(0,1fr)] shell:gap-0 flex flex-col gap-3"
       >
         <ProgramMaterialPane
           kicker={kicker}

@@ -178,7 +178,7 @@ export const ProgramMaterialPane = ({
     >
       <div>
         <p className="font-body2-heading text-orange-7">{kicker}</p>
-        <h1 className="font-headline1-heading text-gray-12 text-heading-wrap">
+        <h1 className="font-headline1-heading shell:text-[1.875rem] text-gray-12 text-heading-wrap">
           {title}
         </h1>
       </div>

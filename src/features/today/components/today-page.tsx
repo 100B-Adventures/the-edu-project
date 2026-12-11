@@ -185,6 +185,7 @@ export const TodayPage = () => {
     <div
       className={TODAY_LAYOUT}
       data-testid="today-page"
+      data-odok-white
     >
       <header className="gap-content-gap col-span-full flex flex-wrap items-end justify-between">
         <div className="gap-content-gap flex flex-wrap items-center">

@@ -13,6 +13,7 @@ import { EmptyState } from '@/shared/components/ui/empty-state';
 import { SectionTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants/route';
 import axios from 'axios';
+import { ChevronRight } from 'lucide-react';
 
 import { hrefOfTodayLink } from '../model/today-link';
 
@@ -204,9 +205,13 @@ export const ReceivedList = ({
         <small className="font-label-normal text-gray-9">{items.length}</small>
         <Link
           href={PRIVATE.DASHBOARD.UNIT_NOTES}
-          className="font-label-heading text-orange-11 min-h-touch-min ml-auto inline-flex items-center"
+          className="font-label-heading text-text-main min-h-touch-min ml-auto inline-flex items-center gap-1"
         >
           전체 보기
+          <ChevronRight
+            size={16}
+            aria-hidden="true"
+          />
         </Link>
       </div>
       <ul className="gap-odok-recv-gap shell:auto-cols-[minmax(var(--spacing-odok-recv-card),1fr)] grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col overflow-x-auto pb-1.5">

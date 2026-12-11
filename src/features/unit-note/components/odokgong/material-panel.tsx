@@ -134,7 +134,7 @@ const MaterialBody = ({
             key={`ref-${reference.id}`}
             className="font-body2-normal text-gray-10"
           >
-            <span className="p-1.5 grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2.5">
+            <span className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2.5 p-1.5">
               <MaterialThumb badge={reference.anchor} />
               <MaterialText
                 title={`${reference.title} · ${reference.anchor}`}
@@ -208,6 +208,18 @@ const MaterialBody = ({
                   <p className="font-body2-heading text-text-main">
                     노트를 크게 펼쳤어요. 자료 창은 옮기거나 접을 수 있어요.
                   </p>
+                  {/* A126 시안 note-view .wt: 자료 줄을 누르면 그 자리에서 수업 내용이 펼쳐져 읽힌다(수업 판서는 영상이 아니라 글이라 본문을 그대로 보인다). */}
+                  <article
+                    data-testid="note-material-inplace"
+                    className="flex flex-col gap-1"
+                  >
+                    <b className="font-body2-heading text-text-main">
+                      {layer.title}
+                    </b>
+                    <p className="font-body2-normal text-gray-10 whitespace-pre-line">
+                      {layer.summary}
+                    </p>
+                  </article>
                   {layer.studyRoomId && (
                     <Link
                       href={PRIVATE.NOTE.DETAIL(

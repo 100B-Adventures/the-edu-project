@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
@@ -9,7 +10,10 @@ import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { useNotePins } from '@/features/unit-note/hooks/use-note-collaboration';
-import { useAppendUnitNotePages } from '@/features/unit-note/hooks/use-unit-note-query';
+import {
+  useAppendUnitNotePages,
+  useUnitNoteDetailQuery,
+} from '@/features/unit-note/hooks/use-unit-note-query';
 import { markAiWait } from '@/features/unit-note/lib/ai-wait';
 import {
   clearNoteDraft,
@@ -30,7 +34,14 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eraser, Pencil, Undo2, Upload } from 'lucide-react';
+import {
+  Eraser,
+  Maximize2,
+  Minimize2,
+  Pencil,
+  Undo2,
+  Upload,
+} from 'lucide-react';
 
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
 import { FixPinsPanel } from './fix-pins-panel';
@@ -90,6 +101,12 @@ export const NoteWritePage = ({
     if (pageId !== undefined) attachLessonRef(pageId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId, lessonRefId]);
+  // A141 시안 solve.html:587·701: from=lesson 이면 그 수업에서 배운 것(판서)이 노트 위에 노란 점선 칸으로 붙는다.
+  const lessonLayer = useUnitNoteDetailQuery(
+    lessonRefId === undefined ? 0 : nodeId
+  ).data?.detail?.teachingLayers.find(
+    (layer) => layer.teachingNoteId === lessonRefId
+  );
   const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
   // 새 노트 저장에서 쪽은 만들어졌는데 뒤 확인이 실패하면 그 쪽 번호를 기억해, 다시 저장할 때 같은 노트가 또 생기지 않게 한다.
   const createdPageRef = useRef<number | null>(null);
@@ -120,6 +137,16 @@ export const NoteWritePage = ({
     (pin) => pin.status !== 'HIDDEN'
   );
   const [showPins, setShowPins] = useState(true);
+  // A135 시안 solve.html:793·824: 전체 화면 단추. 필기 칸이 화면을 채우고 펜이 써진다. Esc·'전체 화면 끄기'로 돌아온다.
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFull(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [full]);
   const [compact, setCompact] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -332,6 +359,136 @@ export const NoteWritePage = ({
     </Button>
   );
 
+  // 시안 note.write 아래 줄: 펜·지우개·되돌리기 + 종이 노트 사진 올리기 + 큰 '노트 저장'. 전체 화면에서는 같은 줄이 아래에 떠 있다(A135).
+  const writeTools = (
+    <div
+      role="toolbar"
+      aria-label="쓰기 도구"
+      data-testid="note-write-tools"
+      className="gap-inline-gap flex min-w-0 flex-1 flex-wrap items-center"
+    >
+      <div className="relative">
+        <Button
+          variant="unstyled"
+          type="button"
+          aria-label="펜"
+          title="펜 · 한 번 더 누르면 색·굵기"
+          aria-pressed={padControls.tool === 'pen'}
+          data-testid="note-write-tool-pen"
+          onClick={() => {
+            // 시안 solve.html:716 — 이미 펜이면 한 번 더 눌러 색·굵기 칸을 연다.
+            if (padControls.tool === 'pen') setPenOpen((open) => !open);
+            else {
+              padControls.setTool('pen');
+              setPenOpen(false);
+            }
+          }}
+          className={cn(
+            'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border-b-2',
+            padControls.tool === 'pen'
+              ? 'text-orange-11 border-orange-11'
+              : 'text-gray-9 border-transparent'
+          )}
+        >
+          <Pencil size={20} />
+        </Button>
+        {penOpen && (
+          <PenOptionsPopover
+            testId="note-write-pen-popover"
+            color={padControls.color}
+            size={padControls.size}
+            onColor={padControls.setColor}
+            onSize={padControls.setSize}
+            canRedo={padControls.canRedo}
+            onRedo={padControls.redo}
+            hasStrokes={padControls.hasStrokes}
+            onClear={padControls.clear}
+          />
+        )}
+      </div>
+      <Button
+        variant="unstyled"
+        type="button"
+        aria-label="지우개"
+        aria-pressed={padControls.tool === 'eraser'}
+        onClick={() => {
+          padControls.setTool('eraser');
+          setPenOpen(false);
+        }}
+        className={cn(
+          'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border-b-2',
+          padControls.tool === 'eraser'
+            ? 'text-orange-11 border-orange-11'
+            : 'text-gray-9 border-transparent'
+        )}
+      >
+        <Eraser size={20} />
+      </Button>
+      <Button
+        variant="unstyled"
+        type="button"
+        aria-label="되돌리기"
+        disabled={!padControls.canUndo}
+        onClick={padControls.undo}
+        className="text-gray-9 rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center disabled:opacity-30"
+      >
+        <Undo2 size={20} />
+      </Button>
+      {/* 종이 노트 사진 올리기(시안 solve.html:343·828): 찍은 종이 노트를 이 단원의 새 쪽으로 올린다. */}
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/heic,image/heif"
+        className="hidden"
+        tabIndex={-1}
+        aria-label="종이 노트 사진 올리기"
+        data-testid="note-upload-input"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (!file) return;
+          setPaperPhoto(file);
+          showBottomToast('종이 노트 사진을 붙였어요.');
+        }}
+      />
+      <Button
+        type="button"
+        variant="outlined"
+        className="gap-2"
+        onClick={() => photoInputRef.current?.click()}
+        data-testid="note-upload-button"
+      >
+        <Upload
+          size={18}
+          aria-hidden="true"
+        />
+        <span>종이 노트 사진 올리기</span>
+      </Button>
+      {paperPhoto && (
+        <span
+          className="font-caption-normal text-gray-9 max-w-40 min-w-0 truncate"
+          data-testid="note-paper-photo-name"
+        >
+          {paperPhoto.name}
+        </span>
+      )}
+      {pageId !== undefined && hasPins && (
+        <Button
+          variant="outlined"
+          type="button"
+          size="xsmall"
+          aria-pressed={!showPins}
+          onClick={() => setShowPins((value) => !value)}
+          data-testid="note-write-pin-toggle"
+          className="min-h-touch-min"
+        >
+          {showPins ? '핀 표시 끄기' : '핀 표시 켜기'}
+        </Button>
+      )}
+      {saveButton}
+    </div>
+  );
+
   return (
     <main className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col">
       <p
@@ -455,138 +612,60 @@ export const NoteWritePage = ({
               ),
           },
         ]}
-        bottomBar={
-          // 시안 note.write 아래 줄: 펜·지우개·되돌리기 + 종이 노트 사진 올리기 + 큰 '노트 저장'.
-          <div
-            role="toolbar"
-            aria-label="쓰기 도구"
-            data-testid="note-write-tools"
-            className="gap-inline-gap flex min-w-0 flex-1 flex-wrap items-center"
+        bottomBar={full ? null : writeTools}
+      >
+        <section
+          data-testid="note-write-paper"
+          data-full={full ? 'true' : 'false'}
+          className={cn(
+            'border-line-line1 rounded-card p-card-pad max-shell:border-0 max-shell:p-0 gap-content-gap flex min-h-96 flex-col border bg-white',
+            full &&
+              'fixed inset-0 z-50 overflow-auto rounded-none border-0 p-4 pb-24'
+          )}
+        >
+          <h2 className="sr-only">필기 칸</h2>
+          {lessonRefId !== undefined && lessonLayer && (
+            <aside
+              data-testid="note-write-lesson-board"
+              className="rounded-card bg-orange-1 border-orange-7 p-card-pad flex flex-col gap-1 border border-dashed"
+            >
+              <small className="font-caption-heading text-orange-11">
+                {lessonLayer.taughtAt
+                  ? `${lessonLayer.taughtAt.slice(5, 10).replace('-', '/')} `
+                  : ''}
+                수업에서 배운 것 · 내 개념노트에 반영됨
+              </small>
+              <b className="font-body1-heading text-text-main">
+                {lessonLayer.title}
+              </b>
+              <p className="font-body2-normal text-text-sub whitespace-pre-line">
+                {lessonLayer.summary}
+              </p>
+            </aside>
+          )}
+          <Button
+            type="button"
+            variant="outlined"
+            size="icon"
+            className="max-shell:hidden ml-auto shrink-0 rounded-full"
+            aria-label={full ? '전체 화면 끄기' : '전체 화면'}
+            title={full ? '전체 화면 끄기' : '전체 화면'}
+            aria-pressed={full}
+            data-testid="note-write-full"
+            onClick={() => setFull((value) => !value)}
           >
-            <div className="relative">
-              <Button
-                variant="unstyled"
-                type="button"
-                aria-label="펜"
-                title="펜 · 한 번 더 누르면 색·굵기"
-                aria-pressed={padControls.tool === 'pen'}
-                data-testid="note-write-tool-pen"
-                onClick={() => {
-                  // 시안 solve.html:716 — 이미 펜이면 한 번 더 눌러 색·굵기 칸을 연다.
-                  if (padControls.tool === 'pen') setPenOpen((open) => !open);
-                  else {
-                    padControls.setTool('pen');
-                    setPenOpen(false);
-                  }
-                }}
-                className={cn(
-                  'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border-b-2',
-                  padControls.tool === 'pen'
-                    ? 'text-orange-11 border-orange-11'
-                    : 'text-gray-9 border-transparent'
-                )}
-              >
-                <Pencil size={20} />
-              </Button>
-              {penOpen && (
-                <PenOptionsPopover
-                  testId="note-write-pen-popover"
-                  color={padControls.color}
-                  size={padControls.size}
-                  onColor={padControls.setColor}
-                  onSize={padControls.setSize}
-                  canRedo={padControls.canRedo}
-                  onRedo={padControls.redo}
-                  hasStrokes={padControls.hasStrokes}
-                  onClear={padControls.clear}
-                />
-              )}
-            </div>
-            <Button
-              variant="unstyled"
-              type="button"
-              aria-label="지우개"
-              aria-pressed={padControls.tool === 'eraser'}
-              onClick={() => {
-                padControls.setTool('eraser');
-                setPenOpen(false);
-              }}
-              className={cn(
-                'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border-b-2',
-                padControls.tool === 'eraser'
-                  ? 'text-orange-11 border-orange-11'
-                  : 'text-gray-9 border-transparent'
-              )}
-            >
-              <Eraser size={20} />
-            </Button>
-            <Button
-              variant="unstyled"
-              type="button"
-              aria-label="되돌리기"
-              disabled={!padControls.canUndo}
-              onClick={padControls.undo}
-              className="text-gray-9 rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center disabled:opacity-30"
-            >
-              <Undo2 size={20} />
-            </Button>
-            {/* 종이 노트 사진 올리기(시안 solve.html:343·828): 찍은 종이 노트를 이 단원의 새 쪽으로 올린다. */}
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/heic,image/heif"
-              className="hidden"
-              tabIndex={-1}
-              aria-label="종이 노트 사진 올리기"
-              data-testid="note-upload-input"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (!file) return;
-                setPaperPhoto(file);
-                showBottomToast('종이 노트 사진을 붙였어요.');
-              }}
-            />
-            <Button
-              type="button"
-              variant="outlined"
-              className="gap-2"
-              onClick={() => photoInputRef.current?.click()}
-              data-testid="note-upload-button"
-            >
-              <Upload
+            {full ? (
+              <Minimize2
                 size={18}
                 aria-hidden="true"
               />
-              <span>종이 노트 사진 올리기</span>
-            </Button>
-            {paperPhoto && (
-              <span
-                className="font-caption-normal text-gray-9 max-w-40 min-w-0 truncate"
-                data-testid="note-paper-photo-name"
-              >
-                {paperPhoto.name}
-              </span>
+            ) : (
+              <Maximize2
+                size={18}
+                aria-hidden="true"
+              />
             )}
-            {pageId !== undefined && hasPins && (
-              <Button
-                variant="outlined"
-                type="button"
-                size="xsmall"
-                aria-pressed={!showPins}
-                onClick={() => setShowPins((value) => !value)}
-                data-testid="note-write-pin-toggle"
-                className="min-h-touch-min"
-              >
-                {showPins ? '핀 표시 끄기' : '핀 표시 켜기'}
-              </Button>
-            )}
-            {saveButton}
-          </div>
-        }
-      >
-        <section className="border-line-line1 rounded-card p-card-pad max-shell:border-0 max-shell:p-0 gap-content-gap flex min-h-96 flex-col border bg-white">
-          <h2 className="sr-only">필기 칸</h2>
+          </Button>
           {padReady ? (
             <SolutionDrawingPad
               key={resumedStrokes ? 'resumed' : 'saved'}
@@ -612,6 +691,11 @@ export const NoteWritePage = ({
               className="border-line-line2 rounded-input font-body1-normal p-card-pad min-h-24 w-full resize-none border"
               placeholder="필기에 덧붙일 설명이 있으면 적어보세요"
             />
+          )}
+          {full && (
+            <div className="border-line-line1 fixed right-0 bottom-0 left-0 z-50 border-t bg-white p-3">
+              {writeTools}
+            </div>
           )}
           <p
             className="font-body2-normal text-gray-9"

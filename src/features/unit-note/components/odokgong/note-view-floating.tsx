@@ -327,12 +327,13 @@ const FloatWindow = ({
         left: Math.max(0, Math.min(window.innerWidth - 120, next.clientX - dx)),
         top: Math.max(0, Math.min(window.innerHeight - 48, next.clientY - dy)),
       });
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener(
-      'pointerup',
-      () => handle.removeEventListener('pointermove', move),
-      { once: true }
-    );
+    // 포인터 캡처가 안 되는 환경(합성 마우스 등)에서도 따라오도록 창 전체에서 듣는다.
+    const end = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
   };
   if (!open) return null;
   return (
