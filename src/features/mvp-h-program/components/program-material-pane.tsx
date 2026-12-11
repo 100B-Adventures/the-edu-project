@@ -147,6 +147,7 @@ export const ProgramMaterialPane = ({
   const fileRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState('');
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [pinned, setPinned] = useState('');
   const tabPins = pins.filter((pin) => pin.tab === tab);
   const full = pins.length >= MAX_PINS;
 
@@ -158,6 +159,9 @@ export const ProgramMaterialPane = ({
   const addPin = () => {
     if (!draft.trim() || full) return;
     onAddPin(tab, draft.trim());
+    setPinned(
+      `▶ ${MATERIAL_ANCHOR_LABEL[tab]} ${draft.trim()} 을 노트에 붙였어요. 노트 칸에서 이어 써요.`
+    );
     setDraft('');
   };
 
@@ -387,6 +391,15 @@ export const ProgramMaterialPane = ({
             노트에 붙이기
           </Button>
         </div>
+        {pinned && (
+          <p
+            role="status"
+            data-testid="p58-pin-notice"
+            className="font-caption-normal text-orange-10"
+          >
+            {pinned}
+          </p>
+        )}
         {full && (
           <p className="font-caption-normal text-gray-7">
             붙일 수 있는 자리는 {MAX_PINS}개까지예요.
