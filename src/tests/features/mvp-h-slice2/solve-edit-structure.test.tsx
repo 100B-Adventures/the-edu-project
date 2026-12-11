@@ -283,6 +283,31 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     expect(screen.queryByTestId('edit-shell-logo')).toBeNull();
   });
 
+  test('A081·A082 반반에서 위아래로 나누면 한 줄로 쌓이고, 가운데 줄을 옮기면 보기 비율 대신 옮긴 비율이 열 너비가 된다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    await user.click(screen.getByRole('tab', { name: '반반' }));
+    const body = screen.getByTestId('solve-edit-body');
+    expect(body.className).toContain(
+      'group-data-[view=split]/shell:grid-cols-2'
+    );
+    screen.getByTestId('solve-splitter').focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(body.className).toContain('grid-cols-[4fr_6fr]');
+    expect(body.className).not.toContain(
+      'group-data-[view=split]/shell:grid-cols-2'
+    );
+    await user.click(
+      screen.getByRole('button', { name: '위아래로 나눠 보기' })
+    );
+    expect(body).toHaveAttribute('data-lay', 'col');
+  });
+
   test('잔액을 못 읽으면 배지는 "– 포인트" 빈 상태다', () => {
     wallet.mockReturnValue({ data: undefined });
     renderWithProviders(

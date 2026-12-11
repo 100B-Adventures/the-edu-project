@@ -758,10 +758,14 @@ export const SolveEditLayout = ({
                   // 시험지형(시안 solve.html:96~98 .paper): 흰 종이 한 장, 가운데 세로선, 필기는 종이 전체 위에 덮인다
                   paper &&
                     'max-w-page-max shell:grid-cols-2 mx-auto min-h-240 gap-0 bg-white shadow-lg',
-                  // 문제 크게·반반·풀이 크게는 1024 이상 좌우 배치일 때 비율을 바꾼다. 위아래 배치는 한 줄
-                  'shell:data-[lay=row]:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
-                  'shell:data-[lay=row]:group-data-[view=split]/shell:grid-cols-2',
-                  'shell:data-[lay=row]:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]',
+                  // 문제 크게·반반·풀이 크게는 1024 이상 좌우 배치일 때 비율을 바꾼다. 위아래 배치는 한 줄.
+                  // 직접 끌어 정한 비율(split)이 있으면 그 비율이 이긴다(A082: 둘이 겹치면 보기 비율이 이겨 끌어도 안 바뀌었다).
+                  split === null &&
+                    'shell:data-[lay=row]:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
+                  split === null &&
+                    'shell:data-[lay=row]:group-data-[view=split]/shell:grid-cols-2',
+                  split === null &&
+                    'shell:data-[lay=row]:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]',
                   split !== null && !paper && SPLIT_GRID_CLASS[split]
                 )}
               >
@@ -865,7 +869,10 @@ export const SolveEditLayout = ({
                       paper
                         ? 960
                         : shell.full
-                          ? Math.max(520, window.innerHeight - (stacked ? 340 : 270))
+                          ? Math.max(
+                              520,
+                              window.innerHeight - (stacked ? 340 : 270)
+                            )
                           : stacked
                             ? STACKED_PAD_HEIGHT[view]
                             : 520
