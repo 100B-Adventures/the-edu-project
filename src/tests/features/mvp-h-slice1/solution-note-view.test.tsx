@@ -475,9 +475,7 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     expect(screen.getByTestId('pad')).toBeInTheDocument();
     expect(screen.getByTestId('note-save-fix')).toBeInTheDocument();
     expect(screen.getByTestId('note-save-fix')).toBeDisabled();
-    await user.click(
-      screen.getByRole('button', { name: '다시 불러오기' })
-    );
+    await user.click(screen.getByRole('button', { name: '다시 불러오기' }));
     await waitFor(() => expect(detailCalls).toBe(3));
     await waitFor(() =>
       expect(
@@ -505,7 +503,9 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     expect(
       await screen.findByText('해설을 불러오지 못했어요 · 다시')
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '다시 시도' })
+    ).toBeInTheDocument();
   });
 });
 
@@ -532,5 +532,25 @@ describe('해설 원문 그림 (스모크에서 발견)', () => {
     renderWithQuery(<ExplanationText text="그냥 글" />);
     expect(screen.getByText('그냥 글')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+});
+
+describe('S21-X 풀이노트 한 영역의 그리기 예외는 페이지 전체 오류가 되지 않는다 (QA b06295b 1번)', () => {
+  it('S21-X1 풀이 그림 주소가 이상해도 풀이노트 머리·해설은 그대로 보이고 그림 자리만 안내가 뜬다', async () => {
+    const BAD = {
+      ...DETAIL,
+      versions: [{ ...DETAIL.versions[0], pngUrl: 'uploader/image/a.png' }],
+    };
+    mocks.getConsent.mockResolvedValue({ granted: true });
+    mocks.get.mockImplementation((url: string) =>
+      url === '/student/solution-notes/3'
+        ? Promise.resolve(BAD)
+        : Promise.reject(new Error(`unmocked ${url}`))
+    );
+    mocks.post.mockResolvedValue(EXPLANATION);
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    expect(
+      await screen.findByRole('heading', { name: '풀이노트' })
+    ).toBeInTheDocument();
   });
 });

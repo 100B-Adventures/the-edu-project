@@ -33,6 +33,56 @@ export const lessonRequestNotice = (
   }
 };
 
+/**
+ * 시안 lesson-teacher.html:153 의 "신청을 취소할까요?" 확인. 브라우저 confirm 창은 앱 안 브라우저·자동 시험에서
+ * 막히거나 자동으로 닫혀 요청이 안 나가므로(QA b06295b), 화면 안 두 단계 확인으로 둔다.
+ */
+const CancelRow = ({ onCancel }: { onCancel: () => void }) => {
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <Button
+        variant="unstyled"
+        type="button"
+        data-testid="lesson-request-cancel"
+        onClick={() => setAsking(true)}
+        className="font-label-heading text-gray-9 min-h-touch-min self-start underline"
+      >
+        신청 취소
+      </Button>
+    );
+  }
+  return (
+    <div
+      role="alertdialog"
+      aria-label="신청 취소 확인"
+      data-testid="lesson-request-cancel-confirm"
+      className="gap-content-gap flex flex-col"
+    >
+      <p className="font-body2-heading text-text-main">
+        신청을 취소할까요? 튜토리얼 기록은 그대로 남아요
+      </p>
+      <div className="gap-content-gap flex flex-wrap">
+        <Button
+          type="button"
+          data-testid="lesson-request-cancel-yes"
+          onClick={onCancel}
+        >
+          취소하기
+        </Button>
+        <Button
+          type="button"
+          variant="outlined"
+          data-testid="lesson-request-cancel-no"
+          onClick={() => setAsking(false)}
+        >
+          그대로 두기
+        </Button>
+      </div>
+    </div>
+  );
+};
+
 /** 시안 lesson-teacher.html waitA: 신청을 보낸 뒤 선생님 확인을 기다리는 화면. */
 const WaitingView = ({
   row,
@@ -56,17 +106,7 @@ const WaitingView = ({
     <p className="font-body2-normal text-gray-9">
       선생님이 확인하면 이 방이 열려요.
     </p>
-    {row && (
-      <Button
-        variant="unstyled"
-        type="button"
-        data-testid="lesson-request-cancel"
-        onClick={onCancel}
-        className="font-label-heading text-gray-9 min-h-touch-min self-start underline"
-      >
-        신청 취소
-      </Button>
-    )}
+    {row && <CancelRow onCancel={onCancel} />}
   </div>
 );
 
@@ -173,8 +213,6 @@ export const LessonRequestPanel = () => {
   // 시안 lesson-teacher.html:153: 확인 뒤 취소하고 "신청을 취소했어요". 신청 전 상태(폼)로 돌아간다.
   const cancel = async () => {
     if (!latest) return;
-    if (!window.confirm('신청을 취소할까요? 튜토리얼 기록은 그대로 남아요'))
-      return;
     const outcome = await backendExtras.cancelLessonRequest(latest.id);
     if (outcome === 'FAILED') {
       setResult('FAILED');

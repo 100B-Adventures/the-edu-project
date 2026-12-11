@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 
 import Link from 'next/link';
 
+import { TutorialEditSlot } from '@/features/tutorial/components/tutorial-edit-slot';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import { ExternalLink, Maximize2, Minimize2, Minus, X } from 'lucide-react';
@@ -372,6 +373,7 @@ export const EditShell = ({
             )}
           </div>
           {statusSlot}
+          <TutorialEditSlot />
           {full && (
             <Button
               type="button"

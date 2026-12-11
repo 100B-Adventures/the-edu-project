@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 
 import { Button } from '@/shared/components/ui/button';
+import { isTutorialEnabled } from '@/shared/lib/mvp-h-slice';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { tutorialRepository } from '../api/tutorial.repository';
@@ -13,7 +14,10 @@ import { TUTORIAL_STEPS, currentTutorialStep, hrefFor } from '../model/steps';
  * 내 학습 맨 위 '튜토리얼 진행' 카드(시안 _tut.js card(), #tut=card). '나중에'로 접어 둔(PAUSED) 학생에게만 뜬다.
  * 이어서 하기 → 멈춘 단계의 화면으로 가고 서랍이 다시 열린다. 그만하기 → 묻고 끝낸다(QUIT).
  */
-export const TutorialResumeCard = () => {
+export const TutorialResumeCard = () =>
+  isTutorialEnabled() ? <TutorialResumeCardInner /> : null;
+
+const TutorialResumeCardInner = () => {
   const router = useRouter();
   const client = useQueryClient();
   const query = useTutorialView();

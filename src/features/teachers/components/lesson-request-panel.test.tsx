@@ -154,9 +154,9 @@ describe('1:1 신청 취소·거절 사유(시안 lesson-teacher.html wait·decl
     const cancel = vi
       .spyOn(backendExtras, 'cancelLessonRequest')
       .mockResolvedValue('CANCELED');
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<LessonRequestPanel />);
     fireEvent.click(await screen.findByTestId('lesson-request-cancel'));
+    fireEvent.click(screen.getByTestId('lesson-request-cancel-yes'));
     await waitFor(() => expect(cancel).toHaveBeenCalledWith(7));
     expect(await screen.findByTestId('lesson-request-canceled')).toBeVisible();
     expect(screen.getByLabelText('신청 내용')).toBeVisible();
@@ -164,9 +164,9 @@ describe('1:1 신청 취소·거절 사유(시안 lesson-teacher.html wait·decl
   it('T-ELM-LT8 취소 확인을 거절하면 아무것도 보내지 않는다', async () => {
     vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([row({})]);
     const cancel = vi.spyOn(backendExtras, 'cancelLessonRequest');
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<LessonRequestPanel />);
     fireEvent.click(await screen.findByTestId('lesson-request-cancel'));
+    fireEvent.click(screen.getByTestId('lesson-request-cancel-no'));
     expect(cancel).not.toHaveBeenCalled();
     expect(screen.getByTestId('lesson-request-waiting')).toBeVisible();
   });

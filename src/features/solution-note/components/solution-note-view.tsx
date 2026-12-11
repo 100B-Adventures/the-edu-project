@@ -31,6 +31,7 @@ import {
   EmptyState,
   showBottomToast,
 } from '@/shared/components/ui';
+import { SoftBoundary } from '@/shared/components/ui/soft-boundary';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { getApiError } from '@/shared/lib';
@@ -118,6 +119,9 @@ const Labels = ({ detail }: { detail: SolutionNoteDetail }) => (
     ))}
   </div>
 );
+
+/** next/image 는 절대 주소나 / 로 시작하지 않는 src 에서 던진다. 그런 값은 그림 없음으로 둔다. */
+const isDrawableSrc = (src: string) => /^(https?:\/\/|\/(?!\/))/.test(src);
 
 const ProblemBand = ({ challengeId }: { challengeId: number | null }) => {
   const [open, setOpen] = useState(false);
@@ -545,27 +549,40 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                 )}
               </header>
               <div className="p-card-pad">
-                {fixing ? (
-                  <SolutionDrawingPad
-                    persistKey={padKey}
-                    onStrokesChange={setStrokes}
-                  />
-                ) : latest?.pngUrl ? (
-                  <span className="relative block min-h-96 w-full overflow-hidden bg-white">
-                    <Image
-                      src={latest.pngUrl}
-                      alt="제출한 풀이"
-                      width={1024}
-                      height={1400}
-                      unoptimized
-                      className="h-auto w-full"
+                <SoftBoundary
+                  key={`${padKey}-${fixing}`}
+                  fallback={
+                    <p
+                      role="alert"
+                      data-testid="note-body-fallback"
+                      className="font-body2-normal text-text-sub1"
+                    >
+                      풀이 그림을 그리지 못했어요. 새로고침하면 다시 열려요.
+                    </p>
+                  }
+                >
+                  {fixing ? (
+                    <SolutionDrawingPad
+                      persistKey={padKey}
+                      onStrokesChange={setStrokes}
                     />
-                  </span>
-                ) : (
-                  <p className="font-body2-normal text-text-sub1">
-                    풀이 그림이 없어요.
-                  </p>
-                )}
+                  ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (
+                    <span className="relative block min-h-96 w-full overflow-hidden bg-white">
+                      <Image
+                        src={latest.pngUrl}
+                        alt="제출한 풀이"
+                        width={1024}
+                        height={1400}
+                        unoptimized
+                        className="h-auto w-full"
+                      />
+                    </span>
+                  ) : (
+                    <p className="font-body2-normal text-text-sub1">
+                      풀이 그림이 없어요.
+                    </p>
+                  )}
+                </SoftBoundary>
               </div>
             </section>
           </div>

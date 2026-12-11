@@ -28,3 +28,13 @@ export const isMvpHShellEnabled = (): boolean => {
   const appEnv = process.env.NEXT_PUBLIC_APP_ENV;
   return appEnv === 'dev' || appEnv === 'preview';
 };
+
+/**
+ * 튜토리얼 전체 끄기 스위치(회장 12-11 QA 지시). 기본값은 켜짐.
+ * NEXT_PUBLIC_MVPH_TUTORIAL = 'off' 또는 'false' 이면 안내 서랍·작은 표시·내 학습의 '이어서 하기' 카드를 모두 그리지 않고
+ * 튜토리얼 조회도 보내지 않는다. 문제가 생기면 화면 배포(다시 빌드)만으로 끈다. 서버 쪽 기록은 그대로 둔다.
+ */
+export const isTutorialEnabled = (): boolean => {
+  const flag = process.env.NEXT_PUBLIC_MVPH_TUTORIAL;
+  return !(flag === 'off' || flag === 'false');
+};

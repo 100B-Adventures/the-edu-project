@@ -21,6 +21,7 @@ import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
+import { TutorialEditSlot } from '@/features/tutorial/components/tutorial-edit-slot';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
@@ -592,6 +593,7 @@ const NoteStage = ({
               <span className="max-shell:sr-only">전체 화면 끄기</span>
             </Button>
           )}
+          {!teacher && <TutorialEditSlot />}
           {!teacher && total > 1 && (
             <span
               data-testid="note-page-nav"

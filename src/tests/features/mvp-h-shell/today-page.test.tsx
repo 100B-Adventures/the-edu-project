@@ -73,6 +73,7 @@ vi.mock('@/features/schedule/components/year-schedule', () => ({
 }));
 vi.mock('@/shared/lib/mvp-h-slice', () => ({
   isMvpHSliceEnabled: () => true,
+  isTutorialEnabled: () => true,
 }));
 
 describe('MVP-H 학습 홈 N회독 개요 조회', () => {

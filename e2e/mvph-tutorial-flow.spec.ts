@@ -34,8 +34,13 @@ const login = async (page: Page, email: string) => {
 };
 
 const drawer = (page: Page) => page.getByTestId('tutorial-guide');
+/** 서랍(아래 고정) 또는 편집 화면의 작은 표시, 둘 중 지금 떠 있는 쪽이 data-step 을 갖는다. */
+const marker = (page: Page) =>
+  page
+    .locator('[data-testid="tutorial-guide"],[data-testid="tutorial-chip"]')
+    .first();
 const expectStep = async (page: Page, step: number) =>
-  expect(drawer(page), `튜토리얼 ${step}단계`).toHaveAttribute(
+  expect(marker(page), `튜토리얼 ${step}단계`).toHaveAttribute(
     'data-step',
     String(step),
     { timeout: 60_000 }
@@ -67,6 +72,70 @@ const expectNoCover = async (page: Page, label: string) => {
   expect(covered, `${label}: 서랍이 가리는 버튼`).toEqual([]);
 };
 
+/**
+ * 편집 화면(노트 쓰기·상세, 풀이, 백지): 펼친 서랍을 자동으로 띄우지 않고 머리줄 안의 작은 표시 하나만 둔다(QA b06295b 3번).
+ * 실제 좌표(elementFromPoint)로 ①표시가 머리줄 안에 있고 ②표시 가운데 점이 표시 자신이며 ③화면의 모든 버튼·필기 영역 가운데 점을
+ * 표시나 서랍이 가리지 않고 ④표시 사각형이 어떤 버튼·필기 영역 사각형과도 겹치지 않는지 본다.
+ */
+const expectChipOnly = async (page: Page, label: string) => {
+  await expect(
+    page.getByTestId('tutorial-chip'),
+    `${label}: 작은 표시`
+  ).toBeVisible({
+    timeout: 60_000,
+  });
+  const result = await page.evaluate(() => {
+    const chip = document.querySelector(
+      '[data-testid="tutorial-chip"]'
+    ) as HTMLElement;
+    const problems: string[] = [];
+    if (document.querySelector('[data-testid="tutorial-guide"]'))
+      problems.push('펼친 서랍이 자동으로 떠 있음');
+    const header = chip.closest(
+      '[data-testid="edit-shell-header"], [data-testid="note-viewer"] > div'
+    );
+    if (!header) problems.push('표시가 머리줄 안에 없음');
+    const cr = chip.getBoundingClientRect();
+    const inView = (r: DOMRect) =>
+      r.width > 0 &&
+      r.height > 0 &&
+      r.bottom > 0 &&
+      r.top < innerHeight &&
+      r.right > 0 &&
+      r.left < innerWidth;
+    const at = (x: number, y: number) => document.elementFromPoint(x, y);
+    const top = at(cr.x + cr.width / 2, cr.y + cr.height / 2);
+    if (!top || !chip.contains(top))
+      problems.push('표시 가운데를 다른 요소가 덮음');
+    const targets = document.querySelectorAll<HTMLElement>(
+      'button, a[href], canvas, [data-testid="note-ink-layer"], input, textarea'
+    );
+    targets.forEach((el) => {
+      if (el === chip || chip.contains(el) || el.contains(chip)) return;
+      const r = el.getBoundingClientRect();
+      if (!inView(r)) return;
+      const name = (
+        el.getAttribute('aria-label') ??
+        el.textContent ??
+        el.tagName
+      )
+        .trim()
+        .slice(0, 20);
+      const hit = at(r.x + r.width / 2, r.y + r.height / 2);
+      if (hit && chip.contains(hit)) problems.push(`표시가 가림: ${name}`);
+      const overlap = !(
+        r.right <= cr.left ||
+        r.left >= cr.right ||
+        r.bottom <= cr.top ||
+        r.top >= cr.bottom
+      );
+      if (overlap) problems.push(`표시와 겹침: ${name}`);
+    });
+    return problems;
+  });
+  expect(result, `${label}: 표시 겹침·자동 펼침`).toEqual([]);
+};
+
 const stroke = async (page: Page, target?: Locator) => {
   const canvas = target ?? page.locator('canvas').first();
   await canvas.scrollIntoViewIfNeeded();
@@ -85,7 +154,10 @@ const watch = (page: Page) => {
   page.on('response', (res) => {
     if (res.status() >= 400 && !/_next|favicon|\.png|\.jpg/.test(res.url()))
       bad.push(
-        `${res.status()} ${res.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 100)}`
+        `${res.status()} ${res
+          .url()
+          .replace(/^https?:\/\/[^/]+/, '')
+          .slice(0, 100)}`
       );
   });
   return bad;
@@ -117,6 +189,8 @@ for (const [index, width] of WIDTHS.entries()) {
 
     // '나중에' 는 끝내기가 아니라 접어 두기: 내 학습에 '이어서 하기' 카드가 생기고 거기서 다시 들어온다.
     await drawer(page).getByRole('button', { name: '나중에' }).click();
+    // '나중에' 직후 서랍은 응답을 기다리지 않고 바로 사라진다(QA b06295b 4번).
+    await expect(drawer(page)).toHaveCount(0, { timeout: 3_000 });
     const resume = page.getByTestId('tutorial-resume-card');
     await expect(resume).toBeVisible({ timeout: 30_000 });
     await shot(page, `${width}-02-resume-card`);
@@ -130,8 +204,7 @@ for (const [index, width] of WIDTHS.entries()) {
     });
     await page.getByRole('link', { name: /개념노트 더하기$/ }).click();
     await page.waitForURL(/\/unit-notes\/\d+\/write$/, { timeout: 60_000 });
-    await expect(drawer(page)).toHaveAttribute('data-folded', 'true');
-    await expectNoCover(page, '노트 쓰기');
+    await expectChipOnly(page, '노트 쓰기');
     await shot(page, `${width}-03-write`);
     await stroke(page);
     await page
@@ -142,7 +215,7 @@ for (const [index, width] of WIDTHS.entries()) {
       timeout: 120_000,
     });
     const noteUrl = page.url();
-    await expectNoCover(page, '노트 상세');
+    await expectChipOnly(page, '노트 상세');
     await shot(page, `${width}-04-note-view`);
     // 저장하면 곧바로 2단계다. 같은 요청으로 3단계까지 한꺼번에 가지 않는다(B-3).
     await expectStep(page, 2);
@@ -158,7 +231,7 @@ for (const [index, width] of WIDTHS.entries()) {
     await page.goto(noteUrl, { waitUntil: 'networkidle' });
     const bar = page.getByTestId('note-action-bar');
     await expect(bar).toBeVisible({ timeout: 90_000 });
-    await expectNoCover(page, '노트 상세 도구 막대');
+    await expectChipOnly(page, '노트 상세 도구 막대');
     await bar.getByRole('button', { name: '펜' }).click();
     await stroke(page, page.getByTestId('note-ink-layer'));
     const saved = page.waitForResponse(
@@ -187,12 +260,9 @@ for (const [index, width] of WIDTHS.entries()) {
     await expect(page.locator('canvas').first()).toBeVisible({
       timeout: 90_000,
     });
-    await expectNoCover(page, '풀이 화면');
+    await expectChipOnly(page, '풀이 화면');
     await stroke(page);
-    await page
-      .getByRole('button', { name: /제출/ })
-      .first()
-      .click();
+    await page.getByRole('button', { name: /제출/ }).first().click();
     await page.waitForLoadState('networkidle');
     await expectStep(page, 4);
 
@@ -202,7 +272,7 @@ for (const [index, width] of WIDTHS.entries()) {
     await fix.click();
     await page.waitForURL(/\/solution-notes\/\d+/, { timeout: 60_000 });
     await expect(page.getByText('찾는 페이지가 없어요')).toHaveCount(0);
-    await expectNoCover(page, '풀이노트 상세');
+    await expectChipOnly(page, '풀이노트 상세');
     await shot(page, `${width}-07-solution-note`);
     await stroke(page);
     await page
@@ -214,12 +284,9 @@ for (const [index, width] of WIDTHS.entries()) {
 
     // 5단계: 백지에 다시 풀고 등록.
     await page.goto('/dashboard/student/review', { waitUntil: 'networkidle' });
-    await page
-      .getByRole('link', { name: /백지/ })
-      .first()
-      .click();
+    await page.getByRole('link', { name: /백지/ }).first().click();
     await page.waitForURL(/\/review\/blank\//, { timeout: 60_000 });
-    await expectNoCover(page, '백지 다시 풀기');
+    await expectChipOnly(page, '백지 다시 풀기');
     await stroke(page);
     await page
       .getByRole('button', { name: /제출|등록/ })
