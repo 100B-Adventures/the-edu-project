@@ -43,6 +43,16 @@ export type DockAction =
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
+/**
+ * 시안 67줄 .win.big: 폭 min(760px,70vw)·높이 min(80vh,760px). 화면 크기를 주면 viewport 도 함께 돌려준다.
+ * 1024 미만(휴대폰)은 70vw 가 창 최소 폭보다 작아 '크게'가 오히려 줄므로 양쪽 8px 만 남기고 꽉 채운다.
+ */
+export const bigWindowSize = (view: { width: number; height: number }) => ({
+  width: view.width < 1024 ? view.width - 16 : Math.min(760, view.width * 0.7),
+  height: Math.min(view.height * 0.8, 760),
+  viewport: view,
+});
+
 export const createDockState = (): DockState => ({
   docked: [],
   floating: {},

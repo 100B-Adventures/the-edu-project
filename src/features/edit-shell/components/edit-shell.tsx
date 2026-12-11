@@ -18,7 +18,11 @@ import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import { ExternalLink, Maximize2, Minimize2, Minus, X } from 'lucide-react';
 
-import { createDockState, dockReducer } from '../model/dock-reducer';
+import {
+  bigWindowSize,
+  createDockState,
+  dockReducer,
+} from '../model/dock-reducer';
 import {
   RAIL_STORAGE_KEY,
   type RailFold,
@@ -256,11 +260,8 @@ export const EditShell = ({
   const collapsedIds = dock.collapsed ?? [];
   const enlargedIds = Object.keys(dock.enlarged ?? {});
   /** 시안 67줄 .win.big: 폭 min(760px,70vw)·높이 min(80vh,760px). */
-  const bigSize = () => ({
-    width: Math.min(760, window.innerWidth * 0.7),
-    height: Math.min(window.innerHeight * 0.8, 760),
-    viewport: { width: window.innerWidth, height: window.innerHeight },
-  });
+  const bigSize = () =>
+    bigWindowSize({ width: window.innerWidth, height: window.innerHeight });
   const isPanelOpen = (panelId: string) =>
     dock.docked.includes(panelId) || Boolean(dock.floating[panelId]);
   const launchers: RailPanel[] = rail

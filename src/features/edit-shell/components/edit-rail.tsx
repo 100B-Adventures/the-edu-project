@@ -77,7 +77,7 @@ export const EditRail = ({
           'border-line-line1 text-gray-8 font-caption-heading hover:bg-gray-1 rounded-control-compact flex items-center justify-center border',
           // 시안 solve.html:411 `.rfold{display:none}`: 좁은 폭에서는 펼친 줄에 접기 버튼이 없다(참고 줄이 문제를 덜 가린다).
           folded
-            ? 'h-30 min-w-touch-min [writing-mode:vertical-rl]'
+            ? 'min-w-touch-min h-30 [writing-mode:vertical-rl]'
             : 'min-h-touch-min max-shell:hidden'
         )}
       >
