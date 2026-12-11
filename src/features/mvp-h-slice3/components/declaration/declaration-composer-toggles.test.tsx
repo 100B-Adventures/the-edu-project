@@ -65,5 +65,13 @@ describe('자기선언 쓰기 칸 A053·A211(시안 declare.html)', () => {
       '검정고시 준비'
     );
     expect(screen.getByTestId('declare-preview')).toHaveTextContent('익명');
+    expect(screen.queryByTestId('declare-name-note')).toBeNull();
+  });
+  it('T-DCL-A211b 이름 칩을 골랐는데 공개 카드에는 안 나가면 그 사실을 알려 준다', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: '검정고시 준비' }));
+    expect(screen.getByTestId('declare-name-note')).toHaveTextContent(
+      '공개 카드에는 아직 고른 이름이 안 나가요'
+    );
   });
 });
