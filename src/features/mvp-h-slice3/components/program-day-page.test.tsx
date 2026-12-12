@@ -192,6 +192,12 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: '노트에 붙이기' }));
     expect(screen.getByRole('button', { name: '▶ 교재 42쪽' })).toBeVisible();
+    // 다음 날 영상이 열려 있을 때만 그 날 학습 대상을 묻는다(안 열린 날은 서버가 409).
+    mocks.programDays.mockResolvedValue(
+      (await mocks.programDays()).map((item: { dayNo: number }) =>
+        item.dayNo === 23 ? { ...item, videoUnlocked: true } : item
+      )
+    );
     fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
 
     await waitFor(() =>

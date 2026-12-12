@@ -21,6 +21,7 @@ import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-reso
 import {
   challengeAssignments,
   continueSolveHref,
+  dayTopic,
   solveHrefOf,
 } from '@/features/mvp-h-slice3/model/program-progress';
 import type { ProgramDay } from '@/features/mvp-h-slice3/model/types';
@@ -179,12 +180,13 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
               .filter((item) => item.dayNo > dayNo)
               .sort((a, b) => a.dayNo - b.dayNo)[0] ?? null;
           setNextDay(next);
-          setNextTitle('');
-          if (!next) return;
+          setNextTitle(next ? dayTopic(next) : '');
+          // 서버는 영상이 열리지 않은 날의 학습 대상을 409 로 거절한다(AC-34). 안 열린 다음 날은 묻지 않는다.
+          if (!next || next.videoUnlocked !== true) return;
           const target = await programDayLearningRepository
             .getLearningTarget(next.dayNo)
             .catch(() => null);
-          setNextTitle(target?.lessonTitle ?? '');
+          if (target?.lessonTitle) setNextTitle(target.lessonTitle);
         })
         .catch(() => setNextDay(null));
     } catch {
@@ -382,7 +384,7 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
               <b className="font-body1-heading text-gray-12 block">
                 {solveHref
                   ? `다음: 유형 연습 ${solveCount}문제`
-                  : `다음: ${nextTitle || (nextDay?.title ?? '')}`}
+                  : `다음: ${nextTitle || nextDay?.title || '내일 학습'}`}
               </b>
               <small className="font-label-heading text-gray-7">
                 {solveHref
