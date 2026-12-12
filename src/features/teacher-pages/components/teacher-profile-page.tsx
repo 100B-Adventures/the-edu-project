@@ -3,10 +3,11 @@
 import Link from 'next/link';
 
 import { PageLayout } from '@/layout';
-import { EmptyState } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 import { useMemberStore } from '@/store';
+
+import { TeacherProfileTabs } from './teacher-profile-tabs';
 
 /**
  * 선생님 프로필(3.1.9 t-profile). 학력·경력 같은 검증 정보 입력 API 가 없어 숫자와 약력을 만들지 않는다.
@@ -42,10 +43,7 @@ export const TeacherProfilePage = () => {
           </Link>
         </div>
       </section>
-      <EmptyState
-        title="소개·경력이 아직 없어요"
-        description="검증된 학력·경력을 등록하면 학생에게 보이는 프로필에 나와요."
-      />
+      <TeacherProfileTabs teacherId={member?.id ? Number(member.id) : null} />
     </PageLayout>
   );
 };

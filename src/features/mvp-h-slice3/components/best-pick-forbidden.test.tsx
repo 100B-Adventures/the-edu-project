@@ -47,7 +47,7 @@ describe('이번 주 베스트 권한 없음(시안 E-TBS-2)', () => {
       target: { value: '고친 흔적이 분명해요' },
     });
     fireEvent.click(
-      within(preview).getByRole('button', { name: '베스트로 선정' })
+      within(preview).getByRole('button', { name: '베스트로 정하기' })
     );
   };
 

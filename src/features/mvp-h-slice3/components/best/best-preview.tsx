@@ -120,7 +120,7 @@ export const BestPreview = ({
               aria-hidden
               className="size-5"
             />
-            {candidate.selected ? '선정 취소' : '베스트로 선정'}
+            {candidate.selected ? '베스트에서 빼기' : '베스트로 정하기'}
           </Button>
           {canPin && (
             <>

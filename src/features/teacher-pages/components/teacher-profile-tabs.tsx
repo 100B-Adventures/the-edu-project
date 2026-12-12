@@ -1,0 +1,182 @@
+'use client';
+
+import { useState } from 'react';
+
+import { TextViewer, parseEditorContent } from '@/shared/components/editor';
+import { Button } from '@/shared/components/ui';
+import { cn } from '@/shared/lib';
+import CareerSection from '@/features/profile/components/teacher/career-section';
+import { useTeacherProfileCareers } from '@/features/profile/hooks/teacher/use-profile-careers';
+import { useTeacherProfileDescription } from '@/features/profile/hooks/teacher/use-profile-description';
+
+const TABS = [
+  { id: 'guide', label: '수업 안내' },
+  { id: 'info', label: '선생님 정보' },
+  { id: 'career', label: '경력' },
+  { id: 'terms', label: '수업 신청 조건' },
+] as const;
+type TabId = (typeof TABS)[number]['id'];
+
+const PANEL =
+  'border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white';
+
+const METHOD = [
+  ['1 · 개념노트', '개념을 자기 말과 그림으로 다시 씁니다.'],
+  ['2 · 풀이노트', '선택한 풀이와 막힌 지점을 남깁니다.'],
+  ['3 · 선생님 핀', '매일 본 노트에 다음 수정 지점을 핀으로 꽂습니다.'],
+] as const;
+
+const Empty = ({ children }: { children: string }) => (
+  <p className="font-body2-normal text-gray-9">{children}</p>
+);
+
+const InfoPanel = ({ teacherId }: { teacherId: number }) => {
+  const description = useTeacherProfileDescription(teacherId);
+  const content = description.data?.resolvedDescription.content;
+  return (
+    <section
+      aria-label="선생님 정보"
+      className={PANEL}
+    >
+      <h2 className="font-headline2-heading text-text-main">선생님 정보</h2>
+      {description.isLoading ? (
+        <Empty>불러오는 중이에요</Empty>
+      ) : content ? (
+        <TextViewer value={parseEditorContent(content)} />
+      ) : (
+        <Empty>등록된 소개가 아직 없어요. 내 정보에서 소개를 써 두면 여기에 나와요.</Empty>
+      )}
+    </section>
+  );
+};
+
+const CareerPanel = ({ teacherId }: { teacherId: number }) => {
+  const careers = useTeacherProfileCareers(teacherId);
+  return (
+    <section
+      aria-label="경력"
+      className={PANEL}
+    >
+      <h2 className="font-headline2-heading text-text-main">경력</h2>
+      {careers.isLoading ? (
+        <Empty>불러오는 중이에요</Empty>
+      ) : careers.data && careers.data.length > 0 ? (
+        <CareerSection careers={careers.data} />
+      ) : (
+        <Empty>검증된 학력·경력을 등록하면 학생에게 보이는 프로필에 나와요.</Empty>
+      )}
+    </section>
+  );
+};
+
+/**
+ * 시안 t-profile.html 위 탭 넷(수업 안내 · 선생님 정보 · 경력 · 수업 신청 조건, A192).
+ * 시안은 눌려도 반응이 없지만 눌리면 그 칸이 바뀌게 만든다. 값이 없는 칸은 지어내지 않고 빈 안내를 쓴다.
+ */
+export const TeacherProfileTabs = ({
+  teacherId,
+}: {
+  teacherId: number | null;
+}) => {
+  const [tab, setTab] = useState<TabId>('guide');
+  return (
+    <div className="gap-block-gap flex flex-col">
+      <div
+        role="tablist"
+        aria-label="프로필 상세"
+        className="gap-inline-gap flex flex-wrap"
+      >
+        {TABS.map((item) => (
+          <Button
+            key={item.id}
+            type="button"
+            variant="unstyled"
+            role="tab"
+            id={`profile-tab-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls="profile-tabpanel"
+            onClick={() => setTab(item.id)}
+            className={cn(
+              'rounded-pill font-body2-heading min-h-touch-min inline-flex items-center border px-4',
+              tab === item.id
+                ? 'border-gray-12 bg-gray-12 text-white'
+                : 'border-line-line2 text-text-main bg-white'
+            )}
+          >
+            {item.label}
+          </Button>
+        ))}
+      </div>
+      <div
+        role="tabpanel"
+        id="profile-tabpanel"
+        aria-labelledby={`profile-tab-${tab}`}
+      >
+        {tab === 'guide' && (
+          <section
+            aria-label="수업 안내"
+            className={PANEL}
+          >
+            <h2 className="font-headline2-heading text-text-main">
+              수업은 이렇게 진행해요
+            </h2>
+            <div className="gap-inline-gap grid md:grid-cols-3">
+              {METHOD.map(([title, text]) => (
+                <div
+                  key={title}
+                  className="bg-orange-1 rounded-card p-card-pad"
+                >
+                  <b className="font-body2-heading text-text-main block">
+                    {title}
+                  </b>
+                  <span className="font-body2-normal text-gray-10">{text}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        {tab === 'info' &&
+          (teacherId ? (
+            <InfoPanel teacherId={teacherId} />
+          ) : (
+            <section
+              aria-label="선생님 정보"
+              className={PANEL}
+            >
+              <h2 className="font-headline2-heading text-text-main">
+                선생님 정보
+              </h2>
+              <Empty>등록된 소개가 아직 없어요.</Empty>
+            </section>
+          ))}
+        {tab === 'career' &&
+          (teacherId ? (
+            <CareerPanel teacherId={teacherId} />
+          ) : (
+            <section
+              aria-label="경력"
+              className={PANEL}
+            >
+              <h2 className="font-headline2-heading text-text-main">경력</h2>
+              <Empty>검증된 학력·경력을 등록하면 학생에게 보이는 프로필에 나와요.</Empty>
+            </section>
+          ))}
+        {tab === 'terms' && (
+          <section
+            aria-label="수업 신청 조건"
+            className={PANEL}
+          >
+            <h2 className="font-headline2-heading text-text-main">
+              수업 신청 조건
+            </h2>
+            <ul className="font-body2-normal text-text-main list-disc pl-5">
+              <li>학생은 학년을 적고 신청서를 보내요. 수업 요일은 적지 않아도 돼요.</li>
+              <li>선생님이 신청서를 확인하고 승인하면 1:1 스터디룸이 열려요.</li>
+              <li>지금 수업하고 있는 학생은 초대 링크로 신청 없이 들어올 수 있어요.</li>
+            </ul>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+};

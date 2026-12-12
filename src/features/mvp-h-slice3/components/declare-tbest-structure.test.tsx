@@ -371,7 +371,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     expect(within(grid).getAllByTestId('best-candidate-card')).toHaveLength(4);
     expect(within(preview).getByText('순간변화율 = 미분계수')).toBeVisible();
     expect(
-      await within(preview).findByRole('button', { name: '베스트로 선정' })
+      await within(preview).findByRole('button', { name: '베스트로 정하기' })
     ).toBeVisible();
     expect(
       await within(preview).findByRole('button', { name: '이 노트에 핀 꽂기' })
@@ -398,7 +398,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     const preview = await screen.findByTestId('best-preview');
 
     fireEvent.click(
-      await within(preview).findByRole('button', { name: '베스트로 선정' })
+      await within(preview).findByRole('button', { name: '베스트로 정하기' })
     );
     expect(mocks.pickBest).not.toHaveBeenCalled();
 
@@ -406,7 +406,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
       target: { value: '고친 흔적이 분명해요' },
     });
     fireEvent.click(
-      within(preview).getByRole('button', { name: '베스트로 선정' })
+      within(preview).getByRole('button', { name: '베스트로 정하기' })
     );
     await waitFor(() =>
       expect(mocks.pickBest).toHaveBeenCalledWith(

@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
+import { shellRepository } from '@/entities/shell';
 import {
   type LessonRequestResult,
   type LessonRequestRow,
   backendExtras,
 } from '@/features/mvp-h-slice3/api/backend-extras';
 import { Button } from '@/shared/components/ui/button';
+import { PRIVATE } from '@/shared/constants';
 
 /** 보낸 뒤·이미 보낸 뒤·로그인 필요·실패 각각 사용자에게 보이는 문구(3.1.9 lesson-teacher.html 대기·late). */
 export const lessonRequestNotice = (
@@ -110,6 +112,34 @@ const WaitingView = ({
   </div>
 );
 
+/**
+ * M92: 선생님이 승인한 뒤 다시 들어온 학생. 시안 대기 화면에는 승인으로 넘어가는 동작이 없어(PRD AC-64j·64k)
+ * 대기 카드 대신 '스터디룸 가기' 로 방을 연다. 방 번호는 학생 유형 조회(primaryStudyRoomId)에서 온다.
+ */
+const AcceptedView = ({ roomId }: { roomId: number | null }) => (
+  <div
+    role="status"
+    data-testid="lesson-request-accepted"
+    className="gap-content-gap flex flex-col"
+  >
+    <h3 className="font-headline2-heading text-text-main">
+      선생님이 신청을 받아 줬어요
+    </h3>
+    <p className="font-body2-normal text-gray-9">
+      1:1 스터디룸이 열렸어요. 수업노트와 다음 수업을 거기서 봐요.
+    </p>
+    {roomId !== null && (
+      <Button
+        asChild
+        size="cta"
+        className="self-start"
+      >
+        <Link href={PRIVATE.ROOM.LESSON(roomId)}>스터디룸 가기</Link>
+      </Button>
+    )}
+  </div>
+);
+
 /** 시안 lesson-teacher.html decl: 선생님이 받지 않은 신청. 사유 칸은 서버에 사유가 생기면 채운다. */
 const DeclinedView = ({ row }: { row: LessonRequestRow | null }) => (
   <div
@@ -189,6 +219,22 @@ export const LessonRequestPanel = () => {
   const [result, setResult] = useState<LessonRequestResult | null>(null);
   const [latest, setLatest] = useState<LessonRequestRow | null>(null);
   const [canceled, setCanceled] = useState(false);
+  const [acceptedRoomId, setAcceptedRoomId] = useState<number | null>(null);
+  const latestStatus = latest?.status;
+  // 승인된 신청이 있을 때만 학생 대표 방 번호를 읽는다(질의 라이브러리 없이 한 번).
+  useEffect(() => {
+    if (latestStatus !== 'ACCEPTED') return;
+    let alive = true;
+    void shellRepository
+      .getTrack()
+      .then((track) => {
+        if (alive) setAcceptedRoomId(track.primaryStudyRoomId ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [latestStatus]);
   useEffect(() => {
     let alive = true;
     void backendExtras.mentorTeacherId().then(async (teacherId) => {
@@ -209,6 +255,7 @@ export const LessonRequestPanel = () => {
     result === 'ALREADY_PENDING' ||
     (result === null && latest?.status === 'PENDING');
   const declined = result === null && latest?.status === 'DECLINED';
+  const accepted = result === null && latest?.status === 'ACCEPTED';
 
   // 시안 lesson-teacher.html:153: 확인 뒤 취소하고 "신청을 취소했어요". 신청 전 상태(폼)로 돌아간다.
   const cancel = async () => {
@@ -258,6 +305,8 @@ export const LessonRequestPanel = () => {
           row={latest}
           onCancel={cancel}
         />
+      ) : accepted ? (
+        <AcceptedView roomId={acceptedRoomId} />
       ) : declined ? (
         <DeclinedView row={latest} />
       ) : !accepting ? (

@@ -141,10 +141,10 @@ export const getNotificationTarget = (
         ? `/community/notes/${publicNoteId}`
         : '/community';
     }
+    // M91 시안: 1:1 신청·튜토리얼 마침 알림은 선생님 홈(t.requests) 신청 카드로 간다.
     case 'LESSON_REQUEST':
-      return '/dashboard/teacher';
     case 'TUTORIAL_DONE':
-      return '/dashboard/teacher';
+      return '/dashboard/teacher/requests';
     case 'NOTICE':
     case 'SYSTEM':
     default:

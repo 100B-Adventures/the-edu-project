@@ -7,11 +7,16 @@ import Link from 'next/link';
 
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
+import {
+  useNotificationSettings,
+  useUpdateNotificationSetting,
+} from '@/features/settings/hooks/use-notification';
 import { useInvitationQuery } from '@/features/study-rooms/hooks/use-invitation-query';
 import { useToggleInvitation } from '@/features/study-rooms/hooks/use-toggle-invitation';
 import { PageLayout } from '@/layout';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
+import { Toggle } from '@/shared/components/ui/toggle';
 import {
   DEFAULT_PROFILE_IMAGE,
   PRIVATE,
@@ -29,7 +34,7 @@ import {
 /**
  * 시안 t.tmy(legacy-v3.16.0.html 27311~27318): 프로필 카드 → 목록 카드(행마다 ›) → 알림 → 공개.
  * 서버 값이 있는 칸(수업 수·학생 수·초대 상태)만 채우고, 값이 없는 칸은 숫자를 만들지 않는다.
- * 알림·공개는 저장 API 가 없어 스위치를 흉내 내지 않고 '설정 열기' 이동으로 둔다.
+ * 알림은 서버 알림 설정에 저장하는 스위치다(A176). 공개는 저장 칸이 내 정보 화면에 있어 '설정 열기' 이동으로 둔다.
  */
 const CARD = 'border-line-line1 rounded-card border bg-white';
 const ROW =
@@ -261,6 +266,39 @@ export const TeacherInviteRow = ({ roomList }: { roomList: RoomList }) => {
   );
 };
 
+/** 시안 t.tmy 알림 줄(legacy-v3.16.0.html:27312 sw): 눌러 켜고 끈다(A176). 서버 알림 설정(PUT /members/notification-settings)에 바로 저장한다. */
+const NotifyToggleRow = ({
+  label,
+  detail,
+  category,
+}: {
+  label: string;
+  detail: string;
+  category: 'QNA' | 'TEACHING_NOTE' | 'SYSTEM';
+}) => {
+  const settings = useNotificationSettings();
+  const update = useUpdateNotificationSetting();
+  const enabled =
+    settings.data?.find((item) => item.category === category)?.enabled ??
+    false;
+  return (
+    <li className={ROW}>
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <b className="text-sm">{label}</b>
+        <small className="font-caption-normal text-gray-8">{detail}</small>
+      </span>
+      <Toggle
+        aria-label={label}
+        checked={enabled}
+        disabled={settings.isLoading}
+        onCheckedChange={(checked) =>
+          update.mutate({ category, enabled: checked })
+        }
+      />
+    </li>
+  );
+};
+
 const SettingRow = ({
   label,
   detail,
@@ -413,17 +451,20 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
           title="알림"
           testId="teacher-notify-card"
         >
-          <SettingRow
+          <NotifyToggleRow
             label="학생이 질문을 남겼을 때"
             detail="질문·답변 알림"
+            category="QNA"
           />
-          <SettingRow
+          <NotifyToggleRow
             label="새 수업노트 활동이 생겼을 때"
             detail="수업노트 알림"
+            category="TEACHING_NOTE"
           />
-          <SettingRow
+          <NotifyToggleRow
             label="학생이 시험을 제출했을 때"
             detail="서비스 알림"
+            category="SYSTEM"
           />
         </SectionCard>
 

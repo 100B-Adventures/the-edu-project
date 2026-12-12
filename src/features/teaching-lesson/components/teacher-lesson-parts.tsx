@@ -85,7 +85,14 @@ export const extractLines = (content: string | undefined): string[] => {
   return lines.filter((line) => line.trim().length > 0).slice(0, 6);
 };
 
-export const ProblemCard = ({ problem }: { problem: NoteProblemRow }) => {
+/** reviewHref 를 주면(학생 화면) 'N회독에 담김' 칩이 N회독 화면으로 가는 링크가 된다(시안 t-lesson.html:203, M70). */
+export const ProblemCard = ({
+  problem,
+  reviewHref,
+}: {
+  problem: NoteProblemRow;
+  reviewHref?: string;
+}) => {
   const detail = useOpenChallengeDetailQuery(
     String(problem.challengeId ?? ''),
     {
@@ -135,11 +142,19 @@ export const ProblemCard = ({ problem }: { problem: NoteProblemRow }) => {
               풀이노트 쓰기
             </Link>
           )}
-          {problem.solvedTogether && (
-            <span className="border-orange-9 rounded-pill font-label-heading text-orange-10 min-h-touch-min inline-flex items-center border px-3 whitespace-nowrap">
-              N회독에 담김
-            </span>
-          )}
+          {problem.solvedTogether &&
+            (reviewHref ? (
+              <Link
+                href={reviewHref}
+                className="border-orange-9 rounded-pill font-label-heading text-orange-10 min-h-touch-min inline-flex items-center border px-3 whitespace-nowrap"
+              >
+                N회독에 담김
+              </Link>
+            ) : (
+              <span className="border-orange-9 rounded-pill font-label-heading text-orange-10 min-h-touch-min inline-flex items-center border px-3 whitespace-nowrap">
+                N회독에 담김
+              </span>
+            ))}
         </div>
       </div>
     </li>

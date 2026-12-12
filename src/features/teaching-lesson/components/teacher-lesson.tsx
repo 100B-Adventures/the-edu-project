@@ -28,6 +28,7 @@ import {
   useTeacherLessonInfoQuery,
   useUploadBoardPhotosMutation,
 } from '../hooks/use-lesson';
+import { LessonShareSheet } from './lesson-share-sheet';
 import {
   DayRow,
   type NoteRow,
@@ -43,6 +44,13 @@ const HOMEWORK_PAGEABLE = {
   size: 20,
   sortKey: 'DEADLINE_IMMINENT',
 } as const;
+
+const sharedDay = (rows: NoteRow[], id: number) => {
+  const row = rows.find((note) => note.id === id);
+  if (!row) return '';
+  const date = new Date(row.taughtAt);
+  return `${date.getMonth() + 1}/${date.getDate()}`;
+};
 
 const getDday = (iso: string | null | undefined) => {
   if (!iso) return null;
@@ -82,6 +90,10 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
     text: string;
     link?: string;
   } | null>(null);
+  const [shareSheet, setShareSheet] = useState<{
+    noteId: number;
+    url: string;
+  } | null>(null);
   const [attachNoteId, setAttachNoteId] = useState<number | null>(null);
   const noteRows: NoteRow[] = notes.data?.content ?? [];
   const problemQueries = useNoteProblemsQueries(
@@ -116,36 +128,13 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
 
   const handleShare = async (teachingNoteId: number) => {
     setShareResult({ ok: true, text: '공유 링크를 만드는 중이에요' });
-    let url: string;
     try {
-      url = (await shareMutation.mutateAsync(teachingNoteId)).url;
+      const { url } = await shareMutation.mutateAsync(teachingNoteId);
+      setShareResult(null);
+      setShareSheet({ noteId: teachingNoteId, url });
     } catch {
       setShareResult({ ok: false, text: '공유 링크를 만들지 못했어요' });
       showBottomToast('공유 링크를 만들지 못했어요.');
-      return;
-    }
-    try {
-      if (typeof navigator.share === 'function') {
-        await navigator.share({ url, title: '1:1 수업노트' });
-        setShareResult({ ok: true, text: '공유 창을 열었어요' });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setShareResult({ ok: true, text: '공유 링크를 복사했어요' });
-      showBottomToast('공유 링크를 복사했어요.');
-    } catch (error) {
-      // 사용자가 공유 창을 닫은 것은 실패가 아니다.
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        setShareResult(null);
-        return;
-      }
-      // 복사·공유가 거부되면 링크를 보여 직접 복사하게 한다.
-      setShareResult({
-        ok: false,
-        text: '복사하지 못했어요. 아래 링크를 직접 복사해 주세요',
-        link: url,
-      });
-      showBottomToast('복사하지 못했어요. 아래 링크를 직접 복사해 주세요');
     }
   };
 
@@ -155,7 +144,9 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
     if (files.length === 0) return;
     try {
       await uploadMutation.mutateAsync(files);
-      showBottomToast(`판서 사진 ${files.length}장을 올렸어요.`);
+      showBottomToast(
+        `판서 사진 ${files.length}장을 올렸어요 · 학생에게 알렸어요`
+      );
     } catch {
       showBottomToast('사진을 올리지 못했어요. 다시 시도해 주세요.');
     }
@@ -171,7 +162,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
         challengeId,
       });
       showBottomToast(
-        `같이 푼 문제로 넣었어요. 학생 ${result.autoRegistered.studentCount}명의 N회독에 담겼어요.`
+        `N회독에 넣었어요 · 학생 ${result.autoRegistered.studentCount}명의 N회독에 담겼어요`
       );
       setAttachId('');
     } catch {
@@ -245,6 +236,20 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
             />
           )}
         </div>
+      )}
+      {shareSheet && (
+        <LessonShareSheet
+          open
+          onClose={() => setShareSheet(null)}
+          url={shareSheet.url}
+          dateLabel={sharedDay(noteRows, shareSheet.noteId)}
+          title={noteRows.find((n) => n.id === shareSheet.noteId)?.title ?? ''}
+          problemCount={
+            problemQueries[
+              noteRows.findIndex((n) => n.id === shareSheet.noteId)
+            ]?.data?.problems.length ?? 0
+          }
+        />
       )}
       <div className="gap-section-gap grid lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section

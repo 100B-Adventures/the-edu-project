@@ -39,7 +39,7 @@ const RequestRow = ({
   request: LessonRequestRow;
   open: boolean;
   onToggle: () => void;
-  onDone: (id: number) => void;
+  onDone: (id: number, accepted: boolean) => void;
 }) => {
   const [existing, setExisting] = useState<boolean | null>(null);
   const [needChoice, setNeedChoice] = useState(false);
@@ -70,7 +70,7 @@ const RequestRow = ({
         ? `승인했어요 · ${request.studentName || '학생'} 1:1 스터디룸이 열렸어요`
         : '거절했어요 · 학생에게 사유가 갔어요'
     );
-    onDone(request.id);
+    onDone(request.id, accept);
   };
   return (
     <li data-testid="teacher-request-row">
@@ -231,6 +231,8 @@ export const TeacherRequestsPage = () => {
   const toggle = useToggleInvitation(room?.id ?? 0);
   const [requests, setRequests] = useState<LessonRequestRow[]>([]);
   const [openId, setOpenId] = useState<number | null>(null);
+  /** M73: 승인하면 그 신청 줄은 사라지고, 방으로 가는 '스터디룸 가기' 한 줄이 남는다. */
+  const [approvedNames, setApprovedNames] = useState<string[]>([]);
   useEffect(() => {
     let active = true;
     void backendExtras.teacherLessonRequests().then((rows) => {
@@ -289,6 +291,23 @@ export const TeacherRequestsPage = () => {
             초대 코드 신청이 맨 위
           </span>
         </header>
+        {approvedNames.length > 0 && room && (
+          <p
+            role="status"
+            data-testid="teacher-requests-approved"
+            className="border-line-line1 px-card-pad gap-content-gap flex flex-wrap items-center justify-between border-b py-3"
+          >
+            <span className="font-body2-heading text-text-main">
+              {`승인했어요 · ${approvedNames[approvedNames.length - 1]} 학생의 1:1 스터디룸이 열렸어요`}
+            </span>
+            <Button
+              asChild
+              size="small"
+            >
+              <Link href={PRIVATE.ROOM.LESSON(room.id)}>스터디룸 가기</Link>
+            </Button>
+          </p>
+        )}
         {requests.length > 0 && (
           <ul
             data-testid="teacher-requests-rows"
@@ -304,9 +323,14 @@ export const TeacherRequestsPage = () => {
                     (openId ?? requests[0]?.id) === request.id ? 0 : request.id
                   )
                 }
-                onDone={(id) =>
-                  setRequests((rows) => rows.filter((row) => row.id !== id))
-                }
+                onDone={(id, accepted) => {
+                  if (accepted)
+                    setApprovedNames((names) => [
+                      ...names,
+                      request.studentName || '학생',
+                    ]);
+                  setRequests((rows) => rows.filter((row) => row.id !== id));
+                }}
               />
             ))}
           </ul>

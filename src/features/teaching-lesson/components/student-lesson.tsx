@@ -6,6 +6,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import type { NoteDetail } from '@/entities/study-note';
+import {
+  leafNodes,
+  sortLeaves,
+} from '@/features/unit-note/components/odokgong/notes-model';
+import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { useGetStudentHomeworkList } from '@/features/homework/hooks/student/useStudentHomeworkQuries';
 import {
   useGetStudentNoteDetail,
@@ -99,6 +104,17 @@ const OpenDay = ({
   const lines = extractLines(content);
   const [problemQuery] = useNoteProblemsQueries('student', [note.id]);
   const problems = problemQuery?.data?.problems ?? [];
+  // M68 시안 t-lesson.html:229 '내 개념노트에 반영' → 노트 쓰기(note.write)에 이 수업에서 배운 것이 붙는다.
+  // 가장 최근에 쓴 단원이 있으면 그 단원의 새 쪽 쓰기로, 아직 노트가 없으면 내 노트에서 단원을 고르게 한다.
+  const library = useUnitNoteLibraryQuery();
+  const reflectNodeId = sortLeaves(
+    leafNodes(library.data?.nodes ?? []).filter((leaf) => leaf.pageCount > 0),
+    'recent'
+  )[0]?.nodeId;
+  const reflectHref =
+    reflectNodeId !== undefined
+      ? `${PRIVATE.DASHBOARD.UNIT_NOTE_NEW(reflectNodeId)}?from=lesson&refTeachingNoteId=${note.id}`
+      : PRIVATE.DASHBOARD.UNIT_NOTES;
   return (
     <div
       className="gap-block-gap flex flex-col"
@@ -107,6 +123,14 @@ const OpenDay = ({
       <h3 className="font-headline2-heading text-text-main">
         배운 것 · {note.title}
       </h3>
+      {!detail.isPending && !problemQuery?.isPending && (
+        <small
+          data-testid="lesson-day-summary"
+          className="font-caption-normal text-gray-9"
+        >
+          판서 {photos.length} · 같이 푼 문제 {problems.length}
+        </small>
+      )}
       {detail.isPending ? (
         <Skeleton.Block className="h-40 w-full" />
       ) : (
@@ -153,7 +177,10 @@ const OpenDay = ({
               asChild
               size="cta"
             >
-              <Link href={PRIVATE.DASHBOARD.UNIT_NOTES}>
+              <Link
+                href={reflectHref}
+                data-testid="lesson-reflect"
+              >
                 <PenLine
                   aria-hidden
                   className="size-4"
@@ -188,11 +215,34 @@ const OpenDay = ({
             <ProblemCard
               key={problem.problemId}
               problem={problem}
+              reviewHref={PRIVATE.DASHBOARD.STUDENT_REVIEW}
             />
           ))}
         </ul>
       )}
     </div>
+  );
+};
+
+/**
+ * 닫힌 날짜 줄 아래 한 줄 요약(시안 t-lesson.html:226 `판서 N · 같이 푼 문제 M`, A158).
+ * 상세는 펼칠 때 읽는 것과 같은 요청이라 캐시를 같이 쓴다. 아직 못 읽었으면 줄을 비워 두고 깜빡이지 않는다.
+ */
+const ClosedSummary = ({ noteId }: { noteId: number }) => {
+  const detail = useGetStudentNoteDetail(noteId);
+  const [problemQuery] = useNoteProblemsQueries('student', [noteId]);
+  if (detail.isPending || !problemQuery || problemQuery.isPending) return null;
+  const photos = extractPhotoUrls(
+    (detail.data as NoteDetail | undefined)?.content
+  );
+  const problems = problemQuery.data?.problems ?? [];
+  return (
+    <small
+      data-testid="lesson-day-summary"
+      className="font-caption-normal text-gray-9 block truncate"
+    >
+      판서 {photos.length} · 같이 푼 문제 {problems.length}
+    </small>
   );
 };
 
@@ -315,6 +365,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
                           <b className="font-body1-heading text-text-main block truncate">
                             {note.title}
                           </b>
+                          <ClosedSummary noteId={note.id} />
                         </span>
                         <ChevronRight
                           aria-hidden

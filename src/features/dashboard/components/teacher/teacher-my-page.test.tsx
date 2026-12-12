@@ -24,6 +24,18 @@ vi.mock('@/features/study-rooms/hooks/use-invitation-query', () => ({
 vi.mock('@/features/study-rooms/hooks/use-toggle-invitation', () => ({
   useToggleInvitation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
+const notifyMocks = vi.hoisted(() => ({ mutate: vi.fn() }));
+vi.mock('@/features/settings/hooks/use-notification', () => ({
+  useNotificationSettings: () => ({
+    isLoading: false,
+    data: [
+      { category: 'QNA', enabled: true },
+      { category: 'TEACHING_NOTE', enabled: false },
+      { category: 'SYSTEM', enabled: true },
+    ],
+  }),
+  useUpdateNotificationSetting: () => ({ mutate: notifyMocks.mutate }),
+}));
 vi.mock('@/layout', () => ({
   PageLayout: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
@@ -64,17 +76,22 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     );
   });
 
-  test('T-TMY-3 알림·공개 카드는 스위치 대신 설정 열기 이동이다', () => {
+  test('T-TMY-3 알림 카드는 켜고 끄는 스위치 셋이고 누르면 서버 설정으로 저장한다(A176), 공개 카드는 설정 열기 이동이다', () => {
     render(<TeacherMyPage memberName="김선생" />);
     const notify = screen.getByTestId('teacher-notify-card');
-    expect(
-      within(notify).getAllByRole('link', { name: /설정 열기/ })
-    ).toHaveLength(3);
+    const switches = within(notify).getAllByRole('switch');
+    expect(switches).toHaveLength(3);
+    expect(switches[0]).toBeChecked();
+    expect(switches[1]).not.toBeChecked();
+    fireEvent.click(switches[1]!);
+    expect(notifyMocks.mutate).toHaveBeenCalledWith({
+      category: 'TEACHING_NOTE',
+      enabled: true,
+    });
     const pub = screen.getByTestId('teacher-public-card');
     expect(
       within(pub).getAllByRole('link', { name: /설정 열기/ })
     ).toHaveLength(2);
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
   test('T-TMY-4 초대 링크 행은 시안대로 처음엔 접혀 있고, 눌러야 코드·복사·보내기가 펼쳐진다', () => {

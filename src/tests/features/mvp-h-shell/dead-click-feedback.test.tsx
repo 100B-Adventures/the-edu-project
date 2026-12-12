@@ -117,26 +117,30 @@ describe('죽은 클릭 방지: 눌렀을 때 화면이 바뀌고 알린다', ()
     expect(mocks.push).toHaveBeenCalledWith('/study-room-preview/759/5');
   });
 
-  it('카톡으로 공유: 복사 성공이면 화면 안에 결과 문구가 생기고 알림이 뜬다', async () => {
+  it('카톡으로 공유: 누르면 미리보기 시트가 뜨고 링크 복사가 되면 알림이 뜬다 (A161)', async () => {
     mocks.shareMutate.mockResolvedValue({ url: 'https://x.test/s/1' });
     const writeText = vi.fn().mockResolvedValue(undefined);
     setClipboard(writeText);
     render(<TeacherLesson studyRoomId={759} />);
     fireEvent.click(screen.getByTestId('lesson-share-top'));
+    const sheet = await screen.findByRole('dialog', {
+      name: '카톡으로 보내면 이렇게 보여요',
+    });
+    expect(sheet.textContent).toContain('카톡으로 보내면 이렇게 보여요');
+    fireEvent.click(screen.getByTestId('lesson-share-copy'));
     await waitFor(() =>
-      expect(screen.getByTestId('lesson-share-result').textContent).toContain(
-        '복사했어요'
-      )
+      expect(writeText).toHaveBeenCalledWith('https://x.test/s/1')
     );
-    expect(writeText).toHaveBeenCalledWith('https://x.test/s/1');
-    expect(mocks.toast).toHaveBeenCalledWith('공유 링크를 복사했어요.');
+    expect(mocks.toast).toHaveBeenCalledWith('링크를 복사했어요');
   });
 
-  it('카톡으로 공유: 복사가 거부되면 링크를 화면에 보이고 오류를 남기지 않는다', async () => {
+  it('카톡으로 공유: 복사가 거부되면 시트 안에 링크를 보이고 오류를 남기지 않는다', async () => {
     mocks.shareMutate.mockResolvedValue({ url: 'https://x.test/s/2' });
     setClipboard(vi.fn().mockRejectedValue(new Error('denied')));
     render(<TeacherLesson studyRoomId={759} />);
     fireEvent.click(screen.getByTestId('lesson-share-top'));
+    await screen.findByRole('dialog', { name: '카톡으로 보내면 이렇게 보여요' });
+    fireEvent.click(screen.getByTestId('lesson-share-copy'));
     const link = await screen.findByLabelText('공유 링크');
     expect((link as HTMLInputElement).value).toBe('https://x.test/s/2');
     expect(mocks.toast).toHaveBeenCalled();

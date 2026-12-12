@@ -1,3 +1,4 @@
+import { shellRepository } from '@/entities/shell';
 import { backendExtras } from '@/features/mvp-h-slice3/api/backend-extras';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +12,28 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
   beforeEach(() => {
     vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([]);
     vi.spyOn(backendExtras, 'lessonIntakeAccepting').mockResolvedValue(true);
+  });
+  it('T-ELM-LT3 선생님이 승인한 신청이면 대기 카드 대신 스터디룸 가기가 보인다 (M92)', async () => {
+    vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
+    vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([
+      {
+        id: 3,
+        studentName: '',
+        teacherName: '김쌤',
+        message: '',
+        preferredTime: null,
+        status: 'ACCEPTED',
+        declineReason: null,
+      },
+    ]);
+    vi.spyOn(shellRepository, 'getTrack').mockResolvedValue({
+      track: 'ONE',
+      primaryStudyRoomId: 799,
+    } as Awaited<ReturnType<typeof shellRepository.getTrack>>);
+    render(<LessonRequestPanel />);
+    const link = await screen.findByRole('link', { name: '스터디룸 가기' });
+    expect(link).toHaveAttribute('href', '/study-rooms/799/lesson');
+    expect(screen.queryByTestId('lesson-request-waiting')).toBeNull();
   });
   it('T-ELM-LT2 보내면 승인 대기로 바뀌고 신청 내용을 서버에 넘긴다', async () => {
     vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
