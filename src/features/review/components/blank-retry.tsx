@@ -22,6 +22,7 @@ import {
   SolveHeaderActions,
   SolveTimer,
 } from '@/features/open-challenge/components/solve/solve-header-actions';
+import { SolutionPanel } from '@/features/open-challenge/components/solve/solution-panel';
 import { SolveReferencesPanel } from '@/features/open-challenge/components/solve/solve-references-panel';
 import { SolveToolBar } from '@/features/open-challenge/components/solve/solve-tool-bar';
 import {
@@ -423,6 +424,40 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         extraPanels={[
           ...(history.panel ? [history.panel] : []),
           // 시안 백지 오른쪽 줄 'AI 질문'. AI 코치는 문제 시도 id 가 있어야 열려서, 첫 질문을 보낼 때에만 그 문제의 시도를 만든다.
+          // 시안 백지 오른쪽 줄 '해설 30 EXP'(A108): 풀이 화면과 같은 해설 창. 펼칠 때만 포인트가 나간다.
+          ...(challengeId !== null
+            ? [
+                {
+                  id: 'explanation',
+                  label: '해설',
+                  cost: '30 EXP',
+                  content: (
+                    <section
+                      aria-label="해설"
+                      className="gap-content-gap flex flex-col"
+                    >
+                      <h2 className="font-body1-heading text-gray-12">해설</h2>
+                      <p className="font-body2-normal text-gray-9">
+                        해설을 펼치면 30 EXP가 차감돼요. 창을 여는 것만으로는
+                        차감되지 않아요.
+                      </p>
+                      <SolutionPanel
+                        attemptId={aiAttemptId}
+                        isLoggedIn
+                        ensureAttempt={async () => {
+                          if (aiAttemptId) return aiAttemptId;
+                          const { attemptId } = await startAttempt.mutateAsync({
+                            challengeId: String(challengeId),
+                          });
+                          setAiAttemptId(attemptId);
+                          return attemptId;
+                        }}
+                      />
+                    </section>
+                  ),
+                },
+              ]
+            : []),
           ...(challengeId !== null
             ? [
                 {
