@@ -5,6 +5,7 @@ import { LibraryReader } from './library-reader';
 
 const mocks = vi.hoisted(() => ({
   chapter: vi.fn(),
+  previewChapter: vi.fn(),
   toast: vi.fn(),
   push: vi.fn(),
   restart: vi.fn(),
@@ -21,7 +22,13 @@ vi.mock('@/features/tutorial/api/tutorial.repository', () => ({
 }));
 
 vi.mock('../api/slice3.repository', () => ({
-  slice3Repository: { chapter: mocks.chapter },
+  slice3Repository: {
+    chapter: mocks.chapter,
+    previewChapter: mocks.previewChapter,
+  },
+}));
+vi.mock('./ebook-purchase-box', () => ({
+  EbookPurchaseBox: () => <div data-testid="ebook-purchase-box">바로 사기</div>,
 }));
 vi.mock('./chapter-body', () => ({
   SanitizedChapterBody: ({ bodyHtml }: { bodyHtml: string }) => (
@@ -51,6 +58,31 @@ describe('내 서재 읽기 화면(시안 library.html 2열)', () => {
     fireEvent.click(screen.getByRole('button', { name: '3장' }));
     expect(await screen.findByText('제목 3')).toBeInTheDocument();
     expect(mocks.chapter).toHaveBeenLastCalledWith(7, 3);
+  });
+
+  test('T-LIB-READER-PREVIEW 비회원은 미리보기 장만 열고 나머지 장은 자물쇠와 바로 사기를 보이며 서버 본문을 부르지 않는다', async () => {
+    mocks.previewChapter.mockImplementation(async (_id: number, no: number) => ({
+      ebookId: 7,
+      chapterNo: no,
+      title: `미리 ${no}`,
+      bodyHtml: `미리 본문 ${no}`,
+    }));
+    render(
+      <LibraryReader
+        books={books}
+        preview
+      />
+    );
+    expect(await screen.findByText('미리 1')).toBeInTheDocument();
+    expect(mocks.previewChapter).toHaveBeenCalledWith(7, 1);
+    expect(screen.queryByTestId('library-pdf')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /3장/ }));
+    expect(await screen.findByTestId('library-locked')).toHaveTextContent(
+      '전자책을 사면 열려요'
+    );
+    expect(mocks.previewChapter).not.toHaveBeenCalledWith(7, 3);
+    expect(mocks.chapter).not.toHaveBeenCalled();
+    expect(screen.getByTestId('ebook-purchase-box')).toBeInTheDocument();
   });
 
   test('T-LIB-READER-2 장 본문을 못 받으면 열 수 없다는 문구와 다시 불러오기를 보인다', async () => {
