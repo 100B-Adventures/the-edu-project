@@ -2,11 +2,18 @@
 
 import { useSearchParams } from 'next/navigation';
 
+import { MessageCircle } from 'lucide-react';
+
 import { resolveOAuthFrom } from '@/features/auth/lib/redirect';
 import { env, serverEnv } from '@/shared/constants/api';
 import { trackAuthKakaoLoginClick } from '@/shared/lib/analytics';
 
-export default function SocialLoginButton() {
+export default function SocialLoginButton({
+  variant = 'image',
+}: {
+  /** 'text' 는 시안 3.1.9 pub.login 의 노란 글자 단추(카카오로 시작하기). 기본은 기존 그림 단추. */
+  variant?: 'image' | 'text';
+} = {}) {
   const searchParams = useSearchParams();
   const error = searchParams.get('error');
   const inviteToken = searchParams.get('token');
@@ -38,12 +45,27 @@ export default function SocialLoginButton() {
         </div>
       )}
 
-      <a
-        href={kakaoAuthUrl}
-        onClick={trackAuthKakaoLoginClick}
-        aria-label="카카오로 로그인"
-        className="block h-14 rounded-xl bg-[#FEE500] bg-[url(/auth/kakao_login_large_narrow.png)] bg-contain bg-center bg-no-repeat"
-      ></a>
+      {variant === 'text' ? (
+        <a
+          href={kakaoAuthUrl}
+          onClick={trackAuthKakaoLoginClick}
+          className="font-body1-heading min-h-touch-min gap-inline-gap flex h-14 items-center justify-center rounded-xl bg-[#FEE500] text-black"
+        >
+          <MessageCircle
+            size={18}
+            aria-hidden="true"
+            fill="currentColor"
+          />
+          카카오로 시작하기
+        </a>
+      ) : (
+        <a
+          href={kakaoAuthUrl}
+          onClick={trackAuthKakaoLoginClick}
+          aria-label="카카오로 로그인"
+          className="block h-14 rounded-xl bg-[#FEE500] bg-[url(/auth/kakao_login_large_narrow.png)] bg-contain bg-center bg-no-repeat"
+        ></a>
+      )}
     </div>
   );
 }

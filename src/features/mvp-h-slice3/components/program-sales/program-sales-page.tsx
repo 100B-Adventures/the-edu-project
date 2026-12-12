@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 
 import Link from 'next/link';
 
+import { Check } from 'lucide-react';
+
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
@@ -118,9 +120,19 @@ const BuyCard = ({ priceText }: { priceText: string }) => (
     <p className="font-title-heading text-text-main px-card-pad tabular-nums">
       {priceText}
     </p>
-    <ul className="px-card-pad gap-tight-gap font-body2-normal text-gray-11 flex list-disc flex-col pl-8">
+    <ul className="px-card-pad gap-tight-gap font-body2-normal text-gray-11 flex flex-col">
       {PROGRAM_OFFER.ours.list.map((line) => (
-        <li key={line}>{line}</li>
+        <li
+          key={line}
+          className="gap-inline-gap flex items-start"
+        >
+          <Check
+            size={16}
+            aria-hidden="true"
+            className="text-key-color-primary mt-1 shrink-0"
+          />
+          {line}
+        </li>
       ))}
     </ul>
     <Card.Footer className="gap-content-gap flex flex-col">
@@ -242,9 +254,10 @@ export const ProgramSalesPage = () => {
           data-testid="program-sales"
         >
           <section
-            className="gap-content-gap flex flex-col"
+            className="gap-content-gap shell:grid shell:grid-cols-[minmax(0,1fr)_16.5rem] shell:items-start flex flex-col"
             data-testid="program-hero"
           >
+            <div className="gap-content-gap flex flex-col">
             <span className="font-caption-heading text-orange-10">
               {PROGRAM_HERO.kick}
             </span>
@@ -270,6 +283,7 @@ export const ProgramSalesPage = () => {
               >
                 <a href="#program-plan">58일 일정 보기</a>
               </Button>
+            </div>
             </div>
             <Figure
               src={ODOK_ASSETS.thumb.sol6481}

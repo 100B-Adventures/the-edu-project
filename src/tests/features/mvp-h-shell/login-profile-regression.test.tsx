@@ -23,6 +23,9 @@ vi.mock('@/features/auth/components/login-form', () => ({
   default: () => <div data-testid="login-form">로그인 폼</div>,
 }));
 
+vi.mock('@/features/auth/components/social-login-button', () => ({
+  default: () => <a href="https://kauth.kakao.com/">카카오로 시작하기</a>,
+}));
 vi.mock('@/features/app-shell/components/odok-logo', () => ({
   OdokLogo: () => <span data-testid="odok-logo">오독공</span>,
 }));
@@ -66,14 +69,19 @@ describe('MVP-H 로그인·상단 프로필 회귀', () => {
     vi.unstubAllEnvs();
   });
 
-  it('REG-H-LOGIN-01 기존 로그인 폼의 전체 폭·왼쪽 정렬을 보존하고 브랜드를 중복하지 않는다', () => {
-    const { container } = render(<OdokgongLogin />);
-    const wrapper = container.firstElementChild;
+  it('REG-H-LOGIN-01 로그인은 시안 3.1.9 가운데 좁은 카드(카카오로 시작하기)이고 이메일 로그인이 카드 안에 남는다', () => {
+    render(<OdokgongLogin />);
+    const wrapper = screen.getByTestId('odokgong-login');
 
-    expect(wrapper).toHaveClass('w-full');
-    expect(wrapper).not.toHaveClass('items-center');
+    expect(wrapper).toHaveClass('items-center');
+    expect(wrapper).toHaveClass('max-w-sm');
     expect(screen.queryByTestId('odok-logo')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: '카카오로 시작하기' })
+    ).toBeVisible();
     expect(screen.getByTestId('login-form')).toBeVisible();
+    // 백엔드에 없는 수단(휴대폰 번호 시작)은 그리지 않는다.
+    expect(screen.queryByText('휴대폰 번호로 시작하기')).toBeNull();
   });
 
   it('REG-H-PROFILE-01 아바타를 누르면 기존 세 항목 메뉴가 열린다', async () => {

@@ -4,6 +4,7 @@ import LoginForm from '@/features/auth/components/login-form';
 import { OdokgongLogin } from '@/features/auth/components/odokgong-login';
 import { resolveAuthedLoginTarget } from '@/features/auth/lib/redirect';
 import { PageViewTracker } from '@/shared/components/analytics';
+import AuthBanner from '@/shared/components/auth/banner';
 import { getAuthedHomePath } from '@/shared/lib/authed-home';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 
@@ -26,10 +27,14 @@ export default async function LoginPage({
       );
     }
   }
+  const shell = isMvpHShellEnabled();
   return (
-    <main className="max-w-dialog-wide mx-auto w-full px-4">
-      <PageViewTracker pageName="auth_login" />
-      {isMvpHShellEnabled() ? <OdokgongLogin /> : <LoginForm />}
-    </main>
+    <>
+      {shell ? null : <AuthBanner />}
+      <main className="max-w-dialog-wide mx-auto w-full px-4">
+        <PageViewTracker pageName="auth_login" />
+        {shell ? <OdokgongLogin /> : <LoginForm />}
+      </main>
+    </>
   );
 }

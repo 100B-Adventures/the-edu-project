@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation';
 
 import { resolveRoleDestination } from '@/features/auth/lib/redirect';
-import AuthBanner from '@/shared/components/auth/banner';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { fetchMemberRole } from '@/shared/lib/server';
 
@@ -18,10 +17,5 @@ export default async function AuthLayout({
       redirect(resolveRoleDestination(session.role, isMvpHShellEnabled()));
   }
 
-  return (
-    <>
-      <AuthBanner />
-      {children}
-    </>
-  );
+  return <>{children}</>;
 }

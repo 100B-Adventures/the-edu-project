@@ -26,7 +26,12 @@ const LoginFormtwStyles = {
   link: 'text-key-color-primary min-h-touch-min shell:min-h-0 inline-flex w-fit items-center px-2 underline tablet:px-0',
 };
 
-export default function LoginForm() {
+export default function LoginForm({
+  embedded = false,
+}: {
+  /** 로그인 카드 안 보조 진입(시안 3.1.9 pub.login). 소셜 단추·머리말·구분선은 카드가 그린다. */
+  embedded?: boolean;
+} = {}) {
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get('token');
   const from = searchParams.get('from');
@@ -81,14 +86,18 @@ export default function LoginForm() {
 
   return (
     <>
-      <p className="mt-10 w-fit text-xl font-medium">소셜 로그인</p>
-      <SocialLoginButton />
+      {embedded ? null : (
+        <>
+          <p className="mt-10 w-fit text-xl font-medium">소셜 로그인</p>
+          <SocialLoginButton />
 
-      <div className="text-text-sub2 mt-10 flex items-center justify-between gap-1">
-        <hr className="border-line-line2 flex-1 border" />
-        <span>D&apos;edu로 이메일로 로그인</span>
-        <hr className="border-line-line2 flex-1 border" />
-      </div>
+          <div className="text-text-sub2 mt-10 flex items-center justify-between gap-1">
+            <hr className="border-line-line2 flex-1 border" />
+            <span>D&apos;edu로 이메일로 로그인</span>
+            <hr className="border-line-line2 flex-1 border" />
+          </div>
+        </>
+      )}
 
       <Form
         method="post"
