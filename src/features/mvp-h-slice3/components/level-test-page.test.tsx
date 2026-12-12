@@ -6,6 +6,7 @@ import { LevelResultReport } from './level-result-report';
 import { LevelTestPage } from './level-test-page';
 
 const mocks = vi.hoisted(() => ({
+  myLevelTests: vi.fn(),
   startLevel: vi.fn(),
   levelProblems: vi.fn(),
   uploadLevelHandwriting: vi.fn(),
@@ -19,6 +20,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../api/slice3.repository', () => ({
   slice3Repository: mocks,
+}));
+vi.mock('../api/backend-extras', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/backend-extras')>()),
+  backendExtras: { myLevelTests: mocks.myLevelTests },
 }));
 vi.mock('../hooks/use-sales-offers', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../hooks/use-sales-offers')>()),
@@ -163,6 +168,12 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
         '이 결과는 학습 방향을 돕는 참고 자료이며, 선생님 확인 후 최종 안내됩니다.',
       report: null,
     });
+  });
+
+  test('T-LT-GUEST-NOHISTORY 비회원 안내 화면은 로그인 학생 전용 지난 기록 주소를 부르지 않는다(로그인 이동 오류 방지)', async () => {
+    renderWithProviders(<LevelTestPage />);
+    await screen.findByRole('button', { name: '0/3 · 셋 다 맞으면 시작' });
+    expect(mocks.myLevelTests).not.toHaveBeenCalled();
   });
 
   test('T-LT-13 세 줄 확인 전에는 시작이 닫히고 시안에 없는 보조 버튼은 없다', async () => {

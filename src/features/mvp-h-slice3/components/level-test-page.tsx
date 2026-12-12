@@ -388,7 +388,9 @@ export const LevelTestPage = () => {
             </Button>
           </Card.Footer>
         </Card>
-        <PastLevelTests onOpen={(id) => void flow.openPastResult(id)} />
+        {!guest && (
+          <PastLevelTests onOpen={(id) => void flow.openPastResult(id)} />
+        )}
       </LevelFrame>
     );
   }
@@ -450,7 +452,9 @@ export const LevelTestPage = () => {
             onStart={() => setPhase('profile')}
             capacityText={capacityText}
           />
-          <PastLevelTests onOpen={(id) => void flow.openPastResult(id)} />
+          {!guest && (
+            <PastLevelTests onOpen={(id) => void flow.openPastResult(id)} />
+          )}
         </>
       ) : phase === 'profile' ? (
         <LevelForm

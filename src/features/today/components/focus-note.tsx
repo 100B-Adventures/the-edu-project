@@ -63,7 +63,8 @@ export const FocusNote = ({ className }: { className?: string }) => {
       write(next);
       return next;
     });
-  const quote = QUOTES[new Date().getDate() % QUOTES.length];
+  // 서버(UTC)와 브라우저(KST)의 날짜가 달라지는 시간대에 서로 다른 명언이 그려져 하이드레이션 오류(#418)가 났다. 붙은 뒤(ready)에만 날짜로 고른다.
+  const quote = QUOTES[(ready ? new Date().getDate() : 0) % QUOTES.length];
 
   return (
     <section
