@@ -39,7 +39,7 @@ export const ReviewCard = ({ card, onOpen }: ReviewCardProps) => {
       variant="unstyled"
       onClick={() => onOpen(card)}
       data-testid="review-card"
-      className="border-line-line1 rounded-card hover:border-orange-9 flex min-w-0 flex-col overflow-hidden border bg-white text-left"
+      className="border-line-line1 rounded-card hover:border-orange-9 hover:shadow-popover flex min-w-0 flex-col overflow-hidden border bg-white text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5"
     >
       <span className="bg-gray-1 shell:h-48 relative block h-40 w-full overflow-hidden">
         {card.thumbUrl ? (
@@ -57,6 +57,12 @@ export const ReviewCard = ({ card, onOpen }: ReviewCardProps) => {
             DUE_BADGE_STYLE[card.dueBadge.kind] ?? DUE_BADGE_STYLE.LATER
           )}
         >
+          {card.dueBadge.kind === 'DUE_NOW' && (
+            <i
+              aria-hidden="true"
+              className="mr-1.5 size-1.5 animate-pulse rounded-full bg-current"
+            />
+          )}
           {card.dueBadge.label}
         </span>
       </span>

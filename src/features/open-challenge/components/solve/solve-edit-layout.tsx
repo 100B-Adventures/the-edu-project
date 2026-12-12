@@ -18,8 +18,6 @@ import {
   uploadPaperPhoto,
 } from '@/features/solution-note/upload-paper-photo';
 import {
-  type PadControls,
-  PenOptionsPopover,
   SolutionDrawingPad,
   type Stroke,
   usePadControls,
@@ -27,31 +25,15 @@ import {
 import { BackButton, Button } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
-import {
-  Camera,
-  Eraser,
-  Pencil,
-  RefreshCw,
-  Undo2,
-  WifiOff,
-  X,
-} from 'lucide-react';
+import { RefreshCw, WifiOff, X } from 'lucide-react';
 
 import { solveSourceChip } from '../../model/solve-source';
-import {
-  SPLIT_GRID_CLASS,
-  type SplitStep,
-  readSplit,
-  writeSplit,
-} from '../../model/solve-split';
 import { HistoryListPanel } from './history-list-panel';
 import { SolutionPanel } from './solution-panel';
-import {
-  SolveHeaderActions,
-  type SolveOrientation,
-} from './solve-header-actions';
+import { SolveBoard, useSolveOrientation } from './solve-board';
+import { SolveHeaderActions } from './solve-header-actions';
 import { SolveReferencesPanel } from './solve-references-panel';
-import { SolveSplitter } from './solve-splitter';
+import { SolveToolBar } from './solve-tool-bar';
 
 type StatBadge = { key: string; label: string; className: string };
 
@@ -156,136 +138,11 @@ type PaperPhoto = {
   mediaId?: string;
 };
 
-const LAY_KEY = 'odk.solve.lay';
-
-/** 아래 막대의 필기 도구. 도구 상태는 usePadControls 가 쥐고 패드는 받기만 한다. */
-const SolveToolBar = ({
-  controls,
-  onPickPhoto,
-  photoFull,
-}: {
-  controls: PadControls;
-  onPickPhoto: (file: File) => void;
-  /** 사진을 다섯 장 다 올린 상태 */
-  photoFull: boolean;
-}) => {
-  const [penOpen, setPenOpen] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const iconButton =
-    'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center disabled:opacity-30';
-  return (
-    <div
-      role="toolbar"
-      aria-label="펜 도구"
-      data-testid="solve-tools"
-      className="gap-inline-gap relative flex items-center"
-    >
-      <Button
-        variant="unstyled"
-        type="button"
-        aria-label="펜(한 번 더 누르면 색·굵기)"
-        aria-pressed={controls.tool === 'pen'}
-        data-testid="solve-tool-pen"
-        onClick={() => {
-          if (controls.tool === 'pen') setPenOpen((open) => !open);
-          else {
-            controls.setTool('pen');
-            setPenOpen(false);
-          }
-        }}
-        className={cn(
-          iconButton,
-          controls.tool === 'pen' ? 'bg-orange-1 text-orange-11' : 'text-gray-9'
-        )}
-      >
-        <Pencil size={20} />
-      </Button>
-      <Button
-        variant="unstyled"
-        type="button"
-        aria-label="지우개"
-        aria-pressed={controls.tool === 'eraser'}
-        data-testid="solve-tool-eraser"
-        onClick={() => {
-          controls.setTool('eraser');
-          setPenOpen(false);
-        }}
-        className={cn(
-          iconButton,
-          controls.tool === 'eraser'
-            ? 'bg-orange-1 text-orange-11'
-            : 'text-gray-9'
-        )}
-      >
-        <Eraser size={20} />
-      </Button>
-      <Button
-        variant="unstyled"
-        type="button"
-        aria-label="되돌리기"
-        data-testid="solve-tool-undo"
-        disabled={!controls.canUndo}
-        onClick={controls.undo}
-        className={cn(iconButton, 'text-gray-9')}
-      >
-        <Undo2 size={20} />
-      </Button>
-      {penOpen && (
-        <PenOptionsPopover
-          testId="solve-pen-popover"
-          color={controls.color}
-          size={controls.size}
-          onColor={controls.setColor}
-          onSize={controls.setSize}
-          canRedo={controls.canRedo}
-          onRedo={controls.redo}
-          hasStrokes={controls.hasStrokes}
-          onClear={controls.clear}
-        />
-      )}
-      <Button
-        variant="unstyled"
-        type="button"
-        data-testid="solve-photo-button"
-        disabled={photoFull}
-        title="종이에 쓴 풀이를 찍어 이 칸에 붙여요"
-        onClick={() => fileRef.current?.click()}
-        className="border-line-line1 text-gray-9 rounded-control-compact min-h-touch-min gap-inline-gap-xs font-body2-heading flex items-center border bg-white px-3"
-      >
-        <Camera size={20} />
-        <span>종이 풀이 사진 올리기</span>
-      </Button>
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        data-testid="solve-photo-input"
-        className="hidden"
-        tabIndex={-1}
-        aria-label="종이 풀이 사진 고르기"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) onPickPhoto(file);
-          event.target.value = '';
-        }}
-      />
-    </div>
-  );
-};
-
 /**
  * 로그인 학생의 문제 풀이 화면(day.solve). 편집 셸 위에 문제 칸·풀이 칸을 얹는다.
  * 시안 v3.0.3 solve.html: 머리(뒤로·제목·보기 전환·타이머) / 본문(문제 | 풀이) / 아래 막대(제출) / 오른쪽 도구 줄.
  * 제출·시도 시작·필기 저장 로직은 ChallengeSolveClient 가 그대로 갖고, 이 컴포넌트는 모양만 맡는다.
  */
-/** 쌓인 배치(1023 이하)에서 보기별 풀이 칸 높이. 반반=520 이 기준, 문제 크게는 낮게, 풀이 크게는 높게. */
-const STACKED_PAD_HEIGHT = {
-  paper: 960,
-  problem: 320,
-  split: 520,
-  solution: 760,
-} as const;
-
 export const SolveEditLayout = ({
   challengeId,
   challenge,
@@ -309,48 +166,19 @@ export const SolveEditLayout = ({
   const online = useOnline();
   const controls = usePadControls();
   const { data: wallet } = useMyPointWalletQuery();
-  const [orientation, setOrientation] = useState<SolveOrientation>('row');
-  // 1023 이하는 문제와 풀이가 위아래로 쌓이므로 보기(문제 크게·반반·풀이 크게)는 풀이 칸 높이로 구분한다.
-  const [stacked, setStacked] = useState(false);
+  const [orientation, changeOrientation] = useSolveOrientation();
   // FDD SV2: 어디서 왔는지(?from=program&day=N 등)를 머리 칩으로 보인다.
   // FDD SV6: 칸 하나를 크게 본다(누르면 전체, Esc 로 원래 배치). SV3: 해설을 연 적이 있으면 배지.
-  // FDD SV5: 분할선으로 바꾼 비율(없으면 보기 모드 비율). 새로 고침 뒤에도 남는다.
-  const [split, setSplit] = useState<SplitStep | null>(null);
-  useEffect(() => setSplit(readSplit()), []);
-  const bodyRef = useRef<HTMLDivElement>(null);
   const [solutionOpened, setSolutionOpened] = useState(false);
   const [sourceChip, setSourceChip] = useState<string | null>(null);
   useEffect(() => {
     setSourceChip(solveSourceChip(window.location.search));
-  }, []);
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia('(max-width: 1023px)');
-    const sync = () => setStacked(query.matches);
-    sync();
-    query.addEventListener('change', sync);
-    return () => query.removeEventListener('change', sync);
   }, []);
   const [photos, setPhotos] = useState<PaperPhoto[]>([]);
   const photoSeq = useRef(0);
   const photosRef = useRef<PaperPhoto[]>([]);
   photosRef.current = photos;
 
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(LAY_KEY) === 'col') setOrientation('col');
-    } catch {
-      // 저장소가 막혀도 좌우 배치로 시작한다.
-    }
-  }, []);
-  const changeOrientation = (next: SolveOrientation) => {
-    setOrientation(next);
-    try {
-      localStorage.setItem(LAY_KEY, next);
-    } catch {
-      // 저장은 편의일 뿐이다.
-    }
-  };
   // 종이 풀이 사진: 고르면 바로 올리고(presign → PUT), 올리기를 마친 것의 mediaId 만 위로 알린다.
   const patchPhoto = (key: number, patch: Partial<PaperPhoto>) =>
     setPhotos((list) =>
@@ -500,7 +328,7 @@ export const SolveEditLayout = ({
               homeHref={PRIVATE.DASHBOARD.STUDENT}
               label="내 학습으로"
               aria-label="내 학습으로"
-              className="min-h-touch-min min-w-touch-min justify-center [&>span]:sr-only"
+              className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
             />
             <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
               문제 풀이
@@ -577,7 +405,6 @@ export const SolveEditLayout = ({
         }
       >
         {(view, shell) => {
-          const paper = view === 'paper';
           const photoList = photos.length > 0 && (
             <ul
               data-testid="solve-photo-list"
@@ -642,144 +469,83 @@ export const SolveEditLayout = ({
             </ul>
           );
           return (
-            <div
-              className={cn(
-                paper && 'bg-gray-2 rounded-card p-card-pad shell:p-content-gap'
-              )}
-            >
-              {paper && photoList}
-              <div
-                ref={bodyRef}
-                data-testid="solve-edit-body"
-                data-lay={orientation}
-                className={cn(
-                  'group/split gap-content-gap relative grid min-w-0 grid-cols-1',
-                  // 시험지형(시안 solve.html:96~98 .paper): 흰 종이 한 장, 가운데 세로선, 필기는 종이 전체 위에 덮인다
-                  paper &&
-                    'max-w-page-max shell:grid-cols-2 mx-auto min-h-240 gap-0 bg-white shadow-lg',
-                  // 문제 크게·반반·풀이 크게는 1024 이상 좌우 배치일 때 비율을 바꾼다. 위아래 배치는 한 줄.
-                  // 직접 끌어 정한 비율(split)이 있으면 그 비율이 이긴다(A082: 둘이 겹치면 보기 비율이 이겨 끌어도 안 바뀌었다).
-                  split === null &&
-                    'shell:data-[lay=row]:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
-                  split === null &&
-                    'shell:data-[lay=row]:group-data-[view=split]/shell:grid-cols-2',
-                  split === null &&
-                    'shell:data-[lay=row]:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]',
-                  split !== null && !paper && SPLIT_GRID_CLASS[split]
-                )}
-              >
-                {!paper && (
-                  <SolveSplitter
-                    containerRef={bodyRef}
-                    step={split ?? 50}
-                    hideInFocusView={split === null}
-                    onChange={(next) => {
-                      setSplit(next);
-                      writeSplit(next);
-                    }}
-                  />
-                )}
-                <section
-                  aria-label="문제"
-                  data-testid="solve-problem"
-                  className={cn(
-                    'relative min-w-0 overflow-hidden',
-                    paper
-                      ? 'shell:border-gray-12 shell:border-r-2'
-                      : 'border-line-line1 rounded-card border bg-white'
-                  )}
-                >
-                  <div className={cn(paper && 'relative z-20')}>
-                    <div className="p-card-pad gap-content-gap flex flex-col">
-                      <p className="text-gray-8 font-body2-normal flex min-w-0 items-center gap-2">
-                        <span>{challenge.subject}</span>
-                        <span>›</span>
-                        <span className="text-text-main truncate font-semibold">
-                          {challenge.topic}
-                        </span>
-                      </p>
-                      {solutionOpened && (
-                        <span
-                          data-testid="solve-badge-solution"
-                          className="bg-gray-3 text-gray-11 rounded-pill font-caption-heading self-start px-2.5 py-1"
-                        >
-                          해설 봄
-                        </span>
-                      )}
-                      {statBadges.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {statBadges.map((badge) => (
-                            <span
-                              key={badge.key}
-                              data-testid={`challenge-stat-badge-${badge.key}`}
-                              className={cn(
-                                'rounded-pill font-caption-heading px-2.5 py-1',
-                                badge.className
-                              )}
-                            >
-                              {badge.label}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <p className="text-text-main font-body1-normal leading-relaxed whitespace-pre-line">
-                        {challenge.questionText}
-                      </p>
-                      {challenge.questionImageUrl && (
-                        <QuestionImage
-                          src={challenge.questionImageUrl}
-                          alt={`${challenge.topic} 문제 이미지`}
-                        />
-                      )}
-                    </div>
-                    <div
-                      ref={choiceSectionRef}
-                      tabIndex={-1}
-                      className="border-line-line1 p-card-pad max-shell:group-data-[rail=open]/shell:pr-20 flex scroll-mt-6 flex-col gap-3 border-t outline-none"
-                    >
-                      <p className="font-body1-heading text-text-main max-shell:sr-only">
-                        답을 직접 선택해 주세요
-                      </p>
-                      {answerPicker}
-                      {submitError && (
-                        <p className="text-system-warning font-body2-heading">
-                          {submitError}
-                        </p>
-                      )}
-                    </div>
+            <SolveBoard
+              view={view}
+              full={shell.full}
+              orientation={orientation}
+              problem={
+                <div>
+                  <div className="p-card-pad gap-content-gap flex flex-col">
+                    <p className="text-gray-8 font-body2-normal flex min-w-0 items-center gap-2">
+                      <span>{challenge.subject}</span>
+                      <span>›</span>
+                      <span className="text-text-main truncate font-semibold">
+                        {challenge.topic}
+                      </span>
+                    </p>
+                    {solutionOpened && (
+                      <span
+                        data-testid="solve-badge-solution"
+                        className="bg-gray-3 text-gray-11 rounded-pill font-caption-heading self-start px-2.5 py-1"
+                      >
+                        해설 봄
+                      </span>
+                    )}
+                    {statBadges.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {statBadges.map((badge) => (
+                          <span
+                            key={badge.key}
+                            data-testid={`challenge-stat-badge-${badge.key}`}
+                            className={cn(
+                              'rounded-pill font-caption-heading px-2.5 py-1',
+                              badge.className
+                            )}
+                          >
+                            {badge.label}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-text-main font-body1-normal leading-relaxed whitespace-pre-line">
+                      {challenge.questionText}
+                    </p>
+                    {challenge.questionImageUrl && (
+                      <QuestionImage
+                        src={challenge.questionImageUrl}
+                        alt={`${challenge.topic} 문제 이미지`}
+                      />
+                    )}
                   </div>
-                </section>
-                <section
-                  aria-label="풀이 칸"
-                  data-testid="solve-pad"
-                  className={cn(
-                    'gap-content-gap flex min-w-0 flex-col',
-                    // 시험지형: 풀이 칸이 문제 종이 전체 위에 덮인다(문제·보기 머리는 z-20 으로 위에 떠서 눌러진다)
-                    paper &&
-                      '[&_[data-drawing-surface]>div[aria-hidden]]:shell:-translate-x-1/4 absolute inset-0 z-10 [&_[data-drawing-surface]]:border-transparent [&_[data-drawing-surface]]:bg-transparent'
-                  )}
-                >
-                  {!paper && photoList}
+                  <div
+                    ref={choiceSectionRef}
+                    tabIndex={-1}
+                    className="border-line-line1 p-card-pad max-shell:group-data-[rail=open]/shell:pr-20 flex scroll-mt-6 flex-col gap-3 border-t outline-none"
+                  >
+                    <p className="font-body1-heading text-text-main max-shell:sr-only">
+                      답을 직접 선택해 주세요
+                    </p>
+                    {answerPicker}
+                    {submitError && (
+                      <p className="text-system-warning font-body2-heading">
+                        {submitError}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              }
+              pad={(height) => (
+                <>
+                  {photoList}
                   <SolutionDrawingPad
                     controls={controls}
                     onStrokesChange={onStrokesChange}
                     persistKey={`open-challenge-solve:${challengeId}`}
-                    height={
-                      paper
-                        ? 960
-                        : shell.full
-                          ? Math.max(
-                              520,
-                              window.innerHeight - (stacked ? 340 : 270)
-                            )
-                          : stacked
-                            ? STACKED_PAD_HEIGHT[view]
-                            : 520
-                    }
+                    height={height}
                   />
-                </section>
-              </div>
-            </div>
+                </>
+              )}
+            />
           );
         }}
       </EditShell>

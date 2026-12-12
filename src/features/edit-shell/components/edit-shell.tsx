@@ -116,7 +116,7 @@ export const EditShell = ({
       defaultView
     );
   });
-  const solveScreen = rail?.screen === 'solve';
+  const solveScreen = rail?.screen === 'solve' || rail?.screen === 'blank';
   // 시안 solve.html:824~825 goFull: 문제·풀이·노트 칸을 누르면 그 칸이 화면 전체를 채우고 위(머리)·아래(도구) 막대는 떠 있다.
   // Esc 와 '전체 화면 끄기'로 돌아온다. 쓰기 칸의 캔버스는 전체 화면일 때만 펜을 받는다(시안 `body:not(.full) .pad canvas{pointer-events:none}`).
   const [full, setFull] = useState(false);
@@ -400,7 +400,9 @@ export const EditShell = ({
               // 풀이·노트 쓰기는 머리 줄의 전체 화면 단추가 끄기도 맡는다(시안은 하나). 폰에서는 그 단추가 없어 이 단추가 끈다.
               className={cn(
                 'gap-1.5 rounded-full',
-                (rail?.screen === 'solve' || rail?.screen === 'write') &&
+                (rail?.screen === 'solve' ||
+                  rail?.screen === 'blank' ||
+                  rail?.screen === 'write') &&
                   'shell:hidden'
               )}
             >
@@ -444,7 +446,7 @@ export const EditShell = ({
                 full &&
                   'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-12.25rem)] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-17.25rem)]',
                 rail?.screen === 'write' &&
-                  'max-shell:group-data-[rail=open]/shell:pr-17 max-shell:group-data-[rail=fold]/shell:pr-10',
+                  'max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10',
                 fullEnabled && !full && '[&_canvas]:pointer-events-none',
                 fullEnabled && !full && 'cursor-zoom-in'
               )}

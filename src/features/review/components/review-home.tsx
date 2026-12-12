@@ -170,10 +170,10 @@ export const ReviewHome = () => {
               onClick={() => switchView(tab.view)}
               data-testid={`review-tab-${tab.view}`}
               className={cn(
-                'min-h-touch-min rounded-button font-body2-heading gap-2 border px-4',
+                'min-h-touch-min rounded-button font-body2-heading inline-flex items-center gap-2 border px-4 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
                 on
                   ? 'border-gray-12 bg-gray-12 text-white'
-                  : 'border-line-line2 bg-white'
+                  : 'border-line-line2 hover:bg-gray-1 bg-white'
               )}
             >
               <Icon

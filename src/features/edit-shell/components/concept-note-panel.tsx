@@ -95,14 +95,32 @@ export const ConceptNotePanel = ({ challengeId }: { challengeId?: number }) => {
                 variant="unstyled"
                 onClick={() => setOpened(note)}
                 data-testid={`concept-note-item-${note.pageId}`}
-                className="border-line-line1 rounded-control-compact p-content-gap min-h-touch-min w-full border bg-white text-left"
+                // 시안 solve.html .nli: 왼쪽 노트 사진 + 제목·단원 한 줄씩, 호버에 주황 테두리
+                className="border-line-line1 rounded-card gap-content-gap hover:border-orange-9 hover:bg-orange-1 min-h-touch-min grid w-full grid-cols-[3.5rem_minmax(0,1fr)] items-center border bg-white p-1.5 text-left transition-colors duration-150"
               >
-                <b className="font-body2-heading text-gray-12 line-clamp-2 break-words">
-                  {note.title}
-                </b>
-                <p className="font-caption-normal text-gray-9">
-                  {note.nodeName} · 판 {Math.max(1, note.revisionCount)}
-                </p>
+                {note.thumbMediaUrl ? (
+                  <Image
+                    src={note.thumbMediaUrl}
+                    alt=""
+                    width={56}
+                    height={56}
+                    unoptimized
+                    className="rounded-control-compact border-line-line1 object-top-left size-14 border object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="rounded-control-compact border-line-line1 bg-gray-1 block size-14 border"
+                  />
+                )}
+                <span className="min-w-0">
+                  <b className="font-body2-heading text-gray-12 block truncate">
+                    {note.title}
+                  </b>
+                  <small className="font-caption-normal text-gray-9 block truncate">
+                    {note.nodeName} · 판 {Math.max(1, note.revisionCount)}
+                  </small>
+                </span>
               </Button>
             </li>
           ))}

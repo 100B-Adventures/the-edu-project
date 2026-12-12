@@ -32,6 +32,23 @@ vi.mock('@/entities/handwriting', () => ({
 }));
 vi.mock('@/shared/components/drawing', () => ({
   SolutionDrawingPad: () => <div data-testid="pad" />,
+  usePadControls: () => ({
+    tool: 'pen',
+    color: '#111111',
+    size: 2,
+    canUndo: false,
+    canRedo: false,
+    hasStrokes: false,
+    setTool: () => undefined,
+    setColor: () => undefined,
+    setSize: () => undefined,
+    undo: () => undefined,
+    redo: () => undefined,
+    clear: () => undefined,
+    register: () => undefined,
+    setFlags: () => undefined,
+  }),
+  PenOptionsPopover: () => null,
 }));
 vi.mock('@/features/dashboard/hooks/use-wrong-answer-query', () => ({
   useWrongAnswersQuery: () => ({
@@ -121,7 +138,7 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
     const photo = new File(['x'], 'paper.png', { type: 'image/png' });
-    await user.upload(screen.getByTestId('blank-paper-input'), photo);
+    await user.upload(screen.getByTestId('solve-photo-input'), photo);
     expect(screen.getByTestId('blank-paper-chip')).toHaveTextContent(
       'paper.png'
     );
@@ -137,7 +154,7 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
     await user.upload(
-      screen.getByTestId('blank-paper-input'),
+      screen.getByTestId('solve-photo-input'),
       new File(['x'], 'paper.png', { type: 'image/png' })
     );
     await user.click(screen.getByRole('button', { name: '빼기' }));
@@ -358,7 +375,14 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
   it('S23-13 문제와 풀이 칸은 반반 두 칸이고 제출은 아래 도구 줄 안에 있어 캔버스를 덮지 않는다', async () => {
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     const submit = await screen.findByTestId('blank-submit');
-    expect(screen.getByTestId('blank-body')).toHaveClass('shell:grid-cols-2');
+    // 백지는 반반 보기로 열린다(시안 solve.html 백지 단계): 두 칸 격자는 보기에 따라 비율이 바뀐다
+    expect(screen.getByTestId('edit-shell-root')).toHaveAttribute(
+      'data-view',
+      'split'
+    );
+    expect(screen.getByTestId('solve-edit-body').className).toContain(
+      'group-data-[view=split]/shell:grid-cols-2'
+    );
     expect(
       within(screen.getByTestId('edit-bottom-bar')).getByTestId('blank-submit')
     ).toBe(submit);

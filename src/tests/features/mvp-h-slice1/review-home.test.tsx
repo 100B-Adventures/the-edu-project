@@ -174,6 +174,9 @@ describe('시험 항목 S17 N회독 홈', () => {
     await user.type(await screen.findByLabelText('교재 이름'), '쎈');
     await user.type(screen.getByLabelText('번호'), '12');
     await user.click(screen.getByTestId('review-import-textbook-submit'));
+    // 시안 review.html 마지막 확인 창: 새로 풀 문제 · 다시 풀 문제 중 넣을 곳을 고르고 넣는다
+    await screen.findByTestId('review-import-confirm');
+    await user.click(screen.getByTestId('review-import-confirm-go'));
     await waitFor(() => expect(mocks.post).toHaveBeenCalled());
     const [url, body] = mocks.post.mock.calls[0]!;
     expect(url).toBe('/student/wrong-answers/imports');

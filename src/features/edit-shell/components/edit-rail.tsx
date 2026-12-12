@@ -63,7 +63,7 @@ export const EditRail = ({
         mobileOverlay &&
           'max-shell:fixed max-shell:top-auto max-shell:right-0 max-shell:bottom-33 max-shell:z-[45] max-h-[calc(100dvh-10rem)] overflow-y-auto',
         'rounded-l-card',
-        folded ? 'w-9' : 'shell:w-21 w-16'
+        folded ? 'w-9' : 'shell:w-21 w-18'
       )}
     >
       <Button
@@ -96,14 +96,15 @@ export const EditRail = ({
               data-testid={`edit-rail-${panel.id}`}
               onClick={() => onToggle(panel.id, open)}
               className={cn(
-                'rounded-control-compact font-caption-heading relative flex h-13 w-full flex-col items-center justify-center gap-1 whitespace-nowrap',
+                'group/launcher rounded-control-compact font-caption-heading relative flex h-13 w-full flex-col items-center justify-center gap-1 whitespace-nowrap',
                 'shell:h-16',
                 open
                   ? 'bg-orange-1 text-orange-11'
                   : 'text-gray-9 hover:bg-gray-1'
               )}
             >
-              <span className="text-orange-9">
+              {/* 시안 .fab button:hover i: 아이콘이 살짝 커진다(.15s) */}
+              <span className="text-orange-9 transition-transform duration-150 group-hover/launcher:scale-105">
                 {ICONS[panel.id as RailPanelId]}
               </span>
               {panel.label}

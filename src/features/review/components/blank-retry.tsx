@@ -13,11 +13,24 @@ import type { BlankRetryResult } from '@/entities/wrong-answer';
 import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
-import { SolveTimer } from '@/features/open-challenge/components/solve/solve-header-actions';
+import {
+  SolveBoard,
+  useSolveOrientation,
+} from '@/features/open-challenge/components/solve/solve-board';
+import {
+  SolveHeaderActions,
+  SolveTimer,
+} from '@/features/open-challenge/components/solve/solve-header-actions';
+import { SolveReferencesPanel } from '@/features/open-challenge/components/solve/solve-references-panel';
+import { SolveToolBar } from '@/features/open-challenge/components/solve/solve-tool-bar';
 import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
-import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
+import {
+  SolutionDrawingPad,
+  type Stroke,
+  usePadControls,
+} from '@/shared/components/drawing';
 import { Skeleton } from '@/shared/components/loading';
 import {
   BackButton,
@@ -93,7 +106,7 @@ const ExpiredSessionCard = ({
 );
 
 const rewardText = (result: BlankRetryResult) => {
-  if (result.reward.granted) return `+${result.reward.exp ?? 0} 포인트`;
+  if (result.reward.granted) return `+${result.reward.exp ?? 0} EXP`;
   return null;
 };
 
@@ -156,7 +169,6 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   // 시안 solve.html:557 '종이 풀이 사진 올리기': 찍은 종이 풀이를 필기판 PNG 의 배경으로 깔아 올린다.
   const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
-  const paperInputRef = useRef<HTMLInputElement>(null);
   const [selectedAnswer, setSelectedAnswer] = useState('');
   const [selfJudgement, setSelfJudgement] = useState<
     'CORRECT' | 'WRONG' | null
@@ -182,6 +194,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   const history = useHistoryLauncher(challengeId);
   const hasAnswerField = challengeId !== null;
   const { data: wallet } = useMyPointWalletQuery();
+  const controls = usePadControls();
+  const [orientation, changeOrientation] = useSolveOrientation();
 
   useEffect(() => {
     if (startedRef.current) return;
@@ -394,14 +408,21 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         ? '맞았어요 선택함'
         : '틀렸어요 선택함';
 
-  // 시안 solve.html 689행(백지 단계): 풀이 화면 머리·반반 배치·아래 도구 줄을 그대로 쓴다.
-  // 풀이 화면의 쓰기 도구 부품은 solve-edit-layout 안에 있어 여기서는 EditShell 의 머리·아래 줄만 공유한다.
+  // 시안 solve.html 689행(백지 단계): 풀이 화면과 같은 머리·본문 틀·아래 막대를 쓴다(반반 보기로 열린다).
   return (
     <div className="max-w-page-max p-card-pad max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
       <EditShell
         challengeId={challengeId ?? undefined}
         rail={{ screen: 'blank' }}
-        extraPanels={history.panel ? [history.panel] : []}
+        extraPanels={[
+          ...(history.panel ? [history.panel] : []),
+          {
+            id: 'references',
+            label: '참고자료',
+            content: <SolveReferencesPanel photos={[]} />,
+          },
+        ]}
+        defaultView="split"
         showLogo={false}
         titleSlot={
           <div className="gap-inline-gap flex min-w-0 items-center">
@@ -409,31 +430,36 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               homeHref={PRIVATE.DASHBOARD.STUDENT}
               label="이전으로"
               aria-label="이전으로"
-              className="min-h-touch-min min-w-touch-min justify-center [&>span]:sr-only"
+              className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
             />
             <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
               백지에 다시 풀기
             </h1>
+            {challenge?.questionNumber != null && (
+              <span className="text-gray-8 font-body2-heading">
+                {challenge.questionNumber}번
+              </span>
+            )}
           </div>
         }
         statusSlot={
-          <>
-            <span
-              data-testid="blank-points"
-              className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading px-3 py-1.5 whitespace-nowrap"
-            >
-              {wallet?.balance != null
-                ? `${wallet.balance.toLocaleString('ko-KR')} 포인트`
-                : '– 포인트'}
-            </span>
-            <SolveTimer />
-            <span
-              data-testid="blank-register-badge"
-              className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading px-3 py-1.5"
-            >
-              끝까지 쓰면 내 풀이노트에 등록돼요
-            </span>
-          </>
+          <SolveHeaderActions
+            challengeId={challengeId ?? 0}
+            orientation={orientation}
+            onOrientationChange={changeOrientation}
+            pointBalance={wallet?.balance}
+            status={
+              <>
+                <SolveTimer />
+                <span
+                  data-testid="blank-register-badge"
+                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:col-span-3 max-shell:row-start-3 shell:order-4 px-3 py-1.5"
+                >
+                  끝까지 쓰면 내 풀이노트에 등록돼요
+                </span>
+              </>
+            }
+          />
         }
         bottomBar={
           <div
@@ -441,28 +467,11 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             aria-label="쓰기 도구와 참고"
             className="gap-inline-gap max-shell:flex-wrap flex min-w-0 flex-1 items-center"
           >
-            <input
-              ref={paperInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              tabIndex={-1}
-              aria-label="종이 풀이 사진 고르기"
-              data-testid="blank-paper-input"
-              onChange={(event) => {
-                const file = event.target.files?.[0] ?? null;
-                event.target.value = '';
-                if (file) setPaperPhoto(file);
-              }}
+            <SolveToolBar
+              controls={controls}
+              onPickPhoto={setPaperPhoto}
+              photoFull={false}
             />
-            <Button
-              variant="outlined"
-              onClick={() => paperInputRef.current?.click()}
-              data-testid="blank-paper-button"
-            >
-              종이 풀이 사진 올리기
-            </Button>
             {paperPhoto && (
               <span
                 className="font-body2-normal text-gray-10 gap-inline-gap flex items-center"
@@ -495,80 +504,78 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           </div>
         }
       >
-        <div className="gap-section-gap flex flex-col">
-          {expired && (
-            <ExpiredSessionCard
-              onRestart={handleRestart}
-              onViewNotes={() => setExpired(false)}
-              restarting={startMutation.isPending}
-            />
-          )}
-          <div
-            data-testid="blank-body"
-            className={cn(
-              'gap-content-gap grid min-w-0 grid-cols-1',
-              // 반반(문제 | 캔버스)은 1024 이상 좌우 배치. 문제 크게·풀이 크게는 비율만 바꾼다.
-              'shell:grid-cols-2',
-              'shell:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
-              'shell:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]'
+        {(view, shell) => (
+          <div className="gap-section-gap flex flex-col">
+            {expired && (
+              <ExpiredSessionCard
+                onRestart={handleRestart}
+                onViewNotes={() => setExpired(false)}
+                restarting={startMutation.isPending}
+              />
             )}
-          >
-            <section
-              aria-label="문제"
-              className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col gap-3 border bg-white"
-            >
-              <p className="font-body1-heading text-text-main">
-                {challenge?.questionText ??
-                  item?.questionText ??
-                  item?.title ??
-                  '문제'}
-              </p>
-              {(challenge?.questionImageUrl ?? item?.questionImageUrl) && (
-                <span className="relative block h-64 w-full">
-                  <Image
-                    src={
-                      (challenge?.questionImageUrl ??
-                        item?.questionImageUrl) as string
-                    }
-                    alt="문제"
-                    fill
-                    unoptimized
-                    className="object-contain object-left"
-                  />
-                </span>
-              )}
-              <div className="border-line-line1 border-t pt-3">
-                {answerPicker}
-              </div>
-            </section>
-            <section
-              aria-label="풀이 칸"
-              className="gap-content-gap flex min-w-0 flex-col"
-            >
-              <div className="relative">
-                <SolutionDrawingPad
-                  onStrokesChange={setStrokes}
-                  persistKey={`mvph-blank:${wrongAnswerId}`}
-                  height={520}
-                />
-                {strokes.length === 0 && (
-                  // 시안 solve.html:588 .blankhint: 아직 안 쓴 칸의 안내(손이 닿지 않는 글자).
-                  <p
-                    data-testid="blank-hint"
-                    className="text-gray-6 pointer-events-none absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center"
-                  >
-                    <b className="font-headline2-heading text-gray-5 block">
-                      해설을 닫고 처음부터
-                    </b>
-                    <span className="font-body2-heading">
-                      여기 쓴 풀이가 풀이노트가 돼요
-                    </span>
+            <SolveBoard
+              view={view}
+              full={shell.full}
+              orientation={orientation}
+              bodyTestId="solve-edit-body"
+              problem={
+                <div className="p-card-pad flex min-w-0 flex-col gap-3">
+                  <p className="font-body1-heading text-text-main">
+                    {challenge?.questionText ??
+                      item?.questionText ??
+                      item?.title ??
+                      '문제'}
                   </p>
-                )}
-              </div>
-            </section>
+                  {(challenge?.questionImageUrl ?? item?.questionImageUrl) && (
+                    <span className="relative block h-64 w-full">
+                      <Image
+                        src={
+                          (challenge?.questionImageUrl ??
+                            item?.questionImageUrl) as string
+                        }
+                        alt="문제"
+                        fill
+                        unoptimized
+                        className="object-contain object-left"
+                      />
+                    </span>
+                  )}
+                  <div className="border-line-line1 border-t pt-3">
+                    {answerPicker}
+                  </div>
+                </div>
+              }
+              pad={(height) => (
+                <div
+                  data-testid="blank-body"
+                  className="relative"
+                >
+                  <SolutionDrawingPad
+                    controls={controls}
+                    onStrokesChange={setStrokes}
+                    persistKey={`mvph-blank:${wrongAnswerId}`}
+                    height={height}
+                    emptyHint={null}
+                  />
+                  {strokes.length === 0 && (
+                    // 시안 solve.html:588 .blankhint: 아직 안 쓴 칸의 안내(손이 닿지 않는 글자).
+                    <p
+                      data-testid="blank-hint"
+                      className="text-gray-6 pointer-events-none absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center"
+                    >
+                      <b className="font-headline2-heading text-gray-5 block">
+                        해설을 닫고 처음부터
+                      </b>
+                      <span className="font-body2-heading">
+                        여기 쓴 풀이가 풀이노트가 돼요
+                      </span>
+                    </p>
+                  )}
+                </div>
+              )}
+            />
           </div>
-        </div>
+        )}
       </EditShell>
       {history.dialog}
       {consentDialog}

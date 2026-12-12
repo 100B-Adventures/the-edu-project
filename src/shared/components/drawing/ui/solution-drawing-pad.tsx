@@ -100,7 +100,8 @@ type SolutionDrawingPadProps = {
   /** 시안 solve.html .pad(격자 28px)와 body.s-write .pad(줄 34px). 풀이는 격자, 개념노트는 줄 노트다. */
   paper?: 'grid' | 'ruled';
   /** 비어 있을 때 가운데 문구. 개념노트는 풀이라는 말을 쓰지 않는다. */
-  emptyHint?: string;
+  /** null 이면 빈 칸 안내(연필·문구)를 그리지 않는다(백지 다시 풀기는 자기 안내를 쓴다) */
+  emptyHint?: string | null;
   className?: string;
 };
 
@@ -272,7 +273,7 @@ export function SolutionDrawingPad({
           />
         )}
 
-        {strokes.length === 0 && !backgroundImageUrl && (
+        {strokes.length === 0 && !backgroundImageUrl && emptyHint !== null && (
           <div
             className="text-gray-6 pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2"
             aria-hidden
