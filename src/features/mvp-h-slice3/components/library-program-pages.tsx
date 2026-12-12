@@ -28,6 +28,14 @@ export const EbookLibraryPage = () => {
     [purchased]
   );
   const resource = useSlice3Resource(load);
+  if (!purchased && !resource.loading && !resource.error && resource.data?.length) {
+    return (
+      <LibraryReader
+        books={resource.data}
+        preview
+      />
+    );
+  }
   if (purchased && !resource.loading && !resource.error) {
     if (resource.data?.length) return <LibraryReader books={resource.data} />;
     return (

@@ -33,13 +33,10 @@ const Arrow = () => (
 export const PublicEntryCards = ({
   track,
   roomId,
-  guest = false,
 }: {
   /** 로그인 학생의 유형. 시안 body.r-paid(58일 이어서)·r-one(스터디룸 가기)이 버튼을 바꾼다. */
   track?: 'FREE' | 'PAID' | 'ONE';
   roomId?: number | null;
-  /** 비회원이면 1:1 버튼이 선생님 프로필(로그인 안내)로 간다(M22). */
-  guest?: boolean;
 } = {}) => {
   const levelOn = Boolean(SHELL_CAPABILITIES.levelTest);
   // 시안 .ln.p0 "레벨 테스트부터"(비로그인·무료), .p1 "58일 이어서"(58일 학생). 레벨 테스트가 꺼져 있으면 프로그램 안내로 둔다.
@@ -52,9 +49,7 @@ export const PublicEntryCards = ({
   const oneHref =
     track === 'ONE' && roomId
       ? PRIVATE.ROOM.LESSON(roomId)
-      : guest
-        ? PUBLIC.TEACHERS.DETAIL
-        : PRIVATE.DASHBOARD.STUDENT_ROOM;
+      : PUBLIC.TEACHERS.DETAIL;
   const oneLabel = track === 'ONE' ? '스터디룸 가기' : '수업 신청서 쓰기';
   const steps = [
     <article

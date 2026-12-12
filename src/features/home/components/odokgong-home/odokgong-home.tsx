@@ -351,7 +351,7 @@ export const OdokgongHome = () => {
       {member?.role === 'ROLE_STUDENT' ? (
         <StudentEntryCards />
       ) : (
-        <PublicEntryCards guest={!member} />
+        <PublicEntryCards />
       )}
 
       <section

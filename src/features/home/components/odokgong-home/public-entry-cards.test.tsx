@@ -99,7 +99,7 @@ describe('PublicEntryCards', () => {
   });
 
   it('A011 상품 탭 셋(전자책·58일·1:1)을 고르면 아래 설명과 버튼이 바뀐다', () => {
-    render(<PublicEntryCards guest />);
+    render(<PublicEntryCards />);
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((tab) => tab.querySelector('small')?.textContent)).toEqual([
       '전자책',

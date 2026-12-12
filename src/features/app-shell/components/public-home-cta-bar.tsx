@@ -2,11 +2,11 @@ import Link from 'next/link';
 
 /**
  * 비회원 홈 아래 고정 CTA 막대(시안 3.1.9 home.html `.mbar`: 떠 있는 둥근 막대, D-155).
- * 1023 이하에서만 보이고 홈에는 아래 탭 막대가 없다. 문구·버튼은 시안 그대로.
+ * 시안은 폭과 상관없이 홈 아래에 떠 있고(1280 캡처에도 있음) 홈에는 아래 탭 막대가 없다. 문구·버튼은 시안 그대로.
  */
 export const PublicHomeCtaBar = () => (
   <div
-    className="bg-public-paper border-public-line shell:hidden fixed left-1/2 z-(--z-layer-chrome) flex w-[min(35rem,calc(100%-2rem))] -translate-x-1/2 gap-2 rounded-full border p-2 shadow-[0_12px_32px_rgba(22,24,28,0.14)]"
+    className="bg-public-paper border-public-line fixed left-1/2 z-(--z-layer-chrome) flex w-[min(35rem,calc(100%-2rem))] -translate-x-1/2 gap-2 rounded-full border p-2 shadow-[0_12px_32px_rgba(22,24,28,0.14)]"
     data-testid="public-home-cta"
     style={{ bottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
   >
