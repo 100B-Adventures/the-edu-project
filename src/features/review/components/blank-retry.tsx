@@ -14,6 +14,7 @@ import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answe
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
+import { SolutionPanel } from '@/features/open-challenge/components/solve/solution-panel';
 import {
   SolveBoard,
   useSolveOrientation,
@@ -22,7 +23,6 @@ import {
   SolveHeaderActions,
   SolveTimer,
 } from '@/features/open-challenge/components/solve/solve-header-actions';
-import { SolutionPanel } from '@/features/open-challenge/components/solve/solution-panel';
 import { SolveReferencesPanel } from '@/features/open-challenge/components/solve/solve-references-panel';
 import { SolveToolBar } from '@/features/open-challenge/components/solve/solve-tool-bar';
 import {
@@ -165,7 +165,46 @@ const ResultPanel = ({ result }: { result: BlankRetryResult }) => {
   );
 };
 
+/**
+ * 백지는 해설을 닫고 처음부터 쓰는 화면이다. 풀이노트에서 붙여 둔 해설 창이 저장된 배치로 따라와
+ * 열린 채 시작하지 않게, 저장된 창 배치에서 해설만 뺀다(버튼은 그대로 있어 눌러서 열 수 있다).
+ */
+const DOCK_STORAGE_KEY = 'odk.solve.dock';
+const dropStoredExplanation = () => {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = localStorage.getItem(DOCK_STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw) as {
+      docked?: string[];
+      floating?: Record<string, unknown>;
+      collapsed?: string[];
+      enlarged?: Record<string, unknown>;
+      fullscreenId?: string | null;
+    };
+    const rest = <T,>(map?: Record<string, T>) =>
+      Object.fromEntries(
+        Object.entries(map ?? {}).filter(([id]) => id !== 'explanation')
+      );
+    localStorage.setItem(
+      DOCK_STORAGE_KEY,
+      JSON.stringify({
+        ...saved,
+        docked: (saved.docked ?? []).filter((id) => id !== 'explanation'),
+        floating: rest(saved.floating),
+        collapsed: (saved.collapsed ?? []).filter((id) => id !== 'explanation'),
+        enlarged: rest(saved.enlarged),
+        fullscreenId:
+          saved.fullscreenId === 'explanation' ? null : saved.fullscreenId,
+      })
+    );
+  } catch {
+    // 저장소가 막혀 있으면 그대로 둔다.
+  }
+};
+
 export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
+  useState(dropStoredExplanation);
   const startMutation = useStartBlankSessionMutation();
   const finishMutation = useFinishBlankRetryMutation(wrongAnswerId);
   const wrongAnswers = useWrongAnswersQuery();

@@ -407,8 +407,22 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     const button = await screen.findByTestId('edit-rail-explanation');
     expect(button).toHaveTextContent('30 EXP');
     await userEvent.click(button);
+    expect(await screen.findByRole('heading', { name: '해설' })).toBeVisible();
+  });
+  it('S23-15 풀이노트에서 붙여 둔 해설 창은 백지가 열릴 때 저장된 배치에서 빠져 닫힌 채 시작한다', async () => {
+    localStorage.setItem(
+      'odk.solve.dock',
+      JSON.stringify({
+        docked: ['explanation', 'references'],
+        floating: {},
+        fullscreenId: null,
+      })
+    );
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    await screen.findByTestId('blank-submit');
+    expect(screen.queryByRole('heading', { name: '해설' })).toBeNull();
     expect(
-      await screen.findByRole('heading', { name: '해설' })
-    ).toBeVisible();
+      JSON.parse(localStorage.getItem('odk.solve.dock') ?? '{}').docked
+    ).toEqual(['references']);
   });
 });
