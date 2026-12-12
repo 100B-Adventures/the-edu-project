@@ -25,7 +25,11 @@ const BACK_SHEETS = [
 ] as const;
 
 const SHEET =
-  'absolute inset-[8px_18px_0_6px] origin-bottom-left overflow-hidden rounded-odok-paper bg-white shadow-[0_1px_2px_#0002,0_6px_16px_#0000001a] transition-transform duration-200';
+  'absolute inset-[8px_18px_0_6px] origin-bottom-left overflow-hidden rounded-odok-paper bg-white shadow-[0_1px_2px_#0002,0_6px_16px_#0000001a] transition-transform duration-200 ease-(--ease-odok) motion-reduce:transition-none';
+
+/** 폴더 한 묶음(겹친 종이 전체)이 눌릴 때 0.98 로 작아진다(시안 .bk:active .stack). 마우스 호버는 위 뒤 장 벌어짐이 맡는다. 동작 줄이기면 멈춘다. */
+const STACK =
+  'relative block aspect-[4/3] transition-transform duration-(--motion-press) ease-(--ease-odok) group-active:scale-[0.98] motion-reduce:transition-none motion-reduce:group-active:scale-100';
 
 /**
  * 단원 폴더 격자(시안 notes.html:111-125 .fgrid·.fold). 쓴 단원만 겹친 종이 폴더로 보이고,
@@ -65,7 +69,7 @@ export const NotesGrid = ({
             }
             className="group grid w-full content-start gap-2.5 border-0 text-left whitespace-normal"
           >
-            <span className="relative block aspect-[4/3]">
+            <span className={STACK}>
               {filled
                 ? [...BACK_SHEETS.slice(0, sheets - 1)]
                     .reverse()
@@ -146,9 +150,9 @@ export const NotesGrid = ({
               : '새 단원 (대단원 고르기)'
           }
           data-testid="notes-new-unit"
-          className="grid w-full content-start gap-2.5 border-0 text-left whitespace-normal"
+          className="group grid w-full content-start gap-2.5 border-0 text-left whitespace-normal"
         >
-          <span className="relative block aspect-[4/3]">
+          <span className={STACK}>
             <span
               className={cn(
                 SHEET,

@@ -168,8 +168,9 @@ const MaterialBody = ({
                   aria-pressed={!!picked}
                   onClick={() => onSelect(picked ? null : layer.teachingNoteId)}
                   className={cn(
-                    'min-h-touch-min rounded-button block h-auto w-full p-1.5 text-left whitespace-normal',
-                    picked && 'bg-orange-1'
+                    // 시안 .sx:hover: 마우스를 올리면 줄 바탕이 옅은 회색이 된다.
+                    'min-h-touch-min rounded-button hover:bg-gray-1 block h-auto w-full p-1.5 text-left whitespace-normal',
+                    picked && 'bg-orange-1 hover:bg-orange-1'
                   )}
                 >
                   {body}

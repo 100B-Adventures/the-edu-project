@@ -5,6 +5,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { unitNoteKeys } from '@/entities/unit-note';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
@@ -36,12 +37,12 @@ import { cn } from '@/shared/lib';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Camera,
   Eraser,
   Maximize2,
   Minimize2,
   Pencil,
   Undo2,
-  Upload,
 } from 'lucide-react';
 
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
@@ -81,7 +82,7 @@ const NoteFullToggle = ({ full }: { full: boolean }) => {
       type="button"
       variant="outlined"
       size="icon"
-      className="max-shell:hidden ml-auto shrink-0 rounded-full"
+      className="max-shell:hidden shrink-0 rounded-full"
       aria-label={full ? '전체 화면 끄기' : '전체 화면'}
       title={full ? '전체 화면 끄기' : '전체 화면'}
       aria-pressed={full}
@@ -184,6 +185,18 @@ export const NoteWritePage = ({
     query.addEventListener('change', apply);
     return () => query.removeEventListener('change', apply);
   }, []);
+  // 좁은 화면은 머리·도구 줄·탭 막대가 세로를 많이 써서, 필기 칸 높이를 화면 높이에서 빼 계산한다(시안 390: 종이가 남는 칸을 채운다).
+  const [viewportHeight, setViewportHeight] = useState(() =>
+    typeof window === 'undefined' ? 844 : window.innerHeight
+  );
+  useEffect(() => {
+    const apply = () => setViewportHeight(window.innerHeight);
+    window.addEventListener('resize', apply);
+    return () => window.removeEventListener('resize', apply);
+  }, []);
+  const padHeight = compact
+    ? Math.min(560, Math.max(300, viewportHeight - 270))
+    : 640;
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const startedAt = useRef(new Date().toISOString());
   const [savedVersion, setSavedVersion] = useState<{
@@ -331,14 +344,13 @@ export const NoteWritePage = ({
       showBottomToast(NOTE_SAVE_REWARD_TEXT);
       void clearNoteDraft(draftKey);
       markAiWait(`page:${savedPageId}`);
-      // 시안 note.write→note.view: 저장하면 그 쪽의 노트 보기로 간다. AI 코멘트 '생성 중'은 보기 쪽이 이어서 보여 준다.
+      // AC-85g(D-159): 저장하면 내 노트 목록으로 돌아가고 새 노트가 맨 앞에 보인다. 목록은 방금 쓴 것을 새로 읽는다.
+      void queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
       void queryClient.invalidateQueries({
         queryKey: ['unit-note', 'page-versions', savedPageId],
       });
-      // 저장한 뒤 뒤로 가기는 쓰기 화면이 아니라 내 노트 목록이다: 쓰기 화면 항목을 기록에서 빼고(replace) 노트 보기로 간다.
-      router.replace(
-        `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${savedPageId}`
-      );
+      // 뒤로 가기가 쓰기 화면으로 되돌아오지 않게 쓰기 화면 항목을 기록에서 빼고(replace) 목록으로 간다.
+      router.replace(PRIVATE.DASHBOARD.UNIT_NOTES);
       perfMark('note-save', 'navigate');
       setDraftSaved(false);
       // 활동 원장은 (학생, ref_type, ref_id) 가 유일하고 시간이 겹치면 거절한다(409 DUPLICATED/OVERLAP).
@@ -478,15 +490,28 @@ export const NoteWritePage = ({
       <Button
         type="button"
         variant="outlined"
-        className="gap-2"
+        className="max-tablet:px-3 gap-2"
+        aria-label="종이 노트 사진 올리기"
         onClick={() => photoInputRef.current?.click()}
         data-testid="note-upload-button"
       >
-        <Upload
+        <Camera
           size={18}
           aria-hidden="true"
         />
-        <span>종이 노트 사진 올리기</span>
+        {/* 폰에서는 도구 한 줄에 들어가게 짧은 글로 보이고, 읽는 이름은 그대로다(시안 390). */}
+        <span
+          data-note-upload-label
+          className="max-tablet:hidden"
+        >
+          종이 노트 사진 올리기
+        </span>
+        <span
+          aria-hidden="true"
+          className="tablet:hidden"
+        >
+          사진 올리기
+        </span>
       </Button>
       {paperPhoto && (
         <Link
@@ -586,14 +611,16 @@ export const NoteWritePage = ({
               homeHref={PRIVATE.DASHBOARD.UNIT_NOTES}
               label="내 노트로"
               aria-label="내 노트로"
-              className="min-h-touch-min min-w-touch-min justify-center [&>span]:sr-only"
+              icon="arrow"
+              className="min-h-touch-min min-w-touch-min hover:bg-gray-1 rounded-button justify-center [&>span]:sr-only"
             />
-            <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
+            {/* 시안 .ptitle: 본문 제목 부품과 같은 크기. 좁은 폭에서는 과목·단원 글을 줄이고 제목과 포인트만 한 줄에 둔다(시안 390). */}
+            <h1 className="text-odok-ptitle-sm odok-title:text-odok-ptitle font-odok-heavy leading-odok-title tracking-odok-title text-text-main whitespace-nowrap">
               개념노트 쓰기
               {subtitle && (
                 <small
                   data-testid="note-write-subtitle"
-                  className="font-body2-heading text-text-sub ml-2"
+                  className="font-body2-heading text-text-sub max-tablet:sr-only ml-2 tracking-normal"
                 >
                   {subtitle}
                 </small>
@@ -610,14 +637,18 @@ export const NoteWritePage = ({
           </div>
         }
         statusSlot={
-          <span
-            data-testid="note-write-points"
-            className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading px-3 py-1.5 whitespace-nowrap"
-          >
-            {wallet?.balance != null
-              ? `${wallet.balance.toLocaleString('ko-KR')} 포인트`
-              : '– 포인트'}
-          </span>
+          <>
+            <span
+              data-testid="note-write-points"
+              className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading px-3 py-1.5 whitespace-nowrap"
+            >
+              {wallet?.balance != null
+                ? `${wallet.balance.toLocaleString('ko-KR')} 포인트`
+                : '– 포인트'}
+            </span>
+            {/* 시안 solve.html:793: 전체 화면 단추는 머리 줄 포인트 옆에 있다. */}
+            <NoteFullToggle full={full} />
+          </>
         }
         extraPanels={[
           {
@@ -677,11 +708,10 @@ export const NoteWritePage = ({
               </p>
             </aside>
           )}
-          <NoteFullToggle full={full} />
           {padReady ? (
             <SolutionDrawingPad
               key={resumedStrokes ? 'resumed' : 'saved'}
-              height={compact ? 520 : 640}
+              height={padHeight}
               controls={padControls}
               persistKey={`note-write:${nodeId}:${pageId ?? 'new'}`}
               initialStrokes={resumedStrokes ?? latestSaved?.strokes}

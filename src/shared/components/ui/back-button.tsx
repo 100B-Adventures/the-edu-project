@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 
 import { cn } from '@/shared/lib';
-import { ChevronLeft } from 'lucide-react';
+import { ArrowLeft, ChevronLeft } from 'lucide-react';
 
 type BackButtonProps = React.ComponentPropsWithoutRef<'button'> & {
   label?: string;
@@ -12,6 +12,8 @@ type BackButtonProps = React.ComponentPropsWithoutRef<'button'> & {
    * `from` 은 같은 사이트 안 경로(/ 로 시작, // 아님)만 받는다.
    */
   homeHref?: string;
+  /** 화살표 모양. 기본 꺾쇠(‹), 쓰기 화면 머리는 시안처럼 긴 화살표(←). */
+  icon?: 'chevron' | 'arrow';
 };
 
 const readFrom = () => {
@@ -24,6 +26,7 @@ export const BackButton = ({
   label = '이전으로',
   type = 'button',
   homeHref,
+  icon = 'chevron',
   onClick,
   ...props
 }: BackButtonProps) => {
@@ -44,7 +47,14 @@ export const BackButton = ({
       )}
       {...props}
     >
-      <ChevronLeft size={18} />
+      {icon === 'arrow' ? (
+        <ArrowLeft
+          size={20}
+          aria-hidden="true"
+        />
+      ) : (
+        <ChevronLeft size={18} />
+      )}
       <span>{label}</span>
     </button>
   );

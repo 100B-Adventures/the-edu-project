@@ -594,7 +594,7 @@ export const EditShell = ({
           className={cn(
             'border-line-line1 rounded-card p-content-gap gap-inline-gap sticky z-30 flex flex-wrap items-center border bg-white',
             !full &&
-              (solveScreen
+              (solveScreen || rail?.screen === 'write'
                 ? 'bottom-0'
                 : 'bottom-odok-tabbar-height shell:bottom-0'),
             full &&

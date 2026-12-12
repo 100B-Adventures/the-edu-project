@@ -32,7 +32,7 @@ export const NoteThumbCard = ({
       aria-label={`${title} 열기`}
       className="grid min-w-0 gap-1.5 text-left"
     >
-      <span className="border-line-line1 bg-odok-note-bg relative block aspect-[3/4] overflow-hidden rounded-card border">
+      <span className="card-lift border-line-line1 bg-odok-note-bg rounded-card relative block aspect-[3/4] overflow-hidden border">
         {thumbnailUrl && (
           <Image
             src={thumbnailUrl}

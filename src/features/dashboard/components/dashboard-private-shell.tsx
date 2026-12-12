@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react';
 
+import { usePathname } from 'next/navigation';
+
 import { OdokgongShell } from '@/features/app-shell/components/odokgong-shell';
 import { ImpersonationBanner } from '@/features/impersonation/components/impersonation-banner';
 import { useSession } from '@/providers/session/session-context';
@@ -28,6 +30,10 @@ export const DashboardPrivateShell = ({
   impersonation,
 }: DashboardPrivateShellProps) => {
   const session = useSession();
+  const pathname = usePathname();
+  // 노트 쓰기는 폰에서 위·아래 앱 막대를 숨긴다(시안 solve.html 390: 쓰기 도구가 맨 아래).
+  const noteWriteRoute =
+    /^\/dashboard\/student\/unit-notes\/\d+\/write\/?$/.test(pathname);
   const role = session.member?.role ?? initialRole;
   const memberName = session.member?.name ?? initialMemberName;
   const isStudent = role === 'ROLE_STUDENT';
@@ -45,7 +51,10 @@ export const DashboardPrivateShell = ({
           memberName={memberName || '대상 회원'}
           expiresAt={impersonation.expiresAt}
         />
-        <OdokgongShell role={role}>
+        <OdokgongShell
+          role={role}
+          hideMobileChrome={noteWriteRoute}
+        >
           <main
             data-private-app-shell
             data-private-role={role}

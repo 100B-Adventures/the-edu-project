@@ -19,10 +19,10 @@ import {
   Maximize2,
   Minimize2,
   Minus,
-  Network,
   Pencil,
   PlayCircle,
   Save,
+  Share2,
   Undo2,
   X,
 } from 'lucide-react';
@@ -278,11 +278,12 @@ const FloatButton = ({
     aria-label={`${label}${count}`}
     aria-pressed={on}
     onClick={onClick}
-    className="text-gray-10 flex h-auto flex-col items-center gap-1.5 text-[0.78125rem] font-bold"
+    className="group text-gray-10 flex h-auto flex-col items-center gap-1.5 text-[0.78125rem] font-bold"
   >
     <span
       className={cn(
-        'shadow-odok-1 border-line-line1 shell:size-14 relative flex size-12.5 items-center justify-center rounded-full border',
+        // 시안 .fab button:hover i: 동그라미가 1.06 배로 커진다(.15s). 동작 줄이기면 크기는 그대로다.
+        'shadow-odok-1 border-line-line1 shell:size-14 relative flex size-12.5 items-center justify-center rounded-full border transition-transform duration-(--motion-hover) ease-(--ease-odok) motion-reduce:transition-none motion-reduce:group-hover:scale-100 [@media(hover:hover)]:group-hover:scale-[1.06]',
         on
           ? 'bg-odok-acc border-odok-acc text-gray-white'
           : 'text-odok-acc bg-white'
@@ -344,6 +345,8 @@ const FloatWindow = ({
       style={pos ? { left: pos.left, top: pos.top, right: 'auto' } : undefined}
       className={cn(
         'border-line-line1 rounded-card shadow-popover flex min-w-70 flex-col overflow-hidden border bg-white',
+        // 시안 .win: 크게·접기에서 폭·높이가 .2s 로 바뀐다.
+        'transition-[width,height] duration-200 ease-(--ease-odok) motion-reduce:transition-none',
         'fixed right-2 bottom-18 left-2 z-30 max-h-[62vh]',
         'shell:fixed shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
         big && 'shell:h-[min(80vh,760px)] shell:w-[min(760px,70vw)]',
@@ -535,7 +538,7 @@ const FloatingShell = ({
             on={open.includes('linked')}
             onClick={() => toggle('linked')}
           >
-            <Network
+            <Share2
               aria-hidden="true"
               className="size-6.5"
             />

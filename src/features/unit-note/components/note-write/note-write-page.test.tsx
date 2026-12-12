@@ -36,11 +36,13 @@ vi.mock('@/features/edit-shell/components/edit-shell', async () => {
     EditShell: ({
       children,
       bottomBar,
+      statusSlot,
       extraPanels = [],
       onFullChange,
     }: {
       children: ReactNode;
       bottomBar?: ReactNode;
+      statusSlot?: ReactNode;
       extraPanels?: Array<{ id: string; label: string }>;
       onFullChange?: (full: boolean) => void;
     }) => {
@@ -64,6 +66,7 @@ vi.mock('@/features/edit-shell/components/edit-shell', async () => {
             setFull,
           }}
         >
+          {statusSlot}
           {children}
           {bottomBar}
           {extraPanels.map((panel) => (
@@ -162,7 +165,7 @@ vi.mock('@/shared/components/drawing', () => ({
 }));
 
 describe('S10 실제 unit-note version caller', () => {
-  it('S10-VERSION-1 저장이 성공하면 그 쪽의 노트 보기로 이동한다(시안 note.write→note.view)', async () => {
+  it('S10-VERSION-1 저장이 성공하면 내 노트 목록으로 돌아간다(AC-85g, D-159)', async () => {
     mocks.saveVersion.mockResolvedValue({ id: 930050, versionNo: 2 });
     const user = userEvent.setup();
     renderWithProviders(
@@ -178,9 +181,7 @@ describe('S10 실제 unit-note version caller', () => {
     await user.click(screen.getByRole('button', { name: '저장' }));
 
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith(
-        '/dashboard/student/unit-notes/12?pageId=91'
-      )
+      expect(mocks.push).toHaveBeenCalledWith('/dashboard/student/unit-notes')
     );
   });
 
@@ -251,7 +252,7 @@ describe('S10 실제 unit-note version caller', () => {
 });
 
 describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () => {
-  it('T-NWR-NEW-1 필기를 올려 이 단원에 새 쪽을 만들고(저장 호출 1건), 그 새 쪽의 노트 보기로 간다', async () => {
+  it('T-NWR-NEW-1 필기를 올려 이 단원에 새 쪽을 만들고(저장 호출 1건), 내 노트 목록으로 돌아간다', async () => {
     mocks.upload.mockResolvedValue({ mediaId: 'media-new' });
     mocks.append.mockResolvedValue({
       detail: { pages: [{ pageId: 91 }, { pageId: 128 }] },
@@ -271,9 +272,7 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     await user.click(screen.getByRole('button', { name: '노트 저장' }));
 
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith(
-        '/dashboard/student/unit-notes/12?pageId=128'
-      )
+      expect(mocks.push).toHaveBeenCalledWith('/dashboard/student/unit-notes')
     );
     // 저장 1번 = 쪽 추가 POST 1번에 필기를 같이 싣고, 뒤따르는 versions POST 는 없다.
     expect(mocks.append).toHaveBeenCalledWith({

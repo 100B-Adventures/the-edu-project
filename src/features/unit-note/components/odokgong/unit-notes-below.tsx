@@ -12,17 +12,11 @@ import {
   useUnitNoteLibraryQuery,
 } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
-import { Button, DropdownMenu } from '@/shared/components/ui';
+import { Button } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useQuery } from '@tanstack/react-query';
-import {
-  MoreHorizontal,
-  Pencil,
-  PencilRuler,
-  Plus,
-  Upload,
-} from 'lucide-react';
+import { Pencil, PencilRuler, Plus, Upload } from 'lucide-react';
 
 import { NoteThumbCard } from './note-thumb-card';
 
@@ -59,11 +53,14 @@ export const UnitNotesBelow = ({
     queryKey: solutionNoteKeys.byNode(nodeId),
     queryFn: () => solutionNoteRepository.getHistoryByNode(nodeId),
   });
-  const pages = detailQuery.data?.detail?.pages ?? [];
+  // AC-85g: 방금 쓴 노트가 맨 앞이다(새 쪽일수록 번호가 크다).
+  const pages = [...(detailQuery.data?.detail?.pages ?? [])].sort(
+    (a, b) => b.pageId - a.pageId
+  );
   const solutions = solutionsQuery.data?.items ?? [];
   const node = detailQuery.data?.nodes.find((item) => item.nodeId === nodeId);
   const addCard =
-    'border-line-line2 text-gray-9 bg-white grid aspect-[3/4] place-items-center rounded-card border-2 border-dashed';
+    'card-lift border-line-line2 text-gray-9 bg-white grid aspect-[3/4] place-items-center rounded-card border-2 border-dashed';
 
   return (
     <section
@@ -188,28 +185,6 @@ export const UnitNotesBelow = ({
                     thumbnailUrl={item.thumbUrl}
                     href={PRIVATE.DASHBOARD.SOLUTION_NOTE(item.solutionNoteId)}
                     fixCount={Math.max(0, item.versionCount - 1)}
-                    menu={
-                      <DropdownMenu>
-                        <DropdownMenu.Trigger
-                          className="text-gray-9 rounded-input absolute top-0 right-0 flex min-h-11 min-w-11 items-center justify-center bg-white/80 hover:bg-white"
-                          aria-label={`풀이 ${item.solutionNoteId} 더보기`}
-                        >
-                          <MoreHorizontal
-                            size={18}
-                            aria-hidden="true"
-                          />
-                        </DropdownMenu.Trigger>
-                        <DropdownMenu.Content className="flex min-w-44 flex-col items-stretch">
-                          <DropdownMenu.Item asChild>
-                            <Link
-                              href={`/community/notes/new?sourceType=SOLUTION_NOTE&sourceId=${item.solutionNoteId}`}
-                            >
-                              이 풀이노트 익명 공개
-                            </Link>
-                          </DropdownMenu.Item>
-                        </DropdownMenu.Content>
-                      </DropdownMenu>
-                    }
                   />
                 </li>
               ))}

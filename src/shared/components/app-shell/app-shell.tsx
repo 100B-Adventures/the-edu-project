@@ -45,11 +45,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   ) {
     // D-154: 홈·커뮤니티 등 공개 화면은 대시보드 사이드바 없이 공개 GNB 틀로 본다.
     if (isAuthedPublicFrameRoute(pathname)) return <>{children}</>;
-    const solveRoute = /^\/open-challenge\/[^/]+\/?$/.test(pathname);
+    // 풀이 화면과 노트 쓰기(시안 solve.html 390: 위 막대·아래 탭이 없고 쓰기 도구가 맨 아래)는 폰에서 앱 위·아래 막대를 숨긴다.
+    const editRoute =
+      /^\/open-challenge\/[^/]+\/?$/.test(pathname) ||
+      /^\/dashboard\/student\/unit-notes\/\d+\/write\/?$/.test(pathname);
     return (
       <OdokgongShell
         role={role}
-        hideMobileChrome={solveRoute}
+        hideMobileChrome={editRoute}
       >
         {children}
       </OdokgongShell>

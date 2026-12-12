@@ -464,8 +464,9 @@ const NoteStage = ({
   const [pinsHidden, setPinsHidden] = useState(false);
   const [full, setFull] = useState(false);
   const teacher = studentId !== undefined;
+  // 시안 .paper·.meta: 폭이 .3s 로 760 ↔ 1040 사이를 오간다(창 '크게'·전체 화면). 동작 줄이기면 바로 바뀐다.
   const column = cn(
-    'shell:w-[min(760px,100%)]',
+    'shell:w-[min(760px,100%)] shell:transition-[width] shell:duration-300 shell:ease-(--ease-odok) motion-reduce:transition-none',
     (wide || full) && 'shell:w-[min(1040px,100%)]'
   );
   const total = detail.pages.length;
@@ -522,7 +523,8 @@ const NoteStage = ({
           'shell:absolute shell:inset-0 shell:overflow-auto shell:flex shell:flex-col shell:items-center shell:gap-3.5',
           full
             ? 'shell:pt-0 shell:pr-0 shell:pb-30 shell:pl-0 h-dvh overflow-auto px-0 pt-26 pb-30'
-            : 'shell:pt-6 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-3 pb-35'
+            : 'shell:pt-6 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-3 pb-35',
+          'shell:transition-[padding] shell:duration-250 shell:ease-(--ease-odok) motion-reduce:transition-none'
         )}
       >
         <div
