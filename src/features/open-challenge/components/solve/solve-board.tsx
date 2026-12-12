@@ -54,6 +54,8 @@ type SolveBoardProps = {
   /** 오른쪽 칸(풀이). 높이를 받아 필기판을 그린다. 시험지형에서는 종이의 나머지 열이다. */
   pad: (height: number) => ReactNode;
   bodyTestId?: string;
+  /** 반반 보기에서 직접 끌어 정한 비율이 없을 때 쓰는 처음 비율(백지: 문제 40 · 풀이 60) */
+  defaultSplit?: SplitStep;
 };
 
 /**
@@ -69,11 +71,14 @@ export const SolveBoard = ({
   problem,
   pad,
   bodyTestId = 'solve-edit-body',
+  defaultSplit,
 }: SolveBoardProps) => {
   const paper = view === 'paper';
   // FDD SV5: 분할선으로 바꾼 비율(없으면 보기 모드 비율). 새로 고침 뒤에도 남는다.
   const [split, setSplit] = useState<SplitStep | null>(null);
   useEffect(() => setSplit(readSplit()), []);
+  const activeSplit =
+    split ?? (view === 'split' && defaultSplit ? defaultSplit : null);
   // 1023 이하는 문제와 풀이가 위아래로 쌓이므로 보기(문제 크게·반반·풀이 크게)는 풀이 칸 높이로 구분한다.
   const [stacked, setStacked] = useState(false);
   useEffect(() => {
@@ -110,20 +115,20 @@ export const SolveBoard = ({
             'max-w-page-max shell:grid-cols-2 mx-auto min-h-240 gap-0 bg-white shadow-lg',
           // 문제 크게·반반·풀이 크게는 1024 이상 좌우 배치일 때 비율을 바꾼다. 위아래 배치는 한 줄.
           // 직접 끌어 정한 비율(split)이 있으면 그 비율이 이긴다(A082).
-          split === null &&
+          activeSplit === null &&
             'shell:data-[lay=row]:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
-          split === null &&
+          activeSplit === null &&
             'shell:data-[lay=row]:group-data-[view=split]/shell:grid-cols-2',
-          split === null &&
+          activeSplit === null &&
             'shell:data-[lay=row]:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]',
-          split !== null && !paper && SPLIT_GRID_CLASS[split]
+          activeSplit !== null && !paper && SPLIT_GRID_CLASS[activeSplit]
         )}
       >
         {!paper && (
           <SolveSplitter
             containerRef={bodyRef}
-            step={split ?? 50}
-            hideInFocusView={split === null}
+            step={activeSplit ?? 50}
+            hideInFocusView={activeSplit === null}
             onChange={(next) => {
               setSplit(next);
               writeSplit(next);

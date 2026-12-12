@@ -423,6 +423,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           },
         ]}
         defaultView="split"
+        viewStorageKey="odk.blank.view"
         showLogo={false}
         titleSlot={
           <div className="gap-inline-gap flex min-w-0 items-center">
@@ -518,6 +519,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               full={shell.full}
               orientation={orientation}
               bodyTestId="solve-edit-body"
+              defaultSplit={40}
               problem={
                 <div className="p-card-pad flex min-w-0 flex-col gap-3">
                   <p className="font-body1-heading text-text-main">

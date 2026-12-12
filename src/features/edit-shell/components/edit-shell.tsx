@@ -72,6 +72,7 @@ export const EditShell = ({
   defaultView = 'split',
   showLogo = true,
   showViewSwitch = true,
+  viewStorageKey = 'odk.solve.view',
   onFullChange,
 }: {
   /** 함수로 주면 지금 보기(view)를 받아 그린다(시험지형 덮어쓰기 등). */
@@ -106,13 +107,15 @@ export const EditShell = ({
   showLogo?: boolean;
   /** 시안 note.write 는 보기 전환 4칸을 숨긴다(solve.html:288 `body.s-write .modes`). */
   showViewSwitch?: boolean;
+  /** 고른 보기를 남기는 키. 백지는 풀이와 따로 둔다(풀이에서 시험지형을 골라도 백지는 반반으로 열린다). */
+  viewStorageKey?: string;
   /** 전체 화면이 켜지고 꺼질 때 알린다(셸 바깥 화면이 같은 상태를 따라가야 할 때). */
   onFullChange?: (full: boolean) => void;
 }) => {
   const [view, setView] = useState<EditViewMode>(() => {
     if (typeof window === 'undefined') return defaultView;
     return (
-      (localStorage.getItem('odk.solve.view') as EditViewMode | null) ??
+      (localStorage.getItem(viewStorageKey) as EditViewMode | null) ??
       defaultView
     );
   });
@@ -206,7 +209,7 @@ export const EditShell = ({
   };
 
   useEffect(() => {
-    localStorage.setItem('odk.solve.view', view);
+    localStorage.setItem(viewStorageKey, view);
   }, [view]);
 
   const hadSavedDock = useRef<boolean | null>(null);

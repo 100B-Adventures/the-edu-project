@@ -380,8 +380,9 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
       'data-view',
       'split'
     );
+    // 시안 백지 반반: 문제 칸보다 풀이 칸이 넓다(40 : 60)
     expect(screen.getByTestId('solve-edit-body').className).toContain(
-      'group-data-[view=split]/shell:grid-cols-2'
+      'grid-cols-[4fr_6fr]'
     );
     expect(
       within(screen.getByTestId('edit-bottom-bar')).getByTestId('blank-submit')
