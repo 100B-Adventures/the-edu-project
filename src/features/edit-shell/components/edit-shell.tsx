@@ -588,11 +588,24 @@ export const EditShell = ({
             <EditRail
               launchers={launchers}
               isOpen={isPanelOpen}
-              onToggle={(panelId, open) =>
-                dispatch(
-                  open ? { type: 'CLOSE', panelId } : { type: 'OPEN', panelId }
-                )
-              }
+              onToggle={(panelId, open) => {
+                if (open) return dispatch({ type: 'CLOSE', panelId });
+                if (panelId !== 'condition')
+                  return dispatch({ type: 'OPEN', panelId });
+                // 시안 solve.html `.cond`: 조건해석 안내는 붙는 창이 아니라 풀이 위에 뜨는 시트(왼쪽 232 · 위 88 · 폭 460 · 아래 96 남김)
+                const narrow = window.innerWidth < 1024;
+                const x = narrow ? 8 : 232;
+                const y = narrow ? 70 : 88;
+                dispatch({ type: 'FLOAT', panelId, x, y });
+                dispatch({
+                  type: 'RESIZE',
+                  panelId,
+                  x,
+                  y,
+                  width: narrow ? window.innerWidth - 16 : 460,
+                  height: window.innerHeight - y - (narrow ? 150 : 96),
+                });
+              }}
               fold={railFold}
               onFoldChange={(next) => {
                 railTouched.current = true;

@@ -197,9 +197,9 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       />
     );
     await user.click(screen.getByTestId('edit-rail-condition'));
-    const docked = screen.getByTestId('docked-condition');
-    expect(within(docked).getByText('조건해석은 준비 중이에요')).toBeVisible();
-    expect(within(docked).queryByRole('textbox')).toBeNull();
+    const sheet = screen.getByTestId('floating-condition');
+    expect(within(sheet).getByText('조건해석은 준비 중이에요')).toBeVisible();
+    expect(within(sheet).queryByRole('textbox')).toBeNull();
   });
 
   test('E-SLV-2 문제 이미지를 못 불러오면 안내와 다시 버튼이 뜨고 필기 칸은 그대로다', async () => {
