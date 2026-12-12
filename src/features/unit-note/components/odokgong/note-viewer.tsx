@@ -305,7 +305,7 @@ const NotePageImage = ({
           key={attempt}
           onError={() => setFailedAt(`${page.viewUrl}#${attempt}`)}
           src={page.viewUrl}
-          alt={`${page.position}쪽`}
+          alt="노트 편집 캔버스"
           width={1200}
           height={1600}
           unoptimized

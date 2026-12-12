@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
 
-import { cn } from '@/shared/lib';
-
 type PageTitleProps = {
   children: ReactNode;
   /** 제목 옆 보조 글(예: "회독 2일째"). 제목과 같은 줄 바탕선에 놓인다. */
@@ -15,10 +13,8 @@ type PageTitleProps = {
  */
 export const PageTitle = ({ children, sub, className }: PageTitleProps) => (
   <h1
-    className={cn(
-      'text-odok-ptitle-sm odok-title:text-odok-ptitle font-odok-heavy leading-odok-title tracking-odok-title text-text-main flex flex-wrap items-baseline gap-x-2.5',
-      className
-    )}
+    // cn(tailwind-merge)을 거치면 text-odok-ptitle-sm 을 색으로 보고 뒤의 text-text-main 에 지워 폰에서 16px 로 남는다(실측 390).
+    className={`text-odok-ptitle-sm odok-title:text-odok-ptitle font-odok-heavy leading-odok-title tracking-odok-title text-text-main flex flex-wrap items-baseline gap-x-2.5${className ? ` ${className}` : ''}`}
   >
     {children}
     {sub && (
@@ -38,10 +34,7 @@ export const SectionTitle = ({
   className?: string;
 }) => (
   <h2
-    className={cn(
-      'text-odok-section-sm shell:text-odok-section font-odok-heavy leading-odok-title tracking-odok-title text-text-main',
-      className
-    )}
+    className={`text-odok-section-sm shell:text-odok-section font-odok-heavy leading-odok-title tracking-odok-title text-text-main${className ? ` ${className}` : ''}`}
   >
     {children}
   </h2>
