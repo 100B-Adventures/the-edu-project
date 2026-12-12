@@ -55,7 +55,7 @@ export const DueChip = ({ dueAt, dueKind }: DueChipProps) => {
       data-tone={tone}
       className={cn(
         // 시안 .due: 높이 32px 알약, 상태마다 바탕·테두리가 바뀌고 1시간 안(hot)이면 고리가 숨 쉰다.
-        'rounded-pill font-label-heading ml-auto inline-flex h-8 shrink-0 items-center border px-3 whitespace-nowrap tabular-nums',
+        'rounded-pill font-label-heading ml-auto inline-flex h-8 shrink-0 items-center gap-1 border px-3 whitespace-nowrap tabular-nums',
         tone === 'calm' && 'border-gray-3 bg-gray-1 text-gray-10',
         tone === 'near' && 'border-orange-3 bg-orange-1 text-orange-11',
         tone === 'hot' &&

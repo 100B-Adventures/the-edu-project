@@ -48,7 +48,7 @@ export const ProgramHero = ({
       className="gap-block-gap flex items-center"
     >
       <div className="min-w-0">
-        <h1 className="font-display-hero text-text-main text-heading-wrap">
+        <h1 className="font-headline1-heading max-shell:font-headline2-heading text-text-main text-heading-wrap">
           {head.lead} <em className="text-orange-10 not-italic">{head.em}</em>
         </h1>
         <p className="font-body2-normal text-gray-9 mt-content-gap">{sub}</p>

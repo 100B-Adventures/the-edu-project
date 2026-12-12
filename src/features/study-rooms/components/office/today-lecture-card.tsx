@@ -17,7 +17,7 @@ export const pickTodayLecture = (
   null;
 
 /**
- * 시안 3.1.9 room-student 390 의 "오늘 강의" 카드. 학생이 교무실에 들어오면 첫 줄에서 이어 볼 강의를 바로 본다.
+ * 시안 3.1.9 day-room(전 폭)·room-student 390 의 "오늘 강의" 카드. 학생이 교무실에 들어오면 첫 줄에서 이어 볼 강의를 바로 본다.
  * 서버가 시청 위치(18:42 같은 값)를 주지 않아 위치 문구는 만들지 않는다.
  */
 export const TodayLectureCard = ({
@@ -32,7 +32,7 @@ export const TodayLectureCard = ({
     <section
       aria-label="오늘 강의"
       data-testid="today-lecture-card"
-      className="border-line-line1 rounded-card p-card-pad gap-content-gap shell:hidden flex flex-col border bg-white max-shell:order-1"
+      className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white max-shell:order-1"
     >
       <div className="flex items-baseline justify-between">
         <h2 className="font-headline2-heading text-text-main">오늘 강의</h2>
@@ -63,6 +63,7 @@ export const TodayLectureCard = ({
       <Button
         asChild
         size="cta"
+        className="shell:w-fit shell:self-end"
       >
         <Link href={PRIVATE.COURSE.LEARN(lecture.courseId)}>이어 보기</Link>
       </Button>
