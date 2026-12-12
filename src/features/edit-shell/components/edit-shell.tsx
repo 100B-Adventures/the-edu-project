@@ -217,7 +217,7 @@ export const EditShell = ({
 
   useEffect(() => {
     localStorage.setItem(viewStorageKey, view);
-  }, [view]);
+  }, [view, viewStorageKey]);
 
   const hadSavedDock = useRef<boolean | null>(null);
   if (hadSavedDock.current === null) {
