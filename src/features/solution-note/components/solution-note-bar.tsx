@@ -23,6 +23,9 @@ type SolutionNoteBarProps = {
   blankExp: number | undefined;
   /** 틀린 풀이만 백지로 갈 수 있다 */
   canBlank: boolean;
+  paperPhoto: File | null;
+  onPickPhoto: (file: File) => void;
+  onClearPhoto: () => void;
   onStartFix: () => void;
   onSaveFix: () => void;
   onBlank: () => void;
@@ -44,6 +47,9 @@ export const SolutionNoteBar = ({
   fixExp,
   blankExp,
   canBlank,
+  paperPhoto,
+  onPickPhoto,
+  onClearPhoto,
   onStartFix,
   onSaveFix,
   onBlank,
@@ -55,10 +61,25 @@ export const SolutionNoteBar = ({
   >
     <SolveToolBar
       controls={controls}
-      onPickPhoto={() => undefined}
-      photoFull
-      showPhoto={false}
+      onPickPhoto={onPickPhoto}
+      photoFull={false}
+      photoLabel={false}
     />
+    {paperPhoto && (
+      <span
+        className="font-body2-normal text-gray-10 gap-inline-gap flex items-center"
+        data-testid="note-paper-chip"
+      >
+        {paperPhoto.name}
+        <Button
+          size="small"
+          variant="ghost"
+          onClick={onClearPhoto}
+        >
+          빼기
+        </Button>
+      </span>
+    )}
     <div className="min-w-0 flex-1">
       <StuckReasonChips
         selected={reasons}

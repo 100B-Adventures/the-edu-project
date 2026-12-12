@@ -385,12 +385,13 @@ export const SolveEditLayout = ({
               disabled={
                 !selectedAnswer || isSubmitting || !online || photoBlocked
               }
+              // 보이는 글자(풀이 제출)와 이름을 같게 둔다. 답을 안 골랐으면 왼쪽 '아직 답을 고르지 않았어요' 가 이유를 말한다.
               aria-label={
                 isSubmitting
                   ? '제출 중...'
-                  : selectedAnswer
-                    ? '제출하기'
-                    : '답 먼저 고르기'
+                  : online
+                    ? '풀이 제출'
+                    : '연결되면 제출'
               }
               data-testid="challenge-submit-button"
               className="max-shell:w-full shrink-0"

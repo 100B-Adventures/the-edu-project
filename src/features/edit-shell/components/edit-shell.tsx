@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { toast } from 'react-toastify';
 
 import Link from 'next/link';
 
@@ -128,6 +129,10 @@ export const EditShell = ({
     onFullChange?.(full);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [full]);
+  // 앞 화면에서 남은 하단 안내가 이 화면 막대를 가리지 않게 들어올 때 비운다
+  useEffect(() => {
+    toast.dismiss();
+  }, []);
   const [enterHint, setEnterHint] = useState<string | null>(null);
   useEffect(() => {
     if (!enterHint) return;
@@ -152,6 +157,8 @@ export const EditShell = ({
     )
       return;
     setFull(true);
+    // 앞 화면에서 남은 안내 막대가 이 안내와 겹치지 않게 비운다(시안은 토스트가 한 번에 하나)
+    toast.dismiss();
     // 시안 solve.html:824 toast: 크게 열린 뒤 첫 필기부터 쓰인다는 안내.
     setEnterHint(
       rail?.screen === 'write'
@@ -428,7 +435,7 @@ export const EditShell = ({
             <p
               role="status"
               data-testid="edit-shell-enter-hint"
-              className="bg-gray-12 text-gray-white rounded-pill font-body2-heading fixed bottom-28 left-1/2 z-50 -translate-x-1/2 px-4 py-2 whitespace-nowrap"
+              className="bg-gray-12 text-gray-white rounded-pill font-body2-heading fixed bottom-36 left-1/2 z-50 -translate-x-1/2 px-4 py-2 whitespace-nowrap"
             >
               {enterHint}
             </p>

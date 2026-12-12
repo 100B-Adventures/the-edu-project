@@ -253,6 +253,34 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     expect(screen.getByTestId('pad')).toBeInTheDocument();
   });
 
+  it('S21-4b 종이 풀이 사진을 고르면 고치는 중으로 바뀌고 사진 이름 칩이 보인다(시안 제출 뒤 막대 카메라)', async () => {
+    const user = userEvent.setup();
+    mocks.get.mockImplementation((url: string) => {
+      if (url === '/student/solution-notes/3') return Promise.resolve(DETAIL);
+      if (url === '/student/solution-notes/3/explanation')
+        return Promise.resolve(EXPLANATION);
+      if (url.endsWith('/versions/1'))
+        return Promise.resolve({
+          versionNo: 1,
+          kind: 'SUBMITTED',
+          pngUrl: null,
+          strokesUrl: null,
+          diffMarks: [],
+        });
+      return Promise.reject(new Error(`unmocked ${url}`));
+    });
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    const input = await screen.findByTestId('solve-photo-input');
+    await user.upload(
+      input,
+      new File(['x'], 'my-paper.png', { type: 'image/png' })
+    );
+    expect(await screen.findByTestId('note-paper-chip')).toHaveTextContent(
+      'my-paper.png'
+    );
+    expect(await screen.findByTestId('note-save-fix')).toBeInTheDocument();
+  });
+
   const openFixing = async () => {
     const user = userEvent.setup();
     mocks.get.mockImplementation((url: string) => {

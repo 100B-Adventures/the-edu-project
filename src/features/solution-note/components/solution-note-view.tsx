@@ -179,6 +179,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const reviseMutation = useReviseSolutionNoteMutation(solutionNoteId);
   const stuckMutation = useSaveStuckReasonsMutation(solutionNoteId);
   const [fixing, setFixing] = useState(false);
+  // 시안 제출 뒤 막대의 카메라: 종이에 고쳐 쓴 풀이를 사진으로 올린다(저장 때 그림 대신 함께 올라간다)
+  const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
   const [fixSaved, setFixSaved] = useState(false);
   const { ensureConsent, consentDialog } = useHandwritingConsent();
   const savingRef = useRef(false);
@@ -261,6 +263,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       let handwriting = await handwritingRepository.uploadHandwriting({
         strokes,
         pngOnly: !strokesSaved,
+        ...(paperPhoto ? { paperPhoto } : {}),
       });
       const revisePayload = {
         handwriting,
@@ -280,6 +283,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           handwriting = await handwritingRepository.uploadHandwriting({
             strokes,
             pngOnly: !strokesSaved,
+            ...(paperPhoto ? { paperPhoto } : {}),
           });
           revisePayload.handwriting = handwriting;
         }
@@ -493,6 +497,12 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             fixExp={detail.rewardPreview?.fixExp}
             blankExp={detail.rewardPreview?.blankExp}
             canBlank={canBlank && detail.wrongAnswer !== null}
+            paperPhoto={paperPhoto}
+            onPickPhoto={(file) => {
+              setPaperPhoto(file);
+              if (!fixing && !fixSaved) void handleStartFix();
+            }}
+            onClearPhoto={() => setPaperPhoto(null)}
             onStartFix={() => void handleStartFix()}
             onSaveFix={() => void handleSaveFix()}
             onBlank={() =>
