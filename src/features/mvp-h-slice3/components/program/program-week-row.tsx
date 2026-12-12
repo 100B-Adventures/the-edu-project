@@ -1,7 +1,11 @@
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 
-import { type ProgramNodeState, nodeState } from '../../model/program-progress';
+import {
+  type ProgramNodeState,
+  dayTopic,
+  nodeState,
+} from '../../model/program-progress';
 import type { ProgramDay } from '../../model/types';
 
 const NODE_LABEL: Record<ProgramNodeState, string> = {
@@ -21,11 +25,8 @@ const NODE_CLASS: Record<ProgramNodeState, string> = {
   future: 'size-11 border-gray-5 bg-white text-gray-9',
 };
 
-/** 서버가 단원 이름 대신 "3일차" 같은 날짜 이름만 주면 주차 제목으로 쓰지 않는다(없는 값을 지어내지 않는다). */
-const weekTitleOf = (days: ProgramDay[]) => {
-  const title = days[0]?.title?.trim() ?? '';
-  return /^\d+\s*일차$/.test(title) ? '' : title;
-};
+/** 주차 제목: 그 주 첫날의 주제명. 서버가 "3일차" 같은 날짜 이름만 주면 그날 영상 차시 이름을 쓰고, 그것도 없으면 비운다. */
+const weekTitleOf = (days: ProgramDay[]) => dayTopic(days[0]);
 
 /** 노트 카드: 사진이 있으면 사진, 없으면 사진 자리만 비워 둔다(시안 .card-n, 글자 카드로 채우지 않는다). */
 const WeekNoteCard = ({ days }: { days: ProgramDay[] }) => {
@@ -82,7 +83,9 @@ export const ProgramWeekRow = ({
           {week}주차
         </p>
         {weekTitleOf(days) && (
-          <p className="font-body2-heading text-gray-9">{weekTitleOf(days)}</p>
+          <p className="font-body2-heading text-gray-9 line-clamp-2">
+            {weekTitleOf(days)}
+          </p>
         )}
         {isNow && (
           <span className="bg-orange-1 text-orange-10 font-caption-heading rounded-pill mt-content-gap inline-block px-2">
@@ -113,8 +116,10 @@ export const ProgramWeekRow = ({
                 data-road-node
                 aria-pressed={day.dayNo === selectedDay}
                 onClick={() => onSelect(day.dayNo)}
+                // 시안 .node .c: 올리면 1.1배로 커지고(.15s), 오늘 고리는 바깥으로 퍼지는 빛이 반복된다. 동작 줄이기 설정이면 둘 다 멈춘다.
                 className={cn(
-                  'font-caption-heading flex items-center justify-center rounded-full border-2',
+                  'font-caption-heading ease-odok flex items-center justify-center rounded-full border-2 transition-transform duration-150 hover:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100',
+                  state === 'today' && 'animate-today-pulse',
                   NODE_CLASS[state],
                   day.dayNo === selectedDay &&
                     'outline-text-main outline-2 outline-offset-2'

@@ -36,6 +36,7 @@ import {
   pickTodayAction,
   tasksFromServer,
 } from '../model/pick-today-action';
+import { fallbackDueAt } from '../model/due-fallback';
 import { stageChipLabel } from '../model/stage-chip';
 import { FocusNote } from './focus-note';
 import { ReceivedList } from './received-list';
@@ -63,9 +64,10 @@ export const TodayPage = () => {
   const problemsQuery = useDailyProblemsQuery();
   const messagesQuery = useTodayReceivedQuery();
   const serverTasksQuery = useTodayTasksQuery();
+  const track = useShellTrackQuery(true).data?.track;
   const stageChip = stageChipLabel(
     useTodaySideQuery().data?.stageChip?.label,
-    useShellTrackQuery(true).data?.track
+    track
   );
   const updateTodo = useUpdateTodo();
   const online = useOnline();
@@ -112,7 +114,8 @@ export const TodayPage = () => {
 
   const baseTasks = useMemo(() => {
     const server = serverTasksQuery.data;
-    if (server && server.items.length > 0) return tasksFromServer(server.items);
+    if (server && server.items.length > 0)
+      return tasksFromServer(server.items, { track });
     return buildTodayTasks({
       todos: todosQuery.data?.items ?? [],
       reviewEnabled,
@@ -125,6 +128,7 @@ export const TodayPage = () => {
     reviewEnabled,
     reviewQuery.data,
     problemsQuery.data,
+    track,
   ]);
   const tasks = useMemo(
     () => [...baseTasks, ...blockTasks],
@@ -240,7 +244,8 @@ export const TodayPage = () => {
                   total={total}
                   done={done}
                   dayNo={serverTasksQuery.data?.dayNo}
-                  dueAt={serverTasksQuery.data?.dueAt}
+                  // 서버가 마감을 안 주는 학생(무료·1:1)에게도 시안처럼 마감을 보인다(무료=일요일 23:59, 그 밖=오늘 23:59).
+                  dueAt={serverTasksQuery.data?.dueAt ?? fallbackDueAt(track)}
                   dueKind={serverTasksQuery.data?.dueKind}
                   pendingId={pendingId}
                   onComplete={completeTodo}
@@ -267,7 +272,8 @@ export const TodayPage = () => {
         {tab === 'week' && <WeekList />}
         {tab === 'year' && <YearSchedule />}
       </div>
-      <aside className="gap-block-gap flex min-w-0 flex-col">
+      {/* 시안 .side2: 1024 이상에서 위 88px 에 붙어 본문을 내려도 오른쪽 카드가 따라온다. */}
+      <aside className="gap-block-gap shell:sticky shell:top-odok-aside-top flex min-w-0 flex-col">
         {!online && (
           <p
             role="status"

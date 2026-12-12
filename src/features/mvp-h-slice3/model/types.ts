@@ -113,6 +113,9 @@ export type ProgramAssignment = {
   challengeId: number | null;
   lessonId: number | null;
   status: 'TODO' | 'DONE';
+  /** 서버가 주는 줄 이름(영상 줄은 차시 이름). 오래된 응답에는 없다. */
+  title?: string | null;
+  summary?: string | null;
 };
 
 export type ProgramDay = {

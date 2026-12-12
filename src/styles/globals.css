@@ -687,6 +687,11 @@ body {
 
   /* 애니메이션 */
   --ease-out-quart: cubic-bezier(0.65, 0, 0.35, 1);
+  /* 움직임 토큰(DESIGN.md §5.1). 시안 --ease 와 카드 호버·눌림 시간. 값은 여기서만 정한다. */
+  --ease-odok: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --motion-hover: 150ms;
+  --motion-press: 120ms;
+  --motion-lift: 3px;
 }
 
 /* 새 토큰은 화면 치환 전에도 빌드 CSS에서 검증할 수 있게 항상 생성한다. */
@@ -972,6 +977,111 @@ body {
 @utility focus-ring {
   &:focus-visible {
     @apply ring-ring ring-offset-system-background-alt ring-2 ring-offset-2 outline-hidden;
+  }
+}
+
+/*
+ * 눌러서 들어가는 카드·가로 목록 카드의 호버·눌림(DESIGN.md §5.1, 시안 .rc:hover · .nli:hover · .card:active).
+ * 마우스가 있는 기기: 위로 --motion-lift 만큼 뜨고 테두리가 주황 옅은 색으로 바뀐다.
+ * 터치 기기: 호버가 없으므로 :active 에서 0.98 로 눌린다. 동작 줄이기 설정이면 이동 없이 테두리·불투명도만 바뀐다.
+ */
+@utility card-lift {
+  transition:
+    transform var(--motion-hover) var(--ease-odok),
+    border-color var(--motion-hover),
+    background-color var(--motion-hover);
+  cursor: pointer;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateY(calc(var(--motion-lift) * -1));
+      border-color: var(--color-orange-3);
+    }
+  }
+  &:active {
+    transform: scale(0.98);
+    transition-duration: var(--motion-press);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover,
+    &:active {
+      transform: none;
+    }
+    &:active {
+      opacity: 0.9;
+    }
+  }
+}
+
+/* 시안 .due.hot 마감 1시간 안: 테두리 바깥으로 옅은 고리가 숨 쉰다. 동작 줄이기면 멈춘다. */
+@keyframes odok-due-pulse {
+  50% {
+    box-shadow: 0 0 0 4px var(--color-orange-2);
+  }
+}
+@utility animate-due-pulse {
+  animation: odok-due-pulse 1.6s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* 시안 .node.today .c 오늘 고리: 바깥으로 퍼지는 고리. */
+@keyframes odok-today-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(226 74 27 / 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgb(226 74 27 / 0);
+  }
+}
+@utility animate-today-pulse {
+  animation: odok-today-pulse 2.4s var(--ease-odok) infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* 시안 .pop / .reward / .att: 보상 글자·창이 튀어 나오며 자리 잡는다. */
+@keyframes odok-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12);
+  }
+}
+@utility animate-pop {
+  animation: odok-pop 0.5s var(--ease-odok);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* 시안 body.sheet .day: 폰의 아래 시트(날 카드)가 60px 아래에서 올라온다. 바깥 막은 .2s 로 나타난다. */
+@keyframes odok-sheet-up {
+  from {
+    transform: translateY(60px);
+    opacity: 0.3;
+  }
+}
+@utility animate-sheet-up {
+  animation: odok-sheet-up 0.28s var(--ease-odok);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes odok-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@utility animate-fade-in {
+  animation: odok-fade-in 0.2s ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 

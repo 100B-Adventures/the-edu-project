@@ -149,6 +149,8 @@ export const Slice3Page = ({
           : 'px-section-gap py-section-gap gap-block-gap'
       )}
       data-testid="mvp-h-slice3-page"
+      // 시안 p58-path.html:6 은 body 바탕이 흰색이다(today·p58-day 와 같다). 58일 진행(path 폭)만 셸 바탕을 흰색으로 바꾼다.
+      data-odok-white={width === 'path' || undefined}
     >
       {!headerInPane && header}
       {split ? (

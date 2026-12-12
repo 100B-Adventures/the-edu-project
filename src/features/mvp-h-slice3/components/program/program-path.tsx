@@ -77,7 +77,7 @@ export const ProgramPath = ({
             data-testid="p58-buffer"
             className="border-orange-3 bg-orange-1 rounded-card p-card-pad gap-block-gap flex items-center border border-dashed"
           >
-            <b className="font-display3-heading text-orange-10 whitespace-nowrap">
+            <b className="font-title-heading text-orange-10 whitespace-nowrap">
               {program.bufferCoupons}장
             </b>
             <p className="font-body2-heading text-gray-12">버퍼 쿠폰</p>

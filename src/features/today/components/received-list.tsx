@@ -7,6 +7,7 @@ import Link from 'next/link';
 import type { TodayReceivedItem } from '@/entities/shell';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
+import { PinIcon } from '@/shared/components/icons';
 import { Skeleton } from '@/shared/components/loading';
 import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/empty-state';
@@ -214,7 +215,8 @@ export const ReceivedList = ({
           />
         </Link>
       </div>
-      <ul className="gap-odok-recv-gap shell:auto-cols-[minmax(var(--spacing-odok-recv-card),1fr)] grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col overflow-x-auto pb-1.5">
+      {/* 가로 목록은 overflow 가 있어 카드가 3px 떠오르면 위가 잘린다. 윗줄에 같은 만큼 자리를 둔다. */}
+      <ul className="gap-odok-recv-gap shell:auto-cols-[minmax(var(--spacing-odok-recv-card),1fr)] grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col overflow-x-auto pt-1 pb-1.5">
         {items.map((item) => {
           // M35: 단원 번호가 빠진 받은 노트 카드는 눌러도 반응이 없었다. 내 노트 목록으로라도 보낸다.
           const href =
@@ -228,7 +230,7 @@ export const ReceivedList = ({
               key={item.id}
               data-testid="received-card"
               data-photo={photo ? 'yes' : 'none'}
-              className={`aspect-odok-recv rounded-section border-line-line1 shadow-odok-card relative snap-start overflow-hidden border ${photo ? 'bg-gray-1' : 'bg-orange-1 border-orange-3 p-card-pad gap-content-gap flex flex-col'}`}
+              className={`card-lift aspect-odok-recv rounded-section border-line-line1 shadow-odok-card relative snap-start overflow-hidden border ${photo ? 'bg-gray-1' : 'bg-orange-1 border-orange-3 p-card-pad gap-content-gap flex flex-col'}`}
             >
               {href && (
                 <Link
@@ -256,7 +258,10 @@ export const ReceivedList = ({
                 </span>
               )}
               <span className="inset-x-card-pad bottom-card-pad absolute flex items-center justify-between">
-                <span className="rounded-pill border-orange-9 text-orange-11 font-label-heading min-h-control-sm inline-flex shrink-0 items-center border-2 bg-white px-3 whitespace-nowrap">
+                <span className="rounded-pill border-orange-9 text-orange-11 font-label-heading gap-inline-gap-xs inline-flex h-8 shrink-0 items-center border-precision bg-white px-3 whitespace-nowrap">
+                  {item.kind.startsWith('PIN') && (
+                    <PinIcon size={15} />
+                  )}
                   {chipLabel(item)}
                 </span>
                 {item.from && (

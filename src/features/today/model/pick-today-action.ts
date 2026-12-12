@@ -121,7 +121,11 @@ const withPinCount = (meta: string, pinCount: number | null | undefined) =>
     ? `${meta ? `${meta} · ` : ''}핀 ${pinCount}`
     : meta;
 
-export const tasksFromServer = (items: TodayTaskItem[]): TodayTask[] =>
+export const tasksFromServer = (
+  items: TodayTaskItem[],
+  /** 학생 유형. 혼자 하는 학생(FREE)의 핀 고치기는 시안처럼 "이어서 쓰기"(M25)로 부른다. */
+  options?: { track?: string | null }
+): TodayTask[] =>
   items.map((item) => {
     const done = item.status === 'DONE';
     const base = {
@@ -157,12 +161,19 @@ export const tasksFromServer = (items: TodayTaskItem[]): TodayTask[] =>
     }
     const href = hrefOfTodayLink(item.link, { view: item.kind === 'PIN_FIX' });
     const left = item.grid?.filter((cell) => !cell.done).length ?? 0;
+    // M25: 쓰던 노트(쪽 번호가 있는 쓰기 링크)는 "이어서 쓰기", 시안 free 줄처럼 혼자 하는 학생의 핀 고치기도 같은 말을 쓴다.
+    const resuming =
+      (item.link.type === 'NOTE_WRITE' &&
+        typeof item.link.params?.pageId === 'number') ||
+      (item.kind === 'PIN_FIX' && options?.track === 'FREE');
     const label =
       item.kind === 'PRACTICE_SET'
         ? left > 0
           ? `남은 ${left}문제 풀러 가기`
           : '다시 풀어 보기'
-        : (CTA_LABEL[item.kind] ?? '열기');
+        : resuming
+          ? '이어서 쓰기'
+          : (CTA_LABEL[item.kind] ?? '열기');
     return {
       ...base,
       cta: { label, href: href ?? undefined },

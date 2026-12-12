@@ -6,6 +6,7 @@ import { BookOpen, Check, ChevronRight, Play } from 'lucide-react';
 
 import {
   dayItemHref,
+  dayTopic,
   formatMonthDay,
   nodeState,
 } from '../../model/program-progress';
@@ -60,7 +61,7 @@ export const ProgramDayCard = ({
           variant="unstyled"
           aria-label="날 카드 닫기"
           onClick={onClose}
-          className="shell:hidden fixed inset-0 z-(--z-layer-disclosure) bg-black/40"
+          className="shell:hidden animate-fade-in fixed inset-0 z-(--z-layer-disclosure) bg-black/40"
         />
       )}
       <section
@@ -68,9 +69,9 @@ export const ProgramDayCard = ({
         aria-live="polite"
         data-testid="p58-day-card"
         className={cn(
-          'border-gray-3 rounded-card overflow-hidden border bg-white',
+          'border-gray-3 rounded-card overflow-hidden border bg-white shadow-odok-card',
           sheetOpen
-            ? 'max-h-screen-content max-shell:fixed max-shell:inset-x-0 max-shell:bottom-0 max-shell:z-(--z-layer-dialog) max-shell:overflow-auto max-shell:rounded-b-none'
+            ? 'max-h-screen-content max-shell:animate-sheet-up max-shell:fixed max-shell:inset-x-0 max-shell:bottom-0 max-shell:z-(--z-layer-dialog) max-shell:overflow-auto max-shell:rounded-b-none'
             : 'max-shell:hidden'
         )}
       >
@@ -100,7 +101,7 @@ export const ProgramDayCard = ({
             </span>
           </p>
           <h3 className="font-headline2-heading text-text-main text-heading-wrap">
-            {day.title}
+            {dayTopic(day) || day.title}
           </h3>
           {reachable && (
             <Link
@@ -124,7 +125,7 @@ export const ProgramDayCard = ({
                   <Link
                     href={itemHref(item.type)}
                     data-testid={`p58-assignment-${item.type.toLowerCase()}`}
-                    className="border-gray-3 rounded-card min-h-touch-min gap-grid-gap px-card-pad font-body2-heading flex items-center border"
+                    className="border-gray-3 rounded-card min-h-touch-min gap-grid-gap px-card-pad font-body2-heading hover:border-orange-9 flex items-center border transition-colors duration-150"
                   >
                     <span
                       aria-hidden

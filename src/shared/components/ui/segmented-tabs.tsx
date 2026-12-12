@@ -21,7 +21,8 @@ type SegmentedTabsProps = {
   value: string;
   onChange?: (id: string) => void;
   ariaLabel: string;
-  variant?: 'pill' | 'underline' | 'segment';
+  /** segment = 한 띠 안 선택 칸(오늘·이번 주·연간), split = 칸마다 테두리가 있는 나눈 버튼(자주 볼 메모·명언). */
+  variant?: 'pill' | 'underline' | 'segment' | 'split';
   className?: string;
 };
 
@@ -29,15 +30,24 @@ const BASE =
   'min-h-touch-min min-w-touch-min font-body2-heading inline-flex shrink-0 items-center justify-center gap-inline-gap-xs whitespace-nowrap px-button-chip-x transition-colors duration-100';
 
 const tabClass = (
-  variant: 'pill' | 'underline' | 'segment',
+  variant: 'pill' | 'underline' | 'segment' | 'split',
   active: boolean
 ) =>
-  variant === 'segment'
+  variant === 'split'
+    ? cn(
+        BASE,
+        // 시안 today.html .focus-tabs button: 높이 38px, 칸마다 1px 테두리, 켜진 칸은 검정 바탕. 누르는 영역은 44px.
+        "rounded-row border-gray-3 relative h-9.5 min-h-0 flex-1 border after:absolute after:inset-x-0 after:-inset-y-0.75 after:content-['']",
+        active
+          ? 'border-gray-12 bg-gray-12 text-white'
+          : 'text-text-main hover:bg-gray-1 bg-white'
+      )
+    : variant === 'segment'
     ? cn(
         BASE,
         // 시안 today.html:159 보이는 높이 38px, 누르는 영역은 위아래 3px 씩 넓혀 44px.
         "relative h-9.5 min-h-0 rounded-row px-5 after:absolute after:inset-x-0 after:-inset-y-0.75 after:content-['']",
-        active ? 'bg-gray-12 text-white' : 'text-gray-9 hover:bg-gray-3'
+        active ? 'bg-gray-12 text-white' : 'text-gray-9 hover:bg-gray-2'
       )
     : variant === 'pill'
       ? cn(
@@ -67,7 +77,10 @@ export const SegmentedTabs = ({
     aria-label={ariaLabel}
     className={cn(
       'gap-inline-gap flex overflow-x-auto',
-      variant === 'segment' && 'rounded-row bg-gray-2 p-1',
+      // 시안 .rng: 바탕 --bg(gray-1)에 1px 테두리, 안쪽 4px, 모서리 12px. 폰에서는 한 줄 전체 폭.
+      variant === 'segment' &&
+        'rounded-card border-gray-3 bg-gray-1 max-shell:w-full max-shell:[&>*]:flex-1 border p-1',
+      variant === 'split' && 'min-w-0 flex-1',
       className
     )}
   >

@@ -77,7 +77,7 @@ export const FocusNote = ({ className }: { className?: string }) => {
       <div className="gap-inline-gap flex items-center justify-between">
         <SegmentedTabs
           ariaLabel="메모 종류"
-          variant="segment"
+          variant="split"
           items={[
             { id: 'memo', label: '자주 볼 메모' },
             { id: 'quote', label: '명언' },
@@ -92,11 +92,12 @@ export const FocusNote = ({ className }: { className?: string }) => {
           aria-pressed={state.on}
           data-testid="focus-note-switch"
           onClick={() => update({ on: !state.on })}
+          // 시안 .focus-switch: 켜짐은 흰 바탕에 테두리·진한 글자, 꺼짐은 옅은 바탕에 흐린 글자(검정 채움은 탭의 켜짐 모양이라 겹치지 않게 한다).
           className={cn(
-            "rounded-row min-w-touch-min font-label-heading relative h-9.5 border px-3 after:absolute after:inset-x-0 after:-inset-y-0.75 after:content-['']",
+            "rounded-row min-w-touch-min font-label-heading border-gray-3 relative h-9.5 border px-3 after:absolute after:inset-x-0 after:-inset-y-0.75 after:content-['']",
             state.on
-              ? 'border-gray-12 bg-gray-12 text-white'
-              : 'border-line-line1 text-gray-9 bg-white'
+              ? 'text-text-main hover:bg-gray-1 bg-white'
+              : 'text-gray-9 bg-gray-1 hover:bg-gray-2'
           )}
         >
           {state.on ? 'ON' : 'OFF'}

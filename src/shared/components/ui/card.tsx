@@ -2,13 +2,20 @@ import React from 'react';
 
 import { cn } from '@/shared/lib';
 
-type CardProps = React.ComponentPropsWithRef<'section'>;
+type CardProps = React.ComponentPropsWithRef<'section'> & {
+  /**
+   * 눌러서 들어가는 카드. 마우스에서는 위로 뜨고 테두리가 바뀌며, 터치에서는 눌리는 반응을 준다
+   * (움직임 값은 DESIGN.md §5.1 의 --motion-* 토큰, 동작 줄이기 설정을 지킨다).
+   */
+  interactive?: boolean;
+};
 type CardSectionProps = React.ComponentPropsWithRef<'div'>;
 
-const CardRoot = ({ className, ...props }: CardProps) => (
+const CardRoot = ({ className, interactive = false, ...props }: CardProps) => (
   <section
     className={cn(
       'border-line-line1 rounded-card p-card-pad min-w-0 border bg-white',
+      interactive && 'card-lift',
       className
     )}
     {...props}

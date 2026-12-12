@@ -201,7 +201,7 @@ describe('MVP-H 조각 3 58일 진행일', () => {
         ['교재 쪽: 42쪽']
       )
     );
-    expect(await screen.findByText('+30 XP')).toBeVisible();
+    expect(await screen.findByText('+30 EXP')).toBeVisible();
     expect(await screen.findByTestId('p58-next-day')).toHaveTextContent(
       '다음: 17일차 함수 복습'
     );

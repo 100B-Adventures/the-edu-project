@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import Link from 'next/link';
 
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
+import { dayTopic } from '@/features/mvp-h-slice3/model/program-progress';
 import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-resource';
 import { Card } from '@/shared/components/ui/card';
 
@@ -25,23 +26,26 @@ export const TodayProgramCard = () => {
   const { data } = useSlice3Resource(load);
   const program = data?.program;
   if (!program || program.currentDay <= 0) return null;
-  const title = data.days.find(
-    (day) => day.dayNo === program.currentDay
-  )?.title;
+  const title = dayTopic(
+    data.days.find((day) => day.dayNo === program.currentDay)
+  );
   return (
     <Link
       href="/dashboard/student/program"
       data-testid="today-program-card"
       className="block"
     >
-      <Card className="flex items-center gap-4">
-        <span className="bg-gray-12 text-gray-white rounded-card font-headline2-heading flex size-16 shrink-0 flex-col items-center justify-center">
+      <Card
+        interactive
+        className="rounded-odok-panel flex items-center gap-4"
+      >
+        <span className="bg-gray-12 text-gray-white rounded-section font-headline2-heading flex size-16 shrink-0 flex-col items-center justify-center">
           {program.currentDay}
           <small className="font-caption-heading">일차</small>
         </span>
         <span className="flex min-w-0 flex-col">
           <b className="font-body1-heading text-text-main">
-            {title ?? `${program.currentDay}일차`}
+            {title || `${program.currentDay}일차`}
           </b>
           <span className="font-caption-normal text-gray-9">
             58일 진행 · {program.elapsedDays ?? program.currentDay}일째 · 버퍼

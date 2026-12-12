@@ -156,3 +156,18 @@ export const continueSolveHref = (
     return PUBLIC.OPEN_CHALLENGE.RETRY(done.challengeId);
   return PUBLIC.OPEN_CHALLENGE.LIST;
 };
+
+/**
+ * 그날 주제명(시안 "부정적분의 뜻"). 서버 일차 이름이 "12일차" 뿐이면 그날 영상 차시 이름을 쓰고, 둘 다 없으면 빈 글자다.
+ * 없는 이름을 지어내지 않는다.
+ */
+export const dayTopic = (
+  day: Pick<ProgramDay, 'title' | 'assignments'> | null | undefined
+): string => {
+  const title = day?.title?.trim() ?? '';
+  if (title && !/^\d+\s*일차$/.test(title)) return title;
+  const lesson = day?.assignments?.find(
+    (item) => item.type === 'LESSON' && item.title?.trim()
+  );
+  return lesson?.title?.trim() ?? '';
+};

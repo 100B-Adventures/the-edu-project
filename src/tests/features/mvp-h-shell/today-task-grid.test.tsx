@@ -55,8 +55,9 @@ describe('오늘 할 일 목록 머리·격자(TD4·TD7)', () => {
     expect(
       screen.getByRole('heading', { name: '오늘 할 일', level: 2 })
     ).toHaveClass('whitespace-nowrap');
+    // 모바일만 전폭 줄. 태블릿·PC 는 제목 옆 한 줄(회장 12-12 지적, 시안 .sub)
     expect(screen.getByText(/58일 3일차 · 6개 중 0개 완료/)).toHaveClass(
-      'w-full'
+      'max-shell:w-full'
     );
   });
 

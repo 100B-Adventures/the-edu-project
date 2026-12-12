@@ -17,3 +17,4 @@ export { EditIcon } from './edit-icon';
 export { ClearIcon } from './clear-icon';
 export { LinkIcon } from './link-icon';
 export { NotepadIcon } from './notepad-icon';
+export { PinIcon } from './pin-icon';

@@ -10,7 +10,13 @@ import { Button } from '@/shared/components/ui/button';
 import { SectionTitle } from '@/shared/components/ui/page-title';
 import { PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
-import { ChevronDown } from 'lucide-react';
+import {
+  ChevronDown,
+  FileText,
+  PenLine,
+  RotateCcw,
+  type LucideIcon,
+} from 'lucide-react';
 
 import type { TodayTask } from '../model/pick-today-action';
 import { DueChip } from './due-chip';
@@ -27,6 +33,41 @@ type TodayTaskListProps = {
   /** 완료 요청 중인 할 일 id. 그동안 같은 줄의 버튼을 막는다. */
   pendingId: number | null;
   onComplete: (todoId: number) => void;
+};
+
+/** 줄 그림 자리가 비었을 때 줄 종류로 채우는 아이콘(시안은 모든 줄에 그림이 있어 빈 자리가 없다). */
+const KIND_ICON: Record<TodayTask['kind'], LucideIcon> = {
+  TODO: FileText,
+  NOTE_WRITE: FileText,
+  PRACTICE_SET: PenLine,
+  PROBLEM: PenLine,
+  REVIEW: RotateCcw,
+  BLOCK: FileText,
+};
+
+/** 줄 그림. 서버 사진이 없거나 너무 작아 숨겨지면 노트 바탕에 종류 아이콘을 둔다. */
+const TaskThumb = ({ task }: { task: TodayTask }) => {
+  const Icon = KIND_ICON[task.kind];
+  return (
+    <span
+      data-testid="task-thumb-frame"
+      className="rounded-card border-gray-2 bg-gray-1 text-gray-6 relative flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden border shell:h-17 shell:w-27.5 odok-wide:h-19 odok-wide:w-50"
+    >
+      <Icon
+        aria-hidden
+        className="size-6"
+      />
+      {task.photo && (
+        <OdokImage
+          hideIfTiny
+          src={task.photo.url}
+          alt=""
+          data-testid="task-thumb"
+          className="absolute inset-0 size-full object-cover object-top-left"
+        />
+      )}
+    </span>
+  );
 };
 
 /**
@@ -65,7 +106,8 @@ export const TodayTaskList = ({
           dueKind={dueKind}
         />
         {total > 0 && (
-          <small className="font-label-normal text-gray-9 w-full">
+          // 폰(1023 이하)에서만 제목 아래 줄로 내린다. 태블릿·PC 는 제목 옆 한 줄(시안 .sec).
+          <small className="font-label-normal text-gray-9 max-shell:w-full">
             {dayNo ? `58일 ${dayNo}일차 · ` : ''}
             {total}개 중 {done}개 완료
           </small>
@@ -79,7 +121,13 @@ export const TodayTaskList = ({
               key={task.key}
               data-testid="today-task-row"
               data-open={open}
-              className="rounded-section border-line-line1 border bg-white"
+              className={cn(
+                'rounded-section border bg-white transition-[border-color,box-shadow] duration-150',
+                // 시안 .it.open: 펴진 줄은 주황 옅은 테두리와 3px 고리.
+                open
+                  ? 'border-orange-3 ring-orange-1 ring-3'
+                  : 'border-line-line1 hover:border-orange-3'
+              )}
             >
               {/* 접근성 아코디언 표준: 제목(h3) 안에 펼침 버튼. 화면 읽기 도구가 할 일 이름을 제목으로 잡는다. */}
               <h3>
@@ -91,17 +139,9 @@ export const TodayTaskList = ({
                   onClick={() => setOpenKey(open ? null : task.key)}
                   className="p-card-pad min-h-touch-min gap-content-gap flex w-full cursor-pointer items-center justify-between text-left"
                 >
-                  {task.photo && (
-                    <OdokImage
-                      hideIfTiny
-                      src={task.photo.url}
-                      alt=""
-                      data-testid="task-thumb"
-                      className="rounded-card shell:h-19 shell:w-50 h-16 w-24 shrink-0 object-cover object-top"
-                    />
-                  )}
+                  <TaskThumb task={task} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-body1-heading text-text-main">
+                    <span className="font-body1-heading odok-wide:font-headline2-heading text-text-main">
                       {task.title}
                     </span>
                     <span className="font-caption-normal text-gray-9">
@@ -111,10 +151,10 @@ export const TodayTaskList = ({
                   <span
                     data-testid="task-status"
                     className={cn(
-                      'rounded-pill font-label-heading shrink-0 px-3 py-1',
+                      'rounded-card font-label-heading border-precision min-h-touch-min inline-flex min-w-22 shrink-0 items-center justify-center px-4',
                       task.done
-                        ? 'bg-orange-1 text-orange-11'
-                        : 'border-orange-9 text-orange-11 border bg-white'
+                        ? 'border-gray-4 text-gray-9 bg-gray-2'
+                        : 'border-orange-9 text-orange-11 bg-white'
                     )}
                   >
                     {task.done ? '완료' : '대기'}
@@ -147,9 +187,9 @@ export const TodayTaskList = ({
                             left: `${pin.x * 100}%`,
                             top: `${pin.y * 100}%`,
                           }}
-                          className="bg-orange-9 font-label-heading absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-white"
+                          className="bg-orange-9 font-label-heading absolute flex h-11 w-9 -rotate-45 items-start justify-center rounded-t-full rounded-br-full pt-1.5 text-white shadow-odok-card"
                         >
-                          {pin.n}
+                          <span className="mt-1 block rotate-45">{pin.n}</span>
                         </span>
                       ))}
                     </div>
@@ -221,22 +261,22 @@ export const TodayTaskList = ({
                           className="size-9 shrink-0 rounded-full object-cover"
                         />
                       )}
-                      <p className="font-body2-heading text-text-main rounded-card bg-gray-1 px-3 py-2">
-                        {task.say}
-                      </p>
+                      <p className="font-body1-heading text-text-main">{task.say}</p>
                     </div>
                   )}
                   {
                     task.cta.href ? (
-                      <Link
-                        href={task.cta.href}
-                        className="min-h-control-sm px-button-default-x rounded-button bg-orange-9 font-body2-heading hover:bg-orange-10 border-orange-10 inline-flex items-center justify-center border text-white"
+                      <Button
+                        asChild
+                        size="small"
+                        className="w-full"
                       >
-                        {task.cta.label}
-                      </Link>
+                        <Link href={task.cta.href}>{task.cta.label}</Link>
+                      </Button>
                     ) : task.cta.todoId !== undefined ? (
                       <Button
                         size="small"
+                        className="w-full"
                         disabled={pendingId !== null}
                         onClick={() => onComplete(task.cta.todoId as number)}
                       >

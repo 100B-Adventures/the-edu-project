@@ -118,7 +118,7 @@ const formatMonthDay = (date: string) => {
 const WeeklyRetroLoading = ({ className }: Props) => (
   <section
     className={cn(
-      'bg-gray-white border-gray-4 rounded-odok-panel flex flex-col gap-3 border p-6',
+      'bg-gray-white border-line-line1 rounded-odok-panel p-card-pad flex flex-col gap-3 border',
       className
     )}
     data-testid="student-retrospect-loading"
@@ -165,7 +165,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
     return (
       <section
         className={cn(
-          'bg-gray-white border-gray-4 rounded-odok-panel flex flex-col items-center border px-6 py-10 text-center',
+          'bg-gray-white border-line-line1 rounded-odok-panel flex flex-col items-center border px-6 py-10 text-center',
           className
         )}
         data-testid="student-retrospect-error"
@@ -242,7 +242,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
   return (
     <section
       className={cn(
-        'bg-gray-white border-gray-4 rounded-odok-panel flex flex-col border p-6',
+        'bg-gray-white border-line-line1 rounded-odok-panel p-card-pad flex flex-col border',
         className
       )}
       aria-labelledby="student-retrospect-title"
@@ -251,10 +251,10 @@ export const WeeklyRetroCard = ({ className }: Props) => {
       <div className="flex items-center justify-between gap-3">
         <h3
           id="student-retrospect-title"
-          className="font-body1-heading text-gray-12 flex items-baseline gap-2"
+          className="font-headline2-heading text-gray-12 gap-inline-gap flex items-baseline"
         >
           오늘 회고
-          <small className="font-caption-normal text-gray-8">
+          <small className="font-label-heading text-gray-9">
             {formatMonthDay(today.date)} {weekdayLabel(today.date)}
           </small>
         </h3>
@@ -266,7 +266,8 @@ export const WeeklyRetroCard = ({ className }: Props) => {
           aria-label={closed ? '회고 열기' : '회고 닫기'}
           data-testid="student-retrospect-toggle"
           onClick={() => setClosed((value) => !value)}
-          className="border-gray-4 text-gray-9 size-touch-min flex shrink-0 items-center justify-center rounded-full border"
+          // 시안 .retro-close: 보이는 크기 32px 동그라미에 1px 테두리, × 는 진한 글자 20px. 누르는 영역은 44px 로 넓힌다.
+          className="border-gray-3 text-text-main hover:bg-gray-1 font-headline2-heading relative flex size-8 shrink-0 items-center justify-center rounded-full border after:absolute after:-inset-1.5 after:content-['']"
         >
           {closed ? '+' : '×'}
         </UnstyledButton>

@@ -208,7 +208,10 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
   useShellSub([`${dayNo}일차`, dateLabel].filter(Boolean).join(' · '));
   // 시안 p58-day 큰 제목 '부정적분의 뜻 · 개념노트 1쪽': 진행표 제목이 '12일차' 뿐이면 그 일차 학습 대상(차시) 이름을 쓴다.
   const [unitTitle, setUnitTitle] = useState('');
+  // 서버는 영상이 열리기 전(제출 전)의 일차에 학습 대상을 409 로 거절한다(AC-34). 열리지 않은 날은 부르지 않는다.
+  const videoUnlocked = day?.videoUnlocked === true;
   useEffect(() => {
+    if (!videoUnlocked) return undefined;
     let alive = true;
     void programDayLearningRepository
       .getLearningTarget(dayNo)
@@ -219,7 +222,7 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
     return () => {
       alive = false;
     };
-  }, [dayNo]);
+  }, [dayNo, videoUnlocked]);
   const named = day && !/^\d+일차$/.test(day.title.trim()) ? day.title : '';
   const topic = named || unitTitle ? `${named || unitTitle} · ` : '';
   const title = `${topic}개념노트 1쪽`;
@@ -358,8 +361,8 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
         onOpenChange={setDoneOpen}
       >
         <Dialog.Content className="max-w-110 items-center gap-3 p-7 text-center">
-          <span className="bg-orange-1 text-orange-10 font-body1-heading inline-flex h-9 items-center rounded-full px-3.5">
-            +30 XP
+          <span className="bg-orange-1 text-orange-10 font-body1-heading animate-pop inline-flex h-9 items-center rounded-full px-3.5">
+            +30 EXP
           </span>
           <Dialog.Title>{dayNo}일차 개념노트 냈어요</Dialog.Title>
           <Dialog.Description className="font-body1-normal text-gray-9">

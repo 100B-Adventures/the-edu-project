@@ -211,7 +211,7 @@ export const ProgramMaterialPane = ({
               'font-label-heading shell:min-h-8.5 min-h-11 rounded-full border px-3',
               tab === key
                 ? 'bg-gray-12 border-gray-12 text-white'
-                : 'border-line-line1 text-gray-9 bg-white'
+                : 'border-line-line1 text-gray-9 hover:bg-gray-1 bg-white transition-colors duration-150'
             )}
           >
             {TAB_LABEL[key]}
@@ -223,7 +223,7 @@ export const ProgramMaterialPane = ({
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={tab === 'vid'}
-          className="font-label-heading border-line-line1 text-gray-9 shell:min-h-8.5 min-h-11 rounded-full border border-dashed bg-white px-3 disabled:opacity-40"
+          className="font-label-heading border-line-line1 text-gray-9 shell:min-h-8.5 min-h-11 hover:border-orange-3 hover:bg-gray-1 rounded-full border border-dashed bg-white px-3 transition-colors duration-150 disabled:opacity-40"
         >
           + 사진 올리기
         </Button>
@@ -356,7 +356,7 @@ export const ProgramMaterialPane = ({
         {tabPins.map((pin) => (
           <div
             key={pin.id}
-            className="border-orange-7 bg-orange-1 grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl border px-3 py-2.5"
+            className="border-orange-7 bg-orange-1 animate-fade-in grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl border px-3 py-2.5"
           >
             <time className="font-label-heading text-orange-10">
               {pin.text}

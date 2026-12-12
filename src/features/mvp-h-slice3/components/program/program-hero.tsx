@@ -1,5 +1,6 @@
 import {
   PROGRAM_TOTAL_DAYS,
+  dayTopic,
   formatMonthDay,
   programHeadline,
   ringPercent,
@@ -24,7 +25,7 @@ export const ProgramHero = ({
   const sub = today
     ? [
         `${today.dayNo}일차`,
-        /^\d+\s*일차$/.test(today.title?.trim() ?? '') ? '' : today.title,
+        dayTopic(today),
         lastDate && `${lastDate} 끝`,
       ]
         .filter(Boolean)
@@ -47,7 +48,7 @@ export const ProgramHero = ({
       className="gap-block-gap flex items-center"
     >
       <div className="min-w-0">
-        <h1 className="font-display3-heading text-text-main text-heading-wrap">
+        <h1 className="font-display-hero text-text-main text-heading-wrap">
           {head.lead} <em className="text-orange-10 not-italic">{head.em}</em>
         </h1>
         <p className="font-body2-normal text-gray-9 mt-content-gap">{sub}</p>
