@@ -122,7 +122,6 @@ export const ViewModeSwitch = ({
 
   const change = (mode: EditViewMode) => {
     onChange(mode);
-    localStorage.setItem('odk.solve.view', mode);
     // 기존 풀이 화면들의 next/navigation mock 계약을 불필요하게 넓히지 않는다.
     // 현재 주소는 브라우저에서 읽고 실제 이동만 Next router에 맡긴다.
     const next = new URLSearchParams(window.location.search);

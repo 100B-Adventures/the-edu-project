@@ -56,7 +56,13 @@ vi.mock('@/features/dashboard/hooks/use-wrong-answer-query', () => ({
     data: { items: mocks.items },
   }),
 }));
+vi.mock('@/features/open-challenge/components/solve/ai-coach-panel', () => ({
+  AiCoachPanel: () => <div data-testid="ai-coach-stub" />,
+}));
 vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
+  useStartChallengeAttemptMutation: () => ({
+    mutateAsync: vi.fn().mockResolvedValue({ attemptId: '1' }),
+  }),
   useMyOpenChallengeDetailQuery: () => ({ data: undefined }),
   useOpenChallengeDetailQuery: () => ({
     data: {

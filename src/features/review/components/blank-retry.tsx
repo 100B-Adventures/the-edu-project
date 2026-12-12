@@ -12,6 +12,7 @@ import {
 import type { BlankRetryResult } from '@/entities/wrong-answer';
 import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
 import {
   SolveBoard,
@@ -23,7 +24,10 @@ import {
 } from '@/features/open-challenge/components/solve/solve-header-actions';
 import { SolveReferencesPanel } from '@/features/open-challenge/components/solve/solve-references-panel';
 import { SolveToolBar } from '@/features/open-challenge/components/solve/solve-tool-bar';
-import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
+import {
+  useOpenChallengeDetailQuery,
+  useStartChallengeAttemptMutation,
+} from '@/features/open-challenge/hooks/use-open-challenge';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
 import {
@@ -176,6 +180,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   const [result, setResult] = useState<BlankRetryResult | null>(null);
   const [expired, setExpired] = useState(false);
   const startedAtRef = useRef<number>(Date.now());
+  const [aiAttemptId, setAiAttemptId] = useState<string | null>(null);
+  const startAttempt = useStartChallengeAttemptMutation();
   const startedRef = useRef(false);
   // 손글씨 업로드가 끝나기 전에는 mutation 이 아직 pending 이 아니라서, 그 사이 두 번 눌리면 마무리가 두 번 나간다.
   const { ensureConsent, consentDialog } = useHandwritingConsent();
@@ -416,6 +422,31 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         rail={{ screen: 'blank' }}
         extraPanels={[
           ...(history.panel ? [history.panel] : []),
+          // 시안 백지 오른쪽 줄 'AI 질문'. AI 코치는 문제 시도 id 가 있어야 열려서, 첫 질문을 보낼 때에만 그 문제의 시도를 만든다.
+          ...(challengeId !== null
+            ? [
+                {
+                  id: 'ai-ask',
+                  label: 'AI 질문',
+                  content: (
+                    <AiCoachPanel
+                      challengeId={String(challengeId)}
+                      attemptId={aiAttemptId}
+                      isLoggedIn
+                      ensureAttempt={async () => {
+                        if (aiAttemptId) return aiAttemptId;
+                        const { attemptId } = await startAttempt.mutateAsync({
+                          challengeId: String(challengeId),
+                        });
+                        setAiAttemptId(attemptId);
+                        return attemptId;
+                      }}
+                      onAttemptCleared={() => setAiAttemptId(null)}
+                    />
+                  ),
+                },
+              ]
+            : []),
           {
             id: 'references',
             label: '참고자료',

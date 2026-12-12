@@ -17,9 +17,18 @@ import Link from 'next/link';
 import { TutorialEditSlot } from '@/features/tutorial/components/tutorial-edit-slot';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
-import { ExternalLink, Maximize2, Minimize2, Minus, X } from 'lucide-react';
+import {
+  ExternalLink,
+  Fullscreen,
+  Maximize2,
+  Minimize2,
+  Minus,
+  PanelRight,
+  X,
+} from 'lucide-react';
 
 import {
+  type DockState,
   bigWindowSize,
   createDockState,
   dockReducer,
@@ -113,13 +122,8 @@ export const EditShell = ({
   /** 전체 화면이 켜지고 꺼질 때 알린다(셸 바깥 화면이 같은 상태를 따라가야 할 때). */
   onFullChange?: (full: boolean) => void;
 }) => {
-  const [view, setView] = useState<EditViewMode>(() => {
-    if (typeof window === 'undefined') return defaultView;
-    return (
-      (localStorage.getItem(viewStorageKey) as EditViewMode | null) ??
-      defaultView
-    );
-  });
+  // 첫 화면은 서버와 같은 값으로 그리고, 브라우저에 남은 선택은 붙은 뒤에 불러온다(서버·브라우저 첫 화면이 달라 React #418 이 나던 것).
+  const [view, setView] = useState<EditViewMode>(defaultView);
   const solveScreen = rail?.screen === 'solve' || rail?.screen === 'blank';
   // 시안 solve.html:824~825 goFull: 문제·풀이·노트 칸을 누르면 그 칸이 화면 전체를 채우고 위(머리)·아래(도구) 막대는 떠 있다.
   // Esc 와 '전체 화면 끄기'로 돌아온다. 쓰기 칸의 캔버스는 전체 화면일 때만 펜을 받는다(시안 `body:not(.full) .pad canvas{pointer-events:none}`).
@@ -166,28 +170,12 @@ export const EditShell = ({
         : '크게 열었어요 · 이제 써요'
     );
   };
-  const [dock, dispatch] = useReducer(dockReducer, undefined, () => {
-    if (typeof window === 'undefined') return createDockState();
-    try {
-      const saved = localStorage.getItem('odk.solve.dock');
-      return saved ? JSON.parse(saved) : createDockState();
-    } catch {
-      return createDockState();
-    }
-  });
-  const [railFold, setRailFold] = useState<RailFold>(() => {
-    if (typeof window === 'undefined') return 'open';
-    try {
-      const saved = localStorage.getItem(RAIL_STORAGE_KEY);
-      // 시안 solve.html(390): 도우미 줄은 펼친 채 시작한다. 5번 선택지가 가려지지 않게
-      // 아래 data-rail 로 선택 칸에 줄 폭만큼 오른쪽 여유를 둔다(D10-01 의 원인을 접기 대신 여백으로 닫는다).
-      if (saved === 'fold') return 'fold';
-      if (saved === 'open') return 'open';
-      return defaultRailFold ? 'fold' : 'open';
-    } catch {
-      return defaultRailFold ? 'fold' : 'open';
-    }
-  });
+  const [dock, dispatch] = useReducer(dockReducer, undefined, createDockState);
+  const [railFold, setRailFold] = useState<RailFold>(
+    defaultRailFold ? 'fold' : 'open'
+  );
+  // 저장한 보기·창 배치·줄 접힘을 붙은 뒤에 한 번 불러온다. 불러오기 전에는 저장 효과를 막아 빈 값이 남은 값을 덮지 않게 한다.
+  const [restored, setRestored] = useState(false);
   const railTouched = useRef(false);
   const panels = [
     {
@@ -216,34 +204,65 @@ export const EditShell = ({
   };
 
   useEffect(() => {
-    localStorage.setItem(viewStorageKey, view);
-  }, [view, viewStorageKey]);
-
-  const hadSavedDock = useRef<boolean | null>(null);
-  if (hadSavedDock.current === null) {
+    let hasSavedPanels = false;
     try {
-      hadSavedDock.current =
-        typeof window !== 'undefined' &&
-        localStorage.getItem('odk.solve.dock') !== null;
+      const savedView = localStorage.getItem(viewStorageKey);
+      if (savedView) setView(savedView as EditViewMode);
     } catch {
-      hadSavedDock.current = false;
+      // 저장소가 막혀 있어도 기본 보기로 쓴다.
     }
-  }
+    try {
+      const savedRaw = localStorage.getItem('odk.solve.dock');
+      if (savedRaw) {
+        const saved = JSON.parse(savedRaw) as DockState;
+        dispatch({ type: 'REPLACE', state: saved });
+        // 창이 하나도 없는 저장 상태(첫 방문이 매번 남기는 빈 상태)는 '저장한 배치'로 치지 않는다. 그래야 풀이노트가 시안처럼 해설 창을 띄운다.
+        hasSavedPanels =
+          (saved.docked?.length ?? 0) > 0 ||
+          Object.keys(saved.floating ?? {}).length > 0;
+      }
+    } catch {
+      // 깨진 저장값은 버리고 빈 배치로 쓴다.
+    }
+    try {
+      const savedFold = localStorage.getItem(RAIL_STORAGE_KEY);
+      // 시안 solve.html(390): 도우미 줄은 펼친 채 시작한다. 5번 선택지가 가려지지 않게 아래 data-rail 로 줄 폭만큼 여유를 둔다.
+      if (savedFold === 'fold' || savedFold === 'open') {
+        setRailFold(savedFold);
+      }
+    } catch {
+      // 저장소가 막혀 있어도 접힘은 이번 화면에서 그대로 동작한다.
+    }
+    if (initialFloating && !hasSavedPanels) {
+      dispatch({
+        type: 'FLOAT',
+        panelId: initialFloating,
+        x: Math.max(16, window.innerWidth - 384),
+        y: 120,
+      });
+    }
+    setRestored(true);
+    // 화면에 붙을 때 한 번만 불러온다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
-    if (!initialFloating || hadSavedDock.current) return;
-    hadSavedDock.current = true;
-    dispatch({
-      type: 'FLOAT',
-      panelId: initialFloating,
-      x: Math.max(16, window.innerWidth - 384),
-      y: 120,
-    });
-  }, [initialFloating]);
+    if (!restored) return;
+    try {
+      localStorage.setItem(viewStorageKey, view);
+    } catch {
+      // 저장소가 막혀 있어도 이번 화면에서는 선택이 유지된다.
+    }
+  }, [restored, view, viewStorageKey]);
 
   useEffect(() => {
-    localStorage.setItem('odk.solve.dock', JSON.stringify(dock));
-  }, [dock]);
+    if (!restored) return;
+    try {
+      localStorage.setItem('odk.solve.dock', JSON.stringify(dock));
+    } catch {
+      // 저장소가 막혀 있어도 이번 화면에서는 배치가 유지된다.
+    }
+  }, [restored, dock]);
 
   useEffect(() => {
     // 사용자가 접거나 폈을 때만 저장한다(폭에 따른 처음 값이 데스크톱 선택으로 남지 않게).
@@ -698,7 +717,7 @@ export const EditShell = ({
               }
             >
               <div className="p-card-pad h-full overflow-auto">
-                <div className="gap-inline-gap mb-content-gap flex flex-wrap items-center justify-end">
+                <div className="gap-inline-gap mb-content-gap flex items-center justify-end">
                   <p className="font-body1-heading text-text-main mr-auto">
                     {panel.label}
                   </p>
@@ -733,13 +752,20 @@ export const EditShell = ({
                   </Button>
                   <Button
                     variant="ghost"
+                    size="icon"
                     aria-label={`${panel.label} 창 붙이기`}
+                    title="창 붙이기"
                     onClick={() => dispatch({ type: 'DOCK', panelId })}
                   >
-                    창 붙이기
+                    <PanelRight
+                      size={18}
+                      aria-hidden
+                    />
                   </Button>
                   <Button
                     variant="ghost"
+                    size="icon"
+                    title={fullscreen ? '전체 화면 닫기' : '전체 화면'}
                     aria-label={
                       fullscreen
                         ? `${panel.label} 전체 화면 닫기`
@@ -753,14 +779,29 @@ export const EditShell = ({
                       )
                     }
                   >
-                    {fullscreen ? '전체 화면 닫기' : '전체 화면'}
+                    {fullscreen ? (
+                      <Minimize2
+                        size={18}
+                        aria-hidden
+                      />
+                    ) : (
+                      <Fullscreen
+                        size={18}
+                        aria-hidden
+                      />
+                    )}
                   </Button>
                   <Button
                     variant="ghost"
+                    size="icon"
                     aria-label={`${panel.label} 창 닫기`}
+                    title="창 닫기"
                     onClick={() => dispatch({ type: 'CLOSE', panelId })}
                   >
-                    창 닫기
+                    <X
+                      size={18}
+                      aria-hidden
+                    />
                   </Button>
                 </div>
                 <div className={cn(collapsedIds.includes(panelId) && 'hidden')}>
@@ -775,13 +816,13 @@ export const EditShell = ({
                       type="button"
                       aria-label={`${panel.label} ${direction} 방향으로 창 크기 조절`}
                       data-resize-direction={direction}
-                      className={`absolute flex size-11 items-center justify-center ${RESIZE_POSITION[direction]}`}
+                      className={`group/handle absolute flex size-11 items-center justify-center ${RESIZE_POSITION[direction]}`}
                       onPointerDown={(event) =>
                         beginResize(panelId, direction, event)
                       }
                     >
                       <span
-                        className="bg-orange-7 size-3 rounded-full"
+                        className="bg-orange-7 size-3 rounded-full opacity-0 transition-opacity group-hover/handle:opacity-100 group-focus-visible/handle:opacity-100"
                         aria-hidden
                       />
                     </button>

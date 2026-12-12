@@ -38,7 +38,9 @@ export type DockAction =
     }
   | { type: 'DOCK'; panelId: string }
   | { type: 'FULLSCREEN'; panelId: string }
-  | { type: 'RESTORE' };
+  | { type: 'RESTORE' }
+  /** 브라우저에 남은 배치로 통째로 바꾼다(첫 화면은 서버와 같은 빈 배치로 그리고, 붙은 뒤에 불러온다). */
+  | { type: 'REPLACE'; state: DockState };
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -184,5 +186,7 @@ export const dockReducer = (
       return { ...state, fullscreenId: action.panelId };
     case 'RESTORE':
       return { ...state, fullscreenId: null };
+    case 'REPLACE':
+      return action.state;
   }
 };
