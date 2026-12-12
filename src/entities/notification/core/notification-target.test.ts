@@ -79,6 +79,16 @@ const CATEGORY_TARGET_CASES: TargetCase[] = [
     expected: '/dashboard/teacher/requests',
   },
   {
+    category: 'LESSON_REQUEST',
+    metadata: { requestId: '5', targetPath: '/teachers' },
+    expected: '/teachers',
+  },
+  {
+    category: 'LESSON_REQUEST',
+    metadata: { requestId: '5', targetPath: '//evil.example' },
+    expected: '/dashboard/teacher/requests',
+  },
+  {
     category: 'TUTORIAL_DONE',
     metadata: { studentId: '9' },
     expected: '/dashboard/teacher/requests',

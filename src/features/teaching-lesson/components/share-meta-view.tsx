@@ -72,6 +72,14 @@ export const ShareMetaView = ({ token }: Props) => {
         data-testid="share-expired"
         title="이 링크는 만료됐어요"
         description="방 선생님에게 새 링크를 보내 달라고 말해 주세요"
+        action={
+          <Button
+            asChild
+            variant="outlined"
+          >
+            <Link href="/">오독공 홈으로</Link>
+          </Button>
+        }
       />
     );
   }

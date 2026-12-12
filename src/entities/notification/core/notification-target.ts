@@ -143,6 +143,11 @@ export const getNotificationTarget = (
     }
     // M91 시안: 1:1 신청·튜토리얼 마침 알림은 선생님 홈(t.requests) 신청 카드로 간다.
     case 'LESSON_REQUEST':
+      // 학생에게 가는 승인·거절 알림(M92)은 서버가 targetPath 로 신청 화면을 준다. 없으면 선생님 홈이다.
+      return metadata?.targetPath?.startsWith('/') &&
+        !metadata.targetPath.startsWith('//')
+        ? metadata.targetPath
+        : '/dashboard/teacher/requests';
     case 'TUTORIAL_DONE':
       return '/dashboard/teacher/requests';
     case 'NOTICE':
