@@ -111,12 +111,14 @@ export const QuestSection = ({
     aria-label="오늘 퀘스트"
     className="border-orange-9 rounded-section p-card-pad border-2 bg-white"
   >
-    <div className="mb-3 flex items-center gap-2.5">
-      <h2 className="font-headline2-heading text-text-main">오늘 퀘스트</h2>
-      <small className="font-caption-normal text-gray-9">
+    <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <h2 className="font-headline2-heading text-text-main whitespace-nowrap">
+        오늘 퀘스트
+      </h2>
+      <small className="font-caption-normal text-gray-9 max-tablet:order-last max-tablet:basis-full">
         추천 {quest.items.length}문제 · 누르면 문제부터 봐요
       </small>
-      <span className="font-body1-heading text-orange-10 ml-auto">
+      <span className="font-body1-heading text-orange-10 ml-auto whitespace-nowrap">
         +{quest.expReward} EXP
       </span>
     </div>
@@ -224,9 +226,26 @@ export const CurvePanel = ({
         className="stroke-orange-9"
         strokeWidth="3"
       >
-        <line x1="160" y1="62" x2="160" y2="140" strokeDasharray="4 4" />
-        <line x1="310" y1="96" x2="310" y2="140" strokeDasharray="4 4" />
-        <line x1="570" y1="124" x2="570" y2="140" />
+        <line
+          x1="160"
+          y1="62"
+          x2="160"
+          y2="140"
+          strokeDasharray="4 4"
+        />
+        <line
+          x1="310"
+          y1="96"
+          x2="310"
+          y2="140"
+          strokeDasharray="4 4"
+        />
+        <line
+          x1="570"
+          y1="124"
+          x2="570"
+          y2="140"
+        />
       </g>
       <circle
         cx="570"

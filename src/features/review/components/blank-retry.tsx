@@ -464,11 +464,11 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               aria-label="이전으로"
               className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
             />
-            <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
+            <h1 className="font-headline2-heading max-shell:font-body1-heading text-text-main whitespace-nowrap">
               백지에 다시 풀기
             </h1>
             {challenge?.questionNumber != null && (
-              <span className="text-gray-8 font-body2-heading">
+              <span className="text-gray-8 font-body2-heading max-shell:hidden">
                 {challenge.questionNumber}번
               </span>
             )}
