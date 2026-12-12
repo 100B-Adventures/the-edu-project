@@ -341,7 +341,7 @@ export const SolveEditLayout = ({
                 {sourceChip}
               </span>
             )}
-            <span className="text-gray-8 font-body2-heading max-shell:hidden truncate">
+            <span className="text-gray-8 font-body2-heading max-odok-wide:hidden truncate">
               {challenge.topic}
             </span>
           </div>

@@ -57,7 +57,7 @@ export const SolutionNoteBar = ({
   <div
     role="toolbar"
     aria-label="쓰기 도구와 참고"
-    className="gap-inline-gap max-shell:flex-wrap flex min-w-0 flex-1 items-center"
+    className="gap-inline-gap flex min-w-0 flex-1 flex-wrap items-center"
   >
     <SolveToolBar
       controls={controls}
@@ -80,7 +80,8 @@ export const SolutionNoteBar = ({
         </Button>
       </span>
     )}
-    <div className="min-w-0 flex-1">
+    {/* 1280 미만은 본문 칸이 좁아 막힌 이유 칩이 한 줄씩 쌓이므로, 칩 줄을 통째로 아래 줄에 둔다 */}
+    <div className="max-odok-wide:basis-full max-odok-wide:order-last min-w-0 flex-1">
       <StuckReasonChips
         selected={reasons}
         disabled={reasonsPending}

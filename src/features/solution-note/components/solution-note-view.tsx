@@ -447,7 +447,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
               문제 풀이
             </h1>
             {challenge?.topic && (
-              <span className="text-gray-8 font-body2-heading max-shell:hidden truncate">
+              <span className="text-gray-8 font-body2-heading max-odok-wide:hidden truncate">
                 {challenge.topic}
               </span>
             )}
