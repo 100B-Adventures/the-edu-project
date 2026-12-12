@@ -93,7 +93,7 @@ export const NoteTitle = ({
             undo();
           }
         }}
-        className="hover:border-line-line1 focus:border-orange-9 [field-sizing:content] max-w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 font-[inherit] leading-[inherit] font-black tracking-[inherit] text-inherit focus:bg-white focus:outline-none"
+        className="hover:border-line-line1 focus:border-orange-9 max-shell:min-h-touch-min [field-sizing:content] max-w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 font-[inherit] leading-[inherit] font-black tracking-[inherit] text-inherit focus:bg-white focus:outline-none"
       />
       {dirty && (
         <Button

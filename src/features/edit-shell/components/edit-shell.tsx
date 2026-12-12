@@ -596,7 +596,7 @@ export const EditShell = ({
             // 노트 쓰기(시안 .bbar): 화면 폭을 다 쓰고 위 선만 있는 아래 막대.
             rail?.screen === 'write' &&
               !full &&
-              '-mx-section-gap rounded-none border-x-0 border-b-0 px-4',
+              '-mx-section-gap max-shell:relative rounded-none border-x-0 border-b-0 px-4',
             !full &&
               (solveScreen || rail?.screen === 'write'
                 ? 'bottom-0'

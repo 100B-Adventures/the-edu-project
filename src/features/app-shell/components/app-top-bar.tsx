@@ -22,8 +22,8 @@ import {
 import { ChevronLeft } from 'lucide-react';
 
 import type { ShellRole } from '../hooks/use-shell-nav';
-import { shellTitleForPath } from '../model/shell-title';
 import { useShellSubValue } from '../model/shell-sub';
+import { shellTitleForPath } from '../model/shell-title';
 import { showBackFor } from '../model/show-back';
 import { OdokLogo } from './odok-logo';
 
@@ -114,7 +114,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
             {sub && (
               <small
                 data-testid="shell-sub"
-                className="text-gray-9 truncate text-[0.78125rem] leading-normal font-semibold"
+                className="text-gray-9 truncate text-[0.8125rem] leading-normal font-semibold"
               >
                 {sub}
               </small>
