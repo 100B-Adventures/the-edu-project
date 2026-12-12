@@ -302,7 +302,7 @@ export const SolveEditLayout = ({
   return (
     <div
       data-testid="solve-edit-page"
-      className="max-w-page-max gap-content-gap p-card-pad mx-auto flex w-full flex-col"
+      className="max-w-page-max gap-content-gap p-card-pad max-shell:px-2 mx-auto flex w-full flex-col"
     >
       {!online && (
         <p

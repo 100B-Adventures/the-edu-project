@@ -387,7 +387,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
 
   const submittedAt = formatSubmittedAt(detail.versions[0]?.createdAt);
   return (
-    <div className="max-w-page-max p-card-pad max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
+    <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
       <EditShell
         challengeId={detail.challengeId ?? undefined}
         rail={{ screen: 'solve' }}

@@ -416,7 +416,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
 
   // 시안 solve.html 689행(백지 단계): 풀이 화면과 같은 머리·본문 틀·아래 막대를 쓴다(반반 보기로 열린다).
   return (
-    <div className="max-w-page-max p-card-pad max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
+    <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
       <EditShell
         challengeId={challengeId ?? undefined}
         rail={{ screen: 'blank' }}

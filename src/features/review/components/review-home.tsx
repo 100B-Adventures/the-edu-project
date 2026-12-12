@@ -64,7 +64,7 @@ const toCardsQuery = (view: ReviewView, filter: Filter): ReviewCardsQuery => {
  */
 const BODY_CLASS = {
   shell:
-    'max-w-odok-body gap-4 px-4 pt-4 pb-37.5 shell:px-7 shell:pt-6 shell:pb-30 odok-wide:px-10 odok-wide:pt-7',
+    'max-w-odok-body gap-4 px-2 tablet:px-4 pt-4 pb-37.5 shell:px-7 shell:pt-6 shell:pb-30 odok-wide:px-10 odok-wide:pt-7',
   legacy: 'max-w-page-max gap-section-gap p-card-pad pb-32',
 } as const;
 
