@@ -68,7 +68,10 @@ const AppTopBarWeeklyUsage = ({ enabled }: { enabled: boolean }) => {
 export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: profileImage } = useProfileImage({ enabled: true });
+  const { data: profileImageData } = useProfileImage({ enabled: true });
+  // 서버 HTML 은 기본 아바타로 그려진다. 하이드레이션 첫 렌더는 서버와 같게 둔다(React #418).
+  const hydrated = useHydrated();
+  const profileImage = hydrated ? profileImageData : undefined;
   const { logout } = useAuth();
   const avatarHref =
     role === 'ROLE_TEACHER' ? PRIVATE.DASHBOARD.TEACHER_MY : PRIVATE.MYPAGE;
