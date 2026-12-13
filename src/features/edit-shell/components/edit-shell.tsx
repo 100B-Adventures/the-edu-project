@@ -237,7 +237,8 @@ export const EditShell = ({
       dispatch({
         type: 'FLOAT',
         panelId: initialFloating,
-        x: Math.max(16, window.innerWidth - 384),
+        // 오른쪽 도구 줄(폭 약 56) 위를 덮지 않게 그만큼 왼쪽에 둔다. 덮으면 1024 에서 줄 접기 단추를 못 누른다.
+        x: Math.max(16, window.innerWidth - 440),
         y: 120,
       });
     }
