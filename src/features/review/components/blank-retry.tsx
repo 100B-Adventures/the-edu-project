@@ -593,7 +593,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 </Button>
               </span>
             )}
-            <p className="text-gray-8 font-body2-normal shell:truncate min-w-0 flex-1">
+            <p className="text-gray-8 font-body2-normal shell:truncate max-shell:basis-full min-w-0 flex-1">
               {answerStatus}
             </p>
             <Button

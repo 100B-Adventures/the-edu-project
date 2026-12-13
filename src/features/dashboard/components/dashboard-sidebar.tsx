@@ -10,6 +10,7 @@ import { ListIcon } from '@/shared/components/icons';
 import { Sidebar } from '@/shared/components/sidebar';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants/route';
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { useRole } from '@/shared/hooks/use-role';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
 import { trackGnbLogoutClick } from '@/shared/lib/analytics';
@@ -46,8 +47,10 @@ export const countDueActiveWrongAnswers = (
 const StudentSidebarCounts = ({ kind }: { kind: 'wrong' | 'exam' }) => {
   const wrongAnswers = useWrongAnswersQuery();
   const assignedExams = useAssignedExamsQuery();
-  const count =
-    kind === 'wrong'
+  const hydrated = useHydrated();
+  const count = !hydrated
+    ? 0
+    : kind === 'wrong'
       ? countDueActiveWrongAnswers(wrongAnswers.data?.items ?? [])
       : (assignedExams.data?.filter(
           (exam) => exam.status === 'ASSIGNED' || exam.status === 'IN_PROGRESS'

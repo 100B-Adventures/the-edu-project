@@ -9,6 +9,7 @@ import { NotificationPopover } from '@/features/notifications/components/notific
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import { Button } from '@/shared/components/ui/button';
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { DropdownMenu } from '@/shared/components/ui/dropdown-menu';
 import {
   DEFAULT_PROFILE_IMAGE,
@@ -36,7 +37,8 @@ type AppTopBarProps = {
 /** 옛 전역 헤더가 선생님에게 보여주던 포인트 잔액을 새 셸에서도 보존한다. */
 const AppTopBarPointChip = ({ enabled }: { enabled: boolean }) => {
   const { data: wallet } = useMyPointWalletQuery({ enabled });
-  if (!enabled || wallet == null) return null;
+  const hydrated = useHydrated();
+  if (!enabled || !hydrated || wallet == null) return null;
 
   return (
     <span className="bg-gray-1 text-gray-9 text-ui-choice rounded-pill min-h-chip-min px-button-chip-x hidden items-center font-bold sm:inline-flex">
