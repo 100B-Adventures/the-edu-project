@@ -16,6 +16,7 @@ import { NotificationPopover } from '@/features/notifications/components/notific
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import { useSession } from '@/providers/session/session-context';
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { HomeIcon } from '@/shared/components/icons';
 import { DropdownMenu } from '@/shared/components/ui/dropdown-menu';
 import {
@@ -60,7 +61,8 @@ const SHELL_DISCOVERY_LINKS: ReadonlyArray<readonly [string, string]> =
  * D-10-4·R-13 행)가 확정한 갭. 로그인 상태에서만 조회·노출한다. */
 const HeaderPointChip = ({ enabled }: { enabled: boolean }) => {
   const { data: wallet } = useMyPointWalletQuery({ enabled });
-  if (!enabled || wallet == null) return null;
+  const hydrated = useHydrated();
+  if (!enabled || !hydrated || wallet == null) return null;
 
   return (
     <span className="border-gray-9 text-gray-white desktop:flex hidden items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold">
@@ -70,7 +72,10 @@ const HeaderPointChip = ({ enabled }: { enabled: boolean }) => {
 };
 
 export const Header = () => {
-  const session = useMemberStore((s) => s.member);
+  const storedMember = useMemberStore((s) => s.member);
+  // 서버 HTML 은 회원 없이 그려진다. 하이드레이션 도중 다른 조각이 먼저 회원을 채워도 첫 렌더는 서버와 같게 둔다(React #418).
+  const hydrated = useHydrated();
+  const session = hydrated ? storedMember : null;
   const sessionStatus = useSession().status;
   const router = useRouter();
   const pathname = usePathname();
