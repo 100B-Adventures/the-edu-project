@@ -4,7 +4,14 @@ import type { ReactNode } from 'react';
 
 import dynamic from 'next/dynamic';
 
-import { isServer, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  isServer,
+  IsRestoringProvider,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
+
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 
 const ReactQueryDevtools =
   process.env.NODE_ENV === 'development' &&
@@ -44,11 +51,21 @@ export const getQueryClient = (runningOnServer = isServer) => {
 
 export const QueryProvider = ({ children }: QueryProviderProps) => {
   const queryClient = getQueryClient();
+  // 하이드레이션이 끝나기 전에는 어떤 조회도 시작·구독하지 않는다(TanStack 의 '복원 중' 상태).
+  // 서버 HTML 은 조회 캐시가 빈 채로 그려진다. 하이드레이션은 시간을 쪼개 진행되는데, 그 사이에 먼저 붙은 조각이 조회를 시작해
+  // 응답이 캐시를 채우면 아직 붙지 않은 조각이 첫 렌더에서 서버와 다른 값을 읽어 React #418 이 난다.
+  // 서비스워커가 이 화면을 제어하면 스크립트 요청마다 서비스워커를 거쳐 하이드레이션이 더 길어져 자주 난다(수업·풀이 걷기 20~40%).
+  // 조각마다 첫 렌더를 맞추는 대신 여기서 한 번에 막아, 첫 렌더가 모든 곳에서 서버와 같게 한다.
+  const hydrated = useHydrated();
 
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
-      {ReactQueryDevtools ? <ReactQueryDevtools initialIsOpen={false} /> : null}
+      <IsRestoringProvider value={!hydrated}>
+        {children}
+        {ReactQueryDevtools ? (
+          <ReactQueryDevtools initialIsOpen={false} />
+        ) : null}
+      </IsRestoringProvider>
     </QueryClientProvider>
   );
 };
