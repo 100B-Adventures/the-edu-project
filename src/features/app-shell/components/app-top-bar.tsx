@@ -9,6 +9,7 @@ import { NotificationPopover } from '@/features/notifications/components/notific
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import { Button } from '@/shared/components/ui/button';
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { DropdownMenu } from '@/shared/components/ui/dropdown-menu';
 import {
   DEFAULT_PROFILE_IMAGE,
@@ -36,7 +37,8 @@ type AppTopBarProps = {
 /** 옛 전역 헤더가 선생님에게 보여주던 포인트 잔액을 새 셸에서도 보존한다. */
 const AppTopBarPointChip = ({ enabled }: { enabled: boolean }) => {
   const { data: wallet } = useMyPointWalletQuery({ enabled });
-  if (!enabled || wallet == null) return null;
+  const hydrated = useHydrated();
+  if (!enabled || !hydrated || wallet == null) return null;
 
   return (
     <span className="bg-gray-1 text-gray-9 text-ui-choice rounded-pill min-h-chip-min px-button-chip-x hidden items-center font-bold sm:inline-flex">
@@ -66,7 +68,10 @@ const AppTopBarWeeklyUsage = ({ enabled }: { enabled: boolean }) => {
 export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: profileImage } = useProfileImage({ enabled: true });
+  const { data: profileImageData } = useProfileImage({ enabled: true });
+  // 서버 HTML 은 기본 아바타로 그려진다. 하이드레이션 첫 렌더는 서버와 같게 둔다(React #418).
+  const hydrated = useHydrated();
+  const profileImage = hydrated ? profileImageData : undefined;
   const { logout } = useAuth();
   const avatarHref =
     role === 'ROLE_TEACHER' ? PRIVATE.DASHBOARD.TEACHER_MY : PRIVATE.MYPAGE;

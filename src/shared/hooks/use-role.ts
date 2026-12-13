@@ -1,8 +1,9 @@
 import { MemberDTO } from '@/entities/member';
 import { fetchMemberInfo } from '@/features/member/api/member.api';
 import { queryKey } from '@/shared/constants/query-key';
-import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useHydrated } from './use-hydrated';
 
 /**
  * [TODO 임시 버전]

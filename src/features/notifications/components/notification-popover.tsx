@@ -26,6 +26,7 @@ import {
   PopoverTrigger,
 } from '@/shared/components/ui/popover';
 import { PRIVATE } from '@/shared/constants';
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { trackGnbAlarmClick } from '@/shared/lib/analytics';
 import { cn, extractText } from '@/shared/lib/utils';
 import { useMemberStore } from '@/store';
@@ -43,7 +44,11 @@ export function NotificationPopover() {
   const { data, isLoading, error } = useNotifications({
     enabled: isOpen,
   });
-  const { data: unread, refetch: refetchUnread } = useUnreadNotifications();
+  const { data: unreadData, refetch: refetchUnread } =
+    useUnreadNotifications();
+  // 서버 HTML 에는 안 읽은 알림 점이 없다. 하이드레이션 첫 렌더는 서버와 같게 비워 둔다(React #418).
+  const hydrated = useHydrated();
+  const unread = hydrated ? unreadData : undefined;
   const markAsRead = useMarkAsRead();
   const deleteNotifications = useDeleteNotifications();
 

@@ -1,3 +1,4 @@
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { useMemo } from 'react';
 
 import type { StudentTrack } from '@/entities/shell';
@@ -27,9 +28,13 @@ export const useShellNav = (role: ShellRole) => {
   const teacherRooms = useTeacherDashboardStudyRoomListQuery({
     enabled: !isStudent,
   });
+  // 서버 HTML 은 선생님 방 목록 없이 그려진다(교무실·수업노트 항목 없음). 하이드레이션 첫 렌더는 서버와 같게 비워 둔다(React #418).
+  const hydrated = useHydrated();
   const roomId = isStudent
     ? (trackQuery.data?.primaryStudyRoomId ?? null)
-    : (teacherRooms.data?.[0]?.id ?? null);
+    : hydrated
+      ? (teacherRooms.data?.[0]?.id ?? null)
+      : null;
   const track = trackQuery.data?.track;
   const sliceOneEnabled = isMvpHSliceEnabled();
 
