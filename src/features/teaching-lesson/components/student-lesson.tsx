@@ -382,7 +382,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
       </section>
       <aside
         aria-label="수업 오른쪽 칸"
-        className="gap-block-gap flex min-w-0 flex-col"
+        className="gap-block-gap shell:sticky shell:top-22 flex min-w-0 flex-col"
       >
         <Box
           title="다음 수업"

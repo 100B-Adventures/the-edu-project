@@ -254,7 +254,7 @@ export const TeacherRequestsPage = () => {
   };
 
   return (
-    <PageLayout className="gap-block-gap flex flex-col">
+    <PageLayout className="gap-block-gap max-w-240 flex flex-col">
       <PageTitle>선생님 홈</PageTitle>
       <p
         data-testid="teacher-requests-summary"

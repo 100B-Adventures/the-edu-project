@@ -251,7 +251,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
           }
         />
       )}
-      <div className="gap-section-gap grid lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="gap-section-gap grid items-start lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section
           aria-label="수업노트"
           data-testid="lesson-notes"
@@ -278,7 +278,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
             </ul>
           )}
         </section>
-        <aside className="gap-section-gap flex min-w-0 flex-col">
+        <aside className="gap-section-gap flex min-w-0 flex-col lg:sticky lg:top-22">
           {attachNoteId !== null && (
             <section
               aria-label="같이 푼 문제 넣기"
