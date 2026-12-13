@@ -69,6 +69,13 @@ export const SessionProvider = ({
   const value: SessionContextValue = useMemo(
     () => ({
       status: status,
+      ssrStatus: resolveSessionStatus({
+        initialHasSession,
+        hydrated: false,
+        isPending: true,
+        isError: false,
+        hasMember: false,
+      }),
       member: member || null,
       error: isError ? 'SESSION_ERROR' : null,
       expired: initialHasSession && status === 'unauthenticated',

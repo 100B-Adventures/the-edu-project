@@ -1,18 +1,8 @@
-import { useSyncExternalStore } from 'react';
-
 import { MemberDTO } from '@/entities/member';
 import { fetchMemberInfo } from '@/features/member/api/member.api';
 import { queryKey } from '@/shared/constants/query-key';
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-
-const subscribeNothing = () => () => {};
-/** 서버와 하이드레이션 첫 렌더에서는 false, 그 뒤와 클라이언트 전환에서는 true. */
-const useHydrated = () =>
-  useSyncExternalStore(
-    subscribeNothing,
-    () => true,
-    () => false
-  );
 
 /**
  * [TODO 임시 버전]

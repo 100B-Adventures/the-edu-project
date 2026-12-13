@@ -24,7 +24,9 @@ export const TeacherProfilePage = () => {
         aria-label="공개 프로필"
         className="border-line-line1 rounded-card p-card-pad flex flex-col gap-3 border bg-white"
       >
-        <span className="font-label-heading text-orange-10">공개 프로필</span>
+        <span className="font-label-heading text-orange-10">
+          학생에게 보이는 프로필
+        </span>
         <h2 className="font-headline1-heading text-text-main">{name}</h2>
         <div className="flex flex-wrap gap-2">
           {publicHref && (
