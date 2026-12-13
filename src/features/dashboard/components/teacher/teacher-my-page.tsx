@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
+import { StudentAccountExit } from '@/features/mypage/student/components/student-account-exit';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import {
   useNotificationSettings,
@@ -274,7 +275,7 @@ const NotifyToggleRow = ({
 }: {
   label: string;
   detail: string;
-  category: 'QNA' | 'TEACHING_NOTE' | 'SYSTEM';
+  category: 'TODAY_TASK' | 'PIN_ADDED' | 'COMMUNITY_COMMENT';
 }) => {
   const settings = useNotificationSettings();
   const update = useUpdateNotificationSetting();
@@ -452,19 +453,19 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
           testId="teacher-notify-card"
         >
           <NotifyToggleRow
-            label="학생이 질문을 남겼을 때"
-            detail="질문·답변 알림"
-            category="QNA"
+            label="오늘 할 일"
+            detail="매일 저녁 8시"
+            category="TODAY_TASK"
           />
           <NotifyToggleRow
-            label="새 수업노트 활동이 생겼을 때"
-            detail="수업노트 알림"
-            category="TEACHING_NOTE"
+            label="선생님 핀"
+            detail="핀이 달리면 바로"
+            category="PIN_ADDED"
           />
           <NotifyToggleRow
-            label="학생이 시험을 제출했을 때"
-            detail="서비스 알림"
-            category="SYSTEM"
+            label="커뮤니티 댓글"
+            detail="내 노트에 댓글이 달리면"
+            category="COMMUNITY_COMMENT"
           />
         </SectionCard>
 
@@ -473,16 +474,17 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
           testId="teacher-public-card"
         >
           <SettingRow
-            label="프로필 공개"
-            detail="누구에게 보일지 내 정보에서 바꿔요"
+            label="내 노트"
+            detail="커뮤니티에 공개 고른 노트만 올라가요"
             href={`${PRIVATE.MYPAGE}?tab=profile`}
           />
           <SettingRow
-            label="이메일 공개"
-            detail="누구에게 보일지 내 정보에서 바꿔요"
+            label="레벨 표시"
+            detail="닉네임 옆에"
             href={`${PRIVATE.MYPAGE}?tab=profile`}
           />
         </SectionCard>
+        <StudentAccountExit />
       </PageLayout>
     </div>
   );

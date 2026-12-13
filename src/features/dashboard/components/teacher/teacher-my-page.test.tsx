@@ -3,6 +3,14 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { TeacherMyPage } from './teacher-my-page';
 
+vi.mock('@/features/mypage/student/components/student-account-exit', () => ({
+  StudentAccountExit: () => (
+    <div data-testid="student-account-exit">
+      <button type="button">로그아웃</button>
+      <button type="button">탈퇴</button>
+    </div>
+  ),
+}));
 vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
   useTeacherDashboardStudyRoomListQuery: () => ({
     data: [
@@ -29,9 +37,9 @@ vi.mock('@/features/settings/hooks/use-notification', () => ({
   useNotificationSettings: () => ({
     isLoading: false,
     data: [
-      { category: 'QNA', enabled: true },
-      { category: 'TEACHING_NOTE', enabled: false },
-      { category: 'SYSTEM', enabled: true },
+      { category: 'TODAY_TASK', enabled: true },
+      { category: 'PIN_ADDED', enabled: false },
+      { category: 'COMMUNITY_COMMENT', enabled: true },
     ],
   }),
   useUpdateNotificationSetting: () => ({ mutate: notifyMocks.mutate }),
@@ -85,7 +93,7 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(switches[1]).not.toBeChecked();
     fireEvent.click(switches[1]!);
     expect(notifyMocks.mutate).toHaveBeenCalledWith({
-      category: 'TEACHING_NOTE',
+      category: 'PIN_ADDED',
       enabled: true,
     });
     const pub = screen.getByTestId('teacher-public-card');
@@ -107,6 +115,12 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     );
     fireEvent.click(screen.getByTestId('teacher-invite-row'));
     expect(screen.queryByTestId('teacher-invite-code-copy')).toBeNull();
+  });
+
+  test('T-TMY-6 마이페이지 맨 아래에 로그아웃·탈퇴가 있다(시안 t.tmy, A177)', () => {
+    render(<TeacherMyPage memberName="김선생" />);
+    expect(screen.getByRole('button', { name: '로그아웃' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '탈퇴' })).toBeInTheDocument();
   });
 
   test('T-TMY-5 개발 설명·계약 문구가 화면에 나오지 않는다', () => {
