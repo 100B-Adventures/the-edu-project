@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 
 /** 시안 3.1.9 pub.feed 과목 칩 줄(전체·공통수학1·공통수학2·대수·미적분I·확률과 통계). */
@@ -43,7 +44,9 @@ const ChipRow = ({
     className="gap-inline-gap flex overflow-x-auto"
   >
     {items.map((item) => (
-      <button
+      <Button
+        variant="unstyled"
+        size="none"
         key={item}
         type="button"
         aria-pressed={item === value}
@@ -56,7 +59,7 @@ const ChipRow = ({
         )}
       >
         {item}
-      </button>
+      </Button>
     ))}
   </div>
 );
