@@ -202,8 +202,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     const summary = detail.versions.find(
       (item) => item.versionNo === detail.currentVersionNo
     );
-    // 저장된 손글씨가 없으면(획 0개) 획 파일 요청 자체를 보내지 않는다.
-    if (summary?.strokeCount === 0 && auto) return;
     try {
       const version =
         summary?.strokeCount === 0
@@ -221,11 +219,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         );
         baseStrokesRef.current = previous;
         await savePageStrokes(key, 0, previous);
-      } else if (auto) {
-        return;
       }
     } catch {
-      if (auto) return;
       // 획을 못 받아도 빈 패드에서 고칠 수 있다. PNG 는 위에 그대로 보인다.
     }
     startedAtRef.current = Date.now();
@@ -382,8 +377,18 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const latest = detail.versions.find(
     (version) => version.versionNo === detail.currentVersionNo
   );
-  const canBlank =
-    detail.isCorrect === false && detail.wrongAnswer?.status === 'ACTIVE';
+  // 시안 solve.html:884 — 백지에 다시 풀기는 맞힌 풀이에도 늘 보인다(N13). 틀린 풀이만 이유를 하나 골라야 간다.
+  const handleBlank = () => {
+    if (detail.isCorrect === false && reasons.length === 0) {
+      showBottomToast('어디서 막혔는지 하나 골라 주세요');
+      return;
+    }
+    if (!detail.wrongAnswer) {
+      showBottomToast('이 풀이는 백지에 다시 풀 기록이 아직 없어요');
+      return;
+    }
+    router.push(PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(detail.wrongAnswer.id));
+  };
 
   const submittedAt = formatSubmittedAt(detail.versions[0]?.createdAt);
   return (
@@ -404,27 +409,32 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             cost: '무료',
             content: <ExplanationBody explanationQuery={explanationQuery} />,
           },
-          // 제출한 시도에 이어 묻는다(새 시도를 만들지 않는다). 시도가 없으면 창을 두지 않는다.
-          ...(detail.challengeId !== null && detail.challengeAttemptId
-            ? [
-                {
-                  id: 'ai-ask',
-                  label: 'AI 질문',
-                  content: (
-                    <AiCoachPanel
-                      challengeId={String(detail.challengeId)}
-                      attemptId={String(detail.challengeAttemptId)}
-                      isLoggedIn
-                      ensureAttempt={() =>
-                        Promise.resolve(String(detail.challengeAttemptId))
-                      }
-                      onAttemptCleared={() => undefined}
-                      drawingStrokes={strokes}
-                    />
-                  ),
-                },
-              ]
-            : []),
+          // 제출한 시도에 이어 묻는다(새 시도를 만들지 않는다). 버튼은 항상 있고(N14, 오른쪽 6 버튼), 시도가 없으면 창에서 그 사실을 알린다.
+          {
+            id: 'ai-ask',
+            label: 'AI 질문',
+            content:
+              detail.challengeId !== null && detail.challengeAttemptId ? (
+                <AiCoachPanel
+                  challengeId={String(detail.challengeId)}
+                  attemptId={String(detail.challengeAttemptId)}
+                  isLoggedIn
+                  ensureAttempt={() =>
+                    Promise.resolve(String(detail.challengeAttemptId))
+                  }
+                  onAttemptCleared={() => undefined}
+                  drawingStrokes={strokes}
+                />
+              ) : (
+                <p
+                  data-testid="ai-ask-no-attempt"
+                  className="font-body2-normal text-gray-9"
+                >
+                  이어서 물을 풀이 기록이 없어요. 문제 풀이에서 제출하면 여기서
+                  이어 물을 수 있어요.
+                </p>
+              ),
+          },
           ...(history.panel ? [history.panel] : []),
           {
             id: 'references',
@@ -490,26 +500,19 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             reasons={reasons}
             reasonsPending={stuckMutation.isPending}
             onToggleReason={(code) => void handleToggleReason(code)}
-            fixing={fixing}
             fixSaved={fixSaved}
             saving={saving || reviseMutation.isPending}
             conflictRefreshFailed={conflictRefreshFailed}
             fixExp={detail.rewardPreview?.fixExp}
             blankExp={detail.rewardPreview?.blankExp}
-            canBlank={canBlank && detail.wrongAnswer !== null}
             paperPhoto={paperPhoto}
             onPickPhoto={(file) => {
               setPaperPhoto(file);
               if (!fixing && !fixSaved) void handleStartFix();
             }}
             onClearPhoto={() => setPaperPhoto(null)}
-            onStartFix={() => void handleStartFix()}
             onSaveFix={() => void handleSaveFix()}
-            onBlank={() =>
-              router.push(
-                PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(detail.wrongAnswer!.id)
-              )
-            }
+            onBlank={handleBlank}
           />
         }
       >
@@ -566,6 +569,13 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                         persistKey={padKey}
                         onStrokesChange={setStrokes}
                         height={height}
+                        backgroundImageUrl={
+                          baseStrokesRef.current.length === 0 &&
+                          latest?.pngUrl &&
+                          isDrawableSrc(latest.pngUrl)
+                            ? latest.pngUrl
+                            : null
+                        }
                       />
                     ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (
                       <span className="relative block min-h-96 w-full overflow-hidden bg-white">

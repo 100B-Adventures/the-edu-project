@@ -1,3 +1,4 @@
+import { attachPhoto } from '@/tests/attach-photo';
 import { BlankRetry } from '@/features/review/components/blank-retry';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -148,7 +149,7 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
     const photo = new File(['x'], 'paper.png', { type: 'image/png' });
-    await user.upload(screen.getByTestId('solve-photo-input'), photo);
+    await attachPhoto(user, photo);
     expect(screen.getByTestId('blank-paper-chip')).toHaveTextContent(
       'paper.png'
     );
@@ -163,10 +164,7 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     const user = userEvent.setup();
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
-    await user.upload(
-      screen.getByTestId('solve-photo-input'),
-      new File(['x'], 'paper.png', { type: 'image/png' })
-    );
+    await attachPhoto(user, new File(['x'], 'paper.png', { type: 'image/png' }));
     await user.click(screen.getByRole('button', { name: '빼기' }));
     await user.click(screen.getByTestId('blank-submit'));
     await waitFor(() => expect(mocks.upload).toHaveBeenCalled());

@@ -13,17 +13,23 @@ export const AppTabBar = ({
   items,
   testId = 'odok-tab-bar',
   label = '모바일 주요 메뉴',
+  sticky = false,
 }: {
   items: NavItem[];
   /** 구조 표식. 비회원 공개 틀은 public-tab-bar. */
   testId?: string;
   label?: string;
+  /** true 면 본문 아래에 붙는 sticky 막대(앱 틀). 아니면 화면 아래 fixed(공개 틀). */
+  sticky?: boolean;
 }) => {
   const pathname = usePathname();
   return (
     <nav
       aria-label={label}
-      className="border-gray-3 bg-gray-white min-h-odok-tabbar-height shell:hidden fixed right-0 bottom-0 left-0 z-(--z-layer-chrome) flex border-t pb-[env(safe-area-inset-bottom)]"
+      className={cn(
+        'border-gray-3 bg-gray-white min-h-odok-tabbar-height shell:hidden bottom-0 z-30 flex border-t pb-[env(safe-area-inset-bottom)]',
+        sticky ? 'sticky' : 'fixed right-0 left-0 z-(--z-layer-chrome)'
+      )}
       data-testid={testId}
       data-shell-chrome
     >

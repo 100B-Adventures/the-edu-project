@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -16,6 +15,7 @@ import {
   useNotePins,
 } from '@/features/unit-note/hooks/use-note-collaboration';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
+import { useUnitNoteUploadRows } from '@/features/unit-note/hooks/use-unit-note-upload';
 import { pinCounts, pinNumbers } from '@/features/unit-note/lib/pin-numbers';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
@@ -30,6 +30,7 @@ import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
 import { useAiCommentCount } from './note-ai-comment';
 import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
 import { NotePhotoZoom } from './note-photo-zoom';
+import { NoteStageFrame } from './note-stage-frame';
 import { NoteTitle } from './note-title';
 import { NoteUploadButton } from './note-upload-button';
 import {
@@ -87,20 +88,23 @@ export const PinPanel = ({
       <h2 className="font-body2-heading text-text-main">
         핀 {pins.data?.length ?? 0}
       </h2>
-      <div className="gap-inline-gap flex">
-        <Input
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          placeholder="이 쪽에 남길 핀"
-          aria-label="핀 내용"
-        />
-        <Button
-          disabled={!body.trim() || mutations.add.isPending}
-          onClick={add}
-        >
-          핀 달기
-        </Button>
-      </div>
+      {/* N16: 학생 화면의 핀 목록은 읽기 전용이다(시안 note-view.html:108). 핀을 다는 것은 선생님 화면만 */}
+      {scope === 'teacher' && (
+        <div className="gap-inline-gap flex">
+          <Input
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            placeholder="이 쪽에 남길 핀"
+            aria-label="핀 내용"
+          />
+          <Button
+            disabled={!body.trim() || mutations.add.isPending}
+            onClick={add}
+          >
+            핀 달기
+          </Button>
+        </div>
+      )}
       {(pins.data?.length ?? 0) === 0 ? (
         <p className="font-body2-normal text-gray-9">아직 달린 핀이 없어요</p>
       ) : (
@@ -113,19 +117,21 @@ export const PinPanel = ({
               >
                 <PinAuthorBadge pin={pin} />
                 <span className="block">{pin.body}</span>
-                {pin.status === 'OPEN' && pin.authorKind === authorKind && (
-                  <Button
-                    variant="ghost"
-                    onClick={() =>
-                      mutations.update.mutate({
-                        pinId: pin.id,
-                        status: 'RESOLVED',
-                      })
-                    }
-                  >
-                    해결됨
-                  </Button>
-                )}
+                {scope === 'teacher' &&
+                  pin.status === 'OPEN' &&
+                  pin.authorKind === authorKind && (
+                    <Button
+                      variant="ghost"
+                      onClick={() =>
+                        mutations.update.mutate({
+                          pinId: pin.id,
+                          status: 'RESOLVED',
+                        })
+                      }
+                    >
+                      해결됨
+                    </Button>
+                  )}
               </li>
             )
           )}
@@ -162,6 +168,7 @@ export const PinnedPage = ({
   initialPinId,
   pinsHidden = false,
   ink,
+  writing = false,
   onOpenFull,
 }: {
   page: ViewPage;
@@ -169,6 +176,8 @@ export const PinnedPage = ({
   initialPinId?: number;
   /** 그 자리에서 쓰기(학생 노트). 있으면 그림 위에 필기 층을 얹는다. */
   ink?: NoteInk;
+  /** 전체 화면일 때만 필기 층이 손을 받는다. */
+  writing?: boolean;
   /** 있으면 크게 보기를 화면 전체 보기로 연다(없으면 사진 확대 창). */
   onOpenFull?: () => void;
   /** 시안 '핀 표시 끄기': 그림 위 표식을 숨긴다. */
@@ -213,10 +222,15 @@ export const PinnedPage = ({
         <NotePageImage
           page={page}
           onZoom={onOpenFull ?? (() => setZoomOpen(true))}
-          tapZoom={!ink || ink.tool === 'view'}
+          tapZoom={!ink || !writing}
           blank={ink?.hideImage}
         />
-        {ink && <NoteInkLayer ink={ink} />}
+        {ink && (
+          <NoteInkLayer
+            ink={ink}
+            writing={writing}
+          />
+        )}
         {opened.map((pin) => (
           <aside
             key={pin.id}
@@ -465,10 +479,6 @@ const NoteStage = ({
   const [full, setFull] = useState(false);
   const teacher = studentId !== undefined;
   // 시안 .paper·.meta: 폭이 .3s 로 760 ↔ 1040 사이를 오간다(창 '크게'·전체 화면). 동작 줄이기면 바로 바뀐다.
-  const column = cn(
-    'shell:w-[min(760px,100%)] shell:transition-[width] shell:duration-300 shell:ease-(--ease-odok) motion-reduce:transition-none',
-    (wide || full) && 'shell:w-[min(1040px,100%)]'
-  );
   const total = detail.pages.length;
   const page = detail.pages[Math.min(index, total - 1)]!;
   const go = (delta: number) =>
@@ -486,21 +496,15 @@ const NoteStage = ({
   }, [total]);
   const meta = `${total}쪽`;
   const ink = useNoteInk(nodeId, page.pageId, page.source, !teacher);
+  const { addFiles } = useUnitNoteUploadRows(nodeId);
   // 시안 solve.html:793·824: 노트를 누르면 화면을 채우고 바로 펜이 써진다. Esc·'전체 화면 끄기'로 돌아온다.
-  const openFull = () => {
-    setFull(true);
-    ink.setTool('pen');
-  };
-  const closeFull = () => {
-    setFull(false);
-    ink.setTool('view');
-  };
+  const openFull = () => setFull(true);
+  const closeFull = () => setFull(false);
   useEffect(() => {
     if (!full) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setFull(false);
-        ink.setTool('view');
       }
     };
     window.addEventListener('keydown', onKey);
@@ -508,35 +512,11 @@ const NoteStage = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [full]);
   const content = (
-    <div
-      className={cn(
-        'bg-odok-note-bg',
-        full
-          ? 'fixed inset-0 z-(--z-layer-dialog) h-dvh overflow-hidden'
-          : 'shell:relative shell:h-[calc(100dvh-4rem)] shell:min-h-150 shell:overflow-hidden'
-      )}
-      data-full={full ? 'true' : 'false'}
-      data-testid="note-view-stage"
-    >
-      <div
-        className={cn(
-          'shell:absolute shell:inset-0 shell:overflow-auto shell:flex shell:flex-col shell:items-center shell:gap-3.5',
-          full
-            ? 'shell:pt-0 shell:pr-0 shell:pb-30 shell:pl-0 h-dvh overflow-auto px-0 pt-26 pb-30'
-            : 'shell:pt-6 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-3 pb-35',
-          'shell:transition-[padding] shell:duration-250 shell:ease-(--ease-odok) motion-reduce:transition-none'
-        )}
-      >
-        <div
-          className={cn(
-            full
-              ? 'border-line-line1 shadow-odok-2 max-shell:flex-nowrap max-shell:gap-x-2 shell:flex-wrap shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2 fixed top-3 right-3 left-3 z-20 flex w-auto items-center gap-x-3 gap-y-1 rounded-2xl border bg-white/95 px-3 py-2'
-              : cn(
-                  column,
-                  'shell:pb-0 flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 pb-2.5'
-                )
-          )}
-        >
+    <NoteStageFrame
+      full={full}
+      wide={wide}
+      header={
+        <>
           {title &&
             (teacher ? (
               <h1
@@ -635,15 +615,10 @@ const NoteStage = ({
               </Button>
             </span>
           )}
-        </div>
-        <div
-          className={cn(
-            full ? 'gap-block-gap flex w-full flex-col' : column,
-            !full && 'gap-block-gap flex w-full flex-col',
-            full &&
-              '[&_[data-testid=note-page-blank]]:rounded-none [&_[data-testid=note-page-blank]]:shadow-none [&_[data-testid=note-zoom-button]]:hidden [&_img]:rounded-none [&_img]:shadow-none'
-          )}
-        >
+        </>
+      }
+      body={
+        <>
           {teacher ? (
             <TeacherNotePages pages={detail.pages} />
           ) : (
@@ -656,43 +631,46 @@ const NoteStage = ({
                   initialPinId={initialPinId}
                   pinsHidden={pinsHidden}
                   ink={ink}
+                  writing={full}
                   onOpenFull={openFull}
                 />
               </div>
               <PinListBelow pageId={page.pageId} />
             </>
           )}
-        </div>
-      </div>
-      {teacher ? (
-        <TeacherFloatingTools
-          detail={detail}
-          onWindowOpen={setWindowOpen}
-          onWide={setWide}
-        />
-      ) : (
-        <>
-          <NoteFloatingTools
-            nodeId={nodeId}
-            detail={detail}
-            pageId={page.pageId}
-            onWindowOpen={setWindowOpen}
-            onWide={setWide}
-          />
-          <NoteActionBar
-            ink={ink}
-            full={full}
-            onToggleFull={() => (full ? closeFull() : openFull())}
-            hidden={windowOpen}
-          />
         </>
-      )}
-    </div>
+      }
+      floating={
+        <>
+          {teacher ? (
+            <TeacherFloatingTools
+              detail={detail}
+              onWindowOpen={setWindowOpen}
+              onWide={setWide}
+            />
+          ) : (
+            <>
+              <NoteFloatingTools
+                nodeId={nodeId}
+                detail={detail}
+                pageId={page.pageId}
+                onWindowOpen={setWindowOpen}
+                onWide={setWide}
+              />
+              <NoteActionBar
+                ink={ink}
+                full={full}
+                onToggleFull={() => (full ? closeFull() : openFull())}
+                onPhoto={(file) => void addFiles([file])}
+                hidden={windowOpen}
+              />
+            </>
+          )}
+        </>
+      }
+    />
   );
-  // 전체 화면은 셸(왼쪽 메뉴·머리) 바깥, 문서 맨 위 층에 그린다. 위·아래 막대만 그 위에 떠 있다.
-  return full && typeof document !== 'undefined'
-    ? createPortal(content, document.body)
-    : content;
+  return content;
 };
 
 /** 노트 크게 보기 + 오른쪽 패널. 선생님은 같은 화면을 읽기 전용으로 본다(AC-68c). */

@@ -37,17 +37,13 @@ describe('T-FRM-17 도구 줄 런처 표 (visibleLaunchers)', () => {
     ]);
   });
 
-  it('노트 쓰기는 문제를 포함하고 예전 풀이를 뺀다', () => {
-    const list = ids('write');
-    expect(list).toContain('problem');
-    expect(list).not.toContain('history');
-    expect(list).not.toContain('condition');
+  it('N2 노트 쓰기에는 오른쪽 줄이 없다: 화면 표에 write 가 없다(D-162 ②)', () => {
+    expect(Object.keys(RAIL_LAUNCHERS)).not.toContain('write');
   });
 
-  it('노트 쓰기에서는 해설 비용 배지가 없고 풀이·백지에서는 있다', () => {
-    const cost = (screen: 'solve' | 'blank' | 'write') =>
+  it('해설 비용 배지는 풀이·백지 모두에 있다', () => {
+    const cost = (screen: 'solve' | 'blank') =>
       visibleLaunchers(screen, ALL).find((p) => p.id === 'explanation')?.cost;
-    expect(cost('write')).toBeUndefined();
     expect(cost('solve')).toBe('30 포인트');
     expect(cost('blank')).toBe('30 포인트');
   });
@@ -63,6 +59,6 @@ describe('T-FRM-17 도구 줄 런처 표 (visibleLaunchers)', () => {
     expect(
       visibleLaunchers('solve', [{ id: 'unknown-panel', label: '알 수 없음' }])
     ).toEqual([]);
-    expect(Object.keys(RAIL_LAUNCHERS)).toEqual(['solve', 'blank', 'write']);
+    expect(Object.keys(RAIL_LAUNCHERS)).toEqual(['solve', 'blank']);
   });
 });

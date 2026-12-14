@@ -18,15 +18,19 @@ import { DrawingCanvas } from './drawing-canvas';
  *  - 태블릿 퍼스트: 큰 캔버스, 펜슬 1순위, 터치 타깃 ≥44px.
  * ────────────────────────────────────────────────────*/
 
-export const PAD_COLORS = [
-  '#1a1a1a',
-  '#ff4805',
-  '#2563eb',
-  '#16a34a',
-  '#6b7280',
-] as const;
+/** 시안 solve.html .penpop: 색 3(검정·회색·주황), 굵기 2(가늘게 2·중간 4). 이 밖의 색·굵기는 시안에 없다. */
+export const PAD_COLORS = ['#1d1f23', '#8a9099', '#e24a1b'] as const;
+export const PAD_COLOR_NAMES: Record<(typeof PAD_COLORS)[number], string> = {
+  '#1d1f23': '검정',
+  '#8a9099': '회색',
+  '#e24a1b': '주황',
+};
 
-export const PEN_SIZES = [3, 5, 8] as const;
+export const PEN_SIZES = [2, 4] as const;
+export const PEN_SIZE_NAMES: Record<(typeof PEN_SIZES)[number], string> = {
+  2: '가늘게',
+  4: '중간',
+};
 const DEFAULT_HEIGHT = 440;
 
 /**
@@ -36,7 +40,7 @@ const DEFAULT_HEIGHT = 440;
 export const usePadControls = () => {
   const [tool, setTool] = useState<DrawingTool>('pen');
   const [color, setColor] = useState<string>(PAD_COLORS[0]);
-  const [size, setSize] = useState<number>(PEN_SIZES[1]);
+  const [size, setSize] = useState<number>(PEN_SIZES[0]);
   const apiRef = useRef<{
     undo: () => void;
     redo: () => void;
@@ -133,7 +137,7 @@ export function SolutionDrawingPad({
 }: SolutionDrawingPadProps) {
   const [ownTool, setTool] = useState<DrawingTool>('pen');
   const [ownColor, setColor] = useState<string>(PAD_COLORS[0]);
-  const [ownSize, setSize] = useState<number>(PEN_SIZES[1]);
+  const [ownSize, setSize] = useState<number>(PEN_SIZES[0]);
   const tool = controls ? controls.tool : ownTool;
   const color = controls ? controls.color : ownColor;
   const size = controls ? controls.size : ownSize;

@@ -1,3 +1,4 @@
+import { attachPhoto } from '@/tests/attach-photo';
 import { ChallengeSolveClient } from '@/features/open-challenge/components/solve/challenge-solve-client';
 import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { renderWithProviders } from '@/tests/utils';
@@ -370,17 +371,17 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       />
     );
     const bottom = screen.getByTestId('edit-bottom-bar');
-    expect(within(bottom).getByTestId('solve-tool-pen')).toBeVisible();
-    expect(within(bottom).getByTestId('solve-tool-eraser')).toBeVisible();
-    expect(within(bottom).getByTestId('solve-tool-undo')).toBeDisabled();
-    await user.click(within(bottom).getByTestId('solve-tool-eraser'));
-    expect(within(bottom).getByTestId('solve-tool-eraser')).toHaveAttribute(
+    expect(within(bottom).getByTestId('edit-tool-pen')).toBeVisible();
+    expect(within(bottom).getByTestId('edit-tool-eraser')).toBeVisible();
+    expect(within(bottom).getByTestId('edit-tool-undo')).toBeDisabled();
+    await user.click(within(bottom).getByTestId('edit-tool-eraser'));
+    expect(within(bottom).getByTestId('edit-tool-eraser')).toHaveAttribute(
       'aria-pressed',
       'true'
     );
-    await user.click(within(bottom).getByTestId('solve-tool-pen'));
-    await user.click(within(bottom).getByTestId('solve-tool-pen'));
-    expect(screen.getByTestId('solve-pen-popover')).toBeVisible();
+    await user.click(within(bottom).getByTestId('edit-tool-pen'));
+    await user.click(within(bottom).getByTestId('edit-tool-pen'));
+    expect(screen.getByTestId('edit-pen-popover')).toBeVisible();
   });
 
   test('종이 풀이 사진을 고르면 바로 올리고 미리보기에 올렸다고 보이며 지울 수 있다', async () => {
@@ -393,10 +394,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
         isLoggedIn
       />
     );
-    await user.upload(
-      screen.getByTestId('solve-photo-input'),
-      new File(['x'], '풀이.png', { type: 'image/png' })
-    );
+    await attachPhoto(user, new File(['x'], '풀이.png', { type: 'image/png' }));
     const preview = await screen.findByTestId('solve-photo-preview');
     expect(uploadPhoto).toHaveBeenCalledTimes(1);
     expect(within(preview).getByText('풀이.png')).toBeVisible();
@@ -425,10 +423,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       />
     );
     await user.click(screen.getByTestId('choice-option-0'));
-    await user.upload(
-      screen.getByTestId('solve-photo-input'),
-      new File(['x'], '풀이.png', { type: 'image/png' })
-    );
+    await attachPhoto(user, new File(['x'], '풀이.png', { type: 'image/png' }));
     expect(await screen.findByText(/사진을 올리지 못했어요/)).toBeVisible();
     expect(screen.getByTestId('challenge-submit-button')).toBeDisabled();
     await user.click(screen.getByTestId('solve-photo-retry'));
@@ -512,8 +507,8 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     const bar = screen.getByTestId('edit-bottom-bar');
     expect(bar.className).toContain('sticky');
     expect(bar.className).toContain('bottom-0');
-    expect(within(bar).getByTestId('solve-tool-pen')).toBeInTheDocument();
-    expect(within(bar).getByTestId('solve-photo-button')).toBeInTheDocument();
+    expect(within(bar).getByTestId('edit-tool-pen')).toBeInTheDocument();
+    expect(within(bar).getByTestId('edit-photo-button')).toBeInTheDocument();
     expect(
       within(bar).getByTestId('challenge-submit-button')
     ).toBeInTheDocument();

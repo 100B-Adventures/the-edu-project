@@ -3,10 +3,7 @@ import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  NoteAiComment,
-  NoteAiMarker,
-} from './note-ai-comment';
+import { NoteAiComment, NoteAiMarker } from './note-ai-comment';
 
 const state = vi.hoisted(() => ({ count: 1, waiting: false }));
 

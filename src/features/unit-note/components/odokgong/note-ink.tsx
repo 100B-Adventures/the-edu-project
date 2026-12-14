@@ -22,8 +22,8 @@ import { perfMark } from '@/shared/lib/perf-mark';
 import { cn } from '@/shared/lib/utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-/** view = 쓰지 않고 보기(누르면 크게 보기), pen·eraser = 그 자리에서 쓰기. */
-export type InkTool = 'view' | 'pen' | 'eraser';
+/** 처음부터 펜이 골라져 있다(D-162 · edit-toolbar T1). 쓰지 않고 보기는 도구가 아니라 '전체 화면이 아님'으로 정해진다. */
+export type InkTool = 'pen' | 'eraser';
 
 export type NoteInk = {
   tool: InkTool;
@@ -85,9 +85,9 @@ export const useNoteInk = (
   const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
   const store = useStrokes();
   const { setStrokes } = store;
-  const [tool, setTool] = useState<InkTool>('view');
+  const [tool, setTool] = useState<InkTool>('pen');
   const [color, setColor] = useState<string>(PAD_COLORS[0]);
-  const [size, setSize] = useState<number>(PEN_SIZES[1]);
+  const [size, setSize] = useState<number>(PEN_SIZES[0]);
   const [dirty, setDirty] = useState(false);
   const [hideImage, setHideImage] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -106,7 +106,7 @@ export const useNoteInk = (
     setStrokes([]);
     setDirty(false);
     setHideImage(false);
-    setTool('view');
+    setTool('pen');
   }, [pageId, setStrokes]);
 
   useEffect(() => {
@@ -201,7 +201,14 @@ export const useNoteInk = (
 };
 
 /** 쪽 그림 위에 겹치는 필기 층. 보기 상태에서는 눌림을 아래(크게 보기)로 흘려보낸다. */
-export const NoteInkLayer = ({ ink }: { ink: NoteInk }) => {
+export const NoteInkLayer = ({
+  ink,
+  writing,
+}: {
+  ink: NoteInk;
+  /** 전체 화면일 때만 손을 받는다(edit-toolbar T-k). 아니면 눌림을 아래(전체 화면 열기)로 흘려보낸다. */
+  writing: boolean;
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
@@ -214,12 +221,12 @@ export const NoteInkLayer = ({ ink }: { ink: NoteInk }) => {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const writing = ink.tool !== 'view';
   return (
     <div
       ref={ref}
       data-testid="note-ink-layer"
       data-tool={ink.tool}
+      data-writing={writing ? 'true' : 'false'}
       data-strokes={ink.strokes.length}
       className={cn('absolute inset-0', !writing && 'pointer-events-none')}
     >

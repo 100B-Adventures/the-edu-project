@@ -69,7 +69,13 @@ export const NewNoteReferenceNotice = () => (
  * 해설·AI 코칭은 문제 풀이 시도(attempt)에 묶여 있어(서버 /api/common/ai-coaching-sessions 는 도전 id 필요)
  * 이 단원의 첫 문제 풀이 화면으로 이어 준다. 문제가 없으면 이유를 말한다.
  */
-const FirstProblemLink = ({ nodeId, label }: { nodeId: number; label: string }) => {
+const FirstProblemLink = ({
+  nodeId,
+  label,
+}: {
+  nodeId: number;
+  label: string;
+}) => {
   const query = useQuery({
     queryKey: ['unit-note', 'node-challenges', nodeId],
     queryFn: () => treeRepository.getNodeChallenges(String(nodeId)),
@@ -125,7 +131,11 @@ export const NoteAiAskPanel = ({ nodeId }: { nodeId: number }) => (
 
 /** FDD NW12: 쓰기 화면 제목 옆에 '과목 · 단원'. 트리에 없는 단원이면 null. */
 export const noteWriteSubtitle = (
-  nodes: ReadonlyArray<{ nodeId: string; subject: string; displayName: string }>,
+  nodes: ReadonlyArray<{
+    nodeId: string;
+    subject: string;
+    displayName: string;
+  }>,
   nodeId: number
 ): string | null => {
   const node = nodes.find((entry) => Number(entry.nodeId) === nodeId);

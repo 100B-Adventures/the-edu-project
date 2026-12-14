@@ -136,6 +136,11 @@ export const useUnitNoteUploadRows = (
   const handleFiles = async (event: ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files ?? []);
     event.target.value = '';
+    await addFiles(selected);
+  };
+
+  /** 이미 손에 쥔 파일(사진 찍기 창에서 찍은 사진 등)을 이 단원 끝쪽에 올려 꽂는다. */
+  const addFiles = async (selected: File[]) => {
     if (selected.length === 0) return;
     try {
       const expanded = await expandFiles(selected);
@@ -167,5 +172,6 @@ export const useUnitNoteUploadRows = (
     isAppending: appendMutation.isPending,
     persistUploadRow,
     handleFiles,
+    addFiles,
   };
 };

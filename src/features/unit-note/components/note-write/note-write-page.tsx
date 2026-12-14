@@ -1,19 +1,22 @@
 'use client';
 
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { unitNoteKeys } from '@/entities/unit-note';
-import { EditShell } from '@/features/edit-shell/components/edit-shell';
-import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
-import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
+import type { UnitNoteDetail } from '@/entities/unit-note';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
-import { useNotePins } from '@/features/unit-note/hooks/use-note-collaboration';
+import { NoteStageFrame } from '@/features/unit-note/components/odokgong/note-stage-frame';
+import {
+  NoteActionBar,
+  NoteFloatingTools,
+} from '@/features/unit-note/components/odokgong/note-view-floating';
 import {
   useAppendUnitNotePages,
+  useRenameUnitNote,
   useUnitNoteDetailQuery,
 } from '@/features/unit-note/hooks/use-unit-note-query';
 import { markAiWait } from '@/features/unit-note/lib/ai-wait';
@@ -22,39 +25,21 @@ import {
   loadNoteDraft,
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
-import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
 import {
-  PenOptionsPopover,
   SolutionDrawingPad,
   type Stroke,
   useDrawingUpload,
   usePadControls,
 } from '@/shared/components/drawing';
-import { BackButton, Button } from '@/shared/components/ui';
+import { Button } from '@/shared/components/ui';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Camera,
-  Eraser,
-  Maximize2,
-  Minimize2,
-  Pencil,
-  Undo2,
-} from 'lucide-react';
+import { Minimize2 } from 'lucide-react';
 
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
-import { FixPinsPanel } from './fix-pins-panel';
-import {
-  NewNoteReferenceNotice,
-  NoteAiAskPanel,
-  NoteExplanationPanel,
-  NoteProblemPanel,
-  noteWriteSubtitle,
-} from './note-write-panels';
-import { ReferenceDrawer } from './reference-drawer';
 
 type SavedHandwriting = { text: string; strokes: Stroke[] };
 
@@ -74,36 +59,20 @@ export const parseSavedHandwriting = (
   }
 };
 
-/** 시안 solve.html:793 전체 화면 단추. 편집 셸의 전체 화면 상태를 켜고 끈다(A135). */
-const NoteFullToggle = ({ full }: { full: boolean }) => {
-  const shellActions = useContext(EditShellActionsContext);
-  return (
-    <Button
-      type="button"
-      variant="outlined"
-      size="icon"
-      className="max-shell:hidden shrink-0 rounded-full"
-      aria-label={full ? '전체 화면 끄기' : '전체 화면'}
-      title={full ? '전체 화면 끄기' : '전체 화면'}
-      aria-pressed={full}
-      data-testid="note-write-full"
-      onClick={() => shellActions?.setFull(!full)}
-    >
-      {full ? (
-        <Minimize2
-          size={18}
-          aria-hidden="true"
-        />
-      ) : (
-        <Maximize2
-          size={18}
-          aria-hidden="true"
-        />
-      )}
-    </Button>
-  );
-};
+/** 아직 노트가 하나도 없는 단원을 위한 빈 상세(자료 창이 수업 층 0개로 열린다). */
+const EMPTY_DETAIL = (nodeId: number): UnitNoteDetail =>
+  ({
+    nodeId,
+    title: null,
+    pages: [],
+    teachingLayers: [],
+    relatedProblems: [],
+  }) as unknown as UnitNoteDetail;
 
+/**
+ * 노트 쓰기 = 노트 상세의 빈 노트 상태(D-162 ②, 정의서 note.write). 무대 틀·떠 있는 자료/이어진 개념 창·공용 도구 막대가
+ * 노트 상세(NoteViewer)와 같은 부품이다. 오른쪽에 해설·AI 질문·문제·참고자료는 없다.
+ */
 export const NoteWritePage = ({
   nodeId,
   pageId,
@@ -139,15 +108,18 @@ export const NoteWritePage = ({
   ).data?.detail?.teachingLayers.find(
     (layer) => layer.teachingNoteId === lessonRefId
   );
+  const unitDetail = useUnitNoteDetailQuery(nodeId).data?.detail;
+  const detail = unitDetail ?? EMPTY_DETAIL(nodeId);
   const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
   // 새 노트 저장에서 쪽은 만들어졌는데 뒤 확인이 실패하면 그 쪽 번호를 기억해, 다시 저장할 때 같은 노트가 또 생기지 않게 한다.
   const createdPageRef = useRef<number | null>(null);
   const appendMutation = useAppendUnitNotePages(nodeId);
+  const rename = useRenameUnitNote(nodeId);
   const router = useRouter();
   const queryClient = useQueryClient();
   const [text, setText] = useState('');
-  // 시안 note-view(390): 모바일 폭에서는 필기판이 전체 폭이고 펜 도구는 아래에 떠 있다.
-  // 데스크톱은 패드가 도구 줄을 직접 그린다.
+  const [noteTitle, setNoteTitle] = useState('');
+  // 도구 상태는 공용 도구 막대와 필기 칸이 나눠 쥔다. 처음부터 펜(D-162 ③).
   const padControls = usePadControls();
   // A137 시안 solve.html:745 — 찍은 종이 노트 사진은 책장 새 쪽이 아니라 이 필기 칸에 붙는다.
   const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
@@ -161,31 +133,22 @@ export const NoteWritePage = ({
     },
     [paperPhotoUrl]
   );
-  const photoInputRef = useRef<HTMLInputElement>(null);
-  const [penOpen, setPenOpen] = useState(false);
-  // A217: 고칠 핀이 하나도 없으면 '핀 표시' 버튼을 숨긴다(시안 target).
-  const studentPins = useNotePins(pageId, 'student');
-  const hasPins = (studentPins.data ?? []).some(
-    (pin) => pin.status !== 'HIDDEN'
-  );
-  const [showPins, setShowPins] = useState(true);
-  // A135 시안 solve.html:793·824: 전체 화면 단추. 필기 칸이 화면을 채우고 펜이 써진다. Esc·'전체 화면 끄기'로 돌아온다.
-  // 전체 화면 켜기·끄기는 편집 셸 하나가 맡는다(종이를 눌러도, 이 단추를 눌러도, Esc 도 같은 상태). 여기는 그 값을 따라간다.
+  // 노트 상세와 같은 상태: 전체 화면(종이를 누르면 켜짐) · 창이 열림 · 자료 재생으로 넓어짐.
   const [full, setFull] = useState(false);
-  const [compact, setCompact] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(max-width: 1023px)').matches === true
-  );
+  const [wide, setWide] = useState(false);
+  const [windowOpen, setWindowOpen] = useState(false);
   useEffect(() => {
-    if (!window.matchMedia) return;
-    const query = window.matchMedia('(max-width: 1023px)');
-    const apply = () => setCompact(query.matches);
-    apply();
-    query.addEventListener('change', apply);
-    return () => query.removeEventListener('change', apply);
-  }, []);
-  // 좁은 화면은 머리·도구 줄·탭 막대가 세로를 많이 써서, 필기 칸 높이를 화면 높이에서 빼 계산한다(시안 390: 종이가 남는 칸을 채운다).
+    if (!full) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFull(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [full]);
+  const openFull = () => {
+    setFull(true);
+    showBottomToast('노트를 크게 열었어요 · 이제 써요');
+  };
   const [viewportHeight, setViewportHeight] = useState(() =>
     typeof window === 'undefined' ? 844 : window.innerHeight
   );
@@ -194,21 +157,16 @@ export const NoteWritePage = ({
     window.addEventListener('resize', apply);
     return () => window.removeEventListener('resize', apply);
   }, []);
-  // 시안 .pad: 머리와 아래 막대 사이를 종이가 다 채운다. 머리·막대 높이만큼을 화면 높이에서 뺀다.
-  const padHeight = Math.min(
-    900,
-    Math.max(300, viewportHeight - (compact ? 215 : 160))
-  );
+  const padHeight = full
+    ? Math.min(1400, Math.max(360, viewportHeight - 170))
+    : Math.min(900, Math.max(420, viewportHeight - 260));
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const startedAt = useRef(new Date().toISOString());
-  const [savedVersion, setSavedVersion] = useState<{
-    id: number;
-    versionNo: number;
-  } | null>(null);
+  const [saved, setSaved] = useState(false);
+  // 저장이 끝나면 올려서 필기 칸과 그 칸의 기기 초안을 함께 비운다(결함 N1: 다음 새 노트에 앞 필기가 남지 않게).
+  const [padReset, setPadReset] = useState(0);
   const [draftSaved, setDraftSaved] = useState(false);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  // 쓰기 화면은 항상 맨 위에서 연다. 보기 화면을 아래로 내린 채 들어오면 브라우저가 스크롤을 새 쪽 길이로 눌러 둔 채 남기고,
-  // 새 쪽 첫 요소가 이미 화면 안이라 Next 가 맨 위로 되돌리지 않는다(실측 127).
+  // 쓰기 화면은 항상 맨 위에서 연다.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
@@ -246,16 +204,8 @@ export const NoteWritePage = ({
     hydratedRef.current = true;
     if (latestSaved?.text) setText((current) => current || latestSaved.text);
   }, [versionsQuery.isFetchedAfterMount, latestSaved?.text]);
-  useEffect(() => {
-    const timer = window.setInterval(
-      () => setElapsedSeconds((value) => value + 1),
-      1000
-    );
-    return () => window.clearInterval(timer);
-  }, []);
   const dirty =
-    (text.trim() !== '' || strokes.length > 0 || paperPhoto !== null) &&
-    !savedVersion;
+    (text.trim() !== '' || strokes.length > 0 || paperPhoto !== null) && !saved;
   // 저장하지 않은 변경이 있는 채 탭을 닫거나 뒤로 가면 브라우저 확인창을 띄운다.
   useEffect(() => {
     if (!dirty) return;
@@ -340,7 +290,10 @@ export const NoteWritePage = ({
     },
     onSuccess: (result) => {
       const savedPageId = result.pageId;
-      setSavedVersion(result);
+      setSaved(true);
+      setPadReset((n) => n + 1);
+      const title = noteTitle.trim();
+      if (title) rename.mutate(title);
       attachLessonRef(savedPageId);
       // FDD NW4(PRD v3.0.5: 받는 것은 EXP 하나, D-158): 저장이 성공했을 때만 보상 연출. 3.1.9 solve.html:749 의 '포인트'는 시안 정정 대상.
       showBottomToast(NOTE_SAVE_REWARD_TEXT);
@@ -378,336 +331,117 @@ export const NoteWritePage = ({
     },
   });
 
-  const { data: wallet } = useMyPointWalletQuery();
-  const tree = useMyTreeQuery();
-  const subtitle = noteWriteSubtitle(
-    (tree.data?.groups ?? []).flatMap((group) => group.nodes),
-    nodeId
-  );
-  const saveButton = (
-    <Button
-      size="cta"
-      className="max-shell:w-full shell:ml-auto shell:h-13 shell:px-6 shell:text-[1.0625rem]"
-      data-testid="note-write-save"
-      disabled={!canSave}
-      isLoading={save.isPending}
-      onClick={() => save.mutate()}
-    >
-      {isNew ? '노트 저장' : '저장'}
-    </Button>
-  );
-
-  // 시안 note.write 아래 줄: 펜·지우개·되돌리기 + 종이 노트 사진 올리기 + 큰 '노트 저장'. 전체 화면에서는 같은 줄이 아래에 떠 있다(A135).
-  const writeTools = (
-    <div
-      role="toolbar"
-      aria-label="쓰기 도구와 참고"
-      data-testid="note-write-tools"
-      className="gap-inline-gap flex min-w-0 flex-1 flex-wrap items-center"
-    >
-      <div
-        role="toolbar"
-        aria-label="펜 도구"
-        className="gap-inline-gap flex items-center"
-      >
-        <div className="relative">
-          <Button
-            variant="unstyled"
-            type="button"
-            aria-label="펜"
-            title="펜 · 한 번 더 누르면 색·굵기"
-            aria-pressed={padControls.tool === 'pen'}
-            data-testid="note-write-tool-pen"
-            onClick={() => {
-              // 시안 solve.html:716 — 이미 펜이면 한 번 더 눌러 색·굵기 칸을 연다.
-              if (padControls.tool === 'pen') setPenOpen((open) => !open);
-              else {
-                padControls.setTool('pen');
-                setPenOpen(false);
-              }
-            }}
-            className={cn(
-              'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border-b-2',
-              padControls.tool === 'pen'
-                ? 'text-orange-11 border-orange-11'
-                : 'text-gray-9 border-transparent'
-            )}
-          >
-            <Pencil size={20} />
-          </Button>
-          {penOpen && (
-            <PenOptionsPopover
-              testId="note-write-pen-popover"
-              color={padControls.color}
-              size={padControls.size}
-              onColor={padControls.setColor}
-              onSize={padControls.setSize}
-              canRedo={padControls.canRedo}
-              onRedo={padControls.redo}
-              hasStrokes={padControls.hasStrokes}
-              onClear={padControls.clear}
-            />
-          )}
-        </div>
-        <Button
-          variant="unstyled"
-          type="button"
-          aria-label="지우개"
-          aria-pressed={padControls.tool === 'eraser'}
-          onClick={() => {
-            padControls.setTool('eraser');
-            setPenOpen(false);
-          }}
-          className={cn(
-            'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center border-b-2',
-            padControls.tool === 'eraser'
-              ? 'text-orange-11 border-orange-11'
-              : 'text-gray-9 border-transparent'
-          )}
-        >
-          <Eraser size={20} />
-        </Button>
-        <Button
-          variant="unstyled"
-          type="button"
-          aria-label="되돌리기"
-          disabled={!padControls.canUndo}
-          onClick={padControls.undo}
-          className="text-gray-9 rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center disabled:opacity-30"
-        >
-          <Undo2 size={20} />
-        </Button>
-        {/* 종이 노트 사진 올리기(시안 solve.html:343·828): 찍은 종이 노트를 이 단원의 새 쪽으로 올린다. */}
-        <input
-          ref={photoInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/heic,image/heif"
-          className="hidden"
-          tabIndex={-1}
-          aria-label="종이 노트 사진 올리기"
-          data-testid="note-upload-input"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            if (!file) return;
-            setPaperPhoto(file);
-            showBottomToast('종이 노트 사진을 붙였어요.');
-          }}
-        />
-        <Button
-          type="button"
-          variant="outlined"
-          className="max-tablet:px-3 gap-2"
-          aria-label="종이 노트 사진 올리기"
-          onClick={() => photoInputRef.current?.click()}
-          data-testid="note-upload-button"
-        >
-          <Camera
-            size={18}
-            aria-hidden="true"
-          />
-          {/* 폰에서는 도구 한 줄에 들어가게 짧은 글로 보이고, 읽는 이름은 그대로다(시안 390). */}
-          <span
-            data-note-upload-label
-            className="max-tablet:hidden"
-          >
-            종이 노트 사진 올리기
-          </span>
-          <span
-            aria-hidden="true"
-            className="tablet:hidden"
-          >
-            사진 올리기
-          </span>
-        </Button>
-      </div>
-      {paperPhoto && (
-        <Link
-          href={PRIVATE.LEARNING.INDEX}
-          data-testid="note-write-level-link"
-          className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center underline"
-        >
-          레벨·그래프 보러 가기
-        </Link>
-      )}
-      {paperPhoto && (
-        <span
-          className="font-caption-normal text-gray-9 max-w-40 min-w-0 truncate"
-          data-testid="note-paper-photo-name"
-        >
-          {paperPhoto.name}
-        </span>
-      )}
-      {pageId !== undefined && hasPins && (
-        <Button
-          variant="outlined"
-          type="button"
-          size="xsmall"
-          aria-pressed={!showPins}
-          onClick={() => setShowPins((value) => !value)}
-          data-testid="note-write-pin-toggle"
-          className="min-h-touch-min"
-        >
-          {showPins ? '핀 표시 끄기' : '핀 표시 켜기'}
-        </Button>
-      )}
-      {saveButton}
-    </div>
-  );
+  // 공용 도구 막대에 얹는 저장(노트 상세와 같은 막대: 펜·지우개·되돌리기·사진 + 전체 화면·저장).
+  const actions = {
+    ...padControls,
+    saving: save.isPending || !canSave,
+    save: () => save.mutate(),
+  };
+  const lessonDate = lessonLayer?.taughtAt
+    ? `${Number(lessonLayer.taughtAt.slice(5, 7))}/${Number(lessonLayer.taughtAt.slice(8, 10))} `
+    : '';
 
   return (
-    <main className="px-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col pt-3 pb-0">
-      <p
-        className="sr-only"
-        aria-live="off"
-      >
-        활동 {Math.floor(elapsedSeconds / 60)}분 {elapsedSeconds % 60}초
-      </p>
-      {pendingDraft && (
-        <section
-          role="status"
-          aria-label="저장하지 않은 내용"
-          data-testid="note-draft-resume"
-          className="border-orange-9 bg-orange-1 rounded-card p-card-pad gap-content-gap flex flex-col border"
-        >
-          <p className="font-body1-heading text-text-main">
-            저장하지 않은 내용이 있어요
-          </p>
-          <p className="font-body2-normal text-gray-9">
-            지난번에 쓰다 만 노트가 이 기기에 남아 있어요. 이어 쓸까요?
-          </p>
-          <div className="gap-inline-gap flex">
-            <Button
-              variant="outlined"
-              onClick={() => {
-                void clearNoteDraft(draftKey);
-                setPendingDraft(null);
+    <NoteStageFrame
+      full={full}
+      wide={wide}
+      header={
+        <>
+          <h1 className="shell:text-[1.375rem] min-w-0 text-xl leading-tight font-black tracking-[-0.02em]">
+            <input
+              aria-label="노트 제목"
+              data-testid="note-title-input"
+              placeholder="제목"
+              value={noteTitle}
+              maxLength={80}
+              onChange={(event) => setNoteTitle(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
               }}
-            >
-              지우기
-            </Button>
-            <Button
-              onClick={() => {
-                setText(pendingDraft.text);
-                setStrokes(pendingDraft.strokes);
-                setResumedStrokes(pendingDraft.strokes);
-                setPendingDraft(null);
-              }}
-            >
-              이어 쓰기
-            </Button>
-          </div>
-        </section>
-      )}
-      {showPins && pageId !== undefined && (
-        <FixPinsPanel
-          nodeId={nodeId}
-          pageId={pageId}
-        />
-      )}
-      <EditShell
-        rail={{ screen: 'write' }}
-        showLogo={false}
-        showViewSwitch={false}
-        onFullChange={setFull}
-        defaultView="paper"
-        defaultRailFold={false}
-        titleSlot={
-          // 시안 note.write 머리: 뒤로 화살표 + "개념노트 쓰기".
-          <div className="gap-inline-gap flex min-w-0 items-center">
-            <BackButton
-              homeHref={PRIVATE.DASHBOARD.UNIT_NOTES}
-              label="내 노트로"
-              aria-label="내 노트로"
-              icon="arrow"
-              className="min-h-touch-min min-w-touch-min hover:bg-gray-1 rounded-button justify-center [&>span]:sr-only"
+              className="hover:border-line-line1 focus:border-orange-9 max-shell:min-h-touch-min placeholder:text-gray-6 [field-sizing:content] max-w-full min-w-24 rounded-md border border-transparent bg-transparent px-1 font-[inherit] leading-[inherit] font-black tracking-[inherit] text-inherit focus:bg-white focus:outline-none"
             />
-            {/* 시안 .ptitle: 본문 제목 부품과 같은 크기. 좁은 폭에서는 과목·단원 글을 줄이고 제목과 포인트만 한 줄에 둔다(시안 390). */}
-            <h1 className="text-odok-ptitle-sm odok-title:text-odok-ptitle font-odok-heavy leading-odok-title tracking-odok-title text-text-main whitespace-nowrap">
-              개념노트 쓰기
-              {subtitle && (
-                <small
-                  data-testid="note-write-subtitle"
-                  className="font-body2-heading text-text-sub max-tablet:sr-only ml-2 tracking-normal"
-                >
-                  {subtitle}
-                </small>
-              )}
-            </h1>
-            {lessonRefId !== undefined && (
-              <span
-                data-testid="note-write-lesson-badge"
-                className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading px-3 py-1 whitespace-nowrap"
-              >
-                스터디룸 수업에서 반영
-              </span>
+          </h1>
+          <small
+            data-testid="note-meta"
+            className={cn(
+              'text-gray-9 text-[0.84375rem] font-bold',
+              full && 'max-shell:hidden'
             )}
-          </div>
-        }
-        statusSlot={
-          <>
+          >
+            편집 중 · 자동 저장
+          </small>
+          {lessonRefId !== undefined && (
             <span
-              data-testid="note-write-points"
-              className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading px-3 py-1.5 whitespace-nowrap"
+              data-testid="note-write-lesson-badge"
+              className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading px-3 py-1 whitespace-nowrap"
             >
-              {wallet?.balance != null
-                ? `${wallet.balance.toLocaleString('ko-KR')} 포인트`
-                : '– 포인트'}
+              스터디룸 {lessonDate}수업에서 반영
             </span>
-            {/* 시안 solve.html:793: 전체 화면 단추는 머리 줄 포인트 옆에 있다. */}
-            <NoteFullToggle full={full} />
-          </>
-        }
-        extraPanels={[
-          {
-            id: 'explanation',
-            label: '해설',
-            content: <NoteExplanationPanel nodeId={nodeId} />,
-          },
-          {
-            id: 'ai-ask',
-            label: 'AI 질문',
-            content: <NoteAiAskPanel nodeId={nodeId} />,
-          },
-          {
-            id: 'problem',
-            label: '문제',
-            content: <NoteProblemPanel nodeId={nodeId} />,
-          },
-          {
-            id: 'references',
-            label: '참고자료',
-            content:
-              pageId === undefined ? (
-                <NewNoteReferenceNotice />
-              ) : (
-                <ReferenceDrawer pageId={pageId} />
-              ),
-          },
-        ]}
-        bottomBar={full ? null : writeTools}
-      >
-        <section
-          data-testid="note-write-paper"
-          data-full={full ? 'true' : 'false'}
-          aria-label="풀이 칸"
-          className={cn(
-            'border-line-line1 -mx-section-gap gap-content-gap relative flex min-h-96 flex-col border-0 bg-white p-0 [&_[data-testid=solution-drawing-surface]]:rounded-none [&_[data-testid=solution-drawing-surface]]:border-0',
-            full &&
-              'fixed inset-0 z-50 overflow-auto rounded-none border-0 p-4 pb-24'
           )}
-        >
-          <h2 className="sr-only">필기 칸</h2>
+          {full && (
+            <Button
+              type="button"
+              variant="outlined"
+              size="compact"
+              data-testid="note-full-exit"
+              onClick={() => setFull(false)}
+              className="gap-1.5 rounded-full bg-white"
+            >
+              <Minimize2
+                size={16}
+                aria-hidden="true"
+              />
+              <span className="max-shell:sr-only">전체 화면 끄기</span>
+            </Button>
+          )}
+        </>
+      }
+      body={
+        <>
+          {pendingDraft && (
+            <section
+              role="status"
+              aria-label="저장하지 않은 내용"
+              data-testid="note-draft-resume"
+              className="border-orange-9 bg-orange-1 rounded-card p-card-pad gap-content-gap flex flex-col border"
+            >
+              <p className="font-body1-heading text-text-main">
+                저장하지 않은 내용이 있어요
+              </p>
+              <p className="font-body2-normal text-gray-9">
+                지난번에 쓰다 만 노트가 이 기기에 남아 있어요. 이어 쓸까요?
+              </p>
+              <div className="gap-inline-gap flex">
+                <Button
+                  variant="outlined"
+                  onClick={() => {
+                    void clearNoteDraft(draftKey);
+                    setPendingDraft(null);
+                  }}
+                >
+                  지우기
+                </Button>
+                <Button
+                  onClick={() => {
+                    setText(pendingDraft.text);
+                    setStrokes(pendingDraft.strokes);
+                    setResumedStrokes(pendingDraft.strokes);
+                    setPendingDraft(null);
+                  }}
+                >
+                  이어 쓰기
+                </Button>
+              </div>
+            </section>
+          )}
+          {/* A141 시안 solve.html:587·701: from=lesson 이면 그 수업에서 배운 것(판서)이 종이 위에 노란 점선 칸으로 붙는다. */}
           {lessonRefId !== undefined && lessonLayer && (
             <aside
               data-testid="note-write-lesson-board"
               className="rounded-card bg-orange-1 border-orange-7 p-card-pad flex flex-col gap-1 border border-dashed"
             >
               <small className="font-caption-heading text-orange-11">
-                {lessonLayer.taughtAt
-                  ? `${lessonLayer.taughtAt.slice(5, 10).replace('-', '/')} `
-                  : ''}
-                수업에서 배운 것 · 내 개념노트에 반영됨
+                {lessonDate}수업에서 배운 것 · 내 개념노트에 반영됨
               </small>
               <b className="font-body1-heading text-text-main">
                 {lessonLayer.title}
@@ -717,23 +451,65 @@ export const NoteWritePage = ({
               </p>
             </aside>
           )}
-          {padReady ? (
-            <SolutionDrawingPad
-              key={resumedStrokes ? 'resumed' : 'saved'}
-              height={padHeight}
-              controls={padControls}
-              persistKey={`note-write:${nodeId}:${pageId ?? 'new'}`}
-              initialStrokes={resumedStrokes ?? latestSaved?.strokes}
-              onStrokesChange={setStrokes}
-              backgroundImageUrl={paperPhotoUrl}
-              paper="ruled"
-              emptyHint="펜슬로 개념노트를 써 보세요"
-            />
-          ) : (
-            <div
-              className="rounded-card bg-gray-2 h-90 w-full animate-pulse"
-              aria-label="저장한 노트를 불러오는 중"
-            />
+          <section
+            data-testid="note-write-paper"
+            data-full={full ? 'true' : 'false'}
+            aria-label="필기 칸"
+            className="shadow-odok-paper relative overflow-hidden rounded-md bg-white"
+          >
+            {padReady ? (
+              <div
+                className={cn(!full && 'pointer-events-none')}
+                data-writing={full ? 'true' : 'false'}
+              >
+                <SolutionDrawingPad
+                  key={resumedStrokes ? 'resumed' : 'saved'}
+                  height={padHeight}
+                  controls={padControls}
+                  persistKey={
+                    isNew ? undefined : `note-write:${nodeId}:${pageId}`
+                  }
+                  resetVersion={padReset}
+                  initialStrokes={resumedStrokes ?? latestSaved?.strokes}
+                  onStrokesChange={setStrokes}
+                  backgroundImageUrl={paperPhotoUrl}
+                  paper="ruled"
+                  emptyHint="펜슬로 개념노트를 써 보세요"
+                />
+              </div>
+            ) : (
+              <div
+                className="rounded-card bg-gray-2 h-90 w-full animate-pulse"
+                aria-label="저장한 노트를 불러오는 중"
+              />
+            )}
+            {/* 시안 solve.html:824 · AC-85c: 전체 화면이 아닐 때 종이를 누르면 먼저 전체 화면이 되고, 그 뒤 펜이 써진다. */}
+            {!full && padReady && (
+              <button
+                type="button"
+                aria-label="노트를 크게 열어 쓰기"
+                data-testid="note-write-open-full"
+                onClick={openFull}
+                className="absolute inset-0 cursor-zoom-in"
+              />
+            )}
+          </section>
+          {paperPhoto && (
+            <div className="gap-inline-gap flex flex-wrap items-center">
+              <span
+                className="font-caption-normal text-gray-9 max-w-60 min-w-0 truncate"
+                data-testid="note-paper-photo-name"
+              >
+                {paperPhoto.name}
+              </span>
+              <Link
+                href={PRIVATE.LEARNING.INDEX}
+                data-testid="note-write-level-link"
+                className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center underline"
+              >
+                레벨·그래프 보러 가기
+              </Link>
+            </div>
           )}
           {!isNew && (
             <textarea
@@ -741,29 +517,39 @@ export const NoteWritePage = ({
               aria-label="필기에 덧붙일 설명"
               value={text}
               onChange={(event) => setText(event.target.value)}
-              className="border-line-line2 rounded-input font-body1-normal p-card-pad min-h-24 w-full resize-none border"
+              className="border-line-line2 rounded-input font-body1-normal p-card-pad min-h-24 w-full resize-none border bg-white"
               placeholder="필기에 덧붙일 설명이 있으면 적어보세요"
             />
           )}
-          {full && (
-            <div className="border-line-line1 fixed right-0 bottom-0 left-0 z-50 border-t bg-white p-3">
-              {writeTools}
-            </div>
+          {draftSaved && (
+            <p
+              role="status"
+              data-testid="note-write-status"
+              className="font-caption-normal text-system-warning"
+            >
+              저장하지 못해 이 기기에 초안을 남겼어요.
+            </p>
           )}
-          <p
-            className="font-caption-normal text-gray-9 pointer-events-none absolute bottom-8 left-4"
-            data-testid="note-write-status"
-          >
-            {draftSaved
-              ? '저장하지 못해 이 기기에 초안을 남겼어요.'
-              : savedVersion
-                ? `판 ${savedVersion.versionNo} 저장됨`
-                : isNew
-                  ? '필기를 하면 저장할 수 있어요.'
-                  : '저장하면 이 노트에 반영돼요.'}
-          </p>
-        </section>
-      </EditShell>
-    </main>
+        </>
+      }
+      floating={
+        <>
+          <NoteFloatingTools
+            nodeId={nodeId}
+            detail={detail}
+            pageId={pageId}
+            onWindowOpen={setWindowOpen}
+            onWide={setWide}
+          />
+          <NoteActionBar
+            ink={actions}
+            full={full}
+            onToggleFull={() => (full ? setFull(false) : openFull())}
+            onPhoto={setPaperPhoto}
+            hidden={windowOpen}
+          />
+        </>
+      }
+    />
   );
 };

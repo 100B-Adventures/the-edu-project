@@ -18,7 +18,12 @@ vi.mock('@/features/unit-note/hooks/use-unit-note-query', () => ({
     data: {
       totalPages: 0,
       nodes: [],
-      detail: { nodeId: 16, pages: [], teachingLayers: [], relatedProblems: [] },
+      detail: {
+        nodeId: 16,
+        pages: [],
+        teachingLayers: [],
+        relatedProblems: [],
+      },
     },
     isPending: false,
     isError: false,

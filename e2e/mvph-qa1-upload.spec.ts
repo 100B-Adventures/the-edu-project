@@ -234,10 +234,10 @@ test.describe('QA1 올리기 경로 (실서버 흐름 E2E)', () => {
     line('흐름 CN-07 4c/6 note.write 종이 노트 사진 올리기 → 책장에 꽂힘 도달');
     // 시안 editor.html:218 '사진으로 올리기' = 풀이 화면의 종이 풀이 사진 올리기(제출은 하지 않는다).
     await page.goto(`/open-challenge/${process.env.S8_CHALLENGE ?? '4012'}`);
-    await expect(page.getByTestId('solve-photo-button')).toBeVisible({
+    await expect(page.getByTestId('edit-photo-button')).toBeVisible({
       timeout: 90_000,
     });
-    await pickViaButton(page, 'solve-photo-button', 'qa1-paper.png');
+    await pickViaButton(page, 'edit-photo-button', 'qa1-paper.png');
     const preview = page.getByTestId('solve-photo-preview');
     await expect(preview).toHaveCount(1, { timeout: 60_000 });
     await expect(preview).toHaveAttribute('data-status', 'done', {

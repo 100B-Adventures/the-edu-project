@@ -164,11 +164,7 @@ export const EditShell = ({
     // 앞 화면에서 남은 안내 막대가 이 안내와 겹치지 않게 비운다(시안은 토스트가 한 번에 하나)
     toast.dismiss();
     // 시안 solve.html:824 toast: 크게 열린 뒤 첫 필기부터 쓰인다는 안내.
-    setEnterHint(
-      rail?.screen === 'write'
-        ? '노트를 크게 열었어요 · 이제 써요'
-        : '크게 열었어요 · 이제 써요'
-    );
+    setEnterHint('크게 열었어요 · 이제 써요');
   };
   const [dock, dispatch] = useReducer(dockReducer, undefined, createDockState);
   const [railFold, setRailFold] = useState<RailFold>(
@@ -353,7 +349,6 @@ export const EditShell = ({
       <div
         className={cn(
           'group/shell gap-content-gap flex min-w-0 flex-col',
-          rail?.screen === 'write' && !full && 'max-shell:pb-24',
           full &&
             'bg-gray-white fixed inset-0 z-(--z-layer-dialog) gap-0 overflow-auto'
         )}
@@ -430,9 +425,7 @@ export const EditShell = ({
               // 풀이·노트 쓰기는 머리 줄의 전체 화면 단추가 끄기도 맡는다(시안은 하나). 폰에서는 그 단추가 없어 이 단추가 끈다.
               className={cn(
                 'gap-1.5 rounded-full',
-                (rail?.screen === 'solve' ||
-                  rail?.screen === 'blank' ||
-                  rail?.screen === 'write') &&
+                (rail?.screen === 'solve' || rail?.screen === 'blank') &&
                   'shell:hidden'
               )}
             >
@@ -475,8 +468,6 @@ export const EditShell = ({
                 // 전체 화면: 칸이 위·아래 여백만 빼고 화면 높이를 다 쓴다(시안 `body.full .body{height:100vh}`).
                 full &&
                   'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-12.25rem)] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-17.25rem)]',
-                rail?.screen === 'write' &&
-                  'max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10',
                 fullEnabled && !full && '[&_canvas]:pointer-events-none',
                 fullEnabled && !full && 'cursor-zoom-in'
               )}
@@ -631,23 +622,17 @@ export const EditShell = ({
                 railTouched.current = true;
                 setRailFold(next);
               }}
-              mobileOverlay={solveScreen || rail?.screen === 'write'}
+              mobileOverlay={solveScreen}
             />
           )}
         </div>
         <nav
           className={cn(
             'border-line-line1 rounded-card p-content-gap gap-inline-gap sticky z-30 flex flex-wrap items-center border bg-white',
-            // 노트 쓰기(시안 .bbar): 화면 폭을 다 쓰고 위 선만 있는 아래 막대.
-            rail?.screen === 'write' &&
-              !full &&
-              '-mx-section-gap rounded-none border-x-0 border-b-0 px-4',
             !full &&
-              (solveScreen || rail?.screen === 'write'
+              (solveScreen
                 ? 'bottom-0'
                 : 'bottom-odok-tabbar-height shell:bottom-0'),
-            full &&
-              'max-shell:[&_[data-testid=note-write-tools]]:flex-nowrap max-shell:[&_[data-testid=note-write-save]]:w-auto! max-shell:[&_[data-testid=note-write-pin-toggle]]:hidden max-shell:[&_[data-note-upload-label]]:sr-only',
             full &&
               'shadow-odok-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95'
           )}

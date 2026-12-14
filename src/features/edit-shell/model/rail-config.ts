@@ -2,9 +2,9 @@
  * 편집 셸 오른쪽 도구 줄(rrail)의 런처 표. FDD 3.0.7 §19.10, 시안 solve.html:560-572.
  * 화면마다 보이는 런처가 다르다. 창이 실제로 있는 것만 그린다(죽은 버튼 0).
  */
-export type RailScreen = 'solve' | 'blank' | 'write';
+export type RailScreen = 'solve' | 'blank';
 
-/** 시안 순서: 조건해석 · 개념노트 · 해설 · AI 질문 · 예전 풀이 · 문제 · 참고자료 */
+/** 시안 순서(노트 쓰기 줄은 D-162 로 없어졌다): 조건해석 · 개념노트 · 해설 · AI 질문 · 예전 풀이 · 문제 · 참고자료 */
 export const RAIL_ORDER = [
   'condition',
   'concept-note',
@@ -29,12 +29,10 @@ export const RAIL_LAUNCHERS: Record<RailScreen, readonly RailPanelId[]> = {
   ],
   // 백지 다시 풀기: 조건해석 제외 다섯(시안 :417)
   blank: ['concept-note', 'explanation', 'ai-ask', 'history', 'references'],
-  // 노트 쓰기: 개념노트·해설(비용 배지 없음)·AI 질문·문제·참고자료. 예전 풀이는 숨김(시안 :295-297)
-  write: ['concept-note', 'explanation', 'ai-ask', 'problem', 'references'],
 };
 
-/** 해설 비용 배지는 풀이·백지에만, 노트 쓰기에서는 숨긴다(시안 `body.s-write .rrail .cost`). */
-export const showsCostBadge = (screen: RailScreen) => screen !== 'write';
+/** 해설 비용 배지는 풀이·백지 모두에 보인다. 노트 쓰기는 오른쪽 줄이 없다(D-162 ②). */
+export const showsCostBadge = (_screen: RailScreen) => true;
 
 export type RailPanel = {
   id: string;

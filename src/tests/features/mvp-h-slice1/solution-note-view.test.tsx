@@ -1,3 +1,4 @@
+import { attachPhoto } from '@/tests/attach-photo';
 import {
   ExplanationText,
   SolutionNoteView,
@@ -270,9 +271,8 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
       return Promise.reject(new Error(`unmocked ${url}`));
     });
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
-    const input = await screen.findByTestId('solve-photo-input');
-    await user.upload(
-      input,
+    await attachPhoto(
+      user,
       new File(['x'], 'my-paper.png', { type: 'image/png' })
     );
     expect(await screen.findByTestId('note-paper-chip')).toHaveTextContent(

@@ -41,10 +41,14 @@ describe('BUG-QA-01 마우스 손풀이 계약', () => {
       configurable: true,
       value: vi.fn(() => true),
     });
-    Object.defineProperty(HTMLCanvasElement.prototype, 'releasePointerCapture', {
-      configurable: true,
-      value: vi.fn(),
-    });
+    Object.defineProperty(
+      HTMLCanvasElement.prototype,
+      'releasePointerCapture',
+      {
+        configurable: true,
+        value: vi.fn(),
+      }
+    );
     vi.stubGlobal('Path2D', class Path2D {});
   });
 

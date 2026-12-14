@@ -10,20 +10,20 @@ import {
   useNoteReferences,
 } from '@/features/unit-note/hooks/use-note-collaboration';
 import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
-import { PenOptionsPopover } from '@/shared/components/drawing';
+import {
+  type EditToolControls,
+  EditToolbar,
+} from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
 import {
-  Eraser,
   Maximize2,
   Minimize2,
   Minus,
-  Pencil,
   PlayCircle,
   Save,
   Share2,
-  Undo2,
   X,
 } from 'lucide-react';
 
@@ -120,11 +120,15 @@ export const NoteActionBar = ({
   ink,
   full,
   onToggleFull,
+  onPhoto,
   hidden,
 }: {
-  ink: NoteInk;
+  /** 도구 상태 + 저장. 노트 상세(NoteInk)와 노트 쓰기가 같은 모양으로 준다. */
+  ink: EditToolControls & { saving: boolean; save: () => void };
   full: boolean;
   onToggleFull: () => void;
+  /** 사진 찍기 창에서 찍은(고른) 사진. 이 단원 끝쪽에 새 쪽으로 붙는다. */
+  onPhoto: (file: File) => void;
   hidden?: boolean;
 }) => {
   const barRef = useRef<HTMLDivElement>(null);
@@ -142,16 +146,6 @@ export const NoteActionBar = ({
       document.body.style.removeProperty('--note-bar-h');
     };
   }, [hidden]);
-  const [penOpen, setPenOpen] = useState(false);
-  const pick = (tool: 'pen' | 'eraser') => {
-    // 시안 solve.html:716 — 이미 펜이면 한 번 더 눌러 색·굵기 칸을 연다. 쓰기를 끄는 것은 지우개를 한 번 더 누르는 것이다.
-    if (tool === 'pen' && ink.tool === 'pen') {
-      setPenOpen((open) => !open);
-      return;
-    }
-    setPenOpen(false);
-    ink.setTool(ink.tool === tool ? 'view' : tool);
-  };
   const iconButton = 'shrink-0';
   return (
     <div
@@ -159,65 +153,19 @@ export const NoteActionBar = ({
       data-testid="note-action-bar"
       className={cn(
         'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
-        'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-3 justify-center',
+        'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-3 items-center justify-center',
         full && 'fixed bottom-3',
         hidden && 'max-shell:hidden'
       )}
     >
-      <div className="relative shrink-0">
-        <Button
-          size="icon"
-          variant={ink.tool === 'pen' ? 'primary' : 'outlined'}
-          aria-label="펜"
-          title="펜 · 한 번 더 누르면 색·굵기"
-          aria-pressed={ink.tool === 'pen'}
-          data-testid="note-tool-pen"
-          onClick={() => pick('pen')}
-          className={iconButton}
-        >
-          <Pencil
-            size={20}
-            aria-hidden="true"
-          />
-        </Button>
-        {penOpen && (
-          <PenOptionsPopover
-            testId="note-pen-popover"
-            color={ink.color}
-            size={ink.size}
-            onColor={ink.setColor}
-            onSize={ink.setSize}
-          />
-        )}
-      </div>
-      <Button
-        size="icon"
-        variant={ink.tool === 'eraser' ? 'primary' : 'outlined'}
-        aria-label="지우개"
-        aria-pressed={ink.tool === 'eraser'}
-        data-testid="note-tool-erase"
-        onClick={() => pick('eraser')}
-        className={iconButton}
-      >
-        <Eraser
-          size={20}
-          aria-hidden="true"
-        />
-      </Button>
-      <Button
-        size="icon"
-        variant="outlined"
-        aria-label="되돌리기"
-        data-testid="note-tool-undo"
-        disabled={!ink.canUndo}
-        onClick={ink.undo}
-        className={iconButton}
-      >
-        <Undo2
-          size={20}
-          aria-hidden="true"
-        />
-      </Button>
+      {/* 공용 도구 막대(펜·지우개·되돌리기·사진). 노트 상세도 쓰기·풀이와 같은 부품 하나다(D-162 ③) */}
+      <EditToolbar
+        controls={ink}
+        onPhoto={onPhoto}
+        photoLabel="종이 노트 사진 올리기"
+        photoHint="종이 노트를 칸 안에"
+        photoIconOnly="always"
+      />
       <Button
         size="icon"
         variant="outlined"
@@ -583,11 +531,12 @@ export const NoteFloatingTools = ({
 }: {
   nodeId: number;
   detail: UnitNoteDetail;
-  pageId: number;
+  /** 아직 쪽이 없는 새 노트(노트 쓰기)는 없다. 그때는 수업 층만 싣는다. */
+  pageId?: number;
   onWindowOpen?: (open: boolean) => void;
   onWide?: (wide: boolean) => void;
 }) => {
-  const references = useNoteReferences(pageId);
+  const references = useNoteReferences(pageId ?? 0);
   const tree = useMyTreeQuery();
   const textbooks = (references.query.data ?? []).filter(
     (reference) => reference.kind === 'TEXTBOOK' || reference.kind === 'PRINT'

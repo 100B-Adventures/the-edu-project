@@ -1,7 +1,6 @@
+import { type Stroke, useStrokes } from '@/shared/components/drawing';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { type Stroke, useStrokes } from '@/shared/components/drawing';
 
 import { saveInkVersion } from './note-ink';
 
@@ -86,7 +85,9 @@ describe('노트 상세 펜 저장(note-ink)', () => {
     await done;
     const sent = uploadDrawing.mock.calls[0]?.[0] as Stroke[];
     expect(sent.map((s) => s.id)).toEqual(['keep']);
-    const handwriting = JSON.parse(mocks.saveVersion.mock.calls[0]?.[2] as string);
+    const handwriting = JSON.parse(
+      mocks.saveVersion.mock.calls[0]?.[2] as string
+    );
     expect(handwriting.strokes.map((s: Stroke) => s.id)).toEqual(['keep']);
   });
 
