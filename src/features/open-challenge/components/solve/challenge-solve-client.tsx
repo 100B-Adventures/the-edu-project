@@ -26,11 +26,9 @@ import {
   Bot,
   ChevronDown,
   ChevronUp,
-  ChevronsLeftRight,
   Maximize2,
   Minimize2,
   Pencil,
-  X,
 } from 'lucide-react';
 
 import {
@@ -42,18 +40,20 @@ import {
   useStartChallengeAttemptMutation,
   useSubmitChallengeAnswerMutation,
 } from '../../hooks/use-open-challenge';
-import { isOverTimeLimit } from '../../model/solve-time-limit';
 import { SignupSheet } from '../guest/signup-sheet';
 import { AiCoachPanel } from './ai-coach-panel';
 import { ChallengeHistoryDialog } from './challenge-history-dialog';
 import { ChallengeSolveSkeleton } from './challenge-solve-skeleton';
 import { ChoiceList } from './choice-list';
+import { CoachAside } from './coach-aside';
 import { InviteContextBanner } from './invite-context-banner';
+import { MobileAiDialog } from './mobile-ai-dialog';
 import { persistSolveResult } from './persist-result';
 import { ShortAnswerInput } from './short-answer-input';
 import { SolveEditLayout } from './solve-edit-layout';
 import { useDrawingShare } from './use-drawing-share';
 import { useSolutionNoteHandoff } from './use-solution-note-handoff';
+import { useSolveSubmitInput } from './use-solve-submit-input';
 
 type ChallengeSolveClientProps = {
   challengeId: string;
@@ -199,6 +199,12 @@ export const ChallengeSolveClient = ({
   const claimGuestSessionMutation = useClaimGuestSessionMutation();
   const finishAiCoachingSessionMutation = useFinishAiCoachingSessionMutation();
   const { shareDrawing, isUploading } = useDrawingShare();
+  const { elapsedSeconds, buildHandoffInput } = useSolveSubmitInput({
+    challengeId,
+    mountTimeRef,
+    paperMediaIds,
+    shareDrawing,
+  });
   const isSubmitting =
     startAttemptMutation.isPending ||
     submitAnswerMutation.isPending ||
@@ -362,14 +368,12 @@ export const ChallengeSolveClient = ({
     }
 
     try {
-      const elapsedSeconds = Math.round(
-        (Date.now() - mountTimeRef.current) / 1000
-      );
+      const elapsed = elapsedSeconds();
       const { correct } = await guestGradeMutation.mutateAsync(
         hasGuestSession
           ? {
               selectedAnswer,
-              elapsedSeconds,
+              elapsedSeconds: elapsed,
               drawingData:
                 drawingStrokes.length > 0
                   ? JSON.stringify(drawingStrokes)
@@ -383,7 +387,7 @@ export const ChallengeSolveClient = ({
         is_correct: correct,
         used_solution: false,
         hint_count: messageCountRef.current,
-        elapsed: elapsedSeconds,
+        elapsed,
       });
 
       const solvedCount = bumpGuestSolvedCount();
@@ -449,21 +453,13 @@ export const ChallengeSolveClient = ({
         is_correct: result.isCorrect,
         used_solution: solutionViewedRef.current,
         hint_count: messageCountRef.current,
-        elapsed: Math.round((Date.now() - mountTimeRef.current) / 1000),
+        elapsed: elapsedSeconds(),
       });
 
       // MVP-H 조각 1: 풀이노트가 만들어지면 공유까지 마치고 노트로 이동한다(use-solution-note-handoff).
-      const outcome = await handoff({
-        challengeId,
-        attemptId,
-        strokes: drawingStrokes,
-        elapsedSeconds: Math.round((Date.now() - mountTimeRef.current) / 1000),
-        overdue: isOverTimeLimit(
-          Math.round((Date.now() - mountTimeRef.current) / 1000)
-        ),
-        mediaIds: paperMediaIds,
-        shareDrawing,
-      });
+      const outcome = await handoff(
+        buildHandoffInput(attemptId, drawingStrokes)
+      );
       if (outcome.kind === 'navigated') return;
 
       // D-14: 정오와 무관하게 손글씨가 있으면 문제를 푼 사람들에게 공유한다.
@@ -647,51 +643,12 @@ export const ChallengeSolveClient = ({
   // 두 화면(편집 셸·기존)이 같은 대화상자 묶음을 쓴다.
   const overlays = (
     <>
-      <Dialog
+      <MobileAiDialog
         isOpen={isMobileAiOpen}
         onOpenChange={setIsMobileAiOpen}
       >
-        <Dialog.Content className="h-[82vh] w-full max-w-[calc(100%-2rem)] gap-3 p-4 sm:max-w-120">
-          <Dialog.Header>
-            <div className="flex items-center justify-between gap-3">
-              <Dialog.Title className="text-text-main text-base font-bold">
-                AI 힌트
-              </Dialog.Title>
-              <Button
-                type="button"
-                variant="unstyled"
-                onClick={() => setIsMobileAiOpen(false)}
-                className="hover:bg-gray-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full"
-                aria-label="AI 힌트 닫기"
-              >
-                <X
-                  size={18}
-                  className="text-gray-7"
-                />
-              </Button>
-            </div>
-          </Dialog.Header>
-          <Dialog.Body>
-            <AiCoachPanel
-              challengeId={challengeId}
-              attemptId={aiAttemptId}
-              isLoggedIn={isLoggedIn}
-              hasGuestSession={hasGuestSession}
-              openingMessage={coachOpening?.message}
-              ensureAttempt={ensureAttempt}
-              onAttemptCleared={handleAiAttemptCleared}
-              onSessionChange={setAiSessionId}
-              drawingStrokes={drawingStrokes}
-              onSolutionViewed={() => {
-                solutionViewedRef.current = true;
-              }}
-              onMessageSent={() => {
-                messageCountRef.current += 1;
-              }}
-            />
-          </Dialog.Body>
-        </Dialog.Content>
-      </Dialog>
+        <AiCoachPanel {...aiCoachPanelProps} />
+      </MobileAiDialog>
 
       {consentDialog}
 
@@ -829,70 +786,16 @@ export const ChallengeSolveClient = ({
 
   return (
     <div className="flex h-[calc(100vh-var(--spacing-header-height,64px))] overflow-hidden">
-      {/* AI 코치 — 모바일에서 숨김. 평소엔 폭 드래그/토글, 집중 모드에선 48px 레일 + 겹침 오버레이 */}
-      <aside
-        className={cn(
-          'border-line-line1 relative hidden shrink-0 border-r bg-white lg:block',
-          isFocusMode ? 'lg:w-12' : 'p-4'
-        )}
-        style={isFocusMode ? undefined : { width: aiPanelWidth }}
+      <CoachAside
+        isFocusMode={isFocusMode}
+        width={aiPanelWidth}
+        isFocusCoachOpen={isFocusCoachOpen}
+        onFocusCoachOpenChange={setIsFocusCoachOpen}
+        onToggleWidth={handleToggleAiPanelWidth}
+        onResizeStart={handleAiPanelResizeStart}
       >
-        {isFocusMode ? (
-          <>
-            <button
-              type="button"
-              onClick={() => setIsFocusCoachOpen((open) => !open)}
-              aria-expanded={isFocusCoachOpen}
-              aria-label="AI 코치 열기"
-              data-testid="focus-coach-rail-toggle"
-              className="text-gray-7 hover:bg-gray-1 flex h-full w-12 flex-col items-center justify-center gap-2"
-            >
-              <Bot size={18} />
-              <span className="text-xs font-semibold tracking-wide [writing-mode:vertical-rl]">
-                코치
-              </span>
-            </button>
-            {isFocusCoachOpen && (
-              <div
-                className="border-line-line1 shadow-popover absolute top-0 left-12 z-30 h-full overflow-hidden border-r bg-white p-4"
-                style={{ width: aiPanelWidth }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setIsFocusCoachOpen(false)}
-                  aria-label="AI 코치 닫기"
-                  className="border-line-line1 text-gray-7 hover:bg-gray-1 absolute top-4 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border bg-white shadow-sm"
-                >
-                  <X size={14} />
-                </button>
-                <AiCoachPanel {...aiCoachPanelProps} />
-              </div>
-            )}
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={handleToggleAiPanelWidth}
-              className="border-line-line1 text-gray-7 hover:bg-gray-1 absolute top-4 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border bg-white shadow-sm"
-              aria-label="AI 코치 패널 폭 전환 (좁게/넓게)"
-              data-testid="ai-panel-width-toggle"
-            >
-              <ChevronsLeftRight size={14} />
-            </button>
-            <AiCoachPanel {...aiCoachPanelProps} />
-            {/* 드래그 리사이즈 핸들 */}
-            <div
-              onMouseDown={handleAiPanelResizeStart}
-              role="separator"
-              aria-orientation="vertical"
-              aria-label="AI 코치 패널 폭 조절"
-              data-testid="ai-panel-resize-handle"
-              className="hover:bg-orange-3 absolute top-0 right-0 z-10 h-full w-1.5 -translate-x-1/2 cursor-col-resize"
-            />
-          </>
-        )}
-      </aside>
+        <AiCoachPanel {...aiCoachPanelProps} />
+      </CoachAside>
 
       <div className="flex flex-1 flex-col overflow-hidden">
         {/* 집중 모드 컨트롤 — 항상 보인다(스크롤 밖). 켜기 전=칩, 켜진 후=검은 띠 끄기 버튼 */}

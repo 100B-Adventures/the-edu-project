@@ -29,6 +29,7 @@ import { RefreshCw, WifiOff, X } from 'lucide-react';
 
 import { solveSourceChip } from '../../model/solve-source';
 import { HistoryListPanel } from './history-list-panel';
+import { PageAttachmentList, usePageAttachments } from './page-attachments';
 import { SolutionPanel } from './solution-panel';
 import { SolveBoard, useSolveOrientation } from './solve-board';
 import { SolveHeaderActions } from './solve-header-actions';
@@ -174,6 +175,7 @@ export const SolveEditLayout = ({
   useEffect(() => {
     setSourceChip(solveSourceChip(window.location.search));
   }, []);
+  const pageAttachments = usePageAttachments();
   const [photos, setPhotos] = useState<PaperPhoto[]>([]);
   const photoSeq = useRef(0);
   const photosRef = useRef<PaperPhoto[]>([]);
@@ -280,7 +282,12 @@ export const SolveEditLayout = ({
     {
       id: 'references',
       label: '참고자료',
-      content: <SolveReferencesPanel photos={photos} />,
+      content: (
+        <SolveReferencesPanel
+          photos={photos}
+          onAttach={pageAttachments.attach}
+        />
+      ),
     },
     ...(historyCount > 0
       ? [
@@ -538,12 +545,18 @@ export const SolveEditLayout = ({
               pad={(height) => (
                 <>
                   {photoList}
-                  <SolutionDrawingPad
-                    controls={controls}
-                    onStrokesChange={onStrokesChange}
-                    persistKey={`open-challenge-solve:${challengeId}`}
-                    height={height}
-                  />
+                  <div className="relative">
+                    <PageAttachmentList
+                      items={pageAttachments.items}
+                      onDetach={pageAttachments.detach}
+                    />
+                    <SolutionDrawingPad
+                      controls={controls}
+                      onStrokesChange={onStrokesChange}
+                      persistKey={`open-challenge-solve:${challengeId}`}
+                      height={height}
+                    />
+                  </div>
                 </>
               )}
             />

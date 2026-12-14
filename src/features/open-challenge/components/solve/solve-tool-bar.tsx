@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 
 import {
   type PadControls,
@@ -10,23 +10,46 @@ import { Button } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
 import { Camera, Eraser, Pencil, Undo2 } from 'lucide-react';
 
-/** 아래 막대의 필기 도구. 도구 상태는 usePadControls 가 쥐고 패드는 받기만 한다. */
+/**
+ * 풀이·풀이노트·재풀이·개념노트 쓰기가 같이 쓰는 필기 도구 막대(D-162: 도구 막대는 부품 하나).
+ * 도구 상태는 usePadControls 가 쥐고 패드는 받기만 한다.
+ * 화면마다 다른 것은 variant(모양·testid 접두)와 children(막대 끝에 붙는 올리기·저장 단추 자리)뿐이다.
+ */
 export const SolveToolBar = ({
   controls,
-  onPickPhoto,
-  photoFull,
+  onPickPhoto = () => undefined,
+  photoFull = false,
   photoLabel = true,
   showPhoto = true,
+  variant = 'solve',
+  children,
 }: {
   controls: PadControls;
-  onPickPhoto: (file: File) => void;
+  onPickPhoto?: (file: File) => void;
   /** 사진을 다섯 장 다 올린 상태 */
-  photoFull: boolean;
+  photoFull?: boolean;
   /** 사진 단추에 글자를 붙인다. 풀이노트(제출 뒤) 막대는 시안처럼 아이콘만(solve.html 제출 뒤 막대). */
   photoLabel?: boolean;
   /** 사진 단추를 그리지 않는다(풀이 고치기 저장에는 사진을 보내는 길이 아직 없다). */
   showPhoto?: boolean;
+  /** 'note' = 개념노트 쓰기 막대(밑줄로 고른 도구 표시, 줄바꿈 가능, 쓰기 도구 이름) */
+  variant?: 'solve' | 'note';
+  /** 막대 끝에 붙는 것(종이 노트 올리기·저장 단추 등) */
+  children?: ReactNode;
 }) => {
+  const note = variant === 'note';
+  const id = note ? 'note-write' : 'solve';
+  const picked = (on: boolean) =>
+    note
+      ? cn(
+          'border-b-2',
+          on
+            ? 'text-orange-11 border-orange-11'
+            : 'text-gray-9 border-transparent'
+        )
+      : on
+        ? 'bg-orange-1 text-orange-11'
+        : 'text-gray-9';
   const [penOpen, setPenOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const iconButton =
@@ -34,16 +57,19 @@ export const SolveToolBar = ({
   return (
     <div
       role="toolbar"
-      aria-label="펜 도구"
-      data-testid="solve-tools"
-      className="gap-inline-gap relative flex items-center"
+      aria-label={note ? '쓰기 도구' : '펜 도구'}
+      data-testid={`${id}-tools`}
+      className={cn(
+        'gap-inline-gap relative flex items-center',
+        note && 'min-w-0 flex-1 flex-wrap'
+      )}
     >
       <Button
         variant="unstyled"
         type="button"
         aria-label="펜(한 번 더 누르면 색·굵기)"
         aria-pressed={controls.tool === 'pen'}
-        data-testid="solve-tool-pen"
+        data-testid={`${id}-tool-pen`}
         onClick={() => {
           if (controls.tool === 'pen') setPenOpen((open) => !open);
           else {
@@ -51,10 +77,7 @@ export const SolveToolBar = ({
             setPenOpen(false);
           }
         }}
-        className={cn(
-          iconButton,
-          controls.tool === 'pen' ? 'bg-orange-1 text-orange-11' : 'text-gray-9'
-        )}
+        className={cn(iconButton, picked(controls.tool === 'pen'))}
       >
         <Pencil size={20} />
       </Button>
@@ -63,17 +86,12 @@ export const SolveToolBar = ({
         type="button"
         aria-label="지우개"
         aria-pressed={controls.tool === 'eraser'}
-        data-testid="solve-tool-eraser"
+        data-testid={`${id}-tool-eraser`}
         onClick={() => {
           controls.setTool('eraser');
           setPenOpen(false);
         }}
-        className={cn(
-          iconButton,
-          controls.tool === 'eraser'
-            ? 'bg-orange-1 text-orange-11'
-            : 'text-gray-9'
-        )}
+        className={cn(iconButton, picked(controls.tool === 'eraser'))}
       >
         <Eraser size={20} />
       </Button>
@@ -81,7 +99,7 @@ export const SolveToolBar = ({
         variant="unstyled"
         type="button"
         aria-label="되돌리기"
-        data-testid="solve-tool-undo"
+        data-testid={`${id}-tool-undo`}
         disabled={!controls.canUndo}
         onClick={controls.undo}
         className={cn(iconButton, 'text-gray-9')}
@@ -90,7 +108,7 @@ export const SolveToolBar = ({
       </Button>
       {penOpen && (
         <PenOptionsPopover
-          testId="solve-pen-popover"
+          testId={`${id}-pen-popover`}
           color={controls.color}
           size={controls.size}
           onColor={controls.setColor}
@@ -135,6 +153,7 @@ export const SolveToolBar = ({
           />
         </>
       )}
+      {children}
     </div>
   );
 };
