@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import { shellRepository } from '@/entities/shell';
 import {
@@ -10,8 +11,13 @@ import {
   type LessonRequestRow,
   backendExtras,
 } from '@/features/mvp-h-slice3/api/backend-extras';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
+
+import { WaitTutorialCard } from './lesson-wait-tutorial';
+
+const LATE_MS = 72 * 3_600_000;
 
 /** 보낸 뒤·이미 보낸 뒤·로그인 필요·실패 각각 사용자에게 보이는 문구(3.1.9 lesson-teacher.html 대기·late). */
 export const lessonRequestNotice = (
@@ -85,32 +91,48 @@ const CancelRow = ({ onCancel }: { onCancel: () => void }) => {
   );
 };
 
-/** 시안 lesson-teacher.html waitA: 신청을 보낸 뒤 선생님 확인을 기다리는 화면. */
+/** 시안 lesson-teacher.html waitA·late(): 신청을 보낸 뒤 선생님 확인을 기다리는 화면. 72시간이 지나면 늦어짐 안내. */
 const WaitingView = ({
   row,
   onCancel,
 }: {
   row: LessonRequestRow | null;
   onCancel: () => void;
-}) => (
-  <div
-    role="status"
-    data-testid="lesson-request-waiting"
-    className="gap-content-gap flex flex-col"
-  >
-    <h3 className="font-headline2-heading text-text-main">신청을 보냈어요</h3>
-    <p className="font-body2-heading text-text-main">
-      {row?.teacherName ? `${row.teacherName} 1:1` : '1:1'}{' '}
-      <span className="bg-orange-1 text-orange-11 rounded-pill px-2 py-0.5">
-        확인 대기
-      </span>
-    </p>
-    <p className="font-body2-normal text-gray-9">
-      선생님이 확인하면 이 방이 열려요.
-    </p>
-    {row && <CancelRow onCancel={onCancel} />}
-  </div>
-);
+}) => {
+  const sentAt = row?.createdAt ? Date.parse(row.createdAt) : NaN;
+  const late = Number.isFinite(sentAt) && Date.now() - sentAt > LATE_MS;
+  return (
+    <div
+      role="status"
+      data-testid="lesson-request-waiting"
+      className="gap-content-gap flex flex-col"
+    >
+      <h3 className="font-headline2-heading text-text-main">신청을 보냈어요</h3>
+      <div className="border-line-line1 rounded-card gap-inline-gap flex flex-col border p-4">
+        <p className="font-body2-heading text-text-main">
+          {row?.teacherName ? `${row.teacherName} 1:1` : '1:1'}{' '}
+          <span className="bg-orange-1 text-orange-11 rounded-pill px-2 py-0.5">
+            확인 대기
+          </span>
+        </p>
+        <p className="font-body2-normal text-gray-9">
+          선생님이 확인하면 이 방이 열려요.
+        </p>
+        {late && (
+          <p
+            role="status"
+            data-testid="lesson-request-late"
+            className="font-caption-heading text-system-warning"
+          >
+            확인이 늦어지고 있어요. 신청 내용은 그대로 보관돼요.
+          </p>
+        )}
+      </div>
+      <WaitTutorialCard />
+      {row && <CancelRow onCancel={onCancel} />}
+    </div>
+  );
+};
 
 /**
  * M92: 선생님이 승인한 뒤 다시 들어온 학생. 시안 대기 화면에는 승인으로 넘어가는 동작이 없어(PRD AC-64j·64k)
@@ -169,6 +191,9 @@ const DeclinedView = ({ row }: { row: LessonRequestRow | null }) => (
     >
       홈으로
     </Link>
+    <p className="font-body2-normal text-gray-9">
+      튜토리얼에서 쓴 노트와 풀이는 그대로 내 노트에 있어요.
+    </p>
   </div>
 );
 
@@ -208,6 +233,7 @@ const TRACKS: { id: Track; title: string; hint: string }[] = [
 ];
 
 export const LessonRequestPanel = () => {
+  const router = useRouter();
   const [accepting, setAccepting] = useState(true);
   const [track, setTrack] = useState<Track | null>(null);
   const [grade, setGrade] = useState('');
@@ -268,6 +294,8 @@ export const LessonRequestPanel = () => {
     setLatest(null);
     setResult(null);
     setCanceled(true);
+    showBottomToast('신청을 취소했어요');
+    router.push('/');
   };
 
   const send = async () => {

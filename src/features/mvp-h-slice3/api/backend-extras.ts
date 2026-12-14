@@ -25,6 +25,8 @@ export type LessonRequestRow = {
   status: string;
   /** 거절된 신청에 선생님이 남긴 한 줄(없을 수 있다). */
   declineReason: string | null;
+  /** 보낸 시각(ISO). 서버가 안 주면 빈 문자열. 72시간 경과 안내에 쓴다. */
+  createdAt: string;
 };
 export type LevelTestRow = {
   id: number;
@@ -84,6 +86,7 @@ export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
         typeof r.declineReason === 'string' && r.declineReason !== ''
           ? r.declineReason
           : null,
+      createdAt: str(r.createdAt),
     }));
 
 export const parseLevelTests = (value: unknown): LevelTestRow[] =>

@@ -52,6 +52,10 @@ const RequestRow = ({
       setNeedChoice(true);
       return;
     }
+    if (!accept && reason === null) {
+      showBottomToast('거절 사유를 골라 주세요');
+      return;
+    }
     setBusy(true);
     setFailed(false);
     const result = await backendExtras.answerLessonRequest(
@@ -101,52 +105,58 @@ const RequestRow = ({
               “{request.message}”
             </p>
           )}
-          <fieldset
+          <div
             data-testid="request-existing"
-            className={
-              needChoice
-                ? 'border-system-warning rounded-card gap-content-gap flex flex-wrap items-center border p-2'
-                : 'gap-content-gap flex flex-wrap items-center'
-            }
+            className="gap-inline-gap flex flex-col"
           >
-            <legend className="font-caption-heading text-gray-10">
+            <b
+              className={
+                needChoice
+                  ? 'font-body2-heading text-system-warning'
+                  : 'font-body2-heading text-text-main'
+              }
+            >
               {needChoice ? '먼저 골라 주세요 · ' : ''}지금 수업하고 있는
-              학생인가요
-            </legend>
-            {[
-              { label: '예, 수업 중', value: true },
-              { label: '아니요, 새 학생', value: false },
-            ].map((option) => (
-              <label
-                key={option.label}
-                className="min-h-touch-min font-body2-heading flex items-center gap-2"
-              >
-                <input
-                  type="radio"
-                  name={`existing-${request.id}`}
-                  checked={existing === option.value}
-                  onChange={() => {
+              학생인가요?
+            </b>
+            <div
+              role="radiogroup"
+              aria-label="지금 수업하고 있는 학생인가요"
+              className="gap-inline-gap flex"
+            >
+              {[
+                { label: '예, 수업 중', value: true },
+                { label: '아니요, 새 학생', value: false },
+              ].map((option) => (
+                <Button
+                  key={option.label}
+                  type="button"
+                  variant={existing === option.value ? 'primary' : 'outlined'}
+                  aria-pressed={existing === option.value}
+                  className={needChoice ? 'border-system-warning' : undefined}
+                  onClick={() => {
                     setExisting(option.value);
                     setNeedChoice(false);
                   }}
-                />
-                {option.label}
-              </label>
-            ))}
-          </fieldset>
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+          </div>
           {declining && (
             <div
               role="radiogroup"
               aria-label="거절 사유"
-              className="gap-inline-gap flex flex-wrap"
+              className="gap-inline-gap flex flex-col"
             >
               {DECLINE_REASONS.map((item) => (
                 <Button
                   key={item}
                   type="button"
-                  size="small"
                   variant={reason === item ? 'primary' : 'outlined'}
                   aria-pressed={reason === item}
+                  className="w-full justify-start"
                   onClick={() => setReason(item)}
                 >
                   {item}

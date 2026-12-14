@@ -8,6 +8,12 @@ import {
   lessonRequestNotice,
 } from './lesson-request-panel';
 
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('@/features/tutorial/hooks/use-tutorial', () => ({
+  useTutorialView: () => ({ data: undefined }),
+}));
+
 describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () => {
   beforeEach(() => {
     vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([]);
@@ -24,6 +30,7 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
         preferredTime: null,
         status: 'ACCEPTED',
         declineReason: null,
+        createdAt: '',
       },
     ]);
     vi.spyOn(shellRepository, 'getTrack').mockResolvedValue({
@@ -114,6 +121,7 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
     preferredTime: null,
     status,
     declineReason: null,
+    createdAt: '',
   });
   it('T-ELM-LT3 이미 보낸 신청이 대기 중이면 처음부터 확인 대기 화면이다(시안 waitA)', async () => {
     vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([
@@ -170,6 +178,7 @@ describe('1:1 신청 취소·거절 사유(시안 lesson-teacher.html wait·decl
     preferredTime: null,
     status: 'PENDING',
     declineReason: null,
+    createdAt: '',
     ...extra,
   });
   it('T-ELM-LT7 대기 중 "신청 취소"를 확인하면 취소 요청을 보내고 신청 전 화면으로 돌아간다', async () => {

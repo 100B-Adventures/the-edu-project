@@ -7,7 +7,17 @@ import { Button, showBottomToast } from '@/shared/components/ui';
 import { createId } from '@/shared/lib/create-id';
 
 /** 시안 t-student.html:146,160 빠른 문구. 누르면 입력칸을 채우고 보내지는 않는다(FDD TS5). */
-const QUICK_PHRASES = ['잘하고 있어', '내일 같이 보자', '질문 답했어'] as const;
+const QUICK_PHRASES = [
+  {
+    label: '잘하고 있어',
+    text: '오늘 개념노트 정의 정리 좋았어요. 잘하고 있어!',
+  },
+  {
+    label: '내일 같이 보자',
+    text: '7번 외분점, 내일 같이 그림부터 다시 보자.',
+  },
+  { label: '질문 답했어', text: '질문 답 남겼어요. 확인하고 핀 고쳐 줘요.' },
+] as const;
 
 export type Attachment = {
   type: 'NOTE_PAGE' | 'STUCK';
@@ -24,10 +34,10 @@ type QuickMessageProps = {
   studentName?: string;
   attachments?: Attachment[];
   onRemoveAttachment?: (attachment: Attachment) => void;
-  onSent?: () => void;
+  onSent?: (sent: { text: string; attached: string[] }) => void;
 };
 
-/** 빠른 피드백. 빠른 문구는 입력칸을 채우고, 보내기는 따로 누른다. 입력이 비면 보내기가 막힌다(서버도 400). */
+/** 빠른 피드백. 빠른 문구는 입력칸을 채우고, 보내기는 따로 누른다. 입력이 비면 보내지 않고 '남길 말을 써 주세요' 를 알린다(시안 t-student.html:162, 서버도 400). */
 export const QuickMessage = ({
   studentId,
   roomId,
@@ -44,7 +54,8 @@ export const QuickMessage = ({
     idempotencyKey.current = `message-${createId()}`;
   }
 
-  const submit = (templateCode: string, body?: string) =>
+  const submit = (templateCode: string, body?: string) => {
+    const attached = attachments.map((item) => item.label);
     send.mutate(
       {
         input: {
@@ -63,13 +74,18 @@ export const QuickMessage = ({
         onSuccess: () => {
           idempotencyKey.current = `message-${createId()}`;
           setCustom('');
-          onSent?.();
-          showBottomToast('피드백을 보냈어요');
+          onSent?.({ text: body ?? '', attached });
+          showBottomToast(
+            studentName
+              ? `${studentName}에게 보냈어요 · 알림이 갔어요`
+              : '피드백을 보냈어요'
+          );
         },
         onError: () =>
           showBottomToast('보내지 못했어요. 잠시 뒤에 다시 해 주세요'),
       }
     );
+  };
 
   return (
     <>
@@ -120,21 +136,27 @@ export const QuickMessage = ({
           />
           {QUICK_PHRASES.map((phrase) => (
             <Button
-              key={phrase}
+              key={phrase.label}
               data-area="quick"
               variant="outlined"
               size="chip"
               className="whitespace-nowrap"
-              onClick={() => setCustom(phrase)}
+              onClick={() => setCustom(phrase.text)}
             >
-              {phrase}
+              {phrase.label}
             </Button>
           ))}
           <Button
             data-area="send"
             size="small"
-            disabled={!trimmed || send.isPending}
-            onClick={() => submit('CUSTOM', trimmed)}
+            disabled={send.isPending}
+            onClick={() => {
+              if (!trimmed) {
+                showBottomToast('남길 말을 써 주세요');
+                return;
+              }
+              submit('CUSTOM', trimmed);
+            }}
           >
             보내기
           </Button>

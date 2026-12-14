@@ -28,6 +28,10 @@ export const TeacherProfilePage = () => {
           학생에게 보이는 프로필
         </span>
         <h2 className="font-headline1-heading text-text-main">{name}</h2>
+        <p className="font-body2-normal text-gray-10">
+          검증 정보와 수업 조건을 먼저 보여 주고, 다음 화면에서 학생 신청서를
+          받아요.
+        </p>
         <div className="flex flex-wrap gap-2">
           {publicHref && (
             <Link
@@ -44,6 +48,13 @@ export const TeacherProfilePage = () => {
             프로필 정보 수정
           </Link>
         </div>
+        <p
+          data-testid="profile-note"
+          className="font-caption-normal text-gray-9"
+        >
+          별점·후기·성사 건수는 검증된 원본이 없어 넣지 않았어요. 공개 정보는
+          확인된 사실만 써요.
+        </p>
       </section>
       <TeacherProfileTabs teacherId={member?.id ? Number(member.id) : null} />
     </PageLayout>
