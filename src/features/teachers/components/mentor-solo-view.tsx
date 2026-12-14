@@ -15,7 +15,7 @@ import { LessonRequestPanel } from './lesson-request-panel';
  */
 export function MentorSoloView() {
   return (
-    <div className="mx-auto w-full max-w-240 px-4 py-10 md:px-8">
+    <div className="mx-auto w-full max-w-170 px-4 py-10 md:px-6">
       <div className="flex flex-col items-center gap-6 text-center md:flex-row md:items-start md:gap-10 md:text-left">
         <div
           data-asset-slot="mentor-real-photo"

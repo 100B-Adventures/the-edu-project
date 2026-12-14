@@ -301,7 +301,7 @@ export const LessonRequestPanel = () => {
   const send = async () => {
     setBusy(true);
     const teacherId = await backendExtras.mentorTeacherId();
-    setResult(
+    const outcome: LessonRequestResult =
       teacherId === null
         ? 'NO_TEACHER'
         : await backendExtras.sendLessonRequest({
@@ -316,8 +316,13 @@ export const LessonRequestPanel = () => {
                 : undefined,
             goal:
               track === 'NEW_CONSULT' ? goal.trim() || undefined : undefined,
-          })
-    );
+          });
+    // 보낸 직후의 최신 신청을 다시 읽는다. 안 읽으면 옛 신청이 남아 취소가 엉뚱한 줄을 가리키고 72시간 안내가 거짓으로 뜬다.
+    if (outcome === 'SENT' || outcome === 'ALREADY_PENDING') {
+      const list = await backendExtras.myLessonRequests();
+      setLatest(list[0] ?? null);
+    }
+    setResult(outcome);
     setBusy(false);
   };
 

@@ -130,7 +130,11 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
       'overflow-x-auto'
     );
     expect(screen.getByText('7. 미분')).toBeInTheDocument();
-    expect(screen.getByText('오답 먼저')).toBeInTheDocument();
+    // 선생님 한마디는 수업 줄 안(수업에서 한 말)과 오른쪽 칸(선생님 한마디) 두 곳에 보인다
+    expect(screen.getAllByText('오답 먼저')).toHaveLength(2);
+    expect(screen.getByTestId('lesson-teacher-comment')).toHaveTextContent(
+      '오답 먼저'
+    );
   });
 
   it('S22-2 같이 푼 문제 카드의 풀이노트 쓰기는 그 문제 풀이 화면으로 가는 링크다', async () => {

@@ -27,6 +27,10 @@ export type LessonRequestRow = {
   declineReason: string | null;
   /** 보낸 시각(ISO). 서버가 안 주면 빈 문자열. 72시간 경과 안내에 쓴다. */
   createdAt: string;
+  /** 신청서에 적은 학년(없으면 빈 문자열). */
+  grade: string;
+  /** 초대 코드로 온 신청인가(초대 링크 경유). */
+  byInviteCode: boolean;
 };
 export type LevelTestRow = {
   id: number;
@@ -71,6 +75,11 @@ export const parseHomeReviews = (value: unknown): HomeReview[] =>
       example: r.example === true,
     }));
 
+const intakeOf = (r: Record<string, unknown>): Record<string, unknown> =>
+  typeof r.intake === 'object' && r.intake !== null
+    ? (r.intake as Record<string, unknown>)
+    : {};
+
 export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
   rows(value)
     .filter((r) => typeof r.id === 'number')
@@ -87,6 +96,8 @@ export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
           ? r.declineReason
           : null,
       createdAt: str(r.createdAt),
+      grade: str(intakeOf(r).grade),
+      byInviteCode: str(intakeOf(r).inviteCode) !== '',
     }));
 
 export const parseLevelTests = (value: unknown): LevelTestRow[] =>

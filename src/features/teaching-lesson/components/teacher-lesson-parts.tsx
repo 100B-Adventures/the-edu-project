@@ -164,6 +164,8 @@ export const ProblemCard = ({
 type DayRowProps = {
   studyRoomId: number;
   note: NoteRow;
+  /** 이 방의 몇 번째 수업인가(가장 오래된 것이 1회). 시안 t-lesson.html:244 의 `요일 · N회`. */
+  nth: number;
   problems: NoteProblemRow[];
   hint: string | null;
   isAttachOpen: boolean;
@@ -174,6 +176,7 @@ type DayRowProps = {
 export const DayRow = ({
   studyRoomId,
   note,
+  nth,
   problems,
   hint,
   isAttachOpen,
@@ -195,7 +198,9 @@ export const DayRow = ({
       <div className="relative pr-3 text-right">
         <span className="bg-orange-9 absolute top-2 right-[-1.0625rem] z-10 size-3 rounded-full ring-4 ring-white" />
         <p className="font-headline2-heading text-text-main">{day.date}</p>
-        <p className="font-body2-normal text-text-sub1">{day.weekday}</p>
+        <p className="font-body2-normal text-text-sub1">
+          {day.weekday} · {nth}회
+        </p>
       </div>
       <div className="border-line-line1 relative min-w-0 border-l pl-5">
         <p
@@ -419,6 +424,12 @@ export const StudentTabs = ({
                   : 'border-line-line2 rounded-pill font-body2-heading text-text-main min-h-touch-min inline-flex items-center border bg-white px-4'
               }
             >
+              <span
+                aria-hidden="true"
+                className="bg-orange-1 text-orange-10 font-label-heading mr-2 inline-flex size-6 items-center justify-center rounded-full"
+              >
+                {student.studentName.slice(0, 1)}
+              </span>
               {student.studentName}
             </Button>
           );

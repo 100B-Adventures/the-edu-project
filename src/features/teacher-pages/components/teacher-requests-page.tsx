@@ -91,7 +91,13 @@ const RequestRow = ({
             {request.studentName || '학생'}
           </b>
           <small className="font-caption-normal text-gray-9">
-            {request.preferredTime ?? '요일 미정'}
+            {[
+              request.byInviteCode ? '초대 코드' : null,
+              request.grade || null,
+              request.preferredTime ?? '요일 미정',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </small>
         </span>
         <small className="font-caption-heading text-gray-9 shrink-0">
@@ -259,8 +265,15 @@ export const TeacherRequestsPage = () => {
 
   const copyLink = async () => {
     if (!inviteLink) return;
-    await navigator.clipboard.writeText(inviteLink);
-    showBottomToast('초대 링크를 복사했어요. 메시지로 보내면 됩니다');
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      showBottomToast('초대 링크를 복사했어요. 메시지로 보내면 됩니다');
+    } catch {
+      // 클립보드 권한이 없는 브라우저에서도 누른 결과가 보이게 링크를 그대로 알려 준다
+      showBottomToast(
+        `복사하지 못했어요. 이 링크를 직접 보내 주세요: ${inviteLink}`
+      );
+    }
   };
 
   return (

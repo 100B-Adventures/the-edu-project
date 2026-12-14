@@ -268,6 +268,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
                   key={note.id}
                   studyRoomId={studyRoomId}
                   note={note}
+                  nth={noteRows.length - index}
                   problems={problemQueries[index]?.data?.problems ?? []}
                   hint={index === 0 ? (saved?.teacherNote ?? null) : null}
                   isAttachOpen={attachNoteId === note.id}
