@@ -16,6 +16,7 @@ import { StudentGate } from '@/features/app-shell/components/student-gate';
 import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import { useShellSub } from '@/features/app-shell/model/shell-sub';
 import { programDayLearningRepository } from '@/features/mvp-h-program/api/program-day-learning.repository';
+import { usePrefetchContinueSolve } from '@/features/mvp-h-program/hooks/use-prefetch-continue-solve';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-resource';
 import {
@@ -236,6 +237,7 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
   const noteVisibleOnMobile = mobileView === 'note';
   /** 시안 p58-day: 완료 창의 '다음: 유형 연습'·'이어서 풀기' 는 어느 일차에서도 같은 규칙의 풀이 화면 한 곳으로 간다(continueSolveHref). */
   const nextHref = continueSolveHref(day, allDays);
+  usePrefetchContinueSolve(nextHref);
   const solveHref = solveHrefOf(day);
   const solveCount = challengeAssignments(day).length;
 
