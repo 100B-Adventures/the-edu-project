@@ -4,17 +4,28 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
+import {
+  solutionNoteKeys,
+  solutionNoteRepository,
+} from '@/entities/solution-note';
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
 import { useOnline } from '@/shared/components/screen-state/use-online';
-import { Button } from '@/shared/components/ui';
+import { Button, showBottomToast } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
+import { subjectDisplayLabel } from '@/shared/constants/subject';
+import { useQueries } from '@tanstack/react-query';
 import { BookOpen, PanelTop, Plus } from 'lucide-react';
 
 import { GrandUnitPickerDialog } from './grand-unit-picker-dialog';
 import { NotesGrid } from './notes-grid';
-import { leafNodes, sortLeaves, summarizeSubjects } from './notes-model';
+import {
+  leafNodes,
+  sortLeaves,
+  summarizeSubjects,
+  unitHeading,
+} from './notes-model';
 import { PinBar } from './pin-bar';
 import { ProblemImportDialog } from './problem-import-dialog';
 import { ProgramTaskStrip } from './program-task-strip';
@@ -75,6 +86,18 @@ export const NotesPage = () => {
     belowRef.current?.focus({ preventScroll: true });
   }, [selectedNodeId]);
 
+  // N5: 묶음 한 장 수 = 개념 + 풀이 최대 3. 풀이노트 수는 펼친 칸과 같은 조회(캐시 공유)로 센다.
+  const solutionCounts = useQueries({
+    queries: folders.map((leaf) => ({
+      queryKey: solutionNoteKeys.byNode(leaf.nodeId),
+      queryFn: () => solutionNoteRepository.getHistoryByNode(leaf.nodeId),
+    })),
+  }).reduce<Record<number, number>>((acc, query, index) => {
+    const leaf = folders[index];
+    if (leaf) acc[leaf.nodeId] = query.data?.items.length ?? 0;
+    return acc;
+  }, {});
+
   const hasAnyNote = nodes.some((node) => node.pageCount > 0);
   const hasMoreUnits = inSubject.length > folders.length;
 
@@ -83,6 +106,12 @@ export const NotesPage = () => {
     if (leaf) setPickedSubject(leaf.subject);
     setPickedNodeIds((ids) => (ids.includes(nodeId) ? ids : [...ids, nodeId]));
     setSelectedNodeId(nodeId);
+    // N7 시안 notes.html:183: 새로 만들 때만 토스트. '이미 있어요 · 열기'(쓴 쪽이 있는 단원)는 토스트 없음.
+    if (leaf && leaf.pageCount === 0) {
+      showBottomToast(
+        `${unitHeading(subjectDisplayLabel(leaf.subject), leaf.displayName)} 노트를 만들었어요`
+      );
+    }
   };
 
   return (
@@ -224,6 +253,7 @@ export const NotesPage = () => {
                       ?.displayName
                   }
                   onNewUnit={() => setPickerOpen(true)}
+                  solutionCounts={solutionCounts}
                 />
               </div>
             </section>

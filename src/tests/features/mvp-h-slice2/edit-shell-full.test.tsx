@@ -12,7 +12,7 @@ vi.mock('@/features/edit-shell/components/concept-note-panel', () => ({
 describe('편집 셸 전체 화면(시안 solve.html:824)', () => {
   const open = () =>
     renderWithQuery(
-      <EditShell rail={{ screen: 'write' }}>
+      <EditShell rail={{ screen: 'blank' }}>
         <p data-testid="paper">필기 칸</p>
         <button type="button">칸 안 버튼</button>
       </EditShell>
@@ -38,7 +38,7 @@ describe('편집 셸 전체 화면(시안 solve.html:824)', () => {
     fireEvent.click(screen.getByTestId('paper'));
     expect(body.className).not.toContain('[&_canvas]:pointer-events-none');
     expect(screen.getByTestId('edit-shell-enter-hint')).toHaveTextContent(
-      '노트를 크게 열었어요 · 이제 써요'
+      '크게 열었어요 · 이제 써요'
     );
   });
 

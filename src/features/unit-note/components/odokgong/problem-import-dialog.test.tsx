@@ -9,6 +9,12 @@ const mocks = vi.hoisted(() => ({
   uploadImportPhoto: vi.fn(),
   importProblems: vi.fn(),
   push: vi.fn(),
+  toast: vi.fn(),
+}));
+
+vi.mock('@/shared/components/ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/components/ui')>()),
+  showBottomToast: mocks.toast,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -47,7 +53,7 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
-  it('QA1-4 출처 셋과 닫기가 보이고 닫기를 누르면 닫힌다', async () => {
+  it('QA1-4 출처 칸이 보이고 × 를 누르면 닫힌다(58일 문제는 목록이 없어 그리지 않는다)', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     renderWithProviders(
@@ -56,9 +62,9 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
         onClose={onClose}
       />
     );
-    expect(screen.getByTestId('problem-import-src-cam')).toBeInTheDocument();
-    expect(screen.getByTestId('problem-import-src-c')).toBeInTheDocument();
-    expect(screen.getByTestId('problem-import-src-sh')).toBeInTheDocument();
+    expect(screen.getByTestId('problem-import-src-site')).toBeInTheDocument();
+    expect(screen.getByTestId('problem-import-src-mine')).toBeInTheDocument();
+    expect(screen.queryByTestId('problem-import-src-p58')).toBeNull();
     await user.click(screen.getByTestId('problem-import-close'));
     expect(onClose).toHaveBeenCalled();
   });
@@ -79,6 +85,7 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
         onClose={vi.fn()}
       />
     );
+    await user.click(screen.getByTestId('problem-import-src-mine'));
     await user.upload(
       screen.getByTestId('problem-import-file'),
       new File(['x'], 'p.png', { type: 'image/png' })
@@ -108,6 +115,7 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
         onClose={vi.fn()}
       />
     );
+    await user.click(screen.getByTestId('problem-import-src-mine'));
     await user.upload(
       screen.getByTestId('problem-import-file'),
       new File(['x'], 'p.png', { type: 'image/png' })
@@ -126,6 +134,7 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
         onClose={vi.fn()}
       />
     );
+    await user.click(screen.getByTestId('problem-import-src-mine'));
     await user.upload(
       screen.getByTestId('problem-import-file'),
       new File(['x'], 'p.png', { type: 'image/png' })
@@ -134,7 +143,7 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
     expect(mocks.importProblems).not.toHaveBeenCalled();
   });
 
-  it('QA1-12 선생님이 올린 문제 출처를 고르면 내 방 문제가 풀이노트로 링크와 함께 보인다', async () => {
+  it('QA1-12 선생님이 준 문제 칸을 누르면 그 칸이 주황 테두리가 되고 목록이 선생님 문제로 바뀐다', async () => {
     const user = userEvent.setup();
     renderWithProviders(
       <ProblemImportDialog
@@ -142,15 +151,46 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
         onClose={vi.fn()}
       />
     );
-    await user.click(screen.getByTestId('problem-import-src-t'));
+    await user.click(await screen.findByTestId('problem-import-src-teacher'));
     expect(await screen.findByText('선생님 문제')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '풀이노트로' })).toHaveAttribute(
-      'href',
-      '/open-challenge/4012'
+    expect(screen.queryByText('이차함수 최대최소')).toBeNull();
+    expect(screen.getByTestId('problem-import-src-teacher')).toHaveClass(
+      'border-orange-9'
     );
   });
 
-  it('QA1-7 커뮤니티 출처를 고르면 목록의 풀이노트로 링크가 그 문제 화면을 가리킨다', async () => {
+  it('QA1-7 오독공 문제가 처음부터 골라져 있고 목록이 보인다', () => {
+    renderWithProviders(
+      <ProblemImportDialog
+        isOpen
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('problem-import-src-site')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByText('이차함수 최대최소')).toBeInTheDocument();
+  });
+
+  it('N9-1 문제 줄에는 "풀고 N회독에 추가" 버튼이 있고 누르면 창이 닫히고 토스트가 뜬다', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderWithProviders(
+      <ProblemImportDialog
+        isOpen
+        onClose={onClose}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: '풀고 N회독에 추가' }));
+    expect(onClose).toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledWith(
+      '풀이를 시작해요. 다 풀면 N회독에 들어가요'
+    );
+    expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4012');
+  });
+
+  it('N9-2 내 문제 칸을 누르면 목록 대신 사진 올리기가 나온다', async () => {
     const user = userEvent.setup();
     renderWithProviders(
       <ProblemImportDialog
@@ -158,10 +198,8 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
         onClose={vi.fn()}
       />
     );
-    await user.click(screen.getByTestId('problem-import-src-c'));
-    expect(screen.getByRole('link', { name: '풀이노트로' })).toHaveAttribute(
-      'href',
-      '/open-challenge/4012'
-    );
+    await user.click(screen.getByTestId('problem-import-src-mine'));
+    expect(screen.getByTestId('problem-import-pick')).toBeInTheDocument();
+    expect(screen.queryByTestId('problem-import-list')).toBeNull();
   });
 });

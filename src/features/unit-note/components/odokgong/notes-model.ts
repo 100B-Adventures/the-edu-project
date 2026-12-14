@@ -68,3 +68,14 @@ export const sortLeaves = (
     return b.lastPageAt.localeCompare(a.lastPageAt);
   });
 };
+
+/** 시안 notes.html:166 '과목 대단원'. 대단원 이름이 이미 과목 이름이면 과목을 한 번만 쓴다(QA N-5 '공통수학1 공통수학1'). */
+export const unitHeading = (
+  subject: string | null | undefined,
+  unit: string | null | undefined
+) => {
+  const s = subject?.trim() ?? '';
+  const u = unit?.trim() ?? '';
+  if (!s || u.startsWith(s)) return u || s;
+  return [s, u].filter(Boolean).join(' ');
+};

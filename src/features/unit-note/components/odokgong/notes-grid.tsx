@@ -16,12 +16,18 @@ type NotesGridProps = {
   /** 점선 칸이 가리키는 다음 단원 이름(시안 notes.html:164 aria-label '<단원> 첫 노트 쓰기'). 없으면 일반 이름. */
   nextUnitName?: string;
   onNewUnit: () => void;
+  /** 단원별 풀이노트 수. 묶음 한 장 수 = 개념 + 풀이 최대 3(시안 notes.html:164, N5). 모르면 0. */
+  solutionCounts?: Record<number, number>;
 };
 
-/** 뒤 장 두 겹: 시안 .fsh 는 -4deg·+6px 씩 어긋나고 올리면 1.6배로 벌어진다. 위 장은 곧게 선다. */
+/**
+ * 뒤 장 두 겹: 시안 .fsh 는 -4deg·+6px 씩 어긋나고(notes.html:111-116) 묶음 위에 마우스를 올리면(≥1024 마우스)
+ * 1.6배(-6.4°·9.6px, -12.8°·19.2px)로 벌어진다. 위 장은 곧게 선다. 동작 줄이기면 transition 없이 바로 바뀐다.
+ */
+const HOVER = '[@media(hover:hover)_and_(min-width:1024px)]:group-hover';
 const BACK_SHEETS = [
-  '-rotate-[4deg] translate-x-1.5 group-hover:-rotate-[6.4deg] group-hover:translate-x-2.5',
-  '-rotate-[8deg] translate-x-3 group-hover:-rotate-[12.8deg] group-hover:translate-x-5',
+  `-rotate-[4deg] translate-x-1.5 ${HOVER}:-rotate-[6.4deg] ${HOVER}:translate-x-[9.6px]`,
+  `-rotate-[8deg] translate-x-3 ${HOVER}:-rotate-[12.8deg] ${HOVER}:translate-x-[19.2px]`,
 ] as const;
 
 const SHEET =
@@ -42,6 +48,7 @@ export const NotesGrid = ({
   showNewUnit = true,
   nextUnitName,
   onNewUnit,
+  solutionCounts = {},
 }: NotesGridProps) => (
   <ul
     data-testid="notes-folders"
@@ -50,7 +57,10 @@ export const NotesGrid = ({
     {leaves.map((leaf) => {
       const filled = leaf.pageCount > 0;
       const selected = selectedNodeId === leaf.nodeId;
-      const sheets = Math.min(3, Math.max(1, leaf.pageCount));
+      const sheets = Math.min(
+        3,
+        Math.max(1, leaf.pageCount + (solutionCounts[leaf.nodeId] ?? 0))
+      );
       return (
         <li
           key={leaf.nodeId}
