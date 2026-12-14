@@ -1,8 +1,8 @@
-import { attachPhoto } from '@/tests/attach-photo';
 import {
   ExplanationText,
   SolutionNoteView,
 } from '@/features/solution-note/components/solution-note-view';
+import { attachPhoto } from '@/tests/attach-photo';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError } from 'axios';
@@ -43,7 +43,8 @@ vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
   useMyOpenChallengeDetailQuery: () => ({ data: undefined }),
 }));
 
-vi.mock('@/shared/components/drawing', () => ({
+vi.mock('@/shared/components/drawing', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/components/drawing')>()),
   usePadControls: () => ({
     tool: 'pen',
     color: '#111111',
@@ -216,7 +217,14 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
 
   it('S21-3 틀린 문제에서 백지에 다시 풀기를 누르면 백지 화면으로 이동한다', async () => {
     const user = userEvent.setup();
+    mocks.put.mockResolvedValue({
+      reasons: ['TOOK_LONG'],
+      suggestImport: false,
+    });
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    // N13: 틀린 풀이는 막힌 이유를 하나 골라야 백지로 간다
+    await user.click((await screen.findAllByTestId('stuck-chip'))[0]!);
+    await waitFor(() => expect(mocks.put).toHaveBeenCalled());
     await user.click(await screen.findByTestId('note-to-blank'));
     expect(mocks.push).toHaveBeenCalledWith(
       '/dashboard/student/review/blank/501'
@@ -232,7 +240,7 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     );
   });
 
-  it('S21-4 고치기를 누르면 그림판이 열리고 저장 버튼으로 바뀐다', async () => {
+  it('S21-4 N13 고치기 2단계 없이 처음부터 저장 버튼이 보인다', async () => {
     const user = userEvent.setup();
     mocks.get.mockImplementation((url: string) => {
       if (url === '/student/solution-notes/3') return Promise.resolve(DETAIL);
@@ -249,7 +257,6 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
       return Promise.reject(new Error(`unmocked ${url}`));
     });
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
-    await user.click(await screen.findByTestId('note-start-fix'));
     expect(await screen.findByTestId('note-save-fix')).toBeInTheDocument();
     expect(screen.getByTestId('pad')).toBeInTheDocument();
   });
@@ -298,7 +305,6 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
       return Promise.reject(new Error(`unmocked ${url}`));
     });
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
-    await user.click(await screen.findByTestId('note-start-fix'));
     await screen.findByTestId('note-save-fix');
     return user;
   };
@@ -545,7 +551,6 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
 
     const user = userEvent.setup();
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
-    await user.click(await screen.findByTestId('note-start-fix'));
     await screen.findByTestId('note-save-fix');
     await user.click(screen.getByTestId('pad-write'));
     await user.click(screen.getByTestId('note-save-fix'));

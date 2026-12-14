@@ -1,6 +1,6 @@
-import { attachPhoto } from '@/tests/attach-photo';
 import { ChallengeSolveClient } from '@/features/open-challenge/components/solve/challenge-solve-client';
 import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
+import { attachPhoto } from '@/tests/attach-photo';
 import { renderWithProviders } from '@/tests/utils';
 import {
   act,

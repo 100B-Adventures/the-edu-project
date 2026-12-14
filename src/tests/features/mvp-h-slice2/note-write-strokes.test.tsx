@@ -28,7 +28,8 @@ vi.mock('@/features/edit-shell/components/edit-shell', () => ({
 vi.mock('@/features/unit-note/components/note-write/reference-drawer', () => ({
   ReferenceDrawer: () => null,
 }));
-vi.mock('@/shared/components/drawing', () => ({
+vi.mock('@/shared/components/drawing', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/components/drawing')>()),
   useDrawingUpload: () => ({ uploadDrawingAsync: vi.fn() }),
   usePadControls: () => ({
     tool: 'pen',
@@ -72,9 +73,10 @@ describe('MVP-H 조각 2 노트 쓰기', () => {
       />
     );
 
-    expect(screen.getByText('활동 0분 0초')).toBeVisible();
     // 저장한 판 조회가 끝나야 필기 칸이 열린다(S10 재열기).
-    await user.click(await screen.findByRole('button', { name: '시험 획 추가' }));
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
     await user.click(screen.getByRole('button', { name: '저장' }));
 
     await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());

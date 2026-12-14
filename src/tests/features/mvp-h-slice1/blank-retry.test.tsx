@@ -1,5 +1,5 @@
-import { attachPhoto } from '@/tests/attach-photo';
 import { BlankRetry } from '@/features/review/components/blank-retry';
+import { attachPhoto } from '@/tests/attach-photo';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError } from 'axios';
@@ -31,7 +31,8 @@ vi.mock('@/entities/handwriting', () => ({
   settleDeferredStrokes: vi.fn(),
   flushStrokesOutbox: vi.fn(),
 }));
-vi.mock('@/shared/components/drawing', () => ({
+vi.mock('@/shared/components/drawing', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/components/drawing')>()),
   SolutionDrawingPad: () => <div data-testid="pad" />,
   usePadControls: () => ({
     tool: 'pen',
@@ -164,7 +165,10 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     const user = userEvent.setup();
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
-    await attachPhoto(user, new File(['x'], 'paper.png', { type: 'image/png' }));
+    await attachPhoto(
+      user,
+      new File(['x'], 'paper.png', { type: 'image/png' })
+    );
     await user.click(screen.getByRole('button', { name: '빼기' }));
     await user.click(screen.getByTestId('blank-submit'));
     await waitFor(() => expect(mocks.upload).toHaveBeenCalled());

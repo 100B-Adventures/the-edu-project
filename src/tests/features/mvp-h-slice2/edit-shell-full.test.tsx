@@ -26,7 +26,9 @@ describe('편집 셸 전체 화면(시안 solve.html:824)', () => {
     expect(root.getAttribute('data-full')).toBe('true');
     expect(root.className).toContain('fixed');
     expect(root.className).toContain('inset-0');
-    expect(screen.getByTestId('edit-shell-header').className).toContain('fixed');
+    expect(screen.getByTestId('edit-shell-header').className).toContain(
+      'fixed'
+    );
     expect(screen.getByTestId('edit-bottom-bar').className).toContain('fixed');
   });
 
