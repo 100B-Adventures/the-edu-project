@@ -197,9 +197,9 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       />
     );
     await user.click(screen.getByTestId('edit-rail-condition'));
-    const docked = screen.getByTestId('docked-condition');
-    expect(within(docked).getByText('조건해석은 준비 중이에요')).toBeVisible();
-    expect(within(docked).queryByRole('textbox')).toBeNull();
+    const sheet = screen.getByTestId('floating-condition');
+    expect(within(sheet).getByText('조건해석은 준비 중이에요')).toBeVisible();
+    expect(within(sheet).queryByRole('textbox')).toBeNull();
   });
 
   test('E-SLV-2 문제 이미지를 못 불러오면 안내와 다시 버튼이 뜨고 필기 칸은 그대로다', async () => {
@@ -272,9 +272,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     expect(
       screen.getByTestId('solve-fullscreen').parentElement?.className
     ).toContain('shell:order-5');
-    await user.click(
-      screen.getByRole('button', { name: '위아래 배치' })
-    );
+    await user.click(screen.getByRole('button', { name: '위아래 배치' }));
     expect(screen.getByTestId('solve-edit-body')).toHaveAttribute(
       'data-lay',
       'col'
@@ -302,9 +300,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     expect(body.className).not.toContain(
       'group-data-[view=split]/shell:grid-cols-2'
     );
-    await user.click(
-      screen.getByRole('button', { name: '위아래 배치' })
-    );
+    await user.click(screen.getByRole('button', { name: '위아래 배치' }));
     expect(body).toHaveAttribute('data-lay', 'col');
   });
 
@@ -442,7 +438,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
   });
 
   // 시안 solve.html:521·96~98: 처음 보기는 시험지형, 필기는 종이 전체 위에 덮이고 문제 머리는 그 위에서 눌러진다.
-  test('S4-BODY-1 처음 보기는 시험지형이고 필기 칸이 종이 전체를 덮는다', () => {
+  test('S4-BODY-1 처음 보기는 시험지형이고 종이 한 장을 두 열(문제 | 풀이 칸)로 나눈다', () => {
     localStorage.removeItem('odk.solve.view');
     renderWithProviders(
       <ChallengeSolveClient
@@ -455,8 +451,10 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       'paper'
     );
     const pad = screen.getByTestId('solve-pad');
-    expect(pad.className).toContain('absolute');
-    expect(pad.className).toContain('inset-0');
+    expect(pad.className).not.toContain('absolute');
+    expect(screen.getByTestId('solve-problem').className).toContain(
+      'shell:border-r-2'
+    );
     expect(screen.getByTestId('solve-edit-body').className).toContain(
       'shell:grid-cols-2'
     );
@@ -572,8 +570,9 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       /(^|\s)truncate(\s|$)/
     );
 
+    // 시험지형: 필기 칸은 종이의 오른쪽 열이고 종이 바탕 위에 쓰므로 필기판 자체의 테두리·바탕은 걷는다
     expect(screen.getByTestId('solve-pad').className).toContain(
-      '[&_[data-drawing-surface]>div[aria-hidden]]:shell:-translate-x-1/4'
+      '[&_[data-drawing-surface]]:bg-transparent'
     );
   });
 

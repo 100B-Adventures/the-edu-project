@@ -32,6 +32,23 @@ vi.mock('@/entities/handwriting', () => ({
 }));
 vi.mock('@/shared/components/drawing', () => ({
   SolutionDrawingPad: () => <div data-testid="pad" />,
+  usePadControls: () => ({
+    tool: 'pen',
+    color: '#111111',
+    size: 2,
+    canUndo: false,
+    canRedo: false,
+    hasStrokes: false,
+    setTool: () => undefined,
+    setColor: () => undefined,
+    setSize: () => undefined,
+    undo: () => undefined,
+    redo: () => undefined,
+    clear: () => undefined,
+    register: () => undefined,
+    setFlags: () => undefined,
+  }),
+  PenOptionsPopover: () => null,
 }));
 vi.mock('@/features/dashboard/hooks/use-wrong-answer-query', () => ({
   useWrongAnswersQuery: () => ({
@@ -39,7 +56,17 @@ vi.mock('@/features/dashboard/hooks/use-wrong-answer-query', () => ({
     data: { items: mocks.items },
   }),
 }));
+vi.mock('@/features/open-challenge/components/solve/ai-coach-panel', () => ({
+  AiCoachPanel: () => <div data-testid="ai-coach-stub" />,
+}));
 vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
+  useStartChallengeAttemptMutation: () => ({
+    mutateAsync: vi.fn().mockResolvedValue({ attemptId: '1' }),
+  }),
+  useChallengeSolutionMutation: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
   useMyOpenChallengeDetailQuery: () => ({ data: undefined }),
   useOpenChallengeDetailQuery: () => ({
     data: {
@@ -121,7 +148,7 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
     const photo = new File(['x'], 'paper.png', { type: 'image/png' });
-    await user.upload(screen.getByTestId('blank-paper-input'), photo);
+    await user.upload(screen.getByTestId('solve-photo-input'), photo);
     expect(screen.getByTestId('blank-paper-chip')).toHaveTextContent(
       'paper.png'
     );
@@ -137,7 +164,7 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
     await user.upload(
-      screen.getByTestId('blank-paper-input'),
+      screen.getByTestId('solve-photo-input'),
       new File(['x'], 'paper.png', { type: 'image/png' })
     );
     await user.click(screen.getByRole('button', { name: '빼기' }));
@@ -358,12 +385,44 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
   it('S23-13 문제와 풀이 칸은 반반 두 칸이고 제출은 아래 도구 줄 안에 있어 캔버스를 덮지 않는다', async () => {
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     const submit = await screen.findByTestId('blank-submit');
-    expect(screen.getByTestId('blank-body')).toHaveClass('shell:grid-cols-2');
+    // 백지는 반반 보기로 열린다(시안 solve.html 백지 단계): 두 칸 격자는 보기에 따라 비율이 바뀐다
+    expect(screen.getByTestId('edit-shell-root')).toHaveAttribute(
+      'data-view',
+      'split'
+    );
+    // 시안 백지 반반: 문제 칸보다 풀이 칸이 넓다(40 : 60)
+    expect(screen.getByTestId('solve-edit-body').className).toContain(
+      'grid-cols-[4fr_6fr]'
+    );
     expect(
       within(screen.getByTestId('edit-bottom-bar')).getByTestId('blank-submit')
     ).toBe(submit);
     expect(submit.closest('.fixed')).toBeNull();
     expect(screen.getByRole('region', { name: '문제' })).toBeVisible();
     expect(screen.getByRole('region', { name: '풀이 칸' })).toBeVisible();
+  });
+  it('S23-14 시안 A108: 백지 오른쪽 줄에 해설 30 EXP 단추가 있고 누르면 해설 창이 열린다', async () => {
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    await screen.findByTestId('blank-submit');
+    const button = await screen.findByTestId('edit-rail-explanation');
+    expect(button).toHaveTextContent('30 EXP');
+    await userEvent.click(button);
+    expect(await screen.findByRole('heading', { name: '해설' })).toBeVisible();
+  });
+  it('S23-15 풀이노트에서 붙여 둔 해설 창은 백지가 열릴 때 저장된 배치에서 빠져 닫힌 채 시작한다', async () => {
+    localStorage.setItem(
+      'odk.solve.dock',
+      JSON.stringify({
+        docked: ['explanation', 'references'],
+        floating: {},
+        fullscreenId: null,
+      })
+    );
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    await screen.findByTestId('blank-submit');
+    expect(screen.queryByRole('heading', { name: '해설' })).toBeNull();
+    expect(
+      JSON.parse(localStorage.getItem('odk.solve.dock') ?? '{}').docked
+    ).toEqual(['references']);
   });
 });

@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -11,17 +10,26 @@ import {
   handwritingRepository,
   settleDeferredStrokes,
 } from '@/entities/handwriting';
-import {
-  type SolutionNoteDetail,
-  solutionNoteRepository,
-} from '@/entities/solution-note';
+import { solutionNoteRepository } from '@/entities/solution-note';
 import { reviewRepository } from '@/entities/wrong-answer';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
+import {
+  SolveBoard,
+  useSolveOrientation,
+} from '@/features/open-challenge/components/solve/solve-board';
+import { SolveHeaderActions } from '@/features/open-challenge/components/solve/solve-header-actions';
+import { SolveReferencesPanel } from '@/features/open-challenge/components/solve/solve-references-panel';
 import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
+import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { hasStoredStrokes } from '@/features/solution-note/stroke-fetch';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
-import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
+import {
+  SolutionDrawingPad,
+  type Stroke,
+  usePadControls,
+} from '@/shared/components/drawing';
 import { savePageStrokes } from '@/shared/components/drawing/model/drawing-storage';
 import { Skeleton } from '@/shared/components/loading';
 import { ScreenState } from '@/shared/components/screen-state';
@@ -32,12 +40,10 @@ import {
   showBottomToast,
 } from '@/shared/components/ui';
 import { SoftBoundary } from '@/shared/components/ui/soft-boundary';
-import { PRIVATE, PUBLIC } from '@/shared/constants';
-import { cn } from '@/shared/lib';
+import { PRIVATE } from '@/shared/constants';
 import { getApiError } from '@/shared/lib';
-import { ChevronDown, Pencil } from 'lucide-react';
+import { Check } from 'lucide-react';
 
-import { NOTE_LABEL_TEXT } from '../../review/review-labels';
 import { computeDiffMarks } from '../diff-marks';
 import {
   useReviseSolutionNoteMutation,
@@ -47,7 +53,8 @@ import {
 } from '../hooks/use-solution-note';
 import { ConditionComingSoon } from './condition-coming-soon';
 import { DifferentLineMarks } from './different-line-marks';
-import { StuckReasonChips } from './stuck-reason-chips';
+import { SolutionNoteBar } from './solution-note-bar';
+import { SolutionNoteProblem } from './solution-note-problem';
 
 type SolutionNoteViewProps = { solutionNoteId: number };
 
@@ -70,108 +77,8 @@ const formatElapsed = (seconds: number) =>
 
 const stuckRequiredMessage = '틀린 문제는 하나는 골라야 N회독에 들어가요.';
 
-const CIRCLED: Record<string, string> = {
-  '1': '①',
-  '2': '②',
-  '3': '③',
-  '4': '④',
-  '5': '⑤',
-};
-
-const ExpTag = ({ exp }: { exp: number | undefined }) =>
-  exp ? <span className="font-label-heading">+{exp} EXP</span> : null;
-
-const Labels = ({ detail }: { detail: SolutionNoteDetail }) => (
-  <div className="flex flex-wrap gap-2">
-    <span
-      className="rounded-pill font-caption-heading min-h-badge-min bg-system-success-alt text-system-success-text inline-flex items-center px-3"
-      data-testid="note-posted-chip"
-    >
-      풀이노트에 올렸어요
-    </span>
-    {detail.isCorrect !== null && (
-      <span
-        className={cn(
-          'rounded-pill font-caption-heading min-h-badge-min inline-flex items-center px-3',
-          detail.isCorrect
-            ? 'bg-system-success-alt text-system-success-text'
-            : 'bg-orange-1 text-orange-10'
-        )}
-      >
-        {detail.isCorrect ? '맞았어요' : '틀렸어요'}
-      </span>
-    )}
-    {detail.submittedAnswer && (
-      <span
-        className="rounded-pill font-caption-heading min-h-badge-min bg-orange-1 text-orange-10 inline-flex items-center px-3"
-        data-testid="note-submitted-chip"
-      >
-        제출 답 {CIRCLED[detail.submittedAnswer] ?? detail.submittedAnswer} ·
-        해설과 견줘 보기
-      </span>
-    )}
-    {detail.labels.map((label) => (
-      <span
-        key={label}
-        className="rounded-pill font-caption-heading border-line-line2 text-text-sub1 min-h-badge-min inline-flex items-center border bg-white px-3"
-      >
-        {NOTE_LABEL_TEXT[label] ?? label}
-      </span>
-    ))}
-  </div>
-);
-
 /** next/image 는 절대 주소나 / 로 시작하지 않는 src 에서 던진다. 그런 값은 그림 없음으로 둔다. */
 const isDrawableSrc = (src: string) => /^(https?:\/\/|\/(?!\/))/.test(src);
-
-const ProblemBand = ({ challengeId }: { challengeId: number | null }) => {
-  const [open, setOpen] = useState(false);
-  const challengeQuery = useOpenChallengeDetailQuery(
-    challengeId ? String(challengeId) : '',
-    { enabled: challengeId !== null }
-  );
-  const challenge = challengeQuery.data;
-  if (!challenge) return null;
-  return (
-    <section
-      aria-label="문제"
-      className="border-line-line1 rounded-card p-card-pad border bg-white"
-    >
-      <Button
-        variant="unstyled"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        className="flex min-h-11 w-full items-center justify-between gap-3 text-left"
-      >
-        <span
-          className={cn(
-            'font-body1-heading text-text-main',
-            !open && 'truncate'
-          )}
-        >
-          {challenge.questionNumber !== null && `${challenge.questionNumber}. `}
-          {challenge.questionText}
-        </span>
-        <ChevronDown
-          size={20}
-          aria-hidden="true"
-          className={cn('shrink-0', open && 'rotate-180')}
-        />
-      </Button>
-      {open && challenge.questionImageUrl && (
-        <span className="relative mt-3 block h-60 w-full">
-          <Image
-            src={challenge.questionImageUrl}
-            alt="문제"
-            fill
-            unoptimized
-            className="object-contain object-left"
-          />
-        </span>
-      )}
-    </section>
-  );
-};
 
 const IMAGE_MARKDOWN = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
 
@@ -261,10 +168,19 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const detailQuery = useSolutionNoteDetailQuery(solutionNoteId);
   const explanationQuery = useSolutionExplanationQuery(solutionNoteId);
   const history = useHistoryLauncher(detailQuery.data?.challengeId);
-  const explanationCost = explanationQuery.data?.cost.points ?? 0;
+  const controls = usePadControls();
+  const [orientation, changeOrientation] = useSolveOrientation();
+  const { data: wallet } = useMyPointWalletQuery();
+  const challengeId = detailQuery.data?.challengeId ?? null;
+  const challenge = useOpenChallengeDetailQuery(
+    challengeId ? String(challengeId) : '',
+    { enabled: challengeId !== null }
+  ).data;
   const reviseMutation = useReviseSolutionNoteMutation(solutionNoteId);
   const stuckMutation = useSaveStuckReasonsMutation(solutionNoteId);
   const [fixing, setFixing] = useState(false);
+  // 시안 제출 뒤 막대의 카메라: 종이에 고쳐 쓴 풀이를 사진으로 올린다(저장 때 그림 대신 함께 올라간다)
+  const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
   const [fixSaved, setFixSaved] = useState(false);
   const { ensureConsent, consentDialog } = useHandwritingConsent();
   const savingRef = useRef(false);
@@ -347,6 +263,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       let handwriting = await handwritingRepository.uploadHandwriting({
         strokes,
         pngOnly: !strokesSaved,
+        ...(paperPhoto ? { paperPhoto } : {}),
       });
       const revisePayload = {
         handwriting,
@@ -366,6 +283,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           handwriting = await handwritingRepository.uploadHandwriting({
             strokes,
             pngOnly: !strokesSaved,
+            ...(paperPhoto ? { paperPhoto } : {}),
           });
           revisePayload.handwriting = handwriting;
         }
@@ -464,101 +382,171 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const latest = detail.versions.find(
     (version) => version.versionNo === detail.currentVersionNo
   );
-  const diffCount = latest?.diffMarks.length ?? 0;
   const canBlank =
     detail.isCorrect === false && detail.wrongAnswer?.status === 'ACTIVE';
 
+  const submittedAt = formatSubmittedAt(detail.versions[0]?.createdAt);
   return (
-    <div className="max-w-page-max gap-section-gap p-card-pad mx-auto flex w-full flex-col pb-48 lg:pb-32">
-      <header className="flex flex-wrap items-center gap-3">
-        <BackButton
-          className="min-h-11"
-          homeHref={PRIVATE.DASHBOARD.STUDENT}
-        />
-        <h1 className="font-headline1-heading text-text-main">풀이노트</h1>
-        <span className="font-label-normal text-text-sub1">
-          {formatSubmittedAt(detail.versions[0]?.createdAt)}
-        </span>
-        {detail.elapsedSeconds > 0 && (
-          <span
-            data-testid="note-elapsed-chip"
-            className="rounded-pill font-caption-heading min-h-badge-min border-line-line2 text-text-sub1 inline-flex items-center border bg-white px-3"
-          >
-            걸린 시간 {formatElapsed(detail.elapsedSeconds)}
-          </span>
-        )}
-        <Labels detail={detail} />
-        <Button
-          asChild
-          variant="outlined"
-          size="small"
-        >
-          <Link
-            href={`/community/notes/new?sourceType=SOLUTION_NOTE&sourceId=${solutionNoteId}`}
-          >
-            익명 공개
-          </Link>
-        </Button>
-      </header>
+    <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
       <EditShell
         challengeId={detail.challengeId ?? undefined}
-        rail={{ screen: 'blank' }}
+        rail={{ screen: 'solve' }}
         extraPanels={[
+          {
+            id: 'condition',
+            label: '조건해석',
+            cost: '준비 중',
+            content: <ConditionComingSoon />,
+          },
           {
             id: 'explanation',
             label: '해설',
-            cost: explanationCost > 0 ? `${explanationCost} 포인트` : undefined,
+            cost: '무료',
             content: <ExplanationBody explanationQuery={explanationQuery} />,
           },
+          // 제출한 시도에 이어 묻는다(새 시도를 만들지 않는다). 시도가 없으면 창을 두지 않는다.
+          ...(detail.challengeId !== null && detail.challengeAttemptId
+            ? [
+                {
+                  id: 'ai-ask',
+                  label: 'AI 질문',
+                  content: (
+                    <AiCoachPanel
+                      challengeId={String(detail.challengeId)}
+                      attemptId={String(detail.challengeAttemptId)}
+                      isLoggedIn
+                      ensureAttempt={() =>
+                        Promise.resolve(String(detail.challengeAttemptId))
+                      }
+                      onAttemptCleared={() => undefined}
+                      drawingStrokes={strokes}
+                    />
+                  ),
+                },
+              ]
+            : []),
           ...(history.panel ? [history.panel] : []),
+          {
+            id: 'references',
+            label: '참고자료',
+            content: <SolveReferencesPanel photos={[]} />,
+          },
         ]}
         initialFloating="explanation"
-      >
-        <div className="gap-block-gap flex flex-col">
-          {conflictRefreshFailed && (
-            <section
-              className="border-system-warning bg-system-warning-alt rounded-card p-card-pad border"
-              data-testid="note-conflict-refresh-error"
-            >
-              <p className="font-body2-heading text-system-warning-text">
-                최신 내용을 불러오지 못했어요. 쓴 필기는 그대로 남아 있어요.
-              </p>
-              <Button
-                variant="outlined"
-                size="small"
-                className="mt-content-gap"
-                onClick={() => void refreshAfterVersionConflict()}
-              >
-                다시 불러오기
-              </Button>
-            </section>
-          )}
-          <ProblemBand challengeId={detail.challengeId} />
-          <div className="gap-section-gap grid min-w-0">
-            <section
-              aria-label="내 풀이"
-              className="border-line-line1 rounded-card flex min-w-0 flex-col border bg-white"
-            >
-              <header className="border-line-line1 p-card-pad flex flex-wrap items-center gap-2 border-b">
-                <h2 className="font-headline2-heading text-text-main">
-                  내 풀이
-                </h2>
-                <span className="font-label-normal text-text-sub1">고치기</span>
-                {fixing && (
-                  <span className="rounded-pill font-caption-heading min-h-badge-min bg-gray-1 text-text-main inline-flex items-center px-3">
-                    수정 가능
-                  </span>
-                )}
-                {diffCount > 0 && (
+        defaultView="paper"
+        showLogo={false}
+        titleSlot={
+          <div className="gap-inline-gap flex min-w-0 items-center">
+            <BackButton
+              homeHref={PRIVATE.DASHBOARD.STUDENT}
+              label="내 학습으로"
+              aria-label="내 학습으로"
+              className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
+            />
+            <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
+              문제 풀이
+            </h1>
+            {challenge?.topic && (
+              <span className="text-gray-8 font-body2-heading max-odok-wide:hidden truncate">
+                {challenge.topic}
+              </span>
+            )}
+          </div>
+        }
+        statusSlot={
+          <SolveHeaderActions
+            challengeId={detail.challengeId ?? 0}
+            orientation={orientation}
+            onOrientationChange={changeOrientation}
+            pointBalance={wallet?.balance}
+            status={
+              <div className="gap-inline-gap max-shell:col-span-3 max-shell:row-start-3 shell:order-4 flex items-center">
+                <span
+                  data-testid="note-submitted-at"
+                  className="bg-system-success-alt text-system-success-text rounded-pill font-body2-heading inline-flex items-center gap-1 px-3 py-1.5 whitespace-nowrap"
+                >
+                  <Check
+                    size={16}
+                    aria-hidden="true"
+                  />
+                  제출함
+                  {submittedAt && ` · ${submittedAt.replace(' 제출', '')}`}
+                </span>
+                {detail.elapsedSeconds > 0 && (
                   <span
-                    className="font-caption-heading text-orange-10 border-orange-9 rounded-pill ml-auto border px-3 py-1"
-                    data-testid="diff-count"
+                    data-testid="note-elapsed-chip"
+                    className="bg-gray-1 text-text-sub1 rounded-pill font-body2-heading px-3 py-1.5 whitespace-nowrap"
                   >
-                    다른 곳 {diffCount}
+                    걸린 시간 {formatElapsed(detail.elapsedSeconds)}
                   </span>
                 )}
-              </header>
-              <div className="p-card-pad">
+              </div>
+            }
+          />
+        }
+        bottomBar={
+          <SolutionNoteBar
+            controls={controls}
+            reasons={reasons}
+            reasonsPending={stuckMutation.isPending}
+            onToggleReason={(code) => void handleToggleReason(code)}
+            fixing={fixing}
+            fixSaved={fixSaved}
+            saving={saving || reviseMutation.isPending}
+            conflictRefreshFailed={conflictRefreshFailed}
+            fixExp={detail.rewardPreview?.fixExp}
+            blankExp={detail.rewardPreview?.blankExp}
+            canBlank={canBlank && detail.wrongAnswer !== null}
+            paperPhoto={paperPhoto}
+            onPickPhoto={(file) => {
+              setPaperPhoto(file);
+              if (!fixing && !fixSaved) void handleStartFix();
+            }}
+            onClearPhoto={() => setPaperPhoto(null)}
+            onStartFix={() => void handleStartFix()}
+            onSaveFix={() => void handleSaveFix()}
+            onBlank={() =>
+              router.push(
+                PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(detail.wrongAnswer!.id)
+              )
+            }
+          />
+        }
+      >
+        {(view, shell) => (
+          <SolveBoard
+            view={view}
+            full={shell.full}
+            orientation={orientation}
+            problem={
+              <SolutionNoteProblem
+                detail={detail}
+                challenge={challenge}
+                solutionNoteId={solutionNoteId}
+                diffCount={latest?.diffMarks.length ?? 0}
+              />
+            }
+            pad={(height) => (
+              <>
+                {conflictRefreshFailed && (
+                  <section
+                    className="border-system-warning bg-system-warning-alt rounded-card p-card-pad border"
+                    data-testid="note-conflict-refresh-error"
+                  >
+                    <p className="font-body2-heading text-system-warning-text">
+                      최신 내용을 불러오지 못했어요. 쓴 필기는 그대로 남아
+                      있어요.
+                    </p>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      className="mt-content-gap"
+                      onClick={() => void refreshAfterVersionConflict()}
+                    >
+                      다시 불러오기
+                    </Button>
+                  </section>
+                )}
                 <DifferentLineMarks solutionNoteId={solutionNoteId}>
                   <SoftBoundary
                     key={`${padKey}-${fixing}`}
@@ -574,8 +562,10 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                   >
                     {fixing ? (
                       <SolutionDrawingPad
+                        controls={controls}
                         persistKey={padKey}
                         onStrokesChange={setStrokes}
+                        height={height}
                       />
                     ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (
                       <span className="relative block min-h-96 w-full overflow-hidden bg-white">
@@ -595,86 +585,12 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                     )}
                   </SoftBoundary>
                 </DifferentLineMarks>
-              </div>
-            </section>
-          </div>
-          <ConditionComingSoon />
-        </div>
+              </>
+            )}
+          />
+        )}
       </EditShell>
       {history.dialog}
-      <div className="border-line-line1 bottom-control-xl fixed right-0 left-0 z-(--z-layer-dialog) flex flex-col gap-3 border-t bg-white p-3 lg:bottom-0 lg:left-(--spacing-sidebar-width) lg:flex-row lg:items-center">
-        <div className="min-w-0 lg:flex-1">
-          <StuckReasonChips
-            selected={reasons}
-            disabled={stuckMutation.isPending}
-            onToggle={(code) => void handleToggleReason(code)}
-          />
-        </div>
-        <div className="flex gap-2 [&>button]:flex-1 lg:[&>button]:flex-none">
-          {fixing || fixSaved ? (
-            <Button
-              size="large"
-              className="h-auto flex-col gap-0 py-2 lg:flex-row lg:gap-2"
-              disabled={conflictRefreshFailed || fixSaved}
-              isLoading={saving || reviseMutation.isPending}
-              onClick={() => void handleSaveFix()}
-              data-testid="note-save-fix"
-            >
-              {fixSaved ? (
-                '고친 풀이 저장함'
-              ) : (
-                <>
-                  고친 풀이 저장
-                  <ExpTag exp={detail.rewardPreview?.fixExp} />
-                </>
-              )}
-            </Button>
-          ) : (
-            <Button
-              size="large"
-              variant="outlined"
-              className="h-auto flex-col gap-0 py-2 lg:flex-row lg:gap-2"
-              onClick={() => void handleStartFix()}
-              data-testid="note-start-fix"
-            >
-              <Pencil
-                size={18}
-                aria-hidden="true"
-              />
-              고치기
-            </Button>
-          )}
-          {!fixing && detail.challengeId !== null && (
-            <Button
-              size="large"
-              variant="outlined"
-              className="h-auto flex-col gap-0 py-2 lg:flex-row lg:gap-2"
-              onClick={() =>
-                router.push(PUBLIC.OPEN_CHALLENGE.RETRY(detail.challengeId!))
-              }
-              data-testid="note-retry-solve"
-            >
-              다시 풀기
-            </Button>
-          )}
-          {canBlank && detail.wrongAnswer && (
-            <Button
-              size="large"
-              variant="outlined"
-              className="h-auto flex-col gap-0 py-2 lg:flex-row lg:gap-2"
-              onClick={() =>
-                router.push(
-                  PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(detail.wrongAnswer!.id)
-                )
-              }
-              data-testid="note-to-blank"
-            >
-              백지에 다시 풀기
-              <ExpTag exp={detail.rewardPreview?.blankExp} />
-            </Button>
-          )}
-        </div>
-      </div>
       {consentDialog}
     </div>
   );

@@ -21,7 +21,7 @@ type PendingImport = {
 };
 
 const MENU_ITEM_STYLE =
-  'min-h-touch-min rounded-button hover:bg-orange-1 flex w-full items-center gap-3 px-3 text-left font-body2-heading';
+  'min-h-touch-min rounded-button hover:bg-orange-1 flex w-full items-center gap-3 px-3 text-left font-body2-heading transition-colors duration-150';
 
 const importResultMessage = (created: number, skipped: number) => {
   if (created > 0) return `N회독에 ${created}문제를 넣었어요.`;
@@ -140,7 +140,7 @@ export const ReviewImportMenu = () => {
       <Button
         variant="primary"
         size="small"
-        className="border-gray-12 bg-gray-12 hover:bg-gray-11 active:bg-gray-10 gap-1.5 text-white"
+        className="border-gray-12 bg-gray-12 hover:bg-gray-11 active:bg-gray-10 gap-1.5 text-white active:scale-[.97]"
         aria-expanded={menuOpen}
         aria-haspopup="menu"
         isLoading={uploading}

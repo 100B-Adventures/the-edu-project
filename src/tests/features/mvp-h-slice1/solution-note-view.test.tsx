@@ -43,6 +43,23 @@ vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
 }));
 
 vi.mock('@/shared/components/drawing', () => ({
+  usePadControls: () => ({
+    tool: 'pen',
+    color: '#111111',
+    size: 2,
+    canUndo: false,
+    canRedo: false,
+    hasStrokes: false,
+    setTool: () => undefined,
+    setColor: () => undefined,
+    setSize: () => undefined,
+    undo: () => undefined,
+    redo: () => undefined,
+    clear: () => undefined,
+    register: () => undefined,
+    setFlags: () => undefined,
+  }),
+  PenOptionsPopover: () => null,
   SolutionDrawingPad: ({
     onStrokesChange,
   }: {
@@ -131,7 +148,7 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
   it('S21-1 내 풀이와 해설 두 칸을 같은 화면에 보이고 다른 곳 개수를 적는다', async () => {
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
     expect(
-      await screen.findByRole('region', { name: '내 풀이' })
+      await screen.findByRole('region', { name: '풀이 칸' })
     ).toBeInTheDocument();
     expect(
       await screen.findByRole('region', { name: '해설' })
@@ -206,10 +223,12 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
   });
 
   it('T-RETRY-3 풀이노트의 다시 풀기는 ?retry=1 주소로 풀이 화면을 연다', async () => {
-    const user = userEvent.setup();
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
-    await user.click(await screen.findByTestId('note-retry-solve'));
-    expect(mocks.push).toHaveBeenCalledWith('/open-challenge/11?retry=1');
+    // 시안 제출 뒤 막대에는 없는 이동이라 왼쪽 문제 칸의 링크로 둔다
+    expect(await screen.findByTestId('note-retry-solve')).toHaveAttribute(
+      'href',
+      '/open-challenge/11?retry=1'
+    );
   });
 
   it('S21-4 고치기를 누르면 그림판이 열리고 저장 버튼으로 바뀐다', async () => {
@@ -232,6 +251,34 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     await user.click(await screen.findByTestId('note-start-fix'));
     expect(await screen.findByTestId('note-save-fix')).toBeInTheDocument();
     expect(screen.getByTestId('pad')).toBeInTheDocument();
+  });
+
+  it('S21-4b 종이 풀이 사진을 고르면 고치는 중으로 바뀌고 사진 이름 칩이 보인다(시안 제출 뒤 막대 카메라)', async () => {
+    const user = userEvent.setup();
+    mocks.get.mockImplementation((url: string) => {
+      if (url === '/student/solution-notes/3') return Promise.resolve(DETAIL);
+      if (url === '/student/solution-notes/3/explanation')
+        return Promise.resolve(EXPLANATION);
+      if (url.endsWith('/versions/1'))
+        return Promise.resolve({
+          versionNo: 1,
+          kind: 'SUBMITTED',
+          pngUrl: null,
+          strokesUrl: null,
+          diffMarks: [],
+        });
+      return Promise.reject(new Error(`unmocked ${url}`));
+    });
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    const input = await screen.findByTestId('solve-photo-input');
+    await user.upload(
+      input,
+      new File(['x'], 'my-paper.png', { type: 'image/png' })
+    );
+    expect(await screen.findByTestId('note-paper-chip')).toHaveTextContent(
+      'my-paper.png'
+    );
+    expect(await screen.findByTestId('note-save-fix')).toBeInTheDocument();
   });
 
   const openFixing = async () => {
@@ -324,8 +371,10 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
 
   it('A102 저장 막대는 편집 도구 막대(z-dialog)와 같은 층 이상이라 저장 버튼 한가운데를 가리지 않는다', async () => {
     await openFixing();
-    const bar = screen.getByTestId('note-save-fix').closest('div.fixed');
-    expect(bar?.className).toContain('z-(--z-layer-dialog)');
+    // 저장 단추는 풀이 화면과 같은 편집 도구 막대 안에 있어 따로 떠 있는 막대가 가리지 않는다
+    const bar = screen.getByTestId('edit-bottom-bar');
+    expect(bar).toContainElement(screen.getByTestId('note-save-fix'));
+    expect(screen.getByTestId('note-save-fix').closest('.fixed')).toBeNull();
   });
 
   it('A102 저장이 끝나면 버튼이 "고친 풀이 저장함"으로 잠기고, 획 보관이 실패해도 다시 저장되지 않는다', async () => {
@@ -582,7 +631,7 @@ describe('S21-X 풀이노트 한 영역의 그리기 예외는 페이지 전체 
     mocks.post.mockResolvedValue(EXPLANATION);
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
     expect(
-      await screen.findByRole('heading', { name: '풀이노트' })
+      await screen.findByRole('heading', { name: '문제 풀이' })
     ).toBeInTheDocument();
   });
 });

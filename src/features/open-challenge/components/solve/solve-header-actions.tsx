@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useEffect, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useState } from 'react';
 
 import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { Button, showBottomToast } from '@/shared/components/ui';
@@ -26,6 +26,8 @@ type SolveHeaderActionsProps = {
   orientation: SolveOrientation;
   onOrientationChange: (next: SolveOrientation) => void;
   pointBalance?: number;
+  /** 타이머 자리에 다른 상태를 보인다(풀이노트: 제출함·걸린 시간). 없으면 흐르는 타이머. */
+  status?: ReactNode;
 };
 
 const formatElapsed = (seconds: number) =>
@@ -162,6 +164,7 @@ export const SolveHeaderActions = ({
   orientation,
   onOrientationChange,
   pointBalance,
+  status,
 }: SolveHeaderActionsProps) => {
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -204,7 +207,7 @@ export const SolveHeaderActions = ({
           ? `${pointBalance.toLocaleString('ko-KR')} 포인트`
           : '– 포인트'}
       </span>
-      <SolveTimer />
+      {status ?? <SolveTimer />}
     </>
   );
 };

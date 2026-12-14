@@ -64,7 +64,7 @@ const toCardsQuery = (view: ReviewView, filter: Filter): ReviewCardsQuery => {
  */
 const BODY_CLASS = {
   shell:
-    'max-w-odok-body gap-4 px-4 pt-4 pb-37.5 shell:px-7 shell:pt-6 shell:pb-30 odok-wide:px-10 odok-wide:pt-7',
+    'max-w-odok-body gap-4 px-2 tablet:px-4 pt-4 pb-37.5 shell:px-7 shell:pt-6 shell:pb-30 odok-wide:px-10 odok-wide:pt-7',
   legacy: 'max-w-page-max gap-section-gap p-card-pad pb-32',
 } as const;
 
@@ -170,10 +170,10 @@ export const ReviewHome = () => {
               onClick={() => switchView(tab.view)}
               data-testid={`review-tab-${tab.view}`}
               className={cn(
-                'min-h-touch-min rounded-button font-body2-heading gap-2 border px-4',
+                'min-h-touch-min rounded-button font-body2-heading inline-flex items-center gap-2 border px-4 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
                 on
                   ? 'border-gray-12 bg-gray-12 text-white'
-                  : 'border-line-line2 bg-white'
+                  : 'border-line-line2 hover:bg-gray-1 bg-white'
               )}
             >
               <Icon

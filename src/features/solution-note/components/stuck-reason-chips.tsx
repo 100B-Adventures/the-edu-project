@@ -5,7 +5,7 @@ import { cn } from '@/shared/lib';
 
 import { STUCK_REASON_LABEL } from '../../review/review-labels';
 
-/** 시안 solve.html `#nr` 일곱 칩. 골라 두면 N회독에 넣을 때 묶인다. */
+/** 서버가 받는 막힌 이유 일곱 종. 골라 두면 N회독에 넣을 때 묶인다. */
 export const STUCK_REASON_ORDER = [
   'TOOK_LONG',
   'NO_APPROACH',
@@ -14,6 +14,14 @@ export const STUCK_REASON_ORDER = [
   'STOPPED_MIDWAY',
   'EXPL_HARD',
   'CORRECT_BUT_AGAIN',
+] as const;
+
+/** 시안 solve.html 제출 뒤 막대 칩 넷(오래 걸림 · 접근 못 함 · 마무리 못 함 · 개념 부족). 나머지 셋은 이미 골라진 때만 같이 보인다. */
+const BAR_REASONS = [
+  'TOOK_LONG',
+  'NO_APPROACH',
+  'NOT_FINISHED',
+  'CONCEPT_GAP',
 ] as const;
 
 type StuckReasonChipsProps = {
@@ -32,10 +40,12 @@ export const StuckReasonChips = ({
     aria-label="어디서 막혔나요"
     className="flex items-center gap-2 overflow-x-auto lg:flex-wrap lg:overflow-visible"
   >
-    <span className="font-body2-heading text-text-main shrink-0">
-      어디서 막혔나요
-    </span>
-    {STUCK_REASON_ORDER.map((code) => {
+    <span className="sr-only">어디서 막혔나요</span>
+    {STUCK_REASON_ORDER.filter(
+      (code) =>
+        (BAR_REASONS as readonly string[]).includes(code) ||
+        selected.includes(code)
+    ).map((code) => {
       const on = selected.includes(code);
       return (
         <Button
@@ -46,7 +56,7 @@ export const StuckReasonChips = ({
           onClick={() => onToggle(code)}
           data-testid="stuck-chip"
           className={cn(
-            'rounded-pill font-body2-heading min-h-touch-min shrink-0 border px-4',
+            'rounded-pill font-body2-heading min-h-touch-min shrink-0 border px-3 transition-transform duration-100 active:scale-[.97]',
             on
               ? 'border-orange-9 bg-orange-1 text-orange-10'
               : 'border-line-line2 text-text-main bg-white'

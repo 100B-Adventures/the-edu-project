@@ -127,36 +127,39 @@ export const PerformancePage = () => {
 
   return (
     <div
-      className="shell:px-10 shell:pt-8 shell:pb-16 gap-12 mx-auto flex w-full max-w-295 flex-col px-4 pt-4 pb-10"
+      className="shell:px-10 shell:pt-8 shell:pb-16 mx-auto flex w-full max-w-295 flex-col gap-12 px-4 pt-4 pb-10"
       data-testid="performance-page"
     >
-      <div className="gap-content-gap flex flex-wrap items-center">
-        <h1 className="font-headline1-heading text-text-main">내 성과</h1>
-        <PeriodTabs
-          value={period}
-          onChange={setPeriod}
-        />
+      {/* 시안 perf.html: 제목과 부제는 붙어 있고 아래 구획과만 간격이 벌어진다 */}
+      <div className="flex flex-col gap-2">
+        <div className="gap-content-gap flex flex-wrap items-center">
+          <h1 className="font-headline1-heading text-text-main">내 성과</h1>
+          <PeriodTabs
+            value={period}
+            onChange={setPeriod}
+          />
+        </div>
+        {!program && trackSubtitle && (
+          <p
+            data-testid="perf-subtitle"
+            className="font-body1-normal text-gray-10"
+          >
+            {trackSubtitle}
+          </p>
+        )}
+        {program && (
+          <p
+            data-testid="perf-subtitle"
+            className="font-body1-normal text-gray-10"
+          >
+            오독공 {program.totalDays}일 · {program.dayNo}일째 ·{' '}
+            {monthDayLabel(program.startedOn)
+              .replace('월 ', '/')
+              .replace('일', '')}{' '}
+            시작
+          </p>
+        )}
       </div>
-      {!program && trackSubtitle && (
-        <p
-          data-testid="perf-subtitle"
-          className="font-body1-normal text-gray-10"
-        >
-          {trackSubtitle}
-        </p>
-      )}
-      {program && (
-        <p
-          data-testid="perf-subtitle"
-          className="font-body1-normal text-gray-10"
-        >
-          오독공 {program.totalDays}일 · {program.dayNo}일째 ·{' '}
-          {monthDayLabel(program.startedOn)
-            .replace('월 ', '/')
-            .replace('일', '')}{' '}
-          시작
-        </p>
-      )}
       <ScreenState
         status={
           periodsQuery.isError

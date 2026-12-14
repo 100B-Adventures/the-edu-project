@@ -10,15 +10,25 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { toast } from 'react-toastify';
 
 import Link from 'next/link';
 
 import { TutorialEditSlot } from '@/features/tutorial/components/tutorial-edit-slot';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
-import { ExternalLink, Maximize2, Minimize2, Minus, X } from 'lucide-react';
+import {
+  ExternalLink,
+  Fullscreen,
+  Maximize2,
+  Minimize2,
+  Minus,
+  PanelRight,
+  X,
+} from 'lucide-react';
 
 import {
+  type DockState,
   bigWindowSize,
   createDockState,
   dockReducer,
@@ -72,6 +82,7 @@ export const EditShell = ({
   defaultView = 'split',
   showLogo = true,
   showViewSwitch = true,
+  viewStorageKey = 'odk.solve.view',
   onFullChange,
 }: {
   /** 함수로 주면 지금 보기(view)를 받아 그린다(시험지형 덮어쓰기 등). */
@@ -106,17 +117,14 @@ export const EditShell = ({
   showLogo?: boolean;
   /** 시안 note.write 는 보기 전환 4칸을 숨긴다(solve.html:288 `body.s-write .modes`). */
   showViewSwitch?: boolean;
+  /** 고른 보기를 남기는 키. 백지는 풀이와 따로 둔다(풀이에서 시험지형을 골라도 백지는 반반으로 열린다). */
+  viewStorageKey?: string;
   /** 전체 화면이 켜지고 꺼질 때 알린다(셸 바깥 화면이 같은 상태를 따라가야 할 때). */
   onFullChange?: (full: boolean) => void;
 }) => {
-  const [view, setView] = useState<EditViewMode>(() => {
-    if (typeof window === 'undefined') return defaultView;
-    return (
-      (localStorage.getItem('odk.solve.view') as EditViewMode | null) ??
-      defaultView
-    );
-  });
-  const solveScreen = rail?.screen === 'solve';
+  // 첫 화면은 서버와 같은 값으로 그리고, 브라우저에 남은 선택은 붙은 뒤에 불러온다(서버·브라우저 첫 화면이 달라 React #418 이 나던 것).
+  const [view, setView] = useState<EditViewMode>(defaultView);
+  const solveScreen = rail?.screen === 'solve' || rail?.screen === 'blank';
   // 시안 solve.html:824~825 goFull: 문제·풀이·노트 칸을 누르면 그 칸이 화면 전체를 채우고 위(머리)·아래(도구) 막대는 떠 있다.
   // Esc 와 '전체 화면 끄기'로 돌아온다. 쓰기 칸의 캔버스는 전체 화면일 때만 펜을 받는다(시안 `body:not(.full) .pad canvas{pointer-events:none}`).
   const [full, setFull] = useState(false);
@@ -125,6 +133,10 @@ export const EditShell = ({
     onFullChange?.(full);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [full]);
+  // 앞 화면에서 남은 하단 안내가 이 화면 막대를 가리지 않게 들어올 때 비운다
+  useEffect(() => {
+    toast.dismiss();
+  }, []);
   const [enterHint, setEnterHint] = useState<string | null>(null);
   useEffect(() => {
     if (!enterHint) return;
@@ -149,6 +161,8 @@ export const EditShell = ({
     )
       return;
     setFull(true);
+    // 앞 화면에서 남은 안내 막대가 이 안내와 겹치지 않게 비운다(시안은 토스트가 한 번에 하나)
+    toast.dismiss();
     // 시안 solve.html:824 toast: 크게 열린 뒤 첫 필기부터 쓰인다는 안내.
     setEnterHint(
       rail?.screen === 'write'
@@ -156,28 +170,12 @@ export const EditShell = ({
         : '크게 열었어요 · 이제 써요'
     );
   };
-  const [dock, dispatch] = useReducer(dockReducer, undefined, () => {
-    if (typeof window === 'undefined') return createDockState();
-    try {
-      const saved = localStorage.getItem('odk.solve.dock');
-      return saved ? JSON.parse(saved) : createDockState();
-    } catch {
-      return createDockState();
-    }
-  });
-  const [railFold, setRailFold] = useState<RailFold>(() => {
-    if (typeof window === 'undefined') return 'open';
-    try {
-      const saved = localStorage.getItem(RAIL_STORAGE_KEY);
-      // 시안 solve.html(390): 도우미 줄은 펼친 채 시작한다. 5번 선택지가 가려지지 않게
-      // 아래 data-rail 로 선택 칸에 줄 폭만큼 오른쪽 여유를 둔다(D10-01 의 원인을 접기 대신 여백으로 닫는다).
-      if (saved === 'fold') return 'fold';
-      if (saved === 'open') return 'open';
-      return defaultRailFold ? 'fold' : 'open';
-    } catch {
-      return defaultRailFold ? 'fold' : 'open';
-    }
-  });
+  const [dock, dispatch] = useReducer(dockReducer, undefined, createDockState);
+  const [railFold, setRailFold] = useState<RailFold>(
+    defaultRailFold ? 'fold' : 'open'
+  );
+  // 저장한 보기·창 배치·줄 접힘을 붙은 뒤에 한 번 불러온다. 불러오기 전에는 저장 효과를 막아 빈 값이 남은 값을 덮지 않게 한다.
+  const [restored, setRestored] = useState(false);
   const railTouched = useRef(false);
   const panels = [
     {
@@ -206,34 +204,66 @@ export const EditShell = ({
   };
 
   useEffect(() => {
-    localStorage.setItem('odk.solve.view', view);
-  }, [view]);
-
-  const hadSavedDock = useRef<boolean | null>(null);
-  if (hadSavedDock.current === null) {
+    let hasSavedPanels = false;
     try {
-      hadSavedDock.current =
-        typeof window !== 'undefined' &&
-        localStorage.getItem('odk.solve.dock') !== null;
+      const savedView = localStorage.getItem(viewStorageKey);
+      if (savedView) setView(savedView as EditViewMode);
     } catch {
-      hadSavedDock.current = false;
+      // 저장소가 막혀 있어도 기본 보기로 쓴다.
     }
-  }
+    try {
+      const savedRaw = localStorage.getItem('odk.solve.dock');
+      if (savedRaw) {
+        const saved = JSON.parse(savedRaw) as DockState;
+        dispatch({ type: 'REPLACE', state: saved });
+        // 창이 하나도 없는 저장 상태(첫 방문이 매번 남기는 빈 상태)는 '저장한 배치'로 치지 않는다. 그래야 풀이노트가 시안처럼 해설 창을 띄운다.
+        hasSavedPanels =
+          (saved.docked?.length ?? 0) > 0 ||
+          Object.keys(saved.floating ?? {}).length > 0;
+      }
+    } catch {
+      // 깨진 저장값은 버리고 빈 배치로 쓴다.
+    }
+    try {
+      const savedFold = localStorage.getItem(RAIL_STORAGE_KEY);
+      // 시안 solve.html(390): 도우미 줄은 펼친 채 시작한다. 5번 선택지가 가려지지 않게 아래 data-rail 로 줄 폭만큼 여유를 둔다.
+      if (savedFold === 'fold' || savedFold === 'open') {
+        setRailFold(savedFold);
+      }
+    } catch {
+      // 저장소가 막혀 있어도 접힘은 이번 화면에서 그대로 동작한다.
+    }
+    if (initialFloating && !hasSavedPanels) {
+      dispatch({
+        type: 'FLOAT',
+        panelId: initialFloating,
+        // 오른쪽 도구 줄(폭 약 56) 위를 덮지 않게 그만큼 왼쪽에 둔다. 덮으면 1024 에서 줄 접기 단추를 못 누른다.
+        x: Math.max(16, window.innerWidth - 440),
+        y: 120,
+      });
+    }
+    setRestored(true);
+    // 화면에 붙을 때 한 번만 불러온다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
-    if (!initialFloating || hadSavedDock.current) return;
-    hadSavedDock.current = true;
-    dispatch({
-      type: 'FLOAT',
-      panelId: initialFloating,
-      x: Math.max(16, window.innerWidth - 384),
-      y: 120,
-    });
-  }, [initialFloating]);
+    if (!restored) return;
+    try {
+      localStorage.setItem(viewStorageKey, view);
+    } catch {
+      // 저장소가 막혀 있어도 이번 화면에서는 선택이 유지된다.
+    }
+  }, [restored, view, viewStorageKey]);
 
   useEffect(() => {
-    localStorage.setItem('odk.solve.dock', JSON.stringify(dock));
-  }, [dock]);
+    if (!restored) return;
+    try {
+      localStorage.setItem('odk.solve.dock', JSON.stringify(dock));
+    } catch {
+      // 저장소가 막혀 있어도 이번 화면에서는 배치가 유지된다.
+    }
+  }, [restored, dock]);
 
   useEffect(() => {
     // 사용자가 접거나 폈을 때만 저장한다(폭에 따른 처음 값이 데스크톱 선택으로 남지 않게).
@@ -400,7 +430,9 @@ export const EditShell = ({
               // 풀이·노트 쓰기는 머리 줄의 전체 화면 단추가 끄기도 맡는다(시안은 하나). 폰에서는 그 단추가 없어 이 단추가 끈다.
               className={cn(
                 'gap-1.5 rounded-full',
-                (rail?.screen === 'solve' || rail?.screen === 'write') &&
+                (rail?.screen === 'solve' ||
+                  rail?.screen === 'blank' ||
+                  rail?.screen === 'write') &&
                   'shell:hidden'
               )}
             >
@@ -423,7 +455,7 @@ export const EditShell = ({
             <p
               role="status"
               data-testid="edit-shell-enter-hint"
-              className="bg-gray-12 text-gray-white rounded-pill font-body2-heading fixed bottom-28 left-1/2 z-50 -translate-x-1/2 px-4 py-2 whitespace-nowrap"
+              className="bg-gray-12 text-gray-white rounded-pill font-body2-heading fixed bottom-36 left-1/2 z-50 -translate-x-1/2 px-4 py-2 whitespace-nowrap"
             >
               {enterHint}
             </p>
@@ -444,7 +476,7 @@ export const EditShell = ({
                 full &&
                   'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-12.25rem)] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-17.25rem)]',
                 rail?.screen === 'write' &&
-                  'max-shell:group-data-[rail=open]/shell:pr-17 max-shell:group-data-[rail=fold]/shell:pr-10',
+                  'max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10',
                 fullEnabled && !full && '[&_canvas]:pointer-events-none',
                 fullEnabled && !full && 'cursor-zoom-in'
               )}
@@ -486,7 +518,7 @@ export const EditShell = ({
                       data-testid={`docked-${panelId}`}
                     >
                       {rail && (
-                        <div className="gap-inline-gap mb-content-gap flex items-center justify-end">
+                        <div className="gap-inline-gap mb-content-gap max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10 flex items-center justify-end">
                           <p className="font-body1-heading text-text-main mr-auto">
                             {panel.label}
                           </p>
@@ -576,11 +608,24 @@ export const EditShell = ({
             <EditRail
               launchers={launchers}
               isOpen={isPanelOpen}
-              onToggle={(panelId, open) =>
-                dispatch(
-                  open ? { type: 'CLOSE', panelId } : { type: 'OPEN', panelId }
-                )
-              }
+              onToggle={(panelId, open) => {
+                if (open) return dispatch({ type: 'CLOSE', panelId });
+                if (panelId !== 'condition')
+                  return dispatch({ type: 'OPEN', panelId });
+                // 시안 solve.html `.cond`: 조건해석 안내는 붙는 창이 아니라 풀이 위에 뜨는 시트(왼쪽 232 · 위 88 · 폭 460 · 아래 96 남김)
+                const narrow = window.innerWidth < 1024;
+                const x = narrow ? 8 : 232;
+                const y = narrow ? 70 : 88;
+                dispatch({ type: 'FLOAT', panelId, x, y });
+                dispatch({
+                  type: 'RESIZE',
+                  panelId,
+                  x,
+                  y,
+                  width: narrow ? window.innerWidth - 16 : 460,
+                  height: window.innerHeight - y - (narrow ? 150 : 96),
+                });
+              }}
               fold={railFold}
               onFoldChange={(next) => {
                 railTouched.current = true;
@@ -677,7 +722,7 @@ export const EditShell = ({
               }
             >
               <div className="p-card-pad h-full overflow-auto">
-                <div className="gap-inline-gap mb-content-gap flex flex-wrap items-center justify-end">
+                <div className="gap-inline-gap mb-content-gap flex items-center justify-end">
                   <p className="font-body1-heading text-text-main mr-auto">
                     {panel.label}
                   </p>
@@ -712,13 +757,20 @@ export const EditShell = ({
                   </Button>
                   <Button
                     variant="ghost"
+                    size="icon"
                     aria-label={`${panel.label} 창 붙이기`}
+                    title="창 붙이기"
                     onClick={() => dispatch({ type: 'DOCK', panelId })}
                   >
-                    창 붙이기
+                    <PanelRight
+                      size={18}
+                      aria-hidden
+                    />
                   </Button>
                   <Button
                     variant="ghost"
+                    size="icon"
+                    title={fullscreen ? '전체 화면 닫기' : '전체 화면'}
                     aria-label={
                       fullscreen
                         ? `${panel.label} 전체 화면 닫기`
@@ -732,14 +784,29 @@ export const EditShell = ({
                       )
                     }
                   >
-                    {fullscreen ? '전체 화면 닫기' : '전체 화면'}
+                    {fullscreen ? (
+                      <Minimize2
+                        size={18}
+                        aria-hidden
+                      />
+                    ) : (
+                      <Fullscreen
+                        size={18}
+                        aria-hidden
+                      />
+                    )}
                   </Button>
                   <Button
                     variant="ghost"
+                    size="icon"
                     aria-label={`${panel.label} 창 닫기`}
+                    title="창 닫기"
                     onClick={() => dispatch({ type: 'CLOSE', panelId })}
                   >
-                    창 닫기
+                    <X
+                      size={18}
+                      aria-hidden
+                    />
                   </Button>
                 </div>
                 <div className={cn(collapsedIds.includes(panelId) && 'hidden')}>
@@ -754,13 +821,13 @@ export const EditShell = ({
                       type="button"
                       aria-label={`${panel.label} ${direction} 방향으로 창 크기 조절`}
                       data-resize-direction={direction}
-                      className={`absolute flex size-11 items-center justify-center ${RESIZE_POSITION[direction]}`}
+                      className={`group/handle absolute flex size-11 items-center justify-center ${RESIZE_POSITION[direction]}`}
                       onPointerDown={(event) =>
                         beginResize(panelId, direction, event)
                       }
                     >
                       <span
-                        className="bg-orange-7 size-3 rounded-full"
+                        className="bg-orange-7 size-3 rounded-full opacity-0 transition-opacity group-hover/handle:opacity-100 group-focus-visible/handle:opacity-100"
                         aria-hidden
                       />
                     </button>

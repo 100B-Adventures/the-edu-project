@@ -111,12 +111,14 @@ export const QuestSection = ({
     aria-label="오늘 퀘스트"
     className="border-orange-9 rounded-section p-card-pad border-2 bg-white"
   >
-    <div className="mb-3 flex items-center gap-2.5">
-      <h2 className="font-headline2-heading text-text-main">오늘 퀘스트</h2>
-      <small className="font-caption-normal text-gray-9">
+    <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <h2 className="font-headline2-heading text-text-main whitespace-nowrap">
+        오늘 퀘스트
+      </h2>
+      <small className="font-caption-normal text-gray-9 max-tablet:order-last max-tablet:basis-full">
         추천 {quest.items.length}문제 · 누르면 문제부터 봐요
       </small>
-      <span className="font-body1-heading text-orange-10 ml-auto">
+      <span className="font-body1-heading text-orange-10 ml-auto whitespace-nowrap">
         +{quest.expReward} EXP
       </span>
     </div>
@@ -138,7 +140,7 @@ export const QuestSection = ({
                 disabled={item.wrongAnswerId === null || done}
                 onClick={() => item.wrongAnswerId !== null && onOpen(item)}
                 data-testid="review-quest-item"
-                className="border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad flex w-full flex-col items-start gap-2 border bg-white p-2 text-left disabled:opacity-60"
+                className="border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad hover:shadow-popover flex w-full flex-col items-start gap-2 border bg-white p-2 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
               >
                 <QuestThumb url={item.thumbUrl} />
                 <span className="font-body1-heading text-text-main line-clamp-2 w-full">
@@ -168,6 +170,14 @@ export const QuestSection = ({
     )}
   </section>
 );
+
+/** 시안 review.html .cx 단추 자리. 14일은 오른쪽 끝에 맞춘다(translateX(-100%)). */
+const BUCKET_POS: Record<number, string> = {
+  1: 'left-[16%] -translate-x-1/2',
+  3: 'left-[31%] -translate-x-1/2',
+  7: 'left-[57%] -translate-x-1/2',
+  14: 'left-[94%] -translate-x-full',
+};
 
 export const CurvePanel = ({
   curve,
@@ -201,6 +211,10 @@ export const CurvePanel = ({
         className="stroke-orange-9"
         strokeWidth="3"
       />
+      <path
+        d="M20 14 C120 70 220 100 400 118 S800 130 980 132 L980 140 L20 140z"
+        className="fill-orange-9/10"
+      />
       <line
         x1="20"
         y1="140"
@@ -208,12 +222,51 @@ export const CurvePanel = ({
         y2="140"
         className="stroke-gray-4"
       />
+      <g
+        className="stroke-orange-9"
+        strokeWidth="3"
+      >
+        <line
+          x1="160"
+          y1="62"
+          x2="160"
+          y2="140"
+          strokeDasharray="4 4"
+        />
+        <line
+          x1="310"
+          y1="96"
+          x2="310"
+          y2="140"
+          strokeDasharray="4 4"
+        />
+        <line
+          x1="570"
+          y1="124"
+          x2="570"
+          y2="140"
+        />
+      </g>
+      <circle
+        cx="570"
+        cy="124"
+        r="9"
+        className="fill-orange-9"
+      />
     </svg>
-    <div className="mt-2 flex flex-wrap gap-2">
+    {/* 시안 review.html .cx: 날짜 단추를 곡선 안 그 날짜 자리(left 16·31·57·94%)에 놓는다 */}
+    <div
+      data-testid="review-curve-axis"
+      className="relative mt-1 h-9"
+    >
+      <span className="font-caption-heading text-gray-9 absolute top-1 left-[2%] -translate-x-1/2">
+        푼 날
+      </span>
       {curve.buckets.map((bucket) => {
         const on =
           filter.kind === 'bucket' &&
           filter.intervalDays === bucket.intervalDays;
+        const pos = BUCKET_POS[bucket.intervalDays] ?? 'left-[50%]';
         return (
           <Button
             key={bucket.intervalDays}
@@ -222,10 +275,11 @@ export const CurvePanel = ({
             aria-pressed={on}
             data-testid="review-bucket"
             className={cn(
-              'min-h-touch-min rounded-pill font-body2-heading border px-4',
+              'font-caption-heading absolute top-0 inline-flex min-h-8 items-center rounded-full border px-2.5 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
+              pos,
               on
                 ? 'border-orange-9 bg-orange-9 text-white'
-                : 'border-line-line2 text-text-main bg-white'
+                : 'border-line-line1 text-text-main hover:bg-gray-1 bg-white'
             )}
           >
             {bucket.intervalDays}일 · {bucket.count}

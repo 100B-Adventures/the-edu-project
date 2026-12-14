@@ -71,7 +71,7 @@ export const TeacherLettersSection = () => {
               <b className="font-body2-heading text-text-main">
                 {letter.teacherName || '선생님'}
                 {!letter.read && (
-                  <i className="bg-orange-10 ml-2 inline-block size-2 rounded-full" />
+                  <i className="bg-orange-10 ml-2 inline-block size-2 animate-pulse rounded-full" />
                 )}
               </b>
               <p className="font-body2-normal text-gray-9 line-clamp-3">

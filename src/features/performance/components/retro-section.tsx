@@ -200,7 +200,8 @@ export const RetroSection = ({
           ))}
         </ul>
       )}
-      {rows.length > 0 && (expanded ? onLoadOlder : true) && (
+      {/* 시안 perf.html:101 `.more` 는 data-s 가 없어 빈 상태에서도 보인다. 이번 주가 비어도 이전 주로 갈 수 있어야 한다(A156). */}
+      {(rows.length > 0 || onLoadOlder) && (expanded ? onLoadOlder : true) && (
         <Button
           variant="outlined"
           size="medium"
