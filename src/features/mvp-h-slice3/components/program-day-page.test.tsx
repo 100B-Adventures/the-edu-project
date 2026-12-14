@@ -75,6 +75,16 @@ vi.mock('@/features/mvp-h-program/api/program-day-learning.repository', () => ({
   },
 }));
 
+// 일차 화면(ProgramDayWorkspace)이 큰 제목에 쓸 차시 이름을 먼저 한 번 읽는다(getLearningTarget 첫 호출).
+// 영상 칸(ProgramLearningActions)의 한 번짜리 실패·지연 응답은 그 다음 호출에 걸어야 한다.
+const queueTitleLookup = () =>
+  mocks.getLearningTarget.mockResolvedValueOnce({
+    courseId: 9,
+    studyRoomId: 31,
+    lessonId: 170,
+    lessonTitle: '17일차 함수 복습',
+  });
+
 describe('MVP-H 조각 3 58일 진행일', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -297,6 +307,7 @@ describe('MVP-H 조각 3 58일 진행일', () => {
   });
 
   test('E-P58D-1 영상 차시 해석 실패에도 과제 링크를 유지하고 재시도한다', async () => {
+    queueTitleLookup();
     mocks.getLearningTarget.mockResolvedValueOnce({
       courseId: 9,
       studyRoomId: 31,
@@ -342,7 +353,7 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     fireEvent.click(screen.getByRole('button', { name: '영상 다시 연결' }));
 
     await waitFor(() =>
-      expect(mocks.getLearningTarget).toHaveBeenCalledTimes(2)
+      expect(mocks.getLearningTarget).toHaveBeenCalledTimes(3)
     );
     expect(
       await screen.findByRole('link', { name: '영상 이어 보기' })
@@ -353,6 +364,7 @@ describe('MVP-H 조각 3 58일 진행일', () => {
   });
 
   test('E-P58D-2 최초 영상 target network reject에도 승인된 과제 링크를 유지한다', async () => {
+    queueTitleLookup();
     mocks.getLearningTarget.mockRejectedValueOnce(new Error('network'));
     mocks.programDay.mockResolvedValue({
       dayNo: 17,
@@ -383,6 +395,7 @@ describe('MVP-H 조각 3 58일 진행일', () => {
   });
 
   test('E-ROOM-1 영상 target 403이면 승인 context를 폐기하고 과제 링크를 열지 않는다', async () => {
+    queueTitleLookup();
     let rejectTarget!: (reason?: unknown) => void;
     mocks.getLearningTarget.mockImplementationOnce(
       () =>
