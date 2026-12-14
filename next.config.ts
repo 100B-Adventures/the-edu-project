@@ -33,6 +33,11 @@ const appEnvironment = resolveAppEnvironment({
 const appVersionIdentity = `${appVersion}+${buildCommit}`;
 
 const nextConfig: NextConfig = {
+  // 메타데이터(<title>·<meta>·아이콘)를 본문 뒤에 따로 흘려 보내지 않고 <head> 에 바로 넣는다(모든 브라우저).
+  // Next 15.5 기본값은 메타데이터를 `<div hidden><!--$?--><template id="B:0">` 경계로 늦게 흘리고 스크립트가 head 로 옮긴다.
+  // 서비스워커가 화면을 제어하면 문서 응답이 늦게·덩어리로 와서 그 경계가 하이드레이션 도중 바뀌어 React #418 이 난다
+  // (비회원 전자책 결제 화면 걷기 약 20%, 서비스워커를 막으면 0/20, 이 설정을 켜면 0/24).
+  htmlLimitedBots: /.*/,
   allowedDevOrigins: ['app.dev.the-edu.site', '*.dev.the-edu.site'],
   env: {
     NEXT_PUBLIC_APP_VERSION: appVersion,
