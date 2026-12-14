@@ -295,7 +295,7 @@ const FloatWindow = ({
         'border-line-line1 rounded-card shadow-popover flex min-w-70 flex-col overflow-hidden border bg-white',
         // 시안 .win: 크게·접기에서 폭·높이가 .2s 로 바뀐다.
         'transition-[width,height] duration-200 ease-(--ease-odok) motion-reduce:transition-none',
-        'fixed right-2 bottom-18 left-2 z-30 max-h-[62vh]',
+        'fixed right-2 bottom-18 left-2 z-40 max-h-[62vh]',
         'shell:fixed shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
         big && 'shell:h-[min(80vh,760px)] shell:w-[min(760px,70vw)]',
         min ? 'h-auto' : className
