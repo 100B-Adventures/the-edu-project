@@ -106,4 +106,14 @@ describe('참고자료 창 교무실 자료 탭 (A091)', () => {
       expect.objectContaining({ id: 'teacher-link-3', kind: 'video' })
     );
   });
+
+  it('[REF-6] 목록은 시안 .rgrid 처럼 2열 격자이고 고른 칸만 강조되며 종류 표시가 붙는다', () => {
+    render(<SolveReferencesPanel photos={[]} />);
+    expect(screen.getByLabelText('참고 자료 목록')).toHaveClass('grid-cols-2');
+    const items = screen.getAllByTestId('ref-item');
+    expect(items[0]).toHaveAttribute('data-on', 'true');
+    expect(items[1]).toHaveAttribute('data-on', 'false');
+    expect(items[0]).toHaveTextContent('영상');
+    expect(items[1]).toHaveTextContent('사진');
+  });
 });

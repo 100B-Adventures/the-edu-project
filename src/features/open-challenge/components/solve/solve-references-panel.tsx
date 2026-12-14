@@ -204,10 +204,10 @@ export const SolveReferencesPanel = ({
               setSelectedId(null);
             }}
             className={cn(
-              'rounded-pill font-body2-heading min-h-touch-min cursor-pointer border-transparent px-3',
+              'rounded-pill font-body2-heading min-h-touch-min cursor-pointer px-3',
               source === key
-                ? 'bg-orange-1 text-orange-10'
-                : 'text-gray-9 bg-white'
+                ? 'bg-text-main border-text-main text-white'
+                : 'border-line-line2 text-text-main bg-white'
             )}
           >
             {SOURCE_LABEL[key]}
@@ -218,49 +218,50 @@ export const SolveReferencesPanel = ({
         ))}
       </div>
       {current && (
+        // 시안 solve.html .rview: 16:9 어두운 칸 위에 영상이면 재생 표시, 아래에 제목과 두 단추를 그림 위에 얹는다
         <div
           data-testid="ref-viewer"
-          className="border-line-line1 bg-gray-1 relative overflow-hidden rounded-xl border"
+          className="rounded-card bg-gray-12 relative aspect-video flex-none overflow-hidden"
         >
-          {current.thumb ? (
+          {current.thumb && (
             // 외부 영상 썸네일·임시 주소라 next/image 최적화 대상이 아니다
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={current.thumb}
               alt={current.title}
-              className="max-h-56 w-full object-contain"
+              className="block size-full object-cover"
             />
-          ) : (
-            <div className="h-32" />
           )}
           {current.kind === 'video' && (
-            <span className="absolute inset-0 grid place-items-center">
+            <span className="absolute top-[44%] left-1/2 grid size-13 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/60 text-white">
               <Play
-                size={36}
-                className="text-white drop-shadow"
+                size={24}
+                fill="currentColor"
                 aria-hidden
               />
             </span>
           )}
-          <div className="flex items-center gap-2 bg-white/95 px-3 py-2">
+          <div className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-linear-to-b from-transparent to-black/80 pt-5.5 pr-2.5 pb-2 pl-3 text-white">
             <b className="font-body2-heading min-w-0 flex-1 truncate">
               {current.title}
             </b>
             <Button
               type="button"
-              variant="outlined"
-              size="compact"
+              variant="unstyled"
+              size="none"
               data-testid="ref-stick"
               onClick={() => stick(current)}
+              className="font-caption-heading min-h-touch-min rounded-lg border-transparent bg-white/16 px-2.5 text-white"
             >
               페이지에 붙이기
             </Button>
             <Button
               type="button"
-              variant="outlined"
-              size="compact"
+              variant="unstyled"
+              size="none"
               data-testid="ref-big"
               onClick={() => setBigOpen(true)}
+              className="font-caption-heading min-h-touch-min rounded-lg border-transparent bg-white/16 px-2.5 text-white"
             >
               크게 보기
             </Button>
@@ -268,84 +269,97 @@ export const SolveReferencesPanel = ({
         </div>
       )}
       {list.length > 0 ? (
+        // 시안 solve.html .rgrid: 2열 격자, 칸마다 16:10 썸네일 · 종류 표시 · 아래 제목과 보조 줄
         <ul
           aria-label="참고 자료 목록"
-          className="gap-inline-gap flex flex-col"
+          className="grid grid-cols-2 gap-x-2.5 gap-y-3"
         >
-          {list.map((item) => (
-            <li
-              key={item.id}
-              data-testid="ref-item"
-              className={cn(
-                'border-line-line1 flex items-center gap-2 rounded-xl border bg-white p-2',
-                item.id === current?.id && 'border-orange-9'
-              )}
-            >
-              <Button
-                type="button"
-                variant="unstyled"
-                size="none"
-                aria-label={`${item.title} 보기`}
-                onClick={() => setSelectedId(item.id)}
-                className="min-w-0 flex-1 cursor-pointer justify-start gap-2 rounded-none border-transparent text-left whitespace-normal"
+          {list.map((item) => {
+            const on = item.id === current?.id;
+            return (
+              <li
+                key={item.id}
+                data-testid="ref-item"
+                data-on={on ? 'true' : 'false'}
+                className="group relative flex min-w-0 flex-col gap-1 text-left"
               >
-                {item.thumb ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={item.thumb}
-                    alt=""
-                    className="size-12 shrink-0 rounded-lg object-cover"
-                  />
-                ) : (
-                  <span className="bg-gray-2 size-12 shrink-0 rounded-lg" />
-                )}
-                <span className="min-w-0">
-                  <b className="font-body2-heading block truncate">
-                    {item.title}
-                  </b>
-                  <small className="font-caption-normal text-gray-9 block truncate">
-                    {item.sub}
-                  </small>
-                </span>
-              </Button>
-              <Button
-                type="button"
-                variant="unstyled"
-                size="none"
-                aria-label={`${item.title} 페이지에 붙이기`}
-                title="페이지에 붙이기"
-                onClick={() => stick(item)}
-                className="text-gray-9 min-h-touch-min min-w-touch-min grid cursor-pointer place-items-center border-transparent"
-              >
-                <Download
-                  size={18}
-                  aria-hidden
-                />
-              </Button>
-              {mine && (
                 <Button
                   type="button"
                   variant="unstyled"
                   size="none"
-                  aria-label={`${item.title} 지우기`}
-                  title="지우기"
-                  data-testid={`ref-del-${item.id}`}
-                  onClick={() => remove(item)}
-                  className="text-gray-9 min-h-touch-min min-w-touch-min grid cursor-pointer place-items-center border-transparent"
+                  aria-label={`${item.title} 보기`}
+                  onClick={() => setSelectedId(item.id)}
+                  className={cn(
+                    'bg-gray-3 relative block aspect-[16/10] w-full overflow-hidden rounded-xl border-2 p-0',
+                    on ? 'border-orange-9' : 'border-transparent'
+                  )}
                 >
-                  <X
-                    size={18}
-                    aria-hidden
-                  />
+                  {item.thumb && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.thumb}
+                      alt=""
+                      className="block size-full object-cover"
+                    />
+                  )}
+                  <span className="text-text-main absolute top-1.5 left-1.5 rounded-md bg-white px-1.5 py-px text-xs font-extrabold">
+                    {item.kind === 'video' ? '영상' : '사진'}
+                  </span>
                 </Button>
-              )}
-            </li>
-          ))}
+                <span className="flex min-w-0 flex-col">
+                  <b className="font-body2-heading truncate">{item.title}</b>
+                  <small className="font-caption-normal text-gray-9 truncate">
+                    {item.sub}
+                  </small>
+                </span>
+                <span
+                  className={cn(
+                    'absolute top-1.5 right-1.5 flex gap-1 transition-opacity duration-150',
+                    on
+                      ? 'opacity-100'
+                      : 'opacity-100 group-hover:opacity-100 [@media(hover:hover)_and_(min-width:1024px)]:opacity-0'
+                  )}
+                >
+                  <Button
+                    type="button"
+                    variant="unstyled"
+                    size="none"
+                    aria-label={`${item.title} 페이지에 붙이기`}
+                    title="페이지에 붙이기"
+                    onClick={() => stick(item)}
+                    className="text-gray-9 min-h-touch-min min-w-touch-min grid cursor-pointer place-items-center rounded-lg border-transparent bg-white/95 shadow-sm"
+                  >
+                    <Download
+                      size={16}
+                      aria-hidden
+                    />
+                  </Button>
+                  {mine && (
+                    <Button
+                      type="button"
+                      variant="unstyled"
+                      size="none"
+                      aria-label={`${item.title} 지우기`}
+                      title="지우기"
+                      data-testid={`ref-del-${item.id}`}
+                      onClick={() => remove(item)}
+                      className="text-system-warning min-h-touch-min min-w-touch-min grid cursor-pointer place-items-center rounded-lg border-transparent bg-white/95 shadow-sm"
+                    >
+                      <X
+                        size={16}
+                        aria-hidden
+                      />
+                    </Button>
+                  )}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p
           data-testid="ref-empty"
-          className="font-body2-normal text-gray-9"
+          className="font-body2-heading text-gray-9 rounded-card border-gray-5 border border-dashed p-4 text-center"
         >
           {source === 'teacher'
             ? teacherQuery.isPending
