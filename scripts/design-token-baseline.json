@@ -1,6 +1,6 @@
 {
   "hardcodedColor": 130,
   "arbitrarySpacing": 0,
-  "rawButton": 139,
-  "_note": "기준선. 줄이는 것만 허용(래칫). 늘리려면 사유를 남기고 이 파일을 고치세요. 2026-12-14 rawButton 132→139: develop(#855 병합 a619352b4a)이 이미 139 라서 병합 PR CI 가 막힘. 7건은 mvp-h 풀이·노트 화면(learning-management-tab 9, notification-popover 7, unit-note-room 6, challenge-solve-client 5, solution-list 4 등)의 시안 구현. 다음 수정 PR 에서 공용 Button 으로 옮겨 다시 낮춘다."
+  "rawButton": 132,
+  "_note": "기준선. 줄이는 것만 허용(래칫). 늘리려면 사유를 남기고 이 파일을 고치세요."
 }
