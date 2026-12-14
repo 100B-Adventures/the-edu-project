@@ -39,6 +39,15 @@ vi.mock('@/features/study-rooms/hooks/use-toggle-invitation', () => ({
   }),
 }));
 
+vi.mock('@/features/mypage/student/components/student-account-exit', () => ({
+  StudentAccountExit: () => <div data-testid="student-account-exit" />,
+}));
+
+vi.mock('@/features/settings/hooks/use-notification', () => ({
+  useNotificationSettings: () => ({ isLoading: false, data: [] }),
+  useUpdateNotificationSetting: () => ({ mutate: vi.fn() }),
+}));
+
 vi.mock('@/shared/components/ui/bottom-toast', () => ({
   showBottomToast: vi.fn(),
 }));

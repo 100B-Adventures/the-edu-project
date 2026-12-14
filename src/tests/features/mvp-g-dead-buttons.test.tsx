@@ -514,48 +514,56 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     ];
     const violations: string[] = [];
 
-    sourceRoots.flatMap(listTsxFiles).forEach((filePath) => {
-      const sourceFile = ts.createSourceFile(
-        filePath,
-        fs.readFileSync(filePath, 'utf8'),
-        ts.ScriptTarget.Latest,
-        true,
-        ts.ScriptKind.TSX
-      );
+    // 시험·스토리 파일의 가짜 부품(mock)은 화면 코드가 아니라 검사 대상에서 뺀다.
+    sourceRoots
+      .flatMap(listTsxFiles)
+      .filter((filePath) => !/\.(test|spec|stories)\.tsx$/.test(filePath))
+      .forEach((filePath) => {
+        const sourceFile = ts.createSourceFile(
+          filePath,
+          fs.readFileSync(filePath, 'utf8'),
+          ts.ScriptTarget.Latest,
+          true,
+          ts.ScriptKind.TSX
+        );
 
-      const visit = (node: ts.Node) => {
-        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-          const tagName = node.tagName.getText(sourceFile);
-          const line =
-            sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile))
-              .line + 1;
-          const location = `${path.relative(process.cwd(), filePath)}:${line}`;
-
+        const visit = (node: ts.Node) => {
           if (
-            tagName === 'button' &&
-            !hasAttribute(node, 'onClick') &&
-            !hasAttribute(node, 'href') &&
-            !isSubmitButton(node) &&
-            !hasActionWrapper(node)
+            ts.isJsxOpeningElement(node) ||
+            ts.isJsxSelfClosingElement(node)
           ) {
-            violations.push(`${location} 무동작 button`);
-          }
+            const tagName = node.tagName.getText(sourceFile);
+            const line =
+              sourceFile.getLineAndCharacterOfPosition(
+                node.getStart(sourceFile)
+              ).line + 1;
+            const location = `${path.relative(process.cwd(), filePath)}:${line}`;
 
-          const unconditionalDisabled = node.attributes.properties.some(
-            (attribute) =>
-              ts.isJsxAttribute(attribute) &&
-              attribute.name.getText(sourceFile) === 'disabled' &&
-              !attribute.initializer
-          );
-          if (unconditionalDisabled) {
-            violations.push(`${location} 조건 없는 disabled`);
-          }
-        }
-        ts.forEachChild(node, visit);
-      };
+            if (
+              tagName === 'button' &&
+              !hasAttribute(node, 'onClick') &&
+              !hasAttribute(node, 'href') &&
+              !isSubmitButton(node) &&
+              !hasActionWrapper(node)
+            ) {
+              violations.push(`${location} 무동작 button`);
+            }
 
-      visit(sourceFile);
-    });
+            const unconditionalDisabled = node.attributes.properties.some(
+              (attribute) =>
+                ts.isJsxAttribute(attribute) &&
+                attribute.name.getText(sourceFile) === 'disabled' &&
+                !attribute.initializer
+            );
+            if (unconditionalDisabled) {
+              violations.push(`${location} 조건 없는 disabled`);
+            }
+          }
+          ts.forEachChild(node, visit);
+        };
+
+        visit(sourceFile);
+      });
 
     expect(violations).toEqual([]);
   });
