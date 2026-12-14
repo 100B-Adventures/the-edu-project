@@ -57,8 +57,9 @@ export const StuckReasonChips = ({
           data-testid="stuck-chip"
           className={cn(
             'rounded-pill font-body2-heading min-h-touch-min shrink-0 border px-3 transition-transform duration-100 active:scale-[.97]',
+            // 고른 칩 = 먹색 채움(시안 solve.html:530 `.why button.on`)
             on
-              ? 'border-orange-9 bg-orange-1 text-orange-10'
+              ? 'border-text-main bg-text-main text-white'
               : 'border-line-line2 text-text-main bg-white'
           )}
         >
