@@ -16,6 +16,10 @@ import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
 import {
+  PageAttachmentList,
+  usePageAttachments,
+} from '@/features/open-challenge/components/solve/page-attachments';
+import {
   SolveBoard,
   useSolveOrientation,
 } from '@/features/open-challenge/components/solve/solve-board';
@@ -165,6 +169,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     void flushStrokesOutbox();
   }, []);
   const router = useRouter();
+  const pageAttachments = usePageAttachments();
   const detailQuery = useSolutionNoteDetailQuery(solutionNoteId);
   const explanationQuery = useSolutionExplanationQuery(solutionNoteId);
   const history = useHistoryLauncher(detailQuery.data?.challengeId);
@@ -429,7 +434,12 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           {
             id: 'references',
             label: '참고자료',
-            content: <SolveReferencesPanel photos={[]} />,
+            content: (
+              <SolveReferencesPanel
+                photos={[]}
+                onAttach={pageAttachments.attach}
+              />
+            ),
           },
         ]}
         initialFloating="explanation"
@@ -547,6 +557,10 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                     </Button>
                   </section>
                 )}
+                <PageAttachmentList
+                  items={pageAttachments.items}
+                  onDetach={pageAttachments.detach}
+                />
                 <DifferentLineMarks solutionNoteId={solutionNoteId}>
                   <SoftBoundary
                     key={`${padKey}-${fixing}`}

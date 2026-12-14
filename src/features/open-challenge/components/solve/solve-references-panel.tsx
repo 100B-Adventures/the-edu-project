@@ -8,6 +8,9 @@ import { Button, Dialog, showBottomToast } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
 import { Download, Play, X } from 'lucide-react';
 
+import { useTeacherMaterials } from '../../hooks/use-teacher-materials';
+import type { PageAttachment } from './page-attachments';
+
 type SourceKey = 'teacher' | 'link' | 'image';
 
 type RefItem = {
@@ -52,15 +55,17 @@ const SOURCE_LABEL: Record<SourceKey, string> = {
  * 시안 solve.html:669~676·828~846 참고자료 창(A091·A092).
  * 탭(교무실 자료 · 내 유튜브 링크 · 내 이미지)마다 목록이 바뀌고, 하나를 고르면 위에 크게 보이며,
  * 페이지에 붙이기 · 지우기(내 자료만) · 크게 보기가 있다. 맨 아래에서 링크를 붙이거나 사진을 올린다.
- * 교무실 자료 목록을 주는 서버 주소가 아직 없어 그 탭은 안내 문구만 보인다(서버가 생기면 teacherItems 로 채운다).
+ * 교무실 자료는 GET /api/student/teacher-materials(승인된 방의 수업노트에 선생님이 붙인 판서 사진·영상 링크)로 채운다.
+ * 페이지에 붙이기는 onAttach 가 있으면 풀이 페이지 위에 붙이고, 없으면 이 창을 오른쪽 칸에 붙인다.
  */
 export const SolveReferencesPanel = ({
   photos,
-  teacherItems = [],
+  onAttach,
 }: {
   photos: PhotoItem[];
-  teacherItems?: RefItem[];
+  onAttach?: (item: PageAttachment) => void;
 }) => {
+  const teacherQuery = useTeacherMaterials();
   const shell = useContext(EditShellActionsContext);
   const [source, setSource] = useState<SourceKey>('teacher');
   const [links, setLinks] = useState<RefItem[]>([]);
@@ -88,6 +93,19 @@ export const SolveReferencesPanel = ({
     sub: `내 이미지 · ${photo.name}`,
     thumb: photo.url,
   }));
+  const teacherItems: RefItem[] = (teacherQuery.data ?? []).map((item) => {
+    const video = item.kind === 'video' ? youtubeId(item.href ?? '') : null;
+    return {
+      id: item.id,
+      kind: item.kind,
+      title: item.title,
+      sub: item.sub,
+      thumb:
+        item.thumb ??
+        (video ? `https://i.ytimg.com/vi/${video}/hqdefault.jpg` : ''),
+      href: item.href ?? undefined,
+    };
+  });
   const lists: Record<SourceKey, RefItem[]> = {
     teacher: teacherItems,
     link: links,
@@ -96,6 +114,21 @@ export const SolveReferencesPanel = ({
   const list = lists[source];
   const current = list.find((item) => item.id === selectedId) ?? list[0];
   const mine = source !== 'teacher';
+
+  const stick = (item: RefItem | undefined) => {
+    if (!item) return;
+    if (!onAttach) {
+      shell?.dockPanel('references');
+      return;
+    }
+    onAttach({
+      id: item.id,
+      title: item.title,
+      kind: item.kind,
+      thumb: item.thumb,
+      href: item.href,
+    });
+  };
 
   const addLink = () => {
     const value = linkValue.trim();
@@ -158,9 +191,11 @@ export const SolveReferencesPanel = ({
         className="gap-inline-gap flex flex-wrap"
       >
         {(['teacher', 'link', 'image'] as const).map((key) => (
-          <button
+          <Button
             key={key}
             type="button"
+            variant="unstyled"
+            size="none"
             role="tab"
             aria-selected={source === key}
             data-testid={`ref-tab-${key}`}
@@ -169,7 +204,7 @@ export const SolveReferencesPanel = ({
               setSelectedId(null);
             }}
             className={cn(
-              'rounded-pill font-body2-heading min-h-touch-min cursor-pointer px-3',
+              'rounded-pill font-body2-heading min-h-touch-min cursor-pointer border-transparent px-3',
               source === key
                 ? 'bg-orange-1 text-orange-10'
                 : 'text-gray-9 bg-white'
@@ -179,7 +214,7 @@ export const SolveReferencesPanel = ({
             {lists[key].length > 0 && (
               <small className="ml-1">{lists[key].length}</small>
             )}
-          </button>
+          </Button>
         ))}
       </div>
       {current && (
@@ -216,7 +251,7 @@ export const SolveReferencesPanel = ({
               variant="outlined"
               size="compact"
               data-testid="ref-stick"
-              onClick={() => shell?.dockPanel('references')}
+              onClick={() => stick(current)}
             >
               페이지에 붙이기
             </Button>
@@ -246,11 +281,13 @@ export const SolveReferencesPanel = ({
                 item.id === current?.id && 'border-orange-9'
               )}
             >
-              <button
+              <Button
                 type="button"
+                variant="unstyled"
+                size="none"
                 aria-label={`${item.title} 보기`}
                 onClick={() => setSelectedId(item.id)}
-                className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+                className="min-w-0 flex-1 cursor-pointer justify-start gap-2 rounded-none border-transparent text-left whitespace-normal"
               >
                 {item.thumb ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -270,33 +307,37 @@ export const SolveReferencesPanel = ({
                     {item.sub}
                   </small>
                 </span>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="unstyled"
+                size="none"
                 aria-label={`${item.title} 페이지에 붙이기`}
                 title="페이지에 붙이기"
-                onClick={() => shell?.dockPanel('references')}
-                className="text-gray-9 min-h-touch-min min-w-touch-min grid cursor-pointer place-items-center"
+                onClick={() => stick(item)}
+                className="text-gray-9 min-h-touch-min min-w-touch-min grid cursor-pointer place-items-center border-transparent"
               >
                 <Download
                   size={18}
                   aria-hidden
                 />
-              </button>
+              </Button>
               {mine && (
-                <button
+                <Button
                   type="button"
+                  variant="unstyled"
+                  size="none"
                   aria-label={`${item.title} 지우기`}
                   title="지우기"
                   data-testid={`ref-del-${item.id}`}
                   onClick={() => remove(item)}
-                  className="text-gray-9 min-h-touch-min min-w-touch-min grid cursor-pointer place-items-center"
+                  className="text-gray-9 min-h-touch-min min-w-touch-min grid cursor-pointer place-items-center border-transparent"
                 >
                   <X
                     size={18}
                     aria-hidden
                   />
-                </button>
+                </Button>
               )}
             </li>
           ))}
@@ -307,7 +348,11 @@ export const SolveReferencesPanel = ({
           className="font-body2-normal text-gray-9"
         >
           {source === 'teacher'
-            ? '교무실에서 이 문제에 붙인 자료가 아직 없어요'
+            ? teacherQuery.isPending
+              ? '교무실 자료를 불러오는 중이에요'
+              : teacherQuery.isError
+                ? '교무실 자료를 불러오지 못했어요. 창을 닫았다 다시 열어 주세요'
+                : '교무실에서 올린 자료가 아직 없어요'
             : source === 'link'
               ? '아직 붙인 유튜브 링크가 없어요'
               : '아직 올린 사진이 없어요'}
