@@ -8,7 +8,7 @@ import { handwritingRepository } from '@/entities/handwriting';
 import { useOpenChallengeListQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { useImportProblemsMutation } from '@/features/review/hooks/use-review';
 import { Button, Dialog, showBottomToast } from '@/shared/components/ui';
-import { PRIVATE, PUBLIC } from '@/shared/constants';
+import { PRIVATE } from '@/shared/constants';
 import { useQuery } from '@tanstack/react-query';
 import {
   CalendarDays,
@@ -109,13 +109,10 @@ export const ProblemImportDialog = ({
     ? picked
     : (visible[0]?.key ?? 'mine');
 
-  /** '풀고 N회독에 추가': 창을 닫고 토스트를 띄운 뒤 그 문제 풀이로 이어진다(문제가 풀리면 N회독에 들어간다). */
-  const take = (challengeId: number | null) => {
+  /** '풀고 N회독에 추가': 시안 notes.html:176 대로 창을 닫고 토스트만 띄운다(화면 이동 없음). */
+  const take = () => {
     onClose();
     showBottomToast(IMPORT_TAKEN_TOAST);
-    if (challengeId !== null && Number.isFinite(challengeId)) {
-      router.push(PUBLIC.OPEN_CHALLENGE.DETAIL(challengeId));
-    }
   };
 
   const handlePhotos = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -251,7 +248,7 @@ export const ProblemImportDialog = ({
                 >
                   <span
                     aria-hidden="true"
-                    className="bg-gray-1 text-gray-9 rounded-odok-paper odok-fold:size-27.5 grid size-20 shrink-0 place-items-center"
+                    className="bg-gray-1 text-gray-9 odok-fold:w-27.5 grid h-18 w-20 shrink-0 place-items-center rounded-lg"
                   >
                     <ImageIcon size={24} />
                   </span>
@@ -264,7 +261,7 @@ export const ProblemImportDialog = ({
                   <Button
                     size="small"
                     variant="outlined"
-                    onClick={() => take(row.challengeId)}
+                    onClick={() => take()}
                     data-testid="problem-import-take"
                   >
                     풀고 N회독에 추가

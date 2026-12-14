@@ -39,7 +39,7 @@ export const GrandUnitPickerDialog = ({
       onOpenChange={(open) => !open && onClose()}
     >
       <Dialog.Content
-        className="max-w-dialog-sm p-card-pad gap-4"
+        className="p-card-pad max-w-[min(520px,94vw)] gap-4"
         data-testid="grand-unit-picker"
       >
         <Dialog.Header>

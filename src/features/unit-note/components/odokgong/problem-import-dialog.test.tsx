@@ -187,7 +187,7 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
     expect(mocks.toast).toHaveBeenCalledWith(
       '풀이를 시작해요. 다 풀면 N회독에 들어가요'
     );
-    expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4012');
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it('N9-2 내 문제 칸을 누르면 목록 대신 사진 올리기가 나온다', async () => {
