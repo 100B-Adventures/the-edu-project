@@ -1,0 +1,113 @@
+import {
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+  useEffect,
+  useState,
+} from 'react';
+
+import type { EditViewMode } from '../components/view-mode-switch';
+import type { DockAction, DockState } from './dock-reducer';
+import { RAIL_STORAGE_KEY, type RailFold } from './rail-config';
+
+/**
+ * 편집 셸이 브라우저에 남겨 둔 보기·창 배치·줄 접힘을 붙은 뒤에 한 번 불러오고, 바뀔 때마다 다시 남긴다.
+ * 첫 화면은 서버와 같은 값으로 그려야 하므로(React #418) 불러오기는 붙은 뒤 효과에서만 한다.
+ * 불러오기 전에는 저장 효과를 막아 빈 값이 남은 값을 덮지 않게 한다.
+ */
+export const useShellPersistence = ({
+  viewStorageKey,
+  view,
+  setView,
+  dock,
+  dispatch,
+  railFold,
+  setRailFold,
+  railTouched,
+  initialFloating,
+}: {
+  viewStorageKey: string;
+  view: EditViewMode;
+  setView: Dispatch<SetStateAction<EditViewMode>>;
+  dock: DockState;
+  dispatch: Dispatch<DockAction>;
+  railFold: RailFold;
+  setRailFold: Dispatch<SetStateAction<RailFold>>;
+  /** 사용자가 줄을 직접 접거나 폈을 때만 true. 폭에 따른 처음 값이 데스크톱 선택으로 남지 않게 한다. */
+  railTouched: MutableRefObject<boolean>;
+  initialFloating?: string;
+}) => {
+  const [restored, setRestored] = useState(false);
+
+  useEffect(() => {
+    let hasSavedPanels = false;
+    try {
+      const savedView = localStorage.getItem(viewStorageKey);
+      if (savedView) setView(savedView as EditViewMode);
+    } catch {
+      // 저장소가 막혀 있어도 기본 보기로 쓴다.
+    }
+    try {
+      const savedRaw = localStorage.getItem('odk.solve.dock');
+      if (savedRaw) {
+        const saved = JSON.parse(savedRaw) as DockState;
+        dispatch({ type: 'REPLACE', state: saved });
+        // 창이 하나도 없는 저장 상태(첫 방문이 매번 남기는 빈 상태)는 '저장한 배치'로 치지 않는다. 그래야 풀이노트가 시안처럼 해설 창을 띄운다.
+        hasSavedPanels =
+          (saved.docked?.length ?? 0) > 0 ||
+          Object.keys(saved.floating ?? {}).length > 0;
+      }
+    } catch {
+      // 깨진 저장값은 버리고 빈 배치로 쓴다.
+    }
+    try {
+      const savedFold = localStorage.getItem(RAIL_STORAGE_KEY);
+      // 시안 solve.html(390): 도우미 줄은 펼친 채 시작한다. 5번 선택지가 가려지지 않게 아래 data-rail 로 줄 폭만큼 여유를 둔다.
+      if (savedFold === 'fold' || savedFold === 'open') {
+        setRailFold(savedFold);
+      }
+    } catch {
+      // 저장소가 막혀 있어도 접힘은 이번 화면에서 그대로 동작한다.
+    }
+    if (initialFloating && !hasSavedPanels) {
+      dispatch({
+        type: 'FLOAT',
+        panelId: initialFloating,
+        // 오른쪽 도구 줄(폭 약 56) 위를 덮지 않게 그만큼 왼쪽에 둔다. 덮으면 1024 에서 줄 접기 단추를 못 누른다.
+        x: Math.max(16, window.innerWidth - 440),
+        y: 120,
+      });
+    }
+    setRestored(true);
+    // 화면에 붙을 때 한 번만 불러온다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      localStorage.setItem(viewStorageKey, view);
+    } catch {
+      // 저장소가 막혀 있어도 이번 화면에서는 선택이 유지된다.
+    }
+  }, [restored, view, viewStorageKey]);
+
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      localStorage.setItem('odk.solve.dock', JSON.stringify(dock));
+    } catch {
+      // 저장소가 막혀 있어도 이번 화면에서는 배치가 유지된다.
+    }
+  }, [restored, dock]);
+
+  useEffect(() => {
+    // 사용자가 접거나 폈을 때만 저장한다(폭에 따른 처음 값이 데스크톱 선택으로 남지 않게).
+    if (!railTouched.current) return;
+    try {
+      localStorage.setItem(RAIL_STORAGE_KEY, railFold);
+    } catch {
+      // 저장소가 막혀 있어도 접힘은 이번 화면에서 그대로 동작한다.
+    }
+  }, [railFold, railTouched]);
+};

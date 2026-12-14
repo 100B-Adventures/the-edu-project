@@ -42,7 +42,6 @@ import {
   useStartChallengeAttemptMutation,
   useSubmitChallengeAnswerMutation,
 } from '../../hooks/use-open-challenge';
-import { isOverTimeLimit } from '../../model/solve-time-limit';
 import { SignupSheet } from '../guest/signup-sheet';
 import { AiCoachPanel } from './ai-coach-panel';
 import { ChallengeHistoryDialog } from './challenge-history-dialog';
@@ -54,6 +53,7 @@ import { ShortAnswerInput } from './short-answer-input';
 import { SolveEditLayout } from './solve-edit-layout';
 import { useDrawingShare } from './use-drawing-share';
 import { useSolutionNoteHandoff } from './use-solution-note-handoff';
+import { useSolveSubmitInput } from './use-solve-submit-input';
 
 type ChallengeSolveClientProps = {
   challengeId: string;
@@ -199,6 +199,12 @@ export const ChallengeSolveClient = ({
   const claimGuestSessionMutation = useClaimGuestSessionMutation();
   const finishAiCoachingSessionMutation = useFinishAiCoachingSessionMutation();
   const { shareDrawing, isUploading } = useDrawingShare();
+  const { elapsedSeconds, buildHandoffInput } = useSolveSubmitInput({
+    challengeId,
+    mountTimeRef,
+    paperMediaIds,
+    shareDrawing,
+  });
   const isSubmitting =
     startAttemptMutation.isPending ||
     submitAnswerMutation.isPending ||
@@ -362,14 +368,12 @@ export const ChallengeSolveClient = ({
     }
 
     try {
-      const elapsedSeconds = Math.round(
-        (Date.now() - mountTimeRef.current) / 1000
-      );
+      const elapsed = elapsedSeconds();
       const { correct } = await guestGradeMutation.mutateAsync(
         hasGuestSession
           ? {
               selectedAnswer,
-              elapsedSeconds,
+              elapsedSeconds: elapsed,
               drawingData:
                 drawingStrokes.length > 0
                   ? JSON.stringify(drawingStrokes)
@@ -383,7 +387,7 @@ export const ChallengeSolveClient = ({
         is_correct: correct,
         used_solution: false,
         hint_count: messageCountRef.current,
-        elapsed: elapsedSeconds,
+        elapsed,
       });
 
       const solvedCount = bumpGuestSolvedCount();
@@ -449,21 +453,13 @@ export const ChallengeSolveClient = ({
         is_correct: result.isCorrect,
         used_solution: solutionViewedRef.current,
         hint_count: messageCountRef.current,
-        elapsed: Math.round((Date.now() - mountTimeRef.current) / 1000),
+        elapsed: elapsedSeconds(),
       });
 
       // MVP-H 조각 1: 풀이노트가 만들어지면 공유까지 마치고 노트로 이동한다(use-solution-note-handoff).
-      const outcome = await handoff({
-        challengeId,
-        attemptId,
-        strokes: drawingStrokes,
-        elapsedSeconds: Math.round((Date.now() - mountTimeRef.current) / 1000),
-        overdue: isOverTimeLimit(
-          Math.round((Date.now() - mountTimeRef.current) / 1000)
-        ),
-        mediaIds: paperMediaIds,
-        shareDrawing,
-      });
+      const outcome = await handoff(
+        buildHandoffInput(attemptId, drawingStrokes)
+      );
       if (outcome.kind === 'navigated') return;
 
       // D-14: 정오와 무관하게 손글씨가 있으면 문제를 푼 사람들에게 공유한다.
@@ -839,39 +835,45 @@ export const ChallengeSolveClient = ({
       >
         {isFocusMode ? (
           <>
-            <button
+            <Button
+              variant="unstyled"
+              size="none"
               type="button"
               onClick={() => setIsFocusCoachOpen((open) => !open)}
               aria-expanded={isFocusCoachOpen}
               aria-label="AI 코치 열기"
               data-testid="focus-coach-rail-toggle"
-              className="text-gray-7 hover:bg-gray-1 flex h-full w-12 flex-col items-center justify-center gap-2"
+              className="text-gray-7 hover:bg-gray-1 flex h-full w-12 flex-col items-center justify-center gap-2 rounded-none border-transparent"
             >
               <Bot size={18} />
               <span className="text-xs font-semibold tracking-wide [writing-mode:vertical-rl]">
                 코치
               </span>
-            </button>
+            </Button>
             {isFocusCoachOpen && (
               <div
                 className="border-line-line1 shadow-popover absolute top-0 left-12 z-30 h-full overflow-hidden border-r bg-white p-4"
                 style={{ width: aiPanelWidth }}
               >
-                <button
+                <Button
+                  variant="unstyled"
+                  size="none"
                   type="button"
                   onClick={() => setIsFocusCoachOpen(false)}
                   aria-label="AI 코치 닫기"
                   className="border-line-line1 text-gray-7 hover:bg-gray-1 absolute top-4 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border bg-white shadow-sm"
                 >
                   <X size={14} />
-                </button>
+                </Button>
                 <AiCoachPanel {...aiCoachPanelProps} />
               </div>
             )}
           </>
         ) : (
           <>
-            <button
+            <Button
+              variant="unstyled"
+              size="none"
               type="button"
               onClick={handleToggleAiPanelWidth}
               className="border-line-line1 text-gray-7 hover:bg-gray-1 absolute top-4 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border bg-white shadow-sm"
@@ -879,7 +881,7 @@ export const ChallengeSolveClient = ({
               data-testid="ai-panel-width-toggle"
             >
               <ChevronsLeftRight size={14} />
-            </button>
+            </Button>
             <AiCoachPanel {...aiCoachPanelProps} />
             {/* 드래그 리사이즈 핸들 */}
             <div
