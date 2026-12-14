@@ -557,48 +557,50 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                     </Button>
                   </section>
                 )}
-                <PageAttachmentList
-                  items={pageAttachments.items}
-                  onDetach={pageAttachments.detach}
-                />
-                <DifferentLineMarks solutionNoteId={solutionNoteId}>
-                  <SoftBoundary
-                    key={`${padKey}-${fixing}`}
-                    fallback={
-                      <p
-                        role="alert"
-                        data-testid="note-body-fallback"
-                        className="font-body2-normal text-text-sub1"
-                      >
-                        풀이 그림을 그리지 못했어요. 새로고침하면 다시 열려요.
-                      </p>
-                    }
-                  >
-                    {fixing ? (
-                      <SolutionDrawingPad
-                        controls={controls}
-                        persistKey={padKey}
-                        onStrokesChange={setStrokes}
-                        height={height}
-                      />
-                    ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (
-                      <span className="relative block min-h-96 w-full overflow-hidden bg-white">
-                        <Image
-                          src={latest.pngUrl}
-                          alt="제출한 풀이"
-                          width={1024}
-                          height={1400}
-                          unoptimized
-                          className="h-auto w-full"
+                <div className="relative">
+                  <PageAttachmentList
+                    items={pageAttachments.items}
+                    onDetach={pageAttachments.detach}
+                  />
+                  <DifferentLineMarks solutionNoteId={solutionNoteId}>
+                    <SoftBoundary
+                      key={`${padKey}-${fixing}`}
+                      fallback={
+                        <p
+                          role="alert"
+                          data-testid="note-body-fallback"
+                          className="font-body2-normal text-text-sub1"
+                        >
+                          풀이 그림을 그리지 못했어요. 새로고침하면 다시 열려요.
+                        </p>
+                      }
+                    >
+                      {fixing ? (
+                        <SolutionDrawingPad
+                          controls={controls}
+                          persistKey={padKey}
+                          onStrokesChange={setStrokes}
+                          height={height}
                         />
-                      </span>
-                    ) : (
-                      <p className="font-body2-normal text-text-sub1">
-                        풀이 그림이 없어요.
-                      </p>
-                    )}
-                  </SoftBoundary>
-                </DifferentLineMarks>
+                      ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (
+                        <span className="relative block min-h-96 w-full overflow-hidden bg-white">
+                          <Image
+                            src={latest.pngUrl}
+                            alt="제출한 풀이"
+                            width={1024}
+                            height={1400}
+                            unoptimized
+                            className="h-auto w-full"
+                          />
+                        </span>
+                      ) : (
+                        <p className="font-body2-normal text-text-sub1">
+                          풀이 그림이 없어요.
+                        </p>
+                      )}
+                    </SoftBoundary>
+                  </DifferentLineMarks>
+                </div>
               </>
             )}
           />

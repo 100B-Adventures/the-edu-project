@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 
 import { Button, showBottomToast } from '@/shared/components/ui';
+import { cn } from '@/shared/lib';
 import { X } from 'lucide-react';
 
 export type PageAttachment = {
@@ -32,6 +33,15 @@ export const usePageAttachments = () => {
   return { items, attach, detach };
 };
 
+// 시안 solve.html .att / stickToPage: 붙인 자료는 풀이 칸(#pad) 안쪽에 겹쳐 놓인다. 칸마다 자리를 조금씩 달리해 서로 덮지 않게 한다.
+const SLOTS = [
+  'top-20 left-3/5',
+  'top-32 left-1/2',
+  'top-44 left-2/3',
+  'top-56 left-2/5',
+];
+
+/** 부모(풀이 칸)가 relative 여야 한다. 칸 전체를 덮는 층이라 자료 밖은 손글씨 입력을 막지 않는다. */
 export const PageAttachmentList = ({
   items,
   onDetach,
@@ -44,13 +54,16 @@ export const PageAttachmentList = ({
     <ul
       data-testid="page-attachments"
       aria-label="페이지에 붙인 자료"
-      className="gap-inline-gap flex flex-col"
+      className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
     >
-      {items.map((item) => (
+      {items.map((item, index) => (
         <li
           key={item.id}
           data-testid="page-attachment"
-          className="border-line-line1 rounded-card gap-content-gap flex items-center border bg-white p-2"
+          className={cn(
+            'border-line-line1 rounded-card pointer-events-auto absolute flex w-48 items-center gap-1 border-4 border-white bg-white shadow-md',
+            SLOTS[index % SLOTS.length]
+          )}
         >
           {item.thumb ? (
             // 외부 영상 썸네일·사진 주소라 next/image 최적화 대상이 아니다

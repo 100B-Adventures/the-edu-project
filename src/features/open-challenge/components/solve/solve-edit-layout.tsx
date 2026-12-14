@@ -545,16 +545,18 @@ export const SolveEditLayout = ({
               pad={(height) => (
                 <>
                   {photoList}
-                  <PageAttachmentList
-                    items={pageAttachments.items}
-                    onDetach={pageAttachments.detach}
-                  />
-                  <SolutionDrawingPad
-                    controls={controls}
-                    onStrokesChange={onStrokesChange}
-                    persistKey={`open-challenge-solve:${challengeId}`}
-                    height={height}
-                  />
+                  <div className="relative">
+                    <PageAttachmentList
+                      items={pageAttachments.items}
+                      onDetach={pageAttachments.detach}
+                    />
+                    <SolutionDrawingPad
+                      controls={controls}
+                      onStrokesChange={onStrokesChange}
+                      persistKey={`open-challenge-solve:${challengeId}`}
+                      height={height}
+                    />
+                  </div>
                 </>
               )}
             />

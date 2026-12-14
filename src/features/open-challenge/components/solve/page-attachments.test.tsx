@@ -50,4 +50,21 @@ describe('페이지에 붙이기 (A091·A268·A275)', () => {
     );
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('[ATT-4] 붙인 자료는 풀이 칸 안쪽 겹침 층에 놓이고 칸마다 자리가 달라 서로 덮지 않는다', () => {
+    render(
+      <PageAttachmentList
+        items={[item, { ...item, id: 'teacher-board-5' }]}
+        onDetach={() => undefined}
+      />
+    );
+    const layer = screen.getByTestId('page-attachments');
+    expect(layer).toHaveClass('absolute', 'inset-0', 'pointer-events-none');
+    const [first, second] = screen.getAllByTestId('page-attachment') as [
+      HTMLElement,
+      HTMLElement,
+    ];
+    expect(first).toHaveClass('absolute', 'pointer-events-auto');
+    expect(first.className).not.toBe(second.className);
+  });
 });
