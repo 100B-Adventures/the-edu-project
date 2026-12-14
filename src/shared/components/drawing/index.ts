@@ -5,6 +5,8 @@ export {
   PAD_COLOR_NAMES,
   PEN_SIZES,
   PEN_SIZE_NAMES,
+} from './ui/pen-tokens';
+export {
   SolutionDrawingPad,
   usePadControls,
   type PadControls,

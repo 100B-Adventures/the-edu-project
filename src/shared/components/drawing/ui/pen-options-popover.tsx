@@ -8,7 +8,8 @@ import {
   PAD_COLOR_NAMES,
   PEN_SIZES,
   PEN_SIZE_NAMES,
-} from './solution-drawing-pad';
+  penDotDiameter,
+} from './pen-tokens';
 
 /**
  * 펜을 이미 고른 채 한 번 더 누르면 열리는 색·굵기 창(시안 solve.html .penpop, 716줄).
@@ -76,7 +77,10 @@ export const PenOptionsPopover = ({
       >
         <span
           className="bg-text-main block rounded-full"
-          style={{ width: sz * 2 + 2, height: sz * 2 + 2 }}
+          style={{
+            width: penDotDiameter(sz),
+            height: penDotDiameter(sz),
+          }}
         />
       </Button>
     ))}

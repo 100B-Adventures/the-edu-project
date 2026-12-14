@@ -9,6 +9,12 @@ import { loadPageStrokes, savePageStrokes } from '../model/drawing-storage';
 import { useStrokes } from '../model/use-strokes';
 import type { DrawingTool, Stroke } from '../types';
 import { DrawingCanvas } from './drawing-canvas';
+import {
+  PAD_COLORS,
+  PAD_COLOR_NAMES,
+  PEN_SIZES,
+  PEN_SIZE_NAMES,
+} from './pen-tokens';
 
 /* ─────────────────────────────────────────────────────
  * SolutionDrawingPad — 풀이공유용 손글씨 입력 패드
@@ -18,19 +24,6 @@ import { DrawingCanvas } from './drawing-canvas';
  *  - 태블릿 퍼스트: 큰 캔버스, 펜슬 1순위, 터치 타깃 ≥44px.
  * ────────────────────────────────────────────────────*/
 
-/** 시안 solve.html .penpop: 색 3(검정·회색·주황), 굵기 2(가늘게 2·중간 4). 이 밖의 색·굵기는 시안에 없다. */
-export const PAD_COLORS = ['#1d1f23', '#8a9099', '#e24a1b'] as const;
-export const PAD_COLOR_NAMES: Record<(typeof PAD_COLORS)[number], string> = {
-  '#1d1f23': '검정',
-  '#8a9099': '회색',
-  '#e24a1b': '주황',
-};
-
-export const PEN_SIZES = [2, 4] as const;
-export const PEN_SIZE_NAMES: Record<(typeof PEN_SIZES)[number], string> = {
-  2: '가늘게',
-  4: '중간',
-};
 const DEFAULT_HEIGHT = 440;
 
 /**
