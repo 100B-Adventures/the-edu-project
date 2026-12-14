@@ -129,7 +129,7 @@ const StepList = ({
             </i>
             <span className="flex flex-col gap-1.5">
               <b>
-                {def.title} · {def.exp > 0 ? `+${def.exp} EXP` : '축하'}
+                {def.exp > 0 ? `${def.title} · +${def.exp} EXP` : def.title}
               </b>
               {isCurrent && (
                 <>
@@ -369,7 +369,7 @@ const TutorialGuideInner = () => {
       <p className="font-caption-heading text-odok-acc-deep flex items-center gap-2">
         <span>첫날 할 일</span>
         <span className="text-gray-9 ml-auto">
-          {current.step}/{TUTORIAL_STEPS.length}
+          {fresh ? 0 : current.step}/{TUTORIAL_STEPS.length}
         </span>
         {!fresh && (
           <Button
@@ -384,6 +384,14 @@ const TutorialGuideInner = () => {
           </Button>
         )}
       </p>
+      {fresh && (
+        <p
+          data-testid="tutorial-fresh-note"
+          className="font-caption-normal text-gray-9"
+        >
+          여기서 쓴 노트와 풀이는 내 기록으로 남아요
+        </p>
+      )}
       <StepList
         view={view}
         current={current}

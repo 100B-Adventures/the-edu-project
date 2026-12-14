@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { unitNoteKeys } from '@/entities/unit-note';
 import type { UnitNoteDetail } from '@/entities/unit-note';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
+import { TutorialEditSlot } from '@/features/tutorial/components/tutorial-edit-slot';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { NoteStageFrame } from '@/features/unit-note/components/odokgong/note-stage-frame';
 import {
@@ -370,6 +371,7 @@ export const NoteWritePage = ({
           >
             편집 중 · 자동 저장
           </small>
+          <TutorialEditSlot />
           {lessonRefId !== undefined && (
             <span
               data-testid="note-write-lesson-badge"
