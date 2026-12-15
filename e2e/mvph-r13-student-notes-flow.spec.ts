@@ -314,6 +314,11 @@ test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
           { steps: 2 }
         );
       await page.mouse.up();
+      // 그린 획이 실제로 쓰기 층에 들어갔다(아무것도 안 그려진 채 '저장 전'만 뜨는 것을 막는다).
+      await expect(layer).not.toHaveAttribute('data-strokes', '0');
+      await expect
+        .poll(async () => Number(await layer.getAttribute('data-strokes')))
+        .toBeGreaterThan(0);
       await expect(page.getByTestId('note-meta')).toContainText('저장 전');
       if (process.env.E2E_SKIP_SAVE === '1') {
         console.log(

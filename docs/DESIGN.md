@@ -577,6 +577,15 @@ Wanted Sans Variable을 본문 1순위로 쓰고, 로컬 Pretendard를 대체 �
 | `--shadow-cta`     | `0 4px 0 var(--orange-10)`        | 큰 오렌지 CTA (눌리는 느낌) |
 | `--shadow-popover` | `0 6px 18px rgb(26 26 26 / 0.13)` | 팝오버·드롭다운             |
 
+노트 머리·도구 막대(D-162, 2026-12-15 추가)에는 아래 토큰이 더 있다. 정의 자리는 `src/styles/mvp-h-shell.css` 이고 `globals.css` 에는 두지 않는다. `--shadow-tool-active` 는 장식 그림자가 아니라 켜진 도구 밑줄(안쪽 3px 선)이다.
+
+| 토큰 | 값 | 쓰는 곳 |
+| ---- | -- | ------- |
+| `--text-odok-title` (`text-odok-title`) | `1.375rem` | 노트 쓰기·노트 상세 머리 제목(≥1024) |
+| `--text-odok-meta` (`text-odok-meta`) | `0.84375rem` | 머리 보조 줄 '편집 중 · 자동 저장 · N쪽' |
+| `--tracking-odok-tight` (`tracking-odok-tight`) | `-0.02em` | 위 제목 자간 |
+| `--shadow-tool-active` (`shadow-tool-active`) | `inset 0 -3px 0 var(--orange-9)` | 공용 도구 막대에서 켜진 펜·지우개 밑줄 |
+
 전환은 `.16s ease-out` 으로 **배경·테두리·글자색**을 준다. 움직임(위치·크기)은 아래 5.1 의 목록에 있는 것만 허용한다. `prefers-reduced-motion` 을 존중한다.
 
 ### 5.1 움직임 토큰과 허용 목록 (2026-12-12 추가, 시안 3.1.9 `--ease`·`.rc:hover`·`.node:hover` 반영)

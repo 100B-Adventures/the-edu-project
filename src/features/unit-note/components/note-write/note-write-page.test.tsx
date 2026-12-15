@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   loadDraft: vi.fn().mockResolvedValue(null),
   clearDraft: vi.fn().mockResolvedValue(undefined),
-  rename: vi.fn(),
+  rename: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -81,7 +81,10 @@ vi.mock(
     >()),
     useAppendUnitNotePages: () => ({ mutateAsync: mocks.append }),
     useUnitNoteDetailQuery: () => ({ data: undefined }),
-    useRenameUnitNote: () => ({ mutate: mocks.rename }),
+    useRenameUnitNote: () => ({
+      mutate: mocks.rename,
+      mutateAsync: mocks.rename,
+    }),
   })
 );
 
@@ -542,5 +545,139 @@ describe('기기 초안 (코덱스 리뷰 데이터 손실)', () => {
     expect(
       parseSavedHandwriting(JSON.stringify({ text: 'x', strokes: [] }))?.photo
     ).toBeNull();
+  });
+});
+
+describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)', () => {
+  const setupNew = () => {
+    mocks.upload.mockResolvedValue({ mediaId: 'media-new' });
+    mocks.append.mockClear();
+    mocks.saveVersion.mockClear();
+    mocks.push.mockClear();
+    mocks.append.mockResolvedValue({
+      detail: { pages: [{ pageId: 91 }, { pageId: 128 }] },
+    });
+    mocks.saveVersion.mockResolvedValue({ id: 930100, versionNo: 2 });
+    mocks.versions.mockResolvedValue([
+      { id: 930099, versionNo: 1, handwriting: '{"strokes":[]}' },
+    ]);
+  };
+
+  it('T-SAVE-DIRTY-1 제목만 쓴 상태에서도 탭을 닫으려 하면 확인창을 건다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.type(await screen.findByTestId('note-title-input'), '지수');
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('T-SAVE-DIRTY-2 아무것도 안 바꾼 새 노트는 확인창을 걸지 않는다', async () => {
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await screen.findByRole('button', { name: '시험 획 추가' });
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('T-SAVE-TITLE-1 제목 바꾸기가 실패하면 저장 성공으로 치지 않고, 그대로 다시 저장하면 쪽을 또 만들지 않고 제목만 다시 보낸다', async () => {
+    setupNew();
+    mocks.rename.mockClear();
+    mocks.rename.mockRejectedValueOnce(new Error('제목 실패'));
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.type(await screen.findByTestId('note-title-input'), '지수');
+    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.rename).toHaveBeenCalledTimes(1));
+    expect(mocks.push).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    expect(mocks.rename).toHaveBeenCalledTimes(2);
+    expect(mocks.append).toHaveBeenCalledTimes(1);
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
+  });
+
+  it('T-SAVE-TITLE-2 제목 실패 뒤 필기를 더 쓰고 다시 저장하면 그 필기는 새 판으로 저장된다(조용히 사라지지 않는다)', async () => {
+    setupNew();
+    mocks.rename.mockClear();
+    mocks.rename.mockRejectedValueOnce(new Error('제목 실패'));
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.type(await screen.findByTestId('note-title-input'), '지수');
+    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.rename).toHaveBeenCalledTimes(1));
+    await user.type(screen.getByTestId('note-title-input'), '2');
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    // 쪽은 처음 한 번만 만들고, 그 뒤 고친 내용은 그 쪽의 새 판으로 저장한다.
+    expect(mocks.append).toHaveBeenCalledTimes(1);
+    expect(mocks.saveVersion).toHaveBeenCalledTimes(1);
+    expect(mocks.saveVersion.mock.calls[0]?.[1]).toBe(128);
+  });
+
+  it('T-SAVE-RESTORE-1 이어 쓰기에서 사진을 되살리는 동안 저장은 막히고, 끝나면 사진이 필기 칸에 붙는다', async () => {
+    setupNew();
+    let release: (value: Response) => void = () => undefined;
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        })
+    );
+    mocks.loadDraft.mockResolvedValueOnce(
+      JSON.stringify({
+        text: '',
+        strokes: [{ id: 'draft-stroke', points: [] }],
+        title: '지수',
+        photo: {
+          name: 'a.png',
+          type: 'image/png',
+          dataUrl: 'data:image/png;base64,AA==',
+        },
+      })
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(await screen.findByRole('button', { name: '이어 쓰기' }));
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(screen.queryByTestId('pad-paper-photo')).toBeNull();
+    release(new Response(new Blob(['x'], { type: 'image/png' })));
+    expect(await screen.findByTestId('pad-paper-photo')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('지수')).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '저장' })).toBeEnabled()
+    );
+    fetchSpy.mockRestore();
+  });
+
+  it('T-SAVE-RESTORE-2 사진을 되살리지 못하면 초안 상자를 닫지 않고 그대로 둔다', async () => {
+    setupNew();
+    mocks.clearDraft.mockClear();
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new Error('변환 실패'));
+    mocks.loadDraft.mockResolvedValueOnce(
+      JSON.stringify({
+        text: '',
+        strokes: [],
+        title: '지수',
+        photo: {
+          name: 'a.png',
+          type: 'image/png',
+          dataUrl: 'data:image/png;base64,AA==',
+        },
+      })
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(await screen.findByRole('button', { name: '이어 쓰기' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '이어 쓰기' })).toBeEnabled()
+    );
+    expect(screen.getByTestId('note-draft-resume')).toBeVisible();
+    expect(mocks.clearDraft).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 });

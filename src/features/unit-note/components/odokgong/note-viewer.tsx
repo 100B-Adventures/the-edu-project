@@ -520,6 +520,12 @@ const NoteStage = ({
                 ink={ink}
                 full={full}
                 onPhoto={async (file) => {
+                  // 직접 쓴 쪽: 이 쪽에 붙여 저장하면 새 판에 배경으로 합성된다(새 쪽을 만들지 않는다).
+                  if (ink.canAttachPhoto) {
+                    ink.attachPhoto(file);
+                    return true;
+                  }
+                  // 사진 노트·선생님 쪽은 원본 그림을 덮어쓸 수 없어 단원 끝에 새 쪽으로 붙는다.
                   const ok = await addFiles([file]);
                   if (!ok)
                     showBottomToast(

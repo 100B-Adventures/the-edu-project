@@ -23,8 +23,11 @@ export type UploadHandwritingInput = {
   strokes: Stroke[];
   /** 종이 풀이 사진. 있으면 PNG 에 획 아래 배경으로 깔아 한 장으로 올린다(시안 solve.html:557). */
   paperPhoto?: File | null;
-  /** 이미 저장된 PNG 풀이(획 없는 옛 풀이). 종이 사진이 없을 때 배경으로 깔아 고친 풀이에 원본이 남게 한다. */
-  baseImage?: Blob | null;
+  /**
+   * 이전 판의 종이 배경(축소한 JPEG data URL). 새 종이 사진이 없을 때 이 그림을 배경으로 깔고 획을 다시 얹어,
+   * 획이 있든 없든 원본 배경이 고친 풀이에 남게 한다. 획 객체에도 같이 실어 다음 판이 이어 받는다.
+   */
+  baseBackground?: string | null;
   /**
    * 동의가 없어 획 좌표는 올리지 않는다(PNG 만 저장, FDD §5.1). 획 객체를 만들지도 올리지도 않고
    * strokesDeferred 도 false 다. 나중에 다시 붙일 대상이 아니기 때문이다.
@@ -37,4 +40,6 @@ export type StrokesPayload = {
   layoutWidth: number;
   layoutHeight: number;
   strokes: Stroke[];
+  /** 종이 배경 사진(축소 JPEG data URL). 옛 판에는 없다. */
+  paperPhoto?: string | null;
 };

@@ -22,8 +22,29 @@ export type EditToolControls = {
   undo: () => void;
 };
 
-const toolButton =
+const toolButtonClass =
   'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center disabled:opacity-30 max-shell:size-9.5 max-shell:min-h-0 max-shell:min-w-0';
+
+/** 도구 막대 단추 한 종류. 펜·지우개·되돌리기가 같은 크기·눌림 표시·꺼짐 모양을 이것 하나로 쓴다. */
+const ToolButton = ({
+  active,
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, 'variant'> & {
+  /** 켜진 도구 표시(밑줄). 되돌리기처럼 켜고 끄지 않는 단추는 생략한다. */
+  active?: boolean;
+}) => (
+  <Button
+    variant="unstyled"
+    type="button"
+    className={cn(
+      toolButtonClass,
+      active ? 'text-orange-9 shadow-tool-active' : 'text-gray-10',
+      className
+    )}
+    {...props}
+  />
+);
 
 /**
  * 공용 도구 막대(정본 docs/design/screen-definitions/_parts/edit-toolbar.md). 문제 풀이 · 노트 쓰기 · 노트 상세 · 풀이노트 · 백지가 이것 하나를 쓴다.
@@ -66,9 +87,8 @@ export const EditToolbar = ({
       data-testid="edit-tools"
       className={cn('gap-inline-gap-xs relative flex items-center', className)}
     >
-      <Button
-        variant="unstyled"
-        type="button"
+      <ToolButton
+        active={pen}
         aria-label="펜(한 번 더 누르면 색·굵기)"
         title="펜 · 한 번 더 누르면 색·굵기"
         aria-pressed={pen}
@@ -81,16 +101,11 @@ export const EditToolbar = ({
             setPenOpen(false);
           }
         }}
-        className={cn(
-          toolButton,
-          pen ? 'text-orange-9 shadow-tool-active' : 'text-gray-10'
-        )}
       >
         <Pencil size={20} />
-      </Button>
-      <Button
-        variant="unstyled"
-        type="button"
+      </ToolButton>
+      <ToolButton
+        active={controls.tool === 'eraser'}
         aria-label="지우개"
         aria-pressed={controls.tool === 'eraser'}
         data-testid="edit-tool-eraser"
@@ -98,26 +113,17 @@ export const EditToolbar = ({
           controls.setTool('eraser');
           setPenOpen(false);
         }}
-        className={cn(
-          toolButton,
-          controls.tool === 'eraser'
-            ? 'text-orange-9 shadow-tool-active'
-            : 'text-gray-10'
-        )}
       >
         <Eraser size={20} />
-      </Button>
-      <Button
-        variant="unstyled"
-        type="button"
+      </ToolButton>
+      <ToolButton
         aria-label="되돌리기"
         data-testid="edit-tool-undo"
         disabled={!controls.canUndo}
         onClick={controls.undo}
-        className={cn(toolButton, 'text-gray-10')}
       >
         <Undo2 size={20} />
-      </Button>
+      </ToolButton>
       {penOpen && (
         <PenOptionsPopover
           color={controls.color}

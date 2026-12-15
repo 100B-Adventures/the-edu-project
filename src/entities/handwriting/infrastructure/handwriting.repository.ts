@@ -78,18 +78,62 @@ const putObject = async (item: PresignItem, body: Blob) => {
   }
 };
 
-/** 종이 풀이 사진을 PNG 배경으로 쓰도록 디코딩한다(없으면 undefined). */
-const decodePaperPhoto = async (photo?: Blob | null) =>
-  photo ? await createImageBitmap(photo) : undefined;
+/** 배경 사진을 긴 변 1600px 이하 JPEG data URL 로 줄인다. 환경이 못 하면 null(배경은 PNG 에만 남는다). */
+const BACKGROUND_MAX_EDGE = 1600;
+const photoToDataUrl = async (photo: Blob): Promise<string | null> => {
+  try {
+    const bitmap = await createImageBitmap(photo);
+    const scale = Math.min(
+      1,
+      BACKGROUND_MAX_EDGE / Math.max(bitmap.width, bitmap.height)
+    );
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } catch {
+    return null;
+  }
+};
+
+type ResolvedBackground = {
+  image: ImageBitmap | undefined;
+  /** 획 객체에 실어 다음 판이 이어 받을 배경. */
+  dataUrl: string | null;
+};
+
+/** 새 종이 사진이 있으면 그것, 없으면 이전 판의 배경을 쓴다. */
+const resolveBackground = async (
+  paperPhoto?: File | null,
+  baseBackground?: string | null
+): Promise<ResolvedBackground> => {
+  if (paperPhoto) {
+    return {
+      image: await createImageBitmap(paperPhoto),
+      dataUrl: await photoToDataUrl(paperPhoto),
+    };
+  }
+  if (baseBackground) {
+    const blob = await (await fetch(baseBackground)).blob();
+    return { image: await createImageBitmap(blob), dataUrl: baseBackground };
+  }
+  return { image: undefined, dataUrl: null };
+};
 
 /** 동의 없이 PNG 한 장만 올린다. 획 좌표는 만들지도 올리지도 않는다. */
 const uploadPngOnly = async (
   strokes: Stroke[],
   paperPhoto?: File | null,
-  baseImage?: Blob | null
+  baseBackground?: string | null
 ): Promise<HandwritingRef> => {
+  const background = await resolveBackground(paperPhoto, baseBackground);
   const png = await exportStrokesToBlob(strokes, {
-    backgroundImage: await decodePaperPhoto(paperPhoto ?? baseImage),
+    backgroundImage: background.image,
   });
   const pngSha256 = await sha256Hex(png);
   const presign = await api.private.post<PresignResponse>(
@@ -130,13 +174,17 @@ const uploadHandwritingInner = async ({
   strokes,
   pngOnly = false,
   paperPhoto = null,
-  baseImage = null,
+  baseBackground = null,
 }: UploadHandwritingInput): Promise<HandwritingRef> => {
-  if (pngOnly) return uploadPngOnly(strokes, paperPhoto, baseImage);
+  if (pngOnly) return uploadPngOnly(strokes, paperPhoto, baseBackground);
+  const background = await resolveBackground(paperPhoto, baseBackground);
   const png = await exportStrokesToBlob(strokes, {
-    backgroundImage: await decodePaperPhoto(paperPhoto ?? baseImage),
+    backgroundImage: background.image,
   });
-  const payload = buildStrokesPayload(strokes);
+  const payload: StrokesPayload = {
+    ...buildStrokesPayload(strokes),
+    ...(background.dataUrl ? { paperPhoto: background.dataUrl } : {}),
+  };
   const strokesBlob = await gzipText(JSON.stringify(payload));
   const [pngSha256, strokesSha256] = await Promise.all([
     sha256Hex(png),
@@ -239,7 +287,9 @@ const attachStrokes = async (assetId: number, attached: AttachedStrokes) => {
 };
 
 /** 받아 온 획 객체(gz)를 풀어 Stroke[] 로. 판 이어 쓰기에 쓴다. */
-const fetchStrokes = async (strokesUrl: string): Promise<Stroke[]> => {
+const fetchStrokesPayload = async (
+  strokesUrl: string
+): Promise<{ strokes: Stroke[]; paperPhoto: string | null }> => {
   const response = await fetch(strokesUrl);
   if (!response.ok || !response.body) {
     throw new Error('예전 획을 불러오지 못했어요.');
@@ -248,11 +298,18 @@ const fetchStrokes = async (strokesUrl: string): Promise<Stroke[]> => {
     response.body.pipeThrough(new DecompressionStream('gzip'))
   ).text();
   const parsed = JSON.parse(text) as Partial<StrokesPayload>;
-  return normalizeStrokes(parsed.strokes, {
-    layoutWidth: parsed.layoutWidth,
-    layoutHeight: parsed.layoutHeight,
-  });
+  return {
+    strokes: normalizeStrokes(parsed.strokes, {
+      layoutWidth: parsed.layoutWidth,
+      layoutHeight: parsed.layoutHeight,
+    }),
+    paperPhoto:
+      typeof parsed.paperPhoto === 'string' ? parsed.paperPhoto : null,
+  };
 };
+
+const fetchStrokes = async (strokesUrl: string): Promise<Stroke[]> =>
+  (await fetchStrokesPayload(strokesUrl)).strokes;
 
 /** 문제 가져오기(사진) 업로드. targetType=WRONG_ANSWER_IMPORT (§0.4 새 targetType). */
 const uploadImportPhoto = async (
@@ -321,5 +378,7 @@ export const handwritingRepository = {
   uploadStrokesObject,
   attachStrokes,
   fetchStrokes,
+  fetchStrokesPayload,
+  photoToDataUrl,
   uploadImportPhoto,
 };

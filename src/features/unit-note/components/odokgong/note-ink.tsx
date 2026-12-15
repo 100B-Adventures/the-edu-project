@@ -6,6 +6,10 @@ import { toast } from 'react-toastify';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { parseSavedHandwriting } from '@/features/unit-note/components/note-write/note-write-page';
 import {
+  draftPhotoToFile,
+  fileToDraftPhoto,
+} from '@/features/unit-note/lib/draft-photo';
+import {
   clearNoteDraft,
   loadNoteDraft,
   saveNoteDraft,
@@ -45,6 +49,11 @@ export type NoteInk = {
   erase: (ids: string[]) => void;
   undo: () => void;
   save: () => void;
+  /** 이 쪽에 붙인 종이 사진(저장 전). 새 쪽을 만들지 않고 이 쪽의 새 판에 배경으로 합성된다. */
+  paperPhoto: File | null;
+  /** 종이 사진을 이 쪽에 붙일 수 있는가(직접 쓴 쪽만. 사진 노트·선생님 쪽은 원본을 덮어쓰지 않는다). */
+  canAttachPhoto: boolean;
+  attachPhoto: (file: File) => void;
 };
 
 /**
@@ -58,11 +67,18 @@ export const saveInkVersion = async (args: {
   source: string;
   text: string;
   strokes: Stroke[];
-  uploadDrawing: (strokes: Stroke[]) => Promise<{ mediaId: string }>;
+  /** 이 쪽에 붙인 종이 사진. 있으면 획 아래 배경으로 합성해 새 그림으로 올린다. */
+  paperPhoto?: File | null;
+  uploadDrawing: (
+    input: Stroke[] | { strokes: Stroke[]; paperPhoto: File }
+  ) => Promise<{ mediaId: string }>;
 }) => {
-  const { nodeId, pageId, source, text, strokes, uploadDrawing } = args;
-  const redraw = source === 'PEN' && strokes.length > 0;
-  const uploaded = redraw ? await uploadDrawing(strokes) : null;
+  const { nodeId, pageId, source, text, strokes, uploadDrawing, paperPhoto } =
+    args;
+  const redraw = source === 'PEN' && (strokes.length > 0 || !!paperPhoto);
+  const uploaded = redraw
+    ? await uploadDrawing(paperPhoto ? { strokes, paperPhoto } : strokes)
+    : null;
   return collaborationApi.saveVersion(
     nodeId,
     pageId,
@@ -91,6 +107,8 @@ export const useNoteInk = (
   const [dirty, setDirty] = useState(false);
   const [hideImage, setHideImage] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
+  const [restoring, setRestoring] = useState(false);
   const draftKey = `view:${nodeId}:${pageId}`;
   const textRef = useRef('');
   const loadedFor = useRef<number | null>(null);
@@ -106,6 +124,7 @@ export const useNoteInk = (
     setStrokes([]);
     setDirty(false);
     setHideImage(false);
+    setPaperPhoto(null);
     setTool('pen');
   }, [pageId, setStrokes]);
 
@@ -121,11 +140,25 @@ export const useNoteInk = (
     void loadNoteDraft(draftKey).then((raw) => {
       if (!raw || loadedFor.current !== pageId) return;
       try {
-        const draft = JSON.parse(raw) as { strokes?: Stroke[] };
+        const draft = JSON.parse(raw) as {
+          strokes?: Stroke[];
+          photo?: { name: string; type: string; dataUrl: string } | null;
+        };
         if (Array.isArray(draft.strokes)) {
-          setStrokes(draft.strokes);
-          setRevision((n) => n + 1);
-          setDirty(true);
+          // 사진 초안은 변환이 끝난 뒤에 한꺼번에 되살리고, 그동안 저장을 막는다.
+          setRestoring(true);
+          void (
+            draft.photo ? draftPhotoToFile(draft.photo) : Promise.resolve(null)
+          )
+            .then((file) => {
+              if (loadedFor.current !== pageId) return;
+              setStrokes(draft.strokes as Stroke[]);
+              setPaperPhoto(file);
+              setRevision((n) => n + 1);
+              setDirty(true);
+            })
+            .catch(() => toast.error('사진 초안을 되살리지 못했어요.'))
+            .finally(() => setRestoring(false));
         }
       } catch {
         /* 깨진 초안은 무시한다 */
@@ -137,13 +170,17 @@ export const useNoteInk = (
   useEffect(() => {
     if (!dirty) return;
     const timer = window.setTimeout(() => {
-      void saveNoteDraft(
-        draftKey,
-        JSON.stringify({ strokes: store.strokes })
-      ).catch(() => undefined);
+      void (paperPhoto ? fileToDraftPhoto(paperPhoto) : Promise.resolve(null))
+        .then((photo) =>
+          saveNoteDraft(
+            draftKey,
+            JSON.stringify({ strokes: store.strokes, photo })
+          )
+        )
+        .catch(() => undefined);
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [dirty, store.strokes, draftKey]);
+  }, [dirty, store.strokes, draftKey, paperPhoto]);
 
   const save = useMutation({
     mutationFn: () => {
@@ -154,6 +191,7 @@ export const useNoteInk = (
         source,
         text: textRef.current,
         strokes: store.strokes,
+        paperPhoto,
         uploadDrawing: drawingUpload.uploadDrawingAsync,
       }).then((result) => {
         perfMark('note-save', 'version-done');
@@ -180,7 +218,7 @@ export const useNoteInk = (
     setSize,
     strokes: store.strokes,
     dirty,
-    saving: save.isPending,
+    saving: save.isPending || restoring,
     canUndo: store.canUndo,
     revision,
     hideImage,
@@ -197,7 +235,32 @@ export const useNoteInk = (
       setDirty(true);
     },
     save: () => save.mutate(),
+    paperPhoto,
+    canAttachPhoto: source === 'PEN',
+    attachPhoto: (file) => {
+      setPaperPhoto(file);
+      setDirty(true);
+    },
   };
+};
+
+/** 이 쪽에 붙인 종이 사진: 쪽 위, 획 아래에 깔린다(저장하면 같은 모양으로 합성된다). */
+const PaperPhoto = ({ file }: { file: File }) => {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    const next = URL.createObjectURL(file);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [file]);
+  return url ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url}
+      alt=""
+      data-testid="note-paper-photo"
+      className="pointer-events-none absolute inset-0 size-full bg-white object-cover"
+    />
+  ) : null;
 };
 
 /** 쪽 그림 위에 겹치는 필기 층. 보기 상태에서는 눌림을 아래(크게 보기)로 흘려보낸다. */
@@ -230,6 +293,7 @@ export const NoteInkLayer = ({
       data-strokes={ink.strokes.length}
       className={cn('absolute inset-0', !writing && 'pointer-events-none')}
     >
+      {ink.paperPhoto && <PaperPhoto file={ink.paperPhoto} />}
       {size.width > 0 && size.height > 0 && (
         <DrawingCanvas
           key={`${ink.revision}-${size.width}x${size.height}`}

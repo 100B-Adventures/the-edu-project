@@ -22,7 +22,7 @@ const stroke = (id: string): Stroke => ({
   tool: 'pen',
 });
 
-const run = (source: string, strokes: Stroke[]) => {
+const run = (source: string, strokes: Stroke[], paperPhoto?: File) => {
   const uploadDrawing = vi.fn().mockResolvedValue({ mediaId: 'media-ink' });
   return {
     uploadDrawing,
@@ -32,6 +32,7 @@ const run = (source: string, strokes: Stroke[]) => {
       source,
       text: '',
       strokes,
+      paperPhoto,
       uploadDrawing,
     }),
   };
@@ -96,5 +97,28 @@ describe('노트 상세 펜 저장(note-ink)', () => {
     await done;
     expect(uploadDrawing).not.toHaveBeenCalled();
     expect(mocks.saveVersion.mock.calls[0]?.[3]).toBeUndefined();
+  });
+
+  it('T-INK-PHOTO-1 직접 쓴 쪽에 붙인 사진은 획이 없어도 이 쪽의 새 판에 배경으로 합성해 올린다(새 쪽을 만들지 않는다)', async () => {
+    const photo = new File(['x'], 'paper.png', { type: 'image/png' });
+    const { uploadDrawing, done } = run('PEN', [], photo);
+    await done;
+    expect(uploadDrawing).toHaveBeenCalledWith({
+      strokes: [],
+      paperPhoto: photo,
+    });
+    expect(mocks.saveVersion).toHaveBeenCalledWith(
+      12,
+      91,
+      expect.any(String),
+      'media-ink'
+    );
+  });
+
+  it('T-INK-PHOTO-2 사진 노트에는 사진을 붙여도 원본을 덮어쓰지 않아 그림을 올리지 않는다', async () => {
+    const photo = new File(['x'], 'paper.png', { type: 'image/png' });
+    const { uploadDrawing, done } = run('UPLOAD', [], photo);
+    await done;
+    expect(uploadDrawing).not.toHaveBeenCalled();
   });
 });

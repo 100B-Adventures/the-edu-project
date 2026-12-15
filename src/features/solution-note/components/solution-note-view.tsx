@@ -34,7 +34,7 @@ import {
   type Stroke,
   usePadControls,
 } from '@/shared/components/drawing';
-import { savePageStrokes } from '@/shared/components/drawing/model/drawing-storage';
+import { loadPageStrokes } from '@/shared/components/drawing/model/drawing-storage';
 import { Skeleton } from '@/shared/components/loading';
 import { ScreenState } from '@/shared/components/screen-state';
 import {
@@ -193,9 +193,23 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const [padKey, setPadKey] = useState<string | undefined>(undefined);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const baseStrokesRef = useRef<Stroke[]>([]);
-  // 기존 획을 다 불러온 뒤(패드가 열린 뒤)에 무언가 바뀌었을 때만 저장할 수 있다: 빈 획이 흰 PNG 수정판으로 저장되는 것을 막는다.
+  // 저장 가능 = 이전 판의 획을 패드가 다 되살린 뒤(synced) 내용이 바뀐 경우. 획 id 로 비교하므로
+  // 기존 한 획을 지우고 새 한 획을 그려도 바뀐 것으로 본다(개수만 보지 않는다).
+  const strokeSig = (list: Stroke[]) => list.map((item) => item.id).join('|');
+  const baseSigRef = useRef('');
+  // 패드가 처음 알려 줄 것으로 기대하는 획: 이 기기에 남은 미저장 초안이 있으면 그것, 없으면 이전 판 획.
+  const expectedSigRef = useRef('');
+  const [synced, setSynced] = useState(false);
+  const handleStrokes = (next: Stroke[]) => {
+    setStrokes(next);
+    if (!synced && strokeSig(next) === expectedSigRef.current) setSynced(true);
+  };
   const hasChange =
-    paperPhoto !== null || strokes.length !== baseStrokesRef.current.length;
+    synced &&
+    (paperPhoto !== null || strokeSig(strokes) !== baseSigRef.current);
+  // 이전 판의 종이 배경(획이 있든 없든 따로 보존): 획 객체에 실려 온 사진, 없으면 획 없는 옛 풀이의 PNG.
+  const [baseBackground, setBaseBackground] = useState<string | null>(null);
+  const [baseStrokes, setBaseStrokes] = useState<Stroke[]>([]);
   const [localReasons, setLocalReasons] = useState<string[] | null>(null);
   const [conflictRefreshFailed, setConflictRefreshFailed] = useState(false);
   const startedAtRef = useRef<number>(Date.now());
@@ -207,6 +221,11 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     if (!detail) return;
     const key = `mvph-fix:${solutionNoteId}:${detail.currentVersionNo}`;
     baseStrokesRef.current = [];
+    baseSigRef.current = '';
+    expectedSigRef.current = '';
+    setSynced(false);
+    setBaseBackground(null);
+    setBaseStrokes([]);
     const summary = detail.versions.find(
       (item) => item.versionNo === detail.currentVersionNo
     );
@@ -222,14 +241,24 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         version &&
         hasStoredStrokes(summary?.strokeCount, version.strokesUrl)
       ) {
-        const previous = await handwritingRepository.fetchStrokes(
+        const previous = await handwritingRepository.fetchStrokesPayload(
           version.strokesUrl as string
         );
-        baseStrokesRef.current = previous;
-        await savePageStrokes(key, 0, previous);
+        baseStrokesRef.current = previous.strokes;
+        baseSigRef.current = strokeSig(previous.strokes);
+        setBaseBackground(previous.paperPhoto);
+        setBaseStrokes(previous.strokes);
+        expectedSigRef.current = baseSigRef.current;
       }
     } catch {
       // 획을 못 받아도 빈 패드에서 고칠 수 있다. PNG 는 위에 그대로 보인다.
+    }
+    // 이 기기에 남은 미저장 초안이 있으면 그 위에 이어 쓴다(이전 판 획으로 덮어쓰지 않는다). 패드가 그 초안을 되살린다.
+    try {
+      const draft = await loadPageStrokes(key, 0);
+      if (draft.length > 0) expectedSigRef.current = strokeSig(draft);
+    } catch {
+      // 초안을 못 읽으면 이전 판에서 시작한다.
     }
     startedAtRef.current = Date.now();
     setPadKey(key);
@@ -254,7 +283,9 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     return !failed;
   };
 
-  const loadBasePng = async (): Promise<Blob | null> => {
+  // 저장 직전에 쓸 이전 판 배경. 획 객체에 실려 온 배경이 있으면 그것, 획 없는 옛 풀이면 그 PNG 를 줄여 쓴다.
+  const loadBaseBackground = async (): Promise<string | null> => {
+    if (baseBackground) return baseBackground;
     const url = detail?.versions.find(
       (item) => item.versionNo === detail.currentVersionNo
     )?.pngUrl;
@@ -262,7 +293,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       return null;
     const response = await fetch(url);
     if (!response.ok) throw new Error('기존 풀이 그림을 불러오지 못했어요.');
-    return response.blob();
+    return handwritingRepository.photoToDataUrl(await response.blob());
   };
 
   const handleSaveFix = async () => {
@@ -282,12 +313,12 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       // 동의 확인이 업로드보다 먼저다(D-128). 동의하지 않으면 획 좌표만 빼고 PNG 한 장으로 저장한다(FDD §5.1).
       let strokesSaved = await ensureConsent();
       // 획 없이 PNG 로만 남은 옛 풀이는 그 PNG 를 배경으로 깔아 고친 풀이에 원본이 남게 한다.
-      const baseImage = await loadBasePng();
+      const baseBackgroundUrl = await loadBaseBackground();
       let handwriting = await handwritingRepository.uploadHandwriting({
         strokes,
         pngOnly: !strokesSaved,
         ...(paperPhoto ? { paperPhoto } : {}),
-        ...(baseImage ? { baseImage } : {}),
+        ...(baseBackgroundUrl ? { baseBackground: baseBackgroundUrl } : {}),
       });
       const revisePayload = {
         handwriting,
@@ -308,7 +339,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             strokes,
             pngOnly: !strokesSaved,
             ...(paperPhoto ? { paperPhoto } : {}),
-            ...(baseImage ? { baseImage } : {}),
+            ...(baseBackgroundUrl ? { baseBackground: baseBackgroundUrl } : {}),
           });
           revisePayload.handwriting = handwriting;
         }
@@ -608,14 +639,16 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                         <SolutionDrawingPad
                           controls={controls}
                           persistKey={padKey}
-                          onStrokesChange={setStrokes}
+                          initialStrokes={baseStrokes}
+                          onStrokesChange={handleStrokes}
                           height={height}
                           backgroundImageUrl={
-                            baseStrokesRef.current.length === 0 &&
+                            baseBackground ??
+                            (baseStrokesRef.current.length === 0 &&
                             latest?.pngUrl &&
                             isDrawableSrc(latest.pngUrl)
                               ? latest.pngUrl
-                              : null
+                              : null)
                           }
                         />
                       ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (

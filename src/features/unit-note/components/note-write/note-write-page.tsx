@@ -37,34 +37,19 @@ import { PRIVATE } from '@/shared/constants';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import {
+  type DraftPhoto,
+  draftPhotoToFile,
+  fileToDraftPhoto,
+} from '../../lib/draft-photo';
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
 
-/** 기기 초안의 종이 사진. IndexedDB 에 글자로 넣으므로 data URL 로 담는다. */
-type DraftPhoto = { name: string; type: string; dataUrl: string };
 type SavedHandwriting = {
   text: string;
   strokes: Stroke[];
   /** 기기 초안에만 담는다(서버 판에는 제목·사진이 없다). */
   title?: string;
   photo?: DraftPhoto | null;
-};
-
-const fileToDraftPhoto = (file: File): Promise<DraftPhoto> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () =>
-      resolve({
-        name: file.name,
-        type: file.type,
-        dataUrl: String(reader.result),
-      });
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-
-const draftPhotoToFile = async (photo: DraftPhoto): Promise<File> => {
-  const blob = await (await fetch(photo.dataUrl)).blob();
-  return new File([blob], photo.name, { type: photo.type });
 };
 
 /** 서버에 저장된 판 JSON 을 읽는다. 형식이 다르면 빈 판으로 본다. */
@@ -143,11 +128,12 @@ export const NoteWritePage = ({
   // 새 노트 저장에서 쪽은 만들어졌는데 뒤 확인이 실패하면 그 쪽 번호를 기억해, 다시 저장할 때 같은 노트가 또 생기지 않게 한다.
   const createdPageRef = useRef<number | null>(null);
   // 쪽(판)은 저장됐지만 제목 바꾸기가 실패한 경우: 다시 저장해도 쪽을 또 만들지 않고 제목만 다시 보낸다.
+  // 결과는 그때의 편집 번호(revision)와 함께 쥔다. 번호가 같을 때만 제목만 다시 보내고, 그 뒤 고친 것이 있으면 새 판으로 저장한다.
   const savedResultRef = useRef<{
-    id: number;
-    versionNo: number;
-    pageId: number;
+    result: { id: number; versionNo: number; pageId: number };
+    revision: number;
   } | null>(null);
+  const [titlePending, setTitlePending] = useState(false);
   const appendMutation = useAppendUnitNotePages(nodeId);
   const rename = useRenameUnitNote(nodeId);
   const router = useRouter();
@@ -181,6 +167,31 @@ export const NoteWritePage = ({
   }, []);
   const padHeight = Math.min(900, Math.max(420, viewportHeight - 260));
   const [strokes, setStrokes] = useState<Stroke[]>([]);
+  // 편집 번호: 글·제목·사진·필기를 사용자가 바꿀 때마다 올라간다. 배열 길이가 아니라 '바뀌었는가'로 dirty·저장을 판단한다.
+  const [revision, setRevision] = useState(0);
+  const revisionRef = useRef(0);
+  const [savedRevision, setSavedRevisionState] = useState(0);
+  const savedRevisionRef = useRef(0);
+  const setSavedRevision = (value: number) => {
+    savedRevisionRef.current = value;
+    setSavedRevisionState(value);
+  };
+  const touch = () => {
+    revisionRef.current += 1;
+    setRevision(revisionRef.current);
+  };
+  // 불러온 필기의 표식. 불러온 것을 패드가 그대로 알려 줄 때는 편집으로 치지 않는다(아래 latestSaved 이후 채움).
+  const strokeSigRef = useRef<string | null>(isNew ? '' : null);
+  const strokeSig = (list: Stroke[]) => list.map((item) => item.id).join('|');
+  const handleStrokes = (next: Stroke[]) => {
+    setStrokes(next);
+    const sig = strokeSig(next);
+    if (sig !== (strokeSigRef.current ?? '')) {
+      strokeSigRef.current = sig;
+      touch();
+    }
+  };
+  const [restoring, setRestoring] = useState(false);
   const startedAt = useRef(new Date().toISOString());
   const [saved, setSaved] = useState(false);
   // 저장이 끝나면 올려서 필기 칸과 그 칸의 기기 초안을 함께 비운다(결함 N1: 다음 새 노트에 앞 필기가 남지 않게).
@@ -225,14 +236,15 @@ export const NoteWritePage = ({
   const padReady = isNew || versionsQuery.isFetchedAfterMount;
   const latest = versionsQuery.data?.at(-1);
   const latestSaved = parseSavedHandwriting(latest?.handwriting);
+  if (!isNew && padReady && strokeSigRef.current === null)
+    strokeSigRef.current = strokeSig(latestSaved?.strokes ?? []);
   const hydratedRef = useRef(false);
   useEffect(() => {
     if (hydratedRef.current || !versionsQuery.isFetchedAfterMount) return;
     hydratedRef.current = true;
     if (latestSaved?.text) setText((current) => current || latestSaved.text);
   }, [versionsQuery.isFetchedAfterMount, latestSaved?.text]);
-  const dirty =
-    (text.trim() !== '' || strokes.length > 0 || paperPhoto !== null) && !saved;
+  const dirty = revision > savedRevision && !saved;
   // 저장하지 않은 변경이 있는 채 탭을 닫거나 뒤로 가면 브라우저 확인창을 띄운다.
   useEffect(() => {
     if (!dirty) return;
@@ -263,26 +275,39 @@ export const NoteWritePage = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, draftKey, text, strokes, noteTitle, paperPhoto]);
   // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
-  const canSave = isNew
-    ? strokes.length > 0 || paperPhoto !== null
-    : text.trim() !== '' || strokes.length > 0 || paperPhoto !== null;
+  const canSave =
+    !restoring &&
+    (titlePending ||
+      (isNew
+        ? strokes.length > 0 || paperPhoto !== null
+        : text.trim() !== '' || strokes.length > 0 || paperPhoto !== null));
   const save = useMutation({
     mutationFn: async () => {
       perfMark('note-save', 'start');
       const title = noteTitle.trim();
+      const startRevision = revisionRef.current;
       const finish = async (result: {
         id: number;
         versionNo: number;
         pageId: number;
       }) => {
-        savedResultRef.current = result;
-        // 제목 바꾸기가 성공한 뒤에만 저장 성공으로 친다.
+        savedResultRef.current = { result, revision: startRevision };
+        setTitlePending(true);
+        // 제목 바꾸기가 성공한 뒤에만 저장 성공으로 친다. 실패하면 쪽 번호를 쥔 채 던진다(다시 저장하면 새 쪽을 만들지 않는다).
+        if (pageId === undefined) createdPageRef.current = result.pageId;
         if (title) await rename.mutateAsync(title);
         savedResultRef.current = null;
+        setTitlePending(false);
         createdPageRef.current = null;
+        setSavedRevision(startRevision);
         return result;
       };
-      if (savedResultRef.current) return finish(savedResultRef.current);
+      // 본문이 이미 저장됐고 그 뒤 고친 것이 없을 때만 제목만 다시 보낸다.
+      if (
+        savedResultRef.current &&
+        savedResultRef.current.revision === startRevision
+      )
+        return finish(savedResultRef.current.result);
       const handwriting = JSON.stringify({
         text,
         strokes,
@@ -347,7 +372,8 @@ export const NoteWritePage = ({
       attachLessonRef(savedPageId);
       // FDD NW4(PRD v3.0.5: 받는 것은 EXP 하나, D-158): 저장이 성공했을 때만 보상 연출. 3.1.9 solve.html:749 의 '포인트'는 시안 정정 대상.
       showBottomToast(NOTE_SAVE_REWARD_TEXT);
-      void clearNoteDraft(draftKey);
+      if (revisionRef.current === savedRevisionRef.current)
+        void clearNoteDraft(draftKey);
       markAiWait(`page:${savedPageId}`);
       // AC-85g(D-159): 저장하면 내 노트 목록으로 돌아가고 새 노트가 맨 앞에 보인다. 목록은 방금 쓴 것을 새로 읽는다.
       void queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
@@ -384,8 +410,27 @@ export const NoteWritePage = ({
   // 공용 도구 막대에 얹는 저장(노트 상세와 같은 막대: 펜·지우개·되돌리기·사진 + 전체 화면·저장).
   const actions = {
     ...padControls,
-    saving: save.isPending || !canSave,
+    saving: save.isPending || !canSave || restoring,
     save: () => save.mutate(),
+  };
+  // 이어 쓰기: 사진 변환이 끝난 뒤에 모든 칸을 한꺼번에 적용하고, 그동안 저장을 막는다. 변환이 실패하면 초안을 그대로 둔다.
+  const resumeDraft = async (draft: SavedHandwriting) => {
+    setRestoring(true);
+    try {
+      const photo = draft.photo ? await draftPhotoToFile(draft.photo) : null;
+      setText(draft.text);
+      setStrokes(draft.strokes);
+      strokeSigRef.current = strokeSig(draft.strokes);
+      setResumedStrokes(draft.strokes);
+      setNoteTitle(draft.title ?? '');
+      setPaperPhoto(photo);
+      touch();
+      setPendingDraft(null);
+    } catch {
+      showBottomToast('사진을 되살리지 못했어요. 초안은 그대로 남겨 뒀어요.');
+    } finally {
+      setRestoring(false);
+    }
   };
   const lessonDate = lessonLayer?.taughtAt
     ? `${Number(lessonLayer.taughtAt.slice(5, 7))}/${Number(lessonLayer.taughtAt.slice(8, 10))} `
@@ -404,7 +449,10 @@ export const NoteWritePage = ({
               placeholder="제목"
               value={noteTitle}
               maxLength={80}
-              onChange={(event) => setNoteTitle(event.target.value)}
+              onChange={(event) => {
+                setNoteTitle(event.target.value);
+                touch();
+              }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') event.currentTarget.blur();
               }}
@@ -445,6 +493,7 @@ export const NoteWritePage = ({
               <div className="gap-inline-gap flex">
                 <Button
                   variant="outlined"
+                  disabled={restoring}
                   onClick={() => {
                     void clearNoteDraft(draftKey);
                     setPendingDraft(null);
@@ -453,17 +502,9 @@ export const NoteWritePage = ({
                   지우기
                 </Button>
                 <Button
-                  onClick={() => {
-                    setText(pendingDraft.text);
-                    setStrokes(pendingDraft.strokes);
-                    setResumedStrokes(pendingDraft.strokes);
-                    setNoteTitle(pendingDraft.title ?? '');
-                    if (pendingDraft.photo)
-                      void draftPhotoToFile(pendingDraft.photo).then(
-                        setPaperPhoto
-                      );
-                    setPendingDraft(null);
-                  }}
+                  disabled={restoring}
+                  isLoading={restoring}
+                  onClick={() => void resumeDraft(pendingDraft)}
                 >
                   이어 쓰기
                 </Button>
@@ -503,7 +544,7 @@ export const NoteWritePage = ({
                   }
                   resetVersion={padReset}
                   initialStrokes={resumedStrokes ?? latestSaved?.strokes}
-                  onStrokesChange={setStrokes}
+                  onStrokesChange={handleStrokes}
                   backgroundImageUrl={paperPhotoUrl}
                   paper="ruled"
                   emptyHint="펜슬로 개념노트를 써 보세요"
@@ -538,7 +579,10 @@ export const NoteWritePage = ({
               id="note-handwriting"
               aria-label="필기에 덧붙일 설명"
               value={text}
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => {
+                setText(event.target.value);
+                touch();
+              }}
               className="border-line-line2 rounded-input font-body1-normal p-card-pad min-h-24 w-full resize-none border bg-white"
               placeholder="필기에 덧붙일 설명이 있으면 적어보세요"
             />
@@ -566,7 +610,10 @@ export const NoteWritePage = ({
           <NoteActionBar
             ink={actions}
             full={false}
-            onPhoto={setPaperPhoto}
+            onPhoto={(file) => {
+              setPaperPhoto(file);
+              touch();
+            }}
             hidden={windowOpen}
           />
         </>

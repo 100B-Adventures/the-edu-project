@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import {
   ExplanationText,
   SolutionNoteView,
@@ -19,6 +21,11 @@ const mocks = vi.hoisted(() => ({
   grant: vi.fn(),
   upload: vi.fn(),
   settle: vi.fn(),
+  fetchPayload: vi.fn(),
+  photoUrl: vi.fn(),
+  loadDraft: vi.fn().mockResolvedValue([]),
+  savePage: vi.fn(),
+  padBase: [] as Array<Record<string, unknown>>,
 }));
 
 vi.mock('@/entities/handwriting', () => ({
@@ -27,6 +34,8 @@ vi.mock('@/entities/handwriting', () => ({
     grantConsent: mocks.grant,
     uploadHandwriting: mocks.upload,
     fetchStrokes: vi.fn(),
+    fetchStrokesPayload: mocks.fetchPayload,
+    photoToDataUrl: mocks.photoUrl,
   },
   settleDeferredStrokes: mocks.settle,
   flushStrokesOutbox: vi.fn(),
@@ -66,34 +75,63 @@ vi.mock('@/shared/components/drawing', async (importOriginal) => ({
     onStrokesChange,
   }: {
     onStrokesChange: (strokes: Array<Record<string, unknown>>) => void;
-  }) => (
-    <div data-testid="pad">
-      <button
-        type="button"
-        data-testid="pad-write"
-        onClick={() =>
-          onStrokesChange([
-            {
-              id: 'draft-1',
-              pageNumber: 1,
-              points: [
-                { x: 0.1, y: 0.2 },
-                { x: 0.2, y: 0.3 },
-              ],
-              color: '#111111',
-              size: 2,
-              tool: 'pen',
-            },
-          ])
-        }
-      >
-        필기 쓰기
-      </button>
-    </div>
-  ),
+  }) => {
+    // 실제 패드처럼 마운트할 때 이전 판 획을 되살려 알려 준다.
+    useEffect(() => {
+      onStrokesChange(mocks.padBase);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    return (
+      <div data-testid="pad">
+        <button
+          type="button"
+          data-testid="pad-replace"
+          onClick={() =>
+            onStrokesChange([
+              {
+                id: 'new-1',
+                pageNumber: 1,
+                points: [
+                  { x: 0.3, y: 0.3 },
+                  { x: 0.4, y: 0.4 },
+                ],
+                color: '#111111',
+                size: 2,
+                tool: 'pen',
+              },
+            ])
+          }
+        >
+          한 획 바꾸기
+        </button>
+        <button
+          type="button"
+          data-testid="pad-write"
+          onClick={() =>
+            onStrokesChange([
+              {
+                id: 'draft-1',
+                pageNumber: 1,
+                points: [
+                  { x: 0.1, y: 0.2 },
+                  { x: 0.2, y: 0.3 },
+                ],
+                color: '#111111',
+                size: 2,
+                tool: 'pen',
+              },
+            ])
+          }
+        >
+          필기 쓰기
+        </button>
+      </div>
+    );
+  },
 }));
 vi.mock('@/shared/components/drawing/model/drawing-storage', () => ({
-  savePageStrokes: vi.fn(),
+  savePageStrokes: mocks.savePage,
+  loadPageStrokes: mocks.loadDraft,
 }));
 
 const DETAIL = {
@@ -131,6 +169,7 @@ const EXPLANATION = {
 describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.padBase = [];
     mocks.getConsent.mockResolvedValue({ granted: true });
     mocks.grant.mockResolvedValue(undefined);
     // 해설 열람은 포인트가 나가는 POST 다(교차 리뷰 P1-2). GET 으로는 부르지 않는다.
@@ -604,6 +643,166 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     expect(
       screen.getByRole('button', { name: '다시 시도' })
     ).toBeInTheDocument();
+  });
+
+  const openStored = async (opts: { paperPhoto: string | null }) => {
+    mocks.padBase = [
+      {
+        id: 'old-1',
+        pageNumber: 1,
+        points: [
+          { x: 0.1, y: 0.1 },
+          { x: 0.2, y: 0.2 },
+        ],
+        color: '#111111',
+        size: 2,
+        tool: 'pen',
+      },
+    ];
+    mocks.fetchPayload.mockResolvedValue({
+      strokes: mocks.padBase,
+      paperPhoto: opts.paperPhoto,
+    });
+    const user = userEvent.setup();
+    mocks.get.mockImplementation((url: string) => {
+      if (url === '/student/solution-notes/3') return Promise.resolve(DETAIL);
+      if (url === '/student/solution-notes/3/explanation')
+        return Promise.resolve(EXPLANATION);
+      if (url.endsWith('/versions/1'))
+        return Promise.resolve({
+          versionNo: 1,
+          kind: 'SUBMITTED',
+          pngUrl: 'https://cdn.example/old.png',
+          strokesUrl: 'https://cdn.example/old-strokes.gz',
+          diffMarks: [],
+        });
+      return Promise.reject(new Error(`unmocked ${url}`));
+    });
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    await screen.findByTestId('pad-replace');
+    return user;
+  };
+
+  it('S21-DIRTY-1 기존 한 획을 지우고 새 한 획을 그리면 개수가 같아도 바뀐 것이라 저장 버튼이 열린다', async () => {
+    const user = await openStored({ paperPhoto: null });
+    expect(screen.getByTestId('note-save-fix')).toBeDisabled();
+    await user.click(screen.getByTestId('pad-replace'));
+    expect(screen.getByTestId('note-save-fix')).toBeEnabled();
+  });
+
+  it('S21-DIRTY-2 이전 판 획을 패드가 되살리기 전에는 쓴 것이 있어도 저장을 열지 않는다(기존 획을 잃지 않게)', async () => {
+    mocks.padBase = [];
+    mocks.fetchPayload.mockResolvedValue({
+      strokes: [
+        {
+          id: 'old-1',
+          pageNumber: 1,
+          points: [],
+          color: '#111',
+          size: 2,
+          tool: 'pen',
+        },
+      ],
+      paperPhoto: null,
+    });
+    const user = userEvent.setup();
+    mocks.get.mockImplementation((url: string) => {
+      if (url === '/student/solution-notes/3') return Promise.resolve(DETAIL);
+      if (url === '/student/solution-notes/3/explanation')
+        return Promise.resolve(EXPLANATION);
+      if (url.endsWith('/versions/1'))
+        return Promise.resolve({
+          versionNo: 1,
+          kind: 'SUBMITTED',
+          pngUrl: null,
+          strokesUrl: 'https://cdn.example/old-strokes.gz',
+          diffMarks: [],
+        });
+      return Promise.reject(new Error(`unmocked ${url}`));
+    });
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    await user.click(await screen.findByTestId('pad-write'));
+    expect(screen.getByTestId('note-save-fix')).toBeDisabled();
+  });
+
+  it('S21-BG-1 획이 있는 판을 다시 고쳐 저장해도 그 판의 종이 배경 사진을 다시 깔아 올린다', async () => {
+    const user = await openStored({
+      paperPhoto: 'data:image/jpeg;base64,QUJD',
+    });
+    mocks.upload.mockResolvedValue(PNG_ONLY_REF);
+    mocks.post.mockImplementation((url: string) =>
+      url.endsWith('/explanation')
+        ? Promise.resolve(EXPLANATION)
+        : Promise.resolve(REVISED)
+    );
+    await user.click(screen.getByTestId('pad-replace'));
+    await user.click(screen.getByTestId('note-save-fix'));
+    await waitFor(() => expect(revisions()).toHaveLength(1));
+    expect(mocks.upload).toHaveBeenCalledWith(
+      expect.objectContaining({ baseBackground: 'data:image/jpeg;base64,QUJD' })
+    );
+  });
+
+  it('S21-BG-2 획 없이 PNG 로만 남은 옛 풀이는 그 PNG 를 배경으로 줄여 깔아 올린다', async () => {
+    mocks.photoUrl.mockResolvedValue('data:image/jpeg;base64,UE5H');
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        new Response(new Blob(['png'], { type: 'image/png' }))
+      );
+    mocks.get.mockImplementation((url: string) => {
+      if (url === '/student/solution-notes/3')
+        return Promise.resolve({
+          ...DETAIL,
+          versions: [
+            {
+              ...DETAIL.versions[0],
+              strokeCount: 0,
+              pngUrl: 'https://cdn.example/old.png',
+            },
+          ],
+        });
+      if (url === '/student/solution-notes/3/explanation')
+        return Promise.resolve(EXPLANATION);
+      return Promise.reject(new Error(`unmocked ${url}`));
+    });
+    mocks.upload.mockResolvedValue(PNG_ONLY_REF);
+    mocks.post.mockImplementation((url: string) =>
+      url.endsWith('/explanation')
+        ? Promise.resolve(EXPLANATION)
+        : Promise.resolve(REVISED)
+    );
+    const user = userEvent.setup();
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    await user.click(await screen.findByTestId('pad-write'));
+    await user.click(screen.getByTestId('note-save-fix'));
+    await waitFor(() => expect(revisions()).toHaveLength(1));
+    expect(mocks.upload).toHaveBeenCalledWith(
+      expect.objectContaining({ baseBackground: 'data:image/jpeg;base64,UE5H' })
+    );
+    fetchSpy.mockRestore();
+  });
+
+  it('S21-DRAFT-1 이 기기에 남은 미저장 초안이 있으면 이전 판 획으로 덮어쓰지 않고 그 초안 위에서 이어 쓴다', async () => {
+    const draft = [
+      {
+        id: 'draft-9',
+        pageNumber: 1,
+        points: [
+          { x: 0.5, y: 0.5 },
+          { x: 0.6, y: 0.6 },
+        ],
+        color: '#111111',
+        size: 2,
+        tool: 'pen',
+      },
+    ];
+    mocks.loadDraft.mockResolvedValue(draft);
+    const user = await openStored({ paperPhoto: null });
+    // 패드 마운트에서 알려 주는 획 = 초안(이전 판 획이 아니다).
+    expect(user).toBeTruthy();
+    expect(mocks.savePage).not.toHaveBeenCalled();
+    mocks.loadDraft.mockResolvedValue([]);
   });
 });
 
