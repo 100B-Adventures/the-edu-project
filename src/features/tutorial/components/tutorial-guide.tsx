@@ -318,14 +318,16 @@ const TutorialGuideInner = () => {
           여기서 쓴 노트와 풀이는 내 기록으로 남아요
         </p>
       )}
-      <StepList
-        view={view}
-        current={current}
-        fresh={fresh}
-        folded={isFolded}
-        onChanged={refresh}
-        onPause={() => void pause()}
-      />
+      {!(editing && isFolded) && (
+        <StepList
+          view={view}
+          current={current}
+          fresh={fresh}
+          folded={isFolded}
+          onChanged={refresh}
+          onPause={() => void pause()}
+        />
+      )}
       {fresh && (
         <div className="flex items-center justify-between">
           <Button
