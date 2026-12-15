@@ -530,6 +530,8 @@ export const EditShell = ({
                       <div
                         className={cn(
                           'min-h-0 flex-1 overflow-auto',
+                          // 좁은 폭: 오른쪽 참고 줄(떠 있음)이 창 안 단추(링크 붙이기 등)를 덮지 않게 줄 폭만큼 비켜 둔다.
+                          'max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10',
                           collapsedIds.includes(panelId) && 'hidden'
                         )}
                       >

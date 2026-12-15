@@ -34,6 +34,14 @@ describe('백엔드 04408f2 응답 모양(HM9·FL-35·LV13)', () => {
     expect(parseHomeReviews(null)).toEqual([]);
     expect(parseHomeReviews({ error: 404 })).toEqual([]);
   });
+  it('T-ELM-FL35b 초대 코드로 온 신청만 viaInvite (시안 t-requests 의 초대 코드 태그)', () => {
+    const rows = parseLessonRequests([
+      { id: 1, studentName: 'a', intake: { inviteCode: '4K9Q2X' } },
+      { id: 2, studentName: 'b', intake: { inviteCode: '  ' } },
+      { id: 3, studentName: 'c' },
+    ]);
+    expect(rows.map((r) => r.viaInvite)).toEqual([true, false, false]);
+  });
   it('T-ELM-FL35 선생님 받은 1:1 신청 목록: 학생 이름·메시지·희망 시간', () => {
     const rows = parseLessonRequests([
       {

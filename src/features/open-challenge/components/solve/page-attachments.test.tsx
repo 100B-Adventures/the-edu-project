@@ -67,4 +67,19 @@ describe('페이지에 붙이기 (A091·A268·A275)', () => {
     expect(first).toHaveClass('absolute', 'pointer-events-auto');
     expect(first.className).not.toBe(second.className);
   });
+
+  it('[ATT-5] 칸이 좁아도 카드가 칸 밖으로 나가지 않는다: 폭은 칸의 60% 이하, 왼쪽 자리는 40% 이하', () => {
+    const many = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ ...item, id }));
+    render(
+      <PageAttachmentList
+        items={many}
+        onDetach={() => undefined}
+      />
+    );
+    const cards = screen.getAllByTestId('page-attachment');
+    for (const card of cards) {
+      expect(card).toHaveClass('w-3/5', 'max-w-48');
+      expect(card.className).toMatch(/left-(0|1\/12|1\/6|1\/4|1\/3)\b/);
+    }
+  });
 });

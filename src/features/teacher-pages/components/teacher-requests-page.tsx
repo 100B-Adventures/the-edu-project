@@ -16,6 +16,7 @@ import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
 import { ChevronRight, Home, Inbox, Users } from 'lucide-react';
 
 const DECLINE_REASONS = [
@@ -85,6 +86,14 @@ const RequestRow = ({
         <span className="flex min-w-0 flex-col">
           <b className="font-body2-heading text-text-main truncate">
             {request.studentName || '학생'}
+            {request.viaInvite && (
+              <span
+                data-testid="request-invite-tag"
+                className="bg-system-success-alt text-system-success-text font-caption-heading rounded-pill ml-1.5 inline-flex h-6 items-center px-2 align-middle"
+              >
+                초대 코드
+              </span>
+            )}
           </b>
           <small className="font-caption-normal text-gray-9">
             {request.preferredTime ?? '요일 미정'}
@@ -101,39 +110,56 @@ const RequestRow = ({
               “{request.message}”
             </p>
           )}
-          <fieldset
+          <div
             data-testid="request-existing"
-            className={
-              needChoice
-                ? 'border-system-warning rounded-card gap-content-gap flex flex-wrap items-center border p-2'
-                : 'gap-content-gap flex flex-wrap items-center'
-            }
+            className="gap-inline-gap flex flex-col"
           >
-            <legend className="font-caption-heading text-gray-10">
+            <b
+              id={`request-existing-${request.id}`}
+              className={cn(
+                'font-body1-heading',
+                needChoice ? 'text-system-warning' : 'text-text-main'
+              )}
+            >
               {needChoice ? '먼저 골라 주세요 · ' : ''}지금 수업하고 있는
-              학생인가요
-            </legend>
-            {[
-              { label: '예, 수업 중', value: true },
-              { label: '아니요, 새 학생', value: false },
-            ].map((option) => (
-              <label
-                key={option.label}
-                className="min-h-touch-min font-body2-heading flex items-center gap-2"
-              >
-                <input
-                  type="radio"
-                  name={`existing-${request.id}`}
-                  checked={existing === option.value}
-                  onChange={() => {
+              학생인가요?
+            </b>
+            <div
+              role="radiogroup"
+              aria-labelledby={`request-existing-${request.id}`}
+              className="gap-inline-gap flex"
+            >
+              {[
+                { label: '예, 수업 중', value: true },
+                { label: '아니요, 새 학생', value: false },
+              ].map((option) => (
+                <Button
+                  key={option.label}
+                  type="button"
+                  variant="unstyled"
+                  size="none"
+                  aria-pressed={existing === option.value}
+                  onClick={() => {
                     setExisting(option.value);
                     setNeedChoice(false);
                   }}
-                />
-                {option.label}
-              </label>
-            ))}
-          </fieldset>
+                  className={cn(
+                    'min-h-touch-min rounded-card font-body2-heading inline-flex cursor-pointer items-center justify-center border px-4 transition-colors',
+                    existing === option.value
+                      ? 'border-gray-12 bg-gray-12 text-white'
+                      : cn(
+                          'text-text-main hover:bg-gray-1 bg-white',
+                          needChoice
+                            ? 'border-system-warning'
+                            : 'border-line-line2'
+                        )
+                  )}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+          </div>
           {declining && (
             <div
               role="radiogroup"

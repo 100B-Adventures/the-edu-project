@@ -34,11 +34,12 @@ export const usePageAttachments = () => {
 };
 
 // 시안 solve.html .att / stickToPage: 붙인 자료는 풀이 칸(#pad) 안쪽에 겹쳐 놓인다. 칸마다 자리를 조금씩 달리해 서로 덮지 않게 한다.
+// 칸 폭이 좁아도(1024·1280 에서 참고자료 창이 칸을 가린다) 카드가 칸 밖으로 나가지 않게 폭은 칸의 60% 까지, 왼쪽 자리는 40% 이하로만 둔다.
 const SLOTS = [
-  'top-20 left-3/5',
-  'top-32 left-1/2',
-  'top-44 left-2/3',
-  'top-56 left-2/5',
+  'top-20 left-1/3',
+  'top-32 left-1/4',
+  'top-44 left-1/6',
+  'top-56 left-1/12',
 ];
 
 /** 부모(풀이 칸)가 relative 여야 한다. 칸 전체를 덮는 층이라 자료 밖은 손글씨 입력을 막지 않는다. */
@@ -61,7 +62,7 @@ export const PageAttachmentList = ({
           key={item.id}
           data-testid="page-attachment"
           className={cn(
-            'border-line-line1 rounded-card pointer-events-auto absolute flex w-48 items-center gap-1 border-4 border-white bg-white shadow-md',
+            'border-line-line1 rounded-card pointer-events-auto absolute flex w-3/5 max-w-48 items-center gap-1 border-4 border-white bg-white shadow-md',
             SLOTS[index % SLOTS.length]
           )}
         >
