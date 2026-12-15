@@ -44,6 +44,10 @@ import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
 import { type EditViewMode, ViewModeSwitch } from './view-mode-switch';
 
+/** 시안 창 id(#w-ex 등)와 같은 이름을 붙여 시안 선택자가 앱에서도 같은 창을 가리키게 한다. */
+const windowDomId = (panelId: string) =>
+  panelId === 'explanation' ? 'w-ex' : `w-${panelId}`;
+
 const RESIZE_POSITION: Record<string, string> = {
   n: 'left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 cursor-n-resize',
   ne: 'right-0 top-0 translate-x-1/2 -translate-y-1/2 cursor-ne-resize',
@@ -487,6 +491,7 @@ export const EditShell = ({
                   return panel ? (
                     <section
                       key={panelId}
+                      id={windowDomId(panelId)}
                       className={cn(
                         'border-line-line1 rounded-card p-card-pad bg-gray-1 flex min-h-0 flex-col border',
                         // 시안 262·263줄: 붙은 창은 열을 똑같이 나눠 갖고(flex 1), 접으면 제목줄 높이만 쓴다. 크게는 비중 3.
@@ -568,9 +573,9 @@ export const EditShell = ({
                           <Button
                             variant="ghost"
                             size="icon"
-                            aria-label={`${panel.label} 닫기`}
+                            aria-label="닫기"
+                            title={`${panel.label} 닫기`}
                             data-testid={`edit-panel-close-${panelId}`}
-                            title="닫기"
                             onClick={() => dispatch({ type: 'CLOSE', panelId })}
                           >
                             <X
@@ -689,6 +694,7 @@ export const EditShell = ({
           return (
             <section
               key={panelId}
+              id={windowDomId(panelId)}
               data-testid={`floating-${panelId}`}
               className={`border-line-line1 fixed z-50 overflow-visible border bg-white shadow-xl ${fullscreen ? 'inset-0' : 'rounded-card'}`}
               style={
@@ -783,9 +789,9 @@ export const EditShell = ({
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`${panel.label} 창 닫기`}
+                    aria-label="닫기"
                     data-testid={`edit-panel-close-${panelId}`}
-                    title="창 닫기"
+                    title={`${panel.label} 창 닫기`}
                     onClick={() => dispatch({ type: 'CLOSE', panelId })}
                   >
                     <X

@@ -257,6 +257,7 @@ export function SolutionDrawingPad({
         ref={surfaceRef}
         data-drawing-surface
         data-testid="solution-drawing-surface"
+        id="pad"
         className="border-line-line1 relative overflow-hidden rounded-xl border bg-white"
         style={{ height, ...PAPER_STYLE[paper] }}
       >

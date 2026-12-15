@@ -18,6 +18,7 @@ const Wrapper = ({
   children: ReactNode;
   className: string;
   'aria-label': string;
+  'data-go': string;
 }) =>
   onOpen ? (
     <button
@@ -64,7 +65,8 @@ export const NoteThumbCard = ({
       href={href}
       onOpen={onOpen}
       aria-label={`${title} 열기`}
-      className="grid min-w-0 gap-1.5 text-left"
+      data-go={kind === '개념' ? 'note.view' : 'day.solnote'}
+      className="ncard2 grid min-w-0 gap-1.5 text-left"
     >
       <span className="border-line-line1 bg-odok-note-bg rounded-card relative block aspect-[3/4] overflow-hidden border">
         {thumbnailUrl && (

@@ -88,7 +88,7 @@ describe('MVP-H 조각 2 편집 셸 조작', () => {
         `${label} 창 떼기`,
         `${label} 크게`,
         `${label} 접기`,
-        `${label} 닫기`,
+        '닫기',
       ]) {
         const button = win.getByRole('button', { name });
         expect(button).toBeVisible();

@@ -302,7 +302,7 @@ const NotePageImage = ({
         <div
           data-testid="note-page-blank"
           className={cn(
-            'rounded-odok-paper bg-gray-1 shadow-odok-paper aspect-3/4 w-full',
+            'paper rounded-odok-paper bg-gray-1 shadow-odok-paper aspect-3/4 w-full',
             onZoom && tapZoom && 'cursor-zoom-in'
           )}
           {...(onZoom &&
@@ -324,7 +324,7 @@ const NotePageImage = ({
           unoptimized
           data-testid="note-page-image"
           className={cn(
-            'rounded-odok-paper shadow-odok-paper h-auto w-full bg-white',
+            'paper rounded-odok-paper shadow-odok-paper h-auto w-full bg-white',
             onZoom && tapZoom && 'cursor-zoom-in'
           )}
           {...(onZoom &&
