@@ -18,7 +18,11 @@ import {
   formatCouponCode,
 } from '../api/ebook-coupon.repository';
 import { type SalesOffers, loadSalesOffers } from '../hooks/use-sales-offers';
-import { CheckoutCouponBox, CheckoutCouponPolicy, type CouponState } from './checkout-coupon';
+import {
+  CheckoutCouponBox,
+  CheckoutCouponPolicy,
+  type CouponState,
+} from './checkout-coupon';
 import {
   CheckoutCodeBox,
   CheckoutCoursePicker,
@@ -112,10 +116,27 @@ export const CheckoutPage = () => {
     ? (offers.program ?? offers.ebook)
     : (offers.ebook ?? offers.program);
   const hasParamCourse = Number.isInteger(paramCourseId) && paramCourseId > 0;
-  const courseId = hasParamCourse ? paramCourseId : (defaultOffer?.courseId ?? 0);
-  const [pickedProductId, setProductId] = useState(selectedProductId);
+  const courseId = hasParamCourse
+    ? paramCourseId
+    : (defaultOffer?.courseId ?? 0);
+  /** 사람이 상품 구성을 직접 고른 값. 강의 id 와 함께 묶어 둬서, 다른 강의로 갔다 돌아와도 남의 강의 값이 안 남는다. */
+  const [picked, setPicked] = useState<{
+    courseId: number;
+    productId: number;
+  } | null>(null);
+  const pickedHere =
+    picked && picked.courseId === courseId ? picked.productId : 0;
+  const urlProductId =
+    Number.isInteger(selectedProductId) && selectedProductId > 0
+      ? selectedProductId
+      : 0;
+  /** 우선순위: 직접 고른 값 → 주소의 productId → (주소에 강의가 없을 때만) 기본 상품. 주소가 바뀌면 이 값도 따라 바뀐다. */
   const productId =
-    pickedProductId || (hasParamCourse ? 0 : (defaultOffer?.productId ?? 0));
+    pickedHere ||
+    urlProductId ||
+    (hasParamCourse ? 0 : (defaultOffer?.productId ?? 0));
+  const setProductId = (next: number) =>
+    setPicked({ courseId, productId: next });
   const [order, setOrder] = useState<CourseOrderCreateResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -130,19 +151,31 @@ export const CheckoutPage = () => {
 
   useEffect(() => {
     if (!Number.isInteger(courseId) || courseId <= 0) return;
+    let active = true;
+    // 강의가 바뀌면 앞 강의의 상품 목록을 비워, 상품 이름·금액이 남의 강의 값으로 그려지지 않게 한다.
+    setProducts([]);
     void courseRepository
       .getCourseProducts(courseId)
-      .then((items) => {
-        setProducts(items);
-        if (!productId && items[0]) setProductId(items[0].productId);
-      })
+      .then((items) => active && setProducts(items))
       .catch(() => {
+        if (!active) return;
         setLoadFailed(true);
         setError(
           '상품 정보를 불러오지 못했어요. 결제되지 않았어요. 잠시 뒤 다시 결제해 주세요.'
         );
       });
-  }, [courseId, productId]);
+    return () => {
+      active = false;
+    };
+  }, [courseId]);
+
+  // 고른 상품이 이 강의에 없거나(주소의 productId 가 다른 강의 것) 비어 있으면 이 강의의 대표 상품으로 맞춘다.
+  useEffect(() => {
+    if (products.length === 0) return;
+    if (products.some((item) => item.productId === productId)) return;
+    const fallback = products.find((item) => item.best) ?? products[0];
+    if (fallback) setPicked({ courseId, productId: fallback.productId });
+  }, [products, productId, courseId]);
 
   const createOrder = async () => {
     if (!productId) return null;
@@ -291,7 +324,9 @@ export const CheckoutPage = () => {
       await ebookCouponRepository.requestReissue();
       setReissueNote('새 쿠폰을 요청했어요 · 같은 메일 주소로 보내 드려요');
     } catch {
-      setReissueNote('다시 받기 요청을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+      setReissueNote(
+        '다시 받기 요청을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요.'
+      );
     }
   };
 

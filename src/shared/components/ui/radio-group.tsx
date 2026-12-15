@@ -50,7 +50,7 @@ const RadioGroupItem = ({
       <RadioGroupPrimitives.Item
         id={id}
         className={cn(
-          'min-h-touch-min rounded-card font-body2-heading focus-ring inline-flex cursor-pointer items-center justify-center border px-4 transition-colors',
+          'rounded-card font-body2-heading focus-ring inline-flex min-h-12 cursor-pointer items-center justify-center border-[1.5px] px-[18px] transition-colors',
           'border-line-line2 text-text-main hover:bg-gray-1 bg-white',
           'data-[state=checked]:border-gray-12 data-[state=checked]:bg-gray-12 data-[state=checked]:hover:bg-gray-12 data-[state=checked]:text-white',
           'disabled:cursor-not-allowed',
