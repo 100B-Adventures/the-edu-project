@@ -37,7 +37,7 @@ const drawer = (page: Page) => page.getByTestId('tutorial-guide');
 /** 서랍(아래 고정) 또는 편집 화면의 작은 표시, 둘 중 지금 떠 있는 쪽이 data-step 을 갖는다. */
 const marker = (page: Page) =>
   page
-    .locator('[data-testid="tutorial-guide"],[data-testid="tutorial-chip"]')
+    .locator('[data-testid="tutorial-guide"]')
     .first();
 const expectStep = async (page: Page, step: number) =>
   expect(marker(page), `튜토리얼 ${step}단계`).toHaveAttribute(
@@ -73,67 +73,15 @@ const expectNoCover = async (page: Page, label: string) => {
 };
 
 /**
- * 편집 화면(노트 쓰기·상세, 풀이, 백지): 펼친 서랍을 자동으로 띄우지 않고 머리줄 안의 작은 표시 하나만 둔다(QA b06295b 3번).
- * 실제 좌표(elementFromPoint)로 ①표시가 머리줄 안에 있고 ②표시 가운데 점이 표시 자신이며 ③화면의 모든 버튼·필기 영역 가운데 점을
- * 표시나 서랍이 가리지 않고 ④표시 사각형이 어떤 버튼·필기 영역 사각형과도 겹치지 않는지 본다.
+ * 편집 화면(노트 쓰기·상세, 풀이, 백지): 머리줄 '첫날 1/7' 표시는 시안에 없어 뺐다(2회차). 시안처럼 같은 서랍이 떠 있고,
+ * 그 서랍이 도구·저장·제출 줄과 하단 탭의 어느 버튼도 가리지 않는지만 본다.
  */
 const expectChipOnly = async (page: Page, label: string) => {
   await expect(
-    page.getByTestId('tutorial-chip'),
-    `${label}: 작은 표시`
-  ).toBeVisible({
-    timeout: 60_000,
-  });
-  const result = await page.evaluate(() => {
-    const chip = document.querySelector(
-      '[data-testid="tutorial-chip"]'
-    ) as HTMLElement;
-    const problems: string[] = [];
-    if (document.querySelector('[data-testid="tutorial-guide"]'))
-      problems.push('펼친 서랍이 자동으로 떠 있음');
-    const header = chip.closest(
-      '[data-testid="edit-shell-header"], [data-testid="note-viewer"] > div'
-    );
-    if (!header) problems.push('표시가 머리줄 안에 없음');
-    const cr = chip.getBoundingClientRect();
-    const inView = (r: DOMRect) =>
-      r.width > 0 &&
-      r.height > 0 &&
-      r.bottom > 0 &&
-      r.top < innerHeight &&
-      r.right > 0 &&
-      r.left < innerWidth;
-    const at = (x: number, y: number) => document.elementFromPoint(x, y);
-    const top = at(cr.x + cr.width / 2, cr.y + cr.height / 2);
-    if (!top || !chip.contains(top))
-      problems.push('표시 가운데를 다른 요소가 덮음');
-    const targets = document.querySelectorAll<HTMLElement>(
-      'button, a[href], canvas, [data-testid="note-ink-layer"], input, textarea'
-    );
-    targets.forEach((el) => {
-      if (el === chip || chip.contains(el) || el.contains(chip)) return;
-      const r = el.getBoundingClientRect();
-      if (!inView(r)) return;
-      const name = (
-        el.getAttribute('aria-label') ??
-        el.textContent ??
-        el.tagName
-      )
-        .trim()
-        .slice(0, 20);
-      const hit = at(r.x + r.width / 2, r.y + r.height / 2);
-      if (hit && chip.contains(hit)) problems.push(`표시가 가림: ${name}`);
-      const overlap = !(
-        r.right <= cr.left ||
-        r.left >= cr.right ||
-        r.bottom <= cr.top ||
-        r.top >= cr.bottom
-      );
-      if (overlap) problems.push(`표시와 겹침: ${name}`);
-    });
-    return problems;
-  });
-  expect(result, `${label}: 표시 겹침·자동 펼침`).toEqual([]);
+    page.getByTestId('tutorial-guide'),
+    `${label}: 서랍`
+  ).toBeVisible({ timeout: 60_000 });
+  await expectNoCover(page, label);
 };
 
 const stroke = async (page: Page, target?: Locator) => {

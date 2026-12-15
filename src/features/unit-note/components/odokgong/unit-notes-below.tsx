@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import {
   solutionNoteKeys,
@@ -13,27 +14,19 @@ import {
 } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui';
-import { PRIVATE } from '@/shared/constants';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useQuery } from '@tanstack/react-query';
 import { Pencil, PencilRuler, Plus, Upload } from 'lucide-react';
 
 import { NoteThumbCard } from './note-thumb-card';
+import { unitHeading } from './notes-model';
 
 /**
  * 고른 단원 아래 펼친 칸(시안 notes.html:35-42,166 .bo16). 머리는 '색 점 + 과목 대단원', 그 아래 왼쪽 개념노트·
  * 오른쪽 풀이노트 두 칸이고(390 은 한 열), 칸마다 3열 카드 격자 맨 뒤에 점선 '추가' 카드가 붙는다(AC-68a).
  */
-/** 시안 notes.html:166 '과목 대단원'. 대단원 이름이 이미 과목 이름이면 과목을 한 번만 쓴다(QA N-5 '공통수학1 공통수학1'). */
-export const unitHeading = (
-  subject: string | null | undefined,
-  unit: string | null | undefined
-) => {
-  const s = subject?.trim() ?? '';
-  const u = unit?.trim() ?? '';
-  if (!s || u.startsWith(s)) return u || s;
-  return [s, u].filter(Boolean).join(' ');
-};
+export { unitHeading };
 
 export const UnitNotesBelow = ({
   nodeId,
@@ -58,9 +51,23 @@ export const UnitNotesBelow = ({
     (a, b) => b.pageId - a.pageId
   );
   const solutions = solutionsQuery.data?.items ?? [];
+  const router = useRouter();
+  // N8 시안 notes.html:151 풀이 카드 data-go=day.solve: 풀이노트가 아니라 그 문제 풀이로 간다. 목록 응답에 문제 번호가 없어 눌렀을 때 상세에서 찾는다. 못 찾으면 N회독 목록.
+  const openSolve = async (solutionNoteId: number) => {
+    try {
+      const detail = await solutionNoteRepository.getDetail(solutionNoteId);
+      if (detail.challengeId !== null) {
+        router.push(PUBLIC.OPEN_CHALLENGE.RETRY(detail.challengeId));
+        return;
+      }
+    } catch {
+      // 아래 N회독 목록으로 간다.
+    }
+    router.push(PRIVATE.DASHBOARD.STUDENT_REVIEW);
+  };
   const node = detailQuery.data?.nodes.find((item) => item.nodeId === nodeId);
   const addCard =
-    'card-lift border-line-line2 text-gray-9 bg-white grid aspect-[3/4] place-items-center rounded-card border-2 border-dashed';
+    'border-line-line2 text-gray-9 bg-white grid aspect-[3/4] place-items-center rounded-card border-2 border-dashed';
 
   return (
     <section
@@ -135,6 +142,7 @@ export const UnitNotesBelow = ({
                   {/* 시안 notes.html:166 개념노트 추가 → note.write. 쪽이 하나도 없는 단원도 같은 쓰기 화면으로 간다. */}
                   <Link
                     aria-label={`${node?.displayName ?? '이 단원'} 개념노트 더하기`}
+                    data-testid="note-write-link"
                     href={PRIVATE.DASHBOARD.UNIT_NOTE_NEW(nodeId)}
                     className="grid gap-1.5"
                   >
@@ -183,7 +191,8 @@ export const UnitNotesBelow = ({
                         : `풀이 ${item.solutionNoteId}`
                     }
                     thumbnailUrl={item.thumbUrl}
-                    href={PRIVATE.DASHBOARD.SOLUTION_NOTE(item.solutionNoteId)}
+                    href={PRIVATE.DASHBOARD.STUDENT_REVIEW}
+                    onOpen={() => void openSolve(item.solutionNoteId)}
                     fixCount={Math.max(0, item.versionCount - 1)}
                   />
                 </li>

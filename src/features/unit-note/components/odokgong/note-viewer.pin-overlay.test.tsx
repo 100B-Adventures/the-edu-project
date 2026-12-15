@@ -136,15 +136,17 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     const bar = screen.getByTestId('note-action-bar');
     expect(bar.className).toContain('flex-nowrap');
     expect(bar.className).not.toContain('flex-wrap');
-    for (const name of ['펜', '지우개', '되돌리기', '저장']) {
+    for (const name of ['지우개', '되돌리기', '저장']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
-    expect(bar.textContent).toBe('');
+    expect(screen.getByTestId('edit-tool-pen')).toBeTruthy();
+    // 사진 버튼은 아이콘만 보이고 이름은 읽는 글로 남는다.
+    expect(bar.textContent).toBe('종이 노트 사진 올리기저장');
     expect(screen.queryByTestId('note-pin-toggle')).toBeNull();
     expect(screen.queryByTestId('note-write-link')).toBeNull();
     expect(screen.queryByTestId('note-solve-concept')).toBeNull();
     // 펜은 다른 쓰기 화면으로 보내는 링크가 아니라 그 자리에서 쓰는 도구다.
-    expect(screen.getByTestId('note-tool-pen').tagName).toBe('BUTTON');
+    expect(screen.getByTestId('edit-tool-pen').tagName).toBe('BUTTON');
   });
 
   it('T-NV-BAR-2 위쪽 "선생님 핀 N" 칩을 누르면 그림 위 핀 표식이 사라지고 다시 누르면 돌아온다', () => {

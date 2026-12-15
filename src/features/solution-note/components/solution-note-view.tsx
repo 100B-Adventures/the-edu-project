@@ -34,7 +34,7 @@ import {
   type Stroke,
   usePadControls,
 } from '@/shared/components/drawing';
-import { savePageStrokes } from '@/shared/components/drawing/model/drawing-storage';
+import { loadPageStrokes } from '@/shared/components/drawing/model/drawing-storage';
 import { Skeleton } from '@/shared/components/loading';
 import { ScreenState } from '@/shared/components/screen-state';
 import {
@@ -193,6 +193,23 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const [padKey, setPadKey] = useState<string | undefined>(undefined);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const baseStrokesRef = useRef<Stroke[]>([]);
+  // 저장 가능 = 이전 판의 획을 패드가 다 되살린 뒤(synced) 내용이 바뀐 경우. 획 id 로 비교하므로
+  // 기존 한 획을 지우고 새 한 획을 그려도 바뀐 것으로 본다(개수만 보지 않는다).
+  const strokeSig = (list: Stroke[]) => list.map((item) => item.id).join('|');
+  const baseSigRef = useRef('');
+  // 패드가 처음 알려 줄 것으로 기대하는 획: 이 기기에 남은 미저장 초안이 있으면 그것, 없으면 이전 판 획.
+  const expectedSigRef = useRef('');
+  const [synced, setSynced] = useState(false);
+  const handleStrokes = (next: Stroke[]) => {
+    setStrokes(next);
+    if (!synced && strokeSig(next) === expectedSigRef.current) setSynced(true);
+  };
+  const hasChange =
+    synced &&
+    (paperPhoto !== null || strokeSig(strokes) !== baseSigRef.current);
+  // 이전 판의 종이 배경(획이 있든 없든 따로 보존): 획 객체에 실려 온 사진, 없으면 획 없는 옛 풀이의 PNG.
+  const [baseBackground, setBaseBackground] = useState<string | null>(null);
+  const [baseStrokes, setBaseStrokes] = useState<Stroke[]>([]);
   const [localReasons, setLocalReasons] = useState<string[] | null>(null);
   const [conflictRefreshFailed, setConflictRefreshFailed] = useState(false);
   const startedAtRef = useRef<number>(Date.now());
@@ -200,15 +217,24 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const detail = detailQuery.data;
   const reasons = localReasons ?? detail?.stuckReasons ?? [];
 
-  const handleStartFix = async (auto = false) => {
+  const startGenRef = useRef(0);
+  /** 이전 판을 못 불러와 고칠 수 없는 상태. 이때는 저장을 막는다(획만 따로 저장하는 길은 없다). */
+  const [fixBlocked, setFixBlocked] = useState(false);
+  const handleStartFix = async () => {
     if (!detail) return;
     const key = `mvph-fix:${solutionNoteId}:${detail.currentVersionNo}`;
-    baseStrokesRef.current = [];
+    // 늦게 끝난 앞 호출이 지금 판의 칸을 덮어쓰지 않게 호출마다 세대 번호를 둔다. 모든 await 뒤와 catch 안, 상태를 적용하기 직전에 확인한다.
+    const generation = ++startGenRef.current;
+    const stale = () => generation !== startGenRef.current;
     const summary = detail.versions.find(
       (item) => item.versionNo === detail.currentVersionNo
     );
-    // 저장된 손글씨가 없으면(획 0개) 획 파일 요청 자체를 보내지 않는다.
-    if (summary?.strokeCount === 0 && auto) return;
+    // 정책: 획과 배경 사진 참조(paperPhoto)가 함께 저장된 새 판은 획을 이어서 고친다.
+    // 그 밖의 옛 판(획만 있거나 PNG 만 있음)은 저장된 PNG 를 배경으로 깔고 새로 그린 획만 저장한다. 기존 획은 PNG 에 이미 그려져 있어
+    // 다시 저장하면 두 번 그려지므로 화면에만 보이고 저장 대상이 아니다(원본은 이력에 남는다). 그 PNG 를 못 불러오면 고칠 수 없다.
+    let nextStrokes: Stroke[] = [];
+    let nextBackground: string | null = null;
+    let blocked = false;
     try {
       const version =
         summary?.strokeCount === 0
@@ -217,22 +243,62 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
               solutionNoteId,
               detail.currentVersionNo
             );
-      if (
-        version &&
-        hasStoredStrokes(summary?.strokeCount, version.strokesUrl)
-      ) {
-        const previous = await handwritingRepository.fetchStrokes(
-          version.strokesUrl as string
+      if (stale()) return;
+      const previous =
+        version && hasStoredStrokes(summary?.strokeCount, version.strokesUrl)
+          ? await handwritingRepository.fetchStrokesPayload(
+              version.strokesUrl as string
+            )
+          : null;
+      if (stale()) return;
+      const pngUrl = version?.pngUrl ?? summary?.pngUrl ?? null;
+      if (previous?.paperPhoto) {
+        nextStrokes = previous.strokes;
+        nextBackground = previous.paperPhoto;
+      } else if (pngUrl && isDrawableSrc(pngUrl)) {
+        const response = await fetch(pngUrl);
+        if (stale()) return;
+        if (!response.ok) throw new Error('이전 판 그림을 받지 못했어요.');
+        const reencoded = await handwritingRepository.photoToDataUrl(
+          await response.blob()
         );
-        baseStrokesRef.current = previous;
-        await savePageStrokes(key, 0, previous);
-      } else if (auto) {
-        return;
+        if (stale()) return;
+        if (!reencoded) throw new Error('이전 판 그림을 줄이지 못했어요.');
+        nextBackground = reencoded;
+      } else if (pngUrl) {
+        // 그릴 수 없는 주소(상대 경로 등): 이전 판 그림을 깔 수 없다.
+        throw new Error('이전 판 그림 주소를 쓸 수 없어요.');
+      } else if (
+        (summary?.strokeCount ?? 0) > 0 ||
+        (previous && previous.strokes.length > 0)
+      ) {
+        // 비어 있지 않은 판인데 그림(PNG)도 필기 사진도 없다(획 파일 PENDING·지워짐 포함):
+        // 원본 배경을 잃으므로 고칠 수 없다. 예외는 획이 0개인 첫 빈 판뿐.
+        throw new Error('이전 판 그림이 없어요.');
+      } else if (previous) {
+        nextStrokes = previous.strokes;
       }
     } catch {
-      if (auto) return;
-      // 획을 못 받아도 빈 패드에서 고칠 수 있다. PNG 는 위에 그대로 보인다.
+      if (stale()) return;
+      blocked = true;
     }
+    // 이 기기에 남은 미저장 초안이 있으면 그 위에 이어 쓴다. 패드가 그 초안을 되살린다.
+    let draftSig: string | null = null;
+    try {
+      const draft = await loadPageStrokes(key, 0);
+      if (draft.length > 0) draftSig = strokeSig(draft);
+    } catch {
+      // 초안을 못 읽으면 이전 판에서 시작한다.
+    }
+    if (stale()) return;
+    baseStrokesRef.current = nextStrokes;
+    baseSigRef.current = strokeSig(nextStrokes);
+    expectedSigRef.current = draftSig ?? baseSigRef.current;
+    setSynced(false);
+    setBaseBackground(nextBackground);
+    setBaseStrokes(nextStrokes);
+    setFixBlocked(blocked);
+    if (blocked) showBottomToast('이전 판을 불러오지 못해 고칠 수 없어요.');
     startedAtRef.current = Date.now();
     setPadKey(key);
     setFixing(true);
@@ -245,7 +311,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     if (!detail || fixing || autoStartedRef.current === currentVersionNo)
       return;
     autoStartedRef.current = currentVersionNo ?? null;
-    void handleStartFix(true);
+    void handleStartFix();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail, currentVersionNo, fixing]);
 
@@ -257,7 +323,15 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   };
 
   const handleSaveFix = async () => {
-    if (!detail || savingRef.current || conflictRefreshFailed || fixSaved)
+    if (
+      !detail ||
+      savingRef.current ||
+      conflictRefreshFailed ||
+      fixSaved ||
+      !fixing ||
+      !hasChange ||
+      fixBlocked
+    )
       return;
     // 업로드가 끝나기 전에는 mutation 이 pending 이 아니라서, 그 구간까지 직접 막는다.
     savingRef.current = true;
@@ -265,10 +339,12 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     try {
       // 동의 확인이 업로드보다 먼저다(D-128). 동의하지 않으면 획 좌표만 빼고 PNG 한 장으로 저장한다(FDD §5.1).
       let strokesSaved = await ensureConsent();
+      const baseBackgroundUrl = baseBackground;
       let handwriting = await handwritingRepository.uploadHandwriting({
         strokes,
         pngOnly: !strokesSaved,
         ...(paperPhoto ? { paperPhoto } : {}),
+        ...(baseBackgroundUrl ? { baseBackground: baseBackgroundUrl } : {}),
       });
       const revisePayload = {
         handwriting,
@@ -289,6 +365,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             strokes,
             pngOnly: !strokesSaved,
             ...(paperPhoto ? { paperPhoto } : {}),
+            ...(baseBackgroundUrl ? { baseBackground: baseBackgroundUrl } : {}),
           });
           revisePayload.handwriting = handwriting;
         }
@@ -387,8 +464,18 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const latest = detail.versions.find(
     (version) => version.versionNo === detail.currentVersionNo
   );
-  const canBlank =
-    detail.isCorrect === false && detail.wrongAnswer?.status === 'ACTIVE';
+  // 시안 solve.html:884 — 백지에 다시 풀기는 맞힌 풀이에도 늘 보인다(N13). 틀린 풀이만 이유를 하나 골라야 간다.
+  const handleBlank = () => {
+    if (detail.isCorrect === false && reasons.length === 0) {
+      showBottomToast('어디서 막혔는지 하나 골라 주세요');
+      return;
+    }
+    if (!detail.wrongAnswer) {
+      showBottomToast('이 풀이는 백지에 다시 풀 기록이 아직 없어요');
+      return;
+    }
+    router.push(PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(detail.wrongAnswer.id));
+  };
 
   const submittedAt = formatSubmittedAt(detail.versions[0]?.createdAt);
   return (
@@ -409,27 +496,32 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             cost: '무료',
             content: <ExplanationBody explanationQuery={explanationQuery} />,
           },
-          // 제출한 시도에 이어 묻는다(새 시도를 만들지 않는다). 시도가 없으면 창을 두지 않는다.
-          ...(detail.challengeId !== null && detail.challengeAttemptId
-            ? [
-                {
-                  id: 'ai-ask',
-                  label: 'AI 질문',
-                  content: (
-                    <AiCoachPanel
-                      challengeId={String(detail.challengeId)}
-                      attemptId={String(detail.challengeAttemptId)}
-                      isLoggedIn
-                      ensureAttempt={() =>
-                        Promise.resolve(String(detail.challengeAttemptId))
-                      }
-                      onAttemptCleared={() => undefined}
-                      drawingStrokes={strokes}
-                    />
-                  ),
-                },
-              ]
-            : []),
+          // 제출한 시도에 이어 묻는다(새 시도를 만들지 않는다). 버튼은 항상 있고(N14, 오른쪽 6 버튼), 시도가 없으면 창에서 그 사실을 알린다.
+          {
+            id: 'ai-ask',
+            label: 'AI 질문',
+            content:
+              detail.challengeId !== null && detail.challengeAttemptId ? (
+                <AiCoachPanel
+                  challengeId={String(detail.challengeId)}
+                  attemptId={String(detail.challengeAttemptId)}
+                  isLoggedIn
+                  ensureAttempt={() =>
+                    Promise.resolve(String(detail.challengeAttemptId))
+                  }
+                  onAttemptCleared={() => undefined}
+                  drawingStrokes={strokes}
+                />
+              ) : (
+                <p
+                  data-testid="ai-ask-no-attempt"
+                  className="font-body2-normal text-gray-9"
+                >
+                  이어서 물을 풀이 기록이 없어요. 문제 풀이에서 제출하면 여기서
+                  이어 물을 수 있어요.
+                </p>
+              ),
+          },
           ...(history.panel ? [history.panel] : []),
           {
             id: 'references',
@@ -500,26 +592,20 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             reasons={reasons}
             reasonsPending={stuckMutation.isPending}
             onToggleReason={(code) => void handleToggleReason(code)}
-            fixing={fixing}
             fixSaved={fixSaved}
             saving={saving || reviseMutation.isPending}
             conflictRefreshFailed={conflictRefreshFailed}
+            canSave={fixing && hasChange && !fixBlocked}
             fixExp={detail.rewardPreview?.fixExp}
             blankExp={detail.rewardPreview?.blankExp}
-            canBlank={canBlank && detail.wrongAnswer !== null}
             paperPhoto={paperPhoto}
             onPickPhoto={(file) => {
               setPaperPhoto(file);
               if (!fixing && !fixSaved) void handleStartFix();
             }}
             onClearPhoto={() => setPaperPhoto(null)}
-            onStartFix={() => void handleStartFix()}
             onSaveFix={() => void handleSaveFix()}
-            onBlank={() =>
-              router.push(
-                PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(detail.wrongAnswer!.id)
-              )
-            }
+            onBlank={handleBlank}
           />
         }
       >
@@ -579,8 +665,17 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                         <SolutionDrawingPad
                           controls={controls}
                           persistKey={padKey}
-                          onStrokesChange={setStrokes}
+                          initialStrokes={baseStrokes}
+                          onStrokesChange={handleStrokes}
                           height={height}
+                          backgroundImageUrl={
+                            baseBackground ??
+                            (baseStrokesRef.current.length === 0 &&
+                            latest?.pngUrl &&
+                            isDrawableSrc(latest.pngUrl)
+                              ? latest.pngUrl
+                              : null)
+                          }
                         />
                       ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (
                         <span className="relative block min-h-96 w-full overflow-hidden bg-white">

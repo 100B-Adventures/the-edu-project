@@ -1,11 +1,17 @@
-import type { ReactNode } from 'react';
-
+import { handwritingRepository } from '@/entities/handwriting';
+import { attachPhoto } from '@/tests/attach-photo';
 import { renderWithProviders } from '@/tests/utils';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NoteWritePage } from './note-write-page';
+
+beforeEach(() => {
+  vi.spyOn(handwritingRepository, 'photoToDataUrl').mockResolvedValue(
+    'data:image/jpeg;base64,U0hSVU5L'
+  );
+});
 
 const mocks = vi.hoisted(() => ({
   saveVersion: vi.fn(),
@@ -15,6 +21,12 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   loadDraft: vi.fn().mockResolvedValue(null),
   clearDraft: vi.fn().mockResolvedValue(undefined),
+  rename: vi.fn().mockResolvedValue(undefined),
+  toast: vi.fn(),
+}));
+
+vi.mock('@/shared/components/ui/bottom-toast', () => ({
+  showBottomToast: mocks.toast,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -27,61 +39,21 @@ vi.mock('@/features/concept-note-comment', () => ({
   ),
 }));
 
-vi.mock('@/features/edit-shell/components/edit-shell', async () => {
-  const { useEffect, useState } = await import('react');
-  const { EditShellActionsContext } = await import(
-    '@/features/edit-shell/model/shell-actions'
-  );
-  return {
-    EditShell: ({
-      children,
-      bottomBar,
-      statusSlot,
-      extraPanels = [],
-      onFullChange,
-    }: {
-      children: ReactNode;
-      bottomBar?: ReactNode;
-      statusSlot?: ReactNode;
-      extraPanels?: Array<{ id: string; label: string }>;
-      onFullChange?: (full: boolean) => void;
-    }) => {
-      // 실제 셸처럼 전체 화면 상태와 Esc 를 셸이 들고, 쓰기 화면은 알림만 받는다.
-      const [full, setFull] = useState(false);
-      useEffect(() => onFullChange?.(full), [full, onFullChange]);
-      useEffect(() => {
-        const onKey = (event: KeyboardEvent) => {
-          if (event.key === 'Escape') setFull(false);
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-      }, []);
-      return (
-        <EditShellActionsContext.Provider
-          value={{
-            openPanel: () => undefined,
-            dockPanel: () => undefined,
-            view: 'split',
-            full,
-            setFull,
-          }}
-        >
-          {statusSlot}
-          {children}
-          {bottomBar}
-          {extraPanels.map((panel) => (
-            <i
-              key={panel.id}
-              data-testid={`rail-panel-${panel.id}`}
-            >
-              {panel.label}
-            </i>
-          ))}
-        </EditShellActionsContext.Provider>
-      );
-    },
-  };
-});
+// 떠 있는 자료·이어진 개념 창은 노트 상세와 같은 부품이다(자체 시험 따로). 여기서는 버튼 둘 자리만 보인다.
+vi.mock(
+  '@/features/unit-note/components/odokgong/note-view-floating',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/features/unit-note/components/odokgong/note-view-floating')
+    >()),
+    NoteFloatingTools: () => (
+      <div data-testid="note-floating-stub">
+        <button type="button">자료</button>
+        <button type="button">이어진 개념</button>
+      </div>
+    ),
+  })
+);
 
 vi.mock('@/features/schedule/api/schedule-api', () => ({
   scheduleApi: { createActivitySession: vi.fn().mockResolvedValue(undefined) },
@@ -120,10 +92,16 @@ vi.mock(
       typeof import('@/features/unit-note/hooks/use-unit-note-query')
     >()),
     useAppendUnitNotePages: () => ({ mutateAsync: mocks.append }),
+    useUnitNoteDetailQuery: () => ({ data: undefined }),
+    useRenameUnitNote: () => ({
+      mutate: mocks.rename,
+      mutateAsync: mocks.rename,
+    }),
   })
 );
 
-vi.mock('@/shared/components/drawing', () => ({
+vi.mock('@/shared/components/drawing', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/components/drawing')>()),
   useDrawingUpload: () => ({ uploadDrawingAsync: mocks.upload }),
   usePadControls: () => ({
     tool: 'pen',
@@ -131,26 +109,32 @@ vi.mock('@/shared/components/drawing', () => ({
     canUndo: false,
     undo: vi.fn(),
     color: '#1d1f23',
-    size: 5,
+    size: 2,
     setColor: vi.fn(),
     setSize: vi.fn(),
   }),
-  PenOptionsPopover: ({ testId }: { testId?: string }) => (
-    <div data-testid={testId}>색·굵기</div>
-  ),
   SolutionDrawingPad: ({
     onStrokesChange,
     initialStrokes,
     backgroundImageUrl,
+    persistKey,
+    resetVersion,
   }: {
     onStrokesChange: (strokes: Array<{ id: string; points: never[] }>) => void;
     initialStrokes?: Array<{ id: string }>;
     backgroundImageUrl?: string | null;
+    persistKey?: string;
+    resetVersion?: number;
   }) => (
     <>
       {backgroundImageUrl && (
         <span data-testid="pad-paper-photo">{backgroundImageUrl}</span>
       )}
+      <p
+        data-testid="pad-persist"
+        data-key={persistKey ?? 'none'}
+        data-reset={resetVersion ?? 0}
+      />
       <p data-testid="initial-strokes">
         {(initialStrokes ?? []).map((stroke) => stroke.id).join(',')}
       </p>
@@ -264,12 +248,12 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
     expect(mocks.versions).not.toHaveBeenCalledWith(undefined);
-    expect(screen.getByRole('button', { name: '노트 저장' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
 
     await user.click(
       await screen.findByRole('button', { name: '시험 획 추가' })
     );
-    await user.click(screen.getByRole('button', { name: '노트 저장' }));
+    await user.click(screen.getByRole('button', { name: '저장' }));
 
     await waitFor(() =>
       expect(mocks.push).toHaveBeenCalledWith('/dashboard/student/unit-notes')
@@ -324,7 +308,7 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     await user.click(
       await screen.findByRole('button', { name: '시험 획 추가' })
     );
-    await user.click(screen.getByRole('button', { name: '노트 저장' }));
+    await user.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(mocks.append).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 200));
     expect(mocks.push).not.toHaveBeenCalled();
@@ -345,10 +329,10 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     await user.click(
       await screen.findByRole('button', { name: '시험 획 추가' })
     );
-    await user.click(screen.getByRole('button', { name: '노트 저장' }));
+    await user.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(mocks.append).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 200));
-    await user.click(screen.getByRole('button', { name: '노트 저장' }));
+    await user.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalledTimes(1));
     expect(mocks.append).toHaveBeenCalledTimes(1);
     expect(mocks.saveVersion).toHaveBeenCalledWith(
@@ -363,38 +347,46 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     mocks.append.mockClear();
     renderWithProviders(<NoteWritePage nodeId={12} />);
     // 시안 note.write: 새 노트에는 글 입력칸이 없고 필기만 있다.
-    expect(
-      await screen.findByRole('button', { name: '노트 저장' })
-    ).toBeDisabled();
+    expect(await screen.findByRole('button', { name: '저장' })).toBeDisabled();
     expect(
       screen.queryByPlaceholderText('필기에 덧붙일 설명이 있으면 적어보세요')
     ).toBeNull();
-    expect(screen.getByRole('button', { name: /^펜/ })).toBeVisible();
+    expect(screen.getByTestId('edit-tool-pen')).toBeVisible();
     expect(screen.getByRole('button', { name: '지우개' })).toBeVisible();
     expect(screen.getByRole('button', { name: '되돌리기' })).toBeVisible();
-    expect(screen.getByTestId('note-upload-button')).toBeVisible();
+    expect(screen.getByTestId('edit-photo-button')).toBeVisible();
     expect(mocks.append).not.toHaveBeenCalled();
   });
 });
 
-describe('N-13 이미 고른 펜을 한 번 더 누르면 색·굵기 칸이 열린다(시안 solve.html:716)', () => {
-  it('T-NWR-PEN-1 펜 두 번째 누름에 열리고 세 번째에 닫히며, 지우개를 누르면 닫힌다', async () => {
+describe('N4 처음부터 골라진 펜을 한 번 누르면 색·굵기 창이 열린다(edit-toolbar T-a~T-e)', () => {
+  it('T-NWR-PEN-1 펜 한 번에 열리고 두 번째에 닫히며, 지우개를 누르면 닫힌다', async () => {
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
-    const pen = await screen.findByRole('button', { name: /^펜/ });
-    expect(screen.queryByTestId('note-write-pen-popover')).toBeNull();
+    const pen = await screen.findByTestId('edit-tool-pen');
+    expect(screen.queryByTestId('edit-pen-popover')).toBeNull();
     await user.click(pen);
-    expect(screen.getByTestId('note-write-pen-popover')).toBeVisible();
+    expect(screen.getByTestId('edit-pen-popover')).toBeVisible();
     await user.click(pen);
-    expect(screen.queryByTestId('note-write-pen-popover')).toBeNull();
+    expect(screen.queryByTestId('edit-pen-popover')).toBeNull();
     await user.click(pen);
     await user.click(screen.getByRole('button', { name: '지우개' }));
-    expect(screen.queryByTestId('note-write-pen-popover')).toBeNull();
+    expect(screen.queryByTestId('edit-pen-popover')).toBeNull();
+  });
+
+  it('T-NWR-PEN-2 창에는 색 3(검정·회색·주황)과 굵기 2(가늘게·중간)만 있다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(await screen.findByTestId('edit-tool-pen'));
+    const popover = screen.getByTestId('edit-pen-popover');
+    expect(within(popover).getAllByRole('button')).toHaveLength(5);
+    for (const name of ['검정', '회색', '주황', '가늘게', '중간'])
+      expect(within(popover).getByRole('button', { name })).toBeInTheDocument();
   });
 });
 
-describe('A137 종이 노트 사진은 이 필기 칸에 붙는다(시안 solve.html:745)', () => {
-  it('T-NWR-PHOTO-1 사진을 고르면 칸에 붙고 저장이 열리며, 저장 때 사진을 바탕으로 함께 올린다', async () => {
+describe('N10 종이 노트 사진 올리기는 사진 찍기 창을 연다(edit-toolbar T-h~T-j)', () => {
+  it('T-NWR-PHOTO-1 사진 버튼 → 창 → 앨범에서 고르면 칸에 붙고 저장이 열리며, 저장 때 사진을 바탕으로 함께 올린다', async () => {
     mocks.upload.mockClear();
     mocks.upload.mockResolvedValue({ mediaId: 'media-photo' });
     mocks.append.mockResolvedValue({
@@ -407,16 +399,16 @@ describe('A137 종이 노트 사진은 이 필기 칸에 붙는다(시안 solve.
     URL.revokeObjectURL = vi.fn();
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
-    expect(
-      await screen.findByRole('button', { name: '노트 저장' })
-    ).toBeDisabled();
+    expect(await screen.findByRole('button', { name: '저장' })).toBeDisabled();
+    await user.click(screen.getByTestId('edit-photo-button'));
+    expect(await screen.findByTestId('photo-capture-window')).toBeVisible();
     const file = new File(['x'], 'paper.png', { type: 'image/png' });
-    await user.upload(screen.getByTestId('note-upload-input'), file);
+    await user.upload(screen.getByTestId('photo-capture-album-input'), file);
     expect(await screen.findByTestId('pad-paper-photo')).toBeVisible();
     expect(screen.getByTestId('note-paper-photo-name')).toHaveTextContent(
       'paper.png'
     );
-    const save = screen.getByRole('button', { name: '노트 저장' });
+    const save = screen.getByRole('button', { name: '저장' });
     expect(save).toBeEnabled();
     await user.click(save);
     await waitFor(() =>
@@ -425,68 +417,350 @@ describe('A137 종이 노트 사진은 이 필기 칸에 붙는다(시안 solve.
       )
     );
   });
-});
 
-describe('T-ELM 노트 쓰기 요소(FDD §20.4.16)', () => {
-  it('T-ELM-NW5 오른쪽 줄에 해설·AI 질문·문제·참고자료 창이 실리고 쓰기 도구 줄이 있다', async () => {
-    renderWithProviders(<NoteWritePage nodeId={12} />);
-    for (const id of ['explanation', 'ai-ask', 'problem', 'references']) {
-      expect(await screen.findByTestId(`rail-panel-${id}`)).toBeTruthy();
-    }
-  });
-});
-
-describe('F16 모바일 펜 도구 줄의 핀 표시 끄기', () => {
-  it('F16-PIN-1 모바일 폭에서 핀 표시 끄기를 누르면 고칠 핀 칸이 사라지고 다시 켤 수 있다', async () => {
-    const original = window.matchMedia;
-    window.matchMedia = ((query: string) => ({
-      matches: true,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    })) as unknown as typeof window.matchMedia;
-    const user = userEvent.setup();
-    try {
-      renderWithProviders(
-        <NoteWritePage
-          nodeId={12}
-          pageId={91}
-        />
-      );
-      const toggle = await screen.findByTestId('note-write-pin-toggle');
-      expect(toggle).toHaveTextContent('핀 표시 끄기');
-      await user.click(toggle);
-      expect(toggle).toHaveTextContent('핀 표시 켜기');
-      await user.click(toggle);
-      expect(toggle).toHaveTextContent('핀 표시 끄기');
-    } finally {
-      window.matchMedia = original;
-    }
-  });
-
-  it('A135 전체 화면 단추를 누르면 필기 칸이 화면을 채우고(data-full), 다시 누르거나 Esc 로 돌아온다', async () => {
+  it('T-NWR-PHOTO-2 사진 창을 닫으면 창만 닫히고 사진은 붙지 않는다', async () => {
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
-    const paper = await screen.findByTestId('note-write-paper');
-    expect(paper).toHaveAttribute('data-full', 'false');
-    await user.click(screen.getByTestId('note-write-full'));
-    expect(paper).toHaveAttribute('data-full', 'true');
-    await user.keyboard('{Escape}');
-    expect(paper).toHaveAttribute('data-full', 'false');
+    await user.click(await screen.findByTestId('edit-photo-button'));
+    await user.click(await screen.findByTestId('photo-capture-close'));
+    await waitFor(() =>
+      expect(screen.queryByTestId('photo-capture-window')).toBeNull()
+    );
+    expect(screen.queryByTestId('pad-paper-photo')).toBeNull();
   });
 
   it('A219 종이 노트 사진을 붙이면 레벨·그래프 보러 가기가 내 성과(/learning)로 가는 링크로 생기고, 사진이 없으면 없다', async () => {
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
     expect(screen.queryByTestId('note-write-level-link')).toBeNull();
-    const input = await screen.findByTestId('note-upload-input');
-    await user.upload(
-      input,
+    await attachPhoto(
+      user,
       new File(['x'], 'paper.png', { type: 'image/png' })
     );
     expect(await screen.findByTestId('note-write-level-link')).toHaveAttribute(
       'href',
       '/learning'
     );
+  });
+});
+
+describe('N1·N2·N17 노트 쓰기는 노트 상세의 빈 노트다(D-162 ②)', () => {
+  it('T-NWR-N1-1 새 노트는 필기 칸 기기 초안 열쇠를 쓰지 않아 앞 노트 필기가 되살아나지 않는다', async () => {
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    expect(await screen.findByTestId('pad-persist')).toHaveAttribute(
+      'data-key',
+      'none'
+    );
+    expect(screen.getByTestId('initial-strokes')).toHaveTextContent('');
+  });
+
+  it('T-NWR-N1-2 저장이 끝나면 필기 칸 비움 번호가 올라가 다음 새 노트가 빈 줄 종이로 열린다', async () => {
+    mocks.upload.mockResolvedValue({ mediaId: 'media-new' });
+    mocks.append.mockResolvedValue({ detail: { pages: [{ pageId: 128 }] } });
+    mocks.versions.mockResolvedValue([
+      { id: 1, versionNo: 1, handwriting: '{"strokes":[]}' },
+    ]);
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    expect(await screen.findByTestId('pad-persist')).toHaveAttribute(
+      'data-reset',
+      '0'
+    );
+    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('pad-persist')).toHaveAttribute(
+        'data-reset',
+        '1'
+      )
+    );
+  });
+
+  it('T-NWR-N2-1 오른쪽에는 자료·이어진 개념만 있고 해설·AI 질문·문제·개념노트·참고자료 버튼은 0개다', async () => {
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await screen.findByTestId('note-floating-stub');
+    expect(screen.getByRole('button', { name: '자료' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '이어진 개념' })).toBeVisible();
+    for (const name of [
+      /해설/,
+      /AI 질문/,
+      /^문제/,
+      /개념노트$/,
+      /참고자료/,
+      /조건해석/,
+    ])
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.queryByTestId('edit-shell-header')).toBeNull();
+  });
+
+  it('T-NWR-N17-1 저장 뒤에도 화면에 "판 N 저장됨"을 쓰지 않는다(저장하면 내 노트로 간다)', async () => {
+    mocks.saveVersion.mockResolvedValue({ id: 930050, versionNo: 2 });
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+    expect(screen.queryByText(/판 \d+ 저장됨/)).toBeNull();
+  });
+
+  it('T-NWR-N2-2 상태 글은 "편집 중 · 자동 저장", 제목 칸은 비어 있고 자리 글이 "제목"이다', async () => {
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    expect(await screen.findByTestId('note-meta')).toHaveTextContent(
+      '편집 중 · 자동 저장'
+    );
+    expect(screen.getByTestId('note-title-input')).toHaveValue('');
+    expect(screen.getByPlaceholderText('제목')).toBeVisible();
+  });
+
+  it('A134 종이에 전체 화면을 거치지 않고 바로 쓴다: 덮개·전체 화면 단추가 없고 저장은 글자 단추다', async () => {
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await screen.findByTestId('note-write-paper');
+    expect(screen.queryByTestId('note-write-open-full')).toBeNull();
+    expect(screen.queryByTestId('note-full-view')).toBeNull();
+    expect(screen.queryByRole('button', { name: /전체 화면/ })).toBeNull();
+    expect(
+      screen.getByTestId('note-write-paper').parentElement
+    ).not.toHaveClass('pointer-events-none');
+    const save = screen.getByTestId('note-save');
+    expect(save).toHaveTextContent('저장');
+    // 획이 하나도 없으면 저장은 아직 못 누른다(저장 규칙은 그대로)
+    expect(save).toBeDisabled();
+    expect(screen.queryByTestId('tutorial-chip')).toBeNull();
+  });
+});
+
+describe('기기 초안 (코덱스 리뷰 데이터 손실)', () => {
+  it('초안은 글·필기와 함께 제목과 종이 사진도 읽어 낸다', async () => {
+    const { parseSavedHandwriting } = await import('./note-write-page');
+    const parsed = parseSavedHandwriting(
+      JSON.stringify({
+        text: '',
+        strokes: [],
+        title: '지수 정리',
+        photo: {
+          name: 'a.png',
+          type: 'image/png',
+          dataUrl: 'data:image/png;base64,AA==',
+        },
+      })
+    );
+    expect(parsed?.title).toBe('지수 정리');
+    expect(parsed?.photo?.name).toBe('a.png');
+    // 서버 판처럼 제목·사진이 없는 JSON 도 읽힌다.
+    expect(
+      parseSavedHandwriting(JSON.stringify({ text: 'x', strokes: [] }))?.photo
+    ).toBeNull();
+  });
+});
+
+describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)', () => {
+  const setupNew = () => {
+    mocks.upload.mockResolvedValue({ mediaId: 'media-new' });
+    mocks.append.mockClear();
+    mocks.saveVersion.mockClear();
+    mocks.push.mockClear();
+    mocks.append.mockResolvedValue({
+      detail: { pages: [{ pageId: 91 }, { pageId: 128 }] },
+    });
+    mocks.saveVersion.mockResolvedValue({ id: 930100, versionNo: 2 });
+    mocks.versions.mockResolvedValue([
+      { id: 930099, versionNo: 1, handwriting: '{"strokes":[]}' },
+    ]);
+  };
+
+  it('T-SAVE-DIRTY-1 제목만 쓴 상태에서도 탭을 닫으려 하면 확인창을 건다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.type(await screen.findByTestId('note-title-input'), '지수');
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('T-SAVE-DIRTY-2 아무것도 안 바꾼 새 노트는 확인창을 걸지 않는다', async () => {
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await screen.findByRole('button', { name: '시험 획 추가' });
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('T-SAVE-TITLE-1 제목 바꾸기가 실패하면 저장 성공으로 치지 않고, 그대로 다시 저장하면 쪽을 또 만들지 않고 제목만 다시 보낸다', async () => {
+    setupNew();
+    mocks.rename.mockClear();
+    mocks.rename.mockRejectedValueOnce(new Error('제목 실패'));
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.type(await screen.findByTestId('note-title-input'), '지수');
+    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.rename).toHaveBeenCalledTimes(1));
+    expect(mocks.push).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    expect(mocks.rename).toHaveBeenCalledTimes(2);
+    expect(mocks.append).toHaveBeenCalledTimes(1);
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
+  });
+
+  it('T-SAVE-TITLE-2 제목 실패 뒤 필기를 더 쓰고 다시 저장하면 그 필기는 새 판으로 저장된다(조용히 사라지지 않는다)', async () => {
+    setupNew();
+    mocks.rename.mockClear();
+    mocks.rename.mockRejectedValueOnce(new Error('제목 실패'));
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.type(await screen.findByTestId('note-title-input'), '지수');
+    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.rename).toHaveBeenCalledTimes(1));
+    await user.type(screen.getByTestId('note-title-input'), '2');
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    // 쪽은 처음 한 번만 만들고, 그 뒤 고친 내용은 그 쪽의 새 판으로 저장한다.
+    expect(mocks.append).toHaveBeenCalledTimes(1);
+    expect(mocks.saveVersion).toHaveBeenCalledTimes(1);
+    expect(mocks.saveVersion.mock.calls[0]?.[1]).toBe(128);
+  });
+
+  it('T-SAVE-RESTORE-1 이어 쓰기에서 사진을 되살리는 동안 저장은 막히고, 끝나면 사진이 필기 칸에 붙는다', async () => {
+    setupNew();
+    let release: (value: Response) => void = () => undefined;
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        })
+    );
+    mocks.loadDraft.mockResolvedValueOnce(
+      JSON.stringify({
+        text: '',
+        strokes: [{ id: 'draft-stroke', points: [] }],
+        title: '지수',
+        photo: {
+          name: 'a.png',
+          type: 'image/png',
+          dataUrl: 'data:image/png;base64,AA==',
+        },
+      })
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(await screen.findByRole('button', { name: '이어 쓰기' }));
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(screen.queryByTestId('pad-paper-photo')).toBeNull();
+    release(new Response(new Blob(['x'], { type: 'image/png' })));
+    expect(await screen.findByTestId('pad-paper-photo')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('지수')).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '저장' })).toBeEnabled()
+    );
+    fetchSpy.mockRestore();
+  });
+
+  it('T-SAVE-RESTORE-2 사진을 되살리지 못하면 초안 상자를 닫지 않고 그대로 둔다', async () => {
+    setupNew();
+    mocks.clearDraft.mockClear();
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new Error('변환 실패'));
+    mocks.loadDraft.mockResolvedValueOnce(
+      JSON.stringify({
+        text: '',
+        strokes: [],
+        title: '지수',
+        photo: {
+          name: 'a.png',
+          type: 'image/png',
+          dataUrl: 'data:image/png;base64,AA==',
+        },
+      })
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(await screen.findByRole('button', { name: '이어 쓰기' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '이어 쓰기' })).toBeEnabled()
+    );
+    expect(screen.getByTestId('note-draft-resume')).toBeVisible();
+    expect(mocks.clearDraft).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
+  it('T-SAVE-REFRESH-1 저장된 판에 종이 사진이 실려 있으면 먼저 되살리고, 그동안 저장은 막히며, 다시 저장하면 사진이 그대로 실린다', async () => {
+    mocks.upload.mockResolvedValue({ mediaId: 'media-r' });
+    mocks.saveVersion.mockClear();
+    mocks.saveVersion.mockResolvedValue({ id: 5, versionNo: 3 });
+    mocks.versions.mockResolvedValue([
+      {
+        id: 4,
+        versionNo: 2,
+        handwriting: JSON.stringify({
+          text: '본문',
+          strokes: [],
+          paperPhoto: 'data:image/jpeg;base64,QUJD',
+        }),
+      },
+    ]);
+    let release: (value: Response) => void = () => undefined;
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '저장' })).toBeDisabled()
+    );
+    release(new Response(new Blob(['x'], { type: 'image/jpeg' })));
+    expect(await screen.findByTestId('pad-paper-photo')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '저장' })).toBeEnabled()
+    );
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+    expect(
+      JSON.parse(mocks.saveVersion.mock.calls.at(-1)?.[2] as string).paperPhoto
+    ).toMatch(/^data:image\/jpeg/);
+    expect(mocks.upload).toHaveBeenLastCalledWith(
+      expect.objectContaining({ paperPhoto: expect.any(File) })
+    );
+    fetchSpy.mockRestore();
+  });
+
+  it('T-SAVE-SHRINK-1 종이 사진을 줄이지 못하면 원본을 판에 담지 않고 저장하지 않으며 안내한다', async () => {
+    setupNew();
+    vi.spyOn(handwritingRepository, 'photoToDataUrl').mockResolvedValue(null);
+    URL.createObjectURL = vi.fn(() => 'blob:paper');
+    URL.revokeObjectURL = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(await screen.findByTestId('edit-photo-button'));
+    await user.upload(
+      await screen.findByTestId('photo-capture-album-input'),
+      new File(['x'], 'big.jpg', { type: 'image/jpeg' })
+    );
+    expect(await screen.findByTestId('pad-paper-photo')).toBeVisible();
+    await user.click(await screen.findByRole('button', { name: '저장' }));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.stringContaining('사진을 줄이지 못해 저장할 수 없어요')
+      )
+    );
+    expect(mocks.append).not.toHaveBeenCalled();
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
   });
 });

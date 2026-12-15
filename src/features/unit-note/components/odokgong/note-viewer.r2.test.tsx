@@ -187,8 +187,13 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     expect(stage().getAttribute('data-full')).toBe('false');
     fireEvent.click(screen.getByTestId('note-page-image'));
     expect(stage().getAttribute('data-full')).toBe('true');
-    // 노트를 누르면 바로 펜이 써진다(시안 solve.html:793).
-    expect(screen.getByTestId('note-ink-layer').getAttribute('data-tool')).toBe('pen');
+    // 노트를 누르면 전체 화면이 되고 그 뒤 펜이 써진다(시안 solve.html:793, edit-toolbar T-k).
+    expect(screen.getByTestId('note-ink-layer').getAttribute('data-tool')).toBe(
+      'pen'
+    );
+    expect(
+      screen.getByTestId('note-ink-layer').getAttribute('data-writing')
+    ).toBe('true');
     // 전체 화면은 셸 바깥(문서 맨 위 층)에 그린다.
     expect(stage().parentElement).toBe(document.body);
     expect(screen.getByTestId('note-action-bar')).toBeTruthy();
@@ -199,29 +204,47 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
   it('T-NV-ZOOM-3 사진 모서리의 크게 보기 버튼으로도 전체 화면이 열린다(핀이 사진 가운데를 가려도 열 수 있다)', () => {
     open();
     fireEvent.click(screen.getByTestId('note-zoom-button'));
-    expect(screen.getByTestId('note-view-stage').getAttribute('data-full')).toBe(
-      'true'
-    );
+    expect(
+      screen.getByTestId('note-view-stage').getAttribute('data-full')
+    ).toBe('true');
   });
 
   it('T-NV-ZOOM-2 키보드 Enter 로도 열리고 Esc 로 닫힌다', () => {
     open();
     fireEvent.keyDown(screen.getByTestId('note-page-image'), { key: 'Enter' });
-    expect(screen.getByTestId('note-view-stage').getAttribute('data-full')).toBe('true');
+    expect(
+      screen.getByTestId('note-view-stage').getAttribute('data-full')
+    ).toBe('true');
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByTestId('note-view-stage').getAttribute('data-full')).toBe('false');
+    expect(
+      screen.getByTestId('note-view-stage').getAttribute('data-full')
+    ).toBe('false');
   });
 
-  it('T-NV-INK-1 펜을 고르면 그림을 눌러도 전체 화면으로 가지 않고(눌러서 쓴다), 필기 층이 켜진다', () => {
+  it('T-NV-INK-1 N4 처음부터 펜이 골라져 있고, 전체 화면이 아니면 필기 층이 손을 받지 않으며, 펜을 한 번 누르면 색·굵기 창이 열린다', () => {
     open();
-    fireEvent.click(screen.getByTestId('note-tool-pen'));
-    expect(screen.getByTestId('note-ink-layer').getAttribute('data-tool')).toBe(
-      'pen'
+    const layer = screen.getByTestId('note-ink-layer');
+    expect(layer.getAttribute('data-tool')).toBe('pen');
+    expect(layer.getAttribute('data-writing')).toBe('false');
+    expect(screen.getByTestId('edit-tool-pen')).toHaveAttribute(
+      'aria-pressed',
+      'true'
     );
-    fireEvent.click(screen.getByTestId('note-page-image'));
-    expect(screen.getByTestId('note-view-stage').getAttribute('data-full')).toBe(
-      'false'
-    );
+    expect(screen.queryByTestId('edit-pen-popover')).toBeNull();
+    fireEvent.click(screen.getByTestId('edit-tool-pen'));
+    expect(screen.getByTestId('edit-pen-popover')).toBeTruthy();
     expect(screen.queryByText('내가 쓴 판', { exact: false })).toBeNull();
+  });
+
+  it('T-NV-INK-2 N18 노트 상세의 도구 막대는 공용 부품이다: 펜·지우개·되돌리기·사진 버튼이 쓰기·풀이와 같은 이름으로 있다', () => {
+    open();
+    const bar = screen.getByTestId('note-action-bar');
+    for (const id of [
+      'edit-tool-pen',
+      'edit-tool-eraser',
+      'edit-tool-undo',
+      'edit-photo-button',
+    ])
+      expect(bar.querySelector(`[data-testid="${id}"]`)).toBeTruthy();
   });
 });

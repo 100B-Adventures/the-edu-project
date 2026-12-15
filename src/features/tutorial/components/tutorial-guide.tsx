@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -15,7 +14,6 @@ import {
   tutorialRepository,
 } from '../api/tutorial.repository';
 import { TUTORIAL_KEY, useTutorialView } from '../hooks/use-tutorial';
-import { useEditSlot } from '../model/edit-slot';
 import {
   TUTORIAL_STEPS,
   type TutorialStepDef,
@@ -129,7 +127,7 @@ const StepList = ({
             </i>
             <span className="flex flex-col gap-1.5">
               <b>
-                {def.title} · {def.exp > 0 ? `+${def.exp} EXP` : '축하'}
+                {def.exp > 0 ? `${def.title} · +${def.exp} EXP` : def.title}
               </b>
               {isCurrent && (
                 <>
@@ -182,76 +180,15 @@ const StepList = ({
   );
 };
 
-/**
- * 편집 화면(노트 쓰기·상세, 풀이, 백지) 머리줄 안의 작은 표시.
- * 처음에는 접힌 표시 하나뿐이고, 학생이 눌렀을 때만 목록이 펼쳐진다(자동으로 펼치지 않는다).
- * 표시는 머리줄의 한 칸이라 필기 영역·도구·저장·제출 버튼과 겹치지 않는다.
- */
-const EditChip = ({
-  view,
-  current,
-  onChanged,
-  onPause,
-}: Omit<StepListProps, 'fresh' | 'folded'>) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button
-        type="button"
-        variant="outlined"
-        size="compact"
-        aria-expanded={open}
-        aria-label={`첫날 할 일 ${current.step}/${TUTORIAL_STEPS.length}`}
-        data-testid="tutorial-chip"
-        data-step={current.step}
-        onClick={() => setOpen((value) => !value)}
-        className="rounded-pill font-caption-heading text-odok-acc-deep"
-      >
-        첫날 {current.step}/{TUTORIAL_STEPS.length}
-      </Button>
-      {open && (
-        <aside
-          role="complementary"
-          aria-label="튜토리얼 할 일"
-          data-testid="tutorial-guide"
-          data-step={current.step}
-          data-folded="false"
-          className="border-line-line1 rounded-card shadow-card gap-inline-gap max-shell:right-3 max-shell:left-3 shell:right-5 shell:w-75 fixed top-16 z-(--z-layer-dialog) flex flex-col border bg-white p-3"
-        >
-          <p className="font-caption-heading text-odok-acc-deep flex items-center gap-2">
-            <span>첫날 할 일</span>
-            <span className="text-gray-9 ml-auto">
-              {current.step}/{TUTORIAL_STEPS.length}
-            </span>
-            <Button
-              type="button"
-              variant="unstyled"
-              size="none"
-              onClick={() => setOpen(false)}
-              className="font-caption-heading text-odok-acc-deep min-h-touch-min"
-            >
-              접기
-            </Button>
-          </p>
-          <StepList
-            view={view}
-            current={current}
-            fresh={false}
-            folded={false}
-            onChanged={onChanged}
-            onPause={onPause}
-          />
-        </aside>
-      )}
-    </>
-  );
-};
+/** 편집 화면 길(노트·풀이노트·문제 풀이·백지). 안내 서랍을 처음에 접어 둔다. */
+const EDIT_PATH =
+  /\/(unit-notes|solution-notes|open-challenge|review\/blank)(\/|$)/;
 
 /**
  * 오독공 튜토리얼 안내층(시안 _tut.js tv=b '첫날 할 일' 서랍, FDD NB-17). 실제 화면 위에만 뜨고 화면을 덮지 않는다(AC-61d).
  * 모양: 일곱 단계를 한 서랍에 나열하고 지금 단계만 펼친다. 시작할 때는 '나중에 / 1단계 시작'(시안 start), 진행 중에는 접을 수 있다.
- * 규칙(회장 12-11 QA): 노트 쓰기·상세, 풀이, 백지 화면(편집 셸)에서는 서랍을 띄우지 않는다. 머리줄 안의 접힌 작은 표시 하나만 두고,
- * 펼침은 학생이 눌렀을 때만이다. 그 밖의 화면에서는 아래 고정 막대 위에 서랍을 놓아 버튼을 가리지 않는다.
+ * 편집 화면 머리줄의 '첫날 1/7' 작은 표시는 시안에 없어 뺐다(2회차, D-159 ④). 시안처럼 어느 화면에서나 같은 서랍이고,
+ * 아래 고정 막대(도구 막대·하단 탭) 높이를 재서 그 위에 앉아 버튼을 가리지 않고, 편집 화면에서는 처음에 머리 한 줄로 접혀 있다.
  * 시안 결함 방지: 행동 단계는 서버가 흔적을 보고 넘기므로 저장하면 곧바로 다음 단계가 된다.
  * NEXT_PUBLIC_MVPH_TUTORIAL=off 면 전체를 끈다.
  */
@@ -262,7 +199,6 @@ const TutorialGuideInner = () => {
   const pathname = usePathname();
   const client = useQueryClient();
   const dockRef = useRef<HTMLElement>(null);
-  const editSlot = useEditSlot();
   const [folded, setFolded] = useState<boolean | null>(null);
   const [begun, setBegun] = useState(false);
   // 좁은 화면(휴대폰·작은 태블릿)에서는 접힌 채 시작한다. 펼친 서랍이 화면 아래 절반을 덮어 버튼을 못 누르던 것(T-390).
@@ -300,7 +236,7 @@ const TutorialGuideInner = () => {
   }, [stepNo, stepKind, isReady, client]);
 
   // 아래 하단 탭 높이를 재서 서랍이 그 위에 앉게 한다.
-  const visible = Boolean(current) && editSlot === null;
+  const visible = Boolean(current);
   useEffect(() => {
     if (!visible) return;
     const place = () => {
@@ -308,7 +244,9 @@ const TutorialGuideInner = () => {
       if (!dock) return;
       const bars = measureBottomBars();
       const wide = window.innerWidth >= 1024;
-      const base = bars > 0 ? bars + 12 : wide ? 20 : 12;
+      // 편집 화면(폰)은 쓰기 도구 막대가 탭 막대 바로 위에 있어, 서랍을 그 위로 올려 가리지 않게 한다.
+      const aboveTools = !wide && EDIT_PATH.test(pathname ?? '') ? 76 : 0;
+      const base = (bars > 0 ? bars + 12 : wide ? 20 : 12) + aboveTools;
       dock.style.setProperty('--tut-bottom', `${base}px`);
       // 서랍 높이만큼 쪽 아래를 비워, 어느 화면에서든 끝까지 스크롤하면 버튼이 서랍 위로 올라오게 한다(T-390).
       document.body.style.paddingBottom = `${Math.ceil(dock.getBoundingClientRect().height + base)}px`;
@@ -338,21 +276,11 @@ const TutorialGuideInner = () => {
   };
   const refresh = () => void client.invalidateQueries({ queryKey: KEY });
 
-  if (editSlot) {
-    return createPortal(
-      <EditChip
-        view={view}
-        current={current}
-        onChanged={refresh}
-        onPause={() => void pause()}
-      />,
-      editSlot
-    );
-  }
-
   const fresh = view.steps.length === 0 && !begun && pathname === HOME;
   // 접힘: 시작 안내는 펼침, 그 밖에는 사용자가 정한 대로(기본 펼침).
-  const isFolded = fresh ? false : (folded ?? narrow);
+  // 편집 화면(노트 쓰기·상세, 풀이노트, 백지, 문제 풀이)은 종이·도구 막대·오른쪽 버튼이 있어 처음엔 머리 한 줄로 접어 둔다. 펼침은 학생이 누를 때만.
+  const editing = EDIT_PATH.test(pathname ?? '');
+  const isFolded = fresh ? false : (folded ?? (narrow || editing));
   const target = hrefFor(current, view.fixTarget);
 
   return (
@@ -364,12 +292,13 @@ const TutorialGuideInner = () => {
       data-step={current.step}
       data-folded={isFolded}
       data-fresh={fresh}
-      className="border-line-line1 rounded-card shadow-card gap-inline-gap max-shell:right-3 max-shell:left-3 shell:right-5 shell:w-75 fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex max-h-[45vh] flex-col overflow-y-auto border bg-white p-3"
+      data-edit={editing}
+      className="border-line-line1 rounded-card shadow-card gap-inline-gap max-shell:right-3 max-shell:left-3 data-[edit=true]:max-shell:right-auto shell:right-5 shell:w-75 fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex max-h-[45vh] flex-col overflow-y-auto border bg-white p-3"
     >
       <p className="font-caption-heading text-odok-acc-deep flex items-center gap-2">
         <span>첫날 할 일</span>
         <span className="text-gray-9 ml-auto">
-          {current.step}/{TUTORIAL_STEPS.length}
+          {fresh ? 0 : current.step}/{TUTORIAL_STEPS.length}
         </span>
         {!fresh && (
           <Button
@@ -384,14 +313,24 @@ const TutorialGuideInner = () => {
           </Button>
         )}
       </p>
-      <StepList
-        view={view}
-        current={current}
-        fresh={fresh}
-        folded={isFolded}
-        onChanged={refresh}
-        onPause={() => void pause()}
-      />
+      {fresh && (
+        <p
+          data-testid="tutorial-fresh-note"
+          className="font-caption-normal text-gray-9"
+        >
+          여기서 쓴 노트와 풀이는 내 기록으로 남아요
+        </p>
+      )}
+      {!(editing && isFolded) && (
+        <StepList
+          view={view}
+          current={current}
+          fresh={fresh}
+          folded={isFolded}
+          onChanged={refresh}
+          onPause={() => void pause()}
+        />
+      )}
       {fresh && (
         <div className="flex items-center justify-between">
           <Button

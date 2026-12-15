@@ -75,7 +75,7 @@ describe('AC-85g 펼친 단원 칸 순서와 카드 메뉴', () => {
     );
     await screen.findByTestId('unit-solution-col');
     expect(
-      await screen.findByRole('link', { name: /풀이 열기/ })
+      await screen.findByRole('button', { name: /풀이 열기/ })
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '풀이 7 더보기' })).toBeNull();
   });

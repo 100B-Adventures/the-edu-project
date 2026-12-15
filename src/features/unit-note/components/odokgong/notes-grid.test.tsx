@@ -121,4 +121,62 @@ describe('S10 개념노트 책장', () => {
     await user.click(tile);
     expect(onNewUnit).toHaveBeenCalledTimes(1);
   });
+
+  it('N5 묶음 한 장 수는 개념 + 풀이 합쳐 최대 3장이고, 뒤 장에 hover 로 1.6배 벌어지는 클래스가 있다', () => {
+    const { container } = renderWithProviders(
+      <NotesGrid
+        leaves={[node(1)]}
+        selectedNodeId={null}
+        onSelect={vi.fn()}
+        onNewUnit={vi.fn()}
+        solutionCounts={{ 12: 4 }}
+      />
+    );
+    const back = container.querySelectorAll('span[aria-hidden="true"]');
+    expect(back).toHaveLength(2);
+    expect(back[1]?.className).toContain('group-hover:-rotate-[6.4deg]');
+    expect(back[0]?.className).toContain('group-hover:-rotate-[12.8deg]');
+  });
+
+  it('N5 거절: 개념 1장·풀이 0장이면 뒤 장이 없어 벌어지지 않는다', () => {
+    const { container } = renderWithProviders(
+      <NotesGrid
+        leaves={[node(1)]}
+        selectedNodeId={null}
+        onSelect={vi.fn()}
+        onNewUnit={vi.fn()}
+      />
+    );
+    expect(container.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(
+      0
+    );
+  });
+
+  it('N5 개념 1장 + 풀이 1장이면 뒤 장이 하나 생긴다', () => {
+    const { container } = renderWithProviders(
+      <NotesGrid
+        leaves={[node(1)]}
+        selectedNodeId={null}
+        onSelect={vi.fn()}
+        onNewUnit={vi.fn()}
+        solutionCounts={{ 12: 1 }}
+      />
+    );
+    expect(container.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(
+      1
+    );
+  });
+
+  it('S10-4 폴더 숫자는 개념노트 + 풀이노트를 합친 한 숫자이고, 풀이만 있는 단원도 채워진 폴더다', () => {
+    renderWithProviders(
+      <NotesGrid
+        leaves={[node(0)]}
+        selectedNodeId={null}
+        onSelect={vi.fn()}
+        onNewUnit={vi.fn()}
+        solutionCounts={{ 12: 2 }}
+      />
+    );
+    expect(screen.getByText('2')).toBeTruthy();
+  });
 });

@@ -64,68 +64,13 @@ export const NewNoteReferenceNotice = () => (
   </p>
 );
 
-/**
- * 시안 note.write 오른쪽 줄 '해설'·'AI 질문' 창(solve.html:295, 해설 비용 배지 없음 :297).
- * 해설·AI 코칭은 문제 풀이 시도(attempt)에 묶여 있어(서버 /api/common/ai-coaching-sessions 는 도전 id 필요)
- * 이 단원의 첫 문제 풀이 화면으로 이어 준다. 문제가 없으면 이유를 말한다.
- */
-const FirstProblemLink = ({ nodeId, label }: { nodeId: number; label: string }) => {
-  const query = useQuery({
-    queryKey: ['unit-note', 'node-challenges', nodeId],
-    queryFn: () => treeRepository.getNodeChallenges(String(nodeId)),
-  });
-  const first = query.data?.[0];
-  if (!first)
-    return (
-      <p className="font-body2-normal text-gray-9">
-        이 단원에 연결된 문제가 아직 없어요.
-      </p>
-    );
-  return (
-    <Link
-      href={PUBLIC.OPEN_CHALLENGE.DETAIL(first.challengeId)}
-      className="border-line-line1 rounded-card min-h-touch-min p-card-pad font-body2-heading text-orange-11 flex items-center border bg-white"
-    >
-      {label}
-    </Link>
-  );
-};
-
-export const NoteExplanationPanel = ({ nodeId }: { nodeId: number }) => (
-  <section
-    aria-label="해설"
-    data-testid="note-explanation-panel"
-    className="gap-content-gap flex flex-col"
-  >
-    <p className="font-body2-normal text-gray-9">
-      해설은 문제를 풀고 난 뒤에 열려요. 이 단원의 문제로 이어 줄게요.
-    </p>
-    <FirstProblemLink
-      nodeId={nodeId}
-      label="이 단원 문제 풀고 해설 보기"
-    />
-  </section>
-);
-
-export const NoteAiAskPanel = ({ nodeId }: { nodeId: number }) => (
-  <section
-    aria-label="AI 질문"
-    data-testid="note-ai-ask-panel"
-    className="gap-content-gap flex flex-col"
-  >
-    <p className="font-body2-normal text-gray-9">
-      AI 코치는 풀고 있는 문제를 보며 답해요. 이 단원의 문제에서 물어보세요.
-    </p>
-    <FirstProblemLink
-      nodeId={nodeId}
-      label="문제 열고 AI 에게 질문하기"
-    />
-  </section>
-);
-
 /** FDD NW12: 쓰기 화면 제목 옆에 '과목 · 단원'. 트리에 없는 단원이면 null. */
 export const noteWriteSubtitle = (
-  nodes: ReadonlyArray<{ nodeId: string; subject: string; displayName: string }>,
+  nodes: ReadonlyArray<{
+    nodeId: string;
+    subject: string;
+    displayName: string;
+  }>,
   nodeId: number
 ): string | null => {
   const node = nodes.find((entry) => Number(entry.nodeId) === nodeId);

@@ -2,7 +2,6 @@
 
 import { useRef, useState } from 'react';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { handwritingRepository } from '@/entities/handwriting';
@@ -11,48 +10,52 @@ import { useImportProblemsMutation } from '@/features/review/hooks/use-review';
 import { Button, Dialog, showBottomToast } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { useQuery } from '@tanstack/react-query';
-import { Camera, GraduationCap, Share2, Users } from 'lucide-react';
+import {
+  CalendarDays,
+  Camera,
+  GraduationCap,
+  ImageIcon,
+  Search,
+  X,
+} from 'lucide-react';
 
 import { importSourcesApi } from '../../api/import-sources-api';
 
-type Source = 'cam' | 't' | 'c' | 'sh';
+export type ImportSource = 'teacher' | 'p58' | 'site' | 'mine';
 
+/** 시안 notes.html:172-175 출처 4칸(2×2, ≤600 한 줄). 기본 선택은 오독공 문제. */
 const SOURCES: Array<{
-  key: Source;
+  key: ImportSource;
   label: string;
   hint: string;
   Icon: typeof Camera;
 }> = [
   {
-    key: 'cam',
-    label: '사진으로 올리기',
-    hint: '풀 문제·푼 문제',
-    Icon: Camera,
-  },
-  {
-    key: 't',
-    label: '선생님이 올린 문제',
-    hint: '내 방 수업노트',
+    key: 'teacher',
+    label: '선생님이 준 문제',
+    hint: '수업 숙제·추천',
     Icon: GraduationCap,
   },
-  {
-    key: 'c',
-    label: '커뮤니티 문제',
-    hint: '다른 학생이 고민 중',
-    Icon: Users,
-  },
-  {
-    key: 'sh',
-    label: '내가 고민한 문제 나누기',
-    hint: '커뮤니티에 올리기',
-    Icon: Share2,
-  },
+  { key: 'p58', label: '58일 문제', hint: '오늘의 실전', Icon: CalendarDays },
+  { key: 'site', label: '오독공 문제', hint: '내 기록 맞춤', Icon: Search },
+  { key: 'mine', label: '내 문제', hint: '사진·오답', Icon: Camera },
 ];
 
+type ProblemRow = {
+  key: string;
+  title: string;
+  desc: string;
+  challengeId: number | null;
+};
+
+/** 시안 notes.html:176 토스트 문구. */
+export const IMPORT_TAKEN_TOAST = '풀이를 시작해요. 다 풀면 N회독에 들어가요';
+
 /**
- * 문제 가져오기 창(시안 notes.html:137-139·171-178, 열기 :153·:166·:183).
- * 출처 버튼 / 목록 / 닫기. 사진은 기존 가져오기 API(PHOTO), 커뮤니티 문제는 기존 공개 목록을 쓴다.
- * 선생님이 올린 문제는 GET /api/student/import-sources?kind=TEACHER(NB-12).
+ * 문제 가져오기 창(시안 notes.html:77·171-177, 열기 :153·:166·:183). 출처 4칸(2x2) → 아래 문제 줄
+ * (썸네일 + 제목 + 회색 설명 + '풀고 N회독에 추가'). 누르면 창이 닫히고 토스트가 뜬다.
+ * 선생님 문제는 GET /api/student/import-sources?kind=TEACHER(NB-12), 오독공 문제는 기존 공개 목록,
+ * 내 문제는 사진 올리기(PHOTO)다. 서버에 목록이 없는 출처(58일 문제)와 비어 있는 출처는 그리지 않는다(AC-85b).
  */
 export const ProblemImportDialog = ({
   isOpen,
@@ -61,7 +64,7 @@ export const ProblemImportDialog = ({
   isOpen: boolean;
   onClose: () => void;
 }) => {
-  const [source, setSource] = useState<Source>('cam');
+  const [picked, setPicked] = useState<ImportSource>('site');
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const importMutation = useImportProblemsMutation();
@@ -70,9 +73,47 @@ export const ProblemImportDialog = ({
   const teacher = useQuery({
     queryKey: ['unit-note', 'import-sources', 'TEACHER'],
     queryFn: () => importSourcesApi.teacherProblems(),
-    enabled: isOpen && source === 't',
+    enabled: isOpen,
     retry: 1,
   });
+
+  const teacherRows: ProblemRow[] = (teacher.data ?? []).map((item) => ({
+    key: `t-${item.problemId}`,
+    title: item.title || '제목 없는 문제',
+    desc: '선생님이 올린 수업 문제',
+    challengeId: item.challengeId,
+  }));
+  const siteRows: ProblemRow[] = (community.data ?? [])
+    .slice(0, 8)
+    .map((item) => ({
+      key: `s-${item.id}`,
+      title: item.title,
+      desc: `${item.participantCount}명이 고민 중`,
+      challengeId: Number(item.id),
+    }));
+  const rowsOf: Record<ImportSource, ProblemRow[]> = {
+    teacher: teacherRows,
+    p58: [],
+    site: siteRows,
+    mine: [],
+  };
+  // AC-85b: 비었다고 확인된 출처와 목록을 줄 수 없는 출처(58일)는 그리지 않는다. 내 문제는 사진 올리기라 늘 있다.
+  const visible = SOURCES.filter(({ key }) => {
+    if (key === 'mine') return true;
+    if (key === 'p58') return false;
+    if (key === 'teacher')
+      return !(teacher.isSuccess && teacherRows.length === 0);
+    return !(community.isSuccess && siteRows.length === 0);
+  });
+  const source = visible.some((item) => item.key === picked)
+    ? picked
+    : (visible[0]?.key ?? 'mine');
+
+  /** '풀고 N회독에 추가': 시안 notes.html:176 대로 창을 닫고 토스트만 띄운다(화면 이동 없음). */
+  const take = () => {
+    onClose();
+    showBottomToast(IMPORT_TAKEN_TOAST);
+  };
 
   const handlePhotos = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []).slice(0, 4);
@@ -108,51 +149,68 @@ export const ProblemImportDialog = ({
     }
   };
 
+  const rows = rowsOf[source];
+
   return (
     <Dialog
       isOpen={isOpen}
       onOpenChange={(open) => !open && onClose()}
     >
       <Dialog.Content
-        className="max-w-dialog-sm p-card-pad gap-4"
+        className="p-card-pad max-w-160 gap-4"
         data-testid="problem-import-dialog"
       >
-        <Dialog.Header>
-          <Dialog.Title>문제 가져오기</Dialog.Title>
+        <Dialog.Header className="flex-row items-center">
+          <Dialog.Title className="flex-1">문제 가져오기</Dialog.Title>
+          <Dialog.Close asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="닫기"
+              data-testid="problem-import-close"
+            >
+              <X
+                size={20}
+                aria-hidden="true"
+              />
+            </Button>
+          </Dialog.Close>
           <Dialog.Description className="sr-only">
-            출처를 골라 풀이노트로 넣어요
+            출처를 골라 풀이를 시작해요
           </Dialog.Description>
         </Dialog.Header>
         <Dialog.Body className="gap-3">
           <div
-            className="gap-inline-gap grid grid-cols-1 sm:grid-cols-4"
+            className="odok-fold:grid-cols-2 grid grid-cols-1 gap-2.5"
             role="group"
             aria-label="출처"
           >
-            {SOURCES.map(({ key, label, hint, Icon }) => (
+            {visible.map(({ key, label, hint, Icon }) => (
               <Button
                 key={key}
                 variant="unstyled"
+                size="none"
                 aria-pressed={source === key}
-                onClick={() => setSource(key)}
+                onClick={() => setPicked(key)}
                 data-testid={`problem-import-src-${key}`}
-                className={`min-h-touch-min rounded-card flex flex-col items-start gap-1 border p-3 text-left ${
+                className={`rounded-card grid grid-cols-[32px_1fr] items-center gap-x-2.5 border p-3.5 text-left ${
                   source === key
                     ? 'border-orange-9 bg-orange-1'
                     : 'border-line-line1 bg-white'
                 }`}
               >
                 <Icon
-                  size={22}
+                  size={26}
                   aria-hidden="true"
+                  className="text-orange-9 row-span-2"
                 />
-                <span className="font-body2-heading">{label}</span>
-                <span className="font-caption-normal text-gray-9">{hint}</span>
+                <b className="text-odok-row-title font-extrabold">{label}</b>
+                <small className="text-gray-9 text-sm font-bold">{hint}</small>
               </Button>
             ))}
           </div>
-          {source === 'cam' && (
-            <div className="gap-inline-gap flex flex-col">
+          {source === 'mine' ? (
+            <div className="flex flex-col gap-2">
               <input
                 ref={fileRef}
                 type="file"
@@ -178,94 +236,41 @@ export const ProblemImportDialog = ({
                 사진 찍기 · 앨범에서 고르기
               </Button>
             </div>
-          )}
-          {source === 't' && (
+          ) : (
             <ul
-              className="gap-inline-gap flex max-h-72 flex-col overflow-auto"
-              data-testid="problem-import-teacher-list"
-            >
-              {(teacher.data ?? []).map((item) => (
-                <li
-                  key={item.problemId}
-                  className="border-line-line1 rounded-card gap-content-gap flex items-center border p-2"
-                >
-                  <b className="font-body2-heading min-w-0 flex-1 truncate">
-                    {item.title || '제목 없는 문제'}
-                  </b>
-                  {item.challengeId !== null && (
-                    <Button
-                      asChild
-                      size="small"
-                      variant="outlined"
-                    >
-                      <Link href={`/open-challenge/${item.challengeId}`}>
-                        풀이노트로
-                      </Link>
-                    </Button>
-                  )}
-                </li>
-              ))}
-              {teacher.isSuccess && teacher.data.length === 0 && (
-                <li className="font-body2-normal text-gray-9">
-                  선생님이 올린 문제가 아직 없어요.
-                </li>
-              )}
-            </ul>
-          )}
-          {source === 'c' && (
-            <ul
-              className="gap-inline-gap flex max-h-72 flex-col overflow-auto"
+              className="flex max-h-72 flex-col gap-2 overflow-auto"
               data-testid="problem-import-list"
             >
-              {(community.data ?? []).slice(0, 8).map((item) => (
+              {rows.map((row) => (
                 <li
-                  key={item.id}
-                  className="border-line-line1 rounded-card gap-content-gap flex items-center border p-2"
+                  key={row.key}
+                  className="border-line-line1 rounded-card flex items-center gap-3 border p-2"
                 >
+                  <span
+                    aria-hidden="true"
+                    className="bg-gray-1 text-gray-9 odok-fold:w-27.5 grid h-18 w-20 shrink-0 place-items-center rounded-lg"
+                  >
+                    <ImageIcon size={24} />
+                  </span>
                   <span className="min-w-0 flex-1">
-                    <b className="font-body2-heading block truncate">
-                      {item.title}
-                    </b>
-                    <small className="font-caption-normal text-gray-9">
-                      {item.participantCount}명이 고민 중
+                    <b className="block truncate font-extrabold">{row.title}</b>
+                    <small className="text-gray-9 text-sm font-bold">
+                      {row.desc}
                     </small>
                   </span>
                   <Button
-                    asChild
                     size="small"
                     variant="outlined"
+                    onClick={() => take()}
+                    data-testid="problem-import-take"
                   >
-                    <Link href={`/open-challenge/${item.id}`}>풀이노트로</Link>
+                    풀고 N회독에 추가
                   </Button>
                 </li>
               ))}
-              {community.isSuccess && community.data.length === 0 && (
-                <li className="font-body2-normal text-gray-9">
-                  지금 가져올 문제가 없어요.
-                </li>
-              )}
             </ul>
           )}
-          {source === 'sh' && (
-            <Button
-              asChild
-              variant="outlined"
-            >
-              <Link href="/community/notes/new">내 풀이노트에서 고르기</Link>
-            </Button>
-          )}
         </Dialog.Body>
-        <Dialog.Footer>
-          <Dialog.Close asChild>
-            <Button
-              variant="outlined"
-              className="flex-1"
-              data-testid="problem-import-close"
-            >
-              닫기
-            </Button>
-          </Dialog.Close>
-        </Dialog.Footer>
       </Dialog.Content>
     </Dialog>
   );

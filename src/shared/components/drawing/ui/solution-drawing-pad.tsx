@@ -9,6 +9,7 @@ import { loadPageStrokes, savePageStrokes } from '../model/drawing-storage';
 import { useStrokes } from '../model/use-strokes';
 import type { DrawingTool, Stroke } from '../types';
 import { DrawingCanvas } from './drawing-canvas';
+import { PAD_COLORS, PEN_SIZES } from './pen-tokens';
 
 /* ─────────────────────────────────────────────────────
  * SolutionDrawingPad — 풀이공유용 손글씨 입력 패드
@@ -18,15 +19,6 @@ import { DrawingCanvas } from './drawing-canvas';
  *  - 태블릿 퍼스트: 큰 캔버스, 펜슬 1순위, 터치 타깃 ≥44px.
  * ────────────────────────────────────────────────────*/
 
-export const PAD_COLORS = [
-  '#1a1a1a',
-  '#ff4805',
-  '#2563eb',
-  '#16a34a',
-  '#6b7280',
-] as const;
-
-export const PEN_SIZES = [3, 5, 8] as const;
 const DEFAULT_HEIGHT = 440;
 
 /**
@@ -36,7 +28,7 @@ const DEFAULT_HEIGHT = 440;
 export const usePadControls = () => {
   const [tool, setTool] = useState<DrawingTool>('pen');
   const [color, setColor] = useState<string>(PAD_COLORS[0]);
-  const [size, setSize] = useState<number>(PEN_SIZES[1]);
+  const [size, setSize] = useState<number>(PEN_SIZES[0]);
   const apiRef = useRef<{
     undo: () => void;
     redo: () => void;
@@ -133,7 +125,7 @@ export function SolutionDrawingPad({
 }: SolutionDrawingPadProps) {
   const [ownTool, setTool] = useState<DrawingTool>('pen');
   const [ownColor, setColor] = useState<string>(PAD_COLORS[0]);
-  const [ownSize, setSize] = useState<number>(PEN_SIZES[1]);
+  const [ownSize, setSize] = useState<number>(PEN_SIZES[0]);
   const tool = controls ? controls.tool : ownTool;
   const color = controls ? controls.color : ownColor;
   const size = controls ? controls.size : ownSize;
@@ -260,6 +252,7 @@ export function SolutionDrawingPad({
         ref={surfaceRef}
         data-drawing-surface
         data-testid="solution-drawing-surface"
+        id="pad"
         className="border-line-line1 relative overflow-hidden rounded-xl border bg-white"
         style={{ height, ...PAPER_STYLE[paper] }}
       >

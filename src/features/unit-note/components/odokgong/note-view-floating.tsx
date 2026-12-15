@@ -10,22 +10,14 @@ import {
   useNoteReferences,
 } from '@/features/unit-note/hooks/use-note-collaboration';
 import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
-import { PenOptionsPopover } from '@/shared/components/drawing';
+import {
+  type EditToolControls,
+  EditToolbar,
+} from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
-import {
-  Eraser,
-  Maximize2,
-  Minimize2,
-  Minus,
-  Pencil,
-  PlayCircle,
-  Save,
-  Share2,
-  Undo2,
-  X,
-} from 'lucide-react';
+import { Maximize2, Minus, PlayCircle, Share2, X } from 'lucide-react';
 
 import {
   LinkedConcepts,
@@ -33,7 +25,6 @@ import {
   pickLinkedConcepts,
 } from './linked-concepts';
 import { MaterialPanel } from './material-panel';
-import type { NoteInk } from './note-ink';
 
 type WindowKey = 'materials' | 'linked';
 
@@ -112,19 +103,21 @@ export const NoteFixPinsLink = ({
 };
 
 /**
- * 시안 v3.1.9 note-view 아래 떠 있는 막대(.acts): 풀이 화면과 같은 아이콘 도구 한 줄(펜 · 지우개 · 되돌리기 · 저장).
+ * 시안 v3.1.9 note-view 아래 떠 있는 막대(.acts): 풀이 화면과 같은 아이콘 도구 한 줄(펜 · 지우개 · 되돌리기 · 사진 + 주황 '저장' 글자 단추, 공용 도구 막대 D-162 ③).
  * 펜·지우개는 그 자리에서 쓰는 도구라 다른 쓰기 화면으로 보내지 않는다. 핀 표시 켜고 끄기는 위쪽 '선생님 핀 N' 칩을 누른다.
  * 1024 이상은 노트 영역 아래 가운데에, 미만은 탭 막대 위 왼쪽에 뜬다. 자료 창이 열리면 좁은 폭에서는 숨는다.
  */
 export const NoteActionBar = ({
   ink,
   full,
-  onToggleFull,
+  onPhoto,
   hidden,
 }: {
-  ink: NoteInk;
+  /** 도구 상태 + 저장. 노트 상세(NoteInk)와 노트 쓰기가 같은 모양으로 준다. */
+  ink: EditToolControls & { saving: boolean; save: () => void };
   full: boolean;
-  onToggleFull: () => void;
+  /** 사진 찍기 창에서 찍은(고른) 사진. 이 단원 끝쪽에 새 쪽으로 붙는다. */
+  onPhoto: (file: File) => void;
   hidden?: boolean;
 }) => {
   const barRef = useRef<HTMLDivElement>(null);
@@ -142,115 +135,34 @@ export const NoteActionBar = ({
       document.body.style.removeProperty('--note-bar-h');
     };
   }, [hidden]);
-  const [penOpen, setPenOpen] = useState(false);
-  const pick = (tool: 'pen' | 'eraser') => {
-    // 시안 solve.html:716 — 이미 펜이면 한 번 더 눌러 색·굵기 칸을 연다. 쓰기를 끄는 것은 지우개를 한 번 더 누르는 것이다.
-    if (tool === 'pen' && ink.tool === 'pen') {
-      setPenOpen((open) => !open);
-      return;
-    }
-    setPenOpen(false);
-    ink.setTool(ink.tool === tool ? 'view' : tool);
-  };
-  const iconButton = 'shrink-0';
+  const saveButton = 'font-body1-heading min-h-touch-min shrink-0 px-5';
   return (
     <div
       ref={barRef}
       data-testid="note-action-bar"
       className={cn(
         'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
-        'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-3 justify-center',
+        'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-3 items-center justify-center',
         full && 'fixed bottom-3',
         hidden && 'max-shell:hidden'
       )}
     >
-      <div className="relative shrink-0">
-        <Button
-          size="icon"
-          variant={ink.tool === 'pen' ? 'primary' : 'outlined'}
-          aria-label="펜"
-          title="펜 · 한 번 더 누르면 색·굵기"
-          aria-pressed={ink.tool === 'pen'}
-          data-testid="note-tool-pen"
-          onClick={() => pick('pen')}
-          className={iconButton}
-        >
-          <Pencil
-            size={20}
-            aria-hidden="true"
-          />
-        </Button>
-        {penOpen && (
-          <PenOptionsPopover
-            testId="note-pen-popover"
-            color={ink.color}
-            size={ink.size}
-            onColor={ink.setColor}
-            onSize={ink.setSize}
-          />
-        )}
-      </div>
-      <Button
-        size="icon"
-        variant={ink.tool === 'eraser' ? 'primary' : 'outlined'}
-        aria-label="지우개"
-        aria-pressed={ink.tool === 'eraser'}
-        data-testid="note-tool-erase"
-        onClick={() => pick('eraser')}
-        className={iconButton}
-      >
-        <Eraser
-          size={20}
-          aria-hidden="true"
-        />
-      </Button>
-      <Button
-        size="icon"
-        variant="outlined"
-        aria-label="되돌리기"
-        data-testid="note-tool-undo"
-        disabled={!ink.canUndo}
-        onClick={ink.undo}
-        className={iconButton}
-      >
-        <Undo2
-          size={20}
-          aria-hidden="true"
-        />
-      </Button>
-      <Button
-        size="icon"
-        variant="outlined"
-        aria-label={full ? '전체 화면 끄기' : '전체 화면으로 보기'}
-        data-testid="note-full-view"
-        onClick={onToggleFull}
-        className={iconButton}
-      >
-        {full ? (
-          <Minimize2
-            size={20}
-            aria-hidden="true"
-          />
-        ) : (
-          <Maximize2
-            size={20}
-            aria-hidden="true"
-          />
-        )}
-      </Button>
+      {/* 공용 도구 막대(펜·지우개·되돌리기·사진). 노트 상세도 쓰기·풀이와 같은 부품 하나다(D-162 ③) */}
+      <EditToolbar
+        controls={ink}
+        onPhoto={onPhoto}
+        photoLabel="종이 노트 사진 올리기"
+        photoHint="종이 노트를 칸 안에"
+        photoIconOnly="always"
+      />
       {/* 시안 v3.1.9 note-view `.acts [data-save]`(D-157). 눌러야 저장하고, 한 번 누르면 이력 한 줄이 남는다. */}
       <Button
-        size="icon"
         data-testid="note-save"
-        aria-label="저장"
         disabled={ink.saving}
         onClick={ink.save}
-        className={iconButton}
+        className={saveButton}
       >
-        <Save
-          size={20}
-          aria-hidden="true"
-        />
+        저장
       </Button>
     </div>
   );
@@ -347,7 +259,7 @@ const FloatWindow = ({
         'border-line-line1 rounded-card shadow-popover flex min-w-70 flex-col overflow-hidden border bg-white',
         // 시안 .win: 크게·접기에서 폭·높이가 .2s 로 바뀐다.
         'transition-[width,height] duration-200 ease-(--ease-odok) motion-reduce:transition-none',
-        'fixed right-2 bottom-18 left-2 z-30 max-h-[62vh]',
+        'fixed right-2 bottom-18 left-2 z-40 max-h-[62vh]',
         'shell:fixed shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
         big && 'shell:h-[min(80vh,760px)] shell:w-[min(760px,70vw)]',
         min ? 'h-auto' : className
@@ -583,11 +495,12 @@ export const NoteFloatingTools = ({
 }: {
   nodeId: number;
   detail: UnitNoteDetail;
-  pageId: number;
+  /** 아직 쪽이 없는 새 노트(노트 쓰기)는 없다. 그때는 수업 층만 싣는다. */
+  pageId?: number;
   onWindowOpen?: (open: boolean) => void;
   onWide?: (wide: boolean) => void;
 }) => {
-  const references = useNoteReferences(pageId);
+  const references = useNoteReferences(pageId ?? 0);
   const tree = useMyTreeQuery();
   const textbooks = (references.query.data ?? []).filter(
     (reference) => reference.kind === 'TEXTBOOK' || reference.kind === 'PRINT'

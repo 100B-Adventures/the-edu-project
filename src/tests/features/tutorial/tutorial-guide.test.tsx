@@ -17,7 +17,8 @@ const mocks = vi.hoisted(() => ({
   resume: vi.fn(),
 }));
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard/student' }));
+const nav = vi.hoisted(() => ({ path: '/dashboard/student' }));
+vi.mock('next/navigation', () => ({ usePathname: () => nav.path }));
 vi.mock('@/features/tutorial/api/tutorial.repository', () => ({
   tutorialRepository: mocks,
 }));
@@ -35,6 +36,7 @@ const wrap = () => {
 
 describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
   beforeEach(() => {
+    nav.path = '/dashboard/student';
     Object.values(mocks).forEach((fn) => fn.mockReset());
     mocks.complete.mockResolvedValue(false);
     mocks.skip.mockResolvedValue(undefined);
@@ -145,6 +147,19 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
       'href',
       '/dashboard/student/unit-notes'
     );
+  });
+
+  it('T-TUT-6b 편집 화면(노트 쓰기)에서는 서랍이 머리 한 줄로 접혀 시작하고 머리줄 칩은 없다(시안 _tut.js 서랍 하나)', async () => {
+    nav.path = '/dashboard/student/unit-notes/17/write';
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: [{ step: 1, kind: 'NOTE', status: 'DONE' }],
+      totalExp: 10,
+    });
+    wrap();
+    const guide = await screen.findByTestId('tutorial-guide');
+    expect(guide).toHaveAttribute('data-folded', 'true');
+    expect(screen.queryByTestId('tutorial-chip')).toBeNull();
   });
 
   it('T-TUT-7 4단계 "풀이 고치러 가기"는 있는 풀이노트 상세로 가고, 풀이가 없으면 건너뛰기 안내가 뜬다 (B-1)', async () => {

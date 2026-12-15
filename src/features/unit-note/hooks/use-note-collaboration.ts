@@ -57,6 +57,8 @@ export const useNoteReferences = (pageId: number) => {
     query: useQuery({
       queryKey,
       queryFn: () => collaborationApi.references(pageId),
+      // 아직 쪽이 없는 새 노트(노트 쓰기)는 붙은 자료를 부르지 않는다.
+      enabled: pageId > 0,
     }),
     add: useMutation({
       mutationFn: (

@@ -14,7 +14,6 @@ import { toast } from 'react-toastify';
 
 import Link from 'next/link';
 
-import { TutorialEditSlot } from '@/features/tutorial/components/tutorial-edit-slot';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import {
@@ -43,6 +42,10 @@ import { useShellPersistence } from '../model/use-shell-persistence';
 import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
 import { type EditViewMode, ViewModeSwitch } from './view-mode-switch';
+
+/** 시안 창 id(#w-ex 등)와 같은 이름을 붙여 시안 선택자가 앱에서도 같은 창을 가리키게 한다. */
+const windowDomId = (panelId: string) =>
+  panelId === 'explanation' ? 'w-ex' : `w-${panelId}`;
 
 const RESIZE_POSITION: Record<string, string> = {
   n: 'left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 cursor-n-resize',
@@ -163,11 +166,7 @@ export const EditShell = ({
     // 앞 화면에서 남은 안내 막대가 이 안내와 겹치지 않게 비운다(시안은 토스트가 한 번에 하나)
     toast.dismiss();
     // 시안 solve.html:824 toast: 크게 열린 뒤 첫 필기부터 쓰인다는 안내.
-    setEnterHint(
-      rail?.screen === 'write'
-        ? '노트를 크게 열었어요 · 이제 써요'
-        : '크게 열었어요 · 이제 써요'
-    );
+    setEnterHint('크게 열었어요 · 이제 써요');
   };
   const [dock, dispatch] = useReducer(dockReducer, undefined, createDockState);
   const [railFold, setRailFold] = useState<RailFold>(
@@ -290,7 +289,6 @@ export const EditShell = ({
       <div
         className={cn(
           'group/shell gap-content-gap flex min-w-0 flex-col',
-          rail?.screen === 'write' && !full && 'max-shell:pb-24',
           full &&
             'bg-gray-white fixed inset-0 z-(--z-layer-dialog) gap-0 overflow-auto'
         )}
@@ -356,7 +354,6 @@ export const EditShell = ({
             )}
           </div>
           {statusSlot}
-          <TutorialEditSlot />
           {full && (
             <Button
               type="button"
@@ -367,9 +364,7 @@ export const EditShell = ({
               // 풀이·노트 쓰기는 머리 줄의 전체 화면 단추가 끄기도 맡는다(시안은 하나). 폰에서는 그 단추가 없어 이 단추가 끈다.
               className={cn(
                 'gap-1.5 rounded-full',
-                (rail?.screen === 'solve' ||
-                  rail?.screen === 'blank' ||
-                  rail?.screen === 'write') &&
+                (rail?.screen === 'solve' || rail?.screen === 'blank') &&
                   'shell:hidden'
               )}
             >
@@ -412,8 +407,6 @@ export const EditShell = ({
                 // 전체 화면: 칸이 위·아래 여백만 빼고 화면 높이를 다 쓴다(시안 `body.full .body{height:100vh}`).
                 full &&
                   'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-12.25rem)] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-17.25rem)]',
-                rail?.screen === 'write' &&
-                  'max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10',
                 fullEnabled && !full && '[&_canvas]:pointer-events-none',
                 fullEnabled && !full && 'cursor-zoom-in'
               )}
@@ -435,6 +428,7 @@ export const EditShell = ({
                   return panel ? (
                     <section
                       key={panelId}
+                      id={windowDomId(panelId)}
                       className={cn(
                         'border-line-line1 rounded-card p-card-pad bg-gray-1 flex min-h-0 flex-col border',
                         // 시안 262·263줄: 붙은 창은 열을 똑같이 나눠 갖고(flex 1), 접으면 제목줄 높이만 쓴다. 크게는 비중 3.
@@ -516,8 +510,9 @@ export const EditShell = ({
                           <Button
                             variant="ghost"
                             size="icon"
-                            aria-label={`${panel.label} 닫기`}
-                            title="닫기"
+                            aria-label="닫기"
+                            title={`${panel.label} 닫기`}
+                            data-testid={`edit-panel-close-${panelId}`}
                             onClick={() => dispatch({ type: 'CLOSE', panelId })}
                           >
                             <X
@@ -570,23 +565,17 @@ export const EditShell = ({
                 railTouched.current = true;
                 setRailFold(next);
               }}
-              mobileOverlay={solveScreen || rail?.screen === 'write'}
+              mobileOverlay={solveScreen}
             />
           )}
         </div>
         <nav
           className={cn(
             'border-line-line1 rounded-card p-content-gap gap-inline-gap sticky z-30 flex flex-wrap items-center border bg-white',
-            // 노트 쓰기(시안 .bbar): 화면 폭을 다 쓰고 위 선만 있는 아래 막대.
-            rail?.screen === 'write' &&
-              !full &&
-              '-mx-section-gap rounded-none border-x-0 border-b-0 px-4',
             !full &&
-              (solveScreen || rail?.screen === 'write'
+              (solveScreen
                 ? 'bottom-0'
                 : 'bottom-odok-tabbar-height shell:bottom-0'),
-            full &&
-              'max-shell:[&_[data-testid=note-write-tools]]:flex-nowrap max-shell:[&_[data-testid=note-write-save]]:w-auto! max-shell:[&_[data-testid=note-write-pin-toggle]]:hidden max-shell:[&_[data-note-upload-label]]:sr-only',
             full &&
               'shadow-odok-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95'
           )}
@@ -644,6 +633,7 @@ export const EditShell = ({
           return (
             <section
               key={panelId}
+              id={windowDomId(panelId)}
               data-testid={`floating-${panelId}`}
               className={`border-line-line1 fixed z-50 overflow-visible border bg-white shadow-xl ${fullscreen ? 'inset-0' : 'rounded-card'}`}
               style={
@@ -738,8 +728,9 @@ export const EditShell = ({
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`${panel.label} 창 닫기`}
-                    title="창 닫기"
+                    aria-label="닫기"
+                    data-testid={`edit-panel-close-${panelId}`}
+                    title={`${panel.label} 창 닫기`}
                     onClick={() => dispatch({ type: 'CLOSE', panelId })}
                   >
                     <X
