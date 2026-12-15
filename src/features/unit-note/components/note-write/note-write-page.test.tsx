@@ -520,3 +520,27 @@ describe('N1·N2·N17 노트 쓰기는 노트 상세의 빈 노트다(D-162 ②)
     expect(screen.queryByTestId('tutorial-chip')).toBeNull();
   });
 });
+
+describe('기기 초안 (코덱스 리뷰 데이터 손실)', () => {
+  it('초안은 글·필기와 함께 제목과 종이 사진도 읽어 낸다', async () => {
+    const { parseSavedHandwriting } = await import('./note-write-page');
+    const parsed = parseSavedHandwriting(
+      JSON.stringify({
+        text: '',
+        strokes: [],
+        title: '지수 정리',
+        photo: {
+          name: 'a.png',
+          type: 'image/png',
+          dataUrl: 'data:image/png;base64,AA==',
+        },
+      })
+    );
+    expect(parsed?.title).toBe('지수 정리');
+    expect(parsed?.photo?.name).toBe('a.png');
+    // 서버 판처럼 제목·사진이 없는 JSON 도 읽힌다.
+    expect(
+      parseSavedHandwriting(JSON.stringify({ text: 'x', strokes: [] }))?.photo
+    ).toBeNull();
+  });
+});

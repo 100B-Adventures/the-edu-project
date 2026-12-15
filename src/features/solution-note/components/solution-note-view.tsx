@@ -193,6 +193,9 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const [padKey, setPadKey] = useState<string | undefined>(undefined);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const baseStrokesRef = useRef<Stroke[]>([]);
+  // 기존 획을 다 불러온 뒤(패드가 열린 뒤)에 무언가 바뀌었을 때만 저장할 수 있다: 빈 획이 흰 PNG 수정판으로 저장되는 것을 막는다.
+  const hasChange =
+    paperPhoto !== null || strokes.length !== baseStrokesRef.current.length;
   const [localReasons, setLocalReasons] = useState<string[] | null>(null);
   const [conflictRefreshFailed, setConflictRefreshFailed] = useState(false);
   const startedAtRef = useRef<number>(Date.now());
@@ -200,7 +203,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const detail = detailQuery.data;
   const reasons = localReasons ?? detail?.stuckReasons ?? [];
 
-  const handleStartFix = async (auto = false) => {
+  const handleStartFix = async () => {
     if (!detail) return;
     const key = `mvph-fix:${solutionNoteId}:${detail.currentVersionNo}`;
     baseStrokesRef.current = [];
@@ -240,7 +243,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     if (!detail || fixing || autoStartedRef.current === currentVersionNo)
       return;
     autoStartedRef.current = currentVersionNo ?? null;
-    void handleStartFix(true);
+    void handleStartFix();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail, currentVersionNo, fixing]);
 
@@ -251,8 +254,26 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     return !failed;
   };
 
+  const loadBasePng = async (): Promise<Blob | null> => {
+    const url = detail?.versions.find(
+      (item) => item.versionNo === detail.currentVersionNo
+    )?.pngUrl;
+    if (baseStrokesRef.current.length > 0 || !url || !isDrawableSrc(url))
+      return null;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('기존 풀이 그림을 불러오지 못했어요.');
+    return response.blob();
+  };
+
   const handleSaveFix = async () => {
-    if (!detail || savingRef.current || conflictRefreshFailed || fixSaved)
+    if (
+      !detail ||
+      savingRef.current ||
+      conflictRefreshFailed ||
+      fixSaved ||
+      !fixing ||
+      !hasChange
+    )
       return;
     // 업로드가 끝나기 전에는 mutation 이 pending 이 아니라서, 그 구간까지 직접 막는다.
     savingRef.current = true;
@@ -260,10 +281,13 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     try {
       // 동의 확인이 업로드보다 먼저다(D-128). 동의하지 않으면 획 좌표만 빼고 PNG 한 장으로 저장한다(FDD §5.1).
       let strokesSaved = await ensureConsent();
+      // 획 없이 PNG 로만 남은 옛 풀이는 그 PNG 를 배경으로 깔아 고친 풀이에 원본이 남게 한다.
+      const baseImage = await loadBasePng();
       let handwriting = await handwritingRepository.uploadHandwriting({
         strokes,
         pngOnly: !strokesSaved,
         ...(paperPhoto ? { paperPhoto } : {}),
+        ...(baseImage ? { baseImage } : {}),
       });
       const revisePayload = {
         handwriting,
@@ -284,6 +308,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             strokes,
             pngOnly: !strokesSaved,
             ...(paperPhoto ? { paperPhoto } : {}),
+            ...(baseImage ? { baseImage } : {}),
           });
           revisePayload.handwriting = handwriting;
         }
@@ -513,6 +538,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             fixSaved={fixSaved}
             saving={saving || reviseMutation.isPending}
             conflictRefreshFailed={conflictRefreshFailed}
+            canSave={fixing && hasChange}
             fixExp={detail.rewardPreview?.fixExp}
             blankExp={detail.rewardPreview?.blankExp}
             paperPhoto={paperPhoto}

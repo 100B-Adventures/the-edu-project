@@ -288,7 +288,7 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     expect(await screen.findByTestId('note-save-fix')).toBeInTheDocument();
   });
 
-  const openFixing = async () => {
+  const openFixing = async (write = true) => {
     const user = userEvent.setup();
     mocks.get.mockImplementation((url: string) => {
       if (url === '/student/solution-notes/3') return Promise.resolve(DETAIL);
@@ -306,6 +306,8 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     });
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
     await screen.findByTestId('note-save-fix');
+    // 기존 획을 다 불러와 패드가 열린 뒤 무언가 써야 저장할 수 있다(빈 판 저장 방지).
+    if (write) await user.click(await screen.findByTestId('pad-write'));
     return user;
   };
   const revisions = () =>
@@ -329,6 +331,16 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     handwriting: { assetId: 1, strokesPending: false },
     reward: { granted: false, reason: 'ALREADY_REWARDED_TODAY' },
   };
+
+  it('S21-8a 거절: 아직 바뀐 것이 없으면 저장 버튼이 잠겨 있고, 쓰고 나면 열린다 (코덱스 리뷰 데이터 손실)', async () => {
+    const user = await openFixing(false);
+    await screen.findByTestId('pad-write');
+    expect(screen.getByTestId('note-save-fix')).toBeDisabled();
+    await user.click(screen.getByTestId('note-save-fix'));
+    expect(revisions()).toHaveLength(0);
+    await user.click(screen.getByTestId('pad-write'));
+    expect(screen.getByTestId('note-save-fix')).toBeEnabled();
+  });
 
   it('S21-8 거절: 동의가 없고 나중에 를 누르면 획 좌표 없이 PNG 한 장으로 고친 풀이를 저장한다 (2회차 P1-5)', async () => {
     mocks.getConsent.mockResolvedValue({ granted: false });

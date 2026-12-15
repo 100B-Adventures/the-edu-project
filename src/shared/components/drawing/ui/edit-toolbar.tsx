@@ -43,7 +43,8 @@ export const EditToolbar = ({
 }: {
   controls: EditToolControls;
   /** 찍은(고른) 사진이 들어온다. 이 막대는 토스트까지 낸다. */
-  onPhoto: (file: File) => void;
+  /** false 를 돌려주거나 거절되면 '붙였어요' 안내를 내지 않는다. */
+  onPhoto: (file: File) => void | boolean | Promise<void | boolean>;
   /** "종이 풀이 사진 올리기" · "종이 노트 사진 올리기" */
   photoLabel: string;
   /** 사진 찍기 창의 안내 글(기본 "종이 풀이를 칸 안에") */
@@ -82,9 +83,7 @@ export const EditToolbar = ({
         }}
         className={cn(
           toolButton,
-          pen
-            ? 'text-orange-9 shadow-[inset_0_-3px_0_var(--orange-9)]'
-            : 'text-gray-10'
+          pen ? 'text-orange-9 shadow-tool-active' : 'text-gray-10'
         )}
       >
         <Pencil size={20} />
@@ -102,7 +101,7 @@ export const EditToolbar = ({
         className={cn(
           toolButton,
           controls.tool === 'eraser'
-            ? 'text-orange-9 shadow-[inset_0_-3px_0_var(--orange-9)]'
+            ? 'text-orange-9 shadow-tool-active'
             : 'text-gray-10'
         )}
       >
@@ -157,8 +156,10 @@ export const EditToolbar = ({
             hint={photoHint ?? '종이 풀이를 칸 안에'}
             onClose={() => setCamOpen(false)}
             onPhoto={(file) => {
-              onPhoto(file);
-              showBottomToast('종이 풀이 사진을 붙였어요');
+              // 붙이기가 끝난 뒤(false 가 아닐 때)에만 안내한다. 실패하면 부른 쪽이 따로 알린다.
+              void Promise.resolve(onPhoto(file)).then((ok) => {
+                if (ok !== false) showBottomToast('종이 풀이 사진을 붙였어요');
+              });
             }}
           />
         </>

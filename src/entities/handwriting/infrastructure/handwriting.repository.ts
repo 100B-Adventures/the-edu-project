@@ -79,16 +79,17 @@ const putObject = async (item: PresignItem, body: Blob) => {
 };
 
 /** 종이 풀이 사진을 PNG 배경으로 쓰도록 디코딩한다(없으면 undefined). */
-const decodePaperPhoto = async (photo?: File | null) =>
+const decodePaperPhoto = async (photo?: Blob | null) =>
   photo ? await createImageBitmap(photo) : undefined;
 
 /** 동의 없이 PNG 한 장만 올린다. 획 좌표는 만들지도 올리지도 않는다. */
 const uploadPngOnly = async (
   strokes: Stroke[],
-  paperPhoto?: File | null
+  paperPhoto?: File | null,
+  baseImage?: Blob | null
 ): Promise<HandwritingRef> => {
   const png = await exportStrokesToBlob(strokes, {
-    backgroundImage: await decodePaperPhoto(paperPhoto),
+    backgroundImage: await decodePaperPhoto(paperPhoto ?? baseImage),
   });
   const pngSha256 = await sha256Hex(png);
   const presign = await api.private.post<PresignResponse>(
@@ -129,10 +130,11 @@ const uploadHandwritingInner = async ({
   strokes,
   pngOnly = false,
   paperPhoto = null,
+  baseImage = null,
 }: UploadHandwritingInput): Promise<HandwritingRef> => {
-  if (pngOnly) return uploadPngOnly(strokes, paperPhoto);
+  if (pngOnly) return uploadPngOnly(strokes, paperPhoto, baseImage);
   const png = await exportStrokesToBlob(strokes, {
-    backgroundImage: await decodePaperPhoto(paperPhoto),
+    backgroundImage: await decodePaperPhoto(paperPhoto ?? baseImage),
   });
   const payload = buildStrokesPayload(strokes);
   const strokesBlob = await gzipText(JSON.stringify(payload));

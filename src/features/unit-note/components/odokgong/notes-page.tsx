@@ -64,15 +64,30 @@ export const NotesPage = () => {
     () => allLeaves.filter((leaf) => leaf.subject === subject),
     [allLeaves, subject]
   );
+  // N5: 폴더 있음·채움·표시 수는 개념노트 + 풀이노트를 합친 한 숫자(totalCount)로 센다. 풀이만 있는 단원도 폴더로 보인다.
+  // 풀이노트 수는 펼친 칸과 같은 조회(캐시 공유)로 센다.
+  const solutionCounts = useQueries({
+    queries: inSubject.map((leaf) => ({
+      queryKey: solutionNoteKeys.byNode(leaf.nodeId),
+      queryFn: () => solutionNoteRepository.getHistoryByNode(leaf.nodeId),
+    })),
+  }).reduce<Record<number, number>>((acc, query, index) => {
+    const leaf = inSubject[index];
+    if (leaf) acc[leaf.nodeId] = query.data?.items.length ?? 0;
+    return acc;
+  }, {});
   const folders = useMemo(
     () =>
       sortLeaves(
         inSubject.filter(
-          (leaf) => leaf.pageCount > 0 || pickedNodeIds.includes(leaf.nodeId)
+          (leaf) =>
+            leaf.pageCount + (solutionCounts[leaf.nodeId] ?? 0) > 0 ||
+            pickedNodeIds.includes(leaf.nodeId)
         ),
         'recent'
       ),
-    [inSubject, pickedNodeIds]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [inSubject, pickedNodeIds, JSON.stringify(solutionCounts)]
   );
   // 시안 notes.html:167: 폴더를 고르지 않아도 그 과목 첫 폴더의 단원 칸이 펼쳐져 있다.
   const activeNodeId =
@@ -86,19 +101,8 @@ export const NotesPage = () => {
     belowRef.current?.focus({ preventScroll: true });
   }, [selectedNodeId]);
 
-  // N5: 묶음 한 장 수 = 개념 + 풀이 최대 3. 풀이노트 수는 펼친 칸과 같은 조회(캐시 공유)로 센다.
-  const solutionCounts = useQueries({
-    queries: folders.map((leaf) => ({
-      queryKey: solutionNoteKeys.byNode(leaf.nodeId),
-      queryFn: () => solutionNoteRepository.getHistoryByNode(leaf.nodeId),
-    })),
-  }).reduce<Record<number, number>>((acc, query, index) => {
-    const leaf = folders[index];
-    if (leaf) acc[leaf.nodeId] = query.data?.items.length ?? 0;
-    return acc;
-  }, {});
-
-  const hasAnyNote = nodes.some((node) => node.pageCount > 0);
+  const hasAnyNote =
+    nodes.some((node) => node.pageCount > 0) || folders.length > 0;
   const hasMoreUnits = inSubject.length > folders.length;
 
   const pickUnit = (nodeId: number) => {
@@ -107,7 +111,7 @@ export const NotesPage = () => {
     setPickedNodeIds((ids) => (ids.includes(nodeId) ? ids : [...ids, nodeId]));
     setSelectedNodeId(nodeId);
     // N7 시안 notes.html:183: 새로 만들 때만 토스트. '이미 있어요 · 열기'(쓴 쪽이 있는 단원)는 토스트 없음.
-    if (leaf && leaf.pageCount === 0) {
+    if (leaf && leaf.pageCount + (solutionCounts[leaf.nodeId] ?? 0) === 0) {
       showBottomToast(
         `${unitHeading(subjectDisplayLabel(leaf.subject), leaf.displayName)} 노트를 만들었어요`
       );

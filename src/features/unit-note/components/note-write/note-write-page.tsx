@@ -34,13 +34,38 @@ import {
 import { Button } from '@/shared/components/ui';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
-import { cn } from '@/shared/lib';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
 
-type SavedHandwriting = { text: string; strokes: Stroke[] };
+/** 기기 초안의 종이 사진. IndexedDB 에 글자로 넣으므로 data URL 로 담는다. */
+type DraftPhoto = { name: string; type: string; dataUrl: string };
+type SavedHandwriting = {
+  text: string;
+  strokes: Stroke[];
+  /** 기기 초안에만 담는다(서버 판에는 제목·사진이 없다). */
+  title?: string;
+  photo?: DraftPhoto | null;
+};
+
+const fileToDraftPhoto = (file: File): Promise<DraftPhoto> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      resolve({
+        name: file.name,
+        type: file.type,
+        dataUrl: String(reader.result),
+      });
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+
+const draftPhotoToFile = async (photo: DraftPhoto): Promise<File> => {
+  const blob = await (await fetch(photo.dataUrl)).blob();
+  return new File([blob], photo.name, { type: photo.type });
+};
 
 /** 서버에 저장된 판 JSON 을 읽는다. 형식이 다르면 빈 판으로 본다. */
 export const parseSavedHandwriting = (
@@ -52,6 +77,11 @@ export const parseSavedHandwriting = (
     return {
       text: typeof parsed.text === 'string' ? parsed.text : '',
       strokes: Array.isArray(parsed.strokes) ? parsed.strokes : [],
+      title: typeof parsed.title === 'string' ? parsed.title : '',
+      photo:
+        parsed.photo && typeof parsed.photo.dataUrl === 'string'
+          ? parsed.photo
+          : null,
     };
   } catch {
     return null;
@@ -112,6 +142,12 @@ export const NoteWritePage = ({
   const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
   // 새 노트 저장에서 쪽은 만들어졌는데 뒤 확인이 실패하면 그 쪽 번호를 기억해, 다시 저장할 때 같은 노트가 또 생기지 않게 한다.
   const createdPageRef = useRef<number | null>(null);
+  // 쪽(판)은 저장됐지만 제목 바꾸기가 실패한 경우: 다시 저장해도 쪽을 또 만들지 않고 제목만 다시 보낸다.
+  const savedResultRef = useRef<{
+    id: number;
+    versionNo: number;
+    pageId: number;
+  } | null>(null);
   const appendMutation = useAppendUnitNotePages(nodeId);
   const rename = useRenameUnitNote(nodeId);
   const router = useRouter();
@@ -165,7 +201,14 @@ export const NoteWritePage = ({
     let alive = true;
     void loadNoteDraft(draftKey).then((raw) => {
       const parsed = parseSavedHandwriting(raw);
-      if (alive && parsed && (parsed.text.trim() || parsed.strokes.length > 0))
+      if (
+        alive &&
+        parsed &&
+        (parsed.text.trim() ||
+          parsed.strokes.length > 0 ||
+          parsed.title?.trim() ||
+          parsed.photo)
+      )
         setPendingDraft(parsed);
     });
     return () => {
@@ -200,16 +243,25 @@ export const NoteWritePage = ({
     window.addEventListener('beforeunload', guard);
     return () => window.removeEventListener('beforeunload', guard);
   }, [dirty]);
+  // 기기 초안에는 글·필기와 함께 제목·종이 사진도 담아 이어 쓸 때 그대로 돌아오게 한다.
+  const buildDraft = async () =>
+    JSON.stringify({
+      text,
+      strokes,
+      title: noteTitle,
+      photo: paperPhoto ? await fileToDraftPhoto(paperPhoto) : null,
+    });
   // 쓰는 동안 이 기기에 초안을 계속 남겨, 닫아도 다음 진입에서 이어 쓸 수 있게 한다.
   useEffect(() => {
     if (!dirty) return;
     const timer = window.setTimeout(() => {
-      void saveNoteDraft(draftKey, JSON.stringify({ text, strokes })).catch(
-        () => undefined
-      );
+      void buildDraft()
+        .then((raw) => saveNoteDraft(draftKey, raw))
+        .catch(() => undefined);
     }, 1000);
     return () => window.clearTimeout(timer);
-  }, [dirty, draftKey, text, strokes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirty, draftKey, text, strokes, noteTitle, paperPhoto]);
   // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
   const canSave = isNew
     ? strokes.length > 0 || paperPhoto !== null
@@ -217,6 +269,20 @@ export const NoteWritePage = ({
   const save = useMutation({
     mutationFn: async () => {
       perfMark('note-save', 'start');
+      const title = noteTitle.trim();
+      const finish = async (result: {
+        id: number;
+        versionNo: number;
+        pageId: number;
+      }) => {
+        savedResultRef.current = result;
+        // 제목 바꾸기가 성공한 뒤에만 저장 성공으로 친다.
+        if (title) await rename.mutateAsync(title);
+        savedResultRef.current = null;
+        createdPageRef.current = null;
+        return result;
+      };
+      if (savedResultRef.current) return finish(savedResultRef.current);
       const handwriting = JSON.stringify({
         text,
         strokes,
@@ -236,8 +302,7 @@ export const NoteWritePage = ({
           uploaded?.mediaId
         );
         perfMark('note-save', 'version-done');
-        createdPageRef.current = null;
-        return { ...version, pageId: targetPageId };
+        return finish({ ...version, pageId: targetPageId });
       }
       // 새 노트: 필기를 그림으로 올려 새 쪽을 만들 때 필기 원본도 같은 POST 에 실어 첫 이력으로 남긴다(이력 1개).
       const uploaded = await drawingUpload.uploadDrawingAsync({
@@ -269,15 +334,16 @@ export const NoteWritePage = ({
         );
       }
       perfMark('note-save', 'versions-check-done');
-      createdPageRef.current = null;
-      return { id: first.id, versionNo: first.versionNo, pageId: created };
+      return finish({
+        id: first.id,
+        versionNo: first.versionNo,
+        pageId: created,
+      });
     },
     onSuccess: (result) => {
       const savedPageId = result.pageId;
       setSaved(true);
       setPadReset((n) => n + 1);
-      const title = noteTitle.trim();
-      if (title) rename.mutate(title);
       attachLessonRef(savedPageId);
       // FDD NW4(PRD v3.0.5: 받는 것은 EXP 하나, D-158): 저장이 성공했을 때만 보상 연출. 3.1.9 solve.html:749 의 '포인트'는 시안 정정 대상.
       showBottomToast(NOTE_SAVE_REWARD_TEXT);
@@ -310,7 +376,7 @@ export const NoteWritePage = ({
         .catch(() => undefined);
     },
     onError: async () => {
-      await saveNoteDraft(draftKey, JSON.stringify({ text, strokes }));
+      await saveNoteDraft(draftKey, await buildDraft());
       setDraftSaved(true);
     },
   });
@@ -331,7 +397,7 @@ export const NoteWritePage = ({
       wide={wide}
       header={
         <>
-          <h1 className="shell:text-[1.375rem] min-w-0 text-xl leading-tight font-black tracking-[-0.02em]">
+          <h1 className="shell:text-odok-title tracking-odok-tight min-w-0 text-xl leading-tight font-black">
             <input
               aria-label="노트 제목"
               data-testid="note-title-input"
@@ -347,7 +413,7 @@ export const NoteWritePage = ({
           </h1>
           <small
             data-testid="note-meta"
-            className="text-gray-9 text-[0.84375rem] font-bold"
+            className="text-gray-9 text-odok-meta font-bold"
           >
             편집 중 · 자동 저장
           </small>
@@ -391,6 +457,11 @@ export const NoteWritePage = ({
                     setText(pendingDraft.text);
                     setStrokes(pendingDraft.strokes);
                     setResumedStrokes(pendingDraft.strokes);
+                    setNoteTitle(pendingDraft.title ?? '');
+                    if (pendingDraft.photo)
+                      void draftPhotoToFile(pendingDraft.photo).then(
+                        setPaperPhoto
+                      );
                     setPendingDraft(null);
                   }}
                 >

@@ -17,6 +17,8 @@ type SolutionNoteBarProps = {
   fixSaved: boolean;
   saving: boolean;
   conflictRefreshFailed: boolean;
+  /** 기존 획을 다 불러왔고 바뀐 것이 있을 때만 저장한다. */
+  canSave: boolean;
   fixExp: number | undefined;
   blankExp: number | undefined;
   paperPhoto: File | null;
@@ -38,6 +40,7 @@ export const SolutionNoteBar = ({
   fixSaved,
   saving,
   conflictRefreshFailed,
+  canSave,
   fixExp,
   blankExp,
   paperPhoto,
@@ -83,7 +86,7 @@ export const SolutionNoteBar = ({
     {/* 시안 solve.html:604-605 · 883-884: 고친 풀이 저장(흰 바탕 검정 테두리) + 백지에 다시 풀기(주황). 두 단계 없이 처음부터 저장할 수 있다. */}
     <Button
       variant="outlined"
-      disabled={conflictRefreshFailed || fixSaved}
+      disabled={conflictRefreshFailed || fixSaved || !canSave}
       isLoading={saving}
       onClick={onSaveFix}
       data-testid="note-save-fix"

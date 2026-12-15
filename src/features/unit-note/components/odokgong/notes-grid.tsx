@@ -24,10 +24,10 @@ type NotesGridProps = {
  * 뒤 장 두 겹: 시안 .fsh 는 -4deg·+6px 씩 어긋나고(notes.html:111-116) 묶음 위에 마우스를 올리면(≥1024 마우스)
  * 1.6배(-6.4°·9.6px, -12.8°·19.2px)로 벌어진다. 위 장은 곧게 선다. 동작 줄이기면 transition 없이 바로 바뀐다.
  */
-const HOVER = '[@media(hover:hover)_and_(min-width:1024px)]:group-hover';
+// Tailwind 는 클래스 이름을 글자 그대로 찾으므로 변형을 문자열 보간으로 만들면 CSS 가 생기지 않는다. 통째로 적는다.
 const BACK_SHEETS = [
-  `-rotate-[4deg] translate-x-1.5 ${HOVER}:-rotate-[6.4deg] ${HOVER}:translate-x-[9.6px]`,
-  `-rotate-[8deg] translate-x-3 ${HOVER}:-rotate-[12.8deg] ${HOVER}:translate-x-[19.2px]`,
+  '-rotate-[4deg] translate-x-1.5 [@media(hover:hover)_and_(min-width:1024px)]:group-hover:-rotate-[6.4deg] [@media(hover:hover)_and_(min-width:1024px)]:group-hover:translate-x-[9.6px]',
+  '-rotate-[8deg] translate-x-3 [@media(hover:hover)_and_(min-width:1024px)]:group-hover:-rotate-[12.8deg] [@media(hover:hover)_and_(min-width:1024px)]:group-hover:translate-x-[19.2px]',
 ] as const;
 
 const SHEET =
@@ -55,12 +55,10 @@ export const NotesGrid = ({
     className="odok-fold:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] odok-fold:gap-x-4 odok-fold:gap-y-5 grid grid-cols-2 gap-x-3 gap-y-4"
   >
     {leaves.map((leaf) => {
-      const filled = leaf.pageCount > 0;
+      const totalCount = leaf.pageCount + (solutionCounts[leaf.nodeId] ?? 0);
+      const filled = totalCount > 0;
       const selected = selectedNodeId === leaf.nodeId;
-      const sheets = Math.min(
-        3,
-        Math.max(1, leaf.pageCount + (solutionCounts[leaf.nodeId] ?? 0))
-      );
+      const sheets = Math.min(3, Math.max(1, totalCount));
       return (
         <li
           key={leaf.nodeId}
@@ -139,7 +137,7 @@ export const NotesGrid = ({
               </b>
               {filled && (
                 <span className="bg-gray-1 text-gray-9 shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold">
-                  {leaf.pageCount}
+                  {totalCount}
                 </span>
               )}
             </span>

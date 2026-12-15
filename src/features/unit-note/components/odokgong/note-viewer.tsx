@@ -15,29 +15,30 @@ import {
 } from '@/features/unit-note/hooks/use-note-collaboration';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { useUnitNoteUploadRows } from '@/features/unit-note/hooks/use-unit-note-upload';
-import { pinCounts, pinNumbers } from '@/features/unit-note/lib/pin-numbers';
+import { pinNumbers } from '@/features/unit-note/lib/pin-numbers';
 import { ScreenState } from '@/shared/components/screen-state';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { cn } from '@/shared/lib/utils';
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize2 } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
-import { useAiCommentCount } from './note-ai-comment';
 import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
 import { NotePhotoZoom } from './note-photo-zoom';
 import { NoteStageFrame } from './note-stage-frame';
-import { NoteTitle } from './note-title';
 import { NoteUploadButton } from './note-upload-button';
 import {
   NoteActionBar,
   NoteFloatingTools,
   TeacherFloatingTools,
 } from './note-view-floating';
+import { NoteViewerHeader } from './note-viewer-header';
 import { PinAuthorBadge } from './pin-author';
+import { PinHead } from './pin-head';
 
 type NoteViewerProps = {
   nodeId: number;
@@ -363,60 +364,6 @@ const NotePageImage = ({
   ) : null;
 };
 
-/** 머리 칩 '선생님 핀 N · AI 핀 N'. AI 칸은 그 쪽 AI 코멘트 개수이고 0 이면 숨는다(AI 핀을 note_pin 에 만들지 않는다). */
-const PinHead = ({
-  pageId,
-  scope,
-  hidden,
-  onToggle,
-}: {
-  pageId: number;
-  scope: 'student' | 'teacher';
-  /** 학생 노트: 이 칩을 눌러 그림 위 핀 표시를 켜고 끈다. */
-  hidden?: boolean;
-  onToggle?: () => void;
-}) => {
-  const pins = useNotePins(pageId, scope);
-  const ai = useAiCommentCount(pageId, scope === 'student');
-  const { teacher } = pinCounts(pins.data ?? []);
-  if (teacher === 0 && ai === 0) return null;
-  const label = [teacher > 0 && `선생님 핀 ${teacher}`, ai > 0 && `AI 핀 ${ai}`]
-    .filter(Boolean)
-    .join(' · ');
-  const chip =
-    'bg-orange-1 border-odok-acc-line text-odok-acc-deep rounded-pill inline-flex whitespace-nowrap h-[1.875rem] items-center self-start border px-3 text-[0.8125rem] font-bold';
-  if (!onToggle) {
-    return (
-      <span
-        data-testid="note-pin-head"
-        className={chip}
-      >
-        {label}
-      </span>
-    );
-  }
-  return (
-    <Button
-      type="button"
-      variant="unstyled"
-      size="none"
-      data-testid="note-pin-head"
-      aria-pressed={!hidden}
-      title={hidden ? '눌러서 핀 표시 켜기' : '눌러서 핀 표시 끄기'}
-      onClick={onToggle}
-      // 보이는 칩은 시안 30px, 누르는 영역만 44px(손가락 규칙).
-      className="min-h-touch-min self-start"
-    >
-      <span
-        data-testid="note-pin-chip"
-        className={cn(chip, hidden && 'opacity-50')}
-      >
-        {label}
-      </span>
-    </Button>
-  );
-};
-
 /** 시안 머리 '22일차 · 11/20 · 1쪽' 중 서버가 주는 것만: 올린 날(M/D)과 쪽수. 일차는 노트에 없어 싣지 않는다. */
 const noteMeta = (pages?: { createdAt: string | null }[]) => {
   if (!pages || pages.length === 0) return undefined;
@@ -441,9 +388,6 @@ const PinListBelow = ({ pageId }: { pageId: number }) => {
     />
   );
 };
-
-const pageStep =
-  'min-h-touch-min min-w-touch-min font-title2-heading text-text-main disabled:opacity-40';
 
 /**
  * 노트 보기(시안 v3.25.2 note-view, 설계 수치 = design-spec §1).
@@ -508,112 +452,29 @@ const NoteStage = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [full]);
   const content = (
     <NoteStageFrame
       full={full}
       wide={wide}
       header={
-        <>
-          {title &&
-            (teacher ? (
-              <h1
-                className={cn(
-                  'text-text-main shell:text-[1.375rem] text-xl leading-tight font-black tracking-[-0.02em]',
-                  full && 'max-shell:sr-only'
-                )}
-              >
-                {detail.title ?? `${title} 개념노트`}
-              </h1>
-            ) : (
-              <NoteTitle
-                nodeId={nodeId}
-                saved={detail.title ?? null}
-                fallback={`${title} 개념노트`}
-                className={cn(
-                  'text-text-main shell:text-[1.375rem] text-xl leading-tight font-black tracking-[-0.02em]',
-                  full && 'max-shell:sr-only'
-                )}
-              />
-            ))}
-          <small
-            data-testid="note-meta"
-            className={cn(
-              'text-gray-9 text-[0.84375rem] font-bold',
-              full && 'max-shell:hidden'
-            )}
-          >
-            {[
-              teacher ? null : '편집 중 · 자동 저장',
-              ink.dirty && !teacher ? '저장 전' : null,
-              meta,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </small>
-          {teacher && (
-            <Link
-              data-testid="note-student-detail"
-              href={PRIVATE.DASHBOARD.TEACHER_STUDENT(studentId)}
-              className="font-body2-heading text-text-sub min-h-touch-min inline-flex items-center underline"
-            >
-              학생 상세 ›
-            </Link>
-          )}
-          <PinHead
-            pageId={page.pageId}
-            scope={teacher ? 'teacher' : 'student'}
-            hidden={pinsHidden}
-            onToggle={teacher ? undefined : () => setPinsHidden((h) => !h)}
-          />
-          {full && (
-            <Button
-              type="button"
-              variant="outlined"
-              size="compact"
-              data-testid="note-full-exit"
-              onClick={closeFull}
-              className="gap-1.5 rounded-full bg-white"
-            >
-              <Minimize2
-                size={16}
-                aria-hidden="true"
-              />
-              <span className="max-shell:sr-only">전체 화면 끄기</span>
-            </Button>
-          )}
-          {!teacher && total > 1 && (
-            <span
-              data-testid="note-page-nav"
-              className="gap-inline-gap flex items-center whitespace-nowrap"
-            >
-              <Button
-                type="button"
-                variant="unstyled"
-                aria-label="앞 쪽"
-                disabled={index === 0}
-                onClick={() => go(-1)}
-                className={pageStep}
-              >
-                ‹
-              </Button>
-              <span className="font-body2-heading">
-                {index + 1} / {total}쪽
-              </span>
-              <Button
-                type="button"
-                variant="unstyled"
-                aria-label="다음 쪽"
-                disabled={index === total - 1}
-                onClick={() => go(1)}
-                className={pageStep}
-              >
-                ›
-              </Button>
-            </span>
-          )}
-        </>
+        <NoteViewerHeader
+          teacher={teacher}
+          title={title}
+          detail={detail}
+          nodeId={nodeId}
+          studentId={studentId}
+          dirty={ink.dirty}
+          meta={meta}
+          total={total}
+          index={index}
+          pageId={page.pageId}
+          full={full}
+          pinsHidden={pinsHidden}
+          onTogglePins={() => setPinsHidden((h) => !h)}
+          onCloseFull={closeFull}
+          onStep={go}
+        />
       }
       body={
         <>
@@ -658,7 +519,14 @@ const NoteStage = ({
               <NoteActionBar
                 ink={ink}
                 full={full}
-                onPhoto={(file) => void addFiles([file])}
+                onPhoto={async (file) => {
+                  const ok = await addFiles([file]);
+                  if (!ok)
+                    showBottomToast(
+                      '사진을 붙이지 못했어요. 다시 시도해 주세요.'
+                    );
+                  return ok;
+                }}
                 hidden={windowOpen}
               />
             </>

@@ -84,7 +84,7 @@ export const useUnitNoteUploadRows = (
     }
   };
 
-  const persistUploadRows = async (rows: UploadRow[]) => {
+  const persistUploadRows = async (rows: UploadRow[]): Promise<boolean> => {
     rows.forEach((row) =>
       updateRow(row.id, { status: 'UPLOADING', error: undefined })
     );
@@ -107,7 +107,7 @@ export const useUnitNoteUploadRows = (
     const successfulRows = uploadedRows.filter(
       (row): row is UploadRow & { mediaId: string } => row !== null
     );
-    if (successfulRows.length === 0) return;
+    if (successfulRows.length === 0) return false;
 
     try {
       const library = await appendMutation.mutateAsync({
@@ -122,6 +122,7 @@ export const useUnitNoteUploadRows = (
         updateRow(row.id, { status: 'SAVED', mediaId: row.mediaId })
       );
       markAiWait(`node:${nodeId}`);
+      return uploadedRows.every((row) => row !== null);
     } catch (error) {
       successfulRows.forEach((row) =>
         updateRow(row.id, {
@@ -130,6 +131,7 @@ export const useUnitNoteUploadRows = (
           error: error instanceof Error ? error.message : '페이지 저장 실패',
         })
       );
+      return false;
     }
   };
 
@@ -140,8 +142,8 @@ export const useUnitNoteUploadRows = (
   };
 
   /** 이미 손에 쥔 파일(사진 찍기 창에서 찍은 사진 등)을 이 단원 끝쪽에 올려 꽂는다. */
-  const addFiles = async (selected: File[]) => {
-    if (selected.length === 0) return;
+  const addFiles = async (selected: File[]): Promise<boolean> => {
+    if (selected.length === 0) return false;
     try {
       const expanded = await expandFiles(selected);
       const rows = expanded.map((file, index) => ({
@@ -150,7 +152,7 @@ export const useUnitNoteUploadRows = (
         status: 'QUEUED' as const,
       }));
       setUploadRows((current) => [...current, ...rows]);
-      await persistUploadRows(rows);
+      return await persistUploadRows(rows);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'PDF 페이지 분해 실패';
@@ -163,6 +165,7 @@ export const useUnitNoteUploadRows = (
           error: message,
         },
       ]);
+      return false;
     }
   };
 

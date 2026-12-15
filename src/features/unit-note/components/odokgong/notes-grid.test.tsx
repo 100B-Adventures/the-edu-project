@@ -166,4 +166,17 @@ describe('S10 개념노트 책장', () => {
       1
     );
   });
+
+  it('S10-4 폴더 숫자는 개념노트 + 풀이노트를 합친 한 숫자이고, 풀이만 있는 단원도 채워진 폴더다', () => {
+    renderWithProviders(
+      <NotesGrid
+        leaves={[node(0)]}
+        selectedNodeId={null}
+        onSelect={vi.fn()}
+        onNewUnit={vi.fn()}
+        solutionCounts={{ 12: 2 }}
+      />
+    );
+    expect(screen.getByText('2')).toBeTruthy();
+  });
 });

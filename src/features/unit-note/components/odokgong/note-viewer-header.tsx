@@ -1,0 +1,156 @@
+'use client';
+
+import Link from 'next/link';
+
+import type { UnitNoteDetail } from '@/entities/unit-note';
+import { Button } from '@/shared/components/ui/button';
+import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib/utils';
+import { Minimize2 } from 'lucide-react';
+
+import { NoteTitle } from './note-title';
+import { PinHead } from './pin-head';
+
+const pageStep =
+  'min-h-touch-min min-w-touch-min font-title2-heading text-text-main disabled:opacity-40';
+
+/**
+ * 노트 보기 위쪽 줄 내용: 제목 · '편집 중 · 자동 저장 · N쪽' · 핀 칩 · 전체 화면 끄기 · 쪽 넘김.
+ * 놓는 자리(떠 있는 막대 / 종이 열 위)는 NoteStageFrame 이 정하고, 이 부품은 그 안의 내용만 그린다.
+ * 선생님은 읽기 전용 제목과 '학생 상세' 링크를 본다.
+ */
+export const NoteViewerHeader = ({
+  teacher,
+  title,
+  detail,
+  nodeId,
+  studentId,
+  dirty,
+  meta,
+  total,
+  index,
+  pageId,
+  full,
+  pinsHidden,
+  onTogglePins,
+  onCloseFull,
+  onStep,
+}: {
+  teacher: boolean;
+  title?: string;
+  detail: UnitNoteDetail;
+  nodeId: number;
+  studentId?: number;
+  /** 아직 저장하지 않은 필기가 있다 */
+  dirty: boolean;
+  /** '3쪽' 같은 쪽수·올린 날 문구 */
+  meta: string;
+  total: number;
+  index: number;
+  pageId: number;
+  full: boolean;
+  pinsHidden: boolean;
+  onTogglePins: () => void;
+  onCloseFull: () => void;
+  onStep: (delta: number) => void;
+}) => (
+  <>
+    {title &&
+      (teacher ? (
+        <h1
+          className={cn(
+            'text-text-main shell:text-odok-title tracking-odok-tight text-xl leading-tight font-black',
+            full && 'max-shell:sr-only'
+          )}
+        >
+          {detail.title ?? `${title} 개념노트`}
+        </h1>
+      ) : (
+        <NoteTitle
+          nodeId={nodeId}
+          saved={detail.title ?? null}
+          fallback={`${title} 개념노트`}
+          className={cn(
+            'text-text-main shell:text-odok-title tracking-odok-tight text-xl leading-tight font-black',
+            full && 'max-shell:sr-only'
+          )}
+        />
+      ))}
+    <small
+      data-testid="note-meta"
+      className={cn(
+        'text-gray-9 text-odok-meta font-bold',
+        full && 'max-shell:hidden'
+      )}
+    >
+      {[
+        teacher ? null : '편집 중 · 자동 저장',
+        dirty && !teacher ? '저장 전' : null,
+        meta,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+    </small>
+    {teacher && studentId !== undefined && (
+      <Link
+        data-testid="note-student-detail"
+        href={PRIVATE.DASHBOARD.TEACHER_STUDENT(studentId)}
+        className="font-body2-heading text-text-sub min-h-touch-min inline-flex items-center underline"
+      >
+        학생 상세 ›
+      </Link>
+    )}
+    <PinHead
+      pageId={pageId}
+      scope={teacher ? 'teacher' : 'student'}
+      hidden={pinsHidden}
+      onToggle={teacher ? undefined : onTogglePins}
+    />
+    {full && (
+      <Button
+        type="button"
+        variant="outlined"
+        size="compact"
+        data-testid="note-full-exit"
+        onClick={onCloseFull}
+        className="gap-1.5 rounded-full bg-white"
+      >
+        <Minimize2
+          size={16}
+          aria-hidden="true"
+        />
+        <span className="max-shell:sr-only">전체 화면 끄기</span>
+      </Button>
+    )}
+    {!teacher && total > 1 && (
+      <span
+        data-testid="note-page-nav"
+        className="gap-inline-gap flex items-center whitespace-nowrap"
+      >
+        <Button
+          type="button"
+          variant="unstyled"
+          aria-label="앞 쪽"
+          disabled={index === 0}
+          onClick={() => onStep(-1)}
+          className={pageStep}
+        >
+          ‹
+        </Button>
+        <span className="font-body2-heading">
+          {index + 1} / {total}쪽
+        </span>
+        <Button
+          type="button"
+          variant="unstyled"
+          aria-label="다음 쪽"
+          disabled={index === total - 1}
+          onClick={() => onStep(1)}
+          className={pageStep}
+        >
+          ›
+        </Button>
+      </span>
+    )}
+  </>
+);

@@ -671,6 +671,10 @@ body {
     ======================================== */
   --shadow-cta: 0 4px 0 var(--orange-10); /* 큰 버튼 */
   --shadow-popover: 0 6px 18px rgb(26 26 26 / 0.13); /* 팝오버 */
+  --shadow-tool-active: inset 0 -3px 0 var(--orange-9); /* 도구 막대 켜진 도구 밑줄 */
+  --text-odok-title: 1.375rem; /* 노트 쓰기 머리 제목 */
+  --text-odok-meta: 0.84375rem; /* 머리 보조 줄 */
+  --tracking-odok-tight: -0.02em;
   --shadow-odok-1:
     0 1px 2px rgb(22 24 28 / 0.06), 0 2px 8px rgb(22 24 28 / 0.04); /* 시안 --sh-1 */
   --shadow-odok-2:
