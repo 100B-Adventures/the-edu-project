@@ -1,3 +1,4 @@
+import { AppSidebar } from '@/features/app-shell/components/app-sidebar';
 import { renderWithProviders } from '@/tests/utils';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -221,5 +222,61 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
         '지금 정원이 찼어요'
       )
     );
+  });
+});
+
+describe('선생님 홈 메뉴 숫자와 신청 처리 (PRD 3.1.9 AC-88g, R30)', () => {
+  it('T-TP-CNT-1 셸을 유지한 채 두 건을 승인하면 메뉴 배지가 2 에서 1, 0 으로 줄어든다', async () => {
+    let remaining = [
+      { ...row, id: 5, studentName: '서연' },
+      { ...row, id: 6, studentName: '민준' },
+    ];
+    mocks.list.mockImplementation(async () => remaining);
+    mocks.answer.mockImplementation(async (id: number) => {
+      remaining = remaining.filter((item) => item.id !== id);
+      return 'OK';
+    });
+    renderWithProviders(
+      <>
+        <AppSidebar
+          role="ROLE_TEACHER"
+          items={[
+            {
+              key: 'requests',
+              label: '선생님 홈',
+              href: '/dashboard/teacher/requests',
+              icon: 'home' as const,
+              match: /^\/dashboard\/teacher\/requests/,
+            },
+          ]}
+          footer={{
+            key: 'mypage',
+            label: '마이페이지',
+            href: '/mypage',
+            icon: 'my' as const,
+            match: /^\/mypage/,
+          }}
+        />
+        <TeacherRequestsPage />
+      </>
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('sidebar-request-count')).toHaveTextContent('2')
+    );
+    for (const [name, left] of [
+      ['서연', '1'],
+      ['민준', null],
+    ] as const) {
+      await screen.findByText(name);
+      fireEvent.click(screen.getByRole('radio', { name: '예, 수업 중' }));
+      fireEvent.click(screen.getByRole('button', { name: '승인하고 방 열기' }));
+      await waitFor(() => {
+        if (left)
+          expect(screen.getByTestId('sidebar-request-count')).toHaveTextContent(
+            left
+          );
+        else expect(screen.queryByTestId('sidebar-request-count')).toBeNull();
+      });
+    }
   });
 });

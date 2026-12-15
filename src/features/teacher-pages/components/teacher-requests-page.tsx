@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
+import { PENDING_REQUEST_COUNT_KEY } from '@/features/app-shell/hooks/use-pending-request-count';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import {
   type LessonRequestRow,
@@ -18,6 +19,7 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import { RadioGroup } from '@/shared/components/ui/radio-group';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
+import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Home, Inbox, Users } from 'lucide-react';
 
 import { requestMetaLabel, requestTimeLabel } from '../model/request-time';
@@ -284,6 +286,7 @@ export const TeacherRequestsPage = () => {
     enabled: room !== undefined,
   });
   const toggle = useToggleInvitation(room?.id ?? 0);
+  const queryClient = useQueryClient();
   const [requests, setRequests] = useState<LessonRequestRow[]>([]);
   const [openId, setOpenId] = useState<number | null>(null);
   /** M73: 승인하면 그 신청 줄은 사라지고, 방으로 가는 '스터디룸 가기' 한 줄이 남는다. */
@@ -393,6 +396,10 @@ export const TeacherRequestsPage = () => {
                       request.studentName || '학생',
                     ]);
                   setRequests((rows) => rows.filter((row) => row.id !== id));
+                  // 메뉴 옆 '신청 N건' 숫자도 같은 순간 줄어야 한다(시안 t-requests 단일 건수).
+                  void queryClient.invalidateQueries({
+                    queryKey: PENDING_REQUEST_COUNT_KEY,
+                  });
                   // 답한 줄이 사라지면 남은 줄 맨 위가 다시 열린다(시안 '다음 신청 먼저 보기').
                   setOpenId(null);
                 }}

@@ -1,10 +1,16 @@
 import { backendExtras } from '@/features/mvp-h-slice3/api/backend-extras';
-import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as rtlRender, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppSidebar } from './app-sidebar';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard/teacher' }));
+
+const render = (ui: React.ReactElement) =>
+  rtlRender(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>
+  );
 
 const footer = {
   key: 'mypage',

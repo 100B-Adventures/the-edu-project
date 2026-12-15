@@ -1,12 +1,31 @@
 import { buildShellNav } from '@/features/app-shell/model/nav-config';
+import { server } from '@/mocks/node';
 import { renderWithProviders } from '@/tests/utils';
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { HttpResponse, http } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { TeacherProfilePage } from './teacher-profile-page';
 import { TeacherRequestsPage } from './teacher-requests-page';
 
 describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
+  beforeEach(() => {
+    // 프로필 사진 조회가 처리기 없이 새어 나가 AggregateError 를 내지 않게 한다.
+    server.use(
+      http.get('*/teacher/dashboard/study-rooms', () =>
+        HttpResponse.json({ data: [] })
+      ),
+      http.get('*/teacher/lesson-requests', () =>
+        HttpResponse.json({ data: [] })
+      ),
+      http.get('*/members/profile-image', () =>
+        HttpResponse.json({
+          data: { imageUrl: '', expiresAt: '2099-01-01T00:00:00Z' },
+        })
+      )
+    );
+  });
+
   it('T-TP-1 1:1 신청 화면은 API 가 없어 가짜 카드 없이 0건 문구를 보인다', () => {
     renderWithProviders(<TeacherRequestsPage />);
     expect(screen.getByTestId('teacher-requests-copy')).toBeTruthy();

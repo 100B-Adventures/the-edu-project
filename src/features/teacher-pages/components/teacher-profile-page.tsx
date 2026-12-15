@@ -51,14 +51,14 @@ export const TeacherProfilePage = () => {
             공개 프로필
           </span>
           <h2 className="font-headline1-heading text-text-main">{name}</h2>
+          <p
+            data-testid="profile-intro-empty"
+            className="font-body2-normal text-gray-9"
+          >
+            한 줄 소개를 아직 쓰지 않았어요. 내 정보에서 소개를 쓰면 여기에
+            나와요.
+          </p>
         </div>
-        <p
-          data-testid="profile-note"
-          className="font-caption-normal text-gray-9"
-        >
-          별점·후기·성사 건수는 검증된 원본이 없어 넣지 않았어요. 공개 정보는
-          확인된 사실만 써요.
-        </p>
       </section>
       <TeacherProfileTabs
         teacherId={member?.id ? Number(member.id) : null}
@@ -89,8 +89,12 @@ export const TeacherProfilePage = () => {
             >
               프로필 정보 수정
             </Link>
-            <p className="font-caption-normal text-gray-9">
-              별점·후기·성사 건수는 검증된 원본이 없어 넣지 않았어요.
+            <p
+              data-testid="profile-note"
+              className="font-caption-normal text-gray-9"
+            >
+              별점·후기·성사 건수는 검증된 원본이 없어 넣지 않았어요. 공개
+              정보는 확인된 사실만 써요.
             </p>
           </aside>
         }
