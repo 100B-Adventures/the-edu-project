@@ -263,7 +263,8 @@ export const useNoteInk = (
     setSize,
     strokes: store.strokes,
     dirty,
-    saving: save.isPending || restoring || photoLost,
+    // 바뀐 것이 없으면 저장을 잠근다(N10: 안 바뀐 채 저장하면 같은 필기의 판만 하나 늘어난다).
+    saving: save.isPending || restoring || photoLost || !dirty,
     canUndo: store.canUndo,
     revision,
     hideImage,
