@@ -3,7 +3,13 @@ import { backendExtras } from '@/features/mvp-h-slice3/api/backend-extras';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { gradeFromSignup } from './lesson-request-fields';
+import {
+  GRADES,
+  SERVER_LIMITS,
+  WEEKDAYS,
+  gradeForServer,
+  gradeFromSignup,
+} from './lesson-request-fields';
 import {
   LessonRequestPanel,
   lessonRequestNotice,
@@ -104,6 +110,35 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
     expect(send).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '고1' }));
     expect(send).toBeEnabled();
+  });
+  it('T-ELM-LT13 학교 밖 학생이 제출하면 서버에 8자 이하 값("학교 밖")을 보낸다', async () => {
+    vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
+    const send = vi
+      .spyOn(backendExtras, 'sendLessonRequest')
+      .mockResolvedValue('SENT');
+    render(<LessonRequestPanel />);
+    fireEvent.click(
+      screen.getByRole('button', { name: /학교에 다니지 않아요/ })
+    );
+    fireEvent.click(screen.getByRole('button', { name: '이 선생님께 신청' }));
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    const body = send.mock.calls[0]?.[0];
+    expect(body?.grade).toBe('학교 밖');
+    expect((body?.grade ?? '').length).toBeLessThanOrEqual(SERVER_LIMITS.grade);
+    expect(body?.message).toContain('학교 밖 학생');
+  });
+  it('T-ELM-LT14 고르는 값(학년·갈래·요일)의 전송값이 서버 길이 한도를 넘지 않는다', () => {
+    for (const grade of GRADES) {
+      expect(gradeForServer(grade).length).toBeLessThanOrEqual(
+        SERVER_LIMITS.grade
+      );
+    }
+    for (const track of ['CURRENT_STUDENT', 'NEW_CONSULT']) {
+      expect(track.length).toBeLessThanOrEqual(SERVER_LIMITS.track);
+    }
+    expect(WEEKDAYS.join(' · ').length).toBeLessThanOrEqual(
+      SERVER_LIMITS.preferredTime
+    );
   });
   it('T-LT-Q1 신청서는 두 갈래(지금 수업 중·새 상담)를 고르고, 고른 갈래의 칸과 값을 서버에 넘긴다', async () => {
     vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);

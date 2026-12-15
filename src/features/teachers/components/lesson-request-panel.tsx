@@ -19,6 +19,7 @@ import { PRIVATE } from '@/shared/constants';
 import {
   LessonRequestFields,
   type RequestTrack,
+  gradeForServer,
   gradeFromSignup,
 } from './lesson-request-fields';
 import { WaitTutorialCard } from './lesson-wait-tutorial';
@@ -315,10 +316,10 @@ export const LessonRequestPanel = () => {
             // 서버가 빈 메시지를 400 으로 거절한다(12-15 걷기). 시안의 한 줄은 선택이라 비우면 학년으로 채운다.
             message:
               message.trim() ||
-              `${grade.startsWith('학교') ? '학교 밖' : grade} 학생이 1:1 수업을 신청해요`,
+              `${gradeForServer(grade)} 학생이 1:1 수업을 신청해요`,
             preferredTime: days.length > 0 ? days.join(' · ') : undefined,
             track,
-            grade: grade.trim() || undefined,
+            grade: gradeForServer(grade.trim()) || undefined,
             inviteCode:
               track === 'CURRENT_STUDENT'
                 ? inviteCode.trim() || undefined
@@ -413,7 +414,7 @@ export const LessonRequestPanel = () => {
           {/* 시안 .bar: 아래에 붙는 신청 막대. 모바일은 아래 탭 위에 얹힌다. */}
           <div
             data-testid="lesson-request-bar"
-            className="border-line-line1 bg-gray-1 shell:bottom-0 shadow-odok-1 sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex justify-center border-t px-4 py-3 md:-mx-6 md:px-6"
+            className="border-line-line1 bg-gray-1 shell:bottom-0 shadow-sticky-bar sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex justify-center border-t px-4 py-3 md:-mx-6 md:px-6"
           >
             <Button
               type="button"

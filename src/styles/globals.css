@@ -667,10 +667,11 @@ body {
   --radius-odok-bar: 14px; /* 시안 .acts 막대 */
 
   /* ========================================
-    그림자 (장식 그림자 금지. 아래 둘만 허용)
+    그림자 (장식 그림자 금지. 아래 셋만 허용)
     ======================================== */
   --shadow-cta: 0 4px 0 var(--orange-10); /* 큰 버튼 */
   --shadow-popover: 0 6px 18px rgb(26 26 26 / 0.13); /* 팝오버 */
+  --shadow-sticky-bar: 0 -6px 16px rgb(23 20 18 / 0.06); /* 아래에 붙는 고정 막대(시안 lesson-teacher.html .bar) */
   --shadow-odok-1:
     0 1px 2px rgb(22 24 28 / 0.06), 0 2px 8px rgb(22 24 28 / 0.04); /* 시안 --sh-1 */
   --shadow-odok-2:

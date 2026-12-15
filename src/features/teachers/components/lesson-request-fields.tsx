@@ -12,6 +12,21 @@ import { cn } from '@/shared/lib';
 export type RequestTrack = 'CURRENT_STUDENT' | 'NEW_CONSULT';
 
 const OUTSIDE_SCHOOL = '학교에 다니지 않아요(검정고시·N수 등)';
+
+/** 서버가 받는 값의 길이 한도(LessonRequestDto @Size). 화면 문구와 전송값을 나누는 기준이다. */
+export const SERVER_LIMITS = {
+  grade: 8,
+  track: 16,
+  preferredTime: 100,
+  inviteCode: 40,
+  goal: 120,
+  message: 500,
+} as const;
+
+/** 화면에 보이는 학년 문구를 서버로 보내는 짧은 값으로 바꾼다(학교 밖은 "학교 밖"). */
+export const gradeForServer = (grade: string): string =>
+  grade === OUTSIDE_SCHOOL ? '학교 밖' : grade;
+
 export const GRADES = ['고1', '고2', '고3', OUTSIDE_SCHOOL] as const;
 
 /** 가입 정보(학교급·학년)를 신청서 학년 칸 값으로 바꾼다. 맞는 값이 없으면 빈 문자열(아무것도 고르지 않은 상태). */
