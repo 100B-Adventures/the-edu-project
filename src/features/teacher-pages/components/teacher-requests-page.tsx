@@ -96,7 +96,7 @@ const RequestRow = ({
         aria-expanded={open}
         onClick={onToggle}
         className={cn(
-          'min-h-touch-min px-card-pad w-full justify-between gap-3 py-3 text-left',
+          'min-h-touch-min px-card-pad flex w-full items-center justify-between gap-3 py-3 text-left',
           open && 'bg-orange-1'
         )}
       >
