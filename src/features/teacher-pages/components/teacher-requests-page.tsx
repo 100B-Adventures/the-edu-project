@@ -358,6 +358,8 @@ export const TeacherRequestsPage = () => {
                       request.studentName || '학생',
                     ]);
                   setRequests((rows) => rows.filter((row) => row.id !== id));
+                  // 답한 줄이 사라지면 남은 줄 맨 위가 다시 열린다(시안 '다음 신청 먼저 보기').
+                  setOpenId(null);
                 }}
               />
             ))}

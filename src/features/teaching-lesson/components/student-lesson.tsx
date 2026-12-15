@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import type { NoteDetail } from '@/entities/study-note';
+import { useOfficeSummaryQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { useGetStudentHomeworkList } from '@/features/homework/hooks/student/useStudentHomeworkQuries';
 import {
   useGetStudentNoteDetail,
@@ -24,7 +25,10 @@ import {
   showBottomToast,
 } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { OdokImage } from '@/shared/assets/odok-image';
 import { cn } from '@/shared/lib';
+import { useSession } from '@/providers/session/session-context';
 import {
   Camera,
   Check,
@@ -295,6 +299,8 @@ const Box = ({
  * 시안에 없는 "선생님께 질문" 폼은 두지 않는다. 참고 영상은 올리는 곳(필드)이 없어 칸을 두지 않는다.
  */
 export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
+  const studentName = useSession().member?.name ?? null;
+  const teacherName = useOfficeSummaryQuery(studyRoomId).data?.teacherName;
   const info = useLessonInfoQuery(studyRoomId);
   const notes = useGetStudentNotesList({
     studyRoomId,
@@ -340,9 +346,41 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
         data-testid="lesson-student-header"
         className="gap-content-gap flex flex-wrap items-center"
       >
-        <h1 className="font-headline1-heading text-text-main mr-auto">
-          스터디룸
-        </h1>
+        {/* 시안 day-room 1:1 머리(.rhd): 방 그림 · 스터디룸 · 선생님 칩 · 학생 칩 · 카톡으로 공유 */}
+        <OdokImage
+          src={ODOK_ASSETS.illust.studyRoom}
+          alt=""
+          className="rounded-card size-14 shrink-0 object-cover"
+        />
+        <h1 className="font-headline1-heading text-text-main">스터디룸</h1>
+        {teacherName && (
+          <span
+            data-testid="lesson-head-teacher"
+            className="bg-gray-1 font-body2-heading text-text-main inline-flex items-center gap-2 rounded-full py-1 pr-3 pl-1"
+          >
+            <OdokImage
+              src={ODOK_ASSETS.icon.profileTeacher}
+              alt=""
+              className="size-8 rounded-full object-cover"
+            />
+            {teacherName} 선생님
+          </span>
+        )}
+        {studentName && (
+          <span
+            data-testid="lesson-head-student"
+            className="bg-gray-1 font-body2-heading text-text-main inline-flex items-center gap-2 rounded-full py-1 pr-3 pl-1"
+          >
+            <span
+              aria-hidden
+              className="bg-gray-3 font-caption-heading inline-flex size-8 items-center justify-center rounded-full"
+            >
+              {studentName.slice(0, 1)}
+            </span>
+            {studentName}
+          </span>
+        )}
+        <span className="mr-auto" />
         <Button
           variant="outlined"
           className="gap-2"
