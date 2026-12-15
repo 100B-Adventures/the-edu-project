@@ -180,11 +180,15 @@ const StepList = ({
   );
 };
 
+/** 편집 화면 길(노트·풀이노트·문제 풀이·백지). 안내 서랍을 처음에 접어 둔다. */
+const EDIT_PATH =
+  /\/(unit-notes|solution-notes|open-challenge|review\/blank)(\/|$)/;
+
 /**
  * 오독공 튜토리얼 안내층(시안 _tut.js tv=b '첫날 할 일' 서랍, FDD NB-17). 실제 화면 위에만 뜨고 화면을 덮지 않는다(AC-61d).
  * 모양: 일곱 단계를 한 서랍에 나열하고 지금 단계만 펼친다. 시작할 때는 '나중에 / 1단계 시작'(시안 start), 진행 중에는 접을 수 있다.
  * 편집 화면 머리줄의 '첫날 1/7' 작은 표시는 시안에 없어 뺐다(2회차, D-159 ④). 시안처럼 어느 화면에서나 같은 서랍이고,
- * 아래 고정 막대(도구 막대·하단 탭) 높이를 재서 그 위에 앉아 버튼을 가리지 않는다.
+ * 아래 고정 막대(도구 막대·하단 탭) 높이를 재서 그 위에 앉아 버튼을 가리지 않고, 편집 화면에서는 처음에 머리 한 줄로 접혀 있다.
  * 시안 결함 방지: 행동 단계는 서버가 흔적을 보고 넘기므로 저장하면 곧바로 다음 단계가 된다.
  * NEXT_PUBLIC_MVPH_TUTORIAL=off 면 전체를 끈다.
  */
@@ -272,7 +276,9 @@ const TutorialGuideInner = () => {
 
   const fresh = view.steps.length === 0 && !begun && pathname === HOME;
   // 접힘: 시작 안내는 펼침, 그 밖에는 사용자가 정한 대로(기본 펼침).
-  const isFolded = fresh ? false : (folded ?? narrow);
+  // 편집 화면(노트 쓰기·상세, 풀이노트, 백지, 문제 풀이)은 종이·도구 막대·오른쪽 버튼이 있어 처음엔 머리 한 줄로 접어 둔다. 펼침은 학생이 누를 때만.
+  const editing = EDIT_PATH.test(pathname ?? '');
+  const isFolded = fresh ? false : (folded ?? (narrow || editing));
   const target = hrefFor(current, view.fixTarget);
 
   return (

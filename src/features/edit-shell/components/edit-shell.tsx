@@ -569,6 +569,7 @@ export const EditShell = ({
                             variant="ghost"
                             size="icon"
                             aria-label={`${panel.label} 닫기`}
+                            data-testid={`edit-panel-close-${panelId}`}
                             title="닫기"
                             onClick={() => dispatch({ type: 'CLOSE', panelId })}
                           >
@@ -783,6 +784,7 @@ export const EditShell = ({
                     variant="ghost"
                     size="icon"
                     aria-label={`${panel.label} 창 닫기`}
+                    data-testid={`edit-panel-close-${panelId}`}
                     title="창 닫기"
                     onClick={() => dispatch({ type: 'CLOSE', panelId })}
                   >
