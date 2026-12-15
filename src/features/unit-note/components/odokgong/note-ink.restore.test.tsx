@@ -30,6 +30,7 @@ vi.mock('@/features/unit-note/lib/note-draft-store', () => ({
   saveNoteDraft: mocks.saveDraft,
 }));
 vi.mock('@/features/unit-note/lib/draft-photo', () => ({
+  PhotoShrinkError: class PhotoShrinkError extends Error {},
   draftPhotoToFile: vi.fn(),
   fileToDraftPhoto: vi.fn(),
   photoToStoredBackground: mocks.toStored,
@@ -169,5 +170,20 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
     });
     await waitFor(() => expect(hook.result.current.saving).toBe(false));
     expect(hook.result.current.paperPhoto).toBe(photoB);
+  });
+
+  it('T-INK-SHRINK-1 사진을 줄이지 못하면 원본을 담지 않고 그림도 올리지 않은 채 저장을 막는다', async () => {
+    mocks.versions.mockResolvedValue([]);
+    const { PhotoShrinkError } = await import(
+      '@/features/unit-note/lib/draft-photo'
+    );
+    mocks.toStored.mockRejectedValue(new PhotoShrinkError());
+    const hook = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
+    await waitFor(() => expect(hook.result.current.canAttachPhoto).toBe(true));
+    act(() => hook.result.current.attachPhoto(new File(['p'], 'big.jpg')));
+    await act(async () => hook.result.current.save());
+    await waitFor(() => expect(mocks.toStored).toHaveBeenCalled());
+    expect(mocks.upload).not.toHaveBeenCalled();
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
   });
 });

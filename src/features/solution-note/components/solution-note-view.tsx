@@ -218,21 +218,23 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const reasons = localReasons ?? detail?.stuckReasons ?? [];
 
   const startGenRef = useRef(0);
+  /** 이전 판을 못 불러와 고칠 수 없는 상태. 이때는 저장을 막는다(획만 따로 저장하는 길은 없다). */
+  const [fixBlocked, setFixBlocked] = useState(false);
   const handleStartFix = async () => {
     if (!detail) return;
     const key = `mvph-fix:${solutionNoteId}:${detail.currentVersionNo}`;
-    // 늦게 끝난 앞 호출이 지금 판의 칸을 덮어쓰지 않게 호출마다 세대 번호를 둔다.
+    // 늦게 끝난 앞 호출이 지금 판의 칸을 덮어쓰지 않게 호출마다 세대 번호를 둔다. 모든 await 뒤와 catch 안, 상태를 적용하기 직전에 확인한다.
     const generation = ++startGenRef.current;
     const stale = () => generation !== startGenRef.current;
-    baseStrokesRef.current = [];
-    baseSigRef.current = '';
-    expectedSigRef.current = '';
-    setSynced(false);
-    setBaseBackground(null);
-    setBaseStrokes([]);
     const summary = detail.versions.find(
       (item) => item.versionNo === detail.currentVersionNo
     );
+    // 정책: 획과 배경 사진 참조(paperPhoto)가 함께 저장된 새 판은 획을 이어서 고친다.
+    // 그 밖의 옛 판(획만 있거나 PNG 만 있음)은 저장된 PNG 를 배경으로 깔고 새로 그린 획만 저장한다. 기존 획은 PNG 에 이미 그려져 있어
+    // 다시 저장하면 두 번 그려지므로 화면에만 보이고 저장 대상이 아니다(원본은 이력에 남는다). 그 PNG 를 못 불러오면 고칠 수 없다.
+    let nextStrokes: Stroke[] = [];
+    let nextBackground: string | null = null;
+    let blocked = false;
     try {
       const version =
         summary?.strokeCount === 0
@@ -241,63 +243,52 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
               solutionNoteId,
               detail.currentVersionNo
             );
-      if (
-        version &&
-        hasStoredStrokes(summary?.strokeCount, version.strokesUrl)
-      ) {
-        const previous = await handwritingRepository.fetchStrokesPayload(
-          version.strokesUrl as string
+      if (stale()) return;
+      const previous =
+        version && hasStoredStrokes(summary?.strokeCount, version.strokesUrl)
+          ? await handwritingRepository.fetchStrokesPayload(
+              version.strokesUrl as string
+            )
+          : null;
+      if (stale()) return;
+      const pngUrl = version?.pngUrl ?? summary?.pngUrl ?? null;
+      if (previous?.paperPhoto) {
+        nextStrokes = previous.strokes;
+        nextBackground = previous.paperPhoto;
+      } else if (pngUrl && isDrawableSrc(pngUrl)) {
+        const response = await fetch(pngUrl);
+        if (stale()) return;
+        if (!response.ok) throw new Error('이전 판 그림을 받지 못했어요.');
+        const reencoded = await handwritingRepository.photoToDataUrl(
+          await response.blob()
         );
         if (stale()) return;
-        // 옛 풀이(획은 있는데 배경 사진 참조가 없음)의 PNG 에 종이 사진이 구워져 있으면, 그 PNG 를 통째로 배경으로 삼고
-        // 기존 획은 저장 대상에서 뺀다(PNG 에 이미 그려져 있어 다시 그리면 두 번 그려진다). 구워진 배경이 없으면 획을 그대로 이어 고친다.
-        const pngUrl = version.pngUrl ?? summary?.pngUrl ?? null;
-        let bakedBackground: string | null = null;
-        if (
-          previous.strokes.length > 0 &&
-          !previous.paperPhoto &&
-          pngUrl &&
-          isDrawableSrc(pngUrl)
-        ) {
-          try {
-            const response = await fetch(pngUrl);
-            if (response.ok) {
-              const blob = await response.blob();
-              if (
-                await handwritingRepository.hasBakedBackground(
-                  blob,
-                  previous.strokes
-                )
-              )
-                bakedBackground =
-                  await handwritingRepository.photoToDataUrl(blob);
-            }
-          } catch {
-            // 그림을 못 받으면 획을 이어 고치는 쪽으로 간다.
-          }
-          if (stale()) return;
-        }
-        if (bakedBackground) {
-          setBaseBackground(bakedBackground);
-        } else {
-          baseStrokesRef.current = previous.strokes;
-          baseSigRef.current = strokeSig(previous.strokes);
-          setBaseBackground(previous.paperPhoto);
-          setBaseStrokes(previous.strokes);
-          expectedSigRef.current = baseSigRef.current;
-        }
+        if (!reencoded) throw new Error('이전 판 그림을 줄이지 못했어요.');
+        nextBackground = reencoded;
+      } else if (previous) {
+        nextStrokes = previous.strokes;
       }
     } catch {
-      // 획을 못 받아도 빈 패드에서 고칠 수 있다. PNG 는 위에 그대로 보인다.
+      if (stale()) return;
+      blocked = true;
     }
-    // 이 기기에 남은 미저장 초안이 있으면 그 위에 이어 쓴다(이전 판 획으로 덮어쓰지 않는다). 패드가 그 초안을 되살린다.
+    // 이 기기에 남은 미저장 초안이 있으면 그 위에 이어 쓴다. 패드가 그 초안을 되살린다.
+    let draftSig: string | null = null;
     try {
       const draft = await loadPageStrokes(key, 0);
-      if (stale()) return;
-      if (draft.length > 0) expectedSigRef.current = strokeSig(draft);
+      if (draft.length > 0) draftSig = strokeSig(draft);
     } catch {
       // 초안을 못 읽으면 이전 판에서 시작한다.
     }
+    if (stale()) return;
+    baseStrokesRef.current = nextStrokes;
+    baseSigRef.current = strokeSig(nextStrokes);
+    expectedSigRef.current = draftSig ?? baseSigRef.current;
+    setSynced(false);
+    setBaseBackground(nextBackground);
+    setBaseStrokes(nextStrokes);
+    setFixBlocked(blocked);
+    if (blocked) showBottomToast('이전 판을 불러오지 못해 고칠 수 없어요.');
     startedAtRef.current = Date.now();
     setPadKey(key);
     setFixing(true);
@@ -321,19 +312,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     return !failed;
   };
 
-  // 저장 직전에 쓸 이전 판 배경. 획 객체에 실려 온 배경이 있으면 그것, 획 없는 옛 풀이면 그 PNG 를 줄여 쓴다.
-  const loadBaseBackground = async (): Promise<string | null> => {
-    if (baseBackground) return baseBackground;
-    const url = detail?.versions.find(
-      (item) => item.versionNo === detail.currentVersionNo
-    )?.pngUrl;
-    if (baseStrokesRef.current.length > 0 || !url || !isDrawableSrc(url))
-      return null;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('기존 풀이 그림을 불러오지 못했어요.');
-    return handwritingRepository.photoToDataUrl(await response.blob());
-  };
-
   const handleSaveFix = async () => {
     if (
       !detail ||
@@ -341,7 +319,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       conflictRefreshFailed ||
       fixSaved ||
       !fixing ||
-      !hasChange
+      !hasChange ||
+      fixBlocked
     )
       return;
     // 업로드가 끝나기 전에는 mutation 이 pending 이 아니라서, 그 구간까지 직접 막는다.
@@ -350,8 +329,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     try {
       // 동의 확인이 업로드보다 먼저다(D-128). 동의하지 않으면 획 좌표만 빼고 PNG 한 장으로 저장한다(FDD §5.1).
       let strokesSaved = await ensureConsent();
-      // 획 없이 PNG 로만 남은 옛 풀이는 그 PNG 를 배경으로 깔아 고친 풀이에 원본이 남게 한다.
-      const baseBackgroundUrl = await loadBaseBackground();
+      const baseBackgroundUrl = baseBackground;
       let handwriting = await handwritingRepository.uploadHandwriting({
         strokes,
         pngOnly: !strokesSaved,
@@ -607,7 +585,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             fixSaved={fixSaved}
             saving={saving || reviseMutation.isPending}
             conflictRefreshFailed={conflictRefreshFailed}
-            canSave={fixing && hasChange}
+            canSave={fixing && hasChange && !fixBlocked}
             fixExp={detail.rewardPreview?.fixExp}
             blankExp={detail.rewardPreview?.blankExp}
             paperPhoto={paperPhoto}

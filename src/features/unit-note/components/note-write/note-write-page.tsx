@@ -39,6 +39,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   type DraftPhoto,
+  PhotoShrinkError,
   draftPhotoToFile,
   fileToDraftPhoto,
   photoToStoredBackground,
@@ -447,9 +448,10 @@ export const NoteWritePage = ({
         })
         .catch(() => undefined);
     },
-    onError: async () => {
+    onError: async (error) => {
       await saveNoteDraft(draftKey, await buildDraft());
       setDraftSaved(true);
+      if (error instanceof PhotoShrinkError) showBottomToast(error.message);
     },
   });
 

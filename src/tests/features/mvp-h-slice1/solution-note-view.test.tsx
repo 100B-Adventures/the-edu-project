@@ -5,7 +5,8 @@ import {
   SolutionNoteView,
 } from '@/features/solution-note/components/solution-note-view';
 import { attachPhoto } from '@/tests/attach-photo';
-import { screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,7 +24,6 @@ const mocks = vi.hoisted(() => ({
   settle: vi.fn(),
   fetchPayload: vi.fn(),
   photoUrl: vi.fn(),
-  baked: vi.fn().mockResolvedValue(false),
   loadDraft: vi.fn().mockResolvedValue([]),
   savePage: vi.fn(),
   padForce: null as Array<Record<string, unknown>> | null,
@@ -38,7 +38,6 @@ vi.mock('@/entities/handwriting', () => ({
     fetchStrokes: vi.fn(),
     fetchStrokesPayload: mocks.fetchPayload,
     photoToDataUrl: mocks.photoUrl,
-    hasBakedBackground: mocks.baked,
   },
   settleDeferredStrokes: mocks.settle,
   flushStrokesOutbox: vi.fn(),
@@ -176,7 +175,6 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     vi.clearAllMocks();
     mocks.padBase = [];
     mocks.padForce = null;
-    mocks.baked.mockResolvedValue(false);
     vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
       Promise.resolve(new Response(new Blob(['png'], { type: 'image/png' })))
     );
@@ -693,7 +691,9 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
   };
 
   it('S21-DIRTY-1 기존 한 획을 지우고 새 한 획을 그리면 개수가 같아도 바뀐 것이라 저장 버튼이 열린다', async () => {
-    const user = await openStored({ paperPhoto: null });
+    const user = await openStored({
+      paperPhoto: 'data:image/jpeg;base64,QUJD',
+    });
     expect(screen.getByTestId('note-save-fix')).toBeDisabled();
     await user.click(screen.getByTestId('pad-replace'));
     expect(screen.getByTestId('note-save-fix')).toBeEnabled();
@@ -815,16 +815,19 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     mocks.loadDraft.mockResolvedValue([]);
   });
 
-  it('S21-BG-3 획은 있고 배경 사진 참조가 없는 옛 풀이의 PNG 에 사진이 구워져 있으면 그 PNG 를 배경으로 쓰고 기존 획은 저장에서 뺀다', async () => {
-    mocks.baked.mockResolvedValue(true);
-    mocks.photoUrl.mockResolvedValue('data:image/jpeg;base64,QkFLRUQ=');
-    const user = await openStored({ paperPhoto: null });
+  const savePrime = () => {
     mocks.upload.mockResolvedValue(PNG_ONLY_REF);
     mocks.post.mockImplementation((url: string) =>
       url.endsWith('/explanation')
         ? Promise.resolve(EXPLANATION)
         : Promise.resolve(REVISED)
     );
+  };
+
+  it('S21-LEGACY-1 획은 있고 배경 사진 참조가 없는 옛 풀이는 항상 저장된 PNG 를 배경으로 깔고 새 획만 저장한다(기존 획은 저장에서 뺀다)', async () => {
+    mocks.photoUrl.mockResolvedValue('data:image/jpeg;base64,UE5H');
+    const user = await openStored({ paperPhoto: null });
+    savePrime();
     await user.click(screen.getByTestId('pad-replace'));
     await user.click(screen.getByTestId('note-save-fix'));
     await waitFor(() => expect(revisions()).toHaveLength(1));
@@ -832,27 +835,91 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
       baseBackground?: string;
       strokes: Array<{ id: string }>;
     };
-    // 구워진 PNG 가 배경, 저장되는 획은 새로 그린 것뿐(기존 old-1 은 PNG 에 이미 있다).
-    expect(call.baseBackground).toBe('data:image/jpeg;base64,QkFLRUQ=');
+    expect(call.baseBackground).toBe('data:image/jpeg;base64,UE5H');
     expect(call.strokes.map((item) => item.id)).toEqual(['new-1']);
   });
 
-  it('S21-BG-4 사진이 구워져 있지 않은 옛 풀이는 기존 획을 그대로 이어서 저장한다(획을 지울 수 있다)', async () => {
-    mocks.baked.mockResolvedValue(false);
+  it('S21-LEGACY-2 옛 풀이의 PNG 를 못 받으면(fetch 실패) 저장이 잠기고 한 줄 안내가 뜬다', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('net'));
     const user = await openStored({ paperPhoto: null });
-    mocks.upload.mockResolvedValue(PNG_ONLY_REF);
-    mocks.post.mockImplementation((url: string) =>
-      url.endsWith('/explanation')
-        ? Promise.resolve(EXPLANATION)
-        : Promise.resolve(REVISED)
-    );
     await user.click(screen.getByTestId('pad-replace'));
+    expect(screen.getByTestId('note-save-fix')).toBeDisabled();
     await user.click(screen.getByTestId('note-save-fix'));
-    await waitFor(() => expect(revisions()).toHaveLength(1));
-    const call = mocks.upload.mock.calls.at(-1)?.[0] as {
-      baseBackground?: string;
-    };
-    expect(call.baseBackground).toBeUndefined();
+    expect(revisions()).toHaveLength(0);
+    expect(mocks.upload).not.toHaveBeenCalled();
+  });
+
+  it('S21-LEGACY-3 PNG 가 2xx 가 아니면 저장이 잠긴다', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('no', { status: 403 })
+    );
+    const user = await openStored({ paperPhoto: null });
+    await user.click(screen.getByTestId('pad-replace'));
+    expect(screen.getByTestId('note-save-fix')).toBeDisabled();
+  });
+
+  it('S21-LEGACY-4 PNG 를 줄이지 못하면(재인코딩 실패) 저장이 잠긴다', async () => {
+    mocks.photoUrl.mockResolvedValue(null);
+    const user = await openStored({ paperPhoto: null });
+    await user.click(screen.getByTestId('pad-replace'));
+    expect(screen.getByTestId('note-save-fix')).toBeDisabled();
+    expect(mocks.upload).not.toHaveBeenCalled();
+  });
+
+  it('S21-RACE-1 앞 호출이 늦게 실패해도 지금 판의 수정 상태·잠금·초안 키를 덮어쓰지 않는다', async () => {
+    let rejectFirst: (error: Error) => void = () => undefined;
+    let calls = 0;
+    mocks.fetchPayload.mockImplementation(() => {
+      calls += 1;
+      if (calls === 1)
+        return new Promise((_, reject) => {
+          rejectFirst = reject;
+        });
+      return Promise.resolve({ strokes: [], paperPhoto: null });
+    });
+    mocks.get.mockImplementation((url: string) => {
+      const id = url.match(/solution-notes\/(\d+)/)?.[1];
+      if (url === `/student/solution-notes/${id}`)
+        return Promise.resolve({
+          ...DETAIL,
+          solutionNoteId: Number(id),
+          currentVersionNo: id === '3' ? 1 : 2,
+          versions: [{ ...DETAIL.versions[0], versionNo: id === '3' ? 1 : 2 }],
+        });
+      if (url.endsWith('/explanation')) return Promise.resolve(EXPLANATION);
+      if (/\/versions\/\d+$/.test(url))
+        return Promise.resolve({
+          versionNo: id === '3' ? 1 : 2,
+          kind: 'SUBMITTED',
+          pngUrl: null,
+          strokesUrl: 'https://cdn.example/s.gz',
+          diffMarks: [],
+        });
+      return Promise.reject(new Error(`unmocked ${url}`));
+    });
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    const tree = (id: number) => (
+      <QueryClientProvider client={client}>
+        <SolutionNoteView solutionNoteId={id} />
+      </QueryClientProvider>
+    );
+    const view = render(tree(3));
+    await waitFor(() => expect(calls).toBe(1));
+    // 다른 풀이노트로 넘어가 두 번째 시작이 먼저 끝나 정상으로 열린다.
+    view.rerender(tree(4));
+    await waitFor(() => expect(calls).toBe(2));
+    await screen.findByTestId('note-save-fix');
+    mocks.loadDraft.mockClear();
+    rejectFirst(new Error('late'));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    // 늦게 실패한 앞 호출은 아무것도 하지 않는다: 초안 읽기도, 저장 잠금 안내도 없다.
+    expect(mocks.loadDraft).not.toHaveBeenCalled();
+    expect(screen.queryByText(/고칠 수 없어요/)).toBeNull();
   });
 });
 

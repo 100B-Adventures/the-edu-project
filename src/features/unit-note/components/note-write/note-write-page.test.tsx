@@ -1,10 +1,17 @@
+import { handwritingRepository } from '@/entities/handwriting';
 import { attachPhoto } from '@/tests/attach-photo';
 import { renderWithProviders } from '@/tests/utils';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NoteWritePage } from './note-write-page';
+
+beforeEach(() => {
+  vi.spyOn(handwritingRepository, 'photoToDataUrl').mockResolvedValue(
+    'data:image/jpeg;base64,U0hSVU5L'
+  );
+});
 
 const mocks = vi.hoisted(() => ({
   saveVersion: vi.fn(),
@@ -15,6 +22,11 @@ const mocks = vi.hoisted(() => ({
   loadDraft: vi.fn().mockResolvedValue(null),
   clearDraft: vi.fn().mockResolvedValue(undefined),
   rename: vi.fn().mockResolvedValue(undefined),
+  toast: vi.fn(),
+}));
+
+vi.mock('@/shared/components/ui/bottom-toast', () => ({
+  showBottomToast: mocks.toast,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -727,5 +739,28 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
       expect.objectContaining({ paperPhoto: expect.any(File) })
     );
     fetchSpy.mockRestore();
+  });
+
+  it('T-SAVE-SHRINK-1 종이 사진을 줄이지 못하면 원본을 판에 담지 않고 저장하지 않으며 안내한다', async () => {
+    setupNew();
+    vi.spyOn(handwritingRepository, 'photoToDataUrl').mockResolvedValue(null);
+    URL.createObjectURL = vi.fn(() => 'blob:paper');
+    URL.revokeObjectURL = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(await screen.findByTestId('edit-photo-button'));
+    await user.upload(
+      await screen.findByTestId('photo-capture-album-input'),
+      new File(['x'], 'big.jpg', { type: 'image/jpeg' })
+    );
+    expect(await screen.findByTestId('pad-paper-photo')).toBeVisible();
+    await user.click(await screen.findByRole('button', { name: '저장' }));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.stringContaining('사진을 줄이지 못해 저장할 수 없어요')
+      )
+    );
+    expect(mocks.append).not.toHaveBeenCalled();
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
   });
 });

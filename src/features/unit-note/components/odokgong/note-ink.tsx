@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { parseSavedHandwriting } from '@/features/unit-note/components/note-write/note-write-page';
 import {
+  PhotoShrinkError,
   draftPhotoToFile,
   fileToDraftPhoto,
   photoToStoredBackground,
@@ -78,14 +79,15 @@ export const saveInkVersion = async (args: {
   const { nodeId, pageId, source, text, strokes, uploadDrawing, paperPhoto } =
     args;
   const redraw = source === 'PEN' && (strokes.length > 0 || !!paperPhoto);
-  const uploaded = redraw
-    ? await uploadDrawing(paperPhoto ? { strokes, paperPhoto } : strokes)
-    : null;
   // 종이 사진 참조도 필기 JSON 에 실어, 새로 고침 뒤 다시 저장해도 사진이 남게 한다(합성 그림만으로는 못 되살린다).
+  // 사진을 줄이지 못하면 그림을 올리기 전에 여기서 멈춘다(올린 그림만 남는 일이 없게).
   const storedPhoto =
     source === 'PEN' && paperPhoto
       ? await photoToStoredBackground(paperPhoto)
       : null;
+  const uploaded = redraw
+    ? await uploadDrawing(paperPhoto ? { strokes, paperPhoto } : strokes)
+    : null;
   return collaborationApi.saveVersion(
     nodeId,
     pageId,
@@ -244,7 +246,12 @@ export const useNoteInk = (
         queryKey: ['unit-note', 'page-versions', pageId],
       });
     },
-    onError: () => toast.error('저장하지 못했어요. 다시 눌러 주세요.'),
+    onError: (error) =>
+      toast.error(
+        error instanceof PhotoShrinkError
+          ? error.message
+          : '저장하지 못했어요. 다시 눌러 주세요.'
+      ),
   });
 
   return {

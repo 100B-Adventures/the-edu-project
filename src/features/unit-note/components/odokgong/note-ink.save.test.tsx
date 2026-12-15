@@ -1,3 +1,4 @@
+import { handwritingRepository } from '@/entities/handwriting';
 import { type Stroke, useStrokes } from '@/shared/components/drawing';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,6 +41,9 @@ const run = (source: string, strokes: Stroke[], paperPhoto?: File) => {
 
 describe('노트 상세 펜 저장(note-ink)', () => {
   beforeEach(() => {
+    vi.spyOn(handwritingRepository, 'photoToDataUrl').mockResolvedValue(
+      'data:image/jpeg;base64,U0hSVU5L'
+    );
     mocks.saveVersion.mockReset();
     mocks.saveVersion.mockResolvedValue({ id: 5, versionNo: 2 });
   });
