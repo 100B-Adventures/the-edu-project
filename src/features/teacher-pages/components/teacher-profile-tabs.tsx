@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 
-import { TextViewer, parseEditorContent } from '@/shared/components/editor';
-import { Button } from '@/shared/components/ui';
-import { cn } from '@/shared/lib';
 import CareerSection from '@/features/profile/components/teacher/career-section';
 import { useTeacherProfileCareers } from '@/features/profile/hooks/teacher/use-profile-careers';
 import { useTeacherProfileDescription } from '@/features/profile/hooks/teacher/use-profile-description';
+import { TextViewer, parseEditorContent } from '@/shared/components/editor';
+import { Button } from '@/shared/components/ui';
+import { cn } from '@/shared/lib';
 
 const TABS = [
   { id: 'guide', label: '수업 안내' },
@@ -24,6 +24,12 @@ const METHOD = [
   ['1 · 개념노트', '개념을 자기 말과 그림으로 다시 씁니다.'],
   ['2 · 풀이노트', '선택한 풀이와 막힌 지점을 남깁니다.'],
   ['3 · 선생님 핀', '매일 본 노트에 다음 수정 지점을 핀으로 꽂습니다.'],
+] as const;
+
+const FIT = [
+  '학원·인강을 듣지만 혼자 풀 때 시작을 못 하는 학생',
+  '오답은 쌓이는데 같은 실수를 되풀이하는 학생',
+  '성적표뿐 아니라 공부 과정을 선생님에게 보여주고 싶은 학생',
 ] as const;
 
 const Empty = ({ children }: { children: string }) => (
@@ -44,7 +50,9 @@ const InfoPanel = ({ teacherId }: { teacherId: number }) => {
       ) : content ? (
         <TextViewer value={parseEditorContent(content)} />
       ) : (
-        <Empty>등록된 소개가 아직 없어요. 내 정보에서 소개를 써 두면 여기에 나와요.</Empty>
+        <Empty>
+          등록된 소개가 아직 없어요. 내 정보에서 소개를 써 두면 여기에 나와요.
+        </Empty>
       )}
     </section>
   );
@@ -63,7 +71,9 @@ const CareerPanel = ({ teacherId }: { teacherId: number }) => {
       ) : careers.data && careers.data.length > 0 ? (
         <CareerSection careers={careers.data} />
       ) : (
-        <Empty>검증된 학력·경력을 등록하면 학생에게 보이는 프로필에 나와요.</Empty>
+        <Empty>
+          검증된 학력·경력을 등록하면 학생에게 보이는 프로필에 나와요.
+        </Empty>
       )}
     </section>
   );
@@ -135,6 +145,21 @@ export const TeacherProfileTabs = ({
             </div>
           </section>
         )}
+        {tab === 'guide' && (
+          <section
+            aria-label="이런 학생과 잘 맞아요"
+            className={cn(PANEL, 'mt-4')}
+          >
+            <h2 className="font-headline2-heading text-text-main">
+              이런 학생과 잘 맞아요
+            </h2>
+            <ul className="font-body2-normal text-text-main list-disc pl-5">
+              {FIT.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         {tab === 'info' &&
           (teacherId ? (
             <InfoPanel teacherId={teacherId} />
@@ -158,7 +183,9 @@ export const TeacherProfileTabs = ({
               className={PANEL}
             >
               <h2 className="font-headline2-heading text-text-main">경력</h2>
-              <Empty>검증된 학력·경력을 등록하면 학생에게 보이는 프로필에 나와요.</Empty>
+              <Empty>
+                검증된 학력·경력을 등록하면 학생에게 보이는 프로필에 나와요.
+              </Empty>
             </section>
           ))}
         {tab === 'terms' && (
@@ -170,9 +197,17 @@ export const TeacherProfileTabs = ({
               수업 신청 조건
             </h2>
             <ul className="font-body2-normal text-text-main list-disc pl-5">
-              <li>학생은 학년을 적고 신청서를 보내요. 수업 요일은 적지 않아도 돼요.</li>
-              <li>선생님이 신청서를 확인하고 승인하면 1:1 스터디룸이 열려요.</li>
-              <li>지금 수업하고 있는 학생은 초대 링크로 신청 없이 들어올 수 있어요.</li>
+              <li>
+                학생은 학년을 적고 신청서를 보내요. 수업 요일은 적지 않아도
+                돼요.
+              </li>
+              <li>
+                선생님이 신청서를 확인하고 승인하면 1:1 스터디룸이 열려요.
+              </li>
+              <li>
+                지금 수업하고 있는 학생은 초대 링크로 신청 없이 들어올 수
+                있어요.
+              </li>
             </ul>
           </section>
         )}

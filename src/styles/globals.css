@@ -597,6 +597,8 @@ body {
   --spacing-control-xs: var(--component-control-xs); /* 기존 xsmall 제어 */
   --spacing-control-md: 52px; /* 기존 medium 제어 */
   --spacing-control-xl: 64px; /* 기존 large 제어 */
+  --spacing-choice-pill-h: 48px; /* 알약 선택지 높이(시안 t-requests .yn button) */
+  --spacing-choice-pill-x: 18px; /* 알약 선택지 좌우 안쪽 여백 */
   /* 휴대폰의 데스크톱 사이트 축소 배율(약 412/980)에서도 읽고 누를 수 있는 복구 안내 */
   --spacing-desktop-site-notice: 120px;
   --spacing-desktop-site-notice-target: 112px;
@@ -667,10 +669,11 @@ body {
   --radius-odok-bar: 14px; /* 시안 .acts 막대 */
 
   /* ========================================
-    그림자 (장식 그림자 금지. 아래 둘만 허용)
+    그림자 (장식 그림자 금지. 아래 셋만 허용)
     ======================================== */
   --shadow-cta: 0 4px 0 var(--orange-10); /* 큰 버튼 */
   --shadow-popover: 0 6px 18px rgb(26 26 26 / 0.13); /* 팝오버 */
+  --shadow-sticky-bar: 0 -6px 16px rgb(23 20 18 / 0.06); /* 아래에 붙는 고정 막대(시안 lesson-teacher.html .bar) */
   --shadow-odok-1:
     0 1px 2px rgb(22 24 28 / 0.06), 0 2px 8px rgb(22 24 28 / 0.04); /* 시안 --sh-1 */
   --shadow-odok-2:

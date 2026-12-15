@@ -36,6 +36,9 @@ const row = {
   preferredTime: '평일 저녁',
   status: 'PENDING',
   declineReason: null,
+  createdAt: '',
+  grade: '',
+  viaInvite: false,
 };
 
 describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
@@ -67,6 +70,42 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
     fireEvent.click(no);
     expect(no).toHaveAttribute('aria-checked', 'true');
     expect(yes).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('T-TP-ROW-1 줄 오른쪽에 신청 시각·대기, 둘째 줄에 학년·요일, 펼치면 인용 상자와 48px 알약(시안 t-requests)', async () => {
+    const at = new Date();
+    at.setHours(20, 14, 0, 0);
+    mocks.list.mockResolvedValue([
+      { ...row, createdAt: at.toISOString(), grade: '고2', days: '화·금' },
+    ]);
+    renderWithProviders(<TeacherRequestsPage />);
+    await screen.findByText('서연');
+    expect(screen.getByTestId('request-time')).toHaveTextContent(
+      '오늘 20:14대기'
+    );
+    expect(screen.getByText('고2 · 화·금')).toBeVisible();
+    expect(screen.getByTestId('request-quote')).toHaveTextContent(
+      '수학 개념이 막혀요'
+    );
+    expect(
+      screen.getByRole('radio', { name: '예, 수업 중' }).className
+    ).toContain('min-h-choice-pill-h!');
+  });
+
+  it('T-TP-ROW-2 거절: 신청 시각을 읽을 수 없으면 시각 없이 대기만 보인다', async () => {
+    renderWithProviders(<TeacherRequestsPage />);
+    await screen.findByText('서연');
+    expect(screen.getByTestId('request-time')).toHaveTextContent(/^대기$/);
+    expect(screen.getByText('평일 저녁')).toBeVisible();
+  });
+
+  it('T-TP-ROW-3 거절: 신청 시각 글자를 읽을 수 없으면 줄바꿈 없이 대기만 보인다', async () => {
+    mocks.list.mockResolvedValue([{ ...row, createdAt: 'not-a-date' }]);
+    renderWithProviders(<TeacherRequestsPage />);
+    await screen.findByText('서연');
+    const time = screen.getByTestId('request-time');
+    expect(time).toHaveTextContent(/^대기$/);
+    expect(time.querySelector('br')).toBeNull();
   });
 
   it('T-TP-DEC-1c 라디오는 Tab 으로 한 칸만 들어가고 방향키가 고르면서 옮긴다 (W3C Radio Group, 공용 RadioGroup)', async () => {

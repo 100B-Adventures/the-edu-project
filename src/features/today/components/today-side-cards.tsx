@@ -38,6 +38,7 @@ export const TodaySideCards = ({
       {track === 'ONE' && roomId !== null && (
         <Link
           href={PRIVATE.ROOM.LESSON(roomId)}
+          data-testid="today-next-lesson-link"
           className={CARD}
         >
           <b className="font-body1-heading text-text-main">다음 수업</b>

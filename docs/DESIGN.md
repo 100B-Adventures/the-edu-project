@@ -503,6 +503,8 @@ Wanted Sans Variable을 본문 1순위로 쓰고, 로컬 Pretendard를 대체 �
 | `--spacing-empty-pad-y`        | 38px  | 빈 상태 세로 여백           | `py-empty-pad-y`    |
 | `--spacing-touch-min`          | 44px  | 터치 타깃 최소              | `min-h-touch-min`   |
 | `--spacing-control-sm`         | 44px  | 작은 버튼·선택 칩 최소 높이 |                     |
+| `--spacing-choice-pill-h`      | 48px  | 알약 선택지(RadioGroup pill) 높이 | `min-h-choice-pill-h` |
+| `--spacing-choice-pill-x`      | 18px  | 알약 선택지 좌우 안쪽 여백  | `px-choice-pill-x`  |
 | `--spacing-control-lg`         | 50px  | 큰 CTA 최소 높이            |                     |
 | `--spacing-chip-min`           | 32px  | 앱바 칩 최소 높이           |                     |
 | `--spacing-badge-min`          | 22px  | 배지 최소 높이              |                     |
@@ -570,12 +572,13 @@ Wanted Sans Variable을 본문 1순위로 쓰고, 로컬 Pretendard를 대체 �
 
 체크박스처럼 1.5px 테두리가 필요한 v22 부품은 `--border-width-precision`과 `border-precision`을 쓴다. 일반 카드 테두리는 기존 1px `border`를 유지한다.
 
-그림자는 **아래 둘만** 허용한다. 장식 그림자는 금지다. 카드에는 그림자를 넣지 않는다 (테두리 `1px solid gray-3` 으로 구분).
+그림자는 **아래 셋만** 허용한다. 장식 그림자는 금지다. 카드에는 그림자를 넣지 않는다 (테두리 `1px solid gray-3` 으로 구분).
 
 | 토큰               | 값                                | 쓰는 곳                     |
 | ------------------ | --------------------------------- | --------------------------- |
 | `--shadow-cta`     | `0 4px 0 var(--orange-10)`        | 큰 오렌지 CTA (눌리는 느낌) |
 | `--shadow-popover` | `0 6px 18px rgb(26 26 26 / 0.13)` | 팝오버·드롭다운             |
+| `--shadow-sticky-bar` | `0 -6px 16px rgb(23 20 18 / 0.06)` | 화면 아래에 붙는 고정 막대(1:1 신청 막대 등, 시안 lesson-teacher.html `.bar`) |
 
 노트 머리·도구 막대(D-162, 2026-12-15 추가)에는 아래 토큰이 더 있다. 정의 자리는 `src/styles/mvp-h-shell.css` 이고 `globals.css` 에는 두지 않는다. `--shadow-tool-active` 는 장식 그림자가 아니라 켜진 도구 밑줄(안쪽 3px 선)이다.
 
@@ -877,6 +880,8 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 | `--spacing-empty-pad-y`        | 38px  | 빈 상태 세로 여백           | `py-empty-pad-y`    |
 | `--spacing-touch-min`          | 44px  | 터치 타깃 최소              | `min-h-touch-min`   |
 | `--spacing-control-sm`         | 44px  | 작은 버튼·선택 칩 최소 높이 |                     |
+| `--spacing-choice-pill-h`      | 48px  | 알약 선택지(RadioGroup pill) 높이 | `min-h-choice-pill-h` |
+| `--spacing-choice-pill-x`      | 18px  | 알약 선택지 좌우 안쪽 여백  | `px-choice-pill-x`  |
 | `--spacing-control-lg`         | 50px  | 큰 CTA 최소 높이            |                     |
 | `--spacing-chip-min`           | 32px  | 앱바 칩 최소 높이           |                     |
 | `--spacing-badge-min`          | 22px  | 배지 최소 높이              |                     |
@@ -951,12 +956,13 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 
 ### 6.1 그림자
 
-그림자는 **아래 둘만** 허용한다. 장식 그림자는 금지다. 카드에는 그림자를 넣지 않고 테두리 `1px solid gray-3`으로 구분한다.
+그림자는 **아래 셋만** 허용한다. 장식 그림자는 금지다. 카드에는 그림자를 넣지 않고 테두리 `1px solid gray-3`으로 구분한다.
 
 | 토큰 | 값 | 쓰는 곳 |
 | ---- | -- | ------- |
 | `--shadow-cta` | `0 4px 0 var(--orange-10)` | 큰 오렌지 CTA의 눌리는 느낌 |
 | `--shadow-popover` | `0 6px 18px rgb(26 26 26 / 0.13)` | 팝오버와 드롭다운 |
+| `--shadow-sticky-bar` | `0 -6px 16px rgb(23 20 18 / 0.06)` | 아래에 붙는 고정 막대 |
 
 전환은 `.16s ease-out`으로 배경, 테두리, 글자색을 준다. 위치·크기가 바뀌는 움직임은 §5.1 의 허용 목록만 쓴다. `prefers-reduced-motion`을 존중한다.
 

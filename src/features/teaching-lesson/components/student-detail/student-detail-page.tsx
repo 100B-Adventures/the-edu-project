@@ -36,6 +36,9 @@ export const StudentDetailPage = ({
       ?.status === 403;
   const feedbackRoomId = roomId ?? overview?.roomId;
   const [attached, setAttached] = useState<Attachment[]>([]);
+  const [sent, setSent] = useState<{ text: string; attached: string[] } | null>(
+    null
+  );
   const toggleAttachment = (attachment: Attachment) =>
     setAttached((current) =>
       current.some(
@@ -116,6 +119,23 @@ export const StudentDetailPage = ({
               attached={attached}
               onToggle={toggleAttachment}
             />
+            {sent && (
+              <section
+                aria-label="보낸 피드백"
+                data-testid="tstu-sent"
+                className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+              >
+                <h2 className="font-headline2-heading text-text-main">
+                  보낸 피드백
+                </h2>
+                <p className="font-body2-normal text-text-main whitespace-pre-wrap">
+                  {sent.attached.length > 0
+                    ? `[${sent.attached.join(', ')}] `
+                    : ''}
+                  {sent.text}
+                </p>
+              </section>
+            )}
           </div>
         )}
         {overview && feedbackRoomId ? (
@@ -125,7 +145,10 @@ export const StudentDetailPage = ({
             studentName={overview.profile.name}
             attachments={attached}
             onRemoveAttachment={toggleAttachment}
-            onSent={() => setAttached([])}
+            onSent={(value) => {
+              setSent(value);
+              setAttached([]);
+            }}
           />
         ) : null}
       </ScreenState>

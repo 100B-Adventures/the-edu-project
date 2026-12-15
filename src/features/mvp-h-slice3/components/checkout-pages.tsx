@@ -18,7 +18,11 @@ import {
   formatCouponCode,
 } from '../api/ebook-coupon.repository';
 import { type SalesOffers, loadSalesOffers } from '../hooks/use-sales-offers';
-import { CheckoutCouponBox, CheckoutCouponPolicy, type CouponState } from './checkout-coupon';
+import {
+  CheckoutCouponBox,
+  CheckoutCouponPolicy,
+  type CouponState,
+} from './checkout-coupon';
 import {
   CheckoutCodeBox,
   CheckoutCoursePicker,
@@ -112,11 +116,44 @@ export const CheckoutPage = () => {
     ? (offers.program ?? offers.ebook)
     : (offers.ebook ?? offers.program);
   const hasParamCourse = Number.isInteger(paramCourseId) && paramCourseId > 0;
-  const courseId = hasParamCourse ? paramCourseId : (defaultOffer?.courseId ?? 0);
-  const [pickedProductId, setProductId] = useState(selectedProductId);
+  const courseId = hasParamCourse
+    ? paramCourseId
+    : (defaultOffer?.courseId ?? 0);
+  /** 사람이 상품 구성을 직접 고른 값. 강의 id 와 함께 묶어 둬서, 다른 강의로 갔다 돌아와도 남의 강의 값이 안 남는다. */
+  const urlProductId =
+    Number.isInteger(selectedProductId) && selectedProductId > 0
+      ? selectedProductId
+      : 0;
+  const [picked, setPicked] = useState<{
+    courseId: number;
+    productId: number;
+    urlProductId: number;
+  } | null>(null);
+  /** 고른 뒤에 주소의 productId 가 바뀌었으면 그 선택은 낡은 것이라 버린다(주소가 이긴다). */
+  const pickedHere =
+    picked &&
+    picked.courseId === courseId &&
+    picked.urlProductId === urlProductId
+      ? picked.productId
+      : 0;
+  /** 우선순위: 직접 고른 값(주소가 그대로일 때만) → 주소의 productId → (주소에 강의가 없을 때만) 기본 상품. */
   const productId =
-    pickedProductId || (hasParamCourse ? 0 : (defaultOffer?.productId ?? 0));
-  const [order, setOrder] = useState<CourseOrderCreateResult | null>(null);
+    pickedHere ||
+    urlProductId ||
+    (hasParamCourse ? 0 : (defaultOffer?.productId ?? 0));
+  const setProductId = (next: number) =>
+    setPicked({ courseId, productId: next, urlProductId });
+  /** 지금 화면의 선택 키. 늦게 온 응답이 다른 강좌·상품 화면을 덮지 못하게 응답 때 대조한다(AC-29d). */
+  const selectionKey = `${courseId}:${productId}`;
+  const selectionRef = useRef(selectionKey);
+  selectionRef.current = selectionKey;
+  // 주문은 만든 선택 키와 묶어 둔다. 주소의 선택이 바뀌면 옛 주문은 저절로 없는 것이 된다.
+  const [orderState, setOrderState] = useState<{
+    key: string;
+    order: CourseOrderCreateResult;
+  } | null>(null);
+  const order =
+    orderState && orderState.key === selectionKey ? orderState.order : null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
@@ -130,22 +167,46 @@ export const CheckoutPage = () => {
 
   useEffect(() => {
     if (!Number.isInteger(courseId) || courseId <= 0) return;
+    let active = true;
+    // 강의가 바뀌면 앞 강의의 상품 목록을 비워, 상품 이름·금액이 남의 강의 값으로 그려지지 않게 한다.
+    setProducts([]);
+    // 새 조회를 시작하면 앞 조회의 실패 표시를 지운다(실패 → 다른 강의 성공일 때 '불러오지 못했어요'가 남지 않게).
+    setLoadFailed(false);
+    setError('');
     void courseRepository
       .getCourseProducts(courseId)
-      .then((items) => {
-        setProducts(items);
-        if (!productId && items[0]) setProductId(items[0].productId);
-      })
+      .then((items) => active && setProducts(items))
       .catch(() => {
+        if (!active) return;
         setLoadFailed(true);
         setError(
           '상품 정보를 불러오지 못했어요. 결제되지 않았어요. 잠시 뒤 다시 결제해 주세요.'
         );
       });
-  }, [courseId, productId]);
+    return () => {
+      active = false;
+    };
+  }, [courseId]);
+
+  // 고른 상품이 이 강의에 없거나(주소의 productId 가 다른 강의 것) 비어 있으면 이 강의의 대표 상품으로 맞춘다.
+  useEffect(() => {
+    if (products.length === 0) return;
+    if (products.some((item) => item.productId === productId)) return;
+    const fallback = products.find((item) => item.best) ?? products[0];
+    if (fallback)
+      setPicked({ courseId, productId: fallback.productId, urlProductId });
+  }, [products, productId, courseId, urlProductId]);
+
+  // 선택(강좌·상품)이 바뀌면 앞 선택의 진행 표시를 끈다. 앞 요청의 늦은 응답은 위에서 버려진다.
+  useEffect(() => {
+    setBusy(false);
+  }, [selectionKey]);
+
+  const selected = products.find((item) => item.productId === productId);
 
   const createOrder = async () => {
     if (!productId) return null;
+    const startedKey = selectionKey;
     setBusy(true);
     setError('');
     try {
@@ -158,6 +219,8 @@ export const CheckoutPage = () => {
         });
       } catch (caught) {
         if (!friendCode || !isCodeProblem(caught)) throw caught;
+        // 요청 중에 다른 선택으로 옮겼으면 정가 재주문도, 코드 오류 표시도 하지 않는다.
+        if (selectionRef.current !== startedKey) return null;
         // 시안 E-CHK-4: 쓸 수 없는 코드는 결제를 막지 않고 정가로 다시 주문한다.
         setCodeProblem(
           '이 코드는 쓸 수 없어요. 결제는 정가로 이어갈 수 있어요'
@@ -167,9 +230,26 @@ export const CheckoutPage = () => {
           productId,
         });
       }
-      setOrder(created);
+      // 요청 중에 다른 강좌·상품으로 옮겼으면 이 응답은 버린다(결제창도 열지 않는다).
+      if (selectionRef.current !== startedKey) return null;
+      // AC-29d: 화면에 보인 금액·통화와 주문이 돌려준 값이 다르면 결제창을 열지 않고 상품을 다시 불러온다.
+      const shownAmount = selected?.price ?? 0;
+      if (created.amount !== shownAmount || created.currency !== 'KRW') {
+        setLoadFailed(false);
+        setError('금액이 바뀌었어요. 다시 확인하고 결제해 주세요.');
+        void courseRepository
+          .getCourseProducts(courseId)
+          .then((items) => {
+            if (selectionRef.current === startedKey) setProducts(items);
+          })
+          .catch(() => undefined);
+        return null;
+      }
+      setOrderState({ key: startedKey, order: created });
       return created;
     } catch (caught) {
+      // 실패 응답도 늦게 오면 현재 선택과 무관하다: 오류 표시·로그인 이동을 하지 않는다.
+      if (selectionRef.current !== startedKey) return null;
       if (isAxiosError(caught) && caught.response?.status === 401) {
         // 비회원이 결제를 시작하면 로그인으로 보내고, 로그인 뒤 같은 상품 결제 화면으로 돌아온다.
         window.location.assign(
@@ -182,13 +262,15 @@ export const CheckoutPage = () => {
       setError('주문을 만들지 못했어요. 로그인과 수강 상태를 확인해 주세요.');
       return null;
     } finally {
-      setBusy(false);
+      // 다른 선택의 진행 표시를 이 늦은 응답이 끄지 않게 한다(선택이 바뀔 때는 아래 effect 가 끈다).
+      if (selectionRef.current === startedKey) setBusy(false);
     }
   };
 
   const pay = async (target: CourseOrderCreateResult | null = order) => {
     if (!target) return;
     const order = target;
+    const payKey = selectionRef.current;
     const clientKey = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
     if (!clientKey.startsWith('test_ck_') || !window.TossPayments) {
       setError(
@@ -211,13 +293,13 @@ export const CheckoutPage = () => {
         customerName: order.customerName,
       });
     } catch {
+      if (selectionRef.current !== payKey) return;
       setError(
         '결제창을 열지 못했어요. 결제되지 않았습니다. 잠시 뒤 다시 시도해 주세요.'
       );
     }
   };
 
-  const selected = products.find((item) => item.productId === productId);
   const validCourse = Number.isInteger(courseId) && courseId > 0;
   const amount = order?.amount ?? selected?.price ?? 0;
   const planType = order?.planType ?? selected?.planType;
@@ -291,18 +373,22 @@ export const CheckoutPage = () => {
       await ebookCouponRepository.requestReissue();
       setReissueNote('새 쿠폰을 요청했어요 · 같은 메일 주소로 보내 드려요');
     } catch {
-      setReissueNote('다시 받기 요청을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+      setReissueNote(
+        '다시 받기 요청을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요.'
+      );
     }
   };
 
   /** 쿠폰으로 0원 담기: 결제사를 부르지 않고 이용권을 열고 완료 화면으로 간다(M96). */
   const redeemFree = async () => {
+    const redeemKey = selectionRef.current;
     setBusy(true);
     setError('');
     try {
       await ebookCouponRepository.redeem(courseId, couponCode);
       router.push('/pay-done?type=ebook&free=1');
     } catch (caught) {
+      if (selectionRef.current !== redeemKey) return;
       const failure = couponFailureOf(caught);
       if (failure === 'SAVE_FAILED') {
         setFreeRetry(true);
@@ -314,7 +400,7 @@ export const CheckoutPage = () => {
         failCoupon(failure);
       }
     } finally {
-      setBusy(false);
+      if (selectionRef.current === redeemKey) setBusy(false);
     }
   };
 

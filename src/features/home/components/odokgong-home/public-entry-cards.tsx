@@ -181,6 +181,7 @@ export const PublicEntryCards = ({
         </div>
         <Link
           href={oneHref}
+          data-testid="home-one-to-one-link"
           className="font-body2-heading min-h-touch-min rounded-pill bg-gray-12 inline-flex w-full items-center justify-center px-5 text-white"
         >
           {oneLabel}

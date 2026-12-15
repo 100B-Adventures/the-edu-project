@@ -21,6 +21,10 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/study-rooms/7/lesson',
   useSearchParams: () => new URLSearchParams(),
 }));
+// 학생 1:1 머리(lesson-student-header)가 로그인한 학생 이름을 세션에서 읽는다.
+vi.mock('@/providers/session/session-context', () => ({
+  useSession: () => ({ member: { name: '민서' }, status: 'authenticated' }),
+}));
 vi.mock('@/shared/hooks/use-role', () => ({ useRole: () => mocks.role }));
 vi.mock('@/features/study-notes/hooks', () => ({
   useGetStudentNoteDetail: () => ({ isPending: false, data: { content: '' } }),
@@ -124,13 +128,18 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
   it('S22-1 학생은 수업 정보와 수업노트에 붙은 문제를 같이 푼 문제로 본다', async () => {
     renderWithQuery(<LessonPage studyRoomId={4} />);
     expect(await screen.findByText(/수 19:00/)).toBeInTheDocument();
+    expect(screen.getByTestId('lesson-head-student')).toHaveTextContent('민서');
     expect(await screen.findAllByTestId('lesson-problem-card')).toHaveLength(1);
     // 시안 t-lesson.html .pq3: 1024 미만은 옆으로 밀어 넘기는 한 줄
     expect(screen.getByTestId('lesson-problem-list').className).toContain(
       'overflow-x-auto'
     );
     expect(screen.getByText('7. 미분')).toBeInTheDocument();
-    expect(screen.getByText('오답 먼저')).toBeInTheDocument();
+    // 선생님 한마디는 수업 줄 안(수업에서 한 말)과 오른쪽 칸(선생님 한마디) 두 곳에 보인다
+    expect(screen.getAllByText('오답 먼저')).toHaveLength(2);
+    expect(screen.getByTestId('lesson-teacher-comment')).toHaveTextContent(
+      '오답 먼저'
+    );
   });
 
   it('S22-2 같이 푼 문제 카드의 풀이노트 쓰기는 그 문제 풀이 화면으로 가는 링크다', async () => {
