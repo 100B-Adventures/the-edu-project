@@ -662,21 +662,31 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                       }
                     >
                       {fixing ? (
-                        <SolutionDrawingPad
-                          controls={controls}
-                          persistKey={padKey}
-                          initialStrokes={baseStrokes}
-                          onStrokesChange={handleStrokes}
-                          height={height}
-                          backgroundImageUrl={
-                            baseBackground ??
-                            (baseStrokesRef.current.length === 0 &&
-                            latest?.pngUrl &&
-                            isDrawableSrc(latest.pngUrl)
-                              ? latest.pngUrl
-                              : null)
+                        // 저장하는 동안은 새 획을 받지 않는다(저장이 끝나면 고치는 상태가 닫혀 그 사이 획이 사라지므로).
+                        <div
+                          data-testid="solution-pad-guard"
+                          className={
+                            saving || reviseMutation.isPending
+                              ? 'pointer-events-none contents'
+                              : 'contents'
                           }
-                        />
+                        >
+                          <SolutionDrawingPad
+                            controls={controls}
+                            persistKey={padKey}
+                            initialStrokes={baseStrokes}
+                            onStrokesChange={handleStrokes}
+                            height={height}
+                            backgroundImageUrl={
+                              baseBackground ??
+                              (baseStrokesRef.current.length === 0 &&
+                              latest?.pngUrl &&
+                              isDrawableSrc(latest.pngUrl)
+                                ? latest.pngUrl
+                                : null)
+                            }
+                          />
+                        </div>
                       ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (
                         <span className="relative block min-h-96 w-full overflow-hidden bg-white">
                           <Image

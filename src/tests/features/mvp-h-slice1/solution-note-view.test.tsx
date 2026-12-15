@@ -521,6 +521,19 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     expect(mocks.settle).not.toHaveBeenCalled();
   });
 
+  it('S21-SAVEGUARD-1 저장하는 동안에는 패드가 새 획을 받지 않는다(저장 뒤 사라질 획을 막는다)', async () => {
+    mocks.upload.mockImplementation(() => new Promise(() => {}));
+    const user = await openFixing();
+    expect(screen.getByTestId('solution-pad-guard').className).not.toMatch(
+      /pointer-events-none/
+    );
+    await user.click(screen.getByTestId('note-save-fix'));
+    await waitFor(() => expect(mocks.upload).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('solution-pad-guard').className).toMatch(
+      /pointer-events-none/
+    );
+  });
+
   it('S21-9 거절: 업로드가 끝나기 전 저장을 연달아 눌러도 저장 요청은 한 번만 나간다', async () => {
     let release: (value: unknown) => void = () => {};
     mocks.upload.mockImplementation(

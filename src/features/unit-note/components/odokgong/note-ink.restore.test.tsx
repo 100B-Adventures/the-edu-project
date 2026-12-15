@@ -242,4 +242,75 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
     act(() => view.result.current.erase(['a']));
     expect(view.result.current.saving).toBe(false);
   });
+
+  describe('저장하는 사이에 고친 것은 저장 끝에서 지워지지 않는다(코덱스 #864 1회차)', () => {
+    const open = async () => {
+      mocks.versions.mockResolvedValue([
+        { id: 1, versionNo: 1, handwriting: savedJson({}) },
+      ]);
+      const slow = deferred<{ id: number; versionNo: number }>();
+      mocks.saveVersion.mockReturnValue(slow.promise);
+      const hook = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
+      await waitFor(() => expect(hook.result.current.strokes).toHaveLength(1));
+      act(() => hook.result.current.add(stroke('first')));
+      act(() => hook.result.current.save());
+      await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalledTimes(1));
+      return { hook, slow };
+    };
+    const finish = async (slow: {
+      resolve: (v: { id: number; versionNo: number }) => void;
+    }) => {
+      await act(async () => {
+        slow.resolve({ id: 2, versionNo: 2 });
+        await Promise.resolve();
+      });
+      await waitFor(() => expect(mocks.clearDraft).toHaveBeenCalledTimes(0));
+    };
+
+    it('T-INK-EDIT-1 저장 중 새 획: 저장이 끝나도 저장 단추가 켜져 있고 초안이 남는다', async () => {
+      const { hook, slow } = await open();
+      act(() => hook.result.current.add(stroke('during')));
+      await finish(slow);
+      expect(hook.result.current.dirty).toBe(true);
+      expect(hook.result.current.saving).toBe(false);
+      expect(mocks.clearDraft).not.toHaveBeenCalled();
+    });
+
+    it('T-INK-EDIT-2 저장 중 지우개: 저장이 끝나도 저장 단추가 켜져 있고 초안이 남는다', async () => {
+      const { hook, slow } = await open();
+      act(() => hook.result.current.erase(['a']));
+      await finish(slow);
+      expect(hook.result.current.dirty).toBe(true);
+      expect(hook.result.current.saving).toBe(false);
+      expect(mocks.clearDraft).not.toHaveBeenCalled();
+    });
+
+    it('T-INK-EDIT-3 저장 중 사진 붙임: 저장이 끝나도 저장 단추가 켜져 있고 초안이 남는다', async () => {
+      const { hook, slow } = await open();
+      act(() => hook.result.current.attachPhoto(new File(['p'], 'paper.jpg')));
+      await finish(slow);
+      expect(hook.result.current.dirty).toBe(true);
+      expect(hook.result.current.saving).toBe(false);
+      expect(mocks.clearDraft).not.toHaveBeenCalled();
+    });
+
+    it('T-INK-EDIT-4 저장 중 되돌리기: 저장이 끝나도 저장 단추가 켜져 있고, 안 건드렸으면 정상으로 잠기고 초안이 지워진다', async () => {
+      const { hook, slow } = await open();
+      act(() => hook.result.current.undo());
+      await finish(slow);
+      expect(hook.result.current.dirty).toBe(true);
+      expect(mocks.clearDraft).not.toHaveBeenCalled();
+      // 거절 짝: 저장 중 아무것도 안 고치면 저장 뒤 잠기고 초안이 지워진다.
+      hook.unmount();
+      vi.clearAllMocks();
+      mocks.loadDraft.mockResolvedValue(null);
+      const second = await open();
+      await act(async () => {
+        second.slow.resolve({ id: 3, versionNo: 3 });
+        await Promise.resolve();
+      });
+      await waitFor(() => expect(second.hook.result.current.dirty).toBe(false));
+      expect(mocks.clearDraft).toHaveBeenCalledTimes(1);
+    });
+  });
 });

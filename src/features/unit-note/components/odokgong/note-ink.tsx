@@ -126,6 +126,9 @@ export const useNoteInk = (
   const [photoLost, setPhotoLost] = useState(false);
   // 쪽을 넘길 때마다 올라가는 세대 번호: 앞 쪽의 늦게 끝난 복원이 지금 쪽의 칸을 건드리지 못하게 한다.
   const pageGenRef = useRef(0);
+  // 고칠 때마다 올라가는 번호: 저장하는 사이에 들어온 고침을 저장 끝에서 덮어 지우지 않게 한다.
+  const editRef = useRef(0);
+  const savedEditRef = useRef(0);
   const draftKey = `view:${nodeId}:${pageId}`;
   const textRef = useRef('');
   const loadedFor = useRef<number | null>(null);
@@ -195,6 +198,7 @@ export const useNoteInk = (
         setPaperPhoto(file);
         setHideImage(source === 'PEN' && (draft.strokes.length > 0 || !!file));
         setRevision((n) => n + 1);
+        editRef.current += 1;
         setDirty(true);
       } catch {
         /* 깨진 초안은 무시한다 */
@@ -224,6 +228,7 @@ export const useNoteInk = (
   const save = useMutation({
     mutationFn: () => {
       perfMark('note-save', 'start');
+      savedEditRef.current = editRef.current;
       return saveInkVersion({
         nodeId,
         pageId,
@@ -239,8 +244,10 @@ export const useNoteInk = (
     },
     onSuccess: () => {
       // 저장하는 사이 다른 쪽으로 넘어갔으면 그 쪽의 상태는 건드리지 않는다(저장한 쪽 초안만 지운다).
-      if (pageGenRef.current === savedGeneration) setDirty(false);
-      void clearNoteDraft(draftKey);
+      // 저장하는 사이에 고친 것이 있으면 그 고침은 저장되지 않았으니 저장 잠금과 초안을 그대로 둔다.
+      const unchanged = editRef.current === savedEditRef.current;
+      if (pageGenRef.current === savedGeneration && unchanged) setDirty(false);
+      if (unchanged) void clearNoteDraft(draftKey);
       toast.success('노트를 저장했어요');
       void queryClient.invalidateQueries({
         queryKey: ['unit-note', 'page-versions', pageId],
@@ -270,14 +277,17 @@ export const useNoteInk = (
     hideImage,
     add: (stroke) => {
       store.addStroke(stroke);
+      editRef.current += 1;
       setDirty(true);
     },
     erase: (ids) => {
       store.eraseStrokes(ids);
+      editRef.current += 1;
       setDirty(true);
     },
     undo: () => {
       store.undo();
+      editRef.current += 1;
       setDirty(true);
     },
     save: () => save.mutate(),
@@ -285,6 +295,7 @@ export const useNoteInk = (
     canAttachPhoto: source === 'PEN',
     attachPhoto: (file) => {
       setPaperPhoto(file);
+      editRef.current += 1;
       setDirty(true);
     },
   };
