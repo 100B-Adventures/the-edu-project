@@ -369,7 +369,7 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     expect(
       screen.queryByPlaceholderText('필기에 덧붙일 설명이 있으면 적어보세요')
     ).toBeNull();
-    expect(screen.getByRole('button', { name: '펜' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /^펜/ })).toBeVisible();
     expect(screen.getByRole('button', { name: '지우개' })).toBeVisible();
     expect(screen.getByRole('button', { name: '되돌리기' })).toBeVisible();
     expect(screen.getByTestId('note-upload-button')).toBeVisible();
@@ -381,7 +381,7 @@ describe('N-13 이미 고른 펜을 한 번 더 누르면 색·굵기 칸이 열
   it('T-NWR-PEN-1 펜 두 번째 누름에 열리고 세 번째에 닫히며, 지우개를 누르면 닫힌다', async () => {
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
-    const pen = await screen.findByRole('button', { name: '펜' });
+    const pen = await screen.findByRole('button', { name: /^펜/ });
     expect(screen.queryByTestId('note-write-pen-popover')).toBeNull();
     await user.click(pen);
     expect(screen.getByTestId('note-write-pen-popover')).toBeVisible();

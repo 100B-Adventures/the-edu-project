@@ -15,7 +15,9 @@ import { PageLayout } from '@/layout';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { PageTitle } from '@/shared/components/ui/page-title';
+import { RadioGroup } from '@/shared/components/ui/radio-group';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
 import { ChevronRight, Home, Inbox, Users } from 'lucide-react';
 
 const DECLINE_REASONS = [
@@ -24,6 +26,17 @@ const DECLINE_REASONS = [
   '지금 수업 중인 학생만 신청받아요',
   '기타',
 ] as const;
+
+const EXISTING_OPTIONS = [
+  { label: '예, 수업 중', value: 'yes' },
+  { label: '아니요, 새 학생', value: 'no' },
+] as const;
+
+/** 시안 t-requests "초대 코드 신청이 맨 위": 초대 코드 신청을 앞에 두고, 같은 쪽 안에서는 서버 순서(최신순)를 지킨다. */
+const inviteFirst = (rows: LessonRequestRow[]) => [
+  ...rows.filter((row) => row.viaInvite),
+  ...rows.filter((row) => !row.viaInvite),
+];
 
 /**
  * 신청 한 줄(시안 t-requests.html 97~135 변형 A): 줄을 누르면 펴지고, 펼친 곳에서
@@ -93,10 +106,17 @@ const RequestRow = ({
         <span className="flex min-w-0 flex-col">
           <b className="font-body2-heading text-text-main truncate">
             {request.studentName || '학생'}
+            {request.viaInvite && (
+              <span
+                data-testid="request-invite-tag"
+                className="bg-system-success-alt text-system-success-text font-caption-heading rounded-pill ml-1.5 inline-flex h-6 items-center px-2 align-middle"
+              >
+                초대 코드
+              </span>
+            )}
           </b>
           <small className="font-caption-normal text-gray-9">
             {[
-              request.byInviteCode ? '초대 코드' : null,
               request.grade || null,
               request.preferredTime ?? '요일 미정',
             ]
@@ -120,39 +140,36 @@ const RequestRow = ({
             className="gap-inline-gap flex flex-col"
           >
             <b
-              className={
-                needChoice
-                  ? 'font-body2-heading text-system-warning'
-                  : 'font-body2-heading text-text-main'
-              }
+              id={`request-existing-${request.id}`}
+              className={cn(
+                'font-body1-heading',
+                needChoice ? 'text-system-warning' : 'text-text-main'
+              )}
             >
               {needChoice ? '먼저 골라 주세요 · ' : ''}지금 수업하고 있는
               학생인가요?
             </b>
-            <div
-              role="radiogroup"
-              aria-label="지금 수업하고 있는 학생인가요"
-              className="gap-inline-gap flex"
+            <RadioGroup
+              aria-labelledby={`request-existing-${request.id}`}
+              aria-invalid={needChoice || undefined}
+              value={existing === null ? '' : existing ? 'yes' : 'no'}
+              onValueChange={(value) => {
+                setExisting(value === 'yes');
+                setNeedChoice(false);
+              }}
+              orientation="horizontal"
+              className="gap-inline-gap flex-row items-stretch"
             >
-              {[
-                { label: '예, 수업 중', value: true },
-                { label: '아니요, 새 학생', value: false },
-              ].map((option) => (
-                <Button
-                  key={option.label}
-                  type="button"
-                  variant={existing === option.value ? 'primary' : 'outlined'}
-                  aria-pressed={existing === option.value}
-                  className={needChoice ? 'border-system-warning' : undefined}
-                  onClick={() => {
-                    setExisting(option.value);
-                    setNeedChoice(false);
-                  }}
+              {EXISTING_OPTIONS.map((option) => (
+                <RadioGroup.Item
+                  key={option.value}
+                  variant="pill"
+                  value={option.value}
                 >
                   {option.label}
-                </Button>
+                </RadioGroup.Item>
               ))}
-            </div>
+            </RadioGroup>
           </div>
           {declining && (
             <div
@@ -256,7 +273,7 @@ export const TeacherRequestsPage = () => {
   useEffect(() => {
     let active = true;
     void backendExtras.teacherLessonRequests().then((rows) => {
-      if (active) setRequests(rows);
+      if (active) setRequests(inviteFirst(rows));
     });
     return () => {
       active = false;

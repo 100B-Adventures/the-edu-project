@@ -31,6 +31,8 @@ export type LessonRequestRow = {
   grade: string;
   /** 초대 코드로 온 신청인가(초대 링크 경유). */
   byInviteCode: boolean;
+  /** 초대 코드로 들어온 신청(서버 intake.inviteCode 가 있다). 시안 t-requests 의 '초대 코드' 태그. */
+  viaInvite?: boolean;
 };
 export type LevelTestRow = {
   id: number;
@@ -79,6 +81,10 @@ const intakeOf = (r: Record<string, unknown>): Record<string, unknown> =>
   typeof r.intake === 'object' && r.intake !== null
     ? (r.intake as Record<string, unknown>)
     : {};
+const hasInviteCode = (intake: unknown) =>
+  typeof intake === 'object' &&
+  intake !== null &&
+  str((intake as { inviteCode?: unknown }).inviteCode).trim() !== '';
 
 export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
   rows(value)
@@ -98,6 +104,7 @@ export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
       createdAt: str(r.createdAt),
       grade: str(intakeOf(r).grade),
       byInviteCode: str(intakeOf(r).inviteCode) !== '',
+      viaInvite: hasInviteCode(r.intake),
     }));
 
 export const parseLevelTests = (value: unknown): LevelTestRow[] =>

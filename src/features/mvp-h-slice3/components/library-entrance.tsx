@@ -39,7 +39,9 @@ export const LibraryEntrance = () => {
         />
         이론편 PDF 내려받기
       </Button>
-      <button
+      <Button
+        variant="unstyled"
+        size="none"
         type="button"
         data-testid="library-tutorial"
         onClick={() => void openTutorial()}
@@ -55,7 +57,7 @@ export const LibraryEntrance = () => {
             7단계 · 내 화면 위에서 따라 해요
           </small>
         </span>
-      </button>
+      </Button>
       <Link
         href="/ebook"
         className="font-caption-normal text-gray-9 min-h-touch-min flex items-center underline"

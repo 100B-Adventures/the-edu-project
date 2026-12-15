@@ -28,11 +28,41 @@ const RadioGroup = ({
 
 type RadioGroupItemProps = React.ComponentPropsWithRef<
   typeof RadioGroupPrimitives.Item
->;
+> & {
+  /**
+   * dot = 동그라미 + 점(기본). pill = 알약 버튼(시안 3.1.9 t-requests `.yn button`): 글자가 곧 선택지이고,
+   * 고른 것은 먹색 바탕·흰 글자. 방향키·Tab·aria-checked 는 같은 부품(Radix)이 맡는다.
+   */
+  variant?: 'dot' | 'pill';
+};
 
-const RadioGroupItem = ({ className, ...props }: RadioGroupItemProps) => {
+const RadioGroupItem = ({
+  className,
+  variant = 'dot',
+  children,
+  ...props
+}: RadioGroupItemProps) => {
   const id = useId();
   const { ariaInvalid } = useRadioGroupContext();
+
+  if (variant === 'pill') {
+    return (
+      <RadioGroupPrimitives.Item
+        id={id}
+        className={cn(
+          'min-h-touch-min rounded-card font-body2-heading focus-ring inline-flex cursor-pointer items-center justify-center border px-4 transition-colors',
+          'border-line-line2 text-text-main hover:bg-gray-1 bg-white',
+          'data-[state=checked]:border-gray-12 data-[state=checked]:bg-gray-12 data-[state=checked]:hover:bg-gray-12 data-[state=checked]:text-white',
+          'disabled:cursor-not-allowed',
+          ariaInvalid && 'border-system-warning',
+          className
+        )}
+        {...props}
+      >
+        {children}
+      </RadioGroupPrimitives.Item>
+    );
+  }
 
   return (
     <RadioGroupPrimitives.Item

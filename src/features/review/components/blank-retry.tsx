@@ -14,6 +14,10 @@ import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answe
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
+import {
+  PageAttachmentList,
+  usePageAttachments,
+} from '@/features/open-challenge/components/solve/page-attachments';
 import { SolutionPanel } from '@/features/open-challenge/components/solve/solution-panel';
 import {
   SolveBoard,
@@ -205,6 +209,7 @@ const dropStoredExplanation = () => {
 
 export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   useState(dropStoredExplanation);
+  const pageAttachments = usePageAttachments();
   const startMutation = useStartBlankSessionMutation();
   const finishMutation = useFinishBlankRetryMutation(wrongAnswerId);
   const wrongAnswers = useWrongAnswersQuery();
@@ -524,7 +529,12 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           {
             id: 'references',
             label: '참고자료',
-            content: <SolveReferencesPanel photos={[]} />,
+            content: (
+              <SolveReferencesPanel
+                photos={[]}
+                onAttach={pageAttachments.attach}
+              />
+            ),
           },
         ]}
         defaultView="split"
@@ -657,6 +667,10 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                   data-testid="blank-body"
                   className="relative"
                 >
+                  <PageAttachmentList
+                    items={pageAttachments.items}
+                    onDetach={pageAttachments.detach}
+                  />
                   <SolutionDrawingPad
                     controls={controls}
                     onStrokesChange={setStrokes}

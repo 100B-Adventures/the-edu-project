@@ -1,3 +1,5 @@
+import { repository } from '@/entities/open-challenge';
+import { solutionNoteRepository } from '@/entities/solution-note';
 import { renderWithProviders } from '@/tests/utils';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -5,6 +7,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ProgramDayWorkspace, formatDayDate } from './program-day-workspace';
 
 const mocks = vi.hoisted(() => ({
+  track: { current: 'PAID' as string | undefined },
   programDay: vi.fn(),
   programDays: vi.fn(),
   submitProgramDay: vi.fn(),
@@ -12,6 +15,11 @@ const mocks = vi.hoisted(() => ({
   getLearningTarget: vi.fn(),
 }));
 
+vi.mock('@/features/app-shell/hooks/use-shell-track', () => ({
+  useShellTrackQuery: () => ({
+    data: mocks.track.current ? { track: mocks.track.current } : undefined,
+  }),
+}));
 vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
   slice3Repository: mocks,
 }));
@@ -53,6 +61,7 @@ const before = (a: HTMLElement, b: HTMLElement) =>
 describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§19.16)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.track.current = 'PAID';
     window.localStorage.removeItem(SPLIT_KEY);
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
       configurable: true,
@@ -277,5 +286,65 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     expect(formatDayDate('2026-11-20')).toBe('11/20 금');
     expect(formatDayDate(null)).toBeNull();
     expect(formatDayDate('x')).toBeNull();
+  });
+
+  describe('접근 검사 앞 사전 로드 (리뷰 MINOR 1, R16-07)', () => {
+    const CHALLENGE_DAY = {
+      ...OPEN_DAY,
+      assignments: [
+        {
+          type: 'CHALLENGE',
+          challengeId: 4311,
+          status: 'OPEN',
+          title: '문제',
+        },
+      ],
+    };
+
+    test('T-PRE-1 58일 학생이면 문제 상세와 낸 풀이노트 조회를 미리 받는다', async () => {
+      const detail = vi
+        .spyOn(repository, 'getDetail')
+        .mockResolvedValue({ id: 4311 } as never);
+      const history = vi
+        .spyOn(solutionNoteRepository, 'getHistory')
+        .mockResolvedValue({ items: [] } as never);
+      mocks.programDay.mockResolvedValue(CHALLENGE_DAY);
+      renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+      await waitFor(() => expect(detail).toHaveBeenCalledWith('4311'));
+      expect(history).toHaveBeenCalledWith(4311);
+    });
+
+    test.each(['FREE', 'ONE'])(
+      'T-PRE-2 %s 사용자는 막힘 화면만 보이고 문제 상세·제출 이력을 받지 않는다',
+      async (track) => {
+        mocks.track.current = track;
+        const detail = vi
+          .spyOn(repository, 'getDetail')
+          .mockResolvedValue({ id: 4311 } as never);
+        const history = vi
+          .spyOn(solutionNoteRepository, 'getHistory')
+          .mockResolvedValue({ items: [] } as never);
+        mocks.programDay.mockResolvedValue(CHALLENGE_DAY);
+        renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+        await waitFor(() =>
+          expect(screen.queryByTestId('mvp-h-slice3-page')).toBeNull()
+        );
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(detail).not.toHaveBeenCalled();
+        expect(history).not.toHaveBeenCalled();
+      }
+    );
+
+    test('T-PRE-3 트랙을 아직 모르는 동안에는 받지 않는다', async () => {
+      mocks.track.current = undefined;
+      const detail = vi
+        .spyOn(repository, 'getDetail')
+        .mockResolvedValue({ id: 4311 } as never);
+      mocks.programDay.mockResolvedValue(CHALLENGE_DAY);
+      renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+      await screen.findByTestId('mvp-h-slice3-page');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(detail).not.toHaveBeenCalled();
+    });
   });
 });
