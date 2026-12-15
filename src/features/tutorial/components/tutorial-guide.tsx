@@ -244,7 +244,9 @@ const TutorialGuideInner = () => {
       if (!dock) return;
       const bars = measureBottomBars();
       const wide = window.innerWidth >= 1024;
-      const base = bars > 0 ? bars + 12 : wide ? 20 : 12;
+      // 편집 화면(폰)은 쓰기 도구 막대가 탭 막대 바로 위에 있어, 서랍을 그 위로 올려 가리지 않게 한다.
+      const aboveTools = !wide && EDIT_PATH.test(pathname ?? '') ? 76 : 0;
+      const base = (bars > 0 ? bars + 12 : wide ? 20 : 12) + aboveTools;
       dock.style.setProperty('--tut-bottom', `${base}px`);
       // 서랍 높이만큼 쪽 아래를 비워, 어느 화면에서든 끝까지 스크롤하면 버튼이 서랍 위로 올라오게 한다(T-390).
       document.body.style.paddingBottom = `${Math.ceil(dock.getBoundingClientRect().height + base)}px`;
@@ -290,7 +292,8 @@ const TutorialGuideInner = () => {
       data-step={current.step}
       data-folded={isFolded}
       data-fresh={fresh}
-      className="border-line-line1 rounded-card shadow-card gap-inline-gap max-shell:right-3 max-shell:left-3 shell:right-5 shell:w-75 fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex max-h-[45vh] flex-col overflow-y-auto border bg-white p-3"
+      data-edit={editing}
+      className="border-line-line1 rounded-card shadow-card gap-inline-gap max-shell:right-3 max-shell:left-3 data-[edit=true]:max-shell:right-auto shell:right-5 shell:w-75 fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex max-h-[45vh] flex-col overflow-y-auto border bg-white p-3"
     >
       <p className="font-caption-heading text-odok-acc-deep flex items-center gap-2">
         <span>첫날 할 일</span>
