@@ -217,9 +217,13 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const detail = detailQuery.data;
   const reasons = localReasons ?? detail?.stuckReasons ?? [];
 
+  const startGenRef = useRef(0);
   const handleStartFix = async () => {
     if (!detail) return;
     const key = `mvph-fix:${solutionNoteId}:${detail.currentVersionNo}`;
+    // 늦게 끝난 앞 호출이 지금 판의 칸을 덮어쓰지 않게 호출마다 세대 번호를 둔다.
+    const generation = ++startGenRef.current;
+    const stale = () => generation !== startGenRef.current;
     baseStrokesRef.current = [];
     baseSigRef.current = '';
     expectedSigRef.current = '';
@@ -244,11 +248,44 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         const previous = await handwritingRepository.fetchStrokesPayload(
           version.strokesUrl as string
         );
-        baseStrokesRef.current = previous.strokes;
-        baseSigRef.current = strokeSig(previous.strokes);
-        setBaseBackground(previous.paperPhoto);
-        setBaseStrokes(previous.strokes);
-        expectedSigRef.current = baseSigRef.current;
+        if (stale()) return;
+        // 옛 풀이(획은 있는데 배경 사진 참조가 없음)의 PNG 에 종이 사진이 구워져 있으면, 그 PNG 를 통째로 배경으로 삼고
+        // 기존 획은 저장 대상에서 뺀다(PNG 에 이미 그려져 있어 다시 그리면 두 번 그려진다). 구워진 배경이 없으면 획을 그대로 이어 고친다.
+        const pngUrl = version.pngUrl ?? summary?.pngUrl ?? null;
+        let bakedBackground: string | null = null;
+        if (
+          previous.strokes.length > 0 &&
+          !previous.paperPhoto &&
+          pngUrl &&
+          isDrawableSrc(pngUrl)
+        ) {
+          try {
+            const response = await fetch(pngUrl);
+            if (response.ok) {
+              const blob = await response.blob();
+              if (
+                await handwritingRepository.hasBakedBackground(
+                  blob,
+                  previous.strokes
+                )
+              )
+                bakedBackground =
+                  await handwritingRepository.photoToDataUrl(blob);
+            }
+          } catch {
+            // 그림을 못 받으면 획을 이어 고치는 쪽으로 간다.
+          }
+          if (stale()) return;
+        }
+        if (bakedBackground) {
+          setBaseBackground(bakedBackground);
+        } else {
+          baseStrokesRef.current = previous.strokes;
+          baseSigRef.current = strokeSig(previous.strokes);
+          setBaseBackground(previous.paperPhoto);
+          setBaseStrokes(previous.strokes);
+          expectedSigRef.current = baseSigRef.current;
+        }
       }
     } catch {
       // 획을 못 받아도 빈 패드에서 고칠 수 있다. PNG 는 위에 그대로 보인다.
@@ -256,6 +293,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     // 이 기기에 남은 미저장 초안이 있으면 그 위에 이어 쓴다(이전 판 획으로 덮어쓰지 않는다). 패드가 그 초안을 되살린다.
     try {
       const draft = await loadPageStrokes(key, 0);
+      if (stale()) return;
       if (draft.length > 0) expectedSigRef.current = strokeSig(draft);
     } catch {
       // 초안을 못 읽으면 이전 판에서 시작한다.

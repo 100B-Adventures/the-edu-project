@@ -1,3 +1,5 @@
+import { handwritingRepository } from '@/entities/handwriting';
+
 /** 기기 초안(IndexedDB)에 글자로 넣을 종이 사진. data URL 로 담는다. */
 export type DraftPhoto = { name: string; type: string; dataUrl: string };
 
@@ -18,3 +20,15 @@ export const draftPhotoToFile = async (photo: DraftPhoto): Promise<File> => {
   const blob = await (await fetch(photo.dataUrl)).blob();
   return new File([blob], photo.name, { type: photo.type });
 };
+
+/**
+ * 서버에 저장하는 필기 JSON(`paperPhoto`)에 넣을 종이 사진. 새로 고침 뒤에도 이 사진을 되살려 다음 저장에 다시 깔 수 있게 한다.
+ * 긴 변 1200px · JPEG 0.7 로 줄여 판마다 따라붙는 크기를 줄이고, 줄이지 못하면 원본을 그대로 담는다(사진을 잃지 않는 쪽).
+ */
+export const photoToStoredBackground = async (file: File): Promise<string> =>
+  (await handwritingRepository.photoToDataUrl(file, 1200, 0.7)) ??
+  (await fileToDraftPhoto(file)).dataUrl;
+
+/** 저장된 필기 JSON 의 사진 참조를 다시 파일로 만든다. */
+export const storedBackgroundToFile = (dataUrl: string): Promise<File> =>
+  draftPhotoToFile({ name: 'paper.jpg', type: 'image/jpeg', dataUrl });

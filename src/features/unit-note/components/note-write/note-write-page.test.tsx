@@ -680,4 +680,52 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     expect(mocks.clearDraft).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });
+
+  it('T-SAVE-REFRESH-1 저장된 판에 종이 사진이 실려 있으면 먼저 되살리고, 그동안 저장은 막히며, 다시 저장하면 사진이 그대로 실린다', async () => {
+    mocks.upload.mockResolvedValue({ mediaId: 'media-r' });
+    mocks.saveVersion.mockClear();
+    mocks.saveVersion.mockResolvedValue({ id: 5, versionNo: 3 });
+    mocks.versions.mockResolvedValue([
+      {
+        id: 4,
+        versionNo: 2,
+        handwriting: JSON.stringify({
+          text: '본문',
+          strokes: [],
+          paperPhoto: 'data:image/jpeg;base64,QUJD',
+        }),
+      },
+    ]);
+    let release: (value: Response) => void = () => undefined;
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '저장' })).toBeDisabled()
+    );
+    release(new Response(new Blob(['x'], { type: 'image/jpeg' })));
+    expect(await screen.findByTestId('pad-paper-photo')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '저장' })).toBeEnabled()
+    );
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+    expect(
+      JSON.parse(mocks.saveVersion.mock.calls.at(-1)?.[2] as string).paperPhoto
+    ).toMatch(/^data:image\/jpeg/);
+    expect(mocks.upload).toHaveBeenLastCalledWith(
+      expect.objectContaining({ paperPhoto: expect.any(File) })
+    );
+    fetchSpy.mockRestore();
+  });
 });

@@ -23,8 +23,10 @@ const mocks = vi.hoisted(() => ({
   settle: vi.fn(),
   fetchPayload: vi.fn(),
   photoUrl: vi.fn(),
+  baked: vi.fn().mockResolvedValue(false),
   loadDraft: vi.fn().mockResolvedValue([]),
   savePage: vi.fn(),
+  padForce: null as Array<Record<string, unknown>> | null,
   padBase: [] as Array<Record<string, unknown>>,
 }));
 
@@ -36,6 +38,7 @@ vi.mock('@/entities/handwriting', () => ({
     fetchStrokes: vi.fn(),
     fetchStrokesPayload: mocks.fetchPayload,
     photoToDataUrl: mocks.photoUrl,
+    hasBakedBackground: mocks.baked,
   },
   settleDeferredStrokes: mocks.settle,
   flushStrokesOutbox: vi.fn(),
@@ -73,12 +76,14 @@ vi.mock('@/shared/components/drawing', async (importOriginal) => ({
   PenOptionsPopover: () => null,
   SolutionDrawingPad: ({
     onStrokesChange,
+    initialStrokes,
   }: {
     onStrokesChange: (strokes: Array<Record<string, unknown>>) => void;
+    initialStrokes?: Array<Record<string, unknown>>;
   }) => {
     // 실제 패드처럼 마운트할 때 이전 판 획을 되살려 알려 준다.
     useEffect(() => {
-      onStrokesChange(mocks.padBase);
+      onStrokesChange(mocks.padForce ?? initialStrokes ?? mocks.padBase);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
     return (
@@ -170,6 +175,11 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.padBase = [];
+    mocks.padForce = null;
+    mocks.baked.mockResolvedValue(false);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(new Response(new Blob(['png'], { type: 'image/png' })))
+    );
     mocks.getConsent.mockResolvedValue({ granted: true });
     mocks.grant.mockResolvedValue(undefined);
     // 해설 열람은 포인트가 나가는 POST 다(교차 리뷰 P1-2). GET 으로는 부르지 않는다.
@@ -691,6 +701,7 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
 
   it('S21-DIRTY-2 이전 판 획을 패드가 되살리기 전에는 쓴 것이 있어도 저장을 열지 않는다(기존 획을 잃지 않게)', async () => {
     mocks.padBase = [];
+    mocks.padForce = []; // 패드가 아직 이전 판 획을 되살리지 못했다
     mocks.fetchPayload.mockResolvedValue({
       strokes: [
         {
@@ -802,6 +813,46 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     expect(user).toBeTruthy();
     expect(mocks.savePage).not.toHaveBeenCalled();
     mocks.loadDraft.mockResolvedValue([]);
+  });
+
+  it('S21-BG-3 획은 있고 배경 사진 참조가 없는 옛 풀이의 PNG 에 사진이 구워져 있으면 그 PNG 를 배경으로 쓰고 기존 획은 저장에서 뺀다', async () => {
+    mocks.baked.mockResolvedValue(true);
+    mocks.photoUrl.mockResolvedValue('data:image/jpeg;base64,QkFLRUQ=');
+    const user = await openStored({ paperPhoto: null });
+    mocks.upload.mockResolvedValue(PNG_ONLY_REF);
+    mocks.post.mockImplementation((url: string) =>
+      url.endsWith('/explanation')
+        ? Promise.resolve(EXPLANATION)
+        : Promise.resolve(REVISED)
+    );
+    await user.click(screen.getByTestId('pad-replace'));
+    await user.click(screen.getByTestId('note-save-fix'));
+    await waitFor(() => expect(revisions()).toHaveLength(1));
+    const call = mocks.upload.mock.calls.at(-1)?.[0] as {
+      baseBackground?: string;
+      strokes: Array<{ id: string }>;
+    };
+    // 구워진 PNG 가 배경, 저장되는 획은 새로 그린 것뿐(기존 old-1 은 PNG 에 이미 있다).
+    expect(call.baseBackground).toBe('data:image/jpeg;base64,QkFLRUQ=');
+    expect(call.strokes.map((item) => item.id)).toEqual(['new-1']);
+  });
+
+  it('S21-BG-4 사진이 구워져 있지 않은 옛 풀이는 기존 획을 그대로 이어서 저장한다(획을 지울 수 있다)', async () => {
+    mocks.baked.mockResolvedValue(false);
+    const user = await openStored({ paperPhoto: null });
+    mocks.upload.mockResolvedValue(PNG_ONLY_REF);
+    mocks.post.mockImplementation((url: string) =>
+      url.endsWith('/explanation')
+        ? Promise.resolve(EXPLANATION)
+        : Promise.resolve(REVISED)
+    );
+    await user.click(screen.getByTestId('pad-replace'));
+    await user.click(screen.getByTestId('note-save-fix'));
+    await waitFor(() => expect(revisions()).toHaveLength(1));
+    const call = mocks.upload.mock.calls.at(-1)?.[0] as {
+      baseBackground?: string;
+    };
+    expect(call.baseBackground).toBeUndefined();
   });
 });
 

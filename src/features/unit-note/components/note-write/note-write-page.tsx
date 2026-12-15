@@ -41,6 +41,8 @@ import {
   type DraftPhoto,
   draftPhotoToFile,
   fileToDraftPhoto,
+  photoToStoredBackground,
+  storedBackgroundToFile,
 } from '../../lib/draft-photo';
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
 
@@ -50,6 +52,8 @@ type SavedHandwriting = {
   /** 기기 초안에만 담는다(서버 판에는 제목·사진이 없다). */
   title?: string;
   photo?: DraftPhoto | null;
+  /** 서버 판에 실린 종이 사진(data URL). 새로 고침 뒤 다시 저장해도 사진이 남게 한다. */
+  paperPhoto?: string | null;
 };
 
 /** 서버에 저장된 판 JSON 을 읽는다. 형식이 다르면 빈 판으로 본다. */
@@ -67,6 +71,8 @@ export const parseSavedHandwriting = (
         parsed.photo && typeof parsed.photo.dataUrl === 'string'
           ? parsed.photo
           : null,
+      paperPhoto:
+        typeof parsed.paperPhoto === 'string' ? parsed.paperPhoto : null,
     };
   } catch {
     return null;
@@ -239,11 +245,45 @@ export const NoteWritePage = ({
   if (!isNew && padReady && strokeSigRef.current === null)
     strokeSigRef.current = strokeSig(latestSaved?.strokes ?? []);
   const hydratedRef = useRef(false);
+  // 사진 되살리기 같은 늦게 끝나는 일이 다른 노트로 넘어간 뒤의 화면을 건드리지 않게 하는 세대 번호.
+  const restoreGenRef = useRef(0);
+  useEffect(() => {
+    restoreGenRef.current += 1;
+    return () => {
+      restoreGenRef.current += 1;
+    };
+  }, [draftKey]);
+  const [restoreFailed, setRestoreFailed] = useState(false);
   useEffect(() => {
     if (hydratedRef.current || !versionsQuery.isFetchedAfterMount) return;
     hydratedRef.current = true;
     if (latestSaved?.text) setText((current) => current || latestSaved.text);
-  }, [versionsQuery.isFetchedAfterMount, latestSaved?.text]);
+    // 저장된 판에 실린 종이 사진을 먼저 되살린다. 되살리는 동안은 저장을 막아, 사진 없이 덮어쓰는 일이 없게 한다.
+    const storedPhoto = latestSaved?.paperPhoto;
+    if (storedPhoto) {
+      const generation = restoreGenRef.current;
+      setRestoring(true);
+      void storedBackgroundToFile(storedPhoto)
+        .then((file) => {
+          if (generation !== restoreGenRef.current) return;
+          setPaperPhoto((current) => current ?? file);
+        })
+        .catch(() => {
+          if (generation !== restoreGenRef.current) return;
+          setRestoreFailed(true);
+          showBottomToast(
+            '저장된 종이 사진을 불러오지 못했어요. 새로 고침한 뒤 다시 열어 주세요.'
+          );
+        })
+        .finally(() => {
+          if (generation === restoreGenRef.current) setRestoring(false);
+        });
+    }
+  }, [
+    versionsQuery.isFetchedAfterMount,
+    latestSaved?.text,
+    latestSaved?.paperPhoto,
+  ]);
   const dirty = revision > savedRevision && !saved;
   // 저장하지 않은 변경이 있는 채 탭을 닫거나 뒤로 가면 브라우저 확인창을 띄운다.
   useEffect(() => {
@@ -277,6 +317,7 @@ export const NoteWritePage = ({
   // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
   const canSave =
     !restoring &&
+    !restoreFailed &&
     (titlePending ||
       (isNew
         ? strokes.length > 0 || paperPhoto !== null
@@ -308,9 +349,14 @@ export const NoteWritePage = ({
         savedResultRef.current.revision === startRevision
       )
         return finish(savedResultRef.current.result);
+      // 종이 사진은 합성 그림과 별개로 필기 JSON 에도 실어, 새로 고침 뒤 다시 저장해도 사진이 남게 한다.
+      const storedPhoto = paperPhoto
+        ? await photoToStoredBackground(paperPhoto)
+        : null;
       const handwriting = JSON.stringify({
         text,
         strokes,
+        ...(storedPhoto ? { paperPhoto: storedPhoto } : {}),
         savedAt: new Date().toISOString(),
       });
       // 고친 노트(또는 앞 저장에서 쪽만 만들어진 새 노트): 새 그림을 올려 같은 저장 1번에 mediaId 로 보낸다(목록 그림이 바뀐다).
@@ -415,9 +461,11 @@ export const NoteWritePage = ({
   };
   // 이어 쓰기: 사진 변환이 끝난 뒤에 모든 칸을 한꺼번에 적용하고, 그동안 저장을 막는다. 변환이 실패하면 초안을 그대로 둔다.
   const resumeDraft = async (draft: SavedHandwriting) => {
+    const generation = restoreGenRef.current;
     setRestoring(true);
     try {
       const photo = draft.photo ? await draftPhotoToFile(draft.photo) : null;
+      if (generation !== restoreGenRef.current) return;
       setText(draft.text);
       setStrokes(draft.strokes);
       strokeSigRef.current = strokeSig(draft.strokes);
@@ -427,9 +475,10 @@ export const NoteWritePage = ({
       touch();
       setPendingDraft(null);
     } catch {
-      showBottomToast('사진을 되살리지 못했어요. 초안은 그대로 남겨 뒀어요.');
+      if (generation === restoreGenRef.current)
+        showBottomToast('사진을 되살리지 못했어요. 초안은 그대로 남겨 뒀어요.');
     } finally {
-      setRestoring(false);
+      if (generation === restoreGenRef.current) setRestoring(false);
     }
   };
   const lessonDate = lessonLayer?.taughtAt

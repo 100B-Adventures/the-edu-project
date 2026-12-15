@@ -8,6 +8,8 @@ import { parseSavedHandwriting } from '@/features/unit-note/components/note-writ
 import {
   draftPhotoToFile,
   fileToDraftPhoto,
+  photoToStoredBackground,
+  storedBackgroundToFile,
 } from '@/features/unit-note/lib/draft-photo';
 import {
   clearNoteDraft,
@@ -79,10 +81,20 @@ export const saveInkVersion = async (args: {
   const uploaded = redraw
     ? await uploadDrawing(paperPhoto ? { strokes, paperPhoto } : strokes)
     : null;
+  // 종이 사진 참조도 필기 JSON 에 실어, 새로 고침 뒤 다시 저장해도 사진이 남게 한다(합성 그림만으로는 못 되살린다).
+  const storedPhoto =
+    source === 'PEN' && paperPhoto
+      ? await photoToStoredBackground(paperPhoto)
+      : null;
   return collaborationApi.saveVersion(
     nodeId,
     pageId,
-    JSON.stringify({ text, strokes, savedAt: new Date().toISOString() }),
+    JSON.stringify({
+      text,
+      strokes,
+      ...(storedPhoto ? { paperPhoto: storedPhoto } : {}),
+      savedAt: new Date().toISOString(),
+    }),
     uploaded?.mediaId
   );
 };
@@ -109,6 +121,9 @@ export const useNoteInk = (
   const [revision, setRevision] = useState(0);
   const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
   const [restoring, setRestoring] = useState(false);
+  const [photoLost, setPhotoLost] = useState(false);
+  // 쪽을 넘길 때마다 올라가는 세대 번호: 앞 쪽의 늦게 끝난 복원이 지금 쪽의 칸을 건드리지 못하게 한다.
+  const pageGenRef = useRef(0);
   const draftKey = `view:${nodeId}:${pageId}`;
   const textRef = useRef('');
   const loadedFor = useRef<number | null>(null);
@@ -121,6 +136,9 @@ export const useNoteInk = (
 
   useEffect(() => {
     loadedFor.current = null;
+    pageGenRef.current += 1;
+    setRestoring(false);
+    setPhotoLost(false);
     setStrokes([]);
     setDirty(false);
     setHideImage(false);
@@ -133,37 +151,55 @@ export const useNoteInk = (
     loadedFor.current = pageId;
     const saved = parseSavedHandwriting(latest?.handwriting);
     textRef.current = saved?.text ?? '';
-    setStrokes(saved?.strokes ?? []);
-    setRevision((n) => n + 1);
-    setHideImage(source === 'PEN' && (saved?.strokes.length ?? 0) > 0);
-    // 자동 저장(기기 초안): 저장 버튼을 누르기 전에 닫았던 필기가 있으면 그것을 이어서 쓴다.
-    void loadNoteDraft(draftKey).then((raw) => {
-      if (!raw || loadedFor.current !== pageId) return;
+    const generation = pageGenRef.current;
+    const current = () => generation === pageGenRef.current;
+    const hasStrokes = (saved?.strokes.length ?? 0) > 0;
+    // 서버 판에 실린 종이 사진을 먼저 되살린다. 서버 합성 그림을 숨길지는 그 사진을 되살린 뒤에 정하고, 그동안 저장을 막는다.
+    const restoreSaved = async () => {
+      let photo: File | null = null;
+      if (saved?.paperPhoto) {
+        setRestoring(true);
+        try {
+          photo = await storedBackgroundToFile(saved.paperPhoto);
+        } catch {
+          if (current()) {
+            setPhotoLost(true);
+            toast.error('저장된 종이 사진을 불러오지 못했어요.');
+          }
+        }
+      }
+      if (!current()) return false;
+      setStrokes(saved?.strokes ?? []);
+      setPaperPhoto(photo);
+      setRevision((n) => n + 1);
+      setHideImage(source === 'PEN' && (hasStrokes || photo !== null));
+      return true;
+    };
+    void (async () => {
       try {
+        if (!(await restoreSaved())) return;
+        // 자동 저장(기기 초안): 저장 버튼을 누르기 전에 닫았던 필기가 있으면 그것을 이어서 쓴다.
+        const raw = await loadNoteDraft(draftKey);
+        if (!current() || !raw) return;
         const draft = JSON.parse(raw) as {
           strokes?: Stroke[];
           photo?: { name: string; type: string; dataUrl: string } | null;
         };
-        if (Array.isArray(draft.strokes)) {
-          // 사진 초안은 변환이 끝난 뒤에 한꺼번에 되살리고, 그동안 저장을 막는다.
-          setRestoring(true);
-          void (
-            draft.photo ? draftPhotoToFile(draft.photo) : Promise.resolve(null)
-          )
-            .then((file) => {
-              if (loadedFor.current !== pageId) return;
-              setStrokes(draft.strokes as Stroke[]);
-              setPaperPhoto(file);
-              setRevision((n) => n + 1);
-              setDirty(true);
-            })
-            .catch(() => toast.error('사진 초안을 되살리지 못했어요.'))
-            .finally(() => setRestoring(false));
-        }
+        if (!Array.isArray(draft.strokes)) return;
+        // 사진 초안도 변환이 끝난 뒤에 한꺼번에 되살린다.
+        const file = draft.photo ? await draftPhotoToFile(draft.photo) : null;
+        if (!current()) return;
+        setStrokes(draft.strokes);
+        setPaperPhoto(file);
+        setHideImage(source === 'PEN' && (draft.strokes.length > 0 || !!file));
+        setRevision((n) => n + 1);
+        setDirty(true);
       } catch {
         /* 깨진 초안은 무시한다 */
+      } finally {
+        if (current()) setRestoring(false);
       }
-    });
+    })();
   }, [versions.isSuccess, latest, pageId, source, setStrokes, draftKey]);
 
   // 자동 저장: 고친 뒤 0.8초 쉬면 이 기기에 초안으로만 남긴다(서버 이력은 늘지 않는다).
@@ -182,6 +218,7 @@ export const useNoteInk = (
     return () => window.clearTimeout(timer);
   }, [dirty, store.strokes, draftKey, paperPhoto]);
 
+  const savedGeneration = pageGenRef.current;
   const save = useMutation({
     mutationFn: () => {
       perfMark('note-save', 'start');
@@ -199,7 +236,8 @@ export const useNoteInk = (
       });
     },
     onSuccess: () => {
-      setDirty(false);
+      // 저장하는 사이 다른 쪽으로 넘어갔으면 그 쪽의 상태는 건드리지 않는다(저장한 쪽 초안만 지운다).
+      if (pageGenRef.current === savedGeneration) setDirty(false);
       void clearNoteDraft(draftKey);
       toast.success('노트를 저장했어요');
       void queryClient.invalidateQueries({
@@ -218,7 +256,7 @@ export const useNoteInk = (
     setSize,
     strokes: store.strokes,
     dirty,
-    saving: save.isPending || restoring,
+    saving: save.isPending || restoring || photoLost,
     canUndo: store.canUndo,
     revision,
     hideImage,

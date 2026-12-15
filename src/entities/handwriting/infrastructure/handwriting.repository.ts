@@ -80,13 +80,14 @@ const putObject = async (item: PresignItem, body: Blob) => {
 
 /** 배경 사진을 긴 변 1600px 이하 JPEG data URL 로 줄인다. 환경이 못 하면 null(배경은 PNG 에만 남는다). */
 const BACKGROUND_MAX_EDGE = 1600;
-const photoToDataUrl = async (photo: Blob): Promise<string | null> => {
+const photoToDataUrl = async (
+  photo: Blob,
+  maxEdge: number = BACKGROUND_MAX_EDGE,
+  quality = 0.82
+): Promise<string | null> => {
   try {
     const bitmap = await createImageBitmap(photo);
-    const scale = Math.min(
-      1,
-      BACKGROUND_MAX_EDGE / Math.max(bitmap.width, bitmap.height)
-    );
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -95,9 +96,55 @@ const photoToDataUrl = async (photo: Blob): Promise<string | null> => {
     context.fillStyle = '#fff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.82);
+    return canvas.toDataURL('image/jpeg', quality);
   } catch {
     return null;
+  }
+};
+
+/** 배경 비교용으로 이미지를 작은 격자의 밝기 값으로 줄인다. */
+const SAMPLE_W = 48;
+const SAMPLE_H = 64;
+const toLuminanceGrid = async (image: Blob): Promise<Float32Array> => {
+  const bitmap = await createImageBitmap(image);
+  const canvas = document.createElement('canvas');
+  canvas.width = SAMPLE_W;
+  canvas.height = SAMPLE_H;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('canvas');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, SAMPLE_W, SAMPLE_H);
+  context.drawImage(bitmap, 0, 0, SAMPLE_W, SAMPLE_H);
+  const { data } = context.getImageData(0, 0, SAMPLE_W, SAMPLE_H);
+  const grid = new Float32Array(SAMPLE_W * SAMPLE_H);
+  for (let i = 0; i < grid.length; i += 1)
+    grid[i] =
+      0.299 * (data[i * 4] ?? 255) +
+      0.587 * (data[i * 4 + 1] ?? 255) +
+      0.114 * (data[i * 4 + 2] ?? 255);
+  return grid;
+};
+
+/**
+ * 저장된 PNG 에 획 말고 종이 사진 같은 배경이 구워져 있는가.
+ * 획만 흰 바탕에 다시 그린 그림보다 PNG 가 평균 6/255 넘게 어두우면 배경이 있다고 본다.
+ * 비교를 못 하면 true(원본 그림을 잃지 않는 쪽).
+ */
+const hasBakedBackground = async (
+  png: Blob,
+  strokes: Stroke[]
+): Promise<boolean> => {
+  try {
+    const [stored, strokesOnly] = await Promise.all([
+      toLuminanceGrid(png),
+      toLuminanceGrid(await exportStrokesToBlob(strokes)),
+    ]);
+    let darker = 0;
+    for (let i = 0; i < stored.length; i += 1)
+      darker += Math.max(0, (strokesOnly[i] ?? 255) - (stored[i] ?? 255));
+    return darker / stored.length > 6;
+  } catch {
+    return true;
   }
 };
 
@@ -380,5 +427,6 @@ export const handwritingRepository = {
   fetchStrokes,
   fetchStrokesPayload,
   photoToDataUrl,
+  hasBakedBackground,
   uploadImportPhoto,
 };
