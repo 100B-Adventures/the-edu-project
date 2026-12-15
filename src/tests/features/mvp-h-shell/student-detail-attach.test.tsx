@@ -37,7 +37,7 @@ describe('대조표 #145·#146 선생님 학생 상세 피드백 (TS2~TS5)', () 
     fireEvent.click(screen.getByRole('button', { name: '내일 같이 보자' }));
     expect(
       (screen.getByLabelText('직접 쓰는 피드백') as HTMLTextAreaElement).value
-    ).toBe('내일 같이 보자');
+    ).toBe('7번 외분점, 내일 같이 그림부터 다시 보자.');
     expect(mocks.mutate).not.toHaveBeenCalled();
   });
 
@@ -67,16 +67,16 @@ describe('대조표 #145·#146 선생님 학생 상세 피드백 (TS2~TS5)', () 
     expect(onRemove).toHaveBeenCalled();
   });
 
-  it('입력이 비면 보내기가 막힌다(거절 경로)', () => {
+  it('입력이 비면 보내지 않고 "남길 말을 써 주세요" 를 알린다(시안 t-student.html:162, 거절 경로)', () => {
+    mocks.toast.mockReset();
     render(
       <QuickMessage
         studentId={3}
         roomId={7}
       />
     );
-    expect(
-      (screen.getByRole('button', { name: '보내기' }) as HTMLButtonElement)
-        .disabled
-    ).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '보내기' }));
+    expect(mocks.mutate).not.toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledWith('남길 말을 써 주세요');
   });
 });

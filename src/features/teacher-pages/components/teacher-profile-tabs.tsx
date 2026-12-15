@@ -26,6 +26,12 @@ const METHOD = [
   ['3 · 선생님 핀', '매일 본 노트에 다음 수정 지점을 핀으로 꽂습니다.'],
 ] as const;
 
+const FIT = [
+  '학원·인강을 듣지만 혼자 풀 때 시작을 못 하는 학생',
+  '오답은 쌓이는데 같은 실수를 되풀이하는 학생',
+  '성적표뿐 아니라 공부 과정을 선생님에게 보여주고 싶은 학생',
+] as const;
+
 const Empty = ({ children }: { children: string }) => (
   <p className="font-body2-normal text-gray-9">{children}</p>
 );
@@ -144,6 +150,21 @@ export const TeacherProfileTabs = ({
                   </div>
                 ))}
               </div>
+            </section>
+          )}
+          {tab === 'guide' && (
+            <section
+              aria-label="이런 학생과 잘 맞아요"
+              className={cn(PANEL, 'mt-4')}
+            >
+              <h2 className="font-headline2-heading text-text-main">
+                이런 학생과 잘 맞아요
+              </h2>
+              <ul className="font-body2-normal text-text-main list-disc pl-5">
+                {FIT.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
             </section>
           )}
           {tab === 'info' &&

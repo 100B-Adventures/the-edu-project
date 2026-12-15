@@ -211,7 +211,7 @@ export const buildShellNav = ({
           '스터디룸',
           PRIVATE.DASHBOARD.STUDENT_ROOM,
           'room',
-          /^\/dashboard\/student\/room\/?$/
+          /^(\/dashboard\/student\/room|\/teachers(\/.*)?)\/?$/
         )
       : roomId
         ? roomItem(

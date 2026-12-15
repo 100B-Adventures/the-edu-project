@@ -201,32 +201,13 @@ export const OfficeFrame = ({
                     : PRIVATE.DASHBOARD.STUDENT
                 }
               >
-                내 방 목록으로
+                {role === 'teacher' ? '내 방 목록으로' : '내 학습으로'}
               </Link>
             </Button>
           ),
         }}
       >
-        {summary && segment === 'lesson' && role === 'student' && (
-          // 시안 3.1.9 lesson-one 머리: 방 그림 · 스터디룸 · 선생님 이름.
-          <header
-            data-testid="lesson-room-head"
-            className="gap-content-gap flex items-center"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/studyroom/room-art.jpg"
-              alt=""
-              className="rounded-card size-14 shrink-0 object-cover"
-            />
-            <h1 className="font-headline2-heading text-text-main">스터디룸</h1>
-            {summary.teacherName && (
-              <span className="font-body1-heading text-text-main ml-auto truncate">
-                {summary.teacherName} 선생님
-              </span>
-            )}
-          </header>
-        )}
+        {/* 1:1 학생 스터디룸의 머리(방 그림·스터디룸·선생님·학생·카톡으로 공유)는 StudentLesson 이 한 번만 그린다. */}
         {summary && segment !== 'lesson' && (
           <RoomCard
             name={summary.roomName}

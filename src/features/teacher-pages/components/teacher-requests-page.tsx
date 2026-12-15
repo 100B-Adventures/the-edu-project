@@ -56,8 +56,11 @@ const RequestRow = ({
   open,
   onToggle,
   onDone,
+  index,
 }: {
   request: LessonRequestRow;
+  /** 목록 안 순서(0부터). 누르는 단추의 testid 에 붙는다. */
+  index: number;
   open: boolean;
   onToggle: () => void;
   onDone: (id: number, accepted: boolean) => void;
@@ -71,6 +74,10 @@ const RequestRow = ({
   const answer = async (accept: boolean) => {
     if (existing === null) {
       setNeedChoice(true);
+      return;
+    }
+    if (!accept && reason === null) {
+      showBottomToast('거절 사유를 골라 주세요');
       return;
     }
     setBusy(true);
@@ -101,6 +108,7 @@ const RequestRow = ({
         variant="unstyled"
         size="none"
         aria-expanded={open}
+        data-testid={`teacher-request-open-${index}`}
         onClick={onToggle}
         className={cn(
           'min-h-touch-min px-card-pad flex w-full items-center justify-between gap-3 py-3 text-left',
@@ -182,15 +190,15 @@ const RequestRow = ({
             <div
               role="radiogroup"
               aria-label="거절 사유"
-              className="gap-inline-gap flex flex-wrap"
+              className="gap-inline-gap flex flex-col"
             >
               {DECLINE_REASONS.map((item) => (
                 <Button
                   key={item}
                   type="button"
-                  size="small"
                   variant={reason === item ? 'primary' : 'outlined'}
                   aria-pressed={reason === item}
+                  className="w-full justify-start"
                   onClick={() => setReason(item)}
                 >
                   {item}
@@ -296,8 +304,15 @@ export const TeacherRequestsPage = () => {
 
   const copyLink = async () => {
     if (!inviteLink) return;
-    await navigator.clipboard.writeText(inviteLink);
-    showBottomToast('초대 링크를 복사했어요. 메시지로 보내면 됩니다');
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      showBottomToast('초대 링크를 복사했어요. 메시지로 보내면 됩니다');
+    } catch {
+      // 클립보드 권한이 없는 브라우저에서도 누른 결과가 보이게 링크를 그대로 알려 준다
+      showBottomToast(
+        `복사하지 못했어요. 이 링크를 직접 보내 주세요: ${inviteLink}`
+      );
+    }
   };
 
   return (
@@ -360,9 +375,10 @@ export const TeacherRequestsPage = () => {
             data-testid="teacher-requests-rows"
             className="divide-line-line1 divide-y"
           >
-            {requests.map((request) => (
+            {requests.map((request, index) => (
               <RequestRow
                 key={request.id}
+                index={index}
                 request={request}
                 open={(openId ?? requests[0]?.id) === request.id}
                 onToggle={() =>
@@ -377,6 +393,8 @@ export const TeacherRequestsPage = () => {
                       request.studentName || '학생',
                     ]);
                   setRequests((rows) => rows.filter((row) => row.id !== id));
+                  // 답한 줄이 사라지면 남은 줄 맨 위가 다시 열린다(시안 '다음 신청 먼저 보기').
+                  setOpenId(null);
                 }}
               />
             ))}

@@ -3,15 +3,28 @@
 import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import { shellRepository } from '@/entities/shell';
+import { repository as studentRepository } from '@/entities/student';
 import {
   type LessonRequestResult,
   type LessonRequestRow,
   backendExtras,
 } from '@/features/mvp-h-slice3/api/backend-extras';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
+
+import {
+  LessonRequestFields,
+  type RequestTrack,
+  gradeForServer,
+  gradeFromSignup,
+} from './lesson-request-fields';
+import { WaitTutorialCard } from './lesson-wait-tutorial';
+
+const LATE_MS = 72 * 3_600_000;
 
 /** 보낸 뒤·이미 보낸 뒤·로그인 필요·실패 각각 사용자에게 보이는 문구(3.1.9 lesson-teacher.html 대기·late). */
 export const lessonRequestNotice = (
@@ -85,32 +98,48 @@ const CancelRow = ({ onCancel }: { onCancel: () => void }) => {
   );
 };
 
-/** 시안 lesson-teacher.html waitA: 신청을 보낸 뒤 선생님 확인을 기다리는 화면. */
+/** 시안 lesson-teacher.html waitA·late(): 신청을 보낸 뒤 선생님 확인을 기다리는 화면. 72시간이 지나면 늦어짐 안내. */
 const WaitingView = ({
   row,
   onCancel,
 }: {
   row: LessonRequestRow | null;
   onCancel: () => void;
-}) => (
-  <div
-    role="status"
-    data-testid="lesson-request-waiting"
-    className="gap-content-gap flex flex-col"
-  >
-    <h3 className="font-headline2-heading text-text-main">신청을 보냈어요</h3>
-    <p className="font-body2-heading text-text-main">
-      {row?.teacherName ? `${row.teacherName} 1:1` : '1:1'}{' '}
-      <span className="bg-orange-1 text-orange-11 rounded-pill px-2 py-0.5">
-        확인 대기
-      </span>
-    </p>
-    <p className="font-body2-normal text-gray-9">
-      선생님이 확인하면 이 방이 열려요.
-    </p>
-    {row && <CancelRow onCancel={onCancel} />}
-  </div>
-);
+}) => {
+  const sentAt = row?.createdAt ? Date.parse(row.createdAt) : NaN;
+  const late = Number.isFinite(sentAt) && Date.now() - sentAt > LATE_MS;
+  return (
+    <div
+      role="status"
+      data-testid="lesson-request-waiting"
+      className="gap-content-gap flex flex-col"
+    >
+      <h1 className="font-title-heading text-text-main">신청을 보냈어요</h1>
+      <div className="border-line-line1 rounded-card gap-inline-gap p-card-pad flex flex-col border bg-white">
+        <p className="font-body2-heading text-text-main">
+          {row?.teacherName ? `${row.teacherName} 1:1` : '1:1'}{' '}
+          <span className="bg-orange-1 text-orange-11 rounded-pill px-2 py-0.5">
+            확인 대기
+          </span>
+        </p>
+        <p className="font-body2-normal text-gray-9">
+          선생님이 확인하면 이 방이 열려요.
+        </p>
+        {late && (
+          <p
+            role="status"
+            data-testid="lesson-request-late"
+            className="font-caption-heading text-system-warning"
+          >
+            확인이 늦어지고 있어요. 신청 내용은 그대로 보관돼요.
+          </p>
+        )}
+      </div>
+      <WaitTutorialCard />
+      {row && <CancelRow onCancel={onCancel} />}
+    </div>
+  );
+};
 
 /**
  * M92: 선생님이 승인한 뒤 다시 들어온 학생. 시안 대기 화면에는 승인으로 넘어가는 동작이 없어(PRD AC-64j·64k)
@@ -122,9 +151,9 @@ const AcceptedView = ({ roomId }: { roomId: number | null }) => (
     data-testid="lesson-request-accepted"
     className="gap-content-gap flex flex-col"
   >
-    <h3 className="font-headline2-heading text-text-main">
+    <h1 className="font-title-heading text-text-main">
       선생님이 신청을 받아 줬어요
-    </h3>
+    </h1>
     <p className="font-body2-normal text-gray-9">
       1:1 스터디룸이 열렸어요. 수업노트와 다음 수업을 거기서 봐요.
     </p>
@@ -147,9 +176,9 @@ const DeclinedView = ({ row }: { row: LessonRequestRow | null }) => (
     data-testid="lesson-request-declined"
     className="gap-content-gap flex flex-col"
   >
-    <h3 className="font-headline2-heading text-text-main">
+    <h1 className="font-title-heading text-text-main">
       신청이 받아들여지지 않았어요
-    </h3>
+    </h1>
     {row?.declineReason && (
       <p className="gap-inline-gap flex flex-col">
         <small className="font-caption-normal text-gray-9">
@@ -192,8 +221,6 @@ const DeclinedView = ({ row }: { row: LessonRequestRow | null }) => (
  * 1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC: 메시지 + 희망 시간 + 보내기).
  * 선생님 확인 전까지는 "승인 대기"로 보인다. 수락·거절 API 는 아직 없다.
  */
-type Track = 'CURRENT_STUDENT' | 'NEW_CONSULT';
-
 /** 시안 lesson-teacher.html empty(): 선생님이 새 신청을 받지 않을 때(Q4). */
 const NotAcceptingView = () => (
   <div
@@ -210,27 +237,16 @@ const NotAcceptingView = () => (
   </div>
 );
 
-const TRACKS: { id: Track; title: string; hint: string }[] = [
-  {
-    id: 'CURRENT_STUDENT',
-    title: '지금 이 선생님께 수업받고 있어요',
-    hint: '신청하면 선생님이 확인하고 방을 열어요',
-  },
-  {
-    id: 'NEW_CONSULT',
-    title: '새 수업을 상담하고 싶어요',
-    hint: '학년과 고민을 적으면 선생님이 먼저 확인해요',
-  },
-];
-
 export const LessonRequestPanel = () => {
+  const router = useRouter();
   const [accepting, setAccepting] = useState(true);
-  const [track, setTrack] = useState<Track | null>(null);
+  const [track, setTrack] = useState<RequestTrack>('CURRENT_STUDENT');
+  // 학년은 필수다. 가입 학년으로 미리 채우고(없으면 아무것도 고르지 않은 채 시작), 고를 때까지 신청 단추가 막힌다.
   const [grade, setGrade] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [goal, setGoal] = useState('');
   const [message, setMessage] = useState('');
-  const [time, setTime] = useState('');
+  const [days, setDays] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<LessonRequestResult | null>(null);
   const [latest, setLatest] = useState<LessonRequestRow | null>(null);
@@ -251,6 +267,20 @@ export const LessonRequestPanel = () => {
       alive = false;
     };
   }, [latestStatus]);
+  useEffect(() => {
+    let alive = true;
+    void studentRepository.mypage.basicInfo
+      .getBasicInfo()
+      .then((info) => {
+        const fromSignup = gradeFromSignup(info.schoolLevel, info.currentGrade);
+        // 학생이 먼저 골랐으면 덮어쓰지 않는다.
+        if (alive && fromSignup) setGrade((prev) => prev || fromSignup);
+      })
+      .catch(() => undefined); // 로그인 전·불러오기 실패면 미선택으로 둔다
+    return () => {
+      alive = false;
+    };
+  }, []);
   useEffect(() => {
     let alive = true;
     void backendExtras.mentorTeacherId().then(async (teacherId) => {
@@ -284,38 +314,64 @@ export const LessonRequestPanel = () => {
     setLatest(null);
     setResult(null);
     setCanceled(true);
+    showBottomToast('신청을 취소했어요');
+    router.push('/');
   };
 
   const send = async () => {
     setBusy(true);
     const teacherId = await backendExtras.mentorTeacherId();
-    setResult(
+    const outcome: LessonRequestResult =
       teacherId === null
         ? 'NO_TEACHER'
         : await backendExtras.sendLessonRequest({
             teacherId,
-            message: message.trim(),
-            preferredTime: time.trim() || undefined,
-            track: track ?? undefined,
-            grade: grade.trim() || undefined,
+            // 서버가 빈 메시지를 400 으로 거절한다(12-15 걷기). 시안의 한 줄은 선택이라 비우면 학년으로 채운다.
+            message:
+              message.trim() ||
+              `${gradeForServer(grade)} 학생이 1:1 수업을 신청해요`,
+            preferredTime: days.length > 0 ? days.join(' · ') : undefined,
+            track,
+            grade: gradeForServer(grade.trim()) || undefined,
             inviteCode:
               track === 'CURRENT_STUDENT'
                 ? inviteCode.trim() || undefined
                 : undefined,
             goal:
               track === 'NEW_CONSULT' ? goal.trim() || undefined : undefined,
-          })
-    );
+          });
+    // 보낸 직후의 최신 신청을 다시 읽는다. 안 읽으면 옛 신청이 남아 취소가 엉뚱한 줄을 가리키고 72시간 안내가 거짓으로 뜬다.
+    if (outcome === 'SENT' || outcome === 'ALREADY_PENDING') {
+      const list = await backendExtras.myLessonRequests();
+      setLatest(list[0] ?? null);
+    }
+    setResult(outcome);
     setBusy(false);
   };
 
+  const showForm = !waiting && !accepted && !declined && accepting;
+  const sent = waiting || accepted || declined;
   return (
     <section
       aria-label="1:1 수업 신청"
       data-testid="lesson-request-panel"
-      className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+      className={
+        showForm || sent
+          ? 'gap-block-gap flex flex-col'
+          : 'border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white'
+      }
     >
-      <h2 className="font-headline2-heading text-text-main">1:1 수업 신청</h2>
+      {!sent && (
+        <h1
+          className={
+            showForm
+              ? 'font-title-heading text-text-main'
+              : 'font-headline2-heading text-text-main'
+          }
+        >
+          1:1 수업 신청
+        </h1>
+      )}
       {waiting ? (
         <WaitingView
           row={latest}
@@ -329,84 +385,20 @@ export const LessonRequestPanel = () => {
         <NotAcceptingView />
       ) : (
         <>
-          <div
-            role="group"
-            aria-label="어떤 학생인가요"
-            className="gap-inline-gap grid grid-cols-1 sm:grid-cols-2"
-          >
-            {TRACKS.map((item) => (
-              <Button
-                key={item.id}
-                type="button"
-                variant="unstyled"
-                size="none"
-                aria-pressed={track === item.id}
-                data-testid={`lesson-track-${item.id}`}
-                onClick={() => setTrack(item.id)}
-                className={
-                  track === item.id
-                    ? 'rounded-button border-gray-12 bg-gray-12 min-h-16 flex-col items-start border px-4 py-2 text-left text-white'
-                    : 'rounded-button border-line-line2 text-text-main min-h-16 flex-col items-start border bg-white px-4 py-2 text-left'
-                }
-              >
-                <b className="font-body2-heading">{item.title}</b>
-                <small className="font-caption-normal">{item.hint}</small>
-              </Button>
-            ))}
-          </div>
-          {track !== null && (
-            <input
-              aria-label="학년"
-              maxLength={8}
-              value={grade}
-              onChange={(event) => setGrade(event.target.value)}
-              placeholder="학년 (예: 고2)"
-              className="border-line-line2 rounded-control-compact min-h-touch-min border px-3"
-            />
-          )}
-          {track === 'CURRENT_STUDENT' && (
-            <input
-              aria-label="선생님께 받은 초대 코드"
-              maxLength={40}
-              value={inviteCode}
-              onChange={(event) => setInviteCode(event.target.value)}
-              placeholder="초대 코드 (있으면)"
-              className="border-line-line2 rounded-control-compact min-h-touch-min border px-3"
-            />
-          )}
-          {track === 'NEW_CONSULT' && (
-            <input
-              aria-label="바라는 점"
-              maxLength={120}
-              value={goal}
-              onChange={(event) => setGoal(event.target.value)}
-              placeholder="바라는 점 (예: 내신 대비)"
-              className="border-line-line2 rounded-control-compact min-h-touch-min border px-3"
-            />
-          )}
-          <textarea
-            aria-label="신청 내용"
-            maxLength={500}
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            placeholder="학년과 지금 어려운 부분을 적어 주세요"
-            className="border-line-line2 rounded-control-compact min-h-24 border p-3"
+          <LessonRequestFields
+            track={track}
+            onTrack={setTrack}
+            grade={grade}
+            onGrade={setGrade}
+            inviteCode={inviteCode}
+            onInviteCode={setInviteCode}
+            days={days}
+            onDays={setDays}
+            goal={goal}
+            onGoal={setGoal}
+            message={message}
+            onMessage={setMessage}
           />
-          <input
-            aria-label="희망 시간"
-            maxLength={100}
-            value={time}
-            onChange={(event) => setTime(event.target.value)}
-            placeholder="희망 수업 시간 (예: 평일 저녁)"
-            className="border-line-line2 rounded-control-compact min-h-touch-min border px-3"
-          />
-          <Button
-            type="button"
-            disabled={busy || message.trim() === ''}
-            onClick={() => void send()}
-          >
-            신청서 보내기
-          </Button>
           {canceled && !notice && (
             <p
               role="status"
@@ -432,6 +424,22 @@ export const LessonRequestPanel = () => {
               )}
             </p>
           )}
+          {/* 시안 .bar: 아래에 붙는 신청 막대. 모바일은 아래 탭 위에 얹힌다. */}
+          <div
+            data-testid="lesson-request-bar"
+            className="border-line-line1 bg-gray-1 shell:bottom-0 shadow-sticky-bar sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex justify-center border-t px-4 py-3 md:-mx-6 md:px-6"
+          >
+            <Button
+              type="button"
+              size="large"
+              disabled={busy || grade === ''}
+              onClick={() => void send()}
+              className="w-full max-w-158"
+              data-testid="lesson-request-send"
+            >
+              {result === 'FAILED' ? '다시 보내기' : '이 선생님께 신청'}
+            </Button>
+          </div>
         </>
       )}
     </section>

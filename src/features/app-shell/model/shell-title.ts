@@ -6,6 +6,8 @@ const STUDENT_TITLES: Array<[RegExp, string]> = [
   [/^\/dashboard\/student\/results\/?$/, ''],
   [/^\/dashboard\/student\/review\/?$/, ''],
   [/^\/study-rooms\/\d+\/(lesson|note|homework|notice|qna)?\/?$/, ''],
+  // 시안 lesson-teacher: 상단 바는 뒤로 + "1:1 수업", 화면 안 큰 제목은 "1:1 수업 신청".
+  [/^\/teachers(\/.*)?$/, '1:1 수업'],
   [/^\/community\/notes\/new\/?$/, '공개 노트'],
   [/^\/community(\/.*)?$/, '커뮤니티'],
   [/^\/declarations\/new\/?$/, '자기선언'],

@@ -36,10 +36,29 @@ export const TeacherProfilePage = () => {
         data-testid="teacher-profile-hero"
         className="border-line-line1 rounded-section p-card-pad gap-card-pad shell:grid-cols-[12.5rem_minmax(0,1fr)] shell:p-8 grid grid-cols-[5.5rem_minmax(0,1fr)] items-center border bg-white"
       >
+<<<<<<< HEAD
         <Image
           src={getProfileImageSrc(
             hydrated ? image?.imageUrl : undefined,
             DEFAULT_PROFILE_IMAGE.HEADER
+=======
+        <span className="font-label-heading text-orange-10">
+          학생에게 보이는 프로필
+        </span>
+        <h2 className="font-headline1-heading text-text-main">{name}</h2>
+        <p className="font-body2-normal text-gray-10">
+          검증 정보와 수업 조건을 먼저 보여 주고, 다음 화면에서 학생 신청서를
+          받아요.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {publicHref && (
+            <Link
+              href={publicHref}
+              className="bg-orange-9 rounded-pill font-label-heading min-h-touch-min inline-flex items-center px-4 text-white"
+            >
+              학생 화면 미리보기
+            </Link>
+>>>>>>> origin/develop
           )}
           alt=""
           width={200}
@@ -52,6 +71,13 @@ export const TeacherProfilePage = () => {
           </span>
           <h2 className="font-headline1-heading text-text-main">{name}</h2>
         </div>
+        <p
+          data-testid="profile-note"
+          className="font-caption-normal text-gray-9"
+        >
+          별점·후기·성사 건수는 검증된 원본이 없어 넣지 않았어요. 공개 정보는
+          확인된 사실만 써요.
+        </p>
       </section>
       <TeacherProfileTabs
         teacherId={member?.id ? Number(member.id) : null}

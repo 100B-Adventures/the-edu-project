@@ -36,6 +36,9 @@ const row = {
   preferredTime: '평일 저녁',
   status: 'PENDING',
   declineReason: null,
+  createdAt: '',
+  grade: '',
+  viaInvite: false,
 };
 
 describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
