@@ -29,8 +29,6 @@ export type LessonRequestRow = {
   createdAt: string;
   /** 신청서에 적은 학년(없으면 빈 문자열). */
   grade: string;
-  /** 초대 코드로 온 신청인가(초대 링크 경유). */
-  byInviteCode: boolean;
   /** 초대 코드로 들어온 신청(서버 intake.inviteCode 가 있다). 시안 t-requests 의 '초대 코드' 태그. */
   viaInvite?: boolean;
 };
@@ -103,7 +101,6 @@ export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
           : null,
       createdAt: str(r.createdAt),
       grade: str(intakeOf(r).grade),
-      byInviteCode: str(intakeOf(r).inviteCode) !== '',
       viaInvite: hasInviteCode(r.intake),
     }));
 

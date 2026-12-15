@@ -330,6 +330,12 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
   };
 
   const firstNote = noteRows[0];
+  // 공유 카드의 '같이 푼 문제 N개'는 첫 수업노트의 실제 문제 수다(시안 t-lesson.html:226).
+  const [firstProblems] = useNoteProblemsQueries(
+    'student',
+    firstNote ? [firstNote.id] : []
+  );
+  const firstProblemCount = firstProblems?.data?.problems?.length ?? 0;
   const handleShare = async () => {
     if (!firstNote) return;
     try {
@@ -406,7 +412,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
             return d.date;
           })()}
           title={firstNote.title}
-          problemCount={0}
+          problemCount={firstProblemCount}
         />
       )}
       <div className="gap-block-gap shell:grid-cols-[minmax(0,1fr)_var(--spacing-office-aside)] grid items-start">
