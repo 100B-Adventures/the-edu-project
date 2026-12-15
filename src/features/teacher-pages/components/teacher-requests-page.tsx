@@ -15,6 +15,7 @@ import { PageLayout } from '@/layout';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { PageTitle } from '@/shared/components/ui/page-title';
+import { RadioGroup } from '@/shared/components/ui/radio-group';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { ChevronRight, Home, Inbox, Users } from 'lucide-react';
@@ -27,9 +28,15 @@ const DECLINE_REASONS = [
 ] as const;
 
 const EXISTING_OPTIONS = [
-  { label: '예, 수업 중', value: true },
-  { label: '아니요, 새 학생', value: false },
+  { label: '예, 수업 중', value: 'yes' },
+  { label: '아니요, 새 학생', value: 'no' },
 ] as const;
+
+/** 시안 t-requests "초대 코드 신청이 맨 위": 초대 코드 신청을 앞에 두고, 같은 쪽 안에서는 서버 순서(최신순)를 지킨다. */
+const inviteFirst = (rows: LessonRequestRow[]) => [
+  ...rows.filter((row) => row.viaInvite),
+  ...rows.filter((row) => !row.viaInvite),
+];
 
 /**
  * 신청 한 줄(시안 t-requests.html 97~135 변형 A): 줄을 누르면 펴지고, 펼친 곳에서
@@ -129,68 +136,27 @@ const RequestRow = ({
               {needChoice ? '먼저 골라 주세요 · ' : ''}지금 수업하고 있는
               학생인가요?
             </b>
-            <div
-              role="radiogroup"
+            <RadioGroup
               aria-labelledby={`request-existing-${request.id}`}
-              className="gap-inline-gap flex"
-              onKeyDown={(event) => {
-                // W3C Radio Group Pattern: 방향키는 고르면서 옮긴다(끝에서 처음으로 돈다).
-                const step =
-                  event.key === 'ArrowRight' || event.key === 'ArrowDown'
-                    ? 1
-                    : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-                      ? -1
-                      : 0;
-                if (step === 0) return;
-                event.preventDefault();
-                const current = EXISTING_OPTIONS.findIndex(
-                  (option) => option.value === existing
-                );
-                const next =
-                  (Math.max(current, 0) + step + EXISTING_OPTIONS.length) %
-                  EXISTING_OPTIONS.length;
-                setExisting(EXISTING_OPTIONS[next]!.value);
+              aria-invalid={needChoice || undefined}
+              value={existing === null ? '' : existing ? 'yes' : 'no'}
+              onValueChange={(value) => {
+                setExisting(value === 'yes');
                 setNeedChoice(false);
-                event.currentTarget
-                  .querySelectorAll<HTMLElement>('[role="radio"]')
-                  [next]?.focus();
               }}
+              orientation="horizontal"
+              className="gap-inline-gap flex-row items-stretch"
             >
-              {EXISTING_OPTIONS.map((option, index) => (
-                <Button
-                  key={option.label}
-                  type="button"
-                  variant="unstyled"
-                  size="none"
-                  role="radio"
-                  aria-checked={existing === option.value}
-                  // 한 번에 한 칸만 Tab 으로 들어간다: 고른 것, 아직 안 골랐으면 첫 번째
-                  tabIndex={
-                    existing === option.value ||
-                    (existing === null && index === 0)
-                      ? 0
-                      : -1
-                  }
-                  onClick={() => {
-                    setExisting(option.value);
-                    setNeedChoice(false);
-                  }}
-                  className={cn(
-                    'min-h-touch-min rounded-card font-body2-heading inline-flex cursor-pointer items-center justify-center border px-4 transition-colors',
-                    existing === option.value
-                      ? 'border-gray-12 bg-gray-12 text-white'
-                      : cn(
-                          'text-text-main hover:bg-gray-1 bg-white',
-                          needChoice
-                            ? 'border-system-warning'
-                            : 'border-line-line2'
-                        )
-                  )}
+              {EXISTING_OPTIONS.map((option) => (
+                <RadioGroup.Item
+                  key={option.value}
+                  variant="pill"
+                  value={option.value}
                 >
                   {option.label}
-                </Button>
+                </RadioGroup.Item>
               ))}
-            </div>
+            </RadioGroup>
           </div>
           {declining && (
             <div
@@ -294,7 +260,7 @@ export const TeacherRequestsPage = () => {
   useEffect(() => {
     let active = true;
     void backendExtras.teacherLessonRequests().then((rows) => {
-      if (active) setRequests(rows);
+      if (active) setRequests(inviteFirst(rows));
     });
     return () => {
       active = false;

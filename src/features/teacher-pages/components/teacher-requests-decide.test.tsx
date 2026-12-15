@@ -1,5 +1,6 @@
 import { renderWithProviders } from '@/tests/utils';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TeacherRequestsPage } from './teacher-requests-page';
@@ -68,24 +69,50 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
     expect(yes).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('T-TP-DEC-1c 라디오는 Tab 으로 한 칸만 들어가고(고르기 전엔 첫 칸) 방향키가 고르면서 옮긴다 (W3C Radio Group)', async () => {
+  it('T-TP-DEC-1c 라디오는 Tab 으로 한 칸만 들어가고 방향키가 고르면서 옮긴다 (W3C Radio Group, 공용 RadioGroup)', async () => {
     renderWithProviders(<TeacherRequestsPage />);
     await screen.findByText('서연');
     const yes = screen.getByRole('radio', { name: '예, 수업 중' });
     const no = screen.getByRole('radio', { name: '아니요, 새 학생' });
-    expect(yes).toHaveAttribute('tabindex', '0');
-    expect(no).toHaveAttribute('tabindex', '-1');
-    yes.focus();
-    fireEvent.keyDown(yes, { key: 'ArrowRight' });
-    expect(no).toHaveAttribute('aria-checked', 'true');
+    // 고르기 전: Tab 한 번에 첫 칸으로 들어간다
+    const user = userEvent.setup();
+    const group = screen.getByRole('radiogroup');
+    for (let i = 0; i < 8 && !group.contains(document.activeElement); i += 1)
+      await user.tab();
+    expect(group.contains(document.activeElement)).toBe(true);
+    // 어느 칸이 Tab 으로 들어오든, 그룹 안 Tab 정류장은 한 곳뿐이다
+    expect(
+      [yes, no].filter((item) => item.getAttribute('tabindex') === '0').length
+    ).toBeLessThanOrEqual(1);
+    // 방향키는 포커스를 옮기고(Radix 는 키를 누르고 있는 동안 선택도 따라가게 한다), 스페이스는 포커스된 칸을 고른다
+    await user.keyboard('{ArrowRight}');
     expect(no).toHaveFocus();
+    await user.keyboard(' ');
+    expect(no).toHaveAttribute('aria-checked', 'true');
     expect(no).toHaveAttribute('tabindex', '0');
     expect(yes).toHaveAttribute('tabindex', '-1');
-    fireEvent.keyDown(no, { key: 'ArrowDown' });
-    expect(yes).toHaveAttribute('aria-checked', 'true');
+    await user.keyboard('{ArrowLeft}');
     expect(yes).toHaveFocus();
-    fireEvent.keyDown(yes, { key: 'ArrowLeft' });
-    expect(no).toHaveAttribute('aria-checked', 'true');
+    await user.keyboard(' ');
+    expect(yes).toHaveAttribute('aria-checked', 'true');
+    expect(no).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('T-TP-DEC-1d 초대 코드 신청이 맨 위: 일반 신청이 더 최신이어도 초대 코드 신청이 앞, 같은 쪽 안에서는 서버 순서(최신순)', async () => {
+    mocks.list.mockResolvedValue([
+      { ...row, id: 9, studentName: '일반최신' },
+      { ...row, id: 3, studentName: '초대코드', viaInvite: true },
+      { ...row, id: 2, studentName: '일반옛' },
+      { ...row, id: 1, studentName: '초대옛', viaInvite: true },
+    ]);
+    renderWithProviders(<TeacherRequestsPage />);
+    await screen.findByText('초대코드');
+    const names = screen
+      .getAllByTestId('teacher-request-row')
+      .map((li) =>
+        li.querySelector('b')?.textContent?.replace('초대 코드', '')
+      );
+    expect(names).toEqual(['초대코드', '초대옛', '일반최신', '일반옛']);
   });
 
   it('T-TP-DEC-2 예를 고르고 수락하면 existingStudent=true 로 저장하고 카드가 사라진다', async () => {
