@@ -87,7 +87,6 @@ describe('MVP-H 셸 비활성 미들웨어', () => {
     for (const path of [
       '/community/notes/new',
       '/pay-done',
-      '/declarations/new',
       '/dashboard/teacher/best',
       '/dashboard/student/program',
     ]) {
@@ -97,6 +96,12 @@ describe('MVP-H 셸 비활성 미들웨어', () => {
       expect(response.status, path).toBe(307);
       expect(response.headers.get('location'), path).toContain('/login?from=');
     }
+
+    // 자기선언 쓰기는 시안 3.1.9 에서 비회원도 열어 보고, 제출할 때 로그인으로 보낸다(A013).
+    const declaration = middleware(
+      new NextRequest('http://localhost:3000/declarations/new')
+    );
+    expect(declaration.status).toBe(200);
   });
 
   it('F-OFF-ROUTE-4 셸을 꺼도 base에 있던 기존 6주소는 404로 막지 않는다', () => {

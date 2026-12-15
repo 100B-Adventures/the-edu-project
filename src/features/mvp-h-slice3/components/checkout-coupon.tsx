@@ -85,14 +85,16 @@ export const CheckoutCouponBox = ({
             {canRequestReissue(failure) && (
               <>
                 {' · '}
-                <button
+                <Button
+                  variant="unstyled"
+                  size="none"
                   type="button"
                   data-testid="checkout-coupon-reissue"
                   className="text-orange-10 min-h-touch-min font-bold underline"
                   onClick={onReissue}
                 >
                   쿠폰 다시 받기
-                </button>
+                </Button>
               </>
             )}
           </>

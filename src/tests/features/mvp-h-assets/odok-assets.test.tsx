@@ -25,6 +25,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   useSearchParams: () => new URLSearchParams(mocks.searchQuery),
+  // 결제·서재 화면이 비회원을 로그인으로 보내려고 라우터를 읽는다(앱 라우터가 없는 시험 환경 대응).
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    prefetch: vi.fn(),
+    refresh: vi.fn(),
+  }),
 }));
 vi.mock('@/features/app-shell/model/shell-capabilities', () => ({
   SHELL_CAPABILITIES: mocks.caps,

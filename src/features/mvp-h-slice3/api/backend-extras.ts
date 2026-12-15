@@ -25,6 +25,8 @@ export type LessonRequestRow = {
   status: string;
   /** 거절된 신청에 선생님이 남긴 한 줄(없을 수 있다). */
   declineReason: string | null;
+  /** 초대 코드로 들어온 신청(서버 intake.inviteCode 가 있다). 시안 t-requests 의 '초대 코드' 태그. */
+  viaInvite?: boolean;
 };
 export type LevelTestRow = {
   id: number;
@@ -69,6 +71,11 @@ export const parseHomeReviews = (value: unknown): HomeReview[] =>
       example: r.example === true,
     }));
 
+const hasInviteCode = (intake: unknown) =>
+  typeof intake === 'object' &&
+  intake !== null &&
+  str((intake as { inviteCode?: unknown }).inviteCode).trim() !== '';
+
 export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
   rows(value)
     .filter((r) => typeof r.id === 'number')
@@ -84,6 +91,7 @@ export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
         typeof r.declineReason === 'string' && r.declineReason !== ''
           ? r.declineReason
           : null,
+      viaInvite: hasInviteCode(r.intake),
     }));
 
 export const parseLevelTests = (value: unknown): LevelTestRow[] =>

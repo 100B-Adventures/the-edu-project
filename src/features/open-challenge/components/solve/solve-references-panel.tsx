@@ -8,6 +8,9 @@ import { Button, Dialog, showBottomToast } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
 import { Download, Play, X } from 'lucide-react';
 
+import { useTeacherMaterials } from '../../hooks/use-teacher-materials';
+import type { PageAttachment } from './page-attachments';
+
 type SourceKey = 'teacher' | 'link' | 'image';
 
 type RefItem = {
@@ -52,15 +55,17 @@ const SOURCE_LABEL: Record<SourceKey, string> = {
  * 시안 solve.html:669~676·828~846 참고자료 창(A091·A092).
  * 탭(교무실 자료 · 내 유튜브 링크 · 내 이미지)마다 목록이 바뀌고, 하나를 고르면 위에 크게 보이며,
  * 페이지에 붙이기 · 지우기(내 자료만) · 크게 보기가 있다. 맨 아래에서 링크를 붙이거나 사진을 올린다.
- * 교무실 자료 목록을 주는 서버 주소가 아직 없어 그 탭은 안내 문구만 보인다(서버가 생기면 teacherItems 로 채운다).
+ * 교무실 자료는 GET /api/student/teacher-materials(승인된 방의 수업노트에 선생님이 붙인 판서 사진·영상 링크)로 채운다.
+ * 페이지에 붙이기는 onAttach 가 있으면 풀이 페이지 위에 붙이고, 없으면 이 창을 오른쪽 칸에 붙인다.
  */
 export const SolveReferencesPanel = ({
   photos,
-  teacherItems = [],
+  onAttach,
 }: {
   photos: PhotoItem[];
-  teacherItems?: RefItem[];
+  onAttach?: (item: PageAttachment) => void;
 }) => {
+  const teacherQuery = useTeacherMaterials();
   const shell = useContext(EditShellActionsContext);
   const [source, setSource] = useState<SourceKey>('teacher');
   const [links, setLinks] = useState<RefItem[]>([]);
@@ -88,6 +93,19 @@ export const SolveReferencesPanel = ({
     sub: `내 이미지 · ${photo.name}`,
     thumb: photo.url,
   }));
+  const teacherItems: RefItem[] = (teacherQuery.data ?? []).map((item) => {
+    const video = item.kind === 'video' ? youtubeId(item.href ?? '') : null;
+    return {
+      id: item.id,
+      kind: item.kind,
+      title: item.title,
+      sub: item.sub,
+      thumb:
+        item.thumb ??
+        (video ? `https://i.ytimg.com/vi/${video}/hqdefault.jpg` : ''),
+      href: item.href ?? undefined,
+    };
+  });
   const lists: Record<SourceKey, RefItem[]> = {
     teacher: teacherItems,
     link: links,
@@ -96,6 +114,21 @@ export const SolveReferencesPanel = ({
   const list = lists[source];
   const current = list.find((item) => item.id === selectedId) ?? list[0];
   const mine = source !== 'teacher';
+
+  const stick = (item: RefItem | undefined) => {
+    if (!item) return;
+    if (!onAttach) {
+      shell?.dockPanel('references');
+      return;
+    }
+    onAttach({
+      id: item.id,
+      title: item.title,
+      kind: item.kind,
+      thumb: item.thumb,
+      href: item.href,
+    });
+  };
 
   const addLink = () => {
     const value = linkValue.trim();
@@ -158,9 +191,11 @@ export const SolveReferencesPanel = ({
         className="gap-inline-gap flex flex-wrap"
       >
         {(['teacher', 'link', 'image'] as const).map((key) => (
-          <button
+          <Button
             key={key}
             type="button"
+            variant="unstyled"
+            size="none"
             role="tab"
             aria-selected={source === key}
             data-testid={`ref-tab-${key}`}
@@ -171,61 +206,62 @@ export const SolveReferencesPanel = ({
             className={cn(
               'rounded-pill font-body2-heading min-h-touch-min cursor-pointer px-3',
               source === key
-                ? 'bg-orange-1 text-orange-10'
-                : 'text-gray-9 bg-white'
+                ? 'bg-text-main border-text-main text-white'
+                : 'border-line-line2 text-text-main bg-white'
             )}
           >
             {SOURCE_LABEL[key]}
             {lists[key].length > 0 && (
               <small className="ml-1">{lists[key].length}</small>
             )}
-          </button>
+          </Button>
         ))}
       </div>
       {current && (
+        // 시안 solve.html .rview: 16:9 어두운 칸 위에 영상이면 재생 표시, 아래에 제목과 두 단추를 그림 위에 얹는다
         <div
           data-testid="ref-viewer"
-          className="border-line-line1 bg-gray-1 relative overflow-hidden rounded-xl border"
+          className="rounded-card bg-gray-12 relative aspect-video flex-none overflow-hidden"
         >
-          {current.thumb ? (
+          {current.thumb && (
             // 외부 영상 썸네일·임시 주소라 next/image 최적화 대상이 아니다
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={current.thumb}
               alt={current.title}
-              className="max-h-56 w-full object-contain"
+              className="block size-full object-cover"
             />
-          ) : (
-            <div className="h-32" />
           )}
           {current.kind === 'video' && (
-            <span className="absolute inset-0 grid place-items-center">
+            <span className="absolute top-[44%] left-1/2 grid size-13 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/60 text-white">
               <Play
-                size={36}
-                className="text-white drop-shadow"
+                size={24}
+                fill="currentColor"
                 aria-hidden
               />
             </span>
           )}
-          <div className="flex items-center gap-2 bg-white/95 px-3 py-2">
+          <div className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-linear-to-b from-transparent to-black/80 pt-5.5 pr-2.5 pb-2 pl-3 text-white">
             <b className="font-body2-heading min-w-0 flex-1 truncate">
               {current.title}
             </b>
             <Button
               type="button"
-              variant="outlined"
-              size="compact"
+              variant="unstyled"
+              size="none"
               data-testid="ref-stick"
-              onClick={() => shell?.dockPanel('references')}
+              onClick={() => stick(current)}
+              className="font-caption-heading min-h-touch-min rounded-lg border-transparent bg-white/16 px-2.5 text-white"
             >
               페이지에 붙이기
             </Button>
             <Button
               type="button"
-              variant="outlined"
-              size="compact"
+              variant="unstyled"
+              size="none"
               data-testid="ref-big"
               onClick={() => setBigOpen(true)}
+              className="font-caption-heading min-h-touch-min rounded-lg border-transparent bg-white/16 px-2.5 text-white"
             >
               크게 보기
             </Button>
@@ -233,81 +269,104 @@ export const SolveReferencesPanel = ({
         </div>
       )}
       {list.length > 0 ? (
+        // 시안 solve.html .rgrid: 2열 격자, 칸마다 16:10 썸네일 · 종류 표시 · 아래 제목과 보조 줄
         <ul
           aria-label="참고 자료 목록"
-          className="gap-inline-gap flex flex-col"
+          className="grid grid-cols-2 gap-x-2.5 gap-y-3"
         >
-          {list.map((item) => (
-            <li
-              key={item.id}
-              data-testid="ref-item"
-              className={cn(
-                'border-line-line1 flex items-center gap-2 rounded-xl border bg-white p-2',
-                item.id === current?.id && 'border-orange-9'
-              )}
-            >
-              <button
-                type="button"
-                aria-label={`${item.title} 보기`}
-                onClick={() => setSelectedId(item.id)}
-                className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+          {list.map((item) => {
+            const on = item.id === current?.id;
+            return (
+              <li
+                key={item.id}
+                data-testid="ref-item"
+                data-on={on ? 'true' : 'false'}
+                className="group relative flex min-w-0 flex-col gap-1 text-left"
               >
-                {item.thumb ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={item.thumb}
-                    alt=""
-                    className="size-12 shrink-0 rounded-lg object-cover"
-                  />
-                ) : (
-                  <span className="bg-gray-2 size-12 shrink-0 rounded-lg" />
-                )}
-                <span className="min-w-0">
-                  <b className="font-body2-heading block truncate">
-                    {item.title}
-                  </b>
-                  <small className="font-caption-normal text-gray-9 block truncate">
+                <Button
+                  type="button"
+                  variant="unstyled"
+                  size="none"
+                  aria-label={`${item.title} 보기`}
+                  onClick={() => setSelectedId(item.id)}
+                  className={cn(
+                    'bg-gray-3 relative block aspect-[16/10] w-full overflow-hidden rounded-xl border-2 p-0',
+                    on ? 'border-orange-9' : 'border-transparent'
+                  )}
+                >
+                  {item.thumb && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.thumb}
+                      alt=""
+                      className="block size-full object-cover"
+                    />
+                  )}
+                  <span className="text-text-main absolute top-1.5 left-1.5 rounded-md bg-white px-1.5 py-px text-xs font-extrabold">
+                    {item.kind === 'video' ? '영상' : '사진'}
+                  </span>
+                </Button>
+                <span className="flex min-w-0 flex-col">
+                  <b className="font-body2-heading truncate">{item.title}</b>
+                  <small className="font-caption-normal text-gray-9 truncate">
                     {item.sub}
                   </small>
                 </span>
-              </button>
-              <button
-                type="button"
-                aria-label={`${item.title} 페이지에 붙이기`}
-                title="페이지에 붙이기"
-                onClick={() => shell?.dockPanel('references')}
-                className="text-gray-9 min-h-touch-min min-w-touch-min grid cursor-pointer place-items-center"
-              >
-                <Download
-                  size={18}
-                  aria-hidden
-                />
-              </button>
-              {mine && (
-                <button
-                  type="button"
-                  aria-label={`${item.title} 지우기`}
-                  title="지우기"
-                  data-testid={`ref-del-${item.id}`}
-                  onClick={() => remove(item)}
-                  className="text-gray-9 min-h-touch-min min-w-touch-min grid cursor-pointer place-items-center"
+                <span
+                  className={cn(
+                    'absolute top-1.5 right-1.5 flex gap-1 transition-opacity duration-150',
+                    on
+                      ? 'opacity-100'
+                      : 'opacity-100 group-hover:opacity-100 [@media(hover:hover)_and_(min-width:1024px)]:opacity-0'
+                  )}
                 >
-                  <X
-                    size={18}
-                    aria-hidden
-                  />
-                </button>
-              )}
-            </li>
-          ))}
+                  <Button
+                    type="button"
+                    variant="unstyled"
+                    size="none"
+                    aria-label={`${item.title} 페이지에 붙이기`}
+                    title="페이지에 붙이기"
+                    onClick={() => stick(item)}
+                    className="text-gray-9 min-h-touch-min min-w-touch-min grid cursor-pointer place-items-center rounded-lg border-transparent bg-white/95 shadow-sm"
+                  >
+                    <Download
+                      size={16}
+                      aria-hidden
+                    />
+                  </Button>
+                  {mine && (
+                    <Button
+                      type="button"
+                      variant="unstyled"
+                      size="none"
+                      aria-label={`${item.title} 지우기`}
+                      title="지우기"
+                      data-testid={`ref-del-${item.id}`}
+                      onClick={() => remove(item)}
+                      className="text-system-warning min-h-touch-min min-w-touch-min grid cursor-pointer place-items-center rounded-lg border-transparent bg-white/95 shadow-sm"
+                    >
+                      <X
+                        size={16}
+                        aria-hidden
+                      />
+                    </Button>
+                  )}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p
           data-testid="ref-empty"
-          className="font-body2-normal text-gray-9"
+          className="font-body2-heading text-gray-9 rounded-card border-gray-5 border border-dashed p-4 text-center"
         >
           {source === 'teacher'
-            ? '교무실에서 이 문제에 붙인 자료가 아직 없어요'
+            ? teacherQuery.isPending
+              ? '교무실 자료를 불러오는 중이에요'
+              : teacherQuery.isError
+                ? '교무실 자료를 불러오지 못했어요. 창을 닫았다 다시 열어 주세요'
+                : '교무실에서 올린 자료가 아직 없어요'
             : source === 'link'
               ? '아직 붙인 유튜브 링크가 없어요'
               : '아직 올린 사진이 없어요'}

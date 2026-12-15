@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
+import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import { Ticket } from 'lucide-react';
 
@@ -62,7 +63,9 @@ export const HomeStartTabs = ({
         {START_TABS.map((tab, index) => {
           const selected = tab.id === active;
           return (
-            <button
+            <Button
+              variant="unstyled"
+              size="none"
               key={tab.id}
               ref={(node) => {
                 refs.current[tab.id] = node;
@@ -91,7 +94,7 @@ export const HomeStartTabs = ({
               >
                 {tab.sub}
               </small>
-            </button>
+            </Button>
           );
         })}
       </div>

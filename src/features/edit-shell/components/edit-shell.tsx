@@ -27,19 +27,18 @@ import {
 } from 'lucide-react';
 
 import {
-  type DockState,
   bigWindowSize,
   createDockState,
   dockReducer,
 } from '../model/dock-reducer';
 import {
-  RAIL_STORAGE_KEY,
   type RailFold,
   type RailPanel,
   type RailScreen,
   visibleLaunchers,
 } from '../model/rail-config';
 import { EditShellActionsContext } from '../model/shell-actions';
+import { useShellPersistence } from '../model/use-shell-persistence';
 import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
 import { type EditViewMode, ViewModeSwitch } from './view-mode-switch';
@@ -173,8 +172,6 @@ export const EditShell = ({
   const [railFold, setRailFold] = useState<RailFold>(
     defaultRailFold ? 'fold' : 'open'
   );
-  // 저장한 보기·창 배치·줄 접힘을 붙은 뒤에 한 번 불러온다. 불러오기 전에는 저장 효과를 막아 빈 값이 남은 값을 덮지 않게 한다.
-  const [restored, setRestored] = useState(false);
   const railTouched = useRef(false);
   const panels = [
     {
@@ -202,77 +199,17 @@ export const EditShell = ({
     return host;
   };
 
-  useEffect(() => {
-    let hasSavedPanels = false;
-    try {
-      const savedView = localStorage.getItem(viewStorageKey);
-      if (savedView) setView(savedView as EditViewMode);
-    } catch {
-      // 저장소가 막혀 있어도 기본 보기로 쓴다.
-    }
-    try {
-      const savedRaw = localStorage.getItem('odk.solve.dock');
-      if (savedRaw) {
-        const saved = JSON.parse(savedRaw) as DockState;
-        dispatch({ type: 'REPLACE', state: saved });
-        // 창이 하나도 없는 저장 상태(첫 방문이 매번 남기는 빈 상태)는 '저장한 배치'로 치지 않는다. 그래야 풀이노트가 시안처럼 해설 창을 띄운다.
-        hasSavedPanels =
-          (saved.docked?.length ?? 0) > 0 ||
-          Object.keys(saved.floating ?? {}).length > 0;
-      }
-    } catch {
-      // 깨진 저장값은 버리고 빈 배치로 쓴다.
-    }
-    try {
-      const savedFold = localStorage.getItem(RAIL_STORAGE_KEY);
-      // 시안 solve.html(390): 도우미 줄은 펼친 채 시작한다. 5번 선택지가 가려지지 않게 아래 data-rail 로 줄 폭만큼 여유를 둔다.
-      if (savedFold === 'fold' || savedFold === 'open') {
-        setRailFold(savedFold);
-      }
-    } catch {
-      // 저장소가 막혀 있어도 접힘은 이번 화면에서 그대로 동작한다.
-    }
-    if (initialFloating && !hasSavedPanels) {
-      dispatch({
-        type: 'FLOAT',
-        panelId: initialFloating,
-        // 오른쪽 도구 줄(폭 약 56) 위를 덮지 않게 그만큼 왼쪽에 둔다. 덮으면 1024 에서 줄 접기 단추를 못 누른다.
-        x: Math.max(16, window.innerWidth - 440),
-        y: 120,
-      });
-    }
-    setRestored(true);
-    // 화면에 붙을 때 한 번만 불러온다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (!restored) return;
-    try {
-      localStorage.setItem(viewStorageKey, view);
-    } catch {
-      // 저장소가 막혀 있어도 이번 화면에서는 선택이 유지된다.
-    }
-  }, [restored, view, viewStorageKey]);
-
-  useEffect(() => {
-    if (!restored) return;
-    try {
-      localStorage.setItem('odk.solve.dock', JSON.stringify(dock));
-    } catch {
-      // 저장소가 막혀 있어도 이번 화면에서는 배치가 유지된다.
-    }
-  }, [restored, dock]);
-
-  useEffect(() => {
-    // 사용자가 접거나 폈을 때만 저장한다(폭에 따른 처음 값이 데스크톱 선택으로 남지 않게).
-    if (!railTouched.current) return;
-    try {
-      localStorage.setItem(RAIL_STORAGE_KEY, railFold);
-    } catch {
-      // 저장소가 막혀 있어도 접힘은 이번 화면에서 그대로 동작한다.
-    }
-  }, [railFold]);
+  useShellPersistence({
+    viewStorageKey,
+    view,
+    setView,
+    dock,
+    dispatch,
+    railFold,
+    setRailFold,
+    railTouched,
+    initialFloating,
+  });
 
   // D9-03: 풀이 화면 아래 도구 줄(손가락 폭에서는 줄이 꺾여 124px 까지 커진다)이 본문 끝을 가리지 않게,
   // 줄 높이를 body 변수로 알려 mvp-h-shell.css 가 본문 아래 여유를 그만큼 둔다.
@@ -588,6 +525,8 @@ export const EditShell = ({
                       <div
                         className={cn(
                           'min-h-0 flex-1 overflow-auto',
+                          // 좁은 폭: 오른쪽 참고 줄(떠 있음)이 창 안 단추(링크 붙이기 등)를 덮지 않게 줄 폭만큼 비켜 둔다.
+                          'max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10',
                           collapsedIds.includes(panelId) && 'hidden'
                         )}
                       >

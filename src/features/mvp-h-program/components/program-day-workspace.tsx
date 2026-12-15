@@ -237,7 +237,9 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
   const noteVisibleOnMobile = mobileView === 'note';
   /** 시안 p58-day: 완료 창의 '다음: 유형 연습'·'이어서 풀기' 는 어느 일차에서도 같은 규칙의 풀이 화면 한 곳으로 간다(continueSolveHref). */
   const nextHref = continueSolveHref(day, allDays);
-  usePrefetchContinueSolve(nextHref);
+  // 접근 검사(아래 막힘 화면)를 통과한 58일 학생에게만 풀이 화면 조회를 미리 받아 둔다. 무료·1:1 사용자나 트랙을 아직 모를 때는 받지 않는다.
+  const accessible = track !== undefined && track !== 'FREE' && track !== 'ONE';
+  usePrefetchContinueSolve(accessible ? nextHref : null);
   const solveHref = solveHrefOf(day);
   const solveCount = challengeAssignments(day).length;
 
