@@ -79,6 +79,8 @@
   --text-odok-level-title: 40px;
   --text-odok-level-title-sm: 32px;
   --font-weight-odok-heavy: 850;
+  /* 시안 v3.1.9 --bad: 선생님 신청 화면의 거절 글자색. 경고 빨강(system-warning-text)과 다른 주황 갈색이라 따로 둔다. */
+  --color-odok-bad: #c2410c;
   --leading-odok-title: 1.25;
   --tracking-odok-title: -0.02em;
   --breakpoint-odok-title: 761px;
