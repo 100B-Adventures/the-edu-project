@@ -128,16 +128,16 @@ export const NoteWorkPane = ({
       aria-label="내 개념노트"
       data-testid="p58-work-surface"
       className={cn(
-        'border-line-line1 rounded-section flex min-h-0 flex-col overflow-hidden border bg-white',
+        'border-line-line1 rounded-section @container flex min-h-0 flex-col overflow-hidden border bg-white',
         className
       )}
     >
       <div
         role="toolbar"
         aria-label="필기 도구"
-        className="border-gray-2 shell:flex-nowrap shell:gap-1 shell:px-2.5 max-shell:justify-between flex flex-wrap items-center gap-1 border-b p-3"
+        className="border-gray-2 shell:@sm:flex-nowrap shell:gap-1 shell:px-2.5 max-shell:justify-between flex flex-wrap items-center gap-1 border-b p-3"
       >
-        <p className="font-body1-heading text-gray-12 max-shell:hidden mr-auto min-w-0">
+        <p className="font-body1-heading text-gray-12 max-shell:hidden mr-auto min-w-0 @max-sm:hidden">
           <span className="whitespace-nowrap">내 개념노트</span>
           <small className="font-label-heading text-gray-7 ml-1.5 break-keep">
             {label} · 1쪽째

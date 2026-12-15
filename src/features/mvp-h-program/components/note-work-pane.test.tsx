@@ -52,5 +52,8 @@ describe('58일 일차 노트 칸 도구 막대 (QA F · 1024 에서 도구가 �
     expect(title).not.toBeNull();
     expect(title!.className).not.toContain('whitespace-nowrap');
     expect(title!.className).toContain('min-w-0');
+    // 분할 60% 의 좁은 칸(1024): 제목을 숨기고 도구를 줄바꿈해 잘리지 않게 한다(실측은 헤드리스 1024·60%).
+    expect(title!.className).toContain('@max-sm:hidden');
+    expect(bar.className).toContain('flex-wrap');
   });
 });

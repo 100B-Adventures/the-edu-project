@@ -120,23 +120,29 @@ export const CheckoutPage = () => {
     ? paramCourseId
     : (defaultOffer?.courseId ?? 0);
   /** 사람이 상품 구성을 직접 고른 값. 강의 id 와 함께 묶어 둬서, 다른 강의로 갔다 돌아와도 남의 강의 값이 안 남는다. */
-  const [picked, setPicked] = useState<{
-    courseId: number;
-    productId: number;
-  } | null>(null);
-  const pickedHere =
-    picked && picked.courseId === courseId ? picked.productId : 0;
   const urlProductId =
     Number.isInteger(selectedProductId) && selectedProductId > 0
       ? selectedProductId
       : 0;
-  /** 우선순위: 직접 고른 값 → 주소의 productId → (주소에 강의가 없을 때만) 기본 상품. 주소가 바뀌면 이 값도 따라 바뀐다. */
+  const [picked, setPicked] = useState<{
+    courseId: number;
+    productId: number;
+    urlProductId: number;
+  } | null>(null);
+  /** 고른 뒤에 주소의 productId 가 바뀌었으면 그 선택은 낡은 것이라 버린다(주소가 이긴다). */
+  const pickedHere =
+    picked &&
+    picked.courseId === courseId &&
+    picked.urlProductId === urlProductId
+      ? picked.productId
+      : 0;
+  /** 우선순위: 직접 고른 값(주소가 그대로일 때만) → 주소의 productId → (주소에 강의가 없을 때만) 기본 상품. */
   const productId =
     pickedHere ||
     urlProductId ||
     (hasParamCourse ? 0 : (defaultOffer?.productId ?? 0));
   const setProductId = (next: number) =>
-    setPicked({ courseId, productId: next });
+    setPicked({ courseId, productId: next, urlProductId });
   const [order, setOrder] = useState<CourseOrderCreateResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -154,6 +160,9 @@ export const CheckoutPage = () => {
     let active = true;
     // 강의가 바뀌면 앞 강의의 상품 목록을 비워, 상품 이름·금액이 남의 강의 값으로 그려지지 않게 한다.
     setProducts([]);
+    // 새 조회를 시작하면 앞 조회의 실패 표시를 지운다(실패 → 다른 강의 성공일 때 '불러오지 못했어요'가 남지 않게).
+    setLoadFailed(false);
+    setError('');
     void courseRepository
       .getCourseProducts(courseId)
       .then((items) => active && setProducts(items))
@@ -174,8 +183,11 @@ export const CheckoutPage = () => {
     if (products.length === 0) return;
     if (products.some((item) => item.productId === productId)) return;
     const fallback = products.find((item) => item.best) ?? products[0];
-    if (fallback) setPicked({ courseId, productId: fallback.productId });
-  }, [products, productId, courseId]);
+    if (fallback)
+      setPicked({ courseId, productId: fallback.productId, urlProductId });
+  }, [products, productId, courseId, urlProductId]);
+
+  const selected = products.find((item) => item.productId === productId);
 
   const createOrder = async () => {
     if (!productId) return null;
@@ -199,6 +211,17 @@ export const CheckoutPage = () => {
           courseId,
           productId,
         });
+      }
+      // AC-29d: 화면에 보인 금액·통화와 주문이 돌려준 값이 다르면 결제창을 열지 않고 상품을 다시 불러온다.
+      const shownAmount = selected?.price ?? 0;
+      if (created.amount !== shownAmount || created.currency !== 'KRW') {
+        setLoadFailed(false);
+        setError('금액이 바뀌었어요. 다시 확인하고 결제해 주세요.');
+        void courseRepository
+          .getCourseProducts(courseId)
+          .then((items) => setProducts(items))
+          .catch(() => undefined);
+        return null;
       }
       setOrder(created);
       return created;
@@ -250,7 +273,6 @@ export const CheckoutPage = () => {
     }
   };
 
-  const selected = products.find((item) => item.productId === productId);
   const validCourse = Number.isInteger(courseId) && courseId > 0;
   const amount = order?.amount ?? selected?.price ?? 0;
   const planType = order?.planType ?? selected?.planType;

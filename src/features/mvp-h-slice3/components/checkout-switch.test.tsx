@@ -1,5 +1,5 @@
 import { renderWithProviders } from '@/tests/utils';
-import { configure, screen, waitFor } from '@testing-library/react';
+import { configure, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { CheckoutPage } from './checkout-pages';
@@ -10,13 +10,15 @@ const mocks = vi.hoisted(() => ({
   getCourseProducts: vi.fn(),
   search: new URLSearchParams(''),
   loadOffers: vi.fn(),
+  createCourseOrder: vi.fn(),
+  status: 'unauthenticated' as string,
 }));
 
 vi.mock('@/providers/session/session-context', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/providers/session/session-context')
   >()),
-  useSession: () => ({ status: 'unauthenticated' }),
+  useSession: () => ({ status: mocks.status }),
 }));
 vi.mock('../hooks/use-sales-offers', () => ({
   loadSalesOffers: mocks.loadOffers,
@@ -29,7 +31,7 @@ vi.mock('next/script', () => ({ default: () => null }));
 vi.mock('@/entities/course', () => ({
   repository: {
     getCourseProducts: mocks.getCourseProducts,
-    createCourseOrder: vi.fn(),
+    createCourseOrder: mocks.createCourseOrder,
   },
 }));
 vi.mock('../api/slice3.repository', () => ({ slice3Repository: {} }));
@@ -45,6 +47,7 @@ const summaryText = () => screen.getByTestId('checkout-summary').textContent;
 describe('결제 화면 상품 바꾸기: 전자책 ↔ 58일을 오가도 이름·금액이 비지 않는다 (QA F1, #858 P24)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.status = 'unauthenticated';
     mocks.loadOffers.mockResolvedValue({
       ebook: { courseId: 1003, productId: 8, price: 99000 },
       program: { courseId: 1004, productId: 9, price: 280000 },
@@ -98,5 +101,71 @@ describe('결제 화면 상품 바꾸기: 전자책 ↔ 58일을 오가도 이�
       await screen.findByText('당신은 1등급을 원하지 않는다 · 이론편')
     ).toBeInTheDocument();
     await waitFor(() => expect(summaryText()).toContain('99,000원'));
+  });
+  test('T-F1-5 주소 우선: 같은 강의에서 상품 80을 고른 뒤 주소가 productId=8 로 바뀌면 8(99,000원)을 보여 준다 (리뷰 1)', async () => {
+    mocks.search = new URLSearchParams('courseId=1003');
+    const view = renderWithProviders(<CheckoutPage />);
+    await waitFor(() => expect(summaryText()).toContain('99,000원'));
+
+    fireEvent.click(screen.getAllByRole('radio')[1] as HTMLElement);
+    await waitFor(() => expect(summaryText()).toContain('129,000원'));
+
+    mocks.search = new URLSearchParams('courseId=1003&productId=8');
+    view.rerender(<CheckoutPage />);
+    await waitFor(() => expect(summaryText()).toContain('99,000원'));
+    expect(summaryText()).not.toContain('129,000원');
+  });
+
+  test('T-F1-6 거절 AC-29d: 주문이 돌려준 금액이 화면 금액과 다르면 토스를 부르지 않고 상품을 다시 불러온다 (리뷰 2)', async () => {
+    mocks.status = 'authenticated';
+    vi.stubEnv('NEXT_PUBLIC_TOSS_CLIENT_KEY', 'test_ck_unit');
+    const tossPayments = vi.fn();
+    (window as unknown as { TossPayments: unknown }).TossPayments =
+      tossPayments;
+    mocks.createCourseOrder.mockResolvedValue({
+      orderId: 1,
+      orderKey: 'k',
+      amount: 129000,
+      currency: 'KRW',
+      planType: 'SELF_PACED',
+      courseTitle: 't',
+      customerName: 'n',
+    });
+    mocks.search = new URLSearchParams('courseId=1003&productId=8');
+    renderWithProviders(<CheckoutPage />);
+    await waitFor(() => expect(summaryText()).toContain('99,000원'));
+    const callsBefore = mocks.getCourseProducts.mock.calls.length;
+
+    fireEvent.click(await screen.findByRole('button', { name: /결제하기/ }));
+
+    expect(await screen.findByText(/금액이 바뀌었어요/)).toBeInTheDocument();
+    expect(mocks.createCourseOrder).toHaveBeenCalledTimes(1);
+    expect(tossPayments).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(mocks.getCourseProducts.mock.calls.length).toBeGreaterThan(
+        callsBefore
+      )
+    );
+    expect(summaryText()).toContain('99,000원');
+    delete (window as unknown as { TossPayments?: unknown }).TossPayments;
+    vi.unstubAllEnvs();
+  });
+
+  test('T-F1-7 실패 뒤 복구: 상품 조회가 실패한 뒤 다른 강의로 바꿔 성공하면 실패 안내가 사라진다 (리뷰 5)', async () => {
+    mocks.getCourseProducts.mockImplementation((courseId: number) =>
+      courseId === 1003
+        ? Promise.reject(new Error('down'))
+        : Promise.resolve(PROGRAM)
+    );
+    mocks.search = new URLSearchParams('courseId=1003&productId=8');
+    const view = renderWithProviders(<CheckoutPage />);
+    expect(
+      await screen.findByText(/상품 정보를 불러오지 못했어요/)
+    ).toBeInTheDocument();
+
+    mocks.search = new URLSearchParams('courseId=1004&productId=9');
+    view.rerender(<CheckoutPage />);
+    await waitFor(() => expect(summaryText()).toContain('280,000원'));
+    expect(screen.queryByText(/불러오지 못했어요/)).not.toBeInTheDocument();
   });
 });
