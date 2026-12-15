@@ -142,6 +142,7 @@ export const UnitNotesBelow = ({
                   {/* 시안 notes.html:166 개념노트 추가 → note.write. 쪽이 하나도 없는 단원도 같은 쓰기 화면으로 간다. */}
                   <Link
                     aria-label={`${node?.displayName ?? '이 단원'} 개념노트 더하기`}
+                    data-testid="note-write-link"
                     href={PRIVATE.DASHBOARD.UNIT_NOTE_NEW(nodeId)}
                     className="grid gap-1.5"
                   >
