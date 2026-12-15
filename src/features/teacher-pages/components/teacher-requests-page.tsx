@@ -26,6 +26,11 @@ const DECLINE_REASONS = [
   '기타',
 ] as const;
 
+const EXISTING_OPTIONS = [
+  { label: '예, 수업 중', value: true },
+  { label: '아니요, 새 학생', value: false },
+] as const;
+
 /**
  * 신청 한 줄(시안 t-requests.html 97~135 변형 A): 줄을 누르면 펴지고, 펼친 곳에서
  * '지금 수업하고 있는 학생인가요' 를 고른 뒤 '승인하고 방 열기' 또는 거절(사유 고르기 → 거절 보내기)을 한다(AC-88g).
@@ -128,17 +133,44 @@ const RequestRow = ({
               role="radiogroup"
               aria-labelledby={`request-existing-${request.id}`}
               className="gap-inline-gap flex"
+              onKeyDown={(event) => {
+                // W3C Radio Group Pattern: 방향키는 고르면서 옮긴다(끝에서 처음으로 돈다).
+                const step =
+                  event.key === 'ArrowRight' || event.key === 'ArrowDown'
+                    ? 1
+                    : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+                      ? -1
+                      : 0;
+                if (step === 0) return;
+                event.preventDefault();
+                const current = EXISTING_OPTIONS.findIndex(
+                  (option) => option.value === existing
+                );
+                const next =
+                  (Math.max(current, 0) + step + EXISTING_OPTIONS.length) %
+                  EXISTING_OPTIONS.length;
+                setExisting(EXISTING_OPTIONS[next]!.value);
+                setNeedChoice(false);
+                event.currentTarget
+                  .querySelectorAll<HTMLElement>('[role="radio"]')
+                  [next]?.focus();
+              }}
             >
-              {[
-                { label: '예, 수업 중', value: true },
-                { label: '아니요, 새 학생', value: false },
-              ].map((option) => (
+              {EXISTING_OPTIONS.map((option, index) => (
                 <Button
                   key={option.label}
                   type="button"
                   variant="unstyled"
                   size="none"
-                  aria-pressed={existing === option.value}
+                  role="radio"
+                  aria-checked={existing === option.value}
+                  // 한 번에 한 칸만 Tab 으로 들어간다: 고른 것, 아직 안 골랐으면 첫 번째
+                  tabIndex={
+                    existing === option.value ||
+                    (existing === null && index === 0)
+                      ? 0
+                      : -1
+                  }
                   onClick={() => {
                     setExisting(option.value);
                     setNeedChoice(false);

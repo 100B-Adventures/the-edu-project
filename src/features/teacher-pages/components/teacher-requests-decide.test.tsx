@@ -52,26 +52,47 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
     expect(mocks.answer).not.toHaveBeenCalled();
   });
 
-  it('T-TP-DEC-1b 예·아니요는 알약 버튼 한 쌍이고 고르면 눌린 상태가 되며, 초대 코드 신청에는 태그가 붙는다', async () => {
+  it('T-TP-DEC-1b 예·아니요는 알약 라디오 한 쌍이고 고르면 aria-checked 가 바뀌며, 초대 코드 신청에는 태그가 붙는다', async () => {
     mocks.list.mockResolvedValue([{ ...row, viaInvite: true }]);
     renderWithProviders(<TeacherRequestsPage />);
     await screen.findByText('서연');
     expect(screen.getByTestId('request-invite-tag')).toHaveTextContent(
       '초대 코드'
     );
-    const yes = screen.getByRole('button', { name: '예, 수업 중' });
-    const no = screen.getByRole('button', { name: '아니요, 새 학생' });
-    expect(yes).toHaveAttribute('aria-pressed', 'false');
+    const yes = screen.getByRole('radio', { name: '예, 수업 중' });
+    const no = screen.getByRole('radio', { name: '아니요, 새 학생' });
+    expect(screen.getByRole('radiogroup')).toBeInTheDocument();
+    expect(yes).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(no);
-    expect(no).toHaveAttribute('aria-pressed', 'true');
-    expect(yes).toHaveAttribute('aria-pressed', 'false');
+    expect(no).toHaveAttribute('aria-checked', 'true');
+    expect(yes).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('T-TP-DEC-1c 라디오는 Tab 으로 한 칸만 들어가고(고르기 전엔 첫 칸) 방향키가 고르면서 옮긴다 (W3C Radio Group)', async () => {
+    renderWithProviders(<TeacherRequestsPage />);
+    await screen.findByText('서연');
+    const yes = screen.getByRole('radio', { name: '예, 수업 중' });
+    const no = screen.getByRole('radio', { name: '아니요, 새 학생' });
+    expect(yes).toHaveAttribute('tabindex', '0');
+    expect(no).toHaveAttribute('tabindex', '-1');
+    yes.focus();
+    fireEvent.keyDown(yes, { key: 'ArrowRight' });
+    expect(no).toHaveAttribute('aria-checked', 'true');
+    expect(no).toHaveFocus();
+    expect(no).toHaveAttribute('tabindex', '0');
+    expect(yes).toHaveAttribute('tabindex', '-1');
+    fireEvent.keyDown(no, { key: 'ArrowDown' });
+    expect(yes).toHaveAttribute('aria-checked', 'true');
+    expect(yes).toHaveFocus();
+    fireEvent.keyDown(yes, { key: 'ArrowLeft' });
+    expect(no).toHaveAttribute('aria-checked', 'true');
   });
 
   it('T-TP-DEC-2 예를 고르고 수락하면 existingStudent=true 로 저장하고 카드가 사라진다', async () => {
     mocks.answer.mockResolvedValue('OK');
     renderWithProviders(<TeacherRequestsPage />);
     await screen.findByText('서연');
-    fireEvent.click(screen.getByRole('button', { name: '예, 수업 중' }));
+    fireEvent.click(screen.getByRole('radio', { name: '예, 수업 중' }));
     fireEvent.click(screen.getByRole('button', { name: '승인하고 방 열기' }));
     await waitFor(() =>
       expect(mocks.answer).toHaveBeenCalledWith(5, true, true, undefined)
@@ -83,7 +104,7 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
     mocks.answer.mockResolvedValue('OK');
     renderWithProviders(<TeacherRequestsPage />);
     await screen.findByText('서연');
-    fireEvent.click(screen.getByRole('button', { name: '예, 수업 중' }));
+    fireEvent.click(screen.getByRole('radio', { name: '예, 수업 중' }));
     fireEvent.click(screen.getByRole('button', { name: '승인하고 방 열기' }));
     const link = await screen.findByRole('link', { name: '스터디룸 가기' });
     expect(link).toHaveAttribute('href', '/study-rooms/7/lesson');
@@ -96,7 +117,7 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
     mocks.answer.mockResolvedValue('FAILED');
     renderWithProviders(<TeacherRequestsPage />);
     await screen.findByText('서연');
-    fireEvent.click(screen.getByRole('button', { name: '아니요, 새 학생' }));
+    fireEvent.click(screen.getByRole('radio', { name: '아니요, 새 학생' }));
     fireEvent.click(screen.getByRole('button', { name: '거절' }));
     fireEvent.click(screen.getByRole('button', { name: '일정이 안 맞아요' }));
     fireEvent.click(screen.getByRole('button', { name: '거절 보내기' }));
@@ -122,7 +143,7 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
     mocks.answer.mockResolvedValue('OK');
     renderWithProviders(<TeacherRequestsPage />);
     await screen.findByText('서연');
-    fireEvent.click(screen.getByRole('button', { name: '아니요, 새 학생' }));
+    fireEvent.click(screen.getByRole('radio', { name: '아니요, 새 학생' }));
     fireEvent.click(screen.getByRole('button', { name: '거절' }));
     fireEvent.click(screen.getByRole('button', { name: '지금 정원이 찼어요' }));
     fireEvent.click(screen.getByRole('button', { name: '거절 보내기' }));
