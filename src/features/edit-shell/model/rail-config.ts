@@ -32,7 +32,7 @@ export const RAIL_LAUNCHERS: Record<RailScreen, readonly RailPanelId[]> = {
 };
 
 /** 해설 비용 배지는 풀이·백지 모두에 보인다. 노트 쓰기는 오른쪽 줄이 없다(D-162 ②). */
-export const showsCostBadge = (_screen: RailScreen) => true;
+export const showsCostBadge = () => true;
 
 export type RailPanel = {
   id: string;
@@ -53,7 +53,7 @@ export const visibleLaunchers = <T extends RailPanel>(
     .map((id) => byId.get(id))
     .filter((panel): panel is T => panel !== undefined)
     .map((panel) =>
-      panel.cost && !showsCostBadge(screen)
+      panel.cost && !showsCostBadge()
         ? { ...panel, cost: undefined }
         : panel
     );

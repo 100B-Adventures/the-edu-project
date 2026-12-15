@@ -17,15 +17,7 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
-import {
-  Maximize2,
-  Minimize2,
-  Minus,
-  PlayCircle,
-  Save,
-  Share2,
-  X,
-} from 'lucide-react';
+import { Maximize2, Minus, PlayCircle, Share2, X } from 'lucide-react';
 
 import {
   LinkedConcepts,
@@ -33,7 +25,6 @@ import {
   pickLinkedConcepts,
 } from './linked-concepts';
 import { MaterialPanel } from './material-panel';
-import type { NoteInk } from './note-ink';
 
 type WindowKey = 'materials' | 'linked';
 

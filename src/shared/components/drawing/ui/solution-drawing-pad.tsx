@@ -9,12 +9,7 @@ import { loadPageStrokes, savePageStrokes } from '../model/drawing-storage';
 import { useStrokes } from '../model/use-strokes';
 import type { DrawingTool, Stroke } from '../types';
 import { DrawingCanvas } from './drawing-canvas';
-import {
-  PAD_COLORS,
-  PAD_COLOR_NAMES,
-  PEN_SIZES,
-  PEN_SIZE_NAMES,
-} from './pen-tokens';
+import { PAD_COLORS, PEN_SIZES } from './pen-tokens';
 
 /* ─────────────────────────────────────────────────────
  * SolutionDrawingPad — 풀이공유용 손글씨 입력 패드

@@ -280,7 +280,6 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
   });
 
   it('S21-4 N13 고치기 2단계 없이 처음부터 저장 버튼이 보인다', async () => {
-    const user = userEvent.setup();
     mocks.get.mockImplementation((url: string) => {
       if (url === '/student/solution-notes/3') return Promise.resolve(DETAIL);
       if (url === '/student/solution-notes/3/explanation')
