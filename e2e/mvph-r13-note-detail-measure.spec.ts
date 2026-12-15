@@ -51,8 +51,8 @@ for (const w of WIDTHS) {
     await page.setViewportSize({ width: w, height: 900 });
     await login(page);
     await page.goto(NOTE, { waitUntil: 'domcontentloaded' });
-    await page.getByTestId('note-full-view').waitFor({ timeout: 180_000 });
-    await page.getByTestId('note-full-view').click();
+    await page.getByTestId('note-zoom-button').waitFor({ timeout: 180_000 });
+    await page.getByTestId('note-zoom-button').click();
     const stage = await page.getByTestId('note-view-stage').boundingBox();
     expect(stage).toMatchObject({ x: 0, y: 0, width: w, height: 900 });
     const bar = await page.getByTestId('note-action-bar').boundingBox();

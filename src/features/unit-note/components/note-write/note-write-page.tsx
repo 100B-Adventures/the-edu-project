@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation';
 import { unitNoteKeys } from '@/entities/unit-note';
 import type { UnitNoteDetail } from '@/entities/unit-note';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
-import { TutorialEditSlot } from '@/features/tutorial/components/tutorial-edit-slot';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { NoteStageFrame } from '@/features/unit-note/components/odokgong/note-stage-frame';
 import {
@@ -38,7 +37,6 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Minimize2 } from 'lucide-react';
 
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
 
@@ -134,22 +132,9 @@ export const NoteWritePage = ({
     },
     [paperPhotoUrl]
   );
-  // 노트 상세와 같은 상태: 전체 화면(종이를 누르면 켜짐) · 창이 열림 · 자료 재생으로 넓어짐.
-  const [full, setFull] = useState(false);
+  // 노트 상세와 같은 상태: 창이 열림 · 자료 재생으로 넓어짐. 종이에는 전체 화면을 거치지 않고 바로 쓴다(D-159 ②, 2회차 UF-14-3).
   const [wide, setWide] = useState(false);
   const [windowOpen, setWindowOpen] = useState(false);
-  useEffect(() => {
-    if (!full) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFull(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [full]);
-  const openFull = () => {
-    setFull(true);
-    showBottomToast('노트를 크게 열었어요 · 이제 써요');
-  };
   const [viewportHeight, setViewportHeight] = useState(() =>
     typeof window === 'undefined' ? 844 : window.innerHeight
   );
@@ -158,9 +143,7 @@ export const NoteWritePage = ({
     window.addEventListener('resize', apply);
     return () => window.removeEventListener('resize', apply);
   }, []);
-  const padHeight = full
-    ? Math.min(1400, Math.max(360, viewportHeight - 170))
-    : Math.min(900, Math.max(420, viewportHeight - 260));
+  const padHeight = Math.min(900, Math.max(420, viewportHeight - 260));
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const startedAt = useRef(new Date().toISOString());
   const [saved, setSaved] = useState(false);
@@ -344,7 +327,7 @@ export const NoteWritePage = ({
 
   return (
     <NoteStageFrame
-      full={full}
+      full={false}
       wide={wide}
       header={
         <>
@@ -364,14 +347,10 @@ export const NoteWritePage = ({
           </h1>
           <small
             data-testid="note-meta"
-            className={cn(
-              'text-gray-9 text-[0.84375rem] font-bold',
-              full && 'max-shell:hidden'
-            )}
+            className="text-gray-9 text-[0.84375rem] font-bold"
           >
             편집 중 · 자동 저장
           </small>
-          <TutorialEditSlot />
           {lessonRefId !== undefined && (
             <span
               data-testid="note-write-lesson-badge"
@@ -379,22 +358,6 @@ export const NoteWritePage = ({
             >
               스터디룸 {lessonDate}수업에서 반영
             </span>
-          )}
-          {full && (
-            <Button
-              type="button"
-              variant="outlined"
-              size="compact"
-              data-testid="note-full-exit"
-              onClick={() => setFull(false)}
-              className="gap-1.5 rounded-full bg-white"
-            >
-              <Minimize2
-                size={16}
-                aria-hidden="true"
-              />
-              <span className="max-shell:sr-only">전체 화면 끄기</span>
-            </Button>
           )}
         </>
       }
@@ -455,15 +418,11 @@ export const NoteWritePage = ({
           )}
           <section
             data-testid="note-write-paper"
-            data-full={full ? 'true' : 'false'}
             aria-label="필기 칸"
             className="shadow-odok-paper relative overflow-hidden rounded-md bg-white"
           >
             {padReady ? (
-              <div
-                className={cn(!full && 'pointer-events-none')}
-                data-writing={full ? 'true' : 'false'}
-              >
+              <div>
                 <SolutionDrawingPad
                   key={resumedStrokes ? 'resumed' : 'saved'}
                   height={padHeight}
@@ -483,16 +442,6 @@ export const NoteWritePage = ({
               <div
                 className="rounded-card bg-gray-2 h-90 w-full animate-pulse"
                 aria-label="저장한 노트를 불러오는 중"
-              />
-            )}
-            {/* 시안 solve.html:824 · AC-85c: 전체 화면이 아닐 때 종이를 누르면 먼저 전체 화면이 되고, 그 뒤 펜이 써진다. */}
-            {!full && padReady && (
-              <button
-                type="button"
-                aria-label="노트를 크게 열어 쓰기"
-                data-testid="note-write-open-full"
-                onClick={openFull}
-                className="absolute inset-0 cursor-zoom-in"
               />
             )}
           </section>
@@ -545,8 +494,7 @@ export const NoteWritePage = ({
           />
           <NoteActionBar
             ink={actions}
-            full={full}
-            onToggleFull={() => (full ? setFull(false) : openFull())}
+            full={false}
             onPhoto={setPaperPhoto}
             hidden={windowOpen}
           />

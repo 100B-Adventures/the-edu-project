@@ -504,20 +504,19 @@ describe('N1·N2·N17 노트 쓰기는 노트 상세의 빈 노트다(D-162 ②)
     expect(screen.getByPlaceholderText('제목')).toBeVisible();
   });
 
-  it('A135 종이를 누르면 먼저 전체 화면이 되고(data-full), 전체 화면 끄기나 Esc 로 돌아온다', async () => {
-    const user = userEvent.setup();
+  it('A134 종이에 전체 화면을 거치지 않고 바로 쓴다: 덮개·전체 화면 단추가 없고 저장은 글자 단추다', async () => {
     renderWithProviders(<NoteWritePage nodeId={12} />);
-    const paper = await screen.findByTestId('note-write-paper');
-    expect(paper).toHaveAttribute('data-full', 'false');
-    await user.click(screen.getByTestId('note-write-open-full'));
-    expect(screen.getByTestId('note-write-paper')).toHaveAttribute(
-      'data-full',
-      'true'
-    );
-    await user.keyboard('{Escape}');
-    expect(screen.getByTestId('note-write-paper')).toHaveAttribute(
-      'data-full',
-      'false'
-    );
+    await screen.findByTestId('note-write-paper');
+    expect(screen.queryByTestId('note-write-open-full')).toBeNull();
+    expect(screen.queryByTestId('note-full-view')).toBeNull();
+    expect(screen.queryByRole('button', { name: /전체 화면/ })).toBeNull();
+    expect(
+      screen.getByTestId('note-write-paper').parentElement
+    ).not.toHaveClass('pointer-events-none');
+    const save = screen.getByTestId('note-save');
+    expect(save).toHaveTextContent('저장');
+    // 획이 하나도 없으면 저장은 아직 못 누른다(저장 규칙은 그대로)
+    expect(save).toBeDisabled();
+    expect(screen.queryByTestId('tutorial-chip')).toBeNull();
   });
 });

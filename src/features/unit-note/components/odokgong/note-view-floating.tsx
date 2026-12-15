@@ -112,21 +112,19 @@ export const NoteFixPinsLink = ({
 };
 
 /**
- * 시안 v3.1.9 note-view 아래 떠 있는 막대(.acts): 풀이 화면과 같은 아이콘 도구 한 줄(펜 · 지우개 · 되돌리기 · 저장).
+ * 시안 v3.1.9 note-view 아래 떠 있는 막대(.acts): 풀이 화면과 같은 아이콘 도구 한 줄(펜 · 지우개 · 되돌리기 · 사진 + 주황 '저장' 글자 단추, 공용 도구 막대 D-162 ③).
  * 펜·지우개는 그 자리에서 쓰는 도구라 다른 쓰기 화면으로 보내지 않는다. 핀 표시 켜고 끄기는 위쪽 '선생님 핀 N' 칩을 누른다.
  * 1024 이상은 노트 영역 아래 가운데에, 미만은 탭 막대 위 왼쪽에 뜬다. 자료 창이 열리면 좁은 폭에서는 숨는다.
  */
 export const NoteActionBar = ({
   ink,
   full,
-  onToggleFull,
   onPhoto,
   hidden,
 }: {
   /** 도구 상태 + 저장. 노트 상세(NoteInk)와 노트 쓰기가 같은 모양으로 준다. */
   ink: EditToolControls & { saving: boolean; save: () => void };
   full: boolean;
-  onToggleFull: () => void;
   /** 사진 찍기 창에서 찍은(고른) 사진. 이 단원 끝쪽에 새 쪽으로 붙는다. */
   onPhoto: (file: File) => void;
   hidden?: boolean;
@@ -146,7 +144,7 @@ export const NoteActionBar = ({
       document.body.style.removeProperty('--note-bar-h');
     };
   }, [hidden]);
-  const iconButton = 'shrink-0';
+  const saveButton = 'font-body1-heading min-h-touch-min shrink-0 px-5';
   return (
     <div
       ref={barRef}
@@ -166,39 +164,14 @@ export const NoteActionBar = ({
         photoHint="종이 노트를 칸 안에"
         photoIconOnly="always"
       />
-      <Button
-        size="icon"
-        variant="outlined"
-        aria-label={full ? '전체 화면 끄기' : '전체 화면으로 보기'}
-        data-testid="note-full-view"
-        onClick={onToggleFull}
-        className={iconButton}
-      >
-        {full ? (
-          <Minimize2
-            size={20}
-            aria-hidden="true"
-          />
-        ) : (
-          <Maximize2
-            size={20}
-            aria-hidden="true"
-          />
-        )}
-      </Button>
       {/* 시안 v3.1.9 note-view `.acts [data-save]`(D-157). 눌러야 저장하고, 한 번 누르면 이력 한 줄이 남는다. */}
       <Button
-        size="icon"
         data-testid="note-save"
-        aria-label="저장"
         disabled={ink.saving}
         onClick={ink.save}
-        className={iconButton}
+        className={saveButton}
       >
-        <Save
-          size={20}
-          aria-hidden="true"
-        />
+        저장
       </Button>
     </div>
   );

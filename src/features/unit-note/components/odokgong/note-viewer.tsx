@@ -9,7 +9,6 @@ import type { UnitNoteDetail } from '@/entities/unit-note';
 import { useShellSub } from '@/features/app-shell/model/shell-sub';
 import { PinOverlay } from '@/features/note-pin/ui/pin-overlay';
 import { TeacherNotePages } from '@/features/note-pin/ui/teacher-note-pages';
-import { TutorialEditSlot } from '@/features/tutorial/components/tutorial-edit-slot';
 import {
   useNotePinMutations,
   useNotePins,
@@ -584,7 +583,6 @@ const NoteStage = ({
               <span className="max-shell:sr-only">전체 화면 끄기</span>
             </Button>
           )}
-          {!teacher && <TutorialEditSlot />}
           {!teacher && total > 1 && (
             <span
               data-testid="note-page-nav"
@@ -660,7 +658,6 @@ const NoteStage = ({
               <NoteActionBar
                 ink={ink}
                 full={full}
-                onToggleFull={() => (full ? closeFull() : openFull())}
                 onPhoto={(file) => void addFiles([file])}
                 hidden={windowOpen}
               />

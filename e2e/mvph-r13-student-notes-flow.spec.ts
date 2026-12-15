@@ -221,11 +221,11 @@ test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
       const bar = page.getByTestId('note-action-bar');
       await expect(bar).toBeVisible({ timeout: 90_000 });
 
-      // 막대는 풀이 화면과 같은 아이콘 도구 한 줄(펜·지우개·되돌리기·전체 화면·저장). 글자 버튼 4개가 아니다.
+      // 막대는 풀이 화면과 같은 아이콘 도구 한 줄(펜·지우개·되돌리기·사진) 뒤에 주황 '저장' 글자 단추 하나.
       const names = await bar.getByRole('button').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
       console.log(`R13-FLOW [${width}] 막대 ${names.join('/')}`);
-      expect(names).toEqual(['펜', '지우개', '되돌리기', '전체 화면으로 보기', '저장']);
-      expect(await bar.innerText()).toBe('');
+      expect(names).toEqual(['펜(한 번 더 누르면 색·굵기)', '지우개', '되돌리기', '종이 노트 사진 올리기', null]);
+      expect((await bar.innerText()).trim()).toContain('저장');
       const ys = await bar.locator('button').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().y)));
       expect(new Set(ys).size, '막대가 한 줄이다').toBe(1);
       // 시안에 없는 것: 판 블록·핀 고치기 링크·사진 올리기·핀 켜고 끄기 막대 버튼.
