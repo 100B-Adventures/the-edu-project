@@ -86,7 +86,7 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
     );
     expect(
       screen.getByRole('radio', { name: '예, 수업 중' }).className
-    ).toContain('min-h-[48px]');
+    ).toContain('min-h-[48px]!');
   });
 
   it('T-TP-ROW-2 거절: 신청 시각을 읽을 수 없으면 시각 없이 대기만 보인다', async () => {
