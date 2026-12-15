@@ -3,6 +3,7 @@ import { backendExtras } from '@/features/mvp-h-slice3/api/backend-extras';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { gradeFromSignup } from './lesson-request-fields';
 import {
   LessonRequestPanel,
   lessonRequestNotice,
@@ -51,7 +52,9 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
       .mockResolvedValue('SENT');
     render(<LessonRequestPanel />);
     const button = screen.getByRole('button', { name: '이 선생님께 신청' });
-    // 학년은 시안처럼 고2 가 골라져 있어 바로 보낼 수 있다. 한 줄은 선택이다.
+    // 학년은 필수라 고를 때까지 막혀 있다. 한 줄은 선택이다.
+    expect(button).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '고2' }));
     expect(button).toBeEnabled();
     fireEvent.change(screen.getByLabelText('선생님께 한 줄'), {
       target: { value: '고2 수학 미적분이 어려워요' },
@@ -79,12 +82,28 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
       .spyOn(backendExtras, 'sendLessonRequest')
       .mockResolvedValue('SENT');
     render(<LessonRequestPanel />);
+    fireEvent.click(screen.getByRole('button', { name: '고2' }));
     fireEvent.click(screen.getByRole('button', { name: '이 선생님께 신청' }));
     await waitFor(() =>
       expect(send).toHaveBeenCalledWith(
         expect.objectContaining({ message: '고2 학생이 1:1 수업을 신청해요' })
       )
     );
+  });
+  it('T-ELM-LT11 가입 학년으로 학년 칸을 채우고 값이 없으면 비워 둔다(학교 밖 포함)', () => {
+    expect(gradeFromSignup('HIGH', 1)).toBe('고1');
+    expect(gradeFromSignup('HIGH', 3)).toBe('고3');
+    expect(gradeFromSignup('OTHER', null)).toContain('학교에 다니지 않아요');
+    expect(gradeFromSignup('MIDDLE', 2)).toBe('');
+    expect(gradeFromSignup(null, null)).toBe('');
+  });
+  it('T-ELM-LT12 가입 학년을 못 읽으면 아무것도 고르지 않고 학년을 고를 때까지 신청 단추가 막힌다', async () => {
+    vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
+    render(<LessonRequestPanel />);
+    const send = await screen.findByTestId('lesson-request-send');
+    expect(send).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '고1' }));
+    expect(send).toBeEnabled();
   });
   it('T-LT-Q1 신청서는 두 갈래(지금 수업 중·새 상담)를 고르고, 고른 갈래의 칸과 값을 서버에 넘긴다', async () => {
     vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
@@ -184,6 +203,7 @@ describe('1:1 신청 선생님 식별', () => {
     fireEvent.change(screen.getByLabelText('선생님께 한 줄'), {
       target: { value: '수학이 어려워요' },
     });
+    fireEvent.click(screen.getByRole('button', { name: '고2' }));
     fireEvent.click(screen.getByRole('button', { name: '이 선생님께 신청' }));
     await waitFor(() =>
       expect(screen.getByText(/선생님을 찾지 못했어요/)).toBeInTheDocument()

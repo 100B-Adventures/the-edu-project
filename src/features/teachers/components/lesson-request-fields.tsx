@@ -2,6 +2,7 @@
 
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
+import { Button } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
 
 /**
@@ -10,12 +11,19 @@ import { cn } from '@/shared/lib';
  */
 export type RequestTrack = 'CURRENT_STUDENT' | 'NEW_CONSULT';
 
-export const GRADES = [
-  '고1',
-  '고2',
-  '고3',
-  '학교에 다니지 않아요(검정고시·N수 등)',
-] as const;
+const OUTSIDE_SCHOOL = '학교에 다니지 않아요(검정고시·N수 등)';
+export const GRADES = ['고1', '고2', '고3', OUTSIDE_SCHOOL] as const;
+
+/** 가입 정보(학교급·학년)를 신청서 학년 칸 값으로 바꾼다. 맞는 값이 없으면 빈 문자열(아무것도 고르지 않은 상태). */
+export const gradeFromSignup = (
+  schoolLevel: string | null | undefined,
+  currentGrade: number | null | undefined
+): string => {
+  if (schoolLevel === 'OTHER') return OUTSIDE_SCHOOL;
+  if (schoolLevel === 'HIGH' && currentGrade)
+    return ['고1', '고2', '고3'][currentGrade - 1] ?? '';
+  return '';
+};
 export const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;
 
 const TRACKS: { id: RequestTrack; title: string; hint: string }[] = [
@@ -117,8 +125,10 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
         {TRACKS.map((item) => {
           const on = track === item.id;
           return (
-            <button
+            <Button
               key={item.id}
+              variant="unstyled"
+              size="none"
               type="button"
               aria-pressed={on}
               data-testid={`lesson-track-${item.id}`}
@@ -139,7 +149,7 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
               >
                 {item.hint}
               </small>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -154,8 +164,10 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
           className="flex flex-wrap gap-2"
         >
           {GRADES.map((item, index) => (
-            <button
+            <Button
               key={item}
+              variant="unstyled"
+              size="none"
               type="button"
               aria-pressed={props.grade === item}
               onClick={() => props.onGrade(item)}
@@ -165,7 +177,7 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
               )}
             >
               {item}
-            </button>
+            </Button>
           ))}
         </div>
       </Field>
@@ -207,8 +219,10 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
           {WEEKDAYS.map((day) => {
             const on = props.days.includes(day);
             return (
-              <button
+              <Button
                 key={day}
+                variant="unstyled"
+                size="none"
                 type="button"
                 aria-pressed={on}
                 onClick={() =>
@@ -223,7 +237,7 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
                 className={cn(chipClass(on), 'min-w-12 px-3')}
               >
                 {day}
-              </button>
+              </Button>
             );
           })}
         </div>

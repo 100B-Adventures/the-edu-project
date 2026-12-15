@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { shellRepository } from '@/entities/shell';
+import { repository as studentRepository } from '@/entities/student';
 import {
   type LessonRequestResult,
   type LessonRequestRow,
@@ -18,6 +19,7 @@ import { PRIVATE } from '@/shared/constants';
 import {
   LessonRequestFields,
   type RequestTrack,
+  gradeFromSignup,
 } from './lesson-request-fields';
 import { WaitTutorialCard } from './lesson-wait-tutorial';
 
@@ -225,8 +227,8 @@ export const LessonRequestPanel = () => {
   const router = useRouter();
   const [accepting, setAccepting] = useState(true);
   const [track, setTrack] = useState<RequestTrack>('CURRENT_STUDENT');
-  // 시안 lesson-teacher.html 처음 화면: 고2 가 골라져 있다(학년은 필수라 비워 두지 않는다).
-  const [grade, setGrade] = useState('고2');
+  // 학년은 필수다. 가입 학년으로 미리 채우고(없으면 아무것도 고르지 않은 채 시작), 고를 때까지 신청 단추가 막힌다.
+  const [grade, setGrade] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [goal, setGoal] = useState('');
   const [message, setMessage] = useState('');
@@ -251,6 +253,20 @@ export const LessonRequestPanel = () => {
       alive = false;
     };
   }, [latestStatus]);
+  useEffect(() => {
+    let alive = true;
+    void studentRepository.mypage.basicInfo
+      .getBasicInfo()
+      .then((info) => {
+        const fromSignup = gradeFromSignup(info.schoolLevel, info.currentGrade);
+        // 학생이 먼저 골랐으면 덮어쓰지 않는다.
+        if (alive && fromSignup) setGrade((prev) => prev || fromSignup);
+      })
+      .catch(() => undefined); // 로그인 전·불러오기 실패면 미선택으로 둔다
+    return () => {
+      alive = false;
+    };
+  }, []);
   useEffect(() => {
     let alive = true;
     void backendExtras.mentorTeacherId().then(async (teacherId) => {
@@ -297,7 +313,9 @@ export const LessonRequestPanel = () => {
         : await backendExtras.sendLessonRequest({
             teacherId,
             // 서버가 빈 메시지를 400 으로 거절한다(12-15 걷기). 시안의 한 줄은 선택이라 비우면 학년으로 채운다.
-            message: message.trim() || `${grade} 학생이 1:1 수업을 신청해요`,
+            message:
+              message.trim() ||
+              `${grade.startsWith('학교') ? '학교 밖' : grade} 학생이 1:1 수업을 신청해요`,
             preferredTime: days.length > 0 ? days.join(' · ') : undefined,
             track,
             grade: grade.trim() || undefined,
@@ -395,7 +413,7 @@ export const LessonRequestPanel = () => {
           {/* 시안 .bar: 아래에 붙는 신청 막대. 모바일은 아래 탭 위에 얹힌다. */}
           <div
             data-testid="lesson-request-bar"
-            className="border-line-line1 bg-gray-1 shell:bottom-0 sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex justify-center border-t px-4 py-3 shadow-[0_-6px_16px_rgba(23,20,18,0.06)] md:-mx-6 md:px-6"
+            className="border-line-line1 bg-gray-1 shell:bottom-0 shadow-odok-1 sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex justify-center border-t px-4 py-3 md:-mx-6 md:px-6"
           >
             <Button
               type="button"

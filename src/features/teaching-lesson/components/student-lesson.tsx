@@ -17,6 +17,9 @@ import {
   sortLeaves,
 } from '@/features/unit-note/components/odokgong/notes-model';
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
+import { useSession } from '@/providers/session/session-context';
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { OdokImage } from '@/shared/assets/odok-image';
 import { Skeleton } from '@/shared/components/loading';
 import {
   Button,
@@ -25,10 +28,7 @@ import {
   showBottomToast,
 } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
-import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
-import { OdokImage } from '@/shared/assets/odok-image';
 import { cn } from '@/shared/lib';
-import { useSession } from '@/providers/session/session-context';
 import {
   Camera,
   Check,
@@ -335,9 +335,11 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
     'student',
     firstNote ? [firstNote.id] : []
   );
+  // 불러오는 중·불러오기 실패는 실제 0개와 다르다. 조회가 성공하기 전에는 공유를 막는다.
+  const problemsReady = !firstNote || firstProblems?.isSuccess === true;
   const firstProblemCount = firstProblems?.data?.problems?.length ?? 0;
   const handleShare = async () => {
-    if (!firstNote) return;
+    if (!firstNote || !problemsReady) return;
     try {
       const { url } = await shareMutation.mutateAsync(firstNote.id);
       setShareUrl(url);
@@ -390,7 +392,12 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
         <Button
           variant="outlined"
           className="gap-2"
-          disabled={!firstNote}
+          disabled={!firstNote || !problemsReady}
+          title={
+            firstProblems?.isError
+              ? '문제 수를 불러오지 못해 지금은 공유할 수 없어요'
+              : undefined
+          }
           isLoading={shareMutation.isPending}
           onClick={() => void handleShare()}
           data-testid="lesson-share-top"
