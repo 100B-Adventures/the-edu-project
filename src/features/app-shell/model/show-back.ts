@@ -8,6 +8,7 @@ const BACK_PATHS: RegExp[] = [
   /^\/dashboard\/teacher\/students\/\d+/,
   /^\/library(\/|$)/,
   /^\/lesson(\/|$)/,
+  /^\/teachers(\/|$)/,
   /^\/checkout(\/|$)/,
 ];
 

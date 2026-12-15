@@ -201,7 +201,7 @@ export const OfficeFrame = ({
                     : PRIVATE.DASHBOARD.STUDENT
                 }
               >
-                내 방 목록으로
+                {role === 'teacher' ? '내 방 목록으로' : '내 학습으로'}
               </Link>
             </Button>
           ),

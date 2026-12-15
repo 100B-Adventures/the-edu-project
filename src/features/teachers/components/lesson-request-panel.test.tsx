@@ -50,11 +50,14 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
       .spyOn(backendExtras, 'sendLessonRequest')
       .mockResolvedValue('SENT');
     render(<LessonRequestPanel />);
-    const button = screen.getByRole('button', { name: '신청서 보내기' });
-    expect(button).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('신청 내용'), {
+    const button = screen.getByRole('button', { name: '이 선생님께 신청' });
+    // 학년은 시안처럼 고2 가 골라져 있어 바로 보낼 수 있다. 한 줄은 선택이다.
+    expect(button).toBeEnabled();
+    fireEvent.change(screen.getByLabelText('선생님께 한 줄'), {
       target: { value: '고2 수학 미적분이 어려워요' },
     });
+    fireEvent.click(screen.getByRole('button', { name: '화' }));
+    fireEvent.click(screen.getByRole('button', { name: '금' }));
     fireEvent.click(button);
     await waitFor(() =>
       expect(screen.getByTestId('lesson-request-waiting')).toHaveTextContent(
@@ -65,8 +68,22 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
       expect.objectContaining({
         teacherId: 9,
         message: '고2 수학 미적분이 어려워요',
-        preferredTime: undefined,
+        preferredTime: '화 · 금',
+        grade: '고2',
       })
+    );
+  });
+  it('T-LT-Q5 한 줄을 비워도 학년으로 채워 서버에 보낸다(서버는 빈 메시지를 400 으로 거절)', async () => {
+    vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
+    const send = vi
+      .spyOn(backendExtras, 'sendLessonRequest')
+      .mockResolvedValue('SENT');
+    render(<LessonRequestPanel />);
+    fireEvent.click(screen.getByRole('button', { name: '이 선생님께 신청' }));
+    await waitFor(() =>
+      expect(send).toHaveBeenCalledWith(
+        expect.objectContaining({ message: '고2 학생이 1:1 수업을 신청해요' })
+      )
     );
   });
   it('T-LT-Q1 신청서는 두 갈래(지금 수업 중·새 상담)를 고르고, 고른 갈래의 칸과 값을 서버에 넘긴다', async () => {
@@ -75,18 +92,16 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
       .spyOn(backendExtras, 'sendLessonRequest')
       .mockResolvedValue('SENT');
     render(<LessonRequestPanel />);
-    expect(screen.queryByLabelText('초대 코드')).toBeNull();
+    expect(screen.queryByLabelText('바라는 점')).toBeNull();
     fireEvent.click(screen.getByTestId('lesson-track-CURRENT_STUDENT'));
-    fireEvent.change(screen.getByLabelText('선생님께 받은 초대 코드'), {
+    fireEvent.change(screen.getByLabelText('초대 코드'), {
       target: { value: '4K9Q2X' },
     });
-    fireEvent.change(screen.getByLabelText('학년'), {
-      target: { value: '고2' },
-    });
-    fireEvent.change(screen.getByLabelText('신청 내용'), {
+    fireEvent.click(screen.getByRole('button', { name: '고2' }));
+    fireEvent.change(screen.getByLabelText('선생님께 한 줄'), {
       target: { value: '수업 이어서 받고 싶어요' },
     });
-    fireEvent.click(screen.getByRole('button', { name: '신청서 보내기' }));
+    fireEvent.click(screen.getByRole('button', { name: '이 선생님께 신청' }));
     await waitFor(() =>
       expect(send).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -107,7 +122,9 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
         '지금은 새 수업을 받지 않아요'
       )
     );
-    expect(screen.queryByRole('button', { name: '신청서 보내기' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: '이 선생님께 신청' })
+    ).toBeNull();
   });
   it('T-ELM-LT2 거절: 중복·로그인·실패마다 이유 문구가 보인다', () => {
     expect(lessonRequestNotice('ALREADY_PENDING')).toContain('이미 보낸 신청');
@@ -134,7 +151,9 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
     render(<LessonRequestPanel />);
     expect(await screen.findByText('신청을 보냈어요')).toBeVisible();
     expect(screen.getByText('선생님이 확인하면 이 방이 열려요.')).toBeVisible();
-    expect(screen.queryByRole('button', { name: '신청서 보내기' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: '이 선생님께 신청' })
+    ).toBeNull();
   });
   it('T-ELM-LT4 거절된 신청은 받아들여지지 않았다는 화면을 보인다(시안 decl)', async () => {
     vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([
@@ -151,7 +170,7 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
     ]);
     render(<LessonRequestPanel />);
     expect(
-      await screen.findByRole('button', { name: '신청서 보내기' })
+      await screen.findByRole('button', { name: '이 선생님께 신청' })
     ).toBeVisible();
   });
 });
@@ -162,10 +181,10 @@ describe('1:1 신청 선생님 식별', () => {
     vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(null);
     const send = vi.spyOn(backendExtras, 'sendLessonRequest');
     render(<LessonRequestPanel />);
-    fireEvent.change(screen.getByLabelText('신청 내용'), {
+    fireEvent.change(screen.getByLabelText('선생님께 한 줄'), {
       target: { value: '수학이 어려워요' },
     });
-    fireEvent.click(screen.getByRole('button', { name: '신청서 보내기' }));
+    fireEvent.click(screen.getByRole('button', { name: '이 선생님께 신청' }));
     await waitFor(() =>
       expect(screen.getByText(/선생님을 찾지 못했어요/)).toBeInTheDocument()
     );
@@ -197,7 +216,7 @@ describe('1:1 신청 취소·거절 사유(시안 lesson-teacher.html wait·decl
     fireEvent.click(screen.getByTestId('lesson-request-cancel-yes'));
     await waitFor(() => expect(cancel).toHaveBeenCalledWith(7));
     expect(await screen.findByTestId('lesson-request-canceled')).toBeVisible();
-    expect(screen.getByLabelText('신청 내용')).toBeVisible();
+    expect(screen.getByLabelText('선생님께 한 줄')).toBeVisible();
   });
   it('T-ELM-LT8 취소 확인을 거절하면 아무것도 보내지 않는다', async () => {
     vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([row({})]);

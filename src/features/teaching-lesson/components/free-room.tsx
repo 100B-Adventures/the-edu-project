@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui';
 
 const LESSON_REQUEST_HREF = '/teachers';
@@ -13,33 +15,40 @@ const LESSON_REQUEST_HREF = '/teachers';
  */
 export const FreeRoom = () => (
   <div
-    className="gap-section-gap flex flex-col"
+    className="p-card-pad grid min-h-[calc(100dvh-5.25rem)] place-items-center"
     data-testid="free-room"
   >
     <section
-      className="border-line-line1 rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
+      className="border-line-line1 rounded-card p-card-pad gap-section-gap grid w-full max-w-[45rem] items-center border bg-white md:grid-cols-[11.25rem_minmax(0,1fr)]"
       data-testid="free-room-sent"
     >
-      <span className="font-label-heading text-orange-10">무료 학생</span>
-      <h1 className="font-headline1-heading text-text-main">
-        선생님과 공부하는 방은
-        <br />
-        수업을 신청하면 열려요
-      </h1>
-      <p
-        className="font-body2-normal text-gray-9"
-        data-testid="free-room-empty"
-      >
-        강의·과제·공지·질문·구성원을 한 화면에서 보고, 내가 낸 풀이에 선생님
-        답을 받아요.
-      </p>
-      <Button
-        asChild
-        size="cta"
-        className="self-start"
-      >
-        <Link href={LESSON_REQUEST_HREF}>1:1 수업 신청서 쓰기</Link>
-      </Button>
+      <OdokImage
+        src={ODOK_ASSETS.illust.studyRoom}
+        alt="스터디룸 미리보기"
+        className="rounded-card h-[9.375rem] w-full object-cover md:h-auto"
+      />
+      <div className="gap-block-gap flex flex-col">
+        <span className="font-label-heading text-orange-10">무료 학생</span>
+        <h1 className="font-headline1-heading text-text-main">
+          선생님과 공부하는 방은
+          <br />
+          수업을 신청하면 열려요
+        </h1>
+        <p
+          className="font-body2-normal text-gray-9"
+          data-testid="free-room-empty"
+        >
+          강의·과제·공지·질문·구성원을 한 화면에서 보고, 내가 낸 풀이에 선생님
+          답을 받아요.
+        </p>
+        <Button
+          asChild
+          size="cta"
+          className="self-start"
+        >
+          <Link href={LESSON_REQUEST_HREF}>1:1 수업 신청서 쓰기</Link>
+        </Button>
+      </div>
     </section>
   </div>
 );

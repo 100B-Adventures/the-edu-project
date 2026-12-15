@@ -35,8 +35,11 @@ const RequestRow = ({
   open,
   onToggle,
   onDone,
+  index,
 }: {
   request: LessonRequestRow;
+  /** 목록 안 순서(0부터). 누르는 단추의 testid 에 붙는다. */
+  index: number;
   open: boolean;
   onToggle: () => void;
   onDone: (id: number, accepted: boolean) => void;
@@ -83,6 +86,7 @@ const RequestRow = ({
         variant="unstyled"
         size="none"
         aria-expanded={open}
+        data-testid={`teacher-request-open-${index}`}
         onClick={onToggle}
         className="min-h-touch-min px-card-pad w-full justify-between gap-3 py-3 text-left"
       >
@@ -336,9 +340,10 @@ export const TeacherRequestsPage = () => {
             data-testid="teacher-requests-rows"
             className="divide-line-line1 divide-y"
           >
-            {requests.map((request) => (
+            {requests.map((request, index) => (
               <RequestRow
                 key={request.id}
+                index={index}
                 request={request}
                 open={(openId ?? requests[0]?.id) === request.id}
                 onToggle={() =>

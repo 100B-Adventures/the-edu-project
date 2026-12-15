@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -166,6 +166,8 @@ type DayRowProps = {
   note: NoteRow;
   /** 이 방의 몇 번째 수업인가(가장 오래된 것이 1회). 시안 t-lesson.html:244 의 `요일 · N회`. */
   nth: number;
+  /** 첫 수업(가장 최근)만 처음부터 펼친다(시안 t-lesson OPEN={0:1}). */
+  defaultOpen?: boolean;
   problems: NoteProblemRow[];
   hint: string | null;
   isAttachOpen: boolean;
@@ -177,12 +179,14 @@ export const DayRow = ({
   studyRoomId,
   note,
   nth,
+  defaultOpen = false,
   problems,
   hint,
   isAttachOpen,
   onPickAttach,
   onShare,
 }: DayRowProps) => {
+  const [open, setOpen] = useState(defaultOpen);
   const detail = useGetTeacherNoteDetail(note.id);
   const content = (detail.data as NoteDetail | undefined)?.resolvedContent
     ?.content;
@@ -203,14 +207,19 @@ export const DayRow = ({
         </p>
       </div>
       <div className="border-line-line1 relative min-w-0 border-l pl-5">
-        <p
-          className="font-label-normal text-text-sub1 mb-2"
+        <Button
+          variant="unstyled"
+          size="none"
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="font-label-normal text-text-sub1 min-h-touch-min mb-2 text-left"
           data-testid="lesson-day-summary"
         >
           {note.title} · 판서 {photos.length}장 · 같이 푼 문제 {problems.length}
           개
-        </p>
-        {
+        </Button>
+        {open && (
           <article className="border-line-line1 rounded-card mt-3 flex min-w-0 flex-col gap-5 border bg-white p-4 lg:p-6">
             <section aria-label="배운 것">
               <p className="font-label-heading text-orange-10 mb-1">배운 것</p>
@@ -343,7 +352,7 @@ export const DayRow = ({
               공유 링크 복사
             </Button>
           </article>
-        }
+        )}
       </div>
     </li>
   );
@@ -408,7 +417,7 @@ export const StudentTabs = ({
         className="flex flex-wrap gap-2"
         data-testid="lesson-student-tabs"
       >
-        {students.map((student) => {
+        {students.map((student, index) => {
           const on = student.studentId === selectedId;
           return (
             <Button
@@ -417,6 +426,7 @@ export const StudentTabs = ({
               type="button"
               aria-pressed={on}
               aria-current={on ? 'true' : undefined}
+              data-testid={`lesson-student-tab-${index}`}
               onClick={() => select(student.studentId)}
               className={
                 on

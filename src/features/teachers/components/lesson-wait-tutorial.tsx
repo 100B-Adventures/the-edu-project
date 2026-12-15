@@ -53,9 +53,13 @@ const WaitTutorialInner = () => {
       {!done && (
         <Button
           asChild
-          className="self-start"
+          size="large"
+          className="w-full"
         >
-          <Link href={href}>
+          <Link
+            href={href}
+            data-testid="lesson-wait-tutorial-link"
+          >
             {k > 0 ? `튜토리얼 이어서 하기 · ${k}/${TOTAL}` : '튜토리얼 보기'}
           </Link>
         </Button>

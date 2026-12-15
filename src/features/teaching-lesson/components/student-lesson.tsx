@@ -387,7 +387,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
             />
           ) : (
             <ol className="gap-block-gap flex flex-col">
-              {noteRows.map((note) => {
+              {noteRows.map((note, index) => {
                 const day = dayParts(note.taughtAt);
                 const open = note.id === activeId;
                 return (
@@ -436,6 +436,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
                           variant="unstyled"
                           type="button"
                           aria-expanded={false}
+                          data-testid={`lesson-day-open-${index}`}
                           onClick={() => setOpenId(note.id)}
                           className="min-h-touch-min gap-content-gap flex w-full items-center p-3 text-left"
                         >
