@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import { RotateCcw } from 'lucide-react';
 
@@ -21,13 +22,14 @@ const Wrapper = ({
   'data-go': string;
 }) =>
   onOpen ? (
-    <button
+    <Button
+      variant="unstyled"
       type="button"
       onClick={onOpen}
       {...rest}
     >
       {children}
-    </button>
+    </Button>
   ) : (
     <Link
       href={href}
