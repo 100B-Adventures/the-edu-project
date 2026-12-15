@@ -153,7 +153,7 @@ const DETAIL = {
       versionNo: 1,
       kind: 'SUBMITTED',
       createdAt: '2026-11-23T09:00:00',
-      strokeCount: 4,
+      strokeCount: 0,
       pngUrl: null,
       strokesPending: false,
       diffMarks: [{ y0: 0.1, y1: 0.2 }],
@@ -162,6 +162,12 @@ const DETAIL = {
   wrongAnswer: { id: 501, reviewCount: 0, status: 'ACTIVE' },
   submittedAnswer: '3',
   rewardPreview: { fixExp: 20, blankExp: 30 },
+};
+
+// 획이 저장돼 있는 옛 판(획 개수 > 0). 첫 빈 판은 DETAIL(획 0개).
+const STORED_DETAIL = {
+  ...DETAIL,
+  versions: [{ ...DETAIL.versions[0], strokeCount: 4 }],
 };
 
 const EXPLANATION = {
@@ -675,7 +681,8 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     });
     const user = userEvent.setup();
     mocks.get.mockImplementation((url: string) => {
-      if (url === '/student/solution-notes/3') return Promise.resolve(DETAIL);
+      if (url === '/student/solution-notes/3')
+        return Promise.resolve(STORED_DETAIL);
       if (url === '/student/solution-notes/3/explanation')
         return Promise.resolve(EXPLANATION);
       if (url.endsWith('/versions/1'))
@@ -723,7 +730,8 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     });
     const user = userEvent.setup();
     mocks.get.mockImplementation((url: string) => {
-      if (url === '/student/solution-notes/3') return Promise.resolve(DETAIL);
+      if (url === '/student/solution-notes/3')
+        return Promise.resolve(STORED_DETAIL);
       if (url === '/student/solution-notes/3/explanation')
         return Promise.resolve(EXPLANATION);
       if (url.endsWith('/versions/1'))
@@ -769,10 +777,10 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     mocks.get.mockImplementation((url: string) => {
       if (url === '/student/solution-notes/3')
         return Promise.resolve({
-          ...DETAIL,
+          ...STORED_DETAIL,
           versions: [
             {
-              ...DETAIL.versions[0],
+              ...STORED_DETAIL.versions[0],
               strokeCount: 0,
               pngUrl: 'https://cdn.example/old.png',
             },
@@ -887,10 +895,12 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
       const id = url.match(/solution-notes\/(\d+)/)?.[1];
       if (url === `/student/solution-notes/${id}`)
         return Promise.resolve({
-          ...DETAIL,
+          ...STORED_DETAIL,
           solutionNoteId: Number(id),
           currentVersionNo: id === '3' ? 1 : 2,
-          versions: [{ ...DETAIL.versions[0], versionNo: id === '3' ? 1 : 2 }],
+          versions: [
+            { ...STORED_DETAIL.versions[0], versionNo: id === '3' ? 1 : 2 },
+          ],
         });
       if (url.endsWith('/explanation')) return Promise.resolve(EXPLANATION);
       if (/\/versions\/\d+$/.test(url))
@@ -930,6 +940,41 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     expect(mocks.loadDraft).not.toHaveBeenCalled();
     expect(screen.queryByText(/고칠 수 없어요/)).toBeNull();
   });
+
+  it.each([
+    ['null', null],
+    ['빈 문자열', ''],
+  ])(
+    'S21-LEGACY-6 획은 있는데 획 파일 주소(strokesUrl)가 없고(업로드 대기) PNG 주소가 %s 이면 저장이 잠기고 업로드·판 저장을 부르지 않는다',
+    async (_name, pngUrl) => {
+      mocks.get.mockImplementation((url: string) => {
+        if (url === '/student/solution-notes/3')
+          return Promise.resolve({
+            ...STORED_DETAIL,
+            versions: [{ ...STORED_DETAIL.versions[0], strokeCount: 4 }],
+          });
+        if (url === '/student/solution-notes/3/explanation')
+          return Promise.resolve(EXPLANATION);
+        if (url.endsWith('/versions/1'))
+          return Promise.resolve({
+            versionNo: 1,
+            kind: 'SUBMITTED',
+            pngUrl,
+            strokesUrl: null,
+            diffMarks: [],
+          });
+        return Promise.reject(new Error(`unmocked ${url}`));
+      });
+      const user = userEvent.setup();
+      renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+      await screen.findByTestId('note-save-fix');
+      await user.click(screen.getByTestId('pad-replace'));
+      expect(screen.getByTestId('note-save-fix')).toBeDisabled();
+      await user.click(screen.getByTestId('note-save-fix'));
+      expect(mocks.upload).not.toHaveBeenCalled();
+      expect(revisions()).toHaveLength(0);
+    }
+  );
 
   it.each([
     ['null', null],
@@ -977,8 +1022,10 @@ describe('해설 원문 그림 (스모크에서 발견)', () => {
 describe('S21-X 풀이노트 한 영역의 그리기 예외는 페이지 전체 오류가 되지 않는다 (QA b06295b 1번)', () => {
   it('S21-X1 풀이 그림 주소가 이상해도 풀이노트 머리·해설은 그대로 보이고 그림 자리만 안내가 뜬다', async () => {
     const BAD = {
-      ...DETAIL,
-      versions: [{ ...DETAIL.versions[0], pngUrl: 'uploader/image/a.png' }],
+      ...STORED_DETAIL,
+      versions: [
+        { ...STORED_DETAIL.versions[0], pngUrl: 'uploader/image/a.png' },
+      ],
     };
     mocks.getConsent.mockResolvedValue({ granted: true });
     mocks.get.mockImplementation((url: string) =>
