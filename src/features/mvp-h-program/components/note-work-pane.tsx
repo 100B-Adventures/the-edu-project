@@ -177,8 +177,8 @@ export const NoteWorkPane = ({
               setColor(c.value);
               setTool('pen');
             }}
-            // 보이는 색 칸은 시안 .sw 22px, 누르는 칸은 36 으로 두고 음수 좌우 여백으로 자리는 22 만 차지한다(이웃 간격은 시안 그대로).
-            className="shell:size-9 shell:min-w-9 shell:-mx-1.75 shell:shrink flex size-11 shrink-0 items-center justify-center rounded-full border-0"
+            // 보이는 색 칸은 시안 .sw 22px, 누르는 칸은 서로 겹치지 않는 36x36 이다(누름 정확도 우선, 색 사이가 시안보다 넓다).
+            className="shell:size-9 shell:min-w-9 shell:shrink flex size-11 shrink-0 items-center justify-center rounded-full border-0"
           >
             <span
               className={cn(
