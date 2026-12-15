@@ -597,6 +597,8 @@ body {
   --spacing-control-xs: var(--component-control-xs); /* 기존 xsmall 제어 */
   --spacing-control-md: 52px; /* 기존 medium 제어 */
   --spacing-control-xl: 64px; /* 기존 large 제어 */
+  --spacing-choice-pill-h: 48px; /* 알약 선택지 높이(시안 t-requests .yn button) */
+  --spacing-choice-pill-x: 18px; /* 알약 선택지 좌우 안쪽 여백 */
   /* 휴대폰의 데스크톱 사이트 축소 배율(약 412/980)에서도 읽고 누를 수 있는 복구 안내 */
   --spacing-desktop-site-notice: 120px;
   --spacing-desktop-site-notice-target: 112px;

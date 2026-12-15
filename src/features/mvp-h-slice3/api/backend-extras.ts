@@ -25,12 +25,13 @@ export type LessonRequestRow = {
   status: string;
   /** 거절된 신청에 선생님이 남긴 한 줄(없을 수 있다). */
   declineReason: string | null;
-  /** 보낸 시각(ISO). 서버가 안 주면 빈 문자열. 72시간 경과 안내에 쓴다. */
-  createdAt: string;
-  /** 신청서에 적은 학년(없으면 빈 문자열). */
-  grade: string;
   /** 초대 코드로 들어온 신청(서버 intake.inviteCode 가 있다). 시안 t-requests 의 '초대 코드' 태그. */
   viaInvite?: boolean;
+  /** 신청한 시각(서버 createdAt, ISO). 시안 t-requests 줄 오른쪽 '오늘 20:14'와 72시간 경과 안내에 쓴다. 없으면 빈 문자열. */
+  createdAt?: string;
+  /** 신청서(intake)의 학년·요일. 시안 줄 둘째 줄 '고2 · 화·금'. 없으면 빈 문자열. */
+  grade?: string;
+  days?: string;
 };
 export type LevelTestRow = {
   id: number;
@@ -75,14 +76,15 @@ export const parseHomeReviews = (value: unknown): HomeReview[] =>
       example: r.example === true,
     }));
 
-const intakeOf = (r: Record<string, unknown>): Record<string, unknown> =>
-  typeof r.intake === 'object' && r.intake !== null
-    ? (r.intake as Record<string, unknown>)
-    : {};
 const hasInviteCode = (intake: unknown) =>
   typeof intake === 'object' &&
   intake !== null &&
   str((intake as { inviteCode?: unknown }).inviteCode).trim() !== '';
+
+const intakeText = (intake: unknown, key: 'grade' | 'days') =>
+  intake && typeof intake === 'object'
+    ? str((intake as Record<string, unknown>)[key]).trim()
+    : '';
 
 export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
   rows(value)
@@ -99,9 +101,10 @@ export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
         typeof r.declineReason === 'string' && r.declineReason !== ''
           ? r.declineReason
           : null,
-      createdAt: str(r.createdAt),
-      grade: str(intakeOf(r).grade),
       viaInvite: hasInviteCode(r.intake),
+      createdAt: str(r.createdAt),
+      grade: intakeText(r.intake, 'grade'),
+      days: intakeText(r.intake, 'days'),
     }));
 
 export const parseLevelTests = (value: unknown): LevelTestRow[] =>

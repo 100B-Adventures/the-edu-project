@@ -20,6 +20,8 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { ChevronRight, Home, Inbox, Users } from 'lucide-react';
 
+import { requestMetaLabel, requestTimeLabel } from '../model/request-time';
+
 const DECLINE_REASONS = [
   '일정이 안 맞아요',
   '지금 정원이 찼어요',
@@ -92,6 +94,7 @@ const RequestRow = ({
     );
     onDone(request.id, accept);
   };
+  const timeText = requestTimeLabel(request.createdAt ?? '');
   return (
     <li data-testid="teacher-request-row">
       <Button
@@ -101,7 +104,10 @@ const RequestRow = ({
         aria-expanded={open}
         data-testid={`teacher-request-open-${index}`}
         onClick={onToggle}
-        className="min-h-touch-min px-card-pad w-full justify-between gap-3 py-3 text-left"
+        className={cn(
+          'min-h-touch-min px-card-pad flex w-full items-center justify-between gap-3 py-3 text-left',
+          open && 'bg-orange-1'
+        )}
       >
         <span className="flex min-w-0 flex-col">
           <b className="font-body2-heading text-text-main truncate">
@@ -116,22 +122,25 @@ const RequestRow = ({
             )}
           </b>
           <small className="font-caption-normal text-gray-9">
-            {[
-              request.grade || null,
-              request.preferredTime ?? '요일 미정',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+            {requestMetaLabel(request)}
           </small>
         </span>
-        <small className="font-caption-heading text-gray-9 shrink-0">
+        <small
+          data-testid="request-time"
+          className="font-caption-heading text-gray-9 shrink-0 text-right"
+        >
+          {timeText}
+          {timeText && <br />}
           대기
         </small>
       </Button>
       {open && (
         <div className="px-card-pad gap-inline-gap flex flex-col pb-4">
           {request.message && (
-            <p className="font-body2-normal text-text-main">
+            <p
+              data-testid="request-quote"
+              className="font-body2-normal text-text-main rounded-card bg-gray-1 px-3.5 py-2.5"
+            >
               “{request.message}”
             </p>
           )}

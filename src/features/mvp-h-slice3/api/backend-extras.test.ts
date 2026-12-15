@@ -42,6 +42,23 @@ describe('백엔드 04408f2 응답 모양(HM9·FL-35·LV13)', () => {
     ]);
     expect(rows.map((r) => r.viaInvite)).toEqual([true, false, false]);
   });
+  it('T-RQT-4 신청 시각·학년·요일은 서버 값을 그대로 읽고, 없으면 빈 문자열이다', () => {
+    const [full, bare] = parseLessonRequests([
+      {
+        id: 1,
+        studentName: 'a',
+        createdAt: '2026-12-15T20:14:00',
+        intake: { grade: '고2', days: '화·금' },
+      },
+      { id: 2, studentName: 'b' },
+    ]);
+    expect([full?.createdAt, full?.grade, full?.days]).toEqual([
+      '2026-12-15T20:14:00',
+      '고2',
+      '화·금',
+    ]);
+    expect([bare?.createdAt, bare?.grade, bare?.days]).toEqual(['', '', '']);
+  });
   it('T-ELM-FL35 선생님 받은 1:1 신청 목록: 학생 이름·메시지·희망 시간', () => {
     const rows = parseLessonRequests([
       {
