@@ -202,4 +202,20 @@ describe('1:1 신청 취소·거절 사유(시안 lesson-teacher.html wait·decl
       await screen.findByTestId('lesson-request-decline-reason')
     ).toHaveTextContent('지금 정원이 찼어요');
   });
+  it('T-ELM-LT10 거절된 학생에게 막다른 길이 없다: 다른 선생님 보기·홈으로와 내 노트가 그대로라는 안내 (PRD AC-64l·88e)', async () => {
+    vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([
+      row({ status: 'DECLINED' }),
+    ]);
+    render(<LessonRequestPanel />);
+    expect(
+      await screen.findByTestId('lesson-request-declined-other')
+    ).toHaveAttribute('href', '/list/teachers');
+    expect(screen.getByRole('link', { name: '홈으로' })).toHaveAttribute(
+      'href',
+      '/'
+    );
+    expect(
+      screen.getByTestId('lesson-request-declined-note')
+    ).toHaveTextContent('그대로 내 노트에 있어요');
+  });
 });

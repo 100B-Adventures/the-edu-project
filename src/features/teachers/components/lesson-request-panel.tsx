@@ -11,7 +11,7 @@ import {
   backendExtras,
 } from '@/features/mvp-h-slice3/api/backend-extras';
 import { Button } from '@/shared/components/ui/button';
-import { PRIVATE } from '@/shared/constants';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
 
 /** 보낸 뒤·이미 보낸 뒤·로그인 필요·실패 각각 사용자에게 보이는 문구(3.1.9 lesson-teacher.html 대기·late). */
 export const lessonRequestNotice = (
@@ -163,12 +163,28 @@ const DeclinedView = ({ row }: { row: LessonRequestRow | null }) => (
         </span>
       </p>
     )}
-    <Link
-      href="/"
-      className="font-label-heading text-orange-11 min-h-touch-min inline-flex items-center"
+    <p
+      data-testid="lesson-request-declined-note"
+      className="font-caption-normal text-gray-9"
     >
-      홈으로
-    </Link>
+      튜토리얼에서 쓴 노트와 풀이는 그대로 내 노트에 있어요.
+    </p>
+    {/* PRD AC-64l: 거절된 학생은 홈에서 다른 선생님에게 다시 신청할 수 있다. 막다른 길이 되지 않게 두 길을 모두 둔다. */}
+    <div className="gap-content-gap flex flex-wrap">
+      <Link
+        href={PUBLIC.CORE.LIST.TEACHERS}
+        data-testid="lesson-request-declined-other"
+        className="font-label-heading text-orange-11 min-h-touch-min inline-flex items-center"
+      >
+        다른 선생님 알아보기
+      </Link>
+      <Link
+        href="/"
+        className="font-label-heading text-orange-11 min-h-touch-min inline-flex items-center"
+      >
+        홈으로
+      </Link>
+    </div>
   </div>
 );
 

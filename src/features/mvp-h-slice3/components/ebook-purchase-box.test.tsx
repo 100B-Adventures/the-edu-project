@@ -5,13 +5,14 @@ import { EbookPurchaseBox } from './ebook-purchase-box';
 
 const state = vi.hoisted(() => ({
   ebook: null as null | { courseId: number; productId: number; price: number },
+  loading: false,
 }));
 
 vi.mock('../hooks/use-sales-offers', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../hooks/use-sales-offers')>()),
   useSalesOffers: () => ({
-    data: { program: null, ebook: state.ebook },
-    loading: false,
+    data: state.loading ? null : { program: null, ebook: state.ebook },
+    loading: state.loading,
     error: false,
     reload: vi.fn(),
   }),
@@ -20,6 +21,7 @@ vi.mock('../hooks/use-sales-offers', async (importOriginal) => ({
 describe('전자책 자물쇠 칸 (시안 library.html:91, 대조표 #8)', () => {
   beforeEach(() => {
     state.ebook = null;
+    state.loading = false;
   });
 
   test('T-EBK-1 전자책 상품이 있으면 바로 사기가 그 상품 결제로 간다', () => {
@@ -40,6 +42,15 @@ describe('전자책 자물쇠 칸 (시안 library.html:91, 대조표 #8)', () =>
     expect(screen.getByRole('link', { name: '바로 사기' })).toHaveAttribute(
       'href',
       '/ebook'
+    );
+  });
+
+  test('T-EBK-3 R06 상품을 조회하는 동안에도 바로 사기는 판매 안내(/ebook)가 아니라 결제 화면을 가리킨다', () => {
+    state.loading = true;
+    render(<EbookPurchaseBox />);
+    expect(screen.getByRole('link', { name: '바로 사기' })).toHaveAttribute(
+      'href',
+      '/checkout?p=ebook'
     );
   });
 });

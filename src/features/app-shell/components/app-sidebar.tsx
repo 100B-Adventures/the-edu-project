@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 
 import { cn } from '@/shared/lib';
 
+import { usePendingRequestCount } from '../hooks/use-pending-request-count';
 import type { ShellRole } from '../hooks/use-shell-nav';
 import type { NavItem } from '../model/nav-config';
 import { NavIcon } from './nav-icon';
@@ -16,6 +17,7 @@ import { OdokLogo } from './odok-logo';
 export const AppSidebar = ({
   items,
   footer,
+  role,
   subtitle,
 }: {
   items: NavItem[];
@@ -25,6 +27,7 @@ export const AppSidebar = ({
   subtitle?: string;
 }) => {
   const pathname = usePathname();
+  const pending = usePendingRequestCount(role === 'ROLE_TEACHER');
   const renderItem = (item: NavItem) => {
     const active = item.match.test(pathname);
     return (
@@ -34,7 +37,9 @@ export const AppSidebar = ({
         aria-current={active ? 'page' : undefined}
         className={cn(
           'gap-content-gap rounded-card flex h-11 items-center px-3 text-[0.96875rem] font-bold transition-colors duration-100',
-          active ? 'bg-orange-1 text-odok-acc-deep' : 'text-gray-10 hover:bg-gray-1'
+          active
+            ? 'bg-orange-1 text-odok-acc-deep'
+            : 'text-gray-10 hover:bg-gray-1'
         )}
       >
         <NavIcon
@@ -42,6 +47,15 @@ export const AppSidebar = ({
           className="size-5"
         />
         {item.label}
+        {item.key === 'requests' && pending > 0 && (
+          <span
+            data-testid="sidebar-request-count"
+            aria-label={`처리할 1:1 신청 ${pending}건`}
+            className="bg-odok-acc-deep font-caption-heading ml-auto inline-flex h-5.5 min-w-5.5 items-center justify-center rounded-full px-2 text-white"
+          >
+            {pending}
+          </span>
+        )}
       </Link>
     );
   };

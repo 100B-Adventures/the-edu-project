@@ -1,5 +1,13 @@
 import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+/**
+ * 토큰으로 만든 테두리 두께 `border-precision`(1.5px)을 색 클래스로 오해하지 않게 알려 준다.
+ * 모르면 뒤따르는 `border-line-line2` 같은 색 클래스가 이 두께를 지워 테두리가 0px 로 나온다(R25).
+ */
+const twMerge = extendTailwindMerge({
+  extend: { classGroups: { 'border-w': [{ border: ['precision'] }] } },
+});
 
 export const cn = (...inputs: ClassValue[]) => {
   return twMerge(clsx(inputs));

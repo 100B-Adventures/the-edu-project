@@ -1,6 +1,6 @@
 import { buildShellNav } from '@/features/app-shell/model/nav-config';
 import { renderWithProviders } from '@/tests/utils';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { TeacherProfilePage } from './teacher-profile-page';
@@ -20,8 +20,14 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
   });
 
   it('T-TP-2 프로필 화면은 이름 없이도 열리고 수정 링크가 마이페이지로 간다', () => {
-    render(<TeacherProfilePage />);
+    renderWithProviders(<TeacherProfilePage />);
     expect(screen.getByText('내 프로필')).toBeTruthy();
+    // 시안 t-profile: 위 소개 카드 + 밑줄 탭 + 오른쪽 '학생에게 보이는 프로필'(R34)
+    expect(screen.getByTestId('teacher-profile-hero')).toBeTruthy();
+    expect(screen.getByTestId('teacher-profile-actions')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '수업 안내' }).className).toContain(
+      'border-b-2'
+    );
     expect(screen.getByRole('link', { name: '프로필 정보 수정' })).toBeTruthy();
   });
 

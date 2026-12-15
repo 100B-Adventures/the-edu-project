@@ -14,6 +14,13 @@ import { checkoutHref, useSalesOffers } from '../hooks/use-sales-offers';
 export const EbookPurchaseBox = () => {
   const offers = useSalesOffers();
   const ebook = offers.data?.ebook ?? null;
+  // 상품 조회 중에는 판매 안내(/ebook)가 아니라 결제 화면의 전자책 기본 주소를 가리킨다.
+  // 그 화면이 상품을 스스로 찾아 연다(R06: 1.2~3초 동안 /ebook 을 가리켜 그때 누르면 판매 화면으로 가던 문제).
+  const buyHref = ebook
+    ? checkoutHref(ebook)
+    : offers.loading
+      ? '/checkout?p=ebook'
+      : '/ebook';
   return (
     <Card data-testid="ebook-purchase-box">
       <Card.Header>
@@ -33,7 +40,7 @@ export const EbookPurchaseBox = () => {
           asChild
           variant="outlined"
         >
-          <Link href={ebook ? checkoutHref(ebook) : '/ebook'}>바로 사기</Link>
+          <Link href={buyHref}>바로 사기</Link>
         </Button>
       </Card.Footer>
     </Card>

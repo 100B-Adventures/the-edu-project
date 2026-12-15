@@ -118,7 +118,8 @@ export const ProgramWeekRow = ({
                 onClick={() => onSelect(day.dayNo)}
                 // 시안 .node .c: 올리면 1.1배로 커지고(.15s), 오늘 고리는 바깥으로 퍼지는 빛이 반복된다. 동작 줄이기 설정이면 둘 다 멈춘다.
                 className={cn(
-                  'font-caption-heading ease-odok flex items-center justify-center rounded-full border-2 transition-transform duration-150 hover:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100',
+                  // before: 위의 일차 숫자 글자까지 누르는 자리로 넓혀, 숫자를 눌러도 그 날 카드(390 은 아래 시트)가 열린다(R13).
+                  "font-caption-heading ease-odok relative flex items-center justify-center rounded-full border-2 transition-transform duration-150 before:absolute before:-top-7 before:-right-1 before:-left-1 before:h-7 before:content-[''] hover:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100",
                   state === 'today' && 'animate-today-pulse',
                   NODE_CLASS[state],
                   day.dayNo === selectedDay &&

@@ -40,6 +40,8 @@ describe('58일 일차 노트 칸 도구 막대 (QA F · 1024 에서 도구가 �
     for (const name of names) {
       const button = within(bar).getByRole('button', { name });
       expect(button.className).toContain('shrink-0');
+      // 1024 이상은 시안처럼 칸이 좁으면 함께 줄어든다(시안 34px, R21).
+      expect(button.className).toContain('shell:shrink');
     }
   });
 

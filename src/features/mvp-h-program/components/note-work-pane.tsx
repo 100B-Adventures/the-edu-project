@@ -177,7 +177,7 @@ export const NoteWorkPane = ({
               setColor(c.value);
               setTool('pen');
             }}
-            className="shell:size-9 flex size-11 shrink-0 items-center justify-center rounded-full border-0"
+            className="shell:size-9 shell:shrink flex size-11 shrink-0 items-center justify-center rounded-full border-0"
           >
             <span
               className={cn(
@@ -257,7 +257,7 @@ export const NoteWorkPane = ({
       </div>
       <div className="border-gray-2 flex flex-wrap items-center gap-2.5 border-t p-3">
         <span
-          className="font-label-heading text-gray-7 mr-auto flex min-w-0 items-center gap-1.5 truncate"
+          className="font-label-heading text-gray-7 flex min-w-0 grow basis-0 items-center gap-1.5"
           aria-live="polite"
         >
           <i className="bg-system-success size-2 rounded-full" />
@@ -316,7 +316,7 @@ const ToolButton = ({
     disabled={disabled}
     onClick={onClick}
     className={cn(
-      'shell:size-9.5 flex size-11 shrink-0 items-center justify-center rounded-xl border-0 transition-colors disabled:opacity-30',
+      'shell:size-9.5 shell:shrink flex size-11 shrink-0 items-center justify-center rounded-xl border-0 transition-colors disabled:opacity-30',
       active ? 'bg-gray-12 text-white' : 'text-gray-9 hover:bg-gray-1'
     )}
   >

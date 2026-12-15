@@ -34,6 +34,12 @@ const EXISTING_OPTIONS = [
   { label: '아니요, 새 학생', value: 'no' },
 ] as const;
 
+/** 시안 t-requests `.act .btn`: 높이 50·모서리 12, 승인은 진한 주황(--acc-deep) 테두리 없음, 거절은 연한 빨강 테두리·빨강 글자. 390 에서는 두 단추가 한 줄을 반씩(flex:1). */
+const APPROVE_BUTTON =
+  'bg-odok-acc-deep hover:bg-odok-acc-deep border-transparent h-control-lg! max-shell:flex-1 hover:opacity-90';
+const DECLINE_BUTTON =
+  'border-odok-acc-line text-system-warning-text h-control-lg! max-shell:flex-1';
+
 /** 시안 t-requests "초대 코드 신청이 맨 위": 초대 코드 신청을 앞에 두고, 같은 쪽 안에서는 서버 순서(최신순)를 지킨다. */
 const inviteFirst = (rows: LessonRequestRow[]) => [
   ...rows.filter((row) => row.viaInvite),
@@ -205,7 +211,7 @@ const RequestRow = ({
               저장하지 못했어요. 다시 눌러 주세요
             </p>
           )}
-          <div className="gap-content-gap flex">
+          <div className="gap-content-gap flex flex-wrap items-center">
             {declining ? (
               <>
                 <Button
@@ -213,6 +219,7 @@ const RequestRow = ({
                   variant="outlined"
                   isLoading={busy}
                   onClick={() => void answer(false)}
+                  className={DECLINE_BUTTON}
                 >
                   거절 보내기
                 </Button>
@@ -231,6 +238,7 @@ const RequestRow = ({
                   type="button"
                   isLoading={busy}
                   onClick={() => void answer(true)}
+                  className={APPROVE_BUTTON}
                 >
                   승인하고 방 열기
                 </Button>
@@ -239,6 +247,7 @@ const RequestRow = ({
                   variant="outlined"
                   disabled={busy}
                   onClick={() => setDeclining(true)}
+                  className={DECLINE_BUTTON}
                 >
                   거절
                 </Button>
