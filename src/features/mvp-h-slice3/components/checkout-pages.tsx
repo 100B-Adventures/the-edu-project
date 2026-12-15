@@ -197,6 +197,11 @@ export const CheckoutPage = () => {
       setPicked({ courseId, productId: fallback.productId, urlProductId });
   }, [products, productId, courseId, urlProductId]);
 
+  // 선택(강좌·상품)이 바뀌면 앞 선택의 진행 표시를 끈다. 앞 요청의 늦은 응답은 위에서 버려진다.
+  useEffect(() => {
+    setBusy(false);
+  }, [selectionKey]);
+
   const selected = products.find((item) => item.productId === productId);
 
   const createOrder = async () => {
@@ -214,6 +219,8 @@ export const CheckoutPage = () => {
         });
       } catch (caught) {
         if (!friendCode || !isCodeProblem(caught)) throw caught;
+        // 요청 중에 다른 선택으로 옮겼으면 정가 재주문도, 코드 오류 표시도 하지 않는다.
+        if (selectionRef.current !== startedKey) return null;
         // 시안 E-CHK-4: 쓸 수 없는 코드는 결제를 막지 않고 정가로 다시 주문한다.
         setCodeProblem(
           '이 코드는 쓸 수 없어요. 결제는 정가로 이어갈 수 있어요'
@@ -241,6 +248,8 @@ export const CheckoutPage = () => {
       setOrderState({ key: startedKey, order: created });
       return created;
     } catch (caught) {
+      // 실패 응답도 늦게 오면 현재 선택과 무관하다: 오류 표시·로그인 이동을 하지 않는다.
+      if (selectionRef.current !== startedKey) return null;
       if (isAxiosError(caught) && caught.response?.status === 401) {
         // 비회원이 결제를 시작하면 로그인으로 보내고, 로그인 뒤 같은 상품 결제 화면으로 돌아온다.
         window.location.assign(
@@ -253,13 +262,15 @@ export const CheckoutPage = () => {
       setError('주문을 만들지 못했어요. 로그인과 수강 상태를 확인해 주세요.');
       return null;
     } finally {
-      setBusy(false);
+      // 다른 선택의 진행 표시를 이 늦은 응답이 끄지 않게 한다(선택이 바뀔 때는 아래 effect 가 끈다).
+      if (selectionRef.current === startedKey) setBusy(false);
     }
   };
 
   const pay = async (target: CourseOrderCreateResult | null = order) => {
     if (!target) return;
     const order = target;
+    const payKey = selectionRef.current;
     const clientKey = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
     if (!clientKey.startsWith('test_ck_') || !window.TossPayments) {
       setError(
@@ -282,6 +293,7 @@ export const CheckoutPage = () => {
         customerName: order.customerName,
       });
     } catch {
+      if (selectionRef.current !== payKey) return;
       setError(
         '결제창을 열지 못했어요. 결제되지 않았습니다. 잠시 뒤 다시 시도해 주세요.'
       );
@@ -369,12 +381,14 @@ export const CheckoutPage = () => {
 
   /** 쿠폰으로 0원 담기: 결제사를 부르지 않고 이용권을 열고 완료 화면으로 간다(M96). */
   const redeemFree = async () => {
+    const redeemKey = selectionRef.current;
     setBusy(true);
     setError('');
     try {
       await ebookCouponRepository.redeem(courseId, couponCode);
       router.push('/pay-done?type=ebook&free=1');
     } catch (caught) {
+      if (selectionRef.current !== redeemKey) return;
       const failure = couponFailureOf(caught);
       if (failure === 'SAVE_FAILED') {
         setFreeRetry(true);
@@ -386,7 +400,7 @@ export const CheckoutPage = () => {
         failCoupon(failure);
       }
     } finally {
-      setBusy(false);
+      if (selectionRef.current === redeemKey) setBusy(false);
     }
   };
 

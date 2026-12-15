@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { CheckoutPage } from './checkout-pages';
@@ -185,10 +186,12 @@ describe('결제 화면 상품 바꾸기: 전자책 ↔ 58일을 오가도 이�
   });
   const deferred = <T,>() => {
     let resolve!: (value: T) => void;
-    const promise = new Promise<T>((r) => {
+    let reject!: (e: unknown) => void;
+    const promise = new Promise<T>((r, j) => {
       resolve = r;
+      reject = j;
     });
-    return { promise, resolve };
+    return { promise, resolve, reject };
   };
   const armToss = () => {
     vi.stubEnv('NEXT_PUBLIC_TOSS_CLIENT_KEY', 'test_ck_unit');
@@ -289,5 +292,64 @@ describe('결제 화면 상품 바꾸기: 전자책 ↔ 58일을 오가도 이�
       amount: { value: 280000 },
     });
     disarmToss();
+  });
+  const failLateAfterMove = async (rejection: unknown, friend: boolean) => {
+    mocks.status = 'authenticated';
+    const toss = armToss();
+    const slow = deferred<never>();
+    mocks.createCourseOrder.mockReturnValue(slow.promise);
+    const assign = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...original, assign, origin: original.origin },
+    });
+    mocks.search = new URLSearchParams(
+      `courseId=1003&productId=8${friend ? '&ref=FRIEND' : ''}`
+    );
+    const view = renderWithProviders(<CheckoutPage />);
+    await waitFor(() => expect(summaryText()).toContain('99,000원'));
+    fireEvent.click(await screen.findByRole('button', { name: /결제하기/ }));
+    await waitFor(() =>
+      expect(mocks.createCourseOrder).toHaveBeenCalledTimes(1)
+    );
+
+    mocks.search = new URLSearchParams('courseId=1004&productId=9');
+    view.rerender(<CheckoutPage />);
+    await waitFor(() => expect(summaryText()).toContain('280,000원'));
+    slow.reject(rejection);
+    await new Promise((r) => setTimeout(r, 50));
+
+    // 오류 표시·재요청·로그인 이동·결제창이 하나도 없어야 한다.
+    expect(mocks.createCourseOrder).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/주문을 만들지 못했어요/)).toBeNull();
+    expect(screen.queryByText(/이 코드는 쓸 수 없어요/)).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
+    expect(toss.tossPayments).not.toHaveBeenCalled();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: original,
+    });
+    disarmToss();
+  };
+
+  test('T-F1-11 늦은 실패(SHARE_CODE_EXPIRED): A 주문이 코드 만료로 거절돼도 B 로 옮긴 뒤면 정가 재주문·코드 오류 표시를 하지 않는다 (리뷰 3회차)', async () => {
+    await failLateAfterMove(
+      new AxiosError('expired', '400', undefined, undefined, {
+        status: 400,
+        data: { code: 'SHARE_CODE_EXPIRED' },
+      } as never),
+      true
+    );
+  });
+
+  test('T-F1-12 늦은 실패(일반): A 주문이 401 로 거절돼도 B 로 옮긴 뒤면 로그인 이동·오류 표시를 하지 않는다 (리뷰 3회차)', async () => {
+    await failLateAfterMove(
+      new AxiosError('unauth', '401', undefined, undefined, {
+        status: 401,
+        data: {},
+      } as never),
+      false
+    );
   });
 });
