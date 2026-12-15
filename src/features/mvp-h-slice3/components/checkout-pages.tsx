@@ -143,7 +143,17 @@ export const CheckoutPage = () => {
     (hasParamCourse ? 0 : (defaultOffer?.productId ?? 0));
   const setProductId = (next: number) =>
     setPicked({ courseId, productId: next, urlProductId });
-  const [order, setOrder] = useState<CourseOrderCreateResult | null>(null);
+  /** 지금 화면의 선택 키. 늦게 온 응답이 다른 강좌·상품 화면을 덮지 못하게 응답 때 대조한다(AC-29d). */
+  const selectionKey = `${courseId}:${productId}`;
+  const selectionRef = useRef(selectionKey);
+  selectionRef.current = selectionKey;
+  // 주문은 만든 선택 키와 묶어 둔다. 주소의 선택이 바뀌면 옛 주문은 저절로 없는 것이 된다.
+  const [orderState, setOrderState] = useState<{
+    key: string;
+    order: CourseOrderCreateResult;
+  } | null>(null);
+  const order =
+    orderState && orderState.key === selectionKey ? orderState.order : null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
@@ -191,6 +201,7 @@ export const CheckoutPage = () => {
 
   const createOrder = async () => {
     if (!productId) return null;
+    const startedKey = selectionKey;
     setBusy(true);
     setError('');
     try {
@@ -212,6 +223,8 @@ export const CheckoutPage = () => {
           productId,
         });
       }
+      // 요청 중에 다른 강좌·상품으로 옮겼으면 이 응답은 버린다(결제창도 열지 않는다).
+      if (selectionRef.current !== startedKey) return null;
       // AC-29d: 화면에 보인 금액·통화와 주문이 돌려준 값이 다르면 결제창을 열지 않고 상품을 다시 불러온다.
       const shownAmount = selected?.price ?? 0;
       if (created.amount !== shownAmount || created.currency !== 'KRW') {
@@ -219,11 +232,13 @@ export const CheckoutPage = () => {
         setError('금액이 바뀌었어요. 다시 확인하고 결제해 주세요.');
         void courseRepository
           .getCourseProducts(courseId)
-          .then((items) => setProducts(items))
+          .then((items) => {
+            if (selectionRef.current === startedKey) setProducts(items);
+          })
           .catch(() => undefined);
         return null;
       }
-      setOrder(created);
+      setOrderState({ key: startedKey, order: created });
       return created;
     } catch (caught) {
       if (isAxiosError(caught) && caught.response?.status === 401) {

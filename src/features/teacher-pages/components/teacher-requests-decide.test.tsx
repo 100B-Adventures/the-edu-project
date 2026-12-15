@@ -96,6 +96,15 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
     expect(screen.getByText('평일 저녁')).toBeVisible();
   });
 
+  it('T-TP-ROW-3 거절: 신청 시각 글자를 읽을 수 없으면 줄바꿈 없이 대기만 보인다', async () => {
+    mocks.list.mockResolvedValue([{ ...row, createdAt: 'not-a-date' }]);
+    renderWithProviders(<TeacherRequestsPage />);
+    await screen.findByText('서연');
+    const time = screen.getByTestId('request-time');
+    expect(time).toHaveTextContent(/^대기$/);
+    expect(time.querySelector('br')).toBeNull();
+  });
+
   it('T-TP-DEC-1c 라디오는 Tab 으로 한 칸만 들어가고 방향키가 고르면서 옮긴다 (W3C Radio Group, 공용 RadioGroup)', async () => {
     renderWithProviders(<TeacherRequestsPage />);
     await screen.findByText('서연');

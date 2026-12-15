@@ -503,6 +503,8 @@ Wanted Sans Variable을 본문 1순위로 쓰고, 로컬 Pretendard를 대체 �
 | `--spacing-empty-pad-y`        | 38px  | 빈 상태 세로 여백           | `py-empty-pad-y`    |
 | `--spacing-touch-min`          | 44px  | 터치 타깃 최소              | `min-h-touch-min`   |
 | `--spacing-control-sm`         | 44px  | 작은 버튼·선택 칩 최소 높이 |                     |
+| `--spacing-choice-pill-h`      | 48px  | 알약 선택지(RadioGroup pill) 높이 | `min-h-choice-pill-h` |
+| `--spacing-choice-pill-x`      | 18px  | 알약 선택지 좌우 안쪽 여백  | `px-choice-pill-x`  |
 | `--spacing-control-lg`         | 50px  | 큰 CTA 최소 높이            |                     |
 | `--spacing-chip-min`           | 32px  | 앱바 칩 최소 높이           |                     |
 | `--spacing-badge-min`          | 22px  | 배지 최소 높이              |                     |
@@ -868,6 +870,8 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 | `--spacing-empty-pad-y`        | 38px  | 빈 상태 세로 여백           | `py-empty-pad-y`    |
 | `--spacing-touch-min`          | 44px  | 터치 타깃 최소              | `min-h-touch-min`   |
 | `--spacing-control-sm`         | 44px  | 작은 버튼·선택 칩 최소 높이 |                     |
+| `--spacing-choice-pill-h`      | 48px  | 알약 선택지(RadioGroup pill) 높이 | `min-h-choice-pill-h` |
+| `--spacing-choice-pill-x`      | 18px  | 알약 선택지 좌우 안쪽 여백  | `px-choice-pill-x`  |
 | `--spacing-control-lg`         | 50px  | 큰 CTA 최소 높이            |                     |
 | `--spacing-chip-min`           | 32px  | 앱바 칩 최소 높이           |                     |
 | `--spacing-badge-min`          | 22px  | 배지 최소 높이              |                     |

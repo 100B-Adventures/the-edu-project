@@ -87,6 +87,7 @@ const RequestRow = ({
     );
     onDone(request.id, accept);
   };
+  const timeText = requestTimeLabel(request.createdAt ?? '');
   return (
     <li data-testid="teacher-request-row">
       <Button
@@ -120,8 +121,8 @@ const RequestRow = ({
           data-testid="request-time"
           className="font-caption-heading text-gray-9 shrink-0 text-right"
         >
-          {requestTimeLabel(request.createdAt ?? '')}
-          {request.createdAt && <br />}
+          {timeText}
+          {timeText && <br />}
           대기
         </small>
       </Button>

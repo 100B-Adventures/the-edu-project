@@ -1,5 +1,11 @@
 import { renderWithProviders } from '@/tests/utils';
-import { configure, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  configure,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { CheckoutPage } from './checkout-pages';
@@ -167,5 +173,121 @@ describe('결제 화면 상품 바꾸기: 전자책 ↔ 58일을 오가도 이�
     view.rerender(<CheckoutPage />);
     await waitFor(() => expect(summaryText()).toContain('280,000원'));
     expect(screen.queryByText(/불러오지 못했어요/)).not.toBeInTheDocument();
+  });
+  const orderOf = (amount: number, orderId = 1) => ({
+    orderId,
+    orderKey: `k${orderId}`,
+    amount,
+    currency: 'KRW',
+    planType: 'SELF_PACED',
+    courseTitle: 't',
+    customerName: 'n',
+  });
+  const deferred = <T,>() => {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((r) => {
+      resolve = r;
+    });
+    return { promise, resolve };
+  };
+  const armToss = () => {
+    vi.stubEnv('NEXT_PUBLIC_TOSS_CLIENT_KEY', 'test_ck_unit');
+    const requestPayment = vi.fn().mockResolvedValue(undefined);
+    const tossPayments = vi.fn(() => ({
+      payment: () => ({ requestPayment }),
+    }));
+    (window as unknown as { TossPayments: unknown }).TossPayments =
+      tossPayments;
+    return { tossPayments, requestPayment };
+  };
+  const disarmToss = () => {
+    delete (window as unknown as { TossPayments?: unknown }).TossPayments;
+    vi.unstubAllEnvs();
+  };
+
+  test('T-F1-8 경합: 금액 불일치 뒤 재조회 응답이 늦게 와도 그 사이 옮긴 다른 강좌 화면을 덮지 않는다 (리뷰 2회차 1)', async () => {
+    mocks.status = 'authenticated';
+    const toss = armToss();
+    mocks.createCourseOrder.mockResolvedValue(orderOf(129000));
+    const late = deferred<typeof EBOOK>();
+    let ebookCalls = 0;
+    mocks.getCourseProducts.mockImplementation((courseId: number) => {
+      if (courseId === 1004) return Promise.resolve(PROGRAM);
+      ebookCalls += 1;
+      return ebookCalls === 1 ? Promise.resolve(EBOOK) : late.promise;
+    });
+    mocks.search = new URLSearchParams('courseId=1003&productId=8');
+    const view = renderWithProviders(<CheckoutPage />);
+    await waitFor(() => expect(summaryText()).toContain('99,000원'));
+    fireEvent.click(await screen.findByRole('button', { name: /결제하기/ }));
+    await screen.findByText(/금액이 바뀌었어요/);
+
+    mocks.search = new URLSearchParams('courseId=1004&productId=9');
+    view.rerender(<CheckoutPage />);
+    await waitFor(() => expect(summaryText()).toContain('280,000원'));
+
+    late.resolve(EBOOK);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(summaryText()).toContain('280,000원');
+    expect(
+      within(screen.getByTestId('checkout-choice')).getAllByRole('radio')
+    ).toHaveLength(PROGRAM.length);
+    expect(toss.tossPayments).not.toHaveBeenCalled();
+    disarmToss();
+  });
+
+  test('T-F1-9 경합: 주문을 만드는 중에 다른 강좌로 옮기면 늦은 응답은 버리고 결제창을 열지 않는다 (리뷰 2회차 2)', async () => {
+    mocks.status = 'authenticated';
+    const toss = armToss();
+    const slow = deferred<ReturnType<typeof orderOf>>();
+    mocks.createCourseOrder.mockReturnValue(slow.promise);
+    mocks.search = new URLSearchParams('courseId=1003&productId=8');
+    const view = renderWithProviders(<CheckoutPage />);
+    await waitFor(() => expect(summaryText()).toContain('99,000원'));
+    fireEvent.click(await screen.findByRole('button', { name: /결제하기/ }));
+    await waitFor(() =>
+      expect(mocks.createCourseOrder).toHaveBeenCalledTimes(1)
+    );
+
+    mocks.search = new URLSearchParams('courseId=1004&productId=9');
+    view.rerender(<CheckoutPage />);
+    await waitFor(() => expect(summaryText()).toContain('280,000원'));
+    slow.resolve(orderOf(99000));
+    await new Promise((r) => setTimeout(r, 50));
+
+    expect(toss.tossPayments).not.toHaveBeenCalled();
+    expect(summaryText()).toContain('280,000원');
+    disarmToss();
+  });
+
+  test('T-F1-10 완료된 주문 뒤 이동: A 주문을 만든 뒤 B 주소로 옮기면 옛 주문을 재사용하지 않고 B 로 새로 주문한다 (리뷰 2회차 2)', async () => {
+    mocks.status = 'authenticated';
+    const toss = armToss();
+    mocks.createCourseOrder.mockImplementation((input: { courseId: number }) =>
+      Promise.resolve(
+        input.courseId === 1003 ? orderOf(99000, 1) : orderOf(280000, 2)
+      )
+    );
+    mocks.search = new URLSearchParams('courseId=1003&productId=8');
+    const view = renderWithProviders(<CheckoutPage />);
+    await waitFor(() => expect(summaryText()).toContain('99,000원'));
+    fireEvent.click(await screen.findByRole('button', { name: /결제하기/ }));
+    await waitFor(() => expect(toss.requestPayment).toHaveBeenCalledTimes(1));
+
+    mocks.search = new URLSearchParams('courseId=1004&productId=9');
+    view.rerender(<CheckoutPage />);
+    await waitFor(() => expect(summaryText()).toContain('280,000원'));
+    fireEvent.click(await screen.findByRole('button', { name: /결제하기/ }));
+
+    await waitFor(() => expect(toss.requestPayment).toHaveBeenCalledTimes(2));
+    expect(mocks.createCourseOrder).toHaveBeenCalledTimes(2);
+    expect(mocks.createCourseOrder.mock.calls[1]?.[0]).toMatchObject({
+      courseId: 1004,
+      productId: 9,
+    });
+    expect(toss.requestPayment.mock.calls[1]?.[0]).toMatchObject({
+      amount: { value: 280000 },
+    });
+    disarmToss();
   });
 });
