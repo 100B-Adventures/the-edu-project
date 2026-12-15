@@ -6,7 +6,7 @@ import {
 } from '@/features/solution-note/components/solution-note-view';
 import { attachPhoto } from '@/tests/attach-photo';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -652,7 +652,10 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     ).toBeInTheDocument();
   });
 
-  const openStored = async (opts: { paperPhoto: string | null }) => {
+  const openStored = async (opts: {
+    paperPhoto: string | null;
+    pngUrl?: string | null;
+  }) => {
     mocks.padBase = [
       {
         id: 'old-1',
@@ -679,7 +682,10 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
         return Promise.resolve({
           versionNo: 1,
           kind: 'SUBMITTED',
-          pngUrl: 'https://cdn.example/old.png',
+          pngUrl:
+            opts.pngUrl === undefined
+              ? 'https://cdn.example/old.png'
+              : opts.pngUrl,
           strokesUrl: 'https://cdn.example/old-strokes.gz',
           diffMarks: [],
         });
@@ -915,12 +921,31 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     await waitFor(() => expect(calls).toBe(2));
     await screen.findByTestId('note-save-fix');
     mocks.loadDraft.mockClear();
-    rejectFirst(new Error('late'));
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    // 늦은 reject 의 후속 처리(catch → 초안 읽기)가 다 돌 만큼 마이크로태스크를 비운다(고정 시간 대기 없음).
+    await act(async () => {
+      rejectFirst(new Error('late'));
+      for (let i = 0; i < 20; i += 1) await Promise.resolve();
+    });
     // 늦게 실패한 앞 호출은 아무것도 하지 않는다: 초안 읽기도, 저장 잠금 안내도 없다.
     expect(mocks.loadDraft).not.toHaveBeenCalled();
     expect(screen.queryByText(/고칠 수 없어요/)).toBeNull();
   });
+
+  it.each([
+    ['null', null],
+    ['빈 문자열', ''],
+    ['그릴 수 없는 상대 경로', 'uploader/image/a.png'],
+  ])(
+    'S21-LEGACY-5 획은 있는 옛 판의 PNG 주소가 %s 이면 저장이 잠기고 업로드를 부르지 않는다',
+    async (_name, pngUrl) => {
+      const user = await openStored({ paperPhoto: null, pngUrl });
+      await user.click(screen.getByTestId('pad-replace'));
+      expect(screen.getByTestId('note-save-fix')).toBeDisabled();
+      await user.click(screen.getByTestId('note-save-fix'));
+      expect(mocks.upload).not.toHaveBeenCalled();
+      expect(revisions()).toHaveLength(0);
+    }
+  );
 });
 
 describe('해설 원문 그림 (스모크에서 발견)', () => {

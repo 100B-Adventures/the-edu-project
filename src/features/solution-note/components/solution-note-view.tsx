@@ -265,6 +265,12 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         if (stale()) return;
         if (!reencoded) throw new Error('이전 판 그림을 줄이지 못했어요.');
         nextBackground = reencoded;
+      } else if (pngUrl) {
+        // 그릴 수 없는 주소(상대 경로 등): 이전 판 그림을 깔 수 없다.
+        throw new Error('이전 판 그림 주소를 쓸 수 없어요.');
+      } else if (previous && previous.strokes.length > 0) {
+        // 획은 있는데 이전 판 PNG 가 없다(비었거나 지워짐): 획만 따로 저장하면 원본 배경을 잃으므로 고칠 수 없다.
+        throw new Error('이전 판 그림이 없어요.');
       } else if (previous) {
         nextStrokes = previous.strokes;
       }
