@@ -110,6 +110,23 @@ describe('58일 진행 화면 틀 (FDD 3.0.7 §19.11, T-FRM-18~20)', () => {
     expect(follows(card, growth)).toBe(true);
   });
 
+  test('T-FRM-18c 좁은 폭에서 날 카드(와 16일차 자세히 링크)는 날 숫자를 눌러야 아래 시트로 열린다 (R13: 가려진 채로는 눌리지 않는 것이 시안이다)', async () => {
+    renderWithProviders(<ProgramPathPage />);
+    await screen.findByTestId('p58-week-1');
+    const card = await screen.findByTestId('p58-day-card');
+    expect(card.className).toContain('max-shell:hidden');
+    fireEvent.click(
+      within(screen.getByTestId('p58-node-16')).getByRole('button')
+    );
+    const opened = await screen.findByTestId('p58-day-card');
+    expect(opened.className).not.toContain('max-shell:hidden');
+    expect(opened.className).toContain('max-shell:fixed');
+    expect(within(opened).getByTestId('p58-day-open')).toHaveAttribute(
+      'href',
+      '/dashboard/student/program/days/16'
+    );
+  });
+
   test('T-FRM-18 고리 %는 완료 일수 ÷ 58 이고 주 카드는 7일씩 번갈아 좌우다', async () => {
     renderWithProviders(<ProgramPathPage />);
     await screen.findByTestId('p58-week-1');

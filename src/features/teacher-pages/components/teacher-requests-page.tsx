@@ -40,7 +40,7 @@ const EXISTING_OPTIONS = [
 const APPROVE_BUTTON =
   'bg-odok-acc-deep hover:bg-odok-acc-deep border-transparent h-control-lg! max-shell:flex-1 hover:opacity-90';
 const DECLINE_BUTTON =
-  'border-odok-acc-line text-system-warning-text h-control-lg! max-shell:flex-1';
+  'border-odok-acc-line text-odok-bad h-control-lg! max-shell:flex-1';
 
 /** 시안 t-requests "초대 코드 신청이 맨 위": 초대 코드 신청을 앞에 두고, 같은 쪽 안에서는 서버 순서(최신순)를 지킨다. */
 const inviteFirst = (rows: LessonRequestRow[]) => [

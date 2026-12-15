@@ -135,7 +135,7 @@ export const NoteWorkPane = ({
       <div
         role="toolbar"
         aria-label="필기 도구"
-        className="border-gray-2 shell:@sm:flex-nowrap shell:gap-1 shell:px-2.5 max-shell:justify-between flex flex-wrap items-center gap-1 border-b p-3"
+        className="border-gray-2 shell:@sm:flex-nowrap shell:gap-1.5 shell:px-2.5 max-shell:justify-between flex flex-wrap items-center gap-1 border-b p-3"
       >
         <p className="font-body1-heading text-gray-12 max-shell:hidden mr-auto min-w-0 @max-sm:hidden">
           <span className="whitespace-nowrap">내 개념노트</span>
@@ -177,11 +177,11 @@ export const NoteWorkPane = ({
               setColor(c.value);
               setTool('pen');
             }}
-            className="shell:size-9 shell:shrink flex size-11 shrink-0 items-center justify-center rounded-full border-0"
+            className="shell:size-5.5 shell:shrink flex size-11 shrink-0 items-center justify-center rounded-full border-0"
           >
             <span
               className={cn(
-                'size-6 rounded-full border-2 border-white',
+                'shell:size-5.5 size-6 rounded-full border-2 border-white',
                 c.swatch,
                 tool === 'pen' && color === c.value
                   ? 'ring-gray-12 ring-2'
@@ -267,7 +267,7 @@ export const NoteWorkPane = ({
           asChild
           variant="outlined"
           size="cta"
-          className="shrink-0 whitespace-nowrap"
+          className={cn(FOOTER_BUTTON, 'border-gray-3')}
         >
           <Link href={PRIVATE.DASHBOARD.UNIT_NOTES}>예전 노트 보기</Link>
         </Button>
@@ -282,7 +282,7 @@ export const NoteWorkPane = ({
         )}
         <Button
           size="cta"
-          className="shrink-0 whitespace-nowrap"
+          className={cn(FOOTER_BUTTON, 'border-0')}
           isLoading={submitting}
           onClick={onSubmit}
           disabled={submitted || !ready}
@@ -293,6 +293,13 @@ export const NoteWorkPane = ({
     </section>
   );
 };
+
+/**
+ * 시안 p58-day .ft .btn: 데스크톱 높이 50·좌우 22·글자 16px(자간 0), 폰은 높이 46·좌우 14.
+ * 제출 단추는 테두리 없이(border-0), 예전 노트 보기는 1px 선 색 gray-3(시안 --line #e7e2db).
+ */
+const FOOTER_BUTTON =
+  'h-11.5! shell:h-12.5! min-h-0! shell:px-button-default-x! shell:font-body2-heading shell:tracking-normal! shrink-0 px-3.5! whitespace-nowrap';
 
 const ToolButton = ({
   active,
@@ -316,8 +323,9 @@ const ToolButton = ({
     disabled={disabled}
     onClick={onClick}
     className={cn(
+      // 시안 .tl 은 폰 40·데스크톱 38. 폰은 1023px 이하 모든 누르는 칸 44 이상(globals.css, standard-design-qa §17.5)이라 44 로 그려진다.
       'shell:size-9.5 shell:shrink flex size-11 shrink-0 items-center justify-center rounded-xl border-0 transition-colors disabled:opacity-30',
-      active ? 'bg-gray-12 text-white' : 'text-gray-9 hover:bg-gray-1'
+      active ? 'bg-gray-12 text-white' : 'text-gray-10 hover:bg-gray-1'
     )}
   >
     {children}

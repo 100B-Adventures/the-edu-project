@@ -95,6 +95,8 @@
   --odok-acc: #e24a1b;
   --odok-acc-deep: #b8380f;
   --odok-acc-line: #f5c3ad;
+  /* 시안 v3.1.9 --bad(#c2410c): 선생님 신청 화면의 거절 글자색. 경고 빨강(--system-warning-text)과 다른 주황 갈색이라 따로 둔다. */
+  --odok-bad: #c2410c;
 
   /* Gray: White + 1-12 + Black */
   --gray-white: #ffffff;
@@ -525,6 +527,7 @@ body {
   --color-odok-acc: var(--odok-acc);
   --color-odok-acc-deep: var(--odok-acc-deep);
   --color-odok-acc-line: var(--odok-acc-line);
+  --color-odok-bad: var(--odok-bad);
   --color-orange-10: var(--orange-10);
   --color-orange-11: var(--orange-11);
   --color-orange-12: var(--orange-12);

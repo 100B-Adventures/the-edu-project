@@ -103,12 +103,15 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
             <ChevronLeft aria-hidden />
           </Button>
         ) : (
-          <Link
-            href="/"
-            className="shell:hidden min-h-touch-min inline-flex items-center"
-          >
-            <OdokLogo />
-          </Link>
+          // 시안 _shell.js: 제목이 있는 화면(title 값 있음)은 모바일 머리에 로고를 그리지 않는다(.tlogo 는 title 이 빈 화면만, R32c).
+          !title && (
+            <Link
+              href="/"
+              className="shell:hidden min-h-touch-min inline-flex items-center"
+            >
+              <OdokLogo />
+            </Link>
+          )
         )}
         {title && (
           // 시안 note-view 위 막대: 제목 아래 한 줄로 '과목 · 단원'(보조줄)

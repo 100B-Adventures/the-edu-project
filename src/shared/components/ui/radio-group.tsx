@@ -51,7 +51,7 @@ const RadioGroupItem = ({
         id={id}
         className={cn(
           'rounded-card font-body2-heading focus-ring min-h-choice-pill-h! border-precision px-choice-pill-x inline-flex cursor-pointer items-center justify-center transition-colors',
-          'border-line-line2 text-text-main hover:bg-gray-1 bg-white',
+          'border-gray-3 text-text-main hover:bg-gray-1 bg-white font-[850]! tracking-normal!',
           'data-[state=checked]:border-gray-12 data-[state=checked]:bg-gray-12 data-[state=checked]:hover:bg-gray-12 data-[state=checked]:text-white',
           'disabled:cursor-not-allowed',
           ariaInvalid && 'border-system-warning',
