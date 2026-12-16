@@ -172,6 +172,7 @@ export const CheckoutPage = () => {
   const [reissueNote, setReissueNote] = useState('');
   const [freeRetry, setFreeRetry] = useState(false);
   const [freeNote, setFreeNote] = useState('');
+  const redeemTimedOutRef = useRef(false);
 
   useEffect(() => {
     if (!Number.isInteger(courseId) || courseId <= 0) return;
@@ -391,19 +392,37 @@ export const CheckoutPage = () => {
   /** 쿠폰으로 0원 담기: 결제사를 부르지 않고 이용권을 열고 완료 화면으로 간다(M96). */
   const redeemFree = async () => {
     const redeemKey = selectionRef.current;
+    const controller = new AbortController();
+    let timedOut = false;
     setBusy(true);
     setError('');
     setFreeNote('');
-    // 시안 ce=timeout: 10초가 넘도록 끝나지 않으면 오래 걸린다고 알린다. 응답이 오기 전까지 단추는 잠가 두어 두 번 받지 않는다.
+    // 시안 ce=timeout: 10초가 넘도록 끝나지 않으면 요청을 끊고 '다시 받기'를 보인다. 끊은 요청은 다시 오지 않아 두 번 보내지지 않는다.
     const slowTimer = window.setTimeout(() => {
-      if (selectionRef.current === redeemKey) setFreeNote(FREE_NOTE_TIMEOUT);
+      timedOut = true;
+      controller.abort();
     }, FREE_TIMEOUT_MS);
     try {
-      await ebookCouponRepository.redeem(courseId, couponCode);
+      await ebookCouponRepository.redeem(
+        courseId,
+        couponCode,
+        controller.signal
+      );
       router.push('/pay-done?type=ebook&free=1');
     } catch (caught) {
       if (selectionRef.current !== redeemKey) return;
+      if (timedOut) {
+        redeemTimedOutRef.current = true;
+        setFreeRetry(true);
+        setFreeNote(FREE_NOTE_TIMEOUT);
+        return;
+      }
       const failure = couponFailureOf(caught);
+      if (failure === 'USED' && redeemTimedOutRef.current) {
+        // 끊은 요청이 서버에서는 끝났을 수 있다. 완료 화면이 이용권을 확인해 준다.
+        router.push('/pay-done?type=ebook&free=1');
+        return;
+      }
       if (failure === 'SAVE_FAILED') {
         setFreeRetry(true);
         setFreeNote(FREE_NOTE_SAVE);

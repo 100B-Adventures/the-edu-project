@@ -1,5 +1,13 @@
+import mockRouter from 'next-router-mock';
+
 import { renderWithProviders } from '@/tests/utils';
-import { act, configure, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  configure,
+  fireEvent,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { CheckoutPage } from './checkout-pages';
@@ -400,7 +408,11 @@ describe('이론편 쿠폰·비회원 로그인·기본 상품 (M10·M96·A035·
     expect(screen.getByTestId('checkout-summary')).toHaveTextContent('0원');
     fireEvent.click(submit);
     await waitFor(() =>
-      expect(mocks.couponRedeem).toHaveBeenCalledWith(7, 'K7MQ-X4PR-9HTB')
+      expect(mocks.couponRedeem).toHaveBeenCalledWith(
+        7,
+        'K7MQ-X4PR-9HTB',
+        expect.any(AbortSignal)
+      )
     );
     expect(mocks.createCourseOrder).not.toHaveBeenCalled();
   });
@@ -455,11 +467,22 @@ describe('이론편 쿠폰·비회원 로그인·기본 상품 (M10·M96·A035·
     );
   });
 
-  test('ce=timeout 담기가 10초 넘도록 끝나지 않으면 오래 걸린다는 안내가 보이고 단추는 잠긴 채 둔다', async () => {
+  test('ce=timeout 담기가 10초 넘도록 끝나지 않으면 요청을 끊고 "다시 받기"를 보이며, 다시 누르면 새 요청 하나만 나간다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       mocks.couponCheck.mockResolvedValue(undefined);
-      mocks.couponRedeem.mockReturnValue(new Promise(() => undefined));
+      const signals: AbortSignal[] = [];
+      mocks.couponRedeem.mockImplementationOnce(
+        (_course: number, _code: string, signal: AbortSignal) => {
+          signals.push(signal);
+          return new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () =>
+              reject(new Error('aborted'))
+            );
+          });
+        }
+      );
+      mocks.couponRedeem.mockResolvedValueOnce(undefined);
       renderWithProviders(<CheckoutPage />);
       fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
         target: { value: 'K7MQX4PR9HTB' },
@@ -467,13 +490,60 @@ describe('이론편 쿠폰·비회원 로그인·기본 상품 (M10·M96·A035·
       fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
       fireEvent.click(await screen.findByTestId('checkout-free-submit'));
       expect(screen.queryByTestId('checkout-free-note')).toBeNull();
+      expect(screen.getByTestId('checkout-free-submit')).toBeDisabled();
       await act(async () => {
         vi.advanceTimersByTime(10_500);
       });
+      expect(signals[0]?.aborted).toBe(true);
       expect(screen.getByTestId('checkout-free-note')).toHaveTextContent(
         '처리가 오래 걸리고 있어요. 아직 주문은 만들어지지 않았어요.'
       );
-      expect(screen.getByTestId('checkout-free-submit')).toBeDisabled();
+      const retry = screen.getByTestId('checkout-free-submit');
+      expect(retry).toBeEnabled();
+      expect(retry).toHaveTextContent('다시 받기');
+      expect(mocks.couponRedeem).toHaveBeenCalledTimes(1);
+      fireEvent.click(retry);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(mocks.couponRedeem).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('ce=timeout 거절: 끊은 뒤 다시 받기가 "이미 쓴 쿠폰"이면 실패로 막지 않고 완료 화면이 이용권을 확인한다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mocks.couponCheck.mockResolvedValue(undefined);
+      mocks.couponRedeem.mockImplementationOnce(
+        (_course: number, _code: string, signal: AbortSignal) =>
+          new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () =>
+              reject(new Error('aborted'))
+            );
+          })
+      );
+      mocks.couponRedeem.mockRejectedValueOnce({
+        isAxiosError: true,
+        response: { data: { code: 'EBOOK_COUPON_USED' } },
+      });
+      renderWithProviders(<CheckoutPage />);
+      fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
+        target: { value: 'K7MQX4PR9HTB' },
+      });
+      fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
+      fireEvent.click(await screen.findByTestId('checkout-free-submit'));
+      await act(async () => {
+        vi.advanceTimersByTime(10_500);
+      });
+      fireEvent.click(screen.getByTestId('checkout-free-submit'));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      await waitFor(() =>
+        expect(mockRouter.asPath).toBe('/pay-done?type=ebook&free=1')
+      );
     } finally {
       vi.useRealTimers();
     }
