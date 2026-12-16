@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   updateTodo: vi.fn(),
   side: vi.fn(() => ({ data: null as unknown })),
+  tutorialPaused: false,
 }));
 
 vi.mock('@/shared/api', () => ({
@@ -72,7 +73,10 @@ vi.mock('@/features/schedule/components/year-schedule', () => ({
   YearSchedule: () => <div>연간 일정 화면</div>,
 }));
 vi.mock('@/features/tutorial/components/tutorial-resume-card', () => ({
-  TutorialResumeCard: () => <section data-testid="tutorial-resume-card" />,
+  TutorialResumeCard: () =>
+    mocks.tutorialPaused ? (
+      <section data-testid="tutorial-resume-card" />
+    ) : null,
 }));
 vi.mock('@/shared/lib/mvp-h-slice', () => ({
   isMvpHSliceEnabled: () => true,
@@ -82,6 +86,7 @@ vi.mock('@/shared/lib/mvp-h-slice', () => ({
 describe('MVP-H 학습 홈 N회독 개요 조회', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.tutorialPaused = false;
     mocks.get.mockImplementation((url: string) =>
       url === '/student/schedule'
         ? Promise.resolve({
@@ -184,7 +189,7 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
     );
   });
 
-  it('T-DR04 시안 본문 순서에는 별도 튜토리얼 재개 카드가 끼어들지 않는다', () => {
+  it('T-DR04 일반 상태에는 튜토리얼 재개 카드가 나타나지 않는다', () => {
     renderWithQuery(<TodayPage />);
 
     expect(
@@ -192,6 +197,18 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: '받은 것' })).toBeVisible();
     expect(screen.getByRole('tablist', { name: '학습 기간' })).toBeVisible();
+  });
+
+  it('T-DR05 접어 둔 튜토리얼은 받은 것보다 앞에서 재개 카드를 다시 보여 준다', () => {
+    mocks.tutorialPaused = true;
+    renderWithQuery(<TodayPage />);
+
+    const card = screen.getByTestId('tutorial-resume-card');
+    const received = screen.getByRole('region', { name: '받은 것' });
+    expect(card).toBeVisible();
+    expect(
+      card.compareDocumentPosition(received) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('T-DR02 받은 것은 가로 흐름 카드 칸이고 카드는 1:1.05 비율 모서리 16px 토큰이다', () => {

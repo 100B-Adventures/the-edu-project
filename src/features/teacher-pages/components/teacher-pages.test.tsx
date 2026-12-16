@@ -43,26 +43,32 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
     expect(screen.getByRole('link', { name: /학생 현황/ })).toBeTruthy();
   });
 
-  it('T-TP-2 프로필 화면은 이름 없이도 열리고 수정 링크가 마이페이지로 간다', () => {
+  it('T-TP-2 프로필 화면은 이름 없이도 열리고 수정 링크가 마이페이지로 간다', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    render(
+    const { unmount } = render(
       <QueryClientProvider client={queryClient}>
         <TeacherProfilePage />
       </QueryClientProvider>
     );
     expect(screen.getByText('내 프로필')).toBeTruthy();
     // 시안 t-profile: 위 소개 카드 + 밑줄 탭 + 오른쪽 '학생에게 보이는 프로필'(R34)
-    expect(screen.getByTestId('teacher-profile-hero')).toBeTruthy();
+    const hero = screen.getByTestId('teacher-profile-hero');
+    expect(hero).toBeTruthy();
     expect(screen.getByTestId('teacher-profile-actions')).toBeTruthy();
     expect(screen.getByRole('tab', { name: '수업 안내' }).className).toContain(
       'border-b-2'
     );
     expect(screen.getByRole('link', { name: '프로필 정보 수정' })).toBeTruthy();
-    expect(screen.getByTestId('teacher-profile-facts')).toBeTruthy();
+    expect(hero).toContainElement(screen.getByTestId('teacher-profile-facts'));
     expect(screen.getAllByText('확인 전')).toHaveLength(4);
     expect(screen.queryByText(/12년|300명\+|50명\+/)).toBeNull();
+    expect(screen.getByText('공개 프로필 · 1:1 신청 받는 중')).toBeTruthy();
+    expect(screen.queryByText('1:1 수업 안내')).toBeNull();
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    unmount();
+    queryClient.clear();
   });
 
   it('T-TP-4 확인된 활동 지표는 공개 프로필 API 값만 네 칸에 표시하고 후기 수는 거절한다', async () => {
@@ -91,7 +97,7 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    render(
+    const { unmount } = render(
       <QueryClientProvider client={queryClient}>
         <TeacherProfilePage />
       </QueryClientProvider>
@@ -106,6 +112,9 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
     expect(facts).toHaveTextContent('답한 질문14개');
     expect(facts).not.toHaveTextContent('99');
     expect(screen.getByText('화상 수업 가능')).toBeTruthy();
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    unmount();
+    queryClient.clear();
   });
 
   it('T-TP-3 선생님 사이드바에 내 프로필과 선생님 홈(1:1 신청) 줄이 있고 거절해야 할 경로는 눌리지 않는다', () => {

@@ -17,11 +17,7 @@ import { useMemberStore } from '@/store';
 
 import { TeacherProfileTabs } from './teacher-profile-tabs';
 
-const PROFILE_BADGES = [
-  '공개 프로필',
-  '1:1 수업 안내',
-  '화상 수업 가능',
-] as const;
+const PROFILE_BADGES = ['화상 수업 가능'] as const;
 
 const PROFILE_FACTS = [
   { key: 'studyRoomCount', label: '운영 중인 스터디룸', unit: '개' },
@@ -65,7 +61,9 @@ export const TeacherProfilePage = () => {
           className="rounded-card aspect-[4/5] w-full object-cover"
         />
         <div className="gap-content-gap flex min-w-0 flex-col items-start">
-          <p className="font-label-heading text-gray-9">오독공 선생님</p>
+          <span className="bg-system-success-alt text-system-success-text font-label-heading rounded-control-compact inline-flex min-h-8 items-center px-3">
+            공개 프로필 · 1:1 신청 받는 중
+          </span>
           <h2 className="font-headline1-heading text-text-main">{name}</h2>
           <p
             data-testid="profile-intro-empty"
@@ -78,44 +76,40 @@ export const TeacherProfilePage = () => {
             aria-label="프로필 배지"
             className="gap-inline-gap flex flex-wrap"
           >
-            {PROFILE_BADGES.map((badge, index) => (
+            {PROFILE_BADGES.map((badge) => (
               <span
                 key={badge}
-                className={
-                  index === 0
-                    ? 'bg-system-success-alt text-system-success-text font-label-heading rounded-control-compact inline-flex min-h-8 items-center px-3'
-                    : 'bg-orange-1 text-orange-11 font-label-heading rounded-control-compact inline-flex min-h-8 items-center px-3'
-                }
+                className="border-line-line1 bg-gray-1 text-text-main font-label-heading rounded-control-compact inline-flex min-h-9 items-center border px-3"
               >
                 {badge}
               </span>
             ))}
           </div>
+          <dl
+            aria-label="확인된 활동 지표"
+            aria-busy={report.isLoading}
+            data-testid="teacher-profile-facts"
+            className="gap-inline-gap shell:grid-cols-4 grid w-full grid-cols-2"
+          >
+            {PROFILE_FACTS.map((fact) => {
+              const value = report.data?.[fact.key];
+              return (
+                <div
+                  key={fact.key}
+                  className="border-line-line1 rounded-card bg-gray-1 p-card-pad flex min-w-0 flex-col border"
+                >
+                  <dt className="font-caption-normal text-gray-9 order-2">
+                    {fact.label}
+                  </dt>
+                  <dd className="font-headline2-heading text-orange-11 order-1">
+                    {value === undefined ? '확인 전' : `${value}${fact.unit}`}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
         </div>
       </section>
-      <dl
-        aria-label="확인된 활동 지표"
-        aria-busy={report.isLoading}
-        data-testid="teacher-profile-facts"
-        className="gap-inline-gap shell:grid-cols-4 grid grid-cols-2"
-      >
-        {PROFILE_FACTS.map((fact) => {
-          const value = report.data?.[fact.key];
-          return (
-            <div
-              key={fact.key}
-              className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col border bg-white"
-            >
-              <dt className="font-caption-normal text-gray-9 order-2">
-                {fact.label}
-              </dt>
-              <dd className="font-headline2-heading text-orange-11 order-1">
-                {value === undefined ? '확인 전' : `${value}${fact.unit}`}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
       <TeacherProfileTabs
         teacherId={teacherId}
         aside={
