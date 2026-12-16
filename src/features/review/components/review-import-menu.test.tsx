@@ -135,13 +135,34 @@ describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 
     await waitFor(() => expect(mocks.importProblems).toHaveBeenCalledTimes(1));
   });
 
-  it('E-UP-4 중복: 새로 만든 것 0 이고 건너뛴 것이 있으면 "이미 넣은 문제예요" 창이 뜬다', async () => {
+  it('E-UP-4a 화면을 떠나면: 올리기가 끝나도 풀이 화면으로 끌고 가지 않는다', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     mocks.uploadImportPhoto.mockResolvedValue({ mediaAssetId: 3, sha256: 'a' });
     mocks.importProblems.mockResolvedValue({
-      created: [],
-      skippedDuplicates: [5],
+      created: [{ wrongAnswerId: 79, importChannel: 'PHOTO' }],
+      skippedDuplicates: [],
     });
+    const view = renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    await user.click(await screen.findByTestId('review-import-confirm-go'));
+    await waitFor(() => expect(mocks.importProblems).toHaveBeenCalled());
+    view.unmount();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it('E-UP-4b 상태 창을 닫으면: 올리기가 끝나도 창이 다시 열리지 않고 이동하지 않는다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    let finish: (value: unknown) => void = () => {};
+    mocks.uploadImportPhoto.mockResolvedValue({ mediaAssetId: 3, sha256: 'a' });
+    mocks.importProblems.mockImplementation(
+      () => new Promise((resolve) => (finish = resolve))
+    );
     renderWithProviders(<ReviewImportMenu />);
     await user.upload(
       screen.getByTestId('review-import-file'),
@@ -149,12 +170,19 @@ describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 
     );
     await user.click(await screen.findByTestId('review-import-confirm-go'));
     const sheet = await screen.findByTestId('review-import-status');
-    await within(sheet).findByText(/이미 넣은 문제예요/);
-    expect(sheet).toHaveAttribute('data-kind', 'dup');
     await user.click(within(sheet).getByTestId('review-import-status-close'));
     await waitFor(() =>
       expect(screen.queryByTestId('review-import-status')).toBeNull()
     );
+    await act(async () => {
+      finish({
+        created: [{ wrongAnswerId: 80, importChannel: 'PHOTO' }],
+        skippedDuplicates: [],
+      });
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(screen.queryByTestId('review-import-status')).toBeNull();
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it('E-UP-5 긴 글: 교재 이름은 60자까지만 받고 "60 / 60자" 로 센다', async () => {

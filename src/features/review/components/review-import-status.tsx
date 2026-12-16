@@ -3,11 +3,10 @@
 import { Button, Dialog } from '@/shared/components/ui';
 import { Loader2 } from 'lucide-react';
 
-/** 시안 review.html upEdge(): E-UP-2 올리는 중 · 실패 · E-UP-4 중복 상태 창 (PRD AC-86e, FR-62). */
+/** 시안 review.html upEdge(): E-UP-2 올리는 중 · 실패 ·  (PRD AC-86e, FR-62). */
 export type ImportStatus =
   | { kind: 'load'; label: string; percent: number }
   | { kind: 'fail'; label: string; message: string; retry: () => void }
-  | { kind: 'dup'; label: string; message: string }
   | null;
 
 export const ImportStatusDialog = ({
@@ -64,15 +63,7 @@ export const ImportStatusDialog = ({
         {status?.kind === 'fail' && (
           <p
             role="alert"
-            className="font-body2-heading text-system-warning bg-system-warning-alt rounded-control-compact px-3 py-2"
-          >
-            {status.message}
-          </p>
-        )}
-        {status?.kind === 'dup' && (
-          <p
-            role="status"
-            className="font-body2-normal text-text-main bg-gray-1 rounded-control-compact px-3 py-2"
+            className="font-body2-heading text-system-warning-text bg-system-warning-alt rounded-control-compact px-3 py-2"
           >
             {status.message}
           </p>

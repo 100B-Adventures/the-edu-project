@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
@@ -51,25 +51,51 @@ export const ReviewImportMenu = () => {
   const importMutation = useImportProblemsMutation();
   const router = useRouter();
 
+  // 화면을 떠났거나 상태 창을 닫은 뒤에 끝난 올리기는 창을 다시 열지도, 풀이 화면으로 끌고 가지도 않는다(결과 안내만 남는다).
+  const aliveRef = useRef(true);
+  const runRef = useRef(0);
+  const navTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      if (navTimerRef.current !== null)
+        window.clearTimeout(navTimerRef.current);
+    };
+  }, []);
+  const beginRun = () => {
+    runRef.current += 1;
+    const run = runRef.current;
+    return () => aliveRef.current && runRef.current === run;
+  };
+  const closeStatus = () => {
+    runRef.current += 1;
+    if (navTimerRef.current !== null) {
+      window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
+    setStatus(null);
+  };
+
   const closeDialog = () => setDialog(null);
 
-  const report = (created: number, skipped: number, label?: string) => {
-    if (created === 0 && skipped > 0 && label) {
-      setStatus({
-        kind: 'dup',
-        label,
-        message: '이미 넣은 문제예요 · N회독에 이미 있어요',
-      });
-      return;
-    }
+  const report = (created: number, skipped: number) => {
     setStatus(null);
     showBottomToast(importResultMessage(created, skipped));
   };
 
-  const failWith = (label: string, message: string, retry: () => void) =>
-    setStatus({ kind: 'fail', label, message, retry });
+  const failWith = (
+    live: () => boolean,
+    label: string,
+    message: string,
+    retry: () => void
+  ) => {
+    if (live()) setStatus({ kind: 'fail', label, message, retry });
+    else showBottomToast(message);
+  };
 
   const uploadPhotos = async (files: File[]) => {
+    const live = beginRun();
     setUploading(true);
     setStatus({ kind: 'load', label: PHOTO_LABEL, percent: 8 });
     try {
@@ -78,44 +104,43 @@ export const ReviewImportMenu = () => {
         files.map(async (file) => {
           const result = await handwritingRepository.uploadImportPhoto(file);
           done += 1;
-          setStatus({
-            kind: 'load',
-            label: PHOTO_LABEL,
-            percent: Math.round(8 + (done / files.length) * 72),
-          });
+          if (live())
+            setStatus({
+              kind: 'load',
+              label: PHOTO_LABEL,
+              percent: Math.round(8 + (done / files.length) * 72),
+            });
           return result;
         })
       );
-      setStatus({ kind: 'load', label: PHOTO_LABEL, percent: 90 });
+      if (live()) setStatus({ kind: 'load', label: PHOTO_LABEL, percent: 90 });
       const result = await importMutation.mutateAsync({
         channel: 'PHOTO',
         photoMediaIds: uploaded.map((item) => item.mediaAssetId),
         photoSha256: uploaded.map((item) => item.sha256),
       });
-      report(
-        result.created.length,
-        result.skippedDuplicates.length,
-        PHOTO_LABEL
-      );
-      // 시안 review.html:265 — 사진으로 넣으면 바로 풀이 화면으로 간다.
+      const goOn = live();
+      report(result.created.length, result.skippedDuplicates.length);
+      // 시안 review.html:265 — 사진으로 넣으면 바로 풀이 화면으로 간다(그 화면에 머물러 있을 때만).
       const first = result.created[0];
-      if (first) {
-        window.setTimeout(
-          () =>
+      if (first && goOn) {
+        navTimerRef.current = window.setTimeout(() => {
+          navTimerRef.current = null;
+          if (aliveRef.current)
             router.push(
               PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(first.wrongAnswerId)
-            ),
-          700
-        );
+            );
+        }, 700);
       }
     } catch {
       failWith(
+        live,
         PHOTO_LABEL,
         '사진을 올리지 못했어요. 고른 사진은 그대로 있어요.',
         () => void uploadPhotos(files)
       );
     } finally {
-      setUploading(false);
+      if (aliveRef.current) setUploading(false);
     }
   };
 
@@ -130,6 +155,7 @@ export const ReviewImportMenu = () => {
   };
 
   const submitTextbook = async () => {
+    const live = beginRun();
     const trimmedNumber = number.trim();
     try {
       const pageNumber = Number(page);
@@ -142,16 +168,13 @@ export const ReviewImportMenu = () => {
           number: trimmedNumber,
         },
       });
-      report(
-        result.created.length,
-        result.skippedDuplicates.length,
-        '교재에서 고른 문제'
-      );
+      report(result.created.length, result.skippedDuplicates.length);
       setTitle('');
       setPage('');
       setNumber('');
     } catch {
       failWith(
+        live,
         '교재에서 고른 문제',
         '문제를 넣지 못했어요. 쓴 내용은 그대로 있어요.',
         () => void submitTextbook()
@@ -166,18 +189,16 @@ export const ReviewImportMenu = () => {
   };
 
   const runToday = async (attemptId: number) => {
+    const live = beginRun();
     try {
       const result = await importMutation.mutateAsync({
         channel: 'SOLVED_TODAY',
         challengeAttemptIds: [attemptId],
       });
-      report(
-        result.created.length,
-        result.skippedDuplicates.length,
-        '오늘 푼 문제'
-      );
+      report(result.created.length, result.skippedDuplicates.length);
     } catch {
       failWith(
+        live,
         '오늘 푼 문제',
         '문제를 넣지 못했어요. 고른 문제는 그대로 있어요.',
         () => void runToday(attemptId)
@@ -296,7 +317,7 @@ export const ReviewImportMenu = () => {
             />
             <span
               data-testid="review-import-title-count"
-              className={`font-caption-normal text-right ${title.length >= TITLE_MAX ? 'text-system-warning' : 'text-gray-9'}`}
+              className={`font-caption-normal text-right ${title.length >= TITLE_MAX ? 'text-system-warning-text' : 'text-gray-9'}`}
             >
               {title.length} / {TITLE_MAX}자
             </span>
@@ -356,7 +377,7 @@ export const ReviewImportMenu = () => {
 
       <ImportStatusDialog
         status={status}
-        onClose={() => setStatus(null)}
+        onClose={closeStatus}
       />
 
       <Dialog
