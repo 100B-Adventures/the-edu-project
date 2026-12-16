@@ -30,6 +30,23 @@ describe('레벨 테스트 첫 화면(시안 level.html intro)', () => {
     ).toBeInTheDocument();
   });
 
+  test('T-LVI-9 결과 예시에 노트 습관 5단계 점·지우 메모·풀이 번호 표시가 있다(시안 .lv5 · .personal-note · .an)', () => {
+    render(<LevelIntro {...baseProps} />);
+    const steps = screen.getByTestId('level-habit-steps');
+    expect(steps.querySelectorAll('li')).toHaveLength(5);
+    expect(steps.querySelector('[data-state="current"]')).toHaveTextContent(
+      '2'
+    );
+    expect(screen.getByTestId('level-personal-note')).toHaveTextContent(
+      '지우가 적은'
+    );
+    const callouts = screen.getAllByTestId('level-solution-callout');
+    expect(callouts.map((node) => node.textContent)).toEqual([
+      '1정의 누락',
+      '2조건 표시',
+    ]);
+  });
+
   test('T-LVI-2 세 칸을 채우기 전 버튼은 n/3 문구로 닫혀 있다', () => {
     render(
       <LevelIntro

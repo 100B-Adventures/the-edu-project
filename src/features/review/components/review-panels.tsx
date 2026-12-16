@@ -10,6 +10,7 @@ import {
   type ReviewCardsQuery,
   type ReviewOverview,
 } from '@/entities/wrong-answer';
+import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { Skeleton } from '@/shared/components/loading';
 import { Button, EmptyState } from '@/shared/components/ui';
@@ -35,8 +36,16 @@ const expRatio = (me: ReviewOverview['me']) => {
   return total > 0 ? Math.round((me.exp / total) * 100) : 0;
 };
 
+/** 시안 review.html:299-300: 무료는 '내가 푼 문제만', 1:1 은 '김쌤 숙제 포함' 이 제목 옆 부제 끝에 붙는다. */
+const trackNote = (track: string | undefined, reviewDay: number) => {
+  if (track === 'FREE') return '내가 푼 문제만';
+  if (track === 'ONE') return '김쌤 숙제 포함';
+  return `회독 ${reviewDay}일째`;
+};
+
 export const LevelBar = ({ overview }: { overview: ReviewOverview }) => {
   const wallet = useMyPointWalletQuery();
+  const track = useShellTrackQuery(true).data?.track;
   const ratio = expRatio(overview.me);
   return (
     <section
@@ -45,7 +54,7 @@ export const LevelBar = ({ overview }: { overview: ReviewOverview }) => {
     >
       <PageTitle
         className="shrink-0"
-        sub={`잊을 때쯤 다시 · 회독 ${overview.reviewDay}일째`}
+        sub={`잊을 때쯤 다시 · ${trackNote(track, overview.reviewDay)}`}
       >
         N회독
       </PageTitle>
@@ -483,7 +492,17 @@ export const CardGrid = ({
         />
       ) : items.length === 0 ? (
         <EmptyState
-          title="여기에 맞는 문제가 없어요"
+          // 시안 review.html:256 필터에 맞는 문제가 없을 때 / :280 문제가 아예 없을 때(#st=empty).
+          title={
+            query.view === 'curve' && query.bucket === undefined
+              ? '아직 다시 풀 문제가 없어요'
+              : '이 상황의 문제는 오늘 없어요'
+          }
+          description={
+            query.view === 'curve' && query.bucket === undefined
+              ? '유형 연습에서 풀다 멈추거나 오래 걸린 문제가 여기로 와요'
+              : undefined
+          }
           action={
             <Button
               asChild

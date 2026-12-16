@@ -18,6 +18,15 @@ type ReviewPreviewDialogProps = {
   onClose: () => void;
 };
 
+/** '내일 풀 때' → '다음 회독은 내일이에요. 미리 풀어도 돼요.'(받침 유무로 이에요/예요). */
+const nextReviewText = (label: string) => {
+  const when = label.replace(/\s*풀 때$/, '').trim();
+  const code = when.charCodeAt(when.length - 1);
+  const hasFinal =
+    code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0;
+  return `다음 회독은 ${when}${hasFinal ? '이에요' : '예요'}. 미리 풀어도 돼요.`;
+};
+
 /** 시안 review.html `#pv` 미리보기 시트: 해설 없이 다시 풀기 · 예전 풀이 보기 */
 export const ReviewPreviewDialog = ({
   card,
@@ -84,6 +93,15 @@ export const ReviewPreviewDialog = ({
                 className="object-top-left object-cover"
               />
             </span>
+          )}
+          {card && card.dueBadge.kind !== 'DUE_NOW' && (
+            // 시안 review.html:300 #pvW: 지금 풀 때가 아닌 문제를 열면 다음 회독 날짜를 알려 준다.
+            <p
+              data-testid="review-preview-next"
+              className="font-body2-normal text-text-sub1"
+            >
+              {nextReviewText(card.dueBadge.label)}
+            </p>
           )}
           {past.length > 0 && (
             <div
