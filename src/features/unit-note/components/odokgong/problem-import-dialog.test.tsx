@@ -11,6 +11,7 @@ import {
 const mocks = vi.hoisted(() => ({
   uploadImportPhoto: vi.fn(),
   importProblems: vi.fn(),
+  startNew: vi.fn(),
   push: vi.fn(),
   toast: vi.fn(),
   today: vi.fn(),
@@ -29,6 +30,9 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push }),
 }));
 
+vi.mock('@/entities/wrong-answer', () => ({
+  reviewRepository: { startNew: mocks.startNew },
+}));
 vi.mock('@/entities/handwriting', () => ({
   handwritingRepository: { uploadImportPhoto: mocks.uploadImportPhoto },
 }));
@@ -56,6 +60,10 @@ vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
     data: [{ id: '4012', title: '이차함수 최대최소', participantCount: 38 }],
   }),
 }));
+
+beforeEach(() => {
+  mocks.startNew.mockResolvedValue({ wrongAnswerId: 1, created: true });
+});
 
 describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·171-178)', () => {
   beforeEach(() => {
@@ -116,6 +124,8 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
     await user.click(screen.getByTestId('problem-import-take'));
     expect(mocks.toast).toHaveBeenCalledWith(IMPORT_TAKEN_TOAST);
     expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4052');
+    // T-G5-START-FE-1 풀기 시작 순간 그 문제를 N회독 새로 풀 문제로 등록한다(AC-62b).
+    expect(mocks.startNew).toHaveBeenCalledWith(4052);
     expect(onClose).toHaveBeenCalled();
   });
 

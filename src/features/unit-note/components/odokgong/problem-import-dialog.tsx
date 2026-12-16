@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { handwritingRepository } from '@/entities/handwriting';
+import { reviewRepository } from '@/entities/wrong-answer';
 import { useTodayTasksQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { useOpenChallengeListQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { useImportProblemsMutation } from '@/features/review/hooks/use-review';
@@ -128,8 +129,10 @@ export const ProblemImportDialog = ({
   const take = (row: ProblemRow) => {
     onClose();
     showBottomToast(IMPORT_TAKEN_TOAST);
-    // PRD AC-85b·FR-62: 풀이를 시작하면 그 문제의 풀이판으로 간다. N회독 등록은 첫 제출 때 서버가 한다(토스트 문구 그대로).
+    // PRD AC-85b·FR-62: 풀이를 시작하면 그 문제의 풀이판으로 간다.
+    // PRD AC-62b: '풀기 시작' 순간 문제 id 로 N회독 새로 풀 문제에 등록한다. 못 해도 풀이판 이동은 막지 않는다(첫 제출 때 서버가 다시 등록).
     if (row.challengeId !== null) {
+      void reviewRepository.startNew(row.challengeId).catch(() => undefined);
       router.push(PUBLIC.OPEN_CHALLENGE.DETAIL(row.challengeId));
     }
   };
