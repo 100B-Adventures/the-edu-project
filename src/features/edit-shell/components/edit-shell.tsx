@@ -247,6 +247,7 @@ export const EditShell = ({
       dispatch({ type: 'OPEN', panelId });
       dispatch({ type: 'DOCK', panelId });
     },
+    closePanel: (panelId: string) => dispatch({ type: 'CLOSE', panelId }),
     view,
     full,
     setFull,
@@ -546,19 +547,13 @@ export const EditShell = ({
                 if (open) return dispatch({ type: 'CLOSE', panelId });
                 if (panelId !== 'condition')
                   return dispatch({ type: 'OPEN', panelId });
-                // 시안 solve.html `.cond`: 조건해석 안내는 붙는 창이 아니라 풀이 위에 뜨는 시트(왼쪽 232 · 위 88 · 폭 460 · 아래 96 남김)
+                // 시안 solve.html `.csoon`(3.1.5): 조건해석 안내는 붙는 창이 아니라 풀이 위에 뜨는 작은 시트(오른쪽 96 · 위 96 · 폭 320, 1023 이하는 아래 8)
                 const narrow = window.innerWidth < 1024;
-                const x = narrow ? 8 : 232;
-                const y = narrow ? 70 : 88;
+                const width = narrow ? window.innerWidth - 16 : 320;
+                const x = narrow ? 8 : window.innerWidth - 96 - width;
+                const y = narrow ? window.innerHeight - 8 - 200 : 96;
                 dispatch({ type: 'FLOAT', panelId, x, y });
-                dispatch({
-                  type: 'RESIZE',
-                  panelId,
-                  x,
-                  y,
-                  width: narrow ? window.innerWidth - 16 : 460,
-                  height: window.innerHeight - y - (narrow ? 150 : 96),
-                });
+                dispatch({ type: 'RESIZE', panelId, x, y, width, height: 200 });
               }}
               fold={railFold}
               onFoldChange={(next) => {

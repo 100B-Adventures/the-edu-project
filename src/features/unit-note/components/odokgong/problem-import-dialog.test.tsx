@@ -3,13 +3,21 @@ import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ProblemImportDialog } from './problem-import-dialog';
+import {
+  IMPORT_TAKEN_TOAST,
+  ProblemImportDialog,
+} from './problem-import-dialog';
 
 const mocks = vi.hoisted(() => ({
   uploadImportPhoto: vi.fn(),
   importProblems: vi.fn(),
   push: vi.fn(),
   toast: vi.fn(),
+  today: vi.fn(),
+}));
+
+vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
+  useTodayTasksQuery: () => mocks.today(),
 }));
 
 vi.mock('@/shared/components/ui', async (importOriginal) => ({
@@ -50,10 +58,13 @@ vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
 }));
 
 describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·171-178)', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.today.mockReturnValue({ data: null });
+  });
   afterEach(() => cleanup());
 
-  it('QA1-4 출처 칸이 보이고 × 를 누르면 닫힌다(58일 문제는 목록이 없어 그리지 않는다)', async () => {
+  it('QA1-4 출처 칸이 보이고 × 를 누르면 닫힌다(오늘 할 일에 58일 문제가 없으면 58일 출처는 그리지 않는다)', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     renderWithProviders(
@@ -66,6 +77,45 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
     expect(screen.getByTestId('problem-import-src-mine')).toBeInTheDocument();
     expect(screen.queryByTestId('problem-import-src-p58')).toBeNull();
     await user.click(screen.getByTestId('problem-import-close'));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('QA1-4b 오늘 할 일에 안 푼 58일 문제가 있으면 58일 출처가 보이고 그 문제만 줄로 나온다(AC-85b)', async () => {
+    mocks.today.mockReturnValue({
+      data: {
+        dayNo: 22,
+        items: [
+          {
+            id: 't1',
+            title: '유형 연습',
+            grid: [
+              { no: 1, challengeId: 4049, done: true },
+              { no: 2, challengeId: 4052, done: false },
+              { no: 3, challengeId: null, done: false },
+            ],
+          },
+          { id: 't2', title: '개념노트 쓰기', grid: null },
+        ],
+      },
+    });
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderWithProviders(
+      <ProblemImportDialog
+        isOpen
+        onClose={onClose}
+      />
+    );
+    await user.click(screen.getByTestId('problem-import-src-p58'));
+    const list = screen.getByTestId('problem-import-list');
+    expect(list.textContent).toContain('유형 연습 2번');
+    expect(list.textContent).toContain('58일 22일차 · 오늘의 실전');
+    expect(list.textContent).not.toContain('유형 연습 1번');
+    expect(list.textContent).not.toContain('유형 연습 3번');
+    // 행 버튼: 창이 닫히고 토스트가 뜨며 그 문제(4052)의 풀이판으로 간다.
+    await user.click(screen.getByTestId('problem-import-take'));
+    expect(mocks.toast).toHaveBeenCalledWith(IMPORT_TAKEN_TOAST);
+    expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4052');
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -187,7 +237,8 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
     expect(mocks.toast).toHaveBeenCalledWith(
       '풀이를 시작해요. 다 풀면 N회독에 들어가요'
     );
-    expect(mocks.push).not.toHaveBeenCalled();
+    // PRD AC-85b·FR-62: 행의 문제(4012) 풀이판으로 들어간다.
+    expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4012');
   });
 
   it('N9-2 내 문제 칸을 누르면 목록 대신 사진 올리기가 나온다', async () => {
