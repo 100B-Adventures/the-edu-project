@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
+import { useTeacherProfileReport } from '@/features/profile/hooks/teacher/use-profile-report';
 import { PageLayout } from '@/layout';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import {
@@ -16,15 +17,28 @@ import { useMemberStore } from '@/store';
 
 import { TeacherProfileTabs } from './teacher-profile-tabs';
 
+const PROFILE_BADGES = ['화상 수업 가능'] as const;
+
+const PROFILE_FACTS = [
+  { key: 'studyRoomCount', label: '운영 중인 스터디룸', unit: '개' },
+  { key: 'teachingNoteCount', label: '만든 수업노트', unit: '개' },
+  { key: 'studentCount', label: '함께한 학생', unit: '명' },
+  { key: 'qnaCount', label: '답한 질문', unit: '개' },
+] as const;
+
 /**
  * 선생님 프로필(3.1.9 t-profile, PRD AC-88h). 위 소개 카드(사진·이름) → 밑줄 탭 → 왼쪽 본문 · 오른쪽 '학생에게 보이는 프로필'.
- * 학력·경력·통계 4칸처럼 근거 있는 값(검증 정보 입력 API)이 없는 것은 숫자와 약력을 만들지 않는다.
+ * 시안의 통계 4칸은 공개 프로필 통계 API 값으로만 채운다. 근거 없는 경력 숫자와 약력은 만들지 않는다.
  * 이름·사진은 로그인 정보에서 읽고, 공개 프로필 확인과 정보 수정은 이미 있는 화면으로 보낸다.
  */
 export const TeacherProfilePage = () => {
   const member = useMemberStore((state) => state.member);
   const name = member?.name ?? '선생님';
-  const publicHref = member?.id ? `/profile/teacher/${member.id}` : null;
+  const teacherId = member?.id ? Number(member.id) : null;
+  const publicHref = teacherId ? `/profile/teacher/${teacherId}` : null;
+  const report = useTeacherProfileReport(teacherId ?? 0, {
+    enabled: teacherId !== null,
+  });
   const { data: image } = useProfileImage({ enabled: true });
   // 서버 HTML 은 기본 사진으로 그려진다. 하이드레이션 첫 렌더는 서버와 같게 둔다(React #418).
   const hydrated = useHydrated();
@@ -48,20 +62,56 @@ export const TeacherProfilePage = () => {
         />
         <div className="gap-content-gap flex min-w-0 flex-col items-start">
           <span className="bg-system-success-alt text-system-success-text font-label-heading rounded-control-compact inline-flex min-h-8 items-center px-3">
-            공개 프로필
+            공개 프로필 · 1:1 신청 받는 중
           </span>
           <h2 className="font-headline1-heading text-text-main">{name}</h2>
           <p
             data-testid="profile-intro-empty"
             className="font-body2-normal text-gray-9"
           >
-            한 줄 소개를 아직 쓰지 않았어요. 내 정보에서 소개를 쓰면 여기에
-            나와요.
+            개념을 자기 말로 설명하고, 풀이의 막힌 지점을 노트로 남기는 1:1
+            수업을 안내해요.
           </p>
+          <div
+            aria-label="프로필 배지"
+            className="gap-inline-gap flex flex-wrap"
+          >
+            {PROFILE_BADGES.map((badge) => (
+              <span
+                key={badge}
+                className="border-line-line1 bg-gray-1 text-text-main font-label-heading rounded-control-compact inline-flex min-h-9 items-center border px-3"
+              >
+                {badge}
+              </span>
+            ))}
+          </div>
+          <dl
+            aria-label="확인된 활동 지표"
+            aria-busy={report.isLoading}
+            data-testid="teacher-profile-facts"
+            className="gap-inline-gap shell:grid-cols-4 grid w-full grid-cols-2"
+          >
+            {PROFILE_FACTS.map((fact) => {
+              const value = report.data?.[fact.key];
+              return (
+                <div
+                  key={fact.key}
+                  className="border-line-line1 rounded-card bg-gray-1 p-card-pad flex min-w-0 flex-col border"
+                >
+                  <dt className="font-caption-normal text-gray-9 order-2">
+                    {fact.label}
+                  </dt>
+                  <dd className="font-headline2-heading text-orange-11 order-1">
+                    {value === undefined ? '확인 전' : `${value}${fact.unit}`}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
         </div>
       </section>
       <TeacherProfileTabs
-        teacherId={member?.id ? Number(member.id) : null}
+        teacherId={teacherId}
         aside={
           <aside
             aria-label="학생에게 보이는 프로필"

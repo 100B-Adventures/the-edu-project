@@ -31,12 +31,12 @@ import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
 import axios from 'axios';
 
 import { blocksAsTodayTasks } from '../model/blocks-as-tasks';
+import { fallbackDueAt } from '../model/due-fallback';
 import {
   buildTodayTasks,
   pickTodayAction,
   tasksFromServer,
 } from '../model/pick-today-action';
-import { fallbackDueAt } from '../model/due-fallback';
 import { stageChipLabel } from '../model/stage-chip';
 import { FocusNote } from './focus-note';
 import { ReceivedList } from './received-list';
