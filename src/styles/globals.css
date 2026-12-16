@@ -172,7 +172,7 @@
     --type-display-1-size: 48px;
     --type-display-2-size: 36px;
     --type-title-size: 30px;
-    --type-label-size: 14px;
+    --type-label-size: 15px;
     --type-caption-size: 13px;
     --type-ui-compact-size: 13px;
     --type-ui-choice-size: 13px;
@@ -583,10 +583,11 @@ body {
   --spacing-sidebar-pad-y: 20px;
   --spacing-room-page-pad: 32px;
   --spacing-room-page-pad-mobile: 24px;
-
   /* 최소 크기 (터치 타깃·부품 높이) */
   --spacing-touch-min: 44px; /* 터치 타깃 최소 */
-  --spacing-control-sm: 44px; /* 작은 버튼·선택 칩 최소 높이 */
+  --spacing-control-sm: 44px; /* 작은 버튼·선택 칩 최소 누름 높이 */
+  --spacing-control-visual-sm: 36px; /* 시안 소형 버튼의 보이는 높이 */
+  --spacing-control-hit: 4px; /* 위아래 누름 확장 = 44px */
   --spacing-control-lg: var(
     --component-control-lg
   ); /* 큰 버튼(bigcta) 최소 높이 */
@@ -606,7 +607,7 @@ body {
   --spacing-button-default-x: 22px;
   --spacing-button-wide-x: 26px;
   --spacing-button-chip-x: 14px;
-  --spacing-chip-visible: 30px; /* 칩 보이는 높이(수치표 C-13). 누름 영역은 위아래 7px 씩 더해 44px */
+  --spacing-chip-visible: 30px; /* 칩 보이는 높이, 누름 영역 44px */
   --spacing-chip-hit: 7px;
   --spacing-empty-cta: 46px;
   --spacing-flat-row: 66px;
@@ -614,7 +615,6 @@ body {
   --spacing-content-max: 1100px;
   --spacing-room-aside: 360px;
   --spacing-room-content-max: 740px;
-
   --spacing-exam-rail: 248px;
   --spacing-exam-rail-folded: 56px;
   --spacing-exam-layout-gap: 13px;
@@ -1150,7 +1150,7 @@ body {
 @media (max-width: 1023.98px) {
   :where(button, [role='button'], [role='tab'], summary, label[for]):not(
       :disabled
-    ) {
+    ):not([data-visual-control='compact']) {
     min-width: var(--spacing-touch-min);
     min-height: var(--spacing-touch-min);
   }

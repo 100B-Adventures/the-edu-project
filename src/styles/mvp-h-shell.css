@@ -274,6 +274,10 @@ body:has([data-odok-shell]) [data-root-content] {
 
 body:has([data-public-gnb]) {
   --spacing-header-height: var(--spacing-public-gnb-height-mobile);
+  /* 공개 시안 제목·강조·제어의 세 단계 굵기: 900 / 850(font-odok-heavy) / 800. */
+  --odok-weight-strong: 900;
+  --odok-weight-heading: 800;
+  --odok-weight-caption: 800;
 }
 
 @media (min-width: 1024px) {

@@ -35,13 +35,17 @@ describe('디자인 시스템 공용 부품', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  test('Button small 크기는 승인된 44px 제어·13px 패딩 토큰을 쓴다', () => {
+  test('Button small은 36px 시각 높이와 44px 누름 영역을 분리한다', () => {
     render(<Button size="small">검수 시작</Button>);
 
-    expect(screen.getByRole('button', { name: '검수 시작' })).toHaveClass(
-      'h-control-sm',
+    const button = screen.getByRole('button', { name: '검수 시작' });
+    expect(button).toHaveClass(
+      'h-control-visual-sm',
+      'rounded-control-compact',
+      'after:-inset-y-control-hit',
       'px-button-compact-x'
     );
+    expect(button).toHaveAttribute('data-visual-control', 'compact');
   });
 
   test('Card와 StatChip은 텍스트·숫자 넘침 방어 계약을 가진다', () => {

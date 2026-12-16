@@ -44,8 +44,11 @@ const buttonVariants = cva(
           'h-control-xl px-button-wide-x font-headline2-heading disabled:font-headline2-normal',
         medium:
           'h-control-md px-button-default-x font-body2-heading disabled:font-body2-normal',
-        small:
-          'h-control-sm px-button-compact-x font-body2-heading disabled:font-body2-normal',
+        small: cn(
+          'h-control-visual-sm rounded-control-compact px-button-compact-x font-label-heading disabled:font-label-normal',
+          // 보이는 높이는 36px, 가상 요소가 위아래 4px씩 넓혀 누름 영역 44px를 보장한다.
+          "relative after:absolute after:inset-x-0 after:-inset-y-control-hit after:content-['']"
+        ),
         xsmall:
           'h-control-xs px-button-compact-x font-body2-heading disabled:font-body2-normal',
         cta: 'min-h-control-lg px-button-default-x font-label-heading shadow-cta active:shadow-none',
@@ -79,6 +82,7 @@ export const Button = ({
 }: ButtonProps) => {
   const Component = asChild ? Slot.Root : 'button';
   const isUnstyled = variant === 'unstyled';
+  const isCompactVisual = !isUnstyled && size === 'small';
 
   return (
     <Component
@@ -91,6 +95,7 @@ export const Button = ({
       )}
       aria-busy={isLoading || undefined}
       aria-disabled={isLoading || disabled || undefined}
+      data-visual-control={isCompactVisual ? 'compact' : undefined}
       disabled={asChild ? undefined : isLoading || disabled}
       {...props}
     >

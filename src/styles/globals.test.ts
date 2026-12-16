@@ -74,7 +74,7 @@ describe('폰 사용성 토큰 계약', () => {
 
     expect(tabletRule?.body).toMatch(/--type-display-1-size:\s*48px\s*;/);
     expect(tabletRule?.body).toMatch(/--type-title-size:\s*30px\s*;/);
-    expect(tabletRule?.body).toMatch(/--type-label-size:\s*14px\s*;/);
+    expect(tabletRule?.body).toMatch(/--type-label-size:\s*15px\s*;/);
     expect(tabletRule?.body).toMatch(/--type-caption-size:\s*13px\s*;/);
     expect(tabletRule?.body).toMatch(/--type-ui-compact-size:\s*13px\s*;/);
   });
