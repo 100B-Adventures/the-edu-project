@@ -163,11 +163,11 @@ describe('T-FRM-16 합친 창은 좁은 화면에서 화면 위에 뜬다(시안
     expect(sheet.className).toContain('max-h-[70vh]');
     expect(sheet.className).toContain('shell:static');
     expect(sheet.className).not.toContain('top-17.5');
-    // 시안 solve.html `.cond`: 조건해석은 붙는 창이 아니라 풀이 위에 뜨는 시트(왼쪽 232 · 위 88 · 폭 460)
+    // 시안 solve.html `.csoon`: 조건해석은 붙는 창이 아니라 풀이 위에 뜨는 작은 시트(오른쪽 96 · 위 96 · 폭 320)
     const cond = screen.getByTestId('floating-condition');
-    expect(cond.style.left).toBe('232px');
-    expect(cond.style.top).toBe('88px');
-    expect(cond.style.width).toBe('460px');
+    expect(cond.style.left).toBe(`${window.innerWidth - 96 - 320}px`);
+    expect(cond.style.top).toBe('96px');
+    expect(cond.style.width).toBe('320px');
     expect(screen.queryByTestId('docked-condition')).toBeNull();
   });
 });

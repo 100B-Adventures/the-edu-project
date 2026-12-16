@@ -74,7 +74,7 @@ const RequestRow = ({
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'approve' | 'decline' | null>(null);
   const answer = async (accept: boolean) => {
     if (existing === null) {
       setNeedChoice(true);
@@ -85,7 +85,7 @@ const RequestRow = ({
       return;
     }
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     const result = await backendExtras.answerLessonRequest(
       request.id,
       accept,
@@ -94,7 +94,7 @@ const RequestRow = ({
     );
     setBusy(false);
     if (result === 'FAILED') {
-      setFailed(true);
+      setFailed(accept ? 'approve' : 'decline');
       return;
     }
     showBottomToast(
@@ -231,7 +231,8 @@ const RequestRow = ({
               role="alert"
               className="font-caption-heading text-system-warning"
             >
-              저장하지 못했어요. 다시 눌러 주세요
+              {failed === 'approve' ? '승인을 ' : ''}저장하지 못했어요. 다시 눌러
+              주세요
             </p>
           )}
           <div className="gap-content-gap flex flex-wrap items-center">

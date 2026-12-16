@@ -5,10 +5,11 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { handwritingRepository } from '@/entities/handwriting';
+import { useTodayTasksQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { useOpenChallengeListQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { useImportProblemsMutation } from '@/features/review/hooks/use-review';
 import { Button, Dialog, showBottomToast } from '@/shared/components/ui';
-import { PRIVATE } from '@/shared/constants';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { useQuery } from '@tanstack/react-query';
 import {
   CalendarDays,
@@ -55,7 +56,7 @@ export const IMPORT_TAKEN_TOAST = '풀이를 시작해요. 다 풀면 N회독에
  * 문제 가져오기 창(시안 notes.html:77·171-177, 열기 :153·:166·:183). 출처 4칸(2x2) → 아래 문제 줄
  * (썸네일 + 제목 + 회색 설명 + '풀고 N회독에 추가'). 누르면 창이 닫히고 토스트가 뜬다.
  * 선생님 문제는 GET /api/student/import-sources?kind=TEACHER(NB-12), 오독공 문제는 기존 공개 목록,
- * 내 문제는 사진 올리기(PHOTO)다. 서버에 목록이 없는 출처(58일 문제)와 비어 있는 출처는 그리지 않는다(AC-85b).
+ * 58일 문제는 오늘 할 일(N12)의 유형 연습 문제, 내 문제는 사진 올리기(PHOTO)다. 비어 있는 출처는 그리지 않는다(AC-85b).
  */
 export const ProblemImportDialog = ({
   isOpen,
@@ -91,16 +92,30 @@ export const ProblemImportDialog = ({
       desc: `${item.participantCount}명이 고민 중`,
       challengeId: Number(item.id),
     }));
+  // 58일 문제 = 오늘 할 일 줄의 유형 연습(grid)에서 아직 안 푼 문제(시안 notes.html:171 '58일 문제 · 오늘의 실전', AC-85b).
+  // 오늘 할 일에 58일 문제가 없으면(58일을 안 하는 학생 포함) 이 출처는 그리지 않는다.
+  const todayTasks = useTodayTasksQuery({ enabled: isOpen });
+  const dayNo = todayTasks.data?.dayNo;
+  const p58Rows: ProblemRow[] = (todayTasks.data?.items ?? []).flatMap((item) =>
+    (item.grid ?? [])
+      .filter((cell) => cell.challengeId !== null && !cell.done)
+      .map((cell) => ({
+        key: `p-${item.id}-${cell.no}`,
+        title: `${item.title} ${cell.no}번`,
+        desc: dayNo ? `58일 ${dayNo}일차 · 오늘의 실전` : '58일 · 오늘의 실전',
+        challengeId: cell.challengeId,
+      }))
+  );
   const rowsOf: Record<ImportSource, ProblemRow[]> = {
     teacher: teacherRows,
-    p58: [],
+    p58: p58Rows,
     site: siteRows,
     mine: [],
   };
-  // AC-85b: 비었다고 확인된 출처와 목록을 줄 수 없는 출처(58일)는 그리지 않는다. 내 문제는 사진 올리기라 늘 있다.
+  // AC-85b: 비었다고 확인된 출처는 그리지 않는다(58일 문제는 오늘 할 일에 안 푼 문제가 있을 때만). 내 문제는 사진 올리기라 늘 있다.
   const visible = SOURCES.filter(({ key }) => {
     if (key === 'mine') return true;
-    if (key === 'p58') return false;
+    if (key === 'p58') return p58Rows.length > 0;
     if (key === 'teacher')
       return !(teacher.isSuccess && teacherRows.length === 0);
     return !(community.isSuccess && siteRows.length === 0);
@@ -110,9 +125,13 @@ export const ProblemImportDialog = ({
     : (visible[0]?.key ?? 'mine');
 
   /** '풀고 N회독에 추가': 시안 notes.html:176 대로 창을 닫고 토스트만 띄운다(화면 이동 없음). */
-  const take = () => {
+  const take = (row: ProblemRow) => {
     onClose();
     showBottomToast(IMPORT_TAKEN_TOAST);
+    // PRD AC-85b·FR-62: 풀이를 시작하면 그 문제의 풀이판으로 간다. N회독 등록은 첫 제출 때 서버가 한다(토스트 문구 그대로).
+    if (row.challengeId !== null) {
+      router.push(PUBLIC.OPEN_CHALLENGE.DETAIL(row.challengeId));
+    }
   };
 
   const handlePhotos = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -261,7 +280,7 @@ export const ProblemImportDialog = ({
                   <Button
                     size="small"
                     variant="outlined"
-                    onClick={() => take()}
+                    onClick={() => take(row)}
                     data-testid="problem-import-take"
                   >
                     풀고 N회독에 추가

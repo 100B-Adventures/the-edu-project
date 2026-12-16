@@ -36,7 +36,7 @@ export const AppSidebar = ({
         href={item.href}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'gap-content-gap rounded-card flex h-11 items-center px-3 text-[0.96875rem] font-bold transition-colors duration-100',
+          'gap-odok-sidebar-gap rounded-card text-odok-menu flex h-11 items-center px-3 font-bold transition-colors duration-100',
           active
             ? 'bg-orange-1 text-odok-acc-deep'
             : 'text-gray-10 hover:bg-gray-1'
@@ -62,7 +62,7 @@ export const AppSidebar = ({
   const firstMore = items.findIndex((item) => item.group === 'more');
   return (
     <aside
-      className="bg-gray-white border-gray-3 px-sidebar-pad-x py-sidebar-pad-y w-odok-sidebar-width shell:flex fixed top-0 bottom-0 left-0 z-(--z-layer-chrome) hidden flex-col border-r"
+      className="bg-gray-white border-gray-3 px-sidebar-pad-x py-odok-sidebar-pad-y w-odok-sidebar-width shell:flex fixed top-0 bottom-0 left-0 z-(--z-layer-chrome) hidden flex-col border-r"
       data-testid="odok-sidebar"
       data-shell-chrome
     >

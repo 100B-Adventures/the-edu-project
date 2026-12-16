@@ -246,6 +246,18 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
     expect(screen.getByText('서연')).toBeVisible();
   });
 
+  it('T-TP-DEC-3b 승인 저장에 실패하면 시안 문구 "승인을 저장하지 못했어요. 다시 눌러 주세요" 를 보인다 (t-requests e2 오류 상태)', async () => {
+    mocks.answer.mockResolvedValue('FAILED');
+    renderWithProviders(<TeacherRequestsPage />);
+    await screen.findByText('서연');
+    fireEvent.click(screen.getByRole('radio', { name: '예, 수업 중' }));
+    fireEvent.click(screen.getByRole('button', { name: '승인하고 방 열기' }));
+    expect(
+      await screen.findByText('승인을 저장하지 못했어요. 다시 눌러 주세요')
+    ).toBeVisible();
+    expect(screen.getByText('서연')).toBeVisible();
+  });
+
   it('T-TP-DEC-4 줄을 누르면 접히고 다시 누르면 펴진다. 신청이 있으면 "새 1:1 신청이 없어요" 는 없다', async () => {
     renderWithProviders(<TeacherRequestsPage />);
     const header = await screen.findByRole('button', { name: /서연/ });
