@@ -136,4 +136,82 @@ describe('내 서재 읽기 화면(시안 library.html 2열)', () => {
       expect(mocks.push).toHaveBeenCalledWith('/dashboard/student')
     );
   });
+
+  test('T-LIB-78a 실전편 장 응답이면 자기선언 쓰기 링크가 보이고 이론편 장에는 없다', async () => {
+    mocks.chapter.mockImplementation(async (_id: number, no: number) => ({
+      ebookId: 7,
+      chapterNo: no,
+      title: `제목 ${no}`,
+      bodyHtml: `본문 ${no}`,
+      sectionKind: no === 3 ? 'PRACTICE' : 'THEORY',
+    }));
+    render(<LibraryReader books={books} />);
+    expect(await screen.findByText('제목 1')).toBeInTheDocument();
+    expect(screen.queryByTestId('library-declare-link')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '3장' }));
+    expect(await screen.findByTestId('library-declare-link')).toHaveAttribute(
+      'href',
+      '/declarations/new'
+    );
+  });
+
+  test('T-LIB-78a 거절: 서버가 장 구분을 안 주면 어느 장에도 자기선언 링크를 추측해 붙이지 않는다', async () => {
+    render(<LibraryReader books={books} />);
+    expect(await screen.findByText('제목 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '3장' }));
+    expect(await screen.findByText('제목 3')).toBeInTheDocument();
+    expect(screen.queryByTestId('library-declare-link')).toBeNull();
+  });
+
+  test('T-LIB-TOC 목차를 주면 묶음 제목·장 제목·쪽 수를 보이고, 비회원이면 미리보기 표시와 자물쇠를 보인다', async () => {
+    const withToc = [
+      {
+        ...books[0],
+        toc: [
+          { chapterNo: 1, title: '프롤로그', sectionKind: 'THEORY' as const, partTitle: 'PART 1. 마인드셋', startPage: 10 },
+          { chapterNo: 2, title: '잠긴 장 제목', sectionKind: 'THEORY' as const, partTitle: 'PART 2. 진단', startPage: 54 },
+          { chapterNo: 3, title: '쓰기 쪽', sectionKind: 'PRACTICE' as const, partTitle: '실전편', startPage: 5 },
+        ],
+      },
+    ];
+    const { unmount } = render(<LibraryReader books={withToc} />);
+    expect(await screen.findByText('제목 1')).toBeInTheDocument();
+    expect(screen.getAllByTestId('library-toc-part').map((n) => n.textContent)).toEqual([
+      'PART 1. 마인드셋', 'PART 2. 진단', '실전편',
+    ]);
+    expect(screen.getByRole('button', { name: /프롤로그/ })).toHaveTextContent('10쪽');
+    unmount();
+    mocks.previewChapter.mockImplementation(async (_id: number, no: number) => ({
+      ebookId: 7, chapterNo: no, title: `미리 ${no}`, bodyHtml: `미리 본문 ${no}`,
+    }));
+    render(<LibraryReader books={withToc} preview />);
+    expect(await screen.findByText('미리 1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /프롤로그/ })).toHaveTextContent('미리보기');
+    expect(screen.getByRole('button', { name: /잠긴 장 제목/ })).toBeInTheDocument();
+    expect(screen.getAllByLabelText('전자책을 사면 열려요', { selector: 'svg' })).toHaveLength(2);
+  });
+
+  test('T-LIB-A044 비회원은 목차가 열어 둔 장(7·8장)만 읽고 탭으로 오가며, 처음 여는 장은 열린 첫 장이다', async () => {
+    mocks.previewChapter.mockImplementation(async (_id: number, no: number) => ({
+      ebookId: 7, chapterNo: no, title: `미리 ${no}`, bodyHtml: `미리 본문 ${no}`,
+    }));
+    const eight = [
+      {
+        ebookId: 7, title: '개념노트', chapterCount: 9, previewChapterCount: 0,
+        toc: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((no) => ({
+          chapterNo: no, title: `제목 ${no}`, sectionKind: 'THEORY' as const,
+          preview: no === 7 || no === 8,
+        })),
+      },
+    ];
+    render(<LibraryReader books={eight} preview />);
+    expect(await screen.findByText('미리 7')).toBeInTheDocument();
+    expect(mocks.previewChapter).toHaveBeenCalledWith(7, 7);
+    const tabs = screen.getByTestId('library-preview-tabs');
+    expect(tabs.querySelectorAll('[role="tab"]')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('tab', { name: '제목 8' }));
+    expect(await screen.findByText('미리 8')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /제목 1/ }));
+    expect(await screen.findByTestId('library-locked')).toBeInTheDocument();
+  });
 });
