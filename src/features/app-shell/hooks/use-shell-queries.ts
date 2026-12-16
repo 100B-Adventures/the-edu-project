@@ -36,10 +36,11 @@ export const useTodayReceivedQuery = () =>
   });
 
 /** N12 할 일 줄. 서버에 없으면 data 가 null. */
-export const useTodayTasksQuery = () =>
+export const useTodayTasksQuery = (options?: { enabled?: boolean }) =>
   useQuery({
     queryKey: shellKeys.todayTasks(),
     queryFn: shellRepository.getTodayTasks,
+    enabled: options?.enabled ?? true,
   });
 
 /** N13 제목 옆 단계 배지. 값이 없으면 data 가 null 이거나 stageChip 이 없다. */

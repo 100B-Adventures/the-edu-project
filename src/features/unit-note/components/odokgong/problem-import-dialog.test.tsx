@@ -3,7 +3,10 @@ import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ProblemImportDialog } from './problem-import-dialog';
+import {
+  IMPORT_TAKEN_TOAST,
+  ProblemImportDialog,
+} from './problem-import-dialog';
 
 const mocks = vi.hoisted(() => ({
   uploadImportPhoto: vi.fn(),
@@ -96,10 +99,11 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
       },
     });
     const user = userEvent.setup();
+    const onClose = vi.fn();
     renderWithProviders(
       <ProblemImportDialog
         isOpen
-        onClose={vi.fn()}
+        onClose={onClose}
       />
     );
     await user.click(screen.getByTestId('problem-import-src-p58'));
@@ -108,6 +112,11 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
     expect(list.textContent).toContain('58일 22일차 · 오늘의 실전');
     expect(list.textContent).not.toContain('유형 연습 1번');
     expect(list.textContent).not.toContain('유형 연습 3번');
+    // 행 버튼: 창이 닫히고 토스트가 뜨며 그 문제(4052)의 풀이판으로 간다.
+    await user.click(screen.getByTestId('problem-import-take'));
+    expect(mocks.toast).toHaveBeenCalledWith(IMPORT_TAKEN_TOAST);
+    expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4052');
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('QA1-5 사진을 고르면 올려서 가져오기 API(PHOTO)로 보낸다', async () => {
@@ -228,7 +237,8 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
     expect(mocks.toast).toHaveBeenCalledWith(
       '풀이를 시작해요. 다 풀면 N회독에 들어가요'
     );
-    expect(mocks.push).not.toHaveBeenCalled();
+    // PRD AC-85b·FR-62: 행의 문제(4012) 풀이판으로 들어간다.
+    expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4012');
   });
 
   it('N9-2 내 문제 칸을 누르면 목록 대신 사진 올리기가 나온다', async () => {
