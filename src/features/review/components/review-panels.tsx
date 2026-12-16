@@ -10,7 +10,10 @@ import {
   type ReviewCardsQuery,
   type ReviewOverview,
 } from '@/entities/wrong-answer';
+import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
+import { useTutorialView } from '@/features/tutorial/hooks/use-tutorial';
+import { currentTutorialStep } from '@/features/tutorial/model/steps';
 import { Skeleton } from '@/shared/components/loading';
 import { Button, EmptyState } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
@@ -35,8 +38,16 @@ const expRatio = (me: ReviewOverview['me']) => {
   return total > 0 ? Math.round((me.exp / total) * 100) : 0;
 };
 
+/** 시안 review.html:299-300: 무료는 '내가 푼 문제만', 1:1 은 '김쌤 숙제 포함' 이 제목 옆 부제 끝에 붙는다. */
+const trackNote = (track: string | undefined, reviewDay: number) => {
+  if (track === 'FREE') return '내가 푼 문제만';
+  if (track === 'ONE') return '김쌤 숙제 포함';
+  return `회독 ${reviewDay}일째`;
+};
+
 export const LevelBar = ({ overview }: { overview: ReviewOverview }) => {
   const wallet = useMyPointWalletQuery();
+  const track = useShellTrackQuery(true).data?.track;
   const ratio = expRatio(overview.me);
   return (
     <section
@@ -45,7 +56,7 @@ export const LevelBar = ({ overview }: { overview: ReviewOverview }) => {
     >
       <PageTitle
         className="shrink-0"
-        sub={`잊을 때쯤 다시 · 회독 ${overview.reviewDay}일째`}
+        sub={`잊을 때쯤 다시 · ${trackNote(track, overview.reviewDay)}`}
       >
         N회독
       </PageTitle>
@@ -106,70 +117,90 @@ export const QuestSection = ({
 }: {
   quest: NonNullable<ReviewOverview['quest']>;
   onOpen: (item: NonNullable<ReviewOverview['quest']>['items'][number]) => void;
-}) => (
-  <section
-    aria-label="오늘 퀘스트"
-    className="border-orange-9 rounded-section p-card-pad border-2 bg-white"
-  >
-    <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-      <h2 className="font-headline2-heading text-text-main whitespace-nowrap">
-        오늘 퀘스트
-      </h2>
-      <small className="font-caption-normal text-gray-9 max-tablet:order-last max-tablet:basis-full">
-        추천 {quest.items.length}문제 · 누르면 문제부터 봐요
-      </small>
-      <span className="font-body1-heading text-orange-10 ml-auto whitespace-nowrap">
-        +{quest.expReward} EXP
-      </span>
-    </div>
-    {quest.items.length === 0 ? (
-      <p className="font-body2-normal text-text-sub1">
-        퀘스트는 첫 문제를 풀면 열려요.
-      </p>
-    ) : (
-      <ul className="gap-inline-gap tablet:gap-content-gap grid grid-cols-3">
-        {quest.items.map((item) => {
-          const done = item.solvedStatus === 'SOLVED';
-          return (
-            <li
-              key={item.position}
-              className="min-w-0"
-            >
-              <Button
-                variant="unstyled"
-                disabled={item.wrongAnswerId === null || done}
-                onClick={() => item.wrongAnswerId !== null && onOpen(item)}
-                data-testid="review-quest-item"
-                className="border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad hover:shadow-popover flex w-full flex-col items-start gap-2 border bg-white p-2 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+}) => {
+  // 시안 review.html drawQ(): 튜토리얼 2단계(#tut=T2, #tq=1)에서는 첫 칸이 '처음 풀어 볼 문제'(+5 EXP)이고
+  // 부제가 '튜토리얼 문제 하나 + 추천 2문제'로 바뀐다(PRD AC-62c).
+  const tutorial = useTutorialView().data;
+  const tq =
+    tutorial?.status === 'OPEN' &&
+    currentTutorialStep(tutorial.steps)?.step === 2;
+  return (
+    <section
+      aria-label="오늘 퀘스트"
+      data-tutorial-quest={tq ? 'true' : undefined}
+      className="border-orange-9 rounded-section p-card-pad border-2 bg-white"
+    >
+      <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <h2 className="font-headline2-heading text-text-main whitespace-nowrap">
+          오늘 퀘스트
+        </h2>
+        <small className="font-caption-normal text-gray-9 max-tablet:order-last max-tablet:basis-full">
+          {tq && quest.items.length > 0
+            ? `튜토리얼 문제 하나 + 추천 ${quest.items.length - 1}문제`
+            : `추천 ${quest.items.length}문제 · 누르면 문제부터 봐요`}
+        </small>
+        <span className="font-body1-heading text-orange-10 ml-auto whitespace-nowrap">
+          +{quest.expReward} EXP
+        </span>
+      </div>
+      {quest.items.length === 0 ? (
+        <p className="font-body2-normal text-text-sub1">
+          퀘스트는 첫 문제를 풀면 열려요.
+        </p>
+      ) : (
+        <ul className="gap-inline-gap tablet:gap-content-gap grid grid-cols-3">
+          {quest.items.map((item, index) => {
+            const done = item.solvedStatus === 'SOLVED';
+            const tutorialItem = tq && index === 0;
+            return (
+              <li
+                key={item.position}
+                className="min-w-0"
               >
-                <QuestThumb url={item.thumbUrl} />
-                <span className="font-body1-heading text-text-main line-clamp-2 w-full">
-                  {item.title ?? item.unitTitle ?? '문제'}
-                </span>
-                <span className="font-body2-normal text-text-sub1 line-clamp-2">
-                  {item.stuckReasonLabel ?? item.reason}
-                </span>
-                {item.dueLabel && (
-                  <span className="font-body2-normal text-text-sub1 tablet:inline hidden">
-                    {item.dueLabel}
+                <Button
+                  variant="unstyled"
+                  disabled={item.wrongAnswerId === null || done}
+                  onClick={() => item.wrongAnswerId !== null && onOpen(item)}
+                  data-testid="review-quest-item"
+                  data-tutorial={tutorialItem ? 'true' : undefined}
+                  className={cn(
+                    'border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad hover:shadow-popover flex w-full flex-col items-start gap-2 border bg-white p-2 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none',
+                    tutorialItem && 'border-orange-9 border-2'
+                  )}
+                >
+                  <QuestThumb url={item.thumbUrl} />
+                  <span className="font-body1-heading text-text-main line-clamp-2 w-full">
+                    {tutorialItem
+                      ? '처음 풀어 볼 문제'
+                      : (item.title ?? item.unitTitle ?? '문제')}
                   </span>
-                )}
-                {item.expReward ? (
-                  <span
-                    className="font-label-heading text-orange-10 border-orange-9 rounded-pill tablet:px-3 border px-2 whitespace-nowrap"
-                    data-testid="quest-item-exp"
-                  >
-                    +{item.expReward} EXP
+                  <span className="font-body2-normal text-text-sub1 line-clamp-2">
+                    {tutorialItem
+                      ? `튜토리얼 · ${item.unitTitle ?? item.title ?? '문제'} · 원문 해설 있음`
+                      : (item.stuckReasonLabel ?? item.reason)}
                   </span>
-                ) : null}
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
-    )}
-  </section>
-);
+                  {item.dueLabel && (
+                    <span className="font-body2-normal text-text-sub1 tablet:inline hidden">
+                      {item.dueLabel}
+                    </span>
+                  )}
+                  {tutorialItem || item.expReward ? (
+                    <span
+                      className="font-label-heading text-orange-10 border-orange-9 rounded-pill tablet:px-3 border px-2 whitespace-nowrap"
+                      data-testid="quest-item-exp"
+                    >
+                      +{tutorialItem ? 5 : item.expReward} EXP
+                    </span>
+                  ) : null}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+};
 
 /** 시안 review.html .cx 단추 자리. 14일은 오른쪽 끝에 맞춘다(translateX(-100%)). */
 const BUCKET_POS: Record<number, string> = {

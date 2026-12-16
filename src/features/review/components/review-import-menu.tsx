@@ -10,7 +10,12 @@ import { PRIVATE } from '@/shared/constants';
 import { BookOpen, Camera, CheckCheck, Plus } from 'lucide-react';
 
 import { useImportProblemsMutation } from '../hooks/use-review';
+import { type ImportStatus, ImportStatusDialog } from './review-import-status';
 import { TodaySolvedPicker } from './today-solved-picker';
+
+/** PRD §8.0z: 교재 제목은 최대 60자(설정값). */
+const TITLE_MAX = 60;
+const PHOTO_LABEL = '사진으로 올린 문제';
 
 type DialogKind = 'textbook' | 'today' | null;
 type ImportDestination = 'NEW' | 'AGAIN';
@@ -40,27 +45,58 @@ export const ReviewImportMenu = () => {
   // 시안 review.html:263 마지막 확인 창: 사진·교재·오늘 푼 문제 어느 길로 오든 "새로 풀 문제 · 다시 풀 문제" 중 넣을 곳을 고르고 넣는다.
   const [pending, setPending] = useState<PendingImport | null>(null);
   const [destination, setDestination] = useState<ImportDestination>('NEW');
+  // 시안 upEdge(): 올리는 중(E-UP-2)·실패·중복(E-UP-4)은 토스트가 아니라 창으로 보인다(PRD AC-86e).
+  const [status, setStatus] = useState<ImportStatus>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const importMutation = useImportProblemsMutation();
   const router = useRouter();
 
   const closeDialog = () => setDialog(null);
 
-  const report = (created: number, skipped: number) =>
+  const report = (created: number, skipped: number, label?: string) => {
+    if (created === 0 && skipped > 0 && label) {
+      setStatus({
+        kind: 'dup',
+        label,
+        message: '이미 넣은 문제예요 · N회독에 이미 있어요',
+      });
+      return;
+    }
+    setStatus(null);
     showBottomToast(importResultMessage(created, skipped));
+  };
+
+  const failWith = (label: string, message: string, retry: () => void) =>
+    setStatus({ kind: 'fail', label, message, retry });
 
   const uploadPhotos = async (files: File[]) => {
     setUploading(true);
+    setStatus({ kind: 'load', label: PHOTO_LABEL, percent: 8 });
     try {
+      let done = 0;
       const uploaded = await Promise.all(
-        files.map((file) => handwritingRepository.uploadImportPhoto(file))
+        files.map(async (file) => {
+          const result = await handwritingRepository.uploadImportPhoto(file);
+          done += 1;
+          setStatus({
+            kind: 'load',
+            label: PHOTO_LABEL,
+            percent: Math.round(8 + (done / files.length) * 72),
+          });
+          return result;
+        })
       );
+      setStatus({ kind: 'load', label: PHOTO_LABEL, percent: 90 });
       const result = await importMutation.mutateAsync({
         channel: 'PHOTO',
         photoMediaIds: uploaded.map((item) => item.mediaAssetId),
         photoSha256: uploaded.map((item) => item.sha256),
       });
-      report(result.created.length, result.skippedDuplicates.length);
+      report(
+        result.created.length,
+        result.skippedDuplicates.length,
+        PHOTO_LABEL
+      );
       // 시안 review.html:265 — 사진으로 넣으면 바로 풀이 화면으로 간다.
       const first = result.created[0];
       if (first) {
@@ -73,7 +109,11 @@ export const ReviewImportMenu = () => {
         );
       }
     } catch {
-      showBottomToast('사진을 넣지 못했어요. 다시 시도해 주세요.');
+      failWith(
+        PHOTO_LABEL,
+        '사진을 올리지 못했어요. 고른 사진은 그대로 있어요.',
+        () => void uploadPhotos(files)
+      );
     } finally {
       setUploading(false);
     }
@@ -102,12 +142,20 @@ export const ReviewImportMenu = () => {
           number: trimmedNumber,
         },
       });
-      report(result.created.length, result.skippedDuplicates.length);
+      report(
+        result.created.length,
+        result.skippedDuplicates.length,
+        '교재에서 고른 문제'
+      );
       setTitle('');
       setPage('');
       setNumber('');
     } catch {
-      showBottomToast('교재 문제를 넣지 못했어요. 다시 시도해 주세요.');
+      failWith(
+        '교재에서 고른 문제',
+        '문제를 넣지 못했어요. 쓴 내용은 그대로 있어요.',
+        () => void submitTextbook()
+      );
     }
   };
 
@@ -117,22 +165,29 @@ export const ReviewImportMenu = () => {
     setPending({ label: '교재에서 고른 문제', run: submitTextbook });
   };
 
+  const runToday = async (attemptId: number) => {
+    try {
+      const result = await importMutation.mutateAsync({
+        channel: 'SOLVED_TODAY',
+        challengeAttemptIds: [attemptId],
+      });
+      report(
+        result.created.length,
+        result.skippedDuplicates.length,
+        '오늘 푼 문제'
+      );
+    } catch {
+      failWith(
+        '오늘 푼 문제',
+        '문제를 넣지 못했어요. 고른 문제는 그대로 있어요.',
+        () => void runToday(attemptId)
+      );
+    }
+  };
+
   const handleTodaySelected = (attemptId: number) => {
     closeDialog();
-    setPending({
-      label: '오늘 푼 문제',
-      run: async () => {
-        try {
-          const result = await importMutation.mutateAsync({
-            channel: 'SOLVED_TODAY',
-            challengeAttemptIds: [attemptId],
-          });
-          report(result.created.length, result.skippedDuplicates.length);
-        } catch {
-          showBottomToast('오늘 푼 문제를 넣지 못했어요. 다시 시도해 주세요.');
-        }
-      },
-    });
+    setPending({ label: '오늘 푼 문제', run: () => runToday(attemptId) });
   };
 
   return (
@@ -235,9 +290,16 @@ export const ReviewImportMenu = () => {
             <Input
               aria-label="교재 이름"
               placeholder="교재 이름"
+              maxLength={TITLE_MAX}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
             />
+            <span
+              data-testid="review-import-title-count"
+              className={`font-caption-normal text-right ${title.length >= TITLE_MAX ? 'text-system-warning' : 'text-gray-9'}`}
+            >
+              {title.length} / {TITLE_MAX}자
+            </span>
             <Input
               aria-label="쪽"
               placeholder="쪽"
@@ -291,6 +353,11 @@ export const ReviewImportMenu = () => {
           />
         </Dialog.Content>
       </Dialog>
+
+      <ImportStatusDialog
+        status={status}
+        onClose={() => setStatus(null)}
+      />
 
       <Dialog
         isOpen={pending !== null}

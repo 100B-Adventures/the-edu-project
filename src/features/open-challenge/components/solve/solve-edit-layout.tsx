@@ -13,6 +13,7 @@ import Image from 'next/image';
 import { type ChallengeDetail } from '@/entities/open-challenge';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
+import { ConditionPanel } from '@/features/solution-note/components/condition-panel';
 import {
   MAX_PAPER_PHOTOS,
   uploadPaperPhoto,
@@ -233,20 +234,7 @@ export const SolveEditLayout = ({
       id: 'condition',
       label: '조건해석',
       cost: '준비 중',
-      content: (
-        <section
-          aria-label="조건해석"
-          className="gap-content-gap flex flex-col"
-        >
-          <h2 className="font-body1-heading text-gray-12">
-            조건해석은 준비 중이에요
-          </h2>
-          <p className="font-body2-normal text-gray-9">
-            조건을 끊어 읽고 식으로 세우는 도우미가 곧 와요. 지금은 문제 풀이로
-            돌아가 풀어 주세요.
-          </p>
-        </section>
-      ),
+      content: <ConditionPanel />,
     },
     {
       id: 'explanation',

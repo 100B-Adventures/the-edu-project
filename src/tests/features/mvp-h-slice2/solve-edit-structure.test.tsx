@@ -199,8 +199,16 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     );
     await user.click(screen.getByTestId('edit-rail-condition'));
     const sheet = screen.getByTestId('floating-condition');
-    expect(within(sheet).getByText('조건해석은 준비 중이에요')).toBeVisible();
+    // 시안 solve.html .csoon: "조건해석 [준비 중]" 제목 + 한 줄 설명 + '문제 풀이로 돌아가기' 단추(AC-65f).
+    expect(within(sheet).getByText('준비 중')).toBeVisible();
+    expect(
+      within(sheet).getByText(/한 문장씩 끊어 읽고, 조건을 하나씩 식으로/)
+    ).toBeVisible();
     expect(within(sheet).queryByRole('textbox')).toBeNull();
+    await user.click(
+      within(sheet).getByRole('button', { name: '문제 풀이로 돌아가기' })
+    );
+    expect(screen.queryByTestId('floating-condition')).toBeNull();
   });
 
   test('E-SLV-2 문제 이미지를 못 불러오면 안내와 다시 버튼이 뜨고 필기 칸은 그대로다', async () => {

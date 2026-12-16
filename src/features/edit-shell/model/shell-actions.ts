@@ -5,6 +5,8 @@ import type { EditViewMode } from '../components/view-mode-switch';
 /** 편집 셸 안의 창이 다른 창을 열 때 쓴다(예: AI 질문의 "비슷한 개념노트 찾아줘" → 개념노트 창). 셸 밖에서는 null. */
 export type EditShellActions = {
   openPanel: (panelId: string) => void;
+  /** 떠 있거나 붙은 창을 닫는다(시안 solve.html 조건해석 시트의 '문제 풀이로 돌아가기'). */
+  closePanel: (panelId: string) => void;
   /** 떠 있는 창을 오른쪽 칸에 붙인다(시안 '페이지에 붙이기'). 닫혀 있으면 먼저 연다. */
   dockPanel: (panelId: string) => void;
   /** 전체 화면 여부와 켜고 끄기. 머리 줄 단추 하나가 시안처럼 켜기·끄기를 맡는다. */
