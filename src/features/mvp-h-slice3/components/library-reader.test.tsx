@@ -166,7 +166,10 @@ describe('내 서재 읽기 화면(시안 library.html 2열)', () => {
   test('T-LIB-TOC 목차를 주면 묶음 제목·장 제목·쪽 수를 보이고, 비회원이면 미리보기 표시와 자물쇠를 보인다', async () => {
     const withToc = [
       {
-        ...books[0],
+        ebookId: 7,
+        title: '개념노트',
+        chapterCount: 3,
+        previewChapterCount: 1,
         toc: [
           { chapterNo: 1, title: '프롤로그', sectionKind: 'THEORY' as const, partTitle: 'PART 1. 마인드셋', startPage: 10 },
           { chapterNo: 2, title: '잠긴 장 제목', sectionKind: 'THEORY' as const, partTitle: 'PART 2. 진단', startPage: 54 },

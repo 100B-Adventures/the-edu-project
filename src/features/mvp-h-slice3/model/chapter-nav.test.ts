@@ -40,8 +40,8 @@ describe('전자책 비회원 미리보기 장(A044)', () => {
     expect(isPreviewChapter(7, withToc)).toBe(true);
     expect(isPreviewChapter(1, withToc)).toBe(false);
     expect(firstPreviewChapter(withToc)).toBe(7);
-    expect(isPreviewChapter(2, { previewChapterCount: 2, chapterCount: 9 })).toBe(true);
-    expect(isPreviewChapter(3, { previewChapterCount: 2, chapterCount: 9 })).toBe(false);
+    expect(isPreviewChapter(2, { previewChapterCount: 2 })).toBe(true);
+    expect(isPreviewChapter(3, { previewChapterCount: 2 })).toBe(false);
   });
   it('T-ELM-A044 거절: 열린 장이 하나도 없으면 1장을 돌려준다', () => {
     expect(firstPreviewChapter({ previewChapterCount: 0, chapterCount: 3 })).toBe(1);
