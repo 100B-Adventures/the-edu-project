@@ -243,7 +243,6 @@ export const EditShell = ({
 
   const shellActions = {
     openPanel: (panelId: string) => dispatch({ type: 'OPEN', panelId }),
-    closePanel: (panelId: string) => dispatch({ type: 'CLOSE', panelId }),
     dockPanel: (panelId: string) => {
       dispatch({ type: 'OPEN', panelId });
       dispatch({ type: 'DOCK', panelId });
