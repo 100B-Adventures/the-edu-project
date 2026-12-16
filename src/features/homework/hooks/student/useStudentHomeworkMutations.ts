@@ -28,6 +28,33 @@ export const usePostStudentHomework = () => {
   });
 };
 
+/** 학생이 이번 주 과제를 완료로 표시(시안 t-lesson 학생 과제 체크). 목록·상세를 다시 읽어 완료 수가 바로 바뀐다. */
+export const useMarkStudentHomeworkDone = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      studyRoomId,
+      homeworkId,
+    }: {
+      studyRoomId: number;
+      homeworkId: number;
+    }) => repository.student.markDone(studyRoomId, homeworkId),
+
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: StudentHomeworkQueryKey.listBase(variables.studyRoomId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: StudentHomeworkQueryKey.detail(
+          variables.studyRoomId,
+          variables.homeworkId
+        ),
+      });
+    },
+  });
+};
+
 type StudentHomeworkPayload = {
   studyRoomId: number;
   homeworkStudentId: number;

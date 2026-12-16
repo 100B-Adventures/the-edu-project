@@ -23,6 +23,10 @@ const noteProblems = z.object({
       title: z.string().nullish(),
       solvedTogether: z.boolean(),
       memo: z.string().nullish(),
+      /** 같이 푼 문제가 N회독에 들어간 뒤 가장 많이 푼 회독 수(k). 아직 안 들어갔으면 없음. */
+      reviewRound: z.number().nullish(),
+      /** 졸업 회독 수(5). */
+      maxReviews: z.number().nullish(),
     })
   ),
 });

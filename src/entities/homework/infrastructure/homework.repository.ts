@@ -182,6 +182,16 @@ const createStudentHomeworkSubmission = async (
   );
 };
 
+/** POST .../homeworks/{id}/done: 글·사진 없이 완료로 표시(이미 제출했으면 그대로). 선생님 쪽 '제출 n/m' 에 잡힌다. */
+const markStudentHomeworkDone = async (
+  studyRoomId: number,
+  homeworkId: number
+): Promise<void> => {
+  await api.private.post(
+    `/student/study-rooms/${studyRoomId}/homeworks/${homeworkId}/done`
+  );
+};
+
 const updateStudentHomeworkSubmission = async (
   studyRoomId: number,
   homeworkStudentId: number,
@@ -220,6 +230,7 @@ export const repository = {
     getList: getStudentHomeworkList,
     getDetail: getStudentHomeworkDetail,
     submit: createStudentHomeworkSubmission,
+    markDone: markStudentHomeworkDone,
     updateSubmission: updateStudentHomeworkSubmission,
     deleteSubmission: deleteStudentHomeworkSubmission,
   },

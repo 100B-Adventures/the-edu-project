@@ -7,12 +7,15 @@ import { useRouter } from 'next/navigation';
 import { handwritingRepository } from '@/entities/handwriting';
 import { Button, Dialog, Input, showBottomToast } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
-import { BookOpen, Camera, CheckCheck, Plus } from 'lucide-react';
+import { BookOpen, Camera, CheckCheck, ListChecks, Plus } from 'lucide-react';
 
 import { useImportProblemsMutation } from '../hooks/use-review';
+import { ReviewImportList } from './review-import-list';
 import { TodaySolvedPicker } from './today-solved-picker';
 
-type DialogKind = 'textbook' | 'today' | null;
+type DialogKind = 'textbook' | 'today' | 'mine' | null;
+/** PRD E-UP-5: 메모는 200자까지(서버도 같은 값으로 거절한다). */
+const MEMO_MAX = 200;
 type ImportDestination = 'NEW' | 'AGAIN';
 type PendingImport = {
   /** 확인 창 제목에 들어가는 이름: "사진으로 올린 문제" 등 */
@@ -23,9 +26,23 @@ type PendingImport = {
 const MENU_ITEM_STYLE =
   'min-h-touch-min rounded-button hover:bg-orange-1 flex w-full items-center gap-3 px-3 text-left font-body2-heading transition-colors duration-150';
 
-const importResultMessage = (created: number, skipped: number) => {
-  if (created > 0) return `N회독에 ${created}문제를 넣었어요.`;
-  if (skipped > 0) return '이미 N회독에 있는 문제예요.';
+type ImportOutcome = {
+  created: unknown[];
+  skippedDuplicates: unknown[];
+  merged?: { sources: string[] }[] | null;
+};
+
+export const importResultMessage = (result: ImportOutcome) => {
+  if (result.created.length > 0) {
+    return `N회독에 ${result.created.length}문제를 넣었어요.`;
+  }
+  if (result.skippedDuplicates.length > 0) {
+    // 시안 review.html:270 imp-1-up-dup: 이미 넣은 문제는 새 줄 없이 출처만 더한다(PRD AC-62g).
+    const sources = result.merged?.[0]?.sources;
+    return sources && sources.length > 1
+      ? `이미 넣은 문제예요 · 출처에 "${sources[sources.length - 1]}"를 더했어요`
+      : '이미 N회독에 있는 문제예요.';
+  }
   return '넣을 문제가 없어요.';
 };
 
@@ -40,14 +57,28 @@ export const ReviewImportMenu = () => {
   // 시안 review.html:263 마지막 확인 창: 사진·교재·오늘 푼 문제 어느 길로 오든 "새로 풀 문제 · 다시 풀 문제" 중 넣을 곳을 고르고 넣는다.
   const [pending, setPending] = useState<PendingImport | null>(null);
   const [destination, setDestination] = useState<ImportDestination>('NEW');
+  const [memo, setMemo] = useState('');
+  // 사진·교재·오늘 푼 문제의 실행 함수는 확인 창이 뜨기 전 화면에서 만들어지므로, 고른 도착 칸·메모는 누르는 순간의 값을 ref 로 읽는다.
+  const landingRef = useRef<{ destination: ImportDestination; memo: string }>({
+    destination: 'NEW',
+    memo: '',
+  });
+  landingRef.current = { destination, memo };
+  const landing = () => {
+    const text = landingRef.current.memo.trim();
+    return {
+      destination: landingRef.current.destination,
+      ...(text ? { memo: text } : {}),
+    };
+  };
   const fileRef = useRef<HTMLInputElement>(null);
   const importMutation = useImportProblemsMutation();
   const router = useRouter();
 
   const closeDialog = () => setDialog(null);
 
-  const report = (created: number, skipped: number) =>
-    showBottomToast(importResultMessage(created, skipped));
+  const report = (result: ImportOutcome) =>
+    showBottomToast(importResultMessage(result));
 
   const uploadPhotos = async (files: File[]) => {
     setUploading(true);
@@ -59,8 +90,9 @@ export const ReviewImportMenu = () => {
         channel: 'PHOTO',
         photoMediaIds: uploaded.map((item) => item.mediaAssetId),
         photoSha256: uploaded.map((item) => item.sha256),
+        ...landing(),
       });
-      report(result.created.length, result.skippedDuplicates.length);
+      report(result);
       // 시안 review.html:265 — 사진으로 넣으면 바로 풀이 화면으로 간다.
       const first = result.created[0];
       if (first) {
@@ -101,8 +133,9 @@ export const ReviewImportMenu = () => {
             Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : null,
           number: trimmedNumber,
         },
+        ...landing(),
       });
-      report(result.created.length, result.skippedDuplicates.length);
+      report(result);
       setTitle('');
       setPage('');
       setNumber('');
@@ -126,8 +159,9 @@ export const ReviewImportMenu = () => {
           const result = await importMutation.mutateAsync({
             channel: 'SOLVED_TODAY',
             challengeAttemptIds: [attemptId],
+            ...landing(),
           });
-          report(result.created.length, result.skippedDuplicates.length);
+          report(result);
         } catch {
           showBottomToast('오늘 푼 문제를 넣지 못했어요. 다시 시도해 주세요.');
         }
@@ -206,6 +240,23 @@ export const ReviewImportMenu = () => {
               aria-hidden="true"
             />
             오늘 푼 문제
+          </Button>
+          <Button
+            variant="unstyled"
+            role="menuitem"
+            className={MENU_ITEM_STYLE}
+            data-testid="review-import-mine"
+            onClick={() => {
+              setMenuOpen(false);
+              setDialog('mine');
+            }}
+          >
+            <ListChecks
+              size={18}
+              className="text-orange-9"
+              aria-hidden="true"
+            />
+            내가 넣은 문제
           </Button>
         </div>
       )}
@@ -293,6 +344,29 @@ export const ReviewImportMenu = () => {
       </Dialog>
 
       <Dialog
+        isOpen={dialog === 'mine'}
+        onOpenChange={(open) => !open && closeDialog()}
+      >
+        <Dialog.Content className="max-w-dialog-sm p-card-pad gap-4">
+          <Dialog.Header>
+            <Dialog.Title>내가 넣은 문제</Dialog.Title>
+            <Dialog.Description className="sr-only">
+              사진·교재·오늘 푼 문제로 N회독에 넣은 문제 목록이에요
+            </Dialog.Description>
+          </Dialog.Header>
+          {dialog === 'mine' && (
+            <ReviewImportList
+              onAddBook={() => setDialog('textbook')}
+              onAddPhoto={() => {
+                closeDialog();
+                fileRef.current?.click();
+              }}
+            />
+          )}
+        </Dialog.Content>
+      </Dialog>
+
+      <Dialog
         isOpen={pending !== null}
         onOpenChange={(open) => !open && setPending(null)}
       >
@@ -342,6 +416,30 @@ export const ReviewImportMenu = () => {
                 </small>
               </button>
             ))}
+            <label className="font-body2-heading text-text-main mt-1 flex flex-col gap-1.5">
+              <span className="flex items-baseline justify-between">
+                메모
+                <small className="font-caption-normal text-gray-9">
+                  {MEMO_MAX}자까지
+                </small>
+              </span>
+              <textarea
+                aria-label="메모"
+                data-testid="review-import-memo"
+                maxLength={MEMO_MAX}
+                rows={3}
+                value={memo}
+                onChange={(event) => setMemo(event.target.value)}
+                placeholder="나중에 볼 때 도움이 될 한 줄을 적어 둬요 (선택)"
+                className="border-line-line2 rounded-card font-body2-normal w-full resize-none border px-3 py-2"
+              />
+              <small
+                data-testid="review-import-memo-count"
+                className="font-caption-normal text-gray-9 self-end"
+              >
+                {memo.length} / {MEMO_MAX}자
+              </small>
+            </label>
           </Dialog.Body>
           <Dialog.Footer>
             <Button
@@ -359,7 +457,9 @@ export const ReviewImportMenu = () => {
               onClick={() => {
                 const job = pending;
                 setPending(null);
-                if (job) void job.run();
+                if (job) {
+                  void job.run().finally(() => setMemo(''));
+                }
               }}
             >
               넣기

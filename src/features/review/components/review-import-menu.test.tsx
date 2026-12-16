@@ -3,7 +3,7 @@ import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ReviewImportMenu } from './review-import-menu';
+import { ReviewImportMenu, importResultMessage } from './review-import-menu';
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
@@ -88,5 +88,81 @@ describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 
     expect(screen.getByTestId('review-dest-again')).toBeInTheDocument();
     await user.click(screen.getByTestId('review-import-cancel'));
     expect(mocks.importProblems).not.toHaveBeenCalled();
+  });
+
+  it('T-G5-IMP-FE-1 확인 창에서 고른 도착 칸(다시 풀 문제)과 메모가 서버 요청에 실려 간다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mocks.uploadImportPhoto.mockResolvedValue({ mediaAssetId: 3, sha256: 'a' });
+    mocks.importProblems.mockResolvedValue({
+      created: [],
+      skippedDuplicates: [],
+    });
+    renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    await user.click(await screen.findByTestId('review-dest-again'));
+    await user.type(screen.getByTestId('review-import-memo'), '둘째 조건');
+    await user.click(screen.getByTestId('review-import-confirm-go'));
+    await waitFor(() => expect(mocks.importProblems).toHaveBeenCalled());
+    expect(mocks.importProblems).toHaveBeenCalledWith(
+      expect.objectContaining({
+        channel: 'PHOTO',
+        destination: 'AGAIN',
+        memo: '둘째 조건',
+      })
+    );
+  });
+
+  it('T-G5-IMP-FE-2 아무것도 안 고르면 새로 풀 문제(NEW)로 가고 메모 키는 보내지 않는다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mocks.uploadImportPhoto.mockResolvedValue({ mediaAssetId: 3, sha256: 'a' });
+    mocks.importProblems.mockResolvedValue({
+      created: [],
+      skippedDuplicates: [],
+    });
+    renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    await user.click(await screen.findByTestId('review-import-confirm-go'));
+    await waitFor(() => expect(mocks.importProblems).toHaveBeenCalled());
+    const sent = mocks.importProblems.mock.calls[0]![0];
+    expect(sent.destination).toBe('NEW');
+    expect(sent).not.toHaveProperty('memo');
+  });
+
+  it('T-G5-IMP-FE-3 메모 칸은 200자에서 멈추고 글자 수를 센다(시안 imp-1-up-long)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    const memo = await screen.findByTestId('review-import-memo');
+    expect(memo).toHaveAttribute('maxlength', '200');
+    await user.click(memo);
+    await user.paste('가'.repeat(150));
+    expect(screen.getByTestId('review-import-memo-count')).toHaveTextContent(
+      '150 / 200자'
+    );
+  });
+
+  it('T-G5-IMP-FE-7 이미 넣은 문제를 다른 길로 또 넣으면 새 줄 없이 "출처에 … 를 더했어요" 라고 알린다(AC-62g)', () => {
+    expect(
+      importResultMessage({
+        created: [],
+        skippedDuplicates: [5],
+        merged: [{ sources: ['교재', '사진'] }],
+      })
+    ).toBe('이미 넣은 문제예요 · 출처에 "사진"를 더했어요');
+    expect(
+      importResultMessage({ created: [], skippedDuplicates: [5] })
+    ).toBe('이미 N회독에 있는 문제예요.');
+    expect(importResultMessage({ created: [1], skippedDuplicates: [] })).toBe(
+      'N회독에 1문제를 넣었어요.'
+    );
   });
 });

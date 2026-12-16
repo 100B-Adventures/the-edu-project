@@ -45,6 +45,26 @@ const importProblems = async (
   return unwrapEnvelope(response, reviewDto.importResponse);
 };
 
+/** GET /api/student/review/imports: 내가 넣은 문제. */
+const getImports = async () => {
+  const response = await api.private.get(`${STUDENT}/review/imports`);
+  return unwrapEnvelope(response, reviewDto.importList);
+};
+
+/** POST /api/student/review/start: '풀기 시작' 순간 문제를 N회독에 새로 풀 문제로 등록(이미 있으면 그 줄). */
+const startNew = async (challengeId: number) => {
+  const response = await api.private.post(`${STUDENT}/review/start`, {
+    challengeId,
+  });
+  return unwrapEnvelope(response, reviewDto.startResponse);
+};
+
+/** GET /api/student/review/tutorial-problem: 튜토리얼 문제(운영 지정, 없으면 추천). found=false 면 없음. */
+const getTutorialProblem = async () => {
+  const response = await api.private.get(`${STUDENT}/review/tutorial-problem`);
+  return unwrapEnvelope(response, reviewDto.tutorialProblem);
+};
+
 /** GET /api/student/review/random-problem (§1.13). 없으면 404 NO_REVIEWABLE_PROBLEM. */
 const getRandomProblem = async () => {
   const response = await api.private.get(`${STUDENT}/review/random-problem`);
@@ -86,6 +106,9 @@ export const reviewRepository = {
   getOverview,
   getCards,
   importProblems,
+  getImports,
+  getTutorialProblem,
+  startNew,
   getRandomProblem,
   startBlankSession,
   finishBlankRetry,

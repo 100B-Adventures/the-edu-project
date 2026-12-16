@@ -9,6 +9,7 @@ import { TeacherRequestsPage } from './teacher-requests-page';
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   answer: vi.fn(),
+  week: vi.fn(),
 }));
 
 vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
@@ -26,6 +27,7 @@ vi.mock('@/features/mvp-h-slice3/api/backend-extras', () => ({
   backendExtras: {
     teacherLessonRequests: mocks.list,
     answerLessonRequest: mocks.answer,
+    teacherWeekSummary: mocks.week,
   },
 }));
 
@@ -46,6 +48,56 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
   beforeEach(() => {
     mocks.list.mockResolvedValue([row]);
     mocks.answer.mockReset();
+    mocks.week.mockResolvedValue(null);
+  });
+
+  it('T-G5-TUT-FE-3 펼친 신청 줄에 학생의 튜토리얼 진행 한 줄이 보이고, 끝낸 학생은 노트·회독 개수가 붙는다', async () => {
+    mocks.list.mockResolvedValue([
+      {
+        ...row,
+        tutorial: {
+          phase: 'DONE',
+          doneSteps: 7,
+          totalSteps: 7,
+          conceptNotes: 1,
+          solutionNotes: 1,
+          firstRounds: 1,
+        },
+      },
+    ]);
+    renderWithProviders(<TeacherRequestsPage />);
+    await screen.findByText('서연');
+    expect(screen.getByTestId('request-tutorial')).toHaveTextContent(
+      '튜토리얼 끝 · 개념노트 1 · 풀이노트 1 · 1회독 1'
+    );
+  });
+
+  it('T-G5-TUT-FE-4 서버가 튜토리얼 값을 안 주면 "튜토리얼 시작 전" 으로 보인다', async () => {
+    renderWithProviders(<TeacherRequestsPage />);
+    await screen.findByText('서연');
+    expect(screen.getByTestId('request-tutorial')).toHaveTextContent(
+      '튜토리얼 시작 전'
+    );
+  });
+
+  it('T-G5-WEEK-FE-2 이번 주 한 줄에 서버가 준 처리 수·공개선언 확인·쓴 시간이 보이고, 못 받으면 대시', async () => {
+    mocks.week.mockResolvedValue({
+      processedRequests: 2,
+      moderationHandled: 1,
+      minutes: 40,
+    });
+    const { unmount } = renderWithProviders(<TeacherRequestsPage />);
+    await waitFor(() =>
+      expect(screen.getByTestId('week-processed')).toHaveTextContent('2')
+    );
+    expect(screen.getByTestId('week-moderation')).toHaveTextContent('1');
+    expect(screen.getByTestId('week-minutes')).toHaveTextContent('약 40분');
+    unmount();
+    mocks.week.mockResolvedValue(null);
+    renderWithProviders(<TeacherRequestsPage />);
+    await screen.findByText('서연');
+    expect(screen.getByTestId('week-processed')).toHaveTextContent('–');
+    expect(screen.getByTestId('week-minutes')).toHaveTextContent('–');
   });
 
   it('T-TP-DEC-1 "지금 수업하는 학생인가요" 를 안 고르고 수락하면 저장하지 않고 고를 칸을 가리킨다', async () => {

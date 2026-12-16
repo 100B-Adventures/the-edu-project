@@ -84,9 +84,25 @@ const importResponse = z.object({
       wrongAnswerId: z.number(),
       importChannel: z.string(),
       nextReviewAt: z.string().nullish(),
+      destination: z.string().nullish(),
     })
   ),
   skippedDuplicates: z.array(z.number()),
+  /** 이미 있던 문제에 출처만 더한 것(AC-62g). 옛 서버는 안 준다. */
+  merged: z
+    .array(
+      z.object({ wrongAnswerId: z.number(), sources: z.array(z.string()) })
+    )
+    .nullish(),
+});
+
+/** GET /student/review/tutorial-problem: 튜토리얼 T2 퀘스트 첫 칸의 운영 지정 문제(AC-62c). */
+const tutorialProblem = z.object({
+  found: z.boolean(),
+  challengeId: z.number().nullish(),
+  title: z.string().nullish(),
+  hasOriginalExplanation: z.boolean(),
+  source: z.string().nullish(),
 });
 
 const randomProblem = z.object({
@@ -144,12 +160,19 @@ const blankRetryRequest = z.object({
   stuckReasons: z.array(z.string()).nullable(),
 });
 
+/** 마지막 확인 칸에서 고른 도착 칸(NEW 새로 풀 문제 · AGAIN 다시 풀 문제)과 메모(200자, PRD AC-62d·E-UP-5). 안 보내면 서버가 길에 맞게 정한다. */
+const landing = {
+  destination: z.enum(['NEW', 'AGAIN']).optional(),
+  memo: z.string().max(200).optional(),
+};
+
 const importRequest = z.discriminatedUnion('channel', [
   z.object({
     channel: z.literal('PHOTO'),
     photoMediaIds: z.array(z.number().int().positive()).min(1).max(4),
     photoSha256: z.array(z.string()).optional(),
     treeNodeId: z.number().nullable().optional(),
+    ...landing,
   }),
   z.object({
     channel: z.literal('TEXTBOOK'),
@@ -159,15 +182,44 @@ const importRequest = z.discriminatedUnion('channel', [
       number: z.string().min(1),
     }),
     treeNodeId: z.number().nullable().optional(),
+    ...landing,
   }),
   z.object({
     channel: z.literal('SOLVED_TODAY'),
     challengeAttemptIds: z.array(z.number().int().positive()).min(1),
     treeNodeId: z.number().nullable().optional(),
+    ...landing,
   }),
 ]);
 
+/** GET /student/review/imports: 내가 넣은 문제(가져오기로 들어온 것만, 최신순). */
+const importList = z.object({
+  items: z.array(
+    z.object({
+      wrongAnswerId: z.number(),
+      importChannel: z.string(),
+      destination: z.string().nullish(),
+      title: z.string().nullish(),
+      memo: z.string().nullish(),
+      reviewCount: z.number(),
+      maxReviews: z.number(),
+      status: z.string(),
+      importedAt: z.string().nullish(),
+    })
+  ),
+});
+
+/** POST /student/review/start: 풀기 시작 순간 N회독 '새로 풀 문제' 로 등록된 줄(AC-62b). */
+const startResponse = z.object({
+  wrongAnswerId: z.number(),
+  created: z.boolean(),
+  destination: z.string().nullish(),
+});
+
 export const reviewDto = {
+  startResponse,
+  importList,
+  tutorialProblem,
   overview,
   cards,
   importResponse,
