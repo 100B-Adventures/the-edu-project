@@ -16,4 +16,5 @@ export const reviewKeys = {
   overview: (view: string) => [...reviewKeys.all, 'overview', view] as const,
   cards: (query: unknown) => [...reviewKeys.all, 'cards', query] as const,
   imports: () => [...reviewKeys.all, 'imports'] as const,
+  tutorialProblem: () => [...reviewKeys.all, 'tutorial-problem'] as const,
 };

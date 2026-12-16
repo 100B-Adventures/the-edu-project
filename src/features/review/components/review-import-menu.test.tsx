@@ -1,5 +1,5 @@
 import { renderWithProviders } from '@/tests/utils';
-import { act, cleanup, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -88,6 +88,114 @@ describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 
     expect(screen.getByTestId('review-dest-again')).toBeInTheDocument();
     await user.click(screen.getByTestId('review-import-cancel'));
     expect(mocks.importProblems).not.toHaveBeenCalled();
+  });
+
+  it('E-UP-2 올리는 중: 사진을 올리는 동안 진행 막대와 "다른 화면으로 가도 계속 올라가요" 창이 뜬다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mocks.uploadImportPhoto.mockReturnValue(new Promise(() => {}));
+    renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    await user.click(await screen.findByTestId('review-import-confirm-go'));
+    const sheet = await screen.findByTestId('review-import-status');
+    expect(sheet).toHaveAttribute('data-kind', 'load');
+    expect(
+      within(sheet).getByRole('progressbar', { name: /^올리는 중 \d+%$/ })
+    ).toBeInTheDocument();
+    expect(
+      within(sheet).getByText(/다른 화면으로 가도 계속 올라가요/)
+    ).toBeInTheDocument();
+  });
+
+  it('E-UP-3 실패: 올리지 못하면 안내 창이 뜨고 다시 올리기가 같은 사진으로 다시 보낸다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mocks.uploadImportPhoto
+      .mockRejectedValueOnce(new Error('net'))
+      .mockResolvedValue({ mediaAssetId: 3, sha256: 'a' });
+    mocks.importProblems.mockResolvedValue({
+      created: [{ wrongAnswerId: 78, importChannel: 'PHOTO' }],
+      skippedDuplicates: [],
+    });
+    renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    await user.click(await screen.findByTestId('review-import-confirm-go'));
+    const sheet = await screen.findByTestId('review-import-status');
+    await within(sheet).findByText(
+      '사진을 올리지 못했어요. 고른 사진은 그대로 있어요.'
+    );
+    await user.click(within(sheet).getByTestId('review-import-status-retry'));
+    await waitFor(() =>
+      expect(mocks.uploadImportPhoto).toHaveBeenCalledTimes(2)
+    );
+    await waitFor(() => expect(mocks.importProblems).toHaveBeenCalledTimes(1));
+  });
+
+  it('E-UP-4a 화면을 떠나면: 올리기가 끝나도 풀이 화면으로 끌고 가지 않는다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mocks.uploadImportPhoto.mockResolvedValue({ mediaAssetId: 3, sha256: 'a' });
+    mocks.importProblems.mockResolvedValue({
+      created: [{ wrongAnswerId: 79, importChannel: 'PHOTO' }],
+      skippedDuplicates: [],
+    });
+    const view = renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    await user.click(await screen.findByTestId('review-import-confirm-go'));
+    await waitFor(() => expect(mocks.importProblems).toHaveBeenCalled());
+    view.unmount();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it('E-UP-4b 상태 창을 닫으면: 올리기가 끝나도 창이 다시 열리지 않고 이동하지 않는다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    let finish: (value: unknown) => void = () => {};
+    mocks.uploadImportPhoto.mockResolvedValue({ mediaAssetId: 3, sha256: 'a' });
+    mocks.importProblems.mockImplementation(
+      () => new Promise((resolve) => (finish = resolve))
+    );
+    renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    await user.click(await screen.findByTestId('review-import-confirm-go'));
+    const sheet = await screen.findByTestId('review-import-status');
+    await user.click(within(sheet).getByTestId('review-import-status-close'));
+    await waitFor(() =>
+      expect(screen.queryByTestId('review-import-status')).toBeNull()
+    );
+    await act(async () => {
+      finish({
+        created: [{ wrongAnswerId: 80, importChannel: 'PHOTO' }],
+        skippedDuplicates: [],
+      });
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(screen.queryByTestId('review-import-status')).toBeNull();
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it('E-UP-5 긴 글: 교재 이름은 60자까지만 받고 "60 / 60자" 로 센다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<ReviewImportMenu />);
+    await user.click(screen.getByTestId('review-import-open'));
+    await user.click(screen.getByRole('menuitem', { name: '교재에서' }));
+    const input = await screen.findByLabelText('교재 이름');
+    await user.type(input, 'ㄱ'.repeat(70));
+    expect((input as HTMLInputElement).value).toHaveLength(60);
+    expect(screen.getByTestId('review-import-title-count')).toHaveTextContent(
+      '60 / 60자'
+    );
   });
 
   it('T-G5-IMP-FE-1 확인 창에서 고른 도착 칸(다시 풀 문제)과 메모가 서버 요청에 실려 간다', async () => {

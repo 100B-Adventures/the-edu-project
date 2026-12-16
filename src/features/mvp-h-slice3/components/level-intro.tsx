@@ -93,8 +93,34 @@ const LevelResultPreview = ({
           노트 습관 2단계 / 5
         </em>
       </div>
+      <ol
+        aria-label="노트 습관 5단계 중 2단계"
+        data-testid="level-habit-steps"
+        className="flex items-center gap-2"
+      >
+        {[1, 2, 3, 4, 5].map((step) => (
+          <li
+            key={step}
+            data-state={step < 2 ? 'done' : step === 2 ? 'current' : 'todo'}
+            className={cn(
+              'font-caption-heading flex size-6 items-center justify-center rounded-full border',
+              step <= 2
+                ? 'border-orange-9 bg-orange-9 text-white'
+                : 'border-line-line1 text-gray-9 bg-white'
+            )}
+          >
+            {step}
+          </li>
+        ))}
+      </ol>
       <p className="font-body2-normal text-gray-10">
         풀이 방향은 잡지만, 정의와 조건을 말로 정리하기 전에 계산으로 넘어가요.
+      </p>
+      <p
+        data-testid="level-personal-note"
+        className="font-caption-normal text-gray-10 border-orange-9 border-l-2 pl-3"
+      >
+        지우가 적은 “해설은 이해되는데 다시 못 풀어요”도 함께 읽었어요.
       </p>
       <ul className="gap-content-gap flex flex-col">
         {[
@@ -117,24 +143,49 @@ const LevelResultPreview = ({
           </li>
         ))}
       </ul>
-      <OdokImage
-        src={ODOK_ASSETS.thumb.keepSolution}
-        alt="AI 가 번호를 남긴 지우의 풀이"
-        className="rounded-card border-line-line1 h-40 w-full border object-cover object-left-top"
-      />
+      <div className="relative">
+        <OdokImage
+          src={ODOK_ASSETS.thumb.keepSolution}
+          alt="AI 가 번호를 남긴 지우의 풀이"
+          className="rounded-card border-line-line1 h-40 w-full border object-cover object-left-top"
+        />
+        {[
+          ['1', '정의 누락', 'top-2 left-2'],
+          ['2', '조건 표시', 'right-2 bottom-2'],
+        ].map(([n, text, pos]) => (
+          <span
+            key={n}
+            data-testid="level-solution-callout"
+            className={cn(
+              'font-caption-heading text-orange-10 border-orange-9 rounded-pill absolute inline-flex items-center gap-1 border bg-white px-2',
+              pos
+            )}
+          >
+            <i className="bg-orange-9 inline-flex size-4 items-center justify-center rounded-full text-white not-italic">
+              {n}
+            </i>
+            {text}
+          </span>
+        ))}
+      </div>
       <h4 className="font-body2-heading text-text-main">58일 동안 바꿀 것 3</h4>
       <ol className="gap-content-gap flex flex-col">
         {[
           ['정의 한 줄로 다시 쓰기', '새 개념마다 내 말로'],
           ['조건에 번호 붙이기', '문제 읽을 때 조건을 ①②③으로'],
           ['풀이 끝 문장 남기기', '왜 이 답인지 마지막 줄로'],
-        ].map(([title, hint]) => (
+        ].map(([title, hint], index) => (
           <li
             key={title}
-            className="flex flex-col"
+            className="border-line-line1 rounded-card gap-content-gap flex items-center border px-3 py-2"
           >
-            <b className="font-body2-heading text-text-main">{title}</b>
-            <small className="font-caption-normal text-gray-9">{hint}</small>
+            <i className="bg-orange-9 font-caption-heading flex size-5 shrink-0 items-center justify-center rounded-full text-white not-italic">
+              {index + 1}
+            </i>
+            <span className="flex flex-col">
+              <b className="font-body2-heading text-text-main">{title}</b>
+              <small className="font-caption-normal text-gray-9">{hint}</small>
+            </span>
           </li>
         ))}
       </ol>

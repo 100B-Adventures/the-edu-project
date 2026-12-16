@@ -20,6 +20,7 @@ import { BookOpenText, ChartLine, LayoutGrid, Shuffle } from 'lucide-react';
 import {
   useRandomProblemMutation,
   useReviewOverviewQuery,
+  useReviewTutorialProblemQuery,
 } from '../hooks/use-review';
 import { questItemToCard } from '../quest-preview';
 import { ReviewImportMenu } from './review-import-menu';
@@ -85,6 +86,10 @@ export const ReviewHome = () => {
   const [showAll, setShowAll] = useState(false);
   const [preview, setPreview] = useState<ReviewCardData | null>(null);
   const overviewQuery = useReviewOverviewQuery(view);
+  const hasTutorialSlot =
+    overviewQuery.data?.quest?.items.some((item) => item.provider === 'TUTORIAL') ??
+    false;
+  const tutorialProblem = useReviewTutorialProblemQuery(hasTutorialSlot);
   const randomMutation = useRandomProblemMutation();
 
   const openBlank = (wrongAnswerId: number) =>
@@ -150,6 +155,7 @@ export const ReviewHome = () => {
         <QuestSection
           quest={overview.quest}
           onOpen={(item) => setPreview(questItemToCard(item))}
+          tutorialProblem={tutorialProblem.data?.found ? tutorialProblem.data : null}
         />
       )}
       <ReviewProgramRequired />
