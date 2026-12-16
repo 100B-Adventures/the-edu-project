@@ -284,6 +284,13 @@ body:has([data-public-gnb]) {
   body:has([data-public-gnb]) {
     --spacing-header-height: var(--spacing-public-gnb-height);
   }
+
+  /* v3.1.9 데스크톱 셸의 15px 라벨은 MVP-H 공개·앱 셸 안에서만 쓴다.
+   * 전역 태블릿 토큰(14px)을 바꾸면 다른 제품 화면까지 함께 커진다. */
+  body:has([data-public-gnb]),
+  [data-odok-shell] {
+    --type-label-size: 15px;
+  }
 }
 
 @media (max-width: 1023px) {

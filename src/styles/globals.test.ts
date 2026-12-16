@@ -5,6 +5,12 @@ import { describe, expect, it } from 'vitest';
 const css = fs
   .readFileSync(path.resolve(process.cwd(), 'src/styles/globals.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '');
+const mvpHShellCss = fs
+  .readFileSync(
+    path.resolve(process.cwd(), 'src/styles/mvp-h-shell.css'),
+    'utf8'
+  )
+  .replace(/\/\*[\s\S]*?\*\//g, '');
 
 const topLevelRules = (source: string) => {
   const rules: Array<{ prelude: string; body: string }> = [];
@@ -74,9 +80,23 @@ describe('폰 사용성 토큰 계약', () => {
 
     expect(tabletRule?.body).toMatch(/--type-display-1-size:\s*48px\s*;/);
     expect(tabletRule?.body).toMatch(/--type-title-size:\s*30px\s*;/);
-    expect(tabletRule?.body).toMatch(/--type-label-size:\s*15px\s*;/);
+    expect(tabletRule?.body).toMatch(/--type-label-size:\s*14px\s*;/);
     expect(tabletRule?.body).toMatch(/--type-caption-size:\s*13px\s*;/);
     expect(tabletRule?.body).toMatch(/--type-ui-compact-size:\s*13px\s*;/);
+  });
+
+  it('MVP-H의 15px 라벨은 1024px 이상 공개·앱 셸에만 적용한다', () => {
+    const shellDesktopRule = topLevelRules(mvpHShellCss).find(
+      ({ prelude, body }) =>
+        prelude === '@media (min-width: 1024px)' &&
+        /--type-label-size:\s*15px\s*;/.test(body)
+    );
+
+    expect(shellDesktopRule?.body).toMatch(/body:has\(\[data-public-gnb\]\)/);
+    expect(shellDesktopRule?.body).toMatch(/\[data-odok-shell\]/);
+    expect(css).not.toMatch(
+      /@media \(min-width: 768px\)[\s\S]*?--type-label-size:\s*15px\s*;/
+    );
   });
 
   it('MOB-ACTION-01 누를 수 있는 공통 요소에 100ms 이내 눌림 반응을 제공한다', () => {
@@ -97,5 +117,6 @@ describe('폰 사용성 토큰 계약', () => {
     expect(phoneRule?.body).toMatch(/\[role='tab'\]/);
     expect(phoneRule?.body).toMatch(/min-width:\s*var\(--spacing-touch-min\)/);
     expect(phoneRule?.body).toMatch(/min-height:\s*var\(--spacing-touch-min\)/);
+    expect(phoneRule?.body).not.toContain('data-visual-control');
   });
 });

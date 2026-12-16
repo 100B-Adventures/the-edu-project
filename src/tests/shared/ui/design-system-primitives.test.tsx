@@ -35,17 +35,16 @@ describe('디자인 시스템 공용 부품', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  test('Button small은 36px 시각 높이와 44px 누름 영역을 분리한다', () => {
+  test('Button small은 공통 44px 높이 계약을 직접 적용한다', () => {
     render(<Button size="small">검수 시작</Button>);
 
     const button = screen.getByRole('button', { name: '검수 시작' });
     expect(button).toHaveClass(
-      'h-control-visual-sm',
-      'rounded-control-compact',
-      'after:-inset-y-control-hit',
+      'h-control-sm',
+      'font-body2-heading',
       'px-button-compact-x'
     );
-    expect(button).toHaveAttribute('data-visual-control', 'compact');
+    expect(button).not.toHaveAttribute('data-visual-control');
   });
 
   test('Card와 StatChip은 텍스트·숫자 넘침 방어 계약을 가진다', () => {
