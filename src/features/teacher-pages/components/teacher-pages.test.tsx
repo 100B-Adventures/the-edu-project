@@ -1,15 +1,18 @@
 import { buildShellNav } from '@/features/app-shell/model/nav-config';
 import { server } from '@/mocks/node';
+import { useMemberStore } from '@/store';
 import { renderWithProviders } from '@/tests/utils';
-import { screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { TeacherProfilePage } from './teacher-profile-page';
 import { TeacherRequestsPage } from './teacher-requests-page';
 
 describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
   beforeEach(() => {
+    useMemberStore.getState().clearMember();
     // 프로필 사진 조회가 처리기 없이 새어 나가 AggregateError 를 내지 않게 한다.
     server.use(
       http.get('*/teacher/dashboard/study-rooms', () =>
@@ -26,6 +29,8 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
     );
   });
 
+  afterEach(() => useMemberStore.getState().clearMember());
+
   it('T-TP-1 1:1 신청 화면은 API 가 없어 가짜 카드 없이 0건 문구를 보인다', () => {
     renderWithProviders(<TeacherRequestsPage />);
     expect(screen.getByTestId('teacher-requests-copy')).toBeTruthy();
@@ -39,7 +44,14 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
   });
 
   it('T-TP-2 프로필 화면은 이름 없이도 열리고 수정 링크가 마이페이지로 간다', () => {
-    renderWithProviders(<TeacherProfilePage />);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TeacherProfilePage />
+      </QueryClientProvider>
+    );
     expect(screen.getByText('내 프로필')).toBeTruthy();
     // 시안 t-profile: 위 소개 카드 + 밑줄 탭 + 오른쪽 '학생에게 보이는 프로필'(R34)
     expect(screen.getByTestId('teacher-profile-hero')).toBeTruthy();
@@ -48,6 +60,52 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
       'border-b-2'
     );
     expect(screen.getByRole('link', { name: '프로필 정보 수정' })).toBeTruthy();
+    expect(screen.getByTestId('teacher-profile-facts')).toBeTruthy();
+    expect(screen.getAllByText('확인 전')).toHaveLength(4);
+    expect(screen.queryByText(/12년|300명\+|50명\+/)).toBeNull();
+  });
+
+  it('T-TP-4 확인된 활동 지표는 공개 프로필 API 값만 네 칸에 표시하고 후기 수는 거절한다', async () => {
+    useMemberStore.getState().setMember({
+      id: 17,
+      email: 'teacher@example.com',
+      name: '르네T',
+      role: 'ROLE_TEACHER',
+    });
+    server.use(
+      http.get('*/public/teachers/17/report', () =>
+        HttpResponse.json({
+          status: 200,
+          message: '성공',
+          data: {
+            studyRoomCount: 2,
+            teachingNoteCount: 31,
+            studentCount: 8,
+            qnaCount: 14,
+            reviewCount: 99,
+          },
+        })
+      )
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TeacherProfilePage />
+      </QueryClientProvider>
+    );
+
+    const facts = screen.getByTestId('teacher-profile-facts');
+    await waitFor(() =>
+      expect(facts).toHaveTextContent('운영 중인 스터디룸2개')
+    );
+    expect(facts).toHaveTextContent('만든 수업노트31개');
+    expect(facts).toHaveTextContent('함께한 학생8명');
+    expect(facts).toHaveTextContent('답한 질문14개');
+    expect(facts).not.toHaveTextContent('99');
+    expect(screen.getByText('화상 수업 가능')).toBeTruthy();
   });
 
   it('T-TP-3 선생님 사이드바에 내 프로필과 선생님 홈(1:1 신청) 줄이 있고 거절해야 할 경로는 눌리지 않는다', () => {

@@ -71,6 +71,9 @@ vi.mock('@/features/schedule/components/week-list', () => ({
 vi.mock('@/features/schedule/components/year-schedule', () => ({
   YearSchedule: () => <div>연간 일정 화면</div>,
 }));
+vi.mock('@/features/tutorial/components/tutorial-resume-card', () => ({
+  TutorialResumeCard: () => <section data-testid="tutorial-resume-card" />,
+}));
 vi.mock('@/shared/lib/mvp-h-slice', () => ({
   isMvpHSliceEnabled: () => true,
   isTutorialEnabled: () => true,
@@ -179,6 +182,16 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
     expect(screen.getByRole('complementary')).toContainElement(
       screen.getByTestId('weekly-retro')
     );
+  });
+
+  it('T-DR04 시안 본문 순서에는 별도 튜토리얼 재개 카드가 끼어들지 않는다', () => {
+    renderWithQuery(<TodayPage />);
+
+    expect(
+      screen.queryByTestId('tutorial-resume-card')
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '받은 것' })).toBeVisible();
+    expect(screen.getByRole('tablist', { name: '학습 기간' })).toBeVisible();
   });
 
   it('T-DR02 받은 것은 가로 흐름 카드 칸이고 카드는 1:1.05 비율 모서리 16px 토큰이다', () => {
