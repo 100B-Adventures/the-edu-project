@@ -1,6 +1,8 @@
 @theme {
   /* mvp-h shell: 1024 이상 사이드바, 미만 하단 탭. 수치 = design-spec 표. */
   --spacing-odok-sidebar-width: 208px;
+  --spacing-odok-sidebar-gap: 12px;
+  --spacing-odok-sidebar-pad-y: 24px;
   --spacing-odok-topbar-height: 64px;
   --spacing-odok-topbar-height-mobile: 56px;
   --spacing-odok-tabbar-height: 64px;
@@ -68,6 +70,7 @@
   --text-odok-bar-title: 18px; /* 상단 막대 제목 C-08: 390 */
   --text-odok-bar-title-lg: 20px; /* 상단 막대 제목 C-08: 1024 이상 */
   --text-odok-menu: 15.5px; /* 사이드바 메뉴(C-05) */
+  --text-odok-tab: 13px; /* 1023 이하 하단 내비(_shell.css .tabs a span) */
   --text-odok-logo: 21px; /* 사이드바 로고 */
   --text-odok-logo-bar: 19px; /* 상단 막대 로고 */
   --text-odok-ptitle: 28px;
@@ -97,6 +100,18 @@
   --container-odok-cell: 90px;
   /* 이번 주 시간표 옆에 등록 칸을 나란히 두는 최소 본문 폭(시안 today.html 은 격자만 한 줄, 좁으면 아래로) */
   --container-odok-weekwide: 1000px;
+  /* t-profile.html 전용: 다른 오독공 화면의 1180px 기본 컨테이너를 바꾸지 않는다. */
+  --container-odok-profile: 1040px;
+  --spacing-odok-profile-aside: 320px;
+  --spacing-odok-profile-proof-label: 104px;
+  --spacing-odok-profile-bottom-mobile: 88px;
+  --spacing-odok-profile-panel: 24px;
+  --spacing-odok-profile-panel-mobile: 20px;
+  --text-odok-profile-section: 21px;
+  --text-odok-profile-action: 16px;
+  --leading-odok-profile: 1.72;
+  --radius-odok-profile-panel: 20px;
+  --radius-odok-profile-hero: 24px;
   --breakpoint-odok-wide: 1280px;
 
   /* 받은 것 가로 흐름 칸(D-04·D-05) */
@@ -121,6 +136,14 @@
   --text-odok-meta: 0.84375rem;
   --tracking-odok-tight: -0.02em;
   --shadow-tool-active: inset 0 -3px 0 var(--orange-9);
+}
+
+@utility grid-split-teacher-profile {
+  grid-template-columns: minmax(0, 1fr) var(--spacing-odok-profile-aside);
+}
+
+@utility grid-profile-proof {
+  grid-template-columns: var(--spacing-odok-profile-proof-label) minmax(0, 1fr);
 }
 
 /* 홈 노트 부채꼴 한 장: 기울기(--fan-r)와 높낮이(--fan-y)는 카드마다 정하고, 호버하면 똑바로 서며 10px 올라간다. */
@@ -696,6 +719,12 @@ html[data-solve-full='true'] [data-shell-body] {
   --odok-weight-strong: 800;
   --odok-weight-heading: 800;
   --odok-weight-caption: 700;
+}
+
+/* 하단 탭의 실제 글자 노드에 적용한다. 링크 상속에 맡기면 공용 셸의 기본 16px가 남는다. */
+[data-odok-shell] [data-odok-tab-label] {
+  font-size: var(--text-odok-tab);
+  line-height: 1.2;
 }
 
 /* 주색 버튼 배경은 _shell.css 를 쓰는 학생 화면만 --acc-deep. 공개·선생님·알림·마이는 legacy 시안이라 #d13800 그대로(코디네이터 12-11). */

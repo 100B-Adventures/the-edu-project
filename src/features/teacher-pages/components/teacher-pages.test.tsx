@@ -65,6 +65,12 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
     expect(screen.getAllByText('확인 전')).toHaveLength(4);
     expect(screen.queryByText(/12년|300명\+|50명\+/)).toBeNull();
     expect(screen.getByText('공개 프로필 · 1:1 신청 받는 중')).toBeTruthy();
+    expect(
+      screen.getByRole('heading', {
+        name: '수학을 다시 생각하게 만드는 수업',
+      })
+    ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '검증된 정보' })).toBeTruthy();
     expect(screen.queryByText('1:1 수업 안내')).toBeNull();
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     unmount();

@@ -43,12 +43,12 @@ export const TeacherProfilePage = () => {
   // 서버 HTML 은 기본 사진으로 그려진다. 하이드레이션 첫 렌더는 서버와 같게 둔다(React #418).
   const hydrated = useHydrated();
   return (
-    <PageLayout className="gap-block-gap flex flex-col">
+    <PageLayout className="gap-block-gap max-w-odok-profile max-shell:p-4 max-shell:pb-odok-profile-bottom-mobile shell:px-6 shell:py-8 flex flex-col">
       <PageTitle>내 프로필</PageTitle>
       <section
         aria-label="공개 프로필"
         data-testid="teacher-profile-hero"
-        className="border-line-line1 rounded-section p-card-pad gap-card-pad shell:grid-cols-[12.5rem_minmax(0,1fr)] shell:p-8 grid grid-cols-[5.5rem_minmax(0,1fr)] items-center border bg-white"
+        className="border-line-line1 rounded-odok-profile-hero p-card-pad gap-card-pad shell:grid-cols-[12.5rem_minmax(0,1fr)] shell:p-8 grid grid-cols-[5.5rem_minmax(0,1fr)] items-center border bg-white"
       >
         <Image
           src={getProfileImageSrc(
@@ -116,9 +116,9 @@ export const TeacherProfilePage = () => {
           <aside
             aria-label="학생에게 보이는 프로필"
             data-testid="teacher-profile-actions"
-            className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+            className="border-line-line1 rounded-odok-profile-panel p-odok-profile-panel-mobile gap-content-gap shell:p-odok-profile-panel shell:sticky shell:top-6 flex flex-col border bg-white"
           >
-            <h2 className="font-headline2-heading text-text-main">
+            <h2 className="text-odok-profile-section text-text-main font-extrabold">
               학생에게 보이는 프로필
             </h2>
             <p className="font-body2-normal text-gray-9">
@@ -128,14 +128,14 @@ export const TeacherProfilePage = () => {
             {publicHref && (
               <Link
                 href={publicHref}
-                className="bg-orange-9 rounded-button font-label-heading min-h-control-lg inline-flex items-center justify-center px-4 text-white"
+                className="bg-odok-acc-deep rounded-button text-odok-profile-action min-h-control-lg inline-flex items-center justify-center px-4 font-extrabold text-white"
               >
                 학생 화면 미리보기
               </Link>
             )}
             <Link
               href={PRIVATE.DASHBOARD.TEACHER_MY}
-              className="border-line-line2 rounded-button font-label-heading text-text-main min-h-control-lg inline-flex items-center justify-center border px-4"
+              className="border-line-line2 rounded-button text-odok-profile-action text-text-main min-h-control-lg inline-flex items-center justify-center border px-4 font-extrabold"
             >
               프로필 정보 수정
             </Link>

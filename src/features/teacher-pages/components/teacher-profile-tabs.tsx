@@ -18,7 +18,9 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id'];
 
 const PANEL =
-  'border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white';
+  'border-line-line1 rounded-odok-profile-panel p-odok-profile-panel-mobile shell:p-odok-profile-panel flex flex-col gap-4 border bg-white';
+
+const PANEL_HEADING = 'text-odok-profile-section text-text-main font-extrabold';
 
 const METHOD = [
   ['1 · 개념노트', '개념을 자기 말과 그림으로 다시 씁니다.'],
@@ -30,6 +32,18 @@ const FIT = [
   '학원·인강을 듣지만 혼자 풀 때 시작을 못 하는 학생',
   '오답은 쌓이는데 같은 실수를 되풀이하는 학생',
   '성적표뿐 아니라 공부 과정을 선생님에게 보여주고 싶은 학생',
+] as const;
+
+const VERIFIED_INFO = [
+  [
+    '활동 지표',
+    '스터디룸·수업노트·학생·질문 수는 공개 프로필 API에서 확인된 값만 표시합니다.',
+  ],
+  [
+    '학력·경력',
+    '등록된 정보는 경력 탭에서 확인할 수 있어요. 등록되지 않은 내용은 만들지 않아요.',
+  ],
+  ['공개 원칙', '별점·후기·성사 건수는 검증된 원본이 있을 때만 표시합니다.'],
 ] as const;
 
 const Empty = ({ children }: { children: string }) => (
@@ -44,7 +58,7 @@ const InfoPanel = ({ teacherId }: { teacherId: number }) => {
       aria-label="선생님 정보"
       className={PANEL}
     >
-      <h2 className="font-headline2-heading text-text-main">선생님 정보</h2>
+      <h2 className={PANEL_HEADING}>선생님 정보</h2>
       {description.isLoading ? (
         <Empty>불러오는 중이에요</Empty>
       ) : content ? (
@@ -65,7 +79,7 @@ const CareerPanel = ({ teacherId }: { teacherId: number }) => {
       aria-label="경력"
       className={PANEL}
     >
-      <h2 className="font-headline2-heading text-text-main">경력</h2>
+      <h2 className={PANEL_HEADING}>경력</h2>
       {careers.isLoading ? (
         <Empty>불러오는 중이에요</Empty>
       ) : careers.data && careers.data.length > 0 ? (
@@ -114,14 +128,14 @@ export const TeacherProfileTabs = ({
               'font-body2-heading -mb-px inline-flex min-h-12 items-center border-b-2 whitespace-nowrap',
               tab === item.id
                 ? 'border-gray-12 text-text-main'
-                : 'text-gray-9 border-transparent'
+                : 'text-gray-10 border-transparent'
             )}
           >
             {item.label}
           </Button>
         ))}
       </div>
-      <div className="gap-block-gap shell:grid-cols-[minmax(0,1fr)_20rem] grid grid-cols-1 items-start">
+      <div className="gap-block-gap shell:grid-split-teacher-profile grid grid-cols-1 items-start">
         <div
           role="tabpanel"
           id="profile-tabpanel"
@@ -132,9 +146,14 @@ export const TeacherProfileTabs = ({
               aria-label="수업 안내"
               className={PANEL}
             >
-              <h2 className="font-headline2-heading text-text-main">
-                수업은 이렇게 진행해요
+              <h2 className={PANEL_HEADING}>
+                수학을 다시 생각하게 만드는 수업
               </h2>
+              <p className="font-body2-normal text-text-main leading-odok-profile">
+                공식을 외우는 대신 조건과 개념을 좌표처럼 연결해 자기 언어로
+                설명하게 합니다. 답을 빨리 받는 능력보다 생각을 구조화하고 다시
+                꺼내 쓰는 힘을 수업의 기준으로 둡니다.
+              </p>
               <div className="gap-inline-gap grid md:grid-cols-3">
                 {METHOD.map(([title, text]) => (
                   <div
@@ -154,12 +173,33 @@ export const TeacherProfileTabs = ({
           )}
           {tab === 'guide' && (
             <section
+              aria-label="검증된 정보"
+              className={cn(PANEL, 'mt-4')}
+            >
+              <h2 className={PANEL_HEADING}>검증된 정보</h2>
+              <dl className="grid gap-2">
+                {VERIFIED_INFO.map(([term, description]) => (
+                  <div
+                    key={term}
+                    className="border-line-line1 grid-profile-proof grid gap-3 border-t py-3"
+                  >
+                    <dt className="font-label-heading text-text-main">
+                      {term}
+                    </dt>
+                    <dd className="font-body2-normal text-gray-10">
+                      {description}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          {tab === 'guide' && (
+            <section
               aria-label="이런 학생과 잘 맞아요"
               className={cn(PANEL, 'mt-4')}
             >
-              <h2 className="font-headline2-heading text-text-main">
-                이런 학생과 잘 맞아요
-              </h2>
+              <h2 className={PANEL_HEADING}>이런 학생과 잘 맞아요</h2>
               <ul className="font-body2-normal text-text-main list-disc pl-5">
                 {FIT.map((item) => (
                   <li key={item}>{item}</li>
@@ -175,9 +215,7 @@ export const TeacherProfileTabs = ({
                 aria-label="선생님 정보"
                 className={PANEL}
               >
-                <h2 className="font-headline2-heading text-text-main">
-                  선생님 정보
-                </h2>
+                <h2 className={PANEL_HEADING}>선생님 정보</h2>
                 <Empty>등록된 소개가 아직 없어요.</Empty>
               </section>
             ))}
@@ -189,7 +227,7 @@ export const TeacherProfileTabs = ({
                 aria-label="경력"
                 className={PANEL}
               >
-                <h2 className="font-headline2-heading text-text-main">경력</h2>
+                <h2 className={PANEL_HEADING}>경력</h2>
                 <Empty>
                   검증된 학력·경력을 등록하면 학생에게 보이는 프로필에 나와요.
                 </Empty>
@@ -200,9 +238,7 @@ export const TeacherProfileTabs = ({
               aria-label="수업 신청 조건"
               className={PANEL}
             >
-              <h2 className="font-headline2-heading text-text-main">
-                수업 신청 조건
-              </h2>
+              <h2 className={PANEL_HEADING}>수업 신청 조건</h2>
               <ul className="font-body2-normal text-text-main list-disc pl-5">
                 <li>
                   학생은 학년을 적고 신청서를 보내요. 수업 요일은 적지 않아도

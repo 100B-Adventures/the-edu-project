@@ -171,6 +171,34 @@ describe('T-SHL-A 앱 셸 계약', () => {
     expect(performance).toContain('useAppPolicyQuery');
     expect(performance).toContain('scoreTable.solutionReviseExp');
   });
+
+  it('T-SHL-A8 사이드바와 하단 내비 글자 크기는 MVP-H 셸 토큰만 쓴다', () => {
+    const sidebar = readFileSync(
+      join(process.cwd(), 'src/features/app-shell/components/app-sidebar.tsx'),
+      'utf8'
+    );
+    const tabBar = readFileSync(
+      join(process.cwd(), 'src/features/app-shell/components/app-tab-bar.tsx'),
+      'utf8'
+    );
+    const shellCss = readFileSync(
+      join(process.cwd(), 'src/styles/mvp-h-shell.css'),
+      'utf8'
+    );
+
+    expect(sidebar).toContain('text-odok-menu');
+    expect(sidebar).toContain('gap-odok-sidebar-gap');
+    expect(sidebar).toContain('py-odok-sidebar-pad-y');
+    expect(sidebar).not.toContain('text-[0.96875rem]');
+    expect(sidebar).not.toContain('gap-content-gap');
+    expect(tabBar).toContain('text-odok-tab');
+    expect(tabBar).toContain('data-odok-tab-label');
+    expect(tabBar).not.toContain('text-ui-compact');
+    expect(shellCss).toContain('--text-odok-tab: 13px');
+    expect(shellCss).toContain('--spacing-odok-sidebar-gap: 12px');
+    expect(shellCss).toContain('--spacing-odok-sidebar-pad-y: 24px');
+    expect(shellCss).toContain('[data-odok-tab-label]');
+  });
 });
 
 describe('T-SHL-B 오늘 한 가지 계약', () => {
