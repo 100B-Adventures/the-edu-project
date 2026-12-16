@@ -222,6 +222,7 @@ describe('AiCoachPanel 지연 대화 시작', () => {
       <EditShellActionsContext.Provider
         value={{
           openPanel,
+          closePanel: vi.fn(),
           dockPanel: vi.fn(),
           view: 'split',
           full: false,

@@ -10,6 +10,11 @@ const mocks = vi.hoisted(() => ({
   importProblems: vi.fn(),
   push: vi.fn(),
   toast: vi.fn(),
+  today: vi.fn(),
+}));
+
+vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
+  useTodayTasksQuery: () => mocks.today(),
 }));
 
 vi.mock('@/shared/components/ui', async (importOriginal) => ({
@@ -50,10 +55,13 @@ vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
 }));
 
 describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·171-178)', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.today.mockReturnValue({ data: null });
+  });
   afterEach(() => cleanup());
 
-  it('QA1-4 출처 칸이 보이고 × 를 누르면 닫힌다(58일 문제는 목록이 없어 그리지 않는다)', async () => {
+  it('QA1-4 출처 칸이 보이고 × 를 누르면 닫힌다(오늘 할 일에 58일 문제가 없으면 58일 출처는 그리지 않는다)', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     renderWithProviders(
@@ -67,6 +75,39 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
     expect(screen.queryByTestId('problem-import-src-p58')).toBeNull();
     await user.click(screen.getByTestId('problem-import-close'));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('QA1-4b 오늘 할 일에 안 푼 58일 문제가 있으면 58일 출처가 보이고 그 문제만 줄로 나온다(AC-85b)', async () => {
+    mocks.today.mockReturnValue({
+      data: {
+        dayNo: 22,
+        items: [
+          {
+            id: 't1',
+            title: '유형 연습',
+            grid: [
+              { no: 1, challengeId: 4049, done: true },
+              { no: 2, challengeId: 4052, done: false },
+              { no: 3, challengeId: null, done: false },
+            ],
+          },
+          { id: 't2', title: '개념노트 쓰기', grid: null },
+        ],
+      },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ProblemImportDialog
+        isOpen
+        onClose={vi.fn()}
+      />
+    );
+    await user.click(screen.getByTestId('problem-import-src-p58'));
+    const list = screen.getByTestId('problem-import-list');
+    expect(list.textContent).toContain('유형 연습 2번');
+    expect(list.textContent).toContain('58일 22일차 · 오늘의 실전');
+    expect(list.textContent).not.toContain('유형 연습 1번');
+    expect(list.textContent).not.toContain('유형 연습 3번');
   });
 
   it('QA1-5 사진을 고르면 올려서 가져오기 API(PHOTO)로 보낸다', async () => {

@@ -7,6 +7,8 @@ export type EditShellActions = {
   openPanel: (panelId: string) => void;
   /** 떠 있는 창을 오른쪽 칸에 붙인다(시안 '페이지에 붙이기'). 닫혀 있으면 먼저 연다. */
   dockPanel: (panelId: string) => void;
+  /** 열린 창을 닫는다(시안 조건해석 시트의 '문제 풀이로 돌아가기'). */
+  closePanel: (panelId: string) => void;
   /** 전체 화면 여부와 켜고 끄기. 머리 줄 단추 하나가 시안처럼 켜기·끄기를 맡는다. */
   /** 지금 보기(시험지형 · 문제 크게 · 반반 · 풀이 크게) */
   view: EditViewMode;
