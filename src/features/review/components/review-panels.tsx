@@ -514,7 +514,17 @@ export const CardGrid = ({
         />
       ) : items.length === 0 ? (
         <EmptyState
-          title="여기에 맞는 문제가 없어요"
+          // 시안 review.html:256 필터에 맞는 문제가 없을 때 / :280 문제가 아예 없을 때(#st=empty).
+          title={
+            query.view === 'curve' && query.bucket === undefined
+              ? '아직 다시 풀 문제가 없어요'
+              : '이 상황의 문제는 오늘 없어요'
+          }
+          description={
+            query.view === 'curve' && query.bucket === undefined
+              ? '유형 연습에서 풀다 멈추거나 오래 걸린 문제가 여기로 와요'
+              : undefined
+          }
           action={
             <Button
               asChild

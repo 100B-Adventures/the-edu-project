@@ -3,7 +3,7 @@ import { StudentBottomNavigation } from '@/features/dashboard/components/student
 import { StudentMyPage } from '@/features/mypage/student/components/student-my-page';
 import { PointWalletClient } from '@/features/point/components/point-wallet-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -298,6 +298,13 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(within(account).getByText('연결된 보호자가 없어요.')).toBeVisible();
+    // 시안 day.me: 결제·영수증 행은 접힌 채 시작하고, 누르면 영수증 패널이 펼쳐진다.
+    expect(
+      within(account).queryByTestId('course-order-receipt-panel')
+    ).toBeNull();
+    fireEvent.click(
+      within(receipt).getByRole('button', { name: /결제·영수증/ })
+    );
     expect(
       within(account).getByTestId('course-order-receipt-panel')
     ).toBeVisible();

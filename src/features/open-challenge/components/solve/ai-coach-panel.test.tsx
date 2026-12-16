@@ -223,6 +223,7 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         value={{
           openPanel,
           dockPanel: vi.fn(),
+          closePanel: vi.fn(),
           view: 'split',
           full: false,
           setFull: vi.fn(),

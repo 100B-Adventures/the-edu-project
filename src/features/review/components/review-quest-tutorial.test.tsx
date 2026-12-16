@@ -14,7 +14,7 @@ vi.mock('@/features/tutorial/hooks/use-tutorial', () => ({
   useTutorialView: () => ({ data: mocks.tutorial() }),
 }));
 vi.mock('@/features/app-shell/hooks/use-shell-track', () => ({
-  useShellTrackQuery: () => ({ data: mocks.track() }),
+  useShellTrackQuery: () => ({ data: { track: mocks.track() } }),
 }));
 vi.mock('@/features/point/hooks/use-point', () => ({
   useMyPointWalletQuery: () => ({ data: { balance: 1240 } }),

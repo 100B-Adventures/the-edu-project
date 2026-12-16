@@ -180,7 +180,8 @@ const ExpandRow = ({
   testId: string;
   children: React.ReactNode;
 }) => {
-  const [open, setOpen] = useState(true);
+  // 시안 day.me: 행은 접힌 채(›) 시작하고 눌러야 펼쳐진다. 열어 둔 채 시작하면 첫 화면이 영수증 표로 밀린다.
+  const [open, setOpen] = useState(false);
   return (
     <div
       className="border-gray-3 border-t first:border-t-0"
