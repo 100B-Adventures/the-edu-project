@@ -88,4 +88,34 @@ describe('MVP-H 조각 2 편집 셸 창 배치', () => {
     expect(closed.collapsed).toEqual([]);
     expect(Object.keys(closed.enlarged ?? {})).toEqual([]);
   });
+
+  it('T-F1-A093 MOVE 는 떠 있는 창의 위치만 바꾸고 크기와 붙은 창은 그대로다', () => {
+    const floated = dockReducer(createDockState(), {
+      type: 'FLOAT',
+      panelId: 'ai-ask',
+      x: 100,
+      y: 100,
+    });
+    const moved = dockReducer(floated, {
+      type: 'MOVE',
+      panelId: 'ai-ask',
+      x: 240,
+      y: 180,
+    });
+    expect(moved.floating['ai-ask']).toMatchObject({
+      x: 240,
+      y: 180,
+      width: 360,
+      height: 480,
+    });
+    // 거절: 떠 있지 않은 창은 옮겨지지 않는다
+    expect(
+      dockReducer(createDockState(), {
+        type: 'MOVE',
+        panelId: 'ai-ask',
+        x: 1,
+        y: 1,
+      })
+    ).toEqual(createDockState());
+  });
 });

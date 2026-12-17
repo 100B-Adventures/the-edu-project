@@ -127,6 +127,27 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(screen.queryByTestId('pin-detail')).toBeNull();
   });
 
+  it('T-F1-A217 ?pins=open 으로 들어오면 선생님 핀 말풍선이 한꺼번에 열리고 학생 본인 핀은 열리지 않는다(시안 note-view.html:146)', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NoteViewer
+          nodeId={16}
+          initialPinsOpen
+        />
+      </QueryClientProvider>
+    );
+    expect(screen.getAllByTestId('pin-detail')).toHaveLength(2);
+  });
+
+  it('T-F1-A217b 거절: ?pins=open 이 없으면 말풍선은 닫혀 있다', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NoteViewer nodeId={16} />
+      </QueryClientProvider>
+    );
+    expect(screen.queryByTestId('pin-detail')).toBeNull();
+  });
+
   it('T-NV-BAR-1 아래 막대는 풀이 화면과 같은 아이콘 도구(펜·지우개·되돌리기·저장)이고, 핀 켜고 끄기·"이 개념으로 풀기"·"노트 쓰기"·"핀 고치기"는 막대에 없다', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>

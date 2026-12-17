@@ -42,6 +42,8 @@ describe('없는 노트 주소(A133)', () => {
     );
     expect(screen.getByText('노트를 찾을 수 없어요')).toBeTruthy();
     expect(screen.getByRole('link', { name: '내 노트' })).toBeTruthy();
+    // 시안 st-box: 가운데 카드에 보관함 아이콘과 진한 '내 노트' 단추(F1)
+    expect(screen.getByTestId('note-not-found')).toBeTruthy();
     expect(screen.queryByText('불러오지 못했어요')).toBeNull();
     expect(screen.queryByText(/사진·PDF 올리기/)).toBeNull();
   });

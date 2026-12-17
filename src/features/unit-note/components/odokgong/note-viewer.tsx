@@ -28,6 +28,7 @@ import { Maximize2 } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
 import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
+import { NoteNotFound } from './note-not-found';
 import { NotePhotoZoom } from './note-photo-zoom';
 import { NoteStageFrame } from './note-stage-frame';
 import { NoteUploadButton } from './note-upload-button';
@@ -46,6 +47,8 @@ type NoteViewerProps = {
   studentId?: number;
   /** 받은 것·할 일에서 넘어온 핀. 있으면 그 핀을 펼치고 표식을 강조한다(?pinId=). */
   initialPinId?: number;
+  /** ?pins=open — 선생님 핀 의견을 한꺼번에 펼쳐 연다(시안 note-view.html:146, A217). */
+  initialPinsOpen?: boolean;
   /** ?pageId — 그 쪽을 먼저 연다. 없거나 이 노트에 없는 쪽이면 첫 쪽. */
   initialPageId?: number;
 };
@@ -166,6 +169,7 @@ export const PinnedPage = ({
   page,
   scope,
   initialPinId,
+  initialPinsOpen = false,
   pinsHidden = false,
   ink,
   writing = false,
@@ -174,6 +178,7 @@ export const PinnedPage = ({
   page: ViewPage;
   scope: 'student' | 'teacher';
   initialPinId?: number;
+  initialPinsOpen?: boolean;
   /** 그 자리에서 쓰기(학생 노트). 있으면 그림 위에 필기 층을 얹는다. */
   ink?: NoteInk;
   /** 전체 화면일 때만 필기 층이 손을 받는다. */
@@ -190,6 +195,15 @@ export const PinnedPage = ({
   );
   const [zoomOpen, setZoomOpen] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
+  // ?pins=open: 핀이 들어오면 선생님 핀 말풍선을 모두 연다(한 번만, 그 뒤 표식을 누르면 하나씩 닫힌다).
+  const openedAll = useRef(false);
+  useEffect(() => {
+    if (!initialPinsOpen || openedAll.current || !pins.data) return;
+    openedAll.current = true;
+    setOpenIds(
+      pins.data.filter((pin) => pin.authorKind === 'TEACHER').map((p) => p.id)
+    );
+  }, [initialPinsOpen, pins.data]);
   /* 핀 글이 들어온 쪽을 화면에 맞춘다(쪽 맞춤). 핀이 있는 쪽이 첫 쪽이라 한 번만 맞추면 된다. */
   const fitted = useRef(false);
   useEffect(() => {
@@ -400,6 +414,7 @@ const NoteStage = ({
   title,
   studentId,
   initialPinId,
+  initialPinsOpen,
   initialPageId,
 }: {
   nodeId: number;
@@ -408,6 +423,7 @@ const NoteStage = ({
   detail: UnitNoteDetail;
   title?: string;
   initialPinId?: number;
+  initialPinsOpen?: boolean;
   initialPageId?: number;
 }) => {
   const [index, setIndex] = useState(() =>
@@ -488,6 +504,7 @@ const NoteStage = ({
                   page={page}
                   scope="student"
                   initialPinId={initialPinId}
+                  initialPinsOpen={initialPinsOpen}
                   pinsHidden={pinsHidden}
                   ink={ink}
                   writing={full}
@@ -549,6 +566,7 @@ export const NoteViewer = ({
   nodeId,
   studentId,
   initialPinId,
+  initialPinsOpen,
   initialPageId,
 }: NoteViewerProps) => {
   const own = useUnitNoteDetailQuery(studentId ? 0 : nodeId);
@@ -592,8 +610,21 @@ export const NoteViewer = ({
           title={title}
           studentId={studentId}
           initialPinId={initialPinId}
+          initialPinsOpen={initialPinsOpen}
           initialPageId={initialPageId}
         />
+      </div>
+    );
+  }
+
+  if (notFound) {
+    return (
+      <div
+        className="px-section-gap py-section-gap mx-auto w-full max-w-280"
+        data-testid="note-viewer"
+        data-readonly={studentId ? 'true' : 'false'}
+      >
+        <NoteNotFound />
       </div>
     );
   }
@@ -622,15 +653,13 @@ export const NoteViewer = ({
         status={
           forbidden
             ? 'forbidden'
-            : notFound
-              ? 'empty'
-              : query.isError
-                ? 'error'
-                : query.isPending
-                  ? 'loading'
-                  : !detail || detail.pages.length === 0
-                    ? 'empty'
-                    : 'ready'
+            : query.isError
+              ? 'error'
+              : query.isPending
+                ? 'loading'
+                : !detail || detail.pages.length === 0
+                  ? 'empty'
+                  : 'ready'
         }
         error={{ retryLabel: '다시 불러오기', onRetry: () => query.refetch() }}
         empty={{
@@ -648,7 +677,7 @@ export const NoteViewer = ({
       >
         {null}
       </ScreenState>
-      {studentId === undefined && !notFound && (
+      {studentId === undefined && (
         <div className="mt-8">
           <NoteUploadButton nodeId={nodeId} />
         </div>
