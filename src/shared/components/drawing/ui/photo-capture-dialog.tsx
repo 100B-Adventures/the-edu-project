@@ -109,7 +109,7 @@ export const PhotoCaptureDialog = ({
       <Dialog.Content
         aria-describedby={undefined}
         data-testid="photo-capture-window"
-        className="rounded-card h-120 max-w-105 gap-0 overflow-hidden p-0"
+        className="rounded-card h-120 max-w-[min(26.25rem,94vw)]! gap-0 overflow-hidden p-0"
       >
         <div className="border-line-line1 flex h-12 flex-none items-center gap-2 border-b pr-2 pl-3">
           <Dialog.Title className="font-body2-heading flex-1">

@@ -90,7 +90,7 @@ describe('NotesPage 클릭 대상(D-c)', () => {
     Element.prototype.scrollIntoView = vi.fn();
     renderPage();
     await user.click(screen.getByRole('button', { name: /새 단원/ }));
-    expect(await screen.findByText('대단원 고르기')).toBeInTheDocument();
+    expect(await screen.findByText('새 단원 · 대단원 고르기')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /단원 4/ }));
     expect(screen.getByTestId('below-stub').textContent).toMatch(/^4:/);
     expect(
@@ -103,7 +103,9 @@ describe('NotesPage 클릭 대상(D-c)', () => {
     Element.prototype.scrollIntoView = vi.fn();
     renderPage();
     await user.click(screen.getByRole('button', { name: /새 단원/ }));
-    await user.click(await screen.findByRole('button', { name: '닫기' }));
+    await user.click(
+      await screen.findByRole('button', { name: '새 단원 창 닫기' })
+    );
     expect(screen.queryByTestId('grand-unit-picker')).toBeNull();
   });
 

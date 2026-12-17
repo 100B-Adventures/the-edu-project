@@ -40,25 +40,27 @@ export const GrandUnitPickerDialog = ({
       onOpenChange={(open) => !open && onClose()}
     >
       <Dialog.Content
-        className="max-w-dialog-sm p-card-pad gap-4"
+        className="max-w-[min(32.5rem,94vw)]! gap-4 p-6"
         data-testid="grand-unit-picker"
       >
-        <Dialog.Header className="flex-row items-center justify-between">
-          <Dialog.Title>대단원 고르기</Dialog.Title>
-          {/* 시안 notes.html #pkx: 창 머리 오른쪽 ×. 공용 Dialog 는 ×를 그리지 않으므로 이 창에서 둔다(A231) */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="새 단원 창 닫기"
-            data-testid="grand-unit-picker-x"
-            onClick={onClose}
-          >
-            <X
-              size={18}
-              aria-hidden
-            />
-          </Button>
+        <Dialog.Header className="flex-row items-center">
+          <Dialog.Title className="flex-1">
+            새 단원 · 대단원 고르기
+          </Dialog.Title>
+          <Dialog.Close asChild>
+            <Button
+              variant="outlined"
+              size="icon"
+              aria-label="새 단원 창 닫기"
+              data-testid="grand-unit-picker-x"
+              className="rounded-full"
+            >
+              <X
+                size={20}
+                aria-hidden="true"
+              />
+            </Button>
+          </Dialog.Close>
           <Dialog.Description className="sr-only">
             과목과 단원을 골라 노트 한 권을 열어요
           </Dialog.Description>
@@ -67,34 +69,43 @@ export const GrandUnitPickerDialog = ({
           <div
             role="group"
             aria-label="과목"
-            className="gap-inline-gap flex flex-wrap"
+            className="flex flex-wrap gap-x-1.5 gap-y-3.5"
           >
             {subjects.map((item) => (
               <Button
                 key={item}
                 type="button"
-                variant={item === subject ? 'primary' : 'outlined'}
+                variant="outlined"
+                size="chip"
                 aria-pressed={item === subject}
                 onClick={() => setPicked(item)}
+                className={
+                  item === subject
+                    ? 'border-gray-12 bg-gray-12 hover:bg-gray-12 active:bg-gray-11 text-white'
+                    : undefined
+                }
               >
                 {subjectDisplayLabel(item) ?? '기타'}
               </Button>
             ))}
           </div>
-          <ul className="gap-inline-gap flex flex-col">
+          <ul className="flex flex-col gap-2">
             {units.map((leaf) => (
               <li key={leaf.nodeId}>
                 <Button
                   type="button"
-                  variant="outlined"
-                  className="min-h-touch-min w-full justify-between"
+                  variant="unstyled"
+                  size="none"
+                  className={`border-line-line1 font-body1-heading active:bg-gray-1 flex h-13 w-full items-center gap-2.5 rounded-xl border bg-white px-3.5 text-left transition-[background-color,transform,opacity] duration-100 active:translate-y-px active:opacity-90 ${
+                    leaf.pageCount > 0 ? 'text-gray-9' : 'text-text-main'
+                  }`}
                   onClick={() => {
                     onPick(leaf.nodeId);
                     onClose();
                   }}
                 >
                   <span>{leaf.displayName}</span>
-                  <small className="text-gray-9">
+                  <small className="text-gray-9 font-caption-normal ml-auto">
                     {leaf.pageCount > 0
                       ? '이미 있어요 · 열기'
                       : '노트 한 권 만들기'}
@@ -104,15 +115,6 @@ export const GrandUnitPickerDialog = ({
             ))}
           </ul>
         </Dialog.Body>
-        <Dialog.Footer>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onClose}
-          >
-            닫기
-          </Button>
-        </Dialog.Footer>
       </Dialog.Content>
     </Dialog>
   );
