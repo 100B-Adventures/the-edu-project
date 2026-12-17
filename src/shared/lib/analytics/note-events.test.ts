@@ -23,10 +23,15 @@ describe('AC-85q 측정 이벤트 전송(PR-2 서버 전까지 환경 스위치)
     vi.stubEnv('NEXT_PUBLIC_NOTE_EVENTS_API', 'on');
     post.mockResolvedValue(undefined);
     trackNoteEvent({ name: 'note_undo', screen: 'note.view' } as never);
-    expect(post).toHaveBeenCalledWith(
-      '/student/note-events',
-      expect.objectContaining({ name: 'note_undo' })
-    );
+    expect(post).toHaveBeenCalledWith('/student/note-events', {
+      events: [
+        {
+          name: 'note_undo',
+          clientTs: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
+          payload: { screen: 'note.view' },
+        },
+      ],
+    });
   });
 
   it('[거절] 서버 호출이 던지거나 거절돼도 호출한 쪽으로 새지 않는다', async () => {
