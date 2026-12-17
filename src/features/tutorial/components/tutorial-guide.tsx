@@ -262,8 +262,8 @@ const TutorialGuideInner = () => {
       if (!dock) return;
       const bars = measureBottomBars();
       const wide = window.innerWidth >= 1024;
-      // 편집 화면(폰)은 쓰기 도구 막대가 탭 막대 바로 위에 있어, 서랍을 그 위로 올려 가리지 않게 한다.
-      const aboveTools = !wide && EDIT_PATH.test(pathname ?? '') ? 76 : 0;
+      // 편집 화면은 폭과 상관없이 쓰기 도구 막대(저장 단추 포함)가 아래에 떠 있어, 서랍을 그 위로 올려 가리지 않게 한다(3.2.0 D-170, 스테이징 1024 실측).
+      const aboveTools = EDIT_PATH.test(pathname ?? '') ? 76 : 0;
       const base = (bars > 0 ? bars + 12 : wide ? 20 : 12) + aboveTools;
       dock.style.setProperty('--tut-bottom', `${base}px`);
       // 서랍 높이만큼 쪽 아래를 비워, 어느 화면에서든 끝까지 스크롤하면 버튼이 서랍 위로 올라오게 한다(T-390).

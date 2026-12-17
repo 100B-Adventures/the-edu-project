@@ -82,7 +82,9 @@ const wireAutoOff = () => {
   wired = true;
   onFirstPenContact(() => {
     if (getSnapshot() !== null) return;
-    showBottomToast('펜이 연결됐어요 · 손가락은 화면 넘기기');
+    showBottomToast('펜이 연결됐어요 · 손가락은 화면 넘기기', {
+      aboveTools: true,
+    });
     trackNoteEvent({ name: 'note_finger_mode', on: false, reason: 'auto_pen' });
   });
 };

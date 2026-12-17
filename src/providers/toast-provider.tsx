@@ -26,6 +26,8 @@ export const ToastProvider = () => {
             left: '50%',
             transform: 'translateX(-50%)',
             width: 'max-content',
+            // 알림 사이 빈 자리가 아래 단추(도구 막대·저장)의 눌림을 가로채지 않게 한다. 알림 자체는 className 으로 다시 받는다.
+            pointerEvents: 'none',
           } as React.CSSProperties
         }
       />

@@ -122,13 +122,19 @@ export const NoteViewerHeader = ({
         full && 'max-shell:hidden'
       )}
     >
-      {[
-        teacher ? null : '편집 중 · 자동 저장',
-        dirty && !teacher ? '저장 전' : null,
-        meta,
-      ]
+      {[teacher ? null : '편집 중 · 자동 저장', meta]
         .filter(Boolean)
         .join(' · ')}
+      {!teacher && (
+        // 첫 획에 '저장 전'이 생겨도 머리 줄이 줄바꿈으로 늘어 종이가 밀리지 않게, 글자 자리는 처음부터 잡아 두고 안 보이게만 한다.
+        <span
+          data-testid="note-dirty-chip"
+          aria-hidden={!dirty}
+          className={cn('whitespace-nowrap', !dirty && 'invisible')}
+        >
+          {' · 저장 전'}
+        </span>
+      )}
     </small>
     {teacher && studentId !== undefined && (
       <Link

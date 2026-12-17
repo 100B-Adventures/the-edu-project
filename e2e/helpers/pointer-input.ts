@@ -109,6 +109,56 @@ export const inkPixels = (page: Page, canvasSelector: string) =>
     return count;
   }, canvasSelector);
 
+/** 캔버스 전체 픽셀의 해시(FNV-1a). 그리기·되돌리기·다시 하기·지우기의 내용 결과를 같은 값끼리 비교한다. */
+export const inkHash = (page: Page, canvasSelector: string) =>
+  page.evaluate((selector) => {
+    const canvas = document.querySelector(selector) as HTMLCanvasElement | null;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return 'none';
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let hash = 2166136261;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] === 0) continue;
+      hash ^= i;
+      hash = Math.imul(hash, 16777619);
+      hash ^= data[i + 3]!;
+      hash = Math.imul(hash, 16777619);
+    }
+    return `${canvas.width}x${canvas.height}:${(hash >>> 0).toString(16)}`;
+  }, canvasSelector);
+
+/**
+ * 화면(css px) 직사각형 안의 그려진 픽셀 수. 지우개가 문지른 띠 안·밖을 따로 세는 데 쓴다.
+ * 좌표는 viewport 기준 clientX·clientY 이고, 캔버스 안 위치로 바꿔 센다.
+ */
+export const inkInRect = (
+  page: Page,
+  canvasSelector: string,
+  rect: { x0: number; x1: number; y0: number; y1: number }
+) =>
+  page.evaluate(
+    ({ selector, r }) => {
+      const canvas = document.querySelector(
+        selector
+      ) as HTMLCanvasElement | null;
+      const ctx = canvas?.getContext('2d');
+      if (!canvas || !ctx) return -1;
+      const box = canvas.getBoundingClientRect();
+      const kx = canvas.width / box.width;
+      const ky = canvas.height / box.height;
+      const x0 = Math.max(0, Math.floor((r.x0 - box.left) * kx));
+      const x1 = Math.min(canvas.width, Math.ceil((r.x1 - box.left) * kx));
+      const y0 = Math.max(0, Math.floor((r.y0 - box.top) * ky));
+      const y1 = Math.min(canvas.height, Math.ceil((r.y1 - box.top) * ky));
+      if (x1 <= x0 || y1 <= y0) return 0;
+      const data = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+      let count = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i]! > 0) count++;
+      return count;
+    },
+    { selector: canvasSelector, r: rect }
+  );
+
 /** 저장된 필기를 불러오는 중에 그리면 불러온 값이 덮어쓴다. 캔버스 픽셀이 두 번 연속 같을 때까지 기다린다. */
 export const waitInkSettled = async (page: Page, canvasSelector: string) => {
   let last = -2;
@@ -195,6 +245,7 @@ export const toolbarVisible = async (page: Page, width: number) => {
     'edit-tool-pen',
     'edit-tool-eraser',
     'edit-tool-undo',
+    'edit-tool-redo',
     'edit-photo-button',
   ]) {
     const b = await box(page, id);
@@ -253,4 +304,40 @@ export const assertFingerGestures = async (
       message: '두 손가락을 오므리면 배율이 돌아온다',
     })
     .toBeLessThan(scaleBefore + 0.05);
+};
+
+/**
+ * 가려짐 검사: 도구 막대 칸과 저장 단추의 가운데 점을 눌렀을 때 맞는 것이 그 단추 자신(또는 안쪽)인가.
+ * 튜토리얼 카드 같은 떠 있는 것이 가리면 elementFromPoint 가 다른 요소를 돌려준다(스테이징 1024 실측, 12-17).
+ */
+export const notCovered = async (page: Page, ids: string[]) => {
+  for (const id of ids) {
+    const loc = page.getByTestId(id);
+    if ((await loc.count()) === 0) continue;
+    const ok = await loc.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(
+        r.left + r.width / 2,
+        r.top + r.height / 2
+      );
+      if (!top) return false;
+      if (top === el || el.contains(top)) return true;
+      (window as unknown as { __cover?: string }).__cover =
+        `${top.tagName}[${top.getAttribute('data-testid') ?? ''}] ${(top.textContent ?? '').slice(0, 30)} top=${Math.round(top.getBoundingClientRect().top)}-${Math.round(top.getBoundingClientRect().bottom)} el=${Math.round(r.top)}-${Math.round(r.bottom)} vh=${innerHeight}`;
+      // 흐린(disabled) 단추는 눌림을 받지 않아 같은 막대 안의 다른 칸이 잡힐 수 있다. 막대 안이면 가려진 것이 아니다.
+      return (
+        getComputedStyle(el).pointerEvents === 'none' &&
+        Boolean(
+          top.closest('[data-testid=edit-tools],[data-testid=note-action-bar]')
+        )
+      );
+    });
+    const cover = await page.evaluate(
+      () => (window as unknown as { __cover?: string }).__cover ?? ''
+    );
+    expect(
+      ok,
+      `${id} 가운데가 다른 것에 가려지지 않는다(가린 것: ${cover})`
+    ).toBe(true);
+  }
 };

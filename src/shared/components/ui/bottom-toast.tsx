@@ -37,7 +37,14 @@ const BottomToastContent = ({
   );
 };
 
-export const showBottomToast = (message: string) => {
+/**
+ * aboveTools: 쓰기 도구 막대(저장 단추 포함)가 아래에 떠 있는 화면에서 막대를 가리지 않게 알림을 그 위로 올린다
+ * (스테이징 실측 12-17: 첫 펜 접촉 알림이 막대를 가렸다).
+ */
+export const showBottomToast = (
+  message: string,
+  options: { aboveTools?: boolean } = {}
+) => {
   toast(
     ({ closeToast }) => (
       <BottomToastContent
@@ -49,7 +56,7 @@ export const showBottomToast = (message: string) => {
       containerId: 'bottom-center',
       position: 'bottom-center',
       hideProgressBar: true,
-      className: '!bg-transparent !shadow-none !p-0 !min-h-0 tablet:!w-auto',
+      className: `!bg-transparent !shadow-none !p-0 !min-h-0 !pointer-events-auto tablet:!w-auto${options.aboveTools ? ' !mb-28' : ''}`,
       closeButton: CloseButton,
     }
   );
