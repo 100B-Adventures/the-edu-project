@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   sessionStatus: 'authenticated' as 'authenticated' | 'unauthenticated',
   couponCheck: vi.fn(),
   couponRedeem: vi.fn(),
+  library: vi.fn(),
   couponReissue: vi.fn(),
   loadOffers: vi.fn(),
 }));
@@ -56,7 +57,9 @@ vi.mock('@/entities/course', () => ({
     createCourseOrder: mocks.createCourseOrder,
   },
 }));
-vi.mock('../api/slice3.repository', () => ({ slice3Repository: {} }));
+vi.mock('../api/slice3.repository', () => ({
+  slice3Repository: { library: (...args: unknown[]) => mocks.library(...args) },
+}));
 
 const PRODUCTS = [
   { productId: 70, planType: 'SELF_PACED', price: 99000 },
@@ -512,38 +515,53 @@ describe('이론편 쿠폰·비회원 로그인·기본 상품 (M10·M96·A035·
     }
   });
 
-  test('ce=timeout 거절: 끊은 뒤 다시 받기가 "이미 쓴 쿠폰"이면 실패로 막지 않고 완료 화면이 이용권을 확인한다', async () => {
+  const timeoutThenUsed = async (library: unknown[]) => {
+    mockRouter.setCurrentUrl('/checkout');
+    mocks.library.mockResolvedValue(library);
+    mocks.couponCheck.mockResolvedValue(undefined);
+    mocks.couponRedeem.mockImplementationOnce(
+      (_course: number, _code: string, signal: AbortSignal) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new Error('aborted')));
+        })
+    );
+    mocks.couponRedeem.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { data: { code: 'EBOOK_COUPON_USED' } },
+    });
+    renderWithProviders(<CheckoutPage />);
+    fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
+      target: { value: 'K7MQX4PR9HTB' },
+    });
+    fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
+    fireEvent.click(await screen.findByTestId('checkout-free-submit'));
+    await act(async () => {
+      vi.advanceTimersByTime(10_500);
+    });
+    fireEvent.click(screen.getByTestId('checkout-free-submit'));
+    await act(async () => {
+      await Promise.resolve();
+    });
+  };
+
+  test('ce=timeout 끊은 뒤 다시 받기가 "이미 쓴 쿠폰"이어도 서재에 책이 실제로 있으면 완료 화면으로 간다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      mocks.couponCheck.mockResolvedValue(undefined);
-      mocks.couponRedeem.mockImplementationOnce(
-        (_course: number, _code: string, signal: AbortSignal) =>
-          new Promise((_resolve, reject) => {
-            signal.addEventListener('abort', () =>
-              reject(new Error('aborted'))
-            );
-          })
-      );
-      mocks.couponRedeem.mockRejectedValueOnce({
-        isAxiosError: true,
-        response: { data: { code: 'EBOOK_COUPON_USED' } },
-      });
-      renderWithProviders(<CheckoutPage />);
-      fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
-        target: { value: 'K7MQX4PR9HTB' },
-      });
-      fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
-      fireEvent.click(await screen.findByTestId('checkout-free-submit'));
-      await act(async () => {
-        vi.advanceTimersByTime(10_500);
-      });
-      fireEvent.click(screen.getByTestId('checkout-free-submit'));
-      await act(async () => {
-        await Promise.resolve();
-      });
+      await timeoutThenUsed([{ ebookId: 7 }]);
       await waitFor(() =>
         expect(mockRouter.asPath).toBe('/pay-done?type=ebook&free=1')
       );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('ce=timeout 거절: 서재가 비어 있으면 완료로 보내지 않고 이미 쓴 쿠폰이라고 알린다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await timeoutThenUsed([]);
+      expect(mockRouter.asPath).not.toBe('/pay-done?type=ebook&free=1');
+      expect(await screen.findByText(/이미 쓴 쿠폰이에요/)).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { PayDonePage } from './pay-done-page';
@@ -75,7 +75,7 @@ describe('결제 완료(시안 pay-done.html)', () => {
   test('T-PAYDONE-3 전자책 결제는 이론편 PDF 내려받기와 내 서재 가기를 보인다 (A041, 시안 pay-done)', async () => {
     mocks.query = 'paymentKey=k&orderId=o&amount=99000&type=ebook';
     mocks.confirmOrder.mockResolvedValue({});
-    mocks.library.mockResolvedValue([]);
+    mocks.library.mockResolvedValue([{ ebookId: 1 }]);
     render(<PayDonePage />);
     expect(
       await screen.findByRole('heading', {
@@ -112,6 +112,33 @@ describe('결제 완료(시안 pay-done.html)', () => {
   });
 });
 
+describe('결제 완료 이용권 확인(서재에 책이 실제로 있어야 완료)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test('T-PAYDONE-5 거절: free=1 인데 서재가 계속 비어 있으면 "들어왔어요"로 넘기지 않고 확인 중에 머문다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mocks.query = 'type=ebook&free=1';
+      mocks.library.mockResolvedValue([]);
+      render(<PayDonePage />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(mocks.library).toHaveBeenCalledTimes(5);
+      expect(
+        screen.queryByRole('heading', { name: '이론편이 내 서재에 들어왔어요' })
+      ).toBeNull();
+      expect(
+        screen.getByRole('button', { name: '다시 확인' })
+      ).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('결제 완료 장애 문구(시안 E-PDN-1·2, D7-10)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -129,20 +156,23 @@ describe('결제 완료 장애 문구(시안 E-PDN-1·2, D7-10)', () => {
   test('T-EDG-PDN-1b 등록 확인이 10초 넘게 늦으면 "확인되면 알려 드려요" 와 내 학습으로 버튼을 보인다', async () => {
     // 재조회 간격(2초 x 4)을 기다리지 않도록 window.setTimeout 을 바로 실행으로 바꾼다.
     const realSetTimeout = window.setTimeout.bind(window);
-    const timer = vi
-      .spyOn(window, 'setTimeout')
-      .mockImplementation(((handler: TimerHandler, delay?: number) => {
-        if (delay === 2000 && typeof handler === 'function') {
-          handler();
-          return 0;
-        }
-        return realSetTimeout(handler, delay);
-      }) as typeof window.setTimeout);
+    const timer = vi.spyOn(window, 'setTimeout').mockImplementation(((
+      handler: TimerHandler,
+      delay?: number
+    ) => {
+      if (delay === 2000 && typeof handler === 'function') {
+        handler();
+        return 0;
+      }
+      return realSetTimeout(handler, delay);
+    }) as typeof window.setTimeout);
     try {
       mocks.confirmOrder.mockResolvedValue({});
       mocks.program.mockRejectedValue(new Error('아직 없음'));
       render(<PayDonePage />);
-      expect(await screen.findByText('확인되면 알려 드려요')).toBeInTheDocument();
+      expect(
+        await screen.findByText('확인되면 알려 드려요')
+      ).toBeInTheDocument();
       expect(screen.getByRole('link', { name: '내 학습으로' })).toHaveAttribute(
         'href',
         '/dashboard/student'
@@ -162,7 +192,9 @@ describe('결제 완료 장애 문구(시안 E-PDN-1·2, D7-10)', () => {
     expect(
       await screen.findByRole('heading', { name: '찾을 수 없어요' })
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '내 학습으로' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: '내 학습으로' })
+    ).toBeInTheDocument();
   });
 
   test('T-EDG-PDN-2b 결제 정보가 하나도 없는 주소도 "찾을 수 없어요", 확인 API 는 부르지 않는다', async () => {
@@ -181,7 +213,9 @@ describe('결제 완료 장애 문구(시안 E-PDN-1·2, D7-10)', () => {
     });
     render(<PayDonePage />);
     expect(
-      await screen.findByRole('heading', { name: '결제 확인이 끝나지 않았어요' })
+      await screen.findByRole('heading', {
+        name: '결제 확인이 끝나지 않았어요',
+      })
     ).toBeInTheDocument();
   });
 });

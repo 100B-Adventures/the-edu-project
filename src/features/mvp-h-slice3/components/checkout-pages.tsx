@@ -17,6 +17,7 @@ import {
   ebookCouponRepository,
   formatCouponCode,
 } from '../api/ebook-coupon.repository';
+import { slice3Repository } from '../api/slice3.repository';
 import { type SalesOffers, loadSalesOffers } from '../hooks/use-sales-offers';
 import {
   CheckoutCouponBox,
@@ -419,10 +420,14 @@ export const CheckoutPage = () => {
       }
       const failure = couponFailureOf(caught);
       if (failure === 'USED' && redeemTimedOutRef.current) {
-        // 끊은 요청이 서버에서는 끝났을 수 있다. 완료 화면이 이용권을 확인해 준다.
-        router.push('/pay-done?type=ebook&free=1');
-        return;
+        // 끊은 요청이 서버에서는 끝났을 수 있다. 서재에 책이 실제로 있을 때만 완료로 보낸다.
+        const books = await slice3Repository.library().catch(() => []);
+        if (books.length > 0) {
+          router.push('/pay-done?type=ebook&free=1');
+          return;
+        }
       }
+      // 서재에 책이 없으면 이 쿠폰으로 담기지 않은 것이라 아래에서 '이미 쓴 쿠폰이에요'로 알린다.
       if (failure === 'SAVE_FAILED') {
         setFreeRetry(true);
         setFreeNote(FREE_NOTE_SAVE);

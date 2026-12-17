@@ -195,6 +195,12 @@ const Steps = ({
   </ol>
 );
 
+/** 이용권이 열렸는지는 서재 응답에 책이 실제로 있는지로 본다. 403 은 빈 목록으로 오므로 빈 목록은 아직 안 열린 것이다. */
+const requireBookInLibrary = async () => {
+  const books = await slice3Repository.library();
+  if (books.length === 0) throw new Error('LIBRARY_EMPTY');
+};
+
 export const PayDonePage = () => {
   const params = useSearchParams();
   // FDD PY3: '다시 확인'은 누르면 확인 호출 1회, 연타해도 1회.
@@ -232,7 +238,7 @@ export const PayDonePage = () => {
         setStatus('activating');
         for (let attempt = 0; attempt < 5; attempt += 1) {
           try {
-            await slice3Repository.library();
+            await requireBookInLibrary();
             if (mounted.current) setStatus('done');
             return;
           } catch {
@@ -262,7 +268,7 @@ export const PayDonePage = () => {
         setStatus('activating');
         for (let attempt = 0; attempt < 5; attempt += 1) {
           try {
-            if (type === 'ebook') await slice3Repository.library();
+            if (type === 'ebook') await requireBookInLibrary();
             else if (active) setProgram(await slice3Repository.program());
             if (active) setStatus('done');
             return;
