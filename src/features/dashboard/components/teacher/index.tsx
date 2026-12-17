@@ -114,9 +114,8 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
     refetch,
   } = useTeacherDashboardStudyRoomListQuery();
   const [sortKey, setSortKey] = useState<RoomSortKey>('TODO');
-  const [viewMode, setViewMode] = useState<RoomViewMode>(() =>
-    isMvpHShellEnabled() ? 'LIST' : 'CARD'
-  );
+  // 목록/카드 전환은 시안에 없다. 셸 3.1.9 는 목록, 그 밖은 카드로 고정한다.
+  const viewMode: RoomViewMode = isMvpHShellEnabled() ? 'LIST' : 'CARD';
   const [studentFilter, setStudentFilter] = useState<StudentFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const rooms = [...studyRooms].sort((a, b) => {
@@ -175,7 +174,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
             <h2 className="text-gray-12 font-headline2-heading">내 수업</h2>
           )}
           {/* 시안 v23 `.titlerow .mini`(HTML:442-443): 빈 상태에선 "0건" 문구를 숨긴다. */}
-          {rooms.length > 0 && (
+          {rooms.length > 0 && !isMvpHShellEnabled() && (
             <span
               className="text-gray-9 text-xs"
               data-testid="teacher-rooms-summary"
@@ -240,7 +239,8 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
             ))}
           </div>
         )}
-        {rooms.length > 0 && (
+        {/* 시안 3.1.9 t.thome 에는 정렬 칩·검색·목록/카드 전환이 없다(PRD AC-80n: 점수순 명단을 만들지 않는다). 셸 3.1.9 에서는 그리지 않는다. */}
+        {rooms.length > 0 && !isMvpHShellEnabled() && (
           <div
             className="gap-row-gap flex flex-wrap items-center"
             aria-label="수업 목록 정렬·검색"
@@ -283,36 +283,6 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
               className="border-gray-3 min-h-control-sm rounded-button min-w-45 flex-1 border px-3 text-xs"
               data-testid="teacher-rooms-search"
             />
-            {isMvpHShellEnabled() && (
-              <div
-                className="border-gray-3 rounded-button ml-auto flex border bg-white p-1"
-                aria-label="학생 현황 보기 방식"
-              >
-                {(
-                  [
-                    ['LIST', '목록'],
-                    ['CARD', '카드'],
-                  ] as const
-                ).map(([value, label]) => (
-                  <UnstyledButton
-                    key={value}
-                    variant="unstyled"
-                    size="none"
-                    type="button"
-                    aria-pressed={viewMode === value}
-                    onClick={() => setViewMode(value)}
-                    className={cn(
-                      'min-h-control-sm rounded-button px-button-compact-x text-xs font-bold',
-                      viewMode === value
-                        ? 'bg-gray-12 text-white'
-                        : 'text-gray-9'
-                    )}
-                  >
-                    {label}
-                  </UnstyledButton>
-                ))}
-              </div>
-            )}
           </div>
         )}
         {isPending ? (

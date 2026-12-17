@@ -227,6 +227,80 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
       await screen.findByRole('button', { name: '이 선생님께 신청' })
     ).toBeVisible();
   });
+  it('T-LT-Q6 "새 수업을 상담하고 싶어요" 를 누르면 상담 신청서가 열리고 칸마다 서버 칸에 나눠 담아 보낸다(시안 inquiry)', async () => {
+    vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
+    const send = vi
+      .spyOn(backendExtras, 'sendLessonRequest')
+      .mockResolvedValue('SENT');
+    render(<LessonRequestPanel />);
+    fireEvent.click(screen.getByTestId('lesson-track-NEW_CONSULT'));
+    expect(screen.getByTestId('lesson-inquiry-card')).toBeVisible();
+    // 신청서에는 선생님 카드·초대 코드·고정 신청 막대가 없다(시안 bar 숨김).
+    expect(screen.queryByTestId('lesson-teacher-card')).toBeNull();
+    expect(screen.queryByLabelText('초대 코드')).toBeNull();
+    expect(screen.queryByTestId('lesson-request-bar')).toBeNull();
+    const button = screen.getByRole('button', { name: '상담 신청서 보내기' });
+    // 학년은 필수라 고를 때까지 막힌다.
+    expect(button).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('학년'), {
+      target: { value: '고2' },
+    });
+    expect(button).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: '학부모' }));
+    fireEvent.change(screen.getByLabelText('최근 수학 성적과 목표'), {
+      target: { value: '4등급 · 다음 모의고사 2등급' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '수능 대비' }));
+    fireEvent.click(screen.getByRole('button', { name: '문제 풀이' }));
+    fireEvent.change(screen.getByLabelText('지금 가장 막힌 것'), {
+      target: { value: '어떤 개념을 써야 할지 모르겠어요' },
+    });
+    fireEvent.change(screen.getByLabelText('가능한 요일과 시간'), {
+      target: { value: '화·금 오후 7시 이후' },
+    });
+    fireEvent.click(button);
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    const body = send.mock.calls[0]?.[0];
+    expect(body).toMatchObject({
+      track: 'NEW_CONSULT',
+      grade: '고2',
+      goal: '수능 대비 · 문제 풀이',
+      preferredTime: '화·금 오후 7시 이후',
+      inviteCode: undefined,
+    });
+    expect(body?.message).toContain('신청하는 분: 학부모');
+    expect(body?.message).toContain(
+      '최근 성적·목표: 4등급 · 다음 모의고사 2등급'
+    );
+    expect(body?.message).toContain(
+      '지금 가장 막힌 것: 어떤 개념을 써야 할지 모르겠어요'
+    );
+    expect((body?.message ?? '').length).toBeLessThanOrEqual(
+      SERVER_LIMITS.message
+    );
+    expect((body?.goal ?? '').length).toBeLessThanOrEqual(SERVER_LIMITS.goal);
+  });
+  it('T-LT-Q7 상담 신청서를 비워 보내도 서버가 거절하지 않게 학년 한 줄로 채운다', async () => {
+    vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
+    const send = vi
+      .spyOn(backendExtras, 'sendLessonRequest')
+      .mockResolvedValue('SENT');
+    render(<LessonRequestPanel />);
+    fireEvent.click(screen.getByTestId('lesson-track-NEW_CONSULT'));
+    fireEvent.change(screen.getByLabelText('학년'), {
+      target: { value: '고3' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '상담 신청서 보내기' }));
+    await waitFor(() =>
+      expect(send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: '고3 학생이 새 수업을 상담하고 싶어요',
+          goal: undefined,
+          preferredTime: undefined,
+        })
+      )
+    );
+  });
 });
 
 describe('1:1 신청 선생님 식별', () => {
@@ -306,5 +380,16 @@ describe('1:1 신청 취소·거절 사유(시안 lesson-teacher.html wait·decl
     expect(
       screen.getByTestId('lesson-request-declined-note')
     ).toHaveTextContent('그대로 내 노트에 있어요');
+  });
+  it('T-LT-Q8 거절 화면은 선생님 사진·이름이 든 카드 안에 사유·홈으로를 둔다(시안 decl)', async () => {
+    vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([
+      row({ status: 'DECLINED', declineReason: '일정이 안 맞아요' }),
+    ]);
+    render(<LessonRequestPanel />);
+    const card = await screen.findByTestId('lesson-request-declined-card');
+    expect(card.querySelector('img')).not.toBeNull();
+    expect(card).toHaveTextContent('선생님이 남긴 사유');
+    expect(card).toHaveTextContent('일정이 안 맞아요');
+    expect(card.querySelector('a[href="/"]')).not.toBeNull();
   });
 });
