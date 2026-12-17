@@ -579,8 +579,9 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
                         key={item.id}
                         className="border-line-line1 gap-content-gap min-h-touch-min flex items-center border-t first:border-t-0"
                       >
-                        <button
+                        <Button
                           type="button"
+                          variant="unstyled"
                           role="checkbox"
                           aria-checked={done}
                           aria-label={
@@ -608,7 +609,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
                           >
                             {done && <Check className="size-3.5" />}
                           </span>
-                        </button>
+                        </Button>
                         <Link
                           href={PRIVATE.HOMEWORK.DETAIL(studyRoomId, item.id)}
                           className={cn(
