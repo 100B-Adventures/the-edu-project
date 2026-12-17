@@ -3,7 +3,6 @@
 import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
-  type PointerEvent as ReactPointerEvent,
   useEffect,
   useReducer,
   useRef,
@@ -38,6 +37,7 @@ import {
   visibleLaunchers,
 } from '../model/rail-config';
 import { EditShellActionsContext } from '../model/shell-actions';
+import { useFloatingDrag } from '../model/use-floating-drag';
 import { useShellPersistence } from '../model/use-shell-persistence';
 import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
@@ -71,6 +71,18 @@ const PanelSlot = ({ host }: { host: HTMLElement }) => (
   />
 );
 
+type ShellPanel = {
+  id: string;
+  label: string;
+  /** 창 머리에 쓰는 이름(없으면 label). 런처 글자는 label 그대로 둔다(시안 '내 개념노트 고르기'). */
+  title?: string;
+  content: ReactNode;
+  /** 오른쪽 도구 줄 런처의 숫자 배지(예: 예전 풀이 건수) */
+  badge?: string | number;
+  /** 오른쪽 도구 줄 런처의 작은 배지(예: 해설 비용) */
+  cost?: string;
+};
+
 export const EditShell = ({
   children,
   challengeId,
@@ -92,15 +104,7 @@ export const EditShell = ({
     | ReactNode
     | ((view: EditViewMode, shell: { full: boolean }) => ReactNode);
   challengeId?: number;
-  extraPanels?: Array<{
-    id: string;
-    label: string;
-    content: ReactNode;
-    /** 오른쪽 도구 줄 런처의 숫자 배지(예: 예전 풀이 건수) */
-    badge?: string | number;
-    /** 오른쪽 도구 줄 런처의 작은 배지(예: 해설 비용) */
-    cost?: string;
-  }>;
+  extraPanels?: ShellPanel[];
   /** 저장된 창 배치가 없을 때 이 창을 떠 있는 창으로 먼저 연다(시안 note-view 해설 창). */
   initialFloating?: string;
   /** 저장된 접힘 값이 없을 때 도우미 줄을 접은 채 시작한다(노트쓰기 모바일: 필기판 전체 폭). */
@@ -173,10 +177,11 @@ export const EditShell = ({
     defaultRailFold ? 'fold' : 'open'
   );
   const railTouched = useRef(false);
-  const panels = [
+  const panels: ShellPanel[] = [
     {
       id: 'concept-note',
       label: '개념노트',
+      title: '내 개념노트 고르기',
       content: <ConceptNotePanel challengeId={challengeId} />,
     },
     ...extraPanels,
@@ -253,37 +258,7 @@ export const EditShell = ({
     setFull,
   };
 
-  const beginResize = (
-    panelId: string,
-    direction: string,
-    event: ReactPointerEvent<HTMLButtonElement>
-  ) => {
-    const floating = dock.floating[panelId];
-    if (!floating) return;
-    const start = { x: event.clientX, y: event.clientY, panel: floating };
-    const move = (pointer: PointerEvent) => {
-      const dx = pointer.clientX - start.x;
-      const dy = pointer.clientY - start.y;
-      const west = direction.includes('w');
-      const north = direction.includes('n');
-      dispatch({
-        type: 'RESIZE',
-        panelId,
-        width:
-          start.panel.width + (west ? -dx : direction.includes('e') ? dx : 0),
-        height:
-          start.panel.height + (north ? -dy : direction.includes('s') ? dy : 0),
-        x: west ? start.panel.x + dx : start.panel.x,
-        y: north ? start.panel.y + dy : start.panel.y,
-      });
-    };
-    const stop = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
-  };
+  const { beginMove, beginResize } = useFloatingDrag(dock.floating, dispatch);
 
   return (
     <EditShellActionsContext.Provider value={shellActions}>
@@ -303,7 +278,7 @@ export const EditShell = ({
           className={cn(
             'gap-content-gap',
             full &&
-              'border-line-line1 shadow-odok-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2 fixed top-3 right-2 left-2 z-(--z-layer-dialog) max-w-[calc(100%-1rem)] rounded-2xl border bg-white/95 px-3 py-1.5 backdrop-blur-sm',
+              'border-line-line1 shadow-odok-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-2rem)] shell:-translate-x-1/2 fixed top-3 right-2 left-2 z-(--z-layer-dialog) max-w-[calc(100%-1rem)] rounded-2xl border bg-white/95 px-3 py-1.5 backdrop-blur-sm',
             solveScreen
               ? cn(
                   full
@@ -452,7 +427,7 @@ export const EditShell = ({
                       {rail && (
                         <div className="gap-inline-gap mb-content-gap max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10 flex items-center justify-end">
                           <p className="font-body1-heading text-text-main mr-auto">
-                            {panel.label}
+                            {panel.title ?? panel.label}
                           </p>
                           <Button
                             variant="ghost"
@@ -572,7 +547,7 @@ export const EditShell = ({
                 ? 'bottom-0'
                 : 'bottom-odok-tabbar-height shell:bottom-0'),
             full &&
-              'shadow-odok-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95'
+              'shadow-odok-2 shell:right-auto shell:left-1/2 shell:w-max shell:max-w-[calc(100%-2rem)] shell:-translate-x-1/2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95'
           )}
           aria-label="편집 도구"
           data-testid="edit-bottom-bar"
@@ -646,9 +621,18 @@ export const EditShell = ({
               }
             >
               <div className="p-card-pad h-full overflow-auto">
-                <div className="gap-inline-gap mb-content-gap flex items-center justify-end">
-                  <p className="font-body1-heading text-text-main mr-auto">
-                    {panel.label}
+                <div
+                  data-testid={`floating-head-${panelId}`}
+                  onPointerDown={
+                    fullscreen ? undefined : (e) => beginMove(panelId, e)
+                  }
+                  className={cn(
+                    'gap-inline-gap mb-content-gap flex touch-none items-center justify-end',
+                    !fullscreen && 'shell:cursor-move'
+                  )}
+                >
+                  <p className="font-body1-heading text-text-main mr-auto whitespace-nowrap select-none">
+                    {panel.title ?? panel.label}
                   </p>
                   <Button
                     variant="ghost"

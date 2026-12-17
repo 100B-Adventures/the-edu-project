@@ -29,6 +29,14 @@ export const useReviewCardsQuery = (query: ReviewCardsQuery, enabled = true) =>
     enabled,
   });
 
+/** 내가 넣은 문제(PRD E-UP-1 '아직 넣은 문제가 없어요' 의 반대편). 창을 열 때만 읽는다. */
+export const useReviewImportListQuery = (enabled = true) =>
+  useQuery({
+    queryKey: reviewKeys.imports(),
+    queryFn: () => reviewRepository.getImports(),
+    enabled,
+  });
+
 /**
  * 카드 목록을 20장씩 이어 받는다(A116). 전체 보기는 모든 쪽을 받아 와서 머리의 문제 수와 카드 수가 같아진다.
  */

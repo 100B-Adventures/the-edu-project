@@ -24,6 +24,14 @@ import { LessonLinks } from './lesson-links';
 export type NoteRow = { id: number; title: string; taughtAt: string };
 type NoteProblemRow = NoteProblems['problems'][number];
 
+/** 같이 푼 문제 칩(시안 t-lesson 'N회독 k/5'): 회독 수를 서버가 주면 'N회독 2/5', 아직 안 들어갔으면 'N회독에 담김'. */
+export const reviewChip = (
+  problem: Pick<NoteProblemRow, 'reviewRound' | 'maxReviews'>
+) =>
+  typeof problem.reviewRound === 'number'
+    ? `N회독 ${problem.reviewRound}/${problem.maxReviews ?? 5}`
+    : 'N회독에 담김';
+
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const;
 const MAX_PHOTOS = 3;
 
@@ -148,11 +156,11 @@ export const ProblemCard = ({
                 href={reviewHref}
                 className="border-orange-9 rounded-pill font-label-heading text-orange-10 min-h-touch-min inline-flex items-center border px-3 whitespace-nowrap"
               >
-                N회독에 담김
+                {reviewChip(problem)}
               </Link>
             ) : (
               <span className="border-orange-9 rounded-pill font-label-heading text-orange-10 min-h-touch-min inline-flex items-center border px-3 whitespace-nowrap">
-                N회독에 담김
+                {reviewChip(problem)}
               </span>
             ))}
         </div>

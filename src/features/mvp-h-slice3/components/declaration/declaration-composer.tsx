@@ -106,6 +106,8 @@ export const DeclarationComposer = ({
   const [savedAiConsent, setSavedAiConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  // 시안 de=empty: 비어 있는 채로 저장을 누르면 칸 아래에 '한 줄 이상 써요'(E-DCL-1).
+  const [emptyTried, setEmptyTried] = useState(false);
   const [notice, setNotice] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -175,7 +177,7 @@ export const DeclarationComposer = ({
   };
   /** 시안 declare.html: '공개하고 다짐하기'(#pubgo) 와 '나만 보기로 저장'(#save) 두 버튼이 각자 저장한다. */
   const save = async (wantPublic: boolean) => {
-    if (!body.trim()) return setMessage('다짐을 적어 주세요.');
+    if (!body.trim()) return setEmptyTried(true);
     setBusy(true);
     setMessage('');
     setNotice('');
@@ -260,8 +262,22 @@ export const DeclarationComposer = ({
         rows={5}
         maxLength={2000}
         value={body}
-        onChange={(event) => setBody(event.target.value)}
+        placeholder="실전편에서 쓴 다짐을 한 줄 이상 적어요"
+        aria-invalid={emptyTried && !body.trim() ? true : undefined}
+        onChange={(event) => {
+          setBody(event.target.value);
+          if (event.target.value.trim()) setEmptyTried(false);
+        }}
       />
+      {emptyTried && !body.trim() && (
+        <p
+          role="alert"
+          data-testid="declare-empty-alert"
+          className="font-caption-heading text-system-warning"
+        >
+          한 줄 이상 써요
+        </p>
+      )}
       <section
         aria-label="사진 올리기"
         data-testid="declare-photo"

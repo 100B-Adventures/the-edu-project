@@ -182,6 +182,26 @@ const createStudentHomeworkSubmission = async (
   );
 };
 
+/** DELETE .../homeworks/{id}/done: 완료 표시만 한 제출을 미제출로 되돌린다(글·사진을 냈거나 피드백이 있으면 409). */
+const unmarkStudentHomeworkDone = async (
+  studyRoomId: number,
+  homeworkId: number
+): Promise<void> => {
+  await api.private.delete(
+    `/student/study-rooms/${studyRoomId}/homeworks/${homeworkId}/done`
+  );
+};
+
+/** POST .../homeworks/{id}/done: 글·사진 없이 완료로 표시(이미 제출했으면 그대로). 선생님 쪽 '제출 n/m' 에 잡힌다. */
+const markStudentHomeworkDone = async (
+  studyRoomId: number,
+  homeworkId: number
+): Promise<void> => {
+  await api.private.post(
+    `/student/study-rooms/${studyRoomId}/homeworks/${homeworkId}/done`
+  );
+};
+
 const updateStudentHomeworkSubmission = async (
   studyRoomId: number,
   homeworkStudentId: number,
@@ -220,6 +240,8 @@ export const repository = {
     getList: getStudentHomeworkList,
     getDetail: getStudentHomeworkDetail,
     submit: createStudentHomeworkSubmission,
+    markDone: markStudentHomeworkDone,
+    unmarkDone: unmarkStudentHomeworkDone,
     updateSubmission: updateStudentHomeworkSubmission,
     deleteSubmission: deleteStudentHomeworkSubmission,
   },
