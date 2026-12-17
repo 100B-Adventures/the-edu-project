@@ -22,8 +22,8 @@ import {
   EMPTY_INQUIRY,
   type InquiryDraft,
   LessonInquiryCard,
-  inquiryGoal,
-  inquiryMessage,
+  inquiryFields,
+  inquirySummary,
 } from './lesson-inquiry-card';
 import {
   LessonRequestFields,
@@ -357,10 +357,10 @@ export const LessonRequestPanel = () => {
         : await backendExtras.sendLessonRequest({
             teacherId,
             // 서버가 빈 메시지를 400 으로 거절한다(12-15 걷기). 시안의 한 줄은 선택이라 비우면 학년으로 채운다.
-            // 상담 신청서(시안 inquiry())는 칸마다 message · goal · preferredTime 으로 나눠 담는다.
+            // 상담 신청서(시안 inquiry())는 FDD NB-16 대로 applicant·score·wanted·blocked·days 를 따로 보내고 message 는 요약.
             message:
               track === 'NEW_CONSULT'
-                ? inquiryMessage(inquiry, gradeForServer(grade))
+                ? inquirySummary(inquiry, gradeForServer(grade))
                 : message.trim() ||
                   `${gradeForServer(grade)} 학생이 1:1 수업을 신청해요`,
             preferredTime:
@@ -375,7 +375,7 @@ export const LessonRequestPanel = () => {
               track === 'CURRENT_STUDENT'
                 ? inviteCode.trim() || undefined
                 : undefined,
-            goal: track === 'NEW_CONSULT' ? inquiryGoal(inquiry) : undefined,
+            ...(track === 'NEW_CONSULT' ? inquiryFields(inquiry) : {}),
           });
     // 보낸 직후의 최신 신청을 다시 읽는다. 안 읽으면 옛 신청이 남아 취소가 엉뚱한 줄을 가리키고 72시간 안내가 거짓으로 뜬다.
     if (outcome === 'SENT' || outcome === 'ALREADY_PENDING') {

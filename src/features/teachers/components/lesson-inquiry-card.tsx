@@ -16,7 +16,7 @@ import {
  * 시안 3.1.9 lesson-teacher.html inquiry(): "새 수업 상담 신청서".
  * 신청하는 분 · 학년 · 최근 수학 성적·목표 · 원하는 수업 · 지금 가장 막힌 것 · 가능한 요일·시간 · 전달 동의 줄 · 보내기.
  * 서버 신청 칸(LessonRequestDto)에는 학년·바라는 점(goal)·희망 시간(preferredTime)·본문(message)이 있어
- * 칸마다 거기에 나눠 담는다(inquiryMessage / inquiryGoal).
+ * 칸마다 따로 보내고 message 는 요약만 둔다(inquiryFields / inquirySummary, FDD NB-16).
  */
 export type InquiryApplicant = 'STUDENT' | 'PARENT';
 
@@ -58,21 +58,35 @@ const GRADE_LABEL: Record<string, string> = {
 const clip = (value: string, max: number) =>
   value.length > max ? value.slice(0, max) : value;
 
-/** 서버 message(500자): 누가 · 최근 성적·목표 · 막힌 것을 줄로 나눠 한 글로 보낸다. 비면 학년 한 줄로 채운다. */
-export const inquiryMessage = (draft: InquiryDraft, gradeText: string) => {
-  const lines = [
-    draft.applicant === 'PARENT' ? '신청하는 분: 학부모' : '',
-    draft.score.trim() ? `최근 성적·목표: ${draft.score.trim()}` : '',
-    draft.stuck.trim() ? `지금 가장 막힌 것: ${draft.stuck.trim()}` : '',
-  ].filter(Boolean);
-  const text =
-    lines.join('\n') || `${gradeText} 학생이 새 수업을 상담하고 싶어요`;
+/** 서버 칸 한도(LessonRequestDto): score 40 · wanted 120 · blocked 200 · days 40. */
+export const INQUIRY_LIMITS = {
+  score: 40,
+  wanted: 120,
+  blocked: 200,
+  days: 40,
+} as const;
+
+/**
+ * 상담 신청서 칸을 FDD NB-16 대로 칸마다 따로 보낸다. message 는 한 줄 요약일 뿐이고
+ * 칸 값을 합쳐 넣지 않는다. 비면 서버가 400 으로 거절하므로 학년 한 줄로 채운다.
+ */
+export const inquiryFields = (draft: InquiryDraft) => ({
+  applicant: draft.applicant,
+  score: clip(draft.score.trim(), INQUIRY_LIMITS.score) || undefined,
+  wanted: clip(draft.wanted.join(' · '), INQUIRY_LIMITS.wanted) || undefined,
+  blocked: clip(draft.stuck.trim(), INQUIRY_LIMITS.blocked) || undefined,
+  days: clip(draft.when.trim(), INQUIRY_LIMITS.days) || undefined,
+});
+
+/** 서버 message(500자): 누가 · 무엇을 원하나를 한 줄로 요약한다. 빈 신청서는 학년 한 줄. */
+export const inquirySummary = (draft: InquiryDraft, gradeText: string) => {
+  const who = draft.applicant === 'PARENT' ? '학부모' : '학생';
+  const wanted = draft.wanted.join(', ');
+  const text = wanted
+    ? `${gradeText} ${who} 상담 신청 · ${wanted}`
+    : `${gradeText} 학생이 새 수업을 상담하고 싶어요`;
   return clip(text, SERVER_LIMITS.message);
 };
-
-/** 서버 goal(120자): 원하는 수업 칩을 가운뎃점으로 잇는다. */
-export const inquiryGoal = (draft: InquiryDraft) =>
-  clip(draft.wanted.join(' · '), SERVER_LIMITS.goal) || undefined;
 
 type LessonInquiryCardProps = {
   draft: InquiryDraft;
@@ -158,7 +172,7 @@ export const LessonInquiryCard = ({
       <Field label="최근 수학 성적 · 목표">
         <input
           aria-label="최근 수학 성적과 목표"
-          maxLength={120}
+          maxLength={INQUIRY_LIMITS.score}
           value={draft.score}
           onChange={(event) => set({ score: event.target.value })}
           placeholder="예: 4등급 · 다음 모의고사 2등급"
@@ -201,7 +215,7 @@ export const LessonInquiryCard = ({
       <Field label="지금 가장 막힌 것">
         <textarea
           aria-label="지금 가장 막힌 것"
-          maxLength={300}
+          maxLength={INQUIRY_LIMITS.blocked}
           rows={3}
           value={draft.stuck}
           onChange={(event) => set({ stuck: event.target.value })}
@@ -212,7 +226,7 @@ export const LessonInquiryCard = ({
       <Field label="가능한 요일 · 시간">
         <input
           aria-label="가능한 요일과 시간"
-          maxLength={SERVER_LIMITS.preferredTime}
+          maxLength={INQUIRY_LIMITS.days}
           value={draft.when}
           onChange={(event) => set({ when: event.target.value })}
           placeholder="예: 화·금 오후 7시 이후"

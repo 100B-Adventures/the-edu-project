@@ -3,7 +3,7 @@ import { TodayTodoCard } from '@/features/dashboard/components/student/today-tod
 import DashboardTeacher from '@/features/dashboard/components/teacher';
 import { LearningInboxCard } from '@/features/dashboard/components/teacher/learning-inbox-card';
 import { LearningManagementTab } from '@/features/study-notes/components/learning-management-tab';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -220,17 +220,24 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     render(<DashboardTeacher initialMemberName="한지원" />);
 
     expect(screen.getByTestId('teacher-todo-list')).toBeVisible();
-    // 시안 3.1.9 t.thome 은 목록/카드 전환만 있고 정렬 칩·검색은 없다(F3).
+    // 시안에 없어도 학생 검색과 운영 요약은 둔다(PRD AC-80n·D-167). 순위로 읽힐 정렬 칩만 셸에서 뺀다.
     expect(screen.getByRole('button', { name: '목록' })).toHaveAttribute(
       'aria-pressed',
       'true'
     );
-    expect(screen.queryByTestId('teacher-rooms-search')).toBeNull();
-    expect(screen.queryByTestId('teacher-rooms-summary')).toBeNull();
+    expect(screen.getByTestId('teacher-rooms-search')).toBeVisible();
+    expect(screen.getByTestId('teacher-rooms-summary')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /손볼 것 많은 순/ })
+    ).toBeNull();
     expect(screen.getByRole('link', { name: '김서준' })).toHaveAttribute(
       'href',
       '/dashboard/teacher/students/3007'
     );
+    fireEvent.change(screen.getByTestId('teacher-rooms-search'), {
+      target: { value: '없는이름' },
+    });
+    expect(screen.getByTestId('teacher-rooms-search-empty')).toBeVisible();
     mocks.shell = false;
   });
 

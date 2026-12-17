@@ -4,6 +4,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  EMPTY_INQUIRY,
+  INQUIRY_LIMITS,
+  inquiryFields,
+  inquirySummary,
+} from './lesson-inquiry-card';
+import {
   GRADES,
   SERVER_LIMITS,
   WEEKDAYS,
@@ -162,10 +168,14 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
           track: 'CURRENT_STUDENT',
           grade: '고2',
           inviteCode: '4K9Q2X',
-          goal: undefined,
         })
       )
     );
+    // 지금 수업 중 갈래는 상담 신청서 칸을 보내지 않는다.
+    const body = send.mock.calls[0]?.[0];
+    expect(body?.goal).toBeUndefined();
+    expect(body?.score).toBeUndefined();
+    expect(body?.blocked).toBeUndefined();
   });
   it('T-LT-Q4 선생님이 새 수업을 받지 않으면 신청서 대신 "지금은 새 수업을 받지 않아요" 가 보인다', async () => {
     vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
@@ -261,24 +271,39 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
     fireEvent.click(button);
     await waitFor(() => expect(send).toHaveBeenCalled());
     const body = send.mock.calls[0]?.[0];
+    // FDD NB-16: 칸마다 따로 보내고 message 는 요약만 둔다(칸 값을 합쳐 넣지 않는다).
     expect(body).toMatchObject({
       track: 'NEW_CONSULT',
       grade: '고2',
-      goal: '수능 대비 · 문제 풀이',
+      applicant: 'PARENT',
+      score: '4등급 · 다음 모의고사 2등급',
+      wanted: '수능 대비 · 문제 풀이',
+      blocked: '어떤 개념을 써야 할지 모르겠어요',
+      days: '화·금 오후 7시 이후',
       preferredTime: '화·금 오후 7시 이후',
       inviteCode: undefined,
     });
-    expect(body?.message).toContain('신청하는 분: 학부모');
-    expect(body?.message).toContain(
-      '최근 성적·목표: 4등급 · 다음 모의고사 2등급'
-    );
-    expect(body?.message).toContain(
-      '지금 가장 막힌 것: 어떤 개념을 써야 할지 모르겠어요'
-    );
-    expect((body?.message ?? '').length).toBeLessThanOrEqual(
+    expect(body?.goal).toBeUndefined();
+    expect(body?.message).toBe('고2 학부모 상담 신청 · 수능 대비, 문제 풀이');
+    expect(body?.message).not.toContain('어떤 개념을');
+    expect(body?.message).not.toContain('4등급');
+  });
+  it('T-LT-Q6b 서버 칸 한도(score 40·blocked 200·days 40·wanted 120)를 넘기지 않는다', async () => {
+    const draft = {
+      ...EMPTY_INQUIRY,
+      score: 's'.repeat(90),
+      stuck: 'b'.repeat(400),
+      when: 'd'.repeat(90),
+      wanted: ['수능 대비', '내신 대비', '개념 정리', '문제 풀이', '학습 습관'],
+    };
+    const f = inquiryFields(draft);
+    expect(f.score?.length).toBe(INQUIRY_LIMITS.score);
+    expect(f.blocked?.length).toBe(INQUIRY_LIMITS.blocked);
+    expect(f.days?.length).toBe(INQUIRY_LIMITS.days);
+    expect((f.wanted ?? '').length).toBeLessThanOrEqual(INQUIRY_LIMITS.wanted);
+    expect(inquirySummary(draft, '고2').length).toBeLessThanOrEqual(
       SERVER_LIMITS.message
     );
-    expect((body?.goal ?? '').length).toBeLessThanOrEqual(SERVER_LIMITS.goal);
   });
   it('T-LT-Q7 상담 신청서를 비워 보내도 서버가 거절하지 않게 학년 한 줄로 채운다', async () => {
     vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
@@ -295,7 +320,10 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
       expect(send).toHaveBeenCalledWith(
         expect.objectContaining({
           message: '고3 학생이 새 수업을 상담하고 싶어요',
-          goal: undefined,
+          score: undefined,
+          wanted: undefined,
+          blocked: undefined,
+          days: undefined,
           preferredTime: undefined,
         })
       )
@@ -380,6 +408,9 @@ describe('1:1 신청 취소·거절 사유(시안 lesson-teacher.html wait·decl
     expect(
       screen.getByTestId('lesson-request-declined-note')
     ).toHaveTextContent('그대로 내 노트에 있어요');
+    // PRD AC-88e: 기타(OTHER)는 사유 없이 거절만 알린다. 사유 라벨·문장이 없어야 한다.
+    expect(screen.queryByTestId('lesson-request-decline-reason')).toBeNull();
+    expect(screen.queryByText('선생님이 남긴 사유')).toBeNull();
   });
   it('T-LT-Q8 거절 화면은 선생님 사진·이름이 든 카드 안에 사유·홈으로를 둔다(시안 decl)', async () => {
     vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([

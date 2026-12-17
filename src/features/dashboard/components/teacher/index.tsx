@@ -175,7 +175,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
             <h2 className="text-gray-12 font-headline2-heading">내 수업</h2>
           )}
           {/* 시안 v23 `.titlerow .mini`(HTML:442-443): 빈 상태에선 "0건" 문구를 숨긴다. */}
-          {rooms.length > 0 && !isMvpHShellEnabled() && (
+          {rooms.length > 0 && (
             <span
               className="text-gray-9 text-xs"
               data-testid="teacher-rooms-summary"
@@ -268,42 +268,46 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
             ))}
           </div>
         )}
-        {/* 시안 3.1.9 t.thome 에는 정렬 칩·검색이 없다(목록/카드 전환만 있다)(PRD AC-80n: 점수순 명단을 만들지 않는다). 셸 3.1.9 에서는 그리지 않는다. */}
-        {rooms.length > 0 && !isMvpHShellEnabled() && (
+        {/* 시안 3.1.9 t.thome 에는 검색·운영 요약이 없지만 PRD AC-80n·D-158·D-167(시안에 없다고 기능을 지우지 않는다)으로 둔다. 순위로 읽힐 정렬 칩만 셸에서 뺀다(off-prototype-additions). */}
+        {rooms.length > 0 && (
           <div
             className="gap-row-gap flex flex-wrap items-center"
             aria-label="수업 목록 정렬·검색"
           >
-            <UnstyledButton
-              variant="unstyled"
-              size="none"
-              type="button"
-              onClick={() => setSortKey('TODO')}
-              aria-pressed={sortKey === 'TODO'}
-              className={cn(
-                'min-h-control-sm rounded-button px-button-compact-x inline-flex cursor-pointer items-center border text-xs font-bold',
-                sortKey === 'TODO'
-                  ? 'border-orange-4 bg-orange-1 text-orange-9'
-                  : 'border-gray-3 text-gray-10 bg-white'
-              )}
-            >
-              손볼 것 많은 순 {sortKey === 'TODO' && '· 기본'}
-            </UnstyledButton>
-            <UnstyledButton
-              variant="unstyled"
-              size="none"
-              type="button"
-              onClick={() => setSortKey('RECENT')}
-              aria-pressed={sortKey === 'RECENT'}
-              className={cn(
-                'min-h-control-sm rounded-button px-button-compact-x inline-flex cursor-pointer items-center border text-xs font-bold',
-                sortKey === 'RECENT'
-                  ? 'border-orange-4 bg-orange-1 text-orange-9'
-                  : 'border-gray-3 text-gray-10 bg-white'
-              )}
-            >
-              최근 접속 순
-            </UnstyledButton>
+            {!isMvpHShellEnabled() && (
+              <>
+                <UnstyledButton
+                  variant="unstyled"
+                  size="none"
+                  type="button"
+                  onClick={() => setSortKey('TODO')}
+                  aria-pressed={sortKey === 'TODO'}
+                  className={cn(
+                    'min-h-control-sm rounded-button px-button-compact-x inline-flex cursor-pointer items-center border text-xs font-bold',
+                    sortKey === 'TODO'
+                      ? 'border-orange-4 bg-orange-1 text-orange-9'
+                      : 'border-gray-3 text-gray-10 bg-white'
+                  )}
+                >
+                  손볼 것 많은 순 {sortKey === 'TODO' && '· 기본'}
+                </UnstyledButton>
+                <UnstyledButton
+                  variant="unstyled"
+                  size="none"
+                  type="button"
+                  onClick={() => setSortKey('RECENT')}
+                  aria-pressed={sortKey === 'RECENT'}
+                  className={cn(
+                    'min-h-control-sm rounded-button px-button-compact-x inline-flex cursor-pointer items-center border text-xs font-bold',
+                    sortKey === 'RECENT'
+                      ? 'border-orange-4 bg-orange-1 text-orange-9'
+                      : 'border-gray-3 text-gray-10 bg-white'
+                  )}
+                >
+                  최근 접속 순
+                </UnstyledButton>
+              </>
+            )}
             <input
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
