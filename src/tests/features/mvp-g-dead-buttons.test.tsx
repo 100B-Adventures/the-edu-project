@@ -220,9 +220,11 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     render(<DashboardTeacher initialMemberName="한지원" />);
 
     expect(screen.getByTestId('teacher-todo-list')).toBeVisible();
-    // 시안 3.1.9 t.thome 에는 목록/카드 전환·정렬 칩·검색이 없다(F3). 목록만 그린다.
-    expect(screen.queryByRole('button', { name: '목록' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '카드' })).toBeNull();
+    // 시안 3.1.9 t.thome 은 목록/카드 전환만 있고 정렬 칩·검색은 없다(F3).
+    expect(screen.getByRole('button', { name: '목록' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     expect(screen.queryByTestId('teacher-rooms-search')).toBeNull();
     expect(screen.queryByTestId('teacher-rooms-summary')).toBeNull();
     expect(screen.getByRole('link', { name: '김서준' })).toHaveAttribute(
