@@ -2,7 +2,12 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import type { Stroke } from '../types';
-import { INK_HISTORY_LIMIT, useInkDocument } from './use-ink-document';
+import {
+  INK_HISTORY_LIMIT,
+  initialInkDocState,
+  inkDocReducer,
+  useInkDocument,
+} from './use-ink-document';
 
 const stroke = (id: string): Stroke => ({
   id,
@@ -103,5 +108,75 @@ describe('TC-320-08 / TC-320-U4 한 기록: 되돌리기·다시 하기', () => 
     act(() => result.current.setStrokes([stroke('loaded')]));
     expect(result.current.canUndo).toBe(false);
     expect(ids(result.current.strokes)).toEqual(['loaded']);
+  });
+});
+
+describe('FDD §6.1 기록은 변경분만 담는다(메모리는 문서의 획 수와 무관)', () => {
+  const entryStrokeRefs = (state: ReturnType<typeof inkDocReducer>) =>
+    state.undoStack.reduce(
+      (sum, e) =>
+        sum + (e.k === 'stroke-add' ? 1 : e.removed.length + e.added.length),
+      0
+    );
+
+  it('[정상] 획 2000개짜리 문서와 10개짜리 문서가 같은 100동작을 쌓아도 기록이 붙잡은 획 수가 같다(상한 100)', () => {
+    const build = (base: number) => {
+      let state = inkDocReducer(initialInkDocState, {
+        type: 'set',
+        strokes: Array.from({ length: base }, (_, i) => stroke(`b${i}`)),
+      });
+      for (let i = 0; i < 130; i++)
+        state = inkDocReducer(state, { type: 'add', stroke: stroke(`n${i}`) });
+      return state;
+    };
+    const big = build(2000);
+    const small = build(10);
+    expect(big.undoStack).toHaveLength(INK_HISTORY_LIMIT);
+    expect(entryStrokeRefs(big)).toBe(INK_HISTORY_LIMIT);
+    expect(entryStrokeRefs(big)).toBe(entryStrokeRefs(small));
+  });
+
+  it('[정상] 지우개 줄은 지워진 획과 새 조각만 담고(문서 나머지는 안 담고), 되돌리기·다시 하기가 순서까지 원복한다', () => {
+    let state = inkDocReducer(initialInkDocState, {
+      type: 'set',
+      strokes: Array.from({ length: 500 }, (_, i) => stroke(`k${i}`)),
+    });
+    const before = state.strokes;
+    const next = [
+      ...before.slice(0, 250),
+      stroke('k250a'),
+      stroke('k250b'),
+      ...before.slice(251),
+    ];
+    state = inkDocReducer(state, { type: 'commit', next });
+    expect(entryStrokeRefs(state)).toBe(3);
+    const after = state.strokes;
+    state = inkDocReducer(state, { type: 'undo' });
+    expect(ids(state.strokes)).toEqual(ids(before));
+    state = inkDocReducer(state, { type: 'redo' });
+    expect(ids(state.strokes)).toEqual(ids(after));
+  });
+
+  it('[정상] 여러 획을 한 번에 지운 줄도 원래 자리로 돌아간다', () => {
+    let state = inkDocReducer(initialInkDocState, {
+      type: 'set',
+      strokes: ['a', 'b', 'c', 'd', 'e'].map(stroke),
+    });
+    state = inkDocReducer(state, { type: 'erase', ids: ['b', 'd'] });
+    expect(ids(state.strokes)).toEqual(['a', 'c', 'e']);
+    state = inkDocReducer(state, { type: 'undo' });
+    expect(ids(state.strokes)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    state = inkDocReducer(state, { type: 'redo' });
+    expect(ids(state.strokes)).toEqual(['a', 'c', 'e']);
+  });
+
+  it('[거절] 아무 변화가 없는 지움·같은 목록 확정은 기록을 만들지 않는다', () => {
+    let state = inkDocReducer(initialInkDocState, {
+      type: 'set',
+      strokes: ['a', 'b'].map(stroke),
+    });
+    state = inkDocReducer(state, { type: 'erase', ids: ['zzz'] });
+    state = inkDocReducer(state, { type: 'commit', next: state.strokes });
+    expect(state.undoStack).toHaveLength(0);
   });
 });

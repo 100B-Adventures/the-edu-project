@@ -47,7 +47,7 @@ describe('TC-320-10 / TC-320-U5 손가락으로 쓰기 유효값', () => {
     expect(window.localStorage.getItem(PEN_SEEN_KEY)).toBe('1');
     expect(showBottomToast).toHaveBeenCalledTimes(1);
     expect(showBottomToast).toHaveBeenCalledWith(
-      '펜이 연결됐어요 · 손가락은 화면 넘기기',
+      '펜이 닿았어요. 이제 손가락으로는 화면을 넘겨요',
       { aboveTools: true }
     );
     expect(trackNoteEvent).toHaveBeenCalledWith({

@@ -29,6 +29,17 @@ const EMAIL = process.env.MVPH_STUDENT_EMAIL;
 const NOTE_URL =
   process.env.MVPH_NOTE_URL ?? '/dashboard/student/unit-notes/17?pageId=9081';
 
+/** 화면이 GA4 dataLayer 로 보낸 이벤트 이름. 서버 수집(PR-2)은 스위치가 꺼져 있어 요청이 0건이어야 한다. */
+const sentEvents = (page: Page) =>
+  page.evaluate(() =>
+    (
+      (window as unknown as { dataLayer?: Array<{ event?: string }> })
+        .dataLayer ?? []
+    )
+      .map((e) => e.event)
+      .filter((e): e is string => typeof e === 'string')
+  );
+
 const openFirstNote = async (page: Page) => {
   await page.goto(NOTE_URL, { waitUntil: 'domcontentloaded' });
   // 주소의 쪽이 더는 없으면 그 단원의 쪽 목록이 뜬다. 그 경우 목록의 첫 '필기' 쪽 링크로 들어간다.
@@ -69,6 +80,14 @@ const start = async (
   page.setDefaultNavigationTimeout(600_000);
   const pageErrors: string[] = [];
   page.on('pageerror', (e) => pageErrors.push(e.message.slice(0, 160)));
+  const consoleErrors: string[] = [];
+  page.on('console', (m) => {
+    if (
+      m.type() === 'error' &&
+      /note-events|403/.test(m.text() + m.location().url)
+    )
+      consoleErrors.push(m.text().slice(0, 120));
+  });
   const events: string[] = [];
   await page.route(/note-events/, (route) => {
     const body = route.request().postData() ?? '';
@@ -80,7 +99,7 @@ const start = async (
   await login(page, EMAIL ?? '', PASSWORD ?? '');
   page.setDefaultTimeout(150_000);
   const cdp = await context.newCDPSession(page);
-  return { context, page, cdp, pageErrors, events };
+  return { context, page, cdp, pageErrors, events, consoleErrors };
 };
 
 for (const width of [390, 1024, 1440]) {
@@ -90,10 +109,8 @@ for (const width of [390, 1024, 1440]) {
     test(`${width}: 노트 상세 — 전체 화면 없이 펜·마우스 획, 지우개 부분 지우기, 되돌리기·다시 하기`, async ({
       browser,
     }) => {
-      const { context, page, cdp, pageErrors, events } = await start(
-        browser,
-        width
-      );
+      const { context, page, cdp, pageErrors, events, consoleErrors } =
+        await start(browser, width);
       await openFirstNote(page);
       await toolbarVisible(page, width);
       const canvas = '[data-testid=note-ink-layer] canvas';
@@ -183,8 +200,11 @@ for (const width of [390, 1024, 1440]) {
       );
 
       // 측정 이벤트: 첫 획 · 되돌리기/다시 하기 · 손가락 모드(직접 바꿈 아님이라 auto_pen 만)
-      expect(events).toContain('note_first_stroke');
-      expect(events).toContain('note_undo');
+      const sent = await sentEvents(page);
+      expect(sent).toContain('note_first_stroke');
+      expect(sent).toContain('note_undo');
+      expect(events, '서버 수집 스위치가 꺼져 있어 요청이 없다').toEqual([]);
+      expect(consoleErrors, '콘솔에 403 이 없다').toEqual([]);
       expect(pageErrors, `페이지 오류: ${pageErrors.join(' | ')}`).toEqual([]);
       await context.close();
     });
@@ -275,12 +295,13 @@ for (const width of [390, 1024, 1440]) {
       // 펜이 처음 닿는다 → 자동으로 꺼지고 토스트가 한 번 뜬다
       await pen(cdp, line([from[0], from[1] + 40], [to[0], to[1] + 40]));
       await expect(
-        page.getByText('펜이 연결됐어요 · 손가락은 화면 넘기기').first()
+        page.getByText('펜이 닿았어요. 이제 손가락으로는 화면을 넘겨요').first()
       ).toBeVisible();
       await page.getByTestId('edit-tool-pen').click();
       await expect(toggle).toHaveAttribute('aria-checked', 'false');
       await page.getByTestId('edit-tool-pen').click();
-      expect(events).toContain('note_finger_mode');
+      expect(await sentEvents(page)).toContain('note_finger_mode');
+      expect(events, '서버 수집 스위치가 꺼져 있어 요청이 없다').toEqual([]);
       await shot(page, `view-${width}-finger-off`);
 
       // 꺼진 뒤: 손가락 한 개는 획이 아니라 스크롤, 두 손가락은 확대(선 불변)

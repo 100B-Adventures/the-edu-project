@@ -47,11 +47,15 @@ export type PageSize = {
 };
 
 /**
- * 한 동작 = 기록 한 줄(AC-85m). 되돌릴 때 필요한 앞 상태와 뒤 상태의 획 목록을 가리킨다.
- * 획은 불변 객체라 목록은 참조만 담는다(복사 없음). PR-3 이 사진 동작 종류를 더한다.
+ * 한 동작 = 기록 한 줄(AC-85m, FDD §6.1). 문서 전체가 아니라 그 동작이 바꾼 획(변경분)만 담는다.
+ * 획은 불변 객체라 참조만 담는다(복사 없음). 기록 100줄의 크기는 문서의 획 수와 무관하다. PR-3 이 사진 동작 종류를 더한다.
  */
-export type InkEntry = {
-  kind: 'stroke-add' | 'erase';
-  before: Stroke[];
-  after: Stroke[];
-};
+export type InkEntry =
+  | { k: 'stroke-add'; stroke: Stroke }
+  | {
+      k: 'erase';
+      /** 지워진 원래 획과 그 획의 앞 목록 안 자리 */
+      removed: { stroke: Stroke; index: number }[];
+      /** 새로 생긴 조각과 그 조각의 뒤 목록 안 자리 */
+      added: { stroke: Stroke; index: number }[];
+    };

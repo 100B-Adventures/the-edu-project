@@ -42,6 +42,13 @@ export type NoteEvent =
 
 const ENDPOINT = '/student/note-events';
 
+/**
+ * 서버 수집 주소는 PR-2(NB-25)가 들어간 뒤에만 켠다. 서버에 없는 주소를 부르면 브라우저 콘솔에 403 이 남는다(스테이징 실측 12-17).
+ * NEXT_PUBLIC_NOTE_EVENTS_API = 'on' 일 때만 서버로 보낸다(기본 꺼짐). GA4 전송은 늘 한다.
+ */
+export const noteEventsApiEnabled = (): boolean =>
+  process.env.NEXT_PUBLIC_NOTE_EVENTS_API === 'on';
+
 /** 이벤트 하나를 보낸다. 어떤 실패도 호출한 쪽으로 새지 않는다. */
 export const trackNoteEvent = (event: NoteEvent): void => {
   const { name, ...params } = event;
@@ -50,6 +57,7 @@ export const trackNoteEvent = (event: NoteEvent): void => {
   } catch {
     /* 측정 실패는 필기를 막지 않는다 */
   }
+  if (!noteEventsApiEnabled()) return;
   try {
     void Promise.resolve(
       api.private.post(ENDPOINT, { name, params, at: Date.now() })
