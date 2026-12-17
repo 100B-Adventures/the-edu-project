@@ -240,7 +240,7 @@ export function ConsultForm() {
             className="size-4"
             aria-hidden
           />
-          단체 대화방에서 쓰던 그 고민
+          로그인 없이 · 단체 대화방에서 쓰던 그 고민
         </span>
         <h1 className="font-title-heading text-2xl leading-[135%] tracking-tight lg:text-3xl">
           수학 공부 고민을 적어 두면, 답을 공개 글로 올려 드려요

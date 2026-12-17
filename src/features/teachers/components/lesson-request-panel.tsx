@@ -12,10 +12,19 @@ import {
   type LessonRequestRow,
   backendExtras,
 } from '@/features/mvp-h-slice3/api/backend-extras';
+import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { OdokImage } from '@/shared/assets/odok-image';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 
+import {
+  EMPTY_INQUIRY,
+  type InquiryDraft,
+  LessonInquiryCard,
+  inquiryFields,
+  inquirySummary,
+} from './lesson-inquiry-card';
 import {
   LessonRequestFields,
   type RequestTrack,
@@ -169,7 +178,10 @@ const AcceptedView = ({ roomId }: { roomId: number | null }) => (
   </div>
 );
 
-/** 시안 lesson-teacher.html decl: 선생님이 받지 않은 신청. 사유 칸은 서버에 사유가 생기면 채운다. */
+/**
+ * 시안 lesson-teacher.html decl(): 선생님이 받지 않은 신청. 카드 안에 선생님 사진·이름·"선생님이 남긴 사유"·사유·홈으로, 카드 밖 안내 한 줄.
+ * 사유 칸은 서버에 사유가 있을 때만 채운다. 다른 선생님 길(D-168, PR 863)은 카드 안 링크로 둔다.
+ */
 const DeclinedView = ({ row }: { row: LessonRequestRow | null }) => (
   <div
     role="status"
@@ -179,41 +191,58 @@ const DeclinedView = ({ row }: { row: LessonRequestRow | null }) => (
     <h1 className="font-title-heading text-text-main">
       신청이 받아들여지지 않았어요
     </h1>
-    {row?.declineReason && (
-      <p className="gap-inline-gap flex flex-col">
-        <small className="font-caption-normal text-gray-9">
-          선생님이 남긴 사유
-        </small>
-        <span
+    <div
+      data-testid="lesson-request-declined-card"
+      className="border-line-line1 rounded-card gap-content-gap p-card-pad flex flex-col border bg-white"
+    >
+      <div className="gap-inline-gap flex items-center">
+        <OdokImage
+          src={ODOK_ASSETS.icon.profileTeacher}
+          alt=""
+          className="bg-line-line1 size-12 rounded-full object-cover"
+        />
+        <div className="flex min-w-0 flex-col">
+          <b className="font-headline2-heading text-text-main">
+            {row?.teacherName || '르네T · 조성진'}
+          </b>
+          {row?.declineReason && (
+            <small className="font-caption-heading text-gray-10">
+              선생님이 남긴 사유
+            </small>
+          )}
+        </div>
+      </div>
+      {row?.declineReason && (
+        <p
           data-testid="lesson-request-decline-reason"
           className="font-body1-heading text-text-main"
         >
           {row.declineReason}
-        </span>
-      </p>
-    )}
+        </p>
+      )}
+      {/* PRD AC-64l: 막다른 길이 되지 않게 홈으로와 다른 선생님 알아보기를 모두 둔다. */}
+      <div className="gap-content-gap flex flex-wrap">
+        <Link
+          href="/"
+          className="font-label-heading text-gray-10 min-h-touch-min inline-flex items-center underline underline-offset-4"
+        >
+          홈으로
+        </Link>
+        <Link
+          href={PUBLIC.CORE.LIST.TEACHERS}
+          data-testid="lesson-request-declined-other"
+          className="font-label-heading text-orange-11 min-h-touch-min inline-flex items-center underline underline-offset-4"
+        >
+          다른 선생님 알아보기
+        </Link>
+      </div>
+    </div>
     <p
       data-testid="lesson-request-declined-note"
-      className="font-caption-normal text-gray-9"
+      className="font-body2-normal text-gray-9"
     >
       튜토리얼에서 쓴 노트와 풀이는 그대로 내 노트에 있어요.
     </p>
-    {/* PRD AC-64l: 거절된 학생은 홈에서 다른 선생님에게 다시 신청할 수 있다. 막다른 길이 되지 않게 두 길을 모두 둔다. */}
-    <div className="gap-content-gap flex flex-wrap">
-      <Link
-        href={PUBLIC.CORE.LIST.TEACHERS}
-        data-testid="lesson-request-declined-other"
-        className="font-label-heading text-orange-11 min-h-touch-min inline-flex items-center"
-      >
-        다른 선생님 알아보기
-      </Link>
-      <Link
-        href="/"
-        className="font-label-heading text-orange-11 min-h-touch-min inline-flex items-center"
-      >
-        홈으로
-      </Link>
-    </div>
   </div>
 );
 
@@ -245,6 +274,7 @@ export const LessonRequestPanel = () => {
   const [grade, setGrade] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [goal, setGoal] = useState('');
+  const [inquiry, setInquiry] = useState<InquiryDraft>(EMPTY_INQUIRY);
   const [message, setMessage] = useState('');
   const [days, setDays] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -327,18 +357,25 @@ export const LessonRequestPanel = () => {
         : await backendExtras.sendLessonRequest({
             teacherId,
             // 서버가 빈 메시지를 400 으로 거절한다(12-15 걷기). 시안의 한 줄은 선택이라 비우면 학년으로 채운다.
+            // 상담 신청서(시안 inquiry())는 FDD NB-16 대로 applicant·score·wanted·blocked·days 를 따로 보내고 message 는 요약.
             message:
-              message.trim() ||
-              `${gradeForServer(grade)} 학생이 1:1 수업을 신청해요`,
-            preferredTime: days.length > 0 ? days.join(' · ') : undefined,
+              track === 'NEW_CONSULT'
+                ? inquirySummary(inquiry, gradeForServer(grade))
+                : message.trim() ||
+                  `${gradeForServer(grade)} 학생이 1:1 수업을 신청해요`,
+            preferredTime:
+              track === 'NEW_CONSULT'
+                ? inquiry.when.trim() || undefined
+                : days.length > 0
+                  ? days.join(' · ')
+                  : undefined,
             track,
             grade: gradeForServer(grade.trim()) || undefined,
             inviteCode:
               track === 'CURRENT_STUDENT'
                 ? inviteCode.trim() || undefined
                 : undefined,
-            goal:
-              track === 'NEW_CONSULT' ? goal.trim() || undefined : undefined,
+            ...(track === 'NEW_CONSULT' ? inquiryFields(inquiry) : {}),
           });
     // 보낸 직후의 최신 신청을 다시 읽는다. 안 읽으면 옛 신청이 남아 취소가 엉뚱한 줄을 가리키고 72시간 안내가 거짓으로 뜬다.
     if (outcome === 'SENT' || outcome === 'ALREADY_PENDING') {
@@ -398,6 +435,19 @@ export const LessonRequestPanel = () => {
             onGoal={setGoal}
             message={message}
             onMessage={setMessage}
+            consult={
+              <LessonInquiryCard
+                draft={inquiry}
+                onDraft={setInquiry}
+                grade={grade}
+                onGrade={setGrade}
+                busy={busy}
+                onSend={() => void send()}
+                sendLabel={
+                  result === 'FAILED' ? '다시 보내기' : '상담 신청서 보내기'
+                }
+              />
+            }
           />
           {canceled && !notice && (
             <p
@@ -424,22 +474,24 @@ export const LessonRequestPanel = () => {
               )}
             </p>
           )}
-          {/* 시안 .bar: 아래에 붙는 신청 막대. 모바일은 아래 탭 위에 얹힌다. */}
-          <div
-            data-testid="lesson-request-bar"
-            className="border-line-line1 bg-gray-1 shell:bottom-0 shadow-sticky-bar sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex justify-center border-t px-4 py-3 md:-mx-6 md:px-6"
-          >
-            <Button
-              type="button"
-              size="large"
-              disabled={busy || grade === ''}
-              onClick={() => void send()}
-              className="w-full max-w-158"
-              data-testid="lesson-request-send"
+          {/* 시안 .bar: 아래에 붙는 신청 막대. 모바일은 아래 탭 위에 얹힌다. 상담 신청서(NEW_CONSULT)는 막대 없이 카드 안 단추(시안 bar 숨김). */}
+          {track === 'CURRENT_STUDENT' && (
+            <div
+              data-testid="lesson-request-bar"
+              className="border-line-line1 bg-gray-1 shell:bottom-0 shadow-sticky-bar sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex justify-center border-t px-4 py-3 md:-mx-6 md:px-6"
             >
-              {result === 'FAILED' ? '다시 보내기' : '이 선생님께 신청'}
-            </Button>
-          </div>
+              <Button
+                type="button"
+                size="large"
+                disabled={busy || grade === ''}
+                onClick={() => void send()}
+                className="w-full max-w-158"
+                data-testid="lesson-request-send"
+              >
+                {result === 'FAILED' ? '다시 보내기' : '이 선생님께 신청'}
+              </Button>
+            </div>
+          )}
         </>
       )}
     </section>

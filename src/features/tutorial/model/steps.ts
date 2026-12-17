@@ -81,6 +81,14 @@ export const TUTORIAL_STEPS: TutorialStepDef[] = [
   },
 ];
 
+/** 3단계 '기능 보며 제출' 안의 네 차례(시안 _tut.js T3a~T3d). 다음을 누르면 한 차례씩 넘어가고 마지막이 제출 안내다. */
+export const STEP3_TIPS = [
+  '문제와 풀이 칸을 나란히, 또는 크게 볼 수 있어요.',
+  '펜·지우개·되돌리기로 풀이를 써요. 종이에 풀었다면 사진으로 올려도 돼요.',
+  '막히면 내가 쓴 개념노트를 옆에 띄워요. 해설은 제출하면 무료로 열려요.',
+  '다 썼으면 제출해요. 맞든 틀리든 다음 단계는 같아요.',
+] as const;
+
 export type TutorialStepState = { step: number; state: string; exp: number };
 
 /** 서버가 준 진행에서 지금 해야 할 단계(마친 것·건너뛴 것 다음). 다 마쳤으면 null. */

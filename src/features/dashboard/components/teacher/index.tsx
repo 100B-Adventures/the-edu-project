@@ -240,41 +240,74 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
             ))}
           </div>
         )}
+        {rooms.length > 0 && isMvpHShellEnabled() && (
+          <div
+            className="border-gray-3 rounded-button ml-auto flex w-fit border bg-white p-1"
+            aria-label="학생 현황 보기 방식"
+          >
+            {(
+              [
+                ['LIST', '목록'],
+                ['CARD', '카드'],
+              ] as const
+            ).map(([value, label]) => (
+              <UnstyledButton
+                key={value}
+                variant="unstyled"
+                size="none"
+                type="button"
+                aria-pressed={viewMode === value}
+                onClick={() => setViewMode(value)}
+                className={cn(
+                  'min-h-control-sm rounded-button px-button-compact-x text-xs font-bold',
+                  viewMode === value ? 'bg-gray-12 text-white' : 'text-gray-9'
+                )}
+              >
+                {label}
+              </UnstyledButton>
+            ))}
+          </div>
+        )}
+        {/* 시안 3.1.9 t.thome 에는 검색·운영 요약이 없지만 PRD AC-80n·D-158·D-167(시안에 없다고 기능을 지우지 않는다)으로 둔다. 순위로 읽힐 정렬 칩만 셸에서 뺀다(off-prototype-additions). */}
         {rooms.length > 0 && (
           <div
             className="gap-row-gap flex flex-wrap items-center"
             aria-label="수업 목록 정렬·검색"
           >
-            <UnstyledButton
-              variant="unstyled"
-              size="none"
-              type="button"
-              onClick={() => setSortKey('TODO')}
-              aria-pressed={sortKey === 'TODO'}
-              className={cn(
-                'min-h-control-sm rounded-button px-button-compact-x inline-flex cursor-pointer items-center border text-xs font-bold',
-                sortKey === 'TODO'
-                  ? 'border-orange-4 bg-orange-1 text-orange-9'
-                  : 'border-gray-3 text-gray-10 bg-white'
-              )}
-            >
-              손볼 것 많은 순 {sortKey === 'TODO' && '· 기본'}
-            </UnstyledButton>
-            <UnstyledButton
-              variant="unstyled"
-              size="none"
-              type="button"
-              onClick={() => setSortKey('RECENT')}
-              aria-pressed={sortKey === 'RECENT'}
-              className={cn(
-                'min-h-control-sm rounded-button px-button-compact-x inline-flex cursor-pointer items-center border text-xs font-bold',
-                sortKey === 'RECENT'
-                  ? 'border-orange-4 bg-orange-1 text-orange-9'
-                  : 'border-gray-3 text-gray-10 bg-white'
-              )}
-            >
-              최근 접속 순
-            </UnstyledButton>
+            {!isMvpHShellEnabled() && (
+              <>
+                <UnstyledButton
+                  variant="unstyled"
+                  size="none"
+                  type="button"
+                  onClick={() => setSortKey('TODO')}
+                  aria-pressed={sortKey === 'TODO'}
+                  className={cn(
+                    'min-h-control-sm rounded-button px-button-compact-x inline-flex cursor-pointer items-center border text-xs font-bold',
+                    sortKey === 'TODO'
+                      ? 'border-orange-4 bg-orange-1 text-orange-9'
+                      : 'border-gray-3 text-gray-10 bg-white'
+                  )}
+                >
+                  손볼 것 많은 순 {sortKey === 'TODO' && '· 기본'}
+                </UnstyledButton>
+                <UnstyledButton
+                  variant="unstyled"
+                  size="none"
+                  type="button"
+                  onClick={() => setSortKey('RECENT')}
+                  aria-pressed={sortKey === 'RECENT'}
+                  className={cn(
+                    'min-h-control-sm rounded-button px-button-compact-x inline-flex cursor-pointer items-center border text-xs font-bold',
+                    sortKey === 'RECENT'
+                      ? 'border-orange-4 bg-orange-1 text-orange-9'
+                      : 'border-gray-3 text-gray-10 bg-white'
+                  )}
+                >
+                  최근 접속 순
+                </UnstyledButton>
+              </>
+            )}
             <input
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
@@ -283,36 +316,6 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
               className="border-gray-3 min-h-control-sm rounded-button min-w-45 flex-1 border px-3 text-xs"
               data-testid="teacher-rooms-search"
             />
-            {isMvpHShellEnabled() && (
-              <div
-                className="border-gray-3 rounded-button ml-auto flex border bg-white p-1"
-                aria-label="학생 현황 보기 방식"
-              >
-                {(
-                  [
-                    ['LIST', '목록'],
-                    ['CARD', '카드'],
-                  ] as const
-                ).map(([value, label]) => (
-                  <UnstyledButton
-                    key={value}
-                    variant="unstyled"
-                    size="none"
-                    type="button"
-                    aria-pressed={viewMode === value}
-                    onClick={() => setViewMode(value)}
-                    className={cn(
-                      'min-h-control-sm rounded-button px-button-compact-x text-xs font-bold',
-                      viewMode === value
-                        ? 'bg-gray-12 text-white'
-                        : 'text-gray-9'
-                    )}
-                  >
-                    {label}
-                  </UnstyledButton>
-                ))}
-              </div>
-            )}
           </div>
         )}
         {isPending ? (
