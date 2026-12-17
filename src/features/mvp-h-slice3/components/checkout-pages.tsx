@@ -455,7 +455,13 @@ export const CheckoutPage = () => {
           digital={planType === 'SELF_PACED'}
           agreed={agreed}
           retry={Boolean(failCode)}
-          loading={!order && !selected && validCourse && Boolean(productId)}
+          loading={
+            !order &&
+            !selected &&
+            // 상품 주소가 없을 때는 판매 상품을 찾는 동안도 '불러오는 중'이다(0원·결제하기 0원으로 보이지 않게).
+            ((validCourse && Boolean(productId)) ||
+              (!validCourse && !offersReady))
+          }
           free={free}
           freeRetry={freeRetry}
           freeNote={freeNote}

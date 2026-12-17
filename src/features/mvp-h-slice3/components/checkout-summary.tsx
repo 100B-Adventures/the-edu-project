@@ -91,7 +91,11 @@ export const CheckoutSummary = ({
           disabled={disabled || busy}
           className="w-full"
         >
-          {busy ? '내 서재에 넣는 중' : freeRetry ? '다시 받기' : '결제 없이 담기'}
+          {busy
+            ? '내 서재에 넣는 중'
+            : freeRetry
+              ? '다시 받기'
+              : '결제 없이 담기'}
         </Button>
         <p className="font-caption-normal text-gray-9 text-center">
           {busy
@@ -104,10 +108,10 @@ export const CheckoutSummary = ({
   const buttonLabel = loading
     ? '상품을 불러오는 중이에요'
     : busy
-    ? '확인 중이에요'
-    : retry
-      ? `${won(total)} 다시 결제`
-      : `${won(total)} 결제하기`;
+      ? '확인 중이에요'
+      : retry
+        ? `${won(total)} 다시 결제`
+        : `${won(total)} 결제하기`;
   return (
     <aside
       aria-label="주문 요약"
@@ -116,7 +120,7 @@ export const CheckoutSummary = ({
     >
       <div className="font-body2-heading text-gray-9 flex justify-between">
         <span>상품</span>
-        <span>{won(amount)}</span>
+        <span>{loading ? '–' : won(amount)}</span>
       </div>
       {discount > 0 && (
         <div className="font-body2-heading text-orange-10 flex justify-between">
@@ -129,7 +133,7 @@ export const CheckoutSummary = ({
         aria-live="polite"
       >
         <span>결제</span>
-        <span>{won(total)}</span>
+        <span>{loading ? '–' : won(total)}</span>
       </div>
       {loginHref ? (
         <>

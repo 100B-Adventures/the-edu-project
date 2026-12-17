@@ -188,10 +188,24 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
   test('거절: 상품 주소가 잘못되면 틀(form·summary)은 남고 안내만 보인다', async () => {
     mocks.search = new URLSearchParams('courseId=abc');
     renderWithProviders(<CheckoutPage />);
-    expect(await screen.findByTestId('slice3-status')).toBeInTheDocument();
+    expect(
+      await screen.findByText('상품 주소를 확인해 주세요')
+    ).toBeInTheDocument();
     expect(screen.getByTestId('checkout-form')).toBeInTheDocument();
     expect(screen.getByTestId('checkout-summary')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '0원 결제하기' })).toBeDisabled();
+  });
+
+  test('T-CK-LOAD2 상품 주소 없이 판매 상품을 찾는 동안에는 0원이 아니라 불러오는 중이고 결제 버튼은 꺼져 있다', async () => {
+    mocks.search = new URLSearchParams('');
+    mocks.loadOffers.mockReturnValue(new Promise(() => undefined));
+    renderWithProviders(<CheckoutPage />);
+    const button = await screen.findByRole('button', {
+      name: '상품을 불러오는 중이에요',
+    });
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '0원 결제하기' })).toBeNull();
+    expect(screen.getByTestId('checkout-summary')).not.toHaveTextContent('0원');
   });
 
   test('T-CK-LOAD 상품을 읽는 동안에는 결제 버튼이 꺼져 있고 0원 결제하기가 보이지 않는다(R16-01)', async () => {
