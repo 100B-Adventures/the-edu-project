@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import type { UnitNoteNode } from '@/entities/unit-note';
 import { Button, Dialog } from '@/shared/components/ui';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
+import { X } from 'lucide-react';
 
 type GrandUnitPickerDialogProps = {
   isOpen: boolean;
@@ -39,11 +40,26 @@ export const GrandUnitPickerDialog = ({
       onOpenChange={(open) => !open && onClose()}
     >
       <Dialog.Content
-        className="max-w-dialog-sm p-card-pad gap-4"
+        className="max-w-[min(32.5rem,94vw)]! gap-4 p-6"
         data-testid="grand-unit-picker"
       >
-        <Dialog.Header>
-          <Dialog.Title>대단원 고르기</Dialog.Title>
+        <Dialog.Header className="flex-row items-center">
+          <Dialog.Title className="flex-1">
+            새 단원 · 대단원 고르기
+          </Dialog.Title>
+          <Dialog.Close asChild>
+            <Button
+              variant="outlined"
+              size="icon"
+              aria-label="닫기"
+              className="rounded-full"
+            >
+              <X
+                size={20}
+                aria-hidden="true"
+              />
+            </Button>
+          </Dialog.Close>
           <Dialog.Description className="sr-only">
             과목과 단원을 골라 노트 한 권을 열어요
           </Dialog.Description>
@@ -52,34 +68,43 @@ export const GrandUnitPickerDialog = ({
           <div
             role="group"
             aria-label="과목"
-            className="gap-inline-gap flex flex-wrap"
+            className="flex flex-wrap gap-1.5"
           >
             {subjects.map((item) => (
               <Button
                 key={item}
                 type="button"
-                variant={item === subject ? 'primary' : 'outlined'}
+                variant="unstyled"
+                size="none"
                 aria-pressed={item === subject}
                 onClick={() => setPicked(item)}
+                className={`font-body2-heading h-9 rounded-full border px-3.5 ${
+                  item === subject
+                    ? 'border-gray-12 bg-gray-12 text-white'
+                    : 'border-line-line1 text-text-main bg-white'
+                }`}
               >
                 {subjectDisplayLabel(item) ?? '기타'}
               </Button>
             ))}
           </div>
-          <ul className="gap-inline-gap flex flex-col">
+          <ul className="flex flex-col gap-2">
             {units.map((leaf) => (
               <li key={leaf.nodeId}>
                 <Button
                   type="button"
-                  variant="outlined"
-                  className="min-h-touch-min w-full justify-between"
+                  variant="unstyled"
+                  size="none"
+                  className={`border-line-line1 font-body1-heading flex h-13 w-full items-center gap-2.5 rounded-xl border bg-white px-3.5 text-left ${
+                    leaf.pageCount > 0 ? 'text-gray-9' : 'text-text-main'
+                  }`}
                   onClick={() => {
                     onPick(leaf.nodeId);
                     onClose();
                   }}
                 >
                   <span>{leaf.displayName}</span>
-                  <small className="text-gray-9">
+                  <small className="text-gray-9 font-caption-normal ml-auto">
                     {leaf.pageCount > 0
                       ? '이미 있어요 · 열기'
                       : '노트 한 권 만들기'}
@@ -89,15 +114,6 @@ export const GrandUnitPickerDialog = ({
             ))}
           </ul>
         </Dialog.Body>
-        <Dialog.Footer>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onClose}
-          >
-            닫기
-          </Button>
-        </Dialog.Footer>
       </Dialog.Content>
     </Dialog>
   );

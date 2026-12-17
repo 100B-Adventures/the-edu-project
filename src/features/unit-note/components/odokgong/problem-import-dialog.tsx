@@ -195,7 +195,7 @@ export const ProblemImportDialog = ({
       onOpenChange={(open) => !open && onClose()}
     >
       <Dialog.Content
-        className="p-card-pad max-w-160 gap-4"
+        className="max-w-[min(32.5rem,94vw)]! gap-4 p-6"
         data-testid="problem-import-dialog"
       >
         <Dialog.Header className="flex-row items-center">
@@ -219,7 +219,7 @@ export const ProblemImportDialog = ({
         </Dialog.Header>
         <Dialog.Body className="gap-3">
           <div
-            className="odok-fold:grid-cols-2 grid grid-cols-1 gap-2.5"
+            className="tablet:grid-cols-2 grid grid-cols-1 gap-2.5"
             role="group"
             aria-label="출처"
           >
@@ -282,15 +282,15 @@ export const ProblemImportDialog = ({
               {rows.map((row) => (
                 <li
                   key={row.key}
-                  className="border-line-line1 rounded-card flex items-center gap-3 border p-2"
+                  className="border-line-line1 rounded-card tablet:grid-cols-[6.875rem_minmax(0,1fr)_auto] grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-3 border p-2"
                 >
                   <span
                     aria-hidden="true"
-                    className="bg-gray-1 text-gray-9 odok-fold:w-27.5 grid h-18 w-20 shrink-0 place-items-center rounded-lg"
+                    className="bg-gray-1 text-gray-9 tablet:w-27.5 grid h-18 w-20 shrink-0 place-items-center rounded-lg"
                   >
                     <ImageIcon size={24} />
                   </span>
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0">
                     <b className="block truncate font-extrabold">{row.title}</b>
                     <small className="text-gray-9 text-sm font-bold">
                       {row.desc}
@@ -299,6 +299,7 @@ export const ProblemImportDialog = ({
                   <Button
                     size="small"
                     variant="outlined"
+                    className="tablet:col-span-1 col-span-2"
                     onClick={() => void take(row)}
                     disabled={taking}
                     data-testid="problem-import-take"
