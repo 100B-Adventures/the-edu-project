@@ -63,9 +63,34 @@ export const studyStreak = (days: StudentOverview['activity14d']) => {
   return streak;
 };
 
+/**
+ * 시안 t-student.html .bd 의 마지막 칩 "어제 질문 답 안 함". 막힌 곳의 QUESTION 줄은 선생님이 아직 답하지 않은 질문이다.
+ * 어제 올라온 것이 있으면 "어제", 아니면 건수로 적는다. 없으면 칩을 그리지 않는다.
+ */
+export const unansweredQuestionChip = (
+  stuck: StudentOverview['stuck'],
+  now: Date = new Date()
+): string | null => {
+  const open = stuck.filter((item) => item.kind === 'QUESTION');
+  if (open.length === 0) return null;
+  const yesterday = new Date(now.getTime() - 24 * 3_600_000);
+  const sameDay = (iso: string, day: Date) => {
+    const at = new Date(iso);
+    return (
+      at.getFullYear() === day.getFullYear() &&
+      at.getMonth() === day.getMonth() &&
+      at.getDate() === day.getDate()
+    );
+  };
+  return open.some((item) => item.at && sameDay(item.at, yesterday))
+    ? '어제 질문 답 안 함'
+    : `질문 ${open.length}건 답 안 함`;
+};
+
 export const ProfileCard = ({ overview }: { overview: StudentOverview }) => {
   const { profile, counts, activity14d } = overview;
   const streak = studyStreak(activity14d);
+  const unanswered = unansweredQuestionChip(overview.stuck);
   return (
     <section
       aria-label="학생 요약"
@@ -94,6 +119,14 @@ export const ProfileCard = ({ overview }: { overview: StudentOverview }) => {
           {counts.missedDays !== null && (
             <span className="border-line-line1 text-gray-10 font-label-heading rounded-pill min-h-control-sm inline-flex items-center border px-3">
               못 한 날 {counts.missedDays}
+            </span>
+          )}
+          {unanswered && (
+            <span
+              data-testid="tstu-unanswered-chip"
+              className="border-system-warning text-system-warning-text font-label-heading rounded-pill min-h-control-sm inline-flex items-center border px-3"
+            >
+              {unanswered}
             </span>
           )}
         </div>

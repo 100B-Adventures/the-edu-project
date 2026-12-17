@@ -54,9 +54,9 @@ const TRACKS: { id: RequestTrack; title: string; hint: string }[] = [
   },
 ];
 
-const CHIP_BASE =
+export const CHIP_BASE =
   'rounded-button min-h-12 border px-4 font-body2-heading inline-flex items-center';
-const chipClass = (on: boolean) =>
+export const chipClass = (on: boolean) =>
   cn(
     CHIP_BASE,
     on
@@ -90,7 +90,7 @@ export const TeacherCard = () => (
   </div>
 );
 
-const Field = ({
+export const Field = ({
   label,
   hint,
   children,
@@ -110,7 +110,7 @@ const Field = ({
   </div>
 );
 
-const INPUT =
+export const INPUT =
   'border-line-line2 rounded-button min-h-13 w-full border bg-white px-3.5 font-body2-heading';
 
 export type LessonRequestFieldsProps = {
@@ -126,6 +126,8 @@ export type LessonRequestFieldsProps = {
   onGoal: (value: string) => void;
   message: string;
   onMessage: (value: string) => void;
+  /** 시안 inquiry(): '새 수업을 상담하고 싶어요' 갈래에서 아래 칸 대신 그리는 상담 신청서. */
+  consult?: React.ReactNode;
 };
 
 export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
@@ -168,108 +170,115 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
           );
         })}
       </div>
-      <TeacherCard />
-      <Field
-        label="학년"
-        hint="신청서에만 사용해요"
-      >
-        <div
-          role="radiogroup"
-          aria-label="학년"
-          className="flex flex-wrap gap-2"
-        >
-          {GRADES.map((item, index) => (
-            <Button
-              key={item}
-              variant="unstyled"
-              size="none"
-              type="button"
-              aria-pressed={props.grade === item}
-              onClick={() => props.onGrade(item)}
-              className={cn(
-                chipClass(props.grade === item),
-                index === GRADES.length - 1 && 'basis-full text-left'
-              )}
-            >
-              {item}
-            </Button>
-          ))}
-        </div>
-      </Field>
-      {track === 'CURRENT_STUDENT' ? (
-        <Field
-          label="선생님께 받은 초대 코드"
-          hint="있으면 먼저 확인해요"
-        >
-          <input
-            aria-label="초대 코드"
-            maxLength={6}
-            value={props.inviteCode}
-            onChange={(event) => props.onInviteCode(event.target.value)}
-            placeholder="6자리"
-            className={cn(INPUT, 'max-w-56 tracking-widest')}
-          />
-        </Field>
+      {track === 'NEW_CONSULT' && props.consult ? (
+        props.consult
       ) : (
-        <Field label="바라는 점">
-          <input
-            aria-label="바라는 점"
-            maxLength={120}
-            value={props.goal}
-            onChange={(event) => props.onGoal(event.target.value)}
-            placeholder="예: 내신 대비"
-            className={INPUT}
-          />
-        </Field>
+        <>
+          <TeacherCard />
+          <Field
+            label="학년"
+            hint="신청서에만 사용해요"
+          >
+            <div
+              role="radiogroup"
+              aria-label="학년"
+              className="flex flex-wrap gap-2"
+            >
+              {GRADES.map((item, index) => (
+                <Button
+                  key={item}
+                  variant="unstyled"
+                  size="none"
+                  type="button"
+                  aria-pressed={props.grade === item}
+                  onClick={() => props.onGrade(item)}
+                  className={cn(
+                    chipClass(props.grade === item),
+                    index === GRADES.length - 1 && 'basis-full text-left'
+                  )}
+                >
+                  {item}
+                </Button>
+              ))}
+            </div>
+          </Field>
+          {track === 'CURRENT_STUDENT' ? (
+            <Field
+              label="선생님께 받은 초대 코드"
+              hint="있으면 먼저 확인해요"
+            >
+              <input
+                aria-label="초대 코드"
+                maxLength={6}
+                value={props.inviteCode}
+                onChange={(event) => props.onInviteCode(event.target.value)}
+                placeholder="6자리"
+                className={cn(INPUT, 'max-w-56 tracking-widest')}
+              />
+            </Field>
+          ) : (
+            <Field label="바라는 점">
+              <input
+                aria-label="바라는 점"
+                maxLength={120}
+                value={props.goal}
+                onChange={(event) => props.onGoal(event.target.value)}
+                placeholder="예: 내신 대비"
+                className={INPUT}
+              />
+            </Field>
+          )}
+          <Field
+            label="지금 수업하는 요일"
+            hint="골라도 되고 안 골라도 돼요"
+          >
+            <div
+              role="group"
+              aria-label="요일"
+              className="flex flex-wrap gap-2"
+            >
+              {WEEKDAYS.map((day) => {
+                const on = props.days.includes(day);
+                return (
+                  <Button
+                    key={day}
+                    variant="unstyled"
+                    size="none"
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() =>
+                      props.onDays(
+                        on
+                          ? props.days.filter((value) => value !== day)
+                          : WEEKDAYS.filter(
+                              (value) =>
+                                value === day || props.days.includes(value)
+                            )
+                      )
+                    }
+                    className={cn(chipClass(on), 'min-w-12 px-3')}
+                  >
+                    {day}
+                  </Button>
+                );
+              })}
+            </div>
+          </Field>
+          <Field
+            label="선생님께 한 줄"
+            hint="선택"
+          >
+            <input
+              aria-label="선생님께 한 줄"
+              maxLength={500}
+              value={props.message}
+              onChange={(event) => props.onMessage(event.target.value)}
+              placeholder="예: 화·금 7시 수업 듣는 OO고 2학년이에요"
+              className={INPUT}
+            />
+          </Field>
+        </>
       )}
-      <Field
-        label="지금 수업하는 요일"
-        hint="골라도 되고 안 골라도 돼요"
-      >
-        <div
-          role="group"
-          aria-label="요일"
-          className="flex flex-wrap gap-2"
-        >
-          {WEEKDAYS.map((day) => {
-            const on = props.days.includes(day);
-            return (
-              <Button
-                key={day}
-                variant="unstyled"
-                size="none"
-                type="button"
-                aria-pressed={on}
-                onClick={() =>
-                  props.onDays(
-                    on
-                      ? props.days.filter((value) => value !== day)
-                      : WEEKDAYS.filter(
-                          (value) => value === day || props.days.includes(value)
-                        )
-                  )
-                }
-                className={cn(chipClass(on), 'min-w-12 px-3')}
-              >
-                {day}
-              </Button>
-            );
-          })}
-        </div>
-      </Field>
-      <Field
-        label="선생님께 한 줄"
-        hint="선택"
-      >
-        <input
-          aria-label="선생님께 한 줄"
-          maxLength={500}
-          value={props.message}
-          onChange={(event) => props.onMessage(event.target.value)}
-          placeholder="예: 화·금 7시 수업 듣는 OO고 2학년이에요"
-          className={INPUT}
-        />
-      </Field>
     </>
   );
 };

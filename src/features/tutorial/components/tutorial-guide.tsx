@@ -15,11 +15,13 @@ import {
 } from '../api/tutorial.repository';
 import { TUTORIAL_KEY, useTutorialView } from '../hooks/use-tutorial';
 import {
+  STEP3_TIPS,
   TUTORIAL_STEPS,
   type TutorialStepDef,
   currentTutorialStep,
   hrefFor,
 } from '../model/steps';
+import { TutorialDone } from './tutorial-done';
 
 const KEY = TUTORIAL_KEY;
 const BEGUN_KEY = 'odok-tutorial-begun';
@@ -76,9 +78,15 @@ const StepList = ({
 }: StepListProps) => {
   const target = hrefFor(current, view.fixTarget);
   const noFixTarget = current.step === 4 && !view.fixTarget;
+  // 3단계는 네 차례(시안 T3a~T3d)로 안내한다. 다음을 누르면 한 차례씩 넘어가고, 단계가 바뀌면 처음으로 돌아간다.
+  const [tip, setTip] = useState(0);
+  useEffect(() => setTip(0), [current.step]);
+  const tipped = current.step === 3;
   const text = noFixTarget
     ? '고칠 풀이가 아직 없어요. 3단계에서 문제를 풀어 제출하면 여기서 고칠 수 있어요. 건너뛰어도 돼요.'
-    : current.text;
+    : tipped
+      ? `${tip + 1}/${STEP3_TIPS.length} · ${STEP3_TIPS[tip]}`
+      : current.text;
   const markRead = async () => {
     await tutorialRepository.complete(current.step);
     onChanged();
@@ -133,13 +141,23 @@ const StepList = ({
                 <>
                   <span className="font-body2-normal text-gray-9">{text}</span>
                   <span className="flex flex-wrap items-center gap-x-3">
+                    {tipped && tip < STEP3_TIPS.length - 1 && (
+                      <Button
+                        type="button"
+                        size="compact"
+                        data-testid="tutorial-tip-next"
+                        onClick={() => setTip(tip + 1)}
+                      >
+                        다음
+                      </Button>
+                    )}
                     {current.kind === 'read' ? (
                       <Button
                         type="button"
                         size="compact"
                         onClick={() => void markRead()}
                       >
-                        확인했어요
+                        {current.step === 6 ? '다음' : '확인했어요'}
                       </Button>
                     ) : (
                       <Link
@@ -262,6 +280,8 @@ const TutorialGuideInner = () => {
   }, [visible, pathname]);
 
   if (!view || view.status !== 'OPEN' || !current) return null;
+  // 마지막 7단계(내 성과 축하)는 서랍 줄이 아니라 끝 화면이다(시안 _tut.js done(), AC-61j).
+  if (current.step === 7) return <TutorialDone view={view} />;
 
   // '다음에 계속하기'는 서버에 접어 두기를 알리고, 응답을 기다리지 않고 바로 화면에서 걷는다.
   const pause = async () => {

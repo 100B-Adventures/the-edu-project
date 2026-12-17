@@ -2,11 +2,15 @@ import { redirect } from 'next/navigation';
 
 import LoginForm from '@/features/auth/components/login-form';
 import { OdokgongLogin } from '@/features/auth/components/odokgong-login';
-import { resolveAuthedLoginTarget } from '@/features/auth/lib/redirect';
+import {
+  resolveAuthedLoginTarget,
+  resolveRoleDestination,
+} from '@/features/auth/lib/redirect';
 import { PageViewTracker } from '@/shared/components/analytics';
 import AuthBanner from '@/shared/components/auth/banner';
 import { getAuthedHomePath } from '@/shared/lib/authed-home';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
+import { fetchMemberRole } from '@/shared/lib/server';
 
 export default async function LoginPage({
   searchParams,
@@ -15,7 +19,15 @@ export default async function LoginPage({
 }) {
   // D-18·D-154: 이미 로그인한 사람에게 로그인 화면을 다시 보이지 않는다. 가드가 붙인 from·redirect·returnUrl 이 있으면
   // 그 안전한 경로로, 없으면 역할별 대시보드로 보낸다(카카오 콜백 뒤 /login 에 머무르던 결함의 원인: 쿼리가 있으면 건너뛰었다).
+  // 이 페이지는 (auth) 레이아웃 밖에 둔다. 레이아웃이 먼저 대시보드로 보내 redirect 를 버리던 결함(C8, 기능 QA 12-17)의 원인이다.
   const query = await searchParams;
+  const session = await fetchMemberRole();
+  if (session.status === 'authenticated' && session.role === 'ROLE_MEMBER') {
+    redirect('/select-role');
+  }
+  if (session.status === 'authenticated' && !isMvpHShellEnabled()) {
+    redirect(resolveRoleDestination(session.role, false));
+  }
   if (isMvpHShellEnabled()) {
     const home = await getAuthedHomePath();
     if (home) {

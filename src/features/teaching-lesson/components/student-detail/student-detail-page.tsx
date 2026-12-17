@@ -3,12 +3,10 @@
 import { useState } from 'react';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 import { useStudentOverviewQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
 
 import { type Attachment, QuickMessage } from './quick-message';
 import {
@@ -28,7 +26,6 @@ export const StudentDetailPage = ({
   studentId,
   roomId,
 }: StudentDetailPageProps) => {
-  const router = useRouter();
   const query = useStudentOverviewQuery(studentId, roomId);
   const overview = query.data;
   const forbidden =
@@ -81,22 +78,6 @@ export const StudentDetailPage = ({
           ),
         }}
       >
-        {overview && (
-          <Button
-            variant="unstyled"
-            size="none"
-            aria-label="뒤로"
-            data-testid="tstu-back"
-            className="min-h-touch-min text-gray-12 gap-inline-gap font-body2-heading mb-2 inline-flex items-center"
-            onClick={() => router.back()}
-          >
-            <ArrowLeft
-              aria-hidden
-              className="size-5"
-            />
-            뒤로
-          </Button>
-        )}
         {overview && (
           <div
             className="tstu"
