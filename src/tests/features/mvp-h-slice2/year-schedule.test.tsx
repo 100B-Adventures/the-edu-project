@@ -1,6 +1,6 @@
 import { YearSchedule } from '@/features/schedule/components/year-schedule';
 import { academicYearStart } from '@/features/schedule/model/year-grid';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,24 +8,39 @@ import { renderWithQuery } from '../mvp-h-slice1/helpers';
 
 const mocks = vi.hoisted(() => ({
   update: vi.fn(),
-  schoolLevel: 'HIGH' as string | null,
+  profile: {
+    isSuccess: true,
+    isPending: false,
+    isError: false,
+    data: { schoolLevel: 'HIGH' },
+  } as {
+    isSuccess: boolean;
+    isPending: boolean;
+    isError: boolean;
+    data: { schoolLevel: string } | undefined;
+  },
   extra: [] as Array<Record<string, unknown>>,
 }));
+
+const setProfile = (level: string | null) => {
+  mocks.profile =
+    level === null
+      ? { isSuccess: false, isPending: true, isError: false, data: undefined }
+      : {
+          isSuccess: true,
+          isPending: false,
+          isError: false,
+          data: { schoolLevel: level },
+        };
+};
 
 const iso = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 /** 오늘이 속한 학년도(3월~다음해 2월) 안의 12월 12일. 1~2월에 돌려도 학년도 줄 밖으로 나가지 않는다. */
 const EVENT_DATE = `${academicYearStart(iso(new Date()))}-12-12`;
 
-vi.mock('@/entities/student', () => ({
-  repository: {
-    mypage: {
-      basicInfo: {
-        getBasicInfo: () =>
-          Promise.resolve({ schoolLevel: mocks.schoolLevel, currentGrade: 2 }),
-      },
-    },
-  },
+vi.mock('@/features/mypage/common/hooks/student/use-basic-info', () => ({
+  useStudentBasicInfo: () => mocks.profile,
 }));
 
 vi.mock('@/features/schedule/hooks/use-schedule', () => ({
@@ -54,7 +69,7 @@ vi.mock('@/features/schedule/hooks/use-schedule', () => ({
 
 describe('MVP-H 조각 2 연간 일정', () => {
   beforeEach(() => {
-    mocks.schoolLevel = 'HIGH';
+    setProfile('HIGH');
     mocks.extra = [];
   });
 
@@ -86,15 +101,19 @@ describe('MVP-H 조각 2 연간 일정', () => {
     expect(screen.getAllByText('기말고사')[0]).toBeVisible();
   });
 
-  it('T-SCH-9 일정 날짜 칸은 눌러 고를 수 있는 단추이고 그 줄(12월)에 놓인다', () => {
+  it('T-SCH-9 히트맵 칸은 눌리지 않는 표시이고, 일정은 아래 "내 일정" 목록에서 44px 단추로 고른다(겹치는 눌림 영역 없음)', async () => {
+    const user = userEvent.setup();
     renderWithQuery(<YearSchedule />);
 
-    const december = screen
-      .getAllByTestId('year-month-row')
-      .find((row) => row.querySelector('b')?.textContent === '12월');
     expect(
-      december?.querySelector('button[aria-label^="기말고사"]')
-    ).not.toBeNull();
+      within(screen.getByTestId('year-strip')).queryAllByRole('button')
+    ).toHaveLength(0);
+    const list = screen.getByTestId('year-event-list');
+    const button = within(list).getByRole('button', { name: /기말고사/ });
+    expect(button.className).toContain('min-h-touch-min');
+    expect(list.className).toContain('gap-2');
+    await user.click(button);
+    expect(screen.getByTestId('year-event-detail')).toBeVisible();
   });
 
   it('T-SCH-4 기존 연간 일정을 수정하면 같은 id와 서버 입력을 보낸다', async () => {
@@ -146,22 +165,59 @@ describe('MVP-H 조각 2 연간 일정', () => {
     expect(screen.getByLabelText('시작일')).toHaveValue(expected);
   });
 
-  it('T-SCH-10 학교에 다니는 학생의 범례는 학교 시험이다(AC-84c)', async () => {
+  it('T-SCH-10 학교에 다니는 학생의 범례와 시험 종류는 학교 시험이다(AC-84c)', async () => {
+    const user = userEvent.setup();
     renderWithQuery(<YearSchedule />);
 
     expect(await screen.findByText('학교 시험')).toBeVisible();
+    await user.click(
+      screen.getByRole('button', { name: /시험·모의고사 추가/ })
+    );
+    expect(
+      within(screen.getByTestId('year-event-kind')).getByRole('option', {
+        name: '학교 시험',
+      })
+    ).toBeInTheDocument();
     expect(screen.queryByText(/검정고시/)).toBeNull();
   });
 
-  it('T-SCH-11 학교 밖 학생(schoolLevel OTHER)의 범례와 시험 종류는 검정고시다(AC-84c, 시안 OUT())', async () => {
-    mocks.schoolLevel = 'OTHER';
+  it('T-SCH-11 학교 밖 학생(schoolLevel OTHER)의 범례와 추가 폼 시험 종류는 검정고시다(AC-84c, 시안 OUT())', async () => {
+    const user = userEvent.setup();
+    setProfile('OTHER');
     renderWithQuery(<YearSchedule />);
 
     expect(await screen.findByText(/검정고시 · 공고되면 표시/)).toBeVisible();
     expect(screen.queryByText('학교 시험')).toBeNull();
+    await user.click(
+      screen.getByRole('button', { name: /시험·모의고사 추가/ })
+    );
+    expect(
+      within(screen.getByTestId('year-event-kind')).getByRole('option', {
+        name: '검정고시',
+      })
+    ).toBeInTheDocument();
   });
 
-  it('T-SCH-12 같은 날 일정이 둘이면 둘 다 보이고 칸을 누를 때마다 다음 일정을 고른다', async () => {
+  it('T-SCH-13 학교 구분을 아직 못 읽었으면 재학생으로 단정하지 않고 시험이라고만 한다', () => {
+    setProfile(null);
+    renderWithQuery(<YearSchedule />);
+
+    expect(screen.queryByText('학교 시험')).toBeNull();
+    expect(screen.queryByText(/검정고시/)).toBeNull();
+    expect(screen.getByText('시험', { selector: 'li' })).toBeVisible();
+  });
+
+  it('T-SCH-14 프로필이 HIGH 에서 OTHER 로 바뀐 뒤 연간 화면에 다시 들어오면 새 범례다', async () => {
+    const first = renderWithQuery(<YearSchedule />);
+    expect(await screen.findByText('학교 시험')).toBeVisible();
+    first.unmount();
+
+    setProfile('OTHER');
+    renderWithQuery(<YearSchedule />);
+    expect(await screen.findByText(/검정고시 · 공고되면 표시/)).toBeVisible();
+  });
+
+  it('T-SCH-12 같은 날 일정이 둘이면 칸 이름표에 "외 1" 로 알리고 두 일정 모두 목록에서 고를 수 있다', async () => {
     const user = userEvent.setup();
     mocks.extra = [
       {
@@ -175,16 +231,15 @@ describe('MVP-H 조각 2 연간 일정', () => {
     ];
     renderWithQuery(<YearSchedule />);
 
-    const cell = screen.getByRole('button', {
-      name: /같은날모의, 기말고사 12\/12/,
-    });
-    await user.click(cell);
+    const list = screen.getByTestId('year-event-list');
+    await user.click(within(list).getByRole('button', { name: /같은날모의/ }));
     expect(screen.getByTestId('year-event-detail')).toHaveTextContent(
       '같은날모의'
     );
-    await user.click(cell);
+    await user.click(within(list).getByRole('button', { name: /기말고사/ }));
     expect(screen.getByTestId('year-event-detail')).toHaveTextContent(
       '기말고사'
     );
+    expect(screen.getByText(/외 1/)).toBeInTheDocument();
   });
 });

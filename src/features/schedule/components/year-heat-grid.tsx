@@ -28,7 +28,6 @@ type YearHeatGridProps = {
   band: { startsOn: string; endsOn: string } | null;
   events: readonly YearEvent[];
   selectedId: number | null;
-  onSelect: (id: number) => void;
 };
 
 type DayHit = { event: YearEvent; first: boolean };
@@ -54,15 +53,6 @@ const indexEvents = (events: readonly YearEvent[]) => {
   return byDate;
 };
 
-/** 같은 날 일정이 여럿이면 칸을 누를 때마다 다음 일정으로 넘어가며 고른다(전부 닿는다). 하나면 그 일정. */
-export const nextEventId = (
-  hits: readonly DayHit[],
-  selectedId: number | null
-) => {
-  const index = hits.findIndex((item) => item.event.id === selectedId);
-  return hits[(index + 1) % hits.length]?.event.id ?? selectedId ?? 0;
-};
-
 /** 시안 today.html `.yr`: 3월부터 2월까지 달마다 한 줄, 하루가 한 칸인 히트맵. 좁은 화면은 가로로 민다. */
 export const YearHeatGrid = ({
   start,
@@ -70,7 +60,6 @@ export const YearHeatGrid = ({
   band,
   events,
   selectedId,
-  onSelect,
 }: YearHeatGridProps) => {
   const byDate = indexEvents(events);
   const todayMonth = Number(today.slice(5, 7));
@@ -146,30 +135,19 @@ export const YearHeatGrid = ({
                         {titles.length > 1 ? ` 외 ${titles.length - 1}` : ''}
                       </em>
                     ) : null;
-                    if (!hit || !hits)
-                      return (
-                        <i
-                          key={cell.day}
-                          className={tone}
-                        />
-                      );
+                    // 시안 .ycells i: 칸은 눌리지 않는 표시다. 일정은 아래 "내 일정" 목록에서 44px 단추로 고른다.
                     return (
-                      <button
+                      <i
                         key={cell.day}
-                        type="button"
-                        aria-label={`${titles.join(', ')} ${cell.date.slice(5).replace('-', '/')}`}
-                        aria-pressed={hits.some(
-                          (item) => item.event.id === selectedId
-                        )}
-                        onClick={() => onSelect(nextEventId(hits, selectedId))}
-                        // 칸은 22px 라 눈에 보이는 크기는 두고, 눌리는 영역만 44px 이상으로 넓힌다.
-                        className={cn(
-                          tone,
-                          'cursor-pointer before:absolute before:-inset-3 before:content-[""]'
-                        )}
+                        className={tone}
+                        title={
+                          hits
+                            ? `${titles.join(', ')} ${cell.date.slice(5).replace('-', '/')}`
+                            : undefined
+                        }
                       >
                         {label}
-                      </button>
+                      </i>
                     );
                   })}
                   {Array.from(

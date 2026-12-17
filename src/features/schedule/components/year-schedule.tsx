@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 
-import { repository as studentRepository } from '@/entities/student';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
+import { useStudentBasicInfo } from '@/features/mypage/common/hooks/student/use-basic-info';
 import type {
   YearEvent,
   YearEventInput,
@@ -59,13 +59,15 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
     retry: false,
   });
   // 시안 today.html OUT(): 학교 밖 학생은 학교 시험 대신 검정고시. 학교 구분은 가입 때 저장된 학생 기본 정보(schoolLevel)를 쓴다.
-  const profile = useQuery({
-    queryKey: ['year-student-school-level'],
-    queryFn: () => studentRepository.mypage.basicInfo.getBasicInfo(),
-    retry: false,
-    staleTime: 5 * 60 * 1000,
-  });
-  const outOfSchool = profile.data?.schoolLevel === 'OTHER';
+  const profile = useStudentBasicInfo();
+  // 학교 구분을 아직 못 읽었거나 읽기에 실패하면 재학생으로 단정하지 않는다(범례·시험 종류 미확정).
+  const schoolKnown = profile.isSuccess;
+  const outOfSchool = schoolKnown && profile.data?.schoolLevel === 'OTHER';
+  const examName = !schoolKnown
+    ? '시험'
+    : outOfSchool
+      ? '검정고시'
+      : '학교 시험';
   const band = programBand(program.data ?? null, todayDate);
   const deadlines = nearestDeadlines(allEvents, todayDate);
   const selected = allEvents.find((event) => event.id === selectedId) ?? null;
@@ -133,7 +135,6 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
           band={band}
           events={allEvents}
           selectedId={selectedId}
-          onSelect={toggleSelect}
         />
         <ul className="font-label-heading text-gray-10 gap-x-content-gap gap-y-inline-gap flex flex-wrap">
           {band && (
@@ -153,13 +154,44 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
           </li>
           <li className="flex items-center gap-1.5">
             <i className="bg-gray-12 size-3 rounded-sm" />
-            {outOfSchool ? '검정고시 · 공고되면 표시' : '학교 시험'}
+            {outOfSchool ? '검정고시 · 공고되면 표시' : examName}
           </li>
           <li className="flex items-center gap-1.5">
             <i className="bg-odok-acc size-3 rounded-sm" />
             수능
           </li>
         </ul>
+        {allEvents.length > 0 && (
+          <div className="gap-inline-gap flex flex-col">
+            <h3 className="font-headline2-heading text-text-main">내 일정</h3>
+            <ul
+              aria-label="내 일정"
+              data-testid="year-event-list"
+              className="flex flex-col gap-2"
+            >
+              {allEvents.map((item) => (
+                <li key={item.id}>
+                  <Button
+                    variant="unstyled"
+                    size="none"
+                    type="button"
+                    aria-pressed={selectedId === item.id}
+                    onClick={() => toggleSelect(item.id)}
+                    className="border-line-line1 rounded-card font-body2-heading min-h-touch-min text-gray-12 aria-pressed:border-odok-acc flex w-full items-center justify-between border bg-white px-3 text-left"
+                  >
+                    <span>{item.title}</span>
+                    <span className="text-gray-9">
+                      {item.startsOn.slice(5).replace('-', '/')}
+                      {item.endsOn && item.endsOn !== item.startsOn
+                        ? ` ~ ${item.endsOn.slice(5).replace('-', '/')}`
+                        : ''}
+                    </span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="gap-inline-gap flex flex-col">
           {deadlines.length > 0 && (
             <>
@@ -219,7 +251,11 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
                     key={kind.value}
                     value={kind.value}
                   >
-                    {kind.value === 'EXAM' && outOfSchool ? '검정고시' : kind.label}
+                    {kind.value === 'EXAM' && schoolKnown
+                      ? outOfSchool
+                        ? '검정고시'
+                        : '학교 시험'
+                      : kind.label}
                   </option>
                 ))}
               </select>

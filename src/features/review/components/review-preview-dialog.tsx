@@ -90,7 +90,7 @@ export const ReviewPreviewDialog = ({
         )}
       >
         {hasPhoto && card?.thumbUrl && (
-          <span className="bg-odok-note-bg relative block h-56 w-full shell:h-auto shell:min-h-90">
+          <span className="bg-odok-note-bg shell:h-auto shell:min-h-90 relative block h-56 w-full">
             <Image
               src={card.thumbUrl}
               alt="내 마지막 풀이"
@@ -107,11 +107,13 @@ export const ReviewPreviewDialog = ({
             type="button"
             aria-label="닫기"
             onClick={handleClose}
-            className="bg-system-background text-gray-10 size-9 self-end rounded-full text-xl"
+            className="min-h-touch-min min-w-touch-min self-end text-xl"
           >
-            ×
+            <span className="bg-system-background text-gray-10 flex size-9 items-center justify-center rounded-full">
+              ×
+            </span>
           </Button>
-          <Dialog.Header className="-mt-9 pr-12">
+          <Dialog.Header className="-mt-11 pr-12">
             {reasons && (
               <span className="font-caption-heading text-text-sub1 block">
                 {reasons}
