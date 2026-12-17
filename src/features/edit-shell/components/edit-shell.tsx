@@ -278,7 +278,7 @@ export const EditShell = ({
           className={cn(
             'gap-content-gap',
             full &&
-              'border-line-line1 shadow-odok-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2 fixed top-3 right-2 left-2 z-(--z-layer-dialog) max-w-[calc(100%-1rem)] rounded-2xl border bg-white/95 px-3 py-1.5 backdrop-blur-sm',
+              'border-line-line1 shadow-odok-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-2rem)] shell:-translate-x-1/2 fixed top-3 right-2 left-2 z-(--z-layer-dialog) max-w-[calc(100%-1rem)] rounded-2xl border bg-white/95 px-3 py-1.5 backdrop-blur-sm',
             solveScreen
               ? cn(
                   full
@@ -547,7 +547,7 @@ export const EditShell = ({
                 ? 'bottom-0'
                 : 'bottom-odok-tabbar-height shell:bottom-0'),
             full &&
-              'shadow-odok-2 shell:right-auto shell:left-1/2 shell:w-max shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95'
+              'shadow-odok-2 shell:right-auto shell:left-1/2 shell:w-max shell:max-w-[calc(100%-2rem)] shell:-translate-x-1/2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95'
           )}
           aria-label="편집 도구"
           data-testid="edit-bottom-bar"
@@ -631,7 +631,7 @@ export const EditShell = ({
                     !fullscreen && 'shell:cursor-move'
                   )}
                 >
-                  <p className="font-body1-heading text-text-main mr-auto select-none">
+                  <p className="font-body1-heading text-text-main mr-auto whitespace-nowrap select-none">
                     {panel.title ?? panel.label}
                   </p>
                   <Button
