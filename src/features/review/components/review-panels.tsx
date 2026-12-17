@@ -112,11 +112,8 @@ export const QuestThumb = ({ url }: { url: string | null | undefined }) => (
 export const QuestSection = ({
   quest,
   onOpen,
-  tutorialProblem,
 }: {
   quest: NonNullable<ReviewOverview['quest']>;
-  /** 튜토리얼 T2 첫 칸의 운영 지정 문제(AC-62c). 퀘스트에 TUTORIAL 칸이 있을 때 그 칸 제목·'원문 해설' 표시에 쓴다. */
-  tutorialProblem?: { title?: string | null; hasOriginalExplanation: boolean } | null;
   onOpen: (item: NonNullable<ReviewOverview['quest']>['items'][number]) => void;
 }) => (
   <section
@@ -149,27 +146,15 @@ export const QuestSection = ({
             >
               <Button
                 variant="unstyled"
-                disabled={item.wrongAnswerId === null || done}
-                onClick={() => item.wrongAnswerId !== null && onOpen(item)}
+                disabled={(item.wrongAnswerId === null && item.challengeId === null) || done}
+                onClick={() => onOpen(item)}
                 data-testid="review-quest-item"
                 className="border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad hover:shadow-popover flex w-full flex-col items-start gap-2 border bg-white p-2 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
               >
                 <QuestThumb url={item.thumbUrl} />
                 <span className="font-body1-heading text-text-main line-clamp-2 w-full">
-                  {(item.provider === 'TUTORIAL' && tutorialProblem?.title) ||
-                    item.title ||
-                    item.unitTitle ||
-                    '문제'}
+                  {item.title ?? item.unitTitle ?? '문제'}
                 </span>
-                {item.provider === 'TUTORIAL' &&
-                  tutorialProblem?.hasOriginalExplanation && (
-                    <span
-                      className="font-label-heading text-text-sub1"
-                      data-testid="quest-tutorial-explain"
-                    >
-                      원문 해설 있음
-                    </span>
-                  )}
                 <span className="font-body2-normal text-text-sub1 line-clamp-2">
                   {item.stuckReasonLabel ?? item.reason}
                 </span>

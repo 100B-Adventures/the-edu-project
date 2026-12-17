@@ -112,6 +112,8 @@ export const ReviewImportMenu = () => {
 
   const report = (result: ImportOutcome) => {
     setStatus(null);
+    // 넣기에 성공한 뒤에만 메모를 비운다(실패하면 쓴 내용이 그대로 있다고 안내한다).
+    setMemo('');
     showBottomToast(importResultMessage(result));
   };
 
@@ -176,14 +178,20 @@ export const ReviewImportMenu = () => {
     }
   };
 
+  /** 마지막 확인 창을 연다. 도착 칸 기본값은 입구마다 다르다: 오늘 푼 문제 = 다시 풀 문제, 사진·교재 = 새로 풀 문제(PRD AC-62d). */
+  const askLanding = (job: PendingImport, channel: 'PHOTO' | 'TEXTBOOK' | 'SOLVED_TODAY') => {
+    setDestination(channel === 'SOLVED_TODAY' ? 'AGAIN' : 'NEW');
+    setPending(job);
+  };
+
   const handlePhotoSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []).slice(0, 4);
     event.target.value = '';
     if (files.length === 0) return;
-    setPending({
-      label: '사진으로 올린 문제',
-      run: () => uploadPhotos(files),
-    });
+    askLanding(
+      { label: '사진으로 올린 문제', run: () => uploadPhotos(files) },
+      'PHOTO'
+    );
   };
 
   const submitTextbook = async () => {
@@ -218,7 +226,7 @@ export const ReviewImportMenu = () => {
   const handleTextbookSubmit = () => {
     if (!title.trim() || !number.trim()) return;
     closeDialog();
-    setPending({ label: '교재에서 고른 문제', run: submitTextbook });
+    askLanding({ label: '교재에서 고른 문제', run: submitTextbook }, 'TEXTBOOK');
   };
 
   const runToday = async (attemptId: number) => {
@@ -242,7 +250,10 @@ export const ReviewImportMenu = () => {
 
   const handleTodaySelected = (attemptId: number) => {
     closeDialog();
-    setPending({ label: '오늘 푼 문제', run: () => runToday(attemptId) });
+    askLanding(
+      { label: '오늘 푼 문제', run: () => runToday(attemptId) },
+      'SOLVED_TODAY'
+    );
   };
 
   return (
@@ -546,7 +557,7 @@ export const ReviewImportMenu = () => {
                 const job = pending;
                 setPending(null);
                 if (job) {
-                  void job.run().finally(() => setMemo(''));
+                  void job.run();
                 }
               }}
             >

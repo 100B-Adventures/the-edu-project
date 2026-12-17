@@ -291,7 +291,7 @@ const LINK_ROW =
  * 선생님 홈(시안 3.1.9 t-requests, clean-frames t-requests-teacher-empty-390/1280).
  * 위에서 아래로: 제목 → 이번 주 한 줄 → 1:1 신청 카드(빈 상태: 아이콘·제목·초대 코드 안내·초대 링크 복사) → 학생 현황·교무실 두 줄.
  * 신청 카드는 서버 목록(GET /teacher/lesson-requests)에서만 온다. 0건이면 초대 링크 복사 안내(AC-88g).
- * 이번 주 한 줄은 GET /teacher/lesson-requests/week-summary 의 처리 수·공개선언 확인·쓴 시간이고, 서버가 값을 못 주면 "–" 로 둔다.
+ * 이번 주 한 줄은 GET /teacher/lesson-requests/week-summary 의 처리 수·쓴 시간이고, 서버가 값을 못 주면 "–" 로 둔다.
  */
 export const TeacherRequestsPage = () => {
   const rooms = useTeacherDashboardStudyRoomListQuery();
@@ -348,12 +348,6 @@ export const TeacherRequestsPage = () => {
           1:1 신청 처리{' '}
           <b className="text-text-main" data-testid="week-processed">
             {week ? week.processedRequests : '–'}
-          </b>
-        </span>
-        <span>
-          공개선언 확인{' '}
-          <b className="text-text-main" data-testid="week-moderation">
-            {week ? week.moderationHandled : '–'}
           </b>
         </span>
         <span>
@@ -423,6 +417,8 @@ export const TeacherRequestsPage = () => {
                       request.studentName || '학생',
                     ]);
                   setRequests((rows) => rows.filter((row) => row.id !== id));
+                  // 처리한 만큼 '이번 주' 처리 수·쓴 시간도 새로 읽는다.
+                  void backendExtras.teacherWeekSummary().then(setWeek);
                   // 메뉴 옆 '신청 N건' 숫자도 같은 순간 줄어야 한다(시안 t-requests 단일 건수).
                   void queryClient.invalidateQueries({
                     queryKey: PENDING_REQUEST_COUNT_KEY,

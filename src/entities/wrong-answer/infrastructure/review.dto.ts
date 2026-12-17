@@ -96,14 +96,6 @@ const importResponse = z.object({
     .nullish(),
 });
 
-/** GET /student/review/tutorial-problem: 튜토리얼 T2 퀘스트 첫 칸의 운영 지정 문제(AC-62c). */
-const tutorialProblem = z.object({
-  found: z.boolean(),
-  challengeId: z.number().nullish(),
-  title: z.string().nullish(),
-  hasOriginalExplanation: z.boolean(),
-  source: z.string().nullish(),
-});
 
 const randomProblem = z.object({
   wrongAnswerId: z.number(),
@@ -205,6 +197,8 @@ const importList = z.object({
       maxReviews: z.number(),
       status: z.string(),
       importedAt: z.string().nullish(),
+      /** 출처 이름 전부(처음 출처 먼저). 같은 문제가 다른 길로 또 들어오면 둘 이상(AC-62g). 옛 서버는 안 준다. */
+      sources: z.array(z.string()).nullish(),
     })
   ),
 });
@@ -219,7 +213,6 @@ const startResponse = z.object({
 export const reviewDto = {
   startResponse,
   importList,
-  tutorialProblem,
   overview,
   cards,
   importResponse,

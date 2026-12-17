@@ -95,7 +95,10 @@ export const ReviewImportList = ({
             {item.title || CHANNEL_LABEL[item.importChannel] || '문제'}
           </b>
           <small className="font-caption-normal text-gray-9">
-            {CHANNEL_LABEL[item.importChannel] ?? '가져옴'} ·{' '}
+            {item.sources && item.sources.length > 0
+              ? item.sources.join(' · ')
+              : (CHANNEL_LABEL[item.importChannel] ?? '가져옴')}{' '}
+            ·{' '}
             {DESTINATION_LABEL[item.destination ?? ''] ?? '다시 풀 문제'} ·{' '}
             {item.reviewCount}/{item.maxReviews}회독
           </small>

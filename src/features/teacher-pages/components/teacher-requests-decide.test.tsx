@@ -80,17 +80,16 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
     );
   });
 
-  it('T-G5-WEEK-FE-2 이번 주 한 줄에 서버가 준 처리 수·공개선언 확인·쓴 시간이 보이고, 못 받으면 대시', async () => {
+  it('T-G5-WEEK-FE-2 이번 주 한 줄에 서버가 준 처리 수·쓴 시간이 보이고, 못 받으면 대시', async () => {
     mocks.week.mockResolvedValue({
       processedRequests: 2,
-      moderationHandled: 1,
       minutes: 40,
     });
     const { unmount } = renderWithProviders(<TeacherRequestsPage />);
     await waitFor(() =>
       expect(screen.getByTestId('week-processed')).toHaveTextContent('2')
     );
-    expect(screen.getByTestId('week-moderation')).toHaveTextContent('1');
+    expect(screen.queryByTestId('week-moderation')).toBeNull();
     expect(screen.getByTestId('week-minutes')).toHaveTextContent('약 40분');
     unmount();
     mocks.week.mockResolvedValue(null);
@@ -217,6 +216,24 @@ describe('선생님 홈 1:1 신청 처리 (PRD 3.1.9 AC-88g)', () => {
       expect(mocks.answer).toHaveBeenCalledWith(5, true, true, undefined)
     );
     await waitFor(() => expect(screen.queryByText('서연')).toBeNull());
+  });
+
+  it('T-G5-WEEK-FE-3 승인하면 이번 주 처리 수와 쓴 시간을 서버에서 다시 읽어 새로고침 없이 바뀐다', async () => {
+    mocks.answer.mockResolvedValue('OK');
+    mocks.week
+      .mockResolvedValueOnce({ processedRequests: 1, minutes: 15 })
+      .mockResolvedValue({ processedRequests: 2, minutes: 30 });
+    renderWithProviders(<TeacherRequestsPage />);
+    await screen.findByText('서연');
+    await waitFor(() =>
+      expect(screen.getByTestId('week-processed')).toHaveTextContent('1')
+    );
+    fireEvent.click(screen.getByRole('radio', { name: '예, 수업 중' }));
+    fireEvent.click(screen.getByRole('button', { name: '승인하고 방 열기' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('week-processed')).toHaveTextContent('2')
+    );
+    expect(screen.getByTestId('week-minutes')).toHaveTextContent('약 30분');
   });
 
   it('T-TP-DEC-2b 승인하면 신청 줄이 사라지고 "스터디룸 가기" 가 그 방의 수업노트로 이어진다 (M73)', async () => {

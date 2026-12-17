@@ -83,4 +83,21 @@ describe('내가 넣은 문제 목록 (시안 review.html:267, PRD FR-62 E-UP-1)
     fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
     expect(mocks.refetch).toHaveBeenCalled();
   });
+
+  it('T-G5-IMP-FE-8 같은 문제가 두 길로 들어왔으면 한 줄에 출처 이름이 둘 붙는다(PRD AC-62g)', () => {
+    mocks.query.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: { items: [{ ...item, sources: ['교재', '오늘 푼 문제'] }] },
+    });
+    renderWithProviders(
+      <ReviewImportList
+        onAddBook={() => {}}
+        onAddPhoto={() => {}}
+      />
+    );
+    expect(screen.getByTestId('review-import-items').textContent).toContain(
+      '교재 · 오늘 푼 문제'
+    );
+  });
 });

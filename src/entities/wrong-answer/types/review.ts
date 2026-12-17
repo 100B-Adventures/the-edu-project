@@ -10,7 +10,6 @@ export type ReviewCard = z.infer<typeof reviewDto.cards>['items'][number];
 export type ReviewCards = z.infer<typeof reviewDto.cards>;
 export type ReviewImportResult = z.infer<typeof reviewDto.importResponse>;
 export type ReviewImportList = z.infer<typeof reviewDto.importList>;
-export type ReviewTutorialProblem = z.infer<typeof reviewDto.tutorialProblem>;
 export type ReviewStartResult = z.infer<typeof reviewDto.startResponse>;
 export type ReviewRandomProblem = z.infer<typeof reviewDto.randomProblem>;
 export type BlankSession = z.infer<typeof reviewDto.blankSession>;

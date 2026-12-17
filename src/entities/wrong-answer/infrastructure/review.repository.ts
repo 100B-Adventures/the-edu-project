@@ -59,12 +59,6 @@ const startNew = async (challengeId: number) => {
   return unwrapEnvelope(response, reviewDto.startResponse);
 };
 
-/** GET /api/student/review/tutorial-problem: 튜토리얼 문제(운영 지정, 없으면 추천). found=false 면 없음. */
-const getTutorialProblem = async () => {
-  const response = await api.private.get(`${STUDENT}/review/tutorial-problem`);
-  return unwrapEnvelope(response, reviewDto.tutorialProblem);
-};
-
 /** GET /api/student/review/random-problem (§1.13). 없으면 404 NO_REVIEWABLE_PROBLEM. */
 const getRandomProblem = async () => {
   const response = await api.private.get(`${STUDENT}/review/random-problem`);
@@ -107,7 +101,6 @@ export const reviewRepository = {
   getCards,
   importProblems,
   getImports,
-  getTutorialProblem,
   startNew,
   getRandomProblem,
   startBlankSession,

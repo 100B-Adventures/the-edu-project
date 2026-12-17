@@ -27,7 +27,6 @@ export type TutorialProgress = {
 /** 선생님 홈 "이번 주" 한 줄(서버 WeekSummary). minutes 는 처리 건수를 환산한 분. */
 export type TeacherWeekSummary = {
   processedRequests: number;
-  moderationHandled: number;
   minutes: number;
 };
 export type LessonRequestRow = {
@@ -124,12 +123,10 @@ export const parseWeekSummary = (value: unknown): TeacherWeekSummary | null => {
   if (typeof value !== 'object' || value === null) return null;
   const v = value as Record<string, unknown>;
   const processed = num(v.processedRequests);
-  const moderation = num(v.moderationHandled);
   const minutes = num(v.minutes);
-  if (processed === null || moderation === null || minutes === null) return null;
+  if (processed === null || minutes === null) return null;
   return {
     processedRequests: processed,
-    moderationHandled: moderation,
     minutes,
   };
 };

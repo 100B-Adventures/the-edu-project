@@ -7,6 +7,7 @@ import { renderWithQuery } from './helpers';
 
 const mocks = vi.hoisted(() => ({
   markDone: vi.fn(),
+  unmarkDone: vi.fn(),
   toast: vi.fn(),
   homeworks: vi.fn(),
   get: vi.fn(),
@@ -87,6 +88,10 @@ vi.mock('@/features/homework/hooks/student/useStudentHomeworkMutations', () => (
     isPending: false,
     mutateAsync: mocks.markDone,
   }),
+  useUnmarkStudentHomeworkDone: () => ({
+    isPending: false,
+    mutateAsync: mocks.unmarkDone,
+  }),
 }));
 vi.mock('@/shared/components/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/components/ui')>()),
@@ -156,10 +161,33 @@ describe('G5 학생 이번 주 과제 체크 (시안 t-lesson 학생 · PRD 과�
     );
   });
 
-  it('T-G5-HW-FE-2 이미 낸 과제에는 누르는 체크 칸이 없다', async () => {
+  it('T-G5-HW-FE-2 이미 낸 과제는 체크된 칸이고, 누르면 완료 표시를 푸는 요청을 보낸다(체크 토글)', async () => {
+    const user = userEvent.setup();
+    mocks.unmarkDone.mockResolvedValue(undefined);
     renderWithQuery(<LessonPage studyRoomId={4} />);
     await screen.findByText('1/2 완료');
-    expect(screen.queryByTestId('lesson-homework-check-42')).toBeNull();
+    const check = screen.getByTestId('lesson-homework-check-42');
+    expect(check).toHaveAttribute('aria-checked', 'true');
+    await user.click(check);
+    await waitFor(() =>
+      expect(mocks.unmarkDone).toHaveBeenCalledWith({
+        studyRoomId: 4,
+        homeworkId: 42,
+      })
+    );
+    expect(mocks.markDone).not.toHaveBeenCalled();
+  });
+
+  it('T-G5-HW-FE-4 거절: 글을 낸 과제라 서버가 해제를 거절하면 이유를 알린다', async () => {
+    const user = userEvent.setup();
+    mocks.unmarkDone.mockRejectedValue(new Error('409'));
+    renderWithQuery(<LessonPage studyRoomId={4} />);
+    await user.click(await screen.findByTestId('lesson-homework-check-42'));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        '글을 낸 과제나 피드백이 있는 과제는 체크를 풀 수 없어요.'
+      )
+    );
   });
 
   it('T-G5-HW-FE-3 거절: 표시 요청이 실패하면 성공 알림 없이 다시 누르라는 안내만 낸다', async () => {

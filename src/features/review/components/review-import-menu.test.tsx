@@ -1,5 +1,5 @@
 import { renderWithProviders } from '@/tests/utils';
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,7 +21,15 @@ vi.mock('../hooks/use-review', () => ({
     mutateAsync: mocks.importProblems,
   }),
 }));
-vi.mock('./today-solved-picker', () => ({ TodaySolvedPicker: () => null }));
+vi.mock('./today-solved-picker', () => ({
+  TodaySolvedPicker: ({ onPick }: { onPick: (attemptId: number) => void }) => (
+    <button
+      type="button"
+      data-testid="pick-today"
+      onClick={() => onPick(5)}
+    />
+  ),
+}));
 
 describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 (시안 review.html:265, 대조표 #148)', () => {
   beforeEach(() => {
@@ -271,6 +279,49 @@ describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 
     ).toBe('이미 N회독에 있는 문제예요.');
     expect(importResultMessage({ created: [1], skippedDuplicates: [] })).toBe(
       'N회독에 1문제를 넣었어요.'
+    );
+  });
+
+  it('T-G5-IMP-FE-9 입구마다 도착 칸 기본값이 다르다: 오늘 푼 문제는 다시 풀 문제(AGAIN)로 열리고 그대로 넣으면 AGAIN 이 간다(AC-62d)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mocks.importProblems.mockResolvedValue({
+      created: [],
+      skippedDuplicates: [],
+    });
+    renderWithProviders(<ReviewImportMenu />);
+    await user.click(screen.getByTestId('review-import-open'));
+    await user.click(screen.getByRole('menuitem', { name: /오늘 푼 문제/ }));
+    await user.click(await screen.findByTestId('pick-today'));
+    expect(await screen.findByTestId('review-dest-again')).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    await user.click(await screen.findByTestId('review-import-confirm-go'));
+    await waitFor(() => expect(mocks.importProblems).toHaveBeenCalled());
+    expect(mocks.importProblems.mock.calls[0]![0].destination).toBe('AGAIN');
+  });
+
+  it('T-G5-IMP-FE-10 실패하면 쓴 메모가 그대로 남고, 성공했을 때만 비워진다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mocks.uploadImportPhoto.mockResolvedValue({ mediaAssetId: 3, sha256: 'a' });
+    mocks.importProblems.mockRejectedValueOnce(new Error('boom'));
+    renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    await user.type(await screen.findByTestId('review-import-memo'), '둘째 조건');
+    await user.click(screen.getByTestId('review-import-confirm-go'));
+    await waitFor(() => expect(mocks.importProblems).toHaveBeenCalledTimes(1));
+    mocks.importProblems.mockResolvedValue({
+      created: [],
+      skippedDuplicates: [],
+    });
+    fireEvent.change(screen.getByTestId('review-import-file'), {
+      target: { files: [new File(['x'], 'p.png', { type: 'image/png' })] },
+    });
+    expect(await screen.findByTestId('review-import-memo')).toHaveValue(
+      '둘째 조건'
     );
   });
 });

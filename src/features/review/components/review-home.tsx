@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
-  type ReviewCard as ReviewCardData,
   type ReviewCardsQuery,
   type ReviewView,
 } from '@/entities/wrong-answer';
@@ -20,9 +19,8 @@ import { BookOpenText, ChartLine, LayoutGrid, Shuffle } from 'lucide-react';
 import {
   useRandomProblemMutation,
   useReviewOverviewQuery,
-  useReviewTutorialProblemQuery,
 } from '../hooks/use-review';
-import { questItemToCard } from '../quest-preview';
+import { type PreviewCard, questItemToCard } from '../quest-preview';
 import { ReviewImportMenu } from './review-import-menu';
 import {
   CardGrid,
@@ -84,12 +82,8 @@ export const ReviewHome = () => {
   const [view, setView] = useState<ReviewView>('curve');
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const [showAll, setShowAll] = useState(false);
-  const [preview, setPreview] = useState<ReviewCardData | null>(null);
+  const [preview, setPreview] = useState<PreviewCard | null>(null);
   const overviewQuery = useReviewOverviewQuery(view);
-  const hasTutorialSlot =
-    overviewQuery.data?.quest?.items.some((item) => item.provider === 'TUTORIAL') ??
-    false;
-  const tutorialProblem = useReviewTutorialProblemQuery(hasTutorialSlot);
   const randomMutation = useRandomProblemMutation();
 
   const openBlank = (wrongAnswerId: number) =>
@@ -155,7 +149,6 @@ export const ReviewHome = () => {
         <QuestSection
           quest={overview.quest}
           onOpen={(item) => setPreview(questItemToCard(item))}
-          tutorialProblem={tutorialProblem.data?.found ? tutorialProblem.data : null}
         />
       )}
       <ReviewProgramRequired />

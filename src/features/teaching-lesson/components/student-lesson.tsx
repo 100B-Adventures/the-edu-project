@@ -7,7 +7,10 @@ import Link from 'next/link';
 
 import type { NoteDetail } from '@/entities/study-note';
 import { useOfficeSummaryQuery } from '@/features/app-shell/hooks/use-shell-queries';
-import { useMarkStudentHomeworkDone } from '@/features/homework/hooks/student/useStudentHomeworkMutations';
+import {
+  useMarkStudentHomeworkDone,
+  useUnmarkStudentHomeworkDone,
+} from '@/features/homework/hooks/student/useStudentHomeworkMutations';
 import { useGetStudentHomeworkList } from '@/features/homework/hooks/student/useStudentHomeworkQuries';
 import {
   useGetStudentNoteDetail,
@@ -309,6 +312,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
   });
   const homeworks = useGetStudentHomeworkList(studyRoomId, HOMEWORK_PAGEABLE);
   const markDone = useMarkStudentHomeworkDone();
+  const unmarkDone = useUnmarkStudentHomeworkDone();
   const memoMutation = useSaveMemoMutation(studyRoomId);
   const [memo, setMemo] = useState<string | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
@@ -328,6 +332,16 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
       showBottomToast('과제 완료로 표시했어요 · 선생님 화면에 보여요');
     } catch {
       showBottomToast('완료로 표시하지 못했어요. 다시 눌러 주세요.');
+    }
+  };
+
+  /** 체크를 다시 누르면 완료 표시를 푼다. 글을 낸 과제·피드백이 있는 과제는 서버가 거절한다(409). */
+  const handleUnmarkDone = async (homeworkId: number) => {
+    try {
+      await unmarkDone.mutateAsync({ studyRoomId, homeworkId });
+      showBottomToast('완료 표시를 풀었어요');
+    } catch {
+      showBottomToast('글을 낸 과제나 피드백이 있는 과제는 체크를 풀 수 없어요.');
     }
   };
 
@@ -565,30 +579,36 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
                         key={item.id}
                         className="border-line-line1 gap-content-gap min-h-touch-min flex items-center border-t first:border-t-0"
                       >
-                        {done ? (
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={done}
+                          aria-label={
+                            done
+                              ? `${item.title} 완료 표시 풀기`
+                              : `${item.title} 완료로 표시`
+                          }
+                          data-testid={`lesson-homework-check-${item.id}`}
+                          disabled={markDone.isPending || unmarkDone.isPending}
+                          onClick={() =>
+                            void (done
+                              ? handleUnmarkDone(item.id)
+                              : handleMarkDone(item.id))
+                          }
+                          className="min-h-touch-min min-w-touch-min -mx-2 flex shrink-0 cursor-pointer items-center justify-center"
+                        >
                           <span
                             aria-hidden
-                            className="rounded-button bg-orange-9 border-orange-9 flex size-6 shrink-0 items-center justify-center border-2 text-white"
+                            className={cn(
+                              'rounded-button flex size-6 items-center justify-center border-2',
+                              done
+                                ? 'bg-orange-9 border-orange-9 text-white'
+                                : 'border-gray-5'
+                            )}
                           >
-                            <Check className="size-3.5" />
+                            {done && <Check className="size-3.5" />}
                           </span>
-                        ) : (
-                          <button
-                            type="button"
-                            role="checkbox"
-                            aria-checked={false}
-                            aria-label={`${item.title} 완료로 표시`}
-                            data-testid={`lesson-homework-check-${item.id}`}
-                            disabled={markDone.isPending}
-                            onClick={() => void handleMarkDone(item.id)}
-                            className="min-h-touch-min min-w-touch-min -mx-2 flex shrink-0 cursor-pointer items-center justify-center"
-                          >
-                            <span
-                              aria-hidden
-                              className="rounded-button border-gray-5 flex size-6 items-center justify-center border-2"
-                            />
-                          </button>
-                        )}
+                        </button>
                         <Link
                           href={PRIVATE.HOMEWORK.DETAIL(studyRoomId, item.id)}
                           className={cn(

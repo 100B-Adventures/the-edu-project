@@ -55,6 +55,33 @@ export const useMarkStudentHomeworkDone = () => {
   });
 };
 
+/** 체크 해제(시안 t-lesson.html 체크 토글). */
+export const useUnmarkStudentHomeworkDone = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      studyRoomId,
+      homeworkId,
+    }: {
+      studyRoomId: number;
+      homeworkId: number;
+    }) => repository.student.unmarkDone(studyRoomId, homeworkId),
+
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: StudentHomeworkQueryKey.listBase(variables.studyRoomId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: StudentHomeworkQueryKey.detail(
+          variables.studyRoomId,
+          variables.homeworkId
+        ),
+      });
+    },
+  });
+};
+
 type StudentHomeworkPayload = {
   studyRoomId: number;
   homeworkStudentId: number;

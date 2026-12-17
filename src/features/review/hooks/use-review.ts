@@ -29,15 +29,6 @@ export const useReviewCardsQuery = (query: ReviewCardsQuery, enabled = true) =>
     enabled,
   });
 
-/** 튜토리얼 T2 퀘스트 첫 칸의 운영 지정 문제(PRD AC-62c). 퀘스트에 TUTORIAL 칸이 있을 때만 읽는다. */
-export const useReviewTutorialProblemQuery = (enabled = true) =>
-  useQuery({
-    queryKey: reviewKeys.tutorialProblem(),
-    queryFn: () => reviewRepository.getTutorialProblem(),
-    enabled,
-    staleTime: 5 * 60 * 1000,
-  });
-
 /** 내가 넣은 문제(PRD E-UP-1 '아직 넣은 문제가 없어요' 의 반대편). 창을 열 때만 읽는다. */
 export const useReviewImportListQuery = (enabled = true) =>
   useQuery({
