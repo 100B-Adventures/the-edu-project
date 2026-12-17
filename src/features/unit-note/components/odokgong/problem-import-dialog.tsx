@@ -231,7 +231,7 @@ export const ProblemImportDialog = ({
                 aria-pressed={source === key}
                 onClick={() => setPicked(key)}
                 data-testid={`problem-import-src-${key}`}
-                className={`rounded-card grid grid-cols-[32px_1fr] items-center gap-x-2.5 border p-3.5 text-left ${
+                className={`rounded-card grid grid-cols-[32px_1fr] items-center gap-x-2.5 border p-3.5 text-left transition-[transform,opacity] duration-100 active:translate-y-px active:opacity-90 ${
                   source === key
                     ? 'border-orange-9 bg-orange-1'
                     : 'border-line-line1 bg-white'

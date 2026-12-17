@@ -69,21 +69,21 @@ export const GrandUnitPickerDialog = ({
           <div
             role="group"
             aria-label="과목"
-            className="flex flex-wrap gap-1.5"
+            className="flex flex-wrap gap-x-1.5 gap-y-3.5"
           >
             {subjects.map((item) => (
               <Button
                 key={item}
                 type="button"
-                variant="unstyled"
-                size="none"
+                variant="outlined"
+                size="chip"
                 aria-pressed={item === subject}
                 onClick={() => setPicked(item)}
-                className={`font-body2-heading h-9 rounded-full border px-3.5 ${
+                className={
                   item === subject
-                    ? 'border-gray-12 bg-gray-12 text-white'
-                    : 'border-line-line1 text-text-main bg-white'
-                }`}
+                    ? 'border-gray-12 bg-gray-12 hover:bg-gray-12 active:bg-gray-11 text-white'
+                    : undefined
+                }
               >
                 {subjectDisplayLabel(item) ?? '기타'}
               </Button>
@@ -96,7 +96,7 @@ export const GrandUnitPickerDialog = ({
                   type="button"
                   variant="unstyled"
                   size="none"
-                  className={`border-line-line1 font-body1-heading flex h-13 w-full items-center gap-2.5 rounded-xl border bg-white px-3.5 text-left ${
+                  className={`border-line-line1 font-body1-heading active:bg-gray-1 flex h-13 w-full items-center gap-2.5 rounded-xl border bg-white px-3.5 text-left transition-[background-color,transform,opacity] duration-100 active:translate-y-px active:opacity-90 ${
                     leaf.pageCount > 0 ? 'text-gray-9' : 'text-text-main'
                   }`}
                   onClick={() => {
