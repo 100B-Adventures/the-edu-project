@@ -493,6 +493,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           {
             id: 'explanation',
             label: '해설',
+            // 시안 solve.html:877 창 머리 '해설 · 7번 · 무료'(번호는 문제 데이터, 없으면 번호 칸 생략)
+            title: `해설${challenge?.questionNumber != null ? ` · ${challenge.questionNumber}번` : ''} · 무료`,
             cost: '무료',
             content: <ExplanationBody explanationQuery={explanationQuery} />,
           },
