@@ -11,7 +11,6 @@ import { cn } from '@/shared/lib';
 import type { NavItem } from '../model/nav-config';
 import { buildPublicTabs } from '../model/public-frame';
 import { NavIcon } from './nav-icon';
-import { OdokgongShell } from './odokgong-shell';
 import { useShellTrackQuery } from '../hooks/use-shell-track';
 import { OdokLogo } from './odok-logo';
 import { StudentGate } from './student-gate';
@@ -67,11 +66,9 @@ export const LevelGuestShell = ({ children }: { children: ReactNode }) => {
           role="one"
         />
       ) : null;
-    return (
-      <OdokgongShell role={levelShellRole(role)!}>
-        {gate ?? children}
-      </OdokgongShell>
-    );
+    // 공개 그룹 레이아웃(AppShell)이 로그인한 학생·선생님에게 이미 앱 틀(위 막대·사이드바·아래 탭)을 씌운다.
+    // 여기서 한 번 더 씌우면 위 막대가 두 줄로 겹친다(디자인 QA 묶음 D).
+    return <>{gate ?? children}</>;
   }
   return (
   <div

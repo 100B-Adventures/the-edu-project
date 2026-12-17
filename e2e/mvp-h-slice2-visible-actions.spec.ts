@@ -270,7 +270,7 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
         await expect(year).toBeVisible();
         await year.click();
         await expect(
-          page.getByRole('heading', { name: /학습 지도/ })
+          page.getByRole('heading', { name: /연간 계획/ })
         ).toBeVisible();
         await expect(page.getByTestId('year-month-row')).toHaveCount(12);
         await expectNoPageOverflow(page);

@@ -10,6 +10,7 @@ import { solutionNoteRepository } from '@/entities/solution-note';
 import type { ReviewCard } from '@/entities/wrong-answer';
 import { Button, Dialog } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
 
 import { STUCK_REASON_LABEL } from '../review-labels';
 
@@ -68,105 +69,136 @@ export const ReviewPreviewDialog = ({
     }
   };
 
+  const reasons = card?.reasons
+    .map((code) => STUCK_REASON_LABEL[code] ?? code)
+    .join(' · ');
+  const hasPhoto = Boolean(card?.thumbUrl);
+
   return (
     <Dialog
       isOpen={card !== null}
       onOpenChange={(open) => !open && handleClose()}
     >
-      <Dialog.Content className="max-w-dialog-sm p-card-pad gap-4">
-        <Dialog.Header>
-          <Dialog.Title>{card?.title ?? '문제'}</Dialog.Title>
-          <Dialog.Description className="text-text-sub1 font-body2-normal">
-            {card?.reasons
-              .map((code) => STUCK_REASON_LABEL[code] ?? code)
-              .join(' · ')}
-          </Dialog.Description>
-        </Dialog.Header>
-        <Dialog.Body className="gap-3">
-          {card?.thumbUrl && (
-            <span className="bg-gray-1 rounded-card relative block h-48 w-full overflow-hidden">
-              <Image
-                src={card.thumbUrl}
-                alt="내 마지막 풀이"
-                fill
-                unoptimized
-                className="object-top-left object-cover"
-              />
-            </span>
-          )}
-          {card && card.dueBadge.kind !== 'DUE_NOW' && (
-            // 시안 review.html:300 #pvW: 지금 풀 때가 아닌 문제를 열면 다음 회독 날짜를 알려 준다.
-            <p
-              data-testid="review-preview-next"
-              className="font-body2-normal text-text-sub1"
-            >
-              {nextReviewText(card.dueBadge.label)}
-            </p>
-          )}
-          {past.length > 0 && (
-            <div
-              data-testid="review-past-solutions"
-              className="flex flex-col gap-2"
-            >
+      {/* 시안 review.html .pv .sh: 1024 이상은 왼쪽 풀이 사진 · 오른쪽 정보 2단(최대 880), 1023 이하는 아래에서 올라오는 시트(사진이 위). */}
+      <Dialog.Content
+        className={cn(
+          'gap-0 overflow-hidden p-0',
+          'max-shell:top-auto max-shell:bottom-0 max-shell:max-w-none max-shell:translate-y-0 max-shell:rounded-b-none',
+          hasPhoto
+            ? 'shell:max-w-220 shell:grid shell:grid-cols-2'
+            : 'max-w-dialog-sm'
+        )}
+      >
+        {hasPhoto && card?.thumbUrl && (
+          <span className="bg-odok-note-bg relative block h-56 w-full shell:h-auto shell:min-h-90">
+            <Image
+              src={card.thumbUrl}
+              alt="내 마지막 풀이"
+              fill
+              unoptimized
+              className="object-top-left object-cover"
+            />
+          </span>
+        )}
+        <div className="p-card-pad flex min-w-0 flex-col gap-3">
+          <Button
+            variant="unstyled"
+            size="none"
+            type="button"
+            aria-label="닫기"
+            onClick={handleClose}
+            className="bg-system-background text-gray-10 size-9 self-end rounded-full text-xl"
+          >
+            ×
+          </Button>
+          <Dialog.Header className="-mt-9 pr-12">
+            {reasons && (
+              <span className="font-caption-heading text-text-sub1 block">
+                {reasons}
+              </span>
+            )}
+            <Dialog.Title className="font-headline1-heading">
+              {card?.title ?? '문제'}
+            </Dialog.Title>
+            <Dialog.Description className="sr-only">
+              {reasons || '풀이 미리보기'}
+            </Dialog.Description>
+          </Dialog.Header>
+          <Dialog.Body className="gap-3">
+            {card && card.dueBadge.kind !== 'DUE_NOW' && (
+              // 시안 review.html:300 #pvW: 지금 풀 때가 아닌 문제를 열면 다음 회독 날짜를 알려 준다.
               <p
-                role="status"
-                className="font-body2-heading text-text-main"
+                data-testid="review-preview-next"
+                className="bg-system-background rounded-card font-body1-heading px-3.5 py-3"
               >
-                내 예전 풀이 {past.length}장을 열었어요
+                {nextReviewText(card.dueBadge.label)}
               </p>
-              <ul className="flex gap-2 overflow-x-auto">
-                {past.map((item) => (
-                  <li key={item.solutionNoteId}>
-                    <Link
-                      href={PRIVATE.DASHBOARD.SOLUTION_NOTE(
-                        item.solutionNoteId
-                      )}
-                      data-testid="review-past-item"
-                      className="border-line-line1 bg-gray-1 rounded-card relative block h-24 w-32 overflow-hidden border"
-                    >
-                      {item.thumbUrl && (
-                        <Image
-                          src={item.thumbUrl}
-                          alt="예전 풀이"
-                          fill
-                          unoptimized
-                          className="object-top-left object-cover"
-                        />
-                      )}
-                      <span className="font-caption-heading absolute right-0 bottom-0 left-0 bg-white/90 px-2">
-                        {item.submittedAt
-                          ? item.submittedAt.slice(5, 10).replace('-', '/')
-                          : '예전 풀이'}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {noHistory && (
-            <p className="font-body2-normal text-text-sub1">
-              예전 풀이가 없어요.
-            </p>
-          )}
-        </Dialog.Body>
-        <Dialog.Footer className="flex-col">
-          <Button
-            size="large"
-            onClick={handleBlank}
-            data-testid="review-preview-blank"
-          >
-            해설 없이 다시 풀기
-          </Button>
-          <Button
-            variant="outlined"
-            size="large"
-            onClick={() => void handleHistory()}
-            data-testid="review-preview-history"
-          >
-            예전 풀이 보기
-          </Button>
-        </Dialog.Footer>
+            )}
+            {past.length > 0 && (
+              <div
+                data-testid="review-past-solutions"
+                className="flex flex-col gap-2"
+              >
+                <p
+                  role="status"
+                  className="font-body2-heading text-text-main"
+                >
+                  내 예전 풀이 {past.length}장을 열었어요
+                </p>
+                <ul className="flex gap-2 overflow-x-auto">
+                  {past.map((item) => (
+                    <li key={item.solutionNoteId}>
+                      <Link
+                        href={PRIVATE.DASHBOARD.SOLUTION_NOTE(
+                          item.solutionNoteId
+                        )}
+                        data-testid="review-past-item"
+                        className="border-line-line1 bg-gray-1 rounded-card relative block h-24 w-32 overflow-hidden border"
+                      >
+                        {item.thumbUrl && (
+                          <Image
+                            src={item.thumbUrl}
+                            alt="예전 풀이"
+                            fill
+                            unoptimized
+                            className="object-top-left object-cover"
+                          />
+                        )}
+                        <span className="font-caption-heading absolute right-0 bottom-0 left-0 bg-white/90 px-2">
+                          {item.submittedAt
+                            ? item.submittedAt.slice(5, 10).replace('-', '/')
+                            : '예전 풀이'}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {noHistory && (
+              <p className="font-body2-normal text-text-sub1">
+                예전 풀이가 없어요.
+              </p>
+            )}
+          </Dialog.Body>
+          <Dialog.Footer className="flex-col">
+            <Button
+              size="large"
+              onClick={handleBlank}
+              data-testid="review-preview-blank"
+            >
+              해설 없이 다시 풀기
+            </Button>
+            <Button
+              variant="outlined"
+              size="large"
+              onClick={() => void handleHistory()}
+              data-testid="review-preview-history"
+            >
+              예전 풀이 보기
+            </Button>
+          </Dialog.Footer>
+        </div>
       </Dialog.Content>
     </Dialog>
   );
