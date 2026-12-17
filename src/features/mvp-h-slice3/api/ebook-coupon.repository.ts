@@ -53,11 +53,16 @@ export const ebookCouponRepository = {
     await api.private.post('/student/ebook-coupons/check', { code });
   },
   /** 0원 주문을 만들고 이용권을 연다. */
-  redeem: async (courseId: number, code: string): Promise<void> => {
-    await api.private.post('/student/ebook-coupons/redeem', {
-      courseId,
-      code,
-    });
+  redeem: async (
+    courseId: number,
+    code: string,
+    signal?: AbortSignal
+  ): Promise<void> => {
+    await api.private.post(
+      '/student/ebook-coupons/redeem',
+      { courseId, code },
+      { signal }
+    );
   },
   /** '쿠폰 다시 받기': 요청 기록만 남는다. 메일은 서버가 보내지 않는다. */
   requestReissue: async (): Promise<void> => {

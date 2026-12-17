@@ -17,6 +17,7 @@ import {
   ebookCouponRepository,
   formatCouponCode,
 } from '../api/ebook-coupon.repository';
+import { slice3Repository } from '../api/slice3.repository';
 import { type SalesOffers, loadSalesOffers } from '../hooks/use-sales-offers';
 import {
   CheckoutCouponBox,
@@ -57,8 +58,15 @@ declare global {
   }
 }
 
+/** 쿠폰 담기 안내(시안 ce=timeout·save). 10초 넘도록 끝나지 않으면 오래 걸린다고 알린다. */
+const FREE_TIMEOUT_MS = 10_000;
+const FREE_NOTE_TIMEOUT =
+  '처리가 오래 걸리고 있어요. 아직 주문은 만들어지지 않았어요. 같은 쿠폰으로 다시 받을 수 있어요.';
+const FREE_NOTE_SAVE =
+  '받기를 끝내지 못했어요. 주문은 만들어지지 않았어요. 같은 쿠폰으로 다시 받을 수 있어요.';
+
 /** 토스가 failUrl 로 돌려주는 code 를 한 줄로 푼다(시안 E-CHK-1: 사유는 코드별 한 줄). */
-export const payFailReason = (code: string | null) => {
+const payFailReason = (code: string | null) => {
   if (!code) return '';
   if (code === 'PAY_PROCESS_CANCELED' || code === 'USER_CANCEL')
     return '결제를 취소했어요. 결제된 금액은 없어요.';
@@ -164,6 +172,8 @@ export const CheckoutPage = () => {
   const [couponCode, setCouponCode] = useState('');
   const [reissueNote, setReissueNote] = useState('');
   const [freeRetry, setFreeRetry] = useState(false);
+  const [freeNote, setFreeNote] = useState('');
+  const redeemTimedOutRef = useRef(false);
 
   useEffect(() => {
     if (!Number.isInteger(courseId) || courseId <= 0) return;
@@ -337,7 +347,8 @@ export const CheckoutPage = () => {
     try {
       await ebookCouponRepository.check(code);
       setCouponCode(code);
-      setCoupon({ kind: 'ok' });
+      // 붙여 넣은 글의 띄어쓰기·소문자를 맞췄으면 그 사실을 알린다(시안 ce=paste).
+      setCoupon({ kind: 'ok', normalized: raw.trim() !== code });
     } catch (caught) {
       failCoupon(couponFailureOf(caught));
     }
@@ -382,24 +393,51 @@ export const CheckoutPage = () => {
   /** 쿠폰으로 0원 담기: 결제사를 부르지 않고 이용권을 열고 완료 화면으로 간다(M96). */
   const redeemFree = async () => {
     const redeemKey = selectionRef.current;
+    const controller = new AbortController();
+    let timedOut = false;
     setBusy(true);
     setError('');
+    setFreeNote('');
+    // 시안 ce=timeout: 10초가 넘도록 끝나지 않으면 요청을 끊고 '다시 받기'를 보인다. 끊은 요청은 다시 오지 않아 두 번 보내지지 않는다.
+    const slowTimer = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, FREE_TIMEOUT_MS);
     try {
-      await ebookCouponRepository.redeem(courseId, couponCode);
+      await ebookCouponRepository.redeem(
+        courseId,
+        couponCode,
+        controller.signal
+      );
       router.push('/pay-done?type=ebook&free=1');
     } catch (caught) {
       if (selectionRef.current !== redeemKey) return;
+      if (timedOut) {
+        redeemTimedOutRef.current = true;
+        setFreeRetry(true);
+        setFreeNote(FREE_NOTE_TIMEOUT);
+        return;
+      }
       const failure = couponFailureOf(caught);
+      if (failure === 'USED' && redeemTimedOutRef.current) {
+        // 끊은 요청이 서버에서는 끝났을 수 있다. 서재에 책이 실제로 있을 때만 완료로 보낸다.
+        const books = await slice3Repository.library().catch(() => []);
+        if (books.length > 0) {
+          router.push('/pay-done?type=ebook&free=1');
+          return;
+        }
+      }
+      // 서재에 책이 없으면 이 쿠폰으로 담기지 않은 것이라 아래에서 '이미 쓴 쿠폰이에요'로 알린다.
       if (failure === 'SAVE_FAILED') {
         setFreeRetry(true);
-        setError(
-          '저장하지 못했어요. 아직 주문은 만들어지지 않았어요. 다시 받기를 눌러 주세요.'
-        );
+        setFreeNote(FREE_NOTE_SAVE);
       } else {
+        setFreeNote('');
         // 그 사이 쿠폰이 쓸 수 없게 됐으면 정가 결제로 돌아간다(막다른 길 없음, AC-63g).
         failCoupon(failure);
       }
     } finally {
+      window.clearTimeout(slowTimer);
       if (selectionRef.current === redeemKey) setBusy(false);
     }
   };
@@ -417,9 +455,17 @@ export const CheckoutPage = () => {
           digital={planType === 'SELF_PACED'}
           agreed={agreed}
           retry={Boolean(failCode)}
-          loading={!order && !selected && validCourse && Boolean(productId)}
+          loading={
+            !order &&
+            !selected &&
+            // 상품 주소가 없을 때는 판매 상품을 찾는 동안도 '불러오는 중'이다(0원·결제하기 0원으로 보이지 않게).
+            ((validCourse && Boolean(productId)) ||
+              (!validCourse && !offersReady))
+          }
           free={free}
           freeRetry={freeRetry}
+          freeNote={freeNote}
+          couponPending={Boolean(couponInput.trim())}
           loginHref={loginHref}
           onAgreeChange={setAgreed}
           onSubmit={() =>

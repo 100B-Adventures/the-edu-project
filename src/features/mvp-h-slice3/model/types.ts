@@ -72,11 +72,24 @@ export type LevelResult = {
   } | null;
 };
 
+/** 목차 한 줄. 잠긴 장도 제목은 목차에 보인다(시안 library). sectionKind 로 이론편·실전편을 가른다. */
+export type EbookTocEntry = {
+  chapterNo: number;
+  title: string;
+  sectionKind: 'THEORY' | 'PRACTICE';
+  partTitle?: string | null;
+  startPage?: number | null;
+  /** 비회원도 읽는 장이면 true. 없으면 앞에서 previewChapterCount 장까지. */
+  preview?: boolean;
+};
+
 export type Ebook = {
   ebookId: number;
   title: string;
   previewChapterCount: number;
   chapterCount: number;
+  /** 서버가 목차를 주면 제목·묶음·쪽·실전편 표시를 그린다. 옛 응답이면 비어 있다. */
+  toc?: EbookTocEntry[];
 };
 
 export type EbookChapter = {
@@ -84,6 +97,7 @@ export type EbookChapter = {
   chapterNo: number;
   title: string;
   bodyHtml: string;
+  sectionKind?: 'THEORY' | 'PRACTICE';
 };
 
 export type BufferCoupon = {

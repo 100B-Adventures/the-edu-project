@@ -15,7 +15,7 @@ import {
 export type CouponState =
   | { kind: 'none' }
   | { kind: 'checking' }
-  | { kind: 'ok' }
+  | { kind: 'ok'; normalized?: boolean }
   | { kind: 'fail'; failure: CouponFailure };
 
 /** 시안 checkout.html `#cpbox`: 쿠폰 번호 12자리 + 적용. 안내 한 줄은 상태마다 다르다(AC-63f·63g·63z). */
@@ -78,7 +78,11 @@ export const CheckoutCouponBox = ({
         {state.kind === 'checking' ? (
           '확인하고 있어요'
         ) : state.kind === 'ok' ? (
-          '실전편 메일 신청자 무료 · 메일 링크로 들어와 자동 적용됐어요'
+          state.normalized ? (
+            '붙여 넣은 코드의 띄어쓰기와 소문자를 맞췄어요 · 실전편 메일 신청자 무료'
+          ) : (
+            '실전편 메일 신청자 무료 · 메일 링크로 들어와 자동 적용됐어요'
+          )
         ) : failure ? (
           <>
             {COUPON_FAILURE_TEXT[failure]}

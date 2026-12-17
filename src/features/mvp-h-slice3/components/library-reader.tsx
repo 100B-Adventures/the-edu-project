@@ -2,6 +2,8 @@
 
 import { useCallback, useState } from 'react';
 
+import Link from 'next/link';
+
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
@@ -10,7 +12,13 @@ import { Lock } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
-import type { Ebook } from '../model/types';
+import {
+  firstPreviewChapter,
+  groupToc,
+  isPracticeChapter,
+  isPreviewChapter,
+} from '../model/chapter-nav';
+import type { Ebook, EbookTocEntry } from '../model/types';
 import { SanitizedChapterBody } from './chapter-body';
 import { EbookPurchaseBox } from './ebook-purchase-box';
 import { LibraryEntrance, LibraryInvite } from './library-entrance';
@@ -22,19 +30,24 @@ const ChapterReader = ({
   chapterCount,
   onMove,
   showInvite,
-  previewCount,
+  previewOpen,
+  previewTabs,
+  toc,
 }: {
+  toc?: EbookTocEntry[];
   ebookId: number;
   chapterNo: number;
   chapterCount: number;
   onMove: (next: number) => void;
-  /** 비회원 미리보기면 열려 있는 장 수. 없으면(로그인) 전부 열린다. */
-  previewCount?: number;
+  /** 비회원 미리보기면 그 장이 열려 있는지 판정하는 함수. 없으면(로그인) 전부 열린다. */
+  previewOpen?: (no: number) => boolean;
+  /** 비회원 미리보기에서 열린 장 둘 이상이면 위에 탭으로 보인다(시안 .pvtab). */
+  previewTabs?: { no: number; title: string }[];
   /** 친구와 같이 쓰기 칸을 이 쪽 아래에 보인다(시안: 실전편 첫 쪽). */
   showInvite?: boolean;
 }) => {
-  const preview = previewCount !== undefined;
-  const locked = preview && chapterNo > previewCount;
+  const preview = previewOpen !== undefined;
+  const locked = preview && !previewOpen(chapterNo);
   const load = useCallback(
     () =>
       preview
@@ -50,6 +63,27 @@ const ChapterReader = ({
       data-testid="library-reader"
       className="max-w-odok-reader min-w-0"
     >
+      {previewTabs && previewTabs.length > 1 && (
+        <div
+          role="tablist"
+          aria-label="미리보기 장"
+          data-testid="library-preview-tabs"
+          className="gap-inline-gap mb-block-gap flex flex-wrap"
+        >
+          {previewTabs.map((tab) => (
+            <Button
+              key={tab.no}
+              role="tab"
+              size="chip"
+              aria-selected={tab.no === chapterNo}
+              variant={tab.no === chapterNo ? 'primary' : 'outlined'}
+              onClick={() => onMove(tab.no)}
+            >
+              {tab.title}
+            </Button>
+          ))}
+        </div>
+      )}
       <div className="font-body2-heading text-orange-9">{chapterNo}장</div>
       {locked ? (
         <div className="gap-block-gap flex flex-col items-start">
@@ -81,6 +115,21 @@ const ChapterReader = ({
           <SanitizedChapterBody bodyHtml={resource.data.bodyHtml} />
         </>
       )}
+      {resource.data &&
+        isPracticeChapter(chapterNo, resource.data.sectionKind, toc) && (
+          <Button
+            asChild
+            size="cta"
+            className="mt-section-gap"
+          >
+            <Link
+              data-testid="library-declare-link"
+              href="/declarations/new"
+            >
+              이 장 읽고 자기선언 쓰기
+            </Link>
+          </Button>
+        )}
       {showInvite && <LibraryInvite />}
       {preview && !locked && <EbookPurchaseBox />}
       <nav
@@ -117,7 +166,9 @@ export const LibraryReader = ({
   preview?: boolean;
 }) => {
   const [bookIndex, setBookIndex] = useState(0);
-  const [chapterNo, setChapterNo] = useState(1);
+  const [chapterNo, setChapterNo] = useState(() =>
+    preview && books[0] ? firstPreviewChapter(books[0]) : 1
+  );
   const book = books[bookIndex] ?? books[0];
   if (!book) return null;
   const chapters = Array.from({ length: book.chapterCount }, (_, i) => i + 1);
@@ -148,7 +199,7 @@ export const LibraryReader = ({
                 variant={i === bookIndex ? 'primary' : 'outlined'}
                 onClick={() => {
                   setBookIndex(i);
-                  setChapterNo(1);
+                  setChapterNo(preview ? firstPreviewChapter(b) : 1);
                 }}
               >
                 {b.title}
@@ -157,28 +208,62 @@ export const LibraryReader = ({
           </div>
         )}
         <div className="max-shell:hidden mt-block-gap flex flex-col">
-          {chapters.map((no) => (
-            <Button
-              key={no}
-              variant="ghost"
-              size="none"
-              aria-current={no === chapterNo ? 'true' : undefined}
-              onClick={() => setChapterNo(no)}
-              className={cn(
-                'min-h-touch-min rounded-row p-content-gap font-body2-heading w-full justify-start text-left',
-                no === chapterNo
-                  ? 'bg-orange-1 text-orange-10'
-                  : 'text-text-main'
-              )}
+          {(book.toc?.length
+            ? groupToc(book.toc)
+            : [{ part: null, entries: chapters.map((no) => ({ chapterNo: no, title: `${no}장` })) as EbookTocEntry[] }]
+          ).map((group, gi) => (
+            <div
+              key={`${group.part ?? 'g'}-${gi}`}
+              className="flex flex-col"
             >
-              {no}장
-              {preview && no > book.previewChapterCount && (
-                <Lock
-                  aria-label="전자책을 사면 열려요"
-                  className="text-gray-9 ml-auto size-4"
-                />
+              {group.part && (
+                <div
+                  data-testid="library-toc-part"
+                  className="font-caption-heading text-gray-9 p-content-gap"
+                >
+                  {group.part}
+                </div>
               )}
-            </Button>
+              {group.entries.map((entry) => {
+                const no = entry.chapterNo;
+                const locked = preview && !isPreviewChapter(no, book);
+                return (
+                  <Button
+                    key={no}
+                    variant="ghost"
+                    size="none"
+                    aria-current={no === chapterNo ? 'true' : undefined}
+                    onClick={() => setChapterNo(no)}
+                    className={cn(
+                      'min-h-touch-min rounded-row p-content-gap font-body2-heading w-full justify-start text-left',
+                      no === chapterNo
+                        ? 'bg-orange-1 text-orange-10'
+                        : locked
+                          ? 'text-gray-9'
+                          : 'text-text-main'
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 whitespace-normal">
+                      {entry.title}
+                    </span>
+                    {locked ? (
+                      <Lock
+                        aria-label="전자책을 사면 열려요"
+                        className="text-gray-9 ml-auto size-4 shrink-0"
+                      />
+                    ) : preview ? (
+                      <small className="text-orange-9 font-caption-heading ml-auto shrink-0">
+                        미리보기
+                      </small>
+                    ) : entry.startPage ? (
+                      <small className="text-gray-9 font-caption-normal ml-auto shrink-0">
+                        {entry.startPage}쪽
+                      </small>
+                    ) : null}
+                  </Button>
+                );
+              })}
+            </div>
           ))}
         </div>
       </aside>
@@ -187,7 +272,22 @@ export const LibraryReader = ({
         chapterNo={chapterNo}
         chapterCount={book.chapterCount}
         onMove={setChapterNo}
-        previewCount={preview ? book.previewChapterCount : undefined}
+        previewOpen={
+          preview ? (no: number) => isPreviewChapter(no, book) : undefined
+        }
+        previewTabs={
+          preview
+            ? chapters
+                .filter((no) => isPreviewChapter(no, book))
+                .map((no) => ({
+                  no,
+                  title:
+                    book.toc?.find((entry) => entry.chapterNo === no)?.title ??
+                    `${no}장`,
+                }))
+            : undefined
+        }
+        toc={book.toc}
         showInvite={
           !preview &&
           (book.title.includes('실전편') ||

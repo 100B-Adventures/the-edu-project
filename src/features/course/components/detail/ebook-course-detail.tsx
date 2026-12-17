@@ -49,10 +49,30 @@ const STATS = [
 
 const PAGES = [
   ['/ebook/p003.jpg', '3쪽 · 진단지', '3분이면 먼저 읽을 곳이 나와요', false],
-  ['/ebook/p049.jpg', '49쪽 · 호르몬', '왜 채점을 미루는지 여기서 풀려요', false],
-  ['/ebook/p095.jpg', '95쪽 · 등급별 공부법', '3등급 위아래로 할 일이 갈려요', false],
-  ['/ebook/p107.jpg', '107쪽 · 개념노트', '여섯 칸만 채우면 되는 노트 틀', false],
-  ['/ebook/p119.jpg', '119쪽 · 풀이노트', '고2 학생이 실제로 쓴 풀이노트', false],
+  [
+    '/ebook/p049.jpg',
+    '49쪽 · 호르몬',
+    '왜 채점을 미루는지 여기서 풀려요',
+    false,
+  ],
+  [
+    '/ebook/p095.jpg',
+    '95쪽 · 등급별 공부법',
+    '3등급 위아래로 할 일이 갈려요',
+    false,
+  ],
+  [
+    '/ebook/p107.jpg',
+    '107쪽 · 개념노트',
+    '여섯 칸만 채우면 되는 노트 틀',
+    false,
+  ],
+  [
+    '/ebook/p119.jpg',
+    '119쪽 · 풀이노트',
+    '고2 학생이 실제로 쓴 풀이노트',
+    false,
+  ],
   ['/ebook/p127.jpg', '127쪽 · 조건해석', '여기부터는 결제하면 열려요', true],
 ] as const;
 
@@ -67,7 +87,10 @@ const PAIN = [
 
 const HORMONES = [
   ['도파민', '새 문제집의 깨끗한 첫 장. 풀기도 전에 기대만으로 신호가 나와요.'],
-  ['엔도르핀', '오래 앉아 받아 적은 뒤의 뿌듯함. 저자는 거짓 보상이라 부릅니다.'],
+  [
+    '엔도르핀',
+    '오래 앉아 받아 적은 뒤의 뿌듯함. 저자는 거짓 보상이라 부릅니다.',
+  ],
   ['코르티솔', '틀릴까 봐 불안하면 채점을 미루고 인강으로 도망가요.'],
 ] as const;
 
@@ -116,7 +139,12 @@ const DIAG = [
 ] as const;
 
 const TOC = [
-  ['PART 1', '마인드셋', '원하는 순간, 1등급은 선택이 됩니다.', '1장 목표 성적'],
+  [
+    'PART 1',
+    '마인드셋',
+    '원하는 순간, 1등급은 선택이 됩니다.',
+    '1장 목표 성적',
+  ],
   [
     'PART 2',
     '진단',
@@ -215,10 +243,10 @@ const Section = ({
       {kicker && (
         <span className="font-caption-heading text-orange-10">{kicker}</span>
       )}
-      <h2 className="font-title-heading text-text-main text-balance">{title}</h2>
-      {lead && (
-        <p className="font-body2-normal text-text-sub1">{lead}</p>
-      )}
+      <h2 className="font-title-heading text-text-main text-balance">
+        {title}
+      </h2>
+      {lead && <p className="font-body2-normal text-text-sub1">{lead}</p>}
     </div>
     {children}
   </section>
@@ -293,12 +321,15 @@ const PickList = ({
 
 type BuyProps = {
   price: string | null;
+  /** 상품 조회가 아직 안 끝났다. 가격이 비어 보이는 이유를 단추에 적는다. */
+  loading?: boolean;
   disabled: boolean;
   onBuy: () => void;
 };
 
 const BuyButton = ({
   price,
+  loading = false,
   disabled,
   onBuy,
   className,
@@ -310,7 +341,11 @@ const BuyButton = ({
     onClick={onBuy}
     data-testid="ebook-buy-button"
   >
-    {price ? `${price}에 책 받기` : '책 받기'}
+    {price
+      ? `${price}에 책 받기`
+      : loading
+        ? '가격을 불러오는 중이에요'
+        : '책 받기'}
   </Button>
 );
 
@@ -323,18 +358,24 @@ export const EbookCourseDetail = ({
 }) => {
   const router = useRouter();
   useCourseDetailQuery(courseId);
-  const { data: products } = useCourseProductsQuery(courseId);
+  const { data: products, isPending } = useCourseProductsQuery(courseId);
   const [openFaq, setOpenFaq] = useState(0);
   const product = products?.find((item) => item.planType === 'SELF_PACED');
-  const price =
-    product && product.price > 0 ? priceLabel(product.price) : null;
+  const price = product && product.price > 0 ? priceLabel(product.price) : null;
 
   const handleBuy = () => {
     if (!product) return;
     // 비회원도 결제 화면으로 간다. 로그인은 결제 화면 안에서 하고 같은 상품 결제로 돌아온다(M16·M10).
-    router.push(`/checkout?courseId=${courseId}&productId=${product.productId}`);
+    router.push(
+      `/checkout?courseId=${courseId}&productId=${product.productId}`
+    );
   };
-  const buy: BuyProps = { price, disabled: !product, onBuy: handleBuy };
+  const buy: BuyProps = {
+    price,
+    loading: isPending,
+    disabled: !product,
+    onBuy: handleBuy,
+  };
 
   return (
     <div
@@ -478,7 +519,9 @@ export const EbookCourseDetail = ({
           className="bg-gray-12 rounded-card flex flex-col gap-4 p-6 text-white"
           data-testid="ebook-cause"
         >
-          <span className="font-caption-heading text-orange-200">이 책 2장</span>
+          <span className="font-caption-heading text-orange-200">
+            이 책 2장
+          </span>
           <div className="font-title-heading text-3xl">
             지배당할 것인가,
             <br />
@@ -495,7 +538,9 @@ export const EbookCourseDetail = ({
                 className="rounded-card flex flex-col gap-1 bg-white/10 p-4"
               >
                 <b className="font-body2-heading">{name}</b>
-                <span className="font-caption-normal text-white/80">{text}</span>
+                <span className="font-caption-normal text-white/80">
+                  {text}
+                </span>
               </div>
             ))}
           </div>
@@ -568,7 +613,9 @@ export const EbookCourseDetail = ({
         >
           <div className="border-gray-2 rounded-card font-body2-normal grid grid-cols-[4rem_minmax(0,1fr)_minmax(0,1fr)] overflow-hidden border bg-white md:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]">
             <div className="bg-gray-1 p-3" />
-            <div className="bg-gray-1 font-body2-heading p-3">듣기만 한 1년</div>
+            <div className="bg-gray-1 font-body2-heading p-3">
+              듣기만 한 1년
+            </div>
             <div className="bg-orange-1 font-body2-heading text-orange-10 p-3">
               책대로 쓴 1년
             </div>
@@ -590,7 +637,9 @@ export const EbookCourseDetail = ({
         <Section
           kicker="이 책 6장"
           title="1등급의 공부법이 4등급에게는 독이 됩니다"
-          lead={'"해설을 보면 실력이 늘지 않는다"는 말은 3등급 이상에게는 맞습니다. 3등급 미만에게는 최악의 조언이에요.'}
+          lead={
+            '"해설을 보면 실력이 늘지 않는다"는 말은 3등급 이상에게는 맞습니다. 3등급 미만에게는 최악의 조언이에요.'
+          }
         >
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {GRADES.map(([grade, text], index) => (
@@ -662,9 +711,9 @@ export const EbookCourseDetail = ({
             />
             <span className="flex flex-col gap-2">
               <span className="font-body2-normal text-text-sub1">
-                서점에 있는 문제집을 거의 다 풀어도 3등급에서 벗어나지 못했습니다.
-                공부 방법을 고치고서야 수능에서 1등급을 받았어요. 그 다음
-                날부터 과외를 시작해 목동과 대치동에서 수백 명을 봤습니다.
+                서점에 있는 문제집을 거의 다 풀어도 3등급에서 벗어나지
+                못했습니다. 공부 방법을 고치고서야 수능에서 1등급을 받았어요. 그
+                다음 날부터 과외를 시작해 목동과 대치동에서 수백 명을 봤습니다.
               </span>
               <span className="font-caption-normal text-text-sub2">
                 조성진 선생님 · 12년차 수능 수학 과외 선생님
@@ -704,7 +753,9 @@ export const EbookCourseDetail = ({
           data-testid="ebook-offer"
         >
           <Section
-            title={price ? `과외 300만원, 이 책은 ${price}` : '과외 300만원, 이 책은'}
+            title={
+              price ? `과외 300만원, 이 책은 ${price}` : '과외 300만원, 이 책은'
+            }
             lead="과외에서 학생에게 되묻던 순서를 혼자 펼 수 있게 옮겼어요."
           >
             <div className="grid gap-3 md:grid-cols-2">
@@ -712,7 +763,9 @@ export const EbookCourseDetail = ({
                 <span className="font-caption-normal text-text-sub2">
                   주 2회 수학 과외 10주
                 </span>
-                <span className="font-title-heading text-gray-9">약 300만원</span>
+                <span className="font-title-heading text-gray-9">
+                  약 300만원
+                </span>
                 <ul className="text-gray-9 flex flex-col gap-1.5">
                   {[
                     '선생님 오시는 날에만 공부해요',
@@ -772,8 +825,8 @@ export const EbookCourseDetail = ({
                 aria-hidden="true"
               />
               <span>
-                내려받기 전이면 전액 환불해 드려요. 그래서 결제 전에 책 속을 먼저
-                보여 드립니다.
+                내려받기 전이면 전액 환불해 드려요. 그래서 결제 전에 책 속을
+                먼저 보여 드립니다.
               </span>
             </p>
           </Section>
