@@ -172,7 +172,7 @@ export const PinnedPage = ({
   initialPinsOpen = false,
   pinsHidden = false,
   ink,
-  writing = false,
+  writing = true,
   onOpenFull,
 }: {
   page: ViewPage;
@@ -181,7 +181,7 @@ export const PinnedPage = ({
   initialPinsOpen?: boolean;
   /** 그 자리에서 쓰기(학생 노트). 있으면 그림 위에 필기 층을 얹는다. */
   ink?: NoteInk;
-  /** 전체 화면일 때만 필기 층이 손을 받는다. */
+  /** 필기 층이 손을 받는가. 학생 노트는 전체 화면이 아니어도 늘 받는다(펜 도구 = 누름이 곧 필기). */
   writing?: boolean;
   /** 있으면 크게 보기를 화면 전체 보기로 연다(없으면 사진 확대 창). */
   onOpenFull?: () => void;
@@ -236,7 +236,7 @@ export const PinnedPage = ({
         <NotePageImage
           page={page}
           onZoom={onOpenFull ?? (() => setZoomOpen(true))}
-          tapZoom={!ink || !writing}
+          tapZoom={!ink}
           blank={ink?.hideImage}
         />
         {ink && (
@@ -282,7 +282,7 @@ const NotePageImage = ({
 }: {
   page: ViewPage;
   onZoom?: () => void;
-  /** false 면 그림을 눌러도 크게 보기로 가지 않는다(펜·지우개를 고른 상태: 누르면 쓴다). */
+  /** false 면 그림을 눌러도 크게 보기로 가지 않는다(쓸 수 있는 노트: 누르면 쓴다. 크게 보기는 단추로만). */
   tapZoom?: boolean;
   /** 펜으로 쓴 노트: 저장된 획이 본문이라 쪽 그림 대신 빈 종이를 깐다. */
   blank?: boolean;
@@ -507,7 +507,6 @@ const NoteStage = ({
                   initialPinsOpen={initialPinsOpen}
                   pinsHidden={pinsHidden}
                   ink={ink}
-                  writing={full}
                   onOpenFull={openFull}
                 />
               </div>

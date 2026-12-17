@@ -326,7 +326,7 @@ export const NoteInkLayer = ({
   writing,
 }: {
   ink: NoteInk;
-  /** 전체 화면일 때만 손을 받는다(edit-toolbar T-k). 아니면 눌림을 아래(전체 화면 열기)로 흘려보낸다. */
+  /** 손을 받는가. 학생 노트는 전체 화면이 아니어도 받는다. false 면 눌림을 아래로 흘려보낸다. */
   writing: boolean;
 }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -361,6 +361,7 @@ export const NoteInkLayer = ({
           pageSize={size}
           onStrokeAdd={ink.add}
           onStrokeErase={ink.erase}
+          touchGestures
         />
       )}
     </div>

@@ -288,6 +288,7 @@ export function SolutionDrawingPad({
             pageSize={pageSize}
             onStrokeAdd={addStroke}
             onStrokeErase={eraseStrokes}
+            touchGestures
           />
         )}
       </div>

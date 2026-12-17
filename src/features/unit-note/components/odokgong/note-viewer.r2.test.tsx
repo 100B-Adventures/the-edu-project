@@ -181,13 +181,13 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     expect(screen.queryByTestId('note-ai-marker')).toBeNull();
   });
 
-  it('T-NV-ZOOM-1 노트를 누르면 화면 전체로 커지고(위·아래 막대는 떠 있다) 막대의 전체 화면 닫기로 돌아온다', () => {
+  it('T-NV-ZOOM-1 크게 보기 단추를 누르면 화면 전체로 커지고(위·아래 막대는 떠 있다) 막대의 전체 화면 닫기로 돌아온다', () => {
     open();
     const stage = () => screen.getByTestId('note-view-stage');
     expect(stage().getAttribute('data-full')).toBe('false');
-    fireEvent.click(screen.getByTestId('note-page-image'));
+    fireEvent.click(screen.getByTestId('note-zoom-button'));
     expect(stage().getAttribute('data-full')).toBe('true');
-    // 노트를 누르면 전체 화면이 되고 그 뒤 펜이 써진다(시안 solve.html:793, edit-toolbar T-k).
+    // 전체 화면에서도 펜이 써진다(전체 화면은 단추로만 들어간다, F5).
     expect(screen.getByTestId('note-ink-layer').getAttribute('data-tool')).toBe(
       'pen'
     );
@@ -209,9 +209,14 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     ).toBe('true');
   });
 
-  it('T-NV-ZOOM-2 키보드 Enter 로도 열리고 Esc 로 닫힌다', () => {
+  it('T-NV-ZOOM-2 종이를 눌러도 전체 화면으로 가지 않고(누름은 필기다), 단추로 연 전체 화면은 Esc 로 닫힌다', () => {
     open();
+    fireEvent.click(screen.getByTestId('note-page-image'));
     fireEvent.keyDown(screen.getByTestId('note-page-image'), { key: 'Enter' });
+    expect(
+      screen.getByTestId('note-view-stage').getAttribute('data-full')
+    ).toBe('false');
+    fireEvent.click(screen.getByTestId('note-zoom-button'));
     expect(
       screen.getByTestId('note-view-stage').getAttribute('data-full')
     ).toBe('true');
@@ -221,11 +226,11 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     ).toBe('false');
   });
 
-  it('T-NV-INK-1 N4 처음부터 펜이 골라져 있고, 전체 화면이 아니면 필기 층이 손을 받지 않으며, 펜을 한 번 누르면 색·굵기 창이 열린다', () => {
+  it('T-NV-INK-1 N4 처음부터 펜이 골라져 있고, 전체 화면이 아니어도 필기 층이 손을 받으며, 펜을 한 번 누르면 색·굵기 창이 열린다', () => {
     open();
     const layer = screen.getByTestId('note-ink-layer');
     expect(layer.getAttribute('data-tool')).toBe('pen');
-    expect(layer.getAttribute('data-writing')).toBe('false');
+    expect(layer.getAttribute('data-writing')).toBe('true');
     expect(screen.getByTestId('edit-tool-pen')).toHaveAttribute(
       'aria-pressed',
       'true'
