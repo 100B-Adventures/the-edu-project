@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
-  useEffect,
-  useReducer,
-  useRef,
-  useState,
-} from 'react';
+import { type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-toastify';
 
@@ -131,10 +124,9 @@ export const EditShell = ({
   // 첫 화면은 서버와 같은 값으로 그리고, 브라우저에 남은 선택은 붙은 뒤에 불러온다(서버·브라우저 첫 화면이 달라 React #418 이 나던 것).
   const [view, setView] = useState<EditViewMode>(defaultView);
   const solveScreen = rail?.screen === 'solve' || rail?.screen === 'blank';
-  // 시안 solve.html:824~825 goFull: 문제·풀이·노트 칸을 누르면 그 칸이 화면 전체를 채우고 위(머리)·아래(도구) 막대는 떠 있다.
-  // Esc 와 '전체 화면 끄기'로 돌아온다. 쓰기 칸의 캔버스는 전체 화면일 때만 펜을 받는다(시안 `body:not(.full) .pad canvas{pointer-events:none}`).
+  // 전체 화면은 머리 줄 '전체 화면' 단추와 Esc 로만 켜고 끈다(AC-77l · A078·A079·A103·A106, D-170).
+  // 문제·풀이 칸 첫 누름은 전체 화면이 되지 않고, 펜은 전체 화면이 아니어도 첫 누름부터 쓴다(시안 solve.html:274·351·823~826 은 따르지 않음).
   const [full, setFull] = useState(false);
-  const fullEnabled = Boolean(rail);
   useEffect(() => {
     onFullChange?.(full);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -143,12 +135,6 @@ export const EditShell = ({
   useEffect(() => {
     toast.dismiss();
   }, []);
-  const [enterHint, setEnterHint] = useState<string | null>(null);
-  useEffect(() => {
-    if (!enterHint) return;
-    const timer = window.setTimeout(() => setEnterHint(null), 2500);
-    return () => window.clearTimeout(timer);
-  }, [enterHint]);
   useEffect(() => {
     if (!full) return;
     const onKey = (event: KeyboardEvent) => {
@@ -157,21 +143,6 @@ export const EditShell = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [full]);
-  const goFull = (event: ReactMouseEvent<HTMLElement>) => {
-    if (full || !fullEnabled) return;
-    const target = event.target as HTMLElement;
-    if (
-      target.closest(
-        'button,a,select,input,textarea,label,[role=radio],[role=button],[role=separator]'
-      )
-    )
-      return;
-    setFull(true);
-    // 앞 화면에서 남은 안내 막대가 이 안내와 겹치지 않게 비운다(시안은 토스트가 한 번에 하나)
-    toast.dismiss();
-    // 시안 solve.html:824 toast: 크게 열린 뒤 첫 필기부터 쓰인다는 안내.
-    setEnterHint('크게 열었어요 · 이제 써요');
-  };
   const [dock, dispatch] = useReducer(dockReducer, undefined, createDockState);
   const [railFold, setRailFold] = useState<RailFold>(
     defaultRailFold ? 'fold' : 'open'
@@ -357,17 +328,7 @@ export const EditShell = ({
             'gap-content-gap relative flex min-w-0 items-start',
             full && 'shell:pt-21 shell:pb-28 min-h-dvh px-2 pt-31 pb-38'
           )}
-          onClick={goFull}
         >
-          {enterHint && (
-            <p
-              role="status"
-              data-testid="edit-shell-enter-hint"
-              className="bg-gray-12 text-gray-white rounded-pill font-body2-heading fixed bottom-36 left-1/2 z-50 -translate-x-1/2 px-4 py-2 whitespace-nowrap"
-            >
-              {enterHint}
-            </p>
-          )}
           <div
             // 시안 solve.html 261줄 #rstack 폭 var(--rw,400px) = 25rem. 붙은 창이 있을 때만 그 열을 둔다.
             className={cn(
@@ -382,9 +343,7 @@ export const EditShell = ({
                 // 좁은 폭: 오른쪽 참고 줄(떠 있음)이 필기 종이를 가리지 않게 줄 폭만큼 비켜 둔다.
                 // 전체 화면: 칸이 위·아래 여백만 빼고 화면 높이를 다 쓴다(시안 `body.full .body{height:100vh}`).
                 full &&
-                  'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-12.25rem)] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-17.25rem)]',
-                fullEnabled && !full && '[&_canvas]:pointer-events-none',
-                fullEnabled && !full && 'cursor-zoom-in'
+                  'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-12.25rem)] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-17.25rem)]'
               )}
               data-testid="edit-shell-body"
             >

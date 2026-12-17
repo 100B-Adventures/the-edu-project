@@ -14,6 +14,7 @@ import {
   NoteActionBar,
   NoteFloatingTools,
 } from '@/features/unit-note/components/odokgong/note-view-floating';
+import { NoteFullToggle } from '@/features/unit-note/components/odokgong/note-viewer-header';
 import {
   useAppendUnitNotePages,
   useRenameUnitNote,
@@ -30,6 +31,7 @@ import {
   type Stroke,
   useDrawingUpload,
   usePadControls,
+  useStrokes,
 } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
@@ -149,6 +151,18 @@ export const NoteWritePage = ({
   const [noteTitle, setNoteTitle] = useState('');
   // 도구 상태는 공용 도구 막대와 필기 칸이 나눠 쥔다. 처음부터 펜(D-162 ③).
   const padControls = usePadControls();
+  // 획 문서(획 + 되돌리기 기록)는 패드 밖에서 쥔다: 전체 화면을 켜고 꺼도 패드가 다시 만들어질 뿐 기록은 그대로다(AC-85c-2).
+  const strokeStore = useStrokes();
+  // 전체 화면은 머리 단추·Esc 로만 켜고 끈다. 종이 누름은 켜지 않는다(AC-85c-2·A135).
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFull(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [full]);
   // A137 시안 solve.html:745 — 찍은 종이 노트 사진은 책장 새 쪽이 아니라 이 필기 칸에 붙는다.
   const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
   const paperPhotoUrl = useMemo(
@@ -470,6 +484,7 @@ export const NoteWritePage = ({
       if (generation !== restoreGenRef.current) return;
       setText(draft.text);
       setStrokes(draft.strokes);
+      strokeStore.setStrokes(draft.strokes);
       strokeSigRef.current = strokeSig(draft.strokes);
       setResumedStrokes(draft.strokes);
       setNoteTitle(draft.title ?? '');
@@ -489,7 +504,7 @@ export const NoteWritePage = ({
 
   return (
     <NoteStageFrame
-      full={false}
+      full={full}
       wide={wide}
       header={
         <>
@@ -524,6 +539,10 @@ export const NoteWritePage = ({
               스터디룸 {lessonDate}수업에서 반영
             </span>
           )}
+          <NoteFullToggle
+            full={full}
+            onToggle={() => setFull((on) => !on)}
+          />
         </>
       }
       body={
@@ -598,6 +617,8 @@ export const NoteWritePage = ({
                   onStrokesChange={handleStrokes}
                   backgroundImageUrl={paperPhotoUrl}
                   paper="ruled"
+                  eventScreen="note.write"
+                  store={strokeStore}
                   emptyHint="펜슬로 개념노트를 써 보세요"
                 />
               </div>
@@ -660,7 +681,7 @@ export const NoteWritePage = ({
           />
           <NoteActionBar
             ink={actions}
-            full={false}
+            full={full}
             onPhoto={(file) => {
               setPaperPhoto(file);
               touch();

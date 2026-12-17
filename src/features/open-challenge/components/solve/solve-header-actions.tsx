@@ -91,7 +91,8 @@ const FullscreenButton = () => {
       variant="unstyled"
       type="button"
       data-testid="solve-fullscreen"
-      aria-label={active ? '전체 화면 끄기' : '전체 화면'}
+      aria-label="전체 화면"
+      title={active ? '전체 화면 끄기' : '전체 화면'}
       aria-pressed={active}
       onClick={() => shell?.setFull(!active)}
       className={cn(

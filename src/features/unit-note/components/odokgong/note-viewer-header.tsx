@@ -6,7 +6,7 @@ import type { UnitNoteDetail } from '@/entities/unit-note';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
-import { Minimize2 } from 'lucide-react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 
 import { NoteTitle } from './note-title';
 import { PinHead } from './pin-head';
@@ -15,7 +15,45 @@ const pageStep =
   'min-h-touch-min min-w-touch-min font-title2-heading text-text-main disabled:opacity-40';
 
 /**
- * 노트 보기 위쪽 줄 내용: 제목 · '편집 중 · 자동 저장 · N쪽' · 핀 칩 · 전체 화면 끄기 · 쪽 넘김.
+ * 노트 머리 오른쪽 '전체 화면' 단추(시안 note-view.html #fullb). 접근성 이름은 켠 뒤에도 "전체 화면"이고 상태는 aria-pressed 다.
+ * 노트 상세와 노트 쓰기가 같은 단추를 쓴다. 종이 누름은 이 단추를 대신하지 않는다(AC-85c-2).
+ */
+export const NoteFullToggle = ({
+  full,
+  onToggle,
+}: {
+  full: boolean;
+  onToggle: () => void;
+}) => (
+  <Button
+    type="button"
+    variant="outlined"
+    size="compact"
+    aria-label="전체 화면"
+    aria-pressed={full}
+    data-testid="note-full-toggle"
+    onClick={onToggle}
+    className="ml-auto gap-1.5 rounded-full bg-white"
+  >
+    {full ? (
+      <Minimize2
+        size={16}
+        aria-hidden="true"
+      />
+    ) : (
+      <Maximize2
+        size={16}
+        aria-hidden="true"
+      />
+    )}
+    <span className="max-shell:sr-only">
+      {full ? '전체 화면 끄기' : '전체 화면'}
+    </span>
+  </Button>
+);
+
+/**
+ * 노트 보기 위쪽 줄 내용: 제목 · '편집 중 · 자동 저장 · N쪽' · 핀 칩 · 전체 화면 · 쪽 넘김.
  * 놓는 자리(떠 있는 막대 / 종이 열 위)는 NoteStageFrame 이 정하고, 이 부품은 그 안의 내용만 그린다.
  * 선생님은 읽기 전용 제목과 '학생 상세' 링크를 본다.
  */
@@ -33,7 +71,7 @@ export const NoteViewerHeader = ({
   full,
   pinsHidden,
   onTogglePins,
-  onCloseFull,
+  onToggleFull,
   onStep,
 }: {
   teacher: boolean;
@@ -51,7 +89,8 @@ export const NoteViewerHeader = ({
   full: boolean;
   pinsHidden: boolean;
   onTogglePins: () => void;
-  onCloseFull: () => void;
+  /** 전체 화면 켜기·끄기(AC-85c-2). 종이 누름은 이 단추를 대신하지 않는다. */
+  onToggleFull: () => void;
   onStep: (delta: number) => void;
 }) => (
   <>
@@ -106,21 +145,11 @@ export const NoteViewerHeader = ({
       hidden={pinsHidden}
       onToggle={teacher ? undefined : onTogglePins}
     />
-    {full && (
-      <Button
-        type="button"
-        variant="outlined"
-        size="compact"
-        data-testid="note-full-exit"
-        onClick={onCloseFull}
-        className="gap-1.5 rounded-full bg-white"
-      >
-        <Minimize2
-          size={16}
-          aria-hidden="true"
-        />
-        <span className="max-shell:sr-only">전체 화면 끄기</span>
-      </Button>
+    {!teacher && (
+      <NoteFullToggle
+        full={full}
+        onToggle={onToggleFull}
+      />
     )}
     {!teacher && total > 1 && (
       <span

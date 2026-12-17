@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { cn } from '@/shared/lib';
+import type { NoteEventScreen } from '@/shared/lib/analytics/note-events';
 import { Eraser, Pencil, Redo2, Trash2, Undo2 } from 'lucide-react';
 
 import { loadPageStrokes, savePageStrokes } from '../model/drawing-storage';
+import { useFingerWrite } from '../model/use-finger-write';
+import { useInkEvents, useInkShortcuts } from '../model/use-ink-events';
 import { useStrokes } from '../model/use-strokes';
 import type { DrawingTool, Stroke } from '../types';
 import { DrawingCanvas } from './drawing-canvas';
@@ -94,6 +97,13 @@ type SolutionDrawingPadProps = {
   /** 비어 있을 때 가운데 문구. 개념노트는 풀이라는 말을 쓰지 않는다. */
   /** null 이면 빈 칸 안내(연필·문구)를 그리지 않는다(백지 다시 풀기는 자기 안내를 쓴다) */
   emptyHint?: string | null;
+  /**
+   * 획 문서(획 + 되돌리기 기록)를 밖에서 쥘 때. 전체 화면처럼 패드가 다시 만들어지는 화면 전환에서도
+   * 획과 되돌리기 기록이 그대로 남게 한다(AC-85c-2). 없으면 패드가 자기 것을 쥔다.
+   */
+  store?: ReturnType<typeof useStrokes>;
+  /** 측정 이벤트에 실을 화면 이름(기본 day.solve). */
+  eventScreen?: NoteEventScreen;
   className?: string;
 };
 
@@ -120,6 +130,8 @@ export function SolutionDrawingPad({
   backgroundImageUrl,
   paper = 'grid',
   emptyHint = '펜슬로 풀이를 적어보세요',
+  eventScreen = 'day.solve',
+  store: externalStore,
   className,
   controls,
 }: SolutionDrawingPadProps) {
@@ -133,17 +145,30 @@ export function SolutionDrawingPad({
 
   const surfaceRef = useRef<HTMLDivElement>(null);
 
+  const ownStore = useStrokes();
   const {
     strokes,
     addStroke,
     eraseStrokes,
+    commitErase,
     clearStrokes,
-    undo,
-    redo,
+    undo: undoStrokes,
+    redo: redoStrokes,
     canUndo,
     canRedo,
     setStrokes,
-  } = useStrokes();
+  } = externalStore ?? ownStore;
+  const { fingerWrite } = useFingerWrite();
+  const { onInputStart, onUndoRedo } = useInkEvents(eventScreen);
+  const undo = useCallback(() => {
+    undoStrokes();
+    onUndoRedo('undo');
+  }, [undoStrokes, onUndoRedo]);
+  const redo = useCallback(() => {
+    redoStrokes();
+    onUndoRedo('redo');
+  }, [redoStrokes, onUndoRedo]);
+  useInkShortcuts(undo, redo);
 
   // 자동저장 상태: 마지막 저장 시각(HH:MM). null이면 아직 저장 안 됨.
   const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -160,9 +185,14 @@ export function SolutionDrawingPad({
   }, [strokes]);
 
   // 마운트 시 1회 복원 (persistKey 있을 때만)
+  const alreadyEdited =
+    (externalStore?.undoCount ?? 0) > 0 ||
+    (externalStore?.strokes.length ?? 0) > 0;
   useEffect(() => {
     if (!persistKey || restoredRef.current) return;
     restoredRef.current = true;
+    // 밖에서 쥔 문서에 이미 획·기록이 있으면(패드만 다시 만들어진 경우) 저장본으로 덮어 기록을 지우지 않는다.
+    if (alreadyEdited) return;
     const restoreGeneration = restoreGenerationRef.current;
     let alive = true;
     void loadPageStrokes(persistKey, 0).then((saved) => {
@@ -183,6 +213,7 @@ export function SolutionDrawingPad({
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [persistKey, setStrokes]);
 
   useEffect(() => {
@@ -288,6 +319,9 @@ export function SolutionDrawingPad({
             pageSize={pageSize}
             onStrokeAdd={addStroke}
             onStrokeErase={eraseStrokes}
+            onStrokesCommit={commitErase}
+            onInputStart={onInputStart}
+            fingerWrite={fingerWrite}
             touchGestures
           />
         )}

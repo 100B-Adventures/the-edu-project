@@ -235,7 +235,8 @@ export const PinnedPage = ({
       <PinOverlay pins={markers}>
         <NotePageImage
           page={page}
-          onZoom={onOpenFull ?? (() => setZoomOpen(true))}
+          // 쓸 수 있는 노트(ink)는 종이에 확대 단추를 얹지 않는다: 전체 화면은 머리 단추로만 켠다(AC-85c-2).
+          onZoom={ink ? undefined : (onOpenFull ?? (() => setZoomOpen(true)))}
           tapZoom={!ink}
           blank={ink?.hideImage}
         />
@@ -456,9 +457,8 @@ const NoteStage = ({
   const meta = `${total}쪽`;
   const ink = useNoteInk(nodeId, page.pageId, page.source, !teacher);
   const { addFiles } = useUnitNoteUploadRows(nodeId);
-  // 시안 solve.html:793·824: 노트를 누르면 화면을 채우고 바로 펜이 써진다. Esc·'전체 화면 끄기'로 돌아온다.
-  const openFull = () => setFull(true);
-  const closeFull = () => setFull(false);
+  // 전체 화면은 머리 '전체 화면' 단추로만 켜고 끈다(AC-85c-2, D-170). 종이 누름·두 손가락 확대는 켜지도 끄지도 않는다.
+  const toggleFull = () => setFull((on) => !on);
   useEffect(() => {
     if (!full) return;
     const onKey = (event: KeyboardEvent) => {
@@ -488,7 +488,7 @@ const NoteStage = ({
           full={full}
           pinsHidden={pinsHidden}
           onTogglePins={() => setPinsHidden((h) => !h)}
-          onCloseFull={closeFull}
+          onToggleFull={toggleFull}
           onStep={go}
         />
       }
@@ -507,7 +507,6 @@ const NoteStage = ({
                   initialPinsOpen={initialPinsOpen}
                   pinsHidden={pinsHidden}
                   ink={ink}
-                  onOpenFull={openFull}
                 />
               </div>
               <PinListBelow pageId={page.pageId} />

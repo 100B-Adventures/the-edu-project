@@ -21,6 +21,8 @@ export const PenOptionsPopover = ({
   size,
   onColor,
   onSize,
+  fingerWrite,
+  onFingerWrite,
   className,
   testId = 'edit-pen-popover',
 }: {
@@ -28,6 +30,9 @@ export const PenOptionsPopover = ({
   size: number;
   onColor: (color: string) => void;
   onSize: (size: number) => void;
+  /** 주어지면 맨 끝에 '손가락으로 쓰기' 토글을 둔다(AC-85o, 도구 막대 T4b). */
+  fingerWrite?: boolean;
+  onFingerWrite?: (on: boolean) => void;
   className?: string;
   testId?: string;
 }) => (
@@ -84,5 +89,39 @@ export const PenOptionsPopover = ({
         />
       </Button>
     ))}
+    {onFingerWrite && (
+      <>
+        <span
+          className="bg-line-line1 h-7 w-px"
+          aria-hidden
+        />
+        <Button
+          variant="unstyled"
+          type="button"
+          role="switch"
+          aria-checked={Boolean(fingerWrite)}
+          aria-label="손가락으로 쓰기"
+          data-testid="edit-finger-write"
+          onClick={() => onFingerWrite(!fingerWrite)}
+          className="min-h-touch-min gap-inline-gap-xs font-body2-heading text-text-main rounded-control-compact flex items-center px-1 whitespace-nowrap"
+        >
+          <span className="max-shell:sr-only">손가락으로 쓰기</span>
+          <span
+            aria-hidden
+            className={cn(
+              'relative inline-block h-5 w-9 rounded-full transition-colors',
+              fingerWrite ? 'bg-odok-acc' : 'bg-gray-5'
+            )}
+          >
+            <span
+              className={cn(
+                'absolute top-0.5 size-4 rounded-full bg-white transition-all',
+                fingerWrite ? 'left-[1.125rem]' : 'left-0.5'
+              )}
+            />
+          </span>
+        </Button>
+      </>
+    )}
   </div>
 );

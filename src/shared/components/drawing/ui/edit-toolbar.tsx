@@ -5,8 +5,9 @@ import { type ReactNode, useState } from 'react';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
-import { Camera, Eraser, Pencil, Undo2 } from 'lucide-react';
+import { Camera, Eraser, Pencil, Redo2, Undo2 } from 'lucide-react';
 
+import { useFingerWrite } from '../model/use-finger-write';
 import { PenOptionsPopover } from './pen-options-popover';
 import { PhotoCaptureDialog } from './photo-capture-dialog';
 
@@ -20,6 +21,8 @@ export type EditToolControls = {
   setSize: (size: number) => void;
   canUndo: boolean;
   undo: () => void;
+  canRedo: boolean;
+  redo: () => void;
 };
 
 const toolButtonClass =
@@ -80,6 +83,7 @@ export const EditToolbar = ({
   const [penOpen, setPenOpen] = useState(false);
   const [camOpen, setCamOpen] = useState(false);
   const pen = controls.tool === 'pen' || controls.tool === 'highlighter';
+  const finger = useFingerWrite();
   return (
     <div
       role="toolbar"
@@ -124,6 +128,14 @@ export const EditToolbar = ({
       >
         <Undo2 size={20} />
       </ToolButton>
+      <ToolButton
+        aria-label="다시 하기"
+        data-testid="edit-tool-redo"
+        disabled={!controls.canRedo}
+        onClick={controls.redo}
+      >
+        <Redo2 size={20} />
+      </ToolButton>
       {penOpen && (
         <PenOptionsPopover
           color={controls.color}
@@ -133,6 +145,8 @@ export const EditToolbar = ({
             controls.setTool('pen');
           }}
           onSize={controls.setSize}
+          fingerWrite={finger.fingerWrite}
+          onFingerWrite={finger.setFingerWrite}
         />
       )}
       {!hidePhoto && (

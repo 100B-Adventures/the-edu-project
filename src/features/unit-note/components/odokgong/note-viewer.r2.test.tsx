@@ -181,13 +181,16 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     expect(screen.queryByTestId('note-ai-marker')).toBeNull();
   });
 
-  it('T-NV-ZOOM-1 크게 보기 단추를 누르면 화면 전체로 커지고(위·아래 막대는 떠 있다) 막대의 전체 화면 닫기로 돌아온다', () => {
+  it('T-NV-ZOOM-1 머리 "전체 화면" 단추를 누르면 화면 전체로 커지고(aria-pressed, 위·아래 막대는 떠 있다) 같은 단추로 돌아온다', () => {
     open();
     const stage = () => screen.getByTestId('note-view-stage');
+    const toggle = () => screen.getByRole('button', { name: '전체 화면' });
     expect(stage().getAttribute('data-full')).toBe('false');
-    fireEvent.click(screen.getByTestId('note-zoom-button'));
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggle());
     expect(stage().getAttribute('data-full')).toBe('true');
-    // 전체 화면에서도 펜이 써진다(전체 화면은 단추로만 들어간다, F5).
+    expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+    // 전체 화면에서도 펜이 써진다.
     expect(screen.getByTestId('note-ink-layer').getAttribute('data-tool')).toBe(
       'pen'
     );
@@ -197,33 +200,30 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     // 전체 화면은 셸 바깥(문서 맨 위 층)에 그린다.
     expect(stage().parentElement).toBe(document.body);
     expect(screen.getByTestId('note-action-bar')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('note-full-exit'));
+    fireEvent.click(toggle());
     expect(stage().getAttribute('data-full')).toBe('false');
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('T-NV-ZOOM-3 사진 모서리의 크게 보기 버튼으로도 전체 화면이 열린다(핀이 사진 가운데를 가려도 열 수 있다)', () => {
+  it('T-NV-ZOOM-3 쓸 수 있는 노트의 종이에는 확대("크게 보기") 단추가 없다(펜을 대도 확대 토글만 뜨던 결함, 회장 12-17)', () => {
     open();
-    fireEvent.click(screen.getByTestId('note-zoom-button'));
-    expect(
-      screen.getByTestId('note-view-stage').getAttribute('data-full')
-    ).toBe('true');
+    expect(screen.queryByTestId('note-zoom-button')).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '노트 크게 보기' })).toBeNull();
   });
 
-  it('T-NV-ZOOM-2 종이를 눌러도 전체 화면으로 가지 않고(누름은 필기다), 단추로 연 전체 화면은 Esc 로 닫힌다', () => {
+  it('T-NV-ZOOM-2 종이를 누르거나 두 번 눌러도 전체 화면이 켜지지 않고(누름은 필기다), 단추로 연 전체 화면은 Esc 로 닫힌다', () => {
     open();
-    fireEvent.click(screen.getByTestId('note-page-image'));
+    const state = () =>
+      screen.getByTestId('note-view-stage').getAttribute('data-full');
+    for (let i = 0; i < 10; i++)
+      fireEvent.click(screen.getByTestId('note-page-image'));
+    fireEvent.doubleClick(screen.getByTestId('note-page-image'));
     fireEvent.keyDown(screen.getByTestId('note-page-image'), { key: 'Enter' });
-    expect(
-      screen.getByTestId('note-view-stage').getAttribute('data-full')
-    ).toBe('false');
-    fireEvent.click(screen.getByTestId('note-zoom-button'));
-    expect(
-      screen.getByTestId('note-view-stage').getAttribute('data-full')
-    ).toBe('true');
+    expect(state()).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: '전체 화면' }));
+    expect(state()).toBe('true');
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(
-      screen.getByTestId('note-view-stage').getAttribute('data-full')
-    ).toBe('false');
+    expect(state()).toBe('false');
   });
 
   it('T-NV-INK-1 N4 처음부터 펜이 골라져 있고, 전체 화면이 아니어도 필기 층이 손을 받으며, 펜을 한 번 누르면 색·굵기 창이 열린다', () => {

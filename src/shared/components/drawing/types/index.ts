@@ -45,3 +45,13 @@ export type PageSize = {
   width: number;
   height: number;
 };
+
+/**
+ * 한 동작 = 기록 한 줄(AC-85m). 되돌릴 때 필요한 앞 상태와 뒤 상태의 획 목록을 가리킨다.
+ * 획은 불변 객체라 목록은 참조만 담는다(복사 없음). PR-3 이 사진 동작 종류를 더한다.
+ */
+export type InkEntry = {
+  kind: 'stroke-add' | 'erase';
+  before: Stroke[];
+  after: Stroke[];
+};

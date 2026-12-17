@@ -25,6 +25,11 @@ import {
   useDrawingUpload,
   useStrokes,
 } from '@/shared/components/drawing';
+import { useFingerWrite } from '@/shared/components/drawing/model/use-finger-write';
+import {
+  useInkEvents,
+  useInkShortcuts,
+} from '@/shared/components/drawing/model/use-ink-events';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { cn } from '@/shared/lib/utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -44,13 +49,19 @@ export type NoteInk = {
   dirty: boolean;
   saving: boolean;
   canUndo: boolean;
+  canRedo: boolean;
   /** 저장된 획을 새로 불러올 때마다 올라간다(캔버스를 그 획으로 다시 세운다). */
   revision: number;
   /** 펜으로 쓴 노트는 저장된 획이 곧 본문이라 쪽 그림을 덮어 그리지 않는다. */
   hideImage: boolean;
   add: (stroke: Stroke) => void;
   erase: (ids: string[]) => void;
+  /** 지우개 한 번 문지름이 끝났을 때 최종 획 목록(부분 지우기, 기록 한 줄). */
+  commitErase: (next: Stroke[]) => void;
   undo: () => void;
+  redo: () => void;
+  /** 측정: 첫 획·지우기를 시작한 입력 종류. */
+  onInputStart: (input: 'pen' | 'mouse' | 'touch') => void;
   save: () => void;
   /** 이 쪽에 붙인 종이 사진(저장 전). 새 쪽을 만들지 않고 이 쪽의 새 판에 배경으로 합성된다. */
   paperPhoto: File | null;
@@ -115,6 +126,7 @@ export const useNoteInk = (
   const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
   const store = useStrokes();
   const { setStrokes } = store;
+  const { onInputStart, onUndoRedo } = useInkEvents('note.view');
   const [tool, setTool] = useState<InkTool>('pen');
   const [color, setColor] = useState<string>(PAD_COLORS[0]);
   const [size, setSize] = useState<number>(PEN_SIZES[0]);
@@ -261,6 +273,20 @@ export const useNoteInk = (
       ),
   });
 
+  const undo = () => {
+    store.undo();
+    editRef.current += 1;
+    setDirty(true);
+    onUndoRedo('undo');
+  };
+  const redo = () => {
+    store.redo();
+    editRef.current += 1;
+    setDirty(true);
+    onUndoRedo('redo');
+  };
+  useInkShortcuts(undo, redo, enabled);
+
   return {
     tool,
     setTool,
@@ -273,6 +299,7 @@ export const useNoteInk = (
     // 바뀐 것이 없으면 저장을 잠근다(N10: 안 바뀐 채 저장하면 같은 필기의 판만 하나 늘어난다).
     saving: save.isPending || restoring || photoLost || !dirty,
     canUndo: store.canUndo,
+    canRedo: store.canRedo,
     revision,
     hideImage,
     add: (stroke) => {
@@ -285,11 +312,14 @@ export const useNoteInk = (
       editRef.current += 1;
       setDirty(true);
     },
-    undo: () => {
-      store.undo();
+    commitErase: (next) => {
+      store.commitErase(next);
       editRef.current += 1;
       setDirty(true);
     },
+    undo,
+    redo,
+    onInputStart,
     save: () => save.mutate(),
     paperPhoto,
     canAttachPhoto: source === 'PEN',
@@ -330,6 +360,7 @@ export const NoteInkLayer = ({
   writing: boolean;
 }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const { fingerWrite } = useFingerWrite();
   const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const el = ref.current;
@@ -361,6 +392,9 @@ export const NoteInkLayer = ({
           pageSize={size}
           onStrokeAdd={ink.add}
           onStrokeErase={ink.erase}
+          onStrokesCommit={ink.commitErase}
+          onInputStart={ink.onInputStart}
+          fingerWrite={fingerWrite}
           touchGestures
         />
       )}

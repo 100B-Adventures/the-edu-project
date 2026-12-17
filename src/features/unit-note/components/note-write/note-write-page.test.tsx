@@ -1,7 +1,7 @@
 import { handwritingRepository } from '@/entities/handwriting';
 import { attachPhoto } from '@/tests/attach-photo';
 import { renderWithProviders } from '@/tests/utils';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -519,12 +519,29 @@ describe('N1·N2·N17 노트 쓰기는 노트 상세의 빈 노트다(D-162 ②)
     expect(screen.getByPlaceholderText('제목')).toBeVisible();
   });
 
-  it('A134 종이에 전체 화면을 거치지 않고 바로 쓴다: 덮개·전체 화면 단추가 없고 저장은 글자 단추다', async () => {
+  it('A134·A135 종이에 전체 화면을 거치지 않고 바로 쓴다: 덮개 없음, 전체 화면은 머리 단추로만 켜고 끄며(aria-pressed), 저장은 글자 단추다', async () => {
     renderWithProviders(<NoteWritePage nodeId={12} />);
     await screen.findByTestId('note-write-paper');
     expect(screen.queryByTestId('note-write-open-full')).toBeNull();
     expect(screen.queryByTestId('note-full-view')).toBeNull();
-    expect(screen.queryByRole('button', { name: /전체 화면/ })).toBeNull();
+    const full = screen.getByRole('button', { name: '전체 화면' });
+    expect(full).toHaveAttribute('aria-pressed', 'false');
+    // 종이 누름은 전체 화면을 켜지 않는다
+    fireEvent.click(screen.getByTestId('note-write-paper'));
+    expect(screen.getByRole('button', { name: '전체 화면' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+    fireEvent.click(full);
+    expect(screen.getByRole('button', { name: '전체 화면' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('button', { name: '전체 화면' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
     expect(
       screen.getByTestId('note-write-paper').parentElement
     ).not.toHaveClass('pointer-events-none');

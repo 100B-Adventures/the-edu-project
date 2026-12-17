@@ -23,6 +23,15 @@ type DrawingCanvasProps = {
    * 노트 상세·쓰기·풀이 칸이 켠다. 기본(false)은 예전처럼 캔버스 위 손가락 제스처를 막는다(PDF·패널은 자기 제스처를 쓴다).
    */
   touchGestures?: boolean;
+  /**
+   * '손가락으로 쓰기'(AC-85o). true 면 한 손가락이 펜처럼 쓰고 두 손가락이 스크롤·확대한다.
+   * false 면 touchGestures 일 때 한 손가락 = 스크롤, 두 손가락 = 확대(PR #879).
+   */
+  fingerWrite?: boolean;
+  /** 주어지면 지우개가 문지른 자리만 지우고, 문지름이 끝날 때 최종 획 목록을 한 번 넘긴다(AC-85p). */
+  onStrokesCommit?: (next: Stroke[]) => void;
+  /** 쓰기·지우기를 시작한 입력 종류(측정 이벤트용). */
+  onInputStart?: (pointerType: 'pen' | 'mouse' | 'touch') => void;
   className?: string;
 };
 
@@ -54,6 +63,9 @@ export function DrawingCanvas({
   capturePointerSession,
   abortDrawingRef,
   touchGestures = false,
+  fingerWrite = false,
+  onStrokesCommit,
+  onInputStart,
   className,
 }: DrawingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -73,6 +85,9 @@ export function DrawingCanvas({
     onStrokeAdd,
     onStrokeErase,
     capturePointerSession,
+    onStrokesCommit,
+    fingerWrite,
+    onInputStart,
   });
 
   /**
@@ -109,26 +124,34 @@ export function DrawingCanvas({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !touchGestures) return;
-    let lastY: number | null = null;
+    // 접점마다 마지막 y. 손가락으로 쓰기가 꺼져 있으면 한 손가락, 켜져 있으면 두 손가락의 가운데가 움직인 만큼 스크롤한다.
+    const touches = new Map<number, number>();
     let target: HTMLElement | null = null;
-    const touches = new Set<number>();
+    const scrollBy = (dy: number) => {
+      if (target) target.scrollTop += dy;
+      else window.scrollBy(0, dy);
+    };
+    const scrolls = () => touches.size === (fingerWrite ? 2 : 1);
+    const centroid = () => {
+      let sum = 0;
+      touches.forEach((y) => (sum += y));
+      return sum / touches.size;
+    };
     const down = (e: PointerEvent) => {
       if (e.pointerType !== 'touch') return;
-      touches.add(e.pointerId);
-      lastY = touches.size === 1 ? e.clientY : null;
+      touches.set(e.pointerId, e.clientY);
       target = findScrollParent(canvas);
     };
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== 'touch' || lastY === null) return;
-      const dy = lastY - e.clientY;
-      lastY = e.clientY;
-      if (target) target.scrollTop += dy;
-      else window.scrollBy(0, dy);
+      if (e.pointerType !== 'touch' || !touches.has(e.pointerId)) return;
+      const before = scrolls() ? centroid() : null;
+      touches.set(e.pointerId, e.clientY);
+      if (before === null || !scrolls()) return;
+      scrollBy(before - centroid());
     };
     const up = (e: PointerEvent) => {
       if (e.pointerType !== 'touch') return;
       touches.delete(e.pointerId);
-      lastY = null;
     };
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointermove', move);
@@ -140,7 +163,7 @@ export function DrawingCanvas({
       canvas.removeEventListener('pointerup', up);
       canvas.removeEventListener('pointercancel', up);
     };
-  }, [touchGestures]);
+  }, [touchGestures, fingerWrite]);
 
   const cursorClass = tool === 'eraser' ? 'cursor-cell' : 'cursor-crosshair';
 

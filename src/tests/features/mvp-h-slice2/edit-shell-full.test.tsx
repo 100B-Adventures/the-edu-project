@@ -1,4 +1,7 @@
+import { useContext } from 'react';
+
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -8,24 +11,53 @@ vi.mock('@/features/edit-shell/components/concept-note-panel', () => ({
   ConceptNotePanel: () => <div>개념노트 내용</div>,
 }));
 
-// 시안 v3.1.9 solve.html:793·824~825 goFull: 칸을 누르면 화면 전체, Esc·'전체 화면 끄기'로 복귀.
-describe('편집 셸 전체 화면(시안 solve.html:824)', () => {
+// 3.2.0(D-170): 풀이 셸 칸 첫 누름은 전체 화면이 아니다. 전체 화면은 머리 줄 단추(EditShellActionsContext.setFull)와 Esc 로만 켜고 끈다.
+describe('편집 셸 전체 화면(AC-77l · A078·A103·A106)', () => {
+  const FullButton = () => {
+    const shell = useContext(EditShellActionsContext);
+    return (
+      <button
+        type="button"
+        aria-label="전체 화면"
+        aria-pressed={shell?.full ?? false}
+        onClick={() => shell?.setFull(!shell.full)}
+      >
+        머리 전체 화면
+      </button>
+    );
+  };
   const open = () =>
     renderWithQuery(
       <EditShell rail={{ screen: 'blank' }}>
+        <FullButton />
         <p data-testid="paper">필기 칸</p>
         <button type="button">칸 안 버튼</button>
       </EditShell>
     );
+  const root = () => screen.getByTestId('edit-shell-root');
 
-  it('T-ELM-FULL-1 칸을 누르면 셸이 화면 전체를 덮고 막대는 위·아래에 뜬다', () => {
+  it('T-ELM-FULL-1 칸을 눌러도(한 번·두 번·열 번) 전체 화면이 되지 않는다', () => {
     open();
-    const root = screen.getByTestId('edit-shell-root');
-    expect(root.getAttribute('data-full')).toBe('false');
-    fireEvent.click(screen.getByTestId('paper'));
-    expect(root.getAttribute('data-full')).toBe('true');
-    expect(root.className).toContain('fixed');
-    expect(root.className).toContain('inset-0');
+    expect(root().getAttribute('data-full')).toBe('false');
+    for (let i = 0; i < 10; i++) fireEvent.click(screen.getByTestId('paper'));
+    fireEvent.doubleClick(screen.getByTestId('paper'));
+    expect(root().getAttribute('data-full')).toBe('false');
+    expect(screen.queryByTestId('edit-shell-enter-hint')).toBeNull();
+  });
+
+  it('T-ELM-FULL-4 전체 화면이 아니어도 캔버스가 펜을 받는다(pointer-events 를 막지 않고 확대 커서도 두지 않는다)', () => {
+    open();
+    const body = screen.getByTestId('edit-shell-body');
+    expect(body.className).not.toContain('pointer-events-none');
+    expect(body.className).not.toContain('cursor-zoom-in');
+  });
+
+  it('T-ELM-FULL-5 머리 줄 전체 화면 단추로 켜면 셸이 화면 전체를 덮고 막대는 위·아래에 뜬다', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: '전체 화면' }));
+    expect(root().getAttribute('data-full')).toBe('true');
+    expect(root().className).toContain('fixed');
+    expect(root().className).toContain('inset-0');
     expect(screen.getByTestId('edit-shell-header').className).toContain(
       'fixed'
     );
@@ -36,37 +68,19 @@ describe('편집 셸 전체 화면(시안 solve.html:824)', () => {
     );
   });
 
-  it('T-ELM-FULL-4 크게 열리기 전에는 캔버스가 펜을 받지 않고, 크게 열면 "이제 써요" 안내가 뜬다(R16-09: 시안 solve.html:274·824)', () => {
-    open();
-    const body = screen.getByTestId('edit-shell-body');
-    expect(body.className).toContain('[&_canvas]:pointer-events-none');
-    expect(screen.queryByTestId('edit-shell-enter-hint')).toBeNull();
-    fireEvent.click(screen.getByTestId('paper'));
-    expect(body.className).not.toContain('[&_canvas]:pointer-events-none');
-    expect(screen.getByTestId('edit-shell-enter-hint')).toHaveTextContent(
-      '크게 열었어요 · 이제 써요'
-    );
-  });
-
   it('T-ELM-FULL-2 칸 안 버튼을 누르면 전체 화면이 되지 않는다(거절)', () => {
     open();
     fireEvent.click(screen.getByText('칸 안 버튼'));
-    expect(
-      screen.getByTestId('edit-shell-root').getAttribute('data-full')
-    ).toBe('false');
+    expect(root().getAttribute('data-full')).toBe('false');
   });
 
   it('T-ELM-FULL-3 Esc 와 전체 화면 끄기 버튼으로 돌아온다', () => {
     open();
-    fireEvent.click(screen.getByTestId('paper'));
+    fireEvent.click(screen.getByRole('button', { name: '전체 화면' }));
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(
-      screen.getByTestId('edit-shell-root').getAttribute('data-full')
-    ).toBe('false');
-    fireEvent.click(screen.getByTestId('paper'));
+    expect(root().getAttribute('data-full')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: '전체 화면' }));
     fireEvent.click(screen.getByTestId('edit-full-exit'));
-    expect(
-      screen.getByTestId('edit-shell-root').getAttribute('data-full')
-    ).toBe('false');
+    expect(root().getAttribute('data-full')).toBe('false');
   });
 });
