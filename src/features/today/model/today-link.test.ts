@@ -12,7 +12,7 @@ describe('TODAY-LINK 오늘 줄 도착 주소', () => {
     ).toBe('/dashboard/student/review/blank/91');
   });
 
-  it('TODAY-LINK-2 오답 기록 번호가 없으면 기존처럼 풀이노트로 간다', () => {
+  it('TODAY-LINK-2 풀이노트 핀 고치기 줄(오답 기록 없음, 백지 다시 풀기 아님)은 그 풀이노트로 간다', () => {
     expect(
       hrefOfTodayLink({
         type: 'NOTE_WRITE',
@@ -25,5 +25,14 @@ describe('TODAY-LINK 오늘 줄 도착 주소', () => {
     expect(hrefOfTodayLink({ type: 'NOTE_WRITE', params: { dayNo: 3 } })).toBe(
       '/dashboard/student/program/days/3'
     );
+  });
+
+  it('TODAY-LINK-4 시작 가능한 오답 기록이 없는 풀이노트 1장(BLANK_RETRY_WAIT)은 풀이노트로 보내지 않고 이동 없이 글로만 둔다 (D-158)', () => {
+    expect(
+      hrefOfTodayLink({
+        type: 'BLANK_RETRY_WAIT',
+        params: { solutionNoteId: 55, challengeId: 8 },
+      })
+    ).toBeNull();
   });
 });

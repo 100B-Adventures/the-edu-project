@@ -51,6 +51,16 @@ export const LevelTestPage = () => {
     'readiness' | 'profile' | 'answers' | 'photo'
   >('readiness');
   const [form, setForm] = useState<LevelFormState>(EMPTY_LEVEL_FORM);
+  // 튜토리얼 끝 화면 '내 레벨 결과 보기'(/level?result=번호): 로그인한 학생이 마친 레벨 테스트 결과를 바로 연다(PRD AC-61j).
+  const { openPastResult } = flow;
+  useEffect(() => {
+    if (guest) return;
+    const raw = new URLSearchParams(window.location.search).get('result');
+    const id = raw ? Number(raw) : NaN;
+    if (Number.isInteger(id) && id > 0) void openPastResult(id);
+    // 주소의 결과 번호는 처음 한 번만 연다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guest]);
   /** 결과를 받은 뒤 보는 화면: 결과 → 결과 공유 → 신청·결제(시안 level.html 단계 6·7·8). */
   const [view, setView] = useState<'result' | 'share' | 'ok'>('result');
   const [program, setProgram] = useState<Program | null>(null);

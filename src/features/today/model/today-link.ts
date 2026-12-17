@@ -19,7 +19,8 @@ export const hrefOfTodayLink = (
   switch (link.type) {
     case 'NOTE_VIEW':
     case 'NOTE_WRITE': {
-      /* 풀이노트 1장(BLANK_RETRY) 줄은 풀이노트가 아니라 백지 다시 풀기(day.blank)로 간다.
+      /* 풀이노트 1장(BLANK_RETRY) 줄은 시작할 수 있는 오답 기록(wrongAnswerId)이 있을 때만 이 줄로 온다. 없으면 서버가 BLANK_RETRY_WAIT 로 줘서 이동이 없다.
+       * 풀이노트 1장(BLANK_RETRY) 줄은 풀이노트가 아니라 백지 다시 풀기(day.blank)로 간다.
        * 시안 today.html 은 day.solve, 유저플로우 M41 은 day.blank 로 갈렸고 D-158(PRD FR-60 · AC-60i·k)이 백지를 정했다. */
       const wrongAnswerId = num(p.wrongAnswerId);
       if (
