@@ -47,4 +47,12 @@ describe('노트 사진 가드(디자인 QA 묶음 C: 48px 로고가 늘어난 �
     render(<Probe url={null} />);
     expect(screen.getByText('글 요약')).toBeInTheDocument();
   });
+
+  it('T-NP-5 작은 그림으로 걸러진 뒤 같은 자리에서 정상 주소로 바뀌면 그 사진은 다시 그린다', () => {
+    const { rerender } = render(<Probe url="/logo.png" />);
+    loadWith(48);
+    expect(screen.getByText('글 요약')).toBeInTheDocument();
+    rerender(<Probe url="/real.png" />);
+    expect(screen.getByAltText('사진')).toHaveAttribute('src', '/real.png');
+  });
 });

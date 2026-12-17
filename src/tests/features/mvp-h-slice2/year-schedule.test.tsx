@@ -2,20 +2,36 @@ import { YearSchedule } from '@/features/schedule/components/year-schedule';
 import { academicYearStart } from '@/features/schedule/model/year-grid';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithQuery } from '../mvp-h-slice1/helpers';
 
-const mocks = vi.hoisted(() => ({ update: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  update: vi.fn(),
+  schoolLevel: 'HIGH' as string | null,
+  extra: [] as Array<Record<string, unknown>>,
+}));
 
 const iso = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 /** 오늘이 속한 학년도(3월~다음해 2월) 안의 12월 12일. 1~2월에 돌려도 학년도 줄 밖으로 나가지 않는다. */
 const EVENT_DATE = `${academicYearStart(iso(new Date()))}-12-12`;
 
+vi.mock('@/entities/student', () => ({
+  repository: {
+    mypage: {
+      basicInfo: {
+        getBasicInfo: () =>
+          Promise.resolve({ schoolLevel: mocks.schoolLevel, currentGrade: 2 }),
+      },
+    },
+  },
+}));
+
 vi.mock('@/features/schedule/hooks/use-schedule', () => ({
   useYearEventsQuery: () => ({
     data: [
+      ...mocks.extra,
       {
         id: 1,
         kind: 'EXAM',
@@ -37,6 +53,11 @@ vi.mock('@/features/schedule/hooks/use-schedule', () => ({
 }));
 
 describe('MVP-H 조각 2 연간 일정', () => {
+  beforeEach(() => {
+    mocks.schoolLevel = 'HIGH';
+    mocks.extra = [];
+  });
+
   it('T-SCH-7 이벤트 수와 무관하게 학년도 3월부터 2월까지 달마다 한 줄, 줄마다 31칸 히트맵으로 그린다(시안 today.html drawYear)', () => {
     renderWithQuery(<YearSchedule />);
 
@@ -123,5 +144,47 @@ describe('MVP-H 조각 2 연간 일정', () => {
     );
 
     expect(screen.getByLabelText('시작일')).toHaveValue(expected);
+  });
+
+  it('T-SCH-10 학교에 다니는 학생의 범례는 학교 시험이다(AC-84c)', async () => {
+    renderWithQuery(<YearSchedule />);
+
+    expect(await screen.findByText('학교 시험')).toBeVisible();
+    expect(screen.queryByText(/검정고시/)).toBeNull();
+  });
+
+  it('T-SCH-11 학교 밖 학생(schoolLevel OTHER)의 범례와 시험 종류는 검정고시다(AC-84c, 시안 OUT())', async () => {
+    mocks.schoolLevel = 'OTHER';
+    renderWithQuery(<YearSchedule />);
+
+    expect(await screen.findByText(/검정고시 · 공고되면 표시/)).toBeVisible();
+    expect(screen.queryByText('학교 시험')).toBeNull();
+  });
+
+  it('T-SCH-12 같은 날 일정이 둘이면 둘 다 보이고 칸을 누를 때마다 다음 일정을 고른다', async () => {
+    const user = userEvent.setup();
+    mocks.extra = [
+      {
+        id: 2,
+        kind: 'MOCK',
+        title: '같은날모의',
+        startsOn: EVENT_DATE,
+        endsOn: null,
+        targetGrade: null,
+      },
+    ];
+    renderWithQuery(<YearSchedule />);
+
+    const cell = screen.getByRole('button', {
+      name: /같은날모의, 기말고사 12\/12/,
+    });
+    await user.click(cell);
+    expect(screen.getByTestId('year-event-detail')).toHaveTextContent(
+      '같은날모의'
+    );
+    await user.click(cell);
+    expect(screen.getByTestId('year-event-detail')).toHaveTextContent(
+      '기말고사'
+    );
   });
 });

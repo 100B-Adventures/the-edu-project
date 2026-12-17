@@ -31,9 +31,11 @@ type YearHeatGridProps = {
   onSelect: (id: number) => void;
 };
 
-/** 날짜 → 그 날을 덮는 첫 일정. 여러 날 일정은 끝날까지 같은 색으로 칠하고 이름은 첫 날에만 단다. */
+type DayHit = { event: YearEvent; first: boolean };
+
+/** 날짜 → 그 날을 덮는 일정 전부(같은 날·겹치는 기간 포함). 여러 날 일정은 끝날까지 같은 색으로 칠하고 이름은 첫 날에만 단다. */
 const indexEvents = (events: readonly YearEvent[]) => {
-  const byDate = new Map<string, { event: YearEvent; first: boolean }>();
+  const byDate = new Map<string, DayHit[]>();
   for (const event of events) {
     const last =
       event.endsOn && event.endsOn > event.startsOn
@@ -43,12 +45,22 @@ const indexEvents = (events: readonly YearEvent[]) => {
     for (let guard = 0; guard < 370; guard += 1) {
       const date = cursor.toISOString().slice(0, 10);
       if (date > last) break;
-      if (!byDate.has(date))
-        byDate.set(date, { event, first: date === event.startsOn });
+      const list = byDate.get(date) ?? [];
+      list.push({ event, first: date === event.startsOn });
+      byDate.set(date, list);
       cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
   }
   return byDate;
+};
+
+/** 같은 날 일정이 여럿이면 칸을 누를 때마다 다음 일정으로 넘어가며 고른다(전부 닿는다). 하나면 그 일정. */
+export const nextEventId = (
+  hits: readonly DayHit[],
+  selectedId: number | null
+) => {
+  const index = hits.findIndex((item) => item.event.id === selectedId);
+  return hits[(index + 1) % hits.length]?.event.id ?? selectedId ?? 0;
 };
 
 /** 시안 today.html `.yr`: 3월부터 2월까지 달마다 한 줄, 하루가 한 칸인 히트맵. 좁은 화면은 가로로 민다. */
@@ -113,7 +125,8 @@ export const YearHeatGrid = ({
                 </b>
                 <div className={CELLS}>
                   {cells.map((cell) => {
-                    const hit = byDate.get(cell.date);
+                    const hits = byDate.get(cell.date);
+                    const hit = hits?.[0];
                     const tone = cn(
                       'relative h-5.5 rounded-sm',
                       cell.inBand
@@ -123,16 +136,17 @@ export const YearHeatGrid = ({
                           : 'bg-gray-2',
                       hit && EVENT_TONE[hit.event.kind],
                       cell.today && 'outline-gray-12 z-10 outline-2',
-                      hit &&
-                        selectedId === hit.event.id &&
+                      hits?.some((item) => item.event.id === selectedId) &&
                         'outline-odok-acc z-10 outline-2'
                     );
-                    const label = hit?.first ? (
+                    const titles = hits?.map((item) => item.event.title) ?? [];
+                    const label = hits?.some((item) => item.first) ? (
                       <em className="font-caption-heading border-line-line1 text-text-main absolute bottom-full left-1/2 z-20 max-w-24 -translate-x-1/2 truncate rounded-sm border bg-white px-1 not-italic">
-                        {hit.event.title}
+                        {titles[0]}
+                        {titles.length > 1 ? ` 외 ${titles.length - 1}` : ''}
                       </em>
                     ) : null;
-                    if (!hit)
+                    if (!hit || !hits)
                       return (
                         <i
                           key={cell.day}
@@ -143,10 +157,16 @@ export const YearHeatGrid = ({
                       <button
                         key={cell.day}
                         type="button"
-                        aria-label={`${hit.event.title} ${cell.date.slice(5).replace('-', '/')}`}
-                        aria-pressed={selectedId === hit.event.id}
-                        onClick={() => onSelect(hit.event.id)}
-                        className={cn(tone, 'cursor-pointer')}
+                        aria-label={`${titles.join(', ')} ${cell.date.slice(5).replace('-', '/')}`}
+                        aria-pressed={hits.some(
+                          (item) => item.event.id === selectedId
+                        )}
+                        onClick={() => onSelect(nextEventId(hits, selectedId))}
+                        // 칸은 22px 라 눈에 보이는 크기는 두고, 눌리는 영역만 44px 이상으로 넓힌다.
+                        className={cn(
+                          tone,
+                          'cursor-pointer before:absolute before:-inset-3 before:content-[""]'
+                        )}
                       >
                         {label}
                       </button>

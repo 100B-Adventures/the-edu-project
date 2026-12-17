@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { repository as studentRepository } from '@/entities/student';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import type {
   YearEvent,
@@ -57,6 +58,14 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
     queryFn: slice3Repository.programOrNull,
     retry: false,
   });
+  // 시안 today.html OUT(): 학교 밖 학생은 학교 시험 대신 검정고시. 학교 구분은 가입 때 저장된 학생 기본 정보(schoolLevel)를 쓴다.
+  const profile = useQuery({
+    queryKey: ['year-student-school-level'],
+    queryFn: () => studentRepository.mypage.basicInfo.getBasicInfo(),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+  const outOfSchool = profile.data?.schoolLevel === 'OTHER';
   const band = programBand(program.data ?? null, todayDate);
   const deadlines = nearestDeadlines(allEvents, todayDate);
   const selected = allEvents.find((event) => event.id === selectedId) ?? null;
@@ -144,7 +153,7 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
           </li>
           <li className="flex items-center gap-1.5">
             <i className="bg-gray-12 size-3 rounded-sm" />
-            학교 시험
+            {outOfSchool ? '검정고시 · 공고되면 표시' : '학교 시험'}
           </li>
           <li className="flex items-center gap-1.5">
             <i className="bg-odok-acc size-3 rounded-sm" />
@@ -179,7 +188,7 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
             size="none"
             type="button"
             onClick={() => setAdding((value) => !value)}
-            className="border-odok-acc text-odok-acc rounded-card font-body1-heading mt-2 h-13 w-full border-[1.5px] border-dashed bg-white"
+            className="border-odok-acc text-odok-acc rounded-card font-body1-heading mt-2 h-13 w-full border-2 border-dashed bg-white"
           >
             + 시험·모의고사 추가
           </Button>
@@ -210,7 +219,7 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
                     key={kind.value}
                     value={kind.value}
                   >
-                    {kind.label}
+                    {kind.value === 'EXAM' && outOfSchool ? '검정고시' : kind.label}
                   </option>
                 ))}
               </select>
