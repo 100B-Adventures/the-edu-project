@@ -8,6 +8,7 @@ import { PENDING_REQUEST_COUNT_KEY } from '@/features/app-shell/hooks/use-pendin
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import {
   type LessonRequestRow,
+  type TeacherWeekSummary,
   backendExtras,
 } from '@/features/mvp-h-slice3/api/backend-extras';
 import { useInvitationQuery } from '@/features/study-rooms/hooks/use-invitation-query';
@@ -23,6 +24,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Home, Inbox, Users } from 'lucide-react';
 
 import { requestMetaLabel, requestTimeLabel } from '../model/request-time';
+import { tutorialLabel, weekMinutesLabel } from '../model/request-tutorial';
 
 const DECLINE_REASONS = [
   '일정이 안 맞아요',
@@ -152,6 +154,17 @@ const RequestRow = ({
               “{request.message}”
             </p>
           )}
+          <p
+            data-testid="request-tutorial"
+            className={cn(
+              'font-caption-heading rounded-pill inline-flex h-7 w-fit items-center px-2.5',
+              request.tutorial?.phase === 'DONE'
+                ? 'bg-system-success-alt text-system-success-text'
+                : 'bg-orange-1 text-orange-10'
+            )}
+          >
+            {tutorialLabel(request.tutorial)}
+          </p>
           <div
             data-testid="request-existing"
             className="gap-inline-gap flex flex-col"
@@ -278,7 +291,7 @@ const LINK_ROW =
  * 선생님 홈(시안 3.1.9 t-requests, clean-frames t-requests-teacher-empty-390/1280).
  * 위에서 아래로: 제목 → 이번 주 한 줄 → 1:1 신청 카드(빈 상태: 아이콘·제목·초대 코드 안내·초대 링크 복사) → 학생 현황·교무실 두 줄.
  * 신청 카드는 서버 목록(GET /teacher/lesson-requests)에서만 온다. 0건이면 초대 링크 복사 안내(AC-88g).
- * 이번 주 한 줄의 공개선언 확인·쓴 시간은 집계 API 가 없어 "–" 로 둔다.
+ * 이번 주 한 줄은 GET /teacher/lesson-requests/week-summary 의 처리 수·쓴 시간이고, 서버가 값을 못 주면 "–" 로 둔다.
  */
 export const TeacherRequestsPage = () => {
   const rooms = useTeacherDashboardStudyRoomListQuery();
@@ -289,6 +302,7 @@ export const TeacherRequestsPage = () => {
   const toggle = useToggleInvitation(room?.id ?? 0);
   const queryClient = useQueryClient();
   const [requests, setRequests] = useState<LessonRequestRow[]>([]);
+  const [week, setWeek] = useState<TeacherWeekSummary | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
   /** M73: 승인하면 그 신청 줄은 사라지고, 방으로 가는 '스터디룸 가기' 한 줄이 남는다. */
   const [approvedNames, setApprovedNames] = useState<string[]>([]);
@@ -296,6 +310,9 @@ export const TeacherRequestsPage = () => {
     let active = true;
     void backendExtras.teacherLessonRequests().then((rows) => {
       if (active) setRequests(inviteFirst(rows));
+    });
+    void backendExtras.teacherWeekSummary().then((summary) => {
+      if (active) setWeek(summary);
     });
     return () => {
       active = false;
@@ -328,13 +345,16 @@ export const TeacherRequestsPage = () => {
       >
         <span>이번 주</span>
         <span>
-          1:1 신청 처리 <b className="text-text-main">0</b>
+          1:1 신청 처리{' '}
+          <b className="text-text-main" data-testid="week-processed">
+            {week ? week.processedRequests : '–'}
+          </b>
         </span>
         <span>
-          공개선언 확인 <b className="text-text-main">–</b>
-        </span>
-        <span>
-          쓴 시간 <b className="text-text-main">–</b>
+          쓴 시간{' '}
+          <b className="text-text-main" data-testid="week-minutes">
+            {weekMinutesLabel(week?.minutes)}
+          </b>
         </span>
       </p>
       <section
@@ -397,6 +417,8 @@ export const TeacherRequestsPage = () => {
                       request.studentName || '학생',
                     ]);
                   setRequests((rows) => rows.filter((row) => row.id !== id));
+                  // 처리한 만큼 '이번 주' 처리 수·쓴 시간도 새로 읽는다.
+                  void backendExtras.teacherWeekSummary().then(setWeek);
                   // 메뉴 옆 '신청 N건' 숫자도 같은 순간 줄어야 한다(시안 t-requests 단일 건수).
                   void queryClient.invalidateQueries({
                     queryKey: PENDING_REQUEST_COUNT_KEY,

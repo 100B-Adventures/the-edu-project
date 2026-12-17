@@ -146,8 +146,8 @@ export const QuestSection = ({
             >
               <Button
                 variant="unstyled"
-                disabled={item.wrongAnswerId === null || done}
-                onClick={() => item.wrongAnswerId !== null && onOpen(item)}
+                disabled={(item.wrongAnswerId === null && item.challengeId === null) || done}
+                onClick={() => onOpen(item)}
                 data-testid="review-quest-item"
                 className="border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad hover:shadow-popover flex w-full flex-col items-start gap-2 border bg-white p-2 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
               >

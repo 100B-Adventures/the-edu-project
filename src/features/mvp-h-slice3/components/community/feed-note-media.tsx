@@ -1,12 +1,11 @@
 'use client';
 
-import { useState } from 'react';
-
 import { PublicRedactedNoteImage } from '@/features/public-note-redaction/components/public-redacted-note-image';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { History } from 'lucide-react';
 
 import type { FeedItem } from '../../model/types';
+import { useNotePhoto } from './note-photo-guard';
 
 export const noteKindLabel = (item: FeedItem) => {
   if (item.noteKind === 'CONCEPT') return '개념노트';
@@ -30,9 +29,8 @@ export const FeedNoteMedia = ({
   /** 시안 .fixb: 우수 카드 사진 오른쪽 아래 "N번 고침". 값이 없거나 0이면 그리지 않는다. */
   showFix?: boolean;
 }) => {
-  // 1x1 자리표시 사진(naturalWidth <= 2)은 사진으로 치지 않고 글 요약 틀로 돌린다.
-  const [tiny, setTiny] = useState(false);
-  const photo = item.redactedImageUrl && !tiny ? item.redactedImageUrl : null;
+  // 너무 작은 자리표시 그림(1x1·48px 로고)은 사진으로 치지 않고 글 요약 틀로 돌린다.
+  const { photo, onLoad } = useNotePhoto(item.redactedImageUrl);
   return (
     <div
       className={`bg-gray-1 relative w-full overflow-hidden ${ratioClass}`}
@@ -41,9 +39,7 @@ export const FeedNoteMedia = ({
       {photo ? (
         <PublicRedactedNoteImage
           redactedImageUrl={photo}
-          onLoad={(event) => {
-            if (event.currentTarget.naturalWidth <= 2) setTiny(true);
-          }}
+          onLoad={onLoad}
           alt={`${item.title} 가림 사본`}
           className="size-full rounded-none object-cover object-top"
         />

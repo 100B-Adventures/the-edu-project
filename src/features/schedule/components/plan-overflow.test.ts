@@ -15,12 +15,12 @@ describe('day.plan 가로 넘침 방지와 day.blank 390 아래 여백', () => {
     expect(src).not.toMatch(/grid grid-cols-2 gap-2/);
   });
 
-  test('T-OVF-2 연간 12칸은 1024 이상에서 min-w 없이 한 줄에 다 보이고 1023 이하만 가로로 민다', () => {
-    const src = read('features/schedule/components/year-schedule.tsx');
-    expect(src).toContain('max-shell:min-w-210');
-    expect(src).not.toMatch(/(^|[\s"])min-w-210/);
-    expect(src).toContain('grid-cols-12');
-    expect(src).toContain('overflow-x-auto');
+  test('T-OVF-2 연간 히트맵은 1024 이상에서 min-w 없이 한 줄 31칸이 다 보이고 1023 이하만 가로로 민다', () => {
+    const grid = read('features/schedule/components/year-heat-grid.tsx');
+    expect(grid).toContain('max-shell:min-w-140');
+    expect(grid).not.toMatch(/(^|[\s"])min-w-140/);
+    expect(grid).toContain('grid-cols-[repeat(31,minmax(0,1fr))]');
+    expect(grid).toContain('overflow-x-auto');
   });
 
   test('T-OVF-3 day.blank 390 본문 아래 여백은 탭바 높이+safe-area 이상이다', () => {

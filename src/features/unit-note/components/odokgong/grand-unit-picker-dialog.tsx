@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import type { UnitNoteNode } from '@/entities/unit-note';
 import { Button, Dialog } from '@/shared/components/ui';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
+import { X } from 'lucide-react';
 
 type GrandUnitPickerDialogProps = {
   isOpen: boolean;
@@ -42,8 +43,22 @@ export const GrandUnitPickerDialog = ({
         className="max-w-dialog-sm p-card-pad gap-4"
         data-testid="grand-unit-picker"
       >
-        <Dialog.Header>
+        <Dialog.Header className="flex-row items-center justify-between">
           <Dialog.Title>대단원 고르기</Dialog.Title>
+          {/* 시안 notes.html #pkx: 창 머리 오른쪽 ×. 공용 Dialog 는 ×를 그리지 않으므로 이 창에서 둔다(A231) */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="새 단원 창 닫기"
+            data-testid="grand-unit-picker-x"
+            onClick={onClose}
+          >
+            <X
+              size={18}
+              aria-hidden
+            />
+          </Button>
           <Dialog.Description className="sr-only">
             과목과 단원을 골라 노트 한 권을 열어요
           </Dialog.Description>

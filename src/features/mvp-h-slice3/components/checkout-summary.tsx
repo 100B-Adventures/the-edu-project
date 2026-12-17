@@ -22,6 +22,10 @@ export type CheckoutSummaryProps = {
   free?: boolean;
   /** 담기 요청이 오래 걸리거나 저장에 실패해 같은 단추로 다시 받는 상태(시안 ce=save·timeout). */
   freeRetry?: boolean;
+  /** 쿠폰 받기가 오래 걸리거나 저장에 실패했을 때 단추 위에 보이는 안내(시안 ce=timeout·save). */
+  freeNote?: string;
+  /** 쿠폰 번호를 적어 둔 채 로그인이 필요한 상태(시안 ce=login). */
+  couponPending?: boolean;
   /** 비회원이면 로그인 주소. 있으면 결제 단추 대신 로그인 단추를 보인다(M10). */
   loginHref?: string;
   onAgreeChange: (value: boolean) => void;
@@ -41,6 +45,8 @@ export const CheckoutSummary = ({
   loading = false,
   free = false,
   freeRetry = false,
+  freeNote = '',
+  couponPending = false,
   loginHref,
   onAgreeChange,
   onSubmit,
@@ -68,6 +74,15 @@ export const CheckoutSummary = ({
           <span>낼 금액</span>
           <span>0원</span>
         </div>
+        {freeNote && (
+          <p
+            role="alert"
+            data-testid="checkout-free-note"
+            className="font-body2-heading text-system-warning"
+          >
+            {freeNote}
+          </p>
+        )}
         <Button
           size="cta"
           data-testid="checkout-free-submit"
@@ -76,7 +91,11 @@ export const CheckoutSummary = ({
           disabled={disabled || busy}
           className="w-full"
         >
-          {busy ? '내 서재에 넣는 중' : freeRetry ? '다시 받기' : '결제 없이 담기'}
+          {busy
+            ? '내 서재에 넣는 중'
+            : freeRetry
+              ? '다시 받기'
+              : '결제 없이 담기'}
         </Button>
         <p className="font-caption-normal text-gray-9 text-center">
           {busy
@@ -89,10 +108,10 @@ export const CheckoutSummary = ({
   const buttonLabel = loading
     ? '상품을 불러오는 중이에요'
     : busy
-    ? '확인 중이에요'
-    : retry
-      ? `${won(total)} 다시 결제`
-      : `${won(total)} 결제하기`;
+      ? '확인 중이에요'
+      : retry
+        ? `${won(total)} 다시 결제`
+        : `${won(total)} 결제하기`;
   return (
     <aside
       aria-label="주문 요약"
@@ -101,7 +120,7 @@ export const CheckoutSummary = ({
     >
       <div className="font-body2-heading text-gray-9 flex justify-between">
         <span>상품</span>
-        <span>{won(amount)}</span>
+        <span>{loading ? '–' : won(amount)}</span>
       </div>
       {discount > 0 && (
         <div className="font-body2-heading text-orange-10 flex justify-between">
@@ -114,7 +133,7 @@ export const CheckoutSummary = ({
         aria-live="polite"
       >
         <span>결제</span>
-        <span>{won(total)}</span>
+        <span>{loading ? '–' : won(total)}</span>
       </div>
       {loginHref ? (
         <>
@@ -122,7 +141,9 @@ export const CheckoutSummary = ({
             data-testid="checkout-login-note"
             className="font-body2-heading text-gray-9"
           >
-            로그인하면 이 화면으로 돌아와 이어서 결제할 수 있어요.
+            {couponPending
+              ? '로그인이 필요해요. 로그인하면 이 화면으로 돌아와 쿠폰이 그대로 적용돼요.'
+              : '로그인하면 이 화면으로 돌아와 이어서 결제할 수 있어요.'}
           </p>
           <Button
             asChild
@@ -133,9 +154,14 @@ export const CheckoutSummary = ({
               href={loginHref}
               data-testid="checkout-login"
             >
-              로그인
+              {couponPending ? '카카오로 로그인' : '로그인'}
             </Link>
           </Button>
+          {couponPending && (
+            <p className="font-caption-normal text-gray-9 text-center">
+              가입하지 않았다면 같은 버튼으로 가입돼요
+            </p>
+          )}
         </>
       ) : (
         <Button

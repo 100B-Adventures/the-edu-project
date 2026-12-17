@@ -5,12 +5,13 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { handwritingRepository } from '@/entities/handwriting';
+import { reviewKeys, reviewRepository } from '@/entities/wrong-answer';
 import { useTodayTasksQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { useOpenChallengeListQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { useImportProblemsMutation } from '@/features/review/hooks/use-review';
 import { Button, Dialog, showBottomToast } from '@/shared/components/ui';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
   Camera,
@@ -70,6 +71,8 @@ export const ProblemImportDialog = ({
   const fileRef = useRef<HTMLInputElement>(null);
   const importMutation = useImportProblemsMutation();
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const [taking, setTaking] = useState(false);
   const community = useOpenChallengeListQuery({});
   const teacher = useQuery({
     queryKey: ['unit-note', 'import-sources', 'TEACHER'],
@@ -124,11 +127,27 @@ export const ProblemImportDialog = ({
     ? picked
     : (visible[0]?.key ?? 'mine');
 
-  /** '풀고 N회독에 추가': 시안 notes.html:176 대로 창을 닫고 토스트만 띄운다(화면 이동 없음). */
-  const take = (row: ProblemRow) => {
+  /**
+   * '풀고 N회독에 추가': 시안 notes.html:176 의 창 닫힘·토스트에 더해, PRD AC-62b 대로 '풀기 시작' 순간 그 문제를
+   * N회독 새로 풀 문제로 서버에 등록한 뒤에만 성공으로 알리고 풀이판으로 간다. 등록에 실패하면 창을 그대로 두고 다시 누르게 한다.
+   */
+  const take = async (row: ProblemRow) => {
+    if (taking) return;
+    if (row.challengeId !== null) {
+      setTaking(true);
+      try {
+        await reviewRepository.startNew(row.challengeId);
+      } catch {
+        showBottomToast('N회독에 넣지 못했어요. 다시 눌러 주세요.');
+        return;
+      } finally {
+        setTaking(false);
+      }
+      void queryClient.invalidateQueries({ queryKey: reviewKeys.all });
+    }
     onClose();
     showBottomToast(IMPORT_TAKEN_TOAST);
-    // PRD AC-85b·FR-62: 풀이를 시작하면 그 문제의 풀이판으로 간다. N회독 등록은 첫 제출 때 서버가 한다(토스트 문구 그대로).
+    // PRD AC-85b·FR-62: 풀이를 시작하면 그 문제의 풀이판으로 간다.
     if (row.challengeId !== null) {
       router.push(PUBLIC.OPEN_CHALLENGE.DETAIL(row.challengeId));
     }
@@ -280,7 +299,8 @@ export const ProblemImportDialog = ({
                   <Button
                     size="small"
                     variant="outlined"
-                    onClick={() => take(row)}
+                    onClick={() => void take(row)}
+                    disabled={taking}
                     data-testid="problem-import-take"
                   >
                     풀고 N회독에 추가

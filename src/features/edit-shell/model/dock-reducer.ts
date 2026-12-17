@@ -27,6 +27,7 @@ export type DockAction =
       x?: number;
       y?: number;
     }
+  | { type: 'MOVE'; panelId: string; x: number; y: number }
   | { type: 'COLLAPSE'; panelId: string }
   | {
       type: 'ENLARGE';
@@ -101,6 +102,17 @@ export const dockReducer = (
             width: 360,
             height: 480,
           },
+        },
+      };
+    }
+    case 'MOVE': {
+      const panel = state.floating[action.panelId];
+      if (!panel) return state;
+      return {
+        ...state,
+        floating: {
+          ...state.floating,
+          [action.panelId]: { ...panel, x: action.x, y: action.y },
         },
       };
     }

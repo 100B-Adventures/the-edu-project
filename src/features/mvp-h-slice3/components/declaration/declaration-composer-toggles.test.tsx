@@ -74,4 +74,28 @@ describe('자기선언 쓰기 칸 A053·A211(시안 declare.html)', () => {
       '공개 카드에는 아직 고른 이름이 안 나가요'
     );
   });
+
+  it('T-DCL-E1 비어 있는 채로 저장을 누르면 "한 줄 이상 써요"가 보이고 저장 요청은 가지 않는다', async () => {
+    const create = vi
+      .spyOn(slice3Repository, 'createDeclaration')
+      .mockResolvedValue(stored);
+    create.mockClear();
+    open();
+    expect(screen.queryByTestId('declare-empty-alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '나만 보기로 저장' }));
+    expect(await screen.findByTestId('declare-empty-alert')).toHaveTextContent(
+      '한 줄 이상 써요'
+    );
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('T-DCL-E1 거절: 한 줄이라도 쓰면 경고가 사라진다', async () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: '나만 보기로 저장' }));
+    expect(await screen.findByTestId('declare-empty-alert')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('자기선언 한 줄과 본문'), {
+      target: { value: '틀린 문제는 백지로 두지 않는다' },
+    });
+    expect(screen.queryByTestId('declare-empty-alert')).toBeNull();
+  });
 });

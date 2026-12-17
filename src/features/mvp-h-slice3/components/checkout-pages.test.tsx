@@ -1,5 +1,13 @@
+import mockRouter from 'next-router-mock';
+
 import { renderWithProviders } from '@/tests/utils';
-import { configure, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  configure,
+  fireEvent,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { CheckoutPage } from './checkout-pages';
@@ -15,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   sessionStatus: 'authenticated' as 'authenticated' | 'unauthenticated',
   couponCheck: vi.fn(),
   couponRedeem: vi.fn(),
+  library: vi.fn(),
   couponReissue: vi.fn(),
   loadOffers: vi.fn(),
 }));
@@ -48,7 +57,9 @@ vi.mock('@/entities/course', () => ({
     createCourseOrder: mocks.createCourseOrder,
   },
 }));
-vi.mock('../api/slice3.repository', () => ({ slice3Repository: {} }));
+vi.mock('../api/slice3.repository', () => ({
+  slice3Repository: { library: (...args: unknown[]) => mocks.library(...args) },
+}));
 
 const PRODUCTS = [
   { productId: 70, planType: 'SELF_PACED', price: 99000 },
@@ -177,10 +188,24 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
   test('거절: 상품 주소가 잘못되면 틀(form·summary)은 남고 안내만 보인다', async () => {
     mocks.search = new URLSearchParams('courseId=abc');
     renderWithProviders(<CheckoutPage />);
-    expect(await screen.findByTestId('slice3-status')).toBeInTheDocument();
+    expect(
+      await screen.findByText('상품 주소를 확인해 주세요')
+    ).toBeInTheDocument();
     expect(screen.getByTestId('checkout-form')).toBeInTheDocument();
     expect(screen.getByTestId('checkout-summary')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '0원 결제하기' })).toBeDisabled();
+  });
+
+  test('T-CK-LOAD2 상품 주소 없이 판매 상품을 찾는 동안에는 0원이 아니라 불러오는 중이고 결제 버튼은 꺼져 있다', async () => {
+    mocks.search = new URLSearchParams('');
+    mocks.loadOffers.mockReturnValue(new Promise(() => undefined));
+    renderWithProviders(<CheckoutPage />);
+    const button = await screen.findByRole('button', {
+      name: '상품을 불러오는 중이에요',
+    });
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '0원 결제하기' })).toBeNull();
+    expect(screen.getByTestId('checkout-summary')).not.toHaveTextContent('0원');
   });
 
   test('T-CK-LOAD 상품을 읽는 동안에는 결제 버튼이 꺼져 있고 0원 결제하기가 보이지 않는다(R16-01)', async () => {
@@ -400,7 +425,11 @@ describe('이론편 쿠폰·비회원 로그인·기본 상품 (M10·M96·A035·
     expect(screen.getByTestId('checkout-summary')).toHaveTextContent('0원');
     fireEvent.click(submit);
     await waitFor(() =>
-      expect(mocks.couponRedeem).toHaveBeenCalledWith(7, 'K7MQ-X4PR-9HTB')
+      expect(mocks.couponRedeem).toHaveBeenCalledWith(
+        7,
+        'K7MQ-X4PR-9HTB',
+        expect.any(AbortSignal)
+      )
     );
     expect(mocks.createCourseOrder).not.toHaveBeenCalled();
   });
@@ -420,9 +449,152 @@ describe('이론편 쿠폰·비회원 로그인·기본 상품 (M10·M96·A035·
     expect(await screen.findByTestId('checkout-free-submit')).toHaveTextContent(
       '다시 받기'
     );
-    expect(await screen.findByTestId('checkout-error')).toHaveTextContent(
-      '아직 주문은 만들어지지 않았어요'
+    expect(await screen.findByTestId('checkout-free-note')).toHaveTextContent(
+      '받기를 끝내지 못했어요. 주문은 만들어지지 않았어요. 같은 쿠폰으로 다시 받을 수 있어요.'
     );
+  });
+
+  test('ce=paste 붙여 넣은 코드의 띄어쓰기·소문자를 맞추면 그 사실을 알린다, 이미 맞는 코드면 알리지 않는다', async () => {
+    mocks.couponCheck.mockResolvedValue(undefined);
+    renderWithProviders(<CheckoutPage />);
+    const input = await screen.findByLabelText('쿠폰 번호 12자리');
+    fireEvent.change(input, { target: { value: 'k7mq x4pr 9htb' } });
+    fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
+    await waitFor(() =>
+      expect(screen.getByTestId('checkout-coupon-message')).toHaveTextContent(
+        '붙여 넣은 코드의 띄어쓰기와 소문자를 맞췄어요 · 실전편 메일 신청자 무료'
+      )
+    );
+  });
+
+  test('ce=paste 거절: 이미 맞는 코드를 넣으면 맞췄다는 말 없이 기본 안내가 보인다', async () => {
+    mocks.couponCheck.mockResolvedValue(undefined);
+    renderWithProviders(<CheckoutPage />);
+    fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
+      target: { value: 'K7MQ-X4PR-9HTB' },
+    });
+    fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
+    await waitFor(() =>
+      expect(screen.getByTestId('checkout-coupon-message')).toHaveTextContent(
+        '메일 링크로 들어와 자동 적용됐어요'
+      )
+    );
+    expect(screen.getByTestId('checkout-coupon-message')).not.toHaveTextContent(
+      '맞췄어요'
+    );
+  });
+
+  test('ce=timeout 담기가 10초 넘도록 끝나지 않으면 요청을 끊고 "다시 받기"를 보이며, 다시 누르면 새 요청 하나만 나간다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mocks.couponCheck.mockResolvedValue(undefined);
+      const signals: AbortSignal[] = [];
+      mocks.couponRedeem.mockImplementationOnce(
+        (_course: number, _code: string, signal: AbortSignal) => {
+          signals.push(signal);
+          return new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () =>
+              reject(new Error('aborted'))
+            );
+          });
+        }
+      );
+      mocks.couponRedeem.mockResolvedValueOnce(undefined);
+      renderWithProviders(<CheckoutPage />);
+      fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
+        target: { value: 'K7MQX4PR9HTB' },
+      });
+      fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
+      fireEvent.click(await screen.findByTestId('checkout-free-submit'));
+      expect(screen.queryByTestId('checkout-free-note')).toBeNull();
+      expect(screen.getByTestId('checkout-free-submit')).toBeDisabled();
+      await act(async () => {
+        vi.advanceTimersByTime(10_500);
+      });
+      expect(signals[0]?.aborted).toBe(true);
+      expect(screen.getByTestId('checkout-free-note')).toHaveTextContent(
+        '처리가 오래 걸리고 있어요. 아직 주문은 만들어지지 않았어요.'
+      );
+      const retry = screen.getByTestId('checkout-free-submit');
+      expect(retry).toBeEnabled();
+      expect(retry).toHaveTextContent('다시 받기');
+      expect(mocks.couponRedeem).toHaveBeenCalledTimes(1);
+      fireEvent.click(retry);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(mocks.couponRedeem).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  const timeoutThenUsed = async (library: unknown[]) => {
+    mockRouter.setCurrentUrl('/checkout');
+    mocks.library.mockResolvedValue(library);
+    mocks.couponCheck.mockResolvedValue(undefined);
+    mocks.couponRedeem.mockImplementationOnce(
+      (_course: number, _code: string, signal: AbortSignal) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new Error('aborted')));
+        })
+    );
+    mocks.couponRedeem.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { data: { code: 'EBOOK_COUPON_USED' } },
+    });
+    renderWithProviders(<CheckoutPage />);
+    fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
+      target: { value: 'K7MQX4PR9HTB' },
+    });
+    fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
+    fireEvent.click(await screen.findByTestId('checkout-free-submit'));
+    await act(async () => {
+      vi.advanceTimersByTime(10_500);
+    });
+    fireEvent.click(screen.getByTestId('checkout-free-submit'));
+    await act(async () => {
+      await Promise.resolve();
+    });
+  };
+
+  test('ce=timeout 끊은 뒤 다시 받기가 "이미 쓴 쿠폰"이어도 서재에 책이 실제로 있으면 완료 화면으로 간다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await timeoutThenUsed([{ ebookId: 7 }]);
+      await waitFor(() =>
+        expect(mockRouter.asPath).toBe('/pay-done?type=ebook&free=1')
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('ce=timeout 거절: 서재가 비어 있으면 완료로 보내지 않고 이미 쓴 쿠폰이라고 알린다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await timeoutThenUsed([]);
+      expect(mockRouter.asPath).not.toBe('/pay-done?type=ebook&free=1');
+      expect(await screen.findByText(/이미 쓴 쿠폰이에요/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('ce=login 쿠폰 번호를 적은 비회원은 로그인 안내와 "카카오로 로그인"을 본다', async () => {
+    mocks.sessionStatus = 'unauthenticated';
+    renderWithProviders(<CheckoutPage />);
+    fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
+      target: { value: 'K7MQX4PR9HTB' },
+    });
+    fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
+    expect(await screen.findByTestId('checkout-login')).toHaveTextContent(
+      '카카오로 로그인'
+    );
+    expect(screen.getByTestId('checkout-login-note')).toHaveTextContent(
+      '쿠폰이 그대로 적용돼요'
+    );
+    expect(mocks.couponCheck).not.toHaveBeenCalled();
   });
 
   test('AC-83h 58일 상품에는 쿠폰 칸 대신 "쿠폰 없이 결제해요" 안내가 보인다', async () => {

@@ -8,6 +8,7 @@ import { useNoteReferences } from '@/features/unit-note/hooks/use-note-collabora
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
+import { BookOpen, Presentation, type LucideIcon } from 'lucide-react';
 
 /**
  * 시안 note-view '자료' 창. 이번 판은 수업 층(수업노트)과 전자책 쪽수만 싣는다.
@@ -21,12 +22,25 @@ type Pick = {
   onSelect?: (teachingNoteId: number | null) => void;
 };
 
-/** 시안 note-view .sx: 왼쪽 썸네일 칸(길이·쪽수 배지) + 오른쪽 2줄 제목과 부제. 썸네일 이미지는 자료 데이터에 없어 어두운 칸으로 둔다. */
-const MaterialThumb = ({ badge }: { badge?: string | null }) => (
+/**
+ * 시안 note-view .sx: 왼쪽 썸네일 칸(길이·쪽수 배지) + 오른쪽 2줄 제목과 부제.
+ * 자료 응답에 썸네일 그림이 없어(강의 구간·표지는 다음 조각) 검은 칸 대신 노트 바탕에 종류 아이콘을 둔다.
+ */
+const MaterialThumb = ({
+  badge,
+  icon: Icon,
+}: {
+  badge?: string | null;
+  icon: LucideIcon;
+}) => (
   <span
     data-testid="note-material-thumb"
-    className="bg-gray-12 rounded-button relative block h-15 w-24 shrink-0 overflow-hidden"
+    className="border-gray-2 bg-gray-1 text-gray-6 rounded-button relative flex h-15 w-24 shrink-0 items-center justify-center overflow-hidden border"
   >
+    <Icon
+      aria-hidden
+      className="size-6"
+    />
     {badge && (
       <em className="font-caption-heading absolute right-1 bottom-1 rounded bg-black/70 px-1 text-white not-italic">
         {badge}
@@ -135,7 +149,10 @@ const MaterialBody = ({
             className="font-body2-normal text-gray-10"
           >
             <span className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2.5 p-1.5">
-              <MaterialThumb badge={reference.anchor} />
+              <MaterialThumb
+                badge={reference.anchor}
+                icon={BookOpen}
+              />
               <MaterialText
                 title={`${reference.title} · ${reference.anchor}`}
               />
@@ -148,6 +165,7 @@ const MaterialBody = ({
             <span className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2.5">
               <MaterialThumb
                 badge={layer.taughtAt ? monthDayLabel(layer.taughtAt) : null}
+                icon={Presentation}
               />
               <MaterialText
                 title={layer.title}

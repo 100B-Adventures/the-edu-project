@@ -38,6 +38,7 @@ import {
   FeedFilterChips,
 } from './community/feed-filter-chips';
 import { LoginPromptDialog } from './community/login-prompt-dialog';
+import { useNotePhoto } from './community/note-photo-guard';
 import { NotePhotoCard } from './community/note-photo-card';
 import { OtherNotes } from './community/other-notes';
 import { SubjectUnitChips } from './community/subject-unit-chips';
@@ -214,6 +215,7 @@ export const PublicNotePage = ({ id }: { id: number }) => {
   const [loginAction, setLoginAction] = useState<'응원' | '신고' | null>(null);
   const load = useCallback(() => slice3Repository.feedItem(id), [id]);
   const resource = useSlice3Resource(load);
+  const notePhoto = useNotePhoto(resource.data?.redactedImageUrl);
   const [cheered, setCheered] = useState(false);
   const [reported, setReported] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -319,9 +321,10 @@ export const PublicNotePage = ({ id }: { id: number }) => {
           <div className="gap-grid-gap grid items-start lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <Card.Content className="gap-content-gap flex flex-col">
-                {resource.data.redactedImageUrl && (
+                {notePhoto.photo && (
                   <PublicRedactedNoteImage
-                    redactedImageUrl={resource.data.redactedImageUrl}
+                    redactedImageUrl={notePhoto.photo}
+                    onLoad={notePhoto.onLoad}
                     alt={`${resource.data.title} 가림 사본`}
                   />
                 )}

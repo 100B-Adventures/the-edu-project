@@ -17,9 +17,10 @@ describe('BestSendBar', () => {
     ).toBeDisabled();
   });
 
-  test('T-TBEST-3 발송 막대는 본문 흐름 안에 있어 카드를 덮지 않는다(sticky·fixed 아님)', () => {
+  test('T-TBEST-3 1023 이하에서는 아래 탭 바로 위에 붙어 따라오고(시안 .bfoot) 1024 이상은 본문 흐름 안이다', () => {
     render(<BestSendBar count={3} />);
     const bar = screen.getByTestId('best-send-bar');
-    expect(bar.className).not.toMatch(/\b(sticky|fixed|absolute)\b/);
+    expect(bar.className).toContain('max-shell:sticky');
+    expect(bar.className).not.toMatch(/(^|\s)(sticky|fixed|absolute)(\s|$)/);
   });
 });

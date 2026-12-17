@@ -152,9 +152,9 @@ export const SolveBoard = ({
           data-testid="solve-pad"
           className={cn(
             'gap-content-gap flex min-w-0 flex-col',
-            // 시험지형: 종이 바탕 위에 쓰므로 필기판 자체의 테두리·바탕은 걷는다
+            // 시험지형: 종이 바탕 위에 쓰므로 필기판 자체의 테두리·바탕·격자는 걷는다(시안 solve.html .paper canvas, 격자는 .pad 반반·풀이 크게에서만)
             paper &&
-              '[&_[data-drawing-surface]]:border-transparent [&_[data-drawing-surface]]:bg-transparent'
+              '[&_[data-drawing-surface]]:border-transparent [&_[data-drawing-surface]]:bg-transparent [&_[data-drawing-surface]]:bg-none!'
           )}
         >
           {pad(padHeight)}

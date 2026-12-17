@@ -10,6 +10,7 @@ import { ChevronLeft, MapPin, Star } from 'lucide-react';
 
 import { slice3Repository } from '../../api/slice3.repository';
 import type { BestCandidate } from '../../model/types';
+import { useNotePhoto } from '../community/note-photo-guard';
 import { BestCounts } from './best-candidate-card';
 
 const kindLabel = (kind?: BestCandidate['noteKind']) =>
@@ -55,6 +56,7 @@ export const BestPreview = ({
     }
   };
   const kind = candidate ? kindLabel(candidate.noteKind) : null;
+  const { photo, onLoad } = useNotePhoto(candidate?.redactedImageUrl);
 
   return (
     <aside
@@ -81,9 +83,10 @@ export const BestPreview = ({
             목록
           </Button>
           <span className="bg-gray-1 rounded-card block aspect-[3/4] overflow-hidden">
-            {candidate.redactedImageUrl ? (
+            {photo ? (
               <PublicRedactedNoteImage
-                redactedImageUrl={candidate.redactedImageUrl}
+                redactedImageUrl={photo}
+                onLoad={onLoad}
                 alt={`${candidate.title} 노트`}
                 className="size-full object-cover"
               />
