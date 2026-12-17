@@ -2,7 +2,7 @@ import { PRIVATE, PUBLIC } from '@/shared/constants';
 
 /**
  * 튜토리얼 끝 화면의 다음 행동 하나(PRD AC-61j). 입구 유형·1:1 승인 상태·레벨 테스트 완료 상태로 갈린다.
- * 58일 결제자 = 오늘 할 일 / 1:1 승인 뒤 = 스터디룸 가기 / 1:1 승인 전 = 승인 기다리는 방으로 /
+ * 58일 결제자 = 오늘 할 일 / 1:1 승인 뒤 = 스터디룸 가기(시안 t.lesson = 1:1 수업 화면) / 1:1 승인 전 = 승인 기다리는 방으로 /
  * 그 밖의 무료 학생 = 레벨 테스트 받기, 이미 레벨 테스트를 마쳤으면 내 레벨 결과 보기.
  */
 export type TutorialDoneCtaInput = {
@@ -43,7 +43,7 @@ export const tutorialDoneCta = ({
       ? {
           kind: 'ROOM',
           label: '스터디룸 가기',
-          href: PRIVATE.ROOM.DETAIL(primaryStudyRoomId),
+          href: PRIVATE.ROOM.LESSON(primaryStudyRoomId),
         }
       : { kind: 'ROOM', label: '스터디룸 가기', href: PUBLIC.CORE.LIST.STUDY_ROOMS };
   }

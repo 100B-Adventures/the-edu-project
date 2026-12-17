@@ -107,11 +107,11 @@ describe('TUT-DONE-CTA 튜토리얼 끝 화면 다음 행동 (PRD AC-61j, 유형
     );
   });
 
-  it('TUT-DONE-CTA-4 1:1 승인 뒤 학생은 스터디룸 가기 = 대표 스터디룸', async () => {
+  it('TUT-DONE-CTA-4 1:1 승인 뒤 학생은 스터디룸 가기 = 1:1 수업 화면(t.lesson)', async () => {
     setup({ track: 'ONE', room: 12, requests: [request('ACCEPTED')] });
     fireEvent.click(await next('스터디룸 가기'));
     await waitFor(() =>
-      expect(push).toHaveBeenCalledWith('/study-rooms/12/note')
+      expect(push).toHaveBeenCalledWith('/study-rooms/12/lesson')
     );
   });
 

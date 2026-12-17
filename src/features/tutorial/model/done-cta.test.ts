@@ -37,7 +37,7 @@ describe('TUT-CTA 튜토리얼 끝 화면 다음 행동 하나 (PRD AC-61j)', ()
     });
   });
 
-  it('TUT-CTA-4 1:1 승인 뒤(트랙 ONE)면 스터디룸 가기 = 대표 스터디룸 노트', () => {
+  it('TUT-CTA-4 1:1 승인 뒤(트랙 ONE)면 스터디룸 가기 = 1:1 수업 화면(t.lesson)', () => {
     expect(
       tutorialDoneCta({
         ...base,
@@ -48,7 +48,7 @@ describe('TUT-CTA 튜토리얼 끝 화면 다음 행동 하나 (PRD AC-61j)', ()
     ).toEqual({
       kind: 'ROOM',
       label: '스터디룸 가기',
-      href: '/study-rooms/12/note',
+      href: '/study-rooms/12/lesson',
     });
   });
 
