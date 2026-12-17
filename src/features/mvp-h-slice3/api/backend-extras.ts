@@ -15,6 +15,20 @@ export type HomeReview = {
   body: string;
   example: boolean;
 };
+/** 선생님 신청 줄의 학생 튜토리얼 진행(서버 TutorialSummary). phase: NOT_STARTED · IN_PROGRESS · DONE. */
+export type TutorialProgress = {
+  phase: 'NOT_STARTED' | 'IN_PROGRESS' | 'DONE';
+  doneSteps: number;
+  totalSteps: number;
+  conceptNotes: number;
+  solutionNotes: number;
+  firstRounds: number;
+};
+/** 선생님 홈 "이번 주" 한 줄(서버 WeekSummary). minutes 는 처리 건수를 환산한 분. */
+export type TeacherWeekSummary = {
+  processedRequests: number;
+  minutes: number;
+};
 export type LessonRequestRow = {
   id: number;
   studentName: string;
@@ -32,6 +46,8 @@ export type LessonRequestRow = {
   /** 신청서(intake)의 학년·요일. 시안 줄 둘째 줄 '고2 · 화·금'. 없으면 빈 문자열. */
   grade?: string;
   days?: string;
+  /** 학생의 튜토리얼 진행. 서버가 안 주면(옛 서버) 없음. */
+  tutorial?: TutorialProgress | null;
 };
 export type LevelTestRow = {
   id: number;
@@ -86,6 +102,35 @@ const intakeText = (intake: unknown, key: 'grade' | 'days') =>
     ? str((intake as Record<string, unknown>)[key]).trim()
     : '';
 
+const PHASES = ['NOT_STARTED', 'IN_PROGRESS', 'DONE'] as const;
+
+export const parseTutorialProgress = (value: unknown): TutorialProgress | null => {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  const phase = PHASES.find((item) => item === v.phase);
+  if (!phase) return null;
+  return {
+    phase,
+    doneSteps: num(v.doneSteps) ?? 0,
+    totalSteps: num(v.totalSteps) ?? 7,
+    conceptNotes: num(v.conceptNotes) ?? 0,
+    solutionNotes: num(v.solutionNotes) ?? 0,
+    firstRounds: num(v.firstRounds) ?? 0,
+  };
+};
+
+export const parseWeekSummary = (value: unknown): TeacherWeekSummary | null => {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  const processed = num(v.processedRequests);
+  const minutes = num(v.minutes);
+  if (processed === null || minutes === null) return null;
+  return {
+    processedRequests: processed,
+    minutes,
+  };
+};
+
 export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
   rows(value)
     .filter((r) => typeof r.id === 'number')
@@ -105,6 +150,7 @@ export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
       createdAt: str(r.createdAt),
       grade: intakeText(r.intake, 'grade'),
       days: intakeText(r.intake, 'days'),
+      tutorial: parseTutorialProgress(r.tutorial),
     }));
 
 export const parseLevelTests = (value: unknown): LevelTestRow[] =>
@@ -429,6 +475,19 @@ export const backendExtras = {
         ),
       parseLessonRequests
     ),
+  /** 선생님 홈 "이번 주" 한 줄(GET /teacher/lesson-requests/week-summary). 서버가 아직 없거나 어긋나면 null(화면은 "–"). */
+  teacherWeekSummary: async (): Promise<TeacherWeekSummary | null> => {
+    try {
+      return parseWeekSummary(
+        unwrapEnvelope(
+          await api.private.get('/teacher/lesson-requests/week-summary'),
+          anyValue
+        )
+      );
+    } catch {
+      return null;
+    }
+  },
   /** 내가 보낸 1:1 신청(최신순). 대기·거절 화면(시안 lesson-teacher.html step=wait|decl)이 읽는다. */
   myLessonRequests: () =>
     safe(

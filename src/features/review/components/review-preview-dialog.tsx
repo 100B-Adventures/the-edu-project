@@ -7,14 +7,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { solutionNoteRepository } from '@/entities/solution-note';
-import type { ReviewCard } from '@/entities/wrong-answer';
-import { Button, Dialog } from '@/shared/components/ui';
+import { reviewRepository } from '@/entities/wrong-answer';
+import { Button, Dialog, showBottomToast } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 
 import { STUCK_REASON_LABEL } from '../review-labels';
+import type { PreviewCard } from '../quest-preview';
 
 type ReviewPreviewDialogProps = {
-  card: ReviewCard | null;
+  card: PreviewCard | null;
   onClose: () => void;
 };
 
@@ -45,9 +46,25 @@ export const ReviewPreviewDialog = ({
     onClose();
   };
 
-  const handleBlank = () => {
+  const [starting, setStarting] = useState(false);
+  // 새 문제는 N회독에 아직 없다: '풀기 시작'을 누르는 순간 새로 풀 문제로 등록하고(AC-62b), 돌아온 줄 번호로 풀이를 연다.
+  const handleBlank = async () => {
     if (!card) return;
-    router.push(PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(card.wrongAnswerId));
+    let wrongAnswerId = card.wrongAnswerId;
+    if (wrongAnswerId === null) {
+      if (card.challengeId === null || starting) return;
+      setStarting(true);
+      try {
+        wrongAnswerId = (await reviewRepository.startNew(card.challengeId))
+          .wrongAnswerId;
+      } catch {
+        showBottomToast('풀기를 시작하지 못했어요. 다시 눌러 주세요.');
+        return;
+      } finally {
+        setStarting(false);
+      }
+    }
+    router.push(PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(wrongAnswerId));
   };
 
   const handleHistory = async () => {
@@ -153,10 +170,11 @@ export const ReviewPreviewDialog = ({
         <Dialog.Footer className="flex-col">
           <Button
             size="large"
-            onClick={handleBlank}
+            onClick={() => void handleBlank()}
+            isLoading={starting}
             data-testid="review-preview-blank"
           >
-            해설 없이 다시 풀기
+            {card?.wrongAnswerId === null ? '풀기 시작' : '해설 없이 다시 풀기'}
           </Button>
           <Button
             variant="outlined"

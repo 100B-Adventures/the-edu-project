@@ -11,6 +11,7 @@ import {
 const mocks = vi.hoisted(() => ({
   uploadImportPhoto: vi.fn(),
   importProblems: vi.fn(),
+  startNew: vi.fn(),
   push: vi.fn(),
   toast: vi.fn(),
   today: vi.fn(),
@@ -29,6 +30,10 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push }),
 }));
 
+vi.mock('@/entities/wrong-answer', () => ({
+  reviewRepository: { startNew: mocks.startNew },
+  reviewKeys: { all: ['review'] },
+}));
 vi.mock('@/entities/handwriting', () => ({
   handwritingRepository: { uploadImportPhoto: mocks.uploadImportPhoto },
 }));
@@ -56,6 +61,10 @@ vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
     data: [{ id: '4012', title: '이차함수 최대최소', participantCount: 38 }],
   }),
 }));
+
+beforeEach(() => {
+  mocks.startNew.mockResolvedValue({ wrongAnswerId: 1, created: true });
+});
 
 describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·171-178)', () => {
   beforeEach(() => {
@@ -114,8 +123,12 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
     expect(list.textContent).not.toContain('유형 연습 3번');
     // 행 버튼: 창이 닫히고 토스트가 뜨며 그 문제(4052)의 풀이판으로 간다.
     await user.click(screen.getByTestId('problem-import-take'));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4052')
+    );
     expect(mocks.toast).toHaveBeenCalledWith(IMPORT_TAKEN_TOAST);
-    expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4052');
+    // T-G5-START-FE-1 풀기 시작 순간 그 문제를 N회독 새로 풀 문제로 등록한다(AC-62b).
+    expect(mocks.startNew).toHaveBeenCalledWith(4052);
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -233,12 +246,33 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
       />
     );
     await user.click(screen.getByRole('button', { name: '풀고 N회독에 추가' }));
-    expect(onClose).toHaveBeenCalled();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(mocks.toast).toHaveBeenCalledWith(
       '풀이를 시작해요. 다 풀면 N회독에 들어가요'
     );
     // PRD AC-85b·FR-62: 행의 문제(4012) 풀이판으로 들어간다.
     expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4012');
+  });
+
+  it('T-G5-START-FE-5 거절: 등록(startNew)에 실패하면 성공 알림·이동 없이 창을 둔 채 다시 누르라고 알린다', async () => {
+    mocks.startNew.mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderWithProviders(
+      <ProblemImportDialog
+        isOpen
+        onClose={onClose}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: '풀고 N회독에 추가' }));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        'N회독에 넣지 못했어요. 다시 눌러 주세요.'
+      )
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.toast).not.toHaveBeenCalledWith(IMPORT_TAKEN_TOAST);
   });
 
   it('N9-2 내 문제 칸을 누르면 목록 대신 사진 올리기가 나온다', async () => {

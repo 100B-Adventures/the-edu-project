@@ -14,7 +14,13 @@ describe('퀘스트 미리보기 시트(FDD §20.4.10 RV1, 3.1.9 review.html:249
     expect(card?.challengeId).toBe(4001);
     expect(card?.title).toBe('외분점');
   });
-  it('T-ELM-RV1 거절: 틀린 문제 id 가 없으면 시트를 열지 않는다', () => {
-    expect(questItemToCard({ wrongAnswerId: null, challengeId: 1 })).toBeNull();
+  it('T-ELM-RV1 틀린 문제 id 가 없어도 문제 id 가 있으면 시트가 열리고, 둘 다 없으면 열지 않는다', () => {
+    // 아직 N회독에 없는 새 문제도 문제 id 가 있으면 미리보기를 연다('풀기 시작' 때 등록, AC-62b).
+    expect(
+      questItemToCard({ wrongAnswerId: null, challengeId: 1 })?.wrongAnswerId
+    ).toBeNull();
+    expect(
+      questItemToCard({ wrongAnswerId: null, challengeId: null })
+    ).toBeNull();
   });
 });

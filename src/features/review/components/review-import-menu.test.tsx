@@ -1,9 +1,9 @@
 import { renderWithProviders } from '@/tests/utils';
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ReviewImportMenu } from './review-import-menu';
+import { ReviewImportMenu, importResultMessage } from './review-import-menu';
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
@@ -21,7 +21,15 @@ vi.mock('../hooks/use-review', () => ({
     mutateAsync: mocks.importProblems,
   }),
 }));
-vi.mock('./today-solved-picker', () => ({ TodaySolvedPicker: () => null }));
+vi.mock('./today-solved-picker', () => ({
+  TodaySolvedPicker: ({ onPick }: { onPick: (attemptId: number) => void }) => (
+    <button
+      type="button"
+      data-testid="pick-today"
+      onClick={() => onPick(5)}
+    />
+  ),
+}));
 
 describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 (시안 review.html:265, 대조표 #148)', () => {
   beforeEach(() => {
@@ -195,6 +203,125 @@ describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 
     expect((input as HTMLInputElement).value).toHaveLength(60);
     expect(screen.getByTestId('review-import-title-count')).toHaveTextContent(
       '60 / 60자'
+    );
+  });
+
+  it('T-G5-IMP-FE-1 확인 창에서 고른 도착 칸(다시 풀 문제)과 메모가 서버 요청에 실려 간다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mocks.uploadImportPhoto.mockResolvedValue({ mediaAssetId: 3, sha256: 'a' });
+    mocks.importProblems.mockResolvedValue({
+      created: [],
+      skippedDuplicates: [],
+    });
+    renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    await user.click(await screen.findByTestId('review-dest-again'));
+    await user.type(screen.getByTestId('review-import-memo'), '둘째 조건');
+    await user.click(screen.getByTestId('review-import-confirm-go'));
+    await waitFor(() => expect(mocks.importProblems).toHaveBeenCalled());
+    expect(mocks.importProblems).toHaveBeenCalledWith(
+      expect.objectContaining({
+        channel: 'PHOTO',
+        destination: 'AGAIN',
+        memo: '둘째 조건',
+      })
+    );
+  });
+
+  it('T-G5-IMP-FE-2 아무것도 안 고르면 새로 풀 문제(NEW)로 가고 메모 키는 보내지 않는다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mocks.uploadImportPhoto.mockResolvedValue({ mediaAssetId: 3, sha256: 'a' });
+    mocks.importProblems.mockResolvedValue({
+      created: [],
+      skippedDuplicates: [],
+    });
+    renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    await user.click(await screen.findByTestId('review-import-confirm-go'));
+    await waitFor(() => expect(mocks.importProblems).toHaveBeenCalled());
+    const sent = mocks.importProblems.mock.calls[0]![0];
+    expect(sent.destination).toBe('NEW');
+    expect(sent).not.toHaveProperty('memo');
+  });
+
+  it('T-G5-IMP-FE-3 메모 칸은 200자에서 멈추고 글자 수를 센다(시안 imp-1-up-long)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    const memo = await screen.findByTestId('review-import-memo');
+    expect(memo).toHaveAttribute('maxlength', '200');
+    await user.click(memo);
+    await user.paste('가'.repeat(150));
+    expect(screen.getByTestId('review-import-memo-count')).toHaveTextContent(
+      '150 / 200자'
+    );
+  });
+
+  it('T-G5-IMP-FE-7 이미 넣은 문제를 다른 길로 또 넣으면 새 줄 없이 "출처에 … 를 더했어요" 라고 알린다(AC-62g)', () => {
+    expect(
+      importResultMessage({
+        created: [],
+        skippedDuplicates: [5],
+        merged: [{ sources: ['교재', '사진'] }],
+      })
+    ).toBe('이미 넣은 문제예요 · 출처에 "사진"를 더했어요');
+    expect(
+      importResultMessage({ created: [], skippedDuplicates: [5] })
+    ).toBe('이미 N회독에 있는 문제예요.');
+    expect(importResultMessage({ created: [1], skippedDuplicates: [] })).toBe(
+      'N회독에 1문제를 넣었어요.'
+    );
+  });
+
+  it('T-G5-IMP-FE-9 입구마다 도착 칸 기본값이 다르다: 오늘 푼 문제는 다시 풀 문제(AGAIN)로 열리고 그대로 넣으면 AGAIN 이 간다(AC-62d)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mocks.importProblems.mockResolvedValue({
+      created: [],
+      skippedDuplicates: [],
+    });
+    renderWithProviders(<ReviewImportMenu />);
+    await user.click(screen.getByTestId('review-import-open'));
+    await user.click(screen.getByRole('menuitem', { name: /오늘 푼 문제/ }));
+    await user.click(await screen.findByTestId('pick-today'));
+    expect(await screen.findByTestId('review-dest-again')).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    await user.click(await screen.findByTestId('review-import-confirm-go'));
+    await waitFor(() => expect(mocks.importProblems).toHaveBeenCalled());
+    expect(mocks.importProblems.mock.calls[0]![0].destination).toBe('AGAIN');
+  });
+
+  it('T-G5-IMP-FE-10 실패하면 쓴 메모가 그대로 남고, 성공했을 때만 비워진다', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mocks.uploadImportPhoto.mockResolvedValue({ mediaAssetId: 3, sha256: 'a' });
+    mocks.importProblems.mockRejectedValueOnce(new Error('boom'));
+    renderWithProviders(<ReviewImportMenu />);
+    await user.upload(
+      screen.getByTestId('review-import-file'),
+      new File(['x'], 'p.png', { type: 'image/png' })
+    );
+    await user.type(await screen.findByTestId('review-import-memo'), '둘째 조건');
+    await user.click(screen.getByTestId('review-import-confirm-go'));
+    await waitFor(() => expect(mocks.importProblems).toHaveBeenCalledTimes(1));
+    mocks.importProblems.mockResolvedValue({
+      created: [],
+      skippedDuplicates: [],
+    });
+    fireEvent.change(screen.getByTestId('review-import-file'), {
+      target: { files: [new File(['x'], 'p.png', { type: 'image/png' })] },
+    });
+    expect(await screen.findByTestId('review-import-memo')).toHaveValue(
+      '둘째 조건'
     );
   });
 });
