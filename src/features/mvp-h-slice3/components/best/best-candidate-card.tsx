@@ -6,6 +6,7 @@ import { cn } from '@/shared/lib';
 import { Star } from 'lucide-react';
 
 import type { BestCandidate } from '../../model/types';
+import { useNotePhoto } from '../community/note-photo-guard';
 
 /** 건수 줄. 값이 없는 칸(구 응답)은 그리지 않는다. */
 export const BestCounts = ({ candidate }: { candidate: BestCandidate }) => {
@@ -40,7 +41,10 @@ export const BestCandidateCard = ({
   active: boolean;
   onOpen: () => void;
   onStar: () => void;
-}) => (
+}) => {
+  // 48px 로고 같은 너무 작은 그림은 사진으로 치지 않고 글 요약으로 돌린다.
+  const { photo, onLoad } = useNotePhoto(candidate.redactedImageUrl);
+  return (
   <div
     className={cn(
       'rounded-card p-content-gap gap-content-gap relative grid min-w-0 border-2',
@@ -56,9 +60,10 @@ export const BestCandidateCard = ({
       className="gap-content-gap grid min-w-0 text-left"
     >
       <span className="bg-gray-1 rounded-card block aspect-[3/4] overflow-hidden">
-        {candidate.redactedImageUrl ? (
+        {photo ? (
           <PublicRedactedNoteImage
-            redactedImageUrl={candidate.redactedImageUrl}
+            redactedImageUrl={photo}
+            onLoad={onLoad}
             alt={`${candidate.title} 노트`}
             className="size-full object-cover"
           />
@@ -95,4 +100,5 @@ export const BestCandidateCard = ({
       />
     </Button>
   </div>
-);
+  );
+};

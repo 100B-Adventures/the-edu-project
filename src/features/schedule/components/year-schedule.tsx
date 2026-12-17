@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
+import { useStudentBasicInfo } from '@/features/mypage/common/hooks/student/use-basic-info';
 import type {
   YearEvent,
   YearEventInput,
@@ -11,20 +12,34 @@ import {
   useYearEventMutations,
   useYearEventsQuery,
 } from '@/features/schedule/hooks/use-schedule';
+import { DueChip } from '@/features/today/components/due-chip';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import { cn } from '@/shared/lib';
+import { SectionTitle } from '@/shared/components/ui/page-title';
 import { useQuery } from '@tanstack/react-query';
 
 import { programBand } from '../model/program-band';
 import { YEAR_EVENT_KINDS, nearestDeadlines } from '../model/year-events';
+import {
+  academicRange,
+  academicYearStart,
+  endOfMonthIso,
+} from '../model/year-grid';
+import { YearHeatGrid } from './year-heat-grid';
 
-export const YearSchedule = () => {
+type YearScheduleProps = {
+  /** 오늘 탭과 같은 진행 줄("58일 N일차 · 5개 중 1개 완료"). 없으면 줄을 그리지 않는다. */
+  progress?: { dayNo?: number | null; total: number; done: number };
+};
+
+export const YearSchedule = ({ progress }: YearScheduleProps) => {
   const today = new Date();
   const year = today.getFullYear();
   const todayDate = `${year}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  const query = useYearEventsQuery(`${year}-01-01`, `${year}-12-31`);
+  const start = academicYearStart(todayDate);
+  const range = academicRange(start);
+  const query = useYearEventsQuery(range.from, range.to);
   const mutations = useYearEventMutations();
   const [adding, setAdding] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -37,13 +52,22 @@ export const YearSchedule = () => {
     endsOn: null,
     targetGrade: null,
   });
-  const months = Array.from({ length: 12 }, (_, index) => index + 1);
   const allEvents = query.data ?? [];
   const program = useQuery({
     queryKey: ['year-program-band'],
     queryFn: slice3Repository.programOrNull,
     retry: false,
   });
+  // 시안 today.html OUT(): 학교 밖 학생은 학교 시험 대신 검정고시. 학교 구분은 가입 때 저장된 학생 기본 정보(schoolLevel)를 쓴다.
+  const profile = useStudentBasicInfo();
+  // 학교 구분을 아직 못 읽었거나 읽기에 실패하면 재학생으로 단정하지 않는다(범례·시험 종류 미확정).
+  const schoolKnown = profile.isSuccess;
+  const outOfSchool = schoolKnown && profile.data?.schoolLevel === 'OTHER';
+  const examName = !schoolKnown
+    ? '시험'
+    : outOfSchool
+      ? '검정고시'
+      : '학교 시험';
   const band = programBand(program.data ?? null, todayDate);
   const deadlines = nearestDeadlines(allEvents, todayDate);
   const selected = allEvents.find((event) => event.id === selectedId) ?? null;
@@ -76,173 +100,194 @@ export const YearSchedule = () => {
     );
   };
 
+  const toggleSelect = (id: number) => {
+    setSelectedId(selectedId === id ? null : id);
+    setEditingId(null);
+    setEditDraft(null);
+  };
+
   return (
     <section
       className="gap-block-gap flex flex-col"
       aria-label="연간 일정"
     >
-      <div className="flex items-center justify-between">
-        <h2 className="font-headline2-heading text-gray-12">
-          {year}년 학습 지도
-        </h2>
-        <Button onClick={() => setAdding((value) => !value)}>
-          + 시험·모의고사 추가
-        </Button>
+      {/* 시안 today.html: 연간 탭 머리 = "연간 계획" + 58일 일차·완료 수 + 마감 칩(그 달 마지막 날). */}
+      <div className="gap-x-content-gap gap-y-inline-gap flex flex-wrap items-center">
+        <SectionTitle className="whitespace-nowrap">연간 계획</SectionTitle>
+        <DueChip
+          dueAt={endOfMonthIso(today)}
+          dueKind={null}
+        />
+        {progress && progress.total > 0 && (
+          <small className="font-label-normal text-gray-9 max-shell:w-full">
+            {progress.dayNo ? `58일 ${progress.dayNo}일차 · ` : ''}
+            {progress.total}개 중 {progress.done}개 완료
+          </small>
+        )}
       </div>
-      {adding && (
-        <div className="border-line-line1 rounded-card p-card-pad gap-content-gap shell:grid-cols-3 grid border bg-white">
-          <Input
-            value={draft.title}
-            onChange={(event) =>
-              setDraft({ ...draft, title: event.target.value })
-            }
-            placeholder="예: 2학기 기말고사"
-            aria-label="일정 제목"
-          />
-          <select
-            aria-label="일정 종류"
-            data-testid="year-event-kind"
-            value={draft.kind}
-            onChange={(event) =>
-              setDraft({
-                ...draft,
-                kind: event.target.value as YearEventInput['kind'],
-              })
-            }
-            className="border-line-line1 rounded-card min-h-touch-min border bg-white px-3"
-          >
-            {YEAR_EVENT_KINDS.map((kind) => (
-              <option
-                key={kind.value}
-                value={kind.value}
-              >
-                {kind.label}
-              </option>
-            ))}
-          </select>
-          <Input
-            type="date"
-            value={draft.startsOn}
-            onChange={(event) =>
-              setDraft({ ...draft, startsOn: event.target.value })
-            }
-            aria-label="시작일"
-          />
-          <Button
-            disabled={!draft.title.trim() || mutations.create.isPending}
-            onClick={() =>
-              mutations.create.mutate(
-                { ...draft, title: draft.title.trim() },
-                { onSuccess: () => setAdding(false) }
-              )
-            }
-          >
-            저장
-          </Button>
-        </div>
-      )}
       <ScreenState
         status={query.isPending ? 'loading' : query.isError ? 'error' : 'ready'}
         error={{ onRetry: () => query.refetch() }}
       >
-        {/* 시안 plan.html .yr: 1월~12월을 가로 한 줄로 늘어놓고 달 아래에 일정 칩을 둔다. 1023px 이하 좁은 화면만 가로로 밀고, 1024 이상은 12칸을 1fr 로 한 줄에 다 보인다. */}
-        <div
-          className="border-line-line1 rounded-card p-card-pad overflow-x-auto border bg-white"
-          data-testid="year-strip"
-        >
-          <ol className="gap-inline-gap max-shell:min-w-210 shell:grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] grid grid-cols-12">
-            {months.map((month) => {
-              const events = allEvents.filter(
-                (event) => Number(event.startsOn.slice(5, 7)) === month
-              );
-              const current =
-                today.getFullYear() === year && today.getMonth() + 1 === month;
-              return (
-                <li
-                  key={month}
-                  data-testid="year-month-row"
-                  data-current-month={current ? 'true' : 'false'}
-                  className="gap-inline-gap flex min-w-0 flex-col"
-                >
-                  <b
-                    className={cn(
-                      'font-body2-heading rounded-card py-1.5 text-center',
-                      current ? 'bg-orange-1 text-orange-10' : 'text-gray-9'
-                    )}
+        <YearHeatGrid
+          start={start}
+          today={todayDate}
+          band={band}
+          events={allEvents}
+          selectedId={selectedId}
+        />
+        <ul className="font-label-heading text-gray-10 gap-x-content-gap gap-y-inline-gap flex flex-wrap">
+          {band && (
+            <li
+              data-testid="year-program-band"
+              className="flex items-center gap-1.5"
+            >
+              <i className="bg-orange-3 size-3 rounded-sm" />
+              {program.data?.totalDays ?? 58}일 프로그램{' '}
+              {band.startsOn.slice(5).replace('-', '/')} ~{' '}
+              {band.endsOn.slice(5).replace('-', '/')}
+            </li>
+          )}
+          <li className="flex items-center gap-1.5">
+            <i className="bg-ai-mark size-3 rounded-sm" />
+            모의고사
+          </li>
+          <li className="flex items-center gap-1.5">
+            <i className="bg-gray-12 size-3 rounded-sm" />
+            {outOfSchool ? '검정고시 · 공고되면 표시' : examName}
+          </li>
+          <li className="flex items-center gap-1.5">
+            <i className="bg-odok-acc size-3 rounded-sm" />
+            수능
+          </li>
+        </ul>
+        {allEvents.length > 0 && (
+          <div className="gap-inline-gap flex flex-col">
+            <h3 className="font-headline2-heading text-text-main">내 일정</h3>
+            <ul
+              aria-label="내 일정"
+              data-testid="year-event-list"
+              className="flex flex-col gap-2"
+            >
+              {allEvents.map((item) => (
+                <li key={item.id}>
+                  <Button
+                    variant="unstyled"
+                    size="none"
+                    type="button"
+                    aria-pressed={selectedId === item.id}
+                    onClick={() => toggleSelect(item.id)}
+                    className="border-line-line1 rounded-card font-body2-heading min-h-touch-min text-gray-12 aria-pressed:border-odok-acc flex w-full items-center justify-between border bg-white px-3 text-left"
                   >
-                    {month}월
-                  </b>
-                  {current && (
-                    <span className="font-caption-normal text-orange-10 text-center">
-                      오늘
+                    <span>{item.title}</span>
+                    <span className="text-gray-9">
+                      {item.startsOn.slice(5).replace('-', '/')}
+                      {item.endsOn && item.endsOn !== item.startsOn
+                        ? ` ~ ${item.endsOn.slice(5).replace('-', '/')}`
+                        : ''}
                     </span>
-                  )}
-                  <ul className="border-line-line1 gap-inline-gap flex min-h-30 flex-col border-l border-dashed px-1">
-                    {events.map((event) => (
-                      <li key={event.id}>
-                        <button
-                          type="button"
-                          aria-pressed={selectedId === event.id}
-                          onClick={() => {
-                            setSelectedId(
-                              selectedId === event.id ? null : event.id
-                            );
-                            setEditingId(null);
-                            setEditDraft(null);
-                          }}
-                          className={cn(
-                            'font-caption-heading rounded-card w-full px-1.5 py-1 text-left break-words',
-                            event.kind === 'EXAM'
-                              ? 'border-gray-12 text-gray-12 border-2 bg-white'
-                              : 'bg-gray-12 text-white',
-                            selectedId === event.id &&
-                              'outline-orange-9 outline-2'
-                          )}
-                        >
-                          <span className="block">{event.title}</span>
-                          <small className="block font-normal opacity-80">
-                            {event.startsOn.slice(5).replace('-', '/')}
-                          </small>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  </Button>
                 </li>
-              );
-            })}
-          </ol>
-        </div>
-        {band && (
-          <p
-            data-testid="year-program-band"
-            className="bg-orange-1 text-orange-11 rounded-card font-body2-heading px-4 py-2"
-          >
-            {band.label} · {band.startsOn.slice(5).replace('-', '/')} ~{' '}
-            {band.endsOn.slice(5).replace('-', '/')}
-          </p>
+              ))}
+            </ul>
+          </div>
         )}
-        {deadlines.length > 0 && (
-          <ol
-            aria-label="가까운 마감"
-            data-testid="year-deadlines"
-            className="border-line-line1 rounded-card p-card-pad gap-inline-gap flex flex-col border bg-white"
-          >
-            {deadlines.map((item) => (
-              <li
-                key={item.id}
-                className="font-body2-heading flex items-center justify-between"
+        <div className="gap-inline-gap flex flex-col">
+          {deadlines.length > 0 && (
+            <>
+              <h3 className="font-headline2-heading text-text-main">
+                가까운 마감
+              </h3>
+              <ol
+                aria-label="가까운 마감"
+                data-testid="year-deadlines"
+                className="gap-inline-gap flex flex-col"
               >
-                <span className="text-gray-12">{item.title}</span>
-                <span className="text-orange-10">{item.dday}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-        {allEvents.length === 0 && (
-          <p className="font-body2-normal text-gray-8">
-            등록한 일정이 없어요. 위 버튼으로 시험·모의고사를 넣어 보세요.
+                {deadlines.map((item) => (
+                  <li
+                    key={item.id}
+                    className="border-line-line1 rounded-card font-body2-heading flex items-center justify-between border bg-white px-3 py-2.5"
+                  >
+                    <span className="text-gray-12">{item.title}</span>
+                    <span className="text-odok-acc">{item.dday}</span>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+          <Button
+            variant="unstyled"
+            size="none"
+            type="button"
+            onClick={() => setAdding((value) => !value)}
+            className="border-odok-acc text-odok-acc rounded-card font-body1-heading mt-2 h-13 w-full border-2 border-dashed bg-white"
+          >
+            + 시험·모의고사 추가
+          </Button>
+          {adding && (
+            <div className="border-line-line1 rounded-card p-card-pad gap-content-gap shell:grid-cols-3 bg-gray-1 grid border">
+              <Input
+                value={draft.title}
+                onChange={(event) =>
+                  setDraft({ ...draft, title: event.target.value })
+                }
+                placeholder="예: 2학기 기말고사"
+                aria-label="일정 제목"
+              />
+              <select
+                aria-label="일정 종류"
+                data-testid="year-event-kind"
+                value={draft.kind}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    kind: event.target.value as YearEventInput['kind'],
+                  })
+                }
+                className="border-line-line1 rounded-card min-h-touch-min border bg-white px-3"
+              >
+                {YEAR_EVENT_KINDS.map((kind) => (
+                  <option
+                    key={kind.value}
+                    value={kind.value}
+                  >
+                    {kind.value === 'EXAM' && schoolKnown
+                      ? outOfSchool
+                        ? '검정고시'
+                        : '학교 시험'
+                      : kind.label}
+                  </option>
+                ))}
+              </select>
+              <Input
+                type="date"
+                value={draft.startsOn}
+                onChange={(event) =>
+                  setDraft({ ...draft, startsOn: event.target.value })
+                }
+                aria-label="시작일"
+              />
+              <Button
+                disabled={!draft.title.trim() || mutations.create.isPending}
+                onClick={() =>
+                  mutations.create.mutate(
+                    { ...draft, title: draft.title.trim() },
+                    { onSuccess: () => setAdding(false) }
+                  )
+                }
+              >
+                저장
+              </Button>
+            </div>
+          )}
+          <p className="font-body2-normal text-gray-9">
+            {allEvents.length === 0
+              ? '등록한 일정이 없어요. 아래 버튼으로 시험·모의고사를 넣어 보세요. '
+              : ''}
+            계획은 이번 주 하나로 잡아요. 긴 일정은 연간 선에서 보고, 이번 주에
+            끝낼 것만 여기 둬요.
           </p>
-        )}
+        </div>
         {selected && (
           <div
             className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"

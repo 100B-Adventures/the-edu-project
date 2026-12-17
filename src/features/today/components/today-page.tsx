@@ -270,7 +270,15 @@ export const TodayPage = () => {
           </>
         )}
         {tab === 'week' && <WeekList />}
-        {tab === 'year' && <YearSchedule />}
+        {tab === 'year' && (
+          <YearSchedule
+            progress={{
+              dayNo: serverTasksQuery.data?.dayNo,
+              total,
+              done,
+            }}
+          />
+        )}
       </div>
       {/* 시안 .side2: 1024 이상에서 위 88px 에 붙어 본문을 내려도 오른쪽 카드가 따라온다. */}
       <aside className="gap-block-gap shell:sticky shell:top-odok-aside-top flex min-w-0 flex-col">
