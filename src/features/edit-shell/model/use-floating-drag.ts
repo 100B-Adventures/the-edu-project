@@ -1,0 +1,77 @@
+import type { Dispatch, PointerEvent as ReactPointerEvent } from 'react';
+
+import type { DockAction, DockState } from './dock-reducer';
+
+/**
+ * 떠 있는 창 끌기: 창 머리 끌기(MOVE)와 여덟 방향 모서리 크기 조절(RESIZE).
+ * 시안 solve.html:732 .win .wt — 머리를 끌면 따라 움직이고 화면 밖으로는 나가지 않으며(가로 120·세로 48 은 남김), 1023 이하는 끌지 않는다.
+ */
+export const useFloatingDrag = (
+  floatingPanels: DockState['floating'],
+  dispatch: Dispatch<DockAction>
+) => {
+  const beginMove = (
+    panelId: string,
+    event: ReactPointerEvent<HTMLElement>
+  ) => {
+    const floating = floatingPanels[panelId];
+    if (!floating || window.innerWidth < 1024) return;
+    if ((event.target as HTMLElement).closest('button')) return;
+    const offsetX = event.clientX - floating.x;
+    const offsetY = event.clientY - floating.y;
+    const move = (pointer: PointerEvent) => {
+      dispatch({
+        type: 'MOVE',
+        panelId,
+        x: Math.max(
+          0,
+          Math.min(window.innerWidth - 120, pointer.clientX - offsetX)
+        ),
+        y: Math.max(
+          0,
+          Math.min(window.innerHeight - 48, pointer.clientY - offsetY)
+        ),
+      });
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+  };
+
+  const beginResize = (
+    panelId: string,
+    direction: string,
+    event: ReactPointerEvent<HTMLButtonElement>
+  ) => {
+    const floating = floatingPanels[panelId];
+    if (!floating) return;
+    const start = { x: event.clientX, y: event.clientY, panel: floating };
+    const move = (pointer: PointerEvent) => {
+      const dx = pointer.clientX - start.x;
+      const dy = pointer.clientY - start.y;
+      const west = direction.includes('w');
+      const north = direction.includes('n');
+      dispatch({
+        type: 'RESIZE',
+        panelId,
+        width:
+          start.panel.width + (west ? -dx : direction.includes('e') ? dx : 0),
+        height:
+          start.panel.height + (north ? -dy : direction.includes('s') ? dy : 0),
+        x: west ? start.panel.x + dx : start.panel.x,
+        y: north ? start.panel.y + dy : start.panel.y,
+      });
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+  };
+
+  return { beginMove, beginResize };
+};

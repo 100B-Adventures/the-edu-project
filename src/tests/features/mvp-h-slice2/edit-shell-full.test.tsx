@@ -30,6 +30,10 @@ describe('편집 셸 전체 화면(시안 solve.html:824)', () => {
       'fixed'
     );
     expect(screen.getByTestId('edit-bottom-bar').className).toContain('fixed');
+    // 가운데 정렬로 뜬 막대가 화면 반쪽 폭으로 줄어 칩이 세로로 쌓이지 않게 내용 폭을 쓴다(F1, 풀이노트 막대)
+    expect(screen.getByTestId('edit-bottom-bar').className).toContain(
+      'shell:w-max'
+    );
   });
 
   it('T-ELM-FULL-4 크게 열리기 전에는 캔버스가 펜을 받지 않고, 크게 열면 "이제 써요" 안내가 뜬다(R16-09: 시안 solve.html:274·824)', () => {

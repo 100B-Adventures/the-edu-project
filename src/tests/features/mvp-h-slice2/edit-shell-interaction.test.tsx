@@ -1,5 +1,5 @@
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +8,15 @@ import { renderWithQuery } from '../mvp-h-slice1/helpers';
 vi.mock('@/features/edit-shell/components/concept-note-panel', () => ({
   ConceptNotePanel: () => <div>개념노트 내용</div>,
 }));
+
+// jsdom 은 PointerEvent 좌표를 싣지 않아 마우스 이벤트에 pointer 이름을 붙여 보낸다.
+const firePointer = (
+  target: Element | Window,
+  type: string,
+  clientX: number,
+  clientY: number
+) =>
+  fireEvent(target, new MouseEvent(type, { bubbles: true, clientX, clientY }));
 
 describe('MVP-H 조각 2 편집 셸 조작', () => {
   it('T-EDS-2 창을 붙이고 떼고 여덟 방향 크기와 전체 화면을 실제 조작한다', async () => {
@@ -53,6 +62,35 @@ describe('MVP-H 조각 2 편집 셸 조작', () => {
     expect(screen.getByText('개념노트 내용')).toBeVisible();
   });
 
+  it('T-F1-A093 떠 있는 창의 머리를 끌면 창이 따라 움직이고 화면 밖으로는 나가지 않는다(시안 solve.html:732)', async () => {
+    localStorage.removeItem('odk.solve.dock');
+    const user = userEvent.setup();
+    Object.defineProperty(window, 'innerWidth', {
+      value: 1440,
+      configurable: true,
+    });
+    Object.defineProperty(window, 'innerHeight', {
+      value: 900,
+      configurable: true,
+    });
+    renderWithQuery(<EditShell>필기</EditShell>);
+    await user.click(screen.getByRole('button', { name: '개념노트' }));
+    await user.click(screen.getByRole('button', { name: '개념노트 창 떼기' }));
+    const win = screen.getByTestId('floating-concept-note');
+    const head = screen.getByTestId('floating-head-concept-note');
+    const x0 = parseFloat(win.style.left);
+    const y0 = parseFloat(win.style.top);
+    firePointer(head, 'pointerdown', x0 + 20, y0 + 10);
+    firePointer(window, 'pointermove', x0 + 120, y0 + 70);
+    expect(parseFloat(win.style.left)).toBe(x0 + 100);
+    expect(parseFloat(win.style.top)).toBe(y0 + 60);
+    firePointer(window, 'pointermove', 99999, 99999);
+    expect(parseFloat(win.style.left)).toBe(1440 - 120);
+    expect(parseFloat(win.style.top)).toBe(900 - 48);
+    firePointer(window, 'pointerup', 0, 0);
+    localStorage.removeItem('odk.solve.dock');
+  });
+
   // 시안 solve.html 622·629 줄 .wt: 제목 + 아이콘 버튼. 셸의 모든 도킹 창이 같은 제목줄을 쓴다.
   it('T-EDS-9 도킹 창 제목줄은 창 이름과 아이콘 버튼(글자 없음, 접근성 이름 유지)을 전 창에 같이 준다', () => {
     localStorage.setItem(
@@ -78,12 +116,13 @@ describe('MVP-H 조각 2 편집 셸 조작', () => {
       </EditShell>
     );
 
-    for (const { id, label } of [
-      { id: 'concept-note', label: '개념노트' },
-      { id: 'references', label: '참고자료' },
+    for (const { id, label, shown } of [
+      // 개념노트 창 머리는 시안 solve.html #w-note 의 '내 개념노트 고르기', 접근성 이름은 런처 이름 그대로
+      { id: 'concept-note', label: '개념노트', shown: '내 개념노트 고르기' },
+      { id: 'references', label: '참고자료', shown: '참고자료' },
     ]) {
       const win = within(screen.getByTestId(`docked-${id}`));
-      expect(win.getByText(label)).toBeVisible();
+      expect(win.getByText(shown)).toBeVisible();
       for (const name of [
         `${label} 창 떼기`,
         `${label} 크게`,

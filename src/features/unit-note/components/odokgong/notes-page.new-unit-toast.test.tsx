@@ -80,4 +80,17 @@ describe('N7 새 단원 만들기 토스트 (시안 notes.html:183)', () => {
     );
     expect(mocks.toast).not.toHaveBeenCalled();
   });
+
+  it('T-F1-A231 새 단원 창 머리의 ×를 누르면 창만 닫히고 토스트·새 노트는 없다(시안 notes.html #pkx)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByTestId('notes-new-unit'));
+    await user.click(
+      within(await screen.findByTestId('grand-unit-picker')).getByTestId(
+        'grand-unit-picker-x'
+      )
+    );
+    expect(screen.queryByTestId('grand-unit-picker')).toBeNull();
+    expect(mocks.toast).not.toHaveBeenCalled();
+  });
 });

@@ -51,7 +51,8 @@ export const GrandUnitPickerDialog = ({
             <Button
               variant="outlined"
               size="icon"
-              aria-label="닫기"
+              aria-label="새 단원 창 닫기"
+              data-testid="grand-unit-picker-x"
               className="rounded-full"
             >
               <X

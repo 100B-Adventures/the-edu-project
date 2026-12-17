@@ -15,6 +15,7 @@ type StudentUnitNoteRoomPageProps = {
   searchParams?: Promise<{
     pageId?: string | string[];
     pinId?: string | string[];
+    pins?: string | string[];
   }>;
 };
 
@@ -31,6 +32,7 @@ const StudentUnitNoteRoomPage = async ({
     typeof requestedPinId === 'string' && /^\d+$/.test(requestedPinId)
       ? Number(requestedPinId)
       : undefined;
+  const initialPinsOpen = query?.pins === 'open';
   const parsedPageId =
     typeof requestedPageId === 'string' && /^\d+$/.test(requestedPageId)
       ? Number(requestedPageId)
@@ -51,6 +53,7 @@ const StudentUnitNoteRoomPage = async ({
     <NoteViewer
       nodeId={parsedNodeId}
       initialPinId={initialPinId}
+      initialPinsOpen={initialPinsOpen}
       initialPageId={selectedPageId}
     />
   ) : (

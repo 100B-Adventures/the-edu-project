@@ -239,6 +239,11 @@ export const SolveEditLayout = ({
     {
       id: 'explanation',
       label: '해설',
+      // 시안 solve.html:666 창 머리 '해설 · 7번'(풀기 전은 비용을 머리에 쓰지 않는다)
+      title:
+        challenge.questionNumber !== null
+          ? `해설 · ${challenge.questionNumber}번`
+          : '해설',
       cost: '30 EXP',
       content: (
         <section
