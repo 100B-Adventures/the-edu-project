@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+
+import { hrefOfTodayLink } from './today-link';
+
+describe('TODAY-LINK 오늘 줄 도착 주소', () => {
+  it('TODAY-LINK-1 풀이노트 1장(BLANK_RETRY)은 오답 기록이 있으면 백지 다시 풀기로 간다 (D-158, PRD AC-60i)', () => {
+    expect(
+      hrefOfTodayLink({
+        type: 'NOTE_WRITE',
+        params: { solutionNoteId: 55, challengeId: 8, wrongAnswerId: 91 },
+      })
+    ).toBe('/dashboard/student/review/blank/91');
+  });
+
+  it('TODAY-LINK-2 오답 기록 번호가 없으면 기존처럼 풀이노트로 간다', () => {
+    expect(
+      hrefOfTodayLink({
+        type: 'NOTE_WRITE',
+        params: { solutionNoteId: 55, challengeId: 8 },
+      })
+    ).toBe('/dashboard/student/solution-notes/55');
+  });
+
+  it('TODAY-LINK-3 58일 개념노트 쓰기 줄(dayNo)은 영향 없음', () => {
+    expect(hrefOfTodayLink({ type: 'NOTE_WRITE', params: { dayNo: 3 } })).toBe(
+      '/dashboard/student/program/days/3'
+    );
+  });
+});
