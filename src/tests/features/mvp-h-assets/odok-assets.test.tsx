@@ -140,7 +140,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   test('AST-5 결제 완료 카드가 프로그램은 study-room, 전자책은 ebook-hero 파일을 그린다', async () => {
     mocks.confirmOrder.mockResolvedValue(undefined);
     mocks.program.mockResolvedValue({});
-    mocks.library.mockResolvedValue([]);
+    mocks.library.mockResolvedValue([{ ebookId: 7 }]);
     mocks.searchQuery = 'paymentKey=k&orderId=o&amount=100&type=ebook';
     const ebook = render(<PayDonePage />);
     await waitFor(() =>
