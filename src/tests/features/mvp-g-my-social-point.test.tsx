@@ -287,7 +287,8 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     });
   });
 
-  it('보호자 연결과 주문 영수증 export를 계정 영역에 연결한다', () => {
+  it('보호자 연결과 주문 영수증 export를 계정 영역에 연결한다', async () => {
+    const user = userEvent.setup();
     render(<StudentMyPage />);
 
     const account = screen.getByTestId('student-account-information');
@@ -298,6 +299,13 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(within(account).getByText('연결된 보호자가 없어요.')).toBeVisible();
+    // 시안 day.me: 결제·영수증은 접힌 한 줄로 시작하고, 눌러야 주문 내역이 펼쳐진다.
+    expect(
+      within(account).queryByTestId('course-order-receipt-panel')
+    ).toBeNull();
+    await user.click(
+      within(receipt).getByRole('button', { name: /결제·영수증/ })
+    );
     expect(
       within(account).getByTestId('course-order-receipt-panel')
     ).toBeVisible();

@@ -12,6 +12,7 @@ describe('상세 화면 뒤로 버튼(FDD §20.4.8 SH6)', () => {
       '/library/3/chapters/8',
       '/lesson',
       '/checkout',
+      '/notifications',
     ])
       expect(showBackFor(path), path).toBe(true);
   });

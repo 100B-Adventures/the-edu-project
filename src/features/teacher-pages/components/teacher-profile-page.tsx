@@ -48,7 +48,7 @@ export const TeacherProfilePage = () => {
       <section
         aria-label="공개 프로필"
         data-testid="teacher-profile-hero"
-        className="border-line-line1 rounded-odok-profile-hero p-card-pad gap-card-pad shell:grid-cols-[12.5rem_minmax(0,1fr)] shell:p-8 grid grid-cols-[5.5rem_minmax(0,1fr)] items-center border bg-white"
+        className="border-line-line1 rounded-odok-profile-hero p-card-pad gap-card-pad shell:grid-cols-[12.5rem_minmax(0,1fr)] shell:p-8 grid grid-cols-[5.5rem_minmax(0,1fr)] items-start border bg-white"
       >
         <Image
           src={getProfileImageSrc(
