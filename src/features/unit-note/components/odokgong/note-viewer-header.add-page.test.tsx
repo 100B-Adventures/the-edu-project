@@ -14,7 +14,7 @@ const base = {
   nodeId: 1,
   dirty: false,
   meta: '1쪽',
-  total: 1,
+  total: 3,
   index: 0,
   pageId: 5,
   full: false,
@@ -24,26 +24,29 @@ const base = {
   onStep: () => {},
 } as unknown as Parameters<typeof NoteViewerHeader>[0];
 
-describe('T-ADDPAGE 노트 상세 쪽 추가(12-19 C12, 시안 밖 추가)', () => {
-  it('T-ADDPAGE1 학생에게는 쪽 추가 단추가 있고 누르면 부른다(쪽이 1장이어도)', async () => {
-    const onAddPage = vi.fn();
+describe('T-PAGELIST 머리 쪽 번호가 쪽 목록을 연다(A327)', () => {
+  it('T-PAGELIST1 학생이 "1 / 3쪽" 을 누르면 목록 토글을 부른다', async () => {
+    const onToggle = vi.fn();
     render(
       <NoteViewerHeader
         {...base}
-        onAddPage={onAddPage}
+        onTogglePageList={onToggle}
       />
     );
-    await userEvent.click(screen.getByTestId('note-add-page'));
-    expect(onAddPage).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByTestId('note-page-list-toggle'));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('note-page-list-toggle')).toHaveTextContent(
+      '1 / 3쪽'
+    );
   });
-  it('T-ADDPAGE2 거절: 선생님 읽기 화면에는 쪽 추가가 없다', () => {
+  it('T-PAGELIST2 거절: 선생님 읽기 화면에는 쪽 번호 단추가 없다', () => {
     render(
       <NoteViewerHeader
         {...base}
         teacher
-        onAddPage={() => {}}
+        onTogglePageList={() => {}}
       />
     );
-    expect(screen.queryByTestId('note-add-page')).toBeNull();
+    expect(screen.queryByTestId('note-page-list-toggle')).toBeNull();
   });
 });

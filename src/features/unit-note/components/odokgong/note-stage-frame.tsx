@@ -18,12 +18,15 @@ export const noteColumnClass = (wide: boolean, full: boolean) =>
 
 export const NoteStageFrame = ({
   full,
+  focus = false,
   wide,
   header,
   body,
   floating,
 }: {
   full: boolean;
+  /** 집중: 머리 줄을 치우고 위 얇은 줄(floating 쪽)만 남긴다. */
+  focus?: boolean;
   wide: boolean;
   header: ReactNode;
   body: ReactNode;
@@ -46,7 +49,9 @@ export const NoteStageFrame = ({
           'shell:absolute shell:inset-0 shell:overflow-auto shell:flex shell:flex-col shell:items-center shell:gap-3.5',
           full
             ? 'shell:pt-0 shell:pr-0 shell:pb-30 shell:pl-0 h-dvh overflow-auto px-0 pt-26 pb-30'
-            : 'shell:pt-6 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-3 pb-35',
+            : focus
+              ? 'shell:pt-16 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-16 pb-35'
+              : 'shell:pt-6 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-3 pb-35',
           'shell:transition-[padding] shell:duration-250 shell:ease-(--ease-odok) motion-reduce:transition-none'
         )}
       >
@@ -56,7 +61,8 @@ export const NoteStageFrame = ({
               ? 'border-line-line1 shadow-odok-2 max-shell:flex-nowrap max-shell:gap-x-2 shell:flex-wrap shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2 fixed top-3 right-3 left-3 z-20 flex w-auto items-center gap-x-3 gap-y-1 rounded-2xl border bg-white/95 px-3 py-2'
               : cn(
                   column,
-                  'shell:pb-0 flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 pb-2.5'
+                  'shell:pb-0 flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 pb-2.5',
+                  focus && 'hidden'
                 )
           )}
         >
@@ -67,7 +73,7 @@ export const NoteStageFrame = ({
             full ? 'gap-block-gap flex w-full flex-col' : column,
             !full && 'gap-block-gap flex w-full flex-col',
             full &&
-              '[&_[data-testid=note-page-blank]]:rounded-none [&_[data-testid=note-page-blank]]:shadow-none [&_[data-testid=note-zoom-button]]:hidden [&_img]:rounded-none [&_img]:shadow-none'
+              '[&_[data-testid=note-page-blank]]:rounded-none [&_[data-testid=note-page-blank]]:shadow-none [&_[data-testid=note-zoom-button]]:hidden [&_[data-testid=pin-overlay]]:mx-auto [&_[data-testid=pin-overlay]]:w-[min(100%,calc((100dvh-6rem)*0.75))] [&_img]:rounded-none [&_img]:shadow-none'
           )}
         >
           {body}

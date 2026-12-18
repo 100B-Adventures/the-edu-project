@@ -13,16 +13,12 @@ import {
   useNotePinMutations,
   useNotePins,
 } from '@/features/unit-note/hooks/use-note-collaboration';
-import {
-  useAppendUnitNotePages,
-  useUnitNoteDetailQuery,
-} from '@/features/unit-note/hooks/use-unit-note-query';
+import { usePageOps } from '@/features/unit-note/hooks/use-page-ops';
+import { usePaperFocus } from '@/features/unit-note/hooks/use-paper-focus';
+import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { useUnitNoteUploadRows } from '@/features/unit-note/hooks/use-unit-note-upload';
+import { canAdd } from '@/features/unit-note/lib/page-ops';
 import { pinNumbers } from '@/features/unit-note/lib/pin-numbers';
-import {
-  serializeInkDocument,
-  useDrawingUpload,
-} from '@/shared/components/drawing';
 import { ScreenState } from '@/shared/components/screen-state';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
@@ -34,8 +30,10 @@ import { cn } from '@/shared/lib/utils';
 import { Maximize2 } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
+import { NoteFocusBar } from './note-focus';
 import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
 import { NoteNotFound } from './note-not-found';
+import { NotePageList } from './note-page-list';
 import { NotePhotoZoom } from './note-photo-zoom';
 import { NoteStageFrame } from './note-stage-frame';
 import { NoteUploadButton } from './note-upload-button';
@@ -458,7 +456,8 @@ const NoteStage = ({
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (event.key === 'ArrowLeft') go(-1);
-      if (event.key === 'ArrowRight') go(1);
+      if (event.key === 'ArrowRight' || event.key === 'PageDown') go(1);
+      if (event.key === 'PageUp') go(-1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -467,42 +466,32 @@ const NoteStage = ({
   const meta = `${total}쪽`;
   const ink = useNoteInk(nodeId, page.pageId, page.source, !teacher);
   const { addFiles } = useUnitNoteUploadRows(nodeId);
-  // 쪽 추가(시안 밖, 12-19 C12): 빈 종이 한 쪽을 이 단원 끝에 붙이고 그 쪽으로 간다. 굿노트·노트쉘프 모두 쪽 넘김 줄에서 쪽을 더한다.
-  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
-  const appendPage = useAppendUnitNotePages(nodeId);
-  const addPage = async () => {
+  // 쪽 추가·목록·옮기기·지우기(시안 v3.1.10 부품 4, A327~A333).
+  const [pageListOpen, setPageListOpen] = useState(false);
+  const { focus, setFocus } = usePaperFocus(full);
+  const pageOps = usePageOps(nodeId, detail.pages, index, (next) =>
+    setIndex(Math.max(0, next))
+  );
+  // 전체 화면은 머리 '전체 화면' 단추로만 켜고 끈다(AC-85c-2, D-170). 종이 누름·두 손가락 확대는 켜지도 끄지도 않는다.
+  // 전체 화면(시안 v3.1.10 부품 3): 기기 전체 화면을 청하고, 기기가 막으면 앱 안 전체 화면만 켠다. 기기에서 나가면 같이 끈다.
+  const toggleFull = () => {
+    const next = !full;
+    setFull(next);
     try {
-      const paper = { w: 1000, h: 1400 };
-      const uploaded = await drawingUpload.uploadDrawingAsync({
-        strokes: [],
-        photos: [],
-        paper,
-        urls: undefined,
-      });
-      const library = await appendPage.mutateAsync({
-        pages: [
-          {
-            source: 'PEN',
-            mediaId: uploaded.mediaId,
-            cover: false,
-            handwriting: serializeInkDocument({
-              text: '',
-              strokes: [],
-              photos: [],
-              paper,
-            }),
-          },
-        ],
-      });
-      const count = library.detail?.pages.length;
-      if (count) setIndex(count - 1);
-      showBottomToast('빈 쪽을 붙였어요');
+      if (next) void document.documentElement.requestFullscreen?.();
+      else if (document.fullscreenElement) void document.exitFullscreen?.();
     } catch {
-      showBottomToast('쪽을 붙이지 못했어요. 다시 시도해 주세요.');
+      /* 기기가 막으면 앱 안 전체 화면만 */
     }
   };
-  // 전체 화면은 머리 '전체 화면' 단추로만 켜고 끈다(AC-85c-2, D-170). 종이 누름·두 손가락 확대는 켜지도 끄지도 않는다.
-  const toggleFull = () => setFull((on) => !on);
+  useEffect(() => {
+    if (!full) return;
+    const onChange = () => {
+      if (!document.fullscreenElement) setFull(false);
+    };
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, [full]);
   useEffect(() => {
     if (!full) return;
     const onKey = (event: KeyboardEvent) => {
@@ -516,6 +505,7 @@ const NoteStage = ({
   const content = (
     <NoteStageFrame
       full={full}
+      focus={focus && !full}
       wide={wide}
       header={
         <NoteViewerHeader
@@ -534,8 +524,9 @@ const NoteStage = ({
           onTogglePins={() => setPinsHidden((h) => !h)}
           onToggleFull={toggleFull}
           onStep={go}
-          onAddPage={addPage}
-          addingPage={appendPage.isPending}
+          onFocus={() => setFocus(true)}
+          onTogglePageList={() => setPageListOpen((open) => !open)}
+          pageListOpen={pageListOpen}
         />
       }
       body={
@@ -555,6 +546,20 @@ const NoteStage = ({
                   ink={ink}
                 />
               </div>
+              {canAdd(total) && (
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="compact"
+                  data-testid="note-add-after"
+                  aria-label="이 쪽 뒤에 새 쪽 넣기"
+                  disabled={pageOps.busy}
+                  onClick={() => void pageOps.addBlank('after')}
+                  className="mx-auto rounded-full bg-white"
+                >
+                  + 이 쪽 뒤에 새 쪽
+                </Button>
+              )}
               <PinListBelow pageId={page.pageId} />
             </>
           )}
@@ -562,6 +567,24 @@ const NoteStage = ({
       }
       floating={
         <>
+          {!teacher && focus && !full && (
+            <NoteFocusBar
+              title={title ?? '노트'}
+              index={index}
+              total={total}
+              onFull={toggleFull}
+              onExit={() => setFocus(false)}
+            />
+          )}
+          {!teacher && pageListOpen && (
+            <NotePageList
+              pages={detail.pages}
+              index={index}
+              ops={pageOps}
+              onSelect={setIndex}
+              onClose={() => setPageListOpen(false)}
+            />
+          )}
           {teacher ? (
             <TeacherFloatingTools
               detail={detail}

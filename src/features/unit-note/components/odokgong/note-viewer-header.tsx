@@ -8,6 +8,7 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
 import { Maximize2, Minimize2 } from 'lucide-react';
 
+import { NoteFocusToggle } from './note-focus';
 import { NoteTitle } from './note-title';
 import { PinHead } from './pin-head';
 
@@ -73,8 +74,9 @@ export const NoteViewerHeader = ({
   onTogglePins,
   onToggleFull,
   onStep,
-  onAddPage,
-  addingPage,
+  onTogglePageList,
+  pageListOpen,
+  onFocus,
 }: {
   teacher: boolean;
   title?: string;
@@ -94,9 +96,10 @@ export const NoteViewerHeader = ({
   /** 전체 화면 켜기·끄기(AC-85c-2). 종이 누름은 이 단추를 대신하지 않는다. */
   onToggleFull: () => void;
   onStep: (delta: number) => void;
-  /** 이 단원 끝에 빈 쪽을 붙인다(굿노트의 '페이지 추가'와 같은 자리: 쪽 이동 줄). 없으면 단추를 그리지 않는다. */
-  onAddPage?: () => void;
-  addingPage?: boolean;
+  /** 머리 '1 / N쪽' 을 누르면 쪽 목록이 열리고 닫힌다(시안 v3.1.10 A327). 없으면 글자만 보인다. */
+  onFocus?: () => void;
+  onTogglePageList?: () => void;
+  pageListOpen?: boolean;
 }) => (
   <>
     {title &&
@@ -156,27 +159,14 @@ export const NoteViewerHeader = ({
       hidden={pinsHidden}
       onToggle={teacher ? undefined : onTogglePins}
     />
+    {!teacher && onFocus && <NoteFocusToggle onFocus={onFocus} />}
     {!teacher && (
       <NoteFullToggle
         full={full}
         onToggle={onToggleFull}
       />
     )}
-    {!teacher && onAddPage && (
-      <Button
-        type="button"
-        variant="outlined"
-        size="compact"
-        data-testid="note-add-page"
-        aria-label="쪽 추가"
-        disabled={addingPage}
-        onClick={onAddPage}
-        className="rounded-full bg-white"
-      >
-        + 쪽 추가
-      </Button>
-    )}
-    {!teacher && total > 1 && (
+    {!teacher && (
       <span
         data-testid="note-page-nav"
         className="gap-inline-gap flex items-center whitespace-nowrap"
@@ -191,9 +181,18 @@ export const NoteViewerHeader = ({
         >
           ‹
         </Button>
-        <span className="font-body2-heading">
+        <Button
+          type="button"
+          variant="unstyled"
+          data-testid="note-page-list-toggle"
+          aria-label="쪽 목록"
+          aria-expanded={pageListOpen ?? false}
+          disabled={!onTogglePageList}
+          onClick={onTogglePageList}
+          className="font-body2-heading min-h-touch-min px-2"
+        >
           {index + 1} / {total}쪽
-        </span>
+        </Button>
         <Button
           type="button"
           variant="unstyled"
