@@ -1,8 +1,16 @@
 'use client';
 
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { cn } from '@/shared/lib';
+import { PHOTO_EDITING_FLAG, holdBodyFlag } from '@/shared/lib/body-flag';
 import { Trash2 } from 'lucide-react';
 
 import {
@@ -119,6 +127,8 @@ const PhotoSelection = ({
   onPatch: (id: string, after: PhotoBox) => void;
   onRemove: (id: string) => void;
 }) => {
+  // 사진을 고르고 있는 동안은 튜토리얼 카드를 가린다(오른쪽 아래 손잡이를 덮지 않게).
+  useEffect(() => holdBodyFlag(PHOTO_EDITING_FLAG), []);
   const drag = useRef<Drag | null>(null);
   // 끄는 동안은 화면 값만 바꾸고, 뗄 때 기록 한 줄로 닫는다(FDD §6.1).
   const [preview, setPreview] = useState<PhotoBox | null>(null);

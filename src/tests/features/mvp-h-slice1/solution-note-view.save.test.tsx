@@ -595,7 +595,8 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
       const user = userEvent.setup();
       renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
       await screen.findByTestId('note-save-fix');
-      await user.click(screen.getByTestId('pad-replace'));
+      // 고치기 시작(버전 읽기)은 비동기라 패드가 저장 단추보다 늦게 뜬다. 뜰 때까지 기다린 뒤 누른다.
+      await user.click(await screen.findByTestId('pad-replace'));
       expect(screen.getByTestId('note-save-fix')).toBeDisabled();
       await user.click(screen.getByTestId('note-save-fix'));
       expect(mocks.upload).not.toHaveBeenCalled();

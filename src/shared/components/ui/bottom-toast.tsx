@@ -1,5 +1,6 @@
 import { toast } from 'react-toastify';
 
+import { PHOTO_EDITING_FLAG, holdBodyFlag } from '@/shared/lib/body-flag';
 import { X } from 'lucide-react';
 
 /** 토스트 안의 한 번 누르는 동작(예: "되돌리기", "다시 시도"). 눌러도 토스트는 닫힌다. */
@@ -68,28 +69,41 @@ export const showBottomToast = (
   options: {
     aboveTools?: boolean;
     action?: BottomToastAction;
-    /** 같은 id 의 알림은 하나만 뜬다. dismissBottomToast(id) 로 닫는다. */
+    /** 같은 id 의 알림은 하나만 뜬다. 이미 떠 있으면 새로 겹쳐 띄우지 않고 그 자리에서 내용만 바꾼다. dismissBottomToast(id) 로 닫는다. */
     toastId?: string;
+    /** true 면 저절로 닫히지 않는다(올리는 중처럼 끝이 오면 같은 id 로 바꿔 닫는 알림). */
+    persist?: boolean;
   } = {}
 ) => {
-  toast(
-    ({ closeToast }) => (
-      <BottomToastContent
-        message={message}
-        action={options.action}
-        closeToast={closeToast}
-      />
-    ),
-    {
-      containerId: 'bottom-center',
-      ...(options.toastId ? { toastId: options.toastId } : {}),
-      position: 'bottom-center',
-      hideProgressBar: true,
-      ...(options.action ? { autoClose: 8000 } : {}),
-      className: `!bg-transparent !shadow-none !p-0 !min-h-0 !pointer-events-auto tablet:!w-auto${options.aboveTools ? ' !mb-28' : ''}`,
-      closeButton: CloseButton,
-    }
+  const render = ({ closeToast }: { closeToast?: () => void }) => (
+    <BottomToastContent
+      message={message}
+      action={options.action}
+      closeToast={closeToast}
+    />
   );
+  const autoClose = options.persist ? false : options.action ? 8000 : 3000;
+  if (options.toastId && toast.isActive(options.toastId)) {
+    toast.update(options.toastId, {
+      render,
+      autoClose,
+      containerId: 'bottom-center',
+    });
+    return;
+  }
+  // 닫기 단추는 알림 안(BottomToastContent)에 하나만 둔다. 라이브러리 기본 단추까지 더하면 X 가 둘 나온다.
+  // 사진 알림이 떠 있는 동안은 튜토리얼 카드를 가려 알림·손잡이를 겹쳐 가리지 않는다.
+  const release = options.aboveTools ? holdBodyFlag(PHOTO_EDITING_FLAG) : null;
+  toast(render, {
+    containerId: 'bottom-center',
+    ...(options.toastId ? { toastId: options.toastId } : {}),
+    position: 'bottom-center',
+    hideProgressBar: true,
+    autoClose,
+    onClose: () => release?.(),
+    className: `!bg-transparent !shadow-none !p-0 !min-h-0 !pointer-events-auto tablet:!w-auto${options.aboveTools ? ' !mb-28' : ''}`,
+    closeButton: false,
+  });
 };
 
 /** toastId 로 띄운 알림을 닫는다. */

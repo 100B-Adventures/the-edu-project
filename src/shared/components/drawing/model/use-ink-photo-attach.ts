@@ -1,9 +1,6 @@
 import { type RefObject, useCallback, useRef, useState } from 'react';
 
-import {
-  dismissBottomToast,
-  showBottomToast,
-} from '@/shared/components/ui/bottom-toast';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import {
   type NoteEvent,
   trackNoteEvent,
@@ -73,6 +70,7 @@ export function useInkPhotoAttach(args: {
       showBottomToast('사진 올리는 중', {
         aboveTools: true,
         toastId: UPLOADING_TOAST,
+        persist: true,
       });
       try {
         const uploaded = await uploadInkPhoto(file);
@@ -80,7 +78,10 @@ export function useInkPhotoAttach(args: {
         const paper = paperSizeOf(paperRef.current);
         // 올리는 동안 다른 경로로 10장이 찼으면 붙이지 않는다.
         if (store.photos.length >= MAX_PHOTOS) {
-          showBottomToast(PHOTO_LIMIT_TOAST, { aboveTools: true });
+          showBottomToast(PHOTO_LIMIT_TOAST, {
+            aboveTools: true,
+            toastId: UPLOADING_TOAST,
+          });
           return false;
         }
         const box = attachBox({
@@ -99,7 +100,11 @@ export function useInkPhotoAttach(args: {
           bytes: uploaded.bytes,
         };
         store.addPhoto(photo);
-        showBottomToast('사진을 붙였어요', { aboveTools: true });
+        // 올리는 중 알림을 같은 자리에서 바꾼다(닫고 새로 띄우면 닫히는 알림이 사진 위에 겹쳐 남는다).
+        showBottomToast('사진을 붙였어요', {
+          aboveTools: true,
+          toastId: UPLOADING_TOAST,
+        });
         const event: NoteEvent = {
           name: 'note_photo_add',
           count_after: store.photos.length + 1,
@@ -114,6 +119,7 @@ export function useInkPhotoAttach(args: {
             : '사진을 올리지 못했어요.';
         showBottomToast(message, {
           aboveTools: true,
+          toastId: UPLOADING_TOAST,
           action: {
             label: '다시 시도',
             testId: 'toast-retry',
@@ -122,7 +128,6 @@ export function useInkPhotoAttach(args: {
         });
         return false;
       } finally {
-        dismissBottomToast(UPLOADING_TOAST);
         busyRef.current = false;
         setBusy(false);
       }
