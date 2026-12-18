@@ -3,6 +3,7 @@ import {
   type Stroke,
   legacyPhotoObject,
 } from '@/shared/components/drawing';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { createId } from '@/shared/lib/create-id';
 
 /** 자동 저장은 마지막 동작 2초 뒤 기기 초안으로만 남긴다(AC-85n, D2 A). 서버 판은 저장 단추가 만든다. */
@@ -37,7 +38,11 @@ const blobToDataUrl = (blob: Blob) =>
     reader.readAsDataURL(blob);
   });
 
-/** 사진 개체의 그림을 data URL 로 굳힌다. 읽을 수 없으면 null(mediaId 가 있으면 다시 열 때 보이는 주소로 되살린다). */
+/** 사진 하나·전체 초안에 담는 data URL 글자 수 상한(IndexedDB 쓰기 실패를 막으려는 안전선). */
+export const DRAFT_PHOTO_MAX_CHARS = 3_000_000;
+export const DRAFT_PHOTOS_TOTAL_MAX_CHARS = 8_000_000;
+
+/** 사진 개체의 그림을 data URL 로 굳힌다. 읽을 수 없으면 null. */
 const photoDataUrl = async (photo: PhotoObject): Promise<string | null> => {
   if (!photo.src) return null;
   if (photo.src.startsWith('data:')) return photo.src;
@@ -49,35 +54,78 @@ const photoDataUrl = async (photo: PhotoObject): Promise<string | null> => {
   }
 };
 
-export const photosToDraft = (photos: PhotoObject[]) =>
-  Promise.all(
-    photos.map(
-      async (photo): Promise<DraftPhotoObject> => ({
-        id: photo.id,
-        mediaId: photo.mediaId,
-        x: photo.x,
-        y: photo.y,
-        w: photo.w,
-        ar: photo.ar,
-        dataUrl: await photoDataUrl(photo),
-        ...(photo.legacy ? { legacy: true } : {}),
-      })
-    )
-  );
-
-export const draftToPhotos = (list: DraftPhotoObject[] | undefined) =>
-  (list ?? []).map(
-    (photo): PhotoObject => ({
+/**
+ * 기기 초안에 담을 사진 목록(FDD §5.2: 사진 바이트가 아니라 참조).
+ * - 서버 판에서 읽어 온 사진(src 없음)은 mediaId 만 둔다. 다시 열면 보이는 주소(NB-23)로 받는다.
+ * - 방금 올려 아직 저장 전인 사진(src 있음)과 아직 안 올린 옛 배경 사진은 쪽에 묶이기 전이라 보이는 주소가 없다.
+ *   이것만 그림 바이트를 담되, 한 장 3MB·전체 8MB(글자 수)를 넘으면 mediaId 만 두고(없으면 뺀다) onTrim 으로 알린다.
+ */
+export const photosToDraft = async (
+  photos: PhotoObject[],
+  options: { onTrim?: (count: number) => void } = {}
+): Promise<DraftPhotoObject[]> => {
+  let total = 0;
+  let trimmed = 0;
+  const result: DraftPhotoObject[] = [];
+  for (const photo of photos) {
+    let dataUrl = photo.src ? await photoDataUrl(photo) : null;
+    if (dataUrl) {
+      if (
+        dataUrl.length > DRAFT_PHOTO_MAX_CHARS ||
+        total + dataUrl.length > DRAFT_PHOTOS_TOTAL_MAX_CHARS
+      ) {
+        dataUrl = null;
+        trimmed += 1;
+      } else {
+        total += dataUrl.length;
+      }
+    }
+    // 그림도 참조도 없는 사진은 초안에 남길 수 없다.
+    if (!dataUrl && !photo.mediaId) continue;
+    result.push({
       id: photo.id,
       mediaId: photo.mediaId,
       x: photo.x,
       y: photo.y,
       w: photo.w,
       ar: photo.ar,
-      ...(photo.dataUrl ? { src: photo.dataUrl } : {}),
+      dataUrl,
       ...(photo.legacy ? { legacy: true } : {}),
-    })
+    });
+  }
+  if (trimmed > 0) options.onTrim?.(trimmed);
+  return result;
+};
+
+/** 기기 초안 저장이 실패했다(저장소가 막혔거나 가득 참). 조용히 넘기지 않고 알린다. 같은 알림은 하나만 뜬다. */
+export const notifyDraftSaveFailed = () =>
+  showBottomToast(
+    '이 기기에 임시로 저장하지 못했어요. 저장 단추로 저장해 주세요.',
+    { toastId: 'note-draft-save-failed' }
   );
+
+/** 사진이 많아 일부가 초안에서 빠졌다. */
+export const notifyDraftTrimmed = (count: number) =>
+  showBottomToast(
+    `사진 ${count}장은 임시 저장에서 빠졌어요. 저장 단추로 저장해 주세요.`,
+    { toastId: 'note-draft-trimmed' }
+  );
+
+export const draftToPhotos = (list: DraftPhotoObject[] | undefined) =>
+  (list ?? [])
+    .filter((photo) => photo.mediaId || photo.dataUrl)
+    .map(
+      (photo): PhotoObject => ({
+        id: photo.id,
+        mediaId: photo.mediaId,
+        x: photo.x,
+        y: photo.y,
+        w: photo.w,
+        ar: photo.ar,
+        ...(photo.dataUrl ? { src: photo.dataUrl } : {}),
+        ...(photo.legacy ? { legacy: true } : {}),
+      })
+    );
 
 /** 사진 그림의 가로·세로(px). 읽지 못하면 null. */
 export const measureImage = (

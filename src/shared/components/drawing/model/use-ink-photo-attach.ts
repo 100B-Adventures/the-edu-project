@@ -62,13 +62,14 @@ export function useInkPhotoAttach(args: {
         source ?? (file.name.startsWith('paper-') ? 'camera' : 'album');
       if (busyRef.current) return false;
       if (ref.current.store.photos.length >= MAX_PHOTOS) {
-        showBottomToast(PHOTO_LIMIT_TOAST, { aboveTools: true });
+        showBottomToast(PHOTO_LIMIT_TOAST, { aboveTools: true, photo: true });
         return false;
       }
       busyRef.current = true;
       setBusy(true);
       showBottomToast('사진 올리는 중', {
         aboveTools: true,
+        photo: true,
         toastId: UPLOADING_TOAST,
         persist: true,
       });
@@ -80,6 +81,7 @@ export function useInkPhotoAttach(args: {
         if (store.photos.length >= MAX_PHOTOS) {
           showBottomToast(PHOTO_LIMIT_TOAST, {
             aboveTools: true,
+            photo: true,
             toastId: UPLOADING_TOAST,
           });
           return false;
@@ -103,6 +105,7 @@ export function useInkPhotoAttach(args: {
         // 올리는 중 알림을 같은 자리에서 바꾼다(닫고 새로 띄우면 닫히는 알림이 사진 위에 겹쳐 남는다).
         showBottomToast('사진을 붙였어요', {
           aboveTools: true,
+          photo: true,
           toastId: UPLOADING_TOAST,
         });
         const event: NoteEvent = {
@@ -119,6 +122,7 @@ export function useInkPhotoAttach(args: {
             : '사진을 올리지 못했어요.';
         showBottomToast(message, {
           aboveTools: true,
+          photo: true,
           toastId: UPLOADING_TOAST,
           action: {
             label: '다시 시도',
@@ -142,11 +146,13 @@ export function useInkPhotoAttach(args: {
     trackNoteEvent({ name: 'note_photo_edit', op: 'remove' });
     showBottomToast('사진을 뺐어요', {
       aboveTools: true,
+      photo: true,
       action: {
         label: '되돌리기',
         testId: 'toast-undo',
         onClick: () => {
-          ref.current.store.restorePhoto(id);
+          // 막대의 되돌리기와 같은 한 번(마지막 기록 취소, FDD §6.1).
+          ref.current.store.undo();
           trackNoteEvent({ name: 'note_photo_edit', op: 'restore' });
         },
       },

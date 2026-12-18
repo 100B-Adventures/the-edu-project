@@ -30,8 +30,6 @@ export type InkDocAction =
   | { type: 'photo-remove'; id: string }
   /** 고르기(풀기는 null). 기록에 넣지 않고 겹침 순서도 바꾸지 않는다(고른 사진은 화면에서만 위로 뜬다). */
   | { type: 'photo-select'; id: string | null }
-  /** 토스트 "되돌리기": 마지막 기록 줄이 이 사진을 뺀 줄일 때만 그 줄을 되돌린다(그 뒤 다른 동작이 있었으면 건드리지 않는다). */
-  | { type: 'photo-restore'; id: string }
   /** 저장된 문서를 불러온다: 획·사진을 바꾸고 기록을 비운다. */
   | { type: 'load'; strokes: Stroke[]; photos: PhotoObject[] }
   /** 사진 목록만 바꾼다(저장본·초안을 불러올 때). 획·기록은 건드리지 않는다. */
@@ -266,12 +264,6 @@ export function inkDocReducer(
       // 고른 사진은 화면에서만 획 위로 떠오른다(InkPhotos 의 선택 층).
       return { ...state, selectedId: action.id };
     }
-    case 'photo-restore': {
-      const entry = state.undoStack[state.undoStack.length - 1];
-      if (!entry || entry.k !== 'photo-remove' || entry.photo.id !== action.id)
-        return state;
-      return inkDocReducer(state, { type: 'undo' });
-    }
     case 'photos-set':
       return { ...state, photos: action.photos, selectedId: null };
     case 'photo-fill':
@@ -374,10 +366,6 @@ export function useInkDocument() {
     (id: string | null) => dispatch({ type: 'photo-select', id }),
     []
   );
-  const restorePhoto = useCallback(
-    (id: string) => dispatch({ type: 'photo-restore', id }),
-    []
-  );
   const loadDocument = useCallback(
     (strokes: Stroke[], photos: PhotoObject[]) =>
       dispatch({ type: 'load', strokes, photos }),
@@ -412,7 +400,6 @@ export function useInkDocument() {
     patchPhotoBox,
     removePhoto,
     selectPhoto,
-    restorePhoto,
     loadDocument,
     setPhotos,
     fillPhotos,

@@ -10,6 +10,8 @@ import {
   INK_AUTOSAVE_MS,
   draftToPhotos,
   legacyPhotoToObject,
+  notifyDraftSaveFailed,
+  notifyDraftTrimmed,
   photoSignature,
   photosToDraft,
 } from '@/features/unit-note/lib/ink-draft';
@@ -265,7 +267,9 @@ export const useNoteInk = (
   // 자동 저장: 마지막 동작 2초 뒤 이 기기에 초안으로만 남긴다(서버 이력은 늘지 않는다, AC-85n).
   const draftRef = useRef<() => Promise<void>>(async () => undefined);
   draftRef.current = async () => {
-    const photos = await photosToDraft(store.photos);
+    const photos = await photosToDraft(store.photos, {
+      onTrim: notifyDraftTrimmed,
+    });
     await saveNoteDraft(
       draftKey,
       JSON.stringify({ strokes: store.strokes, photos })
@@ -274,7 +278,7 @@ export const useNoteInk = (
   useEffect(() => {
     if (!dirty) return;
     const timer = window.setTimeout(
-      () => void draftRef.current().catch(() => undefined),
+      () => void draftRef.current().catch(notifyDraftSaveFailed),
       INK_AUTOSAVE_MS
     );
     return () => window.clearTimeout(timer);
@@ -284,9 +288,10 @@ export const useNoteInk = (
     if (!dirty) return;
     const flush = () => {
       if (document.visibilityState === 'hidden' || document.hidden)
-        void draftRef.current().catch(() => undefined);
+        void draftRef.current().catch(notifyDraftSaveFailed);
     };
-    const flushAlways = () => void draftRef.current().catch(() => undefined);
+    const flushAlways = () =>
+      void draftRef.current().catch(notifyDraftSaveFailed);
     document.addEventListener('visibilitychange', flush);
     window.addEventListener('pagehide', flushAlways);
     return () => {

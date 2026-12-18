@@ -177,11 +177,20 @@ export const reveal = (locator: Locator) =>
     el.scrollIntoView({ block: 'center', inline: 'center' })
   );
 
+/** 사진 자리를 잰다. 저장 뒤 서버 판을 다시 읽어 사진 요소가 다시 그려지는 순간에는 다시 시도한다. */
 export const rectOf = async (locator: Locator): Promise<Rect> => {
-  await locator.scrollIntoViewIfNeeded();
-  const b = await locator.boundingBox();
-  expect(b, '사진 자리를 못 잰다').not.toBeNull();
-  return b!;
+  let last: unknown;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      await locator.scrollIntoViewIfNeeded({ timeout: 3000 });
+      const b = await locator.boundingBox();
+      if (b) return b;
+    } catch (error) {
+      last = error;
+    }
+    await locator.page().waitForTimeout(300);
+  }
+  throw last ?? new Error('사진 자리를 못 잰다');
 };
 
 export const paperRect = (page: Page) => box(page, 'note-ink-layer');

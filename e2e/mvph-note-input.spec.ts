@@ -464,9 +464,27 @@ for (const width of [390, 1024, 1440]) {
       await clearToasts(page);
       // TC-320-07 빼기 → 토스트 되돌리기, 한 기록(Ctrl+Z)
       const count = await photos(page).count();
+      // 빼기 전에 사진이 둘 이상이라, 한 장을 빼도 다른 사진이 남아 보이는 것이 정상이다(캡처의 남은 파란 사진).
+      expect(count).toBeGreaterThanOrEqual(2);
       await page.keyboard.press('Delete');
       await expect(photos(page)).toHaveCount(count - 1);
       await expect(page.getByText('사진을 뺐어요').first()).toBeVisible();
+      // Codex 1회차 1번: 알림이 떠 있는 단추(자료·이어진 개념)를 가려 누를 수 없게 하면 안 된다.
+      const toastBox = await page
+        .locator('.Toastify__toast')
+        .first()
+        .boundingBox();
+      const floatBox = await page
+        .getByTestId('note-float-buttons')
+        .boundingBox();
+      expect(toastBox).not.toBeNull();
+      expect(floatBox).not.toBeNull();
+      const overlap =
+        toastBox!.x < floatBox!.x + floatBox!.width &&
+        toastBox!.x + toastBox!.width > floatBox!.x &&
+        toastBox!.y < floatBox!.y + floatBox!.height &&
+        toastBox!.y + toastBox!.height > floatBox!.y;
+      expect(overlap, '알림과 떠 있는 단추가 겹침').toBe(false);
       await shot(page, `photo-${width}-removed-toast`);
       await page.getByTestId('toast-undo').click();
       await expect(photos(page)).toHaveCount(count);

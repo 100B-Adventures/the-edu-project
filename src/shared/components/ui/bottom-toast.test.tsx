@@ -30,14 +30,27 @@ describe('하단 알림 (PR-3 사진 알림 결함)', () => {
     expect(document.querySelectorAll('.Toastify__toast')).toHaveLength(1);
   });
 
-  it('TC-320-T3 도구 막대 위 알림이 떠 있는 동안 튜토리얼 카드를 가리는 표시가 켜지고, 알림이 닫히면 꺼진다', async () => {
+  it('TC-320-T3 사진 알림이 떠 있는 동안에만 튜토리얼 카드를 가리는 표시가 켜지고, 알림이 닫히면 꺼진다', async () => {
     render(<Host />);
-    act(() => showBottomToast('사진을 뺐어요', { aboveTools: true }));
+    act(() =>
+      showBottomToast('사진을 뺐어요', { aboveTools: true, photo: true })
+    );
     await screen.findByText('사진을 뺐어요');
     expect(document.body).toHaveAttribute('data-note-photo-editing', 'true');
     act(() => screen.getByRole('button', { name: '닫기' }).click());
     await waitFor(() =>
       expect(document.body).not.toHaveAttribute('data-note-photo-editing')
     );
+  });
+
+  it('TC-320-T4 사진 알림이 아닌 도구 막대 위 알림(펜 첫 접촉)은 튜토리얼 카드를 가리지 않는다', async () => {
+    render(<Host />);
+    act(() =>
+      showBottomToast('펜이 닿았어요. 이제 손가락으로는 화면을 넘겨요', {
+        aboveTools: true,
+      })
+    );
+    await screen.findByText(/펜이 닿았어요/);
+    expect(document.body).not.toHaveAttribute('data-note-photo-editing');
   });
 });

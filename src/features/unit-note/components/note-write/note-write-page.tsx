@@ -26,6 +26,8 @@ import {
   type DraftPhotoObject,
   draftToPhotos,
   legacyPhotoToObject,
+  notifyDraftSaveFailed,
+  notifyDraftTrimmed,
   photoSignature,
   photosToDraft,
 } from '@/features/unit-note/lib/ink-draft';
@@ -340,7 +342,9 @@ export const NoteWritePage = ({
       text,
       strokes,
       title: noteTitle,
-      photos: await photosToDraft(photos),
+      photos: await photosToDraft(photos, {
+        onTrim: notifyDraftTrimmed,
+      }),
     });
   // 쓰는 동안 이 기기에 초안을 계속 남겨, 닫아도 다음 진입에서 이어 쓸 수 있게 한다.
   useEffect(() => {
@@ -348,7 +352,7 @@ export const NoteWritePage = ({
     const timer = window.setTimeout(() => {
       void buildDraft()
         .then((raw) => saveNoteDraft(draftKey, raw))
-        .catch(() => undefined);
+        .catch(notifyDraftSaveFailed);
     }, 1000);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -486,8 +490,12 @@ export const NoteWritePage = ({
         .catch(() => undefined);
     },
     onError: async (error) => {
-      await saveNoteDraft(draftKey, await buildDraft());
-      setDraftSaved(true);
+      try {
+        await saveNoteDraft(draftKey, await buildDraft());
+        setDraftSaved(true);
+      } catch {
+        notifyDraftSaveFailed();
+      }
       if (
         error instanceof PhotoShrinkError ||
         error instanceof InkTooLargeError ||

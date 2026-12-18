@@ -223,26 +223,28 @@ describe('TC-320-07 획과 사진이 한 기록을 쓴다(AC-85l, FDD §6.1)', (
     expect(result.current.photos).toHaveLength(1);
   });
 
-  it('[정상] 토스트 되돌리기: 방금 뺀 사진이 같은 자리·같은 순서로 돌아오고 획은 그대로다', () => {
+  it('[정상] 토스트 되돌리기 = 막대 되돌리기(FDD §6.1 마지막 기록 취소): 방금 뺀 사진이 같은 자리·같은 순서로 돌아오고 획은 그대로다', () => {
     const { result } = renderHook(() => useInkDocument());
     act(() => result.current.addPhoto(photo('p1')));
     act(() => result.current.addPhoto(photo('p2', { x: 0.2 })));
     act(() => result.current.addStroke(stroke('s1')));
     act(() => result.current.selectPhoto('p1'));
     act(() => result.current.removePhoto('p1'));
-    act(() => result.current.restorePhoto('p1'));
-    expect(result.current.photos.map((p) => p.id).sort()).toEqual(['p1', 'p2']);
+    act(() => result.current.undo());
+    expect(result.current.photos.map((p) => p.id)).toEqual(['p1', 'p2']);
     expect(result.current.strokes).toHaveLength(1);
   });
 
-  it('[거절] 빼고 나서 다른 동작을 했으면 토스트 되돌리기는 아무것도 바꾸지 않는다', () => {
+  it('[정상] 빼고 나서 다른 동작을 했으면 토스트 되돌리기(= 막대 되돌리기)는 그 마지막 동작을 취소하고 사진은 그대로 빠져 있다', () => {
     const { result } = renderHook(() => useInkDocument());
     act(() => result.current.addPhoto(photo('p1')));
     act(() => result.current.removePhoto('p1'));
     act(() => result.current.addStroke(stroke('after')));
-    act(() => result.current.restorePhoto('p1'));
+    act(() => result.current.undo());
+    expect(result.current.strokes).toHaveLength(0);
     expect(result.current.photos).toHaveLength(0);
-    expect(result.current.strokes.map((s) => s.id)).toEqual(['after']);
+    act(() => result.current.undo());
+    expect(result.current.photos.map((p) => p.id)).toEqual(['p1']);
   });
 
   it('[정상] 사진을 고르기만 해서는 기록이 늘지 않는다(고르기는 기록 밖)', () => {

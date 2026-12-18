@@ -68,6 +68,8 @@ export const showBottomToast = (
   message: string,
   options: {
     aboveTools?: boolean;
+    /** 사진 알림이다. 떠 있는 동안 튜토리얼 카드를 가려 알림·손잡이를 가리지 않게 한다(다른 알림은 카드를 건드리지 않는다). */
+    photo?: boolean;
     action?: BottomToastAction;
     /** 같은 id 의 알림은 하나만 뜬다. 이미 떠 있으면 새로 겹쳐 띄우지 않고 그 자리에서 내용만 바꾼다. dismissBottomToast(id) 로 닫는다. */
     toastId?: string;
@@ -93,7 +95,7 @@ export const showBottomToast = (
   }
   // 닫기 단추는 알림 안(BottomToastContent)에 하나만 둔다. 라이브러리 기본 단추까지 더하면 X 가 둘 나온다.
   // 사진 알림이 떠 있는 동안은 튜토리얼 카드를 가려 알림·손잡이를 겹쳐 가리지 않는다.
-  const release = options.aboveTools ? holdBodyFlag(PHOTO_EDITING_FLAG) : null;
+  const release = options.photo ? holdBodyFlag(PHOTO_EDITING_FLAG) : null;
   toast(render, {
     containerId: 'bottom-center',
     ...(options.toastId ? { toastId: options.toastId } : {}),
@@ -101,7 +103,7 @@ export const showBottomToast = (
     hideProgressBar: true,
     autoClose,
     onClose: () => release?.(),
-    className: `!bg-transparent !shadow-none !p-0 !min-h-0 !pointer-events-auto tablet:!w-auto${options.aboveTools ? ' !mb-28' : ''}`,
+    className: `!bg-transparent !shadow-none !p-0 !min-h-0 !pointer-events-auto tablet:!w-auto${options.aboveTools ? ' !mb-28 max-shell:!mb-[calc(var(--spacing-odok-tabbar-height)+var(--note-bar-h,3.5rem)+6.5rem)]' : ''}`,
     closeButton: false,
   });
 };
