@@ -51,7 +51,12 @@ export const ProgramHero = ({
         <h1 className="font-headline1-heading max-shell:font-headline2-heading text-text-main text-heading-wrap">
           {head.lead} <em className="text-orange-10 not-italic">{head.em}</em>
         </h1>
-        <p className="font-body2-normal text-gray-9 mt-content-gap">{sub}</p>
+        <p
+          title={sub}
+          className="font-body2-normal text-gray-9 mt-content-gap line-clamp-1"
+        >
+          {sub}
+        </p>
       </div>
       <div
         data-testid="p58-hero-ring"

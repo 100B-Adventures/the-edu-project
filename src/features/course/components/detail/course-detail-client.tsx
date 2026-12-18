@@ -130,7 +130,8 @@ export const CourseDetailClient = ({ courseId }: CourseDetailClientProps) => {
   });
   // 유료 티어는 CourseTierSection 이 상담 신청으로 연결한다.
 
-  if (isLoading || catalog.isLoading) return <CourseDetailSkeleton />;
+  // 전자책 상세는 카탈로그만 알면 그려진다. 코스 조회를 기다리지 않는다(느린 서버에서 회색 뼈대에 머물던 것, 12-19 QA 390·1024).
+  if (catalog.isLoading) return <CourseDetailSkeleton />;
 
   if (catalog.data?.ebookCourseId === courseId) {
     return (
@@ -140,6 +141,8 @@ export const CourseDetailClient = ({ courseId }: CourseDetailClientProps) => {
       />
     );
   }
+
+  if (isLoading) return <CourseDetailSkeleton />;
 
   if (isError || !course) {
     return (

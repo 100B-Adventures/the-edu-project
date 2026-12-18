@@ -7,7 +7,9 @@ import { useRouter } from 'next/navigation';
 
 import { Button } from '@/shared/components/ui/button';
 
+import { slice3Repository } from '../api/slice3.repository';
 import { useSalesOffers } from '../hooks/use-sales-offers';
+import { useSlice3Resource } from '../hooks/use-slice3-resource';
 import { Slice3Page, Slice3Status } from './slice3-layout';
 
 /**
@@ -17,14 +19,17 @@ import { Slice3Page, Slice3Status } from './slice3-layout';
  */
 export const EbookSalesEntry = () => {
   const router = useRouter();
-  const offers = useSalesOffers();
-  const courseId = offers.data?.ebook?.courseId ?? null;
+  // 1순위: 공개 카탈로그 한 번이면 전자책 강의를 안다. 상품 구성까지 읽는 긴 조회는 카탈로그에 없을 때만 한다(12-19 '가고 있어요'에 머묾).
+  const catalog = useSlice3Resource(slice3Repository.publicCatalog);
+  const catalogCourseId = catalog.data?.ebookCourseId ?? null;
+  const offers = useSalesOffers(!catalog.loading && catalogCourseId === null);
+  const courseId = catalogCourseId ?? offers.data?.ebook?.courseId ?? null;
 
   useEffect(() => {
     if (courseId !== null) router.replace(`/courses/${courseId}`);
   }, [courseId, router]);
 
-  const settled = !offers.loading;
+  const settled = !catalog.loading && (catalogCourseId !== null || !offers.loading);
   return (
     <Slice3Page
       title="전자책"

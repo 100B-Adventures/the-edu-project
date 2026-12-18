@@ -9,6 +9,7 @@ import { repository as courseRepository } from '@/entities/course';
 import type { CourseOrderCreateResult, CourseProduct } from '@/entities/course';
 import { useSession } from '@/providers/session/session-context';
 import { useOnline } from '@/shared/components/screen-state';
+import { Button } from '@/shared/components/ui/button';
 import { isAxiosError } from 'axios';
 
 import {
@@ -165,6 +166,8 @@ export const CheckoutPage = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
+  /** 상품 조회를 사람이 다시 시작한 횟수. 올라가면 아래 조회가 다시 돈다. */
+  const [loadTry, setLoadTry] = useState(0);
   const [agreed, setAgreed] = useState(true);
   const [payMethod, setPayMethod] = useState<string>(PAY_METHODS[0]);
   const [couponInput, setCouponInput] = useState('');
@@ -196,7 +199,7 @@ export const CheckoutPage = () => {
     return () => {
       active = false;
     };
-  }, [courseId]);
+  }, [courseId, loadTry]);
 
   // 고른 상품이 이 강의에 없거나(주소의 productId 가 다른 강의 것) 비어 있으면 이 강의의 대표 상품으로 맞춘다.
   useEffect(() => {
@@ -451,7 +454,9 @@ export const CheckoutPage = () => {
         <CheckoutSummary
           amount={amount}
           busy={busy}
-          disabled={!online || (order ? false : !productId || !validCourse)}
+          disabled={
+            !online || (order ? false : !productId || !validCourse || !selected)
+          }
           digital={planType === 'SELF_PACED'}
           agreed={agreed}
           retry={Boolean(failCode)}
@@ -506,7 +511,7 @@ export const CheckoutPage = () => {
             {!order && (
               <CheckoutCoursePicker choices={courseChoices(offers, courseId)} />
             )}
-            {!order && products.length > 0 && (
+            {!order && products.length > 1 && (
               <CheckoutProductChoice
                 products={products}
                 productId={productId}
@@ -549,6 +554,19 @@ export const CheckoutPage = () => {
                     : '결제가 끝나지 않았어요'
                 }
                 description={error}
+                action={
+                  loadFailed ? (
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      size="small"
+                      data-testid="checkout-load-retry"
+                      onClick={() => setLoadTry((count) => count + 1)}
+                    >
+                      다시 불러오기
+                    </Button>
+                  ) : undefined
+                }
               />
             ) : failCode ? (
               <CheckoutNotice

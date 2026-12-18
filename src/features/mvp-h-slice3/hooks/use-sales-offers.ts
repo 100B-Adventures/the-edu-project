@@ -53,10 +53,12 @@ const offerOf = async (
  */
 export const loadSalesOffers = async (): Promise<SalesOffers> => {
   const catalog = await slice3Repository.publicCatalog();
-  const offers: SalesOffers = {
-    program: await offerOf(catalog?.program58CourseId, 'MANAGED'),
-    ebook: await offerOf(catalog?.ebookCourseId, 'SELF_PACED'),
-  };
+  // 두 상품의 구성은 서로 기다릴 이유가 없다. 차례로 부르면 느린 서버에서 '불러오는 중'이 두 배로 길어진다(12-19 결제 멈춤).
+  const [program, ebook] = await Promise.all([
+    offerOf(catalog?.program58CourseId, 'MANAGED'),
+    offerOf(catalog?.ebookCourseId, 'SELF_PACED'),
+  ]);
+  const offers: SalesOffers = { program, ebook };
   if (offers.program && offers.ebook) return offers;
   const page = await courseRepository.getCourses(0, LIST_SIZE);
   const courses = page.content
@@ -74,9 +76,12 @@ export const loadSalesOffers = async (): Promise<SalesOffers> => {
   return offers;
 };
 
-export const useSalesOffers = () => {
-  const load = useCallback(() => loadSalesOffers(), []);
-  return useSlice3Resource(load);
+export const useSalesOffers = (enabled = true) => {
+  const load = useCallback(
+    () => (enabled ? loadSalesOffers() : Promise.resolve(null)),
+    [enabled]
+  );
+  return useSlice3Resource<SalesOffers | null>(load);
 };
 
 export const checkoutHref = (offer: SalesOffer) =>

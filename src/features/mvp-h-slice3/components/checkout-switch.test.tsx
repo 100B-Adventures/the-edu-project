@@ -4,7 +4,6 @@ import {
   fireEvent,
   screen,
   waitFor,
-  within,
 } from '@testing-library/react';
 import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -232,9 +231,8 @@ describe('결제 화면 상품 바꾸기: 전자책 ↔ 58일을 오가도 이�
     late.resolve(EBOOK);
     await new Promise((r) => setTimeout(r, 50));
     expect(summaryText()).toContain('280,000원');
-    expect(
-      within(screen.getByTestId('checkout-choice')).getAllByRole('radio')
-    ).toHaveLength(PROGRAM.length);
+    // 상품이 하나면 고를 것이 없어 선택 칸을 그리지 않는다(시안 checkout.html: 탭은 전자책·58일 둘뿐, 12-19 QA '자율형' 칸 추가).
+    expect(screen.queryByTestId('checkout-choice')).toBeNull();
     expect(toss.tossPayments).not.toHaveBeenCalled();
     disarmToss();
   });
