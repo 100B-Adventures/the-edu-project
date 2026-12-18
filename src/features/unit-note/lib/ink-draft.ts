@@ -58,7 +58,8 @@ const photoDataUrl = async (photo: PhotoObject): Promise<string | null> => {
  * 기기 초안에 담을 사진 목록(FDD §5.2: 사진 바이트가 아니라 참조).
  * - 서버 판에서 읽어 온 사진(src 없음)은 mediaId 만 둔다. 다시 열면 보이는 주소(NB-23)로 받는다.
  * - 방금 올려 아직 저장 전인 사진(src 있음)과 아직 안 올린 옛 배경 사진은 쪽에 묶이기 전이라 보이는 주소가 없다.
- *   이것만 그림 바이트를 담되, 한 장 3MB·전체 8MB(글자 수)를 넘으면 mediaId 만 두고(없으면 뺀다) onTrim 으로 알린다.
+ *   이것만 그림 바이트를 담되, 한 장 3MB·전체 8MB(글자 수)를 넘거나 읽을 수 없으면 mediaId 가 있어도 개체째 빼고 onTrim 으로 알린다
+ *   (보이는 주소도 바이트도 없는 빈 사진 개체가 복원되지 않게).
  */
 export const photosToDraft = async (
   photos: PhotoObject[],
@@ -68,20 +69,22 @@ export const photosToDraft = async (
   let trimmed = 0;
   const result: DraftPhotoObject[] = [];
   for (const photo of photos) {
-    let dataUrl = photo.src ? await photoDataUrl(photo) : null;
-    if (dataUrl) {
+    let dataUrl: string | null = null;
+    if (photo.src) {
+      // 서버 판 사진이 아니라(src 있음) 보이는 주소로 되살릴 수 없다. 바이트를 못 담으면 개체째 뺀다.
+      dataUrl = await photoDataUrl(photo);
       if (
+        !dataUrl ||
         dataUrl.length > DRAFT_PHOTO_MAX_CHARS ||
         total + dataUrl.length > DRAFT_PHOTOS_TOTAL_MAX_CHARS
       ) {
-        dataUrl = null;
         trimmed += 1;
-      } else {
-        total += dataUrl.length;
+        continue;
       }
+      total += dataUrl.length;
+    } else if (!photo.mediaId) {
+      continue;
     }
-    // 그림도 참조도 없는 사진은 초안에 남길 수 없다.
-    if (!dataUrl && !photo.mediaId) continue;
     result.push({
       id: photo.id,
       mediaId: photo.mediaId,
@@ -107,7 +110,7 @@ export const notifyDraftSaveFailed = () =>
 /** 사진이 많아 일부가 초안에서 빠졌다. */
 export const notifyDraftTrimmed = (count: number) =>
   showBottomToast(
-    `사진 ${count}장은 임시 저장에서 빠졌어요. 저장 단추로 저장해 주세요.`,
+    `사진 ${count}장은 초안에 못 담았어요. 저장 단추로 저장해 주세요.`,
     { toastId: 'note-draft-trimmed' }
   );
 
