@@ -22,6 +22,7 @@ import {
   useUnitNoteDetailQuery,
 } from '@/features/unit-note/hooks/use-unit-note-query';
 import { markAiWait } from '@/features/unit-note/lib/ai-wait';
+import { rememberSavedNote } from '@/features/unit-note/lib/saved-note-focus';
 import {
   type DraftPhotoObject,
   draftToPhotos,
@@ -195,7 +196,10 @@ export const NoteWritePage = ({
     window.addEventListener('resize', apply);
     return () => window.removeEventListener('resize', apply);
   }, []);
-  const padHeight = Math.min(900, Math.max(420, viewportHeight - 260));
+  // 전체 화면은 노트를 화면 크기로 키운다(확대 아님, 12-19 C13): 머리 줄·도구 막대 자리만 뺀다.
+  const padHeight = full
+    ? Math.max(420, viewportHeight - 150)
+    : Math.min(900, Math.max(420, viewportHeight - 260));
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   // 편집 번호: 글·제목·사진·필기를 사용자가 바꿀 때마다 올라간다. 배열 길이가 아니라 '바뀌었는가'로 dirty·저장을 판단한다.
   const [revision, setRevision] = useState(0);
@@ -469,6 +473,8 @@ export const NoteWritePage = ({
         queryKey: ['unit-note', 'page-versions', savedPageId],
       });
       // 뒤로 가기가 쓰기 화면으로 되돌아오지 않게 쓰기 화면 항목을 기록에서 빼고(replace) 목록으로 간다.
+      // 저장한 노트가 다른 과목 칩 뒤에 숨지 않게, 목록이 그 노트의 과목·단원을 열도록 기억해 둔다(12-19 회장 "저장해놓고 목록 보면 안 뜨는 것 같다").
+      rememberSavedNote(nodeId);
       router.replace(PRIVATE.DASHBOARD.UNIT_NOTES);
       perfMark('note-save', 'navigate');
       setDraftSaved(false);
@@ -671,7 +677,7 @@ export const NoteWritePage = ({
                   paper="ruled"
                   eventScreen="note.write"
                   store={strokeStore}
-                  emptyHint="펜슬로 개념노트를 써 보세요"
+                  emptyHint={null}
                 />
               </div>
             ) : (
@@ -732,6 +738,7 @@ export const NoteWritePage = ({
             onWide={setWide}
           />
           <NoteActionBar
+            photoLabel="사진 붙이기"
             ink={actions}
             full={full}
             onPhoto={(file) => {

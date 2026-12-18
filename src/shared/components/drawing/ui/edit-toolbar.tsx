@@ -92,7 +92,10 @@ export const EditToolbar = ({
       role="toolbar"
       aria-label="펜 도구"
       data-testid="edit-tools"
-      className={cn('gap-inline-gap-xs relative flex items-center', className)}
+      className={cn(
+        'gap-inline-gap-xs relative flex min-w-0 items-center',
+        className
+      )}
     >
       <ToolButton
         active={pen}
@@ -167,11 +170,12 @@ export const EditToolbar = ({
             data-testid="edit-photo-button"
             disabled={photoDisabled}
             onClick={() => setCamOpen(true)}
-            className="border-line-line1 text-gray-10 rounded-control-compact min-h-touch-min gap-inline-gap-xs font-body2-heading max-shell:min-h-9.5 flex items-center border bg-white px-3 whitespace-nowrap"
+            className="border-line-line1 text-gray-10 rounded-control-compact min-h-touch-min gap-inline-gap-xs font-body2-heading max-shell:min-h-9.5 flex min-w-0 shrink items-center overflow-hidden border bg-white px-3 whitespace-nowrap"
           >
             <Camera size={20} />
             <span
               className={cn(
+                'truncate',
                 photoIconOnly === 'desktop' && 'shell:sr-only',
                 photoIconOnly === 'always' && 'sr-only'
               )}

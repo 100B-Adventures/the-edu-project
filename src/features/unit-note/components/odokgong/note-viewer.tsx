@@ -232,7 +232,10 @@ export const PinnedPage = ({
     : shown.filter((pin) => openIds.includes(pin.id));
   return (
     <div ref={frame}>
-      <PinOverlay pins={markers}>
+      <PinOverlay
+        pins={markers}
+        drawThrough={Boolean(ink && writing)}
+      >
         <NotePageImage
           page={page}
           // 쓸 수 있는 노트(ink)는 종이에 확대 단추를 얹지 않는다: 전체 화면은 머리 단추로만 켠다(AC-85c-2).

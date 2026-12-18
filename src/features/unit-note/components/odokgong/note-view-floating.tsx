@@ -206,9 +206,11 @@ const FloatButton = ({
       )}
     >
       {children}
-      <b className="bg-text-main text-gray-white rounded-pill absolute -top-1 -right-1 min-w-5 px-1.5 py-px text-center text-[0.6875rem] leading-4 font-extrabold">
-        {count}
-      </b>
+      {count > 0 && (
+        <b className="bg-text-main text-gray-white rounded-pill absolute -top-1 -right-1 min-w-5 px-1.5 py-px text-center text-[0.6875rem] leading-4 font-extrabold">
+          {count}
+        </b>
+      )}
     </span>
     <span className="max-shell:hidden">{label}</span>
   </Button>
@@ -432,7 +434,7 @@ const FloatingShell = ({
     <>
       <div
         data-testid="note-float-buttons"
-        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+1.5rem+var(--note-bar-h,3.5rem))] z-(--z-layer-chrome) flex flex-col items-center"
+        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+1.5rem+var(--note-bar-h,3.5rem))] z-(--z-layer-chrome) flex flex-col items-center [body[data-note-photo-editing]_&]:max-shell:invisible"
       >
         <FloatButton
           testId="note-open-materials"

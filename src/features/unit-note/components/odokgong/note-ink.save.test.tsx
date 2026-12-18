@@ -148,12 +148,23 @@ describe('노트 상세 펜 저장(note-ink)', () => {
     );
   });
 
-  it('T-INK-PHOTO-2 사진 노트에는 사진을 붙여도 원본을 덮어쓰지 않아 그림을 올리지 않는다', async () => {
+  it('T-INK-PHOTO-2 사진 노트에는 사진을 붙여도 원본을 덮어쓰지 않아 그림을 올리지 않지만, 사진 개체는 판 JSON 에 남긴다(12-19 QA UF-66 1054)', async () => {
     const { uploadDrawing, done } = run('UPLOAD', [], [photoObject()]);
     await done;
     expect(uploadDrawing).not.toHaveBeenCalled();
     expect(
       JSON.parse(mocks.saveVersion.mock.calls[0]?.[2] as string).photos
-    ).toEqual([]);
+    ).toEqual([
+      {
+        id: 'p1',
+        mediaId: 'media-photo',
+        x: 0.1,
+        y: 0.1,
+        w: 0.6,
+        ar: 0.75,
+        z: 0,
+      },
+    ]);
+    expect(mocks.saveVersion.mock.calls[0]?.[3]).toBeUndefined();
   });
 });

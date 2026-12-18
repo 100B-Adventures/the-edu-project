@@ -8,6 +8,7 @@ import {
   solutionNoteKeys,
   solutionNoteRepository,
 } from '@/entities/solution-note';
+import { takeSavedNote } from '@/features/unit-note/lib/saved-note-focus';
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { ScreenState } from '@/shared/components/screen-state';
 import { useOnline } from '@/shared/components/screen-state/use-online';
@@ -40,9 +41,13 @@ import { UnitNotesBelow } from './unit-notes-below';
 export const NotesPage = () => {
   const online = useOnline();
   const libraryQuery = useUnitNoteLibraryQuery();
+  // 방금 저장하고 돌아왔으면 그 노트의 과목·단원을 연다(없으면 평소대로).
+  const [savedNodeId] = useState<number | null>(() => takeSavedNote());
   const [pickedSubject, setPickedSubject] = useState<string | null>(null);
   const belowRef = useRef<HTMLDivElement>(null);
-  const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<number | null>(
+    savedNodeId
+  );
   /** '새 단원'에서 골라 아직 쪽이 없는 단원도 폴더로 보이게 둔다. */
   const [pickedNodeIds, setPickedNodeIds] = useState<number[]>([]);
   /** 헤더 '개념노트 쓰기'를 누를 때마다 올라가 아래 패널이 쓰기 칸으로 간다. */
@@ -55,8 +60,10 @@ export const NotesPage = () => {
   );
   const subjects = useMemo(() => summarizeSubjects(nodes), [nodes]);
   // 시안 notes.html:159 의 과목 칩에는 '전체'가 없다. 고른 과목이 없으면 노트가 있는 첫 과목을 연다.
+  const savedSubject = nodes.find((n) => n.nodeId === savedNodeId)?.subject;
   const subject =
     pickedSubject ??
+    savedSubject ??
     (subjects.find((item) => item.written > 0) ?? subjects[0])?.subject ??
     '';
   const allLeaves = useMemo(() => leafNodes(nodes), [nodes]);

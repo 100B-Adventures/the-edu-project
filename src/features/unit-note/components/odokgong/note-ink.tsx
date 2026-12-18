@@ -123,7 +123,10 @@ export const saveInkVersion = async (args: {
   const paper = args.paper ?? { w: 1000, h: 1000 };
   const pen = source === 'PEN';
   // 올린 그림만 남는 일이 없게 사진 올리기를 그림 올리기보다 먼저 끝낸다.
-  const photos = pen ? await settleLegacyPhotos(args.photos ?? []) : [];
+  // 사진 노트·선생님 쪽도 사진 개체는 판 JSON 에 싣는다(원본 그림은 덮어쓰지 않는다).
+  const photos = pen
+    ? await settleLegacyPhotos(args.photos ?? [])
+    : (args.photos ?? []).filter((photo) => photo.mediaId);
   const redraw = pen && (strokes.length > 0 || photos.length > 0);
   const uploaded = redraw
     ? await uploadDrawing({ strokes, photos, paper, urls })
@@ -388,7 +391,7 @@ export const useNoteInk = (
     redo,
     onInputStart,
     save: () => save.mutate(),
-    canAttachPhoto: source === 'PEN',
+    canAttachPhoto: true,
     attachPhoto: (file) => photoOps.attach(file),
   };
 };

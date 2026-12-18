@@ -33,7 +33,7 @@ export const NoteStageFrame = ({
   const content = (
     <div
       className={cn(
-        'bg-odok-note-bg',
+        full ? 'bg-white' : 'bg-odok-note-bg',
         full
           ? 'fixed inset-0 z-(--z-layer-dialog) h-dvh overflow-hidden'
           : 'shell:relative shell:h-[calc(100dvh-4rem)] shell:min-h-150 shell:overflow-hidden'
