@@ -1,4 +1,3 @@
-import { handwritingRepository } from '@/entities/handwriting';
 import { attachPhoto } from '@/tests/attach-photo';
 import { renderWithProviders } from '@/tests/utils';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -8,9 +7,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NoteWritePage } from './note-write-page';
 
 beforeEach(() => {
-  vi.spyOn(handwritingRepository, 'photoToDataUrl').mockResolvedValue(
-    'data:image/jpeg;base64,U0hSVU5L'
-  );
+  mocks.uploadPhoto.mockReset();
+  mocks.uploadPhoto.mockResolvedValue({
+    mediaId: 'media-photo',
+    ar: 0.75,
+    naturalWidth: 1200,
+    bytes: 1000,
+    src: 'blob:paper',
+  });
+  mocks.legacy.mockReset();
+  mocks.legacy.mockResolvedValue({
+    id: 'legacy-1',
+    mediaId: null,
+    x: 0.1,
+    y: 0.1,
+    w: 0.6,
+    ar: 0.75,
+    src: 'data:image/jpeg;base64,QUJD',
+    legacy: true,
+  });
 });
 
 const mocks = vi.hoisted(() => ({
@@ -23,7 +38,26 @@ const mocks = vi.hoisted(() => ({
   clearDraft: vi.fn().mockResolvedValue(undefined),
   rename: vi.fn().mockResolvedValue(undefined),
   toast: vi.fn(),
+  uploadPhoto: vi.fn(),
+  legacy: vi.fn(),
 }));
+
+vi.mock('@/features/unit-note/lib/ink-draft', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/features/unit-note/lib/ink-draft')
+  >()),
+  legacyPhotoToObject: mocks.legacy,
+}));
+
+vi.mock(
+  '@/shared/components/drawing/model/upload-ink-photo',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/shared/components/drawing/model/upload-ink-photo')
+    >()),
+    uploadInkPhoto: mocks.uploadPhoto,
+  })
+);
 
 vi.mock('@/shared/components/ui/bottom-toast', () => ({
   showBottomToast: mocks.toast,
@@ -63,6 +97,7 @@ vi.mock('@/features/unit-note/api/collaboration-api', () => ({
   collaborationApi: {
     saveVersion: mocks.saveVersion,
     versions: mocks.versions,
+    photoUrls: vi.fn().mockResolvedValue({ urls: {} }),
     pins: vi.fn().mockResolvedValue([
       {
         id: 1,
@@ -116,20 +151,25 @@ vi.mock('@/shared/components/drawing', async (importOriginal) => ({
   SolutionDrawingPad: ({
     onStrokesChange,
     initialStrokes,
-    backgroundImageUrl,
+    store,
     persistKey,
     resetVersion,
   }: {
     onStrokesChange: (strokes: Array<{ id: string; points: never[] }>) => void;
     initialStrokes?: Array<{ id: string }>;
-    backgroundImageUrl?: string | null;
+    store?: { photos: Array<{ id: string; src?: string }> };
     persistKey?: string;
     resetVersion?: number;
   }) => (
     <>
-      {backgroundImageUrl && (
-        <span data-testid="pad-paper-photo">{backgroundImageUrl}</span>
-      )}
+      {(store?.photos ?? []).map((photo) => (
+        <span
+          key={photo.id}
+          data-testid="pad-paper-photo"
+        >
+          {photo.src}
+        </span>
+      ))}
       <p
         data-testid="pad-persist"
         data-key={persistKey ?? 'none'}
@@ -395,8 +435,6 @@ describe('N10 종이 노트 사진 올리기는 사진 찍기 창을 연다(edit
     mocks.versions.mockResolvedValue([
       { id: 930100, versionNo: 1, handwriting: '{"strokes":[]}' },
     ]);
-    URL.createObjectURL = vi.fn(() => 'blob:paper');
-    URL.revokeObjectURL = vi.fn();
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
     expect(await screen.findByRole('button', { name: '저장' })).toBeDisabled();
@@ -413,9 +451,16 @@ describe('N10 종이 노트 사진 올리기는 사진 찍기 창을 연다(edit
     await user.click(save);
     await waitFor(() =>
       expect(mocks.upload).toHaveBeenCalledWith(
-        expect.objectContaining({ paperPhoto: file })
+        expect.objectContaining({
+          photos: [expect.objectContaining({ mediaId: 'media-photo' })],
+        })
       )
     );
+    const body = JSON.parse(
+      mocks.append.mock.calls.at(-1)?.[0].pages[0].handwriting as string
+    );
+    expect(body.v).toBe(2);
+    expect(body.photos).toHaveLength(1);
   });
 
   it('T-NWR-PHOTO-2 사진 창을 닫으면 창만 닫히고 사진은 붙지 않는다', async () => {
@@ -646,12 +691,12 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     expect(mocks.saveVersion.mock.calls[0]?.[1]).toBe(128);
   });
 
-  it('T-SAVE-RESTORE-1 이어 쓰기에서 사진을 되살리는 동안 저장은 막히고, 끝나면 사진이 필기 칸에 붙는다', async () => {
+  it('T-SAVE-RESTORE-1 이어 쓰기에서 옛 사진을 되살리는 동안 저장은 막히고, 끝나면 사진이 필기 칸에 붙는다', async () => {
     setupNew();
-    let release: (value: Response) => void = () => undefined;
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+    let release: (value: unknown) => void = () => undefined;
+    mocks.legacy.mockImplementation(
       () =>
-        new Promise<Response>((resolve) => {
+        new Promise((resolve) => {
           release = resolve;
         })
     );
@@ -672,21 +717,55 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     await user.click(await screen.findByRole('button', { name: '이어 쓰기' }));
     expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
     expect(screen.queryByTestId('pad-paper-photo')).toBeNull();
-    release(new Response(new Blob(['x'], { type: 'image/png' })));
+    release({
+      id: 'l1',
+      mediaId: null,
+      x: 0.1,
+      y: 0.1,
+      w: 0.6,
+      ar: 0.75,
+      src: 'data:image/png;base64,AA==',
+      legacy: true,
+    });
     expect(await screen.findByTestId('pad-paper-photo')).toBeInTheDocument();
     expect(screen.getByDisplayValue('지수')).toBeVisible();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: '저장' })).toBeEnabled()
     );
-    fetchSpy.mockRestore();
+  });
+
+  it('T-SAVE-RESTORE-3 새 초안은 사진 개체 목록 그대로 되살린다(자리·크기·mediaId 유지)', async () => {
+    setupNew();
+    mocks.loadDraft.mockResolvedValueOnce(
+      JSON.stringify({
+        text: '',
+        strokes: [{ id: 'draft-stroke', points: [] }],
+        photos: [
+          {
+            id: 'p9',
+            mediaId: 'media-9',
+            x: 0.2,
+            y: 0.3,
+            w: 0.5,
+            ar: 0.8,
+            dataUrl: 'data:image/jpeg;base64,QUJD',
+          },
+        ],
+      })
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(await screen.findByRole('button', { name: '이어 쓰기' }));
+    expect(await screen.findByTestId('pad-paper-photo')).toHaveTextContent(
+      'data:image/jpeg;base64,QUJD'
+    );
+    expect(mocks.legacy).not.toHaveBeenCalled();
   });
 
   it('T-SAVE-RESTORE-2 사진을 되살리지 못하면 초안 상자를 닫지 않고 그대로 둔다', async () => {
     setupNew();
     mocks.clearDraft.mockClear();
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockRejectedValue(new Error('변환 실패'));
+    mocks.legacy.mockRejectedValue(new Error('변환 실패'));
     mocks.loadDraft.mockResolvedValueOnce(
       JSON.stringify({
         text: '',
@@ -707,7 +786,6 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     );
     expect(screen.getByTestId('note-draft-resume')).toBeVisible();
     expect(mocks.clearDraft).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
   });
 
   it('T-SAVE-REFRESH-1 저장된 판에 종이 사진이 실려 있으면 먼저 되살리고, 그동안 저장은 막히며, 다시 저장하면 사진이 그대로 실린다', async () => {
@@ -725,10 +803,10 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
         }),
       },
     ]);
-    let release: (value: Response) => void = () => undefined;
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+    let release: (value: unknown) => void = () => undefined;
+    mocks.legacy.mockImplementation(
       () =>
-        new Promise<Response>((resolve) => {
+        new Promise((resolve) => {
           release = resolve;
         })
     );
@@ -742,27 +820,39 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     await waitFor(() =>
       expect(screen.getByRole('button', { name: '저장' })).toBeDisabled()
     );
-    release(new Response(new Blob(['x'], { type: 'image/jpeg' })));
+    release({
+      id: 'l1',
+      mediaId: null,
+      x: 0.1,
+      y: 0.1,
+      w: 0.6,
+      ar: 0.75,
+      src: 'data:image/jpeg;base64,QUJD',
+      legacy: true,
+    });
     expect(await screen.findByTestId('pad-paper-photo')).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: '저장' })).toBeEnabled()
     );
     await user.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
-    expect(
-      JSON.parse(mocks.saveVersion.mock.calls.at(-1)?.[2] as string).paperPhoto
-    ).toMatch(/^data:image\/jpeg/);
+    // 옛 판의 배경 한 장은 NOTE_PHOTO 로 올려 mediaId 를 받고 v2 로 다시 쓴다.
+    const body = JSON.parse(mocks.saveVersion.mock.calls.at(-1)?.[2] as string);
+    expect(body.paperPhoto).toBeUndefined();
+    expect(body.photos[0].mediaId).toBe('media-photo');
     expect(mocks.upload).toHaveBeenLastCalledWith(
-      expect.objectContaining({ paperPhoto: expect.any(File) })
+      expect.objectContaining({
+        photos: [expect.objectContaining({ mediaId: 'media-photo' })],
+      })
     );
-    fetchSpy.mockRestore();
   });
 
-  it('T-SAVE-SHRINK-1 종이 사진을 줄이지 못하면 원본을 판에 담지 않고 저장하지 않으며 안내한다', async () => {
+  it('T-SAVE-SHRINK-1 거절: 사진을 올리지 못하면 사진이 붙지 않고 안내하며 저장도 열리지 않는다', async () => {
     setupNew();
-    vi.spyOn(handwritingRepository, 'photoToDataUrl').mockResolvedValue(null);
-    URL.createObjectURL = vi.fn(() => 'blob:paper');
-    URL.revokeObjectURL = vi.fn();
+    const { PhotoUploadError } = await import(
+      '@/shared/components/drawing/model/upload-ink-photo'
+    );
+    mocks.uploadPhoto.mockRejectedValue(new PhotoUploadError('size'));
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
     await user.click(await screen.findByTestId('edit-photo-button'));
@@ -770,13 +860,14 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
       await screen.findByTestId('photo-capture-album-input'),
       new File(['x'], 'big.jpg', { type: 'image/jpeg' })
     );
-    expect(await screen.findByTestId('pad-paper-photo')).toBeVisible();
-    await user.click(await screen.findByRole('button', { name: '저장' }));
     await waitFor(() =>
       expect(mocks.toast).toHaveBeenCalledWith(
-        expect.stringContaining('사진을 줄이지 못해 저장할 수 없어요')
+        expect.stringContaining('사진이 너무 커요'),
+        expect.anything()
       )
     );
+    expect(screen.queryByTestId('pad-paper-photo')).toBeNull();
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
     expect(mocks.append).not.toHaveBeenCalled();
     expect(mocks.saveVersion).not.toHaveBeenCalled();
   });

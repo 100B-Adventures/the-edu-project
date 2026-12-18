@@ -2,8 +2,16 @@ import { toast } from 'react-toastify';
 
 import { X } from 'lucide-react';
 
+/** 토스트 안의 한 번 누르는 동작(예: "되돌리기", "다시 시도"). 눌러도 토스트는 닫힌다. */
+export type BottomToastAction = {
+  label: string;
+  onClick: () => void;
+  testId?: string;
+};
+
 interface BottomToastContentProps {
   message: string;
+  action?: BottomToastAction;
   closeToast?: () => void;
 }
 
@@ -25,6 +33,7 @@ const CloseButton = ({ closeToast }: { closeToast?: () => void }) => {
 
 const BottomToastContent = ({
   message,
+  action,
   closeToast,
 }: BottomToastContentProps) => {
   return (
@@ -32,6 +41,19 @@ const BottomToastContent = ({
       <p className="font-label-normal tablet:font-body1-normal flex-1 leading-relaxed text-white">
         {message}
       </p>
+      {action && (
+        <button
+          type="button"
+          data-testid={action.testId}
+          onClick={() => {
+            action.onClick();
+            closeToast?.();
+          }}
+          className="min-h-touch-min font-label-heading text-orange-5 shrink-0 px-2 hover:opacity-80"
+        >
+          {action.label}
+        </button>
+      )}
       <CloseButton closeToast={closeToast} />
     </div>
   );
@@ -43,12 +65,13 @@ const BottomToastContent = ({
  */
 export const showBottomToast = (
   message: string,
-  options: { aboveTools?: boolean } = {}
+  options: { aboveTools?: boolean; action?: BottomToastAction } = {}
 ) => {
   toast(
     ({ closeToast }) => (
       <BottomToastContent
         message={message}
+        action={options.action}
         closeToast={closeToast}
       />
     ),
@@ -56,6 +79,7 @@ export const showBottomToast = (
       containerId: 'bottom-center',
       position: 'bottom-center',
       hideProgressBar: true,
+      ...(options.action ? { autoClose: 8000 } : {}),
       className: `!bg-transparent !shadow-none !p-0 !min-h-0 !pointer-events-auto tablet:!w-auto${options.aboveTools ? ' !mb-28' : ''}`,
       closeButton: CloseButton,
     }

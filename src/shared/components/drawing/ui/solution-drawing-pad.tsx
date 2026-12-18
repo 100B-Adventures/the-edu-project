@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { cn } from '@/shared/lib';
 import type { NoteEventScreen } from '@/shared/lib/analytics/note-events';
@@ -10,8 +16,9 @@ import { loadPageStrokes, savePageStrokes } from '../model/drawing-storage';
 import { useFingerWrite } from '../model/use-finger-write';
 import { useInkEvents, useInkShortcuts } from '../model/use-ink-events';
 import { useStrokes } from '../model/use-strokes';
-import type { DrawingTool, Stroke } from '../types';
+import type { DrawingTool, PhotoBox, Stroke } from '../types';
 import { DrawingCanvas } from './drawing-canvas';
+import { InkPhotos } from './ink-photos';
 import { PAD_COLORS, PEN_SIZES } from './pen-tokens';
 
 /* ─────────────────────────────────────────────────────
@@ -104,6 +111,18 @@ type SolutionDrawingPadProps = {
   store?: ReturnType<typeof useStrokes>;
   /** 측정 이벤트에 실을 화면 이름(기본 day.solve). */
   eventScreen?: NoteEventScreen;
+  /**
+   * 종이 위 사진 개체(PR-3). 주면 store 의 사진을 필기 캔버스 아래·위에 그리고 고르기·끌기·손잡이·빼기를 받는다.
+   * 사진 값은 store(useInkDocument)가 쥐고, 조작 결과는 이 두 함수로 알린다. 없으면 사진 층을 두지 않는다(풀이 3화면은 PR-4).
+   */
+  photoActions?: {
+    patch: (id: string, after: PhotoBox) => void;
+    remove: (id: string) => void;
+  };
+  /** 다시 연 노트의 사진 mediaId → 보이는 주소(NB-23). */
+  photoUrls?: Record<string, string>;
+  /** 종이 칸(보이는 영역을 재는 기준)을 밖에서 쓸 때. */
+  surfaceRef?: RefObject<HTMLDivElement | null>;
   className?: string;
 };
 
@@ -132,6 +151,9 @@ export function SolutionDrawingPad({
   emptyHint = '펜슬로 풀이를 적어보세요',
   eventScreen = 'day.solve',
   store: externalStore,
+  photoActions,
+  photoUrls,
+  surfaceRef: externalSurfaceRef,
   className,
   controls,
 }: SolutionDrawingPadProps) {
@@ -143,7 +165,8 @@ export function SolutionDrawingPad({
   const size = controls ? controls.size : ownSize;
   const [canvasWidth, setCanvasWidth] = useState(0);
 
-  const surfaceRef = useRef<HTMLDivElement>(null);
+  const ownSurfaceRef = useRef<HTMLDivElement>(null);
+  const surfaceRef = externalSurfaceRef ?? ownSurfaceRef;
 
   const ownStore = useStrokes();
   const {
@@ -157,6 +180,9 @@ export function SolutionDrawingPad({
     canUndo,
     canRedo,
     setStrokes,
+    photos,
+    selectedPhotoId,
+    selectPhoto,
   } = externalStore ?? ownStore;
   const { fingerWrite } = useFingerWrite();
   const { onInputStart, onUndoRedo } = useInkEvents(eventScreen);
@@ -253,7 +279,7 @@ export function SolutionDrawingPad({
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [surfaceRef]);
 
   // 도구를 밖에서 쥘 때: 되돌리기·다시·지우기를 밖에 내주고 상태 표식을 알려 준다.
   const registerControls = controls?.register;
@@ -297,34 +323,65 @@ export function SolutionDrawingPad({
           />
         )}
 
-        {strokes.length === 0 && !backgroundImageUrl && emptyHint !== null && (
-          <div
-            className="text-gray-6 pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2"
-            aria-hidden
-          >
-            <Pencil
-              size={28}
-              className="text-gray-5"
-            />
-            <p className="font-caption-normal">{emptyHint}</p>
-          </div>
-        )}
+        {strokes.length === 0 &&
+          photos.length === 0 &&
+          !backgroundImageUrl &&
+          emptyHint !== null && (
+            <div
+              className="text-gray-6 pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2"
+              aria-hidden
+            >
+              <Pencil
+                size={28}
+                className="text-gray-5"
+              />
+              <p className="font-caption-normal">{emptyHint}</p>
+            </div>
+          )}
 
-        {canvasWidth > 0 && (
-          <DrawingCanvas
-            strokes={strokes}
-            tool={tool}
-            color={color}
-            size={size}
-            pageSize={pageSize}
-            onStrokeAdd={addStroke}
-            onStrokeErase={eraseStrokes}
-            onStrokesCommit={commitErase}
-            onInputStart={onInputStart}
-            fingerWrite={fingerWrite}
-            touchGestures
-          />
-        )}
+        {canvasWidth > 0 &&
+          (photoActions ? (
+            <InkPhotos
+              photos={photos}
+              urls={photoUrls}
+              paper={{ w: canvasWidth, h: height }}
+              selectedId={selectedPhotoId}
+              onSelect={selectPhoto}
+              onPatch={photoActions.patch}
+              onRemove={photoActions.remove}
+            >
+              {(photoPointer) => (
+                <DrawingCanvas
+                  strokes={strokes}
+                  tool={tool}
+                  color={color}
+                  size={size}
+                  pageSize={pageSize}
+                  onStrokeAdd={addStroke}
+                  onStrokeErase={eraseStrokes}
+                  onStrokesCommit={commitErase}
+                  onInputStart={onInputStart}
+                  fingerWrite={fingerWrite}
+                  touchGestures
+                  photoPointer={photoPointer}
+                />
+              )}
+            </InkPhotos>
+          ) : (
+            <DrawingCanvas
+              strokes={strokes}
+              tool={tool}
+              color={color}
+              size={size}
+              pageSize={pageSize}
+              onStrokeAdd={addStroke}
+              onStrokeErase={eraseStrokes}
+              onStrokesCommit={commitErase}
+              onInputStart={onInputStart}
+              fingerWrite={fingerWrite}
+              touchGestures
+            />
+          ))}
       </div>
 
       {controls && persistKey && savedAt && (

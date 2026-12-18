@@ -116,6 +116,20 @@ export const collaborationApi = {
     api.private.delete(
       `/student/unit-notes/pages/${pageId}/references/${referenceId}`
     ),
+  /** NB-23: 내 쪽의 사진 개체가 가리키는 mediaId(1~10개)의 보이는 주소. */
+  photoUrls: async (pageId: number, mediaIds: string[]) => {
+    const response = await api.private.post(
+      `/student/unit-notes/pages/${pageId}/photo-urls`,
+      { mediaIds }
+    );
+    return unwrapEnvelope(
+      response,
+      z.object({
+        urls: z.record(z.string(), z.string()),
+        expiresAt: z.string().nullable().optional(),
+      })
+    );
+  },
   /** 저장된 판 목록(오래된 판부터). handwriting = 저장 당시 {text, strokes} JSON. */
   versions: async (pageId: number) => {
     const response = await api.private.get(

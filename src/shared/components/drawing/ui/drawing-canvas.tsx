@@ -4,7 +4,12 @@ import { type RefObject, useEffect, useRef } from 'react';
 
 import { cn } from '@/shared/lib';
 
-import { useDrawingCanvas } from '../model/use-drawing-canvas';
+import {
+  type PhotoPointer,
+  TAP_MAX_MS,
+  TAP_MOVE_PX,
+  useDrawingCanvas,
+} from '../model/use-drawing-canvas';
 import type { DrawingTool, PageSize, Stroke } from '../types';
 
 type DrawingCanvasProps = {
@@ -32,6 +37,8 @@ type DrawingCanvasProps = {
   onStrokesCommit?: (next: Stroke[]) => void;
   /** 쓰기·지우기를 시작한 입력 종류(측정 이벤트용). */
   onInputStart?: (pointerType: 'pen' | 'mouse' | 'touch') => void;
+  /** 사진 개체 고르기 연결(AC-85i). 없으면 사진이 없는 화면(풀이 등)과 같게 움직인다. */
+  photoPointer?: PhotoPointer;
   className?: string;
 };
 
@@ -66,6 +73,7 @@ export function DrawingCanvas({
   fingerWrite = false,
   onStrokesCommit,
   onInputStart,
+  photoPointer,
   className,
 }: DrawingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -88,7 +96,12 @@ export function DrawingCanvas({
     onStrokesCommit,
     fingerWrite,
     onInputStart,
+    photoPointer,
   });
+  const photoPointerRef = useRef(photoPointer);
+  photoPointerRef.current = photoPointer;
+  const toolRef = useRef(tool);
+  toolRef.current = tool;
 
   /**
    * iPadOS Scribble가 pointer 이벤트를 삼키는 WebKit 버그 우회.
@@ -126,6 +139,8 @@ export function DrawingCanvas({
     if (!canvas || !touchGestures) return;
     // 접점마다 마지막 y. 손가락으로 쓰기가 꺼져 있으면 한 손가락, 켜져 있으면 두 손가락의 가운데가 움직인 만큼 스크롤한다.
     const touches = new Map<number, number>();
+    // 손가락이 쓰지 않는 기기의 짧은 누름 = 사진 고르기·풀기(AC-85i). 손가락이 둘 이상 닿았거나 끌었으면 누름이 아니다.
+    let tap: { x: number; y: number; t: number; multi: boolean } | null = null;
     let target: HTMLElement | null = null;
     const scrollBy = (dy: number) => {
       if (target) target.scrollTop += dy;
@@ -141,6 +156,10 @@ export function DrawingCanvas({
       if (e.pointerType !== 'touch') return;
       touches.set(e.pointerId, e.clientY);
       target = findScrollParent(canvas);
+      tap =
+        touches.size === 1
+          ? { x: e.clientX, y: e.clientY, t: performance.now(), multi: false }
+          : tap && { ...tap, multi: true };
     };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'touch' || !touches.has(e.pointerId)) return;
@@ -152,6 +171,29 @@ export function DrawingCanvas({
     const up = (e: PointerEvent) => {
       if (e.pointerType !== 'touch') return;
       touches.delete(e.pointerId);
+      const start = tap;
+      if (touches.size === 0) tap = null;
+      const pointer = photoPointerRef.current;
+      if (
+        !start ||
+        start.multi ||
+        touches.size > 0 ||
+        fingerWrite ||
+        !pointer ||
+        e.type === 'pointercancel' ||
+        toolRef.current === 'eraser' ||
+        Math.hypot(e.clientX - start.x, e.clientY - start.y) > TAP_MOVE_PX ||
+        performance.now() - start.t > TAP_MAX_MS
+      )
+        return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      pointer.onSelect(
+        pointer.hit(
+          (e.clientX - rect.left) / rect.width,
+          (e.clientY - rect.top) / rect.height
+        )
+      );
     };
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointermove', move);

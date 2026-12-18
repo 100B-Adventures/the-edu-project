@@ -39,6 +39,28 @@ function fillStrokeDot(
   ctx.fill();
 }
 
+/**
+ * 균등 배율(FDD §5.4, T-8): 획은 그린 때의 종이 폭(layoutWidth) 대비 지금 폭의 비율 k 로 가로·세로를 함께 키운다.
+ * 사진 개체가 종이 폭 W 의 비율로 저장되므로 획도 같은 기준으로 움직여야 폭이 다른 화면에서 어긋나지 않는다.
+ * layoutWidth 가 없는 옛 획은 k = 1 이라 지금과 같게 그려진다.
+ */
+export function strokeScale(stroke: Stroke, canvasWidth: number): number {
+  return stroke.layoutWidth && stroke.layoutWidth > 0
+    ? canvasWidth / stroke.layoutWidth
+    : 1;
+}
+
+/** 획 y(0~1)의 기준 높이(px): layoutHeight × k, layoutHeight 가 없으면 지금 캔버스 높이. */
+export function strokeLayoutHeight(
+  stroke: Stroke,
+  canvasWidth: number,
+  canvasHeight: number
+): number {
+  return stroke.layoutHeight !== undefined
+    ? stroke.layoutHeight * strokeScale(stroke, canvasWidth)
+    : canvasHeight;
+}
+
 function getStrokeLayoutSize(
   stroke: Stroke,
   canvasWidth: number,
@@ -46,7 +68,7 @@ function getStrokeLayoutSize(
 ) {
   return {
     width: canvasWidth,
-    height: stroke.layoutHeight ?? canvasHeight,
+    height: strokeLayoutHeight(stroke, canvasWidth, canvasHeight),
   };
 }
 

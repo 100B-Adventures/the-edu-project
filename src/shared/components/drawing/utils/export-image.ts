@@ -17,6 +17,15 @@ import type { Stroke } from '../types';
  *    동일 비율로 유지되면서 해상도만 올라간다 — 별도 펜 굵기 계수가 필요 없다.
  * ────────────────────────────────────────────────────*/
 
+/** 한 장 그림에 얹을 사진 한 장(FDD §9). 좌표는 논리 px(종이 폭 W × 비율). */
+export type ExportPhoto = {
+  image: CanvasImageSource & { width: number; height: number };
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
 const DEFAULT_WIDTH = 1000;
 const DEFAULT_BACKGROUND = '#ffffff';
 /** 첨자·지수 판독을 위한 최소 업스케일 배율(§Phase 1b A-1) */
@@ -37,6 +46,8 @@ type ExportOptions = {
   scale?: number;
   /** 종이 풀이 사진 등 획 아래에 깔 그림(가로에 맞춰 비율 유지로 그린다). */
   backgroundImage?: CanvasImageSource & { width: number; height: number };
+  /** 종이 위 사진 개체들(겹침 순서대로). 흰 바탕 위, 획 아래에 그린다(PR-3, composeInk). */
+  photos?: ExportPhoto[];
 };
 
 const resolveCanvasSize = (
@@ -123,11 +134,70 @@ const renderStrokesToCanvas = (
     ctx.drawImage(photo, (width - w) / 2, (height - h) / 2, w, h);
   }
 
+  for (const photo of options.photos ?? [])
+    ctx.drawImage(photo.image, photo.x, photo.y, photo.w, photo.h);
+
   // layoutSize를 논리 크기로 명시 — 물리 캔버스가 scale배 커졌어도
   // renderStrokes 내부 clearRect/좌표 계산은 논리 좌표계를 쓰게 한다.
   renderStrokes(ctx, strokes, null, { width, height });
   return canvas;
 };
+
+/** 사진이 많아 합성 그림이 저장 상한을 넘었다(FDD §9): 사진을 줄여 달라고 알린다. */
+export class InkTooLargeError extends Error {
+  constructor() {
+    super('사진이 많아 저장하지 못했어요. 사진을 줄여 주세요.');
+    this.name = 'InkTooLargeError';
+  }
+}
+
+/** 합성 그림 한 장의 바이트 가드. 서버 상한 5MB 아래로 둔다(FDD §9). */
+export const INK_PNG_MAX_BYTES = 4.5 * 1024 * 1024;
+/** 상한을 넘으면 배율을 이 순서로 낮춰 다시 만든다. */
+const GUARD_FACTORS = [1, 0.75, 0.5] as const;
+
+/**
+ * composeInk(FDD §9): 흰 바탕 → 사진(겹침 순서) → 획. 캔버스는 종이 크기(paper)이고, 사진이 있으면 PNG 가
+ * INK_PNG_MAX_BYTES 를 넘을 때 배율 1.0 → 0.75 → 0.5 로 낮춰 다시 만든다. 그래도 넘으면 InkTooLargeError.
+ * 사진이 0장이면 exportStrokesToBlob 와 똑같이 한 번 만든다(회귀 0).
+ */
+export async function exportInkToBlob(
+  strokes: Stroke[],
+  photos: {
+    image: ExportPhoto['image'];
+    x: number;
+    y: number;
+    w: number;
+    ar: number;
+  }[],
+  paper: { w: number; h: number },
+  options: ExportOptions = {}
+): Promise<Blob> {
+  const placed: ExportPhoto[] = photos.map((photo) => ({
+    image: photo.image,
+    x: photo.x * paper.w,
+    y: photo.y * paper.w,
+    w: photo.w * paper.w,
+    h: photo.w * photo.ar * paper.w,
+  }));
+  const base = capScaleByPixels(
+    paper.w,
+    paper.h,
+    options.scale ?? resolveExportScale(options)
+  );
+  const factors = placed.length === 0 ? [1] : GUARD_FACTORS;
+  for (const factor of factors) {
+    const blob = await exportStrokesToBlob(strokes, {
+      ...options,
+      width: paper.w,
+      height: paper.h,
+      photos: placed,
+      scale: base * factor,
+    });
+    if (placed.length === 0 || blob.size <= INK_PNG_MAX_BYTES) return blob;
+  }
+  throw new InkTooLargeError();
+}
 
 /** 획을 PNG dataURL 문자열로 변환 */
 export function exportStrokesToDataURL(

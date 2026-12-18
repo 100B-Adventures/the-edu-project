@@ -5,6 +5,16 @@ import { type Page, expect, test } from '@playwright/test';
 
 import { inkRoundTrip } from './helpers/ink-flow';
 import {
+  attachPhoto,
+  centerOf,
+  dragMouse,
+  mockPhotoServer,
+  paperRect,
+  photos,
+  rectOf,
+  selectedPhoto,
+} from './helpers/photo-objects';
+import {
   type Pt,
   assertFingerGestures,
   blockWrites,
@@ -343,6 +353,172 @@ for (const width of [390, 1024, 1440]) {
       await expect
         .poll(() => inkPixels(page, canvas))
         .toBeGreaterThan(base + 50);
+      await context.close();
+    });
+  });
+}
+
+// ── PR-3 사진 개체(TC-320-03~09, 09b, R2) ─────────────────────────────────────────────
+// 사진 올리기 서버 3곳과 판 저장·다시 읽기는 mock 이다(스테이징 데이터를 쓰지 않는다). 화면·입력·저장 본문은 실제다.
+for (const width of [390, 1024, 1440]) {
+  test.describe(`노트 사진 개체 ${width}`, () => {
+    test.skip(!PASSWORD || !EMAIL, 'MVPH_* 계정 환경변수 필요');
+
+    test(`${width}: 붙이기·옮기기·크기·빼기·되돌리기·저장·다시 열기`, async ({
+      browser,
+    }) => {
+      const { context, page, cdp, pageErrors } = await start(browser, width);
+      const server = await mockPhotoServer(page);
+      await openFirstNote(page);
+      const canvas = '[data-testid=note-ink-layer] canvas';
+      await waitInkSettled(page, canvas);
+      const paper = await paperRect(page);
+
+      // TC-320-03 붙이기: 폭 60%, 바로 골라짐(손잡이 4·빼기), 토스트, 10장 상한
+      await attachPhoto(page, 1);
+      await expect(page.getByText('사진을 붙였어요').first()).toBeVisible();
+      const first = await rectOf(selectedPhoto(page));
+      expect(first.width / paper.width).toBeGreaterThan(0.55);
+      expect(first.width / paper.width).toBeLessThan(0.65);
+      await expect(page.locator('[data-handle]')).toHaveCount(4);
+      await expect(page.getByRole('menuitem', { name: '빼기' })).toBeVisible();
+      await shot(page, `photo-${width}-selected-handles`);
+      await attachPhoto(page, 2);
+      const second = await rectOf(selectedPhoto(page));
+      expect(second.y - first.y).toBeGreaterThan(10); // 같은 자리에 또 붙이면 아래로 비켜 붙는다
+
+      // TC-320-04 옮기기(끌기)·키보드
+      const before = await rectOf(selectedPhoto(page));
+      const c = centerOf(before);
+      await dragMouse(page, c, [c[0] - 30, c[1] + 20]);
+      const dragged = await rectOf(selectedPhoto(page));
+      expect(Math.abs(dragged.x - (before.x - 30))).toBeLessThan(3);
+      await page.keyboard.press('ArrowRight');
+      const nudged = await rectOf(selectedPhoto(page));
+      expect(Math.abs(nudged.x - dragged.x - 8)).toBeLessThan(1.5);
+      await page.keyboard.press('Shift+ArrowDown');
+      const nudged2 = await rectOf(selectedPhoto(page));
+      expect(Math.abs(nudged2.y - nudged.y - 40)).toBeLessThan(1.5);
+
+      // TC-320-05 크기: 오른쪽 아래 손잡이를 끌면 반대쪽 모서리가 고정되고 비율이 유지된다. 80px 아래로는 못 줄어든다.
+      const handle = page.locator('[data-handle=se]');
+      const hb = await rectOf(handle);
+      const sizeBefore = await rectOf(selectedPhoto(page));
+      await dragMouse(page, centerOf(hb), [
+        centerOf(hb)[0] - 40,
+        centerOf(hb)[1] - 30,
+      ]);
+      const resized = await rectOf(selectedPhoto(page));
+      expect(Math.abs(resized.x - sizeBefore.x)).toBeLessThan(2);
+      expect(Math.abs(resized.y - sizeBefore.y)).toBeLessThan(2);
+      expect(resized.width).toBeLessThan(sizeBefore.width);
+      expect(
+        Math.abs(
+          resized.height / resized.width - sizeBefore.height / sizeBefore.width
+        )
+      ).toBeLessThan(0.02);
+      const hb2 = await rectOf(page.locator('[data-handle=se]'));
+      await dragMouse(
+        page,
+        centerOf(hb2),
+        [centerOf(hb2)[0] - 2000, centerOf(hb2)[1] - 2000],
+        6
+      );
+      const tiny = await rectOf(selectedPhoto(page));
+      expect(tiny.width).toBeGreaterThanOrEqual(78);
+      expect(tiny.width).toBeLessThan(90);
+
+      // TC-320-06 입력 분담: 펜은 사진 위에서도 쓴다(사진을 고르지 않는다). 안 고른 사진을 마우스로 짧게 누르면 고른다.
+      await page.keyboard.press('Escape');
+      await expect(selectedPhoto(page)).toHaveCount(0);
+      const hashBefore = await inkHash(page, canvas);
+      const target = await rectOf(photos(page).first());
+      await pen(
+        cdp,
+        line(
+          [target.x + 8, target.y + 8],
+          [target.x + target.width - 8, target.y + 12]
+        )
+      );
+      await expect.poll(() => inkHash(page, canvas)).not.toBe(hashBefore);
+      await expect(selectedPhoto(page)).toHaveCount(0);
+      const t = centerOf(await rectOf(photos(page).nth(1)));
+      await page.mouse.click(t[0], t[1]);
+      await expect(selectedPhoto(page)).toHaveCount(1);
+
+      // TC-320-07 빼기 → 토스트 되돌리기, 한 기록(Ctrl+Z)
+      const count = await photos(page).count();
+      await page.keyboard.press('Delete');
+      await expect(photos(page)).toHaveCount(count - 1);
+      await expect(page.getByText('사진을 뺐어요').first()).toBeVisible();
+      await shot(page, `photo-${width}-removed-toast`);
+      await page.getByTestId('toast-undo').click();
+      await expect(photos(page)).toHaveCount(count);
+      await page.keyboard.press('Control+z');
+      await expect(photos(page)).toHaveCount(count - 1);
+      await page.keyboard.press('Control+Shift+z');
+      await expect(photos(page)).toHaveCount(count);
+
+      // 10장 상한: 열 장까지 붙고 열한 번째는 안내만 나오고 장수가 그대로다
+      for (let n = count + 1; n <= 10; n += 1) await attachPhoto(page, n);
+      await page.getByTestId('edit-photo-button').click();
+      await page.getByTestId('photo-capture-album-input').setInputFiles({
+        name: 'p.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from('x'),
+      });
+      await expect(photos(page)).toHaveCount(10);
+      await expect(page.getByText(/10장까지/).first()).toBeVisible();
+      for (let n = 10; n > 2; n -= 1) {
+        await page.keyboard.press('Delete');
+        await expect(photos(page)).toHaveCount(n - 1);
+      }
+
+      // TC-320-09b 자동 저장은 기기 초안뿐: 2초 넘게 기다려도 서버 저장은 0건, 저장 단추를 눌러야 1건
+      await page.waitForTimeout(2600);
+      expect(server.versionPosts()).toBe(0);
+      await page.getByTestId('note-save').click();
+      await expect.poll(() => server.versionPosts()).toBe(1);
+
+      // TC-320-08 판 JSON v2 + 다시 열기: 사진 개체가 mediaId 로 실리고, 다시 열면 같은 자리에 돌아온다
+      const saved = JSON.parse(server.versions[0] ?? '{}');
+      expect(saved.v).toBe(2);
+      expect(saved.photos).toHaveLength(2);
+      expect(saved.photos[0].mediaId).toMatch(/^e2e-media-/);
+      expect(saved.paper.w).toBeGreaterThan(100);
+      const placed = await Promise.all(
+        [0, 1].map(async (i) => rectOf(photos(page).nth(i)))
+      );
+      server.setServedVersion(server.versions[0] ?? null);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(page.getByTestId('note-ink-layer')).toBeVisible();
+      await expect(photos(page)).toHaveCount(2);
+      const reopened = await Promise.all(
+        [0, 1].map(async (i) => rectOf(photos(page).nth(i)))
+      );
+      for (const [i, r] of reopened.entries()) {
+        expect(Math.abs(r.width - (placed[i]?.width ?? 0))).toBeLessThan(3);
+      }
+      await expect(photos(page).first()).toHaveJSProperty('complete', true);
+
+      // TC-320-R2 다시 연 노트를 고쳐 저장하면 사진 바이트를 보이는 주소에서 읽어 합성한다. 못 읽으면 저장하지 않고 알린다.
+      server.failPhotoFetch(true);
+      await page.keyboard.press('Control+a').catch(() => undefined);
+      const hash2 = await inkHash(page, canvas);
+      const r0 = await rectOf(page.getByTestId('note-ink-layer'));
+      await pen(cdp, line([r0.x + 20, r0.y + 60], [r0.x + 90, r0.y + 80]));
+      await expect.poll(() => inkHash(page, canvas)).not.toBe(hash2);
+      const postsBefore = server.versionPosts();
+      await page.getByTestId('note-save').click();
+      await expect(
+        page.getByText(/사진을 불러오지 못해 저장하지 못했어요/).first()
+      ).toBeVisible();
+      expect(server.versionPosts()).toBe(postsBefore);
+      server.failPhotoFetch(false);
+      await page.getByTestId('note-save').click();
+      await expect.poll(() => server.versionPosts()).toBe(postsBefore + 1);
+
+      expect(pageErrors).toEqual([]);
       await context.close();
     });
   });

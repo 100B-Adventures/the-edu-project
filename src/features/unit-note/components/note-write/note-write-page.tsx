@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -15,6 +15,7 @@ import {
   NoteFloatingTools,
 } from '@/features/unit-note/components/odokgong/note-view-floating';
 import { NoteFullToggle } from '@/features/unit-note/components/odokgong/note-viewer-header';
+import { usePhotoUrls } from '@/features/unit-note/hooks/use-photo-urls';
 import {
   useAppendUnitNotePages,
   useRenameUnitNote,
@@ -22,14 +23,30 @@ import {
 } from '@/features/unit-note/hooks/use-unit-note-query';
 import { markAiWait } from '@/features/unit-note/lib/ai-wait';
 import {
+  type DraftPhotoObject,
+  draftToPhotos,
+  legacyPhotoToObject,
+  photoSignature,
+  photosToDraft,
+} from '@/features/unit-note/lib/ink-draft';
+import {
   clearNoteDraft,
   loadNoteDraft,
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
 import {
+  InkTooLargeError,
+  PhotoLoadError,
+  type PhotoObject,
+  PhotoUploadError,
   SolutionDrawingPad,
   type Stroke,
+  paperSizeOf,
+  parseInkDocument,
+  serializeInkDocument,
+  settleLegacyPhotos,
   useDrawingUpload,
+  useInkPhotoAttach,
   usePadControls,
   useStrokes,
 } from '@/shared/components/drawing';
@@ -39,14 +56,7 @@ import { PRIVATE } from '@/shared/constants';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import {
-  type DraftPhoto,
-  PhotoShrinkError,
-  draftPhotoToFile,
-  fileToDraftPhoto,
-  photoToStoredBackground,
-  storedBackgroundToFile,
-} from '../../lib/draft-photo';
+import { type DraftPhoto, PhotoShrinkError } from '../../lib/draft-photo';
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
 
 type SavedHandwriting = {
@@ -55,8 +65,10 @@ type SavedHandwriting = {
   /** 기기 초안에만 담는다(서버 판에는 제목·사진이 없다). */
   title?: string;
   photo?: DraftPhoto | null;
-  /** 서버 판에 실린 종이 사진(data URL). 새로 고침 뒤 다시 저장해도 사진이 남게 한다. */
+  /** 서버 판에 실린 옛 종이 사진 한 장(data URL, 3.1.9 까지의 판). v2 판은 photos 로 읽는다. */
   paperPhoto?: string | null;
+  /** 기기 초안에 담긴 사진 개체(PR-3, 화면에 바로 보일 그림 포함). */
+  photos?: DraftPhotoObject[];
 };
 
 /** 서버에 저장된 판 JSON 을 읽는다. 형식이 다르면 빈 판으로 본다. */
@@ -76,6 +88,7 @@ export const parseSavedHandwriting = (
           : null,
       paperPhoto:
         typeof parsed.paperPhoto === 'string' ? parsed.paperPhoto : null,
+      photos: Array.isArray(parsed.photos) ? parsed.photos : [],
     };
   } catch {
     return null;
@@ -163,18 +176,12 @@ export const NoteWritePage = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [full]);
-  // A137 시안 solve.html:745 — 찍은 종이 노트 사진은 책장 새 쪽이 아니라 이 필기 칸에 붙는다.
-  const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
-  const paperPhotoUrl = useMemo(
-    () => (paperPhoto ? URL.createObjectURL(paperPhoto) : null),
-    [paperPhoto]
-  );
-  useEffect(
-    () => () => {
-      if (paperPhotoUrl) URL.revokeObjectURL(paperPhotoUrl);
-    },
-    [paperPhotoUrl]
-  );
+  // A137 시안 solve.html:745 + PR-3 — 종이 노트 사진은 책장 새 쪽이 아니라 이 종이 위 사진 개체(최대 10장)로 붙는다.
+  const paperRef = useRef<HTMLDivElement>(null);
+  const photoOps = useInkPhotoAttach({ store: strokeStore, paperRef });
+  const photos = strokeStore.photos;
+  const photoUrls = usePhotoUrls(pageId, photos);
+  const [lastPhotoName, setLastPhotoName] = useState('');
   // 노트 상세와 같은 상태: 창이 열림 · 자료 재생으로 넓어짐. 종이에는 전체 화면을 거치지 않고 바로 쓴다(D-159 ②, 2회차 UF-14-3).
   const [wide, setWide] = useState(false);
   const [windowOpen, setWindowOpen] = useState(false);
@@ -212,6 +219,14 @@ export const NoteWritePage = ({
       touch();
     }
   };
+  // 사진을 붙이거나 옮기거나 빼면(되돌리기·다시 하기 포함) 고친 것으로 센다. 불러온 사진은 표식을 먼저 맞춰 편집으로 치지 않는다.
+  const photoSigRef = useRef('');
+  const photoSig = photoSignature(photos);
+  useEffect(() => {
+    if (photoSig === photoSigRef.current) return;
+    photoSigRef.current = photoSig;
+    touch();
+  }, [photoSig]);
   const [restoring, setRestoring] = useState(false);
   const startedAt = useRef(new Date().toISOString());
   const [saved, setSaved] = useState(false);
@@ -273,15 +288,23 @@ export const NoteWritePage = ({
     if (hydratedRef.current || !versionsQuery.isFetchedAfterMount) return;
     hydratedRef.current = true;
     if (latestSaved?.text) setText((current) => current || latestSaved.text);
-    // 저장된 판에 실린 종이 사진을 먼저 되살린다. 되살리는 동안은 저장을 막아, 사진 없이 덮어쓰는 일이 없게 한다.
-    const storedPhoto = latestSaved?.paperPhoto;
-    if (storedPhoto) {
+    // 저장된 판에 실린 사진을 되살린다(FDD §5.1): v2 는 개체 목록(보이는 주소는 NB-23), 옛 배경 한 장은 개체 하나로 읽는다.
+    // 되살리는 동안은 저장을 막아, 사진 없이 덮어쓰는 일이 없게 한다.
+    const saved = parseInkDocument(latest?.handwriting);
+    if (saved?.photos.length) {
+      photoSigRef.current = photoSignature(saved.photos);
+      strokeStore.setPhotos(saved.photos);
+    }
+    if (saved?.legacyPhoto) {
       const generation = restoreGenRef.current;
       setRestoring(true);
-      void storedBackgroundToFile(storedPhoto)
-        .then((file) => {
+      void legacyPhotoToObject(saved.legacyPhoto, saved.strokes)
+        .then((photo) => {
           if (generation !== restoreGenRef.current) return;
-          setPaperPhoto((current) => current ?? file);
+          if (!photo) throw new Error('legacy');
+          const next = [photo, ...strokeStore.photos];
+          photoSigRef.current = photoSignature(next);
+          strokeStore.setPhotos(next);
         })
         .catch(() => {
           if (generation !== restoreGenRef.current) return;
@@ -294,10 +317,11 @@ export const NoteWritePage = ({
           if (generation === restoreGenRef.current) setRestoring(false);
         });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     versionsQuery.isFetchedAfterMount,
     latestSaved?.text,
-    latestSaved?.paperPhoto,
+    latest?.handwriting,
   ]);
   const dirty = revision > savedRevision && !saved;
   // 저장하지 않은 변경이 있는 채 탭을 닫거나 뒤로 가면 브라우저 확인창을 띄운다.
@@ -316,7 +340,7 @@ export const NoteWritePage = ({
       text,
       strokes,
       title: noteTitle,
-      photo: paperPhoto ? await fileToDraftPhoto(paperPhoto) : null,
+      photos: await photosToDraft(photos),
     });
   // 쓰는 동안 이 기기에 초안을 계속 남겨, 닫아도 다음 진입에서 이어 쓸 수 있게 한다.
   useEffect(() => {
@@ -328,15 +352,15 @@ export const NoteWritePage = ({
     }, 1000);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dirty, draftKey, text, strokes, noteTitle, paperPhoto]);
+  }, [dirty, draftKey, text, strokes, noteTitle, photos]);
   // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
   const canSave =
     !restoring &&
     !restoreFailed &&
     (titlePending ||
       (isNew
-        ? strokes.length > 0 || paperPhoto !== null
-        : text.trim() !== '' || strokes.length > 0 || paperPhoto !== null));
+        ? strokes.length > 0 || photos.length > 0
+        : text.trim() !== '' || strokes.length > 0 || photos.length > 0));
   const save = useMutation({
     mutationFn: async () => {
       perfMark('note-save', 'start');
@@ -364,22 +388,24 @@ export const NoteWritePage = ({
         savedResultRef.current.revision === startRevision
       )
         return finish(savedResultRef.current.result);
-      // 종이 사진은 합성 그림과 별개로 필기 JSON 에도 실어, 새로 고침 뒤 다시 저장해도 사진이 남게 한다.
-      const storedPhoto = paperPhoto
-        ? await photoToStoredBackground(paperPhoto)
-        : null;
-      const handwriting = JSON.stringify({
+      // 사진 개체는 판 JSON(v2)에 mediaId·자리·크기로 싣는다. 옛 배경 한 장(mediaId 없음)은 먼저 올려 mediaId 를 받는다.
+      const settled = await settleLegacyPhotos(photos);
+      const paper = paperRef.current
+        ? paperSizeOf(paperRef.current)
+        : { w: 1000, h: padHeight };
+      const handwriting = serializeInkDocument({
         text,
         strokes,
-        ...(storedPhoto ? { paperPhoto: storedPhoto } : {}),
-        savedAt: new Date().toISOString(),
+        photos: settled,
+        paper,
       });
+      const drawing = { strokes, photos: settled, paper, urls: photoUrls };
       // 고친 노트(또는 앞 저장에서 쪽만 만들어진 새 노트): 새 그림을 올려 같은 저장 1번에 mediaId 로 보낸다(목록 그림이 바뀐다).
       const targetPageId = pageId ?? createdPageRef.current ?? undefined;
       if (targetPageId !== undefined) {
         const uploaded =
-          strokes.length > 0 || paperPhoto
-            ? await drawingUpload.uploadDrawingAsync({ strokes, paperPhoto })
+          strokes.length > 0 || settled.length > 0
+            ? await drawingUpload.uploadDrawingAsync(drawing)
             : null;
         const version = await collaborationApi.saveVersion(
           nodeId,
@@ -391,10 +417,7 @@ export const NoteWritePage = ({
         return finish({ ...version, pageId: targetPageId });
       }
       // 새 노트: 필기를 그림으로 올려 새 쪽을 만들 때 필기 원본도 같은 POST 에 실어 첫 이력으로 남긴다(이력 1개).
-      const uploaded = await drawingUpload.uploadDrawingAsync({
-        strokes,
-        paperPhoto,
-      });
+      const uploaded = await drawingUpload.uploadDrawingAsync(drawing);
       const library = await appendMutation.mutateAsync({
         pages: [
           {
@@ -465,7 +488,13 @@ export const NoteWritePage = ({
     onError: async (error) => {
       await saveNoteDraft(draftKey, await buildDraft());
       setDraftSaved(true);
-      if (error instanceof PhotoShrinkError) showBottomToast(error.message);
+      if (
+        error instanceof PhotoShrinkError ||
+        error instanceof InkTooLargeError ||
+        error instanceof PhotoLoadError ||
+        error instanceof PhotoUploadError
+      )
+        showBottomToast(error.message);
     },
   });
 
@@ -480,7 +509,16 @@ export const NoteWritePage = ({
     const generation = restoreGenRef.current;
     setRestoring(true);
     try {
-      const photo = draft.photo ? await draftPhotoToFile(draft.photo) : null;
+      // 새 초안은 사진 개체 목록, 옛 초안(PR-3 전)은 사진 한 장 → 개체 하나로 읽는다.
+      let restored: PhotoObject[] = draftToPhotos(draft.photos);
+      if (restored.length === 0 && draft.photo) {
+        const legacy = await legacyPhotoToObject(
+          draft.photo.dataUrl,
+          draft.strokes
+        );
+        restored = legacy ? [legacy] : [];
+        if (!legacy) throw new Error('legacy');
+      }
       if (generation !== restoreGenRef.current) return;
       setText(draft.text);
       setStrokes(draft.strokes);
@@ -488,7 +526,8 @@ export const NoteWritePage = ({
       strokeSigRef.current = strokeSig(draft.strokes);
       setResumedStrokes(draft.strokes);
       setNoteTitle(draft.title ?? '');
-      setPaperPhoto(photo);
+      photoSigRef.current = photoSignature(restored);
+      strokeStore.setPhotos(restored);
       touch();
       setPendingDraft(null);
     } catch {
@@ -615,7 +654,12 @@ export const NoteWritePage = ({
                   resetVersion={padReset}
                   initialStrokes={resumedStrokes ?? latestSaved?.strokes}
                   onStrokesChange={handleStrokes}
-                  backgroundImageUrl={paperPhotoUrl}
+                  photoActions={{
+                    patch: photoOps.patch,
+                    remove: photoOps.remove,
+                  }}
+                  photoUrls={photoUrls}
+                  surfaceRef={paperRef}
                   paper="ruled"
                   eventScreen="note.write"
                   store={strokeStore}
@@ -629,13 +673,13 @@ export const NoteWritePage = ({
               />
             )}
           </section>
-          {paperPhoto && (
+          {photos.length > 0 && (
             <div className="gap-inline-gap flex flex-wrap items-center">
               <span
                 className="font-caption-normal text-gray-9 max-w-60 min-w-0 truncate"
                 data-testid="note-paper-photo-name"
               >
-                {paperPhoto.name}
+                {lastPhotoName || '붙인 사진'}
               </span>
               <Link
                 href={PRIVATE.LEARNING.INDEX}
@@ -683,8 +727,8 @@ export const NoteWritePage = ({
             ink={actions}
             full={full}
             onPhoto={(file) => {
-              setPaperPhoto(file);
-              touch();
+              setLastPhotoName(file.name);
+              void photoOps.attach(file);
             }}
             hidden={windowOpen}
           />

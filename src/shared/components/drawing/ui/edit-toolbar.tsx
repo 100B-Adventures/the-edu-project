@@ -58,6 +58,7 @@ export const EditToolbar = ({
   controls,
   onPhoto,
   photoLabel,
+  photoToast = '종이 풀이 사진을 붙였어요',
   photoHint,
   photoIconOnly = false,
   photoDisabled = false,
@@ -71,6 +72,8 @@ export const EditToolbar = ({
   onPhoto: (file: File) => void | boolean | Promise<void | boolean>;
   /** "종이 풀이 사진 올리기" · "종이 노트 사진 올리기" */
   photoLabel: string;
+  /** 사진이 붙은 뒤 이 막대가 내는 토스트. false 면 붙이는 쪽이 직접 낸다(사진 개체: "사진을 붙였어요"). */
+  photoToast?: string | false;
   /** 사진 찍기 창의 안내 글(기본 "종이 풀이를 칸 안에") */
   photoHint?: string;
   /** 사진 버튼을 아이콘만: 'desktop' = 1024 이상(풀이노트 제출 뒤 막대, solve.html:527), 'always' = 모든 폭(노트 막대) */
@@ -183,7 +186,7 @@ export const EditToolbar = ({
             onPhoto={(file) => {
               // 붙이기가 끝난 뒤(false 가 아닐 때)에만 안내한다. 실패하면 부른 쪽이 따로 알린다.
               void Promise.resolve(onPhoto(file)).then((ok) => {
-                if (ok !== false) showBottomToast('종이 풀이 사진을 붙였어요');
+                if (ok !== false && photoToast) showBottomToast(photoToast);
               });
             }}
           />

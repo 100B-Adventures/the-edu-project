@@ -115,7 +115,12 @@ describe('FDD §6.1 기록은 변경분만 담는다(메모리는 문서의 획 
   const entryStrokeRefs = (state: ReturnType<typeof inkDocReducer>) =>
     state.undoStack.reduce(
       (sum, e) =>
-        sum + (e.k === 'stroke-add' ? 1 : e.removed.length + e.added.length),
+        sum +
+        (e.k === 'stroke-add'
+          ? 1
+          : e.k === 'erase'
+            ? e.removed.length + e.added.length
+            : 0),
       0
     );
 
@@ -178,5 +183,105 @@ describe('FDD §6.1 기록은 변경분만 담는다(메모리는 문서의 획 
     state = inkDocReducer(state, { type: 'erase', ids: ['zzz'] });
     state = inkDocReducer(state, { type: 'commit', next: state.strokes });
     expect(state.undoStack).toHaveLength(0);
+  });
+});
+
+describe('TC-320-07 획과 사진이 한 기록을 쓴다(AC-85l, FDD §6.1)', () => {
+  const photo = (id: string, extra = {}) => ({
+    id,
+    mediaId: `m-${id}`,
+    x: 0.1,
+    y: 0.1,
+    w: 0.5,
+    ar: 0.75,
+    bytes: 100,
+    ...extra,
+  });
+
+  it('[정상] 획 → 사진 붙이기 → 사진 옮기기 → 사진 빼기 를 거꾸로 되돌리면 한 번에 하나씩 원복되고, 다시 하면 되살아난다', () => {
+    const { result } = renderHook(() => useInkDocument());
+    act(() => result.current.addStroke(stroke('s1')));
+    act(() => result.current.addPhoto(photo('p1')));
+    expect(result.current.photos.map((p) => p.id)).toEqual(['p1']);
+    expect(result.current.selectedPhotoId).toBe('p1');
+    act(() => result.current.patchPhotoBox('p1', { x: 0.3, y: 0.3, w: 0.5 }));
+    act(() => result.current.removePhoto('p1'));
+    expect(result.current.photos).toHaveLength(0);
+    expect(result.current.strokes).toHaveLength(1);
+
+    act(() => result.current.undo());
+    expect(result.current.photos[0]?.x).toBeCloseTo(0.3);
+    act(() => result.current.undo());
+    expect(result.current.photos[0]?.x).toBeCloseTo(0.1);
+    act(() => result.current.undo());
+    expect(result.current.photos).toHaveLength(0);
+    expect(result.current.strokes).toHaveLength(1);
+    act(() => result.current.undo());
+    expect(result.current.strokes).toHaveLength(0);
+    act(() => result.current.redo());
+    act(() => result.current.redo());
+    expect(result.current.photos).toHaveLength(1);
+  });
+
+  it('[정상] 토스트 되돌리기: 방금 뺀 사진이 같은 자리·같은 순서로 돌아오고 획은 그대로다', () => {
+    const { result } = renderHook(() => useInkDocument());
+    act(() => result.current.addPhoto(photo('p1')));
+    act(() => result.current.addPhoto(photo('p2', { x: 0.2 })));
+    act(() => result.current.addStroke(stroke('s1')));
+    act(() => result.current.selectPhoto('p1'));
+    act(() => result.current.removePhoto('p1'));
+    act(() => result.current.restorePhoto('p1'));
+    expect(result.current.photos.map((p) => p.id).sort()).toEqual(['p1', 'p2']);
+    expect(result.current.strokes).toHaveLength(1);
+  });
+
+  it('[거절] 빼고 나서 다른 동작을 했으면 토스트 되돌리기는 아무것도 바꾸지 않는다', () => {
+    const { result } = renderHook(() => useInkDocument());
+    act(() => result.current.addPhoto(photo('p1')));
+    act(() => result.current.removePhoto('p1'));
+    act(() => result.current.addStroke(stroke('after')));
+    act(() => result.current.restorePhoto('p1'));
+    expect(result.current.photos).toHaveLength(0);
+    expect(result.current.strokes.map((s) => s.id)).toEqual(['after']);
+  });
+
+  it('[정상] 사진을 고르기만 해서는 기록이 늘지 않는다(고르기는 기록 밖)', () => {
+    const { result } = renderHook(() => useInkDocument());
+    act(() => result.current.addPhoto(photo('p1')));
+    act(() => result.current.addPhoto(photo('p2')));
+    act(() => result.current.undo());
+    act(() => result.current.undo());
+    expect(result.current.canUndo).toBe(false);
+    act(() => result.current.redo());
+    act(() => result.current.redo());
+    act(() => result.current.selectPhoto('p1'));
+    act(() => result.current.selectPhoto(null));
+    act(() => result.current.undo());
+    expect(result.current.photos.map((p) => p.id)).toEqual(['p1']);
+  });
+
+  it('[정상] 안 바뀐 자리로 놓으면 기록 한 줄이 생기지 않는다', () => {
+    const { result } = renderHook(() => useInkDocument());
+    act(() => result.current.addPhoto(photo('p1')));
+    act(() => result.current.patchPhotoBox('p1', { x: 0.1, y: 0.1, w: 0.5 }));
+    act(() => result.current.undo());
+    expect(result.current.photos).toHaveLength(0);
+    expect(result.current.canUndo).toBe(false);
+  });
+
+  it('[정상] 사진 바이트가 20MB 를 넘으면 오래된 기록부터 버려 메모리를 묶는다', () => {
+    let state = initialInkDocState;
+    for (let i = 0; i < 8; i += 1) {
+      state = inkDocReducer(state, {
+        type: 'photo-add',
+        photo: photo(`p${i}`, { bytes: 3 * 1024 * 1024 }),
+      });
+    }
+    const held = state.undoStack.reduce(
+      (sum, e) => sum + (e.k === 'photo-add' ? (e.photo.bytes ?? 0) : 0),
+      0
+    );
+    expect(held).toBeLessThanOrEqual(20 * 1024 * 1024);
+    expect(state.photos).toHaveLength(8);
   });
 });

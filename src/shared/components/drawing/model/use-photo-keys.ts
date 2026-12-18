@@ -1,0 +1,76 @@
+import { useEffect, useRef } from 'react';
+
+import {
+  NUDGE_BIG_PX,
+  NUDGE_PX,
+  type PaperSize,
+  moveBox,
+} from '../lib/photo-geometry';
+import type { PhotoBox, PhotoObject } from '../types';
+
+/** 글자를 고치는 칸에 커서가 있으면 키는 그 칸의 것이다(제목에서 Delete 는 글자를 지운다, AC-85l). */
+const isTyping = (target: EventTarget | null) => {
+  const el = target as HTMLElement | null;
+  if (!el?.tagName) return false;
+  return (
+    el.tagName === 'INPUT' ||
+    el.tagName === 'TEXTAREA' ||
+    el.tagName === 'SELECT' ||
+    el.isContentEditable
+  );
+};
+
+type Options = {
+  selected: PhotoObject | null;
+  paper: PaperSize;
+  enabled: boolean;
+  onSelect: (id: string | null) => void;
+  onPatch: (id: string, after: PhotoBox) => void;
+  onRemove: (id: string) => void;
+};
+
+/**
+ * 고른 사진의 키보드 조작(AC-85j·85l, A308): Delete·Backspace = 빼기, 화살표 = 8px(Shift 40px) 옮기기, Esc = 고르기 풀기.
+ * 고른 사진이 없으면 아무 키도 가로채지 않는다. Esc 는 전체 화면 끄기보다 먼저 고르기를 푼다.
+ */
+export function usePhotoKeys(options: Options) {
+  const ref = useRef(options);
+  ref.current = options;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const { selected, paper, enabled, onSelect, onPatch, onRemove } =
+        ref.current;
+      if (!enabled || !selected || isTyping(event.target)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        onSelect(null);
+        return;
+      }
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault();
+        onRemove(selected.id);
+        return;
+      }
+      const dir = (
+        {
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+          ArrowUp: [0, -1],
+          ArrowDown: [0, 1],
+        } as Record<string, [number, number]>
+      )[event.key];
+      if (!dir) return;
+      event.preventDefault();
+      const step = event.shiftKey ? NUDGE_BIG_PX : NUDGE_PX;
+      onPatch(
+        selected.id,
+        moveBox(selected, selected.ar, dir[0] * step, dir[1] * step, paper)
+      );
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () =>
+      window.removeEventListener('keydown', onKey, { capture: true });
+  }, []);
+}

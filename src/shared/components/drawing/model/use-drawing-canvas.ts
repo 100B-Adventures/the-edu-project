@@ -12,6 +12,7 @@ import {
 import {
   renderSingleStroke,
   renderStrokes,
+  strokeLayoutHeight,
   strokesSignature,
 } from '../lib/render-strokes';
 import { appendPointerInput } from '../lib/stroke-input';
@@ -46,6 +47,20 @@ function strokePressure(e: PointerEvent): number {
   return e.pressure > 0 ? e.pressure : 0.5;
 }
 
+/** 누름이 이 거리(px) 이하로 움직이고 이 시간(ms) 안에 떼면 획이 아니라 '짧은 누름'이다(FDD §7.3, 시작값). */
+export const TAP_MOVE_PX = 6;
+export const TAP_MAX_MS = 300;
+
+/**
+ * 사진 고르기 연결(AC-85i). 펜 끝은 사진을 고르지 않고, 마우스·손가락의 짧은 누름만 고른다.
+ * hit 는 캔버스 안 0~1 좌표가 안 고른 사진 위인지 돌려준다.
+ */
+export type PhotoPointer = {
+  hit: (nx: number, ny: number) => string | null;
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+};
+
 type UseDrawingCanvasOptions = {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   strokes: Stroke[];
@@ -63,6 +78,7 @@ type UseDrawingCanvasOptions = {
   fingerWrite?: boolean;
   /** 획·지우기를 시작한 입력 종류(측정 이벤트 note_first_stroke 용). */
   onInputStart?: (pointerType: 'pen' | 'mouse' | 'touch') => void;
+  photoPointer?: PhotoPointer;
 };
 
 export function useDrawingCanvas({
@@ -78,7 +94,17 @@ export function useDrawingCanvas({
   onStrokesCommit,
   fingerWrite = false,
   onInputStart,
+  photoPointer,
 }: UseDrawingCanvasOptions) {
+  const photoPointerRef = useRef(photoPointer);
+  photoPointerRef.current = photoPointer;
+  /** 마우스·손가락 누름의 시작(짧은 누름 판정용). 펜은 기록하지 않는다. */
+  const tapStartRef = useRef<{
+    x: number;
+    y: number;
+    t: number;
+    wasSelected: boolean;
+  } | null>(null);
   const capturePointerSessionRef = useRef(capturePointerSession);
   capturePointerSessionRef.current = capturePointerSession;
   const fingerWriteRef = useRef(fingerWrite);
@@ -371,11 +397,43 @@ export function useDrawingCanvas({
       if (capturePointerSessionRef.current) {
         capturePointerEvent(e, 'pointerup');
       }
+      // 짧은 누름(마우스·손가락)은 획이 아니다: 사진 위면 그 사진을 고르고, 고른 사진이 있었으면 고르기를 푼다(진행 중이던 임시 획은 기록 없이 버린다).
+      const tap = tapStartRef.current;
+      tapStartRef.current = null;
+      const rect = strokeRectRef.current;
+      const pointer = photoPointerRef.current;
+      if (
+        tap &&
+        pointer &&
+        rect &&
+        e.pointerType !== 'pen' &&
+        e.type !== 'pointercancel' &&
+        Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= TAP_MOVE_PX &&
+        performance.now() - tap.t <= TAP_MAX_MS
+      ) {
+        const id = pointer.hit(
+          (e.clientX - rect.left) / rect.width,
+          (e.clientY - rect.top) / rect.height
+        );
+        if (id || tap.wasSelected) {
+          currentPointsRef.current = [];
+          resetDrawingState();
+          paintStrokes(strokesRef.current);
+          pointer.onSelect(id);
+          return;
+        }
+      }
       appendFromEvent(e);
       saveCurrentStroke();
       resetDrawingState();
     },
-    [releaseCapture, appendFromEvent, resetDrawingState, saveCurrentStroke]
+    [
+      releaseCapture,
+      appendFromEvent,
+      resetDrawingState,
+      saveCurrentStroke,
+      paintStrokes,
+    ]
   );
 
   /** 다른 pointerId가 down될 때만 호출 — 획을 분리 저장 */
@@ -438,10 +496,10 @@ export function useDrawingCanvas({
     (x: number, y: number) => {
       const toEraseIds: string[] = [];
       for (const s of strokesRef.current) {
-        const layoutH = s.layoutHeight ?? pageSize.height;
+        const layoutH = strokeLayoutHeight(s, pageSize.width, pageSize.height);
         const hit = (s.points ?? []).some((p) => {
           const dx = (p.x - x) * pageSize.width;
-          const dy = (p.y - y) * layoutH;
+          const dy = p.y * layoutH - y * pageSize.height;
           return dx * dx + dy * dy < ERASER_RADIUS * ERASER_RADIUS;
         });
         if (hit) toEraseIds.push(s.id);
@@ -511,6 +569,19 @@ export function useDrawingCanvas({
         finishStrokeAtLastPoint();
       }
 
+      const pointer = photoPointerRef.current;
+      if (e.pointerType === 'pen') {
+        // 펜 끝은 사진을 고르지 않는다. 사진 바깥에서 쓰기 시작하면 고르기가 풀린다(AC-85i).
+        tapStartRef.current = null;
+        if (pointer?.selected) pointer.onSelect(null);
+      } else {
+        tapStartRef.current = {
+          x: e.clientX,
+          y: e.clientY,
+          t: performance.now(),
+          wasSelected: Boolean(pointer?.selected),
+        };
+      }
       if (!beginStroke(e)) return;
       onInputStartRef.current?.(e.pointerType as 'pen' | 'mouse' | 'touch');
       renderLiveStroke();

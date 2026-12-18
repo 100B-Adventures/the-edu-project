@@ -152,6 +152,7 @@ export const NoteActionBar = ({
         controls={ink}
         onPhoto={onPhoto}
         photoLabel="종이 노트 사진 올리기"
+        photoToast={false}
         photoHint="종이 노트를 칸 안에"
         photoIconOnly="always"
       />

@@ -4,8 +4,9 @@ import { perfMark } from '@/shared/lib/perf-mark';
 import { timeoutSignal, withTimeout } from '@/shared/lib/with-timeout';
 import { useMutation } from '@tanstack/react-query';
 
-import type { Stroke } from '../types';
-import { exportStrokesToBlob } from '../utils/export-image';
+import { loadPhotoBitmap } from '../lib/load-photo-image';
+import type { PhotoObject, Stroke } from '../types';
+import { exportInkToBlob, exportStrokesToBlob } from '../utils/export-image';
 
 /* ─────────────────────────────────────────────────────
  * useDrawingUpload — 드로잉 스냅샷 업로드
@@ -30,8 +31,19 @@ type DrawingTargetType =
   | 'CHALLENGE_REVIEW_DRAWING'
   | 'UNIT_NOTE_PAGE';
 
-/** 획만 주거나, 종이 사진을 바탕으로 같이 준다(사진만 있어도 올릴 수 있다). */
-type DrawingInput = Stroke[] | { strokes: Stroke[]; paperPhoto?: File | null };
+/**
+ * 획만 주거나, 종이 사진을 바탕으로 같이 준다(사진만 있어도 올릴 수 있다).
+ * photos 가 있으면 종이 위 사진 개체로 합성한다(paper = 종이 크기 px, urls = mediaId → 보이는 주소).
+ */
+type DrawingInput =
+  | Stroke[]
+  | {
+      strokes: Stroke[];
+      paperPhoto?: File | null;
+      photos?: PhotoObject[];
+      paper?: { w: number; h: number };
+      urls?: Record<string, string>;
+    };
 
 const uploadDrawing = async (
   input: DrawingInput,
@@ -39,14 +51,37 @@ const uploadDrawing = async (
 ): Promise<DrawingUploadResult> => {
   const strokes = Array.isArray(input) ? input : input.strokes;
   const paperPhoto = Array.isArray(input) ? null : (input.paperPhoto ?? null);
-  if (strokes.length === 0 && !paperPhoto) {
+  const photos = Array.isArray(input) ? [] : (input.photos ?? []);
+  if (strokes.length === 0 && !paperPhoto && photos.length === 0) {
     throw new Error('드로잉이 비어 있습니다.');
   }
 
-  const blob = await exportStrokesToBlob(
-    strokes,
-    paperPhoto ? { backgroundImage: await createImageBitmap(paperPhoto) } : {}
-  );
+  const paper = !Array.isArray(input) ? input.paper : undefined;
+  const urls = !Array.isArray(input) ? input.urls : undefined;
+  const blob =
+    photos.length > 0 && paper
+      ? await exportInkToBlob(
+          strokes,
+          await Promise.all(
+            photos.map(async (photo) => ({
+              image: await loadPhotoBitmap(
+                photo,
+                photo.mediaId ? urls?.[photo.mediaId] : undefined
+              ),
+              x: photo.x,
+              y: photo.y,
+              w: photo.w,
+              ar: photo.ar,
+            }))
+          ),
+          paper
+        )
+      : await exportStrokesToBlob(
+          strokes,
+          paperPhoto
+            ? { backgroundImage: await createImageBitmap(paperPhoto) }
+            : {}
+        );
   perfMark('note-save', 'export-done');
 
   const presignData = await api.private.post<PresignBatchResponse>(

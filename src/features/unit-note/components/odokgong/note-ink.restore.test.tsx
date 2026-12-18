@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { type Stroke } from '@/shared/components/drawing';
+import { type PhotoObject, type Stroke } from '@/shared/components/drawing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,18 +10,20 @@ import { useNoteInk } from './note-ink';
 const mocks = vi.hoisted(() => ({
   versions: vi.fn(),
   saveVersion: vi.fn(),
+  photoUrls: vi.fn(),
   loadDraft: vi.fn(),
   clearDraft: vi.fn(),
   saveDraft: vi.fn(),
   upload: vi.fn(),
-  restore: vi.fn(),
-  toStored: vi.fn(),
+  uploadPhoto: vi.fn(),
+  legacy: vi.fn(),
 }));
 
 vi.mock('@/features/unit-note/api/collaboration-api', () => ({
   collaborationApi: {
     versions: mocks.versions,
     saveVersion: mocks.saveVersion,
+    photoUrls: mocks.photoUrls,
   },
 }));
 vi.mock('@/features/unit-note/lib/note-draft-store', () => ({
@@ -29,12 +31,23 @@ vi.mock('@/features/unit-note/lib/note-draft-store', () => ({
   clearNoteDraft: mocks.clearDraft,
   saveNoteDraft: mocks.saveDraft,
 }));
-vi.mock('@/features/unit-note/lib/draft-photo', () => ({
-  PhotoShrinkError: class PhotoShrinkError extends Error {},
-  draftPhotoToFile: vi.fn(),
-  fileToDraftPhoto: vi.fn(),
-  photoToStoredBackground: mocks.toStored,
-  storedBackgroundToFile: mocks.restore,
+vi.mock('@/features/unit-note/lib/ink-draft', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/features/unit-note/lib/ink-draft')
+  >()),
+  legacyPhotoToObject: mocks.legacy,
+}));
+vi.mock(
+  '@/shared/components/drawing/model/upload-ink-photo',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/shared/components/drawing/model/upload-ink-photo')
+    >()),
+    uploadInkPhoto: mocks.uploadPhoto,
+  })
+);
+vi.mock('@/shared/components/ui/bottom-toast', () => ({
+  showBottomToast: vi.fn(),
 }));
 vi.mock('@/shared/components/drawing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/components/drawing')>()),
@@ -81,55 +94,83 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
     mocks.loadDraft.mockResolvedValue(null);
     mocks.saveVersion.mockResolvedValue({ id: 1, versionNo: 3 });
     mocks.upload.mockResolvedValue({ mediaId: 'media-1' });
-    mocks.toStored.mockResolvedValue('data:image/jpeg;base64,UEhPVE8=');
+    mocks.photoUrls.mockResolvedValue({ urls: {} });
+    mocks.uploadPhoto.mockResolvedValue({
+      mediaId: 'media-photo',
+      ar: 0.75,
+      naturalWidth: 1200,
+      bytes: 1000,
+      src: 'blob:photo-1',
+    });
   });
 
-  it('T-INK-REFRESH-1 사진+획 저장 → 새로고침 → 편집 → 다시 저장해도 사진이 그대로 올라간다', async () => {
-    // 1) 사진을 붙이고 저장: 필기 JSON 에 사진 참조가 실린다.
+  const photoFile = () => new File(['p'], 'paper.jpg', { type: 'image/jpeg' });
+  const attach = async (hook: {
+    result: { current: { attachPhoto: (f: File) => Promise<boolean> } };
+  }) => {
+    let ok = false;
+    await act(async () => {
+      ok = await hook.result.current.attachPhoto(photoFile());
+    });
+    return ok;
+  };
+
+  it('T-INK-REFRESH-1 사진+획 저장 → 새로고침 → 편집 → 다시 저장해도 사진이 mediaId 로 그대로 실린다', async () => {
+    // 1) 사진을 붙이고 저장: 판 JSON v2 에 사진 개체(mediaId·자리·크기)가 실린다.
     mocks.versions.mockResolvedValue([]);
     const first = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
     await waitFor(() => expect(first.result.current.canAttachPhoto).toBe(true));
-    const photo = new File(['p'], 'paper.jpg', { type: 'image/jpeg' });
-    act(() => first.result.current.attachPhoto(photo));
+    expect(await attach(first)).toBe(true);
+    expect(first.result.current.photos).toHaveLength(1);
     act(() => first.result.current.add(stroke('a')));
     await act(async () => first.result.current.save());
     await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalledTimes(1));
     const saved = mocks.saveVersion.mock.calls[0]?.[2] as string;
-    expect(JSON.parse(saved).paperPhoto).toBe(
-      'data:image/jpeg;base64,UEhPVE8='
-    );
+    const savedDoc = JSON.parse(saved);
+    expect(savedDoc.v).toBe(2);
+    expect(savedDoc.photos).toHaveLength(1);
+    expect(savedDoc.photos[0].mediaId).toBe('media-photo');
+    expect(savedDoc.paperPhoto).toBeUndefined();
     first.unmount();
 
-    // 2) 새로고침: 저장된 JSON 으로 열면 사진을 먼저 되살린 뒤 합성 그림을 숨긴다.
-    const restored = new File(['p'], 'paper.jpg', { type: 'image/jpeg' });
-    mocks.restore.mockResolvedValue(restored);
+    // 2) 새로고침: 저장된 JSON 으로 열면 사진 개체가 돌아오고 보이는 주소는 NB-23 으로 받는다. 합성 그림은 숨는다.
+    mocks.photoUrls.mockResolvedValue({
+      urls: { 'media-photo': 'https://cdn.example/photo.jpg' },
+    });
     mocks.versions.mockResolvedValue([
       { id: 1, versionNo: 3, handwriting: saved },
     ]);
     const second = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
+    await waitFor(() => expect(second.result.current.photos).toHaveLength(1));
     await waitFor(() =>
-      expect(second.result.current.paperPhoto).toBe(restored)
+      expect(second.result.current.photoUrls['media-photo']).toBe(
+        'https://cdn.example/photo.jpg'
+      )
     );
     expect(second.result.current.hideImage).toBe(true);
     // 아직 안 바뀌었으니 저장은 잠겨 있고(N10), 고치면 열린다.
     expect(second.result.current.saving).toBe(true);
 
-    // 3) 편집하고 다시 저장: 사진이 합성에도 필기 JSON 에도 다시 실린다.
+    // 3) 편집하고 다시 저장: 사진이 합성에도 판 JSON 에도 다시 실린다.
     act(() => second.result.current.add(stroke('b')));
     expect(second.result.current.saving).toBe(false);
     await act(async () => second.result.current.save());
     await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalledTimes(2));
     expect(mocks.upload).toHaveBeenLastCalledWith(
-      expect.objectContaining({ paperPhoto: restored })
+      expect.objectContaining({
+        photos: [expect.objectContaining({ mediaId: 'media-photo' })],
+        urls: { 'media-photo': 'https://cdn.example/photo.jpg' },
+      })
     );
     expect(
-      JSON.parse(mocks.saveVersion.mock.calls[1]?.[2] as string).paperPhoto
-    ).toBe('data:image/jpeg;base64,UEhPVE8=');
+      JSON.parse(mocks.saveVersion.mock.calls[1]?.[2] as string).photos[0]
+        .mediaId
+    ).toBe('media-photo');
   });
 
-  it('T-INK-RACE-1 A쪽 사진 복원이 늦게 끝나도 이미 넘어간 B쪽의 저장 잠금을 풀지 않고 B 초안을 지우지 않는다', async () => {
-    const slowA = deferred<File>();
-    const slowB = deferred<File>();
+  it('T-INK-RACE-1 A쪽 옛 사진 복원이 늦게 끝나도 이미 넘어간 B쪽의 저장 잠금을 풀지 않고 B 초안을 지우지 않는다', async () => {
+    const slowA = deferred<PhotoObject | null>();
+    const slowB = deferred<PhotoObject | null>();
     mocks.versions.mockImplementation((pageId: number) =>
       Promise.resolve([
         {
@@ -141,53 +182,63 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
         },
       ])
     );
-    mocks.restore.mockImplementation((url: string) =>
+    mocks.legacy.mockImplementation((url: string) =>
       url.endsWith('P1') ? slowA.promise : slowB.promise
     );
     const hook = renderHook(({ page }) => useNoteInk(12, page, 'PEN'), {
       wrapper,
       initialProps: { page: 1 },
     });
-    await waitFor(() => expect(mocks.restore).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.legacy).toHaveBeenCalledTimes(1));
     expect(hook.result.current.saving).toBe(true);
 
     hook.rerender({ page: 2 });
-    await waitFor(() => expect(mocks.restore).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(mocks.legacy).toHaveBeenCalledTimes(2));
     expect(hook.result.current.saving).toBe(true);
 
     // A 복원이 이제야 끝난다: B 는 아직 복원 중이라 잠금이 풀리면 안 되고, B 칸에 A 사진이 들어가도 안 된다.
-    const photoA = new File(['a'], 'a.jpg');
+    const photoOf = (id: string): PhotoObject => ({
+      id,
+      mediaId: null,
+      x: 0.1,
+      y: 0.1,
+      w: 0.6,
+      ar: 0.75,
+      src: `data:image/jpeg;base64,${id}`,
+      legacy: true,
+    });
     await act(async () => {
-      slowA.resolve(photoA);
+      slowA.resolve(photoOf('A'));
       await slowA.promise;
     });
     expect(hook.result.current.saving).toBe(true);
-    expect(hook.result.current.paperPhoto).toBeNull();
+    expect(hook.result.current.photos).toHaveLength(0);
     expect(mocks.clearDraft).not.toHaveBeenCalled();
 
-    const photoB = new File(['b'], 'b.jpg');
     await act(async () => {
-      slowB.resolve(photoB);
+      slowB.resolve(photoOf('B'));
       await slowB.promise;
     });
-    await waitFor(() => expect(hook.result.current.paperPhoto).toBe(photoB));
+    await waitFor(() =>
+      expect(hook.result.current.photos.map((p) => p.id)).toEqual(['B'])
+    );
     // 복원이 끝나 잠금은 풀렸다. 아직 안 바뀌어 저장은 잠겨 있고(N10), 한 획 더하면 열린다.
     expect(hook.result.current.saving).toBe(true);
     act(() => hook.result.current.add(stroke('b')));
     expect(hook.result.current.saving).toBe(false);
   });
 
-  it('T-INK-SHRINK-1 사진을 줄이지 못하면 원본을 담지 않고 그림도 올리지 않은 채 저장을 막는다', async () => {
+  it('T-INK-SHRINK-1 거절: 사진을 올리지 못하면 개체가 생기지 않고 장수가 그대로이며 저장할 것도 없다', async () => {
     mocks.versions.mockResolvedValue([]);
-    const { PhotoShrinkError } = await import(
-      '@/features/unit-note/lib/draft-photo'
+    const { PhotoUploadError } = await import(
+      '@/shared/components/drawing/model/upload-ink-photo'
     );
-    mocks.toStored.mockRejectedValue(new PhotoShrinkError());
+    mocks.uploadPhoto.mockRejectedValue(new PhotoUploadError('size'));
     const hook = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
     await waitFor(() => expect(hook.result.current.canAttachPhoto).toBe(true));
-    act(() => hook.result.current.attachPhoto(new File(['p'], 'big.jpg')));
-    await act(async () => hook.result.current.save());
-    await waitFor(() => expect(mocks.toStored).toHaveBeenCalled());
+    expect(await attach(hook)).toBe(false);
+    expect(hook.result.current.photos).toHaveLength(0);
+    expect(hook.result.current.saving).toBe(true);
     expect(mocks.upload).not.toHaveBeenCalled();
     expect(mocks.saveVersion).not.toHaveBeenCalled();
   });
@@ -217,10 +268,14 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
     await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalledTimes(1));
     const sent = JSON.parse(mocks.saveVersion.mock.calls[0]?.[2] as string);
     expect(sent.strokes.map((s: Stroke) => s.id)).toEqual(['a', 'new']);
-    expect(mocks.upload).toHaveBeenCalledWith([
-      expect.objectContaining({ id: 'a' }),
-      expect.objectContaining({ id: 'new' }),
-    ]);
+    expect(mocks.upload).toHaveBeenCalledWith(
+      expect.objectContaining({
+        strokes: [
+          expect.objectContaining({ id: 'a' }),
+          expect.objectContaining({ id: 'new' }),
+        ],
+      })
+    );
     first.unmount();
 
     const second = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
@@ -287,7 +342,7 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
 
     it('T-INK-EDIT-3 저장 중 사진 붙임: 저장이 끝나도 저장 단추가 켜져 있고 초안이 남는다', async () => {
       const { hook, slow } = await open();
-      act(() => hook.result.current.attachPhoto(new File(['p'], 'paper.jpg')));
+      await attach(hook);
       await finish(slow);
       expect(hook.result.current.dirty).toBe(true);
       expect(hook.result.current.saving).toBe(false);

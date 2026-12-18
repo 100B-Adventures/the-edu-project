@@ -1,6 +1,7 @@
 import { createId } from '@/shared/lib/create-id';
 
 import type { Point, Stroke } from '../types';
+import { strokeLayoutHeight } from './render-strokes';
 
 /** 지우개 지름 18px (AC-85p). */
 export const ERASER_DIAMETER = 18;
@@ -73,7 +74,7 @@ export function splitStrokeByCircle(
 ): Stroke[] | null {
   const points = stroke.points ?? [];
   if (points.length === 0) return null;
-  const height = stroke.layoutHeight ?? canvasHeight;
+  const height = strokeLayoutHeight(stroke, layoutWidth, canvasHeight);
   const px: Px[] = points.map((p) => ({
     x: p.x * layoutWidth,
     y: p.y * height,
