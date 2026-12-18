@@ -15,7 +15,7 @@ export const SolveToolBar = ({
 }: {
   controls: PadControls;
   onPickPhoto: (file: File) => void;
-  /** 사진을 다섯 장 다 올린 상태 */
+  /** 사진을 올리는 중(열 장이 찬 때는 단추를 막지 않고 알림 "한 쪽에 사진은 10장까지"를 보인다, AC-85h) */
   photoFull: boolean;
   /** 사진 단추에 글자를 붙인다. 풀이노트(제출 뒤) 막대는 아이콘만(solve.html 제출 뒤 막대). */
   photoLabel?: boolean;

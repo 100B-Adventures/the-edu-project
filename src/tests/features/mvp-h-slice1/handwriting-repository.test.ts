@@ -7,6 +7,11 @@ vi.mock('@/shared/api', () => ({
   api: { private: { get: mocks.get, post: mocks.post } },
 }));
 vi.mock('@/shared/components/drawing', () => ({
+  exportInkToBlob: async () => ({
+    size: 3,
+    type: 'image/png',
+    arrayBuffer: async () => new ArrayBuffer(3),
+  }),
   exportStrokesToBlob: async () => ({
     size: 9,
     arrayBuffer: async () => new ArrayBuffer(9),

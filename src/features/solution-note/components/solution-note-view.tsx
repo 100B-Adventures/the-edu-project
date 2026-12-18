@@ -30,8 +30,14 @@ import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { hasStoredStrokes } from '@/features/solution-note/stroke-fetch';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
 import {
+  PhotoLoadError,
+  type PhotoObject,
   SolutionDrawingPad,
   type Stroke,
+  legacyPhotoObject,
+  settleLegacyPhotos,
+  useInkDocument,
+  useInkPhotoAttach,
   usePadControls,
 } from '@/shared/components/drawing';
 import { loadPageStrokes } from '@/shared/components/drawing/model/drawing-storage';
@@ -83,6 +89,13 @@ const stuckRequiredMessage = '틀린 문제는 하나는 골라야 N회독에 �
 
 /** next/image 는 절대 주소나 / 로 시작하지 않는 src 에서 던진다. 그런 값은 그림 없음으로 둔다. */
 const isDrawableSrc = (src: string) => /^(https?:\/\/|\/(?!\/))/.test(src);
+const photoSig = (photos: PhotoObject[]) =>
+  photos
+    .map(
+      ({ id, x, y, w, ar, mediaId }) =>
+        `${id}:${mediaId ?? ''}:${x}:${y}:${w}:${ar}`
+    )
+    .join('|');
 
 const IMAGE_MARKDOWN = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
 
@@ -174,6 +187,13 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const explanationQuery = useSolutionExplanationQuery(solutionNoteId);
   const history = useHistoryLauncher(detailQuery.data?.challengeId);
   const controls = usePadControls();
+  const ink = useInkDocument();
+  const paperRef = useRef<HTMLDivElement>(null);
+  const photoAttach = useInkPhotoAttach({
+    store: ink,
+    paperRef,
+    targetType: 'SOLUTION_NOTE_PAPER',
+  });
   const [orientation, changeOrientation] = useSolveOrientation();
   const { data: wallet } = useMyPointWalletQuery();
   const challengeId = detailQuery.data?.challengeId ?? null;
@@ -185,13 +205,13 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const stuckMutation = useSaveStuckReasonsMutation(solutionNoteId);
   const [fixing, setFixing] = useState(false);
   // 시안 제출 뒤 막대의 카메라: 종이에 고쳐 쓴 풀이를 사진으로 올린다(저장 때 그림 대신 함께 올라간다)
-  const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
   const [fixSaved, setFixSaved] = useState(false);
   const { ensureConsent, consentDialog } = useHandwritingConsent();
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [padKey, setPadKey] = useState<string | undefined>(undefined);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const basePhotosRef = useRef<PhotoObject[]>([]);
   const baseStrokesRef = useRef<Stroke[]>([]);
   // 저장 가능 = 이전 판의 획을 패드가 다 되살린 뒤(synced) 내용이 바뀐 경우. 획 id 로 비교하므로
   // 기존 한 획을 지우고 새 한 획을 그려도 바뀐 것으로 본다(개수만 보지 않는다).
@@ -206,7 +226,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   };
   const hasChange =
     synced &&
-    (paperPhoto !== null || strokeSig(strokes) !== baseSigRef.current);
+    (photoSig(ink.photos) !== photoSig(basePhotosRef.current) ||
+      strokeSig(strokes) !== baseSigRef.current);
   // 이전 판의 종이 배경(획이 있든 없든 따로 보존): 획 객체에 실려 온 사진, 없으면 획 없는 옛 풀이의 PNG.
   const [baseBackground, setBaseBackground] = useState<string | null>(null);
   const [baseStrokes, setBaseStrokes] = useState<Stroke[]>([]);
@@ -233,6 +254,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     // 그 밖의 옛 판(획만 있거나 PNG 만 있음)은 저장된 PNG 를 배경으로 깔고 새로 그린 획만 저장한다. 기존 획은 PNG 에 이미 그려져 있어
     // 다시 저장하면 두 번 그려지므로 화면에만 보이고 저장 대상이 아니다(원본은 이력에 남는다). 그 PNG 를 못 불러오면 고칠 수 없다.
     let nextStrokes: Stroke[] = [];
+    let nextPhotos: PhotoObject[] = [];
     let nextBackground: string | null = null;
     let blocked = false;
     try {
@@ -252,9 +274,42 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           : null;
       if (stale()) return;
       const pngUrl = version?.pngUrl ?? summary?.pngUrl ?? null;
-      if (previous?.paperPhoto) {
+      if (previous?.photos.length) {
         nextStrokes = previous.strokes;
-        nextBackground = previous.paperPhoto;
+        // 사진 개체의 보이는 주소는 mediaId 로 짝을 찾는다(서버가 이 풀이노트에 붙은 사진을 mediaId 와 함께 준다).
+        const viewUrls = new Map(
+          (detail.paperPhotos ?? []).map((item) => [item.mediaId, item.url])
+        );
+        nextPhotos = previous.photos.map((photo) => ({
+          id: photo.id,
+          mediaId: photo.mediaId,
+          x: photo.x,
+          y: photo.y,
+          w: photo.w,
+          ar: photo.ar,
+          src: viewUrls.get(photo.mediaId),
+        }));
+      }
+      if (previous && (previous.photos.length > 0 || previous.paperPhoto)) {
+        nextStrokes = previous.strokes;
+        if (nextPhotos.length === 0 && previous.paperPhoto) {
+          // 옛 풀이(획 객체에 사진이 통째로 들어 있음): 사진 개체로 바꿔 열되, 그림 크기를 못 읽으면 종전처럼 배경으로 깐다.
+          try {
+            const bitmap = await createImageBitmap(
+              await (await fetch(previous.paperPhoto)).blob()
+            );
+            nextPhotos = [
+              legacyPhotoObject({
+                dataUrl: previous.paperPhoto,
+                ar: bitmap.height / bitmap.width,
+                strokes: previous.strokes,
+                id: `legacy-${solutionNoteId}-${detail.currentVersionNo}`,
+              }),
+            ];
+          } catch {
+            nextBackground = previous.paperPhoto;
+          }
+        }
       } else if (pngUrl && isDrawableSrc(pngUrl)) {
         const response = await fetch(pngUrl);
         if (stale()) return;
@@ -291,6 +346,9 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       // 초안을 못 읽으면 이전 판에서 시작한다.
     }
     if (stale()) return;
+    // 획은 패드가 이 판의 초안·이전 판에서 되살리므로 사진만 채운다(획까지 채우면 패드가 이 기기의 초안을 건너뛴다).
+    ink.setPhotos(nextPhotos);
+    basePhotosRef.current = nextPhotos;
     baseStrokesRef.current = nextStrokes;
     baseSigRef.current = strokeSig(nextStrokes);
     expectedSigRef.current = draftSig ?? baseSigRef.current;
@@ -338,12 +396,17 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     setSaving(true);
     try {
       // 동의 확인이 업로드보다 먼저다(D-128). 동의하지 않으면 획 좌표만 빼고 PNG 한 장으로 저장한다(FDD §5.1).
+      const settledPhotos = await settleLegacyPhotos(
+        ink.photos,
+        'SOLUTION_NOTE_PAPER'
+      );
+      ink.setPhotos(settledPhotos);
       let strokesSaved = await ensureConsent();
       const baseBackgroundUrl = baseBackground;
       let handwriting = await handwritingRepository.uploadHandwriting({
         strokes,
+        photos: settledPhotos,
         pngOnly: !strokesSaved,
-        ...(paperPhoto ? { paperPhoto } : {}),
         ...(baseBackgroundUrl ? { baseBackground: baseBackgroundUrl } : {}),
       });
       const revisePayload = {
@@ -351,6 +414,9 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         diffMarks: computeDiffMarks(baseStrokesRef.current, strokes),
         elapsedSeconds: Math.round((Date.now() - startedAtRef.current) / 1000),
         baseVersionNo: detail.currentVersionNo,
+        mediaIds: settledPhotos.flatMap((photo) =>
+          photo.mediaId ? [photo.mediaId] : []
+        ),
       };
       let saved;
       try {
@@ -363,8 +429,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         if (before !== strokesSaved) {
           handwriting = await handwritingRepository.uploadHandwriting({
             strokes,
+            photos: settledPhotos,
             pngOnly: !strokesSaved,
-            ...(paperPhoto ? { paperPhoto } : {}),
             ...(baseBackgroundUrl ? { baseBackground: baseBackgroundUrl } : {}),
           });
           revisePayload.handwriting = handwriting;
@@ -378,7 +444,12 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       // 획 업로드만 실패해 PNG 로 저장됐다면 보관함에 넣고 다시 붙인다(교차 리뷰 P1-9). 획을 올리지 않은 저장은 건너뛴다.
       if (strokesSaved) {
         try {
-          await settleDeferredStrokes(handwriting, saved.handwriting, strokes);
+          await settleDeferredStrokes(
+            handwriting,
+            saved.handwriting,
+            strokes,
+            settledPhotos
+          );
         } catch {
           /* 저장은 끝났다. 획은 보관함에서 다음에 다시 붙는다 */
         }
@@ -392,6 +463,11 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         );
       }
     } catch (error) {
+      if (error instanceof PhotoLoadError) {
+        // 다시 연 풀이의 사진 바이트를 못 읽으면 저장하지 않고 알린다(PR-3 TC-320-R2 와 같은 규칙).
+        showBottomToast(error.message);
+        return;
+      }
       const code = getApiError(error)?.code;
       if (code === 'SOLUTION_NOTE_VERSION_CONFLICT') {
         showBottomToast(
@@ -530,14 +606,19 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             label: '참고자료',
             content: (
               <SolveReferencesPanel
-                photos={[]}
+                photos={ink.photos.map((photo) => ({
+                  key: photo.id,
+                  url: photo.src ?? '',
+                  name: '풀이 사진',
+                }))}
                 onAttach={pageAttachments.attach}
+                onAttachPhoto={(file) => void photoAttach.attach(file)}
               />
             ),
           },
         ]}
         initialFloating="explanation"
-        defaultView="paper"
+        defaultView="split"
         showLogo={false}
         titleSlot={
           <div className="gap-inline-gap flex min-w-0 items-center">
@@ -600,12 +681,13 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             canSave={fixing && hasChange && !fixBlocked}
             fixExp={detail.rewardPreview?.fixExp}
             blankExp={detail.rewardPreview?.blankExp}
-            paperPhoto={paperPhoto}
+            photoFull={photoAttach.busy}
             onPickPhoto={(file) => {
-              setPaperPhoto(file);
-              if (!fixing && !fixSaved) void handleStartFix();
+              void (async () => {
+                if (!fixing && !fixSaved) await handleStartFix();
+                await photoAttach.attach(file);
+              })();
             }}
-            onClearPhoto={() => setPaperPhoto(null)}
             onSaveFix={() => void handleSaveFix()}
             onBlank={handleBlank}
           />
@@ -675,6 +757,12 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                         >
                           <SolutionDrawingPad
                             controls={controls}
+                            store={ink}
+                            photoActions={{
+                              patch: photoAttach.patch,
+                              remove: photoAttach.remove,
+                            }}
+                            surfaceRef={paperRef}
                             persistKey={padKey}
                             initialStrokes={baseStrokes}
                             onStrokesChange={handleStrokes}

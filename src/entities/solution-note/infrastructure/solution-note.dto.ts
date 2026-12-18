@@ -63,6 +63,10 @@ const detail = z.object({
   currentVersionNo: z.number(),
   /** 종이 풀이 사진 보기 주소(없으면 빈 목록) */
   paperPhotoUrls: z.array(z.string()).optional(),
+  /** 종이 풀이 사진의 mediaId 와 보기 주소(사진 개체 mediaId 로 짝을 찾는다) */
+  paperPhotos: z
+    .array(z.object({ mediaId: z.string(), url: z.string() }))
+    .optional(),
   versions: z.array(versionSummary),
   wrongAnswer: z
     .object({
@@ -150,8 +154,8 @@ const createRequest = z.object({
   handwriting: handwritingRef,
   confirmEmpty: z.boolean(),
   selfJudgement: z.enum(['CORRECT', 'WRONG']).nullable(),
-  /** 종이 풀이 사진(presign 의 mediaId, targetType SOLUTION_NOTE_PAPER). 최대 5장 */
-  mediaIds: z.array(z.string()).max(5).optional(),
+  /** 종이 풀이 사진(presign 의 mediaId, targetType SOLUTION_NOTE_PAPER). 최대 10장 */
+  mediaIds: z.array(z.string()).max(10).optional(),
 });
 
 const reviseRequest = z.object({
@@ -159,6 +163,8 @@ const reviseRequest = z.object({
   diffMarks: z.array(diffMark),
   elapsedSeconds: z.number().int().min(0),
   baseVersionNo: z.number().int().positive(),
+  /** 새 종이 풀이 사진. 제출 때와 같은 사용자 소유 미디어 참조다. */
+  mediaIds: z.array(z.string()).max(10).optional(),
 });
 
 export const dto = {

@@ -4,13 +4,17 @@ import type {
   UploadHandwritingInput,
 } from '@/entities/handwriting/types';
 import { api } from '@/shared/api';
-import { exportStrokesToBlob } from '@/shared/components/drawing';
+import { exportInkToBlob } from '@/shared/components/drawing';
 import type { Stroke } from '@/shared/components/drawing';
+import type { PhotoObject } from '@/shared/components/drawing';
+import { loadPhotoBitmap } from '@/shared/components/drawing/lib/load-photo-image';
 import { normalizeStrokes } from '@/shared/components/drawing/lib/normalize-strokes';
 import { timeoutSignal, withTimeout } from '@/shared/lib/with-timeout';
 
 /** 획 JSON 스키마 버전. 바꾸면 서버 저장분과 호환이 깨지므로 새 번호를 만든다. */
 export const STROKES_SCHEMA_VERSION = 1;
+/** 사진 개체 메타(photos)가 실린 판. 사진이 없는 판은 1 그대로라 옛 읽는 쪽이 영향받지 않는다(FDD §5.1). */
+export const PHOTOS_SCHEMA_VERSION = 2;
 const DEFAULT_LAYOUT_WIDTH = 1024;
 const DEFAULT_LAYOUT_HEIGHT = 1400;
 
@@ -60,11 +64,34 @@ export const resolveLayout = (strokes: Stroke[]) => {
   };
 };
 
-export const buildStrokesPayload = (strokes: Stroke[]): StrokesPayload => ({
-  schemaVersion: STROKES_SCHEMA_VERSION,
-  ...resolveLayout(strokes),
-  strokes,
-});
+/** 올린 사진(mediaId 있음)만 판에 싣는다. 값은 좌표·크기·겹침 순서뿐이고 고른 표시·임시 주소·바이트는 없다. */
+export const buildStrokesPayload = (
+  strokes: Stroke[],
+  photos: PhotoObject[] = []
+): StrokesPayload => {
+  const stored = photos.flatMap((photo, z) =>
+    photo.mediaId
+      ? [
+          {
+            id: photo.id,
+            mediaId: photo.mediaId,
+            x: photo.x,
+            y: photo.y,
+            w: photo.w,
+            ar: photo.ar,
+            z,
+          },
+        ]
+      : []
+  );
+  return {
+    schemaVersion:
+      stored.length > 0 ? PHOTOS_SCHEMA_VERSION : STROKES_SCHEMA_VERSION,
+    ...resolveLayout(strokes),
+    strokes,
+    ...(stored.length > 0 ? { photos: stored } : {}),
+  };
+};
 
 const putObject = async (item: PresignItem, body: Blob) => {
   const response = await fetch(item.uploadUrl, {
@@ -130,12 +157,26 @@ const resolveBackground = async (
 const uploadPngOnly = async (
   strokes: Stroke[],
   paperPhoto?: File | null,
-  baseBackground?: string | null
+  baseBackground?: string | null,
+  photos: PhotoObject[] = []
 ): Promise<HandwritingRef> => {
   const background = await resolveBackground(paperPhoto, baseBackground);
-  const png = await exportStrokesToBlob(strokes, {
-    backgroundImage: background.image,
-  });
+  const photoImages = await Promise.all(
+    photos.map(async (photo) => ({
+      image: await loadPhotoBitmap(photo),
+      x: photo.x,
+      y: photo.y,
+      w: photo.w,
+      ar: photo.ar,
+    }))
+  );
+  const layout = resolveLayout(strokes);
+  const png = await exportInkToBlob(
+    strokes,
+    photoImages,
+    { w: layout.layoutWidth, h: layout.layoutHeight },
+    { backgroundImage: background.image }
+  );
   const pngSha256 = await sha256Hex(png);
   const presign = await api.private.post<PresignResponse>(
     '/common/media/presign-batch',
@@ -176,14 +217,29 @@ const uploadHandwritingInner = async ({
   pngOnly = false,
   paperPhoto = null,
   baseBackground = null,
+  photos = [],
 }: UploadHandwritingInput): Promise<HandwritingRef> => {
-  if (pngOnly) return uploadPngOnly(strokes, paperPhoto, baseBackground);
+  if (pngOnly)
+    return uploadPngOnly(strokes, paperPhoto, baseBackground, photos);
   const background = await resolveBackground(paperPhoto, baseBackground);
-  const png = await exportStrokesToBlob(strokes, {
-    backgroundImage: background.image,
-  });
+  const photoImages = await Promise.all(
+    photos.map(async (photo) => ({
+      image: await loadPhotoBitmap(photo),
+      x: photo.x,
+      y: photo.y,
+      w: photo.w,
+      ar: photo.ar,
+    }))
+  );
+  const layout = resolveLayout(strokes);
+  const png = await exportInkToBlob(
+    strokes,
+    photoImages,
+    { w: layout.layoutWidth, h: layout.layoutHeight },
+    { backgroundImage: background.image }
+  );
   const payload: StrokesPayload = {
-    ...buildStrokesPayload(strokes),
+    ...buildStrokesPayload(strokes, photos),
     ...(background.dataUrl ? { paperPhoto: background.dataUrl } : {}),
   };
   const strokesBlob = await gzipText(JSON.stringify(payload));
@@ -248,10 +304,11 @@ export type AttachedStrokes = {
 
 /** 획 객체(gz) 하나만 올린다. 먼저 실패한 업로드를 다시 시도할 때 쓴다. */
 const uploadStrokesObject = async (
-  strokes: Stroke[]
+  strokes: Stroke[],
+  photos: PhotoObject[] = []
 ): Promise<AttachedStrokes> => {
   const strokesBlob = await gzipText(
-    JSON.stringify(buildStrokesPayload(strokes))
+    JSON.stringify(buildStrokesPayload(strokes, photos))
   );
   const strokesSha256 = await sha256Hex(strokesBlob);
   const presign = await api.private.post<PresignResponse>(
@@ -290,7 +347,11 @@ const attachStrokes = async (assetId: number, attached: AttachedStrokes) => {
 /** 받아 온 획 객체(gz)를 풀어 Stroke[] 로. 판 이어 쓰기에 쓴다. */
 const fetchStrokesPayload = async (
   strokesUrl: string
-): Promise<{ strokes: Stroke[]; paperPhoto: string | null }> => {
+): Promise<{
+  strokes: Stroke[];
+  paperPhoto: string | null;
+  photos: NonNullable<StrokesPayload['photos']>;
+}> => {
   const response = await fetch(strokesUrl);
   if (!response.ok || !response.body) {
     throw new Error('예전 획을 불러오지 못했어요.');
@@ -306,6 +367,14 @@ const fetchStrokesPayload = async (
     }),
     paperPhoto:
       typeof parsed.paperPhoto === 'string' ? parsed.paperPhoto : null,
+    photos: Array.isArray(parsed.photos)
+      ? parsed.photos.filter(
+          (photo) =>
+            photo &&
+            typeof photo.mediaId === 'string' &&
+            [photo.x, photo.y, photo.w, photo.ar].every(Number.isFinite)
+        )
+      : [],
   };
 };
 

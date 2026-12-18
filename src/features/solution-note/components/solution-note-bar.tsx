@@ -21,9 +21,8 @@ type SolutionNoteBarProps = {
   canSave: boolean;
   fixExp: number | undefined;
   blankExp: number | undefined;
-  paperPhoto: File | null;
+  photoFull: boolean;
   onPickPhoto: (file: File) => void;
-  onClearPhoto: () => void;
   onSaveFix: () => void;
   onBlank: () => void;
 };
@@ -43,9 +42,8 @@ export const SolutionNoteBar = ({
   canSave,
   fixExp,
   blankExp,
-  paperPhoto,
+  photoFull,
   onPickPhoto,
-  onClearPhoto,
   onSaveFix,
   onBlank,
 }: SolutionNoteBarProps) => (
@@ -57,24 +55,9 @@ export const SolutionNoteBar = ({
     <SolveToolBar
       controls={controls}
       onPickPhoto={onPickPhoto}
-      photoFull={false}
+      photoFull={photoFull}
       photoLabel={false}
     />
-    {paperPhoto && (
-      <span
-        className="font-body2-normal text-gray-10 gap-inline-gap flex items-center"
-        data-testid="note-paper-chip"
-      >
-        {paperPhoto.name}
-        <Button
-          size="small"
-          variant="ghost"
-          onClick={onClearPhoto}
-        >
-          빼기
-        </Button>
-      </span>
-    )}
     {/* 1280 미만은 본문 칸이 좁아 막힌 이유 칩이 한 줄씩 쌓이므로, 칩 줄을 통째로 아래 줄에 둔다 */}
     <div className="max-odok-wide:basis-full max-odok-wide:order-last min-w-0 flex-1">
       <StuckReasonChips

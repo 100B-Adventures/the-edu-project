@@ -16,6 +16,20 @@ import {
   resetMocks,
 } from './solution-note-view.shared';
 
+const uploadPhoto = vi.hoisted(() => vi.fn());
+vi.mock(
+  '@/shared/components/drawing/model/upload-ink-photo',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/shared/components/drawing/model/upload-ink-photo')
+    >()),
+    uploadInkPhoto: uploadPhoto,
+  })
+);
+vi.mock('@/shared/components/ui/bottom-toast', () => ({
+  showBottomToast: vi.fn(),
+  dismissBottomToast: vi.fn(),
+}));
 vi.mock('@/entities/handwriting', async () =>
   (await import('./solution-note-view.mocks')).factory0()
 );
@@ -151,7 +165,7 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     expect(screen.getByTestId('pad')).toBeInTheDocument();
   });
 
-  it('S21-4b 종이 풀이 사진을 고르면 고치는 중으로 바뀌고 사진 이름 칩이 보인다(시안 제출 뒤 막대 카메라)', async () => {
+  it('TC-320-14 종이 풀이 사진을 고르면 고치는 중으로 바뀌어 저장 단추가 보이고 사진은 이름 칩이 아니라 사진 개체로 올라간다(시안 제출 뒤 막대 카메라)', async () => {
     const user = userEvent.setup();
     mocks.get.mockImplementation((url: string) => {
       if (url === '/student/solution-notes/3') return Promise.resolve(DETAIL);
@@ -167,14 +181,21 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
         });
       return Promise.reject(new Error(`unmocked ${url}`));
     });
+    uploadPhoto.mockResolvedValue({
+      mediaId: 'm-1',
+      ar: 0.75,
+      naturalWidth: 1200,
+      bytes: 1000,
+      src: 'blob:paper',
+    });
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
     await attachPhoto(
       user,
       new File(['x'], 'my-paper.png', { type: 'image/png' })
     );
-    expect(await screen.findByTestId('note-paper-chip')).toHaveTextContent(
-      'my-paper.png'
-    );
+    await waitFor(() => expect(uploadPhoto).toHaveBeenCalledTimes(1));
+    expect(uploadPhoto.mock.calls[0]?.[1]).toBe('SOLUTION_NOTE_PAPER');
+    expect(screen.queryByTestId('note-paper-chip')).toBeNull();
     expect(await screen.findByTestId('note-save-fix')).toBeInTheDocument();
   });
 

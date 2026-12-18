@@ -25,11 +25,28 @@ vi.mock('@/shared/components/drawing/model/drawing-storage', () => ({
   saveCanvasHeight: vi.fn(async () => undefined),
   loadCanvasHeight: vi.fn(async () => undefined),
 }));
+const bottomToast = vi.hoisted(() => vi.fn());
 const uploadPhoto = vi.hoisted(() => vi.fn());
-vi.mock('@/features/solution-note/upload-paper-photo', () => ({
-  MAX_PAPER_PHOTOS: 5,
-  uploadPaperPhoto: uploadPhoto,
+vi.mock('@/shared/components/ui/bottom-toast', () => ({
+  showBottomToast: bottomToast,
+  dismissBottomToast: vi.fn(),
 }));
+vi.mock(
+  '@/shared/components/drawing/model/upload-ink-photo',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/shared/components/drawing/model/upload-ink-photo')
+    >()),
+    uploadInkPhoto: uploadPhoto,
+  })
+);
+const UPLOADED_PHOTO = {
+  mediaId: 'media-1',
+  ar: 0.75,
+  naturalWidth: 1200,
+  bytes: 1000,
+  src: 'blob:preview',
+};
 const wallet = vi.hoisted(() => vi.fn());
 vi.mock('@/features/point/hooks/use-point', () => ({
   useMyPointWalletQuery: wallet,
@@ -100,7 +117,8 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     localStorage.clear();
     startAttempt.mockReset();
     uploadPhoto.mockReset();
-    uploadPhoto.mockResolvedValue('media-1');
+    uploadPhoto.mockResolvedValue(UPLOADED_PHOTO);
+    bottomToast.mockReset();
     wallet.mockReturnValue({ data: { balance: 1200 } });
     vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
       data: challenge,
@@ -392,10 +410,28 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     expect(screen.getByTestId('edit-pen-popover')).toBeVisible();
   });
 
-  test('종이 풀이 사진을 고르면 바로 올리고 미리보기에 올렸다고 보이며 지울 수 있다', async () => {
+  // jsdom 은 칸 크기를 0 으로 돌려줘 종이(사진을 놓는 자리)가 안 그려진다. 이 두 시험만 폭 800 으로 맞춘다.
+  const stubPaperWidth = () => {
+    const original = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      'clientWidth'
+    );
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get: () => 800,
+    });
+    return () => {
+      if (original)
+        Object.defineProperty(HTMLElement.prototype, 'clientWidth', original);
+      else
+        delete (HTMLElement.prototype as unknown as Record<string, unknown>)
+          .clientWidth;
+    };
+  };
+
+  test('TC-320-14 종이 풀이 사진을 고르면 바로 올라가 풀이 칸 위의 사진 개체로 붙고 골라진 채 빼기 메뉴가 뜬다', async () => {
+    const restore = stubPaperWidth();
     const user = userEvent.setup();
-    URL.createObjectURL = vi.fn(() => 'blob:preview');
-    URL.revokeObjectURL = vi.fn();
     renderWithProviders(
       <ChallengeSolveClient
         challengeId="4167"
@@ -403,26 +439,30 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       />
     );
     await attachPhoto(user, new File(['x'], '풀이.png', { type: 'image/png' }));
-    const preview = await screen.findByTestId('solve-photo-preview');
+    const photo = await screen.findByTestId('note-photo');
     expect(uploadPhoto).toHaveBeenCalledTimes(1);
-    expect(within(preview).getByText('풀이.png')).toBeVisible();
-    expect(await within(preview).findByText(/올렸어요/)).toBeVisible();
+    expect(uploadPhoto.mock.calls[0]?.[1]).toBe('SOLUTION_NOTE_PAPER');
     expect(
-      before(
-        screen.getByTestId('solve-photo-list'),
-        screen.getByTestId('solution-drawing-surface')
+      within(screen.getByTestId('solution-drawing-surface')).getByTestId(
+        'note-photo'
       )
-    ).toBe(true);
-    await user.click(
-      within(preview).getByRole('button', { name: '올린 사진 지우기' })
-    );
+    ).toBe(photo);
     expect(screen.queryByTestId('solve-photo-preview')).toBeNull();
+    expect(screen.getByRole('menuitem', { name: '빼기' })).toBeVisible();
+    await user.click(screen.getByRole('menuitem', { name: '빼기' }));
+    expect(screen.queryByTestId('note-photo')).toBeNull();
+    expect(bottomToast).toHaveBeenCalledWith(
+      '사진을 뺐어요',
+      expect.objectContaining({
+        action: expect.objectContaining({ label: '되돌리기' }),
+      })
+    );
+    restore();
   });
 
-  test('사진 올리기가 실패하면 다시 시도 안내가 뜨고 제출이 막히며, 다시 시도하면 풀린다', async () => {
+  test('TC-320-14 거절: 사진 올리기가 실패하면 사진이 붙지 않고 "다시 시도" 알림이 뜨며, 다시 시도하면 붙는다(제출은 막히지 않는다)', async () => {
+    const restore = stubPaperWidth();
     const user = userEvent.setup();
-    URL.createObjectURL = vi.fn(() => 'blob:preview');
-    URL.revokeObjectURL = vi.fn();
     uploadPhoto.mockRejectedValueOnce(new Error('presign failed'));
     renderWithProviders(
       <ChallengeSolveClient
@@ -432,12 +472,23 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     );
     await user.click(screen.getByTestId('choice-option-0'));
     await attachPhoto(user, new File(['x'], '풀이.png', { type: 'image/png' }));
-    expect(await screen.findByText(/사진을 올리지 못했어요/)).toBeVisible();
-    expect(screen.getByTestId('challenge-submit-button')).toBeDisabled();
-    await user.click(screen.getByTestId('solve-photo-retry'));
-    expect(await screen.findByText(/올렸어요/)).toBeVisible();
-    expect(uploadPhoto).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() =>
+      expect(bottomToast).toHaveBeenCalledWith(
+        '사진을 올리지 못했어요.',
+        expect.objectContaining({
+          action: expect.objectContaining({ label: '다시 시도' }),
+        })
+      )
+    );
+    expect(screen.queryByTestId('note-photo')).toBeNull();
     expect(screen.getByTestId('challenge-submit-button')).toBeEnabled();
+    const retry = bottomToast.mock.calls.find(
+      (call) => call[0] === '사진을 올리지 못했어요.'
+    )?.[1] as { action: { onClick: () => void } };
+    await act(async () => retry.action.onClick());
+    expect(await screen.findByTestId('note-photo')).toBeVisible();
+    expect(uploadPhoto).toHaveBeenCalledTimes(2);
+    restore();
   });
 
   // 시안 solve.html:521·96~98: 처음 보기는 시험지형, 필기는 종이 전체 위에 덮이고 문제 머리는 그 위에서 눌러진다.

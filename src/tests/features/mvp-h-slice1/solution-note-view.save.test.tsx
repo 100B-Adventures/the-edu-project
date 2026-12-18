@@ -363,6 +363,7 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
         },
       ],
       paperPhoto: null,
+      photos: [],
     });
     const user = userEvent.setup();
     mocks.get.mockImplementation((url: string) => {
@@ -401,6 +402,46 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     expect(mocks.upload).toHaveBeenCalledWith(
       expect.objectContaining({ baseBackground: 'data:image/jpeg;base64,QUJD' })
     );
+  });
+
+  it('TC-320-14e 사진 개체(v2)가 있는 풀이를 다시 열어 고쳐 저장하면 사진 목록과 mediaIds 가 함께 올라간다', async () => {
+    const user = await openStored({
+      paperPhoto: null,
+      photos: [{ id: 'p1', mediaId: 'm-9', x: 0.1, y: 0.2, w: 0.6, ar: 0.75 }],
+    });
+    mocks.upload.mockResolvedValue(PNG_ONLY_REF);
+    mocks.post.mockImplementation((url: string) =>
+      url.endsWith('/explanation')
+        ? Promise.resolve(EXPLANATION)
+        : Promise.resolve(REVISED)
+    );
+    await user.click(screen.getByTestId('pad-replace'));
+    await user.click(screen.getByTestId('note-save-fix'));
+    await waitFor(() => expect(revisions()).toHaveLength(1));
+    const uploaded = mocks.upload.mock.calls[0]?.[0] as {
+      photos: Array<{ mediaId: string }>;
+    };
+    expect(uploaded.photos.map((photo) => photo.mediaId)).toEqual(['m-9']);
+    const body = revisions()[0]![1] as { mediaIds?: string[] };
+    expect(body.mediaIds).toEqual(['m-9']);
+  });
+
+  it('TC-320-14f 거절: 사진이 없는 옛 풀이를 고쳐 저장하면 사진 목록이 비고 mediaIds 도 비어 있다', async () => {
+    mocks.photoUrl.mockResolvedValue('data:image/jpeg;base64,UE5H');
+    const user = await openStored({ paperPhoto: null });
+    mocks.upload.mockResolvedValue(PNG_ONLY_REF);
+    mocks.post.mockImplementation((url: string) =>
+      url.endsWith('/explanation')
+        ? Promise.resolve(EXPLANATION)
+        : Promise.resolve(REVISED)
+    );
+    await user.click(screen.getByTestId('pad-replace'));
+    await user.click(screen.getByTestId('note-save-fix'));
+    await waitFor(() => expect(revisions()).toHaveLength(1));
+    const uploaded = mocks.upload.mock.calls[0]?.[0] as { photos: unknown[] };
+    expect(uploaded.photos).toEqual([]);
+    const body = revisions()[0]![1] as { mediaIds?: string[] };
+    expect(body.mediaIds ?? []).toEqual([]);
   });
 
   it('S21-BG-2 획 없이 PNG 로만 남은 옛 풀이는 그 PNG 를 배경으로 줄여 깔아 올린다', async () => {

@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { solutionNoteRepository } from '@/entities/solution-note';
 import { submitSolutionNote } from '@/features/solution-note/submit-solution-note';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
-import type { Stroke } from '@/shared/components/drawing';
+import type { PhotoObject, Stroke } from '@/shared/components/drawing';
 import { showBottomToast } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
@@ -19,6 +19,7 @@ type HandoffInput = {
   overdue?: boolean;
   /** 올려 둔 종이 풀이 사진 mediaId */
   mediaIds?: string[];
+  photos?: PhotoObject[];
   shareDrawing: (
     challengeId: string,
     attemptId: string,
@@ -49,6 +50,7 @@ export const useSolutionNoteHandoff = () => {
     elapsedSeconds,
     overdue,
     mediaIds,
+    photos = [],
     shareDrawing,
   }: HandoffInput): Promise<HandoffOutcome> => {
     if (!isMvpHSliceEnabled()) return { kind: 'fallback' };
@@ -59,6 +61,7 @@ export const useSolutionNoteHandoff = () => {
           strokes,
           elapsedSeconds,
           mediaIds,
+          photos,
           idempotencyKey: `sn-${challengeId}-${attemptId}`,
         },
         ensureConsent
