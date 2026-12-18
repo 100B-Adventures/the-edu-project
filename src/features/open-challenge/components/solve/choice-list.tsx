@@ -6,58 +6,47 @@ type ChoiceListProps = {
   onSelect: (choice: string) => void;
 };
 
+const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+
+/**
+ * 보기 번호(시안 solve.html .cho): 시험지 위의 '① 5  ② 6 …' 한 줄. 상자가 아니라 글자이고,
+ * 눌리면 주황 연한 바탕 + 1.5px 주황 테두리(.on), 지나가면 바탕이 깔린다(:hover).
+ */
 export const ChoiceList = ({
   choices,
   selected,
   onSelect,
-}: ChoiceListProps) => {
-  const mobileColsClass =
-    choices.length >= 5
-      ? 'grid-cols-5'
-      : choices.length === 3
-        ? 'grid-cols-3'
-        : 'grid-cols-4';
-  const desktopColsClass =
-    choices.length >= 5
-      ? 'md:grid-cols-5'
-      : choices.length === 3
-        ? 'md:grid-cols-3'
-        : 'md:grid-cols-4';
-
-  return (
-    <div
-      data-testid="choice-list"
-      className={cn('grid gap-2 md:gap-3', mobileColsClass, desktopColsClass)}
-    >
-      {choices.map((choice, idx) => {
-        const isSelected = selected === choice;
-        return (
-          <button
-            type="button"
-            key={idx}
-            data-testid={`choice-option-${idx}`}
-            onClick={() => onSelect(choice)}
-            className={cn(
-              'rounded-control-compact min-h-touch-min flex cursor-pointer items-center justify-center gap-1 border px-1 py-1 text-sm font-medium transition-colors md:flex-col md:gap-2 md:rounded-xl md:border-2 md:px-3 md:py-5',
-              isSelected
-                ? 'border-orange-7 bg-orange-1 text-orange-8'
-                : 'border-line-line1 text-text-main hover:border-line-line2 hover:bg-gray-1 bg-white'
-            )}
-          >
-            <span
-              className={cn(
-                'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-                isSelected ? 'bg-orange-7 text-white' : 'bg-gray-1 text-gray-8'
-              )}
-            >
-              {idx + 1}
-            </span>
-            {choice !== String(idx + 1) && (
-              <span className="max-shell:sr-only">{choice}</span>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
-};
+}: ChoiceListProps) => (
+  <div
+    data-testid="choice-list"
+    role="group"
+    aria-label="보기"
+    className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
+  >
+    {choices.map((choice, idx) => {
+      const isSelected = selected === choice;
+      const numeral = CIRCLED[idx] ?? String(idx + 1);
+      return (
+        <button
+          type="button"
+          key={idx}
+          data-testid={`choice-option-${idx}`}
+          aria-pressed={isSelected}
+          aria-label={`${idx + 1}번 ${choice !== String(idx + 1) ? choice : ''}`.trim()}
+          onClick={() => onSelect(choice)}
+          className={cn(
+            'rounded-control-compact min-h-touch-min flex cursor-pointer items-center gap-1 px-2 font-serif text-lg transition-colors duration-150',
+            isSelected
+              ? 'bg-orange-1 text-orange-11 ring-orange-9 ring-[1.5px] ring-inset'
+              : 'text-text-main hover:bg-gray-1'
+          )}
+        >
+          <span aria-hidden>{numeral}</span>
+          {choice !== String(idx + 1) && (
+            <span aria-hidden>{choice}</span>
+          )}
+        </button>
+      );
+    })}
+  </div>
+);

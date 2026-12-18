@@ -36,6 +36,7 @@ import { SolveBoard, useSolveOrientation } from './solve-board';
 import { SolveHeaderActions } from './solve-header-actions';
 import { SolveReferencesPanel } from './solve-references-panel';
 import { SolveToolBar } from './solve-tool-bar';
+import { useSolutionGate } from './use-solution-gate';
 
 type StatBadge = { key: string; label: string; className: string };
 
@@ -188,6 +189,14 @@ export const SolveEditLayout = ({
   }, [photos, onPaperMediaIdsChange]);
   useEffect(() => onPaperPhotosChange(photos), [photos, onPaperPhotosChange]);
   const photoBlocked = photoAttach.busy;
+  const solutionGate = useSolutionGate({
+    attemptId,
+    ensureAttempt,
+    onViewed: () => {
+      setSolutionOpened(true);
+      onSolutionViewed();
+    },
+  });
   const extraPanels = [
     {
       id: 'condition',
@@ -205,25 +214,12 @@ export const SolveEditLayout = ({
           : '해설',
       cost: '30 EXP',
       content: (
-        <section
-          aria-label="해설"
-          className="gap-content-gap flex flex-col"
-        >
-          <h2 className="font-body1-heading text-gray-12">해설</h2>
-          <p className="font-body2-normal text-gray-9">
-            해설을 펼치면 30 EXP가 차감돼요. 창을 여는 것만으로는 차감되지
-            않아요.
-          </p>
-          <SolutionPanel
-            attemptId={attemptId}
-            isLoggedIn
-            ensureAttempt={ensureAttempt}
-            onViewed={() => {
-              setSolutionOpened(true);
-              onSolutionViewed();
-            }}
-          />
-        </section>
+        <SolutionPanel
+          attemptId={attemptId}
+          isLoggedIn
+          ensureAttempt={ensureAttempt}
+          gate={solutionGate}
+        />
       ),
     },
     {
@@ -279,10 +275,14 @@ export const SolveEditLayout = ({
         </p>
       )}
       {contextNotices}
+      {solutionGate.dialog}
       <EditShell
         challengeId={Number(challengeId)}
         rail={{ screen: 'solve' }}
         extraPanels={extraPanels}
+        onRailOpenRequest={(panelId, proceed) =>
+          panelId === 'explanation' ? solutionGate.request(proceed) : false
+        }
         defaultView="paper"
         showLogo={false}
         titleSlot={
@@ -329,8 +329,9 @@ export const SolveEditLayout = ({
               onPickPhoto={addPhoto}
               photoFull={photoAttach.busy}
             />
+            {/* 시안 아래 막대에는 선택 안내 글이 없다. 읽는 사람을 위해서만 남기고(보기 줄이 고른 번호를 강조한다) 화면에는 안 보인다. */}
             <p
-              className="text-gray-8 font-body2-normal shell:truncate min-w-0 flex-1"
+              className="sr-only"
               data-testid="solve-selected-answer"
             >
               {selectedAnswer ? (
@@ -346,9 +347,8 @@ export const SolveEditLayout = ({
             </p>
             <Button
               onClick={onSubmit}
-              disabled={
-                !selectedAnswer || isSubmitting || !online || photoBlocked
-              }
+              // 답을 안 골라도 눌린다(시안은 늘 주황). 누르면 보기 줄로 가서 '답을 먼저 선택해 주세요' 를 알린다.
+              disabled={isSubmitting || !online || photoBlocked}
               // 보이는 글자(풀이 제출)와 이름을 같게 둔다. 답을 안 골랐으면 왼쪽 '아직 답을 고르지 않았어요' 가 이유를 말한다.
               aria-label={
                 isSubmitting
@@ -358,7 +358,7 @@ export const SolveEditLayout = ({
                     : '연결되면 제출'
               }
               data-testid="challenge-submit-button"
-              className="max-shell:w-full shrink-0"
+              className="max-shell:w-full shell:ml-auto shrink-0"
             >
               {isSubmitting
                 ? '제출 중...'
@@ -378,12 +378,16 @@ export const SolveEditLayout = ({
               problem={
                 <div>
                   <div className="p-card-pad gap-content-gap flex flex-col">
-                    <p className="text-gray-8 font-body2-normal flex min-w-0 items-center gap-2">
-                      <span>{challenge.subject}</span>
-                      <span>›</span>
-                      <span className="text-text-main truncate font-semibold">
-                        {challenge.topic}
+                    {/* 시안 .sheet: 문항 번호 '7. [3점]' 이 종이 맨 위(과목·단원은 머리 부제가 이미 말한다) */}
+                    <p className="text-text-main flex items-baseline gap-2 font-serif">
+                      <span className="text-2xl font-bold">
+                        {challenge.questionNumber !== null
+                          ? `${challenge.questionNumber}.`
+                          : challenge.subject}
                       </span>
+                      {challenge.points != null && (
+                        <span className="font-body2-normal text-gray-9">{`[${challenge.points}점]`}</span>
+                      )}
                     </p>
                     {solutionOpened && (
                       <span

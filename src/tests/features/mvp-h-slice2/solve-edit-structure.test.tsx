@@ -377,14 +377,9 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     const launcher = screen.getByTestId('edit-rail-explanation');
     expect(launcher).toHaveTextContent('30 EXP');
     await user.click(launcher);
-    expect(screen.getByTestId('docked-explanation')).toBeVisible();
-    expect(startAttempt).not.toHaveBeenCalled();
-    // 해설 보기를 확정하는 대화상자까지는 시도를 만들지 않는다
-    await user.click(
-      within(screen.getByTestId('docked-explanation')).getByRole('button', {
-        name: '정답 해설',
-      })
-    );
+    // 해설 런처 = 30 포인트 확인 창이 먼저 뜬다(시안 .exask). 확인 전에는 창도 시도도 없다.
+    expect(screen.getByTestId('solution-ask-dialog')).toBeVisible();
+    expect(screen.queryByTestId('docked-explanation')).not.toBeInTheDocument();
     expect(startAttempt).not.toHaveBeenCalled();
   });
 
@@ -596,7 +591,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       'max-shell:row-start-1'
     );
 
-    await user.click(screen.getByTestId('solve-more-actions'));
+    // '…' 더보기 없이 배치·전체 화면 단추가 머리 첫 줄에 바로 있다(승인 시나리오 UF-23 이 390 에서 누른다)
     expect(screen.getByTestId('solve-layout-toggle')).toBeInTheDocument();
     expect(screen.getByTestId('solve-fullscreen')).toBeInTheDocument();
     // 시안 solve 머리줄에는 도전장 보내기 버튼이 없다(DD-08). 더보기에는 배치·전체 화면만 둔다.

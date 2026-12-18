@@ -8,7 +8,6 @@ import { cn } from '@/shared/lib';
 import {
   Maximize2,
   Minimize2,
-  MoreHorizontal,
   PanelLeft,
   PanelTop,
   Timer,
@@ -167,37 +166,18 @@ export const SolveHeaderActions = ({
   pointBalance,
   status,
 }: SolveHeaderActionsProps) => {
-  const [moreOpen, setMoreOpen] = useState(false);
-
   return (
     <>
-      <div className="max-shell:col-start-2 max-shell:row-start-1 max-shell:relative max-shell:justify-self-end shell:contents">
-        <Button
-          variant="unstyled"
-          type="button"
-          data-testid="solve-more-actions"
-          aria-label="풀이 화면 더보기"
-          aria-expanded={moreOpen}
-          onClick={() => setMoreOpen((open) => !open)}
-          className="border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min text-gray-9 shell:hidden flex items-center justify-center border bg-white"
-        >
-          <MoreHorizontal size={20} />
-        </Button>
-        <div
-          className={cn(
-            'border-line-line1 rounded-card gap-inline-gap shell:contents absolute top-full right-0 z-40 mt-2 flex flex-col items-stretch border bg-white p-2 shadow-lg',
-            !moreOpen && 'max-shell:hidden'
-          )}
-        >
-          <div className="shell:order-2">
-            <LayoutToggle
-              value={orientation}
-              onChange={onOrientationChange}
-            />
-          </div>
-          <div className="shell:order-5">
-            <FullscreenButton />
-          </div>
+      {/* 390: 시안은 배치·전체 화면 단추를 숨기지만 승인 시나리오(UF-23 A079·A081)가 390 에서도 누르므로 '더보기' 뒤가 아니라 머리 첫 줄에 바로 둔다. */}
+      <div className="max-shell:col-start-2 max-shell:row-start-1 max-shell:justify-self-end max-shell:flex max-shell:items-center max-shell:gap-1 shell:contents">
+        <div className="shell:order-2">
+          <LayoutToggle
+            value={orientation}
+            onChange={onOrientationChange}
+          />
+        </div>
+        <div className="shell:order-5">
+          <FullscreenButton />
         </div>
       </div>
       <span

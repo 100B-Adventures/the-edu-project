@@ -91,6 +91,7 @@ export const EditShell = ({
   showViewSwitch = true,
   viewStorageKey = 'odk.solve.view',
   onFullChange,
+  onRailOpenRequest,
 }: {
   /** 함수로 주면 지금 보기(view)를 받아 그린다(시험지형 덮어쓰기 등). */
   children:
@@ -120,6 +121,11 @@ export const EditShell = ({
   viewStorageKey?: string;
   /** 전체 화면이 켜지고 꺼질 때 알린다(셸 바깥 화면이 같은 상태를 따라가야 할 때). */
   onFullChange?: (full: boolean) => void;
+  /**
+   * 오른쪽 도구 줄에서 닫힌 창을 열려 할 때 먼저 묻는다. true 를 돌려주면 이 셸은 열지 않고,
+   * 받은 proceed() 를 불렀을 때 연다(해설 보기 확인 창 #exask: 확인해야 해설 창이 열림, A088).
+   */
+  onRailOpenRequest?: (panelId: string, proceed: () => void) => boolean;
 }) => {
   // 첫 화면은 서버와 같은 값으로 그리고, 브라우저에 남은 선택은 붙은 뒤에 불러온다(서버·브라우저 첫 화면이 달라 React #418 이 나던 것).
   const [view, setView] = useState<EditViewMode>(defaultView);
@@ -230,6 +236,23 @@ export const EditShell = ({
   };
 
   const { beginMove, beginResize } = useFloatingDrag(dock.floating, dispatch);
+
+  // 떠 있는 창 겹침 순서(C6): 새로 뜬 창과 누른 창이 맨 앞. 뒤에 있는 창을 눌러도 앞으로 나온다.
+  const [zOrder, setZOrder] = useState<string[]>([]);
+  const floatingKeys = Object.keys(dock.floating).join(',');
+  useEffect(() => {
+    const keys = floatingKeys ? floatingKeys.split(',') : [];
+    setZOrder((prev) => {
+      const kept = prev.filter((id) => keys.includes(id));
+      return [...kept, ...keys.filter((id) => !kept.includes(id))];
+    });
+  }, [floatingKeys]);
+  const bringToFront = (panelId: string) =>
+    setZOrder((prev) =>
+      prev[prev.length - 1] === panelId
+        ? prev
+        : [...prev.filter((id) => id !== panelId), panelId]
+    );
 
   return (
     <EditShellActionsContext.Provider value={shellActions}>
@@ -479,6 +502,12 @@ export const EditShell = ({
               isOpen={isPanelOpen}
               onToggle={(panelId, open) => {
                 if (open) return dispatch({ type: 'CLOSE', panelId });
+                if (
+                  onRailOpenRequest?.(panelId, () =>
+                    dispatch({ type: 'OPEN', panelId })
+                  )
+                )
+                  return;
                 if (panelId !== 'condition')
                   return dispatch({ type: 'OPEN', panelId });
                 // 시안 solve.html `.csoon`(3.1.5): 조건해석 안내는 붙는 창이 아니라 풀이 위에 뜨는 작은 시트(오른쪽 96 · 위 96 · 폭 320, 1023 이하는 아래 8)
@@ -559,16 +588,21 @@ export const EditShell = ({
           const panel = panelById.get(panelId);
           if (!panel) return null;
           const fullscreen = dock.fullscreenId === panelId;
+          // 조건해석은 준비 중이라 창 도구(크게·접기·붙이기·크기 조절)가 없는 작은 안내 시트다(C5, 시안 .csoon).
+          const sheetOnly = panelId === 'condition';
+          const stack = 50 + Math.max(0, zOrder.indexOf(panelId));
           return (
             <section
               key={panelId}
               id={windowDomId(panelId)}
               data-testid={`floating-${panelId}`}
-              className={`border-line-line1 fixed z-50 overflow-visible border bg-white shadow-xl ${fullscreen ? 'inset-0' : 'rounded-card'}`}
+              onPointerDownCapture={() => bringToFront(panelId)}
+              className={`border-line-line1 fixed overflow-visible border bg-white shadow-xl ${fullscreen ? 'inset-0' : 'rounded-card'}`}
               style={
                 fullscreen
-                  ? undefined
+                  ? { zIndex: stack }
                   : {
+                      zIndex: stack,
                       left: floating.x,
                       top: floating.y,
                       width: floating.width,
@@ -590,9 +624,18 @@ export const EditShell = ({
                     !fullscreen && 'shell:cursor-move'
                   )}
                 >
-                  <p className="font-body1-heading text-text-main mr-auto whitespace-nowrap select-none">
+                  <p
+                    className={cn(
+                      'font-body1-heading text-text-main mr-auto whitespace-nowrap select-none',
+                      // 조건해석 시트는 본문이 제목을 이미 갖고 있다
+                      sheetOnly && 'sr-only'
+                    )}
+                  >
                     {panel.title ?? panel.label}
                   </p>
+                  {sheetOnly && <span className="mr-auto" />}
+                  {!sheetOnly && (
+                    <>
                   <Button
                     variant="ghost"
                     size="icon"
@@ -663,6 +706,8 @@ export const EditShell = ({
                       />
                     )}
                   </Button>
+                    </>
+                  )}
                   <Button
                     variant="ghost"
                     size="icon"
@@ -682,6 +727,7 @@ export const EditShell = ({
                 </div>
               </div>
               {!fullscreen &&
+                !sheetOnly &&
                 ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map(
                   (direction) => (
                     <button
