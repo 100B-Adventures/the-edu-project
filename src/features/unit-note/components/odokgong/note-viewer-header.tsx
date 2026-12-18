@@ -73,6 +73,8 @@ export const NoteViewerHeader = ({
   onTogglePins,
   onToggleFull,
   onStep,
+  onAddPage,
+  addingPage,
 }: {
   teacher: boolean;
   title?: string;
@@ -92,6 +94,9 @@ export const NoteViewerHeader = ({
   /** 전체 화면 켜기·끄기(AC-85c-2). 종이 누름은 이 단추를 대신하지 않는다. */
   onToggleFull: () => void;
   onStep: (delta: number) => void;
+  /** 이 단원 끝에 빈 쪽을 붙인다(굿노트의 '페이지 추가'와 같은 자리: 쪽 이동 줄). 없으면 단추를 그리지 않는다. */
+  onAddPage?: () => void;
+  addingPage?: boolean;
 }) => (
   <>
     {title &&
@@ -156,6 +161,20 @@ export const NoteViewerHeader = ({
         full={full}
         onToggle={onToggleFull}
       />
+    )}
+    {!teacher && onAddPage && (
+      <Button
+        type="button"
+        variant="outlined"
+        size="compact"
+        data-testid="note-add-page"
+        aria-label="쪽 추가"
+        disabled={addingPage}
+        onClick={onAddPage}
+        className="rounded-full bg-white"
+      >
+        + 쪽 추가
+      </Button>
     )}
     {!teacher && total > 1 && (
       <span

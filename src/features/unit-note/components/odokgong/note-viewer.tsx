@@ -13,9 +13,16 @@ import {
   useNotePinMutations,
   useNotePins,
 } from '@/features/unit-note/hooks/use-note-collaboration';
-import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
+import {
+  useAppendUnitNotePages,
+  useUnitNoteDetailQuery,
+} from '@/features/unit-note/hooks/use-unit-note-query';
 import { useUnitNoteUploadRows } from '@/features/unit-note/hooks/use-unit-note-upload';
 import { pinNumbers } from '@/features/unit-note/lib/pin-numbers';
+import {
+  serializeInkDocument,
+  useDrawingUpload,
+} from '@/shared/components/drawing';
 import { ScreenState } from '@/shared/components/screen-state';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
@@ -460,6 +467,40 @@ const NoteStage = ({
   const meta = `${total}쪽`;
   const ink = useNoteInk(nodeId, page.pageId, page.source, !teacher);
   const { addFiles } = useUnitNoteUploadRows(nodeId);
+  // 쪽 추가(시안 밖, 12-19 C12): 빈 종이 한 쪽을 이 단원 끝에 붙이고 그 쪽으로 간다. 굿노트·노트쉘프 모두 쪽 넘김 줄에서 쪽을 더한다.
+  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
+  const appendPage = useAppendUnitNotePages(nodeId);
+  const addPage = async () => {
+    try {
+      const paper = { w: 1000, h: 1400 };
+      const uploaded = await drawingUpload.uploadDrawingAsync({
+        strokes: [],
+        photos: [],
+        paper,
+        urls: undefined,
+      });
+      const library = await appendPage.mutateAsync({
+        pages: [
+          {
+            source: 'PEN',
+            mediaId: uploaded.mediaId,
+            cover: false,
+            handwriting: serializeInkDocument({
+              text: '',
+              strokes: [],
+              photos: [],
+              paper,
+            }),
+          },
+        ],
+      });
+      const count = library.detail?.pages.length;
+      if (count) setIndex(count - 1);
+      showBottomToast('빈 쪽을 붙였어요');
+    } catch {
+      showBottomToast('쪽을 붙이지 못했어요. 다시 시도해 주세요.');
+    }
+  };
   // 전체 화면은 머리 '전체 화면' 단추로만 켜고 끈다(AC-85c-2, D-170). 종이 누름·두 손가락 확대는 켜지도 끄지도 않는다.
   const toggleFull = () => setFull((on) => !on);
   useEffect(() => {
@@ -493,6 +534,8 @@ const NoteStage = ({
           onTogglePins={() => setPinsHidden((h) => !h)}
           onToggleFull={toggleFull}
           onStep={go}
+          onAddPage={addPage}
+          addingPage={appendPage.isPending}
         />
       }
       body={
