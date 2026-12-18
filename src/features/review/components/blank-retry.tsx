@@ -12,6 +12,7 @@ import {
 import type { BlankRetryResult } from '@/entities/wrong-answer';
 import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
 import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
 import {
@@ -254,6 +255,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
     paperRef,
     targetType: 'SOLUTION_NOTE_PAPER',
   });
+  const photoDraft = usePhotoDraft(`blank-photos:${wrongAnswerId}`, ink);
   const [orientation, changeOrientation] = useSolveOrientation();
 
   useEffect(() => {
@@ -336,6 +338,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           ink.photos
         );
       }
+      photoDraft.clear();
       setResult(saved);
     } catch (error) {
       if (error instanceof PhotoLoadError) {

@@ -13,6 +13,7 @@ import Image from 'next/image';
 import { type ChallengeDetail } from '@/entities/open-challenge';
 import { ConditionSoonSheet } from '@/features/edit-shell/components/condition-soon-sheet';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import {
   SolutionDrawingPad,
@@ -166,6 +167,8 @@ export const SolveEditLayout = ({
     paperRef,
     targetType: 'SOLUTION_NOTE_PAPER',
   });
+  // 종이 풀이 사진도 획처럼 이 기기에 초안으로 남겨 새로 고침해도 이어 쓴다(PR-3 노트 초안 규칙).
+  usePhotoDraft(`solve-photos:${challengeId}`, ink);
   const { data: wallet } = useMyPointWalletQuery();
   const [orientation, changeOrientation] = useSolveOrientation();
   // FDD SV2: 어디서 왔는지(?from=program&day=N 등)를 머리 칩으로 보인다.

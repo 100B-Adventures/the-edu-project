@@ -132,7 +132,7 @@ test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
       await expect(page.getByTestId('note-write-paper')).toBeVisible();
       const writeBar = page.getByTestId('note-action-bar');
       await expect(writeBar).toBeVisible();
-      for (const label of ['지우개', '되돌리기', '종이 노트 사진 올리기'])
+      for (const label of ['지우개', '되돌리기', '사진 붙이기'])
         await expect(
           writeBar.getByRole('button', { name: label })
         ).toBeVisible();

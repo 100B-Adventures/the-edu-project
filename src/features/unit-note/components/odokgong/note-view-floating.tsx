@@ -432,7 +432,7 @@ const FloatingShell = ({
     <>
       <div
         data-testid="note-float-buttons"
-        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+1.5rem+var(--note-bar-h,3.5rem))] z-(--z-layer-chrome) flex flex-col items-center"
+        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+1.5rem+var(--note-bar-h,3.5rem))] z-(--z-layer-chrome) flex flex-col items-center [body[data-note-photo-editing]_&]:max-shell:invisible"
       >
         <FloatButton
           testId="note-open-materials"

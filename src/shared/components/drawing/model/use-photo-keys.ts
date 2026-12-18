@@ -69,8 +69,28 @@ export function usePhotoKeys(options: Options) {
         moveBox(selected, selected.ar, dir[0] * step, dir[1] * step, paper)
       );
     };
+    // 바깥 누름 = 고르기 풀기(A303 1056): 노트 머리 글자 같은 빈 자리를 눌러도 풀린다.
+    // 고른 사진·손잡이·메뉴, 단추·입력·창·알림을 누를 때는 그대로 둔다(되돌리기·펜 바꾸기 등이 고른 사진을 잃지 않게).
+    const onPress = (event: PointerEvent) => {
+      const { selected, enabled, onSelect } = ref.current;
+      if (!enabled || !selected) return;
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest(
+          '[data-testid="note-photo-selection"], [data-testid="note-photo"], [data-handle], button, a, input, textarea, select, [role="menu"], [role="menuitem"], [role="dialog"], [role="toolbar"], .Toastify'
+        )
+      )
+        return;
+      onSelect(null);
+    };
     window.addEventListener('keydown', onKey, { capture: true });
-    return () =>
+    window.addEventListener('pointerdown', onPress, { capture: true });
+    return () => {
       window.removeEventListener('keydown', onKey, { capture: true });
+      window.removeEventListener('pointerdown', onPress, {
+        capture: true,
+      });
+    };
   }, []);
 }

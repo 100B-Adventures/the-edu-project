@@ -1,0 +1,102 @@
+import { useCallback, useEffect, useRef } from 'react';
+
+import {
+  INK_AUTOSAVE_MS,
+  draftToPhotos,
+  notifyDraftSaveFailed,
+  notifyDraftTrimmed,
+  photosToDraft,
+} from '@/features/unit-note/lib/ink-draft';
+import {
+  clearNoteDraft,
+  loadNoteDraft,
+  saveNoteDraft,
+} from '@/features/unit-note/lib/note-draft-store';
+import type { PhotoObject } from '@/shared/components/drawing';
+
+type PhotoStore = {
+  photos: PhotoObject[];
+  setPhotos: (photos: PhotoObject[]) => void;
+};
+
+/**
+ * 풀이 화면(day.solve·day.blank)의 종이 풀이 사진을 이 기기에 초안으로 남기고 다시 열면 되살린다(PR-3 노트 초안 규칙과 같다).
+ * 획은 패드가 따로 남기므로 사진만 다룬다. 마지막 변화 2초 뒤 저장, 화면을 숨기거나 떠나면 바로 저장.
+ * 한 장 3MB·전체 8MB 를 넘거나 읽을 수 없는 사진은 개체째 빼고 알린다(보이는 주소도 바이트도 없는 빈 개체를 만들지 않는다).
+ * 사진이 하나도 없으면 초안을 지운다.
+ */
+export function usePhotoDraft(draftKey: string | null, store: PhotoStore) {
+  const storeRef = useRef(store);
+  storeRef.current = store;
+  const restoredRef = useRef(false);
+
+  useEffect(() => {
+    if (!draftKey) return;
+    restoredRef.current = false;
+    let alive = true;
+    void (async () => {
+      try {
+        const raw = await loadNoteDraft(draftKey);
+        if (!alive || !raw) return;
+        const draft = JSON.parse(raw) as {
+          photos?: Parameters<typeof draftToPhotos>[0];
+        };
+        // 그 사이 새로 붙인 사진이 있으면 덮지 않는다.
+        if (storeRef.current.photos.length === 0)
+          storeRef.current.setPhotos(draftToPhotos(draft.photos));
+      } catch {
+        /* 깨진 초안은 무시한다 */
+      } finally {
+        if (alive) restoredRef.current = true;
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [draftKey]);
+
+  const write = useCallback(async () => {
+    if (!draftKey || !restoredRef.current) return;
+    const photos = storeRef.current.photos;
+    if (photos.length === 0) {
+      await clearNoteDraft(draftKey);
+      return;
+    }
+    const draft = await photosToDraft(photos, { onTrim: notifyDraftTrimmed });
+    await saveNoteDraft(
+      draftKey,
+      JSON.stringify({ strokes: [], photos: draft })
+    );
+  }, [draftKey]);
+
+  const sig = store.photos
+    .map((p) => `${p.id}:${p.x.toFixed(4)}:${p.y.toFixed(4)}:${p.w.toFixed(4)}`)
+    .join('|');
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => void write().catch(notifyDraftSaveFailed),
+      INK_AUTOSAVE_MS
+    );
+    return () => window.clearTimeout(timer);
+  }, [sig, write]);
+
+  useEffect(() => {
+    const flush = () => {
+      if (document.visibilityState === 'hidden')
+        void write().catch(notifyDraftSaveFailed);
+    };
+    const flushAlways = () => void write().catch(notifyDraftSaveFailed);
+    document.addEventListener('visibilitychange', flush);
+    window.addEventListener('pagehide', flushAlways);
+    return () => {
+      document.removeEventListener('visibilitychange', flush);
+      window.removeEventListener('pagehide', flushAlways);
+    };
+  }, [write]);
+
+  /** 제출·저장이 끝났으면 초안을 치운다. */
+  const clear = useCallback(() => {
+    if (draftKey) void clearNoteDraft(draftKey);
+  }, [draftKey]);
+  return { clear };
+}
