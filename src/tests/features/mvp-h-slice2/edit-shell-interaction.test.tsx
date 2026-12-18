@@ -55,9 +55,17 @@ describe('MVP-H 조각 2 편집 셸 조작', () => {
     await user.click(
       screen.getByRole('button', { name: '개념노트 전체 화면 닫기' })
     );
-    await user.click(
-      screen.getByRole('button', { name: '개념노트 창 붙이기' })
-    );
+    // 붙이기 단추는 없다: 창 머리를 오른쪽 끝 40px 안으로 끌어 놓으면 붙는다(paper-shell 부품 1)
+    expect(
+      screen.queryByRole('button', { name: '개념노트 창 붙이기' })
+    ).toBeNull();
+    const dragHead = screen.getByTestId('floating-head-concept-note');
+    const dragWin = screen.getByTestId('floating-concept-note');
+    const left = parseFloat(dragWin.style.left);
+    const top = parseFloat(dragWin.style.top);
+    firePointer(dragHead, 'pointerdown', left + 20, top + 10);
+    firePointer(window, 'pointermove', window.innerWidth - 10, top + 10);
+    firePointer(window, 'pointerup', window.innerWidth - 10, top + 10);
     expect(screen.queryByTestId('floating-concept-note')).toBeNull();
     expect(screen.getByText('개념노트 내용')).toBeVisible();
   });

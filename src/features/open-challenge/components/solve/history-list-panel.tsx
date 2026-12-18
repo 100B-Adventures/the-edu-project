@@ -166,17 +166,32 @@ export const HistoryListPanel = ({
                 type="button"
                 data-testid="history-item"
                 onClick={() => setOpenId(String(attempt.attemptId))}
-                className="border-line-line1 hover:bg-gray-1 min-h-touch-min font-body2-normal flex w-full cursor-pointer flex-wrap items-center gap-2 rounded-xl border bg-white px-3 py-2 text-left"
+                className="border-line-line1 hover:bg-gray-1 min-h-touch-min font-body2-normal flex w-full cursor-pointer items-center gap-3 rounded-xl border bg-white px-3 py-2 text-left"
               >
-                <b className="font-body2-heading text-text-main">
-                  {monthDay(attempt.completedAt) || '날짜 없음'}
-                </b>
-                {minutes && <span className="text-gray-9">{minutes}분</span>}
-                <span className="text-gray-9">
+                {/* 시안 solve.html #w-hist li: 왼쪽 작은 그림 칸 · 가운데 날짜·걸린 시간과 한 줄 · 오른쪽 결과 칩 */}
+                <span
+                  aria-hidden
+                  className="bg-gray-2 size-10 shrink-0 rounded-lg"
+                />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <b className="font-body2-heading text-text-main">
+                    {monthDay(attempt.completedAt) || '날짜 없음'}
+                    {minutes ? ` · ${minutes}분` : ''}
+                  </b>
+                  {attempt.selectedAnswer && (
+                    <small className="text-gray-9 font-caption-normal truncate">
+                      제출 답 {attempt.selectedAnswer}
+                    </small>
+                  )}
+                </span>
+                <span
+                  className={
+                    attempt.isCorrect === false
+                      ? 'bg-orange-1 text-orange-11 font-caption-heading shrink-0 rounded-md px-2 py-0.5'
+                      : 'bg-gray-2 text-gray-9 font-caption-heading shrink-0 rounded-md px-2 py-0.5'
+                  }
+                >
                   {resultLabel(attempt.isCorrect)}
-                  {attempt.selectedAnswer
-                    ? ` · 제출 답 ${attempt.selectedAnswer}`
-                    : ''}
                 </span>
               </button>
             </li>

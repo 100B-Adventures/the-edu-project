@@ -14,7 +14,6 @@ import {
   Maximize2,
   Minimize2,
   Minus,
-  PanelRight,
   X,
 } from 'lucide-react';
 
@@ -35,6 +34,9 @@ import { useShellPersistence } from '../model/use-shell-persistence';
 import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
 import { type EditViewMode, ViewModeSwitch } from './view-mode-switch';
+
+/** 집중 모드를 기기에 남기는 키(종이 화면 공용, paper-shell 부품 2). */
+const FOCUS_STORAGE_KEY = 'odk.paperFocus';
 
 /** 시안 창 id(#w-ex 등)와 같은 이름을 붙여 시안 선택자가 앱에서도 같은 창을 가리키게 한다. */
 const windowDomId = (panelId: string) =>
@@ -149,6 +151,46 @@ export const EditShell = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [full]);
+  // 집중 모드(paper-shell 부품 2): 기기에 저장해 다음 종이 화면에도 유지한다. 첫 화면은 꺼진 채 그리고 붙은 뒤에 불러온다(#418 방지).
+  const [focus, setFocusState] = useState(false);
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(FOCUS_STORAGE_KEY) === '1')
+        setFocusState(true);
+    } catch {
+      /* 저장소 없음 */
+    }
+  }, []);
+  const setFocus = (next: boolean) => {
+    setFocusState(next);
+    try {
+      window.localStorage.setItem(FOCUS_STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      /* 저장소 없음 */
+    }
+    toast(
+      next
+        ? '집중: 메뉴를 치웠어요. 위 띠의 집중 끄기로 돌아와요'
+        : '메뉴를 다시 보여요'
+    );
+  };
+  useEffect(() => {
+    const root = document.documentElement;
+    if (focus) root.dataset.paperFocus = 'true';
+    else delete root.dataset.paperFocus;
+    return () => {
+      delete root.dataset.paperFocus;
+    };
+  }, [focus]);
+  useEffect(() => {
+    if (!focus || full) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFocus(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus, full]);
   const [dock, dispatch] = useReducer(dockReducer, undefined, createDockState);
   const [railFold, setRailFold] = useState<RailFold>(
     defaultRailFold ? 'fold' : 'open'
@@ -233,6 +275,8 @@ export const EditShell = ({
     view,
     full,
     setFull,
+    focus,
+    setFocus,
   };
 
   const { beginMove, beginResize } = useFloatingDrag(dock.floating, dispatch);
@@ -267,10 +311,42 @@ export const EditShell = ({
         data-rail={rail ? railFold : undefined}
         data-testid="edit-shell-root"
       >
+        {focus && !full && (
+          <div
+            role="toolbar"
+            aria-label="집중 중"
+            data-testid="focus-strip"
+            className="border-line-line1 shadow-odok-2 gap-inline-gap fixed top-2 left-1/2 z-(--z-layer-dialog) flex h-11 -translate-x-1/2 items-center rounded-full border bg-white px-3"
+          >
+            <span className="font-body2-heading text-text-main">집중 중</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="전체 화면"
+              data-testid="focus-strip-full"
+              onClick={() => setFull(true)}
+            >
+              <Maximize2
+                size={18}
+                aria-hidden
+              />
+            </Button>
+            <Button
+              type="button"
+              variant="outlined"
+              data-testid="focus-off"
+              onClick={() => setFocus(false)}
+            >
+              집중 끄기
+            </Button>
+          </div>
+        )}
         <div
           data-testid="edit-shell-header"
           className={cn(
             'gap-content-gap',
+            focus && !full && 'hidden',
             full &&
               'border-line-line1 shadow-odok-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-2rem)] shell:-translate-x-1/2 fixed top-3 right-2 left-2 z-(--z-layer-dialog) max-w-[calc(100%-1rem)] rounded-2xl border bg-white/95 px-3 py-1.5 backdrop-blur-sm',
             solveScreen
@@ -502,21 +578,28 @@ export const EditShell = ({
               isOpen={isPanelOpen}
               onToggle={(panelId, open) => {
                 if (open) return dispatch({ type: 'CLOSE', panelId });
-                if (
-                  onRailOpenRequest?.(panelId, () =>
-                    dispatch({ type: 'OPEN', panelId })
-                  )
-                )
-                  return;
-                if (panelId !== 'condition')
-                  return dispatch({ type: 'OPEN', panelId });
-                // 시안 solve.html `.csoon`(3.1.5): 조건해석 안내는 붙는 창이 아니라 풀이 위에 뜨는 작은 시트(오른쪽 96 · 위 96 · 폭 320, 1023 이하는 아래 8)
-                const narrow = window.innerWidth < 1024;
-                const width = narrow ? window.innerWidth - 16 : 320;
-                const x = narrow ? 8 : window.innerWidth - 96 - width;
-                const y = narrow ? window.innerHeight - 8 - 200 : 96;
-                dispatch({ type: 'FLOAT', panelId, x, y });
-                dispatch({ type: 'RESIZE', panelId, x, y, width, height: 200 });
+                if (panelId === 'condition') return; // 준비 중: 눌러도 열리지 않는다(paper-shell 부품 0)
+                const openIt = () => {
+                  if (window.innerWidth < 1024) {
+                    // 1023 이하: 아래 시트 한 장. 새 창을 열면 앞 시트는 닫힌다.
+                    for (const id of dock.docked)
+                      dispatch({ type: 'CLOSE', panelId: id });
+                    return dispatch({ type: 'OPEN', panelId });
+                  }
+                  // 1024 이상: 떠 있는 창이 기본. 오른쪽 위에서 한 칸씩 비켜 쌓인다(paper-shell 부품 1).
+                  const k = Object.keys(dock.floating).length;
+                  const width = Math.min(460, window.innerWidth - 160);
+                  const height = Math.min(520, window.innerHeight - 120);
+                  const x = Math.max(
+                    8,
+                    window.innerWidth - width - 96 - 24 - k * Math.round(width * 0.5)
+                  );
+                  const y = Math.min(window.innerHeight - height - 16, 84 + k * 56);
+                  dispatch({ type: 'FLOAT', panelId, x, y });
+                  dispatch({ type: 'RESIZE', panelId, x, y, width, height });
+                };
+                if (onRailOpenRequest?.(panelId, openIt)) return;
+                openIt();
               }}
               fold={railFold}
               onFoldChange={(next) => {
@@ -661,18 +744,6 @@ export const EditShell = ({
                     onClick={() => dispatch({ type: 'COLLAPSE', panelId })}
                   >
                     <Minus
-                      size={18}
-                      aria-hidden
-                    />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`${panel.label} 창 붙이기`}
-                    title="창 붙이기"
-                    onClick={() => dispatch({ type: 'DOCK', panelId })}
-                  >
-                    <PanelRight
                       size={18}
                       aria-hidden
                     />

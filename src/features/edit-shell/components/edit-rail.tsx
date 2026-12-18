@@ -94,8 +94,12 @@ export const EditRail = ({
               type="button"
               aria-pressed={open}
               data-testid={`edit-rail-${panel.id}`}
+              // 준비 중(조건해석)은 보이되 누를 수 없다(paper-shell 부품 0)
+              disabled={panel.id === 'condition'}
+              aria-disabled={panel.id === 'condition' || undefined}
               onClick={() => onToggle(panel.id, open)}
               className={cn(
+                'disabled:cursor-not-allowed disabled:opacity-60',
                 'group/launcher rounded-control-compact font-caption-heading relative flex h-13 w-full shrink-0 flex-col items-center justify-center gap-1 whitespace-nowrap',
                 'shell:h-16',
                 open

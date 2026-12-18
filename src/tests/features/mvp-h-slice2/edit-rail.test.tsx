@@ -49,7 +49,7 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
     ).toBeVisible();
   });
 
-  it('런처를 누르면 창이 붙고 다시 누르면 닫힌다', async () => {
+  it('런처를 누르면 떠 있는 창이 앞에 뜨고(1024 이상) 다시 누르면 닫힌다', async () => {
     const user = userEvent.setup();
     renderWithQuery(
       <EditShell
@@ -60,9 +60,9 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
       </EditShell>
     );
     await user.click(screen.getByTestId('edit-rail-references'));
-    expect(screen.getByTestId('docked-references')).toBeVisible();
+    expect(screen.getByTestId('floating-references')).toBeVisible();
     await user.click(screen.getByTestId('edit-rail-references'));
-    expect(screen.queryByTestId('docked-references')).toBeNull();
+    expect(screen.queryByTestId('floating-references')).toBeNull();
   });
 
   it('접으면 런처가 사라지고 새로 열어도 접힌 채다', async () => {
@@ -141,33 +141,41 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
 describe('T-FRM-16 합친 창은 좁은 화면에서 화면 위에 뜬다(시안 solve.html:176·436)', () => {
   beforeEach(() => localStorage.clear());
 
-  it('조건해석은 .cond 전체 높이 오버레이, 나머지 창은 .win 하단 시트이고 shell 이상에서만 흐름에 들어간다', async () => {
+  it('1023 이하는 아래 시트 한 장(새 창을 열면 앞 시트가 닫힘)이고, 조건해석 런처는 준비 중이라 눌러도 열리지 않는다', async () => {
     const user = userEvent.setup();
-    renderWithQuery(
-      <EditShell
-        rail={{ screen: 'solve' }}
-        extraPanels={[
-          ...EXTRA,
-          { id: 'condition', label: '조건해석', content: <div>조건 내용</div> },
-        ]}
-      >
-        필기
-      </EditShell>
-    );
-    await user.click(screen.getByTestId('edit-rail-history'));
-    await user.click(screen.getByTestId('edit-rail-condition'));
-    const sheet = screen.getByTestId('docked-history');
-    expect(sheet.className).toMatch(/(^|\s)fixed(\s|$)/);
-    expect(sheet.className).toContain('--spacing-odok-tabbar-height');
-    expect(sheet.className).toContain('safe-area-inset-bottom');
-    expect(sheet.className).toContain('max-h-[70vh]');
-    expect(sheet.className).toContain('shell:static');
-    expect(sheet.className).not.toContain('top-17.5');
-    // 시안 solve.html `.csoon`: 조건해석은 붙는 창이 아니라 풀이 위에 뜨는 작은 시트(오른쪽 96 · 위 96 · 폭 320)
-    const cond = screen.getByTestId('floating-condition');
-    expect(cond.style.left).toBe(`${window.innerWidth - 96 - 320}px`);
-    expect(cond.style.top).toBe('96px');
-    expect(cond.style.width).toBe('320px');
-    expect(screen.queryByTestId('docked-condition')).toBeNull();
+    const before = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+    try {
+      renderWithQuery(
+        <EditShell
+          rail={{ screen: 'solve' }}
+          extraPanels={[
+            ...EXTRA,
+            { id: 'condition', label: '조건해석', content: <div>조건 내용</div> },
+          ]}
+        >
+          필기
+        </EditShell>
+      );
+      await user.click(screen.getByTestId('edit-rail-history'));
+      const sheet = screen.getByTestId('docked-history');
+      expect(sheet.className).toMatch(/(^|\s)fixed(\s|$)/);
+      expect(sheet.className).toContain('--spacing-odok-tabbar-height');
+      expect(sheet.className).toContain('safe-area-inset-bottom');
+      expect(sheet.className).toContain('max-h-[70vh]');
+      expect(sheet.className).toContain('shell:static');
+      // 새 창을 열면 앞 시트는 닫힌다
+      await user.click(screen.getByTestId('edit-rail-references'));
+      expect(screen.queryByTestId('docked-history')).toBeNull();
+      expect(screen.getByTestId('docked-references')).toBeVisible();
+      // 준비 중: 비활성이고 눌러도 아무 창도 열리지 않는다
+      const cond = screen.getByTestId('edit-rail-condition');
+      expect(cond).toBeDisabled();
+      await user.click(cond);
+      expect(screen.queryByTestId('floating-condition')).toBeNull();
+      expect(screen.queryByTestId('docked-condition')).toBeNull();
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: before, configurable: true });
+    }
   });
 });

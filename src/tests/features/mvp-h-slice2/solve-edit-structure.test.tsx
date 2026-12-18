@@ -207,7 +207,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     ).toBeNull();
   });
 
-  test('조건해석 런처를 누르면 준비 중 한 장만 열리고 입력 칸은 없다', async () => {
+  test('조건해석 런처는 준비 중이라 비활성이고 눌러도 창이 열리지 않는다(paper-shell 부품 0)', async () => {
     const user = userEvent.setup();
     renderWithProviders(
       <ChallengeSolveClient
@@ -215,17 +215,12 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
         isLoggedIn
       />
     );
-    await user.click(screen.getByTestId('edit-rail-condition'));
-    const sheet = screen.getByTestId('floating-condition');
-    expect(
-      within(sheet).getByRole('heading', { name: /조건해석\s*준비 중/ })
-    ).toBeVisible();
-    expect(within(sheet).queryByRole('textbox')).toBeNull();
-    // 시안 .csoon #csx: '문제 풀이로 돌아가기' 는 시트만 닫고 풀이 화면은 그대로다
-    await user.click(
-      within(sheet).getByRole('button', { name: '문제 풀이로 돌아가기' })
-    );
+    const launcher = screen.getByTestId('edit-rail-condition');
+    expect(launcher).toBeDisabled();
+    expect(launcher).toHaveTextContent('준비 중');
+    await user.click(launcher);
     expect(screen.queryByTestId('floating-condition')).toBeNull();
+    expect(screen.queryByTestId('docked-condition')).toBeNull();
     expect(screen.getByTestId('solve-edit-page')).toBeVisible();
   });
 

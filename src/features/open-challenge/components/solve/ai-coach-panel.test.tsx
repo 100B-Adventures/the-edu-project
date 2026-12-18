@@ -227,6 +227,8 @@ describe('AiCoachPanel 지연 대화 시작', () => {
           view: 'split',
           full: false,
           setFull: vi.fn(),
+          focus: false,
+          setFocus: vi.fn(),
         }}
       >
         <AiCoachPanel
