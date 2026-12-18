@@ -58,6 +58,14 @@ type EditorNode = {
 const isLoadableSrc = (src: unknown): src is string =>
   typeof src === 'string' && /^(https?:\/\/|\/(?!\/)|data:image\/)/.test(src);
 
+/**
+ * 수업노트 상세에서 사진·요점을 뽑을 본문. 서버가 `media://` 주소를 열 수 있는 주소로 바꿔 준 resolvedContent 를 먼저 쓴다.
+ * 원본 content 는 사진이 `media://<id>` 라 isLoadableSrc 에 걸려 판서가 항상 0장으로 나왔다(UF-43.5 판서 0).
+ */
+export const noteBodyOf = (
+  detail: { resolvedContent?: { content?: string }; content?: string } | undefined
+): string | undefined => detail?.resolvedContent?.content || detail?.content;
+
 export const extractPhotoUrls = (content: string | undefined): string[] => {
   if (!content) return [];
   const urls: string[] = [];

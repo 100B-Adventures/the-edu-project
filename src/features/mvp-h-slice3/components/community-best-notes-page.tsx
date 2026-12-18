@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import Link from 'next/link';
 
+import { useShellSub } from '@/features/app-shell/model/shell-sub';
 import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 import { Input } from '@/shared/components/ui/input';
@@ -14,6 +15,7 @@ import {
   isForbiddenError,
   useSlice3Resource,
 } from '../hooks/use-slice3-resource';
+import { mondayOf } from '../model/best-week';
 import type { BestCandidate } from '../model/types';
 import { BestCandidateGrid } from './best/best-candidate-grid';
 import { type BestKind, BestKindTabs } from './best/best-kind-tabs';
@@ -21,12 +23,6 @@ import { BestPreview } from './best/best-preview';
 import { BestSendBar } from './best/best-send-bar';
 import { Slice3Page, Slice3Status } from './slice3-layout';
 
-const monday = () => {
-  const date = new Date();
-  const day = date.getDay() || 7;
-  date.setDate(date.getDate() - day + 1);
-  return date.toISOString().slice(0, 10);
-};
 
 /** 주 범위 문구(예: 11/17 ~ 11/23). weekOf 는 월요일 날짜 문자열. */
 const weekRange = (weekOf: string) => {
@@ -38,7 +34,9 @@ const weekRange = (weekOf: string) => {
 };
 
 export const BestNotesPage = () => {
-  const weekOf = monday();
+  const weekOf = mondayOf();
+  // 시안 t.tbest: 위 막대 제목 아래에 주 범위(11/17 ~ 11/23)를 작게 보인다.
+  useShellSub(weekRange(weekOf));
   const load = useCallback(() => slice3Repository.bestCandidates(), []);
   const resource = useSlice3Resource(load);
   const [reason, setReason] = useState<Record<number, string>>({});
