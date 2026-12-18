@@ -31,7 +31,7 @@ type Options = {
 
 /**
  * 고른 사진의 키보드 조작(AC-85j·85l, A308): Delete·Backspace = 빼기, 화살표 = 8px(Shift 40px) 옮기기, Esc = 고르기 풀기.
- * 고른 사진이 없으면 아무 키도 가로채지 않는다. Esc 는 전체 화면 끄기보다 먼저 고르기를 푼다.
+ * 고른 사진이 없으면 아무 키도 가로채지 않는다. 가로챈 키는 다른 창 단위 키 처리(노트 ←→ 쪽 넘김)로 번지지 않는다. Esc 는 전체 화면 끄기보다 먼저 고르기를 푼다.
  */
 export function usePhotoKeys(options: Options) {
   const ref = useRef(options);
@@ -50,6 +50,7 @@ export function usePhotoKeys(options: Options) {
       }
       if (event.key === 'Delete' || event.key === 'Backspace') {
         event.preventDefault();
+        event.stopPropagation();
         onRemove(selected.id);
         return;
       }
@@ -63,6 +64,8 @@ export function usePhotoKeys(options: Options) {
       )[event.key];
       if (!dir) return;
       event.preventDefault();
+      // 노트 보기의 ←→ 쪽 넘김이 같이 받으면 고른 사진을 옮기려던 키가 다른 쪽으로 넘겨 사진이 사라져 보인다(12-18 노트 상세).
+      event.stopPropagation();
       const step = event.shiftKey ? NUDGE_BIG_PX : NUDGE_PX;
       onPatch(
         selected.id,

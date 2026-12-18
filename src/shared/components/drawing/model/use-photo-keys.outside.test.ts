@@ -54,3 +54,35 @@ describe('PR-4 고른 사진 바깥 누름 (A303 1056, TC-320-15)', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 });
+
+describe('TC-320-15c 고른 사진의 키는 창 단위 키 처리(노트 ←→ 쪽 넘김)로 번지지 않는다', () => {
+  it('화살표·Delete 는 window 의 다른 keydown 처리기에 닿지 않고, 고른 사진이 없으면 그대로 닿는다', () => {
+    const received: string[] = [];
+    const listener = (event: KeyboardEvent) => received.push(event.key);
+    window.addEventListener('keydown', listener);
+    const onPatch = vi.fn();
+    const onRemove = vi.fn();
+    const { rerender, unmount } = renderHook(
+      (props: { selected: PhotoObject | null }) =>
+        usePhotoKeys({
+          selected: props.selected,
+          paper: { w: 800, h: 1000 },
+          enabled: true,
+          onSelect: vi.fn(),
+          onPatch,
+          onRemove,
+        }),
+      { initialProps: { selected: photo as PhotoObject | null } }
+    );
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' }));
+    expect(onPatch).toHaveBeenCalledTimes(1);
+    expect(onRemove).toHaveBeenCalledTimes(1);
+    expect(received).toEqual([]);
+    rerender({ selected: null });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    expect(received).toEqual(['ArrowLeft']);
+    window.removeEventListener('keydown', listener);
+    unmount();
+  });
+});

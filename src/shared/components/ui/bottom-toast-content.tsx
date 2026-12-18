@@ -67,7 +67,7 @@ const CloseButton = ({ closeToast }: { closeToast?: () => void }) => {
     <button
       type="button"
       onClick={closeToast}
-      className="size-touch-min tablet:size-6 inline-flex shrink-0 items-center justify-center text-white hover:opacity-80"
+      className="size-touch-min tablet:size-6 pointer-events-auto inline-flex shrink-0 items-center justify-center text-white hover:opacity-80"
       aria-label="닫기"
     >
       <X
@@ -105,10 +105,13 @@ export const BottomToastContent = ({
       measure();
       frame = requestAnimationFrame(measure);
     });
+    // 알림이 떠 있는 동안 사진을 옮기거나 키워도 따라간다(사진은 알림과 따로 움직이므로 주기로 다시 잰다).
+    const timer = window.setInterval(measure, 150);
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => {
       cancelAnimationFrame(frame);
+      window.clearInterval(timer);
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
     };
@@ -119,7 +122,7 @@ export const BottomToastContent = ({
       data-testid="bottom-toast"
       data-placement={shift < 0 ? 'top' : 'bottom'}
       style={shift ? { transform: `translateY(${shift}px)` } : undefined}
-      className="bg-gray-11 tablet:w-max tablet:gap-2 tablet:px-6 tablet:py-4 flex w-82 items-center justify-between gap-1 rounded-lg px-3 py-3"
+      className="bg-gray-11 pointer-events-none tablet:w-max tablet:gap-2 tablet:px-6 tablet:py-4 flex w-82 items-center justify-between gap-1 rounded-lg px-3 py-3"
     >
       <p className="font-label-normal tablet:font-body1-normal flex-1 leading-relaxed text-white">
         {message}
@@ -132,7 +135,7 @@ export const BottomToastContent = ({
             action.onClick();
             closeToast?.();
           }}
-          className="min-h-touch-min font-label-heading text-orange-5 shrink-0 px-2 hover:opacity-80"
+          className="min-h-touch-min font-label-heading text-orange-5 pointer-events-auto shrink-0 px-2 hover:opacity-80"
         >
           {action.label}
         </button>

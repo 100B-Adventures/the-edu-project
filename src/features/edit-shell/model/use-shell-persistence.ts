@@ -87,12 +87,20 @@ export const useShellPersistence = ({
           : Math.max(16, window.innerWidth - 440),
         y: overProblem ? 84 : 120,
       });
+      // 문제 칸 위에 둘 수 없는 폭(390·풀이 크게)에서는 접힌 채(제목 줄만) 열어 풀이 칸을 덮지 않는다. 시안 A104 '해설 창 접기'와 같은 상태.
+      if (!overProblem)
+        dispatch({ type: 'COLLAPSE', panelId: initialFloating });
       if (overProblem) {
         dispatch({
           type: 'RESIZE',
           panelId: initialFloating,
-          width: Math.max(360, Math.round(rect.width - 16)),
-          height: Math.min(600, window.innerHeight - 180),
+          // 시안은 360 아래로 못 줄이지만 1024 에서 문제 칸이 342 라 풀이 칸을 덮는다. 창 자체 최소 폭(280)까지 줄여 문제 칸 안에 둔다.
+          width: Math.max(280, Math.round(rect.width - 16)),
+          height: Math.min(
+            600,
+            Math.max(240, Math.round(rect.height) - 180),
+            window.innerHeight - 180
+          ),
         });
       }
     }

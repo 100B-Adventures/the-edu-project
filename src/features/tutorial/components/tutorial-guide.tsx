@@ -320,7 +320,7 @@ const TutorialGuideInner = () => {
       data-folded={isFolded}
       data-fresh={fresh}
       data-edit={editing}
-      className="border-line-line1 rounded-card shadow-card gap-inline-gap max-shell:right-3 max-shell:left-3 data-[edit=true]:max-shell:right-auto shell:right-5 shell:w-75 fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex max-h-[45vh] flex-col overflow-y-auto border bg-white p-3 [body[data-note-photo-editing]_&]:invisible"
+      className="border-line-line1 rounded-card shadow-card gap-inline-gap max-shell:right-3 max-shell:left-3 data-[edit=true]:max-shell:right-auto shell:right-5 shell:w-75 fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex max-h-[45vh] flex-col overflow-y-auto border bg-white p-3 data-[edit=true]:pointer-events-none data-[edit=true]:[&_a]:pointer-events-auto data-[edit=true]:[&_button]:pointer-events-auto [body[data-note-photo-editing]_&]:invisible"
     >
       <p className="font-caption-heading text-odok-acc-deep flex items-center gap-2">
         <span>첫날 할 일</span>
