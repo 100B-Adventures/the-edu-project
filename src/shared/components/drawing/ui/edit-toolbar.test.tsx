@@ -39,6 +39,20 @@ describe('AC-85p 공용 도구 막대 여섯 칸(펜·지우개·되돌리기·�
     resetFingerWriteForTest();
   });
 
+  it('[정상] 다시 하기와 사진 사이에 구분선이 있고 보조기기에는 숨긴다(DESIGN.md:103, 시안 .sep)', () => {
+    open();
+    const sep = screen.getByTestId('edit-toolbar-sep');
+    expect(sep).toHaveAttribute('aria-hidden', 'true');
+    const redo = screen.getByRole('button', { name: '다시 하기' });
+    const photo = screen.getByRole('button', { name: '종이 노트 사진 올리기' });
+    expect(
+      redo.compareDocumentPosition(sep) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      sep.compareDocumentPosition(photo) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('[정상] 다섯 칸이 접근성 이름과 함께 있고, 기록이 없으면 되돌리기·다시 하기가 흐리다(disabled)', () => {
     open();
     for (const name of [

@@ -254,6 +254,19 @@ export const toolbarVisible = async (page: Page, width: number) => {
     expect(b.x + b.width, `${id} 오른쪽이 화면 안`).toBeLessThanOrEqual(width);
     await expect(page.getByTestId(id)).toBeVisible();
   }
+  // 다시 하기와 사진 사이 구분선(시안 .sep: 폭 1px · 높이 24px)
+  const redo = await box(page, 'edit-tool-redo');
+  const photo = await box(page, 'edit-photo-button');
+  const sep = await box(page, 'edit-toolbar-sep');
+  expect(sep.width, '구분선 폭').toBeGreaterThan(0.5);
+  expect(sep.width, '구분선 폭').toBeLessThanOrEqual(2);
+  expect(sep.height, '구분선 높이').toBeGreaterThanOrEqual(23);
+  expect(sep.x, '구분선이 다시 하기 오른쪽').toBeGreaterThanOrEqual(
+    redo.x + redo.width - 0.5
+  );
+  expect(sep.x + sep.width, '구분선이 사진 왼쪽').toBeLessThanOrEqual(
+    photo.x + 0.5
+  );
 };
 
 /**

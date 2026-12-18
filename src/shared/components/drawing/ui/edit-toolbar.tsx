@@ -151,6 +151,11 @@ export const EditToolbar = ({
       )}
       {!hidePhoto && (
         <>
+          <span
+            aria-hidden="true"
+            data-testid="edit-toolbar-sep"
+            className="bg-line-line1 h-6 w-px shrink-0"
+          />
           <Button
             variant="unstyled"
             type="button"
