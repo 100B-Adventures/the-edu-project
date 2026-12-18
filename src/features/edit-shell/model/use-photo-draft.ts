@@ -25,9 +25,16 @@ type PhotoStore = {
  * 한 장 3MB·전체 8MB 를 넘거나 읽을 수 없는 사진은 개체째 빼고 알린다(보이는 주소도 바이트도 없는 빈 개체를 만들지 않는다).
  * 사진이 하나도 없으면 초안을 지운다.
  */
-export function usePhotoDraft(draftKey: string | null, store: PhotoStore) {
+export function usePhotoDraft(
+  draftKey: string | null,
+  store: PhotoStore,
+  /** 이전 판 그대로인 사진이면 true: 초안으로 남기지 않는다(풀이노트가 열릴 때 이전 판 사진이 초안으로 복제되지 않게). */
+  isBase?: (photos: PhotoObject[]) => boolean
+) {
   const storeRef = useRef(store);
   storeRef.current = store;
+  const isBaseRef = useRef(isBase);
+  isBaseRef.current = isBase;
   const restoredRef = useRef(false);
 
   useEffect(() => {
@@ -58,7 +65,7 @@ export function usePhotoDraft(draftKey: string | null, store: PhotoStore) {
   const write = useCallback(async () => {
     if (!draftKey || !restoredRef.current) return;
     const photos = storeRef.current.photos;
-    if (photos.length === 0) {
+    if (photos.length === 0 || isBaseRef.current?.(photos)) {
       await clearNoteDraft(draftKey);
       return;
     }

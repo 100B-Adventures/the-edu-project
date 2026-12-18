@@ -94,6 +94,13 @@ const photoRound = async (
   width: number,
   label: string
 ) => {
+  // 가로 넘침 0: 화면이 폭보다 넓으면(390 에서 394) 보이는 화면이 밀려 손·펜 좌표와 그려진 자리가 어긋난다(결함 ② 원인).
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    ),
+    `${label}: 가로 넘침 0`
+  ).toBeLessThanOrEqual(0);
   await page.locator(SURFACE).first().scrollIntoViewIfNeeded();
   const paper = await box(page, 'solution-drawing-surface');
   const shell = page.getByTestId('edit-shell-root');
@@ -267,7 +274,22 @@ for (const width of [390, 1024, 1440]) {
 
       // ② 지우개 부분 지우기(390 에서 줄지 않았다) + 되돌리기·다시 하기 한 바퀴
       await page.locator(SURFACE).first().scrollIntoViewIfNeeded();
-      const pad = await box(page, 'solution-drawing-surface');
+      // 부드러운 스크롤이 끝나 자리가 멈출 때까지 기다린 뒤 잰다(움직이는 중에 재면 띠 좌표가 10px 어긋난다).
+      let pad = await box(page, 'solution-drawing-surface');
+      for (let i = 0; i < 20; i++) {
+        await page.waitForTimeout(150);
+        const again = await box(page, 'solution-drawing-surface');
+        const still = again.y === pad.y && again.x === pad.x;
+        pad = again;
+        if (still) break;
+      }
+      // 결함 ② 원인: 390 에서 화면이 4px 넓어 보이는 화면이 밀리면 펜 좌표와 그려진 자리가 어긋난다.
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth
+        ),
+        `day.solnote ${width}: 가로 넘침 0`
+      ).toBeLessThanOrEqual(0);
       // 결함 ②(390 지우개): 그을 자리 위를 다른 층(튜토리얼 카드·알림·창)이 덮으면 획도 지우개도 닿지 않는다.
       const covered = await page.evaluate(
         ([px, py, pw]) => {

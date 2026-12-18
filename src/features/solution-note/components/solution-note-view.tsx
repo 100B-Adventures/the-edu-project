@@ -13,6 +13,7 @@ import {
 import { solutionNoteRepository } from '@/entities/solution-note';
 import { reviewRepository } from '@/entities/wrong-answer';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
 import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
 import {
@@ -29,6 +30,8 @@ import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { hasStoredStrokes } from '@/features/solution-note/stroke-fetch';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
+import { draftToPhotos } from '@/features/unit-note/lib/ink-draft';
+import { loadNoteDraft } from '@/features/unit-note/lib/note-draft-store';
 import {
   PhotoLoadError,
   type PhotoObject,
@@ -231,6 +234,11 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   // 이전 판의 종이 배경(획이 있든 없든 따로 보존): 획 객체에 실려 온 사진, 없으면 획 없는 옛 풀이의 PNG.
   const [baseBackground, setBaseBackground] = useState<string | null>(null);
   const [baseStrokes, setBaseStrokes] = useState<Stroke[]>([]);
+  const photoDraft = usePhotoDraft(
+    fixing ? `solnote-photos:${solutionNoteId}` : null,
+    ink,
+    (list) => photoSig(list) === photoSig(basePhotosRef.current)
+  );
   const [localReasons, setLocalReasons] = useState<string[] | null>(null);
   const [conflictRefreshFailed, setConflictRefreshFailed] = useState(false);
   const startedAtRef = useRef<number>(Date.now());
@@ -347,7 +355,22 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     }
     if (stale()) return;
     // 획은 패드가 이 판의 초안·이전 판에서 되살리므로 사진만 채운다(획까지 채우면 패드가 이 기기의 초안을 건너뛴다).
-    ink.setPhotos(nextPhotos);
+    // 이 기기에 남은 사진 초안이 있으면 그 사진으로 시작한다(획 초안과 같은 규칙). 이전 판 사진은 비교 기준으로 둔다.
+    let draftPhotos: PhotoObject[] | null = null;
+    try {
+      const raw = await loadNoteDraft(`solnote-photos:${solutionNoteId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          photos?: Parameters<typeof draftToPhotos>[0];
+        };
+        const list = draftToPhotos(parsed.photos);
+        if (list.length > 0) draftPhotos = list;
+      }
+    } catch {
+      // 사진 초안을 못 읽으면 이전 판 사진에서 시작한다.
+    }
+    if (stale()) return;
+    ink.setPhotos(draftPhotos ?? nextPhotos);
     basePhotosRef.current = nextPhotos;
     baseStrokesRef.current = nextStrokes;
     baseSigRef.current = strokeSig(nextStrokes);
@@ -439,6 +462,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       }
       // 서버가 저장을 받은 뒤부터는 '저장함'이다. 뒤따르는 획 보관은 실패해도 저장 자체를 되돌리지 않는다
       // (A102: 여기서 던져 버튼이 '저장' 그대로 남으면 학생이 다시 눌러 같은 풀이·EXP 가 두 번 저장된다).
+      photoDraft.clear();
       setFixSaved(true);
       setFixing(false);
       // 획 업로드만 실패해 PNG 로 저장됐다면 보관함에 넣고 다시 붙인다(교차 리뷰 P1-9). 획을 올리지 않은 저장은 건너뛴다.

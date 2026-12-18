@@ -99,4 +99,33 @@ describe('PR-4 풀이 화면 사진 초안 (TC-320-14g)', () => {
     expect(saved.photos[0]).toMatchObject({ mediaId: 'm-s', dataUrl: null });
     vi.useRealTimers();
   });
+
+  it('TC-320-14j 풀이노트: 이전 판 사진 그대로면 초안을 남기지 않고(지움), 바꾼 사진은 남긴다', async () => {
+    store.load.mockResolvedValue(null);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const setPhotos = vi.fn();
+    const base = [photo('v1')];
+    const isBase = (list: PhotoObject[]) =>
+      list.map((p) => p.id).join() === base.map((p) => p.id).join();
+    renderHook(() =>
+      usePhotoDraft('solnote-photos:9', { photos: base, setPhotos }, isBase)
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2500);
+    });
+    expect(store.save).not.toHaveBeenCalled();
+    expect(store.clear).toHaveBeenCalledWith('solnote-photos:9');
+    renderHook(() =>
+      usePhotoDraft(
+        'solnote-photos:10',
+        { photos: [photo('v1'), photo('new')], setPhotos },
+        isBase
+      )
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2500);
+    });
+    expect(store.save).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
 });
