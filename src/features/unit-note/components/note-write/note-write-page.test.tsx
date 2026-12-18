@@ -444,9 +444,6 @@ describe('N10 종이 노트 사진 올리기는 사진 찍기 창을 연다(edit
     const file = new File(['x'], 'paper.png', { type: 'image/png' });
     await user.upload(screen.getByTestId('photo-capture-album-input'), file);
     expect(await screen.findByTestId('pad-paper-photo')).toBeVisible();
-    expect(screen.getByTestId('note-paper-photo-name')).toHaveTextContent(
-      'paper.png'
-    );
     const save = screen.getByRole('button', { name: '저장' });
     expect(save).toBeEnabled();
     await user.click(save);
@@ -475,18 +472,16 @@ describe('N10 종이 노트 사진 올리기는 사진 찍기 창을 연다(edit
     expect(screen.queryByTestId('pad-paper-photo')).toBeNull();
   });
 
-  it('A219 종이 노트 사진을 붙이면 레벨·그래프 보러 가기가 내 성과(/learning)로 가는 링크로 생기고, 사진이 없으면 없다', async () => {
+  it('A219 시안·user-flow 에 없는 앱 요소라 뺐다: 종이 노트 사진을 붙여도 레벨·그래프 보러 가기 링크와 사진 이름 줄이 없다(12-19 C14, 제거를 확인하는 시험)', async () => {
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
-    expect(screen.queryByTestId('note-write-level-link')).toBeNull();
     await attachPhoto(
       user,
       new File(['x'], 'paper.png', { type: 'image/png' })
     );
-    expect(await screen.findByTestId('note-write-level-link')).toHaveAttribute(
-      'href',
-      '/learning'
-    );
+    expect(await screen.findByTestId('pad-paper-photo')).toBeVisible();
+    expect(screen.queryByTestId('note-write-level-link')).toBeNull();
+    expect(screen.queryByTestId('note-paper-photo-name')).toBeNull();
   });
 });
 

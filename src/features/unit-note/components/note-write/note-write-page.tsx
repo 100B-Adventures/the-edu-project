@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { unitNoteKeys } from '@/entities/unit-note';
@@ -184,7 +183,6 @@ export const NoteWritePage = ({
   const photoOps = useInkPhotoAttach({ store: strokeStore, paperRef });
   const photos = strokeStore.photos;
   const photoUrls = usePhotoUrls(pageId, photos);
-  const [lastPhotoName, setLastPhotoName] = useState('');
   // 노트 상세와 같은 상태: 창이 열림 · 자료 재생으로 넓어짐. 종이에는 전체 화면을 거치지 않고 바로 쓴다(D-159 ②, 2회차 UF-14-3).
   const [wide, setWide] = useState(false);
   const [windowOpen, setWindowOpen] = useState(false);
@@ -687,23 +685,6 @@ export const NoteWritePage = ({
               />
             )}
           </section>
-          {photos.length > 0 && (
-            <div className="gap-inline-gap flex flex-wrap items-center">
-              <span
-                className="font-caption-normal text-gray-9 max-w-60 min-w-0 truncate"
-                data-testid="note-paper-photo-name"
-              >
-                {lastPhotoName || '붙인 사진'}
-              </span>
-              <Link
-                href={PRIVATE.LEARNING.INDEX}
-                data-testid="note-write-level-link"
-                className="font-body2-heading text-orange-11 min-h-touch-min inline-flex items-center underline"
-              >
-                레벨·그래프 보러 가기
-              </Link>
-            </div>
-          )}
           {!isNew && (
             <textarea
               id="note-handwriting"
@@ -742,7 +723,6 @@ export const NoteWritePage = ({
             ink={actions}
             full={full}
             onPhoto={(file) => {
-              setLastPhotoName(file.name);
               void photoOps.attach(file);
             }}
             hidden={windowOpen}
