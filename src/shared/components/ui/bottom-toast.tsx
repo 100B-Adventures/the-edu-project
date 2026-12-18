@@ -65,7 +65,12 @@ const BottomToastContent = ({
  */
 export const showBottomToast = (
   message: string,
-  options: { aboveTools?: boolean; action?: BottomToastAction } = {}
+  options: {
+    aboveTools?: boolean;
+    action?: BottomToastAction;
+    /** 같은 id 의 알림은 하나만 뜬다. dismissBottomToast(id) 로 닫는다. */
+    toastId?: string;
+  } = {}
 ) => {
   toast(
     ({ closeToast }) => (
@@ -77,6 +82,7 @@ export const showBottomToast = (
     ),
     {
       containerId: 'bottom-center',
+      ...(options.toastId ? { toastId: options.toastId } : {}),
       position: 'bottom-center',
       hideProgressBar: true,
       ...(options.action ? { autoClose: 8000 } : {}),
@@ -85,3 +91,6 @@ export const showBottomToast = (
     }
   );
 };
+
+/** toastId 로 띄운 알림을 닫는다. */
+export const dismissBottomToast = (toastId: string) => toast.dismiss(toastId);

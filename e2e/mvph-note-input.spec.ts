@@ -12,6 +12,7 @@ import {
   paperRect,
   photos,
   rectOf,
+  reveal,
   selectedPhoto,
 } from './helpers/photo-objects';
 import {
@@ -31,6 +32,9 @@ import {
   toolbarVisible,
   waitInkSettled,
 } from './helpers/pointer-input';
+
+const clearToasts = (page: Page) =>
+  expect(page.locator('.Toastify__toast')).toHaveCount(0, { timeout: 20_000 });
 
 const PASSWORD = process.env.MVPH_PASSWORD;
 const EMAIL = process.env.MVPH_STUDENT_EMAIL;
@@ -387,7 +391,8 @@ for (const width of [390, 1024, 1440]) {
       const second = await rectOf(selectedPhoto(page));
       expect(second.y - first.y).toBeGreaterThan(10); // 같은 자리에 또 붙이면 아래로 비켜 붙는다
 
-      // TC-320-04 옮기기(끌기)·키보드
+      // TC-320-04 옮기기(끌기)·키보드. 알림이 사진 위를 덮고 있으면 누름이 알림에 가므로 사라질 때까지 기다린다.
+      await clearToasts(page);
       const before = await rectOf(selectedPhoto(page));
       const c = centerOf(before);
       await dragMouse(page, c, [c[0] - 30, c[1] + 20]);
@@ -401,27 +406,35 @@ for (const width of [390, 1024, 1440]) {
       expect(Math.abs(nudged2.y - nudged.y - 40)).toBeLessThan(1.5);
 
       // TC-320-05 크기: 오른쪽 아래 손잡이를 끌면 반대쪽 모서리가 고정되고 비율이 유지된다. 80px 아래로는 못 줄어든다.
-      const handle = page.locator('[data-handle=se]');
-      const hb = await rectOf(handle);
+      await clearToasts(page);
+      const handle = page.locator('[data-handle=nw]');
       const sizeBefore = await rectOf(selectedPhoto(page));
+      const hb = await rectOf(handle);
       await dragMouse(page, centerOf(hb), [
-        centerOf(hb)[0] - 40,
-        centerOf(hb)[1] - 30,
+        centerOf(hb)[0] + 40,
+        centerOf(hb)[1] + 30,
       ]);
       const resized = await rectOf(selectedPhoto(page));
-      expect(Math.abs(resized.x - sizeBefore.x)).toBeLessThan(2);
-      expect(Math.abs(resized.y - sizeBefore.y)).toBeLessThan(2);
-      expect(resized.width).toBeLessThan(sizeBefore.width);
+      // 반대쪽(오른쪽 아래) 모서리가 고정된다
+      expect(
+        Math.abs(resized.x + resized.width - (sizeBefore.x + sizeBefore.width))
+      ).toBeLessThan(2);
+      expect(
+        Math.abs(
+          resized.y + resized.height - (sizeBefore.y + sizeBefore.height)
+        )
+      ).toBeLessThan(2);
+      expect(resized.width).toBeLessThan(sizeBefore.width - 10);
       expect(
         Math.abs(
           resized.height / resized.width - sizeBefore.height / sizeBefore.width
         )
       ).toBeLessThan(0.02);
-      const hb2 = await rectOf(page.locator('[data-handle=se]'));
+      const hb2 = await rectOf(page.locator('[data-handle=nw]'));
       await dragMouse(
         page,
         centerOf(hb2),
-        [centerOf(hb2)[0] - 2000, centerOf(hb2)[1] - 2000],
+        [centerOf(hb2)[0] + 2000, centerOf(hb2)[1] + 2000],
         6
       );
       const tiny = await rectOf(selectedPhoto(page));
@@ -430,6 +443,7 @@ for (const width of [390, 1024, 1440]) {
 
       // TC-320-06 입력 분담: 펜은 사진 위에서도 쓴다(사진을 고르지 않는다). 안 고른 사진을 마우스로 짧게 누르면 고른다.
       await page.keyboard.press('Escape');
+      await clearToasts(page);
       await expect(selectedPhoto(page)).toHaveCount(0);
       const hashBefore = await inkHash(page, canvas);
       const target = await rectOf(photos(page).first());
@@ -442,10 +456,12 @@ for (const width of [390, 1024, 1440]) {
       );
       await expect.poll(() => inkHash(page, canvas)).not.toBe(hashBefore);
       await expect(selectedPhoto(page)).toHaveCount(0);
-      const t = centerOf(await rectOf(photos(page).nth(1)));
-      await page.mouse.click(t[0], t[1]);
+      await reveal(photos(page).nth(1));
+      const t1 = await rectOf(photos(page).nth(1));
+      await page.mouse.click(t1.x + 12, t1.y + 12);
       await expect(selectedPhoto(page)).toHaveCount(1);
 
+      await clearToasts(page);
       // TC-320-07 빼기 → 토스트 되돌리기, 한 기록(Ctrl+Z)
       const count = await photos(page).count();
       await page.keyboard.press('Delete');
@@ -454,9 +470,19 @@ for (const width of [390, 1024, 1440]) {
       await shot(page, `photo-${width}-removed-toast`);
       await page.getByTestId('toast-undo').click();
       await expect(photos(page)).toHaveCount(count);
-      await page.keyboard.press('Control+z');
+      await clearToasts(page);
+      // 한 기록: 빼기 → Ctrl+Z 로 돌아오고 Ctrl+Shift+Z 로 다시 빠진다
+      await reveal(photos(page).first());
+      const t0 = await rectOf(photos(page).first());
+      await page.mouse.click(t0.x + 12, t0.y + 12);
+      await expect(selectedPhoto(page)).toHaveCount(1);
+      await page.keyboard.press('Delete');
       await expect(photos(page)).toHaveCount(count - 1);
+      await page.keyboard.press('Control+z');
+      await expect(photos(page)).toHaveCount(count);
       await page.keyboard.press('Control+Shift+z');
+      await expect(photos(page)).toHaveCount(count - 1);
+      await page.keyboard.press('Control+z');
       await expect(photos(page)).toHaveCount(count);
 
       // 10장 상한: 열 장까지 붙고 열한 번째는 안내만 나오고 장수가 그대로다
@@ -469,10 +495,6 @@ for (const width of [390, 1024, 1440]) {
       });
       await expect(photos(page)).toHaveCount(10);
       await expect(page.getByText(/10장까지/).first()).toBeVisible();
-      for (let n = 10; n > 2; n -= 1) {
-        await page.keyboard.press('Delete');
-        await expect(photos(page)).toHaveCount(n - 1);
-      }
 
       // TC-320-09b 자동 저장은 기기 초안뿐: 2초 넘게 기다려도 서버 저장은 0건, 저장 단추를 눌러야 1건
       await page.waitForTimeout(2600);
@@ -483,18 +505,18 @@ for (const width of [390, 1024, 1440]) {
       // TC-320-08 판 JSON v2 + 다시 열기: 사진 개체가 mediaId 로 실리고, 다시 열면 같은 자리에 돌아온다
       const saved = JSON.parse(server.versions[0] ?? '{}');
       expect(saved.v).toBe(2);
-      expect(saved.photos).toHaveLength(2);
+      expect(saved.photos).toHaveLength(10);
       expect(saved.photos[0].mediaId).toMatch(/^e2e-media-/);
       expect(saved.paper.w).toBeGreaterThan(100);
       const placed = await Promise.all(
-        [0, 1].map(async (i) => rectOf(photos(page).nth(i)))
+        [0, 1, 9].map(async (i) => rectOf(photos(page).nth(i)))
       );
       server.setServedVersion(server.versions[0] ?? null);
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(page.getByTestId('note-ink-layer')).toBeVisible();
-      await expect(photos(page)).toHaveCount(2);
+      await expect(photos(page)).toHaveCount(10);
       const reopened = await Promise.all(
-        [0, 1].map(async (i) => rectOf(photos(page).nth(i)))
+        [0, 1, 9].map(async (i) => rectOf(photos(page).nth(i)))
       );
       for (const [i, r] of reopened.entries()) {
         expect(Math.abs(r.width - (placed[i]?.width ?? 0))).toBeLessThan(3);

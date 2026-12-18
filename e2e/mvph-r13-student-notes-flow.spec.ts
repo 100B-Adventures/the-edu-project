@@ -267,7 +267,7 @@ test.describe.serial('R13 학생 노트 흐름 (회장 지적 5건)', () => {
         '펜(한 번 더 누르면 색·굵기)',
         '지우개',
         '되돌리기',
-        '종이 노트 사진 올리기',
+        '사진 붙이기',
         null,
       ]);
       expect((await bar.innerText()).trim()).toContain('저장');

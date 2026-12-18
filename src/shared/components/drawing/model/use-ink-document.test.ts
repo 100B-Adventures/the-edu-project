@@ -260,6 +260,17 @@ describe('TC-320-07 획과 사진이 한 기록을 쓴다(AC-85l, FDD §6.1)', (
     expect(result.current.photos.map((p) => p.id)).toEqual(['p1']);
   });
 
+  it('[정상] 고르기는 겹침 순서를 바꾸지 않아 되돌리기 자리가 어긋나지 않는다', () => {
+    const { result } = renderHook(() => useInkDocument());
+    act(() => result.current.addPhoto(photo('p1')));
+    act(() => result.current.addPhoto(photo('p2')));
+    act(() => result.current.selectPhoto('p1'));
+    expect(result.current.photos.map((p) => p.id)).toEqual(['p1', 'p2']);
+    act(() => result.current.removePhoto('p1'));
+    act(() => result.current.undo());
+    expect(result.current.photos.map((p) => p.id)).toEqual(['p1', 'p2']);
+  });
+
   it('[정상] 안 바뀐 자리로 놓으면 기록 한 줄이 생기지 않는다', () => {
     const { result } = renderHook(() => useInkDocument());
     act(() => result.current.addPhoto(photo('p1')));

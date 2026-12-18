@@ -162,7 +162,7 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     }
     expect(screen.getByTestId('edit-tool-pen')).toBeTruthy();
     // 사진 버튼은 아이콘만 보이고 이름은 읽는 글로 남는다.
-    expect(bar.textContent).toBe('종이 노트 사진 올리기저장');
+    expect(bar.textContent).toBe('사진 붙이기저장');
     expect(screen.queryByTestId('note-pin-toggle')).toBeNull();
     expect(screen.queryByTestId('note-write-link')).toBeNull();
     expect(screen.queryByTestId('note-solve-concept')).toBeNull();

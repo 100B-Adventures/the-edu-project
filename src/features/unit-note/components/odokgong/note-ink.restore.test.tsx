@@ -48,6 +48,7 @@ vi.mock(
 );
 vi.mock('@/shared/components/ui/bottom-toast', () => ({
   showBottomToast: vi.fn(),
+  dismissBottomToast: vi.fn(),
 }));
 vi.mock('@/shared/components/drawing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/components/drawing')>()),

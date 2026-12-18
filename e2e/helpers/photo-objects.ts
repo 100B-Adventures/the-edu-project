@@ -6,17 +6,17 @@ import { box, shot } from './pointer-input';
 
 export type Rect = { x: number; y: number; width: number; height: number };
 
-/** 가로 400 세로 300 짜리 시험 사진(PNG). 브라우저 캔버스로 만들어 바이트로 돌려받는다. */
+/** 가로 1600 세로 1200 짜리 시험 사진(PNG). 브라우저 캔버스로 만들어 바이트로 돌려받는다. */
 export const makePhoto = async (page: Page, color = '#3b82f6') => {
   const dataUrl = await page.evaluate((fill) => {
     const canvas = document.createElement('canvas');
-    canvas.width = 400;
-    canvas.height = 300;
+    canvas.width = 1600;
+    canvas.height = 1200;
     const ctx = canvas.getContext('2d')!;
     ctx.fillStyle = fill;
-    ctx.fillRect(0, 0, 400, 300);
+    ctx.fillRect(0, 0, 1600, 1200);
     ctx.fillStyle = '#fff';
-    ctx.fillRect(20, 20, 120, 80);
+    ctx.fillRect(80, 80, 480, 320);
     return canvas.toDataURL('image/png');
   }, color);
   return Buffer.from(dataUrl.split(',')[1] ?? '', 'base64');
@@ -170,6 +170,12 @@ export const attachPhoto = async (page: Page, expectedCount: number) => {
   });
   await expect(photos(page)).toHaveCount(expectedCount);
 };
+
+/** 화면 가운데로 올린다(아래 떠 있는 도구 막대가 사진을 가리지 않게). 누르기 전에만 쓴다 — 쓰면 위치가 바뀌므로 그 뒤에 다시 잰다. */
+export const reveal = (locator: Locator) =>
+  locator.evaluate((el) =>
+    el.scrollIntoView({ block: 'center', inline: 'center' })
+  );
 
 export const rectOf = async (locator: Locator): Promise<Rect> => {
   await locator.scrollIntoViewIfNeeded();

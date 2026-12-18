@@ -61,6 +61,7 @@ vi.mock(
 
 vi.mock('@/shared/components/ui/bottom-toast', () => ({
   showBottomToast: mocks.toast,
+  dismissBottomToast: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({

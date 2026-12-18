@@ -28,7 +28,7 @@ export type InkDocAction =
   /** 끌기·크기·화살표 한 번이 끝났을 때의 자리(누름~뗌 한 줄). 같으면 기록하지 않는다. */
   | { type: 'photo-patch'; id: string; after: PhotoBox }
   | { type: 'photo-remove'; id: string }
-  /** 고르기(풀기는 null). 고른 사진은 겹침 맨 위로 올라가며 이것은 기록에 넣지 않는다. */
+  /** 고르기(풀기는 null). 기록에 넣지 않고 겹침 순서도 바꾸지 않는다(고른 사진은 화면에서만 위로 뜬다). */
   | { type: 'photo-select'; id: string | null }
   /** 토스트 "되돌리기": 마지막 기록 줄이 이 사진을 뺀 줄일 때만 그 줄을 되돌린다(그 뒤 다른 동작이 있었으면 건드리지 않는다). */
   | { type: 'photo-restore'; id: string }
@@ -262,12 +262,9 @@ export function inkDocReducer(
       if (action.id === null) return { ...state, selectedId: null };
       const picked = state.photos.find((p) => p.id === action.id);
       if (!picked) return state;
-      // 고른 사진은 겹침 맨 위로 올라간다(마지막에 고른 사진이 위, 기록에는 넣지 않는다).
-      return {
-        ...state,
-        photos: [...state.photos.filter((p) => p.id !== action.id), picked],
-        selectedId: action.id,
-      };
+      // 고르기는 겹침 순서를 바꾸지 않는다(기록 밖이라 순서가 바뀌면 되돌리기 자리가 어긋난다).
+      // 고른 사진은 화면에서만 획 위로 떠오른다(InkPhotos 의 선택 층).
+      return { ...state, selectedId: action.id };
     }
     case 'photo-restore': {
       const entry = state.undoStack[state.undoStack.length - 1];

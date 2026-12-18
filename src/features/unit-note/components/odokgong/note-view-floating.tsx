@@ -111,6 +111,7 @@ export const NoteActionBar = ({
   ink,
   full,
   onPhoto,
+  photoLabel = '종이 노트 사진 올리기',
   hidden,
 }: {
   /** 도구 상태 + 저장. 노트 상세(NoteInk)와 노트 쓰기가 같은 모양으로 준다. */
@@ -118,6 +119,8 @@ export const NoteActionBar = ({
   full: boolean;
   /** 사진 찍기 창에서 찍은(고른) 사진. 이 단원 끝쪽에 새 쪽으로 붙는다. */
   onPhoto: (file: File) => void;
+  /** 사진 단추 이름. 노트 상세(시안 note-view)는 '사진 붙이기', 노트 쓰기(시안 solve)는 기본값. */
+  photoLabel?: string;
   hidden?: boolean;
 }) => {
   const barRef = useRef<HTMLDivElement>(null);
@@ -151,7 +154,7 @@ export const NoteActionBar = ({
       <EditToolbar
         controls={ink}
         onPhoto={onPhoto}
-        photoLabel="종이 노트 사진 올리기"
+        photoLabel={photoLabel}
         photoToast={false}
         photoHint="종이 노트를 칸 안에"
         photoIconOnly="always"

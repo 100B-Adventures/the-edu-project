@@ -1,6 +1,9 @@
 import { type RefObject, useCallback, useRef, useState } from 'react';
 
-import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+import {
+  dismissBottomToast,
+  showBottomToast,
+} from '@/shared/components/ui/bottom-toast';
 import {
   type NoteEvent,
   trackNoteEvent,
@@ -16,6 +19,8 @@ import {
 import type { PhotoBox, PhotoObject } from '../types';
 import { PhotoUploadError, uploadInkPhoto } from './upload-ink-photo';
 import type { useInkDocument } from './use-ink-document';
+
+const UPLOADING_TOAST = 'ink-photo-uploading';
 
 export const PHOTO_LIMIT_TOAST =
   '한 쪽에 사진은 10장까지 붙일 수 있어요. 사진을 하나 빼고 붙여 주세요';
@@ -65,7 +70,10 @@ export function useInkPhotoAttach(args: {
       }
       busyRef.current = true;
       setBusy(true);
-      showBottomToast('사진 올리는 중', { aboveTools: true });
+      showBottomToast('사진 올리는 중', {
+        aboveTools: true,
+        toastId: UPLOADING_TOAST,
+      });
       try {
         const uploaded = await uploadInkPhoto(file);
         const { store, paperRef } = ref.current;
@@ -114,6 +122,7 @@ export function useInkPhotoAttach(args: {
         });
         return false;
       } finally {
+        dismissBottomToast(UPLOADING_TOAST);
         busyRef.current = false;
         setBusy(false);
       }
