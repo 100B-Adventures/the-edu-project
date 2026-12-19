@@ -54,3 +54,26 @@ export const roomPeriodProgress = (
   const percent = Math.round(Math.min(Math.max(ratio, 0), 1) * 100);
   return { label: '기간 진행', percent };
 };
+
+/**
+ * 58일 프로그램 진행 고리 값(시안 3.1.13 day-room). 칸 수 = 방 기간의 날수, 일차 = 오늘이 그 안의 몇째 날인지.
+ * 기간을 읽을 수 없거나 58일 프로그램 방이 아니면 undefined 라 고리를 그리지 않는다(글자와 칠한 비율이 어긋나지 않게 한 값에서 둘 다 만든다).
+ */
+export const roomProgramRing = (
+  summary: Pick<OfficeSummary, 'periodStart' | 'periodEnd' | 'roomKind'>,
+  now: Date = new Date()
+): { day: number; total: number } | undefined => {
+  if (summary.roomKind !== 'PROGRAM_58') return undefined;
+  if (!summary.periodStart || !summary.periodEnd) return undefined;
+  const start = Date.parse(summary.periodStart);
+  const end = Date.parse(summary.periodEnd);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start)
+    return undefined;
+  const DAY = 86_400_000;
+  const total = Math.round((end - start) / DAY) + 1;
+  const day = Math.min(
+    Math.max(Math.floor((now.getTime() - start) / DAY) + 1, 1),
+    total
+  );
+  return { day, total };
+};

@@ -34,6 +34,7 @@ import {
   roomKindLabel,
   roomMetaLine,
   roomPeriodProgress,
+  roomProgramRing,
 } from './office-summary-model';
 import { RoomPreviewButton } from './room-preview-button';
 import { StudentTurnStrip } from './student-turn-strip';
@@ -218,6 +219,7 @@ export const OfficeFrame = ({
             kindLabel={kindLabel}
             metaLine={metaLine}
             progress={summary ? roomPeriodProgress(summary) : undefined}
+            ring={role === 'student' ? roomProgramRing(summary) : undefined}
             artSrc="/studyroom/room-art.jpg"
           />
         )}
