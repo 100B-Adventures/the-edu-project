@@ -29,12 +29,13 @@ const toTime = (deadline: string) => {
 
 /** 지난 마감은 빼고 가까운 날짜순으로 최대 3건. */
 export const pickUpcomingHomework = <T extends UpcomingHomeworkItem>(
-  items: readonly T[]
+  items: readonly T[],
+  limit: number = UPCOMING_HOMEWORK_LIMIT
 ): T[] =>
   items
     .filter((item) => item.deadlineLabel !== 'OVERDUE')
     .sort((a, b) => toTime(a.deadline) - toTime(b.deadline))
-    .slice(0, UPCOMING_HOMEWORK_LIMIT);
+    .slice(0, limit);
 
 /** "12/03 23:59". 형식을 못 읽으면 빈 글자. */
 export const formatDeadline = (deadline: string) => {
@@ -63,9 +64,13 @@ export const useUpcomingHomework = (
     enabled && role === 'student'
   );
   const query = role === 'teacher' ? teacherQuery : studentQuery;
-  const items = pickUpcomingHomework<UpcomingHomeworkItem>(
-    query.data?.content ?? []
-  );
+  const content = query.data?.content ?? [];
+  const items = pickUpcomingHomework<UpcomingHomeworkItem>(content);
+  // 시안 day-room: 3건 뒤는 "과제 N개 더 보기" 로 같은 자리에 붙는다. 목록 API 한 쪽(20건) 안에서 센다.
+  const rest = pickUpcomingHomework<UpcomingHomeworkItem>(
+    content,
+    Number.MAX_SAFE_INTEGER
+  ).slice(UPCOMING_HOMEWORK_LIMIT);
   const status: UpcomingHomeworkStatus = query.isError
     ? 'error'
     : !enabled || query.isPending
@@ -73,5 +78,5 @@ export const useUpcomingHomework = (
       : items.length === 0
         ? 'empty'
         : 'ready';
-  return { status, items, refetch: () => query.refetch() };
+  return { status, items, rest, refetch: () => query.refetch() };
 };

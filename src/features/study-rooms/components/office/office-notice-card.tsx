@@ -72,7 +72,7 @@ export const OfficeNoticeCard = ({
         data-testid="office-notice-empty"
         className="font-body2-normal text-gray-9"
       >
-        아직 공지가 없어요
+        아직 공지가 없어요 · 선생님이 올리면 알림으로 알려 드려요
       </p>
     )}
   </section>

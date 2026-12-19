@@ -18,7 +18,7 @@ export const ProgressRing = ({ day, total }: ProgressRingProps) => {
       data-testid="room-progress-ring"
       data-day={day}
       data-total={total}
-      className="relative flex-none size-20 shell:size-33"
+      className="relative flex-none size-20.5 shell:size-33"
     >
       <svg
         viewBox="0 0 120 120"
@@ -32,7 +32,7 @@ export const ProgressRing = ({ day, total }: ProgressRingProps) => {
             y1={index === day - 1 ? 3 : 6}
             x2="60"
             y2="17"
-            strokeWidth="3.2"
+            strokeWidth={index === day - 1 ? 4 : 3.2}
             strokeLinecap="round"
             transform={`rotate(${((index * 360) / total).toFixed(2)} 60 60)`}
             className={index < day ? 'stroke-orange-9' : 'stroke-gray-3'}

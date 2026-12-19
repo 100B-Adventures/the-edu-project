@@ -280,10 +280,10 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     const first = renderFrame('student');
     expect(screen.getByTestId('office-aside')).toBeTruthy();
     expect(screen.getByTestId('upcoming-homework-empty')).toHaveTextContent(
-      '다가오는 과제가 없어요'
+      '이번 주 과제가 없어요'
     );
     expect(screen.getByTestId('office-notice-empty').textContent).toBe(
-      '아직 공지가 없어요'
+      '아직 공지가 없어요 · 선생님이 올리면 알림으로 알려 드려요'
     );
     first.unmount();
     mocks.notices.mockReturnValue({

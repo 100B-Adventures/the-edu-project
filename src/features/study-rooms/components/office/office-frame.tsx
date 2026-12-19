@@ -132,6 +132,8 @@ export const OfficeFrame = ({
   const studentStack = role === 'student' && segment !== 'lesson';
   // PRD AC-89a: 학생 교무실은 탭 없이 강의·과제·공지·질문·구성원이 한 화면에 있다. 각 칸의 '전체 보기'가 기존 상세 쪽으로 간다(AC-80g).
   const studentOnePage = role === 'student';
+  // 시안 3.1.13 day-room: 학생 한 화면은 왼쪽 과제 → 질문 → 강의, 오른쪽 공지 → 구성원(768 이상 두 열, 이하 한 열).
+  const overview = studentStack && segment === 'note' && !!summary;
   const memberStrip =
     summary && segment !== 'lesson' ? (
       <MemberStrip
@@ -292,10 +294,11 @@ export const OfficeFrame = ({
               })()}
             />
           )}
-          {role === 'student' && segment !== 'lesson' && (
+          {role === 'student' && segment !== 'lesson' && !overview && (
             <TodayLectureCard lectures={lecturesQuery.data ?? []} />
           )}
           {!teacherSplit &&
+            !overview &&
             (studentStack && memberStrip ? (
               <div className="max-shell:order-6 min-w-0">{memberStrip}</div>
             ) : (
@@ -396,45 +399,26 @@ export const OfficeFrame = ({
                 segment={segment}
               />
             )}
-          {role === 'student' && segment !== 'lesson' && !!summary && (
-            <Button
-              asChild
-              size="cta"
-              className="shadow-odok-card shell:right-8 shell:bottom-8 fixed right-4 bottom-20 z-(--z-layer-chrome)"
-            >
-              <Link
-                href={`/study-rooms/${studyRoomId}/qna/new`}
-                data-testid="office-ask-fab"
-              >
-                <MessageSquare
-                  aria-hidden
-                  className="size-5"
-                />
-                질문 올리기
-              </Link>
-            </Button>
-          )}
-          <div
-            className={cn(
-              'gap-block-gap grid min-w-0 grid-cols-1 items-start',
-              studentStack && 'max-shell:contents',
-              showAside &&
-                'shell:grid-cols-[minmax(0,1fr)_var(--spacing-office-aside)]'
-            )}
-          >
+          {overview && (
             <div
-              className={cn(
-                'min-w-0 overflow-x-auto',
-                studentStack && 'max-shell:order-4'
-              )}
-              data-testid="office-main"
+              className="gap-block-gap shell:grid-cols-[minmax(0,1.45fr)_minmax(0,0.75fr)] grid min-w-0 grid-cols-1 items-start"
+              data-testid="office-overview-grid"
             >
-              {children}
-              {studentOnePage && segment === 'note' && !!summary && (
+              <div
+                className="gap-block-gap flex min-w-0 flex-col"
+                data-testid="office-main"
+              >
+                <UpcomingHomework
+                  studyRoomId={studyRoomId}
+                  status={upcoming.status}
+                  items={upcoming.items}
+                  rest={upcoming.rest}
+                  onRetry={upcoming.refetch}
+                />
                 <section
                   aria-label="질문과 답변"
                   data-testid="office-qna-section"
-                  className="gap-block-gap mt-block-gap flex flex-col"
+                  className="border-line-line1 rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
                 >
                   <div className="gap-content-gap flex items-baseline justify-between">
                     <h3 className="font-headline2-heading text-text-main">
@@ -450,33 +434,89 @@ export const OfficeFrame = ({
                   </div>
                   <StudentQnaCards studyRoomId={studyRoomId} />
                 </section>
-              )}
-            </div>
-            {showAside && (
+                <TodayLectureCard lectures={lecturesQuery.data ?? []} />
+                <div className="min-w-0 overflow-x-auto">{children}</div>
+              </div>
               <aside
                 aria-label="교무실 오른쪽 칸"
                 data-testid="office-aside"
-                className={cn(
-                  'gap-block-gap flex min-w-0 flex-col',
-                  studentStack && 'max-shell:order-2'
-                )}
+                className="gap-block-gap flex min-w-0 flex-col"
               >
-                <UpcomingHomework
-                  studyRoomId={studyRoomId}
-                  status={upcoming.status}
-                  items={upcoming.items}
-                  onRetry={upcoming.refetch}
-                />
                 <OfficeNoticeCard
                   studyRoomId={studyRoomId}
                   status={noticeStatus}
                   notice={latestNotice ?? null}
                   onRetry={() => noticesQuery.refetch()}
                 />
-                {teacherSplit && memberStrip}
+                {memberStrip}
               </aside>
-            )}
-          </div>
+            </div>
+          )}
+          {!overview && (
+            <div
+              className={cn(
+                'gap-block-gap grid min-w-0 grid-cols-1 items-start',
+                studentStack && 'max-shell:contents',
+                showAside &&
+                  'shell:grid-cols-[minmax(0,1fr)_var(--spacing-office-aside)]'
+              )}
+            >
+              <div
+                className={cn(
+                  'min-w-0 overflow-x-auto',
+                  studentStack && 'max-shell:order-4'
+                )}
+                data-testid="office-main"
+              >
+                {children}
+                {studentOnePage && segment === 'note' && !!summary && (
+                  <section
+                    aria-label="질문과 답변"
+                    data-testid="office-qna-section"
+                    className="gap-block-gap mt-block-gap flex flex-col"
+                  >
+                    <div className="gap-content-gap flex items-baseline justify-between">
+                      <h3 className="font-headline2-heading text-text-main">
+                        질문과 답변
+                      </h3>
+                      <Link
+                        href={`/study-rooms/${studyRoomId}/qna`}
+                        data-testid="office-qna-all"
+                        className="font-caption-heading text-gray-9 min-h-touch-min inline-flex items-center underline"
+                      >
+                        전체 보기
+                      </Link>
+                    </div>
+                    <StudentQnaCards studyRoomId={studyRoomId} />
+                  </section>
+                )}
+              </div>
+              {showAside && (
+                <aside
+                  aria-label="교무실 오른쪽 칸"
+                  data-testid="office-aside"
+                  className={cn(
+                    'gap-block-gap flex min-w-0 flex-col',
+                    studentStack && 'max-shell:order-2'
+                  )}
+                >
+                  <UpcomingHomework
+                    studyRoomId={studyRoomId}
+                    status={upcoming.status}
+                    items={upcoming.items}
+                    onRetry={upcoming.refetch}
+                  />
+                  <OfficeNoticeCard
+                    studyRoomId={studyRoomId}
+                    status={noticeStatus}
+                    notice={latestNotice ?? null}
+                    onRetry={() => noticesQuery.refetch()}
+                  />
+                  {teacherSplit && memberStrip}
+                </aside>
+              )}
+            </div>
+          )}
         </>
       )}
     </div>

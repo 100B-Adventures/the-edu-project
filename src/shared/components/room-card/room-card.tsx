@@ -83,7 +83,7 @@ export const RoomCard = ({
             {kindLabel}
           </span>
         )}
-        <h2 className="font-headline2-heading text-text-main text-heading-wrap">
+        <h2 className="font-headline2-heading text-text-main text-heading-wrap line-clamp-2">
           {name}
         </h2>
         {teacherName && (
