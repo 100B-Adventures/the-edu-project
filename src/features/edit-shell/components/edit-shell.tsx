@@ -833,7 +833,7 @@ export const EditShell = ({
                       type="button"
                       aria-label={`${panel.label} ${direction} 방향으로 창 크기 조절`}
                       data-resize-direction={direction}
-                      className={`group/handle absolute flex size-11 items-center justify-center ${RESIZE_POSITION[direction]}`}
+                      className={`group/handle absolute flex size-6 items-center justify-center ${RESIZE_POSITION[direction]}`}
                       onPointerDown={(event) =>
                         beginResize(panelId, direction, event)
                       }
