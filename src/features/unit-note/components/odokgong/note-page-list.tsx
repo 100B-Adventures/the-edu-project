@@ -39,12 +39,15 @@ export const NotePageList = ({
   ops,
   onSelect,
   onClose,
+  hint,
 }: {
   pages: UnitNotePage[];
   index: number;
   ops: Ops;
   onSelect: (index: number) => void;
   onClose: () => void;
+  /** 쪽 추가 단추 위에 보이는 안내(새 노트: 저장하면 쪽을 추가할 수 있어요). */
+  hint?: string;
 }) => {
   const [menuAt, setMenuAt] = useState<number | null>(null);
   const currentRef = useRef<HTMLLIElement>(null);
@@ -234,6 +237,14 @@ export const NotePageList = ({
         ))}
       </ol>
       <footer className="px-3 pb-3">
+        {hint && (
+          <p
+            data-testid="note-page-hint"
+            className="font-caption-normal text-gray-9 mb-2 text-center"
+          >
+            {hint}
+          </p>
+        )}
         <Button
           type="button"
           variant="outlined"

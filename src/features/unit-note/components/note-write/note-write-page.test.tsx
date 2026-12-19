@@ -277,6 +277,20 @@ describe('S10 실제 unit-note version caller', () => {
 });
 
 describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () => {
+  it('T-NWR-PAGES-1 머리줄 1 / 1쪽 칩을 누르면 쪽 목록이 열리고, 저장 전에는 쪽 추가가 막혀 안내가 보인다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    const chip = screen.getByTestId('note-page-list-toggle');
+    expect(chip).toHaveTextContent('1 / 1쪽');
+    expect(screen.queryByTestId('note-page-list')).toBeNull();
+    await user.click(chip);
+    expect(screen.getByTestId('note-page-list')).toBeInTheDocument();
+    expect(screen.getByTestId('note-page-add-end')).toBeDisabled();
+    expect(screen.getByTestId('note-page-hint')).toHaveTextContent(
+      '저장하면 쪽을 추가할 수 있어요'
+    );
+  });
+
   it('T-NWR-NEW-1 필기를 올려 이 단원에 새 쪽을 만들고(저장 호출 1건), 내 노트 목록으로 돌아간다', async () => {
     mocks.upload.mockResolvedValue({ mediaId: 'media-new' });
     mocks.append.mockResolvedValue({

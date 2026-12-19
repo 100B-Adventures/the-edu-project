@@ -5,13 +5,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { unitNoteKeys } from '@/entities/unit-note';
-import type { UnitNoteDetail } from '@/entities/unit-note';
+import type { UnitNoteDetail, UnitNotePage } from '@/entities/unit-note';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import {
   NoteFocusBar,
   NoteFocusToggle,
 } from '@/features/unit-note/components/odokgong/note-focus';
+import { NotePageList } from '@/features/unit-note/components/odokgong/note-page-list';
 import { NoteStageFrame } from '@/features/unit-note/components/odokgong/note-stage-frame';
 import {
   NoteActionBar,
@@ -62,6 +63,7 @@ import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Files } from 'lucide-react';
 
 import { type DraftPhoto, PhotoShrinkError } from '../../lib/draft-photo';
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
@@ -103,6 +105,29 @@ export const parseSavedHandwriting = (
 };
 
 /** 아직 노트가 하나도 없는 단원을 위한 빈 상세(자료 창이 수업 층 0개로 열린다). */
+/** 새 노트는 서버 쪽이 없어 첫 저장 전에는 한 쪽(빈 종이)만 표시한다. 쪽 추가·이동·지우기는 저장 뒤 노트 상세에서 된다. */
+const NEW_PAGE: UnitNotePage = {
+  pageId: -1,
+  versionId: null,
+  position: 0,
+  source: 'PEN',
+  fileName: '',
+  mimeType: null,
+  sizeBytes: null,
+  viewUrl: null,
+  cover: true,
+  hiddenByStudent: false,
+  teacherId: null,
+  teacherMemo: null,
+  createdAt: null,
+};
+const NEW_PAGE_OPS = {
+  busy: true,
+  addBlank: () => {},
+  move: () => {},
+  remove: () => {},
+};
+
 const EMPTY_DETAIL = (nodeId: number): UnitNoteDetail =>
   ({
     nodeId,
@@ -176,6 +201,7 @@ export const NoteWritePage = ({
   // 전체 화면은 머리 단추·Esc 로만 켜고 끈다. 종이 누름은 켜지 않는다(AC-85c-2·A135).
   const [full, setFull] = useState(false);
   const { focus, setFocus } = usePaperFocus(full);
+  const [pageListOpen, setPageListOpen] = useState(false);
   useEffect(() => {
     if (!full) return;
     const onKey = (event: KeyboardEvent) => {
@@ -589,6 +615,21 @@ export const NoteWritePage = ({
           >
             편집 중 · 자동 저장
           </small>
+          <Button
+            type="button"
+            variant="unstyled"
+            data-testid="note-page-list-toggle"
+            aria-label="쪽 목록"
+            aria-expanded={pageListOpen}
+            onClick={() => setPageListOpen((open) => !open)}
+            className="font-body2-heading border-line-line1 min-h-touch-min gap-inline-gap-xs flex items-center rounded-full border bg-white px-3.5 whitespace-nowrap"
+          >
+            <Files
+              size={16}
+              aria-hidden="true"
+            />
+            1 / 1쪽
+          </Button>
           {lessonRefId !== undefined && (
             <span
               data-testid="note-write-lesson-badge"
@@ -728,6 +769,16 @@ export const NoteWritePage = ({
               total={1}
               onFull={() => setFull(true)}
               onExit={() => setFocus(false)}
+            />
+          )}
+          {pageListOpen && (
+            <NotePageList
+              pages={[NEW_PAGE]}
+              index={0}
+              ops={NEW_PAGE_OPS}
+              onSelect={() => setPageListOpen(false)}
+              onClose={() => setPageListOpen(false)}
+              hint="저장하면 쪽을 추가할 수 있어요"
             />
           )}
           <NoteFloatingTools
