@@ -72,7 +72,7 @@ export const NotePageList = ({
       aria-label="쪽 목록"
       className={cn(
         'border-line-line1 shadow-odok-2 z-(--z-layer-chrome) flex flex-col border bg-white',
-        'max-shell:fixed max-shell:inset-x-0 max-shell:bottom-0 max-shell:max-h-[min(64vh,560px)] max-shell:rounded-t-[20px]',
+        'max-shell:fixed max-shell:inset-x-0 max-shell:bottom-0 max-shell:max-h-[min(64vh,560px)] max-shell:rounded-t-3xl',
         'shell:absolute shell:top-3 shell:bottom-3 shell:left-3 shell:w-54 shell:rounded-2xl'
       )}
     >
@@ -118,9 +118,7 @@ export const NotePageList = ({
               }}
               className={cn(
                 'relative block aspect-[5/7] w-full overflow-hidden rounded-md border-2 bg-white',
-                at === index
-                  ? 'border-orange-9 border-[3px]'
-                  : 'border-line-line1'
+                at === index ? 'border-orange-9 border-4' : 'border-line-line1'
               )}
             >
               {page.viewUrl ? (
@@ -159,7 +157,8 @@ export const NotePageList = ({
                 data-testid="note-page-menu"
                 className="border-line-line1 shadow-odok-2 absolute top-11 right-1 z-30 w-44 overflow-hidden rounded-xl border bg-white"
               >
-                <button
+                <Button
+                  variant="unstyled"
                   role="menuitem"
                   type="button"
                   disabled={full || ops.busy}
@@ -168,8 +167,9 @@ export const NotePageList = ({
                   onClick={() => act(() => ops.addBlank('before', at))}
                 >
                   앞에 쪽 추가
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="unstyled"
                   role="menuitem"
                   type="button"
                   disabled={full || ops.busy}
@@ -178,8 +178,9 @@ export const NotePageList = ({
                   onClick={() => act(() => ops.addBlank('after', at))}
                 >
                   뒤에 쪽 추가
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="unstyled"
                   role="menuitem"
                   type="button"
                   disabled={!canMoveUp(at) || ops.busy}
@@ -188,8 +189,9 @@ export const NotePageList = ({
                   onClick={() => act(() => ops.move(at, at - 1))}
                 >
                   위로 옮기기
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="unstyled"
                   role="menuitem"
                   type="button"
                   disabled={!canMoveDown(at, total) || ops.busy}
@@ -198,8 +200,9 @@ export const NotePageList = ({
                   onClick={() => act(() => ops.move(at, at + 1))}
                 >
                   아래로 옮기기
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="unstyled"
                   role="menuitem"
                   type="button"
                   disabled={
@@ -216,7 +219,7 @@ export const NotePageList = ({
                   onClick={() => act(() => ops.remove(at))}
                 >
                   쪽 지우기
-                </button>
+                </Button>
                 {deleteBlockedReason(total) && (
                   <p
                     data-testid="note-page-delete-reason"
