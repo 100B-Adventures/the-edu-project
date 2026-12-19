@@ -23,7 +23,7 @@ export const AppTabBar = ({
   return (
     <nav
       aria-label={label}
-      className="border-gray-3 bg-gray-white min-h-odok-tabbar-height shell:hidden fixed right-0 bottom-0 left-0 z-(--z-layer-chrome) flex border-t pb-[env(safe-area-inset-bottom)]"
+      className="border-gray-3 bg-gray-white min-h-odok-tabbar-height shell:hidden sticky bottom-0 z-(--z-layer-chrome) mt-auto flex border-t pb-[env(safe-area-inset-bottom)]"
       data-testid={testId}
       data-shell-chrome
     >

@@ -42,7 +42,7 @@ export const OdokgongShell = ({
 
   return (
     <div
-      className={`${surface.white ? 'bg-gray-white' : 'bg-system-background'} shell:pl-odok-sidebar-width shell:before:content-[''] shell:before:w-odok-sidebar-width shell:before:bg-gray-white shell:before:border-gray-3 shell:before:pointer-events-none shell:before:absolute shell:before:inset-y-0 shell:before:left-0 shell:before:border-r relative min-h-screen`}
+      className={`${surface.white ? 'bg-gray-white' : 'bg-system-background'} shell:pl-odok-sidebar-width shell:before:content-[''] shell:before:w-odok-sidebar-width shell:before:bg-gray-white shell:before:border-gray-3 shell:before:pointer-events-none shell:before:absolute shell:before:inset-y-0 shell:before:left-0 shell:before:border-r max-shell:flex max-shell:flex-col relative min-h-screen`}
       data-odok-shell
       data-private-role={role}
     >
@@ -64,12 +64,10 @@ export const OdokgongShell = ({
           />
         )}
       </div>
-      {/* 휴대폰 폭에서 아래 고정 탭 막대가 마지막 버튼(예: 답변 '작성하기')을 가리지 않게 막대 높이만큼 비워 둔다. */}
+      {/* 하단 탭은 sticky(시안·A234, fixed 아님)라 본문 흐름 맨 아래에 놓인다. 본문이 짧으면 flex-1 로 탭이 화면 아래로 밀린다. */}
       <div
         data-shell-body
-        className={
-          hideMobileChrome ? 'w-full' : 'max-shell:pb-odok-tabbar-height w-full'
-        }
+        className={hideMobileChrome ? 'w-full' : 'max-shell:flex-1 w-full'}
       >
         {children}
       </div>
