@@ -469,27 +469,6 @@ export const OfficeFrame = ({
                 data-testid="office-main"
               >
                 {children}
-                {studentOnePage && segment === 'note' && !!summary && (
-                  <section
-                    aria-label="질문과 답변"
-                    data-testid="office-qna-section"
-                    className="gap-block-gap mt-block-gap flex flex-col"
-                  >
-                    <div className="gap-content-gap flex items-baseline justify-between">
-                      <h3 className="font-headline2-heading text-text-main">
-                        질문과 답변
-                      </h3>
-                      <Link
-                        href={`/study-rooms/${studyRoomId}/qna`}
-                        data-testid="office-qna-all"
-                        className="font-caption-heading text-gray-9 min-h-touch-min inline-flex items-center underline"
-                      >
-                        전체 보기
-                      </Link>
-                    </div>
-                    <StudentQnaCards studyRoomId={studyRoomId} />
-                  </section>
-                )}
               </div>
               {showAside && (
                 <aside

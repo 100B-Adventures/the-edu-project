@@ -64,13 +64,13 @@ export const useUpcomingHomework = (
     enabled && role === 'student'
   );
   const query = role === 'teacher' ? teacherQuery : studentQuery;
-  const content = query.data?.content ?? [];
-  const items = pickUpcomingHomework<UpcomingHomeworkItem>(content);
-  // 시안 day-room: 3건 뒤는 "과제 N개 더 보기" 로 같은 자리에 붙는다. 목록 API 한 쪽(20건) 안에서 센다.
-  const rest = pickUpcomingHomework<UpcomingHomeworkItem>(
-    content,
+  // 시안 day-room: 3건 뒤는 "과제 N개 더 보기" 로 같은 자리에 붙는다. 목록 API 한 쪽(20건) 안에서 센다. 정렬은 한 번만 한다.
+  const sorted = pickUpcomingHomework<UpcomingHomeworkItem>(
+    query.data?.content ?? [],
     Number.MAX_SAFE_INTEGER
-  ).slice(UPCOMING_HOMEWORK_LIMIT);
+  );
+  const items = sorted.slice(0, UPCOMING_HOMEWORK_LIMIT);
+  const rest = sorted.slice(UPCOMING_HOMEWORK_LIMIT);
   const status: UpcomingHomeworkStatus = query.isError
     ? 'error'
     : !enabled || query.isPending
