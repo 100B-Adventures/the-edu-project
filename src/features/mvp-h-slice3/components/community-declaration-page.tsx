@@ -48,7 +48,7 @@ export const DeclarationPage = () => {
           <section
             aria-label="사진으로 자기선언 시작"
             data-testid="declare-hero"
-            className="bg-gray-12 rounded-section p-card-pad gap-content-gap shell:grid shell:grid-cols-2 shell:items-center flex flex-col text-white"
+            className="bg-gray-12 rounded-section p-card-pad gap-content-gap shell:grid shell:grid-cols-[1.2fr_0.8fr] shell:items-stretch flex flex-col text-white"
           >
             <div className="min-w-0">
               <small className="font-caption-heading text-white/80">

@@ -14,10 +14,10 @@ import { slice3Repository } from '../../api/slice3.repository';
 import { useSlice3Resource } from '../../hooks/use-slice3-resource';
 import type { DeclarationKind, FeedItem } from '../../model/types';
 import { Slice3Status } from '../slice3-layout';
-import { DECLARATION_KINDS, declarationKindLabel } from './declaration-kinds';
+import { declarationKindLabel } from './declaration-kinds';
 import { DeclarationLoginSheet } from './declaration-login-sheet';
 
-type KindFilter = 'ALL' | 'EXEC' | DeclarationKind;
+type KindFilter = 'ALL' | 'EXEC' | 'WRITTEN';
 
 const monthDay = (iso?: string | null) => {
   if (!iso) return null;
@@ -202,13 +202,18 @@ export const DeclarationList = ({
   );
   const resource = useSlice3Resource(load);
   const items = resource.data?.items ?? [];
+  // 목록 필터는 시안 3칩(전체 · 회고·다짐 · 실행 기록). 각오·계획은 전체에서만 보인다. 4종은 쓰기 칸(composer)에 그대로 있다.
   // '실행 기록'(3.1.9 declare 필터)은 공개 목록 응답에 실행 기록 값이 없어 항상 빈 상태다. 값을 지어내지 않는다.
   const shown =
     filter === 'ALL'
       ? items
       : filter === 'EXEC'
         ? []
-        : items.filter((item) => item.declarationKind === filter);
+        : items.filter(
+            (item) =>
+              item.declarationKind === 'RETRO' ||
+              item.declarationKind === 'PLEDGE'
+          );
 
   return (
     <div className="gap-section-gap flex flex-col">
@@ -225,7 +230,7 @@ export const DeclarationList = ({
       >
         {[
           { id: 'ALL' as const, label: '전체' },
-          ...DECLARATION_KINDS,
+          { id: 'WRITTEN' as const, label: '회고·다짐' },
           { id: 'EXEC' as const, label: '실행 기록' },
         ].map((chip) => (
           <Button
