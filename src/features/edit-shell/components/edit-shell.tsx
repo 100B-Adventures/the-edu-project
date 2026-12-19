@@ -352,7 +352,7 @@ export const EditShell = ({
             solveScreen
               ? cn(
                   full
-                    ? 'flex flex-nowrap items-center'
+                    ? 'max-shell:flex-wrap flex items-center'
                     : 'max-shell:grid max-shell:grid-cols-[minmax(0,1fr)_auto_auto] max-shell:items-center shell:flex shell:flex-wrap shell:items-center'
                 )
               : full
@@ -360,7 +360,7 @@ export const EditShell = ({
                 : 'flex flex-wrap items-center',
             // 좁은 폭 전체 화면: 머리를 한 줄로 줄인다(제목 · 시간 · 끄기). 포인트·더보기·부제는 전체 화면을 끄면 나온다.
             full &&
-              'max-odok-wide:[&_[data-testid=solve-points]]:hidden max-shell:[&_[data-testid=solve-more-actions]]:hidden max-shell:[&_[data-testid=note-write-points]]:hidden max-shell:[&_[data-testid=note-write-subtitle]]:hidden max-shell:[&_[data-testid=solve-timer]]:order-none! max-shell:[&_[data-testid=solve-timer]]:ml-auto'
+              'max-shell:[&_[data-testid=solve-layout-toggle]]:hidden max-shell:[&_[data-testid=solve-focus]]:hidden max-shell:[&_[data-testid=solve-more-actions]]:hidden max-shell:[&_[data-testid=note-write-points]]:hidden max-shell:[&_[data-testid=note-write-subtitle]]:hidden max-shell:[&_[data-testid=solve-timer]]:order-none! max-shell:[&_[data-testid=solve-timer]]:ml-auto'
           )}
         >
           {/* 1024~1279: 머리줄은 두 줄(첫 줄 제목·상태, 둘째 줄 보기 전환·배치). 시안 v3.1.10 solve.html:563-572 */}

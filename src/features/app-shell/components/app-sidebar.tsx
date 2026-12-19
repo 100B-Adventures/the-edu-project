@@ -69,6 +69,7 @@ export const AppSidebar = ({
       <div className="mb-6 px-3 pt-1">
         <Link
           href="/"
+          aria-label="오독공 홈으로"
           className="min-h-touch-min inline-flex items-center"
         >
           <OdokLogo size="side" />
