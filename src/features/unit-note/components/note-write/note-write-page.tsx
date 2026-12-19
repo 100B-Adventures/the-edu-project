@@ -395,8 +395,34 @@ export const NoteWritePage = ({
       (isNew
         ? strokes.length > 0 || photos.length > 0
         : text.trim() !== '' || strokes.length > 0 || photos.length > 0));
+  // 저장으로 노트를 만드는 두 길(저장 단추, 쪽 추가)이 같이 부르는 후처리: 수업 반영 연결 · AI 대기 표시 · 활동 기록.
+  const afterNoteCreated = (result: { id: number; pageId: number }) => {
+    attachLessonRef(result.pageId);
+    markAiWait(`page:${result.pageId}`);
+    // 활동 원장은 (학생, ref_type, ref_id) 가 유일하고 시간이 겹치면 거절한다(409 DUPLICATED/OVERLAP).
+    // 쪽(page)을 키로 쓰면 같은 쪽의 두 번째 저장이 늘 409 라서, 저장한 판(version)을 키로 쓰고
+    // 다음 저장의 시작을 이번 끝으로 옮겨 구간이 겹치지 않게 한다.
+    const endedAt = new Date().toISOString();
+    void scheduleApi
+      .createActivitySession({
+        kind: 'NOTE_WRITE',
+        startedAt: startedAt.current,
+        endedAt,
+        refType: 'UNIT_NOTE_VERSION',
+        refId: result.id,
+      })
+      .then(() => {
+        startedAt.current = endedAt;
+      })
+      .catch(() => undefined);
+  };
   // 쪽 추가(C12, A328·A329): 노트가 아직 없으면 지금 쓴 것을 1쪽으로 만들고 빈 쪽을 붙인 뒤 노트 상세(쪽 목록이 있는 화면)로 간다.
-  const finishWithAddedPage = async (savedPageId: number) => {
+  const finishWithAddedPage = async (result: {
+    id: number;
+    pageId: number;
+  }) => {
+    const savedPageId = result.pageId;
+    afterNoteCreated(result);
     try {
       const uploaded = await drawingUpload.uploadDrawingAsync({
         strokes: [],
@@ -531,17 +557,16 @@ export const NoteWritePage = ({
       const savedPageId = result.pageId;
       if (addPageAfterSaveRef.current) {
         addPageAfterSaveRef.current = false;
-        void finishWithAddedPage(savedPageId);
+        void finishWithAddedPage(result);
         return;
       }
       setSaved(true);
       setPadReset((n) => n + 1);
-      attachLessonRef(savedPageId);
+      afterNoteCreated(result);
       // FDD NW4(PRD v3.0.5: 받는 것은 EXP 하나, D-158): 저장이 성공했을 때만 보상 연출. 3.1.9 solve.html:749 의 '포인트'는 시안 정정 대상.
       showBottomToast(NOTE_SAVE_REWARD_TEXT);
       if (revisionRef.current === savedRevisionRef.current)
         void clearNoteDraft(draftKey);
-      markAiWait(`page:${savedPageId}`);
       // AC-85g(D-159): 저장하면 내 노트 목록으로 돌아가고 새 노트가 맨 앞에 보인다. 목록은 방금 쓴 것을 새로 읽는다.
       void queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
       void queryClient.invalidateQueries({
@@ -553,22 +578,6 @@ export const NoteWritePage = ({
       router.replace(PRIVATE.DASHBOARD.UNIT_NOTES);
       perfMark('note-save', 'navigate');
       setDraftSaved(false);
-      // 활동 원장은 (학생, ref_type, ref_id) 가 유일하고 시간이 겹치면 거절한다(409 DUPLICATED/OVERLAP).
-      // 쪽(page)을 키로 쓰면 같은 쪽의 두 번째 저장이 늘 409 라서, 저장한 판(version)을 키로 쓰고
-      // 다음 저장의 시작을 이번 끝으로 옮겨 구간이 겹치지 않게 한다.
-      const endedAt = new Date().toISOString();
-      void scheduleApi
-        .createActivitySession({
-          kind: 'NOTE_WRITE',
-          startedAt: startedAt.current,
-          endedAt,
-          refType: 'UNIT_NOTE_VERSION',
-          refId: result.id,
-        })
-        .then(() => {
-          startedAt.current = endedAt;
-        })
-        .catch(() => undefined);
     },
     onError: async (error) => {
       addPageAfterSaveRef.current = false;

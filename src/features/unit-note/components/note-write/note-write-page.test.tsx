@@ -1,4 +1,6 @@
 import { attachPhoto } from '@/tests/attach-photo';
+import { scheduleApi } from '@/features/schedule/api/schedule-api';
+import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { renderWithProviders } from '@/tests/utils';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -308,6 +310,47 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     await waitFor(() => expect(mocks.append).toHaveBeenCalledTimes(2));
     expect(mocks.append.mock.calls[0]?.[0].pages).toHaveLength(1);
     expect(mocks.append.mock.calls[1]?.[0].pages).toHaveLength(1);
+  });
+
+  it('T-NWR-PAGES-3 쪽 추가로 만든 노트에도 저장 단추와 같은 후처리(수업 반영 연결·AI 대기 표시·활동 기록)가 불린다', async () => {
+    mocks.upload.mockResolvedValue({ mediaId: 'media-blank' });
+    mocks.append.mockClear();
+    mocks.append.mockResolvedValue({
+      detail: { pages: [{ pageId: 91 }, { pageId: 140 }] },
+    });
+    mocks.versions.mockResolvedValue([
+      { id: 930200, versionNo: 1, handwriting: '{"strokes":[]}' },
+    ]);
+    const addReference = vi.fn().mockResolvedValue(undefined);
+    (collaborationApi as unknown as { addReference: unknown }).addReference =
+      addReference;
+    vi.mocked(scheduleApi.createActivitySession).mockClear();
+    window.sessionStorage.clear();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        lessonRefId={77}
+      />
+    );
+    await user.click(screen.getByTestId('note-page-list-toggle'));
+    await user.click(screen.getByTestId('note-page-add-end'));
+    await waitFor(() => expect(mocks.append).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(scheduleApi.createActivitySession).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'NOTE_WRITE',
+          refType: 'UNIT_NOTE_VERSION',
+          refId: 930200,
+        })
+      )
+    );
+    // 첫 append 응답의 가장 큰 쪽 번호(140)가 만든 쪽으로 읽힌다(이 모의 응답은 두 호출 모두 같다).
+    expect(addReference).toHaveBeenCalledWith(
+      140,
+      expect.objectContaining({ teachingNoteId: 77 })
+    );
+    expect(window.sessionStorage.getItem('ai-wait:page:140')).not.toBeNull();
   });
 
   it('T-NWR-NEW-1 필기를 올려 이 단원에 새 쪽을 만들고(저장 호출 1건), 내 노트 목록으로 돌아간다', async () => {
