@@ -697,16 +697,20 @@ body:has([data-testid='public-home-cta']) [data-root-content] {
 }
 
 /* 풀이 화면 '전체 화면'(시안 solve.html setFull): 왼쪽 메뉴·위 막대·아래 탭을 걷고 내용이 화면 전부를 쓴다(QA N-3). */
-html[data-solve-full='true'] [data-shell-chrome] {
+html[data-solve-full='true'] [data-shell-chrome],
+html[data-paper-focus='true'] [data-shell-chrome] {
   display: none;
 }
-html[data-solve-full='true'] [data-odok-shell] {
+html[data-solve-full='true'] [data-odok-shell],
+html[data-paper-focus='true'] [data-odok-shell] {
   padding-left: 0;
 }
-html[data-solve-full='true'] [data-odok-shell]::before {
+html[data-solve-full='true'] [data-odok-shell]::before,
+html[data-paper-focus='true'] [data-odok-shell]::before {
   display: none;
 }
-html[data-solve-full='true'] [data-shell-body] {
+html[data-solve-full='true'] [data-shell-body],
+html[data-paper-focus='true'] [data-shell-body] {
   padding-bottom: 0;
 }
 

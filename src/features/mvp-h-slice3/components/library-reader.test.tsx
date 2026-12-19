@@ -217,4 +217,26 @@ describe('내 서재 읽기 화면(시안 library.html 2열)', () => {
     fireEvent.click(screen.getByRole('button', { name: /제목 1/ }));
     expect(await screen.findByTestId('library-locked')).toBeInTheDocument();
   });
+  test('T-LIB-A043 미리보기 탭 이름은 시안대로 7장 = 개념노트 쓰는 법, 8장 = 풀이노트 쓰는 법이고, 누르면 그 장으로 바뀐다', async () => {
+    mocks.previewChapter.mockImplementation(async (_id: number, no: number) => ({
+      ebookId: 7, chapterNo: no, title: `미리 ${no}`, bodyHtml: `미리 본문 ${no}`,
+    }));
+    const real = [
+      {
+        ebookId: 7, title: '당신은 1등급을 원하지 않는다', chapterCount: 8, previewChapterCount: 0,
+        toc: [
+          ...[1, 2, 3, 4, 5, 6].map((no) => ({
+            chapterNo: no, title: `${no}장. 제목`, sectionKind: 'THEORY' as const, preview: false,
+          })),
+          { chapterNo: 7, title: '7장. 학원 프린트는 버려지고 내 글씨는 남는다 : 개념노트 작성 가이드', sectionKind: 'THEORY' as const, preview: true },
+          { chapterNo: 8, title: '8장. 해설을 덮은 뒤부터 진짜 풀이가 시작된다 : 풀이노트 작성 가이드', sectionKind: 'THEORY' as const, preview: true },
+        ],
+      },
+    ];
+    render(<LibraryReader books={real} preview />);
+    expect(await screen.findByText('미리 7')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '개념노트 쓰는 법' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: '풀이노트 쓰는 법' }));
+    expect(await screen.findByText('미리 8')).toBeInTheDocument();
+  });
 });

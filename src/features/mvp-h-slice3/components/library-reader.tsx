@@ -79,7 +79,7 @@ const ChapterReader = ({
               variant={tab.no === chapterNo ? 'primary' : 'outlined'}
               onClick={() => onMove(tab.no)}
             >
-              {tab.title}
+              {previewTabLabel(tab.title)}
             </Button>
           ))}
         </div>
@@ -157,6 +157,14 @@ const ChapterReader = ({
 };
 
 /** 시안 library.html 2열: 왼쪽 표지·목차 레일(≥1024 고정, 미만은 표지만) | 오른쪽 읽기 칸. */
+/** 시안 library.html 비회원 미리보기 탭 이름: 7장 = 개념노트 쓰는 법, 8장 = 풀이노트 쓰는 법. 다른 장은 목차 제목 그대로. */
+const previewTabLabel = (title: string): string =>
+  title.includes('개념노트 작성 가이드')
+    ? '개념노트 쓰는 법'
+    : title.includes('풀이노트 작성 가이드')
+      ? '풀이노트 쓰는 법'
+      : title;
+
 export const LibraryReader = ({
   books,
   preview = false,
