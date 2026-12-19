@@ -21,7 +21,7 @@ export const ChoiceList = ({
     data-testid="choice-list"
     role="group"
     aria-label="보기"
-    className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
+    className="flex flex-nowrap items-center justify-between gap-x-2 gap-y-1"
   >
     {choices.map((choice, idx) => {
       const isSelected = selected === choice;
@@ -42,9 +42,7 @@ export const ChoiceList = ({
           )}
         >
           <span aria-hidden>{numeral}</span>
-          {choice !== String(idx + 1) && (
-            <span aria-hidden>{choice}</span>
-          )}
+          {choice !== String(idx + 1) && <span aria-hidden>{choice}</span>}
         </button>
       );
     })}

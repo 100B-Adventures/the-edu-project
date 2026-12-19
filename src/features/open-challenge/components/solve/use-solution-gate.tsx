@@ -75,7 +75,7 @@ export const useSolutionGate = ({
     >
       <Dialog.Content
         data-testid="solution-ask-dialog"
-        className="w-full max-w-105 gap-5 p-6 text-center"
+        className="w-full max-w-md gap-5 p-6 text-center sm:max-w-md"
       >
         <Dialog.Header className="items-center">
           <div className="bg-orange-1 flex h-14 w-14 items-center justify-center rounded-full">
