@@ -564,7 +564,6 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
   });
 
   test('S8-390 시안 줄: 2행 머리·떠 있는 레일·한 줄 선택지·2단 아래 막대이며 데스크톱 시험지 안내는 세로선을 피한다', async () => {
-    const user = userEvent.setup();
     renderWithProviders(
       <ChallengeSolveClient
         challengeId="4167"

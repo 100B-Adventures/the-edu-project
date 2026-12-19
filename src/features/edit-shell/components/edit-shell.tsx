@@ -189,7 +189,6 @@ export const EditShell = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, full]);
   const [dock, dispatch] = useReducer(dockReducer, undefined, createDockState);
   const [railFold, setRailFold] = useState<RailFold>(
@@ -363,6 +362,13 @@ export const EditShell = ({
               'max-shell:[&_[data-testid=solve-points]]:hidden max-shell:[&_[data-testid=solve-more-actions]]:hidden max-shell:[&_[data-testid=note-write-points]]:hidden max-shell:[&_[data-testid=note-write-subtitle]]:hidden max-shell:[&_[data-testid=solve-timer]]:order-none! max-shell:[&_[data-testid=solve-timer]]:ml-auto'
           )}
         >
+          {/* 1024~1279: 머리줄은 두 줄(첫 줄 제목·상태, 둘째 줄 보기 전환·배치). 시안 v3.1.10 solve.html:563-572 */}
+          {solveScreen && (
+            <span
+              aria-hidden
+              className="shell:max-odok-wide:block order-10 hidden h-0 basis-full"
+            />
+          )}
           {showLogo && (
             <Link
               href="/"
@@ -387,7 +393,7 @@ export const EditShell = ({
             data-testid="edit-view-switch"
             className={cn(
               solveScreen &&
-                'max-shell:col-span-2 max-shell:col-start-2 max-shell:row-start-2 max-shell:min-w-0 shell:order-1',
+                'max-shell:col-span-2 max-shell:col-start-2 max-shell:row-start-2 max-shell:min-w-0 shell:order-1 shell:max-odok-wide:order-11',
               // 좁은 폭 전체 화면: 머리를 한 줄로(종이가 주인공). 보기 전환은 전체 화면을 끄면 다시 나온다.
               full && 'max-shell:hidden'
             )}
