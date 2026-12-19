@@ -89,9 +89,11 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     const notify = screen.getByTestId('teacher-notify-card');
     const switches = within(notify).getAllByRole('switch');
     expect(switches).toHaveLength(3);
-    expect(switches[0]).toBeChecked();
-    expect(switches[1]).not.toBeChecked();
-    fireEvent.click(switches[1]!);
+    // 시안 t.tmy 순서: 선생님 핀 → 오늘 할 일 → 커뮤니티 댓글
+    expect(switches[0]).not.toBeChecked();
+    expect(switches[1]).toBeChecked();
+    expect(switches[2]).toBeChecked();
+    fireEvent.click(switches[0]!);
     expect(notifyMocks.mutate).toHaveBeenCalledWith({
       category: 'PIN_ADDED',
       enabled: true,
