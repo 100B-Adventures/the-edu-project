@@ -53,6 +53,16 @@ const measureBottomBars = () => {
         height = Math.max(height, rect.height);
       }
     });
+  // 화면 아래에 붙는 행동 막대(1:1 신청 막대 등, data-sticky-action-bar)는 하단 탭 위에 얹혀 있다.
+  // 막대 윗면까지의 높이를 통째로 비워야 알약이 막대를 가리지 않는다(L132-1, 스테이징·로컬 실측: 인라인 --tut-bottom 이 CSS 변수를 덮어씀).
+  document
+    .querySelectorAll<HTMLElement>('[data-sticky-action-bar]')
+    .forEach((bar) => {
+      const rect = bar.getBoundingClientRect();
+      if (rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0) {
+        height = Math.max(height, window.innerHeight - rect.top);
+      }
+    });
   return height;
 };
 
@@ -309,7 +319,7 @@ const TutorialGuideInner = () => {
       data-edit={editing}
       className={`border-line-line1 shadow-card fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex flex-col border bg-white [body[data-note-photo-editing]_&]:invisible ${
         isFolded
-          ? 'rounded-pill right-3 w-fit gap-0 px-3 py-0 shell:right-5'
+          ? 'rounded-pill shell:right-5 right-3 w-fit gap-0 px-3 py-0'
           : 'rounded-card gap-inline-gap max-shell:right-3 max-shell:left-3 data-[edit=true]:max-shell:right-auto shell:right-5 shell:w-75 max-h-[45vh] overflow-y-auto p-3'
       }`}
     >
