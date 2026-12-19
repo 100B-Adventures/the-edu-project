@@ -406,7 +406,7 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     await user.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(mocks.append).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 200));
-    await user.click(screen.getByRole('button', { name: '저장' }));
+    await user.click(screen.getByRole('button', { name: '다시 저장' }));
     await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalledTimes(1));
     expect(mocks.append).toHaveBeenCalledTimes(1);
     expect(mocks.saveVersion).toHaveBeenCalledWith(
@@ -694,7 +694,9 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     await user.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(mocks.rename).toHaveBeenCalledTimes(1));
     expect(mocks.push).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: '저장' }));
+    // AC-85g: 실패하면 쓴 것이 남고 저장 단추 이름이 '다시 저장'이 된다.
+    expect(await screen.findByRole('button', { name: '다시 저장' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: '다시 저장' }));
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
     expect(mocks.rename).toHaveBeenCalledTimes(2);
     expect(mocks.append).toHaveBeenCalledTimes(1);
@@ -712,7 +714,7 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     await user.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(mocks.rename).toHaveBeenCalledTimes(1));
     await user.type(screen.getByTestId('note-title-input'), '2');
-    await user.click(screen.getByRole('button', { name: '저장' }));
+    await user.click(screen.getByRole('button', { name: '다시 저장' }));
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
     // 쪽은 처음 한 번만 만들고, 그 뒤 고친 내용은 그 쪽의 새 판으로 저장한다.
     expect(mocks.append).toHaveBeenCalledTimes(1);

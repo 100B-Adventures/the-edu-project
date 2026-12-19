@@ -121,6 +121,8 @@ export const NoteActionBar = ({
     save: () => void;
     /** 바뀐 것이 없다. 저장 단추는 주황 그대로 두고 눌러도 서버에 보내지 않는다(N10). */
     clean?: boolean;
+    /** 방금 저장이 실패했다. 쓴 것은 남아 있고 단추 이름이 '다시 저장'이 된다(AC-85g). */
+    failed?: boolean;
   };
   full: boolean;
   /** 사진 찍기 창에서 찍은(고른) 사진. 이 단원 끝쪽에 새 쪽으로 붙는다. */
@@ -177,7 +179,7 @@ export const NoteActionBar = ({
         }
         className={saveButton}
       >
-        저장
+        {ink.failed ? '다시 저장' : '저장'}
       </Button>
     </div>
   );

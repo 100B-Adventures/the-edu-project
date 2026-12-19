@@ -572,6 +572,8 @@ export const NoteWritePage = ({
     },
     onError: async (error) => {
       addPageAfterSaveRef.current = false;
+      // AC-85g: 실패하면 쓴 것이 그대로 남고 저장 단추가 '다시 저장'이 된다.
+      showBottomToast('저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.');
       try {
         await saveNoteDraft(draftKey, await buildDraft());
         setDraftSaved(true);
@@ -592,6 +594,7 @@ export const NoteWritePage = ({
   const actions = {
     ...padControls,
     saving: save.isPending || !canSave || restoring,
+    failed: save.isError && !save.isPending,
     save: () => save.mutate(),
   };
   // 이어 쓰기: 사진 변환이 끝난 뒤에 모든 칸을 한꺼번에 적용하고, 그동안 저장을 막는다. 변환이 실패하면 초안을 그대로 둔다.
