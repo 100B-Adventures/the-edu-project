@@ -73,7 +73,7 @@ export const NoteStageFrame = ({
             full ? 'gap-block-gap flex w-full flex-col' : column,
             !full && 'gap-block-gap flex w-full flex-col',
             full &&
-              '[&_[data-testid=note-page-blank]]:rounded-none [&_[data-testid=note-page-blank]]:shadow-none [&_[data-testid=note-zoom-button]]:hidden [&_[data-testid=pin-overlay]]:mx-auto [&_[data-testid=pin-overlay]]:w-[min(100%,calc((100dvh-6rem)*0.75))] [&_img]:rounded-none [&_img]:shadow-none'
+              '[&_[data-testid=note-page-blank]]:rounded-none [&_[data-testid=note-page-blank]]:shadow-none [&_[data-testid=note-zoom-button]]:hidden [&_[data-testid=pin-overlay]]:mx-auto [&_[data-testid=pin-overlay]]:w-[min(100%,calc((100dvh-6rem)*0.75))] [&_[data-testid=pin-overlay]:has(img)]:w-fit [&_img]:max-h-[calc(100dvh-6rem)] [&_img]:w-auto [&_img]:rounded-none [&_img]:shadow-none'
           )}
         >
           {body}

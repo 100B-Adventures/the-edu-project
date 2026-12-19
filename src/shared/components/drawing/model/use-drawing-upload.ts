@@ -43,6 +43,8 @@ type DrawingInput =
       photos?: PhotoObject[];
       paper?: { w: number; h: number };
       urls?: Record<string, string>;
+      /** true 면 획·사진이 없어도 흰 종이 한 장으로 올린다(쪽 추가). paper 가 있어야 한다. */
+      blank?: boolean;
     };
 
 const uploadDrawing = async (
@@ -52,36 +54,43 @@ const uploadDrawing = async (
   const strokes = Array.isArray(input) ? input : input.strokes;
   const paperPhoto = Array.isArray(input) ? null : (input.paperPhoto ?? null);
   const photos = Array.isArray(input) ? [] : (input.photos ?? []);
-  if (strokes.length === 0 && !paperPhoto && photos.length === 0) {
+  const blank = !Array.isArray(input) && Boolean(input.blank);
+  if (!blank && strokes.length === 0 && !paperPhoto && photos.length === 0) {
     throw new Error('드로잉이 비어 있습니다.');
   }
 
   const paper = !Array.isArray(input) ? input.paper : undefined;
   const urls = !Array.isArray(input) ? input.urls : undefined;
   const blob =
-    photos.length > 0 && paper
-      ? await exportInkToBlob(
-          strokes,
-          await Promise.all(
-            photos.map(async (photo) => ({
-              image: await loadPhotoBitmap(
-                photo,
-                photo.mediaId ? urls?.[photo.mediaId] : undefined
-              ),
-              x: photo.x,
-              y: photo.y,
-              w: photo.w,
-              ar: photo.ar,
-            }))
-          ),
-          paper
-        )
-      : await exportStrokesToBlob(
-          strokes,
-          paperPhoto
-            ? { backgroundImage: await createImageBitmap(paperPhoto) }
-            : {}
-        );
+    blank && paper && strokes.length === 0 && photos.length === 0
+      ? await exportStrokesToBlob([], {
+          width: paper.w,
+          height: paper.h,
+          scale: 1,
+        })
+      : photos.length > 0 && paper
+        ? await exportInkToBlob(
+            strokes,
+            await Promise.all(
+              photos.map(async (photo) => ({
+                image: await loadPhotoBitmap(
+                  photo,
+                  photo.mediaId ? urls?.[photo.mediaId] : undefined
+                ),
+                x: photo.x,
+                y: photo.y,
+                w: photo.w,
+                ar: photo.ar,
+              }))
+            ),
+            paper
+          )
+        : await exportStrokesToBlob(
+            strokes,
+            paperPhoto
+              ? { backgroundImage: await createImageBitmap(paperPhoto) }
+              : {}
+          );
   perfMark('note-save', 'export-done');
 
   const presignData = await api.private.post<PresignBatchResponse>(

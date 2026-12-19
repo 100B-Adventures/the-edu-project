@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   type UnitNoteLibrary,
@@ -8,7 +8,6 @@ import {
   repository,
   unitNoteKeys,
 } from '@/entities/unit-note';
-import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import {
   serializeInkDocument,
   useDrawingUpload,
@@ -19,6 +18,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type AddWhere, canAdd, insertPosition } from '../lib/page-ops';
 
 const PAPER = { w: 1200, h: 1600 };
+const UNDO_MS = 7000;
 
 /**
  * 노트 쪽 추가·옮기기·지우기(시안 v3.1.10 부품 4). 서버는 이미 쪽 추가(POST), 자리 바꾸기(PATCH position),
@@ -67,6 +67,7 @@ export const usePageOps = (
         photos: [],
         paper: PAPER,
         urls: undefined,
+        blank: true,
       });
       let library = await repository.appendPages(nodeId, {
         pages: [
@@ -101,57 +102,71 @@ export const usePageOps = (
       showBottomToast(`${to + 1}쪽 자리로 옮겼어요`);
     }, '쪽을 옮기지 못했어요. 다시 시도해 주세요.');
 
-  const restore = async (page: UnitNotePage, position: number) => {
-    // 서버에 복원이 없어 지운 쪽의 그림과 필기를 다시 올려 같은 자리에 넣는다.
-    const blob = page.viewUrl ? await (await fetch(page.viewUrl)).blob() : null;
-    if (!blob) throw new Error('no image');
-    const uploaded = await repository.uploadPageFile(
-      new File([blob], page.fileName ?? 'page.png', {
-        type: blob.type || page.mimeType || 'image/png',
-      })
-    );
-    let handwriting: string | undefined;
-    try {
-      const versions = await collaborationApi.versions(page.pageId);
-      handwriting = versions[versions.length - 1]?.handwriting ?? undefined;
-    } catch {
-      handwriting = undefined;
-    }
-    const library = await repository.appendPages(nodeId, {
-      pages: [
-        {
-          source: page.source === 'PEN' ? 'PEN' : 'UPLOAD',
-          mediaId: uploaded.mediaId,
-          cover: false,
-          handwriting,
-        },
-      ],
-    });
-    done(library);
-    const created = library.detail?.pages.at(-1);
-    if (created) await moveTo(created.pageId, position);
-    goTo(position - 1);
-  };
+  /**
+   * 지우기는 바로 서버에 보내지 않는다. 화면에서 먼저 빼고 되돌리기 시간(UNDO_MS) 동안 기다린 뒤 보낸다.
+   * 되돌리기를 누르면 보내지 않고 화면만 되돌린다(서버에 복원 API 가 없고, 지운 쪽 그림을 다시 받아 올리면
+   * 저장소 CORS 에 막힌다). 이 화면을 떠나면 기다리지 않고 곧바로 보낸다.
+   */
+  const pending = useRef<{
+    page: UnitNotePage;
+    prev: UnitNoteLibrary;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
 
-  const remove = (at: number) =>
-    run(async () => {
-      const page = pages[at];
-      if (!page || total <= 1) return;
-      const library = await repository.deletePage(nodeId, page.pageId);
-      done(library);
-      goTo(Math.min(at, total - 2));
-      showBottomToast(`${at + 1}쪽을 지웠어요`, {
-        action: {
-          label: '되돌리기',
-          testId: 'note-page-undo-delete',
-          onClick: () =>
-            void run(
-              () => restore(page, at + 1),
-              '쪽을 되돌리지 못했어요. 다시 시도해 주세요.'
-            ),
+  const commitPending = async () => {
+    const entry = pending.current;
+    if (!entry) return;
+    pending.current = null;
+    clearTimeout(entry.timer);
+    try {
+      done(await repository.deletePage(nodeId, entry.page.pageId));
+    } catch {
+      queryClient.setQueryData(unitNoteKeys.detail(nodeId), entry.prev);
+      showBottomToast('쪽을 지우지 못했어요. 다시 시도해 주세요.');
+    }
+  };
+  const flush = useRef(commitPending);
+  flush.current = commitPending;
+  useEffect(() => () => void flush.current(), []);
+
+  const remove = async (at: number) => {
+    const page = pages[at];
+    if (!page || total <= 1) return;
+    await commitPending();
+    const prev = queryClient.getQueryData<UnitNoteLibrary>(
+      unitNoteKeys.detail(nodeId)
+    );
+    if (!prev?.detail) return;
+    queryClient.setQueryData<UnitNoteLibrary>(unitNoteKeys.detail(nodeId), {
+      ...prev,
+      detail: {
+        ...prev.detail,
+        pages: prev.detail.pages.filter(
+          (entry) => entry.pageId !== page.pageId
+        ),
+      },
+    });
+    pending.current = {
+      page,
+      prev,
+      timer: setTimeout(() => void flush.current(), UNDO_MS),
+    };
+    goTo(Math.min(at, total - 2));
+    showBottomToast(`${at + 1}쪽을 지웠어요`, {
+      action: {
+        label: '되돌리기',
+        testId: 'note-page-undo-delete',
+        onClick: () => {
+          const entry = pending.current;
+          if (!entry || entry.page.pageId !== page.pageId) return;
+          clearTimeout(entry.timer);
+          pending.current = null;
+          queryClient.setQueryData(unitNoteKeys.detail(nodeId), entry.prev);
+          goTo(at);
         },
-      });
-    }, '쪽을 지우지 못했어요. 다시 시도해 주세요.');
+      },
+    });
+  };
 
   return { busy, total, addBlank, move, remove };
 };
