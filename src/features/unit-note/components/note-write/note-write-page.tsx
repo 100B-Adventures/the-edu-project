@@ -8,12 +8,17 @@ import { unitNoteKeys } from '@/entities/unit-note';
 import type { UnitNoteDetail } from '@/entities/unit-note';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import {
+  NoteFocusBar,
+  NoteFocusToggle,
+} from '@/features/unit-note/components/odokgong/note-focus';
 import { NoteStageFrame } from '@/features/unit-note/components/odokgong/note-stage-frame';
 import {
   NoteActionBar,
   NoteFloatingTools,
 } from '@/features/unit-note/components/odokgong/note-view-floating';
 import { NoteFullToggle } from '@/features/unit-note/components/odokgong/note-viewer-header';
+import { usePaperFocus } from '@/features/unit-note/hooks/use-paper-focus';
 import { usePhotoUrls } from '@/features/unit-note/hooks/use-photo-urls';
 import {
   useAppendUnitNotePages,
@@ -21,7 +26,6 @@ import {
   useUnitNoteDetailQuery,
 } from '@/features/unit-note/hooks/use-unit-note-query';
 import { markAiWait } from '@/features/unit-note/lib/ai-wait';
-import { rememberSavedNote } from '@/features/unit-note/lib/saved-note-focus';
 import {
   type DraftPhotoObject,
   draftToPhotos,
@@ -36,6 +40,7 @@ import {
   loadNoteDraft,
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
+import { rememberSavedNote } from '@/features/unit-note/lib/saved-note-focus';
 import {
   InkTooLargeError,
   PhotoLoadError,
@@ -170,6 +175,7 @@ export const NoteWritePage = ({
   const strokeStore = useStrokes();
   // 전체 화면은 머리 단추·Esc 로만 켜고 끈다. 종이 누름은 켜지 않는다(AC-85c-2·A135).
   const [full, setFull] = useState(false);
+  const { focus, setFocus } = usePaperFocus(full);
   useEffect(() => {
     if (!full) return;
     const onKey = (event: KeyboardEvent) => {
@@ -556,6 +562,7 @@ export const NoteWritePage = ({
   return (
     <NoteStageFrame
       full={full}
+      focus={focus && !full}
       wide={wide}
       header={
         <>
@@ -590,10 +597,13 @@ export const NoteWritePage = ({
               스터디룸 {lessonDate}수업에서 반영
             </span>
           )}
-          <NoteFullToggle
-            full={full}
-            onToggle={() => setFull((on) => !on)}
-          />
+          <span className="ml-auto flex items-center gap-2">
+            <NoteFocusToggle onFocus={() => setFocus(true)} />
+            <NoteFullToggle
+              full={full}
+              onToggle={() => setFull((on) => !on)}
+            />
+          </span>
         </>
       }
       body={
@@ -711,6 +721,15 @@ export const NoteWritePage = ({
       }
       floating={
         <>
+          {focus && !full && (
+            <NoteFocusBar
+              title={noteTitle || '새 개념노트'}
+              index={0}
+              total={1}
+              onFull={() => setFull(true)}
+              onExit={() => setFocus(false)}
+            />
+          )}
           <NoteFloatingTools
             nodeId={nodeId}
             detail={detail}
@@ -719,7 +738,6 @@ export const NoteWritePage = ({
             onWide={setWide}
           />
           <NoteActionBar
-            photoLabel="사진 붙이기"
             ink={actions}
             full={full}
             onPhoto={(file) => {

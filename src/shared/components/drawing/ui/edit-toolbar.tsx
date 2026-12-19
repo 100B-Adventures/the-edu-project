@@ -77,7 +77,7 @@ export const EditToolbar = ({
   /** 사진 찍기 창의 안내 글(기본 "종이 풀이를 칸 안에") */
   photoHint?: string;
   /** 사진 버튼을 아이콘만: 'desktop' = 1024 이상(풀이노트 제출 뒤 막대, solve.html:527), 'always' = 모든 폭(노트 막대) */
-  photoIconOnly?: 'desktop' | 'always' | false;
+  photoIconOnly?: 'desktop' | 'mobile' | 'always' | false;
   photoDisabled?: boolean;
   hidePhoto?: boolean;
   className?: string;
@@ -177,6 +177,7 @@ export const EditToolbar = ({
               className={cn(
                 'truncate',
                 photoIconOnly === 'desktop' && 'shell:sr-only',
+                photoIconOnly === 'mobile' && 'max-shell:sr-only',
                 photoIconOnly === 'always' && 'sr-only'
               )}
             >

@@ -156,13 +156,15 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     );
     const bar = screen.getByTestId('note-action-bar');
     expect(bar.className).toContain('flex-nowrap');
-    expect(bar.className).not.toContain('flex-wrap');
+    // 1024 이상은 한 줄, 390 은 줄바꿈(저장이 한 줄 전체 폭, 정의서 edit-toolbar.md 390 규칙)이다.
+    expect(bar.className).not.toMatch(/(^| )flex-wrap/);
+    expect(bar.className).toContain('max-shell:flex-wrap');
     for (const name of ['지우개', '되돌리기', '저장']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
     expect(screen.getByTestId('edit-tool-pen')).toBeTruthy();
-    // 사진 버튼은 아이콘만 보이고 이름은 읽는 글로 남는다.
-    expect(bar.textContent).toBe('사진 붙이기저장');
+    // 사진 버튼 글자 "사진"은 1024 이상에서만 보이고(390 은 sr-only) 이름은 읽는 글로 남는다(시안 v3.1.10).
+    expect(bar.textContent).toBe('사진저장');
     expect(screen.queryByTestId('note-pin-toggle')).toBeNull();
     expect(screen.queryByTestId('note-write-link')).toBeNull();
     expect(screen.queryByTestId('note-solve-concept')).toBeNull();

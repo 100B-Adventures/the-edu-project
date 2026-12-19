@@ -12,13 +12,13 @@ export const NoteFocusToggle = ({ onFocus }: { onFocus: () => void }) => (
     aria-label="집중"
     data-testid="note-focus-toggle"
     onClick={onFocus}
-    className="gap-1.5 rounded-full bg-white"
+    className="size-11 shrink-0 rounded-full bg-white p-0"
   >
     <Focus
       size={16}
       aria-hidden="true"
     />
-    <span className="max-[1279px]:sr-only">집중</span>
+    <span className="sr-only">집중</span>
   </Button>
 );
 

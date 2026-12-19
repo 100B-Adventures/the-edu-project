@@ -603,7 +603,7 @@ const NoteStage = ({
               <NoteActionBar
                 ink={ink}
                 full={full}
-                photoLabel="사진 붙이기"
+                photoLabel="사진"
                 onPhoto={async (file) => {
                   // 직접 쓴 쪽: 이 쪽에 붙여 저장하면 새 판에 배경으로 합성된다(새 쪽을 만들지 않는다).
                   if (ink.canAttachPhoto) return ink.attachPhoto(file);

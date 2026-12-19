@@ -74,6 +74,8 @@ export type NoteInk = {
   paperRef: React.RefObject<HTMLDivElement | null>;
   dirty: boolean;
   saving: boolean;
+  /** 바뀐 것이 없다(저장 단추는 주황 그대로, 눌러도 보내지 않는다). */
+  clean?: boolean;
   canUndo: boolean;
   canRedo: boolean;
   /** 저장된 획을 새로 불러올 때마다 올라간다(캔버스를 그 획으로 다시 세운다). */
@@ -368,6 +370,7 @@ export const useNoteInk = (
     dirty,
     // 바뀐 것이 없으면 저장을 잠근다(N10: 안 바뀐 채 저장하면 같은 필기의 판만 하나 늘어난다).
     saving: save.isPending || restoring || !dirty,
+    clean: !dirty && !save.isPending && !restoring,
     canUndo: store.canUndo,
     canRedo: store.canRedo,
     revision,

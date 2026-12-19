@@ -6,7 +6,7 @@ import type { UnitNoteDetail } from '@/entities/unit-note';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { Files, Maximize2, Minimize2 } from 'lucide-react';
 
 import { NoteFocusToggle } from './note-focus';
 import { NoteTitle } from './note-title';
@@ -34,7 +34,7 @@ export const NoteFullToggle = ({
     aria-pressed={full}
     data-testid="note-full-toggle"
     onClick={onToggle}
-    className="ml-auto gap-1.5 rounded-full bg-white"
+    className="size-11 shrink-0 rounded-full bg-white p-0"
   >
     {full ? (
       <Minimize2
@@ -47,9 +47,7 @@ export const NoteFullToggle = ({
         aria-hidden="true"
       />
     )}
-    <span className="max-shell:sr-only">
-      {full ? '전체 화면 끄기' : '전체 화면'}
-    </span>
+    <span className="sr-only">{full ? '전체 화면 끄기' : '전체 화면'}</span>
   </Button>
 );
 
@@ -153,19 +151,6 @@ export const NoteViewerHeader = ({
         학생 상세 ›
       </Link>
     )}
-    <PinHead
-      pageId={pageId}
-      scope={teacher ? 'teacher' : 'student'}
-      hidden={pinsHidden}
-      onToggle={teacher ? undefined : onTogglePins}
-    />
-    {!teacher && onFocus && <NoteFocusToggle onFocus={onFocus} />}
-    {!teacher && (
-      <NoteFullToggle
-        full={full}
-        onToggle={onToggleFull}
-      />
-    )}
     {!teacher && (
       <span
         data-testid="note-page-nav"
@@ -189,8 +174,12 @@ export const NoteViewerHeader = ({
           aria-expanded={pageListOpen ?? false}
           disabled={!onTogglePageList}
           onClick={onTogglePageList}
-          className="font-body2-heading min-h-touch-min px-2"
+          className="font-body2-heading border-line-line1 min-h-touch-min gap-inline-gap-xs flex items-center rounded-full border bg-white px-3.5"
         >
+          <Files
+            size={16}
+            aria-hidden="true"
+          />
           {index + 1} / {total}쪽
         </Button>
         <Button
@@ -203,6 +192,21 @@ export const NoteViewerHeader = ({
         >
           ›
         </Button>
+      </span>
+    )}
+    <PinHead
+      pageId={pageId}
+      scope={teacher ? 'teacher' : 'student'}
+      hidden={pinsHidden}
+      onToggle={teacher ? undefined : onTogglePins}
+    />
+    {!teacher && (
+      <span className="ml-auto flex items-center gap-2">
+        {onFocus && <NoteFocusToggle onFocus={onFocus} />}
+        <NoteFullToggle
+          full={full}
+          onToggle={onToggleFull}
+        />
       </span>
     )}
   </>

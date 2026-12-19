@@ -14,6 +14,7 @@ import {
   type EditToolControls,
   EditToolbar,
 } from '@/shared/components/drawing';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
@@ -115,7 +116,12 @@ export const NoteActionBar = ({
   hidden,
 }: {
   /** 도구 상태 + 저장. 노트 상세(NoteInk)와 노트 쓰기가 같은 모양으로 준다. */
-  ink: EditToolControls & { saving: boolean; save: () => void };
+  ink: EditToolControls & {
+    saving: boolean;
+    save: () => void;
+    /** 바뀐 것이 없다. 저장 단추는 주황 그대로 두고 눌러도 서버에 보내지 않는다(N10). */
+    clean?: boolean;
+  };
   full: boolean;
   /** 사진 찍기 창에서 찍은(고른) 사진. 이 단원 끝쪽에 새 쪽으로 붙는다. */
   onPhoto: (file: File) => void;
@@ -138,13 +144,14 @@ export const NoteActionBar = ({
       document.body.style.removeProperty('--note-bar-h');
     };
   }, [hidden]);
-  const saveButton = 'font-body1-heading min-h-touch-min shrink-0 px-5';
+  const saveButton =
+    'font-body1-heading min-h-touch-min shrink-0 px-5 max-shell:min-h-12 max-shell:basis-full';
   return (
     <div
       ref={barRef}
       data-testid="note-action-bar"
       className={cn(
-        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
+        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
         'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-3 items-center justify-center',
         full && 'fixed bottom-3',
         hidden && 'max-shell:hidden'
@@ -157,13 +164,15 @@ export const NoteActionBar = ({
         photoLabel={photoLabel}
         photoToast={false}
         photoHint="종이 노트를 칸 안에"
-        photoIconOnly="always"
+        photoIconOnly="mobile"
       />
       {/* 시안 v3.1.9 note-view `.acts [data-save]`(D-157). 눌러야 저장하고, 한 번 누르면 이력 한 줄이 남는다. */}
       <Button
         data-testid="note-save"
-        disabled={ink.saving}
-        onClick={ink.save}
+        disabled={ink.saving && !ink.clean}
+        onClick={
+          ink.clean ? () => showBottomToast('이미 저장돼 있어요') : ink.save
+        }
         className={saveButton}
       >
         저장
@@ -434,7 +443,7 @@ const FloatingShell = ({
     <>
       <div
         data-testid="note-float-buttons"
-        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+1.5rem+var(--note-bar-h,3.5rem))] z-(--z-layer-chrome) flex flex-col items-center [body[data-note-photo-editing]_&]:max-shell:invisible"
+        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+1.5rem+var(--note-bar-h,3.5rem))] z-(--z-layer-chrome) flex flex-col items-center"
       >
         <FloatButton
           testId="note-open-materials"
