@@ -438,8 +438,8 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       )
     ).toBe(photo);
     expect(screen.queryByTestId('solve-photo-preview')).toBeNull();
-    expect(screen.getByRole('menuitem', { name: '빼기' })).toBeVisible();
-    await user.click(screen.getByRole('menuitem', { name: '빼기' }));
+    expect(screen.getByRole('button', { name: '빼기' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '빼기' }));
     expect(screen.queryByTestId('note-photo')).toBeNull();
     expect(bottomToast).toHaveBeenCalledWith(
       '사진을 뺐어요',
@@ -573,7 +573,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
 
     const header = screen.getByTestId('edit-shell-header');
     expect(header.className).toContain(
-      'max-shell:grid-cols-[auto_minmax(0,1fr)_auto]'
+      'max-shell:grid-cols-[minmax(0,1fr)_auto_auto]'
     );
     expect(screen.getByTestId('edit-view-switch').className).toContain(
       'max-shell:row-start-2'

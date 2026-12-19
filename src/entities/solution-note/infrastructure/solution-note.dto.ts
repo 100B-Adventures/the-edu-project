@@ -130,6 +130,10 @@ const history = z.object({
       labels: z.array(z.string()),
       thumbUrl: z.string().nullable(),
       versionCount: z.number(),
+      /** 걸린 시간(초), 막힌 이유 코드들, 선생님이 단 핀 수(예전 풀이 카드). 옛 서버 응답엔 없다. */
+      elapsedSeconds: z.number().default(0),
+      stuckReasons: z.array(z.string()).default([]),
+      teacherPinCount: z.number().default(0),
     })
   ),
   totalCount: z.number(),

@@ -352,7 +352,7 @@ export const EditShell = ({
               ? cn(
                   full
                     ? 'flex flex-nowrap items-center'
-                    : 'max-shell:grid max-shell:grid-cols-[auto_minmax(0,1fr)_auto] max-shell:items-center shell:flex shell:flex-wrap shell:items-center'
+                    : 'max-shell:grid max-shell:grid-cols-[minmax(0,1fr)_auto_auto] max-shell:items-center shell:flex shell:flex-wrap shell:items-center'
                 )
               : full
                 ? 'flex flex-nowrap items-center'
