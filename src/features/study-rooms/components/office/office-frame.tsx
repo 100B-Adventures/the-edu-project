@@ -36,10 +36,11 @@ import {
   roomPeriodProgress,
 } from './office-summary-model';
 import { RoomPreviewButton } from './room-preview-button';
+import { StudentTurnStrip } from './student-turn-strip';
 import { SubjectChips, pickSubjects } from './subject-chips';
 import { TeacherCreateActions } from './teacher-create-actions';
 import { TeacherOpsStrip } from './teacher-ops-strip';
-import { TodayLectureCard } from './today-lecture-card';
+import { TodayLectureCard, pickTodayLecture } from './today-lecture-card';
 import { UpcomingHomework } from './upcoming-homework';
 import { useUpcomingHomework } from './upcoming-homework-model';
 
@@ -278,6 +279,17 @@ export const OfficeFrame = ({
         )}
       {!forbidden && (
         <>
+          {role === 'student' && segment !== 'lesson' && !!summary && (
+            <StudentTurnStrip
+              studyRoomId={studyRoomId}
+              homework={upcoming.items}
+              homeworkReady={upcoming.status !== 'loading'}
+              lectureHref={(() => {
+                const lecture = pickTodayLecture(lecturesQuery.data ?? []);
+                return lecture ? PRIVATE.COURSE.LEARN(lecture.courseId) : null;
+              })()}
+            />
+          )}
           {role === 'student' && segment !== 'lesson' && (
             <TodayLectureCard lectures={lecturesQuery.data ?? []} />
           )}
