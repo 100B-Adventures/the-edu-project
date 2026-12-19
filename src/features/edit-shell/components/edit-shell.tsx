@@ -358,7 +358,7 @@ export const EditShell = ({
               : full
                 ? 'flex flex-nowrap items-center'
                 : 'flex flex-wrap items-center',
-            // 좁은 폭 전체 화면: 머리를 한 줄로 줄인다(제목 · 시간 · 끄기). 포인트·더보기·부제는 전체 화면을 끄면 나온다.
+            // 좁은 폭 전체 화면: 배치·집중·더보기·부제는 숨기고 제목·포인트 줄 아래에 시간·끄기가 접혀 온다(시안 solve.html 390 전체 화면). 나머지는 전체 화면을 끄면 나온다.
             full &&
               'max-shell:[&_[data-testid=solve-layout-toggle]]:hidden max-shell:[&_[data-testid=solve-focus]]:hidden max-shell:[&_[data-testid=solve-more-actions]]:hidden max-shell:[&_[data-testid=note-write-points]]:hidden max-shell:[&_[data-testid=note-write-subtitle]]:hidden max-shell:[&_[data-testid=solve-timer]]:order-none! max-shell:[&_[data-testid=solve-timer]]:ml-auto'
           )}
