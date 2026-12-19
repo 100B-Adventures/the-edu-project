@@ -669,7 +669,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             onOrientationChange={changeOrientation}
             pointBalance={wallet?.balance}
             status={
-              <div className="gap-inline-gap max-shell:col-span-3 max-shell:row-start-3 shell:order-4 flex items-center">
+              <div className="gap-inline-gap max-shell:col-span-3 max-shell:row-start-4 shell:order-4 flex items-center">
                 <span
                   data-testid="note-submitted-at"
                   className="bg-system-success-alt text-system-success-text rounded-pill font-body2-heading inline-flex items-center gap-1 px-3 py-1.5 whitespace-nowrap"

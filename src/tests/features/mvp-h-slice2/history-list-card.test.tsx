@@ -78,7 +78,9 @@ describe('T-HIST-F 예전 풀이 카드(시안 v3.1.11)', () => {
     expect(cards[0]).toHaveTextContent('틀림');
     expect(cards[1]).toHaveTextContent('맞음');
     expect(cards[1]).not.toHaveTextContent('분');
-    await userEvent.click(cards[0]);
+    const first = cards[0];
+    expect(first).toBeDefined();
+    await userEvent.click(first!);
     expect(screen.getByTestId('history-detail')).toBeVisible();
   });
 });
