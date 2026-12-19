@@ -121,6 +121,8 @@ export const NoteActionBar = ({
     save: () => void;
     /** 바뀐 것이 없다. 저장 단추는 주황 그대로 두고 눌러도 서버에 보내지 않는다(N10). */
     clean?: boolean;
+    /** clean 일 때 저장을 누르면 띄우는 글. 기본 '이미 저장돼 있어요'. */
+    cleanText?: string;
   };
   full: boolean;
   /** 사진 찍기 창에서 찍은(고른) 사진. 이 단원 끝쪽에 새 쪽으로 붙는다. */
@@ -171,7 +173,9 @@ export const NoteActionBar = ({
         data-testid="note-save"
         disabled={ink.saving && !ink.clean}
         onClick={
-          ink.clean ? () => showBottomToast('이미 저장돼 있어요') : ink.save
+          ink.clean
+            ? () => showBottomToast(ink.cleanText ?? '이미 저장돼 있어요')
+            : ink.save
         }
         className={saveButton}
       >

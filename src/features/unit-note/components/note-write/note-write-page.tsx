@@ -520,6 +520,8 @@ export const NoteWritePage = ({
   const actions = {
     ...padControls,
     saving: save.isPending || !canSave || restoring,
+    clean: !canSave && !save.isPending && !restoring,
+    cleanText: '쓴 내용이 아직 없어요',
     save: () => save.mutate(),
   };
   // 이어 쓰기: 사진 변환이 끝난 뒤에 모든 칸을 한꺼번에 적용하고, 그동안 저장을 막는다. 변환이 실패하면 초안을 그대로 둔다.
