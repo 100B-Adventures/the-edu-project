@@ -123,6 +123,29 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
     queryClient.clear();
   });
 
+  it('T-TP-5 M76 학생 화면 미리보기는 lesson.teacher(/teachers/jo-sungjin)로 가고 옛 /profile/teacher/<id> 로 가지 않는다', async () => {
+    useMemberStore.getState().setMember({
+      id: 17,
+      email: 'teacher@example.com',
+      name: '르네T',
+      role: 'ROLE_TEACHER',
+    });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <TeacherProfilePage />
+      </QueryClientProvider>
+    );
+    const link = screen.getByRole('link', { name: '학생 화면 미리보기' });
+    expect(link).toHaveAttribute('href', '/teachers/jo-sungjin');
+    expect(link.getAttribute('href')).not.toContain('/profile/teacher/');
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    unmount();
+    queryClient.clear();
+  });
+
   it('T-TP-3 선생님 사이드바에 내 프로필과 선생님 홈(1:1 신청) 줄이 있고 거절해야 할 경로는 눌리지 않는다', () => {
     const nav = buildShellNav({
       role: 'ROLE_TEACHER',
