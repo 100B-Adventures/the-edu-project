@@ -14,6 +14,7 @@ import {
   Maximize2,
   Minimize2,
   Minus,
+  PanelRight,
   X,
 } from 'lucide-react';
 
@@ -598,9 +599,16 @@ export const EditShell = ({
                   const height = Math.min(520, window.innerHeight - 120);
                   const x = Math.max(
                     8,
-                    window.innerWidth - width - 96 - 24 - k * Math.round(width * 0.5)
+                    window.innerWidth -
+                      width -
+                      96 -
+                      24 -
+                      k * Math.round(width * 0.5)
                   );
-                  const y = Math.min(window.innerHeight - height - 16, 84 + k * 56);
+                  const y = Math.min(
+                    window.innerHeight - height - 16,
+                    84 + k * 56
+                  );
                   dispatch({ type: 'FLOAT', panelId, x, y });
                   dispatch({ type: 'RESIZE', panelId, x, y, width, height });
                 };
@@ -630,6 +638,7 @@ export const EditShell = ({
           data-testid="edit-bottom-bar"
           data-edit-bar-solve={solveScreen ? '' : undefined}
         >
+          <span className="sr-only">펜 도구</span>
           {!rail &&
             panels.map((panel, index) => {
               const open =
@@ -725,64 +734,76 @@ export const EditShell = ({
                   {sheetOnly && <span className="mr-auto" />}
                   {!sheetOnly && (
                     <>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`${panel.label} 크게`}
-                    aria-pressed={enlargedIds.includes(panelId)}
-                    title="크게"
-                    onClick={() =>
-                      dispatch({ type: 'ENLARGE', panelId, ...bigSize() })
-                    }
-                  >
-                    <Maximize2
-                      size={18}
-                      aria-hidden
-                    />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="min-h-touch-min min-w-touch-min"
-                    aria-label={`${panel.label} 접기`}
-                    aria-pressed={collapsedIds.includes(panelId)}
-                    title="접기"
-                    onClick={() => dispatch({ type: 'COLLAPSE', panelId })}
-                  >
-                    <Minus
-                      size={18}
-                      aria-hidden
-                    />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    title={fullscreen ? '전체 화면 닫기' : '전체 화면'}
-                    aria-label={
-                      fullscreen
-                        ? `${panel.label} 전체 화면 닫기`
-                        : `${panel.label} 전체 화면`
-                    }
-                    onClick={() =>
-                      dispatch(
-                        fullscreen
-                          ? { type: 'RESTORE' }
-                          : { type: 'FULLSCREEN', panelId }
-                      )
-                    }
-                  >
-                    {fullscreen ? (
-                      <Minimize2
-                        size={18}
-                        aria-hidden
-                      />
-                    ) : (
-                      <Fullscreen
-                        size={18}
-                        aria-hidden
-                      />
-                    )}
-                  </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${panel.label} 오른쪽에 붙이기`}
+                        title="오른쪽에 붙이기"
+                        onClick={() => dispatch({ type: 'DOCK', panelId })}
+                      >
+                        <PanelRight
+                          size={18}
+                          aria-hidden
+                        />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${panel.label} 크게`}
+                        aria-pressed={enlargedIds.includes(panelId)}
+                        title="크게"
+                        onClick={() =>
+                          dispatch({ type: 'ENLARGE', panelId, ...bigSize() })
+                        }
+                      >
+                        <Maximize2
+                          size={18}
+                          aria-hidden
+                        />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="min-h-touch-min min-w-touch-min"
+                        aria-label={`${panel.label} 접기`}
+                        aria-pressed={collapsedIds.includes(panelId)}
+                        title="접기"
+                        onClick={() => dispatch({ type: 'COLLAPSE', panelId })}
+                      >
+                        <Minus
+                          size={18}
+                          aria-hidden
+                        />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title={fullscreen ? '전체 화면 닫기' : '전체 화면'}
+                        aria-label={
+                          fullscreen
+                            ? `${panel.label} 전체 화면 닫기`
+                            : `${panel.label} 전체 화면`
+                        }
+                        onClick={() =>
+                          dispatch(
+                            fullscreen
+                              ? { type: 'RESTORE' }
+                              : { type: 'FULLSCREEN', panelId }
+                          )
+                        }
+                      >
+                        {fullscreen ? (
+                          <Minimize2
+                            size={18}
+                            aria-hidden
+                          />
+                        ) : (
+                          <Fullscreen
+                            size={18}
+                            aria-hidden
+                          />
+                        )}
+                      </Button>
                     </>
                   )}
                   <Button

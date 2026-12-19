@@ -34,7 +34,8 @@ export const SolveSplitter = ({
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label="문제와 풀이 칸 비율"
+      aria-label="칸 크기 조절"
+      title="문제와 풀이 칸 비율"
       aria-valuemin={30}
       aria-valuemax={70}
       aria-valuenow={step}
