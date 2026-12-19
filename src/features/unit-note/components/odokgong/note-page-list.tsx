@@ -71,7 +71,7 @@ export const NotePageList = ({
       data-testid="note-page-list"
       aria-label="쪽 목록"
       className={cn(
-        'border-line-line1 shadow-odok-2 z-(--z-layer-chrome) flex flex-col border bg-white',
+        'border-line-line1 shadow-odok-2 max-shell:z-(--z-layer-dialog) shell:z-(--z-layer-chrome) flex flex-col border bg-white',
         'max-shell:fixed max-shell:inset-x-0 max-shell:bottom-0 max-shell:max-h-[min(64vh,560px)] max-shell:rounded-t-3xl',
         'shell:absolute shell:top-3 shell:bottom-3 shell:left-3 shell:w-54 shell:rounded-2xl'
       )}
