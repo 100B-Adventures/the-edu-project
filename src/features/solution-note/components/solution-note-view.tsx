@@ -80,8 +80,15 @@ const REVISE_REASON_TEXT: Record<string, string> = {
 
 const formatSubmittedAt = (iso: string | undefined) => {
   if (!iso) return '';
-  const date = new Date(iso);
-  return `${date.getMonth() + 1}/${date.getDate()} 제출`;
+  // 서버와 브라우저의 시간대가 달라도 같은 글자가 나오게 한국 시간으로 고정한다(수화 불일치 #418 방지).
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Seoul',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(new Date(iso));
+  const pick = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? '';
+  return `${pick('month')}/${pick('day')} 제출`;
 };
 
 /** 시안 A11 머리 칩 "걸린 시간 12:30". 서버가 준 풀이 시간(초)을 분:초로 보인다. */
