@@ -8,11 +8,6 @@ import { useRouter } from 'next/navigation';
 import { unitNoteKeys } from '@/entities/unit-note';
 import type { UnitNoteDetail } from '@/entities/unit-note';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
-import {
-  PaperFocusButton,
-  PaperFocusStrip,
-  usePaperFocus,
-} from '@/features/edit-shell/components/paper-focus';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { NoteStageFrame } from '@/features/unit-note/components/odokgong/note-stage-frame';
 import {
@@ -175,8 +170,6 @@ export const NoteWritePage = ({
   const strokeStore = useStrokes();
   // 전체 화면은 머리 단추·Esc 로만 켜고 끈다. 종이 누름은 켜지 않는다(AC-85c-2·A135).
   const [full, setFull] = useState(false);
-  // 집중 모드(paper-shell 부품 2): 메뉴·머리 줄을 치우고 얇은 줄만 둔다.
-  const [focus, setFocus] = usePaperFocus(true);
   useEffect(() => {
     if (!full) return;
     const onKey = (event: KeyboardEvent) => {
@@ -561,7 +554,6 @@ export const NoteWritePage = ({
       full={full}
       wide={wide}
       header={
-        focus ? null : (
         <>
           <h1 className="shell:text-odok-title tracking-odok-tight min-w-0 text-xl leading-tight font-black">
             <input
@@ -594,29 +586,14 @@ export const NoteWritePage = ({
               스터디룸 {lessonDate}수업에서 반영
             </span>
           )}
-          <PaperFocusButton
-            onClick={() => {
-              setFocus(true);
-              showBottomToast(
-                '집중: 메뉴를 치웠어요. 위 띠의 집중 끄기로 돌아와요'
-              );
-            }}
-          />
           <NoteFullToggle
             full={full}
             onToggle={() => setFull((on) => !on)}
           />
         </>
-        )
       }
       body={
         <>
-          {focus && (
-            <PaperFocusStrip
-              label="노트 쓰기"
-              onExit={() => setFocus(false)}
-            />
-          )}
           {pendingDraft && (
             <section
               role="status"

@@ -3,6 +3,11 @@
 import { type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+import {
+  PaperFocusContext,
+  PaperFocusStrip,
+  usePaperFocus,
+} from '@/features/edit-shell/components/paper-focus';
 import { cn } from '@/shared/lib/utils';
 
 /**
@@ -22,13 +27,18 @@ export const NoteStageFrame = ({
   header,
   body,
   floating,
+  focusLabel = '노트 쓰기',
 }: {
   full: boolean;
   wide: boolean;
   header: ReactNode;
   body: ReactNode;
   floating: ReactNode;
+  /** 집중 중 위 얇은 줄에 쓰는 화면 이름. */
+  focusLabel?: string;
 }) => {
+  // 집중 모드(paper-shell 부품 2): 메뉴·머리 줄을 치우고 얇은 줄만 둔다. 단추는 머리 줄 안 PaperFocusSlot.
+  const [focus, setFocus] = usePaperFocus(true);
   const column = noteColumnClass(wide, full);
   const content = (
     <div
@@ -52,6 +62,7 @@ export const NoteStageFrame = ({
       >
         <div
           className={cn(
+            focus && 'hidden!',
             full
               ? 'border-line-line1 shadow-odok-2 max-shell:flex-nowrap max-shell:gap-x-2 shell:flex-wrap shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-8.75rem)] shell:-translate-x-1/2 fixed top-3 right-3 left-3 z-20 flex w-auto items-center gap-x-3 gap-y-1 rounded-2xl border bg-white/95 px-3 py-2'
               : cn(
@@ -74,9 +85,19 @@ export const NoteStageFrame = ({
         </div>
       </div>
       {floating}
+      {focus && (
+        <PaperFocusStrip
+          label={focusLabel}
+          onExit={() => setFocus(false)}
+        />
+      )}
     </div>
   );
-  return full && typeof document !== 'undefined'
-    ? createPortal(content, document.body)
-    : content;
+  return (
+    <PaperFocusContext.Provider value={{ focus, setFocus }}>
+      {full && typeof document !== 'undefined'
+        ? createPortal(content, document.body)
+        : content}
+    </PaperFocusContext.Provider>
+  );
 };

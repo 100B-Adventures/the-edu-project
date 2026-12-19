@@ -1,11 +1,37 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 
-import { Maximize2, Minimize2 } from 'lucide-react';
-
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
+import { Maximize2, Minimize2 } from 'lucide-react';
+
+/** 종이 틀(NoteStageFrame)이 집중 상태를 머리 줄 안 단추에 전한다. 틀 밖에서는 null. */
+export const PaperFocusContext = createContext<{
+  focus: boolean;
+  setFocus: (on: boolean) => void;
+} | null>(null);
+
+/** 머리 줄 안 어디서든 쓰는 집중 단추: 종이 틀 안이면 그린다. */
+export const PaperFocusSlot = () => {
+  const ctx = useContext(PaperFocusContext);
+  if (!ctx || ctx.focus) return null;
+  return (
+    <PaperFocusButton
+      onClick={() => {
+        ctx.setFocus(true);
+        showBottomToast(`집중: 메뉴를 치웠어요. 위 띠의 집중 끄기로 돌아와요`);
+      }}
+    />
+  );
+};
 
 const STORAGE_KEY = 'odk.paper.focus';
 const ATTR = 'data-paper-focus';
@@ -57,11 +83,7 @@ export const usePaperFocus = (enabled: boolean) => {
 };
 
 /** 머리 줄 "집중" 단추(1280 미만은 아이콘만, 44×44). */
-export const PaperFocusButton = ({
-  onClick,
-}: {
-  onClick: () => void;
-}) => (
+export const PaperFocusButton = ({ onClick }: { onClick: () => void }) => (
   <Button
     type="button"
     variant="outlined"
@@ -93,7 +115,7 @@ export const PaperFocusStrip = ({
     role="status"
     data-testid="paper-focus-strip"
     className={cn(
-      'border-line-line1 shadow-odok-2 fixed top-2 left-1/2 z-(--z-layer-dialog) flex h-12 shell:h-10 -translate-x-1/2 items-center gap-2 rounded-full border bg-white/95 py-0 pr-1.5 pl-3.5 backdrop-blur-sm'
+      'border-line-line1 shadow-odok-2 shell:h-10 fixed top-2 left-1/2 z-(--z-layer-dialog) flex h-12 -translate-x-1/2 items-center gap-2 rounded-full border bg-white/95 py-0 pr-1.5 pl-3.5 backdrop-blur-sm'
     )}
   >
     <b className="font-caption-heading text-text-main">{label}</b>
