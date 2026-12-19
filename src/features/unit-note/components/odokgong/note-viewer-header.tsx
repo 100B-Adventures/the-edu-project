@@ -6,9 +6,10 @@ import type { UnitNoteDetail } from '@/entities/unit-note';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
-import { Files, Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 
 import { NoteFocusToggle } from './note-focus';
+import { NotePageChip } from './note-page-chip';
 import { NoteTitle } from './note-title';
 import { PinHead } from './pin-head';
 
@@ -166,22 +167,12 @@ export const NoteViewerHeader = ({
         >
           ‹
         </Button>
-        <Button
-          type="button"
-          variant="unstyled"
-          data-testid="note-page-list-toggle"
-          aria-label="쪽 목록"
-          aria-expanded={pageListOpen ?? false}
-          disabled={!onTogglePageList}
-          onClick={onTogglePageList}
-          className="font-body2-heading border-line-line1 min-h-touch-min gap-inline-gap-xs flex items-center rounded-full border bg-white px-3.5"
-        >
-          <Files
-            size={16}
-            aria-hidden="true"
-          />
-          {index + 1} / {total}쪽
-        </Button>
+        <NotePageChip
+          index={index}
+          total={total}
+          open={pageListOpen}
+          onToggle={onTogglePageList}
+        />
         <Button
           type="button"
           variant="unstyled"

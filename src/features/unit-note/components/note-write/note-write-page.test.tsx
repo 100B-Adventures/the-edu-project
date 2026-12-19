@@ -277,7 +277,7 @@ describe('S10 실제 unit-note version caller', () => {
 });
 
 describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () => {
-  it('T-NWR-PAGES-1 머리줄 1 / 1쪽 칩을 누르면 쪽 목록이 열리고, 저장 전에는 쪽 추가가 막혀 안내가 보인다', async () => {
+  it('T-NWR-PAGES-1 머리줄 1 / 1쪽 칩을 누르면 쪽 목록이 열리고, 저장 전에도 쪽 추가를 누를 수 있다(C12 저장 조건 없음)', async () => {
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
     const chip = screen.getByTestId('note-page-list-toggle');
@@ -285,10 +285,29 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     expect(screen.queryByTestId('note-page-list')).toBeNull();
     await user.click(chip);
     expect(screen.getByTestId('note-page-list')).toBeInTheDocument();
-    expect(screen.getByTestId('note-page-add-end')).toBeDisabled();
+    expect(screen.getByTestId('note-page-add-end')).toBeEnabled();
     expect(screen.getByTestId('note-page-hint')).toHaveTextContent(
-      '저장하면 쪽을 추가할 수 있어요'
+      '쪽을 추가하면 이 노트가 만들어져요'
     );
+  });
+
+  it('T-NWR-PAGES-2 저장 전 쪽 추가를 누르면 노트를 만들고(1쪽) 빈 쪽 1개를 더 붙인 뒤 노트 상세로 간다', async () => {
+    mocks.upload.mockClear();
+    mocks.append.mockClear();
+    mocks.upload.mockResolvedValue({ mediaId: 'media-blank' });
+    mocks.append.mockResolvedValue({
+      detail: { pages: [{ pageId: 91 }, { pageId: 140 }] },
+    });
+    mocks.versions.mockResolvedValue([
+      { id: 930200, versionNo: 1, handwriting: '{"strokes":[]}' },
+    ]);
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(screen.getByTestId('note-page-list-toggle'));
+    await user.click(screen.getByTestId('note-page-add-end'));
+    await waitFor(() => expect(mocks.append).toHaveBeenCalledTimes(2));
+    expect(mocks.append.mock.calls[0]?.[0].pages).toHaveLength(1);
+    expect(mocks.append.mock.calls[1]?.[0].pages).toHaveLength(1);
   });
 
   it('T-NWR-NEW-1 필기를 올려 이 단원에 새 쪽을 만들고(저장 호출 1건), 내 노트 목록으로 돌아간다', async () => {

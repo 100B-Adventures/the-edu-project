@@ -112,7 +112,7 @@ export const NoteActionBar = ({
   ink,
   full,
   onPhoto,
-  photoLabel = '종이 노트 사진 올리기',
+  photoLabel = '사진',
   hidden,
 }: {
   /** 도구 상태 + 저장. 노트 상세(NoteInk)와 노트 쓰기가 같은 모양으로 준다. */

@@ -63,10 +63,10 @@ import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Files } from 'lucide-react';
 
 import { type DraftPhoto, PhotoShrinkError } from '../../lib/draft-photo';
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
+import { NotePageChip } from '../odokgong/note-page-chip';
 
 type SavedHandwriting = {
   text: string;
@@ -105,7 +105,7 @@ export const parseSavedHandwriting = (
 };
 
 /** 아직 노트가 하나도 없는 단원을 위한 빈 상세(자료 창이 수업 층 0개로 열린다). */
-/** 새 노트는 서버 쪽이 없어 첫 저장 전에는 한 쪽(빈 종이)만 표시한다. 쪽 추가·이동·지우기는 저장 뒤 노트 상세에서 된다. */
+/** 새 노트는 서버 쪽이 없어 첫 저장 전에는 한 쪽(빈 종이)만 표시한다. 쪽 추가(C12)는 저장 조건이 없다: 누르면 그때 노트를 만들고(지금 쓴 것을 1쪽으로 저장) 빈 쪽을 붙여 노트 상세로 보낸다. */
 const NEW_PAGE: UnitNotePage = {
   pageId: -1,
   versionId: null,
@@ -120,12 +120,6 @@ const NEW_PAGE: UnitNotePage = {
   teacherId: null,
   teacherMemo: null,
   createdAt: null,
-};
-const NEW_PAGE_OPS = {
-  busy: true,
-  addBlank: () => {},
-  move: () => {},
-  remove: () => {},
 };
 
 const EMPTY_DETAIL = (nodeId: number): UnitNoteDetail =>
@@ -202,6 +196,8 @@ export const NoteWritePage = ({
   const [full, setFull] = useState(false);
   const { focus, setFocus } = usePaperFocus(full);
   const [pageListOpen, setPageListOpen] = useState(false);
+  /** 쪽 추가로 시작한 저장이면 저장 뒤 목록이 아니라 빈 쪽을 붙인 노트 상세로 간다. */
+  const addPageAfterSaveRef = useRef(false);
   useEffect(() => {
     if (!full) return;
     const onKey = (event: KeyboardEvent) => {
@@ -399,6 +395,44 @@ export const NoteWritePage = ({
       (isNew
         ? strokes.length > 0 || photos.length > 0
         : text.trim() !== '' || strokes.length > 0 || photos.length > 0));
+  // 쪽 추가(C12, A328·A329): 노트가 아직 없으면 지금 쓴 것을 1쪽으로 만들고 빈 쪽을 붙인 뒤 노트 상세(쪽 목록이 있는 화면)로 간다.
+  const finishWithAddedPage = async (savedPageId: number) => {
+    try {
+      const uploaded = await drawingUpload.uploadDrawingAsync({
+        strokes: [],
+        photos: [],
+        paper: { w: 1200, h: 1600 },
+        urls: undefined,
+        blank: true,
+      });
+      await appendMutation.mutateAsync({
+        pages: [
+          {
+            source: 'PEN',
+            mediaId: uploaded.mediaId,
+            cover: false,
+            handwriting: serializeInkDocument({
+              text: '',
+              strokes: [],
+              photos: [],
+              paper: { w: 1200, h: 1600 },
+            }),
+          },
+        ],
+      });
+      showBottomToast('2쪽을 새로 넣었어요');
+    } catch {
+      showBottomToast('쪽을 넣지 못했어요. 노트에서 다시 넣어 주세요.');
+    }
+    void clearNoteDraft(draftKey);
+    void queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
+    void queryClient.invalidateQueries({
+      queryKey: ['unit-note', 'page-versions', savedPageId],
+    });
+    rememberSavedNote(nodeId);
+    setDraftSaved(false);
+    router.replace(PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId));
+  };
   const save = useMutation({
     mutationFn: async () => {
       perfMark('note-save', 'start');
@@ -437,7 +471,13 @@ export const NoteWritePage = ({
         photos: settled,
         paper,
       });
-      const drawing = { strokes, photos: settled, paper, urls: photoUrls };
+      const drawing = {
+        strokes,
+        photos: settled,
+        paper,
+        urls: photoUrls,
+        blank: strokes.length === 0 && settled.length === 0,
+      };
       // 고친 노트(또는 앞 저장에서 쪽만 만들어진 새 노트): 새 그림을 올려 같은 저장 1번에 mediaId 로 보낸다(목록 그림이 바뀐다).
       const targetPageId = pageId ?? createdPageRef.current ?? undefined;
       if (targetPageId !== undefined) {
@@ -489,6 +529,11 @@ export const NoteWritePage = ({
     },
     onSuccess: (result) => {
       const savedPageId = result.pageId;
+      if (addPageAfterSaveRef.current) {
+        addPageAfterSaveRef.current = false;
+        void finishWithAddedPage(savedPageId);
+        return;
+      }
       setSaved(true);
       setPadReset((n) => n + 1);
       attachLessonRef(savedPageId);
@@ -526,6 +571,7 @@ export const NoteWritePage = ({
         .catch(() => undefined);
     },
     onError: async (error) => {
+      addPageAfterSaveRef.current = false;
       try {
         await saveNoteDraft(draftKey, await buildDraft());
         setDraftSaved(true);
@@ -615,21 +661,13 @@ export const NoteWritePage = ({
           >
             편집 중 · 자동 저장
           </small>
-          <Button
-            type="button"
-            variant="unstyled"
-            data-testid="note-page-list-toggle"
-            aria-label="쪽 목록"
-            aria-expanded={pageListOpen}
-            onClick={() => setPageListOpen((open) => !open)}
-            className="font-body2-heading border-line-line1 min-h-touch-min gap-inline-gap-xs flex items-center rounded-full border bg-white px-3.5 whitespace-nowrap"
-          >
-            <Files
-              size={16}
-              aria-hidden="true"
-            />
-            1 / 1쪽
-          </Button>
+          <NotePageChip
+            index={0}
+            total={1}
+            open={pageListOpen}
+            onToggle={() => setPageListOpen((open) => !open)}
+            className="whitespace-nowrap"
+          />
           {lessonRefId !== undefined && (
             <span
               data-testid="note-write-lesson-badge"
@@ -775,10 +813,18 @@ export const NoteWritePage = ({
             <NotePageList
               pages={[NEW_PAGE]}
               index={0}
-              ops={NEW_PAGE_OPS}
+              ops={{
+                busy: save.isPending,
+                addBlank: () => {
+                  addPageAfterSaveRef.current = true;
+                  save.mutate();
+                },
+                move: () => {},
+                remove: () => {},
+              }}
               onSelect={() => setPageListOpen(false)}
               onClose={() => setPageListOpen(false)}
-              hint="저장하면 쪽을 추가할 수 있어요"
+              hint="쪽을 추가하면 이 노트가 만들어져요"
             />
           )}
           <NoteFloatingTools
