@@ -3,6 +3,7 @@
 import Link from 'next/link';
 
 import type { UnitNoteDetail } from '@/entities/unit-note';
+import { PaperFocusSlot } from '@/features/edit-shell/components/paper-focus';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
@@ -27,29 +28,32 @@ export const NoteFullToggle = ({
   full: boolean;
   onToggle: () => void;
 }) => (
-  <Button
-    type="button"
-    variant="outlined"
-    size="compact"
-    aria-label="전체 화면"
-    aria-pressed={full}
-    data-testid="note-full-toggle"
-    onClick={onToggle}
-    className="size-11 shrink-0 rounded-full bg-white p-0"
-  >
-    {full ? (
-      <Minimize2
-        size={16}
-        aria-hidden="true"
-      />
-    ) : (
-      <Maximize2
-        size={16}
-        aria-hidden="true"
-      />
-    )}
-    <span className="sr-only">{full ? '전체 화면 끄기' : '전체 화면'}</span>
-  </Button>
+  <span className="ml-auto flex items-center gap-2">
+    <PaperFocusSlot />
+    <Button
+      type="button"
+      variant="outlined"
+      size="compact"
+      aria-label="전체 화면"
+      aria-pressed={full}
+      data-testid="note-full-toggle"
+      onClick={onToggle}
+      className="size-11 shrink-0 rounded-full bg-white p-0"
+    >
+      {full ? (
+        <Minimize2
+          size={16}
+          aria-hidden="true"
+        />
+      ) : (
+        <Maximize2
+          size={16}
+          aria-hidden="true"
+        />
+      )}
+      <span className="sr-only">{full ? '전체 화면 끄기' : '전체 화면'}</span>
+    </Button>
+  </span>
 );
 
 /**

@@ -32,14 +32,14 @@ import { formatFeedDate } from '../model/best-week';
 import type { FeedItem } from '../model/types';
 import { ArticleCard } from './community/article-card';
 import { BestWeekBand } from './community/best-week-band';
-import { type CommunityTab, CommunityNav } from './community/community-nav';
+import { CommunityNav, type CommunityTab } from './community/community-nav';
 import {
   type FeedFilter,
   FeedFilterChips,
 } from './community/feed-filter-chips';
 import { LoginPromptDialog } from './community/login-prompt-dialog';
-import { useNotePhoto } from './community/note-photo-guard';
 import { NotePhotoCard } from './community/note-photo-card';
+import { useNotePhoto } from './community/note-photo-guard';
 import { OtherNotes } from './community/other-notes';
 import { SubjectUnitChips } from './community/subject-unit-chips';
 import { VideoList } from './community/video-list';
@@ -219,13 +219,32 @@ export const PublicNotePage = ({ id }: { id: number }) => {
   const [cheered, setCheered] = useState(false);
   const [reported, setReported] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const copyLink = async () => {
+    // 클립보드 API 는 보안 연결(https·localhost)에서만 있다. 없거나 막히면 임시 입력칸으로 복사해 보고,
+    // 그것도 안 되면 "복사하지 못했어요" 를 보여 준다. 누르고 아무 반응이 없는 상태를 만들지 않는다(PUB-W1-5).
+    const href = window.location.href;
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
+      await navigator.clipboard.writeText(href);
+      ok = true;
     } catch {
-      setCopied(false);
+      try {
+        const area = document.createElement('textarea');
+        area.value = href;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(area);
+      } catch {
+        ok = false;
+      }
     }
+    setCopied(ok);
+    setCopyFailed(!ok);
   };
   const cheer = async () => {
     // 비회원은 서버를 부르지 않고 숫자도 올리지 않는다. 로그인 시트만 띄운다(AC-71j).
@@ -353,14 +372,24 @@ export const PublicNotePage = ({ id }: { id: number }) => {
                   type="button"
                   variant="ghost"
                   onClick={() => void copyLink()}
-                  aria-label={copied ? '링크를 복사했어요' : '링크 복사'}
+                  aria-label={
+                    copied
+                      ? '링크를 복사했어요'
+                      : copyFailed
+                        ? '링크를 복사하지 못했어요'
+                        : '링크 복사'
+                  }
                   className="gap-inline-gap text-gray-10"
                 >
                   <Share2
                     aria-hidden
                     className="size-5"
                   />
-                  {copied ? '복사했어요' : '공유'}
+                  {copied
+                    ? '복사했어요'
+                    : copyFailed
+                      ? '복사하지 못했어요'
+                      : '공유'}
                 </Button>
                 <DropdownMenu>
                   <DropdownMenu.Trigger

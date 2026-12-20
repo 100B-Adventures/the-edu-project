@@ -12,6 +12,8 @@ type OfficeNoticeCardProps = {
   /** ready가 아니거나 공지가 없으면 null이다. */
   notice: Notice | null;
   onRetry: () => void;
+  /** 빈 상태를 화면 정의서대로 제목 + 안내 두 줄로 쓴다. 없으면 한 줄 기본 문구. */
+  emptyHint?: { title: string; hint: string };
 };
 
 /**
@@ -23,6 +25,7 @@ export const OfficeNoticeCard = ({
   status,
   notice,
   onRetry,
+  emptyHint,
 }: OfficeNoticeCardProps) => (
   <section
     aria-label="공지"
@@ -72,7 +75,16 @@ export const OfficeNoticeCard = ({
         data-testid="office-notice-empty"
         className="font-body2-normal text-gray-9"
       >
-        아직 공지가 없어요
+        {emptyHint ? (
+          <>
+            <b className="font-body2-heading text-text-main block">
+              {emptyHint.title}
+            </b>
+            {emptyHint.hint}
+          </>
+        ) : (
+          '아직 공지가 없어요'
+        )}
       </p>
     )}
   </section>

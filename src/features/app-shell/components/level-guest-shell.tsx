@@ -82,6 +82,7 @@ export const LevelGuestShell = ({ children }: { children: ReactNode }) => {
     >
       <Link
         href="/"
+        aria-label="오독공 홈으로"
         className="min-h-touch-min mb-content-gap inline-flex items-center px-2"
       >
         <OdokLogo />

@@ -224,7 +224,7 @@ export const LevelTestPage = () => {
             >
               <Link
                 href={
-                  programOffer ? checkoutHref(programOffer) : '/courses'
+                  programOffer ? checkoutHref(programOffer) : '/program'
                 }
               >
                 결제하고 시작하기

@@ -30,6 +30,8 @@ type MemberStripProps = {
   enabled: boolean;
   /** 구성원 줄 머리 오른쪽에 두는 관리 버튼(방 관리 서랍). */
   actions?: ReactNode;
+  /** 학생 스터디룸(화면 정의서 day.room 요소 18): 4열 격자, 얼굴 8칸(선생님 + 학생, 넘으면 마지막 칸이 +N). */
+  grid?: boolean;
 };
 
 const Avatar = ({
@@ -73,6 +75,7 @@ export const MemberStrip = ({
   memberCounts,
   enabled,
   actions,
+  grid = false,
 }: MemberStripProps) => {
   const teacherQuery = useGetTeacherNoteMembers({
     studyRoomId,
@@ -87,7 +90,12 @@ export const MemberStrip = ({
     enabled: enabled && role === 'student',
   });
   const query = role === 'teacher' ? teacherQuery : studentQuery;
-  const students = pickStripStudents(transformMembersData(query.data?.data));
+  const stripStudents = pickStripStudents(
+    transformMembersData(query.data?.data)
+  );
+  // 격자는 선생님 1 + 학생으로 8칸. 학생이 7명을 넘으면 학생 6명 + "+N" 칸.
+  const gridLimit = memberCounts.student > 7 ? 6 : 7;
+  const students = grid ? stripStudents.slice(0, gridLimit) : stripStudents;
   const hidden = hiddenStudentCount(memberCounts.student, students.length);
 
   return (
@@ -98,7 +106,15 @@ export const MemberStrip = ({
       className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
     >
       <div className="gap-content-gap flex flex-wrap items-baseline">
-        <h2 className="font-body1-heading text-text-main">구성원</h2>
+        <h2
+          className={
+            grid
+              ? 'font-headline2-heading text-text-main'
+              : 'font-body1-heading text-text-main'
+          }
+        >
+          구성원
+        </h2>
         <small className="font-caption-normal text-gray-9 numeric-tabular">
           선생님 {memberCounts.teacher} · 학생 {memberCounts.student}
         </small>
@@ -118,10 +134,19 @@ export const MemberStrip = ({
           </Button>
         </div>
       ) : (
-        <ul className="gap-content-gap flex overflow-x-auto pb-1">
+        <ul
+          className={
+            grid
+              ? 'gap-content-gap grid grid-cols-4'
+              : 'gap-content-gap flex overflow-x-auto pb-1'
+          }
+        >
           <li
             data-testid="member-strip-teacher"
-            className="gap-content-gap flex min-w-18 flex-none flex-col items-center text-center"
+            className={cn(
+              'gap-content-gap flex flex-none flex-col items-center text-center',
+              !grid && 'min-w-18'
+            )}
           >
             <Avatar
               name={teacherName ?? '선생님'}
@@ -137,9 +162,14 @@ export const MemberStrip = ({
           {students.length === 0 && !query.isPending && (
             <li
               data-testid="member-strip-empty"
-              className="font-body2-normal text-gray-9 flex items-center"
+              className={cn(
+                'font-body2-normal text-gray-9 flex items-center',
+                grid && 'col-span-3'
+              )}
             >
-              아직 학생이 없어요
+              {grid
+                ? '아직 학생이 없어요 · 선생님과 나, 둘이 먼저 시작해요'
+                : '아직 학생이 없어요'}
             </li>
           )}
           {students.map((student) => {
@@ -165,8 +195,10 @@ export const MemberStrip = ({
                 )}
               </>
             );
-            const cls =
-              'gap-content-gap flex min-w-18 flex-none flex-col items-center text-center';
+            const cls = cn(
+              'gap-content-gap flex flex-none flex-col items-center text-center',
+              !grid && 'min-w-18'
+            );
             return (
               <li
                 key={student.id}
@@ -188,7 +220,7 @@ export const MemberStrip = ({
             );
           })}
           {hidden > 0 && (
-            <li className="min-w-18 flex-none">
+            <li className={cn('flex-none', !grid && 'min-w-18')}>
               <Link
                 href={PRIVATE.ROOM.MEMBERS(studyRoomId)}
                 data-testid="member-strip-more"

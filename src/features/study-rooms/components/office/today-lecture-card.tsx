@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { type RoomLecture } from '@/entities/shell';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
 
 import { formatDuration } from './lecture-list-model';
 
@@ -22,17 +23,23 @@ export const pickTodayLecture = (
  */
 export const TodayLectureCard = ({
   lectures,
+  className,
 }: {
   lectures: readonly RoomLecture[];
+  className?: string;
 }) => {
   const lecture = pickTodayLecture(lectures);
   if (!lecture) return null;
   const duration = formatDuration(lecture.durationSec);
   return (
     <section
+      id="office-lecture"
       aria-label="오늘 강의"
       data-testid="today-lecture-card"
-      className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white max-shell:order-1"
+      className={cn(
+        'border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white',
+        className
+      )}
     >
       <div className="flex items-baseline justify-between">
         <h2 className="font-headline2-heading text-text-main">오늘 강의</h2>

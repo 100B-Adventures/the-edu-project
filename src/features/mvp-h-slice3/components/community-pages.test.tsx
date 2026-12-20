@@ -441,6 +441,63 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
+  describe('PUB-W1-5 링크 복사는 어느 환경에서도 반응한다', () => {
+    const item = {
+      id: 8,
+      kind: 'NOTE',
+      noteKind: 'CONCEPT',
+      source: null,
+      title: '순간변화율',
+      preview: '본문',
+      cheers: 1,
+      best: false,
+      redactedImageUrl: null,
+    };
+    const setClipboard = (value: unknown) =>
+      Object.defineProperty(navigator, 'clipboard', {
+        value,
+        configurable: true,
+      });
+    const setExec = (value: unknown) =>
+      Object.defineProperty(document, 'execCommand', {
+        value,
+        configurable: true,
+      });
+
+    test('T-PUB-W1-5a 클립보드 API 가 있으면 그것으로 복사하고 "복사했어요" 가 뜬다', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      setClipboard({ writeText });
+      mocks.feedItem.mockResolvedValue(item);
+      renderWithProviders(<PublicNotePage id={8} />);
+      fireEvent.click(await screen.findByRole('button', { name: '링크 복사' }));
+      expect(await screen.findByText('복사했어요')).toBeVisible();
+      expect(writeText).toHaveBeenCalledWith(window.location.href);
+    });
+
+    test('T-PUB-W1-5b 클립보드 API 가 없거나 거절되면 임시 입력칸으로 복사하고 "복사했어요" 가 뜬다', async () => {
+      setClipboard({
+        writeText: vi.fn().mockRejectedValue(new Error('denied')),
+      });
+      const exec = vi.fn().mockReturnValue(true);
+      setExec(exec);
+      mocks.feedItem.mockResolvedValue(item);
+      renderWithProviders(<PublicNotePage id={8} />);
+      fireEvent.click(await screen.findByRole('button', { name: '링크 복사' }));
+      expect(await screen.findByText('복사했어요')).toBeVisible();
+      expect(exec).toHaveBeenCalledWith('copy');
+      expect(document.querySelector('textarea[readonly]')).toBeNull();
+    });
+
+    test('T-PUB-W1-5c 임시 입력칸 복사도 실패하면 "복사하지 못했어요" 를 보여 준다(반응 없음 금지)', async () => {
+      setClipboard(undefined);
+      setExec(vi.fn().mockReturnValue(false));
+      mocks.feedItem.mockResolvedValue(item);
+      renderWithProviders(<PublicNotePage id={8} />);
+      fireEvent.click(await screen.findByRole('button', { name: '링크 복사' }));
+      expect(await screen.findByText('복사하지 못했어요')).toBeVisible();
+    });
+  });
+
   test('T-A057 비회원이 응원·신고를 누르면 서버를 부르지 않고 숫자도 안 올리며 로그인 시트가 뜬다', async () => {
     mocks.sessionStatus = 'unauthenticated';
     mocks.feedItem.mockResolvedValue({
@@ -465,10 +522,9 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     expect(
       screen.getByRole('button', { name: '응원 보내기', hidden: true })
     ).toHaveTextContent('1');
-    expect(screen.getByRole('link', { name: '카카오로 3초 로그인' })).toHaveAttribute(
-      'href',
-      '/login?redirect=%2Fcommunity%2Fnotes%2F8'
-    );
+    expect(
+      screen.getByRole('link', { name: '카카오로 3초 로그인' })
+    ).toHaveAttribute('href', '/login?redirect=%2Fcommunity%2Fnotes%2F8');
   });
 
   test('T-S2-UI-02 공개 노트 오류는 독립 상태와 커뮤니티 복귀를 보인다', async () => {

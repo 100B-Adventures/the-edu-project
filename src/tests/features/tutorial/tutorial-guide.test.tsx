@@ -34,6 +34,11 @@ const wrap = () => {
   );
 };
 
+/** 평소(시작 안내가 아닐 때)에는 한 줄 알약으로 접혀 있다. 단계 목록은 '모두 보기'를 눌러야 열린다. */
+const openGuide = async () => {
+  await userEvent.click(await screen.findByRole('button', { name: '모두 보기' }));
+};
+
 describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
   beforeEach(() => {
     nav.path = '/dashboard/student';
@@ -84,6 +89,8 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
     wrap();
     const guide = await screen.findByTestId('tutorial-guide');
     expect(guide).toHaveAttribute('data-step', '1');
+    // 처음 시작 안내만 펼쳐 열린다(시안 start).
+    expect(guide).toHaveAttribute('data-fresh', 'true');
     expect(guide).toHaveTextContent('첫 개념노트 쓰기');
     await waitFor(() => expect(mocks.complete).toHaveBeenCalledWith(1));
   });
@@ -118,6 +125,7 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
       totalExp: 10,
     });
     wrap();
+    await openGuide();
     await userEvent.click(
       await screen.findByRole('button', { name: '확인했어요' })
     );
@@ -171,6 +179,7 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
       fixTarget: 42,
     });
     const { unmount } = wrap();
+    await openGuide();
     expect(
       await screen.findByRole('link', { name: '풀이 고치러 가기' })
     ).toHaveAttribute('href', '/dashboard/student/solution-notes/42');
@@ -183,9 +192,25 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
       fixTarget: null,
     });
     wrap();
+    await openGuide();
     expect(
       await screen.findByText(/고칠 풀이가 아직 없어요/)
     ).toBeInTheDocument();
     expect(screen.getByText('건너뛰기')).toBeInTheDocument();
+  });
+
+  it('T-TUT-8 진행 중에는 한 줄 알약으로 접혀 있어 화면 내용을 가리지 않고, 모두 보기를 눌러야 단계 목록이 열린다(회장 12-19)', async () => {
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: [{ step: 1, state: 'DONE', exp: 10 }],
+      totalExp: 10,
+    });
+    wrap();
+    const guide = await screen.findByTestId('tutorial-guide');
+    expect(guide).toHaveAttribute('data-folded', 'true');
+    expect(guide.querySelectorAll('li')).toHaveLength(0);
+    await openGuide();
+    expect(guide).toHaveAttribute('data-folded', 'false');
+    expect(guide.querySelectorAll('li')).toHaveLength(7);
   });
 });

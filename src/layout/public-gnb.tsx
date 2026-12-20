@@ -60,6 +60,7 @@ export const PublicGnb = ({
       <div className="max-w-public-gnb mx-auto flex w-full min-w-0 items-center gap-1.5">
         <Link
           href={PUBLIC.CORE.INDEX}
+          aria-label="오독공 홈으로"
           className="min-h-touch-min mr-auto inline-flex items-center"
           onClick={() => trackGnbLogoClick(null)}
         >

@@ -53,6 +53,16 @@ const measureBottomBars = () => {
         height = Math.max(height, rect.height);
       }
     });
+  // 화면 아래에 붙는 행동 막대(1:1 신청 막대 등, data-sticky-action-bar)는 하단 탭 위에 얹혀 있다.
+  // 막대 윗면까지의 높이를 통째로 비워야 알약이 막대를 가리지 않는다(L132-1, 스테이징·로컬 실측: 인라인 --tut-bottom 이 CSS 변수를 덮어씀).
+  document
+    .querySelectorAll<HTMLElement>('[data-sticky-action-bar]')
+    .forEach((bar) => {
+      const rect = bar.getBoundingClientRect();
+      if (rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0) {
+        height = Math.max(height, window.innerHeight - rect.top);
+      }
+    });
   return height;
 };
 
@@ -219,20 +229,12 @@ const TutorialGuideInner = () => {
   const dockRef = useRef<HTMLElement>(null);
   const [folded, setFolded] = useState<boolean | null>(null);
   const [begun, setBegun] = useState(false);
-  // 좁은 화면(휴대폰·작은 태블릿)에서는 접힌 채 시작한다. 펼친 서랍이 화면 아래 절반을 덮어 버튼을 못 누르던 것(T-390).
-  const [narrow, setNarrow] = useState(false);
   const query = useTutorialView();
   const view = query.data;
   const current =
     view && view.status === 'OPEN' ? currentTutorialStep(view.steps) : null;
 
   useEffect(() => setBegun(readBegun()), []);
-  useEffect(() => {
-    const update = () => setNarrow(window.innerWidth < 1024);
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, []);
 
   // 화면이 바뀔 때마다 서버에 지금 단계를 마칠 수 있는지 다시 묻는다(조회). 마칠 수 있다고 할 때만 완료 요청을 보낸다(422 없음).
   useEffect(() => {
@@ -307,7 +309,9 @@ const TutorialGuideInner = () => {
   // 접힘: 시작 안내는 펼침, 그 밖에는 사용자가 정한 대로(기본 펼침).
   // 편집 화면(노트 쓰기·상세, 풀이노트, 백지, 문제 풀이)은 종이·도구 막대·오른쪽 버튼이 있어 처음엔 머리 한 줄로 접어 둔다. 펼침은 학생이 누를 때만.
   const editing = EDIT_PATH.test(pathname ?? '');
-  const isFolded = fresh ? false : (folded ?? (narrow || editing));
+  // 회장 12-19 지적: 첫날 할 일 시트가 어느 화면에서나 내용을 가린다. 시작 안내(fresh)만 펼쳐 열고,
+  // 그 밖에는 사용자가 '모두 보기'를 누를 때까지 한 줄 알약으로 둔다(시안 _tut.js tdock.min · tpill).
+  const isFolded = fresh ? false : (folded ?? true);
   const target = hrefFor(current, view.fixTarget);
 
   return (
@@ -320,7 +324,11 @@ const TutorialGuideInner = () => {
       data-folded={isFolded}
       data-fresh={fresh}
       data-edit={editing}
-      className="border-line-line1 rounded-card shadow-card gap-inline-gap max-shell:right-3 max-shell:left-3 data-[edit=true]:max-shell:right-auto shell:right-5 shell:w-75 fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex max-h-[45vh] flex-col overflow-y-auto border bg-white p-3 data-[edit=true]:pointer-events-none data-[edit=true]:[&_a]:pointer-events-auto data-[edit=true]:[&_button]:pointer-events-auto [body[data-note-photo-editing]_&]:invisible"
+      className={`border-line-line1 shadow-card fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex flex-col border bg-white data-[edit=true]:pointer-events-none data-[edit=true]:[&_a]:pointer-events-auto data-[edit=true]:[&_button]:pointer-events-auto [body[data-note-photo-editing]_&]:invisible ${
+        isFolded
+          ? 'rounded-pill shell:right-5 right-3 w-fit gap-0 px-3 py-0'
+          : 'rounded-card gap-inline-gap max-shell:right-3 max-shell:left-3 data-[edit=true]:max-shell:right-auto shell:right-5 shell:w-75 max-h-[45vh] overflow-y-auto p-3'
+      }`}
     >
       <p className="font-caption-heading text-odok-acc-deep flex items-center gap-2">
         <span>첫날 할 일</span>
@@ -348,7 +356,7 @@ const TutorialGuideInner = () => {
           여기서 쓴 노트와 풀이는 내 기록으로 남아요
         </p>
       )}
-      {!(editing && isFolded) && (
+      {!isFolded && (
         <StepList
           view={view}
           current={current}

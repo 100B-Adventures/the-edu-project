@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -107,7 +107,8 @@ const QnaCard = ({
       )}
       {lastAnswer && (
         <div className="bg-system-background rounded-card font-body2-heading p-content-gap">
-          <b>{lastAnswer.authorName} 선생님</b> {extractText(lastAnswer.content)}
+          <b>{lastAnswer.authorName} 선생님</b>{' '}
+          {extractText(lastAnswer.content)}
         </div>
       )}
       {!done && !isTeacher && (
@@ -165,9 +166,12 @@ const QnaCard = ({
 const QnaCards = ({
   studyRoomId,
   role,
+  empty,
 }: {
   studyRoomId: number;
   role: 'ROLE_TEACHER' | 'ROLE_STUDENT';
+  /** 질문 0건일 때 보일 문구. 없으면 "아직 올라온 질문이 없어요". */
+  empty?: ReactNode;
 }) => {
   const [page, setPage] = useState(1);
   const query = useQnAsQuery(role, {
@@ -187,7 +191,7 @@ const QnaCards = ({
           className="font-body1-normal text-gray-9"
           data-testid="qna-empty"
         >
-          아직 올라온 질문이 없어요
+          {empty ?? '아직 올라온 질문이 없어요'}
         </p>
       ) : (
         <ul
@@ -225,9 +229,16 @@ export const TeacherQnaCards = ({ studyRoomId }: { studyRoomId: number }) => (
 );
 
 /** 학생 질문 탭: 선생님 카드와 같은 모양에서 답 쓰기 대신 "답 기다리는 중". 새 질문은 떠 있는 "질문 올리기"가 연다. */
-export const StudentQnaCards = ({ studyRoomId }: { studyRoomId: number }) => (
+export const StudentQnaCards = ({
+  studyRoomId,
+  empty,
+}: {
+  studyRoomId: number;
+  empty?: ReactNode;
+}) => (
   <QnaCards
     studyRoomId={studyRoomId}
     role="ROLE_STUDENT"
+    empty={empty}
   />
 );

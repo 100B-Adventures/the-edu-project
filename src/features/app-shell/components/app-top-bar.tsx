@@ -107,6 +107,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
           !title && (
             <Link
               href="/"
+              aria-label="오독공 홈으로"
               className="shell:hidden min-h-touch-min inline-flex items-center"
             >
               <OdokLogo />

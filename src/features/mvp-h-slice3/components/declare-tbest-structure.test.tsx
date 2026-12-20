@@ -159,10 +159,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     ).getAllByRole('button');
     expect(chips.map((chip) => chip.textContent)).toEqual([
       '전체',
-      '각오',
-      '회고',
-      '다짐',
-      '계획',
+      '회고·다짐',
       '실행 기록',
     ]);
 
@@ -250,15 +247,15 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     expect(within(composer).queryByAltText('올릴 사진 미리보기')).toBeNull();
   });
 
-  test('T-FRM-25 종류 칩을 누르면 declarationKind 로 목록이 걸러지고 PLAN 칩이 있다', async () => {
+  test('T-FRM-25 회고·다짐 칩은 회고와 다짐만 남기고 각오·계획은 전체에서만 보인다', async () => {
     renderWithProviders(<DeclarationPage />);
     const list = await screen.findByTestId('declare-list');
     await within(list).findAllByTestId('declare-card');
 
-    fireEvent.click(within(list).getByRole('button', { name: '계획' }));
+    fireEvent.click(within(list).getByRole('button', { name: '회고·다짐' }));
     const cards = within(list).getAllByTestId('declare-card');
-    expect(cards).toHaveLength(1);
-    expect(within(at(cards, 0)).getByText('계획')).toBeVisible();
+    expect(cards).toHaveLength(2);
+    expect(within(list).queryByText('계획')).toBeNull();
 
     fireEvent.click(within(list).getByRole('button', { name: '전체' }));
     expect(within(list).getAllByTestId('declare-card')).toHaveLength(4);

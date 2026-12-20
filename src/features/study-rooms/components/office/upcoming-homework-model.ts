@@ -27,14 +27,13 @@ const toTime = (deadline: string) => {
   return Number.isNaN(time) ? Number.MAX_SAFE_INTEGER : time;
 };
 
-/** 지난 마감은 빼고 가까운 날짜순으로 최대 3건. */
+/** 지난 마감은 빼고 가까운 날짜순으로 전부. 처음 보이는 3건과 "과제 N개 더 보기" 로 붙는 나머지는 화면이 나눈다. */
 export const pickUpcomingHomework = <T extends UpcomingHomeworkItem>(
   items: readonly T[]
 ): T[] =>
   items
     .filter((item) => item.deadlineLabel !== 'OVERDUE')
-    .sort((a, b) => toTime(a.deadline) - toTime(b.deadline))
-    .slice(0, UPCOMING_HOMEWORK_LIMIT);
+    .sort((a, b) => toTime(a.deadline) - toTime(b.deadline));
 
 /** "12/03 23:59". 형식을 못 읽으면 빈 글자. */
 export const formatDeadline = (deadline: string) => {
@@ -63,9 +62,11 @@ export const useUpcomingHomework = (
     enabled && role === 'student'
   );
   const query = role === 'teacher' ? teacherQuery : studentQuery;
-  const items = pickUpcomingHomework<UpcomingHomeworkItem>(
+  const allItems = pickUpcomingHomework<UpcomingHomeworkItem>(
     query.data?.content ?? []
   );
+  const items = allItems.slice(0, UPCOMING_HOMEWORK_LIMIT);
+  const restItems = allItems.slice(UPCOMING_HOMEWORK_LIMIT);
   const status: UpcomingHomeworkStatus = query.isError
     ? 'error'
     : !enabled || query.isPending
@@ -73,5 +74,5 @@ export const useUpcomingHomework = (
       : items.length === 0
         ? 'empty'
         : 'ready';
-  return { status, items, refetch: () => query.refetch() };
+  return { status, items, restItems, refetch: () => query.refetch() };
 };

@@ -478,6 +478,7 @@ export const LessonRequestPanel = () => {
           {track === 'CURRENT_STUDENT' && (
             <div
               data-testid="lesson-request-bar"
+              data-sticky-action-bar
               className="border-line-line1 bg-gray-1 shell:bottom-0 shadow-sticky-bar sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex justify-center border-t px-4 py-3 md:-mx-6 md:px-6"
             >
               <Button

@@ -7,24 +7,26 @@ import { useRouter } from 'next/navigation';
 
 import { Button } from '@/shared/components/ui/button';
 
-import { useSalesOffers } from '../hooks/use-sales-offers';
+import { slice3Repository } from '../api/slice3.repository';
+import { useSlice3Resource } from '../hooks/use-slice3-resource';
 import { Slice3Page, Slice3Status } from './slice3-layout';
 
 /**
  * 공개 '전자책' 진입(시안 home.html:221·247·284 data-go="pub.ebook").
- * 판매 중인 전자책 상품이 있는 강의의 판매 상세(/courses/:id)로 바로 보낸다.
- * 상품이 아직 없으면 서재 미리보기로 가는 길과 함께 이유를 보여 준다.
+ * 공개 카탈로그가 알려 주는 전자책 강의의 판매 상세(/courses/:id)로 바로 보낸다.
+ * 카탈로그에 전자책이 없으면(id null · 조회 실패) 다른 강의를 대신 고르지 않고,
+ * 서재 미리보기로 가는 길과 함께 이유를 보여 준다.
  */
 export const EbookSalesEntry = () => {
   const router = useRouter();
-  const offers = useSalesOffers();
-  const courseId = offers.data?.ebook?.courseId ?? null;
+  const catalog = useSlice3Resource(slice3Repository.publicCatalog);
+  const courseId = catalog.data?.ebookCourseId ?? null;
 
   useEffect(() => {
     if (courseId !== null) router.replace(`/courses/${courseId}`);
   }, [courseId, router]);
 
-  const settled = !offers.loading;
+  const settled = !catalog.loading;
   return (
     <Slice3Page
       title="전자책"
@@ -39,11 +41,7 @@ export const EbookSalesEntry = () => {
       ) : (
         <>
           <Slice3Status
-            title={
-              offers.error
-                ? '판매 정보를 불러오지 못했어요'
-                : '전자책 판매를 준비하고 있어요'
-            }
+            title="전자책 판매를 준비하고 있어요"
             description="지금은 서재에서 미리보기 두 장을 읽을 수 있어요."
           />
           <div className="gap-content-gap flex flex-wrap">

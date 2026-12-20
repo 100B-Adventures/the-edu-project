@@ -178,7 +178,11 @@ export const ProgramMaterialPane = ({
     >
       <div>
         <p className="font-body2-heading text-orange-7">{kicker}</p>
-        <h1 className="font-headline1-heading shell:text-[1.875rem] text-gray-12 text-heading-wrap">
+        {/* 차시 이름이 길어도 두 줄에서 끊는다(시안은 한 줄). 전체 이름은 title 로 남긴다(12-19 QA: 시드 이름이 네 줄로 밀려 교재 사진이 내려감). */}
+        <h1
+          title={title}
+          className="font-headline1-heading shell:text-[1.875rem] text-gray-12 text-heading-wrap line-clamp-2"
+        >
           {title}
         </h1>
       </div>

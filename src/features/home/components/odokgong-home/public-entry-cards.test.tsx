@@ -23,6 +23,12 @@ vi.mock('@/features/community/column/hooks/use-column-list', () => ({
   }),
 }));
 
+// 첫 진입 전자책 안내 창은 이 시험의 대상이 아니다(자체 시험 ebook-notice-dialog.test). 카탈로그 조회에 QueryClient 가 필요해 뺀다.
+vi.mock('./ebook-notice-dialog', () => ({
+  EbookNoticeDialog: () => null,
+  MemberEbookNotice: () => null,
+}));
+
 vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
   slice3Repository: {
     feed: vi.fn().mockResolvedValue([]),

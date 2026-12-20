@@ -750,3 +750,15 @@ html[data-paper-focus='true'] [data-odok-shell]::before {
 html[data-paper-focus='true'] [data-shell-body] {
   padding-bottom: 0;
 }
+
+/* 첫날 할 일 알약(tutorial-guide)이 화면 아래에 붙는 신청 막대(data-sticky-action-bar)를 가리지 않게 막대 위로 올린다.
+   막대는 폰에서 아래 탭(4rem) 위, 1024 이상에서 맨 아래에 붙는다. */
+body:has([data-sticky-action-bar]) {
+  --tut-bottom: calc(9.25rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  body:has([data-sticky-action-bar]) {
+    --tut-bottom: 5.5rem;
+  }
+}

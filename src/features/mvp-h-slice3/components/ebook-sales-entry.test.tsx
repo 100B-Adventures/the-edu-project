@@ -4,39 +4,43 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { EbookSalesEntry } from './ebook-sales-entry';
 
 const state = vi.hoisted(() => ({
-  ebook: null as null | { courseId: number; productId: number; price: number },
-  loading: false,
+  catalog: null as null | { ebookCourseId: number | null },
+  catalogLoading: false,
   replace: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: state.replace }),
 }));
-vi.mock('../hooks/use-sales-offers', () => ({
-  useSalesOffers: () => ({
-    data: { program: null, ebook: state.ebook },
-    loading: state.loading,
+vi.mock('../api/slice3.repository', () => ({
+  slice3Repository: { publicCatalog: vi.fn() },
+}));
+vi.mock('../hooks/use-slice3-resource', () => ({
+  useSlice3Resource: () => ({
+    data: state.catalog,
+    loading: state.catalogLoading,
     error: false,
+    forbidden: false,
     reload: vi.fn(),
   }),
 }));
-
 describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)', () => {
   beforeEach(() => {
-    state.ebook = null;
-    state.loading = false;
+    state.catalog = null;
+    state.catalogLoading = false;
     state.replace.mockClear();
   });
 
-  test('T-EBK-3 전자책 상품이 있는 강의의 판매 상세로 바로 보낸다', async () => {
-    state.ebook = { courseId: 4, productId: 21, price: 99000 };
+  test('T-EBK-3 카탈로그가 알려 주는 전자책 강의의 판매 상세로 바로 보낸다', async () => {
+    state.catalog = { ebookCourseId: 1003 };
     render(<EbookSalesEntry />);
     await waitFor(() =>
-      expect(state.replace).toHaveBeenCalledWith('/courses/4')
+      expect(state.replace).toHaveBeenCalledWith('/courses/1003')
     );
   });
 
-  test('T-EBK-4 상품이 없으면 이유와 서재 미리보기 길을 보여 준다', () => {
+  test('T-EBK-4 카탈로그의 전자책 id 가 null 이면 다른 강의로 보내지 않고 이유와 서재 미리보기 길을 보여 준다(12-20 운영)', () => {
+    state.catalog = { ebookCourseId: null };
     render(<EbookSalesEntry />);
     expect(state.replace).not.toHaveBeenCalled();
     expect(screen.getByText('전자책 판매를 준비하고 있어요')).toBeVisible();
@@ -44,5 +48,12 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
       'href',
       '/library'
     );
+  });
+
+  test('T-EBK-5 카탈로그 조회가 실패해도(데이터 없음) 다른 강의로 보내지 않는다', () => {
+    state.catalog = null;
+    render(<EbookSalesEntry />);
+    expect(state.replace).not.toHaveBeenCalled();
+    expect(screen.getByText('전자책 판매를 준비하고 있어요')).toBeVisible();
   });
 });
