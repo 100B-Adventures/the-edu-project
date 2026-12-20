@@ -33,7 +33,11 @@ import { formatFeedDate } from '../model/best-week';
 import type { FeedItem } from '../model/types';
 import { ArticleCard } from './community/article-card';
 import { BestWeekBand } from './community/best-week-band';
-import { CommunityNav, type CommunityTab } from './community/community-nav';
+import {
+  CommunityNav,
+  CommunityPills,
+  type CommunityTab,
+} from './community/community-nav';
 import {
   type FeedFilter,
   FeedFilterChips,
@@ -146,6 +150,7 @@ export const PublicFeedPage = () => {
       className="py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col px-6"
       data-testid="mvp-h-slice3-page"
     >
+      <CommunityPills />
       <header className="gap-content-gap flex items-center justify-between">
         <h1 className="font-headline1-heading text-text-main text-heading-wrap">
           커뮤니티
@@ -275,7 +280,12 @@ export const PublicNotePage = ({ id }: { id: number }) => {
   return (
     <Slice3Page
       width="wide"
-      hero={<CommunityNav />}
+      hero={
+        <>
+          <CommunityPills />
+          <CommunityNav />
+        </>
+      }
     >
       <Link
         href="/community"

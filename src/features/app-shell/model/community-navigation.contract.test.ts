@@ -41,7 +41,7 @@ describe('MVP-H S2 커뮤니티 탐색 계약', () => {
   test('T-S2-NAV-02 경로별 상단 제목에 역할 문맥을 보존한다', () => {
     expect(shellTitleForPath('/community', 'ROLE_STUDENT')).toBe('커뮤니티');
     expect(shellTitleForPath('/declarations/new', 'ROLE_STUDENT')).toBe(
-      '자기선언'
+      '커뮤니티'
     );
     expect(shellTitleForPath('/dashboard/teacher/best', 'ROLE_TEACHER')).toBe(
       '이번 주 베스트'

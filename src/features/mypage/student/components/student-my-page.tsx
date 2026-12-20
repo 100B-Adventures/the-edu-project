@@ -266,6 +266,19 @@ const AccountInformation = () => {
           <CourseOrderReceiptPanel />
         </ExpandRow>
         <StudentGuardianConnection />
+      </Card.Content>
+    </Card>
+  );
+};
+
+/**
+ * 시안 day.me 에 없는 앱 줄(이용 중인 상품·포인트 잔액·튜토리얼 다시 하기·문의 내역).
+ * 시안의 알림·공개 칸 위치를 밀지 않도록 공개 칸 아래 따로 둔다(off-prototype-additions 기록).
+ */
+const ExtraRows = () => {
+  return (
+    <Card data-testid="student-extra-rows">
+      <Card.Content>
         <StudentOwnedProducts />
         <StudentPointBalance />
         <TutorialRestartRow />
@@ -446,6 +459,7 @@ export const StudentMyPage = () => (
       <AccountInformation />
       <NotificationSettings />
       <PublicSettings />
+      <ExtraRows />
       <StudentAccountExit />
     </PageLayout>
   </div>

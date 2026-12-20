@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { useShellSub } from '@/features/app-shell/model/shell-sub';
 import { useSession } from '@/providers/session/session-context';
 import { Button } from '@/shared/components/ui/button';
 
@@ -18,6 +19,8 @@ import { Slice3Page } from './slice3-layout';
 /** 자기선언: 왼쪽 목록 + 오른쪽 올리기 카드 2단(시안 declare.html). 조립만 한다. */
 export const DeclarationPage = () => {
   const router = useRouter();
+  // 시안 declare.html: 상단 바 제목 '커뮤니티', 부제 '자기선언'(두 줄).
+  useShellSub('자기선언');
   const { status } = useSession();
   const guest = status === 'unauthenticated';
   const [kind, setKind] = useState<DeclarationKind>('RESOLVE');

@@ -1,8 +1,9 @@
 'use client';
 
-import { FileText, NotebookText, Play } from 'lucide-react';
+import Link from 'next/link';
 
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
+import { FileText, NotebookText, Play } from 'lucide-react';
 
 export type CommunityTab = 'NOTE' | 'VIDEO' | 'ARTICLE';
 
@@ -70,4 +71,38 @@ export const CommunityNav = ({
       variant="underline"
     />
   </div>
+);
+
+/**
+ * 커뮤니티 위 알약 줄(시안 v3.1.13 legacy.html `.cmt`: 노트·영상·글 | 자기선언).
+ * 아래 밑줄 탭과 두 층이다. 알약은 큰 갈래(목록 / 자기선언), 밑줄은 목록 안 종류.
+ */
+export const CommunityPills = ({
+  current = 'list',
+}: {
+  current?: 'list' | 'declare';
+}) => (
+  <nav
+    aria-label="커뮤니티 보기"
+    data-testid="community-pills"
+    className="gap-content-gap flex"
+  >
+    {[
+      { id: 'list', label: '노트·영상·글', href: '/community' },
+      { id: 'declare', label: '자기선언', href: '/declarations/new' },
+    ].map((pill) => (
+      <Link
+        key={pill.id}
+        href={pill.href}
+        aria-current={pill.id === current ? 'page' : undefined}
+        className={`font-label-heading inline-flex min-h-9 items-center rounded-full border px-3.5 ${
+          pill.id === current
+            ? 'border-text-main bg-text-main text-white'
+            : 'text-gray-11 border-gray-4 bg-white'
+        }`}
+      >
+        {pill.label}
+      </Link>
+    ))}
+  </nav>
 );

@@ -10,7 +10,7 @@ const STUDENT_TITLES: Array<[RegExp, string]> = [
   [/^\/teachers(\/.*)?$/, '1:1 수업'],
   [/^\/community\/notes\/new\/?$/, '공개 노트'],
   [/^\/community(\/.*)?$/, '커뮤니티'],
-  [/^\/declarations\/new\/?$/, '자기선언'],
+  [/^\/declarations\/new\/?$/, '커뮤니티'],
   // 시안 solve: 풀이 화면은 자체 머리줄(뒤로·문제 풀이·보기·EXP·타이머)이 있어 상단 바 제목을 비운다.
   [/^\/open-challenge\/\d+(\/.*)?$/, ''],
   [/^\/library(\/.*)?$/, '내 서재'],

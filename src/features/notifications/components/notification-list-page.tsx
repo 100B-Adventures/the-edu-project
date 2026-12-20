@@ -55,18 +55,7 @@ export const NotificationListPage = () => {
   return (
     <PageLayout className="gap-block-gap flex flex-col">
       {/* 시안 day.noti: 위 막대 제목만 있고 본문 제목은 없다(제목이 두 번 나오던 것). 제목은 읽어 주는 용으로만 둔다. */}
-      <div className="relative h-0">
-        <PageTitle className="sr-only">알림</PageTitle>
-        <Button
-          variant="outlined"
-          size="compact"
-          className="absolute right-0 bottom-3"
-          disabled={unreadIds.length === 0}
-          onClick={() => markAsRead.mutate(unreadIds)}
-        >
-          모두 읽음으로
-        </Button>
-      </div>
+      <PageTitle className="sr-only">알림</PageTitle>
       {isLoading ? (
         <Skeleton.Block className="h-60 w-full" />
       ) : error ? (
@@ -119,6 +108,16 @@ export const NotificationListPage = () => {
           ))}
         </ul>
       )}
+      {/* 시안 day.noti 에 없는 앱 단추(off-prototype-additions 에 기록). 목록 위치를 밀지 않게 목록 아래 오른쪽에 둔다. */}
+      <Button
+        variant="outlined"
+        size="compact"
+        className="self-end"
+        disabled={unreadIds.length === 0}
+        onClick={() => markAsRead.mutate(unreadIds)}
+      >
+        모두 읽음으로
+      </Button>
     </PageLayout>
   );
 };

@@ -4,6 +4,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
+import { useShellSub } from '@/features/app-shell/model/shell-sub';
 import { SessionProviderContext } from '@/providers/session/session-context';
 import { useOnline } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
@@ -76,6 +77,10 @@ export const LevelTestPage = () => {
   const capacityText = catalog.data?.cohortCapacity
     ? `${catalog.data.cohortLabel ? `${catalog.data.cohortLabel} ` : ''}정원 ${catalog.data.cohortCapacity}명`
     : null;
+  // 시안 level.html 머리 부제 "오독공 4기 · 11/24 시작". 서버가 주는 값은 기수 이름뿐이라(시작일 필드 없음, 기록: off-prototype-additions) 있는 만큼만 보인다.
+  useShellSub(
+    catalog.data?.cohortLabel ? `오독공 ${catalog.data.cohortLabel}` : ''
+  );
 
   useEffect(() => {
     if (flow.session)
