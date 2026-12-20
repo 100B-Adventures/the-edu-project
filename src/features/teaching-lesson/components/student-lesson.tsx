@@ -12,6 +12,7 @@ import {
   useUnmarkStudentHomeworkDone,
 } from '@/features/homework/hooks/student/useStudentHomeworkMutations';
 import { useGetStudentHomeworkList } from '@/features/homework/hooks/student/useStudentHomeworkQuries';
+import { backendExtras } from '@/features/mvp-h-slice3/api/backend-extras';
 import {
   useGetStudentNoteDetail,
   useGetStudentNotesList,
@@ -33,6 +34,7 @@ import {
 } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
+import { useQuery } from '@tanstack/react-query';
 import {
   Camera,
   Check,
@@ -48,8 +50,9 @@ import {
   useNoteProblemsQueries,
   useSaveMemoMutation,
 } from '../hooks/use-lesson';
-import { LessonLinks } from './lesson-links';
+import { localizeLessonText } from '../model/lesson-text';
 import { LessonShareSheet } from './lesson-share-sheet';
+import { ReferenceVideos } from './reference-videos';
 import {
   ProblemCard,
   extractLines,
@@ -110,7 +113,11 @@ const nextLessonLine = (
   if (!next?.at) return null;
   const date = new Date(next.at);
   const time = `${WEEKDAYS[date.getDay()]} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-  return [time, next.minutes ? `${next.minutes}분` : null, next.mode]
+  return [
+    time,
+    next.minutes ? `${next.minutes}분` : null,
+    localizeLessonText(next.mode),
+  ]
     .filter(Boolean)
     .join(' · ');
 };
@@ -196,10 +203,6 @@ const OpenDay = ({
                 ))}
               </ul>
             )}
-            <LessonLinks
-              noteId={note.id}
-              editable={false}
-            />
             <Button
               asChild
               size="cta"
@@ -335,7 +338,7 @@ const Box = ({
 /**
  * 1:1 학생 스터디룸(시안 t-lesson.html role=one, DD-12): 날짜가 이어지는 세로 타임라인(첫 날 펼침),
  * 오른쪽에 다음 수업 D-n · 이번 주 과제 체크리스트 · 매주 일정·메모.
- * 시안에 없는 "선생님께 질문" 폼은 두지 않는다. 참고 영상은 올리는 곳(필드)이 없어 칸을 두지 않는다.
+ * 시안에 없는 "선생님께 질문" 폼은 두지 않는다. 참고 영상 칸은 열린 수업에 선생님이 붙인 링크(수업노트 첨부)를 보인다.
  */
 export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
   const studentName = useSession().member?.name ?? null;
@@ -358,6 +361,14 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
   const memoValue = memo ?? info.data?.myMemo ?? '';
   const dday = nextLessonDday(info.data?.nextLesson?.at);
   const line = nextLessonLine(info.data?.nextLesson);
+  // 참고 영상 칸: 지금 열린 수업 한 건의 링크만 받는다(수업마다 따로 조회하는 API 라 접힌 수업까지 받으면 수업 수만큼 요청이 늘어난다).
+  // 예전 본문 안 LessonLinks 도 열린 수업 한 건만 조회했으므로 요청 수는 그대로다.
+  const activeLinks =
+    useQuery({
+      queryKey: ['lesson', 'note-links', activeId],
+      queryFn: () => backendExtras.noteAttachments(activeId as number),
+      enabled: activeId !== null,
+    }).data?.links ?? [];
   const hwItems = (homeworks.data?.content ?? []).slice(0, 5);
   const hwDone = hwItems.filter((item) => item.status !== 'NOT_SUBMIT').length;
 
@@ -678,9 +689,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
             title="참고 영상"
             testId="lesson-videos"
           >
-            <p className="font-body2-normal text-gray-9">
-              연결된 참고 영상이 없어요.
-            </p>
+            <ReferenceVideos links={activeLinks} />
           </Box>
           <Box
             title="매주 일정·메모"
@@ -689,7 +698,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
           >
             {info.data?.weekly && (
               <p className="font-body2-normal text-text-main">
-                {info.data.weekly}
+                {localizeLessonText(info.data.weekly)}
               </p>
             )}
             {info.data?.teacherNote && (

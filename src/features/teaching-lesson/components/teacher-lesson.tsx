@@ -28,6 +28,7 @@ import {
   useTeacherLessonInfoQuery,
   useUploadBoardPhotosMutation,
 } from '../hooks/use-lesson';
+import { localizeLessonText } from '../model/lesson-text';
 import { LessonShareSheet } from './lesson-share-sheet';
 import {
   DayRow,
@@ -453,7 +454,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
               </h2>
             </div>
             <p className="font-body2-normal text-text-main whitespace-pre-wrap">
-              {saved?.weekly || '정기 수업 일정이 없어요.'}
+              {localizeLessonText(saved?.weekly) || '정기 수업 일정이 없어요.'}
             </p>
             {saved?.myMemo && (
               <p className="font-body2-normal text-text-sub1 whitespace-pre-wrap">

@@ -17,7 +17,7 @@ import { transformMembersData } from '@/features/study-notes/model/transform';
 import { parseEditorContent } from '@/shared/components/editor';
 import { Button } from '@/shared/components/ui';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
-import { BookOpen, Plus, RotateCcw } from 'lucide-react';
+import { BookOpen, PenLine, Plus, Repeat } from 'lucide-react';
 
 import { LessonLinks } from './lesson-links';
 
@@ -147,32 +147,40 @@ export const ProblemCard = ({
         <span className="font-body2-heading text-text-main truncate">
           {problem.title ?? '문제'}
         </span>
-        <div className="mt-auto flex flex-wrap gap-2">
+        <div className="mt-auto flex flex-nowrap items-center justify-between gap-2">
+          {problem.solvedTogether &&
+            (reviewHref ? (
+              <Link
+                href={reviewHref}
+                className="text-orange-10 font-label-heading min-h-touch-min inline-flex items-center gap-1 whitespace-nowrap"
+              >
+                <Repeat
+                  size={14}
+                  aria-hidden="true"
+                />
+                {reviewChip(problem)}
+              </Link>
+            ) : (
+              <span className="text-orange-10 font-label-heading min-h-touch-min inline-flex items-center gap-1 whitespace-nowrap">
+                <Repeat
+                  size={14}
+                  aria-hidden="true"
+                />
+                {reviewChip(problem)}
+              </span>
+            ))}
           {problem.challengeId && (
             <Link
               href={PUBLIC.OPEN_CHALLENGE.DETAIL(problem.challengeId)}
-              className="border-line-line2 rounded-pill font-label-heading text-text-main min-h-touch-min inline-flex items-center gap-1.5 border px-3 whitespace-nowrap"
+              className="font-label-heading text-text-main min-h-touch-min ml-auto inline-flex items-center gap-1 whitespace-nowrap"
             >
-              <RotateCcw
-                size={16}
+              <PenLine
+                size={14}
                 aria-hidden="true"
               />
               풀이노트 쓰기
             </Link>
           )}
-          {problem.solvedTogether &&
-            (reviewHref ? (
-              <Link
-                href={reviewHref}
-                className="border-orange-9 rounded-pill font-label-heading text-orange-10 min-h-touch-min inline-flex items-center border px-3 whitespace-nowrap"
-              >
-                {reviewChip(problem)}
-              </Link>
-            ) : (
-              <span className="border-orange-9 rounded-pill font-label-heading text-orange-10 min-h-touch-min inline-flex items-center border px-3 whitespace-nowrap">
-                {reviewChip(problem)}
-              </span>
-            ))}
         </div>
       </div>
     </li>

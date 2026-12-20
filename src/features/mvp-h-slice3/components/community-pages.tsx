@@ -433,7 +433,7 @@ export const PublicNotePage = ({ id }: { id: number }) => {
             </Card>
             <div className="gap-block-gap flex flex-col">
               <CommunityCommentContainer publicNoteId={id} />
-              {status !== 'authenticated' && (
+              {status === 'unauthenticated' && (
                 <Card data-testid="public-note-join">
                   <Card.Content className="gap-content-gap flex flex-col">
                     <p className="font-body2-heading text-text-main">

@@ -421,14 +421,21 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
         ).toBeVisible();
       }
       if (phase === 'on' && width >= 1024) {
-        const topBar = page.getByTestId('odok-top-bar');
-        await expect(topBar.getByText('이번 주 사용')).toBeVisible();
+        // QA C9: 주간 사용·포인트는 상단 막대에서 선생님 마이페이지 한 줄로 옮겼다.
         await expect(
-          topBar.locator('b').filter({ hasText: '0분 / 30분' })
-        ).toBeVisible();
+          page.getByTestId('odok-top-bar').getByText('이번 주 사용')
+        ).toHaveCount(0);
       }
       await expectNoPageOverflow(page);
       await screenshot(page, 'teacher-dashboard', width);
+      if (phase === 'on' && width >= 1024) {
+        await page.goto('/dashboard/teacher/my');
+        const usage = page.getByTestId('teacher-usage-line');
+        await expect(usage.getByText('이번 주 사용')).toBeVisible();
+        await expect(
+          usage.locator('b').filter({ hasText: '0분 / 30분' })
+        ).toBeVisible();
+      }
     }
     expect(consoleErrors).toEqual([]);
   });
