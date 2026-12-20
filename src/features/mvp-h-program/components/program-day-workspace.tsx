@@ -22,6 +22,7 @@ import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-reso
 import {
   challengeAssignments,
   continueSolveHref,
+  dayItemHref,
   dayTopic,
   solveHrefOf,
 } from '@/features/mvp-h-slice3/model/program-progress';
@@ -356,6 +357,7 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           onCamera={(file) =>
             addPhoto(tab === 'print' ? 'print' : 'book', file)
           }
+          oldNotesHref={day ? dayItemHref(day, 'NOTE') : undefined}
           className={cn(
             'max-shell:order-2',
             !noteVisibleOnMobile && 'max-shell:hidden'

@@ -46,6 +46,8 @@ type NoteWorkPaneProps = {
   onTagClick: (id: number) => void;
   /** 카메라 버튼: 자료 칸의 사진 올리기와 같은 경로로 들어간다. */
   onCamera: (file: File) => void;
+  /** 예전 노트 보기의 목적지. 그날 단원의 노트 방(단원을 모르면 내 노트 목록). */
+  oldNotesHref?: string;
   className?: string;
 };
 
@@ -61,6 +63,7 @@ export const NoteWorkPane = ({
   tags,
   onTagClick,
   onCamera,
+  oldNotesHref = PRIVATE.DASHBOARD.UNIT_NOTES,
   className,
 }: NoteWorkPaneProps) => {
   const [tool, setTool] = useState<DrawingTool>('pen');
@@ -270,7 +273,7 @@ export const NoteWorkPane = ({
           size="cta"
           className={cn(FOOTER_BUTTON, 'border-gray-3')}
         >
-          <Link href={PRIVATE.DASHBOARD.UNIT_NOTES}>예전 노트 보기</Link>
+          <Link href={oldNotesHref}>예전 노트 보기</Link>
         </Button>
         {notice && (
           <p
