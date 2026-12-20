@@ -74,6 +74,8 @@ export const TodayPage = () => {
   const online = useOnline();
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [tab, setTab] = useState<TodayTab>('today');
+  // 연간 탭은 페이지 오른쪽 칸에 '다가오는 시험'·'연간 계획' 카드를 둔다(시안 plan.html view=year). 원래 오른쪽 칸 내용은 히트맵 아래로 내려간다.
+  const [asideSlot, setAsideSlot] = useState<HTMLElement | null>(null);
   const defaultApplied = useRef(false);
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -186,6 +188,28 @@ export const TodayPage = () => {
     />
   );
 
+  const sideCards = (
+    <>
+      {!online && (
+        <p
+          role="status"
+          data-testid="today-offline-band"
+          className="rounded-card bg-gray-1 text-gray-9 font-body2-normal p-card-pad"
+        >
+          쓰던 회고는 이 기기에 남아 있어요 · 연결되면 저장돼요
+        </p>
+      )}
+      {SHELL_CAPABILITIES.program && <TodayProgramCard />}
+      <TodaySideCards
+        onChangeGoal={() => setTab('year')}
+        done={done}
+        total={total}
+      />
+      <FocusNote />
+      <WeeklyRetroCard />
+    </>
+  );
+
   return (
     <div
       className={TODAY_LAYOUT}
@@ -204,7 +228,7 @@ export const TodayPage = () => {
             </span>
           )}
         </div>
-        {tab === 'week' && <ScheduleLegend className="shell:ml-auto" />}
+        {tab !== 'today' && <ScheduleLegend className="shell:ml-auto" />}
       </header>
       <TutorialResumeCard />
       <div className="gap-block-gap flex min-w-0 flex-col">
@@ -278,34 +302,27 @@ export const TodayPage = () => {
           </>
         )}
         {tab === 'year' && (
-          <YearSchedule
-            progress={{
-              dayNo: serverTasksQuery.data?.dayNo,
-              total,
-              done,
-            }}
-          />
+          <>
+            <YearSchedule
+              asideSlot={asideSlot}
+              progress={{
+                dayNo: serverTasksQuery.data?.dayNo,
+                total,
+                done,
+              }}
+            />
+            <div
+              className="gap-block-gap flex min-w-0 flex-col"
+              data-testid="year-moved-side"
+            >
+              {sideCards}
+            </div>
+          </>
         )}
       </div>
       {/* 시안 .side2: 1024 이상에서 위 88px 에 붙어 본문을 내려도 오른쪽 카드가 따라온다. */}
       <aside className="gap-block-gap shell:sticky shell:top-odok-aside-top flex min-w-0 flex-col">
-        {!online && (
-          <p
-            role="status"
-            data-testid="today-offline-band"
-            className="rounded-card bg-gray-1 text-gray-9 font-body2-normal p-card-pad"
-          >
-            쓰던 회고는 이 기기에 남아 있어요 · 연결되면 저장돼요
-          </p>
-        )}
-        {SHELL_CAPABILITIES.program && <TodayProgramCard />}
-        <TodaySideCards
-          onChangeGoal={() => setTab('year')}
-          done={done}
-          total={total}
-        />
-        <FocusNote />
-        <WeeklyRetroCard />
+        {tab === 'year' ? <div ref={setAsideSlot} /> : sideCards}
       </aside>
     </div>
   );
