@@ -227,12 +227,12 @@ export const KeywordMapView = ({
             {listMode ? (
               <MapIcon
                 aria-hidden="true"
-                className="mr-inline-gap size-4"
+                className="size-4"
               />
             ) : (
               <List
                 aria-hidden="true"
-                className="mr-inline-gap size-4"
+                className="size-4"
               />
             )}
             {listMode ? '키워드 그림 보기' : '키워드 목록 보기'}

@@ -363,12 +363,15 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
   const line = nextLessonLine(info.data?.nextLesson);
   // 참고 영상 칸: 지금 열린 수업 한 건의 링크만 받는다(수업마다 따로 조회하는 API 라 접힌 수업까지 받으면 수업 수만큼 요청이 늘어난다).
   // 예전 본문 안 LessonLinks 도 열린 수업 한 건만 조회했으므로 요청 수는 그대로다.
-  const activeLinks =
-    useQuery({
-      queryKey: ['lesson', 'note-links', activeId],
-      queryFn: () => backendExtras.noteAttachments(activeId as number),
-      enabled: activeId !== null,
-    }).data?.links ?? [];
+  const linksQuery = useQuery({
+    queryKey: ['lesson', 'note-links', activeId],
+    queryFn: () => backendExtras.noteAttachments(activeId as number),
+    enabled: activeId !== null,
+  });
+  const activeLinks = linksQuery.data?.links ?? [];
+  // 수업 목록이나 영상 목록을 아직 못 받았으면 '없어요' 를 말하지 않는다.
+  const linksLoading =
+    notes.isPending || (linksQuery.isPending && activeId !== null);
   const hwItems = (homeworks.data?.content ?? []).slice(0, 5);
   const hwDone = hwItems.filter((item) => item.status !== 'NOT_SUBMIT').length;
 
@@ -689,7 +692,10 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
             title="참고 영상"
             testId="lesson-videos"
           >
-            <ReferenceVideos links={activeLinks} />
+            <ReferenceVideos
+              links={activeLinks}
+              loading={linksLoading}
+            />
           </Box>
           <Box
             title="매주 일정·메모"

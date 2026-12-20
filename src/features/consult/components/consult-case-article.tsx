@@ -125,7 +125,7 @@ export function ConsultCaseArticle({
           >
             <Link href={PUBLIC.CONSULT.INDEX}>
               <Pencil
-                className="mr-inline-gap size-4"
+                className="size-4"
                 aria-hidden
               />
               내 고민도 적어 올리기

@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   claimLevel: vi.fn(),
   levelProblems: vi.fn(),
   levelResult: vi.fn(),
+  memberLevelResult: vi.fn(),
 }));
 
 vi.mock('../api/slice3.repository', () => ({ slice3Repository: mocks }));

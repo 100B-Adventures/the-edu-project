@@ -209,7 +209,7 @@ export function ConsultForm() {
             onClick={handleSubmit(submit)}
           >
             <Send
-              className="mr-inline-gap size-4"
+              className="size-4"
               aria-hidden
             />
             {mutation.isPending ? '접수 중' : '이대로 올리기'}

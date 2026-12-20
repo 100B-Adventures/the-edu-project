@@ -23,4 +23,14 @@ describe('학생 스터디룸 참고 영상 칸', () => {
     expect(screen.getByText('이 수업에 연결된 영상이 없어요.')).toBeVisible();
     expect(screen.queryByTestId('lesson-video-list')).toBeNull();
   });
+  it('REF-VID-3 불러오는 중에는 빈 문구 대신 자리표시를 보인다', () => {
+    render(
+      <ReferenceVideos
+        links={[]}
+        loading
+      />
+    );
+    expect(screen.getByTestId('lesson-video-loading')).toBeVisible();
+    expect(screen.queryByText(/연결된 영상이 없어요/)).toBeNull();
+  });
 });
