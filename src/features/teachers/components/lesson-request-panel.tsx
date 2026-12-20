@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { Clock } from 'lucide-react';
+
 import { shellRepository } from '@/entities/shell';
 import { repository as studentRepository } from '@/entities/student';
 import {
@@ -71,7 +73,7 @@ const CancelRow = ({ onCancel }: { onCancel: () => void }) => {
         type="button"
         data-testid="lesson-request-cancel"
         onClick={() => setAsking(true)}
-        className="font-label-heading text-gray-9 min-h-touch-min self-start underline"
+        className="font-label-heading text-orange-11 min-h-touch-min self-start font-bold underline"
       >
         신청 취소
       </Button>
@@ -126,13 +128,26 @@ const WaitingView = ({
     >
       <h1 className="font-title-heading text-text-main">신청을 보냈어요</h1>
       <div className="border-line-line1 rounded-card gap-inline-gap p-card-pad flex flex-col border bg-white">
+        <div className="gap-inline-gap flex items-center">
+          <OdokImage
+            src={ODOK_ASSETS.icon.profileTeacher}
+            alt=""
+            className="bg-line-line1 size-12 shrink-0 rounded-full object-cover"
+          />
+          <div className="flex min-w-0 flex-col items-start gap-1">
+            <p className="font-body2-heading text-text-main">
+              {row?.teacherName ? `${row.teacherName} 1:1` : '1:1'}
+            </p>
+            <span className="bg-orange-1 text-orange-11 font-caption-heading rounded-pill inline-flex items-center gap-1 px-2 py-0.5">
+              <Clock
+                aria-hidden
+                className="size-3.5"
+              />
+              확인 대기
+            </span>
+          </div>
+        </div>
         <p className="font-body2-heading text-text-main">
-          {row?.teacherName ? `${row.teacherName} 1:1` : '1:1'}{' '}
-          <span className="bg-orange-1 text-orange-11 rounded-pill px-2 py-0.5">
-            확인 대기
-          </span>
-        </p>
-        <p className="font-body2-normal text-gray-9">
           선생님이 확인하면 이 방이 열려요.
         </p>
         {late && (
