@@ -2,7 +2,7 @@
 
 import { PublicRedactedNoteImage } from '@/features/public-note-redaction/components/public-redacted-note-image';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
-import { History } from 'lucide-react';
+import { FileText, History } from 'lucide-react';
 
 import type { FeedItem } from '../../model/types';
 import { useNotePhoto } from './note-photo-guard';
@@ -44,9 +44,17 @@ export const FeedNoteMedia = ({
           className="size-full rounded-none object-cover object-top"
         />
       ) : (
-        <p className="font-body2-normal text-gray-9 p-card-pad line-clamp-6">
-          {item.preview}
-        </p>
+        <div
+          className="font-body2-normal text-gray-9 p-card-pad flex size-full flex-col items-center justify-center gap-2 pt-12 text-center"
+          data-testid="feed-note-no-photo"
+        >
+          <FileText
+            aria-hidden
+            className="size-6"
+          />
+          <span className="font-caption-heading">사진 없는 노트</span>
+          <p className="line-clamp-3">{item.preview}</p>
+        </div>
       )}
       <StatusBadge
         variant="default"

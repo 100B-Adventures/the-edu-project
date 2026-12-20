@@ -146,7 +146,7 @@ export const PublicFeedPage = () => {
       data-testid="mvp-h-slice3-page"
     >
       <header className="gap-content-gap flex items-center justify-between">
-        <h1 className="font-display3-heading text-text-main text-heading-wrap">
+        <h1 className="font-headline1-heading text-text-main text-heading-wrap">
           커뮤니티
         </h1>
         {status === 'authenticated' && (
@@ -309,7 +309,7 @@ export const PublicNotePage = ({ id }: { id: number }) => {
           data-testid="public-note-detail"
         >
           <header className="gap-content-gap flex flex-col">
-            <h1 className="font-display3-heading text-text-main text-heading-wrap">
+            <h1 className="font-headline1-heading text-text-main text-heading-wrap">
               {resource.data.title}
             </h1>
             <div className="gap-inline-gap flex flex-wrap items-center">
@@ -327,31 +327,49 @@ export const PublicNotePage = ({ id }: { id: number }) => {
                   label="이번 주 베스트"
                 />
               )}
-              <span className="font-caption-normal text-gray-9">
-                {[
-                  resource.data.authorAlias?.trim() || '익명',
-                  formatFeedDate(resource.data.publishedAt),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
             </div>
+            <p
+              className="gap-inline-gap font-caption-normal text-gray-9 flex items-center"
+              data-testid="public-note-author"
+            >
+              <span
+                aria-hidden="true"
+                className="bg-orange-3 text-orange-11 font-caption-heading rounded-pill grid size-7 place-items-center"
+              >
+                {(resource.data.authorAlias?.trim() || '익명').slice(0, 1)}
+              </span>
+              <b className="font-body2-heading text-text-main">
+                {resource.data.authorAlias?.trim() || '익명'}
+              </b>
+              {formatFeedDate(resource.data.publishedAt)}
+            </p>
           </header>
           <div className="gap-grid-gap grid items-start lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <Card.Content className="gap-content-gap flex flex-col">
-                {notePhoto.photo && (
+                {notePhoto.photo ? (
                   <PublicRedactedNoteImage
                     redactedImageUrl={notePhoto.photo}
                     onLoad={notePhoto.onLoad}
                     alt={`${resource.data.title} 가림 사본`}
                   />
+                ) : (
+                  <div
+                    className="bg-gray-1 rounded-card font-body2-heading text-gray-9 gap-content-gap flex aspect-4/3 flex-col items-center justify-center"
+                    data-testid="public-note-no-photo"
+                  >
+                    <FileText
+                      aria-hidden
+                      className="size-8"
+                    />
+                    사진 없는 노트
+                  </div>
                 )}
                 <p className="font-body1-normal text-text-main whitespace-pre-wrap">
                   {resource.data.preview}
                 </p>
               </Card.Content>
-              <Card.Footer className="justify-between">
+              <Card.Footer className="gap-inline-gap justify-start">
                 <Button
                   type="button"
                   variant="ghost"
@@ -366,7 +384,7 @@ export const PublicNotePage = ({ id }: { id: number }) => {
                     className="size-5"
                     fill={cheered ? 'currentColor' : 'none'}
                   />
-                  {resource.data.cheers + (cheered ? 1 : 0)}
+                  응원 {resource.data.cheers + (cheered ? 1 : 0)}
                 </Button>
                 <Button
                   type="button"
@@ -394,8 +412,7 @@ export const PublicNotePage = ({ id }: { id: number }) => {
                 <DropdownMenu>
                   <DropdownMenu.Trigger
                     aria-label="더보기"
-                    className="text-gray-9 flex min-h-11 min-w-11 items-center justify-center rounded-md"
-                  >
+  XX
                     <MoreHorizontal
                       size={18}
                       aria-hidden
