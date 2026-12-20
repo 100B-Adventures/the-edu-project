@@ -127,7 +127,7 @@ export const EbookNoticeDialog = ({
           <Link
             href="/checkout?p=ebook"
             data-testid="home-ebook-notice-cta"
-            className="min-h-control-lg rounded-pill bg-orange-9 font-label-heading inline-flex items-center justify-center text-white"
+            className="min-h-control-lg rounded-pill bg-odok-cta font-label-heading inline-flex items-center justify-center text-white"
           >
             {EBOOK_NOTICE.cta}
           </Link>

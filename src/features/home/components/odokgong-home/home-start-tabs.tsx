@@ -123,7 +123,7 @@ export const HomeStartTabs = ({
               <div className="gap-content-gap flex flex-wrap items-center">
                 <Link
                   href="/checkout?p=ebook"
-                  className={`${BUTTON} bg-orange-9 text-white`}
+                  className={`${BUTTON} bg-odok-cta text-white`}
                 >
                   전자책 구매하기
                 </Link>
@@ -159,7 +159,7 @@ export const HomeStartTabs = ({
                 {levelOn && (
                   <Link
                     href="/level"
-                    className={`${BUTTON} bg-orange-9 text-white`}
+                    className={`${BUTTON} bg-odok-cta text-white`}
                   >
                     레벨 테스트 받기
                   </Link>

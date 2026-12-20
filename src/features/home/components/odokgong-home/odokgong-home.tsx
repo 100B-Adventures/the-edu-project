@@ -70,7 +70,7 @@ const ResumeLine = () => {
       <Link
         href={RESUME_HREF[item.kind]}
         aria-label={`내 학습 · ${RESUME_LABEL[item.kind]}`}
-        className="min-h-touch-min rounded-pill bg-orange-9 font-label-heading inline-flex items-center px-5 text-white"
+        className="min-h-touch-min rounded-pill bg-odok-cta font-label-heading inline-flex items-center px-5 text-white"
       >
         내 학습
       </Link>

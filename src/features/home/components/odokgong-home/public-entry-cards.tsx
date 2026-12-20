@@ -84,7 +84,7 @@ export const PublicEntryCards = ({
         <Link
           href="/checkout?p=ebook"
           aria-label="전자책 보기"
-          className="font-body2-heading min-h-touch-min rounded-pill bg-orange-9 inline-flex items-center self-start px-5 text-white"
+          className="font-body2-heading min-h-touch-min rounded-pill bg-odok-cta inline-flex items-center self-start px-5 text-white"
         >
           전자책 구매하기
         </Link>
