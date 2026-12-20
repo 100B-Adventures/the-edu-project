@@ -3,7 +3,7 @@ import {
   settleDeferredStrokes,
 } from '@/entities/handwriting';
 import { solutionNoteRepository } from '@/entities/solution-note';
-import type { Stroke } from '@/shared/components/drawing';
+import type { PhotoObject, Stroke } from '@/shared/components/drawing';
 import axios from 'axios';
 
 type SubmitInput = {
@@ -14,6 +14,8 @@ type SubmitInput = {
   selfJudgement?: 'CORRECT' | 'WRONG' | null;
   /** 올려 둔 종이 풀이 사진 mediaId(최대 5) */
   mediaIds?: string[];
+  /** 풀이 종이 위 사진 개체. 획 동의가 없으면 PNG 에 합성하고 좌표 메타데이터는 올리지 않는다. */
+  photos?: PhotoObject[];
   idempotencyKey: string;
 };
 
@@ -59,6 +61,7 @@ export const submitSolutionNote = async (
     elapsedSeconds,
     selfJudgement = null,
     mediaIds,
+    photos = [],
     idempotencyKey,
   }: SubmitInput,
   ensureConsent: (force?: boolean) => Promise<boolean>
@@ -66,6 +69,7 @@ export const submitSolutionNote = async (
   let strokesSaved = await ensureConsent();
   let handwriting = await handwritingRepository.uploadHandwriting({
     strokes,
+    photos,
     pngOnly: !strokesSaved,
   });
   const send = () =>
@@ -76,14 +80,30 @@ export const submitSolutionNote = async (
         handwriting,
         confirmEmpty: strokes.length === 0,
         selfJudgement,
-        ...(mediaIds && mediaIds.length > 0 ? { mediaIds } : {}),
+        ...((mediaIds?.length ?? 0) > 0 || photos.length > 0
+          ? {
+              mediaIds: Array.from(
+                new Set([
+                  ...(mediaIds ?? []),
+                  ...photos.flatMap((photo) =>
+                    photo.mediaId ? [photo.mediaId] : []
+                  ),
+                ])
+              ),
+            }
+          : {}),
       },
       idempotencyKey
     );
   const sendSettled = async (): Promise<SubmitResult> => {
     const created = await send();
     if (strokesSaved) {
-      await settleDeferredStrokes(handwriting, created.handwriting, strokes);
+      await settleDeferredStrokes(
+        handwriting,
+        created.handwriting,
+        strokes,
+        photos
+      );
     }
     return { solutionNoteId: created.solutionNoteId, strokesSaved };
   };
@@ -98,6 +118,7 @@ export const submitSolutionNote = async (
       if (before !== strokesSaved) {
         handwriting = await handwritingRepository.uploadHandwriting({
           strokes,
+          photos,
           pngOnly: !strokesSaved,
         });
       }

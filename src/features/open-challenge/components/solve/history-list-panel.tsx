@@ -2,12 +2,17 @@
 
 import { useState } from 'react';
 
-import { MiniSpinner } from '@/shared/components/loading';
-import { Button, StatusBadge } from '@/shared/components/ui';
-import { extractText } from '@/shared/lib';
-import { ArrowLeft, Bot } from 'lucide-react';
+import Link from 'next/link';
 
-import { useMyOpenChallengeDetailQuery } from '../../hooks/use-open-challenge';
+import {
+  solutionNoteKeys,
+  solutionNoteRepository,
+} from '@/entities/solution-note';
+import { STUCK_REASON_LABEL } from '@/features/review/review-labels';
+import { MiniSpinner } from '@/shared/components/loading';
+import { Button } from '@/shared/components/ui';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft } from 'lucide-react';
 
 type HistoryListPanelProps = {
   challengeId: string | number;
@@ -15,38 +20,73 @@ type HistoryListPanelProps = {
   onOpenFull?: () => void;
 };
 
-const resultLabel = (isCorrect: boolean | null) =>
-  isCorrect === null ? '채점 전' : isCorrect ? '정답' : '오답';
-
-const monthDay = (iso: string | null) => {
+const monthDay = (iso: string | null | undefined) => {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   return `${date.getMonth() + 1}/${date.getDate()}`;
 };
 
-const minutesBetween = (
-  startedAt: string | null,
-  completedAt: string | null
-) => {
-  if (!startedAt || !completedAt) return null;
-  const diff = new Date(completedAt).getTime() - new Date(startedAt).getTime();
-  if (Number.isNaN(diff) || diff <= 0) return null;
-  return Math.max(1, Math.round(diff / 60000));
+const minutesOf = (seconds: number) =>
+  seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : null;
+
+type Item = {
+  solutionNoteId: number;
+  submittedAt?: string | null;
+  isCorrect: boolean | null;
+  labels: string[];
+  thumbUrl: string | null;
+  elapsedSeconds: number;
+  stuckReasons: string[];
+  teacherPinCount: number;
 };
 
 /**
- * 시안 solve.html:747 "예전 풀이" 창(A090): 같은 문제를 푼 적이 있는 풀이가 목록으로 나오고, 하나를 누르면 같은 창에서 크게 열린다.
- * 닫기 대신 "← 목록" 으로 돌아온다(시안은 새로고침이라 풀던 내용이 사라졌다 — 앱은 지우지 않는다).
+ * 카드 둘째 줄(시안 v3.1.11): 막힌 이유(있으면 그 이름), 선생님 핀이 있으면 " · 선생님 핀 N".
+ * 막힌 이유도 핀도 없고 해설을 보고 냈으면 "해설 보고 낸 풀이"(PRD AC-60j·60q).
+ */
+export const historySubline = (item: Item): string => {
+  const parts: string[] = [];
+  const reasons = item.stuckReasons
+    .map((code) => STUCK_REASON_LABEL[code])
+    .filter(Boolean);
+  if (reasons.length > 0) parts.push(reasons.join(' · '));
+  if (item.teacherPinCount > 0) parts.push(`선생님 핀 ${item.teacherPinCount}`);
+  if (
+    parts.length === 0 &&
+    item.labels.includes('SUBMITTED_AFTER_EXPLANATION')
+  ) {
+    parts.push('해설 보고 낸 풀이');
+  }
+  return parts.join(' · ');
+};
+
+const resultLabel = (isCorrect: boolean | null) =>
+  isCorrect === null ? '채점 전' : isCorrect ? '맞음' : '틀림';
+
+const Thumb = ({ url, size }: { url: string | null; size: string }) => (
+  <span
+    aria-hidden
+    className={`bg-gray-2 shrink-0 rounded-lg bg-cover bg-center ${size}`}
+    style={url ? { backgroundImage: `url(${url})` } : undefined}
+  />
+);
+
+/**
+ * 시안 solve.html #w-hist(v3.1.11) "예전 풀이" 창: 같은 문제를 푼 풀이노트가 카드 목록으로 나오고,
+ * 하나를 누르면 같은 창에서 크게 열린다. 닫기 대신 "← 목록" 으로 돌아온다.
  */
 export const HistoryListPanel = ({
   challengeId,
   onOpenFull,
 }: HistoryListPanelProps) => {
-  const { data, isLoading, isError } = useMyOpenChallengeDetailQuery(
-    String(challengeId)
-  );
-  const [openId, setOpenId] = useState<string | null>(null);
+  const id = Number(challengeId);
+  const { data, isLoading, isError } = useQuery({
+    queryKey: solutionNoteKeys.byChallenge(id),
+    queryFn: () => solutionNoteRepository.getHistory(id),
+    enabled: Number.isInteger(id) && id > 0,
+  });
+  const [openId, setOpenId] = useState<number | null>(null);
   if (isLoading) {
     return (
       <div className="flex justify-center py-6">
@@ -61,21 +101,18 @@ export const HistoryListPanel = ({
       </p>
     );
   }
-  const attempts = data.attempts.filter(
-    (attempt) => attempt.status === 'COMPLETED'
-  );
-  if (attempts.length === 0 && data.reviews.length === 0) {
+  const items = data.items as Item[];
+  if (items.length === 0) {
     return (
       <p className="font-body2-normal text-gray-9">
         아직 이 문제를 푼 기록이 없어요.
       </p>
     );
   }
-  const selected = attempts.find(
-    (attempt) => String(attempt.attemptId) === openId
-  );
+  const selected = items.find((item) => item.solutionNoteId === openId);
   if (selected) {
-    const minutes = minutesBetween(selected.startedAt, selected.completedAt);
+    const minutes = minutesOf(selected.elapsedSeconds);
+    const sub = historySubline(selected);
     return (
       <section
         aria-label="예전 풀이 크게 보기"
@@ -97,54 +134,29 @@ export const HistoryListPanel = ({
           목록
         </Button>
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge
-            label={resultLabel(selected.isCorrect)}
-            variant={
-              selected.isCorrect === null
-                ? 'default'
-                : selected.isCorrect
-                  ? 'success'
-                  : 'warning'
-            }
-          />
           <span className="font-body2-heading text-text-main">
-            {monthDay(selected.completedAt)}
+            {monthDay(selected.submittedAt)}
             {minutes ? ` · ${minutes}분` : ''}
           </span>
-          {selected.usedAi && (
-            <span className="text-gray-8 bg-gray-1 inline-flex items-center gap-1 rounded px-2 py-1 text-xs">
-              <Bot size={14} />
-              AI 사용
-            </span>
-          )}
+          <span className="font-caption-heading bg-gray-2 text-gray-9 rounded-md px-2 py-0.5">
+            {resultLabel(selected.isCorrect)}
+          </span>
         </div>
-        <dl className="font-body2-normal grid grid-cols-2 gap-3">
-          <div>
-            <dt className="text-gray-8">제출한 답</dt>
-            <dd className="text-text-main font-body2-heading mt-1">
-              {selected.selectedAnswer ?? '-'}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-gray-8">쓴 힌트 단계</dt>
-            <dd className="text-text-main font-body2-heading mt-1">
-              {selected.maxUsedHintStep ?? '-'}
-            </dd>
-          </div>
-        </dl>
-        {data.reviews.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <h4 className="font-body2-heading">공유한 풀이</h4>
-            {data.reviews.map((review) => (
-              <p
-                key={review.reviewId}
-                className="bg-gray-1/50 font-body2-normal rounded-xl p-3 whitespace-pre-wrap"
-              >
-                {extractText(review.content)}
-              </p>
-            ))}
-          </div>
+        {sub && <p className="font-body2-normal text-gray-9">{sub}</p>}
+        {selected.thumbUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={selected.thumbUrl}
+            alt="그때 쓴 풀이"
+            className="border-line-line1 w-full rounded-xl border"
+          />
         )}
+        <Link
+          href={`/dashboard/student/solution-notes/${selected.solutionNoteId}`}
+          className="font-body2-heading text-orange-10 underline"
+        >
+          풀이노트로 열기
+        </Link>
       </section>
     );
   }
@@ -155,28 +167,40 @@ export const HistoryListPanel = ({
       className="gap-content-gap flex flex-col"
     >
       <ul className="gap-inline-gap flex flex-col">
-        {attempts.map((attempt) => {
-          const minutes = minutesBetween(
-            attempt.startedAt,
-            attempt.completedAt
-          );
+        {items.map((item) => {
+          const minutes = minutesOf(item.elapsedSeconds);
+          const sub = historySubline(item);
           return (
-            <li key={attempt.attemptId}>
+            <li key={item.solutionNoteId}>
               <button
                 type="button"
                 data-testid="history-item"
-                onClick={() => setOpenId(String(attempt.attemptId))}
-                className="border-line-line1 hover:bg-gray-1 min-h-touch-min font-body2-normal flex w-full cursor-pointer flex-wrap items-center gap-2 rounded-xl border bg-white px-3 py-2 text-left"
+                onClick={() => setOpenId(item.solutionNoteId)}
+                className="border-line-line1 hover:bg-gray-1 min-h-touch-min font-body2-normal flex w-full cursor-pointer items-center gap-3 rounded-xl border bg-white px-3 py-2 text-left"
               >
-                <b className="font-body2-heading text-text-main">
-                  {monthDay(attempt.completedAt) || '날짜 없음'}
-                </b>
-                {minutes && <span className="text-gray-9">{minutes}분</span>}
-                <span className="text-gray-9">
-                  {resultLabel(attempt.isCorrect)}
-                  {attempt.selectedAnswer
-                    ? ` · 제출 답 ${attempt.selectedAnswer}`
-                    : ''}
+                <Thumb
+                  url={item.thumbUrl}
+                  size="size-10"
+                />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <b className="font-body2-heading text-text-main">
+                    {monthDay(item.submittedAt) || '날짜 없음'}
+                    {minutes ? ` · ${minutes}분` : ''}
+                  </b>
+                  {sub && (
+                    <small className="text-gray-9 font-caption-normal truncate">
+                      {sub}
+                    </small>
+                  )}
+                </span>
+                <span
+                  className={
+                    item.isCorrect === false
+                      ? 'bg-orange-1 text-orange-11 font-caption-heading shrink-0 rounded-md px-2 py-0.5'
+                      : 'bg-gray-2 text-gray-9 font-caption-heading shrink-0 rounded-md px-2 py-0.5'
+                  }
+                >
+                  {resultLabel(item.isCorrect)}
                 </span>
               </button>
             </li>

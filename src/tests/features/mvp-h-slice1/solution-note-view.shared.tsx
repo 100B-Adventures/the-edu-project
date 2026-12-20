@@ -114,6 +114,7 @@ export const REVISED = {
 export const openStored = async (opts: {
   paperPhoto: string | null;
   pngUrl?: string | null;
+  photos?: Array<Record<string, unknown>>;
 }) => {
   mocks.padBase = [
     {
@@ -131,6 +132,7 @@ export const openStored = async (opts: {
   mocks.fetchPayload.mockResolvedValue({
     strokes: mocks.padBase,
     paperPhoto: opts.paperPhoto,
+    photos: opts.photos ?? [],
   });
   const user = userEvent.setup();
   mocks.get.mockImplementation((url: string) => {

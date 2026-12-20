@@ -13,20 +13,20 @@ import Image from 'next/image';
 import { type ChallengeDetail } from '@/entities/open-challenge';
 import { ConditionSoonSheet } from '@/features/edit-shell/components/condition-soon-sheet';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
-import {
-  MAX_PAPER_PHOTOS,
-  uploadPaperPhoto,
-} from '@/features/solution-note/upload-paper-photo';
 import {
   SolutionDrawingPad,
   type Stroke,
+  useInkDocument,
+  useInkPhotoAttach,
   usePadControls,
 } from '@/shared/components/drawing';
+import type { PhotoObject } from '@/shared/components/drawing';
 import { BackButton, Button } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
-import { RefreshCw, WifiOff, X } from 'lucide-react';
+import { RefreshCw, WifiOff } from 'lucide-react';
 
 import { solveSourceChip } from '../../model/solve-source';
 import { HistoryListPanel } from './history-list-panel';
@@ -36,6 +36,7 @@ import { SolveBoard, useSolveOrientation } from './solve-board';
 import { SolveHeaderActions } from './solve-header-actions';
 import { SolveReferencesPanel } from './solve-references-panel';
 import { SolveToolBar } from './solve-tool-bar';
+import { useSolutionGate } from './use-solution-gate';
 
 type StatBadge = { key: string; label: string; className: string };
 
@@ -54,6 +55,7 @@ type SolveEditLayoutProps = {
   onStrokesChange: (strokes: Stroke[]) => void;
   /** 올리기를 마친 종이 풀이 사진의 mediaId 목록(풀이노트 생성 요청에 싣는다) */
   onPaperMediaIdsChange: (mediaIds: string[]) => void;
+  onPaperPhotosChange: (photos: PhotoObject[]) => void;
   /** AI 질문 창 내용(AiCoachPanel) */
   aiCoach: ReactNode;
   /** 해설 창: 열기만 해서는 시도를 만들지 않고, 해설 보기를 확정할 때만 부른다 */
@@ -131,15 +133,6 @@ const QuestionImage = ({ src, alt }: { src: string; alt: string }) => {
   );
 };
 
-type PaperPhoto = {
-  key: number;
-  file: File;
-  name: string;
-  url: string;
-  status: 'uploading' | 'done' | 'failed';
-  mediaId?: string;
-};
-
 /**
  * 로그인 학생의 문제 풀이 화면(day.solve). 편집 셸 위에 문제 칸·풀이 칸을 얹는다.
  * 시안 v3.0.3 solve.html: 머리(뒤로·제목·보기 전환·타이머) / 본문(문제 | 풀이) / 아래 막대(제출) / 오른쪽 도구 줄.
@@ -158,6 +151,7 @@ export const SolveEditLayout = ({
   onSubmit,
   onStrokesChange,
   onPaperMediaIdsChange,
+  onPaperPhotosChange,
   aiCoach,
   attemptId,
   ensureAttempt,
@@ -167,6 +161,15 @@ export const SolveEditLayout = ({
 }: SolveEditLayoutProps) => {
   const online = useOnline();
   const controls = usePadControls();
+  const ink = useInkDocument();
+  const paperRef = useRef<HTMLDivElement>(null);
+  const photoAttach = useInkPhotoAttach({
+    store: ink,
+    paperRef,
+    targetType: 'SOLUTION_NOTE_PAPER',
+  });
+  // 종이 풀이 사진도 획처럼 이 기기에 초안으로 남겨 새로 고침해도 이어 쓴다(PR-3 노트 초안 규칙).
+  usePhotoDraft(`solve-photos:${challengeId}`, ink);
   const { data: wallet } = useMyPointWalletQuery();
   const [orientation, changeOrientation] = useSolveOrientation();
   // FDD SV2: 어디서 왔는지(?from=program&day=N 등)를 머리 칩으로 보인다.
@@ -177,58 +180,23 @@ export const SolveEditLayout = ({
     setSourceChip(solveSourceChip(window.location.search));
   }, []);
   const pageAttachments = usePageAttachments();
-  const [photos, setPhotos] = useState<PaperPhoto[]>([]);
-  const photoSeq = useRef(0);
-  const photosRef = useRef<PaperPhoto[]>([]);
-  photosRef.current = photos;
-
-  // 종이 풀이 사진: 고르면 바로 올리고(presign → PUT), 올리기를 마친 것의 mediaId 만 위로 알린다.
-  const patchPhoto = (key: number, patch: Partial<PaperPhoto>) =>
-    setPhotos((list) =>
-      list.map((item) => (item.key === key ? { ...item, ...patch } : item))
-    );
-  const startUpload = (key: number, file: File) => {
-    patchPhoto(key, { status: 'uploading' });
-    uploadPaperPhoto(file).then(
-      (mediaId) => patchPhoto(key, { status: 'done', mediaId }),
-      () => patchPhoto(key, { status: 'failed' })
-    );
-  };
-  const addPhoto = (file: File) => {
-    if (photosRef.current.length >= MAX_PAPER_PHOTOS) return;
-    const key = ++photoSeq.current;
-    setPhotos((list) => [
-      ...list,
-      {
-        key,
-        file,
-        name: file.name,
-        url: URL.createObjectURL(file),
-        status: 'uploading',
-      },
-    ]);
-    startUpload(key, file);
-  };
-  const removePhoto = (key: number) => {
-    const target = photosRef.current.find((item) => item.key === key);
-    if (target) URL.revokeObjectURL(target.url);
-    setPhotos((list) => list.filter((item) => item.key !== key));
-  };
+  const photos = ink.photos;
+  const addPhoto = (file: File) => void photoAttach.attach(file);
   useEffect(() => {
     onPaperMediaIdsChange(
-      photos.flatMap((item) =>
-        item.status === 'done' && item.mediaId ? [item.mediaId] : []
-      )
+      photos.flatMap((photo) => (photo.mediaId ? [photo.mediaId] : []))
     );
   }, [photos, onPaperMediaIdsChange]);
-  useEffect(
-    () => () => {
-      photosRef.current.forEach((item) => URL.revokeObjectURL(item.url));
+  useEffect(() => onPaperPhotosChange(photos), [photos, onPaperPhotosChange]);
+  const photoBlocked = photoAttach.busy;
+  const solutionGate = useSolutionGate({
+    attemptId,
+    ensureAttempt,
+    onViewed: () => {
+      setSolutionOpened(true);
+      onSolutionViewed();
     },
-    []
-  );
-  // 올리는 중이거나 올리지 못한 사진이 있으면 제출을 잠깐 막는다(사진이 말없이 빠지지 않게).
-  const photoBlocked = photos.some((item) => item.status !== 'done');
+  });
   const extraPanels = [
     {
       id: 'condition',
@@ -246,25 +214,12 @@ export const SolveEditLayout = ({
           : '해설',
       cost: '30 EXP',
       content: (
-        <section
-          aria-label="해설"
-          className="gap-content-gap flex flex-col"
-        >
-          <h2 className="font-body1-heading text-gray-12">해설</h2>
-          <p className="font-body2-normal text-gray-9">
-            해설을 펼치면 30 EXP가 차감돼요. 창을 여는 것만으로는 차감되지
-            않아요.
-          </p>
-          <SolutionPanel
-            attemptId={attemptId}
-            isLoggedIn
-            ensureAttempt={ensureAttempt}
-            onViewed={() => {
-              setSolutionOpened(true);
-              onSolutionViewed();
-            }}
-          />
-        </section>
+        <SolutionPanel
+          attemptId={attemptId}
+          isLoggedIn
+          ensureAttempt={ensureAttempt}
+          gate={solutionGate}
+        />
       ),
     },
     {
@@ -277,8 +232,13 @@ export const SolveEditLayout = ({
       label: '참고자료',
       content: (
         <SolveReferencesPanel
-          photos={photos}
+          photos={photos.map((photo) => ({
+            key: photo.id,
+            url: photo.src ?? '',
+            name: '종이 풀이 사진',
+          }))}
           onAttach={pageAttachments.attach}
+          onAttachPhoto={addPhoto}
         />
       ),
     },
@@ -315,10 +275,14 @@ export const SolveEditLayout = ({
         </p>
       )}
       {contextNotices}
+      {solutionGate.dialog}
       <EditShell
         challengeId={Number(challengeId)}
         rail={{ screen: 'solve' }}
         extraPanels={extraPanels}
+        onRailOpenRequest={(panelId, proceed) =>
+          panelId === 'explanation' ? solutionGate.request(proceed) : false
+        }
         defaultView="paper"
         showLogo={false}
         titleSlot={
@@ -328,7 +292,7 @@ export const SolveEditLayout = ({
               homeHref={PRIVATE.DASHBOARD.STUDENT}
               label="내 학습으로"
               aria-label="내 학습으로"
-              className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
+              className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min shrink-0 justify-center transition-colors duration-150 [&>span]:sr-only"
             />
             <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
               문제 풀이
@@ -363,10 +327,11 @@ export const SolveEditLayout = ({
             <SolveToolBar
               controls={controls}
               onPickPhoto={addPhoto}
-              photoFull={photos.length >= MAX_PAPER_PHOTOS}
+              photoFull={photoAttach.busy}
             />
+            {/* 시안 아래 막대에는 선택 안내 글이 없다. 읽는 사람을 위해서만 남기고(보기 줄이 고른 번호를 강조한다) 화면에는 안 보인다. */}
             <p
-              className="text-gray-8 font-body2-normal shell:truncate min-w-0 flex-1"
+              className="sr-only"
               data-testid="solve-selected-answer"
             >
               {selectedAnswer ? (
@@ -382,9 +347,8 @@ export const SolveEditLayout = ({
             </p>
             <Button
               onClick={onSubmit}
-              disabled={
-                !selectedAnswer || isSubmitting || !online || photoBlocked
-              }
+              // 답을 안 골라도 눌린다(시안은 늘 주황). 누르면 보기 줄로 가서 '답을 먼저 선택해 주세요' 를 알린다.
+              disabled={isSubmitting || !online || photoBlocked}
               // 보이는 글자(풀이 제출)와 이름을 같게 둔다. 답을 안 골랐으면 왼쪽 '아직 답을 고르지 않았어요' 가 이유를 말한다.
               aria-label={
                 isSubmitting
@@ -394,7 +358,7 @@ export const SolveEditLayout = ({
                     : '연결되면 제출'
               }
               data-testid="challenge-submit-button"
-              className="max-shell:w-full shrink-0"
+              className="max-shell:w-full shell:ml-auto shrink-0"
             >
               {isSubmitting
                 ? '제출 중...'
@@ -406,69 +370,6 @@ export const SolveEditLayout = ({
         }
       >
         {(view, shell) => {
-          const photoList = photos.length > 0 && (
-            <ul
-              data-testid="solve-photo-list"
-              className="gap-inline-gap flex flex-col"
-            >
-              {photos.map((item) => (
-                <li
-                  key={item.key}
-                  data-testid="solve-photo-preview"
-                  data-status={item.status}
-                  className="border-line-line1 rounded-card gap-content-gap flex items-center border bg-white p-2"
-                >
-                  {/* 미리보기는 브라우저가 만든 임시 주소라 next/image 최적화 대상이 아니다 */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.url}
-                    alt="올린 종이 풀이 사진"
-                    className="rounded-control-compact max-h-40 object-contain"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="font-body2-normal text-gray-9 block truncate">
-                      {item.name}
-                    </span>
-                    <span
-                      role="status"
-                      className={cn(
-                        'font-caption-normal block',
-                        item.status === 'failed'
-                          ? 'text-system-warning'
-                          : 'text-gray-9'
-                      )}
-                    >
-                      {item.status === 'uploading' && '올리는 중이에요'}
-                      {item.status === 'done' &&
-                        '올렸어요 · 제출하면 풀이노트에 같이 남아요'}
-                      {item.status === 'failed' &&
-                        '사진을 올리지 못했어요. 다시 시도하거나 지워 주세요'}
-                    </span>
-                  </span>
-                  {item.status === 'failed' && (
-                    <Button
-                      type="button"
-                      variant="outlined"
-                      data-testid="solve-photo-retry"
-                      onClick={() => startUpload(item.key, item.file)}
-                    >
-                      <RefreshCw size={16} />
-                      다시 시도
-                    </Button>
-                  )}
-                  <Button
-                    variant="unstyled"
-                    type="button"
-                    aria-label="올린 사진 지우기"
-                    onClick={() => removePhoto(item.key)}
-                    className="text-gray-9 min-h-touch-min min-w-touch-min flex items-center justify-center"
-                  >
-                    <X size={18} />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          );
           return (
             <SolveBoard
               view={view}
@@ -477,12 +378,16 @@ export const SolveEditLayout = ({
               problem={
                 <div>
                   <div className="p-card-pad gap-content-gap flex flex-col">
-                    <p className="text-gray-8 font-body2-normal flex min-w-0 items-center gap-2">
-                      <span>{challenge.subject}</span>
-                      <span>›</span>
-                      <span className="text-text-main truncate font-semibold">
-                        {challenge.topic}
+                    {/* 시안 .sheet: 문항 번호 '7. [3점]' 이 종이 맨 위(과목·단원은 머리 부제가 이미 말한다) */}
+                    <p className="text-text-main flex items-baseline gap-2 font-serif">
+                      <span className="text-2xl font-bold">
+                        {challenge.questionNumber !== null
+                          ? `${challenge.questionNumber}.`
+                          : challenge.subject}
                       </span>
+                      {challenge.points != null && (
+                        <span className="font-body2-normal text-gray-9">{`[${challenge.points}점]`}</span>
+                      )}
                     </p>
                     {solutionOpened && (
                       <span
@@ -537,7 +442,6 @@ export const SolveEditLayout = ({
               }
               pad={(height) => (
                 <>
-                  {photoList}
                   <div className="relative">
                     <PageAttachmentList
                       items={pageAttachments.items}
@@ -545,6 +449,12 @@ export const SolveEditLayout = ({
                     />
                     <SolutionDrawingPad
                       controls={controls}
+                      store={ink}
+                      photoActions={{
+                        patch: photoAttach.patch,
+                        remove: photoAttach.remove,
+                      }}
+                      surfaceRef={paperRef}
                       onStrokesChange={onStrokesChange}
                       persistKey={`open-challenge-solve:${challengeId}`}
                       height={height}

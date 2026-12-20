@@ -70,13 +70,39 @@ export const useShellPersistence = ({
       // 저장소가 막혀 있어도 접힘은 이번 화면에서 그대로 동작한다.
     }
     if (initialFloating && !hasSavedPanels) {
+      // 시안 solve.html:877: 1024 이상에서 제출 뒤 해설 창은 문제 칸 위에 뜬다(풀이 칸을 덮지 않아 바로 쓸 수 있다).
+      // 문제 칸이 보이면 그 위에 폭을 맞춰 두고, 안 보이면(좁은 폭·풀이 크게) 오른쪽 도구 줄 왼쪽에 둔다.
+      const problem = document.querySelector<HTMLElement>(
+        '[data-testid="solve-problem"]'
+      );
+      const rect = problem?.getBoundingClientRect();
+      const overProblem =
+        window.innerWidth >= 1024 && rect !== undefined && rect.width >= 200;
       dispatch({
         type: 'FLOAT',
         panelId: initialFloating,
         // 오른쪽 도구 줄(폭 약 56) 위를 덮지 않게 그만큼 왼쪽에 둔다. 덮으면 1024 에서 줄 접기 단추를 못 누른다.
-        x: Math.max(16, window.innerWidth - 440),
-        y: 120,
+        x: overProblem
+          ? Math.round(rect.left + 8)
+          : Math.max(16, window.innerWidth - 440),
+        y: overProblem ? 84 : 120,
       });
+      // 문제 칸 위에 둘 수 없는 폭(390·풀이 크게)에서는 접힌 채(제목 줄만) 열어 풀이 칸을 덮지 않는다. 시안 A104 '해설 창 접기'와 같은 상태.
+      if (!overProblem)
+        dispatch({ type: 'COLLAPSE', panelId: initialFloating });
+      if (overProblem) {
+        dispatch({
+          type: 'RESIZE',
+          panelId: initialFloating,
+          // 시안은 360 아래로 못 줄이지만 1024 에서 문제 칸이 342 라 풀이 칸을 덮는다. 창 자체 최소 폭(280)까지 줄여 문제 칸 안에 둔다.
+          width: Math.max(280, Math.round(rect.width - 16)),
+          height: Math.min(
+            600,
+            Math.max(240, Math.round(rect.height) - 180),
+            window.innerHeight - 180
+          ),
+        });
+      }
     }
     setRestored(true);
     // 화면에 붙을 때 한 번만 불러온다.

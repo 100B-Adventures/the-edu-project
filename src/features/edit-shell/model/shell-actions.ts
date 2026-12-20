@@ -14,6 +14,9 @@ export type EditShellActions = {
   view: EditViewMode;
   full: boolean;
   setFull: (next: boolean) => void;
+  /** 집중 모드(왼쪽 메뉴·머리줄·아래 탭을 치우고 얇은 줄 하나만, paper-shell 부품 2). 종이 화면 공용. */
+  focus: boolean;
+  setFocus: (next: boolean) => void;
 };
 
 export const EditShellActionsContext = createContext<EditShellActions | null>(
