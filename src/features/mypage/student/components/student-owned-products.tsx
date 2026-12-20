@@ -6,11 +6,11 @@ import Link from 'next/link';
 
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-resource';
-import type {
-  Ebook,
-  Program,
-} from '@/features/mvp-h-slice3/model/types';
+import type { Ebook, Program } from '@/features/mvp-h-slice3/model/types';
 import { Button, StatusBadge } from '@/shared/components/ui';
+import { Package } from 'lucide-react';
+
+import { RowIcon } from './row-icon';
 
 type OwnedProducts = {
   ebooks: Ebook[];
@@ -61,7 +61,8 @@ export const StudentOwnedProducts = () => {
 
   if (!products.data.program && products.data.ebooks.length === 0) {
     return (
-      <div className="border-gray-3 min-h-row-min flex items-center border-t py-3">
+      <div className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3">
+        <RowIcon icon={Package} />
         <span>
           <b className="text-gray-12 block text-sm">이용 중인 상품</b>
           <small className="text-gray-8 text-ui-choice block">

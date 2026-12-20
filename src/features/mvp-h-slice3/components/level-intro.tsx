@@ -29,6 +29,8 @@ type LevelIntroProps = {
   onStart: () => void;
   /** 서버가 준 '4기 정원 40명'. 값이 없으면 칸을 그리지 않는다(PRD AC-83n). */
   capacityText?: string | null;
+  /** 제목 머리. 왼쪽 열 맨 위에 그려, 오른쪽 결과 예시 카드가 제목과 같은 높이에서 시작한다. */
+  header?: React.ReactNode;
 };
 
 const ConsentRow = ({
@@ -222,12 +224,14 @@ export const LevelIntro = ({
   onAiConsent,
   onStart,
   capacityText,
+  header,
 }: LevelIntroProps) => {
   const count = readiness.filter(Boolean).length;
   const ready = count === LEVEL_WHO.length;
   return (
-    <div className="desktop:gap-12 gap-7 desktop:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] grid grid-cols-1 items-start">
+    <div className="desktop:gap-12 desktop:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] grid grid-cols-1 items-start gap-7">
       <div className="flex flex-col gap-7">
+        {header}
         <div
           role="group"
           aria-label="이런 학생을 받아요"

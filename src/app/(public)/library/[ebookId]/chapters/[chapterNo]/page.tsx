@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import { LevelGuestShell } from '@/features/app-shell/components/level-guest-shell';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { EbookChapterPage } from '@/features/mvp-h-slice3/components/library-program-pages';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
@@ -21,9 +22,15 @@ export default async function EbookChapterRoute({
     notFound();
   }
   return (
-    <EbookChapterPage
-      ebookId={ebookId}
-      chapterNo={chapterNo}
-    />
+    <LevelGuestShell
+      title="내 서재"
+      subtitle={null}
+      backHref="/library"
+    >
+      <EbookChapterPage
+        ebookId={ebookId}
+        chapterNo={chapterNo}
+      />
+    </LevelGuestShell>
   );
 }

@@ -9,6 +9,7 @@ import { OdokLogo } from '@/features/app-shell/components/odok-logo';
 import {
   buildPublicGnbLinks,
   buildPublicMenuLinks,
+  isGuestAppShellRoute,
 } from '@/features/app-shell/model/public-frame';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { Button } from '@/shared/components/ui/button';
@@ -51,6 +52,9 @@ export const PublicGnb = ({
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // 비회원 '내 서재'는 앱 틀(LevelGuestShell)이 위 막대를 그린다.
+  if (!member && isGuestAppShellRoute(pathname)) return null;
+
   return (
     <header
       className="h-public-gnb-height-mobile shell:h-public-gnb-height bg-public-paper/95 border-public-line px-section-gap shell:px-10 fixed top-0 right-0 left-0 z-50 flex min-w-0 items-center border-b backdrop-blur-sm"
@@ -90,7 +94,7 @@ export const PublicGnb = ({
           <>
             <Link
               href={entryOf(member.role).href}
-              className="h-touch-min bg-orange-9 text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
+              className="h-touch-min bg-odok-cta text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
               data-testid="public-gnb-entry"
             >
               {entryOf(member.role).label}
@@ -121,7 +125,7 @@ export const PublicGnb = ({
             {levelTestOn ? (
               <Link
                 href="/level"
-                className="h-touch-min bg-orange-9 text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
+                className="h-touch-min bg-odok-cta text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
                 data-testid="public-gnb-level"
               >
                 무료 레벨 테스트
@@ -129,7 +133,7 @@ export const PublicGnb = ({
             ) : (
               <Link
                 href={PUBLIC.CORE.SIGNUP}
-                className="h-touch-min bg-orange-9 text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
+                className="h-touch-min bg-odok-cta text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
                 data-testid="public-gnb-signup"
               >
                 가입

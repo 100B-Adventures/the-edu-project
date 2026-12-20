@@ -36,6 +36,10 @@ const PRIVATE_APP_ROUTE =
 export const isPrivateAppRoute = (pathname: string | null | undefined) =>
   pathname != null && PRIVATE_APP_ROUTE.test(pathname);
 
+/** 비회원에게 위 공개 GNB 대신 앱 틀(왼쪽 메뉴·위 막대, LevelGuestShell)을 쓰는 주소. 시안 library.html 은 손님도 앱 틀을 본다. */
+export const isGuestAppShellRoute = (pathname: string | null | undefined) =>
+  pathname != null && /^\/library(\/.*)?$/.test(pathname);
+
 export type PublicGnbLink = { label: string; href: string };
 
 /**

@@ -5,8 +5,8 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 import { SessionProviderContext } from '@/providers/session/session-context';
-import { Button } from '@/shared/components/ui/button';
 import { useOnline } from '@/shared/components/screen-state';
+import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 import { PUBLIC } from '@/shared/constants';
 
@@ -26,7 +26,7 @@ import { levelSaveHref } from '../model/level-pager';
 import { type LevelStepKey, deriveLevelStep } from '../model/level-steps';
 import type { LevelAnswerDraft, Program } from '../model/types';
 import { LevelForm } from './level-form';
-import { LevelIntro, LevelIntroHeading } from './level-intro';
+import { LevelIntro, LevelIntroHeading, LevelRoute } from './level-intro';
 import { LevelProblemCard } from './level-problem-card';
 import { LevelResultHeading, LevelResultReport } from './level-result-report';
 import { LevelShare } from './level-share';
@@ -78,7 +78,8 @@ export const LevelTestPage = () => {
     : null;
 
   useEffect(() => {
-    if (flow.session) setPhase((current) => (current === 'photo' ? current : 'answers'));
+    if (flow.session)
+      setPhase((current) => (current === 'photo' ? current : 'answers'));
   }, [flow.session]);
 
   useEffect(() => {
@@ -126,7 +127,11 @@ export const LevelTestPage = () => {
   const pickPhoto = async (file: File) => {
     if (!flow.session) return;
     if (file.type !== 'image/png') {
-      setPhoto({ name: file.name, preview: null, failed: '사진은 PNG 파일만 올릴 수 있어요.' });
+      setPhoto({
+        name: file.name,
+        preview: null,
+        failed: '사진은 PNG 파일만 올릴 수 있어요.',
+      });
       return;
     }
     try {
@@ -141,7 +146,11 @@ export const LevelTestPage = () => {
       });
       setPhoto({ name: file.name, preview, failed: '' });
     } catch {
-      setPhoto({ name: file.name, preview: null, failed: '사진을 올리지 못했어요. 다시 골라 주세요.' });
+      setPhoto({
+        name: file.name,
+        preview: null,
+        failed: '사진을 올리지 못했어요. 다시 골라 주세요.',
+      });
     }
   };
 
@@ -223,9 +232,7 @@ export const LevelTestPage = () => {
               size="cta"
             >
               <Link
-                href={
-                  programOffer ? checkoutHref(programOffer) : '/program'
-                }
+                href={programOffer ? checkoutHref(programOffer) : '/program'}
               >
                 결제하고 시작하기
               </Link>
@@ -319,7 +326,11 @@ export const LevelTestPage = () => {
             asChild
             size="cta"
           >
-            <Link href={programOffer ? `/courses/${programOffer.courseId}` : '/program'}>
+            <Link
+              href={
+                programOffer ? `/courses/${programOffer.courseId}` : '/program'
+              }
+            >
               58일 처방으로 시작하기
             </Link>
           </Button>
@@ -436,6 +447,7 @@ export const LevelTestPage = () => {
             : '최근 성적을 넣으면 그 범위와 목표 사이에서 지금 풀어야 할 문제를 바로 골라요.'
       }
       heading={phase === 'readiness' ? <LevelIntroHeading /> : undefined}
+      headerInBody={phase === 'readiness'}
     >
       {!online && flow.session && (
         <div
@@ -443,7 +455,8 @@ export const LevelTestPage = () => {
           data-testid="level-offline"
           className="rounded-card bg-orange-1 p-card-pad font-body2-heading text-text-main"
         >
-          인터넷이 끊겼어요. 답은 이 기기에 먼저 저장해 두고, 연결되면 제출할 수 있어요.
+          인터넷이 끊겼어요. 답은 이 기기에 먼저 저장해 두고, 연결되면 제출할 수
+          있어요.
         </div>
       )}
       {phase === 'readiness' ? (
@@ -461,6 +474,19 @@ export const LevelTestPage = () => {
             onAiConsent={setAiConsent}
             onStart={() => setPhase('profile')}
             capacityText={capacityText}
+            header={
+              <header className="gap-content-gap flex flex-col">
+                <LevelRoute />
+                <p className="font-caption-heading text-orange-10">
+                  {`오독공 58일${catalog.data?.cohortLabel ? ` · ${catalog.data.cohortLabel}` : ''}`}
+                </p>
+                <LevelIntroHeading />
+                <p className="font-body2-normal text-gray-9">
+                  성적을 넣으면 현재 수준에 맞춘 문제를 고르고, 실제 풀이
+                  사진까지 읽어 다음 58일을 보여 줘요.
+                </p>
+              </header>
+            }
           />
           {!guest && (
             <PastLevelTests onOpen={(id) => void flow.openPastResult(id)} />
@@ -472,13 +498,13 @@ export const LevelTestPage = () => {
           onChange={setForm}
           saveFailed={startFailed}
           busy={flow.busy}
-          canNext={canLeaveLevelForm(form) && (privacyConsent || Boolean(flow.session))}
+          canNext={
+            canLeaveLevelForm(form) && (privacyConsent || Boolean(flow.session))
+          }
           privacyConsent={privacyConsent}
           onPrivacyConsent={setPrivacyConsent}
           onBack={() => setPhase('readiness')}
-          onNext={() =>
-            flow.session ? setPhase('answers') : void start()
-          }
+          onNext={() => (flow.session ? setPhase('answers') : void start())}
         />
       ) : phase === 'photo' ? (
         <div className="gap-block-gap flex flex-col">
@@ -498,7 +524,9 @@ export const LevelTestPage = () => {
               />
             )}
             <b className="font-body1-heading text-text-main">
-              {photo && !photo.failed ? '실전편 사진을 더했어요' : '실전편 사진 추가'}
+              {photo && !photo.failed
+                ? '실전편 사진을 더했어요'
+                : '실전편 사진 추가'}
             </b>
             <p className="font-body2-normal text-gray-10">
               패드나 종이에 쓴 회고·다짐 한 장이면 충분해요.
