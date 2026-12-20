@@ -663,8 +663,9 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     expect(screen.getByTestId('edit-view-switch').className).toContain(
       'max-shell:order-6'
     );
+    // 시안 390 그림(day.solve): 타이머·초점 단추·보기 전환이 한 줄(보기 전환이 남은 폭을 채운다).
     expect(screen.getByTestId('edit-view-switch').className).toContain(
-      'max-shell:w-full'
+      'max-shell:flex-1'
     );
 
     // '…' 더보기 없이 배치·전체 화면 단추가 머리 첫 줄에 바로 있다(승인 시나리오 UF-23 이 390 에서 누른다)

@@ -70,7 +70,7 @@ const BODY_CLASS = {
 /** 고정 막대: 셸이면 사이드바(208) 오른쪽부터, 1024 미만은 하단 탭 위. */
 const DOCK_CLASS = {
   shell:
-    'bottom-control-xl shell:bottom-0 shell:left-odok-sidebar-width left-0 right-0',
+    'bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom))] shell:bottom-0 shell:left-odok-sidebar-width left-0 right-0',
   legacy:
     'bottom-control-xl left-0 right-0 lg:bottom-0 lg:left-(--spacing-sidebar-width)',
 } as const;
@@ -253,7 +253,7 @@ export const ReviewHome = () => {
       <div
         className={cn(
           DOCK_CLASS[shellOn ? 'shell' : 'legacy'],
-          'border-line-line1 fixed z-(--z-layer-chrome) flex items-center justify-end gap-3 border-t bg-white p-3 pb-[calc(var(--spacing-card-pad)+env(safe-area-inset-bottom))]'
+          'border-line-line1 fixed z-(--z-layer-chrome) flex items-center justify-end gap-3 border-t bg-white p-3 shell:pb-[calc(var(--spacing-card-pad)+env(safe-area-inset-bottom))]'
         )}
       >
         <p
@@ -264,7 +264,7 @@ export const ReviewHome = () => {
         </p>
         <Button
           size="large"
-          className="shrink-0 gap-2 whitespace-nowrap"
+          className="max-shell:h-11 max-shell:px-4 shrink-0 gap-2 whitespace-nowrap"
           isLoading={randomMutation.isPending}
           onClick={() => void handleRandom()}
           data-testid="review-random"

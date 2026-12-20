@@ -355,7 +355,7 @@ export const EditShell = ({
             data-testid="edit-view-switch"
             className={cn(
               solveScreen &&
-                'max-shell:order-6 max-shell:w-full max-shell:min-w-0 shell:order-1 shell:max-odok-wide:order-11',
+                'max-shell:order-6 max-shell:min-w-0 max-shell:flex-1 shell:order-1 shell:max-odok-wide:order-11',
               // 좁은 폭 전체 화면: 머리를 한 줄로(종이가 주인공). 보기 전환은 전체 화면을 끄면 다시 나온다.
               full && 'max-shell:hidden'
             )}
@@ -601,7 +601,7 @@ export const EditShell = ({
             'border-line-line1 rounded-card p-content-gap gap-inline-gap sticky z-30 flex flex-wrap items-center border bg-white',
             !full &&
               (solveScreen
-                ? 'shell:mt-auto bottom-0'
+                ? 'shell:mt-auto shell:-mx-4 shell:-mb-4 shell:rounded-none! shell:border-x-0! shell:border-b-0! bottom-0'
                 : 'bottom-odok-tabbar-height shell:mt-auto shell:bottom-0'),
             full &&
               'shadow-odok-2 shell:right-auto shell:left-1/2 shell:w-max shell:max-w-[calc(100%-2rem)] shell:-translate-x-1/2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95'
