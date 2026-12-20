@@ -577,6 +577,66 @@ describe('기존 노트에서 쪽 추가(T-NWR-PAGES-4·5, 통합 검수 2번)',
   });
 });
 
+describe('저장본 조회 중·조회 실패에도 쪽 추가가 빈 판을 저장하지 않는다(T-NWR-PAGES-6·7, 재검수 MAJOR 1)', () => {
+  beforeEach(() => {
+    mocks.detail.mockImplementation(() => savedDetail([90, 91, 92]));
+    mocks.saveVersion.mockReset();
+    mocks.saveVersion.mockResolvedValue({ id: 7, versionNo: 3 });
+    mocks.upload.mockReset();
+    mocks.upload.mockResolvedValue({ mediaId: 'media-blank' });
+    mocks.append.mockReset();
+    mocks.toast.mockClear();
+  });
+  afterEach(() => {
+    mocks.detail.mockImplementation(() => ({ data: undefined }));
+    mocks.versions.mockResolvedValue([]);
+  });
+
+  it('T-NWR-PAGES-6 저장본을 읽는 중에는 쪽 추가가 저장하지 않고 저장 단추도 막혀 있다', async () => {
+    mocks.versions.mockImplementation(() => new Promise(() => undefined));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await user.click(screen.getByTestId('note-page-list-toggle'));
+    await user.click(screen.getByTestId('note-page-add-end'));
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
+    expect(mocks.upload).not.toHaveBeenCalled();
+    expect(mocks.append).not.toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.stringContaining('불러오는 중')
+    );
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
+  });
+
+  it('T-NWR-PAGES-7 저장본 조회가 실패하면 쪽 추가가 저장하지 않고 다시 불러오라고 안내한다', async () => {
+    mocks.versions.mockRejectedValue(new Error('x'));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await waitFor(
+      () => expect(mocks.versions.mock.calls.length).toBeGreaterThanOrEqual(2),
+      { timeout: 5000 }
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await user.click(screen.getByTestId('note-page-list-toggle'));
+    await user.click(screen.getByTestId('note-page-add-end'));
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
+    expect(mocks.upload).not.toHaveBeenCalled();
+    expect(mocks.append).not.toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.stringContaining('다 불러오지 못했어요')
+    );
+  });
+});
+
 describe('N4 처음부터 골라진 펜을 한 번 누르면 색·굵기 창이 열린다(edit-toolbar T-a~T-e)', () => {
   it('T-NWR-PEN-1 펜 한 번에 열리고 두 번째에 닫히며, 지우개를 누르면 닫힌다', async () => {
     const user = userEvent.setup();

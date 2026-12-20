@@ -400,9 +400,15 @@ export const NoteWritePage = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, draftKey, text, strokes, noteTitle, photos]);
   // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
-  const canSave =
+  // '지금 판을 덮어써도 되는가' 한 값: 저장본을 다 읽었고(새 노트는 읽을 것이 없다) 사진 되살리기가 끝났고 실패하지 않았을 때만 저장한다.
+  // 저장 단추·도구 막대 저장·쪽 추가가 모두 이 값을 쓴다(읽기 전이나 읽기 실패 때 빈 판이 최신 판이 되는 것을 막는다).
+  const canOverwrite =
+    padReady &&
+    (isNew || versionsQuery.isSuccess) &&
     !restoring &&
-    !restoreFailed &&
+    !restoreFailed;
+  const canSave =
+    canOverwrite &&
     (titlePending ||
       (isNew
         ? strokes.length > 0 || photos.length > 0
@@ -618,7 +624,9 @@ export const NoteWritePage = ({
     ...padControls,
     saving: save.isPending || !canSave || restoring,
     failed: save.isError && !save.isPending,
-    save: () => save.mutate(),
+    save: () => {
+      if (canOverwrite) save.mutate();
+    },
   };
   // 이어 쓰기: 사진 변환이 끝난 뒤에 모든 칸을 한꺼번에 적용하고, 그동안 저장을 막는다. 변환이 실패하면 초안을 그대로 둔다.
   const resumeDraft = async (draft: SavedHandwriting) => {
@@ -843,11 +851,11 @@ export const NoteWritePage = ({
                 busy: save.isPending,
                 addBlank: () => {
                   // 저장 단추와 같은 차단: 저장본을 되살리는 중이거나 되살리지 못했으면 빈 판이 최신 판이 되므로 저장하지 않는다.
-                  if (restoring || restoreFailed) {
+                  if (!canOverwrite) {
                     showBottomToast(
-                      restoring
-                        ? '쓴 것을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요.'
-                        : '쓴 것을 다 불러오지 못했어요. 새로고침한 뒤에 쪽을 넣어 주세요.'
+                      restoreFailed || versionsQuery.isError
+                        ? '쓴 것을 다 불러오지 못했어요. 새로고침한 뒤에 쪽을 넣어 주세요.'
+                        : '쓴 것을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요.'
                     );
                     return;
                   }

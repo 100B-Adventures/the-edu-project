@@ -158,7 +158,7 @@ export const usePageOps = (
   const remove = async (at: number) => {
     const page = pages[at];
     if (!page || total <= 1) return;
-    await commitPending();
+    if (!(await commitPending())) return;
     const prev = queryClient.getQueryData<UnitNoteLibrary>(
       unitNoteKeys.detail(nodeId)
     );

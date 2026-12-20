@@ -132,4 +132,25 @@ describe('T-PAGEOPS 쪽 추가·옮기기 앞에서 대기 중 삭제를 먼저 
     });
     expect(mocks.deletePage).toHaveBeenCalledTimes(1);
   });
+
+  it('T-PAGEOPS-5 거절: 앞 삭제 전송이 실패하면 이번 삭제는 하지 않는다', async () => {
+    mocks.deletePage.mockRejectedValue(new Error('x'));
+    const { result, client } = setup();
+    await act(async () => {
+      await result.current.remove(1);
+    });
+    await act(async () => {
+      await result.current.remove(0);
+    });
+    // 앞 삭제 실패로 화면이 3쪽으로 돌아왔고, 이번 삭제는 대기에 들어가지 않는다.
+    const cached = client.getQueryData<{ detail: { pages: unknown[] } }>(
+      unitNoteKeys.detail(7)
+    );
+    expect(cached?.detail.pages).toHaveLength(3);
+    mocks.deletePage.mockClear();
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(mocks.deletePage).not.toHaveBeenCalled();
+  });
 });
