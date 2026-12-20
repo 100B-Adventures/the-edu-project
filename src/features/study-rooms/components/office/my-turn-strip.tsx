@@ -37,8 +37,10 @@ const jump = (id: string) =>
     ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
 const CELL =
-  'rounded-card border-line-line1 p-card-pad min-h-touch-min flex flex-col items-start gap-1 border bg-white text-left';
-const HOT = 'border-orange-9 bg-orange-1';
+  'rounded-card bg-gray-1 min-h-touch-min flex min-w-0 flex-col items-start gap-0.5 px-3 py-2.5 text-left';
+const HOT = 'bg-orange-1';
+/** 767 이하 2칸 배치에서 셋째 칸은 한 줄을 다 쓴다(화면 정의서 day.room 값 표 내 차례 줄). */
+const THIRD = 'max-tablet:col-span-2';
 
 /**
  * 시안 day-room v3.1.13 "내 차례" 줄(화면 정의서 day.room 요소 10~13): 학생이 방에 들어오면
@@ -60,7 +62,7 @@ export const MyTurnStrip = ({
     <section
       aria-label="내 차례"
       data-testid="my-turn-strip"
-      className="gap-content-gap shell:grid-cols-4 grid grid-cols-1"
+      className="border-line-line1 gap-inline-gap tablet:grid-cols-3 shell:grid-cols-[repeat(3,minmax(0,1fr))_auto] mt-3.5 grid grid-cols-2 border-t pt-3.5"
     >
       {next ? (
         <Link
@@ -104,7 +106,7 @@ export const MyTurnStrip = ({
           type="button"
           data-testid="my-turn-lecture"
           onClick={() => jump(MY_TURN_ANCHORS.lecture)}
-          className={CELL}
+          className={cn(CELL, THIRD)}
         >
           <small className="font-caption-heading text-gray-9">
             이어 볼 강의
@@ -114,7 +116,7 @@ export const MyTurnStrip = ({
           </b>
         </button>
       ) : (
-        <span className={CELL}>
+        <span className={cn(CELL, THIRD)}>
           <small className="font-caption-heading text-gray-9">
             이어 볼 강의
           </small>
@@ -125,6 +127,7 @@ export const MyTurnStrip = ({
         asChild
         size="cta"
         data-testid="my-turn-primary"
+        className="tablet:col-span-3 shell:col-auto col-span-2"
       >
         {next ? (
           <Link href={PRIVATE.HOMEWORK.DETAIL(studyRoomId, next.id)}>

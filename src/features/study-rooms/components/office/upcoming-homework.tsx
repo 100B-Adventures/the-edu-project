@@ -20,6 +20,8 @@ type UpcomingHomeworkProps = {
   /** 처음 3건 밖의 과제. "과제 N개 더 보기" 를 누르면 그 자리에 붙고 단추는 사라진다(화면 정의서 day.room 요소 14). */
   restItems?: readonly UpcomingHomeworkItem[];
   onRetry: () => void;
+  /** 빈 상태 문구를 화면 정의서대로 두 줄(제목 + 안내)로 쓴다. 없으면 한 줄 기본 문구. */
+  emptyHint?: { title: string; hint: string };
 };
 
 /**
@@ -45,6 +47,7 @@ export const UpcomingHomework = ({
   items,
   restItems = [],
   onRetry,
+  emptyHint,
 }: UpcomingHomeworkProps) => {
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? [...items, ...restItems] : items;
@@ -89,7 +92,16 @@ export const UpcomingHomework = ({
           data-testid="upcoming-homework-empty"
           className="font-body2-normal text-gray-9"
         >
-          다가오는 과제가 없어요
+          {emptyHint ? (
+            <>
+              <b className="font-body2-heading text-text-main block">
+                {emptyHint.title}
+              </b>
+              {emptyHint.hint}
+            </>
+          ) : (
+            '다가오는 과제가 없어요'
+          )}
         </p>
       )}
       {status === 'ready' && (
