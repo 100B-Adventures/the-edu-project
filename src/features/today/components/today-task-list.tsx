@@ -101,17 +101,17 @@ export const TodayTaskList = ({
     >
       <div className="gap-x-content-gap gap-y-inline-gap flex flex-wrap items-center">
         <SectionTitle className="whitespace-nowrap">오늘 할 일</SectionTitle>
-        <DueChip
-          dueAt={dueAt}
-          dueKind={dueKind}
-        />
         {total > 0 && (
-          // 폰(1023 이하)에서만 제목 아래 줄로 내린다. 태블릿·PC 는 제목 옆 한 줄(시안 .sec).
-          <small className="font-label-normal text-gray-9 max-shell:w-full">
+          // 시안 .sec: 제목 · 진행 줄 · 오른쪽 마감 칩 순서(폰은 칩이 다음 줄 오른쪽으로 내려간다).
+          <small className="font-label-normal text-gray-9">
             {dayNo ? `58일 ${dayNo}일차 · ` : ''}
             {total}개 중 {done}개 완료
           </small>
         )}
+        <DueChip
+          dueAt={dueAt}
+          dueKind={dueKind}
+        />
       </div>
       <ul className="gap-content-gap flex flex-col">
         {tasks.map((task) => {

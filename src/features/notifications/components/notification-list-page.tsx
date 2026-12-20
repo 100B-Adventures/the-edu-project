@@ -96,16 +96,12 @@ export const NotificationListPage = () => {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span
-                    className={cn(
-                      'block',
-                      item.isRead
-                        ? 'font-body2-normal text-text-sub2'
-                        : 'font-body2-heading text-text-main'
-                    )}
+                    // 시안 day.noti: 읽은 줄도 제목은 같은 굵기·색이고 안 읽은 줄만 배경이 다르다.
+                    className="font-body2-heading text-text-main block"
                   >
                     {extractText(item.message)}
                   </span>
-                  <span className="font-label-normal text-text-sub1 block">
+                  <span className="font-label-normal text-text-sub2 block">
                     {item.categoryKorean} · {item.relativeTime}
                   </span>
                 </span>

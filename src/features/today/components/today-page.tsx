@@ -18,6 +18,7 @@ import { useDailyProblemsQuery } from '@/features/dashboard/hooks/use-wrong-answ
 import { useReviewOverviewQuery } from '@/features/review/hooks/use-review';
 import { ScheduleLegend } from '@/features/schedule/components/schedule-legend';
 import { WeekList } from '@/features/schedule/components/week-list';
+import { WeekSchedule } from '@/features/schedule/components/week-schedule';
 import { YearSchedule } from '@/features/schedule/components/year-schedule';
 import { useScheduleQuery } from '@/features/schedule/hooks/use-schedule';
 import { TutorialResumeCard } from '@/features/tutorial/components/tutorial-resume-card';
@@ -269,7 +270,13 @@ export const TodayPage = () => {
               todayActionCard}
           </>
         )}
-        {tab === 'week' && <WeekList />}
+        {tab === 'week' && (
+          <>
+            <WeekList />
+            {/* 시안 plan.html(day.plan): 7일 시간표 격자 + 내 할 일 등록 + 이번 주 배분. 격자 칸은 눌러 해당 노트로 간다(today.html:173). */}
+            <WeekSchedule navigateBlocks />
+          </>
+        )}
         {tab === 'year' && (
           <YearSchedule
             progress={{

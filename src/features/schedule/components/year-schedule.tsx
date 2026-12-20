@@ -114,16 +114,16 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
       {/* 시안 today.html: 연간 탭 머리 = "연간 계획" + 58일 일차·완료 수 + 마감 칩(그 달 마지막 날). */}
       <div className="gap-x-content-gap gap-y-inline-gap flex flex-wrap items-center">
         <SectionTitle className="whitespace-nowrap">연간 계획</SectionTitle>
-        <DueChip
-          dueAt={endOfMonthIso(today)}
-          dueKind={null}
-        />
         {progress && progress.total > 0 && (
-          <small className="font-label-normal text-gray-9 max-shell:w-full">
+          <small className="font-label-normal text-gray-9">
             {progress.dayNo ? `58일 ${progress.dayNo}일차 · ` : ''}
             {progress.total}개 중 {progress.done}개 완료
           </small>
         )}
+        <DueChip
+          dueAt={endOfMonthIso(today)}
+          dueKind={null}
+        />
       </div>
       <ScreenState
         status={query.isPending ? 'loading' : query.isError ? 'error' : 'ready'}
