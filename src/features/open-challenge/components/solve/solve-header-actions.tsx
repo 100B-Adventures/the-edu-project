@@ -200,7 +200,7 @@ export const SolveHeaderActions = ({
   return (
     <>
       {/* 390: 시안은 배치·전체 화면 단추를 숨기지만 승인 시나리오(UF-23 A079·A081)가 390 에서도 누르므로 '더보기' 뒤가 아니라 머리 첫 줄에 바로 둔다. */}
-      <div className="max-shell:order-5 max-shell:ml-auto max-shell:flex max-shell:items-center max-shell:gap-1 shell:contents">
+      <div className="max-shell:order-5 max-shell:ml-auto max-shell:flex max-shell:items-center max-shell:gap-1 max-shell:[&_button]:size-9! max-shell:[&_button]:min-h-0! max-shell:[&_button]:min-w-0! shell:contents">
         <div className="shell:order-2 shell:max-odok-wide:order-11 shell:max-odok-wide:mr-auto">
           <LayoutToggle
             value={orientation}

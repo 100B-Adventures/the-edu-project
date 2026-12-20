@@ -6,7 +6,7 @@ import type { UnitNoteDetail } from '@/entities/unit-note';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize, Minimize } from 'lucide-react';
 
 import { NoteFocusToggle } from './note-focus';
 import { NotePageChip } from './note-page-chip';
@@ -39,12 +39,12 @@ export const NoteFullToggle = ({
       className="size-11 shrink-0 rounded-full bg-white p-0"
     >
       {full ? (
-        <Minimize2
+        <Minimize
           size={16}
           aria-hidden="true"
         />
       ) : (
-        <Maximize2
+        <Maximize
           size={16}
           aria-hidden="true"
         />

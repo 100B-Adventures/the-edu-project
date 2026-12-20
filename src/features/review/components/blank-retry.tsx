@@ -609,9 +609,11 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 <SolveTimer />
                 <span
                   data-testid="blank-register-badge"
-                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:order-4 shell:order-4 px-3 py-1.5"
+                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:order-4 max-shell:px-2 shell:order-4 px-3 py-1.5 whitespace-nowrap"
                 >
-                  끝까지 쓰면 내 풀이노트에 등록돼요
+                  {/* 390: 타이머·배치 단추와 한 줄에 들어가게 앞 구절을 줄인다(시안은 같은 줄) */}
+                  <span className="max-shell:sr-only">끝까지 쓰면 내 </span>
+                  풀이노트에 등록돼요
                 </span>
               </>
             }

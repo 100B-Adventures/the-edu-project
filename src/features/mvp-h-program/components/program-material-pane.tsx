@@ -197,9 +197,9 @@ export const ProgramMaterialPane = ({
       <div
         role="tablist"
         aria-label="참고 자료 고르기"
-        className="flex flex-wrap items-center gap-1.5"
+        className="max-shell:gap-1 flex flex-wrap items-center gap-1.5"
       >
-        <span className="font-label-heading text-gray-7 mr-0.5">
+        <span className="font-label-heading text-gray-7 max-shell:mr-0 mr-0.5">
           보고 쓸 자료
         </span>
         {TAB_ORDER.map((key) => (
@@ -212,7 +212,7 @@ export const ProgramMaterialPane = ({
             aria-selected={tab === key}
             onClick={() => onTabChange(key)}
             className={cn(
-              'font-label-heading shell:min-h-8.5 min-h-11 rounded-full border px-3',
+              'font-label-heading shell:min-h-8.5 max-shell:px-2.5 min-h-11 rounded-full border px-3',
               tab === key
                 ? 'bg-gray-12 border-gray-12 text-white'
                 : 'border-line-line1 text-gray-9 hover:bg-gray-1 bg-white transition-colors duration-150'
@@ -227,7 +227,7 @@ export const ProgramMaterialPane = ({
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={tab === 'vid'}
-          className="font-label-heading border-line-line1 text-gray-9 shell:min-h-8.5 min-h-11 hover:border-orange-3 hover:bg-gray-1 rounded-full border border-dashed bg-white px-3 transition-colors duration-150 disabled:opacity-40"
+          className="font-label-heading border-line-line1 text-gray-9 shell:min-h-8.5 hover:border-orange-3 hover:bg-gray-1 min-h-11 rounded-full border border-dashed bg-white px-3 transition-colors duration-150 disabled:opacity-40"
         >
           + 사진 올리기
         </Button>

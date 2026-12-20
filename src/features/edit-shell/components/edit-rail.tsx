@@ -126,7 +126,7 @@ export const EditRail = ({
                 </small>
               )}
               {panel.badge !== undefined && (
-                <span className="bg-gray-12 font-caption-heading absolute top-1 right-2 flex size-4 items-center justify-center rounded-full text-white">
+                <span className="bg-gray-12 font-caption-heading absolute top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-white">
                   {panel.badge}
                 </span>
               )}

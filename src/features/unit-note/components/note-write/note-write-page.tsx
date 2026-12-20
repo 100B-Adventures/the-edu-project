@@ -68,6 +68,7 @@ import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
 import { NotePageChip } from '../odokgong/note-page-chip';
 import { DraftResumeNotice, LoadFailedNotice } from './note-write-notices';
 import { useNotePadHeight } from './use-note-pad-height';
+import { useNoteWriteShellSub } from './use-note-write-shell-sub';
 
 type SavedHandwriting = {
   text: string;
@@ -176,7 +177,9 @@ export const NoteWritePage = ({
   ).data?.detail?.teachingLayers.find(
     (layer) => layer.teachingNoteId === lessonRefId
   );
-  const unitDetail = useUnitNoteDetailQuery(nodeId).data?.detail;
+  const unitQuery = useUnitNoteDetailQuery(nodeId).data;
+  const unitDetail = unitQuery?.detail;
+  useNoteWriteShellSub(unitQuery?.nodes.find((item) => item.nodeId === nodeId));
   const detail = unitDetail ?? EMPTY_DETAIL(nodeId);
   // 쪽 목록·쪽 칩·알림이 보여 줄 실제 쪽. 새 노트(또는 아직 못 읽음)는 서버 쪽이 없어 빈 종이 한 쪽만 있다.
   const pageRows =
@@ -857,6 +860,7 @@ export const NoteWritePage = ({
           />
           <NoteActionBar
             photoLabel="사진"
+            photoAriaLabel="사진 붙이기"
             ink={actions}
             full={full}
             onPhoto={(file) => {
