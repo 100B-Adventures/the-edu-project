@@ -82,6 +82,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [weeklyRule, setWeeklyRule] = useState<string | null>(null);
   const [nextAt, setNextAt] = useState<string | null>(null);
+  const [editNext, setEditNext] = useState(false);
   const [minutes, setMinutes] = useState<string | null>(null);
   const [teacherNote, setTeacherNote] = useState<string | null>(null);
   const [attachId, setAttachId] = useState('');
@@ -319,7 +320,10 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
               />
               <div className="min-w-0 flex-1">
                 <p className="font-label-heading text-text-sub1">다음 수업</p>
-                <p className="font-headline2-heading text-text-main mt-1">
+                <p
+                  className="font-title-heading text-orange-10 mt-1 tabular-nums"
+                  data-testid="lesson-next-dday"
+                >
                   {nextDday ?? '일정 미정'}
                 </p>
                 {saved?.nextLesson?.at && (
@@ -331,28 +335,46 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
                       hour: 'numeric',
                       minute: '2-digit',
                     })}
+                    {saved.nextLesson.minutes
+                      ? ` · ${saved.nextLesson.minutes}분`
+                      : ''}
                   </p>
                 )}
               </div>
+              {saved?.nextLesson?.at && (
+                <Button
+                  variant="outlined"
+                  size="small"
+                  aria-expanded={editNext}
+                  onClick={() => setEditNext((value) => !value)}
+                  data-testid="lesson-next-edit"
+                >
+                  {editNext ? '닫기' : '일정 바꾸기'}
+                </Button>
+              )}
             </div>
-            <Input
-              aria-label="다음 수업"
-              type="datetime-local"
-              value={nextAt ?? toLocalInput(saved?.nextLesson?.at)}
-              onChange={(event) => setNextAt(event.target.value)}
-            />
-            <Input
-              aria-label="수업 시간(분)"
-              inputMode="numeric"
-              placeholder="수업 시간(분)"
-              value={
-                minutes ??
-                (saved?.nextLesson?.minutes
-                  ? String(saved.nextLesson.minutes)
-                  : '')
-              }
-              onChange={(event) => setMinutes(event.target.value)}
-            />
+            {(!saved?.nextLesson?.at || editNext) && (
+              <>
+                <Input
+                  aria-label="다음 수업"
+                  type="datetime-local"
+                  value={nextAt ?? toLocalInput(saved?.nextLesson?.at)}
+                  onChange={(event) => setNextAt(event.target.value)}
+                />
+                <Input
+                  aria-label="수업 시간(분)"
+                  inputMode="numeric"
+                  placeholder="수업 시간(분)"
+                  value={
+                    minutes ??
+                    (saved?.nextLesson?.minutes
+                      ? String(saved.nextLesson.minutes)
+                      : '')
+                  }
+                  onChange={(event) => setMinutes(event.target.value)}
+                />
+              </>
+            )}
           </section>
 
           <section
