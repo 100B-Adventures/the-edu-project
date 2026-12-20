@@ -19,4 +19,12 @@ describe('공용 Button 단추 색·그림자 (QA C1·C4)', () => {
     expect(cls).toContain('text-odok-cta');
     expect(cls).toContain('border-odok-cta');
   });
+
+  it('BTN-3 잠긴 단추는 시안 .btn.lock: 바탕 #e7e2db(gray-3), 글자 #6b7280(gray-9)', () => {
+    render(<Button disabled>잠김</Button>);
+    const cls = screen.getByRole('button', { name: '잠김' }).className;
+    expect(cls).toContain('disabled:bg-gray-3');
+    expect(cls).toContain('disabled:text-gray-9');
+    expect(cls).toContain('disabled:border-gray-3');
+  });
 });

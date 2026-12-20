@@ -43,7 +43,7 @@ export const HomeNoteFan = () => (
   <div
     aria-label="학생들이 직접 쓴 노트"
     data-testid="home-note-fan"
-    className="max-w-fan-max-width tablet:justify-center tablet:pl-0 mx-auto flex w-full justify-start overflow-hidden pt-6 pb-7 pl-2"
+    className="max-w-fan-max-width tablet:justify-center tablet:pl-0 tablet:pt-11 tablet:pb-12 mx-auto flex w-full justify-start overflow-hidden pt-6 pb-7 pl-2"
   >
     {FAN_CARDS.map((card) => (
       <figure
