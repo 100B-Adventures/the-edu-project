@@ -5,13 +5,18 @@ import type { ReactNode } from 'react';
 
 import Link from 'next/link';
 
-import { CalendarCheck, Check, CreditCard, PencilLine, Users } from 'lucide-react';
-
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 import { cn } from '@/shared/lib';
+import {
+  CalendarCheck,
+  Check,
+  CreditCard,
+  PencilLine,
+  Users,
+} from 'lucide-react';
 
 import { useSalesOffers } from '../../hooks/use-sales-offers';
 import { Slice3Page } from '../slice3-layout';
@@ -265,32 +270,32 @@ export const ProgramSalesPage = () => {
             data-testid="program-hero"
           >
             <div className="gap-content-gap flex flex-col">
-            <span className="font-caption-heading text-orange-10">
-              {PROGRAM_HERO.kick}
-            </span>
-            <h1 className="font-title-heading text-text-main text-balance">
-              {PROGRAM_HERO.title[0]}
-              <br />
-              {PROGRAM_HERO.title[1]}
-            </h1>
-            <p className="font-body1-normal text-gray-11">
-              {PROGRAM_HERO.lead}
-            </p>
-            <div className="gap-content-gap flex flex-wrap">
-              <Button
-                asChild
-                size="cta"
-              >
-                <Link href="/level">{PROGRAM_BUY.cta}</Link>
-              </Button>
-              <Button
-                asChild
-                variant="outlined"
-                size="cta"
-              >
-                <a href="#program-plan">58일 일정 보기</a>
-              </Button>
-            </div>
+              <span className="font-caption-heading text-orange-10">
+                {PROGRAM_HERO.kick}
+              </span>
+              <h1 className="font-title-heading text-text-main text-balance">
+                {PROGRAM_HERO.title[0]}
+                <br />
+                {PROGRAM_HERO.title[1]}
+              </h1>
+              <p className="font-body1-normal text-gray-11">
+                {PROGRAM_HERO.lead}
+              </p>
+              <div className="gap-content-gap flex flex-wrap">
+                <Button
+                  asChild
+                  size="cta"
+                >
+                  <Link href="/level">{PROGRAM_BUY.cta}</Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="outlined"
+                  size="cta"
+                >
+                  <a href="#program-plan">58일 일정 보기</a>
+                </Button>
+              </div>
             </div>
             <Figure
               src={ODOK_ASSETS.thumb.sol6481}
@@ -300,7 +305,7 @@ export const ProgramSalesPage = () => {
           </section>
 
           <dl
-            className="border-line-line2 rounded-card grid grid-cols-2 gap-px overflow-hidden border bg-line-line2 sm:grid-cols-4"
+            className="border-line-line2 rounded-card bg-line-line2 grid grid-cols-2 gap-px overflow-hidden border sm:grid-cols-4"
             data-testid="program-stats"
           >
             {PROGRAM_STATS.map((stat, index) => {
