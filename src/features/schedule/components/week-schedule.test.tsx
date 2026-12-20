@@ -321,4 +321,11 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
     // 종류가 없는 블록은 기타 행에 센다
     expect(screen.getByTestId('dist-ETC')).toHaveTextContent('0/0.5시간');
   });
+  it('T-WEEK-3 등록 폼은 격자 오른쪽 한 곳뿐이다(목록 쪽 "+ 내가 할 일 넣기" 토글은 없다)', () => {
+    render(<WeekSchedule />);
+    expect(
+      screen.getAllByRole('button', { name: '시간표에 넣기' })
+    ).toHaveLength(1);
+    expect(screen.queryByTestId('week-add-toggle')).toBeNull();
+  });
 });

@@ -159,7 +159,7 @@ describe('MVP-H 조각 2 연간 일정', () => {
     renderWithQuery(<YearSchedule />);
 
     await user.click(
-      screen.getByRole('button', { name: '+ 시험·모의고사 추가' })
+      screen.getByRole('button', { name: '시험·모의고사 일정 넣기' })
     );
 
     expect(screen.getByLabelText('시작일')).toHaveValue(expected);
@@ -171,7 +171,7 @@ describe('MVP-H 조각 2 연간 일정', () => {
 
     expect(await screen.findByText('학교 시험')).toBeVisible();
     await user.click(
-      screen.getByRole('button', { name: /시험·모의고사 추가/ })
+      screen.getByRole('button', { name: /시험·모의고사 일정 넣기/ })
     );
     expect(
       within(screen.getByTestId('year-event-kind')).getByRole('option', {
@@ -189,7 +189,7 @@ describe('MVP-H 조각 2 연간 일정', () => {
     expect(await screen.findByText(/검정고시 · 공고되면 표시/)).toBeVisible();
     expect(screen.queryByText('학교 시험')).toBeNull();
     await user.click(
-      screen.getByRole('button', { name: /시험·모의고사 추가/ })
+      screen.getByRole('button', { name: /시험·모의고사 일정 넣기/ })
     );
     expect(
       within(screen.getByTestId('year-event-kind')).getByRole('option', {

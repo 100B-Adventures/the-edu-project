@@ -18,10 +18,7 @@ import {
   useScheduleQuery,
 } from '@/features/schedule/hooks/use-schedule';
 import { blockDestination } from '@/features/schedule/model/block-destination';
-import {
-  KIND_LABEL,
-  minuteLabel,
-} from '@/features/schedule/model/time-axis';
+import { KIND_LABEL, minuteLabel } from '@/features/schedule/model/time-axis';
 import { DueChip } from '@/features/today/components/due-chip';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
@@ -198,11 +195,13 @@ export const WeekList = () => {
         <small className="font-body2-heading text-gray-9">
           {totalCount}개 중 {doneCount}개 완료
         </small>
-        {/* 시안 today.html range-week: 제목 · 진행 · 오른쪽 마감 칩(그 주 일요일 23:59). */}
-        <DueChip
-          dueAt={new Date(`${to}T23:59:00`).toISOString()}
-          dueKind={null}
-        />
+        {/* 시안 today.html range-week: 제목 · 진행 · 오른쪽 마감 칩. 서버가 준 마감(오늘 할 일 조회의 dueAt)이 있을 때만 그린다. */}
+        {tasksQuery.data?.dueAt && (
+          <DueChip
+            dueAt={tasksQuery.data.dueAt}
+            dueKind={tasksQuery.data.dueKind}
+          />
+        )}
       </div>
       {query.isError && (
         <ScreenState
