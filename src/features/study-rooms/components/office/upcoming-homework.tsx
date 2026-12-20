@@ -100,7 +100,7 @@ export const UpcomingHomework = ({
               {emptyHint.hint}
             </>
           ) : (
-            '다가오는 과제가 없어요'
+            '이번 주 과제가 없어요'
           )}
         </p>
       )}

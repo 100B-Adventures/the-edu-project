@@ -271,12 +271,16 @@ describe('학생 교무실 한 화면: 카드 순서 (day.room 3.1.13, T-SHL-G11
     renderFrame('student', 'note');
     const homework = screen.getByTestId('upcoming-homework');
     const qna = screen.getByTestId('office-qna-section');
-    const main = screen.getByTestId('office-main');
+    // 화면 정의서 day.room 14~18: 두 열 격자의 왼쪽 열에 과제·질문, 오른쪽 열(aside)에 공지·구성원.
+    const grid = screen.getByTestId('student-room-grid');
     const aside = screen.getByTestId('office-aside');
-    expect(main).toContainElement(homework);
-    expect(main).toContainElement(qna);
+    expect(grid).toContainElement(homework);
+    expect(grid).toContainElement(qna);
+    expect(grid).toContainElement(aside);
+    expect(aside).not.toContainElement(homework);
+    expect(aside).not.toContainElement(qna);
     expect(before(homework, qna)).toBe(true);
-    expect(before(main, aside)).toBe(true);
+    expect(before(qna, aside)).toBe(true);
     expect(within(aside).getByTestId('office-notice-card')).toBeInTheDocument();
     expect(screen.queryByTestId('office-ask-fab')).toBeNull();
   });

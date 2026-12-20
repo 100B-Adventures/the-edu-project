@@ -224,7 +224,8 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     );
     expect(screen.getByText('김서준')).toBeVisible();
     expect(screen.getByText('이번 주 오답 5개 다시 풀기')).toBeVisible();
-    expect(screen.getByRole('heading', { name: '계정 정보' })).toBeVisible();
+    // 시안 v3.1.13 day.me: 계정 묶음은 제목 없이 로그인·학교·결제·보호자 네 줄로 시작한다.
+    expect(screen.queryByRole('heading', { name: '계정 정보' })).toBeNull();
     expect(screen.getByRole('heading', { name: '알림' })).toBeVisible();
     expect(screen.getByRole('heading', { name: '공개' })).toBeVisible();
     expect(

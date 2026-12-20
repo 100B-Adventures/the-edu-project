@@ -82,6 +82,7 @@
   --text-odok-ptitle: 28px;
   --text-odok-ptitle-sm: 22px;
   --text-odok-ptitle-sub: 15px;
+  --text-odok-display: 34px; /* 교무실 일차 숫자·자기선언 큰 제목(시안 day.room · declare) */
   --text-odok-ptitle-sub-sm: 13px;
   --text-odok-section: 26px;
   --text-odok-section-sm: 22px;

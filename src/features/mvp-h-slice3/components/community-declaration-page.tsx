@@ -54,7 +54,7 @@ export const DeclarationPage = () => {
               <small className="font-caption-heading text-white/80">
                 사진이 먼저예요
               </small>
-              <h2 className="font-headline1-heading shell:text-4xl mt-1 text-(length:--type-title-size) leading-tight text-white">
+              <h2 className="font-headline1-heading shell:text-odok-display mt-1 text-(length:--type-title-size) leading-tight text-white">
                 오늘 쓴 패드·종이를
                 <br />
                 그대로 올려요

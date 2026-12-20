@@ -2,9 +2,10 @@ import { OdokgongHome } from '@/features/home/components/odokgong-home/odokgong-
 import { TeacherVideoStrip } from '@/features/home/components/odokgong-home/teacher-video-strip';
 import { TEACHER_VIDEOS } from '@/features/home/content/odokgong-home';
 import { CheckoutPage } from '@/features/mvp-h-slice3/components/checkout-pages';
-import { PayDonePage } from '@/features/mvp-h-slice3/components/pay-done-page';
 import { EbookLibraryPage } from '@/features/mvp-h-slice3/components/library-program-pages';
+import { PayDonePage } from '@/features/mvp-h-slice3/components/pay-done-page';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -67,6 +68,18 @@ vi.mock('@/features/mvp-h-program/components/program-learning-actions', () => ({
   ProgramLearningActions: () => null,
 }));
 
+// 홈의 전자책 단추가 판매 카탈로그를 조회한다(앱에서는 최상위 provider 가 준다).
+const renderHome = () =>
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <OdokgongHome />
+    </QueryClientProvider>
+  );
+
 const PUBLIC_DIR = resolve(__dirname, '../../../../public');
 const srcOf = (el: HTMLElement) => el.getAttribute('src') ?? '';
 const allPaths = [
@@ -95,7 +108,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   });
 
   test('AST-2 홈 공부 흐름 다섯 칸이 how-1~4 와 note-derivative 파일을 그린다', async () => {
-    render(<OdokgongHome />);
+    renderHome();
     const images = await screen.findAllByTestId('home-flow-image');
     expect(images.map(srcOf)).toEqual([
       ODOK_ASSETS.illust.how1,
@@ -107,7 +120,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   });
 
   test('AST-2b 홈 첫 화면 부채꼴이 시안 노트 다섯 장 파일을 그린다', () => {
-    render(<OdokgongHome />);
+    renderHome();
     const images = screen.getAllByTestId('home-fan-image');
     expect(images.map(srcOf)).toEqual([
       ODOK_ASSETS.thumb.noteDerivative,
@@ -121,7 +134,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   test('AST-3 홈 공개 진입 순서 띠가 전자책 표지 파일을 그린다(시안 3.1.9 home.html A안 #b4)', () => {
     // 근거: 3.1.9 screens/home.html 329~336행 A안에서 그림이 있는 칸은 332행 1·전자책(ebook-hero.webp)뿐이다.
     // 334행 2·레벨 테스트와 336행 3·58일 칸은 글만 있다(구 .off 의 58일 노트 사진·레벨 문제지는 A안에 없다).
-    render(<OdokgongHome />);
+    renderHome();
     const images = screen.getAllByTestId('entry-card-image');
     expect(images.map(srcOf)).toEqual([ODOK_ASSETS.illust.ebookHero]);
   });
@@ -191,7 +204,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   });
 
   test('AST-8b D-142 공개 홈은 영상이 0건이면 선생님 영상 칸을 통째로 숨긴다', () => {
-    render(<OdokgongHome />);
+    renderHome();
     expect(screen.queryByTestId('teacher-video-strip')).toBeNull();
     expect(screen.queryByText('조성진 선생님 영상')).toBeNull();
     const { container } = render(<TeacherVideoStrip videos={[]} />);
@@ -210,7 +223,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   });
 
   test('AST-9 광고 칸이 시안 그림 파일을 그리고 외부 스크립트가 없다', () => {
-    const { container } = render(<OdokgongHome />);
+    const { container } = renderHome();
     expect(srcOf(screen.getByTestId('home-ad-image'))).toBe(
       ODOK_ASSETS.thumb.ebookP107Concept
     );
@@ -218,7 +231,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   });
 
   test('AST-10 이번 주 우수 노트가 0건이면 칸을 지우지 않고 "아직 없어요" 를 보인다', async () => {
-    render(<OdokgongHome />);
+    renderHome();
     // 빈 칸 testid 는 '불러오는 중이에요' 와 '아직 없어요' 가 함께 쓴다. 문구가 바뀔 때까지 기다린다.
     expect(await screen.findByText('아직 없어요')).toBeTruthy();
     expect(screen.getByTestId('home-best-notes-empty').textContent).toBe(
@@ -244,7 +257,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
           ]
         : []
     );
-    render(<OdokgongHome />);
+    renderHome();
     expect(srcOf(await screen.findByTestId('home-best-note-image'))).toBe(
       'https://img.example/n5.png'
     );

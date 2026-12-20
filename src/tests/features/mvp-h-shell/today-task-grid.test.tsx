@@ -41,7 +41,7 @@ describe('오늘 할 일 목록 머리·격자(TD4·TD7)', () => {
     ).toBeTruthy();
   });
 
-  it('T-GRD03 "오늘 할 일" 제목은 줄바꿈 없이 한 줄이고 부제는 제목 아래 줄(전폭)이다', () => {
+  it('T-GRD03 "오늘 할 일" 제목은 줄바꿈 없이 한 줄이고 부제는 세 폭 모두 제목 옆 한 줄이다', () => {
     render(
       <TodayTaskList
         tasks={[task]}
@@ -55,8 +55,8 @@ describe('오늘 할 일 목록 머리·격자(TD4·TD7)', () => {
     expect(
       screen.getByRole('heading', { name: '오늘 할 일', level: 2 })
     ).toHaveClass('whitespace-nowrap');
-    // 모바일만 전폭 줄. 태블릿·PC 는 제목 옆 한 줄(회장 12-12 지적, 시안 .sub)
-    expect(screen.getByText(/58일 3일차 · 6개 중 0개 완료/)).toHaveClass(
+    // 시안 v3.1.13 clean-frames day.today~default@390x844: 390 에서도 부제가 제목 오른쪽에 있다(전폭 줄 아님).
+    expect(screen.getByText(/58일 3일차 · 6개 중 0개 완료/)).not.toHaveClass(
       'max-shell:w-full'
     );
   });
