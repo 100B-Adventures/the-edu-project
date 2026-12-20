@@ -46,7 +46,10 @@ export const TeacherProfilePage = () => {
   // 서버 HTML 은 기본 사진으로 그려진다. 하이드레이션 첫 렌더는 서버와 같게 둔다(React #418).
   const hydrated = useHydrated();
   return (
-    <PageLayout className="gap-block-gap max-w-odok-profile max-shell:p-4 max-shell:pb-odok-profile-bottom-mobile shell:px-6 shell:py-8 flex flex-col">
+    <PageLayout
+      width="fluid"
+      className="gap-block-gap max-w-odok-profile max-shell:p-4 max-shell:pb-odok-profile-bottom-mobile shell:px-6 shell:py-8 flex flex-col"
+    >
       {/* 셸: 위 막대 제목이 이미 '내 프로필'이라 본문에 같은 큰 제목을 또 두지 않는다(시안 t.profile). */}
       {!isMvpHShellEnabled() && <PageTitle>내 프로필</PageTitle>}
       <section

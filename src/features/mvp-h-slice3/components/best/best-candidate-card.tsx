@@ -90,7 +90,7 @@ export const BestCandidateCard = ({
             </span>
           )}
         </span>
-        <b className="font-body2-heading text-text-main truncate">
+        <b className="font-body2-heading text-text-main line-clamp-2 break-keep">
           {candidate.studentName} · {candidate.title}
         </b>
         <BestCounts candidate={candidate} />
