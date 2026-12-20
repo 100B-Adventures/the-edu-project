@@ -17,6 +17,7 @@ const menu = [
   ['◈', '공개 응시장', PRIVATE.ADMIN.PUBLIC_EXAMS],
   ['◆', '문제은행', PRIVATE.ADMIN.QUESTION_BANK],
   ['◇', '문의와 상담', PRIVATE.ADMIN.CONSULTATIONS],
+  ['✓', '자기선언 승인', PRIVATE.ADMIN.DECLARATIONS],
 ] as const;
 
 export const AdminShell = ({ children }: { children: ReactNode }) => {

@@ -10,6 +10,42 @@ import {
   adminOperationsSchema,
 } from './schema';
 
+/** 자기선언 공개 승인 대기 한 줄(AC-87e). 사진은 내려오지 않는다(공개에 안 나가므로). 서버가 학년 표기를 주지 않아 학년 칸은 없다. */
+export type AdminDeclarationPending = {
+  id: number;
+  memberId: number;
+  kind: string;
+  redactedPreview: string;
+  showWeeklyLog: boolean;
+  createdAt: string | null;
+};
+
+const pendingSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.number(),
+      memberId: z.number(),
+      kind: z.string(),
+      redactedPreview: z.string(),
+      showWeeklyLog: z.boolean().optional().default(false),
+      createdAt: z.string().nullable().optional().default(null),
+    })
+  ),
+});
+
+const getPendingDeclarations = async (): Promise<AdminDeclarationPending[]> => {
+  const response = await api.private.get('/admin/declarations/pending');
+  return pendingSchema.parse(response).data;
+};
+
+const approveDeclaration = async (id: number): Promise<void> => {
+  await api.private.post(`/admin/declarations/${id}/approve`);
+};
+
+const rejectDeclaration = async (id: number): Promise<void> => {
+  await api.private.post(`/admin/declarations/${id}/reject`);
+};
+
 const getPublicHall = async (): Promise<AdminPublicHall> => {
   const response = await api.private.get('/admin/public-exams');
   return adminOperationsSchema.publicHallResponse.parse(response).data;
@@ -107,6 +143,9 @@ const getSummary = async (): Promise<AdminSummary> => {
 };
 
 export const adminOperationsRepository = {
+  getPendingDeclarations,
+  approveDeclaration,
+  rejectDeclaration,
   getPublicHall,
   postPublicExam,
   unpostPublicExam,

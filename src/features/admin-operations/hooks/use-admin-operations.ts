@@ -84,11 +84,15 @@ export const useUpdateAdminConsultation = () => {
 };
 
 /** D-149 답한 건을 이름·학교를 가린 공개 글로 올리기 / 내리기. */
-export const useConsultationPublish = (caseId: number | null, open: boolean) => {
+export const useConsultationPublish = (
+  caseId: number | null,
+  open: boolean
+) => {
   const queryClient = useQueryClient();
   const preview = useQuery({
     queryKey: [...adminOperationsKeys.all, 'publish-preview', caseId],
-    queryFn: () => adminOperationsRepository.getPublishPreview(caseId as number),
+    queryFn: () =>
+      adminOperationsRepository.getPublishPreview(caseId as number),
     enabled: open && caseId !== null,
   });
   const refresh = () =>
@@ -131,3 +135,30 @@ export const useAdminSummary = () =>
     queryKey: adminOperationsKeys.summary(),
     queryFn: adminOperationsRepository.getSummary,
   });
+
+export const useAdminPendingDeclarations = () =>
+  useQuery({
+    queryKey: adminOperationsKeys.declarations(),
+    queryFn: adminOperationsRepository.getPendingDeclarations,
+  });
+
+/** 승인·반려 처리 뒤 목록을 다시 읽어 처리된 글이 빠진다. */
+export const useReviewDeclaration = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      action,
+    }: {
+      id: number;
+      action: 'approve' | 'reject';
+    }) =>
+      action === 'approve'
+        ? adminOperationsRepository.approveDeclaration(id)
+        : adminOperationsRepository.rejectDeclaration(id),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: adminOperationsKeys.declarations(),
+      }),
+  });
+};

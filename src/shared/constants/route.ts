@@ -304,6 +304,7 @@ const ADMIN = {
   STUDY_ROOMS: '/admin/study-rooms',
   PUBLIC_EXAMS: '/admin/public-exams',
   CONSULTATIONS: '/admin/consultations',
+  DECLARATIONS: '/admin/declarations',
   COLUMN: {
     LIST: '/admin/column',
     DETAIL: (id: number) => `/admin/column/${id}`,

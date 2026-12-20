@@ -7,5 +7,6 @@ export const adminOperationsKeys = {
     [...adminOperationsKeys.all, 'consultations', params] as const,
   consultationReports: () =>
     [...adminOperationsKeys.all, 'consultation-reports'] as const,
+  declarations: () => [...adminOperationsKeys.all, 'declarations'] as const,
   summary: () => [...adminOperationsKeys.all, 'summary'] as const,
 };
