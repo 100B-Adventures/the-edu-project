@@ -123,8 +123,12 @@ const rewardText = (result: BlankRetryResult) => {
   return null;
 };
 
+// PRD AC-60l: 다음 회독 날짜 전(또는 같은 날 두 번째 이후)에 마치면 저장·기록만 되고 회차·EXP 는 그대로다.
+const monthDay = (iso: string) => iso.slice(5, 10).replace('-', '/');
+
 const ResultPanel = ({ result }: { result: BlankRetryResult }) => {
   const reward = rewardText(result);
+  const beforeDue = result.reward.reason === 'NOT_DUE';
   // 시안 solve.html:885 도장: 링 '내 풀이노트 등록' · '내 풀이노트에 등록됐어요' · '잊을 때쯤 N회독에 다시 나와요' · 'N회독에서 보기'.
   return (
     <section
@@ -145,9 +149,11 @@ const ResultPanel = ({ result }: { result: BlankRetryResult }) => {
         {result.graduated && ' · 졸업'}
       </h2>
       <p className="font-body2-normal text-text-sub1">
-        {result.countedAsReview
-          ? `백지에 다시 풀었어요 · 이 문제 ${result.reviewCount}회독`
-          : '잊을 때쯤 N회독에 다시 나와요'}
+        {beforeDue
+          ? '풀이는 저장됐어요'
+          : result.countedAsReview
+            ? `백지에 다시 풀었어요 · 이 문제 ${result.reviewCount}회독`
+            : '잊을 때쯤 N회독에 다시 나와요'}
       </p>
       {reward && (
         <p
@@ -157,10 +163,18 @@ const ResultPanel = ({ result }: { result: BlankRetryResult }) => {
           {reward}
         </p>
       )}
-      {result.nextReviewAt && !result.graduated && (
+      {beforeDue && result.nextReviewAt && (
+        <p
+          className="font-body2-heading text-text-main"
+          data-testid="blank-next-review"
+        >
+          다음 회독은 {monthDay(result.nextReviewAt)} 부터 쳐요
+        </p>
+      )}
+      {!beforeDue && result.nextReviewAt && !result.graduated && (
         <p className="font-body2-normal text-text-sub1">
           잊을 때쯤 N회독에 다시 나와요 · 다음 회독{' '}
-          {result.nextReviewAt.slice(5, 10).replace('-', '/')}
+          {monthDay(result.nextReviewAt)}
         </p>
       )}
       <Button
@@ -594,7 +608,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 <SolveTimer />
                 <span
                   data-testid="blank-register-badge"
-                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:col-span-3 max-shell:row-start-3 shell:order-4 px-3 py-1.5"
+                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:order-4 shell:order-4 px-3 py-1.5"
                 >
                   끝까지 쓰면 내 풀이노트에 등록돼요
                 </span>

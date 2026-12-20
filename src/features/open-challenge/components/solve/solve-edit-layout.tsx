@@ -28,12 +28,14 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { RefreshCw, WifiOff } from 'lucide-react';
 
+import { useChallengePairQuery } from '../../hooks/use-open-challenge';
 import { solveSourceChip } from '../../model/solve-source';
 import { HistoryListPanel } from './history-list-panel';
 import { PageAttachmentList, usePageAttachments } from './page-attachments';
 import { SolutionPanel } from './solution-panel';
 import { SolveBoard, useSolveOrientation } from './solve-board';
 import { SolveHeaderActions } from './solve-header-actions';
+import { SolvePaperPartner } from './solve-paper-partner';
 import { SolveReferencesPanel } from './solve-references-panel';
 import { SolveToolBar } from './solve-tool-bar';
 import { useSolutionGate } from './use-solution-gate';
@@ -176,9 +178,19 @@ export const SolveEditLayout = ({
   // FDD SV6: 칸 하나를 크게 본다(누르면 전체, Esc 로 원래 배치). SV3: 해설을 연 적이 있으면 배지.
   const [solutionOpened, setSolutionOpened] = useState(false);
   const [sourceChip, setSourceChip] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
   useEffect(() => {
     setSourceChip(solveSourceChip(window.location.search));
+    setSearch(window.location.search);
   }, []);
+  // 시험지형: 같은 세트의 같은 장 상대 문제. 못 불러오거나 짝이 없으면 문제 하나를 종이 전체 폭에 둔다.
+  const { data: pair } = useChallengePairQuery(challengeId);
+  const partner = pair?.partner ?? null;
+  const partnerFirst =
+    partner !== null &&
+    partner.questionNumber !== null &&
+    challenge.questionNumber !== null &&
+    partner.questionNumber < challenge.questionNumber;
   const pageAttachments = usePageAttachments();
   const photos = ink.photos;
   const addPhoto = (file: File) => void photoAttach.attach(file);
@@ -375,6 +387,15 @@ export const SolveEditLayout = ({
               view={view}
               full={shell.full}
               orientation={orientation}
+              partner={
+                partner && (
+                  <SolvePaperPartner
+                    partner={partner}
+                    search={search}
+                  />
+                )
+              }
+              partnerFirst={partnerFirst}
               problem={
                 <div>
                   <div className="p-card-pad gap-content-gap flex flex-col">

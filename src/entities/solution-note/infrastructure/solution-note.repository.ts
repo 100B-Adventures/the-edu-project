@@ -59,6 +59,12 @@ const saveStuckReasons = async (id: number, reasons: string[]) => {
   return unwrapEnvelope(response, dto.stuckReasonResponse);
 };
 
+/** POST /api/student/solution-notes/{id}/blank-retry (D-158). 그 문제의 오답·회독 행 번호. 없으면 서버가 닫히지 않은 행을 만든다. */
+const openBlank = async (id: number) => {
+  const response = await api.private.post(`${BASE}/${id}/blank-retry`);
+  return unwrapEnvelope(response, dto.blankOpenResponse);
+};
+
 /** GET /api/student/solution-notes?challengeId= (§1.5). 같은 문제의 예전 풀이, 최신순. */
 const getHistory = async (challengeId: number) => {
   const response = await api.private.get(BASE, { params: { challengeId } });
@@ -80,4 +86,5 @@ export const solutionNoteRepository = {
   getVersion,
   revise,
   saveStuckReasons,
+  openBlank,
 };

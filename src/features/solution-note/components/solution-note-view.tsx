@@ -60,6 +60,7 @@ import { Check } from 'lucide-react';
 import { computeDiffMarks } from '../diff-marks';
 import {
   useReviseSolutionNoteMutation,
+  useOpenBlankMutation,
   useSaveStuckReasonsMutation,
   useSolutionExplanationQuery,
   useSolutionNoteDetailQuery,
@@ -213,6 +214,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   ).data;
   const reviseMutation = useReviseSolutionNoteMutation(solutionNoteId);
   const stuckMutation = useSaveStuckReasonsMutation(solutionNoteId);
+  const openBlankMutation = useOpenBlankMutation(solutionNoteId);
+  const openingBlankRef = useRef(false);
   const [fixing, setFixing] = useState(false);
   // 시안 제출 뒤 막대의 카메라: 종이에 고쳐 쓴 풀이를 사진으로 올린다(저장 때 그림 대신 함께 올라간다)
   const [fixSaved, setFixSaved] = useState(false);
@@ -572,16 +575,27 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     (version) => version.versionNo === detail.currentVersionNo
   );
   // 시안 solve.html:884 — 백지에 다시 풀기는 맞힌 풀이에도 늘 보인다(N13). 틀린 풀이만 이유를 하나 골라야 간다.
-  const handleBlank = () => {
+  const handleBlank = async () => {
     if (detail.isCorrect === false && reasons.length === 0) {
       showBottomToast('어디서 막혔는지 하나 골라 주세요');
       return;
     }
-    if (!detail.wrongAnswer) {
-      showBottomToast('이 풀이는 백지에 다시 풀 기록이 아직 없어요');
+    if (detail.wrongAnswer) {
+      router.push(PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(detail.wrongAnswer.id));
       return;
     }
-    router.push(PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(detail.wrongAnswer.id));
+    // D-158: 기록이 없는 정답(오래 걸림·해설 본 뒤·빈 풀이)도 누른 순간 서버가 기록을 열어 준다. 여러 번 눌러도 하나다.
+    // isPending 은 다음 렌더 뒤에야 켜져 연달아 누르면 새므로, 즉시 바뀌는 ref 로 막는다.
+    if (openingBlankRef.current || openBlankMutation.isPending) return;
+    openingBlankRef.current = true;
+    try {
+      const opened = await openBlankMutation.mutateAsync();
+      router.push(PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(opened.wrongAnswerId));
+    } catch {
+      showBottomToast('백지를 열지 못했어요. 다시 눌러 주세요');
+    } finally {
+      openingBlankRef.current = false;
+    }
   };
 
   const submittedAt = formatSubmittedAt(detail.versions[0]?.createdAt);
@@ -676,7 +690,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             onOrientationChange={changeOrientation}
             pointBalance={wallet?.balance}
             status={
-              <div className="gap-inline-gap max-shell:col-span-3 max-shell:row-start-4 shell:order-4 flex items-center">
+              <div className="gap-inline-gap max-shell:order-4 shell:order-4 flex items-center">
                 <span
                   data-testid="note-submitted-at"
                   className="bg-system-success-alt text-system-success-text rounded-pill font-body2-heading inline-flex items-center gap-1 px-3 py-1.5 whitespace-nowrap"
@@ -720,7 +734,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
               })();
             }}
             onSaveFix={() => void handleSaveFix()}
-            onBlank={handleBlank}
+            onBlank={() => void handleBlank()}
           />
         }
       >
@@ -733,7 +747,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
               <SolutionNoteProblem
                 detail={detail}
                 challenge={challenge}
-                solutionNoteId={solutionNoteId}
                 diffCount={latest?.diffMarks.length ?? 0}
               />
             }

@@ -1,12 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 
 import type { ChallengeDetail } from '@/entities/open-challenge';
 import type { SolutionNoteDetail } from '@/entities/solution-note';
-import { Button } from '@/shared/components/ui';
-import { PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
 import { NOTE_LABEL_TEXT } from '../../review/review-labels';
@@ -80,12 +77,10 @@ const Labels = ({
 export const SolutionNoteProblem = ({
   detail,
   challenge,
-  solutionNoteId,
   diffCount,
 }: {
   detail: SolutionNoteDetail;
   challenge: ChallengeDetail | undefined;
-  solutionNoteId: number;
   diffCount: number;
 }) => (
   <div className="p-card-pad gap-content-gap flex flex-col">
@@ -114,30 +109,7 @@ export const SolutionNoteProblem = ({
         )}
       </>
     )}
-    <div className="gap-inline-gap flex flex-wrap">
-      {detail.challengeId !== null && (
-        <Button
-          asChild
-          variant="outlined"
-          size="small"
-          data-testid="note-retry-solve"
-        >
-          <Link href={PUBLIC.OPEN_CHALLENGE.RETRY(detail.challengeId)}>
-            다시 풀기
-          </Link>
-        </Button>
-      )}
-      <Button
-        asChild
-        variant="outlined"
-        size="small"
-      >
-        <Link
-          href={`/community/notes/new?sourceType=SOLUTION_NOTE&sourceId=${solutionNoteId}`}
-        >
-          익명 공개
-        </Link>
-      </Button>
-    </div>
+    {/* '다시 풀기' 단추 없음(컨트롤러 결정 12-20): 시안 solve.html·정의서 N7 은 '백지에 다시 풀기'(→ day.blank, D-158)만 정한다. ?retry=1 주소는 58일 과정이 써서 남긴다. */}
+    {/* '익명 공개' 단추 없음(컨트롤러 결정 12-20): PRD 3.1.9 1160·1364·1461행이 풀이노트 공개를 범위 밖으로 뺐다. 저장 데이터·API 는 그대로 둔다. */}
   </div>
 );

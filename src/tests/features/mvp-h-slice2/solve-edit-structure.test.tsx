@@ -1,5 +1,8 @@
 import { ChallengeSolveClient } from '@/features/open-challenge/components/solve/challenge-solve-client';
-import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use-open-challenge';
+import {
+  useChallengePairQuery,
+  useOpenChallengeDetailQuery,
+} from '@/features/open-challenge/hooks/use-open-challenge';
 import { attachPhoto } from '@/tests/attach-photo';
 import { renderWithProviders } from '@/tests/utils';
 import {
@@ -54,6 +57,7 @@ vi.mock('@/features/point/hooks/use-point', () => ({
 vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
   useOpenChallengeDetailQuery: vi.fn(),
   useCoachOpeningQuery: vi.fn(() => ({ data: undefined })),
+  useChallengePairQuery: vi.fn(() => ({ data: undefined })),
   useMyOpenChallengeDetailQuery: vi.fn(() => ({ data: undefined })),
   useStartChallengeAttemptMutation: vi.fn(() => ({
     mutateAsync: startAttempt,
@@ -124,6 +128,9 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
       data: challenge,
       isLoading: false,
       isError: false,
+    } as never);
+    vi.mocked(useChallengePairQuery).mockReturnValue({
+      data: undefined,
     } as never);
   });
   afterEach(() => cleanup());
@@ -482,7 +489,7 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
   });
 
   // 시안 solve.html:521·96~98: 처음 보기는 시험지형, 필기는 종이 전체 위에 덮이고 문제 머리는 그 위에서 눌러진다.
-  test('S4-BODY-1 처음 보기는 시험지형이고 종이 한 장을 두 열(문제 | 풀이 칸)로 나눈다', () => {
+  test('S4-BODY-1 처음 보기는 시험지형이고 짝이 없으면 문제 하나를 종이 전체 폭에 두고 풀이 칸을 그 아래에 둔다', () => {
     localStorage.removeItem('odk.solve.view');
     renderWithProviders(
       <ChallengeSolveClient
@@ -496,12 +503,83 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     );
     const pad = screen.getByTestId('solve-pad');
     expect(pad.className).not.toContain('absolute');
-    expect(screen.getByTestId('solve-problem').className).toContain(
+    // 빈 오른쪽 열을 남기지 않는다: 두 열 표식도, 가운데 세로선도 없다
+    expect(bodyClasses()).not.toContain('shell:grid-cols-2');
+    expect(screen.getByTestId('solve-problem').className).not.toContain(
       'shell:border-r-2'
     );
-    expect(screen.getByTestId('solve-edit-body').className).toContain(
-      'shell:grid-cols-2'
+    expect(screen.queryByTestId('solve-partner')).toBeNull();
+    expect(before(screen.getByTestId('solve-problem'), pad)).toBe(true);
+  });
+
+  /** class 를 낱개로 나눈다('group-data-[view=split]/shell:grid-cols-2' 같은 긴 이름이 부분 문자열로 걸리지 않게) */
+  const bodyClasses = () =>
+    screen.getByTestId('solve-edit-body').className.split(/\s+/);
+
+  const PARTNER = {
+    id: '4168',
+    subject: '수학',
+    topic: '이차방정식',
+    questionNumber: 7,
+    points: 3,
+    questionText: '짝 문제 본문',
+    questionImageUrl: null,
+    choices: ['1', '2', '3', '4', '5'],
+  };
+
+  test('S4-PAIR-1 짝 문제가 있으면 한 장에 나란히 두 열이고, 짝은 보기 전용이라 누르면 그 문제로 간다', () => {
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: { ...challenge, questionNumber: 5 },
+      isLoading: false,
+      isError: false,
+    } as never);
+    vi.mocked(useChallengePairQuery).mockReturnValue({
+      data: { setKind: 'EXAM_ROUND', partner: PARTNER },
+    } as never);
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
     );
+    expect(bodyClasses()).toContain('shell:grid-cols-2');
+    const partner = screen.getByTestId('solve-partner');
+    expect(within(partner).getByText('짝 문제 본문')).toBeVisible();
+    // 짝 문제에는 답을 고르는 단추도 필기판도 없다(필기·제출은 문제마다 따로)
+    expect(within(partner).queryByTestId('choice-option-0')).toBeNull();
+    expect(partner.querySelector('canvas')).toBeNull();
+    expect(screen.getByTestId('solve-pair-go')).toHaveAttribute(
+      'href',
+      '/open-challenge/4168'
+    );
+    // 5번(내 문제)이 왼쪽, 7번(짝)이 오른쪽. 풀이 칸은 내 문제 아래
+    const problem = screen.getByTestId('solve-problem');
+    expect(before(problem, partner)).toBe(true);
+    expect(before(problem, screen.getByTestId('solve-pad'))).toBe(true);
+    expect(before(screen.getByTestId('solve-pad'), partner)).toBe(true);
+  });
+
+  test('S4-PAIR-2 짝 번호가 내 번호보다 앞이면 짝이 왼쪽에 놓인다', () => {
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: { ...challenge, questionNumber: 9 },
+      isLoading: false,
+      isError: false,
+    } as never);
+    vi.mocked(useChallengePairQuery).mockReturnValue({
+      data: { setKind: 'PROGRAM_LESSON', partner: PARTNER },
+    } as never);
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    expect(
+      before(
+        screen.getByTestId('solve-partner'),
+        screen.getByTestId('solve-problem')
+      )
+    ).toBe(true);
   });
 
   // 시안 solve.html:521: 보기 전환 네 칸은 글자 탭이 아니라 아이콘 + 이름표
@@ -572,17 +650,21 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     );
 
     const header = screen.getByTestId('edit-shell-header');
-    expect(header.className).toContain(
-      'max-shell:grid-cols-[minmax(0,1fr)_auto_auto]'
-    );
-    expect(screen.getByTestId('edit-view-switch').className).toContain(
-      'max-shell:row-start-2'
+    // 시안 solve.html:156~160 .hd: 줄바꿈 머리. 1줄 뒤로·제목·포인트 / 2줄 타이머·단추 / 마지막 줄 보기 전환 전체 폭.
+    // 칸 번호로 박지 않고 흐름 순서로 둔다(칸이 좁아져도 서로 겹치지 않는다).
+    expect(header.className.split(/\s+/)).toContain('max-shell:flex-wrap');
+    expect(header.className).not.toContain('max-shell:grid');
+    expect(screen.getByTestId('solve-points').className).toContain(
+      'max-shell:order-2'
     );
     expect(screen.getByTestId('solve-timer').className).toContain(
-      'max-shell:row-start-2'
+      'max-shell:order-4'
     );
-    expect(screen.getByTestId('solve-points').className).toContain(
-      'max-shell:row-start-1'
+    expect(screen.getByTestId('edit-view-switch').className).toContain(
+      'max-shell:order-6'
+    );
+    expect(screen.getByTestId('edit-view-switch').className).toContain(
+      'max-shell:w-full'
     );
 
     // '…' 더보기 없이 배치·전체 화면 단추가 머리 첫 줄에 바로 있다(승인 시나리오 UF-23 이 390 에서 누른다)

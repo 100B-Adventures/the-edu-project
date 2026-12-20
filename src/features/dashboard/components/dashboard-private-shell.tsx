@@ -2,8 +2,10 @@
 
 import type { ReactNode } from 'react';
 
+import { usePathname } from 'next/navigation';
 
 import { OdokgongShell } from '@/features/app-shell/components/odokgong-shell';
+import { isFocusRoute } from '@/features/app-shell/model/shell-surface';
 import { ImpersonationBanner } from '@/features/impersonation/components/impersonation-banner';
 import { useSession } from '@/providers/session/session-context';
 import { SessionGuard } from '@/providers/session/session-guard';
@@ -29,6 +31,7 @@ export const DashboardPrivateShell = ({
   impersonation,
 }: DashboardPrivateShellProps) => {
   const session = useSession();
+  const pathname = usePathname();
   // 노트 쓰기는 노트 상세의 빈 상태라 위 머리와 아래 탭 막대가 있다(D-162, 시안 note.view 390). 쓰기 도구는 탭 막대 바로 위.
   const role = session.member?.role ?? initialRole;
   const memberName = session.member?.name ?? initialMemberName;
@@ -47,7 +50,10 @@ export const DashboardPrivateShell = ({
           memberName={memberName || '대상 회원'}
           expiresAt={impersonation.expiresAt}
         />
-        <OdokgongShell role={role}>
+        <OdokgongShell
+          role={role}
+          hideMobileChrome={isFocusRoute(pathname)}
+        >
           <main
             data-private-app-shell
             data-private-role={role}

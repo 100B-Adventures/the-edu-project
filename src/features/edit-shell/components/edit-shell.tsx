@@ -353,21 +353,21 @@ export const EditShell = ({
               ? cn(
                   full
                     ? 'max-shell:flex-wrap flex items-center'
-                    : 'max-shell:grid max-shell:grid-cols-[minmax(0,1fr)_auto_auto] max-shell:items-center shell:flex shell:flex-wrap shell:items-center'
+                    : 'max-shell:flex max-shell:flex-wrap max-shell:items-center shell:flex shell:flex-wrap shell:items-center'
                 )
               : full
                 ? 'flex flex-nowrap items-center'
                 : 'flex flex-wrap items-center',
             // 좁은 폭 전체 화면: 배치·집중·더보기·부제는 숨기고 제목·포인트 줄 아래에 시간·끄기가 접혀 온다(시안 solve.html 390 전체 화면). 나머지는 전체 화면을 끄면 나온다.
             full &&
-              'max-shell:[&_[data-testid=solve-fullscreen]]:hidden max-shell:[&_[data-testid=solve-layout-toggle]]:hidden max-shell:[&_[data-testid=solve-focus]]:hidden max-shell:[&_[data-testid=solve-more-actions]]:hidden max-shell:[&_[data-testid=note-write-points]]:hidden max-shell:[&_[data-testid=note-write-subtitle]]:hidden max-shell:[&_[data-testid=solve-timer]]:order-none! max-shell:[&_[data-testid=solve-timer]]:ml-auto'
+              'max-shell:[&_[data-testid=solve-fullscreen]]:hidden max-shell:[&_[data-testid=solve-layout-toggle]]:hidden max-shell:[&_[data-testid=solve-focus]]:hidden max-shell:[&_[data-testid=solve-more-actions]]:hidden max-shell:[&_[data-testid=note-write-points]]:hidden max-shell:[&_[data-testid=note-write-subtitle]]:hidden max-shell:[&_[data-testid=solve-timer]]:order-4! max-shell:[&_[data-testid=solve-timer]]:ml-auto'
           )}
         >
           {/* 1024~1279: 머리줄은 두 줄(첫 줄 제목·상태, 둘째 줄 보기 전환·배치). 시안 v3.1.10 solve.html:563-572 */}
           {solveScreen && (
             <span
               aria-hidden
-              className="shell:max-odok-wide:block order-10 hidden h-0 basis-full"
+              className="max-shell:order-3 max-shell:block shell:max-odok-wide:block shell:max-odok-wide:order-10 hidden h-0 basis-full"
             />
           )}
           {showLogo && (
@@ -384,7 +384,7 @@ export const EditShell = ({
             className={cn(
               'min-w-0',
               solveScreen
-                ? 'max-shell:col-start-1 max-shell:row-start-1 shell:contents'
+                ? 'max-shell:order-1 max-shell:flex-1 max-shell:overflow-hidden shell:contents'
                 : 'contents'
             )}
           >
@@ -394,7 +394,7 @@ export const EditShell = ({
             data-testid="edit-view-switch"
             className={cn(
               solveScreen &&
-                'max-shell:col-span-2 max-shell:col-start-2 max-shell:row-start-2 max-shell:min-w-0 shell:order-1 shell:max-odok-wide:order-11',
+                'max-shell:order-6 max-shell:w-full max-shell:min-w-0 shell:order-1 shell:max-odok-wide:order-11',
               // 좁은 폭 전체 화면: 머리를 한 줄로(종이가 주인공). 보기 전환은 전체 화면을 끄면 다시 나온다.
               full && 'max-shell:hidden'
             )}
@@ -416,7 +416,7 @@ export const EditShell = ({
               onClick={() => setFull(false)}
               // 풀이·노트 쓰기는 머리 줄의 전체 화면 단추가 끄기도 맡는다(시안은 하나). 폰에서는 그 단추가 없어 이 단추가 끈다.
               className={cn(
-                'gap-1.5 rounded-full',
+                'max-shell:order-7 gap-1.5 rounded-full',
                 (rail?.screen === 'solve' || rail?.screen === 'blank') &&
                   'shell:hidden'
               )}
@@ -482,16 +482,25 @@ export const EditShell = ({
                         // 나머지 창은 .win(176행) 하단 시트 left/right 8·max-height 70vh, 아래는 탭 바 높이+safe-area+8 로 탭 바 위에 띄운다(오케스트레이터 결정 12-03).
                         panelId === 'condition'
                           ? 'shell:static shell:z-auto shell:overflow-visible shell:shadow-none fixed inset-x-2 top-17.5 bottom-37.5 z-40 overflow-auto shadow-2xl'
-                          : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-40 overflow-auto shadow-2xl ' +
-                              (enlargedIds.includes(panelId)
-                                ? 'max-h-[86vh]'
-                                : 'max-h-[70vh]')
+                          : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 z-40 overflow-auto shadow-2xl ' +
+                              (solveScreen
+                                ? // 풀이·백지 390(시안 solve.html:177): 앱 아래 탭이 없으니 아래 도구 줄 바로 위에 올라오는 시트. 도구 줄·막힌 이유 칩·제출 단추는 가리지 않는다.
+                                  'bottom-[calc(var(--edit-bar-h,0px)+env(safe-area-inset-bottom)+0.5rem)] ' +
+                                  (enlargedIds.includes(panelId)
+                                    ? 'max-h-[calc(86dvh-var(--edit-bar-h,0px))]'
+                                    : panelId === 'explanation'
+                                      ? 'max-h-[38vh]' // 시안 solve.html:903 해설 창 <1024 max-height 38vh
+                                      : 'max-h-[calc(60dvh-var(--edit-bar-h,0px))]')
+                                : 'bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] ' +
+                                  (enlargedIds.includes(panelId)
+                                    ? 'max-h-[86vh]'
+                                    : 'max-h-[70vh]'))
                       )}
                       data-testid={`docked-${panelId}`}
                     >
                       {rail && (
                         <div className="gap-inline-gap mb-content-gap max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10 flex items-center justify-end">
-                          <p className="font-body1-heading text-text-main mr-auto">
+                          <p className="font-body1-heading text-text-main mr-auto min-w-0 truncate">
                             {panel.title ?? panel.label}
                           </p>
                           <Button
@@ -499,6 +508,7 @@ export const EditShell = ({
                             size="icon"
                             aria-label={`${panel.label} 창 떼기`}
                             title="창으로 떼기"
+                            className={cn(solveScreen && 'max-shell:hidden')}
                             onClick={() =>
                               dispatch({
                                 type: 'FLOAT',
@@ -519,6 +529,7 @@ export const EditShell = ({
                             aria-label={`${panel.label} 크게`}
                             aria-pressed={enlargedIds.includes(panelId)}
                             title="크게"
+                            className={cn(solveScreen && 'max-shell:hidden')}
                             onClick={() =>
                               dispatch({
                                 type: 'ENLARGE',

@@ -159,6 +159,37 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     });
   });
 
+  it('S23-16 다음 회독 날짜 전에 마치면 "다음 회독은 MM/DD 부터 쳐요" 가 보이고 EXP 와 회차 문구는 없다 (PRD AC-60l)', async () => {
+    mocks.post.mockImplementation((url: string) => {
+      if (url.endsWith('/blank-sessions')) {
+        return Promise.resolve({ blankSessionId: 88, dueNow: false });
+      }
+      return Promise.resolve({
+        reviewNo: 1,
+        reviewCount: 1,
+        graduated: false,
+        schedulerVersion: 2,
+        countedAsReview: false,
+        nextReviewAt: '2026-12-21T00:00:00',
+        reward: { granted: false, exp: 0, reason: 'NOT_DUE' },
+      });
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
+    await user.click(screen.getByTestId('blank-submit'));
+    await waitFor(() =>
+      expect(screen.getByTestId('blank-next-review')).toHaveTextContent(
+        '다음 회독은 12/21 부터 쳐요'
+      )
+    );
+    expect(screen.queryByTestId('blank-reward')).not.toBeInTheDocument();
+    expect(screen.getByTestId('blank-result')).not.toHaveTextContent('회독 ·');
+    expect(screen.getByTestId('blank-result')).not.toHaveTextContent(
+      '잊을 때쯤 N회독에 다시 나와요'
+    );
+  });
+
   it('S23-12 종이 풀이 사진을 올리면 사진 개체로 붙고 제출할 때 사진 목록(mediaId)이 함께 올라간다 (TC-320-14)', async () => {
     mocks.uploadPhoto.mockResolvedValue({
       mediaId: 'm-paper',

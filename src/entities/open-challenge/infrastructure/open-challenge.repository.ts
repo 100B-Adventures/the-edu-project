@@ -13,6 +13,7 @@ import {
   type ChallengeDetail,
   type ChallengeListItem,
   type ChallengeListParams,
+  type ChallengePair,
   type ChallengeReview,
   type ChallengeReviewSort,
   type ChallengeSolution,
@@ -331,6 +332,16 @@ const getChallengeDetail = async (id: string): Promise<ChallengeDetail> => {
   const response = await api.public.get(`/public/challenges/${id}`);
   const detail = unwrapEnvelope(response, dto.detail);
   return toDetail(detail);
+};
+
+/** 시험지형: 같은 세트의 같은 장 상대 문제(정답·해설 없음). 짝이 없으면 partner 가 null. */
+const getChallengePair = async (id: string): Promise<ChallengePair> => {
+  const response = await api.public.get(`/public/challenges/${id}/pair`);
+  const pair = unwrapEnvelope(response, dto.pair);
+  return {
+    setKind: pair.setKind,
+    partner: pair.partner ? toDetail(pair.partner) : null,
+  };
 };
 
 const getCoachOpening = async (id: string): Promise<CoachOpening> => {
@@ -731,6 +742,7 @@ export const repository = {
   getRecommended: getRecommendedChallenges,
   getAdminList: getAdminChallengeList,
   getDetail: getChallengeDetail,
+  getPair: getChallengePair,
   getCoachOpening,
   getAdminDetail: getAdminChallengeDetail,
   createAdmin: createAdminChallenge,

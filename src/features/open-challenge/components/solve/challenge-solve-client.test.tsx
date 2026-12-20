@@ -32,6 +32,7 @@ vi.mock('@/features/solution-note/hooks/use-solution-note', () => ({
 vi.mock('../../hooks/use-open-challenge', () => ({
   useOpenChallengeDetailQuery: vi.fn(),
   useCoachOpeningQuery: vi.fn(() => ({ data: undefined })),
+  useChallengePairQuery: vi.fn(() => ({ data: undefined })),
   useMyOpenChallengeDetailQuery: vi.fn(() => solveMocks.challengeHistory()),
   useStartChallengeAttemptMutation: vi.fn(() => ({
     mutateAsync: solveMocks.startAttemptAsync,

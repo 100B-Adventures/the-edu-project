@@ -463,6 +463,12 @@ const StreakSnapshotDtoSchema = z.object({
   todayCompleted: z.boolean().optional().default(false),
 });
 
+/** 시험지형 풀이의 짝 문제. partner 는 공개 상세와 같은 모양(정답·해설 없음). 짝이 없으면 둘 다 null. */
+const ChallengePairDtoSchema = z.object({
+  setKind: z.string().nullable().optional().default(null),
+  partner: z.unknown().nullable().optional().default(null),
+});
+
 /* ─────────────────────────────────────────────────────
  * 내보내기
  * ────────────────────────────────────────────────────*/
@@ -473,6 +479,7 @@ export const dto = {
   recommended: RecommendedChallengeDtoSchema,
   recommendedList: z.array(RecommendedChallengeDtoSchema),
   detail: ChallengeDetailDtoSchema,
+  pair: ChallengePairDtoSchema,
   coachOpening: CoachOpeningDtoSchema,
   attempt: AttemptDtoSchema,
   answerResult: AnswerResultDtoSchema,

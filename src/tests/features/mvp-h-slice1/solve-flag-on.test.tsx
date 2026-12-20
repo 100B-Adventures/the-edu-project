@@ -23,6 +23,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
   useOpenChallengeDetailQuery: vi.fn(),
   useCoachOpeningQuery: vi.fn(() => ({ data: undefined })),
+  useChallengePairQuery: vi.fn(() => ({ data: undefined })),
   useMyOpenChallengeDetailQuery: vi.fn(() => ({ data: undefined })),
   useChallengeSolutionMutation: vi.fn(() => ({
     mutate: vi.fn(),

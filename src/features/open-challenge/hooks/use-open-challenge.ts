@@ -77,6 +77,19 @@ export const useOpenChallengeDetailQuery = (
     retryDelay: 800,
   });
 
+/** 시험지형 풀이에서 나란히 놓을 짝 문제. 못 불러와도 풀이는 막지 않으므로 재시도하지 않고 짝 없음으로 둔다. */
+export const useChallengePairQuery = (
+  id: string,
+  options?: { enabled?: boolean }
+) =>
+  useQuery({
+    queryKey: openChallengeKeys.pair(id),
+    queryFn: () => repository.getPair(id),
+    enabled: (options?.enabled ?? true) && id.length > 0,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+
 export const useCoachOpeningQuery = (
   id: string,
   options?: { enabled?: boolean }

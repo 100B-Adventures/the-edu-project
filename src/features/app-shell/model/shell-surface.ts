@@ -22,3 +22,16 @@ export const shellSurfaceFor = (pathname: string | null) => ({
   white: WHITE_PATHS.some((pattern) => pattern.test(pathname ?? '')),
   hideTopBar: NO_TOP_BAR_PATHS.some((pattern) => pattern.test(pathname ?? '')),
 });
+
+/**
+ * 시안 solve.html 390(N12, 회장 12-19 02:48 "하단탭 … 축소해서 집중"): 풀이·풀이노트·백지 다시 풀기는
+ * 앱 위·아래 막대 없이 쓰기 도구가 맨 아래다. 이 경로들만 1023 이하 앱 크롬(상단 바·하단 탭)을 숨긴다.
+ */
+const FOCUS_PATHS: RegExp[] = [
+  /^\/open-challenge\/[^/]+\/?$/,
+  /^\/dashboard\/student\/solution-notes\/\d+\/?$/,
+  /^\/dashboard\/student\/review\/blank\/\d+\/?$/,
+];
+
+export const isFocusRoute = (pathname: string | null) =>
+  FOCUS_PATHS.some((pattern) => pattern.test(pathname ?? ''));
