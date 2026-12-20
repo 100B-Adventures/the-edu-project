@@ -57,7 +57,6 @@ import {
   usePadControls,
   useStrokes,
 } from '@/shared/components/drawing';
-import { Button } from '@/shared/components/ui';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
 import { usePaperFocus } from '@/shared/hooks/use-paper-focus';
@@ -67,6 +66,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type DraftPhoto, PhotoShrinkError } from '../../lib/draft-photo';
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
 import { NotePageChip } from '../odokgong/note-page-chip';
+import { DraftResumeNotice, LoadFailedNotice } from './note-write-notices';
 
 type SavedHandwriting = {
   text: string;
@@ -725,38 +725,15 @@ export const NoteWritePage = ({
       body={
         <>
           {pendingDraft && (
-            <section
-              role="status"
-              aria-label="저장하지 않은 내용"
-              data-testid="note-draft-resume"
-              className="border-orange-9 bg-orange-1 rounded-card p-card-pad gap-content-gap flex flex-col border"
-            >
-              <p className="font-body1-heading text-text-main">
-                저장하지 않은 내용이 있어요
-              </p>
-              <p className="font-body2-normal text-gray-9">
-                지난번에 쓰다 만 노트가 이 기기에 남아 있어요. 이어 쓸까요?
-              </p>
-              <div className="gap-inline-gap flex">
-                <Button
-                  variant="outlined"
-                  disabled={restoring}
-                  onClick={() => {
-                    void clearNoteDraft(draftKey);
-                    setPendingDraft(null);
-                  }}
-                >
-                  지우기
-                </Button>
-                <Button
-                  disabled={restoring || !padReady}
-                  isLoading={restoring}
-                  onClick={() => void resumeDraft(pendingDraft)}
-                >
-                  이어 쓰기
-                </Button>
-              </div>
-            </section>
+            <DraftResumeNotice
+              restoring={restoring}
+              ready={padReady}
+              onDiscard={() => {
+                void clearNoteDraft(draftKey);
+                setPendingDraft(null);
+              }}
+              onResume={() => void resumeDraft(pendingDraft)}
+            />
           )}
           {/* A141 시안 solve.html:587·701: from=lesson 이면 그 수업에서 배운 것(판서)이 종이 위에 노란 점선 칸으로 붙는다. */}
           {lessonRefId !== undefined && lessonLayer && (
@@ -805,25 +782,10 @@ export const NoteWritePage = ({
                 />
               </div>
             ) : loadFailed ? (
-              <div
-                role="alert"
-                data-testid="note-write-load-failed"
-                className="gap-content-gap p-card-pad flex h-90 flex-col items-center justify-center text-center"
-              >
-                <p className="font-body2-normal text-gray-9">
-                  저장한 노트를 불러오지 못했어요. 다시 불러온 뒤에 이어 쓸 수
-                  있어요.
-                </p>
-                <Button
-                  type="button"
-                  variant="outlined"
-                  size="compact"
-                  isLoading={versionsQuery.isFetching}
-                  onClick={() => void versionsQuery.refetch()}
-                >
-                  다시 불러오기
-                </Button>
-              </div>
+              <LoadFailedNotice
+                retrying={versionsQuery.isFetching}
+                onRetry={() => void versionsQuery.refetch()}
+              />
             ) : (
               <div
                 className="rounded-card bg-gray-2 h-90 w-full animate-pulse"

@@ -1,0 +1,74 @@
+'use client';
+
+import { Button } from '@/shared/components/ui';
+
+/** 저장하지 않고 나갔던 초안이 이 기기에 있을 때의 이어 쓰기 안내(시안 E-NWR-5). 저장본을 다 읽은 뒤에만 이어 쓴다. */
+export const DraftResumeNotice = ({
+  restoring,
+  ready,
+  onDiscard,
+  onResume,
+}: {
+  restoring: boolean;
+  ready: boolean;
+  onDiscard: () => void;
+  onResume: () => void;
+}) => (
+  <section
+    role="status"
+    aria-label="저장하지 않은 내용"
+    data-testid="note-draft-resume"
+    className="border-orange-9 bg-orange-1 rounded-card p-card-pad gap-content-gap flex flex-col border"
+  >
+    <p className="font-body1-heading text-text-main">
+      저장하지 않은 내용이 있어요
+    </p>
+    <p className="font-body2-normal text-gray-9">
+      지난번에 쓰다 만 노트가 이 기기에 남아 있어요. 이어 쓸까요?
+    </p>
+    <div className="gap-inline-gap flex">
+      <Button
+        variant="outlined"
+        disabled={restoring}
+        onClick={onDiscard}
+      >
+        지우기
+      </Button>
+      <Button
+        disabled={restoring || !ready}
+        isLoading={restoring}
+        onClick={onResume}
+      >
+        이어 쓰기
+      </Button>
+    </div>
+  </section>
+);
+
+/** 저장본을 읽지 못했을 때 종이 자리에 서는 안내. */
+export const LoadFailedNotice = ({
+  retrying,
+  onRetry,
+}: {
+  retrying: boolean;
+  onRetry: () => void;
+}) => (
+  <div
+    role="alert"
+    data-testid="note-write-load-failed"
+    className="gap-content-gap p-card-pad flex h-90 flex-col items-center justify-center text-center"
+  >
+    <p className="font-body2-normal text-gray-9">
+      저장한 노트를 불러오지 못했어요. 다시 불러온 뒤에 이어 쓸 수 있어요.
+    </p>
+    <Button
+      type="button"
+      variant="outlined"
+      size="compact"
+      isLoading={retrying}
+      onClick={onRetry}
+    >
+      다시 불러오기
+    </Button>
+  </div>
+);
