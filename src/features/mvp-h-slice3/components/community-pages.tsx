@@ -412,7 +412,8 @@ export const PublicNotePage = ({ id }: { id: number }) => {
                 <DropdownMenu>
                   <DropdownMenu.Trigger
                     aria-label="더보기"
-  XX
+                    className="text-gray-9 ml-auto flex min-h-11 min-w-11 items-center justify-center rounded-md"
+                  >
                     <MoreHorizontal
                       size={18}
                       aria-hidden
