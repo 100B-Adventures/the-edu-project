@@ -220,6 +220,28 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
       screen.queryByRole('button', { name: '이 선생님께 신청' })
     ).toBeNull();
   });
+  it('T-ELM-LT3b 하루 신청이 많아 지연 표시가 온 신청은 대기 화면에 "오늘 신청이 많아" 한 줄이 보인다(AC-64n)', async () => {
+    vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([
+      { ...row('PENDING'), delayed: true },
+    ]);
+    render(<LessonRequestPanel />);
+    expect(
+      await screen.findByText('오늘 신청이 많아 선생님 확인이 늦어질 수 있어요')
+    ).toBeVisible();
+  });
+  it('T-ELM-LT3c 거절: 지연 표시가 없으면 그 한 줄은 없다', async () => {
+    vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([
+      row('PENDING'),
+    ]);
+    render(<LessonRequestPanel />);
+    await screen.findByText('신청을 보냈어요');
+    expect(screen.queryByTestId('lesson-request-busy')).toBeNull();
+  });
+  it('T-ELM-LT3d 초대 코드가 틀리면 "맞는 코드가 없어요", 잠기면 "잠시 뒤 다시"를 보인다(AC-64m)', () => {
+    expect(lessonRequestNotice('CODE_INVALID')).toContain('맞는 코드가 없어요');
+    expect(lessonRequestNotice('CODE_INVALID')).toContain('코드 없이도 신청');
+    expect(lessonRequestNotice('CODE_LOCKED')).toContain('잠시 뒤 다시');
+  });
   it('T-ELM-LT4 거절된 신청은 받아들여지지 않았다는 화면을 보인다(시안 decl)', async () => {
     vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([
       row('DECLINED'),

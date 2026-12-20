@@ -53,6 +53,10 @@ export const lessonRequestNotice = (
       return '신청받을 선생님을 찾지 못했어요. 선생님 정보가 아직 준비되지 않은 상태라 신청이 나가지 않았어요';
     case 'NOT_ACCEPTING':
       return '지금은 새 수업을 받지 않아요';
+    case 'CODE_INVALID':
+      return '맞는 코드가 없어요. 코드 없이도 신청할 수 있어요';
+    case 'CODE_LOCKED':
+      return '잠시 뒤 다시 입력해 주세요 · 10분 동안 5번 틀렸어요';
     case 'FAILED':
       return '신청을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요';
     default:
@@ -150,6 +154,15 @@ const WaitingView = ({
         <p className="font-body2-heading text-text-main">
           선생님이 확인하면 이 방이 열려요.
         </p>
+        {row?.delayed && (
+          <p
+            role="status"
+            data-testid="lesson-request-busy"
+            className="font-caption-heading text-gray-9"
+          >
+            오늘 신청이 많아 선생님 확인이 늦어질 수 있어요
+          </p>
+        )}
         {late && (
           <p
             role="status"

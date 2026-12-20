@@ -30,6 +30,8 @@ export type TeacherWeekSummary = {
   minutes: number;
 };
 export type LessonRequestRow = {
+  /** 그날 선생님 하루 신청 상한을 넘은 신청: 확인이 늦어질 수 있다고 대기 화면에 알린다(AC-64n). */
+  delayed?: boolean;
   id: number;
   studentName: string;
   /** 학생 쪽 목록(GET /student/lesson-requests)에서만 온다. */
@@ -104,7 +106,9 @@ const intakeText = (intake: unknown, key: 'grade' | 'days') =>
 
 const PHASES = ['NOT_STARTED', 'IN_PROGRESS', 'DONE'] as const;
 
-export const parseTutorialProgress = (value: unknown): TutorialProgress | null => {
+export const parseTutorialProgress = (
+  value: unknown
+): TutorialProgress | null => {
   if (typeof value !== 'object' || value === null) return null;
   const v = value as Record<string, unknown>;
   const phase = PHASES.find((item) => item === v.phase);
@@ -147,6 +151,7 @@ export const parseLessonRequests = (value: unknown): LessonRequestRow[] =>
           ? r.declineReason
           : null,
       viaInvite: hasInviteCode(r.intake),
+      delayed: r.delayed === true,
       createdAt: str(r.createdAt),
       grade: intakeText(r.intake, 'grade'),
       days: intakeText(r.intake, 'days'),
@@ -286,7 +291,10 @@ export type LessonRequestResult =
   | 'LOGIN'
   | 'FAILED'
   | 'NO_TEACHER'
-  | 'NOT_ACCEPTING';
+  | 'NOT_ACCEPTING'
+  /** AC-64m: 맞는 초대 코드가 없다(코드 없이 다시 신청할 수 있다) / 10분 5회 넘게 틀려 잠겼다. */
+  | 'CODE_INVALID'
+  | 'CODE_LOCKED';
 
 export const backendExtras = {
   myLetters: async (
@@ -384,6 +392,13 @@ export const backendExtras = {
         return code === 'LESSON_REQUEST_NOT_ACCEPTING'
           ? 'NOT_ACCEPTING'
           : 'ALREADY_PENDING';
+      }
+      if (status === 429) return 'CODE_LOCKED';
+      if (status === 400) {
+        const code = (error as { response?: { data?: { code?: string } } })
+          ?.response?.data?.code;
+        if (code === 'LESSON_REQUEST_INVITE_CODE_INVALID')
+          return 'CODE_INVALID';
       }
       if (status === 401 || status === 403) return 'LOGIN';
       return 'FAILED';
