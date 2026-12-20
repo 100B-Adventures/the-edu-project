@@ -14,6 +14,7 @@ import {
   getProfileImageSrc,
 } from '@/shared/constants';
 import { useHydrated } from '@/shared/hooks/use-hydrated';
+import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { useMemberStore } from '@/store';
 
 import { TeacherProfileTabs } from './teacher-profile-tabs';
@@ -46,7 +47,8 @@ export const TeacherProfilePage = () => {
   const hydrated = useHydrated();
   return (
     <PageLayout className="gap-block-gap max-w-odok-profile max-shell:p-4 max-shell:pb-odok-profile-bottom-mobile shell:px-6 shell:py-8 flex flex-col">
-      <PageTitle>내 프로필</PageTitle>
+      {/* 셸: 위 막대 제목이 이미 '내 프로필'이라 본문에 같은 큰 제목을 또 두지 않는다(시안 t.profile). */}
+      {!isMvpHShellEnabled() && <PageTitle>내 프로필</PageTitle>}
       <section
         aria-label="공개 프로필"
         data-testid="teacher-profile-hero"
@@ -98,12 +100,12 @@ export const TeacherProfilePage = () => {
               return (
                 <div
                   key={fact.key}
-                  className="border-line-line1 rounded-card bg-gray-1 p-card-pad flex min-w-0 flex-col border"
+                  className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col border bg-white"
                 >
                   <dt className="font-caption-normal text-gray-9 order-2">
                     {fact.label}
                   </dt>
-                  <dd className="font-headline2-heading text-orange-11 order-1">
+                  <dd className="font-headline2-heading text-text-main order-1">
                     {value === undefined ? '확인 전' : `${value}${fact.unit}`}
                   </dd>
                 </div>
