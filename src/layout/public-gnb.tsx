@@ -64,7 +64,7 @@ export const PublicGnb = ({
           className="min-h-touch-min mr-auto inline-flex items-center"
           onClick={() => trackGnbLogoClick(null)}
         >
-          <OdokLogo />
+          <OdokLogo size="gnb" />
         </Link>
 
         <nav

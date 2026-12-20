@@ -13,7 +13,7 @@ import SocialLoginButton from './social-login-button';
  */
 export const OdokgongLogin = () => (
   <div
-    className="mx-auto flex w-full max-w-sm flex-col items-center py-10"
+    className="mx-auto flex w-full max-w-sm flex-col items-center py-16"
     data-testid="odokgong-login"
   >
     <h1 className="font-headline2-heading text-text-main text-center text-balance">
@@ -24,10 +24,10 @@ export const OdokgongLogin = () => (
     <Image
       alt=""
       src="/auth/auth-main.png"
-      width={167}
-      height={185}
+      width={200}
+      height={222}
       priority
-      className="my-6"
+      className="my-4"
     />
     <div className="w-full">
       <SocialLoginButton variant="text" />

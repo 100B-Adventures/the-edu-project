@@ -127,10 +127,10 @@ export const CheckoutCoursePicker = ({
           key={choice.key}
           href={choice.href}
           aria-current={choice.selected ? 'true' : undefined}
-          className={`rounded-card min-h-touch-min p-card-pad font-body2-heading flex flex-col items-center justify-center border text-center ${
+          className={`rounded-card min-h-touch-min font-body2-heading text-text-main flex flex-col items-start justify-center border-[1.5px] bg-white p-3.5 text-left ${
             choice.selected
-              ? 'border-orange-10 text-orange-10 bg-orange-1'
-              : 'border-line-line2 text-text-main bg-white'
+              ? 'border-orange-9 ring-orange-9 ring-[1.5px]'
+              : 'border-line-line1'
           }`}
         >
           {choice.label}

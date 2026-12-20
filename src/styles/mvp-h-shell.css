@@ -78,6 +78,7 @@
   --text-odok-tab: 13px; /* 1023 이하 하단 내비(_shell.css .tabs a span) */
   --text-odok-logo: 16px; /* 사이드바 로고: 시안 .side .logo 안 a.odk-lg 는 본문 16px (_shell.css 28행 b 규칙은 a 에 안 걸린다) */
   --text-odok-logo-bar: 19px; /* 상단 막대 로고 */
+  --text-odok-logo-gnb: 26px; /* 공개 머리줄 로고(시안 pub 화면 clean-frames 약 26px) */
   --text-odok-ptitle: 28px;
   --text-odok-ptitle-sm: 22px;
   --text-odok-ptitle-sub: 15px;
