@@ -18,7 +18,7 @@ export const BestSendBar = ({ count }: { count: number }) => (
     </span>
     <Button
       disabled
-      className="disabled:bg-orange-7 disabled:text-white disabled:opacity-100"
+      className="disabled:border-odok-cta disabled:bg-odok-cta disabled:text-white disabled:opacity-45"
       aria-label="고른 학생에게 알리기 (준비 중)"
     >
       <Send

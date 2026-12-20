@@ -67,54 +67,58 @@ export const TeacherProfilePage = () => {
           height={250}
           className="rounded-card aspect-[4/5] w-full object-cover"
         />
-        <div className="gap-content-gap flex min-w-0 flex-col items-start">
-          <span className="bg-system-success-alt text-system-success-text font-label-heading rounded-control-compact inline-flex min-h-8 items-center px-3">
-            공개 프로필 · 1:1 신청 받는 중
-          </span>
-          <h2 className="font-headline1-heading text-text-main">{name}</h2>
-          <p
-            data-testid="profile-intro-empty"
-            className="font-body2-normal text-gray-9"
-          >
-            개념을 자기 말로 설명하고, 풀이의 막힌 지점을 노트로 남기는 1:1
-            수업을 안내해요.
-          </p>
-          <div
-            aria-label="프로필 배지"
-            className="gap-inline-gap flex flex-wrap"
-          >
-            {PROFILE_BADGES.map((badge) => (
-              <span
-                key={badge}
-                className="border-line-line1 bg-gray-1 text-text-main font-label-heading rounded-control-compact inline-flex min-h-9 items-center border px-3"
-              >
-                {badge}
-              </span>
-            ))}
+        <div className="gap-content-gap max-shell:contents flex min-w-0 flex-col items-start">
+          <div className="gap-content-gap flex min-w-0 flex-col items-start">
+            <span className="bg-system-success-alt text-system-success-text font-label-heading rounded-control-compact inline-flex min-h-8 items-center px-3">
+              공개 프로필 · 1:1 신청 받는 중
+            </span>
+            <h2 className="font-headline1-heading text-text-main">{name}</h2>
+            <p
+              data-testid="profile-intro-empty"
+              className="font-body2-normal text-gray-9"
+            >
+              개념을 자기 말로 설명하고, 풀이의 막힌 지점을 노트로 남기는 1:1
+              수업을 안내해요.
+            </p>
           </div>
-          <dl
-            aria-label="확인된 활동 지표"
-            aria-busy={report.isLoading}
-            data-testid="teacher-profile-facts"
-            className="gap-inline-gap shell:grid-cols-4 grid w-full grid-cols-2"
-          >
-            {PROFILE_FACTS.map((fact) => {
-              const value = report.data?.[fact.key];
-              return (
-                <div
-                  key={fact.key}
-                  className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col border bg-white"
+          <div className="gap-content-gap max-shell:col-span-2 flex w-full min-w-0 flex-col items-start">
+            <div
+              aria-label="프로필 배지"
+              className="gap-inline-gap flex flex-wrap"
+            >
+              {PROFILE_BADGES.map((badge) => (
+                <span
+                  key={badge}
+                  className="border-line-line1 bg-gray-1 text-text-main font-label-heading rounded-control-compact inline-flex min-h-9 items-center border px-3"
                 >
-                  <dt className="font-caption-normal text-gray-9 order-2">
-                    {fact.label}
-                  </dt>
-                  <dd className="font-headline2-heading text-text-main order-1">
-                    {value === undefined ? '확인 전' : `${value}${fact.unit}`}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
+                  {badge}
+                </span>
+              ))}
+            </div>
+            <dl
+              aria-label="확인된 활동 지표"
+              aria-busy={report.isLoading}
+              data-testid="teacher-profile-facts"
+              className="gap-inline-gap shell:grid-cols-4 grid w-full grid-cols-2"
+            >
+              {PROFILE_FACTS.map((fact) => {
+                const value = report.data?.[fact.key];
+                return (
+                  <div
+                    key={fact.key}
+                    className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col border bg-white"
+                  >
+                    <dt className="font-caption-normal text-gray-9 order-2">
+                      {fact.label}
+                    </dt>
+                    <dd className="font-headline2-heading text-text-main order-1">
+                      {value === undefined ? '확인 전' : `${value}${fact.unit}`}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </div>
         </div>
       </section>
       <TeacherProfileTabs

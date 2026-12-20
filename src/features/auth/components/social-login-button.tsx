@@ -49,7 +49,7 @@ export default function SocialLoginButton({
         <a
           href={kakaoAuthUrl}
           onClick={trackAuthKakaoLoginClick}
-          className="font-body1-heading min-h-touch-min gap-inline-gap flex h-14 items-center justify-center rounded-xl bg-[#FEE500] text-black"
+          className="font-body1-heading min-h-touch-min gap-inline-gap flex h-11 items-center justify-center rounded-xl bg-[#FEE500] text-black"
         >
           <MessageCircle
             size={18}

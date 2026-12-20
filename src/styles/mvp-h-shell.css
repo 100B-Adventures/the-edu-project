@@ -418,6 +418,24 @@ body:has([data-testid='public-home-cta']) [data-root-content] {
   width: var(--spacing-tstu-avatar-mobile);
   height: var(--spacing-tstu-avatar-mobile);
 }
+/* 학생 상세 390: 시안 t-student.html 1023 이하(.pf h1 26px · .av 26px · .st3 b 22px · small 12px) */
+@media (max-width: 1023px) {
+  .tstu-pf h1 {
+    font-size: 26px;
+    line-height: 1.1;
+  }
+  .tstu-av {
+    font-size: 26px;
+  }
+  .tstu-stat-n {
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  .tstu-stat small {
+    font-size: 12px;
+  }
+}
+
 .tstu-bars {
   display: grid;
   grid-template-columns: var(--spacing-tstu-bars-axis) minmax(0, 1fr);
@@ -770,5 +788,23 @@ body:has([data-sticky-action-bar]) {
 @media (min-width: 1024px) {
   body:has([data-sticky-action-bar]) {
     --tut-bottom: 5.5rem;
+  }
+}
+
+/* 58일 프로그램 소개(pub.sales): 시안 대비 히어로 제목·지표 숫자 크기 (1024·1440 에서 시안이 더 작다). 390 은 제목만 한 단계 작게. */
+.psale-h1 {
+  font-size: 26px;
+  line-height: 1.25;
+}
+.psale-stat {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+/* 전자책 판매 상세(pub.ebook) 390: 시안 제목 26px (앱은 30px 로 컸다) */
+@media (max-width: 767px) {
+  .ebook-h1 {
+    font-size: 26px;
+    line-height: 1.25;
   }
 }
