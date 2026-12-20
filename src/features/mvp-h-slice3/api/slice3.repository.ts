@@ -194,15 +194,22 @@ export const slice3Repository = {
   issueLevelShareLink: async (
     testId: number
   ): Promise<{ code: string; url: string }> => {
-    const response = await api.public.post(
-      `/public/level-tests/${testId}/share-links`,
-      undefined,
-      { headers: { 'X-Guest-Token': levelGuestToken() } }
-    );
-    return unwrapEnvelope(
-      response,
-      z.object({ code: z.string(), url: z.string() })
-    );
+    const schema = z.object({ code: z.string(), url: z.string() });
+    try {
+      const response = await api.public.post(
+        `/public/level-tests/${testId}/share-links`,
+        undefined,
+        { headers: { 'X-Guest-Token': levelGuestToken() } }
+      );
+      return unwrapEnvelope(response, schema);
+    } catch (error) {
+      // 다른 브라우저에서 연 지난 기록은 손님 토큰이 없어 404 다. 로그인한 본인이면 회원 주소로 다시 한 번 부른다.
+      if (!isAxiosError(error) || error.response?.status !== 404) throw error;
+      const response = await api.private.post(
+        `/student/level-tests/${testId}/share-links`
+      );
+      return unwrapEnvelope(response, schema);
+    }
   },
   createGuestDeclaration: async (testId: number, body: string) => {
     const response = await api.public.post(
@@ -211,6 +218,13 @@ export const slice3Repository = {
       { headers: { 'X-Guest-Token': levelGuestToken() } }
     );
     return unwrapEnvelope(response, unknownValue) as { id: number };
+  },
+  /** 로그인한 학생의 지난 레벨 테스트 결과(손님 토큰 없이, level_test.member_id 로 소유 확인). */
+  memberLevelResult: async (testId: number) => {
+    const response = await api.private.get(
+      `/student/level-tests/${testId}/result`
+    );
+    return unwrapEnvelope(response, levelResultSchema) as LevelResult;
   },
   levelResult: async (testId: number) => {
     const response = await api.public.get(

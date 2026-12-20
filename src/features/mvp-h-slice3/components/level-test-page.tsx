@@ -412,6 +412,15 @@ export const LevelTestPage = () => {
         {!guest && (
           <PastLevelTests onOpen={(id) => void flow.openPastResult(id)} />
         )}
+        {flow.error && (
+          <p
+            role="alert"
+            data-testid="level-past-error"
+            className="font-body2-heading text-system-warning"
+          >
+            {flow.error}
+          </p>
+        )}
       </LevelFrame>
     );
   }
