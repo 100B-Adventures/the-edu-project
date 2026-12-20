@@ -4,11 +4,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { EbookSalesEntry } from './ebook-sales-entry';
 
 const state = vi.hoisted(() => ({
-  ebook: null as null | { courseId: number; productId: number; price: number },
-  loading: false,
   catalog: null as null | { ebookCourseId: number | null },
   catalogLoading: false,
-  offersEnabled: [] as boolean[],
   replace: vi.fn(),
 }));
 
@@ -27,35 +24,23 @@ vi.mock('../hooks/use-slice3-resource', () => ({
     reload: vi.fn(),
   }),
 }));
-vi.mock('../hooks/use-sales-offers', () => ({
-  useSalesOffers: (enabled = true) => ({
-    ...(state.offersEnabled.push(enabled) && {}),
-    data: { program: null, ebook: state.ebook },
-    loading: state.loading,
-    error: false,
-    reload: vi.fn(),
-  }),
-}));
-
 describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)', () => {
   beforeEach(() => {
-    state.ebook = null;
-    state.loading = false;
     state.catalog = null;
     state.catalogLoading = false;
-    state.offersEnabled = [];
     state.replace.mockClear();
   });
 
-  test('T-EBK-3 전자책 상품이 있는 강의의 판매 상세로 바로 보낸다', async () => {
-    state.ebook = { courseId: 4, productId: 21, price: 99000 };
+  test('T-EBK-3 카탈로그가 알려 주는 전자책 강의의 판매 상세로 바로 보낸다', async () => {
+    state.catalog = { ebookCourseId: 1003 };
     render(<EbookSalesEntry />);
     await waitFor(() =>
-      expect(state.replace).toHaveBeenCalledWith('/courses/4')
+      expect(state.replace).toHaveBeenCalledWith('/courses/1003')
     );
   });
 
-  test('T-EBK-4 상품이 없으면 이유와 서재 미리보기 길을 보여 준다', () => {
+  test('T-EBK-4 카탈로그의 전자책 id 가 null 이면 다른 강의로 보내지 않고 이유와 서재 미리보기 길을 보여 준다(12-20 운영)', () => {
+    state.catalog = { ebookCourseId: null };
     render(<EbookSalesEntry />);
     expect(state.replace).not.toHaveBeenCalled();
     expect(screen.getByText('전자책 판매를 준비하고 있어요')).toBeVisible();
@@ -65,24 +50,10 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
     );
   });
 
-  test('T-EBK-5 카탈로그가 전자책 강의를 알려 주면 상품 구성 조회 없이 바로 보낸다(느린 서버에서 멈추지 않게)', async () => {
-    state.catalog = { ebookCourseId: 1003 };
+  test('T-EBK-5 카탈로그 조회가 실패해도(데이터 없음) 다른 강의로 보내지 않는다', () => {
+    state.catalog = null;
     render(<EbookSalesEntry />);
-    await waitFor(() =>
-      expect(state.replace).toHaveBeenCalledWith('/courses/1003')
-    );
-    expect(state.offersEnabled.every((enabled) => enabled === false)).toBe(
-      true
-    );
-  });
-
-  test('거절: 카탈로그에 전자책 강의가 없으면 상품 구성 조회로 찾는다', async () => {
-    state.catalog = { ebookCourseId: null };
-    state.ebook = { courseId: 4, productId: 21, price: 99000 };
-    render(<EbookSalesEntry />);
-    await waitFor(() =>
-      expect(state.replace).toHaveBeenCalledWith('/courses/4')
-    );
-    expect(state.offersEnabled).toContain(true);
+    expect(state.replace).not.toHaveBeenCalled();
+    expect(screen.getByText('전자책 판매를 준비하고 있어요')).toBeVisible();
   });
 });

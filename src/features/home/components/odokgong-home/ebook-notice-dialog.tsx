@@ -38,6 +38,7 @@ const writeHidden = (days: number) => {
 /**
  * 첫 진입 전자책 안내 창(시안 3.1.9 home.html `.pp.a` 가운데 창, AC-63b).
  * 1:1 경로(entry=lesson)와 공유 링크(ref)로 들어오면 뜨지 않고, "7일 동안 보지 않기"를 누르면 7일 동안 숨는다.
+ * 공개 카탈로그에 전자책 상품이 없으면(id null · 조회 실패) 뜨지 않는다. 받을 전자책이 없는데 '전자책 받기'를 보이면 안 된다(12-20 운영).
  */
 export const EbookNoticeDialog = ({
   enabled = true,
@@ -45,14 +46,21 @@ export const EbookNoticeDialog = ({
   enabled?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
+  const catalog = useQuery({
+    queryKey: ['home', 'catalog'],
+    queryFn: () => slice3Repository.publicCatalog(),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+  const ebookOffered = catalog.isSuccess && catalog.data?.ebookCourseId != null;
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !ebookOffered) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('entry') || params.get('ref')) return;
     if (readHidden()) return;
     setOpen(true);
-  }, [enabled]);
+  }, [enabled, ebookOffered]);
 
   // 모달은 Esc 로도 닫힌다(A016). 닫기·바깥 누르기와 같은 동작이다.
   useEffect(() => {
