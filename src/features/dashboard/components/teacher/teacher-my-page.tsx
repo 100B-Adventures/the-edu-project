@@ -291,6 +291,7 @@ const NotifyToggleRow = ({
       </span>
       <Toggle
         aria-label={label}
+        className="data-[state=checked]:before:bg-orange-9 origin-right scale-125"
         checked={enabled}
         disabled={settings.isLoading}
         onCheckedChange={(checked) =>
@@ -409,7 +410,7 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
           aria-label="내 정보 목록"
           data-testid="teacher-info-list"
         >
-          <ul>
+          <ul className="[&>li+li]:border-gray-3 [&>li+li]:border-t">
             <LinkRow
               icon={
                 <Smartphone
