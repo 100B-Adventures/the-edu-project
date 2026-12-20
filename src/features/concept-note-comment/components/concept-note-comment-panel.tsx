@@ -232,7 +232,7 @@ export const ConceptNoteCommentPanel = ({
                 >
                   <RotateCcw
                     aria-hidden="true"
-                    className="mr-2 size-4"
+                    className="size-4"
                   />
                   다시 요청
                 </Button>

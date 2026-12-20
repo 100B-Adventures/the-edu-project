@@ -153,7 +153,7 @@ const CommentRow = ({
             aria-label="내 댓글 지우기"
           >
             <Trash2
-              className="mr-inline-gap size-3.5"
+              className="size-3.5"
               aria-hidden
             />
             지우기
@@ -247,7 +247,7 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
           onClick={onLike}
         >
           <Heart
-            className="mr-inline-gap size-4"
+            className="size-4"
             aria-hidden
           />
           도움이 됐어요 {data?.likeCount ?? 0}
@@ -316,7 +316,7 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
             onClick={onSend}
           >
             <Send
-              className="mr-inline-gap size-4"
+              className="size-4"
               aria-hidden
             />
             올리기
@@ -330,7 +330,7 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
         >
           <Link href={`${PUBLIC.CORE.LOGIN}?redirect=${encodeURIComponent(here)}`}>
             <MessageCircle
-              className="mr-inline-gap size-4"
+              className="size-4"
               aria-hidden
             />
             로그인하고 댓글 쓰기
