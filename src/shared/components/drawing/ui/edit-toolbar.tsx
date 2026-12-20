@@ -58,6 +58,7 @@ export const EditToolbar = ({
   controls,
   onPhoto,
   photoLabel,
+  photoAriaLabel,
   photoToast = '종이 풀이 사진을 붙였어요',
   photoHint,
   photoIconOnly = false,
@@ -72,6 +73,8 @@ export const EditToolbar = ({
   onPhoto: (file: File) => void | boolean | Promise<void | boolean>;
   /** "종이 풀이 사진 올리기" · "종이 노트 사진 올리기" */
   photoLabel: string;
+  /** 보이는 글(photoLabel)과 다른 접근성 이름이 필요할 때(노트 쓰기: 보이는 글 '사진', 이름 '사진 붙이기'). */
+  photoAriaLabel?: string;
   /** 사진이 붙은 뒤 이 막대가 내는 토스트. false 면 붙이는 쪽이 직접 낸다(사진 개체: "사진을 붙였어요"). */
   photoToast?: string | false;
   /** 사진 찍기 창의 안내 글(기본 "종이 풀이를 칸 안에") */
@@ -165,8 +168,8 @@ export const EditToolbar = ({
           <Button
             variant="unstyled"
             type="button"
-            aria-label={photoLabel}
-            title={photoLabel}
+            aria-label={photoAriaLabel ?? photoLabel}
+            title={photoAriaLabel ?? photoLabel}
             data-testid="edit-photo-button"
             disabled={photoDisabled}
             onClick={() => setCamOpen(true)}

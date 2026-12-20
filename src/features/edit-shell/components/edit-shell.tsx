@@ -690,7 +690,7 @@ export const EditShell = ({
                     fullscreen ? undefined : (e) => beginMove(panelId, e)
                   }
                   className={cn(
-                    'gap-inline-gap mb-content-gap flex touch-none items-center justify-end',
+                    'gap-inline-gap mb-content-gap max-shell:gap-0.5 max-shell:[&_button]:size-8! max-shell:[&_button]:min-h-0! max-shell:[&_button]:min-w-0! flex touch-none items-center justify-end',
                     !fullscreen && 'shell:cursor-move'
                   )}
                 >

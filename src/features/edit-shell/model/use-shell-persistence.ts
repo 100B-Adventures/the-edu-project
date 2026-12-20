@@ -78,14 +78,18 @@ export const useShellPersistence = ({
       const rect = problem?.getBoundingClientRect();
       const overProblem =
         window.innerWidth >= 1024 && rect !== undefined && rect.width >= 200;
+      // 시험지형처럼 문제 칸이 종이 한 장 폭이면(시안 day.solnote 1024·1440) 해설 창은 폭 440 으로 종이 오른쪽 위에 뜬다(문제를 다 덮지 않는다).
+      const wideProblem = overProblem && rect !== undefined && rect.width > 520;
       dispatch({
         type: 'FLOAT',
         panelId: initialFloating,
         // 오른쪽 도구 줄(폭 약 56) 위를 덮지 않게 그만큼 왼쪽에 둔다. 덮으면 1024 에서 줄 접기 단추를 못 누른다.
-        x: overProblem
-          ? Math.round(rect.left + 8)
-          : Math.max(16, window.innerWidth - 440),
-        y: overProblem ? 84 : 120,
+        x: wideProblem
+          ? Math.round(rect.right - 452)
+          : overProblem
+            ? Math.round(rect.left + 8)
+            : Math.max(16, window.innerWidth - 440),
+        y: wideProblem ? Math.round(rect.top + 13) : overProblem ? 84 : 120,
       });
       // 문제 칸 위에 둘 수 없는 폭(390·풀이 크게)에서는 접힌 채(제목 줄만) 열어 풀이 칸을 덮지 않는다. 시안 A104 '해설 창 접기'와 같은 상태.
       if (!overProblem)
@@ -95,9 +99,9 @@ export const useShellPersistence = ({
           type: 'RESIZE',
           panelId: initialFloating,
           // 시안은 360 아래로 못 줄이지만 1024 에서 문제 칸이 342 라 풀이 칸을 덮는다. 창 자체 최소 폭(280)까지 줄여 문제 칸 안에 둔다.
-          width: Math.max(280, Math.round(rect.width - 16)),
+          width: wideProblem ? 440 : Math.max(280, Math.round(rect.width - 16)),
           height: Math.min(
-            600,
+            wideProblem ? 420 : 600,
             Math.max(240, Math.round(rect.height) - 180),
             window.innerHeight - 180
           ),

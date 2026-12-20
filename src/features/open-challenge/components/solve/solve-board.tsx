@@ -125,7 +125,7 @@ export const SolveBoard = ({
   return (
     <div
       className={cn(
-        paper && 'bg-gray-2 rounded-card p-card-pad shell:p-content-gap'
+        paper && 'bg-odok-note-bg rounded-card p-card-pad shell:p-content-gap'
       )}
     >
       <div
@@ -135,8 +135,7 @@ export const SolveBoard = ({
         className={cn(
           'group/split gap-content-gap relative grid min-w-0 grid-cols-1',
           // 시험지형(시안 solve.html .paper): 흰 종이 한 장을 두 열로, 가운데 세로선
-          paper &&
-            'max-w-page-max mx-auto gap-0 bg-white shadow-lg',
+          paper && 'max-w-page-max mx-auto gap-0 bg-white shadow-lg',
           // 짝 문제가 있으면 한 장에 두 문제를 나란히(shell 이상), 없으면 한 열(문제 → 풀이 칸)
           paired && 'shell:grid-cols-2',
           // 문제 크게·반반·풀이 크게는 1024 이상 좌우 배치일 때 비율을 바꾼다. 위아래 배치는 한 줄.

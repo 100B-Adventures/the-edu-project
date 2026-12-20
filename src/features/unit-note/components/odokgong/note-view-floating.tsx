@@ -18,7 +18,7 @@ import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
-import { Maximize2, Minus, PlayCircle, Share2, X } from 'lucide-react';
+import { Maximize2, Minus, Share2, SquarePlay, X } from 'lucide-react';
 
 import {
   LinkedConcepts,
@@ -113,6 +113,7 @@ export const NoteActionBar = ({
   full,
   onPhoto,
   photoLabel = '사진',
+  photoAriaLabel,
   hidden,
 }: {
   /** 도구 상태 + 저장. 노트 상세(NoteInk)와 노트 쓰기가 같은 모양으로 준다. */
@@ -129,6 +130,8 @@ export const NoteActionBar = ({
   onPhoto: (file: File) => void;
   /** 사진 단추 이름. 노트 상세(시안 note-view)는 '사진 붙이기', 노트 쓰기(시안 solve)는 기본값. */
   photoLabel?: string;
+  /** 보이는 글과 다른 접근성 이름. */
+  photoAriaLabel?: string;
   hidden?: boolean;
 }) => {
   const barRef = useRef<HTMLDivElement>(null);
@@ -154,7 +157,8 @@ export const NoteActionBar = ({
       data-testid="note-action-bar"
       className={cn(
         'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
-        'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 right-3 items-center justify-center',
+        // 390: 시안 note-view 는 도구 막대가 폭의 약 82% 이고 오른쪽에 자료·이어진 개념 단추가 떠 있다(디자인 QA).
+        'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 max-shell:right-20 items-center justify-center',
         full && 'fixed bottom-3',
         hidden && 'max-shell:hidden'
       )}
@@ -164,6 +168,7 @@ export const NoteActionBar = ({
         controls={ink}
         onPhoto={onPhoto}
         photoLabel={photoLabel}
+        photoAriaLabel={photoAriaLabel}
         photoToast={false}
         photoHint="종이 노트를 칸 안에"
         photoIconOnly="mobile"
@@ -173,9 +178,7 @@ export const NoteActionBar = ({
         data-testid="note-save"
         disabled={ink.saving && !ink.clean}
         onClick={
-          ink.clean
-            ? () => showBottomToast('이미 저장돼 있어요')
-            : ink.save
+          ink.clean ? () => showBottomToast('이미 저장돼 있어요') : ink.save
         }
         className={saveButton}
       >
@@ -447,7 +450,7 @@ const FloatingShell = ({
     <>
       <div
         data-testid="note-float-buttons"
-        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+1.5rem+var(--note-bar-h,3.5rem))] z-(--z-layer-chrome) flex flex-col items-center"
+        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+4.75rem)] z-(--z-layer-chrome) flex flex-col items-center"
       >
         <FloatButton
           testId="note-open-materials"
@@ -456,7 +459,7 @@ const FloatingShell = ({
           on={open.includes('materials')}
           onClick={() => toggle('materials')}
         >
-          <PlayCircle
+          <SquarePlay
             aria-hidden="true"
             className="size-6.5"
           />
