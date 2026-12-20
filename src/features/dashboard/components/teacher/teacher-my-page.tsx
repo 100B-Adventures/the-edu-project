@@ -40,7 +40,7 @@ import {
  */
 const CARD = 'border-line-line1 rounded-card border bg-white';
 const ROW =
-  'border-gray-2 min-h-row-min gap-content-gap px-card-pad flex items-center border-t py-3 first:border-t-0';
+  'border-gray-3 min-h-row-min gap-content-gap px-card-pad flex items-center border-t py-3 first:border-t-0';
 
 type RoomList = NonNullable<
   ReturnType<typeof useTeacherDashboardStudyRoomListQuery>['data']
