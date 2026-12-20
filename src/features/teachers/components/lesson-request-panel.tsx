@@ -19,6 +19,7 @@ import { OdokImage } from '@/shared/assets/odok-image';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
+import { cn } from '@/shared/lib';
 import { useMemberStore } from '@/store';
 
 import {
@@ -124,10 +125,10 @@ const WaitingView = ({
     <div
       role="status"
       data-testid="lesson-request-waiting"
-      className="gap-content-gap flex flex-col"
+      className="flex flex-col gap-5"
     >
       <h1 className="font-title-heading text-text-main">신청을 보냈어요</h1>
-      <div className="border-line-line1 rounded-card gap-inline-gap p-card-pad flex flex-col border bg-white">
+      <div className="border-line-line1 rounded-card gap-inline-gap flex flex-col border bg-white p-5">
         <div className="gap-inline-gap flex items-center">
           <OdokImage
             src={ODOK_ASSETS.icon.profileTeacher}
@@ -415,7 +416,7 @@ export const LessonRequestPanel = () => {
       data-testid="lesson-request-panel"
       className={
         showForm || sent
-          ? 'gap-block-gap flex flex-col'
+          ? cn('flex flex-col', showForm ? 'gap-6' : 'gap-block-gap')
           : 'border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white'
       }
     >

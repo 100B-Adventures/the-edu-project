@@ -103,7 +103,9 @@ export const Field = ({
     <label className="font-body2-heading text-text-main">
       {label}
       {hint && (
-        <small className="font-caption-heading text-gray-9 ml-1.5">{hint}</small>
+        <small className="font-caption-heading text-gray-9 ml-1.5">
+          {hint}
+        </small>
       )}
     </label>
     {children}
