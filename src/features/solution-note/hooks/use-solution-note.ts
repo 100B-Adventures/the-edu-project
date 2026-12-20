@@ -68,3 +68,17 @@ export const useSaveStuckReasonsMutation = (id: number) => {
     },
   });
 };
+
+/** '백지에 다시 풀기'(D-158): 눌렀을 때 쓸 오답·회독 행을 받는다. 보상·회차는 바뀌지 않고, 목록만 새로 읽게 한다. */
+export const useOpenBlankMutation = (id: number) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => solutionNoteRepository.openBlank(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: reviewKeys.all });
+      await queryClient.invalidateQueries({
+        queryKey: solutionNoteKeys.detail(id),
+      });
+    },
+  });
+};

@@ -488,7 +488,9 @@ export const EditShell = ({
                                   'bottom-[calc(var(--edit-bar-h,0px)+env(safe-area-inset-bottom)+0.5rem)] ' +
                                   (enlargedIds.includes(panelId)
                                     ? 'max-h-[calc(86dvh-var(--edit-bar-h,0px))]'
-                                    : 'max-h-[calc(60dvh-var(--edit-bar-h,0px))]')
+                                    : panelId === 'explanation'
+                                      ? 'max-h-[38vh]' // 시안 solve.html:903 해설 창 <1024 max-height 38vh
+                                      : 'max-h-[calc(60dvh-var(--edit-bar-h,0px))]')
                                 : 'bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] ' +
                                   (enlargedIds.includes(panelId)
                                     ? 'max-h-[86vh]'

@@ -121,6 +121,8 @@ const stuckReasonResponse = z.object({
   suggestImport: z.boolean(),
 });
 
+const blankOpenResponse = z.object({ wrongAnswerId: z.number() });
+
 const history = z.object({
   items: z.array(
     z.object({
@@ -178,6 +180,7 @@ export const dto = {
   version,
   reviseResponse,
   stuckReasonResponse,
+  blankOpenResponse,
   history,
 };
 

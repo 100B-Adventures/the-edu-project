@@ -136,13 +136,109 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     );
   });
 
-  it('T-RETRY-3 풀이노트의 다시 풀기는 ?retry=1 주소로 풀이 화면을 연다', async () => {
+  it('T-RETRY-3 풀이노트에 다시 풀기 단추가 없다(시안과 정의서 N7 은 백지에 다시 풀기만, D-158)', async () => {
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
-    // 시안 제출 뒤 막대에는 없는 이동이라 왼쪽 문제 칸의 링크로 둔다
-    expect(await screen.findByTestId('note-retry-solve')).toHaveAttribute(
-      'href',
-      '/open-challenge/11?retry=1'
+    expect(await screen.findByTestId('note-to-blank')).toBeInTheDocument();
+    expect(screen.queryByTestId('note-retry-solve')).not.toBeInTheDocument();
+  });
+
+  const blankCalls = () =>
+    mocks.post.mock.calls.filter((c) => String(c[0]).endsWith('/blank-retry'));
+
+  const CORRECT_NO_ROW = { ...DETAIL, isCorrect: true, wrongAnswer: null };
+
+  it('S21-8 기록이 없는 정답(오래 걸림·해설 본 뒤·빈 풀이)도 백지에 다시 풀기를 누르면 기록을 열고 백지로 간다', async () => {
+    const user = userEvent.setup();
+    mocks.get.mockImplementation((url: string) => {
+      if (url === '/student/solution-notes/3')
+        return Promise.resolve(CORRECT_NO_ROW);
+      if (url === '/student/solution-notes/3/explanation')
+        return Promise.resolve(EXPLANATION);
+      return Promise.reject(new Error(`unmocked ${url}`));
+    });
+    mocks.post.mockImplementation((url: string) =>
+      url.endsWith('/explanation')
+        ? Promise.resolve(EXPLANATION)
+        : Promise.resolve({ wrongAnswerId: 777 })
     );
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    await user.click(await screen.findByTestId('note-to-blank'));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/dashboard/student/review/blank/777'
+      )
+    );
+    expect(mocks.post).toHaveBeenCalledWith(
+      '/student/solution-notes/3/blank-retry'
+    );
+  });
+
+  it('S21-9 열기가 실패하면 백지로 가지 않고 다시 누를 수 있다', async () => {
+    const user = userEvent.setup();
+    mocks.get.mockImplementation((url: string) => {
+      if (url === '/student/solution-notes/3')
+        return Promise.resolve(CORRECT_NO_ROW);
+      if (url === '/student/solution-notes/3/explanation')
+        return Promise.resolve(EXPLANATION);
+      return Promise.reject(new Error(`unmocked ${url}`));
+    });
+    let n = 0;
+    mocks.post.mockImplementation((url: string) => {
+      if (url.endsWith('/explanation')) return Promise.resolve(EXPLANATION);
+      n += 1;
+      return n === 1
+        ? Promise.reject(new Error('boom'))
+        : Promise.resolve({ wrongAnswerId: 778 });
+    });
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    await user.click(await screen.findByTestId('note-to-blank'));
+    await waitFor(() => expect(blankCalls()).toHaveLength(1));
+    expect(mocks.push).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId('note-to-blank'));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/dashboard/student/review/blank/778'
+      )
+    );
+  });
+
+  it('S21-10 이미 기록이 있는 풀이는 서버를 부르지 않고 그 기록으로 간다', async () => {
+    const user = userEvent.setup();
+    mocks.get.mockImplementation((url: string) => {
+      if (url === '/student/solution-notes/3')
+        return Promise.resolve({ ...DETAIL, isCorrect: true });
+      if (url === '/student/solution-notes/3/explanation')
+        return Promise.resolve(EXPLANATION);
+      return Promise.reject(new Error(`unmocked ${url}`));
+    });
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    await user.click(await screen.findByTestId('note-to-blank'));
+    expect(mocks.push).toHaveBeenCalledWith(
+      '/dashboard/student/review/blank/501'
+    );
+    expect(blankCalls()).toHaveLength(0);
+  });
+
+  it('S21-11 기록이 없는 정답에서 연달아 두 번 눌러도 기록 열기는 한 번만 부른다', async () => {
+    const user = userEvent.setup();
+    mocks.get.mockImplementation((url: string) => {
+      if (url === '/student/solution-notes/3')
+        return Promise.resolve(CORRECT_NO_ROW);
+      if (url === '/student/solution-notes/3/explanation')
+        return Promise.resolve(EXPLANATION);
+      return Promise.reject(new Error(`unmocked ${url}`));
+    });
+    mocks.post.mockImplementation((url: string) =>
+      url.endsWith('/explanation')
+        ? Promise.resolve(EXPLANATION)
+        : new Promise((r) => setTimeout(() => r({ wrongAnswerId: 779 }), 50))
+    );
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    const button = await screen.findByTestId('note-to-blank');
+    await user.click(button);
+    await user.click(button);
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
+    expect(blankCalls()).toHaveLength(1);
   });
 
   it('S21-4 N13 고치기 2단계 없이 처음부터 저장 버튼이 보인다', async () => {
