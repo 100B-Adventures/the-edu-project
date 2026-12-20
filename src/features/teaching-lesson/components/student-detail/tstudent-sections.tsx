@@ -43,7 +43,7 @@ const StatCell = ({
     <small className="font-caption-heading text-gray-9 block">{label}</small>
     <b
       className={cn(
-        'font-headline1-heading block',
+        'font-title-heading block leading-tight',
         warn ? 'text-system-warning-text' : 'text-orange-9'
       )}
     >
