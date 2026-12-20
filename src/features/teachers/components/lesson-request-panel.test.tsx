@@ -1,7 +1,8 @@
 import { shellRepository } from '@/entities/shell';
 import { backendExtras } from '@/features/mvp-h-slice3/api/backend-extras';
+import { useMemberStore } from '@/store';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   EMPTY_INQUIRY,
@@ -422,5 +423,58 @@ describe('1:1 신청 취소·거절 사유(시안 lesson-teacher.html wait·decl
     expect(card).toHaveTextContent('선생님이 남긴 사유');
     expect(card).toHaveTextContent('일정이 안 맞아요');
     expect(card.querySelector('a[href="/"]')).not.toBeNull();
+  });
+
+  describe('T-ELM-LT9 선생님 계정이 1:1 신청서를 미리 볼 때 (M76, 보내기만 막는다)', () => {
+    const asMember = (role: 'ROLE_TEACHER' | 'ROLE_STUDENT' | null) =>
+      useMemberStore
+        .getState()
+        .setMember(
+          role ? { id: 17, email: 'a@example.com', name: '이름', role } : null
+        );
+    beforeEach(() => {
+      vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
+    });
+    afterEach(() => asMember(null));
+
+    it('선생님은 신청서가 그대로 보이고 보내기 단추가 꺼지며 요청이 0건이다', async () => {
+      asMember('ROLE_TEACHER');
+      const send = vi
+        .spyOn(backendExtras, 'sendLessonRequest')
+        .mockResolvedValue('SENT');
+      render(<LessonRequestPanel />);
+      fireEvent.click(screen.getByRole('button', { name: '고2' }));
+      const button = screen.getByRole('button', { name: '이 선생님께 신청' });
+      expect(button).toBeDisabled();
+      fireEvent.click(button);
+      expect(send).not.toHaveBeenCalled();
+      expect(
+        screen.getByTestId('lesson-request-teacher-note')
+      ).toHaveTextContent(
+        '학생에게 보이는 화면이에요. 선생님 계정으로는 신청을 보낼 수 없어요.'
+      );
+    });
+    it('학생은 안내 없이 학년을 고르면 기존처럼 전송된다', async () => {
+      asMember('ROLE_STUDENT');
+      const send = vi
+        .spyOn(backendExtras, 'sendLessonRequest')
+        .mockResolvedValue('SENT');
+      render(<LessonRequestPanel />);
+      fireEvent.click(screen.getByRole('button', { name: '고2' }));
+      const button = screen.getByRole('button', { name: '이 선생님께 신청' });
+      expect(button).toBeEnabled();
+      fireEvent.click(button);
+      await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+      expect(screen.queryByTestId('lesson-request-teacher-note')).toBeNull();
+    });
+    it('역할을 아직 모르는 동안(비회원·확인 전)은 학생처럼 단추가 잠기지 않고 안내도 없다', () => {
+      asMember(null);
+      render(<LessonRequestPanel />);
+      fireEvent.click(screen.getByRole('button', { name: '고2' }));
+      expect(
+        screen.getByRole('button', { name: '이 선생님께 신청' })
+      ).toBeEnabled();
+      expect(screen.queryByTestId('lesson-request-teacher-note')).toBeNull();
+    });
   });
 });

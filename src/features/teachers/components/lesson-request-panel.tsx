@@ -17,6 +17,7 @@ import { OdokImage } from '@/shared/assets/odok-image';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
+import { useMemberStore } from '@/store';
 
 import {
   EMPTY_INQUIRY,
@@ -268,6 +269,10 @@ const NotAcceptingView = () => (
 
 export const LessonRequestPanel = () => {
   const router = useRouter();
+  // 선생님 계정은 학생 화면을 미리 볼 뿐 신청은 못 보낸다(서버가 /student/** 를 학생에게만 연다).
+  // 역할을 아직 모르는 동안(member 없음)은 학생처럼 둬서 학생의 단추가 잠기거나 깜빡이지 않게 한다.
+  const isTeacher =
+    useMemberStore((state) => state.member?.role) === 'ROLE_TEACHER';
   const [accepting, setAccepting] = useState(true);
   const [track, setTrack] = useState<RequestTrack>('CURRENT_STUDENT');
   // 학년은 필수다. 가입 학년으로 미리 채우고(없으면 아무것도 고르지 않은 채 시작), 고를 때까지 신청 단추가 막힌다.
@@ -349,6 +354,7 @@ export const LessonRequestPanel = () => {
   };
 
   const send = async () => {
+    if (isTeacher) return;
     setBusy(true);
     const teacherId = await backendExtras.mentorTeacherId();
     const outcome: LessonRequestResult =
@@ -441,7 +447,7 @@ export const LessonRequestPanel = () => {
                 onDraft={setInquiry}
                 grade={grade}
                 onGrade={setGrade}
-                busy={busy}
+                busy={busy || isTeacher}
                 onSend={() => void send()}
                 sendLabel={
                   result === 'FAILED' ? '다시 보내기' : '상담 신청서 보내기'
@@ -474,6 +480,16 @@ export const LessonRequestPanel = () => {
               )}
             </p>
           )}
+          {isTeacher && (
+            <p
+              role="status"
+              data-testid="lesson-request-teacher-note"
+              className="font-caption-heading text-gray-9"
+            >
+              학생에게 보이는 화면이에요. 선생님 계정으로는 신청을 보낼 수
+              없어요.
+            </p>
+          )}
           {/* 시안 .bar: 아래에 붙는 신청 막대. 모바일은 아래 탭 위에 얹힌다. 상담 신청서(NEW_CONSULT)는 막대 없이 카드 안 단추(시안 bar 숨김). */}
           {track === 'CURRENT_STUDENT' && (
             <div
@@ -483,7 +499,7 @@ export const LessonRequestPanel = () => {
               <Button
                 type="button"
                 size="large"
-                disabled={busy || grade === ''}
+                disabled={busy || isTeacher || grade === ''}
                 onClick={() => void send()}
                 className="w-full max-w-158"
                 data-testid="lesson-request-send"
