@@ -7,11 +7,12 @@ import { usePathname } from 'next/navigation';
 
 import { useSession } from '@/providers/session/session-context';
 import { cn } from '@/shared/lib';
+import { ChevronLeft } from 'lucide-react';
 
+import { useShellTrackQuery } from '../hooks/use-shell-track';
 import type { NavItem } from '../model/nav-config';
 import { buildPublicTabs } from '../model/public-frame';
 import { NavIcon } from './nav-icon';
-import { useShellTrackQuery } from '../hooks/use-shell-track';
 import { OdokLogo } from './odok-logo';
 import { StudentGate } from './student-gate';
 
@@ -50,7 +51,18 @@ const GuestNavLink = ({ item }: { item: NavItem }) => {
 };
 
 /** 승인 시안 level.html 의 비회원 앱 틀. 공개 탐색 링크와 로그인은 그대로 보존한다. */
-export const LevelGuestShell = ({ children }: { children: ReactNode }) => {
+export const LevelGuestShell = ({
+  children,
+  title = '58일 레벨 테스트',
+  subtitle = '오독공 4기 · 11/24 시작',
+  backHref,
+}: {
+  children: ReactNode;
+  title?: string;
+  subtitle?: string | null;
+  /** 있으면 위 막대 왼쪽에 뒤로 화살표를 둔다(시안 library 390: 뒤로 · 내 서재). */
+  backHref?: string;
+}) => {
   const session = useSession();
   const role = session.member?.role;
   // R15-12: 로그인한 학생·선생님은 비회원 틀(로그인 버튼·둘러보기 사이드바) 대신 자기 역할 셸을 쓴다.
@@ -71,75 +83,91 @@ export const LevelGuestShell = ({ children }: { children: ReactNode }) => {
     return <>{gate ?? children}</>;
   }
   return (
-  <div
-    className="bg-system-background shell:pl-odok-sidebar-width min-h-screen"
-    data-odok-shell
-    data-level-guest-shell
-  >
-    <aside
-      className="bg-gray-white border-gray-3 px-sidebar-pad-x py-sidebar-pad-y w-odok-sidebar-width shell:flex fixed top-0 bottom-0 left-0 z-(--z-layer-chrome) hidden flex-col border-r"
-      data-testid="level-guest-sidebar"
+    <div
+      className="bg-system-background shell:pl-odok-sidebar-width min-h-screen"
+      data-odok-shell
+      data-level-guest-shell
     >
-      <Link
-        href="/"
-        aria-label="오독공 홈으로"
-        className="min-h-touch-min mb-content-gap inline-flex items-center px-2"
+      <aside
+        className="bg-gray-white border-gray-3 px-sidebar-pad-x py-sidebar-pad-y w-odok-sidebar-width shell:flex fixed top-0 bottom-0 left-0 z-(--z-layer-chrome) hidden flex-col border-r"
+        data-testid="level-guest-sidebar"
       >
-        <OdokLogo />
-      </Link>
-      <p className="font-caption-heading text-gray-8 mb-content-gap px-2">
-        둘러보기
-      </p>
-      <nav
-        aria-label="공개 주요 메뉴"
-        className="gap-inline-gap flex flex-col"
-      >
-        {browseItems.map((item) => (
-          <GuestNavLink
-            key={item.key}
-            item={item}
-          />
-        ))}
-        {levelItem && (
-          <>
-            <p className="font-caption-heading text-gray-8 mt-block-gap px-2">
-              오독공 58일
-            </p>
-            <GuestNavLink item={levelItem} />
-          </>
-        )}
-      </nav>
-      {loginItem && (
-        <nav
-          aria-label="로그인"
-          className="border-gray-3 pt-content-gap mt-auto flex flex-col border-t"
+        <Link
+          href="/"
+          aria-label="오독공 홈으로"
+          className="min-h-touch-min mb-content-gap inline-flex items-center px-2"
         >
-          <GuestNavLink item={loginItem} />
+          <OdokLogo />
+        </Link>
+        <p className="font-caption-heading text-gray-8 mb-content-gap px-2">
+          둘러보기
+        </p>
+        <nav
+          aria-label="공개 주요 메뉴"
+          className="gap-inline-gap flex flex-col"
+        >
+          {browseItems.map((item) => (
+            <GuestNavLink
+              key={item.key}
+              item={item}
+            />
+          ))}
+          {levelItem && (
+            <>
+              <p className="font-caption-heading text-gray-8 mt-block-gap px-2">
+                오독공 58일
+              </p>
+              <GuestNavLink item={levelItem} />
+            </>
+          )}
         </nav>
-      )}
-    </aside>
+        {loginItem && (
+          <nav
+            aria-label="로그인"
+            className="border-gray-3 pt-content-gap mt-auto flex flex-col border-t"
+          >
+            <GuestNavLink item={loginItem} />
+          </nav>
+        )}
+      </aside>
 
-    <header
-      className="bg-gray-white border-gray-3 h-odok-topbar-height-mobile shell:h-odok-topbar-height px-appbar-pad-x-mobile shell:px-appbar-pad-x sticky top-0 z-(--z-layer-chrome) flex items-center justify-between border-b"
-      data-testid="level-guest-topbar"
-    >
-      <div className="min-w-0">
-        <p className="font-headline2-heading text-gray-12 truncate">
-          58일 레벨 테스트
-        </p>
-        <p className="font-caption-normal text-gray-9 truncate">
-          오독공 4기 · 11/24 시작
-        </p>
-      </div>
-      <Link
-        href="/login"
-        className="bg-odok-cta text-gray-white min-h-touch-min rounded-card font-body2-heading inline-flex items-center px-4"
+      <header
+        className="bg-gray-white border-gray-3 h-odok-topbar-height-mobile shell:h-odok-topbar-height px-appbar-pad-x-mobile shell:px-appbar-pad-x sticky top-0 z-(--z-layer-chrome) flex items-center justify-between border-b"
+        data-testid="level-guest-topbar"
       >
-        로그인
-      </Link>
-    </header>
+        <div className="gap-content-gap flex min-w-0 items-center">
+          {backHref && (
+            <Link
+              href={backHref}
+              aria-label="뒤로"
+              className="min-h-touch-min min-w-touch-min text-gray-12 inline-flex items-center justify-center"
+            >
+              <ChevronLeft
+                size={22}
+                aria-hidden="true"
+              />
+            </Link>
+          )}
+          <div className="min-w-0">
+            <p className="font-headline2-heading text-gray-12 truncate">
+              {title}
+            </p>
+            {subtitle && (
+              <p className="font-caption-normal text-gray-9 truncate">
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </div>
+        <Link
+          href="/login"
+          className="bg-odok-cta text-gray-white min-h-touch-min rounded-card font-body2-heading inline-flex items-center px-4"
+        >
+          로그인
+        </Link>
+      </header>
 
-    <div className="w-full">{children}</div>
-  </div>
-);
+      <div className="w-full">{children}</div>
+    </div>
+  );
 };

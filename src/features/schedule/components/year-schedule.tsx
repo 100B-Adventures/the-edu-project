@@ -1,7 +1,6 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
 
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import { useStudentBasicInfo } from '@/features/mypage/common/hooks/student/use-basic-info';
@@ -29,31 +28,12 @@ import {
 } from '../model/year-grid';
 import { YearHeatGrid } from './year-heat-grid';
 
-/** 연간 탭의 오른쪽 카드를 페이지 오른쪽 칸으로 옮겨 그린다(칸이 없으면 제자리). */
-const AsideCards = ({
-  slot,
-  children,
-}: {
-  slot?: HTMLElement | null;
-  children: ReactNode;
-}) =>
-  slot ? (
-    createPortal(
-      <div className="gap-block-gap flex min-w-0 flex-col">{children}</div>,
-      slot
-    )
-  ) : (
-    <div className="gap-block-gap flex min-w-0 flex-col">{children}</div>
-  );
-
 type YearScheduleProps = {
-  /** 페이지 오른쪽 칸 안의 빈 자리. 있으면 '다가오는 시험'·'연간 계획' 카드를 거기에 그린다. */
-  asideSlot?: HTMLElement | null;
   /** 오늘 탭과 같은 진행 줄("58일 N일차 · 5개 중 1개 완료"). 없으면 줄을 그리지 않는다. */
   progress?: { dayNo?: number | null; total: number; done: number };
 };
 
-export const YearSchedule = ({ progress, asideSlot }: YearScheduleProps) => {
+export const YearSchedule = ({ progress }: YearScheduleProps) => {
   const today = new Date();
   const year = today.getFullYear();
   const todayDate = `${year}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -149,10 +129,10 @@ export const YearSchedule = ({ progress, asideSlot }: YearScheduleProps) => {
         status={query.isPending ? 'loading' : query.isError ? 'error' : 'ready'}
         error={{ onRetry: () => query.refetch() }}
       >
-        {/* '다가오는 시험'·'연간 계획' 카드는 시안 plan.html 처럼 페이지의 오른쪽 칸(asideSlot)에 넣는다. 칸이 없으면 아래에 둔다. */}
+        {/* 칸 지도 아래: 다가오는 시험 · 시험·모의고사 일정 넣기 · 연간 계획 설명(시안 range-year 는 오른쪽 칸을 22일차·메모·회고로 둔다). */}
         <div className="gap-block-gap flex min-w-0 flex-col">
           <div className="gap-block-gap flex min-w-0 flex-col">
-            {/* 시안 plan.html 연간(view=year, 정의서 상태 표): 월 칩 · 막대 줄 · 시험 칩 열. 아래 히트맵은 시안 today.html 연간(A277)이다. */}
+            {/* 시안 today.html 연간(A277): 달×날 칸 지도. */}
             <YearHeatGrid
               start={start}
               today={todayDate}
@@ -219,7 +199,7 @@ export const YearSchedule = ({ progress, asideSlot }: YearScheduleProps) => {
               </div>
             )}
           </div>
-          <AsideCards slot={asideSlot}>
+          <div className="gap-block-gap flex min-w-0 flex-col">
             <div className="gap-inline-gap flex flex-col">
               {deadlines.length > 0 && (
                 <>
@@ -331,7 +311,7 @@ export const YearSchedule = ({ progress, asideSlot }: YearScheduleProps) => {
                 줄에서 한눈에 봐요.
               </p>
             </div>
-          </AsideCards>
+          </div>
         </div>
         {selected && (
           <div

@@ -55,12 +55,12 @@ export const NotificationListPage = () => {
   return (
     <PageLayout className="gap-block-gap flex flex-col">
       {/* 시안 day.noti: 위 막대 제목만 있고 본문 제목은 없다(제목이 두 번 나오던 것). 제목은 읽어 주는 용으로만 둔다. */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="relative h-0">
         <PageTitle className="sr-only">알림</PageTitle>
         <Button
           variant="outlined"
           size="compact"
-          className="ml-auto"
+          className="absolute right-0 bottom-3"
           disabled={unreadIds.length === 0}
           onClick={() => markAsRead.mutate(unreadIds)}
         >

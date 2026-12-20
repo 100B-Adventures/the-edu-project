@@ -97,7 +97,7 @@ export const StatGrid = ({
       }
     />
     <Tile
-      label="레벨"
+      label={level ? '레벨' : '경험치'}
       testId="perf-level"
       value={level ? `Lv.${level.level}` : total.exp}
       sub={

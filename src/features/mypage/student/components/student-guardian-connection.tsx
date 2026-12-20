@@ -4,9 +4,10 @@ import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Users } from 'lucide-react';
 
 import { useStudentGuardianConnections } from '../hooks/use-student-guardian-connections';
+import { RowIcon } from './row-icon';
 
 export const StudentGuardianConnection = () => {
   const connections = useStudentGuardianConnections();
@@ -48,8 +49,9 @@ export const StudentGuardianConnection = () => {
 
   const guardians = connections.data ?? [];
   const guardianNames = guardians
-    .map((connection) =>
-      connection.opponent.name.trim() || connection.opponent.email
+    .map(
+      (connection) =>
+        connection.opponent.name.trim() || connection.opponent.email
     )
     .join(', ');
 
@@ -61,12 +63,11 @@ export const StudentGuardianConnection = () => {
       className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3"
       data-testid="student-guardian-connection"
     >
+      <RowIcon icon={Users} />
       <span className="min-w-0 flex-1">
         <b className="text-gray-12 block text-sm">보호자 연결</b>
         <small className="text-gray-8 text-ui-choice block truncate">
-          {guardians.length === 0
-            ? '연결된 보호자가 없어요.'
-            : guardianNames}
+          {guardians.length === 0 ? '연결된 보호자가 없어요.' : guardianNames}
         </small>
       </span>
       <ChevronRight

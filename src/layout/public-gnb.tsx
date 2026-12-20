@@ -9,6 +9,7 @@ import { OdokLogo } from '@/features/app-shell/components/odok-logo';
 import {
   buildPublicGnbLinks,
   buildPublicMenuLinks,
+  isGuestAppShellRoute,
 } from '@/features/app-shell/model/public-frame';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { Button } from '@/shared/components/ui/button';
@@ -50,6 +51,9 @@ export const PublicGnb = ({
 } = {}) => {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // 비회원 '내 서재'는 앱 틀(LevelGuestShell)이 위 막대를 그린다.
+  if (!member && isGuestAppShellRoute(pathname)) return null;
 
   return (
     <header

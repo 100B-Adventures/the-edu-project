@@ -54,7 +54,7 @@ const WaitTutorialInner = () => {
         <Button
           asChild
           size="large"
-          className="mt-1 w-full"
+          className="mt-1 min-h-13 w-full"
         >
           <Link
             href={href}

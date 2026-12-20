@@ -8,8 +8,8 @@ import {
   solutionNoteKeys,
   solutionNoteRepository,
 } from '@/entities/solution-note';
-import { takeSavedNote } from '@/features/unit-note/lib/saved-note-focus';
 import { useUnitNoteLibraryQuery } from '@/features/unit-note/hooks/use-unit-note-query';
+import { takeSavedNote } from '@/features/unit-note/lib/saved-note-focus';
 import { ScreenState } from '@/shared/components/screen-state';
 import { useOnline } from '@/shared/components/screen-state/use-online';
 import { Button, showBottomToast } from '@/shared/components/ui';
@@ -110,7 +110,6 @@ export const NotesPage = () => {
 
   const hasAnyNote =
     nodes.some((node) => node.pageCount > 0) || folders.length > 0;
-  const hasMoreUnits = inSubject.length > folders.length;
 
   const pickUnit = (nodeId: number) => {
     const leaf = allLeaves.find((item) => item.nodeId === nodeId);
@@ -258,7 +257,7 @@ export const NotesPage = () => {
                   leaves={folders}
                   selectedNodeId={activeNodeId}
                   onSelect={setSelectedNodeId}
-                  showNewUnit={hasMoreUnits}
+                  showNewUnit
                   nextUnitName={
                     inSubject.find((leaf) => !folders.includes(leaf))
                       ?.displayName

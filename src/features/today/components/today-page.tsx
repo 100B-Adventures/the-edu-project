@@ -73,7 +73,6 @@ export const TodayPage = () => {
   const online = useOnline();
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [tab, setTab] = useState<TodayTab>('today');
-  // 연간 탭은 페이지 오른쪽 칸에 '다가오는 시험'·'연간 계획' 카드를 둔다(시안 plan.html view=year). 원래 오른쪽 칸 내용은 히트맵 아래로 내려간다.
   const defaultApplied = useRef(false);
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;

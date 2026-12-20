@@ -119,6 +119,8 @@ type LevelFrameProps = {
   description: string;
   /** 첫 화면처럼 제목이 두 줄 강조 제목일 때 Slice3Header 대신 쓴다. */
   heading?: ReactNode;
+  /** true 면 머리(제목·설명)를 틀이 그리지 않고 본문 안(LevelIntro)이 그린다. 1440 에서 결과 예시 카드가 제목과 같은 높이에서 시작한다(디자인 QA level). */
+  headerInBody?: boolean;
   /** FDD LV1: 레일에서 지나온 단계로 돌아가기(제출 전에만 넘긴다). */
   onStep?: (key: LevelStepKey) => void;
   canGo?: (key: LevelStepKey) => boolean;
@@ -132,6 +134,7 @@ export const LevelFrame = ({
   title,
   description,
   heading,
+  headerInBody,
   onStep,
   canGo,
   children,
@@ -158,7 +161,7 @@ export const LevelFrame = ({
       hero={
         <>
           <LevelStepBars step={step} />
-          {heading && !isProblemStep ? (
+          {headerInBody ? null : heading && !isProblemStep ? (
             <header className="gap-content-gap flex flex-col">
               <LevelRoute />
               <p className="font-caption-heading text-orange-10">{eyebrow}</p>

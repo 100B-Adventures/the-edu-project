@@ -14,6 +14,9 @@ import {
   Select,
   StatusBadge,
 } from '@/shared/components/ui';
+import { Building2 } from 'lucide-react';
+
+import { RowIcon } from './row-icon';
 
 type SchoolLevel = NonNullable<FrontendStudentBasicInfo['schoolLevel']>;
 
@@ -80,6 +83,7 @@ export const StudentSchoolGradeRow = () => {
   if (basicInfo.isError || !basicInfo.data) {
     return (
       <div className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3">
+        <RowIcon icon={Building2} />
         <span className="min-w-0 flex-1">
           <b className="text-gray-12 block text-sm">학교·학년</b>
           <small className="text-system-warning-text text-ui-choice block">
@@ -145,6 +149,7 @@ export const StudentSchoolGradeRow = () => {
           className="border-gray-3 min-h-row-min gap-content-gap flex w-full items-center border-t py-3 text-left"
           aria-label="학교·학년 수정"
         >
+          <RowIcon icon={Building2} />
           <span className="min-w-0 flex-1">
             <b className="text-gray-12 block text-sm">학교·학년</b>
             <small className="text-gray-8 text-ui-choice block truncate">

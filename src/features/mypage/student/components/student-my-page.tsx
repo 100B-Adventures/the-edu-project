@@ -27,8 +27,16 @@ import {
 import { Toggle } from '@/shared/components/ui/toggle';
 import { PRIVATE } from '@/shared/constants';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, CreditCard, Pencil, Smartphone } from 'lucide-react';
+import {
+  ChevronRight,
+  CreditCard,
+  MessageSquare,
+  Pencil,
+  Route,
+  Smartphone,
+} from 'lucide-react';
 
+import { RowIcon } from './row-icon';
 import { StudentAccountExit } from './student-account-exit';
 import { StudentGuardianConnection } from './student-guardian-connection';
 import { StudentOwnedProducts } from './student-owned-products';
@@ -74,6 +82,7 @@ export const TutorialRestartRow = () => {
   };
   return (
     <div className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3">
+      <RowIcon icon={Route} />
       <span className="min-w-0 flex-1">
         <b className="text-gray-12 block text-sm">튜토리얼 다시 하기</b>
         <small
@@ -156,7 +165,10 @@ const StudentProfileSummary = () => {
           variant="outlined"
           size="small"
         >
-          <Link href={`${PRIVATE.MYPAGE}?tab=profile`}>
+          <Link
+            href={`${PRIVATE.MYPAGE}?tab=profile`}
+            className="inline-flex items-center gap-1.5"
+          >
             <Pencil
               size={14}
               aria-hidden="true"
@@ -262,6 +274,7 @@ const AccountInformation = () => {
           href={`${PRIVATE.MYPAGE}?tab=inquiries`}
           className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3"
         >
+          <RowIcon icon={MessageSquare} />
           <span className="min-w-0 flex-1">
             <b className="text-gray-12 block text-sm">문의 내역</b>
             <small className="text-gray-8 text-ui-choice block">

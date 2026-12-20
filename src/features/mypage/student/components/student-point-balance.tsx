@@ -2,6 +2,9 @@
 
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { Button, StatusBadge } from '@/shared/components/ui';
+import { Coins } from 'lucide-react';
+
+import { RowIcon } from './row-icon';
 
 export const StudentPointBalance = () => {
   const wallet = useMyPointWalletQuery();
@@ -38,6 +41,7 @@ export const StudentPointBalance = () => {
       className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3"
       data-testid="student-point-balance"
     >
+      <RowIcon icon={Coins} />
       <span className="min-w-0 flex-1">
         <b className="text-gray-12 block text-sm">포인트 잔액</b>
         <small className="text-gray-8 text-ui-choice block">
