@@ -118,7 +118,7 @@ export const MemberStrip = ({
         <small className="font-caption-normal text-gray-9 numeric-tabular">
           선생님 {memberCounts.teacher} · 학생 {memberCounts.student}
         </small>
-        {actions && <span className="ml-auto">{actions}</span>}
+        {actions && !grid && <span className="ml-auto">{actions}</span>}
       </div>
       {query.isError ? (
         <div className="gap-content-gap flex items-center">
@@ -237,6 +237,14 @@ export const MemberStrip = ({
             </li>
           )}
         </ul>
+      )}
+      {actions && grid && (
+        <div
+          data-testid="member-strip-actions"
+          className="border-line-line1 flex justify-end border-t pt-3"
+        >
+          {actions}
+        </div>
       )}
     </section>
   );

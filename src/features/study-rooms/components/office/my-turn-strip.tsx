@@ -137,7 +137,12 @@ export const MyTurnStrip = ({
             과제 이어 풀기
           </Link>
         ) : (
-          <Link href={PRIVATE.DASHBOARD.STUDENT}>오늘 할 일 보기</Link>
+          <Link
+            href={PRIVATE.DASHBOARD.STUDENT}
+            className="bg-orange-9! hover:bg-orange-10!"
+          >
+            오늘 할 일 보기
+          </Link>
         )}
       </Button>
     </section>
