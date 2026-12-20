@@ -39,7 +39,7 @@ describe('셸 상단 막대 제목 표', () => {
   test.each([
     ['/dashboard/teacher', '학생 현황'],
     ['/dashboard/teacher/best', '이번 주 베스트'],
-    ['/dashboard/teacher/my', '마이'],
+    ['/dashboard/teacher/my', '마이페이지'],
     ['/dashboard/teacher/students/2787', '학생 상세'],
   ])('T-TTL-T %s -> %s', (path, title) => {
     expect(shellTitleForPath(path, 'ROLE_TEACHER')).toBe(title);

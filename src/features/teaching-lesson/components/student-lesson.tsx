@@ -54,6 +54,7 @@ import {
   ProblemCard,
   extractLines,
   extractPhotoUrls,
+  noteBodyOf,
 } from './teacher-lesson-parts';
 
 type StudentLessonProps = { studyRoomId: number };
@@ -118,7 +119,7 @@ const OpenDay = ({
   comment: string | null;
 }) => {
   const detail = useGetStudentNoteDetail(note.id);
-  const content = (detail.data as NoteDetail | undefined)?.content;
+  const content = noteBodyOf(detail.data as NoteDetail | undefined);
   const photos = extractPhotoUrls(content);
   const lines = extractLines(content);
   const [problemQuery] = useNoteProblemsQueries('student', [note.id]);
@@ -265,7 +266,7 @@ const ClosedSummary = ({ noteId }: { noteId: number }) => {
   const [problemQuery] = useNoteProblemsQueries('student', [noteId]);
   if (detail.isPending || !problemQuery || problemQuery.isPending) return null;
   const photos = extractPhotoUrls(
-    (detail.data as NoteDetail | undefined)?.content
+    noteBodyOf(detail.data as NoteDetail | undefined)
   );
   const problems = problemQuery.data?.problems ?? [];
   return (

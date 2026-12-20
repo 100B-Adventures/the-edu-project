@@ -34,7 +34,7 @@ const TEACHER_TITLES: Array<[RegExp, string]> = [
   [/^\/dashboard\/teacher\/best\/?$/, '이번 주 베스트'],
   [/^\/community(\/.*)?$/, '커뮤니티'],
   [/^\/dashboard\/teacher\/students\/\d+(\/.*)?$/, '학생 상세'],
-  [/^\/dashboard\/teacher\/my\/?$/, '마이'],
+  [/^\/dashboard\/teacher\/my\/?$/, '마이페이지'],
   [/^\/dashboard\/teacher\/profile\/?$/, '내 프로필'],
   [/^\/notifications\/?$/, '알림'],
   [/^\/dashboard\/teacher\/requests\/?$/, '선생님 홈'],

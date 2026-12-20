@@ -453,14 +453,14 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
           testId="teacher-notify-card"
         >
           <NotifyToggleRow
-            label="오늘 할 일"
-            detail="매일 저녁 8시"
-            category="TODAY_TASK"
-          />
-          <NotifyToggleRow
             label="선생님 핀"
             detail="핀이 달리면 바로"
             category="PIN_ADDED"
+          />
+          <NotifyToggleRow
+            label="오늘 할 일"
+            detail="매일 저녁 8시"
+            category="TODAY_TASK"
           />
           <NotifyToggleRow
             label="커뮤니티 댓글"

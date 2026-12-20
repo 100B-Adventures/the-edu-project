@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react';
 
 import { OfficeFrame } from '@/features/study-rooms/components/office/office-frame';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Item = {
@@ -59,6 +65,9 @@ vi.mock('@/features/homework/hooks/teacher/useTeacherHomeworkQuries', () => ({
 }));
 vi.mock('@/features/homework/hooks/student/useStudentHomeworkQuries', () => ({
   useGetStudentHomeworkList: (...args: unknown[]) => mocks.studentList(...args),
+}));
+vi.mock('@/features/qna/components/detail/teacher-qna-cards', () => ({
+  StudentQnaCards: () => <div data-testid="qna-cards" />,
 }));
 vi.mock('@/features/study-rooms/components/sidebar', () => ({
   StudyroomSidebar: () => null,
@@ -160,7 +169,7 @@ describe('교무실 틀: 다가오는 과제 (T-SHL-G10 / STRUCT t.room)', () =>
     renderFrame();
     expect(screen.getByTestId('office-aside')).toBeInTheDocument();
     expect(screen.getByTestId('upcoming-homework-empty')).toHaveTextContent(
-      '다가오는 과제가 없어요'
+      '이번 주 과제가 없어요'
     );
     expect(screen.getByTestId('pane')).toBeInTheDocument();
   });
@@ -241,5 +250,49 @@ describe('교무실 틀: 다가오는 과제 (T-SHL-G10 / STRUCT t.room)', () =>
     );
     renderFrame('teacher', 'lesson');
     expect(screen.queryByTestId('office-aside')).toBeNull();
+  });
+});
+
+describe('학생 교무실 한 화면: 카드 순서 (day.room 3.1.13, T-SHL-G11)', () => {
+  beforeEach(() => {
+    mocks.teacherList.mockReturnValue(loaded([]));
+  });
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('왼쪽은 과제 → 질문 → 강의, 오른쪽은 공지 → 구성원 순이고 "질문 올리기" 떠 있는 단추는 없다', () => {
+    mocks.studentList.mockReturnValue(
+      loaded([
+        item(1, '유형 연습 10', '2099-12-20T23:59:00'),
+        item(2, '개념노트 고치기', '2099-12-21T23:59:00'),
+      ])
+    );
+    renderFrame('student', 'note');
+    const homework = screen.getByTestId('upcoming-homework');
+    const qna = screen.getByTestId('office-qna-section');
+    const main = screen.getByTestId('office-main');
+    const aside = screen.getByTestId('office-aside');
+    expect(main).toContainElement(homework);
+    expect(main).toContainElement(qna);
+    expect(before(homework, qna)).toBe(true);
+    expect(before(main, aside)).toBe(true);
+    expect(within(aside).getByTestId('office-notice-card')).toBeInTheDocument();
+    expect(screen.queryByTestId('office-ask-fab')).toBeNull();
+  });
+
+  it('과제가 3건을 넘으면 "과제 N개 더 보기" 가 붙고 누르면 나머지가 그 자리에 붙고 단추는 사라진다', () => {
+    const many = Array.from({ length: 6 }, (_, i) =>
+      item(i + 1, `과제 ${i + 1}`, `2099-12-${20 + i}T23:59:00`)
+    );
+    mocks.studentList.mockReturnValue(loaded(many));
+    renderFrame('student', 'note');
+    const card = screen.getByTestId('upcoming-homework');
+    expect(within(card).getAllByRole('listitem')).toHaveLength(3);
+    const more = within(card).getByTestId('upcoming-homework-more');
+    expect(more).toHaveTextContent('과제 3개 더 보기');
+    fireEvent.click(more);
+    expect(within(card).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(card).queryByTestId('upcoming-homework-more')).toBeNull();
   });
 });

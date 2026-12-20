@@ -36,3 +36,15 @@ export const formatFeedDate = (iso: string | null | undefined) => {
   if (Number.isNaN(date.getTime())) return '';
   return md(new Date(date.getTime() + 9 * 60 * 60 * 1000));
 };
+
+/**
+ * 이번 주 월요일(기기 달력 기준) "YYYY-MM-DD". toISOString 은 UTC 로 바꿔 한국 시간 오전 9시 전에는 전날(일요일)이 나왔고,
+ * 그 주로 베스트를 저장하면 후보 목록의 이번 주와 어긋나 '고른 수'가 안 늘었다(UF-57.4).
+ */
+export const mondayOf = (now: Date = new Date()) => {
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const day = date.getDay() || 7;
+  date.setDate(date.getDate() - day + 1);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};

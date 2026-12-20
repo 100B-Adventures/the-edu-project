@@ -165,7 +165,7 @@ const StudentProfileSummary = () => {
 
 /**
  * 시안 M27(3.25.2)의 행 목록: 아이콘 칸 · 제목 · 보조 글 · 오른쪽 chevron.
- * 내용이 큰 행(결제·영수증)은 펼친 채 시작하고 머리 줄을 눌러 접을 수 있다. 기능은 그대로 안에 둔다.
+ * 내용이 큰 행(결제·영수증)은 시안 day.me 처럼 접힌 한 줄로 시작하고 머리 줄을 눌러 펼친다(주문 내역이 첫 화면을 채워 알림·공개 칸을 밀어내지 않게). 기능은 그대로 안에 둔다.
  */
 const ExpandRow = ({
   icon,
@@ -180,7 +180,7 @@ const ExpandRow = ({
   testId: string;
   children: React.ReactNode;
 }) => {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   return (
     <div
       className="border-gray-3 border-t first:border-t-0"

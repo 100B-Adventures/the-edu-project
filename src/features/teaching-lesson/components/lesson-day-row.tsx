@@ -12,7 +12,11 @@ import { Button } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { extractLines, extractPhotoUrls } from './teacher-lesson-parts';
+import {
+  extractLines,
+  extractPhotoUrls,
+  noteBodyOf,
+} from './teacher-lesson-parts';
 
 type LessonDayRowProps = {
   studyRoomId: number;
@@ -32,7 +36,7 @@ const DayDetail = ({
 }) => {
   const [page, setPage] = useState(0);
   const detail = useGetStudentNoteDetail(noteId);
-  const content = (detail.data as NoteDetail | undefined)?.content;
+  const content = noteBodyOf(detail.data as NoteDetail | undefined);
   const photos = extractPhotoUrls(content);
   const lines = extractLines(content);
   const flip = (step: number) =>

@@ -10,6 +10,7 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import {
   DEFAULT_PROFILE_IMAGE,
   PRIVATE,
+  PUBLIC,
   getProfileImageSrc,
 } from '@/shared/constants';
 import { useHydrated } from '@/shared/hooks/use-hydrated';
@@ -35,7 +36,8 @@ export const TeacherProfilePage = () => {
   const member = useMemberStore((state) => state.member);
   const name = member?.name ?? '선생님';
   const teacherId = member?.id ? Number(member.id) : null;
-  const publicHref = teacherId ? `/profile/teacher/${teacherId}` : null;
+  // M76: 도착은 lesson.teacher(1:1 신청 화면)다. 출시 선생님은 1명이라 앱의 1:1 선생님 주소가 하나뿐이다.
+  const publicHref = teacherId ? PUBLIC.TEACHERS.DETAIL : null;
   const report = useTeacherProfileReport(teacherId ?? 0, {
     enabled: teacherId !== null,
   });
@@ -48,7 +50,7 @@ export const TeacherProfilePage = () => {
       <section
         aria-label="공개 프로필"
         data-testid="teacher-profile-hero"
-        className="border-line-line1 rounded-odok-profile-hero p-card-pad gap-card-pad shell:grid-cols-[12.5rem_minmax(0,1fr)] shell:p-8 grid grid-cols-[5.5rem_minmax(0,1fr)] items-center border bg-white"
+        className="border-line-line1 rounded-odok-profile-hero p-card-pad gap-card-pad shell:grid-cols-[12.5rem_minmax(0,1fr)] shell:p-8 grid grid-cols-[5.5rem_minmax(0,1fr)] items-start border bg-white"
       >
         <Image
           src={getProfileImageSrc(

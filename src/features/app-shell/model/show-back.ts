@@ -10,6 +10,8 @@ const BACK_PATHS: RegExp[] = [
   /^\/lesson(\/|$)/,
   /^\/teachers(\/|$)/,
   /^\/checkout(\/|$)/,
+  // 시안 3.1.9 day.noti: 알림 머리도 뒤로 화살표 + "알림".
+  /^\/notifications\/?$/,
 ];
 
 export const showBackFor = (pathname: string): boolean =>
