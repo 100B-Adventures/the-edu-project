@@ -12,6 +12,7 @@ import {
 import type { BlankRetryResult } from '@/entities/wrong-answer';
 import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
 import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
 import {
@@ -36,8 +37,11 @@ import {
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
 import {
+  PhotoLoadError,
   SolutionDrawingPad,
   type Stroke,
+  useInkDocument,
+  useInkPhotoAttach,
   usePadControls,
 } from '@/shared/components/drawing';
 import { Skeleton } from '@/shared/components/loading';
@@ -216,8 +220,6 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
-  // 시안 solve.html:557 '종이 풀이 사진 올리기': 찍은 종이 풀이를 필기판 PNG 의 배경으로 깔아 올린다.
-  const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState('');
   const [selfJudgement, setSelfJudgement] = useState<
     'CORRECT' | 'WRONG' | null
@@ -246,6 +248,14 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   const hasAnswerField = challengeId !== null;
   const { data: wallet } = useMyPointWalletQuery();
   const controls = usePadControls();
+  const ink = useInkDocument();
+  const paperRef = useRef<HTMLDivElement>(null);
+  const photoAttach = useInkPhotoAttach({
+    store: ink,
+    paperRef,
+    targetType: 'SOLUTION_NOTE_PAPER',
+  });
+  const photoDraft = usePhotoDraft(`blank-photos:${wrongAnswerId}`, ink);
   const [orientation, changeOrientation] = useSolveOrientation();
 
   useEffect(() => {
@@ -290,8 +300,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       let strokesSaved = await ensureConsent();
       let handwriting = await handwritingRepository.uploadHandwriting({
         strokes,
+        photos: ink.photos,
         pngOnly: !strokesSaved,
-        ...(paperPhoto ? { paperPhoto } : {}),
       });
       const payload = {
         blankSessionId: sessionId,
@@ -312,8 +322,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         if (before !== strokesSaved) {
           handwriting = await handwritingRepository.uploadHandwriting({
             strokes,
+            photos: ink.photos,
             pngOnly: !strokesSaved,
-            ...(paperPhoto ? { paperPhoto } : {}),
           });
           payload.handwriting = handwriting;
         }
@@ -321,10 +331,20 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       }
       // 획 업로드만 실패해 PNG 로 저장됐다면 보관함에 넣고 다시 붙인다(교차 리뷰 P1-9). 획을 올리지 않은 저장은 건너뛴다.
       if (strokesSaved) {
-        await settleDeferredStrokes(handwriting, saved.handwriting, strokes);
+        await settleDeferredStrokes(
+          handwriting,
+          saved.handwriting,
+          strokes,
+          ink.photos
+        );
       }
+      photoDraft.clear();
       setResult(saved);
     } catch (error) {
+      if (error instanceof PhotoLoadError) {
+        showBottomToast(error.message);
+        return;
+      }
       const code = getApiError(error)?.code ?? '';
       if (code === 'BLANK_SESSION_EXPIRED') {
         // 필기는 그대로 두고 새 세션을 열 길을 보인다.
@@ -531,8 +551,13 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             label: '참고자료',
             content: (
               <SolveReferencesPanel
-                photos={[]}
+                photos={ink.photos.map((photo) => ({
+                  key: photo.id,
+                  url: photo.src ?? '',
+                  name: '풀이 사진',
+                }))}
                 onAttach={pageAttachments.attach}
+                onAttachPhoto={(file) => void photoAttach.attach(file)}
               />
             ),
           },
@@ -544,8 +569,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           <div className="gap-inline-gap flex min-w-0 items-center">
             <BackButton
               homeHref={PRIVATE.DASHBOARD.STUDENT}
-              label="이전으로"
-              aria-label="이전으로"
+              label="내 학습으로"
+              aria-label="내 학습으로"
               className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
             />
             <h1 className="font-headline2-heading max-shell:font-body1-heading text-text-main whitespace-nowrap">
@@ -585,24 +610,9 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           >
             <SolveToolBar
               controls={controls}
-              onPickPhoto={setPaperPhoto}
-              photoFull={false}
+              onPickPhoto={(file) => void photoAttach.attach(file)}
+              photoFull={photoAttach.busy}
             />
-            {paperPhoto && (
-              <span
-                className="font-body2-normal text-gray-10 gap-inline-gap flex items-center"
-                data-testid="blank-paper-chip"
-              >
-                {paperPhoto.name}
-                <Button
-                  size="small"
-                  variant="ghost"
-                  onClick={() => setPaperPhoto(null)}
-                >
-                  빼기
-                </Button>
-              </span>
-            )}
             <p className="text-gray-8 font-body2-normal shell:truncate max-shell:basis-full min-w-0 flex-1">
               {answerStatus}
             </p>
@@ -673,12 +683,18 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                   />
                   <SolutionDrawingPad
                     controls={controls}
+                    store={ink}
+                    photoActions={{
+                      patch: photoAttach.patch,
+                      remove: photoAttach.remove,
+                    }}
+                    surfaceRef={paperRef}
                     onStrokesChange={setStrokes}
                     persistKey={`mvph-blank:${wrongAnswerId}`}
                     height={height}
                     emptyHint={null}
                   />
-                  {strokes.length === 0 && (
+                  {strokes.length === 0 && ink.photos.length === 0 && (
                     // 시안 solve.html:588 .blankhint: 아직 안 쓴 칸의 안내(손이 닿지 않는 글자).
                     <p
                       data-testid="blank-hint"

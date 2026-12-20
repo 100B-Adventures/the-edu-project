@@ -37,6 +37,10 @@ vi.mock('../../hooks/use-open-challenge', () => ({
     mutateAsync: solveMocks.startAttemptAsync,
     isPending: false,
   })),
+  useChallengeSolutionMutation: vi.fn(() => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  })),
   useSubmitChallengeAnswerMutation: vi.fn(() => ({
     mutateAsync: solveMocks.submitAnswerAsync,
     isPending: false,

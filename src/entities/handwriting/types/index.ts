@@ -1,4 +1,5 @@
 import type { Stroke } from '@/shared/components/drawing';
+import type { PhotoObject } from '@/shared/components/drawing';
 
 /** 서버 계약(api-contract §0.4)의 손필기 업로드 공통 단위 */
 export type HandwritingRef = {
@@ -33,6 +34,8 @@ export type UploadHandwritingInput = {
    * strokesDeferred 도 false 다. 나중에 다시 붙일 대상이 아니기 때문이다.
    */
   pngOnly?: boolean;
+  /** 종이 위 사진 개체. gzip v2 에 좌표·mediaId 만 저장하고 PNG 에는 합성한다. */
+  photos?: PhotoObject[];
 };
 
 export type StrokesPayload = {
@@ -42,4 +45,14 @@ export type StrokesPayload = {
   strokes: Stroke[];
   /** 종이 배경 사진(축소 JPEG data URL). 옛 판에는 없다. */
   paperPhoto?: string | null;
+  /** gzip v2 사진 개체 메타데이터. 선택상태·임시 URL·바이트는 저장하지 않는다. */
+  photos?: Array<{
+    id: string;
+    mediaId: string;
+    x: number;
+    y: number;
+    w: number;
+    ar: number;
+    z: number;
+  }>;
 };

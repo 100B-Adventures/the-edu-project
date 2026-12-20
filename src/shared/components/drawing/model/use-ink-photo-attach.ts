@@ -47,6 +47,7 @@ export function useInkPhotoAttach(args: {
   store: InkStore;
   /** 종이 칸(보이는 영역과 종이 크기를 재는 기준). */
   paperRef: RefObject<HTMLElement | null>;
+  targetType?: 'NOTE_PHOTO' | 'SOLUTION_NOTE_PAPER';
 }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -74,7 +75,7 @@ export function useInkPhotoAttach(args: {
         persist: true,
       });
       try {
-        const uploaded = await uploadInkPhoto(file);
+        const uploaded = await uploadInkPhoto(file, ref.current.targetType);
         const { store, paperRef } = ref.current;
         const paper = paperSizeOf(paperRef.current);
         // 올리는 동안 다른 경로로 10장이 찼으면 붙이지 않는다.

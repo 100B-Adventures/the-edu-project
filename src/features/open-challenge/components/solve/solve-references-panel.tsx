@@ -20,6 +20,7 @@ type RefItem = {
   sub: string;
   thumb: string;
   href?: string;
+  file?: File;
 };
 
 type PhotoItem = { key: string | number; url: string; name: string };
@@ -61,9 +62,11 @@ const SOURCE_LABEL: Record<SourceKey, string> = {
 export const SolveReferencesPanel = ({
   photos,
   onAttach,
+  onAttachPhoto,
 }: {
   photos: PhotoItem[];
   onAttach?: (item: PageAttachment) => void;
+  onAttachPhoto?: (file: File) => void;
 }) => {
   const teacherQuery = useTeacherMaterials();
   const shell = useContext(EditShellActionsContext);
@@ -117,6 +120,25 @@ export const SolveReferencesPanel = ({
 
   const stick = (item: RefItem | undefined) => {
     if (!item) return;
+    if (item.kind === 'image' && onAttachPhoto) {
+      void (async () => {
+        try {
+          let file = item.file;
+          if (!file) {
+            const response = await fetch(item.thumb);
+            if (!response.ok) throw new Error('이미지를 불러오지 못했어요.');
+            const blob = await response.blob();
+            file = new File([blob], `${item.title || '참고 사진'}.jpg`, {
+              type: blob.type || 'image/jpeg',
+            });
+          }
+          onAttachPhoto(file);
+        } catch {
+          showBottomToast('참고 사진을 불러오지 못했어요.');
+        }
+      })();
+      return;
+    }
     if (!onAttach) {
       shell?.dockPanel('references');
       return;
@@ -163,6 +185,7 @@ export const SolveReferencesPanel = ({
       title: file.name,
       sub: '내 이미지 · 방금',
       thumb: URL.createObjectURL(file),
+      file,
     };
     setUploaded((prev) => [item, ...prev]);
     setSource('image');

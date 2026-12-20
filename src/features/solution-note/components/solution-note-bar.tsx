@@ -21,9 +21,8 @@ type SolutionNoteBarProps = {
   canSave: boolean;
   fixExp: number | undefined;
   blankExp: number | undefined;
-  paperPhoto: File | null;
+  photoFull: boolean;
   onPickPhoto: (file: File) => void;
-  onClearPhoto: () => void;
   onSaveFix: () => void;
   onBlank: () => void;
 };
@@ -43,9 +42,8 @@ export const SolutionNoteBar = ({
   canSave,
   fixExp,
   blankExp,
-  paperPhoto,
+  photoFull,
   onPickPhoto,
-  onClearPhoto,
   onSaveFix,
   onBlank,
 }: SolutionNoteBarProps) => (
@@ -57,57 +55,49 @@ export const SolutionNoteBar = ({
     <SolveToolBar
       controls={controls}
       onPickPhoto={onPickPhoto}
-      photoFull={false}
+      photoFull={photoFull}
       photoLabel={false}
     />
-    {paperPhoto && (
-      <span
-        className="font-body2-normal text-gray-10 gap-inline-gap flex items-center"
-        data-testid="note-paper-chip"
+    {/* 시안 solve.html:628 `.ab` role=group aria-label="제출 뒤 할 일": 막힌 이유 칩과 두 단추를 한 묶음으로 이름 붙인다. 배치에는 영향이 없다(contents). */}
+    <div
+      role="group"
+      aria-label="제출 뒤 할 일"
+      className="contents"
+    >
+      {/* 1280 미만은 본문 칸이 좁아 막힌 이유 칩이 한 줄씩 쌓이므로, 칩 줄을 통째로 아래 줄에 둔다 */}
+      <div className="max-odok-wide:basis-full max-odok-wide:order-last min-w-0 flex-1">
+        <StuckReasonChips
+          selected={reasons}
+          disabled={reasonsPending}
+          onToggle={onToggleReason}
+        />
+      </div>
+      {/* 시안 solve.html:604-605 · 883-884: 고친 풀이 저장(흰 바탕 검정 테두리) + 백지에 다시 풀기(주황). 두 단계 없이 처음부터 저장할 수 있다. */}
+      <Button
+        variant="outlined"
+        disabled={conflictRefreshFailed || fixSaved || !canSave}
+        isLoading={saving}
+        onClick={onSaveFix}
+        data-testid="note-save-fix"
+        className="shrink-0"
       >
-        {paperPhoto.name}
-        <Button
-          size="small"
-          variant="ghost"
-          onClick={onClearPhoto}
-        >
-          빼기
-        </Button>
-      </span>
-    )}
-    {/* 1280 미만은 본문 칸이 좁아 막힌 이유 칩이 한 줄씩 쌓이므로, 칩 줄을 통째로 아래 줄에 둔다 */}
-    <div className="max-odok-wide:basis-full max-odok-wide:order-last min-w-0 flex-1">
-      <StuckReasonChips
-        selected={reasons}
-        disabled={reasonsPending}
-        onToggle={onToggleReason}
-      />
+        {fixSaved ? (
+          '고친 풀이 저장함'
+        ) : (
+          <>
+            고친 풀이 저장
+            <ExpTag exp={fixExp} />
+          </>
+        )}
+      </Button>
+      <Button
+        onClick={onBlank}
+        data-testid="note-to-blank"
+        className="shrink-0"
+      >
+        백지에 다시 풀기
+        <ExpTag exp={blankExp} />
+      </Button>
     </div>
-    {/* 시안 solve.html:604-605 · 883-884: 고친 풀이 저장(흰 바탕 검정 테두리) + 백지에 다시 풀기(주황). 두 단계 없이 처음부터 저장할 수 있다. */}
-    <Button
-      variant="outlined"
-      disabled={conflictRefreshFailed || fixSaved || !canSave}
-      isLoading={saving}
-      onClick={onSaveFix}
-      data-testid="note-save-fix"
-      className="shrink-0"
-    >
-      {fixSaved ? (
-        '고친 풀이 저장함'
-      ) : (
-        <>
-          고친 풀이 저장
-          <ExpTag exp={fixExp} />
-        </>
-      )}
-    </Button>
-    <Button
-      onClick={onBlank}
-      data-testid="note-to-blank"
-      className="shrink-0"
-    >
-      백지에 다시 풀기
-      <ExpTag exp={blankExp} />
-    </Button>
   </div>
 );

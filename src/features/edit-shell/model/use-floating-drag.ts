@@ -33,9 +33,12 @@ export const useFloatingDrag = (
         ),
       });
     };
-    const stop = () => {
+    const stop = (pointer: PointerEvent) => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', stop);
+      // 머리를 오른쪽 끝 40px 안에 놓으면 오른쪽 칸에 붙는다(paper-shell 부품 1)
+      if (pointer.clientX > window.innerWidth - 40)
+        dispatch({ type: 'DOCK', panelId });
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', stop);

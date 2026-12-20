@@ -732,6 +732,7 @@ export const NoteWritePage = ({
             onWide={setWide}
           />
           <NoteActionBar
+            photoLabel="사진 붙이기"
             ink={actions}
             full={full}
             onPhoto={(file) => {

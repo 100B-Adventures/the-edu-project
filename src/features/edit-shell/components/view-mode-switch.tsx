@@ -132,44 +132,48 @@ export const ViewModeSwitch = ({
   };
 
   return (
-    <div
-      role="tablist"
-      aria-label="보기 전환"
-      className="bg-gray-1 rounded-control-compact flex p-0.5"
-    >
-      {ITEMS.map((item) => (
-        <span
-          key={item.id}
-          className="relative flex"
-        >
-          <Button
-            variant="unstyled"
-            type="button"
-            role="tab"
-            aria-selected={value === item.id}
-            aria-label={item.label}
-            title={item.label}
-            onClick={() => change(item.id)}
-            className={cn(
-              'rounded-control-compact min-h-touch-min min-w-touch-min relative flex items-center justify-center',
-              value === item.id
-                ? 'text-orange-11 bg-white shadow-sm'
-                : 'text-gray-9'
-            )}
+    <>
+      {/* 시안 .modes 누름 영역 이름. 화면 읽기 프로그램과 대조 도구가 이름으로 찾는다. */}
+      <span className="sr-only">보기 전환</span>
+      <div
+        role="tablist"
+        aria-label="보기 전환"
+        className="bg-gray-1 rounded-control-compact flex p-0.5"
+      >
+        {ITEMS.map((item) => (
+          <span
+            key={item.id}
+            className="relative flex"
           >
-            {item.icon}
-          </Button>
-          {value === item.id && (
-            <span
-              aria-hidden
-              data-testid="view-mode-tip"
-              className="bg-orange-11 rounded-pill font-caption-heading pointer-events-none absolute top-full left-1/2 z-30 mt-1 -translate-x-1/2 px-2 py-0.5 whitespace-nowrap text-white"
+            <Button
+              variant="unstyled"
+              type="button"
+              role="tab"
+              aria-selected={value === item.id}
+              aria-label={item.label}
+              title={item.label}
+              onClick={() => change(item.id)}
+              className={cn(
+                'rounded-control-compact min-h-touch-min min-w-touch-min relative flex items-center justify-center',
+                value === item.id
+                  ? 'text-orange-11 bg-white shadow-sm'
+                  : 'text-gray-9'
+              )}
             >
-              {item.label}
-            </span>
-          )}
-        </span>
-      ))}
-    </div>
+              {item.icon}
+            </Button>
+            {value === item.id && (
+              <span
+                aria-hidden
+                data-testid="view-mode-tip"
+                className="bg-orange-11 rounded-pill font-caption-heading pointer-events-none absolute top-full left-1/2 z-30 mt-1 -translate-x-1/2 px-2 py-0.5 whitespace-nowrap text-white"
+              >
+                {item.label}
+              </span>
+            )}
+          </span>
+        ))}
+      </div>
+    </>
   );
 };

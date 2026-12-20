@@ -81,7 +81,10 @@ export const shrinkInkPhoto = async (
  * 사진 한 장 올리기(AC-85h, FDD §8.1): 줄이기 → presign-batch(NOTE_PHOTO) → PUT. 올리고 나서야 종이에 개체가 생긴다.
  * 실패하면 PhotoUploadError 로 던진다(부른 쪽이 장수를 그대로 두고 "다시 시도"를 보인다).
  */
-export const uploadInkPhoto = async (file: Blob): Promise<UploadedInkPhoto> => {
+export const uploadInkPhoto = async (
+  file: Blob,
+  targetType: 'NOTE_PHOTO' | 'SOLUTION_NOTE_PAPER' = 'NOTE_PHOTO'
+): Promise<UploadedInkPhoto> => {
   const { blob, width, height } = await shrinkInkPhoto(file);
   try {
     const presign = await withTimeout(
@@ -91,7 +94,7 @@ export const uploadInkPhoto = async (file: Blob): Promise<UploadedInkPhoto> => {
             fileName: 'note-photo.jpg',
             contentType: 'image/jpeg',
             sizeBytes: blob.size,
-            targetType: 'NOTE_PHOTO',
+            targetType,
           },
         ],
       }),

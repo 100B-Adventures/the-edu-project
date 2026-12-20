@@ -11,7 +11,11 @@ import {
   usePublicInvitePreviewQuery,
 } from '@/features/social/hooks';
 import { useSubmittedSolutionNoteQuery } from '@/features/solution-note/hooks/use-solution-note';
-import { SolutionDrawingPad, type Stroke } from '@/shared/components/drawing';
+import {
+  type PhotoObject,
+  SolutionDrawingPad,
+  type Stroke,
+} from '@/shared/components/drawing';
 import { BackButton, Button, Dialog, Prompt } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
@@ -126,6 +130,7 @@ export const ChallengeSolveClient = ({
   const [submitError, setSubmitError] = useState('');
   // 풀이노트에 붙일 종이 풀이 사진(이미 올린 것의 mediaId)
   const [paperMediaIds, setPaperMediaIds] = useState<string[]>([]);
+  const [paperPhotos, setPaperPhotos] = useState<PhotoObject[]>([]);
   const { handoff, consentDialog } = useSolutionNoteHandoff();
   // 제출 전체(채점, 동의, 손필기 업로드, 풀이노트 생성)가 끝날 때까지 두 번째 제출을 막는다.
   const submittingRef = useRef(false);
@@ -458,7 +463,7 @@ export const ChallengeSolveClient = ({
 
       // MVP-H 조각 1: 풀이노트가 만들어지면 공유까지 마치고 노트로 이동한다(use-solution-note-handoff).
       const outcome = await handoff(
-        buildHandoffInput(attemptId, drawingStrokes)
+        buildHandoffInput(attemptId, drawingStrokes, paperPhotos)
       );
       if (outcome.kind === 'navigated') return;
 
@@ -765,6 +770,7 @@ export const ChallengeSolveClient = ({
           onSubmit={handleSubmit}
           onStrokesChange={setDrawingStrokes}
           onPaperMediaIdsChange={setPaperMediaIds}
+          onPaperPhotosChange={setPaperPhotos}
           aiCoach={<AiCoachPanel {...aiCoachPanelProps} />}
           attemptId={aiAttemptId}
           ensureAttempt={ensureAttempt}

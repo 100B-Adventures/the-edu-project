@@ -24,6 +24,10 @@ vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
   useOpenChallengeDetailQuery: vi.fn(),
   useCoachOpeningQuery: vi.fn(() => ({ data: undefined })),
   useMyOpenChallengeDetailQuery: vi.fn(() => ({ data: undefined })),
+  useChallengeSolutionMutation: vi.fn(() => ({
+    mutate: vi.fn(),
+    isPending: false,
+  })),
   useStartChallengeAttemptMutation: vi.fn(() => ({
     mutateAsync: m.startAttemptAsync,
     isPending: false,

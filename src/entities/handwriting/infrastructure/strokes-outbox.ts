@@ -1,4 +1,4 @@
-import type { Stroke } from '@/shared/components/drawing';
+import type { PhotoObject, Stroke } from '@/shared/components/drawing';
 import { type IDBPDatabase, openDB } from 'idb';
 
 import { handwritingRepository } from './handwriting.repository';
@@ -12,6 +12,8 @@ import { handwritingRepository } from './handwriting.repository';
 export type OutboxEntry = {
   assetId: number;
   strokes: Stroke[];
+  /** 사진 개체 메타(보이는 주소·바이트 없이 mediaId 와 자리만). 사진 없는 옛 항목에는 없다. */
+  photos?: PhotoObject[];
   createdAt: string;
   attempts: number;
 };
@@ -71,10 +73,29 @@ export const setOutboxStore = (next: OutboxStore | null) => {
 };
 
 /** 노트·풀이 저장 응답이 strokesPending 이면 그 자산의 획을 보관함에 넣는다. */
-export const enqueueStrokes = async (assetId: number, strokes: Stroke[]) => {
+export const enqueueStrokes = async (
+  assetId: number,
+  strokes: Stroke[],
+  photos: PhotoObject[] = []
+) => {
   await getStore().put({
     assetId,
     strokes,
+    // 임시 주소·바이트는 보관하지 않는다. 다시 올릴 때 필요한 것은 mediaId 와 자리뿐이다.
+    photos: photos.flatMap((photo) =>
+      photo.mediaId
+        ? [
+            {
+              id: photo.id,
+              mediaId: photo.mediaId,
+              x: photo.x,
+              y: photo.y,
+              w: photo.w,
+              ar: photo.ar,
+            },
+          ]
+        : []
+    ),
     createdAt: new Date().toISOString(),
     attempts: 0,
   });
@@ -95,7 +116,8 @@ export const flushStrokesOutbox = (): Promise<number> => {
       for (const entry of entries) {
         try {
           const uploaded = await handwritingRepository.uploadStrokesObject(
-            entry.strokes
+            entry.strokes,
+            entry.photos ?? []
           );
           const result = await handwritingRepository.attachStrokes(
             entry.assetId,
@@ -136,11 +158,12 @@ export const settleDeferredStrokes = async (
     | { assetId: number | null; strokesPending: boolean }
     | null
     | undefined,
-  strokes: Stroke[]
+  strokes: Stroke[],
+  photos: PhotoObject[] = []
 ) => {
   if (!ref.strokesDeferred || !result?.strokesPending || result.assetId == null)
     return false;
-  await enqueueStrokes(result.assetId, strokes);
+  await enqueueStrokes(result.assetId, strokes, photos);
   void flushStrokesOutbox();
   return true;
 };

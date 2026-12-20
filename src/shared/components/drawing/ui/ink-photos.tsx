@@ -270,14 +270,13 @@ const PhotoSelection = ({
           );
         })}
         <div
-          role="menu"
+          role="group"
           aria-label="사진 메뉴"
           className="bg-gray-11 shadow-odok-2 pointer-events-auto absolute left-1/2 flex -translate-x-1/2 rounded-xl text-white"
           style={menuStyle}
         >
           <button
             type="button"
-            role="menuitem"
             aria-label="빼기"
             data-testid="note-photo-remove"
             onPointerDown={(e) => e.stopPropagation()}
