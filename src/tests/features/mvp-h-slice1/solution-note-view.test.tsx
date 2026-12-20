@@ -62,10 +62,10 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText(/공차를 구한다/)).toBeInTheDocument();
     expect(screen.getByTestId('diff-count')).toHaveTextContent('다른 곳 1');
-    expect(screen.getByRole('link', { name: '익명 공개' })).toHaveAttribute(
-      'href',
-      '/community/notes/new?sourceType=SOLUTION_NOTE&sourceId=3'
-    );
+    // 풀이노트 공개는 이번 범위 밖이라 '익명 공개' 단추가 없다(PRD 3.1.9 1160·1364·1461행, 컨트롤러 결정 12-20)
+    expect(
+      screen.queryByRole('link', { name: '익명 공개' })
+    ).not.toBeInTheDocument();
   });
 
   it('S21-2 막힌 이유 칩을 누르면 stuck-reasons 전체 교체 PUT 을 부른다', async () => {

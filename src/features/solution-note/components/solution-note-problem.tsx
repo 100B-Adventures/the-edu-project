@@ -80,12 +80,10 @@ const Labels = ({
 export const SolutionNoteProblem = ({
   detail,
   challenge,
-  solutionNoteId,
   diffCount,
 }: {
   detail: SolutionNoteDetail;
   challenge: ChallengeDetail | undefined;
-  solutionNoteId: number;
   diffCount: number;
 }) => (
   <div className="p-card-pad gap-content-gap flex flex-col">
@@ -127,17 +125,7 @@ export const SolutionNoteProblem = ({
           </Link>
         </Button>
       )}
-      <Button
-        asChild
-        variant="outlined"
-        size="small"
-      >
-        <Link
-          href={`/community/notes/new?sourceType=SOLUTION_NOTE&sourceId=${solutionNoteId}`}
-        >
-          익명 공개
-        </Link>
-      </Button>
+      {/* '익명 공개' 단추 없음(컨트롤러 결정 12-20): PRD 3.1.9 1160·1364·1461행이 풀이노트 공개를 범위 밖으로 뺐다. 저장 데이터·API 는 그대로 둔다. */}
     </div>
   </div>
 );

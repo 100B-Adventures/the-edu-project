@@ -733,7 +733,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
               <SolutionNoteProblem
                 detail={detail}
                 challenge={challenge}
-                solutionNoteId={solutionNoteId}
                 diffCount={latest?.diffMarks.length ?? 0}
               />
             }
