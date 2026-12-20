@@ -43,7 +43,13 @@ export const SolvePaperPartner = ({
             <span className="font-body2-normal text-gray-9">{`[${partner.points}점]`}</span>
           )}
         </p>
-        <p className="text-text-main font-body1-normal leading-relaxed whitespace-pre-line">
+        <p
+          className={
+            partner.questionImageUrl
+              ? 'sr-only'
+              : 'text-text-main font-body1-normal leading-relaxed whitespace-pre-line'
+          }
+        >
           {partner.questionText}
         </p>
         {partner.questionImageUrl && (

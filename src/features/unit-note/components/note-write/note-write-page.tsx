@@ -67,6 +67,7 @@ import { type DraftPhoto, PhotoShrinkError } from '../../lib/draft-photo';
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
 import { NotePageChip } from '../odokgong/note-page-chip';
 import { DraftResumeNotice, LoadFailedNotice } from './note-write-notices';
+import { useNotePadHeight } from './use-note-pad-height';
 
 type SavedHandwriting = {
   text: string;
@@ -231,18 +232,7 @@ export const NoteWritePage = ({
   // 노트 상세와 같은 상태: 창이 열림 · 자료 재생으로 넓어짐. 종이에는 전체 화면을 거치지 않고 바로 쓴다(D-159 ②, 2회차 UF-14-3).
   const [wide, setWide] = useState(false);
   const [windowOpen, setWindowOpen] = useState(false);
-  const [viewportHeight, setViewportHeight] = useState(() =>
-    typeof window === 'undefined' ? 844 : window.innerHeight
-  );
-  useEffect(() => {
-    const apply = () => setViewportHeight(window.innerHeight);
-    window.addEventListener('resize', apply);
-    return () => window.removeEventListener('resize', apply);
-  }, []);
-  // 전체 화면은 노트를 화면 크기로 키운다(확대 아님, 12-19 C13): 머리 줄·도구 막대 자리만 뺀다.
-  const padHeight = full
-    ? Math.max(420, viewportHeight - 150)
-    : Math.min(900, Math.max(420, viewportHeight - 260));
+  const padHeight = useNotePadHeight(full);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   // 편집 번호: 글·제목·사진·필기를 사용자가 바꿀 때마다 올라간다. 배열 길이가 아니라 '바뀌었는가'로 dirty·저장을 판단한다.
   const [revision, setRevision] = useState(0);
@@ -866,7 +856,7 @@ export const NoteWritePage = ({
             onWide={setWide}
           />
           <NoteActionBar
-            photoLabel="사진 붙이기"
+            photoLabel="사진"
             ink={actions}
             full={full}
             onPhoto={(file) => {

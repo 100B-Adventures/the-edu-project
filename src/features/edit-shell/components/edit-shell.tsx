@@ -263,7 +263,7 @@ export const EditShell = ({
     <EditShellActionsContext.Provider value={shellActions}>
       <div
         className={cn(
-          'group/shell gap-content-gap flex min-w-0 flex-col',
+          'group/shell gap-content-gap shell:min-h-[calc(100dvh-6rem)] flex min-w-0 flex-col',
           full &&
             'bg-gray-white fixed inset-0 z-(--z-layer-dialog) gap-0 overflow-auto'
         )}
@@ -392,7 +392,7 @@ export const EditShell = ({
         </div>
         <div
           className={cn(
-            'gap-content-gap relative flex min-w-0 items-start',
+            'gap-content-gap shell:flex-1 relative flex min-w-0 items-start',
             full && 'shell:pt-21 shell:pb-28 min-h-dvh px-2 pt-31 pb-38'
           )}
         >
@@ -601,8 +601,8 @@ export const EditShell = ({
             'border-line-line1 rounded-card p-content-gap gap-inline-gap sticky z-30 flex flex-wrap items-center border bg-white',
             !full &&
               (solveScreen
-                ? 'bottom-0'
-                : 'bottom-odok-tabbar-height shell:bottom-0'),
+                ? 'shell:mt-auto bottom-0'
+                : 'bottom-odok-tabbar-height shell:mt-auto shell:bottom-0'),
             full &&
               'shadow-odok-2 shell:right-auto shell:left-1/2 shell:w-max shell:max-w-[calc(100%-2rem)] shell:-translate-x-1/2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95'
           )}

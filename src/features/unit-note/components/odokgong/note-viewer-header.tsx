@@ -107,7 +107,7 @@ export const NoteViewerHeader = ({
       (teacher ? (
         <h1
           className={cn(
-            'text-text-main shell:text-odok-title tracking-odok-tight text-xl leading-tight font-black',
+            'text-text-main shell:text-odok-title tracking-odok-tight order-1 text-xl leading-tight font-black',
             full && 'max-shell:sr-only'
           )}
         >
@@ -119,7 +119,7 @@ export const NoteViewerHeader = ({
           saved={detail.title ?? null}
           fallback={`${title} 개념노트`}
           className={cn(
-            'text-text-main shell:text-odok-title tracking-odok-tight text-xl leading-tight font-black',
+            'text-text-main shell:text-odok-title tracking-odok-tight order-1 text-xl leading-tight font-black',
             full && 'max-shell:sr-only'
           )}
         />
@@ -127,7 +127,7 @@ export const NoteViewerHeader = ({
     <small
       data-testid="note-meta"
       className={cn(
-        'text-gray-9 text-odok-meta font-bold',
+        'text-gray-9 text-odok-meta order-1 font-bold',
         full && 'max-shell:hidden'
       )}
     >
@@ -145,11 +145,20 @@ export const NoteViewerHeader = ({
         </span>
       )}
     </small>
+    {/* 시안 note-view.html .meta::after: 1024+ 는 제목 줄 뒤, 1023 이하는 쪽 칩·단추 줄 뒤에서 줄을 바꿔 핀 칩·'핀 표시 끄기' 를 아래 줄에 둔다. */}
+    <span
+      aria-hidden
+      className="shell:block order-2 hidden h-0 basis-full"
+    />
+    <span
+      aria-hidden
+      className="max-shell:block order-6 hidden h-0 basis-full"
+    />
     {teacher && studentId !== undefined && (
       <Link
         data-testid="note-student-detail"
         href={PRIVATE.DASHBOARD.TEACHER_STUDENT(studentId)}
-        className="font-body2-heading text-text-sub min-h-touch-min inline-flex items-center underline"
+        className="font-body2-heading text-text-sub min-h-touch-min order-3 inline-flex items-center underline"
       >
         학생 상세 ›
       </Link>
@@ -157,7 +166,7 @@ export const NoteViewerHeader = ({
     {!teacher && (
       <span
         data-testid="note-page-nav"
-        className="gap-inline-gap flex items-center whitespace-nowrap"
+        className="gap-inline-gap order-3 flex items-center whitespace-nowrap"
       >
         <Button
           type="button"
@@ -192,9 +201,11 @@ export const NoteViewerHeader = ({
       scope={teacher ? 'teacher' : 'student'}
       hidden={pinsHidden}
       onToggle={teacher ? undefined : onTogglePins}
+      className="max-shell:order-7 shell:order-4"
+      toggleClassName="max-shell:order-8 shell:order-5"
     />
     {!teacher && (
-      <span className="ml-auto flex items-center gap-2">
+      <span className="max-shell:order-5 shell:order-6 ml-auto flex items-center gap-2">
         {onFocus && <NoteFocusToggle onFocus={onFocus} />}
         <NoteFullToggle
           full={full}

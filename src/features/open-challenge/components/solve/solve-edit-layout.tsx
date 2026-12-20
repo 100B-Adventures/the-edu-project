@@ -304,6 +304,7 @@ export const SolveEditLayout = ({
               homeHref={PRIVATE.DASHBOARD.STUDENT}
               label="내 학습으로"
               aria-label="내 학습으로"
+              icon="arrow"
               className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min shrink-0 justify-center transition-colors duration-150 [&>span]:sr-only"
             />
             <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
@@ -434,7 +435,13 @@ export const SolveEditLayout = ({
                         ))}
                       </div>
                     )}
-                    <p className="text-text-main font-body1-normal leading-relaxed whitespace-pre-line">
+                    <p
+                      className={cn(
+                        'text-text-main font-body1-normal leading-relaxed whitespace-pre-line',
+                        // 시안에는 그림 위 안내 글이 없다. 그림이 있으면 화면 낭독기용 이름으로만 둔다.
+                        challenge.questionImageUrl && 'sr-only'
+                      )}
+                    >
                       {challenge.questionText}
                     </p>
                     {challenge.questionImageUrl && (

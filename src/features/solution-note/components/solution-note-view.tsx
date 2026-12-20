@@ -665,7 +665,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           },
         ]}
         initialFloating="explanation"
-        defaultView="split"
+        defaultView="paper"
         showLogo={false}
         titleSlot={
           <div className="gap-inline-gap flex min-w-0 items-center">
@@ -673,6 +673,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
               homeHref={PRIVATE.DASHBOARD.STUDENT}
               label="내 학습으로"
               aria-label="내 학습으로"
+              icon="arrow"
               className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
             />
             <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
