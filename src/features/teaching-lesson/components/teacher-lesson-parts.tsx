@@ -63,7 +63,9 @@ const isLoadableSrc = (src: unknown): src is string =>
  * 원본 content 는 사진이 `media://<id>` 라 isLoadableSrc 에 걸려 판서가 항상 0장으로 나왔다(UF-43.5 판서 0).
  */
 export const noteBodyOf = (
-  detail: { resolvedContent?: { content?: string }; content?: string } | undefined
+  detail:
+    | { resolvedContent?: { content?: string }; content?: string }
+    | undefined
 ): string | undefined => detail?.resolvedContent?.content || detail?.content;
 
 export const extractPhotoUrls = (content: string | undefined): string[] => {
@@ -216,7 +218,7 @@ export const DayRow = ({
       data-testid="lesson-day"
     >
       <div className="relative pr-3 text-right">
-        <span className="bg-orange-9 absolute top-2 right-[-1.0625rem] z-10 size-3 rounded-full ring-4 ring-white" />
+        <span className="border-orange-9 absolute top-2 right-[-1.0625rem] z-10 size-3.5 rounded-full border-2 bg-white ring-4 ring-white" />
         <p className="font-headline2-heading text-text-main">{day.date}</p>
         <p className="font-body2-normal text-text-sub1">
           {day.weekday} · {nth}회
@@ -238,54 +240,54 @@ export const DayRow = ({
         {open && (
           <article className="border-line-line1 rounded-card mt-3 flex min-w-0 flex-col gap-5 border bg-white p-4 lg:p-6">
             <section aria-label="배운 것">
-              <p className="font-label-heading text-orange-10 mb-1">배운 것</p>
               <h3 className="font-headline2-heading text-text-main">
-                {note.title}
+                <span className="text-orange-10">배운 것</span> · {note.title}
               </h3>
-              {shown.length > 0 ? (
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  {shown.map((url) => (
-                    <span
-                      key={url}
-                      className="border-line-line1 bg-gray-1 rounded-card relative block aspect-square overflow-hidden border"
-                    >
-                      <Image
-                        src={url}
-                        alt="판서 사진"
-                        fill
-                        unoptimized
-                        className="object-cover"
-                      />
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <p className="font-body2-normal text-text-sub1 mt-3">
-                  등록된 판서 사진이 없어요.
-                </p>
-              )}
-              {lines.length > 0 ? (
-                <ul className="mt-3 space-y-2">
-                  {lines.map((line) => (
-                    <li
-                      key={line}
-                      className="font-body2-normal text-text-main flex gap-2"
-                    >
+              {/* 시안 t.lesson: 판서 사진은 왼쪽, 수업 요점은 오른쪽 칸에 나란히 둔다. */}
+              <div className="mt-3 grid min-w-0 gap-4 lg:grid-cols-2">
+                {shown.length > 0 ? (
+                  <div className="grid grid-cols-3 gap-2 lg:grid-cols-2">
+                    {shown.map((url) => (
                       <span
-                        className="text-orange-10"
-                        aria-hidden="true"
+                        key={url}
+                        className="border-line-line1 bg-gray-1 rounded-card relative block aspect-square overflow-hidden border"
                       >
-                        •
+                        <Image
+                          src={url}
+                          alt="판서 사진"
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
                       </span>
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="font-body2-normal text-text-sub1 mt-3">
-                  기록된 수업 요점이 없어요.
-                </p>
-              )}
+                    ))}
+                  </div>
+                ) : (
+                  <p className="font-body2-normal text-text-sub1 mt-3">
+                    등록된 판서 사진이 없어요.
+                  </p>
+                )}
+                {lines.length > 0 ? (
+                  <ul className="space-y-2">
+                    {lines.map((line) => (
+                      <li
+                        key={line}
+                        className="font-body2-heading text-text-main bg-gray-1 rounded-card flex items-start gap-2 px-3 py-3"
+                      >
+                        <span
+                          className="bg-orange-9 mt-2 size-1.5 shrink-0 rounded-[1px]"
+                          aria-hidden="true"
+                        />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="font-body2-normal text-text-sub1">
+                    기록된 수업 요점이 없어요.
+                  </p>
+                )}
+              </div>
               <div className="mt-3">
                 <LessonLinks
                   noteId={note.id}
