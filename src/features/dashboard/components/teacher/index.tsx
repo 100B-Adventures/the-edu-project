@@ -11,7 +11,13 @@ import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
-import { ListChecks, RefreshCw, Users } from 'lucide-react';
+import {
+  LayoutGrid,
+  List,
+  ListChecks,
+  RefreshCw,
+  Users,
+} from 'lucide-react';
 
 import { useChangeStudyRoomStatus } from '../../hooks/use-change-study-room-status';
 import { useTeacherDashboardStudyRoomListQuery } from '../../hooks/use-teacher-dashboard-query';
@@ -266,10 +272,10 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
               >
                 {(
                   [
-                    ['LIST', '목록'],
-                    ['CARD', '카드'],
+                    ['LIST', '목록', List],
+                    ['CARD', '카드', LayoutGrid],
                   ] as const
-                ).map(([value, label]) => (
+                ).map(([value, label, Icon]) => (
                   <UnstyledButton
                     key={value}
                     variant="unstyled"
@@ -278,13 +284,17 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                     aria-pressed={viewMode === value}
                     onClick={() => setViewMode(value)}
                     className={cn(
-                      'min-h-control-sm rounded-button px-button-compact-x text-xs font-bold',
+                      'min-h-control-sm rounded-button px-button-compact-x inline-flex items-center gap-1 text-xs font-bold',
                       viewMode === value
                         ? 'text-gray-12 bg-white shadow-sm'
                         : 'text-gray-9'
                     )}
                   >
-                    {label}
+                    <Icon
+                      aria-hidden
+                      className="size-4"
+                    />
+                    <span className="max-shell:sr-only">{label}</span>
                   </UnstyledButton>
                 ))}
               </div>
