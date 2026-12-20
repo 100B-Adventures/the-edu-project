@@ -29,6 +29,7 @@ import {
   ChevronRight,
   CreditCard,
   Link2,
+  Pencil,
   Smartphone,
 } from 'lucide-react';
 
@@ -393,8 +394,12 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
           </b>
           <Link
             href={`${PRIVATE.MYPAGE}?tab=profile`}
-            className="border-gray-3 text-gray-11 min-h-control-sm rounded-button px-button-compact-x inline-flex shrink-0 items-center border text-xs font-bold"
+            className="border-gray-3 text-gray-11 min-h-control-sm rounded-button px-button-compact-x inline-flex shrink-0 items-center gap-1 border text-xs font-bold"
           >
+            <Pencil
+              aria-hidden
+              className="size-4"
+            />
             고치기
           </Link>
         </section>
