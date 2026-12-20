@@ -216,7 +216,7 @@ export const DeclarationList = ({
           );
 
   return (
-    <div className="gap-section-gap flex flex-col">
+    <div className="flex flex-col gap-5 pt-4">
       <header className="gap-content-gap flex flex-wrap items-baseline">
         <h1 className="font-display-2 text-text-main">자기선언</h1>
         <small className="font-body2-heading text-gray-9">
@@ -235,8 +235,13 @@ export const DeclarationList = ({
         ].map((chip) => (
           <Button
             key={chip.id}
-            variant={filter === chip.id ? 'primary' : 'outlined'}
+            variant="outlined"
             size="chip"
+            className={
+              filter === chip.id
+                ? 'border-text-main bg-text-main hover:bg-text-main text-white'
+                : undefined
+            }
             aria-pressed={filter === chip.id}
             onClick={() => setFilter(chip.id)}
           >
@@ -268,7 +273,7 @@ export const DeclarationList = ({
       ) : shown.length ? (
         <div
           className={cn(
-            'gap-block-gap grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
+            'grid grid-cols-1 gap-4 md:grid-cols-2'
           )}
           data-testid="declare-cards"
         >

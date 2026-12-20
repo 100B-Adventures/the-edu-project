@@ -59,7 +59,7 @@ const tabClass = (
           BASE,
           'border-b-2',
           active
-            ? 'border-orange-9 text-orange-11'
+            ? 'border-gray-12 text-text-main'
             : 'text-gray-9 border-transparent'
         );
 

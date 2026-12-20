@@ -27,7 +27,7 @@ const Tile = ({
 }) => (
   <div
     data-testid={testId}
-    className={`border-line-line1 rounded-card px-card-pad py-content-gap flex flex-col border ${className ?? ''}`}
+    className={`border-line-line1 rounded-card px-card-pad flex flex-col border py-4 ${className ?? ''}`}
   >
     <small className="font-body2-heading text-gray-9">{label}</small>
     <b className="font-display-2 text-text-main numeric-tabular">
@@ -68,7 +68,7 @@ export const StatGrid = ({
 }) => (
   <div
     data-testid="perf-k4"
-    className="gap-grid-gap shell:grid-cols-4 grid grid-cols-2"
+    className="shell:grid-cols-4 shell:gap-3 grid grid-cols-2 gap-2"
   >
     <Tile
       label="개념노트 쓰고 고친 것"
@@ -97,7 +97,7 @@ export const StatGrid = ({
       }
     />
     <Tile
-      label="레벨 · 경험치"
+      label="레벨"
       testId="perf-level"
       value={level ? `Lv.${level.level}` : total.exp}
       sub={

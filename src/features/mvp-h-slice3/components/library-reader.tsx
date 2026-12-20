@@ -76,7 +76,8 @@ const ChapterReader = ({
               role="tab"
               size="chip"
               aria-selected={tab.no === chapterNo}
-              variant={tab.no === chapterNo ? 'primary' : 'outlined'}
+              variant="outlined"
+              className={tab.no === chapterNo ? 'border-text-main bg-text-main hover:bg-text-main text-white' : undefined}
               onClick={() => onMove(tab.no)}
             >
               {previewTabLabel(tab.title)}
@@ -204,7 +205,8 @@ export const LibraryReader = ({
               <Button
                 key={b.ebookId}
                 size="chip"
-                variant={i === bookIndex ? 'primary' : 'outlined'}
+                variant="outlined"
+                className={i === bookIndex ? 'border-text-main bg-text-main hover:bg-text-main text-white' : undefined}
                 onClick={() => {
                   setBookIndex(i);
                   setChapterNo(preview ? firstPreviewChapter(b) : 1);
