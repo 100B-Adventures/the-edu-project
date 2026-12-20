@@ -12,7 +12,14 @@ import { Skeleton } from '@/shared/components/loading';
 import { Button, EmptyState } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { cn, extractText } from '@/shared/lib/utils';
-import { Bell, Heart, MessageCircle, NotebookPen } from 'lucide-react';
+import {
+  Bell,
+  CircleCheck,
+  Heart,
+  MapPin,
+  MessageCircle,
+  NotebookPen,
+} from 'lucide-react';
 
 /** 시안 M26 아이콘 칸: 종류 이름으로 아이콘을 고른다(응원·질문·노트·그 밖은 종). */
 const KindIcon = ({ kind }: { kind: string }) => {
@@ -20,8 +27,10 @@ const KindIcon = ({ kind }: { kind: string }) => {
   if (kind.includes('응원')) return <Heart {...props} />;
   if (kind.includes('질문') || kind.includes('답변'))
     return <MessageCircle {...props} />;
-  if (kind.includes('노트') || kind.includes('핀'))
-    return <NotebookPen {...props} />;
+  if (kind.includes('거둠') || kind.includes('거뒀') || kind.includes('해결'))
+    return <CircleCheck {...props} />;
+  if (kind.includes('핀')) return <MapPin {...props} />;
+  if (kind.includes('노트')) return <NotebookPen {...props} />;
   return <Bell {...props} />;
 };
 

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import type { UnitNoteNode } from '@/entities/unit-note';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
-import { Plus } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 
 type NotesGridProps = {
   leaves: UnitNoteNode[];
@@ -106,6 +106,17 @@ export const NotesGrid = ({
                     unoptimized
                     className="object-cover object-top"
                   />
+                ) : filled ? (
+                  // 사진 없는 노트: 빈 흰 칸 대신 종이 바탕과 아이콘으로 '노트가 있다'를 보인다(디자인 QA note.list).
+                  <span
+                    data-testid="notes-cover-fallback"
+                    className="bg-odok-note-bg text-gray-8 grid size-full place-items-center"
+                  >
+                    <FileText
+                      size={28}
+                      aria-hidden="true"
+                    />
+                  </span>
                 ) : null}
                 {!filled && (
                   <Plus

@@ -216,7 +216,7 @@ export const ReceivedList = ({
         </Link>
       </div>
       {/* 가로 목록은 overflow 가 있어 카드가 3px 떠오르면 위가 잘린다. 윗줄에 같은 만큼 자리를 둔다. */}
-      <ul className="gap-odok-recv-gap shell:auto-cols-[minmax(var(--spacing-odok-recv-card),1fr)] grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col overflow-x-auto pt-1 pb-1.5">
+      <ul className="gap-odok-recv-gap shell:auto-cols-(--spacing-odok-recv-card) grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col overflow-x-auto pt-1 pb-1.5">
         {items.map((item) => {
           // M35: 단원 번호가 빠진 받은 노트 카드는 눌러도 반응이 없었다. 내 노트 목록으로라도 보낸다.
           const href =

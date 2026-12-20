@@ -5,8 +5,6 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { Clock } from 'lucide-react';
-
 import { shellRepository } from '@/entities/shell';
 import { repository as studentRepository } from '@/entities/student';
 import {
@@ -21,6 +19,7 @@ import { Button } from '@/shared/components/ui/button';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { useMemberStore } from '@/store';
+import { Clock } from 'lucide-react';
 
 import {
   EMPTY_INQUIRY,
@@ -508,22 +507,29 @@ export const LessonRequestPanel = () => {
           )}
           {/* 시안 .bar: 아래에 붙는 신청 막대. 모바일은 아래 탭 위에 얹힌다. 상담 신청서(NEW_CONSULT)는 막대 없이 카드 안 단추(시안 bar 숨김). */}
           {track === 'CURRENT_STUDENT' && (
-            <div
-              data-testid="lesson-request-bar"
-              data-sticky-action-bar
-              className="border-line-line1 bg-gray-1 shell:bottom-0 shadow-sticky-bar sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex justify-center border-t px-4 py-3 md:-mx-6 md:px-6"
-            >
-              <Button
-                type="button"
-                size="large"
-                disabled={busy || isTeacher || grade === ''}
-                onClick={() => void send()}
-                className="w-full max-w-158"
-                data-testid="lesson-request-send"
+            <>
+              {/* 1024 이상: 막대가 본문 칸이 아니라 셸 본문 전체 폭에 붙는다(시안 .bar, 디자인 QA lesson.teacher). 막대가 흐름에서 빠지니 그만큼 비운다. */}
+              <div
+                aria-hidden
+                className="shell:block hidden h-20"
+              />
+              <div
+                data-testid="lesson-request-bar"
+                data-sticky-action-bar
+                className="border-line-line1 bg-gray-1 shell:bottom-0 shell:fixed shell:right-0 shell:left-odok-sidebar-width shell:mx-0 shadow-sticky-bar sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex justify-center border-t px-4 py-3 md:-mx-6 md:px-6"
               >
-                {result === 'FAILED' ? '다시 보내기' : '이 선생님께 신청'}
-              </Button>
-            </div>
+                <Button
+                  type="button"
+                  size="large"
+                  disabled={busy || isTeacher || grade === ''}
+                  onClick={() => void send()}
+                  className="w-full max-w-158"
+                  data-testid="lesson-request-send"
+                >
+                  {result === 'FAILED' ? '다시 보내기' : '이 선생님께 신청'}
+                </Button>
+              </div>
+            </>
           )}
         </>
       )}
