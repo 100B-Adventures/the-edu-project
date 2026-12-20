@@ -108,17 +108,18 @@ export const DifferentLineMarks = ({
           <div
             key={ratio}
             data-testid="diff-line-mark"
-            className="border-orange-9 bg-orange-1/40 pointer-events-none absolute right-0 left-0 z-10 rounded-md border-2 border-dashed"
+            role="note"
+            aria-label="해설과 다른 줄"
+            onClick={() => {
+              shell?.openPanel('explanation');
+              showBottomToast('해설과 견줘 보세요');
+            }}
+            className="border-orange-9 bg-orange-1/40 pointer-events-auto absolute right-0 left-0 z-10 cursor-pointer rounded-md border-2 border-dashed"
             style={{ top: `${ratio * 100}%`, height: '8%' }}
           >
             <b
-              role="note"
               data-testid="diff-line-tag"
-              onClick={() => {
-                shell?.openPanel('explanation');
-                showBottomToast('해설과 견줘 보세요');
-              }}
-              className="bg-orange-9 font-caption-heading pointer-events-auto absolute -top-3 left-2 cursor-pointer rounded-md px-2 py-0.5 text-white"
+              className="bg-orange-9 font-caption-heading absolute -top-3 left-2 rounded-md px-2 py-0.5 text-white"
             >
               해설과 다른 줄
             </b>

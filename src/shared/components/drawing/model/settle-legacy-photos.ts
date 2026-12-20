@@ -7,13 +7,14 @@ import { uploadInkPhoto } from './upload-ink-photo';
 export const settleLegacyPhotos = async <
   T extends { mediaId: string | null; src?: string },
 >(
-  photos: T[]
+  photos: T[],
+  targetType: 'NOTE_PHOTO' | 'SOLUTION_NOTE_PAPER' = 'NOTE_PHOTO'
 ): Promise<T[]> =>
   Promise.all(
     photos.map(async (photo) => {
       if (photo.mediaId || !photo.src) return photo;
       const blob = await (await fetch(photo.src)).blob();
-      const uploaded = await uploadInkPhoto(blob);
+      const uploaded = await uploadInkPhoto(blob, targetType);
       return { ...photo, mediaId: uploaded.mediaId };
     })
   );

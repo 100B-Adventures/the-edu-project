@@ -263,7 +263,14 @@ const TutorialGuideInner = () => {
       const bars = measureBottomBars();
       const wide = window.innerWidth >= 1024;
       // 편집 화면은 폭과 상관없이 쓰기 도구 막대(저장 단추 포함)가 아래에 떠 있어, 서랍을 그 위로 올려 가리지 않게 한다(3.2.0 D-170, 스테이징 1024 실측).
-      const aboveTools = EDIT_PATH.test(pathname ?? '') ? 76 : 0;
+      const toolBar = EDIT_PATH.test(pathname ?? '')
+        ? document.querySelector<HTMLElement>('[data-testid="edit-bottom-bar"]')
+        : null;
+      const aboveTools = toolBar
+        ? Math.ceil(toolBar.getBoundingClientRect().height) + 12
+        : EDIT_PATH.test(pathname ?? '')
+          ? 76
+          : 0;
       const base = (bars > 0 ? bars + 12 : wide ? 20 : 12) + aboveTools;
       dock.style.setProperty('--tut-bottom', `${base}px`);
       // 서랍 높이만큼 쪽 아래를 비워, 어느 화면에서든 끝까지 스크롤하면 버튼이 서랍 위로 올라오게 한다(T-390).
@@ -313,7 +320,7 @@ const TutorialGuideInner = () => {
       data-folded={isFolded}
       data-fresh={fresh}
       data-edit={editing}
-      className="border-line-line1 rounded-card shadow-card gap-inline-gap max-shell:right-3 max-shell:left-3 data-[edit=true]:max-shell:right-auto shell:right-5 shell:w-75 fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex max-h-[45vh] flex-col overflow-y-auto border bg-white p-3 [body[data-note-photo-editing]_&]:invisible"
+      className="border-line-line1 rounded-card shadow-card gap-inline-gap max-shell:right-3 max-shell:left-3 data-[edit=true]:max-shell:right-auto shell:right-5 shell:w-75 fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex max-h-[45vh] flex-col overflow-y-auto border bg-white p-3 data-[edit=true]:pointer-events-none data-[edit=true]:[&_a]:pointer-events-auto data-[edit=true]:[&_button]:pointer-events-auto [body[data-note-photo-editing]_&]:invisible"
     >
       <p className="font-caption-heading text-odok-acc-deep flex items-center gap-2">
         <span>첫날 할 일</span>

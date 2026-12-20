@@ -1,6 +1,8 @@
+import { toast } from 'react-toastify';
+
 import { ToastProvider } from '@/providers/toast-provider';
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { showBottomToast } from './bottom-toast';
 
@@ -52,5 +54,91 @@ describe('하단 알림 (PR-3 사진 알림 결함)', () => {
     );
     await screen.findByText(/펜이 닿았어요/);
     expect(document.body).not.toHaveAttribute('data-note-photo-editing');
+  });
+
+  it('TC-320-T5 알림은 한 번에 하나만 뜨고 새 알림이 이전 알림을 그 자리에서 대체한다(스테이징 12-18: 세 개가 쌓임)', async () => {
+    render(<Host />);
+    act(() => showBottomToast('사진을 붙였어요', { photo: true }));
+    await screen.findByText('사진을 붙였어요');
+    act(() => showBottomToast('펜이 닿았어요', { aboveTools: true }));
+    act(() =>
+      showBottomToast('사진을 뺐어요', {
+        photo: true,
+        action: { label: '되돌리기', onClick: () => undefined },
+      })
+    );
+    await screen.findByText('사진을 뺐어요');
+    expect(document.querySelectorAll('.Toastify__toast')).toHaveLength(1);
+    expect(screen.queryByText('사진을 붙였어요')).not.toBeInTheDocument();
+    expect(screen.queryByText('펜이 닿았어요')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: '닫기' })).toHaveLength(1);
+  });
+
+  it('TC-320-T6 올리는 중 알림이 붙였어요로 바뀐 뒤에는 3초 안에 저절로 닫힌다(스테이징 12-18: 안 닫힘)', async () => {
+    const dismiss = vi.spyOn(toast, 'dismiss');
+    try {
+      render(<Host />);
+      act(() =>
+        showBottomToast('사진 올리는 중', { photo: true, persist: true })
+      );
+      await screen.findByText('사진 올리는 중');
+      // 올리는 중에는 닫히지 않는다
+      await new Promise((resolve) => setTimeout(resolve, 3400));
+      expect(dismiss).not.toHaveBeenCalled();
+      expect(screen.getByText('사진 올리는 중')).toBeInTheDocument();
+      act(() => showBottomToast('사진을 붙였어요', { photo: true }));
+      await screen.findByText('사진을 붙였어요');
+      // 알림은 같은 자리에서 글만 바뀌고, 바뀐 시점부터 3초 뒤에 닫힘이 걸린다
+      expect(document.querySelectorAll('.Toastify__toast')).toHaveLength(1);
+      await waitFor(() => expect(dismiss).toHaveBeenCalledTimes(1), {
+        timeout: 5000,
+      });
+    } finally {
+      dismiss.mockRestore();
+    }
+  }, 15000);
+
+  it('TC-320-T7 사진 알림이 고른 사진과 겹치는 자리면 위쪽으로 옮겨 사진·손잡이를 가리지 않는다(390 12-18)', async () => {
+    const photo = document.createElement('div');
+    photo.setAttribute('data-testid', 'note-photo');
+    photo.setAttribute('data-selected', 'true');
+    document.body.appendChild(photo);
+    const original = Element.prototype.getBoundingClientRect;
+    const rect = (top: number, height: number, left = 50, width = 290) =>
+      ({
+        top,
+        bottom: top + height,
+        left,
+        right: left + width,
+        width,
+        height,
+        x: left,
+        y: top,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    const spy = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: Element) {
+        if (this === photo) return rect(300, 200);
+        if (this.getAttribute('data-testid') === 'bottom-toast') {
+          const shifted = (this as HTMLElement).style.transform;
+          const dy = shifted ? Number(/-?\d+(\.\d+)?/.exec(shifted)?.[0]) : 0;
+          return rect(520 + dy, 56, 30, 322);
+        }
+        return original.call(this);
+      });
+    try {
+      render(<Host />);
+      act(() =>
+        showBottomToast('사진을 붙였어요', { aboveTools: true, photo: true })
+      );
+      const toastEl = await screen.findByTestId('bottom-toast');
+      await waitFor(() =>
+        expect(toastEl).toHaveAttribute('data-placement', 'top')
+      );
+    } finally {
+      spy.mockRestore();
+      photo.remove();
+    }
   });
 });

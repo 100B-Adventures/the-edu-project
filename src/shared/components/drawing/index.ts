@@ -17,6 +17,7 @@ export { PhotoCaptureDialog } from './ui/photo-capture-dialog';
 export { DrawingToolbar } from './ui/drawing-toolbar';
 export { exportPdf } from './utils/export-pdf';
 export {
+  exportInkToBlob,
   exportStrokesToBlob,
   exportStrokesToDataURL,
   exportStrokesToFile,
@@ -24,6 +25,7 @@ export {
 export { useStrokes } from './model/use-strokes';
 export { useInkDocument } from './model/use-ink-document';
 export { paperSizeOf, useInkPhotoAttach } from './model/use-ink-photo-attach';
+export { MAX_PHOTOS } from './lib/photo-geometry';
 export { settleLegacyPhotos } from './model/settle-legacy-photos';
 export { InkPhotos } from './ui/ink-photos';
 export {

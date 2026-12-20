@@ -45,7 +45,7 @@ describe('TC-320-04 고른 사진의 키보드 조작(AC-85j·85l)', () => {
     expect(selected).toHaveLength(1);
     expect(selected[0]).toHaveAttribute('data-photo-id', 'a');
     expect(document.querySelectorAll('[data-handle]')).toHaveLength(4);
-    expect(screen.getByRole('menuitem', { name: '빼기' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '빼기' })).toBeVisible();
   });
 
   it('화살표 8px · Shift+화살표 40px 로 옮기고, 종이 밖으로는 나가지 않는다', () => {
@@ -88,7 +88,7 @@ describe('TC-320-04 고른 사진의 키보드 조작(AC-85j·85l)', () => {
 
   it('빼기 메뉴를 누르면 그 사진만 뺀다', () => {
     const { onRemove } = setup();
-    fireEvent.click(screen.getByRole('menuitem', { name: '빼기' }));
+    fireEvent.click(screen.getByRole('button', { name: '빼기' }));
     expect(onRemove).toHaveBeenCalledWith('a');
   });
 });
@@ -97,7 +97,7 @@ describe('TC-320-09 읽기 전용(선생님이 연 학생 노트)', () => {
   it('손잡이·빼기·키 조작이 없고 사진 개체 층도 선택 상태가 없다', () => {
     const { onRemove } = setup({ readOnly: true });
     expect(document.querySelectorAll('[data-handle]')).toHaveLength(0);
-    expect(screen.queryByRole('menuitem', { name: '빼기' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '빼기' })).toBeNull();
     expect(
       screen
         .getAllByTestId('note-photo')

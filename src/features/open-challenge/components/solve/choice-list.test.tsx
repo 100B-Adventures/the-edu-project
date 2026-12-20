@@ -16,10 +16,9 @@ describe('ChoiceList', () => {
       />
     );
 
-    // 번호 배지(①~④ 대신 1~4 숫자)는 각 버튼에 1개씩만 있어야 하고,
-    // 선택지 텍스트 span은 렌더되지 않아야 한다 — "① 1" 같은 중복 노출 버그 방지.
+    // 시안 .cho: 원문자 ①~④ 한 번만. 선택지 글이 번호와 같으면 글을 또 그리지 않는다("① 1" 중복 방지).
     const option0 = screen.getByTestId('choice-option-0');
-    expect(option0.textContent).toBe('1');
+    expect(option0.textContent).toBe('①');
   });
 
   test('선택지 텍스트가 번호와 다르면 그대로 보여준다', () => {
@@ -32,7 +31,7 @@ describe('ChoiceList', () => {
     );
 
     const option0 = screen.getByTestId('choice-option-0');
-    expect(option0.textContent).toBe('1서울');
+    expect(option0.textContent).toBe('①서울');
     expect(screen.getByText('서울')).toBeInTheDocument();
   });
 });

@@ -55,9 +55,20 @@ describe('MVP-H 조각 2 편집 셸 조작', () => {
     await user.click(
       screen.getByRole('button', { name: '개념노트 전체 화면 닫기' })
     );
+    // 시안 solve.html:667 머리 단추 '오른쪽에 붙이기'(T-DOCK-BTN): 누르면 오른쪽 칸에 붙고, 창 머리를 오른쪽 끝 40px 안으로 끌어 놓아도 붙는다(paper-shell 부품 1)
     await user.click(
-      screen.getByRole('button', { name: '개념노트 창 붙이기' })
+      screen.getByRole('button', { name: '개념노트 오른쪽에 붙이기' })
     );
+    expect(screen.queryByTestId('floating-concept-note')).toBeNull();
+    expect(screen.getByTestId('docked-concept-note')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '개념노트 창 떼기' }));
+    const dragHead = screen.getByTestId('floating-head-concept-note');
+    const dragWin = screen.getByTestId('floating-concept-note');
+    const left = parseFloat(dragWin.style.left);
+    const top = parseFloat(dragWin.style.top);
+    firePointer(dragHead, 'pointerdown', left + 20, top + 10);
+    firePointer(window, 'pointermove', window.innerWidth - 10, top + 10);
+    firePointer(window, 'pointerup', window.innerWidth - 10, top + 10);
     expect(screen.queryByTestId('floating-concept-note')).toBeNull();
     expect(screen.getByText('개념노트 내용')).toBeVisible();
   });

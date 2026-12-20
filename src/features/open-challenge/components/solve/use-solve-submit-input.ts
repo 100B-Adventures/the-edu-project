@@ -1,6 +1,6 @@
 import { type RefObject, useCallback } from 'react';
 
-import type { Stroke } from '@/shared/components/drawing';
+import type { PhotoObject, Stroke } from '@/shared/components/drawing';
 
 import { isOverTimeLimit } from '../../model/solve-time-limit';
 import type { DrawingShareFailure } from './use-drawing-share';
@@ -32,7 +32,7 @@ export const useSolveSubmitInput = ({
   );
 
   const buildHandoffInput = useCallback(
-    (attemptId: string, strokes: Stroke[]) => {
+    (attemptId: string, strokes: Stroke[], photos: PhotoObject[] = []) => {
       const elapsed = elapsedSeconds();
       return {
         challengeId,
@@ -41,6 +41,7 @@ export const useSolveSubmitInput = ({
         elapsedSeconds: elapsed,
         overdue: isOverTimeLimit(elapsed),
         mediaIds: paperMediaIds,
+        photos,
         shareDrawing,
       };
     },

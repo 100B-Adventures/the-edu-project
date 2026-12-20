@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
   upload: vi.fn(),
+  uploadPhoto: vi.fn(),
   getConsent: vi.fn(),
   grant: vi.fn(),
   items: [] as Array<Record<string, unknown>>,
@@ -30,6 +31,19 @@ vi.mock('@/entities/handwriting', () => ({
   },
   settleDeferredStrokes: vi.fn(),
   flushStrokesOutbox: vi.fn(),
+}));
+vi.mock(
+  '@/shared/components/drawing/model/upload-ink-photo',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/shared/components/drawing/model/upload-ink-photo')
+    >()),
+    uploadInkPhoto: mocks.uploadPhoto,
+  })
+);
+vi.mock('@/shared/components/ui/bottom-toast', () => ({
+  showBottomToast: vi.fn(),
+  dismissBottomToast: vi.fn(),
 }));
 vi.mock('@/shared/components/drawing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/components/drawing')>()),
@@ -145,23 +159,14 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     });
   });
 
-  it('S23-12 종이 풀이 사진을 올리면 칩이 보이고 제출할 때 사진을 필기 PNG 배경으로 함께 올린다 (대조표 #70)', async () => {
-    const user = userEvent.setup();
-    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
-    await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
-    const photo = new File(['x'], 'paper.png', { type: 'image/png' });
-    await attachPhoto(user, photo);
-    expect(screen.getByTestId('blank-paper-chip')).toHaveTextContent(
-      'paper.png'
-    );
-    await user.click(screen.getByTestId('blank-submit'));
-    await waitFor(() => expect(mocks.upload).toHaveBeenCalled());
-    expect(mocks.upload.mock.calls[0]?.[0]).toMatchObject({
-      paperPhoto: photo,
+  it('S23-12 종이 풀이 사진을 올리면 사진 개체로 붙고 제출할 때 사진 목록(mediaId)이 함께 올라간다 (TC-320-14)', async () => {
+    mocks.uploadPhoto.mockResolvedValue({
+      mediaId: 'm-paper',
+      ar: 0.75,
+      naturalWidth: 1200,
+      bytes: 1000,
+      src: 'blob:paper',
     });
-  });
-
-  it('S23-12b 거절: 사진을 빼면 제출에 paperPhoto 가 실리지 않는다', async () => {
     const user = userEvent.setup();
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
@@ -169,10 +174,31 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
       user,
       new File(['x'], 'paper.png', { type: 'image/png' })
     );
-    await user.click(screen.getByRole('button', { name: '빼기' }));
+    await waitFor(() => expect(mocks.uploadPhoto).toHaveBeenCalled());
+    expect(screen.queryByTestId('blank-paper-chip')).toBeNull();
     await user.click(screen.getByTestId('blank-submit'));
     await waitFor(() => expect(mocks.upload).toHaveBeenCalled());
-    expect(mocks.upload.mock.calls[0]?.[0]).not.toHaveProperty('paperPhoto');
+    const input = mocks.upload.mock.calls[0]?.[0] as {
+      photos: Array<{ mediaId: string }>;
+    };
+    expect(input.photos.map((photo) => photo.mediaId)).toEqual(['m-paper']);
+    expect(input).not.toHaveProperty('paperPhoto');
+  });
+
+  it('S23-12b 거절: 사진 올리기가 실패하면 사진이 붙지 않아 제출에 사진 목록이 비어 있다', async () => {
+    mocks.uploadPhoto.mockRejectedValue(new Error('network'));
+    const user = userEvent.setup();
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
+    await attachPhoto(
+      user,
+      new File(['x'], 'paper.png', { type: 'image/png' })
+    );
+    await waitFor(() => expect(mocks.uploadPhoto).toHaveBeenCalled());
+    await user.click(screen.getByTestId('blank-submit'));
+    await waitFor(() => expect(mocks.upload).toHaveBeenCalled());
+    const input = mocks.upload.mock.calls[0]?.[0] as { photos: unknown[] };
+    expect(input.photos).toEqual([]);
   });
 
   it('S23-7 거절: 손글씨 업로드가 끝나기 전에 제출을 연달아 눌러도 마무리는 한 번만 보낸다', async () => {

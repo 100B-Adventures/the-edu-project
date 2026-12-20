@@ -9,6 +9,7 @@ import { BookOpenCheck, TriangleAlert } from 'lucide-react';
 
 import { useChallengeSolutionMutation } from '../../hooks/use-open-challenge';
 import { solutionAskCopy } from '../../model/solution-ask';
+import type { SolutionGate } from './use-solution-gate';
 
 type SolutionPanelProps = {
   /** 현재 풀이 attempt id. 없으면(풀이 시작 전) 해설을 열 수 없다. */
@@ -21,6 +22,8 @@ type SolutionPanelProps = {
   ensureAttempt?: () => Promise<string>;
   /** 해설 본문을 실제로 받아 펼친 직후 한 번 */
   onViewed?: () => void;
+  /** 주면 확인 창·해설 받기를 바깥(useSolutionGate)이 맡고 이 창은 받은 해설만 보인다. */
+  gate?: SolutionGate;
 };
 
 const SOLUTION_COST = 30;
@@ -36,10 +39,12 @@ export const SolutionPanel = ({
   isLoggedIn,
   ensureAttempt,
   onViewed,
+  gate,
 }: SolutionPanelProps) => {
   const askCopy = solutionAskCopy(false, SOLUTION_COST);
   const [isWarningOpen, setIsWarningOpen] = useState(false);
-  const [solution, setSolution] = useState<ChallengeSolution | null>(null);
+  const [ownSolution, setSolution] = useState<ChallengeSolution | null>(null);
+  const solution = gate ? gate.solution : ownSolution;
   const solutionMutation = useChallengeSolutionMutation();
 
   // 풀이를 시작(attempt 생성)하고 로그인된 상태에서만 해설을 열 수 있다.
@@ -66,6 +71,28 @@ export const SolutionPanel = ({
   };
 
   // 이미 본 해설이 있으면 버튼 대신 본문을 노출한다.
+  // 확인 창을 거쳐 열린 해설 창(gate): 창 머리가 이미 '해설 · N번' 이라 카드·제목·'정답 해설' 단추를 또 두지 않는다(C4).
+  if (solution && gate) {
+    return (
+      <div
+        data-testid="solution-body"
+        className="gap-content-gap flex flex-col"
+      >
+        {solution.correctAnswer && (
+          <p className="font-body2-heading text-text-main">
+            정답:{' '}
+            <span className="text-orange-9 tabular-nums">
+              {solution.correctAnswer}
+            </span>
+          </p>
+        )}
+        <MathMarkdown
+          content={solution.content || '해설 본문이 준비되지 않았어요.'}
+          className="text-text-main text-sm leading-relaxed"
+        />
+      </div>
+    );
+  }
   if (solution) {
     return (
       <section
@@ -102,7 +129,7 @@ export const SolutionPanel = ({
         <Button
           type="button"
           variant="secondary"
-          onClick={() => setIsWarningOpen(true)}
+          onClick={() => (gate ? gate.request() : setIsWarningOpen(true))}
           disabled={!canViewSolution}
           className="h-9 px-3 text-sm"
         >
@@ -120,7 +147,7 @@ export const SolutionPanel = ({
       </div>
 
       <Dialog
-        isOpen={isWarningOpen}
+        isOpen={!gate && isWarningOpen}
         onOpenChange={setIsWarningOpen}
       >
         <Dialog.Content className="w-full max-w-95 gap-5 p-6 text-center">
@@ -170,7 +197,7 @@ export const SolutionPanel = ({
               disabled={solutionMutation.isPending}
               className="w-full"
             >
-              조금 더 풀어볼게요
+              조금 더 풀어 볼게요
             </Button>
           </Dialog.Footer>
         </Dialog.Content>

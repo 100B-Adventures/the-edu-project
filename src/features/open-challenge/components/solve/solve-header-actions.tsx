@@ -6,9 +6,9 @@ import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actio
 import { Button, showBottomToast } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
 import {
+  Focus,
   Maximize2,
   Minimize2,
-  MoreHorizontal,
   PanelLeft,
   PanelTop,
   Timer,
@@ -105,6 +105,30 @@ const FullscreenButton = () => {
   );
 };
 
+/** 집중 모드 단추(paper-shell 부품 2). 1280 미만은 아이콘만. */
+const FocusButton = () => {
+  const shell = useContext(EditShellActionsContext);
+  const active = shell?.focus ?? false;
+  return (
+    <Button
+      variant="unstyled"
+      type="button"
+      data-testid="solve-focus"
+      aria-label="집중"
+      title={active ? '집중 끄기' : '집중'}
+      aria-pressed={active}
+      onClick={() => shell?.setFocus(!active)}
+      className={cn(
+        'border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min font-body2-heading flex items-center justify-center gap-1 border px-2',
+        active ? 'bg-gray-12 text-white' : 'text-gray-9 bg-white'
+      )}
+    >
+      <Focus size={18} />
+      <span className="max-odok-wide:hidden">집중</span>
+    </Button>
+  );
+};
+
 /** 문제·풀이 배치 전환(좌우 / 위아래). 시안 머리의 두 칸 토글. */
 const LayoutToggle = ({
   value,
@@ -167,37 +191,19 @@ export const SolveHeaderActions = ({
   pointBalance,
   status,
 }: SolveHeaderActionsProps) => {
-  const [moreOpen, setMoreOpen] = useState(false);
-
   return (
     <>
-      <div className="max-shell:col-start-2 max-shell:row-start-1 max-shell:relative max-shell:justify-self-end shell:contents">
-        <Button
-          variant="unstyled"
-          type="button"
-          data-testid="solve-more-actions"
-          aria-label="풀이 화면 더보기"
-          aria-expanded={moreOpen}
-          onClick={() => setMoreOpen((open) => !open)}
-          className="border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min text-gray-9 shell:hidden flex items-center justify-center border bg-white"
-        >
-          <MoreHorizontal size={20} />
-        </Button>
-        <div
-          className={cn(
-            'border-line-line1 rounded-card gap-inline-gap shell:contents absolute top-full right-0 z-40 mt-2 flex flex-col items-stretch border bg-white p-2 shadow-lg',
-            !moreOpen && 'max-shell:hidden'
-          )}
-        >
-          <div className="shell:order-2">
-            <LayoutToggle
-              value={orientation}
-              onChange={onOrientationChange}
-            />
-          </div>
-          <div className="shell:order-5">
-            <FullscreenButton />
-          </div>
+      {/* 390: 시안은 배치·전체 화면 단추를 숨기지만 승인 시나리오(UF-23 A079·A081)가 390 에서도 누르므로 '더보기' 뒤가 아니라 머리 첫 줄에 바로 둔다. */}
+      <div className="max-shell:col-span-3 max-shell:col-start-1 max-shell:row-start-3 max-shell:justify-self-end max-shell:flex max-shell:items-center max-shell:gap-1 shell:contents">
+        <div className="shell:order-2 shell:max-odok-wide:order-11 shell:max-odok-wide:mr-auto">
+          <LayoutToggle
+            value={orientation}
+            onChange={onOrientationChange}
+          />
+        </div>
+        <div className="shell:order-5 flex items-center gap-1">
+          <FocusButton />
+          <FullscreenButton />
         </div>
       </div>
       <span
