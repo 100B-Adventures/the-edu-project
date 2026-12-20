@@ -44,9 +44,9 @@ export const ProgramRing = ({ day, total }: ProgramRingProps) => {
           />
         ))}
       </svg>
-      <b className="font-headline2-heading text-text-main tablet:text-[34px] relative leading-none">
+      <b className="font-headline2-heading text-text-main tablet:text-4xl relative leading-none">
         {day}
-        <small className="font-label-heading tablet:text-[15px] ml-px">
+        <small className="font-label-heading tablet:text-(length:--type-label-size) ml-px">
           일차
         </small>
       </b>

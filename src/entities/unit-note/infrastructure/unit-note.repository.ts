@@ -55,12 +55,20 @@ const updatePage = async (
   return unwrapEnvelope(response, dto.library);
 };
 
+/**
+ * keepalive: 화면을 떠나는 중(새로고침·탭 닫기)에도 브라우저가 요청을 끝까지 보내게 fetch 어댑터로 보낸다.
+ * 응답은 기다리지 않는 자리에서만 쓴다.
+ */
 const deletePage = async (
   nodeId: number,
-  pageId: number
+  pageId: number,
+  options?: { keepalive?: boolean }
 ): Promise<UnitNoteLibrary> => {
   const response = await api.private.delete(
-    `/student/unit-notes/${nodeId}/pages/${pageId}`
+    `/student/unit-notes/${nodeId}/pages/${pageId}`,
+    options?.keepalive
+      ? { adapter: 'fetch', fetchOptions: { keepalive: true } }
+      : undefined
   );
   return unwrapEnvelope(response, dto.library);
 };

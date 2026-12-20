@@ -14,7 +14,6 @@ import {
   useNotePins,
 } from '@/features/unit-note/hooks/use-note-collaboration';
 import { usePageOps } from '@/features/unit-note/hooks/use-page-ops';
-import { usePaperFocus } from '@/features/unit-note/hooks/use-paper-focus';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { useUnitNoteUploadRows } from '@/features/unit-note/hooks/use-unit-note-upload';
 import { canAdd } from '@/features/unit-note/lib/page-ops';
@@ -26,6 +25,7 @@ import { Input } from '@/shared/components/ui/input';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
+import { usePaperFocus } from '@/shared/hooks/use-paper-focus';
 import { cn } from '@/shared/lib/utils';
 import { Maximize2 } from 'lucide-react';
 
@@ -468,7 +468,7 @@ const NoteStage = ({
   const { addFiles } = useUnitNoteUploadRows(nodeId);
   // 쪽 추가·목록·옮기기·지우기(시안 v3.1.10 부품 4, A327~A333).
   const [pageListOpen, setPageListOpen] = useState(false);
-  const { focus, setFocus } = usePaperFocus(full);
+  const { focus, setFocus } = usePaperFocus(full, !teacher);
   const pageOps = usePageOps(nodeId, detail.pages, index, (next) =>
     setIndex(Math.max(0, next))
   );

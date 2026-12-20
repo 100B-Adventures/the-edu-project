@@ -80,8 +80,9 @@ export const MyTurnStrip = ({
           </b>
         </Link>
       ) : (
-        <button
+        <Button
           type="button"
+          variant="unstyled"
           data-testid="my-turn-homework"
           onClick={() => jump(MY_TURN_ANCHORS.homework)}
           className={CELL}
@@ -90,20 +91,22 @@ export const MyTurnStrip = ({
             오늘 낼 과제
           </small>
           <b className="font-body2-heading text-text-main">없어요</b>
-        </button>
+        </Button>
       )}
-      <button
+      <Button
         type="button"
+        variant="unstyled"
         data-testid="my-turn-qna"
         onClick={() => jump(MY_TURN_ANCHORS.qna)}
         className={CELL}
       >
         <small className="font-caption-heading text-gray-9">내 질문</small>
         <b className="font-body2-heading text-text-main">질문과 답변 보기</b>
-      </button>
+      </Button>
       {lecture ? (
-        <button
+        <Button
           type="button"
+          variant="unstyled"
           data-testid="my-turn-lecture"
           onClick={() => jump(MY_TURN_ANCHORS.lecture)}
           className={cn(CELL, THIRD)}
@@ -114,7 +117,7 @@ export const MyTurnStrip = ({
           <b className="font-body2-heading text-text-main line-clamp-2">
             {lecture.orderNo}강 · {lecture.title}
           </b>
-        </button>
+        </Button>
       ) : (
         <span className={cn(CELL, THIRD)}>
           <small className="font-caption-heading text-gray-9">

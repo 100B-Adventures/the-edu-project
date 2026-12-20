@@ -2,8 +2,6 @@ import Link from 'next/link';
 
 import { cn } from '@/shared/lib';
 
-import { ProgressRing } from './progress-ring';
-
 type RoomCardProps = {
   name: string;
   teacherName?: string | null;
@@ -18,8 +16,6 @@ type RoomCardProps = {
   metaLine?: string;
   /** 머리 카드 오른쪽 진행률 막대. 없으면 안 그린다. */
   progress?: { label: string; percent: number };
-  /** 58일 프로그램 진행 고리. 있으면 방 그림·진행 막대 자리에 이것을 그린다. */
-  ring?: { day: number; total: number };
   href?: string;
   selected?: boolean;
   variant?: 'office' | 'chip' | 'row';
@@ -37,7 +33,6 @@ export const RoomCard = ({
   artSrc,
   metaLine,
   progress,
-  ring,
   href,
   selected = false,
   variant = 'office',
@@ -103,7 +98,7 @@ export const RoomCard = ({
           {stats.join('  ·  ')}
         </p>
       )}
-      {progress && !ring && (
+      {progress && (
         <div
           data-testid="office-progress"
           className="gap-inline-gap flex max-w-80 flex-col"
@@ -134,20 +129,12 @@ export const RoomCard = ({
     <section
       className={cn(
         'border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white',
-        (artSrc || ring) && 'gap-block-gap flex-row items-center',
+        artSrc && 'gap-block-gap flex-row items-center',
         variant === 'row' && 'flex-row items-center justify-between',
         className
       )}
     >
-      {ring ? (
-        <>
-          <ProgressRing
-            day={ring.day}
-            total={ring.total}
-          />
-          <div className="gap-content-gap flex min-w-0 flex-col">{body}</div>
-        </>
-      ) : artSrc ? (
+      {artSrc ? (
         <>
           <span
             data-testid="office-header-art"

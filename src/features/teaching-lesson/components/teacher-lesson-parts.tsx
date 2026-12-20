@@ -275,7 +275,7 @@ export const DayRow = ({
                         className="font-body2-heading text-text-main bg-gray-1 rounded-card flex items-start gap-2 px-3 py-3"
                       >
                         <span
-                          className="bg-orange-9 mt-2 size-1.5 shrink-0 rounded-[1px]"
+                          className="bg-orange-9 mt-2 size-1.5 shrink-0 rounded-xs"
                           aria-hidden="true"
                         />
                         <span>{line}</span>

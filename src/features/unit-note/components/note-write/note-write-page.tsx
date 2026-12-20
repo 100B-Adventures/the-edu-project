@@ -19,7 +19,6 @@ import {
   NoteFloatingTools,
 } from '@/features/unit-note/components/odokgong/note-view-floating';
 import { NoteFullToggle } from '@/features/unit-note/components/odokgong/note-viewer-header';
-import { usePaperFocus } from '@/features/unit-note/hooks/use-paper-focus';
 import { usePhotoUrls } from '@/features/unit-note/hooks/use-photo-urls';
 import {
   useAppendUnitNotePages,
@@ -61,6 +60,7 @@ import {
 import { Button } from '@/shared/components/ui';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
+import { usePaperFocus } from '@/shared/hooks/use-paper-focus';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -172,6 +172,18 @@ export const NoteWritePage = ({
   );
   const unitDetail = useUnitNoteDetailQuery(nodeId).data?.detail;
   const detail = unitDetail ?? EMPTY_DETAIL(nodeId);
+  // 쪽 목록·쪽 칩·알림이 보여 줄 실제 쪽. 새 노트(또는 아직 못 읽음)는 서버 쪽이 없어 빈 종이 한 쪽만 있다.
+  const pageRows =
+    isNew || !unitDetail || unitDetail.pages.length === 0
+      ? [NEW_PAGE]
+      : unitDetail.pages;
+  const pageIndex = isNew
+    ? 0
+    : Math.max(
+        0,
+        pageRows.findIndex((entry) => entry.pageId === pageId)
+      );
+  const pageTotal = pageRows.length;
   const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
   // 새 노트 저장에서 쪽은 만들어졌는데 뒤 확인이 실패하면 그 쪽 번호를 기억해, 다시 저장할 때 같은 노트가 또 생기지 않게 한다.
   const createdPageRef = useRef<number | null>(null);
@@ -446,7 +458,7 @@ export const NoteWritePage = ({
           },
         ],
       });
-      showBottomToast('2쪽을 새로 넣었어요');
+      showBottomToast(`${pageTotal + 1}쪽을 새로 넣었어요`);
     } catch {
       showBottomToast('쪽을 넣지 못했어요. 노트에서 다시 넣어 주세요.');
     }
@@ -582,7 +594,9 @@ export const NoteWritePage = ({
     onError: async (error) => {
       addPageAfterSaveRef.current = false;
       // AC-85g: 실패하면 쓴 것이 그대로 남고 저장 단추가 '다시 저장'이 된다.
-      showBottomToast('저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.');
+      showBottomToast(
+        '저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.'
+      );
       try {
         await saveNoteDraft(draftKey, await buildDraft());
         setDraftSaved(true);
@@ -674,8 +688,8 @@ export const NoteWritePage = ({
             편집 중 · 자동 저장
           </small>
           <NotePageChip
-            index={0}
-            total={1}
+            index={pageIndex}
+            total={pageTotal}
             open={pageListOpen}
             onToggle={() => setPageListOpen((open) => !open)}
             className="whitespace-nowrap"
@@ -815,19 +829,28 @@ export const NoteWritePage = ({
           {focus && !full && (
             <NoteFocusBar
               title={noteTitle || '새 개념노트'}
-              index={0}
-              total={1}
+              index={pageIndex}
+              total={pageTotal}
               onFull={() => setFull(true)}
               onExit={() => setFocus(false)}
             />
           )}
           {pageListOpen && (
             <NotePageList
-              pages={[NEW_PAGE]}
-              index={0}
+              pages={pageRows}
+              index={pageIndex}
               ops={{
                 busy: save.isPending,
                 addBlank: () => {
+                  // 저장 단추와 같은 차단: 저장본을 되살리는 중이거나 되살리지 못했으면 빈 판이 최신 판이 되므로 저장하지 않는다.
+                  if (restoring || restoreFailed) {
+                    showBottomToast(
+                      restoring
+                        ? '쓴 것을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요.'
+                        : '쓴 것을 다 불러오지 못했어요. 새로고침한 뒤에 쪽을 넣어 주세요.'
+                    );
+                    return;
+                  }
                   addPageAfterSaveRef.current = true;
                   save.mutate();
                 },

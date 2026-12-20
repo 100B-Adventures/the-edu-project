@@ -7,6 +7,7 @@ import { toast } from 'react-toastify';
 import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
+import { usePaperFocus } from '@/shared/hooks/use-paper-focus';
 import { cn } from '@/shared/lib';
 import {
   ExternalLink,
@@ -35,9 +36,6 @@ import { useShellPersistence } from '../model/use-shell-persistence';
 import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
 import { type EditViewMode, ViewModeSwitch } from './view-mode-switch';
-
-/** 집중 모드를 기기에 남기는 키(종이 화면 공용, paper-shell 부품 2). */
-const FOCUS_STORAGE_KEY = 'odk.paperFocus';
 
 /** 시안 창 id(#w-ex 등)와 같은 이름을 붙여 시안 선택자가 앱에서도 같은 창을 가리키게 한다. */
 const windowDomId = (panelId: string) =>
@@ -152,45 +150,8 @@ export const EditShell = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [full]);
-  // 집중 모드(paper-shell 부품 2): 기기에 저장해 다음 종이 화면에도 유지한다. 첫 화면은 꺼진 채 그리고 붙은 뒤에 불러온다(#418 방지).
-  const [focus, setFocusState] = useState(false);
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem(FOCUS_STORAGE_KEY) === '1')
-        setFocusState(true);
-    } catch {
-      /* 저장소 없음 */
-    }
-  }, []);
-  const setFocus = (next: boolean) => {
-    setFocusState(next);
-    try {
-      window.localStorage.setItem(FOCUS_STORAGE_KEY, next ? '1' : '0');
-    } catch {
-      /* 저장소 없음 */
-    }
-    toast(
-      next
-        ? '집중: 메뉴를 치웠어요. 위 띠의 집중 끄기로 돌아와요'
-        : '메뉴를 다시 보여요'
-    );
-  };
-  useEffect(() => {
-    const root = document.documentElement;
-    if (focus) root.dataset.paperFocus = 'true';
-    else delete root.dataset.paperFocus;
-    return () => {
-      delete root.dataset.paperFocus;
-    };
-  }, [focus]);
-  useEffect(() => {
-    if (!focus || full) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFocus(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [focus, full]);
+  // 집중 모드(paper-shell 부품 2): 상태·저장 키·Esc·알림은 노트 화면과 같은 훅 한 곳에서 쓴다. 전체 화면 중에는 Esc 가 전체 화면을 먼저 끈다.
+  const { focus, setFocus } = usePaperFocus(full);
   const [dock, dispatch] = useReducer(dockReducer, undefined, createDockState);
   const [railFold, setRailFold] = useState<RailFold>(
     defaultRailFold ? 'fold' : 'open'

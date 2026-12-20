@@ -1,8 +1,8 @@
 'use client';
 
-import { Library, PencilLine } from 'lucide-react';
-
+import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
+import { Library, PencilLine } from 'lucide-react';
 
 export type BestKind = 'CONCEPT' | 'SOLUTION';
 
@@ -32,9 +32,10 @@ export const BestKindTabs = ({
     {KINDS.map(({ id, label, Icon }) => {
       const active = id === value;
       return (
-        <button
+        <Button
           key={id}
           type="button"
+          variant="unstyled"
           role="tab"
           aria-selected={active}
           onClick={() => onChange(id)}
@@ -53,7 +54,7 @@ export const BestKindTabs = ({
               {counts[id]}
             </span>
           ) : null}
-        </button>
+        </Button>
       );
     })}
   </div>

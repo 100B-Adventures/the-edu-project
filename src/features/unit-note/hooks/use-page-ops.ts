@@ -58,10 +58,17 @@ export const usePageOps = (
     return library;
   };
 
+  // 대기 중 삭제를 먼저 보낸 뒤의 쪽 수(서버 기준)다. 그 앞 쪽 수로 자리를 계산하면 지운 쪽이 되살아나고 번호가 어긋난다.
+  const pagesNow = () =>
+    queryClient.getQueryData<UnitNoteLibrary>(unitNoteKeys.detail(nodeId))
+      ?.detail?.pages ?? pages;
+
   const addBlank = (where: AddWhere, at = index) =>
     run(async () => {
-      if (!canAdd(total)) return;
-      const position = insertPosition(where, at, total);
+      if (!(await commitPending())) return;
+      const count = pagesNow().length;
+      if (!canAdd(count)) return;
+      const position = insertPosition(where, at, count);
       const uploaded = await drawingUpload.uploadDrawingAsync({
         strokes: [],
         photos: [],
@@ -86,7 +93,7 @@ export const usePageOps = (
       });
       done(library);
       const created = library.detail?.pages.at(-1);
-      if (created && position <= total) {
+      if (created && position <= count) {
         library = await moveTo(created.pageId, position);
       }
       goTo(position - 1);
@@ -95,8 +102,10 @@ export const usePageOps = (
 
   const move = (from: number, to: number) =>
     run(async () => {
-      const page = pages[from];
-      if (!page || to < 0 || to >= total) return;
+      if (!(await commitPending())) return;
+      const current = pagesNow();
+      const page = current[from];
+      if (!page || to < 0 || to >= current.length) return;
       await moveTo(page.pageId, to + 1);
       goTo(to);
       showBottomToast(`${to + 1}쪽 자리로 옮겼어요`);
@@ -113,21 +122,38 @@ export const usePageOps = (
     timer: ReturnType<typeof setTimeout>;
   } | null>(null);
 
-  const commitPending = async () => {
+  /** 대기 중 삭제를 보낸다. 보낼 것이 없거나 보냈으면 true, 실패해 화면을 되돌렸으면 false(뒤 작업은 멈춘다). */
+  const commitPending = async (): Promise<boolean> => {
     const entry = pending.current;
-    if (!entry) return;
+    if (!entry) return true;
     pending.current = null;
     clearTimeout(entry.timer);
     try {
       done(await repository.deletePage(nodeId, entry.page.pageId));
+      return true;
     } catch {
       queryClient.setQueryData(unitNoteKeys.detail(nodeId), entry.prev);
       showBottomToast('쪽을 지우지 못했어요. 다시 시도해 주세요.');
+      return false;
     }
   };
   const flush = useRef(commitPending);
   flush.current = commitPending;
   useEffect(() => () => void flush.current(), []);
+  // 새로고침·탭 닫기: 7초 안이라도 대기 중 삭제를 잃지 않게, 브라우저가 끝까지 보내 주는 keepalive 요청으로 보낸다(응답은 기다리지 않는다).
+  useEffect(() => {
+    const onHide = () => {
+      const entry = pending.current;
+      if (!entry) return;
+      pending.current = null;
+      clearTimeout(entry.timer);
+      void repository
+        .deletePage(nodeId, entry.page.pageId, { keepalive: true })
+        .catch(() => undefined);
+    };
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, [nodeId]);
 
   const remove = async (at: number) => {
     const page = pages[at];

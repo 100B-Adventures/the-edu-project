@@ -1,10 +1,10 @@
-import { attachPhoto } from '@/tests/attach-photo';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import { attachPhoto } from '@/tests/attach-photo';
 import { renderWithProviders } from '@/tests/utils';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NoteWritePage } from './note-write-page';
 
@@ -42,6 +42,7 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   uploadPhoto: vi.fn(),
   legacy: vi.fn(),
+  detail: vi.fn(() => ({ data: undefined as unknown })),
 }));
 
 vi.mock('@/features/unit-note/lib/ink-draft', async (importOriginal) => ({
@@ -130,7 +131,7 @@ vi.mock(
       typeof import('@/features/unit-note/hooks/use-unit-note-query')
     >()),
     useAppendUnitNotePages: () => ({ mutateAsync: mocks.append }),
-    useUnitNoteDetailQuery: () => ({ data: undefined }),
+    useUnitNoteDetailQuery: () => mocks.detail(),
     useRenameUnitNote: () => ({
       mutate: mocks.rename,
       mutateAsync: mocks.rename,
@@ -476,6 +477,106 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
   });
 });
 
+const savedDetail = (pageIds: number[]) => ({
+  data: {
+    detail: {
+      pages: pageIds.map((id) => ({ pageId: id })),
+      teachingLayers: [],
+    },
+  },
+});
+
+describe('기존 노트에서 쪽 추가(T-NWR-PAGES-4·5, 통합 검수 2번)', () => {
+  beforeEach(() => {
+    mocks.detail.mockImplementation(() => savedDetail([90, 91, 92]));
+    mocks.saveVersion.mockReset();
+    mocks.saveVersion.mockResolvedValue({ id: 7, versionNo: 3 });
+    mocks.upload.mockReset();
+    mocks.upload.mockResolvedValue({ mediaId: 'media-blank' });
+    mocks.append.mockReset();
+    mocks.append.mockResolvedValue({ detail: { pages: [] } });
+    mocks.toast.mockClear();
+    mocks.versions.mockResolvedValue([]);
+  });
+  afterEach(() => {
+    mocks.detail.mockImplementation(() => ({ data: undefined }));
+  });
+
+  it('T-NWR-PAGES-4 쪽 칩과 알림이 실제 쪽 수를 쓴다(3쪽 중 2쪽을 열고 하나 더 넣으면 "4쪽")', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    expect(screen.getByTestId('note-page-list-toggle')).toHaveTextContent(
+      '2 / 3쪽'
+    );
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.click(screen.getByTestId('note-page-list-toggle'));
+    await user.click(screen.getByTestId('note-page-add-end'));
+    await waitFor(() => expect(mocks.append).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith('4쪽을 새로 넣었어요')
+    );
+  });
+
+  it('T-NWR-PAGES-5 거절: 저장된 판을 되살리는 동안에는 쪽 추가가 저장하지 않아 빈 판이 최신 판이 되지 않는다', async () => {
+    mocks.versions.mockResolvedValue([
+      {
+        id: 4,
+        versionNo: 2,
+        handwriting: JSON.stringify({
+          text: '본문',
+          strokes: [],
+          paperPhoto: 'data:image/jpeg;base64,QUJD',
+        }),
+      },
+    ]);
+    let release: (value: unknown) => void = () => undefined;
+    mocks.legacy.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '저장' })).toBeDisabled()
+    );
+    await user.click(screen.getByTestId('note-page-list-toggle'));
+    await user.click(screen.getByTestId('note-page-add-end'));
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
+    expect(mocks.upload).not.toHaveBeenCalled();
+    expect(mocks.append).not.toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.stringContaining('불러오는 중')
+    );
+    release({
+      id: 'l1',
+      mediaId: null,
+      x: 0.1,
+      y: 0.1,
+      w: 0.6,
+      ar: 0.75,
+      src: 'data:image/jpeg;base64,QUJD',
+      legacy: true,
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '저장' })).toBeEnabled()
+    );
+  });
+});
+
 describe('N4 처음부터 골라진 펜을 한 번 누르면 색·굵기 창이 열린다(edit-toolbar T-a~T-e)', () => {
   it('T-NWR-PEN-1 펜 한 번에 열리고 두 번째에 닫히며, 지우개를 누르면 닫힌다', async () => {
     const user = userEvent.setup();
@@ -738,7 +839,9 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     await waitFor(() => expect(mocks.rename).toHaveBeenCalledTimes(1));
     expect(mocks.push).not.toHaveBeenCalled();
     // AC-85g: 실패하면 쓴 것이 남고 저장 단추 이름이 '다시 저장'이 된다.
-    expect(await screen.findByRole('button', { name: '다시 저장' })).toBeEnabled();
+    expect(
+      await screen.findByRole('button', { name: '다시 저장' })
+    ).toBeEnabled();
     await user.click(screen.getByRole('button', { name: '다시 저장' }));
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
     expect(mocks.rename).toHaveBeenCalledTimes(2);
