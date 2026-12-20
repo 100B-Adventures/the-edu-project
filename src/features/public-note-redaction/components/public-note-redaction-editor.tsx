@@ -138,7 +138,7 @@ export const PublicNoteRedactionEditor = ({
                 onClick={deleteSelectedRectangle}
                 data-testid="public-note-redaction-delete"
               >
-                <Trash2 aria-hidden="true" className="mr-inline-gap size-4" />
+                <Trash2 aria-hidden="true" className="size-4" />
                 선택 영역 삭제
               </Button>
             </div>

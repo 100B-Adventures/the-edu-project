@@ -130,7 +130,7 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
           스터디룸이 생성되고 학생이 바로 승인됐습니다.
         </p>
         <Link
-          className="bg-orange-9 mt-5 inline-grid min-h-11 place-items-center rounded-lg px-5 text-sm font-bold text-white"
+          className="bg-odok-cta mt-5 inline-grid min-h-11 place-items-center rounded-lg px-5 text-sm font-bold text-white"
           href={PRIVATE.ROOM.DETAIL(accepted.studyRoomId)}
         >
           스터디룸 열기

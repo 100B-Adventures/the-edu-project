@@ -746,6 +746,16 @@ html[data-paper-focus='true'] [data-shell-body] {
   --color-gray-8: var(--gray-9);
 }
 
+/* 공개 홈(시안 home.html): 주요 단추 #b8380f, 제목 강조 #e24a1b. 머리·아래 고정 단추까지 body 범위(QA pub.home).
+   커뮤니티·노트·고민상담은 강조색만 #e24a1b(pub.feed·pub.note·pub.worry). pub.sales·pub.ebook·pub.login 은 #d13800 그대로. */
+body:has([data-odok-home]) {
+  --color-odok-cta: var(--odok-acc-deep);
+  --color-orange-9: var(--odok-acc);
+}
+body:has([data-odok-accent]) {
+  --color-orange-9: var(--odok-acc);
+}
+
 /* 시안 today.html·p58-day.html:7 은 body 바탕이 흰색이다(그 밖 화면은 _shell.css 의 --bg 베이지). 이 두 화면 루트의 data-odok-white 가 학생 셸 바탕을 흰색으로 바꾼다. */
 [data-odok-shell]:has([data-odok-white]) {
   background-color: var(--color-gray-white);

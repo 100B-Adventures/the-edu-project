@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { TEACHER_VIDEOS } from '@/features/home/content/odokgong-home';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { PUBLIC } from '@/shared/constants';
-import { Play } from 'lucide-react';
+import { CirclePlay } from 'lucide-react';
 
 type TeacherVideo = (typeof TEACHER_VIDEOS)[number];
 
@@ -19,7 +19,7 @@ export const TeacherVideoStrip = ({
     <section
       aria-label="선생님 영상"
       data-testid="teacher-video-strip"
-      className="gap-content-gap flex flex-col"
+      className="gap-content-gap max-tablet:border-line-line1 max-tablet:border-t max-tablet:pt-block-gap flex flex-col"
     >
       <div className="flex items-baseline justify-between">
         <h2 className="font-headline2-heading text-text-main">
@@ -51,8 +51,9 @@ export const TeacherVideoStrip = ({
                     className="size-full object-cover opacity-90 transition-transform group-hover:scale-105"
                   />
                   <span className="absolute inset-0 m-auto grid size-13 place-items-center rounded-full bg-white/90">
-                    <Play
-                      size={22}
+                    <CirclePlay
+                      size={20}
+                      strokeWidth={1.8}
                       aria-hidden="true"
                       className="text-gray-12"
                     />

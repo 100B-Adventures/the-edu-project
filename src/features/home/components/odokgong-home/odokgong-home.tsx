@@ -70,7 +70,7 @@ const ResumeLine = () => {
       <Link
         href={RESUME_HREF[item.kind]}
         aria-label={`내 학습 · ${RESUME_LABEL[item.kind]}`}
-        className="min-h-touch-min rounded-pill bg-orange-9 font-label-heading inline-flex items-center px-5 text-white"
+        className="min-h-touch-min rounded-pill bg-odok-cta font-label-heading inline-flex items-center px-5 text-white"
       >
         내 학습
       </Link>
@@ -282,6 +282,7 @@ export const OdokgongHome = () => {
     <main
       className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col"
       data-testid="odokgong-home"
+      data-odok-home
     >
       {member?.role === 'ROLE_STUDENT' && <ResumeLine />}
       <section
@@ -307,7 +308,7 @@ export const OdokgongHome = () => {
           {SHELL_CAPABILITIES.levelTest && (
             <Link
               href="/level"
-              className="min-h-control-lg px-button-wide-x rounded-pill bg-orange-9 font-hero-cta shadow-cta inline-flex items-center justify-center text-white"
+              className="min-h-control-lg px-button-wide-x rounded-pill bg-odok-cta font-hero-cta inline-flex items-center justify-center text-white"
             >
               {PROGRAM_BOARD.levelCta}
             </Link>
@@ -322,12 +323,12 @@ export const OdokgongHome = () => {
         {!member && (
           <p
             data-testid="home-parent-note"
-            className="font-hero-note text-gray-10"
+            className="font-hero-note text-gray-10 mt-1 px-1"
           >
             {PARENT_NOTE.text}{' '}
             <Link
               href="/program"
-              className="font-hero-note text-orange-9 min-h-touch-min inline-flex items-center underline underline-offset-4"
+              className="font-hero-note text-orange-9 underline underline-offset-3"
             >
               {PARENT_NOTE.link}
             </Link>
@@ -445,7 +446,7 @@ export const OdokgongHome = () => {
           </h2>
           <Link
             href={PUBLIC.CORE.LOGIN}
-            className="min-h-control-lg px-button-wide-x rounded-pill bg-orange-9 font-label-heading shadow-cta inline-flex items-center justify-center text-white"
+            className="min-h-control-lg px-button-wide-x rounded-pill bg-odok-cta font-label-heading inline-flex items-center justify-center text-white"
           >
             {JOIN_BLOCK.cta}
           </Link>

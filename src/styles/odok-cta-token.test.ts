@@ -29,4 +29,14 @@ describe('odok-cta 토큰 (시안 --acc / --acc-deep 분리)', () => {
     expect(block![1]).toMatch(/--color-orange-9:\s*var\(--odok-acc\);/);
     expect(shell).not.toMatch(/--color-orange-9:\s*var\(--odok-acc-deep\)/);
   });
+
+  it('CTA-4 공개 홈은 단추 #b8380f·강조 #e24a1b, 커뮤니티·고민상담은 강조만 #e24a1b', () => {
+    const shell = css('mvp-h-shell.css');
+    const home = shell.match(/body:has\(\[data-odok-home\]\)\s*\{([^}]*)\}/);
+    expect(home![1]).toMatch(/--color-odok-cta:\s*var\(--odok-acc-deep\)/);
+    expect(home![1]).toMatch(/--color-orange-9:\s*var\(--odok-acc\)/);
+    const acc = shell.match(/body:has\(\[data-odok-accent\]\)\s*\{([^}]*)\}/);
+    expect(acc![1]).toMatch(/--color-orange-9:\s*var\(--odok-acc\)/);
+    expect(acc![1]).not.toMatch(/odok-cta/);
+  });
 });

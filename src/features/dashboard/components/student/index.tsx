@@ -90,7 +90,7 @@ const DashboardStudent = () => {
               </div>
               <Link
                 href={PRIVATE.DASHBOARD.EXAM_ATTEMPT(inProgressExam.attemptId)}
-                className="bg-orange-9 border-orange-10 inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-xs font-extrabold text-white"
+                className="bg-odok-cta border-odok-cta inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-xs font-extrabold text-white"
               >
                 이어 풀기
               </Link>
