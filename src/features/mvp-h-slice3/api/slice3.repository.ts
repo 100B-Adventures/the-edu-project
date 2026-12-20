@@ -408,6 +408,14 @@ export const slice3Repository = {
     );
     return unwrapEnvelope(response, unknownValue) as Declaration;
   },
+  /** AC-87e '내리기': 바로 나만 보기로 돌린다(승인 대기 중이어도 된다). */
+  unpublishDeclaration: async (id: number): Promise<Declaration> => {
+    const response = await api.private.patch(
+      `/student/declarations/${id}/visibility`,
+      { visibility: 'PRIVATE' }
+    );
+    return unwrapEnvelope(response, unknownValue) as Declaration;
+  },
   /** D2(AC-87c): 이번 주 기록 함께 보이기. 공개 범위는 그대로 두고 이 값만 바꾼다. */
   setDeclarationWeeklyLog: async (
     id: number,

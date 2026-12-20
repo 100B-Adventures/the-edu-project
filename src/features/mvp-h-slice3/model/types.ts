@@ -244,6 +244,8 @@ export type Declaration = {
   photoUrl?: string | null;
   /** 이번 주 기록 함께 보이기(기본 꺼짐, 서버 show_weekly_log). */
   showWeeklyLog?: boolean;
+  /** 운영 승인이 난 공개 글인지(AC-87e). visibility 가 PUBLIC_ANON 이어도 false 면 본인만 본다. */
+  approved?: boolean;
 };
 
 export type BestCandidate = {

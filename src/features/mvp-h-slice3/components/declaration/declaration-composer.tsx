@@ -220,6 +220,21 @@ export const DeclarationComposer = ({
     await publishSaved(saved.id);
     setBusy(false);
   };
+  const isPending = saved?.visibility === 'PUBLIC_ANON' && !saved.approved;
+  const isLive = saved?.visibility === 'PUBLIC_ANON' && saved.approved === true;
+  const unpublish = async () => {
+    if (!saved) return;
+    setBusy(true);
+    try {
+      setSaved(await slice3Repository.unpublishDeclaration(saved.id));
+      onChanged();
+      setNotice('나만 보기로 돌렸어요');
+    } catch {
+      setMessage('내리지 못했어요. 다시 눌러 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  };
   const evaluation = saved
     ? declarationEvaluation(saved, savedAiConsent)
     : null;
@@ -408,7 +423,8 @@ export const DeclarationComposer = ({
           data-testid="declare-name-note"
           className="font-caption-normal text-gray-9"
         >
-          미리보기와 달리 공개 카드에는 아직 고른 이름이 안 나가요. 지금은 익명으로만 보여요.
+          미리보기와 달리 공개 카드에는 아직 고른 이름이 안 나가요. 지금은
+          익명으로만 보여요.
         </p>
       )}
       <Button
@@ -499,22 +515,47 @@ export const DeclarationComposer = ({
           </p>
           <div className="gap-content-gap flex flex-col">
             <StatusBadge
-              variant={
-                saved.visibility === 'PUBLIC_ANON' ? 'success' : 'default'
-              }
+              variant={isLive ? 'success' : 'default'}
               label={
-                saved.visibility === 'PUBLIC_ANON'
+                isLive
                   ? '익명 공개 중'
-                  : '비공개 저장'
+                  : isPending
+                    ? '운영 확인 뒤 보여요'
+                    : '비공개 저장'
               }
             />
+            {isPending && (
+              <div
+                data-testid="declare-pending"
+                className="border-line-line1 rounded-card gap-inline-gap p-card-pad bg-gray-1 flex flex-col border"
+              >
+                <b className="font-body2-heading text-text-main">
+                  확인되면 커뮤니티에 공개돼요
+                </b>
+                <small className="font-caption-normal text-gray-9">
+                  보통 하루 안에 확인해요. 그 전까지는 나만 봐요. 언제든 내릴 수
+                  있어요.
+                </small>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="compact"
+                  className="self-start"
+                  data-testid="declare-unpublish"
+                  disabled={busy}
+                  onClick={() => void unpublish()}
+                >
+                  내리기 · 나만 보기로
+                </Button>
+              </div>
+            )}
             <b className="font-body2-heading text-text-main">
               커뮤니티 공개 설정
             </b>
             <p className="font-caption-normal text-gray-9">
               연락처와 이메일을 가린 미리보기만 익명으로 공개해요.
             </p>
-            {saved.photoMediaId && saved.visibility !== 'PUBLIC_ANON' && (
+            {saved.photoMediaId && !isLive && !isPending && (
               <label className="font-body2-normal text-text-main min-h-touch-min flex items-center gap-3">
                 <TouchCheckbox
                   data-testid="declare-saved-confirm"
@@ -553,13 +594,16 @@ export const DeclarationComposer = ({
             <Button
               onClick={publish}
               disabled={
-                saved.visibility === 'PUBLIC_ANON' ||
+                isLive ||
+                isPending ||
                 (Boolean(saved.photoMediaId) && !savedConfirmed)
               }
             >
-              {saved.visibility === 'PUBLIC_ANON'
+              {isLive
                 ? '익명 공개 중'
-                : '익명으로 공개하기'}
+                : isPending
+                  ? '운영 확인 대기 중'
+                  : '익명으로 공개하기'}
             </Button>
           </div>
         </div>

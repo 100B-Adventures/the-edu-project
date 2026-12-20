@@ -568,7 +568,11 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     await waitFor(() =>
       expect(mocks.publishDeclaration).toHaveBeenCalledWith(9)
     );
-    expect(await screen.findAllByText('익명 공개 중')).toHaveLength(2);
+    // AC-87e: 공개를 눌러도 운영 승인 전에는 '익명 공개 중'이 아니라 승인 대기다.
+    expect(
+      await screen.findByText('확인되면 커뮤니티에 공개돼요')
+    ).toBeVisible();
+    expect(screen.queryByText('익명 공개 중')).not.toBeInTheDocument();
   });
 
   test('T-S2-UI-04 교무실 베스트의 역할, 빈 상태, 오류 복구 탐색을 보인다', async () => {
