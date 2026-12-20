@@ -65,6 +65,12 @@ const TABS = [
   { id: 'qna', label: '질문', path: 'qna', Icon: MessageSquare },
 ] as const;
 
+/** 학생이 보는 빈 공지 문구(화면 정의서 day.room E-ROOM-3). */
+const STUDENT_NOTICE_EMPTY = {
+  title: '아직 공지가 없어요',
+  hint: '선생님이 올리면 알림으로 알려 드려요.',
+};
+
 /**
  * 교무실 틀(FDD §5.7). 머리 카드, 방 전환 칩(방이 둘 이상일 때), 탭 넷(주소로 가름), 본문.
  * 방 안 왼쪽 메뉴는 상시 열린 둘째 사이드바가 아니라 "방 관리" 서랍(구성원 줄 머리의 버튼)에 두고, 기능은 하나도 지우지 않는다.
@@ -487,7 +493,7 @@ export const OfficeFrame = ({
                   >
                     <Link
                       href={`/study-rooms/${studyRoomId}/qna/new`}
-                      data-testid="office-ask-fab"
+                      data-testid="office-ask-link"
                     >
                       <MessageSquare
                         aria-hidden
@@ -509,10 +515,7 @@ export const OfficeFrame = ({
                   status={noticeStatus}
                   notice={latestNotice ?? null}
                   onRetry={() => noticesQuery.refetch()}
-                  emptyHint={{
-                    title: '아직 공지가 없어요',
-                    hint: '선생님이 올리면 알림으로 알려 드려요.',
-                  }}
+                  emptyHint={STUDENT_NOTICE_EMPTY}
                 />
                 {memberStrip}
               </aside>
@@ -557,6 +560,9 @@ export const OfficeFrame = ({
                   status={noticeStatus}
                   notice={latestNotice ?? null}
                   onRetry={() => noticesQuery.refetch()}
+                  emptyHint={
+                    role === 'student' ? STUDENT_NOTICE_EMPTY : undefined
+                  }
                 />
                 {teacherSplit && memberStrip}
               </aside>

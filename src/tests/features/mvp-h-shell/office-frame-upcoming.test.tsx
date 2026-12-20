@@ -283,6 +283,7 @@ describe('학생 교무실 한 화면: 카드 순서 (day.room 3.1.13, T-SHL-G11
     expect(before(qna, aside)).toBe(true);
     expect(within(aside).getByTestId('office-notice-card')).toBeInTheDocument();
     expect(screen.queryByTestId('office-ask-fab')).toBeNull();
+    expect(qna).toContainElement(screen.getByTestId('office-ask-link'));
   });
 
   it('과제가 3건을 넘으면 "과제 N개 더 보기" 가 붙고 누르면 나머지가 그 자리에 붙고 단추는 사라진다', () => {
