@@ -11,13 +11,7 @@ import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
-import {
-  LayoutGrid,
-  List,
-  ListChecks,
-  RefreshCw,
-  Users,
-} from 'lucide-react';
+import { LayoutGrid, List, ListChecks, RefreshCw, Users } from 'lucide-react';
 
 import { useChangeStudyRoomStatus } from '../../hooks/use-change-study-room-status';
 import { useTeacherDashboardStudyRoomListQuery } from '../../hooks/use-teacher-dashboard-query';
@@ -178,7 +172,9 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
       aria-label="학생 이름, 스터디룸 이름으로 검색"
       className={cn(
         'border-gray-3 min-h-control-sm rounded-button border px-3 text-xs',
-        isMvpHShellEnabled() ? 'w-44' : 'min-w-45 flex-1'
+        isMvpHShellEnabled()
+          ? 'shell:w-44 shell:flex-none min-w-0 flex-1'
+          : 'min-w-45 flex-1'
       )}
       data-testid="teacher-rooms-search"
     />
@@ -257,7 +253,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                 </UnstyledButton>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2 pb-1">
+            <div className="gap-content-gap shell:order-2 shell:ml-auto shell:basis-auto order-3 flex basis-full flex-wrap items-center pb-1">
               {searchInput}
               <Link
                 href="/study-rooms/new"
@@ -266,38 +262,38 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
               >
                 스터디룸 만들기
               </Link>
-              <div
-                className="bg-gray-2 rounded-button flex w-fit p-1"
-                aria-label="학생 현황 보기 방식"
-              >
-                {(
-                  [
-                    ['LIST', '목록', List],
-                    ['CARD', '카드', LayoutGrid],
-                  ] as const
-                ).map(([value, label, Icon]) => (
-                  <UnstyledButton
-                    key={value}
-                    variant="unstyled"
-                    size="none"
-                    type="button"
-                    aria-pressed={viewMode === value}
-                    onClick={() => setViewMode(value)}
-                    className={cn(
-                      'min-h-control-sm rounded-button px-button-compact-x inline-flex items-center gap-1 text-xs font-bold',
-                      viewMode === value
-                        ? 'text-gray-12 bg-white shadow-sm'
-                        : 'text-gray-9'
-                    )}
-                  >
-                    <Icon
-                      aria-hidden
-                      className="size-4"
-                    />
-                    <span className="max-shell:sr-only">{label}</span>
-                  </UnstyledButton>
-                ))}
-              </div>
+            </div>
+            <div
+              className="bg-gray-2 rounded-button shell:order-3 shell:ml-0 order-2 mb-1 ml-auto flex w-fit p-1"
+              aria-label="학생 현황 보기 방식"
+            >
+              {(
+                [
+                  ['LIST', '목록', List],
+                  ['CARD', '카드', LayoutGrid],
+                ] as const
+              ).map(([value, label, Icon]) => (
+                <UnstyledButton
+                  key={value}
+                  variant="unstyled"
+                  size="none"
+                  type="button"
+                  aria-pressed={viewMode === value}
+                  onClick={() => setViewMode(value)}
+                  className={cn(
+                    'min-h-control-sm rounded-button px-button-compact-x inline-flex items-center gap-1 text-xs font-bold',
+                    viewMode === value
+                      ? 'text-gray-12 bg-white shadow-sm'
+                      : 'text-gray-9'
+                  )}
+                >
+                  <Icon
+                    aria-hidden
+                    className="size-4"
+                  />
+                  <span className="max-shell:sr-only">{label}</span>
+                </UnstyledButton>
+              ))}
             </div>
           </div>
         )}
@@ -475,11 +471,15 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                                   : room.todoBreakdown.todoApproval > 0
                                     ? '할 일 승인'
                                     : '학습 기록 확인'}
+                                {isMvpHShellEnabled() &&
+                                  ` · ${room.todoCount}건`}
                               </small>
                             </span>
-                            <b className="text-orange-9 tabular-nums">
-                              {room.todoCount}
-                            </b>
+                            {!isMvpHShellEnabled() && (
+                              <b className="text-orange-9 tabular-nums">
+                                {room.todoCount}
+                              </b>
+                            )}
                             <span aria-hidden="true">›</span>
                           </Link>
                         </li>
