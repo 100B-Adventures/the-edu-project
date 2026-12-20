@@ -8,11 +8,10 @@ import { useUpdateStudyRoomTitle } from '@/features/study-rooms/components/sideb
 import { useTeacherStudyRoomDetailQuery } from '@/features/study-rooms/hooks';
 import { PageLayout } from '@/layout';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
-import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
-import { RefreshCw } from 'lucide-react';
+import { ListChecks, RefreshCw, Users } from 'lucide-react';
 
 import { useChangeStudyRoomStatus } from '../../hooks/use-change-study-room-status';
 import { useTeacherDashboardStudyRoomListQuery } from '../../hooks/use-teacher-dashboard-query';
@@ -165,15 +164,26 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
     );
   };
 
+  const searchInput = (
+    <input
+      value={searchQuery}
+      onChange={(event) => setSearchQuery(event.target.value)}
+      placeholder="학생 이름, 스터디룸 이름으로 검색"
+      aria-label="학생 이름, 스터디룸 이름으로 검색"
+      className={cn(
+        'border-gray-3 min-h-control-sm rounded-button border px-3 text-xs',
+        isMvpHShellEnabled() ? 'w-44' : 'min-w-45 flex-1'
+      )}
+      data-testid="teacher-rooms-search"
+    />
+  );
+
   return (
     <div className="bg-system-background min-h-screen w-full">
       <PageLayout className="gap-block-gap flex flex-col">
+        {!isMvpHShellEnabled() && (
         <div className="flex flex-wrap items-center gap-2">
-          {isMvpHShellEnabled() ? (
-            <PageTitle>학생 현황</PageTitle>
-          ) : (
-            <h2 className="text-gray-12 font-headline2-heading">내 수업</h2>
-          )}
+          <h2 className="text-gray-12 font-headline2-heading">내 수업</h2>
           {/* 시안 v23 `.titlerow .mini`(HTML:442-443): 빈 상태에선 "0건" 문구를 숨긴다. */}
           {rooms.length > 0 && (
             <span
@@ -196,7 +206,9 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
             </Link>
           )}
         </div>
+        )}
         {rooms.length > 0 && isMvpHShellEnabled() && (
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <div
             className="border-gray-3 flex flex-wrap items-center border-b"
             aria-label="학생 유형"
@@ -231,7 +243,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                 className={cn(
                   'min-h-touch-min px-button-compact-x border-b-2 text-sm font-bold',
                   studentFilter === value
-                    ? 'border-orange-9 text-gray-12'
+                    ? 'border-gray-12 text-gray-12'
                     : 'text-gray-9 border-transparent'
                 )}
               >
@@ -239,37 +251,48 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
               </UnstyledButton>
             ))}
           </div>
-        )}
-        {rooms.length > 0 && isMvpHShellEnabled() && (
-          <div
-            className="border-gray-3 rounded-button ml-auto flex w-fit border bg-white p-1"
-            aria-label="학생 현황 보기 방식"
-          >
-            {(
-              [
-                ['LIST', '목록'],
-                ['CARD', '카드'],
-              ] as const
-            ).map(([value, label]) => (
-              <UnstyledButton
-                key={value}
-                variant="unstyled"
-                size="none"
-                type="button"
-                aria-pressed={viewMode === value}
-                onClick={() => setViewMode(value)}
-                className={cn(
-                  'min-h-control-sm rounded-button px-button-compact-x text-xs font-bold',
-                  viewMode === value ? 'bg-gray-12 text-white' : 'text-gray-9'
-                )}
-              >
-                {label}
-              </UnstyledButton>
-            ))}
+          <div className="flex flex-wrap items-center gap-2 pb-1">
+            {searchInput}
+            <Link
+              href="/study-rooms/new"
+              data-testid="teacher-rooms-create-shell"
+              className="border-gray-3 text-gray-12 min-h-control-sm rounded-button px-button-compact-x inline-flex items-center border bg-white text-xs font-bold"
+            >
+              스터디룸 만들기
+            </Link>
+            <div
+              className="bg-gray-2 rounded-button flex w-fit p-1"
+              aria-label="학생 현황 보기 방식"
+            >
+              {(
+                [
+                  ['LIST', '목록'],
+                  ['CARD', '카드'],
+                ] as const
+              ).map(([value, label]) => (
+                <UnstyledButton
+                  key={value}
+                  variant="unstyled"
+                  size="none"
+                  type="button"
+                  aria-pressed={viewMode === value}
+                  onClick={() => setViewMode(value)}
+                  className={cn(
+                    'min-h-control-sm rounded-button px-button-compact-x text-xs font-bold',
+                    viewMode === value
+                      ? 'text-gray-12 bg-white shadow-sm'
+                      : 'text-gray-9'
+                  )}
+                >
+                  {label}
+                </UnstyledButton>
+              ))}
+            </div>
+          </div>
           </div>
         )}
         {/* 시안 3.1.9 t.thome 에는 검색·운영 요약이 없지만 PRD AC-80n·D-158·D-167(시안에 없다고 기능을 지우지 않는다)으로 둔다. 순위로 읽힐 정렬 칩만 셸에서 뺀다(off-prototype-additions). */}
-        {rooms.length > 0 && (
+        {rooms.length > 0 && !isMvpHShellEnabled() && (
           <div
             className="gap-row-gap flex flex-wrap items-center"
             aria-label="수업 목록 정렬·검색"
@@ -308,14 +331,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                 </UnstyledButton>
               </>
             )}
-            <input
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="학생 이름, 스터디룸 이름으로 검색"
-              aria-label="학생 이름, 스터디룸 이름으로 검색"
-              className="border-gray-3 min-h-control-sm rounded-button min-w-45 flex-1 border px-3 text-xs"
-              data-testid="teacher-rooms-search"
-            />
+            {!isMvpHShellEnabled() && searchInput}
           </div>
         )}
         {isPending ? (
@@ -408,8 +424,12 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                   data-testid="teacher-todo-list"
                 >
                   <h3 className="text-gray-12 font-body1-heading mb-3 flex items-center gap-2">
+                    <ListChecks
+                      aria-hidden
+                      className="size-5"
+                    />
                     내가 할 일
-                    <b className="text-orange-9 tabular-nums">
+                    <b className="text-gray-12 tabular-nums">
                       {activeRooms.filter((room) => room.todoCount > 0).length}
                     </b>
                   </h3>
@@ -466,6 +486,10 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                   className="min-w-0"
                 >
                   <h3 className="text-gray-12 font-body1-heading mb-3 flex items-center gap-2">
+                    <Users
+                      aria-hidden
+                      className="size-5"
+                    />
                     학생
                     <b className="tabular-nums">{activeRooms.length}</b>
                     <span className="text-gray-9 text-ui-compact ml-auto font-normal">
@@ -482,7 +506,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                         className="hover:bg-gray-1 min-h-row-min gap-content-gap relative flex min-w-0 items-center px-4 py-3"
                         data-testid={`teacher-room-card-${room.id}`}
                       >
-                        <span className="bg-gray-2 text-gray-11 font-label-heading rounded-pill min-h-touch-min min-w-touch-min grid place-items-center">
+                        <span className="bg-gray-2 text-gray-11 font-label-heading rounded-pill size-7 grid shrink-0 place-items-center text-xs">
                           {(room.studentName ?? room.name).slice(0, 1)}
                         </span>
                         <span className="min-w-0 flex-1">
@@ -498,6 +522,19 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                             </Link>
                           ) : (
                             <b className="text-gray-12 text-sm">{room.name}</b>
+                          )}
+                          {isMvpHShellEnabled() && (
+                            <span
+                              data-testid={`teacher-room-kind-${room.id}`}
+                              className={cn(
+                                'font-label-heading rounded-pill ml-2 inline-flex px-2 text-xs',
+                                room.studentName
+                                  ? 'bg-gray-12 text-white'
+                                  : 'bg-gray-2 text-gray-10'
+                              )}
+                            >
+                              {room.studentName ? '1:1' : '무료'}
+                            </span>
                           )}
                           <small className="font-caption-normal text-gray-9 text-single-line block">
                             {room.name}
@@ -743,6 +780,18 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
               >
                 수업 상태를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.
               </p>
+            )}
+            {isMvpHShellEnabled() && (
+              <span
+                className="text-gray-9 text-xs"
+                data-testid="teacher-rooms-summary"
+              >
+                오늘 <b className="text-gray-12">학생 화면에 넣어줄 것</b>{' '}
+                <b className="text-gray-12 tabular-nums">
+                  {rooms.reduce((sum, room) => sum + room.todoCount, 0)}건
+                </b>
+                이 위 {formatRoomCount(visibleRoomCount)} 수업에 몰려 있습니다.
+              </span>
             )}
           </>
         )}
