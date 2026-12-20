@@ -100,7 +100,7 @@ export const useShellPersistence = ({
         dispatch({
           type: 'RESIZE',
           panelId: initialFloating,
-          // 시안은 360 아래로 못 줄이지만 1024 에서 문제 칸이 342 라 풀이 칸을 덮는다. 창 자체 최소 폭(280)까지 줄여 문제 칸 안에 둔다.
+          // 정의서 day.solnote N2: 해설 창 폭 최소 360(문제 칸 폭 − 16). 1024 에서 문제 칸이 342 라 창이 문제 칸 밖 풀이 칸을 약 18~34px 덮는다. 정의서 값을 따른 것이라 코드는 그대로 두고 off-prototype-additions.md 에 적었다.
           width: Math.max(360, Math.round(rect.width - 16)),
           height: Math.min(
             600,

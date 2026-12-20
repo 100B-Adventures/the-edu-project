@@ -15,6 +15,12 @@ export const CONSULT_TOPICS = [
   '시험 불안',
 ] as const;
 
+/** 학년·과목 칸을 적었으면 접수 글 맨 앞에 한 줄로 붙인다. 서버에 이 칸이 없어 값을 지어내지 않고 글에 실어 보낸다. */
+export const withGradeSubject = (message: string, gradeSubject?: string) => {
+  const gs = gradeSubject?.trim();
+  return gs ? `[학년·과목] ${gs}\n${message}` : message;
+};
+
 export const ConsultFormSchema = z
   .object({
     role: z.enum(['STUDENT', 'PARENT'], {
@@ -49,6 +55,14 @@ export const ConsultFormSchema = z
     consentPublish: z.boolean().optional().default(false),
   })
   .refine(
+    (data) => withGradeSubject(data.message, data.gradeSubject).length <= 1000,
+    {
+      message:
+        '학년·과목 한 줄까지 합쳐 1000자 이내로 적어주세요. 글을 조금 줄여 주세요.',
+      path: ['message'],
+    }
+  )
+  .refine(
     (data) => {
       const isMinor = new Date().getFullYear() - data.birthYear < 14;
       return !(isMinor && data.role === 'STUDENT');
@@ -68,10 +82,4 @@ export const CONSENT_VERSION = 'v1';
 export const isMinorByBirthYear = (birthYear: number | undefined) => {
   if (!birthYear || Number.isNaN(birthYear)) return false;
   return new Date().getFullYear() - birthYear < 14;
-};
-
-/** 학년·과목 칸을 적었으면 접수 글 맨 앞에 한 줄로 붙인다. 서버에 이 칸이 없어 값을 지어내지 않고 글에 실어 보낸다. */
-export const withGradeSubject = (message: string, gradeSubject?: string) => {
-  const gs = gradeSubject?.trim();
-  return gs ? `[학년·과목] ${gs}\n${message}` : message;
 };

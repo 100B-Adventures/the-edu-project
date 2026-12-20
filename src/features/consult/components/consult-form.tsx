@@ -302,7 +302,11 @@ export function ConsultForm() {
             {errors.message?.message}
           </Form.ErrorMessage>
           <span className="text-text-sub2 font-label-normal">
-            {watch('message')?.length ?? 0} / 1000
+            {
+              withGradeSubject(watch('message') ?? '', watch('gradeSubject'))
+                .length
+            }{' '}
+            / 1000
           </span>
         </div>
       </Form.Item>
