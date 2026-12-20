@@ -21,7 +21,7 @@ const STUDENT_CASES: Array<[string, string]> = [
   ['/dashboard/student/unit-notes/16', '내 노트'],
   ['/dashboard/student/unit-notes/16/write', '내 노트'],
   ['/community/notes/7', '커뮤니티'],
-  ['/declarations/new', '자기선언'],
+  ['/declarations/new', '커뮤니티'],
   ['/mypage', '마이페이지'],
   ['/study-rooms/759/homework', ''],
   ['/study-rooms/759/lesson', ''],

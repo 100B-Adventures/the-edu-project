@@ -65,23 +65,26 @@ const LevelResultPreview = ({
 }) => (
   <section
     aria-label="25분 뒤 받는 것"
-    className="gap-content-gap flex flex-col"
+    className="gap-content-gap relative flex flex-col"
   >
-    <span className="font-label-heading text-orange-9 border-orange-9 rounded-pill inline-flex h-9 items-center gap-1.5 self-start border bg-white px-3.5">
-      <Gift
-        size={16}
-        aria-hidden="true"
-      />
-      25분 뒤 받는 것
-    </span>
-    {capacityText && (
-      <span
-        data-testid="level-capacity-badge"
-        className="font-label-heading rounded-pill border-orange-9 text-orange-10 inline-flex h-10 items-center self-start border bg-white px-4 shadow-sm"
-      >
-        {capacityText}
+    {/* 시안 .ia-res: 정원 알약은 1024 이상에서 보고서 영역 오른쪽 위(-6px)에 떠 있고, 그보다 좁으면 태그 오른쪽에 붙는다. */}
+    <div className="flex items-center gap-2">
+      <span className="font-label-heading text-orange-9 border-orange-9 rounded-pill inline-flex h-9 items-center gap-1.5 self-start border bg-white px-3.5">
+        <Gift
+          size={16}
+          aria-hidden="true"
+        />
+        25분 뒤 받는 것
       </span>
-    )}
+      {capacityText && (
+        <span
+          data-testid="level-capacity-badge"
+          className="font-label-heading rounded-pill border-orange-9 text-orange-10 shell:absolute shell:top-0 shell:-right-1.5 inline-flex h-12 items-center border bg-white px-4 shadow-sm"
+        >
+          {capacityText}
+        </span>
+      )}
+    </div>
     <div className="rounded-card border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white shadow-sm">
       <p className="font-caption-heading text-orange-11">
         AI 분석 리포트 · 결과 예시
