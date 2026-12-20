@@ -13,7 +13,7 @@ const Toggle = ({ className, ...props }: ToggleProps) => {
       className={cn(
         'size-touch-min relative shrink-0 cursor-pointer bg-transparent',
         'before:bg-gray-3 before:absolute before:top-3 before:left-1 before:h-5 before:w-9 before:rounded-full before:transition-colors before:duration-100',
-        'data-[state=checked]:before:bg-orange-7',
+        'data-[state=checked]:before:bg-orange-9',
         'disabled:cursor-not-allowed disabled:opacity-50',
         'tablet:before:top-2.5 tablet:before:left-0 tablet:before:h-6 tablet:before:w-11',
         className

@@ -7,6 +7,7 @@ import Link from 'next/link';
 
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import { StudentAccountExit } from '@/features/mypage/student/components/student-account-exit';
+import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import {
   useNotificationSettings,
@@ -281,8 +282,7 @@ const NotifyToggleRow = ({
   const settings = useNotificationSettings();
   const update = useUpdateNotificationSetting();
   const enabled =
-    settings.data?.find((item) => item.category === category)?.enabled ??
-    false;
+    settings.data?.find((item) => item.category === category)?.enabled ?? false;
   return (
     <li className={ROW}>
       <span className="grid min-w-0 flex-1 gap-0.5">
@@ -346,6 +346,32 @@ const SectionCard = ({
   </section>
 );
 
+/** 시안 t.tmy 에는 없다. 옛 전역 헤더가 주던 주간 사용 한도와 포인트 잔액을 상단 막대에서 빼고(QA C9) 마이페이지 한 줄로 옮겼다. */
+const TeacherUsageLine = () => {
+  const { data: wallet } = useMyPointWalletQuery({ enabled: true });
+  return (
+    <p
+      data-testid="teacher-usage-line"
+      className="text-gray-9 px-card-pad text-ui-compact flex flex-wrap gap-x-3 font-bold"
+    >
+      <span>
+        이번 주 사용{' '}
+        <b className="text-gray-12 tabular-nums">
+          0분 <em className="text-gray-9 font-bold not-italic">/ 30분</em>
+        </b>
+      </span>
+      {wallet != null && (
+        <span>
+          포인트{' '}
+          <b className="text-gray-12 tabular-nums">
+            {wallet.balance.toLocaleString()}
+          </b>
+        </span>
+      )}
+    </p>
+  );
+};
+
 export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
   const rooms = useTeacherDashboardStudyRoomListQuery();
   const profileImage = useProfileImage({ enabled: true });
@@ -403,6 +429,8 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
             고치기
           </Link>
         </section>
+
+        <TeacherUsageLine />
 
         <section
           className={CARD}

@@ -731,10 +731,17 @@ html[data-paper-focus='true'] [data-shell-body] {
   line-height: 1.5; /* 시안 body line-height 1.5 (아이콘 20 + 간격 2 + 글자 19.5 가 64 안에 가운데) */
 }
 
-/* 주색 버튼 배경은 _shell.css 를 쓰는 학생 화면만 --acc-deep. 공개·선생님·알림·마이는 legacy 시안이라 #d13800 그대로(코디네이터 12-11). */
+/* 주색 버튼 배경·켜진 글자(odok-cta)는 _shell.css 를 쓰는 학생·선생님 셸이 --acc-deep. 공개 화면은 legacy 시안이라 #d13800 그대로(코디네이터 12-11, 12-21 C1). */
+[data-odok-shell][data-private-role='student'],
+[data-odok-shell][data-private-role='ROLE_STUDENT'],
+[data-odok-shell][data-private-role='ROLE_TEACHER'] {
+  /* 시안은 강조색(--acc #e24a1b: 진행 막대·고리·핀·배지·그래프)과 단추색(--acc-deep #b8380f: 주요 단추·켜진 메뉴 글자)을 나눠 쓴다(QA C1).
+     단추·켜진 글자는 odok-cta, 그 밖의 orange-9 는 강조색. 선생님 옛 시안 3화면(t.thome·t.tbest·t.tmy)은 #d13800 한 색이라 이 범위에서 조금 다르다. */
+  --color-orange-9: var(--odok-acc);
+  --color-odok-cta: var(--odok-acc-deep);
+}
 [data-odok-shell][data-private-role='student'],
 [data-odok-shell][data-private-role='ROLE_STUDENT'] {
-  --color-orange-9: var(--odok-acc-deep);
   /* 보조 글자색: 시안 --mute rgb(107,114,128) = gray-9 (QA C-3, 앱 gray-8 #7c7c7c 가 20곳에서 달랐다). */
   --color-gray-8: var(--gray-9);
 }

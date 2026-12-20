@@ -20,6 +20,9 @@ vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
     ],
   }),
 }));
+vi.mock('@/features/point/hooks/use-point', () => ({
+  useMyPointWalletQuery: () => ({ data: { balance: 1200 } }),
+}));
 vi.mock('@/features/profile-image/hooks/use-profile-image', () => ({
   useProfileImage: () => ({ data: { imageUrl: null } }),
 }));
@@ -51,6 +54,14 @@ vi.mock('@/layout', () => ({
 }));
 
 describe('TeacherMyPage 시안 t.tmy', () => {
+  test('T-TMY-C9 상단 막대에서 옮겨 온 이번 주 사용·포인트가 한 줄로 있다', () => {
+    render(<TeacherMyPage memberName="김선생" />);
+    const line = screen.getByTestId('teacher-usage-line');
+    const text = line.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toContain('이번 주 사용 0분 / 30분');
+    expect(text).toContain('포인트 1,200');
+  });
+
   test('T-TMY-1 프로필 카드는 이름과 고치기 링크를 둔다', () => {
     render(<TeacherMyPage memberName="김선생" />);
     const card = screen.getByTestId('teacher-profile-card');
@@ -121,7 +132,9 @@ describe('TeacherMyPage 시안 t.tmy', () => {
 
   test('T-TMY-6 마이페이지 맨 아래에 로그아웃·탈퇴가 있다(시안 t.tmy, A177)', () => {
     render(<TeacherMyPage memberName="김선생" />);
-    expect(screen.getByRole('button', { name: '로그아웃' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '로그아웃' })
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '탈퇴' })).toBeInTheDocument();
   });
 

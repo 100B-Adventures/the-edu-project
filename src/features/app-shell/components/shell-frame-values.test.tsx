@@ -49,7 +49,7 @@ describe('공통 틀 시안 값 (시안 v3.1.13 _shell.css · _shell.js)', () =>
     expect(block.className).toContain('pb-6');
   });
 
-  it('SH-02 선생님 사이드바: 옛 시안이라 부제가 로고 아래 줄, 로고 세 글자가 모두 주황', () => {
+  it('SH-02 선생님 사이드바: 부제 \'선생님\'은 로고 옆 한 줄(시안 t.requests, QA C10), 로고 세 글자가 모두 주황', () => {
     render(
       <AppSidebar
         role="ROLE_TEACHER"
@@ -58,7 +58,8 @@ describe('공통 틀 시안 값 (시안 v3.1.13 _shell.css · _shell.js)', () =>
         footer={footer}
       />
     );
-    expect(screen.getByText('선생님').className).toContain('block');
+    expect(screen.getByText('선생님').className).not.toContain('block');
+    expect(screen.getByTestId('sidebar-logo-block').className).toContain('pt-1');
     expect(screen.getByText('공').className).toContain('text-orange-9');
   });
 

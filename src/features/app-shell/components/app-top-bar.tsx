@@ -6,21 +6,20 @@ import { usePathname, useRouter } from 'next/navigation';
 
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { NotificationPopover } from '@/features/notifications/components/notification-popover';
-import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import { Button } from '@/shared/components/ui/button';
-import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { DropdownMenu } from '@/shared/components/ui/dropdown-menu';
 import {
   DEFAULT_PROFILE_IMAGE,
   PRIVATE,
   getProfileImageSrc,
 } from '@/shared/constants';
+import { useHydrated } from '@/shared/hooks/use-hydrated';
+import { cn } from '@/shared/lib';
 import {
   trackGnbLogoutClick,
   trackGnbProfileClick,
 } from '@/shared/lib/analytics';
-import { cn } from '@/shared/lib';
 import { ChevronLeft } from 'lucide-react';
 
 import type { ShellRole } from '../hooks/use-shell-nav';
@@ -33,36 +32,6 @@ type AppTopBarProps = {
   role: ShellRole;
   /** 뒤로가기 화면(상세)이면 로고 대신 뒤로 버튼을 둔다. */
   back?: boolean;
-};
-
-/** 옛 전역 헤더가 선생님에게 보여주던 포인트 잔액을 새 셸에서도 보존한다. */
-const AppTopBarPointChip = ({ enabled }: { enabled: boolean }) => {
-  const { data: wallet } = useMyPointWalletQuery({ enabled });
-  const hydrated = useHydrated();
-  if (!enabled || !hydrated || wallet == null) return null;
-
-  return (
-    <span className="bg-gray-1 text-gray-9 text-ui-choice rounded-pill min-h-chip-min px-button-chip-x hidden items-center font-bold sm:inline-flex">
-      포인트
-      <b className="text-gray-12 ml-1 tabular-nums">
-        {wallet.balance.toLocaleString()}
-      </b>
-    </span>
-  );
-};
-
-/** 운영 선생님 헤더가 제공하던 주간 사용 한도. 새 셸에서도 같은 정보를 잃지 않는다. */
-const AppTopBarWeeklyUsage = ({ enabled }: { enabled: boolean }) => {
-  if (!enabled) return null;
-
-  return (
-    <span className="text-gray-9 text-ui-compact hidden items-center gap-1 font-bold sm:inline-flex">
-      이번 주 사용
-      <b className="text-gray-12 text-ui-choice tabular-nums">
-        0분 <em className="text-gray-9 font-bold not-italic">/ 30분</em>
-      </b>
-    </span>
-  );
 };
 
 /** 상단 바. 데스크톱 64·모바일 56. 왼쪽 뒤로/로고, 가운데 제목, 오른쪽 종·아바타. */
@@ -140,8 +109,6 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
         )}
       </div>
       <div className="gap-content-gap flex items-center">
-        <AppTopBarWeeklyUsage enabled={role === 'ROLE_TEACHER'} />
-        <AppTopBarPointChip enabled={role === 'ROLE_TEACHER'} />
         <span className="text-gray-12 flex">
           <NotificationPopover />
         </span>

@@ -90,7 +90,7 @@ export const PublicGnb = ({
           <>
             <Link
               href={entryOf(member.role).href}
-              className="h-touch-min bg-orange-9 text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
+              className="h-touch-min bg-odok-cta text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
               data-testid="public-gnb-entry"
             >
               {entryOf(member.role).label}
@@ -121,7 +121,7 @@ export const PublicGnb = ({
             {levelTestOn ? (
               <Link
                 href="/level"
-                className="h-touch-min bg-orange-9 text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
+                className="h-touch-min bg-odok-cta text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
                 data-testid="public-gnb-level"
               >
                 무료 레벨 테스트
@@ -129,7 +129,7 @@ export const PublicGnb = ({
             ) : (
               <Link
                 href={PUBLIC.CORE.SIGNUP}
-                className="h-touch-min bg-orange-9 text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
+                className="h-touch-min bg-odok-cta text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold"
                 data-testid="public-gnb-signup"
               >
                 가입

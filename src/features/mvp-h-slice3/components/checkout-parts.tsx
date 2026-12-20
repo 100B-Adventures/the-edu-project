@@ -39,7 +39,14 @@ export const CheckoutProductCard = ({
   return (
     <Card data-testid="checkout-product">
       <Card.Header className="mb-0 items-center">
-        {kind === 'program' && product?.imageUrl ? (
+        {!product ? (
+          // 상품이 오기 전에는 그림을 정할 수 없다. 이때 program 그림(교실)을 먼저 그리면 전자책 결제에서 교실이 번쩍 보이고, 느린 화면은 그 그림에서 멈춘다(QA C7).
+          <div
+            aria-hidden
+            data-testid="checkout-product-image-loading"
+            className="rounded-card bg-gray-2 aspect-3/4 w-24 shrink-0"
+          />
+        ) : kind === 'program' && product.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- 서버가 준 상품 이미지 URL
           <img
             src={product.imageUrl}
@@ -49,6 +56,7 @@ export const CheckoutProductCard = ({
           />
         ) : (
           <OdokImage
+            key={kind}
             src={
               kind === 'ebook'
                 ? ODOK_ASSETS.illust.ebookHero

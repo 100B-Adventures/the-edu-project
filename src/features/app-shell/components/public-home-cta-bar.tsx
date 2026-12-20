@@ -18,7 +18,7 @@ export const PublicHomeCtaBar = () => (
     </Link>
     <Link
       href="/level"
-      className="h-public-cta-height bg-orange-9 text-gray-white rounded-pill flex flex-1 items-center justify-center font-extrabold"
+      className="h-public-cta-height bg-odok-cta text-gray-white rounded-pill flex flex-1 items-center justify-center font-extrabold"
     >
       레벨 테스트 받기
     </Link>

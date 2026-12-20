@@ -524,6 +524,8 @@ body {
   --color-orange-9: var(--orange-9);
   --color-odok-acc: var(--odok-acc);
   --color-odok-acc-deep: var(--odok-acc-deep);
+  /* 주요 단추 배경·켜진 메뉴/탭 글자(시안 --acc-deep 쓰임). 기본 = orange-9, 학생·선생님 셸은 mvp-h-shell.css 가 --odok-acc-deep 로 바꾼다. 변수를 거치지 않고 값을 바로 둬야 셸 범위 덮어쓰기가 따라온다. */
+  --color-odok-cta: var(--orange-9);
   --color-odok-acc-line: var(--odok-acc-line);
   --color-orange-10: var(--orange-10);
   --color-orange-11: var(--orange-11);

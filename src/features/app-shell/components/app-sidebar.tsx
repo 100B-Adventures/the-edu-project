@@ -38,9 +38,7 @@ export const AppSidebar = ({
         aria-current={active ? 'page' : undefined}
         className={cn(
           'gap-odok-sidebar-gap rounded-card text-odok-menu flex h-11 items-center px-3 font-bold transition-colors duration-100',
-          active
-            ? 'bg-orange-1 text-orange-9'
-            : 'text-gray-10 hover:bg-gray-1'
+          active ? 'bg-orange-1 text-odok-cta' : 'text-gray-10 hover:bg-gray-1'
         )}
       >
         <NavIcon
@@ -67,12 +65,9 @@ export const AppSidebar = ({
       data-testid="odok-sidebar"
       data-shell-chrome
     >
-      {/* 학생: 로고와 부제가 한 줄(시안 .side .logo, 첫 메뉴 칸 위 76px). 선생님: 옛 시안이라 부제가 로고 아래 줄(t.thome, 첫 칸 위 약 81px). */}
+      {/* 학생·선생님 모두 로고와 부제가 한 줄(시안 .side .logo, t.requests 의 '선생님'도 로고 옆, 첫 메뉴 칸 위 76px). 선생님 로고 색만 옛 시안 그대로. */}
       <div
-        className={cn(
-          'px-3 leading-normal',
-          legacy ? '-mt-1 mb-5' : 'pt-1 pb-6'
-        )}
+        className="px-3 pt-1 pb-6 leading-normal"
         data-testid="sidebar-logo-block"
       >
         <Link
@@ -86,12 +81,7 @@ export const AppSidebar = ({
           />
         </Link>
         {subtitle && (
-          <small
-            className={cn(
-              'text-gray-9 text-[0.78125rem] font-semibold',
-              legacy && 'block'
-            )}
-          >
+          <small className="text-gray-9 text-[0.78125rem] font-semibold">
             {subtitle}
           </small>
         )}

@@ -22,11 +22,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary: cn(
-          'border-orange-10 bg-orange-9 text-white',
-          'hover:bg-orange-10 active:bg-orange-11'
+          'border-odok-cta bg-odok-cta text-white',
+          'hover:brightness-90 active:brightness-75'
         ),
         secondary: cn(
-          'border-orange-9 bg-white text-orange-9',
+          'border-odok-cta bg-white text-odok-cta',
           'hover:bg-orange-1 active:bg-orange-2'
         ),
         outlined: cn(
@@ -48,7 +48,7 @@ const buttonVariants = cva(
           'h-control-sm px-button-compact-x font-body2-heading disabled:font-body2-normal',
         xsmall:
           'h-control-xs px-button-compact-x font-body2-heading disabled:font-body2-normal',
-        cta: 'min-h-control-lg px-button-default-x font-label-heading shadow-cta active:shadow-none',
+        cta: 'min-h-control-lg px-button-default-x font-label-heading',
         compact: 'min-h-control-sm px-button-compact-x font-caption-heading',
         chip: cn(
           'h-chip-visible relative rounded-pill px-button-chip-x font-caption-heading',

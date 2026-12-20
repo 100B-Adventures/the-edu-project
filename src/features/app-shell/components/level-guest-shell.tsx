@@ -37,7 +37,7 @@ const GuestNavLink = ({ item }: { item: NavItem }) => {
       aria-current={active ? 'page' : undefined}
       className={cn(
         'min-h-touch-min gap-content-gap rounded-card font-body2-heading flex items-center px-3 transition-colors duration-100',
-        active ? 'bg-orange-1 text-orange-9' : 'text-gray-9 hover:bg-gray-1'
+        active ? 'bg-orange-1 text-odok-cta' : 'text-gray-9 hover:bg-gray-1'
       )}
     >
       <NavIcon
@@ -133,7 +133,7 @@ export const LevelGuestShell = ({ children }: { children: ReactNode }) => {
       </div>
       <Link
         href="/login"
-        className="bg-orange-9 text-gray-white min-h-touch-min rounded-card font-body2-heading inline-flex items-center px-4"
+        className="bg-odok-cta text-gray-white min-h-touch-min rounded-card font-body2-heading inline-flex items-center px-4"
       >
         로그인
       </Link>

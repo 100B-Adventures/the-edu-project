@@ -65,7 +65,7 @@ export const ActionCard = ({
       {cta.href ? (
         <Link
           href={cta.href}
-          className="min-h-control-sm px-button-default-x rounded-button bg-orange-9 font-body2-heading hover:bg-orange-10 border-orange-10 inline-flex items-center justify-center border text-white"
+          className="min-h-control-sm px-button-default-x rounded-button bg-odok-cta font-body2-heading border-odok-cta hover:brightness-90 inline-flex items-center justify-center border text-white"
         >
           {cta.label}
         </Link>

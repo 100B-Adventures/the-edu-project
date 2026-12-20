@@ -119,7 +119,7 @@ const SidebarItem = ({
       className={cn(
         'min-h-touch-min rounded-button px-button-compact-x shell:text-odok-menu desktop:justify-start flex items-center justify-center gap-2 text-sm font-semibold',
         expandedAtTablet && 'tablet:justify-start',
-        isActive ? 'bg-orange-1 text-orange-9' : 'hover:bg-gray-1',
+        isActive ? 'bg-orange-1 text-odok-cta' : 'hover:bg-gray-1',
         isCreatePage && 'h-9 w-9 justify-center gap-0 bg-transparent px-0',
         className
       )}
@@ -217,7 +217,7 @@ const SidebarListItem = ({ item }: { item: BaseSidebarItem }) => {
         <ListIcon
           className={cn(
             'StudyRoomListIcon ml-0.5 shrink-0',
-            isActive && 'text-orange-9'
+            isActive && 'text-odok-cta'
           )}
         />
         <Sidebar.Text className="font-body2-normal max-w-43 shrink-0 truncate text-left">

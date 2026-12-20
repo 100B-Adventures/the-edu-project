@@ -106,24 +106,12 @@ describe('MVP-H 로그인·상단 프로필 회귀', () => {
     expect(mocks.logout).toHaveBeenCalledTimes(1);
   });
 
-  it('REG-H-PROFILE-03 선생님 상단 바의 기존 포인트 진입 정보를 보존한다', () => {
+  it('REG-H-PROFILE-03 선생님 상단 바에는 포인트·이번 주 사용을 두지 않는다(시안에 없음, 마이페이지 한 줄로 옮김 · QA C9)', () => {
     render(<AppTopBar role="ROLE_TEACHER" />);
 
-    expect(screen.getByText('1,200')).toBeVisible();
-  });
-
-  it('REG-H-PROFILE-04 선생님 상단 바의 이번 주 사용 한도를 보존한다', () => {
-    render(<AppTopBar role="ROLE_TEACHER" />);
-
-    expect(screen.getByText('이번 주 사용')).toBeVisible();
-    expect(
-      screen.getByText((_, element) =>
-        Boolean(
-          element?.tagName === 'B' &&
-            element.textContent?.replace(/\s+/g, ' ').trim() === '0분 / 30분'
-        )
-      )
-    ).toBeVisible();
+    expect(screen.queryByText('1,200')).toBeNull();
+    expect(screen.queryByText('이번 주 사용')).toBeNull();
+    expect(screen.queryByText('포인트')).toBeNull();
   });
 
   it('REG-H-HEADER-OFF-01 셸 OFF 헤더는 기존 탐색·프로필 세 항목·카카오 의견 링크를 실제 렌더한다', async () => {

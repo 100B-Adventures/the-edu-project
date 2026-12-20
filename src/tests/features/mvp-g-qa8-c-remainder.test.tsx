@@ -24,6 +24,9 @@ vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
   useTeacherDashboardStudyRoomListQuery: mocks.rooms,
 }));
 
+vi.mock('@/features/point/hooks/use-point', () => ({
+  useMyPointWalletQuery: () => ({ data: { balance: 1200 } }),
+}));
 vi.mock('@/features/profile-image/hooks/use-profile-image', () => ({
   useProfileImage: () => ({ data: { imageUrl: null } }),
 }));
