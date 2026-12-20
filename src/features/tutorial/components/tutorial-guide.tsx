@@ -276,7 +276,11 @@ const TutorialGuideInner = () => {
       const base = (bars > 0 ? bars + 12 : wide ? 20 : 12) + aboveTools;
       dock.style.setProperty('--tut-bottom', `${base}px`);
       // 서랍 높이만큼 쪽 아래를 비워, 어느 화면에서든 끝까지 스크롤하면 버튼이 서랍 위로 올라오게 한다(T-390).
-      document.body.style.paddingBottom = `${Math.ceil(dock.getBoundingClientRect().height + base)}px`;
+      // 접힌 알약은 1024 이상에서 왼쪽 메뉴의 빈 자리에 앉아 본문·단추를 가리지 않으니 쪽 아래를 비우지 않는다(디자인 QA C5).
+      const parked = wide && dock.dataset.folded === 'true';
+      document.body.style.paddingBottom = parked
+        ? ''
+        : `${Math.ceil(dock.getBoundingClientRect().height + base)}px`;
     };
     place();
     const timer = window.setInterval(place, 400);
@@ -326,7 +330,7 @@ const TutorialGuideInner = () => {
       data-edit={editing}
       className={`border-line-line1 shadow-card fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex flex-col border bg-white data-[edit=true]:pointer-events-none data-[edit=true]:[&_a]:pointer-events-auto data-[edit=true]:[&_button]:pointer-events-auto [body[data-note-photo-editing]_&]:invisible ${
         isFolded
-          ? 'rounded-pill shell:right-5 right-3 w-fit gap-0 px-3 py-0'
+          ? 'rounded-pill shell:right-auto shell:bottom-20 shell:left-3 right-3 w-fit gap-0 px-3 py-0'
           : 'rounded-card gap-inline-gap max-shell:right-3 max-shell:left-3 data-[edit=true]:max-shell:right-auto shell:right-5 shell:w-75 max-h-[45vh] overflow-y-auto p-3'
       }`}
     >

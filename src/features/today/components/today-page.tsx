@@ -231,7 +231,7 @@ export const TodayPage = () => {
         {tab !== 'today' && <ScheduleLegend className="shell:ml-auto" />}
       </header>
       <TutorialResumeCard />
-      <div className="gap-block-gap flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-col gap-6">
         {/* 시안 v3.1.9 today.html: 탭은 가운데 영역만 바꾼다. 받은 것·오른쪽 카드는 오늘·이번 주·연간 모두 남는다(D7-02). */}
         <ReceivedList
           items={messagesQuery.data ?? []}
@@ -321,7 +321,7 @@ export const TodayPage = () => {
         )}
       </div>
       {/* 시안 .side2: 1024 이상에서 위 88px 에 붙어 본문을 내려도 오른쪽 카드가 따라온다. */}
-      <aside className="gap-block-gap shell:sticky shell:top-odok-aside-top flex min-w-0 flex-col">
+      <aside className="shell:sticky shell:top-odok-aside-top flex min-w-0 flex-col gap-5">
         {tab === 'year' ? <div ref={setAsideSlot} /> : sideCards}
       </aside>
     </div>
