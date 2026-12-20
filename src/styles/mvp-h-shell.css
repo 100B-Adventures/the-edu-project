@@ -5,6 +5,7 @@
   --spacing-odok-sidebar-pad-y: 24px;
   --spacing-odok-topbar-height: 64px;
   --spacing-odok-topbar-height-mobile: 56px;
+  --spacing-odok-topbar-height-bare-mobile: 52px; /* 시안 .topbar.bare 1023 이하 */
   --spacing-odok-tabbar-height: 64px;
   /* 노트 보기 바탕(시안 note-view.html:7 body background) */
   --color-odok-note-bg: #f3f0eb;
@@ -71,7 +72,7 @@
   --text-odok-bar-title-lg: 20px; /* 상단 막대 제목 C-08: 1024 이상 */
   --text-odok-menu: 15.5px; /* 사이드바 메뉴(C-05) */
   --text-odok-tab: 13px; /* 1023 이하 하단 내비(_shell.css .tabs a span) */
-  --text-odok-logo: 21px; /* 사이드바 로고 */
+  --text-odok-logo: 16px; /* 사이드바 로고: 시안 .side .logo 안 a.odk-lg 는 본문 16px (_shell.css 28행 b 규칙은 a 에 안 걸린다) */
   --text-odok-logo-bar: 19px; /* 상단 막대 로고 */
   --text-odok-ptitle: 28px;
   --text-odok-ptitle-sm: 22px;
@@ -721,7 +722,7 @@ html[data-paper-focus='true'] [data-shell-body] {
 /* 하단 탭의 실제 글자 노드에 적용한다. 링크 상속에 맡기면 공용 셸의 기본 16px가 남는다. */
 [data-odok-shell] [data-odok-tab-label] {
   font-size: var(--text-odok-tab);
-  line-height: 1.2;
+  line-height: 1.5; /* 시안 body line-height 1.5 (아이콘 20 + 간격 2 + 글자 19.5 가 64 안에 가운데) */
 }
 
 /* 주색 버튼 배경은 _shell.css 를 쓰는 학생 화면만 --acc-deep. 공개·선생님·알림·마이는 legacy 시안이라 #d13800 그대로(코디네이터 12-11). */

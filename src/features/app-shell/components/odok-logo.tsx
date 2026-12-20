@@ -1,13 +1,19 @@
 import { cn } from '@/shared/lib';
 
-/** 오독공 글자 로고: "오독" 오독 주황, "공" 먹색(시안 edit22-C). 이미지 없이 글자로 그린다. */
+/**
+ * 오독공 글자 로고(시안 _shell.css .odk-lg). "오독" 주황 --acc(#e24a1b), "공" 먹색.
+ * 이미지 없이 글자로 그린다. 선생님 틀은 옛 시안(legacy)이라 세 글자가 모두 #d13800 이다(t.thome 그림).
+ */
 export const OdokLogo = ({
   className,
   size = 'bar',
+  tone = 'app',
 }: {
   className?: string;
-  /** side = 사이드바 21px, bar = 상단 막대 19px(시안 _shell.css). */
+  /** side = 사이드바 16px, bar = 상단 막대 19px(시안 _shell.css). */
   size?: 'side' | 'bar';
+  /** app = 학생·공개(오독 주황 + 공 먹색), legacy = 선생님 옛 틀(모두 주황). */
+  tone?: 'app' | 'legacy';
 }) => (
   <span
     className={cn(
@@ -17,7 +23,11 @@ export const OdokLogo = ({
     )}
     aria-label="오독공"
   >
-    <span className="text-orange-9">오독</span>
-    <span className="text-gray-12">공</span>
+    <span className={tone === 'legacy' ? 'text-orange-9' : 'text-odok-acc'}>
+      오독
+    </span>
+    <span className={tone === 'legacy' ? 'text-orange-9' : 'text-gray-12'}>
+      공
+    </span>
   </span>
 );

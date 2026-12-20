@@ -27,7 +27,8 @@ export const AppSidebar = ({
   subtitle?: string;
 }) => {
   const pathname = usePathname();
-  const pending = usePendingRequestCount(role === 'ROLE_TEACHER');
+  const legacy = role === 'ROLE_TEACHER';
+  const pending = usePendingRequestCount(legacy);
   const renderItem = (item: NavItem) => {
     const active = item.match.test(pathname);
     return (
@@ -38,7 +39,7 @@ export const AppSidebar = ({
         className={cn(
           'gap-odok-sidebar-gap rounded-card text-odok-menu flex h-11 items-center px-3 font-bold transition-colors duration-100',
           active
-            ? 'bg-orange-1 text-odok-acc-deep'
+            ? 'bg-orange-1 text-orange-9'
             : 'text-gray-10 hover:bg-gray-1'
         )}
       >
@@ -66,16 +67,31 @@ export const AppSidebar = ({
       data-testid="odok-sidebar"
       data-shell-chrome
     >
-      <div className="mb-6 px-3 pt-1">
+      {/* 학생: 로고와 부제가 한 줄(시안 .side .logo, 첫 메뉴 칸 위 76px). 선생님: 옛 시안이라 부제가 로고 아래 줄(t.thome, 첫 칸 위 약 81px). */}
+      <div
+        className={cn(
+          'px-3 leading-normal',
+          legacy ? '-mt-1 mb-5' : 'pt-1 pb-6'
+        )}
+        data-testid="sidebar-logo-block"
+      >
         <Link
           href="/"
           aria-label="오독공 홈으로"
-          className="min-h-touch-min inline-flex items-center"
+          className="inline-flex items-baseline"
         >
-          <OdokLogo size="side" />
+          <OdokLogo
+            size="side"
+            tone={legacy ? 'legacy' : 'app'}
+          />
         </Link>
         {subtitle && (
-          <small className="text-gray-9 -mt-0.5 block text-[0.78125rem] font-semibold">
+          <small
+            className={cn(
+              'text-gray-9 text-[0.78125rem] font-semibold',
+              legacy && 'block'
+            )}
+          >
             {subtitle}
           </small>
         )}
@@ -89,7 +105,7 @@ export const AppSidebar = ({
             {index === firstMore && (
               <p
                 data-testid="sidebar-group-more"
-                className="text-gray-8 flex h-10.5 items-center px-3 text-xs font-bold"
+                className="text-gray-8 px-3 pt-4 pb-2 text-xs leading-normal font-bold"
               >
                 더 보기
               </p>
@@ -100,7 +116,7 @@ export const AppSidebar = ({
       </nav>
       <nav
         aria-label="내 정보"
-        className="border-gray-3 pt-content-gap mt-auto mb-1 flex flex-col border-t"
+        className="mt-auto flex flex-col"
       >
         {renderItem(footer)}
       </nav>

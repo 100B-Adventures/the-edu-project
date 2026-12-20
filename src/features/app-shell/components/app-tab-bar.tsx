@@ -35,7 +35,7 @@ export const AppTabBar = ({
             href={item.href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'gap-inline-gap-xs text-odok-tab flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center font-bold transition-colors duration-100 active:opacity-90',
+              'gap-0.5 text-odok-tab flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center font-bold transition-colors duration-100 active:opacity-90',
               active ? 'text-orange-9' : 'text-gray-8'
             )}
           >

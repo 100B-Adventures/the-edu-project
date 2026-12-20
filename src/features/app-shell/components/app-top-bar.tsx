@@ -20,6 +20,7 @@ import {
   trackGnbLogoutClick,
   trackGnbProfileClick,
 } from '@/shared/lib/analytics';
+import { cn } from '@/shared/lib';
 import { ChevronLeft } from 'lucide-react';
 
 import type { ShellRole } from '../hooks/use-shell-nav';
@@ -87,8 +88,15 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
 
   return (
     <header
-      className="bg-gray-white border-gray-3 h-odok-topbar-height-mobile shell:h-odok-topbar-height px-appbar-pad-x-mobile shell:px-appbar-pad-x sticky top-0 z-(--z-layer-chrome) flex items-center justify-between border-b"
+      // 시안 _shell.js: 제목이 없으면 .topbar.bare = 선·바탕 없음, 따라오지 않음(static), 모바일 높이 52. 제목이 있으면 흰 바탕·아래 선·sticky, 모바일 56.
+      className={cn(
+        'shell:h-odok-topbar-height px-appbar-pad-x-mobile shell:px-appbar-pad-x z-(--z-layer-chrome) flex items-center justify-between border-b',
+        title
+          ? 'bg-gray-white border-gray-3 h-odok-topbar-height-mobile sticky top-0'
+          : 'h-odok-topbar-height-bare-mobile static border-transparent bg-transparent'
+      )}
       data-testid="odok-top-bar"
+      data-bare={title ? undefined : 'true'}
       data-shell-chrome
     >
       <div className="flex min-w-0 items-center gap-3">
@@ -123,7 +131,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
             {sub && (
               <small
                 data-testid="shell-sub"
-                className="text-gray-9 truncate text-[0.8125rem] leading-normal font-semibold"
+                className="text-gray-9 shell:text-[0.78125rem] truncate text-[0.8125rem] leading-normal font-semibold"
               >
                 {sub}
               </small>
@@ -149,9 +157,9 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
                 DEFAULT_PROFILE_IMAGE.HEADER
               )}
               alt=""
-              width={32}
-              height={32}
-              className="rounded-pill size-8 object-cover"
+              width={36}
+              height={36}
+              className="rounded-pill size-9 object-cover"
             />
           </DropdownMenu.Trigger>
           <DropdownMenu.Content align="end">
