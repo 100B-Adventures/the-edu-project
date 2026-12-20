@@ -182,113 +182,113 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
     <div className="bg-system-background min-h-screen w-full">
       <PageLayout className="gap-block-gap flex flex-col">
         {!isMvpHShellEnabled() && (
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-gray-12 font-headline2-heading">내 수업</h2>
-          {/* 시안 v23 `.titlerow .mini`(HTML:442-443): 빈 상태에선 "0건" 문구를 숨긴다. */}
-          {rooms.length > 0 && (
-            <span
-              className="text-gray-9 text-xs"
-              data-testid="teacher-rooms-summary"
-            >
-              오늘 <b className="text-gray-12">학생 화면에 넣어줄 것</b>{' '}
-              <b className="text-gray-12 tabular-nums">
-                {rooms.reduce((sum, room) => sum + room.todoCount, 0)}건
-              </b>
-              이 위 {formatRoomCount(visibleRoomCount)} 수업에 몰려 있습니다.
-            </span>
-          )}
-          {rooms.length > 0 && (
-            <Link
-              href="/study-rooms/new"
-              className="bg-orange-9 border-orange-10 text-gray-white min-h-control-sm rounded-button px-button-compact-x ml-auto inline-flex items-center border text-xs font-bold"
-            >
-              스터디룸 만들기
-            </Link>
-          )}
-        </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-gray-12 font-headline2-heading">내 수업</h2>
+            {/* 시안 v23 `.titlerow .mini`(HTML:442-443): 빈 상태에선 "0건" 문구를 숨긴다. */}
+            {rooms.length > 0 && (
+              <span
+                className="text-gray-9 text-xs"
+                data-testid="teacher-rooms-summary"
+              >
+                오늘 <b className="text-gray-12">학생 화면에 넣어줄 것</b>{' '}
+                <b className="text-gray-12 tabular-nums">
+                  {rooms.reduce((sum, room) => sum + room.todoCount, 0)}건
+                </b>
+                이 위 {formatRoomCount(visibleRoomCount)} 수업에 몰려 있습니다.
+              </span>
+            )}
+            {rooms.length > 0 && (
+              <Link
+                href="/study-rooms/new"
+                className="bg-orange-9 border-orange-10 text-gray-white min-h-control-sm rounded-button px-button-compact-x ml-auto inline-flex items-center border text-xs font-bold"
+              >
+                스터디룸 만들기
+              </Link>
+            )}
+          </div>
         )}
         {rooms.length > 0 && isMvpHShellEnabled() && (
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-          <div
-            className="border-gray-3 flex flex-wrap items-center border-b"
-            aria-label="학생 유형"
-          >
-            {(
-              [
-                ['ALL', '전체', rooms.length],
-                [
-                  'PROGRAM',
-                  '오독공 3기',
-                  rooms.filter((room) => /오독공/.test(room.name)).length,
-                ],
-                [
-                  'ONE',
-                  '1:1',
-                  rooms.filter((room) => Boolean(room.studentName)).length,
-                ],
-                [
-                  'FREE',
-                  '무료',
-                  rooms.filter((room) => !room.studentName).length,
-                ],
-              ] as const
-            ).map(([value, label, count]) => (
-              <UnstyledButton
-                key={value}
-                variant="unstyled"
-                size="none"
-                type="button"
-                aria-pressed={studentFilter === value}
-                onClick={() => setStudentFilter(value)}
-                className={cn(
-                  'min-h-touch-min px-button-compact-x border-b-2 text-sm font-bold',
-                  studentFilter === value
-                    ? 'border-gray-12 text-gray-12'
-                    : 'text-gray-9 border-transparent'
-                )}
-              >
-                {label} {count}
-              </UnstyledButton>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 pb-1">
-            {searchInput}
-            <Link
-              href="/study-rooms/new"
-              data-testid="teacher-rooms-create-shell"
-              className="border-gray-3 text-gray-12 min-h-control-sm rounded-button px-button-compact-x inline-flex items-center border bg-white text-xs font-bold"
-            >
-              스터디룸 만들기
-            </Link>
             <div
-              className="bg-gray-2 rounded-button flex w-fit p-1"
-              aria-label="학생 현황 보기 방식"
+              className="border-gray-3 flex flex-wrap items-center border-b"
+              aria-label="학생 유형"
             >
               {(
                 [
-                  ['LIST', '목록'],
-                  ['CARD', '카드'],
+                  ['ALL', '전체', rooms.length],
+                  [
+                    'PROGRAM',
+                    '오독공 3기',
+                    rooms.filter((room) => /오독공/.test(room.name)).length,
+                  ],
+                  [
+                    'ONE',
+                    '1:1',
+                    rooms.filter((room) => Boolean(room.studentName)).length,
+                  ],
+                  [
+                    'FREE',
+                    '무료',
+                    rooms.filter((room) => !room.studentName).length,
+                  ],
                 ] as const
-              ).map(([value, label]) => (
+              ).map(([value, label, count]) => (
                 <UnstyledButton
                   key={value}
                   variant="unstyled"
                   size="none"
                   type="button"
-                  aria-pressed={viewMode === value}
-                  onClick={() => setViewMode(value)}
+                  aria-pressed={studentFilter === value}
+                  onClick={() => setStudentFilter(value)}
                   className={cn(
-                    'min-h-control-sm rounded-button px-button-compact-x text-xs font-bold',
-                    viewMode === value
-                      ? 'text-gray-12 bg-white shadow-sm'
-                      : 'text-gray-9'
+                    'min-h-touch-min px-button-compact-x border-b-2 text-sm font-bold',
+                    studentFilter === value
+                      ? 'border-gray-12 text-gray-12'
+                      : 'text-gray-9 border-transparent'
                   )}
                 >
-                  {label}
+                  {label} {count}
                 </UnstyledButton>
               ))}
             </div>
-          </div>
+            <div className="flex flex-wrap items-center gap-2 pb-1">
+              {searchInput}
+              <Link
+                href="/study-rooms/new"
+                data-testid="teacher-rooms-create-shell"
+                className="border-gray-3 text-gray-12 min-h-control-sm rounded-button px-button-compact-x inline-flex items-center border bg-white text-xs font-bold"
+              >
+                스터디룸 만들기
+              </Link>
+              <div
+                className="bg-gray-2 rounded-button flex w-fit p-1"
+                aria-label="학생 현황 보기 방식"
+              >
+                {(
+                  [
+                    ['LIST', '목록'],
+                    ['CARD', '카드'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <UnstyledButton
+                    key={value}
+                    variant="unstyled"
+                    size="none"
+                    type="button"
+                    aria-pressed={viewMode === value}
+                    onClick={() => setViewMode(value)}
+                    className={cn(
+                      'min-h-control-sm rounded-button px-button-compact-x text-xs font-bold',
+                      viewMode === value
+                        ? 'text-gray-12 bg-white shadow-sm'
+                        : 'text-gray-9'
+                    )}
+                  >
+                    {label}
+                  </UnstyledButton>
+                ))}
+              </div>
+            </div>
           </div>
         )}
         {/* 시안 3.1.9 t.thome 에는 검색·운영 요약이 없지만 PRD AC-80n·D-158·D-167(시안에 없다고 기능을 지우지 않는다)으로 둔다. 순위로 읽힐 정렬 칩만 셸에서 뺀다(off-prototype-additions). */}
@@ -506,7 +506,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                         className="hover:bg-gray-1 min-h-row-min gap-content-gap relative flex min-w-0 items-center px-4 py-3"
                         data-testid={`teacher-room-card-${room.id}`}
                       >
-                        <span className="bg-gray-2 text-gray-11 font-label-heading rounded-pill size-7 grid shrink-0 place-items-center text-xs">
+                        <span className="bg-gray-2 text-gray-11 font-label-heading rounded-pill grid size-7 shrink-0 place-items-center text-xs">
                           {(room.studentName ?? room.name).slice(0, 1)}
                         </span>
                         <span className="min-w-0 flex-1">
