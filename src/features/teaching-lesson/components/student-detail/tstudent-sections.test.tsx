@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { unansweredQuestionChip } from './tstudent-sections';
+import { stuckDetailText, unansweredQuestionChip } from './tstudent-sections';
 
 const stuck = (
   kind: string,
@@ -45,5 +45,22 @@ describe('학생 상세 요약 칩(시안 t-student.html .bd 마지막 칩)', ()
       )
     ).toBeNull();
     expect(unansweredQuestionChip([], now)).toBeNull();
+  });
+});
+
+describe('막힌 곳 이유 이름(학생 화면과 같은 한글)', () => {
+  it('TSTU-REASON-1 서버 코드값은 한글 이름으로 바꿔 보인다', () => {
+    expect(stuckDetailText('NOT_FINISHED')).toBe('마무리 못 함');
+    expect(stuckDetailText('CONCEPT_GAP')).toBe('개념 부족');
+    expect(stuckDetailText('TOOK_LONG, NO_APPROACH')).toBe(
+      '오래 걸림, 접근 못 함'
+    );
+  });
+  it('TSTU-REASON-2 사람이 쓴 글과 모르는 코드는 그대로 두고, 값이 없으면 빈 글이다', () => {
+    expect(stuckDetailText('외분점 7번에서 12분 멈춤')).toBe(
+      '외분점 7번에서 12분 멈춤'
+    );
+    expect(stuckDetailText('UNKNOWN_CODE')).toBe('UNKNOWN_CODE');
+    expect(stuckDetailText(null)).toBe('');
   });
 });
