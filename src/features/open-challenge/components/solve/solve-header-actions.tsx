@@ -62,7 +62,7 @@ export const SolveTimer = () => {
       data-testid="solve-timer"
       data-over={over ? 'true' : 'false'}
       data-countdown={exam ? 'true' : 'false'}
-      className="font-headline1-heading text-orange-10 numeric-tabular max-shell:col-start-1 max-shell:row-start-2 shell:order-4 inline-flex items-center gap-1 whitespace-nowrap"
+      className="font-headline1-heading text-orange-10 numeric-tabular max-shell:order-4 shell:order-4 inline-flex items-center gap-1 whitespace-nowrap"
     >
       <Timer size={22} />
       {formatElapsed(shown)}
@@ -194,7 +194,7 @@ export const SolveHeaderActions = ({
   return (
     <>
       {/* 390: 시안은 배치·전체 화면 단추를 숨기지만 승인 시나리오(UF-23 A079·A081)가 390 에서도 누르므로 '더보기' 뒤가 아니라 머리 첫 줄에 바로 둔다. */}
-      <div className="max-shell:col-span-3 max-shell:col-start-1 max-shell:row-start-3 max-shell:justify-self-end max-shell:flex max-shell:items-center max-shell:gap-1 shell:contents">
+      <div className="max-shell:order-5 max-shell:ml-auto max-shell:flex max-shell:items-center max-shell:gap-1 shell:contents">
         <div className="shell:order-2 shell:max-odok-wide:order-11 shell:max-odok-wide:mr-auto">
           <LayoutToggle
             value={orientation}
@@ -208,7 +208,7 @@ export const SolveHeaderActions = ({
       </div>
       <span
         data-testid="solve-points"
-        className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading max-shell:col-start-3 max-shell:row-start-1 shell:order-3 px-3 py-1.5 whitespace-nowrap"
+        className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading max-shell:order-2 shell:order-3 px-3 py-1.5 whitespace-nowrap"
       >
         {pointBalance != null
           ? `${pointBalance.toLocaleString('ko-KR')} 포인트`

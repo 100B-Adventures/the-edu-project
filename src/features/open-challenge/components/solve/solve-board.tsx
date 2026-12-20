@@ -45,6 +45,10 @@ const STACKED_PAD_HEIGHT = {
   solution: 760,
 } as const;
 
+/** 시험지형 풀이 칸 높이: 문제 아래에 놓이므로 낮게(짝이 있으면 한 줄에 두 장이라 더 낮게) */
+const PAPER_SOLO_PAD_HEIGHT = 560;
+const PAPER_PAIR_PAD_HEIGHT = 480;
+
 type SolveBoardProps = {
   view: EditViewMode;
   full: boolean;
@@ -56,6 +60,13 @@ type SolveBoardProps = {
   bodyTestId?: string;
   /** 반반 보기에서 직접 끌어 정한 비율이 없을 때 쓰는 처음 비율(백지: 문제 40 · 풀이 60) */
   defaultSplit?: SplitStep;
+  /**
+   * 시험지형에서 같은 장에 나란히 놓는 짝 문제 칸(보기 전용, 자기 풀이 자리 포함).
+   * 없으면 문제 하나를 종이 전체 폭에 두고 풀이 칸을 그 아래에 둔다(빈 오른쪽 열을 남기지 않는다).
+   */
+  partner?: ReactNode;
+  /** 짝 문제 번호가 내 번호보다 앞이면 짝을 왼쪽에 둔다 */
+  partnerFirst?: boolean;
 };
 
 /**
@@ -72,8 +83,11 @@ export const SolveBoard = ({
   pad,
   bodyTestId = 'solve-edit-body',
   defaultSplit,
+  partner,
+  partnerFirst = false,
 }: SolveBoardProps) => {
   const paper = view === 'paper';
+  const paired = paper && partner != null;
   // FDD SV5: 분할선으로 바꾼 비율(없으면 보기 모드 비율). 새로 고침 뒤에도 남는다.
   const [split, setSplit] = useState<SplitStep | null>(null);
   useEffect(() => setSplit(readSplit()), []);
@@ -91,7 +105,9 @@ export const SolveBoard = ({
   }, []);
   const bodyRef = useRef<HTMLDivElement>(null);
   const padHeight = paper
-    ? 960
+    ? paired
+      ? PAPER_PAIR_PAD_HEIGHT
+      : PAPER_SOLO_PAD_HEIGHT
     : full
       ? Math.max(520, window.innerHeight - (stacked ? 340 : 270))
       : stacked
@@ -112,7 +128,9 @@ export const SolveBoard = ({
           'group/split gap-content-gap relative grid min-w-0 grid-cols-1',
           // 시험지형(시안 solve.html .paper): 흰 종이 한 장을 두 열로, 가운데 세로선
           paper &&
-            'max-w-page-max shell:grid-cols-2 mx-auto min-h-240 gap-0 bg-white shadow-lg',
+            'max-w-page-max mx-auto gap-0 bg-white shadow-lg',
+          // 짝 문제가 있으면 한 장에 두 문제를 나란히(shell 이상), 없으면 한 열(문제 → 풀이 칸)
+          paired && 'shell:grid-cols-2',
           // 문제 크게·반반·풀이 크게는 1024 이상 좌우 배치일 때 비율을 바꾼다. 위아래 배치는 한 줄.
           // 직접 끌어 정한 비율(split)이 있으면 그 비율이 이긴다(A082).
           activeSplit === null &&
@@ -135,30 +153,45 @@ export const SolveBoard = ({
             }}
           />
         )}
-        <section
-          aria-label="문제"
-          data-testid="solve-problem"
+        {paired && partnerFirst && (
+          <div className="shell:border-gray-12 shell:border-r-2 min-w-0">
+            {partner}
+          </div>
+        )}
+        <div
+          data-testid="solve-own-column"
+          // 시험지형만 문제 → 풀이 칸을 한 열로 묶는다. 다른 보기는 두 칸이 그대로 격자 칸이다.
           className={cn(
-            'relative min-w-0 overflow-hidden',
-            paper
-              ? 'shell:border-gray-12 shell:border-r-2'
-              : 'border-line-line1 rounded-card border bg-white'
+            paper ? 'flex min-w-0 flex-col' : 'contents',
+            paired && !partnerFirst && 'shell:border-gray-12 shell:border-r-2'
           )}
         >
-          {problem}
-        </section>
-        <section
-          aria-label="풀이 칸"
-          data-testid="solve-pad"
-          className={cn(
-            'gap-content-gap flex min-w-0 flex-col',
-            // 시험지형: 종이 바탕 위에 쓰므로 필기판 자체의 테두리·바탕·격자는 걷는다(시안 solve.html .paper canvas, 격자는 .pad 반반·풀이 크게에서만)
-            paper &&
-              '[&_[data-drawing-surface]]:border-transparent [&_[data-drawing-surface]]:bg-transparent [&_[data-drawing-surface]]:bg-none!'
-          )}
-        >
-          {pad(padHeight)}
-        </section>
+          <section
+            aria-label="문제"
+            data-testid="solve-problem"
+            className={cn(
+              'relative min-w-0 overflow-hidden',
+              paper
+                ? 'border-line-line1 border-b'
+                : 'border-line-line1 rounded-card border bg-white'
+            )}
+          >
+            {problem}
+          </section>
+          <section
+            aria-label="풀이 칸"
+            data-testid="solve-pad"
+            className={cn(
+              'gap-content-gap flex min-w-0 flex-col',
+              // 시험지형: 종이 바탕 위에 쓰므로 필기판 자체의 테두리·바탕·격자는 걷는다(시안 solve.html .paper canvas, 격자는 .pad 반반·풀이 크게에서만)
+              paper &&
+                '[&_[data-drawing-surface]]:border-transparent [&_[data-drawing-surface]]:bg-transparent [&_[data-drawing-surface]]:bg-none!'
+            )}
+          >
+            {pad(padHeight)}
+          </section>
+        </div>
+        {paired && !partnerFirst && <div className="min-w-0">{partner}</div>}
       </div>
     </div>
   );

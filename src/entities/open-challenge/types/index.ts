@@ -13,6 +13,11 @@ export type ChallengeSubject = z.infer<typeof domain.subject>;
 export type ChallengeListItem = z.infer<typeof domain.listItem>;
 export type RecommendedChallengeItem = z.infer<typeof domain.recommended>;
 export type ChallengeDetail = z.infer<typeof domain.detail>;
+export type ChallengePair = {
+  /** PROGRAM_LESSON(58일 일차) | EXAM_ROUND(시험 회차) | null(짝 없음) */
+  setKind: string | null;
+  partner: ChallengeDetail | null;
+};
 export type CoachOpening = z.infer<typeof domain.coachOpening>;
 export type ChallengeAnswerResult = z.infer<typeof domain.answerResult>;
 export type RewardDelta = z.infer<typeof domain.rewardDelta>;

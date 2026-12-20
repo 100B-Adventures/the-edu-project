@@ -594,7 +594,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 <SolveTimer />
                 <span
                   data-testid="blank-register-badge"
-                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:col-span-3 max-shell:row-start-3 shell:order-4 px-3 py-1.5"
+                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:order-4 shell:order-4 px-3 py-1.5"
                 >
                   끝까지 쓰면 내 풀이노트에 등록돼요
                 </span>
