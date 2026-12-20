@@ -91,11 +91,12 @@ export const EbookNoticeDialog = ({
         aria-label="전자책 안내"
         className="rounded-odok-panel fixed top-1/2 left-1/2 z-61 max-h-[70vh] w-[min(25rem,calc(100%-2.5rem))] -translate-x-1/2 -translate-y-1/2 overflow-auto bg-white"
       >
-        <div className="bg-gray-1 flex h-[min(16.25rem,30vh)] items-center justify-center overflow-hidden p-4">
+        {/* 시안 home.html:234·298: 칸은 격자 가운데 맞춤, 그림은 폭 100% 로 두고 넘치는 아래쪽은 칸이 자른다(표지가 칸 가득) */}
+        <div className="bg-gray-1 grid h-[min(16.25rem,30vh)] place-items-center overflow-hidden p-4">
           <OdokImage
             src={ODOK_ASSETS.illust.ebookHero}
             alt={EBOOK_NOTICE.imageAlt}
-            className="h-full w-full object-contain"
+            className="h-auto w-full"
           />
         </div>
         <Button
