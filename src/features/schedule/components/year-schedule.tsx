@@ -27,6 +27,7 @@ import {
   endOfMonthIso,
 } from '../model/year-grid';
 import { YearHeatGrid } from './year-heat-grid';
+import { YearPlanBoard } from './year-plan-board';
 
 type YearScheduleProps = {
   /** 오늘 탭과 같은 진행 줄("58일 N일차 · 5개 중 1개 완료"). 없으면 줄을 그리지 않는다. */
@@ -129,6 +130,13 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
         status={query.isPending ? 'loading' : query.isError ? 'error' : 'ready'}
         error={{ onRetry: () => query.refetch() }}
       >
+        {/* 시안 plan.html 연간(view=year, 정의서 상태 표): 월 칩 · 막대 줄 · 시험 칩 열. 아래 히트맵은 시안 today.html 연간(A277)이다. */}
+        <YearPlanBoard
+          start={start}
+          today={todayDate}
+          band={band}
+          events={allEvents}
+        />
         <YearHeatGrid
           start={start}
           today={todayDate}
@@ -195,8 +203,11 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
         <div className="gap-inline-gap flex flex-col">
           {deadlines.length > 0 && (
             <>
-              <h3 className="font-headline2-heading text-text-main">
-                가까운 마감
+              <h3 className="font-headline2-heading text-text-main gap-inline-gap flex items-baseline">
+                다가오는 시험
+                <small className="font-caption-normal text-gray-8">
+                  내가 넣은 일정
+                </small>
               </h3>
               <ol
                 aria-label="가까운 마감"
@@ -286,6 +297,18 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
               : ''}
             계획은 이번 주 하나로 잡아요. 긴 일정은 연간 선에서 보고, 이번 주에
             끝낼 것만 여기 둬요.
+          </p>
+        </div>
+        <div className="border-line-line1 rounded-card p-card-pad border bg-white">
+          <h3 className="font-headline2-heading text-text-main gap-inline-gap flex items-baseline">
+            연간 계획
+            <small className="font-caption-normal text-gray-8">
+              한 해 동안 무엇을
+            </small>
+          </h3>
+          <p className="font-caption-normal text-gray-9 mt-2">
+            학기마다 개념노트 한 권, 방학마다 N회독 몰아서.
+            긴 일정은 위 줄에서 한눈에 봐요.
           </p>
         </div>
         {selected && (

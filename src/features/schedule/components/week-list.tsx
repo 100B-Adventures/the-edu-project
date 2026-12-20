@@ -11,11 +11,7 @@ import {
   useStudentTodosQuery,
   useUpdateTodo,
 } from '@/features/dashboard/hooks';
-import type {
-  BlockInput,
-  ScheduleBlock,
-} from '@/features/schedule/api/schedule-api';
-import { ScheduleSidePanel } from '@/features/schedule/components/schedule-side-panel';
+import type { ScheduleBlock } from '@/features/schedule/api/schedule-api';
 import { useProgramBuffer } from '@/features/schedule/hooks/use-program-buffer';
 import {
   useScheduleMutations,
@@ -24,9 +20,9 @@ import {
 import { blockDestination } from '@/features/schedule/model/block-destination';
 import {
   KIND_LABEL,
-  distributeByKind,
   minuteLabel,
 } from '@/features/schedule/model/time-axis';
+import { DueChip } from '@/features/today/components/due-chip';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
@@ -62,12 +58,10 @@ const mondayOf = (date: Date) => {
 };
 
 /**
- * 내 학습 '이번 주'(시안 3.1.9 today.html#range=week, PRD AC-84b): 주간 목록(체크·출처 배지) + '+ 내가 할 일 넣기' + 요일 일곱 칸.
- * '+ 내가 할 일 넣기' 를 누르면 종류·요일·시간을 고르는 등록 칸(plan.html 에서 합친 '시간표에 넣기')이 펴진다.
+ * 내 학습 '이번 주'(시안 3.1.9 today.html#range=week, PRD AC-84b): 주간 목록(체크·출처 배지) + 요일 일곱 칸. 등록 칸은 아래 격자 오른쪽(plan.html 자리) 한 곳만 둔다.
  */
 export const WeekList = () => {
   const router = useRouter();
-  const [adding, setAdding] = useState(false);
   const todayKey = toKey(new Date());
   const days = useMemo(() => {
     const start = mondayOf(new Date());
@@ -99,7 +93,6 @@ export const WeekList = () => {
       ),
     [query.data]
   );
-  const totals = useMemo(() => distributeByKind(blocks), [blocks]);
   const todoStatus = new Map(
     (todosQuery.data?.items ?? []).map((todo) => [todo.id, todo.status])
   );
@@ -153,8 +146,6 @@ export const WeekList = () => {
   const totalCount = blocks.length + extraRows.length;
   const weekdayOf = (key: string) => days.find((day) => day.key === key);
 
-  const create = (input: BlockInput, onSaved: () => void) =>
-    mutations.create.mutate(input, { onSuccess: onSaved });
   /**
    * 체크하면 완료(PRD AC-84b '+ 내가 할 일 넣기로 넣고 체크하면 완료된다'). 학생이 직접 넣은 줄은 할 일이 아직 없으므로
    * 할 일을 만들어 그 줄에 이어 붙인 뒤 완료로 바꾼다(A067). 앱이 만든 줄(선생님·58일)은 원래 할 일로 완료한다.
@@ -207,6 +198,11 @@ export const WeekList = () => {
         <small className="font-body2-heading text-gray-9">
           {totalCount}개 중 {doneCount}개 완료
         </small>
+        {/* 시안 today.html range-week: 제목 · 진행 · 오른쪽 마감 칩(그 주 일요일 23:59). */}
+        <DueChip
+          dueAt={new Date(`${to}T23:59:00`).toISOString()}
+          dueKind={null}
+        />
       </div>
       {query.isError && (
         <ScreenState
@@ -219,7 +215,7 @@ export const WeekList = () => {
           className="border-line-line1 rounded-card font-body2-heading text-gray-11 border border-dashed p-8 text-center"
           data-testid="week-empty"
         >
-          아직 내가 등록한 일정이 없어요. 아래 내가 할 일 넣기로 하나 넣어
+          아직 내가 등록한 일정이 없어요. 아래 내 할 일 등록 칸에서 하나 넣어
           보세요.
         </p>
       )}
@@ -341,36 +337,6 @@ export const WeekList = () => {
           );
         })}
       </ul>
-      <Button
-        variant="outlined"
-        size="cta"
-        aria-expanded={adding}
-        data-testid="week-add-toggle"
-        onClick={() => setAdding((value) => !value)}
-        className="border-orange-9 text-orange-10 w-full border-dashed"
-      >
-        + 내가 할 일 넣기
-      </Button>
-      {adding && (
-        <ScheduleSidePanel
-          dayOptions={days.map((day) => ({
-            key: day.key,
-            label: `${day.weekday} ${day.month}/${day.date}`,
-          }))}
-          totals={totals}
-          pending={mutations.create.isPending}
-          onCreate={create}
-        />
-      )}
-      {mutations.create.isError && (
-        <p
-          role="alert"
-          data-testid="week-save-error"
-          className="font-body2-heading text-system-warning"
-        >
-          저장하지 못했어요 · 쓰던 내용은 그대로 있어요. 다시 눌러 주세요.
-        </p>
-      )}
       <div
         className="gap-inline-gap shell:grid-cols-7 grid grid-cols-2"
         data-testid="week-days"

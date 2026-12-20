@@ -3,7 +3,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -118,13 +117,10 @@ describe('내 학습 이번 주(시안 3.1.9 today.html#range=week, AC-84b)', ()
     expect(createTodoAsync).toHaveBeenCalledWith({ title: '내가 넣은 복습' });
     expect(updateBlockAsync.mock.calls[0]?.[0].input.todoId).toBe(77);
   });
-  it('T-WEEK-3 "+ 내가 할 일 넣기" 를 누르면 시간표에 넣는 등록 칸이 펴진다', () => {
+  it('T-WEEK-3 목록에는 등록 칸이 없다(등록은 격자 오른쪽 한 곳)', () => {
     render(<WeekList />);
+    expect(screen.queryByTestId('week-add-toggle')).toBeNull();
     expect(screen.queryByText('시간표에 넣기')).toBeNull();
-    fireEvent.click(screen.getByTestId('week-add-toggle'));
-    expect(
-      within(screen.getByTestId('week-list-view')).getByText('시간표에 넣기')
-    ).toBeVisible();
   });
   it('T-WEEK-5 오늘 탭에 있는 할 일(58일 자동·선생님)이 이번 주 목록에도 보인다(N-10)', () => {
     mocks.blocks = [];
