@@ -8,6 +8,7 @@ import {
   type ColumnListItem,
   repository as columnRepository,
 } from '@/entities/column';
+import SocialLoginButton from '@/features/auth/components/social-login-button';
 import { CommunityCommentContainer } from '@/features/community-comment';
 import { PublicRedactedNoteImage } from '@/features/public-note-redaction/components/public-redacted-note-image';
 import { useSession } from '@/providers/session/session-context';
@@ -142,7 +143,7 @@ export const PublicFeedPage = () => {
 
   return (
     <main
-      className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col"
+      className="py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col px-6"
       data-testid="mvp-h-slice3-page"
     >
       <header className="gap-content-gap flex items-center justify-between">
@@ -430,7 +431,19 @@ export const PublicNotePage = ({ id }: { id: number }) => {
                 </DropdownMenu>
               </Card.Footer>
             </Card>
-            <CommunityCommentContainer publicNoteId={id} />
+            <div className="gap-block-gap flex flex-col">
+              <CommunityCommentContainer publicNoteId={id} />
+              {status !== 'authenticated' && (
+                <Card data-testid="public-note-join">
+                  <Card.Content className="gap-content-gap flex flex-col">
+                    <p className="font-body2-heading text-text-main">
+                      댓글과 응원은 가입하면 바로 남길 수 있어요
+                    </p>
+                    <SocialLoginButton variant="text" />
+                  </Card.Content>
+                </Card>
+              )}
+            </div>
           </div>
           <OtherNotes currentId={id} />
         </section>
