@@ -94,6 +94,13 @@ export const nextLessonDday = (
   return days === 0 ? '오늘' : `D-${days}`;
 };
 
+/** 아직 안 한 과제 오른쪽 글: 마감까지 남은 날(없으면 '해야 해요'). */
+const homeworkDue = (item: object) => {
+  const dday = (item as { dday?: number }).dday;
+  if (typeof dday !== 'number') return '해야 해요';
+  return dday === 0 ? '오늘' : dday > 0 ? `D-${dday}` : `D+${Math.abs(dday)}`;
+};
+
 const nextLessonLine = (
   next:
     | { at?: string | null; minutes?: number | null; mode?: string | null }
@@ -279,21 +286,48 @@ const ClosedSummary = ({ noteId }: { noteId: number }) => {
   );
 };
 
+/** 닫힌 줄 왼쪽 작은 그림(시안 .tlr img 88x64). 판서가 없으면 칸을 두지 않는다. */
+const ClosedThumb = ({ noteId }: { noteId: number }) => {
+  const detail = useGetStudentNoteDetail(noteId);
+  const first = extractPhotoUrls(
+    noteBodyOf(detail.data as NoteDetail | undefined)
+  )[0];
+  if (!first) return null;
+  return (
+    <span className="border-line-line1 rounded-button relative hidden h-16 w-22 shrink-0 overflow-hidden border sm:block">
+      <Image
+        src={first}
+        alt=""
+        fill
+        unoptimized
+        className="object-top-left object-cover"
+      />
+    </span>
+  );
+};
+
 const Box = ({
   title,
   children,
   testId,
+  tone,
 }: {
   title: string;
   children: React.ReactNode;
   testId?: string;
+  tone?: 'warm';
 }) => (
   <section
     aria-label={title}
     data-testid={testId}
-    className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+    className={cn(
+      'rounded-card p-card-pad gap-content-gap flex flex-col border',
+      tone === 'warm'
+        ? 'border-orange-3 bg-orange-1'
+        : 'border-line-line1 bg-white'
+    )}
   >
-    <h3 className="font-headline2-heading text-text-main">{title}</h3>
+    <h3 className="font-body1-heading text-text-main">{title}</h3>
     {children}
   </section>
 );
@@ -342,7 +376,9 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
       await unmarkDone.mutateAsync({ studyRoomId, homeworkId });
       showBottomToast('완료 표시를 풀었어요');
     } catch {
-      showBottomToast('글을 낸 과제나 피드백이 있는 과제는 체크를 풀 수 없어요.');
+      showBottomToast(
+        '글을 낸 과제나 피드백이 있는 과제는 체크를 풀 수 없어요.'
+      );
     }
   };
 
@@ -463,7 +499,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
               description="첫 수업 뒤 선생님이 판서·같이 푼 문제를 올려요"
             />
           ) : (
-            <ol className="gap-block-gap flex flex-col">
+            <ol className="gap-block-gap before:bg-gray-3 relative flex flex-col before:absolute before:top-5 before:bottom-5 before:left-7 before:w-0.5 before:content-[''] lg:before:left-12">
               {noteRows.map((note, index) => {
                 const day = dayParts(note.taughtAt);
                 const open = note.id === activeId;
@@ -473,7 +509,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
                     data-testid="lesson-day-row"
                     className="gap-content-gap grid grid-cols-[3.5rem_minmax(0,1fr)] lg:grid-cols-[6rem_minmax(0,1fr)]"
                   >
-                    <div className="flex flex-col items-center">
+                    <div className="relative z-10 flex flex-col items-center self-start bg-white pt-1.5">
                       <span
                         aria-hidden
                         className={cn(
@@ -517,6 +553,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
                           onClick={() => setOpenId(note.id)}
                           className="min-h-touch-min gap-content-gap flex w-full items-center p-3 text-left"
                         >
+                          <ClosedThumb noteId={note.id} />
                           <span className="min-w-0 flex-1">
                             <b className="font-body1-heading text-text-main block truncate">
                               {note.title}
@@ -548,7 +585,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
               <Skeleton.Block className="h-12 w-full" />
             ) : (
               <>
-                <b className="font-headline1-heading text-orange-10">
+                <b className="font-title-heading text-orange-10">
                   {dday ?? '미정'}
                 </b>
                 <p className="font-body2-heading text-text-main">
@@ -620,6 +657,16 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
                         >
                           {item.title}
                         </Link>
+                        <em
+                          className={cn(
+                            'font-caption-heading rounded-button shrink-0 border px-2 py-0.5 not-italic',
+                            done
+                              ? 'border-system-success text-system-success-text'
+                              : 'border-orange-4 text-orange-10'
+                          )}
+                        >
+                          {done ? '완료' : homeworkDue(item)}
+                        </em>
                       </li>
                     );
                   })}
@@ -628,8 +675,17 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
             )}
           </Box>
           <Box
+            title="참고 영상"
+            testId="lesson-videos"
+          >
+            <p className="font-body2-normal text-gray-9">
+              연결된 참고 영상이 없어요.
+            </p>
+          </Box>
+          <Box
             title="매주 일정·메모"
             testId="lesson-memo"
+            tone="warm"
           >
             {info.data?.weekly && (
               <p className="font-body2-normal text-text-main">
