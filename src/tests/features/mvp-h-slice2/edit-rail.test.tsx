@@ -160,9 +160,12 @@ describe('T-FRM-16 합친 창은 좁은 화면에서 화면 위에 뜬다(시안
       await user.click(screen.getByTestId('edit-rail-history'));
       const sheet = screen.getByTestId('docked-history');
       expect(sheet.className).toMatch(/(^|\s)fixed(\s|$)/);
-      expect(sheet.className).toContain('--spacing-odok-tabbar-height');
+      // 풀이 화면(rail.screen=solve)은 앱 아래 탭이 없고 아래 도구 줄이 있다: 시안 solve.html:903 은 시트 bottom 을
+      // 도구 줄(.bbar) 높이+8 로 둔다. 그래서 탭 바 높이가 아니라 도구 줄 높이(--edit-bar-h)를 띄운다. 어느 쪽이든 바닥 막대와 안 겹친다.
+      expect(sheet.className).toContain('--edit-bar-h');
+      expect(sheet.className).not.toContain('--spacing-odok-tabbar-height');
       expect(sheet.className).toContain('safe-area-inset-bottom');
-      expect(sheet.className).toContain('max-h-[70vh]');
+      expect(sheet.className).toContain('max-h-[calc(60dvh-var(--edit-bar-h,0px))]');
       expect(sheet.className).toContain('shell:static');
       // 새 창을 열면 앞 시트는 닫힌다
       await user.click(screen.getByTestId('edit-rail-references'));
