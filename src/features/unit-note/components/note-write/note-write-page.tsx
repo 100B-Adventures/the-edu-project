@@ -313,7 +313,13 @@ export const NoteWritePage = ({
     retry: 1,
   });
   // 새 노트는 불러올 저장본이 없어 바로 쓸 수 있다.
-  const padReady = isNew || versionsQuery.isFetchedAfterMount;
+  // 저장본은 한 번이라도 제대로 읽은 뒤에만 종이에 올린다. 실패를 '읽음'으로 치면 다시 불러왔을 때 글·사진을 되살리지 않은 채 덮어쓰게 된다.
+  // 한 번 읽은 뒤의 재조회 실패는 쓰던 종이를 걷지 않는다.
+  const loadedOnceRef = useRef(false);
+  if (versionsQuery.isFetchedAfterMount && versionsQuery.isSuccess)
+    loadedOnceRef.current = true;
+  const padReady = isNew || loadedOnceRef.current;
+  const loadFailed = !padReady && versionsQuery.isError;
   const latest = versionsQuery.data?.at(-1);
   const latestSaved = parseSavedHandwriting(latest?.handwriting);
   if (!isNew && padReady && strokeSigRef.current === null)
@@ -329,7 +335,7 @@ export const NoteWritePage = ({
   }, [draftKey]);
   const [restoreFailed, setRestoreFailed] = useState(false);
   useEffect(() => {
-    if (hydratedRef.current || !versionsQuery.isFetchedAfterMount) return;
+    if (isNew || hydratedRef.current || !padReady) return;
     hydratedRef.current = true;
     if (latestSaved?.text) setText((current) => current || latestSaved.text);
     // 저장된 판에 실린 사진을 되살린다(FDD §5.1): v2 는 개체 목록(보이는 주소는 NB-23), 옛 배경 한 장은 개체 하나로 읽는다.
@@ -362,11 +368,7 @@ export const NoteWritePage = ({
         });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    versionsQuery.isFetchedAfterMount,
-    latestSaved?.text,
-    latest?.handwriting,
-  ]);
+  }, [padReady, latestSaved?.text, latest?.handwriting]);
   const dirty = revision > savedRevision && !saved;
   // 저장하지 않은 변경이 있는 채 탭을 닫거나 뒤로 가면 브라우저 확인창을 띄운다.
   useEffect(() => {
@@ -402,11 +404,7 @@ export const NoteWritePage = ({
   // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
   // '지금 판을 덮어써도 되는가' 한 값: 저장본을 다 읽었고(새 노트는 읽을 것이 없다) 사진 되살리기가 끝났고 실패하지 않았을 때만 저장한다.
   // 저장 단추·도구 막대 저장·쪽 추가가 모두 이 값을 쓴다(읽기 전이나 읽기 실패 때 빈 판이 최신 판이 되는 것을 막는다).
-  const canOverwrite =
-    padReady &&
-    (isNew || versionsQuery.isSuccess) &&
-    !restoring &&
-    !restoreFailed;
+  const canOverwrite = padReady && !restoring && !restoreFailed;
   const canSave =
     canOverwrite &&
     (titlePending ||
@@ -801,6 +799,26 @@ export const NoteWritePage = ({
                   emptyHint={null}
                 />
               </div>
+            ) : loadFailed ? (
+              <div
+                role="alert"
+                data-testid="note-write-load-failed"
+                className="gap-content-gap p-card-pad flex h-90 flex-col items-center justify-center text-center"
+              >
+                <p className="font-body2-normal text-gray-9">
+                  저장한 노트를 불러오지 못했어요. 다시 불러온 뒤에 이어 쓸 수
+                  있어요.
+                </p>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="compact"
+                  isLoading={versionsQuery.isFetching}
+                  onClick={() => void versionsQuery.refetch()}
+                >
+                  다시 불러오기
+                </Button>
+              </div>
             ) : (
               <div
                 className="rounded-card bg-gray-2 h-90 w-full animate-pulse"
@@ -853,7 +871,7 @@ export const NoteWritePage = ({
                   // 저장 단추와 같은 차단: 저장본을 되살리는 중이거나 되살리지 못했으면 빈 판이 최신 판이 되므로 저장하지 않는다.
                   if (!canOverwrite) {
                     showBottomToast(
-                      restoreFailed || versionsQuery.isError
+                      restoreFailed || loadFailed
                         ? '쓴 것을 다 불러오지 못했어요. 새로고침한 뒤에 쪽을 넣어 주세요.'
                         : '쓴 것을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요.'
                     );

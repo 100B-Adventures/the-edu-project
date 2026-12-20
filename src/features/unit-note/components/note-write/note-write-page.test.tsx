@@ -621,11 +621,13 @@ describe('저장본 조회 중·조회 실패에도 쪽 추가가 빈 판을 저
         pageId={91}
       />
     );
-    await waitFor(
-      () => expect(mocks.versions.mock.calls.length).toBeGreaterThanOrEqual(2),
-      { timeout: 5000 }
-    );
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(
+      await screen.findByTestId('note-write-load-failed', undefined, {
+        timeout: 5000,
+      })
+    ).toBeVisible();
+    expect(screen.queryByTestId('note-write-paper')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: '시험 획 추가' })).toBeNull();
     await user.click(screen.getByTestId('note-page-list-toggle'));
     await user.click(screen.getByTestId('note-page-add-end'));
     expect(mocks.saveVersion).not.toHaveBeenCalled();
@@ -633,6 +635,36 @@ describe('저장본 조회 중·조회 실패에도 쪽 추가가 빈 판을 저
     expect(mocks.append).not.toHaveBeenCalled();
     expect(mocks.toast).toHaveBeenCalledWith(
       expect.stringContaining('다 불러오지 못했어요')
+    );
+  });
+
+  it('T-NWR-PAGES-8 조회가 실패했다가 다시 불러오면 저장된 사진을 되살린 뒤에만 저장이 열린다', async () => {
+    mocks.versions.mockRejectedValue(new Error('x'));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await screen.findByTestId('note-write-load-failed', undefined, {
+      timeout: 5000,
+    });
+    mocks.versions.mockResolvedValue([
+      {
+        id: 4,
+        versionNo: 2,
+        handwriting: JSON.stringify({
+          text: '본문',
+          strokes: [],
+          paperPhoto: 'data:image/jpeg;base64,QUJD',
+        }),
+      },
+    ]);
+    await user.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    expect(await screen.findByTestId('pad-paper-photo')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '저장' })).toBeEnabled()
     );
   });
 });
@@ -1054,9 +1086,9 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
         pageId={91}
       />
     );
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: '저장' })).toBeDisabled()
-    );
+    // 저장은 읽는 동안에도 막혀 있으므로, 사진 되살리기가 실제로 시작된 뒤에 막힘을 본다.
+    await waitFor(() => expect(mocks.legacy).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
     release({
       id: 'l1',
       mediaId: null,
