@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 
 import Link from 'next/link';
 
-import { Check } from 'lucide-react';
+import { CalendarCheck, Check, CreditCard, PencilLine, Users } from 'lucide-react';
 
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
@@ -57,18 +57,23 @@ const GALLERY = [
   [ODOK_ASSETS.thumb.keepConcept, '개념노트', '미분 가능 조건을 내 말로 정리'],
 ] as const;
 
+const STAT_ICONS = [CalendarCheck, PencilLine, CreditCard, Users] as const;
+
 const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
 const Section = ({
   title,
   kick,
   foot,
+  lead,
   children,
   testId,
 }: {
   title: string;
   kick?: string;
   foot?: string;
+  /** 제목 바로 아래 설명 한 줄(시안은 제목 밑에 둔다). */
+  lead?: string;
   children: ReactNode;
   testId?: string;
 }) => (
@@ -81,6 +86,7 @@ const Section = ({
       <h2 className="font-title-heading text-text-main text-balance">
         {title}
       </h2>
+      {lead && <p className="font-body2-normal text-gray-9">{lead}</p>}
     </header>
     {children}
     {foot && <p className="font-body2-normal text-gray-9">{foot}</p>}
@@ -135,10 +141,11 @@ const BuyCard = ({ priceText }: { priceText: string }) => (
         </li>
       ))}
     </ul>
-    <Card.Footer className="gap-content-gap flex flex-col">
+    <Card.Footer className="gap-content-gap flex flex-col items-stretch text-left">
       <Button
         asChild
         size="cta"
+        className="w-full"
       >
         <Link href="/level">{PROGRAM_BUY.cta}</Link>
       </Button>
@@ -293,26 +300,35 @@ export const ProgramSalesPage = () => {
           </section>
 
           <dl
-            className="gap-tight-gap grid grid-cols-2 sm:grid-cols-4"
+            className="border-line-line2 rounded-card grid grid-cols-2 gap-px overflow-hidden border bg-line-line2 sm:grid-cols-4"
             data-testid="program-stats"
           >
-            {PROGRAM_STATS.map((stat) => (
-              <div
-                key={stat.value}
-                className="border-line-line2 rounded-card flex flex-col border bg-white p-4"
-              >
-                <dt className="font-title-heading text-text-main">
-                  {stat.value}
-                </dt>
-                <dd className="font-caption-normal text-gray-9">
-                  {stat.label}
-                </dd>
-              </div>
-            ))}
+            {PROGRAM_STATS.map((stat, index) => {
+              const StatIcon = STAT_ICONS[index] ?? CalendarCheck;
+              return (
+                <div
+                  key={stat.value}
+                  className="gap-tight-gap flex flex-col bg-white p-4"
+                >
+                  <StatIcon
+                    size={16}
+                    aria-hidden="true"
+                    className="text-orange-10"
+                  />
+                  <dt className="font-title-heading text-text-main">
+                    {stat.value}
+                  </dt>
+                  <dd className="font-caption-normal text-gray-9">
+                    {stat.label}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
 
           <Section
             title="말 대신 노트를 보여 드릴게요"
+            lead="같은 방식으로 1:1 수업을 받은 학생들이 직접 쓰고 수업 카페에 올린 노트예요."
             foot="사진: 1:1 수업 학생들이 카페에 올린 노트와 수업 중 촬영본. 이름은 잘라 냈어요."
             testId="program-gallery"
           >
