@@ -6,7 +6,7 @@ import { PublicRedactedNoteImage } from '@/features/public-note-redaction/compon
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Textarea } from '@/shared/components/ui/textarea';
-import { ChevronLeft, MapPin, Star } from 'lucide-react';
+import { ChevronLeft, FileText, MapPin, Star } from 'lucide-react';
 
 import { slice3Repository } from '../../api/slice3.repository';
 import type { BestCandidate } from '../../model/types';
@@ -91,7 +91,12 @@ export const BestPreview = ({
                 className="size-full object-cover"
               />
             ) : (
-              <span className="font-body2-normal text-gray-9 p-card-pad block whitespace-pre-wrap">
+              <span className="font-body2-normal text-gray-9 p-card-pad flex size-full flex-col items-center justify-center gap-2 text-center whitespace-pre-wrap">
+                <FileText
+                  aria-hidden
+                  className="size-8"
+                />
+                <span className="font-body2-heading">사진 없는 노트</span>
                 {candidate.preview}
               </span>
             )}
@@ -110,6 +115,7 @@ export const BestPreview = ({
             <Textarea
               id="best-reason"
               aria-label={`${candidate.title} 선정 이유`}
+              placeholder="선정 이유를 한 줄로 적어 주세요"
               rows={3}
               value={reason}
               onChange={(event) => onReasonChange(event.target.value)}
