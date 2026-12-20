@@ -14,6 +14,7 @@ import {
   ConsultFormSchema,
   ConsultForm as ConsultFormValues,
   isMinorByBirthYear,
+  withGradeSubject,
 } from '@/features/consult/schema/schema';
 import {
   Button,
@@ -36,7 +37,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 
 import { hasMaskedParts, maskForPublic } from '../model/mask-preview';
-
 import { ConsultCases } from './consult-cases';
 
 type Step = 'form' | 'preview' | 'sent';
@@ -88,7 +88,7 @@ export function ConsultForm() {
         name: data.name || undefined,
         contact: data.contact,
         birthYear: data.birthYear,
-        message: data.message,
+        message: withGradeSubject(data.message, data.gradeSubject),
         topic: data.topic,
         consentPrivacy: data.consentPrivacy,
         consentPublish: data.consentPublish,
@@ -169,7 +169,10 @@ export function ConsultForm() {
   }
 
   if (step === 'preview') {
-    const original = getValues('message');
+    const original = withGradeSubject(
+      getValues('message'),
+      getValues('gradeSubject')
+    );
     const name = getValues('name');
     const masked = maskForPublic(original, name);
     return (
@@ -184,7 +187,7 @@ export function ConsultForm() {
           />
           이렇게 바꿔서 올려요
         </b>
-        <div className="bg-orange-1 rounded-card gap-2 p-4 flex flex-col">
+        <div className="bg-orange-1 rounded-card flex flex-col gap-2 p-4">
           {hasMaskedParts(original, name) && (
             <span className="font-caption-normal text-text-sub2 line-through">
               {original}
@@ -246,8 +249,8 @@ export function ConsultForm() {
           수학 공부 고민을 적어 두면, 답을 공개 글로 올려 드려요
         </h1>
         <p className="font-body2-normal text-text-sub2">
-          조성진 선생님이 글로 답해요. 신청은 비공개로 받고, 공개에 동의한
-          답만 이름·학교를 지워서 올려요.
+          조성진 선생님이 글로 답해요. 신청은 비공개로 받고, 공개에 동의한 답만
+          이름·학교를 지워서 올려요.
         </p>
       </div>
 
@@ -268,7 +271,8 @@ export function ConsultForm() {
               variant="outlined"
               aria-pressed={topic === t}
               className={cn(
-                topic === t && 'border-gray-12 bg-gray-12 hover:bg-gray-12 text-white'
+                topic === t &&
+                  'border-gray-12 bg-gray-12 hover:bg-gray-12 text-white'
               )}
               onClick={() =>
                 setValue('topic', topic === t ? undefined : t, {
@@ -302,6 +306,41 @@ export function ConsultForm() {
           </span>
         </div>
       </Form.Item>
+
+      <Form.Item error={!!errors.gradeSubject}>
+        <Form.Label className="font-body1-heading">
+          학년 · 과목 (선택)
+        </Form.Label>
+        <Form.Control>
+          <Input
+            placeholder="예: 고2 · 수학"
+            {...register('gradeSubject')}
+          />
+        </Form.Control>
+        <Form.ErrorMessage className="text-sm">
+          {errors.gradeSubject?.message}
+        </Form.ErrorMessage>
+      </Form.Item>
+
+      <div className="flex flex-col">
+        <Checkbox.Label className="bg-gray-1 rounded-card items-start gap-3 p-4">
+          <Checkbox
+            checked={consentPublish}
+            onCheckedChange={(checked) =>
+              setValue('consentPublish', checked === true)
+            }
+          />
+          <span className="flex flex-col">
+            <b className="font-body2-heading">
+              이 고민과 답을 공개 글로 올리는 데 동의해요. (선택)
+            </b>
+            <span className="font-caption-normal text-text-sub2">
+              올리기 전에 이름·학교를 지운 글을 먼저 보여 드려요. 동의하지
+              않아도 비공개로 답을 받아요.
+            </span>
+          </span>
+        </Checkbox.Label>
+      </div>
 
       {/* 시안에 없는 칸: D-149 로 연락처·출생연도를 받는 비공개 상담 신청을 유지한다 */}
       <fieldset className="border-line-line1 rounded-card gap-content-gap flex flex-col border bg-white p-4">
@@ -381,24 +420,6 @@ export function ConsultForm() {
       </fieldset>
 
       <div className="flex flex-col gap-3">
-        <Checkbox.Label className="bg-gray-1 rounded-card items-start gap-3 p-4">
-          <Checkbox
-            checked={consentPublish}
-            onCheckedChange={(checked) =>
-              setValue('consentPublish', checked === true)
-            }
-          />
-          <span className="flex flex-col">
-            <b className="font-body2-heading">
-              이 고민과 답을 공개 글로 올리는 데 동의해요. (선택)
-            </b>
-            <span className="font-caption-normal text-text-sub2">
-              올리기 전에 이름·학교를 지운 글을 먼저 보여 드려요. 동의하지
-              않아도 비공개로 답을 받아요.
-            </span>
-          </span>
-        </Checkbox.Label>
-
         <Form.Item error={!!errors.consentPrivacy}>
           <Checkbox.Label className="items-start gap-3">
             <Checkbox
@@ -451,7 +472,7 @@ export function ConsultForm() {
 /** /consult 본문: 왼쪽 폼, 오른쪽(휴대폰은 아래) 먼저 올라온 고민과 답. */
 export function ConsultPageBody() {
   return (
-    <div className="mx-auto grid w-full max-w-shell-wide grid-cols-1 gap-10 px-4 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-20">
+    <div className="max-w-shell-wide mx-auto grid w-full grid-cols-1 gap-10 px-4 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-20">
       <section>
         <ConsultForm />
       </section>
@@ -461,4 +482,3 @@ export function ConsultPageBody() {
     </div>
   );
 }
-

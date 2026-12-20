@@ -116,4 +116,36 @@ describe('고민 올리기 폼 (시안 pub.worry · D-149)', () => {
     expect(await screen.findByRole('button', { name: '바꾼 글 보고 올리기' })).toBeTruthy();
     expect(mocks.createLead).not.toHaveBeenCalled();
   });
+
+  test('CF-05 시안의 학년·과목 칸은 선택이고, 적으면 접수 글 맨 앞 한 줄로 실려 간다(서버에 칸이 없어서)', async () => {
+    renderIt();
+    await fill();
+    fireEvent.change(screen.getByPlaceholderText('예: 고2 · 수학'), {
+      target: { value: '고2 · 수학' },
+    });
+    const primary = await screen.findByRole('button', { name: '비공개로 고민 남기기' });
+    await waitFor(() => expect(primary).not.toBeDisabled());
+    fireEvent.click(primary);
+    await waitFor(() => expect(mocks.createLead).toHaveBeenCalledTimes(1));
+    expect(mocks.createLead.mock.calls[0]?.[0].message).toMatch(/^\[학년·과목\] 고2 · 수학\n/);
+  });
+
+  test('CF-06 학년·과목을 비워도 접수되고 글에는 아무것도 덧붙지 않는다', async () => {
+    renderIt();
+    await fill();
+    const primary = await screen.findByRole('button', { name: '비공개로 고민 남기기' });
+    await waitFor(() => expect(primary).not.toBeDisabled());
+    fireEvent.click(primary);
+    await waitFor(() => expect(mocks.createLead).toHaveBeenCalledTimes(1));
+    expect(mocks.createLead.mock.calls[0]?.[0].message).not.toContain('[학년·과목]');
+  });
+
+  test('CF-07 공개 동의 체크는 고민 글 바로 아래(시안 순서)에 있고 연락처 칸보다 위다', () => {
+    renderIt();
+    const consent = screen.getAllByRole('checkbox')[0]!;
+    const contact = screen.getByPlaceholderText('휴대폰 번호 또는 이메일');
+    expect(
+      consent.compareDocumentPosition(contact) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
 });

@@ -22,6 +22,8 @@ export const ConsultFormSchema = z
     }),
     topic: z.enum(CONSULT_TOPICS).optional(),
     name: z.string().max(30, '30자 이내로 입력해주세요.').optional(),
+    /** 시안 pub.worry '학년·과목 (선택)'. 서버에 따로 받는 칸이 없어 접수 글 맨 앞 한 줄로 붙인다(withGradeSubject). */
+    gradeSubject: z.string().max(30, '30자 이내로 입력해주세요.').optional(),
     contact: z
       .string()
       .min(1, '연락처를 입력해주세요.')
@@ -66,4 +68,10 @@ export const CONSENT_VERSION = 'v1';
 export const isMinorByBirthYear = (birthYear: number | undefined) => {
   if (!birthYear || Number.isNaN(birthYear)) return false;
   return new Date().getFullYear() - birthYear < 14;
+};
+
+/** 학년·과목 칸을 적었으면 접수 글 맨 앞에 한 줄로 붙인다. 서버에 이 칸이 없어 값을 지어내지 않고 글에 실어 보낸다. */
+export const withGradeSubject = (message: string, gradeSubject?: string) => {
+  const gs = gradeSubject?.trim();
+  return gs ? `[학년·과목] ${gs}\n${message}` : message;
 };
