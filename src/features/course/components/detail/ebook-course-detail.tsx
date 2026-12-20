@@ -384,7 +384,7 @@ export const EbookCourseDetail = ({
     >
       <div className="flex min-w-0 flex-col gap-12">
         <section
-          className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]"
+          className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] md:items-center"
           aria-labelledby="ebook-title"
         >
           <div className="flex flex-col gap-3">
