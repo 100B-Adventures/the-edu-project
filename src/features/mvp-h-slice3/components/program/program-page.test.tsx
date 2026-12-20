@@ -134,11 +134,16 @@ describe('58일 진행 화면 틀 (FDD 3.0.7 §19.11, T-FRM-18~20)', () => {
     expect(screen.getByTestId('p58-hero-ring')).toHaveAccessibleName(
       `과정 진행률 ${Math.round((done / 58) * 100)}%`
     );
+    // 시안 렌더 그림: 1주차 오른쪽 · 2주차 왼쪽 · 3주차 오른쪽(p58-path.html .wk 앞에 다른 요소가 있어 nth-child(odd) 와 주차 번호가 어긋남).
     expect(screen.getByTestId('p58-week-1')).toHaveAttribute(
+      'data-note-side',
+      'right'
+    );
+    expect(screen.getByTestId('p58-week-2')).toHaveAttribute(
       'data-note-side',
       'left'
     );
-    expect(screen.getByTestId('p58-week-2')).toHaveAttribute(
+    expect(screen.getByTestId('p58-week-3')).toHaveAttribute(
       'data-note-side',
       'right'
     );

@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 
 import { MemberStrip } from './member-strip';
+import { MY_TURN_ANCHORS, MyTurnStrip } from './my-turn-strip';
 import { OfficeNoticeCard } from './office-notice-card';
 import {
   roomKindLabel,
@@ -278,6 +279,16 @@ export const OfficeFrame = ({
         )}
       {!forbidden && (
         <>
+          {role === 'student' &&
+            segment === 'note' &&
+            !!summary &&
+            (upcoming.status === 'ready' || upcoming.status === 'empty') && (
+              <MyTurnStrip
+                studyRoomId={studyRoomId}
+                homework={[...upcoming.items, ...upcoming.restItems]}
+                lectures={lecturesQuery.data ?? []}
+              />
+            )}
           {role === 'student' && segment !== 'lesson' && (
             <TodayLectureCard lectures={lecturesQuery.data ?? []} />
           )}
@@ -418,6 +429,7 @@ export const OfficeFrame = ({
               {children}
               {studentOnePage && segment === 'note' && !!summary && (
                 <section
+                  id={MY_TURN_ANCHORS.qna}
                   aria-label="질문과 답변"
                   data-testid="office-qna-section"
                   className="gap-block-gap mt-block-gap flex flex-col"
@@ -451,6 +463,7 @@ export const OfficeFrame = ({
                   studyRoomId={studyRoomId}
                   status={upcoming.status}
                   items={upcoming.items}
+                  restItems={upcoming.restItems}
                   onRetry={upcoming.refetch}
                 />
                 <OfficeNoticeCard

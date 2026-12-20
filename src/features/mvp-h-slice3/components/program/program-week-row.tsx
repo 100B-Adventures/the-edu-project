@@ -73,7 +73,8 @@ export const ProgramWeekRow = ({
     <div
       className="odok-week"
       data-testid={`p58-week-${week}`}
-      data-note-side={week % 2 === 1 ? 'left' : 'right'}
+      // 시안 CSS 는 .wk:nth-child(odd) 가 왼쪽이지만 .wk 앞에 다른 요소가 하나 있어 렌더된 그림은 1주차 오른쪽·2주차 왼쪽이다. 렌더 그림을 따른다.
+      data-note-side={week % 2 === 1 ? 'right' : 'left'}
     >
       <div
         data-area="lab"

@@ -30,6 +30,7 @@ export const TodayLectureCard = ({
   const duration = formatDuration(lecture.durationSec);
   return (
     <section
+      id="office-lecture"
       aria-label="오늘 강의"
       data-testid="today-lecture-card"
       className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white max-shell:order-1"
