@@ -3,7 +3,6 @@
 import Link from 'next/link';
 
 import type { UnitNoteDetail } from '@/entities/unit-note';
-import { PaperFocusSlot } from '@/features/edit-shell/components/paper-focus';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
@@ -29,7 +28,6 @@ export const NoteFullToggle = ({
   onToggle: () => void;
 }) => (
   <span className="ml-auto flex items-center gap-2">
-    <PaperFocusSlot />
     <Button
       type="button"
       variant="outlined"

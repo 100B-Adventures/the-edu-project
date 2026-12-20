@@ -743,20 +743,6 @@ html[data-paper-focus='true'] [data-shell-body] {
   background-color: var(--color-gray-white);
 }
 
-/* 종이 화면 집중(시안 v3.1.10 paper-shell 부품 2): 메뉴·머리줄·아래 탭을 치우고 위 얇은 줄만 남긴다. */
-html[data-paper-focus='true'] [data-shell-chrome] {
-  display: none;
-}
-html[data-paper-focus='true'] [data-odok-shell] {
-  padding-left: 0;
-}
-html[data-paper-focus='true'] [data-odok-shell]::before {
-  display: none;
-}
-html[data-paper-focus='true'] [data-shell-body] {
-  padding-bottom: 0;
-}
-
 /* 첫날 할 일 알약(tutorial-guide)이 화면 아래에 붙는 신청 막대(data-sticky-action-bar)를 가리지 않게 막대 위로 올린다.
    막대는 폰에서 아래 탭(4rem) 위, 1024 이상에서 맨 아래에 붙는다. */
 body:has([data-sticky-action-bar]) {
