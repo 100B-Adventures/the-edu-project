@@ -200,6 +200,20 @@ const LevelResultPreview = ({
   </section>
 );
 
+/** 시안 level.html `.v318-route`: 첫 화면 맨 위 한 줄(지금 성적·풀이 입력 · 25분 · AI 시각 리포트). 제목 위에 둔다. */
+export const LevelRoute = () => (
+  <p
+    data-testid="level-route"
+    className="font-caption-heading text-gray-10 gap-inline-gap flex flex-wrap items-center"
+  >
+    <span>지금 성적·풀이 입력</span>
+    <span aria-hidden>·</span>
+    <span>25분</span>
+    <span aria-hidden>·</span>
+    <b className="text-orange-10">AI 시각 리포트</b>
+  </p>
+);
+
 /** 레벨 테스트 첫 화면(시안 level.html `intro`): 받는 학생 확인 + 시작 + 결과 예시. */
 export const LevelIntro = ({
   readiness,
@@ -214,16 +228,6 @@ export const LevelIntro = ({
   return (
     <div className="gap-block-gap desktop:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] grid grid-cols-1 items-start">
       <div className="gap-content-gap flex flex-col">
-        <p
-          data-testid="level-route"
-          className="font-caption-heading text-gray-10 gap-inline-gap flex flex-wrap items-center"
-        >
-          <span>지금 성적·풀이 입력</span>
-          <span aria-hidden>·</span>
-          <span>25분</span>
-          <span aria-hidden>·</span>
-          <b className="text-orange-10">AI 시각 리포트</b>
-        </p>
         <div
           role="group"
           aria-label="이런 학생을 받아요"

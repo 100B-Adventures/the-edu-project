@@ -5,6 +5,7 @@ import { cn } from '@/shared/lib';
 
 import { LEVEL_STEPS, levelStepIndex } from '../model/level-steps';
 import type { LevelStepKey } from '../model/level-steps';
+import { LevelRoute } from './level-intro';
 import { Slice3Header, Slice3Page } from './slice3-layout';
 
 const CheckMark = () => (
@@ -159,6 +160,7 @@ export const LevelFrame = ({
           <LevelStepBars step={step} />
           {heading && !isProblemStep ? (
             <header className="gap-content-gap flex flex-col">
+              <LevelRoute />
               <p className="font-caption-heading text-orange-10">{eyebrow}</p>
               {heading}
               <p className="font-body2-normal text-gray-9">{description}</p>
