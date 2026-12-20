@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 
 import { OdokgongShell } from '@/features/app-shell/components/odokgong-shell';
 import { isAuthedPublicFrameRoute } from '@/features/app-shell/model/public-frame';
+import { isFocusRoute } from '@/features/app-shell/model/shell-surface';
 import { DashboardSidebar } from '@/features/dashboard/components/dashboard-sidebar';
 import { useSession } from '@/providers';
 import { cn } from '@/shared/lib';
@@ -47,9 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (isAuthedPublicFrameRoute(pathname)) return <>{children}</>;
     // 풀이 화면과 풀이노트(시안 solve.html 390: 위 막대·아래 탭이 없고 쓰기 도구가 맨 아래, N12)는 폰에서 앱 위·아래 막대를 숨긴다.
     // 노트 쓰기는 노트 상세의 빈 상태라 탭 막대가 있다(D-162).
-    const editRoute =
-      /^\/open-challenge\/[^/]+\/?$/.test(pathname) ||
-      /^\/dashboard\/student\/solution-notes\/\d+\/?$/.test(pathname);
+    const editRoute = isFocusRoute(pathname);
     return (
       <OdokgongShell
         role={role}

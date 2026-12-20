@@ -482,16 +482,23 @@ export const EditShell = ({
                         // 나머지 창은 .win(176행) 하단 시트 left/right 8·max-height 70vh, 아래는 탭 바 높이+safe-area+8 로 탭 바 위에 띄운다(오케스트레이터 결정 12-03).
                         panelId === 'condition'
                           ? 'shell:static shell:z-auto shell:overflow-visible shell:shadow-none fixed inset-x-2 top-17.5 bottom-37.5 z-40 overflow-auto shadow-2xl'
-                          : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-40 overflow-auto shadow-2xl ' +
-                              (enlargedIds.includes(panelId)
-                                ? 'max-h-[86vh]'
-                                : 'max-h-[70vh]')
+                          : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 z-40 overflow-auto shadow-2xl ' +
+                              (solveScreen
+                                ? // 풀이·백지 390(시안 solve.html:177): 앱 아래 탭이 없으니 아래 도구 줄 바로 위에 올라오는 시트. 도구 줄·막힌 이유 칩·제출 단추는 가리지 않는다.
+                                  'bottom-[calc(var(--edit-bar-h,0px)+env(safe-area-inset-bottom)+0.5rem)] ' +
+                                  (enlargedIds.includes(panelId)
+                                    ? 'max-h-[calc(86dvh-var(--edit-bar-h,0px))]'
+                                    : 'max-h-[calc(60dvh-var(--edit-bar-h,0px))]')
+                                : 'bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] ' +
+                                  (enlargedIds.includes(panelId)
+                                    ? 'max-h-[86vh]'
+                                    : 'max-h-[70vh]'))
                       )}
                       data-testid={`docked-${panelId}`}
                     >
                       {rail && (
                         <div className="gap-inline-gap mb-content-gap max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10 flex items-center justify-end">
-                          <p className="font-body1-heading text-text-main mr-auto">
+                          <p className="font-body1-heading text-text-main mr-auto min-w-0 truncate">
                             {panel.title ?? panel.label}
                           </p>
                           <Button
@@ -499,6 +506,7 @@ export const EditShell = ({
                             size="icon"
                             aria-label={`${panel.label} 창 떼기`}
                             title="창으로 떼기"
+                            className={cn(solveScreen && 'max-shell:hidden')}
                             onClick={() =>
                               dispatch({
                                 type: 'FLOAT',
@@ -519,6 +527,7 @@ export const EditShell = ({
                             aria-label={`${panel.label} 크게`}
                             aria-pressed={enlargedIds.includes(panelId)}
                             title="크게"
+                            className={cn(solveScreen && 'max-shell:hidden')}
                             onClick={() =>
                               dispatch({
                                 type: 'ENLARGE',
