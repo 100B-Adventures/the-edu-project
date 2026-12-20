@@ -385,10 +385,10 @@ export const useLevelTestFlow = () => {
     setError('');
   };
 
-  /** FDD LV13: 지난 레벨 테스트 결과를 연다(GET /public/level-tests/{id}/result). 못 읽으면 이유를 error 로 남긴다. */
+  /** FDD LV13: 지난 레벨 테스트 결과를 연다(GET /student/level-tests/{id}/result, 손님 토큰 불필요). 못 읽으면 이유를 error 로 남긴다. */
   const openPastResult = async (testId: number) => {
     try {
-      setResult(await slice3Repository.levelResult(testId));
+      setResult(await slice3Repository.memberLevelResult(testId));
       setError('');
     } catch {
       setError('지난 결과를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.');
