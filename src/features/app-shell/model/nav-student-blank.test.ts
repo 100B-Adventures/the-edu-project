@@ -22,4 +22,12 @@ describe('QA C-7 백지 다시 풀기의 왼쪽 메뉴 강조(시안 solve.html)
     expect(review.match.test(path)).toBe(true);
     expect(home.match.test(path)).toBe(false);
   });
+
+  it('T-NAV-BL-3 제출한 풀이노트 상세는 내 학습이 눌린 줄이고 내 노트는 아니다(디자인 QA C3, 시안 solve.html)', () => {
+    const notes = nav.sidebar.find((entry) => entry.label === '내 노트')!;
+    const path = '/dashboard/student/solution-notes/88';
+    expect(home.match.test(path)).toBe(true);
+    expect(notes.match.test(path)).toBe(false);
+    expect(notes.match.test('/dashboard/student/unit-notes/4')).toBe(true);
+  });
 });

@@ -62,9 +62,15 @@ export const SolveTimer = () => {
       data-testid="solve-timer"
       data-over={over ? 'true' : 'false'}
       data-countdown={exam ? 'true' : 'false'}
-      className="font-headline1-heading text-orange-10 numeric-tabular max-shell:order-4 shell:order-4 inline-flex items-center gap-1 whitespace-nowrap"
+      // 시안 solve.html .timer(17px 800 검정), 모의고사형 카운트다운만 .timer.hot(30px 주황).
+      className={cn(
+        'numeric-tabular max-shell:order-4 shell:order-4 inline-flex items-center gap-1.5 whitespace-nowrap',
+        exam
+          ? 'font-headline1-heading text-orange-10'
+          : 'font-body1-heading text-text-main'
+      )}
     >
-      <Timer size={22} />
+      <Timer size={exam ? 22 : 18} />
       {formatElapsed(shown)}
     </span>
   );

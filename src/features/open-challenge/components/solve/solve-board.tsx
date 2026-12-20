@@ -103,6 +103,14 @@ export const SolveBoard = ({
     query.addEventListener('change', sync);
     return () => query.removeEventListener('change', sync);
   }, []);
+  // 디자인 QA C2: 1024+ 에서 풀이 칸이 화면 아래 막대까지 차도록 화면 높이를 읽는다(위 막대·머리·아래 막대·여백 합 약 260).
+  const [viewportHeight, setViewportHeight] = useState(0);
+  useEffect(() => {
+    const sync = () => setViewportHeight(window.innerHeight);
+    sync();
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  }, []);
   const bodyRef = useRef<HTMLDivElement>(null);
   const padHeight = paper
     ? paired
@@ -112,7 +120,7 @@ export const SolveBoard = ({
       ? Math.max(520, window.innerHeight - (stacked ? 340 : 270))
       : stacked
         ? STACKED_PAD_HEIGHT[view]
-        : 520;
+        : Math.max(520, viewportHeight - 260);
 
   return (
     <div
