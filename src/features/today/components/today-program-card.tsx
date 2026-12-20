@@ -5,8 +5,8 @@ import { useCallback } from 'react';
 import Link from 'next/link';
 
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
-import { dayTopic } from '@/features/mvp-h-slice3/model/program-progress';
 import { useSlice3Resource } from '@/features/mvp-h-slice3/hooks/use-slice3-resource';
+import { dayTopic } from '@/features/mvp-h-slice3/model/program-progress';
 import { Card } from '@/shared/components/ui/card';
 
 /**

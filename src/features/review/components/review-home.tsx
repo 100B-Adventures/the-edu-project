@@ -257,14 +257,14 @@ export const ReviewHome = () => {
         )}
       >
         <p
-          className="font-body1-heading text-text-main mr-auto"
+          className="font-body2-heading shell:font-body1-heading text-text-main mr-auto"
           data-testid="review-random-hint"
         >
           고르기 어려우면 <b className="text-orange-10">아무 문제나 하나</b>
         </p>
         <Button
           size="large"
-          className="gap-2"
+          className="shrink-0 gap-2 whitespace-nowrap"
           isLoading={randomMutation.isPending}
           onClick={() => void handleRandom()}
           data-testid="review-random"

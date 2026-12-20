@@ -28,7 +28,6 @@ import {
   endOfMonthIso,
 } from '../model/year-grid';
 import { YearHeatGrid } from './year-heat-grid';
-import { YearPlanBoard } from './year-plan-board';
 
 /** 연간 탭의 오른쪽 카드를 페이지 오른쪽 칸으로 옮겨 그린다(칸이 없으면 제자리). */
 const AsideCards = ({
@@ -154,12 +153,6 @@ export const YearSchedule = ({ progress, asideSlot }: YearScheduleProps) => {
         <div className="gap-block-gap flex min-w-0 flex-col">
           <div className="gap-block-gap flex min-w-0 flex-col">
             {/* 시안 plan.html 연간(view=year, 정의서 상태 표): 월 칩 · 막대 줄 · 시험 칩 열. 아래 히트맵은 시안 today.html 연간(A277)이다. */}
-            <YearPlanBoard
-              start={start}
-              today={todayDate}
-              band={band}
-              events={allEvents}
-            />
             <YearHeatGrid
               start={start}
               today={todayDate}

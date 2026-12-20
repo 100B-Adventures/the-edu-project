@@ -23,12 +23,19 @@ import { TeacherLettersSection } from './teacher-letters-section';
 import { WeekGroups } from './week-groups';
 import { WeeklyPagesChart } from './weekly-pages-chart';
 
-const isFirstDay = (block: {
+type CountBlock = {
   pagesWritten: number;
   revisions: number;
   reviews: number;
   exp: number;
-}) => block.pagesWritten + block.revisions + block.reviews + block.exp === 0;
+};
+
+const isEmptyBlock = (block: CountBlock) =>
+  block.pagesWritten + block.revisions + block.reviews + block.exp === 0;
+
+/** 이번 주가 0이어도 지금까지 기록(total)이 있으면 첫날이 아니다(디자인 QA: 기록 251개인데 '쌓이기 시작해요'가 떴다). */
+export const isFirstDay = (block: CountBlock, total?: CountBlock | null) =>
+  isEmptyBlock(block) && (!total || isEmptyBlock(total));
 
 const CHART_TITLE: Record<PeriodId, string> = {
   week: '주마다 쓴 쪽',
@@ -172,7 +179,7 @@ export const PerformancePage = () => {
       >
         {block && (
           <>
-            {isFirstDay(block) && (
+            {isFirstDay(block, periodsQuery.data?.total) && (
               <p className="font-body2-normal text-gray-9">
                 첫 노트를 올리면 여기에 쌓이기 시작해요.
               </p>

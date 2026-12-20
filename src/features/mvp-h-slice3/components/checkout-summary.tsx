@@ -57,7 +57,7 @@ export const CheckoutSummary = ({
       <aside
         aria-label="주문 요약"
         data-testid="checkout-summary"
-        className="border-line-line1 rounded-card p-card-pad gap-content-gap flex min-w-0 flex-col border bg-white"
+        className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col gap-3 border bg-white"
       >
         <div className="font-body2-heading text-gray-9 flex justify-between">
           <span>상품</span>
@@ -116,7 +116,7 @@ export const CheckoutSummary = ({
     <aside
       aria-label="주문 요약"
       data-testid="checkout-summary"
-      className="border-line-line1 rounded-card p-card-pad gap-content-gap flex min-w-0 flex-col border bg-white"
+      className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col gap-3 border bg-white"
     >
       <div className="font-body2-heading text-gray-9 flex justify-between">
         <span>상품</span>

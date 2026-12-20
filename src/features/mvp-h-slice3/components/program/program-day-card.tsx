@@ -75,7 +75,7 @@ export const ProgramDayCard = ({
             : 'max-shell:hidden'
         )}
       >
-        <div className="bg-gray-12 relative flex aspect-video items-center justify-center">
+        <div className="bg-odok-note-bg relative flex aspect-video items-center justify-center">
           <span
             aria-hidden
             className="text-text-main flex size-15 items-center justify-center rounded-full bg-white"

@@ -216,7 +216,7 @@ export const ReceivedList = ({
         </Link>
       </div>
       {/* 가로 목록은 overflow 가 있어 카드가 3px 떠오르면 위가 잘린다. 윗줄에 같은 만큼 자리를 둔다. */}
-      <ul className="gap-odok-recv-gap shell:auto-cols-[minmax(var(--spacing-odok-recv-card),1fr)] grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col overflow-x-auto pt-1 pb-1.5">
+      <ul className="gap-odok-recv-gap shell:auto-cols-(--spacing-odok-recv-card) grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col overflow-x-auto pt-1 pb-1.5">
         {items.map((item) => {
           // M35: 단원 번호가 빠진 받은 노트 카드는 눌러도 반응이 없었다. 내 노트 목록으로라도 보낸다.
           const href =
@@ -258,10 +258,8 @@ export const ReceivedList = ({
                 </span>
               )}
               <span className="inset-x-card-pad bottom-card-pad absolute flex items-center justify-between">
-                <span className="rounded-pill border-orange-9 text-orange-11 font-label-heading gap-inline-gap-xs inline-flex h-8 shrink-0 items-center border-precision bg-white px-3 whitespace-nowrap">
-                  {item.kind.startsWith('PIN') && (
-                    <PinIcon size={15} />
-                  )}
+                <span className="rounded-pill border-orange-9 text-orange-11 font-label-heading gap-inline-gap-xs border-precision inline-flex h-8 shrink-0 items-center bg-white px-3 whitespace-nowrap">
+                  {item.kind.startsWith('PIN') && <PinIcon size={15} />}
                   {chipLabel(item)}
                 </span>
                 {item.from && (
@@ -272,9 +270,9 @@ export const ReceivedList = ({
                       }
                       alt=""
                       data-testid="received-card-avatar"
-                      className="size-8 rounded-full object-cover"
+                      className="size-8 shrink-0 rounded-full object-cover"
                     />
-                    {item.from.name}
+                    <span className="min-w-0 truncate">{item.from.name}</span>
                   </span>
                 )}
               </span>

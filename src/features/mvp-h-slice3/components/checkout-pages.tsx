@@ -490,7 +490,7 @@ export const CheckoutPage = () => {
       <section
         aria-label="주문 내용"
         data-testid="checkout-form"
-        className="gap-block-gap flex min-w-0 flex-col"
+        className="flex min-w-0 flex-col gap-5"
       >
         {!validCourse && !offersReady ? (
           <Slice3Status

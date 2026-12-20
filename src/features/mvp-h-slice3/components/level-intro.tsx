@@ -226,22 +226,22 @@ export const LevelIntro = ({
   const count = readiness.filter(Boolean).length;
   const ready = count === LEVEL_WHO.length;
   return (
-    <div className="gap-block-gap desktop:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] grid grid-cols-1 items-start">
-      <div className="gap-content-gap flex flex-col">
+    <div className="desktop:gap-12 gap-7 desktop:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] grid grid-cols-1 items-start">
+      <div className="flex flex-col gap-7">
         <div
           role="group"
           aria-label="이런 학생을 받아요"
-          className="rounded-card border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white"
+          className="rounded-card border-line-line1 divide-line-line1 flex flex-col divide-y border bg-white"
         >
-          <b className="font-body1-heading text-text-main">
+          <b className="font-body1-heading text-text-main px-card-pad py-4">
             이런 학생을 받아요
           </b>
           {LEVEL_WHO.map((label, index) => (
             <label
               key={label}
               className={cn(
-                'font-body2-heading min-h-touch-min rounded-card border-line-line1 relative flex cursor-pointer items-center gap-3 border px-3',
-                readiness[index] && 'border-orange-9 bg-orange-1'
+                'font-body2-heading text-text-main px-card-pad relative flex min-h-14 cursor-pointer items-center gap-3',
+                readiness[index] && 'bg-orange-1'
               )}
             >
               <input
@@ -252,7 +252,7 @@ export const LevelIntro = ({
               />
               <span
                 aria-hidden
-                className="border-gray-5 rounded-checkbox peer-checked:border-orange-9 peer-checked:bg-orange-9 peer-focus-visible:outline-orange-9 size-5 shrink-0 border bg-white peer-focus-visible:outline-2"
+                className="border-gray-5 peer-checked:border-orange-9 peer-checked:bg-orange-9 peer-focus-visible:outline-orange-9 size-6 shrink-0 rounded-md border-2 bg-white peer-focus-visible:outline-2"
               />
               {label}
             </label>
