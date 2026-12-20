@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import type { StudentOverview } from '@/entities/shell';
 import { monthDayLabel } from '@/features/app-shell/model/format';
+import { STUCK_REASON_LABEL } from '@/features/review/review-labels';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 
@@ -51,6 +52,15 @@ const StatCell = ({
     </b>
   </div>
 );
+
+/** 서버가 막힌 곳 부가 설명에 이유 코드(NOT_FINISHED 등)를 그대로 주면 학생 화면이 쓰는 한글 이름으로 바꾼다. 모르는 코드는 그대로 둔다. */
+export const stuckDetailText = (detail: string | null | undefined) =>
+  detail
+    ? detail.replace(
+        /\b[A-Z]+(?:_[A-Z]+)+\b/g,
+        (code) => STUCK_REASON_LABEL[code] ?? code
+      )
+    : '';
 
 /** 오늘까지 이어서 공부한 날 수(공부 시간이 있는 날이 오늘부터 거꾸로 이어진 만큼). 값이 없으면 칩을 그리지 않는다. */
 export const studyStreak = (days: StudentOverview['activity14d']) => {
@@ -227,8 +237,20 @@ export const ActivityCard = ({
         </ol>
       </div>
       <p className="font-caption-heading text-gray-9 gap-block-gap mt-2 flex">
-        <span>공부 시간</span>
-        <span>쉬는 날은 회색 선</span>
+        <span className="gap-inline-gap inline-flex items-center">
+          <i
+            aria-hidden="true"
+            className="bg-orange-9 inline-block size-2.5 rounded-xs"
+          />
+          공부 시간
+        </span>
+        <span className="gap-inline-gap inline-flex items-center">
+          <i
+            aria-hidden="true"
+            className="bg-gray-4 inline-block size-2.5 rounded-xs"
+          />
+          쉬는 날은 회색 선
+        </span>
         <span className="text-system-warning-text">X 못 한 날</span>
       </p>
     </section>
@@ -498,7 +520,7 @@ export const StuckList = ({
                   </span>
                   <small className="font-caption-normal text-gray-9 block">
                     {item.at ? monthDayLabel(item.at) : ''}
-                    {item.detail ? ` · ${item.detail}` : ''}
+                    {item.detail ? ` · ${stuckDetailText(item.detail)}` : ''}
                   </small>
                 </span>
               </Button>

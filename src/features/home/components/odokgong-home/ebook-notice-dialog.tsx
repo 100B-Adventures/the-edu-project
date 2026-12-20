@@ -120,14 +120,14 @@ export const EbookNoticeDialog = ({
             />
             {EBOOK_NOTICE.tag}
           </span>
-          <h2 className="font-headline2-heading text-text-main">
+          <h2 className="font-headline1-heading text-text-main">
             {EBOOK_NOTICE.title}
           </h2>
           <p className="font-body1-normal text-gray-10">{EBOOK_NOTICE.sub}</p>
           <Link
             href="/checkout?p=ebook"
             data-testid="home-ebook-notice-cta"
-            className="min-h-control-lg rounded-pill bg-orange-9 font-label-heading inline-flex items-center justify-center text-white"
+            className="min-h-control-lg rounded-pill bg-odok-cta font-label-heading inline-flex items-center justify-center text-white"
           >
             {EBOOK_NOTICE.cta}
           </Link>

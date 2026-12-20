@@ -135,12 +135,12 @@ export const ProblemCard = ({
           />
         </span>
       ) : (
-        <span className="border-line-line1 text-text-sub1 font-body2-normal min-h-touch-min flex items-center gap-2 border-b px-3 py-2">
+        <span className="border-line-line1 bg-gray-1 text-text-sub1 font-body2-normal flex h-28 flex-col items-center justify-center gap-1 border-b px-3 py-2 text-center">
           <BookOpen
-            size={16}
+            size={20}
             aria-hidden="true"
           />
-          문제 이미지가 없어요
+          <span className="text-break-safe">문제 이미지가 없어요</span>
         </span>
       )}
       <div className="flex flex-1 flex-col gap-2 p-3">
@@ -179,6 +179,29 @@ export const ProblemCard = ({
   );
 };
 
+/** 사진이 안 열리면 빈 네모 대신 안내 글이 든 칸을 둔다(시안 판서 칸은 늘 그림이 있다). */
+const BoardPhoto = ({ url }: { url: string }) => {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="border-line-line1 bg-gray-1 rounded-card relative flex aspect-square items-center justify-center overflow-hidden border">
+      {failed ? (
+        <span className="font-caption-normal text-text-sub1 px-2 text-center">
+          판서 사진을 불러오지 못했어요
+        </span>
+      ) : (
+        <Image
+          src={url}
+          alt="판서 사진"
+          fill
+          unoptimized
+          className="object-cover"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
+  );
+};
+
 type DayRowProps = {
   studyRoomId: number;
   note: NoteRow;
@@ -214,13 +237,15 @@ export const DayRow = ({
   const day = formatDay(note.taughtAt);
   return (
     <li
-      className="relative grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3 pb-6 lg:grid-cols-[6rem_minmax(0,1fr)]"
+      className="relative grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 pb-6 lg:grid-cols-[6rem_minmax(0,1fr)]"
       data-testid="lesson-day"
     >
       <div className="relative pr-3 text-right">
         <span className="border-orange-9 absolute top-2 right-[-1.0625rem] z-10 size-3.5 rounded-full border-2 bg-white ring-4 ring-white" />
-        <p className="font-headline2-heading text-text-main">{day.date}</p>
-        <p className="font-body2-normal text-text-sub1">
+        <p className="font-headline2-heading text-text-main whitespace-nowrap">
+          {day.date}
+        </p>
+        <p className="font-body2-normal text-text-sub1 whitespace-nowrap">
           {day.weekday} · {nth}회
         </p>
       </div>
@@ -244,22 +269,14 @@ export const DayRow = ({
                 <span className="text-orange-10">배운 것</span> · {note.title}
               </h3>
               {/* 시안 t.lesson: 판서 사진은 왼쪽, 수업 요점은 오른쪽 칸에 나란히 둔다. */}
-              <div className="mt-3 grid min-w-0 gap-4 lg:grid-cols-2">
+              <div className="mt-3 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
                 {shown.length > 0 ? (
-                  <div className="grid grid-cols-3 gap-2 lg:grid-cols-2">
+                  <div className="grid grid-cols-3 gap-2 xl:grid-cols-2">
                     {shown.map((url) => (
-                      <span
+                      <BoardPhoto
                         key={url}
-                        className="border-line-line1 bg-gray-1 rounded-card relative block aspect-square overflow-hidden border"
-                      >
-                        <Image
-                          src={url}
-                          alt="판서 사진"
-                          fill
-                          unoptimized
-                          className="object-cover"
-                        />
-                      </span>
+                        url={url}
+                      />
                     ))}
                   </div>
                 ) : (
@@ -335,7 +352,7 @@ export const DayRow = ({
                 </Button>
               </div>
               {problems.length > 0 ? (
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
                   {problems.map((problem) => (
                     <ProblemCard
                       key={problem.problemId}

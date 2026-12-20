@@ -1,13 +1,42 @@
 'use client';
 
+import { FileText, NotebookText, Play } from 'lucide-react';
+
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 
 export type CommunityTab = 'NOTE' | 'VIDEO' | 'ARTICLE';
 
 const COMMUNITY_TABS = [
-  { id: 'NOTE', label: '노트' },
-  { id: 'VIDEO', label: '영상' },
-  { id: 'ARTICLE', label: '글' },
+  {
+    id: 'NOTE',
+    label: '노트',
+    icon: (
+      <NotebookText
+        aria-hidden
+        className="size-4"
+      />
+    ),
+  },
+  {
+    id: 'VIDEO',
+    label: '영상',
+    icon: (
+      <Play
+        aria-hidden
+        className="size-4"
+      />
+    ),
+  },
+  {
+    id: 'ARTICLE',
+    label: '글',
+    icon: (
+      <FileText
+        aria-hidden
+        className="size-4"
+      />
+    ),
+  },
   { id: 'declare', label: '자기선언', href: '/declarations/new' },
 ];
 
