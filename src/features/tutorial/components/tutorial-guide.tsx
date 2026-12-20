@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { Button } from '@/shared/components/ui/button';
 import { isTutorialEnabled } from '@/shared/lib/mvp-h-slice';
 import { useQueryClient } from '@tanstack/react-query';
+import { Route } from 'lucide-react';
 
 import {
   type TutorialView,
@@ -111,6 +112,8 @@ const StepList = ({
       {TUTORIAL_STEPS.map((def) => {
         const settled = view.steps.find((item) => item.step === def.step);
         const isCurrent = def.step === current.step && !fresh;
+        // 시작 안내(시안 start): 1단계 줄만 옅은 바탕으로 짚고, 풀이 글·단추는 펼치지 않는다.
+        const marked = def.step === current.step;
         if (folded && !isCurrent) return null;
         return (
           <li
@@ -126,7 +129,7 @@ const StepList = ({
             }
             data-current={isCurrent || undefined}
             className={`rounded-button font-body2-heading flex items-start gap-2 px-1.5 py-1.5 ${
-              isCurrent
+              marked
                 ? 'bg-orange-1 text-text-main'
                 : settled?.state === 'SKIPPED'
                   ? 'text-gray-6 line-through'
@@ -335,6 +338,10 @@ const TutorialGuideInner = () => {
       }`}
     >
       <p className="font-caption-heading text-odok-acc-deep flex items-center gap-2">
+        <Route
+          size={16}
+          aria-hidden="true"
+        />
         <span>첫날 할 일</span>
         <span className="text-gray-9 ml-auto">
           {fresh ? 0 : current.step}/{TUTORIAL_STEPS.length}
