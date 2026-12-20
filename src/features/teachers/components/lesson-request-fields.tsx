@@ -100,10 +100,10 @@ export const Field = ({
   children: React.ReactNode;
 }) => (
   <div className="flex flex-col gap-2">
-    <label className="font-body1-heading text-text-main">
+    <label className="font-body2-heading text-text-main">
       {label}
       {hint && (
-        <small className="font-body2-normal text-gray-8 ml-1.5">{hint}</small>
+        <small className="font-caption-heading text-gray-9 ml-1.5">{hint}</small>
       )}
     </label>
     {children}
@@ -160,7 +160,7 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
               {item.title}
               <small
                 className={cn(
-                  'font-body2-normal',
+                  'font-caption-heading',
                   on ? 'text-gray-5' : 'text-gray-9'
                 )}
               >
