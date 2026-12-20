@@ -45,6 +45,9 @@ type Step = 'form' | 'preview' | 'sent';
  * 고민 올리기(시안 SCR.worry · pub.worry). 단계 = 쓰기 → (공개 동의 시) 바꾼 글 미리보기 → 올라갔어요.
  * D-149: 시안과 달리 연락처·출생연도를 받는 비공개 상담 신청을 유지하고, 공개 동의는 선택이다.
  */
+const OVER_LIMIT_NOTICE =
+  '학년·과목 한 줄까지 합쳐 1000자 이내로 적어주세요. 글을 조금 줄여 주세요.';
+
 export function ConsultForm() {
   const searchParams = useSearchParams();
   const [step, setStep] = useState<Step>('form');
@@ -80,6 +83,12 @@ export function ConsultForm() {
   const consentPublish = watch('consentPublish') === true;
   const showGuardianNotice =
     isMinorByBirthYear(birthYear) && role === 'STUDENT';
+
+  // 서버는 학년·과목 한 줄까지 합친 글을 1000자로 자른다. 합친 길이를 센다.
+  const sentLength = withGradeSubject(
+    watch('message') ?? '',
+    watch('gradeSubject')
+  ).length;
 
   const submit = (data: ConsultFormValues) => {
     mutation.mutate(
@@ -298,15 +307,20 @@ export function ConsultForm() {
           />
         </Form.Control>
         <div className="mt-2 flex items-center justify-between">
-          <Form.ErrorMessage className="text-sm">
-            {errors.message?.message}
-          </Form.ErrorMessage>
+          {sentLength > 1000 && !errors.message ? (
+            <p
+              role="alert"
+              className="text-system-warning text-sm"
+            >
+              {OVER_LIMIT_NOTICE}
+            </p>
+          ) : (
+            <Form.ErrorMessage className="text-sm">
+              {errors.message?.message}
+            </Form.ErrorMessage>
+          )}
           <span className="text-text-sub2 font-label-normal">
-            {
-              withGradeSubject(watch('message') ?? '', watch('gradeSubject'))
-                .length
-            }{' '}
-            / 1000
+            {sentLength} / 1000
           </span>
         </div>
       </Form.Item>
