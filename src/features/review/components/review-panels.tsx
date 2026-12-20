@@ -149,13 +149,13 @@ export const QuestSection = ({
                 disabled={(item.wrongAnswerId === null && item.challengeId === null) || done}
                 onClick={() => onOpen(item)}
                 data-testid="review-quest-item"
-                className="border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad hover:shadow-popover flex w-full flex-col items-start gap-2 border bg-white p-2 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+                className="border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad hover:shadow-popover flex w-full flex-col items-start gap-1.5 tablet:gap-2 border bg-white p-2 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
               >
                 <QuestThumb url={item.thumbUrl} />
-                <span className="font-body1-heading text-text-main line-clamp-2 w-full">
+                <span className="font-body1-heading max-tablet:font-caption-heading text-text-main line-clamp-2 w-full">
                   {item.title ?? item.unitTitle ?? '문제'}
                 </span>
-                <span className="font-body2-normal text-text-sub1 line-clamp-2">
+                <span className="font-body2-normal max-tablet:font-caption-normal text-text-sub1 line-clamp-2">
                   {item.stuckReasonLabel ?? item.reason}
                 </span>
                 {item.dueLabel && (

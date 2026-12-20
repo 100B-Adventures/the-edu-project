@@ -409,14 +409,38 @@ export const ProgramMaterialPane = ({
             붙일 수 있는 자리는 {MAX_PINS}개까지예요.
           </p>
         )}
-        {referenceAnchors.map((anchor) => (
-          <p
-            key={anchor}
-            className="font-caption-normal text-gray-9"
-          >
-            참고 · {anchor}
-          </p>
-        ))}
+        {referenceAnchors.map((anchor) => {
+          const already = tabPins.some((pin) => pin.text === anchor);
+          return (
+            <div
+              key={anchor}
+              data-testid="p58-chapter-row"
+              className={cn(
+                'border-line-line1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl border bg-white px-3 py-2.5',
+                already && 'border-orange-7 bg-orange-1'
+              )}
+            >
+              <span className="font-body2-heading text-gray-12 min-w-0 truncate">
+                참고 · {anchor}
+              </span>
+              <Button
+                type="button"
+                variant="outlined"
+                size="small"
+                aria-label={`${anchor} 노트에 붙이기`}
+                disabled={already || full}
+                onClick={() => {
+                  onAddPin(tab, anchor);
+                  setPinned(
+                    `▶ ${MATERIAL_ANCHOR_LABEL[tab]} ${anchor} 을 노트에 붙였어요. 노트 칸에서 이어 써요.`
+                  );
+                }}
+              >
+                노트에 붙이기
+              </Button>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
