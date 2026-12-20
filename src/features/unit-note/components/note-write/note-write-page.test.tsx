@@ -256,6 +256,10 @@ describe('S10 실제 unit-note version caller', () => {
     expect(
       await screen.findByText('저장하지 않은 내용이 있어요')
     ).toBeVisible();
+    // 저장본을 다 읽은 뒤에만 이어 쓸 수 있다.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '이어 쓰기' })).toBeEnabled()
+    );
     await user.click(screen.getByRole('button', { name: '이어 쓰기' }));
     expect(await screen.findByDisplayValue('이어 쓸 초안')).toBeVisible();
     expect(screen.queryByTestId('note-draft-resume')).toBeNull();
@@ -672,11 +676,18 @@ describe('저장본 조회 중·조회 실패에도 쪽 추가가 빈 판을 저
         }),
       },
     ]);
+    // 읽지 못한 동안에는 설명 칸도 막힌다. 적게 두면 저장된 설명이 되살아나지 않는다.
+    expect(
+      screen.getByRole('textbox', { name: '필기에 덧붙일 설명' })
+    ).toBeDisabled();
     await user.click(screen.getByRole('button', { name: '다시 불러오기' }));
     expect(await screen.findByTestId('pad-paper-photo')).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: '저장' })).toBeEnabled()
     );
+    expect(
+      screen.getByRole('textbox', { name: '필기에 덧붙일 설명' })
+    ).toHaveValue('본문');
   });
 });
 

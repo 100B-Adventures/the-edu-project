@@ -34,6 +34,8 @@ export default async function UnitNoteWriteRoute({
   const lessonRef = Number(refTeachingNoteId);
   return (
     <NoteWritePage
+      // 다른 쪽으로 넘어가면 앞 쪽에서 읽은 상태가 남지 않게 새로 시작한다.
+      key={`${parsedNodeId}:${parsedPageId ?? 'new'}`}
       nodeId={parsedNodeId}
       pageId={parsedPageId}
       lessonRefId={

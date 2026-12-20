@@ -238,7 +238,10 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     await user.click(button);
     await user.click(button);
     await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
+    // 열린 뒤 화면이 넘어가기 전에 또 눌러도 다시 부르지 않는다.
+    await user.click(button);
     expect(blankCalls()).toHaveLength(1);
+    expect(mocks.push).toHaveBeenCalledTimes(1);
   });
 
   it('S21-4 N13 고치기 2단계 없이 처음부터 저장 버튼이 보인다', async () => {

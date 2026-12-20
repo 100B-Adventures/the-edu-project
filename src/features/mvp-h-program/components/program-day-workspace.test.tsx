@@ -144,17 +144,24 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     mocks.programDay.mockResolvedValue({ ...OPEN_DAY, conceptNodeId: 77 });
     const first = renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
     await first.findByRole('heading', { name: /개념노트 1쪽/ });
-    expect(
-      first.getByRole('link', { name: '예전 노트 보기' }).getAttribute('href')
-    ).toBe('/dashboard/student/unit-notes/77');
+    // 시험들이 조회 캐시를 같이 써서 앞 시험의 22일차가 먼저 보인다. 새 응답이 온 뒤를 본다.
+    await waitFor(() =>
+      expect(
+        first.getByRole('link', { name: '예전 노트 보기' }).getAttribute('href')
+      ).toBe('/dashboard/student/unit-notes/77')
+    );
     first.unmount();
 
     mocks.programDay.mockResolvedValue({ ...OPEN_DAY, conceptNodeId: null });
     const second = renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
     await second.findByRole('heading', { name: /개념노트 1쪽/ });
-    expect(
-      second.getByRole('link', { name: '예전 노트 보기' }).getAttribute('href')
-    ).toBe('/dashboard/student/unit-notes');
+    await waitFor(() =>
+      expect(
+        second
+          .getByRole('link', { name: '예전 노트 보기' })
+          .getAttribute('href')
+      ).toBe('/dashboard/student/unit-notes')
+    );
   });
 
   test('T-FRM-22 불러오는 중에도 틀 표식 5개가 남고 제출은 막힌다', () => {

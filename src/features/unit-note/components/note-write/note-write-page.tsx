@@ -131,6 +131,11 @@ const EMPTY_DETAIL = (nodeId: number): UnitNoteDetail =>
     relatedProblems: [],
   }) as unknown as UnitNoteDetail;
 
+const LOAD_FAILED_MESSAGE =
+  "쓴 것을 다 불러오지 못했어요. '다시 불러오기'를 누른 뒤에 이어 주세요.";
+const LOADING_MESSAGE =
+  '쓴 것을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요.';
+
 /**
  * 노트 쓰기 = 노트 상세의 빈 노트 상태(D-162 ②, 정의서 note.write). 무대 틀·떠 있는 자료/이어진 개념 창·공용 도구 막대가
  * 노트 상세(NoteViewer)와 같은 부품이다. 오른쪽에 해설·AI 질문·문제·참고자료는 없다.
@@ -744,7 +749,7 @@ export const NoteWritePage = ({
                   지우기
                 </Button>
                 <Button
-                  disabled={restoring}
+                  disabled={restoring || !padReady}
                   isLoading={restoring}
                   onClick={() => void resumeDraft(pendingDraft)}
                 >
@@ -831,6 +836,7 @@ export const NoteWritePage = ({
               id="note-handwriting"
               aria-label="필기에 덧붙일 설명"
               value={text}
+              disabled={!padReady}
               onChange={(event) => {
                 setText(event.target.value);
                 touch();
@@ -871,9 +877,11 @@ export const NoteWritePage = ({
                   // 저장 단추와 같은 차단: 저장본을 되살리는 중이거나 되살리지 못했으면 빈 판이 최신 판이 되므로 저장하지 않는다.
                   if (!canOverwrite) {
                     showBottomToast(
-                      restoreFailed || loadFailed
-                        ? '쓴 것을 다 불러오지 못했어요. 새로고침한 뒤에 쪽을 넣어 주세요.'
-                        : '쓴 것을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요.'
+                      loadFailed
+                        ? LOAD_FAILED_MESSAGE
+                        : restoreFailed
+                          ? '쓴 것을 다 불러오지 못했어요. 새로고침한 뒤에 쪽을 넣어 주세요.'
+                          : LOADING_MESSAGE
                     );
                     return;
                   }
@@ -900,6 +908,13 @@ export const NoteWritePage = ({
             ink={actions}
             full={full}
             onPhoto={(file) => {
+              // 저장본을 읽기 전에 붙인 사진은 저장본의 사진을 되살릴 때 덮여 사라진다.
+              if (!padReady) {
+                showBottomToast(
+                  loadFailed ? LOAD_FAILED_MESSAGE : LOADING_MESSAGE
+                );
+                return;
+              }
               void photoOps.attach(file);
             }}
             hidden={windowOpen}

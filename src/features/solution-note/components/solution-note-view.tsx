@@ -59,8 +59,8 @@ import { Check } from 'lucide-react';
 
 import { computeDiffMarks } from '../diff-marks';
 import {
-  useReviseSolutionNoteMutation,
   useOpenBlankMutation,
+  useReviseSolutionNoteMutation,
   useSaveStuckReasonsMutation,
   useSolutionExplanationQuery,
   useSolutionNoteDetailQuery,
@@ -215,7 +215,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const reviseMutation = useReviseSolutionNoteMutation(solutionNoteId);
   const stuckMutation = useSaveStuckReasonsMutation(solutionNoteId);
   const openBlankMutation = useOpenBlankMutation(solutionNoteId);
-  const openingBlankRef = useRef(false);
+  const openingBlankRef = useRef<number | null>(null);
   const [fixing, setFixing] = useState(false);
   // 시안 제출 뒤 막대의 카메라: 종이에 고쳐 쓴 풀이를 사진으로 올린다(저장 때 그림 대신 함께 올라간다)
   const [fixSaved, setFixSaved] = useState(false);
@@ -581,20 +581,22 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       return;
     }
     if (detail.wrongAnswer) {
-      router.push(PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(detail.wrongAnswer.id));
+      router.push(
+        PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(detail.wrongAnswer.id)
+      );
       return;
     }
     // D-158: 기록이 없는 정답(오래 걸림·해설 본 뒤·빈 풀이)도 누른 순간 서버가 기록을 열어 준다. 여러 번 눌러도 하나다.
     // isPending 은 다음 렌더 뒤에야 켜져 연달아 누르면 새므로, 즉시 바뀌는 ref 로 막는다.
-    if (openingBlankRef.current || openBlankMutation.isPending) return;
-    openingBlankRef.current = true;
+    // 성공하면 풀지 않는다: 화면이 넘어가기 전에 또 누르면 같은 요청이 한 번 더 나간다.
+    if (openingBlankRef.current === solutionNoteId) return;
+    openingBlankRef.current = solutionNoteId;
     try {
       const opened = await openBlankMutation.mutateAsync();
       router.push(PRIVATE.DASHBOARD.STUDENT_REVIEW_BLANK(opened.wrongAnswerId));
     } catch {
+      openingBlankRef.current = null;
       showBottomToast('백지를 열지 못했어요. 다시 눌러 주세요');
-    } finally {
-      openingBlankRef.current = false;
     }
   };
 
