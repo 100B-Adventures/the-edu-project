@@ -228,7 +228,6 @@ export const TodayPage = () => {
             </span>
           )}
         </div>
-        {tab !== 'today' && <ScheduleLegend className="shell:ml-auto" />}
       </header>
       <TutorialResumeCard />
       <div className="flex min-w-0 flex-col gap-6">
@@ -297,12 +296,14 @@ export const TodayPage = () => {
         {tab === 'week' && (
           <>
             <WeekList />
+            <ScheduleLegend />
             {/* 시안 plan.html(day.plan): 7일 시간표 격자 + 내 할 일 등록 + 이번 주 배분. 격자 칸은 눌러 해당 노트로 간다(today.html:173). */}
             <WeekSchedule navigateBlocks />
           </>
         )}
         {tab === 'year' && (
           <>
+            <ScheduleLegend />
             <YearSchedule
               asideSlot={asideSlot}
               progress={{
