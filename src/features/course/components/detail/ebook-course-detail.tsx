@@ -397,7 +397,7 @@ export const EbookCourseDetail = ({
             </span>
             <h1
               id="ebook-title"
-              className="font-title-heading text-text-main text-3xl text-balance"
+              className="ebook-h1 font-title-heading text-text-main text-3xl text-balance"
             >
               학원·인강을 다녀도
               <br />

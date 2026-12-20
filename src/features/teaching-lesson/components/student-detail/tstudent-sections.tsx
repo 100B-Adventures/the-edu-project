@@ -39,12 +39,12 @@ const StatCell = ({
 }) => (
   <div
     data-testid="tstu-stat"
-    className="border-line-line1 rounded-card p-content-gap border text-center"
+    className="tstu-stat border-line-line1 rounded-card p-content-gap border text-center"
   >
     <small className="font-caption-heading text-gray-9 block">{label}</small>
     <b
       className={cn(
-        'font-title-heading block leading-tight',
+        'tstu-stat-n font-title-heading block leading-tight',
         warn ? 'text-system-warning-text' : 'text-orange-9'
       )}
     >

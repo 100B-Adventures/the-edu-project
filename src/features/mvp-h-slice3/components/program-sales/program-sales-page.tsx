@@ -273,7 +273,7 @@ export const ProgramSalesPage = () => {
               <span className="font-caption-heading text-orange-10">
                 {PROGRAM_HERO.kick}
               </span>
-              <h1 className="font-title-heading text-text-main text-balance">
+              <h1 className="psale-h1 font-title-heading text-text-main text-balance">
                 {PROGRAM_HERO.title[0]}
                 <br />
                 {PROGRAM_HERO.title[1]}
@@ -320,7 +320,7 @@ export const ProgramSalesPage = () => {
                     aria-hidden="true"
                     className="text-orange-10"
                   />
-                  <dt className="font-title-heading text-text-main">
+                  <dt className="psale-stat font-title-heading text-text-main">
                     {stat.value}
                   </dt>
                   <dd className="font-caption-normal text-gray-9">
@@ -330,6 +330,29 @@ export const ProgramSalesPage = () => {
               );
             })}
           </dl>
+
+          <div
+            className={cn(
+              'border-line-line2 rounded-card border bg-white px-4 py-3',
+              'shell:hidden flex items-center gap-3'
+            )}
+            data-testid="program-sale-bar"
+          >
+            <div className="flex min-w-0 flex-1 flex-col">
+              <b className="font-body1-heading text-text-main tabular-nums">
+                {priceText}
+              </b>
+              <span className="font-caption-normal text-gray-9">
+                {PROGRAM_BUY.short}
+              </span>
+            </div>
+            <Button
+              asChild
+              size="cta"
+            >
+              <Link href="/level">{PROGRAM_BUY.cta}</Link>
+            </Button>
+          </div>
 
           <Section
             title="말 대신 노트를 보여 드릴게요"
@@ -692,29 +715,6 @@ export const ProgramSalesPage = () => {
           </Section>
         </div>
       </Slice3Page>
-
-      <div
-        className={cn(
-          'border-line-line2 bottom-odok-tabbar-height fixed right-0 left-0 z-40 border-t bg-white px-4 py-3',
-          'shell:hidden flex items-center gap-3'
-        )}
-        data-testid="program-sale-bar"
-      >
-        <div className="flex min-w-0 flex-1 flex-col">
-          <b className="font-body1-heading text-text-main tabular-nums">
-            {priceText}
-          </b>
-          <span className="font-caption-normal text-gray-9">
-            {PROGRAM_BUY.short}
-          </span>
-        </div>
-        <Button
-          asChild
-          size="cta"
-        >
-          <Link href="/level">{PROGRAM_BUY.cta}</Link>
-        </Button>
-      </div>
     </>
   );
 };

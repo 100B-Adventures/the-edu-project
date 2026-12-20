@@ -211,7 +211,8 @@ export const buildShellNav = ({
           '스터디룸',
           PRIVATE.DASHBOARD.STUDENT_ROOM,
           'room',
-          /^(\/dashboard\/student\/room|\/teachers(\/.*)?)\/?$/
+          // 시안 lesson-teacher: 1:1 수업 신청(/teachers/..) 화면은 왼쪽 메뉴의 스터디룸을 켜지 않는다.
+          /^\/dashboard\/student\/room\/?$/
         )
       : roomId
         ? roomItem(

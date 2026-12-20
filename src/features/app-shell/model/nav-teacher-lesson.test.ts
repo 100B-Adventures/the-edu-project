@@ -25,3 +25,17 @@ describe('R7 선생님 사이드바 교무실·수업노트 동시 선택 결함
     }
   });
 });
+
+describe('R3 lesson.teacher 1:1 수업 신청 화면 왼쪽 메뉴', () => {
+  it('T-NAV-LT-1 무료 학생의 스터디룸은 선생님 수업 신청(/teachers/..) 경로에서 눌린 줄이 아니다(시안 비활성)', () => {
+    const nav = buildShellNav({
+      role: 'ROLE_STUDENT',
+      track: 'FREE',
+      roomId: null,
+      sliceOneEnabled: true,
+    } as Parameters<typeof buildShellNav>[0]);
+    const room = nav.sidebar.find((entry) => entry.label === '스터디룸')!;
+    expect(room.match.test('/teachers/12')).toBe(false);
+    expect(room.match.test('/dashboard/student/room')).toBe(true);
+  });
+});
