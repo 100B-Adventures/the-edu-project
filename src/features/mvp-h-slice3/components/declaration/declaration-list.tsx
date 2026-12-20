@@ -220,7 +220,7 @@ export const DeclarationList = ({
       <header className="gap-content-gap flex flex-wrap items-baseline">
         <h1 className="font-display-2 text-text-main">자기선언</h1>
         <small className="font-body2-heading text-gray-9">
-          실전편을 쓰고 AI 다면 평가까지 받은 다짐 · 익명
+          패드·종이 사진과 한 줄 다짐 · 익명
         </small>
       </header>
       <div

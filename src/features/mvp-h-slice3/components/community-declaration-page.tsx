@@ -48,23 +48,26 @@ export const DeclarationPage = () => {
           <section
             aria-label="사진으로 자기선언 시작"
             data-testid="declare-hero"
-            className="bg-gray-12 rounded-section p-card-pad gap-content-gap shell:grid shell:grid-cols-[1.2fr_0.8fr] shell:items-stretch flex flex-col text-white"
+            className="from-odok-hero-from to-odok-hero-to rounded-odok-panel gap-block-gap shell:grid shell:min-h-52 shell:grid-cols-[1.2fr_0.8fr] shell:items-center shell:p-7 flex flex-col bg-linear-to-br p-5.5 text-white"
           >
             <div className="min-w-0">
               <small className="font-caption-heading text-white/80">
                 사진이 먼저예요
               </small>
-              <h2 className="font-headline1-heading text-white">
-                오늘 쓴 패드·종이를 그대로 올려요
+              <h2 className="font-headline1-heading shell:text-[34px] mt-1 text-[28px] leading-tight text-white">
+                오늘 쓴 패드·종이를
+                <br />
+                그대로 올려요
               </h2>
-              <p className="font-body2-normal text-white/80">
-                한 줄 다짐은 사진 뒤에 붙어요. 공개 전 이름과 학교는 가려져요.
+              <p className="font-body2-heading mt-2.5 text-white/90">
+                한 줄 다짐은 사진 뒤에 붙습니다. 공개 전 이름과 학교는 자동으로
+                가려집니다.
               </p>
             </div>
             <Button
               variant="unstyled"
               onClick={() => join()}
-              className="rounded-card min-h-touch-min font-body1-heading w-full border-2 border-dashed border-white/60 text-white"
+              className="border-odok-hero-line font-headline2-heading shell:h-33 h-23 w-full rounded-2xl border-2 border-dashed bg-white/10 text-white"
             >
               + 사진 찍기·올리기
             </Button>
