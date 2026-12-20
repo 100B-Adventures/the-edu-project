@@ -193,6 +193,7 @@ export const WeekList = () => {
           이번 주 시간표
         </h2>
         <small className="font-body2-heading text-gray-9">
+          {tasksQuery.data?.dayNo ? `58일 ${tasksQuery.data.dayNo}일차 · ` : ''}
           {totalCount}개 중 {doneCount}개 완료
         </small>
         {/* 시안 today.html range-week: 제목 · 진행 · 오른쪽 마감 칩. 서버가 준 마감(오늘 할 일 조회의 dueAt)이 있을 때만 그린다. */}
@@ -274,7 +275,9 @@ export const WeekList = () => {
                   {minuteLabel(block.startMin)}
                 </small>
               </span>
-              <span className="bg-gray-1 text-gray-10 rounded-pill font-caption-heading shrink-0 px-3 py-1">
+              <span
+                className={`rounded-pill font-caption-heading shrink-0 px-3 py-1 ${block.track === 'TEACHER' ? 'bg-ai-mark/10 text-ai-mark' : 'bg-gray-1 text-gray-10'}`}
+              >
                 {SOURCE_LABEL[block.track]}
               </span>
             </li>
@@ -329,7 +332,9 @@ export const WeekList = () => {
                     : '이번 주'}
                 </small>
               </span>
-              <span className="bg-gray-1 text-gray-10 rounded-pill font-caption-heading shrink-0 px-3 py-1">
+              <span
+                className={`rounded-pill font-caption-heading shrink-0 px-3 py-1 ${row.badge === 'TEACHER' ? 'bg-ai-mark/10 text-ai-mark' : 'bg-gray-1 text-gray-10'}`}
+              >
                 {SOURCE_LABEL[row.badge]}
               </span>
             </li>

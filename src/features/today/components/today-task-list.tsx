@@ -13,9 +13,9 @@ import { cn } from '@/shared/lib';
 import {
   ChevronDown,
   FileText,
+  type LucideIcon,
   PenLine,
   RotateCcw,
-  type LucideIcon,
 } from 'lucide-react';
 
 import type { TodayTask } from '../model/pick-today-action';
@@ -45,13 +45,37 @@ const KIND_ICON: Record<TodayTask['kind'], LucideIcon> = {
   BLOCK: FileText,
 };
 
+/** 부제 한 줄 말줄임. '핀 N'은 시안처럼 주황 '고칠 곳 N' 강조 글로 보인다. */
+const TaskMeta = ({ meta }: { meta: string }) => (
+  <span className="font-caption-normal text-gray-9 block truncate">
+    {meta.split(' · ').map((part, index) => {
+      const pin = /^핀 (\d+)$/.exec(part);
+      return (
+        <span key={`${part}-${index}`}>
+          {index > 0 && ' · '}
+          {pin ? (
+            <b
+              data-testid="task-fix-count"
+              className="text-orange-11 font-extrabold"
+            >
+              고칠 곳 {pin[1]}
+            </b>
+          ) : (
+            part
+          )}
+        </span>
+      );
+    })}
+  </span>
+);
+
 /** 줄 그림. 서버 사진이 없거나 너무 작아 숨겨지면 노트 바탕에 종류 아이콘을 둔다. */
 const TaskThumb = ({ task }: { task: TodayTask }) => {
   const Icon = KIND_ICON[task.kind];
   return (
     <span
       data-testid="task-thumb-frame"
-      className="rounded-card border-gray-2 bg-gray-1 text-gray-6 relative flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden border shell:h-17 shell:w-27.5 odok-wide:h-19 odok-wide:w-50"
+      className="rounded-card border-gray-2 bg-gray-1 text-gray-6 shell:h-17 shell:w-27.5 odok-wide:h-19 odok-wide:w-50 relative flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden border sm:h-16 sm:w-24"
     >
       <Icon
         aria-hidden
@@ -63,7 +87,7 @@ const TaskThumb = ({ task }: { task: TodayTask }) => {
           src={task.photo.url}
           alt=""
           data-testid="task-thumb"
-          className="absolute inset-0 size-full object-cover object-top-left"
+          className="object-top-left absolute inset-0 size-full object-cover"
         />
       )}
     </span>
@@ -141,17 +165,15 @@ export const TodayTaskList = ({
                 >
                   <TaskThumb task={task} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-body1-heading odok-wide:font-headline2-heading text-text-main">
+                    <span className="font-body1-heading odok-wide:font-headline2-heading text-text-main line-clamp-2">
                       {task.title}
                     </span>
-                    <span className="font-caption-normal text-gray-9">
-                      {task.meta}
-                    </span>
+                    <TaskMeta meta={task.meta} />
                   </span>
                   <span
                     data-testid="task-status"
                     className={cn(
-                      'rounded-card font-label-heading border-precision min-h-touch-min inline-flex min-w-22 shrink-0 items-center justify-center px-4',
+                      'rounded-card font-label-heading border-precision min-h-touch-min inline-flex min-w-16 shrink-0 items-center justify-center px-3 sm:min-w-22 sm:px-4',
                       task.done
                         ? 'border-gray-4 text-gray-9 bg-gray-2'
                         : 'border-orange-9 text-orange-11 bg-white'
@@ -187,7 +209,7 @@ export const TodayTaskList = ({
                             left: `${pin.x * 100}%`,
                             top: `${pin.y * 100}%`,
                           }}
-                          className="bg-orange-9 font-label-heading absolute flex h-11 w-9 -rotate-45 items-start justify-center rounded-t-full rounded-br-full pt-1.5 text-white shadow-odok-card"
+                          className="bg-orange-9 font-label-heading shadow-odok-card absolute flex h-11 w-9 -rotate-45 items-start justify-center rounded-t-full rounded-br-full pt-1.5 text-white"
                         >
                           <span className="mt-1 block rotate-45">{pin.n}</span>
                         </span>
@@ -261,7 +283,9 @@ export const TodayTaskList = ({
                           className="size-9 shrink-0 rounded-full object-cover"
                         />
                       )}
-                      <p className="font-body1-heading text-text-main">{task.say}</p>
+                      <p className="font-body1-heading text-text-main">
+                        {task.say}
+                      </p>
                     </div>
                   )}
                   {

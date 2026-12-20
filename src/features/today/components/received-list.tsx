@@ -258,10 +258,8 @@ export const ReceivedList = ({
                 </span>
               )}
               <span className="inset-x-card-pad bottom-card-pad absolute flex items-center justify-between">
-                <span className="rounded-pill border-orange-9 text-orange-11 font-label-heading gap-inline-gap-xs inline-flex h-8 shrink-0 items-center border-precision bg-white px-3 whitespace-nowrap">
-                  {item.kind.startsWith('PIN') && (
-                    <PinIcon size={15} />
-                  )}
+                <span className="rounded-pill border-orange-9 text-orange-11 font-label-heading gap-inline-gap-xs border-precision inline-flex h-8 shrink-0 items-center bg-white px-3 whitespace-nowrap">
+                  {item.kind.startsWith('PIN') && <PinIcon size={15} />}
                   {chipLabel(item)}
                 </span>
                 {item.from && (
@@ -272,9 +270,9 @@ export const ReceivedList = ({
                       }
                       alt=""
                       data-testid="received-card-avatar"
-                      className="size-8 rounded-full object-cover"
+                      className="size-8 shrink-0 rounded-full object-cover"
                     />
-                    {item.from.name}
+                    <span className="min-w-0 truncate">{item.from.name}</span>
                   </span>
                 )}
               </span>

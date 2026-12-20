@@ -16,7 +16,6 @@ import {
 } from '@/features/dashboard/hooks';
 import { useDailyProblemsQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
 import { useReviewOverviewQuery } from '@/features/review/hooks/use-review';
-import { ScheduleLegend } from '@/features/schedule/components/schedule-legend';
 import { WeekList } from '@/features/schedule/components/week-list';
 import { WeekSchedule } from '@/features/schedule/components/week-schedule';
 import { YearSchedule } from '@/features/schedule/components/year-schedule';
@@ -75,7 +74,6 @@ export const TodayPage = () => {
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [tab, setTab] = useState<TodayTab>('today');
   // 연간 탭은 페이지 오른쪽 칸에 '다가오는 시험'·'연간 계획' 카드를 둔다(시안 plan.html view=year). 원래 오른쪽 칸 내용은 히트맵 아래로 내려간다.
-  const [asideSlot, setAsideSlot] = useState<HTMLElement | null>(null);
   const defaultApplied = useRef(false);
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -222,7 +220,7 @@ export const TodayPage = () => {
           {stageChip && (
             <span
               data-testid="stage-chip"
-              className="border-orange-9 text-orange-11 rounded-card min-h-chip-min font-body2-heading inline-flex items-center border px-4"
+              className="border-orange-9 text-orange-11 rounded-card font-label-heading inline-flex min-h-8 items-center self-start border px-3"
             >
               {stageChip}
             </span>
@@ -296,34 +294,25 @@ export const TodayPage = () => {
         {tab === 'week' && (
           <>
             <WeekList />
-            <ScheduleLegend />
             {/* 시안 plan.html(day.plan): 7일 시간표 격자 + 내 할 일 등록 + 이번 주 배분. 격자 칸은 눌러 해당 노트로 간다(today.html:173). */}
             <WeekSchedule navigateBlocks />
           </>
         )}
         {tab === 'year' && (
           <>
-            <ScheduleLegend />
             <YearSchedule
-              asideSlot={asideSlot}
               progress={{
                 dayNo: serverTasksQuery.data?.dayNo,
                 total,
                 done,
               }}
             />
-            <div
-              className="gap-block-gap flex min-w-0 flex-col"
-              data-testid="year-moved-side"
-            >
-              {sideCards}
-            </div>
           </>
         )}
       </div>
       {/* 시안 .side2: 1024 이상에서 위 88px 에 붙어 본문을 내려도 오른쪽 카드가 따라온다. */}
       <aside className="shell:sticky shell:top-odok-aside-top flex min-w-0 flex-col gap-5">
-        {tab === 'year' ? <div ref={setAsideSlot} /> : sideCards}
+        {sideCards}
       </aside>
     </div>
   );
