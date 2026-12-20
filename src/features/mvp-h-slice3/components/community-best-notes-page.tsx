@@ -140,15 +140,20 @@ export const BestNotesPage = () => {
     </details>
   );
 
+  // 시안 t.tbest: 주 범위 글은 탭 줄 오른쪽 끝에 둔다.
+  const rangeText = (
+    <p
+      className="font-body2-heading text-gray-9 ml-auto"
+      data-testid="best-week-range"
+    >
+      {weekRange(weekOf)}
+    </p>
+  );
+
   const hero = (
     <header className="gap-content-gap flex flex-col">
       <h1 className="sr-only">이번 주 베스트</h1>
-      <p
-        className="font-body2-heading text-gray-9"
-        data-testid="best-week-range"
-      >
-        {weekRange(weekOf)}
-      </p>
+      {!hasKinds && rangeText}
     </header>
   );
 
@@ -190,14 +195,17 @@ export const BestNotesPage = () => {
     ) : all.length ? (
       <>
         {hasKinds && (
-          <BestKindTabs
-            value={kind}
-            counts={counts}
-            onChange={(next) => {
-              setKind(next);
-              setActiveId(null);
-            }}
-          />
+          <div className="gap-content-gap flex flex-wrap items-center">
+            <BestKindTabs
+              value={kind}
+              counts={counts}
+              onChange={(next) => {
+                setKind(next);
+                setActiveId(null);
+              }}
+            />
+            {rangeText}
+          </div>
         )}
         <BestCandidateGrid
           candidates={shown}
