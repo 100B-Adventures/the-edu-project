@@ -593,7 +593,14 @@ describe('저장본 조회 중·조회 실패에도 쪽 추가가 빈 판을 저
   });
 
   it('T-NWR-PAGES-6 저장본을 읽는 중에는 쪽 추가가 저장하지 않고 저장 단추도 막혀 있다', async () => {
-    mocks.versions.mockImplementation(() => new Promise(() => undefined));
+    // 시험들이 조회 캐시 하나를 같이 쓴다. 끝에서 풀어 주지 않으면 뒤 시험이 이 조회를 계속 기다린다.
+    let release: (value: unknown[]) => void = () => undefined;
+    mocks.versions.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        })
+    );
     const user = userEvent.setup();
     renderWithProviders(
       <NoteWritePage
@@ -610,6 +617,10 @@ describe('저장본 조회 중·조회 실패에도 쪽 추가가 빈 판을 저
       expect.stringContaining('불러오는 중')
     );
     expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
+    release([]);
+    expect(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    ).toBeVisible();
   });
 
   it('T-NWR-PAGES-7 저장본 조회가 실패하면 쪽 추가가 저장하지 않고 다시 불러오라고 안내한다', async () => {
