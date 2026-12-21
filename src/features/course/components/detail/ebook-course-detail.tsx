@@ -333,7 +333,8 @@ const BuyButton = ({
   disabled,
   onBuy,
   className,
-}: BuyProps & { className?: string }) => (
+  short = false,
+}: BuyProps & { className?: string; short?: boolean }) => (
   <Button
     size="medium"
     className={className}
@@ -341,7 +342,7 @@ const BuyButton = ({
     onClick={onBuy}
     data-testid="ebook-buy-button"
   >
-    {price
+    {price && !short
       ? `${price}에 책 받기`
       : loading
         ? '가격을 불러오는 중이에요'
@@ -379,7 +380,7 @@ export const EbookCourseDetail = ({
 
   return (
     <div
-      className="grid gap-8 pb-24 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:pb-0"
+      className="grid gap-8 pb-40 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:pb-0"
       data-testid="ebook-course-detail"
     >
       <div className="flex min-w-0 flex-col gap-12">
@@ -936,15 +937,13 @@ export const EbookCourseDetail = ({
         data-testid="ebook-mobile-bar"
       >
         <span className="flex min-w-0 flex-1 flex-col">
-          <b className="font-body1-heading text-text-main truncate">
-            {price ?? '전자책'}
-          </b>
           <span className="font-caption-normal text-text-sub2 truncate">
             내려받기 전이면 전액 환불
           </span>
         </span>
         <BuyButton
           {...buy}
+          short
           className="shrink-0"
         />
       </div>

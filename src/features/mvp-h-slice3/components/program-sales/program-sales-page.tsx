@@ -339,9 +339,6 @@ export const ProgramSalesPage = () => {
             data-testid="program-sale-bar"
           >
             <div className="flex min-w-0 flex-1 flex-col">
-              <b className="font-body1-heading text-text-main tabular-nums">
-                {priceText}
-              </b>
               <span className="font-caption-normal text-gray-9">
                 {PROGRAM_BUY.short}
               </span>
