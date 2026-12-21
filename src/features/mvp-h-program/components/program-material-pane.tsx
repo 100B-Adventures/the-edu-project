@@ -8,14 +8,24 @@ import {
   type ProgramAssignmentLink,
   ProgramLearningActions,
 } from '@/features/mvp-h-program/components/program-learning-actions';
+import type { TeacherMaterial } from '@/features/open-challenge/api/teacher-materials-api';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib';
 import { Play } from 'lucide-react';
 
+import { ProgramTeacherMaterials } from './program-teacher-materials';
+
 export type MaterialTab = 'book' | 'vid' | 'print';
-export type MaterialPin = { id: number; tab: MaterialTab; text: string };
+export type MaterialPin = {
+  id: number;
+  tab: MaterialTab;
+  text: string;
+  /** 선생님 자료를 붙인 핀이면 그 자료 id·사진(노트 위 표지에 작게 보인다) */
+  materialId?: string;
+  thumb?: string;
+};
 
 /** 탭 → 제출 때 남기는 참고 위치 이름. 서버가 받는 `referenceAnchors` 문구와 같다. */
 export const MATERIAL_ANCHOR_LABEL: Record<MaterialTab, string> = {
@@ -88,6 +98,11 @@ type ProgramMaterialPaneProps = {
   onAddPin: (tab: MaterialTab, text: string) => void;
   onRemovePin: (id: number) => void;
   referenceAnchors: string[];
+  teacherMaterials: {
+    items: TeacherMaterial[];
+    loading: boolean;
+    onAttach: (item: TeacherMaterial) => void;
+  };
   videoUnlocked: boolean;
   assignments: ProgramAssignmentLink[];
   dayNo: number;
@@ -137,6 +152,7 @@ export const ProgramMaterialPane = ({
   onAddPin,
   onRemovePin,
   referenceAnchors,
+  teacherMaterials,
   videoUnlocked,
   assignments,
   dayNo,
@@ -357,6 +373,22 @@ export const ProgramMaterialPane = ({
             {CHAP[tab].hint}
           </small>
         </h2>
+        {tab === 'book' && (
+          <ProgramTeacherMaterials
+            items={teacherMaterials.items}
+            loading={teacherMaterials.loading}
+            attachedIds={pins.flatMap((pin) =>
+              pin.materialId ? [pin.materialId] : []
+            )}
+            full={full}
+            onAttach={(item) => {
+              teacherMaterials.onAttach(item);
+              setPinned(
+                `▶ ${item.title} 을 노트에 붙였어요. 노트 칸에서 같이 보며 써요.`
+              );
+            }}
+          />
+        )}
         {tabPins.map((pin) => (
           <div
             key={pin.id}
