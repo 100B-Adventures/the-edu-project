@@ -297,6 +297,7 @@ const PARENT = {
  * ADMIN
  * ────────────────────────────────────────────────────*/
 const ADMIN = {
+  HOME: '/admin',
   MEMBERS: {
     LIST: '/admin/members',
     DETAIL: (id: number) => `/admin/members/${id}`,

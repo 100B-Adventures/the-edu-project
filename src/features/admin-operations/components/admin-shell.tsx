@@ -5,20 +5,11 @@ import { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import { PRIVATE } from '@/shared/constants/route';
 import { cn } from '@/shared/lib';
 import { useMemberStore } from '@/store';
 
 import { useAdminSummary } from '../hooks/use-admin-operations';
-
-const menu = [
-  ['●', '회원 관리', PRIVATE.ADMIN.MEMBERS.LIST],
-  ['▣', '수업 전체', PRIVATE.ADMIN.STUDY_ROOMS],
-  ['◈', '공개 응시장', PRIVATE.ADMIN.PUBLIC_EXAMS],
-  ['◆', '문제은행', PRIVATE.ADMIN.QUESTION_BANK],
-  ['◇', '문의와 상담', PRIVATE.ADMIN.CONSULTATIONS],
-  ['✓', '자기선언 승인', PRIVATE.ADMIN.DECLARATIONS],
-] as const;
+import { ADMIN_MENU, isAdminMenuActive } from './admin-menu';
 
 export const AdminShell = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname();
@@ -41,12 +32,13 @@ export const AdminShell = ({ children }: { children: ReactNode }) => {
           </small>
         </div>
         <nav aria-label="관리자 메뉴">
-          {menu.map(([icon, label, href]) => {
-            const active = pathname?.startsWith(href);
+          {ADMIN_MENU.map(({ icon, label, href }) => {
+            const active = isAdminMenuActive(pathname, href);
             return (
               <Link
                 key={href}
                 href={href}
+                data-testid="admin-menu-link"
                 className={cn(
                   'text-gray-11 flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-xs font-semibold',
                   active && 'bg-orange-1 text-orange-11 font-extrabold'
@@ -87,7 +79,7 @@ export const AdminShell = ({ children }: { children: ReactNode }) => {
             </div>
             <div>
               <div className="text-gray-8 text-ui-compact font-bold">
-                최근 7일 가입
+                최근 30일 가입
               </div>
               <div className="text-gray-12 text-sm font-extrabold tabular-nums">
                 {summary.data
@@ -97,6 +89,26 @@ export const AdminShell = ({ children }: { children: ReactNode }) => {
             </div>
           </div>
         </header>
+        <nav
+          aria-label="관리자 메뉴(모바일)"
+          data-testid="admin-mobile-nav"
+          className="border-gray-3 flex gap-1 overflow-x-auto border-b bg-white px-2 md:hidden"
+        >
+          {ADMIN_MENU.map(({ label, href }) => (
+            <Link
+              key={href}
+              href={href}
+              data-testid="admin-mobile-menu-link"
+              className={cn(
+                'text-gray-11 flex min-h-11 shrink-0 items-center rounded-lg px-3 text-xs font-semibold whitespace-nowrap',
+                isAdminMenuActive(pathname, href) &&
+                  'bg-orange-1 text-orange-11 font-extrabold'
+              )}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
         {children}
       </div>
     </div>

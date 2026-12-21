@@ -5,7 +5,13 @@ import { cookies } from 'next/headers';
 import { serverEnv } from '@/shared/constants/api';
 
 export type SessionStatus =
-  | { status: 'authenticated'; role: string; name: string }
+  | {
+      status: 'authenticated';
+      role: string;
+      name: string;
+      /** 서버가 ADMIN_MEMBER_IDS 설정으로 관리자 권한을 더 준 회원인지(본래 role 은 그대로). */
+      isAdmin: boolean;
+    }
   | { status: 'stale' }
   | { status: 'guest' };
 
@@ -42,6 +48,7 @@ export async function fetchMemberRole(): Promise<SessionStatus> {
           status: 'authenticated',
           role: data.role,
           name: data.name ?? '',
+          isAdmin: data.isAdmin === true || data.role === 'ROLE_ADMIN',
         };
     }
   } catch {

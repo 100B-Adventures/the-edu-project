@@ -8,5 +8,6 @@ export const adminOperationsKeys = {
   consultationReports: () =>
     [...adminOperationsKeys.all, 'consultation-reports'] as const,
   declarations: () => [...adminOperationsKeys.all, 'declarations'] as const,
-  summary: () => [...adminOperationsKeys.all, 'summary'] as const,
+  summary: (days?: number) =>
+    [...adminOperationsKeys.all, 'summary', days ?? 'default'] as const,
 };

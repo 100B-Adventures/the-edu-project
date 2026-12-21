@@ -131,13 +131,9 @@ function handleAuthGuard(req: NextRequest) {
 
   if (pathname.startsWith('/admin')) {
     try {
-      const role = decodeJwt(accessToken).auth;
-      if (role !== 'ROLE_ADMIN') {
-        const url = req.nextUrl.clone();
-        url.pathname = '/403';
-        url.search = '';
-        return NextResponse.redirect(url);
-      }
+      // 토큰에는 본래 역할만 있다. ADMIN_MEMBER_IDS 로 관리자 권한을 더 받은 선생님도 여기서는
+      // 통과시키고, 최종 판정은 admin/layout.tsx 가 /members/info 의 isAdmin 으로 한다(아니면 /403).
+      decodeJwt(accessToken);
     } catch {
       const url = req.nextUrl.clone();
       url.pathname = '/login';

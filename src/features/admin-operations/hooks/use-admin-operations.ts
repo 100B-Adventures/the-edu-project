@@ -130,10 +130,10 @@ export const useConsultationReports = () => {
   return { reports, resolve };
 };
 
-export const useAdminSummary = () =>
+export const useAdminSummary = (days?: number) =>
   useQuery({
-    queryKey: adminOperationsKeys.summary(),
-    queryFn: adminOperationsRepository.getSummary,
+    queryKey: adminOperationsKeys.summary(days),
+    queryFn: () => adminOperationsRepository.getSummary(days),
   });
 
 export const useAdminPendingDeclarations = () =>
@@ -161,4 +161,20 @@ export const useReviewDeclaration = () => {
         queryKey: adminOperationsKeys.declarations(),
       }),
   });
+};
+
+/** 첫 화면 숫자 카드용. 처리 대기 건수는 이미 있는 목록 API 의 개수에서 센다. */
+export const useAdminDashboardCounts = () => {
+  const today = useAdminSummary(1);
+  const declarations = useAdminPendingDeclarations();
+  const reports = useQuery({
+    queryKey: adminOperationsKeys.consultationReports(),
+    queryFn: () => adminOperationsRepository.getConsultationReports('OPEN'),
+  });
+  const consultations = useAdminConsultations({
+    status: 'RECEIVED',
+    page: 0,
+    size: 1,
+  });
+  return { today, declarations, reports, consultations };
 };

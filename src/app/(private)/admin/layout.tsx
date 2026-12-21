@@ -11,7 +11,10 @@ export default async function AdminLayout({
   children: ReactNode;
 }) {
   const session = await fetchMemberRole();
-  if (session.status !== 'authenticated' || session.role !== 'ROLE_ADMIN') {
+  if (
+    session.status !== 'authenticated' ||
+    (session.role !== 'ROLE_ADMIN' && !session.isAdmin)
+  ) {
     redirect('/403');
   }
   return <AdminShell>{children}</AdminShell>;

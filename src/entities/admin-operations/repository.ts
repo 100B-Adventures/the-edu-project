@@ -137,8 +137,10 @@ const resolveConsultationReport = async (reportId: number): Promise<void> => {
   await api.private.patch(`/admin/consultation-reports/${reportId}/resolve`);
 };
 
-const getSummary = async (): Promise<AdminSummary> => {
-  const response = await api.private.get('/admin/summary');
+const getSummary = async (days?: number): Promise<AdminSummary> => {
+  const response = await api.private.get('/admin/summary', {
+    params: days ? { days } : undefined,
+  });
   return adminOperationsSchema.summaryResponse.parse(response).data;
 };
 
