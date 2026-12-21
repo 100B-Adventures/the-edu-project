@@ -27,6 +27,7 @@ import {
   solveHrefOf,
 } from '@/features/mvp-h-slice3/model/program-progress';
 import type { ProgramDay } from '@/features/mvp-h-slice3/model/types';
+import { useTeacherMaterials } from '@/features/open-challenge/hooks/use-teacher-materials';
 import type { Stroke } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog } from '@/shared/components/ui/dialog';
@@ -42,6 +43,7 @@ import {
   type MaterialTab,
   ProgramMaterialPane,
 } from './program-material-pane';
+import { pickTeacherMaterials } from './program-teacher-materials';
 
 const SPLIT_MIN = 30;
 const SPLIT_MAX = 60;
@@ -78,6 +80,11 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
   const track = useShellTrackQuery(true).data?.track;
   const day = resource.data;
 
+  const teacherQuery = useTeacherMaterials();
+  // 일차를 읽기 전에는 날짜를 몰라 줄이 바뀌어 보이므로 비워 둔다.
+  const teacherItems = day
+    ? pickTeacherMaterials(teacherQuery.data, day.date ?? null)
+    : [];
   const [tab, setTab] = useState<MaterialTab>('book');
   const [mobileView, setMobileView] = useState<'note' | 'ref'>('note');
   const [pins, setPins] = useState<MaterialPin[]>([]);
@@ -276,6 +283,26 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
             setPins((current) => current.filter((pin) => pin.id !== id))
           }
           referenceAnchors={day?.referenceAnchors ?? []}
+          teacherMaterials={{
+            items: teacherItems,
+            loading: teacherQuery.isLoading,
+            onAttach: (item) =>
+              setPins((current) =>
+                current.length >= MAX_PINS ||
+                current.some((pin) => pin.materialId === item.id)
+                  ? current
+                  : [
+                      ...current,
+                      {
+                        id: (pinSeq.current += 1),
+                        tab: 'book',
+                        text: item.title,
+                        materialId: item.id,
+                        thumb: item.thumb ?? undefined,
+                      },
+                    ]
+              ),
+          }}
           videoUnlocked={day?.videoUnlocked ?? false}
           assignments={day?.assignments ?? []}
           dayNo={dayNo}
@@ -346,6 +373,7 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           tags={pins.map((pin) => ({
             id: pin.id,
             label: `${MATERIAL_TAG_PREFIX[pin.tab]} ${pin.text}`,
+            thumb: pin.thumb,
           }))}
           onTagClick={(id) => {
             const pin = pins.find((item) => item.id === id);

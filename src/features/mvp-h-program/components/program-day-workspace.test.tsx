@@ -13,6 +13,14 @@ const mocks = vi.hoisted(() => ({
   submitProgramDay: vi.fn(),
   getLearningContext: vi.fn(),
   getLearningTarget: vi.fn(),
+  teacherItems: { current: [] as unknown[] },
+}));
+
+vi.mock('@/features/open-challenge/hooks/use-teacher-materials', () => ({
+  useTeacherMaterials: () => ({
+    data: mocks.teacherItems.current,
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/features/app-shell/hooks/use-shell-track', () => ({
@@ -61,6 +69,7 @@ const before = (a: HTMLElement, b: HTMLElement) =>
 describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§19.16)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.teacherItems.current = [];
     mocks.track.current = 'PAID';
     window.localStorage.removeItem(SPLIT_KEY);
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
@@ -289,6 +298,42 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     expect(
       await screen.findByAltText('내가 올린 내 교재 사진')
     ).toHaveAttribute('src', 'blob:p58');
+  });
+
+  test('TM-7 선생님 자료는 그날 것만 줄로 뜨고 노트에 붙이면 사진 표지가 쌓인다', async () => {
+    mocks.teacherItems.current = [
+      {
+        id: 'teacher-board-4',
+        kind: 'image',
+        title: '미분계수 판서 사진',
+        sub: '11/20 수업 판서 · 김지훈 선생님',
+        thumb: 'https://cdn/4.png',
+        taughtOn: '2026-11-20',
+      },
+      {
+        id: 'teacher-board-2',
+        kind: 'image',
+        title: '지난 판서 사진',
+        sub: '11/17 수업 판서 · 김지훈 선생님',
+        thumb: 'https://cdn/2.png',
+        taughtOn: '2026-11-17',
+      },
+    ];
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    await screen.findByRole('heading', { name: /개념노트 1쪽/ });
+    await waitFor(() =>
+      expect(screen.getAllByTestId('p58-teacher-material-row')).toHaveLength(1)
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: '미분계수 판서 사진 노트에 붙이기' })
+    );
+    expect(await screen.findByTestId('p58-note-tag-thumb')).toHaveAttribute(
+      'src',
+      'https://cdn/4.png'
+    );
+    expect(
+      screen.getByRole('button', { name: '미분계수 판서 사진 노트에 붙이기' })
+    ).toBeDisabled();
   });
 
   test('T-FRM-26 필기가 없으면 제출하지 않고 안내만 한다', async () => {

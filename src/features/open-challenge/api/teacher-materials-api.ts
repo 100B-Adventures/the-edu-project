@@ -9,6 +9,8 @@ const teacherMaterial = z.object({
   sub: z.string(),
   thumb: z.string().nullable().optional(),
   href: z.string().nullable().optional(),
+  /** 수업일(yyyy-MM-dd). 58일 화면이 그날 자료를 먼저 보인다. */
+  taughtOn: z.string().nullable().optional(),
 });
 
 export type TeacherMaterial = z.infer<typeof teacherMaterial>;

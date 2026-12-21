@@ -42,7 +42,7 @@ type NoteWorkPaneProps = {
   /** 오늘 날을 아직 못 읽었으면(불러오는 중·오류) 틀만 두고 제출을 막는다. */
   ready: boolean;
   /** 자료 칸에서 "노트에 붙이기" 한 표지(▶ 교재 112쪽). 누르면 그 자료 탭을 다시 연다. */
-  tags: { id: number; label: string }[];
+  tags: { id: number; label: string; thumb?: string }[];
   onTagClick: (id: number) => void;
   /** 카메라 버튼: 자료 칸의 사진 올리기와 같은 경로로 들어간다. */
   onCamera: (file: File) => void;
@@ -231,6 +231,15 @@ export const NoteWorkPane = ({
               className="border-orange-7 text-orange-10 font-label-heading pointer-events-auto inline-flex h-7 items-center gap-1.5 rounded-lg border-2 bg-white px-2.5 shadow-sm"
             >
               ▶ {tag.label}
+              {tag.thumb && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={tag.thumb}
+                  alt=""
+                  data-testid="p58-note-tag-thumb"
+                  className="size-5 rounded object-cover"
+                />
+              )}
             </Button>
           ))}
           <div className="bg-orange-7/60 relative mt-3.5 h-0.5 w-full">
