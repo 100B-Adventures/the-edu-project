@@ -94,4 +94,15 @@ describe('58일 판매 한 쪽 화면 (시안 3.1.9 pub.sales, screen-diff G절)
     );
     expect(within(tryit).getByText(/답은 \(4, 0\)/)).toBeVisible();
   });
+
+  test('T-PGM-5 390 구매 막대는 흐름 안이 아니라 아래 탭 위에 떠 있고(시안 .sbar sticky) 레벨 테스트로 간다', () => {
+    render(<ProgramSalesPage />);
+    const bar = screen.getByTestId('program-sale-bar');
+    expect(bar.className).toContain('fixed');
+    expect(bar.className).toContain('bottom-odok-tabbar-height');
+    expect(bar.className).toContain('shell:hidden');
+    expect(
+      within(bar).getByRole('link', { name: '레벨 테스트 받기' })
+    ).toHaveAttribute('href', '/level');
+  });
 });

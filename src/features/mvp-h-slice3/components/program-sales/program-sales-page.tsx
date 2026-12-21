@@ -333,7 +333,8 @@ export const ProgramSalesPage = () => {
 
           <div
             className={cn(
-              'border-line-line2 rounded-card border bg-white px-4 py-3',
+              // 시안 .sbar: 아래 탭 바로 위에 붙어 스크롤해도 따라오는 구매 막대(position:sticky;bottom:0). 가격은 본문 한 곳(결정 ④)이라 짧은 글만 둔다.
+              'border-line-line2 bottom-odok-tabbar-height fixed inset-x-0 z-30 border-t bg-white px-4 py-3',
               'shell:hidden flex items-center gap-3'
             )}
             data-testid="program-sale-bar"
