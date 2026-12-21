@@ -188,25 +188,23 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     expect(screen.queryByRole('link', { name: '고민 상담 보기' })).toBeNull();
   });
 
-  test('T-LT-L8-1 서버가 준 기수·정원을 칸에 그린다', async () => {
+  test('T-LT-L8-1 서버가 준 기수 이름만 알약에 그리고 정원·시작일 글은 없다(12-21 결정)', async () => {
     mocks.publicCatalog.mockResolvedValue({
       ebookCourseId: null,
       program58CourseId: 3,
-      cohortLabel: '4기',
-      cohortCapacity: 40,
-      cohortStartDate: '2026-11-24',
+      cohortLabel: '2기',
     });
     renderWithProviders(<LevelTestPage />);
-    expect(await screen.findByTestId('level-capacity-badge')).toHaveTextContent(
-      '4기 정원 40명'
-    );
+    const badge = await screen.findByTestId('level-cohort-badge');
+    expect(badge).toHaveTextContent(/^2기$/);
+    expect(screen.queryByText(/정원|\d+\/\d+ 시작/)).toBeNull();
   });
 
-  test('T-LT-L8-2 서버 값이 없으면 정원 글을 감춘다(AC-83n)', async () => {
+  test('T-LT-L8-2 서버가 답하지 못해도 알약 자리는 기본 1기로 채운다', async () => {
     mocks.publicCatalog.mockResolvedValue(null);
     renderWithProviders(<LevelTestPage />);
     await screen.findByRole('button', { name: '0/3 · 셋 다 맞으면 시작' });
-    expect(screen.queryByTestId('level-capacity-badge')).toBeNull();
+    expect(screen.getByTestId('level-cohort-badge')).toHaveTextContent(/^1기$/);
   });
 
   test('T-LT-2 시작 뒤 실제 문제 본문과 보기 세 묶음을 보여 준다', async () => {

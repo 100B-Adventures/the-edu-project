@@ -41,11 +41,7 @@ const EMPTY_DRAFT: LevelAnswerDraft = {
   handwritingMediaId: null,
 };
 
-/** ISO(yyyy-MM-dd) 시작일 → 시안 표기 "11/24". 형식이 다르면 null. */
-const formatCohortStart = (iso?: string | null) => {
-  const match = iso?.match(/^\d{4}-(\d{2})-(\d{2})$/);
-  return match ? `${Number(match[1])}/${Number(match[2])}` : null;
-};
+const DEFAULT_COHORT_LABEL = '1기';
 
 export const LevelTestPage = () => {
   const flow = useLevelTestFlow();
@@ -80,16 +76,10 @@ export const LevelTestPage = () => {
   const photoInput = useRef<HTMLInputElement>(null);
   const offers = useSalesOffers();
   const catalog = useSlice3Resource(slice3Repository.publicCatalog);
-  const capacityText = catalog.data?.cohortCapacity
-    ? `${catalog.data.cohortLabel ? `${catalog.data.cohortLabel} ` : ''}정원 ${catalog.data.cohortCapacity}명`
-    : null;
-  // 시안 level.html 머리 부제 "오독공 4기 · 11/24 시작". 기수 이름·시작일은 서버 설정(odokgong.catalog.cohort-*)이 주고, 없는 값은 글을 감춘다(값을 코드에 박지 않는다).
-  const startText = formatCohortStart(catalog.data?.cohortStartDate);
-  useShellSub(
-    catalog.data?.cohortLabel
-      ? `오독공 ${catalog.data.cohortLabel}${startText ? ` · ${startText} 시작` : ''}`
-      : ''
-  );
+  // 12-21 결정: 오독공은 정원·시작일 없이 1:1 결제 뒤 참여를 관리하고, 기수 이름(1기·2기)만 소속감용으로 보인다.
+  // 기수 이름은 서버 설정(odokgong.catalog.cohort-label, 기본 1기)이 주고 알약 자리가 비지 않도록 서버가 못 답해도 1기로 둔다.
+  const cohortLabel = catalog.data?.cohortLabel ?? DEFAULT_COHORT_LABEL;
+  useShellSub(`오독공 ${cohortLabel}`);
 
   useEffect(() => {
     if (flow.session)
@@ -448,7 +438,7 @@ export const LevelTestPage = () => {
       onStep={goStep}
       eyebrow={
         phase === 'readiness'
-          ? `오독공 58일${catalog.data?.cohortLabel ? ` · ${catalog.data.cohortLabel}` : ''}`
+          ? `오독공 58일 · ${cohortLabel}`
           : phase === 'answers'
             ? levelProblemsEyebrow(form)
             : phase === 'photo'
@@ -496,12 +486,12 @@ export const LevelTestPage = () => {
             aiConsent={aiConsent}
             onAiConsent={setAiConsent}
             onStart={() => setPhase('profile')}
-            capacityText={capacityText}
+            cohortText={cohortLabel}
             header={
               <header className="gap-content-gap flex flex-col">
                 <LevelRoute />
                 <p className="font-caption-heading text-orange-10">
-                  {`오독공 58일${catalog.data?.cohortLabel ? ` · ${catalog.data.cohortLabel}` : ''}`}
+                  {`오독공 58일 · ${cohortLabel}`}
                 </p>
                 <LevelIntroHeading />
                 <p className="font-body2-normal text-gray-9">

@@ -249,8 +249,6 @@ export const slice3Repository = {
     ebookCourseId: number | null;
     program58CourseId: number | null;
     cohortLabel: string | null;
-    cohortCapacity: number | null;
-    cohortStartDate: string | null;
   } | null> => {
     try {
       const response = await api.public.get('/public/catalog');
@@ -260,16 +258,12 @@ export const slice3Repository = {
           ebookCourseId: z.number().nullish(),
           program58CourseId: z.number().nullish(),
           cohortLabel: z.string().nullish(),
-          cohortCapacity: z.number().nullish(),
-          cohortStartDate: z.string().nullish(),
         })
       );
       return {
         ebookCourseId: data.ebookCourseId ?? null,
         program58CourseId: data.program58CourseId ?? null,
         cohortLabel: data.cohortLabel ?? null,
-        cohortCapacity: data.cohortCapacity ?? null,
-        cohortStartDate: data.cohortStartDate ?? null,
       };
     } catch {
       return null;

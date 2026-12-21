@@ -28,7 +28,7 @@ type LevelIntroProps = {
   onAiConsent: (value: boolean) => void;
   onStart: () => void;
   /** 서버가 준 '4기 정원 40명'. 값이 없으면 칸을 그리지 않는다(PRD AC-83n). */
-  capacityText?: string | null;
+  cohortText?: string | null;
   /** 제목 머리. 왼쪽 열 맨 위에 그려, 오른쪽 결과 예시 카드가 제목과 같은 높이에서 시작한다. */
   header?: React.ReactNode;
 };
@@ -58,11 +58,7 @@ const ConsentRow = ({
 );
 
 /** 시안 level.html `.ia-res`: 25분 뒤 받는 AI 분석 리포트의 모양을 보이는 예시(실제 학생 결과 아님). */
-const LevelResultPreview = ({
-  capacityText,
-}: {
-  capacityText?: string | null;
-}) => (
+const LevelResultPreview = ({ cohortText }: { cohortText?: string | null }) => (
   <section
     aria-label="25분 뒤 받는 것"
     className="gap-content-gap relative flex flex-col"
@@ -76,12 +72,12 @@ const LevelResultPreview = ({
         />
         25분 뒤 받는 것
       </span>
-      {capacityText && (
+      {cohortText && (
         <span
-          data-testid="level-capacity-badge"
+          data-testid="level-cohort-badge"
           className="font-label-heading rounded-pill border-orange-9 text-orange-10 odok-wide:absolute odok-wide:top-0 odok-wide:-right-1.5 shell:max-odok-wide:fixed shell:max-odok-wide:right-0 shell:max-odok-wide:bottom-0 shell:max-odok-wide:z-10 inline-flex h-12 items-center border bg-white px-4 shadow-sm"
         >
-          {capacityText}
+          {cohortText}
         </span>
       )}
     </div>
@@ -226,7 +222,7 @@ export const LevelIntro = ({
   aiConsent,
   onAiConsent,
   onStart,
-  capacityText,
+  cohortText,
   header,
 }: LevelIntroProps) => {
   const count = readiness.filter(Boolean).length;
@@ -289,7 +285,7 @@ export const LevelIntro = ({
           로그인 없이 시작해요. 결과를 저장할 때만 카카오로 3초 로그인.
         </p>
       </div>
-      <LevelResultPreview capacityText={capacityText} />
+      <LevelResultPreview cohortText={cohortText} />
     </div>
   );
 };
