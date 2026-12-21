@@ -247,28 +247,28 @@ export function ConsultForm() {
       className="gap-content-gap flex flex-col"
     >
       <div className="flex flex-col gap-1.5">
-        <span className="font-label-heading text-key-color-primary flex items-center gap-1.5">
+        <span className="font-caption-heading text-key-color-primary flex items-center gap-1.5">
           <MessageCircle
             className="size-4"
             aria-hidden
           />
           로그인 없이 · 단체 대화방에서 쓰던 그 고민
         </span>
-        <h1 className="font-title-heading text-2xl leading-[135%] tracking-tight lg:text-3xl">
+        <h1 className="font-title-heading max-tablet:text-2xl leading-tight tracking-tight">
           수학 공부 고민을 적어 두면, 답을 공개 글로 올려 드려요
         </h1>
-        <p className="font-body2-normal text-text-sub2">
+        <p className="font-caption-normal text-text-sub2">
           조성진 선생님이 글로 답해요. 신청은 비공개로 받고, 공개에 동의한 답만
           이름·학교를 지워서 올려요.
         </p>
       </div>
 
       <Form.Item>
-        <Form.Label className="font-body1-heading">
+        <Form.Label className="font-label-heading">
           무엇에 대한 고민이에요?
         </Form.Label>
         <div
-          className="mt-2 flex flex-wrap gap-2"
+          className="mt-2 flex flex-wrap gap-1.5"
           role="group"
           aria-label="고민 종류"
         >
@@ -298,7 +298,7 @@ export function ConsultForm() {
       </Form.Item>
 
       <Form.Item error={!!errors.message}>
-        <Form.Label className="font-body1-heading">
+        <Form.Label className="font-label-heading">
           고민을 적어 주세요 <RequiredMark />
         </Form.Label>
         <Form.Control>
@@ -329,7 +329,7 @@ export function ConsultForm() {
       </Form.Item>
 
       <Form.Item error={!!errors.gradeSubject}>
-        <Form.Label className="font-body1-heading">
+        <Form.Label className="font-label-heading">
           학년 · 과목 (선택)
         </Form.Label>
         <Form.Control>
