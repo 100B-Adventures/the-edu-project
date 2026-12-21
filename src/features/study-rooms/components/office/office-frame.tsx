@@ -115,10 +115,14 @@ export const OfficeFrame = ({
         ? 'ready'
         : 'empty';
   // 시안의 오른쪽 칸은 과제·공지의 정상/빈/로딩/오류 상태에서 같은 자리를 유지한다.
-  const showAside =
+  const showAsideBase =
     segment !== 'lesson' &&
     !!summary &&
     !(role === 'student' && segment === 'note');
+  // 시안 t-room.html(role=teacher)·화면 정의서 t.room: 선생님 교무실 첫 화면 = 머리 아래 두 열 카드 격자(왼쪽 강의 운영·과제 제출 현황·답해야 할 질문 | 오른쪽 공지·구성원).
+  // 탭과 탭 본문은 그 아래에 그대로 둔다(기존 노트·과제·질문·구성원·설정 길을 지우지 않는다).
+  const teacherOverview = role === 'teacher' && segment === 'note' && !!summary;
+  const showAside = showAsideBase && !teacherOverview;
   const kindLabel = summary ? roomKindLabel(summary) : undefined;
   const metaLine = summary ? roomMetaLine(summary) : undefined;
   const pendingQuestions = summary?.pendingQuestionCount ?? 0;
@@ -136,7 +140,7 @@ export const OfficeFrame = ({
     : undefined;
 
   // 선생님 화면은 3.1.9 t-room 처럼 구성원을 오른쪽 칸(공지 아래)에 둔다(7회차 QA 교무실 좌우 2단).
-  const teacherSplit = role === 'teacher' && showAside;
+  const teacherSplit = role === 'teacher' && showAsideBase;
   // 시안 room-student(390): 머리 → 오늘 강의 → 다가오는 과제·공지 → 구성원. 탭과 본문은 그 아래에 둬 길을 잃지 않게 한다.
   const studentStack = role === 'student' && segment !== 'lesson';
   // PRD AC-89a: 학생 교무실은 탭 없이 강의·과제·공지·질문·구성원이 한 화면에 있다. 각 칸의 '전체 보기'가 기존 상세 쪽으로 간다(AC-80g).
@@ -359,6 +363,49 @@ export const OfficeFrame = ({
             ) : (
               memberStrip
             ))}
+          {teacherOverview && summary && (
+            <div
+              data-testid="teacher-room-grid"
+              className="gap-block-gap tablet:grid-cols-[minmax(0,1.45fr)_minmax(17.5rem,0.75fr)] grid min-w-0 grid-cols-1 items-start"
+            >
+              <TeacherOpsStrip
+                studyRoomId={studyRoomId}
+                pendingQuestions={pendingQuestions}
+                lectureCount={summary.lectureCount}
+                upcomingHomework={upcoming.items}
+                courseQuery={
+                  selectedCourseId ? `?course=${selectedCourseId}` : ''
+                }
+                withNotice={false}
+              />
+              <aside
+                aria-label="교무실 오른쪽 칸"
+                data-testid="office-aside"
+                className="gap-block-gap flex min-w-0 flex-col"
+              >
+                <OfficeNoticeCard
+                  studyRoomId={studyRoomId}
+                  status={noticeStatus}
+                  notice={latestNotice ?? null}
+                  onRetry={() => noticesQuery.refetch()}
+                />
+                <Button
+                  asChild
+                  size="compact"
+                  className="self-start"
+                >
+                  <Link
+                    href={`/study-rooms/${studyRoomId}/notice${
+                      selectedCourseId ? `?course=${selectedCourseId}` : ''
+                    }`}
+                  >
+                    공지 쓰기
+                  </Link>
+                </Button>
+                {memberStrip}
+              </aside>
+            </div>
+          )}
           {!studentOverview && chipRow}
           {studentOnePage && segment !== 'note' && segment !== 'lesson' && (
             <Link
@@ -399,17 +446,6 @@ export const OfficeFrame = ({
                 }))}
               />
             </div>
-          )}
-          {role === 'teacher' && segment === 'note' && (
-            <TeacherOpsStrip
-              studyRoomId={studyRoomId}
-              pendingQuestions={pendingQuestions}
-              lectureCount={summary?.lectureCount}
-              upcomingHomework={upcoming.items}
-              courseQuery={
-                selectedCourseId ? `?course=${selectedCourseId}` : ''
-              }
-            />
           )}
           {role === 'teacher' &&
             (segment === 'note' || segment === 'homework') && (
