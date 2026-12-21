@@ -270,6 +270,55 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     mocks.shell = false;
   });
 
+  it('T-THOME-ROW-1 셸에서 학생 줄에 학교·학년·접속·연속일·남은 핀이 나오고, 값이 없으면 학교·접속 글은 감춘다', () => {
+    mocks.shell = true;
+    const base = {
+      state: 'ACTIVE',
+      enrollmentStatus: 'OPERATING',
+      todoCount: 0,
+      todoBreakdown: {
+        commentNeeded: 0,
+        todoApproval: 0,
+        notDoneReason: 0,
+        unreadSubmission: 0,
+      },
+    };
+    mocks.teacherRooms.mockReturnValue({
+      data: [
+        {
+          ...base,
+          id: 41,
+          name: '김서준 수업',
+          studentId: 3007,
+          studentName: '김서준',
+          schoolName: '숙명여고',
+          schoolLevel: 'HIGH',
+          currentGrade: 2,
+          lastActiveAt: new Date(Date.now() - 10 * 60000).toISOString(),
+          streakDays: 6,
+          pinCount: 2,
+        },
+        {
+          ...base,
+          id: 42,
+          name: '이지우 수업',
+          studentId: 3008,
+          studentName: '이지우',
+        },
+      ],
+      isPending: false,
+    });
+    render(<DashboardTeacher initialMemberName="한지원" />);
+
+    expect(screen.getByTestId('teacher-room-meta-41')).toHaveTextContent(
+      /^숙명여고 고2 · 접속 (10|11)분 전$/
+    );
+    expect(screen.getByTestId('teacher-room-nums-41')).toHaveTextContent('62');
+    expect(screen.queryByTestId('teacher-room-meta-42')).toBeNull();
+    expect(screen.getByTestId('teacher-room-nums-42')).toHaveTextContent('00');
+    mocks.shell = false;
+  });
+
   it('손볼 것이 없는 수업은 기존 스터디룸 화면으로 들어간다', () => {
     mocks.teacherRooms.mockReturnValue({
       data: [

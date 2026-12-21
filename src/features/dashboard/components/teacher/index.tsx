@@ -11,10 +11,19 @@ import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
-import { LayoutGrid, List, ListChecks, RefreshCw, Users } from 'lucide-react';
+import {
+  Flame,
+  LayoutGrid,
+  List,
+  ListChecks,
+  MapPin,
+  RefreshCw,
+  Users,
+} from 'lucide-react';
 
 import { useChangeStudyRoomStatus } from '../../hooks/use-change-study-room-status';
 import { useTeacherDashboardStudyRoomListQuery } from '../../hooks/use-teacher-dashboard-query';
+import { studentRowMeta } from '../../model/student-row-meta';
 
 /**
  * 승인 디자인 v22 `roomCard` 3324 `스터디룸 이름 수정`.
@@ -546,10 +555,45 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                               {room.studentName ? '1:1' : '무료'}
                             </span>
                           )}
+                          {room.studentId && studentRowMeta(room) && (
+                            <small
+                              className="font-caption-normal text-gray-9 text-single-line block"
+                              data-testid={`teacher-room-meta-${room.id}`}
+                            >
+                              {studentRowMeta(room)}
+                            </small>
+                          )}
                           <small className="font-caption-normal text-gray-9 text-single-line block">
                             {room.name}
                           </small>
                         </span>
+                        {room.studentId && (
+                          <span
+                            className="text-gray-9 text-ui-compact gap-content-gap flex shrink-0 items-center tabular-nums"
+                            data-testid={`teacher-room-nums-${room.id}`}
+                          >
+                            <span
+                              aria-label="연속"
+                              className="inline-flex items-center gap-1"
+                            >
+                              <Flame
+                                aria-hidden
+                                className="size-3.5"
+                              />
+                              {room.streakDays ?? 0}
+                            </span>
+                            <span
+                              aria-label="남은 핀"
+                              className="inline-flex items-center gap-1"
+                            >
+                              <MapPin
+                                aria-hidden
+                                className="size-3.5"
+                              />
+                              {room.pinCount ?? 0}
+                            </span>
+                          </span>
+                        )}
                         <span className="text-gray-9 text-ui-compact hidden text-right sm:block">
                           <b className="text-gray-12 block tabular-nums">
                             {room.todoCount}

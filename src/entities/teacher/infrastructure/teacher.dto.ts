@@ -154,6 +154,13 @@ const TeacherDashboardStudyRoomListDtoSchema = z.array(
         notDoneReason: 0,
         unreadSubmission: 0,
       }),
+    /** 시안 t.thome 학생 줄: 학교·학년·마지막 접속·연속일·남은 핀. 서버에 값이 없으면 null. */
+    schoolName: z.string().nullable().optional().default(null),
+    schoolLevel: z.string().nullable().optional().default(null),
+    currentGrade: z.number().nullable().optional().default(null),
+    lastActiveAt: z.string().nullable().optional().default(null),
+    streakDays: z.number().nullable().optional().default(null),
+    pinCount: z.number().nullable().optional().default(null),
   })
 );
 
