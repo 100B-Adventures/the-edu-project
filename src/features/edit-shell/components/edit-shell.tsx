@@ -446,14 +446,14 @@ export const EditShell = ({
                           : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 z-40 overflow-auto shadow-2xl ' +
                               (solveScreen
                                 ? // 풀이·백지 390(시안 solve.html:177): 앱 아래 탭이 없으니 아래 도구 줄 바로 위에 올라오는 시트. 도구 줄·막힌 이유 칩·제출 단추는 가리지 않는다.
-                                  'max-shell:inset-x-0! max-shell:rounded-b-none! max-shell:rounded-t-2xl! max-shell:border-x-0! max-shell:bg-white! bottom-[calc(var(--edit-bar-h,0px)+env(safe-area-inset-bottom))] ' +
+                                  'max-shell:inset-x-0! max-shell:rounded-b-none! max-shell:rounded-t-2xl! max-shell:border-x-0! max-shell:bg-white! bottom-[calc(var(--edit-bar-h,0px)+env(safe-area-inset-bottom)+0.5rem)] ' +
                                   (enlargedIds.includes(panelId)
                                     ? 'max-h-[calc(86dvh-var(--edit-bar-h,0px))]'
                                     : panelId === 'explanation'
                                       ? 'max-h-[38vh] ' +
                                         (collapsedIds.includes(panelId)
                                           ? ''
-                                          : 'max-shell:min-h-[30vh]') // 접으면 제목줄 높이만 쓴다. 시안 solve.html:903 해설 창 <1024 max-height 38vh
+                                          : 'max-shell:min-h-[29dvh]') // 접으면 제목줄 높이만 쓴다. 시안 solve.html:903 해설 창 <1024 max-height 38vh
                                       : 'max-h-[calc(60dvh-var(--edit-bar-h,0px))]')
                                 : 'bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] ' +
                                   (enlargedIds.includes(panelId)

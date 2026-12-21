@@ -55,11 +55,11 @@ describe('T-EDS-PH 390 해설 시트(회장 12-19 02:48, 재QA A1)', () => {
       </EditShell>
     );
     const sheet = screen.getByTestId('docked-explanation');
-    expect(sheet.className).toContain('max-shell:min-h-[30vh]');
-    expect(sheet.className).not.toMatch(/(^|\s)min-h-\[30vh\]/);
+    expect(sheet.className).toContain('max-shell:min-h-[29dvh]');
+    expect(sheet.className).not.toMatch(/(^|\s)min-h-\[29dvh\]/);
     fireEvent.click(screen.getByRole('button', { name: '해설 접기' }));
     expect(screen.getByTestId('docked-explanation').className).not.toContain(
-      'min-h-[30vh]'
+      'min-h-[29dvh]'
     );
     localStorage.removeItem('odk.solve.dock');
   });

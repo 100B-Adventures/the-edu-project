@@ -151,17 +151,20 @@ const ExplanationBody = ({
   >
     {explanationQuery.isPending && <Skeleton.Block className="h-40 w-full" />}
     {explanationQuery.isError && (
-      <EmptyState
-        title="해설을 불러오지 못했어요 · 다시"
-        action={
-          <Button
-            variant="outlined"
-            onClick={() => void explanationQuery.refetch()}
-          >
-            다시 시도
-          </Button>
-        }
-      />
+      <div
+        className="flex flex-col items-center gap-3 py-4 text-center"
+        data-testid="explanation-error"
+      >
+        <p className="font-body2-heading text-text-main">
+          해설을 불러오지 못했어요 · 다시
+        </p>
+        <Button
+          variant="outlined"
+          onClick={() => void explanationQuery.refetch()}
+        >
+          다시 시도
+        </Button>
+      </div>
     )}
     {explanationQuery.data?.steps.map((step) => (
       <article
