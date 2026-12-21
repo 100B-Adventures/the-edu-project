@@ -259,6 +259,30 @@ export const ProgramSalesPage = () => {
         width="wide"
         aside={<BuyCard priceText={priceText} />}
         asideRatio="aside-360"
+        asideHiddenBelowShell
+        footer={
+          <div
+            className={cn(
+              // 시안 legacy-v3.16.0.html:27399 saleLayout: 1023 이하는 구매 카드 없이 .sbar(:26743 sticky;bottom:0)만 화면 맨 끝에 둔다. 아래 탭 높이(안전 영역 포함)만큼 띄워 탭 위에 붙는다.
+              // 가격은 본문 한 곳(결정 ④)이라 짧은 글만 둔다.
+              'border-line-line2 max-shell:sticky max-shell:bottom-odok-tabbar-height max-shell:z-10 border-t bg-white px-4 py-3',
+              'shell:hidden flex items-center gap-3'
+            )}
+            data-testid="program-sale-bar"
+          >
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="font-caption-normal text-gray-9">
+                {PROGRAM_BUY.short}
+              </span>
+            </div>
+            <Button
+              asChild
+              size="cta"
+            >
+              <Link href="/level">{PROGRAM_BUY.cta}</Link>
+            </Button>
+          </div>
+        }
         hero={<span className="sr-only">오독공 58일 프로그램</span>}
       >
         <div
@@ -690,28 +714,6 @@ export const ProgramSalesPage = () => {
               </div>
             </div>
           </Section>
-
-          <div
-            className={cn(
-              // 시안 legacy-v3.16.0.html:27399 saleLayout 은 .sbar(:26743 position:sticky;bottom:0)를 본문 맨 끝에 둔다(1023 이하). 아래 탭 바로 위에 붙어 따라온다(best-send-bar 와 같은 방식).
-              // 가격은 본문 한 곳(결정 ④)이라 짧은 글만 둔다.
-              'border-line-line2 max-shell:sticky max-shell:bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom))] max-shell:z-10 border-t bg-white px-4 py-3',
-              'shell:hidden flex items-center gap-3'
-            )}
-            data-testid="program-sale-bar"
-          >
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="font-caption-normal text-gray-9">
-                {PROGRAM_BUY.short}
-              </span>
-            </div>
-            <Button
-              asChild
-              size="cta"
-            >
-              <Link href="/level">{PROGRAM_BUY.cta}</Link>
-            </Button>
-          </div>
         </div>
       </Slice3Page>
     </>
