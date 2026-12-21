@@ -53,6 +53,7 @@ import {
   showBottomToast,
 } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
+import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib';
 import { getApiError } from '@/shared/lib';
 
@@ -226,6 +227,8 @@ const dropStoredExplanation = () => {
 };
 
 export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
+  // 1024 이상은 시안 3.1.9 시험지처럼 문제만 두고 답 고르기는 아래 막대로 뺀다(회장 12-21 결정 ①).
+  const wideAnswerBar = useMediaQuery('(min-width: 1024px)');
   useState(dropStoredExplanation);
   const pageAttachments = usePageAttachments();
   const startMutation = useStartBlankSessionMutation();
@@ -630,6 +633,14 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               onPickPhoto={(file) => void photoAttach.attach(file)}
               photoFull={photoAttach.busy}
             />
+            {wideAnswerBar && (
+              <div
+                data-testid="blank-answer-line"
+                className="min-w-0 shrink-0"
+              >
+                {answerPicker}
+              </div>
+            )}
             <p className="text-gray-8 font-body2-normal shell:truncate max-shell:basis-full min-w-0 flex-1">
               {answerStatus}
             </p>
@@ -684,9 +695,11 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                       />
                     </span>
                   )}
-                  <div className="border-line-line1 border-t pt-3">
-                    {answerPicker}
-                  </div>
+                  {!wideAnswerBar && (
+                    <div className="border-line-line1 border-t pt-3">
+                      {answerPicker}
+                    </div>
+                  )}
                 </div>
               }
               pad={(height) => (

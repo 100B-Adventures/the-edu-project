@@ -25,6 +25,7 @@ import {
 import type { PhotoObject } from '@/shared/components/drawing';
 import { BackButton, Button } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
+import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib';
 import { RefreshCw, WifiOff } from 'lucide-react';
 
@@ -161,6 +162,8 @@ export const SolveEditLayout = ({
   historyCount,
   onOpenHistory,
 }: SolveEditLayoutProps) => {
+  // 1024 이상 시험지는 시안 3.1.9 처럼 문제만 두고, 답 고르기는 아래 막대로 뺀다(회장 12-21 결정 ①). 1023 이하는 기존 자리.
+  const wideAnswerBar = useMediaQuery('(min-width: 1024px)');
   const online = useOnline();
   const controls = usePadControls();
   const ink = useInkDocument();
@@ -342,6 +345,21 @@ export const SolveEditLayout = ({
               onPickPhoto={addPhoto}
               photoFull={photoAttach.busy}
             />
+            {wideAnswerBar && (
+              <div
+                ref={choiceSectionRef}
+                tabIndex={-1}
+                data-testid="solve-answer-line"
+                className="flex min-w-0 shrink-0 flex-col gap-1 outline-none"
+              >
+                {answerPicker}
+                {submitError && (
+                  <p className="text-system-warning font-body2-heading">
+                    {submitError}
+                  </p>
+                )}
+              </div>
+            )}
             {/* 시안 아래 막대에는 선택 안내 글이 없다. 읽는 사람을 위해서만 남기고(보기 줄이 고른 번호를 강조한다) 화면에는 안 보인다. */}
             <p
               className="sr-only"
@@ -420,7 +438,7 @@ export const SolveEditLayout = ({
                       </span>
                     )}
                     {statBadges.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="shell:hidden flex flex-wrap items-center gap-1.5">
                         {statBadges.map((badge) => (
                           <span
                             key={badge.key}
@@ -451,21 +469,23 @@ export const SolveEditLayout = ({
                       />
                     )}
                   </div>
-                  <div
-                    ref={choiceSectionRef}
-                    tabIndex={-1}
-                    className="border-line-line1 p-card-pad max-shell:group-data-[rail=open]/shell:pr-20 flex scroll-mt-6 flex-col gap-3 border-t outline-none"
-                  >
-                    <p className="font-body1-heading text-text-main max-shell:sr-only">
-                      답을 직접 선택해 주세요
-                    </p>
-                    {answerPicker}
-                    {submitError && (
-                      <p className="text-system-warning font-body2-heading">
-                        {submitError}
+                  {!wideAnswerBar && (
+                    <div
+                      ref={choiceSectionRef}
+                      tabIndex={-1}
+                      className="border-line-line1 p-card-pad max-shell:group-data-[rail=open]/shell:pr-20 flex scroll-mt-6 flex-col gap-3 border-t outline-none"
+                    >
+                      <p className="font-body1-heading text-text-main max-shell:sr-only">
+                        답을 직접 선택해 주세요
                       </p>
-                    )}
-                  </div>
+                      {answerPicker}
+                      {submitError && (
+                        <p className="text-system-warning font-body2-heading">
+                          {submitError}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               }
               pad={(height) => (
