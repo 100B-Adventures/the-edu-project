@@ -31,27 +31,6 @@ const noteProblems = z.object({
   ),
 });
 
-/** GET /api/common/teaching-notes/{id}/attachments: 선생님이 따로 붙인 판서 사진(boards)과 참고 링크. */
-const noteAttachments = z.object({
-  boards: z.array(
-    z.object({
-      id: z.number(),
-      mediaId: z.string().nullish(),
-      url: z.string().nullish(),
-      sortNo: z.number().nullish(),
-    })
-  ),
-  links: z
-    .array(
-      z.object({
-        id: z.number(),
-        url: z.string(),
-        title: z.string().nullish(),
-      })
-    )
-    .nullish(),
-});
-
 const attachProblem = z.object({
   problemId: z.number(),
   position: z.number(),
@@ -115,7 +94,6 @@ const weeklyQuestion = z.object({
 });
 
 export const dto = {
-  noteAttachments,
   lessonInfo,
   noteProblems,
   attachProblem,

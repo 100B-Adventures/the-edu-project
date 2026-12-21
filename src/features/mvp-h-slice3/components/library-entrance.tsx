@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { tutorialRepository } from '@/features/tutorial/api/tutorial.repository';
-import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { FileText, Route } from 'lucide-react';
 
 import { startEbookPdfDownload } from '../model/ebook-pdf';

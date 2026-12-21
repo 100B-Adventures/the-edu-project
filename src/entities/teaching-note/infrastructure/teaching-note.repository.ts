@@ -40,14 +40,6 @@ const getNoteProblems = async (
   return unwrapEnvelope(response, dto.noteProblems);
 };
 
-/** GET /api/common/teaching-notes/{id}/attachments. 본문 이미지와 따로 붙인 판서 사진. 볼 수 있는 사람이면 학생도 읽는다. */
-const getNoteAttachments = async (teachingNoteId: number) => {
-  const response = await api.private.get(
-    `/common/teaching-notes/${teachingNoteId}/attachments`
-  );
-  return unwrapEnvelope(response, dto.noteAttachments);
-};
-
 /** PUT /api/student/study-rooms/{id}/lesson-info/memo (§1.15) */
 const saveMemo = async (studyRoomId: number, body: string) => {
   const response = await api.private.put(
@@ -200,7 +192,6 @@ export const teachingNoteRepository = {
   getLessonInfo,
   getTeacherLessonInfo,
   getNoteProblems,
-  getNoteAttachments,
   saveMemo,
   saveLessonInfo,
   attachProblem,

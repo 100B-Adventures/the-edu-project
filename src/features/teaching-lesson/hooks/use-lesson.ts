@@ -4,6 +4,7 @@ import {
   teachingNoteKeys,
   teachingNoteRepository,
 } from '@/entities/teaching-note';
+import { backendExtras } from '@/features/mvp-h-slice3/api/backend-extras';
 import {
   useMutation,
   useQueries,
@@ -48,17 +49,23 @@ export const useNoteProblemsQueries = (
   });
 
 /**
- * 그 수업노트에 따로 붙은 판서 사진 주소(선생님이 /boards 로 붙인 것). 본문에 박은 사진과 합쳐 센다.
- * 못 읽으면 빈 목록이라 본문 사진만으로 화면이 그대로 선다.
+ * 수업노트 한 건의 판서 사진(boards)·참고 링크(links). 이미 있는 backendExtras.noteAttachments 를 한 키로 공유한다.
+ * 열린 수업 영상 칸과 판서 장수가 같은 요청 하나를 쓰고, 접힌 수업의 썸네일·요약은 수업마다 1건씩 더 읽는다(캐시로 중복 없음).
  */
-export const useNoteBoardUrls = (teachingNoteId: number) =>
+export const useNoteAttachmentsQuery = (teachingNoteId: number | null) =>
   useQuery({
-    queryKey: teachingNoteKeys.attachments(teachingNoteId),
-    queryFn: () => teachingNoteRepository.getNoteAttachments(teachingNoteId),
-    select: (data) =>
-      data.boards.flatMap((board) => (board.url ? [board.url] : [])),
-    retry: false,
+    queryKey: ['lesson', 'note-links', teachingNoteId],
+    queryFn: () => backendExtras.noteAttachments(teachingNoteId as number),
+    enabled: teachingNoteId !== null,
   });
+
+export const useNoteBoardUrls = (teachingNoteId: number) => {
+  const query = useNoteAttachmentsQuery(teachingNoteId);
+  return {
+    isPending: query.isPending,
+    data: query.data?.boards.map((board) => board.url),
+  };
+};
 
 export const useSaveMemoMutation = (studyRoomId: number) => {
   const queryClient = useQueryClient();
