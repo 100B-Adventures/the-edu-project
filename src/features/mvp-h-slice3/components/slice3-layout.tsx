@@ -27,6 +27,8 @@ type Slice3PageProps = {
   asideSide?: 'start' | 'end';
   /** 1023 이하에서 aside 칸을 그리지 않는다(시안 saleLayout 은 좁은 폭에서 구매 카드를 그리지 않고 막대만 둔다). */
   asideHiddenBelowShell?: boolean;
+  /** 머리와 2단 틀 사이의 한 줄(시안 t.tbest 의 탭 줄처럼 두 칸 위로 가로지르는 줄). header 가 아닌 div 로 그린다. */
+  toolbar?: ReactNode;
   /** 2단 틀 뒤, main 의 맨 끝 자식(화면 끝까지 따라오는 막대 자리). */
   footer?: ReactNode;
   /** 'pane' 이면 머리를 본문 칸 안에 둔다(레벨 테스트는 레일이 맨 위부터 시작). */
@@ -53,7 +55,9 @@ const SPLIT_PAD_CLASS: Record<Slice3Width, string> = {
 const STICKY_CLASS: Partial<Record<SplitRatio, string>> = {
   'aside-340': 'shell:sticky shell:top-odok-aside-top',
   'aside-360': 'shell:sticky shell:top-odok-aside-top',
-  'best-360': 'shell:sticky shell:top-odok-aside-top',
+  // 시안 .bdet(legacy-v3.16.0.html:26897)은 sticky top 이다. 앱은 아래 따라오는 막대(.sbar, 26743) 위까지만 차지해 화면보다 길어도 안쪽 스크롤로 끝 단추까지 닿는다.
+  'best-360':
+    'shell:sticky shell:top-odok-aside-top shell:max-h-[calc(100vh-var(--spacing-odok-aside-top)-var(--spacing-odok-aside-bottom-clear))] shell:overflow-y-auto',
   declare: 'shell:sticky shell:top-odok-aside-top-declare',
   'rail-200': 'shell:sticky shell:top-odok-rail-top',
 };
@@ -108,6 +112,7 @@ export const Slice3Page = ({
   asideRatio = 'aside-340',
   asideSide = 'end',
   asideHiddenBelowShell = false,
+  toolbar,
   footer,
   headerPlacement = 'top',
   children,
@@ -160,6 +165,7 @@ export const Slice3Page = ({
       data-odok-white={width === 'path' || undefined}
     >
       {!headerInPane && header}
+      {toolbar}
       {split ? (
         <SplitLayout ratio={asideRatio}>
           {asideSide === 'start' ? asideCell : mainCell}

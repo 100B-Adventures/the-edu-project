@@ -282,7 +282,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
             </ul>
           )}
         </section>
-        <aside className="gap-section-gap flex min-w-0 flex-col lg:sticky lg:top-22">
+        <aside className="gap-section-gap flex min-w-0 flex-col lg:sticky lg:top-22 lg:max-h-[calc(100vh-var(--spacing-odok-aside-top)-var(--spacing-odok-aside-bottom-clear))] lg:overflow-y-auto">
           {attachNoteId !== null && (
             <section
               aria-label="같이 푼 문제 넣기"

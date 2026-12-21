@@ -157,6 +157,22 @@ export const BestNotesPage = () => {
     </header>
   );
 
+  // 시안 t.tbest(legacy-v3.16.0.html:27494): 탭 줄은 후보 격자와 오른쪽 미리보기 두 칸 위를 가로지른다.
+  const toolbar =
+    all.length > 0 && !resource.error && hasKinds ? (
+      <div className="gap-content-gap flex flex-wrap items-center">
+        <BestKindTabs
+          value={kind}
+          counts={counts}
+          onChange={(next) => {
+            setKind(next);
+            setActiveId(null);
+          }}
+        />
+        {rangeText}
+      </div>
+    ) : undefined;
+
   const listState =
     resource.loading && !resource.data ? (
       <Slice3Status
@@ -193,28 +209,13 @@ export const BestNotesPage = () => {
         }
       />
     ) : all.length ? (
-      <>
-        {hasKinds && (
-          <div className="gap-content-gap flex flex-wrap items-center">
-            <BestKindTabs
-              value={kind}
-              counts={counts}
-              onChange={(next) => {
-                setKind(next);
-                setActiveId(null);
-              }}
-            />
-            {rangeText}
-          </div>
-        )}
-        <BestCandidateGrid
-          candidates={shown}
-          activeId={active?.publicNoteId ?? null}
-          className={mobileDetail ? 'tablet:grid hidden' : undefined}
-          onOpen={open}
-          onStar={star}
-        />
-      </>
+      <BestCandidateGrid
+        candidates={shown}
+        activeId={active?.publicNoteId ?? null}
+        className={mobileDetail ? 'tablet:grid hidden' : undefined}
+        onOpen={open}
+        onStar={star}
+      />
     ) : (
       <EmptyState
         icon={
@@ -241,6 +242,12 @@ export const BestNotesPage = () => {
       width="wide"
       asideRatio="best-360"
       hero={hero}
+      toolbar={toolbar}
+      footer={
+        all.length > 0 ? (
+          <BestSendBar count={all.filter((c) => c.selected).length} />
+        ) : undefined
+      }
       aside={
         <BestPreview
           candidate={active}
@@ -274,9 +281,6 @@ export const BestNotesPage = () => {
           </p>
         )}
         {listState}
-        {all.length > 0 && (
-          <BestSendBar count={all.filter((c) => c.selected).length} />
-        )}
         {enrollment}
       </section>
     </Slice3Page>

@@ -17,10 +17,11 @@ describe('BestSendBar', () => {
     ).toBeDisabled();
   });
 
-  test('T-TBEST-3 1023 이하에서는 아래 탭 바로 위에 붙어 따라오고(시안 .bfoot) 1024 이상은 본문 흐름 안이다', () => {
+  test('T-TBEST-3 모든 폭에서 화면 아래에 붙어 따라오고(시안 .sbar sticky bottom:0) 1023 이하는 아래 탭 바로 위다', () => {
     render(<BestSendBar count={3} />);
     const bar = screen.getByTestId('best-send-bar');
-    expect(bar.className).toContain('max-shell:sticky');
-    expect(bar.className).not.toMatch(/(^|\s)(sticky|fixed|absolute)(\s|$)/);
+    expect(bar.className).toMatch(/(^|\s)sticky(\s|$)/);
+    expect(bar.className).toMatch(/(^|\s)bottom-0(\s|$)/);
+    expect(bar.className).toContain('max-shell:bottom-[calc(');
   });
 });
