@@ -27,7 +27,7 @@ export const NoteFullToggle = ({
   full: boolean;
   onToggle: () => void;
 }) => (
-  <span className="ml-auto flex items-center gap-2">
+  <span className="ml-auto flex items-center gap-2 max-shell:gap-1">
     <Button
       type="button"
       variant="outlined"
@@ -36,7 +36,7 @@ export const NoteFullToggle = ({
       aria-pressed={full}
       data-testid="note-full-toggle"
       onClick={onToggle}
-      className="size-11 shrink-0 rounded-full bg-white p-0"
+      className="size-11 max-shell:size-9 max-shell:min-h-0 max-shell:min-w-0 shrink-0 rounded-full bg-white p-0"
     >
       {full ? (
         <Minimize
@@ -205,7 +205,7 @@ export const NoteViewerHeader = ({
       toggleClassName="max-shell:order-8 shell:order-5"
     />
     {!teacher && (
-      <span className="max-shell:order-5 shell:order-6 ml-auto flex items-center gap-2">
+      <span className="max-shell:order-5 shell:order-6 ml-auto flex items-center gap-2 max-shell:gap-1">
         {onFocus && <NoteFocusToggle onFocus={onFocus} />}
         <NoteFullToggle
           full={full}

@@ -25,7 +25,7 @@ export const NotePageChip = ({
     aria-expanded={open ?? false}
     disabled={!onToggle}
     onClick={onToggle}
-    className={`font-body2-heading border-line-line1 min-h-touch-min gap-inline-gap-xs flex items-center rounded-full border bg-white px-3.5 ${className}`}
+    className={`font-body2-heading max-shell:font-label-heading border-line-line1 min-h-touch-min max-shell:min-h-9 gap-inline-gap-xs flex items-center rounded-full border bg-white px-3.5 max-shell:px-2.5 ${className}`}
   >
     <Files
       size={16}

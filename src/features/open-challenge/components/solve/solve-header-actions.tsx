@@ -200,16 +200,21 @@ export const SolveHeaderActions = ({
   return (
     <>
       {/* 390: 시안은 배치·전체 화면 단추를 숨기지만 승인 시나리오(UF-23 A079·A081)가 390 에서도 누르므로 '더보기' 뒤가 아니라 머리 첫 줄에 바로 둔다. */}
-      <div className="max-shell:order-5 max-shell:flex max-shell:items-center max-shell:gap-0.5 max-shell:[&_button]:size-8! max-shell:[&_button]:min-h-0! max-shell:[&_button]:min-w-0! shell:contents">
-        <div className="shell:order-2 shell:max-odok-wide:order-11 shell:max-odok-wide:mr-auto">
+      {/* 390 시안 solve.html 머리: 1줄 뒤로·제목·(배치·전체 화면)·포인트 / 2줄 타이머·초점·보기 전환 4개. 배치·전체 화면은 시안엔 없지만 승인 시나리오가 눌러서 1줄에 둔다(2줄 합 358 안에 들게). */}
+      <div className="max-shell:contents shell:contents">
+        <div className="max-shell:order-2 max-shell:[&_button]:size-8! max-shell:[&_button]:min-h-0! max-shell:[&_button]:min-w-0! shell:order-2 shell:max-odok-wide:order-11 shell:max-odok-wide:mr-auto">
           <LayoutToggle
             value={orientation}
             onChange={onOrientationChange}
           />
         </div>
-        <div className="shell:order-5 flex items-center gap-1">
-          <FocusButton />
-          <FullscreenButton />
+        <div className="shell:order-5 flex items-center gap-1 max-shell:contents">
+          <span className="max-shell:[&_button]:order-5! max-shell:[&_button]:size-8! max-shell:[&_button]:min-h-0! max-shell:[&_button]:min-w-0! contents">
+            <FocusButton />
+          </span>
+          <span className="max-shell:[&_button]:order-2! max-shell:[&_button]:size-8! max-shell:[&_button]:min-h-0! max-shell:[&_button]:min-w-0! shell:order-5 contents">
+            <FullscreenButton />
+          </span>
         </div>
       </div>
       <span
