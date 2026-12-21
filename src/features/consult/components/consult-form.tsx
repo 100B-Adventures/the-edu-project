@@ -280,6 +280,8 @@ export function ConsultForm() {
               variant="outlined"
               aria-pressed={topic === t}
               className={cn(
+                // 시안 pub.worry .chip: 높이 36 · 좌우 12 · 글자 14/700
+                'font-body2-heading! h-9! px-3!',
                 topic === t &&
                   'border-gray-12 bg-gray-12 hover:bg-gray-12 text-white'
               )}
@@ -301,6 +303,7 @@ export function ConsultForm() {
         </Form.Label>
         <Form.Control>
           <Textarea
+            className="min-h-35"
             rows={6}
             placeholder="예: 개념 강의는 다 들었는데 시험지 앞에서 첫 줄이 안 써져요. 어디서부터 다시 해야 할지 모르겠어요."
             {...register('message')}
@@ -331,6 +334,7 @@ export function ConsultForm() {
         </Form.Label>
         <Form.Control>
           <Input
+            className="h-12!"
             placeholder="예: 고2 · 수학"
             {...register('gradeSubject')}
           />
@@ -392,6 +396,7 @@ export function ConsultForm() {
           </Form.Label>
           <Form.Control>
             <Input
+              className="h-12!"
               type="number"
               placeholder="예: 2010"
               {...register('birthYear', { valueAsNumber: true })}
@@ -412,6 +417,7 @@ export function ConsultForm() {
           <Form.Label className="font-body1-heading">호칭 (선택)</Form.Label>
           <Form.Control>
             <Input
+              className="h-12!"
               placeholder="어떻게 불러드릴까요?"
               {...register('name')}
             />
@@ -427,6 +433,7 @@ export function ConsultForm() {
           </Form.Label>
           <Form.Control>
             <Input
+              className="h-12!"
               placeholder="휴대폰 번호 또는 이메일"
               {...register('contact')}
             />

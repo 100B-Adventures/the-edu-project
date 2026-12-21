@@ -93,7 +93,14 @@ const GROWTH = item(
   '성과'
 );
 const LEVEL_TEST: NavItem = {
-  ...item('level-test', '레벨 테스트', '/level', 'level', /^\/level(\/.*)?$/),
+  ...item(
+    'level-test',
+    '레벨 테스트',
+    '/level',
+    'level',
+    // 시안 checkout.html: 결제 화면에서는 왼쪽 메뉴 '레벨 테스트' 가 켜진다(결제는 레벨 테스트 흐름의 끝).
+    /^\/(level(\/.*)?|checkout\/?)$/
+  ),
   group: 'more',
 };
 const EBOOK: NavItem = {

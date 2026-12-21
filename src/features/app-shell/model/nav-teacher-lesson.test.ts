@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildShellNav } from './nav-config';
+import { SHELL_CAPABILITIES } from './shell-capabilities';
 
 describe('R7 선생님 사이드바 교무실·수업노트 동시 선택 결함', () => {
   const nav = buildShellNav({
@@ -37,5 +38,19 @@ describe('R3 lesson.teacher 1:1 수업 신청 화면 왼쪽 메뉴', () => {
     const room = nav.sidebar.find((entry) => entry.label === '스터디룸')!;
     expect(room.match.test('/teachers/12')).toBe(false);
     expect(room.match.test('/dashboard/student/room')).toBe(true);
+  });
+
+  it('T-NAV-CK-1 결제(/checkout)에서는 왼쪽 메뉴 레벨 테스트가 눌린 줄이다(시안 활성)', () => {
+    const nav = buildShellNav({
+      role: 'ROLE_STUDENT',
+      track: 'FREE',
+      roomId: null,
+      sliceOneEnabled: true,
+      capabilities: { ...SHELL_CAPABILITIES, levelTest: true },
+    } as unknown as Parameters<typeof buildShellNav>[0]);
+    const level = nav.sidebar.find((entry) => entry.label === '레벨 테스트');
+    expect(level).toBeDefined();
+    expect(level!.match.test('/checkout')).toBe(true);
+    expect(level!.match.test('/library')).toBe(false);
   });
 });
