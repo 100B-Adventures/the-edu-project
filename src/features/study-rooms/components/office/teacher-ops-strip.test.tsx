@@ -48,4 +48,18 @@ describe('선생님 교무실 오늘 할 운영 (3.1.9 t-room)', () => {
     );
     expect(screen.getByText('답해야 할 질문')).toBeTruthy();
   });
+
+  it('T-OPS-3 두 열 격자에서는 공지 칸을 빼고(오른쪽 칸 몫) 나머지 세 칸은 그대로 둔다', () => {
+    render(
+      <TeacherOpsStrip
+        studyRoomId={760}
+        pendingQuestions={1}
+        courseQuery=""
+        withNotice={false}
+      />
+    );
+    expect(screen.queryByRole('link', { name: '공지 쓰기' })).toBeNull();
+    expect(screen.getByRole('link', { name: '강의 관리' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '질문 보기' })).toBeTruthy();
+  });
 });

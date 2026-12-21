@@ -15,6 +15,8 @@ type TeacherOpsStripProps = {
   lectureCount?: number | null;
   /** 가까운 마감 과제(있는 API 값). 제출 인원은 목록 응답에 없어 쓰지 않는다. */
   upcomingHomework?: readonly UpcomingHomeworkItem[];
+  /** 공지 칸을 이 줄 안에 둘지. 두 열 격자에서는 공지가 오른쪽 칸에 있어 false. */
+  withNotice?: boolean;
 };
 
 const ACTION =
@@ -32,17 +34,30 @@ export const TeacherOpsStrip = ({
   courseQuery,
   lectureCount,
   upcomingHomework = [],
+  withNotice = true,
 }: TeacherOpsStripProps) => {
   const base = `/study-rooms/${studyRoomId}`;
   const homeworks = upcomingHomework.slice(0, 2);
   return (
     <section
       aria-label="오늘 할 운영"
-      className="gap-content-gap flex flex-col"
+      className="gap-content-gap flex min-w-0 flex-col"
       data-testid="teacher-ops-strip"
     >
-      <h2 className="font-headline2-heading text-text-main">오늘 할 운영</h2>
-      <ul className="gap-content-gap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+      <h2
+        className={
+          withNotice ? 'font-headline2-heading text-text-main' : 'sr-only'
+        }
+      >
+        오늘 할 운영
+      </h2>
+      <ul
+        className={
+          withNotice
+            ? 'gap-content-gap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+            : 'gap-block-gap flex flex-col'
+        }
+      >
         <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
           <span className="font-body1-heading text-text-main">강의 운영</span>
           <span className="font-body2-normal text-gray-9">
@@ -110,15 +125,17 @@ export const TeacherOpsStrip = ({
             질문 보기
           </Link>
         </li>
-        <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
-          <span className="font-body1-heading text-text-main">공지</span>
-          <Link
-            href={`${base}/notice${courseQuery}`}
-            className={`${PRIMARY} self-start`}
-          >
-            공지 쓰기
-          </Link>
-        </li>
+        {withNotice && (
+          <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
+            <span className="font-body1-heading text-text-main">공지</span>
+            <Link
+              href={`${base}/notice${courseQuery}`}
+              className={`${PRIMARY} self-start`}
+            >
+              공지 쓰기
+            </Link>
+          </li>
+        )}
       </ul>
     </section>
   );
