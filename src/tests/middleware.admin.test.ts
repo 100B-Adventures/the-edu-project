@@ -29,4 +29,9 @@ describe('/admin middleware guard', () => {
     const response = middleware(request('ROLE_ADMIN'));
     expect(response.status).toBe(200);
   });
+
+  it('선생님 증표는 통과시키고 관리자 여부는 admin 레이아웃이 판정한다', () => {
+    const response = middleware(request('ROLE_TEACHER'));
+    expect(response.status).toBe(200);
+  });
 });
