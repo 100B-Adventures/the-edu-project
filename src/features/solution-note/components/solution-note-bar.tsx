@@ -65,7 +65,7 @@ export const SolutionNoteBar = ({
       className="contents"
     >
       {/* 1280 미만은 본문 칸이 좁아 막힌 이유 칩이 한 줄씩 쌓이므로, 칩 줄을 통째로 아래 줄에 둔다 */}
-      <div className="max-odok-wide:basis-full max-odok-wide:order-last max-shell:order-1! min-w-0 flex-1">
+      <div className="max-odok-wide:basis-full max-odok-wide:order-last max-shell:order-1! max-shell:basis-full min-w-0 flex-1">
         <StuckReasonChips
           selected={reasons}
           disabled={reasonsPending}
@@ -79,7 +79,7 @@ export const SolutionNoteBar = ({
         isLoading={saving}
         onClick={onSaveFix}
         data-testid="note-save-fix"
-        className="max-shell:order-2 shrink-0"
+        className="max-shell:order-2 max-shell:min-w-0 max-shell:flex-1 max-shell:px-2 max-shell:whitespace-nowrap shell:shrink-0"
       >
         {fixSaved ? (
           '고친 풀이 저장함'
@@ -93,7 +93,7 @@ export const SolutionNoteBar = ({
       <Button
         onClick={onBlank}
         data-testid="note-to-blank"
-        className="max-shell:order-2 shrink-0"
+        className="max-shell:order-2 max-shell:min-w-0 max-shell:flex-1 max-shell:px-2 max-shell:whitespace-nowrap shell:shrink-0"
       >
         백지에 다시 풀기
         <ExpTag exp={blankExp} />

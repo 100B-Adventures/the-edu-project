@@ -257,7 +257,7 @@ export const ReviewHome = () => {
         )}
       >
         <p
-          className="font-body2-heading shell:font-body1-heading text-text-main mr-auto"
+          className="font-caption-heading max-shell:min-w-0 shell:font-body1-heading text-text-main mr-auto"
           data-testid="review-random-hint"
         >
           고르기 어려우면 <b className="text-orange-10">아무 문제나 하나</b>

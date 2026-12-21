@@ -88,8 +88,9 @@ export const useShellPersistence = ({
         type: 'FLOAT',
         panelId: initialFloating,
         // 오른쪽 도구 줄(폭 약 56) 위를 덮지 않게 그만큼 왼쪽에 둔다. 덮으면 1024 에서 줄 접기 단추를 못 누른다.
+        // 시안 solve.html 해설 창은 문제 칸 오른쪽 끝에 붙는 약 440 폭 창이다(1024·1440 그림 모두 같은 폭).
         x: overProblem
-          ? Math.round(rect.left + 8)
+          ? Math.round(rect.right - Math.min(440, rect.width - 16) - 8)
           : Math.max(16, window.innerWidth - 440),
         y: overProblem ? 84 : 120,
       });
@@ -101,7 +102,7 @@ export const useShellPersistence = ({
           type: 'RESIZE',
           panelId: initialFloating,
           // 정의서 day.solnote N2: 해설 창 폭 최소 360(문제 칸 폭 − 16). 1024 에서 문제 칸이 342 라 창이 문제 칸 밖 풀이 칸을 약 18~34px 덮는다. 정의서 값을 따른 것이라 코드는 그대로 두고 off-prototype-additions.md 에 적었다.
-          width: Math.max(360, Math.round(rect.width - 16)),
+          width: Math.max(360, Math.min(440, Math.round(rect.width - 16))),
           height: Math.min(
             600,
             Math.max(240, Math.round(rect.height) - 180),

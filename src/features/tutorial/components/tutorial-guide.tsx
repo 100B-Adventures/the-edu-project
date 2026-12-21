@@ -128,7 +128,7 @@ const StepList = ({
                     : 'todo'
             }
             data-current={isCurrent || undefined}
-            className={`rounded-button font-body2-heading flex items-start gap-2 px-1.5 py-1.5 ${
+            className={`rounded-button font-body2-heading max-shell:font-label-heading flex items-start gap-2 px-1.5 py-1.5 max-shell:py-1 ${
               marked
                 ? 'bg-orange-1 text-text-main'
                 : settled?.state === 'SKIPPED'
@@ -152,7 +152,7 @@ const StepList = ({
               </b>
               {isCurrent && (
                 <>
-                  <span className="font-body2-normal text-gray-9">{text}</span>
+                  <span className="font-body2-normal max-shell:font-caption-normal text-gray-9">{text}</span>
                   <span className="flex flex-wrap items-center gap-x-3">
                     {tipped && tip < STEP3_TIPS.length - 1 && (
                       <Button
