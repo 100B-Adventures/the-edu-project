@@ -67,7 +67,7 @@ const LevelResultPreview = ({
     aria-label="25분 뒤 받는 것"
     className="gap-content-gap relative flex flex-col"
   >
-    {/* 시안 .ia-res: 정원 알약은 1024 이상에서 보고서 영역 오른쪽 위(-6px)에 떠 있고, 그보다 좁으면 태그 오른쪽에 붙는다. */}
+    {/* 시안 .ia-cap: 1280 이상은 보고서 영역 오른쪽 위(-6px). 1024~1279 는 시안이 기준 없는 absolute(right:0;bottom:0)라 첫 화면 오른쪽 아래에 붙으므로 앱은 fixed 로 같은 자리에 둔다. 1023 이하는 태그 오른쪽. */}
     <div className="flex items-center gap-2">
       <span className="font-label-heading text-orange-9 border-orange-9 rounded-pill inline-flex h-9 items-center gap-1.5 self-start border bg-white px-3.5">
         <Gift
@@ -79,7 +79,7 @@ const LevelResultPreview = ({
       {capacityText && (
         <span
           data-testid="level-capacity-badge"
-          className="font-label-heading rounded-pill border-orange-9 text-orange-10 shell:absolute shell:top-0 shell:-right-1.5 inline-flex h-12 items-center border bg-white px-4 shadow-sm"
+          className="font-label-heading rounded-pill border-orange-9 text-orange-10 min-[1280px]:absolute min-[1280px]:top-0 min-[1280px]:-right-1.5 shell:max-[1279px]:fixed shell:max-[1279px]:right-0 shell:max-[1279px]:bottom-0 shell:max-[1279px]:z-10 inline-flex h-12 items-center border bg-white px-4 shadow-sm"
         >
           {capacityText}
         </span>

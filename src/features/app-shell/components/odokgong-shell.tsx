@@ -71,7 +71,9 @@ export const OdokgongShell = ({
       >
         {children}
       </div>
-      {!hideMobileChrome && <AppTabBar items={nav.tabs} />}
+      {!hideMobileChrome && !surface.hideTabBar && (
+        <AppTabBar items={nav.tabs} />
+      )}
       {role === 'ROLE_STUDENT' && <TutorialGuide />}
     </div>
   );

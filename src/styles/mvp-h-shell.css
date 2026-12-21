@@ -434,6 +434,11 @@ body:has([data-testid='public-home-cta']) [data-root-content] {
   .tstu-stat small {
     font-size: 12px;
   }
+  /* 시안 .st3 div: 안쪽 여백 12px, 모서리 14px */
+  .tstu-stat {
+    padding: 12px;
+    border-radius: 14px;
+  }
 }
 
 .tstu-bars {

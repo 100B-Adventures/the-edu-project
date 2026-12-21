@@ -18,9 +18,13 @@ const NO_TOP_BAR_PATHS: RegExp[] = [
   /^\/dashboard\/student\/review\/blank\/\d+\/?$/,
 ];
 
+/** 시안 checkout.html 390: 위 막대(결제 · 뒤로)는 있고 아래 탭 막대는 없다(결제는 한 화면으로 끝까지 가는 흐름). */
+const NO_TAB_BAR_PATHS: RegExp[] = [/^\/checkout\/?$/];
+
 export const shellSurfaceFor = (pathname: string | null) => ({
   white: WHITE_PATHS.some((pattern) => pattern.test(pathname ?? '')),
   hideTopBar: NO_TOP_BAR_PATHS.some((pattern) => pattern.test(pathname ?? '')),
+  hideTabBar: NO_TAB_BAR_PATHS.some((pattern) => pattern.test(pathname ?? '')),
 });
 
 /**
