@@ -15,6 +15,12 @@ const schema = z.object({
 export type PublicSettings = z.infer<typeof schema>;
 export type PublicSettingPatch = Partial<PublicSettings>;
 
+/** 서버가 저장된 줄이 없을 때 주는 기본값과 같다(PublicSettingResponse.defaults). 불러오는 중·실패 때 이 값으로 그린다. */
+export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
+  notePublic: false,
+  levelVisible: true,
+};
+
 const KEY = ['members', 'public-settings'] as const;
 
 export const usePublicSettings = () =>
@@ -38,8 +44,7 @@ export const useUpdatePublicSettings = () => {
       await queryClient.cancelQueries({ queryKey: KEY });
       const previous = queryClient.getQueryData<PublicSettings>(KEY);
       queryClient.setQueryData<PublicSettings>(KEY, (old) => ({
-        notePublic: false,
-        levelVisible: true,
+        ...DEFAULT_PUBLIC_SETTINGS,
         ...old,
         ...patch,
       }));

@@ -38,12 +38,16 @@ vi.mock('@/features/study-rooms/hooks/use-toggle-invitation', () => ({
 const notifyMocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   publicMutate: vi.fn(),
+  publicState: {
+    isLoading: false,
+    data: { notePublic: false, levelVisible: true } as
+      | { notePublic: boolean; levelVisible: boolean }
+      | undefined,
+  },
 }));
 vi.mock('@/features/dashboard/hooks/use-public-settings', () => ({
-  usePublicSettings: () => ({
-    isLoading: false,
-    data: { notePublic: false, levelVisible: true },
-  }),
+  DEFAULT_PUBLIC_SETTINGS: { notePublic: false, levelVisible: true },
+  usePublicSettings: () => notifyMocks.publicState,
   useUpdatePublicSettings: () => ({ mutate: notifyMocks.publicMutate }),
 }));
 vi.mock('@/features/settings/hooks/use-notification', () => ({
@@ -130,6 +134,25 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(notifyMocks.publicMutate).toHaveBeenCalledWith({
       levelVisible: false,
     });
+  });
+
+  test('T-TMY-3b 공개 스위치는 불러오는 중엔 잠기고, 불러오기에 실패하면 서버 기본값(내 노트 꺼짐·레벨 표시 켜짐)으로 그린다', () => {
+    notifyMocks.publicState = { isLoading: true, data: undefined };
+    const { unmount } = render(<TeacherMyPage memberName="김선생" />);
+    let pub = within(screen.getByTestId('teacher-public-card'));
+    pub.getAllByRole('switch').forEach((item) => expect(item).toBeDisabled());
+    unmount();
+
+    notifyMocks.publicState = { isLoading: false, data: undefined };
+    render(<TeacherMyPage memberName="김선생" />);
+    pub = within(screen.getByTestId('teacher-public-card'));
+    const [note, level] = pub.getAllByRole('switch');
+    expect(note).not.toBeChecked();
+    expect(level).toBeChecked();
+    notifyMocks.publicState = {
+      isLoading: false,
+      data: { notePublic: false, levelVisible: true },
+    };
   });
 
   test('T-TMY-4 초대 링크 행은 시안대로 처음엔 접혀 있고, 눌러야 코드·복사·보내기가 펼쳐진다', () => {

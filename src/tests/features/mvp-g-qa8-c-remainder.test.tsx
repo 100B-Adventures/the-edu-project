@@ -46,6 +46,15 @@ vi.mock('@/features/mypage/student/components/student-account-exit', () => ({
   StudentAccountExit: () => <div data-testid="student-account-exit" />,
 }));
 
+vi.mock('@/features/dashboard/hooks/use-public-settings', () => ({
+  DEFAULT_PUBLIC_SETTINGS: { notePublic: false, levelVisible: true },
+  usePublicSettings: () => ({
+    isLoading: false,
+    data: { notePublic: false, levelVisible: true },
+  }),
+  useUpdatePublicSettings: () => ({ mutate: vi.fn() }),
+}));
+
 vi.mock('@/features/settings/hooks/use-notification', () => ({
   useNotificationSettings: () => ({ isLoading: false, data: [] }),
   useUpdateNotificationSetting: () => ({ mutate: vi.fn() }),

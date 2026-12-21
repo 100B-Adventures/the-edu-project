@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import {
+  DEFAULT_PUBLIC_SETTINGS,
   usePublicSettings,
   useUpdatePublicSettings,
 } from '@/features/dashboard/hooks/use-public-settings';
@@ -317,7 +318,8 @@ const PublicToggleRow = ({
 }) => {
   const settings = usePublicSettings();
   const update = useUpdatePublicSettings();
-  const enabled = settings.data?.[field] ?? false;
+  // 불러오는 중엔 잠그고, 실패하면 서버 기본값으로 그린다(레벨 표시는 기본 켜짐).
+  const enabled = (settings.data ?? DEFAULT_PUBLIC_SETTINGS)[field];
   return (
     <li className={ROW}>
       <span className="grid min-w-0 flex-1 gap-0.5">
