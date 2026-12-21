@@ -161,6 +161,8 @@ const TeacherDashboardStudyRoomListDtoSchema = z.array(
     lastActiveAt: z.string().nullable().optional().default(null),
     streakDays: z.number().nullable().optional().default(null),
     pinCount: z.number().nullable().optional().default(null),
+    programDayNo: z.number().nullable().optional().default(null),
+    submittedToday: z.boolean().nullable().optional().default(null),
   })
 );
 

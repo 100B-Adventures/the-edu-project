@@ -297,6 +297,8 @@ describe('MVP-G 죽은 버튼 회귀', () => {
           lastActiveAt: new Date(Date.now() - 10 * 60000).toISOString(),
           streakDays: 6,
           pinCount: 2,
+          programDayNo: 22,
+          submittedToday: false,
         },
         {
           ...base,
@@ -314,6 +316,13 @@ describe('MVP-G 죽은 버튼 회귀', () => {
       /^숙명여고 고2 · 접속 (10|11)분 전$/
     );
     expect(screen.getByTestId('teacher-room-nums-41')).toHaveTextContent('62');
+    expect(screen.getByTestId('teacher-room-kind-41')).toHaveTextContent(
+      '22일차'
+    );
+    expect(screen.getByTestId('teacher-room-status-41')).toHaveTextContent(
+      '과제 미제출'
+    );
+    expect(screen.queryByTestId('teacher-room-status-42')).toBeNull();
     expect(screen.queryByTestId('teacher-room-meta-42')).toBeNull();
     expect(screen.getByTestId('teacher-room-nums-42')).toHaveTextContent('00');
     mocks.shell = false;

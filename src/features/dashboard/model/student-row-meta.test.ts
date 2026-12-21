@@ -3,7 +3,9 @@ import { describe, expect, test } from 'vitest';
 import {
   formatLastAccess,
   formatSchoolGrade,
+  studentRowBadge,
   studentRowMeta,
+  studentRowStatus,
 } from './student-row-meta';
 
 const now = new Date('2026-12-21T12:00:00');
@@ -50,5 +52,33 @@ describe('학생 현황 줄 글(시안 t.thome)', () => {
         now
       )
     ).toBe('숙명여고 고2 · 접속 10분 전');
+  });
+
+  test('T-SRM-5 이름 옆 배지: 58일 학생은 N일차, 아니면 1:1·무료', () => {
+    expect(studentRowBadge({ programDayNo: 22, studentName: '김민서' })).toBe(
+      '22일차'
+    );
+    expect(studentRowBadge({ programDayNo: null, studentName: '최서준' })).toBe(
+      '1:1'
+    );
+    expect(studentRowBadge({ programDayNo: null, studentName: null })).toBe(
+      '무료'
+    );
+  });
+
+  test('T-SRM-6 상태 글: 오늘 제출·과제 미제출·N일 쉼, 모르면 null', () => {
+    expect(studentRowStatus({ submittedToday: true }, now)).toBe(
+      '오늘 제출 완료'
+    );
+    expect(
+      studentRowStatus({ programDayNo: 22, submittedToday: false }, now)
+    ).toBe('과제 미제출');
+    expect(
+      studentRowStatus(
+        { programDayNo: null, lastActiveAt: '2026-12-18T11:00:00' },
+        now
+      )
+    ).toBe('3일 쉼');
+    expect(studentRowStatus({}, now)).toBeNull();
   });
 });

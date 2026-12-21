@@ -67,7 +67,7 @@ test.describe('선생님 v22 대시보드 계약', () => {
     await page.goto(PRIVATE.DASHBOARD.TEACHER);
 
     const empty = page.getByTestId('teacher-rooms-empty');
-    await expect(empty).toContainText('아직 스터디룸이 하나도 없어요');
+    await expect(empty).toContainText(/아직 (스터디룸이 하나도|학생이) 없어요/);
     await expect(
       empty.getByRole('link', { name: '첫 스터디룸 만들기' })
     ).toHaveAttribute('href', PRIVATE.ROOM.CREATE);

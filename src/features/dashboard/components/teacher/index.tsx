@@ -17,13 +17,18 @@ import {
   List,
   ListChecks,
   MapPin,
+  NotebookPen,
   RefreshCw,
   Users,
 } from 'lucide-react';
 
 import { useChangeStudyRoomStatus } from '../../hooks/use-change-study-room-status';
 import { useTeacherDashboardStudyRoomListQuery } from '../../hooks/use-teacher-dashboard-query';
-import { studentRowMeta } from '../../model/student-row-meta';
+import {
+  studentRowBadge,
+  studentRowMeta,
+  studentRowStatus,
+} from '../../model/student-row-meta';
 
 /**
  * 승인 디자인 v22 `roomCard` 3324 `스터디룸 이름 수정`.
@@ -394,7 +399,9 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
             data-testid="teacher-rooms-empty"
           >
             <h2 className="text-gray-12 font-body1-heading">
-              아직 스터디룸이 하나도 없어요
+              {isMvpHShellEnabled()
+                ? '아직 학생이 없어요'
+                : '아직 스터디룸이 하나도 없어요'}
             </h2>
             <p className="text-gray-9 mt-2 text-sm leading-relaxed">
               학생 한 명당 스터디룸 하나가 기본입니다. 학생이 초대 링크로
@@ -495,7 +502,9 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                       ))}
                     {activeRooms.every((room) => room.todoCount === 0) && (
                       <li className="text-gray-9 p-card-pad text-sm">
-                        지금 바로 손볼 학생 기록이 없어요.
+                        {isMvpHShellEnabled()
+                          ? '오늘 할 일을 다 했어요'
+                          : '지금 바로 손볼 학생 기록이 없어요.'}
                       </li>
                     )}
                   </ul>
@@ -552,7 +561,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                                   : 'bg-gray-2 text-gray-10'
                               )}
                             >
-                              {room.studentName ? '1:1' : '무료'}
+                              {studentRowBadge(room)}
                             </span>
                           )}
                           {room.studentId && studentRowMeta(room) && (
@@ -561,6 +570,18 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                               data-testid={`teacher-room-meta-${room.id}`}
                             >
                               {studentRowMeta(room)}
+                            </small>
+                          )}
+                          {room.studentId && studentRowStatus(room) && (
+                            <small
+                              className="font-caption-normal text-gray-9 text-single-line flex items-center gap-1"
+                              data-testid={`teacher-room-status-${room.id}`}
+                            >
+                              <NotebookPen
+                                aria-hidden
+                                className="size-3"
+                              />
+                              {studentRowStatus(room)}
                             </small>
                           )}
                           <small className="font-caption-normal text-gray-9 text-single-line block">
