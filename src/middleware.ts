@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  isChargingRequest,
   isForeignOrigin,
+  isMutatingRequest,
 } from '@/shared/lib/bff/origin-guard';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { decodeJwt } from 'jose';
@@ -249,13 +249,11 @@ function handleRequest(req: NextRequest) {
     });
   }
 
-  // 카탈로그 BFF 프록시가 rewrites 로 바뀌어 라우트 핸들러의 출처 검사가 사라졌다. 포인트가 나가는 요청의 출처 검사를 여기서 한다(교차 리뷰 P1-2).
+  // BFF 프록시가 rewrites 로 바뀌어 라우트 핸들러의 출처 검사가 사라졌다. /api/v1 쓰기 요청 전체의 출처 검사를 여기서 한다
+  // (교차 리뷰 P1-2 는 포인트 경로만, 보안 QA S-03 이 쓰기 전체로 넓혔다. 백엔드도 같은 검사를 한다).
   if (
     pathname.startsWith('/api/v1/') &&
-    isChargingRequest(
-      req.method,
-      pathname.replace(/^\/api\/v1\//, '').split('/')
-    ) &&
+    isMutatingRequest(req.method) &&
     isForeignOrigin(req.headers, req.nextUrl.host)
   ) {
     return NextResponse.json(
