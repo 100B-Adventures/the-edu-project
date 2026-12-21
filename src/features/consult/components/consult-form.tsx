@@ -345,15 +345,16 @@ export function ConsultForm() {
       </Form.Item>
 
       <div className="flex flex-col">
-        <Checkbox.Label className="bg-gray-1 rounded-card items-start gap-3 p-4">
+        <Checkbox.Label className="bg-gray-1 rounded-card items-start gap-2.5 p-3">
           <Checkbox
+            className="size-6! min-h-0! min-w-0! shrink-0"
             checked={consentPublish}
             onCheckedChange={(checked) =>
               setValue('consentPublish', checked === true)
             }
           />
           <span className="flex flex-col">
-            <b className="font-body2-heading">
+            <b className="text-sm! font-bold!">
               이 고민과 답을 공개 글로 올리는 데 동의해요. (선택)
             </b>
             <span className="font-caption-normal text-text-sub2">
