@@ -430,11 +430,8 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
       await screenshot(page, 'teacher-dashboard', width);
       if (phase === 'on' && width >= 1024) {
         await page.goto('/dashboard/teacher/my');
-        const usage = page.getByTestId('teacher-usage-line');
-        await expect(usage.getByText('이번 주 사용')).toBeVisible();
-        await expect(
-          usage.locator('b').filter({ hasText: '0분 / 30분' })
-        ).toBeVisible();
+        // 회장 12-21 결정 ⑦: 시안에 없는 사용량 줄은 마이페이지에서 뺐다.
+        await expect(page.getByTestId('teacher-usage-line')).toHaveCount(0);
       }
     }
     expect(consoleErrors).toEqual([]);

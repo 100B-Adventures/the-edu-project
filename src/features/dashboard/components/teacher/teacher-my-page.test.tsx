@@ -54,12 +54,10 @@ vi.mock('@/layout', () => ({
 }));
 
 describe('TeacherMyPage 시안 t.tmy', () => {
-  test('T-TMY-C9 상단 막대에서 옮겨 온 이번 주 사용·포인트가 한 줄로 있다', () => {
+  test('T-TMY-C9 시안에 없는 이번 주 사용·포인트 줄은 마이페이지에 없다(회장 12-21 결정 ⑦ A)', () => {
     render(<TeacherMyPage memberName="김선생" />);
-    const line = screen.getByTestId('teacher-usage-line');
-    const text = line.textContent?.replace(/\s+/g, ' ') ?? '';
-    expect(text).toContain('이번 주 사용 0분 / 30분');
-    expect(text).toContain('포인트 1,200');
+    expect(screen.queryByTestId('teacher-usage-line')).toBeNull();
+    expect(screen.queryByText(/이번 주 사용/)).toBeNull();
   });
 
   test('T-TMY-1 프로필 카드는 이름과 고치기 링크를 둔다', () => {
