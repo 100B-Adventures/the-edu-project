@@ -13,6 +13,8 @@ export const teachingNoteKeys = {
     [...teachingNoteKeys.all, 'share-resolve', token] as const,
   problems: (role: 'student' | 'teacher', teachingNoteId: number) =>
     [...teachingNoteKeys.all, 'problems', role, teachingNoteId] as const,
+  attachments: (teachingNoteId: number) =>
+    [...teachingNoteKeys.all, 'attachments', teachingNoteId] as const,
   reviewSummary: (studentId: number) =>
     [...teachingNoteKeys.all, 'review-summary', studentId] as const,
   shareMeta: (token: string) =>

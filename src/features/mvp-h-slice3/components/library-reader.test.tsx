@@ -61,12 +61,14 @@ describe('내 서재 읽기 화면(시안 library.html 2열)', () => {
   });
 
   test('T-LIB-READER-PREVIEW 비회원은 미리보기 장만 열고 나머지 장은 자물쇠와 바로 사기를 보이며 서버 본문을 부르지 않는다', async () => {
-    mocks.previewChapter.mockImplementation(async (_id: number, no: number) => ({
-      ebookId: 7,
-      chapterNo: no,
-      title: `미리 ${no}`,
-      bodyHtml: `미리 본문 ${no}`,
-    }));
+    mocks.previewChapter.mockImplementation(
+      async (_id: number, no: number) => ({
+        ebookId: 7,
+        chapterNo: no,
+        title: `미리 ${no}`,
+        bodyHtml: `미리 본문 ${no}`,
+      })
+    );
     render(
       <LibraryReader
         books={books}
@@ -122,6 +124,15 @@ describe('내 서재 읽기 화면(시안 library.html 2열)', () => {
     expect(screen.getByText('혜택(미정)')).toBeInTheDocument();
   });
 
+  test('M14 친구 초대 칸에 다 쓴 다짐을 자기선언으로 올리는 링크가 있다(UF-6 n2)', async () => {
+    render(<LibraryReader books={books} />);
+    await screen.findByText('제목 1');
+    expect(screen.getByTestId('library-invite-declare')).toHaveAttribute(
+      'href',
+      '/declarations/new'
+    );
+  });
+
   test('AC-63j 앱 쓰는 법은 튜토리얼을 열고 내 학습으로, 실전편 받기 링크가 있다', async () => {
     mocks.restart.mockResolvedValue(undefined);
     render(<LibraryReader books={books} />);
@@ -171,43 +182,94 @@ describe('내 서재 읽기 화면(시안 library.html 2열)', () => {
         chapterCount: 3,
         previewChapterCount: 1,
         toc: [
-          { chapterNo: 1, title: '프롤로그', sectionKind: 'THEORY' as const, partTitle: 'PART 1. 마인드셋', startPage: 10 },
-          { chapterNo: 2, title: '잠긴 장 제목', sectionKind: 'THEORY' as const, partTitle: 'PART 2. 진단', startPage: 54 },
-          { chapterNo: 3, title: '쓰기 쪽', sectionKind: 'PRACTICE' as const, partTitle: '실전편', startPage: 5 },
+          {
+            chapterNo: 1,
+            title: '프롤로그',
+            sectionKind: 'THEORY' as const,
+            partTitle: 'PART 1. 마인드셋',
+            startPage: 10,
+          },
+          {
+            chapterNo: 2,
+            title: '잠긴 장 제목',
+            sectionKind: 'THEORY' as const,
+            partTitle: 'PART 2. 진단',
+            startPage: 54,
+          },
+          {
+            chapterNo: 3,
+            title: '쓰기 쪽',
+            sectionKind: 'PRACTICE' as const,
+            partTitle: '실전편',
+            startPage: 5,
+          },
         ],
       },
     ];
     const { unmount } = render(<LibraryReader books={withToc} />);
     expect(await screen.findByText('제목 1')).toBeInTheDocument();
-    expect(screen.getAllByTestId('library-toc-part').map((n) => n.textContent)).toEqual([
-      'PART 1. 마인드셋', 'PART 2. 진단', '실전편',
-    ]);
-    expect(screen.getByRole('button', { name: /프롤로그/ })).toHaveTextContent('10쪽');
+    expect(
+      screen.getAllByTestId('library-toc-part').map((n) => n.textContent)
+    ).toEqual(['PART 1. 마인드셋', 'PART 2. 진단', '실전편']);
+    expect(screen.getByRole('button', { name: /프롤로그/ })).toHaveTextContent(
+      '10쪽'
+    );
     unmount();
-    mocks.previewChapter.mockImplementation(async (_id: number, no: number) => ({
-      ebookId: 7, chapterNo: no, title: `미리 ${no}`, bodyHtml: `미리 본문 ${no}`,
-    }));
-    render(<LibraryReader books={withToc} preview />);
+    mocks.previewChapter.mockImplementation(
+      async (_id: number, no: number) => ({
+        ebookId: 7,
+        chapterNo: no,
+        title: `미리 ${no}`,
+        bodyHtml: `미리 본문 ${no}`,
+      })
+    );
+    render(
+      <LibraryReader
+        books={withToc}
+        preview
+      />
+    );
     expect(await screen.findByText('미리 1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /프롤로그/ })).toHaveTextContent('미리보기');
-    expect(screen.getByRole('button', { name: /잠긴 장 제목/ })).toBeInTheDocument();
-    expect(screen.getAllByLabelText('전자책을 사면 열려요', { selector: 'svg' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: /프롤로그/ })).toHaveTextContent(
+      '미리보기'
+    );
+    expect(
+      screen.getByRole('button', { name: /잠긴 장 제목/ })
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByLabelText('전자책을 사면 열려요', { selector: 'svg' })
+    ).toHaveLength(2);
   });
 
   test('T-LIB-A044 비회원은 목차가 열어 둔 장(7·8장)만 읽고 탭으로 오가며, 처음 여는 장은 열린 첫 장이다', async () => {
-    mocks.previewChapter.mockImplementation(async (_id: number, no: number) => ({
-      ebookId: 7, chapterNo: no, title: `미리 ${no}`, bodyHtml: `미리 본문 ${no}`,
-    }));
+    mocks.previewChapter.mockImplementation(
+      async (_id: number, no: number) => ({
+        ebookId: 7,
+        chapterNo: no,
+        title: `미리 ${no}`,
+        bodyHtml: `미리 본문 ${no}`,
+      })
+    );
     const eight = [
       {
-        ebookId: 7, title: '개념노트', chapterCount: 9, previewChapterCount: 0,
+        ebookId: 7,
+        title: '개념노트',
+        chapterCount: 9,
+        previewChapterCount: 0,
         toc: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((no) => ({
-          chapterNo: no, title: `제목 ${no}`, sectionKind: 'THEORY' as const,
+          chapterNo: no,
+          title: `제목 ${no}`,
+          sectionKind: 'THEORY' as const,
           preview: no === 7 || no === 8,
         })),
       },
     ];
-    render(<LibraryReader books={eight} preview />);
+    render(
+      <LibraryReader
+        books={eight}
+        preview
+      />
+    );
     expect(await screen.findByText('미리 7')).toBeInTheDocument();
     expect(mocks.previewChapter).toHaveBeenCalledWith(7, 7);
     const tabs = screen.getByTestId('library-preview-tabs');
@@ -218,24 +280,54 @@ describe('내 서재 읽기 화면(시안 library.html 2열)', () => {
     expect(await screen.findByTestId('library-locked')).toBeInTheDocument();
   });
   test('T-LIB-A043 미리보기 탭 이름은 시안대로 7장 = 개념노트 쓰는 법, 8장 = 풀이노트 쓰는 법이고, 누르면 그 장으로 바뀐다', async () => {
-    mocks.previewChapter.mockImplementation(async (_id: number, no: number) => ({
-      ebookId: 7, chapterNo: no, title: `미리 ${no}`, bodyHtml: `미리 본문 ${no}`,
-    }));
+    mocks.previewChapter.mockImplementation(
+      async (_id: number, no: number) => ({
+        ebookId: 7,
+        chapterNo: no,
+        title: `미리 ${no}`,
+        bodyHtml: `미리 본문 ${no}`,
+      })
+    );
     const real = [
       {
-        ebookId: 7, title: '당신은 1등급을 원하지 않는다', chapterCount: 8, previewChapterCount: 0,
+        ebookId: 7,
+        title: '당신은 1등급을 원하지 않는다',
+        chapterCount: 8,
+        previewChapterCount: 0,
         toc: [
           ...[1, 2, 3, 4, 5, 6].map((no) => ({
-            chapterNo: no, title: `${no}장. 제목`, sectionKind: 'THEORY' as const, preview: false,
+            chapterNo: no,
+            title: `${no}장. 제목`,
+            sectionKind: 'THEORY' as const,
+            preview: false,
           })),
-          { chapterNo: 7, title: '7장. 학원 프린트는 버려지고 내 글씨는 남는다 : 개념노트 작성 가이드', sectionKind: 'THEORY' as const, preview: true },
-          { chapterNo: 8, title: '8장. 해설을 덮은 뒤부터 진짜 풀이가 시작된다 : 풀이노트 작성 가이드', sectionKind: 'THEORY' as const, preview: true },
+          {
+            chapterNo: 7,
+            title:
+              '7장. 학원 프린트는 버려지고 내 글씨는 남는다 : 개념노트 작성 가이드',
+            sectionKind: 'THEORY' as const,
+            preview: true,
+          },
+          {
+            chapterNo: 8,
+            title:
+              '8장. 해설을 덮은 뒤부터 진짜 풀이가 시작된다 : 풀이노트 작성 가이드',
+            sectionKind: 'THEORY' as const,
+            preview: true,
+          },
         ],
       },
     ];
-    render(<LibraryReader books={real} preview />);
+    render(
+      <LibraryReader
+        books={real}
+        preview
+      />
+    );
     expect(await screen.findByText('미리 7')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '개념노트 쓰는 법' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('tab', { name: '개념노트 쓰는 법' })
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: '풀이노트 쓰는 법' }));
     expect(await screen.findByText('미리 8')).toBeInTheDocument();
   });

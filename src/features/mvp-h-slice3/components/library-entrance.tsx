@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { tutorialRepository } from '@/features/tutorial/api/tutorial.repository';
-import { Button } from '@/shared/components/ui/button';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+import { Button } from '@/shared/components/ui/button';
 import { FileText, Route } from 'lucide-react';
 
 import { startEbookPdfDownload } from '../model/ebook-pdf';
@@ -119,6 +119,19 @@ export const LibraryInvite = () => {
           className="w-full"
         >
           친구 초대 링크 보내기
+        </Button>
+        <Button
+          asChild
+          variant="outlined"
+          size="cta"
+          className="w-full"
+        >
+          <Link
+            data-testid="library-invite-declare"
+            href="/declarations/new"
+          >
+            다 쓴 다짐을 자기선언으로 올리기
+          </Link>
         </Button>
       </div>
     </section>

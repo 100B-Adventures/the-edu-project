@@ -47,6 +47,19 @@ export const useNoteProblemsQueries = (
     })),
   });
 
+/**
+ * 그 수업노트에 따로 붙은 판서 사진 주소(선생님이 /boards 로 붙인 것). 본문에 박은 사진과 합쳐 센다.
+ * 못 읽으면 빈 목록이라 본문 사진만으로 화면이 그대로 선다.
+ */
+export const useNoteBoardUrls = (teachingNoteId: number) =>
+  useQuery({
+    queryKey: teachingNoteKeys.attachments(teachingNoteId),
+    queryFn: () => teachingNoteRepository.getNoteAttachments(teachingNoteId),
+    select: (data) =>
+      data.boards.flatMap((board) => (board.url ? [board.url] : [])),
+    retry: false,
+  });
+
 export const useSaveMemoMutation = (studyRoomId: number) => {
   const queryClient = useQueryClient();
   return useMutation({

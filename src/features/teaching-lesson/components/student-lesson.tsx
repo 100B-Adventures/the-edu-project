@@ -47,10 +47,12 @@ import {
 import {
   useCreateShareLinkMutation,
   useLessonInfoQuery,
+  useNoteBoardUrls,
   useNoteProblemsQueries,
   useSaveMemoMutation,
 } from '../hooks/use-lesson';
 import { localizeLessonText } from '../model/lesson-text';
+import { mergePhotos } from '../model/merge-photos';
 import { LessonShareSheet } from './lesson-share-sheet';
 import { ReferenceVideos } from './reference-videos';
 import {
@@ -134,7 +136,8 @@ const OpenDay = ({
 }) => {
   const detail = useGetStudentNoteDetail(note.id);
   const content = noteBodyOf(detail.data as NoteDetail | undefined);
-  const photos = extractPhotoUrls(content);
+  const boards = useNoteBoardUrls(note.id);
+  const photos = mergePhotos(extractPhotoUrls(content), boards.data);
   const lines = extractLines(content);
   const [problemQuery] = useNoteProblemsQueries('student', [note.id]);
   const problems = problemQuery?.data?.problems ?? [];
@@ -157,7 +160,7 @@ const OpenDay = ({
       <h3 className="font-headline2-heading text-text-main">
         배운 것 · {note.title}
       </h3>
-      {!detail.isPending && !problemQuery?.isPending && (
+      {!detail.isPending && !boards.isPending && !problemQuery?.isPending && (
         <small
           data-testid="lesson-day-summary"
           className="font-caption-normal text-gray-9"
@@ -165,7 +168,7 @@ const OpenDay = ({
           판서 {photos.length} · 같이 푼 문제 {problems.length}
         </small>
       )}
-      {detail.isPending ? (
+      {detail.isPending || boards.isPending ? (
         <Skeleton.Block className="h-40 w-full" />
       ) : (
         <div className="gap-block-gap grid md:grid-cols-[1.1fr_1fr]">
@@ -273,10 +276,18 @@ const OpenDay = ({
  */
 const ClosedSummary = ({ noteId }: { noteId: number }) => {
   const detail = useGetStudentNoteDetail(noteId);
+  const boards = useNoteBoardUrls(noteId);
   const [problemQuery] = useNoteProblemsQueries('student', [noteId]);
-  if (detail.isPending || !problemQuery || problemQuery.isPending) return null;
-  const photos = extractPhotoUrls(
-    noteBodyOf(detail.data as NoteDetail | undefined)
+  if (
+    detail.isPending ||
+    boards.isPending ||
+    !problemQuery ||
+    problemQuery.isPending
+  )
+    return null;
+  const photos = mergePhotos(
+    extractPhotoUrls(noteBodyOf(detail.data as NoteDetail | undefined)),
+    boards.data
   );
   const problems = problemQuery.data?.problems ?? [];
   return (
@@ -292,8 +303,10 @@ const ClosedSummary = ({ noteId }: { noteId: number }) => {
 /** 닫힌 줄 왼쪽 작은 그림(시안 .tlr img 88x64). 판서가 없으면 칸을 두지 않는다. */
 const ClosedThumb = ({ noteId }: { noteId: number }) => {
   const detail = useGetStudentNoteDetail(noteId);
-  const first = extractPhotoUrls(
-    noteBodyOf(detail.data as NoteDetail | undefined)
+  const boards = useNoteBoardUrls(noteId);
+  const first = mergePhotos(
+    extractPhotoUrls(noteBodyOf(detail.data as NoteDetail | undefined)),
+    boards.data
   )[0];
   if (!first) return null;
   return (
