@@ -194,6 +194,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       program58CourseId: 3,
       cohortLabel: '4기',
       cohortCapacity: 40,
+      cohortStartDate: '2026-11-24',
     });
     renderWithProviders(<LevelTestPage />);
     expect(await screen.findByTestId('level-capacity-badge')).toHaveTextContent(
@@ -434,14 +435,18 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     expect(await screen.findByTestId('level-share-code')).toHaveTextContent(
       'MIN3K'
     );
-    expect(screen.getByTestId('level-share-link')).toHaveTextContent('ref=MIN3K');
+    expect(screen.getByTestId('level-share-link')).toHaveTextContent(
+      'ref=MIN3K'
+    );
     fireEvent.click(screen.getByRole('button', { name: '코드 복사' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('MIN3K'));
     expect(await screen.findByTestId('level-share-status')).toHaveTextContent(
       '코드를 복사했어요 · MIN3K'
     );
     fireEvent.click(screen.getByRole('button', { name: '카카오톡' }));
-    expect(await screen.findByText(/카카오톡으로 보낼 준비를 했어요/)).toBeVisible();
+    expect(
+      await screen.findByText(/카카오톡으로 보낼 준비를 했어요/)
+    ).toBeVisible();
     expect(screen.queryByText(/카카오톡로/)).toBeNull();
     fireEvent.click(screen.getByTestId('level-step-go-result'));
     expect(

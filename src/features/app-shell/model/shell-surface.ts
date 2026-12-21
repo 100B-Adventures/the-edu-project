@@ -10,6 +10,8 @@ const WHITE_PATHS: RegExp[] = [
   /^\/dashboard\/student\/solution-notes\/\d+\/?$/,
   /^\/dashboard\/student\/performance(\/|$)/,
   /^\/learning\/?$/,
+  // 시안 level.html 은 body 가 흰색이다(#fff, 세 폭 그림 실측). 앱 기본 바탕 #faf8f5(--system-background)가 갈색으로 보였다.
+  /^\/level\/?$/,
 ];
 const NO_TOP_BAR_PATHS: RegExp[] = [
   // 시안 solve.html 은 풀이·풀이노트·백지 다시 풀기 모두 앱 상단 막대 없이 화면 자체 머리 한 줄뿐이다.

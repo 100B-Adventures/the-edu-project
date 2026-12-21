@@ -84,7 +84,7 @@ export const LevelGuestShell = ({
   }
   return (
     <div
-      className="bg-system-background shell:pl-odok-sidebar-width min-h-screen"
+      className="bg-gray-white shell:pl-odok-sidebar-width min-h-screen"
       data-odok-shell
       data-level-guest-shell
     >

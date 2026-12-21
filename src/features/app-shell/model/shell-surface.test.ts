@@ -39,3 +39,12 @@ describe('T-SHS-2 결제 화면 390 하단 탭 숨김', () => {
     }
   );
 });
+
+// 12-21 결정 ③: 시안 level.html 바탕은 흰색이다. 앱 기본 바탕(갈색 톤 #faf8f5)이 아니라 white 로 그린다.
+describe('T-SHS-3 레벨 테스트 바탕은 흰색', () => {
+  it('/level 은 white 면이고 /dashboard/student 는 아니다', () => {
+    expect(shellSurfaceFor('/level').white).toBe(true);
+    expect(shellSurfaceFor('/level/').white).toBe(true);
+    expect(shellSurfaceFor('/dashboard/student').white).toBe(false);
+  });
+});

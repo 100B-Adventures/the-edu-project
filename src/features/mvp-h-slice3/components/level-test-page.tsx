@@ -41,6 +41,12 @@ const EMPTY_DRAFT: LevelAnswerDraft = {
   handwritingMediaId: null,
 };
 
+/** ISO(yyyy-MM-dd) 시작일 → 시안 표기 "11/24". 형식이 다르면 null. */
+const formatCohortStart = (iso?: string | null) => {
+  const match = iso?.match(/^\d{4}-(\d{2})-(\d{2})$/);
+  return match ? `${Number(match[1])}/${Number(match[2])}` : null;
+};
+
 export const LevelTestPage = () => {
   const flow = useLevelTestFlow();
   const online = useOnline();
@@ -77,9 +83,12 @@ export const LevelTestPage = () => {
   const capacityText = catalog.data?.cohortCapacity
     ? `${catalog.data.cohortLabel ? `${catalog.data.cohortLabel} ` : ''}정원 ${catalog.data.cohortCapacity}명`
     : null;
-  // 시안 level.html 머리 부제 "오독공 4기 · 11/24 시작". 서버가 주는 값은 기수 이름뿐이라(시작일 필드 없음, 기록: off-prototype-additions) 있는 만큼만 보인다.
+  // 시안 level.html 머리 부제 "오독공 4기 · 11/24 시작". 기수 이름·시작일은 서버 설정(odokgong.catalog.cohort-*)이 주고, 없는 값은 글을 감춘다(값을 코드에 박지 않는다).
+  const startText = formatCohortStart(catalog.data?.cohortStartDate);
   useShellSub(
-    catalog.data?.cohortLabel ? `오독공 ${catalog.data.cohortLabel}` : ''
+    catalog.data?.cohortLabel
+      ? `오독공 ${catalog.data.cohortLabel}${startText ? ` · ${startText} 시작` : ''}`
+      : ''
   );
 
   useEffect(() => {
