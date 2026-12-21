@@ -49,7 +49,6 @@ import { ScreenState } from '@/shared/components/screen-state';
 import {
   BackButton,
   Button,
-  EmptyState,
   showBottomToast,
 } from '@/shared/components/ui';
 import { SoftBoundary } from '@/shared/components/ui/soft-boundary';
