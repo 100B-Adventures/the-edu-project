@@ -12,6 +12,7 @@ import { Skeleton } from '@/shared/components/loading';
 import { Button, EmptyState } from '@/shared/components/ui';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { cn, extractText } from '@/shared/lib/utils';
+import { CheckCheck } from 'lucide-react';
 import {
   Bell,
   CircleCheck,
@@ -116,7 +117,11 @@ export const NotificationListPage = () => {
         disabled={unreadIds.length === 0}
         onClick={() => markAsRead.mutate(unreadIds)}
       >
-        모두 읽음으로
+        <CheckCheck
+          aria-hidden
+          className="size-4"
+        />
+        모두 읽음
       </Button>
     </PageLayout>
   );

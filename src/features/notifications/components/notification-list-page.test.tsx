@@ -51,8 +51,9 @@ describe('알림 목록 화면 (6회차 QA D6-06)', () => {
     mocks.items = [];
     render(<NotificationListPage />);
     expect(screen.getByText('새 알림이 없어요')).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: '모두 읽음으로' })
-    ).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: '모두 읽음' })).toHaveProperty(
+      'disabled',
+      true
+    );
   });
 });
