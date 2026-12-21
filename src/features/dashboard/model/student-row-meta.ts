@@ -64,9 +64,11 @@ export const studentRowStatus = (
   },
   now = new Date()
 ) => {
-  if (room.submittedToday === true) return '오늘 제출 완료';
-  if (room.programDayNo != null && room.submittedToday === false)
-    return '과제 미제출';
+  // 제출 여부는 58일 방 학생(programDayNo 있음)에게만 붙인다. 다른 방은 기준이 달라 말하지 않는다.
+  if (room.programDayNo != null) {
+    if (room.submittedToday === true) return '오늘 제출 완료';
+    if (room.submittedToday === false) return '과제 미제출';
+  }
   if (room.lastActiveAt) {
     const time = new Date(room.lastActiveAt).getTime();
     const days = Math.floor((now.getTime() - time) / 86_400_000);

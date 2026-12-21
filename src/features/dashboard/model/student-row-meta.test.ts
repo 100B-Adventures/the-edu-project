@@ -67,9 +67,12 @@ describe('학생 현황 줄 글(시안 t.thome)', () => {
   });
 
   test('T-SRM-6 상태 글: 오늘 제출·과제 미제출·N일 쉼, 모르면 null', () => {
-    expect(studentRowStatus({ submittedToday: true }, now)).toBe(
-      '오늘 제출 완료'
-    );
+    expect(
+      studentRowStatus({ programDayNo: 22, submittedToday: true }, now)
+    ).toBe('오늘 제출 완료');
+    // 58일 학생이 아니면 제출 글을 붙이지 않는다.
+    expect(studentRowStatus({ submittedToday: true }, now)).toBeNull();
+    expect(studentRowStatus({ submittedToday: false }, now)).toBeNull();
     expect(
       studentRowStatus({ programDayNo: 22, submittedToday: false }, now)
     ).toBe('과제 미제출');
