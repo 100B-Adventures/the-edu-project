@@ -27,9 +27,35 @@ export const pickTeacherMaterials = (
   return (today.length > 0 ? today : photos).slice(0, TEACHER_MATERIAL_ROWS);
 };
 
+/** 사진 주소가 깨지면 회색 칸으로 대신한다. */
+const MaterialThumb = ({ src }: { src: string }) => {
+  const [failed, setFailed] = useState(false);
+  const box = 'bg-gray-2 size-11 shrink-0 rounded-lg';
+  if (failed || !src)
+    return (
+      <span
+        data-testid="p58-teacher-material-thumb-fallback"
+        aria-hidden
+        className={box}
+      />
+    );
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      className={cn(box, 'object-cover')}
+      onError={() => setFailed(true)}
+    />
+  );
+};
+
 type Props = {
   items: TeacherMaterial[];
   loading: boolean;
+  /** 조회가 실패했다. 빈 목록과 달리 다시 시도를 보인다. */
+  error?: boolean;
+  onRetry?: () => void;
   /** 이미 노트에 붙인 자료 id */
   attachedIds: string[];
   full: boolean;
@@ -40,6 +66,8 @@ type Props = {
 export const ProgramTeacherMaterials = ({
   items,
   loading,
+  error = false,
+  onRetry,
   attachedIds,
   full,
   onAttach,
@@ -51,9 +79,30 @@ export const ProgramTeacherMaterials = ({
       className="flex flex-col gap-1.5"
     >
       <p className="font-label-heading text-gray-7">선생님이 보낸 자료</p>
-      {items.length === 0 && (
+      {items.length === 0 && error && (
+        <div
+          role="alert"
+          data-testid="p58-teacher-materials-error"
+          className="flex flex-wrap items-center gap-2"
+        >
+          <p className="font-caption-normal text-system-warning">
+            선생님 자료를 불러오지 못했어요.
+          </p>
+          <Button
+            type="button"
+            variant="outlined"
+            size="small"
+            className="min-h-11"
+            onClick={onRetry}
+          >
+            다시 시도
+          </Button>
+        </div>
+      )}
+      {items.length === 0 && !error && (
         <p
           data-testid="p58-teacher-materials-empty"
+          aria-live="polite"
           className="font-caption-normal text-gray-7"
         >
           {loading
@@ -80,12 +129,7 @@ export const ProgramTeacherMaterials = ({
               onClick={() => setBig(item)}
               className="flex min-h-11 min-w-0 items-center gap-2.5 text-left"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={item.thumb ?? ''}
-                alt=""
-                className="bg-gray-2 size-11 shrink-0 rounded-lg object-cover"
-              />
+              <MaterialThumb src={item.thumb ?? ''} />
               <span className="min-w-0">
                 <b className="font-body2-heading text-gray-12 block truncate">
                   {item.title}
@@ -99,6 +143,7 @@ export const ProgramTeacherMaterials = ({
               type="button"
               variant="outlined"
               size="small"
+              className="min-h-11"
               aria-label={`${item.title} 노트에 붙이기`}
               disabled={attached || full}
               onClick={() => onAttach(item)}

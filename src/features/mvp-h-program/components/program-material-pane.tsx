@@ -101,6 +101,8 @@ type ProgramMaterialPaneProps = {
   teacherMaterials: {
     items: TeacherMaterial[];
     loading: boolean;
+    error: boolean;
+    onRetry: () => void;
     onAttach: (item: TeacherMaterial) => void;
   };
   videoUnlocked: boolean;
@@ -377,6 +379,8 @@ export const ProgramMaterialPane = ({
           <ProgramTeacherMaterials
             items={teacherMaterials.items}
             loading={teacherMaterials.loading}
+            error={teacherMaterials.error}
+            onRetry={teacherMaterials.onRetry}
             attachedIds={pins.flatMap((pin) =>
               pin.materialId ? [pin.materialId] : []
             )}

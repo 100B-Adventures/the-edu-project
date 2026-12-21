@@ -286,6 +286,8 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           teacherMaterials={{
             items: teacherItems,
             loading: teacherQuery.isLoading,
+            error: teacherQuery.isError,
+            onRetry: () => void teacherQuery.refetch(),
             onAttach: (item) =>
               setPins((current) =>
                 current.length >= MAX_PINS ||

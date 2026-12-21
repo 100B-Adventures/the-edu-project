@@ -20,6 +20,8 @@ vi.mock('@/features/open-challenge/hooks/use-teacher-materials', () => ({
   useTeacherMaterials: () => ({
     data: mocks.teacherItems.current,
     isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
   }),
 }));
 
