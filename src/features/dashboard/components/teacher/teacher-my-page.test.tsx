@@ -35,7 +35,17 @@ vi.mock('@/features/study-rooms/hooks/use-invitation-query', () => ({
 vi.mock('@/features/study-rooms/hooks/use-toggle-invitation', () => ({
   useToggleInvitation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
-const notifyMocks = vi.hoisted(() => ({ mutate: vi.fn() }));
+const notifyMocks = vi.hoisted(() => ({
+  mutate: vi.fn(),
+  publicMutate: vi.fn(),
+}));
+vi.mock('@/features/dashboard/hooks/use-public-settings', () => ({
+  usePublicSettings: () => ({
+    isLoading: false,
+    data: { notePublic: false, levelVisible: true },
+  }),
+  useUpdatePublicSettings: () => ({ mutate: notifyMocks.publicMutate }),
+}));
 vi.mock('@/features/settings/hooks/use-notification', () => ({
   useNotificationSettings: () => ({
     isLoading: false,
@@ -93,7 +103,7 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     );
   });
 
-  test('T-TMY-3 알림 카드는 켜고 끄는 스위치 셋이고 누르면 서버 설정으로 저장한다(A176), 공개 카드는 설정 열기 이동이다', () => {
+  test('T-TMY-3 알림 카드는 켜고 끄는 스위치 셋이고 누르면 서버 설정으로 저장한다(A176), 공개 카드도 스위치 둘이고 서버 공개 설정으로 저장한다', () => {
     render(<TeacherMyPage memberName="김선생" />);
     const notify = screen.getByTestId('teacher-notify-card');
     const switches = within(notify).getAllByRole('switch');
@@ -108,9 +118,18 @@ describe('TeacherMyPage 시안 t.tmy', () => {
       enabled: true,
     });
     const pub = screen.getByTestId('teacher-public-card');
-    expect(
-      within(pub).getAllByRole('link', { name: /설정 열기/ })
-    ).toHaveLength(2);
+    expect(within(pub).queryByRole('link', { name: /설정 열기/ })).toBeNull();
+    const pubSwitches = within(pub).getAllByRole('switch');
+    expect(pubSwitches).toHaveLength(2);
+    // 시안 t.tmy 순서: 내 노트 → 레벨 표시
+    expect(pubSwitches[0]).not.toBeChecked();
+    expect(pubSwitches[1]).toBeChecked();
+    fireEvent.click(pubSwitches[0]!);
+    expect(notifyMocks.publicMutate).toHaveBeenCalledWith({ notePublic: true });
+    fireEvent.click(pubSwitches[1]!);
+    expect(notifyMocks.publicMutate).toHaveBeenCalledWith({
+      levelVisible: false,
+    });
   });
 
   test('T-TMY-4 초대 링크 행은 시안대로 처음엔 접혀 있고, 눌러야 코드·복사·보내기가 펼쳐진다', () => {

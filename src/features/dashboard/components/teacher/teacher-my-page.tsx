@@ -5,6 +5,10 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import {
+  usePublicSettings,
+  useUpdatePublicSettings,
+} from '@/features/dashboard/hooks/use-public-settings';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import { StudentAccountExit } from '@/features/mypage/student/components/student-account-exit';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
@@ -36,7 +40,7 @@ import {
 /**
  * 시안 t.tmy(legacy-v3.16.0.html 27311~27318): 프로필 카드 → 목록 카드(행마다 ›) → 알림 → 공개.
  * 서버 값이 있는 칸(수업 수·학생 수·초대 상태)만 채우고, 값이 없는 칸은 숫자를 만들지 않는다.
- * 알림은 서버 알림 설정에 저장하는 스위치다(A176). 공개는 저장 칸이 내 정보 화면에 있어 '설정 열기' 이동으로 둔다.
+ * 알림은 서버 알림 설정에 저장하는 스위치다(A176). 공개도 같은 스위치로 서버 공개 설정에 저장한다.
  */
 const CARD = 'border-line-line1 rounded-card border bg-white';
 const ROW =
@@ -301,29 +305,35 @@ const NotifyToggleRow = ({
   );
 };
 
-const SettingRow = ({
+/** 시안 t.tmy 공개 줄(legacy-v3.16.0.html:27315 sw d·e): 눌러 켜고 끈다. 서버 공개 설정(PUT /members/public-settings)에 바로 저장한다. */
+const PublicToggleRow = ({
   label,
   detail,
-  href = PRIVATE.SETTINGS,
+  field,
 }: {
   label: string;
   detail: string;
-  href?: string;
-}) => (
-  <li className={ROW}>
-    <span className="grid min-w-0 flex-1 gap-0.5">
-      <b className="text-sm">{label}</b>
-      <small className="font-caption-normal text-gray-8">{detail}</small>
-    </span>
-    <Link
-      href={href}
-      className="border-gray-3 text-gray-11 min-h-control-sm rounded-button px-button-compact-x ml-auto inline-flex shrink-0 items-center border text-xs font-bold"
-      aria-label={`${label} 설정 열기`}
-    >
-      설정 열기
-    </Link>
-  </li>
-);
+  field: 'notePublic' | 'levelVisible';
+}) => {
+  const settings = usePublicSettings();
+  const update = useUpdatePublicSettings();
+  const enabled = settings.data?.[field] ?? false;
+  return (
+    <li className={ROW}>
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <b className="text-sm">{label}</b>
+        <small className="font-caption-normal text-gray-8">{detail}</small>
+      </span>
+      <Toggle
+        aria-label={label}
+        className="data-[state=checked]:before:bg-orange-9 origin-right scale-125"
+        checked={enabled}
+        disabled={settings.isLoading}
+        onCheckedChange={(checked) => update.mutate({ [field]: checked })}
+      />
+    </li>
+  );
+};
 
 const SectionCard = ({
   title,
@@ -478,15 +488,15 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
           title="공개"
           testId="teacher-public-card"
         >
-          <SettingRow
+          <PublicToggleRow
             label="내 노트"
             detail="커뮤니티에 공개 고른 노트만 올라가요"
-            href={`${PRIVATE.MYPAGE}?tab=profile`}
+            field="notePublic"
           />
-          <SettingRow
+          <PublicToggleRow
             label="레벨 표시"
             detail="닉네임 옆에"
-            href={`${PRIVATE.MYPAGE}?tab=profile`}
+            field="levelVisible"
           />
         </SectionCard>
         <StudentAccountExit />
