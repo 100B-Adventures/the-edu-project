@@ -137,4 +137,67 @@ describe('선생님 수업 자료 → 개념노트 붙이기 (회장 12-21 ⑧)'
       'https://cdn/a.png'
     );
   });
+
+  test('TM-8 조회 실패는 빈 목록과 다른 오류 상태이고 다시 시도가 불린다', () => {
+    const onRetry = vi.fn();
+    render(
+      <ProgramTeacherMaterials
+        items={[]}
+        loading={false}
+        error
+        onRetry={onRetry}
+        attachedIds={[]}
+        full={false}
+        onAttach={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('불러오지 못했어요');
+    expect(screen.queryByTestId('p58-teacher-materials-empty')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  test('TM-9 로딩 글은 aria-live 이고 붙이기 버튼은 44px 높이 클래스를 가진다', () => {
+    const { rerender } = render(
+      <ProgramTeacherMaterials
+        items={[]}
+        loading
+        attachedIds={[]}
+        full={false}
+        onAttach={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('p58-teacher-materials-empty')).toHaveAttribute(
+      'aria-live',
+      'polite'
+    );
+    rerender(
+      <ProgramTeacherMaterials
+        items={[photo('a', '2026-11-20')]}
+        loading={false}
+        attachedIds={[]}
+        full={false}
+        onAttach={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByRole('button', { name: 'a 판서 사진 노트에 붙이기' })
+    ).toHaveClass('min-h-11');
+  });
+
+  test('TM-10 깨진 사진 주소는 회색 칸으로 바뀐다', () => {
+    const { container } = render(
+      <ProgramTeacherMaterials
+        items={[photo('a', '2026-11-20')]}
+        loading={false}
+        attachedIds={[]}
+        full={false}
+        onAttach={vi.fn()}
+      />
+    );
+    fireEvent.error(container.querySelector('img') as HTMLImageElement);
+    expect(
+      screen.getByTestId('p58-teacher-material-thumb-fallback')
+    ).toBeInTheDocument();
+  });
 });
