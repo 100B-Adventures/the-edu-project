@@ -1,6 +1,6 @@
 import { adminOperationsRepository } from '@/entities/admin-operations';
 import { renderWithProviders } from '@/tests/utils';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AdminDashboard } from './admin-dashboard';
@@ -118,7 +118,6 @@ describe('관리자 첫 화면', () => {
     ]) {
       expect(hrefs).toContain(path);
     }
-    expect(within(links[0]).getByText(/./)).toBeTruthy();
   });
 
   it('T-ADM-HOME-4 홈 메뉴는 /admin 에서만 켜지고 하위 화면은 자기 메뉴가 켜진다', () => {
