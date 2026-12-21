@@ -38,7 +38,7 @@ export const StuckReasonChips = ({
   <div
     role="group"
     aria-label="어디서 막혔나요"
-    className="flex items-center gap-2 overflow-x-auto lg:flex-wrap lg:overflow-visible"
+    className="flex items-center gap-2 max-shell:gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
   >
     <span className="sr-only">어디서 막혔나요</span>
     {STUCK_REASON_ORDER.filter(
@@ -56,7 +56,7 @@ export const StuckReasonChips = ({
           onClick={() => onToggle(code)}
           data-testid="stuck-chip"
           className={cn(
-            'rounded-pill font-body2-heading min-h-touch-min shrink-0 border px-3 transition-transform duration-100 active:scale-[.97]',
+            'rounded-pill font-body2-heading max-shell:font-label-heading min-h-touch-min max-shell:min-h-10 shrink-0 border px-3 transition-transform duration-100 active:scale-[.97]',
             // 고른 칩 = 먹색 채움(시안 solve.html:530 `.why button.on`)
             on
               ? 'border-text-main bg-text-main text-white'
