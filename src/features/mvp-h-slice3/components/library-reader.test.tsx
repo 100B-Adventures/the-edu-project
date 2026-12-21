@@ -122,6 +122,15 @@ describe('내 서재 읽기 화면(시안 library.html 2열)', () => {
     expect(screen.getByText('혜택(미정)')).toBeInTheDocument();
   });
 
+  test('M14 친구 초대 칸에 다 쓴 다짐을 자기선언으로 올리는 링크가 있다(UF-6 n2)', async () => {
+    render(<LibraryReader books={books} />);
+    await screen.findByText('제목 1');
+    expect(screen.getByTestId('library-invite-declare')).toHaveAttribute(
+      'href',
+      '/declarations/new'
+    );
+  });
+
   test('AC-63j 앱 쓰는 법은 튜토리얼을 열고 내 학습으로, 실전편 받기 링크가 있다', async () => {
     mocks.restart.mockResolvedValue(undefined);
     render(<LibraryReader books={books} />);

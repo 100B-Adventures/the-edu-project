@@ -333,7 +333,9 @@ export const backendExtras = {
   noteAttachments: async (noteId: number): Promise<NoteAttachments> => {
     try {
       const response = await api.private.get(
-        `/common/teaching-notes/${noteId}/attachments`
+        `/common/teaching-notes/${noteId}/attachments`,
+        // 수업 여러 건이 한꺼번에 실패해도 서버 오류 토스트가 겹치지 않게 한다(실패는 빈 값으로 받는다).
+        { suppressGlobalErrorToast: true }
       );
       return parseAttachments(unwrapEnvelope(response, anyValue));
     } catch {

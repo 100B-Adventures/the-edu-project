@@ -12,7 +12,6 @@ import {
   useUnmarkStudentHomeworkDone,
 } from '@/features/homework/hooks/student/useStudentHomeworkMutations';
 import { useGetStudentHomeworkList } from '@/features/homework/hooks/student/useStudentHomeworkQuries';
-import { backendExtras } from '@/features/mvp-h-slice3/api/backend-extras';
 import {
   useGetStudentNoteDetail,
   useGetStudentNotesList,
@@ -34,7 +33,6 @@ import {
 } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
-import { useQuery } from '@tanstack/react-query';
 import {
   Camera,
   Check,
@@ -47,10 +45,13 @@ import {
 import {
   useCreateShareLinkMutation,
   useLessonInfoQuery,
+  useNoteAttachmentsQuery,
+  useNoteBoardUrls,
   useNoteProblemsQueries,
   useSaveMemoMutation,
 } from '../hooks/use-lesson';
 import { localizeLessonText } from '../model/lesson-text';
+import { mergePhotos } from '../model/merge-photos';
 import { LessonShareSheet } from './lesson-share-sheet';
 import { ReferenceVideos } from './reference-videos';
 import {
@@ -134,7 +135,8 @@ const OpenDay = ({
 }) => {
   const detail = useGetStudentNoteDetail(note.id);
   const content = noteBodyOf(detail.data as NoteDetail | undefined);
-  const photos = extractPhotoUrls(content);
+  const boards = useNoteBoardUrls(note.id);
+  const photos = mergePhotos(extractPhotoUrls(content), boards.data);
   const lines = extractLines(content);
   const [problemQuery] = useNoteProblemsQueries('student', [note.id]);
   const problems = problemQuery?.data?.problems ?? [];
@@ -157,7 +159,7 @@ const OpenDay = ({
       <h3 className="font-headline2-heading text-text-main">
         배운 것 · {note.title}
       </h3>
-      {!detail.isPending && !problemQuery?.isPending && (
+      {!detail.isPending && !boards.isPending && !problemQuery?.isPending && (
         <small
           data-testid="lesson-day-summary"
           className="font-caption-normal text-gray-9"
@@ -273,10 +275,18 @@ const OpenDay = ({
  */
 const ClosedSummary = ({ noteId }: { noteId: number }) => {
   const detail = useGetStudentNoteDetail(noteId);
+  const boards = useNoteBoardUrls(noteId);
   const [problemQuery] = useNoteProblemsQueries('student', [noteId]);
-  if (detail.isPending || !problemQuery || problemQuery.isPending) return null;
-  const photos = extractPhotoUrls(
-    noteBodyOf(detail.data as NoteDetail | undefined)
+  if (
+    detail.isPending ||
+    boards.isPending ||
+    !problemQuery ||
+    problemQuery.isPending
+  )
+    return null;
+  const photos = mergePhotos(
+    extractPhotoUrls(noteBodyOf(detail.data as NoteDetail | undefined)),
+    boards.data
   );
   const problems = problemQuery.data?.problems ?? [];
   return (
@@ -292,8 +302,10 @@ const ClosedSummary = ({ noteId }: { noteId: number }) => {
 /** 닫힌 줄 왼쪽 작은 그림(시안 .tlr img 88x64). 판서가 없으면 칸을 두지 않는다. */
 const ClosedThumb = ({ noteId }: { noteId: number }) => {
   const detail = useGetStudentNoteDetail(noteId);
-  const first = extractPhotoUrls(
-    noteBodyOf(detail.data as NoteDetail | undefined)
+  const boards = useNoteBoardUrls(noteId);
+  const first = mergePhotos(
+    extractPhotoUrls(noteBodyOf(detail.data as NoteDetail | undefined)),
+    boards.data
   )[0];
   if (!first) return null;
   return (
@@ -363,11 +375,9 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
   const line = nextLessonLine(info.data?.nextLesson);
   // 참고 영상 칸: 지금 열린 수업 한 건의 링크만 받는다(수업마다 따로 조회하는 API 라 접힌 수업까지 받으면 수업 수만큼 요청이 늘어난다).
   // 예전 본문 안 LessonLinks 도 열린 수업 한 건만 조회했으므로 요청 수는 그대로다.
-  const linksQuery = useQuery({
-    queryKey: ['lesson', 'note-links', activeId],
-    queryFn: () => backendExtras.noteAttachments(activeId as number),
-    enabled: activeId !== null,
-  });
+  // 판서 장수(열린 수업 상세 · 접힌 줄 요약 · 썸네일)도 같은 키를 공유한다. 열린 수업은 요청 1건 그대로이고,
+  // 접힌 줄의 요약·썸네일은 수업마다 1건씩 더 읽는다(판서 합산 FQA2 후보 2의 비용, 같은 키라 줄당 한 번).
+  const linksQuery = useNoteAttachmentsQuery(activeId);
   const activeLinks = linksQuery.data?.links ?? [];
   // 수업 목록이나 영상 목록을 아직 못 받았으면 '없어요' 를 말하지 않는다.
   const linksLoading =
