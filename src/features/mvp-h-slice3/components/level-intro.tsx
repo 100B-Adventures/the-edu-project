@@ -79,7 +79,7 @@ const LevelResultPreview = ({
       {capacityText && (
         <span
           data-testid="level-capacity-badge"
-          className="font-label-heading rounded-pill border-orange-9 text-orange-10 min-[1280px]:absolute min-[1280px]:top-0 min-[1280px]:-right-1.5 shell:max-[1279px]:fixed shell:max-[1279px]:right-0 shell:max-[1279px]:bottom-0 shell:max-[1279px]:z-10 inline-flex h-12 items-center border bg-white px-4 shadow-sm"
+          className="font-label-heading rounded-pill border-orange-9 text-orange-10 odok-wide:absolute odok-wide:top-0 odok-wide:-right-1.5 shell:max-odok-wide:fixed shell:max-odok-wide:right-0 shell:max-odok-wide:bottom-0 shell:max-odok-wide:z-10 inline-flex h-12 items-center border bg-white px-4 shadow-sm"
         >
           {capacityText}
         </span>
