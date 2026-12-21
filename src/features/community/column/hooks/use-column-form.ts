@@ -7,14 +7,15 @@ import {
   repository,
 } from '@/entities/column';
 import { PUBLIC } from '@/shared/constants';
-import { useMemberStore } from '@/store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+import { useEffectiveColumnRole } from './use-effective-column-role';
 
 /**
  * [POST] 칼럼 생성
  */
 export const useCreateColumn = () => {
-  const role = useMemberStore((state) => state.member?.role);
+  const role = useEffectiveColumnRole();
   const queryClient = useQueryClient();
   const router = useRouter();
 
@@ -40,7 +41,7 @@ export const useCreateColumn = () => {
  * [PUT] 칼럼 수정
  */
 export const useUpdateColumn = (id: number) => {
-  const role = useMemberStore((state) => state.member?.role);
+  const role = useEffectiveColumnRole();
   const queryClient = useQueryClient();
   const router = useRouter();
 
@@ -66,7 +67,7 @@ export const useUpdateColumn = (id: number) => {
  * [DELETE] 칼럼 삭제
  */
 export const useDeleteColumn = () => {
-  const role = useMemberStore((state) => state.member?.role);
+  const role = useEffectiveColumnRole();
   const queryClient = useQueryClient();
 
   return useMutation({

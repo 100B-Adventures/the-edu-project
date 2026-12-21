@@ -26,6 +26,8 @@ const MemberSchema = z.object({
   deletedAt: z.string().optional().nullable(),
   deleted: z.boolean().optional().nullable(),
   role: MemberRoleSchema,
+  // 서버가 ADMIN_MEMBER_IDS 설정으로 관리자 권한을 더 준 회원인지(본래 role 은 그대로)
+  isAdmin: z.boolean().optional(),
   // ISO date-time
   regDate: z.string().optional().nullable(),
   modDate: z.string().optional().nullable(),

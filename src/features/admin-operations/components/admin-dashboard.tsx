@@ -36,7 +36,7 @@ export const AdminDashboard = () => {
   const cards: Card[] = [
     {
       id: 'new-members',
-      label: '오늘 가입',
+      label: '최근 24시간 가입',
       unit: '명',
       value: today.data?.newMemberCount ?? null,
       loading: today.isPending,
@@ -54,7 +54,7 @@ export const AdminDashboard = () => {
     },
     {
       id: 'today-consultations',
-      label: '오늘 들어온 상담',
+      label: '최근 24시간 상담',
       unit: '건',
       value: today.data?.consultationCount ?? null,
       loading: today.isPending,

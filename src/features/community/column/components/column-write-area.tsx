@@ -12,6 +12,7 @@ import {
   useCreateColumn,
   useUpdateColumn,
 } from '@/features/community/column/hooks/use-column-form';
+import { useEffectiveColumnRole } from '@/features/community/column/hooks/use-effective-column-role';
 import {
   ColumnForm,
   ColumnFormSchema,
@@ -34,7 +35,6 @@ import {
 import { PUBLIC } from '@/shared/constants';
 import { cn, extractText } from '@/shared/lib';
 import { classifyColumnError, handleApiError } from '@/shared/lib/errors';
-import { useMemberStore } from '@/store';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { JSONContent } from '@tiptap/core';
 import { X } from 'lucide-react';
@@ -66,7 +66,7 @@ export default function ColumnWriteArea({
   const [showImageDialog, setShowImageDialog] = useState(false);
   const router = useRouter();
 
-  const role = useMemberStore((state) => state.member?.role);
+  const role = useEffectiveColumnRole();
   const isAdmin = role === 'ROLE_ADMIN';
 
   // 수정 모드일 경우, 기존 내용 불러오기
