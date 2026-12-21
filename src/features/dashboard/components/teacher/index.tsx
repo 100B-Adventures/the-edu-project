@@ -438,7 +438,6 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
           </section>
         ) : (
           <>
-            {/* 시안 .two(legacy-v3.16.0.html:26563)는 align-items:start 라 할 일 칸이 학생 칸 높이까지 늘어나지 않는다. */}
             {viewMode === 'LIST' ? (
               <div className="gap-grid-gap grid items-start lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                 <section
