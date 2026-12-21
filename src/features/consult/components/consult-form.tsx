@@ -264,7 +264,7 @@ export function ConsultForm() {
       </div>
 
       <Form.Item>
-        <Form.Label className="font-label-heading">
+        <Form.Label className="text-sm! font-extrabold!">
           무엇에 대한 고민이에요?
         </Form.Label>
         <div
@@ -280,8 +280,8 @@ export function ConsultForm() {
               variant="outlined"
               aria-pressed={topic === t}
               className={cn(
-                // 시안 pub.worry .chip: 높이 36 · 좌우 12 · 글자 14/700
-                'font-body2-heading! h-9! px-3!',
+                // 시안 pub.worry .chip: 높이 36 · 좌우 12 · 글자 14/700. 전역 모바일 규칙(버튼 최소 44)은 칩의 ::after 누름 영역(44)이 맡는다.
+                'h-9! min-h-0! min-w-0! px-3! text-sm! font-bold!',
                 topic === t &&
                   'border-gray-12 bg-gray-12 hover:bg-gray-12 text-white'
               )}
@@ -298,13 +298,13 @@ export function ConsultForm() {
       </Form.Item>
 
       <Form.Item error={!!errors.message}>
-        <Form.Label className="font-label-heading">
+        <Form.Label className="text-sm! font-extrabold!">
           고민을 적어 주세요 <RequiredMark />
         </Form.Label>
         <Form.Control>
           <Textarea
             className="min-h-35"
-            rows={6}
+            rows={4}
             placeholder="예: 개념 강의는 다 들었는데 시험지 앞에서 첫 줄이 안 써져요. 어디서부터 다시 해야 할지 모르겠어요."
             {...register('message')}
           />
@@ -329,7 +329,7 @@ export function ConsultForm() {
       </Form.Item>
 
       <Form.Item error={!!errors.gradeSubject}>
-        <Form.Label className="font-label-heading">
+        <Form.Label className="text-sm! font-extrabold!">
           학년 · 과목 (선택)
         </Form.Label>
         <Form.Control>
@@ -497,7 +497,7 @@ export function ConsultForm() {
 /** /consult 본문: 왼쪽 폼, 오른쪽(휴대폰은 아래) 먼저 올라온 고민과 답. */
 export function ConsultPageBody() {
   return (
-    <div className="max-w-shell-wide mx-auto grid w-full grid-cols-1 gap-10 px-4 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-20">
+    <div className="max-w-shell-wide desktop:px-20 mx-auto grid w-full grid-cols-1 gap-10 px-4 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-9">
       <section>
         <ConsultForm />
       </section>
