@@ -1,5 +1,5 @@
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithQuery } from '../mvp-h-slice1/helpers';
@@ -41,6 +41,26 @@ describe('T-EDS-PH 390 해설 시트(회장 12-19 02:48, 재QA A1)', () => {
     const sheet = screen.getByTestId('docked-explanation');
     expect(sheet.className).toContain('--edit-bar-h');
     expect(sheet.className).not.toContain('odok-tabbar-height');
+    localStorage.removeItem('odk.solve.dock');
+  });
+
+  it('해설 시트의 최소 높이는 390 에서만 걸리고 접으면 풀린다(접으면 제목줄 높이만 쓴다)', () => {
+    dockExplanation();
+    renderWithQuery(
+      <EditShell
+        rail={{ screen: 'solve' }}
+        extraPanels={panels}
+      >
+        필기
+      </EditShell>
+    );
+    const sheet = screen.getByTestId('docked-explanation');
+    expect(sheet.className).toContain('max-shell:min-h-[30vh]');
+    expect(sheet.className).not.toMatch(/(^|\s)min-h-\[30vh\]/);
+    fireEvent.click(screen.getByRole('button', { name: '해설 접기' }));
+    expect(screen.getByTestId('docked-explanation').className).not.toContain(
+      'min-h-[30vh]'
+    );
     localStorage.removeItem('odk.solve.dock');
   });
 
