@@ -25,6 +25,10 @@ type Slice3PageProps = {
   asideRatio?: SplitRatio;
   /** 'start' 면 aside 가 왼쪽 칸(레벨 테스트 단계 레일), 기본은 오른쪽 칸. */
   asideSide?: 'start' | 'end';
+  /** 1023 이하에서 aside 칸을 그리지 않는다(시안 saleLayout 은 좁은 폭에서 구매 카드를 그리지 않고 막대만 둔다). */
+  asideHiddenBelowShell?: boolean;
+  /** 2단 틀 뒤, main 의 맨 끝 자식(화면 끝까지 따라오는 막대 자리). */
+  footer?: ReactNode;
   /** 'pane' 이면 머리를 본문 칸 안에 둔다(레벨 테스트는 레일이 맨 위부터 시작). */
   headerPlacement?: 'top' | 'pane';
   children: ReactNode;
@@ -103,6 +107,8 @@ export const Slice3Page = ({
   aside,
   asideRatio = 'aside-340',
   asideSide = 'end',
+  asideHiddenBelowShell = false,
+  footer,
   headerPlacement = 'top',
   children,
 }: Slice3PageProps) => {
@@ -123,7 +129,8 @@ export const Slice3Page = ({
       className={cn(
         'min-w-0',
         STICKY_CLASS[asideRatio],
-        ASIDE_FIRST_ON_MOBILE[asideRatio]
+        ASIDE_FIRST_ON_MOBILE[asideRatio],
+        asideHiddenBelowShell && 'max-shell:hidden'
       )}
       data-split-aside={asideSide}
     >
@@ -161,6 +168,7 @@ export const Slice3Page = ({
       ) : (
         children
       )}
+      {footer}
     </main>
   );
 };

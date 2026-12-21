@@ -94,4 +94,28 @@ describe('58일 판매 한 쪽 화면 (시안 3.1.9 pub.sales, screen-diff G절)
     );
     expect(within(tryit).getByText(/답은 \(4, 0\)/)).toBeVisible();
   });
+
+  test('T-PGM-5 390 구매 막대는 화면 맨 끝(구매 카드 뒤)에서 아래 탭 위에 붙어 따라오고(max-shell:sticky, fixed 아님) 좁은 폭엔 구매 카드가 없다', () => {
+    render(<ProgramSalesPage />);
+    const page = screen.getByTestId('mvp-h-slice3-page');
+    const bar = screen.getByTestId('program-sale-bar');
+    const card = screen.getByTestId('program-buy-card');
+    // 막대는 main 의 직계 마지막 자식 = 구매 카드(aside)보다 뒤
+    expect(page.lastElementChild).toBe(bar);
+    expect(
+      card.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    // 좁은 폭(1023 이하)에서는 구매 카드 칸을 그리지 않는다(시안 saleLayout)
+    expect(card.closest('[data-split-aside]')?.className).toContain(
+      'max-shell:hidden'
+    );
+    expect(bar.className).toContain('max-shell:sticky');
+    expect(bar.className).toContain('max-shell:bottom-odok-tabbar-height');
+    expect(bar.className).not.toContain('env(safe-area-inset-bottom)');
+    expect(bar.className).not.toMatch(/(^|\s)fixed(\s|$)/);
+    expect(bar.className).toContain('shell:hidden');
+    expect(
+      within(bar).getByRole('link', { name: '레벨 테스트 받기' })
+    ).toHaveAttribute('href', '/level');
+  });
 });
