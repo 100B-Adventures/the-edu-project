@@ -114,9 +114,11 @@ const getMypageStudentStudyRoomList = async () => {
 /* ─────────────────────────────────────────────────────
  * [Read] 프로필 - 학생 기본 정보 조회
  * ────────────────────────────────────────────────────*/
-const getProfileBasicInfo = async (studentId: number) => {
+const getProfileBasicInfo = async (studentId: number, authCookie?: string) => {
+  // 로그인 필수(보안 QA S-01). 서버 컴포넌트는 쿠키가 자동으로 실리지 않아 호출하는 쪽이 Cookie 헤더를 넘긴다.
   const response = await api.public.get(
-    `/public/students/${studentId}/basic-info`
+    `/public/students/${studentId}/basic-info`,
+    authCookie ? { headers: { Cookie: authCookie } } : undefined
   );
   const basicInfoDto = unwrapEnvelope(response, dto.profile.basicInfo);
   return transformBasicInfoToFrontend(basicInfoDto);
@@ -126,7 +128,10 @@ const getProfileBasicInfo = async (studentId: number) => {
  * [Read] 프로필 - 학생 통계 조회
  * ────────────────────────────────────────────────────*/
 const getProfileReport = async (studentId: number) => {
-  const response = await api.public.get(`/public/students/${studentId}/report`);
+  // 로그인 필수. api.private 는 401 일 때 세션 재발급 후 한 번 다시 부른다(보안 QA S-01).
+  const response = await api.private.get(
+    `/public/students/${studentId}/report`
+  );
   return unwrapEnvelope(response, dto.profile.report);
 };
 
@@ -134,7 +139,7 @@ const getProfileReport = async (studentId: number) => {
  * [Read] 프로필 - 학생 참여 스터디룸 조회
  * ────────────────────────────────────────────────────*/
 const getProfileStudyRooms = async (studentId: number) => {
-  const response = await api.public.get(
+  const response = await api.private.get(
     `/public/students/${studentId}/study-rooms`
   );
   return unwrapEnvelope(response, dto.profile.studyRoomList);
