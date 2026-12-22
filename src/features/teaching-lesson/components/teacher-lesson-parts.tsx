@@ -220,8 +220,9 @@ type DayRowProps = {
   problems: NoteProblemRow[];
   hint: string | null;
   isAttachOpen: boolean;
-  /** 참고 영상 카드 머리 칩을 누른 횟수. 가장 최근 수업 기록에만 넘기고, 오르면 펼쳐 링크 입력을 연다. */
-  linkSignal?: number;
+  /** 참고 영상 카드 머리 칩이 이 수업 기록의 링크 입력을 요청했다. 펼쳐서 입력으로 옮겨 간다. */
+  linkRequested?: boolean;
+  onLinkRequestHandled?: () => void;
   onPickAttach: () => void;
   onShare: () => void;
 };
@@ -234,18 +235,15 @@ export const DayRow = ({
   problems,
   hint,
   isAttachOpen,
-  linkSignal = 0,
+  linkRequested = false,
+  onLinkRequestHandled,
   onPickAttach,
   onShare,
 }: DayRowProps) => {
   const [open, setOpen] = useState(defaultOpen);
-  const [linkKey, setLinkKey] = useState(0);
   useEffect(() => {
-    if (linkSignal > 0) {
-      setOpen(true);
-      setLinkKey(linkSignal);
-    }
-  }, [linkSignal]);
+    if (linkRequested) setOpen(true);
+  }, [linkRequested]);
   const detail = useGetTeacherNoteDetail(note.id);
   const content = (detail.data as NoteDetail | undefined)?.resolvedContent
     ?.content;
@@ -325,10 +323,10 @@ export const DayRow = ({
               </div>
               <div className="mt-3">
                 <LessonLinks
-                  key={linkKey}
                   noteId={note.id}
                   editable
-                  defaultOpen={linkKey > 0}
+                  openRequested={linkRequested}
+                  onOpenRequestHandled={onLinkRequestHandled}
                 />
               </div>
               <Link

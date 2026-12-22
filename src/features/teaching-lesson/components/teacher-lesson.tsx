@@ -14,11 +14,9 @@ import {
 import {
   CalendarDays,
   Camera,
-  Film,
   Link2,
   ListChecks,
   NotebookPen,
-  Plus,
 } from 'lucide-react';
 
 import {
@@ -31,6 +29,7 @@ import {
 } from '../hooks/use-lesson';
 import { localizeLessonText } from '../model/lesson-text';
 import { LessonShareSheet } from './lesson-share-sheet';
+import { LessonVideoCard } from './lesson-video-card';
 import {
   DayRow,
   type NoteRow,
@@ -98,7 +97,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
     url: string;
   } | null>(null);
   const [attachNoteId, setAttachNoteId] = useState<number | null>(null);
-  const [linkSignal, setLinkSignal] = useState(0);
+  const [linkRequestId, setLinkRequestId] = useState<number | null>(null);
   const noteRows: NoteRow[] = notes.data?.content ?? [];
   const problemQueries = useNoteProblemsQueries(
     'teacher',
@@ -277,7 +276,8 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
                   problems={problemQueries[index]?.data?.problems ?? []}
                   hint={index === 0 ? (saved?.teacherNote ?? null) : null}
                   isAttachOpen={attachNoteId === note.id}
-                  linkSignal={index === 0 ? linkSignal : 0}
+                  linkRequested={linkRequestId === note.id}
+                  onLinkRequestHandled={() => setLinkRequestId(null)}
                   onPickAttach={() => setAttachNoteId(note.id)}
                   onShare={() => void handleShare(note.id)}
                 />
@@ -422,47 +422,11 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
             )}
           </section>
 
-          <section
-            aria-label="참고 영상"
-            className="border-line-line1 rounded-card p-card-pad flex flex-col gap-3 border bg-white"
-          >
-            <div className="flex items-center gap-2">
-              <Film
-                className="text-orange-10"
-                size={20}
-                aria-hidden="true"
-              />
-              <h2 className="font-headline2-heading text-text-main">
-                참고 영상
-              </h2>
-              <Button
-                type="button"
-                variant="outlined"
-                size="compact"
-                className="ml-auto"
-                data-testid="lesson-video-chip"
-                disabled={noteRows.length === 0}
-                onClick={() => setLinkSignal((value) => value + 1)}
-              >
-                <Plus
-                  aria-hidden
-                  className="size-4"
-                />
-                영상 링크
-              </Button>
-            </div>
-            {noteRows.length === 0 && (
-              <p
-                className="font-label-normal text-text-sub1"
-                data-testid="lesson-video-chip-reason"
-              >
-                수업노트가 생기면 영상 링크를 붙일 수 있어요.
-              </p>
-            )}
-            <p className="font-body2-normal text-text-sub1">
-              연결된 참고 영상이 없어요.
-            </p>
-          </section>
+          <LessonVideoCard
+            noteId={firstNoteId ?? null}
+            notesPending={notes.isPending}
+            onAddLink={setLinkRequestId}
+          />
 
           <section
             aria-label="매주 일정과 메모"
