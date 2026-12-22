@@ -439,7 +439,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
         ) : (
           <>
             {viewMode === 'LIST' ? (
-              <div className="gap-grid-gap grid items-start lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+              <div className="gap-grid-gap grid items-start desktop:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                 <section
                   aria-label="내가 할 일"
                   className="min-w-0"

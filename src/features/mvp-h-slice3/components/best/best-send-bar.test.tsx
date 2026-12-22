@@ -6,7 +6,7 @@ import { BestSendBar } from './best-send-bar';
 describe('BestSendBar', () => {
   test('T-TBEST-1 고른 개수와 안내만 보이고 개발 설명은 없다', () => {
     render(<BestSendBar count={3} />);
-    expect(screen.getByText('3개 골랐어요')).toBeVisible();
+    expect(screen.getByText('3개 고름')).toBeVisible();
     expect(screen.queryByText(/준비 중이에요/)).not.toBeInTheDocument();
   });
 
