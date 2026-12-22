@@ -436,7 +436,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
 
   return (
     <div className="gap-block-gap flex flex-col">
-      <header
+      <div
         data-testid="lesson-student-header"
         className="gap-content-gap flex flex-wrap items-center"
       >
@@ -494,7 +494,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
           />
           카톡으로 공유
         </Button>
-      </header>
+      </div>
       {shareUrl && firstNote && (
         <LessonShareSheet
           open

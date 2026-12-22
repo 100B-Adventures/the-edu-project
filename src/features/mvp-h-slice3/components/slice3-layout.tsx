@@ -129,6 +129,8 @@ export const Slice3Page = ({
     ) : null);
   const split = aside !== undefined && aside !== null;
   const headerInPane = split && headerPlacement === 'pane';
+  // 큰 머리(hero)는 시안처럼 격자 첫 칸으로 둔다. 머리 아래 가로지르는 줄(toolbar)이 있으면 순서(머리 → 줄 → 격자)를 위해 격자 밖에 둔다.
+  const heroInGrid = split && Boolean(hero) && !toolbar && !headerInPane;
   const asideCell = split ? (
     <div
       className={cn(
@@ -164,10 +166,14 @@ export const Slice3Page = ({
       // 시안 p58-path.html:6 은 body 바탕이 흰색이다(today·p58-day 와 같다). 58일 진행(path 폭)만 셸 바탕을 흰색으로 바꾼다.
       data-odok-white={width === 'path' || undefined}
     >
-      {!headerInPane && header}
+      {!headerInPane && !heroInGrid && header}
       {toolbar}
       {split ? (
         <SplitLayout ratio={asideRatio}>
+          {/* 시안 p58-path.html .hero{grid-column:1/-1}: 큰 머리(hero)는 두 칸 위를 가로지르는 격자 첫 칸이다 */}
+          {heroInGrid && (
+            <div className="col-span-full min-w-0">{header}</div>
+          )}
           {asideSide === 'start' ? asideCell : mainCell}
           {asideSide === 'start' ? mainCell : asideCell}
         </SplitLayout>

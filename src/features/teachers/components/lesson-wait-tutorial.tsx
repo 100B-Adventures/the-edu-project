@@ -27,9 +27,11 @@ const WaitTutorialInner = () => {
     : false;
   const current = view ? currentTutorialStep(view.steps) : null;
   const k = view ? Math.min(view.steps.length, TOTAL) : 0;
-  const href = current
-    ? hrefFor(current, view?.fixTarget)
-    : '/dashboard/student';
+  // 시안 lesson-teacher.html prog(): 아직 안 했으면(k=0) '튜토리얼 보기' 는 tut.start(내 학습 위 시작 시트)로 가고, 하는 중이면 지금 단계로 이어 간다.
+  const href =
+    current && k > 0
+      ? hrefFor(current, view?.fixTarget)
+      : '/dashboard/student';
   return (
     <section
       aria-label="기다리는 동안 튜토리얼"

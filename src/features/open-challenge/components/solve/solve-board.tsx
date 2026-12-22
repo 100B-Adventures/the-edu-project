@@ -122,6 +122,49 @@ export const SolveBoard = ({
         ? STACKED_PAD_HEIGHT[view]
         : Math.max(520, viewportHeight - 260);
 
+  const sections = (
+    <>
+      <section
+        aria-label="문제"
+        data-testid="solve-problem"
+        className={cn(
+          'relative min-w-0 overflow-hidden',
+          paper
+            ? 'border-line-line1 border-b'
+            : 'border-line-line1 rounded-card border bg-white'
+        )}
+      >
+        {problem}
+      </section>
+      <section
+        aria-label="풀이 칸"
+        data-testid="solve-pad"
+        className={cn(
+          'gap-content-gap flex min-w-0 flex-col',
+          // 시험지형: 종이 바탕 위에 쓰므로 필기판 자체의 테두리·바탕·격자는 걷는다(시안 solve.html .paper canvas, 격자는 .pad 반반·풀이 크게에서만)
+          paper &&
+            '[&_[data-drawing-surface]]:border-transparent [&_[data-drawing-surface]]:bg-transparent [&_[data-drawing-surface]]:bg-none!'
+        )}
+      >
+        {pad(padHeight)}
+      </section>
+    </>
+  );
+  // 시험지형만 문제 → 풀이 칸을 한 열로 묶는다. 다른 보기는 두 칸이 격자 칸 그대로(시안 solve.html .body 의 .prob·.paper 는 격자 바로 아래 두 칸이다).
+  const ownColumn = paper ? (
+    <div
+      data-testid="solve-own-column"
+      className={cn(
+        'flex min-w-0 flex-col',
+        paired && !partnerFirst && 'shell:border-gray-12 shell:border-r-2'
+      )}
+    >
+      {sections}
+    </div>
+  ) : (
+    sections
+  );
+
   return (
     <div
       className={cn(
@@ -165,39 +208,7 @@ export const SolveBoard = ({
             {partner}
           </div>
         )}
-        <div
-          data-testid="solve-own-column"
-          // 시험지형만 문제 → 풀이 칸을 한 열로 묶는다. 다른 보기는 두 칸이 그대로 격자 칸이다.
-          className={cn(
-            paper ? 'flex min-w-0 flex-col' : 'contents',
-            paired && !partnerFirst && 'shell:border-gray-12 shell:border-r-2'
-          )}
-        >
-          <section
-            aria-label="문제"
-            data-testid="solve-problem"
-            className={cn(
-              'relative min-w-0 overflow-hidden',
-              paper
-                ? 'border-line-line1 border-b'
-                : 'border-line-line1 rounded-card border bg-white'
-            )}
-          >
-            {problem}
-          </section>
-          <section
-            aria-label="풀이 칸"
-            data-testid="solve-pad"
-            className={cn(
-              'gap-content-gap flex min-w-0 flex-col',
-              // 시험지형: 종이 바탕 위에 쓰므로 필기판 자체의 테두리·바탕·격자는 걷는다(시안 solve.html .paper canvas, 격자는 .pad 반반·풀이 크게에서만)
-              paper &&
-                '[&_[data-drawing-surface]]:border-transparent [&_[data-drawing-surface]]:bg-transparent [&_[data-drawing-surface]]:bg-none!'
-            )}
-          >
-            {pad(padHeight)}
-          </section>
-        </div>
+        {ownColumn}
         {paired && !partnerFirst && <div className="min-w-0">{partner}</div>}
       </div>
     </div>

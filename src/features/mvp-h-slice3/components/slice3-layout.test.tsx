@@ -59,3 +59,40 @@ describe('Slice3Page 오른쪽 칸 슬롯 요청 4건 (B5② → B5①)', () => 
     ).toContain('shell:gap-x-odok-split-gap-declare');
   });
 });
+
+describe('Slice3Page 큰 머리(hero) 위치 (fqa5-s1j, 시안 p58-path.html .hero{grid-column:1/-1})', () => {
+  test('T-FQA5-HERO1 두 칸 틀이면 hero 는 격자 첫 칸으로 두 칸을 가로지른다', () => {
+    const { container } = frame('aside-340');
+    const split = container.querySelector('[data-split-aside]')!.parentElement!;
+    const hero = screen.getByText('제목').parentElement!;
+    expect(hero.parentElement).toBe(split);
+    expect(hero.className).toContain('col-span-full');
+    expect(split.firstElementChild).toBe(hero);
+  });
+
+  test('T-FQA5-HERO2 머리 아래 가로지르는 줄(toolbar)이 있으면 hero 는 격자 밖에 둔다(머리 → 줄 → 격자 순서)', () => {
+    const { container } = render(
+      <Slice3Page
+        width="wide"
+        asideRatio="best-360"
+        hero={<h1>제목</h1>}
+        toolbar={<div>줄</div>}
+        aside={<aside>오른쪽</aside>}
+      >
+        <section>왼쪽</section>
+      </Slice3Page>
+    );
+    const split = container.querySelector('[data-split-aside]')!.parentElement!;
+    expect(split.contains(screen.getByText('제목'))).toBe(false);
+  });
+
+  test('T-FQA5-HERO3 단열(aside 없음)은 그대로다', () => {
+    const { container } = render(
+      <Slice3Page hero={<h1>제목</h1>}>
+        <section>본문</section>
+      </Slice3Page>
+    );
+    expect(container.querySelector('[data-split-aside]')).toBeNull();
+    expect(screen.getByText('제목')).toBeInTheDocument();
+  });
+});
