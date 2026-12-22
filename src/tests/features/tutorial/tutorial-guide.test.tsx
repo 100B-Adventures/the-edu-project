@@ -17,8 +17,11 @@ const mocks = vi.hoisted(() => ({
   resume: vi.fn(),
 }));
 
-const nav = vi.hoisted(() => ({ path: '/dashboard/student' }));
-vi.mock('next/navigation', () => ({ usePathname: () => nav.path }));
+const nav = vi.hoisted(() => ({ path: '/dashboard/student', push: vi.fn() }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => nav.path,
+  useRouter: () => ({ push: nav.push }),
+}));
 vi.mock('@/features/tutorial/api/tutorial.repository', () => ({
   tutorialRepository: mocks,
 }));
@@ -42,6 +45,7 @@ const openGuide = async () => {
 describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
   beforeEach(() => {
     nav.path = '/dashboard/student';
+    nav.push.mockReset();
     Object.values(mocks).forEach((fn) => fn.mockReset());
     mocks.complete.mockResolvedValue(false);
     mocks.skip.mockResolvedValue(undefined);
@@ -135,6 +139,37 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
     );
     expect(mocks.pause).toHaveBeenCalled();
     expect(mocks.quit).not.toHaveBeenCalled();
+  });
+
+  it('T-TUT-4b 6단계 "다음" 은 마침을 저장한 뒤 내 성과(/learning)로 간다(시안 _tut.js T6 nx=perf, UF-2 n19)', async () => {
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: [1, 2, 3, 4, 5].map((step) => ({ step, state: 'DONE', exp: 5 })),
+      totalExp: 25,
+    });
+    mocks.complete.mockResolvedValue(true);
+    wrap();
+    await openGuide();
+    await userEvent.click(await screen.findByTestId('tutorial-read-next'));
+    expect(mocks.complete).toHaveBeenCalledWith(6);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/learning'));
+  });
+
+  it('T-TUT-4c 6단계 마침 저장이 실패하면 이동하지 않는다', async () => {
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: [1, 2, 3, 4, 5].map((step) => ({ step, state: 'DONE', exp: 5 })),
+      totalExp: 25,
+    });
+    mocks.complete.mockResolvedValue(false);
+    wrap();
+    await openGuide();
+    await userEvent.click(await screen.findByRole('button', { name: '다음' }));
+    await waitFor(() => expect(mocks.complete).toHaveBeenCalledWith(6));
+    expect(nav.push).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('tutorial-read-failed')).toHaveTextContent(
+      '저장하지 못했어요'
+    );
   });
 
   it('T-TUT-5 그만뒀거나 끝난 튜토리얼은 아무것도 그리지 않는다', async () => {
