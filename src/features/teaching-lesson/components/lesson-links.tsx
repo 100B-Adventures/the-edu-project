@@ -24,12 +24,15 @@ export const linkErrorText = (result: LinkResult): string | null =>
 export const LessonLinks = ({
   noteId,
   editable,
+  defaultOpen = false,
 }: {
   noteId: number;
   editable: boolean;
+  /** 참고 영상 카드 머리 칩이 눌려 이 수업 기록의 입력을 처음부터 열어 둘 때. */
+  defaultOpen?: boolean;
 }) => {
   const [links, setLinks] = useState<NoteLink[]>([]);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);

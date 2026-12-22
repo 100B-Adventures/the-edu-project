@@ -18,6 +18,7 @@ import {
   Link2,
   ListChecks,
   NotebookPen,
+  Plus,
 } from 'lucide-react';
 
 import {
@@ -97,6 +98,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
     url: string;
   } | null>(null);
   const [attachNoteId, setAttachNoteId] = useState<number | null>(null);
+  const [linkSignal, setLinkSignal] = useState(0);
   const noteRows: NoteRow[] = notes.data?.content ?? [];
   const problemQueries = useNoteProblemsQueries(
     'teacher',
@@ -275,6 +277,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
                   problems={problemQueries[index]?.data?.problems ?? []}
                   hint={index === 0 ? (saved?.teacherNote ?? null) : null}
                   isAttachOpen={attachNoteId === note.id}
+                  linkSignal={index === 0 ? linkSignal : 0}
                   onPickAttach={() => setAttachNoteId(note.id)}
                   onShare={() => void handleShare(note.id)}
                 />
@@ -432,7 +435,30 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
               <h2 className="font-headline2-heading text-text-main">
                 참고 영상
               </h2>
+              <Button
+                type="button"
+                variant="outlined"
+                size="compact"
+                className="ml-auto"
+                data-testid="lesson-video-chip"
+                disabled={noteRows.length === 0}
+                onClick={() => setLinkSignal((value) => value + 1)}
+              >
+                <Plus
+                  aria-hidden
+                  className="size-4"
+                />
+                영상 링크
+              </Button>
             </div>
+            {noteRows.length === 0 && (
+              <p
+                className="font-label-normal text-text-sub1"
+                data-testid="lesson-video-chip-reason"
+              >
+                수업노트가 생기면 영상 링크를 붙일 수 있어요.
+              </p>
+            )}
             <p className="font-body2-normal text-text-sub1">
               연결된 참고 영상이 없어요.
             </p>
