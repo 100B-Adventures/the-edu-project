@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 import { Button } from '@/shared/components/ui/button';
 import { isTutorialEnabled } from '@/shared/lib/mvp-h-slice';
@@ -87,6 +87,7 @@ const StepList = ({
   onChanged,
   onPause,
 }: StepListProps) => {
+  const router = useRouter();
   const target = hrefFor(current, view.fixTarget);
   const noFixTarget = current.step === 4 && !view.fixTarget;
   // 3단계는 네 차례(시안 T3a~T3d)로 안내한다. 다음을 누르면 한 차례씩 넘어가고, 단계가 바뀌면 처음으로 돌아간다.
@@ -99,8 +100,12 @@ const StepList = ({
       ? `${tip + 1}/${STEP3_TIPS.length} · ${STEP3_TIPS[tip]}`
       : current.text;
   const markRead = async () => {
-    await tutorialRepository.complete(current.step);
+    const saved = await tutorialRepository.complete(current.step);
     onChanged();
+    // 시안 _tut.js T6: 6단계 '다음'은 내 성과(perf)로 가서 거기서 7단계 끝 화면이 뜬다.
+    if (saved && current.step === 6) {
+      router.push(TUTORIAL_STEPS.at(-1)?.href ?? '/learning');
+    }
   };
   const skip = async () => {
     await tutorialRepository.skip(current.step);
@@ -168,6 +173,7 @@ const StepList = ({
                       <Button
                         type="button"
                         size="compact"
+                        data-testid="tutorial-read-next"
                         onClick={() => void markRead()}
                       >
                         {current.step === 6 ? '다음' : '확인했어요'}
