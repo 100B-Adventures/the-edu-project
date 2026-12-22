@@ -99,8 +99,11 @@ const StepList = ({
     : tipped
       ? `${tip + 1}/${STEP3_TIPS.length} · ${STEP3_TIPS[tip]}`
       : current.text;
+  const [readFailed, setReadFailed] = useState(false);
   const markRead = async () => {
+    setReadFailed(false);
     const saved = await tutorialRepository.complete(current.step);
+    if (!saved) setReadFailed(true);
     onChanged();
     // 시안 _tut.js T6: 6단계 '다음'은 내 성과(perf)로 가서 거기서 7단계 끝 화면이 뜬다.
     if (saved && current.step === 6) {
@@ -168,6 +171,15 @@ const StepList = ({
                       >
                         다음
                       </Button>
+                    )}
+                    {readFailed && (
+                      <span
+                        role="alert"
+                        data-testid="tutorial-read-failed"
+                        className="font-caption-normal text-gray-9 w-full"
+                      >
+                        저장하지 못했어요. 잠시 뒤 같은 버튼을 다시 눌러 주세요.
+                      </span>
                     )}
                     {current.kind === 'read' ? (
                       <Button

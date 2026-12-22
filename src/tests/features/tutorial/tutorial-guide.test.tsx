@@ -167,6 +167,9 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
     await userEvent.click(await screen.findByRole('button', { name: '다음' }));
     await waitFor(() => expect(mocks.complete).toHaveBeenCalledWith(6));
     expect(nav.push).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('tutorial-read-failed')).toHaveTextContent(
+      '저장하지 못했어요'
+    );
   });
 
   it('T-TUT-5 그만뒀거나 끝난 튜토리얼은 아무것도 그리지 않는다', async () => {
