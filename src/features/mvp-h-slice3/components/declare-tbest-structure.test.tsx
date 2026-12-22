@@ -373,7 +373,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     expect(
       await within(preview).findByRole('button', { name: '이 노트에 핀 꽂기' })
     ).toBeVisible();
-    expect(within(bar).getByText('0개 골랐어요')).toBeVisible();
+    expect(within(bar).getByText('0개 고름')).toBeVisible();
 
     // 카드를 누르면 미리보기가 바뀐다, 풀이 칩을 누르면 풀이 후보 2건
     fireEvent.click(

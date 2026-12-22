@@ -245,7 +245,7 @@ export const DayRow = ({
   const day = formatDay(note.taughtAt);
   return (
     <li
-      className="relative grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 pb-6 lg:grid-cols-[6rem_minmax(0,1fr)]"
+      className="relative grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-3 pb-6 lg:grid-cols-[6rem_minmax(0,1fr)]"
       data-testid="lesson-day"
     >
       <div className="relative pr-3 text-right">
