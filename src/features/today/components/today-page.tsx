@@ -74,6 +74,12 @@ export const TodayPage = () => {
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [tab, setTab] = useState<TodayTab>('today');
   const defaultApplied = useRef(false);
+  /** 학생이 기본 탭이 정해지기 전에 직접 고른 탭은 늦게 도착한 서버 기본값이 되돌리지 못한다(QA UF-47 n16·17·21·23·26: 이번 주를 눌러도 오늘로 돌아감). */
+  const pickedByUser = useRef(false);
+  const pickTab = (next: TodayTab) => {
+    pickedByUser.current = true;
+    setTab(next);
+  };
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const defaultScopeQuery = useScheduleQuery(today, today);
@@ -81,6 +87,7 @@ export const TodayPage = () => {
   useEffect(() => {
     if (defaultApplied.current || !defaultScopeQuery.data) return;
     defaultApplied.current = true;
+    if (pickedByUser.current) return;
     const kind = defaultScopeQuery.data.defaultScope.kind;
     setTab(kind === 'WEEK' ? 'week' : kind === 'GOAL' ? 'year' : 'today');
   }, [defaultScopeQuery.data]);
@@ -198,7 +205,7 @@ export const TodayPage = () => {
       )}
       {SHELL_CAPABILITIES.program && <TodayProgramCard />}
       <TodaySideCards
-        onChangeGoal={() => setTab('year')}
+        onChangeGoal={() => pickTab('year')}
         done={done}
         total={total}
       />
@@ -246,7 +253,7 @@ export const TodayPage = () => {
               { id: 'year', label: '연간' },
             ]}
             value={tab}
-            onChange={(id) => setTab(id as TodayTab)}
+            onChange={(id) => pickTab(id as TodayTab)}
           />
         )}
         {tab === 'today' && (

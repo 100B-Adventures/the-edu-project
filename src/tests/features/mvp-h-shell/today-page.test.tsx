@@ -151,6 +151,32 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
       'true'
     );
   });
+  it('T-SCH-6 서버 기본 범위가 늦게 와도 학생이 먼저 고른 이번 주 탭을 오늘로 되돌리지 않는다', async () => {
+    let resolveSchedule: (v: unknown) => void = () => {};
+    mocks.get.mockImplementation((url: string) =>
+      url === '/student/schedule'
+        ? new Promise((resolve) => {
+            resolveSchedule = resolve;
+          })
+        : Promise.resolve(OVERVIEW)
+    );
+    const user = userEvent.setup();
+    renderWithQuery(<TodayPage />);
+
+    await user.click(screen.getByRole('tab', { name: '이번 주' }));
+    expect(screen.getByText('이번 주 시간표 화면')).toBeVisible();
+    resolveSchedule({
+      blocks: [],
+      defaultScope: { kind: 'TODAY', until: '2026-11-26' },
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByRole('tab', { name: '이번 주' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByText('이번 주 시간표 화면')).toBeVisible();
+  });
+
   it('T-SHL-C38 단계 배지는 서버 stageChip 값이 있을 때만 제목 옆에 나오고 없으면 숨는다', () => {
     const { unmount } = renderWithQuery(<TodayPage />);
     expect(screen.queryByTestId('stage-chip')).not.toBeInTheDocument();
