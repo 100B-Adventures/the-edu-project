@@ -70,6 +70,7 @@ export const ProgramPathPage = () => {
     <Slice3Page
       width="path"
       asideRatio="aside-360"
+      heroSpansGrid
       hero={
         <ProgramHero
           program={failed ? null : program.data}

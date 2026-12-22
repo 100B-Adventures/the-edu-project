@@ -25,6 +25,8 @@ type Slice3PageProps = {
   asideRatio?: SplitRatio;
   /** 'start' 면 aside 가 왼쪽 칸(레벨 테스트 단계 레일), 기본은 오른쪽 칸. */
   asideSide?: 'start' | 'end';
+  /** true 면 큰 머리(hero)를 두 칸 위를 가로지르는 격자 첫 칸으로 둔다(시안 p58-path.html .hero{grid-column:1/-1}, 58일 진행 전용). 기본은 격자 앞 형제. */
+  heroSpansGrid?: boolean;
   /** 1023 이하에서 aside 칸을 그리지 않는다(시안 saleLayout 은 좁은 폭에서 구매 카드를 그리지 않고 막대만 둔다). */
   asideHiddenBelowShell?: boolean;
   /** 머리와 2단 틀 사이의 한 줄(시안 t.tbest 의 탭 줄처럼 두 칸 위로 가로지르는 줄). header 가 아닌 div 로 그린다. */
@@ -112,6 +114,7 @@ export const Slice3Page = ({
   asideRatio = 'aside-340',
   asideSide = 'end',
   asideHiddenBelowShell = false,
+  heroSpansGrid = false,
   toolbar,
   footer,
   headerPlacement = 'top',
@@ -129,8 +132,9 @@ export const Slice3Page = ({
     ) : null);
   const split = aside !== undefined && aside !== null;
   const headerInPane = split && headerPlacement === 'pane';
-  // 큰 머리(hero)는 시안처럼 격자 첫 칸으로 둔다. 머리 아래 가로지르는 줄(toolbar)이 있으면 순서(머리 → 줄 → 격자)를 위해 격자 밖에 둔다.
-  const heroInGrid = split && Boolean(hero) && !toolbar && !headerInPane;
+  // heroSpansGrid 일 때만 큰 머리(hero)를 격자 첫 칸으로 둔다. 머리 아래 가로지르는 줄(toolbar)이 있으면 순서(머리 → 줄 → 격자)를 위해 격자 밖에 둔다.
+  const heroInGrid =
+    heroSpansGrid && split && Boolean(hero) && !toolbar && !headerInPane;
   const asideCell = split ? (
     <div
       className={cn(

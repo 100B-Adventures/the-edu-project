@@ -61,38 +61,56 @@ describe('Slice3Page 오른쪽 칸 슬롯 요청 4건 (B5② → B5①)', () => 
 });
 
 describe('Slice3Page 큰 머리(hero) 위치 (fqa5-s1j, 시안 p58-path.html .hero{grid-column:1/-1})', () => {
-  test('T-FQA5-HERO1 두 칸 틀이면 hero 는 격자 첫 칸으로 두 칸을 가로지른다', () => {
-    const { container } = frame('aside-340');
-    const split = container.querySelector('[data-split-aside]')!.parentElement!;
-    const hero = screen.getByText('제목').parentElement!;
-    expect(hero.parentElement).toBe(split);
-    expect(hero.className).toContain('col-span-full');
-    expect(split.firstElementChild).toBe(hero);
-  });
-
-  test('T-FQA5-HERO2 머리 아래 가로지르는 줄(toolbar)이 있으면 hero 는 격자 밖에 둔다(머리 → 줄 → 격자 순서)', () => {
-    const { container } = render(
+  const grid = (props: { heroSpansGrid?: boolean; toolbar?: boolean }) =>
+    render(
       <Slice3Page
         width="wide"
-        asideRatio="best-360"
-        hero={<h1>제목</h1>}
-        toolbar={<div>줄</div>}
+        asideRatio="aside-340"
+        heroSpansGrid={props.heroSpansGrid}
+        toolbar={props.toolbar ? <div>줄</div> : undefined}
+        hero={
+          <>
+            <nav>탭</nav>
+            <div>카드</div>
+          </>
+        }
         aside={<aside>오른쪽</aside>}
       >
         <section>왼쪽</section>
       </Slice3Page>
     );
-    const split = container.querySelector('[data-split-aside]')!.parentElement!;
-    expect(split.contains(screen.getByText('제목'))).toBe(false);
+  const splitOf = (c: HTMLElement) =>
+    c.querySelector('[data-split-aside]')!.parentElement!;
+
+  test('T-FQA5-HERO1 heroSpansGrid 면 hero 는 격자 첫 칸으로 두 칸을 가로지른다', () => {
+    const { container } = grid({ heroSpansGrid: true });
+    const cell = screen.getByText('탭').parentElement!;
+    expect(cell.parentElement).toBe(splitOf(container));
+    expect(cell.className).toContain('col-span-full');
+    expect(splitOf(container).firstElementChild).toBe(cell);
   });
 
-  test('T-FQA5-HERO3 단열(aside 없음)은 그대로다', () => {
-    const { container } = render(
-      <Slice3Page hero={<h1>제목</h1>}>
-        <section>본문</section>
+  test('T-FQA5-HERO2 기본은 hero 가 격자 앞 형제다(자기선언의 탭·카드 두 덩어리와 판매의 sr-only hero 가 그대로)', () => {
+    const { container } = grid({});
+    expect(splitOf(container).contains(screen.getByText('탭'))).toBe(false);
+    expect(screen.getByText('탭').parentElement).toBe(
+      screen.getByTestId('mvp-h-slice3-page')
+    );
+    const sr = render(
+      <Slice3Page
+        hero={<span className="sr-only">머리</span>}
+        aside={<aside>오른쪽</aside>}
+      >
+        <section>왼쪽</section>
       </Slice3Page>
     );
-    expect(container.querySelector('[data-split-aside]')).toBeNull();
-    expect(screen.getByText('제목')).toBeInTheDocument();
+    expect(splitOf(sr.container).contains(screen.getByText('머리'))).toBe(
+      false
+    );
+  });
+
+  test('T-FQA5-HERO3 toolbar 가 있으면 켜도 hero 는 격자 밖(머리 → 줄 → 격자)', () => {
+    const { container } = grid({ heroSpansGrid: true, toolbar: true });
+    expect(splitOf(container).contains(screen.getByText('탭'))).toBe(false);
   });
 });
