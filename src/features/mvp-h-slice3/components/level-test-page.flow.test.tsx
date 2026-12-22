@@ -74,6 +74,7 @@ const toPhotoStep = async () => {
 describe('레벨 테스트 흐름 보충(시안 3.1.9 level.html)', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
     vi.clearAllMocks();
     mocks.startLevel.mockResolvedValue({
       testId: 7,
@@ -119,13 +120,49 @@ describe('레벨 테스트 흐름 보충(시안 3.1.9 level.html)', () => {
     ).toBeEnabled();
   });
 
-  test('T-LT-M98 실전편 사진 단계에 자기선언 쓰기 링크가 있다(/declarations/new)', async () => {
+  const addPhoto = async () => {
+    fireEvent.change(screen.getByLabelText('실전편 사진 PNG'), {
+      target: { files: [new File(['p'], 'book.png', { type: 'image/png' })] },
+    });
+    expect(await screen.findByText('실전편 사진을 더했어요')).toBeVisible();
+  };
+
+  test('T-LT-M98 자기선언 쓰기 링크는 사진을 올린 뒤에만 보이고 /declarations/new?from=level 로 간다', async () => {
     renderWithProviders(<LevelTestPage />);
     await toPhotoStep();
+    expect(screen.queryByRole('link', { name: '자기선언 쓰기' })).toBeNull();
+    await addPhoto();
     expect(screen.getByRole('link', { name: '자기선언 쓰기' })).toHaveAttribute(
       'href',
-      '/declarations/new'
+      '/declarations/new?from=level'
     );
+    fireEvent.click(screen.getByRole('button', { name: '사진 빼기' }));
+    expect(screen.queryByRole('link', { name: '자기선언 쓰기' })).toBeNull();
+  });
+
+  test('T-LT-M98b 선언 쓰기에 다녀와 다시 그려도(재마운트) 사진 단계와 올린 사진이 남는다', async () => {
+    const first = renderWithProviders(<LevelTestPage />);
+    await toPhotoStep();
+    await addPhoto();
+    first.unmount();
+    renderWithProviders(<LevelTestPage />);
+    expect(await screen.findByText('실전편 사진을 더했어요')).toBeVisible();
+    expect(screen.getByRole('link', { name: '자기선언 쓰기' })).toBeVisible();
+    expect(screen.queryByText('문제 11')).toBeNull();
+  });
+
+  test('T-LT-M98c 제출이 실패한 뒤 다시 그려도 올린 사진이 남는다', async () => {
+    mocks.submitLevel.mockRejectedValueOnce(new Error('network'));
+    const first = renderWithProviders(<LevelTestPage />);
+    await toPhotoStep();
+    await addPhoto();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
+    );
+    await waitFor(() => expect(mocks.submitLevel).toHaveBeenCalled());
+    first.unmount();
+    renderWithProviders(<LevelTestPage />);
+    expect(await screen.findByText('실전편 사진을 더했어요')).toBeVisible();
   });
 
   test('T-LT-A034 인터넷이 끊기면 안내가 뜨고 제출이 잠기며 답은 이 기기에 남는다', async () => {

@@ -314,10 +314,19 @@ export const useLevelTestFlow = () => {
 
   const uploadFlowPhoto = async (file: File) => {
     if (!session) throw new Error('LEVEL_TEST_SESSION_REQUIRED');
-    setPhotoMediaId(
-      await slice3Repository.uploadLevelHandwriting(session.testId, file)
+    const mediaId = await slice3Repository.uploadLevelHandwriting(
+      session.testId,
+      file
     );
+    setPhotoMediaId(mediaId);
+    return mediaId;
   };
+
+  /** 자기선언 쓰기에 다녀온 뒤 올려 둔 사진을 이어받는다(M98). */
+  const restoreFlowPhoto = useCallback(
+    (mediaId: number) => setPhotoMediaId(mediaId),
+    []
+  );
 
   const removeFlowPhoto = () => setPhotoMediaId(null);
 
@@ -409,6 +418,7 @@ export const useLevelTestFlow = () => {
     error,
     photoMediaId,
     uploadFlowPhoto,
+    restoreFlowPhoto,
     removeFlowPhoto,
     setError,
     start,

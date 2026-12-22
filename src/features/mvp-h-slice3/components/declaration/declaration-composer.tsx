@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import Link from 'next/link';
+
 import { Button } from '@/shared/components/ui/button';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { Textarea } from '@/shared/components/ui/textarea';
@@ -92,12 +94,15 @@ type DeclarationComposerProps = {
   onKindChange: (kind: DeclarationKind) => void;
   /** 저장·공개가 끝나면 왼쪽 목록을 다시 읽게 한다. */
   onChanged: () => void;
+  /** 레벨 테스트에서 왔으면 저장한 뒤 레벨 테스트(AI 분석)로 돌아가는 길을 보인다(M99). */
+  returnToLevel?: boolean;
 };
 
 export const DeclarationComposer = ({
   kind,
   onKindChange,
   onChanged,
+  returnToLevel = false,
 }: DeclarationComposerProps) => {
   const [body, setBody] = useState('');
   const [aiConsent, setAiConsent] = useState(false);
@@ -615,6 +620,15 @@ export const DeclarationComposer = ({
         >
           {notice}
         </p>
+      )}
+      {returnToLevel && saved && (
+        <Link
+          href="/level"
+          data-testid="declare-back-to-level"
+          className="bg-odok-acc-deep rounded-button font-label-heading min-h-touch-min inline-flex items-center self-start px-4 text-white"
+        >
+          레벨 테스트로 돌아가기 · AI 분석 받기
+        </Link>
       )}
       {message && (
         <p className="font-body2-heading text-system-warning">{message}</p>
