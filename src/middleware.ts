@@ -108,9 +108,13 @@ function studentGateResponse(req: NextRequest) {
   if (!isStudentGatePath(req.nextUrl.pathname)) return null;
   const url = req.nextUrl.clone();
   url.pathname = '/login-required';
-  url.search = /^\/dashboard\/student\/room(?:\/|$)/.test(req.nextUrl.pathname)
-    ? '?hint=lesson'
-    : '';
+  // 시안 screens/*.html 의 화면별 안내(gateAnon). 없는 화면은 기본 문구.
+  const hint = [
+    [/^\/dashboard\/student\/room(?:\/|$)/, 'lesson'],
+    [/^\/dashboard\/student\/program(?:\/|$)/, 'p58'],
+    [/^\/dashboard\/student\/?$/, 'today'],
+  ].find(([path]) => (path as RegExp).test(req.nextUrl.pathname))?.[1];
+  url.search = hint ? `?hint=${hint}` : '';
   return NextResponse.rewrite(url);
 }
 
@@ -216,7 +220,9 @@ const withFirstVisitCookie = (req: NextRequest, res: NextResponse) => {
   const entry = firstVisitEntry(req.nextUrl.pathname);
   res.cookies.set(
     FIRST_VISIT_COOKIE,
-    encodeURIComponent(JSON.stringify({ ...entry, at: new Date().toISOString() })),
+    encodeURIComponent(
+      JSON.stringify({ ...entry, at: new Date().toISOString() })
+    ),
     {
       httpOnly: true,
       sameSite: 'lax',

@@ -36,9 +36,15 @@ const PRIVATE_APP_ROUTE =
 export const isPrivateAppRoute = (pathname: string | null | undefined) =>
   pathname != null && PRIVATE_APP_ROUTE.test(pathname);
 
-/** 비회원에게 위 공개 GNB 대신 앱 틀(왼쪽 메뉴·위 막대, LevelGuestShell)을 쓰는 주소. 시안 library.html 은 손님도 앱 틀을 본다. */
+/**
+ * 비회원에게 위 공개 GNB 대신 앱 틀(왼쪽 메뉴·위 막대, LevelGuestShell)을 쓰는 주소. 시안 library.html 은 손님도 앱 틀을 본다.
+ * 학생 화면 막힘(_shell.js gate, role=anon)도 둘러보기 앱 틀이다. 미들웨어 rewrite 라 서버는 `/login-required`, 브라우저는 원래 주소를 본다.
+ */
+const GUEST_APP_SHELL_ROUTE =
+  /^\/(?:library(?:\/.*)?|login-required|dashboard\/student(?:\/.*)?|mypage|notifications)$/;
+
 export const isGuestAppShellRoute = (pathname: string | null | undefined) =>
-  pathname != null && /^\/library(\/.*)?$/.test(pathname);
+  pathname != null && GUEST_APP_SHELL_ROUTE.test(pathname);
 
 export type PublicGnbLink = { label: string; href: string };
 

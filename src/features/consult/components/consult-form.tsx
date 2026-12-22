@@ -498,11 +498,11 @@ export function ConsultForm() {
 /** /consult 본문: 왼쪽 폼, 오른쪽(휴대폰은 아래) 먼저 올라온 고민과 답. */
 export function ConsultPageBody() {
   return (
-    <div className="max-w-shell-wide desktop:px-20 mx-auto grid w-full grid-cols-1 gap-10 px-4 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-9">
+    <div className="mx-auto grid w-full max-w-300 grid-cols-1 gap-10 px-4 py-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
       <section>
         <ConsultForm />
       </section>
-      <aside className="flex flex-col gap-4">
+      <aside className="flex flex-col gap-4 lg:self-start">
         <ConsultCases />
       </aside>
     </div>

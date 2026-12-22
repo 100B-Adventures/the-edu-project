@@ -66,8 +66,11 @@ export const GlobalRoleNavigationShell = ({
       <div
         className={cn(
           'flex flex-col',
-          !(showPublicTabBar && isGuestAppShellRoute(pathname)) &&
-            'mt-header-height',
+          !(
+            isMvpHShellEnabled() &&
+            session.status === 'unauthenticated' &&
+            isGuestAppShellRoute(pathname)
+          ) && 'mt-header-height',
           role === 'ROLE_STUDENT' &&
             'shell:pb-0 pb-[calc(var(--spacing-control-xl)+var(--spacing-section-gap-mobile)+env(safe-area-inset-bottom))]',
           (role === 'ROLE_TEACHER' || role === 'ROLE_PARENT') &&

@@ -136,6 +136,16 @@ export const LevelGuestShell = ({
         data-testid="level-guest-topbar"
       >
         <div className="gap-content-gap flex min-w-0 items-center">
+          {/* 시안 _shell.js: 제목 없는 화면(bare)의 폰 머리에는 로고가 온다. 넓은 폭은 사이드바 로고. */}
+          {!title && (
+            <Link
+              href="/"
+              aria-label="오독공 홈으로"
+              className="shell:hidden min-h-touch-min inline-flex items-center"
+            >
+              <OdokLogo />
+            </Link>
+          )}
           {backHref && (
             <Link
               href={backHref}
