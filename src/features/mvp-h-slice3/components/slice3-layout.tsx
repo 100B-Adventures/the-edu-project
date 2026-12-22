@@ -57,7 +57,7 @@ const STICKY_CLASS: Partial<Record<SplitRatio, string>> = {
   'aside-360': 'shell:sticky shell:top-odok-aside-top',
   // 시안 .bdet(legacy-v3.16.0.html:26897)은 sticky top 이다. 앱은 아래 따라오는 막대(.sbar, 26743) 위까지만 차지해 화면보다 길어도 안쪽 스크롤로 끝 단추까지 닿는다.
   'best-360':
-    'sticky top-odok-aside-top desktop:max-h-[calc(100vh-var(--spacing-odok-aside-top)-var(--spacing-odok-aside-bottom-clear))] desktop:overflow-y-auto',
+    'shell:sticky shell:top-odok-aside-top shell:max-h-[calc(100vh-var(--spacing-odok-aside-top)-var(--spacing-odok-aside-bottom-clear))] shell:overflow-y-auto',
   declare: 'shell:sticky shell:top-odok-aside-top-declare',
   'rail-200': 'shell:sticky shell:top-odok-rail-top',
 };

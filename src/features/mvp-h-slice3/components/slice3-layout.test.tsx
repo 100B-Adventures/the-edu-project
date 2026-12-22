@@ -50,8 +50,8 @@ describe('Slice3Page 오른쪽 칸 슬롯 요청 4건 (B5② → B5①)', () => 
   test('④ best-360: 2단 간격 24px 토큰(split-gap), declare 는 28px 토큰', () => {
     const { container, unmount } = frame('best-360');
     const split = container.querySelector('[data-split-aside]')!.parentElement!;
-    expect(split.className).toContain('desktop:gap-x-odok-split-gap');
-    expect(split.className).toContain('desktop:grid-split-aside-360');
+    expect(split.className).toContain('shell:gap-x-odok-split-gap');
+    expect(split.className).toContain('shell:grid-split-aside-360');
     unmount();
     const declare = frame('declare').container;
     expect(
