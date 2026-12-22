@@ -586,6 +586,14 @@ export const LevelTestPage = () => {
                 {photo.failed}
               </p>
             )}
+            {/* M98(회장 원문 24333): 실전편 사진 단계에서 자기선언 쓰기로 가는 길. 레벨 테스트 진행은 그대로 남는다. */}
+            <Link
+              href="/declarations/new"
+              data-testid="level-declare-link"
+              className="font-label-heading text-orange-10 min-h-touch-min inline-flex items-center self-start underline"
+            >
+              자기선언 쓰기
+            </Link>
           </div>
           <div className="gap-content-gap flex">
             <Button

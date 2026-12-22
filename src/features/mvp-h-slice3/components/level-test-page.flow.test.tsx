@@ -119,6 +119,15 @@ describe('레벨 테스트 흐름 보충(시안 3.1.9 level.html)', () => {
     ).toBeEnabled();
   });
 
+  test('T-LT-M98 실전편 사진 단계에 자기선언 쓰기 링크가 있다(/declarations/new)', async () => {
+    renderWithProviders(<LevelTestPage />);
+    await toPhotoStep();
+    expect(screen.getByRole('link', { name: '자기선언 쓰기' })).toHaveAttribute(
+      'href',
+      '/declarations/new'
+    );
+  });
+
   test('T-LT-A034 인터넷이 끊기면 안내가 뜨고 제출이 잠기며 답은 이 기기에 남는다', async () => {
     renderWithProviders(<LevelTestPage />);
     await toPhotoStep();
