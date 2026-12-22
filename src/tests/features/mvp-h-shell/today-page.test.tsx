@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 
 import { TodayPage } from '@/features/today/components/today-page';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -151,12 +151,13 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
       'true'
     );
   });
-  it('T-SCH-6 서버 기본 범위가 늦게 와도 학생이 먼저 고른 이번 주 탭을 오늘로 되돌리지 않는다', async () => {
-    let resolveSchedule: (v: unknown) => void = () => {};
+  it('T-SCH-5b 서버 기본 범위가 늦게 와도 학생이 먼저 고른 이번 주 탭을 오늘로 되돌리지 않는다', async () => {
+    // 일정 조회는 보류해 두었다가 학생이 탭을 누른 뒤에 전부 푼다(기본 탭 조회와 이번 주 조회가 같은 주소를 쓴다).
+    const pending: Array<(v: unknown) => void> = [];
     mocks.get.mockImplementation((url: string) =>
       url === '/student/schedule'
         ? new Promise((resolve) => {
-            resolveSchedule = resolve;
+            pending.push(resolve);
           })
         : Promise.resolve(OVERVIEW)
     );
@@ -165,11 +166,16 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
 
     await user.click(screen.getByRole('tab', { name: '이번 주' }));
     expect(screen.getByText('이번 주 시간표 화면')).toBeVisible();
-    resolveSchedule({
-      blocks: [],
-      defaultScope: { kind: 'TODAY', until: '2026-11-26' },
+    expect(pending.length).toBeGreaterThan(0);
+    await act(async () => {
+      for (const resolve of pending) {
+        resolve({
+          blocks: [],
+          defaultScope: { kind: 'TODAY', until: '2026-11-26' },
+        });
+      }
+      await new Promise((r) => setTimeout(r, 50));
     });
-    await new Promise((r) => setTimeout(r, 50));
     expect(screen.getByRole('tab', { name: '이번 주' })).toHaveAttribute(
       'aria-selected',
       'true'
