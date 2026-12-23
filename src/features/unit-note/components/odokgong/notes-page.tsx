@@ -17,7 +17,7 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useQueries } from '@tanstack/react-query';
-import { BookOpen, PanelTop, Plus } from 'lucide-react';
+import { BookOpen, Plus } from 'lucide-react';
 
 import { GrandUnitPickerDialog } from './grand-unit-picker-dialog';
 import { NotesGrid } from './notes-grid';
@@ -188,10 +188,27 @@ export const NotesPage = () => {
           onClick={() => setImportOpen(true)}
           data-testid="notes-head-solve-upload"
         >
-          <PanelTop
-            size={20}
+          {/* 시안 _shell.js 'board' 그림(네모 판에 줄 셋). */}
+          <svg
+            viewBox="0 0 24 24"
+            width={20}
+            height={20}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
             aria-hidden="true"
-          />
+          >
+            <rect
+              x="3"
+              y="4"
+              width="18"
+              height="16"
+              rx="2"
+            />
+            <path d="M3 9h18M8 13h3M8 16h6" />
+          </svg>
         </Button>
       </div>
       {!online && (
