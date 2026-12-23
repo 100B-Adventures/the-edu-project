@@ -67,7 +67,8 @@ export const showBottomToast = (
     <BottomToastContent
       message={message}
       action={options.action}
-      plain={options.plain}
+      // 시안 _shell.js toast 에는 닫기 X 가 없다. 저절로 안 닫히는 알림만 X 를 둔다(갇히지 않게).
+      plain={options.plain ?? !options.persist}
       closeToast={() => {
         // 닫는 동안 오는 새 알림이 사라지는 알림에 얹히지 않게 자리를 먼저 비운다.
         if (liveToastId === id) {

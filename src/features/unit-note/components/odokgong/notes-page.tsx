@@ -162,7 +162,7 @@ export const NotesPage = () => {
             asChild
             variant="outlined"
             size="icon"
-            className="shrink-0 rounded-full"
+            className="border-line-line1 shrink-0 rounded-full"
           >
             <Link
               href={PRIVATE.DASHBOARD.UNIT_NOTE_NEW(activeNodeId)}
@@ -183,7 +183,7 @@ export const NotesPage = () => {
             size="icon"
             aria-label="개념노트 쓰기"
             title="개념노트 쓰기"
-            className="shrink-0 rounded-full"
+            className="border-line-line1 shrink-0 rounded-full"
             // 노트 목록을 받기 전에는 어느 단원에 쓸지 몰라 단원 고르기로 갈 뿐이다. 받은 뒤 링크로 바뀌는 사이 눌리지 않게 막아 첫 누름이 헛돌지 않게 한다(QA N-4).
             disabled={libraryQuery.isPending}
             aria-busy={libraryQuery.isPending}
@@ -202,7 +202,7 @@ export const NotesPage = () => {
           size="icon"
           aria-label="새 문제 풀기"
           title="새 문제 풀기"
-          className="shrink-0 rounded-full"
+          className="border-line-line1 shrink-0 rounded-full"
           disabled={!online}
           onClick={() => setImportOpen(true)}
           data-testid="notes-head-solve-upload"

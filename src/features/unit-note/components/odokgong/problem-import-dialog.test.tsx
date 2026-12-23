@@ -121,12 +121,12 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
     expect(list.textContent).toContain('58일 22일차 · 오늘의 실전');
     expect(list.textContent).not.toContain('유형 연습 1번');
     expect(list.textContent).not.toContain('유형 연습 3번');
-    // 행 버튼: 창이 닫히고 토스트가 뜨며 그 문제(4052)의 풀이판으로 간다.
+    // 행 버튼: 창이 닫히고 토스트가 뜨며 내 노트에 남는다(시안 notes.html:176, 12-23 결정).
     await user.click(screen.getByTestId('problem-import-take'));
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4052')
+      expect(mocks.toast).toHaveBeenCalledWith(IMPORT_TAKEN_TOAST)
     );
-    expect(mocks.toast).toHaveBeenCalledWith(IMPORT_TAKEN_TOAST);
+    expect(mocks.push).not.toHaveBeenCalled();
     // T-G5-START-FE-1 풀기 시작 순간 그 문제를 N회독 새로 풀 문제로 등록한다(AC-62b).
     expect(mocks.startNew).toHaveBeenCalledWith(4052);
     expect(onClose).toHaveBeenCalled();
@@ -250,8 +250,8 @@ describe('시험 항목 QA1 문제 가져오기 창 (시안 notes.html:137-139·
     expect(mocks.toast).toHaveBeenCalledWith(
       '풀이를 시작해요. 다 풀면 N회독에 들어가요'
     );
-    // PRD AC-85b·FR-62: 행의 문제(4012) 풀이판으로 들어간다.
-    expect(mocks.push).toHaveBeenCalledWith('/open-challenge/4012');
+    // 시안 notes.html:176: 풀이판으로 넘기지 않는다.
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it('T-G5-START-FE-5 거절: 등록(startNew)에 실패하면 성공 알림·이동 없이 창을 둔 채 다시 누르라고 알린다', async () => {

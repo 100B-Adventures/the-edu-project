@@ -12,7 +12,7 @@ export const NoteFocusToggle = ({ onFocus }: { onFocus: () => void }) => (
     aria-label="집중"
     data-testid="note-focus-toggle"
     onClick={onFocus}
-    className="max-shell:size-9 max-shell:min-h-0 max-shell:min-w-0 size-11 shrink-0 rounded-full bg-white p-0"
+    className="border-line-line1 max-shell:size-9 max-shell:min-h-0 max-shell:min-w-0 size-11 shrink-0 rounded-full bg-white p-0"
   >
     <Focus
       size={16}
