@@ -111,7 +111,7 @@ function studentGateResponse(req: NextRequest) {
   // 시안 screens/*.html 의 화면별 안내(gateAnon). 없는 화면은 기본 문구.
   const hint = [
     [/^\/dashboard\/student\/room(?:\/|$)/, 'lesson'],
-    [/^\/dashboard\/student\/program(?:\/|$)/, 'p58'],
+    [/^\/dashboard\/student\/program\/?$/, 'p58'],
     [/^\/dashboard\/student\/?$/, 'today'],
   ].find(([path]) => (path as RegExp).test(req.nextUrl.pathname))?.[1];
   url.search = hint ? `?hint=${hint}` : '';

@@ -12,16 +12,15 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(''),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
+const viewer = vi.hoisted(() => ({
+  status: 'unauthenticated',
+  member: null as { role: string } | null,
+}));
 vi.mock('@/providers/session/session-context', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/providers/session/session-context')
   >()),
-  useSession: () => ({
-    status: 'unauthenticated',
-    member: null,
-    error: null,
-    refresh: vi.fn(),
-  }),
+  useSession: () => ({ ...viewer, error: null, refresh: vi.fn() }),
 }));
 vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
   slice3Repository: { feed: vi.fn().mockResolvedValue([]) },
@@ -84,5 +83,28 @@ describe('QA r7 s2 공개 화면 배치 (시안 v3.1.13)', () => {
     for (const path of ['/', '/community', '/dashboard/teacher', '/consult']) {
       expect(isGuestAppShellRoute(path)).toBe(false);
     }
+  });
+
+  it.each([
+    [undefined, '내 노트·풀이·회독 기록은 로그인한 학생만 봐요'],
+    ['constructor', '내 노트·풀이·회독 기록은 로그인한 학생만 봐요'],
+    ['p58', '58일 길은 프로그램 학생만 봐요'],
+  ])('막힘 화면 안내 문구 hint=%s', async (hint, text) => {
+    renderWithProviders(
+      await LoginRequiredPage({ searchParams: Promise.resolve({ hint }) })
+    );
+    expect(screen.getByTestId('login-required')).toHaveTextContent(text);
+  });
+
+  it('로그인한 학생이 막힘 주소에 닿으면 손님용 아래 탭을 겹쳐 그리지 않는다', async () => {
+    Object.assign(viewer, {
+      status: 'authenticated',
+      member: { role: 'ROLE_STUDENT' },
+    });
+    renderWithProviders(
+      await LoginRequiredPage({ searchParams: Promise.resolve({}) })
+    );
+    expect(screen.queryByTestId('public-tab-bar')).not.toBeInTheDocument();
+    Object.assign(viewer, { status: 'unauthenticated', member: null });
   });
 });

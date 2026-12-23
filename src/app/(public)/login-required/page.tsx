@@ -28,6 +28,11 @@ export default async function LoginRequiredPage({
     <LevelGuestShell
       title=""
       subtitle={null}
+      guestFooter={
+        <div className="shell:hidden fixed inset-x-0 bottom-0 z-(--z-layer-chrome)">
+          <PublicTabBar />
+        </div>
+      }
     >
       <main
         data-testid="login-required"
@@ -35,12 +40,11 @@ export default async function LoginRequiredPage({
       >
         <StudentGate
           kind="anon"
-          anonHint={hint ? HINTS[hint] : undefined}
+          anonHint={
+            hint && Object.hasOwn(HINTS, hint) ? HINTS[hint] : undefined
+          }
         />
       </main>
-      <div className="shell:hidden fixed inset-x-0 bottom-0 z-(--z-layer-chrome)">
-        <PublicTabBar />
-      </div>
     </LevelGuestShell>
   );
 }

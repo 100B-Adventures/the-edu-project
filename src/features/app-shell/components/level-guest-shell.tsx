@@ -56,12 +56,15 @@ export const LevelGuestShell = ({
   title = '58일 레벨 테스트',
   subtitle = '오독공 4기 · 11/24 시작',
   backHref,
+  guestFooter,
 }: {
   children: ReactNode;
   title?: string;
   subtitle?: string | null;
   /** 있으면 위 막대 왼쪽에 뒤로 화살표를 둔다(시안 library 390: 뒤로 · 내 서재). */
   backHref?: string;
+  /** 비회원 틀에서만 그리는 아래쪽 요소(아래 탭). 로그인한 역할 셸은 자기 탭이 있어 그리지 않는다. */
+  guestFooter?: ReactNode;
 }) => {
   const session = useSession();
   const role = session.member?.role;
@@ -178,6 +181,7 @@ export const LevelGuestShell = ({
       </header>
 
       <div className="w-full">{children}</div>
+      {guestFooter}
     </div>
   );
 };

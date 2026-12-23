@@ -60,4 +60,11 @@ describe('비회원 학생 화면 막힘 (PRD AC-90f, M23)', () => {
       );
     }
   });
+
+  it('T-M23-05 58일 날 화면은 안내를 붙이지 않는다(시안 p58-day.html:152 에 gateAnon 없음, p58-path.html:247 만 있음)', () => {
+    const response = middleware(html('/dashboard/student/program/days/3'));
+    const rewrite = response.headers.get('x-middleware-rewrite');
+    expect(rewrite).toContain('/login-required');
+    expect(rewrite).not.toContain('hint=');
+  });
 });
