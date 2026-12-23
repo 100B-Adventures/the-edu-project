@@ -8,6 +8,7 @@ import { InkPhotos } from './ink-photos';
 const photo: PhotoObject = {
   id: 'p1',
   src: 'data:image/png;base64,',
+  mediaId: 'm1',
   x: 0.25,
   y: 0.25,
   w: 0.4,
