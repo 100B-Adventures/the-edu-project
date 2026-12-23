@@ -1,6 +1,8 @@
 'use client';
 
 import { Button, Dialog } from '@/shared/components/ui';
+import { DIALOG_BOTTOM_SHEET } from '@/shared/components/ui/dialog';
+import { cn } from '@/shared/lib';
 import { Loader2 } from 'lucide-react';
 
 /** 시안 review.html upEdge(): E-UP-2 올리는 중 · 실패 ·  (PRD AC-86e, FR-62). */
@@ -11,8 +13,10 @@ export type ImportStatus =
   | null;
 
 /** 시안 review.html upEdge() 창: 1023 이하는 아래 시트, 그 위는 가운데 창. */
-const SHEET =
-  'max-w-dialog-sm p-card-pad gap-4 max-shell:top-auto max-shell:bottom-0 max-shell:max-w-full max-shell:translate-y-0 max-shell:rounded-b-none';
+const SHEET = cn(
+  'max-w-dialog-sm p-card-pad gap-4 max-shell:max-w-full',
+  DIALOG_BOTTOM_SHEET
+);
 
 export const ImportStatusDialog = ({
   status,

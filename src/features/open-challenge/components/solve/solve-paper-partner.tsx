@@ -81,19 +81,20 @@ export const SolvePaperPartner = ({
           </ol>
         )}
       </div>
-      {/* 시안 .paper 둘째 문제 아래는 필기 자리다. 앱은 문제마다 따로 저장하므로 누르면 그 문제 풀이 화면으로 간다. */}
-      <Link
-        href={href}
-        aria-label={`${number} 풀러 가기`}
-        data-testid="solve-pair-go"
-        className="text-gray-6 hover:bg-gray-1 font-body2-heading flex min-h-64 flex-1 flex-col items-center justify-center gap-2 transition-colors duration-150"
-      >
+      {/* 시안 .paper 둘째 문제 아래는 필기 자리다. 앱은 문제마다 따로 저장해 여기서는 쓰지 않고, 보이는 단추로만 그 문제로 간다. */}
+      <div className="text-gray-6 flex min-h-64 flex-1 flex-col items-center justify-center gap-3">
         <Pencil
           size={24}
           aria-hidden
         />
-        펜슬로 풀이를 적어보세요
-      </Link>
+        <Link
+          href={href}
+          data-testid="solve-pair-go"
+          className="bg-orange-1 text-orange-11 rounded-button font-body2-heading min-h-touch-min flex items-center px-4"
+        >
+          {number} 풀러 가기
+        </Link>
+      </div>
     </section>
   );
 };

@@ -129,7 +129,7 @@ const Grip = () => (
 );
 
 /** 시안 `.wt b` 14.5px 800. */
-const SOLVE_TITLE = 'text-[0.90625rem] font-extrabold';
+const SOLVE_TITLE = 'font-body2-heading';
 
 /** 붙은 창 머리. 끌면 떨어진다(onDrag). 터치·펜도 끌 수 있게 1024 이상에서는 브라우저의 화면 이동을 끈다. */
 export const DockedWindowHead = ({

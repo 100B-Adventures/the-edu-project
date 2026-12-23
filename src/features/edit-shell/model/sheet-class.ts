@@ -1,0 +1,45 @@
+import { cn } from '@/shared/lib';
+
+/**
+ * 풀이·백지의 1023 이하 시트 자리.
+ * 제출 전에 펼친 창만 도구 막대까지 덮는다(시안 _notekit.css .win.fw-sheet).
+ * 접은 창은 제목줄이 제출 단추를 가리지 않게, 전체 화면에서는 떠 있는 막대가 창 아래를 가리지 않게 막대 위에 앉는다.
+ * 제출 뒤(풀이노트)는 늘 막대 위다(시안 solve.html:903).
+ */
+export const sheetClass = ({
+  panelId,
+  coverBar,
+  full,
+  collapsed,
+  enlarged,
+}: {
+  panelId: string;
+  coverBar: boolean;
+  full: boolean;
+  collapsed: boolean;
+  enlarged: boolean;
+}) => {
+  const base =
+    'max-shell:left-0! max-shell:rounded-b-none! max-shell:rounded-t-[1.25rem]! max-shell:border-x-0! max-shell:bg-white!';
+  if (coverBar && !full && !collapsed)
+    return cn(
+      base,
+      'max-shell:right-0! max-shell:bottom-0! max-shell:z-55! max-shell:border-b-0!',
+      // 시안 clean-frame 의 개념노트 창만 좌우 8px 을 남긴다(solve.html:498 #w-note)
+      panelId === 'concept-note' && 'max-shell:left-2! max-shell:right-2!',
+      enlarged ? 'max-shell:h-[86dvh]' : 'max-shell:h-[56dvh]'
+    );
+  return cn(
+    base,
+    'max-shell:right-18!',
+    // 전체 화면의 막대는 바닥에서 1rem 떠 있다
+    full
+      ? 'bottom-[calc(var(--edit-bar-h,0px)+env(safe-area-inset-bottom)+1.5rem)]'
+      : 'bottom-[calc(var(--edit-bar-h,0px)+env(safe-area-inset-bottom)+0.5rem)]',
+    enlarged
+      ? 'max-h-[calc(86dvh-var(--edit-bar-h,0px))]'
+      : panelId === 'explanation'
+        ? cn('max-h-[38vh]', !collapsed && 'max-shell:min-h-[29dvh]')
+        : 'max-h-[calc(60dvh-var(--edit-bar-h,0px))]'
+  );
+};

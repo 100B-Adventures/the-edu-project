@@ -487,6 +487,7 @@ export const SolveEditLayout = ({
                       onDetach={pageAttachments.detach}
                     />
                     <SolutionDrawingPad
+                      hideSavedAt
                       controls={controls}
                       store={ink}
                       photoActions={{

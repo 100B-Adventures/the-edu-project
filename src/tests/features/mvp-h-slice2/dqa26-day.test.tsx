@@ -1,4 +1,5 @@
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { sheetClass } from '@/features/edit-shell/model/sheet-class';
 import { SolvePaperPartner } from '@/features/open-challenge/components/solve/solve-paper-partner';
 import { ImportStatusDialog } from '@/features/review/components/review-import-status';
 import { render, screen } from '@testing-library/react';
@@ -57,7 +58,9 @@ describe('D26 풀이 창(시안 v3.1.13)', () => {
     expect(sheet.className).toContain('max-shell:h-[56dvh]');
     expect(sheet.className).not.toContain('--edit-bar-h');
     expect(sheet.className).toContain('max-shell:before:w-10');
-    expect(screen.getByTestId('docked-head-explanation')).toHaveTextContent('⠿');
+    expect(screen.getByTestId('docked-head-explanation')).toHaveTextContent(
+      '⠿'
+    );
     expect(
       screen.getByTestId('docked-head-explanation').className
     ).not.toContain('pr-18');
@@ -73,9 +76,9 @@ describe('D26 풀이 창(시안 v3.1.13)', () => {
     expect(panel.style.height).toBe('392px');
     expect(panel.style.left).toBe('880px');
     expect(panel.style.top).toBe('84px');
-    expect(screen.getByTestId('floating-head-concept-note').className).toContain(
-      'border-orange-9'
-    );
+    expect(
+      screen.getByTestId('floating-head-concept-note').className
+    ).toContain('border-orange-9');
   });
 
   it('D26-3 짝 문제 아래에 안내 상자 없이 필기 자리만 있고, 누르면 그 문제로 간다', () => {
@@ -99,7 +102,9 @@ describe('D26 풀이 창(시안 v3.1.13)', () => {
     expect(screen.queryByText(/그 문제 화면에서 써요/)).toBeNull();
     const link = screen.getByRole('link', { name: '7번 풀러 가기' });
     expect(link).toHaveAttribute('href', '/open-challenge/4168');
-    expect(link).toHaveTextContent('펜슬로 풀이를 적어보세요');
+    // 필기 자리를 누르거나 펜을 대는 것으로는 넘어가지 않는다. 보이는 단추만 링크다.
+    expect(link).toHaveTextContent('7번 풀러 가기');
+    expect(link.className).not.toContain('flex-1');
   });
 
   it('D26-4 이미 넣은 문제는 창으로 알리고 1023 이하는 아래 시트다', () => {
@@ -116,5 +121,35 @@ describe('D26 풀이 창(시안 v3.1.13)', () => {
     const dialog = screen.getByTestId('review-import-status');
     expect(dialog).toHaveTextContent('이미 넣은 문제예요');
     expect(dialog.className).toContain('max-shell:bottom-0');
+  });
+
+  it('D26-5 1023 이하에서 지난번에 열어 둔 창은 접은 채 도구 막대 위에 앉는다(제출 단추를 덮지 않는다)', () => {
+    setViewport(390, 844);
+    dockExplanation();
+    renderWithQuery(
+      <EditShell
+        rail={{ screen: 'solve' }}
+        extraPanels={EXPLANATION}
+        coverSheet
+      >
+        필기
+      </EditShell>
+    );
+    const sheet = screen.getByTestId('docked-explanation');
+    expect(sheet.className).toContain('--edit-bar-h');
+    expect(sheet.className).not.toContain('max-shell:bottom-0!');
+  });
+
+  it('D26-6 전체 화면에서는 시트가 떠 있는 도구 막대 위에 앉는다', () => {
+    const full = sheetClass({
+      panelId: 'ai-ask',
+      coverBar: true,
+      full: true,
+      collapsed: false,
+      enlarged: false,
+    });
+    expect(full).toContain('--edit-bar-h');
+    expect(full).toContain('1.5rem');
+    expect(full).not.toContain('max-shell:bottom-0!');
   });
 });

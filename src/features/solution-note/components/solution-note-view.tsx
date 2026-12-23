@@ -723,6 +723,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                           }
                         >
                           <SolutionDrawingPad
+                            hideSavedAt
                             controls={controls}
                             store={ink}
                             photoActions={{

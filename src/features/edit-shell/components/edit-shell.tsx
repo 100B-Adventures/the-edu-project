@@ -17,12 +17,13 @@ import {
   dockReducer,
 } from '../model/dock-reducer';
 import {
-  type RailFold,
   RAIL_WINDOW_SIZE,
+  type RailFold,
   type RailPanel,
   type RailScreen,
   visibleLaunchers,
 } from '../model/rail-config';
+import { sheetClass } from '../model/sheet-class';
 import { EditShellActionsContext } from '../model/shell-actions';
 import { useFloatingDrag } from '../model/use-floating-drag';
 import { useShellPersistence } from '../model/use-shell-persistence';
@@ -200,6 +201,7 @@ export const EditShell = ({
     setRailFold,
     railTouched,
     initialFloating,
+    collapseRestoredOnPhone: coverSheet,
   });
 
   // D9-03: 풀이 화면 아래 도구 줄(손가락 폭에서는 줄이 꺾여 124px 까지 커진다)이 본문 끝을 가리지 않게,
@@ -269,32 +271,14 @@ export const EditShell = ({
         : [...prev.filter((id) => id !== panelId), panelId]
     );
 
-  /** 풀이·백지의 1023 이하 시트 자리. 제출 전은 도구 막대까지 덮고(coverSheet), 제출 뒤는 막대 위에 앉는다(시안 solve.html:903). */
-  const sheetClass = (panelId: string) => {
-    if (coverSheet)
-      return cn(
-        'max-shell:left-0! max-shell:right-0! max-shell:bottom-0! max-shell:z-55! max-shell:rounded-b-none! max-shell:rounded-t-[1.25rem]! max-shell:border-x-0! max-shell:border-b-0! max-shell:bg-white!',
-        // 시안 clean-frame 의 개념노트 창만 좌우 8px 을 남긴다(solve.html:498 #w-note)
-        panelId === 'concept-note' && 'max-shell:left-2! max-shell:right-2!',
-        // 접으면 제목줄 높이만 쓴다
-        !collapsedIds.includes(panelId) &&
-          (enlargedIds.includes(panelId)
-            ? 'max-shell:h-[86dvh]'
-            : 'max-shell:h-[56dvh]')
-      );
-    const height = enlargedIds.includes(panelId)
-      ? 'max-h-[calc(86dvh-var(--edit-bar-h,0px))]'
-      : panelId === 'explanation'
-        ? cn(
-            'max-h-[38vh]',
-            !collapsedIds.includes(panelId) && 'max-shell:min-h-[29dvh]'
-          )
-        : 'max-h-[calc(60dvh-var(--edit-bar-h,0px))]';
-    return cn(
-      'max-shell:left-0! max-shell:right-18! max-shell:rounded-b-none! max-shell:rounded-t-[1.25rem]! max-shell:border-x-0! max-shell:bg-white! bottom-[calc(var(--edit-bar-h,0px)+env(safe-area-inset-bottom)+0.5rem)]',
-      height
-    );
-  };
+  const sheetClassOf = (panelId: string) =>
+    sheetClass({
+      panelId,
+      coverBar: coverSheet,
+      full,
+      collapsed: collapsedIds.includes(panelId),
+      enlarged: enlargedIds.includes(panelId),
+    });
 
   return (
     <EditShellActionsContext.Provider value={shellActions}>
@@ -460,7 +444,7 @@ export const EditShell = ({
                           ? 'shell:static shell:z-auto shell:overflow-visible shell:shadow-none fixed inset-x-2 top-17.5 bottom-37.5 z-40 overflow-auto shadow-2xl'
                           : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 z-40 overflow-auto shadow-2xl ' +
                               (solveScreen
-                                ? cn(SHEET_HANDLE, sheetClass(panelId))
+                                ? cn(SHEET_HANDLE, sheetClassOf(panelId))
                                 : 'bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] ' +
                                   (enlargedIds.includes(panelId)
                                     ? 'max-h-[86vh]'
