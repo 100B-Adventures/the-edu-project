@@ -54,10 +54,13 @@ export const LessonVideoCard = ({
           수업노트가 생기면 영상 링크를 붙일 수 있어요.
         </p>
       )}
-      <ReferenceVideos
-        links={links.data?.links ?? []}
-        loading={notesPending || (links.isPending && noteId !== null)}
-      />
+      {/* 수업 기록이 없으면 가리킬 '이 수업' 이 없으므로 위의 이유 문구만 남긴다. */}
+      {(notesPending || noteId !== null) && (
+        <ReferenceVideos
+          links={links.data?.links ?? []}
+          loading={notesPending || links.isPending}
+        />
+      )}
     </section>
   );
 };

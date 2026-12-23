@@ -117,6 +117,9 @@ describe('t.lesson 참고 영상 카드(시안 t-lesson.html:175,245)', () => {
     expect(
       screen.getByTestId('lesson-video-chip-reason').textContent
     ).toContain('수업노트가 생기면');
+    expect(
+      card().queryByText('이 수업에 연결된 영상이 없어요.')
+    ).not.toBeInTheDocument();
   });
 
   it('T-LVC-3 링크를 붙이면 카드에 영상이 보이고 지우면 다시 빈 문구가 된다', async () => {
