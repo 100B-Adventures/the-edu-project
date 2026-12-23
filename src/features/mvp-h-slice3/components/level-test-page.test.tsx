@@ -196,7 +196,8 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     });
     renderWithProviders(<LevelTestPage />);
     const badge = await screen.findByTestId('level-cohort-badge');
-    expect(badge).toHaveTextContent(/^2기$/);
+    // 알약은 서버 응답 전에 기본값(1기)으로 먼저 그려진다. 서버 이름이 반영될 때까지 기다린다.
+    await waitFor(() => expect(badge).toHaveTextContent(/^2기$/));
     expect(screen.queryByText(/정원|\d+\/\d+ 시작/)).toBeNull();
   });
 
