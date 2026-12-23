@@ -166,7 +166,7 @@ export const HistoryListPanel = ({
       data-testid="history-list"
       className="gap-content-gap flex flex-col"
     >
-      <ul className="gap-inline-gap flex flex-col">
+      <ul className="divide-line-line1 flex flex-col divide-y">
         {items.map((item) => {
           const minutes = minutesOf(item.elapsedSeconds);
           const sub = historySubline(item);
@@ -176,7 +176,7 @@ export const HistoryListPanel = ({
                 type="button"
                 data-testid="history-item"
                 onClick={() => setOpenId(item.solutionNoteId)}
-                className="border-line-line1 hover:bg-gray-1 min-h-touch-min font-body2-normal flex w-full cursor-pointer items-center gap-3 rounded-xl border bg-white px-3 py-2 text-left"
+                className="hover:bg-gray-1 min-h-touch-min font-body2-normal flex w-full cursor-pointer items-center gap-3 px-1 py-2.5 text-left"
               >
                 <Thumb
                   url={item.thumbUrl}

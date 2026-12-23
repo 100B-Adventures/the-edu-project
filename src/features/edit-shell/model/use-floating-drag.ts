@@ -76,5 +76,33 @@ export const useFloatingDrag = (
     window.addEventListener('pointerup', stop);
   };
 
-  return { beginMove, beginResize };
+  /** 붙은 창 머리를 왼쪽으로 24px 넘게 끌면 떼어 그 자리에서 이어 끈다(시안 _notekit.js bindDrag onUndock). */
+  const beginUndock = (
+    panelId: string,
+    event: ReactPointerEvent<HTMLElement>
+  ) => {
+    if (window.innerWidth < 1024) return;
+    if ((event.target as HTMLElement).closest('button')) return;
+    const startX = event.clientX;
+    let floated = false;
+    const move = (pointer: PointerEvent) => {
+      if (!floated && startX - pointer.clientX < 24) return;
+      const x = Math.max(0, pointer.clientX - 100);
+      const y = Math.max(0, pointer.clientY - 20);
+      dispatch(
+        floated
+          ? { type: 'MOVE', panelId, x, y }
+          : { type: 'FLOAT', panelId, x, y }
+      );
+      floated = true;
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+  };
+
+  return { beginMove, beginResize, beginUndock };
 };

@@ -31,7 +31,13 @@ type ScreenStateProps = {
     retryLabel?: string;
     onRetry?: () => void;
   };
-  forbidden?: { title?: string; description?: string; action?: ReactNode };
+  forbidden?: {
+    title?: string;
+    description?: string;
+    action?: ReactNode;
+    icon?: ReactNode;
+    className?: string;
+  };
 };
 
 /** 시안 E-C1: 부분 로딩이 5초를 넘으면 안내 한 줄. */
@@ -102,6 +108,8 @@ export const ScreenState = ({
   if (status === 'forbidden') {
     return (
       <EmptyState
+        icon={forbidden?.icon}
+        className={forbidden?.className}
         title={forbidden?.title ?? '찾을 수 없어요'}
         description={
           forbidden?.description ??

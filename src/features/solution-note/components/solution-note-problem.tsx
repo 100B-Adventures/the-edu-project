@@ -59,16 +59,62 @@ const Labels = ({
         다른 곳 {diffCount}
       </span>
     )}
-    {detail.labels.map((label) => (
-      <span
-        key={label}
-        className="rounded-pill font-caption-heading border-line-line2 text-text-sub1 min-h-badge-min inline-flex items-center border bg-white px-3"
-      >
-        {NOTE_LABEL_TEXT[label] ?? label}
-      </span>
-    ))}
+    {detail.labels
+      .filter((label) => !CANVAS_LABELS.includes(label))
+      .map((label) => (
+        <span
+          key={label}
+          className="rounded-pill font-caption-heading border-line-line2 text-text-sub1 min-h-badge-min inline-flex items-center border bg-white px-3"
+        >
+          {NOTE_LABEL_TEXT[label] ?? label}
+        </span>
+      ))}
   </div>
 );
+
+/** 제출 순서 이름표는 필기 칸 위(PadTags)에 둔다. */
+const CANVAS_LABELS = [
+  'SUBMITTED_BEFORE_EXPLANATION',
+  'SUBMITTED_AFTER_EXPLANATION',
+];
+
+/** 필기 칸 위의 이름표(시안 solve.html `.ptag`): 해설 보기 전/보고 낸 풀이 · 1회독 상태. */
+export const PadTags = ({ detail }: { detail: SolutionNoteDetail }) => {
+  const round =
+    detail.isCorrect === true
+      ? '맞혔어요 · 1회독'
+      : detail.isCorrect === false && !detail.wrongAnswer?.reviewCount
+        ? '1회독 전 · 백지 다시 풀기 남음'
+        : null;
+  const labels = detail.labels.filter((label) => CANVAS_LABELS.includes(label));
+  if (!round && labels.length === 0) return null;
+  return (
+    <div
+      data-testid="note-pad-tags"
+      className="flex flex-wrap gap-1.5 px-3 py-1"
+    >
+      {labels.map((label) => (
+        <span
+          key={label}
+          className="rounded-pill font-caption-heading border-line-line2 text-text-sub1 min-h-badge-min inline-flex items-center border bg-white px-3"
+        >
+          {NOTE_LABEL_TEXT[label]}
+        </span>
+      ))}
+      {round && (
+        <span
+          className={`rounded-pill font-caption-heading min-h-badge-min inline-flex items-center px-3 ${
+            detail.isCorrect
+              ? 'bg-system-success-alt text-system-success-text'
+              : 'bg-orange-1 text-orange-10'
+          }`}
+        >
+          {round}
+        </span>
+      )}
+    </div>
+  );
+};
 
 /**
  * 풀이노트(제출 뒤)의 왼쪽 칸: 푼 문제 그대로(번호·글·그림)와 이 풀이의 이름표.

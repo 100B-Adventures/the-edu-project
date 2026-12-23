@@ -23,6 +23,7 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import {
   CalendarCheck,
+  Lock,
   Megaphone,
   MessageSquare,
   PlayCircle,
@@ -243,13 +244,17 @@ export const OfficeFrame = ({
         error={{ onRetry: () => summaryQuery.refetch() }}
         forbidden={{
           title: '이 방의 구성원이 아니에요',
-          description:
-            '초대받은 방만 볼 수 있어요. 내 방 목록에서 골라 주세요.',
+          description: '초대받은 방만 들어갈 수 있어요',
+          // 시안 _edge.js E-ROOM-1: 자물쇠 · 가운데 좁은 카드 · 채운 '내 방 목록' 단추(시안은 내 학습으로 보낸다).
+          icon: (
+            <Lock
+              size={40}
+              aria-hidden
+            />
+          ),
+          className: 'mx-auto w-full max-w-140 border-solid',
           action: (
-            <Button
-              asChild
-              variant="outlined"
-            >
+            <Button asChild>
               <Link
                 href={
                   role === 'teacher'
@@ -257,7 +262,7 @@ export const OfficeFrame = ({
                     : PRIVATE.DASHBOARD.STUDENT
                 }
               >
-                {role === 'teacher' ? '내 방 목록으로' : '내 학습으로'}
+                내 방 목록
               </Link>
             </Button>
           ),

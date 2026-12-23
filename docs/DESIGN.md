@@ -1300,3 +1300,8 @@ STAMP: line=mvp-g | version=v2.0.1 | generated=2026-09-30 02:46 KST | agent=prod
 RUBRIC_SCORE: clarity=5/5 action=5/5 linebreak=5/5 tone=4/5 slop=5/5 total=24/25
 
 WEAKEST_LINE: "학년은 유지한 채 난이도나 단원 조건을 바꿔 다시 찾아보세요.": 다음 행동은 분명하지만 난이도와 단원 중 무엇을 먼저 바꿀지는 사용자가 판단해야 한다.
+
+### 끊김 띠와 못 불러온 자리 (2026-12-23, 디자인 QA ec42e91)
+
+- 화면 맨 위 끊김 띠 = 토큰 `odok-warn-bg` · `odok-warn-text` · `odok-warn-line`(시안 `_edge.js .ed-bar-warn`).
+- 못 불러온 그림·카드 자리 = 공용 `EdgeCard`(아이콘 · 제목 · 한 줄 · '다시', 빈 자리는 점선).

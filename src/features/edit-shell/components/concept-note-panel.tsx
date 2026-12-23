@@ -121,7 +121,7 @@ export const ConceptNotePanel = ({ challengeId }: { challengeId?: number }) => {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="노트 제목·단원 찾기"
           aria-label="개념노트 찾기"
-          className="font-body2-heading min-w-0 flex-1 bg-transparent outline-none"
+          className="font-body2-heading min-w-0 flex-1 truncate bg-transparent outline-none"
         />
         <Link
           href={PRIVATE.DASHBOARD.UNIT_NOTES}

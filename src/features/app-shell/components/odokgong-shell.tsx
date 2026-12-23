@@ -64,6 +64,8 @@ export const OdokgongShell = ({
           />
         )}
       </div>
+      {/* 1024 미만의 접힌 '첫날 할 일'은 이 자리(머리 줄 아래)에 흐름으로 놓여 아래 단추·탭을 덮지 않는다. 펼치면 떠 있는 서랍이다. */}
+      {role === 'ROLE_STUDENT' && <TutorialGuide />}
       {/* 하단 탭은 sticky(시안·A234, fixed 아님)라 본문 흐름 맨 아래에 놓인다. 본문이 짧으면 flex-1 로 탭이 화면 아래로 밀린다. */}
       <div
         data-shell-body
@@ -74,7 +76,6 @@ export const OdokgongShell = ({
       {!hideMobileChrome && !surface.hideTabBar && (
         <AppTabBar items={nav.tabs} />
       )}
-      {role === 'ROLE_STUDENT' && <TutorialGuide />}
     </div>
   );
 };

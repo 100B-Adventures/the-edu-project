@@ -33,6 +33,7 @@ export const useHistoryLauncher = (challengeId: number | null | undefined) => {
     panel: {
       id: 'history',
       label: '예전 풀이',
+      title: `예전 풀이 ${count}`,
       badge: count,
       content: (
         <HistoryListPanel

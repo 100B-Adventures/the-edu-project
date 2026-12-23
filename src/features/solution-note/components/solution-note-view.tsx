@@ -46,11 +46,7 @@ import {
 import { loadPageStrokes } from '@/shared/components/drawing/model/drawing-storage';
 import { Skeleton } from '@/shared/components/loading';
 import { ScreenState } from '@/shared/components/screen-state';
-import {
-  BackButton,
-  Button,
-  showBottomToast,
-} from '@/shared/components/ui';
+import { BackButton, Button, showBottomToast } from '@/shared/components/ui';
 import { SoftBoundary } from '@/shared/components/ui/soft-boundary';
 import { PRIVATE } from '@/shared/constants';
 import { getApiError } from '@/shared/lib';
@@ -66,8 +62,11 @@ import {
 } from '../hooks/use-solution-note';
 import { ConditionComingSoon } from './condition-coming-soon';
 import { DifferentLineMarks } from './different-line-marks';
+import { ExplanationBody } from './explanation-body';
 import { SolutionNoteBar } from './solution-note-bar';
-import { SolutionNoteProblem } from './solution-note-problem';
+import { PadTags, SolutionNoteProblem } from './solution-note-problem';
+
+export { ExplanationText } from './explanation-body';
 
 type SolutionNoteViewProps = { solutionNoteId: number };
 
@@ -106,88 +105,6 @@ const photoSig = (photos: PhotoObject[]) =>
         `${id}:${mediaId ?? ''}:${x}:${y}:${w}:${ar}`
     )
     .join('|');
-
-const IMAGE_MARKDOWN = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
-
-/** 해설 원문의 마크다운 이미지(![설명](주소))는 그림으로, 나머지는 글로 그린다. */
-export const ExplanationText = ({ text }: { text: string }) => {
-  const parts: React.ReactNode[] = [];
-  let last = 0;
-  for (const match of text.matchAll(IMAGE_MARKDOWN)) {
-    const index = match.index ?? 0;
-    if (index > last) parts.push(text.slice(last, index));
-    // 그림 주소는 http(s) 나 사이트 안 경로만 그린다. 그 밖의 스킴은 글자 그대로 둔다(N-10).
-    if (!/^(https?:\/\/|\/(?!\/))/i.test(match[2] ?? '')) {
-      parts.push(match[0]);
-      last = index + match[0].length;
-      continue;
-    }
-    parts.push(
-      // eslint-disable-next-line @next/next/no-img-element -- 해설 이미지는 크기를 알 수 없는 외부 주소
-      <img
-        key={`${index}-${match[2]}`}
-        src={match[2]}
-        alt={match[1] || '해설 그림'}
-        className="my-2 h-auto max-w-full"
-      />
-    );
-    last = index + match[0].length;
-  }
-  if (last < text.length) parts.push(text.slice(last));
-  return <>{parts}</>;
-};
-
-const ExplanationBody = ({
-  explanationQuery,
-}: {
-  explanationQuery: ReturnType<typeof useSolutionExplanationQuery>;
-}) => (
-  <div
-    aria-label="해설"
-    role="region"
-    className="flex min-w-0 flex-col gap-3"
-    data-testid="explanation-body"
-  >
-    {explanationQuery.isPending && <Skeleton.Block className="h-40 w-full" />}
-    {explanationQuery.isError && (
-      <div
-        className="flex flex-col items-center gap-3 py-4 text-center"
-        data-testid="explanation-error"
-      >
-        <p className="font-body2-heading text-text-main">
-          해설을 불러오지 못했어요 · 다시
-        </p>
-        <Button
-          variant="outlined"
-          onClick={() => void explanationQuery.refetch()}
-        >
-          다시 시도
-        </Button>
-      </div>
-    )}
-    {explanationQuery.data?.steps.map((step) => (
-      <article
-        key={step.no}
-        data-testid="explanation-step"
-        className="border-line-line1 rounded-card p-card-pad border"
-      >
-        <h3 className="font-body1-heading text-text-main">
-          {step.no}. {step.tag ?? ''}
-        </h3>
-        <p className="font-body1-normal text-text-main mt-1 whitespace-pre-wrap">
-          <ExplanationText text={step.text} />
-        </p>
-      </article>
-    ))}
-    {explanationQuery.data &&
-      explanationQuery.data.steps.length === 0 &&
-      explanationQuery.data.fullText && (
-        <p className="font-body1-normal text-text-main whitespace-pre-wrap">
-          <ExplanationText text={explanationQuery.data.fullText} />
-        </p>
-      )}
-  </div>
-);
 
 export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   // 지난번에 획 업로드가 실패해 보관함에 남은 획이 있으면 이 화면을 열 때 다시 붙여 본다(교차 리뷰 P1-9).
@@ -607,6 +524,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       <EditShell
         challengeId={detail.challengeId ?? undefined}
         rail={{ screen: 'solve' }}
+        focusTitle="문제 풀이"
         extraPanels={[
           {
             id: 'condition',
@@ -775,6 +693,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                     </Button>
                   </section>
                 )}
+                <PadTags detail={detail} />
                 <div className="relative">
                   <PageAttachmentList
                     items={pageAttachments.items}

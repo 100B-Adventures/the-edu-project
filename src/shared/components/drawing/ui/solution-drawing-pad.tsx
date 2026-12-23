@@ -386,7 +386,7 @@ export function SolutionDrawingPad({
 
       {controls && persistKey && savedAt && (
         <span
-          className="font-caption-normal text-gray-6 whitespace-nowrap"
+          className="font-caption-normal text-gray-6 pl-3 whitespace-nowrap"
           aria-live="polite"
         >
           저장됨 {savedAt}

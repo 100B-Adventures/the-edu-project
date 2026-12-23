@@ -1,0 +1,152 @@
+import { useContext } from 'react';
+
+import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
+import { SolveTimer } from '@/features/open-challenge/components/solve/solve-header-actions';
+import { QuestSection } from '@/features/review/components/review-panels';
+import { PadTags } from '@/features/solution-note/components/solution-note-problem';
+import { fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { OVERVIEW, renderWithQuery } from '../mvp-h-slice1/helpers';
+
+vi.mock('@/features/edit-shell/components/concept-note-panel', () => ({
+  ConceptNotePanel: () => <div>개념노트 내용</div>,
+}));
+
+const FocusToggle = () => {
+  const shell = useContext(EditShellActionsContext);
+  return (
+    <button
+      type="button"
+      data-testid="focus-toggle"
+      onClick={() => shell?.setFocus(!shell.focus)}
+    >
+      집중
+    </button>
+  );
+};
+
+const firePointer = (
+  target: Element | Window,
+  type: string,
+  clientX: number,
+  clientY: number
+) =>
+  fireEvent(target, new MouseEvent(type, { bubbles: true, clientX, clientY }));
+
+const quietly = (name: string) =>
+  screen.getByRole('button', { name }).parentElement?.className ?? '';
+
+describe('DQA25 학생 풀이·오늘 화면 (디자인 QA ec42e91, 시안 v3.1.13)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    delete document.documentElement.dataset.paperFocus;
+  });
+
+  it('D25-1 집중 모드는 머리 줄을 완전히 치우고 위 띠에 제목·남은 시간·전체 화면·집중 끄기를 둔다', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(
+      <EditShell
+        rail={{ screen: 'solve' }}
+        focusTitle="문제 풀이"
+        defaultView="paper"
+        titleSlot={<FocusToggle />}
+        statusSlot={<SolveTimer />}
+      >
+        필기
+      </EditShell>
+    );
+    await user.click(screen.getByTestId('focus-toggle'));
+    // 'hidden' 만으로는 풀이 화면의 flex 클래스가 덮어써 머리가 남았다
+    expect(screen.getByTestId('edit-shell-header')).toHaveClass('hidden!');
+    const strip = screen.getByTestId('focus-strip');
+    expect(strip).toHaveTextContent('문제 풀이');
+    expect(strip).toHaveTextContent('전체 화면');
+    expect(screen.getByTestId('focus-strip-sub')).toHaveTextContent(
+      /남은 시간 \d\d:\d\d/
+    );
+  });
+
+  it('D25-2 떠 있는 창 머리에 보이는 것은 크게 · 접기 · 닫기이고, 전체 화면은 크게를 누르면 나타난다', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(window, 'innerWidth', {
+      value: 1440,
+      configurable: true,
+    });
+    renderWithQuery(
+      <EditShell rail={{ screen: 'solve' }}>필기</EditShell>
+    );
+    await user.click(screen.getByTestId('edit-rail-concept-note'));
+    expect(quietly('개념노트 오른쪽에 붙이기')).toContain('sr-only');
+    expect(quietly('개념노트 전체 화면')).toContain('sr-only');
+    expect(quietly('개념노트 크게')).not.toContain('sr-only');
+    expect(quietly('개념노트 접기')).not.toContain('sr-only');
+    await user.click(screen.getByRole('button', { name: '개념노트 크게' }));
+    expect(quietly('개념노트 전체 화면')).not.toContain('sr-only');
+  });
+
+  it('D25-3 붙은 창 머리를 왼쪽으로 끌면 떨어지고(떼기 단추 없이), 24px 미만은 그대로다', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(window, 'innerWidth', {
+      value: 1440,
+      configurable: true,
+    });
+    renderWithQuery(
+      <EditShell rail={{ screen: 'solve' }}>필기</EditShell>
+    );
+    await user.click(screen.getByTestId('edit-rail-concept-note'));
+    await user.click(
+      screen.getByRole('button', { name: '개념노트 오른쪽에 붙이기' })
+    );
+    expect(quietly('개념노트 창 떼기')).toContain('sr-only');
+    const head = screen.getByTestId('docked-head-concept-note');
+    firePointer(head, 'pointerdown', 1100, 100);
+    firePointer(window, 'pointermove', 1090, 100);
+    expect(screen.queryByTestId('floating-concept-note')).toBeNull();
+    firePointer(window, 'pointermove', 700, 200);
+    firePointer(window, 'pointerup', 700, 200);
+    expect(screen.getByTestId('floating-concept-note').style.left).toBe(
+      '600px'
+    );
+  });
+
+  it('D25-4 필기 칸 이름표: 틀리고 백지 전이면 "1회독 전", 맞으면 "맞혔어요 · 1회독"', () => {
+    const base = { labels: ['SUBMITTED_BEFORE_EXPLANATION'] };
+    const { rerender } = renderWithQuery(
+      <PadTags
+        detail={
+          {
+            ...base,
+            isCorrect: false,
+            wrongAnswer: { reviewCount: 0 },
+          } as never
+        }
+      />
+    );
+    expect(screen.getByTestId('note-pad-tags')).toHaveTextContent(
+      '해설 보기 전 제출1회독 전 · 백지 다시 풀기 남음'
+    );
+    rerender(<PadTags detail={{ ...base, isCorrect: true } as never} />);
+    expect(screen.getByTestId('note-pad-tags')).toHaveTextContent(
+      '맞혔어요 · 1회독'
+    );
+  });
+
+  it('D25-5 퀘스트 문제 그림을 못 받으면 깨진 그림 대신 "다시" 카드, 누르면 그림을 다시 그린다', () => {
+    renderWithQuery(
+      <QuestSection
+        quest={OVERVIEW.quest as never}
+        onOpen={() => undefined}
+      />
+    );
+    fireEvent.error(
+      screen.getAllByTestId('quest-thumb')[0]!.querySelector('img')!
+    );
+    const card = screen.getByTestId('quest-thumb-error');
+    expect(card).toHaveTextContent('문제 이미지를 불러오지 못했어요');
+    fireEvent.click(screen.getByRole('button', { name: '다시' }));
+    expect(screen.queryByTestId('quest-thumb-error')).toBeNull();
+  });
+});

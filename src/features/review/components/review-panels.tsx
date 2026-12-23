@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -14,6 +14,7 @@ import { useShellTrackQuery } from '@/features/app-shell/hooks/use-shell-track';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { Skeleton } from '@/shared/components/loading';
 import { Button, EmptyState } from '@/shared/components/ui';
+import { EdgeCard } from '@/shared/components/ui/edge-card';
 import { PageTitle } from '@/shared/components/ui/page-title';
 import { PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
@@ -91,7 +92,13 @@ export const LevelBar = ({ overview }: { overview: ReviewOverview }) => {
 };
 
 /** 오늘 퀘스트 카드의 문제 사진. 서버가 항목별 `thumbUrl` 을 준다(D-131). */
-export const QuestThumb = ({ url }: { url: string | null | undefined }) => (
+export const QuestThumb = ({
+  url,
+  onError,
+}: {
+  url: string | null | undefined;
+  onError?: () => void;
+}) => (
   <span
     className="border-line-line1 tablet:aspect-auto tablet:h-28 rounded-card bg-gray-1 relative block aspect-3/4 w-full overflow-hidden border"
     data-testid="quest-thumb"
@@ -103,6 +110,7 @@ export const QuestThumb = ({ url }: { url: string | null | undefined }) => (
         fill
         unoptimized
         className="object-contain"
+        onError={onError}
       />
     )}
   </span>
@@ -115,70 +123,108 @@ export const QuestSection = ({
 }: {
   quest: NonNullable<ReviewOverview['quest']>;
   onOpen: (item: NonNullable<ReviewOverview['quest']>['items'][number]) => void;
-}) => (
-  <section
-    aria-label="오늘 퀘스트"
-    className="border-orange-9 rounded-section p-card-pad border-2 bg-white"
-  >
-    <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-      <h2 className="font-headline2-heading text-text-main whitespace-nowrap">
-        오늘 퀘스트
-      </h2>
-      <small className="font-caption-normal text-gray-9 max-tablet:order-last max-tablet:basis-full">
-        추천 {quest.items.length}문제 · 누르면 문제부터 봐요
-      </small>
-      <span className="font-body1-heading text-orange-10 ml-auto whitespace-nowrap">
-        +{quest.expReward} EXP
-      </span>
-    </div>
-    {quest.items.length === 0 ? (
-      <p className="font-body2-normal text-text-sub1">
-        퀘스트는 첫 문제를 풀면 열려요.
-      </p>
-    ) : (
-      <ul className="gap-inline-gap tablet:gap-content-gap grid grid-cols-3">
-        {quest.items.map((item) => {
-          const done = item.solvedStatus === 'SOLVED';
-          return (
-            <li
-              key={item.position}
-              className="min-w-0"
-            >
-              <Button
-                variant="unstyled"
-                disabled={(item.wrongAnswerId === null && item.challengeId === null) || done}
-                onClick={() => onOpen(item)}
-                data-testid="review-quest-item"
-                className="border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad hover:shadow-popover flex w-full flex-col items-start gap-1.5 tablet:gap-2 border bg-white p-2 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+}) => {
+  // 문제 그림을 못 받은 칸(시안 _edge.js E-REV-1): 깨진 그림 대신 '다시'가 있는 카드로 바꾼다.
+  const [failed, setFailed] = useState<number[]>([]);
+  const others = quest.items.length - failed.length;
+  return (
+    <section
+      aria-label="오늘 퀘스트"
+      className="border-orange-9 rounded-section p-card-pad border-2 bg-white"
+    >
+      <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <h2 className="font-headline2-heading text-text-main whitespace-nowrap">
+          오늘 퀘스트
+        </h2>
+        <small className="font-caption-normal text-gray-9 max-tablet:order-last max-tablet:basis-full">
+          추천 {quest.items.length}문제 · 누르면 문제부터 봐요
+        </small>
+        <span className="font-body1-heading text-orange-10 ml-auto whitespace-nowrap">
+          +{quest.expReward} EXP
+        </span>
+      </div>
+      {quest.items.length === 0 ? (
+        <p className="font-body2-normal text-text-sub1">
+          퀘스트는 첫 문제를 풀면 열려요.
+        </p>
+      ) : (
+        <ul className="gap-inline-gap tablet:gap-content-gap grid grid-cols-3">
+          {quest.items.map((item) => {
+            const done = item.solvedStatus === 'SOLVED';
+            if (failed.includes(item.position)) {
+              return (
+                <li
+                  key={item.position}
+                  className="min-w-0"
+                >
+                  <EdgeCard
+                    testId="quest-thumb-error"
+                    dashed
+                    title="문제 이미지를 불러오지 못했어요"
+                    sub={
+                      others > 0
+                        ? `나머지 ${others}문제는 풀 수 있어요`
+                        : '다시 눌러 받아 주세요'
+                    }
+                    onRetry={() =>
+                      setFailed((list) =>
+                        list.filter((position) => position !== item.position)
+                      )
+                    }
+                  />
+                </li>
+              );
+            }
+            return (
+              <li
+                key={item.position}
+                className="min-w-0"
               >
-                <QuestThumb url={item.thumbUrl} />
-                <span className="font-body1-heading max-tablet:font-caption-heading text-text-main line-clamp-2 w-full">
-                  {item.title ?? item.unitTitle ?? '문제'}
-                </span>
-                <span className="font-body2-normal max-tablet:font-caption-normal text-text-sub1 line-clamp-2">
-                  {item.stuckReasonLabel ?? item.reason}
-                </span>
-                {item.dueLabel && (
-                  <span className="font-body2-normal text-text-sub1 tablet:inline hidden">
-                    {item.dueLabel}
+                <Button
+                  variant="unstyled"
+                  disabled={
+                    (item.wrongAnswerId === null &&
+                      item.challengeId === null) ||
+                    done
+                  }
+                  onClick={() => onOpen(item)}
+                  data-testid="review-quest-item"
+                  className="border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad hover:shadow-popover tablet:gap-2 flex w-full flex-col items-start gap-1.5 border bg-white p-2 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+                >
+                  <QuestThumb
+                    url={item.thumbUrl}
+                    onError={() =>
+                      setFailed((list) => [...list, item.position])
+                    }
+                  />
+                  <span className="font-body1-heading max-tablet:font-caption-heading text-text-main line-clamp-2 w-full">
+                    {item.title ?? item.unitTitle ?? '문제'}
                   </span>
-                )}
-                {item.expReward ? (
-                  <span
-                    className="font-label-heading text-orange-10 border-orange-9 rounded-pill tablet:px-3 border px-2 whitespace-nowrap"
-                    data-testid="quest-item-exp"
-                  >
-                    +{item.expReward} EXP
+                  <span className="font-body2-normal max-tablet:font-caption-normal text-text-sub1 line-clamp-2">
+                    {item.stuckReasonLabel ?? item.reason}
                   </span>
-                ) : null}
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
-    )}
-  </section>
-);
+                  {item.dueLabel && (
+                    <span className="font-body2-normal text-text-sub1 tablet:inline hidden">
+                      {item.dueLabel}
+                    </span>
+                  )}
+                  {item.expReward ? (
+                    <span
+                      className="font-label-heading text-orange-10 border-orange-9 rounded-pill tablet:px-3 border px-2 whitespace-nowrap"
+                      data-testid="quest-item-exp"
+                    >
+                      +{item.expReward} EXP
+                    </span>
+                  ) : null}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+};
 
 /** 시안 review.html .cx 단추 자리. 14일은 오른쪽 끝에 맞춘다(translateX(-100%)). */
 const BUCKET_POS: Record<number, string> = {
