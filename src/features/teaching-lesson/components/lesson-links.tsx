@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   type LinkResult,
-  type NoteLink,
   backendExtras,
 } from '@/features/mvp-h-slice3/api/backend-extras';
 import { Button } from '@/shared/components/ui/button';
 import { Link2, Plus } from 'lucide-react';
+
+import { useNoteAttachmentsQuery } from '../hooks/use-lesson';
 
 export const linkErrorText = (result: LinkResult): string | null =>
   result === 'INVALID'
@@ -24,27 +25,36 @@ export const linkErrorText = (result: LinkResult): string | null =>
 export const LessonLinks = ({
   noteId,
   editable,
+  openRequested = false,
+  onOpenRequestHandled,
 }: {
   noteId: number;
   editable: boolean;
+  /** 참고 영상 카드 머리 칩 요청: 입력을 열고 화면에 보이게 옮긴 뒤 알린다. */
+  openRequested?: boolean;
+  onOpenRequestHandled?: () => void;
 }) => {
-  const [links, setLinks] = useState<NoteLink[]>([]);
+  // 참고 영상 카드와 같은 조회를 쓴다. 여기서 붙이거나 지운 뒤 다시 받으면 카드도 함께 바뀐다.
+  const query = useNoteAttachmentsQuery(noteId);
+  const links = query.data?.links ?? [];
+  const reload = () => query.refetch();
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const urlRef = useRef<HTMLInputElement>(null);
 
-  const reload = async () =>
-    setLinks((await backendExtras.noteAttachments(noteId)).links);
+  // 입력칸은 누른 칩과 다른 곳(좁은 화면에서는 위쪽)에 열리므로 화면과 포커스를 함께 옮긴다.
   useEffect(() => {
-    let active = true;
-    void backendExtras.noteAttachments(noteId).then((next) => {
-      if (active) setLinks(next.links);
-    });
-    return () => {
-      active = false;
-    };
-  }, [noteId]);
+    if (!openRequested) return;
+    if (!open) {
+      setOpen(true);
+      return;
+    }
+    urlRef.current?.scrollIntoView?.({ block: 'center' });
+    urlRef.current?.focus({ preventScroll: true });
+    onOpenRequestHandled?.();
+  }, [openRequested, open, onOpenRequestHandled]);
 
   const add = async () => {
     const result = await backendExtras.addNoteLink(noteId, {
@@ -106,6 +116,7 @@ export const LessonLinks = ({
         (open ? (
           <div className="gap-inline-gap flex flex-col">
             <input
+              ref={urlRef}
               aria-label="영상 주소"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
