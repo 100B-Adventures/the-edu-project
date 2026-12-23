@@ -26,6 +26,14 @@ const MOOD_LABEL: Record<Mood, string> = {
 };
 const FIRST_COUNT = 4;
 
+/** 이번 주 월요일(기기 시각)의 yyyy-MM-dd. */
+const thisMonday = () => {
+  const day = new Date();
+  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+};
+
 const dayOf = (iso: string) => String(Number(iso.slice(8, 10)));
 
 /** 시안 perf.html `.ai` — 옅은 남색 상자에 둥근 AI 표시와 한 줄. */
@@ -218,7 +226,7 @@ export const RetroSection = ({
                   이번 주
                 </small>
                 <b className="font-headline2-heading text-text-main numeric-tabular">
-                  {rows.length}
+                  {rows.filter((row) => row.reflectDate >= thisMonday()).length}
                 </b>
                 <small className="font-caption-normal text-gray-9">회고</small>
                 <span className="font-caption-heading border-line-line1 rounded-pill border bg-white px-2 py-0.5">

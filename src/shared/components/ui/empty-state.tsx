@@ -24,7 +24,7 @@ export const EmptyState = ({
     className={cn(
       'border-line-line1 rounded-card px-empty-pad-x py-empty-pad-y flex min-w-0 flex-col items-center border border-dashed bg-white text-center',
       variant === 'page' &&
-        'rounded-odok-done-card shell:px-8 shell:py-10 shell:mt-12 shell:w-[calc(100%-2rem)] mx-auto mt-6 w-full max-w-140 border-solid',
+        'rounded-odok-done-card shell:px-8 shell:py-10 shell:mt-12 mx-auto mt-6 w-[calc(100%-2rem)] max-w-140 border-solid',
       className
     )}
     {...props}

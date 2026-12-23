@@ -30,12 +30,17 @@ type ScreenStateProps = {
     /** 다시 불러오기 버튼 글자. 기본은 "다시 시도". */
     retryLabel?: string;
     onRetry?: () => void;
+    icon?: ReactNode;
+    /** 'page' 면 화면 가운데 안내 한 장과 채운 단추(시안 _shell.js errCard). */
+    variant?: 'inline' | 'page';
   };
   forbidden?: {
     title?: string;
     description?: string;
     action?: ReactNode;
     icon?: ReactNode;
+    /** 부모에 좌우 여백이 있는 화면은 'w-full' 을 준다. */
+    className?: string;
     /** 'page' 면 화면 가운데 안내 한 장(시안 E-ROOM-1). */
     variant?: 'inline' | 'page';
   };
@@ -55,7 +60,7 @@ const SlowNotice = () => {
     <p
       role="status"
       data-testid="screen-state-slow"
-      className="font-body2-normal text-gray-9"
+      className="font-body2-normal text-gray-9 px-4 py-2 text-center"
     >
       오래 걸리고 있어요 · 조금만 기다려 주세요
     </p>
@@ -111,6 +116,7 @@ export const ScreenState = ({
       <EmptyState
         icon={forbidden?.icon}
         variant={forbidden?.variant}
+        className={forbidden?.className}
         title={forbidden?.title ?? '찾을 수 없어요'}
         description={
           forbidden?.description ??
@@ -134,13 +140,15 @@ export const ScreenState = ({
     return (
       <EmptyState
         role="alert"
+        icon={error?.icon}
+        variant={error?.variant}
         title={error?.title ?? '불러오지 못했어요 · 다시'}
         description={error?.description ?? '잠시 뒤에 다시 시도해 주세요.'}
         action={
           error?.onRetry && (
             <Button
-              variant="secondary"
-              size="compact"
+              variant={error.variant === 'page' ? 'primary' : 'secondary'}
+              size={error.variant === 'page' ? 'medium' : 'compact'}
               onClick={error.onRetry}
             >
               {error?.retryLabel ?? '다시 시도'}

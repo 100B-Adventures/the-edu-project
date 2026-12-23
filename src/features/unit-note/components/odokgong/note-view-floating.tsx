@@ -172,6 +172,7 @@ export const NoteActionBar = ({
         photoToast={false}
         photoHint="종이 노트를 칸 안에"
         photoIconOnly="mobile"
+        notePenMenu
       />
       {/* 시안 v3.1.9 note-view `.acts [data-save]`(D-157). 눌러야 저장하고, 한 번 누르면 이력 한 줄이 남는다. */}
       <Button
@@ -237,12 +238,17 @@ const FloatWindow = ({
   title,
   className,
   onClose,
+  front,
+  onFront,
   children,
 }: {
   open: boolean;
   title: string;
   className: string;
   onClose: () => void;
+  /** 겹쳐 뜬 창 가운데 맨 앞인가. 누르면 앞으로 온다(시안 _notekit.js FWin). */
+  front: boolean;
+  onFront: () => void;
   children: React.ReactNode;
 }) => {
   const [min, setMin] = useState(false);
@@ -276,6 +282,8 @@ const FloatWindow = ({
       role="dialog"
       aria-label={title}
       data-testid="note-float-window"
+      data-front={front}
+      onPointerDownCapture={onFront}
       style={pos ? { left: pos.left, top: pos.top, right: 'auto' } : undefined}
       className={cn(
         'border-line-line1 rounded-card shadow-popover flex min-w-70 flex-col overflow-hidden border bg-white',
@@ -284,7 +292,8 @@ const FloatWindow = ({
         'fixed right-2 bottom-18 left-2 z-40 max-h-[62vh]',
         'shell:fixed shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
         big && 'shell:h-[min(80vh,760px)] shell:w-[min(760px,70vw)]',
-        min ? 'h-auto' : className
+        min ? 'h-auto' : className,
+        front && 'shell:z-21'
       )}
     >
       <div
@@ -436,7 +445,9 @@ const FloatingShell = ({
       onWide?.(false);
     }
   };
+  const [front, setFront] = useState<WindowKey | null>(null);
   const toggle = (key: WindowKey) => {
+    setFront(key);
     const narrow = window.innerWidth < 1024;
     if (open.includes(key)) return change(open.filter((k) => k !== key));
     change(narrow ? [key] : [...open, key]);
@@ -482,7 +493,9 @@ const FloatingShell = ({
       <FloatWindow
         open={open.includes('materials')}
         title="자료 · 누르면 재생"
-        className="shell:top-[calc(var(--spacing-odok-topbar-height)+1.5rem)] shell:h-95"
+        className="shell:right-30 shell:top-[max(5.25rem,calc(var(--spacing-odok-topbar-height)+0.75rem))] shell:h-95 shell:max-h-[calc(100dvh-7rem)]"
+        front={front === 'materials'}
+        onFront={() => setFront('materials')}
         onClose={() => close('materials')}
       >
         {materials({ selectedId, onSelect: select })}
@@ -491,7 +504,10 @@ const FloatingShell = ({
         <FloatWindow
           open={open.includes('linked')}
           title="이어진 개념"
-          className="shell:top-[calc(var(--spacing-odok-topbar-height)+26.25rem)] shell:h-75"
+          // 시안 FWin: 두 번째 창은 왼쪽으로 창 반, 아래로 56px 물려 겹쳐 뜨고 화면 밖으로 나가지 않는다.
+          className="shell:right-72.5 shell:top-[min(calc(100dvh-19.75rem),calc(max(5.25rem,calc(var(--spacing-odok-topbar-height)+0.75rem))+3.5rem))] shell:h-75 shell:max-h-[calc(100dvh-7rem)]"
+          front={front === 'linked'}
+          onFront={() => setFront('linked')}
           onClose={() => close('linked')}
         >
           {linked(setLightbox)}

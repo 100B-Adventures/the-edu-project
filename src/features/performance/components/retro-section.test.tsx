@@ -53,3 +53,24 @@ describe('RetroSection 이전 회고 더 보기(A156)', () => {
     expect(screen.getByTestId('perf-retro-more')).toBeVisible();
   });
 });
+
+describe('RetroSection 요약 칸의 개수', () => {
+  it('T-PERF-12 거절: 이전 주를 불러와도 "이번 주 N회고"는 이번 주 것만 센다', () => {
+    vi.useFakeTimers({
+      now: new Date('2026-11-26T12:00:00'),
+      toFake: ['Date'],
+    });
+    render(
+      <RetroSection
+        title="이번 주 회고"
+        rows={[row, { ...row, id: 2, reflectDate: '2026-11-18' }]}
+        summary={null}
+      />
+    );
+
+    expect(screen.getByTestId('perf-retro-summary')).toHaveTextContent(
+      '이번 주1회고'
+    );
+    vi.useRealTimers();
+  });
+});

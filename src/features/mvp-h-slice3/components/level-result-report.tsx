@@ -42,6 +42,10 @@ const PLAN_PHASES = [
   },
 ] as const;
 
+/** 서버의 문항 식별자(LEVEL-1)는 학생에게 보이지 않는다. */
+const problemLabel = (name: string) =>
+  name.replace(/^LEVEL-(\d+)$/, '$1번 문제');
+
 /** 시안 h1 의 주황 줄은 한 문장짜리 짧은 진단이다. 서버 요약이 길면 등급 목표 문장을 쓴다. */
 const HEADLINE_MAX = 30;
 
@@ -247,15 +251,17 @@ export const LevelResultReport = ({
     .sort((a, b) => b.score - a.score);
   const habitLabel = (item: (typeof ranked)[number] | undefined) =>
     item ? `${item.grade} ${item.short}` : null;
-  const points =
-    report.sections.length > 0
-      ? report.sections.map((section) => ({
-          title: section.name,
-          body: section.comment,
-        }))
-      : summary?.trim()
-        ? [{ title: '', body: summary.trim() }]
-        : [];
+  // 짧은 요약은 큰 제목이 보여 준다. 긴 AI 요약은 근거 칸 맨 앞에 전문을 둔다.
+  const overview = summary?.trim();
+  const points = [
+    ...(overview && overview.length > HEADLINE_MAX
+      ? [{ title: '', body: overview }]
+      : []),
+    ...report.sections.map((section) => ({
+      title: problemLabel(section.name),
+      body: section.comment,
+    })),
+  ];
   const reference = [
     `참고 점수 ${report.totalScore}점`,
     typeof report.confidence === 'number'
@@ -290,7 +296,7 @@ export const LevelResultReport = ({
         />
         <KpiCell
           label="우선 처방"
-          value={habitLabel(ranked.at(-1))}
+          value={habitLabel(ranked.length > 1 ? ranked.at(-1) : undefined)}
         />
       </div>
 
@@ -299,9 +305,13 @@ export const LevelResultReport = ({
         <div className="shell:grid-cols-[minmax(0,1fr)_14rem] grid items-center gap-4">
           <div className="flex min-w-0 flex-col gap-3">
             <ul className="flex flex-col gap-2.5">
-              {report.gauge.map((item) => (
+              {HABIT_AXES.flatMap((axis) => {
+                const item = ranked.find((row) => row.key === axis.key);
+                return item ? [item] : [];
+              }).map((item) => (
                 <li
-                  key={item.name}
+                  key={item.key}
+                  data-testid="level-result-gauge-row"
                   className="font-caption-heading text-text-main grid grid-cols-[7.25rem_minmax(0,1fr)_2.375rem] items-center gap-2"
                 >
                   <span className="truncate">{item.name}</span>
@@ -412,6 +422,9 @@ export const LevelResultReport = ({
         <h2 className="font-headline2-heading text-text-main">
           58일 처방 타임라인
         </h2>
+        <p className="font-caption-normal text-gray-9">
+          누구에게나 같은 기본 일정이에요.
+        </p>
         <ol className="shell:grid-cols-4 grid grid-cols-2 gap-2.5">
           {PLAN_PHASES.map((phase) => (
             <li

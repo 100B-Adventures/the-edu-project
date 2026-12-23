@@ -27,10 +27,11 @@ import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { usePaperFocus } from '@/shared/hooks/use-paper-focus';
 import { cn } from '@/shared/lib/utils';
-import { Maximize2 } from 'lucide-react';
+import { Maximize2, Plus } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
 import { NoteFocusBar } from './note-focus';
+import { NoteFullPager } from './note-full-pager';
 import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
 import { NoteNotFound } from './note-not-found';
 import { NotePageList } from './note-page-list';
@@ -505,6 +506,7 @@ const NoteStage = ({
   const content = (
     <NoteStageFrame
       full={full}
+      onToggleFull={toggleFull}
       focus={focus && !full}
       wide={wide}
       header={
@@ -546,7 +548,7 @@ const NoteStage = ({
                   ink={ink}
                 />
               </div>
-              {canAdd(total) && (
+              {!full && canAdd(total) && (
                 <Button
                   type="button"
                   variant="outlined"
@@ -555,12 +557,16 @@ const NoteStage = ({
                   aria-label="이 쪽 뒤에 새 쪽 넣기"
                   disabled={pageOps.busy}
                   onClick={() => void pageOps.addBlank('after')}
-                  className="mx-auto rounded-full bg-white"
+                  className="border-line-line2 h-14 w-full rounded-button border-2 border-dashed bg-transparent text-sm font-extrabold"
                 >
-                  + 이 쪽 뒤에 새 쪽
+                  <Plus
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  이 쪽 뒤에 새 쪽
                 </Button>
               )}
-              <PinListBelow pageId={page.pageId} />
+              {!full && <PinListBelow pageId={page.pageId} />}
             </>
           )}
         </>
@@ -572,8 +578,16 @@ const NoteStage = ({
               title={title ?? '노트'}
               index={index}
               total={total}
+              onPages={() => setPageListOpen((open) => !open)}
               onFull={toggleFull}
               onExit={() => setFocus(false)}
+            />
+          )}
+          {full && total > 1 && (
+            <NoteFullPager
+              index={index}
+              total={total}
+              onStep={go}
             />
           )}
           {!teacher && pageListOpen && (

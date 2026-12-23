@@ -25,6 +25,7 @@ export const PenOptionsPopover = ({
   onFingerWrite,
   className,
   testId = 'edit-pen-popover',
+  noteStyle = false,
 }: {
   color: string;
   size: number;
@@ -35,6 +36,8 @@ export const PenOptionsPopover = ({
   onFingerWrite?: (on: boolean) => void;
   className?: string;
   testId?: string;
+  /** 노트 화면 모양(시안 note-view.html .penpop): 굵기는 선 두 가지, 390 에서도 '손가락으로 쓰기' 글자. */
+  noteStyle?: boolean;
 }) => (
   <div
     role="group"
@@ -82,10 +85,12 @@ export const PenOptionsPopover = ({
       >
         <span
           className="bg-text-main block rounded-full"
-          style={{
-            width: penDotDiameter(sz),
-            height: penDotDiameter(sz),
-          }}
+          data-testid={`edit-pen-size-mark-${sz}`}
+          style={
+            noteStyle
+              ? { width: 14, height: sz === PEN_SIZES[0] ? 1.5 : 4 }
+              : { width: penDotDiameter(sz), height: penDotDiameter(sz) }
+          }
         />
       </Button>
     ))}
@@ -105,7 +110,9 @@ export const PenOptionsPopover = ({
           onClick={() => onFingerWrite(!fingerWrite)}
           className="min-h-touch-min gap-inline-gap-xs font-body2-heading text-text-main rounded-control-compact flex items-center px-1 whitespace-nowrap"
         >
-          <span className="max-shell:sr-only">손가락으로 쓰기</span>
+          <span className={cn(!noteStyle && 'max-shell:sr-only')}>
+            손가락으로 쓰기
+          </span>
           <span
             aria-hidden
             className={cn(

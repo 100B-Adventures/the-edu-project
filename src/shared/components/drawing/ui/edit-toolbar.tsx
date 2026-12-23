@@ -5,7 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
-import { Camera, Eraser, Pencil, Redo2, Undo2 } from 'lucide-react';
+import { Redo2, Undo2 } from 'lucide-react';
 
 import { useFingerWrite } from '../model/use-finger-write';
 import { PenOptionsPopover } from './pen-options-popover';
@@ -29,6 +29,17 @@ const toolButtonClass =
   'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center disabled:opacity-30 max-shell:size-9.5 max-shell:min-h-0 max-shell:min-w-0';
 
 /** 도구 막대 단추 한 종류. 펜·지우개·되돌리기가 같은 크기·눌림 표시·꺼짐 모양을 이것 하나로 쓴다. */
+/** 시안 note-view.html .tbar 의 아이콘 그림. */
+const ToolIcon = ({ d }: { d: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    className="size-5.5 shrink-0 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+  >
+    <path d={d} />
+  </svg>
+);
+
 const ToolButton = ({
   active,
   className,
@@ -64,6 +75,7 @@ export const EditToolbar = ({
   photoIconOnly = false,
   photoDisabled = false,
   hidePhoto = false,
+  notePenMenu = false,
   className,
   children,
 }: {
@@ -83,6 +95,8 @@ export const EditToolbar = ({
   photoIconOnly?: 'desktop' | 'mobile' | 'always' | false;
   photoDisabled?: boolean;
   hidePhoto?: boolean;
+  /** 펜 창을 노트 화면 모양으로(PenOptionsPopover noteStyle). */
+  notePenMenu?: boolean;
   className?: string;
   children?: ReactNode;
 }) => {
@@ -115,7 +129,7 @@ export const EditToolbar = ({
           }
         }}
       >
-        <Pencil size={20} />
+        <ToolIcon d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3" />
       </ToolButton>
       <ToolButton
         active={controls.tool === 'eraser'}
@@ -127,7 +141,7 @@ export const EditToolbar = ({
           setPenOpen(false);
         }}
       >
-        <Eraser size={20} />
+        <ToolIcon d="M8 20h12M5 15l9-9 5 5-8 8H8z" />
       </ToolButton>
       <ToolButton
         aria-label="되돌리기"
@@ -156,6 +170,7 @@ export const EditToolbar = ({
           onSize={controls.setSize}
           fingerWrite={finger.fingerWrite}
           onFingerWrite={finger.setFingerWrite}
+          noteStyle={notePenMenu}
         />
       )}
       {!hidePhoto && (
@@ -175,7 +190,7 @@ export const EditToolbar = ({
             onClick={() => setCamOpen(true)}
             className="border-line-line1 text-gray-10 rounded-control-compact min-h-touch-min gap-inline-gap-xs font-body2-heading max-shell:min-h-9.5 flex min-w-0 shrink items-center overflow-hidden border bg-white px-3 whitespace-nowrap"
           >
-            <Camera size={20} />
+            <ToolIcon d="M5 6h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM8.5 13a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0M8 6l1.5-2h5L16 6" />
             <span
               className={cn(
                 'truncate',

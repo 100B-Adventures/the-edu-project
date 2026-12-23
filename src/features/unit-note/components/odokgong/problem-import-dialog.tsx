@@ -10,7 +10,7 @@ import { useTodayTasksQuery } from '@/features/app-shell/hooks/use-shell-queries
 import { useOpenChallengeListQuery } from '@/features/open-challenge/hooks/use-open-challenge';
 import { useImportProblemsMutation } from '@/features/review/hooks/use-review';
 import { Button, Dialog, showBottomToast } from '@/shared/components/ui';
-import { PRIVATE, PUBLIC } from '@/shared/constants';
+import { PRIVATE } from '@/shared/constants';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
@@ -128,8 +128,8 @@ export const ProblemImportDialog = ({
     : (visible[0]?.key ?? 'mine');
 
   /**
-   * '풀고 N회독에 추가': 시안 notes.html:176 의 창 닫힘·토스트에 더해, PRD AC-62b 대로 '풀기 시작' 순간 그 문제를
-   * N회독 새로 풀 문제로 서버에 등록한 뒤에만 성공으로 알리고 풀이판으로 간다. 등록에 실패하면 창을 그대로 두고 다시 누르게 한다.
+   * '풀고 N회독에 추가': 시안 notes.html:176 의 창 닫힘·토스트. 여기에 더해, PRD AC-62b 대로 '풀기 시작' 순간 그 문제를
+   * N회독 새로 풀 문제로 서버에 등록한 뒤에만 성공으로 알린다. 등록에 실패하면 창을 그대로 두고 다시 누르게 한다.
    */
   const take = async (row: ProblemRow) => {
     if (taking) return;
@@ -146,11 +146,8 @@ export const ProblemImportDialog = ({
       void queryClient.invalidateQueries({ queryKey: reviewKeys.all });
     }
     onClose();
+    // 시안 notes.html:176: 창을 닫고 알림만 띄운 채 내 노트에 남는다(풀이판으로 넘기지 않는다).
     showBottomToast(IMPORT_TAKEN_TOAST);
-    // PRD AC-85b·FR-62: 풀이를 시작하면 그 문제의 풀이판으로 간다.
-    if (row.challengeId !== null) {
-      router.push(PUBLIC.OPEN_CHALLENGE.DETAIL(row.challengeId));
-    }
   };
 
   const handlePhotos = async (event: React.ChangeEvent<HTMLInputElement>) => {

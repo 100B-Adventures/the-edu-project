@@ -28,6 +28,7 @@ import {
 
 import { useCourseDetailQuery, useCourseProductsQuery } from '../../hooks';
 import { priceLabel } from '../../lib/format';
+import { EbookMobileBar } from './ebook-mobile-bar';
 
 /*
  * 전자책 판매 상세(시안 pub.ebook = legacy-v3.16.0.html SCR.ebook 27430행, 구성·순서·문구는 시안 그대로).
@@ -931,23 +932,15 @@ export const EbookCourseDetail = ({
         </p>
       </aside>
 
-      <div
-        className="border-gray-3 bottom-odok-tabbar-height fixed inset-x-0 z-30 flex items-center gap-3 border-t bg-white px-4 py-3 lg:hidden"
-        data-testid="ebook-mobile-bar"
-      >
-        <span className="flex min-w-0 flex-1 flex-col">
-          {price && (
-            <b className="font-body1-heading text-text-main">{price}</b>
-          )}
-          <span className="font-caption-normal text-text-sub2 truncate">
-            내려받기 전이면 전액 환불
-          </span>
-        </span>
-        <BuyButton
-          {...buy}
-          className="shrink-0"
-        />
-      </div>
+      <EbookMobileBar
+        price={price}
+        action={
+          <BuyButton
+            {...buy}
+            className="shrink-0"
+          />
+        }
+      />
     </div>
   );
 };

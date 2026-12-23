@@ -13,6 +13,7 @@ import { NotePageChip } from './note-page-chip';
 import { NoteTitle } from './note-title';
 import { PinHead } from './pin-head';
 
+// 1024 이상에서 쪽 목록이 열려 있으면 ‹ › 를 숨긴다(목록으로 넘긴다). 그 폭에서 머리 줄이 둘째 줄로 밀렸다.
 const pageStep =
   'min-h-touch-min min-w-touch-min font-title2-heading text-text-main disabled:opacity-40';
 
@@ -27,7 +28,7 @@ export const NoteFullToggle = ({
   full: boolean;
   onToggle: () => void;
 }) => (
-  <span className="ml-auto flex items-center gap-2 max-shell:gap-1">
+  <span className="max-shell:gap-1 ml-auto flex items-center gap-2">
     <Button
       type="button"
       variant="outlined"
@@ -36,11 +37,16 @@ export const NoteFullToggle = ({
       aria-pressed={full}
       data-testid="note-full-toggle"
       onClick={onToggle}
-      className="size-11 max-shell:size-9 max-shell:min-h-0 max-shell:min-w-0 shrink-0 rounded-full bg-white p-0"
+      className={
+        full
+          ? // 전체 화면에서는 머리 줄이 없고 오른쪽 위에 글자 단추 하나만 뜬다(시안 .nk-fsx).
+            'bg-text-main/86 hover:bg-text-main fixed top-3 right-3 z-(--z-layer-chrome) h-11 gap-2 rounded-full border-transparent px-4 text-[0.8125rem] font-extrabold text-white'
+          : 'border-line-line1 max-shell:size-9 max-shell:min-h-0 max-shell:min-w-0 size-11 shrink-0 rounded-full bg-white p-0'
+      }
     >
       {full ? (
         <Minimize
-          size={16}
+          size={18}
           aria-hidden="true"
         />
       ) : (
@@ -49,7 +55,9 @@ export const NoteFullToggle = ({
           aria-hidden="true"
         />
       )}
-      <span className="sr-only">{full ? '전체 화면 끄기' : '전체 화면'}</span>
+      <span className={full ? undefined : 'sr-only'}>
+        {full ? '전체 화면 끄기' : '전체 화면'}
+      </span>
     </Button>
   </span>
 );
@@ -105,12 +113,7 @@ export const NoteViewerHeader = ({
   <>
     {title &&
       (teacher ? (
-        <h1
-          className={cn(
-            'text-text-main shell:text-odok-title tracking-odok-tight order-1 text-xl leading-tight font-black',
-            full && 'max-shell:sr-only'
-          )}
-        >
+        <h1 className="text-text-main shell:text-odok-title tracking-odok-tight order-1 text-xl leading-tight font-black">
           {detail.title ?? `${title} 개념노트`}
         </h1>
       ) : (
@@ -118,18 +121,12 @@ export const NoteViewerHeader = ({
           nodeId={nodeId}
           saved={detail.title ?? null}
           fallback={`${title} 개념노트`}
-          className={cn(
-            'text-text-main shell:text-odok-title tracking-odok-tight order-1 text-xl leading-tight font-black',
-            full && 'max-shell:sr-only'
-          )}
+          className="text-text-main shell:text-odok-title tracking-odok-tight order-1 text-xl leading-tight font-black"
         />
       ))}
     <small
       data-testid="note-meta"
-      className={cn(
-        'text-gray-9 text-odok-meta order-1 font-bold',
-        full && 'max-shell:hidden'
-      )}
+      className="text-gray-9 text-odok-meta order-1 font-bold"
     >
       {[teacher ? null : '편집 중 · 자동 저장', meta]
         .filter(Boolean)
@@ -174,7 +171,7 @@ export const NoteViewerHeader = ({
           aria-label="앞 쪽"
           disabled={index === 0}
           onClick={() => onStep(-1)}
-          className={pageStep}
+          className={cn(pageStep, pageListOpen && 'shell:hidden')}
         >
           ‹
         </Button>
@@ -190,7 +187,7 @@ export const NoteViewerHeader = ({
           aria-label="다음 쪽"
           disabled={index === total - 1}
           onClick={() => onStep(1)}
-          className={pageStep}
+          className={cn(pageStep, pageListOpen && 'shell:hidden')}
         >
           ›
         </Button>
@@ -205,7 +202,7 @@ export const NoteViewerHeader = ({
       toggleClassName="max-shell:order-8 shell:order-5"
     />
     {!teacher && (
-      <span className="max-shell:order-5 shell:order-6 ml-auto flex items-center gap-2 max-shell:gap-1">
+      <span className="max-shell:order-5 shell:order-6 max-shell:gap-1 ml-auto flex items-center gap-2">
         {onFocus && <NoteFocusToggle onFocus={onFocus} />}
         <NoteFullToggle
           full={full}

@@ -30,8 +30,14 @@ const dropPhotoFlag = () => {
   releasePhotoFlag = null;
 };
 
-const slotClassName = (aboveTools?: boolean, aboveTabBar?: boolean) =>
-  `!bg-transparent !shadow-none !p-0 !min-h-0 !pointer-events-none tablet:!w-auto${aboveTools ? ' !mb-28 max-shell:!mb-[calc(var(--spacing-odok-tabbar-height)+var(--note-bar-h,3.5rem)+6.5rem)]' : ''}${aboveTabBar ? ' shell:!mb-20 max-shell:!mb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)]' : ''}`;
+const slotClassName = (aboveTools?: boolean, aboveTabBar?: boolean) => {
+  const margin = aboveTools
+    ? '!mb-28 max-shell:!mb-[calc(var(--spacing-odok-tabbar-height)+var(--note-bar-h,3.5rem)+6.5rem)]'
+    : aboveTabBar
+      ? 'shell:!mb-20 max-shell:!mb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)]'
+      : '!mb-20 max-shell:!mb-16';
+  return `!flex !justify-center !bg-transparent !shadow-none !p-0 !min-h-0 !pointer-events-none tablet:!w-auto ${margin}`;
+};
 
 /**
  * aboveTools: 쓰기 도구 막대(저장 단추 포함)가 아래에 떠 있는 화면에서 막대를 가리지 않게 알림을 그 위로 올린다
@@ -61,7 +67,8 @@ export const showBottomToast = (
     <BottomToastContent
       message={message}
       action={options.action}
-      plain={options.plain}
+      // 시안 _shell.js toast 에는 닫기 X 가 없다. 저절로 안 닫히는 알림만 X 를 둔다(갇히지 않게).
+      plain={options.plain ?? !options.persist}
       closeToast={() => {
         // 닫는 동안 오는 새 알림이 사라지는 알림에 얹히지 않게 자리를 먼저 비운다.
         if (liveToastId === id) {
