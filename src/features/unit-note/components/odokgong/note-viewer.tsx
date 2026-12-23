@@ -31,6 +31,7 @@ import { Maximize2, Plus } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
 import { NoteFocusBar } from './note-focus';
+import { NoteFullPager } from './note-full-pager';
 import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
 import { NoteNotFound } from './note-not-found';
 import { NotePageList } from './note-page-list';
@@ -580,6 +581,13 @@ const NoteStage = ({
               onPages={() => setPageListOpen((open) => !open)}
               onFull={toggleFull}
               onExit={() => setFocus(false)}
+            />
+          )}
+          {full && total > 1 && (
+            <NoteFullPager
+              index={index}
+              total={total}
+              onStep={go}
             />
           )}
           {!teacher && pageListOpen && (

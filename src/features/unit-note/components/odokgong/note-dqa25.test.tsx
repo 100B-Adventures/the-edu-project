@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { NoteNotFound } from './note-not-found';
 import { NotePageList } from './note-page-list';
 import { NoteStageFrame } from './note-stage-frame';
-import { NotesError, NotesSkeleton } from './notes-states';
 import { PinHead } from './pin-head';
 
 vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
@@ -74,6 +73,18 @@ describe('디자인 QA ec42e91 노트 묶음(시안 v3.1.13)', () => {
     expect(move).toHaveBeenCalledWith(0, 2);
   });
 
+  it('끌기가 취소되면 다음 누름에 쪽이 옮겨지지 않는다', () => {
+    const move = list();
+    const third = screen.getAllByTestId('note-page-thumb')[2]!;
+    const original = document.elementFromPoint;
+    document.elementFromPoint = () => third;
+    fireEvent.pointerDown(screen.getAllByTestId('note-page-grip')[0]!);
+    fireEvent(window, new Event('pointercancel'));
+    fireEvent.pointerUp(window);
+    document.elementFromPoint = original;
+    expect(move).not.toHaveBeenCalled();
+  });
+
   it('핀을 숨겨도 "선생님 핀" 칩은 흐려지지 않는다', () => {
     render(
       <PinHead
@@ -90,27 +101,11 @@ describe('디자인 QA ec42e91 노트 묶음(시안 v3.1.13)', () => {
 
   it('없는 노트 안내는 흰 카드와 둥근 진한 단추다', () => {
     render(<NoteNotFound />);
-    expect(screen.getByTestId('note-not-found').className).toContain('bg-white');
+    expect(screen.getByTestId('note-not-found').className).toContain(
+      'bg-white'
+    );
     const link = screen.getByRole('link', { name: '내 노트' });
     expect(link.className).toContain('rounded-button');
     expect(link.className).toContain('bg-odok-cta');
-  });
-
-  it('내 노트 불러오는 중·실패는 시안 문구를 쓴다', () => {
-    const retry = vi.fn();
-    render(
-      <>
-        <NotesSkeleton />
-        <NotesError onRetry={retry} />
-      </>
-    );
-    expect(screen.getByTestId('notes-skeleton')).toHaveTextContent(
-      '불러오는 중'
-    );
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      '인터넷 연결을 확인하고 다시 불러와 주세요'
-    );
-    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
-    expect(retry).toHaveBeenCalled();
   });
 });

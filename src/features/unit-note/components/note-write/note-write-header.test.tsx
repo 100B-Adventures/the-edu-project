@@ -27,7 +27,7 @@ describe('디자인 QA ec42e91 노트 쓰기 머리·수업 칸(시안 note-view
     );
   });
 
-  it('수업에서 배운 것은 날짜·제목·배운 내용 줄을 노란 점선 칸에 싣고 누름을 통과시킨다', () => {
+  it('수업에서 배운 것은 날짜·제목·배운 내용 줄을 노란 점선 칸에 싣고, 필기 칸에 겹치지 않는다', () => {
     render(
       <NoteWriteLessonBoard
         date="11/17 "
@@ -38,7 +38,8 @@ describe('디자인 QA ec42e91 노트 쓰기 머리·수업 칸(시안 note-view
     const board = screen.getByTestId('note-write-lesson-board');
     expect(board).toHaveTextContent('11/17 수업에서 배운 것');
     expect(board).toHaveTextContent('f′(a) 는 한 점의 기울기');
-    expect(board.className).toContain('pointer-events-none');
+    // 띄우는 자리(absolute·fixed·sticky)가 아니어야 뒤에 오는 필기 칸을 덮지 않는다.
+    expect(board.className).not.toMatch(/(^|\s)(absolute|fixed|sticky)(\s|$)/);
     expect(board.className).toContain('border-dashed');
   });
 });

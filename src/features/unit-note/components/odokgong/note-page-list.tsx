@@ -207,14 +207,21 @@ export const NotePageList = ({
                   disabled={ops.busy}
                   onPointerDown={(event) => {
                     event.preventDefault();
+                    const stop = () => {
+                      window.removeEventListener('pointerup', up);
+                      window.removeEventListener('pointercancel', stop);
+                    };
                     const up = (next: PointerEvent) => {
+                      stop();
                       const target = document
                         .elementFromPoint?.(next.clientX, next.clientY)
                         ?.closest<HTMLElement>('[data-page-at]');
                       const to = Number(target?.dataset.pageAt ?? at);
                       if (to !== at) ops.move(at, to);
                     };
-                    window.addEventListener('pointerup', up, { once: true });
+                    window.addEventListener('pointerup', up);
+                    // 끌기가 취소되면 청취를 걷는다(남으면 다음 누름에 쪽이 옮겨진다).
+                    window.addEventListener('pointercancel', stop);
                   }}
                   className="max-shell:top-1 max-shell:left-1 shell:bottom-1 shell:left-1 absolute flex size-9 cursor-grab touch-none items-center justify-center rounded-lg bg-white/90 shadow"
                 >

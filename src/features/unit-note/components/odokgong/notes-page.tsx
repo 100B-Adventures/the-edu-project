@@ -17,7 +17,7 @@ import { PageTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useQueries } from '@tanstack/react-query';
-import { BookOpen, Plus } from 'lucide-react';
+import { BookOpen, Plus, Wifi } from 'lucide-react';
 
 import { GrandUnitPickerDialog } from './grand-unit-picker-dialog';
 import { NotesGrid } from './notes-grid';
@@ -27,7 +27,7 @@ import {
   summarizeSubjects,
   unitHeading,
 } from './notes-model';
-import { NotesError, NotesSkeleton } from './notes-states';
+import { NotesSkeleton } from './notes-states';
 import { PinBar } from './pin-bar';
 import { ProblemImportDialog } from './problem-import-dialog';
 import { ProgramTaskStrip } from './program-task-strip';
@@ -125,10 +125,29 @@ export const NotesPage = () => {
     }
   };
 
-  // 불러오는 중·실패는 제목 줄 없이 뼈대·안내만 보인다(시안 _shell.js 가 본문을 통째로 바꾼다). 오프라인 안내는 ScreenState 몫이다.
-  if (online && libraryQuery.isPending) return <NotesSkeleton />;
-  if (online && libraryQuery.isError)
-    return <NotesError onRetry={() => void libraryQuery.refetch()} />;
+  // 불러오는 중·처음부터 실패는 제목 줄 없이 뼈대·안내만 보인다(시안 _shell.js 가 본문을 통째로 바꾼다).
+  // 받아 둔 목록이 있는 재조회 실패는 목록을 그대로 둔다. 오프라인 안내는 ScreenState 몫이다.
+  if (online && (libraryQuery.isPending || libraryQuery.isLoadingError))
+    return (
+      <ScreenState
+        status={libraryQuery.isPending ? 'loading' : 'error'}
+        skeleton={<NotesSkeleton />}
+        error={{
+          variant: 'page',
+          icon: (
+            <Wifi
+              size={40}
+              aria-hidden="true"
+              className="text-odok-bad"
+            />
+          ),
+          title: '불러오지 못했어요',
+          description: '인터넷 연결을 확인하고 다시 불러와 주세요',
+          retryLabel: '다시 불러오기',
+          onRetry: () => void libraryQuery.refetch(),
+        }}
+      />
+    );
 
   return (
     <div
@@ -220,16 +239,8 @@ export const NotesPage = () => {
           연결되면 문제 가져오기와 풀이 올리기를 쓸 수 있어요
         </p>
       )}
-      <ScreenState
-        status={
-          libraryQuery.isError
-            ? 'error'
-            : libraryQuery.isPending
-              ? 'loading'
-              : 'ready'
-        }
-        error={{ onRetry: () => libraryQuery.refetch() }}
-      >
+      {/* 불러오는 중·실패는 위에서 걸렀다. 여기의 ScreenState 는 오프라인 안내만 맡는다. */}
+      <ScreenState status="ready">
         <ProgramTaskStrip
           nodes={allLeaves}
           today={new Date().toLocaleDateString('sv-SE')}
