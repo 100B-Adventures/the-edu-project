@@ -58,7 +58,7 @@ const SlowNotice = () => {
     <p
       role="status"
       data-testid="screen-state-slow"
-      className="font-body2-normal text-gray-9"
+      className="font-body2-normal text-gray-9 px-4 py-2 text-center"
     >
       오래 걸리고 있어요 · 조금만 기다려 주세요
     </p>

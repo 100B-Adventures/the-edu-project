@@ -73,7 +73,7 @@ export const PinHead = ({
         aria-pressed={!hidden}
         onClick={onToggle}
         className={cn(
-          'border-line-line1 text-gray-10 font-body2-heading min-h-touch-min min-w-33 rounded-full border bg-white px-4 whitespace-nowrap',
+          'border-line-line1 text-gray-10 min-h-touch-min rounded-full border bg-white px-4 text-[0.8125rem] font-extrabold whitespace-nowrap',
           toggleClassName
         )}
       >

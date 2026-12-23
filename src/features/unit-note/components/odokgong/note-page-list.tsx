@@ -111,7 +111,7 @@ export const NotePageList = ({
         <b className="font-body1-heading">쪽 목록</b>
         <small
           data-testid="note-page-count"
-          className="text-gray-9 font-bold"
+          className="text-gray-9 ml-auto font-bold"
         >
           {total}쪽
         </small>
@@ -121,7 +121,7 @@ export const NotePageList = ({
           aria-label="쪽 목록 닫기"
           data-testid="note-page-list-close"
           onClick={onClose}
-          className="min-h-touch-min min-w-touch-min ml-auto flex items-center justify-center"
+          className="min-h-touch-min min-w-touch-min flex items-center justify-center"
         >
           <X
             size={18}
@@ -354,7 +354,7 @@ export const NotePageList = ({
           disabled={full || ops.busy}
           data-testid="note-page-add-end"
           onClick={() => ops.addBlank('end')}
-          className="h-11 w-full rounded-button"
+          className="rounded-button h-11 w-full"
         >
           <Plus
             size={18}

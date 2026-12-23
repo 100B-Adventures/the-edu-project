@@ -13,11 +13,11 @@ describe('하단 알림 (PR-3 사진 알림 결함)', () => {
     document.body.removeAttribute('data-note-photo-editing');
   });
 
-  it('TC-320-T1 알림에는 닫기 단추가 하나만 있다', async () => {
+  it('TC-320-T1 저절로 닫히는 알림에는 닫기 X 가 없다(시안 toast)', async () => {
     render(<Host />);
     act(() => showBottomToast('사진을 붙였어요'));
     await screen.findByText('사진을 붙였어요');
-    expect(screen.getAllByRole('button', { name: '닫기' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: '닫기' })).toBeNull();
   });
 
   it('TC-320-T2 같은 id 로 다시 띄우면 알림이 겹치지 않고 그 자리에서 글만 바뀐다', async () => {
@@ -35,7 +35,11 @@ describe('하단 알림 (PR-3 사진 알림 결함)', () => {
   it('TC-320-T3 사진 알림이 떠 있는 동안에만 튜토리얼 카드를 가리는 표시가 켜지고, 알림이 닫히면 꺼진다', async () => {
     render(<Host />);
     act(() =>
-      showBottomToast('사진을 뺐어요', { aboveTools: true, photo: true })
+      showBottomToast('사진을 뺐어요', {
+        aboveTools: true,
+        photo: true,
+        persist: true,
+      })
     );
     await screen.findByText('사진을 뺐어요');
     expect(document.body).toHaveAttribute('data-note-photo-editing', 'true');
@@ -71,7 +75,7 @@ describe('하단 알림 (PR-3 사진 알림 결함)', () => {
     expect(document.querySelectorAll('.Toastify__toast')).toHaveLength(1);
     expect(screen.queryByText('사진을 붙였어요')).not.toBeInTheDocument();
     expect(screen.queryByText('펜이 닿았어요')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: '닫기' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: '닫기' })).toBeNull();
   });
 
   it('TC-320-T6 올리는 중 알림이 붙였어요로 바뀐 뒤에는 3초 안에 저절로 닫힌다(스테이징 12-18: 안 닫힘)', async () => {

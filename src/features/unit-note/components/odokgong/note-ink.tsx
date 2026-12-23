@@ -44,6 +44,7 @@ import {
   useInkEvents,
   useInkShortcuts,
 } from '@/shared/components/drawing/model/use-ink-events';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { cn } from '@/shared/lib/utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -331,7 +332,7 @@ export const useNoteInk = (
       const unchanged = editRef.current === savedEditRef.current;
       if (pageGenRef.current === savedGeneration && unchanged) setDirty(false);
       if (unchanged) void clearNoteDraft(draftKey);
-      toast.success('노트를 저장했어요');
+      showBottomToast('노트를 저장했어요', { aboveTools: true });
       void queryClient.invalidateQueries({
         queryKey: ['unit-note', 'page-versions', pageId],
       });
