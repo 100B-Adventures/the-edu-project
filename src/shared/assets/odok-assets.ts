@@ -12,6 +12,8 @@ export const ODOK_ASSETS = {
   },
   illust: {
     studyRoom: at('illust', 'study-room.jpg'),
+    /** 무료 학생 스터디룸의 검은 둥근 틀 그림(시안 원본) */
+    studyRoomFramed: at('illust', 'study-room-framed.jpg'),
     ebookHero: at('illust', 'ebook-hero.webp'),
     workbookRedCircles: at('illust', 'workbook-red-circles.jpg'),
     cafeConcept311: at('illust', 'cafe-concept-311.jpg'),

@@ -38,6 +38,7 @@ vi.mock('@/store', () => ({
     selector({ member: { name: '민서' } }),
 }));
 vi.mock('@/features/teaching-lesson/hooks/use-lesson', () => ({
+  useNoteAttachmentsQuery: () => ({ data: undefined, isPending: false }),
   useWeeklyQuestionMutation: () => ({
     mutateAsync: mocks.send,
     isPending: false,

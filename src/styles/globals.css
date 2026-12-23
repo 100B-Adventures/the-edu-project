@@ -2,6 +2,7 @@
    로드 실패 시 로컬 Pretendard가 앱 글꼴의 안전한 폴백이다. */
 @import 'tailwindcss' source(none);
 @import './mvp-h-shell.css';
+@import './mvp-h-tstudent.css';
 @source '../';
 
 :root {

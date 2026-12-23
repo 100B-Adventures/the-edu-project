@@ -17,6 +17,8 @@ interface BottomToastContentProps {
   closeToast?: () => void;
   /** 사진 알림이면 고른 사진·손잡이·빼기 메뉴와 안 겹치는 쪽(아래 또는 위)에 둔다. */
   avoidPhoto?: boolean;
+  /** 닫기 X 를 두지 않는다. */
+  plain?: boolean;
 }
 
 /** 고른 사진 둘레에 비워 둘 폭: 손잡이(점 12px, 누르는 자리 44px)와 사진 위 메뉴(44px)가 들어간다. */
@@ -83,6 +85,7 @@ export const BottomToastContent = ({
   action,
   closeToast,
   avoidPhoto,
+  plain,
 }: BottomToastContentProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const [shift, setShift] = useState(0);
@@ -140,7 +143,7 @@ export const BottomToastContent = ({
           {action.label}
         </button>
       )}
-      <CloseButton closeToast={closeToast} />
+      {!plain && <CloseButton closeToast={closeToast} />}
     </div>
   );
 };

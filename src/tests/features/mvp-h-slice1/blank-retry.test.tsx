@@ -135,6 +135,12 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
   it('S23-1 화면에 들어오면 blank-sessions 를 한 번 열고 답을 고르기 전엔 제출을 막는다', async () => {
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     expect(await screen.findByTestId('blank-submit')).toBeDisabled();
+    // 주 단추가 왜 안 눌리는지 알려 주는 글은 어느 폭에서도 화면에 남는다(1024 폭대는 윗줄로 내린다)
+    const status = screen.getByText(
+      /아직 답을 고르지 않았어요|맞았는지 골라 주세요/
+    );
+    expect(status.className).not.toContain('sr-only');
+    expect(status).toHaveClass('shell:max-odok-wide:basis-full');
     expect(mocks.post.mock.calls[0]![0]).toBe(
       '/student/wrong-answers/501/blank-sessions'
     );

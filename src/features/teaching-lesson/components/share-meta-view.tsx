@@ -14,6 +14,7 @@ import { Button, EmptyState } from '@/shared/components/ui';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { useRole } from '@/shared/hooks/use-role';
 import { useQuery } from '@tanstack/react-query';
+import { Link2 } from 'lucide-react';
 
 type Props = { token: string };
 
@@ -70,12 +71,20 @@ export const ShareMetaView = ({ token }: Props) => {
       <EmptyState
         role="alert"
         data-testid="share-expired"
+        variant="page"
+        icon={
+          <Link2
+            aria-hidden
+            className="size-10"
+          />
+        }
         title="이 링크는 만료됐어요"
         description="방 선생님에게 새 링크를 보내 달라고 말해 주세요"
         action={
           <Button
             asChild
             variant="outlined"
+            size="cta"
           >
             <Link href="/">오독공 홈으로</Link>
           </Button>

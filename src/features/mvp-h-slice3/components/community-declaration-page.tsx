@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -25,6 +25,13 @@ export const DeclarationPage = () => {
   const guest = status === 'unauthenticated';
   const [kind, setKind] = useState<DeclarationKind>('RESOLVE');
   const [refreshKey, setRefreshKey] = useState(0);
+  // 레벨 테스트 실전편 사진 단계에서 왔으면(M98 ?from=level) 저장 뒤 레벨 테스트로 돌아가는 길을 준다(M99).
+  const [fromLevel, setFromLevel] = useState(false);
+  useEffect(() => {
+    setFromLevel(
+      new URLSearchParams(window.location.search).get('from') === 'level'
+    );
+  }, []);
   const join = (next?: DeclarationKind | null) => {
     if (next) setKind(next);
     if (guest) {
@@ -96,6 +103,7 @@ export const DeclarationPage = () => {
             kind={kind}
             onKindChange={setKind}
             onChanged={() => setRefreshKey((key) => key + 1)}
+            returnToLevel={fromLevel}
           />
         )
       }

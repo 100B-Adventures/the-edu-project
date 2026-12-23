@@ -1,9 +1,21 @@
+import type { ReactElement } from 'react';
+
 import { backendExtras } from '@/features/mvp-h-slice3/api/backend-extras';
-import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as baseRender, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { LessonLinks, linkErrorText } from './lesson-links';
+
+const render = (ui: ReactElement) =>
+  baseRender(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={new QueryClient()}>
+        {children}
+      </QueryClientProvider>
+    ),
+  });
 
 describe('수업노트 영상 링크(R15-05, 3.1.9 t-lesson.html)', () => {
   it('T-ELM-R1505 선생님은 "영상 링크"를 눌러 주소를 입력해 붙인다', async () => {

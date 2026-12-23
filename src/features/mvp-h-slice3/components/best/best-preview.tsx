@@ -82,7 +82,10 @@ export const BestPreview = ({
             />
             목록
           </Button>
-          <span className="bg-gray-1 rounded-card block aspect-[4/5] overflow-hidden">
+          <span
+            data-testid="best-preview-photo"
+            className="bg-gray-1 rounded-card block aspect-[4/5] shrink-0 overflow-hidden"
+          >
             {photo ? (
               <PublicRedactedNoteImage
                 redactedImageUrl={photo}

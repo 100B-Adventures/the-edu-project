@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/shared/lib';
 
 import type { NavItem } from '../model/nav-config';
+import { useNavSelection } from '../model/nav-selection';
 import { NavIcon } from './nav-icon';
 
 /** 1024 미만(태블릿 포함)의 하단 탭. 높이 64. 탭 수만큼 같은 폭으로 나눈다. */
@@ -20,6 +21,7 @@ export const AppTabBar = ({
   label?: string;
 }) => {
   const pathname = usePathname();
+  const suppressed = useNavSelection((state) => state.suppressed);
   return (
     <nav
       aria-label={label}
@@ -28,14 +30,14 @@ export const AppTabBar = ({
       data-shell-chrome
     >
       {items.map((item) => {
-        const active = item.match.test(pathname);
+        const active = !suppressed && item.match.test(pathname);
         return (
           <Link
             key={item.key}
             href={item.href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'gap-0.5 text-odok-tab flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center font-bold transition-colors duration-100 active:opacity-90',
+              'text-odok-tab flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 font-bold transition-colors duration-100 active:opacity-90',
               active ? 'text-odok-cta' : 'text-gray-8'
             )}
           >

@@ -1,9 +1,13 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
+
+import { LessonLine } from './lesson-line';
 
 /**
  * 1:1 수업 신청서 입력칸(시안 3.1.9 lesson-teacher.html 안 a: seg2 · tcard · fields · 아래 고정 막대).
@@ -122,6 +126,8 @@ export type LessonRequestFieldsProps = {
   onGrade: (grade: string) => void;
   inviteCode: string;
   onInviteCode: (value: string) => void;
+  /** 코드 오류·잠금 문구. 있으면 초대 코드 칸 바로 아래에 보인다. */
+  codeError?: string | null;
   days: string[];
   onDays: (days: string[]) => void;
   goal: string;
@@ -133,7 +139,12 @@ export type LessonRequestFieldsProps = {
 };
 
 export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
-  const { track } = props;
+  const { track, codeError } = props;
+  const codeRef = useRef<HTMLInputElement>(null);
+  // 단추가 화면 아래 고정이라 오류가 화면 밖에 생긴다. 코드 칸에 초점을 줘 보이게 한다.
+  useEffect(() => {
+    if (codeError) codeRef.current?.focus();
+  }, [codeError]);
   return (
     <>
       <div
@@ -210,6 +221,7 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
               hint="있으면 먼저 확인해요"
             >
               <input
+                ref={codeRef}
                 aria-label="초대 코드"
                 maxLength={6}
                 value={props.inviteCode}
@@ -217,6 +229,15 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
                 placeholder="6자리"
                 className={cn(INPUT, 'max-w-56 tracking-widest')}
               />
+              {props.codeError && (
+                <LessonLine
+                  role="alert"
+                  tone="bad"
+                  data-testid="lesson-code-error"
+                >
+                  {props.codeError}
+                </LessonLine>
+              )}
             </Field>
           ) : (
             <Field label="바라는 점">

@@ -17,6 +17,8 @@ export type EditShellActions = {
   /** 집중 모드(왼쪽 메뉴·머리줄·아래 탭을 치우고 얇은 줄 하나만, paper-shell 부품 2). 종이 화면 공용. */
   focus: boolean;
   setFocus: (next: boolean) => void;
+  /** 집중 띠의 시간 자리. 화면의 타이머가 여기에도 같은 값을 쓴다. */
+  focusSubSlot?: HTMLElement | null;
 };
 
 export const EditShellActionsContext = createContext<EditShellActions | null>(

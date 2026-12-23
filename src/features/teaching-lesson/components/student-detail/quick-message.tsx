@@ -78,7 +78,8 @@ export const QuickMessage = ({
           showBottomToast(
             studentName
               ? `${studentName}에게 보냈어요 · 알림이 갔어요`
-              : '피드백을 보냈어요'
+              : '피드백을 보냈어요',
+            { plain: true, aboveTabBar: true }
           );
         },
         onError: () =>

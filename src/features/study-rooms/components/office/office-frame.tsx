@@ -10,6 +10,7 @@ import {
   useOfficeSummaryQuery,
   useRoomLecturesQuery,
 } from '@/features/app-shell/hooks/use-shell-queries';
+import { useSuppressNavSelection } from '@/features/app-shell/model/nav-selection';
 import { useStudentDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-student-dashboard-query';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import { StudentQnaCards } from '@/features/qna/components/detail/teacher-qna-cards';
@@ -23,6 +24,7 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import {
   CalendarCheck,
+  Lock,
   Megaphone,
   MessageSquare,
   PlayCircle,
@@ -102,6 +104,7 @@ export const OfficeFrame = ({
   const forbidden =
     (summaryQuery.error as { response?: { status?: number } } | null)?.response
       ?.status === 403;
+  useSuppressNavSelection(forbidden);
   const activeTab = segment === 'lesson' ? 'note' : segment;
   // 방 구성원으로 확인된 뒤에만 과제를 부른다(403 방지). 1:1 수업 화면은 자기 2단이 있어 오른쪽 칸을 얹지 않는다.
   const upcoming = useUpcomingHomework(studyRoomId, role, !!summary);
@@ -242,13 +245,19 @@ export const OfficeFrame = ({
         }
         error={{ onRetry: () => summaryQuery.refetch() }}
         forbidden={{
+          variant: 'page',
+          icon: (
+            <Lock
+              aria-hidden
+              className="size-10"
+            />
+          ),
           title: '이 방의 구성원이 아니에요',
-          description:
-            '초대받은 방만 볼 수 있어요. 내 방 목록에서 골라 주세요.',
+          description: '초대받은 방만 들어갈 수 있어요',
           action: (
             <Button
               asChild
-              variant="outlined"
+              size="cta"
             >
               <Link
                 href={
@@ -257,7 +266,7 @@ export const OfficeFrame = ({
                     : PRIVATE.DASHBOARD.STUDENT
                 }
               >
-                {role === 'teacher' ? '내 방 목록으로' : '내 학습으로'}
+                내 방 목록
               </Link>
             </Button>
           ),

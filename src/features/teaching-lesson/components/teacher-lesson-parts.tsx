@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -220,6 +220,9 @@ type DayRowProps = {
   problems: NoteProblemRow[];
   hint: string | null;
   isAttachOpen: boolean;
+  /** 참고 영상 카드 머리 칩이 이 수업 기록의 링크 입력을 요청했다. 펼쳐서 입력으로 옮겨 간다. */
+  linkRequested?: boolean;
+  onLinkRequestHandled?: () => void;
   onPickAttach: () => void;
   onShare: () => void;
 };
@@ -232,10 +235,15 @@ export const DayRow = ({
   problems,
   hint,
   isAttachOpen,
+  linkRequested = false,
+  onLinkRequestHandled,
   onPickAttach,
   onShare,
 }: DayRowProps) => {
   const [open, setOpen] = useState(defaultOpen);
+  useEffect(() => {
+    if (linkRequested) setOpen(true);
+  }, [linkRequested]);
   const detail = useGetTeacherNoteDetail(note.id);
   const content = (detail.data as NoteDetail | undefined)?.resolvedContent
     ?.content;
@@ -317,6 +325,8 @@ export const DayRow = ({
                 <LessonLinks
                   noteId={note.id}
                   editable
+                  openRequested={linkRequested}
+                  onOpenRequestHandled={onLinkRequestHandled}
                 />
               </div>
               <Link

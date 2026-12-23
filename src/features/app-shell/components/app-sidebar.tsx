@@ -10,6 +10,7 @@ import { cn } from '@/shared/lib';
 import { usePendingRequestCount } from '../hooks/use-pending-request-count';
 import type { ShellRole } from '../hooks/use-shell-nav';
 import type { NavItem } from '../model/nav-config';
+import { useNavSelection } from '../model/nav-selection';
 import { NavIcon } from './nav-icon';
 import { OdokLogo } from './odok-logo';
 
@@ -27,10 +28,11 @@ export const AppSidebar = ({
   subtitle?: string;
 }) => {
   const pathname = usePathname();
+  const suppressed = useNavSelection((state) => state.suppressed);
   const legacy = role === 'ROLE_TEACHER';
   const pending = usePendingRequestCount(legacy);
   const renderItem = (item: NavItem) => {
-    const active = item.match.test(pathname);
+    const active = !suppressed && item.match.test(pathname);
     return (
       <Link
         key={item.key}

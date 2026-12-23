@@ -19,23 +19,24 @@ export const FreeRoom = () => (
     data-testid="free-room"
   >
     <section
-      className="border-line-line1 rounded-card p-card-pad gap-section-gap grid w-full max-w-[45rem] items-center border bg-white md:grid-cols-[11.25rem_minmax(0,1fr)]"
+      className="border-line-line1 rounded-section p-card-pad shell:p-7 gap-section-gap grid w-full max-w-[45rem] items-center border bg-white md:grid-cols-[11.25rem_minmax(0,1fr)]"
       data-testid="free-room-sent"
     >
       <OdokImage
-        src={ODOK_ASSETS.illust.studyRoom}
+        // 시안 day-room.html free(): 검은 둥근 틀 그림(다른 화면의 흰 바탕 그림과 다르다)
+        src={ODOK_ASSETS.illust.studyRoomFramed}
         alt="스터디룸 미리보기"
-        className="rounded-card h-[9.375rem] w-full object-cover md:h-auto"
+        className="rounded-section h-[9.375rem] w-full object-cover md:h-auto"
       />
       <div className="gap-block-gap flex flex-col">
-        <span className="font-label-heading text-orange-10">무료 학생</span>
+        <span className="font-body2-normal text-text-main">무료 학생</span>
         <h1 className="font-headline1-heading text-text-main">
           선생님과 공부하는 방은
           <br />
           수업을 신청하면 열려요
         </h1>
         <p
-          className="font-body2-normal text-gray-9"
+          className="font-body2-normal text-text-sub1"
           data-testid="free-room-empty"
         >
           강의·과제·공지·질문·구성원을 한 화면에서 보고, 내가 낸 풀이에 선생님
