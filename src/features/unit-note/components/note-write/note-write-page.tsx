@@ -389,7 +389,7 @@ export const NoteWritePage = ({
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, draftKey, text, strokes, noteTitle, photos]);
-  const leaveConfirm = useLeaveGuard(dirty, async () =>
+  const leaveGuard = useLeaveGuard(dirty, async () =>
     saveNoteDraft(draftKey, await buildDraft())
   );
   // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
@@ -464,6 +464,7 @@ export const NoteWritePage = ({
     });
     rememberSavedNote(nodeId);
     setDraftSaved(false);
+    await leaveGuard.release();
     router.replace(PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId));
   };
   const save = useMutation({
@@ -560,7 +561,7 @@ export const NoteWritePage = ({
         pageId: created,
       });
     },
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       const savedPageId = result.pageId;
       if (addPageAfterSaveRef.current) {
         addPageAfterSaveRef.current = false;
@@ -582,6 +583,7 @@ export const NoteWritePage = ({
       // 뒤로 가기가 쓰기 화면으로 되돌아오지 않게 쓰기 화면 항목을 기록에서 빼고(replace) 목록으로 간다.
       // 저장한 노트가 다른 과목 칩 뒤에 숨지 않게, 목록이 그 노트의 과목·단원을 열도록 기억해 둔다(12-19 회장 "저장해놓고 목록 보면 안 뜨는 것 같다").
       rememberSavedNote(nodeId);
+      await leaveGuard.release();
       router.replace(PRIVATE.DASHBOARD.UNIT_NOTES);
       perfMark('note-save', 'navigate');
       setDraftSaved(false);
@@ -656,7 +658,7 @@ export const NoteWritePage = ({
 
   return (
     <>
-      {leaveConfirm}
+      {leaveGuard.dialog}
       <NoteStageFrame
         full={full}
         onToggleFull={() => setFull((on) => !on)}

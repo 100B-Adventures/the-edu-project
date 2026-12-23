@@ -467,7 +467,7 @@ const NoteStage = ({
   }, [total]);
   const meta = `${total}쪽`;
   const ink = useNoteInk(nodeId, page.pageId, page.source, !teacher);
-  const leaveConfirm = useLeaveGuard(!teacher && ink.dirty, ink.keepDraft);
+  const leaveGuard = useLeaveGuard(!teacher && ink.dirty, ink.keepDraft);
   const { addFiles } = useUnitNoteUploadRows(nodeId);
   // 쪽 추가·목록·옮기기·지우기(시안 v3.1.10 부품 4, A327~A333).
   const [pageListOpen, setPageListOpen] = useState(false);
@@ -643,7 +643,7 @@ const NoteStage = ({
   return (
     <>
       {content}
-      {leaveConfirm}
+      {leaveGuard.dialog}
     </>
   );
 };

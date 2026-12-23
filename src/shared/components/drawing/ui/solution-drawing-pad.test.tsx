@@ -134,3 +134,29 @@ describe('SolutionDrawingPad 선택적 reset 계약', () => {
     expect(onStrokesChange).toHaveBeenLastCalledWith([]);
   });
 });
+
+describe('좁은 화면에서 붙인 사진', () => {
+  it('[정상] 사진이 종이 높이보다 아래면 종이를 늘려 자르지 않는다', async () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockReturnValue(480);
+    const store = {
+      strokes: [],
+      photos: [{ id: 'p', mediaId: 'm', x: 0.1, y: 1, w: 0.5, ar: 1 }],
+      selectedPhotoId: null,
+      undoCount: 0,
+    } as unknown as React.ComponentProps<typeof SolutionDrawingPad>['store'];
+    render(
+      <SolutionDrawingPad
+        height={600}
+        store={store}
+      />
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('solution-drawing-surface')).toHaveStyle({
+        height: '720px',
+      })
+    );
+    width.mockRestore();
+  });
+});

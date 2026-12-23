@@ -6,7 +6,12 @@ import { notifyDraftSaveFailed } from '@/features/unit-note/lib/ink-draft';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog } from '@/shared/components/ui/dialog';
 
-/** 눌러서 앱 안의 다른 화면으로 가는 링크면 그 주소. 새 창·내려받기·같은 주소는 아니다. */
+/** 덧쌓은 기록 칸의 표시(뒤로 가기를 잡는 칸). */
+const MARK = 'noteLeaveGuard';
+const onGuardEntry = () =>
+  Boolean((window.history.state as Record<string, unknown> | null)?.[MARK]);
+
+/** 눌러서 앱 안의 다른 화면으로 가는 링크. 새 창·내려받기·같은 주소는 아니다. */
 const leavingLink = (event: MouseEvent): HTMLAnchorElement | null => {
   if (event.button !== 0 || event.defaultPrevented) return null;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
@@ -25,6 +30,7 @@ const leavingLink = (event: MouseEvent): HTMLAnchorElement | null => {
 /**
  * 저장하지 않은 채 앱 안에서 나가려 할 때 묻는다(PRD AC-73f, 시안 _edge.js E-NWR-5).
  * 링크(메뉴·머리 뒤로)는 누름을 먼저 잡고, 브라우저 뒤로 가기는 같은 주소의 기록을 하나 더 쌓아 잡는다.
+ * 쌓은 칸은 저장했거나 나갈 때 release() 로 먼저 걷는다. 남기면 뒤로 가기가 쓰기 화면으로 되돌아오거나 한 번 헛돈다.
  * 탭 닫기·새로 고침은 beforeunload 로 묻는다.
  */
 export const useLeaveGuard = (dirty: boolean, keepDraft: () => unknown) => {
@@ -34,14 +40,50 @@ export const useLeaveGuard = (dirty: boolean, keepDraft: () => unknown) => {
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
   const armed = useRef(false);
+  const leaving = useRef(false);
+  const releasing = useRef<Promise<void> | null>(null);
+
   const arm = useCallback(() => {
-    window.history.pushState(window.history.state, '', window.location.href);
+    if (!onGuardEntry())
+      window.history.pushState(
+        { ...window.history.state, [MARK]: true },
+        '',
+        window.location.href
+      );
     armed.current = true;
   }, []);
 
+  /** 덧쌓은 칸을 걷는다. 끝난 뒤에 router 이동을 해야 한다. */
+  const release = useCallback((): Promise<void> => {
+    if (releasing.current) return releasing.current;
+    if (!armed.current && !onGuardEntry()) return Promise.resolve();
+    armed.current = false;
+    releasing.current = new Promise<void>((resolve) => {
+      let timer = 0;
+      const done = () => {
+        window.removeEventListener('popstate', done);
+        window.clearTimeout(timer);
+        releasing.current = null;
+        resolve();
+      };
+      window.addEventListener('popstate', done);
+      timer = window.setTimeout(done, 1000);
+      window.history.back();
+    });
+    return releasing.current;
+  }, []);
+
   useEffect(() => {
-    if (dirty && !armed.current) arm();
-  }, [dirty, arm]);
+    if (!dirty) {
+      void release();
+      return;
+    }
+    if (releasing.current)
+      void releasing.current.then(() => {
+        if (dirtyRef.current) arm();
+      });
+    else arm();
+  }, [dirty, arm, release]);
 
   // 탭 닫기·새로 고침은 브라우저 확인 창.
   useEffect(() => {
@@ -56,7 +98,7 @@ export const useLeaveGuard = (dirty: boolean, keepDraft: () => unknown) => {
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      if (!dirtyRef.current) return;
+      if (!dirtyRef.current || leaving.current) return;
       const link = leavingLink(event);
       if (!link) return;
       event.preventDefault();
@@ -64,11 +106,16 @@ export const useLeaveGuard = (dirty: boolean, keepDraft: () => unknown) => {
       setPending({ link });
     };
     const onPop = () => {
-      if (!armed.current) return;
+      // release() 가 부른 뒤로 가기는 여기서 볼 일이 없다.
+      if (releasing.current || leaving.current || !armed.current) return;
       armed.current = false;
-      // 그 사이 저장했으면 묻지 않고 한 번 더 뒤로 간다.
-      if (dirtyRef.current) setPending({ link: null });
-      else window.history.back();
+      if (!dirtyRef.current) {
+        window.history.back();
+        return;
+      }
+      // 창이 떠 있는 동안 한 번 더 눌러도 묻도록 바로 다시 쌓는다.
+      arm();
+      setPending({ link: null });
     };
     document.addEventListener('click', onClick, true);
     window.addEventListener('popstate', onPop);
@@ -76,11 +123,10 @@ export const useLeaveGuard = (dirty: boolean, keepDraft: () => unknown) => {
       document.removeEventListener('click', onClick, true);
       window.removeEventListener('popstate', onPop);
     };
-  }, []);
+  }, [arm]);
 
   const stay = () => {
     setPending(null);
-    if (!armed.current) arm();
   };
   const leave = async () => {
     const link = pending?.link;
@@ -90,14 +136,16 @@ export const useLeaveGuard = (dirty: boolean, keepDraft: () => unknown) => {
     } catch {
       notifyDraftSaveFailed();
     }
-    armed.current = false;
-    dirtyRef.current = false;
-    // 잡아 둔 링크를 다시 누른다(dirtyRef 를 내렸으니 이번에는 그대로 지나간다).
-    if (link) link.click();
-    else window.history.back();
+    leaving.current = true;
+    await release();
+    // 잡아 둔 링크를 다시 누른다. 창이 뜨며 사라진 링크(떠 있는 창 안)는 주소로 간다.
+    if (!link) window.history.back();
+    else if (link.isConnected) link.click();
+    else window.location.assign(link.href);
+    leaving.current = false;
   };
 
-  return (
+  const dialog = (
     <Dialog
       isOpen={pending !== null}
       onOpenChange={(open) => !open && stay()}
@@ -133,4 +181,5 @@ export const useLeaveGuard = (dirty: boolean, keepDraft: () => unknown) => {
       </Dialog.Content>
     </Dialog>
   );
+  return { dialog, release };
 };

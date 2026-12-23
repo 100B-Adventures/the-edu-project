@@ -12,6 +12,7 @@ import { cn } from '@/shared/lib';
 import type { NoteEventScreen } from '@/shared/lib/analytics/note-events';
 import { Eraser, Pencil, Redo2, Trash2, Undo2 } from 'lucide-react';
 
+import { photosBottom } from '../lib/photo-geometry';
 import { loadPageStrokes, savePageStrokes } from '../model/drawing-storage';
 import { useFingerWrite } from '../model/use-finger-write';
 import { useInkEvents, useInkShortcuts } from '../model/use-ink-events';
@@ -300,7 +301,12 @@ export function SolutionDrawingPad({
     setTool(next);
   }, []);
 
-  const pageSize = { width: canvasWidth, height };
+  // 사진이 종이보다 아래로 내려가면(좁은 화면에서 붙인 노트를 전체 화면으로 볼 때) 종이를 늘려 잘리지 않게 한다.
+  const paperHeight = Math.max(
+    height,
+    Math.ceil(photosBottom(photos) * canvasWidth)
+  );
+  const pageSize = { width: canvasWidth, height: paperHeight };
 
   return (
     <div className={cn('flex flex-col gap-3 select-none', className)}>
@@ -311,7 +317,7 @@ export function SolutionDrawingPad({
         data-testid="solution-drawing-surface"
         id="pad"
         className="border-line-line1 relative overflow-hidden rounded-xl border bg-white"
-        style={{ height, ...PAPER_STYLE[paper] }}
+        style={{ height: paperHeight, ...PAPER_STYLE[paper] }}
       >
         {backgroundImageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -344,7 +350,7 @@ export function SolutionDrawingPad({
             <InkPhotos
               photos={photos}
               urls={photoUrls}
-              paper={{ w: canvasWidth, h: height }}
+              paper={{ w: canvasWidth, h: paperHeight }}
               selectedId={selectedPhotoId}
               onSelect={selectPhoto}
               onPatch={photoActions.patch}

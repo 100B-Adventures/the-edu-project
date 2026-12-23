@@ -269,3 +269,18 @@ describe('고른 사진을 푸는 누름(AC-85i)', () => {
     }
   });
 });
+
+describe('지우개를 든 채 고른 사진 바깥 누름(AC-85i)', () => {
+  it('[정상] 고르기만 풀고 지우지 않는다', () => {
+    const onSelect = vi.fn();
+    const { canvas, onStrokesCommit } = setup({
+      tool: 'eraser',
+      strokes: [bar],
+      fingerWrite: true,
+      photoPointer: { hit: () => null, selected: 'p1', onSelect },
+    });
+    drag(canvas, 'mouse', [60, 200], [540, 200]);
+    expect(onSelect).toHaveBeenCalledWith(null);
+    expect(onStrokesCommit).not.toHaveBeenCalled();
+  });
+});

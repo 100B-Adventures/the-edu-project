@@ -17,6 +17,7 @@ import {
 } from '../lib/render-strokes';
 import { appendPointerInput } from '../lib/stroke-input';
 import type { DrawingTool, PageSize, Point, Stroke } from '../types';
+import { type PhotoPointer, releasePhotoOnPress } from './photo-press';
 import { useEraseGesture } from './use-erase-gesture';
 
 export { renderStrokes } from '../lib/render-strokes';
@@ -51,15 +52,7 @@ function strokePressure(e: PointerEvent): number {
 export const TAP_MOVE_PX = 6;
 export const TAP_MAX_MS = 300;
 
-/**
- * 사진 고르기 연결(AC-85i). 펜 끝은 사진을 고르지 않고, 마우스·손가락의 짧은 누름만 고른다.
- * hit 는 캔버스 안 0~1 좌표가 안 고른 사진 위인지 돌려준다.
- */
-export type PhotoPointer = {
-  hit: (nx: number, ny: number) => string | null;
-  selected: string | null;
-  onSelect: (id: string | null) => void;
-};
+export type { PhotoPointer };
 
 type UseDrawingCanvasOptions = {
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -103,7 +96,6 @@ export function useDrawingCanvas({
     x: number;
     y: number;
     t: number;
-    wasSelected: boolean;
   } | null>(null);
   const capturePointerSessionRef = useRef(capturePointerSession);
   capturePointerSessionRef.current = capturePointerSession;
@@ -397,7 +389,7 @@ export function useDrawingCanvas({
       if (capturePointerSessionRef.current) {
         capturePointerEvent(e, 'pointerup');
       }
-      // 짧은 누름(마우스·손가락)은 획이 아니다: 사진 위면 그 사진을 고르고, 고른 사진이 있었으면 고르기를 푼다(진행 중이던 임시 획은 기록 없이 버린다).
+      // 짧은 누름(마우스·손가락)은 획이 아니다: 사진 위면 그 사진을 고르고, (진행 중이던 임시 획은 기록 없이 버린다).
       const tap = tapStartRef.current;
       tapStartRef.current = null;
       const rect = strokeRectRef.current;
@@ -415,7 +407,7 @@ export function useDrawingCanvas({
           (e.clientX - rect.left) / rect.width,
           (e.clientY - rect.top) / rect.height
         );
-        if (id || tap.wasSelected) {
+        if (id) {
           currentPointsRef.current = [];
           resetDrawingState();
           paintStrokes(strokesRef.current);
@@ -546,6 +538,7 @@ export function useDrawingCanvas({
     (e: PointerEvent) => {
       if (!isDrawablePointer(e)) return;
       const { x, y } = getNormalizedCoords(e);
+      if (releasePhotoOnPress(e, photoPointerRef.current)) return;
 
       if (toolRef.current === 'eraser') {
         if (partialEraseRef.current) eraseGestureRef.current.begin();
@@ -569,32 +562,11 @@ export function useDrawingCanvas({
         finishStrokeAtLastPoint();
       }
 
-      const pointer = photoPointerRef.current;
-      if (e.pointerType === 'pen') {
-        // 펜 끝은 사진을 고르지 않는다. 사진 바깥에서 쓰기 시작하면 고르기가 풀린다(AC-85i).
-        tapStartRef.current = null;
-        if (pointer?.selected) pointer.onSelect(null);
-      } else if (pointer?.selected) {
-        // 고른 사진을 푸는 누름은 획이 아니다(그 자리에 다른 사진이 있으면 그것을 고른다).
-        const bounds = (e.target as Element).getBoundingClientRect();
-        tapStartRef.current = null;
-        pointer.onSelect(
-          bounds.width && bounds.height
-            ? pointer.hit(
-                (e.clientX - bounds.left) / bounds.width,
-                (e.clientY - bounds.top) / bounds.height
-              )
-            : null
-        );
-        return;
-      } else {
-        tapStartRef.current = {
-          x: e.clientX,
-          y: e.clientY,
-          t: performance.now(),
-          wasSelected: Boolean(pointer?.selected),
-        };
-      }
+      // 펜 끝은 사진을 고르지 않는다. 짧은 누름 판정은 마우스·손가락만 한다.
+      tapStartRef.current =
+        e.pointerType === 'pen'
+          ? null
+          : { x: e.clientX, y: e.clientY, t: performance.now() };
       if (!beginStroke(e)) return;
       onInputStartRef.current?.(e.pointerType as 'pen' | 'mouse' | 'touch');
       renderLiveStroke();
