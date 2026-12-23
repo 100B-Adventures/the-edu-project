@@ -140,7 +140,9 @@ export const PerformancePage = () => {
       {/* 시안 perf.html: 제목과 부제는 붙어 있고 아래 구획과만 간격이 벌어진다 */}
       <div className="flex flex-col gap-2">
         <div className="gap-content-gap flex flex-wrap items-center">
-          <h1 className="font-headline1-heading text-text-main">내 성과</h1>
+          <h1 className="text-odok-ptitle text-text-main font-black tracking-tight">
+            내 성과
+          </h1>
           <PeriodTabs
             value={period}
             onChange={setPeriod}
@@ -201,7 +203,7 @@ export const PerformancePage = () => {
               }
             />
             <section className="gap-content-gap flex flex-col">
-              <h2 className="font-headline2-heading text-text-main">
+              <h2 className="text-odok-section-sm shell:text-odok-section text-text-main font-extrabold">
                 {CHART_TITLE[period]}
               </h2>
               <WeeklyPagesChart

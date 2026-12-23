@@ -10,6 +10,7 @@ import { useOnline } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 import { PUBLIC } from '@/shared/constants';
+import { useMemberStore } from '@/store';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useLevelTestFlow } from '../hooks/use-level-test-flow';
@@ -55,6 +56,7 @@ export const LevelTestPage = () => {
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [readiness, setReadiness] = useState([false, false, false]);
   const guest = useContext(SessionProviderContext)?.status !== 'authenticated';
+  const memberName = useMemberStore((state) => state.member?.name);
   const [phase, setPhase] = useState<
     'readiness' | 'profile' | 'answers' | 'photo'
   >('readiness');
@@ -310,15 +312,20 @@ export const LevelTestPage = () => {
       flow.result.status === 'FAILED';
     const resultReport =
       !waiting && flow.result.status === 'DONE' ? flow.result.report : null;
-    const hasHandwriting = Object.values(flow.drafts).some(
+    const photoCount = Object.values(flow.drafts).filter(
       (draft) => draft.handwritingMediaId !== null
-    );
+    ).length;
+    const hasHandwriting = photoCount > 0;
     const programOffer = offers.data?.program ?? null;
     return (
       <LevelFrame
         step={step}
         eyebrow={
-          resultReport ? 'AI 평가 결과 · 오독공 58일' : '레벨 테스트 결과'
+          resultReport
+            ? photoCount > 0
+              ? `AI 학습 리포트 · 실제 풀이 ${photoCount}장 분석`
+              : 'AI 학습 리포트'
+            : '레벨 테스트 결과'
         }
         title={
           waiting ? '선생님이 직접 보고 알려 드려요' : '진단 결과가 준비됐어요'
@@ -327,6 +334,8 @@ export const LevelTestPage = () => {
         heading={
           resultReport ? (
             <LevelResultHeading
+              name={memberName}
+              summary={flow.result.summary}
               expectedGrade={resultReport.expectedGrade}
               targetGrade={resultReport.targetGrade}
             />
@@ -478,6 +487,7 @@ export const LevelTestPage = () => {
             ? '실전편을 썼다면 사진 한 장을 더해요'
             : '지금 어디쯤인지 알려 주세요'
       }
+      descriptionAsNote={phase === 'profile'}
       description={
         phase === 'readiness'
           ? '성적을 넣으면 현재 수준에 맞춘 문제를 고르고, 실제 풀이 사진까지 읽어 다음 58일을 보여 줘요.'

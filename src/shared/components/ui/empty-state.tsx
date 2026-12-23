@@ -24,26 +24,36 @@ export const EmptyState = ({
     className={cn(
       'border-line-line1 rounded-card px-empty-pad-x py-empty-pad-y flex min-w-0 flex-col items-center border border-dashed bg-white text-center',
       variant === 'page' &&
-        'shell:px-8 shell:py-10 shell:mt-12 mx-auto mt-6 w-[calc(100%-2rem)] max-w-140 border-solid',
+        'rounded-odok-done-card shell:px-8 shell:py-10 shell:mt-12 shell:w-[calc(100%-2rem)] mx-auto mt-6 w-full max-w-140 border-solid',
       className
     )}
     {...props}
   >
-    {icon && <div className="text-gray-7 mb-content-gap">{icon}</div>}
+    {icon && (
+      <div
+        className={cn(
+          'mb-content-gap',
+          variant === 'page' ? 'text-gray-9' : 'text-gray-7'
+        )}
+      >
+        {icon}
+      </div>
+    )}
+    {/* text-heading-wrap·text-two-lines 는 cn 밖에 둔다: tailwind-merge 가 글자색으로 오해해 색 클래스를 지운다. */}
     <h3
-      className={cn(
-        'text-text-main text-heading-wrap',
+      className={`${cn(
+        'text-text-main',
         variant === 'page' ? 'font-headline1-heading' : 'font-body2-heading'
-      )}
+      )} text-heading-wrap`}
     >
       {title}
     </h3>
     {description && (
       <p
-        className={cn(
-          'text-gray-9 text-two-lines mt-content-gap max-w-full',
+        className={`${cn(
+          'text-gray-9 mt-content-gap max-w-full',
           variant === 'page' ? 'font-body2-normal' : 'font-caption-normal'
-        )}
+        )} text-two-lines`}
       >
         {description}
       </p>

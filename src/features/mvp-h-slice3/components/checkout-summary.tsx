@@ -3,7 +3,6 @@
 import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
-import { TouchCheckbox } from '@/shared/components/ui/touch-checkbox';
 
 export type CheckoutSummaryProps = {
   /** 상품 금액(원). 주문 전에는 고른 상품 가격, 주문 뒤에는 서버 주문 금액. */
@@ -33,6 +32,10 @@ export type CheckoutSummaryProps = {
 };
 
 const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
+
+/** 시험 환경 안내는 토스 시험 키(test_)를 쓰는 빌드에서만 보인다. 실 키로 바뀌면 문장이 사라진다. */
+const isTossTestKey = () =>
+  (process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '').startsWith('test_');
 
 export const CheckoutSummary = ({
   amount,
@@ -174,20 +177,28 @@ export const CheckoutSummary = ({
           {buttonLabel}
         </Button>
       )}
-      <label className="font-caption-normal text-gray-9 gap-content-gap flex items-center">
-        <TouchCheckbox
+      {/* 시안 .sum label: 네모 기본 체크박스. 누르는 칸은 라벨 줄 전체(44px). */}
+      <label className="font-caption-normal text-gray-9 gap-content-gap min-h-touch-min flex cursor-pointer items-center">
+        <input
+          type="checkbox"
+          className="size-4 shrink-0"
+          aria-label="환불 안내 동의"
           checked={agreed}
           onChange={(event) => onAgreeChange(event.target.checked)}
-          aria-label="환불 안내 동의"
         />
         {digital
           ? '디지털 상품은 열람 뒤 환불이 어려워요'
           : '시작 전날까지 전액 환불'}
       </label>
-      <p className="font-caption-normal text-gray-9">
-        토스페이먼츠 시험 환경에서만 열려요. 승인 전에는 수강 등록이 생기지
-        않아요.
-      </p>
+      {isTossTestKey() && (
+        <p
+          data-testid="checkout-test-note"
+          className="font-caption-normal text-gray-9"
+        >
+          토스페이먼츠 시험 환경에서만 열려요. 승인 전에는 수강 등록이 생기지
+          않아요.
+        </p>
+      )}
     </aside>
   );
 };

@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
-import { BookOpen, Check, ChevronRight, Play } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, Play, Ticket } from 'lucide-react';
 
 import {
   dayItemHref,
@@ -69,7 +69,7 @@ export const ProgramDayCard = ({
         aria-live="polite"
         data-testid="p58-day-card"
         className={cn(
-          'border-gray-3 rounded-card overflow-hidden border bg-white shadow-odok-card',
+          'border-gray-3 rounded-card shadow-odok-card overflow-hidden border bg-white',
           sheetOpen
             ? 'max-h-screen-content max-shell:animate-sheet-up max-shell:fixed max-shell:inset-x-0 max-shell:bottom-0 max-shell:z-(--z-layer-dialog) max-shell:overflow-auto max-shell:rounded-b-none'
             : 'max-shell:hidden'
@@ -111,6 +111,26 @@ export const ProgramDayCard = ({
             >
               {day.dayNo}일차 자세히 ›
             </Link>
+          )}
+          {/* 시안 .cpn2: 못 한 날에는 남은 버퍼 쿠폰을 점선 칸으로 먼저 보인다. */}
+          {state === 'miss' && (
+            <div
+              data-testid="p58-day-coupon"
+              className="border-orange-9 text-orange-9 rounded-card flex items-center gap-3 border-2 border-dashed px-4 py-3"
+            >
+              <Ticket
+                aria-hidden
+                className="size-7 shrink-0"
+              />
+              <div>
+                <b className="font-body1-heading text-text-main block">
+                  버퍼 쿠폰
+                </b>
+                <small className="font-label-heading">
+                  {program.bufferCoupons}장
+                </small>
+              </div>
+            </div>
           )}
           <p className="font-caption-heading text-gray-12">
             {day.dayNo}일차 할 일 · {doneCount}/{day.assignments.length}

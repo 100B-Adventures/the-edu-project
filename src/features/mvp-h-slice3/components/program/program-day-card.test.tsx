@@ -68,3 +68,29 @@ describe('대조표 #22 날 카드 할 일 줄이 가는 곳', () => {
     );
   });
 });
+
+describe('디자인 QA p58.plan day-17 버퍼 쿠폰 칸', () => {
+  const missed = { ...day, dayNo: 17, status: 'MISSED' } as ProgramDay;
+  it('T-DQA26-CPN 못 한 날에는 남은 버퍼 쿠폰 수를 보이고 다른 날에는 없다', () => {
+    const { rerender } = render(
+      <ProgramDayCard
+        day={missed}
+        program={{ ...program, bufferCoupons: 2 }}
+        sheetOpen
+        onClose={vi.fn()}
+        onCouponUse={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('p58-day-coupon')).toHaveTextContent('2장');
+    rerender(
+      <ProgramDayCard
+        day={day}
+        program={{ ...program, bufferCoupons: 2 }}
+        sheetOpen
+        onClose={vi.fn()}
+        onCouponUse={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('p58-day-coupon')).toBeNull();
+  });
+});

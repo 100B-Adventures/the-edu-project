@@ -43,4 +43,15 @@ describe('전자책 상세 구매 단추(상품 조회 중·후)', () => {
     expect(button).toBeDisabled();
     expect(button).toHaveTextContent(/^책 받기$/);
   });
+
+  test('T-DQA26-BAR 아래 고정 줄에도 가격과 "99,000원에 책 받기"가 뜬다(시안 v3.1.13 pub.ebook 390)', () => {
+    mocks.products = {
+      isPending: false,
+      data: [{ productId: 8, planType: 'SELF_PACED', price: 99000 }],
+    };
+    render(<EbookCourseDetail courseId={1003} />);
+    const bar = screen.getByTestId('ebook-mobile-bar');
+    expect(bar).toHaveTextContent('99,000원에 책 받기');
+    expect(bar).toHaveTextContent('내려받기 전이면 전액 환불');
+  });
 });

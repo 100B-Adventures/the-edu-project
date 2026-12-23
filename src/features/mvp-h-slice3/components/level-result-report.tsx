@@ -1,18 +1,49 @@
 import { Card } from '@/shared/components/ui/card';
-import { FileText, Lightbulb, PenLine, Search } from 'lucide-react';
+import { cn } from '@/shared/lib';
+import { FileText } from 'lucide-react';
 
 import type { LevelResult } from '../model/types';
 
 type LevelReport = NonNullable<LevelResult['report']>;
 
-const SUMMARY_ITEMS = ['지금 예상 등급', '58일 목표', 'AI 신뢰도'] as const;
-
+/** 시안 level.html resA 의 영역 카드 이름(name)과 강점·우선 처방 칸의 짧은 이름(short). */
 const HABIT_AXES = [
-  { key: 'concept', name: '개념 설명', Icon: Lightbulb },
-  { key: 'finish', name: '풀이 끝까지', Icon: PenLine },
-  { key: 'condition', name: '조건해석', Icon: Search },
-  { key: 'note', name: '노트 습관', Icon: FileText },
+  { key: 'concept', name: '개념 설명', short: '개념' },
+  { key: 'finish', name: '풀이 완결', short: '완결' },
+  { key: 'condition', name: '조건 읽기', short: '조건' },
+  { key: 'note', name: '노트 습관', short: '노트' },
 ] as const;
+
+/** 시안 `.rx-plan`: 58일 네 구간(PRD AC-83d '1~58일 처방 네 구간'). */
+const PLAN_PHASES = [
+  {
+    period: '1–7일 · 표시',
+    title: '조건에 번호 붙이기',
+    body: '문제의 조건을 ①②③으로 끊고 빠진 조건 없이 옮겨요.',
+    bar: 'bg-orange-9',
+  },
+  {
+    period: '8–21일 · 변환',
+    title: '말을 식으로 바꾸기',
+    body: '하루 10문제에서 조건 문장과 대응하는 식을 한 줄로 남겨요.',
+    bar: 'bg-orange-7',
+  },
+  {
+    period: '22–42일 · 완결',
+    title: '풀이 끝 문장 쓰기',
+    body: '답을 낸 뒤 왜 이 답인지 설명하고 한 번 검산해요.',
+    bar: 'bg-orange-4',
+  },
+  {
+    period: '43–58일 · 실전',
+    title: '시간 안에 반복하기',
+    body: '주 2회 실전 세트로 같은 순서를 자동화해요.',
+    bar: 'bg-system-success',
+  },
+] as const;
+
+/** 시안 h1 의 주황 줄은 한 문장짜리 짧은 진단이다. 서버 요약이 길면 등급 목표 문장을 쓴다. */
+const HEADLINE_MAX = 30;
 
 const GRADE_SCORE: Record<string, number> = {
   'A+': 100,
@@ -138,29 +169,62 @@ const HabitRadar = ({ habits }: { habits: LevelReport['habits'] }) => {
 };
 
 export const LevelResultHeading = ({
+  name,
+  summary,
   expectedGrade,
   targetGrade,
 }: {
+  name?: string | null;
+  summary?: string | null;
   expectedGrade?: number | null;
   targetGrade?: number | null;
+}) => {
+  const given = name?.trim();
+  const last = given?.charCodeAt(given.length - 1) ?? 0;
+  const hasFinalConsonant =
+    last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 !== 0;
+  const lead = given
+    ? `${given}${hasFinalConsonant ? '은' : '는'} 지금`
+    : '지금은';
+  const short = summary?.trim();
+  const fallback =
+    expectedGrade && targetGrade
+      ? `${expectedGrade}등급, 58일 뒤 ${targetGrade}등급을 노려요`
+      : '선생님과 다음 목표를 정해요';
+  return (
+    <h1 className="font-title-heading text-text-main break-keep">
+      {lead}
+      <br />
+      <span className="text-orange-10">
+        {short && short.length <= HEADLINE_MAX ? short : fallback}
+      </span>
+    </h1>
+  );
+};
+
+const Empty = () => <span aria-hidden="true">&mdash;</span>;
+
+const KpiCell = ({
+  label,
+  value,
+  accent,
+}: {
+  label: string;
+  value: string | null;
+  accent?: boolean;
 }) => (
-  <h1 className="font-display-2 text-text-main">
-    {expectedGrade && targetGrade ? (
-      <>
-        지금은 {expectedGrade}등급,
-        <br />
-        <span className="text-orange-10">
-          58일 뒤 {targetGrade}등급을 노려요
-        </span>
-      </>
-    ) : (
-      <>
-        AI 평가가 끝났어요,
-        <br />
-        <span className="text-orange-10">선생님과 다음 목표를 정해요</span>
-      </>
-    )}
-  </h1>
+  <div className="border-line-line1 rounded-card flex flex-col gap-2 border bg-white p-3.5">
+    <span className="font-caption-heading text-gray-9">{label}</span>
+    <strong
+      aria-label={value ? undefined : '선생님 확인 중'}
+      className={cn(
+        'font-headline1-heading',
+        accent ? 'text-orange-10' : 'text-text-main'
+      )}
+    >
+      {value ?? <Empty />}
+    </strong>
+  </div>
 );
 
 export const LevelResultReport = ({
@@ -175,103 +239,109 @@ export const LevelResultReport = ({
   const habitByKey = new Map(
     (report.habits ?? []).map((habit) => [habit.key, habit])
   );
-  const analysisPoints = summary?.trim() ? [summary.trim()] : [];
-  const summaryValues = [
-    report.expectedGrade ? `${report.expectedGrade}등급` : null,
-    report.targetGrade ? `${report.targetGrade}등급` : null,
-    typeof report.confidence === 'number' ? `${report.confidence}%` : null,
-  ];
+  const ranked = HABIT_AXES.map((axis) => {
+    const grade = habitByKey.get(axis.key)?.grade;
+    return grade ? { ...axis, grade, score: GRADE_SCORE[grade] ?? 0 } : null;
+  })
+    .filter((item) => item !== null)
+    .sort((a, b) => b.score - a.score);
+  const habitLabel = (item: (typeof ranked)[number] | undefined) =>
+    item ? `${item.grade} ${item.short}` : null;
+  const points =
+    report.sections.length > 0
+      ? report.sections.map((section) => ({
+          title: section.name,
+          body: section.comment,
+        }))
+      : summary?.trim()
+        ? [{ title: '', body: summary.trim() }]
+        : [];
+  const reference = [
+    `참고 점수 ${report.totalScore}점`,
+    typeof report.confidence === 'number'
+      ? `AI 신뢰도 ${report.confidence}%`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <section
       aria-label="AI 평가 결과"
       className="gap-section-gap grid"
     >
-      <div className="gap-section-gap grid items-center md:grid-cols-3">
-        <div
-          aria-label={`참고 점수 ${report.totalScore}점`}
-          className="border-orange-10 border-l-orange-2 bg-orange-1 mx-auto flex size-40 flex-col items-center justify-center rounded-full border-8 text-center"
-        >
-          <strong className="font-headline1-heading text-text-main">
-            {report.totalScore}점
-          </strong>
-          <span className="font-caption-heading text-gray-9">참고 점수</span>
-        </div>
-
-        <Card className="md:col-span-2">
-          <Card.Content
-            aria-label="등급 및 신뢰도"
-            className="grid grid-cols-3 p-0"
-            role="group"
-          >
-            {SUMMARY_ITEMS.map((label, index) => (
-              <div
-                key={label}
-                className="border-line-line1 gap-content-gap min-h-row-min p-card-pad flex flex-col items-center justify-center border-r text-center last:border-r-0"
-              >
-                <span className="font-caption-heading text-gray-9">
-                  {label}
-                </span>
-                <strong
-                  aria-label={
-                    summaryValues[index] ? undefined : '선생님 확인 중'
-                  }
-                  className="font-body1-heading text-text-main"
-                >
-                  {summaryValues[index] ?? (
-                    <span aria-hidden="true">&mdash;</span>
-                  )}
-                </strong>
-              </div>
-            ))}
-          </Card.Content>
-        </Card>
+      <div
+        aria-label="등급 및 처방 요약"
+        className="shell:grid-cols-4 grid grid-cols-2 gap-2.5"
+        role="group"
+      >
+        <KpiCell
+          label="현재 위치"
+          value={report.expectedGrade ? `${report.expectedGrade}등급` : null}
+        />
+        <KpiCell
+          label="58일 목표"
+          value={report.targetGrade ? `${report.targetGrade}등급` : null}
+          accent
+        />
+        <KpiCell
+          label="강점"
+          value={habitLabel(ranked[0])}
+        />
+        <KpiCell
+          label="우선 처방"
+          value={habitLabel(ranked.at(-1))}
+        />
       </div>
 
       <div className="gap-content-gap flex flex-col">
-        <h2 className="font-headline2-heading text-text-main">
-          4가지 풀이 습관 진단
-        </h2>
-        <div className="gap-section-gap grid lg:grid-cols-3">
-          <div className="gap-grid-gap grid md:grid-cols-2 lg:col-span-2">
-            {HABIT_AXES.map(({ key, name, Icon }) => {
-              const habit = habitByKey.get(key);
-              return (
-                <Card
-                  key={name}
-                  data-testid="level-result-habit-card"
+        <h2 className="font-headline2-heading text-text-main">영역별 진단</h2>
+        <div className="shell:grid-cols-[minmax(0,1fr)_14rem] grid items-center gap-4">
+          <div className="flex min-w-0 flex-col gap-3">
+            <ul className="flex flex-col gap-2.5">
+              {report.gauge.map((item) => (
+                <li
+                  key={item.name}
+                  className="font-caption-heading text-text-main grid grid-cols-[7.25rem_minmax(0,1fr)_2.375rem] items-center gap-2"
                 >
-                  <Card.Content className="gap-grid-gap flex items-start">
-                    <span className="bg-orange-1 text-orange-10 flex size-10 shrink-0 items-center justify-center rounded-full">
-                      <Icon
-                        aria-hidden="true"
-                        size={18}
-                      />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="gap-content-gap flex items-center justify-between">
-                        <h3 className="font-body1-heading text-text-main">
-                          {name}
-                        </h3>
-                        <strong
-                          aria-label={habit ? undefined : '선생님 확인 중'}
-                          className="font-body1-heading text-gray-7"
-                        >
-                          {habit ? (
-                            habit.grade
-                          ) : (
-                            <span aria-hidden="true">&mdash;</span>
-                          )}
-                        </strong>
-                      </div>
-                      <p className="font-caption-normal text-gray-9">
-                        {habit?.comment ?? '선생님 확인 뒤 알려 드려요'}
-                      </p>
+                  <span className="truncate">{item.name}</span>
+                  <progress
+                    value={item.score}
+                    max={100}
+                    aria-label={`${item.name} ${item.score}점`}
+                    className="[&::-webkit-progress-value]:bg-orange-9 [&::-moz-progress-bar]:bg-orange-9 [&::-webkit-progress-bar]:bg-gray-3 h-2.5 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-value]:rounded-full"
+                  />
+                  <span className="text-right">{item.score}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="shell:grid-cols-4 grid grid-cols-2 gap-2.5">
+              {HABIT_AXES.map(({ key, name }) => {
+                const habit = habitByKey.get(key);
+                return (
+                  <div
+                    key={key}
+                    data-testid="level-result-habit-card"
+                    className="border-line-line1 rounded-card flex flex-col gap-1.5 border bg-white p-3"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <h3 className="font-caption-heading text-text-main">
+                        {name}
+                      </h3>
+                      <strong
+                        aria-label={habit ? undefined : '선생님 확인 중'}
+                        className="font-headline2-heading text-text-main"
+                      >
+                        {habit ? habit.grade : <Empty />}
+                      </strong>
                     </div>
-                  </Card.Content>
-                </Card>
-              );
-            })}
+                    <p className="font-caption-normal text-gray-10 line-clamp-3">
+                      {habit?.comment ?? '선생님 확인 뒤 알려 드려요'}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
           </div>
           <HabitRadar habits={report.habits} />
         </div>
@@ -279,63 +349,94 @@ export const LevelResultReport = ({
 
       <div className="gap-content-gap flex flex-col">
         <h2 className="font-headline2-heading text-text-main">
-          AI가 본 내 풀이
+          AI가 내 풀이에서 찾은 근거
         </h2>
-        <Card className="overflow-hidden">
-          <Card.Content className="grid p-0 md:grid-cols-2">
-            {report.handwritingImageUrl ? (
-              <div className="bg-gray-1 relative min-h-56 overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element -- 필기 이미지는 서버 presigned URL이라 호스트가 동적이다. */}
-                <img
-                  alt="레벨 테스트에 올린 필기"
-                  className="h-full min-h-56 w-full object-contain"
-                  data-testid="level-result-handwriting-image"
-                  src={report.handwritingImageUrl}
-                />
-              </div>
-            ) : (
-              <div
-                className="bg-gray-1 gap-content-gap p-card-pad flex min-h-56 flex-col items-center justify-center text-center"
-                data-testid="level-result-handwriting-empty"
-              >
-                <FileText
-                  aria-hidden="true"
-                  className="text-gray-7"
-                  size={32}
-                />
-                <p className="font-body2-heading text-text-main">
-                  {hasHandwriting
-                    ? '올린 필기를 선생님이 보고 있어요'
-                    : '선생님이 풀이를 확인하고 있어요'}
-                </p>
-                <p className="font-caption-normal text-gray-9">
-                  선생님 확인 뒤 풀이 피드백을 알려 드려요.
-                </p>
-              </div>
-            )}
-            <div className="gap-grid-gap p-card-pad flex flex-col justify-center">
-              {analysisPoints.length > 0 ? (
-                <ul className="gap-content-gap pl-card-pad flex list-disc flex-col">
-                  {analysisPoints.map((point) => (
-                    <li
-                      key={point}
-                      className="font-body2-normal text-text-main"
-                    >
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="font-body2-normal text-gray-9">
-                  선생님 확인 뒤 풀이 피드백을 알려 드려요.
-                </p>
-              )}
+        <div className="border-line-line1 rounded-card shell:grid-cols-[1.3fr_1fr] grid overflow-hidden border bg-white">
+          {report.handwritingImageUrl ? (
+            <div className="bg-gray-1 relative min-h-56 overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 필기 이미지는 서버 presigned URL이라 호스트가 동적이다. */}
+              <img
+                alt="레벨 테스트에 올린 필기"
+                className="h-full min-h-56 w-full object-contain"
+                data-testid="level-result-handwriting-image"
+                src={report.handwritingImageUrl}
+              />
+            </div>
+          ) : (
+            <div
+              className="bg-gray-1 gap-content-gap p-card-pad flex min-h-56 flex-col items-center justify-center text-center"
+              data-testid="level-result-handwriting-empty"
+            >
+              <FileText
+                aria-hidden="true"
+                className="text-gray-7"
+                size={32}
+              />
+              <p className="font-body2-heading text-text-main">
+                {hasHandwriting
+                  ? '올린 필기를 선생님이 보고 있어요'
+                  : '선생님이 풀이를 확인하고 있어요'}
+              </p>
               <p className="font-caption-normal text-gray-9">
-                {report.disclaimer}
+                선생님 확인 뒤 풀이 피드백을 알려 드려요.
               </p>
             </div>
-          </Card.Content>
-        </Card>
+          )}
+          <div className="border-line-line1 p-card-pad gap-grid-gap shell:border-t-0 shell:border-l flex flex-col justify-center border-t">
+            {points.length > 0 ? (
+              <ul className="gap-content-gap pl-card-pad flex list-disc flex-col">
+                {points.map((point) => (
+                  <li
+                    key={`${point.title}-${point.body}`}
+                    className="font-body2-normal text-text-main"
+                  >
+                    {point.title && <b className="block">{point.title}</b>}
+                    {point.body}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="font-body2-normal text-gray-9">
+                선생님 확인 뒤 풀이 피드백을 알려 드려요.
+              </p>
+            )}
+            <p className="font-caption-normal text-gray-9">
+              {report.disclaimer}
+            </p>
+            <p className="font-caption-normal text-gray-9">{reference}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="gap-content-gap flex flex-col">
+        <h2 className="font-headline2-heading text-text-main">
+          58일 처방 타임라인
+        </h2>
+        <ol className="shell:grid-cols-4 grid grid-cols-2 gap-2.5">
+          {PLAN_PHASES.map((phase) => (
+            <li
+              key={phase.period}
+              data-testid="level-result-plan-phase"
+              className="border-line-line1 rounded-card overflow-hidden border bg-white"
+            >
+              <span
+                aria-hidden="true"
+                className={cn('block h-1', phase.bar)}
+              />
+              <div className="flex flex-col gap-1 p-3">
+                <small className="font-caption-heading text-orange-10">
+                  {phase.period}
+                </small>
+                <b className="font-label-heading text-text-main">
+                  {phase.title}
+                </b>
+                <p className="font-caption-normal text-gray-10 line-clamp-3">
+                  {phase.body}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
 
       <Card className="bg-orange-1">

@@ -452,7 +452,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     ).toBeVisible();
   });
 
-  test('T-LT-REPORT 승인 시안의 제목, 3칸 요약, 습관 4칸, 레이더와 풀이 영역을 보여 준다', async () => {
+  test('T-LT-REPORT 승인 시안의 제목, 네 칸 요약, 영역 4칸, 처방 4구간, 레이더와 풀이 영역을 보여 준다', async () => {
     mocks.submitLevel.mockResolvedValue({
       testId: 7,
       resultCode: 'GRADED',
@@ -535,27 +535,35 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
     );
 
-    expect(await screen.findByText('20점')).toBeVisible();
-    expect(screen.getByText('AI 평가 결과 · 오독공 58일')).toBeVisible();
+    expect(await screen.findByText(/참고 점수 20점/)).toBeVisible();
+    expect(
+      screen.getByText(/^AI 학습 리포트 · 실제 풀이 \d장 분석$/)
+    ).toBeVisible();
+    // 시안 level.html resA: 큰 제목은 "지금 + 진단 한 줄", 그 아래 네 칸(PRD AC-83d)
     expect(
       screen.getByRole('heading', {
-        name: '지금은 3등급, 58일 뒤 2등급을 노려요',
+        name: /지금(은)? ?조건 '반드시' 표시를 놓쳤어요/,
       })
     ).toBeVisible();
-    expect(screen.getByText('지금 예상 등급')).toBeVisible();
+    expect(screen.getByText('현재 위치')).toBeVisible();
     expect(screen.getByText('58일 목표')).toBeVisible();
-    expect(screen.getByText('AI 신뢰도')).toBeVisible();
+    expect(screen.getByText('강점')).toBeVisible();
+    expect(screen.getByText('우선 처방')).toBeVisible();
     expect(screen.getByText('3등급')).toBeVisible();
     expect(screen.getByText('2등급')).toBeVisible();
-    expect(screen.getByText('82%')).toBeVisible();
-    expect(screen.getByText('4가지 풀이 습관 진단')).toBeVisible();
+    expect(screen.getByText('A- 개념')).toBeVisible();
+    expect(screen.getByText('C 노트')).toBeVisible();
+    expect(screen.getByText(/AI 신뢰도 82%/)).toBeVisible();
+    expect(screen.getByText('영역별 진단')).toBeVisible();
+    expect(screen.getByText('58일 처방 타임라인')).toBeVisible();
+    expect(screen.getAllByTestId('level-result-plan-phase')).toHaveLength(4);
     const habitCards = screen.getAllByTestId('level-result-habit-card');
     expect(habitCards).toHaveLength(4);
     expect(
       habitCards.map(
         (card) => within(card).getByRole('heading', { level: 3 }).textContent
       )
-    ).toEqual(['개념 설명', '풀이 끝까지', '조건해석', '노트 습관']);
+    ).toEqual(['개념 설명', '풀이 완결', '조건 읽기', '노트 습관']);
     expect(
       habitCards.map(
         (card) => within(card).getByText(/^(A-|B|C\+|C)$/).textContent
@@ -563,7 +571,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     ).toEqual(['A-', 'B', 'C+', 'C']);
     expect(screen.getByTestId('level-result-radar')).toBeVisible();
     expect(screen.getByTestId('level-result-radar-values')).toBeVisible();
-    expect(screen.getByText('AI가 본 내 풀이')).toBeVisible();
+    expect(screen.getByText('AI가 내 풀이에서 찾은 근거')).toBeVisible();
     expect(document.body.textContent).not.toContain('API');
     expect(screen.queryByText('미제공')).not.toBeInTheDocument();
     expect(screen.queryByText('\u2014')).not.toBeInTheDocument();
@@ -571,7 +579,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       screen.queryByText('선생님 확인 뒤 알려 드려요')
     ).not.toBeInTheDocument();
     expect(screen.getByText('개념을 식으로 설명했어요.')).toBeVisible();
-    expect(screen.getByText("조건 '반드시' 표시를 놓쳤어요")).toBeVisible();
+    expect(screen.getByText('확률 풀이를 다시 확인해요.')).toBeVisible();
     expect(
       screen.getByText('식을 먼저 적고 계산을 이어 가는 습관이 보여요.')
     ).toBeVisible();
@@ -597,7 +605,8 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       />
     );
 
-    expect(screen.getAllByText('\u2014')).toHaveLength(7);
+    // 네 칸(위치·목표·강점·처방) + 영역 카드 네 장
+    expect(screen.getAllByText('\u2014')).toHaveLength(8);
     expect(screen.getAllByText('선생님 확인 뒤 알려 드려요')).toHaveLength(4);
     expect(
       screen.queryByTestId('level-result-radar-values')

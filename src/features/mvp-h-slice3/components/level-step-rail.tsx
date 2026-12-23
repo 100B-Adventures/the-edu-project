@@ -121,6 +121,8 @@ type LevelFrameProps = {
   heading?: ReactNode;
   /** true 면 머리(제목·설명)를 틀이 그리지 않고 본문 안(LevelIntro)이 그린다. 1440 에서 결과 예시 카드가 제목과 같은 높이에서 시작한다(디자인 QA level). */
   headerInBody?: boolean;
+  /** 시안 .personal-note: 설명을 왼쪽 주황 띠 안내로 그린다(정보 입력 단계). */
+  descriptionAsNote?: boolean;
   /** FDD LV1: 레일에서 지나온 단계로 돌아가기(제출 전에만 넘긴다). */
   onStep?: (key: LevelStepKey) => void;
   canGo?: (key: LevelStepKey) => boolean;
@@ -135,6 +137,7 @@ export const LevelFrame = ({
   description,
   heading,
   headerInBody,
+  descriptionAsNote,
   onStep,
   canGo,
   children,
@@ -169,16 +172,28 @@ export const LevelFrame = ({
               <p className="font-body2-normal text-gray-9">{description}</p>
             </header>
           ) : (
-            <Slice3Header
-              eyebrow={eyebrow}
-              title={resolvedTitle}
-              description={resolvedDescription}
-              titleClassName={
-                isProblemStep
-                  ? 'text-odok-level-title-sm shell:text-odok-level-title'
-                  : undefined
-              }
-            />
+            <div className="gap-content-gap flex flex-col">
+              <Slice3Header
+                eyebrow={eyebrow}
+                title={resolvedTitle}
+                description={
+                  descriptionAsNote ? undefined : resolvedDescription
+                }
+                titleClassName={
+                  isProblemStep
+                    ? 'text-odok-level-title-sm shell:text-odok-level-title'
+                    : undefined
+                }
+              />
+              {descriptionAsNote && (
+                <p
+                  data-testid="level-personal-note"
+                  className="border-orange-9 bg-orange-1 font-caption-heading text-gray-10 border-l-3 px-3 py-2.5"
+                >
+                  {resolvedDescription}
+                </p>
+              )}
+            </div>
           )}
         </>
       }

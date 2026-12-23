@@ -29,7 +29,7 @@ export const NoteNotFound = () => (
     <div className="mt-2 flex flex-wrap justify-center gap-2">
       <Link
         href={PRIVATE.DASHBOARD.UNIT_NOTES}
-        className="bg-orange-9 rounded-control font-label-heading min-h-touch-min inline-flex items-center justify-center px-5 text-white"
+        className="bg-orange-9 rounded-button font-label-heading min-h-touch-min inline-flex items-center justify-center px-5 text-white"
       >
         내 노트
       </Link>

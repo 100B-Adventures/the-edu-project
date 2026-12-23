@@ -78,7 +78,7 @@ const CancelRow = ({ onCancel }: { onCancel: () => void }) => {
         type="button"
         data-testid="lesson-request-cancel"
         onClick={() => setAsking(true)}
-        className="font-label-heading text-orange-11 min-h-touch-min self-start font-bold underline"
+        className="font-body2-heading text-odok-bad min-h-touch-min self-start underline underline-offset-3"
       >
         신청 취소
       </Button>
@@ -132,15 +132,16 @@ const WaitingView = ({
       className="flex flex-col gap-5"
     >
       <h1 className="font-title-heading text-text-main">신청을 보냈어요</h1>
-      <div className="border-line-line1 rounded-card gap-inline-gap flex flex-col border bg-white p-5">
-        <div className="gap-inline-gap flex items-center">
+      {/* 시안 .wr: 모서리 20, 안 간격 20, 줄 간격 14, 선생님 이름 19px */}
+      <div className="border-line-line1 rounded-odok-done-card flex flex-col gap-3.5 border bg-white p-5">
+        <div className="flex items-center gap-3.5">
           <OdokImage
             src={ODOK_ASSETS.icon.profileTeacher}
             alt=""
             className="bg-line-line1 size-12 shrink-0 rounded-full object-cover"
           />
           <div className="flex min-w-0 flex-col items-start gap-1">
-            <p className="font-body2-heading text-text-main">
+            <p className="font-headline2-heading text-text-main">
               {row?.teacherName ? `${row.teacherName} 1:1` : '1:1'}
             </p>
             <span className="bg-orange-1 text-orange-11 font-caption-heading rounded-pill inline-flex items-center gap-1 px-2 py-0.5">

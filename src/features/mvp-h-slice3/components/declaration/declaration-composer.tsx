@@ -105,7 +105,6 @@ export const DeclarationComposer = ({
   returnToLevel = false,
 }: DeclarationComposerProps) => {
   const [body, setBody] = useState('');
-  const [aiConsent, setAiConsent] = useState(false);
   const [under14, setUnder14] = useState(false);
   const [saved, setSaved] = useState<Declaration | null>(null);
   const [savedAiConsent, setSavedAiConsent] = useState(false);
@@ -193,7 +192,8 @@ export const DeclarationComposer = ({
       const declaration = await slice3Repository.createDeclaration(
         kind,
         body,
-        aiConsent,
+        // PRD AC-87a: 자기선언에는 AI 다면 평가가 없다. 새 글은 평가를 신청하지 않는다.
+        false,
         photoMediaId
       );
       const stored = weeklyLog
@@ -205,7 +205,7 @@ export const DeclarationComposer = ({
         : declaration;
       setSaved(await withPhotoUrl({ ...declaration, ...stored }));
       rememberSaved(declaration.id);
-      setSavedAiConsent(aiConsent);
+      setSavedAiConsent(false);
       setSavedConfirmed(photoConfirmed);
       clearPhoto();
       if (wantPublic) await publishSaved(declaration.id);
@@ -276,32 +276,10 @@ export const DeclarationComposer = ({
           </Button>
         ))}
       </div>
-      <Textarea
-        id="declaration-body"
-        aria-label="자기선언 한 줄과 본문"
-        rows={5}
-        maxLength={2000}
-        value={body}
-        placeholder="실전편에서 쓴 다짐을 한 줄 이상 적어요"
-        aria-invalid={emptyTried && !body.trim() ? true : undefined}
-        onChange={(event) => {
-          setBody(event.target.value);
-          if (event.target.value.trim()) setEmptyTried(false);
-        }}
-      />
-      {emptyTried && !body.trim() && (
-        <p
-          role="alert"
-          data-testid="declare-empty-alert"
-          className="font-caption-heading text-system-warning"
-        >
-          한 줄 이상 써요
-        </p>
-      )}
       <section
         aria-label="사진 올리기"
         data-testid="declare-photo"
-        className="border-line-line2 rounded-card p-content-gap gap-content-gap flex flex-col border"
+        className="gap-content-gap flex flex-col"
       >
         <input
           ref={fileInput}
@@ -312,9 +290,11 @@ export const DeclarationComposer = ({
           data-testid="declare-photo-input"
           onChange={(event) => pickPhoto(event.target.files?.[0])}
         />
+        {/* 시안 .photo-main: 옅은 주황 바탕의 점선 칸 */}
         <Button
-          variant="outlined"
-          size="cta"
+          variant="unstyled"
+          size="none"
+          className="border-odok-acc-line bg-orange-1 text-orange-11 rounded-card font-body2-heading min-h-21 w-full border-2 border-dashed"
           onClick={() => fileInput.current?.click()}
         >
           {photo ? '다른 사진으로 바꾸기' : '사진을 찍거나 올리기'}
@@ -341,21 +321,28 @@ export const DeclarationComposer = ({
           </div>
         )}
       </section>
-      <section
-        aria-label="AI 다면 평가"
-        className="bg-gray-1 rounded-card p-content-gap gap-content-gap flex flex-col"
-      >
-        <b className="font-body2-heading text-text-main">
-          AI 다면 평가 (올리기 전 미리보기)
-        </b>
-        <label className="font-body2-normal text-text-main min-h-touch-min flex items-center gap-3">
-          <TouchCheckbox
-            checked={aiConsent}
-            onChange={(event) => setAiConsent(event.target.checked)}
-          />
-          다짐의 AI 보조 피드백에 동의해요. 동의하지 않아도 저장할 수 있어요.
-        </label>
-      </section>
+      <Textarea
+        id="declaration-body"
+        aria-label="자기선언 한 줄과 본문"
+        rows={5}
+        maxLength={2000}
+        value={body}
+        placeholder="실전편에서 쓴 다짐을 한 줄 이상 적어요"
+        aria-invalid={emptyTried && !body.trim() ? true : undefined}
+        onChange={(event) => {
+          setBody(event.target.value);
+          if (event.target.value.trim()) setEmptyTried(false);
+        }}
+      />
+      {emptyTried && !body.trim() && (
+        <p
+          role="alert"
+          data-testid="declare-empty-alert"
+          className="font-caption-heading text-system-warning"
+        >
+          한 줄 이상 써요
+        </p>
+      )}
       {under14 && (
         <p
           role="status"
@@ -488,17 +475,23 @@ export const DeclarationComposer = ({
               variant="default"
               label="가림 미리보기"
             />
-            <StatusBadge
-              variant={evaluation.warning ? 'warning' : 'success'}
-              label={evaluation.badge}
-            />
+            {savedAiConsent && (
+              <StatusBadge
+                variant={evaluation.warning ? 'warning' : 'success'}
+                label={evaluation.badge}
+              />
+            )}
           </div>
-          <b className="font-body2-heading text-text-main">
-            {evaluation.title}
-          </b>
-          <p className="font-caption-normal text-gray-9">
-            {evaluation.description}
-          </p>
+          {savedAiConsent && (
+            <>
+              <b className="font-body2-heading text-text-main">
+                {evaluation.title}
+              </b>
+              <p className="font-caption-normal text-gray-9">
+                {evaluation.description}
+              </p>
+            </>
+          )}
           {saved.photoUrl && (
             <figure
               className="gap-content-gap flex flex-col"

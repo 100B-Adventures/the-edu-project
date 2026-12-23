@@ -61,6 +61,7 @@ export const CheckoutCouponBox = ({
           type="button"
           variant="outlined"
           size="cta"
+          className="border-line-line1"
           data-testid="checkout-coupon-apply"
           disabled={state.kind === 'checking' || !value.trim()}
           onClick={onApply}
