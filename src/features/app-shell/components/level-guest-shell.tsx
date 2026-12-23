@@ -56,12 +56,15 @@ export const LevelGuestShell = ({
   title = '58일 레벨 테스트',
   subtitle = '오독공 4기 · 11/24 시작',
   backHref,
+  guestFooter,
 }: {
   children: ReactNode;
   title?: string;
   subtitle?: string | null;
   /** 있으면 위 막대 왼쪽에 뒤로 화살표를 둔다(시안 library 390: 뒤로 · 내 서재). */
   backHref?: string;
+  /** 비회원 틀에서만 그리는 아래쪽 요소(아래 탭). 로그인한 역할 셸은 자기 탭이 있어 그리지 않는다. */
+  guestFooter?: ReactNode;
 }) => {
   const session = useSession();
   const role = session.member?.role;
@@ -136,6 +139,16 @@ export const LevelGuestShell = ({
         data-testid="level-guest-topbar"
       >
         <div className="gap-content-gap flex min-w-0 items-center">
+          {/* 시안 _shell.js: 제목 없는 화면(bare)의 폰 머리에는 로고가 온다. 넓은 폭은 사이드바 로고. */}
+          {!title && (
+            <Link
+              href="/"
+              aria-label="오독공 홈으로"
+              className="shell:hidden min-h-touch-min inline-flex items-center"
+            >
+              <OdokLogo />
+            </Link>
+          )}
           {backHref && (
             <Link
               href={backHref}
@@ -168,6 +181,7 @@ export const LevelGuestShell = ({
       </header>
 
       <div className="w-full">{children}</div>
+      {guestFooter}
     </div>
   );
 };
