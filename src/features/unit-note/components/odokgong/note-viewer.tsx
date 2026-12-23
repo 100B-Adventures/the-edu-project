@@ -557,7 +557,7 @@ const NoteStage = ({
                   aria-label="이 쪽 뒤에 새 쪽 넣기"
                   disabled={pageOps.busy}
                   onClick={() => void pageOps.addBlank('after')}
-                  className="border-line-line2 h-14 w-full rounded-[10px] border-2 border-dashed bg-transparent text-sm font-extrabold"
+                  className="border-line-line2 h-14 w-full rounded-button border-2 border-dashed bg-transparent text-sm font-extrabold"
                 >
                   <Plus
                     size={18}

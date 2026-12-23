@@ -354,7 +354,7 @@ export const NotePageList = ({
           disabled={full || ops.busy}
           data-testid="note-page-add-end"
           onClick={() => ops.addBlank('end')}
-          className="h-11 w-full rounded-[10px]"
+          className="h-11 w-full rounded-button"
         >
           <Plus
             size={18}
