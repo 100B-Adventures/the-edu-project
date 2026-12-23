@@ -82,7 +82,7 @@ export const BestPreview = ({
             />
             목록
           </Button>
-          <span className="bg-gray-1 rounded-card block aspect-[4/5] overflow-hidden">
+          <span className="bg-gray-1 rounded-card shell:max-h-[max(12rem,calc(100vh-var(--spacing-odok-best-preview-chrome)))] block aspect-[4/5] shrink-0 overflow-hidden">
             {photo ? (
               <PublicRedactedNoteImage
                 redactedImageUrl={photo}

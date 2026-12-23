@@ -30,8 +30,8 @@ const dropPhotoFlag = () => {
   releasePhotoFlag = null;
 };
 
-const slotClassName = (aboveTools?: boolean) =>
-  `!bg-transparent !shadow-none !p-0 !min-h-0 !pointer-events-none tablet:!w-auto${aboveTools ? ' !mb-28 max-shell:!mb-[calc(var(--spacing-odok-tabbar-height)+var(--note-bar-h,3.5rem)+6.5rem)]' : ''}`;
+const slotClassName = (aboveTools?: boolean, aboveTabBar?: boolean) =>
+  `!bg-transparent !shadow-none !p-0 !min-h-0 !pointer-events-none tablet:!w-auto${aboveTools ? ' !mb-28 max-shell:!mb-[calc(var(--spacing-odok-tabbar-height)+var(--note-bar-h,3.5rem)+6.5rem)]' : ''}${aboveTabBar ? ' shell:!mb-20 max-shell:!mb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)]' : ''}`;
 
 /**
  * aboveTools: 쓰기 도구 막대(저장 단추 포함)가 아래에 떠 있는 화면에서 막대를 가리지 않게 알림을 그 위로 올린다
@@ -44,6 +44,10 @@ export const showBottomToast = (
     /** 사진 알림이다. 떠 있는 동안 튜토리얼 카드를 가려 알림·손잡이를 가리지 않게 하고, 고른 사진과 겹치면 위쪽에 둔다. */
     photo?: boolean;
     action?: BottomToastAction;
+    /** 화면 아래에 붙은 것을 덮지 않게 올린다: 1023 이하 탭 막대 위, 1024 이상 입력줄 위(시안 toast bottom 80). */
+    aboveTabBar?: boolean;
+    /** true 면 닫기 X 없는 짧은 알림(시안 _shell.js toast). 3초 뒤 저절로 닫힌다. */
+    plain?: boolean;
     /** 알림을 부른 쪽 이름. dismissBottomToast(id) 로 그 쪽이 띄운 알림만 닫는다(알림은 항상 하나뿐이다). */
     toastId?: string;
     /** true 면 저절로 닫히지 않는다(올리는 중처럼 끝이 오면 새 알림이 바꿔 닫는 알림). */
@@ -57,6 +61,7 @@ export const showBottomToast = (
     <BottomToastContent
       message={message}
       action={options.action}
+      plain={options.plain}
       closeToast={() => {
         // 닫는 동안 오는 새 알림이 사라지는 알림에 얹히지 않게 자리를 먼저 비운다.
         if (liveToastId === id) {
@@ -83,7 +88,7 @@ export const showBottomToast = (
     toast.update(id, {
       render,
       autoClose: false,
-      className: slotClassName(options.aboveTools),
+      className: slotClassName(options.aboveTools, options.aboveTabBar),
       containerId: 'bottom-center',
     });
   } else {
@@ -102,7 +107,7 @@ export const showBottomToast = (
         clearTimer();
         dropPhotoFlag();
       },
-      className: slotClassName(options.aboveTools),
+      className: slotClassName(options.aboveTools, options.aboveTabBar),
       closeButton: false,
     });
   }

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
-import { Checkbox } from '@/shared/components/ui/checkbox';
+import { TouchCheckbox } from '@/shared/components/ui/touch-checkbox';
 
 export type CheckoutSummaryProps = {
   /** 상품 금액(원). 주문 전에는 고른 상품 가격, 주문 뒤에는 서버 주문 금액. */
@@ -175,9 +175,9 @@ export const CheckoutSummary = ({
         </Button>
       )}
       <label className="font-caption-normal text-gray-9 gap-content-gap flex items-center">
-        <Checkbox
+        <TouchCheckbox
           checked={agreed}
-          onCheckedChange={(value) => onAgreeChange(value === true)}
+          onChange={(event) => onAgreeChange(event.target.checked)}
           aria-label="환불 안내 동의"
         />
         {digital

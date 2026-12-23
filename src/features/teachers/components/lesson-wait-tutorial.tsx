@@ -29,9 +29,7 @@ const WaitTutorialInner = () => {
   const k = view ? Math.min(view.steps.length, TOTAL) : 0;
   // 시안 lesson-teacher.html prog(): 아직 안 했으면(k=0) '튜토리얼 보기' 는 tut.start(내 학습 위 시작 시트)로 가고, 하는 중이면 지금 단계로 이어 간다.
   const href =
-    current && k > 0
-      ? hrefFor(current, view?.fixTarget)
-      : '/dashboard/student';
+    current && k > 0 ? hrefFor(current, view?.fixTarget) : '/dashboard/student';
   return (
     <section
       aria-label="기다리는 동안 튜토리얼"
@@ -41,7 +39,7 @@ const WaitTutorialInner = () => {
       <b className="font-headline2-heading text-text-main">
         {done ? '선생님에게 오늘 한 것을 보냈어요' : '기다리는 동안 튜토리얼'}
       </b>
-      <p className="font-body2-normal text-gray-9">
+      <p className="font-body2-heading text-gray-10">
         {done
           ? '개념노트 1 · 풀이노트 1 · 1회독 1'
           : '7단계 · 여기서 쓴 노트와 풀이는 내 기록으로 남아요'}
@@ -56,7 +54,7 @@ const WaitTutorialInner = () => {
         <Button
           asChild
           size="large"
-          className="mt-1 min-h-13 w-full"
+          className="font-body2-heading mt-1 min-h-13 w-full"
         >
           <Link
             href={href}

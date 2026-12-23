@@ -5,6 +5,8 @@ import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
 
+import { LessonLine } from './lesson-line';
+
 /**
  * 1:1 수업 신청서 입력칸(시안 3.1.9 lesson-teacher.html 안 a: seg2 · tcard · fields · 아래 고정 막대).
  * 값은 위(LessonRequestPanel)가 들고 있고, 여기서는 그리기만 한다.
@@ -122,6 +124,8 @@ export type LessonRequestFieldsProps = {
   onGrade: (grade: string) => void;
   inviteCode: string;
   onInviteCode: (value: string) => void;
+  /** 코드 오류·잠금 문구. 있으면 초대 코드 칸 바로 아래에 보인다. */
+  codeError?: string | null;
   days: string[];
   onDays: (days: string[]) => void;
   goal: string;
@@ -217,6 +221,15 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
                 placeholder="6자리"
                 className={cn(INPUT, 'max-w-56 tracking-widest')}
               />
+              {props.codeError && (
+                <LessonLine
+                  role="alert"
+                  tone="bad"
+                  data-testid="lesson-code-error"
+                >
+                  {props.codeError}
+                </LessonLine>
+              )}
             </Field>
           ) : (
             <Field label="바라는 점">

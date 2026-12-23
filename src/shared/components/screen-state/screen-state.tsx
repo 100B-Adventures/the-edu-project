@@ -31,7 +31,14 @@ type ScreenStateProps = {
     retryLabel?: string;
     onRetry?: () => void;
   };
-  forbidden?: { title?: string; description?: string; action?: ReactNode };
+  forbidden?: {
+    title?: string;
+    description?: string;
+    action?: ReactNode;
+    icon?: ReactNode;
+    /** 'page' 면 화면 가운데 안내 한 장(시안 E-ROOM-1). */
+    variant?: 'inline' | 'page';
+  };
 };
 
 /** 시안 E-C1: 부분 로딩이 5초를 넘으면 안내 한 줄. */
@@ -102,6 +109,8 @@ export const ScreenState = ({
   if (status === 'forbidden') {
     return (
       <EmptyState
+        icon={forbidden?.icon}
+        variant={forbidden?.variant}
         title={forbidden?.title ?? '찾을 수 없어요'}
         description={
           forbidden?.description ??

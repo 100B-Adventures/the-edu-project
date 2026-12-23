@@ -364,22 +364,12 @@ export const RecentNotes = ({
   onToggle?: (attachment: Attachment) => void;
 }) => {
   if (notes.length === 0) return null;
-  const first = notes[0];
   return (
     <section
       aria-label="최근 노트"
       className="tstu-nts"
     >
       <CardTitle hint="누르면 핀 꽂기 · 피드백에 붙이기">최근 노트</CardTitle>
-      {first && (
-        <Link
-          href={`/dashboard/teacher/students/${studentId}/notes/${first.nodeId}`}
-          data-testid="tstu-note-open"
-          className="font-label-heading text-gray-9 min-h-touch-min inline-flex items-center underline"
-        >
-          노트 보기 ›
-        </Link>
-      )}
       <ul className="tstu-notes">
         {notes.slice(0, NOTE_CARD_MAX).map((note) => {
           const attachment: Attachment = {

@@ -50,7 +50,11 @@ export const CheckoutCouponBox = ({
           aria-invalid={failure ? true : undefined}
           onChange={(event) => onChange(event.target.value)}
           className={`font-body1-heading uppercase ${
-            state.kind === 'ok' ? 'border-system-success-text' : ''
+            state.kind === 'ok'
+              ? 'border-system-success-text'
+              : failure
+                ? 'border-odok-bad focus-visible:border-odok-bad'
+                : ''
           }`}
         />
         <Button
@@ -71,7 +75,7 @@ export const CheckoutCouponBox = ({
           state.kind === 'ok'
             ? 'text-system-success-text'
             : failure
-              ? 'text-system-warning'
+              ? 'text-odok-bad'
               : 'text-gray-9'
         }`}
       >
@@ -94,7 +98,7 @@ export const CheckoutCouponBox = ({
                   size="none"
                   type="button"
                   data-testid="checkout-coupon-reissue"
-                  className="text-orange-10 min-h-touch-min font-bold underline"
+                  className="text-orange-10 min-h-touch-min -my-2.5 inline-flex items-center align-baseline font-bold underline"
                   onClick={onReissue}
                 >
                   쿠폰 다시 받기

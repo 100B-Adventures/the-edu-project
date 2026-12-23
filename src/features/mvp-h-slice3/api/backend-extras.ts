@@ -1,5 +1,6 @@
 import { api } from '@/shared/api';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
+import type { AxiosRequestConfig } from 'axios';
 import { z } from 'zod';
 
 /**
@@ -383,7 +384,10 @@ export const backendExtras = {
     inviteCode?: string;
   }): Promise<LessonRequestResult> => {
     try {
-      await api.private.post('/student/lesson-requests', input);
+      // 실패는 신청서 안 한 줄로 보인다(시안 lesson-teacher.html e2). 전역 서버 오류 알림을 겹쳐 띄우지 않는다.
+      await api.private.post('/student/lesson-requests', input, {
+        suppressGlobalErrorToast: true,
+      } as AxiosRequestConfig);
       return 'SENT';
     } catch (error) {
       const status = (error as { response?: { status?: number } })?.response
@@ -444,9 +448,11 @@ export const backendExtras = {
     reason?: string
   ): Promise<'OK' | 'CONFLICT' | 'FAILED'> => {
     try {
+      // 실패는 그 신청 줄 안에 보인다(시안 t-requests e2). 전역 서버 오류 알림은 끈다.
       await api.private.patch(
         `/teacher/lesson-requests/${id}/${accept ? 'accept' : 'decline'}`,
-        accept ? { existingStudent } : { existingStudent, reason }
+        accept ? { existingStudent } : { existingStudent, reason },
+        { suppressGlobalErrorToast: true } as AxiosRequestConfig
       );
       return 'OK';
     } catch (error) {

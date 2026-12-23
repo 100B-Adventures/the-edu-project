@@ -69,11 +69,7 @@ export const CheckoutProductCard = ({
         )}
         <div className="mr-auto">
           <Card.Title>{product ? copy.name : (title ?? '상품')}</Card.Title>
-          {product && (
-            <Card.Description>
-              {copy.sub} · {won(product.price)}
-            </Card.Description>
-          )}
+          {product && <Card.Description>{copy.sub}</Card.Description>}
         </div>
       </Card.Header>
     </Card>
@@ -235,7 +231,7 @@ export const CheckoutPayMethods = ({
       {PAY_METHODS.map((method) => (
         <label
           key={method}
-          className="border-line-line2 rounded-card min-h-control-md font-body2-heading text-text-main has-[:checked]:border-orange-10 has-[:checked]:text-orange-10 flex cursor-pointer items-center justify-center border"
+          className="border-line-line2 rounded-card min-h-control-md font-body2-heading text-text-main has-[:checked]:border-orange-10 has-[:checked]:bg-orange-1 has-[:checked]:text-orange-11 flex cursor-pointer items-center justify-center border"
         >
           {method}
           <input

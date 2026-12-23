@@ -28,6 +28,7 @@ import {
   inquiryFields,
   inquirySummary,
 } from './lesson-inquiry-card';
+import { LessonLine } from './lesson-line';
 import {
   LessonRequestFields,
   type RequestTrack,
@@ -58,7 +59,7 @@ export const lessonRequestNotice = (
     case 'CODE_LOCKED':
       return '잠시 뒤 다시 입력해 주세요 · 10분 동안 5번 틀렸어요';
     case 'FAILED':
-      return '신청을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요';
+      return '신청을 보내지 못했어요. 적은 내용은 그대로 있어요';
     default:
       return null;
   }
@@ -151,26 +152,24 @@ const WaitingView = ({
             </span>
           </div>
         </div>
-        <p className="font-body2-heading text-text-main">
+        <p className="font-body2-heading text-gray-10">
           선생님이 확인하면 이 방이 열려요.
         </p>
         {row?.delayed && (
-          <p
+          <LessonLine
             role="status"
             data-testid="lesson-request-busy"
-            className="font-caption-heading text-gray-9"
           >
             오늘 신청이 많아 선생님 확인이 늦어질 수 있어요
-          </p>
+          </LessonLine>
         )}
         {late && (
-          <p
+          <LessonLine
             role="status"
             data-testid="lesson-request-late"
-            className="font-caption-heading text-system-warning"
           >
             확인이 늦어지고 있어요. 신청 내용은 그대로 보관돼요.
-          </p>
+          </LessonLine>
         )}
       </div>
       <WaitTutorialCard />
@@ -358,7 +357,11 @@ export const LessonRequestPanel = () => {
       alive = false;
     };
   }, []);
-  const notice = lessonRequestNotice(result);
+  // 코드 오류·잠금은 초대 코드 칸 바로 아래에 보인다(시안 fields(e) e2=code|lock). 나머지는 신청서 끝에 둔다.
+  const codeError =
+    track === 'CURRENT_STUDENT' &&
+    (result === 'CODE_INVALID' || result === 'CODE_LOCKED');
+  const notice = codeError ? null : lessonRequestNotice(result);
   const waiting =
     result === 'SENT' ||
     result === 'ALREADY_PENDING' ||
@@ -463,6 +466,7 @@ export const LessonRequestPanel = () => {
             onGrade={setGrade}
             inviteCode={inviteCode}
             onInviteCode={setInviteCode}
+            codeError={codeError ? lessonRequestNotice(result) : null}
             days={days}
             onDays={setDays}
             goal={goal}
@@ -493,9 +497,9 @@ export const LessonRequestPanel = () => {
             </p>
           )}
           {notice && (
-            <p
+            <LessonLine
               role="status"
-              className="font-caption-heading text-system-warning"
+              tone={result === 'FAILED' ? 'bad' : 'info'}
             >
               {notice}{' '}
               {result === 'LOGIN' && (
@@ -506,7 +510,7 @@ export const LessonRequestPanel = () => {
                   로그인
                 </Link>
               )}
-            </p>
+            </LessonLine>
           )}
           {isTeacher && (
             <p

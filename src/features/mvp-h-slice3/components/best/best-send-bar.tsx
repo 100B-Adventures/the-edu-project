@@ -7,13 +7,13 @@ import { Send } from 'lucide-react';
 export const BestSendBar = ({ count }: { count: number }) => (
   <div
     data-testid="best-send-bar"
-    className="border-line-line1 p-section-gap gap-block-gap sticky bottom-0 z-10 max-shell:bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom))] flex flex-nowrap items-center justify-between border-t bg-white"
+    className="border-line-line1 p-section-gap gap-block-gap shell:mr-[calc(var(--spacing-odok-aside-review-wide)+var(--spacing-odok-split-gap))] max-shell:bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom))] shell:flex-wrap shell:justify-end sticky bottom-0 z-10 flex flex-nowrap items-center justify-between border-t bg-white"
   >
     <StatusBadge
       variant={count ? 'primary' : 'default'}
       label={`${count}개 고름`}
     />
-    <span className="font-caption-normal text-gray-9 tablet:block ml-0 hidden min-w-0 flex-1 basis-40">
+    <span className="font-caption-normal text-gray-9 tablet:block shell:basis-48 ml-0 hidden min-w-0 flex-1 basis-40">
       선정과 선물 발송은 선생님이 직접 확인해요.
     </span>
     <Button
