@@ -55,7 +55,8 @@ export const DifferentLineMarks = ({
       <div
         role="note"
         data-testid="diff-line-hint"
-        className="font-body2-normal text-text-sub1 flex flex-wrap items-center gap-2"
+        // 칸 나눔 손잡이가 왼쪽 끝을 덮어 글머리가 잘린다
+        className="font-body2-normal text-text-sub1 flex flex-wrap items-center gap-2 px-3"
       >
         <span>
           {marks.length > 0

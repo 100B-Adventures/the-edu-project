@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useContext, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { Button, showBottomToast } from '@/shared/components/ui';
@@ -57,22 +58,30 @@ export const SolveTimer = () => {
   const shown = exam
     ? Math.max(0, SOLVE_TIME_LIMIT_SECONDS - seconds)
     : seconds;
+  const focusSlot = shell?.focus ? shell.focusSubSlot : null;
   return (
-    <span
-      data-testid="solve-timer"
-      data-over={over ? 'true' : 'false'}
-      data-countdown={exam ? 'true' : 'false'}
-      // 시안 solve.html .timer(17px 800 검정), 모의고사형 카운트다운만 .timer.hot(30px 주황).
-      className={cn(
-        'numeric-tabular max-shell:order-4 shell:order-4 inline-flex items-center gap-1.5 whitespace-nowrap',
-        exam
-          ? 'font-headline1-heading text-orange-10'
-          : 'font-body1-heading text-text-main'
-      )}
-    >
-      <Timer size={exam ? 22 : 18} />
-      {formatElapsed(shown)}
-    </span>
+    <>
+      {focusSlot &&
+        createPortal(
+          `${exam ? '남은 시간' : '푼 시간'} ${formatElapsed(shown)}`,
+          focusSlot
+        )}
+      <span
+        data-testid="solve-timer"
+        data-over={over ? 'true' : 'false'}
+        data-countdown={exam ? 'true' : 'false'}
+        // 시안 solve.html .timer(17px 800 검정), 모의고사형 카운트다운만 .timer.hot(30px 주황).
+        className={cn(
+          'numeric-tabular max-shell:order-4 shell:order-4 inline-flex items-center gap-1.5 whitespace-nowrap',
+          exam
+            ? 'font-headline1-heading text-orange-10'
+            : 'font-body1-heading text-text-main'
+        )}
+      >
+        <Timer size={exam ? 22 : 18} />
+        {formatElapsed(shown)}
+      </span>
+    </>
   );
 };
 
@@ -208,7 +217,7 @@ export const SolveHeaderActions = ({
             onChange={onOrientationChange}
           />
         </div>
-        <div className="shell:order-5 flex items-center gap-1 max-shell:contents">
+        <div className="shell:order-5 max-shell:contents flex items-center gap-1">
           <span className="max-shell:[&_button]:order-5! max-shell:[&_button]:size-8! max-shell:[&_button]:min-h-0! max-shell:[&_button]:min-w-0! contents">
             <FocusButton />
           </span>

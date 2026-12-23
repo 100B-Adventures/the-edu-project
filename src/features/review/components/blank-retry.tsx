@@ -502,6 +502,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       <EditShell
         challengeId={challengeId ?? undefined}
         rail={{ screen: 'blank' }}
+        focusTitle="백지에 다시 풀기"
         extraPanels={[
           ...(history.panel ? [history.panel] : []),
           // 시안 백지 오른쪽 줄 'AI 질문'. AI 코치는 문제 시도 id 가 있어야 열려서, 첫 질문을 보낼 때에만 그 문제의 시도를 만든다.
@@ -626,9 +627,10 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           <div
             role="toolbar"
             aria-label="쓰기 도구와 참고"
-            className="gap-inline-gap max-shell:flex-wrap flex min-w-0 flex-1 items-center"
+            className="gap-inline-gap max-shell:flex-wrap shell:max-odok-wide:flex-wrap flex min-w-0 flex-1 items-center"
           >
             <SolveToolBar
+              className="shell:shrink-0"
               controls={controls}
               onPickPhoto={(file) => void photoAttach.attach(file)}
               photoFull={photoAttach.busy}
@@ -641,7 +643,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 {answerPicker}
               </div>
             )}
-            <p className="text-gray-8 font-body2-normal shell:truncate max-shell:basis-full min-w-0 flex-1">
+            <p className="text-gray-8 font-body2-normal shell:truncate shell:max-odok-wide:order-first shell:max-odok-wide:basis-full max-shell:basis-full min-w-0 flex-1">
               {answerStatus}
             </p>
             <Button

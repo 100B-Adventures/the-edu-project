@@ -38,12 +38,12 @@ import {
   useSendAiCoachingMessageMutation,
   useUpdateMyAiCoachingPreferenceMutation,
 } from '../../hooks/use-open-challenge';
+import { solutionAskCopy } from '../../model/solution-ask';
 import {
   type AiCoachSettingOption,
   type AiCoachSettings,
   AiCoachSettingsDialog,
 } from './ai-coach-settings-dialog';
-import { solutionAskCopy } from '../../model/solution-ask';
 
 type AiCoachProgressStep = 'concept' | 'approach' | 'hint' | 'final';
 type AiCoachMessageRole = 'ai' | 'user';
@@ -447,7 +447,9 @@ export const AiCoachPanel = ({
   const solutionCostQuery = useSolutionViewCostQuery({ enabled: isLoggedIn });
   const isSolutionFree = solutionCostQuery.data?.free ?? false;
   const solutionCostP = solutionCostQuery.data?.cost ?? SOLUTION_COST;
-  const solutionCostLabel = isSolutionFree ? '무료' : `−${solutionCostP} 포인트`;
+  const solutionCostLabel = isSolutionFree
+    ? '무료'
+    : `−${solutionCostP} 포인트`;
   const askCopy = solutionAskCopy(isSolutionFree, solutionCostP);
 
   useEffect(() => {
@@ -786,7 +788,7 @@ export const AiCoachPanel = ({
 
   return (
     <>
-      <div className="shell:h-full shell:max-h-none flex h-112 max-h-[60vh] flex-col bg-white">
+      <div className="shell:h-full shell:max-h-none flex h-112 max-h-[calc(60dvh-var(--edit-bar-h,0px)-6rem)] min-h-48 flex-col bg-white">
         <>
           <div
             ref={scrollAreaRef}

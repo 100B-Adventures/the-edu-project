@@ -24,10 +24,11 @@ import {
 } from '@/shared/components/drawing';
 import type { PhotoObject } from '@/shared/components/drawing';
 import { BackButton, Button } from '@/shared/components/ui';
+import { EdgeCard } from '@/shared/components/ui/edge-card';
 import { PRIVATE } from '@/shared/constants';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib';
-import { RefreshCw, WifiOff } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 
 import { useChallengePairQuery } from '../../hooks/use-open-challenge';
 import { solveSourceChip } from '../../model/solve-source';
@@ -91,34 +92,16 @@ const QuestionImage = ({ src, alt }: { src: string; alt: string }) => {
   const [attempt, setAttempt] = useState(0);
   if (failed) {
     return (
-      <div
-        role="status"
-        data-testid="solve-question-image-error"
-        className="border-line-line2 bg-gray-1 rounded-lg border border-dashed p-4 text-center"
-      >
-        <WifiOff
-          size={24}
-          className="text-orange-9 mx-auto"
-        />
-        <p className="font-body2-heading text-text-main mt-2">
-          문제 이미지를 불러오지 못했어요
-        </p>
-        <p className="font-caption-normal text-gray-9">
-          필기 칸은 그대로 쓸 수 있어요
-        </p>
-        <Button
-          type="button"
-          variant="outlined"
-          className="mt-3"
-          onClick={() => {
-            setFailed(false);
-            setAttempt((value) => value + 1);
-          }}
-        >
-          <RefreshCw size={16} />
-          다시
-        </Button>
-      </div>
+      <EdgeCard
+        testId="solve-question-image-error"
+        dashed
+        title="문제 이미지를 불러오지 못했어요"
+        sub="필기 칸은 그대로 쓸 수 있어요"
+        onRetry={() => {
+          setFailed(false);
+          setAttempt((value) => value + 1);
+        }}
+      />
     );
   }
   return (
@@ -262,6 +245,7 @@ export const SolveEditLayout = ({
           {
             id: 'history',
             label: '예전 풀이',
+            title: `예전 풀이 ${historyCount}`,
             badge: historyCount,
             content: (
               <HistoryListPanel
@@ -283,7 +267,8 @@ export const SolveEditLayout = ({
         <p
           role="status"
           data-testid="solve-offline-banner"
-          className="bg-orange-1 text-orange-11 font-body2-heading rounded-card flex items-center gap-2 px-4 py-2"
+          // 시안 _edge.js `.ed-bar-warn`: 화면 맨 위에 붙는 크림색 띠(폭 끝까지).
+          className="bg-odok-warn-bg text-odok-warn-text border-odok-warn-line font-body2-heading shell:-mx-4 sticky top-0 z-30 -mx-2 flex min-h-10 items-center gap-2 border-b px-4 py-2"
         >
           <WifiOff size={16} />
           인터넷이 끊겼어요 · 필기는 이 기기에 저장되고 타이머는 계속 가요
@@ -294,6 +279,7 @@ export const SolveEditLayout = ({
       <EditShell
         challengeId={Number(challengeId)}
         rail={{ screen: 'solve' }}
+        focusTitle="문제 풀이"
         extraPanels={extraPanels}
         onRailOpenRequest={(panelId, proceed) =>
           panelId === 'explanation' ? solutionGate.request(proceed) : false
@@ -389,7 +375,12 @@ export const SolveEditLayout = ({
                     : '연결되면 제출'
               }
               data-testid="challenge-submit-button"
-              className="max-shell:w-full shell:ml-auto shrink-0"
+              // 끊긴 동안은 회색이 아니라 흐린 주황(시안 _edge.js `.ed-dis`): 연결되면 바로 누를 단추라는 뜻.
+              className={cn(
+                'max-shell:w-full shell:ml-auto shrink-0',
+                !online &&
+                  'disabled:bg-odok-cta disabled:border-odok-cta disabled:text-white disabled:opacity-55'
+              )}
             >
               {isSubmitting
                 ? '제출 중...'

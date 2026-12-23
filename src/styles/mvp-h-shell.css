@@ -12,6 +12,10 @@
   /* 시안 declare.html:30 .upload-hero 그라데이션·점선(자기선언 사진 올리기 카드) */
   --color-odok-hero-from: #201c1a;
   --color-odok-hero-to: #4c3329;
+  /* 시안 _edge.js .ed-bar-warn: 끊김 안내 띠(크림 바탕·갈색 글·옅은 밑줄) */
+  --color-odok-warn-bg: #fff6e5;
+  --color-odok-warn-text: #7a4b00;
+  --color-odok-warn-line: #f0d9a8;
   --color-odok-hero-line: #ffb38e;
   /* 교무실 오른쪽 칸(시안 t-room.html .gr 320) */
   --spacing-office-aside: 320px;

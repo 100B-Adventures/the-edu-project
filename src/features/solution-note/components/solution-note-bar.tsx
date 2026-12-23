@@ -65,7 +65,7 @@ export const SolutionNoteBar = ({
       className="contents"
     >
       {/* 1280 미만은 본문 칸이 좁아 막힌 이유 칩이 한 줄씩 쌓이므로, 칩 줄을 통째로 아래 줄에 둔다 */}
-      <div className="max-shell:order-1! max-shell:basis-full min-w-0 flex-1">
+      <div className="max-shell:order-1! max-shell:basis-full shell:flex shell:justify-end min-w-0 flex-1">
         <StuckReasonChips
           selected={reasons}
           disabled={reasonsPending}

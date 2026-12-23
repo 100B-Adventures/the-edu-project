@@ -97,7 +97,7 @@ beforeEach(() => {
 
 describe('오독공 시안 이미지 에셋(D-b)', () => {
   test('AST-1 상수에 적은 모든 경로가 public/odok 아래 실제 파일이고 2MB 이하다', () => {
-    expect(allPaths).toHaveLength(30);
+    expect(allPaths).toHaveLength(31);
     for (const path of allPaths) {
       expect(path.startsWith('/odok/')).toBe(true);
       const file = resolve(PUBLIC_DIR, `.${path}`);

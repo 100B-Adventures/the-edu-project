@@ -9,15 +9,7 @@ import Link from 'next/link';
 import { Button } from '@/shared/components/ui/button';
 import { usePaperFocus } from '@/shared/hooks/use-paper-focus';
 import { cn } from '@/shared/lib';
-import {
-  ExternalLink,
-  Fullscreen,
-  Maximize2,
-  Minimize2,
-  Minus,
-  PanelRight,
-  X,
-} from 'lucide-react';
+import { Minimize2 } from 'lucide-react';
 
 import {
   bigWindowSize,
@@ -35,7 +27,9 @@ import { useFloatingDrag } from '../model/use-floating-drag';
 import { useShellPersistence } from '../model/use-shell-persistence';
 import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
+import { FocusStrip } from './focus-strip';
 import { type EditViewMode, ViewModeSwitch } from './view-mode-switch';
+import { DockedWindowHead, FloatingWindowHead } from './window-head';
 
 /** 시안 창 id(#w-ex 등)와 같은 이름을 붙여 시안 선택자가 앱에서도 같은 창을 가리키게 한다. */
 const windowDomId = (panelId: string) =>
@@ -93,6 +87,7 @@ export const EditShell = ({
   viewStorageKey = 'odk.solve.view',
   onFullChange,
   onRailOpenRequest,
+  focusTitle = '집중 중',
 }: {
   /** 함수로 주면 지금 보기(view)를 받아 그린다(시험지형 덮어쓰기 등). */
   children:
@@ -127,7 +122,10 @@ export const EditShell = ({
    * 받은 proceed() 를 불렀을 때 연다(해설 보기 확인 창 #exask: 확인해야 해설 창이 열림, A088).
    */
   onRailOpenRequest?: (panelId: string, proceed: () => void) => boolean;
+  /** 집중 모드 위 띠의 제목(시안 '문제 풀이' · '백지에 다시 풀기'). */
+  focusTitle?: string;
 }) => {
+  const [focusSubSlot, setFocusSubSlot] = useState<HTMLElement | null>(null);
   // 첫 화면은 서버와 같은 값으로 그리고, 브라우저에 남은 선택은 붙은 뒤에 불러온다(서버·브라우저 첫 화면이 달라 React #418 이 나던 것).
   const [view, setView] = useState<EditViewMode>(defaultView);
   const solveScreen = rail?.screen === 'solve' || rail?.screen === 'blank';
@@ -238,9 +236,13 @@ export const EditShell = ({
     setFull,
     focus,
     setFocus,
+    focusSubSlot,
   };
 
-  const { beginMove, beginResize } = useFloatingDrag(dock.floating, dispatch);
+  const { beginMove, beginResize, beginUndock } = useFloatingDrag(
+    dock.floating,
+    dispatch
+  );
 
   // 떠 있는 창 겹침 순서(C6): 새로 뜬 창과 누른 창이 맨 앞. 뒤에 있는 창을 눌러도 앞으로 나온다.
   const [zOrder, setZOrder] = useState<string[]>([]);
@@ -273,41 +275,18 @@ export const EditShell = ({
         data-testid="edit-shell-root"
       >
         {focus && !full && (
-          <div
-            role="toolbar"
-            aria-label="집중 중"
-            data-testid="focus-strip"
-            className="border-line-line1 shadow-odok-2 gap-inline-gap fixed top-2 left-1/2 z-(--z-layer-dialog) flex h-11 -translate-x-1/2 items-center rounded-full border bg-white px-3"
-          >
-            <span className="font-body2-heading text-text-main">집중 중</span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="전체 화면"
-              data-testid="focus-strip-full"
-              onClick={() => setFull(true)}
-            >
-              <Maximize2
-                size={18}
-                aria-hidden
-              />
-            </Button>
-            <Button
-              type="button"
-              variant="outlined"
-              data-testid="focus-off"
-              onClick={() => setFocus(false)}
-            >
-              집중 끄기
-            </Button>
-          </div>
+          <FocusStrip
+            title={focusTitle}
+            onSubSlot={setFocusSubSlot}
+            onFull={() => setFull(true)}
+            onOff={() => setFocus(false)}
+          />
         )}
         <div
           data-testid="edit-shell-header"
           className={cn(
             'gap-content-gap',
-            focus && !full && 'hidden',
+            focus && !full && 'hidden hidden!',
             full &&
               'border-line-line1 shadow-odok-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-2rem)] shell:-translate-x-1/2 fixed top-3 right-2 left-2 z-(--z-layer-dialog) max-w-[calc(100%-1rem)] rounded-2xl border bg-white/95 px-3 py-1.5 backdrop-blur-sm',
             solveScreen
@@ -393,7 +372,8 @@ export const EditShell = ({
         <div
           className={cn(
             'gap-content-gap shell:flex-1 relative flex min-w-0 items-start',
-            full && 'shell:pt-21 shell:pb-28 min-h-dvh px-2 pt-31 pb-38'
+            full && 'shell:pt-21 shell:pb-28 min-h-dvh px-2 pt-31 pb-38',
+            focus && !full && 'pt-14'
           )}
         >
           <div
@@ -463,80 +443,34 @@ export const EditShell = ({
                       data-testid={`docked-${panelId}`}
                     >
                       {rail && (
-                        <div className="gap-inline-gap mb-content-gap max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10 flex items-center justify-end">
-                          <p className="font-body1-heading text-text-main mr-auto min-w-0 truncate">
-                            {panel.title ?? panel.label}
-                          </p>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`${panel.label} 창 떼기`}
-                            title="창으로 떼기"
-                            className={cn(solveScreen && 'max-shell:hidden')}
-                            onClick={() =>
-                              dispatch({
-                                type: 'FLOAT',
-                                panelId,
-                                x: 24 + index * 32,
-                                y: 24 + index * 32,
-                              })
-                            }
-                          >
-                            <ExternalLink
-                              size={18}
-                              aria-hidden
-                            />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`${panel.label} 크게`}
-                            aria-pressed={enlargedIds.includes(panelId)}
-                            title="크게"
-                            className={cn(solveScreen && 'max-shell:hidden')}
-                            onClick={() =>
-                              dispatch({
-                                type: 'ENLARGE',
-                                panelId,
-                                ...bigSize(),
-                              })
-                            }
-                          >
-                            <Maximize2
-                              size={18}
-                              aria-hidden
-                            />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="min-h-touch-min min-w-touch-min"
-                            aria-label={`${panel.label} 접기`}
-                            aria-pressed={collapsedIds.includes(panelId)}
-                            title="접기"
-                            onClick={() =>
-                              dispatch({ type: 'COLLAPSE', panelId })
-                            }
-                          >
-                            <Minus
-                              size={18}
-                              aria-hidden
-                            />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="닫기"
-                            title={`${panel.label} 닫기`}
-                            data-testid={`edit-panel-close-${panelId}`}
-                            onClick={() => dispatch({ type: 'CLOSE', panelId })}
-                          >
-                            <X
-                              size={18}
-                              aria-hidden
-                            />
-                          </Button>
-                        </div>
+                        <DockedWindowHead
+                          panelId={panelId}
+                          label={panel.label}
+                          title={panel.title ?? panel.label}
+                          solveScreen={solveScreen}
+                          enlarged={enlargedIds.includes(panelId)}
+                          collapsed={collapsedIds.includes(panelId)}
+                          onFloat={() =>
+                            dispatch({
+                              type: 'FLOAT',
+                              panelId,
+                              x: 24 + index * 32,
+                              y: 24 + index * 32,
+                            })
+                          }
+                          onDrag={(event) => beginUndock(panelId, event)}
+                          onEnlarge={() =>
+                            dispatch({
+                              type: 'ENLARGE',
+                              panelId,
+                              ...bigSize(),
+                            })
+                          }
+                          onCollapse={() =>
+                            dispatch({ type: 'COLLAPSE', panelId })
+                          }
+                          onClose={() => dispatch({ type: 'CLOSE', panelId })}
+                        />
                       )}
                       <div
                         className={cn(
@@ -687,114 +621,30 @@ export const EditShell = ({
               }
             >
               <div className="p-card-pad h-full overflow-auto">
-                <div
-                  data-testid={`floating-head-${panelId}`}
-                  onPointerDown={
-                    fullscreen ? undefined : (e) => beginMove(panelId, e)
+                <FloatingWindowHead
+                  panelId={panelId}
+                  label={panel.label}
+                  title={panel.title ?? panel.label}
+                  sheetOnly={sheetOnly}
+                  solveScreen={solveScreen}
+                  fullscreen={fullscreen}
+                  enlarged={enlargedIds.includes(panelId)}
+                  collapsed={collapsedIds.includes(panelId)}
+                  onDrag={fullscreen ? undefined : (e) => beginMove(panelId, e)}
+                  onDock={() => dispatch({ type: 'DOCK', panelId })}
+                  onFullscreen={() =>
+                    dispatch(
+                      fullscreen
+                        ? { type: 'RESTORE' }
+                        : { type: 'FULLSCREEN', panelId }
+                    )
                   }
-                  className={cn(
-                    'gap-inline-gap mb-content-gap max-shell:gap-0.5 max-shell:[&_button]:size-8! max-shell:[&_button]:min-h-0! max-shell:[&_button]:min-w-0! flex touch-none items-center justify-end',
-                    !fullscreen && 'shell:cursor-move'
-                  )}
-                >
-                  <p
-                    className={cn(
-                      'font-body1-heading text-text-main mr-auto whitespace-nowrap select-none',
-                      // 조건해석 시트는 본문이 제목을 이미 갖고 있다
-                      sheetOnly && 'sr-only'
-                    )}
-                  >
-                    {panel.title ?? panel.label}
-                  </p>
-                  {sheetOnly && <span className="mr-auto" />}
-                  {!sheetOnly && (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`${panel.label} 오른쪽에 붙이기`}
-                        title="오른쪽에 붙이기"
-                        onClick={() => dispatch({ type: 'DOCK', panelId })}
-                      >
-                        <PanelRight
-                          size={18}
-                          aria-hidden
-                        />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`${panel.label} 크게`}
-                        aria-pressed={enlargedIds.includes(panelId)}
-                        title="크게"
-                        onClick={() =>
-                          dispatch({ type: 'ENLARGE', panelId, ...bigSize() })
-                        }
-                      >
-                        <Maximize2
-                          size={18}
-                          aria-hidden
-                        />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="min-h-touch-min min-w-touch-min"
-                        aria-label={`${panel.label} 접기`}
-                        aria-pressed={collapsedIds.includes(panelId)}
-                        title="접기"
-                        onClick={() => dispatch({ type: 'COLLAPSE', panelId })}
-                      >
-                        <Minus
-                          size={18}
-                          aria-hidden
-                        />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title={fullscreen ? '전체 화면 닫기' : '전체 화면'}
-                        aria-label={
-                          fullscreen
-                            ? `${panel.label} 전체 화면 닫기`
-                            : `${panel.label} 전체 화면`
-                        }
-                        onClick={() =>
-                          dispatch(
-                            fullscreen
-                              ? { type: 'RESTORE' }
-                              : { type: 'FULLSCREEN', panelId }
-                          )
-                        }
-                      >
-                        {fullscreen ? (
-                          <Minimize2
-                            size={18}
-                            aria-hidden
-                          />
-                        ) : (
-                          <Fullscreen
-                            size={18}
-                            aria-hidden
-                          />
-                        )}
-                      </Button>
-                    </>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="닫기"
-                    data-testid={`edit-panel-close-${panelId}`}
-                    title={`${panel.label} 창 닫기`}
-                    onClick={() => dispatch({ type: 'CLOSE', panelId })}
-                  >
-                    <X
-                      size={18}
-                      aria-hidden
-                    />
-                  </Button>
-                </div>
+                  onEnlarge={() =>
+                    dispatch({ type: 'ENLARGE', panelId, ...bigSize() })
+                  }
+                  onCollapse={() => dispatch({ type: 'COLLAPSE', panelId })}
+                  onClose={() => dispatch({ type: 'CLOSE', panelId })}
+                />
                 <div className={cn(collapsedIds.includes(panelId) && 'hidden')}>
                   <PanelSlot host={hostFor(panelId)} />
                 </div>
