@@ -31,7 +31,7 @@ const dropPhotoFlag = () => {
 };
 
 const slotClassName = (aboveTools?: boolean) =>
-  `!bg-transparent !shadow-none !p-0 !min-h-0 !pointer-events-none tablet:!w-auto${aboveTools ? ' !mb-28 max-shell:!mb-[calc(var(--spacing-odok-tabbar-height)+var(--note-bar-h,3.5rem)+6.5rem)]' : ''}`;
+  `!flex !justify-center !bg-transparent !shadow-none !p-0 !min-h-0 !pointer-events-none tablet:!w-auto ${aboveTools ? '!mb-28 max-shell:!mb-[calc(var(--spacing-odok-tabbar-height)+var(--note-bar-h,3.5rem)+6.5rem)]' : '!mb-20 max-shell:!mb-16'}`;
 
 /**
  * aboveTools: 쓰기 도구 막대(저장 단추 포함)가 아래에 떠 있는 화면에서 막대를 가리지 않게 알림을 그 위로 올린다

@@ -27,6 +27,7 @@ import {
   summarizeSubjects,
   unitHeading,
 } from './notes-model';
+import { NotesError, NotesSkeleton } from './notes-states';
 import { PinBar } from './pin-bar';
 import { ProblemImportDialog } from './problem-import-dialog';
 import { ProgramTaskStrip } from './program-task-strip';
@@ -123,6 +124,11 @@ export const NotesPage = () => {
       );
     }
   };
+
+  // 불러오는 중·실패는 제목 줄 없이 뼈대·안내만 보인다(시안 _shell.js 가 본문을 통째로 바꾼다). 오프라인 안내는 ScreenState 몫이다.
+  if (online && libraryQuery.isPending) return <NotesSkeleton />;
+  if (online && libraryQuery.isError)
+    return <NotesError onRetry={() => void libraryQuery.refetch()} />;
 
   return (
     <div

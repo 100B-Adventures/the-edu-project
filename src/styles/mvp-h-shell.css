@@ -9,6 +9,10 @@
   --spacing-odok-tabbar-height: 64px;
   /* 노트 보기 바탕(시안 note-view.html:7 body background) */
   --color-odok-note-bg: #f3f0eb;
+  /* 시안 note-view.html .lessonadd(노트 쓰기 · 수업에서 반영) */
+  --color-odok-lesson-bg: #fffbe8;
+  --color-odok-lesson-line: #e8c45a;
+  --color-odok-lesson-label: #9a6a00;
   /* 시안 declare.html:30 .upload-hero 그라데이션·점선(자기선언 사진 올리기 카드) */
   --color-odok-hero-from: #201c1a;
   --color-odok-hero-to: #4c3329;
@@ -795,6 +799,23 @@ body:has([data-sticky-action-bar]) {
   body:has([data-sticky-action-bar]) {
     --tut-bottom: 5.5rem;
   }
+}
+
+/* 노트 화면: 접힌 첫날 할 일 알약은 아래 도구 막대 위 왼쪽에 두고(오른쪽은 자료·이어진 개념 단추), 펜 창·쪽 목록이 열린 동안은 감춘다. */
+@media (max-width: 1023px) {
+  body:has([data-testid='note-action-bar'])
+    [data-testid='tutorial-guide'][data-folded='true'] {
+    bottom: calc(
+      var(--spacing-odok-tabbar-height) + var(--note-bar-h, 7.5rem) + 1.25rem
+    );
+    left: 12px;
+    right: auto;
+  }
+}
+
+body:has([data-testid='edit-pen-popover'], [data-testid='note-page-list'])
+  [data-testid='tutorial-guide'][data-folded='true'] {
+  visibility: hidden;
 }
 
 /* 58일 프로그램 소개(pub.sales): 시안 대비 히어로 제목·지표 숫자 크기 (1024·1440 에서 시안이 더 작다). 390 은 제목만 한 단계 작게. */

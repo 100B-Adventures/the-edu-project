@@ -67,11 +67,11 @@ const CloseButton = ({ closeToast }: { closeToast?: () => void }) => {
     <button
       type="button"
       onClick={closeToast}
-      className="size-touch-min tablet:size-6 pointer-events-auto inline-flex shrink-0 items-center justify-center text-white hover:opacity-80"
+      className="pointer-events-auto -my-2 -mr-2 inline-flex size-touch-min shrink-0 items-center justify-center text-white/60 tablet:my-0 tablet:size-6 hover:opacity-80"
       aria-label="닫기"
     >
       <X
-        className="tablet:size-6 h-4 w-4"
+        className="size-4"
         strokeWidth={2}
       />
     </button>
@@ -122,9 +122,9 @@ export const BottomToastContent = ({
       data-testid="bottom-toast"
       data-placement={shift < 0 ? 'top' : 'bottom'}
       style={shift ? { transform: `translateY(${shift}px)` } : undefined}
-      className="bg-gray-11 pointer-events-none tablet:w-max tablet:gap-2 tablet:px-6 tablet:py-4 flex w-82 items-center justify-between gap-1 rounded-lg px-3 py-3"
+      className="bg-text-main shadow-odok-2 pointer-events-none flex w-max max-w-[min(20.5rem,calc(100vw-2rem))] items-center gap-1 rounded-xl px-4 py-3 tablet:max-w-160 tablet:gap-2"
     >
-      <p className="font-label-normal tablet:font-body1-normal flex-1 leading-relaxed text-white">
+      <p className="flex-1 text-[0.90625rem] leading-normal font-bold text-white">
         {message}
       </p>
       {action && (
@@ -135,7 +135,7 @@ export const BottomToastContent = ({
             action.onClick();
             closeToast?.();
           }}
-          className="min-h-touch-min font-label-heading text-orange-5 pointer-events-auto shrink-0 px-2 hover:opacity-80"
+          className="min-h-touch-min font-label-heading text-odok-acc-line pointer-events-auto shrink-0 px-2 hover:opacity-80"
         >
           {action.label}
         </button>

@@ -8,17 +8,13 @@ import { unitNoteKeys } from '@/entities/unit-note';
 import type { UnitNoteDetail, UnitNotePage } from '@/entities/unit-note';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
-import {
-  NoteFocusBar,
-  NoteFocusToggle,
-} from '@/features/unit-note/components/odokgong/note-focus';
+import { NoteFocusBar } from '@/features/unit-note/components/odokgong/note-focus';
 import { NotePageList } from '@/features/unit-note/components/odokgong/note-page-list';
 import { NoteStageFrame } from '@/features/unit-note/components/odokgong/note-stage-frame';
 import {
   NoteActionBar,
   NoteFloatingTools,
 } from '@/features/unit-note/components/odokgong/note-view-floating';
-import { NoteFullToggle } from '@/features/unit-note/components/odokgong/note-viewer-header';
 import { usePhotoUrls } from '@/features/unit-note/hooks/use-photo-urls';
 import {
   useAppendUnitNotePages,
@@ -65,7 +61,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { type DraftPhoto, PhotoShrinkError } from '../../lib/draft-photo';
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
-import { NotePageChip } from '../odokgong/note-page-chip';
+import { NoteWriteHeader } from './note-write-header';
+import { NoteWriteLessonBoard } from './note-write-lesson-board';
 import { DraftResumeNotice, LoadFailedNotice } from './note-write-notices';
 import { useNotePadHeight } from './use-note-pad-height';
 import { useNoteWriteShellSub } from './use-note-write-shell-sub';
@@ -580,7 +577,7 @@ export const NoteWritePage = ({
       setPadReset((n) => n + 1);
       afterNoteCreated(result);
       // FDD NW4(PRD v3.0.5: 받는 것은 EXP 하나, D-158): 저장이 성공했을 때만 보상 연출. 3.1.9 solve.html:749 의 '포인트'는 시안 정정 대상.
-      showBottomToast(NOTE_SAVE_REWARD_TEXT);
+      showBottomToast(NOTE_SAVE_REWARD_TEXT, { aboveTools: true });
       if (revisionRef.current === savedRevisionRef.current)
         void clearNoteDraft(draftKey);
       // AC-85g(D-159): 저장하면 내 노트 목록으로 돌아가고 새 노트가 맨 앞에 보인다. 목록은 방금 쓴 것을 새로 읽는다.
@@ -666,56 +663,29 @@ export const NoteWritePage = ({
   return (
     <NoteStageFrame
       full={full}
+      onToggleFull={() => setFull((on) => !on)}
       focus={focus && !full}
       wide={wide}
       header={
-        <>
-          <h1 className="shell:text-odok-title tracking-odok-tight min-w-0 text-xl leading-tight font-black">
-            <input
-              aria-label="노트 제목"
-              data-testid="note-title-input"
-              placeholder="제목"
-              value={noteTitle}
-              maxLength={80}
-              onChange={(event) => {
-                setNoteTitle(event.target.value);
-                touch();
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-              }}
-              className="hover:border-line-line1 focus:border-orange-9 max-shell:min-h-touch-min placeholder:text-gray-6 [field-sizing:content] max-w-full max-shell:min-w-12 min-w-24 rounded-md border border-transparent bg-transparent px-1 font-[inherit] leading-[inherit] font-black tracking-[inherit] text-inherit focus:bg-white focus:outline-none"
-            />
-          </h1>
-          <small
-            data-testid="note-meta"
-            className="text-gray-9 text-odok-meta font-bold"
-          >
-            편집 중 · 자동 저장
-          </small>
-          <NotePageChip
-            index={pageIndex}
-            total={pageTotal}
-            open={pageListOpen}
-            onToggle={() => setPageListOpen((open) => !open)}
-            className="whitespace-nowrap"
-          />
-          {lessonRefId !== undefined && (
-            <span
-              data-testid="note-write-lesson-badge"
-              className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading px-3 py-1 whitespace-nowrap"
-            >
-              스터디룸 {lessonDate}수업에서 반영
-            </span>
-          )}
-          <span className="ml-auto flex items-center gap-2">
-            <NoteFocusToggle onFocus={() => setFocus(true)} />
-            <NoteFullToggle
-              full={full}
-              onToggle={() => setFull((on) => !on)}
-            />
-          </span>
-        </>
+        <NoteWriteHeader
+          title={noteTitle}
+          onTitleChange={(value) => {
+            setNoteTitle(value);
+            touch();
+          }}
+          lessonBadge={
+            lessonRefId === undefined
+              ? undefined
+              : `스터디룸 ${lessonDate}수업에서 반영`
+          }
+          pageIndex={pageIndex}
+          pageTotal={pageTotal}
+          pageListOpen={pageListOpen}
+          onTogglePageList={() => setPageListOpen((open) => !open)}
+          onFocus={() => setFocus(true)}
+          full={full}
+          onToggleFull={() => setFull((on) => !on)}
+        />
       }
       body={
         <>
@@ -730,28 +700,18 @@ export const NoteWritePage = ({
               onResume={() => void resumeDraft(pendingDraft)}
             />
           )}
-          {/* A141 시안 solve.html:587·701: from=lesson 이면 그 수업에서 배운 것(판서)이 종이 위에 노란 점선 칸으로 붙는다. */}
-          {lessonRefId !== undefined && lessonLayer && (
-            <aside
-              data-testid="note-write-lesson-board"
-              className="rounded-card bg-orange-1 border-orange-7 p-card-pad flex flex-col gap-1 border border-dashed"
-            >
-              <small className="font-caption-heading text-orange-11">
-                {lessonDate}수업에서 배운 것 · 내 개념노트에 반영됨
-              </small>
-              <b className="font-body1-heading text-text-main">
-                {lessonLayer.title}
-              </b>
-              <p className="font-body2-normal text-text-sub whitespace-pre-line">
-                {lessonLayer.summary}
-              </p>
-            </aside>
-          )}
           <section
             data-testid="note-write-paper"
             aria-label="필기 칸"
             className="shadow-odok-paper relative overflow-hidden rounded-md bg-white"
           >
+            {lessonRefId !== undefined && lessonLayer && (
+              <NoteWriteLessonBoard
+                date={lessonDate}
+                title={lessonLayer.title}
+                summary={lessonLayer.summary}
+              />
+            )}
             {padReady ? (
               <div>
                 <SolutionDrawingPad
@@ -820,6 +780,7 @@ export const NoteWritePage = ({
               title={noteTitle || '새 개념노트'}
               index={pageIndex}
               total={pageTotal}
+              onPages={() => setPageListOpen((open) => !open)}
               onFull={() => setFull(true)}
               onExit={() => setFocus(false)}
             />

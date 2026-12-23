@@ -97,7 +97,7 @@ export const usePageOps = (
         library = await moveTo(created.pageId, position);
       }
       goTo(position - 1);
-      showBottomToast(`${position}쪽을 새로 넣었어요`);
+      showBottomToast(`${position}쪽을 새로 넣었어요`, { aboveTools: true });
     }, '쪽을 넣지 못했어요. 다시 시도해 주세요.');
 
   const move = (from: number, to: number) =>
@@ -108,7 +108,7 @@ export const usePageOps = (
       if (!page || to < 0 || to >= current.length) return;
       await moveTo(page.pageId, to + 1);
       goTo(to);
-      showBottomToast(`${to + 1}쪽 자리로 옮겼어요`);
+      showBottomToast(`${to + 1}쪽 자리로 옮겼어요`, { aboveTools: true });
     }, '쪽을 옮기지 못했어요. 다시 시도해 주세요.');
 
   /**
@@ -177,8 +177,10 @@ export const usePageOps = (
       prev,
       timer: setTimeout(() => void flush.current(), UNDO_MS),
     };
-    goTo(Math.min(at, total - 2));
+    // 보던 쪽을 지키며 지운다(시안 note-view.html delAt): 앞쪽을 지우면 한 칸 당기고, 뒤쪽을 지우면 그대로.
+    goTo(at < index ? index - 1 : at === index ? Math.min(at, total - 2) : index);
     showBottomToast(`${at + 1}쪽을 지웠어요`, {
+      aboveTools: true,
       action: {
         label: '되돌리기',
         testId: 'note-page-undo-delete',
@@ -188,7 +190,7 @@ export const usePageOps = (
           clearTimeout(entry.timer);
           pending.current = null;
           queryClient.setQueryData(unitNoteKeys.detail(nodeId), entry.prev);
-          goTo(at);
+          goTo(index);
         },
       },
     });
