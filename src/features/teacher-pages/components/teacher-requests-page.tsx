@@ -13,6 +13,7 @@ import {
 } from '@/features/mvp-h-slice3/api/backend-extras';
 import { useInvitationQuery } from '@/features/study-rooms/hooks/use-invitation-query';
 import { useToggleInvitation } from '@/features/study-rooms/hooks/use-toggle-invitation';
+import { LessonLine } from '@/features/teachers/components/lesson-line';
 import { PageLayout } from '@/layout';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
@@ -144,6 +145,17 @@ const RequestRow = ({
           대기
         </small>
       </Button>
+      {/* 줄을 접은 뒤 응답이 와도 보이게 펼침 밖에 둔다(시안 .eg-line.bad). */}
+      {failed && (
+        <LessonLine
+          role="alert"
+          tone="bad"
+          className="mx-4 mb-3"
+        >
+          {failed === 'approve' ? '승인을 ' : ''}저장하지 못했어요. 다시 눌러
+          주세요
+        </LessonLine>
+      )}
       {open && (
         <div className="px-card-pad gap-inline-gap flex flex-col pb-4">
           {request.message && (
@@ -224,15 +236,6 @@ const RequestRow = ({
           {declining && reason === DECLINE_REASONS[2] && (
             <p className="font-caption-heading text-gray-9">
               학생에게 상담 문의 링크가 함께 가요
-            </p>
-          )}
-          {failed && (
-            <p
-              role="alert"
-              className="font-caption-heading text-system-warning"
-            >
-              {failed === 'approve' ? '승인을 ' : ''}저장하지 못했어요. 다시 눌러
-              주세요
             </p>
           )}
           <div className="gap-content-gap flex flex-wrap items-center">
@@ -346,13 +349,19 @@ export const TeacherRequestsPage = () => {
         <span>이번 주</span>
         <span>
           1:1 신청 처리{' '}
-          <b className="text-text-main" data-testid="week-processed">
+          <b
+            className="text-text-main"
+            data-testid="week-processed"
+          >
             {week ? week.processedRequests : '–'}
           </b>
         </span>
         <span>
           쓴 시간{' '}
-          <b className="text-text-main" data-testid="week-minutes">
+          <b
+            className="text-text-main"
+            data-testid="week-minutes"
+          >
             {weekMinutesLabel(week?.minutes)}
           </b>
         </span>

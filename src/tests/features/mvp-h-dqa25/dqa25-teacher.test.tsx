@@ -2,13 +2,14 @@ import { AppTabBar } from '@/features/app-shell/components/app-tab-bar';
 import { buildShellNav } from '@/features/app-shell/model/nav-config';
 import { ProgramMaterialPane } from '@/features/mvp-h-program/components/program-material-pane';
 import { backendExtras } from '@/features/mvp-h-slice3/api/backend-extras';
+import { BestPreview } from '@/features/mvp-h-slice3/components/best/best-preview';
 import { BestSendBar } from '@/features/mvp-h-slice3/components/best/best-send-bar';
 import { CheckoutProductCard } from '@/features/mvp-h-slice3/components/checkout-parts';
 import { OfficeFrame } from '@/features/study-rooms/components/office/office-frame';
 import { LessonRequestPanel } from '@/features/teachers/components/lesson-request-panel';
 import { RecentNotes } from '@/features/teaching-lesson/components/student-detail/tstudent-sections';
 import { BottomToastContent } from '@/shared/components/ui/bottom-toast-content';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -93,6 +94,9 @@ describe('디자인 QA25 선생님·수업·결제 묶음', () => {
       const line = await screen.findByTestId('lesson-code-error');
       expect(screen.getByLabelText('초대 코드').nextElementSibling).toBe(line);
       expect(screen.getAllByRole('alert')).toHaveLength(1);
+      await waitFor(() =>
+        expect(screen.getByLabelText('초대 코드')).toHaveFocus()
+      );
     }
   );
 
@@ -143,7 +147,7 @@ describe('디자인 QA25 선생님·수업·결제 묶음', () => {
     );
     expect(screen.queryByTestId('tstu-note-open')).toBeNull();
     const css = readFileSync(
-      join(process.cwd(), 'src/styles/mvp-h-shell.css'),
+      join(process.cwd(), 'src/styles/mvp-h-tstudent.css'),
       'utf8'
     );
     expect(css).toMatch(/\.tstu-axis \{\s*white-space: nowrap;/);
@@ -198,6 +202,30 @@ describe('디자인 QA25 선생님·수업·결제 묶음', () => {
     expect(
       row.compareDocumentPosition(materials) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+  });
+
+  it('DQA25-TBEST-PHOTO 미리보기 사진 칸은 4:5 그대로이고 높이를 자르지 않는다(시안 .bdet .ph)', () => {
+    render(
+      <BestPreview
+        candidate={
+          {
+            title: '수와 식',
+            studentName: '학생',
+            preview: '1쪽',
+            selected: false,
+          } as never
+        }
+        reason=""
+        onReasonChange={() => {}}
+        onToggle={() => {}}
+        onBack={() => {}}
+      />
+    );
+    const frame = screen.getByTestId('best-preview-photo').className;
+    expect(frame.split(' ')).toEqual(
+      expect.arrayContaining(['aspect-[4/5]', 'shrink-0'])
+    );
+    expect(frame).not.toMatch(/(^|[ :])(max-h|h)-/);
   });
 
   it('DQA25-CHK 상품 줄에 가격을 덧붙이지 않는다', () => {

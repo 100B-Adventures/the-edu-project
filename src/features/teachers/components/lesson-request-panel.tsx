@@ -374,7 +374,8 @@ export const LessonRequestPanel = () => {
     if (!latest) return;
     const outcome = await backendExtras.cancelLessonRequest(latest.id);
     if (outcome === 'FAILED') {
-      setResult('FAILED');
+      // 대기 화면에 머문다. 신청서의 "보내지 못했어요" 문구는 취소 실패에 쓰지 않는다.
+      showBottomToast('신청을 취소하지 못했어요. 다시 눌러 주세요');
       return;
     }
     setLatest(null);
@@ -498,7 +499,7 @@ export const LessonRequestPanel = () => {
           )}
           {notice && (
             <LessonLine
-              role="status"
+              role={result === 'FAILED' ? 'alert' : 'status'}
               tone={result === 'FAILED' ? 'bad' : 'info'}
             >
               {notice}{' '}

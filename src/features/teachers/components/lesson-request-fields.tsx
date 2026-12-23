@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui';
@@ -137,7 +139,12 @@ export type LessonRequestFieldsProps = {
 };
 
 export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
-  const { track } = props;
+  const { track, codeError } = props;
+  const codeRef = useRef<HTMLInputElement>(null);
+  // 단추가 화면 아래 고정이라 오류가 화면 밖에 생긴다. 코드 칸에 초점을 줘 보이게 한다.
+  useEffect(() => {
+    if (codeError) codeRef.current?.focus();
+  }, [codeError]);
   return (
     <>
       <div
@@ -214,6 +221,7 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
               hint="있으면 먼저 확인해요"
             >
               <input
+                ref={codeRef}
                 aria-label="초대 코드"
                 maxLength={6}
                 value={props.inviteCode}
