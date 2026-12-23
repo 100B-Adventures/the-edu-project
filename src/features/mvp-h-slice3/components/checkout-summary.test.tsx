@@ -37,7 +37,7 @@ describe('결제 화면 시험 환경 안내', () => {
     }
   );
 
-  it('T-CHK-AGREE 동의는 기본 네모 체크박스이고 이름은 그대로다', () => {
+  it('T-CHK-AGREE 동의는 처음부터 켜진 체크박스이고 이름은 그대로다', () => {
     renderSummary();
     expect(
       screen.getByRole('checkbox', {

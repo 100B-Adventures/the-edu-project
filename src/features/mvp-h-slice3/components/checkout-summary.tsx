@@ -3,6 +3,7 @@
 import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
+import { TouchCheckbox } from '@/shared/components/ui/touch-checkbox';
 
 export type CheckoutSummaryProps = {
   /** 상품 금액(원). 주문 전에는 고른 상품 가격, 주문 뒤에는 서버 주문 금액. */
@@ -177,11 +178,10 @@ export const CheckoutSummary = ({
           {buttonLabel}
         </Button>
       )}
-      {/* 시안 .sum label: 네모 기본 체크박스. 누르는 칸은 라벨 줄 전체(44px). */}
-      <label className="font-caption-normal text-gray-9 gap-content-gap min-h-touch-min flex cursor-pointer items-center">
-        <input
-          type="checkbox"
-          className="size-4 shrink-0"
+      {/* 시안 .sum label: 네모 체크박스. 눈에 보이는 상자만 16px, 누르는 칸은 44px. */}
+      <label className="font-caption-normal text-gray-9 gap-content-gap flex cursor-pointer items-center">
+        <TouchCheckbox
+          boxClassName="size-4 rounded-xs!"
           aria-label="환불 안내 동의"
           checked={agreed}
           onChange={(event) => onAgreeChange(event.target.checked)}
