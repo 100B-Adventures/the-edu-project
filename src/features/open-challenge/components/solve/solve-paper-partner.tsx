@@ -5,6 +5,7 @@ import Link from 'next/link';
 
 import { type ChallengeDetail } from '@/entities/open-challenge';
 import { PUBLIC } from '@/shared/constants';
+import { Pencil } from 'lucide-react';
 
 const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
 
@@ -80,18 +81,19 @@ export const SolvePaperPartner = ({
           </ol>
         )}
       </div>
-      <div className="p-card-pad flex flex-col items-start gap-3">
-        <p className="text-gray-9 font-body2-normal">
-          {`${number} 풀이는 그 문제 화면에서 써요. 필기와 제출은 문제마다 따로 저장돼요.`}
-        </p>
-        <Link
-          href={href}
-          data-testid="solve-pair-go"
-          className="bg-orange-1 text-orange-11 hover:bg-orange-2 rounded-control-compact min-h-touch-min font-body2-heading inline-flex items-center px-4 transition-colors duration-150"
-        >
-          {`${number} 풀러 가기`}
-        </Link>
-      </div>
+      {/* 시안 .paper 둘째 문제 아래는 필기 자리다. 앱은 문제마다 따로 저장하므로 누르면 그 문제 풀이 화면으로 간다. */}
+      <Link
+        href={href}
+        aria-label={`${number} 풀러 가기`}
+        data-testid="solve-pair-go"
+        className="text-gray-6 hover:bg-gray-1 font-body2-heading flex min-h-64 flex-1 flex-col items-center justify-center gap-2 transition-colors duration-150"
+      >
+        <Pencil
+          size={24}
+          aria-hidden
+        />
+        펜슬로 풀이를 적어보세요
+      </Link>
     </section>
   );
 };

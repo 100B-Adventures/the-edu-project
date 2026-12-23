@@ -42,7 +42,7 @@ import { SolveReferencesPanel } from './solve-references-panel';
 import { SolveToolBar } from './solve-tool-bar';
 import { useSolutionGate } from './use-solution-gate';
 
-type StatBadge = { key: string; label: string; className: string };
+type StatBadge = { key: string; label: string };
 
 type SolveEditLayoutProps = {
   challengeId: string;
@@ -280,6 +280,7 @@ export const SolveEditLayout = ({
         challengeId={Number(challengeId)}
         rail={{ screen: 'solve' }}
         focusTitle="문제 풀이"
+        coverSheet
         extraPanels={extraPanels}
         onRailOpenRequest={(panelId, proceed) =>
           panelId === 'explanation' ? solutionGate.request(proceed) : false
@@ -429,15 +430,14 @@ export const SolveEditLayout = ({
                       </span>
                     )}
                     {statBadges.length > 0 && (
-                      <div className="shell:hidden flex flex-wrap items-center gap-1.5">
+                      <div
+                        // 시안 문제 칸에는 통계 칩이 없다(회장 12-21 ① 시험지는 시안대로). 값은 낭독기에만 남긴다.
+                        className="sr-only"
+                      >
                         {statBadges.map((badge) => (
                           <span
                             key={badge.key}
                             data-testid={`challenge-stat-badge-${badge.key}`}
-                            className={cn(
-                              'rounded-pill font-caption-heading px-2.5 py-1',
-                              badge.className
-                            )}
                           >
                             {badge.label}
                           </span>

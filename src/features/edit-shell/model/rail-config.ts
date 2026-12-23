@@ -61,3 +61,14 @@ export const visibleLaunchers = <T extends RailPanel>(
 
 export type RailFold = 'open' | 'fold';
 export const RAIL_STORAGE_KEY = 'odk.solve.rail';
+
+/** 도구 줄에서 여는 떠 있는 창의 처음 크기(px). 시안 v3.1.13 solve.html:665-692 `.win` 인라인 값. */
+export const RAIL_WINDOW_SIZE: Partial<
+  Record<string, { width: number; height: number }>
+> = {
+  'concept-note': { width: 440, height: 392 },
+  'ai-ask': { width: 400, height: 440 },
+  history: { width: 400, height: 440 },
+  explanation: { width: 460, height: 560 },
+  references: { width: 420, height: 470 },
+};

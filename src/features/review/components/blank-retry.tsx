@@ -48,6 +48,7 @@ import { Skeleton } from '@/shared/components/loading';
 import {
   BackButton,
   Button,
+  Dialog,
   EmptyState,
   Input,
   showBottomToast,
@@ -87,36 +88,40 @@ const ExpiredSessionCard = ({
   onViewNotes: () => void;
   restarting: boolean;
 }) => (
-  <section
-    role="alert"
-    aria-label="세션 만료"
-    data-testid="blank-expired"
-    className="border-orange-9 bg-orange-1 rounded-card p-card-pad flex flex-col gap-3 border"
+  // 시안 solve.html E-BLK-1 은 본문 띠가 아니라 가운데 창이다
+  <Dialog
+    isOpen
+    onOpenChange={(open) => !open && onViewNotes()}
   >
-    <h2 className="font-body1-heading text-text-main">
-      시간이 지나서 새로 시작해야 해요
-    </h2>
-    <p className="font-body2-normal text-gray-9">
-      백지 풀이는 12시간 안에 내야 해요. 쓰던 필기는 이 기기에 남아 있어서 새로
-      시작한 칸에 옮겨 쓸 수 있어요
-    </p>
-    <div className="flex gap-2">
-      <Button
-        variant="outlined"
-        onClick={onViewNotes}
-        data-testid="blank-expired-view"
-      >
-        필기 보기
-      </Button>
-      <Button
-        isLoading={restarting}
-        onClick={onRestart}
-        data-testid="blank-expired-restart"
-      >
-        새로 시작하기
-      </Button>
-    </div>
-  </section>
+    <Dialog.Content
+      className="max-w-dialog-sm p-card-pad gap-3"
+      data-testid="blank-expired"
+    >
+      <Dialog.Title className="font-body1-heading text-text-main">
+        시간이 지나서 새로 시작해야 해요
+      </Dialog.Title>
+      <Dialog.Description className="font-body2-normal text-gray-9">
+        백지 풀이는 12시간 안에 내야 해요. 쓰던 필기는 이 기기에 남아 있어서 새로
+        시작한 칸에 옮겨 쓸 수 있어요
+      </Dialog.Description>
+      <Dialog.Footer className="justify-end">
+        <Button
+          variant="outlined"
+          onClick={onViewNotes}
+          data-testid="blank-expired-view"
+        >
+          필기 보기
+        </Button>
+        <Button
+          isLoading={restarting}
+          onClick={onRestart}
+          data-testid="blank-expired-restart"
+        >
+          새로 시작하기
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Content>
+  </Dialog>
 );
 
 const rewardText = (result: BlankRetryResult) => {
@@ -503,6 +508,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         challengeId={challengeId ?? undefined}
         rail={{ screen: 'blank' }}
         focusTitle="백지에 다시 풀기"
+        coverSheet
         extraPanels={[
           ...(history.panel ? [history.panel] : []),
           // 시안 백지 오른쪽 줄 'AI 질문'. AI 코치는 문제 시도 id 가 있어야 열려서, 첫 질문을 보낼 때에만 그 문제의 시도를 만든다.

@@ -11,6 +11,7 @@ import {
   Minimize2,
   Minus,
   PanelRight,
+  PanelTop,
   X,
 } from 'lucide-react';
 
@@ -57,10 +58,18 @@ const BigButton = ({
     className={cn(solveScreen && 'max-shell:hidden')}
     onClick={onEnlarge}
   >
-    <Maximize2
-      size={18}
-      aria-hidden
-    />
+    {/* 시안 solve.html `[data-a=big]` 그림은 위 줄이 있는 창 모양 */}
+    {solveScreen ? (
+      <PanelTop
+        size={18}
+        aria-hidden
+      />
+    ) : (
+      <Maximize2
+        size={18}
+        aria-hidden
+      />
+    )}
   </Button>
 );
 
@@ -109,6 +118,19 @@ const CollapseAndClose = ({
   </>
 );
 
+/** 시안 `.wt .grip`: 풀이 창 머리를 끌 수 있다는 점 표시. */
+const Grip = () => (
+  <span
+    aria-hidden
+    className="text-gray-6 -mr-0.5 text-sm tracking-tighter select-none"
+  >
+    ⠿
+  </span>
+);
+
+/** 시안 `.wt b` 14.5px 800. */
+const SOLVE_TITLE = 'text-[0.90625rem] font-extrabold';
+
 /** 붙은 창 머리. 끌면 떨어진다(onDrag). 터치·펜도 끌 수 있게 1024 이상에서는 브라우저의 화면 이동을 끈다. */
 export const DockedWindowHead = ({
   title,
@@ -123,9 +145,21 @@ export const DockedWindowHead = ({
   <div
     data-testid={`docked-head-${props.panelId}`}
     onPointerDown={onDrag}
-    className="gap-inline-gap mb-content-gap max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10 shell:cursor-move shell:touch-none flex items-center justify-end select-none"
+    className={cn(
+      'gap-inline-gap mb-content-gap shell:cursor-move shell:touch-none flex items-center justify-end select-none',
+      props.solveScreen
+        ? // 시안 `.wt`: 높이 48, 아래 구분선, 시트 폭 끝까지
+          'max-shell:-mx-card-pad max-shell:border-line-line2 max-shell:h-12 max-shell:shrink-0 max-shell:border-b max-shell:px-3'
+        : 'max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10'
+    )}
   >
-    <p className="font-body1-heading text-text-main mr-auto min-w-0 truncate">
+    {props.solveScreen && <Grip />}
+    <p
+      className={cn(
+        'font-body1-heading text-text-main mr-auto min-w-0 truncate',
+        props.solveScreen && SOLVE_TITLE
+      )}
+    >
       {title}
     </p>
     <QuietSlot quiet>
@@ -159,6 +193,7 @@ export const FloatingWindowHead = ({
   title,
   sheetOnly,
   fullscreen,
+  front,
   onDock,
   onFullscreen,
   onDrag,
@@ -167,6 +202,8 @@ export const FloatingWindowHead = ({
   title: string;
   sheetOnly: boolean;
   fullscreen: boolean;
+  /** 겹침 순서 맨 앞 창(시안 .fw-front 머리의 주황 밑줄). */
+  front: boolean;
   onDock: () => void;
   onFullscreen: () => void;
   onDrag?: (event: ReactPointerEvent<HTMLElement>) => void;
@@ -176,12 +213,23 @@ export const FloatingWindowHead = ({
     onPointerDown={onDrag}
     className={cn(
       'gap-inline-gap mb-content-gap max-shell:gap-0.5 max-shell:[&_button]:size-8! max-shell:[&_button]:min-h-0! max-shell:[&_button]:min-w-0! flex touch-none items-center justify-end',
-      !fullscreen && 'shell:cursor-move'
+      !fullscreen && 'shell:cursor-move',
+      props.solveScreen &&
+        !sheetOnly &&
+        cn(
+          '-mx-card-pad -mt-card-pad h-12 px-3',
+          // 시안 _notekit.css:12-13: 맨 앞 창은 주황 밑줄, 뒤 창은 옅은 바탕
+          front
+            ? 'border-orange-9 border-b-2'
+            : 'border-line-line2 bg-gray-1 border-b'
+        )
     )}
   >
+    {props.solveScreen && !sheetOnly && <Grip />}
     <p
       className={cn(
         'font-body1-heading text-text-main mr-auto whitespace-nowrap select-none',
+        props.solveScreen && cn(SOLVE_TITLE, 'min-w-0 truncate'),
         // 조건해석 시트는 본문이 제목을 이미 갖고 있다
         sheetOnly && 'sr-only'
       )}

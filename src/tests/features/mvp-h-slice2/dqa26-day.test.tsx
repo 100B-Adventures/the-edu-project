@@ -1,0 +1,120 @@
+import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { SolvePaperPartner } from '@/features/open-challenge/components/solve/solve-paper-partner';
+import { ImportStatusDialog } from '@/features/review/components/review-import-status';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { renderWithQuery } from '../mvp-h-slice1/helpers';
+
+vi.mock('@/features/edit-shell/components/concept-note-panel', () => ({
+  ConceptNotePanel: () => <div>개념노트 내용</div>,
+}));
+
+const EXPLANATION = [
+  { id: 'explanation', label: '해설', content: <div>해설 내용</div> },
+];
+
+const dockExplanation = () =>
+  localStorage.setItem(
+    'odk.solve.dock',
+    JSON.stringify({
+      docked: ['explanation'],
+      floating: {},
+      fullscreenId: null,
+    })
+  );
+
+const setViewport = (width: number, height: number) => {
+  Object.defineProperty(window, 'innerWidth', {
+    value: width,
+    configurable: true,
+  });
+  Object.defineProperty(window, 'innerHeight', {
+    value: height,
+    configurable: true,
+  });
+};
+
+beforeEach(() => localStorage.clear());
+afterEach(() => setViewport(1024, 768));
+
+describe('D26 풀이 창(시안 v3.1.13)', () => {
+  it('D26-1 제출 전 1023 이하 시트는 도구 막대까지 덮는 56vh 바닥 시트이고 끌개·점 표시가 있다', () => {
+    dockExplanation();
+    renderWithQuery(
+      <EditShell
+        rail={{ screen: 'solve' }}
+        extraPanels={EXPLANATION}
+        coverSheet
+      >
+        필기
+      </EditShell>
+    );
+    const sheet = screen.getByTestId('docked-explanation');
+    expect(sheet.className).toContain('max-shell:bottom-0!');
+    expect(sheet.className).toContain('max-shell:right-0!');
+    expect(sheet.className).toContain('max-shell:h-[56dvh]');
+    expect(sheet.className).not.toContain('--edit-bar-h');
+    expect(sheet.className).toContain('max-shell:before:w-10');
+    expect(screen.getByTestId('docked-head-explanation')).toHaveTextContent('⠿');
+    expect(
+      screen.getByTestId('docked-head-explanation').className
+    ).not.toContain('pr-18');
+  });
+
+  it('D26-2 1024 이상에서 연 창은 시안 크기(개념노트 440×392)이고 맨 앞 창 머리에 주황 밑줄이 있다', async () => {
+    setViewport(1440, 900);
+    const user = userEvent.setup();
+    renderWithQuery(<EditShell rail={{ screen: 'solve' }}>필기</EditShell>);
+    await user.click(screen.getByTestId('edit-rail-concept-note'));
+    const panel = screen.getByTestId('floating-concept-note');
+    expect(panel.style.width).toBe('440px');
+    expect(panel.style.height).toBe('392px');
+    expect(panel.style.left).toBe('880px');
+    expect(panel.style.top).toBe('84px');
+    expect(screen.getByTestId('floating-head-concept-note').className).toContain(
+      'border-orange-9'
+    );
+  });
+
+  it('D26-3 짝 문제 아래에 안내 상자 없이 필기 자리만 있고, 누르면 그 문제로 간다', () => {
+    render(
+      <SolvePaperPartner
+        partner={
+          {
+            id: 4168,
+            questionNumber: 7,
+            points: 3,
+            subject: '수학',
+            topic: '미분',
+            questionText: '짝 문제 본문',
+            questionImageUrl: null,
+            choices: [],
+          } as never
+        }
+        search=""
+      />
+    );
+    expect(screen.queryByText(/그 문제 화면에서 써요/)).toBeNull();
+    const link = screen.getByRole('link', { name: '7번 풀러 가기' });
+    expect(link).toHaveAttribute('href', '/open-challenge/4168');
+    expect(link).toHaveTextContent('펜슬로 풀이를 적어보세요');
+  });
+
+  it('D26-4 이미 넣은 문제는 창으로 알리고 1023 이하는 아래 시트다', () => {
+    render(
+      <ImportStatusDialog
+        status={{
+          kind: 'dup',
+          label: '교재에서 고른 문제',
+          message: '이미 넣은 문제예요',
+        }}
+        onClose={() => undefined}
+      />
+    );
+    const dialog = screen.getByTestId('review-import-status');
+    expect(dialog).toHaveTextContent('이미 넣은 문제예요');
+    expect(dialog.className).toContain('max-shell:bottom-0');
+  });
+});

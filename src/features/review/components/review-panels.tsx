@@ -159,6 +159,8 @@ export const QuestSection = ({
                 >
                   <EdgeCard
                     testId="quest-thumb-error"
+                    // 390 세 칸(시안 review.html): 가운데 세로로 쌓고 설명 칸의 최소 폭을 없애 옆이 잘리지 않게 한다
+                    className="max-shell:flex-col max-shell:gap-2 max-shell:px-1.5 max-shell:text-center max-shell:break-keep max-shell:[&>span]:min-w-0"
                     dashed
                     title="문제 이미지를 불러오지 못했어요"
                     sub={

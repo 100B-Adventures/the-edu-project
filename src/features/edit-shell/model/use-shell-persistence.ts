@@ -105,7 +105,8 @@ export const useShellPersistence = ({
           width: Math.max(360, Math.min(440, Math.round(rect.width - 16))),
           height: Math.min(
             600,
-            Math.max(240, Math.round(rect.height) - 180),
+            // 시안 clean-frame 해설 창 높이 420. 문제 칸이 짧아도 창이 낮아지지 않게 한다.
+            Math.max(420, Math.round(rect.height) - 180),
             window.innerHeight - 180
           ),
         });

@@ -385,8 +385,9 @@ export function SolutionDrawingPad({
       </div>
 
       {controls && persistKey && savedAt && (
+        // 시안 필기 칸에는 저장 시각 글자가 없다. 낭독기 알림으로만 남긴다.
         <span
-          className="font-caption-normal text-gray-6 pl-3 whitespace-nowrap"
+          className="sr-only"
           aria-live="polite"
         >
           저장됨 {savedAt}

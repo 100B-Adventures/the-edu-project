@@ -7,7 +7,12 @@ import { Loader2 } from 'lucide-react';
 export type ImportStatus =
   | { kind: 'load'; label: string; percent: number }
   | { kind: 'fail'; label: string; message: string; retry: () => void }
+  | { kind: 'dup'; label: string; message: string }
   | null;
+
+/** 시안 review.html upEdge() 창: 1023 이하는 아래 시트, 그 위는 가운데 창. */
+const SHEET =
+  'max-w-dialog-sm p-card-pad gap-4 max-shell:top-auto max-shell:bottom-0 max-shell:max-w-full max-shell:translate-y-0 max-shell:rounded-b-none';
 
 export const ImportStatusDialog = ({
   status,
@@ -21,7 +26,7 @@ export const ImportStatusDialog = ({
     onOpenChange={(open) => !open && onClose()}
   >
     <Dialog.Content
-      className="max-w-dialog-sm p-card-pad gap-4"
+      className={SHEET}
       data-testid="review-import-status"
       data-kind={status?.kind}
     >
@@ -60,6 +65,14 @@ export const ImportStatusDialog = ({
             </p>
           </>
         )}
+        {status?.kind === 'dup' && (
+          <p
+            role="status"
+            className="font-body2-heading text-text-main bg-gray-1 border-line-line1 rounded-control-compact border px-3 py-2"
+          >
+            {status.message}
+          </p>
+        )}
         {status?.kind === 'fail' && (
           <p
             role="alert"
@@ -69,10 +82,9 @@ export const ImportStatusDialog = ({
           </p>
         )}
       </Dialog.Body>
-      <Dialog.Footer>
+      <Dialog.Footer className="justify-end">
         <Button
           variant="outlined"
-          className="flex-1"
           data-testid="review-import-status-close"
           onClick={onClose}
         >
@@ -80,7 +92,6 @@ export const ImportStatusDialog = ({
         </Button>
         {status?.kind === 'fail' && (
           <Button
-            className="flex-1"
             data-testid="review-import-status-retry"
             onClick={status.retry}
           >
