@@ -40,6 +40,7 @@ vi.mock('@/features/homework/hooks/teacher/useTeacherHomeworkQuries', () => ({
 }));
 
 vi.mock('@/features/teaching-lesson/hooks/use-lesson', () => ({
+  useNoteAttachmentsQuery: () => ({ data: undefined, isPending: false }),
   useCreateShareLinkMutation: () => ({
     mutateAsync: mocks.shareMutate,
     isPending: false,
@@ -139,7 +140,9 @@ describe('죽은 클릭 방지: 눌렀을 때 화면이 바뀌고 알린다', ()
     setClipboard(vi.fn().mockRejectedValue(new Error('denied')));
     render(<TeacherLesson studyRoomId={759} />);
     fireEvent.click(screen.getByTestId('lesson-share-top'));
-    await screen.findByRole('dialog', { name: '카톡으로 보내면 이렇게 보여요' });
+    await screen.findByRole('dialog', {
+      name: '카톡으로 보내면 이렇게 보여요',
+    });
     fireEvent.click(screen.getByTestId('lesson-share-copy'));
     const link = await screen.findByLabelText('공유 링크');
     expect((link as HTMLInputElement).value).toBe('https://x.test/s/2');

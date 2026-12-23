@@ -24,6 +24,11 @@ import {
   levelProblemsEyebrow,
 } from '../model/level-form';
 import { levelSaveHref } from '../model/level-pager';
+import {
+  clearLevelPhoto,
+  readLevelPhoto,
+  saveLevelPhoto,
+} from '../model/level-photo-resume';
 import { type LevelStepKey, deriveLevelStep } from '../model/level-steps';
 import type { LevelAnswerDraft, Program } from '../model/types';
 import { LevelForm } from './level-form';
@@ -81,10 +86,25 @@ export const LevelTestPage = () => {
   const cohortLabel = catalog.data?.cohortLabel ?? DEFAULT_COHORT_LABEL;
   useShellSub(`오독공 ${cohortLabel}`);
 
+  // 자기선언 쓰기(M98)에 다녀오면 사진 단계와 올린 사진을 그대로 이어받는다.
+  const { restoreFlowPhoto } = flow;
+  const sessionTestId = flow.session?.testId ?? null;
   useEffect(() => {
-    if (flow.session)
-      setPhase((current) => (current === 'photo' ? current : 'answers'));
-  }, [flow.session]);
+    if (sessionTestId === null) return;
+    const saved = readLevelPhoto(sessionTestId);
+    if (saved) {
+      restoreFlowPhoto(saved.mediaId);
+      setPhoto({ name: saved.name, preview: saved.preview, failed: '' });
+      setPhase('photo');
+      return;
+    }
+    setPhase((current) => (current === 'photo' ? current : 'answers'));
+  }, [sessionTestId, restoreFlowPhoto]);
+
+  // 결과를 받은 뒤에만 지운다. 제출이 실패하면 올린 사진이 그대로 이어져야 한다.
+  useEffect(() => {
+    if (flow.result) clearLevelPhoto();
+  }, [flow.result]);
 
   useEffect(() => {
     if (!flow.profile) return;
@@ -139,7 +159,7 @@ export const LevelTestPage = () => {
       return;
     }
     try {
-      await flow.uploadFlowPhoto(file);
+      const mediaId = await flow.uploadFlowPhoto(file);
       const preview = await new Promise<string | null>((resolve) => {
         const reader = new FileReader();
         reader.addEventListener('load', () =>
@@ -149,6 +169,12 @@ export const LevelTestPage = () => {
         reader.readAsDataURL(file);
       });
       setPhoto({ name: file.name, preview, failed: '' });
+      saveLevelPhoto({
+        testId: flow.session.testId,
+        mediaId,
+        name: file.name,
+        preview,
+      });
     } catch {
       setPhoto({
         name: file.name,
@@ -563,6 +589,7 @@ export const LevelTestPage = () => {
                 className="self-start"
                 onClick={() => {
                   flow.removeFlowPhoto();
+                  clearLevelPhoto();
                   setPhoto(null);
                 }}
               >
@@ -585,6 +612,16 @@ export const LevelTestPage = () => {
               >
                 {photo.failed}
               </p>
+            )}
+            {/* M98(회장 원문 24330, 유저플로우 3.1.23): 사진을 올린 뒤 자기선언 쓰기로 가는 길. 사진 단계는 level-photo-resume 로 이어받는다. */}
+            {photo && !photo.failed && (
+              <Link
+                href="/declarations/new?from=level"
+                data-testid="level-declare-link"
+                className="font-label-heading text-orange-10 min-h-touch-min inline-flex items-center self-start underline"
+              >
+                자기선언 쓰기
+              </Link>
             )}
           </div>
           <div className="gap-content-gap flex">

@@ -147,7 +147,7 @@ export const PublicFeedPage = () => {
 
   return (
     <main
-      className="py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col px-6"
+      className="py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col px-4 md:px-6"
       data-testid="mvp-h-slice3-page"
     >
       <CommunityPills />
