@@ -104,4 +104,13 @@ describe('노트 보기 쪽 넘김과 쪽별 AI 코멘트', () => {
       '1 / 2쪽'
     );
   });
+
+  it('T-NV-PAGE-4 전체 화면에서도 단추로 쪽을 넘길 수 있다(터치 기기)', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: '전체 화면' }));
+    fireEvent.click(screen.getByRole('button', { name: '다음 쪽' }));
+    expect(screen.getByTestId('note-full-pager').textContent).toContain(
+      '2 / 2쪽'
+    );
+  });
 });

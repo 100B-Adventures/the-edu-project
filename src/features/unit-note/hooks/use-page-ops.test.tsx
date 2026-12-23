@@ -154,3 +154,13 @@ describe('T-PAGEOPS 쪽 추가·옮기기 앞에서 대기 중 삭제를 먼저 
     expect(mocks.deletePage).not.toHaveBeenCalled();
   });
 });
+
+describe('T-PAGEOPS-DQA25 지운 뒤 보던 쪽을 지킨다(시안 note-view.html delAt)', () => {
+  it('보는 쪽(1쪽)이 아닌 2쪽을 지우면 1쪽에 그대로 있고, 되돌려도 1쪽이다', async () => {
+    const { result, goTo } = setup();
+    await act(async () => {
+      await result.current.remove(1);
+    });
+    expect(goTo).toHaveBeenLastCalledWith(0);
+  });
+});

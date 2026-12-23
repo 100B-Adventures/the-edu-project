@@ -59,7 +59,7 @@ export const PinHead = ({
       >
         <span
           data-testid="note-pin-chip"
-          className={cn(chip, hidden && 'opacity-50')}
+          className={chip}
         >
           {label}
         </span>

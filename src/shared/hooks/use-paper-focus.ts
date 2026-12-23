@@ -37,7 +37,8 @@ export const usePaperFocus = (suspendEsc = false, enabled = true) => {
       showBottomToast(
         next
           ? '집중: 메뉴를 치웠어요. 위 띠의 집중 끄기로 돌아와요'
-          : '메뉴를 다시 보여요'
+          : '메뉴를 다시 보여요',
+        { aboveTools: true }
       );
     },
     [enabled]

@@ -9,6 +9,10 @@
   --spacing-odok-tabbar-height: 64px;
   /* 노트 보기 바탕(시안 note-view.html:7 body background) */
   --color-odok-note-bg: #f3f0eb;
+  /* 시안 note-view.html .lessonadd(노트 쓰기 · 수업에서 반영) */
+  --color-odok-lesson-bg: #fffbe8;
+  --color-odok-lesson-line: #e8c45a;
+  --color-odok-lesson-label: #9a6a00;
   /* 시안 declare.html:30 .upload-hero 그라데이션·점선(자기선언 사진 올리기 카드) */
   --color-odok-hero-from: #201c1a;
   --color-odok-hero-to: #4c3329;

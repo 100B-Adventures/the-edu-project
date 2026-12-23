@@ -13,7 +13,7 @@ export const NoteNotFound = () => (
     role="status"
     data-testid="note-not-found"
     className={cn(
-      'border-line-line1 bg-gray-1 mx-auto my-6 flex max-w-130 flex-col items-center gap-3 rounded-2xl border px-6 py-8 text-center',
+      'border-line-line1 mx-auto my-6 flex max-w-130 flex-col items-center gap-3 rounded-2xl border bg-white px-6 py-8 text-center',
       'shell:my-16 shell:px-8 shell:py-10'
     )}
   >
@@ -29,7 +29,7 @@ export const NoteNotFound = () => (
     <div className="mt-2 flex flex-wrap justify-center gap-2">
       <Link
         href={PRIVATE.DASHBOARD.UNIT_NOTES}
-        className="bg-orange-9 rounded-control font-label-heading min-h-touch-min inline-flex items-center justify-center px-5 text-white"
+        className="bg-odok-cta rounded-button font-label-heading min-h-touch-min inline-flex items-center justify-center px-5 text-white"
       >
         내 노트
       </Link>

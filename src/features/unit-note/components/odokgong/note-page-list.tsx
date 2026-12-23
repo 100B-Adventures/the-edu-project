@@ -7,7 +7,17 @@ import Image from 'next/image';
 import type { UnitNotePage } from '@/entities/unit-note';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
-import { MoreHorizontal, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowDownToLine,
+  ArrowUp,
+  ArrowUpToLine,
+  GripVertical,
+  MoreHorizontal,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
 
 import {
   type AddWhere,
@@ -27,11 +37,27 @@ type Ops = {
 };
 
 const menuItem =
-  'font-body2-normal min-h-touch-min flex w-full items-center px-4 text-left hover:bg-gray-1 disabled:text-gray-6 disabled:hover:bg-transparent';
+  'min-h-touch-min flex w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-bold hover:bg-gray-1 disabled:text-gray-6 disabled:hover:bg-transparent';
+
+/** 메뉴 폭 184, 높이 약 250(시안 .pgm). 목록 안에 두면 잘리므로 화면 좌표에 띄우고 밖으로 안 나가게 민다. */
+const MENU = { w: 184, h: 250 };
+const menuSpot = (button: DOMRect) => {
+  const wide = window.innerWidth >= 1024;
+  const left = wide ? button.left : button.left - 140;
+  return {
+    left: Math.max(8, Math.min(left, window.innerWidth - MENU.w - 8)),
+    top: Math.max(
+      8,
+      Math.min(button.bottom + 4, window.innerHeight - MENU.h - 8)
+    ),
+  };
+};
+
+const Separator = () => <hr className="border-line-line1 my-1" />;
 
 /**
  * 쪽 목록(시안 v3.1.10 부품 4): 1024 이상 왼쪽 216px 세로 썸네일, 1023 이하 아래 시트.
- * 썸네일 누름 = 그 쪽으로, ⋯ = 앞·뒤에 추가 / 위·아래로 옮기기 / 지우기, 맨 아래 '맨 뒤에 쪽 추가'.
+ * 썸네일 누름 = 그 쪽으로, 손잡이 끌기 = 옮기기, ⋯ = 앞·뒤에 추가 / 위·아래로 옮기기 / 지우기, 맨 아래 '맨 뒤에 쪽 추가'.
  */
 export const NotePageList = ({
   pages,
@@ -50,6 +76,7 @@ export const NotePageList = ({
   hint?: string;
 }) => {
   const [menuAt, setMenuAt] = useState<number | null>(null);
+  const [spot, setSpot] = useState<{ left: number; top: number } | null>(null);
   const currentRef = useRef<HTMLLIElement>(null);
   const total = pages.length;
   const full = !canAdd(total);
@@ -76,7 +103,8 @@ export const NotePageList = ({
       className={cn(
         'border-line-line1 shadow-odok-2 max-shell:z-(--z-layer-dialog) shell:z-(--z-layer-chrome) flex flex-col border bg-white',
         'max-shell:fixed max-shell:inset-x-0 max-shell:bottom-0 max-shell:max-h-[min(64vh,560px)] max-shell:rounded-t-3xl',
-        'shell:absolute shell:top-3 shell:bottom-3 shell:left-3 shell:w-54 shell:rounded-2xl'
+        // 1024 이상은 무대 왼쪽에 붙은 216px 칸(시안 .pgp). 종이는 그만큼 오른쪽으로 밀린다(NoteStageFrame).
+        'shell:absolute shell:inset-y-0 shell:left-0 shell:w-54 shell:border-y-0 shell:border-l-0'
       )}
     >
       <header className="flex items-center gap-2 px-4 py-3">
@@ -101,64 +129,116 @@ export const NotePageList = ({
           />
         </Button>
       </header>
-      <ol className="max-shell:grid-cols-3 max-shell:grid grid min-h-0 flex-1 gap-3 overflow-y-auto px-3 pb-3">
+      <ol
+        onScroll={() => setMenuAt(null)}
+        className="max-shell:grid-cols-3 grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-4 py-3"
+      >
         {pages.map((page, at) => (
           <li
             key={page.pageId}
             ref={at === index ? currentRef : undefined}
             data-testid="note-page-thumb"
             data-current={at === index ? 'true' : undefined}
-            className="relative"
+            data-page-at={at}
+            className="shell:grid-cols-[1.5rem_1fr] grid content-start"
           >
-            <Button
-              type="button"
-              variant="unstyled"
-              aria-label={`${at + 1}쪽으로`}
-              aria-current={at === index ? 'page' : undefined}
-              onClick={() => {
-                onSelect(at);
-                if (window.innerWidth < 1024) onClose();
-              }}
+            <b
+              aria-hidden="true"
               className={cn(
-                'relative block aspect-[5/7] w-full overflow-hidden rounded-md border-2 bg-white',
-                at === index ? 'border-orange-9 border-4' : 'border-line-line1'
+                'max-shell:order-2 max-shell:mt-1 text-[0.8125rem] font-extrabold',
+                at === index ? 'text-odok-acc-deep' : 'text-gray-9'
               )}
             >
-              {page.viewUrl ? (
-                <Image
-                  src={page.viewUrl}
-                  alt=""
-                  fill
-                  sizes="168px"
-                  unoptimized
-                  className="object-cover object-top"
+              {at + 1}
+            </b>
+            <span className="relative block">
+              <Button
+                type="button"
+                variant="unstyled"
+                aria-label={`${at + 1}쪽으로`}
+                aria-current={at === index ? 'page' : undefined}
+                onClick={() => {
+                  onSelect(at);
+                  if (window.innerWidth < 1024) onClose();
+                }}
+                className={cn(
+                  'border-line-line1 relative block aspect-[5/7] w-full overflow-hidden rounded border bg-white',
+                  at === index && 'ring-odok-acc ring-3'
+                )}
+              >
+                {page.viewUrl ? (
+                  <Image
+                    src={page.viewUrl}
+                    alt=""
+                    fill
+                    sizes="168px"
+                    unoptimized
+                    className="object-cover object-top"
+                  />
+                ) : null}
+              </Button>
+              <Button
+                type="button"
+                variant="unstyled"
+                aria-label={`${at + 1}쪽 메뉴`}
+                aria-haspopup="menu"
+                aria-expanded={menuAt === at}
+                data-testid="note-page-menu-button"
+                onClick={(event) => {
+                  setSpot(
+                    menuSpot(event.currentTarget.getBoundingClientRect())
+                  );
+                  setMenuAt((cur) => (cur === at ? null : at));
+                }}
+                className="absolute top-1 right-1 flex size-9 items-center justify-center rounded-lg bg-white/90 shadow"
+              >
+                <MoreHorizontal
+                  size={18}
+                  aria-hidden="true"
                 />
-              ) : null}
-              <b className="font-caption-heading absolute bottom-1 left-1 rounded-full bg-white/90 px-2">
-                {at + 1}
-              </b>
-            </Button>
-            <Button
-              type="button"
-              variant="unstyled"
-              aria-label={`${at + 1}쪽 메뉴`}
-              aria-haspopup="menu"
-              aria-expanded={menuAt === at}
-              data-testid="note-page-menu-button"
-              onClick={() => setMenuAt((cur) => (cur === at ? null : at))}
-              className="absolute top-1 right-1 flex size-9 items-center justify-center rounded-full bg-white/90 shadow"
-            >
-              <MoreHorizontal
-                size={18}
-                aria-hidden="true"
-              />
-            </Button>
+              </Button>
+              {/* 손잡이를 끌어 다른 쪽 위에 놓으면 그 자리로 옮긴다(시안 .pgt .gr). */}
+              {total > 1 && (
+                <Button
+                  type="button"
+                  variant="unstyled"
+                  aria-label={`${at + 1}쪽 끌어 옮기기`}
+                  data-testid="note-page-grip"
+                  disabled={ops.busy}
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    const stop = () => {
+                      window.removeEventListener('pointerup', up);
+                      window.removeEventListener('pointercancel', stop);
+                    };
+                    const up = (next: PointerEvent) => {
+                      stop();
+                      const target = document
+                        .elementFromPoint?.(next.clientX, next.clientY)
+                        ?.closest<HTMLElement>('[data-page-at]');
+                      const to = Number(target?.dataset.pageAt ?? at);
+                      if (to !== at) ops.move(at, to);
+                    };
+                    window.addEventListener('pointerup', up);
+                    // 끌기가 취소되면 청취를 걷는다(남으면 다음 누름에 쪽이 옮겨진다).
+                    window.addEventListener('pointercancel', stop);
+                  }}
+                  className="max-shell:top-1 max-shell:left-1 shell:bottom-1 shell:left-1 absolute flex size-9 cursor-grab touch-none items-center justify-center rounded-lg bg-white/90 shadow"
+                >
+                  <GripVertical
+                    size={16}
+                    aria-hidden="true"
+                  />
+                </Button>
+              )}
+            </span>
             {menuAt === at && (
               <div
                 role="menu"
                 aria-label="쪽 메뉴"
                 data-testid="note-page-menu"
-                className="border-line-line1 shadow-odok-2 absolute top-11 right-1 z-30 w-44 overflow-hidden rounded-xl border bg-white"
+                style={spot ?? undefined}
+                className="border-line-line1 shadow-odok-2 fixed z-(--z-layer-dialog) w-46 rounded-xl border bg-white p-1.5"
               >
                 <Button
                   variant="unstyled"
@@ -169,6 +249,10 @@ export const NotePageList = ({
                   className={menuItem}
                   onClick={() => act(() => ops.addBlank('before', at))}
                 >
+                  <ArrowUpToLine
+                    size={18}
+                    aria-hidden="true"
+                  />
                   앞에 쪽 추가
                 </Button>
                 <Button
@@ -180,8 +264,13 @@ export const NotePageList = ({
                   className={menuItem}
                   onClick={() => act(() => ops.addBlank('after', at))}
                 >
+                  <ArrowDownToLine
+                    size={18}
+                    aria-hidden="true"
+                  />
                   뒤에 쪽 추가
                 </Button>
+                <Separator />
                 <Button
                   variant="unstyled"
                   role="menuitem"
@@ -191,6 +280,10 @@ export const NotePageList = ({
                   className={menuItem}
                   onClick={() => act(() => ops.move(at, at - 1))}
                 >
+                  <ArrowUp
+                    size={18}
+                    aria-hidden="true"
+                  />
                   위로 옮기기
                 </Button>
                 <Button
@@ -202,8 +295,13 @@ export const NotePageList = ({
                   className={menuItem}
                   onClick={() => act(() => ops.move(at, at + 1))}
                 >
+                  <ArrowDown
+                    size={18}
+                    aria-hidden="true"
+                  />
                   아래로 옮기기
                 </Button>
+                <Separator />
                 <Button
                   variant="unstyled"
                   role="menuitem"
@@ -221,6 +319,10 @@ export const NotePageList = ({
                   className={cn(menuItem, 'text-red-11')}
                   onClick={() => act(() => ops.remove(at))}
                 >
+                  <Trash2
+                    size={18}
+                    aria-hidden="true"
+                  />
                   쪽 지우기
                 </Button>
                 {deleteBlockedReason(total) && (
@@ -236,7 +338,7 @@ export const NotePageList = ({
           </li>
         ))}
       </ol>
-      <footer className="px-3 pb-3">
+      <footer className="border-line-line1 border-t px-4 py-3">
         {hint && (
           <p
             data-testid="note-page-hint"
@@ -252,8 +354,12 @@ export const NotePageList = ({
           disabled={full || ops.busy}
           data-testid="note-page-add-end"
           onClick={() => ops.addBlank('end')}
-          className="w-full rounded-full"
+          className="h-11 w-full rounded-button"
         >
+          <Plus
+            size={18}
+            aria-hidden="true"
+          />
           맨 뒤에 쪽 추가
         </Button>
         {full && (

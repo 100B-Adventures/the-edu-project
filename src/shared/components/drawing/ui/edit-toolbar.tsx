@@ -64,6 +64,7 @@ export const EditToolbar = ({
   photoIconOnly = false,
   photoDisabled = false,
   hidePhoto = false,
+  notePenMenu = false,
   className,
   children,
 }: {
@@ -83,6 +84,8 @@ export const EditToolbar = ({
   photoIconOnly?: 'desktop' | 'mobile' | 'always' | false;
   photoDisabled?: boolean;
   hidePhoto?: boolean;
+  /** 펜 창을 노트 화면 모양으로(PenOptionsPopover noteStyle). */
+  notePenMenu?: boolean;
   className?: string;
   children?: ReactNode;
 }) => {
@@ -156,6 +159,7 @@ export const EditToolbar = ({
           onSize={controls.setSize}
           fingerWrite={finger.fingerWrite}
           onFingerWrite={finger.setFingerWrite}
+          noteStyle={notePenMenu}
         />
       )}
       {!hidePhoto && (
