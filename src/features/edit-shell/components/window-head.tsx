@@ -109,7 +109,7 @@ const CollapseAndClose = ({
   </>
 );
 
-/** 붙은 창 머리. 왼쪽으로 끌면 떨어진다(onDrag). */
+/** 붙은 창 머리. 끌면 떨어진다(onDrag). 터치·펜도 끌 수 있게 1024 이상에서는 브라우저의 화면 이동을 끈다. */
 export const DockedWindowHead = ({
   title,
   onFloat,
@@ -123,7 +123,7 @@ export const DockedWindowHead = ({
   <div
     data-testid={`docked-head-${props.panelId}`}
     onPointerDown={onDrag}
-    className="gap-inline-gap mb-content-gap max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10 shell:cursor-move flex items-center justify-end select-none"
+    className="gap-inline-gap mb-content-gap max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10 shell:cursor-move shell:touch-none flex items-center justify-end select-none"
   >
     <p className="font-body1-heading text-text-main mr-auto min-w-0 truncate">
       {title}

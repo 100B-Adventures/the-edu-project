@@ -627,7 +627,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           <div
             role="toolbar"
             aria-label="쓰기 도구와 참고"
-            className="gap-inline-gap max-shell:flex-wrap flex min-w-0 flex-1 items-center"
+            className="gap-inline-gap max-shell:flex-wrap shell:max-odok-wide:flex-wrap flex min-w-0 flex-1 items-center"
           >
             <SolveToolBar
               className="shell:shrink-0"
@@ -643,7 +643,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 {answerPicker}
               </div>
             )}
-            <p className="text-gray-8 font-body2-normal shell:truncate shell:max-odok-wide:sr-only max-shell:basis-full min-w-0 flex-1">
+            <p className="text-gray-8 font-body2-normal shell:truncate shell:max-odok-wide:order-first shell:max-odok-wide:basis-full max-shell:basis-full min-w-0 flex-1">
               {answerStatus}
             </p>
             <Button

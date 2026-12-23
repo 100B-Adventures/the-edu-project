@@ -32,9 +32,21 @@ const firePointer = (
   target: Element | Window,
   type: string,
   clientX: number,
-  clientY: number
-) =>
-  fireEvent(target, new MouseEvent(type, { bubbles: true, clientX, clientY }));
+  clientY: number,
+  pointer: { pointerId?: number; pointerType?: string } = {}
+) => {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX,
+    clientY,
+  });
+  // jsdom 에는 PointerEvent 가 없어 포인터 속성을 얹는다
+  Object.entries(pointer).forEach(([key, value]) =>
+    Object.defineProperty(event, key, { value })
+  );
+  return fireEvent(target, event);
+};
 
 const quietly = (name: string) =>
   screen.getByRole('button', { name }).parentElement?.className ?? '';
@@ -75,9 +87,7 @@ describe('DQA25 학생 풀이·오늘 화면 (디자인 QA ec42e91, 시안 v3.1.
       value: 1440,
       configurable: true,
     });
-    renderWithQuery(
-      <EditShell rail={{ screen: 'solve' }}>필기</EditShell>
-    );
+    renderWithQuery(<EditShell rail={{ screen: 'solve' }}>필기</EditShell>);
     await user.click(screen.getByTestId('edit-rail-concept-note'));
     expect(quietly('개념노트 오른쪽에 붙이기')).toContain('sr-only');
     expect(quietly('개념노트 전체 화면')).toContain('sr-only');
@@ -87,15 +97,13 @@ describe('DQA25 학생 풀이·오늘 화면 (디자인 QA ec42e91, 시안 v3.1.
     expect(quietly('개념노트 전체 화면')).not.toContain('sr-only');
   });
 
-  it('D25-3 붙은 창 머리를 왼쪽으로 끌면 떨어지고(떼기 단추 없이), 24px 미만은 그대로다', async () => {
+  it('D25-3 붙은 창 머리를 끌면 떨어지고(떼기 단추 없이), 6px 미만은 그대로다(시안 _notekit.js:39)', async () => {
     const user = userEvent.setup();
     Object.defineProperty(window, 'innerWidth', {
       value: 1440,
       configurable: true,
     });
-    renderWithQuery(
-      <EditShell rail={{ screen: 'solve' }}>필기</EditShell>
-    );
+    renderWithQuery(<EditShell rail={{ screen: 'solve' }}>필기</EditShell>);
     await user.click(screen.getByTestId('edit-rail-concept-note'));
     await user.click(
       screen.getByRole('button', { name: '개념노트 오른쪽에 붙이기' })
@@ -103,13 +111,53 @@ describe('DQA25 학생 풀이·오늘 화면 (디자인 QA ec42e91, 시안 v3.1.
     expect(quietly('개념노트 창 떼기')).toContain('sr-only');
     const head = screen.getByTestId('docked-head-concept-note');
     firePointer(head, 'pointerdown', 1100, 100);
-    firePointer(window, 'pointermove', 1090, 100);
+    firePointer(window, 'pointermove', 1097, 100);
     expect(screen.queryByTestId('floating-concept-note')).toBeNull();
     firePointer(window, 'pointermove', 700, 200);
     firePointer(window, 'pointerup', 700, 200);
     expect(screen.getByTestId('floating-concept-note').style.left).toBe(
       '600px'
     );
+  });
+
+  const dockNoteByUser = async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(window, 'innerWidth', {
+      value: 1024,
+      configurable: true,
+    });
+    renderWithQuery(<EditShell rail={{ screen: 'solve' }}>필기</EditShell>);
+    await user.click(screen.getByTestId('edit-rail-concept-note'));
+    await user.click(
+      screen.getByRole('button', { name: '개념노트 오른쪽에 붙이기' })
+    );
+    return screen.getByTestId('docked-head-concept-note');
+  };
+  const finger = { pointerId: 7, pointerType: 'touch' };
+
+  it('D25-6 터치: 붙은 창 머리는 브라우저 화면 이동을 막고, 손가락으로 끌면(아래쪽 10px 도) 떨어져 따라온다', async () => {
+    const head = await dockNoteByUser();
+    expect(head).toHaveClass('shell:touch-none');
+    // preventDefault: dispatch 결과가 false
+    expect(firePointer(head, 'pointerdown', 900, 100, finger)).toBe(false);
+    // 다른 포인터(손바닥·펜)의 움직임은 따라가지 않는다
+    firePointer(window, 'pointermove', 300, 300, { pointerId: 8 });
+    expect(screen.queryByTestId('floating-concept-note')).toBeNull();
+    firePointer(window, 'pointermove', 900, 110, finger);
+    firePointer(window, 'pointermove', 600, 200, finger);
+    firePointer(window, 'pointerup', 600, 200, finger);
+    expect(screen.getByTestId('floating-concept-note').style.left).toBe(
+      '500px'
+    );
+  });
+
+  it('D25-7 터치: 끌기가 취소(pointercancel)되면 다음 필기 획이 창을 끌고 가지 않는다', async () => {
+    const head = await dockNoteByUser();
+    firePointer(head, 'pointerdown', 900, 100, finger);
+    firePointer(window, 'pointercancel', 900, 100, finger);
+    firePointer(window, 'pointermove', 300, 300, finger);
+    expect(screen.queryByTestId('floating-concept-note')).toBeNull();
+    expect(screen.getByTestId('docked-head-concept-note')).toBeInTheDocument();
   });
 
   it('D25-4 필기 칸 이름표: 틀리고 백지 전이면 "1회독 전", 맞으면 "맞혔어요 · 1회독"', () => {

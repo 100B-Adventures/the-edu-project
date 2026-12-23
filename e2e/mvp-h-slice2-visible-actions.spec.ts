@@ -328,20 +328,27 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
       await page.getByRole('button', { name: '참고자료' }).click();
       await expect(page.getByTestId('docked-concept-note')).toBeVisible();
       await expect(page.getByTestId('docked-references')).toBeVisible();
-      await page.getByRole('button', { name: '개념노트 창 떼기' }).click();
+      // 떼기·붙이기·전체 화면 단추는 키보드 초점에서만 보인다(포인터는 머리 끌기). 시험은 키보드 길로 누른다.
+      await page
+        .getByRole('button', { name: '개념노트 창 떼기' })
+        .press('Enter');
       const floating = page.getByTestId('floating-concept-note');
       await expect(floating).toBeVisible();
       await expect(
         page.getByRole('button', { name: /방향으로 창 크기 조절/ })
       ).toHaveCount(8);
-      await page.getByRole('button', { name: '개념노트 전체 화면' }).click();
+      await page
+        .getByRole('button', { name: '개념노트 전체 화면' })
+        .press('Enter');
       const fullscreenBox = await floating.boundingBox();
       expect(fullscreenBox?.width ?? 0).toBeGreaterThanOrEqual(width - 1);
       await screenshot(page, 'note-write-fullscreen', width);
       await page
         .getByRole('button', { name: '개념노트 전체 화면 닫기' })
         .click();
-      await page.getByRole('button', { name: '개념노트 창 붙이기' }).click();
+      await page
+        .getByRole('button', { name: '개념노트 오른쪽에 붙이기' })
+        .press('Enter');
       await expect(floating).toHaveCount(0);
       await expectNoPageOverflow(page);
       await screenshot(page, 'note-write', width);

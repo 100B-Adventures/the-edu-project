@@ -163,7 +163,7 @@ export const QuestSection = ({
                     title="문제 이미지를 불러오지 못했어요"
                     sub={
                       others > 0
-                        ? `나머지 ${others}문제는 풀 수 있어요`
+                        ? `나머지 ${['', '한 ', '두 ', '세 ', '네 '][others] ?? others}문제는 풀 수 있어요`
                         : '다시 눌러 받아 주세요'
                     }
                     onRetry={() =>

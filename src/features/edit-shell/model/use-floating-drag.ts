@@ -3,6 +3,30 @@ import type { Dispatch, PointerEvent as ReactPointerEvent } from 'react';
 import type { DockAction, DockState } from './dock-reducer';
 
 /**
+ * 누른 그 포인터(손가락·펜·마우스)만 따라간다. 손을 떼면 onUp, 브라우저가 가져가면(pointercancel) 그냥 끝낸다.
+ * 끝낼 때 리스너를 모두 풀어야 다음 필기 획이 창을 끌고 가지 않는다.
+ */
+const trackPointer = (
+  pointerId: number,
+  onMove: (pointer: PointerEvent) => void,
+  onUp?: (pointer: PointerEvent) => void
+) => {
+  const move = (pointer: PointerEvent) => {
+    if (pointer.pointerId === pointerId) onMove(pointer);
+  };
+  const stop = (pointer: PointerEvent) => {
+    if (pointer.pointerId !== pointerId) return;
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', stop);
+    window.removeEventListener('pointercancel', stop);
+    if (pointer.type === 'pointerup') onUp?.(pointer);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', stop);
+  window.addEventListener('pointercancel', stop);
+};
+
+/**
  * 떠 있는 창 끌기: 창 머리 끌기(MOVE)와 여덟 방향 모서리 크기 조절(RESIZE).
  * 시안 solve.html:732 .win .wt — 머리를 끌면 따라 움직이고 화면 밖으로는 나가지 않으며(가로 120·세로 48 은 남김), 1023 이하는 끌지 않는다.
  */
@@ -19,29 +43,28 @@ export const useFloatingDrag = (
     if ((event.target as HTMLElement).closest('button')) return;
     const offsetX = event.clientX - floating.x;
     const offsetY = event.clientY - floating.y;
-    const move = (pointer: PointerEvent) => {
-      dispatch({
-        type: 'MOVE',
-        panelId,
-        x: Math.max(
-          0,
-          Math.min(window.innerWidth - 120, pointer.clientX - offsetX)
-        ),
-        y: Math.max(
-          0,
-          Math.min(window.innerHeight - 48, pointer.clientY - offsetY)
-        ),
-      });
-    };
-    const stop = (pointer: PointerEvent) => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-      // 머리를 오른쪽 끝 40px 안에 놓으면 오른쪽 칸에 붙는다(paper-shell 부품 1)
-      if (pointer.clientX > window.innerWidth - 40)
-        dispatch({ type: 'DOCK', panelId });
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
+    trackPointer(
+      event.pointerId,
+      (pointer) => {
+        dispatch({
+          type: 'MOVE',
+          panelId,
+          x: Math.max(
+            0,
+            Math.min(window.innerWidth - 120, pointer.clientX - offsetX)
+          ),
+          y: Math.max(
+            0,
+            Math.min(window.innerHeight - 48, pointer.clientY - offsetY)
+          ),
+        });
+      },
+      (pointer) => {
+        // 머리를 오른쪽 끝 40px 안에 놓으면 오른쪽 칸에 붙는다(paper-shell 부품 1)
+        if (pointer.clientX > window.innerWidth - 40)
+          dispatch({ type: 'DOCK', panelId });
+      }
+    );
   };
 
   const beginResize = (
@@ -52,7 +75,7 @@ export const useFloatingDrag = (
     const floating = floatingPanels[panelId];
     if (!floating) return;
     const start = { x: event.clientX, y: event.clientY, panel: floating };
-    const move = (pointer: PointerEvent) => {
+    trackPointer(event.pointerId, (pointer) => {
       const dx = pointer.clientX - start.x;
       const dy = pointer.clientY - start.y;
       const west = direction.includes('w');
@@ -67,26 +90,28 @@ export const useFloatingDrag = (
         x: west ? start.panel.x + dx : start.panel.x,
         y: north ? start.panel.y + dy : start.panel.y,
       });
-    };
-    const stop = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
+    });
   };
 
-  /** 붙은 창 머리를 왼쪽으로 24px 넘게 끌면 떼어 그 자리에서 이어 끈다(시안 _notekit.js bindDrag onUndock). */
+  /**
+   * 붙은 창 머리를 어느 쪽이든 6px 넘게 끌면 떼어 그 자리에서 이어 끈다(시안 _notekit.js:35-39 bindDrag onUndock).
+   * 손가락·펜도 같은 길이다. 머리에 touch-action: none 이 있어야 브라우저가 화면 이동으로 가져가지 않는다.
+   */
   const beginUndock = (
     panelId: string,
     event: ReactPointerEvent<HTMLElement>
   ) => {
     if (window.innerWidth < 1024) return;
     if ((event.target as HTMLElement).closest('button')) return;
-    const startX = event.clientX;
+    event.preventDefault();
+    const start = { x: event.clientX, y: event.clientY };
     let floated = false;
-    const move = (pointer: PointerEvent) => {
-      if (!floated && startX - pointer.clientX < 24) return;
+    trackPointer(event.pointerId, (pointer) => {
+      if (
+        !floated &&
+        Math.hypot(pointer.clientX - start.x, pointer.clientY - start.y) < 6
+      )
+        return;
       const x = Math.max(0, pointer.clientX - 100);
       const y = Math.max(0, pointer.clientY - 20);
       dispatch(
@@ -95,13 +120,7 @@ export const useFloatingDrag = (
           : { type: 'FLOAT', panelId, x, y }
       );
       floated = true;
-    };
-    const stop = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
+    });
   };
 
   return { beginMove, beginResize, beginUndock };
