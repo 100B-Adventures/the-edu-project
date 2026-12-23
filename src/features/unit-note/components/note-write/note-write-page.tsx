@@ -15,6 +15,7 @@ import {
   NoteActionBar,
   NoteFloatingTools,
 } from '@/features/unit-note/components/odokgong/note-view-floating';
+import { useLeaveGuard } from '@/features/unit-note/components/odokgong/use-leave-guard';
 import { usePhotoUrls } from '@/features/unit-note/hooks/use-photo-urls';
 import {
   useAppendUnitNotePages,
@@ -367,16 +368,6 @@ export const NoteWritePage = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [padReady, latestSaved?.text, latest?.handwriting]);
   const dirty = revision > savedRevision && !saved;
-  // 저장하지 않은 변경이 있는 채 탭을 닫거나 뒤로 가면 브라우저 확인창을 띄운다.
-  useEffect(() => {
-    if (!dirty) return;
-    const guard = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', guard);
-    return () => window.removeEventListener('beforeunload', guard);
-  }, [dirty]);
   // 기기 초안에는 글·필기와 함께 제목·종이 사진도 담아 이어 쓸 때 그대로 돌아오게 한다.
   const buildDraft = async () =>
     JSON.stringify({
@@ -398,6 +389,9 @@ export const NoteWritePage = ({
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, draftKey, text, strokes, noteTitle, photos]);
+  const leaveConfirm = useLeaveGuard(dirty, async () =>
+    saveNoteDraft(draftKey, await buildDraft())
+  );
   // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
   // '지금 판을 덮어써도 되는가' 한 값: 저장본을 다 읽었고(새 노트는 읽을 것이 없다) 사진 되살리기가 끝났고 실패하지 않았을 때만 저장한다.
   // 저장 단추·도구 막대 저장·쪽 추가가 모두 이 값을 쓴다(읽기 전이나 읽기 실패 때 빈 판이 최신 판이 되는 것을 막는다).
@@ -661,185 +655,188 @@ export const NoteWritePage = ({
     : '';
 
   return (
-    <NoteStageFrame
-      full={full}
-      onToggleFull={() => setFull((on) => !on)}
-      focus={focus && !full}
-      wide={wide}
-      header={
-        <NoteWriteHeader
-          title={noteTitle}
-          onTitleChange={(value) => {
-            setNoteTitle(value);
-            touch();
-          }}
-          lessonBadge={
-            lessonRefId === undefined
-              ? undefined
-              : `스터디룸 ${lessonDate}수업에서 반영`
-          }
-          pageIndex={pageIndex}
-          pageTotal={pageTotal}
-          pageListOpen={pageListOpen}
-          onTogglePageList={() => setPageListOpen((open) => !open)}
-          onFocus={() => setFocus(true)}
-          full={full}
-          onToggleFull={() => setFull((on) => !on)}
-        />
-      }
-      body={
-        <>
-          {pendingDraft && (
-            <DraftResumeNotice
-              restoring={restoring}
-              ready={padReady}
-              onDiscard={() => {
-                void clearNoteDraft(draftKey);
-                setPendingDraft(null);
-              }}
-              onResume={() => void resumeDraft(pendingDraft)}
-            />
-          )}
-          <section
-            data-testid="note-write-paper"
-            aria-label="필기 칸"
-            className="shadow-odok-paper relative overflow-hidden rounded-md bg-white"
-          >
-            {lessonRefId !== undefined && lessonLayer && (
-              <NoteWriteLessonBoard
-                date={lessonDate}
-                title={lessonLayer.title}
-                summary={lessonLayer.summary}
-              />
-            )}
-            {padReady ? (
-              <div>
-                <SolutionDrawingPad
-                  key={resumedStrokes ? 'resumed' : 'saved'}
-                  height={padHeight}
-                  controls={padControls}
-                  persistKey={
-                    isNew ? undefined : `note-write:${nodeId}:${pageId}`
-                  }
-                  resetVersion={padReset}
-                  initialStrokes={resumedStrokes ?? latestSaved?.strokes}
-                  onStrokesChange={handleStrokes}
-                  photoActions={{
-                    patch: photoOps.patch,
-                    remove: photoOps.remove,
-                  }}
-                  photoUrls={photoUrls}
-                  surfaceRef={paperRef}
-                  paper="ruled"
-                  eventScreen="note.write"
-                  store={strokeStore}
-                  emptyHint={null}
-                />
-              </div>
-            ) : loadFailed ? (
-              <LoadFailedNotice
-                retrying={versionsQuery.isFetching}
-                onRetry={() => void versionsQuery.refetch()}
-              />
-            ) : (
-              <div
-                className="rounded-card bg-gray-2 h-90 w-full animate-pulse"
-                aria-label="저장한 노트를 불러오는 중"
-              />
-            )}
-          </section>
-          {!isNew && (
-            <textarea
-              id="note-handwriting"
-              aria-label="필기에 덧붙일 설명"
-              value={text}
-              disabled={!padReady}
-              onChange={(event) => {
-                setText(event.target.value);
-                touch();
-              }}
-              className="border-line-line2 rounded-input font-body1-normal p-card-pad min-h-24 w-full resize-none border bg-white"
-              placeholder="필기에 덧붙일 설명이 있으면 적어보세요"
-            />
-          )}
-          {draftSaved && (
-            <p
-              role="status"
-              data-testid="note-write-status"
-              className="font-caption-normal text-system-warning"
-            >
-              저장하지 못해 이 기기에 초안을 남겼어요.
-            </p>
-          )}
-        </>
-      }
-      floating={
-        <>
-          {focus && !full && (
-            <NoteFocusBar
-              title={noteTitle || '새 개념노트'}
-              index={pageIndex}
-              total={pageTotal}
-              onPages={() => setPageListOpen((open) => !open)}
-              onFull={() => setFull(true)}
-              onExit={() => setFocus(false)}
-            />
-          )}
-          {pageListOpen && (
-            <NotePageList
-              pages={pageRows}
-              index={pageIndex}
-              ops={{
-                busy: save.isPending,
-                addBlank: () => {
-                  // 저장 단추와 같은 차단: 저장본을 되살리는 중이거나 되살리지 못했으면 빈 판이 최신 판이 되므로 저장하지 않는다.
-                  if (!canOverwrite) {
-                    showBottomToast(
-                      loadFailed
-                        ? LOAD_FAILED_MESSAGE
-                        : restoreFailed
-                          ? '쓴 것을 다 불러오지 못했어요. 새로고침한 뒤에 쪽을 넣어 주세요.'
-                          : LOADING_MESSAGE
-                    );
-                    return;
-                  }
-                  addPageAfterSaveRef.current = true;
-                  save.mutate();
-                },
-                move: () => {},
-                remove: () => {},
-              }}
-              onSelect={() => setPageListOpen(false)}
-              onClose={() => setPageListOpen(false)}
-              hint="쪽을 추가하면 이 노트가 만들어져요"
-            />
-          )}
-          <NoteFloatingTools
-            nodeId={nodeId}
-            detail={detail}
-            pageId={pageId}
-            onWindowOpen={setWindowOpen}
-            onWide={setWide}
-          />
-          <NoteActionBar
-            photoLabel="사진"
-            photoAriaLabel="사진 붙이기"
-            ink={actions}
-            full={full}
-            onPhoto={(file) => {
-              // 저장본을 읽기 전에 붙인 사진은 저장본의 사진을 되살릴 때 덮여 사라진다.
-              if (!padReady) {
-                showBottomToast(
-                  loadFailed ? LOAD_FAILED_MESSAGE : LOADING_MESSAGE
-                );
-                return;
-              }
-              void photoOps.attach(file);
+    <>
+      {leaveConfirm}
+      <NoteStageFrame
+        full={full}
+        onToggleFull={() => setFull((on) => !on)}
+        focus={focus && !full}
+        wide={wide}
+        header={
+          <NoteWriteHeader
+            title={noteTitle}
+            onTitleChange={(value) => {
+              setNoteTitle(value);
+              touch();
             }}
-            hidden={windowOpen}
+            lessonBadge={
+              lessonRefId === undefined
+                ? undefined
+                : `스터디룸 ${lessonDate}수업에서 반영`
+            }
+            pageIndex={pageIndex}
+            pageTotal={pageTotal}
+            pageListOpen={pageListOpen}
+            onTogglePageList={() => setPageListOpen((open) => !open)}
+            onFocus={() => setFocus(true)}
+            full={full}
+            onToggleFull={() => setFull((on) => !on)}
           />
-        </>
-      }
-    />
+        }
+        body={
+          <>
+            {pendingDraft && (
+              <DraftResumeNotice
+                restoring={restoring}
+                ready={padReady}
+                onDiscard={() => {
+                  void clearNoteDraft(draftKey);
+                  setPendingDraft(null);
+                }}
+                onResume={() => void resumeDraft(pendingDraft)}
+              />
+            )}
+            <section
+              data-testid="note-write-paper"
+              aria-label="필기 칸"
+              className="shadow-odok-paper relative overflow-hidden rounded-md bg-white"
+            >
+              {lessonRefId !== undefined && lessonLayer && (
+                <NoteWriteLessonBoard
+                  date={lessonDate}
+                  title={lessonLayer.title}
+                  summary={lessonLayer.summary}
+                />
+              )}
+              {padReady ? (
+                <div>
+                  <SolutionDrawingPad
+                    key={resumedStrokes ? 'resumed' : 'saved'}
+                    height={padHeight}
+                    controls={padControls}
+                    persistKey={
+                      isNew ? undefined : `note-write:${nodeId}:${pageId}`
+                    }
+                    resetVersion={padReset}
+                    initialStrokes={resumedStrokes ?? latestSaved?.strokes}
+                    onStrokesChange={handleStrokes}
+                    photoActions={{
+                      patch: photoOps.patch,
+                      remove: photoOps.remove,
+                    }}
+                    photoUrls={photoUrls}
+                    surfaceRef={paperRef}
+                    paper="ruled"
+                    eventScreen="note.write"
+                    store={strokeStore}
+                    emptyHint={null}
+                  />
+                </div>
+              ) : loadFailed ? (
+                <LoadFailedNotice
+                  retrying={versionsQuery.isFetching}
+                  onRetry={() => void versionsQuery.refetch()}
+                />
+              ) : (
+                <div
+                  className="rounded-card bg-gray-2 h-90 w-full animate-pulse"
+                  aria-label="저장한 노트를 불러오는 중"
+                />
+              )}
+            </section>
+            {!isNew && (
+              <textarea
+                id="note-handwriting"
+                aria-label="필기에 덧붙일 설명"
+                value={text}
+                disabled={!padReady}
+                onChange={(event) => {
+                  setText(event.target.value);
+                  touch();
+                }}
+                className="border-line-line2 rounded-input font-body1-normal p-card-pad min-h-24 w-full resize-none border bg-white"
+                placeholder="필기에 덧붙일 설명이 있으면 적어보세요"
+              />
+            )}
+            {draftSaved && (
+              <p
+                role="status"
+                data-testid="note-write-status"
+                className="font-caption-normal text-system-warning"
+              >
+                저장하지 못해 이 기기에 초안을 남겼어요.
+              </p>
+            )}
+          </>
+        }
+        floating={
+          <>
+            {focus && !full && (
+              <NoteFocusBar
+                title={noteTitle || '새 개념노트'}
+                index={pageIndex}
+                total={pageTotal}
+                onPages={() => setPageListOpen((open) => !open)}
+                onFull={() => setFull(true)}
+                onExit={() => setFocus(false)}
+              />
+            )}
+            {pageListOpen && (
+              <NotePageList
+                pages={pageRows}
+                index={pageIndex}
+                ops={{
+                  busy: save.isPending,
+                  addBlank: () => {
+                    // 저장 단추와 같은 차단: 저장본을 되살리는 중이거나 되살리지 못했으면 빈 판이 최신 판이 되므로 저장하지 않는다.
+                    if (!canOverwrite) {
+                      showBottomToast(
+                        loadFailed
+                          ? LOAD_FAILED_MESSAGE
+                          : restoreFailed
+                            ? '쓴 것을 다 불러오지 못했어요. 새로고침한 뒤에 쪽을 넣어 주세요.'
+                            : LOADING_MESSAGE
+                      );
+                      return;
+                    }
+                    addPageAfterSaveRef.current = true;
+                    save.mutate();
+                  },
+                  move: () => {},
+                  remove: () => {},
+                }}
+                onSelect={() => setPageListOpen(false)}
+                onClose={() => setPageListOpen(false)}
+                hint="쪽을 추가하면 이 노트가 만들어져요"
+              />
+            )}
+            <NoteFloatingTools
+              nodeId={nodeId}
+              detail={detail}
+              pageId={pageId}
+              onWindowOpen={setWindowOpen}
+              onWide={setWide}
+            />
+            <NoteActionBar
+              photoLabel="사진"
+              photoAriaLabel="사진 붙이기"
+              ink={actions}
+              full={full}
+              onPhoto={(file) => {
+                // 저장본을 읽기 전에 붙인 사진은 저장본의 사진을 되살릴 때 덮여 사라진다.
+                if (!padReady) {
+                  showBottomToast(
+                    loadFailed ? LOAD_FAILED_MESSAGE : LOADING_MESSAGE
+                  );
+                  return;
+                }
+                void photoOps.attach(file);
+              }}
+              hidden={windowOpen}
+            />
+          </>
+        }
+      />
+    </>
   );
 };

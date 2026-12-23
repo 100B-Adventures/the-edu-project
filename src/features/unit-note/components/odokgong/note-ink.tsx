@@ -92,6 +92,8 @@ export type NoteInk = {
   /** 측정: 첫 획·지우기를 시작한 입력 종류. */
   onInputStart: (input: 'pen' | 'mouse' | 'touch') => void;
   save: () => void;
+  /** 지금 필기·사진을 이 기기 초안으로 바로 남긴다. */
+  keepDraft: () => Promise<void>;
   /** 종이 사진을 이 쪽에 붙일 수 있는가(직접 쓴 쪽만. 사진 노트·선생님 쪽은 원본을 덮어쓰지 않는다). */
   canAttachPhoto: boolean;
   /** 사진 한 장을 올려 종이 위 개체로 붙인다. 붙었으면 true, 장수 한도·올리기 실패면 false. */
@@ -395,6 +397,7 @@ export const useNoteInk = (
     redo,
     onInputStart,
     save: () => save.mutate(),
+    keepDraft: () => draftRef.current(),
     canAttachPhoto: true,
     attachPhoto: (file) => photoOps.attach(file),
   };

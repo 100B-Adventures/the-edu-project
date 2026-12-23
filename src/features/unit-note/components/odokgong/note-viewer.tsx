@@ -46,6 +46,7 @@ import {
 import { NoteViewerHeader } from './note-viewer-header';
 import { PinAuthorBadge } from './pin-author';
 import { PinHead } from './pin-head';
+import { useLeaveGuard } from './use-leave-guard';
 
 type NoteViewerProps = {
   nodeId: number;
@@ -466,6 +467,7 @@ const NoteStage = ({
   }, [total]);
   const meta = `${total}쪽`;
   const ink = useNoteInk(nodeId, page.pageId, page.source, !teacher);
+  const leaveConfirm = useLeaveGuard(!teacher && ink.dirty, ink.keepDraft);
   const { addFiles } = useUnitNoteUploadRows(nodeId);
   // 쪽 추가·목록·옮기기·지우기(시안 v3.1.10 부품 4, A327~A333).
   const [pageListOpen, setPageListOpen] = useState(false);
@@ -557,7 +559,7 @@ const NoteStage = ({
                   aria-label="이 쪽 뒤에 새 쪽 넣기"
                   disabled={pageOps.busy}
                   onClick={() => void pageOps.addBlank('after')}
-                  className="border-line-line2 h-14 w-full rounded-button border-2 border-dashed bg-transparent text-sm font-extrabold"
+                  className="border-line-line2 rounded-button h-14 w-full border-2 border-dashed bg-transparent text-sm font-extrabold"
                 >
                   <Plus
                     size={18}
@@ -638,7 +640,12 @@ const NoteStage = ({
       }
     />
   );
-  return content;
+  return (
+    <>
+      {content}
+      {leaveConfirm}
+    </>
+  );
 };
 
 /** 노트 크게 보기 + 오른쪽 패널. 선생님은 같은 화면을 읽기 전용으로 본다(AC-68c). */

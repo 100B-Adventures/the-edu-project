@@ -149,8 +149,11 @@ export const NoteActionBar = ({
       document.body.style.removeProperty('--note-bar-h');
     };
   }, [hidden]);
-  const saveButton =
-    'font-body1-heading min-h-touch-min shrink-0 px-5 max-shell:min-h-12 max-shell:basis-full';
+  // 전체 화면은 1023 이하에서도 한 줄이다(시안 body.pgfull .tbar).
+  const saveButton = cn(
+    'font-body1-heading min-h-touch-min shrink-0 px-5 max-shell:min-h-12',
+    full ? 'max-shell:px-3' : 'max-shell:basis-full'
+  );
   return (
     <div
       ref={barRef}
@@ -159,7 +162,7 @@ export const NoteActionBar = ({
         'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
         // 390: 시안 note-view 는 도구 막대가 폭의 약 82% 이고 오른쪽에 자료·이어진 개념 단추가 떠 있다(디자인 QA).
         'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 max-shell:right-20 items-center justify-center',
-        full && 'fixed bottom-3',
+        full && 'max-shell:right-3 max-shell:flex-nowrap fixed bottom-3',
         hidden && 'max-shell:hidden'
       )}
     >

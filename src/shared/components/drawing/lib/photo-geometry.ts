@@ -145,6 +145,28 @@ export const resizeBox = (
   return clampBox({ x, y, w }, ar, paper);
 };
 
+/** 두 손가락 벌리기: 가운데를 고정한 채 원본 비율로 키우거나 줄인다(크기·자리 한계는 손잡이와 같다). */
+export const pinchBox = (
+  start: PhotoBox,
+  ar: number,
+  scale: number,
+  paper: PaperSize
+): PhotoBox => {
+  const w = Math.min(
+    maxWidthRatio(ar, paper),
+    Math.max(minWidthRatio(paper), start.w * scale)
+  );
+  return clampBox(
+    {
+      w,
+      x: start.x + (start.w - w) / 2,
+      y: start.y + ((start.w - w) * ar) / 2,
+    },
+    ar,
+    paper
+  );
+};
+
 /** 점(px)이 있는 가장 위의 사진 id(겹치면 목록 뒤쪽 = 위). 없으면 null. */
 export const hitPhoto = (
   photos: PhotoObject[],

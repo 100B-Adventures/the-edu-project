@@ -21,7 +21,11 @@ export const loadPhotoBitmap = async (
   const src = photo.src ?? fallbackSrc;
   if (!src) throw new PhotoLoadError();
   try {
-    const response = await fetch(src);
+    // 화면의 <img>(crossorigin 없음)가 먼저 캐시에 둔 응답에는 CORS 머리가 없어 그대로 다시 쓰면 읽기가 막힌다.
+    const response = await fetch(
+      src,
+      /^https?:/i.test(src) ? { cache: 'reload' } : undefined
+    );
     if (!response.ok) throw new PhotoLoadError();
     return await createImageBitmap(await response.blob());
   } catch {

@@ -81,7 +81,8 @@ export function usePhotoKeys(options: Options) {
       if (
         target instanceof Element &&
         target.closest(
-          '[data-testid="note-photo-selection"], [data-testid="note-photo"], [data-handle], button, a, input, textarea, select, [role="menu"], [role="menuitem"], [role="dialog"], [role="toolbar"], .Toastify'
+          // 필기 칸 누름은 캔버스가 직접 풀고 그 누름에는 획을 안 그린다(여기서 먼저 풀면 캔버스가 점을 찍는다).
+          '[data-drawing-surface], [data-testid="note-photo-selection"], [data-testid="note-photo"], [data-handle], button, a, input, textarea, select, [role="menu"], [role="menuitem"], [role="dialog"], [role="toolbar"], .Toastify'
         )
       )
         return;

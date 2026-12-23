@@ -254,3 +254,18 @@ describe('TC-320-11 지우개: 문지른 자리만 지운다', () => {
     expect(onStrokesCommit).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('고른 사진을 푸는 누름(AC-85i)', () => {
+  it('[거절] 손가락·마우스로 바깥을 눌러 푸는 누름에는 획이 없다', () => {
+    for (const pointerType of ['touch', 'mouse']) {
+      const onSelect = vi.fn();
+      const { canvas, onStrokeAdd } = setup({
+        fingerWrite: true,
+        photoPointer: { hit: () => null, selected: 'p1', onSelect },
+      });
+      drag(canvas, pointerType, [50, 60], [52, 61]);
+      expect(onSelect, pointerType).toHaveBeenCalledWith(null);
+      expect(onStrokeAdd, pointerType).not.toHaveBeenCalled();
+    }
+  });
+});

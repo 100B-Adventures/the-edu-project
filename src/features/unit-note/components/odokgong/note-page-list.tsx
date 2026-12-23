@@ -102,6 +102,8 @@ export const NotePageList = ({
       aria-label="쪽 목록"
       className={cn(
         'border-line-line1 shadow-odok-2 max-shell:z-(--z-layer-dialog) shell:z-(--z-layer-chrome) flex flex-col border bg-white',
+        // 쪽 메뉴가 열리면 목록 전체를 도구 막대 위로 올린다(안 올리면 맨 아래 '쪽 지우기'가 덮인다).
+        menuAt !== null && 'shell:z-(--z-layer-dialog)',
         'max-shell:fixed max-shell:inset-x-0 max-shell:bottom-0 max-shell:max-h-[min(64vh,560px)] max-shell:rounded-t-3xl',
         // 1024 이상은 무대 왼쪽에 붙은 216px 칸(시안 .pgp). 종이는 그만큼 오른쪽으로 밀린다(NoteStageFrame).
         'shell:absolute shell:inset-y-0 shell:left-0 shell:w-54 shell:border-y-0 shell:border-l-0'

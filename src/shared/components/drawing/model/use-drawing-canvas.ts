@@ -574,6 +574,19 @@ export function useDrawingCanvas({
         // 펜 끝은 사진을 고르지 않는다. 사진 바깥에서 쓰기 시작하면 고르기가 풀린다(AC-85i).
         tapStartRef.current = null;
         if (pointer?.selected) pointer.onSelect(null);
+      } else if (pointer?.selected && toolRef.current !== 'eraser') {
+        // 고른 사진을 푸는 누름은 획이 아니다(그 자리에 다른 사진이 있으면 그것을 고른다).
+        const bounds = (e.target as Element).getBoundingClientRect();
+        tapStartRef.current = null;
+        pointer.onSelect(
+          bounds.width && bounds.height
+            ? pointer.hit(
+                (e.clientX - bounds.left) / bounds.width,
+                (e.clientY - bounds.top) / bounds.height
+              )
+            : null
+        );
+        return;
       } else {
         tapStartRef.current = {
           x: e.clientX,

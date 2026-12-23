@@ -19,6 +19,7 @@ import {
   hitPhoto,
   moveBox,
   photoRect,
+  pinchBox,
   resizeBox,
   sameBox,
 } from '../lib/photo-geometry';
@@ -105,6 +106,7 @@ const PhotoLayer = ({
 
 type Drag =
   | { kind: 'move'; x: number; y: number; start: PhotoBox }
+  | { kind: 'pinch'; distance: number; start: PhotoBox }
   | {
       kind: 'resize';
       handle: PhotoHandle;
@@ -135,14 +137,33 @@ const PhotoSelection = ({
   const shown = { ...photo, ...(preview ?? {}) };
   const r = photoRect(shown, paper);
 
+  // 사진·손잡이에 닿아 있는 손가락. 둘이 되면 옮기기 대신 벌리기(크기)다.
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const spread = () => {
+    const [a, b] = [...touches.current.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
+
   const begin = (
     event: React.PointerEvent,
-    kind: Drag['kind'],
+    kind: 'move' | 'resize',
     handle?: PhotoHandle
   ) => {
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
+    if (event.pointerType === 'touch') {
+      touches.current.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+      if (touches.current.size >= 2) {
+        const at = { x: photo.x, y: photo.y, w: photo.w };
+        drag.current = { kind: 'pinch', distance: spread() || 1, start: at };
+        setPreview(null);
+        return;
+      }
+    }
     const start = { x: photo.x, y: photo.y, w: photo.w };
     drag.current =
       kind === 'move'
@@ -150,8 +171,18 @@ const PhotoSelection = ({
         : { kind, handle: handle!, x: event.clientX, y: event.clientY, start };
   };
   const move = (event: React.PointerEvent) => {
+    if (touches.current.has(event.pointerId))
+      touches.current.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+      });
     const d = drag.current;
     if (!d) return;
+    if (d.kind === 'pinch') {
+      if (touches.current.size >= 2)
+        setPreview(pinchBox(d.start, photo.ar, spread() / d.distance, paper));
+      return;
+    }
     const dx = event.clientX - d.x;
     const dy = event.clientY - d.y;
     setPreview(
@@ -161,6 +192,7 @@ const PhotoSelection = ({
     );
   };
   const end = (event: React.PointerEvent) => {
+    touches.current.delete(event.pointerId);
     const d = drag.current;
     drag.current = null;
     event.currentTarget.releasePointerCapture?.(event.pointerId);
@@ -170,6 +202,7 @@ const PhotoSelection = ({
     if (final && !sameBox(final, d.start)) onPatch(photo.id, final);
   };
   const cancel = () => {
+    touches.current.clear();
     drag.current = null;
     setPreview(null);
   };

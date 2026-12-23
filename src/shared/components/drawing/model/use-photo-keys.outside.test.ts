@@ -43,6 +43,13 @@ describe('PR-4 고른 사진 바깥 누름 (A303 1056, TC-320-15)', () => {
     expect(onSelect).toHaveBeenCalledWith(null);
   });
 
+  it('필기 칸 누름은 여기서 풀지 않는다(캔버스가 풀고 그 누름에는 획이 없다)', () => {
+    const onSelect = setup();
+    document.body.innerHTML = '<canvas id="c" data-drawing-surface></canvas>';
+    press(document.getElementById('c')!);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it('TC-320-15b 거절: 고른 사진·손잡이·단추·알림을 누르면 고르기가 그대로다', () => {
     const onSelect = setup();
     document.body.innerHTML = `
