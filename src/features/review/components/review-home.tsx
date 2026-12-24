@@ -140,7 +140,7 @@ export const ReviewHome = () => {
   const cardsTitle =
     filter.kind === 'bucket'
       ? `${filter.intervalDays}일 지난 문제`
-      : '지금 다시 풀 문제';
+      : '이제 풀 때';
 
   return (
     <div className={cn(bodyClass, 'mx-auto flex w-full flex-col')}>
@@ -253,7 +253,7 @@ export const ReviewHome = () => {
       <div
         className={cn(
           DOCK_CLASS[shellOn ? 'shell' : 'legacy'],
-          'border-line-line1 fixed z-(--z-layer-chrome) flex items-center justify-end gap-3 border-t bg-white p-3 shell:pb-[calc(var(--spacing-card-pad)+env(safe-area-inset-bottom))]'
+          'border-line-line1 shell:pb-[calc(var(--spacing-card-pad)+env(safe-area-inset-bottom))] fixed z-(--z-layer-chrome) flex items-center justify-end gap-3 border-t bg-white p-3'
         )}
       >
         <p

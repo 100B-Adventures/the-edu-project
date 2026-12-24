@@ -61,6 +61,20 @@ export function strokeLayoutHeight(
     : canvasHeight;
 }
 
+/**
+ * 종이 폭 canvasWidth 에서 모든 획이 들어가는 높이(px). 좁은 폭에서 쓴 획은 strokeScale 만큼 세로로도 커지므로
+ * layoutHeight 의 최댓값만 보면 저장 그림 아래가 잘린다. layoutHeight 있는 획이 하나도 없으면 0.
+ */
+export function strokesLayoutHeight(
+  strokes: Stroke[],
+  canvasWidth: number
+): number {
+  return strokes.reduce(
+    (max, stroke) => Math.max(max, strokeLayoutHeight(stroke, canvasWidth, 0)),
+    0
+  );
+}
+
 function getStrokeLayoutSize(
   stroke: Stroke,
   canvasWidth: number,

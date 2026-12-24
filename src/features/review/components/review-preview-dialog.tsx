@@ -9,11 +9,12 @@ import { useRouter } from 'next/navigation';
 import { solutionNoteRepository } from '@/entities/solution-note';
 import { reviewRepository } from '@/entities/wrong-answer';
 import { Button, Dialog, showBottomToast } from '@/shared/components/ui';
+import { DIALOG_BOTTOM_SHEET } from '@/shared/components/ui/dialog';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
-import { STUCK_REASON_LABEL } from '../review-labels';
 import type { PreviewCard } from '../quest-preview';
+import { STUCK_REASON_LABEL } from '../review-labels';
 
 type ReviewPreviewDialogProps = {
   card: PreviewCard | null;
@@ -100,7 +101,8 @@ export const ReviewPreviewDialog = ({
       <Dialog.Content
         className={cn(
           'gap-0 overflow-hidden p-0',
-          'max-shell:top-auto max-shell:bottom-0 max-shell:max-w-none max-shell:translate-y-0 max-shell:rounded-b-none',
+          'max-shell:max-w-none',
+          DIALOG_BOTTOM_SHEET,
           hasPhoto
             ? 'shell:max-w-220 shell:grid shell:grid-cols-2'
             : 'max-w-dialog-sm'
@@ -207,7 +209,9 @@ export const ReviewPreviewDialog = ({
               isLoading={starting}
               data-testid="review-preview-blank"
             >
-              {card?.wrongAnswerId === null ? '풀기 시작' : '해설 없이 다시 풀기'}
+              {card?.wrongAnswerId === null
+                ? '풀기 시작'
+                : '해설 없이 다시 풀기'}
             </Button>
             <Button
               variant="outlined"

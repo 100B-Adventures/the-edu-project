@@ -16,8 +16,6 @@ import { ArrowLeft } from 'lucide-react';
 
 type HistoryListPanelProps = {
   challengeId: string | number;
-  /** 목록 아래 "도전 내역 전체 보기"(공유한 풀이까지 보는 큰 창). 없으면 단추를 만들지 않는다. */
-  onOpenFull?: () => void;
 };
 
 const monthDay = (iso: string | null | undefined) => {
@@ -76,10 +74,7 @@ const Thumb = ({ url, size }: { url: string | null; size: string }) => (
  * 시안 solve.html #w-hist(v3.1.11) "예전 풀이" 창: 같은 문제를 푼 풀이노트가 카드 목록으로 나오고,
  * 하나를 누르면 같은 창에서 크게 열린다. 닫기 대신 "← 목록" 으로 돌아온다.
  */
-export const HistoryListPanel = ({
-  challengeId,
-  onOpenFull,
-}: HistoryListPanelProps) => {
+export const HistoryListPanel = ({ challengeId }: HistoryListPanelProps) => {
   const id = Number(challengeId);
   const { data, isLoading, isError } = useQuery({
     queryKey: solutionNoteKeys.byChallenge(id),
@@ -207,15 +202,6 @@ export const HistoryListPanel = ({
           );
         })}
       </ul>
-      {onOpenFull && (
-        <Button
-          type="button"
-          variant="outlined"
-          onClick={onOpenFull}
-        >
-          도전 내역 보기
-        </Button>
-      )}
     </section>
   );
 };

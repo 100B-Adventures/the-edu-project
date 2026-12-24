@@ -87,6 +87,8 @@ export type PadControls = ReturnType<typeof usePadControls>;
 type SolutionDrawingPadProps = {
   /** 도구 상태를 밖에서 쥘 때. 주면 이 패드는 도구 줄을 그리지 않는다. */
   controls?: PadControls;
+  /** '저장됨 HH:MM' 을 화면에서 감춘다(낭독기에는 남는다). 시안에 그 글자가 없는 풀이 화면만 켠다. */
+  hideSavedAt?: boolean;
   /** 획이 바뀔 때마다 호출 — 부모가 스냅샷·빈 여부 판단에 사용 */
   onStrokesChange?: (strokes: Stroke[]) => void;
   /** 캔버스 가시 높이(px). 기본 440 (태블릿 기준) */
@@ -156,6 +158,7 @@ export function SolutionDrawingPad({
   surfaceRef: externalSurfaceRef,
   className,
   controls,
+  hideSavedAt = false,
 }: SolutionDrawingPadProps) {
   const [ownTool, setTool] = useState<DrawingTool>('pen');
   const [ownColor, setColor] = useState<string>(PAD_COLORS[0]);
@@ -386,7 +389,11 @@ export function SolutionDrawingPad({
 
       {controls && persistKey && savedAt && (
         <span
-          className="font-caption-normal text-gray-6 pl-3 whitespace-nowrap"
+          className={
+            hideSavedAt
+              ? 'sr-only'
+              : 'font-caption-normal text-gray-6 pl-3 whitespace-nowrap'
+          }
           aria-live="polite"
         >
           저장됨 {savedAt}
