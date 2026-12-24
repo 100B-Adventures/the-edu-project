@@ -3,6 +3,7 @@ import {
   type MutableRefObject,
   type SetStateAction,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 
@@ -37,10 +38,14 @@ export const useShellPersistence = ({
   /** 사용자가 줄을 직접 접거나 폈을 때만 true. 폭에 따른 처음 값이 데스크톱 선택으로 남지 않게 한다. */
   railTouched: MutableRefObject<boolean>;
   initialFloating?: string;
-  /** 1023 이하에서 지난번에 열어 둔 창은 접은 채 불러온다(시트가 제출 단추를 덮은 채 시작하지 않게). */
+  /**
+   * 1023 이하에서 지난번에 열어 둔 창은 접은 채 불러온다(시트가 제출 단추를 덮은 채 시작하지 않게).
+   * 이 접힘은 이 화면에만 쓰고 저장하지 않는다. 저장하면 풀이노트 해설 시트와 넓은 화면까지 접힌다.
+   */
   collapseRestoredOnPhone?: boolean;
 }) => {
   const [restored, setRestored] = useState(false);
+  const autoCollapsed = useRef(new Set<string>());
 
   useEffect(() => {
     let hasSavedPanels = false;
@@ -61,8 +66,9 @@ export const useShellPersistence = ({
             ...Object.keys(saved.floating ?? {}),
           ]);
           open.forEach((panelId) => {
-            if (!saved.collapsed?.includes(panelId))
-              dispatch({ type: 'COLLAPSE', panelId });
+            if (saved.collapsed?.includes(panelId)) return;
+            autoCollapsed.current.add(panelId);
+            dispatch({ type: 'COLLAPSE', panelId });
           });
         }
         // 창이 하나도 없는 저장 상태(첫 방문이 매번 남기는 빈 상태)는 '저장한 배치'로 치지 않는다. 그래야 풀이노트가 시안처럼 해설 창을 띄운다.
@@ -142,7 +148,18 @@ export const useShellPersistence = ({
   useEffect(() => {
     if (!restored) return;
     try {
-      localStorage.setItem('odk.solve.dock', JSON.stringify(dock));
+      // 사용자가 편(또는 닫은) 창은 더는 자동 접힘이 아니다. 그 뒤에 직접 접으면 그대로 남는다.
+      const auto = autoCollapsed.current;
+      auto.forEach((panelId) => {
+        if (!dock.collapsed?.includes(panelId)) auto.delete(panelId);
+      });
+      localStorage.setItem(
+        'odk.solve.dock',
+        JSON.stringify({
+          ...dock,
+          collapsed: dock.collapsed?.filter((panelId) => !auto.has(panelId)),
+        })
+      );
     } catch {
       // 저장소가 막혀 있어도 이번 화면에서는 배치가 유지된다.
     }

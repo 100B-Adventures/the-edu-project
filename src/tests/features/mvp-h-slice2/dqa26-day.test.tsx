@@ -152,4 +152,54 @@ describe('D26 풀이 창(시안 v3.1.13)', () => {
     expect(full).toContain('1.5rem');
     expect(full).not.toContain('max-shell:bottom-0!');
   });
+
+  it('D26-7 휴대폰에서 자동으로 접은 상태는 저장하지 않아 풀이노트의 해설 시트는 펼친 채 열린다', async () => {
+    setViewport(390, 844);
+    const user = userEvent.setup();
+    const solNote = () =>
+      renderWithQuery(
+        <EditShell
+          rail={{ screen: 'solve' }}
+          extraPanels={EXPLANATION}
+          initialFloating="explanation"
+        >
+          풀이노트
+        </EditShell>
+      );
+    const solve = () =>
+      renderWithQuery(
+        <EditShell
+          rail={{ screen: 'solve' }}
+          extraPanels={EXPLANATION}
+          coverSheet
+        >
+          필기
+        </EditShell>
+      );
+    const savedCollapsed = () =>
+      JSON.parse(localStorage.getItem('odk.solve.dock') ?? '{}').collapsed ??
+      [];
+    const bodyHidden = () =>
+      screen.getByText('해설 내용').closest('.hidden') !== null;
+
+    const first = solNote();
+    expect(bodyHidden()).toBe(false);
+    first.unmount();
+
+    const next = solve();
+    expect(bodyHidden()).toBe(true);
+    expect(savedCollapsed()).toEqual([]);
+    next.unmount();
+
+    const back = solNote();
+    expect(bodyHidden()).toBe(false);
+    back.unmount();
+
+    // 사용자가 편 뒤 직접 접은 것은 남는다
+    solve();
+    await user.click(screen.getByRole('button', { name: '해설 접기' }));
+    expect(bodyHidden()).toBe(false);
+    await user.click(screen.getByRole('button', { name: '해설 접기' }));
+    expect(savedCollapsed()).toEqual(['explanation']);
+  });
 });
