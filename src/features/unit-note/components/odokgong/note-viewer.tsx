@@ -16,7 +16,6 @@ import {
 import { usePageOps } from '@/features/unit-note/hooks/use-page-ops';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { useUnitNoteUploadRows } from '@/features/unit-note/hooks/use-unit-note-upload';
-import { canAdd } from '@/features/unit-note/lib/page-ops';
 import { pinNumbers } from '@/features/unit-note/lib/pin-numbers';
 import { ScreenState } from '@/shared/components/screen-state';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
@@ -27,9 +26,10 @@ import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { usePaperFocus } from '@/shared/hooks/use-paper-focus';
 import { cn } from '@/shared/lib/utils';
-import { Maximize2, Plus } from 'lucide-react';
+import { Maximize2 } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
+import { NoteAddAfterButton } from './note-add-after-button';
 import { NoteFocusBar } from './note-focus';
 import { NoteFullPager } from './note-full-pager';
 import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
@@ -550,24 +550,12 @@ const NoteStage = ({
                   ink={ink}
                 />
               </div>
-              {!full && canAdd(total) && (
-                <Button
-                  type="button"
-                  variant="outlined"
-                  size="compact"
-                  data-testid="note-add-after"
-                  aria-label="이 쪽 뒤에 새 쪽 넣기"
-                  disabled={pageOps.busy}
-                  onClick={() => void pageOps.addBlank('after')}
-                  className="border-line-line2 rounded-button h-14 w-full border-2 border-dashed bg-transparent text-sm font-extrabold"
-                >
-                  <Plus
-                    size={18}
-                    aria-hidden="true"
-                  />
-                  이 쪽 뒤에 새 쪽
-                </Button>
-              )}
+              <NoteAddAfterButton
+                full={full}
+                total={total}
+                disabled={pageOps.busy}
+                onClick={() => void pageOps.addBlank('after')}
+              />
               {!full && <PinListBelow pageId={page.pageId} />}
             </>
           )}

@@ -310,8 +310,8 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     ]);
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
-    await user.click(screen.getByTestId('note-page-list-toggle'));
-    await user.click(screen.getByTestId('note-page-add-end'));
+    // 종이 아래 '이 쪽 뒤에 새 쪽'(시안 note-view .pgadd, 정의서 note.write C12). 쪽 목록을 열지 않고 누른다.
+    await user.click(screen.getByTestId('note-add-after'));
     await waitFor(() => expect(mocks.append).toHaveBeenCalledTimes(2));
     expect(mocks.append.mock.calls[0]?.[0].pages).toHaveLength(1);
     expect(mocks.append.mock.calls[1]?.[0].pages).toHaveLength(1);

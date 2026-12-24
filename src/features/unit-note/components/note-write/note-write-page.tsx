@@ -8,6 +8,7 @@ import { unitNoteKeys } from '@/entities/unit-note';
 import type { UnitNoteDetail, UnitNotePage } from '@/entities/unit-note';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import { NoteAddAfterButton } from '@/features/unit-note/components/odokgong/note-add-after-button';
 import { NoteFocusBar } from '@/features/unit-note/components/odokgong/note-focus';
 import { NotePageList } from '@/features/unit-note/components/odokgong/note-page-list';
 import { NoteStageFrame } from '@/features/unit-note/components/odokgong/note-stage-frame';
@@ -64,6 +65,11 @@ import { type DraftPhoto, PhotoShrinkError } from '../../lib/draft-photo';
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
 import { NoteWriteHeader } from './note-write-header';
 import { NoteWriteLessonBoard } from './note-write-lesson-board';
+import {
+  LOADING_MESSAGE,
+  LOAD_FAILED_MESSAGE,
+  addBlockedMessage,
+} from './note-write-messages';
 import { DraftResumeNotice, LoadFailedNotice } from './note-write-notices';
 import { useNotePadHeight } from './use-note-pad-height';
 import { useNoteWriteShellSub } from './use-note-write-shell-sub';
@@ -130,11 +136,6 @@ const EMPTY_DETAIL = (nodeId: number): UnitNoteDetail =>
     teachingLayers: [],
     relatedProblems: [],
   }) as unknown as UnitNoteDetail;
-
-const LOAD_FAILED_MESSAGE =
-  "쓴 것을 다 불러오지 못했어요. '다시 불러오기'를 누른 뒤에 이어 주세요.";
-const LOADING_MESSAGE =
-  '쓴 것을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요.';
 
 /**
  * 노트 쓰기 = 노트 상세의 빈 노트 상태(D-162 ②, 정의서 note.write). 무대 틀·떠 있는 자료/이어진 개념 창·공용 도구 막대가
@@ -652,6 +653,13 @@ export const NoteWritePage = ({
       if (generation === restoreGenRef.current) setRestoring(false);
     }
   };
+  // 저장본을 못 읽은 채 쪽을 넣으려고 저장하면 빈 판이 최신 판이 된다.
+  const addPage = () => {
+    if (!canOverwrite)
+      return showBottomToast(addBlockedMessage(loadFailed, restoreFailed));
+    addPageAfterSaveRef.current = true;
+    save.mutate();
+  };
   const lessonDate = lessonLayer?.taughtAt
     ? `${Number(lessonLayer.taughtAt.slice(5, 7))}/${Number(lessonLayer.taughtAt.slice(8, 10))} `
     : '';
@@ -746,6 +754,12 @@ export const NoteWritePage = ({
                 />
               )}
             </section>
+            <NoteAddAfterButton
+              full={full}
+              total={pageTotal}
+              disabled={save.isPending}
+              onClick={addPage}
+            />
             {!isNew && (
               <textarea
                 id="note-handwriting"
@@ -789,21 +803,7 @@ export const NoteWritePage = ({
                 index={pageIndex}
                 ops={{
                   busy: save.isPending,
-                  addBlank: () => {
-                    // 저장 단추와 같은 차단: 저장본을 되살리는 중이거나 되살리지 못했으면 빈 판이 최신 판이 되므로 저장하지 않는다.
-                    if (!canOverwrite) {
-                      showBottomToast(
-                        loadFailed
-                          ? LOAD_FAILED_MESSAGE
-                          : restoreFailed
-                            ? '쓴 것을 다 불러오지 못했어요. 새로고침한 뒤에 쪽을 넣어 주세요.'
-                            : LOADING_MESSAGE
-                      );
-                      return;
-                    }
-                    addPageAfterSaveRef.current = true;
-                    save.mutate();
-                  },
+                  addBlank: addPage,
                   move: () => {},
                   remove: () => {},
                 }}
