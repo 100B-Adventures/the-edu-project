@@ -147,6 +147,15 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
+  it('#923 후속: 390 에서 두 자리 보기 다섯이 한 줄에 들어가게 좁은 폭 여백을 줄이고 글은 꺾지 않는다', async () => {
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    expect((await screen.findAllByTestId('blank-choice'))[0]).toHaveClass(
+      'max-shell:px-2',
+      'min-w-touch-min',
+      'whitespace-nowrap'
+    );
+  });
+
   it('S23-2 답을 고르고 제출하면 selectedAnswer 만 보내고(selfJudgement 는 null) 얻은 EXP 를 보인다', async () => {
     const user = userEvent.setup();
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);

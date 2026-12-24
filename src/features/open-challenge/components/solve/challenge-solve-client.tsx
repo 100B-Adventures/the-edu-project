@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { ChallengeShareButton } from '@/features/social';
@@ -53,6 +52,7 @@ import { CoachAside } from './coach-aside';
 import { InviteContextBanner } from './invite-context-banner';
 import { MobileAiDialog } from './mobile-ai-dialog';
 import { persistSolveResult } from './persist-result';
+import { QuestionImage } from './question-image';
 import { ShortAnswerInput } from './short-answer-input';
 import { SolveEditLayout } from './solve-edit-layout';
 import { useDrawingShare } from './use-drawing-share';
@@ -960,15 +960,11 @@ export const ChallengeSolveClient = ({
                   {challenge.questionText}
                 </p>
                 {challenge.questionImageUrl && (
-                  <div className="border-line-line2 bg-gray-1 mt-5 overflow-hidden rounded-lg border p-3">
-                    <Image
-                      src={challenge.questionImageUrl}
-                      alt={`${challenge.topic} 문제 이미지`}
-                      width={760}
-                      height={420}
-                      className="max-h-105 w-full object-contain"
-                    />
-                  </div>
+                  <QuestionImage
+                    src={challenge.questionImageUrl}
+                    alt={`${challenge.topic} 문제 이미지`}
+                    className="mt-5"
+                  />
                 )}
               </div>
             )}

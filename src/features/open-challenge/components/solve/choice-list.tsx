@@ -21,7 +21,7 @@ export const ChoiceList = ({
     data-testid="choice-list"
     role="group"
     aria-label="보기"
-    className="flex flex-nowrap items-center justify-between gap-x-2 gap-y-1"
+    className="shell:flex-nowrap flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
   >
     {choices.map((choice, idx) => {
       const isSelected = selected === choice;
@@ -35,7 +35,7 @@ export const ChoiceList = ({
           aria-label={`${idx + 1}번 ${choice !== String(idx + 1) ? choice : ''}`.trim()}
           onClick={() => onSelect(choice)}
           className={cn(
-            'rounded-control-compact min-h-touch-min flex cursor-pointer items-center gap-1 px-2 font-serif text-lg transition-colors duration-150',
+            'rounded-control-compact min-h-touch-min min-w-touch-min max-shell:gap-0.5 max-shell:px-1 flex shrink-0 cursor-pointer items-center justify-center gap-1 px-2 font-serif text-lg whitespace-nowrap transition-colors duration-150',
             isSelected
               ? 'bg-orange-1 text-orange-11 ring-orange-9 ring-[1.5px] ring-inset'
               : 'text-text-main hover:bg-gray-1'

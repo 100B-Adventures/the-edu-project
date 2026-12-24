@@ -2,8 +2,6 @@
 
 import { useState } from 'react';
 
-import Image from 'next/image';
-
 import {
   type ChallengeDetail,
   type MyChallengeDetail,
@@ -14,6 +12,7 @@ import { extractText, formatDateDot } from '@/shared/lib';
 import { Bot } from 'lucide-react';
 
 import { useMyOpenChallengeDetailQuery } from '../../hooks/use-open-challenge';
+import { QuestionImage } from './question-image';
 
 type ChallengeHistoryDialogProps = {
   challengeId: string;
@@ -147,15 +146,13 @@ export const ChallengeHistoryDialog = ({
                   {challenge.questionText}
                 </p>
                 {challenge.questionImageUrl && (
-                  <div className="border-line-line2 bg-gray-1 mt-4 overflow-hidden rounded-lg border p-3">
-                    <Image
-                      src={challenge.questionImageUrl}
-                      alt={`${challenge.topic} 문제 이미지`}
-                      width={640}
-                      height={360}
-                      className="max-h-80 w-full object-contain"
-                    />
-                  </div>
+                  <QuestionImage
+                    src={challenge.questionImageUrl}
+                    alt={`${challenge.topic} 문제 이미지`}
+                    errorHint=""
+                    className="mt-4"
+                    imageClassName="max-h-80"
+                  />
                 )}
               </section>
 

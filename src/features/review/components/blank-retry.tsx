@@ -454,7 +454,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                   onClick={() => setSelectedAnswer(choice)}
                   data-testid="blank-choice"
                   className={cn(
-                    'min-h-touch-min rounded-button font-body2-heading border px-4',
+                    'min-h-touch-min min-w-touch-min max-shell:px-2 rounded-button font-body2-heading border px-4 whitespace-nowrap',
                     on
                       ? 'border-orange-9 bg-orange-1 text-orange-10'
                       : 'border-line-line2 bg-white'
