@@ -1,16 +1,36 @@
 const DB_NAME = 'odokgong-note-drafts';
 const STORE_NAME = 'drafts';
 
-/** 트랜잭션 한 번. 연결 실패·오류·abort(용량 초과 등)는 모두 거절로 끝난다. */
+/** 여는 요청이 이 시간 안에 답하지 않으면 실패로 친다(화면이 잠긴 채 남지 않게). */
+const OPEN_TIMEOUT_MS = 4000;
+
+/** 트랜잭션 한 번. 연결 실패·무응답·오류·abort(용량 초과 등)는 모두 거절로 끝난다. */
 const run = <T>(
   mode: IDBTransactionMode,
   job: (store: IDBObjectStore) => IDBRequest<T> | IDBRequest<IDBValidKey>
 ) =>
   new Promise<unknown>((resolve, reject) => {
     const open = indexedDB.open(DB_NAME, 1);
+    let gaveUp = false;
+    const giveUp = (reason: string) => {
+      gaveUp = true;
+      clearTimeout(timer);
+      reject(new Error(reason));
+    };
+    const timer = setTimeout(
+      () => giveUp('draft open timeout'),
+      OPEN_TIMEOUT_MS
+    );
+    open.onblocked = () => giveUp('draft open blocked');
     open.onupgradeneeded = () => open.result.createObjectStore(STORE_NAME);
-    open.onerror = () => reject(open.error ?? new Error('draft open'));
+    open.onerror = () => {
+      clearTimeout(timer);
+      reject(open.error ?? new Error('draft open'));
+    };
     open.onsuccess = () => {
+      // 이미 실패로 알린 뒤에 늦게 열리면 아무것도 쓰지 않는다.
+      if (gaveUp) return open.result.close();
+      clearTimeout(timer);
       try {
         const transaction = open.result.transaction(STORE_NAME, mode);
         const fail = () =>

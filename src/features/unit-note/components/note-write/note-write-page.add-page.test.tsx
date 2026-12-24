@@ -133,7 +133,6 @@ vi.mock('@/shared/components/drawing', async (importOriginal) => {
     }),
     SolutionDrawingPad: function Pad({
       onStrokesChange,
-      initialStrokes,
       store,
       persistKey,
       resetVersion,
@@ -141,7 +140,6 @@ vi.mock('@/shared/components/drawing', async (importOriginal) => {
       onStrokesChange: (
         strokes: Array<{ id: string; points: never[] }>
       ) => void;
-      initialStrokes?: Array<{ id: string }>;
       store?: { photos: Array<{ id: string; src?: string }> };
       persistKey?: string;
       resetVersion?: number;
@@ -167,9 +165,7 @@ vi.mock('@/shared/components/drawing', async (importOriginal) => {
             data-key={persistKey ?? 'none'}
             data-reset={resetVersion ?? 0}
           />
-          <p data-testid="initial-strokes">
-            {(initialStrokes ?? []).map((stroke) => stroke.id).join(',')}
-          </p>
+
           <button
             type="button"
             onClick={() => onStrokesChange([{ id: 'stroke-1', points: [] }])}
@@ -399,6 +395,107 @@ describe('기존 쪽의 둘째 초안 칸(#919 3차 브라우저 확인)', () =>
     await user.click(saveButton());
     await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
     expect(mocks.saveVersion.mock.calls[0]?.[2]).toContain('srv-1');
+  });
+});
+
+describe('잠금 중의 복구 단추(#919 4차 리뷰 1)', () => {
+  it('T-NWR-LOCK-1 초안이 남은 쪽에서 저장본 읽기가 실패해도 다시 불러오기·이어 쓰기·지우기는 잠기지 않는다', async () => {
+    store.set('12:91', oldDraft);
+    mocks.versions.mockRejectedValue(new Error('net'));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    const retry = await screen.findByRole(
+      'button',
+      { name: '다시 불러오기' },
+      { timeout: 4000 }
+    );
+    await screen.findByTestId('note-draft-resume');
+    for (const button of [
+      retry,
+      screen.getByRole('button', { name: '이어 쓰기' }),
+      screen.getByRole('button', { name: '지우기' }),
+    ])
+      expect(button.closest('[inert]')).toBeNull();
+    mocks.versions.mockResolvedValue([
+      { id: 1, versionNo: 1, handwriting: '{"strokes":[]}' },
+    ]);
+    await user.click(retry);
+    const resume = screen.getByRole('button', { name: '이어 쓰기' });
+    await waitFor(() => expect(resume).toBeEnabled());
+    expect(paper()).toHaveAttribute('inert');
+    await user.click(resume);
+    await waitFor(() => expect(paper()).not.toHaveAttribute('inert'));
+  });
+});
+
+describe('기존 쪽의 노트 제목(#919 4차 리뷰 2)', () => {
+  const titled = () =>
+    mocks.detail.mockImplementation(() => {
+      const value = detailWith([90, 91, 92]);
+      return {
+        data: { detail: { ...value.data.detail, title: '극한 정리' } },
+      };
+    });
+  const open91 = () => {
+    mocks.rename.mockClear();
+    mocks.versions.mockResolvedValue([
+      {
+        id: 1,
+        versionNo: 1,
+        handwriting: '{"text":"메모","strokes":[]}',
+      },
+    ]);
+    return renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+  };
+  const title = () => screen.getByTestId('note-title-input');
+
+  it('T-NWR-TITLE-1 저장된 제목이 보이고, 열기만 해서는 초안이 없고, 안 바꾸면 이름 바꾸기를 보내지 않는다', async () => {
+    titled();
+    const user = userEvent.setup();
+    open91();
+    await waitFor(() => expect(title()).toHaveValue('극한 정리'));
+    await autosave();
+    expect(mocks.saveDraft).not.toHaveBeenCalled();
+    await draw(user);
+    await autosave();
+    // 손대지 않은 제목은 초안에 담지 않는다(나중에 이어 써도 그때의 저장 제목이 선다).
+    expect(JSON.parse(store.get('12:91') ?? '{}').title).toBe('');
+    await user.click(saveButton());
+    await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+    expect(mocks.rename).not.toHaveBeenCalled();
+  });
+
+  it('T-NWR-TITLE-2 이어 쓰면 초안 제목이 이기고 저장할 때 그 제목으로 바꾼다', async () => {
+    titled();
+    store.set('12:91', draftOf({ title: '초안 제목' }));
+    const user = userEvent.setup();
+    open91();
+    await user.click(await screen.findByRole('button', { name: '이어 쓰기' }));
+    await waitFor(() => expect(title()).toHaveValue('초안 제목'));
+    await user.click(saveButton());
+    await waitFor(() => expect(mocks.rename).toHaveBeenCalledWith('초안 제목'));
+  });
+
+  it('T-NWR-TITLE-3 제목이 없는 초안을 이어 쓰면 저장된 제목이 남는다', async () => {
+    titled();
+    store.set('12:91', draftOf({}));
+    const user = userEvent.setup();
+    open91();
+    await user.click(await screen.findByRole('button', { name: '이어 쓰기' }));
+    await waitFor(() =>
+      expect(screen.queryByTestId('note-draft-resume')).toBeNull()
+    );
+    expect(title()).toHaveValue('극한 정리');
   });
 });
 

@@ -154,14 +154,12 @@ vi.mock('@/shared/components/drawing', async (importOriginal) => ({
   }),
   SolutionDrawingPad: ({
     onStrokesChange,
-    initialStrokes,
     store,
     persistKey,
     resetVersion,
   }: {
     onStrokesChange: (strokes: Array<{ id: string; points: never[] }>) => void;
-    initialStrokes?: Array<{ id: string }>;
-    store?: { photos: Array<{ id: string; src?: string }> };
+    store?: Record<'photos' | 'strokes', Array<{ id: string; src?: string }>>;
     persistKey?: string;
     resetVersion?: number;
   }) => (
@@ -180,7 +178,7 @@ vi.mock('@/shared/components/drawing', async (importOriginal) => ({
         data-reset={resetVersion ?? 0}
       />
       <p data-testid="initial-strokes">
-        {(initialStrokes ?? []).map((stroke) => stroke.id).join(',')}
+        {(store?.strokes ?? []).map((stroke) => stroke.id).join(',')}
       </p>
       <button
         type="button"

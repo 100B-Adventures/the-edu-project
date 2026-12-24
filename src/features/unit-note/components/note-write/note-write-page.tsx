@@ -157,7 +157,9 @@ export const NoteWritePage = ({
   const router = useRouter();
   const queryClient = useQueryClient();
   const [text, setText] = useState('');
-  const [noteTitle, setNoteTitle] = useState('');
+  // 사용자가 고친 제목만 상태로 쥔다. 안 고쳤으면 기존 쪽은 저장된 노트 제목이 보인다(불러온 것은 편집이 아니다).
+  const [editedTitle, setNoteTitle] = useState<string | null>(null);
+  const noteTitle = editedTitle ?? (isNew ? '' : (unitDetail?.title ?? ''));
   // 도구 상태는 공용 도구 막대와 필기 칸이 나눠 쥔다. 처음부터 펜(D-162 ③).
   const padControls = usePadControls();
   // 획 문서(획 + 되돌리기 기록)는 패드 밖에서 쥔다: 전체 화면을 켜고 꺼도 패드가 다시 만들어질 뿐 기록은 그대로다(AC-85c-2).
@@ -240,7 +242,6 @@ export const NoteWritePage = ({
   // 시안 E-NWR-5: 저장하지 않은 채 나갔던 초안이 이 기기에 있으면 "이어 쓰기"를 제안한다.
   const draft = useNoteDraft(draftKey);
   const pendingDraft = draft.pending;
-  const [resumedStrokes, setResumedStrokes] = useState<Stroke[] | null>(null);
   const versionsQuery = useQuery({
     queryKey: ['unit-note', 'page-versions', pageId],
     queryFn: () => collaborationApi.versions(pageId as number),
@@ -312,7 +313,8 @@ export const NoteWritePage = ({
     JSON.stringify({
       text,
       strokes,
-      title: noteTitle,
+      // 안 고친 제목은 담지 않는다: 이어 쓸 때 그때의 저장 제목이 선다.
+      title: editedTitle ?? '',
       photos: await photosToDraft(photos, {
         onTrim: notifyDraftTrimmed,
       }),
@@ -405,7 +407,8 @@ export const NoteWritePage = ({
         setTitlePending(true);
         // 제목 바꾸기가 성공한 뒤에만 저장 성공으로 친다. 실패하면 쪽 번호를 쥔 채 던진다(다시 저장하면 새 쪽을 만들지 않는다).
         if (pageId === undefined) createdPageRef.current = result.pageId;
-        if (title) await rename.mutateAsync(title);
+        if (editedTitle !== null && title && title !== unitDetail?.title)
+          await rename.mutateAsync(title);
         savedResultRef.current = null;
         setTitlePending(false);
         createdPageRef.current = null;
@@ -562,8 +565,7 @@ export const NoteWritePage = ({
       setStrokes(saved.strokes);
       strokeStore.setStrokes(saved.strokes);
       strokeSigRef.current = strokeSig(saved.strokes);
-      setResumedStrokes(saved.strokes);
-      setNoteTitle(saved.title ?? '');
+      setNoteTitle(saved.title || null);
       photoSigRef.current = photoSignature(restored);
       strokeStore.setPhotos(restored);
       touch();
@@ -652,8 +654,9 @@ export const NoteWritePage = ({
               <section
                 data-testid="note-write-paper"
                 aria-label="필기 칸"
-                inert={draft.locked}
-                className={`shadow-odok-paper relative overflow-hidden rounded-md bg-white ${pendingDraft ? 'opacity-40' : ''}`}
+                // 읽기 실패 때는 여기에 '다시 불러오기'만 선다. 잠그는 것은 필기와 입력뿐이다.
+                inert={draft.locked && !loadFailed}
+                className={`shadow-odok-paper relative overflow-hidden rounded-md bg-white ${pendingDraft && !loadFailed ? 'opacity-40' : ''}`}
               >
                 {lessonRefId !== undefined && lessonLayer && (
                   <NoteWriteLessonBoard
@@ -665,11 +668,9 @@ export const NoteWritePage = ({
                 {padReady ? (
                   <div>
                     <SolutionDrawingPad
-                      key={resumedStrokes ? 'resumed' : 'saved'}
                       height={padHeight}
                       controls={padControls}
                       resetVersion={padReset}
-                      initialStrokes={resumedStrokes ?? latestSaved?.strokes}
                       onStrokesChange={handleStrokes}
                       photoActions={{
                         patch: photoOps.patch,

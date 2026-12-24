@@ -44,4 +44,38 @@ describe('기기 초안 저장소 실패(#919 3차 리뷰 6)', () => {
     expect(failed).toHaveBeenCalled();
     await expect(clearNoteDraft('k')).resolves.toBe(false);
   }, 2000);
+
+  it.each([
+    ['응답이 없으면', () => ({ open: () => ({}) })],
+    [
+      '막히면(onblocked)',
+      () => ({
+        open: () => {
+          const request = { onblocked: null as Handler };
+          setTimeout(() => request.onblocked?.(), 0);
+          return request;
+        },
+      }),
+    ],
+  ])(
+    'T-DRAFT-STORE-2 여는 요청이 %s 정한 시간 안에 실패로 끝난다(#919 4차 리뷰 4)',
+    async (_name, fake) => {
+      vi.useFakeTimers();
+      vi.stubGlobal('indexedDB', fake());
+      const failed = vi.fn();
+      const results = Promise.all([
+        saveNoteDraft('k', 'v').then(
+          () => 'saved',
+          () => 'rejected'
+        ),
+        loadNoteDraft('k', failed),
+        clearNoteDraft('k'),
+      ]);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await expect(results).resolves.toEqual(['rejected', null, false]);
+      expect(failed).toHaveBeenCalled();
+      vi.useRealTimers();
+    },
+    2000
+  );
 });
