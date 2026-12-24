@@ -680,7 +680,10 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     expect(rail.className).toContain('max-shell:fixed');
     expect(rail.className).toContain('max-shell:top-auto');
     expect(rail.className).toContain('max-shell:right-0');
-    expect(rail.className).toContain('max-shell:bottom-33');
+    // 고정 8.25rem 이 아니라 아래 막대 높이 위에 앉는다(#916: 제출 뒤 세 줄 막대의 사진 단추를 덮던 것).
+    expect(rail.className).toContain(
+      'max-shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+0.5rem)]'
+    );
 
     // 시안 .cho: 보기 다섯이 한 줄(① ~ ⑤ 가로 배치)
     expect(screen.getByTestId('choice-list').className).toContain(

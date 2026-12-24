@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import Image from 'next/image';
 import Link from 'next/link';
 
 import {
@@ -19,6 +18,7 @@ import {
   PageAttachmentList,
   usePageAttachments,
 } from '@/features/open-challenge/components/solve/page-attachments';
+import { QuestionBody } from '@/features/open-challenge/components/solve/question-body';
 import { SolutionPanel } from '@/features/open-challenge/components/solve/solution-panel';
 import {
   SolveBoard,
@@ -691,26 +691,24 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               paperColumns
               problem={
                 <div className="p-card-pad flex min-w-0 flex-col gap-3">
-                  <p className="font-body1-heading text-text-main">
-                    {challenge?.questionText ??
+                  <QuestionBody
+                    number={
+                      challenge?.questionNumber != null
+                        ? `${challenge.questionNumber}.`
+                        : null
+                    }
+                    points={challenge?.points}
+                    text={
+                      challenge?.questionText ??
                       item?.questionText ??
                       item?.title ??
-                      '문제'}
-                  </p>
-                  {(challenge?.questionImageUrl ?? item?.questionImageUrl) && (
-                    <span className="relative block h-64 w-full">
-                      <Image
-                        src={
-                          (challenge?.questionImageUrl ??
-                            item?.questionImageUrl) as string
-                        }
-                        alt="문제"
-                        fill
-                        unoptimized
-                        className="object-contain object-left"
-                      />
-                    </span>
-                  )}
+                      '문제'
+                    }
+                    imageUrl={
+                      challenge?.questionImageUrl ?? item?.questionImageUrl
+                    }
+                    imageAlt="문제"
+                  />
                   {!wideAnswerBar && (
                     <div className="border-line-line1 border-t pt-3">
                       {answerPicker}
