@@ -67,7 +67,16 @@ type SolveBoardProps = {
   partner?: ReactNode;
   /** 짝 문제 번호가 내 번호보다 앞이면 짝을 왼쪽에 둔다 */
   partnerFirst?: boolean;
+  /** 시험지형에서 짝 문제가 없어도 왼쪽 문제 · 오른쪽 풀이 두 열(풀이노트·백지, 1024 이상 좌우 배치) */
+  paperColumns?: boolean;
 };
+
+/** 위아래로 끌 때 문제 칸이 두 칸 높이에서 차지하는 범위(시안 solve.html --th 10~70%) */
+const STACK_MIN = 0.1;
+const STACK_MAX = 0.7;
+const STACK_STEP = 40;
+/** 풀이 칸이 이보다 낮아지면 쓰기 어렵다 */
+const PAD_FLOOR = 240;
 
 /**
  * 풀이·풀이노트·백지가 함께 쓰는 본문 틀(시안 solve.html .paper / .body).
@@ -85,9 +94,11 @@ export const SolveBoard = ({
   defaultSplit,
   partner,
   partnerFirst = false,
+  paperColumns = false,
 }: SolveBoardProps) => {
   const paper = view === 'paper';
   const paired = paper && partner != null;
+  const columns = paper && !paired && paperColumns;
   // FDD SV5: 분할선으로 바꾼 비율(없으면 보기 모드 비율). 새로 고침 뒤에도 남는다.
   const [split, setSplit] = useState<SplitStep | null>(null);
   useEffect(() => setSplit(readSplit()), []);
@@ -112,15 +123,54 @@ export const SolveBoard = ({
     return () => window.removeEventListener('resize', sync);
   }, []);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const padHeight = paper
+  // 위아래로 쌓인 두 칸은 가운데 줄을 세로로 끌어 높이를 나눈다(시안 solve.html .div row-resize).
+  const problemRef = useRef<HTMLElement>(null);
+  const natural = useRef(0);
+  const [shift, setShift] = useState(0);
+  const rows = !paper && (stacked || orientation === 'col');
+  useEffect(() => {
+    natural.current = 0;
+    setShift(0);
+    problemRef.current?.style.removeProperty('height');
+  }, [view, rows]);
+  const basePadHeight = paper
     ? paired
       ? PAPER_PAIR_PAD_HEIGHT
-      : PAPER_SOLO_PAD_HEIGHT
+      : columns && !stacked && orientation === 'row'
+        ? Math.max(PAPER_SOLO_PAD_HEIGHT, viewportHeight - 260)
+        : PAPER_SOLO_PAD_HEIGHT
     : full
       ? Math.max(520, window.innerHeight - (stacked ? 340 : 270))
       : stacked
         ? STACKED_PAD_HEIGHT[view]
         : Math.max(520, viewportHeight - 260);
+  const padHeight = Math.max(PAD_FLOOR, basePadHeight - shift);
+  const resizeProblem = (next: number) => {
+    const node = problemRef.current;
+    if (!node) return;
+    if (!natural.current) natural.current = node.offsetHeight;
+    const total = natural.current + basePadHeight;
+    const height = Math.round(
+      Math.min(total * STACK_MAX, Math.max(total * STACK_MIN, next))
+    );
+    node.style.height = `${height}px`;
+    setShift(height - natural.current);
+  };
+  const rowSplitter = {
+    percent: natural.current
+      ? Math.round(
+          ((natural.current + shift) / (natural.current + basePadHeight)) * 100
+        )
+      : 34,
+    onDrag: (clientY: number) => {
+      const node = problemRef.current;
+      if (node) resizeProblem(clientY - node.getBoundingClientRect().top);
+    },
+    onStep: (direction: -1 | 1) => {
+      const node = problemRef.current;
+      if (node) resizeProblem(node.offsetHeight + direction * STACK_STEP);
+    },
+  };
 
   return (
     <div
@@ -138,6 +188,7 @@ export const SolveBoard = ({
           paper && 'max-w-page-max mx-auto gap-0 bg-white shadow-lg',
           // 짝 문제가 있으면 한 장에 두 문제를 나란히(shell 이상), 없으면 한 열(문제 → 풀이 칸)
           paired && 'shell:grid-cols-2',
+          columns && 'shell:data-[lay=row]:grid-cols-2',
           // 문제 크게·반반·풀이 크게는 1024 이상 좌우 배치일 때 비율을 바꾼다. 위아래 배치는 한 줄.
           // 직접 끌어 정한 비율(split)이 있으면 그 비율이 이긴다(A082).
           activeSplit === null &&
@@ -149,7 +200,7 @@ export const SolveBoard = ({
           activeSplit !== null && !paper && SPLIT_GRID_CLASS[activeSplit]
         )}
       >
-        {!paper && (
+        {!paper && !rows && (
           <SolveSplitter
             containerRef={bodyRef}
             step={activeSplit ?? 50}
@@ -167,17 +218,26 @@ export const SolveBoard = ({
         )}
         <div
           data-testid="solve-own-column"
-          // 시험지형만 문제 → 풀이 칸을 한 열로 묶는다. 다른 보기는 두 칸이 그대로 격자 칸이다.
+          // 시험지형(짝 있음·한 열)만 문제 → 풀이 칸을 한 열로 묶는다. 나머지는 두 칸이 바깥 격자의 열을 그대로 쓴다.
+          // display:contents 는 상자가 없어 배치 측정이 두 칸을 못 보므로 subgrid 로 둔다(칸 구조는 보기를 바꿔도 같아 필기판이 다시 만들어지지 않는다).
           className={cn(
-            paper ? 'flex min-w-0 flex-col' : 'contents',
+            paper && !columns
+              ? 'flex min-w-0 flex-col'
+              : 'gap-content-gap col-span-full grid min-w-0 grid-cols-subgrid',
+            columns && 'gap-0',
             paired && !partnerFirst && 'shell:border-gray-12 shell:border-r-2'
           )}
         >
           <section
+            ref={problemRef}
             aria-label="문제"
             data-testid="solve-problem"
             className={cn(
               'relative min-w-0 overflow-hidden',
+              // 끌어 줄인 뒤에는 문제 칸 안에서 스크롤한다
+              rows && 'overflow-y-auto',
+              columns &&
+                'shell:group-data-[lay=row]/split:border-b-0 shell:group-data-[lay=row]/split:border-r shell:group-data-[lay=row]/split:border-gray-12',
               paper
                 ? 'border-line-line1 border-b'
                 : 'border-line-line1 rounded-card border bg-white'
@@ -185,6 +245,7 @@ export const SolveBoard = ({
           >
             {problem}
           </section>
+          {rows ? <SolveSplitter rows={rowSplitter} /> : null}
           <section
             aria-label="풀이 칸"
             data-testid="solve-pad"

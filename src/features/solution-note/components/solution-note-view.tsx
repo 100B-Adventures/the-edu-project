@@ -587,7 +587,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         defaultView="paper"
         showLogo={false}
         titleSlot={
-          <div className="gap-inline-gap flex min-w-0 items-center">
+          <div className="gap-inline-gap shell:flex-1 shell:basis-48 flex min-w-0 items-center">
             <BackButton
               homeHref={PRIVATE.DASHBOARD.STUDENT}
               label="내 학습으로"
@@ -665,6 +665,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             view={view}
             full={shell.full}
             orientation={orientation}
+            paperColumns
             problem={
               <SolutionNoteProblem
                 detail={detail}

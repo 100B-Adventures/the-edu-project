@@ -636,7 +636,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           <div
             role="toolbar"
             aria-label="쓰기 도구와 참고"
-            className="gap-inline-gap max-shell:flex-wrap shell:max-odok-wide:flex-wrap flex min-w-0 flex-1 items-center"
+            className="gap-inline-gap flex min-w-0 flex-1 flex-wrap items-center"
           >
             <SolveToolBar
               className="shell:shrink-0"
@@ -647,12 +647,16 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             {wideAnswerBar && (
               <div
                 data-testid="blank-answer-line"
-                className="min-w-0 shrink-0"
+                // 주관식 입력칸은 폭을 다 차지해 제출 단추를 밀어내므로 좁게 둔다
+                className={cn(
+                  'min-w-0 shrink-0',
+                  challenge?.answerType !== 'MULTIPLE_CHOICE' && 'w-40'
+                )}
               >
                 {answerPicker}
               </div>
             )}
-            <p className="text-gray-8 font-body2-normal shell:truncate shell:max-odok-wide:order-first shell:max-odok-wide:basis-full max-shell:basis-full min-w-0 flex-1">
+            <p className="text-gray-8 font-body2-normal shell:whitespace-nowrap shell:max-odok-wide:order-first shell:max-odok-wide:basis-full max-shell:basis-full max-shell:min-w-0 flex-1">
               {answerStatus}
             </p>
             <Button
@@ -684,6 +688,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               orientation={orientation}
               bodyTestId="solve-edit-body"
               defaultSplit={40}
+              paperColumns
               problem={
                 <div className="p-card-pad flex min-w-0 flex-col gap-3">
                   <p className="font-body1-heading text-text-main">
