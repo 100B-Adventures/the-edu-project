@@ -538,7 +538,26 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     );
   });
 
-  test('T-S2-UI-03 선언 저장 뒤 WAITING 안내와 공개 설정을 분리한다', async () => {
+  test('T-S2-UI-03b 예전에 AI 평가에 동의한 선언의 평가는 다시 들어와도 보인다', async () => {
+    sessionStorage.setItem('declare-last-saved-id', '9');
+    Object.assign(mocks, {
+      getDeclaration: vi.fn().mockResolvedValue({
+        id: 9,
+        kind: 'RESOLVE',
+        body: '매일 한 문제를 다시 풀겠다.',
+        redactedPreview: '매일 한 문제를 다시 풀겠다.',
+        visibility: 'PRIVATE',
+        evalStatus: 'COMPLETED',
+        evaluation: '목표가 분명해요',
+      }),
+    });
+    renderWithProviders(<DeclarationPage />);
+
+    expect(await screen.findByText('다짐 평가가 도착했어요')).toBeVisible();
+    sessionStorage.clear();
+  });
+
+  test('T-S2-UI-03 선언 저장에는 AI 평가가 없고(PRD AC-87a) 공개 설정만 보인다', async () => {
     mocks.createDeclaration.mockResolvedValue({
       id: 9,
       kind: 'RESOLVE',
@@ -553,15 +572,12 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     fireEvent.change(screen.getByLabelText('자기선언 한 줄과 본문'), {
       target: { value: '매일 한 문제를 다시 풀겠다.' },
     });
-    fireEvent.click(screen.getByRole('checkbox'));
+    expect(screen.queryByRole('checkbox')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '나만 보기로 저장' }));
 
-    expect(await screen.findByText('평가는 나중에 붙어요')).toBeVisible();
-    expect(screen.getByText(/선언은 안전하게 저장됐어요/)).toBeVisible();
-    expect(
-      screen.queryByRole('button', { name: /재시도/ })
-    ).not.toBeInTheDocument();
-    expect(screen.getByText('커뮤니티 공개 설정')).toBeVisible();
+    expect(await screen.findByText('커뮤니티 공개 설정')).toBeVisible();
+    expect(screen.queryByText(/평가/)).toBeNull();
+    expect(mocks.createDeclaration.mock.calls.at(-1)?.[2]).toBe(false);
     expect(screen.getByText('비공개 저장')).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: '익명으로 공개하기' }));

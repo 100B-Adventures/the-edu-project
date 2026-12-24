@@ -39,6 +39,8 @@ type ScreenStateProps = {
     description?: string;
     action?: ReactNode;
     icon?: ReactNode;
+    /** 부모에 좌우 여백이 있는 화면은 'w-full' 을 준다. */
+    className?: string;
     /** 'page' 면 화면 가운데 안내 한 장(시안 E-ROOM-1). */
     variant?: 'inline' | 'page';
   };
@@ -114,6 +116,7 @@ export const ScreenState = ({
       <EmptyState
         icon={forbidden?.icon}
         variant={forbidden?.variant}
+        className={forbidden?.className}
         title={forbidden?.title ?? '찾을 수 없어요'}
         description={
           forbidden?.description ??

@@ -246,6 +246,7 @@ export const OfficeFrame = ({
         error={{ onRetry: () => summaryQuery.refetch() }}
         forbidden={{
           variant: 'page',
+          className: 'w-full',
           icon: (
             <Lock
               aria-hidden

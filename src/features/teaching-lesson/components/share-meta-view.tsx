@@ -14,7 +14,7 @@ import { Button, EmptyState } from '@/shared/components/ui';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { useRole } from '@/shared/hooks/use-role';
 import { useQuery } from '@tanstack/react-query';
-import { Link2 } from 'lucide-react';
+import { Link as LinkIcon } from 'lucide-react';
 
 type Props = { token: string };
 
@@ -73,7 +73,7 @@ export const ShareMetaView = ({ token }: Props) => {
         data-testid="share-expired"
         variant="page"
         icon={
-          <Link2
+          <LinkIcon
             aria-hidden
             className="size-10"
           />
@@ -85,6 +85,7 @@ export const ShareMetaView = ({ token }: Props) => {
             asChild
             variant="outlined"
             size="cta"
+            className="border-line-line1"
           >
             <Link href="/">오독공 홈으로</Link>
           </Button>

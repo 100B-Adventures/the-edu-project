@@ -163,14 +163,21 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
       '실행 기록',
     ]);
 
-    // 오른쪽: 가져오기 자리표시 · 글 · AI 평가 · 공개 스위치 · 규칙 · 저장
+    // 오른쪽: 가져오기 자리표시 · 사진 · 글 · 공개 스위치 · 규칙 · 저장 (PRD AC-87a: AI 다면 평가 없음)
     expect(
       within(composer).getByTestId('declare-source-slot')
     ).toHaveTextContent('준비 중');
     expect(
       within(composer).getByLabelText('자기선언 한 줄과 본문')
     ).toBeVisible();
-    expect(within(composer).getByText(/AI 다면 평가/)).toBeVisible();
+    expect(within(composer).queryByText(/AI 다면 평가/)).toBeNull();
+    expect(
+      within(composer)
+        .getByTestId('declare-photo')
+        .compareDocumentPosition(
+          within(composer).getByLabelText('자기선언 한 줄과 본문')
+        ) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
     expect(
       within(composer).getByText(/순위나 점수는 만들지 않아요/)
     ).toBeVisible();
@@ -219,7 +226,9 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     expect(
       await within(composer).findByAltText('올릴 사진 미리보기')
     ).toBeInTheDocument();
-    const save = within(composer).getByRole('button', { name: '공개하고 다짐하기' });
+    const save = within(composer).getByRole('button', {
+      name: '공개하고 다짐하기',
+    });
     expect(save).toBeDisabled();
     fireEvent.click(within(composer).getByTestId('declare-photo-confirm'));
     expect(save).toBeEnabled();
@@ -239,7 +248,9 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     renderWithProviders(<DeclarationPage />);
     const composer = await screen.findByTestId('declare-composer');
     fireEvent.change(within(composer).getByTestId('declare-photo-input'), {
-      target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] },
+      target: {
+        files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })],
+      },
     });
     expect(
       await within(composer).findByText('사진 파일(JPG·PNG)만 올릴 수 있어요.')
@@ -304,9 +315,7 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
   test('T-FRM-25 목록이 비면 시안 빈 문구를 보이고 올리기 카드 틀은 그대로다', async () => {
     mocks.feed.mockResolvedValue([]);
     renderWithProviders(<DeclarationPage />);
-    expect(
-      await screen.findByText('아직 올라온 다짐이 없어요')
-    ).toBeVisible();
+    expect(await screen.findByText('아직 올라온 다짐이 없어요')).toBeVisible();
     expect(screen.getByTestId('declare-composer')).toBeVisible();
   });
 

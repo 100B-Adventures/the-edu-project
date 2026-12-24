@@ -116,11 +116,12 @@ const RequestRow = ({
         data-testid={`teacher-request-open-${index}`}
         onClick={onToggle}
         className={cn(
-          'min-h-touch-min px-card-pad flex w-full items-center justify-between gap-3 py-3 text-left',
+          // 시안 .rh: 줄 높이 64px 이상, 안 간격 14x20
+          'px-card-pad flex min-h-16 w-full items-center justify-between gap-3 py-3.5 text-left',
           open && 'bg-orange-1'
         )}
       >
-        <span className="flex min-w-0 flex-col">
+        <span className="flex min-w-0 flex-col gap-1">
           <b className="font-body2-heading text-text-main truncate">
             {request.studentName || '학생'}
             {request.viaInvite && (
@@ -132,7 +133,7 @@ const RequestRow = ({
               </span>
             )}
           </b>
-          <small className="font-caption-normal text-gray-9">
+          <small className="font-label-heading text-gray-10">
             {requestMetaLabel(request)}
           </small>
         </span>
@@ -341,10 +342,12 @@ export const TeacherRequestsPage = () => {
 
   return (
     <PageLayout className="gap-block-gap shell:px-8 flex max-w-240! flex-col">
-      <PageTitle>선생님 홈</PageTitle>
+      <PageTitle className="text-odok-done-title-mobile! odok-title:text-odok-done-title!">
+        선생님 홈
+      </PageTitle>
       <p
         data-testid="teacher-requests-summary"
-        className="border-line-line1 rounded-card font-caption-heading text-gray-9 px-card-pad flex flex-wrap items-center gap-x-5 gap-y-1 border bg-white py-3"
+        className="border-line-line1 rounded-card font-label-heading text-gray-10 px-card-pad flex flex-wrap items-center gap-x-4 gap-y-1.5 border bg-white py-3"
       >
         <span>이번 주</span>
         <span>

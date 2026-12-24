@@ -34,7 +34,7 @@ const WaitTutorialInner = () => {
     <section
       aria-label="기다리는 동안 튜토리얼"
       data-testid="lesson-wait-tutorial"
-      className="border-odok-acc-line bg-orange-1 rounded-card flex flex-col gap-3 border p-5"
+      className="border-odok-acc-line bg-orange-1 rounded-odok-done-card flex flex-col gap-2.5 border p-4.5"
     >
       <b className="font-headline2-heading text-text-main">
         {done ? '선생님에게 오늘 한 것을 보냈어요' : '기다리는 동안 튜토리얼'}
@@ -54,7 +54,7 @@ const WaitTutorialInner = () => {
         <Button
           asChild
           size="large"
-          className="font-body2-heading mt-1 min-h-13 w-full"
+          className="font-body2-heading mt-1 h-14 w-full"
         >
           <Link
             href={href}

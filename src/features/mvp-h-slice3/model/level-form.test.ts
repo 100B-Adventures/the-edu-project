@@ -5,6 +5,7 @@ import {
   LEVEL_OUT_GRADE,
   buildStartInput,
   canLeaveLevelForm,
+  levelFormFromProfile,
   levelFormMissingGoal,
   levelProblemsEyebrow,
 } from './level-form';
@@ -62,9 +63,25 @@ describe('레벨 정보 입력 → 서버 네 칸(시안 3.1.9 form)', () => {
     const base = { ...EMPTY_LEVEL_FORM, grade: '고1', targetGrade: '3등급' };
     expect(canLeaveLevelForm(base)).toBe(false);
     expect(canLeaveLevelForm({ ...base, worries: ['실수가 많음'] })).toBe(true);
-    const out = { ...EMPTY_LEVEL_FORM, grade: LEVEL_OUT_GRADE, worryText: '막막해요' };
+    const out = {
+      ...EMPTY_LEVEL_FORM,
+      grade: LEVEL_OUT_GRADE,
+      worryText: '막막해요',
+    };
     expect(levelFormMissingGoal(out)).toBe(true);
     expect(canLeaveLevelForm(out)).toBe(false);
     expect(canLeaveLevelForm({ ...out, outGoal: '검정고시' })).toBe(true);
+  });
+});
+
+describe('학교 밖 학생 이어 풀기', () => {
+  test('T-LF-TARGET 고민 글에 접은 목표 등급은 칸으로 돌아오고 다시 내도 한 번만 붙는다', () => {
+    const form = levelFormFromProfile({
+      schoolLevel: 'N수',
+      goal: '수능 · 미적분',
+      worry: '시간이 부족해요 / 목표 등급: 2등급',
+    } as Parameters<typeof levelFormFromProfile>[0]);
+    expect(form.targetGrade).toBe('2등급');
+    expect(form.worryText).toBe('시간이 부족해요');
   });
 });

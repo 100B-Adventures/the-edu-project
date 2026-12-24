@@ -59,20 +59,20 @@ const TRACKS: { id: RequestTrack; title: string; hint: string }[] = [
 ];
 
 export const CHIP_BASE =
-  'rounded-button min-h-12 border px-4 font-body2-heading inline-flex items-center';
+  'rounded-button min-h-12 border px-4 font-body2-heading inline-flex items-center justify-center';
 export const chipClass = (on: boolean) =>
   cn(
     CHIP_BASE,
     on
       ? 'border-gray-12 bg-gray-12 text-white'
-      : 'border-line-line2 text-text-main bg-white'
+      : 'border-line-line1 text-text-main bg-white'
   );
 
 /** 선생님 카드(시안 .tc). 사진·이름·한 줄 소개·"1:1 신청 받는 중". */
 export const TeacherCard = () => (
   <div
     data-testid="lesson-teacher-card"
-    className="border-line-line1 rounded-card p-card-pad gap-block-gap grid grid-cols-[4.5rem_minmax(0,1fr)] items-center border bg-white"
+    className="border-line-line1 rounded-odok-done-card grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 border bg-white p-4"
   >
     <OdokImage
       src={ODOK_ASSETS.icon.profileTeacher}
@@ -81,10 +81,10 @@ export const TeacherCard = () => (
     />
     <div className="flex min-w-0 flex-col">
       <b className="font-headline2-heading text-text-main">르네T · 조성진</b>
-      <small className="font-caption-normal text-gray-9">
+      <small className="font-caption-normal text-gray-10">
         수학 · 고1~고3 · 12년차 · 연세대 석·박사 과정
       </small>
-      <small className="font-caption-normal text-gray-9">
+      <small className="font-caption-normal text-gray-10">
         19살부터 과외 · 학생·학부모 300명+ · 수능 수학 1등급 50명+
       </small>
       <span className="font-caption-heading text-system-success-text bg-system-success-alt mt-1.5 inline-flex self-start rounded-full px-2.5">
@@ -117,7 +117,7 @@ export const Field = ({
 );
 
 export const INPUT =
-  'border-line-line2 rounded-button min-h-13 w-full border bg-white px-3.5 font-body2-heading';
+  'border-line-line1 rounded-button min-h-13 w-full border bg-white px-3.5 font-body2-heading';
 
 export type LessonRequestFieldsProps = {
   track: RequestTrack;
@@ -167,7 +167,7 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
                 'rounded-button font-body1-heading flex min-h-16 flex-col justify-center border px-4 py-2.5 text-left',
                 on
                   ? 'border-gray-12 bg-gray-12 text-white'
-                  : 'border-line-line2 text-text-main bg-white'
+                  : 'border-line-line1 text-text-main bg-white'
               )}
             >
               {item.title}

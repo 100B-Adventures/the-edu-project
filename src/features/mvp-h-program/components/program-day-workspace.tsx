@@ -398,7 +398,8 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
         isOpen={doneOpen}
         onOpenChange={setDoneOpen}
       >
-        <Dialog.Content className="max-w-110 items-center gap-3 p-7 text-center">
+        {/* 시안 .done .bx: 440px 이하, 화면 양옆 여백. max-w-dialog-viewport 가 늘 이겨서 ! 로 덮는다. */}
+        <Dialog.Content className="w-11/12 max-w-110! items-center gap-3 p-7 text-center">
           <span className="bg-orange-1 text-orange-10 font-body1-heading animate-pop inline-flex h-9 items-center rounded-full px-3.5">
             +30 EXP
           </span>

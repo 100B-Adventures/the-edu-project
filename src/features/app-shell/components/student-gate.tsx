@@ -30,9 +30,9 @@ export type StudentGateProps = {
 };
 
 const primary =
-  'bg-odok-cta rounded-control font-label-heading min-h-touch-min inline-flex items-center justify-center px-5 text-white';
+  'bg-odok-cta rounded-button font-label-heading min-h-touch-min inline-flex items-center justify-center px-5 text-white';
 const ghost =
-  'border-line-line1 text-gray-12 rounded-control font-label-heading min-h-touch-min inline-flex items-center justify-center border bg-white px-5';
+  'border-line-line1 text-gray-12 rounded-button font-label-heading min-h-touch-min inline-flex items-center justify-center border bg-white px-5';
 
 /**
  * 로그인 뒤 지금 보던 화면으로 돌아오게 하는 로그인 주소(PRD AC-90f·AC-64b, `returnTo`).
