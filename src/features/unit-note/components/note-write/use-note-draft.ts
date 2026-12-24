@@ -62,7 +62,11 @@ export const useNoteDraft = (draftKey: string) => {
     pending,
     checked,
     /** 안내에 답했다(이어 쓰기 성공). */
-    resolve: () => setPending(null),
+    resolve: () => {
+      // 옆 칸은 화면이 지난 초안으로 바뀌어 저장본에 안 담긴다. 지우지 않고 다음 진입에 올린다.
+      wroteNext.current = false;
+      setPending(null);
+    },
     /** 학생이 '지우기'를 눌렀다. */
     discard: () => {
       void clearNoteDraft(draftKey);

@@ -197,6 +197,8 @@ beforeEach(() => {
   for (const fn of [mocks.append, mocks.upload, mocks.clearDraft, mocks.toast])
     fn.mockClear();
   mocks.saveDraft.mockClear();
+  mocks.push.mockClear();
+  mocks.saveVersion.mockClear();
   mocks.updatePage.mockReset();
   mocks.updatePage.mockResolvedValue(appended([]));
   mocks.upload.mockResolvedValue({ mediaId: 'media-blank' });
@@ -265,6 +267,22 @@ describe('쪽 추가와 확인하지 않은 초안(#919 재리뷰 1)', () => {
     await user.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
     expect(mocks.clearDraft).not.toHaveBeenCalledWith('12:new');
+  });
+
+  it('T-NWR-ADD-R5 답하기 전에 새로 쓴 것은 지난 초안을 이어 쓰고 저장해도 남는다', async () => {
+    withDraft(draftOf({ strokes: [{ id: 'old', points: [] }] }));
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await screen.findByTestId('note-draft-resume');
+    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
+    await act(() => new Promise((done) => setTimeout(done, 1100)));
+    await user.click(screen.getByRole('button', { name: '이어 쓰기' }));
+    await waitFor(() =>
+      expect(screen.queryByTestId('note-draft-resume')).toBeNull()
+    );
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    expect(mocks.clearDraft).not.toHaveBeenCalledWith('12:new:next');
   });
 });
 
