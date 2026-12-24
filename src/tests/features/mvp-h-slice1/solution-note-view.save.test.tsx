@@ -481,6 +481,10 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     expect(mocks.upload).toHaveBeenCalledWith(
       expect.objectContaining({ baseBackground: 'data:image/jpeg;base64,UE5H' })
     );
+    // <img> 가 채운 CORS 헤더 없는 캐시를 쓰지 않는다.
+    expect(fetchSpy).toHaveBeenCalledWith('https://cdn.example/old.png', {
+      cache: 'reload',
+    });
     fetchSpy.mockRestore();
   });
 

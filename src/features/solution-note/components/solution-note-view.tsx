@@ -248,7 +248,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           }
         }
       } else if (pngUrl && isDrawableSrc(pngUrl)) {
-        const response = await fetch(pngUrl);
+        // <img> 가 먼저 받아 둔 캐시에는 CORS 헤더가 없어 그대로 fetch 하면 막힌다. 새로 받는다.
+        const response = await fetch(pngUrl, { cache: 'reload' });
         if (stale()) return;
         if (!response.ok) throw new Error('이전 판 그림을 받지 못했어요.');
         const reencoded = await handwritingRepository.photoToDataUrl(
