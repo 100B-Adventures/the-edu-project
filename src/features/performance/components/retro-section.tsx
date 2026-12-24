@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import Link from 'next/link';
 
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
+import { cn } from '@/shared/lib';
 
 type Mood = 'TIRED' | 'OKAY' | 'FOCUSED';
 export type RetroRow = {
@@ -25,7 +26,39 @@ const MOOD_LABEL: Record<Mood, string> = {
 };
 const FIRST_COUNT = 4;
 
+/** 이번 주 월요일(기기 시각)의 yyyy-MM-dd. */
+const thisMonday = () => {
+  const day = new Date();
+  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+};
+
 const dayOf = (iso: string) => String(Number(iso.slice(8, 10)));
+
+/** 시안 perf.html `.ai` — 옅은 남색 상자에 둥근 AI 표시와 한 줄. */
+const AiLine = ({
+  children,
+  testId,
+  className,
+}: {
+  children: ReactNode;
+  testId?: string;
+  className?: string;
+}) => (
+  <p
+    data-testid={testId}
+    className={cn(
+      'rounded-card font-body2-normal text-text-main flex items-start gap-2.5 bg-indigo-50 px-3 py-2.5',
+      className
+    )}
+  >
+    <b className="bg-ai-mark font-caption-heading grid size-7 shrink-0 place-items-center rounded-full text-white">
+      AI
+    </b>
+    <span className="min-w-0 self-center">{children}</span>
+  </p>
+);
 
 /** 시안 perf.html:23-30 `.rt` — 96px 날짜 칸 + 본문. 기분은 글자로만 말한다(색 평가 없음). */
 const RetroCard = ({ row }: { row: RetroRow }) => (
@@ -50,23 +83,20 @@ const RetroCard = ({ row }: { row: RetroRow }) => (
       {row.text && (
         <p className="font-body1-heading text-text-main">{row.text}</p>
       )}
-      {row.aiSummary && (
-        <p
-          data-testid="perf-retro-ai"
-          className="bg-orange-1 rounded-row font-body2-normal text-text-main mt-2 px-3 py-2"
+      {row.aiSummary ? (
+        <AiLine
+          testId="perf-retro-ai"
+          className="mt-2"
         >
-          <b className="font-caption-heading text-orange-9 mr-2">AI</b>
           {row.aiSummary}
-        </p>
-      )}
-      {!row.aiSummary && (
-        <p
-          data-testid="perf-retro-ai-empty"
-          className="rounded-row font-body2-normal text-gray-9 mt-2 bg-indigo-50 px-3 py-2"
+        </AiLine>
+      ) : (
+        <AiLine
+          testId="perf-retro-ai-empty"
+          className="text-gray-9 mt-2"
         >
-          <b className="font-caption-heading mr-2 text-indigo-700">AI</b>
           AI 한 줄을 준비 중이에요
-        </p>
+        </AiLine>
       )}
       {(row.teacherLetters ?? []).map((letter) => (
         <div
@@ -122,7 +152,9 @@ export const RetroSection = ({
       className="gap-content-gap flex flex-col"
     >
       <div className="gap-inline-gap flex flex-wrap items-baseline">
-        <h2 className="font-headline2-heading text-text-main">{title}</h2>
+        <h2 className="text-odok-section-sm shell:text-odok-section text-text-main font-extrabold">
+          {title}
+        </h2>
         <small className="font-body2-heading text-gray-9">
           {rows.length}개 · 선생님 편지 {letterCount}
         </small>
@@ -184,12 +216,28 @@ export const RetroSection = ({
       ) : (
         <ul className="gap-content-gap flex flex-col">
           {filter === 'all' && (
+            // 시안 .rt.rsum: 왼쪽 날짜 칸(이번 주 · 개수 · 회고 · 요약) + AI 요약 상자
             <li
               data-testid="perf-retro-summary"
-              className="rounded-section border-orange-4 bg-orange-1 p-card-pad font-body2-normal text-text-main border"
+              className="rounded-section border-odok-acc-line bg-orange-1 shell:grid-cols-[6rem_minmax(0,1fr)] grid grid-cols-[4rem_minmax(0,1fr)] overflow-hidden border"
             >
-              <b className="font-caption-heading mr-2 text-indigo-700">AI</b>
-              {summary ?? '회고가 더 쌓이면 이번 주 AI 요약이 보여요.'}
+              <div className="bg-gray-1 border-line-line1 gap-inline-gap-xs flex flex-col items-center justify-center border-r p-2">
+                <small className="font-caption-normal text-gray-9">
+                  이번 주
+                </small>
+                <b className="font-headline2-heading text-text-main numeric-tabular">
+                  {rows.filter((row) => row.reflectDate >= thisMonday()).length}
+                </b>
+                <small className="font-caption-normal text-gray-9">회고</small>
+                <span className="font-caption-heading border-line-line1 rounded-pill border bg-white px-2 py-0.5">
+                  요약
+                </span>
+              </div>
+              <div className="p-card-pad">
+                <AiLine>
+                  {summary ?? '회고가 더 쌓이면 이번 주 AI 요약이 보여요.'}
+                </AiLine>
+              </div>
             </li>
           )}
           {visible.map((row) => (

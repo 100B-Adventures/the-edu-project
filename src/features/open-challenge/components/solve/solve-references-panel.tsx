@@ -125,7 +125,8 @@ export const SolveReferencesPanel = ({
         try {
           let file = item.file;
           if (!file) {
-            const response = await fetch(item.thumb);
+            // 목록의 <img> 가 받아 둔 캐시에는 CORS 헤더가 없다. 새로 받는다.
+            const response = await fetch(item.thumb, { cache: 'reload' });
             if (!response.ok) throw new Error('이미지를 불러오지 못했어요.');
             const blob = await response.blob();
             file = new File([blob], `${item.title || '참고 사진'}.jpg`, {

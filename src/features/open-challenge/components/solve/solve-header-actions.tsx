@@ -135,7 +135,11 @@ const FocusButton = () => {
       onClick={() => shell?.setFocus(!active)}
       className={cn(
         'border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min font-body2-heading flex items-center justify-center gap-1 border px-2',
-        active ? 'bg-gray-12 text-white' : 'text-gray-9 bg-white'
+        // 좁은 폭: 보이는 상자는 32px(::before), 누르는 자리는 44px.
+        'max-shell:before:border-line-line1 max-shell:before:rounded-control-compact max-shell:relative max-shell:isolate max-shell:border-0 max-shell:bg-transparent! max-shell:before:absolute max-shell:before:inset-1.5 max-shell:before:-z-10 max-shell:before:border',
+        active
+          ? 'bg-gray-12 max-shell:before:bg-gray-12 text-white'
+          : 'text-gray-9 max-shell:before:bg-white bg-white'
       )}
     >
       <Focus size={18} />
@@ -218,7 +222,7 @@ export const SolveHeaderActions = ({
           />
         </div>
         <div className="shell:order-5 max-shell:contents flex items-center gap-1">
-          <span className="max-shell:[&_button]:order-5! max-shell:[&_button]:size-8! max-shell:[&_button]:min-h-0! max-shell:[&_button]:min-w-0! contents">
+          <span className="max-shell:[&_button]:order-5! max-shell:[&_button]:-m-1.5! contents">
             <FocusButton />
           </span>
           <span className="max-shell:hidden shell:order-5 contents">

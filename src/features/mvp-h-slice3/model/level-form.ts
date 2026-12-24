@@ -5,7 +5,12 @@ import type { LevelStartInput } from './types';
  * 서버는 학년·현재 상태·목표·고민 네 글자 칸과 최근 등급 숫자만 받는다. 시안의 칩 여러 개를
  * 아래 `buildStartInput` 에서 그 네 칸에 접어 넣고, 서버에 없는 칸(공부 범위·교재 등)은 고민 글 뒤에 덧붙인다.
  */
-export const LEVEL_TARGET_GRADES = ['1등급', '2등급', '3등급', '4등급'] as const;
+export const LEVEL_TARGET_GRADES = [
+  '1등급',
+  '2등급',
+  '3등급',
+  '4등급',
+] as const;
 export const LEVEL_GRADES = ['고1', '고2', '고3'] as const;
 /** 시안 `OUT`: 학교에 다니지 않는 학생의 넷째 선택지 이름. 서버 학년 칸(30자)에 그대로 들어간다. */
 export const LEVEL_OUT_GRADE = '학교에 다니지 않아요(검정고시·N수 등)';
@@ -101,6 +106,8 @@ const digitOf = (examGrade: string) => {
 
 const clip = (text: string, max: number) => text.slice(0, max);
 
+const TARGET_PREFIX = '목표 등급: ';
+
 export const buildStartInput = (
   form: LevelFormState,
   consent: { privacyConsent: boolean; aiConsent: boolean }
@@ -113,6 +120,8 @@ export const buildStartInput = (
         form.outScoreKind ||
         '입력 안 함';
   const background = [
+    // 학교 밖 학생의 goal 칸에는 목표 종류가 들어가므로 고른 목표 등급은 고민 글에 덧붙인다.
+    out && form.targetGrade ? `${TARGET_PREFIX}${form.targetGrade}` : '',
     form.studied.length > 0 ? `공부해 온 것: ${form.studied.join(', ')}` : '',
     form.textbook.trim() ? `교재: ${form.textbook.trim()}` : '',
   ].filter(Boolean);
@@ -141,11 +150,23 @@ export const buildStartInput = (
 };
 
 /** 이어 풀기로 돌아온 응시 정보에서 고를 수 있는 칸을 다시 채운다(글자 칸에 접어 넣은 값이라 일부만 복원). */
-export const levelFormFromProfile = (profile: LevelStartInput): LevelFormState => ({
-  ...EMPTY_LEVEL_FORM,
-  grade: profile.schoolLevel,
-  ...(profile.goal.includes(' · ') || LEVEL_OUT_GOALS.some((g) => g === profile.goal)
-    ? { outGoal: profile.goal.split(' · ')[0] ?? '', outRange: profile.goal.split(' · ')[1] ?? '' }
-    : { targetGrade: profile.goal }),
-  worryText: profile.worry,
-});
+export const levelFormFromProfile = (
+  profile: LevelStartInput
+): LevelFormState => {
+  // 고민 글에 덧붙였던 목표 등급은 칸으로 되돌린다. 남겨 두면 다시 낼 때 두 번 붙는다.
+  const parts = profile.worry?.split(' / ') ?? [];
+  const folded = parts.find((part) => part.startsWith(TARGET_PREFIX));
+  return {
+    ...EMPTY_LEVEL_FORM,
+    grade: profile.schoolLevel,
+    ...(profile.goal.includes(' · ') ||
+    LEVEL_OUT_GOALS.some((g) => g === profile.goal)
+      ? {
+          outGoal: profile.goal.split(' · ')[0] ?? '',
+          outRange: profile.goal.split(' · ')[1] ?? '',
+          targetGrade: folded?.slice(TARGET_PREFIX.length) ?? '',
+        }
+      : { targetGrade: profile.goal }),
+    worryText: parts.filter((part) => part !== folded).join(' / '),
+  };
+};

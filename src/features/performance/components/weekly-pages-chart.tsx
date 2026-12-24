@@ -16,7 +16,7 @@ const SCALE_MIN = 40;
 const SEGMENTS = [
   { key: 'pages', label: '개념노트', color: 'bg-orange-9' },
   { key: 'blankSolves', label: '풀이', color: 'bg-orange-5' },
-  { key: 'reviews', label: '회독', color: 'bg-gray-6' },
+  { key: 'reviews', label: '회독', color: 'bg-gray-4' },
 ] as const;
 const sumOf = (k: Kinds) => k.pages + k.blankSolves + k.reviews;
 
@@ -82,9 +82,7 @@ export const WeeklyPagesChart = ({
     <figure
       data-testid="perf-chart"
       className="border-line-line1 rounded-section p-card-pad relative border bg-white pb-3"
-      aria-label={
-        period === 'week' ? '주마다 쓴 쪽' : '지금까지 쓴 쪽'
-      }
+      aria-label={period === 'week' ? '주마다 쓴 쪽' : '지금까지 쓴 쪽'}
     >
       {period === 'week' && (
         <div

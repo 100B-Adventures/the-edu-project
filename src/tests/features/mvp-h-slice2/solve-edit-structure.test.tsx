@@ -321,13 +321,13 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     await user.click(screen.getByRole('tab', { name: '반반' }));
     const body = screen.getByTestId('solve-edit-body');
     expect(body.className).toContain(
-      'group-data-[view=split]/shell:grid-cols-2'
+      'group-data-[view=split]/shell:grid-cols-[38fr_62fr]'
     );
     screen.getByTestId('solve-splitter').focus();
     await user.keyboard('{ArrowLeft}');
-    expect(body.className).toContain('grid-cols-[4fr_6fr]');
+    expect(body.className).toContain('grid-cols-[3fr_7fr]');
     expect(body.className).not.toContain(
-      'group-data-[view=split]/shell:grid-cols-2'
+      'group-data-[view=split]/shell:grid-cols-[38fr_62fr]'
     );
     await user.click(screen.getByRole('button', { name: '위아래 배치' }));
     expect(body).toHaveAttribute('data-lay', 'col');
@@ -680,7 +680,10 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     expect(rail.className).toContain('max-shell:fixed');
     expect(rail.className).toContain('max-shell:top-auto');
     expect(rail.className).toContain('max-shell:right-0');
-    expect(rail.className).toContain('max-shell:bottom-33');
+    // 고정 8.25rem 이 아니라 아래 막대 높이 위에 앉는다(#916: 제출 뒤 세 줄 막대의 사진 단추를 덮던 것).
+    expect(rail.className).toContain(
+      'max-shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+0.5rem)]'
+    );
 
     // 시안 .cho: 보기 다섯이 한 줄(① ~ ⑤ 가로 배치)
     expect(screen.getByTestId('choice-list').className).toContain(

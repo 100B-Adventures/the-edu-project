@@ -9,6 +9,7 @@ import type { Stroke } from '@/shared/components/drawing';
 import type { PhotoObject } from '@/shared/components/drawing';
 import { loadPhotoBitmap } from '@/shared/components/drawing/lib/load-photo-image';
 import { normalizeStrokes } from '@/shared/components/drawing/lib/normalize-strokes';
+import { strokesLayoutHeight } from '@/shared/components/drawing/lib/render-strokes';
 import { timeoutSignal, withTimeout } from '@/shared/lib/with-timeout';
 
 /** 획 JSON 스키마 버전. 바꾸면 서버 저장분과 호환이 깨지므로 새 번호를 만든다. */
@@ -54,10 +55,7 @@ export const resolveLayout = (strokes: Stroke[]) => {
     (max, stroke) => Math.max(max, stroke.layoutWidth ?? 0),
     0
   );
-  const height = strokes.reduce(
-    (max, stroke) => Math.max(max, stroke.layoutHeight ?? 0),
-    0
-  );
+  const height = strokesLayoutHeight(strokes, width);
   return {
     layoutWidth: width > 0 ? Math.round(width) : DEFAULT_LAYOUT_WIDTH,
     layoutHeight: height > 0 ? Math.round(height) : DEFAULT_LAYOUT_HEIGHT,

@@ -248,7 +248,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           }
         }
       } else if (pngUrl && isDrawableSrc(pngUrl)) {
-        const response = await fetch(pngUrl);
+        // <img> 가 먼저 받아 둔 캐시에는 CORS 헤더가 없어 그대로 fetch 하면 막힌다. 새로 받는다.
+        const response = await fetch(pngUrl, { cache: 'reload' });
         if (stale()) return;
         if (!response.ok) throw new Error('이전 판 그림을 받지 못했어요.');
         const reencoded = await handwritingRepository.photoToDataUrl(
@@ -553,7 +554,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                   ensureAttempt={() =>
                     Promise.resolve(String(detail.challengeAttemptId))
                   }
-                  onAttemptCleared={() => undefined}
                   drawingStrokes={strokes}
                 />
               ) : (
@@ -569,6 +569,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           ...(history.panel ? [history.panel] : []),
           {
             id: 'references',
+            noEnlarge: true,
             label: '참고자료',
             content: (
               <SolveReferencesPanel
@@ -587,7 +588,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         defaultView="paper"
         showLogo={false}
         titleSlot={
-          <div className="gap-inline-gap flex min-w-0 items-center">
+          <div className="gap-inline-gap shell:flex-1 shell:basis-48 flex min-w-0 items-center">
             <BackButton
               homeHref={PRIVATE.DASHBOARD.STUDENT}
               label="내 학습으로"
@@ -665,6 +666,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             view={view}
             full={shell.full}
             orientation={orientation}
+            paperColumns
             problem={
               <SolutionNoteProblem
                 detail={detail}
@@ -723,6 +725,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                           }
                         >
                           <SolutionDrawingPad
+                            hideSavedAt
                             controls={controls}
                             store={ink}
                             photoActions={{
@@ -768,7 +771,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           />
         )}
       </EditShell>
-      {history.dialog}
       {consentDialog}
     </div>
   );

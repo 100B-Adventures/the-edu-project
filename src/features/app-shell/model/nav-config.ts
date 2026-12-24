@@ -65,8 +65,8 @@ const STUDENT_HOME = item(
   '내 학습',
   PRIVATE.DASHBOARD.STUDENT,
   'learn',
-  // 시안 solve.html: 백지 다시 풀기와 풀이노트(제출한 풀이 상세)도 '내 학습' 이 강조된다(QA C-7, 디자인 QA C3).
-  /^\/dashboard\/student(\/?$|\/review\/blank\/|\/solution-notes\/\d+\/?$)/,
+  // 시안 solve.html: 문제 풀이·백지 다시 풀기·풀이노트(제출한 풀이 상세)는 '내 학습' 이 강조된다(QA C-7, 디자인 QA C3).
+  /^(?:\/dashboard\/student(?:\/?$|\/review\/blank\/|\/solution-notes\/\d+\/?$)|\/open-challenge\/\d+\/?$)/,
   '내 학습'
 );
 const NOTES = item(

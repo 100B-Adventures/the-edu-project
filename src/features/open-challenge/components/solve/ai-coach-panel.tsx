@@ -17,20 +17,10 @@ import { ShowErrorToast, cn } from '@/shared/lib';
 import { trackOcCoachUse, trackOcSolutionView } from '@/shared/lib/analytics';
 import { katex } from '@mdit/plugin-katex';
 import { renderToString } from 'katex';
-import {
-  BookOpenCheck,
-  Bot,
-  PenLine,
-  RotateCcw,
-  Send,
-  Settings,
-  TriangleAlert,
-} from 'lucide-react';
+import { BookOpenCheck, Bot, PenLine, Send, TriangleAlert } from 'lucide-react';
 import MarkdownIt from 'markdown-it';
 
 import {
-  useAbandonAiCoachingSessionMutation,
-  useAiCoachingPreferenceEnumsQuery,
   useChallengeSolutionMutation,
   useCreateAiCoachingSessionMutation,
   useGuestCoachMessageMutation,
@@ -40,9 +30,7 @@ import {
 } from '../../hooks/use-open-challenge';
 import { solutionAskCopy } from '../../model/solution-ask';
 import {
-  type AiCoachSettingOption,
   type AiCoachSettings,
-  AiCoachSettingsDialog,
 } from './ai-coach-settings-dialog';
 
 type AiCoachProgressStep = 'concept' | 'approach' | 'hint' | 'final';
@@ -72,7 +60,6 @@ type AiCoachPanelProps = {
   hasGuestSession?: boolean;
   openingMessage?: string;
   ensureAttempt: () => Promise<string>;
-  onAttemptCleared: () => void;
   onSessionChange?: (sessionId: string | null) => void;
   // 학생이 풀이 공간에 쓴 손글씨 strokes. 메시지 전송 시 스냅샷을 업로드해
   // AI 가 "현재 풀이"를 보고 코칭하도록 넘긴다.
@@ -247,14 +234,6 @@ const toPreferencePayload = (settings: AiCoachSettings) => ({
   customText: settings.customText,
 });
 
-const toDialogOptions = <TValue extends string>(
-  options?: { code: string; label: string }[]
-): AiCoachSettingOption<TValue>[] | undefined =>
-  options?.map((option) => ({
-    value: option.code as TValue,
-    label: option.label,
-  }));
-
 const toProgressStep = (
   progressionStep?: number | null
 ): AiCoachProgressStep | undefined => {
@@ -366,7 +345,6 @@ export const AiCoachPanel = ({
   hasGuestSession,
   openingMessage,
   ensureAttempt,
-  onAttemptCleared,
   onSessionChange,
   drawingStrokes = [],
   onSolutionViewed,
@@ -383,7 +361,6 @@ export const AiCoachPanel = ({
   const [inputMessage, setInputMessage] = useState('');
   const [status, setStatus] = useState<AiCoachStatus>('WAITING_ANSWER');
   const [settings, setSettings] = useState<AiCoachSettings | null>(null);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [sessionId, setSessionId] = useState('');
   const [isSolutionWarningOpen, setIsSolutionWarningOpen] = useState(false);
   const [hasViewedSolution, setHasViewedSolution] = useState(false);
@@ -391,16 +368,12 @@ export const AiCoachPanel = ({
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const hasStartedSessionRef = useRef(false);
 
-  const preferenceEnumsQuery = useAiCoachingPreferenceEnumsQuery({
-    enabled: isLoggedIn,
-  });
   const myPreferenceQuery = useMyAiCoachingPreferenceQuery({
     enabled: isLoggedIn,
   });
   const updatePreferenceMutation = useUpdateMyAiCoachingPreferenceMutation();
   const createSessionMutation = useCreateAiCoachingSessionMutation();
   const sendMessageMutation = useSendAiCoachingMessageMutation();
-  const abandonSessionMutation = useAbandonAiCoachingSessionMutation();
   const solutionMutation = useChallengeSolutionMutation();
   const { uploadDrawingAsync, isUploading: isUploadingDrawing } =
     useDrawingUpload();
@@ -424,7 +397,6 @@ export const AiCoachPanel = ({
     updatePreferenceMutation.isPending ||
     createSessionMutation.isPending ||
     sendMessageMutation.isPending ||
-    abandonSessionMutation.isPending ||
     solutionMutation.isPending ||
     isUploadingDrawing;
   const isSending = status === 'COACHING' || isBusy;
@@ -538,29 +510,11 @@ export const AiCoachPanel = ({
           : [createAiMessage(openingMessage ?? getIntroMessage(nextSettings))]
       );
       setStatus(settledStatus(session.status));
-      setIsSettingsOpen(false);
       return String(session.sessionId);
     } catch {
       // mutation hook에서 공통 API 에러 처리를 수행한다.
       hasStartedSessionRef.current = false;
       return null;
-    }
-  };
-
-  const handleSettingsSubmit = async (nextSettings: AiCoachSettings) => {
-    if (status === 'READY') {
-      await startCoach(nextSettings);
-      return;
-    }
-
-    try {
-      setSettings(nextSettings);
-      await updatePreferenceMutation.mutateAsync(
-        toPreferencePayload(nextSettings)
-      );
-      setIsSettingsOpen(false);
-    } catch {
-      // mutation hook에서 공통 API 에러 처리를 수행한다.
     }
   };
 
@@ -727,29 +681,6 @@ export const AiCoachPanel = ({
     });
   };
 
-  const handleRestart = async () => {
-    if (sessionId && status !== 'FINISHED' && status !== 'ABANDONED') {
-      try {
-        await abandonSessionMutation.mutateAsync(sessionId);
-      } catch {
-        return;
-      }
-    }
-    setMessages([
-      {
-        id: 'ai-opening',
-        role: 'ai',
-        content: openingMessage ?? AI_COACH_INITIAL_MESSAGE,
-        timestamp: '',
-      },
-    ]);
-    setSessionId('');
-    onSessionChange?.(null);
-    setStatus('WAITING_ANSWER');
-    onAttemptCleared();
-    hasStartedSessionRef.current = false;
-  };
-
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setInputMessage(event.target.value.slice(0, MAX_COMMENT_LENGTH));
   };
@@ -757,8 +688,6 @@ export const AiCoachPanel = ({
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') handleSendMessage();
   };
-
-  const enumOptions = preferenceEnumsQuery.data;
 
   if (!isLoggedIn) {
     return hasGuestSession ? (
@@ -931,34 +860,6 @@ export const AiCoachPanel = ({
               >
                 비슷한 개념노트 찾아줘
               </Button>
-              <span className="ml-auto flex items-center">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsSettingsOpen(true)}
-                  aria-label="AI 코치 맞춤 설정 수정"
-                >
-                  <Settings
-                    size={16}
-                    className="text-gray-7"
-                  />
-                </Button>
-                {status !== 'READY' && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleRestart}
-                    aria-label="AI 코치 다시 시작"
-                  >
-                    <RotateCcw
-                      size={16}
-                      className="text-gray-7"
-                    />
-                  </Button>
-                )}
-              </span>
             </div>
             <button
               type="button"
@@ -1005,17 +906,6 @@ export const AiCoachPanel = ({
           </div>
         </>
       </div>
-
-      <AiCoachSettingsDialog
-        isOpen={isSettingsOpen}
-        initialSettings={settings}
-        learningStageOptions={toDialogOptions(enumOptions?.learningStage)}
-        learningGoalOptions={toDialogOptions(enumOptions?.learningGoal)}
-        difficultAreaOptions={toDialogOptions(enumOptions?.difficultArea)}
-        onClose={() => setIsSettingsOpen(false)}
-        onSubmit={handleSettingsSubmit}
-        onSkip={() => setIsSettingsOpen(false)}
-      />
 
       {/* 정답 해설. 차감·트리 제외 경고 후 열람(코치보다 조용히) */}
       <Dialog

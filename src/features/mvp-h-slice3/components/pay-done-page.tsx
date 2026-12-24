@@ -120,7 +120,7 @@ const NextCard = ({
         className="size-odok-done-next-icon text-orange-9 shrink-0"
       />
     )}
-    <div className="min-w-0">
+    <div className="min-w-0 flex-1">
       <b className="text-odok-done-card-title text-text-main block font-bold">
         {title}
       </b>
@@ -152,6 +152,17 @@ const ChipLink = ({ href, children }: { href: string; children: string }) => (
     asChild
     size="chip"
     variant="outlined"
+  >
+    <Link href={href}>{children}</Link>
+  </Button>
+);
+
+/** 시안 pay-done.html `.btn.ghost`: 흰 바탕 52px 테두리 단추. */
+const GhostLink = ({ href, children }: { href: string; children: string }) => (
+  <Button
+    asChild
+    variant="outlined"
+    className="border-line-line1"
   >
     <Link href={href}>{children}</Link>
   </Button>
@@ -295,13 +306,16 @@ export const PayDonePage = () => {
   const receiptMeta = free
     ? '실전편 메일 신청자 무료 · PDF'
     : Number.isSafeInteger(amount)
-      ? `${won(amount)} · PDF`
+      ? type === 'ebook'
+        ? `${won(amount)} · PDF`
+        : won(amount)
       : 'PDF';
   const dayNo = Math.max(program?.currentDay ?? 1, 1);
 
   return (
     <main
       data-testid="mvp-h-slice3-page"
+      data-odok-white
       className="max-w-odok-done pt-odok-done-pad-top pb-odok-done-pad-bottom px-odok-done-pad-x max-shell:pt-odok-done-pad-top-mobile max-shell:pb-odok-done-pad-bottom-mobile max-shell:px-section-gap gap-odok-done-gap mx-auto flex w-full flex-col items-center text-center"
     >
       <DoneBadge waiting={waiting} />
@@ -396,7 +410,7 @@ export const PayDonePage = () => {
             onAction={startEbookPdfDownload}
             action="이론편 PDF 내려받기"
           />
-          <ChipLink href="/library">내 서재 가기</ChipLink>
+          <GhostLink href="/library">내 서재 가기</GhostLink>
         </>
       ) : (
         <>

@@ -17,11 +17,13 @@ import {
   dockReducer,
 } from '../model/dock-reducer';
 import {
+  RAIL_WINDOW_SIZE,
   type RailFold,
   type RailPanel,
   type RailScreen,
   visibleLaunchers,
 } from '../model/rail-config';
+import { sheetClass } from '../model/sheet-class';
 import { EditShellActionsContext } from '../model/shell-actions';
 import { useFloatingDrag } from '../model/use-floating-drag';
 import { useShellPersistence } from '../model/use-shell-persistence';
@@ -46,6 +48,10 @@ const RESIZE_POSITION: Record<string, string> = {
   nw: 'left-0 top-0 -translate-x-1/2 -translate-y-1/2 cursor-nw-resize',
 };
 
+/** 1023 이하 풀이 시트 윗가운데 끌개 모양(시안 _notekit.css `.win.fw-sheet .wt::before` 40×5). */
+const SHEET_HANDLE =
+  'max-shell:pt-1.5 max-shell:before:mx-auto max-shell:before:mb-1 max-shell:before:block max-shell:before:h-1.25 max-shell:before:w-10 max-shell:before:shrink-0 max-shell:before:rounded-full max-shell:before:bg-gray-5';
+
 /**
  * 창 내용이 사는 자리. 내용은 한 번 만든 host 에 포털로 그려 두고, 이 슬롯이 host 를 붙이고 뗀다.
  * 창을 닫았다 열거나 붙였다 떼도 내용의 상태(AI 질문 대화 등)가 사라지지 않는다.
@@ -69,6 +75,8 @@ type ShellPanel = {
   badge?: string | number;
   /** 오른쪽 도구 줄 런처의 작은 배지(예: 해설 비용) */
   cost?: string;
+  /** 창 머리에 '크게' 를 두지 않는다(자료 확대는 창 안 목록이 맡는 참고자료) */
+  noEnlarge?: boolean;
 };
 
 export const EditShell = ({
@@ -88,6 +96,7 @@ export const EditShell = ({
   onFullChange,
   onRailOpenRequest,
   focusTitle = '집중 중',
+  coverSheet = false,
 }: {
   /** 함수로 주면 지금 보기(view)를 받아 그린다(시험지형 덮어쓰기 등). */
   children:
@@ -124,6 +133,8 @@ export const EditShell = ({
   onRailOpenRequest?: (panelId: string, proceed: () => void) => boolean;
   /** 집중 모드 위 띠의 제목(시안 '문제 풀이' · '백지에 다시 풀기'). */
   focusTitle?: string;
+  /** 제출 전 풀이·백지: 1023 이하 창이 도구 막대까지 덮는 바닥 시트(시안 v3.1.13 _notekit.css `.win.fw-sheet`, 56vh). */
+  coverSheet?: boolean;
 }) => {
   const [focusSubSlot, setFocusSubSlot] = useState<HTMLElement | null>(null);
   // 첫 화면은 서버와 같은 값으로 그리고, 브라우저에 남은 선택은 붙은 뒤에 불러온다(서버·브라우저 첫 화면이 달라 React #418 이 나던 것).
@@ -192,6 +203,7 @@ export const EditShell = ({
     setRailFold,
     railTouched,
     initialFloating,
+    collapseRestoredOnPhone: coverSheet,
   });
 
   // D9-03: 풀이 화면 아래 도구 줄(손가락 폭에서는 줄이 꺾여 124px 까지 커진다)이 본문 끝을 가리지 않게,
@@ -260,6 +272,15 @@ export const EditShell = ({
         ? prev
         : [...prev.filter((id) => id !== panelId), panelId]
     );
+
+  const sheetClassOf = (panelId: string) =>
+    sheetClass({
+      panelId,
+      coverBar: coverSheet,
+      full,
+      collapsed: collapsedIds.includes(panelId),
+      enlarged: enlargedIds.includes(panelId),
+    });
 
   return (
     <EditShellActionsContext.Provider value={shellActions}>
@@ -425,16 +446,7 @@ export const EditShell = ({
                           ? 'shell:static shell:z-auto shell:overflow-visible shell:shadow-none fixed inset-x-2 top-17.5 bottom-37.5 z-40 overflow-auto shadow-2xl'
                           : 'shell:static shell:z-auto shell:max-h-none shell:overflow-visible shell:shadow-none fixed inset-x-2 z-40 overflow-auto shadow-2xl ' +
                               (solveScreen
-                                ? // 풀이·백지 390(시안 solve.html:177): 앱 아래 탭이 없으니 아래 도구 줄 바로 위에 올라오는 시트. 도구 줄·막힌 이유 칩·제출 단추는 가리지 않는다.
-                                  'max-shell:left-0! max-shell:right-18! max-shell:rounded-b-none! max-shell:rounded-t-2xl! max-shell:border-x-0! max-shell:bg-white! bottom-[calc(var(--edit-bar-h,0px)+env(safe-area-inset-bottom)+0.5rem)] ' +
-                                  (enlargedIds.includes(panelId)
-                                    ? 'max-h-[calc(86dvh-var(--edit-bar-h,0px))]'
-                                    : panelId === 'explanation'
-                                      ? 'max-h-[38vh] ' +
-                                        (collapsedIds.includes(panelId)
-                                          ? ''
-                                          : 'max-shell:min-h-[29dvh]') // 접으면 제목줄 높이만 쓴다. 시안 solve.html:903 해설 창 <1024 max-height 38vh
-                                      : 'max-h-[calc(60dvh-var(--edit-bar-h,0px))]')
+                                ? cn(SHEET_HANDLE, sheetClassOf(panelId))
                                 : 'bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] ' +
                                   (enlargedIds.includes(panelId)
                                     ? 'max-h-[86vh]'
@@ -448,6 +460,7 @@ export const EditShell = ({
                           label={panel.label}
                           title={panel.title ?? panel.label}
                           solveScreen={solveScreen}
+                          noEnlarge={panel.noEnlarge}
                           enlarged={enlargedIds.includes(panelId)}
                           collapsed={collapsedIds.includes(panelId)}
                           onFloat={() =>
@@ -476,7 +489,8 @@ export const EditShell = ({
                         className={cn(
                           'min-h-0 flex-1 overflow-auto',
                           // 좁은 폭: 오른쪽 참고 줄(떠 있음)이 창 안 단추(링크 붙이기 등)를 덮지 않게 줄 폭만큼 비켜 둔다.
-                          'max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10',
+                          !solveScreen &&
+                            'max-shell:group-data-[rail=open]/shell:pr-18 max-shell:group-data-[rail=fold]/shell:pr-10',
                           collapsedIds.includes(panelId) && 'hidden'
                         )}
                       >
@@ -504,8 +518,16 @@ export const EditShell = ({
                   }
                   // 1024 이상: 떠 있는 창이 기본. 오른쪽 위에서 한 칸씩 비켜 쌓인다(paper-shell 부품 1).
                   const k = Object.keys(dock.floating).length;
-                  const width = Math.min(460, window.innerWidth - 160);
-                  const height = Math.min(520, window.innerHeight - 120);
+                  // 시안 _notekit.js:19-22 place(): 창마다 제 크기, 오른쪽 도구 줄 왼쪽·머리 줄 아래에서 한 칸씩 비켜 쌓는다.
+                  const size = RAIL_WINDOW_SIZE[panelId] ?? {
+                    width: 420,
+                    height: 420,
+                  };
+                  const width = Math.min(size.width, window.innerWidth - 160);
+                  const height = Math.min(
+                    size.height,
+                    window.innerHeight - 120
+                  );
                   const x = Math.max(
                     8,
                     window.innerWidth -
@@ -514,9 +536,13 @@ export const EditShell = ({
                       24 -
                       k * Math.round(width * 0.5)
                   );
+                  const headerBottom =
+                    document
+                      .querySelector('[data-testid="edit-shell-header"]')
+                      ?.getBoundingClientRect().bottom ?? 0;
                   const y = Math.min(
                     window.innerHeight - height - 16,
-                    84 + k * 56
+                    Math.max(84, headerBottom + 12) + k * 56
                   );
                   dispatch({ type: 'FLOAT', panelId, x, y });
                   dispatch({ type: 'RESIZE', panelId, x, y, width, height });
@@ -628,6 +654,10 @@ export const EditShell = ({
                   sheetOnly={sheetOnly}
                   solveScreen={solveScreen}
                   fullscreen={fullscreen}
+                  front={
+                    zOrder.length === 0 || zOrder[zOrder.length - 1] === panelId
+                  }
+                  noEnlarge={panel.noEnlarge}
                   enlarged={enlargedIds.includes(panelId)}
                   collapsed={collapsedIds.includes(panelId)}
                   onDrag={fullscreen ? undefined : (e) => beginMove(panelId, e)}

@@ -9,7 +9,6 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { cn } from '@/shared/lib';
 
 import {
-  type LevelFormState,
   LEVEL_EXAM_GRADES,
   LEVEL_GRADES,
   LEVEL_OUT_GOALS,
@@ -19,6 +18,7 @@ import {
   LEVEL_STUDIED,
   LEVEL_TARGET_GRADES,
   LEVEL_WORRIES,
+  type LevelFormState,
   isOutOfSchool,
   levelFormMissingGoal,
 } from '../model/level-form';
@@ -53,10 +53,10 @@ const OptionGroup = ({
           aria-pressed={on}
           onClick={() => onToggle(option)}
           className={cn(
-            'rounded-pill min-h-touch-min font-body2-heading border px-4',
+            'rounded-button min-h-touch-min font-label-heading border px-4',
             on
-              ? 'border-orange-10 bg-orange-1 text-orange-11'
-              : 'border-gray-5 text-gray-11 bg-white'
+              ? 'border-orange-9 bg-orange-1 text-orange-10'
+              : 'border-line-line1 text-text-main bg-white'
           )}
         >
           {option}
@@ -158,16 +158,14 @@ export const LevelForm = ({
       data-testid="level-form"
       className="gap-block-gap flex flex-col"
     >
-      {!out && (
-        <Field label="목표 등급">
-          <OptionGroup
-            label="목표 등급 고르기"
-            options={LEVEL_TARGET_GRADES}
-            selected={[form.targetGrade]}
-            onToggle={(targetGrade) => patch({ targetGrade })}
-          />
-        </Field>
-      )}
+      <Field label="목표 등급">
+        <OptionGroup
+          label="목표 등급 고르기"
+          options={LEVEL_TARGET_GRADES}
+          selected={[form.targetGrade]}
+          onToggle={(targetGrade) => patch({ targetGrade })}
+        />
+      </Field>
       <Field label="학년">
         <OptionGroup
           label="학년 고르기"
@@ -235,7 +233,9 @@ export const LevelForm = ({
           label="요즘 고민 고르기"
           options={LEVEL_WORRIES}
           selected={form.worries}
-          onToggle={(option) => patch({ worries: toggled(form.worries, option) })}
+          onToggle={(option) =>
+            patch({ worries: toggled(form.worries, option) })
+          }
         />
         <Textarea
           aria-label="고민 더 쓰기"

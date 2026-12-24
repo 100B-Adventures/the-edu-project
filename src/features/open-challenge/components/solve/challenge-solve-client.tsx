@@ -516,13 +516,6 @@ export const ChallengeSolveClient = ({
     setGuestGradeResult(null);
   };
 
-  const handleAiAttemptCleared = () => {
-    aiAttemptIdRef.current = null;
-    startAttemptPromiseRef.current = null;
-    setAiAttemptId(null);
-    setAiSessionId(null);
-  };
-
   if (
     isChallengeLoading ||
     submittedNote.isChecking ||
@@ -602,7 +595,6 @@ export const ChallengeSolveClient = ({
     hasGuestSession,
     openingMessage: coachOpening?.message,
     ensureAttempt,
-    onAttemptCleared: handleAiAttemptCleared,
     onSessionChange: setAiSessionId,
     drawingStrokes,
     onSolutionViewed: () => {
@@ -783,7 +775,6 @@ export const ChallengeSolveClient = ({
                 (challengeHistory?.reviews.length ?? 0)
               : 0
           }
-          onOpenHistory={() => setIsHistoryOpen(true)}
         />
         {overlays}
       </>

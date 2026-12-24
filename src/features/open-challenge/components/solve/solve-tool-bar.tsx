@@ -29,12 +29,16 @@ export const SolveToolBar = ({
     controls={controls}
     onPhoto={onPickPhoto}
     photoLabel="종이 풀이 사진 올리기"
+    // 390 에서는 전체 문구가 '올…' 로 잘린다.
+    photoNarrowHidden="종이 풀이 "
     photoIconOnly={photoLabel ? false : 'desktop'}
     photoDisabled={photoFull}
     hidePhoto={!showPhoto}
     // 390: 다시 하기(PRD AC-85p)까지 여섯 개가 한 줄에 서도록 사진 단추 안 여백을 줄인다. 글자가 잘리지 않는다.
     className={cn(
       'max-shell:[&_[data-testid=edit-photo-button]]:px-2!',
+      // 누르는 자리 44px(standard-design §17.3). 보이는 것은 아이콘이라 그대로고, 위아래는 음수 여백으로 막대 높이를 지킨다.
+      'max-shell:[&_[data-testid^=edit-tool-]]:min-h-touch-min max-shell:[&_[data-testid^=edit-tool-]]:min-w-touch-min max-shell:[&_[data-testid^=edit-tool-]]:-my-0.75',
       className
     )}
   />

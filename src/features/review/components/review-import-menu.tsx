@@ -110,11 +110,21 @@ export const ReviewImportMenu = () => {
 
   const closeDialog = () => setDialog(null);
 
-  const report = (result: ImportOutcome) => {
-    setStatus(null);
+  const report = (
+    result: ImportOutcome,
+    label: string,
+    live: () => boolean
+  ) => {
+    // 새 줄 없이 겹치기만 한 결과는 창으로 알린다(시안 review.html upEdge('dup'), PRD E-UP-4). 화면을 떠났으면 안내만.
+    const duplicated =
+      result.created.length === 0 && result.skippedDuplicates.length > 0;
+    if (duplicated && live())
+      setStatus({ kind: 'dup', label, message: importResultMessage(result) });
+    else setStatus(null);
     // 넣기에 성공한 뒤에만 메모를 비운다(실패하면 쓴 내용이 그대로 있다고 안내한다).
     setMemo('');
-    showBottomToast(importResultMessage(result));
+    if (!duplicated || !live())
+      showBottomToast(importResultMessage(result));
   };
 
   const failWith = (
@@ -154,7 +164,7 @@ export const ReviewImportMenu = () => {
         ...landing(),
       });
       const goOn = live();
-      report(result);
+      report(result, PHOTO_LABEL, live);
       // 시안 review.html:265 — 사진으로 넣으면 바로 풀이 화면으로 간다(그 화면에 머물러 있을 때만).
       const first = result.created[0];
       if (first && goOn) {
@@ -209,7 +219,7 @@ export const ReviewImportMenu = () => {
         },
         ...landing(),
       });
-      report(result);
+      report(result, '교재에서 고른 문제', live);
       setTitle('');
       setPage('');
       setNumber('');
@@ -237,7 +247,7 @@ export const ReviewImportMenu = () => {
         challengeAttemptIds: [attemptId],
         ...landing(),
       });
-      report(result);
+      report(result, '오늘 푼 문제', live);
     } catch {
       failWith(
         live,

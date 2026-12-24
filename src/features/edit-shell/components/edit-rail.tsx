@@ -61,7 +61,8 @@ export const EditRail = ({
       className={cn(
         'border-line-line1 gap-inline-gap-xs shell:top-18 sticky top-0 flex shrink-0 flex-col self-start border-l bg-white p-1.5',
         mobileOverlay &&
-          'max-shell:fixed max-shell:top-auto max-shell:right-0 max-shell:bottom-33 max-shell:z-[45] max-h-[calc(100dvh-10rem)] overflow-y-auto',
+          // 아래 도구 막대 높이(--edit-bar-h)는 화면·단계마다 다르다(제출 뒤는 세 줄). 그 위에 앉아야 막대의 단추를 덮지 않는다.
+          'max-shell:fixed max-shell:top-auto max-shell:right-0 max-shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+0.5rem)] max-shell:z-[45] max-shell:group-data-[full=true]/shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+1.5rem)] max-h-[calc(100dvh-var(--edit-bar-h,7.75rem)-2rem)] overflow-y-auto',
         'rounded-l-card',
         folded ? 'w-9' : 'shell:w-21 w-18'
       )}

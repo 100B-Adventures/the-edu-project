@@ -9,6 +9,13 @@ import { StuckReasonChips } from './stuck-reason-chips';
 const ExpTag = ({ exp }: { exp: number | undefined }) =>
   exp ? <span className="font-label-heading">+{exp} EXP</span> : null;
 
+/**
+ * 390: 두 단추가 반씩 나눠 쓰면 '… +10 EXP' 가 단추 끝에 붙어 잘려 보인다. 글자는 끊지 않고,
+ * 한 줄에 안 들어가면 EXP 표식이 다음 줄로 내려간다.
+ */
+const NARROW_ACTION_CLASS =
+  'max-shell:order-2 max-shell:h-auto max-shell:min-h-control-md max-shell:min-w-0 max-shell:flex-1 max-shell:flex-wrap max-shell:content-center max-shell:gap-x-1 max-shell:gap-y-0 max-shell:px-2 max-shell:py-1 shell:shrink-0';
+
 type SolutionNoteBarProps = {
   controls: PadControls;
   reasons: string[];
@@ -79,7 +86,7 @@ export const SolutionNoteBar = ({
         isLoading={saving}
         onClick={onSaveFix}
         data-testid="note-save-fix"
-        className="max-shell:order-2 max-shell:min-w-0 max-shell:flex-1 max-shell:px-2 max-shell:whitespace-nowrap shell:shrink-0"
+        className={NARROW_ACTION_CLASS}
       >
         {fixSaved ? (
           '고친 풀이 저장함'
@@ -93,7 +100,7 @@ export const SolutionNoteBar = ({
       <Button
         onClick={onBlank}
         data-testid="note-to-blank"
-        className="max-shell:order-2 max-shell:min-w-0 max-shell:flex-1 max-shell:px-2 max-shell:whitespace-nowrap shell:shrink-0"
+        className={NARROW_ACTION_CLASS}
       >
         백지에 다시 풀기
         <ExpTag exp={blankExp} />

@@ -28,6 +28,7 @@ import {
 
 import { useCourseDetailQuery, useCourseProductsQuery } from '../../hooks';
 import { priceLabel } from '../../lib/format';
+import { EbookMobileBar } from './ebook-mobile-bar';
 
 /*
  * 전자책 판매 상세(시안 pub.ebook = legacy-v3.16.0.html SCR.ebook 27430행, 구성·순서·문구는 시안 그대로).
@@ -333,8 +334,7 @@ const BuyButton = ({
   disabled,
   onBuy,
   className,
-  short = false,
-}: BuyProps & { className?: string; short?: boolean }) => (
+}: BuyProps & { className?: string }) => (
   <Button
     size="medium"
     className={className}
@@ -342,7 +342,7 @@ const BuyButton = ({
     onClick={onBuy}
     data-testid="ebook-buy-button"
   >
-    {price && !short
+    {price
       ? `${price}에 책 받기`
       : loading
         ? '가격을 불러오는 중이에요'
@@ -932,21 +932,15 @@ export const EbookCourseDetail = ({
         </p>
       </aside>
 
-      <div
-        className="border-gray-3 bottom-odok-tabbar-height fixed inset-x-0 z-30 flex items-center gap-3 border-t bg-white px-4 py-3 lg:hidden"
-        data-testid="ebook-mobile-bar"
-      >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-caption-normal text-text-sub2 truncate">
-            내려받기 전이면 전액 환불
-          </span>
-        </span>
-        <BuyButton
-          {...buy}
-          short
-          className="shrink-0"
-        />
-      </div>
+      <EbookMobileBar
+        price={price}
+        action={
+          <BuyButton
+            {...buy}
+            className="shrink-0"
+          />
+        }
+      />
     </div>
   );
 };

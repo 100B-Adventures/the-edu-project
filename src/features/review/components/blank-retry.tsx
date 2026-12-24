@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import Image from 'next/image';
 import Link from 'next/link';
 
 import {
@@ -19,6 +18,7 @@ import {
   PageAttachmentList,
   usePageAttachments,
 } from '@/features/open-challenge/components/solve/page-attachments';
+import { QuestionBody } from '@/features/open-challenge/components/solve/question-body';
 import { SolutionPanel } from '@/features/open-challenge/components/solve/solution-panel';
 import {
   SolveBoard,
@@ -48,6 +48,7 @@ import { Skeleton } from '@/shared/components/loading';
 import {
   BackButton,
   Button,
+  Dialog,
   EmptyState,
   Input,
   showBottomToast,
@@ -87,36 +88,43 @@ const ExpiredSessionCard = ({
   onViewNotes: () => void;
   restarting: boolean;
 }) => (
-  <section
-    role="alert"
-    aria-label="세션 만료"
-    data-testid="blank-expired"
-    className="border-orange-9 bg-orange-1 rounded-card p-card-pad flex flex-col gap-3 border"
+  // 시안 solve.html E-BLK-1 은 본문 띠가 아니라 가운데 창이다
+  <Dialog
+    isOpen
+    onOpenChange={(open) => !open && onViewNotes()}
   >
-    <h2 className="font-body1-heading text-text-main">
-      시간이 지나서 새로 시작해야 해요
-    </h2>
-    <p className="font-body2-normal text-gray-9">
-      백지 풀이는 12시간 안에 내야 해요. 쓰던 필기는 이 기기에 남아 있어서 새로
-      시작한 칸에 옮겨 쓸 수 있어요
-    </p>
-    <div className="flex gap-2">
-      <Button
-        variant="outlined"
-        onClick={onViewNotes}
-        data-testid="blank-expired-view"
-      >
-        필기 보기
-      </Button>
-      <Button
-        isLoading={restarting}
-        onClick={onRestart}
-        data-testid="blank-expired-restart"
-      >
-        새로 시작하기
-      </Button>
-    </div>
-  </section>
+    <Dialog.Content
+      className="max-w-dialog-sm p-card-pad gap-3"
+      data-testid="blank-expired"
+      // 두 단추로만 닫는다. 닫혀 버리면 "새로 시작하기"로 갈 길이 없다.
+      onEscapeKeyDown={(event) => event.preventDefault()}
+      onInteractOutside={(event) => event.preventDefault()}
+    >
+      <Dialog.Title className="font-body1-heading text-text-main">
+        시간이 지나서 새로 시작해야 해요
+      </Dialog.Title>
+      <Dialog.Description className="font-body2-normal text-gray-9">
+        백지 풀이는 12시간 안에 내야 해요. 쓰던 필기는 이 기기에 남아 있어서
+        새로 시작한 칸에 옮겨 쓸 수 있어요
+      </Dialog.Description>
+      <Dialog.Footer className="justify-end">
+        <Button
+          variant="outlined"
+          onClick={onViewNotes}
+          data-testid="blank-expired-view"
+        >
+          필기 보기
+        </Button>
+        <Button
+          isLoading={restarting}
+          onClick={onRestart}
+          data-testid="blank-expired-restart"
+        >
+          새로 시작하기
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Content>
+  </Dialog>
 );
 
 const rewardText = (result: BlankRetryResult) => {
@@ -503,6 +511,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         challengeId={challengeId ?? undefined}
         rail={{ screen: 'blank' }}
         focusTitle="백지에 다시 풀기"
+        coverSheet
         extraPanels={[
           ...(history.panel ? [history.panel] : []),
           // 시안 백지 오른쪽 줄 'AI 질문'. AI 코치는 문제 시도 id 가 있어야 열려서, 첫 질문을 보낼 때에만 그 문제의 시도를 만든다.
@@ -558,7 +567,6 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                         setAiAttemptId(attemptId);
                         return attemptId;
                       }}
-                      onAttemptCleared={() => setAiAttemptId(null)}
                     />
                   ),
                 },
@@ -566,6 +574,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             : []),
           {
             id: 'references',
+            noEnlarge: true,
             label: '참고자료',
             content: (
               <SolveReferencesPanel
@@ -627,7 +636,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           <div
             role="toolbar"
             aria-label="쓰기 도구와 참고"
-            className="gap-inline-gap max-shell:flex-wrap shell:max-odok-wide:flex-wrap flex min-w-0 flex-1 items-center"
+            className="gap-inline-gap flex min-w-0 flex-1 flex-wrap items-center"
           >
             <SolveToolBar
               className="shell:shrink-0"
@@ -638,12 +647,16 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             {wideAnswerBar && (
               <div
                 data-testid="blank-answer-line"
-                className="min-w-0 shrink-0"
+                // 주관식 입력칸은 폭을 다 차지해 제출 단추를 밀어내므로 좁게 둔다
+                className={cn(
+                  'min-w-0 shrink-0',
+                  challenge?.answerType !== 'MULTIPLE_CHOICE' && 'w-40'
+                )}
               >
                 {answerPicker}
               </div>
             )}
-            <p className="text-gray-8 font-body2-normal shell:truncate shell:max-odok-wide:order-first shell:max-odok-wide:basis-full max-shell:basis-full min-w-0 flex-1">
+            <p className="text-gray-8 font-body2-normal shell:whitespace-nowrap shell:max-odok-wide:order-first shell:max-odok-wide:basis-full max-shell:basis-full max-shell:min-w-0 flex-1">
               {answerStatus}
             </p>
             <Button
@@ -675,28 +688,27 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               orientation={orientation}
               bodyTestId="solve-edit-body"
               defaultSplit={40}
+              paperColumns
               problem={
                 <div className="p-card-pad flex min-w-0 flex-col gap-3">
-                  <p className="font-body1-heading text-text-main">
-                    {challenge?.questionText ??
+                  <QuestionBody
+                    number={
+                      challenge?.questionNumber != null
+                        ? `${challenge.questionNumber}.`
+                        : null
+                    }
+                    points={challenge?.points}
+                    text={
+                      challenge?.questionText ??
                       item?.questionText ??
-                      item?.title ??
-                      '문제'}
-                  </p>
-                  {(challenge?.questionImageUrl ?? item?.questionImageUrl) && (
-                    <span className="relative block h-64 w-full">
-                      <Image
-                        src={
-                          (challenge?.questionImageUrl ??
-                            item?.questionImageUrl) as string
-                        }
-                        alt="문제"
-                        fill
-                        unoptimized
-                        className="object-contain object-left"
-                      />
-                    </span>
-                  )}
+                      // 제목은 지문이 아니다. 그림이 있으면 그림이 문제다.
+                      (item?.questionImageUrl ? '' : (item?.title ?? '문제'))
+                    }
+                    imageUrl={
+                      challenge?.questionImageUrl ?? item?.questionImageUrl
+                    }
+                    imageAlt="문제"
+                  />
                   {!wideAnswerBar && (
                     <div className="border-line-line1 border-t pt-3">
                       {answerPicker}
@@ -714,6 +726,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                     onDetach={pageAttachments.detach}
                   />
                   <SolutionDrawingPad
+                    hideSavedAt
                     controls={controls}
                     store={ink}
                     photoActions={{
@@ -746,7 +759,6 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           </div>
         )}
       </EditShell>
-      {history.dialog}
       {consentDialog}
     </div>
   );

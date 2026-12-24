@@ -14,19 +14,23 @@ export const EdgeCard = ({
   onRetry,
   dashed = false,
   testId,
+  className,
 }: {
   title: string;
   sub: string;
   onRetry: () => void;
   dashed?: boolean;
   testId?: string;
+  /** 좁은 칸에 놓을 때의 배치 덧붙임 */
+  className?: string;
 }) => (
   <div
     role="status"
     data-testid={testId}
     className={cn(
       'border-line-line2 rounded-card flex flex-wrap items-center gap-3.5 border bg-white px-4 py-3.5 text-left',
-      dashed && 'border-dashed'
+      dashed && 'border-dashed',
+      className
     )}
   >
     <WifiOff

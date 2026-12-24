@@ -69,6 +69,7 @@ export const EditToolbar = ({
   controls,
   onPhoto,
   photoLabel,
+  photoNarrowHidden,
   photoAriaLabel,
   photoToast = '종이 풀이 사진을 붙였어요',
   photoHint,
@@ -85,6 +86,8 @@ export const EditToolbar = ({
   onPhoto: (file: File) => void | boolean | Promise<void | boolean>;
   /** "종이 풀이 사진 올리기" · "종이 노트 사진 올리기" */
   photoLabel: string;
+  /** 좁은 폭에서 감추는 photoLabel 의 앞부분('종이 풀이 ' → '사진 올리기'). 접근성 이름은 전체 문구 그대로다. */
+  photoNarrowHidden?: string;
   /** 보이는 글(photoLabel)과 다른 접근성 이름이 필요할 때(노트 쓰기: 보이는 글 '사진', 이름 '사진 붙이기'). */
   photoAriaLabel?: string;
   /** 사진이 붙은 뒤 이 막대가 내는 토스트. false 면 붙이는 쪽이 직접 낸다(사진 개체: "사진을 붙였어요"). */
@@ -199,7 +202,14 @@ export const EditToolbar = ({
                 photoIconOnly === 'always' && 'sr-only'
               )}
             >
-              {photoLabel}
+              {photoNarrowHidden ? (
+                <>
+                  <span className="max-shell:hidden">{photoNarrowHidden}</span>
+                  {photoLabel.slice(photoNarrowHidden.length)}
+                </>
+              ) : (
+                photoLabel
+              )}
             </span>
           </Button>
           <PhotoCaptureDialog
