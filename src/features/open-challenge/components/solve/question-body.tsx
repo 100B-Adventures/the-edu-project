@@ -4,12 +4,14 @@ import { type ReactNode, useState } from 'react';
 
 import Image from 'next/image';
 
+import { isPlaceholderQuestionText } from '@/entities/open-challenge/core/question-placeholder';
 import { EdgeCard } from '@/shared/components/ui/edge-card';
 import { cn } from '@/shared/lib';
 
 /** 문제 이미지를 못 불러왔을 때(시안 E-SLV-2). 필기 칸은 그대로 쓸 수 있다. */
 const QuestionImage = ({ src, alt }: { src: string; alt: string }) => {
-  const [failed, setFailed] = useState(false);
+  // next/image 는 '/'·http(s) 로 시작하지 않는 주소에서 렌더 중에 던진다(화면 전체가 죽는다).
+  const [failed, setFailed] = useState(() => !/^(\/|https?:\/\/)/.test(src));
   const [attempt, setAttempt] = useState(0);
   if (failed) {
     return (
@@ -26,7 +28,7 @@ const QuestionImage = ({ src, alt }: { src: string; alt: string }) => {
     );
   }
   return (
-    <div className="border-line-line2 bg-gray-1 overflow-hidden rounded-lg border p-3">
+    <div className="border-line-line2 bg-gray-1 max-shell:p-1 overflow-hidden rounded-lg border p-3">
       <Image
         key={attempt}
         src={src}
@@ -34,6 +36,8 @@ const QuestionImage = ({ src, alt }: { src: string; alt: string }) => {
         width={760}
         height={420}
         className="max-h-105 w-full object-contain"
+        // 문제 그림 주소는 등록한 쪽이 정한다. 최적화 경로를 거치면 next.config 에 없는 호스트에서 화면이 죽는다.
+        unoptimized
         onError={() => setFailed(true)}
       />
     </div>
@@ -42,7 +46,7 @@ const QuestionImage = ({ src, alt }: { src: string; alt: string }) => {
 
 /**
  * 풀이·풀이노트·백지의 문제 칸(시안 solve.html .sheet: 같은 문제를 같은 모양으로).
- * 시안에는 그림 위 안내 글이 없다. 그림이 있으면 글은 화면 낭독기용으로만 두고, 그림은 제 높이로 바로 붙인다.
+ * 시안에는 그림 위 안내 글이 없다. 그림이 있으면 자리 채움 글만 낭독기용으로 두고(실제 지문은 보인다), 그림은 제 높이로 붙인다.
  */
 export const QuestionBody = ({
   number,
@@ -74,13 +78,15 @@ export const QuestionBody = ({
     <p
       className={cn(
         'text-text-main font-body1-normal leading-relaxed whitespace-pre-line',
-        imageUrl && 'sr-only'
+        imageUrl && isPlaceholderQuestionText(text) && 'sr-only'
       )}
     >
       {text}
     </p>
     {imageUrl && (
       <QuestionImage
+        // 문제가 바뀌면 앞 그림의 오류 상태를 버린다.
+        key={imageUrl}
         src={imageUrl}
         alt={imageAlt}
       />

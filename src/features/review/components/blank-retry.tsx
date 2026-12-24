@@ -701,8 +701,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                     text={
                       challenge?.questionText ??
                       item?.questionText ??
-                      item?.title ??
-                      '문제'
+                      // 제목은 지문이 아니다. 그림이 있으면 그림이 문제다.
+                      (item?.questionImageUrl ? '' : (item?.title ?? '문제'))
                     }
                     imageUrl={
                       challenge?.questionImageUrl ?? item?.questionImageUrl

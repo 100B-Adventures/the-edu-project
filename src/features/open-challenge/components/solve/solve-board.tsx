@@ -73,6 +73,12 @@ const ROW_MAX = 0.7;
 const ROW_STEP = 40;
 
 /**
+ * 좁은 폭에서 오른쪽 도구 막대는 종이 위에 떠 있다(화면 정의서 day.solnote 390 '오른쪽 줄 떠 있음').
+ * 문제 칸은 그 폭만큼 오른쪽을 비워 보기 번호까지 가려지지 않게 한다.
+ */
+const RAIL_GUTTER = 'max-shell:pr-12';
+
+/**
  * 풀이·풀이노트·백지가 함께 쓰는 본문 틀(시안 solve.html .paper / .body).
  * 시험지형 = 흰 종이 한 장을 두 열로 나눈다(왼쪽 문항, 오른쪽 풀이 자리, 가운데 세로선).
  * 문제 크게·반반·풀이 크게 = 두 칸 카드, 가운데 줄을 끌어 비율을 바꾼다(A082).
@@ -206,7 +212,12 @@ export const SolveBoard = ({
           />
         )}
         {paired && partnerFirst && (
-          <div className="shell:border-gray-12 shell:border-r-2 min-w-0">
+          <div
+            className={cn(
+              'shell:border-gray-12 shell:border-r-2 min-w-0',
+              RAIL_GUTTER
+            )}
+          >
             {partner}
           </div>
         )}
@@ -228,6 +239,7 @@ export const SolveBoard = ({
             data-testid="solve-problem"
             className={cn(
               'relative min-w-0 overflow-hidden',
+              RAIL_GUTTER,
               // 끌어 줄인 뒤에는 문제 칸 안에서 스크롤한다
               rows && 'overflow-y-auto',
               columns &&
@@ -253,7 +265,9 @@ export const SolveBoard = ({
             {pad(padHeight)}
           </section>
         </div>
-        {paired && !partnerFirst && <div className="min-w-0">{partner}</div>}
+        {paired && !partnerFirst && (
+          <div className={cn('min-w-0', RAIL_GUTTER)}>{partner}</div>
+        )}
       </div>
     </div>
   );
