@@ -553,7 +553,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                   ensureAttempt={() =>
                     Promise.resolve(String(detail.challengeAttemptId))
                   }
-                  onAttemptCleared={() => undefined}
                   drawingStrokes={strokes}
                 />
               ) : (
@@ -569,6 +568,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           ...(history.panel ? [history.panel] : []),
           {
             id: 'references',
+            noEnlarge: true,
             label: '참고자료',
             content: (
               <SolveReferencesPanel
@@ -770,7 +770,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           />
         )}
       </EditShell>
-      {history.dialog}
       {consentDialog}
     </div>
   );

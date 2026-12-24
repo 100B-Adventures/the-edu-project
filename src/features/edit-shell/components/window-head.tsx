@@ -37,6 +37,7 @@ type HeadProps = {
   solveScreen: boolean;
   enlarged: boolean;
   collapsed: boolean;
+  noEnlarge?: boolean;
   onEnlarge: () => void;
   onCollapse: () => void;
   onClose: () => void;
@@ -177,7 +178,7 @@ export const DockedWindowHead = ({
         />
       </Button>
     </QuietSlot>
-    <BigButton {...props} />
+    {!props.noEnlarge && <BigButton {...props} />}
     <CollapseAndClose
       {...props}
       closeTitle={`${props.label} 닫기`}
@@ -253,7 +254,7 @@ export const FloatingWindowHead = ({
             />
           </Button>
         </QuietSlot>
-        <BigButton {...props} />
+        {!props.noEnlarge && <BigButton {...props} />}
         <QuietSlot quiet={!props.enlarged && !fullscreen}>
           <Button
             variant="ghost"

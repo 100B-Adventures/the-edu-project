@@ -37,14 +37,6 @@ export const useSolveOrientation = () => {
   return [orientation, change] as const;
 };
 
-/** 쌓인 배치(1023 이하)에서 보기별 풀이 칸 높이. 반반=520 이 기준, 문제 크게는 낮게, 풀이 크게는 높게. */
-const STACKED_PAD_HEIGHT = {
-  paper: 960,
-  problem: 320,
-  split: 520,
-  solution: 760,
-} as const;
-
 /** 시험지형 풀이 칸 높이: 문제 아래에 놓이므로 낮게(짝이 있으면 한 줄에 두 장이라 더 낮게) */
 const PAPER_SOLO_PAD_HEIGHT = 560;
 const PAPER_PAIR_PAD_HEIGHT = 480;
@@ -71,12 +63,14 @@ type SolveBoardProps = {
   paperColumns?: boolean;
 };
 
-/** 위아래로 끌 때 문제 칸이 두 칸 높이에서 차지하는 범위(시안 solve.html --th 10~70%) */
-const STACK_MIN = 0.1;
-const STACK_MAX = 0.7;
-const STACK_STEP = 40;
-/** 풀이 칸이 이보다 낮아지면 쓰기 어렵다 */
-const PAD_FLOOR = 240;
+/** 위아래 두 칸에서 문제 칸이 차지하는 비율(시안 solve.html --th): 1023 이하 보기별 처음 값, 1024 이상 위아래 배치, 끌기 범위 */
+const ROW_RATIO = { problem: 0.6, split: 0.34, solution: 0.16 } as const;
+const ROW_RATIO_WIDE = 0.4;
+/** 반반·풀이 크게의 좌우 처음 문제 칸 너비(시안 solve.html --lw). 문제 크게는 62% 고정이고 나눔 줄이 없다 */
+const COLUMN_STEP = { split: 38, solution: 24 } as const;
+const ROW_MIN = 0.1;
+const ROW_MAX = 0.7;
+const ROW_STEP = 40;
 
 /**
  * 풀이·풀이노트·백지가 함께 쓰는 본문 틀(시안 solve.html .paper / .body).
@@ -125,51 +119,48 @@ export const SolveBoard = ({
   const bodyRef = useRef<HTMLDivElement>(null);
   // 위아래로 쌓인 두 칸은 가운데 줄을 세로로 끌어 높이를 나눈다(시안 solve.html .div row-resize).
   const problemRef = useRef<HTMLElement>(null);
-  const natural = useRef(0);
-  const [shift, setShift] = useState(0);
+  const [dragged, setDragged] = useState<number | null>(null);
   const rows = !paper && (stacked || orientation === 'col');
+  useEffect(() => setDragged(null), [view, rows]);
+  // 문제 칸 + 풀이 칸 높이의 합(1023 이하는 위 막대·아래 탭이 없는 화면에서 머리·도구 막대를 뺀 값)
+  const rowsTotal = full
+    ? Math.max(520, viewportHeight - (stacked ? 340 : 270))
+    : Math.max(520, viewportHeight - 260);
+  // 문제 크게는 문제 칸을 고정하고 나눔 줄을 두지 않는다(A082, 회장 12-10)
+  const fixed = view === 'problem';
+  const ratio = fixed
+    ? ROW_RATIO.problem
+    : (dragged ??
+      (view !== 'paper' && stacked ? ROW_RATIO[view] : ROW_RATIO_WIDE));
+  const problemHeight = Math.round(rowsTotal * ratio);
   useEffect(() => {
-    natural.current = 0;
-    setShift(0);
-    problemRef.current?.style.removeProperty('height');
-  }, [view, rows]);
-  const basePadHeight = paper
-    ? paired
-      ? PAPER_PAIR_PAD_HEIGHT
-      : columns && !stacked && orientation === 'row'
-        ? Math.max(PAPER_SOLO_PAD_HEIGHT, viewportHeight - 260)
-        : PAPER_SOLO_PAD_HEIGHT
-    : full
-      ? Math.max(520, window.innerHeight - (stacked ? 340 : 270))
-      : stacked
-        ? STACKED_PAD_HEIGHT[view]
-        : Math.max(520, viewportHeight - 260);
-  const padHeight = Math.max(PAD_FLOOR, basePadHeight - shift);
-  const resizeProblem = (next: number) => {
     const node = problemRef.current;
     if (!node) return;
-    if (!natural.current) natural.current = node.offsetHeight;
-    const total = natural.current + basePadHeight;
-    const height = Math.round(
-      Math.min(total * STACK_MAX, Math.max(total * STACK_MIN, next))
-    );
-    node.style.height = `${height}px`;
-    setShift(height - natural.current);
-  };
+    if (rows) node.style.height = `${problemHeight}px`;
+    else node.style.removeProperty('height');
+  }, [rows, problemHeight]);
+  const padHeight = rows
+    ? rowsTotal - problemHeight
+    : paper
+      ? paired
+        ? PAPER_PAIR_PAD_HEIGHT
+        : columns && !stacked && orientation === 'row'
+          ? Math.max(PAPER_SOLO_PAD_HEIGHT, viewportHeight - 260)
+          : PAPER_SOLO_PAD_HEIGHT
+      : full
+        ? Math.max(520, viewportHeight - 270)
+        : Math.max(520, viewportHeight - 260);
+  const resize = (next: number) =>
+    setDragged(Math.min(ROW_MAX, Math.max(ROW_MIN, next)));
   const rowSplitter = {
-    percent: natural.current
-      ? Math.round(
-          ((natural.current + shift) / (natural.current + basePadHeight)) * 100
-        )
-      : 34,
+    percent: Math.round(ratio * 100),
     onDrag: (clientY: number) => {
       const node = problemRef.current;
-      if (node) resizeProblem(clientY - node.getBoundingClientRect().top);
+      if (node)
+        resize((clientY - node.getBoundingClientRect().top) / rowsTotal);
     },
-    onStep: (direction: -1 | 1) => {
-      const node = problemRef.current;
-      if (node) resizeProblem(node.offsetHeight + direction * STACK_STEP);
-    },
+    onStep: (direction: -1 | 1) =>
+      resize(ratio + (direction * ROW_STEP) / rowsTotal),
   };
 
   return (
@@ -190,21 +181,24 @@ export const SolveBoard = ({
           paired && 'shell:grid-cols-2',
           columns && 'shell:data-[lay=row]:grid-cols-2',
           // 문제 크게·반반·풀이 크게는 1024 이상 좌우 배치일 때 비율을 바꾼다. 위아래 배치는 한 줄.
-          // 직접 끌어 정한 비율(split)이 있으면 그 비율이 이긴다(A082).
+          // 반반·풀이 크게에서 직접 끌어 정한 비율(split)이 있으면 그 비율이 이긴다(A082). 문제 크게는 고정이다.
+          'shell:data-[lay=row]:group-data-[view=problem]/shell:grid-cols-[62fr_38fr]',
           activeSplit === null &&
-            'shell:data-[lay=row]:group-data-[view=problem]/shell:grid-cols-[2fr_1fr]',
+            'shell:data-[lay=row]:group-data-[view=split]/shell:grid-cols-[38fr_62fr]',
           activeSplit === null &&
-            'shell:data-[lay=row]:group-data-[view=split]/shell:grid-cols-2',
-          activeSplit === null &&
-            'shell:data-[lay=row]:group-data-[view=solution]/shell:grid-cols-[1fr_2fr]',
-          activeSplit !== null && !paper && SPLIT_GRID_CLASS[activeSplit]
+            'shell:data-[lay=row]:group-data-[view=solution]/shell:grid-cols-[24fr_76fr]',
+          activeSplit !== null &&
+            !paper &&
+            !fixed &&
+            SPLIT_GRID_CLASS[activeSplit]
         )}
       >
-        {!paper && !rows && (
+        {!paper && !rows && !fixed && (
           <SolveSplitter
             containerRef={bodyRef}
-            step={activeSplit ?? 50}
-            hideInFocusView={activeSplit === null}
+            step={
+              activeSplit ?? COLUMN_STEP[view === 'solution' ? view : 'split']
+            }
             onChange={(next) => {
               setSplit(next);
               writeSplit(next);
@@ -224,7 +218,7 @@ export const SolveBoard = ({
             paper && !columns
               ? 'flex min-w-0 flex-col'
               : 'gap-content-gap col-span-full grid min-w-0 grid-cols-subgrid',
-            columns && 'gap-0',
+            (columns || rows) && 'gap-0',
             paired && !partnerFirst && 'shell:border-gray-12 shell:border-r-2'
           )}
         >
@@ -245,7 +239,7 @@ export const SolveBoard = ({
           >
             {problem}
           </section>
-          {rows ? <SolveSplitter rows={rowSplitter} /> : null}
+          {rows && !fixed ? <SolveSplitter rows={rowSplitter} /> : null}
           <section
             aria-label="풀이 칸"
             data-testid="solve-pad"

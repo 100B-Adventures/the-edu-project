@@ -567,7 +567,6 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                         setAiAttemptId(attemptId);
                         return attemptId;
                       }}
-                      onAttemptCleared={() => setAiAttemptId(null)}
                     />
                   ),
                 },
@@ -575,6 +574,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             : []),
           {
             id: 'references',
+            noEnlarge: true,
             label: '참고자료',
             content: (
               <SolveReferencesPanel
@@ -761,7 +761,6 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           </div>
         )}
       </EditShell>
-      {history.dialog}
       {consentDialog}
     </div>
   );

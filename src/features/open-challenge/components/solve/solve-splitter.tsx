@@ -24,8 +24,6 @@ type SolveSplitterProps =
       containerRef: RefObject<HTMLElement | null>;
       step: SplitStep;
       onChange: (next: SplitStep) => void;
-      /** 문제 크게·풀이 크게 보기는 2대1 비율이라 가운데 선이 맞지 않는다. 직접 옮긴 비율이 없으면 그 보기에서는 선을 그리지 않는다. */
-      hideInFocusView?: boolean;
       rows?: undefined;
     }
   | { rows: RowSplit };
@@ -76,7 +74,8 @@ export const SolveSplitter = (props: SolveSplitterProps) => {
           event.preventDefault();
           onStep(event.key === 'ArrowUp' ? -1 : 1);
         }}
-        className="border-line-line1 hover:border-orange-9 focus-visible:border-orange-9 col-span-full flex h-3.5 cursor-row-resize touch-none items-center justify-center border-t bg-white"
+        // 그려진 줄은 14px, 누름 영역은 위아래로 넓혀 44px 이상(before)
+        className="border-line-line1 hover:border-orange-9 focus-visible:border-orange-9 relative z-10 col-span-full flex h-3.5 cursor-row-resize touch-none items-center justify-center border-t bg-white before:absolute before:inset-x-0 before:-top-4 before:-bottom-4 before:content-['']"
       >
         <span
           aria-hidden
@@ -88,7 +87,7 @@ export const SolveSplitter = (props: SolveSplitterProps) => {
     );
   }
 
-  const { containerRef, step, onChange, hideInFocusView = false } = props;
+  const { containerRef, step, onChange } = props;
   const move = (clientX: number) => {
     const box = containerRef.current?.getBoundingClientRect();
     if (!box || box.width === 0) return;
@@ -99,7 +98,7 @@ export const SolveSplitter = (props: SolveSplitterProps) => {
       {...common}
       {...drag}
       aria-orientation="vertical"
-      aria-valuemin={30}
+      aria-valuemin={18}
       aria-valuemax={70}
       aria-valuenow={step}
       onPointerMove={(event) => dragging.current && move(event.clientX)}
@@ -113,9 +112,7 @@ export const SolveSplitter = (props: SolveSplitterProps) => {
         // 시안 solve.html .div: 흰 칸 + 왼쪽 가는 선, 가운데 작은 손잡이(10x44).
         'border-line-line1 hover:border-orange-9 focus-visible:border-orange-9 absolute inset-y-0 z-20 hidden w-3.5 -translate-x-1/2 cursor-col-resize touch-none border-l bg-white',
         'shell:group-data-[lay=row]/split:block',
-        SPLIT_HANDLE_CLASS[step],
-        hideInFocusView &&
-          'shell:group-data-[view=problem]/shell:hidden! shell:group-data-[view=solution]/shell:hidden!'
+        SPLIT_HANDLE_CLASS[step]
       )}
     >
       <span

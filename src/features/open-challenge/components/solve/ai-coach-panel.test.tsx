@@ -123,7 +123,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         isLoggedIn
         openingMessage="어디서 막혔는지 말해 줘."
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
         onSessionChange={vi.fn()}
         onMessageSent={onMessageSent}
       />
@@ -180,7 +179,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId={null}
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
       />
     );
     const input = screen.getByTestId('ai-coach-message-input');
@@ -200,7 +198,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId={null}
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
       />
     );
     fireEvent.click(screen.getByRole('button', { name: '힌트 하나만' }));
@@ -236,7 +233,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
           attemptId={null}
           isLoggedIn
           ensureAttempt={coachMocks.ensureAttempt}
-          onAttemptCleared={vi.fn()}
         />
       </EditShellActionsContext.Provider>
     );
@@ -275,7 +271,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId={null}
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
       />
     );
     const input = screen.getByTestId('ai-coach-message-input');
@@ -297,7 +292,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId={null}
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
       />
     );
     const input = screen.getByTestId('ai-coach-message-input');
@@ -348,7 +342,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId="attempt-1"
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
       />
     );
 
@@ -376,7 +369,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId={null}
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
         drawingStrokes={[
           {
             id: 'stroke-1',
@@ -424,7 +416,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId={null}
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
         drawingStrokes={[
           {
             id: 'stroke-1',

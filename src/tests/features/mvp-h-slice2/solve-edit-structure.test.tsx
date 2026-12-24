@@ -321,13 +321,13 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     await user.click(screen.getByRole('tab', { name: '반반' }));
     const body = screen.getByTestId('solve-edit-body');
     expect(body.className).toContain(
-      'group-data-[view=split]/shell:grid-cols-2'
+      'group-data-[view=split]/shell:grid-cols-[38fr_62fr]'
     );
     screen.getByTestId('solve-splitter').focus();
     await user.keyboard('{ArrowLeft}');
-    expect(body.className).toContain('grid-cols-[4fr_6fr]');
+    expect(body.className).toContain('grid-cols-[3fr_7fr]');
     expect(body.className).not.toContain(
-      'group-data-[view=split]/shell:grid-cols-2'
+      'group-data-[view=split]/shell:grid-cols-[38fr_62fr]'
     );
     await user.click(screen.getByRole('button', { name: '위아래 배치' }));
     expect(body).toHaveAttribute('data-lay', 'col');

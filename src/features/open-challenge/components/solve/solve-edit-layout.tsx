@@ -67,7 +67,6 @@ type SolveEditLayoutProps = {
   ensureAttempt: () => Promise<string>;
   onSolutionViewed: () => void;
   historyCount: number;
-  onOpenHistory: () => void;
 };
 
 /** 인터넷 연결 여부. 끊기면 필기는 이 기기에 저장되고 제출만 연결 뒤로 미룬다(시안 E-SLV-1). */
@@ -143,7 +142,6 @@ export const SolveEditLayout = ({
   ensureAttempt,
   onSolutionViewed,
   historyCount,
-  onOpenHistory,
 }: SolveEditLayoutProps) => {
   // 1024 이상 시험지는 시안 3.1.9 처럼 문제만 두고, 답 고르기는 아래 막대로 뺀다(회장 12-21 결정 ①). 1023 이하는 기존 자리.
   const wideAnswerBar = useMediaQuery('(min-width: 1024px)');
@@ -227,6 +225,7 @@ export const SolveEditLayout = ({
     },
     {
       id: 'references',
+      noEnlarge: true,
       label: '참고자료',
       content: (
         <SolveReferencesPanel
@@ -247,12 +246,7 @@ export const SolveEditLayout = ({
             label: '예전 풀이',
             title: `예전 풀이 ${historyCount}`,
             badge: historyCount,
-            content: (
-              <HistoryListPanel
-                challengeId={challengeId}
-                onOpenFull={onOpenHistory}
-              />
-            ),
+            content: <HistoryListPanel challengeId={challengeId} />,
           },
         ]
       : []),

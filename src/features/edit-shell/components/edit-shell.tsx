@@ -75,6 +75,8 @@ type ShellPanel = {
   badge?: string | number;
   /** 오른쪽 도구 줄 런처의 작은 배지(예: 해설 비용) */
   cost?: string;
+  /** 창 머리에 '크게' 를 두지 않는다(자료 확대는 창 안 목록이 맡는 참고자료) */
+  noEnlarge?: boolean;
 };
 
 export const EditShell = ({
@@ -458,6 +460,7 @@ export const EditShell = ({
                           label={panel.label}
                           title={panel.title ?? panel.label}
                           solveScreen={solveScreen}
+                          noEnlarge={panel.noEnlarge}
                           enlarged={enlargedIds.includes(panelId)}
                           collapsed={collapsedIds.includes(panelId)}
                           onFloat={() =>
@@ -654,6 +657,7 @@ export const EditShell = ({
                   front={
                     zOrder.length === 0 || zOrder[zOrder.length - 1] === panelId
                   }
+                  noEnlarge={panel.noEnlarge}
                   enlarged={enlargedIds.includes(panelId)}
                   collapsed={collapsedIds.includes(panelId)}
                   onDrag={fullscreen ? undefined : (e) => beginMove(panelId, e)}

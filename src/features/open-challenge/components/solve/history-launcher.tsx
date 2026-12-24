@@ -1,12 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-
-import {
-  useMyOpenChallengeDetailQuery,
-  useOpenChallengeDetailQuery,
-} from '../../hooks/use-open-challenge';
-import { ChallengeHistoryDialog } from './challenge-history-dialog';
+import { useMyOpenChallengeDetailQuery } from '../../hooks/use-open-challenge';
 import { HistoryListPanel } from './history-list-panel';
 
 /** 예전 풀이가 몇 건인지(시도 + 공유한 풀이). 내용이 없으면 0. */
@@ -20,35 +14,18 @@ export const historyTotal = (
  */
 export const useHistoryLauncher = (challengeId: number | null | undefined) => {
   const id = challengeId ? String(challengeId) : '';
-  const [open, setOpen] = useState(false);
-  const { data: challenge } = useOpenChallengeDetailQuery(id, {
-    enabled: id !== '',
-  });
   const { data: history } = useMyOpenChallengeDetailQuery(id, {
     enabled: id !== '',
   });
   const count = historyTotal(history);
-  if (!challenge || count === 0) return { panel: null, dialog: null };
+  if (count === 0) return { panel: null };
   return {
     panel: {
       id: 'history',
       label: '예전 풀이',
       title: `예전 풀이 ${count}`,
       badge: count,
-      content: (
-        <HistoryListPanel
-          challengeId={id}
-          onOpenFull={() => setOpen(true)}
-        />
-      ),
+      content: <HistoryListPanel challengeId={id} />,
     },
-    dialog: (
-      <ChallengeHistoryDialog
-        challengeId={id}
-        challenge={challenge}
-        isOpen={open}
-        onOpenChange={setOpen}
-      />
-    ),
   };
 };
