@@ -13,6 +13,7 @@ import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answe
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
 import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
+import { CHOICE_ITEM_CLASS } from '@/features/open-challenge/components/solve/choice-list';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
 import {
   PageAttachmentList,
@@ -447,14 +448,18 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           {challenge.choices.map((choice) => {
             const on = selectedAnswer === choice;
             return (
-              <li key={choice}>
+              <li
+                key={choice}
+                className="max-w-full"
+              >
                 <Button
                   variant="unstyled"
                   aria-pressed={on}
                   onClick={() => setSelectedAnswer(choice)}
                   data-testid="blank-choice"
                   className={cn(
-                    'min-h-touch-min min-w-touch-min max-shell:px-2 rounded-button font-body2-heading border px-4 whitespace-nowrap',
+                    CHOICE_ITEM_CLASS,
+                    'min-h-touch-min max-shell:px-2 rounded-button font-body2-heading border px-4 py-1',
                     on
                       ? 'border-orange-9 bg-orange-1 text-orange-10'
                       : 'border-line-line2 bg-white'
@@ -649,7 +654,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 data-testid="blank-answer-line"
                 // 주관식 입력칸은 폭을 다 차지해 제출 단추를 밀어내므로 좁게 둔다
                 className={cn(
-                  'min-w-0 shrink-0',
+                  'max-w-[60%] min-w-0 shrink-0',
                   challenge?.answerType !== 'MULTIPLE_CHOICE' && 'w-40'
                 )}
               >

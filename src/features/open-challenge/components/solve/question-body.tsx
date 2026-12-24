@@ -17,6 +17,7 @@ export const QuestionBody = ({
   text,
   imageUrl,
   imageAlt,
+  imageErrorHint,
   children,
 }: {
   /** '7.' 처럼 종이 맨 위에 쓰는 문항 번호(없으면 과목 이름 등, null 이면 줄을 두지 않는다) */
@@ -25,6 +26,8 @@ export const QuestionBody = ({
   text: string;
   imageUrl: string | null | undefined;
   imageAlt: string;
+  /** 그림 오류 카드의 둘째 줄. 필기 칸이 없는 자리는 빈 글을 준다. */
+  imageErrorHint?: string;
   /** 번호와 본문 사이에 끼우는 표시 */
   children?: ReactNode;
 }) => (
@@ -52,6 +55,7 @@ export const QuestionBody = ({
       <QuestionImage
         src={imageUrl}
         alt={imageAlt}
+        errorHint={imageErrorHint}
       />
     )}
   </>

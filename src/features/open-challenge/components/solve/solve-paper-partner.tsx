@@ -46,6 +46,7 @@ export const SolvePaperPartner = ({
           text={partner.questionText}
           imageUrl={partner.questionImageUrl}
           imageAlt={`${partner.topic} 문제 이미지`}
+          imageErrorHint=""
         />
         {partner.choices.length > 0 && (
           <ol

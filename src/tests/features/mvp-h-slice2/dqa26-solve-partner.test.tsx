@@ -43,6 +43,8 @@ describe('#923 후속: 짝 문제 칸', () => {
       screen.getByTestId('solve-question-image-error')
     ).toBeInTheDocument();
     expect(screen.getByTestId('solve-pair-go')).toBeInTheDocument();
+    // 짝 문제 칸에는 필기 칸이 없다.
+    expect(screen.queryByText('필기 칸은 그대로 쓸 수 있어요')).toBeNull();
   });
 
   it('PT-2 허용 목록에 없는 호스트의 그림은 최적화 경로를 거치지 않고, 실제 지문은 보인다', () => {
@@ -86,7 +88,7 @@ describe('#923 후속: 짝 문제 칸', () => {
 
 describe('#923 후속: 390 두 자리 보기', () => {
   // jsdom 은 배치를 재지 못한다. 실제 좌표는 브라우저 측정이 본다.
-  it('CL-1 보기 글은 한 글자씩 꺾이지 않고, 좁은 폭에서 넘치면 다음 줄로 간다', () => {
+  it('CL-1 숫자는 꺾이지 않고, 칸보다 넓은 글 보기는 낱말 사이에서 꺾인다', () => {
     render(
       <ChoiceList
         choices={TWO_DIGITS}
@@ -94,15 +96,17 @@ describe('#923 후속: 390 두 자리 보기', () => {
         onSelect={vi.fn()}
       />
     );
-    expect(screen.getByTestId('choice-option-4')).toHaveClass(
-      'whitespace-nowrap',
+    const option = screen.getByTestId('choice-option-4');
+    // shrink-0 + max-w-full = 짧으면 제 너비 한 줄, 칸보다 넓으면 칸 너비에서 꺾인다.
+    expect(option).toHaveClass(
+      'shrink-0',
+      'max-w-full',
       'min-w-touch-min',
-      'shrink-0'
+      'break-keep',
+      'whitespace-normal'
     );
-    expect(screen.getByTestId('choice-list')).toHaveClass(
-      'flex-wrap',
-      'shell:flex-nowrap'
-    );
+    expect(option).not.toHaveClass('whitespace-nowrap');
+    expect(screen.getByTestId('choice-list')).toHaveClass('flex-wrap');
   });
 });
 
