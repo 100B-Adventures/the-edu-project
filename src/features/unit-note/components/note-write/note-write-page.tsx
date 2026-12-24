@@ -206,7 +206,10 @@ export const NoteWritePage = ({
   // 불러온 필기의 표식. 불러온 것을 패드가 그대로 알려 줄 때는 편집으로 치지 않는다(아래 latestSaved 이후 채움).
   const strokeSigRef = useRef<string | null>(isNew ? '' : null);
   const strokeSig = (list: Stroke[]) => list.map((item) => item.id).join('|');
+  const hydratedRef = useRef(false);
   const handleStrokes = (next: Stroke[]) => {
+    // 저장본을 올리기 전에 필기 칸이 알려 주는 빈 목록은 편집이 아니다.
+    if (!isNew && !hydratedRef.current) return;
     setStrokes(next);
     const sig = strokeSig(next);
     if (sig !== (strokeSigRef.current ?? '')) {
@@ -256,7 +259,6 @@ export const NoteWritePage = ({
   const latestSaved = parseSavedHandwriting(latest?.handwriting);
   if (!isNew && padReady && strokeSigRef.current === null)
     strokeSigRef.current = strokeSig(latestSaved?.strokes ?? []);
-  const hydratedRef = useRef(false);
   // 사진 되살리기 같은 늦게 끝나는 일이 다른 노트로 넘어간 뒤의 화면을 건드리지 않게 하는 세대 번호.
   const restoreGenRef = useRef(0);
   useEffect(() => {
@@ -273,6 +275,9 @@ export const NoteWritePage = ({
     // 저장된 판에 실린 사진을 되살린다(FDD §5.1): v2 는 개체 목록(보이는 주소는 NB-23), 옛 배경 한 장은 개체 하나로 읽는다.
     // 되살리는 동안은 저장을 막아, 사진 없이 덮어쓰는 일이 없게 한다.
     const saved = parseInkDocument(latest?.handwriting);
+    // 획은 여기서 문서에 올린다. 필기 칸의 기기 칸(persistKey)은 쓰지 않는다: 초안은 노트마다 한 칸이다.
+    if (latestSaved?.strokes.length)
+      strokeStore.setStrokes(latestSaved.strokes);
     if (saved?.photos.length) {
       photoSigRef.current = photoSignature(saved.photos);
       strokeStore.setPhotos(saved.photos);
@@ -663,9 +668,6 @@ export const NoteWritePage = ({
                       key={resumedStrokes ? 'resumed' : 'saved'}
                       height={padHeight}
                       controls={padControls}
-                      persistKey={
-                        isNew ? undefined : `note-write:${nodeId}:${pageId}`
-                      }
                       resetVersion={padReset}
                       initialStrokes={resumedStrokes ?? latestSaved?.strokes}
                       onStrokesChange={handleStrokes}

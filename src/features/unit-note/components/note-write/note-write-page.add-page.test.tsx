@@ -116,58 +116,71 @@ vi.mock(
   })
 );
 
-vi.mock('@/shared/components/drawing', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/shared/components/drawing')>()),
-  useDrawingUpload: () => ({ uploadDrawingAsync: mocks.upload }),
-  usePadControls: () => ({
-    tool: 'pen',
-    setTool: vi.fn(),
-    canUndo: false,
-    undo: vi.fn(),
-    color: '#1d1f23',
-    size: 2,
-    setColor: vi.fn(),
-    setSize: vi.fn(),
-  }),
-  SolutionDrawingPad: ({
-    onStrokesChange,
-    initialStrokes,
-    store,
-    persistKey,
-    resetVersion,
-  }: {
-    onStrokesChange: (strokes: Array<{ id: string; points: never[] }>) => void;
-    initialStrokes?: Array<{ id: string }>;
-    store?: { photos: Array<{ id: string; src?: string }> };
-    persistKey?: string;
-    resetVersion?: number;
-  }) => (
-    <>
-      {(store?.photos ?? []).map((photo) => (
-        <span
-          key={photo.id}
-          data-testid="pad-paper-photo"
-        >
-          {photo.src}
-        </span>
-      ))}
-      <p
-        data-testid="pad-persist"
-        data-key={persistKey ?? 'none'}
-        data-reset={resetVersion ?? 0}
-      />
-      <p data-testid="initial-strokes">
-        {(initialStrokes ?? []).map((stroke) => stroke.id).join(',')}
-      </p>
-      <button
-        type="button"
-        onClick={() => onStrokesChange([{ id: 'stroke-1', points: [] }])}
-      >
-        시험 획 추가
-      </button>
-    </>
-  ),
-}));
+vi.mock('@/shared/components/drawing', async (importOriginal) => {
+  const { useEffect } = await import('react');
+  return {
+    ...(await importOriginal<typeof import('@/shared/components/drawing')>()),
+    useDrawingUpload: () => ({ uploadDrawingAsync: mocks.upload }),
+    usePadControls: () => ({
+      tool: 'pen',
+      setTool: vi.fn(),
+      canUndo: false,
+      undo: vi.fn(),
+      color: '#1d1f23',
+      size: 2,
+      setColor: vi.fn(),
+      setSize: vi.fn(),
+    }),
+    SolutionDrawingPad: function Pad({
+      onStrokesChange,
+      initialStrokes,
+      store,
+      persistKey,
+      resetVersion,
+    }: {
+      onStrokesChange: (
+        strokes: Array<{ id: string; points: never[] }>
+      ) => void;
+      initialStrokes?: Array<{ id: string }>;
+      store?: { photos: Array<{ id: string; src?: string }> };
+      persistKey?: string;
+      resetVersion?: number;
+    }) {
+      // 실제 필기 칸처럼 붙는 순간과 획 문서가 바뀔 때 획 목록을 알려 준다.
+      const strokes = (store as { strokes?: never[] } | undefined)?.strokes;
+      useEffect(() => {
+        onStrokesChange(strokes ?? []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [strokes]);
+      return (
+        <>
+          {(store?.photos ?? []).map((photo) => (
+            <span
+              key={photo.id}
+              data-testid="pad-paper-photo"
+            >
+              {photo.src}
+            </span>
+          ))}
+          <p
+            data-testid="pad-persist"
+            data-key={persistKey ?? 'none'}
+            data-reset={resetVersion ?? 0}
+          />
+          <p data-testid="initial-strokes">
+            {(initialStrokes ?? []).map((stroke) => stroke.id).join(',')}
+          </p>
+          <button
+            type="button"
+            onClick={() => onStrokesChange([{ id: 'stroke-1', points: [] }])}
+          >
+            시험 획 추가
+          </button>
+        </>
+      );
+    },
+  };
+});
 
 vi.mock('@/entities/unit-note', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/entities/unit-note')>();
@@ -358,6 +371,34 @@ describe('쪽 추가와 확인하지 않은 초안(#919 재리뷰 1)', () => {
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
     expect(mocks.saveDraft).not.toHaveBeenCalled();
     expect(mocks.clearDraft).not.toHaveBeenCalled();
+  });
+});
+
+describe('기존 쪽의 둘째 초안 칸(#919 3차 브라우저 확인)', () => {
+  it('T-NWR-PAD-1 저장본이 있는 쪽은 열기만 해서는 초안이 안 생기고, 저장하면 저장본 획이 그대로 실린다', async () => {
+    mocks.versions.mockResolvedValue([
+      {
+        id: 930200,
+        versionNo: 1,
+        handwriting: '{"text":"메모","strokes":[{"id":"srv-1","points":[]}]}',
+      },
+    ]);
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    expect(await screen.findByTestId('pad-persist')).toHaveAttribute(
+      'data-key',
+      'none'
+    );
+    await autosave();
+    expect(mocks.saveDraft).not.toHaveBeenCalled();
+    await user.click(saveButton());
+    await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+    expect(mocks.saveVersion.mock.calls[0]?.[2]).toContain('srv-1');
   });
 });
 
