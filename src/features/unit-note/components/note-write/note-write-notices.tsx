@@ -5,11 +5,14 @@ import { Button } from '@/shared/components/ui';
 /** 저장하지 않고 나갔던 초안이 이 기기에 있을 때의 이어 쓰기 안내(시안 E-NWR-5). 저장본을 다 읽은 뒤에만 이어 쓴다. */
 export const DraftResumeNotice = ({
   restoring,
+  failed,
   ready,
   onDiscard,
   onResume,
 }: {
   restoring: boolean;
+  /** 사진을 되살리지 못한 초안. 지우지 않고 다시 시도할 수 있게 둔다. */
+  failed: boolean;
   ready: boolean;
   onDiscard: () => void;
   onResume: () => void;
@@ -24,7 +27,9 @@ export const DraftResumeNotice = ({
       저장하지 않은 내용이 있어요
     </p>
     <p className="font-body2-normal text-gray-9">
-      지난번에 쓰다 만 노트가 이 기기에 남아 있어요. 이어 쓸까요?
+      {failed
+        ? '초안 사진을 되살리지 못했어요. 다시 시도하거나 지워 주세요.'
+        : '지난번에 쓰다 만 노트가 이 기기에 남아 있어요. 이어 쓰거나 지운 뒤에 새로 쓸 수 있어요.'}
     </p>
     <div className="gap-inline-gap flex">
       <Button
@@ -39,7 +44,7 @@ export const DraftResumeNotice = ({
         isLoading={restoring}
         onClick={onResume}
       >
-        이어 쓰기
+        {failed ? '다시 시도' : '이어 쓰기'}
       </Button>
     </div>
   </section>

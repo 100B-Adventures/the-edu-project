@@ -8,7 +8,7 @@ export const LOADING_MESSAGE =
 export const DRAFT_PENDING_MESSAGE =
   "저장하지 않은 초안이 있어요. 위에서 '이어 쓰기'나 '지우기'를 먼저 눌러 주세요.";
 export const DRAFT_FAILED_MESSAGE =
-  "초안 사진을 되살리지 못했어요. 새로고침해 다시 이어 쓰거나 '지우기'를 누른 뒤에 쪽을 넣어 주세요.";
+  "초안 사진을 되살리지 못했어요. '다시 시도'나 '지우기'를 먼저 눌러 주세요.";
 /** 쪽 추가를 막은 까닭. 막을 것이 없으면 null. */
 export const addBlockedMessage = (state: {
   loadFailed: boolean;

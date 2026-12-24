@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
-import { unitNoteKeys } from '@/entities/unit-note';
-import type { UnitNoteDetail, UnitNotePage } from '@/entities/unit-note';
+import { repository, unitNoteKeys } from '@/entities/unit-note';
 import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { NoteAddAfterButton } from '@/features/unit-note/components/odokgong/note-add-after-button';
@@ -32,6 +31,10 @@ import {
   photoSignature,
   photosToDraft,
 } from '@/features/unit-note/lib/ink-draft';
+import {
+  addedPageText,
+  insertBlankPage,
+} from '@/features/unit-note/lib/insert-blank-page';
 import {
   type AddWhere,
   LIMIT_TEXT,
@@ -62,10 +65,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { PhotoShrinkError } from '../../lib/draft-photo';
 import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
-import { appendBlankPage } from './append-blank-page';
+import { EMPTY_DETAIL, NEW_PAGE } from './new-note-page';
 import { NoteWriteHeader } from './note-write-header';
 import { NoteWriteLessonBoard } from './note-write-lesson-board';
 import {
+  DRAFT_PENDING_MESSAGE,
   LOADING_MESSAGE,
   LOAD_FAILED_MESSAGE,
   addBlockedMessage,
@@ -80,33 +84,6 @@ import { useNotePadHeight } from './use-note-pad-height';
 import { useNoteWriteShellSub } from './use-note-write-shell-sub';
 
 export { parseSavedHandwriting };
-
-/** 아직 노트가 하나도 없는 단원을 위한 빈 상세(자료 창이 수업 층 0개로 열린다). */
-/** 새 노트는 서버 쪽이 없어 첫 저장 전에는 한 쪽(빈 종이)만 표시한다. 쪽 추가(C12)는 저장 조건이 없다: 누르면 그때 노트를 만들고(지금 쓴 것을 1쪽으로 저장) 빈 쪽을 붙여 노트 상세로 보낸다. */
-const NEW_PAGE: UnitNotePage = {
-  pageId: -1,
-  versionId: null,
-  position: 0,
-  source: 'PEN',
-  fileName: '',
-  mimeType: null,
-  sizeBytes: null,
-  viewUrl: null,
-  cover: true,
-  hiddenByStudent: false,
-  teacherId: null,
-  teacherMemo: null,
-  createdAt: null,
-};
-
-const EMPTY_DETAIL = (nodeId: number): UnitNoteDetail =>
-  ({
-    nodeId,
-    title: null,
-    pages: [],
-    teachingLayers: [],
-    relatedProblems: [],
-  }) as unknown as UnitNoteDetail;
 
 /**
  * 노트 쓰기 = 노트 상세의 빈 노트 상태(D-162 ②, 정의서 note.write). 무대 틀·떠 있는 자료/이어진 개념 창·공용 도구 막대가
@@ -260,7 +237,6 @@ export const NoteWritePage = ({
   // 시안 E-NWR-5: 저장하지 않은 채 나갔던 초안이 이 기기에 있으면 "이어 쓰기"를 제안한다.
   const draft = useNoteDraft(draftKey);
   const pendingDraft = draft.pending;
-  const draftRestoreFailedRef = useRef(false);
   const [resumedStrokes, setResumedStrokes] = useState<Stroke[] | null>(null);
   const versionsQuery = useQuery({
     queryKey: ['unit-note', 'page-versions', pageId],
@@ -340,20 +316,19 @@ export const NoteWritePage = ({
   useEffect(() => {
     if (!dirty) return;
     const timer = window.setTimeout(() => {
-      void buildDraft().then(draft.write).catch(notifyDraftSaveFailed);
+      void draft.write(buildDraft).catch(notifyDraftSaveFailed);
     }, 1000);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, draftKey, text, strokes, noteTitle, photos]);
-  const leaveGuard = useLeaveGuard(dirty, async () =>
-    draft.write(await buildDraft())
-  );
+  const leaveGuard = useLeaveGuard(dirty, () => draft.write(buildDraft));
   // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
   // '지금 판을 덮어써도 되는가' 한 값: 저장본을 다 읽었고(새 노트는 읽을 것이 없다) 사진 되살리기가 끝났고 실패하지 않았을 때만 저장한다.
   // 저장 단추·도구 막대 저장·쪽 추가가 모두 이 값을 쓴다(읽기 전이나 읽기 실패 때 빈 판이 최신 판이 되는 것을 막는다).
   const canOverwrite = padReady && !restoring && !restoreFailed;
   const canSave =
     canOverwrite &&
+    !draft.locked &&
     (titlePending ||
       (isNew
         ? strokes.length > 0 || photos.length > 0
@@ -387,17 +362,17 @@ export const NoteWritePage = ({
     const savedPageId = result.pageId;
     afterNoteCreated(result);
     try {
-      const position = await appendBlankPage({
-        nodeId,
-        pages: savedPagesRef.current ?? unitDetail?.pages ?? [],
-        savedPageId,
-        ...target,
+      const pages = savedPagesRef.current ?? unitDetail?.pages ?? [];
+      const saved = pages.findIndex((page) => page.pageId === savedPageId);
+      const added = await insertBlankPage({
+        count: pages.length,
+        where: target.where,
+        at: target.at ?? (saved < 0 ? pages.length - 1 : saved),
         upload: drawingUpload.uploadDrawingAsync,
         append: appendMutation.mutateAsync,
+        move: (id, position) => repository.updatePage(nodeId, id, { position }),
       });
-      showBottomToast(
-        position === null ? LIMIT_TEXT : `${position}쪽을 새로 넣었어요`
-      );
+      showBottomToast(added ? addedPageText(added) : LIMIT_TEXT);
     } catch {
       showBottomToast('쪽을 넣지 못했어요. 노트에서 다시 넣어 주세요.');
     }
@@ -538,7 +513,7 @@ export const NoteWritePage = ({
         '저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.'
       );
       try {
-        await draft.write(await buildDraft());
+        await draft.write(buildDraft);
         setDraftSaved(true);
       } catch {
         notifyDraftSaveFailed();
@@ -559,7 +534,7 @@ export const NoteWritePage = ({
     saving: save.isPending || adding || !canSave || restoring,
     failed: save.isError && !save.isPending,
     save: () => {
-      if (canOverwrite && !addRef.current) save.mutate();
+      if (canOverwrite && !draft.locked && !addRef.current) save.mutate();
     },
   };
   // 이어 쓰기: 사진 변환이 끝난 뒤에 모든 칸을 한꺼번에 적용하고, 그동안 저장을 막는다. 변환이 실패하면 초안을 그대로 둔다.
@@ -589,7 +564,7 @@ export const NoteWritePage = ({
       touch();
       draft.resolve();
     } catch {
-      draftRestoreFailedRef.current = true;
+      draft.fail();
       if (generation === restoreGenRef.current)
         showBottomToast('사진을 되살리지 못했어요. 초안은 그대로 남겨 뒀어요.');
     } finally {
@@ -604,9 +579,13 @@ export const NoteWritePage = ({
     const blocked = addBlockedMessage({
       loadFailed,
       restoreFailed,
-      loading: !canOverwrite || !draft.checked,
+      loading:
+        !canOverwrite ||
+        !draft.checked ||
+        // 기존 쪽은 상세를 읽어야 넣을 자리를 안다.
+        (!isNew && !unitDetail?.pages.some((page) => page.pageId === pageId)),
       draftPending: pendingDraft !== null,
-      draftFailed: draftRestoreFailedRef.current,
+      draftFailed: draft.failed,
       full: !canAdd(noteCount),
     });
     if (blocked) return showBottomToast(blocked);
@@ -635,6 +614,7 @@ export const NoteWritePage = ({
           header={
             <NoteWriteHeader
               title={noteTitle}
+              titleDisabled={draft.locked}
               onTitleChange={(value) => {
                 setNoteTitle(value);
                 touch();
@@ -658,6 +638,7 @@ export const NoteWritePage = ({
               {pendingDraft && (
                 <DraftResumeNotice
                   restoring={restoring}
+                  failed={draft.failed}
                   ready={padReady}
                   onDiscard={draft.discard}
                   onResume={() => void resumeDraft(pendingDraft)}
@@ -666,7 +647,8 @@ export const NoteWritePage = ({
               <section
                 data-testid="note-write-paper"
                 aria-label="필기 칸"
-                className="shadow-odok-paper relative overflow-hidden rounded-md bg-white"
+                inert={draft.locked}
+                className={`shadow-odok-paper relative overflow-hidden rounded-md bg-white ${pendingDraft ? 'opacity-40' : ''}`}
               >
                 {lessonRefId !== undefined && lessonLayer && (
                   <NoteWriteLessonBoard
@@ -722,7 +704,7 @@ export const NoteWritePage = ({
                   id="note-handwriting"
                   aria-label="필기에 덧붙일 설명"
                   value={text}
-                  disabled={!padReady}
+                  disabled={!padReady || draft.locked}
                   onChange={(event) => {
                     setText(event.target.value);
                     touch();
@@ -782,6 +764,12 @@ export const NoteWritePage = ({
                 ink={actions}
                 full={full}
                 onPhoto={(file) => {
+                  if (draft.locked) {
+                    showBottomToast(
+                      pendingDraft ? DRAFT_PENDING_MESSAGE : LOADING_MESSAGE
+                    );
+                    return;
+                  }
                   // 저장본을 읽기 전에 붙인 사진은 저장본의 사진을 되살릴 때 덮여 사라진다.
                   if (!padReady) {
                     showBottomToast(

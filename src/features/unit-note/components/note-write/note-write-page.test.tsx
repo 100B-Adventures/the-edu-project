@@ -1073,7 +1073,7 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     renderWithProviders(<NoteWritePage nodeId={12} />);
     await user.click(await screen.findByRole('button', { name: '이어 쓰기' }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: '이어 쓰기' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: '다시 시도' })).toBeEnabled()
     );
     expect(screen.getByTestId('note-draft-resume')).toBeVisible();
     expect(mocks.clearDraft).not.toHaveBeenCalled();

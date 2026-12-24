@@ -10,6 +10,7 @@ import { NoteFullToggle } from '@/features/unit-note/components/odokgong/note-vi
  */
 export const NoteWriteHeader = ({
   title,
+  titleDisabled,
   onTitleChange,
   lessonBadge,
   pageIndex,
@@ -21,6 +22,8 @@ export const NoteWriteHeader = ({
   onToggleFull,
 }: {
   title: string;
+  /** 답하지 않은 초안이 있는 동안. */
+  titleDisabled?: boolean;
   onTitleChange: (value: string) => void;
   /** 수업에서 넘어왔을 때의 알약 글자. */
   lessonBadge?: string;
@@ -37,6 +40,7 @@ export const NoteWriteHeader = ({
       <input
         aria-label="노트 제목"
         data-testid="note-title-input"
+        disabled={titleDisabled}
         placeholder="제목"
         value={title}
         maxLength={80}

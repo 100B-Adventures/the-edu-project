@@ -1,51 +1,56 @@
 const DB_NAME = 'odokgong-note-drafts';
 const STORE_NAME = 'drafts';
 
-export const saveNoteDraft = (key: string, handwriting: string) =>
-  new Promise<void>((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME);
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => {
-      const transaction = request.result.transaction(STORE_NAME, 'readwrite');
-      transaction.objectStore(STORE_NAME).put(handwriting, key);
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
+/** 트랜잭션 한 번. 연결 실패·오류·abort(용량 초과 등)는 모두 거절로 끝난다. */
+const run = <T>(
+  mode: IDBTransactionMode,
+  job: (store: IDBObjectStore) => IDBRequest<T> | IDBRequest<IDBValidKey>
+) =>
+  new Promise<unknown>((resolve, reject) => {
+    const open = indexedDB.open(DB_NAME, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(STORE_NAME);
+    open.onerror = () => reject(open.error ?? new Error('draft open'));
+    open.onsuccess = () => {
+      try {
+        const transaction = open.result.transaction(STORE_NAME, mode);
+        const fail = () =>
+          reject(transaction.error ?? new Error('draft aborted'));
+        transaction.onerror = fail;
+        transaction.onabort = fail;
+        const request = job(transaction.objectStore(STORE_NAME));
+        transaction.oncomplete = () => resolve(request.result);
+      } catch (error) {
+        reject(error);
+      }
     };
   });
 
-const openStore = () =>
-  new Promise<IDBDatabase | null>((resolve) => {
-    if (typeof indexedDB === 'undefined') return resolve(null);
-    const request = indexedDB.open(DB_NAME, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME);
-    request.onerror = () => resolve(null);
-    request.onsuccess = () => resolve(request.result);
-  });
-
-/** 이 기기에 남겨 둔 초안(시안 E-NWR-5 "이어 쓰기"). 없거나 저장소가 막혀 있으면 null. */
-export const loadNoteDraft = async (key: string): Promise<string | null> => {
-  const db = await openStore();
-  if (!db) return null;
-  return new Promise((resolve) => {
-    const request = db
-      .transaction(STORE_NAME, 'readonly')
-      .objectStore(STORE_NAME)
-      .get(key);
-    request.onsuccess = () =>
-      resolve(typeof request.result === 'string' ? request.result : null);
-    request.onerror = () => resolve(null);
-  });
+export const saveNoteDraft = async (key: string, handwriting: string) => {
+  await run('readwrite', (store) => store.put(handwriting, key));
 };
 
-/** 서버에 저장했거나 학생이 지운 초안을 치운다. */
-export const clearNoteDraft = async (key: string): Promise<void> => {
-  const db = await openStore();
-  if (!db) return;
-  await new Promise<void>((resolve) => {
-    const transaction = db.transaction(STORE_NAME, 'readwrite');
-    transaction.objectStore(STORE_NAME).delete(key);
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => resolve();
-  });
+/** 이 기기에 남겨 둔 초안(시안 E-NWR-5 "이어 쓰기"). 없으면 null. 읽지 못해도 null 이되 `onError` 로 알린다. */
+export const loadNoteDraft = async (
+  key: string,
+  onError?: () => void
+): Promise<string | null> => {
+  if (typeof indexedDB === 'undefined') return null;
+  try {
+    const value = await run('readonly', (store) => store.get(key));
+    return typeof value === 'string' ? value : null;
+  } catch {
+    onError?.();
+    return null;
+  }
+};
+
+/** 서버에 저장했거나 학생이 지운 초안을 치운다. 치우지 못했으면 false. */
+export const clearNoteDraft = async (key: string): Promise<boolean> => {
+  if (typeof indexedDB === 'undefined') return true;
+  try {
+    await run('readwrite', (store) => store.delete(key));
+    return true;
+  } catch {
+    return false;
+  }
 };

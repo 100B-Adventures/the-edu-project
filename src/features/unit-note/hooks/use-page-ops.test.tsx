@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { unitNoteKeys } from '@/entities/unit-note';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -114,6 +115,17 @@ describe('T-PAGEOPS 쪽 추가·옮기기 앞에서 대기 중 삭제를 먼저 
       unitNoteKeys.detail(7)
     );
     expect(cached?.detail.pages).toHaveLength(3);
+  });
+
+  it('T-PAGEOPS-MOVEFAIL 새 쪽의 자리 옮기기만 실패하면 맨 끝에 넣었다고 알린다', async () => {
+    mocks.updatePage.mockRejectedValue(new Error('net'));
+    mocks.appendPages.mockResolvedValue(library([1, 2, 3, 9]));
+    const { result, goTo } = setup();
+    await act(() => result.current.addBlank('after'));
+    expect(showBottomToast).toHaveBeenCalledWith('맨 끝에 넣었어요', {
+      aboveTools: true,
+    });
+    expect(goTo).toHaveBeenCalledWith(3);
   });
 
   it('T-PAGEOPS-4 새로고침·탭 닫기(pagehide)에는 7초를 기다리지 않고 keepalive 로 삭제를 보낸다', async () => {

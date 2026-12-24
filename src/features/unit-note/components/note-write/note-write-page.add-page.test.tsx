@@ -209,19 +209,34 @@ beforeEach(() => {
   ]);
   mocks.saveVersion.mockReset();
   mocks.saveVersion.mockResolvedValue({ id: 7, versionNo: 3 });
+  store.clear();
   mocks.loadDraft.mockReset();
-  mocks.loadDraft.mockResolvedValue(null);
+  mocks.loadDraft.mockImplementation((key: string) =>
+    Promise.resolve(store.get(key) ?? null)
+  );
+  mocks.saveDraft.mockImplementation((key: string, raw: string) => {
+    store.set(key, raw);
+    return Promise.resolve();
+  });
+  mocks.clearDraft.mockImplementation((key: string) => {
+    store.delete(key);
+    return Promise.resolve(true);
+  });
   mocks.legacy.mockReset();
   mocks.detail.mockImplementation(() => ({ data: undefined }));
 });
 
 const draftOf = (extra: object) =>
   JSON.stringify({ text: '지난 초안', strokes: [], ...extra });
-/** 초안 키 '12:new' 에만 초안이 있다. */
-const withDraft = (raw: string) =>
-  mocks.loadDraft.mockImplementation((key: string) =>
-    Promise.resolve(key === '12:new' ? raw : null)
-  );
+/** 쓴 값을 실제로 기억하는 기기 초안 저장소. */
+const store = new Map<string, string>();
+const withDraft = (raw: string) => store.set('12:new', raw);
+const oldDraft = draftOf({ strokes: [{ id: 'old', points: [] }] });
+const autosave = () => act(() => new Promise((done) => setTimeout(done, 1100)));
+const draw = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole('button', { name: '시험 획 추가' }));
+const paper = () => screen.getByTestId('note-write-paper');
+const saveButton = () => screen.getByRole('button', { name: '저장' });
 const expectNothingLost = () => {
   expect(mocks.append).not.toHaveBeenCalled();
   expect(mocks.clearDraft).not.toHaveBeenCalledWith('12:new');
@@ -252,37 +267,97 @@ describe('쪽 추가와 확인하지 않은 초안(#919 재리뷰 1)', () => {
     expectNothingLost();
   });
 
-  it('T-NWR-ADD-R4 안내에 답하지 않고 새로 써서 저장해도 지난 초안을 지우거나 덮지 않는다', async () => {
-    withDraft(draftOf({}));
+  it('T-NWR-ADD-R4 답하지 않은 초안이 있으면 종이·제목·저장을 잠그고 저장소를 건드리지 않는다', async () => {
+    withDraft(oldDraft);
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
     await screen.findByTestId('note-draft-resume');
-    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
-    await act(() => new Promise((done) => setTimeout(done, 1100)));
-    expect(mocks.saveDraft).toHaveBeenCalled();
-    expect(mocks.saveDraft).not.toHaveBeenCalledWith(
-      '12:new',
-      expect.anything()
-    );
-    await user.click(screen.getByRole('button', { name: '저장' }));
-    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
-    expect(mocks.clearDraft).not.toHaveBeenCalledWith('12:new');
+    expect(paper()).toHaveAttribute('inert');
+    expect(screen.getByTestId('note-title-input')).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
+    await draw(user);
+    await autosave();
+    expect([...store]).toEqual([['12:new', oldDraft]]);
+    expect(mocks.append).not.toHaveBeenCalled();
   });
 
-  it('T-NWR-ADD-R5 답하기 전에 새로 쓴 것은 지난 초안을 이어 쓰고 저장해도 남는다', async () => {
-    withDraft(draftOf({ strokes: [{ id: 'old', points: [] }] }));
+  it('T-NWR-DRAFT-1 답하지 않고 나갔다 들어오기를 되풀이해도 초안은 한 칸이고 그대로다', async () => {
+    withDraft(oldDraft);
+    const user = userEvent.setup();
+    for (let visit = 0; visit < 2; visit++) {
+      const { unmount } = renderWithProviders(<NoteWritePage nodeId={12} />);
+      await screen.findByTestId('note-draft-resume');
+      await draw(user);
+      await autosave();
+      unmount();
+    }
+    expect([...store]).toEqual([['12:new', oldDraft]]);
+  });
+
+  it('T-NWR-DRAFT-2 지우고 새로 써서 이어 쓰고 저장하면 다음 진입에 옛 초안이 안 뜬다', async () => {
+    withDraft(oldDraft);
+    const user = userEvent.setup();
+    const first = renderWithProviders(<NoteWritePage nodeId={12} />);
+    await screen.findByTestId('note-draft-resume');
+    await draw(user);
+    await autosave();
+    await user.click(screen.getByRole('button', { name: '지우기' }));
+    expect(paper()).not.toHaveAttribute('inert');
+    await draw(user);
+    await autosave();
+    first.unmount();
+    const second = renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(await screen.findByRole('button', { name: '이어 쓰기' }));
+    await waitFor(() => expect(paper()).not.toHaveAttribute('inert'));
+    await user.click(saveButton());
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    second.unmount();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await waitFor(() => expect(paper()).not.toHaveAttribute('inert'));
+    expect(screen.queryByTestId('note-draft-resume')).toBeNull();
+    expect([...store]).toEqual([]);
+  });
+
+  it('T-NWR-DRAFT-RETRY 사진 복구에 실패하면 잠근 채 다시 시도·지우기를 주고, 지우기를 눌러야 지운다', async () => {
+    withDraft(draftOf({ photo: { dataUrl: 'data:image/jpeg;base64,QUJD' } }));
+    mocks.legacy.mockResolvedValue(null);
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(await screen.findByRole('button', { name: '이어 쓰기' }));
+    await screen.findByRole('button', { name: '다시 시도' });
+    expect(paper()).toHaveAttribute('inert');
+    expect(saveButton()).toBeDisabled();
+    expect(store.has('12:new')).toBe(true);
+    await user.click(screen.getByRole('button', { name: '지우기' }));
+    expect(paper()).not.toHaveAttribute('inert');
+    expect(store.size).toBe(0);
+  });
+
+  it('T-NWR-DRAFT-7 사진만 담긴 초안도 안내를 띄우고 쪽 추가가 지우지 않는다', async () => {
+    withDraft(
+      JSON.stringify({ text: '', strokes: [], photos: [{ id: 'p1' }] })
+    );
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
     await screen.findByTestId('note-draft-resume');
-    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
-    await act(() => new Promise((done) => setTimeout(done, 1100)));
-    await user.click(screen.getByRole('button', { name: '이어 쓰기' }));
-    await waitFor(() =>
-      expect(screen.queryByTestId('note-draft-resume')).toBeNull()
-    );
-    await user.click(screen.getByRole('button', { name: '저장' }));
+    await user.click(screen.getByTestId('note-add-after'));
+    expectNothingLost();
+  });
+
+  it('T-NWR-DRAFT-6 초안을 읽지 못하면 알리고 쓰기를 열되, 못 읽은 초안 칸은 덮거나 지우지 않는다', async () => {
+    mocks.loadDraft.mockImplementation((_key: string, onError?: () => void) => {
+      onError?.();
+      return Promise.resolve(null);
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await waitFor(() => toasted('초안을 읽지 못했어요'));
+    await draw(user);
+    await autosave();
+    await user.click(saveButton());
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
-    expect(mocks.clearDraft).not.toHaveBeenCalledWith('12:new:next');
+    expect(mocks.saveDraft).not.toHaveBeenCalled();
+    expect(mocks.clearDraft).not.toHaveBeenCalled();
   });
 });
 
@@ -332,6 +407,44 @@ describe('쪽을 넣는 동안의 잠금(#919 재리뷰 2)', () => {
 });
 
 describe('쪽이 들어가는 자리와 50쪽 상한(#919 재리뷰 3·4)', () => {
+  it('T-NWR-ADD-MOVEFAIL 자리 옮기기만 실패하면 맨 끝에 넣었다고 알린다', async () => {
+    mocks.detail.mockImplementation(() => detailWith([90, 91, 92]));
+    mocks.append.mockResolvedValue(appended([90, 91, 92, 140]));
+    mocks.updatePage.mockRejectedValue(new Error('net'));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.click(screen.getByTestId('note-add-after'));
+    await waitFor(() => toasted('맨 끝에 넣었어요'));
+    expect(mocks.toast).not.toHaveBeenCalledWith(
+      expect.stringContaining('쪽을 넣지 못했어요')
+    );
+  });
+
+  it('T-NWR-ADD-NODETAIL 거절: 기존 쪽의 상세를 아직 못 읽었으면 쪽을 넣지 않는다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.click(screen.getByTestId('note-add-after'));
+    toasted('불러오는 중');
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
+    expect(mocks.append).not.toHaveBeenCalled();
+  });
+
   it('T-NWR-ADD-POS 3쪽 중 2쪽에서 누르면 바로 뒤(3쪽 자리)에 넣는다', async () => {
     mocks.detail.mockImplementation(() => detailWith([90, 91, 92]));
     mocks.append.mockResolvedValue(appended([90, 91, 92, 140]));
