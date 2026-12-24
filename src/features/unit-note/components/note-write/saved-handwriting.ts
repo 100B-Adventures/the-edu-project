@@ -1,0 +1,40 @@
+import type { DraftPhotoObject } from '@/features/unit-note/lib/ink-draft';
+import type { Stroke } from '@/shared/components/drawing';
+
+import type { DraftPhoto } from '../../lib/draft-photo';
+
+export type SavedHandwriting = {
+  text: string;
+  strokes: Stroke[];
+  /** 기기 초안에만 담는다(서버 판에는 제목·사진이 없다). */
+  title?: string;
+  photo?: DraftPhoto | null;
+  /** 서버 판에 실린 옛 종이 사진 한 장(data URL, 3.1.9 까지의 판). v2 판은 photos 로 읽는다. */
+  paperPhoto?: string | null;
+  /** 기기 초안에 담긴 사진 개체(PR-3, 화면에 바로 보일 그림 포함). */
+  photos?: DraftPhotoObject[];
+};
+
+/** 서버에 저장된 판 JSON 을 읽는다. 형식이 다르면 빈 판으로 본다. */
+export const parseSavedHandwriting = (
+  raw: string | null | undefined
+): SavedHandwriting | null => {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<SavedHandwriting>;
+    return {
+      text: typeof parsed.text === 'string' ? parsed.text : '',
+      strokes: Array.isArray(parsed.strokes) ? parsed.strokes : [],
+      title: typeof parsed.title === 'string' ? parsed.title : '',
+      photo:
+        parsed.photo && typeof parsed.photo.dataUrl === 'string'
+          ? parsed.photo
+          : null,
+      paperPhoto:
+        typeof parsed.paperPhoto === 'string' ? parsed.paperPhoto : null,
+      photos: Array.isArray(parsed.photos) ? parsed.photos : [],
+    };
+  } catch {
+    return null;
+  }
+};

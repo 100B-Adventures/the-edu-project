@@ -60,7 +60,7 @@ export const NoteStageFrame = ({
             '[div:has(>aside[data-testid=note-page-list])>&]:shell:pl-62',
           'shell:absolute shell:inset-0 shell:overflow-auto shell:flex shell:flex-col shell:items-center shell:gap-3.5',
           full
-            ? 'shell:pt-2 shell:pr-0 shell:pb-24 shell:pl-0 h-dvh overflow-auto px-2 pt-16 pb-24'
+            ? 'shell:pt-2 shell:pr-0 shell:pb-24 shell:pl-0 flex h-dvh flex-col overflow-auto px-2 pt-16 pb-24'
             : focus
               ? 'shell:pt-16 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-16 pb-35'
               : 'shell:pt-6 shell:pr-30 shell:pb-25 shell:pl-10 px-3 pt-3 pb-35',
@@ -81,10 +81,11 @@ export const NoteStageFrame = ({
         )}
         <div
           className={cn(
-            full ? 'gap-block-gap flex w-full flex-col' : column,
+            // 전체 화면의 종이는 남는 높이의 가운데에 선다(넘치면 위부터 스크롤).
+            full ? 'gap-block-gap my-auto flex w-full flex-col' : column,
             !full && 'gap-block-gap flex w-full flex-col',
             full &&
-              '[&_[data-testid=note-page-blank]]:rounded-none [&_[data-testid=note-page-blank]]:shadow-none [&_[data-testid=note-write-paper]]:mx-auto [&_[data-testid=note-write-paper]]:w-[min(100%,calc((100dvh-6rem)*5/7))] [&_[data-testid=note-zoom-button]]:hidden [&_[data-testid=pin-overlay]]:mx-auto [&_[data-testid=pin-overlay]]:w-[min(100%,calc((100dvh-6rem)*0.75))] [&_[data-testid=pin-overlay]:has(>img)]:w-fit [&_[data-testid=pin-overlay]>img]:max-h-[calc(100dvh-6rem)] [&_[data-testid=pin-overlay]>img]:w-auto [&_[data-testid=pin-overlay]>img]:rounded-none [&_[data-testid=pin-overlay]>img]:shadow-none'
+              '[&_[data-testid=pin-overlay]]:outline-line-line2 [&_[data-testid=note-page-blank]]:outline-line-line2 [&_[data-testid=note-page-blank]]:rounded-none [&_[data-testid=note-page-blank]]:shadow-none [&_[data-testid=note-page-blank]]:outline [&_[data-testid=note-write-paper]]:mx-auto [&_[data-testid=note-write-paper]]:w-[min(100%,calc((100dvh-6rem)*5/7))] [&_[data-testid=note-zoom-button]]:hidden [&_[data-testid=pin-overlay]]:mx-auto [&_[data-testid=pin-overlay]]:w-[min(100%,calc((100dvh-6rem)*0.75))] [&_[data-testid=pin-overlay]]:outline [&_[data-testid=pin-overlay]:has(>img)]:w-fit [&_[data-testid=pin-overlay]>img]:max-h-[calc(100dvh-6rem)] [&_[data-testid=pin-overlay]>img]:w-auto [&_[data-testid=pin-overlay]>img]:rounded-none [&_[data-testid=pin-overlay]>img]:shadow-none'
           )}
         >
           {body}
