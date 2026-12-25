@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -63,7 +63,8 @@ export const EbookNoticeDialog = ({
   }, [enabled, ebookOffered]);
 
   // 모달은 Esc 로도 닫힌다(A016). 닫기·바깥 누르기와 같은 동작이다.
-  useEffect(() => {
+  // 창이 그려진 뒤에 달면(useEffect) 뜬 직후의 Esc 가 버려지므로 그리는 것과 같은 때에 단다.
+  useLayoutEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
