@@ -243,6 +243,9 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   const finishMutation = useFinishBlankRetryMutation(wrongAnswerId);
   const wrongAnswers = useWrongAnswersQuery();
   const [sessionId, setSessionId] = useState<number | null>(null);
+  const [sessionChallengeId, setSessionChallengeId] = useState<number | null>(
+    null
+  );
   const [startError, setStartError] = useState<string | null>(null);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [selectedAnswer, setSelectedAnswer] = useState('');
@@ -263,7 +266,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   const item = wrongAnswers.data?.items.find(
     (candidate) => candidate.id === wrongAnswerId
   );
-  const challengeId = item?.challengeId ?? null;
+  // 풀이노트에서 연 0회독 행은 오답 목록에 없다. 그때는 시작 응답의 challengeId 로 문제를 찾는다.
+  const challengeId = sessionChallengeId ?? item?.challengeId ?? null;
   const challengeQuery = useOpenChallengeDetailQuery(
     challengeId ? String(challengeId) : '',
     { enabled: challengeId !== null }
@@ -289,6 +293,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
     startMutation.mutate(wrongAnswerId, {
       onSuccess: (session) => {
         setSessionId(session.blankSessionId);
+        setSessionChallengeId(session.challengeId ?? null);
         startedAtRef.current = Date.now();
       },
       onError: (error) => {
@@ -422,7 +427,10 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       </div>
     );
   }
-  if (sessionId === null || wrongAnswers.isPending) {
+  // 목록에 없는 문제는 상세를 받기 전까지 그릴 것이 없다.
+  const problemLoading =
+    challengeId !== null && !item && !challenge && !challengeQuery.isError;
+  if (sessionId === null || wrongAnswers.isPending || problemLoading) {
     return (
       <div className="max-w-page-max p-card-pad mx-auto w-full">
         <Skeleton.Block className="h-96 w-full" />
@@ -433,6 +441,37 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
     return (
       <div className="max-w-content-max p-card-pad mx-auto w-full">
         <ResultPanel result={result} />
+      </div>
+    );
+  }
+
+  // 문제를 끝내 못 찾으면 '문제' 글자와 맞았어요/틀렸어요를 그리지 않는다(답 칸이 있는 문제는 서버가 거절한다).
+  const problemMissing =
+    challengeId === null
+      ? !item
+      : challengeQuery.isError &&
+        !item?.questionText &&
+        !item?.questionImageUrl;
+  if (problemMissing) {
+    return (
+      <div className="max-w-page-max p-card-pad mx-auto w-full">
+        <EmptyState
+          role="alert"
+          title="불러오지 못했어요 · 다시"
+          description="쓰던 필기는 이 기기에 그대로 남아 있어요"
+          action={
+            <Button
+              variant="secondary"
+              size="compact"
+              onClick={() => {
+                void wrongAnswers.refetch();
+                if (challengeId !== null) void challengeQuery.refetch();
+              }}
+            >
+              다시 불러오기
+            </Button>
+          }
+        />
       </div>
     );
   }

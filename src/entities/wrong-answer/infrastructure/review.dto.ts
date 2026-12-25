@@ -106,6 +106,8 @@ const blankSession = z.object({
   blankSessionId: z.number(),
   startedAt: z.string().nullish(),
   dueNow: z.boolean(),
+  // 오답 목록에 없는 행(풀이노트에서 연 0회독)의 문제를 찾는 값. 옛 서버 응답에는 없다.
+  challengeId: z.number().nullish(),
 });
 
 const blankRetryResponse = z.object({
