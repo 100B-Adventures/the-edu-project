@@ -57,16 +57,3 @@ export const useUnreadableSaved = (
   }, [unreadable]);
   return unreadable;
 };
-
-/** 올린 사진·선생님 쪽은 원본 그림을 필기 그림으로 바꾸지 않는다. */
-export const keepsOriginalImage = (
-  pages: ReadonlyArray<{ pageId: number; source?: string }> | undefined,
-  pageId: number
-) =>
-  Boolean(
-    pages?.some(
-      (page) =>
-        page.pageId === pageId &&
-        (page.source === 'UPLOAD' || page.source === 'TEACHER')
-    )
-  );

@@ -81,7 +81,6 @@ import {
 } from './note-write-notices';
 import {
   type SavedHandwriting,
-  keepsOriginalImage,
   parseSavedHandwriting,
   useUnreadableSaved,
 } from './saved-handwriting';
@@ -451,8 +450,7 @@ export const NoteWritePage = ({
       const targetPageId = pageId ?? createdPageRef.current ?? undefined;
       if (targetPageId !== undefined) {
         const uploaded =
-          !keepsOriginalImage(unitDetail?.pages, targetPageId) &&
-          (strokes.length > 0 || settled.length > 0)
+          strokes.length > 0 || settled.length > 0
             ? await drawingUpload.uploadDrawingAsync(drawing)
             : null;
         const version = await collaborationApi.saveVersion(
