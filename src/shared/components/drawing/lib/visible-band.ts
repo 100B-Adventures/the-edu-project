@@ -7,7 +7,14 @@ export const visibleBand = (
 ): VisibleBand => {
   if (!el) return { top: 0, bottom: paper.h };
   const rect = el.getBoundingClientRect();
-  const top = Math.max(0, -rect.top);
+  // 위에 붙어 있는 막대가 가린 만큼도 보이는 띠가 아니다(상단 바, 전체 화면의 머리 줄).
+  const barBottoms = Array.from(
+    document.querySelectorAll('[data-ink-top-bar]'),
+    (bar) => bar.getBoundingClientRect()
+  )
+    .filter((bar) => bar.height > 0 && bar.top < rect.bottom)
+    .map((bar) => bar.bottom);
+  const top = Math.max(0, Math.max(0, ...barBottoms) - rect.top);
   // 아래에 붙어 있는 도구 막대가 가린 만큼은 보이는 띠가 아니다.
   const barTops = Array.from(
     document.querySelectorAll('[data-ink-bottom-bar]'),

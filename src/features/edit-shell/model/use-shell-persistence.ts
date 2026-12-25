@@ -10,6 +10,7 @@ import {
 import type { EditViewMode } from '../components/view-mode-switch';
 import type { DockAction, DockState } from './dock-reducer';
 import { RAIL_STORAGE_KEY, type RailFold } from './rail-config';
+import { overProblemPlacement } from './window-placement';
 
 export const DOCK_KEY = 'odk.solve.dock';
 /** 1023 이하의 창 여닫기(시트 한 장)는 따로 둔다. 같이 두면 좁은 폭의 닫기가 넓은 화면의 붙은 창 배치를 지운다. */
@@ -99,12 +100,7 @@ export const useShellPersistence = ({
     if (initialFloating && !hasSavedPanels) {
       // 시안 solve.html:877: 1024 이상에서 제출 뒤 해설 창은 문제 칸 위에 뜬다(풀이 칸을 덮지 않아 바로 쓸 수 있다).
       // 문제 칸이 보이면 그 위에 폭을 맞춰 두고, 안 보이면(좁은 폭·풀이 크게) 오른쪽 도구 줄 왼쪽에 둔다.
-      const problem = document.querySelector<HTMLElement>(
-        '[data-testid="solve-problem"]'
-      );
-      const rect = problem?.getBoundingClientRect();
-      const overProblem =
-        window.innerWidth >= 1024 && rect !== undefined && rect.width >= 200;
+      const over = overProblemPlacement();
       // 정의서 day.solnote N2: 1023 이하는 아래 시트(붙은 창, 최대 38vh)로 저절로 열린다. 떠 있는 접힌 제목줄이 아니다.
       if (window.innerWidth < 1024) {
         dispatch({ type: 'OPEN', panelId: initialFloating });
@@ -115,29 +111,18 @@ export const useShellPersistence = ({
         type: 'FLOAT',
         panelId: initialFloating,
         // 오른쪽 도구 줄(폭 약 56) 위를 덮지 않게 그만큼 왼쪽에 둔다. 덮으면 1024 에서 줄 접기 단추를 못 누른다.
-        // 시안 solve.html 해설 창은 문제 칸 오른쪽 끝에 붙는 약 440 폭 창이다(1024·1440 그림 모두 같은 폭).
-        x: overProblem
-          ? Math.round(rect.right - Math.min(440, rect.width - 16) - 8)
-          : Math.max(16, window.innerWidth - 440),
-        y: overProblem ? 84 : 120,
+        x: over ? over.x : Math.max(16, window.innerWidth - 440),
+        y: over ? over.y : 120,
       });
-      // 문제 칸 위에 둘 수 없는 폭(390·풀이 크게)에서는 접힌 채(제목 줄만) 열어 풀이 칸을 덮지 않는다. 시안 A104 '해설 창 접기'와 같은 상태.
-      if (!overProblem)
-        dispatch({ type: 'COLLAPSE', panelId: initialFloating });
-      if (overProblem) {
+      // 문제 칸 위에 둘 수 없는 폭(풀이 크게)에서는 접힌 채(제목 줄만) 열어 풀이 칸을 덮지 않는다. 시안 A104 '해설 창 접기'와 같은 상태.
+      if (!over) dispatch({ type: 'COLLAPSE', panelId: initialFloating });
+      if (over)
         dispatch({
           type: 'RESIZE',
           panelId: initialFloating,
-          // 정의서 day.solnote N2: 해설 창 폭 최소 360(문제 칸 폭 − 16). 1024 에서 문제 칸이 342 라 창이 문제 칸 밖 풀이 칸을 약 18~34px 덮는다. 정의서 값을 따른 것이라 코드는 그대로 두고 off-prototype-additions.md 에 적었다.
-          width: Math.max(360, Math.min(440, Math.round(rect.width - 16))),
-          height: Math.min(
-            600,
-            // 시안 clean-frame 해설 창 높이 420. 문제 칸이 짧아도 창이 낮아지지 않게 한다.
-            Math.max(420, Math.round(rect.height) - 180),
-            window.innerHeight - 180
-          ),
+          width: over.width,
+          height: over.height,
         });
-      }
     }
     setRestored(true);
     // 화면에 붙을 때 한 번만 불러온다.

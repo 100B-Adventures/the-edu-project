@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
@@ -107,8 +107,19 @@ export const EditToolbar = ({
   const [camOpen, setCamOpen] = useState(false);
   const pen = controls.tool === 'pen' || controls.tool === 'highlighter';
   const finger = useFingerWrite();
+  const rootRef = useRef<HTMLDivElement>(null);
+  // 펜 창은 바깥을 누르면 닫는다. 열린 채 두면 올라온 막대가 떠 있는 창의 입력 줄·안내 카드를 덮는다.
+  useEffect(() => {
+    if (!penOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setPenOpen(false);
+    };
+    document.addEventListener('pointerdown', close, true);
+    return () => document.removeEventListener('pointerdown', close, true);
+  }, [penOpen]);
   return (
     <div
+      ref={rootRef}
       role="toolbar"
       aria-label="펜 도구"
       data-testid="edit-tools"
