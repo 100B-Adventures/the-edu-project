@@ -16,6 +16,9 @@ const mocks = vi.hoisted(() => ({
   getConsent: vi.fn(),
   grant: vi.fn(),
   items: [] as Array<Record<string, unknown>>,
+  refetchItems: vi.fn(),
+  detailError: false,
+  refetchDetail: vi.fn(),
 }));
 
 vi.mock('@/shared/api', () => ({
@@ -71,6 +74,7 @@ vi.mock('@/features/dashboard/hooks/use-wrong-answer-query', () => ({
   useWrongAnswersQuery: () => ({
     isPending: false,
     data: { items: mocks.items },
+    refetch: mocks.refetchItems,
   }),
 }));
 vi.mock('@/features/open-challenge/components/solve/ai-coach-panel', () => ({
@@ -85,13 +89,21 @@ vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
     isPending: false,
   }),
   useMyOpenChallengeDetailQuery: () => ({ data: undefined }),
-  useOpenChallengeDetailQuery: () => ({
-    data: {
-      questionText: '합은?',
-      questionImageUrl: null,
-      answerType: 'MULTIPLE_CHOICE',
-      choices: ['1', '2'],
-    },
+  useOpenChallengeDetailQuery: (
+    _id: string,
+    options?: { enabled?: boolean }
+  ) => ({
+    data:
+      options?.enabled === false || mocks.detailError
+        ? undefined
+        : {
+            questionText: '합은?',
+            questionImageUrl: null,
+            answerType: 'MULTIPLE_CHOICE',
+            choices: ['1', '2'],
+          },
+    isError: mocks.detailError,
+    refetch: mocks.refetchDetail,
   }),
 }));
 
@@ -113,6 +125,7 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     mocks.items = [
       { id: 501, challengeId: 11, title: '합', questionText: '합은?' },
     ];
+    mocks.detailError = false;
     mocks.upload.mockResolvedValue({
       pngMediaId: 1,
       strokesMediaId: 2,
@@ -397,6 +410,68 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
       selfJudgement: 'CORRECT',
       selectedAnswer: null,
     });
+  });
+
+  // 풀이노트에서 연 0회독 행(SELF_BLANK)은 오답 목록에 없다. 화면은 시작 응답의 challengeId 로 문제를 찾는다.
+  it('S23-17 목록에 없는 문제도 시작 응답의 challengeId 로 문제와 보기가 보이고 고른 답으로 제출한다', async () => {
+    mocks.items = [];
+    mocks.post.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.endsWith('/blank-sessions')
+          ? { blankSessionId: 88, dueNow: true, challengeId: 11 }
+          : RESULT
+      )
+    );
+    const user = userEvent.setup();
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
+    expect(screen.getByText('합은?')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: '맞았어요' })
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('blank-submit'));
+    await waitFor(() =>
+      expect(screen.getByTestId('blank-result')).toBeInTheDocument()
+    );
+    const call = mocks.post.mock.calls.find((c) =>
+      String(c[0]).endsWith('/blank-retries')
+    );
+    expect(call?.[1]).toMatchObject({
+      selectedAnswer: '2',
+      selfJudgement: null,
+    });
+  });
+
+  it('S23-18 거절: challengeId 없는 옛 응답이고 목록에도 없으면 맞았어요 대신 오류와 다시 불러오기를 보인다', async () => {
+    mocks.items = [];
+    const user = userEvent.setup();
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '불러오지 못했어요 · 다시'
+    );
+    expect(
+      screen.queryByRole('button', { name: '맞았어요' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('blank-submit')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    expect(mocks.refetchItems).toHaveBeenCalledTimes(1);
+  });
+
+  it('S23-19 거절: 목록에 없는 문제의 상세 조회가 실패하면 오류를 보이고 다시 부른다', async () => {
+    mocks.items = [];
+    mocks.detailError = true;
+    mocks.post.mockResolvedValue({
+      blankSessionId: 88,
+      dueNow: true,
+      challengeId: 11,
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    await user.click(
+      await screen.findByRole('button', { name: '다시 불러오기' })
+    );
+    expect(mocks.refetchDetail).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('blank-submit')).not.toBeInTheDocument();
   });
 
   it('S23-10 마무리가 BLANK_SESSION_EXPIRED 로 거절돼도 필기는 그대로 두고 새로 시작할 수 있다 (교차 리뷰 P1-13)', async () => {
