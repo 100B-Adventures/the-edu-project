@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { usePhotoMenuTop } from './use-photo-menu-top';
 
@@ -19,6 +19,8 @@ const menuTop = (scrolled: number, photo: { y: number; h: number }) => {
 };
 
 describe('사진 빼기 메뉴 자리', () => {
+  afterEach(() => document.body.replaceChildren());
+
   it('사진 위 56px 이 보이면 위에 둔다', () => {
     expect(menuTop(0, { y: 100, h: 300 })).toBe(-56);
   });
@@ -39,14 +41,22 @@ describe('사진 빼기 메뉴 자리', () => {
     expect(menuTop(0, { y: 900, h: 200 })).toBe(-56);
   });
 
-  it('위에 붙은 막대가 가리면 그 아래에 둔다', () => {
+  const addTopBar = (bottom: number) => {
     const bar = document.createElement('div');
     bar.setAttribute('data-ink-top-bar', '');
     bar.getBoundingClientRect = () =>
-      ({ top: 0, bottom: 56, height: 56 }) as DOMRect;
+      ({ top: 0, bottom, height: bottom }) as DOMRect;
     document.body.append(bar);
+  };
 
+  it('위에 붙은 막대가 가리면 그 아래에 둔다', () => {
+    addTopBar(56);
     expect(menuTop(200, { y: 20, h: 1100 })).toBe(244);
-    bar.remove();
+  });
+
+  it('위 막대가 둘이면 더 아래까지 가리는 쪽을 뺀다', () => {
+    addTopBar(56);
+    addTopBar(112);
+    expect(menuTop(200, { y: 20, h: 1100 })).toBe(300);
   });
 });
