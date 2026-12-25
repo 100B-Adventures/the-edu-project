@@ -74,6 +74,8 @@ describe('DQA-26 아래 막대와 겹침', () => {
     // flex-1(기본 0%)이면 줄이 화면 높이에 묶여 아래 여백이 내용 밑에 생기지 않는다.
     expect(row.className).toContain('shell:flex-[1_0_auto]');
     expect(row.className.split(' ')).not.toContain('shell:flex-1');
+    // 1023 이하도 줄어들면 안 된다. 줄이 화면 높이에 묶이면 참고 칸이 밀려 사라지고 맨 끝이 막대에 가린다.
+    expect(row.className.split(' ')).toContain('shrink-0');
   });
 
   it('풀이 화면은 본문 아래에 막대 높이만큼 빈 띠를 두지 않는다(끝에서 막대가 떠오르지 않게)', () => {
