@@ -11,6 +11,10 @@ import type { EditViewMode } from '../components/view-mode-switch';
 import type { DockAction, DockState } from './dock-reducer';
 import { RAIL_STORAGE_KEY, type RailFold } from './rail-config';
 
+export const DOCK_KEY = 'odk.solve.dock';
+/** 1023 이하의 창 여닫기(시트 한 장)는 따로 둔다. 같이 두면 좁은 폭의 닫기가 넓은 화면의 붙은 창 배치를 지운다. */
+export const PHONE_DOCK_KEY = 'odk.solve.dock.phone';
+
 /**
  * 편집 셸이 브라우저에 남겨 둔 보기·창 배치·줄 접힘을 붙은 뒤에 한 번 불러오고, 바뀔 때마다 다시 남긴다.
  * 첫 화면은 서버와 같은 값으로 그려야 하므로(React #418) 불러오기는 붙은 뒤 효과에서만 한다.
@@ -56,7 +60,11 @@ export const useShellPersistence = ({
       // 저장소가 막혀 있어도 기본 보기로 쓴다.
     }
     try {
-      const savedRaw = localStorage.getItem('odk.solve.dock');
+      // 휴대폰 배치가 아직 없으면 넓은 화면 배치를 이어받는다.
+      const savedRaw =
+        (window.innerWidth < 1024
+          ? localStorage.getItem(PHONE_DOCK_KEY)
+          : null) ?? localStorage.getItem(DOCK_KEY);
       if (savedRaw) {
         const saved = JSON.parse(savedRaw) as DockState;
         dispatch({ type: 'REPLACE', state: saved });
@@ -154,7 +162,7 @@ export const useShellPersistence = ({
         if (!dock.collapsed?.includes(panelId)) auto.delete(panelId);
       });
       localStorage.setItem(
-        'odk.solve.dock',
+        window.innerWidth < 1024 ? PHONE_DOCK_KEY : DOCK_KEY,
         JSON.stringify({
           ...dock,
           collapsed: dock.collapsed?.filter((panelId) => !auto.has(panelId)),

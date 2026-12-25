@@ -22,17 +22,18 @@ const OpenExplanation = () => {
 const panels = [
   { id: 'explanation', label: '해설', content: <div>해설 내용</div> },
   { id: 'ai-ask', label: 'AI 질문', content: <OpenExplanation /> },
+  { id: 'note', label: '노트', content: <div>노트 내용</div> },
 ];
 
-const openAt = (width: number) => {
+const openAt = (
+  width: number,
+  layout: object = { docked: ['ai-ask'], floating: {}, fullscreenId: null }
+) => {
   Object.defineProperty(window, 'innerWidth', {
     configurable: true,
     value: width,
   });
-  localStorage.setItem(
-    'odk.solve.dock',
-    JSON.stringify({ docked: ['ai-ask'], floating: {}, fullscreenId: null })
-  );
+  localStorage.setItem('odk.solve.dock', JSON.stringify(layout));
   renderWithQuery(
     <EditShell
       rail={{ screen: 'solve' }}
@@ -61,6 +62,22 @@ describe('창 안에서 다른 창 열기', () => {
       expect(screen.queryByTestId('docked-ai-ask')).toBeNull();
     }
   );
+
+  it('T-OPEN-KEEP 좁은 폭에서 닫은 창은 저장한 데스크톱 배치에 남는다', () => {
+    openAt(390);
+    const saved = JSON.parse(localStorage.getItem('odk.solve.dock') ?? '{}');
+    expect(saved.docked).toEqual(['ai-ask']);
+  });
+
+  it('T-OPEN-FLOAT 좁은 폭 시트를 열면 복원된 떠 있는 창도 닫는다', () => {
+    openAt(390, {
+      docked: ['ai-ask'],
+      floating: { note: { x: 10, y: 10, width: 360, height: 400 } },
+      fullscreenId: null,
+    });
+    expect(screen.getByTestId('docked-explanation')).toBeInTheDocument();
+    expect(screen.queryByTestId('floating-note')).toBeNull();
+  });
 
   it('T-OPEN-WIDE 1024 는 앞 창을 그대로 둔다', () => {
     openAt(1024);

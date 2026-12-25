@@ -75,6 +75,7 @@ const card = z.object({
   maxReviews: z.number(),
   lastReviewedAt: z.string().nullish(),
   origin: origin.nullish(),
+  fresh: z.boolean().optional(),
 });
 
 const cards = z.object({ items: z.array(card), totalCount: z.number() });

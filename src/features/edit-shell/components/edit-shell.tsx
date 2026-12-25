@@ -236,13 +236,16 @@ export const EditShell = ({
     ? visibleLaunchers(rail.screen, panels)
     : [];
 
+  // 복원된 떠 있는 창도 시트 옆에 남지 않게 함께 닫는다. 좁은 폭의 닫기는 저장하지 않는다(use-shell-persistence).
+  const closeOtherSheets = (keep: string) => {
+    for (const id of [...dock.docked, ...Object.keys(dock.floating)])
+      if (id !== keep) dispatch({ type: 'CLOSE', panelId: id });
+  };
+
   const shellActions = {
     openPanel: (panelId: string) => {
       // 1023 이하: 아래 시트 한 장. 줄 단추와 같이 앞 시트를 닫는다.
-      if (window.innerWidth < 1024) {
-        for (const id of dock.docked)
-          if (id !== panelId) dispatch({ type: 'CLOSE', panelId: id });
-      }
+      if (window.innerWidth < 1024) closeOtherSheets(panelId);
       dispatch({ type: 'OPEN', panelId });
       // 이미 떠 있는 창은 맨 앞으로 올린다.
       if (dock.floating[panelId]) bringToFront(panelId);
@@ -525,8 +528,7 @@ export const EditShell = ({
                 const openIt = () => {
                   if (window.innerWidth < 1024) {
                     // 1023 이하: 아래 시트 한 장. 새 창을 열면 앞 시트는 닫힌다.
-                    for (const id of dock.docked)
-                      dispatch({ type: 'CLOSE', panelId: id });
+                    closeOtherSheets(panelId);
                     return dispatch({ type: 'OPEN', panelId });
                   }
                   // 1024 이상: 떠 있는 창이 기본. 오른쪽 위에서 한 칸씩 비켜 쌓인다(paper-shell 부품 1).

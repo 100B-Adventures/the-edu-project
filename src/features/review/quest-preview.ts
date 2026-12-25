@@ -13,6 +13,8 @@ type QuestItemLike = {
   thumbUrl?: string | null;
   dueLabel?: string | null;
   reason?: string | null;
+  /** 서버의 새 문제 판정. 줄이 있어도 1회독 전 '새로 풀 문제'면 true(AC-62b). */
+  fresh?: boolean;
 };
 
 /**
@@ -34,5 +36,6 @@ export const questItemToCard = (item: QuestItemLike): PreviewCard | null => {
     maxReviews: 0,
     lastReviewedAt: null,
     origin: null,
+    fresh: item.fresh,
   };
 };

@@ -71,6 +71,25 @@ describe('mvph 디자인 QA F9: 오늘 퀘스트 새 문제 표식', () => {
     expect(screen.queryByTestId('review-preview-history')).toBeNull();
   });
 
+  it('풀다 만 새 문제(줄은 있고 0회독)는 퀘스트 시트에서도 새 문제다', () => {
+    renderWithProviders(
+      <ReviewPreviewDialog
+        card={questItemToCard({
+          ...(item(3, 7) as object),
+          fresh: true,
+        } as never)}
+        onClose={() => {}}
+      />
+    );
+    expect(screen.getByTestId('review-preview-new')).toHaveTextContent(
+      '처음 푸는 문제예요'
+    );
+    expect(screen.getByTestId('review-preview-blank')).toHaveTextContent(
+      '풀기 시작'
+    );
+    expect(screen.queryByTestId('review-preview-history')).toBeNull();
+  });
+
   it('기한 글자가 없는 다시 풀 문제에 "다음 회독은 예요" 를 붙이지 않는다', () => {
     renderWithProviders(
       <ReviewPreviewDialog
