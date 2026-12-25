@@ -53,7 +53,7 @@ export const EditRail = ({
   mobileOverlay?: boolean;
 }) => {
   const folded = fold === 'fold';
-  return (
+  const rail = (
     <aside
       aria-label="참고 칸"
       data-testid="edit-rrail"
@@ -62,7 +62,8 @@ export const EditRail = ({
         'border-line-line1 gap-inline-gap-xs shell:top-18 sticky top-0 flex shrink-0 flex-col self-start border-l bg-white p-1.5',
         mobileOverlay &&
           // 아래 도구 막대 높이(--edit-bar-h)는 화면·단계마다 다르다(제출 뒤는 세 줄). 그 위에 앉아야 막대의 단추를 덮지 않는다.
-          'max-shell:fixed max-shell:top-auto max-shell:right-0 max-shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+0.5rem)] max-shell:z-[45] max-shell:group-data-[full=true]/shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+1.5rem)] max-h-[calc(100dvh-var(--edit-bar-h,7.75rem)-2rem)] overflow-y-auto',
+          // 화면에 고정(fixed)하면 끝까지 내렸을 때 제자리로 올라온 막대를 덮는다. 감싼 칸 안에서 붙으면 칸 끝(막대 위)을 넘지 않는다.
+          'max-shell:pointer-events-auto max-shell:sticky max-shell:top-auto max-shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+0.5rem)] max-shell:group-data-[full=true]/shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+1.5rem)] max-h-[calc(100dvh-var(--edit-bar-h,7.75rem)-2rem)] overflow-y-auto',
         'rounded-l-card',
         folded ? 'w-9' : 'shell:w-21 w-18'
       )}
@@ -135,5 +136,13 @@ export const EditRail = ({
           );
         })}
     </aside>
+  );
+  if (!mobileOverlay) return rail;
+  // 폰: 본문 폭을 줄이지 않는 겹침 칸(화면 오른쪽 끝). 1024 이상은 감싼 칸이 사라진다.
+  // 위로 6rem 여유: 낮은 화면(390×664)에서 본문 줄이 늦게 시작해도 항목이 막대 밑으로 밀리지 않는다.
+  return (
+    <div className="max-shell:pointer-events-none max-shell:absolute max-shell:-top-24 max-shell:bottom-0 max-shell:right-[calc(50%-50vw)] max-shell:z-[45] max-shell:flex max-shell:flex-col max-shell:items-end max-shell:justify-end shell:contents">
+      {rail}
+    </div>
   );
 };

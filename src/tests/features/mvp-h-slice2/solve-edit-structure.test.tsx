@@ -677,9 +677,10 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     ).not.toBeInTheDocument();
 
     const rail = screen.getByTestId('edit-rrail');
-    expect(rail.className).toContain('max-shell:fixed');
+    // 화면에 고정하지 않고 본문 줄 안에 붙어 다닌다(막대를 넘어 내려가지 않게).
+    expect(rail.className).toContain('max-shell:sticky');
     expect(rail.className).toContain('max-shell:top-auto');
-    expect(rail.className).toContain('max-shell:right-0');
+    expect(rail.parentElement?.className).toContain('max-shell:absolute');
     // 고정 8.25rem 이 아니라 아래 막대 높이 위에 앉는다(#916: 제출 뒤 세 줄 막대의 사진 단추를 덮던 것).
     expect(rail.className).toContain(
       'max-shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+0.5rem)]'
