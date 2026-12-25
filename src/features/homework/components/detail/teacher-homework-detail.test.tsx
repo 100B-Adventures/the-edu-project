@@ -6,12 +6,16 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HomeworkDialog } from '../dialog';
+import { StudentHomeworkDetail } from './student-homework-detail';
 import { TeacherHomeworkDetail } from './teacher-homework-detail';
 
 const mocks = vi.hoisted(() => ({
   removeFeedback: vi.fn(),
   push: vi.fn(),
   removeHomework: vi.fn(),
+  removeSubmission: vi.fn(),
+  role: 'ROLE_TEACHER',
+  isError: false,
 }));
 
 const student = (id: number, name: string) => ({
@@ -28,15 +32,15 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/shared/hooks', async (load) => ({
   ...(await load<object>()),
-  useRole: () => ({ role: 'ROLE_TEACHER', isLoading: false }),
+  useRole: () => ({ role: mocks.role, isLoading: false }),
 }));
 vi.mock('@/shared/hooks/use-role', () => ({
-  useRole: () => ({ role: 'ROLE_TEACHER', isLoading: false }),
+  useRole: () => ({ role: mocks.role, isLoading: false }),
 }));
 vi.mock('../../hooks/teacher/useTeacherHomeworkQuries', () => {
   const useGetTeacherHomeworkDetail = () => ({
     isPending: false,
-    isError: false,
+    isError: mocks.isError,
     data: {
       homework: { title: '과제', content: '본문' },
       homeworkStudents: [student(11, '가학생'), student(22, '나학생')],
@@ -45,7 +49,14 @@ vi.mock('../../hooks/teacher/useTeacherHomeworkQuries', () => {
   return { useGetTeacherHomeworkDetail };
 });
 vi.mock('../../hooks/student/useStudentHomeworkQuries', () => ({
-  useStudentHomeworkDetail: () => ({ isPending: false }),
+  useStudentHomeworkDetail: () => ({
+    isPending: false,
+    data: {
+      homework: { title: '과제', content: '본문' },
+      myHomeworkStudent: student(33, '다학생'),
+      otherHomeworkStudents: [],
+    },
+  }),
 }));
 vi.mock('../../hooks/parent/useStudentHomeworkQuries', () => ({
   useParentHomeworkDetail: () => ({ isPending: false }),
@@ -64,7 +75,8 @@ vi.mock('../../hooks/teacher/useTeacherHomeworkMutations', () => ({
   useTeacherDeleteHomework: () => ({ mutate: mocks.removeHomework }),
 }));
 vi.mock('../../hooks/student/useStudentHomeworkMutations', () => ({
-  useRemoveStudentHomework: () => ({ mutate: vi.fn() }),
+  useRemoveStudentHomework: () => ({ mutate: mocks.removeSubmission }),
+  useUpdateStudentHomework: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock('@/shared/components/editor', () => ({
   TextViewer: () => null,
@@ -80,10 +92,10 @@ vi.mock('./teacher-homework-content', () => ({
   TeacherHomeworkContent: () => null,
 }));
 
-function Screen() {
+function Screen({ Detail = TeacherHomeworkDetail }) {
   const [dialog, dispatch] = useReducer(dialogReducer, initialDialogState);
   return (
-    <TeacherHomeworkDetail
+    <Detail
       studyRoomId={1}
       homeworkId={2}
       dialog={dialog}
@@ -103,7 +115,11 @@ async function openFeedbackDelete(index: number) {
 }
 
 describe('과제 상세 피드백 삭제', () => {
-  beforeEach(() => mocks.removeFeedback.mockReset());
+  beforeEach(() => {
+    mocks.removeFeedback.mockReset();
+    mocks.role = 'ROLE_TEACHER';
+    mocks.isError = false;
+  });
 
   it.each([
     [0, 11],
@@ -167,5 +183,33 @@ describe('과제 상세 피드백 삭제', () => {
     );
 
     expect(mocks.push).toHaveBeenCalledWith('/study-rooms/1/homework');
+  });
+
+  it('왼쪽 칸이 다시 불러오기에 실패해도 카드의 삭제 창은 뜬다', async () => {
+    mocks.isError = true;
+    render(<Screen />);
+
+    await openFeedbackDelete(0);
+
+    expect(screen.getAllByRole('dialog', { hidden: true })).toHaveLength(1);
+  });
+
+  it('학생이 제출을 지우면 자기 번호로 요청한다', async () => {
+    mocks.role = 'ROLE_STUDENT';
+    const user = userEvent.setup();
+    render(<Screen Detail={StudentHomeworkDetail} />);
+    // 학생 화면의 메뉴 단추는 내 제출 카드의 것 하나다.
+    await user.click(screen.getByRole('button', { name: 'study-notes' }));
+    await user.click(await screen.findByRole('menuitem', { name: '삭제하기' }));
+    await user.click(
+      screen.getByRole('button', { name: '삭제', hidden: true })
+    );
+
+    expect(mocks.removeSubmission).toHaveBeenCalledTimes(1);
+    expect(mocks.removeSubmission.mock.calls[0]?.[0]).toMatchObject({
+      studyRoomId: 1,
+      homeworkId: 2,
+      homeworkStudentId: 33,
+    });
   });
 });
