@@ -11,6 +11,7 @@ export default function LibraryRoute() {
     <LevelGuestShell
       title="내 서재"
       subtitle={null}
+      allowOneToOne
       backHref="/ebook"
     >
       <EbookLibraryPage />

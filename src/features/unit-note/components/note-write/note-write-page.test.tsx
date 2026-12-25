@@ -190,6 +190,13 @@ vi.mock('@/shared/components/drawing', async (importOriginal) => ({
   ),
 }));
 
+/** 초안을 다 읽기 전에는 제목 칸이 잠겨 있어, 풀린 뒤에 입력한다(잠긴 칸에 친 글자는 버려진다). */
+const unlockedTitle = async () => {
+  const input = await screen.findByTestId('note-title-input');
+  await waitFor(() => expect(input).toBeEnabled());
+  return input;
+};
+
 describe('S10 실제 unit-note version caller', () => {
   it('S10-VERSION-1 저장이 성공하면 내 노트 목록으로 돌아간다(AC-85g, D-159)', async () => {
     mocks.saveVersion.mockResolvedValue({ id: 930050, versionNo: 2 });
@@ -223,7 +230,7 @@ describe('S10 실제 unit-note version caller', () => {
     await user.click(
       await screen.findByRole('button', { name: '시험 획 추가' })
     );
-    await user.type(screen.getByTestId('note-title-input'), '가');
+    await user.type(await unlockedTitle(), '가');
     await user.clear(screen.getByTestId('note-title-input'));
     await user.click(screen.getByRole('button', { name: '저장' }));
     expect(mocks.saveVersion).not.toHaveBeenCalled();
@@ -326,6 +333,7 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     ]);
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
+    await unlockedTitle();
     // 종이 아래 '이 쪽 뒤에 새 쪽'(시안 note-view .pgadd, 정의서 note.write C12). 쪽 목록을 열지 않고 누른다.
     await user.click(screen.getByTestId('note-add-after'));
     await waitFor(() => expect(mocks.append).toHaveBeenCalledTimes(2));
@@ -354,6 +362,7 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
         lessonRefId={77}
       />
     );
+    await unlockedTitle();
     await user.click(screen.getByTestId('note-page-list-toggle'));
     await user.click(screen.getByTestId('note-page-add-end'));
     await waitFor(() => expect(mocks.append).toHaveBeenCalledTimes(2));
@@ -385,6 +394,7 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     ]);
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
+    await unlockedTitle();
     expect(mocks.versions).not.toHaveBeenCalledWith(undefined);
     expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
 
@@ -421,6 +431,7 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
         pageId={91}
       />
     );
+    await unlockedTitle();
     await user.click(
       await screen.findByRole('button', { name: '시험 획 추가' })
     );
@@ -443,6 +454,7 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     mocks.push.mockClear();
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
+    await unlockedTitle();
     await user.click(
       await screen.findByRole('button', { name: '시험 획 추가' })
     );
@@ -464,6 +476,7 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     mocks.push.mockClear();
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
+    await unlockedTitle();
     await user.click(
       await screen.findByRole('button', { name: '시험 획 추가' })
     );
@@ -530,6 +543,7 @@ describe('기존 노트에서 쪽 추가(T-NWR-PAGES-4·5, 통합 검수 2번)',
         pageId={91}
       />
     );
+    await unlockedTitle();
     expect(screen.getByTestId('note-page-list-toggle')).toHaveTextContent(
       '2 / 3쪽'
     );
@@ -745,6 +759,7 @@ describe('N10 종이 노트 사진 올리기는 사진 찍기 창을 연다(edit
     ]);
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
+    await unlockedTitle();
     expect(await screen.findByRole('button', { name: '저장' })).toBeDisabled();
     await user.click(screen.getByTestId('edit-photo-button'));
     expect(await screen.findByTestId('photo-capture-window')).toBeVisible();
@@ -782,6 +797,7 @@ describe('N10 종이 노트 사진 올리기는 사진 찍기 창을 연다(edit
   it('A219 시안·user-flow 에 없는 앱 요소라 뺐다: 종이 노트 사진을 붙여도 레벨·그래프 보러 가기 링크와 사진 이름 줄이 없다(12-19 C14, 제거를 확인하는 시험)', async () => {
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
+    await unlockedTitle();
     await attachPhoto(
       user,
       new File(['x'], 'paper.png', { type: 'image/png' })
@@ -810,6 +826,7 @@ describe('N1·N2·N17 노트 쓰기는 노트 상세의 빈 노트다(D-162 ②)
     ]);
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
+    await unlockedTitle();
     expect(await screen.findByTestId('pad-persist')).toHaveAttribute(
       'data-reset',
       '0'
@@ -850,6 +867,7 @@ describe('N1·N2·N17 노트 쓰기는 노트 상세의 빈 노트다(D-162 ②)
         pageId={91}
       />
     );
+    await unlockedTitle();
     await user.click(
       await screen.findByRole('button', { name: '시험 획 추가' })
     );
@@ -943,7 +961,7 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
   it('T-SAVE-DIRTY-1 제목만 쓴 상태에서도 탭을 닫으려 하면 확인창을 건다', async () => {
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
-    await user.type(await screen.findByTestId('note-title-input'), '지수');
+    await user.type(await unlockedTitle(), '지수');
     const event = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
@@ -963,7 +981,7 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     mocks.rename.mockRejectedValueOnce(new Error('제목 실패'));
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
-    await user.type(await screen.findByTestId('note-title-input'), '지수');
+    await user.type(await unlockedTitle(), '지수');
     await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
     await user.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(mocks.rename).toHaveBeenCalledTimes(1));
@@ -985,7 +1003,7 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     mocks.rename.mockRejectedValueOnce(new Error('제목 실패'));
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
-    await user.type(await screen.findByTestId('note-title-input'), '지수');
+    await user.type(await unlockedTitle(), '지수');
     await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
     await user.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(mocks.rename).toHaveBeenCalledTimes(1));
@@ -1168,6 +1186,7 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     mocks.uploadPhoto.mockRejectedValue(new PhotoUploadError('size'));
     const user = userEvent.setup();
     renderWithProviders(<NoteWritePage nodeId={12} />);
+    await unlockedTitle();
     await user.click(await screen.findByTestId('edit-photo-button'));
     await user.upload(
       await screen.findByTestId('photo-capture-album-input'),

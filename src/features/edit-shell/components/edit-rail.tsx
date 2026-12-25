@@ -43,6 +43,7 @@ export const EditRail = ({
   fold,
   onFoldChange,
   mobileOverlay = false,
+  aboveSheet = false,
 }: {
   launchers: RailPanel[];
   isOpen: (panelId: string) => boolean;
@@ -51,6 +52,8 @@ export const EditRail = ({
   onFoldChange: (next: RailFold) => void;
   /** 풀이 화면 390처럼 본문 폭을 줄이지 않고 위에 띄운다. */
   mobileOverlay?: boolean;
+  /** 1023 이하에서 도구 막대까지 덮는 시트가 떠 있다. */
+  aboveSheet?: boolean;
 }) => {
   const folded = fold === 'fold';
   const rail = (
@@ -141,7 +144,13 @@ export const EditRail = ({
   // 폰: 본문 폭을 줄이지 않는 겹침 칸(화면 오른쪽 끝). 1024 이상은 감싼 칸이 사라진다.
   // 위로 6rem 여유: 낮은 화면(390×664)에서 본문 줄이 늦게 시작해도 항목이 막대 밑으로 밀리지 않는다.
   return (
-    <div className="max-shell:pointer-events-none max-shell:absolute max-shell:-top-24 max-shell:bottom-0 max-shell:right-[calc(50%-50vw)] max-shell:z-[45] max-shell:flex max-shell:flex-col max-shell:items-end max-shell:justify-end shell:contents">
+    <div
+      className={cn(
+        'max-shell:pointer-events-none max-shell:absolute max-shell:-top-24 max-shell:bottom-0 max-shell:right-[calc(50%-50vw)] max-shell:flex max-shell:flex-col max-shell:items-end max-shell:justify-end shell:contents',
+        // 덮는 시트와 같은 층(뒤에 놓여 위에 그려진다). 안 올리면 시트가 떠 있는 동안 'AI 질문' 을 못 누른다.
+        aboveSheet ? 'max-shell:z-(--z-layer-sheet)' : 'max-shell:z-[45]'
+      )}
+    >
       {rail}
     </div>
   );
