@@ -13,6 +13,7 @@ import {
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
 import type { PhotoObject } from '@/shared/components/drawing';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 
 type PhotoStore = {
   photos: PhotoObject[];
@@ -43,7 +44,10 @@ export function usePhotoDraft(
     let alive = true;
     void (async () => {
       try {
-        const raw = await loadNoteDraft(draftKey);
+        // 못 읽은 칸을 덮거나 지우지 않는 것은 저장소가 막는다. 여기서는 알리기만 한다.
+        const raw = await loadNoteDraft(draftKey, () => {
+          if (alive) showBottomToast('이 기기에 남긴 초안을 읽지 못했어요.');
+        });
         if (!alive || !raw) return;
         const draft = JSON.parse(raw) as {
           photos?: Parameters<typeof draftToPhotos>[0];

@@ -288,7 +288,9 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     // 이 기기에 남은 사진 초안이 있으면 그 사진으로 시작한다(획 초안과 같은 규칙). 이전 판 사진은 비교 기준으로 둔다.
     let draftPhotos: PhotoObject[] | null = null;
     try {
-      const raw = await loadNoteDraft(`solnote-photos:${solutionNoteId}`);
+      const raw = await loadNoteDraft(`solnote-photos:${solutionNoteId}`, () =>
+        showBottomToast('이 기기에 남긴 초안을 읽지 못했어요.')
+      );
       if (raw) {
         const parsed = JSON.parse(raw) as {
           photos?: Parameters<typeof draftToPhotos>[0];
