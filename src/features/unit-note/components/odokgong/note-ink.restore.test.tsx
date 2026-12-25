@@ -120,7 +120,7 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
     // 1) 사진을 붙이고 저장: 판 JSON v2 에 사진 개체(mediaId·자리·크기)가 실린다.
     mocks.versions.mockResolvedValue([]);
     const first = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
-    await waitFor(() => expect(first.result.current.canAttachPhoto).toBe(true));
+    await waitFor(() => expect(first.result.current.locked).toBe(false));
     expect(await attach(first)).toBe(true);
     expect(first.result.current.photos).toHaveLength(1);
     act(() => first.result.current.add(stroke('a')));
@@ -424,5 +424,133 @@ describe('저장본보다 앞선 기기 초안(M-07)', () => {
     expect(mocks.clearDraft).toHaveBeenCalledWith('view:12:91');
     expect(hook.result.current.staleDraft).toBe(false);
     expect(hook.result.current.strokes.map((s) => s.id)).toEqual(['a']);
+  });
+});
+
+describe('저장 안 한 글이 사라지는 순서(#935 B1·B2)', () => {
+  const saved = [{ id: 2, versionNo: 2, handwriting: savedJson({}) }];
+  const draft = (base: number) =>
+    JSON.stringify({ base, strokes: [stroke('mine')] });
+  const ids = (hook: { result: { current: { strokes: Stroke[] } } }) =>
+    hook.result.current.strokes.map((s) => s.id);
+  const sleep = (ms: number) =>
+    act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const mount = (client: QueryClient) =>
+    renderHook(({ page }) => useNoteInk(12, page, 'PEN'), {
+      initialProps: { page: 91 },
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+  const client = () =>
+    new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.photoUrls.mockResolvedValue({ urls: {} });
+    mocks.upload.mockResolvedValue({ mediaId: 'media-1' });
+    mocks.saveVersion.mockResolvedValue({ id: 3, versionNo: 3 });
+    mocks.saveDraft.mockResolvedValue(undefined);
+    mocks.loadDraft.mockResolvedValue(draft(2));
+  });
+
+  it('T-INK-LOAD-1 다시 읽기가 실패해도 캐시의 저장본과 초안을 깐다', async () => {
+    const cache = client();
+    cache.setQueryData(['unit-note', 'page-versions', 91], saved);
+    mocks.versions.mockRejectedValue(new Error('500'));
+    const hook = mount(cache);
+    await waitFor(() => expect(ids(hook)).toEqual(['mine']));
+  });
+
+  it('T-INK-LOAD-2 캐시도 없이 실패하면 손·저장·초안 쓰기를 막고, 다시 불러오면 초안이 그대로 온다', async () => {
+    mocks.versions.mockRejectedValue(new Error('500'));
+    const hook = mount(client());
+    await waitFor(() => expect(mocks.versions).toHaveBeenCalled());
+    await sleep(50);
+    act(() => hook.result.current.add(stroke('new')));
+    await sleep(2300);
+    expect(mocks.saveDraft).not.toHaveBeenCalled();
+    expect(hook.result.current.saving).toBe(true);
+    expect(hook.result.current.clean).toBe(false);
+    act(() => hook.result.current.save());
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
+    expect(hook.result.current.loadFailed).toBe(true);
+    mocks.versions.mockResolvedValue(saved);
+    act(() => hook.result.current.retry());
+    await waitFor(() => expect(ids(hook)).toEqual(['mine']));
+  });
+
+  it('T-INK-LOAD-3 읽는 동안 그은 획은 받지 않고 초안을 덮지 않는다', async () => {
+    const list = deferred<typeof saved>();
+    mocks.versions.mockReturnValue(list.promise);
+    const hook = mount(client());
+    act(() => hook.result.current.add(stroke('early')));
+    await sleep(2300);
+    expect(mocks.saveDraft).not.toHaveBeenCalled();
+    await act(async () => list.resolve(saved));
+    await waitFor(() => expect(ids(hook)).toEqual(['mine']));
+  });
+
+  it('T-INK-LOAD-4 이어 쓰기/지우기를 묻는 동안에는 초안 칸에 쓰지 않는다', async () => {
+    const list = deferred<typeof saved>();
+    mocks.versions.mockReturnValue(list.promise);
+    mocks.loadDraft.mockResolvedValue(draft(1));
+    const hook = mount(client());
+    act(() => hook.result.current.add(stroke('early')));
+    await act(async () => list.resolve(saved));
+    await waitFor(() => expect(hook.result.current.staleDraft).toBe(true));
+    act(() => hook.result.current.add(stroke('while-asking')));
+    await sleep(2300);
+    expect(mocks.saveDraft).not.toHaveBeenCalled();
+    expect(ids(hook)).toEqual(['a']);
+  });
+
+  it('T-INK-LOAD-5 쓰고 2초 안에 쪽을 넘겨도 그 쪽의 초안이 남는다', async () => {
+    mocks.versions.mockResolvedValue(saved);
+    mocks.loadDraft.mockResolvedValue(null);
+    const hook = mount(client());
+    await waitFor(() => expect(ids(hook)).toEqual(['a']));
+    await sleep(20);
+    act(() => hook.result.current.add(stroke('b')));
+    hook.rerender({ page: 92 });
+    await waitFor(() => expect(mocks.saveDraft).toHaveBeenCalled());
+    expect(mocks.saveDraft.mock.calls[0]?.[0]).toBe('view:12:91');
+    const kept = JSON.parse(mocks.saveDraft.mock.calls[0]?.[1] as string);
+    expect(kept.base).toBe(2);
+    expect(kept.strokes.map((s: Stroke) => s.id)).toEqual(['a', 'b']);
+  });
+
+  it('T-INK-LOAD-6 초안 칸을 못 읽었으면 자동 저장이 덮지 않는다', async () => {
+    mocks.versions.mockResolvedValue(saved);
+    mocks.loadDraft.mockImplementation(
+      async (_key: string, onError?: () => void) => {
+        onError?.();
+        return null;
+      }
+    );
+    const hook = mount(client());
+    await waitFor(() => expect(ids(hook)).toEqual(['a']));
+    await sleep(20);
+    act(() => hook.result.current.add(stroke('b')));
+    await sleep(2300);
+    expect(mocks.saveDraft).not.toHaveBeenCalled();
+    expect(hook.result.current.canKeepDraft).toBe(false);
+  });
+
+  it('T-INK-LOAD-7 저장하는 사이 쪽을 넘기면 저장한 쪽의 초안만 치운다', async () => {
+    mocks.versions.mockResolvedValue(saved);
+    mocks.loadDraft.mockResolvedValue(null);
+    const result = deferred<{ id: number; versionNo: number }>();
+    mocks.saveVersion.mockReturnValue(result.promise);
+    const hook = mount(client());
+    await waitFor(() => expect(ids(hook)).toEqual(['a']));
+    await sleep(20);
+    act(() => hook.result.current.add(stroke('b')));
+    act(() => hook.result.current.save());
+    await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+    hook.rerender({ page: 92 });
+    await act(async () => result.resolve({ id: 3, versionNo: 3 }));
+    await waitFor(() => expect(mocks.clearDraft).toHaveBeenCalled());
+    expect(mocks.clearDraft.mock.calls).toEqual([['view:12:91']]);
   });
 });

@@ -29,7 +29,10 @@ import { cn } from '@/shared/lib/utils';
 import { Maximize2 } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
-import { DraftResumeNotice } from '../note-write/note-write-notices';
+import {
+  DraftResumeNotice,
+  LoadFailedNotice,
+} from '../note-write/note-write-notices';
 import { NoteAddAfterButton } from './note-add-after-button';
 import { NoteFocusBar } from './note-focus';
 import { NoteFullPager } from './note-full-pager';
@@ -552,6 +555,12 @@ const NoteStage = ({
                   ready
                   onDiscard={ink.discardDraft}
                   onResume={ink.resumeDraft}
+                />
+              )}
+              {ink.loadFailed && (
+                <LoadFailedNotice
+                  retrying={ink.retrying}
+                  onRetry={ink.retry}
                 />
               )}
               <div className="relative">

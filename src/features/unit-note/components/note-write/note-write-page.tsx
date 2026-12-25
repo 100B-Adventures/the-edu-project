@@ -252,7 +252,6 @@ export const NoteWritePage = ({
     enabled: !isNew,
     retry: 1,
   });
-  // 새 노트는 불러올 저장본이 없어 바로 쓸 수 있다.
   // 저장본은 한 번이라도 제대로 읽은 뒤에만 종이에 올린다. 실패를 '읽음'으로 치면 다시 불러왔을 때 글·사진을 되살리지 않은 채 덮어쓰게 된다.
   // 한 번 읽은 뒤의 재조회 실패는 쓰던 종이를 걷지 않는다.
   const loadedOnceRef = useRef(false);
@@ -276,6 +275,7 @@ export const NoteWritePage = ({
   useEffect(() => {
     if (isNew || hydratedRef.current || !padReady) return;
     hydratedRef.current = true;
+    draft.base.current = latest?.versionNo ?? 0;
     if (latestSaved?.text) setText((current) => current || latestSaved.text);
     // 저장된 판에 실린 사진을 되살린다(FDD §5.1): v2 는 개체 목록(보이는 주소는 NB-23), 옛 배경 한 장은 개체 하나로 읽는다.
     // 되살리는 동안은 저장을 막아, 사진 없이 덮어쓰는 일이 없게 한다.
@@ -319,7 +319,7 @@ export const NoteWritePage = ({
       strokes,
       // 안 고친 제목은 담지 않는다: 이어 쓸 때 그때의 저장 제목이 선다.
       title: editedTitle ?? '',
-      base: latest?.versionNo ?? 0,
+      base: draft.base.current,
       photos: await photosToDraft(photos, {
         onTrim: notifyDraftTrimmed,
       }),
@@ -338,8 +338,7 @@ export const NoteWritePage = ({
     () => draft.write(buildDraft),
     !draft.unavailable
   );
-  // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
-  // '지금 판을 덮어써도 되는가' 한 값: 저장본을 다 읽었고(새 노트는 읽을 것이 없다) 사진 되살리기가 끝났고 실패하지 않았을 때만 저장한다.
+  // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다. '지금 판을 덮어써도 되는가' 한 값: 저장본을 다 읽었고(새 노트는 읽을 것이 없다) 사진 되살리기가 끝났고 실패하지 않았을 때만 저장한다.
   // 저장 단추·도구 막대 저장·쪽 추가가 모두 이 값을 쓴다(읽기 전이나 읽기 실패 때 빈 판이 최신 판이 되는 것을 막는다).
   const canOverwrite = padReady && !restoring && !restoreFailed;
   const canSave =
@@ -413,6 +412,7 @@ export const NoteWritePage = ({
         pageId: number;
       }) => {
         savedResultRef.current = { result, revision: startRevision };
+        draft.base.current = result.versionNo;
         setTitlePending(true);
         // 제목 바꾸기가 성공한 뒤에만 저장 성공으로 친다. 실패하면 쪽 번호를 쥔 채 던진다(다시 저장하면 새 쪽을 만들지 않는다).
         if (pageId === undefined) createdPageRef.current = result.pageId;

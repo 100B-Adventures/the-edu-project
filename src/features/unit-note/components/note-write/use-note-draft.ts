@@ -39,6 +39,8 @@ export const useNoteDraft = (draftKey: string) => {
   const [unavailable, setUnavailable] = useState(false);
   /** 비운 뒤에 늦게 끝난 쓰기가 옛 초안을 되살리지 않게 한다. */
   const generation = useRef(0);
+  /** 종이가 딛고 있는 서버 판 번호. 초안에 함께 남긴다. */
+  const base = useRef(0);
   const locked = !checked || pending !== null;
   const lockedRef = useRef(locked);
   lockedRef.current = locked;
@@ -77,6 +79,7 @@ export const useNoteDraft = (draftKey: string) => {
   };
 
   return {
+    base,
     pending,
     checked,
     locked,
