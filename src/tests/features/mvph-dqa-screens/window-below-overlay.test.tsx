@@ -24,6 +24,8 @@ const RECTS: Record<string, DOMRect> = {
   'focus-strip': rect(300, 8, 400, 40),
   'edit-bottom-bar': rect(16, BAR_TOP, 990, 60),
   'solve-problem': rect(232, 140, 334, 540),
+  // 머리줄에서 아래로 늘어진 보기 이름표
+  'view-mode-tip': rect(60, 130, 56, 20),
 };
 const setSize = (width: number, height: number) => {
   Object.defineProperty(window, 'innerWidth', {
@@ -96,11 +98,115 @@ describe('떠 있는 창 머리는 전체 화면 머리줄 밑에 깔리지 않�
     expect(box('explanation').top).toBe(84);
   });
 
-  it('개념노트 창도 전체 화면에서 머리줄 아래에 뜬다', () => {
+  // jsdom 에는 PointerEvent 가 없어 좌표를 실은 MouseEvent 에 pointerId 를 얹어 보낸다.
+  const pointer = (
+    target: HTMLElement | Window,
+    type: string,
+    [clientX, clientY]: number[]
+  ) => {
+    const event = new MouseEvent(type, { bubbles: true, clientX, clientY });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    fireEvent(target, event);
+  };
+  const drag = (node: HTMLElement, from: number[], to: number[]) => {
+    pointer(node, 'pointerdown', from);
+    pointer(window, 'pointermove', to);
+    pointer(window, 'pointerup', to);
+  };
+  const head = () => screen.getByTestId('floating-head-explanation');
+  const exitFull = () => fireEvent.keyDown(window, { key: 'Escape' });
+  const left = () =>
+    parseInt(screen.getByTestId('floating-explanation').style.left, 10);
+
+  it('개념노트 창을 맨 위로 끌어 둔 채 전체 화면에 들어가도 머리줄 아래에 뜬다', () => {
+    open();
+    rail('concept-note');
+    drag(
+      screen.getByTestId('floating-head-concept-note'),
+      [600, 100],
+      [600, 0]
+    );
+    enterFull();
+    expectClear('concept-note');
+  });
+
+  it('보기 이름표가 머리줄 아래로 늘어지면 그 아래에 놓는다', () => {
     open();
     enterFull();
-    rail('concept-note');
-    expectClear('concept-note');
+    rail('explanation');
+    expect(box('explanation').top).toBeGreaterThanOrEqual(150);
+  });
+
+  it('가로로만 끌면 보정한 y·높이를 저장하지 않아, 끄면 원래 84 로 돌아간다', () => {
+    open();
+    rail('explanation');
+    const before = box('explanation');
+    enterFull();
+    const x = left();
+    drag(head(), [300, 170], [360, 171]);
+    expect(left()).toBe(x + 60);
+    exitFull();
+    expect(box('explanation')).toEqual(before);
+  });
+
+  it('가로 크기만 바꿔도 저장한 y·높이는 그대로다', () => {
+    open();
+    rail('explanation');
+    const before = box('explanation');
+    enterFull();
+    drag(
+      screen.getByLabelText('해설 e 방향으로 창 크기 조절'),
+      [600, 400],
+      [640, 400]
+    );
+    exitFull();
+    expect(box('explanation')).toEqual(before);
+  });
+
+  it('전체 화면에서 머리줄 위로 끌어도 저장 y 는 머리줄 아래다', () => {
+    open();
+    enterFull();
+    rail('explanation');
+    drag(head(), [300, 170], [300, 0]);
+    exitFull();
+    expect(box('explanation').top).toBeGreaterThanOrEqual(HEAD_BOTTOM);
+  });
+
+  it('맨 아래로 끌어 둔 창도 전체 화면에서 도구 막대 위에 남는다', () => {
+    open();
+    rail('explanation');
+    drag(head(), [300, 100], [300, 760]);
+    enterFull();
+    expectClear('explanation');
+    expect(box('explanation').height).toBeGreaterThanOrEqual(160);
+  });
+
+  it('전체 화면에서 아래로 옮긴 창은 끈 뒤에도 화면 밖으로 넘지 않는다', () => {
+    open();
+    enterFull();
+    rail('explanation');
+    drag(head(), [300, 170], [300, 420]);
+    exitFull();
+    const { top, height } = box('explanation');
+    expect(top + height).toBeLessThanOrEqual(768);
+  });
+
+  it('집중 모드에서도 위 띠 아래에 놓는다', () => {
+    open();
+    rail('explanation');
+    drag(head(), [300, 100], [300, 0]);
+    expect(box('explanation').top).toBeGreaterThanOrEqual(48);
+  });
+
+  it('창 전체 화면은 페이지 머리줄보다 위 층이다', () => {
+    open();
+    enterFull();
+    rail('explanation');
+    fireEvent.click(screen.getByLabelText('해설 크게'));
+    fireEvent.click(screen.getByLabelText('해설 전체 화면'));
+    expect(screen.getByTestId('floating-explanation').className).toContain(
+      'z-[calc(var(--z-layer-dialog)+1)]'
+    );
   });
 
   it('거절: 전체 화면이 아니면 해설 창 자리는 84 그대로다', () => {

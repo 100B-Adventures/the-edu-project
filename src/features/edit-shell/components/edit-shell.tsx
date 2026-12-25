@@ -266,13 +266,13 @@ export const EditShell = ({
   };
 
   // 전체 화면 머리줄 밑에 창 머리가 깔리지 않게, 그리기와 끌기는 비켜 놓은 자리를 같이 쓴다.
-  const shownFloating = belowOverlay(
-    dock.floating,
-    useOverlayInset(full, focus)
-  );
+  const inset = useOverlayInset(full, focus);
+  const shownFloating = belowOverlay(dock.floating, inset);
   const { beginMove, beginResize, beginUndock } = useFloatingDrag(
+    dock.floating,
+    dispatch,
     shownFloating,
-    dispatch
+    inset
   );
 
   // 떠 있는 창 겹침 순서(C6): 새로 뜬 창과 누른 창이 맨 앞. 뒤에 있는 창을 눌러도 앞으로 나온다.
@@ -668,10 +668,11 @@ export const EditShell = ({
               id={windowDomId(panelId)}
               data-testid={`floating-${panelId}`}
               onPointerDownCapture={() => bringToFront(panelId)}
-              className={`border-line-line1 fixed overflow-visible border bg-white shadow-xl ${fullscreen ? 'inset-0' : 'rounded-card'}`}
+              // 창 전체 화면은 페이지 전체 화면 머리줄·집중 위 띠보다 위에 놓는다. 아니면 '전체 화면 닫기' 가 그 밑에 깔린다.
+              className={`border-line-line1 fixed overflow-visible border bg-white shadow-xl ${fullscreen ? 'inset-0 z-[calc(var(--z-layer-dialog)+1)]' : 'rounded-card'}`}
               style={
                 fullscreen
-                  ? { zIndex: stack }
+                  ? undefined
                   : {
                       zIndex: stack,
                       left: floating.x,

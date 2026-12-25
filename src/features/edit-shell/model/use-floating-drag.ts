@@ -1,6 +1,7 @@
 import type { Dispatch, PointerEvent as ReactPointerEvent } from 'react';
 
 import type { DockAction, DockState } from './dock-reducer';
+import type { OverlayInset } from './use-overlay-inset';
 
 /**
  * 누른 그 포인터(손가락·펜·마우스)만 따라간다. 손을 떼면 onUp, 브라우저가 가져가면(pointercancel) 그냥 끝낸다.
@@ -26,13 +27,18 @@ const trackPointer = (
   window.addEventListener('pointercancel', stop);
 };
 
+/** 이만큼은 움직여야 그 축을 옮긴 것으로 본다(가로 끌기의 손떨림이 세로 자리를 바꾸지 않게). */
+const moved = (delta: number) => Math.abs(delta) >= 4;
+
 /**
  * 떠 있는 창 끌기: 창 머리 끌기(MOVE)와 여덟 방향 모서리 크기 조절(RESIZE).
  * 시안 solve.html:732 .win .wt — 머리를 끌면 따라 움직이고 화면 밖으로는 나가지 않으며(가로 120·세로 48 은 남김), 1023 이하는 끌지 않는다.
  */
 export const useFloatingDrag = (
-  floatingPanels: DockState['floating'],
-  dispatch: Dispatch<DockAction>
+  savedPanels: DockState['floating'],
+  dispatch: Dispatch<DockAction>,
+  floatingPanels: DockState['floating'] = savedPanels,
+  inset: OverlayInset | null = null
 ) => {
   const beginMove = (
     panelId: string,
@@ -41,22 +47,30 @@ export const useFloatingDrag = (
     const floating = floatingPanels[panelId];
     if (!floating || window.innerWidth < 1024) return;
     if ((event.target as HTMLElement).closest('button')) return;
+    // 보이는 자리에서 끌기 시작하되, 사용자가 움직이지 않은 축은 저장한 값을 그대로 둔다.
+    const saved = savedPanels[panelId] ?? floating;
+    const start = { x: event.clientX, y: event.clientY };
     const offsetX = event.clientX - floating.x;
     const offsetY = event.clientY - floating.y;
     trackPointer(
       event.pointerId,
       (pointer) => {
+        const x = Math.max(
+          0,
+          Math.min(window.innerWidth - 120, pointer.clientX - offsetX)
+        );
+        const y = Math.max(
+          inset?.top ?? 0,
+          Math.min(
+            inset?.maxY ?? window.innerHeight - 48,
+            pointer.clientY - offsetY
+          )
+        );
         dispatch({
           type: 'MOVE',
           panelId,
-          x: Math.max(
-            0,
-            Math.min(window.innerWidth - 120, pointer.clientX - offsetX)
-          ),
-          y: Math.max(
-            0,
-            Math.min(window.innerHeight - 48, pointer.clientY - offsetY)
-          ),
+          x: moved(pointer.clientX - start.x) ? x : saved.x,
+          y: moved(pointer.clientY - start.y) ? y : saved.y,
         });
       },
       (pointer) => {
@@ -74,21 +88,32 @@ export const useFloatingDrag = (
   ) => {
     const floating = floatingPanels[panelId];
     if (!floating) return;
+    const saved = savedPanels[panelId] ?? floating;
     const start = { x: event.clientX, y: event.clientY, panel: floating };
     trackPointer(event.pointerId, (pointer) => {
       const dx = pointer.clientX - start.x;
       const dy = pointer.clientY - start.y;
       const west = direction.includes('w');
       const north = direction.includes('n');
+      const east = direction.includes('e');
+      const south = direction.includes('s');
+      // 잡은 쪽의 축만 새 값을 저장한다. 다른 축은 비켜 놓은 값이 아니라 저장한 값 그대로다.
+      const top = Math.max(inset?.top ?? 0, start.panel.y + dy);
       dispatch({
         type: 'RESIZE',
         panelId,
-        width:
-          start.panel.width + (west ? -dx : direction.includes('e') ? dx : 0),
-        height:
-          start.panel.height + (north ? -dy : direction.includes('s') ? dy : 0),
-        x: west ? start.panel.x + dx : start.panel.x,
-        y: north ? start.panel.y + dy : start.panel.y,
+        width: west
+          ? start.panel.width - dx
+          : east
+            ? start.panel.width + dx
+            : saved.width,
+        height: north
+          ? start.panel.height - (top - start.panel.y)
+          : south
+            ? start.panel.height + dy
+            : saved.height,
+        x: west ? start.panel.x + dx : saved.x,
+        y: north ? top : saved.y,
       });
     });
   };
@@ -113,7 +138,7 @@ export const useFloatingDrag = (
       )
         return;
       const x = Math.max(0, pointer.clientX - 100);
-      const y = Math.max(0, pointer.clientY - 20);
+      const y = Math.max(inset?.top ?? 0, pointer.clientY - 20);
       dispatch(
         floated
           ? { type: 'MOVE', panelId, x, y }
