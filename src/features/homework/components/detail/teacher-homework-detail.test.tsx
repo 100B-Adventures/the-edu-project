@@ -1,0 +1,171 @@
+import { useReducer } from 'react';
+
+import { dialogReducer, initialDialogState } from '@/shared/components/dialog';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { HomeworkDialog } from '../dialog';
+import { TeacherHomeworkDetail } from './teacher-homework-detail';
+
+const mocks = vi.hoisted(() => ({
+  removeFeedback: vi.fn(),
+  push: vi.fn(),
+  removeHomework: vi.fn(),
+}));
+
+const student = (id: number, name: string) => ({
+  id,
+  studentId: id + 1000,
+  studentName: name,
+  status: 'SUBMIT',
+  submission: { content: `${name} 제출`, modifiedSubmissionAt: '2026-12-01' },
+  feedback: { content: `${name} 피드백`, modifiedFeedbackAt: '2026-12-02' },
+});
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mocks.push, replace: mocks.push }),
+}));
+vi.mock('@/shared/hooks', async (load) => ({
+  ...(await load<object>()),
+  useRole: () => ({ role: 'ROLE_TEACHER', isLoading: false }),
+}));
+vi.mock('@/shared/hooks/use-role', () => ({
+  useRole: () => ({ role: 'ROLE_TEACHER', isLoading: false }),
+}));
+vi.mock('../../hooks/teacher/useTeacherHomeworkQuries', () => {
+  const useGetTeacherHomeworkDetail = () => ({
+    isPending: false,
+    isError: false,
+    data: {
+      homework: { title: '과제', content: '본문' },
+      homeworkStudents: [student(11, '가학생'), student(22, '나학생')],
+    },
+  });
+  return { useGetTeacherHomeworkDetail };
+});
+vi.mock('../../hooks/student/useStudentHomeworkQuries', () => ({
+  useStudentHomeworkDetail: () => ({ isPending: false }),
+}));
+vi.mock('../../hooks/parent/useStudentHomeworkQuries', () => ({
+  useParentHomeworkDetail: () => ({ isPending: false }),
+}));
+vi.mock('../../hooks/teacher/useTeacherHomeworkFeedbackMutations', () => ({
+  useDeleteTeacherHomeworkFeedback: () => ({
+    mutate: mocks.removeFeedback,
+    isPending: false,
+  }),
+  useUpdateTeacherHomeworkFeedback: () => ({
+    mutate: vi.fn(),
+    isPending: false,
+  }),
+}));
+vi.mock('../../hooks/teacher/useTeacherHomeworkMutations', () => ({
+  useTeacherDeleteHomework: () => ({ mutate: mocks.removeHomework }),
+}));
+vi.mock('../../hooks/student/useStudentHomeworkMutations', () => ({
+  useRemoveStudentHomework: () => ({ mutate: vi.fn() }),
+}));
+vi.mock('@/shared/components/editor', () => ({
+  TextViewer: () => null,
+  TextEditor: () => null,
+  parseEditorContent: (content: unknown) => content,
+  mergeResolvedContentWithMediaIds: (content: unknown) => content,
+  prepareContentForSave: () => ({ contentString: '' }),
+}));
+vi.mock('./teacher-submission-content', () => ({
+  TeacherHomeworkSubmissionContent: () => null,
+}));
+vi.mock('./teacher-homework-content', () => ({
+  TeacherHomeworkContent: () => null,
+}));
+
+function Screen() {
+  const [dialog, dispatch] = useReducer(dialogReducer, initialDialogState);
+  return (
+    <TeacherHomeworkDetail
+      studyRoomId={1}
+      homeworkId={2}
+      dialog={dialog}
+      dispatch={dispatch}
+    />
+  );
+}
+
+async function openFeedbackDelete(index: number) {
+  const user = userEvent.setup();
+  const card = screen
+    .getAllByText('선생님 피드백')
+    [index]!.closest('.rounded-xl') as HTMLElement;
+  await user.click(within(card).getByRole('button'));
+  await user.click(await screen.findByRole('menuitem', { name: '삭제' }));
+  return user;
+}
+
+describe('과제 상세 피드백 삭제', () => {
+  beforeEach(() => mocks.removeFeedback.mockReset());
+
+  it.each([
+    [0, 11],
+    [1, 22],
+  ])('%i번째 카드에서 지우면 학생 %i 것만 지운다', async (index, id) => {
+    render(<Screen />);
+    const user = await openFeedbackDelete(index);
+
+    const dialogs = screen.getAllByRole('dialog', { hidden: true });
+    expect(dialogs).toHaveLength(1);
+
+    await user.click(
+      within(dialogs[0]!).getByRole('button', { name: '삭제', hidden: true })
+    );
+
+    expect(mocks.removeFeedback).toHaveBeenCalledTimes(1);
+    expect(mocks.removeFeedback.mock.calls[0]?.[0]).toMatchObject({
+      studyRoomId: 1,
+      homeworkId: 2,
+      homeworkStudentId: id,
+    });
+  });
+
+  it('학생 번호가 없으면 삭제 요청을 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    render(
+      <HomeworkDialog
+        state={{
+          status: 'open',
+          scope: 'homework-feedback',
+          kind: 'delete',
+          payload: { homeworkId: 2 },
+        }}
+        dispatch={vi.fn()}
+        studyRoomId={1}
+        homeworkId={2}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: '삭제', hidden: true })
+    );
+
+    expect(mocks.removeFeedback).not.toHaveBeenCalled();
+  });
+
+  it('과제를 지운 뒤 확인을 누르면 과제 목록으로 간다', async () => {
+    mocks.removeHomework.mockImplementation((_vars, options) =>
+      options.onSuccess()
+    );
+    const user = userEvent.setup();
+    render(<Screen />);
+    const badge = screen.getByText('진행중').parentElement as HTMLElement;
+    await user.click(within(badge).getByRole('button'));
+    await user.click(await screen.findByRole('menuitem', { name: '삭제하기' }));
+    await user.click(
+      screen.getByRole('button', { name: '삭제', hidden: true })
+    );
+    await user.click(
+      screen.getByRole('button', { name: '확인', hidden: true })
+    );
+
+    expect(mocks.push).toHaveBeenCalledWith('/study-rooms/1/homework');
+  });
+});

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { HOMEWORK_SUBMIT_STATUS_LABEL } from '@/entities/homework/core';
 import type { HomeworkSubmitStatus } from '@/entities/homework/types';
-import { DialogAction, DialogState } from '@/shared/components/dialog';
+import { DialogAction } from '@/shared/components/dialog';
 import {
   TextEditor,
   TextViewer,
@@ -24,7 +24,6 @@ import {
   useRemoveStudentHomework,
   useUpdateStudentHomework,
 } from '../../hooks/student/useStudentHomeworkMutations';
-import { HomeworkDialog } from '../dialog';
 
 type Props = {
   homeworkStudentId: number;
@@ -37,7 +36,6 @@ type Props = {
 
   studyRoomId: number;
   homeworkId: number;
-  dialog: DialogState;
   dispatch: (action: DialogAction) => void;
   readOnly?: boolean;
 };
@@ -52,7 +50,6 @@ export const StudentSubmissionContent = ({
   profileImageUrl,
   regDate,
   submitStatus,
-  dialog,
   dispatch,
   readOnly = false,
 }: Props) => {
@@ -157,14 +154,6 @@ export const StudentSubmissionContent = ({
 
   return (
     <>
-      <HomeworkDialog
-        state={dialog}
-        dispatch={dispatch}
-        content={content}
-        studyRoomId={studyRoomId}
-        homeworkStudentId={homeworkStudentId}
-        homeworkId={homeworkId}
-      />
       <div className="border-line-line1 flex flex-col gap-5 rounded-xl border bg-white p-10">
         <div className="flex justify-between">
           <div className="flex items-center gap-3">
