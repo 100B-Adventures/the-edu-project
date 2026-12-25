@@ -77,6 +77,14 @@ export const ReviewCard = ({ card, onOpen }: ReviewCardProps) => {
             {card.unitName}
           </span>
         )}
+        {card.origin?.label && (
+          <span
+            data-testid="review-card-origin"
+            className="font-label-heading text-text-sub1"
+          >
+            {card.origin.label}
+          </span>
+        )}
         <span className="font-headline2-heading text-text-main truncate">
           {card.title ?? '문제'}
         </span>
