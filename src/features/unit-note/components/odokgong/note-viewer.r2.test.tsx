@@ -156,6 +156,22 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     expect(document.querySelector('[class*="1040px"]')).toBeNull();
   });
 
+  it('T-NV-SHEET-1 390(user-flow A238): 자료 창이 열려 있어도 "이어진 개념" 단추가 창 위에 남고 누르면 그 창으로 바뀐다', () => {
+    const width = window.innerWidth;
+    window.innerWidth = 390;
+    open();
+    fireEvent.click(screen.getByTestId('note-open-materials'));
+    const buttons = screen.getByTestId('note-float-buttons');
+    // 창(z-40)보다 위. 창은 머리(접기·닫기)가 단추 줄 위에 서도록 높이 하한을 둔다.
+    expect(buttons.className).toContain('max-shell:z-50');
+    expect(screen.getByTestId('note-float-window').className).toContain(
+      'max-shell:min-h-60'
+    );
+    fireEvent.click(screen.getByTestId('note-open-linked'));
+    expect(screen.getAllByTestId('note-float-window')).toHaveLength(1);
+    window.innerWidth = width;
+  });
+
   it('T-NV-R2-2 이어진 개념 카드를 누르면 크게 보기 레이어가 뜨고 "이 노트 열기"는 그 노트로 가는 링크, 닫기로 닫힌다', () => {
     open();
     fireEvent.click(screen.getByTestId('note-open-linked'));

@@ -296,7 +296,8 @@ const FloatWindow = ({
         'fixed right-2 bottom-18 left-2 z-40 max-h-[62vh]',
         'shell:fixed shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
         big && 'shell:h-[min(80vh,760px)] shell:w-[min(760px,70vw)]',
-        min ? 'h-auto' : className,
+        // 좁은 폭: 머리(접기·닫기)가 창 위에 남는 동그라미 단추 줄보다 위에 서는 높이.
+        min ? 'h-auto' : cn(className, 'max-shell:min-h-60'),
         front && 'shell:z-21'
       )}
     >
@@ -347,7 +348,7 @@ const FloatWindow = ({
         </Button>
       </div>
       {!min && (
-        <div className="gap-content-gap p-content-gap flex flex-1 flex-col overflow-auto">
+        <div className="gap-content-gap p-content-gap max-shell:pr-18 flex flex-1 flex-col overflow-auto">
           {children}
         </div>
       )}
@@ -465,7 +466,11 @@ const FloatingShell = ({
     <>
       <div
         data-testid="note-float-buttons"
-        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+4.75rem)] z-(--z-layer-chrome) flex flex-col items-center"
+        className={cn(
+          'gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+4.75rem)] z-(--z-layer-chrome) flex flex-col items-center',
+          // user-flow A238: 390 은 하나를 열면 다른 하나가 닫힌다. 그러려면 아래 시트가 떠 있어도 단추가 눌려야 한다.
+          open.length > 0 && 'max-shell:z-50'
+        )}
       >
         <FloatButton
           testId="note-open-materials"
