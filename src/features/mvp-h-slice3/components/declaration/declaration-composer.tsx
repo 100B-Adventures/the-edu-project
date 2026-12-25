@@ -8,6 +8,7 @@ import { Button } from '@/shared/components/ui/button';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { TouchCheckbox } from '@/shared/components/ui/touch-checkbox';
+import axios from 'axios';
 
 import { slice3Repository } from '../../api/slice3.repository';
 import type { Declaration, DeclarationKind } from '../../model/types';
@@ -110,7 +111,7 @@ export const DeclarationComposer = ({
   const [savedAiConsent, setSavedAiConsent] = useState(false);
   // 누른 버튼 이름. 회전 표시는 그 버튼에만, 잠금(busy)은 저장·공개·내리기 버튼 전부에 둔다.
   const [action, setAction] = useState<
-    'public' | 'private' | 'publish' | 'unpublish' | null
+    'public' | 'private' | 'publish' | 'unpublish' | 'weekly' | null
   >(null);
   const busy = action !== null;
   const [message, setMessage] = useState('');
@@ -177,9 +178,14 @@ export const DeclarationComposer = ({
       setSaved(await slice3Repository.publishDeclaration(id));
       onChanged();
       return true;
-    } catch {
-      setUnder14(true);
-      setMessage('공개할 수 없어요. 만 14세 미만 계정은 비공개로만 저장돼요.');
+    } catch (error) {
+      // 403 만 나이 제한이다(MINOR_PUBLIC_NOT_ALLOWED). 통신 실패는 다시 누를 수 있어야 한다.
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
+        setUnder14(true);
+        setMessage(
+          '공개할 수 없어요. 만 14세 미만 계정은 비공개로만 저장돼요.'
+        );
+      } else setMessage('공개하지 못했어요. 다시 눌러 주세요.');
       return false;
     }
   };
@@ -240,6 +246,24 @@ export const DeclarationComposer = ({
       setNotice('나만 보기로 돌렸어요');
     } catch {
       setMessage('내리지 못했어요. 다시 눌러 주세요.');
+    } finally {
+      setAction(null);
+    }
+  };
+  // 이 요청은 공개 상태도 같이 보낸다(서버 필수값). 다른 요청과 겹치면 옛 상태로 되돌리므로 서로 잠근다.
+  const changeWeeklyLog = async (show: boolean) => {
+    if (!saved || busy) return;
+    setAction('weekly');
+    try {
+      setSaved(
+        await slice3Repository.setDeclarationWeeklyLog(
+          saved.id,
+          saved.visibility,
+          show
+        )
+      );
+    } catch {
+      setMessage('바꾸지 못했어요. 다시 눌러 주세요.');
     } finally {
       setAction(null);
     }
@@ -573,18 +597,8 @@ export const DeclarationComposer = ({
               <TouchCheckbox
                 data-testid="declare-weekly-log"
                 checked={saved.showWeeklyLog === true}
-                onChange={(event) =>
-                  void slice3Repository
-                    .setDeclarationWeeklyLog(
-                      saved.id,
-                      saved.visibility,
-                      event.target.checked
-                    )
-                    .then(setSaved)
-                    .catch(() =>
-                      setMessage('바꾸지 못했어요. 다시 눌러 주세요.')
-                    )
-                }
+                disabled={busy}
+                onChange={(event) => void changeWeeklyLog(event.target.checked)}
               />
               <span>
                 이번 주 기록 함께 보이기
