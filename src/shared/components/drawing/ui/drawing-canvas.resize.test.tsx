@@ -1,11 +1,20 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DrawingCanvas } from './drawing-canvas';
 
+// 외곽선을 비우면 획을 점(arc)으로 그려서, 어느 좌표에 그렸는지 바로 읽힌다.
+vi.mock('perfect-freehand', () => ({
+  default: () => [],
+  getStroke: () => [],
+}));
+
 const ctx = {
-  canvas: { width: 640, height: 440 },
   beginPath: vi.fn(),
+  moveTo: vi.fn(),
+  lineTo: vi.fn(),
+  quadraticCurveTo: vi.fn(),
+  stroke: vi.fn(),
   arc: vi.fn(),
   fill: vi.fn(),
   clearRect: vi.fn(),
@@ -14,48 +23,130 @@ const ctx = {
   fillStyle: '',
 };
 
+const dot = (id: string, x: number, y: number) => ({
+  id,
+  pageNumber: 0,
+  points: [{ x, y, pressure: 0.5 }],
+  color: '#1a1a1a',
+  size: 5,
+  tool: 'pen' as const,
+});
+
+const START = { width: 640, height: 440 };
+
 describe('필기 캔버스 크기 변경', () => {
   beforeEach(() => {
+    class TestPointerEvent extends MouseEvent {
+      readonly pointerId: number;
+      readonly pointerType: string;
+      readonly pressure: number;
+
+      constructor(type: string, init: PointerEventInit = {}) {
+        super(type, init);
+        this.pointerId = init.pointerId ?? 0;
+        this.pointerType = init.pointerType ?? '';
+        this.pressure = init.pressure ?? 0;
+      }
+    }
+    vi.stubGlobal('PointerEvent', TestPointerEvent);
+    vi.stubGlobal('Path2D', class Path2D {});
+    // canvas 는 실제 요소를 돌려줘야 새 크기 좌표로 그렸는지 보인다.
     Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
       configurable: true,
-      value: vi.fn(() => ctx),
+      value: function (this: HTMLCanvasElement) {
+        return { ...ctx, canvas: this };
+      },
     });
-    vi.stubGlobal('Path2D', class Path2D {});
+    for (const name of ['setPointerCapture', 'releasePointerCapture']) {
+      Object.defineProperty(HTMLCanvasElement.prototype, name, {
+        configurable: true,
+        value: vi.fn(),
+      });
+    }
+    Object.defineProperty(HTMLCanvasElement.prototype, 'hasPointerCapture', {
+      configurable: true,
+      value: vi.fn(() => true),
+    });
+    vi.clearAllMocks();
   });
 
-  it.each([
-    ['넓어질 때', { width: 800, height: 440 }],
-    ['높아질 때', { width: 640, height: 520 }],
-  ])('전체화면·나눔 끌기로 %s 이미 쓴 필기를 다시 그린다', (_, next) => {
-    const strokes = [
-      {
-        id: 's1',
-        pageNumber: 0,
-        points: [{ x: 0.5, y: 0.5, pressure: 0.5 }],
-        color: '#1a1a1a',
-        size: 5,
-        tool: 'pen' as const,
-      },
-    ];
+  const setup = (
+    strokes: ReturnType<typeof dot>[],
+    tool: 'pen' | 'eraser' = 'pen'
+  ) => {
+    const onStrokeAdd = vi.fn();
+    const onStrokeErase = vi.fn();
     const view = (pageSize: { width: number; height: number }) => (
       <DrawingCanvas
         strokes={strokes}
-        tool="pen"
+        tool={tool}
         color="#1a1a1a"
         size={5}
         pageSize={pageSize}
-        onStrokeAdd={vi.fn()}
-        onStrokeErase={vi.fn()}
+        onStrokeAdd={onStrokeAdd}
+        onStrokeErase={onStrokeErase}
       />
     );
-    const { rerender } = render(view({ width: 640, height: 440 }));
-    ctx.fill.mockClear();
-    ctx.drawImage.mockClear();
+    const utils = render(view(START));
+    const canvas = utils.container.querySelector('canvas')!;
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      ...START,
+    } as DOMRect);
+    const resize = (next: typeof START) => {
+      ctx.arc.mockClear();
+      utils.rerender(view(next));
+    };
+    const drawnAt = () => ctx.arc.mock.calls.map(([x, y]) => [x, y]);
+    return { canvas, resize, drawnAt, onStrokeAdd, onStrokeErase };
+  };
 
-    rerender(view(next));
+  it.each([
+    ['넓어질 때', { width: 800, height: 440 }, [400, 220]],
+    ['높아질 때', { width: 640, height: 520 }, [320, 260]],
+  ])(
+    '전체화면·나눔 끌기로 %s 이미 쓴 필기를 새 크기 좌표로 다시 그린다',
+    (_, next, at) => {
+      const { resize, drawnAt } = setup([dot('s1', 0.5, 0.5)]);
 
-    expect(
-      ctx.fill.mock.calls.length + ctx.drawImage.mock.calls.length
-    ).toBeGreaterThan(0);
+      resize(next);
+
+      expect(drawnAt()).toContainEqual(at);
+    }
+  );
+
+  it('지우는 중에 크기가 바뀌어도 지운 획은 다시 그리지 않는다', () => {
+    const { canvas, resize, drawnAt, onStrokeErase } = setup(
+      [dot('s1', 0.25, 0.25), dot('s2', 0.75, 0.75)],
+      'eraser'
+    );
+    const at = { pointerId: 1, pointerType: 'mouse', buttons: 1 };
+    fireEvent.pointerDown(canvas, { ...at, clientX: 160, clientY: 110 });
+    expect(onStrokeErase).toHaveBeenCalled();
+
+    resize({ width: 800, height: 440 });
+
+    expect(drawnAt()).toContainEqual([600, 330]);
+    expect(drawnAt()).not.toContainEqual([200, 110]);
+  });
+
+  it('쓰는 중에 돌려도 획은 시작할 때의 종이 크기로 저장한다', () => {
+    const { canvas, resize, onStrokeAdd } = setup([]);
+    const at = { pointerId: 1, pointerType: 'pen', pressure: 0.5 };
+    fireEvent.pointerDown(canvas, {
+      ...at,
+      buttons: 1,
+      clientX: 64,
+      clientY: 44,
+    });
+
+    resize({ width: 440, height: 640 });
+    fireEvent.pointerUp(canvas, { ...at, clientX: 320, clientY: 220 });
+
+    expect(onStrokeAdd).toHaveBeenCalledTimes(1);
+    const stroke = onStrokeAdd.mock.calls[0]![0];
+    expect([stroke.layoutWidth, stroke.layoutHeight]).toEqual([640, 440]);
+    expect(stroke.points.at(-1)).toMatchObject({ x: 0.5, y: 0.5 });
   });
 });

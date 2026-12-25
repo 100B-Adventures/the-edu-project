@@ -122,6 +122,7 @@ export function useDrawingCanvas({
   const activePointerIdRef = useRef<number | null>(null);
   /** 획 시작 시 rect 고정 — 빠른 획 좌표·앞부분 샘플 일관 */
   const strokeRectRef = useRef<DOMRectReadOnly | null>(null);
+  const strokeLayoutRef = useRef(pageSize);
   const sampleOptsRef = useRef({
     normalized: true as const,
     pageWidth: pageSize.width,
@@ -238,11 +239,11 @@ export function useDrawingCanvas({
       color: colorRef.current,
       size: sizeRef.current,
       tool: toolRef.current,
-      layoutHeight: pageSize.height,
-      layoutWidth: pageSize.width,
+      layoutHeight: strokeLayoutRef.current.height,
+      layoutWidth: strokeLayoutRef.current.width,
     };
     paintStrokes([...strokesRef.current, liveStroke], strokeIdRef.current);
-  }, [paintStrokes, pageSize.height, pageSize.width]);
+  }, [paintStrokes]);
 
   const releaseCapture = useCallback(
     (pointerId: number) => {
@@ -270,8 +271,8 @@ export function useDrawingCanvas({
         color: colorRef.current,
         size: sizeRef.current,
         tool: toolRef.current,
-        layoutHeight: pageSize.height,
-        layoutWidth: pageSize.width,
+        layoutHeight: strokeLayoutRef.current.height,
+        layoutWidth: strokeLayoutRef.current.width,
       };
 
       localPendingStrokeIdRef.current = stroke.id;
@@ -354,6 +355,11 @@ export function useDrawingCanvas({
       }
 
       strokeRectRef.current = rect;
+      // 좌표가 이 영역 기준이라, 쓰는 중에 돌려도 저장 크기는 시작할 때 값이어야 한다.
+      strokeLayoutRef.current = {
+        width: pageSize.width,
+        height: pageSize.height,
+      };
       sampleOptsRef.current = {
         normalized: true,
         pageWidth: pageSize.width,
