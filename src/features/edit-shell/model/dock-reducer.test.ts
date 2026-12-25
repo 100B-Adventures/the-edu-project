@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bigWindowSize, dockReducer } from './dock-reducer';
+import { bigWindowSize, createDockState, dockReducer } from './dock-reducer';
 
 describe('해설 창 크게 (A104)', () => {
   it('T-DOCK-BIG-1 크게 하면 창이 화면 안(오른쪽·아래 8px 여유)에 들어온다', () => {
@@ -63,7 +63,11 @@ describe('이미 뜬 창 다시 열기', () => {
   it.each(['explanation', 'concept-note'])(
     'T-DOCK-OPEN-1 떠 있는 %s 창을 열면 고정 칸에 또 넣지 않는다',
     (panelId) => {
-      const state = { docked: [], floating: { [panelId]: floating }, fullscreenId: null };
+      const state = {
+        docked: [],
+        floating: { [panelId]: floating },
+        fullscreenId: null,
+      };
       const next = dockReducer(state, { type: 'OPEN', panelId });
       expect(next.docked).toEqual([]);
       expect(next.floating[panelId]).toEqual(floating);
@@ -74,8 +78,29 @@ describe('이미 뜬 창 다시 열기', () => {
     ['떠 있는', [] as string[], { explanation: floating }],
     ['붙어 있는', ['explanation'], {}],
   ])('T-DOCK-OPEN-2 접힌 %s 창을 열면 펼친다', (_, docked, floats) => {
-    const state = { docked, floating: floats, fullscreenId: null, collapsed: ['explanation', 'other'] };
+    const state = {
+      docked,
+      floating: floats,
+      fullscreenId: null,
+      collapsed: ['explanation', 'other'],
+    };
     const next = dockReducer(state, { type: 'OPEN', panelId: 'explanation' });
     expect(next.collapsed).toEqual(['other']);
+  });
+});
+
+describe('저장된 배치 불러오기', () => {
+  it('T-DOCK-REPLACE 두 칸에 모두 저장된 창은 떠 있는 쪽만 남긴다', () => {
+    const win = { x: 1, y: 1, width: 360, height: 480 };
+    const next = dockReducer(createDockState(), {
+      type: 'REPLACE',
+      state: {
+        docked: ['explanation', 'ref'],
+        floating: { explanation: win },
+        fullscreenId: null,
+      },
+    });
+    expect(next.docked).toEqual(['ref']);
+    expect(next.floating.explanation).toEqual(win);
   });
 });

@@ -177,8 +177,9 @@ describe('D26 풀이 창(시안 v3.1.13)', () => {
         </EditShell>
       );
     const savedCollapsed = () =>
-      JSON.parse(localStorage.getItem('odk.solve.dock') ?? '{}').collapsed ??
-      [];
+      // 390 의 배치는 휴대폰 칸에 남는다(#942: 좁은 폭의 닫기가 넓은 화면 배치를 지우지 않게 나눔).
+      JSON.parse(localStorage.getItem('odk.solve.dock.phone') ?? '{}')
+        .collapsed ?? [];
     const bodyHidden = () =>
       screen.getByText('해설 내용').closest('.hidden') !== null;
 

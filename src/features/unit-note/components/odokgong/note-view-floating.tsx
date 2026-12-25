@@ -158,6 +158,7 @@ export const NoteActionBar = ({
     <div
       ref={barRef}
       data-testid="note-action-bar"
+      data-ink-bottom-bar=""
       className={cn(
         'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
         // 390: 시안 note-view 는 도구 막대가 폭의 약 82% 이고 오른쪽에 자료·이어진 개념 단추가 떠 있다(디자인 QA).
