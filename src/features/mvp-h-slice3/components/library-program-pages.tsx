@@ -23,7 +23,8 @@ import { Slice3Page, Slice3Status } from './slice3-layout';
 /** 빈 서재의 버튼. 1:1 학생은 레벨 테스트가 막혀 있어(LevelGuestShell) 전자책으로 보낸다. */
 const EmptyShelfAction = () => {
   const { state, retry } = useLevelEntry();
-  if (state === 'unknown' || state === 'teacher') return null;
+  // 이 버튼은 로그인한 학생의 빈 서재에만 그려진다. 선생님은 틀(LevelGuestShell)이 먼저 막는다.
+  if (state !== 'level' && state !== 'one' && state !== 'error') return null;
   if (state === 'error')
     return (
       <Button
