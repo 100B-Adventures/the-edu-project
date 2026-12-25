@@ -27,6 +27,7 @@ import { sheetClass } from '../model/sheet-class';
 import { EditShellActionsContext } from '../model/shell-actions';
 import { useFloatingDrag } from '../model/use-floating-drag';
 import { useShellPersistence } from '../model/use-shell-persistence';
+import { overProblemPlacement } from '../model/window-placement';
 import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
 import { FocusStrip } from './focus-strip';
@@ -533,6 +534,13 @@ export const EditShell = ({
                     // 1023 이하: 아래 시트 한 장. 새 창을 열면 앞 시트는 닫힌다.
                     closeOtherSheets(panelId);
                     return dispatch({ type: 'OPEN', panelId });
+                  }
+                  // 해설은 처음 뜰 때처럼 문제 칸 위에 연다. 오른쪽에 열면 풀이 칸의 '다른 줄 표시' 를 가린다.
+                  const over =
+                    panelId === 'explanation' ? overProblemPlacement() : null;
+                  if (over) {
+                    dispatch({ type: 'FLOAT', panelId, ...over });
+                    return dispatch({ type: 'RESIZE', panelId, ...over });
                   }
                   // 1024 이상: 떠 있는 창이 기본. 오른쪽 위에서 한 칸씩 비켜 쌓인다(paper-shell 부품 1).
                   const k = Object.keys(dock.floating).length;

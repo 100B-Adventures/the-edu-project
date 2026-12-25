@@ -29,7 +29,12 @@ export const sheetClass = ({
       '[&_.ai-coach-panel]:max-shell:h-full [&_.ai-coach-panel]:max-shell:max-h-full [&_.ai-coach-panel]:max-shell:min-h-0',
       // 시안 clean-frame 의 개념노트 창만 좌우 8px 을 남긴다(solve.html:498 #w-note)
       panelId === 'concept-note' && 'max-shell:left-2! max-shell:right-2!',
-      enlarged ? 'max-shell:h-[86dvh]' : 'max-shell:h-[56dvh]'
+      enlarged
+        ? 'max-shell:h-[86dvh]'
+        : panelId === 'ai-ask'
+          ? // 낮은 화면(667·키보드가 올라온 500)에서 56dvh 는 입력 줄이 밀리고 대화가 몇 줄 안 남는다. 844 에서는 56dvh 그대로다.
+            'max-shell:h-[min(max(56dvh,28rem),calc(100dvh-6rem))]'
+          : 'max-shell:h-[56dvh]'
     );
   return cn(
     base,
