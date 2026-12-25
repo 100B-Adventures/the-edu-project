@@ -109,7 +109,7 @@ const photoRound = async (
   await attachPhoto(page, 1);
   await expect(selectedPhoto(page)).toHaveCount(1);
   await expect(page.locator('[data-handle]')).toHaveCount(4);
-  await expect(page.getByRole('button', { name: '빼기' })).toBeVisible();
+  await expect(page.getByTestId('note-photo-remove')).toBeVisible();
   const first = await rectOf(selectedPhoto(page));
   expect(first.width / paper.width, `${label}: 폭 60%`).toBeGreaterThan(0.55);
   expect(first.width / paper.width, `${label}: 폭 60%`).toBeLessThan(0.65);
