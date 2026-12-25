@@ -132,3 +132,37 @@ describe('mvph 디자인 QA N1 회귀 지킴', () => {
     );
   });
 });
+
+describe('UF-22 28: 덮는 시트가 열려 있어도 오른쪽 줄 단추를 누른다', () => {
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 1024,
+    });
+  });
+  const wrapper = () => screen.getByTestId('edit-rrail').parentElement!;
+
+  it('줄은 시트 층으로 올라오고, 시트 내용은 줄 폭만큼 비킨다', () => {
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 390,
+    });
+    renderWithQuery(
+      <EditShell
+        rail={{ screen: 'solve' }}
+        coverSheet
+      >
+        필기
+      </EditShell>
+    );
+    // 거절: 시트가 없을 때는 올리지 않는다
+    expect(wrapper().className).not.toContain('z-(--z-layer-sheet)');
+    fireEvent.click(screen.getByTestId('edit-rail-concept-note'));
+    expect(wrapper().className).toContain('max-shell:z-(--z-layer-sheet)');
+    expect(screen.getByTestId('docked-concept-note').className).toContain(
+      'max-shell:group-data-[rail=open]/shell:pr-18!'
+    );
+  });
+});

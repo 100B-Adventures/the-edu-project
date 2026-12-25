@@ -582,6 +582,7 @@ export const EditShell = ({
                 setRailFold(next);
               }}
               mobileOverlay={solveScreen}
+              aboveSheet={coveringSheet}
             />
           )}
         </div>
