@@ -442,23 +442,16 @@ export function useDrawingCanvas({
     resetDrawingState();
   }, [releaseCapture, resetDrawingState, saveCurrentStroke]);
 
+  // 크기가 바뀌면 항상 다시 그린다. DrawingCanvas 가 width/height 속성을 같이 주므로 이 효과가 돌 때는
+  // 이미 크기가 맞아 있고 그림만 지워진 상태다(전체화면·나눔 끌기에서 필기가 사라져 보였다).
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || pageSize.width === 0) return;
-    let needsRedraw = false;
-    if (canvas.width !== pageSize.width) {
-      canvas.width = pageSize.width;
-      needsRedraw = true;
-    }
-    if (canvas.height !== pageSize.height) {
-      canvas.height = pageSize.height;
-      needsRedraw = true;
-    }
-    if (needsRedraw) {
-      committedCacheRef.current = { signature: '', width: 0, height: 0 };
-      paintStrokes(strokesRef.current);
-    }
-  }, [pageSize, canvasRef, paintStrokes]);
+    if (canvas.width !== pageSize.width) canvas.width = pageSize.width;
+    if (canvas.height !== pageSize.height) canvas.height = pageSize.height;
+    committedCacheRef.current = { signature: '', width: 0, height: 0 };
+    paintStrokes(strokesRef.current);
+  }, [pageSize.width, pageSize.height, canvasRef, paintStrokes]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
