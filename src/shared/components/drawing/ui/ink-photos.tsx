@@ -14,6 +14,7 @@ import { PHOTO_EDITING_FLAG, holdBodyFlag } from '@/shared/lib/body-flag';
 import { Trash2 } from 'lucide-react';
 
 import {
+  PHOTO_MENU_PX,
   type PaperSize,
   type PhotoHandle,
   hitPhoto,
@@ -37,7 +38,6 @@ const HANDLE_CURSOR: Record<PhotoHandle, string> = {
   sw: 'cursor-nesw-resize',
 };
 /** 위 메뉴("빼기")가 사진 위 56px 에 뜬다. 사진이 종이 맨 위에 붙어 자리가 없으면 아래로 내린다. */
-const MENU_ABOVE_PX = 56;
 
 type PhotoViewProps = {
   photo: PhotoObject;
@@ -208,7 +208,7 @@ const PhotoSelection = ({
   };
 
   const menuStyle =
-    r.y >= MENU_ABOVE_PX ? { top: -MENU_ABOVE_PX } : { top: r.h + 8 };
+    r.y >= PHOTO_MENU_PX ? { top: -PHOTO_MENU_PX } : { top: r.h + 8 };
   // 종이 가장자리의 손잡이는 누르는 자리 44px 가 종이 밖으로 잘리지 않게 안쪽으로 민다(점은 모서리에 그대로).
   const hitAt = (handle: PhotoHandle) => {
     const cx = handle.includes('e') ? r.w : 0;

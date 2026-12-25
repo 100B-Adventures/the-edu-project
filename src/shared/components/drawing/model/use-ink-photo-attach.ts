@@ -35,7 +35,17 @@ const visibleBand = (el: HTMLElement | null, paper: PaperSize) => {
   if (!el) return { top: 0, bottom: paper.h };
   const rect = el.getBoundingClientRect();
   const top = Math.max(0, -rect.top);
-  const bottom = Math.min(rect.height, window.innerHeight - rect.top);
+  // 아래에 붙어 있는 도구 막대가 가린 만큼은 보이는 띠가 아니다.
+  const barTops = Array.from(
+    document.querySelectorAll('[data-ink-bottom-bar]'),
+    (bar) => bar.getBoundingClientRect()
+  )
+    .filter((bar) => bar.height > 0 && bar.top > rect.top)
+    .map((bar) => bar.top);
+  const bottom = Math.min(
+    rect.height,
+    Math.min(window.innerHeight, ...barTops) - rect.top
+  );
   return bottom > top ? { top, bottom } : { top: 0, bottom: rect.height };
 };
 

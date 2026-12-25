@@ -579,6 +579,7 @@ export const EditShell = ({
           )}
           aria-label="편집 도구"
           data-testid="edit-bottom-bar"
+          data-ink-bottom-bar=""
         >
           <span className="sr-only">펜 도구</span>
           {!rail &&

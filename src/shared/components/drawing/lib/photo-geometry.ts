@@ -8,6 +8,9 @@ export const PHOTO_ATTACH_RATIO = 0.6;
 export const MIN_PHOTO_PX = 80;
 /** 같은 자리에 또 붙이면 아래로 비켜 붙는 거리(px, AC-85h). */
 export const PHOTO_STAGGER_PX = 24;
+/** 고른 사진의 빼기 메뉴가 사진 위에 서는 데 필요한 높이, 그리고 모서리 손잡이 반지름 몫. */
+export const PHOTO_MENU_PX = 56;
+const PHOTO_HANDLE_PX = 8;
 /** 화살표 키 한 번 · Shift+화살표 한 번에 옮기는 거리(px, AC-85j). */
 export const NUDGE_PX = 8;
 export const NUDGE_BIG_PX = 40;
@@ -76,17 +79,29 @@ export const attachBox = (args: {
   existing: PhotoObject[];
 }): PhotoBox => {
   const { ar, naturalWidth, paper, visible, existing } = args;
+  // 60% 크기가 보이는 띠에 빼기 메뉴(사진 위 56px)까지 안 들어가면 줄인다. 띠가 너무 좁으면 줄이지 않는다.
+  const fitPx =
+    (visible.bottom - visible.top - PHOTO_MENU_PX - PHOTO_HANDLE_PX) /
+    Math.max(ar, 0.01);
   const wPx = Math.max(
     MIN_PHOTO_PX,
-    Math.min(PHOTO_ATTACH_RATIO * paper.w, naturalWidth)
+    Math.min(
+      PHOTO_ATTACH_RATIO * paper.w,
+      naturalWidth,
+      fitPx >= MIN_PHOTO_PX ? fitPx : Infinity
+    )
   );
   const w = wPx / paper.w;
-  const centerY = (visible.top + visible.bottom) / 2 / paper.w;
-  let box: PhotoBox = {
-    w,
-    x: (1 - w) / 2,
-    y: centerY - (w * ar) / 2,
-  };
+  const hPx = wPx * ar;
+  // 띠의 가운데. 위에 메뉴 자리가 모자라면, 아래가 넘치지 않는 만큼 내린다.
+  const topPx = Math.max(
+    (visible.top + visible.bottom - hPx) / 2,
+    Math.min(
+      visible.top + PHOTO_MENU_PX,
+      visible.bottom - PHOTO_HANDLE_PX - hPx
+    )
+  );
+  let box: PhotoBox = { w, x: (1 - w) / 2, y: topPx / paper.w };
   box = clampBox(box, ar, paper);
   const stagger = PHOTO_STAGGER_PX / paper.w;
   const same = (a: PhotoBox, b: PhotoBox) =>
