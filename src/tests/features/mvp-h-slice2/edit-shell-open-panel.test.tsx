@@ -1,0 +1,70 @@
+import { useContext } from 'react';
+
+import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
+import { fireEvent, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { renderWithQuery } from '../mvp-h-slice1/helpers';
+
+const OpenExplanation = () => {
+  const shell = useContext(EditShellActionsContext);
+  return (
+    <button
+      type="button"
+      onClick={() => shell?.openPanel('explanation')}
+    >
+      정답 해설 보기
+    </button>
+  );
+};
+
+const panels = [
+  { id: 'explanation', label: '해설', content: <div>해설 내용</div> },
+  { id: 'ai-ask', label: 'AI 질문', content: <OpenExplanation /> },
+];
+
+const openAt = (width: number) => {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: width,
+  });
+  localStorage.setItem(
+    'odk.solve.dock',
+    JSON.stringify({ docked: ['ai-ask'], floating: {}, fullscreenId: null })
+  );
+  renderWithQuery(
+    <EditShell
+      rail={{ screen: 'solve' }}
+      extraPanels={panels}
+    >
+      필기
+    </EditShell>
+  );
+  fireEvent.click(screen.getByRole('button', { name: '정답 해설 보기' }));
+};
+
+describe('창 안에서 다른 창 열기', () => {
+  afterEach(() => {
+    localStorage.clear();
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 1024,
+    });
+  });
+
+  it.each([390, 1023])(
+    'T-OPEN-NARROW %i 폭은 시트 한 장: 앞 시트를 닫는다',
+    (width) => {
+      openAt(width);
+      expect(screen.getByTestId('docked-explanation')).toBeInTheDocument();
+      expect(screen.queryByTestId('docked-ai-ask')).toBeNull();
+    }
+  );
+
+  it('T-OPEN-WIDE 1024 는 앞 창을 그대로 둔다', () => {
+    openAt(1024);
+    expect(screen.getByTestId('docked-explanation')).toBeInTheDocument();
+    expect(screen.getByTestId('docked-ai-ask')).toBeInTheDocument();
+  });
+});

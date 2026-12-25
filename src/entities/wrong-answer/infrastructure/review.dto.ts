@@ -19,6 +19,7 @@ const questItem = z.object({
   kind: z.string().nullish(),
   badge: z.string().nullish(),
   origin: origin.nullish(),
+  fresh: z.boolean().optional(),
 });
 
 const overview = z.object({
@@ -95,7 +96,6 @@ const importResponse = z.object({
     )
     .nullish(),
 });
-
 
 const randomProblem = z.object({
   wrongAnswerId: z.number(),

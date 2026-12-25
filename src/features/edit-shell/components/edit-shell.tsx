@@ -238,6 +238,11 @@ export const EditShell = ({
 
   const shellActions = {
     openPanel: (panelId: string) => {
+      // 1023 이하: 아래 시트 한 장. 줄 단추와 같이 앞 시트를 닫는다.
+      if (window.innerWidth < 1024) {
+        for (const id of dock.docked)
+          if (id !== panelId) dispatch({ type: 'CLOSE', panelId: id });
+      }
       dispatch({ type: 'OPEN', panelId });
       // 이미 떠 있는 창은 맨 앞으로 올린다.
       if (dock.floating[panelId]) bringToFront(panelId);

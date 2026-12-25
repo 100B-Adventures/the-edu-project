@@ -569,7 +569,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         extraPanels={[
           ...(history.panel ? [history.panel] : []),
           // 시안 백지 오른쪽 줄 'AI 질문'. AI 코치는 문제 시도 id 가 있어야 열려서, 첫 질문을 보낼 때에만 그 문제의 시도를 만든다.
-          // 시안 백지 오른쪽 줄 해설 단추(A108): 풀이 화면과 같은 해설 창. 값의 단위는 포인트(D-121). 펼칠 때만 포인트가 나간다.
+          // 시안 백지 오른쪽 줄 해설 단추(A108): 풀이 화면과 같은 해설 창. 값의 단위는 포인트(D-134). 펼칠 때만 포인트가 나간다.
           ...(challengeId !== null
             ? [
                 {
