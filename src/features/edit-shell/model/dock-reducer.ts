@@ -215,6 +215,12 @@ export const dockReducer = (
     case 'RESTORE':
       return { ...state, fullscreenId: null };
     case 'REPLACE':
-      return action.state;
+      // 고정 칸과 떠 있는 칸에 모두 저장된 창은 떠 있는 쪽만 남긴다(내용 자리는 창마다 하나뿐이다).
+      return {
+        ...action.state,
+        docked: (action.state.docked ?? []).filter(
+          (id) => !action.state.floating?.[id]
+        ),
+      };
   }
 };

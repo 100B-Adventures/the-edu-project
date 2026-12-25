@@ -22,6 +22,8 @@ const SessionGuardFallback = () => (
     <FullScreenLoader title={'디에듀를 불러오는 중...'} />
     <SlowNotice
       testId="session-slow"
+      reloadWhenIdle
+      message="오래 걸리고 있어요 · 로그인을 확인하고 있어요"
       className="text-text-main fixed inset-x-0 bottom-24 z-(--z-layer-loading)"
     />
   </>
