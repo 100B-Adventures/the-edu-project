@@ -74,3 +74,24 @@ describe('mvph 디자인 QA F10: 문제 그림', () => {
     expect(image?.className).not.toContain('object-cover');
   });
 });
+
+describe('AC-60p 수업에서 온 문제의 출처', () => {
+  it('서버가 준 "수업 11/05" 를 카드에 보이고, 출처 글자가 없으면 줄을 만들지 않는다', () => {
+    const { rerender } = render(
+      <ReviewCard
+        card={baseCard({ origin: { code: 'CLASS', label: '수업 11/05' } })}
+        onOpen={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('review-card-origin')).toHaveTextContent(
+      '수업 11/05'
+    );
+    rerender(
+      <ReviewCard
+        card={baseCard({ origin: { code: 'SELF', label: '' } })}
+        onOpen={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('review-card-origin')).toBeNull();
+  });
+});
