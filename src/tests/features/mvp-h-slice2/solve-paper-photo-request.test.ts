@@ -35,7 +35,8 @@ describe('풀이노트 생성 요청에 종이 풀이 사진(mediaIds)을 싣는
         challengeAttemptId: 21,
         mediaIds: ['m-1', 'm-2'],
       }),
-      'sn-4167-21'
+      'sn-4167-21',
+      { quietErrorCode: 'HANDWRITING_STORAGE_UNAVAILABLE' }
     );
   });
 

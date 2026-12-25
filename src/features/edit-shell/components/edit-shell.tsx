@@ -236,8 +236,20 @@ export const EditShell = ({
     ? visibleLaunchers(rail.screen, panels)
     : [];
 
+  // 복원된 떠 있는 창도 시트 옆에 남지 않게 함께 닫는다. 좁은 폭의 닫기는 저장하지 않는다(use-shell-persistence).
+  const closeOtherSheets = (keep: string) => {
+    for (const id of [...dock.docked, ...Object.keys(dock.floating)])
+      if (id !== keep) dispatch({ type: 'CLOSE', panelId: id });
+  };
+
   const shellActions = {
-    openPanel: (panelId: string) => dispatch({ type: 'OPEN', panelId }),
+    openPanel: (panelId: string) => {
+      // 1023 이하: 아래 시트 한 장. 줄 단추와 같이 앞 시트를 닫는다.
+      if (window.innerWidth < 1024) closeOtherSheets(panelId);
+      dispatch({ type: 'OPEN', panelId });
+      // 이미 떠 있는 창은 맨 앞으로 올린다.
+      if (dock.floating[panelId]) bringToFront(panelId);
+    },
     dockPanel: (panelId: string) => {
       dispatch({ type: 'OPEN', panelId });
       dispatch({ type: 'DOCK', panelId });
@@ -313,7 +325,7 @@ export const EditShell = ({
             solveScreen
               ? cn(
                   full
-                    ? 'max-shell:flex-wrap flex items-center'
+                    ? 'shell:w-max flex flex-wrap items-center'
                     : 'max-shell:flex max-shell:flex-wrap max-shell:items-center shell:flex shell:flex-wrap shell:items-center'
                 )
               : full
@@ -396,6 +408,8 @@ export const EditShell = ({
             'gap-content-gap shell:flex-1 relative flex min-w-0 items-start',
             full &&
               'shell:flex-[1_0_auto] shell:pt-21 shell:pb-[max(7rem,calc(var(--edit-bar-h,0px)+2rem))] min-h-dvh shrink-0 px-2 pt-31 pb-[max(9.5rem,calc(var(--edit-bar-h,0px)+2rem))]',
+            // 1024~1279 의 두 줄 머리는 풀이 화면에만 있다.
+            full && solveScreen && 'shell:max-odok-wide:pt-36',
             focus && !full && 'pt-14'
           )}
         >
@@ -413,7 +427,7 @@ export const EditShell = ({
                 // 좁은 폭: 오른쪽 참고 줄(떠 있음)이 필기 종이를 가리지 않게 줄 폭만큼 비켜 둔다.
                 // 전체 화면: 칸이 위·아래 여백만 빼고 화면 높이를 다 쓴다(시안 `body.full .body{height:100vh}`).
                 full &&
-                  'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-5.25rem-max(7rem,var(--edit-bar-h,0px)+2rem))] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-7.75rem-max(9.5rem,var(--edit-bar-h,0px)+2rem))]'
+                  'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-5.25rem-max(7rem,var(--edit-bar-h,0px)+2rem))] shell:max-odok-wide:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-9rem-max(7rem,var(--edit-bar-h,0px)+2rem))] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-7.75rem-max(9.5rem,var(--edit-bar-h,0px)+2rem))]'
               )}
               data-testid="edit-shell-body"
             >
@@ -514,8 +528,7 @@ export const EditShell = ({
                 const openIt = () => {
                   if (window.innerWidth < 1024) {
                     // 1023 이하: 아래 시트 한 장. 새 창을 열면 앞 시트는 닫힌다.
-                    for (const id of dock.docked)
-                      dispatch({ type: 'CLOSE', panelId: id });
+                    closeOtherSheets(panelId);
                     return dispatch({ type: 'OPEN', panelId });
                   }
                   // 1024 이상: 떠 있는 창이 기본. 오른쪽 위에서 한 칸씩 비켜 쌓인다(paper-shell 부품 1).
@@ -573,6 +586,7 @@ export const EditShell = ({
           )}
           aria-label="편집 도구"
           data-testid="edit-bottom-bar"
+          data-ink-bottom-bar=""
         >
           <span className="sr-only">펜 도구</span>
           {!rail &&

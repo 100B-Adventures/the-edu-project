@@ -152,8 +152,8 @@ export const UnitNotesBelow = ({
                         aria-hidden="true"
                       />
                     </span>
-                    <b className="text-gray-9 truncate text-sm font-bold">
-                      개념노트 추가
+                    <b className="text-gray-9 line-clamp-3 text-sm font-bold break-keep">
+                      {node?.displayName ?? '이 단원'} 개념노트 더하기
                     </b>
                   </Link>
                 </li>
@@ -213,8 +213,8 @@ export const UnitNotesBelow = ({
                       aria-hidden="true"
                     />
                   </span>
-                  <b className="text-gray-9 truncate text-sm font-bold">
-                    풀이 올리기
+                  <b className="text-gray-9 line-clamp-3 text-sm font-bold break-keep">
+                    {node?.displayName ?? '이 단원'} 풀이 올리기
                   </b>
                 </Button>
               </li>

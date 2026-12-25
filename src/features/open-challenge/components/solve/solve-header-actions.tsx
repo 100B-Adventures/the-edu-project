@@ -134,7 +134,7 @@ const FocusButton = () => {
       aria-pressed={active}
       onClick={() => shell?.setFocus(!active)}
       className={cn(
-        'border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min font-body2-heading flex items-center justify-center gap-1 border px-2',
+        'border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min font-body2-heading flex shrink-0 items-center justify-center gap-1 border px-2 whitespace-nowrap',
         // 좁은 폭: 보이는 상자는 32px(::before), 누르는 자리는 44px.
         'max-shell:before:border-line-line1 max-shell:before:rounded-control-compact max-shell:relative max-shell:isolate max-shell:border-0 max-shell:bg-transparent! max-shell:before:absolute max-shell:before:inset-1.5 max-shell:before:-z-10 max-shell:before:border',
         active

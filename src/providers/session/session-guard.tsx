@@ -1,12 +1,13 @@
 'use client';
 
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect } from 'react';
 
 import { useRouter } from 'next/navigation';
 
 import { sanitizeRedirect } from '@/features/auth/lib/redirect';
 import { useSession } from '@/providers/session/session-context';
 import { FullScreenLoader } from '@/shared/components/loading';
+import { SlowNotice } from '@/shared/components/screen-state/slow-notice';
 import { Button } from '@/shared/components/ui/button';
 import { PUBLIC } from '@/shared/constants/route';
 
@@ -16,30 +17,17 @@ interface SessionGuardProps {
   fallback?: ReactNode;
 }
 
-/** 시안 E-C1: 불러오기가 5초를 넘으면 안내 한 줄을 로더 위에 덧붙인다. */
-const SLOW_MS = 5000;
-
-const SessionGuardFallback = () => {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return (
-    <>
-      <FullScreenLoader title={'디에듀를 불러오는 중...'} />
-      {slow && (
-        <p
-          role="status"
-          data-testid="session-slow"
-          className="font-body2-heading text-text-main fixed inset-x-0 bottom-24 z-(--z-layer-loading) text-center"
-        >
-          오래 걸리고 있어요 · 조금만 기다려 주세요
-        </p>
-      )}
-    </>
-  );
-};
+const SessionGuardFallback = () => (
+  <>
+    <FullScreenLoader title={'디에듀를 불러오는 중...'} />
+    <SlowNotice
+      testId="session-slow"
+      reloadWhenIdle
+      message="오래 걸리고 있어요 · 로그인을 확인하고 있어요"
+      className="text-text-main fixed inset-x-0 bottom-24 z-(--z-layer-loading)"
+    />
+  </>
+);
 
 /**
  * FDD SH7(시안 3.1.9 _shell.js:95 비회원 막힘 '로그인하면 이어서 볼 수 있어요'): 로그인 뒤 원래 화면으로 돌아오도록
