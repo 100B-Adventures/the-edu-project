@@ -87,6 +87,15 @@ const createShareLink = async (
   return unwrapEnvelope(response, dto.shareLink);
 };
 
+/** POST /api/student/teaching-notes/{id}/share-links : 학생은 기간을 고르지 않는다. */
+const createStudentShareLink = async (teachingNoteId: number) => {
+  const response = await api.private.post(
+    `/student/teaching-notes/${teachingNoteId}/share-links`,
+    {}
+  );
+  return unwrapEnvelope(response, dto.shareLink);
+};
+
 /** DELETE /api/teacher/teaching-notes/{id}/share-links/{token} (§1.14) */
 const revokeShareLink = async (teachingNoteId: number, token: string) => {
   await api.private.delete(
@@ -196,6 +205,7 @@ export const teachingNoteRepository = {
   saveLessonInfo,
   attachProblem,
   createShareLink,
+  createStudentShareLink,
   revokeShareLink,
   getStudentReviewSummary,
   getShareMeta,
