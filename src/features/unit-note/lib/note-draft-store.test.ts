@@ -43,7 +43,7 @@ describe('기기 초안 저장소 실패(#919 3차 리뷰 6)', () => {
     await expect(loadNoteDraft('k', failed)).resolves.toBeNull();
     expect(failed).toHaveBeenCalled();
     await expect(clearNoteDraft('k')).resolves.toBe(false);
-  }, 2000);
+  });
 
   it.each([
     ['응답이 없으면', () => ({ open: () => ({}) })],
