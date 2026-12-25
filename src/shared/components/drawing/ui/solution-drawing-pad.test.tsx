@@ -1,6 +1,13 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useStrokes } from '../model/use-strokes';
 import type { Stroke } from '../types';
 import { SolutionDrawingPad } from './solution-drawing-pad';
 
@@ -158,5 +165,75 @@ describe('좁은 화면에서 붙인 사진', () => {
       })
     );
     width.mockRestore();
+  });
+});
+
+describe('SolutionDrawingPad 초안 읽기 실패', () => {
+  const newStroke: Stroke = { ...savedStroke, id: 'new-stroke' };
+  let ink: ReturnType<typeof useStrokes>;
+
+  const Harness = ({ resetVersion = 0 }: { resetVersion?: number }) => {
+    ink = useStrokes();
+    return (
+      <SolutionDrawingPad
+        persistKey="level-solve:1"
+        resetVersion={resetVersion}
+        store={ink}
+      />
+    );
+  };
+  const wait = (ms: number) =>
+    act(() => new Promise<void>((done) => setTimeout(done, ms)));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    storageMocks.loadPageStrokes.mockRejectedValue(new Error('read'));
+    storageMocks.savePageStrokes.mockResolvedValue(undefined);
+  });
+
+  it('T-PAD-UNREAD-1 못 읽은 초안 칸은 빈 획으로 덮지 않고, 그 상태와 다시 읽기를 보인다', async () => {
+    render(<Harness />);
+    await wait(1100);
+
+    expect(storageMocks.savePageStrokes).not.toHaveBeenCalled();
+    expect(screen.getByTestId('pad-draft-unread')).toHaveTextContent(
+      '이 기기에 남긴 초안을 읽지 못했어요.'
+    );
+    expect(screen.getByRole('button', { name: '다시 불러오기' })).toBeEnabled();
+  });
+
+  it('T-PAD-UNREAD-2 못 읽은 동안 쓴 획은 다시 읽은 뒤 저장된 획 뒤에 붙어 저장된다', async () => {
+    render(<Harness />);
+    await wait(50);
+    act(() => ink.addStroke(newStroke));
+    await wait(1100);
+    expect(storageMocks.savePageStrokes).not.toHaveBeenCalled();
+    expect(ink.strokes.map((stroke) => stroke.id)).toEqual(['new-stroke']);
+
+    storageMocks.loadPageStrokes.mockResolvedValue([savedStroke]);
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    // 다시 읽은 결과를 먼저 반영하고, 그 뒤의 자동 저장을 기다린다.
+    await wait(50);
+    await wait(1100);
+
+    expect(ink.strokes.map((stroke) => stroke.id)).toEqual([
+      'saved-stroke',
+      'new-stroke',
+    ]);
+    expect(storageMocks.savePageStrokes).toHaveBeenLastCalledWith(
+      'level-solve:1',
+      0,
+      [savedStroke, newStroke]
+    );
+    expect(screen.queryByTestId('pad-draft-unread')).toBeNull();
+  });
+
+  it('T-PAD-UNREAD-3 못 읽은 상태의 비우기(제출 뒤)는 보지 못한 초안을 지우지 않는다', async () => {
+    const view = render(<Harness />);
+    await wait(50);
+    view.rerender(<Harness resetVersion={1} />);
+    await wait(1100);
+
+    expect(storageMocks.savePageStrokes).not.toHaveBeenCalled();
   });
 });
