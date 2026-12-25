@@ -370,3 +370,59 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
     });
   });
 });
+
+describe('저장본보다 앞선 기기 초안(M-07)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.photoUrls.mockResolvedValue({ urls: {} });
+    mocks.upload.mockResolvedValue({ mediaId: 'media-1' });
+    mocks.versions.mockResolvedValue([
+      { id: 2, versionNo: 2, handwriting: savedJson({}) },
+    ]);
+  });
+  const oldDraft = (base?: number) =>
+    JSON.stringify({ base, strokes: [stroke('old'), stroke('old2')] });
+  const open = async () => {
+    const hook = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
+    await waitFor(() => expect(mocks.loadDraft).toHaveBeenCalled());
+    await act(async () => undefined);
+    return hook;
+  };
+
+  it.each([
+    ['판 번호가 낮은', 1],
+    ['판 번호가 없는 옛', undefined],
+  ])(
+    'T-INK-STALE-1 %s 초안은 저장본 위에 깔지 않고 묻는다',
+    async (_name, base) => {
+      mocks.loadDraft.mockResolvedValue(oldDraft(base));
+      const hook = await open();
+      expect(hook.result.current.strokes.map((s) => s.id)).toEqual(['a']);
+      expect(hook.result.current.dirty).toBe(false);
+      expect(hook.result.current.staleDraft).toBe(true);
+      expect(mocks.clearDraft).not.toHaveBeenCalled();
+      act(() => hook.result.current.resumeDraft());
+      expect(hook.result.current.strokes.map((s) => s.id)).toEqual([
+        'old',
+        'old2',
+      ]);
+      expect(hook.result.current.dirty).toBe(true);
+    }
+  );
+
+  it('T-INK-STALE-2 지금 판에서 쓴 초안은 전처럼 이어서 깐다', async () => {
+    mocks.loadDraft.mockResolvedValue(oldDraft(2));
+    const hook = await open();
+    expect(hook.result.current.strokes).toHaveLength(2);
+    expect(hook.result.current.staleDraft).toBe(false);
+  });
+
+  it('T-INK-STALE-3 지우면 저장본이 남고 초안 칸을 비운다', async () => {
+    mocks.loadDraft.mockResolvedValue(oldDraft(1));
+    const hook = await open();
+    act(() => hook.result.current.discardDraft());
+    expect(mocks.clearDraft).toHaveBeenCalledWith('view:12:91');
+    expect(hook.result.current.staleDraft).toBe(false);
+    expect(hook.result.current.strokes.map((s) => s.id)).toEqual(['a']);
+  });
+});

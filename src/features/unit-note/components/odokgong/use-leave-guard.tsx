@@ -33,7 +33,12 @@ const leavingLink = (event: MouseEvent): HTMLAnchorElement | null => {
  * 쌓은 칸은 저장했거나 나갈 때 release() 로 먼저 걷는다. 남기면 뒤로 가기가 쓰기 화면으로 되돌아오거나 한 번 헛돈다.
  * 탭 닫기·새로 고침은 beforeunload 로 묻는다.
  */
-export const useLeaveGuard = (dirty: boolean, keepDraft: () => unknown) => {
+export const useLeaveGuard = (
+  dirty: boolean,
+  keepDraft: () => unknown,
+  /** 이 기기에 초안을 남길 수 있는가. */
+  canKeep = true
+) => {
   const [pending, setPending] = useState<{
     link: HTMLAnchorElement | null;
   } | null>(null);
@@ -158,8 +163,9 @@ export const useLeaveGuard = (dirty: boolean, keepDraft: () => unknown) => {
           저장하지 않은 내용이 있어요
         </Dialog.Title>
         <Dialog.Description className="font-body2-normal text-gray-9">
-          지금 나가면 이번에 쓴 노트가 사라져요. 이 기기에 임시로 남겨 두면
-          다음에 이어 쓸 수 있어요
+          {canKeep
+            ? '지금 나가면 이번에 쓴 노트가 사라져요. 이 기기에 임시로 남겨 두면 다음에 이어 쓸 수 있어요'
+            : '지금 나가면 이번에 쓴 노트가 사라져요. 이 기기에는 임시로 남길 수 없어요. 저장한 뒤에 나가 주세요'}
         </Dialog.Description>
         <div className="mt-2 flex justify-end gap-2">
           <Button

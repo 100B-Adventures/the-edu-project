@@ -9,7 +9,10 @@ export const DraftResumeNotice = ({
   ready,
   onDiscard,
   onResume,
+  stale = false,
 }: {
+  /** 초안보다 새 저장본이 서버에 있다. */
+  stale?: boolean;
   restoring: boolean;
   /** 사진을 되살리지 못한 초안. 지우지 않고 다시 시도할 수 있게 둔다. */
   failed: boolean;
@@ -29,7 +32,9 @@ export const DraftResumeNotice = ({
     <p className="font-body2-normal text-gray-9">
       {failed
         ? '초안 사진을 되살리지 못했어요. 다시 시도하거나 지워 주세요.'
-        : '지난번에 쓰다 만 노트가 이 기기에 남아 있어요. 이어 쓰거나 지운 뒤에 새로 쓸 수 있어요.'}
+        : stale
+          ? '이 기기의 초안보다 새로 저장한 노트가 있어요. 이어 쓰면 저장한 노트 대신 초안이 열려요. 저장한 노트를 보려면 지워 주세요.'
+          : '지난번에 쓰다 만 노트가 이 기기에 남아 있어요. 이어 쓰거나 지운 뒤에 새로 쓸 수 있어요.'}
     </p>
     <div className="gap-inline-gap flex">
       <Button
@@ -76,4 +81,15 @@ export const LoadFailedNotice = ({
       다시 불러오기
     </Button>
   </div>
+);
+
+/** 서버 저장에 실패해 기기에만 남았을 때의 한 줄. */
+export const DraftSavedStatus = () => (
+  <p
+    role="status"
+    data-testid="note-write-status"
+    className="font-caption-normal text-system-warning"
+  >
+    저장하지 못해 이 기기에 초안을 남겼어요.
+  </p>
 );

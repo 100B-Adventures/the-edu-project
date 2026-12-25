@@ -74,7 +74,11 @@ import {
   LOAD_FAILED_MESSAGE,
   addBlockedMessage,
 } from './note-write-messages';
-import { DraftResumeNotice, LoadFailedNotice } from './note-write-notices';
+import {
+  DraftResumeNotice,
+  DraftSavedStatus,
+  LoadFailedNotice,
+} from './note-write-notices';
 import {
   type SavedHandwriting,
   parseSavedHandwriting,
@@ -315,6 +319,7 @@ export const NoteWritePage = ({
       strokes,
       // 안 고친 제목은 담지 않는다: 이어 쓸 때 그때의 저장 제목이 선다.
       title: editedTitle ?? '',
+      base: latest?.versionNo ?? 0,
       photos: await photosToDraft(photos, {
         onTrim: notifyDraftTrimmed,
       }),
@@ -328,7 +333,11 @@ export const NoteWritePage = ({
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, draftKey, text, strokes, noteTitle, photos]);
-  const leaveGuard = useLeaveGuard(dirty, () => draft.write(buildDraft));
+  const leaveGuard = useLeaveGuard(
+    dirty,
+    () => draft.write(buildDraft),
+    !draft.unavailable
+  );
   // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다.
   // '지금 판을 덮어써도 되는가' 한 값: 저장본을 다 읽었고(새 노트는 읽을 것이 없다) 사진 되살리기가 끝났고 실패하지 않았을 때만 저장한다.
   // 저장 단추·도구 막대 저장·쪽 추가가 모두 이 값을 쓴다(읽기 전이나 읽기 실패 때 빈 판이 최신 판이 되는 것을 막는다).
@@ -542,7 +551,10 @@ export const NoteWritePage = ({
     saving: save.isPending || adding || !canSave || restoring,
     failed: save.isError && !save.isPending,
     save: () => {
-      if (canOverwrite && !draft.locked && !addRef.current) save.mutate();
+      if (!canOverwrite || draft.locked || addRef.current) return;
+      if (editedTitle !== null && !noteTitle.trim() && !isNew)
+        return showBottomToast('제목을 적은 뒤에 저장해 주세요.');
+      save.mutate();
     },
   };
   // 이어 쓰기: 사진 변환이 끝난 뒤에 모든 칸을 한꺼번에 적용하고, 그동안 저장을 막는다. 변환이 실패하면 초안을 그대로 둔다.
@@ -644,6 +656,9 @@ export const NoteWritePage = ({
             <>
               {pendingDraft && (
                 <DraftResumeNotice
+                  stale={
+                    (pendingDraft.base ?? Infinity) < (latest?.versionNo ?? 0)
+                  }
                   restoring={restoring}
                   failed={draft.failed}
                   ready={padReady}
@@ -716,15 +731,7 @@ export const NoteWritePage = ({
                   placeholder="필기에 덧붙일 설명이 있으면 적어보세요"
                 />
               )}
-              {draftSaved && (
-                <p
-                  role="status"
-                  data-testid="note-write-status"
-                  className="font-caption-normal text-system-warning"
-                >
-                  저장하지 못해 이 기기에 초안을 남겼어요.
-                </p>
-              )}
+              {draftSaved && <DraftSavedStatus />}
             </>
           }
           floating={
