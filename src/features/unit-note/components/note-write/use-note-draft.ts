@@ -53,6 +53,8 @@ export const useNoteDraft = (draftKey: string) => {
     setFailed(false);
     setUnavailable(false);
     void loadNoteDraft(draftKey, () => {
+      // 지난 노트의 늦은 실패는 지금 노트의 상태를 바꾸지 않는다.
+      if (!alive) return;
       unreadable.current = true;
       setUnavailable(true);
       showBottomToast('이 기기에 남긴 초안을 읽지 못했어요.');
