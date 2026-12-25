@@ -12,12 +12,38 @@ import { Card } from '@/shared/components/ui/card';
 import { BookOpen } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
-import { nextChapterNo } from '../model/chapter-nav';
+import { useLevelEntry } from '../hooks/use-level-entry';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
+import { nextChapterNo } from '../model/chapter-nav';
 import { SanitizedChapterBody } from './chapter-body';
 import { EbookPurchaseBox } from './ebook-purchase-box';
 import { LibraryReader } from './library-reader';
 import { Slice3Page, Slice3Status } from './slice3-layout';
+
+/** 빈 서재의 버튼. 1:1 학생은 레벨 테스트가 막혀 있어(LevelGuestShell) 전자책으로 보낸다. */
+const EmptyShelfAction = () => {
+  const { state, retry } = useLevelEntry();
+  if (state === 'unknown' || state === 'teacher') return null;
+  if (state === 'error')
+    return (
+      <Button
+        onClick={retry}
+        variant="secondary"
+      >
+        다시 불러오기
+      </Button>
+    );
+  return (
+    <Button
+      asChild
+      size="cta"
+    >
+      <Link href={state === 'one' ? '/ebook' : '/level'}>
+        {state === 'one' ? '전자책 보기' : '58일 레벨 테스트 받기'}
+      </Link>
+    </Button>
+  );
+};
 
 export const EbookLibraryPage = () => {
   const { status } = useSession();
@@ -28,7 +54,12 @@ export const EbookLibraryPage = () => {
     [purchased]
   );
   const resource = useSlice3Resource(load);
-  if (!purchased && !resource.loading && !resource.error && resource.data?.length) {
+  if (
+    !purchased &&
+    !resource.loading &&
+    !resource.error &&
+    resource.data?.length
+  ) {
     return (
       <LibraryReader
         books={resource.data}
@@ -51,12 +82,7 @@ export const EbookLibraryPage = () => {
           <b className="font-headline1-heading font-odok-heavy text-text-main">
             서재가 비어 있어요
           </b>
-          <Button
-            asChild
-            size="cta"
-          >
-            <Link href="/level">58일 레벨 테스트 받기</Link>
-          </Button>
+          <EmptyShelfAction />
         </section>
       </main>
     );
@@ -136,14 +162,6 @@ export const EbookLibraryPage = () => {
           <b className="font-headline1-heading font-odok-heavy text-text-main">
             {purchased ? '서재가 비어 있어요' : '미리 볼 책을 준비하고 있어요'}
           </b>
-          {purchased && (
-            <Button
-              asChild
-              size="cta"
-            >
-              <Link href="/level">58일 레벨 테스트 받기</Link>
-            </Button>
-          )}
         </div>
       )}
       {!purchased && !resource.loading && <EbookPurchaseBox />}

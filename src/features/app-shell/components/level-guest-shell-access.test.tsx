@@ -11,8 +11,9 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/library',
 }));
 
+const state = vi.hoisted(() => ({ role: 'ROLE_STUDENT' }));
 vi.mock('@/providers/session/session-context', () => ({
-  useSession: () => ({ member: { role: 'ROLE_STUDENT' } }),
+  useSession: () => ({ member: { role: state.role } }),
 }));
 
 vi.mock('../hooks/use-shell-track', () => ({
@@ -59,5 +60,12 @@ describe('1:1 학생의 전자책 서재', () => {
     render(<LevelRoute />);
     expect(blocked()).toBeInTheDocument();
     expect(screen.queryByText('레벨 본문')).toBeNull();
+  });
+
+  test('선생님은 내 서재도 막힌다', () => {
+    state.role = 'ROLE_TEACHER';
+    render(<LibraryRoute />);
+    expect(screen.queryByText('서재 본문')).toBeNull();
+    state.role = 'ROLE_STUDENT';
   });
 });

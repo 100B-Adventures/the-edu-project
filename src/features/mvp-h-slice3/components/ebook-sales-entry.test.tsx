@@ -7,6 +7,10 @@ const state = vi.hoisted(() => ({
   catalog: null as null | { ebookCourseId: number | null },
   catalogLoading: false,
   replace: vi.fn(),
+  level: 'level',
+}));
+vi.mock('../hooks/use-level-entry', () => ({
+  useLevelEntry: () => ({ state: state.level, retry: vi.fn() }),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -29,6 +33,7 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
     state.catalog = null;
     state.catalogLoading = false;
     state.replace.mockClear();
+    state.level = 'level';
   });
 
   test('T-EBK-3 카탈로그가 알려 주는 전자책 강의의 판매 상세로 바로 보낸다', async () => {
@@ -55,5 +60,16 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
     render(<EbookSalesEntry />);
     expect(state.replace).not.toHaveBeenCalled();
     expect(screen.getByText('전자책 판매를 준비하고 있어요')).toBeVisible();
+  });
+
+  test('T-EBK-6 1:1 학생에게는 막힌 레벨 테스트 대신 홈으로 가는 길을 준다', () => {
+    state.catalog = { ebookCourseId: null };
+    state.level = 'one';
+    render(<EbookSalesEntry />);
+    expect(screen.getByRole('link', { name: '홈으로' })).toHaveAttribute(
+      'href',
+      '/dashboard'
+    );
+    expect(screen.queryByRole('link', { name: '레벨 테스트 받기' })).toBeNull();
   });
 });
