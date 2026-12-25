@@ -55,18 +55,20 @@ export const useSolutionNoteHandoff = () => {
   }: HandoffInput): Promise<HandoffOutcome> => {
     if (!isMvpHSliceEnabled()) return { kind: 'fallback' };
     try {
-      const { solutionNoteId, strokesSaved } = await submitSolutionNote(
-        {
-          attemptId: Number(attemptId),
-          strokes,
-          elapsedSeconds,
-          mediaIds,
-          photos,
-          idempotencyKey: `sn-${challengeId}-${attemptId}`,
-        },
-        ensureConsent
-      );
-      if (overdue) {
+      const { solutionNoteId, strokesSaved, preselectedStuckReasons } =
+        await submitSolutionNote(
+          {
+            attemptId: Number(attemptId),
+            strokes,
+            elapsedSeconds,
+            mediaIds,
+            photos,
+            idempotencyKey: `sn-${challengeId}-${attemptId}`,
+          },
+          ensureConsent
+        );
+      // 서버가 이미 골랐으면 같은 값을 다시 저장하지 않는다(왕복 1회 절약).
+      if (overdue && !preselectedStuckReasons?.includes('TOOK_LONG')) {
         try {
           await solutionNoteRepository.saveStuckReasons(solutionNoteId, [
             'TOOK_LONG',

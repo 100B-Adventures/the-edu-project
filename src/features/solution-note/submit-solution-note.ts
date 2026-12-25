@@ -42,6 +42,8 @@ export type SubmitResult = {
   solutionNoteId: number;
   /** false 면 동의가 없어 PNG 만 저장했다. 획 좌표는 올리지도 보관하지도 않았다. */
   strokesSaved: boolean;
+  /** 서버가 노트를 만들며 미리 고른 막힌 이유. 이미 있던 노트를 받은 경우에는 없다. */
+  preselectedStuckReasons?: string[];
 };
 
 /**
@@ -95,8 +97,16 @@ export const submitSolutionNote = async (
       },
       idempotencyKey
     );
+  // 저장소에 잠시 닿지 못한 것(503)은 같은 키로 한 번만 다시 보낸다. 서버는 실패한 요청의 키를 풀어 둔다.
+  const sendRetrying = () =>
+    send().catch((error: unknown) => {
+      if (errorBody(error)?.code !== 'HANDWRITING_STORAGE_UNAVAILABLE') {
+        throw error;
+      }
+      return send();
+    });
   const sendSettled = async (): Promise<SubmitResult> => {
-    const created = await send();
+    const created = await sendRetrying();
     if (strokesSaved) {
       await settleDeferredStrokes(
         handwriting,
@@ -105,7 +115,11 @@ export const submitSolutionNote = async (
         photos
       );
     }
-    return { solutionNoteId: created.solutionNoteId, strokesSaved };
+    return {
+      solutionNoteId: created.solutionNoteId,
+      strokesSaved,
+      preselectedStuckReasons: created.preselectedStuckReasons,
+    };
   };
   try {
     try {
