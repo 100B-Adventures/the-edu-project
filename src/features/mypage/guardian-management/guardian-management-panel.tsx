@@ -387,7 +387,7 @@ const GuardianConnectionManagementPanel = ({
           id="guardian-search"
           value={keyword}
           onChange={(event) => setKeyword(event.target.value)}
-          placeholder="이메일 또는 이름"
+          placeholder="이메일 전체"
         />
         {searchQuery.isError && (
           <div>
