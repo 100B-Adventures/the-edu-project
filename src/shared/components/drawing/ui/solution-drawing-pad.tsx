@@ -8,7 +8,6 @@ import {
   useState,
 } from 'react';
 
-import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import type { NoteEventScreen } from '@/shared/lib/analytics/note-events';
 import { Eraser, Pencil, Redo2, Trash2, Undo2 } from 'lucide-react';
@@ -22,6 +21,7 @@ import type { DrawingTool, PhotoBox, Stroke } from '../types';
 import { DrawingCanvas } from './drawing-canvas';
 import { InkPhotos } from './ink-photos';
 import { PAD_COLORS, PEN_SIZES } from './pen-tokens';
+import { UnreadDraftNotice } from './unread-draft-notice';
 
 /* ─────────────────────────────────────────────────────
  * SolutionDrawingPad — 풀이공유용 손글씨 입력 패드
@@ -263,21 +263,7 @@ export function SolutionDrawingPad({
 
   return (
     <div className={cn('flex flex-col gap-3 select-none', className)}>
-      {unread && (
-        <div
-          role="status"
-          data-testid="pad-draft-unread"
-          className="font-caption-normal text-gray-9 flex flex-wrap items-center gap-2 px-3"
-        >
-          이 기기에 남긴 초안을 읽지 못했어요.
-          <Button
-            variant="outlined"
-            onClick={reload}
-          >
-            다시 불러오기
-          </Button>
-        </div>
-      )}
+      {unread && <UnreadDraftNotice onReload={reload} />}
 
       {/* ── 캔버스 ── */}
       <div

@@ -64,12 +64,15 @@ export function useStrokeDraft({
         const current = strokesRef.current;
         const drawn = current.filter((stroke) => !fallback.has(stroke.id));
         const initial = initialStrokesRef.current ?? [];
+        const wasUnread = unreadRef.current;
         restoredRef.current = true;
         unreadRef.current = false;
         setUnread(false);
         if (saved.length > 0) setStrokes([...saved, ...drawn]);
         else if (initial.length > 0 && fallback.size === 0)
           setStrokes([...initial, ...drawn]);
+        // 저장본이 비어 있어도 못 읽은 동안 쓴 획은 지금 저장해야 한다.
+        else if (wasUnread && drawn.length > 0) setStrokes([...current]);
         return true;
       } catch {
         if (stale()) return true;

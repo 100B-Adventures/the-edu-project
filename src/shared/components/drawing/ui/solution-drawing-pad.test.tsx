@@ -237,3 +237,43 @@ describe('SolutionDrawingPad 초안 읽기 실패', () => {
     expect(storageMocks.savePageStrokes).not.toHaveBeenCalled();
   });
 });
+
+describe('SolutionDrawingPad 늦게 읽힌 빈 초안', () => {
+  const server: Stroke = { ...savedStroke, id: 'server' };
+  const drawn: Stroke = { ...savedStroke, id: 'drawn' };
+  let ink: ReturnType<typeof useStrokes>;
+  const Harness = () => {
+    ink = useStrokes();
+    return (
+      <SolutionDrawingPad
+        persistKey="mvph-fix:1:1"
+        initialStrokes={[server]}
+        store={ink}
+      />
+    );
+  };
+  const wait = (ms: number) =>
+    act(() => new Promise<void>((done) => setTimeout(done, ms)));
+
+  it('T-PAD-UNREAD-4 못 읽은 동안 쓴 획은, 다시 읽었을 때 초안이 비어 있어도 서버 획을 덮지 않고 함께 저장된다', async () => {
+    vi.clearAllMocks();
+    storageMocks.savePageStrokes.mockResolvedValue(undefined);
+    storageMocks.loadPageStrokes.mockRejectedValue(new Error('read'));
+    render(<Harness />);
+    await wait(50);
+    act(() => ink.addStroke(drawn));
+    // 자동 저장 때의 다시 읽기까지 실패한 뒤에 누른다.
+    await wait(1100);
+
+    storageMocks.loadPageStrokes.mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    await wait(50);
+    await wait(1100);
+
+    expect(storageMocks.savePageStrokes).toHaveBeenLastCalledWith(
+      'mvph-fix:1:1',
+      0,
+      [server, drawn]
+    );
+  });
+});
