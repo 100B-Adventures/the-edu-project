@@ -12,13 +12,15 @@ const BASE = '/student/solution-notes';
 /** POST /api/student/solution-notes (api-contract §1.1). 채점은 기존 challenge-attempts 가 먼저. */
 const create = async (
   input: CreateSolutionNotePayload,
-  idempotencyKey: string
+  idempotencyKey: string,
+  options: { quietErrorCode?: string } = {}
 ) => {
   const body = payload.createRequest.parse(input);
   const response = await api.private.post(BASE, body, {
     headers: { 'Idempotency-Key': idempotencyKey },
     // 같은 키로 다시 보내도 같은 노트가 돌아온다. 응답이 끝없이 안 오면 45초 뒤 실패로 알려 제출 화면이 멈추지 않게 한다.
     timeout: 45_000,
+    ...options,
   });
   return unwrapEnvelope(response, dto.createResponse);
 };

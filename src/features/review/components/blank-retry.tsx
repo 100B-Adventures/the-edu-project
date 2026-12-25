@@ -451,8 +451,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
     challengeId === null
       ? !item
       : challengeQuery.isError &&
-        !item?.questionText &&
-        !item?.questionImageUrl;
+        !challenge &&
+        !(item?.questionText || item?.questionImageUrl);
   if (problemMissing) {
     return (
       <div className="max-w-page-max p-card-pad mx-auto w-full">

@@ -19,6 +19,8 @@ type SubmitInput = {
   idempotencyKey: string;
 };
 
+const STORAGE_UNAVAILABLE = 'HANDWRITING_STORAGE_UNAVAILABLE';
+
 type ErrorBody = {
   code?: string;
   data?: { solutionNoteId?: number; consentType?: string };
@@ -74,7 +76,7 @@ export const submitSolutionNote = async (
     photos,
     pngOnly: !strokesSaved,
   });
-  const send = () =>
+  const send = (options?: { quietErrorCode: string }) =>
     solutionNoteRepository.create(
       {
         challengeAttemptId: attemptId,
@@ -95,12 +97,14 @@ export const submitSolutionNote = async (
             }
           : {}),
       },
-      idempotencyKey
+      idempotencyKey,
+      options
     );
   // 저장소에 잠시 닿지 못한 것(503)은 같은 키로 한 번만 다시 보낸다. 서버는 실패한 요청의 키를 풀어 둔다.
+  // 첫 실패는 알림을 띄우지 않고, 다시 보낸 것까지 실패하면 알린다.
   const sendRetrying = () =>
-    send().catch((error: unknown) => {
-      if (errorBody(error)?.code !== 'HANDWRITING_STORAGE_UNAVAILABLE') {
+    send({ quietErrorCode: STORAGE_UNAVAILABLE }).catch((error: unknown) => {
+      if (errorBody(error)?.code !== STORAGE_UNAVAILABLE) {
         throw error;
       }
       return send();

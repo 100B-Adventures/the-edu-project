@@ -12,6 +12,8 @@ import { http } from './http.transport';
 type RetryableConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
   suppressGlobalErrorToast?: boolean;
+  /** 이 오류 코드의 5xx 는 알림 없이 돌려준다. 호출한 쪽이 곧바로 다시 보내는 경우에 쓴다. */
+  quietErrorCode?: string;
 };
 
 function getStatus(e: AxiosError) {
@@ -72,6 +74,9 @@ export const installHttpInterceptors = () => {
       // 2. 서버 장애
       if (getStatus(error)! >= 500) {
         if (cfg.suppressGlobalErrorToast) throw error;
+        const code = (error.response.data as { code?: string } | undefined)
+          ?.code;
+        if (code && code === cfg.quietErrorCode) throw error;
         ShowErrorToast('SERVER_ERROR', '서버 오류가 발생했습니다.');
         throw error;
       }

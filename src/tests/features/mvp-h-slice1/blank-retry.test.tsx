@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   items: [] as Array<Record<string, unknown>>,
   refetchItems: vi.fn(),
   detailError: false,
+  staleError: false,
   refetchDetail: vi.fn(),
 }));
 
@@ -102,7 +103,7 @@ vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
             answerType: 'MULTIPLE_CHOICE',
             choices: ['1', '2'],
           },
-    isError: mocks.detailError,
+    isError: mocks.detailError || mocks.staleError,
     refetch: mocks.refetchDetail,
   }),
 }));
@@ -126,6 +127,7 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
       { id: 501, challengeId: 11, title: '합', questionText: '합은?' },
     ];
     mocks.detailError = false;
+    mocks.staleError = false;
     mocks.upload.mockResolvedValue({
       pngMediaId: 1,
       strokesMediaId: 2,
@@ -472,6 +474,19 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     );
     expect(mocks.refetchDetail).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('blank-submit')).not.toBeInTheDocument();
+  });
+
+  it('S23-20 목록에 없는 문제를 이미 받았으면 다시 받기가 실패해도 쓰던 화면이 남는다', async () => {
+    mocks.items = [];
+    mocks.staleError = true;
+    mocks.post.mockResolvedValue({
+      blankSessionId: 88,
+      dueNow: true,
+      challengeId: 11,
+    });
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    expect(await screen.findByTestId('blank-submit')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('S23-10 마무리가 BLANK_SESSION_EXPIRED 로 거절돼도 필기는 그대로 두고 새로 시작할 수 있다 (교차 리뷰 P1-13)', async () => {
