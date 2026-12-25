@@ -159,7 +159,8 @@ const SelectArea = () => {
                           setOpenGroup(true);
                           return;
                         }
-                        field.onChange(Number(v));
+                        // 되살린 값이 들어올 때 Radix 가 알리는 빈 값은 버린다.
+                        if (v) field.onChange(Number(v));
                       }}
                     >
                       <Select.Trigger

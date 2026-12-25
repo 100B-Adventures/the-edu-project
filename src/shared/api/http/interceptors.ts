@@ -1,7 +1,11 @@
 import { ensureRefreshSession } from '@/shared/api';
 import { ShowErrorToast } from '@/shared/lib';
 import { AuthError } from '@/shared/lib/error';
-import { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import {
+  SESSION_EXPIRED,
+  SESSION_EXPIRED_MESSAGE,
+} from '@/shared/lib/errors/session-expired';
+import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
 import { http } from './http.transport';
 
@@ -28,6 +32,20 @@ function markRetry(cfg: RetryableConfig) {
   return cfg;
 }
 
+/**
+ * 로그인 쿠키가 사라진 API 요청은 미들웨어가 로그인 화면으로 돌려, 200 HTML 로 돌아온다.
+ * 그대로 두면 저장이 성공으로 처리돼 입력칸이 비므로 실패로 바꾼다. 화면은 여기서 옮기지 않는다(글이 남아야 한다).
+ */
+function rejectHtmlResponse(response: AxiosResponse) {
+  const type = String(response.headers?.['content-type'] ?? '');
+  if (!type.includes('text/html')) return response;
+  const url: string = response.request?.responseURL ?? '';
+  if (url && !new URL(url, 'http://local').pathname.startsWith('/login')) {
+    throw new Error('UNEXPECTED_HTML_RESPONSE');
+  }
+  throw new AuthError(SESSION_EXPIRED);
+}
+
 export const installHttpInterceptors = () => {
   const requestId = http.private.interceptors.request.use(
     (config) => {
@@ -37,7 +55,7 @@ export const installHttpInterceptors = () => {
   );
 
   const responseId = http.private.interceptors.response.use(
-    (response) => response,
+    rejectHtmlResponse,
 
     async (error: AxiosError) => {
       const cfg = (error.config || {}) as RetryableConfig;
@@ -61,17 +79,14 @@ export const installHttpInterceptors = () => {
       // 3. 401 refresh 실패
       if (isUnauthorized(error)) {
         if (cfg._retry || isRefreshCall(error, cfg)) {
-          ShowErrorToast(
-            'SESSION_EXPIRED',
-            '세션이 만료되었습니다. 다시 로그인해 주세요.'
-          );
+          ShowErrorToast(SESSION_EXPIRED, SESSION_EXPIRED_MESSAGE);
           // TODO : 스토어 초기화
 
           if (typeof window !== 'undefined') {
             const currentPath = window.location.pathname;
             window.location.href = `/login?returnUrl=${currentPath}`;
           }
-          throw new AuthError('SESSION_EXPIRED');
+          throw new AuthError(SESSION_EXPIRED);
         }
 
         try {
@@ -79,15 +94,15 @@ export const installHttpInterceptors = () => {
         } catch (refreshError) {
           // D-20: 갱신 자체가 거절되면 조용히 실패하지 않고 원인을 남긴 채 로그인으로 보낸다(만료·폐기 구분은 상태 코드로).
           // eslint-disable-next-line no-console -- D-20: 갱신 실패 원인(상태 코드)을 남기는 유일한 자리
-          console.warn('[auth] 세션 갱신 실패', getStatus(refreshError as AxiosError));
-          ShowErrorToast(
-            'SESSION_EXPIRED',
-            '세션이 만료되었습니다. 다시 로그인해 주세요.'
+          console.warn(
+            '[auth] 세션 갱신 실패',
+            getStatus(refreshError as AxiosError)
           );
+          ShowErrorToast(SESSION_EXPIRED, SESSION_EXPIRED_MESSAGE);
           if (typeof window !== 'undefined') {
             window.location.href = `/login?returnUrl=${window.location.pathname}`;
           }
-          throw new AuthError('SESSION_EXPIRED');
+          throw new AuthError(SESSION_EXPIRED);
         }
         return http.private(markRetry(cfg));
       }

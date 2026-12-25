@@ -1,13 +1,13 @@
-import { act, createElement, type ComponentType } from 'react';
-import { hydrateRoot, type Root } from 'react-dom/client';
+import { type ComponentType, act, createElement } from 'react';
+import { type Root, hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
 
 import type { MemberDTO } from '@/entities/member';
+import { describe, expect, it, vi } from 'vitest';
 
 import { useCurrentMember } from './hooks/use-current-member';
 import { useSession } from './session-context';
-import { resolveSessionStatus, SessionProvider } from './session-provider';
+import { SessionProvider, resolveSessionStatus } from './session-provider';
 
 vi.mock('./hooks/use-current-member', () => ({
   useCurrentMember: vi.fn(),
@@ -51,6 +51,18 @@ describe('SessionProvider hydration 계약', () => {
         hasMember: false,
       })
     ).toBe('error');
+  });
+
+  it('[P-02 거절] 회원 정보가 남아 있으면 다시 묻기가 실패해도 화면을 둔다', () => {
+    expect(
+      resolveSessionStatus({
+        initialHasSession: true,
+        hydrated: true,
+        isPending: false,
+        isError: true,
+        hasMember: true,
+      })
+    ).toBe('authenticated');
   });
 
   it('SESSION-HYDRATION-03 실제 hydration에서 첫 마크업을 맞춘 뒤 회원 상태를 공개한다', async () => {
