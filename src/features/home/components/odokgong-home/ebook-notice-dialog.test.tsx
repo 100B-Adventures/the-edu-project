@@ -61,6 +61,22 @@ describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  test('T-EBN-9 창이 뜬 바로 그 순간에 누른 Esc 도 닫는다 (A016)', async () => {
+    let pressed = false;
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('[role="dialog"]')) return;
+      observer.disconnect();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      pressed = true;
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    renderDialog();
+    // 창이 실제로 떠서 Esc 를 누른 뒤에 판정한다(창이 늦게 뜨면 누르지 않고 통과하던 것).
+    await waitFor(() => expect(pressed).toBe(true));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    observer.disconnect();
+  });
+
   test('T-EBN-2 7일 동안 보지 않기를 누르면 닫히고 다음 진입에 안 뜬다', async () => {
     const { unmount } = renderDialog();
     await screen.findByRole('dialog');

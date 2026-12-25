@@ -57,6 +57,7 @@ export const LevelGuestShell = ({
   subtitle = '오독공 4기 · 11/24 시작',
   backHref,
   guestFooter,
+  allowOneToOne = false,
 }: {
   children: ReactNode;
   title?: string;
@@ -65,6 +66,8 @@ export const LevelGuestShell = ({
   backHref?: string;
   /** 비회원 틀에서만 그리는 아래쪽 요소(아래 탭). 로그인한 역할 셸은 자기 탭이 있어 그리지 않는다. */
   guestFooter?: ReactNode;
+  /** 1:1 학생도 본문을 여는 화면(내 서재·장 읽기). 레벨 테스트는 막는 것이 기본값이다. */
+  allowOneToOne?: boolean;
 }) => {
   const session = useSession();
   const role = session.member?.role;
@@ -72,10 +75,11 @@ export const LevelGuestShell = ({
   const track = useShellTrackQuery(role === 'ROLE_STUDENT').data?.track;
   if (levelShellRole(role)) {
     // 시안 level.html Shell.mount roles=[anon,free,paid]: 선생님·1:1 학생은 막힘 화면(_shell.js gate), 본문은 그리지 않는다.
+    // 내 서재(library)는 유저플로우 v3.1.24 화면 표의 역할에 1:1 이 들어 있어 allowOneToOne 으로 연다(산 책은 누구나 읽는다).
     const gate =
       role === 'ROLE_TEACHER' ? (
         <StudentGate kind="teacher" />
-      ) : track === 'ONE' ? (
+      ) : track === 'ONE' && !allowOneToOne ? (
         <StudentGate
           kind="other"
           role="one"

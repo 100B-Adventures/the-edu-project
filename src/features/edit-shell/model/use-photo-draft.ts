@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 import {
+  isSubmittedDraft,
+  markDraftSubmitted,
+} from '@/features/unit-note/lib/draft-submitted';
+import {
   INK_AUTOSAVE_MS,
   draftToPhotos,
   notifyDraftSaveFailed,
@@ -13,6 +17,7 @@ import {
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
 import type { PhotoObject } from '@/shared/components/drawing';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 
 type PhotoStore = {
   photos: PhotoObject[];
@@ -29,7 +34,9 @@ export function usePhotoDraft(
   draftKey: string | null,
   store: PhotoStore,
   /** 이전 판 그대로인 사진이면 true: 초안으로 남기지 않는다(풀이노트가 열릴 때 이전 판 사진이 초안으로 복제되지 않게). */
-  isBase?: (photos: PhotoObject[]) => boolean
+  isBase?: (photos: PhotoObject[]) => boolean,
+  /** restore: false 면 화면이 이미 읽어 깔았다. 같은 칸을 두 번 읽으면 두 결과가 어긋나 초안이 지워진다. */
+  { restore = true }: { restore?: boolean } = {}
 ) {
   const storeRef = useRef(store);
   storeRef.current = store;
@@ -40,14 +47,23 @@ export function usePhotoDraft(
   useEffect(() => {
     if (!draftKey) return;
     restoredRef.current = false;
+    if (!restore) {
+      restoredRef.current = true;
+      return;
+    }
     let alive = true;
     void (async () => {
       try {
-        const raw = await loadNoteDraft(draftKey);
+        // 못 읽은 칸을 덮거나 지우지 않는 것은 저장소가 막는다. 여기서는 알리기만 한다.
+        const raw = await loadNoteDraft(draftKey, () => {
+          if (alive) showBottomToast('이 기기에 남긴 초안을 읽지 못했어요.');
+        });
         if (!alive || !raw) return;
         const draft = JSON.parse(raw) as {
           photos?: Parameters<typeof draftToPhotos>[0];
+          savedAt?: number;
         };
+        if (isSubmittedDraft(draftKey, draft.savedAt)) return;
         // 그 사이 새로 붙인 사진이 있으면 덮지 않는다.
         if (storeRef.current.photos.length === 0)
           storeRef.current.setPhotos(draftToPhotos(draft.photos));
@@ -60,7 +76,7 @@ export function usePhotoDraft(
     return () => {
       alive = false;
     };
-  }, [draftKey]);
+  }, [draftKey, restore]);
 
   const write = useCallback(async () => {
     if (!draftKey || !restoredRef.current) return;
@@ -72,7 +88,7 @@ export function usePhotoDraft(
     const draft = await photosToDraft(photos, { onTrim: notifyDraftTrimmed });
     await saveNoteDraft(
       draftKey,
-      JSON.stringify({ strokes: [], photos: draft })
+      JSON.stringify({ strokes: [], photos: draft, savedAt: Date.now() })
     );
   }, [draftKey]);
 
@@ -103,7 +119,9 @@ export function usePhotoDraft(
 
   /** 제출·저장이 끝났으면 초안을 치운다. */
   const clear = useCallback(() => {
-    if (draftKey) void clearNoteDraft(draftKey);
+    if (!draftKey) return;
+    markDraftSubmitted(draftKey);
+    void clearNoteDraft(draftKey);
   }, [draftKey]);
   return { clear };
 }

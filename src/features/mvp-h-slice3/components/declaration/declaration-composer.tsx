@@ -8,6 +8,7 @@ import { Button } from '@/shared/components/ui/button';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { TouchCheckbox } from '@/shared/components/ui/touch-checkbox';
+import axios from 'axios';
 
 import { slice3Repository } from '../../api/slice3.repository';
 import type { Declaration, DeclarationKind } from '../../model/types';
@@ -108,7 +109,11 @@ export const DeclarationComposer = ({
   const [under14, setUnder14] = useState(false);
   const [saved, setSaved] = useState<Declaration | null>(null);
   const [savedAiConsent, setSavedAiConsent] = useState(false);
-  const [busy, setBusy] = useState(false);
+  // 누른 버튼 이름. 회전 표시는 그 버튼에만, 잠금(busy)은 저장·공개·내리기 버튼 전부에 둔다.
+  const [action, setAction] = useState<
+    'public' | 'private' | 'publish' | 'unpublish' | 'weekly' | null
+  >(null);
+  const busy = action !== null;
   const [message, setMessage] = useState('');
   // 시안 de=empty: 비어 있는 채로 저장을 누르면 칸 아래에 '한 줄 이상 써요'(E-DCL-1).
   const [emptyTried, setEmptyTried] = useState(false);
@@ -173,16 +178,21 @@ export const DeclarationComposer = ({
       setSaved(await slice3Repository.publishDeclaration(id));
       onChanged();
       return true;
-    } catch {
-      setUnder14(true);
-      setMessage('공개할 수 없어요. 만 14세 미만 계정은 비공개로만 저장돼요.');
+    } catch (error) {
+      // 403 만 나이 제한이다(MINOR_PUBLIC_NOT_ALLOWED). 통신 실패는 다시 누를 수 있어야 한다.
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
+        setUnder14(true);
+        setMessage(
+          '공개할 수 없어요. 만 14세 미만 계정은 비공개로만 저장돼요.'
+        );
+      } else setMessage('공개하지 못했어요. 다시 눌러 주세요.');
       return false;
     }
   };
   /** 시안 declare.html: '공개하고 다짐하기'(#pubgo) 와 '나만 보기로 저장'(#save) 두 버튼이 각자 저장한다. */
   const save = async (wantPublic: boolean) => {
     if (!body.trim()) return setEmptyTried(true);
-    setBusy(true);
+    setAction(wantPublic ? 'public' : 'private');
     setMessage('');
     setNotice('');
     try {
@@ -216,20 +226,20 @@ export const DeclarationComposer = ({
     } catch {
       setMessage('선언을 저장하지 못했어요. 작성한 내용은 화면에 남아 있어요.');
     } finally {
-      setBusy(false);
+      setAction(null);
     }
   };
   const publish = async () => {
     if (!saved) return;
-    setBusy(true);
+    setAction('publish');
     await publishSaved(saved.id);
-    setBusy(false);
+    setAction(null);
   };
   const isPending = saved?.visibility === 'PUBLIC_ANON' && !saved.approved;
   const isLive = saved?.visibility === 'PUBLIC_ANON' && saved.approved === true;
   const unpublish = async () => {
     if (!saved) return;
-    setBusy(true);
+    setAction('unpublish');
     try {
       setSaved(await slice3Repository.unpublishDeclaration(saved.id));
       onChanged();
@@ -237,7 +247,25 @@ export const DeclarationComposer = ({
     } catch {
       setMessage('내리지 못했어요. 다시 눌러 주세요.');
     } finally {
-      setBusy(false);
+      setAction(null);
+    }
+  };
+  // 이 요청은 공개 상태도 같이 보낸다(서버 필수값). 다른 요청과 겹치면 옛 상태로 되돌리므로 서로 잠근다.
+  const changeWeeklyLog = async (show: boolean) => {
+    if (!saved || busy) return;
+    setAction('weekly');
+    try {
+      setSaved(
+        await slice3Repository.setDeclarationWeeklyLog(
+          saved.id,
+          saved.visibility,
+          show
+        )
+      );
+    } catch {
+      setMessage('바꾸지 못했어요. 다시 눌러 주세요.');
+    } finally {
+      setAction(null);
     }
   };
   const evaluation = saved
@@ -450,8 +478,8 @@ export const DeclarationComposer = ({
       <div className="gap-inline-gap flex flex-wrap">
         <Button
           onClick={() => save(true)}
-          isLoading={busy}
-          disabled={under14 || publishBlocked}
+          isLoading={action === 'public'}
+          disabled={busy || under14 || publishBlocked}
           size="cta"
         >
           공개하고 다짐하기
@@ -459,6 +487,7 @@ export const DeclarationComposer = ({
         <Button
           variant="outlined"
           onClick={() => save(false)}
+          isLoading={action === 'private'}
           disabled={busy}
           size="cta"
         >
@@ -541,6 +570,7 @@ export const DeclarationComposer = ({
                   className="self-start"
                   data-testid="declare-unpublish"
                   disabled={busy}
+                  isLoading={action === 'unpublish'}
                   onClick={() => void unpublish()}
                 >
                   내리기 · 나만 보기로
@@ -567,18 +597,8 @@ export const DeclarationComposer = ({
               <TouchCheckbox
                 data-testid="declare-weekly-log"
                 checked={saved.showWeeklyLog === true}
-                onChange={(event) =>
-                  void slice3Repository
-                    .setDeclarationWeeklyLog(
-                      saved.id,
-                      saved.visibility,
-                      event.target.checked
-                    )
-                    .then(setSaved)
-                    .catch(() =>
-                      setMessage('바꾸지 못했어요. 다시 눌러 주세요.')
-                    )
-                }
+                disabled={busy}
+                onChange={(event) => void changeWeeklyLog(event.target.checked)}
               />
               <span>
                 이번 주 기록 함께 보이기
@@ -591,7 +611,9 @@ export const DeclarationComposer = ({
             </label>
             <Button
               onClick={publish}
+              isLoading={action === 'publish'}
               disabled={
+                busy ||
                 isLive ||
                 isPending ||
                 (Boolean(saved.photoMediaId) && !savedConfirmed)
