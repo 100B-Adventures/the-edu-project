@@ -13,6 +13,7 @@ import {
   attachBox,
   sameBox,
 } from '../lib/photo-geometry';
+import { visibleBand } from '../lib/visible-band';
 import type { PhotoBox, PhotoObject } from '../types';
 import { PhotoUploadError, uploadInkPhoto } from './upload-ink-photo';
 import type { useInkDocument } from './use-ink-document';
@@ -29,15 +30,6 @@ export const paperSizeOf = (el: HTMLElement | null): PaperSize => ({
   w: el?.clientWidth || 1,
   h: el?.clientHeight || 1,
 });
-
-/** 지금 화면에 보이는 종이 띠(종이 위쪽 기준 px). 스크롤로 일부만 보이면 보이는 만큼의 가운데에 붙인다. */
-const visibleBand = (el: HTMLElement | null, paper: PaperSize) => {
-  if (!el) return { top: 0, bottom: paper.h };
-  const rect = el.getBoundingClientRect();
-  const top = Math.max(0, -rect.top);
-  const bottom = Math.min(rect.height, window.innerHeight - rect.top);
-  return bottom > top ? { top, bottom } : { top: 0, bottom: rect.height };
-};
 
 /**
  * 사진 붙이기·빼기(AC-85h·85l). 노트 상세·노트 쓰기가 같은 한 부품을 쓴다(FDD §11.1).

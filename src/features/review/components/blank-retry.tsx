@@ -12,6 +12,10 @@ import type { BlankRetryResult } from '@/entities/wrong-answer';
 import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
+import {
+  DOCK_KEY,
+  PHONE_DOCK_KEY,
+} from '@/features/edit-shell/model/use-shell-persistence';
 import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
 import { CHOICE_ITEM_CLASS } from '@/features/open-challenge/components/solve/choice-list';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
@@ -201,11 +205,9 @@ const ResultPanel = ({ result }: { result: BlankRetryResult }) => {
  * 백지는 해설을 닫고 처음부터 쓰는 화면이다. 풀이노트에서 붙여 둔 해설 창이 저장된 배치로 따라와
  * 열린 채 시작하지 않게, 저장된 창 배치에서 해설만 뺀다(버튼은 그대로 있어 눌러서 열 수 있다).
  */
-const DOCK_STORAGE_KEY = 'odk.solve.dock';
-const dropStoredExplanation = () => {
-  if (typeof window === 'undefined') return;
+const dropExplanationFrom = (key: string) => {
   try {
-    const raw = localStorage.getItem(DOCK_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return;
     const saved = JSON.parse(raw) as {
       docked?: string[];
@@ -219,7 +221,7 @@ const dropStoredExplanation = () => {
         Object.entries(map ?? {}).filter(([id]) => id !== 'explanation')
       );
     localStorage.setItem(
-      DOCK_STORAGE_KEY,
+      key,
       JSON.stringify({
         ...saved,
         docked: (saved.docked ?? []).filter((id) => id !== 'explanation'),
@@ -233,6 +235,11 @@ const dropStoredExplanation = () => {
   } catch {
     // 저장소가 막혀 있으면 그대로 둔다.
   }
+};
+
+const dropStoredExplanation = () => {
+  if (typeof window === 'undefined') return;
+  [DOCK_KEY, PHONE_DOCK_KEY].forEach(dropExplanationFrom);
 };
 
 export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
@@ -569,7 +576,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         extraPanels={[
           ...(history.panel ? [history.panel] : []),
           // 시안 백지 오른쪽 줄 'AI 질문'. AI 코치는 문제 시도 id 가 있어야 열려서, 첫 질문을 보낼 때에만 그 문제의 시도를 만든다.
-          // 시안 백지 오른쪽 줄 해설 단추(A108): 풀이 화면과 같은 해설 창. 값의 단위는 포인트(D-121). 펼칠 때만 포인트가 나간다.
+          // 시안 백지 오른쪽 줄 해설 단추(A108): 풀이 화면과 같은 해설 창. 값의 단위는 포인트(D-134). 펼칠 때만 포인트가 나간다.
           ...(challengeId !== null
             ? [
                 {

@@ -1,6 +1,10 @@
 import { server } from '@/mocks/node';
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
+
+// findBy·waitFor 기본 1초는 CI 서버에서 CI 3개가 겹치면 화면이 뜨기 전에 끝난다(#944 T-LT-A034).
+configure({ asyncUtilTimeout: 5000 });
 
 beforeEach(() => {
   const mockResizeObserver = vi.fn();

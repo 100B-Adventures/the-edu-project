@@ -26,7 +26,9 @@ import {
 import { sheetClass } from '../model/sheet-class';
 import { EditShellActionsContext } from '../model/shell-actions';
 import { useFloatingDrag } from '../model/use-floating-drag';
+import { belowOverlay, useOverlayInset } from '../model/use-overlay-inset';
 import { useShellPersistence } from '../model/use-shell-persistence';
+import { overProblemPlacement } from '../model/window-placement';
 import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
 import { FocusStrip } from './focus-strip';
@@ -236,8 +238,16 @@ export const EditShell = ({
     ? visibleLaunchers(rail.screen, panels)
     : [];
 
+  // 복원된 떠 있는 창도 시트 옆에 남지 않게 함께 닫는다. 좁은 폭의 닫기는 저장하지 않는다(use-shell-persistence).
+  const closeOtherSheets = (keep: string) => {
+    for (const id of [...dock.docked, ...Object.keys(dock.floating)])
+      if (id !== keep) dispatch({ type: 'CLOSE', panelId: id });
+  };
+
   const shellActions = {
     openPanel: (panelId: string) => {
+      // 1023 이하: 아래 시트 한 장. 줄 단추와 같이 앞 시트를 닫는다.
+      if (window.innerWidth < 1024) closeOtherSheets(panelId);
       dispatch({ type: 'OPEN', panelId });
       // 이미 떠 있는 창은 맨 앞으로 올린다.
       if (dock.floating[panelId]) bringToFront(panelId);
@@ -255,8 +265,13 @@ export const EditShell = ({
     focusSubSlot,
   };
 
-  const { beginMove, beginResize, beginUndock } = useFloatingDrag(
+  // 전체 화면 머리줄 밑에 창 머리가 깔리지 않게, 그리기와 끌기는 비켜 놓은 자리를 같이 쓴다.
+  const shownFloating = belowOverlay(
     dock.floating,
+    useOverlayInset(full, focus)
+  );
+  const { beginMove, beginResize, beginUndock } = useFloatingDrag(
+    shownFloating,
     dispatch
   );
 
@@ -286,6 +301,9 @@ export const EditShell = ({
       enlarged: enlargedIds.includes(panelId),
     });
 
+  const coveringSheet =
+    coverSheet && dock.docked.some((id) => !collapsedIds.includes(id));
+
   return (
     <EditShellActionsContext.Provider value={shellActions}>
       <div
@@ -309,6 +327,7 @@ export const EditShell = ({
         )}
         <div
           data-testid="edit-shell-header"
+          data-ink-top-bar=""
           className={cn(
             'gap-content-gap',
             focus && !full && 'hidden hidden!',
@@ -520,9 +539,15 @@ export const EditShell = ({
                 const openIt = () => {
                   if (window.innerWidth < 1024) {
                     // 1023 이하: 아래 시트 한 장. 새 창을 열면 앞 시트는 닫힌다.
-                    for (const id of dock.docked)
-                      dispatch({ type: 'CLOSE', panelId: id });
+                    closeOtherSheets(panelId);
                     return dispatch({ type: 'OPEN', panelId });
+                  }
+                  // 해설은 처음 뜰 때처럼 문제 칸 위에 연다. 오른쪽에 열면 풀이 칸의 '다른 줄 표시' 를 가린다.
+                  const over =
+                    panelId === 'explanation' ? overProblemPlacement() : null;
+                  if (over) {
+                    dispatch({ type: 'FLOAT', panelId, ...over });
+                    return dispatch({ type: 'RESIZE', panelId, ...over });
                   }
                   // 1024 이상: 떠 있는 창이 기본. 오른쪽 위에서 한 칸씩 비켜 쌓인다(paper-shell 부품 1).
                   const k = Object.keys(dock.floating).length;
@@ -564,12 +589,18 @@ export const EditShell = ({
                 setRailFold(next);
               }}
               mobileOverlay={solveScreen}
+              aboveSheet={coveringSheet}
             />
           )}
         </div>
         <nav
           className={cn(
             'border-line-line1 rounded-card p-content-gap gap-inline-gap sticky z-30 flex flex-wrap items-center border bg-white',
+            // 시트가 막대까지 덮은 동안에는 올리지 않는다(올리면 막대가 시트 위로 튀어나온다).
+            !full &&
+              (coveringSheet
+                ? 'shell:has-data-toolbar-popup:z-(--z-layer-popup)'
+                : 'has-data-toolbar-popup:z-(--z-layer-popup)'),
             !full &&
               (solveScreen
                 ? 'shell:mt-auto shell:-mx-4 shell:-mb-4 shell:rounded-none! shell:border-x-0! shell:border-b-0! bottom-0'
@@ -579,6 +610,7 @@ export const EditShell = ({
           )}
           aria-label="편집 도구"
           data-testid="edit-bottom-bar"
+          data-ink-bottom-bar=""
         >
           <span className="sr-only">펜 도구</span>
           {!rail &&
@@ -624,7 +656,7 @@ export const EditShell = ({
             })}
           {bottomBar}
         </nav>
-        {Object.entries(dock.floating).map(([panelId, floating]) => {
+        {Object.entries(shownFloating).map(([panelId, floating]) => {
           const panel = panelById.get(panelId);
           if (!panel) return null;
           const fullscreen = dock.fullscreenId === panelId;

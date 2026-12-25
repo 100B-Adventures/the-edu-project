@@ -158,8 +158,9 @@ export const NoteActionBar = ({
     <div
       ref={barRef}
       data-testid="note-action-bar"
+      data-ink-bottom-bar=""
       className={cn(
-        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
+        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5 has-data-toolbar-popup:z-(--z-layer-popup)',
         // 390: 시안 note-view 는 도구 막대가 폭의 약 82% 이고 오른쪽에 자료·이어진 개념 단추가 떠 있다(디자인 QA).
         'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 max-shell:right-20 items-center justify-center',
         full && 'max-shell:right-3 max-shell:flex-nowrap fixed bottom-3',
@@ -295,7 +296,8 @@ const FloatWindow = ({
         'fixed right-2 bottom-18 left-2 z-40 max-h-[62vh]',
         'shell:fixed shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
         big && 'shell:h-[min(80vh,760px)] shell:w-[min(760px,70vw)]',
-        min ? 'h-auto' : className,
+        // 좁은 폭: 머리(접기·닫기)가 창 위에 남는 동그라미 단추 줄보다 위에 서는 높이.
+        min ? 'h-auto' : cn(className, 'max-shell:min-h-60'),
         front && 'shell:z-21'
       )}
     >
@@ -346,7 +348,7 @@ const FloatWindow = ({
         </Button>
       </div>
       {!min && (
-        <div className="gap-content-gap p-content-gap flex flex-1 flex-col overflow-auto">
+        <div className="gap-content-gap p-content-gap max-shell:pr-18 flex flex-1 flex-col overflow-auto">
           {children}
         </div>
       )}
@@ -366,7 +368,7 @@ const NoteLightbox = ({
     role="dialog"
     aria-label="노트 크게 보기"
     data-testid="note-lightbox"
-    className="shell:p-6 fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3"
+    className="shell:p-6 fixed inset-0 z-(--z-layer-dialog) flex items-center justify-center bg-black/60 p-3"
   >
     <figure className="rounded-card flex max-h-[92vh] w-full max-w-[min(53.75rem,96vw)] flex-col overflow-hidden bg-white">
       {item.src ? (
@@ -464,7 +466,11 @@ const FloatingShell = ({
     <>
       <div
         data-testid="note-float-buttons"
-        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+4.75rem)] z-(--z-layer-chrome) flex flex-col items-center"
+        className={cn(
+          'gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+4.75rem)] z-(--z-layer-chrome) flex flex-col items-center',
+          // user-flow A238: 390 은 하나를 열면 다른 하나가 닫힌다. 그러려면 아래 시트가 떠 있어도 단추가 눌려야 한다.
+          open.length > 0 && 'max-shell:z-(--z-layer-disclosure)'
+        )}
       >
         <FloatButton
           testId="note-open-materials"
