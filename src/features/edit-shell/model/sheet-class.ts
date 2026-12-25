@@ -24,7 +24,9 @@ export const sheetClass = ({
   if (coverBar && !full && !collapsed)
     return cn(
       base,
-      'max-shell:right-0! max-shell:bottom-0! max-shell:z-55! max-shell:border-b-0!',
+      'max-shell:right-0! max-shell:bottom-0! max-shell:z-(--z-layer-sheet)! max-shell:border-b-0!',
+      // AI 코치 칸의 제 높이(h-112)가 시트보다 커 입력 줄이 화면 밖으로 밀렸다. 시트 안에서는 시트 높이를 채운다.
+      '[&_.ai-coach-panel]:max-shell:h-full [&_.ai-coach-panel]:max-shell:max-h-full [&_.ai-coach-panel]:max-shell:min-h-0',
       // 시안 clean-frame 의 개념노트 창만 좌우 8px 을 남긴다(solve.html:498 #w-note)
       panelId === 'concept-note' && 'max-shell:left-2! max-shell:right-2!',
       enlarged ? 'max-shell:h-[86dvh]' : 'max-shell:h-[56dvh]'

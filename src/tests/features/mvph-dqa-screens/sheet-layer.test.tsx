@@ -1,0 +1,76 @@
+import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { sheetClass } from '@/features/edit-shell/model/sheet-class';
+import { PenOptionsPopover } from '@/shared/components/drawing/ui/pen-options-popover';
+import { cleanup, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { renderWithQuery } from '../mvp-h-slice1/helpers';
+
+const css = readFileSync(
+  resolve(process.cwd(), 'src/styles/globals.css'),
+  'utf8'
+);
+const layer = (name: string) =>
+  Number(css.match(new RegExp(`--z-layer-${name}: (\\d+);`))?.[1]);
+const sheet = (panelId: string, coverBar: boolean) =>
+  sheetClass({
+    panelId,
+    coverBar,
+    full: false,
+    collapsed: false,
+    enlarged: false,
+  });
+
+describe('mvph 디자인 QA N1: 도구 막대의 펜 창과 바닥 시트의 겹침 순서', () => {
+  afterEach(cleanup);
+
+  it('층 값은 시트 < 도구 창 < 확인 창(모달) 순서다', () => {
+    expect(layer('sheet')).toBeLessThan(layer('popup'));
+    expect(layer('popup')).toBeLessThan(layer('dialog'));
+    expect(sheet('explanation', true)).toContain('z-(--z-layer-sheet)');
+  });
+
+  it('펜 창은 도구 창 층을 쓰고, 펜 창이 열리면 그것을 담은 막대도 같은 층으로 올라온다', () => {
+    render(
+      <PenOptionsPopover
+        color="#000"
+        size={3}
+        onColor={() => {}}
+        onSize={() => {}}
+        fingerWrite
+        onFingerWrite={() => {}}
+      />
+    );
+    const popover = screen.getByRole('group', { name: '펜 색과 굵기' });
+    expect(popover.className).toContain('z-(--z-layer-popup)');
+    expect(popover).toHaveAttribute('data-toolbar-popup');
+    cleanup();
+    renderWithQuery(<EditShell rail={{ screen: 'solve' }}>필기</EditShell>);
+    expect(screen.getByTestId('edit-bottom-bar').className).toContain(
+      'has-data-toolbar-popup:z-(--z-layer-popup)'
+    );
+  });
+});
+
+describe('mvph 디자인 QA N2: 제출 전 1023 이하 AI 질문 시트의 입력 줄', () => {
+  it('바닥 시트 안에서 대화 칸은 시트 높이를 채워 입력 줄이 화면 안에 남는다', () => {
+    const cls = sheet('ai-ask', true);
+    expect(cls).toContain('[&_.ai-coach-panel]:max-shell:h-full');
+    expect(cls).toContain('[&_.ai-coach-panel]:max-shell:max-h-full');
+    expect(cls).toContain('[&_.ai-coach-panel]:max-shell:min-h-0');
+    expect(sheet('ai-ask', false)).not.toContain('ai-coach-panel');
+  });
+
+  it('AI 코치 칸에 시트가 잡는 이름이 있다', () => {
+    const source = readFileSync(
+      resolve(
+        process.cwd(),
+        'src/features/open-challenge/components/solve/ai-coach-panel.tsx'
+      ),
+      'utf8'
+    );
+    expect(source).toMatch(/ai-coach-panel [^"]*h-112/);
+  });
+});

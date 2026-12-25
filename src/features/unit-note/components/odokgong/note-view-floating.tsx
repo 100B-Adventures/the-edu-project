@@ -159,7 +159,7 @@ export const NoteActionBar = ({
       ref={barRef}
       data-testid="note-action-bar"
       className={cn(
-        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
+        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5 has-data-toolbar-popup:z-(--z-layer-popup)',
         // 390: 시안 note-view 는 도구 막대가 폭의 약 82% 이고 오른쪽에 자료·이어진 개념 단추가 떠 있다(디자인 QA).
         'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 max-shell:right-20 items-center justify-center',
         full && 'max-shell:right-3 max-shell:flex-nowrap fixed bottom-3',
@@ -366,7 +366,7 @@ const NoteLightbox = ({
     role="dialog"
     aria-label="노트 크게 보기"
     data-testid="note-lightbox"
-    className="shell:p-6 fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3"
+    className="shell:p-6 fixed inset-0 z-(--z-layer-dialog) flex items-center justify-center bg-black/60 p-3"
   >
     <figure className="rounded-card flex max-h-[92vh] w-full max-w-[min(53.75rem,96vw)] flex-col overflow-hidden bg-white">
       {item.src ? (

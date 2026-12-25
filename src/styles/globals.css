@@ -717,6 +717,9 @@ body {
   --z-layer-raised: 10;
   --z-layer-chrome: 40;
   --z-layer-disclosure: 50;
+  /* 1023 이하 바닥 시트 < 도구 막대에서 여는 창(펜 색·굵기) < 확인 창 */
+  --z-layer-sheet: 55;
+  --z-layer-popup: 58;
   --z-layer-dialog: 60;
   --z-layer-notification: 100;
   --z-layer-loading: 9999;
