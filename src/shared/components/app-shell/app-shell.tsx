@@ -1,5 +1,7 @@
 'use client';
 
+import { Fragment } from 'react';
+
 import { usePathname } from 'next/navigation';
 
 import { OdokgongShell } from '@/features/app-shell/components/odokgong-shell';
@@ -73,7 +75,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
     >
       {isAuthenticated && <DashboardSidebar />}
-      {children}
+      {/* div 바로 아래 늦게 오는 조각을 두면 #418 이 난다(global-role-navigation-shell 참고). */}
+      <Fragment key="route-slot">{children}</Fragment>
     </div>
   );
 }
