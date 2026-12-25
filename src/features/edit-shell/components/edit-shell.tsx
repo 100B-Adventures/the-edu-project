@@ -294,6 +294,9 @@ export const EditShell = ({
       enlarged: enlargedIds.includes(panelId),
     });
 
+  const coveringSheet =
+    coverSheet && dock.docked.some((id) => !collapsedIds.includes(id));
+
   return (
     <EditShellActionsContext.Provider value={shellActions}>
       <div
@@ -577,6 +580,11 @@ export const EditShell = ({
         <nav
           className={cn(
             'border-line-line1 rounded-card p-content-gap gap-inline-gap sticky z-30 flex flex-wrap items-center border bg-white',
+            // 시트가 막대까지 덮은 동안에는 올리지 않는다(올리면 막대가 시트 위로 튀어나온다).
+            !full &&
+              (coveringSheet
+                ? 'shell:has-data-toolbar-popup:z-(--z-layer-popup)'
+                : 'has-data-toolbar-popup:z-(--z-layer-popup)'),
             !full &&
               (solveScreen
                 ? 'shell:mt-auto shell:-mx-4 shell:-mb-4 shell:rounded-none! shell:border-x-0! shell:border-b-0! bottom-0'
