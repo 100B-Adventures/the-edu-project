@@ -241,7 +241,7 @@ const OpenDay = ({
       ) : (
         <ul
           data-testid="lesson-problem-list"
-          className="gap-content-gap shell:auto-cols-auto shell:grid-flow-row shell:grid-cols-3 shell:overflow-visible grid auto-cols-[minmax(200px,72%)] grid-flow-col overflow-x-auto"
+          className="gap-content-gap shell:auto-cols-auto shell:grid-flow-row shell:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] shell:overflow-visible grid auto-cols-[minmax(200px,72%)] grid-flow-col overflow-x-auto"
         >
           {problems.map((problem) => (
             <ProblemCard
