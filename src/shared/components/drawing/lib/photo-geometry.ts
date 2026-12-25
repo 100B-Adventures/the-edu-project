@@ -73,7 +73,7 @@ export type VisibleBand = { top: number; bottom: number };
 
 /**
  * 붙일 때의 자리(AC-85h): 지금 보이는 종이 영역의 가운데, 폭 = 종이 폭의 60%(원본 폭보다 키우지 않되 80px 보다 작게 붙이지 않음).
- * 바로 앞 사진이 같은 자리에 있으면 아래로 24px 비켜 붙는다.
+ * 붙어 있는 사진이 같은 자리에 있으면 아래로 24px 비켜 붙는다.
  */
 export const attachBox = (args: {
   ar: number;
@@ -108,8 +108,7 @@ export const attachBox = (args: {
   const stagger = PHOTO_STAGGER_PX / paper.w;
   const same = (a: PhotoBox, b: PhotoBox) =>
     Math.abs(a.x - b.x) * paper.w < 1 && Math.abs(a.y - b.y) * paper.w < 1;
-  const last = existing[existing.length - 1];
-  if (last && same(last, box)) {
+  if (existing.some((photo) => same(photo, box))) {
     for (let i = 0; i < MAX_PHOTOS; i++) {
       box = clampBox({ ...box, y: box.y + stagger }, ar, paper);
       if (!existing.some((photo) => same(photo, box))) break;
