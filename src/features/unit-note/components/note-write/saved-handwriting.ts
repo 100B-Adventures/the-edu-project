@@ -6,6 +6,8 @@ import type { DraftPhoto } from '../../lib/draft-photo';
 export type SavedHandwriting = {
   text: string;
   strokes: Stroke[];
+  /** 기기 초안을 쓸 때 보고 있던 서버 판 번호(옛 초안에는 없다). */
+  base?: number;
   /** 기기 초안에만 담는다(서버 판에는 제목·사진이 없다). */
   title?: string;
   photo?: DraftPhoto | null;
@@ -26,6 +28,7 @@ export const parseSavedHandwriting = (
       text: typeof parsed.text === 'string' ? parsed.text : '',
       strokes: Array.isArray(parsed.strokes) ? parsed.strokes : [],
       title: typeof parsed.title === 'string' ? parsed.title : '',
+      base: typeof parsed.base === 'number' ? parsed.base : undefined,
       photo:
         parsed.photo && typeof parsed.photo.dataUrl === 'string'
           ? parsed.photo

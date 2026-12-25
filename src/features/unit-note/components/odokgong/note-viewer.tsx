@@ -29,6 +29,10 @@ import { cn } from '@/shared/lib/utils';
 import { Maximize2 } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
+import {
+  DraftResumeNotice,
+  LoadFailedNotice,
+} from '../note-write/note-write-notices';
 import { NoteAddAfterButton } from './note-add-after-button';
 import { NoteFocusBar } from './note-focus';
 import { NoteFullPager } from './note-full-pager';
@@ -467,7 +471,11 @@ const NoteStage = ({
   }, [total]);
   const meta = `${total}쪽`;
   const ink = useNoteInk(nodeId, page.pageId, page.source, !teacher);
-  const leaveGuard = useLeaveGuard(!teacher && ink.dirty, ink.keepDraft);
+  const leaveGuard = useLeaveGuard(
+    !teacher && ink.dirty,
+    ink.keepDraft,
+    ink.canKeepDraft
+  );
   const { addFiles } = useUnitNoteUploadRows(nodeId);
   // 쪽 추가·목록·옮기기·지우기(시안 v3.1.10 부품 4, A327~A333).
   const [pageListOpen, setPageListOpen] = useState(false);
@@ -539,6 +547,22 @@ const NoteStage = ({
             <TeacherNotePages pages={detail.pages} />
           ) : (
             <>
+              {ink.staleDraft && (
+                <DraftResumeNotice
+                  stale
+                  restoring={false}
+                  failed={false}
+                  ready
+                  onDiscard={ink.discardDraft}
+                  onResume={ink.resumeDraft}
+                />
+              )}
+              {ink.loadFailed && (
+                <LoadFailedNotice
+                  retrying={ink.retrying}
+                  onRetry={ink.retry}
+                />
+              )}
               <div className="relative">
                 <PinnedPage
                   key={page.pageId}

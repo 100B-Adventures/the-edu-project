@@ -76,6 +76,7 @@ describe('기기 초안 저장소 실패(#919 3차 리뷰 6)', () => {
       expect(failed).toHaveBeenCalled();
       vi.useRealTimers();
     },
-    2000
+    // 가짜 시계를 쓰므로 실제 제한 시간은 넉넉히 둔다(부하가 걸리면 2초를 넘겨 실패했다).
+    15_000
   );
 });

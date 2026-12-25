@@ -180,7 +180,8 @@ const createBoardPhotoNote = async (input: {
     title: `${now.getMonth() + 1}/${now.getDate()} 판서 ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
     content: JSON.stringify(content),
     visibility: 'STUDY_ROOM_STUDENTS_ONLY',
-    taughtAt: now.toISOString(),
+    // 수업 날짜는 기기의 오늘 0시. 서버는 시간대를 바꾸지 않고 읽는다.
+    taughtAt: `${now.toLocaleDateString('sv-SE')}T00:00:00.000Z`,
     mediaIds: items.map((item) => item.mediaId),
   });
   return { mediaIds: items.map((item) => item.mediaId) };

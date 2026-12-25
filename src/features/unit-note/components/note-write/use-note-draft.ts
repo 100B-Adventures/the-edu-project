@@ -35,8 +35,12 @@ export const useNoteDraft = (draftKey: string) => {
   const [failed, setFailed] = useState(false);
   /** 못 읽은 칸은 무엇이 있는지 모르므로 덮지도 지우지도 않는다. */
   const unreadable = useRef(false);
+  /** 이 기기에 초안을 남길 수 없다(저장소가 안 열리거나 쓰기 실패). */
+  const [unavailable, setUnavailable] = useState(false);
   /** 비운 뒤에 늦게 끝난 쓰기가 옛 초안을 되살리지 않게 한다. */
   const generation = useRef(0);
+  /** 종이가 딛고 있는 서버 판 번호. 초안에 함께 남긴다. */
+  const base = useRef(0);
   const locked = !checked || pending !== null;
   const lockedRef = useRef(locked);
   lockedRef.current = locked;
@@ -47,8 +51,10 @@ export const useNoteDraft = (draftKey: string) => {
     setChecked(false);
     setPending(null);
     setFailed(false);
+    setUnavailable(false);
     void loadNoteDraft(draftKey, () => {
       unreadable.current = true;
+      setUnavailable(true);
       showBottomToast('이 기기에 남긴 초안을 읽지 못했어요.');
     }).then((raw) => {
       if (!alive) return;
@@ -73,10 +79,12 @@ export const useNoteDraft = (draftKey: string) => {
   };
 
   return {
+    base,
     pending,
     checked,
     locked,
     failed,
+    unavailable,
     /** 이어 쓰기 성공. */
     resolve: () => {
       setPending(null);
@@ -94,7 +102,14 @@ export const useNoteDraft = (draftKey: string) => {
       if (unreadable.current) throw new Error('draft unreadable');
       const started = generation.current;
       const raw = await build();
-      if (started === generation.current) await saveNoteDraft(draftKey, raw);
+      if (started !== generation.current) return;
+      try {
+        await saveNoteDraft(draftKey, raw);
+        setUnavailable(false);
+      } catch (error) {
+        setUnavailable(true);
+        throw error;
+      }
     },
     /** 서버에 저장한 뒤. */
     clearSaved: () => {
