@@ -15,6 +15,7 @@ import { cn } from '@/shared/lib';
 
 import type { PreviewCard } from '../quest-preview';
 import { STUCK_REASON_LABEL } from '../review-labels';
+import { isNewProblem } from './quest-kind';
 
 type ReviewPreviewDialogProps = {
   card: PreviewCard | null;
@@ -41,6 +42,9 @@ export const ReviewPreviewDialog = ({
   const [past, setPast] = useState<
     Awaited<ReturnType<typeof solutionNoteRepository.getHistory>>['items']
   >([]);
+
+  // 새 문제(AC-62b): 예전 풀이도 다음 회독 날짜도 없다.
+  const fresh = card !== null && isNewProblem(card);
 
   const handleClose = () => {
     setNoHistory(false);
@@ -133,9 +137,14 @@ export const ReviewPreviewDialog = ({
             </span>
           </Button>
           <Dialog.Header className="-mt-11 pr-12">
-            {reasons && (
-              <span className="font-caption-heading text-text-sub1 block">
-                {reasons}
+            {(fresh || reasons) && (
+              <span
+                className={cn(
+                  'font-caption-heading block',
+                  fresh ? 'text-orange-10' : 'text-text-sub1'
+                )}
+              >
+                {fresh ? '새 문제' : reasons}
               </span>
             )}
             <Dialog.Title className="font-headline1-heading">
@@ -146,15 +155,28 @@ export const ReviewPreviewDialog = ({
             </Dialog.Description>
           </Dialog.Header>
           <Dialog.Body className="gap-3">
-            {card && card.dueBadge.kind !== 'DUE_NOW' && (
-              // 시안 review.html:300 #pvW: 지금 풀 때가 아닌 문제를 열면 다음 회독 날짜를 알려 준다.
+            {fresh && (
               <p
-                data-testid="review-preview-next"
-                className="bg-system-background rounded-card font-body1-heading px-3.5 py-3"
+                data-testid="review-preview-new"
+                className="bg-system-background rounded-card font-body1-heading px-3.5 py-3 break-keep"
               >
-                {nextReviewText(card.dueBadge.label)}
+                처음 푸는 문제예요. 풀고 나면 1회독이 되고, 3일 뒤 다시 풀
+                차례가 와요
               </p>
             )}
+            {card &&
+              !fresh &&
+              card.dueBadge.kind !== 'DUE_NOW' &&
+              // 퀘스트 칸은 오늘 풀 문제다. 그 기한 글자는 과제 마감(없으면 빈 글)이라 '다음 회독'이 아니다.
+              card.dueBadge.kind !== 'QUEST' && (
+                // 시안 review.html:300 #pvW: 지금 풀 때가 아닌 문제를 열면 다음 회독 날짜를 알려 준다.
+                <p
+                  data-testid="review-preview-next"
+                  className="bg-system-background rounded-card font-body1-heading px-3.5 py-3"
+                >
+                  {nextReviewText(card.dueBadge.label)}
+                </p>
+              )}
             {past.length > 0 && (
               <div
                 data-testid="review-past-solutions"
@@ -209,18 +231,18 @@ export const ReviewPreviewDialog = ({
               isLoading={starting}
               data-testid="review-preview-blank"
             >
-              {card?.wrongAnswerId === null
-                ? '풀기 시작'
-                : '해설 없이 다시 풀기'}
+              {fresh ? '풀기 시작' : '해설 없이 다시 풀기'}
             </Button>
-            <Button
-              variant="outlined"
-              size="large"
-              onClick={() => void handleHistory()}
-              data-testid="review-preview-history"
-            >
-              예전 풀이 보기
-            </Button>
+            {!fresh && (
+              <Button
+                variant="outlined"
+                size="large"
+                onClick={() => void handleHistory()}
+                data-testid="review-preview-history"
+              >
+                예전 풀이 보기
+              </Button>
+            )}
           </Dialog.Footer>
         </div>
       </Dialog.Content>

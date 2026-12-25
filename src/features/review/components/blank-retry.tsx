@@ -548,6 +548,16 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         ? '맞았어요 선택함'
         : '틀렸어요 선택함';
 
+  // 해설 창과 AI 질문 창이 같은 문제 시도를 쓴다. 처음 필요할 때만 만든다.
+  const ensureBlankAttempt = async () => {
+    if (aiAttemptId) return aiAttemptId;
+    const { attemptId } = await startAttempt.mutateAsync({
+      challengeId: String(challengeId),
+    });
+    setAiAttemptId(attemptId);
+    return attemptId;
+  };
+
   // 시안 solve.html 689행(백지 단계): 풀이 화면과 같은 머리·본문 틀·아래 막대를 쓴다(반반 보기로 열린다).
   return (
     <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
@@ -579,14 +589,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                       <SolutionPanel
                         attemptId={aiAttemptId}
                         isLoggedIn
-                        ensureAttempt={async () => {
-                          if (aiAttemptId) return aiAttemptId;
-                          const { attemptId } = await startAttempt.mutateAsync({
-                            challengeId: String(challengeId),
-                          });
-                          setAiAttemptId(attemptId);
-                          return attemptId;
-                        }}
+                        ensureAttempt={ensureBlankAttempt}
                       />
                     </section>
                   ),
@@ -603,14 +606,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                       challengeId={String(challengeId)}
                       attemptId={aiAttemptId}
                       isLoggedIn
-                      ensureAttempt={async () => {
-                        if (aiAttemptId) return aiAttemptId;
-                        const { attemptId } = await startAttempt.mutateAsync({
-                          challengeId: String(challengeId),
-                        });
-                        setAiAttemptId(attemptId);
-                        return attemptId;
-                      }}
+                      solutionPanelId="explanation"
+                      ensureAttempt={ensureBlankAttempt}
                     />
                   ),
                 },

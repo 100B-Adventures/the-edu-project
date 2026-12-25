@@ -65,8 +65,8 @@ type AiCoachPanelProps = {
   onSolutionViewed?: () => void;
   /** D2 계측 콜백: 메시지 전송 시 부모에게 알림 (hint_count 증가) */
   onMessageSent?: () => void;
-  /** 해설이 무료인 화면(풀이노트)은 값을 묻는 조회 대신 이 창을 연다. */
-  freeSolutionPanelId?: string;
+  /** 해설 창이 따로 있는 화면(풀이노트 무료 · 백지 30)은 값 규칙이 그 창의 것이라 여기서 값을 적지 않고 그 창을 연다. */
+  solutionPanelId?: string;
 };
 
 const MAX_COMMENT_LENGTH = 200;
@@ -195,7 +195,7 @@ export const AiCoachPanel = ({
   drawingStrokes = [],
   onSolutionViewed,
   onMessageSent,
-  freeSolutionPanelId,
+  solutionPanelId,
 }: AiCoachPanelProps) => {
   const [messages, setMessages] = useState<AiCoachMessage[]>([
     {
@@ -564,7 +564,7 @@ export const AiCoachPanel = ({
 
   return (
     <>
-      <div className="shell:h-full shell:max-h-none flex h-112 max-h-[calc(60dvh-var(--edit-bar-h,0px)-6rem)] min-h-48 flex-col bg-white">
+      <div className="shell:h-full shell:max-h-none flex h-112 max-h-[calc(70dvh-var(--edit-bar-h,0px))] min-h-48 flex-col bg-white">
         <>
           <div
             ref={scrollAreaRef}
@@ -708,10 +708,10 @@ export const AiCoachPanel = ({
                 비슷한 개념노트 찾아줘
               </Button>
             </div>
-            {freeSolutionPanelId ? (
+            {solutionPanelId ? (
               <CoachSolutionButton
                 disabled={isSending}
-                onClick={() => shellActions?.openPanel(freeSolutionPanelId)}
+                onClick={() => shellActions?.openPanel(solutionPanelId)}
               />
             ) : (
               <CoachSolutionButton

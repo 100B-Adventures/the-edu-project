@@ -467,7 +467,7 @@ describe('mvph 디자인 QA F5: 해설이 무료인 화면의 AI 질문 창', ()
           attemptId="attempt-1"
           isLoggedIn
           ensureAttempt={() => Promise.resolve('attempt-1')}
-          freeSolutionPanelId="explanation"
+          solutionPanelId="explanation"
         />
       </EditShellActionsContext.Provider>
     );

@@ -555,7 +555,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                     Promise.resolve(String(detail.challengeAttemptId))
                   }
                   drawingStrokes={strokes}
-                  freeSolutionPanelId="explanation"
+                  solutionPanelId="explanation"
                 />
               ) : (
                 <p
@@ -601,7 +601,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
               문제 풀이
             </h1>
             {challenge?.topic && (
-              <span className="text-gray-8 font-body2-heading max-odok-wide:hidden truncate">
+              <span className="text-gray-8 font-caption-heading max-odok-wide:hidden line-clamp-2 break-keep">
                 {challenge.topic}
               </span>
             )}
@@ -614,10 +614,11 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             onOrientationChange={changeOrientation}
             pointBalance={wallet?.balance}
             status={
-              <div className="gap-inline-gap max-shell:order-4 shell:order-4 flex items-center">
+              <div className="gap-inline-gap max-shell:contents shell:order-4 flex items-center">
                 <span
                   data-testid="note-submitted-at"
-                  className="bg-system-success-alt text-system-success-text rounded-pill font-body2-heading inline-flex items-center gap-1 px-3 py-1.5 whitespace-nowrap"
+                  // 1023 이하 두 줄(정의서 day.solnote 53): 첫 줄 뒤로·제목·제출함·포인트
+                  className="bg-system-success-alt text-system-success-text rounded-pill font-body2-heading max-shell:order-2 max-shell:font-caption-heading max-shell:px-2 inline-flex items-center gap-1 px-3 py-1.5 whitespace-nowrap"
                 >
                   <Check
                     size={16}
@@ -629,7 +630,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                 {detail.elapsedSeconds > 0 && (
                   <span
                     data-testid="note-elapsed-chip"
-                    className="bg-gray-1 text-text-sub1 rounded-pill font-body2-heading px-3 py-1.5 whitespace-nowrap"
+                    // 둘째 줄: 걸린 시간·집중·보기 전환
+                    className="bg-gray-1 text-text-sub1 rounded-pill font-body2-heading max-shell:order-4 max-shell:font-caption-heading max-shell:px-2 px-3 py-1.5 whitespace-nowrap"
                   >
                     걸린 시간 {formatElapsed(detail.elapsedSeconds)}
                   </span>
