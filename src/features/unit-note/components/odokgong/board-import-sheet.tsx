@@ -61,7 +61,9 @@ export const BoardImportSheet = ({
   const nextPage = (unit?.pageCount ?? 0) + 1;
   const hasNote = nextPage > 1;
   const full = (unit?.pageCount ?? 0) + count > MAX_PAGES;
-  const noteTitle = hasNote ? `${unit?.displayName} 개념노트` : board.title;
+  const noteTitle = hasNote
+    ? detailQuery.data?.detail?.title || `${unit?.displayName} 개념노트`
+    : board.title;
   const already = board.imports.find((item) => item.nodeId === unit?.nodeId);
   const others = leaves.filter((leaf) => leaf.pageCount === 0);
   const chips = [
@@ -131,6 +133,32 @@ export const BoardImportSheet = ({
           </Dialog.Close>
         </Dialog.Header>
         <Dialog.Body className="gap-3">
+          {libraryQuery.isPending && (
+            <p
+              role="status"
+              className="text-gray-9 text-sm"
+            >
+              단원 목록을 불러오는 중이에요
+            </p>
+          )}
+          {libraryQuery.isError && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <p className="text-red-11 text-sm">
+                단원 목록을 불러오지 못했어요
+              </p>
+              <Button
+                type="button"
+                variant="outlined"
+                size="xsmall"
+                onClick={() => void libraryQuery.refetch()}
+              >
+                다시 시도
+              </Button>
+            </div>
+          )}
           <div
             role="group"
             aria-label="단원"

@@ -141,4 +141,48 @@ describe('선생님 판서 띠와 반영 시트', () => {
     );
     expect(push).not.toHaveBeenCalled();
   });
+
+  it('선생님이 여럿이면 방마다 그 선생님 이름과 방 링크', async () => {
+    vi.spyOn(teacherBoardsApi, 'list').mockResolvedValue([
+      board(1),
+      { ...board(2), studyRoomId: 6, teacherName: '박서연' },
+    ]);
+    draw();
+    expect(await screen.findByText('김지훈 선생님 · 1:1 수업')).toBeTruthy();
+    expect(screen.getByText('박서연 선생님 · 1:1 수업')).toBeTruthy();
+    expect(
+      screen
+        .getAllByText('스터디룸에서 보기')
+        .map((link) => link.getAttribute('href'))
+    ).toEqual([expect.stringContaining('5'), expect.stringContaining('6')]);
+  });
+
+  it('시트는 학생이 바꾼 노트 제목을 쓴다', async () => {
+    vi.spyOn(teacherBoardsApi, 'list').mockResolvedValue([board(1)]);
+    vi.spyOn(repository, 'getLibrary').mockResolvedValue({
+      totalPages: 3,
+      nodes: [leaf(11, '순간변화율', 3)],
+      detail: { nodeId: 11, title: '내가 지은 제목', pages: [] },
+    } as never);
+    draw();
+    fireEvent.click(await screen.findByText('내 개념노트에 반영'));
+    expect(await screen.findByText('내가 지은 제목')).toBeTruthy();
+  });
+
+  it('단원 목록을 못 읽으면 알리고 다시 시도한다', async () => {
+    vi.spyOn(teacherBoardsApi, 'list').mockResolvedValue([board(1)]);
+    const library = vi
+      .spyOn(repository, 'getLibrary')
+      .mockRejectedValue(new Error('x'));
+    draw();
+    fireEvent.click(await screen.findByText('내 개념노트에 반영'));
+    expect(
+      await screen.findByText('단원 목록을 불러오지 못했어요')
+    ).toBeTruthy();
+    const before = library.mock.calls.length;
+    fireEvent.click(screen.getByText('다시 시도'));
+    await waitFor(() =>
+      expect(library.mock.calls.length).toBeGreaterThan(before)
+    );
+  });
 });

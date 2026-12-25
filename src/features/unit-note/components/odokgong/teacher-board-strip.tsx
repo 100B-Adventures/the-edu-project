@@ -22,6 +22,18 @@ const lastImport = (board: TeacherBoard) =>
     .sort()
     .at(-1);
 
+/** 방(선생님)마다 한 묶음. 최신 수업이 있는 방이 위. */
+const byRoom = (boards: TeacherBoard[]) => {
+  const rooms = new Map<number, TeacherBoard[]>();
+  boards.forEach((board) =>
+    rooms.set(board.studyRoomId, [
+      ...(rooms.get(board.studyRoomId) ?? []),
+      board,
+    ])
+  );
+  return [...rooms];
+};
+
 /**
  * 내 노트 머리 아래 '선생님 판서' 띠(화면 정의서 note.list v3.1.14). 1024 이상은 새 판서·가져간 판서 두 칸,
  * 1023 이하는 한 칸(새 것이 위). 볼 판서가 없으면 아무것도 그리지 않는다.
@@ -29,12 +41,40 @@ const lastImport = (board: TeacherBoard) =>
 export const TeacherBoardStrip = () => {
   const boards = useTeacherBoardsQuery().data ?? [];
   const [openId, setOpenId] = useState<number | null>(null);
+  const open = boards.find((board) => board.teachingNoteId === openId);
+  if (!boards.length) return null;
+
+  return (
+    <>
+      {byRoom(boards).map(([roomId, items]) => (
+        <RoomStrip
+          key={roomId}
+          boards={items}
+          onOpen={setOpenId}
+        />
+      ))}
+      {open && (
+        <BoardImportSheet
+          board={open}
+          onClose={() => setOpenId(null)}
+        />
+      )}
+    </>
+  );
+};
+
+const RoomStrip = ({
+  boards,
+  onOpen,
+}: {
+  boards: TeacherBoard[];
+  onOpen: (teachingNoteId: number) => void;
+}) => {
   const first = boards[0];
   if (!first) return null;
 
   const fresh = boards.filter((board) => !board.imports.length);
   const taken = boards.filter((board) => board.imports.length);
-  const open = boards.find((board) => board.teachingNoteId === openId);
   const lessonHref = PRIVATE.ROOM.LESSON(first.studyRoomId);
 
   return (
@@ -99,7 +139,7 @@ export const TeacherBoardStrip = () => {
                 <Button
                   type="button"
                   size="small"
-                  onClick={() => setOpenId(board.teachingNoteId)}
+                  onClick={() => onOpen(board.teachingNoteId)}
                 >
                   내 개념노트에 반영
                 </Button>
@@ -118,7 +158,7 @@ export const TeacherBoardStrip = () => {
                   variant="unstyled"
                   type="button"
                   className="bg-gray-1 rounded-card flex w-full items-center gap-3 p-3 text-left"
-                  onClick={() => setOpenId(board.teachingNoteId)}
+                  onClick={() => onOpen(board.teachingNoteId)}
                 >
                   <BoardThumbs boards={board.boards.slice(0, 1)} />
                   <span className="min-w-0 flex-1">
@@ -149,12 +189,6 @@ export const TeacherBoardStrip = () => {
           </ul>
         )}
       </div>
-      {open && (
-        <BoardImportSheet
-          board={open}
-          onClose={() => setOpenId(null)}
-        />
-      )}
     </section>
   );
 };
