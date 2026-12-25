@@ -1,9 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import {
-  isSubmittedDraft,
-  markDraftSubmitted,
-} from '@/features/unit-note/lib/draft-submitted';
 import {
   INK_AUTOSAVE_MS,
   draftToPhotos,
@@ -24,6 +20,29 @@ type PhotoStore = {
   setPhotos: (photos: PhotoObject[]) => void;
 };
 
+const sigOf = (photos: PhotoObject[]) =>
+  photos
+    .map((p) => `${p.id}:${p.x.toFixed(4)}:${p.y.toFixed(4)}:${p.w.toFixed(4)}`)
+    .join('|');
+
+/** 못 읽은 채 낸 뒤 남은 초안: 다음에는 자동으로 깔지 않고 묻는다. */
+const askKey = (draftKey: string) => `draft-ask:${draftKey}`;
+const mustAsk = (draftKey: string) => {
+  try {
+    return window.localStorage.getItem(askKey(draftKey)) !== null;
+  } catch {
+    return false;
+  }
+};
+const setAsk = (draftKey: string, ask: boolean) => {
+  try {
+    if (ask) window.localStorage.setItem(askKey(draftKey), '1');
+    else window.localStorage.removeItem(askKey(draftKey));
+  } catch {
+    // 저장이 막힌 기기에서는 표시 없이 간다.
+  }
+};
+
 /**
  * 풀이 화면(day.solve·day.blank)의 종이 풀이 사진을 이 기기에 초안으로 남기고 다시 열면 되살린다(PR-3 노트 초안 규칙과 같다).
  * 획은 패드가 따로 남기므로 사진만 다룬다. 마지막 변화 2초 뒤 저장, 화면을 숨기거나 떠나면 바로 저장.
@@ -35,23 +54,39 @@ export function usePhotoDraft(
   store: PhotoStore,
   /** 이전 판 그대로인 사진이면 true: 초안으로 남기지 않는다(풀이노트가 열릴 때 이전 판 사진이 초안으로 복제되지 않게). */
   isBase?: (photos: PhotoObject[]) => boolean,
-  /** restore: false 면 화면이 이미 읽어 깔았다. 같은 칸을 두 번 읽으면 두 결과가 어긋나 초안이 지워진다. */
-  { restore = true }: { restore?: boolean } = {}
+  {
+    restore = true,
+    base,
+  }: {
+    /** false 면 화면이 이미 읽어 깔았다. 같은 칸을 두 번 읽으면 두 결과가 어긋나 초안이 지워진다. */
+    restore?: boolean;
+    /** 고치는 중인 이전 판. 그 사진은 서버에 있으므로 초안에는 참조와 배치만 담는다. */
+    base?: { versionNo: number; photos: PhotoObject[] };
+  } = {}
 ) {
   const storeRef = useRef(store);
   storeRef.current = store;
   const isBaseRef = useRef(isBase);
   isBaseRef.current = isBase;
   const restoredRef = useRef(false);
+  const baseRef = useRef(base);
+  baseRef.current = base;
+  const clearedSigRef = useRef<string | null>(null);
+  const [pending, setPending] = useState<PhotoObject[] | null>(null);
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
 
   useEffect(() => {
     if (!draftKey) return;
     restoredRef.current = false;
+    clearedSigRef.current = null;
+    setPending(null);
     if (!restore) {
       restoredRef.current = true;
       return;
     }
     let alive = true;
+    let asking = false;
     void (async () => {
       try {
         // 못 읽은 칸을 덮거나 지우지 않는 것은 저장소가 막는다. 여기서는 알리기만 한다.
@@ -61,16 +96,21 @@ export function usePhotoDraft(
         if (!alive || !raw) return;
         const draft = JSON.parse(raw) as {
           photos?: Parameters<typeof draftToPhotos>[0];
-          savedAt?: number;
         };
-        if (isSubmittedDraft(draftKey, draft.savedAt)) return;
+        const list = draftToPhotos(draft.photos);
+        if (mustAsk(draftKey) && list.length > 0) {
+          asking = true;
+          setPending(list);
+          return;
+        }
         // 그 사이 새로 붙인 사진이 있으면 덮지 않는다.
         if (storeRef.current.photos.length === 0)
-          storeRef.current.setPhotos(draftToPhotos(draft.photos));
+          storeRef.current.setPhotos(list);
       } catch {
         /* 깨진 초안은 무시한다 */
       } finally {
-        if (alive) restoredRef.current = true;
+        // 고르기 전에는 남은 초안을 덮지 않는다.
+        if (alive && !asking) restoredRef.current = true;
       }
     })();
     return () => {
@@ -81,20 +121,30 @@ export function usePhotoDraft(
   const write = useCallback(async () => {
     if (!draftKey || !restoredRef.current) return;
     const photos = storeRef.current.photos;
-    if (photos.length === 0 || isBaseRef.current?.(photos)) {
+    // 방금 낸 그대로면 다시 남기지 않는다.
+    if (clearedSigRef.current === sigOf(photos)) return;
+    const isBaseNow = isBaseRef.current;
+    if (isBaseNow ? isBaseNow(photos) : photos.length === 0) {
       await clearNoteDraft(draftKey);
       return;
     }
-    const draft = await photosToDraft(photos, { onTrim: notifyDraftTrimmed });
+    const before = baseRef.current;
+    const onServer = new Set(before?.photos.map((photo) => photo.mediaId));
+    const draft = await photosToDraft(
+      photos.map((photo) =>
+        photo.mediaId && onServer.has(photo.mediaId)
+          ? { ...photo, src: undefined }
+          : photo
+      ),
+      { onTrim: notifyDraftTrimmed }
+    );
     await saveNoteDraft(
       draftKey,
-      JSON.stringify({ strokes: [], photos: draft, savedAt: Date.now() })
+      JSON.stringify({ strokes: [], photos: draft, base: before?.versionNo })
     );
   }, [draftKey]);
 
-  const sig = store.photos
-    .map((p) => `${p.id}:${p.x.toFixed(4)}:${p.y.toFixed(4)}:${p.w.toFixed(4)}`)
-    .join('|');
+  const sig = sigOf(store.photos);
   useEffect(() => {
     const timer = window.setTimeout(
       () => void write().catch(notifyDraftSaveFailed),
@@ -117,11 +167,32 @@ export function usePhotoDraft(
     };
   }, [write]);
 
-  /** 제출·저장이 끝났으면 초안을 치운다. */
+  /** 제출·저장이 끝났으면 초안을 치운다. 보여 주지 못한 초안은 남기고 다음에 묻는다. */
   const clear = useCallback(() => {
-    if (!draftKey) return;
-    markDraftSubmitted(draftKey);
-    void clearNoteDraft(draftKey);
+    if (!draftKey || pendingRef.current) return;
+    clearedSigRef.current = sigOf(storeRef.current.photos);
+    void clearNoteDraft(draftKey).then((cleared) => setAsk(draftKey, !cleared));
   }, [draftKey]);
-  return { clear };
+
+  const settle = useCallback(() => {
+    if (draftKey) setAsk(draftKey, false);
+    restoredRef.current = true;
+    setPending(null);
+  }, [draftKey]);
+  const resume = useCallback(() => {
+    const draft = pendingRef.current;
+    if (!draft) return;
+    const ids = new Set(draft.map(({ id }) => id));
+    storeRef.current.setPhotos([
+      ...draft,
+      ...storeRef.current.photos.filter(({ id }) => !ids.has(id)),
+    ]);
+    settle();
+  }, [settle]);
+  const discard = useCallback(() => {
+    if (draftKey) void clearNoteDraft(draftKey);
+    settle();
+  }, [draftKey, settle]);
+
+  return { clear, pending: pending !== null, resume, discard };
 }
