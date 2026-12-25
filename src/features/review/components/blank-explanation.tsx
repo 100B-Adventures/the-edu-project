@@ -25,7 +25,7 @@ export const BlankExplanation = ({
     <p className="font-body2-normal text-gray-9">
       {cost?.free
         ? '이 해설은 무료예요.'
-        : `해설을 펼치면 ${cost?.cost || 30} EXP가 차감돼요. 창을 여는 것만으로는 차감되지 않아요.`}
+        : `해설을 펼치면 ${cost?.cost || 30} 포인트를 써요. 창을 여는 것만으로는 차감되지 않아요.`}
     </p>
     <SolutionPanel
       attemptId={attemptId}

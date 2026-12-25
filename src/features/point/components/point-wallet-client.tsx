@@ -136,6 +136,8 @@ export const PointWalletClient = () => {
     : transactions.slice(0, 6);
   const solutionPrice = solutionCost.data?.cost;
   const solutionIsFree = solutionCost.data?.free ?? false;
+  // 비용을 (다시) 묻는 동안에는 값이 비어 있다. '부족'이 아니라 확인 중이다.
+  const checkingCost = solutionCost.isLoading || solutionCost.isFetching;
   const canOpenSolution =
     solutionIsFree || (solutionPrice !== undefined && balance >= solutionPrice);
 
@@ -181,7 +183,7 @@ export const PointWalletClient = () => {
               <div>
                 <b className="text-gray-12 block text-sm">해설 1회 열람</b>
                 <span className="text-orange-10 font-body1-heading mt-inline-gap-xs block tabular-nums">
-                  {solutionCost.isLoading
+                  {checkingCost
                     ? '비용 확인 중'
                     : solutionCost.isError || solutionPrice === undefined
                       ? '비용 확인 필요'
@@ -209,7 +211,11 @@ export const PointWalletClient = () => {
                   size="small"
                   disabled
                 >
-                  {solutionCost.isError ? '비용 확인 후 이용' : '포인트 부족'}
+                  {checkingCost
+                    ? '비용 확인 중'
+                    : solutionCost.isError
+                      ? '비용 확인 후 이용'
+                      : '포인트 부족'}
                 </Button>
               )}
             </article>

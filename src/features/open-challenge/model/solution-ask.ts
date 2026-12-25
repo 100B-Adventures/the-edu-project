@@ -23,6 +23,8 @@ export const solutionAskCopy = (
   confirm: free ? '무료로 보기' : `${cost} 포인트 쓰고 보기`,
 });
 
-/** 오른쪽 줄 '해설' 아래 값. 서버 비용 조회를 따르고, 값이 없으면 30 이다. */
-export const solutionRailCost = (cost?: { free: boolean; cost: number }) =>
-  cost?.free ? '무료' : `${cost?.cost || 30} EXP`;
+/** 오른쪽 줄 '해설' 아래 값. 서버 비용 조회를 따르고, 값이 없으면 30 이다. 단위 말은 화면이 쓰던 것을 넘긴다. */
+export const solutionRailCost = (
+  cost?: { free: boolean; cost: number },
+  unit = 'EXP'
+) => (cost?.free ? '무료' : `${cost?.cost || 30} ${unit}`);
