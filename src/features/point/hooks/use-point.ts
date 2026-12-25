@@ -14,9 +14,16 @@ export const useMyPointWalletQuery = (options?: { enabled?: boolean }) =>
   });
 
 /* 다음 해설 보기 비용/무료 여부 (버튼·다이얼로그 카피용) */
-export const useSolutionViewCostQuery = (options?: { enabled?: boolean }) =>
-  useQuery({
-    queryKey: pointKeys.solutionViewCost(),
-    queryFn: repository.getSolutionViewCost,
+export const useSolutionViewCostQuery = (options?: {
+  enabled?: boolean;
+  attemptId?: string | null;
+  challengeId?: number | null;
+}) => {
+  const attemptId = options?.attemptId ?? null;
+  const challengeId = options?.challengeId ?? null;
+  return useQuery({
+    queryKey: [...pointKeys.solutionViewCost(), attemptId, challengeId],
+    queryFn: () => repository.getSolutionViewCost({ attemptId, challengeId }),
     enabled: options?.enabled ?? true,
   });
+};

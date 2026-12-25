@@ -578,6 +578,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                       </p>
                       <SolutionPanel
                         attemptId={aiAttemptId}
+                        challengeId={challengeId}
                         isLoggedIn
                         ensureAttempt={async () => {
                           if (aiAttemptId) return aiAttemptId;

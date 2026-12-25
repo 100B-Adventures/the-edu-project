@@ -75,10 +75,21 @@ const getMyWallet = async (): Promise<PointWallet> => {
 
 /* ─────────────────────────────────────────────────────
  * [READ] 다음 해설 보기 비용/무료 여부
- *  GET /api/common/me/solution-view-cost
+ *  GET /api/common/me/solution-view-cost?attemptId=&challengeId=
+ *  대상을 주면 제출 뒤 무료·백지 세션 값까지 반영한 값이 온다.
  * ────────────────────────────────────────────────────*/
-const getSolutionViewCost = async (): Promise<SolutionViewCost> => {
-  const response = await api.private.get('/common/me/solution-view-cost');
+const getSolutionViewCost = async (target?: {
+  attemptId?: string | null;
+  challengeId?: number | null;
+}): Promise<SolutionViewCost> => {
+  const params = new URLSearchParams();
+  if (target?.attemptId) params.set('attemptId', target.attemptId);
+  if (target?.challengeId)
+    params.set('challengeId', String(target.challengeId));
+  const query = params.size > 0 ? `?${params.toString()}` : '';
+  const response = await api.private.get(
+    `/common/me/solution-view-cost${query}`
+  );
   return unwrapEnvelope(response, dto.solutionViewCost);
 };
 

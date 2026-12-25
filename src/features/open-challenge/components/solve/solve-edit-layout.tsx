@@ -152,6 +152,7 @@ export const SolveEditLayout = ({
   const photoBlocked = photoAttach.busy;
   const solutionGate = useSolutionGate({
     attemptId,
+    challengeId: Number(challengeId),
     ensureAttempt,
     onViewed: () => {
       setSolutionOpened(true);
