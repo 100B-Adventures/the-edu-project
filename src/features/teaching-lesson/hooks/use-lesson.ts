@@ -93,10 +93,14 @@ export const useSaveLessonInfoMutation = (studyRoomId: number) => {
   });
 };
 
-export const useCreateShareLinkMutation = () =>
+export const useCreateShareLinkMutation = (
+  role: 'teacher' | 'student' = 'teacher'
+) =>
   useMutation({
     mutationFn: (teachingNoteId: number) =>
-      teachingNoteRepository.createShareLink(teachingNoteId),
+      role === 'student'
+        ? teachingNoteRepository.createStudentShareLink(teachingNoteId)
+        : teachingNoteRepository.createShareLink(teachingNoteId),
   });
 
 export const useAttachProblemMutation = () => {

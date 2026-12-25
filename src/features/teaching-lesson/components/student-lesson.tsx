@@ -366,7 +366,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
   const memoMutation = useSaveMemoMutation(studyRoomId);
   const [memo, setMemo] = useState<string | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
-  const shareMutation = useCreateShareLinkMutation();
+  const shareMutation = useCreateShareLinkMutation('student');
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const noteRows: NoteRow[] = notes.data?.content ?? [];
   const activeId = openId ?? noteRows[0]?.id ?? null;
