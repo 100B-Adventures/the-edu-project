@@ -1,11 +1,12 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 
 import { type ChallengeDetail } from '@/entities/open-challenge';
 import { PUBLIC } from '@/shared/constants';
 import { Pencil } from 'lucide-react';
+
+import { QuestionBody } from './question-body';
 
 const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
 
@@ -34,36 +35,19 @@ export const SolvePaperPartner = ({
       className="flex min-w-0 flex-col"
     >
       <div className="p-card-pad gap-content-gap border-line-line1 flex flex-col border-b">
-        <p className="text-text-main flex items-baseline gap-2 font-serif">
-          <span className="text-2xl font-bold">
-            {partner.questionNumber !== null
+        {/* 내 문제 칸과 같은 지문·그림 규칙을 쓴다. */}
+        <QuestionBody
+          number={
+            partner.questionNumber !== null
               ? `${partner.questionNumber}.`
-              : partner.subject}
-          </span>
-          {partner.points != null && (
-            <span className="font-body2-normal text-gray-9">{`[${partner.points}점]`}</span>
-          )}
-        </p>
-        <p
-          className={
-            partner.questionImageUrl
-              ? 'sr-only'
-              : 'text-text-main font-body1-normal leading-relaxed whitespace-pre-line'
+              : partner.subject
           }
-        >
-          {partner.questionText}
-        </p>
-        {partner.questionImageUrl && (
-          <div className="border-line-line2 bg-gray-1 overflow-hidden rounded-lg border p-3">
-            <Image
-              src={partner.questionImageUrl}
-              alt={`${partner.topic} 문제 이미지`}
-              width={760}
-              height={420}
-              className="max-h-105 w-full object-contain"
-            />
-          </div>
-        )}
+          points={partner.points}
+          text={partner.questionText}
+          imageUrl={partner.questionImageUrl}
+          imageAlt={`${partner.topic} 문제 이미지`}
+          imageErrorHint=""
+        />
         {partner.choices.length > 0 && (
           <ol
             data-testid="solve-partner-choices"

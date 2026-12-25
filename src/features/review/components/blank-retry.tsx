@@ -13,6 +13,7 @@ import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answe
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
 import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
+import { CHOICE_ITEM_CLASS } from '@/features/open-challenge/components/solve/choice-list';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
 import {
   PageAttachmentList,
@@ -243,6 +244,9 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   const finishMutation = useFinishBlankRetryMutation(wrongAnswerId);
   const wrongAnswers = useWrongAnswersQuery();
   const [sessionId, setSessionId] = useState<number | null>(null);
+  const [sessionChallengeId, setSessionChallengeId] = useState<number | null>(
+    null
+  );
   const [startError, setStartError] = useState<string | null>(null);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [selectedAnswer, setSelectedAnswer] = useState('');
@@ -263,7 +267,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   const item = wrongAnswers.data?.items.find(
     (candidate) => candidate.id === wrongAnswerId
   );
-  const challengeId = item?.challengeId ?? null;
+  // 풀이노트에서 연 0회독 행은 오답 목록에 없다. 그때는 시작 응답의 challengeId 로 문제를 찾는다.
+  const challengeId = sessionChallengeId ?? item?.challengeId ?? null;
   const challengeQuery = useOpenChallengeDetailQuery(
     challengeId ? String(challengeId) : '',
     { enabled: challengeId !== null }
@@ -289,6 +294,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
     startMutation.mutate(wrongAnswerId, {
       onSuccess: (session) => {
         setSessionId(session.blankSessionId);
+        setSessionChallengeId(session.challengeId ?? null);
         startedAtRef.current = Date.now();
       },
       onError: (error) => {
@@ -422,7 +428,10 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       </div>
     );
   }
-  if (sessionId === null || wrongAnswers.isPending) {
+  // 목록에 없는 문제는 상세를 받기 전까지 그릴 것이 없다.
+  const problemLoading =
+    challengeId !== null && !item && !challenge && !challengeQuery.isError;
+  if (sessionId === null || wrongAnswers.isPending || problemLoading) {
     return (
       <div className="max-w-page-max p-card-pad mx-auto w-full">
         <Skeleton.Block className="h-96 w-full" />
@@ -437,6 +446,37 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
     );
   }
 
+  // 문제를 끝내 못 찾으면 '문제' 글자와 맞았어요/틀렸어요를 그리지 않는다(답 칸이 있는 문제는 서버가 거절한다).
+  const problemMissing =
+    challengeId === null
+      ? !item
+      : challengeQuery.isError &&
+        !item?.questionText &&
+        !item?.questionImageUrl;
+  if (problemMissing) {
+    return (
+      <div className="max-w-page-max p-card-pad mx-auto w-full">
+        <EmptyState
+          role="alert"
+          title="불러오지 못했어요 · 다시"
+          description="쓰던 필기는 이 기기에 그대로 남아 있어요"
+          action={
+            <Button
+              variant="secondary"
+              size="compact"
+              onClick={() => {
+                void wrongAnswers.refetch();
+                if (challengeId !== null) void challengeQuery.refetch();
+              }}
+            >
+              다시 불러오기
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
   const answerPicker = hasAnswerField ? (
     <section
       aria-label="답"
@@ -447,14 +487,18 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           {challenge.choices.map((choice) => {
             const on = selectedAnswer === choice;
             return (
-              <li key={choice}>
+              <li
+                key={choice}
+                className="max-w-full"
+              >
                 <Button
                   variant="unstyled"
                   aria-pressed={on}
                   onClick={() => setSelectedAnswer(choice)}
                   data-testid="blank-choice"
                   className={cn(
-                    'min-h-touch-min rounded-button font-body2-heading border px-4',
+                    CHOICE_ITEM_CLASS,
+                    'min-h-touch-min max-shell:px-2 rounded-button font-body2-heading border px-4 py-1',
                     on
                       ? 'border-orange-9 bg-orange-1 text-orange-10'
                       : 'border-line-line2 bg-white'
@@ -649,7 +693,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 data-testid="blank-answer-line"
                 // 주관식 입력칸은 폭을 다 차지해 제출 단추를 밀어내므로 좁게 둔다
                 className={cn(
-                  'min-w-0 shrink-0',
+                  'max-w-[60%] min-w-0 shrink-0',
                   challenge?.answerType !== 'MULTIPLE_CHOICE' && 'w-40'
                 )}
               >
