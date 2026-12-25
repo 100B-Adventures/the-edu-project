@@ -286,7 +286,9 @@ export const SolveEditLayout = ({
             aria-label="쓰기 도구와 참고"
             className="gap-inline-gap max-shell:flex-wrap flex min-w-0 flex-1 items-center"
           >
+            {/* 긴 보기가 와도 도구 단추(펜·지우개·되돌리기·사진 아이콘)는 제 자리를 지키고, 그다음에 보기가 줄을 바꾼다. */}
             <SolveToolBar
+              className="shell:min-w-62 shell:max-w-max shell:grow shell:basis-0"
               controls={controls}
               onPickPhoto={addPhoto}
               photoFull={photoAttach.busy}
@@ -296,7 +298,7 @@ export const SolveEditLayout = ({
                 ref={choiceSectionRef}
                 tabIndex={-1}
                 data-testid="solve-answer-line"
-                className="flex min-w-0 shrink-0 flex-col gap-1 outline-none"
+                className="flex min-w-0 flex-col gap-1 outline-none"
               >
                 {answerPicker}
                 {submitError && (
@@ -410,7 +412,7 @@ export const SolveEditLayout = ({
                     <div
                       ref={choiceSectionRef}
                       tabIndex={-1}
-                      className="border-line-line1 p-card-pad max-shell:group-data-[rail=open]/shell:pr-20 flex scroll-mt-6 flex-col gap-3 border-t outline-none"
+                      className="border-line-line1 p-card-pad flex scroll-mt-6 flex-col gap-3 border-t outline-none"
                     >
                       <p className="font-body1-heading text-text-main max-shell:sr-only">
                         답을 직접 선택해 주세요

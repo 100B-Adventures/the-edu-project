@@ -1,6 +1,5 @@
-import { useSearchParams } from 'next/navigation';
-
 import mockRouter from 'next-router-mock';
+import { useSearchParams } from 'next/navigation';
 
 import { renderWithProviders } from '@/tests/utils';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
@@ -184,6 +183,23 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
     ).not.toBeInTheDocument();
     expect(solveMocks.startAttemptAsync).not.toHaveBeenCalled();
     expect(solveMocks.submitAnswerAsync).not.toHaveBeenCalled();
+  });
+
+  test('#923 비회원 풀이: 그림 주소가 이상해도 죽지 않고 오류 카드가 뜬다', () => {
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: { ...baseChallenge, questionImageUrl: 'images/q.png' },
+      isLoading: false,
+      isError: false,
+    } as never);
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId={CHALLENGE_ID}
+        isLoggedIn={false}
+      />
+    );
+    expect(
+      screen.getByTestId('solve-question-image-error')
+    ).toBeInTheDocument();
   });
 
   test('T-D15-2 제출 이력이 없으면 풀이 화면이 그대로 열린다', () => {
@@ -734,9 +750,7 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
       expect(
         await screen.findByTestId('challenge-submit-button')
       ).toBeInTheDocument();
-      expect(mockRouter.asPath).toBe(
-        `/open-challenge/${CHALLENGE_ID}?retry=1`
-      );
+      expect(mockRouter.asPath).toBe(`/open-challenge/${CHALLENGE_ID}?retry=1`);
     } finally {
       if (original) vi.mocked(useSearchParams).mockImplementation(original);
     }

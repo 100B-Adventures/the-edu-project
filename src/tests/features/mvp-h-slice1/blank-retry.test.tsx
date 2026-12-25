@@ -1,3 +1,4 @@
+import { CHOICE_ITEM_CLASS } from '@/features/open-challenge/components/solve/choice-list';
 import { BlankRetry } from '@/features/review/components/blank-retry';
 import { attachPhoto } from '@/tests/attach-photo';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -145,6 +146,13 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
       '/student/wrong-answers/501/blank-sessions'
     );
     expect(mocks.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('#923 후속: 백지 보기도 풀이와 같은 줄바꿈 규칙을 쓴다(숫자는 그대로, 긴 글은 낱말 사이에서 꺾임)', async () => {
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    const chip = (await screen.findAllByTestId('blank-choice'))[0]!;
+    expect(chip).toHaveClass(...CHOICE_ITEM_CLASS.split(' '), 'max-shell:px-2');
+    expect(chip).not.toHaveClass('whitespace-nowrap');
   });
 
   it('S23-2 답을 고르고 제출하면 selectedAnswer 만 보내고(selfJudgement 는 null) 얻은 EXP 를 보인다', async () => {
