@@ -80,11 +80,19 @@ describe('붙인 사진은 아래 도구 막대 위에 전부 보인다', () => 
     async (_, ar) => {
       const { top, bottom, width } = await attachOn390(ar);
       expect(top).toBeGreaterThanOrEqual(420 + 55.9);
-      expect(bottom).toBeLessThanOrEqual(724 - 7.9);
+      expect(bottom).toBeLessThanOrEqual(724 - 21.9);
       expect(width).toBeLessThan(0.6 * 342);
       expect(width).toBeGreaterThanOrEqual(80);
     }
   );
+
+  it('아주 긴 사진의 폭은 비율이 조금 달라져도 튀지 않는다', async () => {
+    const a = await attachOn390(3.9);
+    document.body.innerHTML = '';
+    const b = await attachOn390(4.0);
+    expect(Math.abs(a.width - b.width)).toBeLessThan(4);
+    expect(b.width).toBeLessThanOrEqual(a.width);
+  });
 
   it('막대가 없는 화면은 창 아래 끝까지를 보이는 띠로 본다', async () => {
     const { top, bottom } = await attachOn390(0.75, false);
