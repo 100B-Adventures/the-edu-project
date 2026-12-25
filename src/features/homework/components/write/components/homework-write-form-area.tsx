@@ -10,6 +10,7 @@ import { ColumnLayout } from '@/layout/column-layout';
 import { TextEditor, prepareContentForSave } from '@/shared/components/editor';
 import { Button } from '@/shared/components/ui/button';
 import { Form } from '@/shared/components/ui/form';
+import { useReloginDraft } from '@/shared/hooks/use-relogin-draft';
 import { classifyHomeworkError, handleApiError } from '@/shared/lib/errors';
 
 import { StudentHomeworkForm } from '../schemas/create';
@@ -22,6 +23,7 @@ type Props = {
 // 학생이 과제 제출
 export const WriteFormArea = ({ studyRoomId, homeworkId }: Props) => {
   const { mutate, isPending } = usePostStudentHomework();
+  const methods = useFormContext<StudentHomeworkForm>();
   const {
     handleSubmit,
     setValue,
@@ -29,7 +31,8 @@ export const WriteFormArea = ({ studyRoomId, homeworkId }: Props) => {
     control,
     reset,
     formState: { errors, isValid, isSubmitting },
-  } = useFormContext<StudentHomeworkForm>();
+  } = methods;
+  const relogin = useReloginDraft(`homework:${homeworkId}`, methods);
 
   const router = useRouter();
 
@@ -67,6 +70,8 @@ export const WriteFormArea = ({ studyRoomId, homeworkId }: Props) => {
         },
         onError: (error) => {
           handleApiError(error, classifyHomeworkError, {
+            onSessionExpired: relogin,
+
             onField: (msg) => {
               setError('root', { message: msg });
             },
