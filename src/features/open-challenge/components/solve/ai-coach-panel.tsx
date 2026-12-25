@@ -15,10 +15,7 @@ import { Button, Dialog } from '@/shared/components/ui';
 import { PUBLIC } from '@/shared/constants';
 import { ShowErrorToast, cn } from '@/shared/lib';
 import { trackOcCoachUse, trackOcSolutionView } from '@/shared/lib/analytics';
-import { katex } from '@mdit/plugin-katex';
-import { renderToString } from 'katex';
-import { BookOpenCheck, Bot, PenLine, Send, TriangleAlert } from 'lucide-react';
-import MarkdownIt from 'markdown-it';
+import { Bot, PenLine, Send, TriangleAlert } from 'lucide-react';
 
 import {
   useChallengeSolutionMutation,
@@ -29,9 +26,9 @@ import {
   useUpdateMyAiCoachingPreferenceMutation,
 } from '../../hooks/use-open-challenge';
 import { solutionAskCopy } from '../../model/solution-ask';
-import {
-  type AiCoachSettings,
-} from './ai-coach-settings-dialog';
+import { type AiCoachSettings } from './ai-coach-settings-dialog';
+import { CoachSolutionButton } from './coach-solution-button';
+import { MarkdownMessage } from './markdown-message';
 
 type AiCoachProgressStep = 'concept' | 'approach' | 'hint' | 'final';
 type AiCoachMessageRole = 'ai' | 'user';
@@ -68,6 +65,8 @@ type AiCoachPanelProps = {
   onSolutionViewed?: () => void;
   /** D2 계측 콜백: 메시지 전송 시 부모에게 알림 (hint_count 증가) */
   onMessageSent?: () => void;
+  /** 해설이 무료인 화면(풀이노트)은 값을 묻는 조회 대신 이 창을 연다. */
+  freeSolutionPanelId?: string;
 };
 
 const MAX_COMMENT_LENGTH = 200;
@@ -91,124 +90,6 @@ const WRONG_PART_PROMPT = '내 풀이 어디가 틀렸나요?';
 const SIMILAR_NOTE_PROMPT = '비슷한 개념노트 찾아줘';
 
 // 칩 클릭 시 보내는 템플릿 메시지. 백엔드 progression(progressionStep)이 단계 답변을 싣는다.
-
-const MARKDOWN_SANITIZE_OPTIONS = {
-  USE_PROFILES: { html: true, mathMl: true },
-} as const;
-
-const KATEX_INLINE_OPTIONS = {
-  displayMode: false,
-  throwOnError: false,
-} as const;
-
-const MATH_CODE_PATTERN =
-  /(?:\\(?:frac|sqrt|sum|int|lim|left|right|cdot|times|pm)|[A-Za-z0-9)]\s*\^\s*(?:[A-Za-z0-9]|\{[^}]+\})|[A-Za-z]\s*=\s*[-+*/()A-Za-z0-9\s^]+|[+\-*/]\s*[A-Za-z0-9(\\])/;
-
-const KOREAN_POSTPOSITION_STRONG_PATTERN =
-  /^\*\*([^*\n]+[)\]}])\*\*(?=[가-힣])/;
-const SUPERSCRIPT_BRACED_PATTERN = /^\^\{([^{}\n]+)\}/;
-const SUPERSCRIPT_SIMPLE_PATTERN = /^\^([+-]?(?:\d+|[A-Za-z]+))/;
-
-const applyKoreanPostpositionStrongRule = (markdown: MarkdownIt) => {
-  markdown.inline.ruler.before(
-    'emphasis',
-    'korean_postposition_strong',
-    (state, silent) => {
-      const match = state.src
-        .slice(state.pos)
-        .match(KOREAN_POSTPOSITION_STRONG_PATTERN);
-
-      if (!match) return false;
-      if (silent) return true;
-
-      const fullMatch = match[0];
-      const strongText = match[1];
-
-      if (!fullMatch || !strongText) return false;
-
-      state.push('strong_open', 'strong', 1);
-      const textToken = state.push('text', '', 0);
-      textToken.content = strongText;
-      state.push('strong_close', 'strong', -1);
-      state.pos += fullMatch.length;
-
-      return true;
-    }
-  );
-};
-
-const applySuperscriptRule = (markdown: MarkdownIt) => {
-  markdown.inline.ruler.after(
-    'emphasis',
-    'math_superscript',
-    (state, silent) => {
-      const { pos, src } = state;
-      const previousChar = src.charAt(pos - 1);
-
-      if (
-        src.charCodeAt(pos) !== 0x5e ||
-        pos === 0 ||
-        /\s/.test(previousChar)
-      ) {
-        return false;
-      }
-
-      const remainingSource = src.slice(pos);
-      const match =
-        remainingSource.match(SUPERSCRIPT_BRACED_PATTERN) ??
-        remainingSource.match(SUPERSCRIPT_SIMPLE_PATTERN);
-
-      if (!match) return false;
-      if (silent) return true;
-
-      const fullMatch = match[0];
-      const exponent = match[1];
-
-      if (!fullMatch || !exponent) return false;
-
-      state.push('sup_open', 'sup', 1);
-      const textToken = state.push('text', '', 0);
-      textToken.content = exponent;
-      state.push('sup_close', 'sup', -1);
-      state.pos += fullMatch.length;
-
-      return true;
-    }
-  );
-};
-
-const markdownRenderer = new MarkdownIt({
-  breaks: true,
-  html: false,
-  linkify: true,
-});
-
-applyKoreanPostpositionStrongRule(markdownRenderer);
-applySuperscriptRule(markdownRenderer);
-markdownRenderer.use(katex, {
-  delimiters: 'all',
-  mathFence: true,
-});
-
-const defaultCodeInlineRule = markdownRenderer.renderer.rules.code_inline;
-
-markdownRenderer.renderer.rules.code_inline = (
-  tokens,
-  index,
-  options,
-  env,
-  self
-) => {
-  const content = tokens[index]?.content ?? '';
-
-  if (MATH_CODE_PATTERN.test(content)) {
-    return renderToString(content, KATEX_INLINE_OPTIONS);
-  }
-
-  return defaultCodeInlineRule
-    ? defaultCodeInlineRule(tokens, index, options, env, self)
-    : self.renderToken(tokens, index, options);
-};
 
 const toSettings = (
   preference: NonNullable<AiCoachingPreference>
@@ -303,41 +184,6 @@ const getProgressStepLabel = (step: AiCoachProgressStep) => {
 const settledStatus = (status: AiCoachStatus): AiCoachStatus =>
   status === 'COACHING' || status === 'READY' ? 'WAITING_ANSWER' : status;
 
-const MarkdownMessage = ({ content }: { content: string }) => {
-  const [html, setHtml] = useState('');
-
-  useEffect(() => {
-    let isCurrent = true;
-
-    const renderMarkdown = async () => {
-      const { default: DOMPurify } = await import('dompurify');
-
-      if (!isCurrent) return;
-
-      setHtml(
-        DOMPurify.sanitize(
-          markdownRenderer.render(content),
-          MARKDOWN_SANITIZE_OPTIONS
-        )
-      );
-    };
-
-    setHtml('');
-    renderMarkdown();
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [content]);
-
-  return (
-    <div
-      className="ai-coach-markdown"
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  );
-};
-
 export const AiCoachPanel = ({
   challengeId,
   attemptId,
@@ -349,6 +195,7 @@ export const AiCoachPanel = ({
   drawingStrokes = [],
   onSolutionViewed,
   onMessageSent,
+  freeSolutionPanelId,
 }: AiCoachPanelProps) => {
   const [messages, setMessages] = useState<AiCoachMessage[]>([
     {
@@ -861,17 +708,19 @@ export const AiCoachPanel = ({
                 비슷한 개념노트 찾아줘
               </Button>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsSolutionWarningOpen(true)}
-              disabled={!canViewSolution || isSending}
-              className="text-gray-7 hover:bg-gray-1 flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <BookOpenCheck size={16} />
-              {hasViewedSolution
-                ? '해설을 확인했어요'
-                : `정답 해설 보기 (${solutionCostLabel})`}
-            </button>
+            {freeSolutionPanelId ? (
+              <CoachSolutionButton
+                disabled={isSending}
+                onClick={() => shellActions?.openPanel(freeSolutionPanelId)}
+              />
+            ) : (
+              <CoachSolutionButton
+                costLabel={solutionCostLabel}
+                viewed={hasViewedSolution}
+                disabled={!canViewSolution || isSending}
+                onClick={() => setIsSolutionWarningOpen(true)}
+              />
+            )}
           </div>
 
           <div className="border-line-line1 flex items-center gap-2 border-t px-4 py-3">

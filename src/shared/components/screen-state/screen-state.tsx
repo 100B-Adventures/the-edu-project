@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode } from 'react';
 
 import Link from 'next/link';
 
@@ -8,6 +8,7 @@ import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 
 import { Skeleton } from '../loading';
+import { SlowNotice } from './slow-notice';
 import { useOnline } from './use-online';
 
 export type ScreenStatus =
@@ -44,27 +45,6 @@ type ScreenStateProps = {
     /** 'page' 면 화면 가운데 안내 한 장(시안 E-ROOM-1). */
     variant?: 'inline' | 'page';
   };
-};
-
-/** 시안 E-C1: 부분 로딩이 5초를 넘으면 안내 한 줄. */
-const SLOW_MS = 5000;
-
-const SlowNotice = () => {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSlow(true), SLOW_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-  if (!slow) return null;
-  return (
-    <p
-      role="status"
-      data-testid="screen-state-slow"
-      className="font-body2-normal text-gray-9 px-4 py-2 text-center"
-    >
-      오래 걸리고 있어요 · 조금만 기다려 주세요
-    </p>
-  );
 };
 
 const DefaultSkeleton = () => (

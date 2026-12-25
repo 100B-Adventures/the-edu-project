@@ -40,6 +40,9 @@ export const sheetClass = ({
       ? 'max-h-[calc(86dvh-var(--edit-bar-h,0px))]'
       : panelId === 'explanation'
         ? cn('max-h-[38vh]', !collapsed && 'max-shell:min-h-[29dvh]')
-        : 'max-h-[calc(60dvh-var(--edit-bar-h,0px))]'
+        : panelId === 'ai-ask'
+          ? // 대화 창은 첫 답이 읽혀야 한다: 시안 .win 높이 70vh 를 쓰되 막대 위 자리를 넘지 않는다.
+            'max-h-[min(70dvh,calc(100dvh-var(--edit-bar-h,0px)-6rem))]'
+          : 'max-h-[calc(60dvh-var(--edit-bar-h,0px))]'
   );
 };

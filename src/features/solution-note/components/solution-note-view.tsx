@@ -555,6 +555,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                     Promise.resolve(String(detail.challengeAttemptId))
                   }
                   drawingStrokes={strokes}
+                  freeSolutionPanelId="explanation"
                 />
               ) : (
                 <p

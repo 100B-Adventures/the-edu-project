@@ -14,8 +14,9 @@ describe('ScreenState 공통 문구(시안 E-C1·C3·C4)', () => {
       vi.advanceTimersByTime(5100);
     });
     expect(screen.getByTestId('screen-state-slow').textContent).toContain(
-      '오래 걸리고 있어요'
+      '오래 걸리고 있어요 · 받은 칸부터 먼저 보여 드려요'
     );
+    expect(screen.getByRole('button', { name: '다시 불러오기' })).toBeTruthy();
   });
 
   test('T-SS-2 권한 없음은 남의 것을 알려 주지 않는 문구로 "찾을 수 없어요"', () => {
@@ -33,8 +34,9 @@ describe('ScreenState 공통 문구(시안 E-C1·C3·C4)', () => {
 
   test('T-ELM-SH9 권한 없음 화면에도 기본 길 "내 학습으로" 버튼이 있다', () => {
     render(<ScreenState status="forbidden" />);
-    expect(
-      screen.getByRole('link', { name: '내 학습으로' })
-    ).toHaveAttribute('href', '/dashboard/student');
+    expect(screen.getByRole('link', { name: '내 학습으로' })).toHaveAttribute(
+      'href',
+      '/dashboard/student'
+    );
   });
 });

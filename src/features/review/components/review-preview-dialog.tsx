@@ -115,7 +115,7 @@ export const ReviewPreviewDialog = ({
               alt="내 마지막 풀이"
               fill
               unoptimized
-              className="object-top-left object-cover"
+              className="object-contain"
             />
           </span>
         )}
@@ -182,7 +182,7 @@ export const ReviewPreviewDialog = ({
                             alt="예전 풀이"
                             fill
                             unoptimized
-                            className="object-top-left object-cover"
+                            className="object-contain"
                           />
                         )}
                         <span className="font-caption-heading absolute right-0 bottom-0 left-0 bg-white/90 px-2">

@@ -454,3 +454,27 @@ describe('AiCoachPanel 지연 대화 시작', () => {
     ).toBeUndefined();
   });
 });
+
+describe('mvph 디자인 QA F5: 해설이 무료인 화면의 AI 질문 창', () => {
+  afterEach(() => cleanup());
+
+  test('값을 적지 않고, 누르면 무료 해설 창을 연다(30 포인트 확인 창 없음)', () => {
+    const openPanel = vi.fn();
+    renderWithProviders(
+      <EditShellActionsContext.Provider value={{ openPanel } as never}>
+        <AiCoachPanel
+          challengeId="1"
+          attemptId="attempt-1"
+          isLoggedIn
+          ensureAttempt={() => Promise.resolve('attempt-1')}
+          freeSolutionPanelId="explanation"
+        />
+      </EditShellActionsContext.Provider>
+    );
+    const button = screen.getByRole('button', { name: '정답 해설 보기' });
+    expect(button.textContent).not.toContain('포인트');
+    fireEvent.click(button);
+    expect(openPanel).toHaveBeenCalledWith('explanation');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

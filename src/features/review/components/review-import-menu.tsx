@@ -123,8 +123,7 @@ export const ReviewImportMenu = () => {
     else setStatus(null);
     // 넣기에 성공한 뒤에만 메모를 비운다(실패하면 쓴 내용이 그대로 있다고 안내한다).
     setMemo('');
-    if (!duplicated || !live())
-      showBottomToast(importResultMessage(result));
+    if (!duplicated || !live()) showBottomToast(importResultMessage(result));
   };
 
   const failWith = (
@@ -189,7 +188,10 @@ export const ReviewImportMenu = () => {
   };
 
   /** 마지막 확인 창을 연다. 도착 칸 기본값은 입구마다 다르다: 오늘 푼 문제 = 다시 풀 문제, 사진·교재 = 새로 풀 문제(PRD AC-62d). */
-  const askLanding = (job: PendingImport, channel: 'PHOTO' | 'TEXTBOOK' | 'SOLVED_TODAY') => {
+  const askLanding = (
+    job: PendingImport,
+    channel: 'PHOTO' | 'TEXTBOOK' | 'SOLVED_TODAY'
+  ) => {
     setDestination(channel === 'SOLVED_TODAY' ? 'AGAIN' : 'NEW');
     setPending(job);
   };
@@ -236,7 +238,10 @@ export const ReviewImportMenu = () => {
   const handleTextbookSubmit = () => {
     if (!title.trim() || !number.trim()) return;
     closeDialog();
-    askLanding({ label: '교재에서 고른 문제', run: submitTextbook }, 'TEXTBOOK');
+    askLanding(
+      { label: '교재에서 고른 문제', run: submitTextbook },
+      'TEXTBOOK'
+    );
   };
 
   const runToday = async (attemptId: number) => {
@@ -288,7 +293,9 @@ export const ReviewImportMenu = () => {
       {menuOpen && (
         <div
           role="menu"
-          className="border-line-line1 rounded-card shadow-popover absolute right-0 bottom-full z-20 mb-2 flex min-w-52 flex-col border bg-white p-1.5 lg:top-full lg:bottom-auto lg:mt-2 lg:mb-0"
+          // 아래로 열린 메뉴가 화면 밑 막대에 가리면 그만큼 끌어올린다.
+          ref={(node) => node?.scrollIntoView?.({ block: 'nearest' })}
+          className="border-line-line1 rounded-card shadow-popover absolute right-0 bottom-full z-20 mb-2 flex min-w-52 scroll-mb-28 flex-col border bg-white p-1.5 lg:top-full lg:bottom-auto lg:mt-2 lg:mb-0"
         >
           <Button
             variant="unstyled"
