@@ -506,6 +506,7 @@ function MentorAndCourses() {
                   src={`/home/im_card_${(index % 3) + 1}_desktop.png`}
                   alt=""
                   fill
+                  sizes="76px"
                   className="object-cover opacity-75"
                 />
                 <span className="bg-gray-12/80 relative rounded px-1.5 py-0.5">

@@ -11,6 +11,7 @@ import { StudyNoteWriteQueryKey } from '@/features/dashboard/studynote/write/ser
 import { prepareContentForSave } from '@/shared/components/editor';
 import { Form } from '@/shared/components/ui/form';
 import { PRIVATE } from '@/shared/constants';
+import { useReloginDraft } from '@/shared/hooks/use-relogin-draft';
 import { getApiError } from '@/shared/lib';
 import { trackStudynoteCreateSuccess } from '@/shared/lib/analytics';
 import { classifyStudyNoteError, handleApiError } from '@/shared/lib/errors';
@@ -31,8 +32,9 @@ export const StudyNoteWriteForm = ({ children }: PropsWithChildren) => {
   const queryClient = useQueryClient();
 
   const { mutate } = useWriteStudyNoteMutation();
-  const { handleSubmit, setError, resetField } =
-    useFormContext<StudyNoteForm>();
+  const methods = useFormContext<StudyNoteForm>();
+  const { handleSubmit, setError, resetField } = methods;
+  const relogin = useReloginDraft('teaching-note', methods);
 
   const onSubmit = (data: StudyNoteForm) => {
     const parsingData = transformFormDataToServerFormat(data);
@@ -70,6 +72,7 @@ export const StudyNoteWriteForm = ({ children }: PropsWithChildren) => {
         const apiError = getApiError(error);
 
         handleApiError(error, classifyStudyNoteError, {
+          onSessionExpired: relogin,
           // DUPLICATED_TEACHING_NOTE_TITLE, TEACHING_NOTE_GROUP_NOT_EXIST
           onField: (message) => {
             if (apiError?.code === 'DUPLICATED_TEACHING_NOTE_TITLE') {

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { installHttpInterceptors } from './interceptors';
+
 const mocks = vi.hoisted(() => {
   const privateClient = Object.assign(vi.fn(), {
     interceptors: {
@@ -13,6 +15,7 @@ const mocks = vi.hoisted(() => {
     rejectHandler: undefined as
       | ((error: unknown) => Promise<unknown>)
       | undefined,
+    successHandler: undefined as ((response: unknown) => unknown) | undefined,
   };
 });
 
@@ -25,14 +28,16 @@ vi.mock('./http.transport', () => ({
   http: { private: mocks.privateClient },
 }));
 
-import { installHttpInterceptors } from './interceptors';
-
 describe('a-members-error 통합 경고 계약', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.privateClient.interceptors.request.use.mockReturnValue(1);
     mocks.privateClient.interceptors.response.use.mockImplementation(
-      (_success: unknown, reject: (error: unknown) => Promise<unknown>) => {
+      (
+        success: (response: unknown) => unknown,
+        reject: (error: unknown) => Promise<unknown>
+      ) => {
+        mocks.successHandler = success;
         mocks.rejectHandler = reject;
         return 2;
       }
@@ -59,5 +64,45 @@ describe('a-members-error 통합 경고 계약', () => {
 
     await expect(mocks.rejectHandler?.(error)).rejects.toBe(error);
     expect(mocks.showErrorToast).not.toHaveBeenCalled();
+  });
+});
+
+describe('P-01 로그인 만료 뒤 API 응답', () => {
+  const html = (path: string) => ({
+    status: 200,
+    headers: { 'content-type': 'text/html; charset=utf-8' },
+    request: { responseURL: `http://localhost:3000${path}` },
+  });
+
+  beforeEach(() => {
+    mocks.privateClient.interceptors.response.use.mockImplementation(
+      (success: (response: unknown) => unknown) => {
+        mocks.successHandler = success;
+        return 2;
+      }
+    );
+    installHttpInterceptors();
+  });
+
+  it('[P-01 거절] 로그인 화면 HTML 200 은 성공이 아니라 세션 만료 실패다', () => {
+    expect(() => mocks.successHandler?.(html('/login?from=%2Fapi'))).toThrow(
+      'SESSION_EXPIRED'
+    );
+  });
+
+  it('[P-01 거절] 다른 화면 HTML 도 저장 성공으로 보지 않는다', () => {
+    expect(() => mocks.successHandler?.(html('/403'))).toThrow(
+      'UNEXPECTED_HTML_RESPONSE'
+    );
+  });
+
+  it('[P-01 정상] JSON 과 빈 응답은 그대로 통과한다', () => {
+    const json = {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    };
+    const empty = { status: 204, headers: {} };
+    expect(mocks.successHandler?.(json)).toBe(json);
+    expect(mocks.successHandler?.(empty)).toBe(empty);
   });
 });
