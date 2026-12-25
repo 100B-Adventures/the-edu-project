@@ -332,17 +332,20 @@ export function useDrawingCanvas({
     paintStrokes(strokesRef.current);
   }, [releaseCapture, resetDrawingState, paintStrokes]);
 
-  const appendFromEvent = useCallback((e: PointerEvent) => {
-    const start = strokeRectRef.current;
-    if (!start) return;
-    const rect = liveStrokeRect(canvasRef.current, start);
-    currentPointsRef.current = appendPointerInput(
-      currentPointsRef.current,
-      e,
-      rect,
-      sampleOptsRef.current
-    );
-  }, [canvasRef]);
+  const appendFromEvent = useCallback(
+    (e: PointerEvent) => {
+      const start = strokeRectRef.current;
+      if (!start) return;
+      const rect = liveStrokeRect(canvasRef.current, start);
+      currentPointsRef.current = appendPointerInput(
+        currentPointsRef.current,
+        e,
+        rect,
+        sampleOptsRef.current
+      );
+    },
+    [canvasRef]
+  );
 
   const beginStroke = useCallback(
     (e: PointerEvent) => {
@@ -702,7 +705,6 @@ export function useDrawingCanvas({
       window.removeEventListener('pointercancel', releaseTouch, {
         capture: true,
       });
-      touchIds.clear();
     };
   }, [canvasRef, pageSize.width, pageSize.height, isDrawablePointer]);
 

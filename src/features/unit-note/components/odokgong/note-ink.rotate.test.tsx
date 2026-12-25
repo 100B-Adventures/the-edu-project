@@ -76,7 +76,12 @@ describe('노트 필기 층: 쓰는 중에 화면 돌리기', () => {
       commitErase: vi.fn(),
       onInputStart: vi.fn(),
     } as unknown as NoteInk;
-    const view = render(<NoteInkLayer ink={ink} writing />);
+    const view = render(
+      <NoteInkLayer
+        ink={ink}
+        writing
+      />
+    );
     const canvas = view.container.querySelector('canvas')!;
     const at = { pointerId: 1, pointerType: 'pen', pressure: 0.5 };
     fireEvent.pointerDown(canvas, {
@@ -95,5 +100,8 @@ describe('노트 필기 층: 쓰는 중에 화면 돌리기', () => {
     });
 
     expect(add).toHaveBeenCalledTimes(1);
+    const stroke = add.mock.calls[0]![0];
+    expect([stroke.layoutWidth, stroke.layoutHeight]).toEqual([640, 440]);
+    expect(stroke.points[0]).toMatchObject({ x: 0.1, y: 0.1 });
   });
 });

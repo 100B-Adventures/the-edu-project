@@ -88,8 +88,7 @@ describe('편집 셸 전체 화면(AC-77l · A078·A103·A106)', () => {
 
   it('T-ELM-FULL-BAR 아래 막대는 사진 배치가 보는 표식을 달고 있어 보이는 띠에서 빠진다', () => {
     open();
-    const rect = (top: number, height: number) =>
-      ({ top, height }) as DOMRect;
+    const rect = (top: number, height: number) => ({ top, height }) as DOMRect;
     vi.spyOn(
       screen.getByTestId('edit-bottom-bar'),
       'getBoundingClientRect'
