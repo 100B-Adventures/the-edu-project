@@ -46,7 +46,7 @@ export const SolutionPanel = ({
   challengeId,
 }: SolutionPanelProps) => {
   // 값은 서버가 정한다. 답을 받기 전에는 30 으로 안내한다.
-  const { data: viewCost } = useSolutionViewCostQuery({
+  const { data: viewCost, refetch } = useSolutionViewCostQuery({
     enabled: isLoggedIn && !gate,
     attemptId,
     challengeId,
@@ -142,7 +142,14 @@ export const SolutionPanel = ({
         <Button
           type="button"
           variant="secondary"
-          onClick={() => (gate ? gate.request() : setIsWarningOpen(true))}
+          onClick={() => {
+            if (gate) {
+              gate.request();
+              return;
+            }
+            void refetch?.();
+            setIsWarningOpen(true);
+          }}
           disabled={!canViewSolution}
           className="h-9 px-3 text-sm"
         >

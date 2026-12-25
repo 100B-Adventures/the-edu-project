@@ -12,7 +12,10 @@ import { type ChallengeDetail } from '@/entities/open-challenge';
 import { ConditionSoonSheet } from '@/features/edit-shell/components/condition-soon-sheet';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
-import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
+import {
+  useMyPointWalletQuery,
+  useSolutionViewCostQuery,
+} from '@/features/point/hooks/use-point';
 import {
   SolutionDrawingPad,
   type Stroke,
@@ -28,6 +31,7 @@ import { cn } from '@/shared/lib';
 import { WifiOff } from 'lucide-react';
 
 import { useChallengePairQuery } from '../../hooks/use-open-challenge';
+import { solutionRailCost } from '../../model/solution-ask';
 import { solveSourceChip } from '../../model/solve-source';
 import { HistoryListPanel } from './history-list-panel';
 import { PageAttachmentList, usePageAttachments } from './page-attachments';
@@ -150,6 +154,10 @@ export const SolveEditLayout = ({
   }, [photos, onPaperMediaIdsChange]);
   useEffect(() => onPaperPhotosChange(photos), [photos, onPaperPhotosChange]);
   const photoBlocked = photoAttach.busy;
+  const { data: viewCost } = useSolutionViewCostQuery({
+    attemptId,
+    challengeId: Number(challengeId),
+  });
   const solutionGate = useSolutionGate({
     attemptId,
     challengeId: Number(challengeId),
@@ -174,7 +182,7 @@ export const SolveEditLayout = ({
         challenge.questionNumber !== null
           ? `해설 · ${challenge.questionNumber}번`
           : '해설',
-      cost: '30 EXP',
+      cost: solutionRailCost(viewCost),
       content: (
         <SolutionPanel
           attemptId={attemptId}

@@ -8,7 +8,10 @@ export type SolutionAskCopy = {
   confirm: string;
 };
 
-export const solutionAskCopy = (free: boolean, cost: number): SolutionAskCopy => ({
+export const solutionAskCopy = (
+  free: boolean,
+  cost: number
+): SolutionAskCopy => ({
   title: free ? '무료로 해설 볼까요?' : `${cost} 포인트 쓰고 해설 볼까요?`,
   lines: [
     '지금 낸 풀이는 ‘해설 보고 낸 풀이’로 남아요',
@@ -19,3 +22,7 @@ export const solutionAskCopy = (free: boolean, cost: number): SolutionAskCopy =>
   ],
   confirm: free ? '무료로 보기' : `${cost} 포인트 쓰고 보기`,
 });
+
+/** 오른쪽 줄 '해설' 아래 값. 서버 비용 조회를 따르고, 값이 없으면 30 이다. */
+export const solutionRailCost = (cost?: { free: boolean; cost: number }) =>
+  cost?.free ? '무료' : `${cost?.cost || 30} EXP`;

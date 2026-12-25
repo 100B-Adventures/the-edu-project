@@ -20,7 +20,6 @@ import {
   usePageAttachments,
 } from '@/features/open-challenge/components/solve/page-attachments';
 import { QuestionBody } from '@/features/open-challenge/components/solve/question-body';
-import { SolutionPanel } from '@/features/open-challenge/components/solve/solution-panel';
 import {
   SolveBoard,
   useSolveOrientation,
@@ -35,7 +34,11 @@ import {
   useOpenChallengeDetailQuery,
   useStartChallengeAttemptMutation,
 } from '@/features/open-challenge/hooks/use-open-challenge';
-import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
+import { solutionRailCost } from '@/features/open-challenge/model/solution-ask';
+import {
+  useMyPointWalletQuery,
+  useSolutionViewCostQuery,
+} from '@/features/point/hooks/use-point';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
 import {
   PhotoLoadError,
@@ -63,6 +66,7 @@ import {
   useFinishBlankRetryMutation,
   useStartBlankSessionMutation,
 } from '../hooks/use-review';
+import { BlankExplanation } from './blank-explanation';
 
 type BlankRetryProps = { wrongAnswerId: number };
 
@@ -275,6 +279,12 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   );
   const challenge = challengeQuery.data;
   const history = useHistoryLauncher(challengeId);
+  // 백지 세션이 열린 뒤에 물어야 서버가 세션 값을 말한다.
+  const { data: viewCost } = useSolutionViewCostQuery({
+    enabled: sessionId !== null && challengeId !== null,
+    attemptId: aiAttemptId,
+    challengeId,
+  });
   const hasAnswerField = challengeId !== null;
   const { data: wallet } = useMyPointWalletQuery();
   const controls = usePadControls();
@@ -565,31 +575,21 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 {
                   id: 'explanation',
                   label: '해설',
-                  cost: '30 EXP',
+                  cost: solutionRailCost(viewCost),
                   content: (
-                    <section
-                      aria-label="해설"
-                      className="gap-content-gap flex flex-col"
-                    >
-                      <h2 className="font-body1-heading text-gray-12">해설</h2>
-                      <p className="font-body2-normal text-gray-9">
-                        해설을 펼치면 30 EXP가 차감돼요. 창을 여는 것만으로는
-                        차감되지 않아요.
-                      </p>
-                      <SolutionPanel
-                        attemptId={aiAttemptId}
-                        challengeId={challengeId}
-                        isLoggedIn
-                        ensureAttempt={async () => {
-                          if (aiAttemptId) return aiAttemptId;
-                          const { attemptId } = await startAttempt.mutateAsync({
-                            challengeId: String(challengeId),
-                          });
-                          setAiAttemptId(attemptId);
-                          return attemptId;
-                        }}
-                      />
-                    </section>
+                    <BlankExplanation
+                      cost={viewCost}
+                      attemptId={aiAttemptId}
+                      challengeId={challengeId}
+                      ensureAttempt={async () => {
+                        if (aiAttemptId) return aiAttemptId;
+                        const { attemptId } = await startAttempt.mutateAsync({
+                          challengeId: String(challengeId),
+                        });
+                        setAiAttemptId(attemptId);
+                        return attemptId;
+                      }}
+                    />
                   ),
                 },
               ]
