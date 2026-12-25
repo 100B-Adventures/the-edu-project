@@ -27,6 +27,7 @@ import { sheetClass } from '../model/sheet-class';
 import { EditShellActionsContext } from '../model/shell-actions';
 import { useFloatingDrag } from '../model/use-floating-drag';
 import { useShellPersistence } from '../model/use-shell-persistence';
+import { overProblemPlacement } from '../model/window-placement';
 import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
 import { FocusStrip } from './focus-strip';
@@ -534,6 +535,13 @@ export const EditShell = ({
                     closeOtherSheets(panelId);
                     return dispatch({ type: 'OPEN', panelId });
                   }
+                  // 해설은 처음 뜰 때처럼 문제 칸 위에 연다. 오른쪽에 열면 풀이 칸의 '다른 줄 표시' 를 가린다.
+                  const over =
+                    panelId === 'explanation' ? overProblemPlacement() : null;
+                  if (over) {
+                    dispatch({ type: 'FLOAT', panelId, ...over });
+                    return dispatch({ type: 'RESIZE', panelId, ...over });
+                  }
                   // 1024 이상: 떠 있는 창이 기본. 오른쪽 위에서 한 칸씩 비켜 쌓인다(paper-shell 부품 1).
                   const k = Object.keys(dock.floating).length;
                   // 시안 _notekit.js:19-22 place(): 창마다 제 크기, 오른쪽 도구 줄 왼쪽·머리 줄 아래에서 한 칸씩 비켜 쌓는다.
@@ -574,6 +582,7 @@ export const EditShell = ({
                 setRailFold(next);
               }}
               mobileOverlay={solveScreen}
+              aboveSheet={coveringSheet}
             />
           )}
         </div>
