@@ -13,6 +13,27 @@ import { loadPageStrokes, savePageStrokes } from './drawing-storage';
 
 const AUTOSAVE_DEBOUNCE_MS = 800;
 
+/** 못 읽은 칸. 같은 화면에서 패드만 다시 만들어져도 그 칸을 덮지 않게 대신 깐 획 id 와 함께 기억한다. */
+const unreadSlots = new Map<string, Set<string>>();
+
+/** 못 읽은 사이 비우거나 낸 칸: 다음에 읽히면 자동으로 깔지 않고 묻는다. */
+const askKey = (persistKey: string) => `stroke-draft-ask:${persistKey}`;
+const mustAsk = (persistKey: string) => {
+  try {
+    return window.localStorage.getItem(askKey(persistKey)) !== null;
+  } catch {
+    return false;
+  }
+};
+const setAsk = (persistKey: string, ask: boolean) => {
+  try {
+    if (ask) window.localStorage.setItem(askKey(persistKey), '1');
+    else window.localStorage.removeItem(askKey(persistKey));
+  } catch {
+    // 저장이 막힌 기기에서는 표시 없이 간다.
+  }
+};
+
 type Options = {
   persistKey?: string;
   resetVersion?: number;
@@ -48,6 +69,13 @@ export function useStrokeDraft({
   strokesRef.current = strokes;
   /** 못 읽어 서버 획을 대신 깐 경우 그 획의 id. 학생이 새로 쓴 것과 가른다. */
   const fallbackIdsRef = useRef(new Set<string>());
+  /** 읽었지만 학생에게 물어보는 중인 저장본. */
+  const heldRef = useRef<Stroke[] | null>(null);
+  const [asking, setAsking] = useState(false);
+  const hold = useCallback((saved: Stroke[] | null) => {
+    heldRef.current = saved;
+    setAsking(saved !== null);
+  }, []);
 
   const read = useCallback(
     async (isAlive: () => boolean) => {
@@ -56,6 +84,7 @@ export function useStrokeDraft({
       const stale = () =>
         !isAlive() ||
         restoredRef.current ||
+        heldRef.current !== null ||
         generation !== generationRef.current;
       try {
         const saved = await loadPageStrokes(persistKey, 0);
@@ -64,15 +93,24 @@ export function useStrokeDraft({
         const current = strokesRef.current;
         const drawn = current.filter((stroke) => !fallback.has(stroke.id));
         const initial = initialStrokesRef.current ?? [];
-        const wasUnread = unreadRef.current;
-        restoredRef.current = true;
         unreadRef.current = false;
+        unreadSlots.delete(persistKey);
         setUnread(false);
+        if (saved.length > 0 && mustAsk(persistKey)) {
+          hold(saved);
+          if (current.length === 0 && initial.length > 0) {
+            fallbackIdsRef.current = new Set(initial.map(({ id }) => id));
+            setStrokes([...initial]);
+          }
+          return true;
+        }
+        setAsk(persistKey, false);
+        restoredRef.current = true;
         if (saved.length > 0) setStrokes([...saved, ...drawn]);
         else if (initial.length > 0 && fallback.size === 0)
           setStrokes([...initial, ...drawn]);
-        // 저장본이 비어 있어도 못 읽은 동안 쓴 획은 지금 저장해야 한다.
-        else if (wasUnread && drawn.length > 0) setStrokes([...current]);
+        // 저장본이 비어 있어도 읽기 전에 쓴 획은 지금 저장해야 한다(읽기가 늦거나 실패한 사이).
+        else if (drawn.length > 0) setStrokes([...current]);
         return true;
       } catch {
         if (stale()) return true;
@@ -85,18 +123,25 @@ export function useStrokeDraft({
             setStrokes([...initial, ...strokesRef.current]);
           }
         }
+        unreadSlots.set(persistKey, fallbackIdsRef.current);
         return false;
       }
     },
-    [persistKey, setStrokes, initialStrokesRef]
+    [persistKey, setStrokes, initialStrokesRef, hold]
   );
 
   useEffect(() => {
     if (!persistKey || restoredRef.current) return;
+    const unreadBefore = unreadSlots.get(persistKey);
     if (alreadyEdited) {
-      restoredRef.current = true;
-      return;
-    }
+      if (!unreadBefore) {
+        restoredRef.current = true;
+        return;
+      }
+      fallbackIdsRef.current = unreadBefore;
+      unreadRef.current = true;
+      setUnread(true);
+    } else unreadSlots.delete(persistKey);
     let alive = true;
     void read(() => alive);
     return () => {
@@ -112,10 +157,17 @@ export function useStrokeDraft({
     clearStrokes();
     setSavedAt(null);
     fallbackIdsRef.current = new Set();
-    // 못 읽은 초안은 학생이 본 적이 없다. 비우기로 지우지 않는다.
-    if (unreadRef.current) return;
+    // 못 읽은 초안은 학생이 본 적이 없다. 비우기로 지우지 않고, 다음에 읽히면 묻는다.
+    if (unreadRef.current) {
+      if (persistKey) setAsk(persistKey, true);
+      return;
+    }
+    if (heldRef.current) return;
     restoredRef.current = true;
-    if (persistKey) void savePageStrokes(persistKey, 0, []);
+    if (persistKey) {
+      setAsk(persistKey, false);
+      void savePageStrokes(persistKey, 0, []);
+    }
   }, [clearStrokes, persistKey, resetVersion]);
 
   // 획 변경 시 디바운스 자동저장. 못 읽은 상태면 저장 대신 다시 읽는다.
@@ -137,6 +189,18 @@ export function useStrokeDraft({
         });
         return;
       }
+      const held = heldRef.current;
+      if (held) {
+        // 묻는 중인 저장본은 덮지 않고, 새로 쓴 획만 뒤에 덧붙여 남긴다.
+        const known = new Set([
+          ...fallbackIdsRef.current,
+          ...held.map(({ id }) => id),
+        ]);
+        const drawn = strokes.filter(({ id }) => !known.has(id));
+        if (drawn.length > 0)
+          void savePageStrokes(persistKey, 0, [...held, ...drawn]);
+        return;
+      }
       if (!restoredRef.current) return;
       void savePageStrokes(persistKey, 0, strokes).then(() => {
         setSavedAt(
@@ -152,5 +216,25 @@ export function useStrokeDraft({
 
   const reload = useCallback(() => void read(() => true), [read]);
 
-  return { savedAt, unread, reload };
+  const settle = useCallback(
+    (next: Stroke[]) => {
+      if (!persistKey) return;
+      setAsk(persistKey, false);
+      hold(null);
+      restoredRef.current = true;
+      setStrokes(next);
+    },
+    [persistKey, hold, setStrokes]
+  );
+  const resume = useCallback(() => {
+    const held = heldRef.current;
+    if (!held) return;
+    const ids = new Set(held.map(({ id }) => id));
+    settle([...held, ...strokesRef.current.filter(({ id }) => !ids.has(id))]);
+  }, [settle]);
+  const discard = useCallback(() => {
+    settle([...strokesRef.current]);
+  }, [settle]);
+
+  return { savedAt, unread, reload, asking, resume, discard };
 }

@@ -162,10 +162,13 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   // 이전 판의 종이 배경(획이 있든 없든 따로 보존): 획 객체에 실려 온 사진, 없으면 획 없는 옛 풀이의 PNG.
   const [baseBackground, setBaseBackground] = useState<string | null>(null);
   const [baseStrokes, setBaseStrokes] = useState<Stroke[]>([]);
+  /** 이전 판을 못 불러와 고칠 수 없는 상태. 이때는 저장을 막는다(획만 따로 저장하는 길은 없다). */
+  const [fixBlocked, setFixBlocked] = useState(false);
   const photoDraft = useFixPhotoDraft({
     solutionNoteId,
     versionNo: detailQuery.data?.currentVersionNo ?? 0,
     fixing,
+    blocked: fixBlocked,
     ink,
     basePhotosRef,
   });
@@ -177,8 +180,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const reasons = localReasons ?? detail?.stuckReasons ?? [];
 
   const startGenRef = useRef(0);
-  /** 이전 판을 못 불러와 고칠 수 없는 상태. 이때는 저장을 막는다(획만 따로 저장하는 길은 없다). */
-  const [fixBlocked, setFixBlocked] = useState(false);
   const handleStartFix = async () => {
     if (!detail) return;
     const key = `mvph-fix:${solutionNoteId}:${detail.currentVersionNo}`;
@@ -287,7 +288,10 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     if (stale()) return;
     // 획은 패드가 이 판의 초안·이전 판에서 되살리므로 사진만 채운다(획까지 채우면 패드가 이 기기의 초안을 건너뛴다).
     // 이 기기에 남은 사진 초안이 있으면 그 사진으로 시작한다(획 초안과 같은 규칙). 이전 판 사진은 비교 기준으로 둔다.
-    const draftPhotos = await photoDraft.read(nextPhotos);
+    // 이전 판을 못 불러왔으면 사진 초안을 열지 않는다(이전 판 사진이 빠진 채 덮인다).
+    const draftPhotos = blocked
+      ? { photos: null, stale: null }
+      : await photoDraft.read(nextPhotos);
     if (stale()) return;
     photoDraft.ask(draftPhotos.stale);
     ink.setPhotos(draftPhotos.photos ?? nextPhotos);
@@ -736,7 +740,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                               remove: photoAttach.remove,
                             }}
                             surfaceRef={paperRef}
-                            persistKey={padKey}
+                            persistKey={fixBlocked ? undefined : padKey}
                             initialStrokes={baseStrokes}
                             onStrokesChange={handleStrokes}
                             height={height}

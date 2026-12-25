@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -25,6 +25,7 @@ vi.mock('@/shared/components/drawing/model/drawing-storage', async () =>
 );
 
 type Handler = (() => void) | null;
+const put = vi.fn();
 
 /** 첫 읽기만 오류로 끝나고 다음부터는 저장 안 한 사진 초안을 돌려주는 IndexedDB. */
 const firstReadFails = (
@@ -47,7 +48,7 @@ const firstReadFails = (
               onerror: null as Handler,
               abort: () => undefined,
               objectStore: () => ({
-                put: () => ({}),
+                put: (value: unknown) => (put(value), {}),
                 delete: (key: string) => (remove(key), {}),
                 get: () => ({ result: draft }),
               }),
@@ -132,6 +133,48 @@ describe('풀이노트 사진 초안 읽기 실패', () => {
       expect(await uploaded(user)).toEqual(ids);
     }
   );
+
+  it.each([
+    ['새 사진이 섞인 초안', ['p1', 'p2', 'n1']],
+    ['서버 참조만 있는 초안', ['p2']],
+  ])(
+    'T-SN-DRAFT-BLOCKED-1 %s: 이전 판을 못 불러오면 초안을 덮지도 지우지도 않고, 다시 열어 성공하면 그대로 나온다',
+    async (_name, ids) => {
+      put.mockClear();
+      mocks.fetchPayload.mockRejectedValueOnce(new Error('network'));
+      const draft = JSON.stringify({
+        strokes: [],
+        base: 1,
+        photos: ids.map(onServer),
+      });
+      const remove = firstReadFails(draft, false);
+      const photos = [onServer('p1'), onServer('p2')];
+      await openStored({ paperPhoto: null, photos });
+      await act(() => new Promise((resolve) => setTimeout(resolve, 2300)));
+      await act(async () => {
+        window.dispatchEvent(new Event('pagehide'));
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(screen.getByTestId('note-save-fix')).toBeDisabled();
+      expect(put).not.toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalled();
+
+      cleanup();
+      const user = await openStored({ paperPhoto: null, photos });
+      savePrime();
+      expect(await uploaded(user)).toEqual(ids);
+    },
+    15000
+  );
+
+  it('T-SN-DRAFT-OLD-1 판 번호가 없는 옛 형식 초안은 말없이 깔지 않고 묻는다', async () => {
+    firstReadFails(
+      JSON.stringify({ strokes: [], photos: [onServer('n1')] }),
+      false
+    );
+    await openStored({ paperPhoto: null, photos: [onServer('p1')] });
+    expect(await screen.findByTestId('note-draft-resume')).toBeTruthy();
+  });
 
   it('T-SN-DRAFT-ASK-1 지금 판보다 먼저 쓴 초안은 깔지 않고 묻고, 이어 쓰면 그 사진으로 저장한다', async () => {
     const user = await restoreAndSave(['n1'], 0);

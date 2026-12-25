@@ -21,7 +21,7 @@ import type { DrawingTool, PhotoBox, Stroke } from '../types';
 import { DrawingCanvas } from './drawing-canvas';
 import { InkPhotos } from './ink-photos';
 import { PAD_COLORS, PEN_SIZES } from './pen-tokens';
-import { UnreadDraftNotice } from './unread-draft-notice';
+import { HeldDraftNotice, UnreadDraftNotice } from './unread-draft-notice';
 
 /* ─────────────────────────────────────────────────────
  * SolutionDrawingPad — 풀이공유용 손글씨 입력 패드
@@ -211,7 +211,7 @@ export function SolutionDrawingPad({
   const alreadyEdited =
     (externalStore?.undoCount ?? 0) > 0 ||
     (externalStore?.strokes.length ?? 0) > 0;
-  const { savedAt, unread, reload } = useStrokeDraft({
+  const { savedAt, unread, reload, asking, resume, discard } = useStrokeDraft({
     persistKey,
     resetVersion,
     strokes,
@@ -264,6 +264,12 @@ export function SolutionDrawingPad({
   return (
     <div className={cn('flex flex-col gap-3 select-none', className)}>
       {unread && <UnreadDraftNotice onReload={reload} />}
+      {asking && (
+        <HeldDraftNotice
+          onResume={resume}
+          onDiscard={discard}
+        />
+      )}
 
       {/* ── 캔버스 ── */}
       <div

@@ -84,7 +84,6 @@ const FINISH_ERROR_TEXT: Record<string, string> = {
   SELF_JUDGEMENT_REQUIRED: '맞았는지 먼저 골라 주세요.',
 };
 
-/** 시간이 지나 세션이 닫혔을 때(BLANK_SESSION_EXPIRED). 쓴 필기는 지우지 않는다(교차 리뷰 P1-13). */
 const rewardText = (result: BlankRetryResult) => {
   if (result.reward.granted) return `+${result.reward.exp ?? 0} EXP`;
   return null;

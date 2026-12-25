@@ -1,6 +1,9 @@
-import { type RefObject, useState } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 
-import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
+import {
+  type HeldDraft,
+  usePhotoDraft,
+} from '@/features/edit-shell/model/use-photo-draft';
 import {
   draftToPhotos,
   notifyDraftTrimmed,
@@ -24,6 +27,8 @@ type Options = {
   solutionNoteId: number;
   versionNo: number;
   fixing: boolean;
+  /** 이전 판을 못 불러온 상태. 초안을 읽지도 쓰지도 지우지도 않는다. */
+  blocked: boolean;
   ink: {
     photos: PhotoObject[];
     setPhotos: (photos: PhotoObject[]) => void;
@@ -39,23 +44,28 @@ export function useFixPhotoDraft({
   solutionNoteId,
   versionNo,
   fixing,
+  blocked,
   ink,
   basePhotosRef,
 }: Options) {
   const key = `solnote-photos:${solutionNoteId}`;
-  const [stale, setStale] = useState<PhotoObject[] | null>(null);
+  const [stale, setStale] = useState<HeldDraft | null>(null);
+  /** 수정을 연 때의 판. 뒤에 다시 조회해 번호가 올라가도 초안에는 이 번호를 적는다. */
+  const openedRef = useRef(versionNo);
   const { clear } = usePhotoDraft(
-    fixing && !stale ? key : null,
+    fixing && !blocked ? key : null,
     ink,
     (list) => photoSig(list) === photoSig(basePhotosRef.current),
     {
       restore: false,
-      base: { versionNo, photos: basePhotosRef.current },
+      base: { versionNo: openedRef.current, photos: basePhotosRef.current },
+      held: stale,
     }
   );
 
   /** `base` = 지금 판의 사진. 돌려주는 photos 는 바로 깔 것, stale 은 물어볼 것. */
   const read = async (base: PhotoObject[]) => {
+    openedRef.current = versionNo;
     const none = { photos: null, stale: null };
     try {
       const raw = await loadNoteDraft(key, () =>
@@ -76,8 +86,10 @@ export function useFixPhotoDraft({
       );
       if (list.length < all.length)
         notifyDraftTrimmed(all.length - list.length);
-      if (parsed.base !== undefined && parsed.base < versionNo)
-        return { photos: null, stale: list };
+      // base 가 없는 옛 형식 초안은 어느 판에서 만든 것인지 몰라 묻는다.
+      const from = parsed.base ?? 0;
+      if (from < versionNo)
+        return { photos: null, stale: { photos: list, versionNo: from } };
       // 빈 목록은 이전 판 사진을 모두 뺀 초안이다.
       return { photos: list, stale: null };
     } catch {
@@ -88,9 +100,12 @@ export function useFixPhotoDraft({
   const resume = () => {
     if (!stale) return;
     const known = new Set(
-      [...stale, ...basePhotosRef.current].map(({ id }) => id)
+      [...stale.photos, ...basePhotosRef.current].map(({ id }) => id)
     );
-    ink.setPhotos([...stale, ...ink.photos.filter(({ id }) => !known.has(id))]);
+    ink.setPhotos([
+      ...stale.photos,
+      ...ink.photos.filter(({ id }) => !known.has(id)),
+    ]);
     setStale(null);
   };
   const discard = () => {

@@ -1,4 +1,5 @@
 import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
+import { useFixPhotoDraft } from '@/features/solution-note/hooks/use-fix-photo-draft';
 import type { PhotoObject } from '@/shared/components/drawing';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -136,5 +137,93 @@ describe('풀이 사진 초안', () => {
       expect.objectContaining({ id: 'n1' }),
     ]);
     expect(next.result.current.pending).toBe(false);
+  });
+});
+
+const stored = () =>
+  JSON.parse(slots.map.get('solnote-photos:3') ?? 'null') as {
+    base?: number;
+    photos: { id: string }[];
+  } | null;
+const hide = () =>
+  act(async () => {
+    window.dispatchEvent(new Event('pagehide'));
+    await new Promise((done) => setTimeout(done, 20));
+  });
+const mountFix = (initial: PhotoObject[]) => {
+  const ink = { photos: initial, setPhotos: vi.fn() };
+  const basePhotosRef = { current: prev };
+  const view = renderHook(
+    ({ versionNo }) =>
+      useFixPhotoDraft({
+        solutionNoteId: 3,
+        versionNo,
+        fixing: true,
+        blocked: false,
+        ink: { ...ink },
+        basePhotosRef,
+      }),
+    { initialProps: { versionNo: 1 } }
+  );
+  return { ink, view };
+};
+
+describe('풀이노트 고치기 초안의 판 번호와 묻는 중 사진', () => {
+  it('T-PHOTO-VERSION-1 충돌 뒤 다시 조회해 판 번호가 올라가도, 초안에는 수정을 연 때의 번호를 적는다', async () => {
+    const { ink, view } = mountFix(prev);
+    await act(async () => void (await view.result.current.read(prev)));
+    view.rerender({ versionNo: 2 });
+    ink.photos = [...prev, added];
+    view.rerender({ versionNo: 2 });
+    await hide();
+    expect(stored()?.base).toBe(1);
+  });
+
+  it('T-PHOTO-HELD-1 묻는 중에 붙인 사진도 초안에 남고, 묻던 초안은 그대로다', async () => {
+    const old = photo('o1', 'data:image/png;base64,BBBB');
+    slots.map.set(
+      'solnote-photos:3',
+      JSON.stringify({
+        strokes: [],
+        base: 1,
+        photos: [{ ...old, src: undefined, dataUrl: old.src }],
+      })
+    );
+    const { ink, view } = mountFix(prev);
+    view.rerender({ versionNo: 2 });
+    await act(async () => {
+      const found = await view.result.current.read(prev);
+      view.result.current.ask(found.stale);
+    });
+    ink.photos = [...prev, added];
+    view.rerender({ versionNo: 2 });
+    await hide();
+    expect(stored()?.photos.map((item) => item.id)).toEqual(['o1', 'n1']);
+    expect(stored()?.base).toBe(1);
+
+    await act(async () => view.result.current.discard());
+    await hide();
+    expect(stored()?.photos.map((item) => item.id)).toEqual(['p1', 'p2', 'n1']);
+    expect(stored()?.base).toBe(2);
+  });
+
+  it('T-PHOTO-HELD-2 못 읽은 채 낸 초안을 묻는 중(풀이·백지)에 붙인 사진도 남는다', async () => {
+    const old = photo('o1', 'data:image/png;base64,BBBB');
+    slots.map.set(
+      'k',
+      JSON.stringify({
+        strokes: [],
+        photos: [{ ...old, src: undefined, dataUrl: old.src }],
+      })
+    );
+    window.localStorage.setItem('draft-ask:k', '1');
+    const store = { photos: [] as PhotoObject[], setPhotos: vi.fn() };
+    const view = renderHook(() => usePhotoDraft('k', { ...store }));
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    store.photos = [added];
+    view.rerender();
+    await hide();
+    const raw = JSON.parse(slots.map.get('k')!) as { photos: { id: string }[] };
+    expect(raw.photos.map((item) => item.id)).toEqual(['o1', 'n1']);
   });
 });

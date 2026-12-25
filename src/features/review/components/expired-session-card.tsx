@@ -1,5 +1,6 @@
 import { Button, Dialog } from '@/shared/components/ui';
 
+/** 시간이 지나 세션이 닫혔을 때(BLANK_SESSION_EXPIRED). 쓴 필기는 지우지 않는다(교차 리뷰 P1-13). */
 export const ExpiredSessionCard = ({
   onRestart,
   onViewNotes,

@@ -25,11 +25,18 @@ const sigOf = (photos: PhotoObject[]) =>
     .map((p) => `${p.id}:${p.x.toFixed(4)}:${p.y.toFixed(4)}:${p.w.toFixed(4)}`)
     .join('|');
 
+/** 화면이 읽어 쥐고 학생에게 묻는 중인 초안. */
+export type HeldDraft = { photos: PhotoObject[]; versionNo?: number };
+
 /** 못 읽은 채 낸 뒤 남은 초안: 다음에는 자동으로 깔지 않고 묻는다. */
 const askKey = (draftKey: string) => `draft-ask:${draftKey}`;
+/** 예전 판이 낸 뒤 못 지운 초안에 남긴 표시. */
+const submittedKey = (draftKey: string) => `draft-submitted:${draftKey}`;
 const mustAsk = (draftKey: string) => {
   try {
-    return window.localStorage.getItem(askKey(draftKey)) !== null;
+    return [askKey(draftKey), submittedKey(draftKey)].some(
+      (key) => window.localStorage.getItem(key) !== null
+    );
   } catch {
     return false;
   }
@@ -37,7 +44,10 @@ const mustAsk = (draftKey: string) => {
 const setAsk = (draftKey: string, ask: boolean) => {
   try {
     if (ask) window.localStorage.setItem(askKey(draftKey), '1');
-    else window.localStorage.removeItem(askKey(draftKey));
+    else {
+      window.localStorage.removeItem(askKey(draftKey));
+      window.localStorage.removeItem(submittedKey(draftKey));
+    }
   } catch {
     // 저장이 막힌 기기에서는 표시 없이 간다.
   }
@@ -57,11 +67,13 @@ export function usePhotoDraft(
   {
     restore = true,
     base,
+    held = null,
   }: {
     /** false 면 화면이 이미 읽어 깔았다. 같은 칸을 두 번 읽으면 두 결과가 어긋나 초안이 지워진다. */
     restore?: boolean;
     /** 고치는 중인 이전 판. 그 사진은 서버에 있으므로 초안에는 참조와 배치만 담는다. */
     base?: { versionNo: number; photos: PhotoObject[] };
+    held?: HeldDraft | null;
   } = {}
 ) {
   const storeRef = useRef(store);
@@ -72,6 +84,10 @@ export function usePhotoDraft(
   const baseRef = useRef(base);
   baseRef.current = base;
   const clearedSigRef = useRef<string | null>(null);
+  const heldRef = useRef(held);
+  heldRef.current = held;
+  /** 묻는 중에 새로 붙인 사진을 초안 칸에 덧붙인 적이 있다. */
+  const addedRef = useRef(false);
   const [pending, setPending] = useState<PhotoObject[] | null>(null);
   const pendingRef = useRef(pending);
   pendingRef.current = pending;
@@ -80,6 +96,7 @@ export function usePhotoDraft(
     if (!draftKey) return;
     restoredRef.current = false;
     clearedSigRef.current = null;
+    addedRef.current = false;
     setPending(null);
     if (!restore) {
       restoredRef.current = true;
@@ -118,8 +135,50 @@ export function usePhotoDraft(
     };
   }, [draftKey, restore]);
 
+  const save = useCallback(
+    async (photos: PhotoObject[], versionNo?: number) => {
+      const onServer = new Set(
+        baseRef.current?.photos.map((photo) => photo.mediaId)
+      );
+      const draft = await photosToDraft(
+        photos.map((photo) =>
+          photo.mediaId && onServer.has(photo.mediaId)
+            ? { ...photo, src: undefined }
+            : photo
+        ),
+        { onTrim: notifyDraftTrimmed }
+      );
+      await saveNoteDraft(
+        draftKey as string,
+        JSON.stringify({ strokes: [], photos: draft, base: versionNo })
+      );
+    },
+    [draftKey]
+  );
+
+  /** 묻는 중인 초안은 덮지 않고, 새로 붙인 사진만 뒤에 덧붙여 남긴다. */
+  const saveHeld = useCallback(
+    async (waiting: HeldDraft) => {
+      const known = new Set(
+        [...waiting.photos, ...(baseRef.current?.photos ?? [])].map(
+          ({ id }) => id
+        )
+      );
+      const added = storeRef.current.photos.filter(({ id }) => !known.has(id));
+      if (added.length === 0 && !addedRef.current) return;
+      addedRef.current = added.length > 0;
+      await save([...waiting.photos, ...added], waiting.versionNo);
+    },
+    [save]
+  );
+
   const write = useCallback(async () => {
-    if (!draftKey || !restoredRef.current) return;
+    if (!draftKey) return;
+    const waiting = pendingRef.current
+      ? { photos: pendingRef.current }
+      : heldRef.current;
+    if (waiting) return saveHeld(waiting);
+    if (!restoredRef.current) return;
     const photos = storeRef.current.photos;
     // 방금 낸 그대로면 다시 남기지 않는다.
     if (clearedSigRef.current === sigOf(photos)) return;
@@ -128,30 +187,19 @@ export function usePhotoDraft(
       await clearNoteDraft(draftKey);
       return;
     }
-    const before = baseRef.current;
-    const onServer = new Set(before?.photos.map((photo) => photo.mediaId));
-    const draft = await photosToDraft(
-      photos.map((photo) =>
-        photo.mediaId && onServer.has(photo.mediaId)
-          ? { ...photo, src: undefined }
-          : photo
-      ),
-      { onTrim: notifyDraftTrimmed }
-    );
-    await saveNoteDraft(
-      draftKey,
-      JSON.stringify({ strokes: [], photos: draft, base: before?.versionNo })
-    );
-  }, [draftKey]);
+    await save(photos, baseRef.current?.versionNo);
+  }, [draftKey, save, saveHeld]);
 
   const sig = sigOf(store.photos);
+  // 묻기가 끝나면 사진이 그대로여도 한 번 남긴다.
+  const asking = pending !== null || held !== null;
   useEffect(() => {
     const timer = window.setTimeout(
       () => void write().catch(notifyDraftSaveFailed),
       INK_AUTOSAVE_MS
     );
     return () => window.clearTimeout(timer);
-  }, [sig, write]);
+  }, [sig, write, asking]);
 
   useEffect(() => {
     const flush = () => {
@@ -170,13 +218,26 @@ export function usePhotoDraft(
   /** 제출·저장이 끝났으면 초안을 치운다. 보여 주지 못한 초안은 남기고 다음에 묻는다. */
   const clear = useCallback(() => {
     if (!draftKey || pendingRef.current) return;
+    if (heldRef.current) {
+      // 낸 사진은 빼고, 보여 주기만 한 초안만 남긴다.
+      if (addedRef.current) {
+        addedRef.current = false;
+        void save(heldRef.current.photos, heldRef.current.versionNo).catch(
+          notifyDraftSaveFailed
+        );
+      }
+      clearedSigRef.current = sigOf(storeRef.current.photos);
+      return;
+    }
     clearedSigRef.current = sigOf(storeRef.current.photos);
     void clearNoteDraft(draftKey).then((cleared) => setAsk(draftKey, !cleared));
-  }, [draftKey]);
+  }, [draftKey, save]);
 
   const settle = useCallback(() => {
     if (draftKey) setAsk(draftKey, false);
     restoredRef.current = true;
+    pendingRef.current = null;
+    addedRef.current = false;
     setPending(null);
   }, [draftKey]);
   const resume = useCallback(() => {

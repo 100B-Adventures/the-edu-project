@@ -91,4 +91,40 @@ describe('PDF 필기 전체 화면의 초안 읽기 실패', () => {
       stroke('new', 2),
     ]);
   });
+
+  it('T-PDF-UNREAD-2 못 읽은 쪽에 쓴 획은 쪽을 옮겼다 돌아와도 남고, 다시 읽으면 저장본 뒤에 저장된다', async () => {
+    storage.loadPageStrokes.mockImplementation((_id: string, page: number) =>
+      page === 1
+        ? Promise.resolve([stroke('one', 1)])
+        : Promise.reject(new Error('read'))
+    );
+    render(
+      <PdfDrawingFullscreen
+        documentId="doc"
+        onClose={vi.fn()}
+      />
+    );
+    const goto = async (page: string) => {
+      fireEvent.change(screen.getByRole('spinbutton'), {
+        target: { value: page },
+      });
+      await wait(20);
+    };
+    await wait(20);
+    fireEvent.click(screen.getByRole('button', { name: '세 쪽' }));
+    await goto('2');
+    fireEvent.click(screen.getByRole('button', { name: '긋기' }));
+    expect(screen.getByTestId('pad-draft-unread').textContent).toContain(
+      '닫으면'
+    );
+    await goto('1');
+    expect(screen.getByTestId('ids').textContent).toBe('one');
+    storage.loadPageStrokes.mockResolvedValue([stroke('two', 2)]);
+    await goto('2');
+    expect(screen.getByTestId('ids').textContent).toBe('two,new');
+    expect(storage.savePageStrokes).toHaveBeenLastCalledWith('doc', 2, [
+      stroke('two', 2),
+      stroke('new', 2),
+    ]);
+  });
 });

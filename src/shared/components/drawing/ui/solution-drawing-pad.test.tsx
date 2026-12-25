@@ -277,3 +277,105 @@ describe('SolutionDrawingPad 늦게 읽힌 빈 초안', () => {
     );
   });
 });
+
+describe('SolutionDrawingPad 초안 읽기의 빈틈', () => {
+  const server: Stroke = { ...savedStroke, id: 'server' };
+  const old: Stroke = { ...savedStroke, id: 'old' };
+  const drawn: Stroke = { ...savedStroke, id: 'drawn' };
+  let ink: ReturnType<typeof useStrokes>;
+  const Harness = ({
+    persistKey,
+    reset = 0,
+    shown = true,
+  }: {
+    persistKey: string;
+    reset?: number;
+    shown?: boolean;
+  }) => {
+    ink = useStrokes();
+    return shown ? (
+      <SolutionDrawingPad
+        persistKey={persistKey}
+        resetVersion={reset}
+        store={ink}
+      />
+    ) : null;
+  };
+  const wait = (ms: number) =>
+    act(() => new Promise<void>((done) => setTimeout(done, ms)));
+  const saves = () => storageMocks.savePageStrokes.mock.calls;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    storageMocks.savePageStrokes.mockResolvedValue(undefined);
+  });
+
+  it('T-PAD-SLOW-1 첫 읽기가 자동 저장 시간보다 늦고 비어 있어도, 그동안 쓴 획은 저장된다', async () => {
+    storageMocks.loadPageStrokes.mockImplementation(
+      () => new Promise((done) => setTimeout(() => done([]), 1000))
+    );
+    render(<Harness persistKey="slow" />);
+    act(() => ink.addStroke(drawn));
+    // act 가 끝나야 화면이 다시 그려지므로 읽기와 저장 시간을 나눠 기다린다.
+    await wait(1200);
+    await wait(1100);
+    expect(saves().at(-1)).toEqual(['slow', 0, [drawn]]);
+  });
+
+  it('T-PAD-REMOUNT-1 못 읽은 채 패드가 다시 만들어져도 그 칸을 덮지 않는다', async () => {
+    storageMocks.loadPageStrokes.mockRejectedValue(new Error('read'));
+    const view = render(<Harness persistKey="remount" />);
+    await wait(30);
+    act(() => ink.addStroke(drawn));
+    view.rerender(
+      <Harness
+        persistKey="remount"
+        shown={false}
+      />
+    );
+    view.rerender(<Harness persistKey="remount" />);
+    await wait(1100);
+    expect(saves()).toEqual([]);
+
+    storageMocks.loadPageStrokes.mockResolvedValue([old]);
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    await wait(50);
+    await wait(1100);
+    expect(saves().at(-1)).toEqual(['remount', 0, [old, drawn]]);
+  });
+
+  it.each([
+    ['이어 쓰기', [old, drawn]],
+    ['지우기', [drawn]],
+  ])(
+    'T-PAD-CLEARED-1 못 읽은 채 비운 뒤 남은 옛 획은 말없이 깔지 않고 묻는다: %s',
+    async (choice, expected) => {
+      storageMocks.loadPageStrokes.mockRejectedValue(new Error('read'));
+      const key = `cleared-${expected.length}`;
+      const view = render(<Harness persistKey={key} />);
+      await wait(30);
+      view.rerender(
+        <Harness
+          persistKey={key}
+          reset={1}
+        />
+      );
+      view.unmount();
+
+      storageMocks.loadPageStrokes.mockResolvedValue([old]);
+      render(<Harness persistKey={key} />);
+      await wait(30);
+      expect(ink.strokes).toEqual([]);
+      act(() => ink.addStroke(drawn));
+      await wait(1100);
+      // 묻는 중에도 옛 획은 지키고 새 획은 뒤에 남긴다.
+      expect(saves().at(-1)).toEqual([key, 0, [old, drawn]]);
+
+      fireEvent.click(screen.getByRole('button', { name: choice }));
+      await wait(1100);
+      expect(saves().at(-1)).toEqual([key, 0, expected]);
+      expect(screen.queryByTestId('pad-draft-held')).toBeNull();
+    }
+  );
+});
