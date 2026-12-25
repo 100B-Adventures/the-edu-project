@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 
 import { TutorialGuide } from '@/features/tutorial/components/tutorial-guide';
+import { routeSlot } from '@/shared/lib/route-slot';
 
 import { type ShellRole, useShellNav } from '../hooks/use-shell-nav';
 import { shellSurfaceFor } from '../model/shell-surface';
@@ -71,7 +72,7 @@ export const OdokgongShell = ({
         data-shell-body
         className={hideMobileChrome ? 'w-full' : 'max-shell:flex-1 w-full'}
       >
-        {children}
+        {routeSlot(children)}
       </div>
       {!hideMobileChrome && !surface.hideTabBar && (
         <AppTabBar items={nav.tabs} />

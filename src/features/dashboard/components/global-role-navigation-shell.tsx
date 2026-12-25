@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { usePathname } from 'next/navigation';
 
@@ -14,6 +14,7 @@ import {
 import { useSession } from '@/providers/session/session-context';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
+import { routeSlot } from '@/shared/lib/route-slot';
 
 import { RoleBottomNavigation } from './role-bottom-navigation';
 
@@ -22,9 +23,6 @@ export const GlobalRoleNavigationShell = ({
 }: {
   children: ReactNode;
 }) => {
-  // children 은 서버가 흘려보내는 조각이라 늦게 올 수 있다. div 바로 아래에 두면 Next 15.5 에 든 React 가
-  // 기다렸다 다시 그릴 때 그 div 를 한 칸 어긋나게 짝지어 #418 이 난다(react#35494). key 있는 Fragment 가 그 기다림을 받는다.
-  const slot = <Fragment key="route-slot">{children}</Fragment>;
   const session = useSession();
   const role = session.member?.role;
   const pathname = usePathname();
@@ -47,7 +45,7 @@ export const GlobalRoleNavigationShell = ({
           className="mt-header-height flex flex-col"
           data-root-content
         >
-          {slot}
+          {routeSlot(children)}
         </div>
         {/* 시안 3.1.9 home.html: 홈은 아래 탭 없이 떠 있는 CTA 막대 하나만 둔다(D-155, R12 F01). */}
         {pathname === '/' ? (
@@ -81,7 +79,7 @@ export const GlobalRoleNavigationShell = ({
         )}
         data-root-content
       >
-        {slot}
+        {routeSlot(children)}
       </div>
       <RoleBottomNavigation role={role} />
       {showPublicTabBar && (

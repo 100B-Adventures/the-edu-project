@@ -1,7 +1,5 @@
 'use client';
 
-import { Fragment } from 'react';
-
 import { usePathname } from 'next/navigation';
 
 import { OdokgongShell } from '@/features/app-shell/components/odokgong-shell';
@@ -11,6 +9,7 @@ import { DashboardSidebar } from '@/features/dashboard/components/dashboard-side
 import { useSession } from '@/providers';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
+import { routeSlot } from '@/shared/lib/route-slot';
 
 /**
  * 공개(비회원도 접근 가능) 페이지를 위한 조건부 사이드바 셸.
@@ -75,8 +74,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
     >
       {isAuthenticated && <DashboardSidebar />}
-      {/* div 바로 아래 늦게 오는 조각을 두면 #418 이 난다(global-role-navigation-shell 참고). */}
-      <Fragment key="route-slot">{children}</Fragment>
+      {routeSlot(children)}
     </div>
   );
 }
