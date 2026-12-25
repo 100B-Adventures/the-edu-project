@@ -14,6 +14,7 @@ import { PHOTO_EDITING_FLAG, holdBodyFlag } from '@/shared/lib/body-flag';
 import { Trash2 } from 'lucide-react';
 
 import {
+  PHOTO_HANDLE_HIT_PX,
   type PaperSize,
   type PhotoHandle,
   hitPhoto,
@@ -25,9 +26,9 @@ import {
 } from '../lib/photo-geometry';
 import { usePhotoKeys } from '../model/use-photo-keys';
 import type { PhotoBox, PhotoObject } from '../types';
+import { usePhotoMenuTop } from './use-photo-menu-top';
 
-/** 손잡이 누르는 자리(px)와 보이는 점(px). DESIGN.md 사진 개체: 점 12px · 누름 44px. */
-const HANDLE_HIT = 44;
+/** 손잡이 보이는 점(px). DESIGN.md 사진 개체: 점 12px · 누름 44px. */
 const HANDLE_DOT = 12;
 const HANDLES: PhotoHandle[] = ['nw', 'ne', 'sw', 'se'];
 const HANDLE_CURSOR: Record<PhotoHandle, string> = {
@@ -36,8 +37,6 @@ const HANDLE_CURSOR: Record<PhotoHandle, string> = {
   ne: 'cursor-nesw-resize',
   sw: 'cursor-nesw-resize',
 };
-/** 위 메뉴("빼기")가 사진 위 56px 에 뜬다. 사진이 종이 맨 위에 붙어 자리가 없으면 아래로 내린다. */
-const MENU_ABOVE_PX = 56;
 
 type PhotoViewProps = {
   photo: PhotoObject;
@@ -207,19 +206,19 @@ const PhotoSelection = ({
     setPreview(null);
   };
 
-  const menuStyle =
-    r.y >= MENU_ABOVE_PX ? { top: -MENU_ABOVE_PX } : { top: r.h + 8 };
+  const rootRef = useRef<HTMLDivElement>(null);
+  const menuStyle = { top: usePhotoMenuTop(rootRef, paper, r) };
   // 종이 가장자리의 손잡이는 누르는 자리 44px 가 종이 밖으로 잘리지 않게 안쪽으로 민다(점은 모서리에 그대로).
   const hitAt = (handle: PhotoHandle) => {
     const cx = handle.includes('e') ? r.w : 0;
     const cy = handle.includes('s') ? r.h : 0;
     const left = Math.min(
-      paper.w - r.x - HANDLE_HIT,
-      Math.max(-r.x, cx - HANDLE_HIT / 2)
+      paper.w - r.x - PHOTO_HANDLE_HIT_PX,
+      Math.max(-r.x, cx - PHOTO_HANDLE_HIT_PX / 2)
     );
     const top = Math.min(
-      paper.h - r.y - HANDLE_HIT,
-      Math.max(-r.y, cy - HANDLE_HIT / 2)
+      paper.h - r.y - PHOTO_HANDLE_HIT_PX,
+      Math.max(-r.y, cy - PHOTO_HANDLE_HIT_PX / 2)
     );
     return {
       left,
@@ -231,6 +230,7 @@ const PhotoSelection = ({
 
   return (
     <div
+      ref={rootRef}
       data-testid="note-photo-selection"
       className="pointer-events-none absolute inset-0"
     >
@@ -285,8 +285,8 @@ const PhotoSelection = ({
               style={{
                 left: hit.left,
                 top: hit.top,
-                width: HANDLE_HIT,
-                height: HANDLE_HIT,
+                width: PHOTO_HANDLE_HIT_PX,
+                height: PHOTO_HANDLE_HIT_PX,
               }}
             >
               <span

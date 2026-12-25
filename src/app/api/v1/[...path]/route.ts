@@ -8,6 +8,7 @@ import {
   extractErrorMessage,
   safeJson,
 } from '@/shared/lib';
+import { fetchBackend } from '@/shared/lib/bff/fetch-backend';
 import {
   isChargingRequest,
   isForeignOrigin,
@@ -130,12 +131,21 @@ async function handleRequest(
   }
 
   // 백엔드로 요청 전송
-  const backendResponse = await fetch(backendUrl, {
+  const sent = await fetchBackend(backendUrl, {
     method,
     headers: requestHeaders,
     body: requestBody,
     cache: 'no-store',
   });
+  if ('failure' in sent) {
+    const { status, code, message, reason } = sent.failure;
+    // 경로와 질의에는 토큰이 실릴 수 있어 남기지 않는다(dashboard 의 안전 이벤트와 같은 방식).
+    process.stderr.write(
+      `${JSON.stringify({ eventId: 'BFF_BACKEND_UNREACHABLE', method, errorClass: reason })}\n`
+    );
+    return NextResponse.json({ code, message }, { status });
+  }
+  const backendResponse = sent.response;
 
   // 응답 본문 파싱
   const payload = await safeJson(backendResponse);
