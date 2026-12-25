@@ -3,6 +3,7 @@ import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import { createId } from '@/shared/lib/create-id';
 
 import { ensureMinPoints } from '../lib/ensure-stroke-points';
+import { liveStrokeRect } from '../lib/live-stroke-rect';
 import {
   beginCaptureStroke,
   capturePhase,
@@ -122,7 +123,6 @@ export function useDrawingCanvas({
   const activePointerIdRef = useRef<number | null>(null);
   /** 획 시작 시 rect 고정 — 빠른 획 좌표·앞부분 샘플 일관 */
   const strokeRectRef = useRef<DOMRectReadOnly | null>(null);
-  const strokeLayoutRef = useRef(pageSize);
   const sampleOptsRef = useRef({
     normalized: true as const,
     pageWidth: pageSize.width,
@@ -239,8 +239,8 @@ export function useDrawingCanvas({
       color: colorRef.current,
       size: sizeRef.current,
       tool: toolRef.current,
-      layoutHeight: strokeLayoutRef.current.height,
-      layoutWidth: strokeLayoutRef.current.width,
+      layoutHeight: sampleOptsRef.current.pageHeight,
+      layoutWidth: sampleOptsRef.current.pageWidth,
     };
     paintStrokes([...strokesRef.current, liveStroke], strokeIdRef.current);
   }, [paintStrokes]);
@@ -263,7 +263,10 @@ export function useDrawingCanvas({
     (points: Point[]) => {
       if (points.length === 0) return;
 
-      const normalized = ensureMinPoints(points, pageSize, sizeRef.current);
+      // 좌표가 시작할 때의 영역 기준이라, 보정과 저장 크기도 그때 값(sampleOptsRef)을 쓴다.
+      const { pageWidth: width, pageHeight: height } = sampleOptsRef.current;
+      const layout = { width, height };
+      const normalized = ensureMinPoints(points, layout, sizeRef.current);
       const stroke: Stroke = {
         id: strokeIdRef.current,
         pageNumber: 0,
@@ -271,8 +274,8 @@ export function useDrawingCanvas({
         color: colorRef.current,
         size: sizeRef.current,
         tool: toolRef.current,
-        layoutHeight: strokeLayoutRef.current.height,
-        layoutWidth: strokeLayoutRef.current.width,
+        layoutHeight: sampleOptsRef.current.pageHeight,
+        layoutWidth: sampleOptsRef.current.pageWidth,
       };
 
       localPendingStrokeIdRef.current = stroke.id;
@@ -330,15 +333,16 @@ export function useDrawingCanvas({
   }, [releaseCapture, resetDrawingState, paintStrokes]);
 
   const appendFromEvent = useCallback((e: PointerEvent) => {
-    const rect = strokeRectRef.current;
-    if (!rect) return;
+    const start = strokeRectRef.current;
+    if (!start) return;
+    const rect = liveStrokeRect(canvasRef.current, start);
     currentPointsRef.current = appendPointerInput(
       currentPointsRef.current,
       e,
       rect,
       sampleOptsRef.current
     );
-  }, []);
+  }, [canvasRef]);
 
   const beginStroke = useCallback(
     (e: PointerEvent) => {
@@ -355,11 +359,6 @@ export function useDrawingCanvas({
       }
 
       strokeRectRef.current = rect;
-      // 좌표가 이 영역 기준이라, 쓰는 중에 돌려도 저장 크기는 시작할 때 값이어야 한다.
-      strokeLayoutRef.current = {
-        width: pageSize.width,
-        height: pageSize.height,
-      };
       sampleOptsRef.current = {
         normalized: true,
         pageWidth: pageSize.width,

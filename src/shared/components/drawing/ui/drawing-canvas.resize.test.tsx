@@ -149,4 +149,29 @@ describe('필기 캔버스 크기 변경', () => {
     expect([stroke.layoutWidth, stroke.layoutHeight]).toEqual([640, 440]);
     expect(stroke.points.at(-1)).toMatchObject({ x: 0.5, y: 0.5 });
   });
+
+  it('돌려서 캔버스 자리가 바뀐 뒤에 그은 점도 손가락 밑에 남는다', () => {
+    const { canvas, resize, onStrokeAdd } = setup([]);
+    const at = { pointerId: 1, pointerType: 'pen', pressure: 0.5 };
+    fireEvent.pointerDown(canvas, {
+      ...at,
+      buttons: 1,
+      clientX: 64,
+      clientY: 44,
+    });
+
+    vi.mocked(canvas.getBoundingClientRect).mockReturnValue({
+      left: 100,
+      top: 50,
+      width: 440,
+      height: 640,
+    } as DOMRect);
+    resize({ width: 440, height: 640 });
+    // 440 폭에서 640x440 종이는 302.5px 높이로 보인다. 그 한가운데를 뗀다.
+    fireEvent.pointerUp(canvas, { ...at, clientX: 320, clientY: 201.25 });
+
+    const last = onStrokeAdd.mock.calls[0]![0].points.at(-1);
+    expect(last.x).toBeCloseTo(0.5, 2);
+    expect(last.y).toBeCloseTo(0.5, 2);
+  });
 });
