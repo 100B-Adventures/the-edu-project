@@ -317,6 +317,7 @@ export const EditShell = ({
         )}
         <div
           data-testid="edit-shell-header"
+          data-ink-top-bar=""
           className={cn(
             'gap-content-gap',
             focus && !full && 'hidden hidden!',

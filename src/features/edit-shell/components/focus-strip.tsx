@@ -20,6 +20,7 @@ export const FocusStrip = ({
     role="toolbar"
     aria-label="집중 중"
     data-testid="focus-strip"
+    data-ink-top-bar=""
     className="border-line-line1 shadow-odok-2 gap-inline-gap shell:h-10 fixed top-2 left-1/2 z-(--z-layer-dialog) flex h-12 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center rounded-full border bg-white/95 pr-1.5 pl-3.5"
   >
     <b className="font-body2-heading text-text-main truncate">{title}</b>

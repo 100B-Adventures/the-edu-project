@@ -2,6 +2,7 @@ import { useContext } from 'react';
 
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
+import { visibleBand } from '@/shared/components/drawing/lib/visible-band';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -82,5 +83,22 @@ describe('편집 셸 전체 화면(AC-77l · A078·A103·A106)', () => {
     fireEvent.click(screen.getByRole('button', { name: '전체 화면' }));
     fireEvent.click(screen.getByTestId('edit-full-exit'));
     expect(root().getAttribute('data-full')).toBe('false');
+  });
+
+  it('T-ELM-FULL-BAR 아래 막대는 사진 배치가 보는 표식을 달고 있어 보이는 띠에서 빠진다', () => {
+    open();
+    const rect = (top: number, height: number) =>
+      ({ top, height }) as DOMRect;
+    vi.spyOn(
+      screen.getByTestId('edit-bottom-bar'),
+      'getBoundingClientRect'
+    ).mockReturnValue(rect(700, 60));
+    const paper = screen.getByTestId('paper');
+    vi.spyOn(paper, 'getBoundingClientRect').mockReturnValue(rect(100, 900));
+
+    expect(visibleBand(paper, { w: 600, h: 900 })).toEqual({
+      top: 0,
+      bottom: 600,
+    });
   });
 });
