@@ -1,6 +1,11 @@
 import { ShowErrorToast, getApiError } from '@/shared/lib';
 
 import { ApiErrorType } from './errors';
+import {
+  SESSION_EXPIRED,
+  SESSION_EXPIRED_MESSAGE,
+  isSessionExpiredError,
+} from './session-expired';
 
 // 아까 만든 타입 위치
 
@@ -9,6 +14,8 @@ interface ErrorActions {
   onContext?: (message: string) => void;
   onAuth?: (message: string) => void;
   onUnknown?: (message: string) => void;
+  /** 로그인 만료. 주지 않으면 안내만 하고 화면을 그대로 둔다(쓰던 글 보존). */
+  onSessionExpired?: () => void;
 }
 
 /**
@@ -34,6 +41,12 @@ export const handleApiError = (
   classifier: (code?: string) => ApiErrorType,
   actions: ErrorActions
 ) => {
+  if (isSessionExpiredError(error)) {
+    ShowErrorToast(SESSION_EXPIRED, SESSION_EXPIRED_MESSAGE);
+    actions.onSessionExpired?.();
+    return;
+  }
+
   const apiError = getApiError(error);
 
   // 1. API 에러 형식이 아닐 때

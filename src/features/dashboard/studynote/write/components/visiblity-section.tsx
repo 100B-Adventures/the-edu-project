@@ -50,6 +50,8 @@ const VisibilitySection = () => {
                 value={field.value}
                 disabled={isPending}
                 onValueChange={(val) => {
+                  // 값을 되살려 넣으면 Radix 가 빈 값을 한 번 알린다. 그 값으로 지우지 않는다.
+                  if (!val) return;
                   field.onChange(val);
                   handleVisibilityChange(val);
                 }}

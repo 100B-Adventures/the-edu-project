@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 
 import { ExamAnalysisCard } from '@/features/exam/components/exam-analysis-card';
+import { useExamAttemptDraft } from '@/features/exam/hooks/use-exam-attempt-draft';
 import { useSubmitExamAttempt } from '@/features/exam/hooks/use-exam-mutation';
 import {
   useExamAnalysisQuery,
@@ -27,10 +28,10 @@ export const ExamAttemptClient = ({ attemptId }: ExamAttemptClientProps) => {
   const analysis = useExamAnalysisQuery(attemptId, { enabled: analyzed });
   const submit = useSubmitExamAttempt(attemptId);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const { answers, setAnswers, startedAt, clearDraft } =
+    useExamAttemptDraft(attemptId);
   const [folded, setFolded] = useState(false);
   const [marked, setMarked] = useState<Set<number>>(new Set());
-  const [startedAt] = useState(() => Date.now());
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [showAnalysis, setShowAnalysis] = useState(analyzed);
@@ -226,6 +227,7 @@ export const ExamAttemptClient = ({ attemptId }: ExamAttemptClientProps) => {
         })),
       },
       {
+        onSuccess: clearDraft,
         onError: (error) =>
           handleApiError(error, classifyExamError, {
             onField: setFormError,

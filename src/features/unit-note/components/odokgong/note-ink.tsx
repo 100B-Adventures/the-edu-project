@@ -1,9 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import {
+  DRAFT_PENDING_MESSAGE,
+  LOADING_MESSAGE,
+} from '@/features/unit-note/components/note-write/note-write-messages';
 import { usePhotoUrls } from '@/features/unit-note/hooks/use-photo-urls';
 import { PhotoShrinkError } from '@/features/unit-note/lib/draft-photo';
 import {
@@ -94,6 +98,18 @@ export type NoteInk = {
   save: () => void;
   /** 지금 필기·사진을 이 기기 초안으로 바로 남긴다. */
   keepDraft: () => Promise<void>;
+  /** 저장본과 초안을 다 읽기 전이거나 초안에 답하기 전: 손·저장·초안 쓰기를 막는다. */
+  locked: boolean;
+  /** 저장본을 한 번도 못 읽었다(캐시도 없다). */
+  loadFailed: boolean;
+  retrying: boolean;
+  retry: () => void;
+  /** 새 저장본보다 앞선 기기 초안. 답하기 전에는 깔지도 덮지도 않는다. */
+  staleDraft: boolean;
+  resumeDraft: () => void;
+  discardDraft: () => void;
+  /** 이 기기에 초안을 남길 수 있는가. */
+  canKeepDraft: boolean;
   /** 종이 사진을 이 쪽에 붙일 수 있는가(직접 쓴 쪽만. 사진 노트·선생님 쪽은 원본을 덮어쓰지 않는다). */
   canAttachPhoto: boolean;
   /** 사진 한 장을 올려 종이 위 개체로 붙인다. 붙었으면 true, 장수 한도·올리기 실패면 false. */
@@ -144,6 +160,13 @@ export const saveInkVersion = async (args: {
   );
 };
 
+type InkDraft = {
+  /** 쓸 때 보고 있던 서버 판 번호(옛 초안에는 없다). */
+  base?: number;
+  strokes: Stroke[];
+  photos?: Parameters<typeof draftToPhotos>[0];
+};
+
 /** 저장 실패 문구: 사진 때문에 막힌 것은 이유를 말한다. */
 const saveErrorMessage = (error: unknown) =>
   error instanceof PhotoShrinkError ||
@@ -182,18 +205,34 @@ export const useNoteInk = (
   const pageGenRef = useRef(0);
   // 고칠 때마다 올라가는 번호: 저장하는 사이에 들어온 고침을 저장 끝에서 덮어 지우지 않게 한다.
   const editRef = useRef(0);
-  const savedEditRef = useRef(0);
+  /** 쪽을 떠날 때의 고친 번호(떠난 쪽의 저장이 늦게 끝날 때 본다). */
+  const leftEditRef = useRef<Record<number, number>>({});
+  const pageIdRef = useRef(pageId);
+  pageIdRef.current = pageId;
+  /** 저장본과 초안을 다 읽은 쪽. */
+  const [readyPage, setReadyPage] = useState<number | null>(null);
+  /** 초안 칸을 못 읽었으면 무엇이 있는지 모르므로 덮지도 지우지도 않는다. */
+  const unreadableRef = useRef(false);
   const draftKey = `view:${nodeId}:${pageId}`;
   const textRef = useRef('');
   const loadedFor = useRef<number | null>(null);
   // 불러온 사진 표식: 이 값과 다를 때만 '사진을 고친 것'으로 본다.
   const photoSigRef = useRef('');
+  /** 지금 칸이 딛고 있는 서버 판 번호. 초안에 함께 남긴다. */
+  const baseRef = useRef(0);
+  const [staleDraft, setStaleDraft] = useState<InkDraft | null>(null);
+  const [canKeepDraft, setCanKeepDraft] = useState(true);
+  // 저장해서 초안을 치운 뒤에 늦게 끝난 초안 쓰기가 옛 초안을 되살리지 않게 한다(초안 칸마다 센다).
+  const clearedRef = useRef<Record<string, number>>({});
   const versions = useQuery({
     queryKey: ['unit-note', 'page-versions', pageId],
     queryFn: () => collaborationApi.versions(pageId),
     enabled,
   });
   const latest = versions.data?.at(-1);
+  const locked = enabled && (readyPage !== pageId || staleDraft !== null);
+  const loadFailed =
+    enabled && versions.data === undefined && !versions.isFetching;
 
   useEffect(() => {
     loadedFor.current = null;
@@ -204,11 +243,34 @@ export const useNoteInk = (
     setDirty(false);
     setHideImage(false);
     setTool('pen');
+    setStaleDraft(null);
+    setReadyPage(null);
+    setCanKeepDraft(true);
+    baseRef.current = 0;
+    unreadableRef.current = false;
   }, [pageId, loadDocument]);
 
+  const applyDraft = useCallback(
+    (draft: InkDraft) => {
+      const photos = draftToPhotos(draft.photos);
+      photoSigRef.current = photoSignature(photos);
+      loadDocument(draft.strokes, photos);
+      setRevision((n) => n + 1);
+      setHideImage(
+        source === 'PEN' && (draft.strokes.length > 0 || photos.length > 0)
+      );
+      editRef.current += 1;
+      setDirty(true);
+    },
+    [loadDocument, source]
+  );
+
   useEffect(() => {
-    if (!versions.isSuccess || loadedFor.current === pageId) return;
+    // 캐시의 옛 판을 먼저 깔지 않도록 다시 읽기를 기다린다. 다시 읽기가 실패하면 캐시를 깐다.
+    if (versions.data === undefined || versions.isFetching) return;
+    if (loadedFor.current === pageId) return;
     loadedFor.current = pageId;
+    baseRef.current = latest?.versionNo ?? 0;
     const saved = parseInkDocument(latest?.handwriting);
     textRef.current = saved?.text ?? '';
     const generation = pageGenRef.current;
@@ -240,27 +302,41 @@ export const useNoteInk = (
       return true;
     };
     void (async () => {
+      // 저장본을 못 깔았으면 잠긴 채로 둔다(빈 종이가 저장본을 덮지 않게).
+      if (!(await restoreSaved().catch(() => false))) return;
       try {
-        if (!(await restoreSaved())) return;
         // 자동 저장(기기 초안): 저장 버튼을 누르기 전에 닫았던 필기가 있으면 그것을 이어서 쓴다.
-        const raw = await loadNoteDraft(draftKey);
+        const raw = await loadNoteDraft(draftKey, () => {
+          if (!current()) return;
+          unreadableRef.current = true;
+          setCanKeepDraft(false);
+          showBottomToast('이 기기에 남긴 초안을 읽지 못했어요.');
+        });
         if (!current() || !raw) return;
-        const draft = JSON.parse(raw) as {
-          strokes?: Stroke[];
-          photos?: Parameters<typeof draftToPhotos>[0];
-        };
+        const draft = JSON.parse(raw) as InkDraft;
         if (!Array.isArray(draft.strokes)) return;
-        const photos = draftToPhotos(draft.photos);
-        apply(draft.strokes, photos);
-        editRef.current += 1;
-        setDirty(true);
+        // 초안을 쓴 뒤에 서버 판이 더 생겼으면(다른 화면·다른 기기에서 저장) 말없이 깔지 않는다.
+        if ((draft.base ?? 0) < baseRef.current) return setStaleDraft(draft);
+        applyDraft(draft);
       } catch {
         /* 깨진 초안은 무시한다 */
       } finally {
-        if (current()) setRestoring(false);
+        if (current()) {
+          setRestoring(false);
+          setReadyPage(pageId);
+        }
       }
     })();
-  }, [versions.isSuccess, latest, pageId, source, loadDocument, draftKey]);
+  }, [
+    versions.data,
+    versions.isFetching,
+    latest,
+    pageId,
+    source,
+    loadDocument,
+    draftKey,
+    applyDraft,
+  ]);
 
   // 사진을 붙이거나 옮기거나 빼면(되돌리기·다시 하기 포함) 고친 것으로 센다.
   const photoSig = photoSignature(store.photos);
@@ -275,14 +351,38 @@ export const useNoteInk = (
   // 자동 저장: 마지막 동작 2초 뒤 이 기기에 초안으로만 남긴다(서버 이력은 늘지 않는다, AC-85n).
   const draftRef = useRef<() => Promise<void>>(async () => undefined);
   draftRef.current = async () => {
+    if (locked) return;
+    if (unreadableRef.current) throw new Error('draft unreadable');
+    const cleared = clearedRef.current[draftKey] ?? 0;
+    const base = baseRef.current;
+    const strokes = store.strokes;
     const photos = await photosToDraft(store.photos, {
       onTrim: notifyDraftTrimmed,
     });
-    await saveNoteDraft(
-      draftKey,
-      JSON.stringify({ strokes: store.strokes, photos })
-    );
+    if (cleared !== (clearedRef.current[draftKey] ?? 0)) return;
+    try {
+      await saveNoteDraft(draftKey, JSON.stringify({ base, strokes, photos }));
+      setCanKeepDraft(true);
+    } catch (error) {
+      setCanKeepDraft(false);
+      throw error;
+    }
   };
+  // 쪽을 넘기면 기다리던 자동 저장이 취소되므로, 넘기기 직전 쪽의 초안을 바로 남긴다.
+  const flushRef = useRef(draftRef.current);
+  const dirtyRef = useRef(dirty);
+  useEffect(() => {
+    flushRef.current = draftRef.current;
+    dirtyRef.current = dirty;
+  });
+  useEffect(
+    () => () => {
+      leftEditRef.current[pageId] = editRef.current;
+      if (dirtyRef.current)
+        void flushRef.current().catch(notifyDraftSaveFailed);
+    },
+    [pageId]
+  );
   useEffect(() => {
     if (!dirty) return;
     const timer = window.setTimeout(
@@ -308,14 +408,13 @@ export const useNoteInk = (
     };
   }, [dirty]);
 
-  const savedGeneration = pageGenRef.current;
   const save = useMutation({
-    mutationFn: () => {
+    // 저장이 끝나기 전에 쪽을 넘길 수 있어, 어느 쪽의 저장인지 함께 들고 간다.
+    mutationFn: (target: { pageId: number; key: string; edit: number }) => {
       perfMark('note-save', 'start');
-      savedEditRef.current = editRef.current;
       return saveInkVersion({
         nodeId,
-        pageId,
+        pageId: target.pageId,
         source,
         text: textRef.current,
         strokes: store.strokes,
@@ -328,27 +427,40 @@ export const useNoteInk = (
         return result;
       });
     },
-    onSuccess: () => {
+    onSuccess: (result, target) => {
       // 저장하는 사이 다른 쪽으로 넘어갔으면 그 쪽의 상태는 건드리지 않는다(저장한 쪽 초안만 지운다).
       // 저장하는 사이에 고친 것이 있으면 그 고침은 저장되지 않았으니 저장 잠금과 초안을 그대로 둔다.
-      const unchanged = editRef.current === savedEditRef.current;
-      if (pageGenRef.current === savedGeneration && unchanged) setDirty(false);
-      if (unchanged) void clearNoteDraft(draftKey);
+      const samePage = pageIdRef.current === target.pageId;
+      const unchanged =
+        (samePage ? editRef.current : leftEditRef.current[target.pageId]) ===
+        target.edit;
+      if (samePage) baseRef.current = result.versionNo;
+      if (samePage && unchanged) setDirty(false);
+      if (unchanged && !(samePage && unreadableRef.current)) {
+        clearedRef.current[target.key] =
+          (clearedRef.current[target.key] ?? 0) + 1;
+        void clearNoteDraft(target.key);
+      } else if (samePage) {
+        // 저장 중에 고친 것의 초안은 새 판 번호로 다시 남긴다.
+        void draftRef.current().catch(notifyDraftSaveFailed);
+      }
       showBottomToast('노트를 저장했어요', { aboveTools: true });
       void queryClient.invalidateQueries({
-        queryKey: ['unit-note', 'page-versions', pageId],
+        queryKey: ['unit-note', 'page-versions', target.pageId],
       });
     },
     onError: (error) => toast.error(saveErrorMessage(error)),
   });
 
   const undo = () => {
+    if (locked) return;
     store.undo();
     editRef.current += 1;
     setDirty(true);
     onUndoRedo('undo');
   };
   const redo = () => {
+    if (locked) return;
     store.redo();
     editRef.current += 1;
     setDirty(true);
@@ -372,23 +484,41 @@ export const useNoteInk = (
     paperRef,
     dirty,
     // 바뀐 것이 없으면 저장을 잠근다(N10: 안 바뀐 채 저장하면 같은 필기의 판만 하나 늘어난다).
-    saving: save.isPending || restoring || !dirty,
-    clean: !dirty && !save.isPending && !restoring,
+    saving: save.isPending || restoring || locked || !dirty,
+    // 잠긴 동안은 '이미 저장돼 있어요'가 아니라 눌리지 않는 저장 단추다.
+    clean: !dirty && !save.isPending && !restoring && !locked,
+    locked,
+    loadFailed,
+    retrying: versions.isFetching,
+    retry: () => void versions.refetch(),
+    staleDraft: staleDraft !== null,
+    resumeDraft: () => {
+      if (staleDraft) applyDraft(staleDraft);
+      setStaleDraft(null);
+    },
+    discardDraft: () => {
+      void clearNoteDraft(draftKey);
+      setStaleDraft(null);
+    },
+    canKeepDraft,
     canUndo: store.canUndo,
     canRedo: store.canRedo,
     revision,
     hideImage,
     add: (stroke) => {
+      if (locked) return;
       store.addStroke(stroke);
       editRef.current += 1;
       setDirty(true);
     },
     erase: (ids) => {
+      if (locked) return;
       store.eraseStrokes(ids);
       editRef.current += 1;
       setDirty(true);
     },
     commitErase: (next) => {
+      if (locked) return;
       store.commitErase(next);
       editRef.current += 1;
       setDirty(true);
@@ -396,10 +526,17 @@ export const useNoteInk = (
     undo,
     redo,
     onInputStart,
-    save: () => save.mutate(),
+    save: () => {
+      if (locked) return;
+      save.mutate({ pageId, key: draftKey, edit: editRef.current });
+    },
     keepDraft: () => draftRef.current(),
     canAttachPhoto: true,
-    attachPhoto: (file) => photoOps.attach(file),
+    attachPhoto: async (file) => {
+      if (!locked) return photoOps.attach(file);
+      showBottomToast(staleDraft ? DRAFT_PENDING_MESSAGE : LOADING_MESSAGE);
+      return false;
+    },
   };
 };
 
@@ -415,6 +552,8 @@ export const NoteInkLayer = ({
   const ref = ink.paperRef;
   const { fingerWrite } = useFingerWrite();
   const [size, setSize] = useState({ width: 0, height: 0 });
+  // 다 읽기 전이나 답하지 않은 초안이 있으면 손을 받지 않는다.
+  const open = writing && !ink.locked;
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -430,10 +569,10 @@ export const NoteInkLayer = ({
       ref={ref}
       data-testid="note-ink-layer"
       data-tool={ink.tool}
-      data-writing={writing ? 'true' : 'false'}
+      data-writing={open ? 'true' : 'false'}
       data-strokes={ink.strokes.length}
       data-photos={ink.photos.length}
-      className={cn('absolute inset-0', !writing && 'pointer-events-none')}
+      className={cn('absolute inset-0', !open && 'pointer-events-none')}
     >
       {size.width > 0 && size.height > 0 && (
         <InkPhotos

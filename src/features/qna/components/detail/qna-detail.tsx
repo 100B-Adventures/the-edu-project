@@ -84,7 +84,8 @@ export function QuestionDetail({ studyRoomId, contextId, studentId }: Props) {
 
   if (isPending) return <MiniSpinner />;
 
-  if (isError) {
+  // 다시 읽기가 실패해도 앞서 받은 질문이 있으면 그대로 둔다(쓰던 답글 보존).
+  if (isError && !qnaDetail) {
     return (
       <p className="flex flex-col items-center">
         질문을 불러오는 중 오류가 발생했습니다.

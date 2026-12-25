@@ -77,6 +77,11 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // 화면 서버 메모리(P-05): 변환 폭을 1920 까지만 연다. 기본값의 3840 은 12MP 사진 한 장 변환에 약 200MB,
+    // 1920 은 약 64MB 를 더 쓴다(sharp 0.35 실측, 겹친 4건이면 약 600MB 대 250MB).
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    // 원본을 통째로 메모리에 받는 상한. 올릴 수 있는 사진보다 넉넉하게 두고 기본값 50MB 는 줄인다.
+    maximumResponseBody: 25_000_000,
     remotePatterns: [
       {
         protocol: 'https',

@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { NoteViewer } from './note-viewer';
@@ -28,6 +34,13 @@ const detail = {
   ],
 };
 
+// 저장본을 다 읽어야 필기 층이 손을 받는다.
+vi.mock('@/features/unit-note/api/collaboration-api', () => ({
+  collaborationApi: {
+    versions: vi.fn().mockResolvedValue([]),
+    photoUrls: vi.fn().mockResolvedValue({ urls: {} }),
+  },
+}));
 vi.mock('./note-ai-comment', () => ({
   NoteAiComment: () => <div data-testid="note-ai-comment" />,
   NoteAiMarker: () => (
@@ -181,8 +194,14 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     expect(screen.queryByTestId('note-ai-marker')).toBeNull();
   });
 
-  it('T-NV-ZOOM-1 머리 "전체 화면" 단추를 누르면 화면 전체로 커지고(aria-pressed, 위·아래 막대는 떠 있다) 같은 단추로 돌아온다', () => {
+  it('T-NV-ZOOM-1 머리 "전체 화면" 단추를 누르면 화면 전체로 커지고(aria-pressed, 위·아래 막대는 떠 있다) 같은 단추로 돌아온다', async () => {
     open();
+    // 저장본과 초안을 다 읽은 뒤에 손을 받는다.
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('note-ink-layer').getAttribute('data-writing')
+      ).toBe('true')
+    );
     const stage = () => screen.getByTestId('note-view-stage');
     const toggle = () => screen.getByRole('button', { name: '전체 화면' });
     expect(stage().getAttribute('data-full')).toBe('false');
@@ -226,8 +245,14 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     expect(state()).toBe('false');
   });
 
-  it('T-NV-INK-1 N4 처음부터 펜이 골라져 있고, 전체 화면이 아니어도 필기 층이 손을 받으며, 펜을 한 번 누르면 색·굵기 창이 열린다', () => {
+  it('T-NV-INK-1 N4 처음부터 펜이 골라져 있고, 전체 화면이 아니어도 필기 층이 손을 받으며, 펜을 한 번 누르면 색·굵기 창이 열린다', async () => {
     open();
+    // 저장본과 초안을 다 읽은 뒤에 손을 받는다.
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('note-ink-layer').getAttribute('data-writing')
+      ).toBe('true')
+    );
     const layer = screen.getByTestId('note-ink-layer');
     expect(layer.getAttribute('data-tool')).toBe('pen');
     expect(layer.getAttribute('data-writing')).toBe('true');

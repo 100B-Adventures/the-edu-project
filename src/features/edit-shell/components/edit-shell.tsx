@@ -206,8 +206,8 @@ export const EditShell = ({
     collapseRestoredOnPhone: coverSheet,
   });
 
-  // D9-03: 풀이 화면 아래 도구 줄(손가락 폭에서는 줄이 꺾여 124px 까지 커진다)이 본문 끝을 가리지 않게,
-  // 줄 높이를 body 변수로 알려 mvp-h-shell.css 가 본문 아래 여유를 그만큼 둔다.
+  // 풀이 화면 아래 도구 줄은 줄이 꺾이면 높아진다. 높이를 body 변수로 알려 참고 칸·아래 시트·전체 화면 여백이 따라가게 한다.
+  // body 아래 여유는 두지 않는다(막대는 sticky 라 본문을 가리지 않고, 여유를 두면 끝에서 막대가 떠올라 빈 띠가 생긴다).
   useEffect(() => {
     if (!solveScreen) return;
     const bar = document.querySelector<HTMLElement>(
@@ -391,9 +391,11 @@ export const EditShell = ({
           )}
         </div>
         <div
+          // 전체 화면: 아래 여백은 떠 있는 막대 높이를 따르고, 줄이 내용만큼 늘어야 여백이 내용 밑에 생긴다.
           className={cn(
             'gap-content-gap shell:flex-1 relative flex min-w-0 items-start',
-            full && 'shell:pt-21 shell:pb-28 min-h-dvh px-2 pt-31 pb-38',
+            full &&
+              'shell:flex-[1_0_auto] shell:pt-21 shell:pb-[max(7rem,calc(var(--edit-bar-h,0px)+2rem))] min-h-dvh shrink-0 px-2 pt-31 pb-[max(9.5rem,calc(var(--edit-bar-h,0px)+2rem))]',
             focus && !full && 'pt-14'
           )}
         >
@@ -411,7 +413,7 @@ export const EditShell = ({
                 // 좁은 폭: 오른쪽 참고 줄(떠 있음)이 필기 종이를 가리지 않게 줄 폭만큼 비켜 둔다.
                 // 전체 화면: 칸이 위·아래 여백만 빼고 화면 높이를 다 쓴다(시안 `body.full .body{height:100vh}`).
                 full &&
-                  'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-12.25rem)] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-17.25rem)]'
+                  'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-5.25rem-max(7rem,var(--edit-bar-h,0px)+2rem))] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-7.75rem-max(9.5rem,var(--edit-bar-h,0px)+2rem))]'
               )}
               data-testid="edit-shell-body"
             >
@@ -571,7 +573,6 @@ export const EditShell = ({
           )}
           aria-label="편집 도구"
           data-testid="edit-bottom-bar"
-          data-edit-bar-solve={solveScreen ? '' : undefined}
         >
           <span className="sr-only">펜 도구</span>
           {!rail &&

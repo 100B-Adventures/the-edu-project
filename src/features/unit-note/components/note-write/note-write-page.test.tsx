@@ -211,6 +211,24 @@ describe('S10 실제 unit-note version caller', () => {
     );
   });
 
+  it('T-NWR-TITLE-BLANK 제목을 다 지우고 저장하면 저장하지 않고 안내한다', async () => {
+    mocks.saveVersion.mockClear();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.type(screen.getByTestId('note-title-input'), '가');
+    await user.clear(screen.getByTestId('note-title-input'));
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
+  });
+
   it('S10-REOPEN-1 다시 열면 마지막으로 저장한 판의 글과 필기를 이어서 보여 준다', async () => {
     mocks.versions.mockResolvedValueOnce([
       { id: 1, versionNo: 1, handwriting: null },
@@ -971,8 +989,14 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
     await user.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(mocks.rename).toHaveBeenCalledTimes(1));
+    // 실패가 화면에 반영된 뒤에 누른다(부하가 걸리면 늦게 그려져 가끔 실패했다).
+    const retry = await screen.findByRole(
+      'button',
+      { name: '다시 저장' },
+      { timeout: 5000 }
+    );
     await user.type(screen.getByTestId('note-title-input'), '2');
-    await user.click(screen.getByRole('button', { name: '다시 저장' }));
+    await user.click(retry);
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
     // 쪽은 처음 한 번만 만들고, 그 뒤 고친 내용은 그 쪽의 새 판으로 저장한다.
     expect(mocks.append).toHaveBeenCalledTimes(1);
