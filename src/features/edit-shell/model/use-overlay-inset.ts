@@ -16,6 +16,16 @@ const HEAD_LEFT = 48;
 export const useOverlayInset = (full: boolean, focus: boolean) => {
   const [inset, setInset] = useState<OverlayInset | null>(null);
   useLayoutEffect(() => {
+    // 값이 같으면 이전 값을 그대로 둬 창 크기가 흔들릴 때마다 셸 전체를 다시 그리지 않는다.
+    const keep = (next: OverlayInset) =>
+      setInset((prev) =>
+        prev &&
+        prev.top === next.top &&
+        prev.bottom === next.bottom &&
+        prev.maxY === next.maxY
+          ? prev
+          : next
+      );
     const find = (testId: string) =>
       document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
     const overlaid = full || focus;
@@ -28,7 +38,7 @@ export const useOverlayInset = (full: boolean, focus: boolean) => {
       const height = window.innerHeight;
       const headBottom = head?.getBoundingClientRect().bottom ?? 0;
       if (!headBottom)
-        return setInset({ top: 0, bottom: height, maxY: height - HEAD_LEFT });
+        return keep({ top: 0, bottom: height, maxY: height - HEAD_LEFT });
       const tipBottom =
         head
           ?.querySelector('[data-testid="view-mode-tip"]')
@@ -36,7 +46,7 @@ export const useOverlayInset = (full: boolean, focus: boolean) => {
       const top = Math.ceil(Math.max(headBottom, tipBottom)) + 8;
       const barTop = bar?.getBoundingClientRect().top ?? 0;
       const bottom = barTop > top ? barTop : height;
-      setInset({ top, bottom, maxY: Math.max(top, bottom - MIN_HEIGHT - 8) });
+      keep({ top, bottom, maxY: Math.max(top, bottom - MIN_HEIGHT - 8) });
     };
     apply();
     const observer = new ResizeObserver(apply);

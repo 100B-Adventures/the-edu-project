@@ -10,6 +10,7 @@ import {
 import type { EditViewMode } from '../components/view-mode-switch';
 import type { DockAction, DockState } from './dock-reducer';
 import { RAIL_STORAGE_KEY, type RailFold } from './rail-config';
+import { readSavedDock } from './saved-dock';
 import { overProblemPlacement } from './window-placement';
 
 export const DOCK_KEY = 'odk.solve.dock';
@@ -67,7 +68,7 @@ export const useShellPersistence = ({
           ? localStorage.getItem(PHONE_DOCK_KEY)
           : null) ?? localStorage.getItem(DOCK_KEY);
       if (savedRaw) {
-        const saved = JSON.parse(savedRaw) as DockState;
+        const saved = readSavedDock(JSON.parse(savedRaw), window.innerWidth);
         dispatch({ type: 'REPLACE', state: saved });
         if (collapseRestoredOnPhone && window.innerWidth < 1024) {
           const open = new Set([

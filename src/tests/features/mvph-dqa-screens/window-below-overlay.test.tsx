@@ -1,4 +1,6 @@
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { DOCK_KEY } from '@/features/edit-shell/model/use-shell-persistence';
+import { Dialog } from '@/shared/components/ui/dialog';
 import { PAPER_FOCUS_KEY } from '@/shared/hooks/use-paper-focus';
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -198,16 +200,68 @@ describe('떠 있는 창 머리는 전체 화면 머리줄 밑에 깔리지 않�
     expect(box('explanation').top).toBeGreaterThanOrEqual(48);
   });
 
-  it('창 전체 화면은 페이지 머리줄보다 위 층이다', () => {
+  const follows = (first: Element, later: Element) =>
+    Boolean(
+      first.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  const windowFull = () => {
+    fireEvent.click(screen.getByLabelText('해설 크게'));
+    fireEvent.click(screen.getByLabelText('해설 전체 화면'));
+    return screen.getByTestId('floating-explanation');
+  };
+
+  it('창 전체 화면은 확인 창과 같은 층이고 머리줄보다 뒤에 그려진다', () => {
     open();
     enterFull();
     rail('explanation');
-    fireEvent.click(screen.getByLabelText('해설 크게'));
-    fireEvent.click(screen.getByLabelText('해설 전체 화면'));
-    expect(screen.getByTestId('floating-explanation').className).toContain(
-      'z-[calc(var(--z-layer-dialog)+1)]'
-    );
+    const win = windowFull();
+    expect(win.className).toContain('z-(--z-layer-dialog)');
+    expect(win.className).not.toContain('+1');
+    expect(win.style.zIndex).toBe('');
+    expect(follows(screen.getByTestId('edit-shell-header'), win)).toBe(true);
   });
+
+  it('창 전체 화면 위로 확인 창이 온다(같은 층, body 뒤쪽)', () => {
+    localStorage.removeItem(PAPER_FOCUS_KEY);
+    renderWithQuery(
+      <EditShell
+        rail={{ screen: 'solve' }}
+        extraPanels={[
+          {
+            id: 'explanation',
+            label: '해설',
+            content: (
+              <Dialog>
+                <Dialog.Trigger>정답 해설</Dialog.Trigger>
+                <Dialog.Content>
+                  <Dialog.Title>확인</Dialog.Title>
+                </Dialog.Content>
+              </Dialog>
+            ),
+          },
+        ]}
+      >
+        <div data-testid="solve-problem">문제</div>
+      </EditShell>
+    );
+    rail('explanation');
+    const win = windowFull();
+    fireEvent.click(screen.getByText('정답 해설'));
+    const dialog = screen.getByRole('dialog');
+    expect(win.contains(dialog)).toBe(false);
+    expect(follows(win, dialog)).toBe(true);
+    expect(dialog.className).toContain('z-(--z-layer-dialog)');
+  });
+
+  it.each(['{}', 'null'])(
+    '거절: 저장된 배치가 %s 여도 화면이 뜬다',
+    (saved) => {
+      localStorage.setItem(DOCK_KEY, saved);
+      open();
+      rail('explanation');
+      expect(screen.getByTestId('floating-explanation')).toBeInTheDocument();
+    }
+  );
 
   it('거절: 전체 화면이 아니면 해설 창 자리는 84 그대로다', () => {
     localStorage.removeItem(PAPER_FOCUS_KEY);

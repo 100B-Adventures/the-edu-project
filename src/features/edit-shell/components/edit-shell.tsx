@@ -669,8 +669,8 @@ export const EditShell = ({
               id={windowDomId(panelId)}
               data-testid={`floating-${panelId}`}
               onPointerDownCapture={() => bringToFront(panelId)}
-              // 창 전체 화면은 페이지 전체 화면 머리줄·집중 위 띠보다 위에 놓는다. 아니면 '전체 화면 닫기' 가 그 밑에 깔린다.
-              className={`border-line-line1 fixed overflow-visible border bg-white shadow-xl ${fullscreen ? 'inset-0 z-[calc(var(--z-layer-dialog)+1)]' : 'rounded-card'}`}
+              // 창 전체 화면은 머리줄·집중 위 띠와 같은 층이고 DOM 에서 뒤라 그 위에 그려진다. 층을 더 올리면 body 에 뜨는 확인 창을 덮는다.
+              className={`border-line-line1 fixed overflow-visible border bg-white shadow-xl ${fullscreen ? 'inset-0 z-(--z-layer-dialog)' : 'rounded-card'}`}
               style={
                 fullscreen
                   ? undefined
