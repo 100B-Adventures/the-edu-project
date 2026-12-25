@@ -163,7 +163,7 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     fireEvent.click(screen.getByTestId('note-open-materials'));
     const buttons = screen.getByTestId('note-float-buttons');
     // 창(z-40)보다 위. 창은 머리(접기·닫기)가 단추 줄 위에 서도록 높이 하한을 둔다.
-    expect(buttons.className).toContain('max-shell:z-50');
+    expect(buttons.className).toContain('max-shell:z-(--z-layer-disclosure)');
     expect(screen.getByTestId('note-float-window').className).toContain(
       'max-shell:min-h-60'
     );

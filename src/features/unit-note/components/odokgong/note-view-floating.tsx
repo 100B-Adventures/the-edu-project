@@ -469,7 +469,7 @@ const FloatingShell = ({
         className={cn(
           'gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+4.75rem)] z-(--z-layer-chrome) flex flex-col items-center',
           // user-flow A238: 390 은 하나를 열면 다른 하나가 닫힌다. 그러려면 아래 시트가 떠 있어도 단추가 눌려야 한다.
-          open.length > 0 && 'max-shell:z-50'
+          open.length > 0 && 'max-shell:z-(--z-layer-disclosure)'
         )}
       >
         <FloatButton
