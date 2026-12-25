@@ -263,6 +263,22 @@ export function SolutionDrawingPad({
 
   return (
     <div className={cn('flex flex-col gap-3 select-none', className)}>
+      {unread && (
+        <div
+          role="status"
+          data-testid="pad-draft-unread"
+          className="font-caption-normal text-gray-9 flex flex-wrap items-center gap-2 px-3"
+        >
+          이 기기에 남긴 초안을 읽지 못했어요.
+          <Button
+            variant="outlined"
+            onClick={reload}
+          >
+            다시 불러오기
+          </Button>
+        </div>
+      )}
+
       {/* ── 캔버스 ── */}
       <div
         ref={surfaceRef}
@@ -342,22 +358,6 @@ export function SolutionDrawingPad({
             />
           ))}
       </div>
-
-      {unread && (
-        <div
-          role="status"
-          data-testid="pad-draft-unread"
-          className="font-caption-normal text-gray-9 flex flex-wrap items-center gap-2 px-3"
-        >
-          이 기기에 남긴 초안을 읽지 못했어요.
-          <Button
-            variant="outlined"
-            onClick={reload}
-          >
-            다시 불러오기
-          </Button>
-        </div>
-      )}
 
       {controls && persistKey && savedAt && (
         <span
