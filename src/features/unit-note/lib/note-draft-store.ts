@@ -1,8 +1,8 @@
 const DB_NAME = 'odokgong-note-drafts';
 const STORE_NAME = 'drafts';
 
-/** 여는 요청, 그리고 읽기 트랜잭션이 이 시간 안에 답하지 않으면 실패로 친다(화면이 잠긴 채 남지 않게). */
-const TIMEOUT_MS = 4000;
+/** 여는 요청이 이 시간 안에 답하지 않으면 실패로 친다(화면이 잠긴 채 남지 않게). */
+const OPEN_TIMEOUT_MS = 4000;
 
 /** 트랜잭션 한 번. 연결 실패·무응답·오류·abort(용량 초과 등)는 모두 거절로 끝난다. */
 const run = <T>(
@@ -17,7 +17,10 @@ const run = <T>(
       clearTimeout(timer);
       reject(new Error(reason));
     };
-    let timer = setTimeout(() => giveUp('draft open timeout'), TIMEOUT_MS);
+    const timer = setTimeout(
+      () => giveUp('draft open timeout'),
+      OPEN_TIMEOUT_MS
+    );
     open.onblocked = () => giveUp('draft open blocked');
     open.onupgradeneeded = () => open.result.createObjectStore(STORE_NAME);
     open.onerror = () => {
@@ -35,16 +38,7 @@ const run = <T>(
         transaction.onerror = fail;
         transaction.onabort = fail;
         const request = job(transaction.objectStore(STORE_NAME));
-        transaction.oncomplete = () => {
-          clearTimeout(timer);
-          resolve(request.result);
-        };
-        // 읽는 동안 제목 칸이 잠겨 있어 읽기에만 상한을 둔다. 사진이 든 큰 초안의 쓰기는 끊지 않는다.
-        if (mode === 'readonly')
-          timer = setTimeout(() => {
-            giveUp('draft read timeout');
-            transaction.abort();
-          }, TIMEOUT_MS);
+        transaction.oncomplete = () => resolve(request.result);
       } catch (error) {
         reject(error);
       }

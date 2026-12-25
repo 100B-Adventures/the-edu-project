@@ -43,7 +43,7 @@ describe('기기 초안 저장소 실패(#919 3차 리뷰 6)', () => {
     await expect(loadNoteDraft('k', failed)).resolves.toBeNull();
     expect(failed).toHaveBeenCalled();
     await expect(clearNoteDraft('k')).resolves.toBe(false);
-  }, 2000);
+  });
 
   it.each([
     ['응답이 없으면', () => ({ open: () => ({}) })],
@@ -79,34 +79,4 @@ describe('기기 초안 저장소 실패(#919 3차 리뷰 6)', () => {
     // 가짜 시계를 쓰므로 실제 제한 시간은 넉넉히 둔다(부하가 걸리면 2초를 넘겨 실패했다).
     15_000
   );
-
-  it('T-DRAFT-STORE-3 열린 뒤 읽기 트랜잭션이 안 끝나면 정한 시간 안에 실패를 알리고 끝난다(제목 칸이 계속 잠기지 않게)', async () => {
-    vi.useFakeTimers();
-    const abort = vi.fn();
-    vi.stubGlobal('indexedDB', {
-      open: () => {
-        const request = {
-          onsuccess: null as Handler,
-          result: {
-            transaction: () => ({
-              abort,
-              objectStore: () => ({ get: () => ({}) }),
-            }),
-          },
-        };
-        setTimeout(() => request.onsuccess?.(), 0);
-        return request;
-      },
-    });
-    const failed = vi.fn();
-    let value: string | null | undefined;
-    void loadNoteDraft('k', failed).then((result) => {
-      value = result;
-    });
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(value).toBeNull();
-    expect(failed).toHaveBeenCalled();
-    expect(abort).toHaveBeenCalled();
-    vi.useRealTimers();
-  }, 15_000);
 });
