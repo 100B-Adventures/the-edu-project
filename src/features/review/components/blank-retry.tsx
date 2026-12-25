@@ -548,6 +548,16 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         ? '맞았어요 선택함'
         : '틀렸어요 선택함';
 
+  // 해설 창과 AI 질문 창이 같은 문제 시도를 쓴다. 처음 필요할 때만 만든다.
+  const ensureBlankAttempt = async () => {
+    if (aiAttemptId) return aiAttemptId;
+    const { attemptId } = await startAttempt.mutateAsync({
+      challengeId: String(challengeId),
+    });
+    setAiAttemptId(attemptId);
+    return attemptId;
+  };
+
   // 시안 solve.html 689행(백지 단계): 풀이 화면과 같은 머리·본문 틀·아래 막대를 쓴다(반반 보기로 열린다).
   return (
     <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
@@ -559,13 +569,13 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         extraPanels={[
           ...(history.panel ? [history.panel] : []),
           // 시안 백지 오른쪽 줄 'AI 질문'. AI 코치는 문제 시도 id 가 있어야 열려서, 첫 질문을 보낼 때에만 그 문제의 시도를 만든다.
-          // 시안 백지 오른쪽 줄 '해설 30 EXP'(A108): 풀이 화면과 같은 해설 창. 펼칠 때만 포인트가 나간다.
+          // 시안 백지 오른쪽 줄 해설 단추(A108): 풀이 화면과 같은 해설 창. 값의 단위는 포인트(D-121). 펼칠 때만 포인트가 나간다.
           ...(challengeId !== null
             ? [
                 {
                   id: 'explanation',
                   label: '해설',
-                  cost: '30 EXP',
+                  cost: '30 포인트',
                   content: (
                     <section
                       aria-label="해설"
@@ -573,20 +583,13 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                     >
                       <h2 className="font-body1-heading text-gray-12">해설</h2>
                       <p className="font-body2-normal text-gray-9">
-                        해설을 펼치면 30 EXP가 차감돼요. 창을 여는 것만으로는
+                        해설을 펼치면 30 포인트를 써요. 창을 여는 것만으로는
                         차감되지 않아요.
                       </p>
                       <SolutionPanel
                         attemptId={aiAttemptId}
                         isLoggedIn
-                        ensureAttempt={async () => {
-                          if (aiAttemptId) return aiAttemptId;
-                          const { attemptId } = await startAttempt.mutateAsync({
-                            challengeId: String(challengeId),
-                          });
-                          setAiAttemptId(attemptId);
-                          return attemptId;
-                        }}
+                        ensureAttempt={ensureBlankAttempt}
                       />
                     </section>
                   ),
@@ -603,14 +606,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                       challengeId={String(challengeId)}
                       attemptId={aiAttemptId}
                       isLoggedIn
-                      ensureAttempt={async () => {
-                        if (aiAttemptId) return aiAttemptId;
-                        const { attemptId } = await startAttempt.mutateAsync({
-                          challengeId: String(challengeId),
-                        });
-                        setAiAttemptId(attemptId);
-                        return attemptId;
-                      }}
+                      solutionPanelId="explanation"
+                      ensureAttempt={ensureBlankAttempt}
                     />
                   ),
                 },

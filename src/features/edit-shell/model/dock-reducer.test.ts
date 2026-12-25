@@ -56,3 +56,26 @@ describe('해설 창 크게 (A104)', () => {
     }
   );
 });
+
+describe('이미 뜬 창 다시 열기', () => {
+  const floating = { x: 100, y: 100, width: 360, height: 480 };
+
+  it.each(['explanation', 'concept-note'])(
+    'T-DOCK-OPEN-1 떠 있는 %s 창을 열면 고정 칸에 또 넣지 않는다',
+    (panelId) => {
+      const state = { docked: [], floating: { [panelId]: floating }, fullscreenId: null };
+      const next = dockReducer(state, { type: 'OPEN', panelId });
+      expect(next.docked).toEqual([]);
+      expect(next.floating[panelId]).toEqual(floating);
+    }
+  );
+
+  it.each([
+    ['떠 있는', [] as string[], { explanation: floating }],
+    ['붙어 있는', ['explanation'], {}],
+  ])('T-DOCK-OPEN-2 접힌 %s 창을 열면 펼친다', (_, docked, floats) => {
+    const state = { docked, floating: floats, fullscreenId: null, collapsed: ['explanation', 'other'] };
+    const next = dockReducer(state, { type: 'OPEN', panelId: 'explanation' });
+    expect(next.collapsed).toEqual(['other']);
+  });
+});

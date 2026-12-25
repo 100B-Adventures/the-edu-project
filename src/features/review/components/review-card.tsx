@@ -48,7 +48,7 @@ export const ReviewCard = ({ card, onOpen }: ReviewCardProps) => {
             alt=""
             fill
             unoptimized
-            className="object-top-left object-cover"
+            className="object-contain"
           />
         ) : null}
         <span

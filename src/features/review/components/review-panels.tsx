@@ -21,6 +21,7 @@ import { cn } from '@/shared/lib';
 
 import { useReviewCardsInfiniteQuery } from '../hooks/use-review';
 import { SITUATION_BUTTONS } from '../review-labels';
+import { QuestKindTag, isNewProblem, questCountText } from './quest-kind';
 import { ReviewCard } from './review-card';
 
 export type Filter =
@@ -137,7 +138,7 @@ export const QuestSection = ({
           오늘 퀘스트
         </h2>
         <small className="font-caption-normal text-gray-9 max-tablet:order-last max-tablet:basis-full">
-          추천 {quest.items.length}문제 · 누르면 문제부터 봐요
+          {questCountText(quest.items)}누르면 문제부터 봐요
         </small>
         <span className="font-body1-heading text-orange-10 ml-auto whitespace-nowrap">
           +{quest.expReward} EXP
@@ -199,6 +200,7 @@ export const QuestSection = ({
                       setFailed((list) => [...list, item.position])
                     }
                   />
+                  <QuestKindTag fresh={isNewProblem(item)} />
                   <span className="font-body1-heading max-tablet:font-caption-heading text-text-main line-clamp-2 w-full">
                     {item.title ?? item.unitTitle ?? '문제'}
                   </span>

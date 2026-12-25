@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import Image from 'next/image';
 
@@ -26,6 +26,9 @@ const ImageFrame = ({
   // next/image 는 '/'·http(s) 로 시작하지 않는 주소에서 렌더 중에 던진다(화면 전체가 죽는다).
   const [failed, setFailed] = useState(() => !/^(\/|https?:\/\/)/.test(src));
   const [attempt, setAttempt] = useState(0);
+  // 고정해 둔다. next/image 는 onError 가 바뀔 때마다 src 를 다시 넣어 그림을 새로 받는다.
+  // 그러면 연결이 끊긴 뒤 화면이 다시 그려질 때 이미 받은 그림이 오류 카드로 바뀐다.
+  const handleError = useCallback(() => setFailed(true), []);
   if (failed) {
     return (
       <EdgeCard
@@ -56,7 +59,7 @@ const ImageFrame = ({
         className={cn('max-h-105 w-full object-contain', imageClassName)}
         // 문제 그림 주소는 등록한 쪽이 정한다. 최적화 경로를 거치면 next.config 에 없는 호스트의 그림이 안 뜬다.
         unoptimized
-        onError={() => setFailed(true)}
+        onError={handleError}
       />
     </div>
   );

@@ -1,7 +1,6 @@
+import type { ReviewCard as ReviewCardData } from '@/entities/wrong-answer';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-
-import type { ReviewCard as ReviewCardData } from '@/entities/wrong-answer';
 
 import { ReviewCard } from './review-card';
 
@@ -59,5 +58,19 @@ describe('N회독 문제 카드(시안 review.html:254 .pc)', () => {
     expect(screen.getByTestId('review-card-next')).toHaveTextContent(
       '다시 풀 날 내일'
     );
+  });
+});
+
+describe('mvph 디자인 QA F10: 문제 그림', () => {
+  it('좌우를 잘라내지 않고 전체를 담는다', () => {
+    const { container } = render(
+      <ReviewCard
+        card={baseCard({ thumbUrl: 'https://example.com/q.png' })}
+        onOpen={vi.fn()}
+      />
+    );
+    const image = container.querySelector('img');
+    expect(image?.className).toContain('object-contain');
+    expect(image?.className).not.toContain('object-cover');
   });
 });
