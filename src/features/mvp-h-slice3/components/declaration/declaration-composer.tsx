@@ -109,6 +109,8 @@ export const DeclarationComposer = ({
   const [saved, setSaved] = useState<Declaration | null>(null);
   const [savedAiConsent, setSavedAiConsent] = useState(false);
   const [busy, setBusy] = useState(false);
+  // 회전 표시는 누른 버튼에만 둔다. busy 는 두 버튼을 같이 잠근다.
+  const [savingPrivate, setSavingPrivate] = useState(false);
   const [message, setMessage] = useState('');
   // 시안 de=empty: 비어 있는 채로 저장을 누르면 칸 아래에 '한 줄 이상 써요'(E-DCL-1).
   const [emptyTried, setEmptyTried] = useState(false);
@@ -183,6 +185,7 @@ export const DeclarationComposer = ({
   const save = async (wantPublic: boolean) => {
     if (!body.trim()) return setEmptyTried(true);
     setBusy(true);
+    setSavingPrivate(!wantPublic);
     setMessage('');
     setNotice('');
     try {
@@ -217,6 +220,7 @@ export const DeclarationComposer = ({
       setMessage('선언을 저장하지 못했어요. 작성한 내용은 화면에 남아 있어요.');
     } finally {
       setBusy(false);
+      setSavingPrivate(false);
     }
   };
   const publish = async () => {
@@ -450,8 +454,8 @@ export const DeclarationComposer = ({
       <div className="gap-inline-gap flex flex-wrap">
         <Button
           onClick={() => save(true)}
-          isLoading={busy}
-          disabled={under14 || publishBlocked}
+          isLoading={busy && !savingPrivate}
+          disabled={busy || under14 || publishBlocked}
           size="cta"
         >
           공개하고 다짐하기
@@ -459,6 +463,7 @@ export const DeclarationComposer = ({
         <Button
           variant="outlined"
           onClick={() => save(false)}
+          isLoading={busy && savingPrivate}
           disabled={busy}
           size="cta"
         >
