@@ -114,8 +114,8 @@ export async function loginAsStudent(page: Page) {
  * 환경마다 다르다(2026-08-24 실측: 개발 서버에선 학생이 21개 방에 속해 있었지만
  * CI 계정은 **0개**였다. 그래서 고를 방 자체가 없어 계속 실패했다).
  *
- * 씨앗 데이터가 맞기를 기대하는 대신 검사가 스스로 만든다. 이미 들어가 있으면
- * 서버가 STUDY_ROOM_NO_NEW_INVITE 를 주는데, 그건 실패가 아니라 원하는 상태다.
+ * 씨앗 데이터가 맞기를 기대하는 대신 검사가 스스로 만든다. 선생님이 초대 링크를 켜고 학생이
+ * 직접 수락한다. 이미 들어가 있으면 서버가 DUPLICATED_INVITEE 를 주는데, 그건 실패가 아니라 원하는 상태다.
  *
  * 선생님으로 로그인된 페이지에서 호출해야 한다.
  */
@@ -123,21 +123,37 @@ export async function ensureStudentEnrolled(
   page: Page,
   studyRoomId: number
 ): Promise<void> {
-  const email = process.env.E2E_STUDENT_EMAIL;
-  if (!email) return;
+  if (!process.env.E2E_STUDENT_EMAIL) return;
 
-  const response = await page.request.post(
-    `/api/v1/teacher/study-rooms/${studyRoomId}/members`,
-    { data: { studentEmailList: [email] } }
+  const invitation = await page.request.put(
+    `/api/v1/teacher/study-rooms/${studyRoomId}/invitation`,
+    { data: { enabled: true } }
   );
+  if (!invitation.ok()) {
+    throw new Error(
+      `스터디룸 ${studyRoomId} 의 초대 링크를 켜지 못했다. 응답 ${invitation.status()}`
+    );
+  }
+  const token = (await invitation.json()).data.token;
 
-  if (response.ok()) return;
+  // 선생님 로그인을 유지해야 해서 학생은 별도 컨텍스트로 로그인한다.
+  const context = await page.context().browser()!.newContext();
+  try {
+    const studentPage = await context.newPage();
+    await loginAsStudent(studentPage);
+    const response = await studentPage.request.post(
+      `/api/v1/student/study-room-invites/${token}/respond`
+    );
+    if (response.ok()) return;
 
-  const body = await response.text();
-  if (body.includes('STUDY_ROOM_NO_NEW_INVITE')) return; // 이미 멤버다
+    const body = await response.text();
+    if (body.includes('DUPLICATED_INVITEE')) return; // 이미 멤버다
 
-  throw new Error(
-    `스터디룸 ${studyRoomId} 에 E2E 학생을 넣지 못했다. ` +
-      `응답 ${response.status()}: ${body.slice(0, 200)}`
-  );
+    throw new Error(
+      `스터디룸 ${studyRoomId} 에 E2E 학생을 넣지 못했다. ` +
+        `응답 ${response.status()}: ${body.slice(0, 200)}`
+    );
+  } finally {
+    await context.close();
+  }
 }

@@ -198,22 +198,24 @@ async function createRoomAndInvite() {
   );
   if (!roomId) return null;
 
-  const invited = await request({
+  const invitation = await request({
     role: 'teacher',
+    method: 'PUT',
+    endpoint: `/api/teacher/study-rooms/${roomId}/invitation`,
+    label: 'enable-invite-link-for-qa-room',
+    body: { enabled: true },
+  });
+  const invited = await request({
+    role: 'student',
     method: 'POST',
-    endpoint: `/api/teacher/study-rooms/${roomId}/members`,
-    label: 'invite-student-to-qa-room',
-    body: { studentEmailList: [credentials.student.email] },
+    endpoint: `/api/student/study-room-invites/${invitation.data?.token}/respond`,
+    label: 'student-accepts-invite-link',
   });
   recordCheck(
     'RG4-INVITE',
-    invited.status === 200 && invited.data?.successEmailList?.length === 1,
-    '선생님 발행 초대와 자동 승인',
-    {
-      httpStatus: invited.status,
-      successCount: invited.data?.successEmailList?.length ?? 0,
-      failCount: invited.data?.failEmailList?.length ?? 0,
-    }
+    invited.status === 200,
+    '선생님 초대 링크를 학생이 수락',
+    { httpStatus: invited.status }
   );
 
   const studentRooms = await request({
