@@ -25,6 +25,7 @@ export default async function EbookChapterRoute({
     <LevelGuestShell
       title="내 서재"
       subtitle={null}
+      allowOneToOne
       backHref="/library"
     >
       <EbookChapterPage
