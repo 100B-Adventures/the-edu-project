@@ -26,6 +26,7 @@ import {
 import { sheetClass } from '../model/sheet-class';
 import { EditShellActionsContext } from '../model/shell-actions';
 import { useFloatingDrag } from '../model/use-floating-drag';
+import { belowOverlay, useOverlayInset } from '../model/use-overlay-inset';
 import { useShellPersistence } from '../model/use-shell-persistence';
 import { overProblemPlacement } from '../model/window-placement';
 import { ConceptNotePanel } from './concept-note-panel';
@@ -264,8 +265,13 @@ export const EditShell = ({
     focusSubSlot,
   };
 
-  const { beginMove, beginResize, beginUndock } = useFloatingDrag(
+  // 전체 화면 머리줄 밑에 창 머리가 깔리지 않게, 그리기와 끌기는 비켜 놓은 자리를 같이 쓴다.
+  const shownFloating = belowOverlay(
     dock.floating,
+    useOverlayInset(full, focus)
+  );
+  const { beginMove, beginResize, beginUndock } = useFloatingDrag(
+    shownFloating,
     dispatch
   );
 
@@ -649,7 +655,7 @@ export const EditShell = ({
             })}
           {bottomBar}
         </nav>
-        {Object.entries(dock.floating).map(([panelId, floating]) => {
+        {Object.entries(shownFloating).map(([panelId, floating]) => {
           const panel = panelById.get(panelId);
           if (!panel) return null;
           const fullscreen = dock.fullscreenId === panelId;
