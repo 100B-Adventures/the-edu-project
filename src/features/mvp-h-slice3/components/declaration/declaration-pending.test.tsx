@@ -146,3 +146,73 @@ describe('저장한 글의 공개 버튼', () => {
     ).not.toHaveAttribute('aria-busy');
   });
 });
+
+describe('겹치는 요청과 공개 실패', () => {
+  const pending = {
+    ...base,
+    visibility: 'PUBLIC_ANON',
+    approved: false,
+  } as Declaration;
+
+  it('T-DCL-RACE-1 내리는 중에는 주간 기록 체크가 옛 공개 상태를 보내지 않는다', async () => {
+    await writeAndPublish(pending);
+    vi.spyOn(slice3Repository, 'unpublishDeclaration').mockReturnValue(
+      new Promise<Declaration>(() => undefined)
+    );
+    const weekly = vi
+      .spyOn(slice3Repository, 'setDeclarationWeeklyLog')
+      .mockResolvedValue(pending);
+    await waitFor(() =>
+      expect(screen.getByTestId('declare-unpublish')).toBeEnabled()
+    );
+    fireEvent.click(screen.getByTestId('declare-unpublish'));
+    fireEvent.click(screen.getByTestId('declare-weekly-log'));
+    expect(weekly).not.toHaveBeenCalled();
+  });
+
+  it('T-DCL-RACE-2 주간 기록을 바꾸는 중에는 내리기가 잠긴다', async () => {
+    await writeAndPublish(pending);
+    vi.spyOn(slice3Repository, 'setDeclarationWeeklyLog').mockReturnValue(
+      new Promise<Declaration>(() => undefined)
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('declare-unpublish')).toBeEnabled()
+    );
+    fireEvent.click(screen.getByTestId('declare-weekly-log'));
+    expect(screen.getByTestId('declare-unpublish')).toBeDisabled();
+  });
+
+  it.each([
+    ['통신 실패', new Error('Network Error'), false],
+    [
+      '403',
+      Object.assign(new Error('403'), {
+        isAxiosError: true,
+        response: { status: 403 },
+      }),
+      true,
+    ],
+  ])(
+    'T-DCL-FAIL 공개가 %s 면 14세 잠금 여부가 맞다',
+    async (_n, error, locked) => {
+      vi.spyOn(slice3Repository, 'createDeclaration').mockResolvedValue(base);
+      vi.spyOn(slice3Repository, 'publishDeclaration').mockRejectedValue(error);
+      render(
+        <DeclarationComposer
+          kind="RESOLVE"
+          onKindChange={() => undefined}
+          onChanged={() => undefined}
+        />
+      );
+      fireEvent.change(screen.getByLabelText('자기선언 한 줄과 본문'), {
+        target: { value: '한 줄' },
+      });
+      const button = screen.getByRole('button', { name: '공개하고 다짐하기' });
+      fireEvent.click(button);
+      await screen.findAllByText(locked ? /만 14세 미만/ : /공개하지 못했어요/);
+      await waitFor(() =>
+        locked ? expect(button).toBeDisabled() : expect(button).toBeEnabled()
+      );
+    }
+  );
+});

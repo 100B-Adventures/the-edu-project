@@ -45,9 +45,11 @@ export const EbookSalesEntry = () => {
           <Slice3Status
             title="전자책 판매를 준비하고 있어요"
             description={
-              state === 'one'
-                ? '1:1 수업은 홈에서 이어 가세요.'
-                : '지금은 서재에서 미리보기 두 장을 읽을 수 있어요.'
+              state === 'teacher'
+                ? '학생 화면이에요'
+                : state === 'one'
+                  ? '1:1 수업은 홈에서 이어 가세요.'
+                  : '지금은 서재에서 미리보기 두 장을 읽을 수 있어요.'
             }
           />
           <div className="gap-content-gap flex flex-wrap">
@@ -55,7 +57,9 @@ export const EbookSalesEntry = () => {
               asChild
               size="cta"
             >
-              {state === 'one' ? (
+              {state === 'teacher' ? (
+                <Link href="/dashboard/teacher">학생 현황으로</Link>
+              ) : state === 'one' ? (
                 <Link href="/dashboard">홈으로</Link>
               ) : (
                 <Link href="/library">서재 미리보기</Link>
