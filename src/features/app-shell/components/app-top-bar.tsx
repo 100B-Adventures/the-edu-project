@@ -65,6 +65,7 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
           : 'h-odok-topbar-height-bare-mobile static border-transparent bg-transparent'
       )}
       data-testid="odok-top-bar"
+      data-ink-top-bar=""
       data-bare={title ? undefined : 'true'}
       data-shell-chrome
     >
