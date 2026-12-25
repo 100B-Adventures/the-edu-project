@@ -100,3 +100,49 @@ describe('저장 중 표시', () => {
     }
   );
 });
+
+describe('저장한 글의 공개 버튼', () => {
+  const saveThen = async () => {
+    const create = vi
+      .spyOn(slice3Repository, 'createDeclaration')
+      .mockResolvedValueOnce(base);
+    render(
+      <DeclarationComposer
+        kind="RESOLVE"
+        onKindChange={() => undefined}
+        onChanged={() => undefined}
+      />
+    );
+    const write = () =>
+      fireEvent.change(screen.getByLabelText('자기선언 한 줄과 본문'), {
+        target: { value: '한 줄' },
+      });
+    write();
+    fireEvent.click(screen.getByRole('button', { name: '나만 보기로 저장' }));
+    const publish = await screen.findByRole('button', {
+      name: '익명으로 공개하기',
+    });
+    await waitFor(() => expect(publish).toBeEnabled());
+    return { create, write, publish };
+  };
+
+  it('T-DCL-BUSY-3 저장 중에는 익명으로 공개하기가 잠긴다', async () => {
+    const { create, write, publish } = await saveThen();
+    create.mockReturnValue(new Promise<Declaration>(() => undefined));
+    write();
+    fireEvent.click(screen.getByRole('button', { name: '나만 보기로 저장' }));
+    expect(publish).toBeDisabled();
+  });
+
+  it('T-DCL-BUSY-4 익명으로 공개하기를 누르면 위쪽 공개 버튼은 돌지 않는다', async () => {
+    const { publish } = await saveThen();
+    vi.spyOn(slice3Repository, 'publishDeclaration').mockReturnValue(
+      new Promise<Declaration>(() => undefined)
+    );
+    fireEvent.click(publish);
+    expect(publish).toHaveAttribute('aria-busy', 'true');
+    expect(
+      screen.getByRole('button', { name: '공개하고 다짐하기' })
+    ).not.toHaveAttribute('aria-busy');
+  });
+});

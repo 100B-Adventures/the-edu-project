@@ -1,11 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { EbookLibraryPage } from './library-program-pages';
 
 const state = vi.hoisted(() => ({
   status: 'authenticated' as 'authenticated' | 'unauthenticated',
-  track: undefined as 'ONE' | 'PAID' | undefined,
+  track: 'PAID' as 'ONE' | 'PAID' | undefined,
+  failed: false,
+  refetch: vi.fn(),
 }));
 
 vi.mock('@/providers/session/session-context', () => ({
@@ -15,7 +17,11 @@ vi.mock('@/providers/session/session-context', () => ({
   }),
 }));
 vi.mock('@/features/app-shell/hooks/use-shell-track', () => ({
-  useShellTrackQuery: () => ({ data: { track: state.track } }),
+  useShellTrackQuery: () => ({
+    data: state.track ? { track: state.track } : undefined,
+    isError: state.failed,
+    refetch: state.refetch,
+  }),
 }));
 vi.mock('../api/slice3.repository', () => ({
   slice3Repository: {
@@ -28,7 +34,8 @@ vi.mock('./ebook-purchase-box', () => ({ EbookPurchaseBox: () => null }));
 describe('서재 빈 상태(시안 library.html 빈 칸)', () => {
   beforeEach(() => {
     state.status = 'authenticated';
-    state.track = undefined;
+    state.track = 'PAID';
+    state.failed = false;
   });
 
   test('T-LIB-EMPTY-1 산 학생의 빈 서재는 시안 문구와 레벨 테스트 버튼을 보인다', async () => {
@@ -61,5 +68,26 @@ describe('서재 빈 상태(시안 library.html 빈 칸)', () => {
     expect(
       screen.queryByRole('link', { name: '58일 레벨 테스트 받기' })
     ).toBeNull();
+  });
+
+  test('T-LIB-EMPTY-4 학생 구분이 늦게 오면 그동안 버튼이 없고, 1:1 로 오면 전자책 버튼이 뜬다', async () => {
+    state.track = undefined;
+    const view = render(<EbookLibraryPage />);
+    const empty = await screen.findByTestId('library-empty');
+    expect(empty.querySelector('a, button')).toBeNull();
+    state.track = 'ONE';
+    view.rerender(<EbookLibraryPage />);
+    expect(screen.getByRole('link', { name: '전자책 보기' })).toBeVisible();
+  });
+
+  test('T-LIB-EMPTY-5 학생 구분을 못 읽으면 다시 불러오기를 둔다', async () => {
+    state.track = undefined;
+    state.failed = true;
+    render(<EbookLibraryPage />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: '다시 불러오기' })
+    );
+    expect(state.refetch).toHaveBeenCalled();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 });

@@ -108,9 +108,11 @@ export const DeclarationComposer = ({
   const [under14, setUnder14] = useState(false);
   const [saved, setSaved] = useState<Declaration | null>(null);
   const [savedAiConsent, setSavedAiConsent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  // 회전 표시는 누른 버튼에만 둔다. busy 는 두 버튼을 같이 잠근다.
-  const [savingPrivate, setSavingPrivate] = useState(false);
+  // 누른 버튼 이름. 회전 표시는 그 버튼에만, 잠금(busy)은 저장·공개·내리기 버튼 전부에 둔다.
+  const [action, setAction] = useState<
+    'public' | 'private' | 'publish' | 'unpublish' | null
+  >(null);
+  const busy = action !== null;
   const [message, setMessage] = useState('');
   // 시안 de=empty: 비어 있는 채로 저장을 누르면 칸 아래에 '한 줄 이상 써요'(E-DCL-1).
   const [emptyTried, setEmptyTried] = useState(false);
@@ -184,8 +186,7 @@ export const DeclarationComposer = ({
   /** 시안 declare.html: '공개하고 다짐하기'(#pubgo) 와 '나만 보기로 저장'(#save) 두 버튼이 각자 저장한다. */
   const save = async (wantPublic: boolean) => {
     if (!body.trim()) return setEmptyTried(true);
-    setBusy(true);
-    setSavingPrivate(!wantPublic);
+    setAction(wantPublic ? 'public' : 'private');
     setMessage('');
     setNotice('');
     try {
@@ -219,21 +220,20 @@ export const DeclarationComposer = ({
     } catch {
       setMessage('선언을 저장하지 못했어요. 작성한 내용은 화면에 남아 있어요.');
     } finally {
-      setBusy(false);
-      setSavingPrivate(false);
+      setAction(null);
     }
   };
   const publish = async () => {
     if (!saved) return;
-    setBusy(true);
+    setAction('publish');
     await publishSaved(saved.id);
-    setBusy(false);
+    setAction(null);
   };
   const isPending = saved?.visibility === 'PUBLIC_ANON' && !saved.approved;
   const isLive = saved?.visibility === 'PUBLIC_ANON' && saved.approved === true;
   const unpublish = async () => {
     if (!saved) return;
-    setBusy(true);
+    setAction('unpublish');
     try {
       setSaved(await slice3Repository.unpublishDeclaration(saved.id));
       onChanged();
@@ -241,7 +241,7 @@ export const DeclarationComposer = ({
     } catch {
       setMessage('내리지 못했어요. 다시 눌러 주세요.');
     } finally {
-      setBusy(false);
+      setAction(null);
     }
   };
   const evaluation = saved
@@ -454,7 +454,7 @@ export const DeclarationComposer = ({
       <div className="gap-inline-gap flex flex-wrap">
         <Button
           onClick={() => save(true)}
-          isLoading={busy && !savingPrivate}
+          isLoading={action === 'public'}
           disabled={busy || under14 || publishBlocked}
           size="cta"
         >
@@ -463,7 +463,7 @@ export const DeclarationComposer = ({
         <Button
           variant="outlined"
           onClick={() => save(false)}
-          isLoading={busy && savingPrivate}
+          isLoading={action === 'private'}
           disabled={busy}
           size="cta"
         >
@@ -546,6 +546,7 @@ export const DeclarationComposer = ({
                   className="self-start"
                   data-testid="declare-unpublish"
                   disabled={busy}
+                  isLoading={action === 'unpublish'}
                   onClick={() => void unpublish()}
                 >
                   내리기 · 나만 보기로
@@ -596,7 +597,9 @@ export const DeclarationComposer = ({
             </label>
             <Button
               onClick={publish}
+              isLoading={action === 'publish'}
               disabled={
+                busy ||
                 isLive ||
                 isPending ||
                 (Boolean(saved.photoMediaId) && !savedConfirmed)
