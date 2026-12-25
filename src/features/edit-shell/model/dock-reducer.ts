@@ -67,10 +67,26 @@ export const dockReducer = (
   action: DockAction
 ): DockState => {
   switch (action.type) {
-    case 'OPEN':
-      return state.docked.includes(action.panelId)
-        ? state
-        : { ...state, docked: [...state.docked, action.panelId] };
+    case 'OPEN': {
+      // 접힌 창은 펼치고, 이미 떠 있는 창은 고정 칸에 또 넣지 않는다(내용 자리는 창마다 하나뿐이다).
+      const next = state.collapsed?.includes(action.panelId)
+        ? {
+            ...state,
+            collapsed: state.collapsed.filter((id) => id !== action.panelId),
+          }
+        : state;
+      if (state.floating[action.panelId]) {
+        return next.docked.includes(action.panelId)
+          ? {
+              ...next,
+              docked: next.docked.filter((id) => id !== action.panelId),
+            }
+          : next;
+      }
+      return next.docked.includes(action.panelId)
+        ? next
+        : { ...next, docked: [...next.docked, action.panelId] };
+    }
     case 'CLOSE': {
       const floating = { ...state.floating };
       delete floating[action.panelId];

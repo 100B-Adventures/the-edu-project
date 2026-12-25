@@ -549,11 +549,11 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     expect(screen.getByRole('region', { name: '문제' })).toBeVisible();
     expect(screen.getByRole('region', { name: '풀이 칸' })).toBeVisible();
   });
-  it('S23-14 시안 A108: 백지 오른쪽 줄에 해설 30 EXP 단추가 있고 누르면 해설 창이 열린다', async () => {
+  it('S23-14 시안 A108: 백지 오른쪽 줄에 해설 30 포인트 단추가 있고 누르면 해설 창이 열린다', async () => {
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     await screen.findByTestId('blank-submit');
     const button = await screen.findByTestId('edit-rail-explanation');
-    expect(button).toHaveTextContent('30 EXP');
+    expect(button).toHaveTextContent('30 포인트');
     await userEvent.click(button);
     expect(await screen.findByRole('heading', { name: '해설' })).toBeVisible();
   });

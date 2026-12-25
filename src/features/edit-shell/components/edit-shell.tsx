@@ -237,7 +237,11 @@ export const EditShell = ({
     : [];
 
   const shellActions = {
-    openPanel: (panelId: string) => dispatch({ type: 'OPEN', panelId }),
+    openPanel: (panelId: string) => {
+      dispatch({ type: 'OPEN', panelId });
+      // 이미 떠 있는 창은 맨 앞으로 올린다.
+      if (dock.floating[panelId]) bringToFront(panelId);
+    },
     dockPanel: (panelId: string) => {
       dispatch({ type: 'OPEN', panelId });
       dispatch({ type: 'DOCK', panelId });
@@ -395,7 +399,9 @@ export const EditShell = ({
           className={cn(
             'gap-content-gap shell:flex-1 relative flex min-w-0 items-start',
             full &&
-              'shell:flex-[1_0_auto] shell:pt-21 shell:max-odok-wide:pt-36 shell:pb-[max(7rem,calc(var(--edit-bar-h,0px)+2rem))] min-h-dvh shrink-0 px-2 pt-31 pb-[max(9.5rem,calc(var(--edit-bar-h,0px)+2rem))]',
+              'shell:flex-[1_0_auto] shell:pt-21 shell:pb-[max(7rem,calc(var(--edit-bar-h,0px)+2rem))] min-h-dvh shrink-0 px-2 pt-31 pb-[max(9.5rem,calc(var(--edit-bar-h,0px)+2rem))]',
+            // 1024~1279 의 두 줄 머리는 풀이 화면에만 있다.
+            full && solveScreen && 'shell:max-odok-wide:pt-36',
             focus && !full && 'pt-14'
           )}
         >
