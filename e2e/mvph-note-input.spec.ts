@@ -385,7 +385,7 @@ for (const width of [390, 1024, 1440]) {
       expect(first.width / paper.width).toBeGreaterThan(0.55);
       expect(first.width / paper.width).toBeLessThan(0.65);
       await expect(page.locator('[data-handle]')).toHaveCount(4);
-      await expect(page.getByRole('menuitem', { name: '빼기' })).toBeVisible();
+      await expect(page.getByRole('button', { name: '빼기' })).toBeVisible();
       await shot(page, `photo-${width}-selected-handles`);
       await attachPhoto(page, 2);
       const second = await rectOf(selectedPhoto(page));
