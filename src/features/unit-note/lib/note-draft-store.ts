@@ -9,6 +9,8 @@ const TIMEOUT_MS = 4000;
  * 저장소에서 막는다. 실패 뒤에 시작한 읽기가 성공해야 풀린다.
  */
 const failedReads = new Map<string, number>();
+/** 성공한 읽기 가운데 가장 늦게 시작한 것의 순번. 그보다 먼저 시작한 읽기의 늦은 실패는 잠그지 않는다. */
+const succeededReads = new Map<string, number>();
 let sequence = 0;
 
 /** 트랜잭션 한 번. 연결 실패·무응답·오류·abort(용량 초과 등)는 모두 거절로 끝난다. */
@@ -74,10 +76,12 @@ export const loadNoteDraft = async (
   const started = ++sequence;
   try {
     const value = await run('readonly', (store) => store.get(key));
+    succeededReads.set(key, Math.max(started, succeededReads.get(key) ?? 0));
     if (started > (failedReads.get(key) ?? 0)) failedReads.delete(key);
     return typeof value === 'string' ? value : null;
   } catch {
-    failedReads.set(key, ++sequence);
+    if (started > (succeededReads.get(key) ?? 0))
+      failedReads.set(key, ++sequence);
     onError?.();
     return null;
   }

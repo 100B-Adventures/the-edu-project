@@ -17,7 +17,10 @@ vi.mock('@/shared/components/ui/bottom-toast', () => ({
 type Handler = (() => void) | null;
 
 /** 읽기(get)만 마음대로 끝내는 IndexedDB. 쓰기·지우기는 성공하고 부른 기록이 남는다. */
-const fakeIndexedDb = (read: () => 'ok' | 'error' | 'hang') => {
+const fakeIndexedDb = (
+  read: () => 'ok' | 'error' | 'hang',
+  stored = '{"strokes":[],"photos":[]}'
+) => {
   const calls = { put: vi.fn(), delete: vi.fn(), abort: vi.fn() };
   vi.stubGlobal('indexedDB', {
     open: () => {
@@ -33,7 +36,7 @@ const fakeIndexedDb = (read: () => 'ok' | 'error' | 'hang') => {
               objectStore: () => ({
                 put: (value: string) => (calls.put(value), {}),
                 delete: (key: string) => (calls.delete(key), {}),
-                get: () => ({ result: '{"strokes":[],"photos":[]}' }),
+                get: () => ({ result: stored }),
               }),
             };
             const outcome = mode === 'readonly' ? read() : 'ok';
@@ -78,7 +81,7 @@ describe('못 읽은 초안 칸은 덮지도 지우지도 않는다', () => {
     expect(calls.abort).toHaveBeenCalled();
   });
 
-  it('T-DRAFT-UNREAD-2 읽기가 오류로 끝나면 남은 시간 상한이 끝난 트랜잭션을 건드리지 않는다', async () => {
+  it('T-DRAFT-UNREAD-2 상한 타이머 해제: 읽기가 오류로 끝난 뒤 4초가 지나도 끝난 트랜잭션에 abort 를 부르지 않는다', async () => {
     const calls = fakeIndexedDb(() => 'error');
     void loadNoteDraft('u2');
     await tick();
@@ -137,7 +140,7 @@ describe('못 읽은 초안 칸은 덮지도 지우지도 않는다', () => {
     }
   );
 
-  it('T-DRAFT-UNREAD-6 거절: 지난 노트의 늦은 읽기 실패는 새 노트를 "저장 불가"로 만들지 않는다', async () => {
+  it('T-DRAFT-UNREAD-6 alive 확인: 지난 노트의 늦은 읽기 실패는 새 노트를 "저장 불가"로 만들지 않는다', async () => {
     const outcomes: ('ok' | 'hang')[] = ['hang', 'ok'];
     fakeIndexedDb(() => outcomes.shift() ?? 'ok');
     const { result, rerender } = renderHook((key) => useNoteDraft(key), {
@@ -147,5 +150,35 @@ describe('못 읽은 초안 칸은 덮지도 지우지도 않는다', () => {
     rerender('u6-new');
     await tick();
     expect(result.current.unavailable).toBe(false);
+  });
+
+  it('T-DRAFT-UNREAD-7 옛 읽기가 늦게 실패해도 그 뒤에 시작한 읽기가 성공했으면 다시 잠그지 않는다', async () => {
+    const outcomes: ('ok' | 'hang')[] = ['hang', 'ok'];
+    const calls = fakeIndexedDb(() => outcomes.shift() ?? 'ok');
+    void loadNoteDraft('u7');
+    await tick(100);
+    void loadNoteDraft('u7');
+    await tick();
+    void saveNoteDraft('u7', 'v').catch(() => undefined);
+    await tick();
+    expect(calls.put).toHaveBeenCalledWith('v');
+  });
+
+  it('T-DRAFT-UNREAD-8 거절: 못 읽은 상태로 제출한 뒤에는, 제출보다 오래된 사진 초안을 되살리지 않는다', async () => {
+    const outcomes: ('ok' | 'error')[] = ['error', 'ok'];
+    fakeIndexedDb(
+      () => outcomes.shift() ?? 'ok',
+      '{"savedAt":1,"photos":[{"id":"old","mediaId":"m","x":0,"y":0,"w":1,"ar":1}]}'
+    );
+    const first = renderHook(() =>
+      usePhotoDraft('u8', { photos: [], setPhotos: vi.fn() })
+    );
+    await tick();
+    act(() => first.result.current.clear());
+    first.unmount();
+    const setPhotos = vi.fn();
+    renderHook(() => usePhotoDraft('u8', { photos: [], setPhotos }));
+    await tick();
+    expect(setPhotos).not.toHaveBeenCalled();
   });
 });
