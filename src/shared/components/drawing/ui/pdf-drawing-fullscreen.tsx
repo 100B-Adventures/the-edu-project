@@ -128,8 +128,8 @@ export function PdfDrawingFullscreen({
       documentRef.current = documentId;
       waitingRef.current = {};
     } else if (loadedPageRef.current !== pageRef.current) {
-      if (strokesRef.current.length > 0)
-        waitingRef.current[pageRef.current] = strokesRef.current;
+      // 비었으면 빈 것으로 적는다(앞서 들고 있던 획이 다시 나오지 않게).
+      waitingRef.current[pageRef.current] = strokesRef.current;
     }
     pageRef.current = currentPage;
     loadedPageRef.current = null;

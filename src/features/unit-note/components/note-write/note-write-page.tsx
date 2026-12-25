@@ -81,7 +81,9 @@ import {
 } from './note-write-notices';
 import {
   type SavedHandwriting,
+  keepsOriginalImage,
   parseSavedHandwriting,
+  useUnreadableSaved,
 } from './saved-handwriting';
 import { useNoteDraft } from './use-note-draft';
 import { useNotePadHeight } from './use-note-pad-height';
@@ -241,7 +243,6 @@ export const NoteWritePage = ({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
-  // 다시 열면 마지막으로 저장한 판(글·필기)을 그대로 이어서 보여 준다.
   const draftKey = `${nodeId}:${pageId ?? 'new'}`;
   // 시안 E-NWR-5: 저장하지 않은 채 나갔던 초안이 이 기기에 있으면 "이어 쓰기"를 제안한다.
   const draft = useNoteDraft(draftKey);
@@ -252,8 +253,7 @@ export const NoteWritePage = ({
     enabled: !isNew,
     retry: 1,
   });
-  // 저장본은 한 번이라도 제대로 읽은 뒤에만 종이에 올린다. 실패를 '읽음'으로 치면 다시 불러왔을 때 글·사진을 되살리지 않은 채 덮어쓰게 된다.
-  // 한 번 읽은 뒤의 재조회 실패는 쓰던 종이를 걷지 않는다.
+  // 저장본은 한 번 제대로 읽은 뒤에만 올린다(실패를 '읽음'으로 치면 덮어쓴다). 그 뒤의 재조회 실패는 종이를 걷지 않는다.
   const loadedOnceRef = useRef(false);
   if (versionsQuery.isFetchedAfterMount && versionsQuery.isSuccess)
     loadedOnceRef.current = true;
@@ -261,6 +261,7 @@ export const NoteWritePage = ({
   const loadFailed = !padReady && versionsQuery.isError;
   const latest = versionsQuery.data?.at(-1);
   const latestSaved = parseSavedHandwriting(latest?.handwriting);
+  const unreadable = useUnreadableSaved(latest?.handwriting, latestSaved);
   if (!isNew && padReady && strokeSigRef.current === null)
     strokeSigRef.current = strokeSig(latestSaved?.strokes ?? []);
   // 사진 되살리기 같은 늦게 끝나는 일이 다른 노트로 넘어간 뒤의 화면을 건드리지 않게 하는 세대 번호.
@@ -277,8 +278,7 @@ export const NoteWritePage = ({
     hydratedRef.current = true;
     draft.base.current = latest?.versionNo ?? 0;
     if (latestSaved?.text) setText((current) => current || latestSaved.text);
-    // 저장된 판에 실린 사진을 되살린다(FDD §5.1): v2 는 개체 목록(보이는 주소는 NB-23), 옛 배경 한 장은 개체 하나로 읽는다.
-    // 되살리는 동안은 저장을 막아, 사진 없이 덮어쓰는 일이 없게 한다.
+    // 저장된 판의 사진을 되살린다(FDD §5.1, 보이는 주소는 NB-23). 되살리는 동안은 저장을 막는다.
     const saved = parseInkDocument(latest?.handwriting);
     // 획은 여기서 문서에 올린다. 필기 칸의 기기 칸(persistKey)은 쓰지 않는다: 초안은 노트마다 한 칸이다.
     if (latestSaved?.strokes.length)
@@ -338,9 +338,8 @@ export const NoteWritePage = ({
     () => draft.write(buildDraft),
     !draft.unavailable
   );
-  // 새 노트는 그림으로 올려 쪽을 만들므로 필기가 한 획이라도 있어야 저장된다. '지금 판을 덮어써도 되는가' 한 값: 저장본을 다 읽었고(새 노트는 읽을 것이 없다) 사진 되살리기가 끝났고 실패하지 않았을 때만 저장한다.
-  // 저장 단추·도구 막대 저장·쪽 추가가 모두 이 값을 쓴다(읽기 전이나 읽기 실패 때 빈 판이 최신 판이 되는 것을 막는다).
-  const canOverwrite = padReady && !restoring && !restoreFailed;
+  // 새 노트는 획이 있어야 저장된다. 저장 단추·도구 막대·쪽 추가가 함께 쓰는 '지금 판을 덮어써도 되는가'(읽기 전·실패 때 빈 판이 최신 판이 되지 않게).
+  const canOverwrite = padReady && !restoring && !restoreFailed && !unreadable;
   const canSave =
     canOverwrite &&
     !draft.locked &&
@@ -452,7 +451,8 @@ export const NoteWritePage = ({
       const targetPageId = pageId ?? createdPageRef.current ?? undefined;
       if (targetPageId !== undefined) {
         const uploaded =
-          strokes.length > 0 || settled.length > 0
+          !keepsOriginalImage(unitDetail?.pages, targetPageId) &&
+          (strokes.length > 0 || settled.length > 0)
             ? await drawingUpload.uploadDrawingAsync(drawing)
             : null;
         const version = await collaborationApi.saveVersion(

@@ -1,5 +1,8 @@
+import { useEffect } from 'react';
+
 import type { DraftPhotoObject } from '@/features/unit-note/lib/ink-draft';
 import type { Stroke } from '@/shared/components/drawing';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 
 import type { DraftPhoto } from '../../lib/draft-photo';
 
@@ -41,3 +44,29 @@ export const parseSavedHandwriting = (
     return null;
   }
 };
+
+/** 저장 판이 있는데 해석하지 못하면 알린다. 빈 판으로 보고 덮어쓰지 않는다. */
+export const useUnreadableSaved = (
+  raw: string | null | undefined,
+  parsed: SavedHandwriting | null
+) => {
+  const unreadable = Boolean(raw) && !parsed;
+  useEffect(() => {
+    if (unreadable)
+      showBottomToast('저장한 노트를 해석하지 못해 지금은 고칠 수 없어요.');
+  }, [unreadable]);
+  return unreadable;
+};
+
+/** 올린 사진·선생님 쪽은 원본 그림을 필기 그림으로 바꾸지 않는다. */
+export const keepsOriginalImage = (
+  pages: ReadonlyArray<{ pageId: number; source?: string }> | undefined,
+  pageId: number
+) =>
+  Boolean(
+    pages?.some(
+      (page) =>
+        page.pageId === pageId &&
+        (page.source === 'UPLOAD' || page.source === 'TEACHER')
+    )
+  );

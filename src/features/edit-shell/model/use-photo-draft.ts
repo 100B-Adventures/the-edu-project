@@ -88,6 +88,8 @@ export function usePhotoDraft(
   heldRef.current = held;
   /** 묻는 중에 새로 붙인 사진을 초안 칸에 덧붙인 적이 있다. */
   const addedRef = useRef(false);
+  /** 묻는 중에 낸 사진. 묻던 초안에 다시 덧붙이지 않는다. */
+  const sentRef = useRef(new Set<string>());
   const [pending, setPending] = useState<PhotoObject[] | null>(null);
   const pendingRef = useRef(pending);
   pendingRef.current = pending;
@@ -164,7 +166,9 @@ export function usePhotoDraft(
           ({ id }) => id
         )
       );
-      const added = storeRef.current.photos.filter(({ id }) => !known.has(id));
+      const added = storeRef.current.photos.filter(
+        ({ id }) => !known.has(id) && !sentRef.current.has(id)
+      );
       if (added.length === 0 && !addedRef.current) return;
       addedRef.current = added.length > 0;
       await save([...waiting.photos, ...added], waiting.versionNo);
@@ -217,12 +221,16 @@ export function usePhotoDraft(
 
   /** 제출·저장이 끝났으면 초안을 치운다. 보여 주지 못한 초안은 남기고 다음에 묻는다. */
   const clear = useCallback(() => {
-    if (!draftKey || pendingRef.current) return;
-    if (heldRef.current) {
+    if (!draftKey) return;
+    const waiting = pendingRef.current
+      ? { photos: pendingRef.current }
+      : heldRef.current;
+    if (waiting) {
       // 낸 사진은 빼고, 보여 주기만 한 초안만 남긴다.
+      storeRef.current.photos.forEach(({ id }) => sentRef.current.add(id));
       if (addedRef.current) {
         addedRef.current = false;
-        void save(heldRef.current.photos, heldRef.current.versionNo).catch(
+        void save(waiting.photos, waiting.versionNo).catch(
           notifyDraftSaveFailed
         );
       }

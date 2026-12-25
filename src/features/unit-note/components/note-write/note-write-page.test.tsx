@@ -1204,3 +1204,52 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     expect(mocks.saveVersion).not.toHaveBeenCalled();
   });
 });
+
+describe('저장본을 지키는 고치기 저장', () => {
+  const edit = async () => {
+    mocks.saveVersion.mockReset();
+    mocks.saveVersion.mockResolvedValue({ id: 7, versionNo: 3 });
+    mocks.upload.mockReset();
+    mocks.upload.mockResolvedValue({ mediaId: 'media-edit' });
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await unlockedTitle();
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    return user;
+  };
+  afterEach(() => {
+    mocks.detail.mockReturnValue({ data: undefined });
+    mocks.versions.mockResolvedValue([]);
+  });
+
+  it.each(['UPLOAD', 'TEACHER'])(
+    'T-NWR-KEEP-1 %s 쪽은 원본 그림을 필기 그림으로 바꾸지 않는다',
+    async (source) => {
+      mocks.detail.mockReturnValue({
+        data: {
+          detail: { title: '노트', teachingLayers: [], pages: [{ pageId: 91, source }] },
+        },
+      });
+      const user = await edit();
+      await user.click(screen.getByRole('button', { name: '저장' }));
+      await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalledTimes(1));
+      expect(mocks.saveVersion.mock.calls[0]![3]).toBeUndefined();
+      expect(mocks.upload).not.toHaveBeenCalled();
+    }
+  );
+
+  it('T-NWR-KEEP-2 거절: 저장 판을 해석하지 못하면 빈 판으로 보고 저장하지 않는다', async () => {
+    mocks.versions.mockResolvedValue([
+      { id: 1, versionNo: 1, handwriting: '{깨진 값' },
+    ]);
+    await edit();
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
+  });
+});

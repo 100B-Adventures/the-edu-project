@@ -377,4 +377,49 @@ describe('SolutionDrawingPad 초안 읽기의 빈틈', () => {
       expect(screen.queryByTestId('pad-draft-held')).toBeNull();
     }
   );
+
+  const openHeld = async (key: string) => {
+    window.localStorage.setItem(`stroke-draft-ask:${key}`, '1');
+    storageMocks.loadPageStrokes.mockResolvedValue([old]);
+    const view = render(<Harness persistKey={key} />);
+    await wait(30);
+    act(() => ink.addStroke(drawn));
+    await wait(1100);
+    expect(saves().at(-1)).toEqual([key, 0, [old, drawn]]);
+    return view;
+  };
+
+  it('T-PAD-HELD-1 묻는 중에 쓴 획을 모두 지우면 초안에도 남지 않는다', async () => {
+    await openHeld('held-erase');
+    act(() => ink.clearStrokes());
+    await wait(1100);
+    expect(saves().at(-1)).toEqual(['held-erase', 0, [old]]);
+  });
+
+  it('T-PAD-HELD-2 묻는 중에 쓰고 낸 획은 초안에 남지 않는다', async () => {
+    const view = await openHeld('held-reset');
+    view.rerender(
+      <Harness
+        persistKey="held-reset"
+        reset={1}
+      />
+    );
+    await wait(1100);
+    expect(saves().at(-1)).toEqual(['held-reset', 0, [old]]);
+  });
+
+  it('T-PAD-HELD-3 묻는 중에 패드가 다시 만들어져도 옛 필기를 덮지 않고 계속 묻는다', async () => {
+    const view = await openHeld('held-remount');
+    view.rerender(
+      <Harness
+        persistKey="held-remount"
+        shown={false}
+      />
+    );
+    view.rerender(<Harness persistKey="held-remount" />);
+    await wait(30);
+    await wait(1100);
+    expect(screen.getByTestId('pad-draft-held')).toBeTruthy();
+    expect(saves().at(-1)).toEqual(['held-remount', 0, [old, drawn]]);
+  });
 });
