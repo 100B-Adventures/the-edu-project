@@ -279,7 +279,6 @@ describe('SolutionDrawingPad 늦게 읽힌 빈 초안', () => {
 });
 
 describe('SolutionDrawingPad 초안 읽기의 빈틈', () => {
-  const server: Stroke = { ...savedStroke, id: 'server' };
   const old: Stroke = { ...savedStroke, id: 'old' };
   const drawn: Stroke = { ...savedStroke, id: 'drawn' };
   let ink: ReturnType<typeof useStrokes>;
