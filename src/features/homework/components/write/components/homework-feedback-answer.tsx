@@ -8,7 +8,7 @@ import {
   useDeleteTeacherHomeworkFeedback,
   useUpdateTeacherHomeworkFeedback,
 } from '@/features/homework/hooks/teacher/useTeacherHomeworkFeedbackMutations';
-import { DialogAction, DialogState } from '@/shared/components/dialog';
+import { DialogAction } from '@/shared/components/dialog';
 import {
   TextEditor,
   TextViewer,
@@ -23,8 +23,6 @@ import { classifyHomeworkError, handleApiError } from '@/shared/lib/errors';
 import { getRelativeTimeString } from '@/shared/lib/utils';
 import type { JSONContent } from '@tiptap/react';
 
-import { HomeworkDialog } from '../../dialog';
-
 type Props = {
   content: string;
   rawContent?: string;
@@ -32,7 +30,6 @@ type Props = {
   studyRoomId: number;
   homeworkStudentId: number;
   homeworkId: number;
-  dialog: DialogState;
   dispatch: (action: DialogAction) => void;
 };
 
@@ -43,7 +40,6 @@ export const FeedbackAnswer = ({
   studyRoomId,
   homeworkStudentId,
   homeworkId,
-  dialog,
   dispatch,
 }: Props) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -144,14 +140,6 @@ export const FeedbackAnswer = ({
 
   return (
     <>
-      <HomeworkDialog
-        state={dialog}
-        dispatch={dispatch}
-        content={content}
-        studyRoomId={studyRoomId}
-        homeworkStudentId={homeworkStudentId}
-        homeworkId={homeworkId}
-      />
       <div className="border-line-line1 flex flex-col gap-5 rounded-xl border bg-white px-8 py-8">
         <div className="flex flex-row justify-between">
           <div className="flex flex-row items-center gap-3">

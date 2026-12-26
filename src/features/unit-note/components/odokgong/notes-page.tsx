@@ -32,6 +32,7 @@ import { PinBar } from './pin-bar';
 import { ProblemImportDialog } from './problem-import-dialog';
 import { ProgramTaskStrip } from './program-task-strip';
 import { SubjectChips } from './subject-chips';
+import { TeacherBoardStrip } from './teacher-board-strip';
 import { UnitNotesBelow } from './unit-notes-below';
 
 /**
@@ -241,6 +242,8 @@ export const NotesPage = () => {
       )}
       {/* 불러오는 중·실패는 위에서 걸렀다. 여기의 ScreenState 는 오프라인 안내만 맡는다. */}
       <ScreenState status="ready">
+        {/* 노트가 하나도 없는 빈 화면에는 그리지 않는다(정의서). */}
+        {(hasAnyNote || activeNodeId !== null) && <TeacherBoardStrip />}
         <ProgramTaskStrip
           nodes={allLeaves}
           today={new Date().toLocaleDateString('sv-SE')}

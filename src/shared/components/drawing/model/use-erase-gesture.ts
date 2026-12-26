@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { eraseCircleFromStrokes } from '../lib/split-stroke';
 import type { PageSize, Stroke } from '../types';
@@ -33,6 +33,11 @@ export function useEraseGesture({
   const lastRef = useRef<{ x: number; y: number } | null>(null);
   const optionsRef = useRef({ getStrokes, paintLocal, pageSize, onCommit });
   optionsRef.current = { getStrokes, paintLocal, pageSize, onCommit };
+
+  // 문지르는 중에 크기가 바뀌면 직전 위치는 옛 캔버스의 px 다. 새 좌표와 잇지 않는다.
+  useEffect(() => {
+    lastRef.current = null;
+  }, [pageSize.width, pageSize.height]);
 
   const begin = useCallback(() => {
     startRef.current = optionsRef.current.getStrokes();

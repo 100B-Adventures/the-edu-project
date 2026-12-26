@@ -1,18 +1,23 @@
+import { LevelGuestShell } from '@/features/app-shell/components/level-guest-shell';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { EbookLibraryPage } from './library-program-pages';
 
 const state = vi.hoisted(() => ({
+  role: 'ROLE_STUDENT',
   status: 'authenticated' as 'authenticated' | 'unauthenticated',
   track: 'PAID' as 'ONE' | 'PAID' | undefined,
   failed: false,
   refetch: vi.fn(),
 }));
 
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ cancelQueries: vi.fn() }),
+}));
 vi.mock('@/providers/session/session-context', () => ({
   useSession: () => ({
-    member: { role: 'ROLE_STUDENT' },
+    member: { role: state.role },
     status: state.status,
   }),
 }));
@@ -33,6 +38,7 @@ vi.mock('./ebook-purchase-box', () => ({ EbookPurchaseBox: () => null }));
 
 describe('서재 빈 상태(시안 library.html 빈 칸)', () => {
   beforeEach(() => {
+    state.role = 'ROLE_STUDENT';
     state.status = 'authenticated';
     state.track = 'PAID';
     state.failed = false;
@@ -89,5 +95,20 @@ describe('서재 빈 상태(시안 library.html 빈 칸)', () => {
     );
     expect(state.refetch).toHaveBeenCalled();
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  test('T-LIB-EMPTY-6 선생님이 서재를 열면 틀이 학생 화면 안내와 학생 현황 길을 보이고 본문은 안 그린다', () => {
+    state.role = 'ROLE_TEACHER';
+    render(
+      <LevelGuestShell allowOneToOne>
+        <EbookLibraryPage />
+      </LevelGuestShell>
+    );
+    expect(screen.getByText('학생 화면이에요')).toBeVisible();
+    expect(screen.getByRole('link', { name: '학생 현황으로' })).toHaveAttribute(
+      'href',
+      '/dashboard/teacher'
+    );
+    expect(screen.queryByTestId('library-empty')).toBeNull();
   });
 });

@@ -297,7 +297,10 @@ const FloatWindow = ({
         'shell:fixed shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
         big && 'shell:h-[min(80vh,760px)] shell:w-[min(760px,70vw)]',
         // 좁은 폭: 머리(접기·닫기)가 창 위에 남는 동그라미 단추 줄보다 위에 서는 높이.
-        min ? 'h-auto' : cn(className, 'max-shell:min-h-60'),
+        min
+          ? 'h-auto'
+          : // 낮은 화면에서는 화면 높이에 묶는다(닫기 단추가 화면 밖으로 잘리지 않게).
+            cn(className, 'max-shell:min-h-[min(15rem,calc(100dvh-5rem))]'),
         front && 'shell:z-21'
       )}
     >
@@ -469,7 +472,8 @@ const FloatingShell = ({
         className={cn(
           'gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+4.75rem)] z-(--z-layer-chrome) flex flex-col items-center',
           // user-flow A238: 390 은 하나를 열면 다른 하나가 닫힌다. 그러려면 아래 시트가 떠 있어도 단추가 눌려야 한다.
-          open.length > 0 && 'max-shell:z-(--z-layer-disclosure)'
+          // 창(z-40)보다 위, 튜토리얼 카드·완료 화면(disclosure)보다 아래.
+          open.length > 0 && 'max-shell:z-[calc(var(--z-layer-disclosure)-1)]'
         )}
       >
         <FloatButton

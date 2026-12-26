@@ -63,7 +63,7 @@ export const useNoteBoardUrls = (teachingNoteId: number) => {
   const query = useNoteAttachmentsQuery(teachingNoteId);
   return {
     isPending: query.isPending,
-    data: query.data?.boards.map((board) => board.url),
+    data: query.data?.lessonBoards,
   };
 };
 

@@ -1,9 +1,10 @@
 import { useContext } from 'react';
 
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
+import { FocusStrip } from '@/features/edit-shell/components/focus-strip';
 import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { visibleBand } from '@/shared/components/drawing/lib/visible-band';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithQuery } from '../mvp-h-slice1/helpers';
@@ -87,8 +88,7 @@ describe('편집 셸 전체 화면(AC-77l · A078·A103·A106)', () => {
 
   it('T-ELM-FULL-BAR 아래 막대는 사진 배치가 보는 표식을 달고 있어 보이는 띠에서 빠진다', () => {
     open();
-    const rect = (top: number, height: number) =>
-      ({ top, height }) as DOMRect;
+    const rect = (top: number, height: number) => ({ top, height }) as DOMRect;
     vi.spyOn(
       screen.getByTestId('edit-bottom-bar'),
       'getBoundingClientRect'
@@ -100,5 +100,23 @@ describe('편집 셸 전체 화면(AC-77l · A078·A103·A106)', () => {
       top: 0,
       bottom: 600,
     });
+  });
+
+  it('T-ELM-FULL-TOP 머리 줄과 집중 띠는 위 막대 표식을 단다', () => {
+    open();
+    expect(screen.getByTestId('edit-shell-header')).toHaveAttribute(
+      'data-ink-top-bar'
+    );
+    render(
+      <FocusStrip
+        title="집중 중"
+        onSubSlot={vi.fn()}
+        onFull={vi.fn()}
+        onOff={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('focus-strip')).toHaveAttribute(
+      'data-ink-top-bar'
+    );
   });
 });

@@ -19,8 +19,6 @@ export const HomeworkDialog = ({
   dispatch,
   studyRoomId,
   homeworkId,
-  homeworkStudentId,
-  content,
   onRefresh,
   onPushList,
 }: {
@@ -28,8 +26,6 @@ export const HomeworkDialog = ({
   dispatch: (action: DialogAction) => void;
   studyRoomId: number;
   homeworkId: number;
-  homeworkStudentId?: number;
-  content?: string;
   onRefresh?: () => void; // homework list에서 삭제 시 refresh
   onPushList?: () => void; // homework detail에서 삭제시 list로 이동
 }) => {
@@ -40,6 +36,11 @@ export const HomeworkDialog = ({
   const { mutate: removeTeacherHomework } = useTeacherDeleteHomework();
   const { mutate: removeFeedback } = useDeleteTeacherHomeworkFeedback();
   const { mutate: removeStudentHomework } = useRemoveStudentHomework();
+
+  // 어느 학생 것인지는 누른 카드가 payload 에 실은 값만 쓴다.
+  const payload = state.status === 'open' ? state.payload : undefined;
+  const homeworkStudentId = payload?.homeworkStudentId;
+  const content = payload?.content;
 
   // 선생님 homework 삭제
   const handleHomeworkDelete = () => {
@@ -78,11 +79,13 @@ export const HomeworkDialog = ({
 
   // homework 선생님 feedback 삭제
   const handleFeedbackDelete = () => {
+    if (homeworkStudentId === undefined) return;
+
     removeFeedback(
       {
         studyRoomId,
         homeworkId,
-        homeworkStudentId: homeworkStudentId!,
+        homeworkStudentId,
         content,
       },
       {
@@ -103,11 +106,13 @@ export const HomeworkDialog = ({
 
   // 학생이 제출한 homework 삭제
   const handleStudentHomeworkDelete = () => {
+    if (homeworkStudentId === undefined) return;
+
     removeStudentHomework(
       {
         studyRoomId,
         homeworkId,
-        homeworkStudentId: homeworkStudentId!,
+        homeworkStudentId,
         content: content!,
       },
       {

@@ -20,6 +20,7 @@ import { useSession } from '@/providers/session/session-context';
 import { Select } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
 import { trackDedu101ListScrollDepth } from '@/shared/lib/analytics';
+import { routeSlot } from '@/shared/lib/route-slot';
 import { useMemberStore } from '@/store';
 
 export default function ListLayoutClient({
@@ -302,7 +303,7 @@ export default function ListLayoutClient({
             </div>
             <div className="relative">
               <div className={isPending ? 'opacity-0' : 'opacity-100'}>
-                {children}
+                {routeSlot(children)}
               </div>
               {isPending && (
                 <div className="absolute inset-0 bg-white/70 backdrop-blur-[1px]">
