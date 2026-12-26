@@ -15,6 +15,9 @@ import { hidesPageImage } from '@/features/unit-note/lib/hide-page-image';
 import {
   INK_AUTOSAVE_MS,
   draftToPhotos,
+  lostPhotos,
+  restoreLostPhotos,
+  type LostPhoto,
   legacyPhotoToObject,
   notifyDraftSaveFailed,
   notifyDraftTrimmed,
@@ -185,7 +188,7 @@ type InkDraft = {
   strokes: Stroke[];
   photos?: Parameters<typeof draftToPhotos>[0];
   /** 용량 때문에 못 담은 사진. 이어 쓸 때 서버 판에 있으면 그것을 살린다. */
-  lost?: Array<{ id: string; legacy?: boolean }>;
+  lost?: LostPhoto[];
   legacyMoved?: boolean;
 };
 
@@ -242,6 +245,8 @@ export const useNoteInk = (
   const legacyMovedRef = useRef(false);
   /** 지금 쪽의 서버 판 사진(옛 배경 한 장 포함). */
   const savedPhotosRef = useRef<PhotoObject[]>([]);
+  /** 지금 쪽에 저장한 필기가 있다(올린 사진 원본을 감출 조건). */
+  const savedRef = useRef(false);
   const loadedFor = useRef<number | null>(null);
   // 불러온 사진 표식: 이 값과 다를 때만 '사진을 고친 것'으로 본다.
   const photoSigRef = useRef('');
@@ -268,6 +273,7 @@ export const useNoteInk = (
     photoSigRef.current = '';
     legacyMovedRef.current = false;
     savedPhotosRef.current = [];
+    savedRef.current = false;
     loadDocument([], []);
     setDirty(false);
     setHideImage(false);
@@ -281,13 +287,12 @@ export const useNoteInk = (
 
   const applyDraft = useCallback(
     (draft: InkDraft) => {
-      // 옛 배경 사진은 열 때마다 id 가 새로라 표시로도 찾는다.
-      const kept = savedPhotosRef.current.filter((photo) =>
-        draft.lost?.some(
-          (lost) => lost.id === photo.id || (lost.legacy && photo.legacy)
-        )
+      const photos = restoreLostPhotos(
+        draftToPhotos(draft.photos),
+        draft.lost,
+        savedPhotosRef.current
       );
-      const photos = [...kept, ...draftToPhotos(draft.photos)];
+      savedRef.current = true;
       if (draft.legacyMoved) legacyMovedRef.current = true;
       photoSigRef.current = photoSignature(photos);
       loadDocument(draft.strokes, photos);
@@ -319,6 +324,7 @@ export const useNoteInk = (
       setRevision((n) => n + 1);
       const drawn = strokes.length > 0 || photos.length > 0;
       const read = saved !== null;
+      savedRef.current = read;
       setHideImage(
         hidesPageImage({ source, imageReplaced, saved: read, drawn })
       );
@@ -389,14 +395,12 @@ export const useNoteInk = (
     applyDraft,
   ]);
 
-  // 상세를 다시 받아 원본 감춤이 바뀌면 화면도 맞춘다(직접 쓴 쪽은 획·사진 유무로만 정한다).
-  const replacedRef = useRef({ pageId, imageReplaced });
+  // 상세를 다시 받아 원본 감춤이 바뀌면 화면도 맞춘다. 필기를 다 읽은 쪽에서만: 못 읽었거나 읽는 중에 감추면 빈 종이가 된다.
+  // 직접 쓴 쪽은 획·사진 유무로만 정한다.
   useEffect(() => {
-    const before = replacedRef.current;
-    replacedRef.current = { pageId, imageReplaced };
-    if (source === 'PEN' || before.pageId !== pageId) return;
-    if (before.imageReplaced !== imageReplaced) setHideImage(imageReplaced);
-  }, [pageId, source, imageReplaced]);
+    if (source === 'PEN' || readyPage !== pageId) return;
+    setHideImage(Boolean(imageReplaced) && savedRef.current);
+  }, [pageId, source, imageReplaced, readyPage]);
 
   // 사진을 붙이거나 옮기거나 빼면(되돌리기·다시 하기 포함) 고친 것으로 센다.
   const photoSig = photoSignature(store.photos);
@@ -421,9 +425,7 @@ export const useNoteInk = (
     const moved = legacyMovedRef.current || undefined;
     const photos = await photosToDraft(shown, { onTrim: notifyDraftTrimmed });
     // 옛 사진이 초안에서 잘렸으면 표시도 뺀다. 표시만 남으면 이어 써서 저장한 판에서 옛 사진이 사라진다.
-    const lost = shown
-      .filter((photo) => !photos.some((kept) => kept.id === photo.id))
-      .map(({ id, legacy }) => ({ id, legacy }));
+    const lost = lostPhotos(shown, photos);
     const legacyMoved = lost.some((photo) => photo.legacy) ? undefined : moved;
     if (cleared !== (clearedRef.current[draftKey] ?? 0)) return;
     // 쓰기가 늦게 끝나면 쪽이 넘어가 있을 수 있다. 지금 쪽의 상태만 고친다.
@@ -520,7 +522,10 @@ export const useNoteInk = (
       const unchanged =
         (samePage ? editRef.current : leftEditRef.current[target.pageId]) ===
         target.edit;
-      if (samePage) baseRef.current = result.versionNo;
+      if (samePage) {
+        baseRef.current = result.versionNo;
+        savedRef.current = true;
+      }
       if (samePage && unchanged) setDirty(false);
       if (unchanged && !(samePage && unreadableRef.current)) {
         clearedRef.current[target.key] =

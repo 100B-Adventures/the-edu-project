@@ -35,7 +35,11 @@ import { Dialog } from '@/shared/components/ui/dialog';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
-import { useDayNoteSubmit } from '../hooks/use-day-note-submit';
+import {
+  DayAlreadySubmittedError,
+  useDayNoteSubmit,
+} from '../hooks/use-day-note-submit';
+import { useMemberSwitchCount } from '../hooks/use-member-switch-count';
 import { NoteWorkPane } from './note-work-pane';
 import {
   MATERIAL_ANCHOR_LABEL,
@@ -78,7 +82,14 @@ export const formatDayDate = (date: string | null) => {
   return `${Number(match[2])}/${Number(match[3])} ${weekday}`;
 };
 
-export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
+export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => (
+  <DayWorkspace
+    key={useMemberSwitchCount()}
+    dayNo={dayNo}
+  />
+);
+
+const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
   const load = useCallback(() => slice3Repository.programDay(dayNo), [dayNo]);
   const resource = useSlice3Resource(load);
   const track = useShellTrackQuery(true).data?.track;
@@ -208,6 +219,11 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
         })
         .catch(() => setNextDay(null));
     } catch (error) {
+      if (error instanceof DayAlreadySubmittedError) {
+        setMessage(error.message);
+        await resource.reload();
+        return;
+      }
       setMessage(
         error instanceof InkTooLargeError
           ? error.message

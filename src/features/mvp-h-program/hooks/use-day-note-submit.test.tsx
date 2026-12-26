@@ -1,7 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { useDayNoteSubmit } from './use-day-note-submit';
+import {
+  DayAlreadySubmittedError,
+  useDayNoteSubmit,
+} from './use-day-note-submit';
 
 const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
@@ -35,8 +38,16 @@ const input = {
 };
 const REF = { pngMediaId: 1, strokesDeferred: false };
 const setup = () => renderHook(() => useDayNoteSubmit()).result;
-const run = (result: ReturnType<typeof setup>, next = input) =>
-  act(() => result.current.submit(next));
+// act 안에서 실패가 새어 나가면 다음 시험의 렌더가 깨진다. 잡아 두었다가 밖에서 던진다.
+const run = async (result: ReturnType<typeof setup>, next = input) => {
+  let failure: unknown;
+  await act(() =>
+    result.current.submit(next).catch((error: unknown) => {
+      failure = error;
+    })
+  );
+  if (failure) throw failure;
+};
 
 describe('useDayNoteSubmit (F-30)', () => {
   beforeEach(() => {
@@ -97,9 +108,62 @@ describe('useDayNoteSubmit (F-30)', () => {
     expect(mocks.upload).toHaveBeenCalledTimes(2);
   });
 
-  test('서버가 이미 받았는데 응답만 잃었으면 성공이다', async () => {
+  // jsdom 의 Blob 에는 arrayBuffer 가 없어 읽기만 흉내 낸다.
+  const blobOf = (text: string) =>
+    ({
+      arrayBuffer: async () => new TextEncoder().encode(text).buffer,
+    }) as Blob;
+  const serverHas = async (text: string) => {
+    const { sha256Hex } = await vi.importActual<
+      typeof import('@/entities/handwriting/infrastructure/handwriting.repository')
+    >('@/entities/handwriting/infrastructure/handwriting.repository');
+    mocks.upload.mockResolvedValue({
+      ...REF,
+      pngSha256: await sha256Hex(blobOf('mine')),
+    });
     mocks.submit.mockRejectedValue(new Error('network'));
-    mocks.programDay.mockResolvedValue({ submitted: true });
+    mocks.programDay.mockResolvedValue({
+      submitted: true,
+      handwritingImageUrl: 'https://files.test/a.png',
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, blob: async () => blobOf(text) })
+    );
+  };
+
+  test('서버가 이미 받았는데 응답만 잃었으면(올린 그림과 같으면) 성공이다', async () => {
+    await serverHas('mine');
     await expect(run(setup())).resolves.toBeUndefined();
+  });
+
+  test('다른 기기가 먼저 낸 날이면 성공으로 보지 않는다', async () => {
+    await serverHas('other device');
+    await expect(run(setup())).rejects.toBeInstanceOf(DayAlreadySubmittedError);
+  });
+
+  test('제출 그림이 없거나 못 읽으면 성공으로 보지 않는다', async () => {
+    mocks.submit.mockRejectedValue(new Error('409'));
+    mocks.programDay.mockResolvedValue({ submitted: true });
+    await expect(run(setup())).rejects.toBeInstanceOf(DayAlreadySubmittedError);
+  });
+
+  test('서버가 동의를 다시 요구하면 다시 묻고, 거절하면 획 없이 올려 한 번 더 보낸다', async () => {
+    mocks.ensureConsent
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+    mocks.submit.mockRejectedValueOnce(
+      Object.assign(new Error('400'), {
+        isAxiosError: true,
+        response: { data: { code: 'CONSENT_REQUIRED' } },
+      })
+    );
+    await run(setup());
+    expect(mocks.ensureConsent).toHaveBeenLastCalledWith(true);
+    expect(mocks.upload.mock.calls.map(([arg]) => arg.pngOnly)).toEqual([
+      false,
+      true,
+    ]);
+    expect(mocks.submit).toHaveBeenCalledTimes(2);
   });
 });

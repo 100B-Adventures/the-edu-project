@@ -20,7 +20,7 @@ import { Camera, Eraser, Pencil, Undo2 } from 'lucide-react';
 
 /** 시안 p58-day.html 의 색 3개(남색·주황·파랑). 값은 그림 도구의 색 목록이지 화면 색이 아니다. */
 const PEN_COLORS = [
-  { value: '#1d2a52', label: '남색', swatch: 'bg-gray-12' },
+  { value: '#1d2a52', label: '남색', swatch: 'bg-odok-pen-navy' },
   { value: '#e24a1b', label: '주황', swatch: 'bg-orange-7' },
   { value: '#2c7be5', label: '파랑', swatch: 'bg-blue-500' },
 ] as const;
@@ -297,7 +297,7 @@ export const NoteWorkPane = ({
       )}
       <div className="border-gray-2 flex flex-wrap items-center gap-2.5 border-t p-3">
         <span
-          className="font-label-heading text-gray-7 flex min-w-0 grow basis-0 items-center gap-1.5"
+          className="font-label-heading text-gray-7 flex grow items-center gap-1.5 whitespace-nowrap"
           aria-live="polite"
         >
           <i className="bg-system-success size-2 rounded-full" />
