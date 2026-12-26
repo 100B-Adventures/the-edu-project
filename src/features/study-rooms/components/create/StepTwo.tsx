@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 
 import step2 from '@/features/study-rooms/data/step2.json';
+import { UploadingNotice } from '@/shared/components/editor/ui/uploading-notice';
 import { Button } from '@/shared/components/ui/button';
 import { Form } from '@/shared/components/ui/form';
 import { RadioCard } from '@/shared/components/ui/radio-card';
@@ -47,6 +48,7 @@ const { data } = step2 as FileSchema;
 
 export default function StepTwo({
   disabled,
+  uploading,
   canSubmitEdit,
   onRequestSubmit,
   onRequestEdit,
@@ -55,6 +57,7 @@ export default function StepTwo({
   mode,
 }: {
   disabled?: boolean;
+  uploading?: boolean;
   canSubmitEdit?: boolean;
   onRequestSubmit?: () => void;
   onRequestEdit?: () => void;
@@ -212,6 +215,8 @@ export default function StepTwo({
           작성하신 정보는 더 나은 디에듀 서비스를 제공하는데에 활용됩니다.
         </p>
 
+        {uploading && <UploadingNotice />}
+
         <div className="flex justify-between">
           {mode === 'edit' && (
             <Button
@@ -238,7 +243,7 @@ export default function StepTwo({
               <Button
                 type="button"
                 className="tablet:w-48"
-                disabled={disabled || !(canSubmitEdit ?? isDirty)}
+                disabled={disabled || uploading || !(canSubmitEdit ?? isDirty)}
                 onClick={onRequestEdit}
                 data-testid="study-room-edit-button"
               >
@@ -248,7 +253,7 @@ export default function StepTwo({
               <Button
                 type="button"
                 className="tablet:w-48"
-                disabled={disabled || !isValid}
+                disabled={disabled || uploading || !isValid}
                 onClick={onRequestSubmit}
                 data-testid="study-room-submit-button"
               >

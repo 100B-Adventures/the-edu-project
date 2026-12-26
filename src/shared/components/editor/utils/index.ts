@@ -1,9 +1,12 @@
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+
 import {
   FILE_UPLOAD_CONFIG,
   IMAGE_UPLOAD_CONFIG,
   SLASH_COMMAND_GROUPS,
   UPLOAD_ERROR_MESSAGES,
 } from '../constants';
+import { isLocalAddress, uploadState } from '../model/upload-registry';
 import type { SlashCommandGroup, SlashCommandItem } from '../types';
 
 // ============================================================================
@@ -68,6 +71,20 @@ export const validateAttachmentFile = (
   }
 
   return { valid: true };
+};
+
+/** 5MB 를 넘어도 줄여서 올릴 수 있는 형식(노트 사진 줄이기와 같은 것). */
+const SHRINKABLE_IMAGE = /^image\/(jpeg|png|webp)$/;
+
+/** 편집기에 넣을 사진 검사. 크기만 넘친 사진은 줄여 올리므로 받는다. */
+export const checkEditorImage = (
+  file: File
+): { valid: boolean; error?: string } => {
+  const result = validateImageFile(file);
+  return result.error === UPLOAD_ERROR_MESSAGES.IMAGE_SIZE_EXCEEDED &&
+    SHRINKABLE_IMAGE.test(file.type)
+    ? { valid: true }
+    : result;
 };
 
 /**
@@ -414,6 +431,50 @@ export const transformContentForSave = (
 };
 
 /**
+ * 지금 올리고 있는 사진·파일이 있는가. 노드의 '올리는 중' 표시가 아니라 실제로 진행 중인 업로드를 본다.
+ */
+export const hasPendingUpload = (node: EditorContent): boolean => {
+  const attrs = node.attrs as Record<string, unknown> | undefined;
+  if (attrs?.isUploading && uploadState(String(attrs.mediaId)) === 'sending')
+    return true;
+  return Array.isArray(node.content) && node.content.some(hasPendingUpload);
+};
+
+/**
+ * 진행 중이 아닌데 '올리는 중' 표시가 남은 것을 정리한다. 끝난 결과가 있으면 넣고,
+ * 결과 없이 로컬 주소만 남은 자리표시는 뺀다. 전에 그대로 저장된 글(media://upload-…)은 둔다.
+ */
+export const settleUploads = (node: EditorContent): EditorContent => {
+  const content = node.content?.flatMap((child) => {
+    const attrs = child.attrs as Record<string, unknown> | undefined;
+    if (!attrs?.isUploading) return [settleUploads(child)];
+    const state = uploadState(String(attrs.mediaId));
+    if (state && state !== 'sending')
+      return [{ ...child, attrs: { ...attrs, ...state } }];
+    return isLocalAddress(attrs) ? [] : [child];
+  });
+  return content ? { ...node, content } : node;
+};
+
+/** 올리는 중이라 저장을 멈췄다는 오류. 사람에게는 이미 알렸으므로 결함 기록에 남기지 않는다. */
+export class UploadPendingError extends Error {
+  constructor() {
+    super(UPLOAD_ERROR_MESSAGES.UPLOAD_IN_PROGRESS);
+    this.name = 'UploadPendingError';
+  }
+}
+
+// 저장을 부르는 화면이 많아 여기 한 곳에서 거둔다(비동기 제출은 unhandledrejection, 클릭 처리는 error).
+if (typeof window !== 'undefined') {
+  window.addEventListener('unhandledrejection', (event) => {
+    if (event.reason instanceof UploadPendingError) event.preventDefault();
+  });
+  window.addEventListener('error', (event) => {
+    if (event.error instanceof UploadPendingError) event.preventDefault();
+  });
+}
+
+/**
  * 저장용 content JSON 문자열과 mediaIds를 반환합니다.
  *
  * @param content 에디터에서 가져온 JSONContent
@@ -422,8 +483,15 @@ export const transformContentForSave = (
 export const prepareContentForSave = (
   content: EditorContent
 ): { contentString: string; mediaIds: string[] } => {
-  const { content: transformedContent, mediaIds } =
-    transformContentForSave(content);
+  // 올리는 중인 것은 임시 번호뿐이라 저장하면 사진이 영영 깨진다. 여기서 제출을 멈춘다.
+  if (hasPendingUpload(content)) {
+    showBottomToast(UPLOAD_ERROR_MESSAGES.UPLOAD_IN_PROGRESS);
+    throw new UploadPendingError();
+  }
+
+  const { content: transformedContent, mediaIds } = transformContentForSave(
+    settleUploads(content)
+  );
 
   return {
     contentString: JSON.stringify(transformedContent),

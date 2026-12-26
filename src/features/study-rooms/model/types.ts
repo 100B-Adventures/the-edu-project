@@ -20,6 +20,7 @@ export interface CreateStepForm {
   onCancel?: () => void;
   onRequestEdit?: () => void;
   canSubmitEdit?: boolean;
+  uploading?: boolean;
 }
 
 export type StudyRoom = {

@@ -85,7 +85,7 @@ export default function ColumnList() {
       {canWrite && (
         <Link
           href={PRIVATE.COMMUNITY.COLUMN.CREATE}
-          className="bg-orange-7 group fixed right-8 bottom-8 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full transition-all duration-300 hover:w-32 hover:gap-2"
+          className="bg-orange-7 group max-shell:bottom-[calc(var(--spacing-odok-tabbar-total)+1rem)] fixed right-8 bottom-8 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full transition-all duration-300 hover:w-32 hover:gap-2"
         >
           <PenBox
             size={24}
