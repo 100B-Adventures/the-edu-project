@@ -44,7 +44,7 @@ export const OfficeTodayCard = ({
     <section
       aria-label="오늘 할 운영"
       data-testid="office-today-card"
-      className="border-line-line1 rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
+      className="border-line-line1 office-card rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
     >
       <h2 className="font-headline2-heading text-text-main">오늘 할 운영</h2>
       <ul className="gap-inline-gap flex flex-col">

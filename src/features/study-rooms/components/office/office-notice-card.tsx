@@ -37,7 +37,7 @@ export const OfficeNoticeCard = ({
     aria-label="공지"
     aria-busy={status === 'loading'}
     data-testid="office-notice-card"
-    className="border-line-line1 rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
+    className="border-line-line1 office-card rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
   >
     <div className="flex items-baseline justify-between">
       <h3 className="font-headline2-heading text-text-main">공지</h3>
@@ -71,6 +71,14 @@ export const OfficeNoticeCard = ({
         <b className="font-body2-heading text-text-main block">
           {notice.title}
         </b>
+        {notice.body?.trim() && (
+          <span
+            data-testid="office-notice-body"
+            className="font-body2-normal text-gray-10 mt-1 line-clamp-1 block"
+          >
+            {notice.body}
+          </span>
+        )}
         <small className="font-caption-normal text-gray-9">
           {[
             monthDayLabel(notice.regDate),

@@ -30,7 +30,9 @@ type TeacherOpsStripProps = {
 /** 카드 제목 줄. 두 열 격자에서는 수를 오른쪽 끝에 작게 둔다(시안 t-room .room-card header). */
 const CardHead = ({ title, count }: { title: string; count?: string }) => (
   <div className="gap-content-gap flex items-baseline justify-between">
-    <span className="font-body1-heading text-text-main">{title}</span>
+    <span className="office-card-title font-body1-heading text-text-main">
+      {title}
+    </span>
     {count && (
       <small className="font-caption-normal text-gray-9 shrink-0">
         {count}
@@ -83,7 +85,7 @@ export const TeacherOpsStrip = ({
             : 'gap-block-gap flex flex-col'
         }
       >
-        <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
+        <li className="office-card border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
           <CardHead
             title="강의 운영"
             count={!withNotice && lectureText ? lectureText : undefined}
@@ -114,11 +116,11 @@ export const TeacherOpsStrip = ({
             </Link>
           )}
         </li>
-        <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
+        <li className="office-card border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
           <CardHead
             title="과제 제출 현황"
             count={
-              !withNotice && homeworks[0]
+              !withNotice && homeworkStatus === 'ready' && homeworks[0]
                 ? `${formatDeadline(homeworks[0].deadline)} 마감`
                 : undefined
             }
@@ -172,7 +174,7 @@ export const TeacherOpsStrip = ({
             </Link>
           </div>
         </li>
-        <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
+        <li className="office-card border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
           <CardHead
             title={
               withNotice && pendingQuestions > 0
@@ -203,7 +205,7 @@ export const TeacherOpsStrip = ({
           </Link>
         </li>
         {withNotice && (
-          <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
+          <li className="office-card border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
             <span className="font-body1-heading text-text-main">공지</span>
             <Link
               href={`${base}/notice${courseQuery}`}

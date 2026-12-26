@@ -235,7 +235,8 @@ export const OfficeFrame = ({
   const riskChips =
     role === 'teacher' && !!summary && segment !== 'lesson' ? (
       <ul
-        className="gap-content-gap flex flex-wrap"
+        // 세로 16px: 두 줄로 꺾여도 44px 누르는 영역이 겹치지 않는다.
+        className="gap-x-content-gap flex flex-wrap gap-y-4"
         data-testid="office-risk-chips"
       >
         {summary.submittedTodayCount != null && (
@@ -243,6 +244,7 @@ export const OfficeFrame = ({
             <a
               href={`#${OFFICE_MEMBERS_ANCHOR}`}
               data-testid="office-stat-submitted"
+              aria-label={`오늘 제출 ${summary.submittedTodayCount}명, 구성원 칸으로 이동`}
               className={RISK_CHIP}
             >
               오늘 제출 {summary.submittedTodayCount}명
@@ -276,6 +278,7 @@ export const OfficeFrame = ({
             <a
               href={`#${OFFICE_MEMBERS_ANCHOR}`}
               data-testid="office-stat-unsubmitted"
+              aria-label={`오늘 미제출 ${summary.unsubmittedTodayCount}명, 구성원 칸으로 이동`}
               className={RISK_CHIP}
             >
               오늘 미제출 {summary.unsubmittedTodayCount}명
@@ -379,7 +382,7 @@ export const OfficeFrame = ({
           {teacherOverview && summary && (
             <div
               data-testid="teacher-room-grid"
-              className="gap-block-gap tablet:grid-cols-[minmax(0,1.45fr)_minmax(17.5rem,0.75fr)] grid min-w-0 grid-cols-1 items-start"
+              className="office-grid gap-block-gap tablet:grid-cols-[minmax(0,1.45fr)_minmax(17.5rem,0.75fr)] grid min-w-0 grid-cols-1 items-start"
             >
               <TeacherOpsStrip
                 studyRoomId={studyRoomId}

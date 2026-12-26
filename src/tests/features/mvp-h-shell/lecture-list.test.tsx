@@ -68,6 +68,25 @@ const lectures = [
 describe('교무실 강의 목록 (시안 t-room .lec)', () => {
   beforeEach(() => mocks.push.mockReset());
 
+  it('L-0 썸네일이 없으면 방 그림을 대신 쓴다', () => {
+    const { container } = render(
+      <LectureList
+        lectures={lectures}
+        status="ready"
+        showProgress
+        onRetry={() => {}}
+      />
+    );
+    const sources = [...container.querySelectorAll('img')].map((img) =>
+      img.getAttribute('src')
+    );
+    expect(sources).toEqual([
+      '/t/1.jpg',
+      '/studyroom/room-art.jpg',
+      '/studyroom/room-art.jpg',
+    ]);
+  });
+
   it('L-1 강의마다 줄이 생기고 길이 알약과 강좌 수강 화면 링크가 있다', () => {
     render(
       <LectureList

@@ -287,6 +287,9 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     renderFrame('student');
     const card = screen.getByTestId('office-notice-card');
     expect(within(card).getByText('3기 단톡방 열렸어요')).toBeTruthy();
+    expect(within(card).getByTestId('office-notice-body')).toHaveTextContent(
+      '본문'
+    );
     expect(within(card).queryByText('버퍼 쿠폰 쓰는 법')).toBeNull();
     const link = within(card).getByRole('link');
     expect(link.getAttribute('href')).toBe('/study-rooms/7/notice');
@@ -560,7 +563,20 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     const strip = screen.getByTestId('office-member-strip');
     expect(strip).toHaveAttribute('tabindex', '-1');
     for (const id of ['office-stat-submitted', 'office-stat-unsubmitted']) {
-      expect(screen.getByTestId(id)).toHaveAttribute('href', `#${strip.id}`);
+      const chip = screen.getByTestId(id);
+      expect(chip).toHaveAttribute('href', `#${strip.id}`);
+      expect(chip.getAttribute('aria-label')).toContain('구성원 칸으로 이동');
     }
+    strip.focus(); // tabindex 가 없으면 초점이 가지 않는다.
+    expect(document.activeElement).toBe(strip);
+  });
+
+  it('T-TROOM-NOTICE-1 공지 본문이 비면 본문 줄을 그리지 않는다', () => {
+    mocks.notices.mockReturnValue(
+      noticesOf([{ ...notice(1, '제목만 있는 공지'), body: '  ' }])
+    );
+    renderFrame('teacher', 'note');
+    expect(screen.getByText('제목만 있는 공지')).toBeTruthy();
+    expect(screen.queryByTestId('office-notice-body')).toBeNull();
   });
 });
