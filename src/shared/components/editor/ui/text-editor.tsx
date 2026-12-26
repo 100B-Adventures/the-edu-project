@@ -8,6 +8,7 @@ import { NotionEditorProps } from '@/shared/components/editor/types';
 import { cn } from '@/shared/lib';
 import { EditorContent } from '@tiptap/react';
 
+import { reconcileUploads, watchUploads } from '../hooks/upload-nodes';
 import '../styles/text-editor.css';
 import { BubbleMenuToolbar } from './bubble-menu-toolbar';
 import { EditorToolbar } from './editor-toolbar';
@@ -76,6 +77,13 @@ export const TextEditor = ({
     onFileBatchUpload: (files) =>
       handleFileBatchUpload(files, editorRef.current),
   });
+
+  // 편집기가 다시 만들어졌을 때 남아 있는 '올리는 중' 자리표시를 마무리한다.
+  useEffect(() => {
+    if (!editor || readOnly) return;
+    watchUploads(editor);
+    reconcileUploads(editor);
+  }, [editor, readOnly]);
 
   const openLinkDialog = useCallback(() => {
     if (!editor) return;
