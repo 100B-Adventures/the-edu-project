@@ -83,6 +83,15 @@ export const EbookSalesEntry = () => {
                 다시 불러오기
               </Button>
             )}
+            {state === 'session-error' && (
+              <Button
+                variant="outlined"
+                size="cta"
+                onClick={retry}
+              >
+                다시 시도
+              </Button>
+            )}
           </div>
         </>
       )}

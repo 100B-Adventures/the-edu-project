@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { EbookSalesEntry } from './ebook-sales-entry';
@@ -8,9 +8,10 @@ const state = vi.hoisted(() => ({
   catalogLoading: false,
   replace: vi.fn(),
   level: 'level',
+  retry: vi.fn(),
 }));
 vi.mock('../hooks/use-level-entry', () => ({
-  useLevelEntry: () => ({ state: state.level, retry: vi.fn() }),
+  useLevelEntry: () => ({ state: state.level, retry: state.retry }),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -70,6 +71,27 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
       'href',
       '/dashboard'
     );
+    expect(screen.queryByRole('link', { name: '레벨 테스트 받기' })).toBeNull();
+  });
+
+  test('T-EBK-7 선생님에게는 학생 화면 안내와 학생 현황으로 가는 길만 준다', () => {
+    state.catalog = { ebookCourseId: null };
+    state.level = 'teacher';
+    render(<EbookSalesEntry />);
+    expect(screen.getByText('학생 화면이에요')).toBeVisible();
+    expect(screen.getByRole('link', { name: '학생 현황으로' })).toHaveAttribute(
+      'href',
+      '/dashboard/teacher'
+    );
+    expect(screen.queryByRole('link', { name: '레벨 테스트 받기' })).toBeNull();
+  });
+
+  test('T-EBK-8 세션 조회가 실패하면 화면 안에서 다시 시도할 수 있다', () => {
+    state.catalog = { ebookCourseId: null };
+    state.level = 'session-error';
+    render(<EbookSalesEntry />);
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(state.retry).toHaveBeenCalled();
     expect(screen.queryByRole('link', { name: '레벨 테스트 받기' })).toBeNull();
   });
 });
