@@ -26,12 +26,13 @@ type Input = {
   photos: File[];
 };
 
+export const ALREADY_SUBMITTED_MESSAGE =
+  '이미 제출된 날이에요. 지금 쓴 필기는 저장을 확인하지 못했어요. 노트 칸의 제출 그림을 확인해 주세요.';
+
 /** 이 날이 이미 제출돼 있고, 지금 화면의 필기가 그 제출물인지 확인되지 않았다. */
 export class DayAlreadySubmittedError extends Error {
   constructor() {
-    super(
-      '이미 제출된 날이에요. 지금 쓴 필기는 저장을 확인하지 못했어요. 노트 칸의 제출 그림을 확인해 주세요.'
-    );
+    super(ALREADY_SUBMITTED_MESSAGE);
     this.name = 'DayAlreadySubmittedError';
   }
 }

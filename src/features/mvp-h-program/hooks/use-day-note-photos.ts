@@ -25,7 +25,7 @@ const DECODE_TIMEOUT_MS = 15_000;
 const READY_TIMEOUT_MS = 4_000;
 
 export const PHOTO_NOT_KEPT =
-  '사진을 이 기기에 남기지 못했어요. 새로고침하면 사라지니 이 화면에서 바로 제출해 주세요.';
+  '사진을 이 기기에 남기지 못했어요. 새로고침하면 사라져요.';
 export const PHOTO_NOT_REMOVED =
   '이 기기에 남긴 사진을 지우지 못했어요. 새로고침하면 뺀 사진이 다시 보일 수 있어요.';
 export const PHOTO_UNREAD =
@@ -50,6 +50,8 @@ type Slot = {
   /** 보관분을 못 읽었다. warned 는 제출 전에 한 번 알렸는지다. */
   unread?: boolean;
   warned?: boolean;
+  /** 저장된 값 자체가 깨졌다. 학생이 지우기 전에는 덮지 않는다. */
+  corrupt?: boolean;
   queue: Promise<void>;
   writes: Promise<void>;
 };
@@ -113,8 +115,12 @@ export function useDayNotePhotos(
     return slot.queue.then(() => slot.writes);
   }, []);
 
-  const keep = useCallback(async ({ key, items }: Slot) => {
+  const keep = useCallback(async ({ key, items, corrupt }: Slot) => {
     if (!key) return;
+    if (corrupt) {
+      if (items.length > 0) problemRef.current(PHOTO_NOT_KEPT);
+      return;
+    }
     if (items.length === 0) {
       if (!(await clearNoteDraft(key))) problemRef.current(PHOTO_NOT_REMOVED);
       return;
@@ -156,17 +162,24 @@ export function useDayNotePhotos(
         slot.unread = true;
         problemRef.current(PHOTO_UNREAD);
       });
-      const stored = raw
-        ? draftToPhotos(
-            (
-              JSON.parse(raw) as {
-                photos?: Parameters<typeof draftToPhotos>[0];
-              }
-            ).photos
-          ).flatMap(({ id, src }) =>
-            src ? [{ id, dataUrl: src, file: toFile(src, id) }] : []
-          )
-        : [];
+      let stored: NotePhoto[] = [];
+      try {
+        stored = raw
+          ? draftToPhotos(
+              (
+                JSON.parse(raw) as {
+                  photos?: Parameters<typeof draftToPhotos>[0];
+                }
+              ).photos
+            ).flatMap(({ id, src }) =>
+              src ? [{ id, dataUrl: src, file: toFile(src, id) }] : []
+            )
+          : [];
+      } catch {
+        slot.unread = true;
+        slot.corrupt = true;
+        problemRef.current(PHOTO_UNREAD);
+      }
       const added = slot.items.filter(
         (item) => !stored.some(({ id }) => id === item.id)
       );
@@ -203,6 +216,12 @@ export function useDayNotePhotos(
   const removeAll = useCallback(
     () =>
       enqueue((slot) => {
+        // 학생이 지우는 것이므로 깨진 저장 값도 함께 치운다.
+        if (slot.corrupt) {
+          slot.corrupt = false;
+          slot.unread = false;
+          slot.warned = false;
+        }
         setItems(slot, []);
         show(slot);
         save(slot);

@@ -46,6 +46,7 @@ import {
   useDayNoteSubmit,
 } from '../hooks/use-day-note-submit';
 import { useMemberSwitchCount } from '../hooks/use-member-switch-count';
+import { markSentStrokes } from '../lib/sent-strokes';
 import { NoteWorkPane } from './note-work-pane';
 import {
   MATERIAL_ANCHOR_LABEL,
@@ -203,9 +204,13 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
         strokes,
         photos: files,
       });
+      if (memberId != null)
+        markSentStrokes(`p58-day:${memberId}:${dayNo}`, strokes);
       // 서버가 받았다고 확인된 뒤에만, 낸 사진만 이 기기에서 지운다.
       if ((await removeSent()) > 0)
-        setMessage('제출하는 동안 붙인 사진은 함께 내지 않았어요.');
+        setMessage(
+          '제출하는 동안 붙인 사진은 함께 내지 않았어요. 이 기기에 쓴 필기 보기에서 확인할 수 있어요.'
+        );
       await resource.reload();
       setDoneOpen(true);
       // 담당 선생님 이름: 이 일차가 묶인 스터디룸(learning-context) → 교무실 머리 카드 요약(teacherName).
@@ -431,9 +436,11 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
           }}
           onCamera={(file) => {
             addPhoto(tab === 'print' ? 'print' : 'book', file);
-            void notePhotos.add(file);
+            // 낸 날에 찍는 사진은 자료 참고용이다. 낼 노트 사진으로 쌓지 않는다.
+            if (!day?.submitted) void notePhotos.add(file);
           }}
           photoCount={notePhotos.photos.length}
+          localPhotos={notePhotos.photos}
           onClearPhotos={() => void notePhotos.removeAll()}
           submittedImageUrl={day?.handwritingImageUrl}
           oldNotesHref={day ? dayItemHref(day, 'NOTE') : undefined}
