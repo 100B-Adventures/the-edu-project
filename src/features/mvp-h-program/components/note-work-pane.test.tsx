@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { NoteWorkPane } from './note-work-pane';
@@ -77,5 +77,47 @@ describe('58일 일차 노트 칸 아래 줄 (1024 에서 분할을 끌면 저�
       'whitespace-nowrap'
     );
     expect(status.querySelector('i')!.className).toContain('shrink-0');
+  });
+});
+
+describe('저장을 확인 못 한 필기 보기 (이미 제출된 날)', () => {
+  const props = {
+    dayNo: 22,
+    label: '22일차',
+    onStrokesChange: vi.fn(),
+    onSubmit: vi.fn(),
+    submitting: false,
+    submitted: true,
+    ready: true,
+    tags: [],
+    onTagClick: vi.fn(),
+    onCamera: vi.fn(),
+    submittedImageUrl: 'https://files.test/note.png',
+  };
+
+  it('T-P58LD-1 알림이 있을 때만 단추가 있고, 누르면 제출 그림 대신 읽기 전용 필기 칸이 뜬다', () => {
+    render(
+      <NoteWorkPane
+        {...props}
+        localDraftViewable
+      />
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: '이 기기에 쓴 필기 보기' })
+    );
+    expect(screen.queryByTestId('p58-submitted-note')).toBeNull();
+    expect(screen.getByTestId('p58-local-draft')).toBeVisible();
+    expect(screen.getByRole('button', { name: '되돌리기' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '제출 그림 보기' }));
+    expect(screen.getByTestId('p58-submitted-note')).toBeVisible();
+    expect(screen.queryByTestId('p58-local-draft')).toBeNull();
+  });
+
+  it('T-P58LD-2 알림이 없으면(다시 연 화면) 단추가 없다', () => {
+    render(<NoteWorkPane {...props} />);
+    expect(screen.getByTestId('p58-submitted-note')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: '이 기기에 쓴 필기 보기' })
+    ).toBeNull();
   });
 });

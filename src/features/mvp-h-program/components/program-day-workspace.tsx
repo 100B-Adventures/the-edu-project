@@ -42,6 +42,7 @@ import {
   useDayNotePhotos,
 } from '../hooks/use-day-note-photos';
 import {
+  ALREADY_SUBMITTED_MESSAGE,
   DayAlreadySubmittedError,
   useDayNoteSubmit,
 } from '../hooks/use-day-note-submit';
@@ -436,6 +437,7 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
           photoCount={notePhotos.photos.length}
           onClearPhotos={() => void notePhotos.removeAll()}
           submittedImageUrl={day?.handwritingImageUrl}
+          localDraftViewable={message === ALREADY_SUBMITTED_MESSAGE}
           oldNotesHref={day ? dayItemHref(day, 'NOTE') : undefined}
           className={cn(
             'max-shell:order-2',

@@ -50,6 +50,8 @@ type NoteWorkPaneProps = {
   onClearPhotos?: () => void;
   /** 제출한 필기 그림. 있으면 쓰던 칸 대신 이것을 보여 준다(다른 기기 포함). */
   submittedImageUrl?: string | null;
+  /** 지금 쓴 필기의 저장을 확인하지 못했다. 제출 그림 대신 이 기기의 필기를 읽기 전용으로 볼 수 있다. */
+  localDraftViewable?: boolean;
   /** 예전 노트 보기의 목적지. 그날 단원의 노트 방(단원을 모르면 내 노트 목록). */
   oldNotesHref?: string;
   className?: string;
@@ -70,12 +72,17 @@ export const NoteWorkPane = ({
   photoCount = 0,
   onClearPhotos,
   submittedImageUrl,
+  localDraftViewable = false,
   oldNotesHref = PRIVATE.DASHBOARD.UNIT_NOTES,
   className,
 }: NoteWorkPaneProps) => {
   const [tool, setTool] = useState<DrawingTool>('pen');
   const [color, setColor] = useState<string>(PEN_COLORS[0].value);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const [showLocal, setShowLocal] = useState(false);
+  const viewingLocal = Boolean(
+    showLocal && localDraftViewable && submittedImageUrl
+  );
   const surfaceRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const pickCamera = (event: ChangeEvent<HTMLInputElement>) => {
@@ -160,7 +167,7 @@ export const NoteWorkPane = ({
         <ToolButton
           active={false}
           label="되돌리기"
-          disabled={!canUndo}
+          disabled={!canUndo || viewingLocal}
           onClick={undo}
         >
           <Undo2 size={20} />
@@ -253,7 +260,14 @@ export const NoteWorkPane = ({
             펜슬로 개념노트를 써 보세요
           </p>
         )}
-        {submittedImageUrl ? (
+        {/* 읽기 전용: 펜 입력을 덮어 막는다. */}
+        {viewingLocal && (
+          <div
+            data-testid="p58-local-draft"
+            className="absolute inset-0 z-20"
+          />
+        )}
+        {submittedImageUrl && !viewingLocal ? (
           <div
             data-testid="p58-submitted-note"
             className="absolute inset-0 z-20 overflow-auto bg-white"
@@ -324,6 +338,16 @@ export const NoteWorkPane = ({
           >
             {notice}
           </p>
+        )}
+        {localDraftViewable && submittedImageUrl && (
+          <Button
+            variant="outlined"
+            size="compact"
+            type="button"
+            onClick={() => setShowLocal((value) => !value)}
+          >
+            {viewingLocal ? '제출 그림 보기' : '이 기기에 쓴 필기 보기'}
+          </Button>
         )}
         <Button
           size="cta"

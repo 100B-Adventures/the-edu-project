@@ -437,11 +437,19 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
     await takeNotePhoto();
     mocks.submitNote.mockRejectedValueOnce(new DayAlreadySubmittedError());
+    mocks.programDay.mockResolvedValue({
+      ...OPEN_DAY,
+      submitted: true,
+      handwritingImageUrl: 'https://files.test/note.png',
+    });
     pressSubmit();
     expect(await screen.findByTestId('note-submit-notice')).toHaveTextContent(
       '이미 제출된 날이에요'
     );
     expect(mocks.drafts.has('p58-day-photos:7:22')).toBe(true);
+    expect(
+      await screen.findByRole('button', { name: '이 기기에 쓴 필기 보기' })
+    ).toBeVisible();
   });
 
   test('T-P58PH-18 보관한 사진을 못 읽은 채 제출하면 먼저 알리고, 다시 눌러야 낸다', async () => {
