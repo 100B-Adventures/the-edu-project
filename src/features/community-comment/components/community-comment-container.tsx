@@ -199,6 +199,8 @@ export const CommunityCommentContainer = ({
       comments={comments.data?.comments ?? []}
       loading={comments.isPending}
       loadError={loadError}
+      loadErrorStatus={loadStatus}
+      refreshing={comments.isFetching}
       /* 받아 둔 목록이 있으면 다시 받기가 실패해도 목록을 남기고 한 줄로 알린다(삭제·설정 변경 뒤 다시 받기). */
       refreshFailed={comments.isError && !loadError}
       composerAccess={composerAccess}

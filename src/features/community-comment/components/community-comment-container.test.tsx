@@ -1,5 +1,5 @@
-import { AxiosError } from 'axios';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { CommunityCommentContainer } from './community-comment-container';
@@ -395,8 +395,28 @@ describe('CommunityCommentContainer', () => {
       });
       render(<CommunityCommentContainer publicNoteId={91} />);
       expect(screen.getByText('댓글을 불러오지 못했어요.')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          status === 403 ? '지금 볼 수 없어요' : '찾지 못했어요',
+          { exact: false }
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText('인터넷 연결', { exact: false })).toBeNull();
     }
   );
+
+  test('T-S2-COMMENT-08f 다시 받는 중에는 다시 시도를 누를 수 없다', () => {
+    mocks.query.mockReturnValue({
+      data: thread([]),
+      isPending: false,
+      isError: true,
+      isFetching: true,
+      error: null,
+      refetch: mocks.refetch,
+    });
+    render(<CommunityCommentContainer publicNoteId={91} />);
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeDisabled();
+  });
 
   test('T-S2-COMMENT-08e 받아 둔 것 없이 실패하면 오류 안내를 보인다', () => {
     mocks.query.mockReturnValue({
@@ -408,7 +428,9 @@ describe('CommunityCommentContainer', () => {
     });
     render(<CommunityCommentContainer publicNoteId={91} />);
     expect(screen.getByText('댓글을 불러오지 못했어요.')).toBeInTheDocument();
-    expect(screen.queryByText('새로 불러오지 못했어요', { exact: false })).toBeNull();
+    expect(
+      screen.queryByText('새로 불러오지 못했어요', { exact: false })
+    ).toBeNull();
   });
 
   test('T-S2-COMMENT-08b 삭제에 실패한 댓글이 목록에서 사라지면 그 실패 안내도 내린다', async () => {

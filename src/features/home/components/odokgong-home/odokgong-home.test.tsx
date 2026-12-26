@@ -94,7 +94,15 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
       'pb-6',
       'pt-7'
     );
-    expect(screen.getByTestId('home-columns')).toHaveClass('shell:pl-7', 'pt-7');
+    expect(screen.getByTestId('home-columns')).toHaveClass(
+      'shell:pl-7',
+      'pt-7'
+    );
+  });
+
+  test('HM-SEC-3 영상이 0개라 영상 칸이 없으면 칼럼을 들여 쓰지 않는다', () => {
+    render(<HomeColumnList beside={false} />);
+    expect(screen.getByTestId('home-columns')).not.toHaveClass('shell:pl-7');
   });
 
   test('HM-SEC-1 영상·칼럼 묶음 제목은 폰에서도 큰 크기다(시안 home.html h2 26px)', () => {

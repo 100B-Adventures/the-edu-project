@@ -38,6 +38,7 @@ import { useSession } from '@/providers/session/session-context';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
+import { cn } from '@/shared/lib';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
 
 const RESUME_LABEL = {
@@ -277,6 +278,7 @@ export const OdokgongHome = () => {
   const { member } = useSession();
   const copy = HOME_HERO_COPY[DEFAULT_HERO_VARIANT];
   const heroLines = copy.title.split('\n');
+  const videos = SHELL_CAPABILITIES.homeVideos ? TEACHER_VIDEOS : [];
 
   return (
     <main
@@ -288,7 +290,8 @@ export const OdokgongHome = () => {
       {member?.role === 'ROLE_STUDENT' && <ResumeLine />}
       <section
         aria-label="오독공 소개"
-        className="gap-block-gap tablet:pt-14 flex flex-col items-center pt-6 text-center"
+        /* 시안 _shell.css body{word-break:keep-all}: 낱말 중간에서 줄을 바꾸지 않는다 */
+        className="gap-block-gap tablet:pt-14 flex flex-col items-center pt-6 text-center break-keep"
         data-testid="home-hero"
       >
         <p className="font-label-heading text-orange-9">{copy.eyebrow}</p>
@@ -343,12 +346,14 @@ export const OdokgongHome = () => {
         aria-label="선생님 영상과 칼럼"
         data-testid="home-media"
         /* 시안 .med: 위아래 선, 1024 이상은 두 열(영상 | 칼럼)과 세로 선. */
-        className="border-line-line1 shell:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)] shell:mb-11 mb-9 grid grid-cols-1 border-y"
+        // 영상이 0개면 영상 칸이 없어서(D-142) 칼럼이 전체 폭을 쓴다.
+        className={cn(
+          'border-line-line1 shell:mb-11 mb-9 grid grid-cols-1 border-y',
+          videos.length > 0 && 'shell:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]'
+        )}
       >
-        <TeacherVideoStrip
-          videos={SHELL_CAPABILITIES.homeVideos ? TEACHER_VIDEOS : []}
-        />
-        <HomeColumnList />
+        <TeacherVideoStrip videos={videos} />
+        <HomeColumnList beside={videos.length > 0} />
       </section>
 
       {member?.role === 'ROLE_STUDENT' ? (

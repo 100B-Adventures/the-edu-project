@@ -20,7 +20,7 @@ const STEP_LINK =
 const Arrow = () => (
   <span
     aria-hidden
-    className="text-gray-8 desktop:flex hidden items-center justify-center"
+    className="text-gray-8 shell:flex hidden items-center justify-center"
   >
     <ChevronRight className="size-6" />
   </span>
@@ -144,8 +144,8 @@ export const PublicEntryCards = ({
     </article>,
   ];
   const columns = levelOn
-    ? 'desktop:grid-cols-[minmax(0,1.5fr)_2.5rem_minmax(0,1fr)_2.5rem_minmax(0,1fr)]'
-    : 'desktop:grid-cols-[minmax(0,1.5fr)_2.5rem_minmax(0,1fr)]';
+    ? 'shell:grid-cols-[minmax(0,1.5fr)_2.5rem_minmax(0,1fr)_2.5rem_minmax(0,1fr)]'
+    : 'shell:grid-cols-[minmax(0,1.5fr)_2.5rem_minmax(0,1fr)]';
   return (
     <section
       aria-label="전자책 · 58일 프로그램 · 1:1 수업"

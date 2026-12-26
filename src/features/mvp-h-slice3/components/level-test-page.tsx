@@ -524,13 +524,13 @@ export const LevelTestPage = () => {
             onStart={() => setPhase('profile')}
             cohortText={cohortLabel}
             header={
-              <header className="gap-content-gap flex flex-col">
+              <header className="gap-content-gap shell:gap-3 flex flex-col">
                 <LevelRoute />
-                <p className="font-caption-heading text-orange-10">
+                <p className="font-body2-heading text-orange-10 leading-normal font-extrabold">
                   {`오독공 58일 · ${cohortLabel}`}
                 </p>
                 <LevelIntroHeading />
-                <p className="font-body2-normal shell:font-body1-normal text-gray-10 mt-2 font-semibold">
+                <p className="font-body2-normal shell:font-body1-normal text-gray-10 mt-2 max-w-140 font-semibold">
                   성적을 넣으면 현재 수준에 맞춘 문제를 고르고, 실제 풀이
                   사진까지 읽어 다음 58일을 보여 줘요.
                 </p>
