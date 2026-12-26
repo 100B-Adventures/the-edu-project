@@ -689,7 +689,7 @@ export const EditShell = ({
                     }
               }
             >
-              <div className="p-card-pad h-full overflow-auto">
+              <div className="p-card-pad flex h-full flex-col overflow-auto">
                 <FloatingWindowHead
                   panelId={panelId}
                   label={panel.label}
@@ -718,7 +718,13 @@ export const EditShell = ({
                   onCollapse={() => dispatch({ type: 'COLLAPSE', panelId })}
                   onClose={() => dispatch({ type: 'CLOSE', panelId })}
                 />
-                <div className={cn(collapsedIds.includes(panelId) && 'hidden')}>
+                {/* 내용 자리는 제목줄을 뺀 남은 높이다. 높이가 정해져야 내용이 창 안에서 스스로 스크롤한다(AI 질문의 입력칸이 잘리지 않는다). */}
+                <div
+                  className={cn(
+                    'min-h-0 flex-1 overflow-auto',
+                    collapsedIds.includes(panelId) && 'hidden'
+                  )}
+                >
                   <PanelSlot host={hostFor(panelId)} />
                 </div>
               </div>

@@ -566,11 +566,11 @@ export const AiCoachPanel = ({
 
   return (
     <>
-      <div className="ai-coach-panel shell:h-full shell:max-h-none flex h-112 max-h-[calc(70dvh-var(--edit-bar-h,0px))] min-h-48 flex-col bg-white">
+      <div className="ai-coach-panel shell:h-full shell:max-h-none shell:min-h-0 flex h-112 max-h-[calc(70dvh-var(--edit-bar-h,0px))] min-h-48 flex-col bg-white">
         <>
           <div
             ref={scrollAreaRef}
-            className="ai-coach-conversation max-shell:py-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
+            className="ai-coach-conversation max-shell:py-2 shell:min-h-16 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
           >
             {messages.map((message) => (
               <div

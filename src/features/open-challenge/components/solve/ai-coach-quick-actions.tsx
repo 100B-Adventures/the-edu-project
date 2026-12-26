@@ -22,7 +22,7 @@ export const AiCoachQuickActions = ({
   onSimilarNote: () => void;
   children: ReactNode;
 }) => (
-  <div className="max-shell:gap-0 max-shell:pb-0 flex flex-col gap-2 px-4 pb-2">
+  <div className="max-shell:gap-0 max-shell:pb-0 flex min-h-0 flex-col gap-2 overflow-y-auto px-4 pb-2 [&>*]:shrink-0">
     <div
       data-testid="ai-coach-quick"
       className="max-shell:flex-nowrap max-shell:overflow-x-auto max-shell:[scrollbar-width:none] flex flex-wrap items-center gap-2"
