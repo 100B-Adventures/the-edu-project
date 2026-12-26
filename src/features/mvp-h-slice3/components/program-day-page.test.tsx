@@ -16,6 +16,19 @@ const mocks = vi.hoisted(() => ({
   getOfficeSummary: vi.fn(),
 }));
 
+vi.mock('@/entities/handwriting', () => ({
+  handwritingRepository: {
+    getConsent: () => Promise.resolve({ granted: true }),
+    uploadHandwriting: () =>
+      Promise.resolve({ pngMediaId: 1, strokesDeferred: false }),
+  },
+}));
+vi.mock('@/providers/session/session-context', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/providers/session/session-context')
+  >()),
+  useSession: () => ({ member: { id: 7 }, status: 'authenticated' }),
+}));
 vi.mock('@/entities/shell', () => ({
   shellKeys: { track: () => ['shell', 'track'] },
   shellRepository: {
@@ -214,7 +227,8 @@ describe('MVP-H 조각 3 58일 진행일', () => {
       expect(mocks.submitProgramDay).toHaveBeenCalledWith(
         17,
         '손필기 개념노트 · 17일차',
-        ['교재 쪽: 42쪽']
+        ['교재 쪽: 42쪽'],
+        { pngMediaId: 1, strokesDeferred: false }
       )
     );
     expect(await screen.findByText('+30 EXP')).toBeVisible();

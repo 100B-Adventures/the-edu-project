@@ -29,11 +29,13 @@ import {
 import type { ProgramDay } from '@/features/mvp-h-slice3/model/types';
 import { useTeacherMaterials } from '@/features/open-challenge/hooks/use-teacher-materials';
 import type { Stroke } from '@/shared/components/drawing';
+import { InkTooLargeError } from '@/shared/components/drawing/utils/export-image';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog } from '@/shared/components/ui/dialog';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
+import { useDayNoteSubmit } from '../hooks/use-day-note-submit';
 import { NoteWorkPane } from './note-work-pane';
 import {
   MATERIAL_ANCHOR_LABEL,
@@ -99,6 +101,9 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
   const photosRef = useRef(photos);
   photosRef.current = photos;
   const [strokes, setStrokes] = useState<Stroke[]>([]);
+  // 노트 도구의 '종이 노트 찍기'로 찍은 사진. 제출물에 모두 담는다(자료 칸에서 올린 교재·프린트 사진은 담지 않는다).
+  const [notePhotos, setNotePhotos] = useState<File[]>([]);
+  const { submit: submitNote, consentDialog } = useDayNoteSubmit();
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
@@ -157,18 +162,20 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
     // 붙인 것이 없으면 오늘 학습 제목을 기본 위치로 보낸다. 못 내는 이유는 버튼 바로 옆에 보인다.
     const referenceAnchors =
       pinned.length > 0 ? pinned : [day.title.slice(0, 100)];
-    if (strokes.length === 0) {
+    if (strokes.length === 0 && notePhotos.length === 0) {
       setMessage('노트에 선을 먼저 그어 주세요. 그린 뒤 제출할 수 있어요.');
       return;
     }
     setSubmitting(true);
     setMessage('');
     try {
-      await slice3Repository.submitProgramDay(
+      await submitNote({
         dayNo,
-        `손필기 개념노트 · ${day.title}`,
-        referenceAnchors
-      );
+        noteBody: `손필기 개념노트 · ${day.title}`,
+        referenceAnchors,
+        strokes,
+        photos: notePhotos,
+      });
       await resource.reload();
       setDoneOpen(true);
       // 담당 선생님 이름: 이 일차가 묶인 스터디룸(learning-context) → 교무실 머리 카드 요약(teacherName).
@@ -198,9 +205,11 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           if (target?.lessonTitle) setNextTitle(target.lessonTitle);
         })
         .catch(() => setNextDay(null));
-    } catch {
+    } catch (error) {
       setMessage(
-        '개념노트를 제출하지 못했어요. 쓴 내용은 이 화면에 남아 있어요.'
+        error instanceof InkTooLargeError
+          ? error.message
+          : '개념노트를 제출하지 못했어요. 쓴 내용은 이 화면에 남아 있어요.'
       );
     } finally {
       setSubmitting(false);
@@ -384,9 +393,13 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
               setMobileView('ref');
             }
           }}
-          onCamera={(file) =>
-            addPhoto(tab === 'print' ? 'print' : 'book', file)
-          }
+          onCamera={(file) => {
+            addPhoto(tab === 'print' ? 'print' : 'book', file);
+            setNotePhotos((current) => [...current, file]);
+          }}
+          photoCount={notePhotos.length}
+          onClearPhotos={() => setNotePhotos([])}
+          submittedImageUrl={day?.handwritingImageUrl}
           oldNotesHref={day ? dayItemHref(day, 'NOTE') : undefined}
           className={cn(
             'max-shell:order-2',
@@ -394,6 +407,7 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           )}
         />
       </div>
+      {consentDialog}
       <Dialog
         isOpen={doneOpen}
         onOpenChange={setDoneOpen}

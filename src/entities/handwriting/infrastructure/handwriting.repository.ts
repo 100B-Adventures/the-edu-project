@@ -12,6 +12,8 @@ import { normalizeStrokes } from '@/shared/components/drawing/lib/normalize-stro
 import { strokesLayoutHeight } from '@/shared/components/drawing/lib/render-strokes';
 import { timeoutSignal, withTimeout } from '@/shared/lib/with-timeout';
 
+import { appendPhotosToPaper } from './append-photos';
+
 /** 획 JSON 스키마 버전. 바꾸면 서버 저장분과 호환이 깨지므로 새 번호를 만든다. */
 export const STROKES_SCHEMA_VERSION = 1;
 /** 사진 개체 메타(photos)가 실린 판. 사진이 없는 판은 1 그대로라 옛 읽는 쪽이 영향받지 않는다(FDD §5.1). */
@@ -156,7 +158,8 @@ const uploadPngOnly = async (
   strokes: Stroke[],
   paperPhoto?: File | null,
   baseBackground?: string | null,
-  photos: PhotoObject[] = []
+  photos: PhotoObject[] = [],
+  appendPhotos: File[] = []
 ): Promise<HandwritingRef> => {
   const background = await resolveBackground(paperPhoto, baseBackground);
   const photoImages = await Promise.all(
@@ -169,10 +172,15 @@ const uploadPngOnly = async (
     }))
   );
   const layout = resolveLayout(strokes);
+  const appended = await appendPhotosToPaper(
+    appendPhotos,
+    { w: layout.layoutWidth, h: layout.layoutHeight },
+    strokes.length > 0 || appendPhotos.length === 0
+  );
   const png = await exportInkToBlob(
     strokes,
-    photoImages,
-    { w: layout.layoutWidth, h: layout.layoutHeight },
+    [...photoImages, ...appended.images],
+    appended.paper,
     { backgroundImage: background.image }
   );
   const pngSha256 = await sha256Hex(png);
@@ -216,9 +224,16 @@ const uploadHandwritingInner = async ({
   paperPhoto = null,
   baseBackground = null,
   photos = [],
+  appendPhotos = [],
 }: UploadHandwritingInput): Promise<HandwritingRef> => {
   if (pngOnly)
-    return uploadPngOnly(strokes, paperPhoto, baseBackground, photos);
+    return uploadPngOnly(
+      strokes,
+      paperPhoto,
+      baseBackground,
+      photos,
+      appendPhotos
+    );
   const background = await resolveBackground(paperPhoto, baseBackground);
   const photoImages = await Promise.all(
     photos.map(async (photo) => ({
@@ -230,10 +245,15 @@ const uploadHandwritingInner = async ({
     }))
   );
   const layout = resolveLayout(strokes);
+  const appended = await appendPhotosToPaper(
+    appendPhotos,
+    { w: layout.layoutWidth, h: layout.layoutHeight },
+    strokes.length > 0 || appendPhotos.length === 0
+  );
   const png = await exportInkToBlob(
     strokes,
-    photoImages,
-    { w: layout.layoutWidth, h: layout.layoutHeight },
+    [...photoImages, ...appended.images],
+    appended.paper,
     { backgroundImage: background.image }
   );
   const payload: StrokesPayload = {

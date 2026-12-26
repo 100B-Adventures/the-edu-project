@@ -9,6 +9,9 @@ const storage = vi.hoisted(() => ({
   savePageStrokes: vi.fn(),
 }));
 vi.mock('@/shared/components/drawing/model/drawing-storage', () => storage);
+vi.mock('@/providers/session/session-context', () => ({
+  useSession: () => ({ member: { id: 7 } }),
+}));
 
 const stroke = (id: string): Stroke => ({
   id,
@@ -81,10 +84,11 @@ describe('58일 노트 칸의 초안 읽기 실패', () => {
     fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
     await wait(50);
     await wait(1100);
-    expect(storage.savePageStrokes).toHaveBeenLastCalledWith('p58-day:16', 0, [
-      stroke('saved'),
-      stroke('new'),
-    ]);
+    expect(storage.savePageStrokes).toHaveBeenLastCalledWith(
+      'p58-day:7:16',
+      0,
+      [stroke('saved'), stroke('new')]
+    );
     expect(screen.queryByTestId('pad-draft-unread')).toBeNull();
   });
 });

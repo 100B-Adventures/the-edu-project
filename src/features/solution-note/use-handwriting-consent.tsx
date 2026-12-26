@@ -16,7 +16,7 @@ export const HANDWRITING_CONSENT_TYPE = 'HANDWRITING_STORE';
  * "나중에" 이거나 기록에 실패하면 false 를 돌려준다(실패는 안내 문구로 알린다).
  * 창이 이미 떠 있으면 같은 질문을 같이 기다린다(두 번째 창이 첫 번째 약속을 덮어쓰지 않는다).
  */
-export const useHandwritingConsent = () => {
+export const useHandwritingConsent = (options?: { description?: string }) => {
   const resolverRef = useRef<((agreed: boolean) => void) | null>(null);
   const askingRef = useRef<Promise<boolean> | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -72,6 +72,7 @@ export const useHandwritingConsent = () => {
     <HandwritingConsentDialog
       isOpen={isOpen}
       isPending={isPending}
+      description={options?.description}
       onAgree={() => {
         setIsPending(true);
         resolverRef.current?.(true);

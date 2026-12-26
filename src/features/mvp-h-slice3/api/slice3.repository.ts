@@ -1,3 +1,4 @@
+import type { HandwritingRef } from '@/entities/handwriting/types';
 import { api } from '@/shared/api';
 import type { PresignBatchResponse } from '@/shared/components/editor';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
@@ -306,11 +307,12 @@ export const slice3Repository = {
   submitProgramDay: async (
     dayNo: number,
     noteBody: string,
-    referenceAnchors: string[]
+    referenceAnchors: string[],
+    handwriting?: HandwritingRef
   ): Promise<ProgramDay> => {
     const response = await api.private.post(
       `/student/program/days/${dayNo}/submission`,
-      { noteBody, referenceAnchors }
+      { noteBody, referenceAnchors, handwriting }
     );
     return unwrapEnvelope(response, unknownValue) as ProgramDay;
   },
