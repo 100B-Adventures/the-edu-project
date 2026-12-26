@@ -394,20 +394,28 @@ export const useNoteInk = (
     const cleared = clearedRef.current[draftKey] ?? 0;
     const base = baseRef.current;
     const strokes = store.strokes;
+    const shown = store.photos;
     // 기다리는 사이에 쪽이 넘어가면 칸이 비워지므로, 함께 남길 값은 기다리기 전에 잡는다.
-    const legacyMoved = legacyMovedRef.current || undefined;
-    const photos = await photosToDraft(store.photos, {
-      onTrim: notifyDraftTrimmed,
-    });
+    const moved = legacyMovedRef.current || undefined;
+    const photos = await photosToDraft(shown, { onTrim: notifyDraftTrimmed });
+    // 옛 사진이 초안에서 잘렸으면 표시도 뺀다. 표시만 남으면 이어 써서 저장한 판에서 옛 사진이 사라진다.
+    const lost = shown.some(
+      (photo) => photo.legacy && !photos.some((kept) => kept.id === photo.id)
+    );
+    const legacyMoved = lost ? undefined : moved;
     if (cleared !== (clearedRef.current[draftKey] ?? 0)) return;
+    // 쓰기가 늦게 끝나면 쪽이 넘어가 있을 수 있다. 지금 쪽의 상태만 고친다.
+    const keep = (kept: boolean) => {
+      if (pageIdRef.current === pageId) setCanKeepDraft(kept);
+    };
     try {
       await saveNoteDraft(
         draftKey,
         JSON.stringify({ base, strokes, photos, legacyMoved })
       );
-      setCanKeepDraft(true);
+      keep(true);
     } catch (error) {
-      setCanKeepDraft(false);
+      keep(false);
       throw error;
     }
   };
