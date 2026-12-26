@@ -46,14 +46,18 @@ export const useAiPinState = (
     ? aiWaitLeft([`page:${pageId}`, `node:${nodeId ?? 0}`])
     : 0;
   const waiting = left > 0;
+  // 끝나는 시각. 다시 저장하면 뒤로 밀리고 그때 타이머를 새로 잡는다(100ms 단위: 그릴 때마다의 오차는 무시).
+  const until = waiting ? Math.round((Date.now() + left) / 100) : 0;
   // 서버 답이 그대로면 다시 그려지지 않아 '읽는 중'이 안 풀린다: 기다림이 끝날 때 한 번 다시 그린다.
   const [, setExpired] = useState(0);
   useEffect(() => {
-    if (!waiting) return;
-    const timer = setTimeout(() => setExpired((n) => n + 1), left + 50);
+    if (!until) return;
+    const timer = setTimeout(
+      () => setExpired((n) => n + 1),
+      until * 100 - Date.now() + 150
+    );
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 남은 시간은 그릴 때마다 줄어든다
-  }, [waiting, pageId, nodeId]);
+  }, [until]);
   const comment = useConceptNoteComment(
     enabled ? pageId : null,
     enabled ? versionId : null,
@@ -106,7 +110,11 @@ export const useAiPinState = (
     };
   }
   const quota = `${data.period === 'KST_DAY' ? '오늘' : '무료 첫 노트'} ${data.remaining}/${data.limit}회 남음`;
-  if (last?.status === 'error') {
+  // '이미 읽는 중' 거절은 실패가 아니다: 다시 조회한 상태(읽는 중·준비)를 따른다.
+  if (
+    last?.status === 'error' &&
+    errorCode(last.error) !== 'CONCEPT_NOTE_COMMENT_IN_PROGRESS'
+  ) {
     const failed = conceptNoteCommentErrorState(last.error);
     // 서버가 이유를 준 거절(한도·대상 아님)은 잠그고, 생성 실패와 통신 실패는 다시 보낼 수 있다.
     const code = errorCode(last.error);

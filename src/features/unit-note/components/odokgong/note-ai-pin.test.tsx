@@ -13,6 +13,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { AxiosError } from 'axios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NoteAiPin } from './note-ai-pin';
@@ -68,12 +69,11 @@ const screenWith = (
     .spyOn(conceptNoteCommentRepository, 'generate')
     .mockResolvedValue(ready);
   const onToggle = props.onToggle ?? vi.fn();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <PinHead
         pageId={7}
         scope="student"
@@ -87,7 +87,7 @@ const screenWith = (
       />
     </QueryClientProvider>
   );
-  return { generate, onToggle };
+  return { generate, onToggle, client };
 };
 
 describe('노트 보기 AI 핀(D-029a · D-112)', () => {
@@ -205,5 +205,61 @@ describe('노트 보기 AI 핀(D-029a · D-112)', () => {
     expect(
       await screen.findByText('AI 코멘트 요청', undefined, { timeout: 4000 })
     ).toBeInTheDocument();
+  });
+
+  it('T-NOTE-AIPIN-12 기다리는 중에 다시 저장하면 새 끝 시각까지 읽는 중이고, 그 뒤 손 요청이 된다', async () => {
+    const savedAgo = (ms: number) =>
+      window.sessionStorage.setItem('ai-wait:page:7', String(Date.now() - ms));
+    savedAgo(89_000);
+    const { client } = screenWith(notGenerated(2, true));
+    expect(await screen.findByText('AI 읽는 중')).toBeInTheDocument();
+    // 첫 타이머가 울리기 전에 다시 저장: 끝이 3초 뒤로 밀리고 새 판이 생긴다.
+    savedAgo(87_000);
+    vi.mocked(collaborationApi.versions).mockResolvedValue([
+      { id: 71 },
+    ] as never);
+    await client.invalidateQueries({
+      queryKey: ['unit-note', 'page-versions', 7],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 1700));
+    expect(screen.getByText('AI 읽는 중')).toBeInTheDocument();
+    expect(
+      await screen.findByText('AI 코멘트 요청', undefined, { timeout: 4000 })
+    ).toBeInTheDocument();
+  });
+
+  it('T-NOTE-AIPIN-13 이미 읽는 중이라는 거절은 잠그지 않고 다시 조회해 읽는 중을 보인다', async () => {
+    const { generate } = screenWith(notGenerated(2, true));
+    generate.mockRejectedValueOnce(
+      new AxiosError('conflict', undefined, undefined, undefined, {
+        status: 409,
+        data: { errorCode: 'CONCEPT_NOTE_COMMENT_IN_PROGRESS' },
+      } as never)
+    );
+    fireEvent.click(await screen.findByText('AI 코멘트 요청'));
+    vi.mocked(conceptNoteCommentRepository.get).mockResolvedValue({
+      ...notGenerated(2, false),
+      status: 'IN_PROGRESS',
+    } as ConceptNoteComment);
+    fireEvent.click(
+      within(screen.getByTestId('note-ai-bubble')).getByRole('button', {
+        name: 'AI 코멘트 요청',
+      })
+    );
+    expect(await screen.findByText('AI 읽는 중')).toBeInTheDocument();
+    expect(screen.queryByText('AI 안내')).toBeNull();
+  });
+
+  it('T-NOTE-AIPIN-14 위에 확대 창이 열려 있으면 Esc 는 말풍선을 닫지 않는다', async () => {
+    screenWith(ready);
+    fireEvent.click(await screen.findByRole('button', { name: 'AI 핀' }));
+    const zoom = document.body.appendChild(document.createElement('div'));
+    zoom.setAttribute('role', 'dialog');
+    zoom.setAttribute('aria-modal', 'true');
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.getByTestId('note-ai-bubble')).toBeInTheDocument();
+    zoom.remove();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByTestId('note-ai-bubble')).toBeNull();
   });
 });

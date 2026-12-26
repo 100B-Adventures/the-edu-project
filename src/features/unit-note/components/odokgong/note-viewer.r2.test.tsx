@@ -209,7 +209,8 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
 
   it('T-NV-R3-1 시안 note-view 에 없는 보라색 AI 표식은 종이 위에 없다(전체 화면 버튼을 가리지 않는다)', () => {
     open();
-    expect(screen.queryByTestId('note-ai-marker')).toBeNull();
+    // 상태와 무관하게 늘 떠 있는 보라색 장식이 종이에 없어야 한다.
+    expect(document.querySelector('.bg-ai-mark')).toBeNull();
   });
 
   it('T-NV-ZOOM-1 머리 "전체 화면" 단추를 누르면 화면 전체로 커지고(aria-pressed, 위·아래 막대는 떠 있다) 같은 단추로 돌아온다', async () => {

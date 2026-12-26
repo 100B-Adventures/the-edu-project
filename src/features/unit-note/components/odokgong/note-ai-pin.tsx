@@ -38,6 +38,14 @@ const SECTIONS = [
   ['references', '참고 사항'],
 ] as const;
 
+/** 말풍선보다 위에 열린 것(사진 확대·모달 창·쪽 메뉴·휴대폰의 쪽 목록 시트). Esc 는 그쪽이 먼저다. */
+const hasUpperLayer = () =>
+  document.querySelector(
+    '[role=dialog][aria-modal=true], [role=dialog][data-state=open], [data-testid=note-page-menu]'
+  ) !== null ||
+  (window.innerWidth < 1024 &&
+    document.querySelector('[data-testid=note-page-list]') !== null);
+
 const Bubble = ({
   pageId,
   spot,
@@ -53,7 +61,7 @@ const Bubble = ({
   // Esc 는 말풍선부터 닫는다(전체 화면은 그대로). 종이에 쓰기 시작해도 비켜 준다.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || hasUpperLayer()) return;
       event.stopPropagation();
       closeAiPin();
     };

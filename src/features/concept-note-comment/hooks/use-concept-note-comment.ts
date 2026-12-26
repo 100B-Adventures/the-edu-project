@@ -49,5 +49,10 @@ export const useGenerateConceptNoteComment = () => {
         conceptNoteCommentKeys.detail(comment.pageId, comment.versionId),
         comment
       ),
+    // 거절된 이유(이미 읽는 중·한도)가 서버 상태에 반영돼 있으니 다시 읽는다.
+    onError: (_error, { pageId, versionId }) =>
+      queryClient.invalidateQueries({
+        queryKey: conceptNoteCommentKeys.detail(pageId, versionId),
+      }),
   });
 };
