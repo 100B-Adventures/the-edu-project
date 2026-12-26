@@ -62,6 +62,19 @@ describe('appendPhotosToInk', () => {
     expect(close).toHaveBeenCalledTimes(3);
   });
 
+  test('브라우저가 resizeWidth 를 무시해도 사진 전체를 목표 폭으로 줄여 그린다', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ width: 3000, height: 4500, close }))
+    );
+    await appendPhotosToInk(null, [file]);
+    expect(draws).toEqual([
+      [0, 0, 728, 1092],
+      [0, 0],
+    ]);
+    expect(sizes).toEqual([728]);
+  });
+
   test('필기가 없으면 사진부터 시작한다', async () => {
     await appendPhotosToInk(null, [file]);
     expect(draws.at(-1)).toEqual([0, 0]);
