@@ -183,7 +183,7 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
     setSubmitting(true);
     setMessage('');
     try {
-      const files = await notePhotos.read();
+      const { files, removeSent } = await notePhotos.read();
       if (strokes.length === 0 && files.length === 0) {
         setMessage('노트에 선을 먼저 그어 주세요. 그린 뒤 제출할 수 있어요.');
         return;
@@ -195,8 +195,9 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
         strokes,
         photos: files,
       });
-      // 서버가 받았다고 확인된 뒤에만 이 기기의 사진을 지운다.
-      void notePhotos.removeAll();
+      // 서버가 받았다고 확인된 뒤에만, 낸 사진만 이 기기에서 지운다.
+      if ((await removeSent()) > 0)
+        setMessage('제출하는 동안 붙인 사진은 함께 내지 않았어요.');
       await resource.reload();
       setDoneOpen(true);
       // 담당 선생님 이름: 이 일차가 묶인 스터디룸(learning-context) → 교무실 머리 카드 요약(teacherName).

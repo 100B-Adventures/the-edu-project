@@ -95,7 +95,7 @@ describe('58일 종이 노트 사진의 기기 보관', () => {
       view.rerender({ k: key });
       await act(async () => void (await view.result.current.read()));
       expect(view.result.current.photos).toHaveLength(0);
-      expect(await view.result.current.read()).toHaveLength(0);
+      expect((await view.result.current.read()).files).toHaveLength(0);
     }
     view.rerender({ k: A });
     await waitFor(() => expect(view.result.current.photos).toHaveLength(1));
@@ -165,5 +165,52 @@ describe('58일 종이 노트 사진의 기기 보관', () => {
     expect(store.drafts.size).toBe(0);
     view.rerender({ k: A });
     await waitFor(() => expect([...store.drafts.keys()]).toEqual([A]));
+  });
+
+  it('T-P58PH-11 제출하는 동안 붙인 사진은 낸 것으로 치지 않고 남긴다', async () => {
+    const view = mount(A);
+    await add(view, photo('a'));
+    const sent = await view.result.current.read();
+    await add(view, photo('b', 'bb'));
+    let left = 0;
+    await act(async () => void (left = await sent.removeSent()));
+    expect(left).toBe(1);
+    const next = await reopen(view);
+    expect(sizes(next)).toEqual([2]);
+  });
+
+  it('T-P58PH-12 줄이기나 기기 쓰기가 끝나지 않아도 제출 목록은 나온다', async () => {
+    vi.useFakeTimers();
+    try {
+      store.shrink.mockReturnValue(new Promise(() => {}));
+      store.save.mockReturnValue(new Promise(() => {}));
+      const view = mount(A);
+      let files: File[] = [];
+      await act(async () => {
+        void view.result.current.add(photo('a'));
+        const reading = view.result.current
+          .read()
+          .then((result) => (files = result.files));
+        await vi.advanceTimersByTimeAsync(16_000);
+        await reading;
+      });
+      expect(files).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('T-P58PH-13 보관소를 못 읽은 칸은 사진을 더 붙여도 덮지 않고 남기지 못했다고 알린다', async () => {
+    // 저장소는 읽기가 실패한 칸의 쓰기를 거절한다(note-draft-store.unread 시험과 같은 약속).
+    store.drafts.set(A, 'old');
+    store.load.mockImplementation(async (_key, onError) => {
+      onError();
+      return null;
+    });
+    store.save.mockRejectedValue(new Error('draft unreadable'));
+    const view = mount(A);
+    await add(view, photo('a'));
+    expect(store.drafts.get(A)).toBe('old');
+    expect(view.onProblem).toHaveBeenCalledWith(PHOTO_NOT_KEPT);
   });
 });
