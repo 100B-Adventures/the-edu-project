@@ -9,6 +9,8 @@ vi.mock('./linked-concepts', () => ({
   pickLinkedConcepts: () => [],
 }));
 const ai = vi.hoisted(() => ({ count: 0 }));
+// AI 핀 상태·말풍선은 note-ai-pin.test.tsx 가 실제 부품으로 본다.
+vi.mock('./note-ai-state', () => ({ useAiPinState: () => null }));
 vi.mock('./note-ai-comment', () => ({
   NoteAiComment: () => <div data-testid="note-ai-comment" />,
   NoteAiMarker: ({ onOpen }: { onOpen: () => void }) => (
@@ -197,7 +199,7 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
-  it('T-NV-AI-1 머리 칩 AI 핀 N 은 AI 코멘트 개수이고 0 이면 숨는다, 코멘트 표식·카드는 화면에 없다', () => {
+  it('T-NV-AI-1 머리 칩 AI 핀 N 은 AI 코멘트 개수이고 0 이면 숨는다, 옛 보라색 알약·카드는 화면에 없다', () => {
     ai.count = 1;
     render(
       <QueryClientProvider client={new QueryClient()}>

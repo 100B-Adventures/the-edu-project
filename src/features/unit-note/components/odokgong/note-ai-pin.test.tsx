@@ -1,0 +1,157 @@
+import {
+  type ConceptNoteComment,
+  conceptNoteCommentRepository,
+} from '@/entities/concept-note-comment';
+import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import { closeAiPin } from '@/features/unit-note/lib/ai-pin-store';
+import { markAiWait } from '@/features/unit-note/lib/ai-wait';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { NoteAiPin } from './note-ai-pin';
+import { PinHead } from './pin-head';
+
+// 서버만 가짜로 두고 AI 코멘트 부품은 실제 것을 쓴다(가짜로 바꾸면 화면에서 빠진 것을 못 잡는다).
+const base = {
+  pageId: 7,
+  versionId: 70,
+  versionNo: 1,
+  budgetPool: 'PROGRAM' as const,
+  limit: 3,
+  period: 'KST_DAY' as const,
+};
+const ready: ConceptNoteComment = {
+  ...base,
+  remaining: 2,
+  retryAllowed: false,
+  status: 'READY',
+  commentId: 1,
+  summary: '핵심을 잘 잡았어요',
+  strengths: ['정의를 정확히 썼어요'],
+  improvements: ['극한 기호를 붙여 보세요'],
+  references: [],
+  createdAt: '2026-12-27T00:00:00',
+};
+const notGenerated = (
+  remaining: number,
+  retryAllowed: boolean
+): ConceptNoteComment => ({
+  ...base,
+  remaining,
+  retryAllowed,
+  status: 'NOT_GENERATED',
+  commentId: null,
+  summary: null,
+  strengths: [],
+  improvements: [],
+  references: [],
+  createdAt: null,
+});
+
+const screenWith = (
+  comment: ConceptNoteComment,
+  props: { hidden?: boolean; onToggle?: () => void } = {}
+) => {
+  vi.spyOn(collaborationApi, 'versions').mockResolvedValue([
+    { id: 70 },
+  ] as never);
+  vi.spyOn(collaborationApi, 'pins').mockResolvedValue([]);
+  vi.spyOn(conceptNoteCommentRepository, 'get').mockResolvedValue(comment);
+  const generate = vi
+    .spyOn(conceptNoteCommentRepository, 'generate')
+    .mockResolvedValue(ready);
+  const onToggle = props.onToggle ?? vi.fn();
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <PinHead
+        pageId={7}
+        scope="student"
+        hidden={props.hidden}
+        onToggle={onToggle}
+      />
+      <NoteAiPin
+        pageId={7}
+        hidden={props.hidden}
+        taken={[]}
+      />
+    </QueryClientProvider>
+  );
+  return { generate, onToggle };
+};
+
+describe('노트 보기 AI 핀(D-029a · D-112)', () => {
+  afterEach(() => {
+    closeAiPin();
+    window.sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('T-NOTE-AIPIN-1 준비되면 종이에 AI 핀이 서고 핀과 머리 칩 모두 잘한 점·보충할 점 말풍선을 연다', async () => {
+    screenWith(ready);
+    const pin = await screen.findByRole('button', { name: /^AI 핀 ·/ });
+    expect(screen.queryByTestId('note-ai-bubble')).toBeNull();
+    fireEvent.click(pin);
+    expect(screen.getByText('정의를 정확히 썼어요')).toBeInTheDocument();
+    expect(screen.getByText('극한 기호를 붙여 보세요')).toBeInTheDocument();
+    fireEvent.click(pin);
+    expect(screen.queryByTestId('note-ai-bubble')).toBeNull();
+    fireEvent.click(screen.getByTestId('note-pin-head'));
+    expect(screen.getByTestId('note-ai-bubble')).toHaveTextContent(
+      '핵심을 잘 잡았어요'
+    );
+  });
+
+  it("T-NOTE-AIPIN-2 '핀 표시 끄기' 는 AI 핀과 말풍선도 감추고, 감춘 채 칩을 누르면 표시를 켠다", async () => {
+    const { onToggle } = screenWith(ready, { hidden: true });
+    const chip = await screen.findByText('AI 핀 1');
+    expect(screen.queryByTestId('pin-marker')).toBeNull();
+    fireEvent.click(chip);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('note-ai-bubble')).toBeNull();
+  });
+
+  it('T-NOTE-AIPIN-3 요청 전 쪽은 칩에서만 요청하고 남은 횟수는 서버 값을 쓴다', async () => {
+    const { generate } = screenWith(notGenerated(2, true));
+    fireEvent.click(await screen.findByText('AI 코멘트 요청'));
+    expect(screen.queryByTestId('pin-marker')).toBeNull();
+    expect(screen.getByText('오늘 2/3회 남음')).toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByTestId('note-ai-bubble')).getByRole('button', {
+        name: 'AI 코멘트 요청',
+      })
+    );
+    await waitFor(() => expect(generate).toHaveBeenCalledWith(7, 70));
+  });
+
+  it('T-NOTE-AIPIN-4 방금 저장해 서버가 요청 중이면 AI 읽는 중이고 눌러도 요청하지 않는다', async () => {
+    markAiWait('page:7');
+    const { generate } = screenWith(notGenerated(2, true));
+    fireEvent.click(await screen.findByText('AI 읽는 중'));
+    expect(screen.getByRole('status')).toHaveTextContent('읽고 있어요');
+    expect(screen.queryByRole('button', { name: /요청/ })).toBeNull();
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it('T-NOTE-AIPIN-5 하루 횟수를 다 쓰면 단추를 잠그고 풀리는 때를 적는다', async () => {
+    markAiWait('page:7');
+    screenWith(notGenerated(0, false));
+    fireEvent.click(await screen.findByText('오늘 AI 3/3'));
+    expect(screen.getByRole('status')).toHaveTextContent('내일 0시(한국 시각)');
+    expect(
+      within(screen.getByTestId('note-ai-bubble')).getByRole('button', {
+        name: 'AI 코멘트 요청',
+      })
+    ).toBeDisabled();
+  });
+});

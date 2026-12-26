@@ -41,6 +41,8 @@ vi.mock('@/features/unit-note/api/collaboration-api', () => ({
     photoUrls: vi.fn().mockResolvedValue({ urls: {} }),
   },
 }));
+// AI 핀 상태·말풍선은 note-ai-pin.test.tsx 가 실제 부품으로 본다.
+vi.mock('./note-ai-state', () => ({ useAiPinState: () => null }));
 vi.mock('./note-ai-comment', () => ({
   NoteAiComment: () => <div data-testid="note-ai-comment" />,
   NoteAiMarker: () => (

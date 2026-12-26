@@ -195,6 +195,7 @@ export const NoteViewerHeader = ({
     )}
     <PinHead
       pageId={pageId}
+      nodeId={nodeId}
       scope={teacher ? 'teacher' : 'student'}
       hidden={pinsHidden}
       onToggle={teacher ? undefined : onTogglePins}

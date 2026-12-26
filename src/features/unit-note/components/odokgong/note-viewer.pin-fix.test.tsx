@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PinPanel } from './note-viewer';
 
+// AI 핀 상태·말풍선은 note-ai-pin.test.tsx 가 실제 부품으로 본다.
+vi.mock('./note-ai-state', () => ({ useAiPinState: () => null }));
 vi.mock('./note-ai-comment', () => ({
   NoteAiComment: () => null,
   useAiCommentCount: () => 0,

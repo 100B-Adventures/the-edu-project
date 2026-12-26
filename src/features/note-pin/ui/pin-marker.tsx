@@ -1,7 +1,6 @@
 import { type MouseEvent, type PointerEvent, useRef } from 'react';
 
 import { useFingerWrite } from '@/shared/components/drawing/model/use-finger-write';
-
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
@@ -106,7 +105,7 @@ export const PinMarker = ({
       <span
         className={cn(
           'shadow-popover flex size-8 -rotate-45 items-center justify-center rounded-full rounded-bl-none',
-          kind === 'AI' ? 'bg-gray-11' : 'bg-orange-9',
+          kind === 'AI' ? 'bg-ai-mark' : 'bg-orange-9',
           resolved && 'opacity-40',
           selected && 'ring-orange-11 ring-4'
         )}
