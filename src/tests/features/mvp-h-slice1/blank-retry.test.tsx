@@ -592,6 +592,17 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     ]);
     expect(mocks.startAttempt).toHaveBeenCalledTimes(1);
   });
+  it('S23-14c 문제 시도 만들기가 실패하면 다음 요청이 다시 만든다', async () => {
+    mocks.startAttempt.mockRejectedValueOnce(new Error('network'));
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    await screen.findByTestId('blank-submit');
+    await userEvent.click(await screen.findByTestId('edit-rail-ai-ask'));
+    await waitFor(() => expect(mocks.ensureAttempt).not.toBeNull());
+
+    await expect(mocks.ensureAttempt!()).rejects.toThrow('network');
+    await expect(mocks.ensureAttempt!()).resolves.toBe('1');
+    expect(mocks.startAttempt).toHaveBeenCalledTimes(2);
+  });
   it('S23-15 풀이노트에서 붙여 둔 해설 창은 백지가 열릴 때 저장된 배치에서 빠져 닫힌 채 시작한다', async () => {
     localStorage.setItem(
       'odk.solve.dock',
