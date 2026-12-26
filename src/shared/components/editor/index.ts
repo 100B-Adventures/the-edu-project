@@ -46,6 +46,7 @@ export {
   filterSlashCommands,
   mergeResolvedContentWithMediaIds,
   parseEditorContent,
+  getEditorTextLength,
   hasMeaningfulEditorContent,
   transformContentForSave,
   prepareContentForSave,

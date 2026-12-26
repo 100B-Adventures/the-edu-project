@@ -116,6 +116,10 @@ export function classifyStudyNoteCommentError(code?: string): ApiErrorType {
     case 'TEACHING_NOTE_COMMENT_ALREADY_DELETED':
       return 'CONTEXT';
 
+    case 'TEACHING_NOTE_COMMENT_TOO_LONG':
+    case 'TEACHING_NOTE_COMMENT_TOO_LARGE':
+      return 'FIELD';
+
     default:
       return 'UNKNOWN';
   }
