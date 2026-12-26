@@ -360,6 +360,15 @@ export const hasMeaningfulEditorContent = (
   return content.content.some((child) => hasMeaningfulEditorContent(child));
 };
 
+/** 서식·첨부를 뺀 본문 글자 수(앞뒤 공백 제외). */
+export const getEditorTextLength = (content: EditorContent): number => {
+  const collect = (node: EditorContent): string =>
+    (typeof node.text === 'string' ? node.text : '') +
+    (Array.isArray(node.content) ? node.content.map(collect).join('') : '');
+
+  return collect(content).trim().length;
+};
+
 /**
  * 에디터 content를 저장용으로 변환합니다.
  * - 이미지 노드의 src를 media://{mediaId} 형식으로 변환
