@@ -6,11 +6,21 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { Button } from '@/shared/components/ui/button';
+import { withTimeout } from '@/shared/lib/with-timeout';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useLevelEntry } from '../hooks/use-level-entry';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
 import { Slice3Page, Slice3Status } from './slice3-layout';
+
+/** 쿠폰 담기(checkout-pages)와 같은 10초. 넘으면 실패 안내로 보내 링크 없이 기다리지 않게 한다. */
+const RESPONSE_LIMIT_MS = 10_000;
+const loadCatalog = () =>
+  withTimeout(
+    slice3Repository.publicCatalog(),
+    RESPONSE_LIMIT_MS,
+    '상품 조회 시간 초과'
+  );
 
 /**
  * 공개 '전자책' 진입(시안 home.html:221·247·284 data-go="pub.ebook").
@@ -20,7 +30,7 @@ import { Slice3Page, Slice3Status } from './slice3-layout';
  */
 export const EbookSalesEntry = () => {
   const router = useRouter();
-  const catalog = useSlice3Resource(slice3Repository.publicCatalog);
+  const catalog = useSlice3Resource(loadCatalog);
   const courseId = catalog.data?.ebookCourseId ?? null;
   const { state, retry } = useLevelEntry();
 
@@ -33,18 +43,30 @@ export const EbookSalesEntry = () => {
     catalogFailed: boolean;
     level: typeof state;
   } | null>(null);
-  const catalogFailed = held?.catalogFailed ?? catalog.error;
+  // publicCatalog 는 실패해도 던지지 않고 null 을 준다. 상품이 없는 정상 응답은 객체(id null)라 구분된다.
+  const catalogFailed =
+    held?.catalogFailed ??
+    (catalog.error || (!catalog.loading && catalog.data === null));
   const level = held?.level ?? state;
   const settled = held !== null || !catalog.loading;
   const sessionFailed = level === 'session-error';
   const levelFailed = level === 'error' || sessionFailed;
   const reload = async () => {
     setHeld({ catalogFailed, level });
-    await Promise.all([
-      catalogFailed ? catalog.reload() : null,
-      levelFailed ? retry() : null,
-    ]);
-    setHeld(null);
+    try {
+      await withTimeout(
+        Promise.all([
+          catalogFailed ? catalog.reload() : null,
+          levelFailed ? retry() : null,
+        ]),
+        RESPONSE_LIMIT_MS,
+        '다시 읽기 시간 초과'
+      );
+    } catch {
+      // 시간이 넘어도 실패 화면은 그대로이고 버튼만 다시 누를 수 있게 푼다.
+    } finally {
+      setHeld(null);
+    }
   };
   return (
     <Slice3Page
