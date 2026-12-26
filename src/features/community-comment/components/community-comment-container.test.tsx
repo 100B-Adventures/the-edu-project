@@ -108,7 +108,7 @@ describe('CommunityCommentContainer', () => {
       isError: false,
       error: null,
       variables: undefined,
-      mutate: mocks.deleteMutate,
+      mutateAsync: mocks.deleteMutate,
       reset: mocks.deleteReset,
     });
     mocks.visibilityMutation.mockReturnValue({
@@ -376,7 +376,7 @@ describe('CommunityCommentContainer', () => {
         response: { status: 404 },
       },
       variables: 21,
-      mutate: mocks.deleteMutate,
+      mutateAsync: mocks.deleteMutate,
     });
     render(<CommunityCommentContainer publicNoteId={91} />);
 

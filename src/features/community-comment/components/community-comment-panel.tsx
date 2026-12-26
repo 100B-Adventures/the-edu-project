@@ -49,7 +49,7 @@ type CommunityCommentPanelProps = {
   draft: string;
   createPending: boolean;
   mutationError: string | null;
-  deletingCommentId: number | null;
+  deletingCommentIds: ReadonlySet<number>;
   visibilityPendingCommentId: number | null;
   safetyPendingCommentId: number | null;
   activeAction: CommentAction | null;
@@ -94,7 +94,7 @@ export const CommunityCommentPanel = ({
   draft,
   createPending,
   mutationError,
-  deletingCommentId,
+  deletingCommentIds,
   visibilityPendingCommentId,
   safetyPendingCommentId,
   activeAction,
@@ -251,7 +251,7 @@ export const CommunityCommentPanel = ({
                         <Button
                           size="xsmall"
                           variant="ghost"
-                          isLoading={deletingCommentId === comment.id}
+                          isLoading={deletingCommentIds.has(comment.id)}
                           loadingText="삭제 중"
                           onClick={() => onDelete?.(comment.id)}
                         >

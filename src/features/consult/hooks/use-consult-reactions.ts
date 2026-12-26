@@ -23,7 +23,6 @@ export function useConsultReactions(caseId: number, loggedIn: boolean) {
     queryFn: () => repository.getComments(caseId, loggedIn),
   });
 
-  // 목록을 다시 받을 때까지 요청 중으로 둔다. 지운 댓글이 남은 사이에 또 누를 수 없다.
   const refreshComments = () =>
     Promise.all([
       qc.invalidateQueries({
@@ -41,17 +40,22 @@ export function useConsultReactions(caseId: number, loggedIn: boolean) {
   });
   const addComment = useMutation({
     mutationFn: (content: string) => repository.addComment(caseId, content),
-    onSuccess: refreshComments,
+    onSuccess: () => {
+      void refreshComments();
+    },
   });
   const deleteComment = useMutation({
     mutationFn: (commentId: number) =>
       repository.deleteComment(caseId, commentId),
+    // 목록을 다시 받을 때까지 요청 중으로 둔다. 지운 댓글이 남은 사이에 또 누를 수 없다.
     onSuccess: refreshComments,
   });
   const hideComment = useMutation({
     mutationFn: (input: { commentId: number; hidden: boolean }) =>
       repository.setCommentHidden(input.commentId, input.hidden),
-    onSuccess: refreshComments,
+    onSuccess: () => {
+      void refreshComments();
+    },
   });
   const report = useMutation({
     mutationFn: (input: {

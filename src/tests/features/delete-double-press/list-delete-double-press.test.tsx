@@ -1,5 +1,6 @@
 import { type ReactElement } from 'react';
 
+import { CommunityCommentContainer } from '@/features/community-comment/components/community-comment-container';
 import AdminColumnDetailView from '@/features/community/column/components/admin-column-detail-view';
 import AdminColumnPendingList from '@/features/community/column/components/admin-column-pending-list';
 import AdminColumnTable from '@/features/community/column/components/admin-column-table';
@@ -19,6 +20,8 @@ const send = vi.hoisted(() => vi.fn());
 const server = vi.hoisted(() => ({
   notifications: vi.fn(),
   comments: vi.fn(),
+  blocks: vi.fn(),
+  notes: vi.fn(),
 }));
 
 function useSend() {
@@ -73,34 +76,23 @@ vi.mock('@/entities/consultation-lead', async (original) => ({
   },
 }));
 
-vi.mock('@/features/schedule/hooks/use-schedule', () => {
-  const now = new Date();
-  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const block = (id: number) => ({
-    id,
-    date,
-    startMin: 21 * 60,
-    endMin: 22 * 60,
-    track: 'SELF',
-    title: `블록 ${id}`,
-    plannedMinutes: 60,
-    actualMinutes: 0,
-    todoId: null,
-    treeNodeId: null,
-    kind: null,
-  });
-  const query = {
-    ...settled({
-      blocks: [block(1), block(2)],
-      defaultScope: { kind: 'WEEK', until: '2026-11-29' },
-    }),
-    refetch: vi.fn(),
-  };
-  return {
-    useScheduleQuery: () => query,
-    useScheduleMutations: () => ({ create: idle(), remove: useSend() }),
-  };
-});
+// 주간 일정도 실제 훅을 쓰고 API 만 바꾼다.
+vi.mock('@/features/schedule/api/schedule-api', async (original) => ({
+  ...(await original<object>()),
+  scheduleApi: {
+    getSchedule: () => server.blocks(),
+    deleteBlock: (id: number) => send(id),
+  },
+}));
+vi.mock(
+  '@/features/community-comment/api/community-comment.repository',
+  () => ({
+    communityCommentRepository: {
+      list: () => server.notes(),
+      remove: (_: number, commentId: number) => send(commentId),
+    },
+  })
+);
 
 const column = vi.hoisted(() => ({
   id: 6,
@@ -131,6 +123,27 @@ vi.mock('@/shared/components/editor', () => ({
   parseEditorContent: () => ({ type: 'doc' }),
 }));
 
+const today = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+const week = (...ids: number[]) => ({
+  blocks: ids.map((id) => ({
+    id,
+    date: today(),
+    startMin: 21 * 60,
+    endMin: 22 * 60,
+    track: 'SELF',
+    title: `블록 ${id}`,
+    plannedMinutes: 60,
+    actualMinutes: 0,
+    todoId: null,
+    treeNodeId: null,
+    kind: null,
+  })),
+  defaultScope: { kind: 'WEEK', until: '2026-11-29' },
+});
+
 /** 요청을 항목마다 잡아 두고 시험에서 끝낸다. */
 let pending = new Map<
   unknown,
@@ -146,6 +159,32 @@ beforeEach(() => {
         pending.set(id, { done, fail });
       })
   );
+  server.blocks.mockReset();
+  server.blocks.mockResolvedValue(week(1, 2));
+  server.notes.mockReset();
+  server.notes.mockResolvedValue({
+    publicNoteId: 91,
+    commentsEnabled: true,
+    canManageComments: false,
+    canWrite: false,
+    comments: [1, 2].map((id) => ({
+      id,
+      publicNoteId: 91,
+      parentCommentId: null,
+      authorNickname: '학생',
+      authorRole: 'STUDENT',
+      content: `댓글 ${id}`,
+      createdAt: '2026-11-29T10:00:00+09:00',
+      updatedAt: null,
+      deleted: false,
+      canEdit: false,
+      canDelete: true,
+      canHide: false,
+      hiddenByOwner: null,
+      mine: true,
+      safetyTarget: null,
+    })),
+  });
   server.notifications.mockReset();
   server.notifications.mockResolvedValue(
     [1, 2].map((id) => ({
@@ -193,7 +232,8 @@ type List = {
   screen: ReactElement;
   /** n 번째(0부터) 항목의 삭제 단추. */
   button: (user: User, n: number) => Promise<HTMLElement>;
-  reload: typeof server.comments | null;
+  /** 삭제 뒤 목록을 다시 받는 곳만. 커뮤니티 댓글은 응답을 캐시에 바로 반영한다. */
+  reload?: typeof server.comments;
 };
 
 const nth = async (name: string, n: number) =>
@@ -222,14 +262,20 @@ const lists: List[] = [
     name: '주간 일정 삭제',
     screen: <WeekSchedule />,
     button: async (user, n) => {
-      await user.click(screen.getByTestId(`week-block-${n + 1}`));
+      await user.click(await screen.findByTestId(`week-block-${n + 1}`));
       return screen.getByRole('button', { name: `블록 ${n + 1} 삭제` });
     },
-    reload: null,
+    reload: server.blocks,
+  },
+  {
+    name: '커뮤니티 댓글 삭제',
+    screen: <CommunityCommentContainer publicNoteId={91} />,
+    button: async (_, n) =>
+      (await screen.findAllByRole('button', { name: /삭제( 중)?$/ }))[n]!,
   },
 ];
 
-describe.each(lists)('$name', ({ screen: ui, button, reload }) => {
+describe.each(lists)('$name', ({ screen: ui, button }) => {
   it('두 번 눌러도 요청은 한 번이다', async () => {
     const user = setup(ui);
     const first = await button(user, 0);
@@ -270,20 +316,63 @@ describe.each(lists)('$name', ({ screen: ui, button, reload }) => {
     await waitFor(() => expect(failed).toBeEnabled());
     expect(await button(user, 0)).toBeDisabled();
   });
+});
 
-  it.runIf(reload)('목록을 다시 받는 동안에도 잠겨 있다', async () => {
-    const user = setup(ui);
-    await user.click(await button(user, 0));
-    reload!.mockReturnValue(new Promise(() => {}));
-    const before = reload!.mock.calls.length;
+describe.each(lists.filter((list) => list.reload))(
+  '$name 뒤 다시 받기',
+  ({ screen: ui, button, reload }) => {
+    it('목록을 다시 받는 동안에도 잠겨 있다', async () => {
+      const user = setup(ui);
+      await user.click(await button(user, 0));
+      reload!.mockReturnValue(new Promise(() => {}));
+      const before = reload!.mock.calls.length;
+
+      pending.get(1)!.done();
+      await waitFor(() =>
+        expect(reload!.mock.calls.length).toBeGreaterThan(before)
+      );
+      await user.click(await button(user, 0));
+
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+  }
+);
+
+describe('주간 일정 삭제가 끝난 뒤 상세', () => {
+  it('지운 블록만 빠지고 다른 블록의 상세는 남는다', async () => {
+    server.blocks.mockResolvedValue(week(1, 2, 3, 4));
+    const user = setup(<WeekSchedule />);
+    await user.click(
+      await screen.findByRole('button', { name: '겹친 일정 4개 보기' })
+    );
+    await user.click(screen.getByRole('button', { name: '블록 1 삭제' }));
+    server.blocks.mockResolvedValue(week(2, 3, 4));
 
     pending.get(1)!.done();
-    await waitFor(() =>
-      expect(reload!.mock.calls.length).toBeGreaterThan(before)
-    );
-    await user.click(await button(user, 0));
 
-    expect(send).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: '블록 1 삭제' })).toBeNull()
+    );
+    [2, 3, 4].forEach((id) =>
+      expect(
+        screen.getByRole('button', { name: `블록 ${id} 삭제` })
+      ).toBeEnabled()
+    );
+  });
+
+  it('지우는 동안 연 다른 블록의 상세는 삭제가 끝나도 남는다', async () => {
+    const user = setup(<WeekSchedule />);
+    await user.click(await screen.findByTestId('week-block-1'));
+    await user.click(screen.getByRole('button', { name: '블록 1 삭제' }));
+    await user.click(screen.getByTestId('week-block-2'));
+    server.blocks.mockResolvedValue(week(2));
+
+    pending.get(1)!.done();
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('week-block-1')).toBeNull()
+    );
+    expect(screen.getByRole('button', { name: '블록 2 삭제' })).toBeEnabled();
   });
 });
 

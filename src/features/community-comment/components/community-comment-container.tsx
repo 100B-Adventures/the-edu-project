@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { useSession } from '@/providers/session/session-context';
 import { PUBLIC } from '@/shared/constants';
+import { usePendingIds } from '@/shared/hooks/use-pending-ids';
 import axios from 'axios';
 
 import {
@@ -86,6 +87,7 @@ export const CommunityCommentContainer = ({
   const create = useCreateCommunityComment(publicNoteId);
   const update = useUpdateCommunityComment(publicNoteId);
   const remove = useDeleteCommunityComment(publicNoteId);
+  const deleting = usePendingIds<number>();
   const visibility = useSetCommunityCommentVisibility(publicNoteId);
   const settings = useSetCommunityCommentsEnabled(publicNoteId);
   const report = useReportCommunityComment();
@@ -181,7 +183,7 @@ export const CommunityCommentContainer = ({
                     ? '신고 또는 차단에 실패했어요. 잠시 뒤 다시 시도해 주세요.'
                     : null
       }
-      deletingCommentId={remove.isPending ? remove.variables : null}
+      deletingCommentIds={deleting.pendingIds}
       visibilityPendingCommentId={
         visibility.isPending ? visibility.variables.commentId : null
       }
@@ -205,7 +207,9 @@ export const CommunityCommentContainer = ({
       }}
       onCreate={createComment}
       onRetry={() => void comments.refetch()}
-      onDelete={(commentId) => remove.mutate(commentId)}
+      onDelete={(commentId) =>
+        void deleting.run(commentId, () => remove.mutateAsync(commentId))
+      }
       onStartReply={(commentId) => {
         resetMutationErrors();
         setActiveAction({ type: 'reply', commentId });

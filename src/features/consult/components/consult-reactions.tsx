@@ -217,7 +217,9 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
     const content = draft.trim();
     if (!content) return;
     addComment.mutate(content, {
-      onSuccess: () => setDraft(''),
+      // 저장하는 동안 새로 친 글은 남긴다.
+      onSuccess: () =>
+        setDraft((now) => (now.trim() === content ? '' : now)),
       onError: () => toast.error('댓글을 올리지 못했어요. 잠시 뒤 다시 해 주세요.'),
     });
   };

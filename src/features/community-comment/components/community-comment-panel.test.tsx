@@ -56,7 +56,7 @@ const renderPanel = (
     draft: '',
     createPending: false,
     mutationError: null,
-    deletingCommentId: null,
+    deletingCommentIds: new Set<number>(),
     visibilityPendingCommentId: null,
     safetyPendingCommentId: null,
     activeAction: null,
