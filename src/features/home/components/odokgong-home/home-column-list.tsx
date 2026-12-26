@@ -3,6 +3,7 @@
 import Link from 'next/link';
 
 import { useColumnList } from '@/features/community/column/hooks/use-column-list';
+import { SectionTitle } from '@/shared/components/ui/page-title';
 import { PUBLIC } from '@/shared/constants';
 
 /** "2026-11-18T10:00:00" → "2026.11.18". 읽지 못하면 빈 글자. */
@@ -28,7 +29,9 @@ export const HomeColumnList = () => {
       className="gap-content-gap flex flex-col"
     >
       <div className="flex items-baseline justify-between">
-        <h2 className="font-headline2-heading text-text-main">칼럼</h2>
+        <SectionTitle className="max-shell:text-odok-section">
+          칼럼
+        </SectionTitle>
         <Link
           href={PUBLIC.COMMUNITY.COLUMN.LIST}
           className="min-h-touch-min min-w-touch-min font-label-heading text-gray-12 inline-flex items-center justify-center"

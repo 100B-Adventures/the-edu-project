@@ -23,7 +23,9 @@ export const TeacherVideoStrip = ({
       className="gap-content-gap max-tablet:border-line-line1 max-tablet:border-t max-tablet:pt-block-gap flex flex-col"
     >
       <div className="flex items-baseline justify-between">
-        <SectionTitle>조성진 선생님 영상</SectionTitle>
+        <SectionTitle className="max-shell:text-odok-section">
+          조성진 선생님 영상
+        </SectionTitle>
         <Link
           href={PUBLIC.COMMUNITY.BASE}
           className="min-h-touch-min font-label-heading text-gray-12 inline-flex items-center"

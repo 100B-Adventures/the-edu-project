@@ -153,7 +153,9 @@ export const PublicEntryCards = ({
       className="gap-block-gap flex flex-col"
     >
       <div className="gap-inline-gap flex flex-col">
-        <SectionTitle>전자책부터, 이 순서로 와요</SectionTitle>
+        <SectionTitle className="max-shell:text-odok-section">
+          전자책부터, 이 순서로 와요
+        </SectionTitle>
         <p className="font-body2-normal text-gray-9">
           읽고 · 내 수준을 재고 · 58일을 시작해요
         </p>

@@ -47,7 +47,7 @@ describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
     expect(screen.getByText('이론편 + 실전편 · 조성진 선생님')).toHaveClass(
       'font-semibold'
     );
-    expect(screen.getByText(/실전편 메일을 받았다면/)).toHaveClass('h-7');
+    expect(screen.getByText(/실전편 메일을 받았다면/)).toHaveClass('min-h-7');
   });
 
   test('T-EBN-7 카탈로그의 전자책 id 가 null 이면 안 뜬다(받을 전자책이 없다, 12-20 운영)', async () => {

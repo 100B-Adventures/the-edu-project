@@ -23,6 +23,7 @@ const server = vi.hoisted(() => ({
   blocks: vi.fn(),
   notes: vi.fn(),
 }));
+const removedNotes = vi.hoisted(() => new Set<number>());
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock('react-toastify', () => ({
   toast: { error: toastError, success: vi.fn() },
@@ -92,8 +93,27 @@ vi.mock(
   '@/features/community-comment/api/community-comment.repository',
   () => ({
     communityCommentRepository: {
-      list: () => server.notes(),
-      remove: (_: number, commentId: number) => send(commentId),
+      // 실제 서버처럼 지운 댓글은 다음 조회에서 '삭제된 댓글'로 온다.
+      list: async () => {
+        const thread = await server.notes();
+        return {
+          ...thread,
+          comments: thread.comments.map((comment: { id: number }) =>
+            removedNotes.has(comment.id)
+              ? {
+                  ...comment,
+                  content: '삭제된 댓글입니다',
+                  deleted: true,
+                  canDelete: false,
+                }
+              : comment
+          ),
+        };
+      },
+      remove: async (_: number, commentId: number) => {
+        await send(commentId);
+        removedNotes.add(commentId);
+      },
     },
   })
 );
@@ -166,6 +186,7 @@ beforeEach(() => {
   server.blocks.mockReset();
   server.blocks.mockResolvedValue(week(1, 2));
   server.notes.mockReset();
+  removedNotes.clear();
   server.notes.mockResolvedValue({
     publicNoteId: 91,
     commentsEnabled: true,

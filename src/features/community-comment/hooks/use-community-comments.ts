@@ -167,6 +167,10 @@ export const useDeleteCommunityComment = (publicNoteId: number) => {
               }
             : current
       );
+      // 위에서 끊은 조회(설정 변경 뒤 다시 읽기 등)를 다시 보낸다. 안 보내면 작성 가능 여부가 옛 값에 멈춘다.
+      return queryClient.invalidateQueries({
+        queryKey: communityCommentKeys.detail(publicNoteId),
+      });
     },
   });
 };

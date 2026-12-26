@@ -14,7 +14,8 @@ export const LEVEL_WHO = [
 ] as const;
 
 export const LevelIntroHeading = () => (
-  <h1 className="font-display-intro text-text-main">
+  // 둘째 줄은 시안처럼 한 줄이다. 2단 왼쪽 칸(1200~1439)이 좁으면 칸 폭에 맞춰 글자를 줄여 옆 카드를 덮지 않는다.
+  <h1 className="font-display-intro text-text-main text-[length:min(var(--type-display-intro-size),12cqw)]">
     25분 뒤,
     <br />
     <em className="text-orange-9 whitespace-nowrap not-italic">
@@ -84,7 +85,7 @@ const LevelResultPreview = ({ cohortText }: { cohortText?: string | null }) => (
       )}
     </div>
     <div className="rounded-card border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white shadow-sm">
-      <p className="font-caption-heading text-orange-11">
+      <p className="font-caption-heading text-orange-11 bg-orange-1 self-start rounded-md px-2 py-1">
         AI 분석 리포트 · 결과 예시
       </p>
       <div className="flex flex-col">
@@ -118,12 +119,12 @@ const LevelResultPreview = ({ cohortText }: { cohortText?: string | null }) => (
           </li>
         ))}
       </ol>
-      <p className="font-body2-normal text-gray-10">
+      <p className="font-caption-heading text-text-main rounded-card border-orange-3 bg-orange-1 border px-3 py-2.5">
         풀이 방향은 잡지만, 정의와 조건을 말로 정리하기 전에 계산으로 넘어가요.
       </p>
       <p
         data-testid="level-personal-note"
-        className="font-caption-normal text-gray-10 border-orange-9 border-l-2 pl-3"
+        className="font-caption-heading text-gray-10 border-orange-9 bg-orange-1 border-l-3 px-3 py-2"
       >
         지우가 적은 “해설은 이해되는데 다시 못 풀어요”도 함께 읽었어요.
       </p>
@@ -241,7 +242,7 @@ export const LevelIntro = ({
   const ready = count === LEVEL_WHO.length;
   return (
     <div className="desktop:gap-12 desktop:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] grid grid-cols-1 items-start gap-7">
-      <div className="flex flex-col gap-7">
+      <div className="@container flex flex-col gap-7">
         {header}
         <div
           role="group"
@@ -287,7 +288,7 @@ export const LevelIntro = ({
             ? '레벨 테스트 시작 · 약 25분'
             : `${count}/3 · 셋 다 맞으면 시작`}
         </Button>
-        <p className="font-caption-normal text-gray-9 text-center">
+        <p className="font-body2-normal text-gray-9 text-center font-semibold">
           떨어져도 지금 수준과 갈 방향을 받아 가요
         </p>
         <p

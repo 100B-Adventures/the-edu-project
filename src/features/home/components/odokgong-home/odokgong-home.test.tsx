@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { HomeColumnList } from './home-column-list';
 import { OdokgongHome } from './odokgong-home';
+import { TeacherVideoStrip } from './teacher-video-strip';
 
 const mocks = vi.hoisted(() => ({
   caps: {
@@ -77,6 +79,20 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     expect(
       screen.getByRole('link', { name: '58일 프로그램 보기' })
     ).toHaveClass('text-odok-cta', 'border-odok-cta');
+  });
+
+  test('HM-SEC-1 영상·칼럼 묶음 제목은 폰에서도 큰 크기다(시안 home.html h2 26px)', () => {
+    render(
+      <>
+        <TeacherVideoStrip />
+        <HomeColumnList />
+      </>
+    );
+    for (const name of ['조성진 선생님 영상', '칼럼']) {
+      expect(screen.getByRole('heading', { name })).toHaveClass(
+        'max-shell:text-odok-section'
+      );
+    }
   });
 
   test('HM-HERO-2b 레벨 테스트 능력이 꺼지면 주 버튼은 그리지 않는다', () => {

@@ -97,6 +97,20 @@ describe('레벨 첫 화면 시안 대조(D4·D6)', () => {
     );
   });
 
+  test('T-LVI-13 1200~1439 의 좁은 2단 칸에서는 제목이 칸 폭에 맞춰 줄어 옆 카드를 덮지 않는다', () => {
+    render(
+      <LevelIntro
+        {...baseProps}
+        header={<LevelIntroHeading />}
+      />
+    );
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading.className).toContain(
+      'text-[length:min(var(--type-display-intro-size),12cqw)]'
+    );
+    expect(heading.parentElement).toHaveClass('@container');
+  });
+
   test('T-LVI-11 맨 위 한 줄 앞에 점 3개가 있다(시안 .v318-route i)', () => {
     render(<LevelRoute />);
     expect(screen.getByTestId('level-route-dots').children).toHaveLength(3);

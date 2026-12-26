@@ -114,7 +114,7 @@ export const EbookNoticeDialog = ({
           />
         </Button>
         <div className="gap-content-gap flex flex-col px-5 pt-4 pb-2">
-          <span className="font-caption-heading text-orange-11 bg-orange-1 rounded-pill inline-flex h-7 items-center gap-1.5 self-start px-3">
+          <span className="font-caption-heading text-orange-11 bg-orange-1 rounded-pill inline-flex min-h-7 items-center gap-1.5 self-start px-3">
             <Ticket
               size={16}
               aria-hidden="true"
