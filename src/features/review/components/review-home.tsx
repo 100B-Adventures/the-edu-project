@@ -63,7 +63,7 @@ const toCardsQuery = (view: ReviewView, filter: Filter): ReviewCardsQuery => {
  */
 const BODY_CLASS = {
   shell:
-    'max-w-odok-body gap-4 px-2 tablet:px-4 pt-4 pb-37.5 shell:px-7 shell:pt-6 shell:pb-30 odok-wide:px-10 odok-wide:pt-7',
+    'max-w-odok-body gap-4 px-4 pt-4 pb-37.5 shell:gap-6 shell:px-7 shell:pt-6 shell:pb-30 odok-wide:px-10 odok-wide:pt-7',
   legacy: 'max-w-page-max gap-section-gap p-card-pad pb-32',
 } as const;
 
@@ -169,7 +169,7 @@ export const ReviewHome = () => {
               onClick={() => switchView(tab.view)}
               data-testid={`review-tab-${tab.view}`}
               className={cn(
-                'min-h-touch-min rounded-button font-body2-heading inline-flex items-center gap-2 border px-4 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
+                'min-h-touch-min rounded-button font-body2-heading max-tablet:gap-1 max-tablet:px-2 inline-flex items-center gap-2 border px-4 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
                 on
                   ? 'border-gray-12 bg-gray-12 text-white'
                   : 'border-line-line2 hover:bg-gray-1 bg-white'
@@ -253,7 +253,9 @@ export const ReviewHome = () => {
       <div
         className={cn(
           DOCK_CLASS[shellOn ? 'shell' : 'legacy'],
-          'border-line-line1 shell:pb-[calc(var(--spacing-card-pad)+env(safe-area-inset-bottom))] fixed z-(--z-layer-chrome) flex items-center justify-end gap-3 border-t bg-white p-3'
+          'border-line-line1 shell:pb-[calc(var(--spacing-card-pad)+env(safe-area-inset-bottom))] fixed z-(--z-layer-chrome) flex items-center justify-end gap-3 border-t bg-white p-3',
+          // 시안 review.html: 막대의 글과 단추는 본문 좌우 여백에 맞춘다
+          shellOn && 'shell:px-7 odok-wide:px-10 max-shell:px-4'
         )}
       >
         <p
@@ -264,7 +266,7 @@ export const ReviewHome = () => {
         </p>
         <Button
           size="large"
-          className="max-shell:h-11 max-shell:px-4 shrink-0 gap-2 whitespace-nowrap"
+          className="max-shell:h-11 max-shell:px-4 shell:min-w-60 shrink-0 gap-2 whitespace-nowrap"
           isLoading={randomMutation.isPending}
           onClick={() => void handleRandom()}
           data-testid="review-random"

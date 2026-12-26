@@ -170,6 +170,40 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    [1280, true],
+    [1024, false],
+  ])(
+    '디자인 비교 A-G1: 답 칸 없는 문제의 맞았어요·틀렸어요는 %i 폭에서 좁은 답 줄에 눌려 넘치지 않는다',
+    async (width, inBar) => {
+      const original = window.matchMedia;
+      window.matchMedia = ((query: string) => ({
+        matches:
+          width >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 1e9),
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      })) as unknown as typeof window.matchMedia;
+      mocks.items = [
+        {
+          id: 501,
+          challengeId: null,
+          title: '사진으로 가져온 문제',
+          questionImageUrl: 'https://example.test/q.png',
+        } as never,
+      ];
+      try {
+        renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+        await screen.findByRole('button', { name: '맞았어요' });
+        const line = screen.queryByTestId('blank-answer-line');
+        if (inBar) expect(line).not.toHaveClass('w-40');
+        else expect(line).toBeNull();
+      } finally {
+        window.matchMedia = original;
+      }
+    }
+  );
+
   it('#923 후속: 백지 보기도 풀이와 같은 줄바꿈 규칙을 쓴다(숫자는 그대로, 긴 글은 낱말 사이에서 꺾임)', async () => {
     renderWithQuery(<BlankRetry wrongAnswerId={501} />);
     const chip = (await screen.findAllByTestId('blank-choice'))[0]!;

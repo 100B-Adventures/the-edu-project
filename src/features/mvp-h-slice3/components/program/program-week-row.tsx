@@ -1,5 +1,6 @@
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
+import { Check, X } from 'lucide-react';
 
 import {
   type ProgramNodeState,
@@ -108,7 +109,7 @@ export const ProgramWeekRow = ({
               data-state={state}
               className="gap-content-gap shell:w-13 flex w-10 flex-col items-center even:mt-3.5"
             >
-              <span className="font-caption-heading text-gray-9">
+              <span className="font-caption-heading text-gray-10">
                 {day.dayNo}
               </span>
               <Button
@@ -127,13 +128,21 @@ export const ProgramWeekRow = ({
                     'outline-text-main outline-2 outline-offset-2'
                 )}
               >
-                {state === 'done' || state === 'fill'
-                  ? '✓'
-                  : state === 'miss'
-                    ? '✕'
-                    : state === 'today'
-                      ? day.dayNo
-                      : ''}
+                {state === 'done' || state === 'fill' ? (
+                  <Check
+                    aria-hidden
+                    className="size-6 stroke-3"
+                  />
+                ) : state === 'miss' ? (
+                  <X
+                    aria-hidden
+                    className="size-6 stroke-3"
+                  />
+                ) : state === 'today' ? (
+                  day.dayNo
+                ) : (
+                  ''
+                )}
               </Button>
               {state === 'fill' && (
                 <span className="font-caption-heading text-orange-10">

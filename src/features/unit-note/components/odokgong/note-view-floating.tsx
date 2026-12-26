@@ -296,6 +296,8 @@ const FloatWindow = ({
         'fixed right-2 bottom-[calc(var(--spacing-odok-tabbar-total)+0.5rem)] left-2 z-40 max-h-[62vh]',
         'shell:fixed shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
         big && 'shell:h-[min(80vh,760px)] shell:w-[min(760px,70vw)]',
+        // 390: 시안 .win.big{height:80vh}. 폭은 이미 화면을 다 쓰므로 높이만 키운다
+        big && !min && 'max-shell:h-[80vh] max-shell:max-h-[80vh]',
         // 좁은 폭: 머리(접기·닫기)가 창 위에 남는 동그라미 단추 줄보다 위에 서는 높이.
         min
           ? 'h-auto'
@@ -330,7 +332,7 @@ const FloatWindow = ({
         <Button
           variant="ghost"
           aria-label="크게"
-          className="max-shell:hidden size-9 p-0"
+          className="size-9 p-0"
           onClick={() => setBig((value) => !value)}
         >
           <Maximize2

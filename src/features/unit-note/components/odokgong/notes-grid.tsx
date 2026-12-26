@@ -93,7 +93,7 @@ export const NotesGrid = ({
                 className={cn(
                   SHEET,
                   !filled &&
-                    'border-line-line2 bg-gray-1 text-gray-9 grid place-items-center border-2 border-dashed shadow-none',
+                    'border-line-line1 bg-gray-1 text-gray-9 grid place-items-center border-2 border-dashed shadow-none',
                   selected && 'outline-orange-9 outline-3 outline-offset-2'
                 )}
               >
@@ -175,7 +175,7 @@ export const NotesGrid = ({
             <span
               className={cn(
                 SHEET,
-                'border-line-line2 bg-gray-1 text-gray-9 grid place-items-center border-2 border-dashed shadow-none'
+                'border-line-line1 bg-gray-1 text-gray-9 grid place-items-center border-2 border-dashed shadow-none'
               )}
             >
               <Plus
