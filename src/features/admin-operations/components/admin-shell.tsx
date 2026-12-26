@@ -5,6 +5,7 @@ import { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { OdokLogo } from '@/features/app-shell/components/odok-logo';
 import { cn } from '@/shared/lib';
 import { routeSlot } from '@/shared/lib/route-slot';
 import { useMemberStore } from '@/store';
@@ -26,8 +27,8 @@ export const AdminShell = ({ children }: { children: ReactNode }) => {
       data-admin-shell
     >
       <aside className="border-gray-3 hidden w-46.5 shrink-0 border-r bg-white px-3 py-4 md:block">
-        <div className="text-orange-11 px-2 pt-1 pb-3 text-sm font-extrabold tracking-[-0.045em]">
-          D-EDU
+        <div className="px-2 pt-1 pb-3">
+          <OdokLogo size="side" />
           <small className="text-gray-8 text-ui-compact mt-0.5 block font-semibold tracking-normal">
             관리자
           </small>

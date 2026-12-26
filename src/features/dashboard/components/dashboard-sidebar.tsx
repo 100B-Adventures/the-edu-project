@@ -1,6 +1,7 @@
 'use client';
 
 import type { WrongAnswerItem } from '@/entities/wrong-answer';
+import { OdokLogo } from '@/features/app-shell/components/odok-logo';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useStudentDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-student-dashboard-query';
 import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
@@ -83,16 +84,16 @@ export const DashboardSidebar = () => {
       expandedAtTablet={role === 'ROLE_STUDENT'}
       visibleAtTablet={role === 'ROLE_TEACHER' || role === 'ROLE_PARENT'}
     >
-      {/* 태블릿(md~desktop 미만) 아이콘 레일에서는 'D' 만, desktop 이상만 전체 로고 텍스트 */}
+      {/* 태블릿(md~desktop 미만) 아이콘 레일에서는 '오' 만, desktop 이상만 전체 로고 텍스트 */}
       <div
-        className={`text-orange-9 px-2 pt-1 pb-3 text-center text-sm font-extrabold tracking-[-0.045em] ${role === 'ROLE_STUDENT' ? 'tablet:hidden block' : 'desktop:hidden block'}`}
+        className={`text-odok-acc px-2 pt-1 pb-3 text-center text-sm font-black ${role === 'ROLE_STUDENT' ? 'tablet:hidden block' : 'desktop:hidden block'}`}
       >
-        D
+        오
       </div>
       <div
-        className={`text-orange-9 px-2 pt-1 pb-3 text-sm font-extrabold tracking-[-0.045em] ${role === 'ROLE_STUDENT' ? 'tablet:block hidden' : 'desktop:block hidden'}`}
+        className={`px-2 pt-1 pb-3 ${role === 'ROLE_STUDENT' ? 'tablet:block hidden' : 'desktop:block hidden'}`}
       >
-        D-EDU
+        <OdokLogo size="side" />
         <small className="text-gray-8 text-ui-compact mt-0.5 block font-semibold tracking-normal">
           {role === 'ROLE_TEACHER'
             ? '선생님'
