@@ -37,8 +37,11 @@ export const CheckoutProductCard = ({
   const kind = product?.planType === 'SELF_PACED' ? 'ebook' : 'program';
   const copy = PRODUCT_COPY[kind];
   return (
-    <Card data-testid="checkout-product">
-      <Card.Header className="mb-0 items-center gap-4">
+    <Card
+      data-testid="checkout-product"
+      roomy
+    >
+      <Card.Header className="mb-0! items-center gap-4">
         {!product ? (
           // 상품이 오기 전에는 그림을 정할 수 없다. 이때 program 그림(교실)을 먼저 그리면 전자책 결제에서 교실이 번쩍 보이고, 느린 화면은 그 그림에서 멈춘다(QA C7).
           <div
@@ -68,7 +71,9 @@ export const CheckoutProductCard = ({
           />
         )}
         <div className="mr-auto">
-          <Card.Title>{product ? copy.name : (title ?? '상품')}</Card.Title>
+          <Card.Title className="text-[length:var(--text-odok-card-head)] font-bold">
+            {product ? copy.name : (title ?? '상품')}
+          </Card.Title>
           {product && (
             <p className="font-caption-heading text-gray-9 min-w-0">
               {copy.sub}
@@ -135,7 +140,7 @@ export const CheckoutCoursePicker = ({
           key={choice.key}
           href={choice.href}
           aria-current={choice.selected ? 'true' : undefined}
-          className={`rounded-card min-h-touch-min font-body2-heading text-text-main flex flex-col items-start justify-center border-[1.5px] bg-white p-3.5 text-left ${
+          className={`rounded-section min-h-touch-min font-body2-heading text-text-main flex flex-col items-start justify-center border-[1.5px] bg-white p-3.5 text-left ${
             choice.selected
               ? 'border-orange-9 ring-orange-9 ring-[1.5px]'
               : 'border-line-line1'
@@ -196,7 +201,10 @@ export const CheckoutCodeBox = ({
   /** 서버가 코드를 쓸 수 없다고 한 경우의 한 줄(시안 E-CHK-4). 결제는 막지 않는다. */
   problem?: string;
 }) => (
-  <Card data-testid="checkout-code">
+  <Card
+    data-testid="checkout-code"
+    roomy
+  >
     <Card.Title>할인 코드</Card.Title>
     <p className="font-body2-heading text-text-main mt-content-gap border-line-line2 rounded-card p-card-pad border">
       {code}
@@ -225,7 +233,10 @@ export const CheckoutPayMethods = ({
   value: string;
   onChange: (method: string) => void;
 }) => (
-  <Card data-testid="checkout-methods">
+  <Card
+    data-testid="checkout-methods"
+    roomy
+  >
     <Card.Title className="mb-grid-gap">결제 수단</Card.Title>
     <div
       role="radiogroup"
@@ -266,6 +277,7 @@ export const CheckoutNotice = ({
   <Card
     data-testid={tone === 'error' ? 'checkout-error' : 'checkout-wait'}
     role={tone === 'error' ? 'alert' : 'status'}
+    roomy
     className={tone === 'error' ? 'border-system-warning' : 'bg-orange-1'}
   >
     <Card.Title

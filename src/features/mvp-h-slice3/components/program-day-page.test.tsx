@@ -20,6 +20,12 @@ const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
 }));
 
+// jsdom 에는 IndexedDB 가 없다. 사진 보관은 되는 것으로 둔다(보관 자체는 use-day-note-photos 시험).
+vi.mock('@/features/unit-note/lib/note-draft-store', () => ({
+  saveNoteDraft: async () => undefined,
+  loadNoteDraft: async () => null,
+  clearNoteDraft: async () => true,
+}));
 vi.mock('@/entities/handwriting', () => ({
   handwritingRepository: {
     getConsent: () => Promise.resolve({ granted: true }),
@@ -513,13 +519,36 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     URL.revokeObjectURL = vi.fn();
     renderWithProviders(<ProgramDayPage dayNo={17} />);
     await takePhotos(7);
+    // 사진은 줄여서 기기에 남긴 뒤 목록에 오른다.
+    await waitFor(() =>
+      expect(screen.getByTestId('note-submit-notice')).toHaveTextContent(
+        '6장까지'
+      )
+    );
     expect(screen.getByTestId('p58-note-photo-count')).toHaveTextContent(
       '6장이 함께 제출돼요'
     );
-    expect(screen.getByRole('alert')).toHaveTextContent('6장까지');
     fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
     await waitFor(() => expect(mocks.upload).toHaveBeenCalledTimes(1));
     expect(mocks.upload.mock.calls[0]![0].appendPhotos).toHaveLength(6);
+  });
+
+  test('F30 사진을 붙인 제출이 실패해 다시 누르면 올려 둔 그림을 다시 쓴다', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:test');
+    URL.revokeObjectURL = vi.fn();
+    mocks.submitProgramDay.mockRejectedValueOnce(new Error('network'));
+    renderWithProviders(<ProgramDayPage dayNo={17} />);
+    await takePhotos(1);
+    await screen.findByTestId('p58-note-photo-count');
+    const press = () =>
+      fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
+    press();
+    await screen.findByTestId('note-submit-notice');
+    press();
+    await waitFor(() =>
+      expect(mocks.submitProgramDay).toHaveBeenCalledTimes(2)
+    );
+    expect(mocks.upload).toHaveBeenCalledTimes(1);
   });
 
   test('F30 그림이 저장 상한을 넘으면 사진을 줄여 달라고 알리고 제출하지 않는다', async () => {
