@@ -286,7 +286,8 @@ export function SolutionDrawingPad({
             src={backgroundImageUrl}
             alt="붙인 종이 사진"
             data-testid="pad-paper-photo"
-            className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+            // 저장 그림은 흰 바탕이다. 곱하기로 겹쳐 흰 곳에서는 종이 모눈이 비친다(표시만, 저장 파일은 그대로)
+            className="pointer-events-none absolute inset-0 h-full w-full object-contain mix-blend-multiply"
           />
         )}
 

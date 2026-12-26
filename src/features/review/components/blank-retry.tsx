@@ -764,12 +764,12 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                     // 시안 solve.html:588 .blankhint: 아직 안 쓴 칸의 안내(손이 닿지 않는 글자).
                     <p
                       data-testid="blank-hint"
-                      className="text-gray-6 pointer-events-none absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center"
+                      className="text-gray-6 shell:w-max shell:max-w-full pointer-events-none absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center"
                     >
                       <b className="text-odok-section text-gray-5 block font-extrabold">
                         해설을 닫고 처음부터
                       </b>
-                      <span className="font-body2-heading">
+                      <span className="font-body2-heading mt-1 block">
                         여기 쓴 풀이가 풀이노트가 돼요
                       </span>
                     </p>

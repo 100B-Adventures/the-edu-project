@@ -107,6 +107,9 @@ export const EditRail = ({
                 'disabled:cursor-not-allowed disabled:opacity-60',
                 'group/launcher rounded-control-compact font-caption-heading relative flex h-13 w-full shrink-0 flex-col items-center justify-center gap-1 whitespace-nowrap',
                 'shell:h-16',
+                // 비용·'준비 중' 꼬리표가 있는 칸은 내용만큼 키운다(고정 높이면 위아래가 잘린다)
+                panel.cost &&
+                  'shell:h-auto shell:min-h-16 h-auto min-h-13 py-0.5',
                 open
                   ? 'bg-orange-1 text-orange-11'
                   : 'text-gray-10 hover:bg-gray-1'
@@ -124,7 +127,10 @@ export const EditRail = ({
                     // 시안 solve.html:549 `[data-w=cond] .soon{order:-1}`: 조건해석 '준비 중' 은 아이콘 위, 해설 비용(30 EXP)은 이름 아래
                     panel.id === 'condition'
                       ? 'text-orange-11 order-first rounded-md px-1.5'
-                      : 'rounded-pill px-1'
+                      : 'rounded-pill px-1',
+                    // 정의서 day.solnote: 제출 뒤 해설의 '무료' 꼬리표는 초록
+                    panel.cost === '무료' &&
+                      'bg-system-success-alt text-system-success-text'
                   )}
                 >
                   {panel.cost}
@@ -132,7 +138,9 @@ export const EditRail = ({
               )}
               {panel.badge !== undefined && (
                 <span className="bg-gray-12 font-caption-heading absolute top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-white">
-                  {panel.badge}
+                  {typeof panel.badge === 'number' && panel.badge > 99
+                    ? '99+'
+                    : panel.badge}
                 </span>
               )}
             </Button>

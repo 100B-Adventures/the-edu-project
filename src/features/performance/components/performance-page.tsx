@@ -134,7 +134,7 @@ export const PerformancePage = () => {
 
   return (
     <div
-      className="shell:px-10 shell:pt-8 shell:pb-16 mx-auto flex w-full max-w-295 flex-col gap-12 px-4 pt-4 pb-10"
+      className="shell:px-10 shell:pt-8 shell:pb-16 shell:gap-10 mx-auto flex w-full max-w-295 flex-col gap-7 px-4 pt-4 pb-10"
       data-testid="performance-page"
       // 시안 perf.html: 바탕은 흰색이다(셸 바탕 베이지를 이 화면에서만 바꾼다)
       data-odok-white=""
