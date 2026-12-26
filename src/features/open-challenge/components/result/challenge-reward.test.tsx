@@ -65,6 +65,21 @@ describe('ChallengeReward (풀이 완료 보상 영역)', () => {
     expect(screen.getByTestId('reward-mastery-badge')).toHaveTextContent('이차방정식 30→40');
   });
 
+  test('다시 맞혀 포인트가 0 이면 포인트가 쌓인다는 문구를 내지 않는다', () => {
+    renderWithProviders(
+      <ChallengeReward
+        isCorrect={true}
+        reward={{ ...mockReward, pointDelta: 0, expDelta: 0 }}
+      />
+    );
+
+    expect(screen.getByText(/정답이야!/)).toBeInTheDocument();
+    expect(screen.queryByText(/포인트가 쌓이고/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('reward-point-badge')
+    ).not.toBeInTheDocument();
+  });
+
   test('정복(conquered)이면 conquered 배지를 보여준다', () => {
     renderWithProviders(
       <ChallengeReward isCorrect={true} reward={mockRewardConquered} />

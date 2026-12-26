@@ -190,7 +190,8 @@ export const CommunityCommentContainer = ({
     <CommunityCommentPanel
       comments={comments.data?.comments ?? []}
       loading={comments.isPending}
-      loadError={comments.isError}
+      /* 받아 둔 목록이 있으면 다시 받기가 실패해도 목록을 남긴다(삭제·설정 변경 뒤 다시 받기). */
+      loadError={comments.isError && !comments.data}
       composerAccess={composerAccess}
       canManageComments={comments.data?.canManageComments === true}
       commentsEnabled={comments.data?.commentsEnabled !== false}

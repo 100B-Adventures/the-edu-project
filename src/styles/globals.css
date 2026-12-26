@@ -711,6 +711,8 @@ body {
   --container-dialog-compact: 384px;
   --container-copy: 320px;
   --container-label: 260px;
+  /* 레벨 소개 제목 둘째 줄이 시안 크기(52px)를 쓰는 가장 좁은 왼쪽 칸(1440 폭 440px 바로 아래). */
+  --container-intro-title: 436px;
 
   /* 겹침 순서. Tailwind에서는 z-(--z-layer-dialog)처럼 사용한다. */
   --z-layer-base: 0;

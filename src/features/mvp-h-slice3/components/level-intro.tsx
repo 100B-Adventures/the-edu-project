@@ -14,8 +14,9 @@ export const LEVEL_WHO = [
 ] as const;
 
 export const LevelIntroHeading = () => (
-  // 둘째 줄은 시안처럼 한 줄이다. 2단 왼쪽 칸(1200~1439)이 좁으면 칸 폭에 맞춰 글자를 줄여 옆 카드를 덮지 않는다.
-  <h1 className="font-display-intro text-text-main text-[length:min(var(--type-display-intro-size),12cqw)]">
+  // 둘째 줄은 시안처럼 한 줄이다. 2단 왼쪽 칸이 436px 보다 좁으면(1200~1439) 칸 안에 들어가게 글자를 줄이고,
+  // 그 이상(1440·1단)은 시안 크기를 쓴다.
+  <h1 className="font-display-intro text-text-main text-[length:min(var(--type-display-intro-size),11.2cqw)] @min-intro-title:text-[length:var(--type-display-intro-size)]">
     25분 뒤,
     <br />
     <em className="text-orange-9 whitespace-nowrap not-italic">

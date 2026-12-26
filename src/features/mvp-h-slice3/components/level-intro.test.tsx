@@ -106,7 +106,10 @@ describe('레벨 첫 화면 시안 대조(D4·D6)', () => {
     );
     const heading = screen.getByRole('heading', { level: 1 });
     expect(heading.className).toContain(
-      'text-[length:min(var(--type-display-intro-size),12cqw)]'
+      'text-[length:min(var(--type-display-intro-size),11.2cqw)]'
+    );
+    expect(heading.className).toContain(
+      '@min-intro-title:text-[length:var(--type-display-intro-size)]'
     );
     expect(heading.parentElement).toHaveClass('@container');
   });

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { stuckDetailText, unansweredQuestionChip } from './tstudent-sections';
+import {
+  schoolText,
+  stuckDetailText,
+  unansweredQuestionChip,
+} from './tstudent-sections';
 
 const stuck = (
   kind: string,
@@ -62,5 +66,15 @@ describe('막힌 곳 이유 이름(학생 화면과 같은 한글)', () => {
     );
     expect(stuckDetailText('UNKNOWN_CODE')).toBe('UNKNOWN_CODE');
     expect(stuckDetailText(null)).toBe('');
+  });
+});
+
+describe('학교 줄', () => {
+  it('서버의 학교급 코드를 그대로 보이지 않는다', () => {
+    expect(schoolText('HIGH 2')).toBe('고등학교 2학년');
+    expect(schoolText('MIDDLE')).toBe('중학교');
+    expect(schoolText('OTHER')).toBeNull();
+    expect(schoolText(null)).toBeNull();
+    expect(schoolText('한빛고 2학년')).toBe('한빛고 2학년');
   });
 });
