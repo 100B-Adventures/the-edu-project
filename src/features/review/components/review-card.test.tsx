@@ -79,7 +79,7 @@ describe('AC-60p 수업에서 온 문제의 출처', () => {
   it('서버가 준 "수업 11/05" 를 카드에 보이고, 출처 글자가 없으면 줄을 만들지 않는다', () => {
     const { rerender } = render(
       <ReviewCard
-        card={baseCard({ origin: { code: 'CLASS', label: '수업 11/05' } })}
+        card={baseCard({ origin: { kind: 'CLASS', label: '수업 11/05' } })}
         onOpen={vi.fn()}
       />
     );
@@ -88,7 +88,7 @@ describe('AC-60p 수업에서 온 문제의 출처', () => {
     );
     rerender(
       <ReviewCard
-        card={baseCard({ origin: { code: 'SELF', label: '' } })}
+        card={baseCard({ origin: { kind: 'SELF', label: '' } })}
         onOpen={vi.fn()}
       />
     );
