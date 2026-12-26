@@ -47,6 +47,8 @@ import {
 } from './program-material-pane';
 import { pickTeacherMaterials } from './program-teacher-materials';
 
+const MAX_NOTE_PHOTOS = 6;
+
 const SPLIT_MIN = 30;
 const SPLIT_MAX = 60;
 const SPLIT_DEFAULT = 46;
@@ -395,7 +397,12 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           }}
           onCamera={(file) => {
             addPhoto(tab === 'print' ? 'print' : 'book', file);
-            setNotePhotos((current) => [...current, file]);
+            // 한 장의 PNG 에 모두 담을 수 있는 장수까지만 받는다. 넘치면 말없이 빼지 않고 알린다.
+            if (notePhotos.length >= MAX_NOTE_PHOTOS)
+              setMessage(
+                `종이 노트 사진은 ${MAX_NOTE_PHOTOS}장까지 함께 낼 수 있어요.`
+              );
+            else setNotePhotos((current) => [...current, file]);
           }}
           photoCount={notePhotos.length}
           onClearPhotos={() => setNotePhotos([])}
