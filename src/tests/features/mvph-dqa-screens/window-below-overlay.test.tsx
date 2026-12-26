@@ -116,10 +116,10 @@ describe('떠 있는 창 머리는 전체 화면 머리줄 밑에 깔리지 않�
     Object.defineProperty(event, 'pointerId', { value: 1 });
     fireEvent(target, event);
   };
-  const drag = (node: HTMLElement, from: number[], to: number[]) => {
+  const drag = (node: HTMLElement, from: number[], ...path: number[][]) => {
     pointer(node, 'pointerdown', from);
-    pointer(window, 'pointermove', to);
-    pointer(window, 'pointerup', to);
+    path.forEach((point) => pointer(window, 'pointermove', point));
+    pointer(window, 'pointerup', path[path.length - 1]!);
   };
   const head = () => screen.getByTestId('floating-head-explanation');
   const exitFull = () => fireEvent.keyDown(window, { key: 'Escape' });
@@ -323,7 +323,7 @@ describe('떠 있는 창 머리는 전체 화면 머리줄 밑에 깔리지 않�
   const stored = () =>
     JSON.parse(localStorage.getItem(DOCK_KEY) ?? '{}').floating.explanation;
 
-  it('좁은 폭에서 열었다 닫아도 넓은 화면에서 저장한 x 는 그대로고 보이는 자리만 당긴다', () => {
+  it('좁은 폭에서 열기만 하면 넓은 화면에서 저장한 x 는 그대로고 보이는 자리만 당긴다', () => {
     savedWindow(1300);
     open();
     expect(left()).toBe(1024 - 440);
@@ -355,6 +355,32 @@ describe('떠 있는 창 머리는 전체 화면 머리줄 밑에 깔리지 않�
       expect(screen.getByTestId('floating-explanation')).toBeInTheDocument();
     }
   );
+
+  it('가로로 갔다가 누른 채 되돌아와도 창은 화면 안에 있고 보이는 x 가 저장된다', () => {
+    savedWindow(1300);
+    open();
+    drag(head(), [700, 120], [690, 220], [700, 220]);
+    expect(left()).toBe(1024 - 440);
+    expect(stored().x).toBe(1024 - 440);
+  });
+
+  const corner = () => screen.getByLabelText('해설 se 방향으로 창 크기 조절');
+
+  it('모서리를 세로로만 끌면 저장 x 는 그대로다', () => {
+    savedWindow(1300);
+    open();
+    drag(corner(), [1000, 500], [1000, 560]);
+    expect(left()).toBe(1024 - 440);
+    expect(stored().x).toBe(1300);
+  });
+
+  it('모서리를 가로로 갔다가 되돌아와도 창은 화면 안에 있다', () => {
+    savedWindow(1300);
+    open();
+    drag(corner(), [1000, 500], [960, 560], [1000, 560]);
+    expect(left()).toBe(1024 - 440);
+    expect(stored()).toMatchObject({ x: 1024 - 440, width: 440 });
+  });
 
   it('거절: 전체 화면이 아니면 해설 창 자리는 84 그대로다', () => {
     localStorage.removeItem(PAPER_FOCUS_KEY);

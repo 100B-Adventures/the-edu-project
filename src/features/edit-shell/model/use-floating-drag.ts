@@ -52,6 +52,8 @@ export const useFloatingDrag = (
     const start = { x: event.clientX, y: event.clientY };
     const offsetX = event.clientX - floating.x;
     const offsetY = event.clientY - floating.y;
+    // 한 번 가로로 옮긴 끌기는 끝까지 가로 이동이다. 누른 채 되돌아왔을 때 저장 x(화면 밖일 수 있음)로 튀지 않는다.
+    let horizontal = false;
     trackPointer(
       event.pointerId,
       (pointer) => {
@@ -69,7 +71,7 @@ export const useFloatingDrag = (
         dispatch({
           type: 'MOVE',
           panelId,
-          x: moved(pointer.clientX - start.x) ? x : saved.x,
+          x: (horizontal ||= moved(pointer.clientX - start.x)) ? x : saved.x,
           y: moved(pointer.clientY - start.y) ? y : saved.y,
         });
       },
@@ -90,6 +92,7 @@ export const useFloatingDrag = (
     if (!floating) return;
     const saved = savedPanels[panelId] ?? floating;
     const start = { x: event.clientX, y: event.clientY, panel: floating };
+    let horizontal = false;
     trackPointer(event.pointerId, (pointer) => {
       const dx = pointer.clientX - start.x;
       const dy = pointer.clientY - start.y;
@@ -97,23 +100,21 @@ export const useFloatingDrag = (
       const north = direction.includes('n');
       const east = direction.includes('e');
       const south = direction.includes('s');
+      // 모서리를 잡아도 가로로 움직이기 전에는 저장한 x·폭을 그대로 둔다.
+      horizontal ||= (west || east) && moved(dx);
       // 잡은 쪽의 축만 새 값을 저장한다. 다른 축은 비켜 놓은 값이 아니라 저장한 값 그대로다.
       const top = Math.max(inset?.top ?? 0, start.panel.y + dy);
       dispatch({
         type: 'RESIZE',
         panelId,
-        width: west
-          ? start.panel.width - dx
-          : east
-            ? start.panel.width + dx
-            : saved.width,
+        width: horizontal ? start.panel.width + (west ? -dx : dx) : saved.width,
         height: north
           ? start.panel.height - (top - start.panel.y)
           : south
             ? start.panel.height + dy
             : saved.height,
         // 오른쪽을 잡으면 보이는 자리에서 늘어난다. 되살리며 당겨 보인 창도 잡은 그 자리를 저장한다.
-        x: west ? start.panel.x + dx : east ? start.panel.x : saved.x,
+        x: horizontal ? start.panel.x + (west ? dx : 0) : saved.x,
         y: north ? top : saved.y,
       });
     });
