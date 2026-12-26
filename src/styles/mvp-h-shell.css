@@ -555,3 +555,19 @@ body:has([data-sticky-action-bar]) {
     font-size: 20px;
   }
 }
+
+/* 선생님 교무실 두 열 격자: 시안 t-room .room-grid · .room-stack 간격 16, .room-card 모서리 18, h2 17px 900. */
+.office-grid,
+.office-grid aside,
+.office-grid [data-testid='teacher-ops-strip'] ul.flex-col.gap-block-gap {
+  gap: 16px;
+}
+.office-grid .office-card {
+  border-radius: 18px;
+}
+.office-grid .office-card h2,
+.office-grid .office-card h3,
+.office-grid .office-card .office-card-title {
+  font-size: 17px;
+  font-weight: 900;
+}
