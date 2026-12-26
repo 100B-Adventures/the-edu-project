@@ -218,7 +218,9 @@ export const useSubmitChallengeAnswerMutation = (challengeId: string) => {
           queryKey: [...shellKeys.all, 'periods'],
         });
       }, AFTER_COMMIT_INVALIDATE_DELAY_MS);
-      queryClient.invalidateQueries({ queryKey: [...shellKeys.all, 'periods'] });
+      queryClient.invalidateQueries({
+        queryKey: [...shellKeys.all, 'periods'],
+      });
     },
     onError: (error) => {
       handleApiError(error, classifyOpenChallengeError, {
@@ -310,9 +312,13 @@ export const useWithdrawChallengeReviewMutation = (challengeId: string) => {
 
   return useMutation({
     mutationFn: (reviewId: string) => repository.withdrawReview(reviewId),
-    onSuccess: () => {
+    // 이미 내린 풀이(404)였어도 다시 읽어 단추를 지운다.
+    onSettled: () => {
       queryClient.invalidateQueries({
         queryKey: openChallengeKeys.reviewsBase(challengeId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: openChallengeKeys.myDetail(challengeId),
       });
     },
     onError: (error) => {

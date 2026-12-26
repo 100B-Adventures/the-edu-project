@@ -124,6 +124,12 @@ vi.mock(
     submitSolutionNote: m.submitNote,
   })
 );
+vi.mock('@/features/solution-note/use-handwriting-consent', () => ({
+  useHandwritingConsent: () => ({
+    ensureConsent: () => Promise.resolve(true),
+    consentDialog: null,
+  }),
+}));
 vi.mock('@/shared/components/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/components/ui')>()),
   showBottomToast: m.toast,
@@ -255,10 +261,8 @@ describe('시험 항목 S25 플래그 켜짐 제출 흐름(풀이노트)', () =>
     expect(m.createReviewAsync).not.toHaveBeenCalled();
   });
 
-  test('S25-3 풀이노트 생성이 실패하면 알리고 기존 결과 화면 흐름(공유 포함)으로 이어 간다', async () => {
+  test('S25-3 동의를 확인하기 전에 풀이노트 생성이 실패하면 알리고 결과 화면으로 가되 손글씨는 공유하지 않는다', async () => {
     m.submitNote.mockRejectedValue(new Error('500'));
-    m.uploadDrawingAsync.mockResolvedValue({ mediaAssetId: 3 });
-    m.createReviewAsync.mockResolvedValue({});
     await submit();
     await userEvent
       .setup()
@@ -268,6 +272,33 @@ describe('시험 항목 S25 플래그 켜짐 제출 흐름(풀이노트)', () =>
         '풀이노트를 만들지 못했어요. 결과 화면으로 이동해요.'
       )
     );
-    await waitFor(() => expect(m.uploadDrawingAsync).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(m.push).toHaveBeenCalledWith('/open-challenge/4167/result')
+    );
+    expect(m.uploadDrawingAsync).not.toHaveBeenCalled();
+    expect(m.createReviewAsync).not.toHaveBeenCalled();
+  });
+
+  test('S25-3b 저장 동의가 확인된 뒤 풀이노트 생성이 실패하면 결과 화면 흐름에서 손글씨를 한 번 공유한다', async () => {
+    m.submitNote.mockImplementation(
+      async (_: unknown, ensureConsent: () => Promise<boolean>) => {
+        await ensureConsent();
+        throw new Error('500');
+      }
+    );
+    m.uploadDrawingAsync.mockResolvedValue({ mediaAssetId: 3 });
+    m.createReviewAsync.mockResolvedValue({});
+    await submit();
+    await userEvent
+      .setup()
+      .click(screen.getByTestId('challenge-submit-button'));
+    await waitFor(() =>
+      expect(m.push).toHaveBeenCalledWith('/open-challenge/4167/result')
+    );
+    expect(m.toast).toHaveBeenCalledWith(
+      '풀이노트를 만들지 못했어요. 결과 화면으로 이동해요.'
+    );
+    expect(m.uploadDrawingAsync).toHaveBeenCalledTimes(1);
+    expect(m.createReviewAsync).toHaveBeenCalledTimes(1);
   });
 });
