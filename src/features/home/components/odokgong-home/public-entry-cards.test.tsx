@@ -51,7 +51,9 @@ describe('PublicEntryCards', () => {
     expect(
       screen.getByRole('heading', { name: '전자책부터, 이 순서로 와요' })
     ).toBeTruthy();
-    expect(screen.getByTestId('home-step-ebook')).toHaveTextContent('1 · 전자책');
+    expect(screen.getByTestId('home-step-ebook')).toHaveTextContent(
+      '1 · 전자책'
+    );
     expect(screen.queryByTestId('home-step-level')).toBeNull();
     expect(screen.getByTestId('home-step-program')).toHaveTextContent(
       '2 · 58일 프로그램'
