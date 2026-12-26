@@ -67,7 +67,7 @@ export const EditRail = ({
           // 아래 도구 막대 높이(--edit-bar-h)는 화면·단계마다 다르다(제출 뒤는 세 줄). 그 위에 앉아야 막대의 단추를 덮지 않는다.
           // 화면에 고정(fixed)하면 끝까지 내렸을 때 제자리로 올라온 막대를 덮는다. 감싼 칸 안에서 붙으면 칸 끝(막대 위)을 넘지 않는다.
           'max-shell:pointer-events-auto max-shell:sticky max-shell:top-auto max-shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+0.5rem)] max-shell:group-data-[full=true]/shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+1.5rem)] max-h-[calc(100dvh-var(--edit-bar-h,7.75rem)-2rem)] overflow-y-auto',
-        'rounded-l-card',
+        'rounded-l-card max-shell:shadow-odok-2',
         folded ? 'w-9' : 'shell:w-21 w-18'
       )}
     >
@@ -109,7 +109,7 @@ export const EditRail = ({
                 'shell:h-16',
                 open
                   ? 'bg-orange-1 text-orange-11'
-                  : 'text-gray-9 hover:bg-gray-1'
+                  : 'text-gray-10 hover:bg-gray-1'
               )}
             >
               {/* 시안 .fab button:hover i: 아이콘이 살짝 커진다(.15s) */}
@@ -120,7 +120,7 @@ export const EditRail = ({
               {panel.cost && (
                 <small
                   className={cn(
-                    'bg-orange-1 text-orange-9 font-caption-normal',
+                    'bg-orange-1 text-orange-9 font-caption-heading font-extrabold',
                     // 시안 solve.html:549 `[data-w=cond] .soon{order:-1}`: 조건해석 '준비 중' 은 아이콘 위, 해설 비용(30 EXP)은 이름 아래
                     panel.id === 'condition'
                       ? 'text-orange-11 order-first rounded-md px-1.5'

@@ -201,6 +201,7 @@ const dropStoredExplanation = () => {
 export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   // 1024 이상은 시안 3.1.9 시험지처럼 문제만 두고 답 고르기는 아래 막대로 뺀다(회장 12-21 결정 ①).
   const wideAnswerBar = useMediaQuery('(min-width: 1024px)');
+  const roomyAnswerBar = useMediaQuery('(min-width: 1280px)');
   useState(dropStoredExplanation);
   const pageAttachments = usePageAttachments();
   const startMutation = useStartBlankSessionMutation();
@@ -508,6 +509,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       </Button>
     </section>
   );
+  // 1024~1279 의 아래 막대는 맞았어요·틀렸어요까지 담으면 세 줄로 꺾인다: 그 폭은 폰처럼 문제 카드에 둔다
+  const answerInBar = wideAnswerBar && (hasAnswerField || roomyAnswerBar);
   const answerStatus = hasAnswerField
     ? selectedAnswer.trim() === ''
       ? '아직 답을 고르지 않았어요'
@@ -607,9 +610,9 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               label="내 학습으로"
               aria-label="내 학습으로"
               icon="arrow"
-              className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
+              className="text-text-main hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
             />
-            <h1 className="font-headline2-heading max-shell:font-body1-heading text-text-main whitespace-nowrap">
+            <h1 className="font-headline2-heading max-odok-wide:text-odok-ptitle-sm text-text-main whitespace-nowrap">
               백지에 다시 풀기
             </h1>
             {challenge?.questionNumber != null && (
@@ -632,9 +635,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                   data-testid="blank-register-badge"
                   className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:order-4 max-shell:px-2 shell:order-4 px-3 py-1.5 whitespace-nowrap"
                 >
-                  {/* 390: 타이머·배치 단추와 한 줄에 들어가게 앞 구절을 줄인다(시안은 같은 줄) */}
-                  <span className="max-shell:sr-only">끝까지 쓰면 내 </span>
-                  풀이노트에 등록돼요
+                  끝까지 쓰면 내 풀이노트에 등록돼요
                 </span>
               </>
             }
@@ -652,13 +653,16 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               onPickPhoto={(file) => void photoAttach.attach(file)}
               photoFull={photoAttach.busy}
             />
-            {wideAnswerBar && (
+            {answerInBar && (
               <div
                 data-testid="blank-answer-line"
                 // 주관식 입력칸은 폭을 다 차지해 제출 단추를 밀어내므로 좁게 둔다
                 className={cn(
                   'max-w-[60%] min-w-0 shrink-0',
-                  challenge?.answerType !== 'MULTIPLE_CHOICE' && 'w-40'
+                  // 맞았어요·틀렸어요 두 단추(답 칸 없는 문제)는 좁히면 옆 글·제출 단추 위로 넘친다
+                  hasAnswerField &&
+                    challenge?.answerType !== 'MULTIPLE_CHOICE' &&
+                    'w-40'
                 )}
               >
                 {answerPicker}
@@ -673,7 +677,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               isLoading={submitting || finishMutation.isPending}
               onClick={() => void handleSubmit()}
               data-testid="blank-submit"
-              className="max-shell:w-full shrink-0"
+              className="max-shell:w-full shell:ml-auto shrink-0"
             >
               답지를 덮고 썼어요
               <b className="font-caption-heading ml-2">풀이노트에 등록</b>
@@ -717,7 +721,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                     }
                     imageAlt="문제"
                   />
-                  {!wideAnswerBar && (
+                  {!answerInBar && (
                     <div className="border-line-line1 border-t pt-3">
                       {answerPicker}
                     </div>
@@ -762,7 +766,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                       data-testid="blank-hint"
                       className="text-gray-6 pointer-events-none absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center"
                     >
-                      <b className="font-headline2-heading text-gray-5 block">
+                      <b className="text-odok-section text-gray-5 block font-extrabold">
                         해설을 닫고 처음부터
                       </b>
                       <span className="font-body2-heading">

@@ -2,7 +2,15 @@ import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
-import { BookOpen, Check, ChevronRight, Play, Ticket } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  ChevronRight,
+  FileText,
+  Pencil,
+  Play,
+  Ticket,
+} from 'lucide-react';
 
 import {
   dayItemHref,
@@ -18,11 +26,26 @@ const ASSIGNMENT_LABEL = {
   CHALLENGE: '유형 연습',
   NOTE: '자료 보며 개념노트',
 } as const;
+const ASSIGNMENT_ICON = {
+  LESSON: Play,
+  CHALLENGE: Pencil,
+  NOTE: FileText,
+} as const;
 const ASSIGNMENT_HINT = {
   LESSON: '인강',
   CHALLENGE: '문제 풀이',
   NOTE: '교재·인강',
 } as const;
+
+const AssignmentIcon = ({ type }: { type: keyof typeof ASSIGNMENT_ICON }) => {
+  const Icon = ASSIGNMENT_ICON[type];
+  return (
+    <Icon
+      aria-hidden
+      className="text-orange-9 size-5 shrink-0"
+    />
+  );
+};
 
 type ProgramDayCardProps = {
   day: ProgramDay;
@@ -145,19 +168,14 @@ export const ProgramDayCard = ({
                   <Link
                     href={itemHref(item.type)}
                     data-testid={`p58-assignment-${item.type.toLowerCase()}`}
-                    className="border-gray-3 rounded-card min-h-touch-min gap-grid-gap px-card-pad font-body2-heading hover:border-orange-9 flex items-center border transition-colors duration-150"
+                    className={cn(
+                      'rounded-card min-h-touch-min gap-grid-gap px-card-pad font-body2-heading hover:border-orange-9 flex items-center border transition-colors duration-150',
+                      item.status === 'DONE'
+                        ? 'border-orange-4 bg-orange-1'
+                        : 'border-gray-3'
+                    )}
                   >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'rounded-button flex size-6 shrink-0 items-center justify-center border-2',
-                        item.status === 'DONE'
-                          ? 'border-orange-10 bg-orange-10 text-gray-white'
-                          : 'border-gray-5'
-                      )}
-                    >
-                      {item.status === 'DONE' && <Check className="size-3.5" />}
-                    </span>
+                    <AssignmentIcon type={item.type} />
                     <b
                       className={cn(
                         'text-text-main min-w-0 flex-1',
@@ -169,10 +187,17 @@ export const ProgramDayCard = ({
                     <small className="font-caption-normal text-gray-9">
                       {ASSIGNMENT_HINT[item.type]}
                     </small>
-                    <ChevronRight
-                      aria-hidden
-                      className="text-gray-9 size-5"
-                    />
+                    {item.status === 'DONE' ? (
+                      <Check
+                        aria-hidden
+                        className="text-orange-9 size-5"
+                      />
+                    ) : (
+                      <ChevronRight
+                        aria-hidden
+                        className="text-gray-9 size-5"
+                      />
+                    )}
                   </Link>
                 ) : (
                   <span

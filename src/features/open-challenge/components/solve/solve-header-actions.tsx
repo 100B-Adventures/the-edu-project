@@ -74,7 +74,7 @@ export const SolveTimer = () => {
         className={cn(
           'numeric-tabular max-shell:order-4 shell:order-4 inline-flex items-center gap-1.5 whitespace-nowrap',
           exam
-            ? 'font-headline1-heading text-orange-10'
+            ? 'font-headline1-heading text-orange-9'
             : 'font-body1-heading text-text-main'
         )}
       >
@@ -134,9 +134,9 @@ const FocusButton = () => {
       aria-pressed={active}
       onClick={() => shell?.setFocus(!active)}
       className={cn(
-        'border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min font-body2-heading flex shrink-0 items-center justify-center gap-1 border px-2 whitespace-nowrap',
+        'border-line-line1 rounded-pill min-h-touch-min min-w-touch-min font-body2-heading flex shrink-0 items-center justify-center gap-1 border px-2 whitespace-nowrap',
         // 좁은 폭: 보이는 상자는 32px(::before), 누르는 자리는 44px.
-        'max-shell:before:border-line-line1 max-shell:before:rounded-control-compact max-shell:relative max-shell:isolate max-shell:border-0 max-shell:bg-transparent! max-shell:before:absolute max-shell:before:inset-1.5 max-shell:before:-z-10 max-shell:before:border',
+        'max-shell:before:border-line-line1 max-shell:before:rounded-pill max-shell:relative max-shell:isolate max-shell:border-0 max-shell:bg-transparent! max-shell:before:absolute max-shell:before:inset-1.5 max-shell:before:-z-10 max-shell:before:border',
         active
           ? 'bg-gray-12 max-shell:before:bg-gray-12 text-white'
           : 'text-gray-9 max-shell:before:bg-white bg-white'
@@ -191,7 +191,9 @@ const LayoutToggle = ({
         onClick={() => onChange(id)}
         className={cn(
           'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center',
-          value === id ? 'text-orange-11 bg-white shadow-sm' : 'text-gray-9'
+          value === id
+            ? 'text-orange-9 ring-orange-9 bg-white ring-[1.5px]'
+            : 'text-gray-9'
         )}
       >
         {icon}
@@ -232,7 +234,7 @@ export const SolveHeaderActions = ({
       </div>
       <span
         data-testid="solve-points"
-        className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading max-shell:order-2 shell:order-3 px-3 py-1.5 whitespace-nowrap"
+        className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading max-shell:order-2 shell:order-3 shell:ml-auto px-3 py-1.5 whitespace-nowrap"
       >
         {pointBalance != null
           ? `${pointBalance.toLocaleString('ko-KR')} 포인트`

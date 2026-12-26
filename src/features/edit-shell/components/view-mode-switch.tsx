@@ -138,7 +138,7 @@ export const ViewModeSwitch = ({
       <div
         role="tablist"
         aria-label="보기 전환"
-        className="bg-gray-1 rounded-control-compact flex p-0.5"
+        className="bg-gray-white border-line-line1 rounded-control-compact flex w-fit border p-0.5"
       >
         {ITEMS.map((item) => (
           <span
@@ -156,7 +156,7 @@ export const ViewModeSwitch = ({
               className={cn(
                 'rounded-control-compact min-h-touch-min min-w-touch-min relative flex items-center justify-center',
                 value === item.id
-                  ? 'text-orange-11 bg-white shadow-sm'
+                  ? 'text-orange-9 ring-orange-9 bg-white ring-[1.5px]'
                   : 'text-gray-9'
               )}
             >
@@ -166,7 +166,7 @@ export const ViewModeSwitch = ({
               <span
                 aria-hidden
                 data-testid="view-mode-tip"
-                className="bg-orange-11 rounded-pill font-caption-heading pointer-events-none absolute top-full left-1/2 z-30 mt-1 -translate-x-1/2 px-2 py-0.5 whitespace-nowrap text-white"
+                className="bg-orange-9 font-caption-heading pointer-events-none absolute top-full left-1/2 z-30 mt-1 -translate-x-1/2 rounded-md px-2 py-0.5 whitespace-nowrap text-white"
               >
                 {item.label}
               </span>
