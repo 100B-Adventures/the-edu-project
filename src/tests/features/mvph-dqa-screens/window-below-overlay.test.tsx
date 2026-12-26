@@ -382,6 +382,41 @@ describe('떠 있는 창 머리는 전체 화면 머리줄 밑에 깔리지 않�
     expect(stored()).toMatchObject({ x: 1024 - 440, width: 440 });
   });
 
+  const handle = (direction: string) =>
+    screen.getByLabelText(`해설 ${direction} 방향으로 창 크기 조절`);
+  const width = () =>
+    parseInt(screen.getByTestId('floating-explanation').style.width, 10);
+
+  it('되살린 창의 오른쪽을 늘리면 왼쪽 끝은 움직이지 않는다', () => {
+    savedWindow(500);
+    open();
+    drag(handle('e'), [940, 400], [1140, 400]);
+    expect([left(), width()]).toEqual([500, 640]);
+    expect(stored()).toMatchObject({ x: 500, width: 640 });
+  });
+
+  it.each([
+    ['최소 폭 280', 200, [200, 400], [500, 400], 360, 280],
+    ['최대 폭 960', 1200, [1200, 400], [500, 400], 680, 960],
+  ])(
+    '거절: 왼쪽 손잡이가 %s 에 걸리면 오른쪽 끝은 그대로고 x 도 멈춘다',
+    (_name, x, from, to, expectedX, expectedWidth) => {
+      setSize(1920, 768);
+      savedWindow(x);
+      open();
+      drag(handle('w'), from, to);
+      expect([left(), width()]).toEqual([expectedX, expectedWidth]);
+    }
+  );
+
+  it('왼쪽 손잡이로 갔다가 누른 채 되돌아오면 자리와 폭이 처음과 같다', () => {
+    savedWindow(1300);
+    open();
+    drag(handle('w'), [584, 400], [400, 400], [584, 400]);
+    expect([left(), width()]).toEqual([1024 - 440, 440]);
+    expect(stored()).toMatchObject({ x: 1024 - 440, width: 440 });
+  });
+
   it('거절: 전체 화면이 아니면 해설 창 자리는 84 그대로다', () => {
     localStorage.removeItem(PAPER_FOCUS_KEY);
     open();

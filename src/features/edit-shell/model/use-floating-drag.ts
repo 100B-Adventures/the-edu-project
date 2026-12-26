@@ -1,6 +1,12 @@
 import type { Dispatch, PointerEvent as ReactPointerEvent } from 'react';
 
-import type { DockAction, DockState } from './dock-reducer';
+import {
+  type DockAction,
+  type DockState,
+  MAX_WIDTH,
+  MIN_WIDTH,
+  clamp,
+} from './dock-reducer';
 import type { OverlayInset } from './use-overlay-inset';
 
 /**
@@ -104,17 +110,26 @@ export const useFloatingDrag = (
       horizontal ||= (west || east) && moved(dx);
       // 잡은 쪽의 축만 새 값을 저장한다. 다른 축은 비켜 놓은 값이 아니라 저장한 값 그대로다.
       const top = Math.max(inset?.top ?? 0, start.panel.y + dy);
+      const width = clamp(
+        start.panel.width + (west ? -dx : dx),
+        MIN_WIDTH,
+        MAX_WIDTH
+      );
       dispatch({
         type: 'RESIZE',
         panelId,
-        width: horizontal ? start.panel.width + (west ? -dx : dx) : saved.width,
+        horizontal,
+        width: horizontal ? width : saved.width,
         height: north
           ? start.panel.height - (top - start.panel.y)
           : south
             ? start.panel.height + dy
             : saved.height,
         // 오른쪽을 잡으면 보이는 자리에서 늘어난다. 되살리며 당겨 보인 창도 잡은 그 자리를 저장한다.
-        x: horizontal ? start.panel.x + (west ? dx : 0) : saved.x,
+        // 왼쪽을 잡으면 오른쪽 끝을 고정한다. 폭이 최소·최대에 걸리면 x 도 멈춘다.
+        x: horizontal
+          ? start.panel.x + (west ? start.panel.width - width : 0)
+          : saved.x,
         y: north ? top : saved.y,
       });
     });
