@@ -11,7 +11,7 @@ import {
 import { WithdrawSolutionDialog } from '../result/withdraw-solution-dialog';
 
 /**
- * 내가 공개한 손풀이를 내린다(D-128). 제출 뒤 바로 풀이노트로 가는 학생은 결과 화면의 내리기 단추를 못 만난다.
+ * 내가 공개한 손풀이를 내린다(off-prototype-additions.md). 제출 뒤 바로 풀이노트로 가는 학생은 결과 화면의 내리기 단추를 못 만난다.
  * 손풀이 공유는 글 없이(content '') 올라가고, 한 문제에 공개 중인 풀이는 하나다(새로 올리면 앞의 것은 비공개).
  */
 export const SharedDrawingWithdraw = ({

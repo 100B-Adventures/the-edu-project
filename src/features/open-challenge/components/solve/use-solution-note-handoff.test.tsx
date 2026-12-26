@@ -87,6 +87,30 @@ describe('useSolutionNoteHandoff 손글씨 공유와 저장 동의(D-128)', () =
     expect(outcome.drawingShareFailure).toBeUndefined();
   });
 
+  test('노트는 만들었지만 획을 저장하지 않았으면(strokesSaved=false) 공유하지 않는다', async () => {
+    mocks.submit.mockResolvedValue({ solutionNoteId: 3, strokesSaved: false });
+    const outcome = await run();
+    expect(outcome.kind).toBe('navigated');
+    expect(shareDrawing).not.toHaveBeenCalled();
+  });
+
+  test('서버가 다시 물은 뒤 거절하고 생성이 실패하면 공유하지 않는다', async () => {
+    mocks.ensureConsent
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+    mocks.submit.mockImplementation(
+      async (_: unknown, ensure: (force?: boolean) => Promise<boolean>) => {
+        await ensure();
+        await ensure(true);
+        throw new Error('create failed');
+      }
+    );
+    const outcome = await run();
+    expect(mocks.ensureConsent).toHaveBeenCalledTimes(2);
+    expect(shareDrawing).not.toHaveBeenCalled();
+    expect(outcome.drawingShareFailure).toBeUndefined();
+  });
+
   test('노트를 만든 뒤에는 뒤 단계가 실패해도 다시 공유하지 않는다', async () => {
     mocks.submit.mockResolvedValue({ solutionNoteId: 3, strokesSaved: true });
     mocks.push.mockImplementation(() => {

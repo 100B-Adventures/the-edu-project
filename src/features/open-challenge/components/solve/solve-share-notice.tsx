@@ -14,7 +14,7 @@ const noticeText = (isLoggedIn: boolean) => {
     : '이 손풀이는 이 문제를 푼 사람들에게 내 이름과 함께 보여요. 맞든 틀리든 올라가고, 결과 화면에서 내릴 수 있어요.';
 };
 
-/** 손풀이 공개 안내(D-128). 풀이 화면의 두 배치가 같이 쓴다. */
+/** 손풀이 공개 안내. 시안에 없는 추가(docs/build/off-prototype-additions.md). 풀이 화면의 두 배치가 같이 쓴다. */
 export const SolveShareNotice = ({
   isLoggedIn,
   className,

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { SolveShareNotice } from './solve-share-notice';
 
-describe('SolveShareNotice(D-128)', () => {
+describe('SolveShareNotice', () => {
   afterEach(() => vi.unstubAllEnvs());
 
   test('로그인 학생: 저장 동의를 전제로 말하고 내리는 곳을 알린다', () => {

@@ -220,7 +220,7 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
     expect(screen.getByTestId('challenge-submit-button')).toBeInTheDocument();
   });
 
-  test('D-128 로그인 학생 풀이 화면에도 손풀이 공개 안내가 뜨고, 서버에 없는 30일 삭제는 말하지 않는다', () => {
+  test('로그인 학생 풀이 화면에도 손풀이 공개 안내가 뜨고, 서버에 없는 30일 삭제는 말하지 않는다', () => {
     vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
       data: baseChallenge,
       isLoading: false,

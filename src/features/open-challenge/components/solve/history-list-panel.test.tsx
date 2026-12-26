@@ -45,7 +45,7 @@ vi.mock('../../hooks/use-open-challenge', async () => {
   };
 });
 
-describe('HistoryListPanel 공개한 손풀이 내리기(D-128)', () => {
+describe('HistoryListPanel 공개한 손풀이 내리기', () => {
   beforeEach(() => {
     state.reviews = [];
     state.withdraw.mockReset();
