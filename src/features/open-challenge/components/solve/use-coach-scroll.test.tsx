@@ -81,4 +81,13 @@ describe('AI 질문 창 대화 스크롤', () => {
     rerender({ waiting: false });
     expect(ref.current.scrollTop).toBe(292);
   });
+
+  it('T-COACH-SCROLL-5 긴 답의 아래쪽을 읽는 중에 칸 크기가 바뀌어도 답의 머리로 되돌아가지 않는다', () => {
+    const ref = area({ top: 300, height: 600 });
+    renderHook(() => useCoachScroll(ref, [], false));
+    ref.current.scrollTop = 500;
+    ref.current.dispatchEvent(new Event('scroll'));
+    resize();
+    expect(ref.current.scrollTop).toBe(500);
+  });
 });
