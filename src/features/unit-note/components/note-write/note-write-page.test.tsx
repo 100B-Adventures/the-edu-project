@@ -3,7 +3,6 @@ import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { attachPhoto } from '@/tests/attach-photo';
 import { renderWithProviders } from '@/tests/utils';
 import {
-  act,
   fireEvent,
   screen,
   waitFor,
@@ -44,6 +43,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   loadDraft: vi.fn().mockResolvedValue(null),
   clearDraft: vi.fn().mockResolvedValue(undefined),
+  saveDraft: vi.fn().mockResolvedValue(undefined),
   rename: vi.fn().mockResolvedValue(undefined),
   toast: vi.fn(),
   uploadPhoto: vi.fn(),
@@ -133,7 +133,7 @@ vi.mock('@/features/unit-note/api/collaboration-api', () => ({
 }));
 
 vi.mock('@/features/unit-note/lib/note-draft-store', () => ({
-  saveNoteDraft: vi.fn().mockResolvedValue(undefined),
+  saveNoteDraft: mocks.saveDraft,
   loadNoteDraft: mocks.loadDraft,
   clearNoteDraft: mocks.clearDraft,
 }));
@@ -1318,18 +1318,102 @@ describe('어떤 쪽인지 모르면 저장하지 않는다 · 올린 사진 쪽
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
-  it('T-NWR-KNOWN-2 거절: 상세를 아직 못 읽었거나 실패하면 저장 단추가 꺼져 있다', async () => {
+  it('T-NWR-KNOWN-2 거절: 상세 읽기가 실패하면 알리고 저장을 막으며, 다시 불러오면 살아난다', async () => {
+    mocks.versions.mockResolvedValue([
+      { id: 1, versionNo: 1, handwriting: saved },
+    ]);
+    const refetch = vi.fn();
+    mocks.detail.mockImplementation(() => ({
+      data: undefined,
+      isError: true,
+      refetch,
+    }));
+    const user = userEvent.setup();
+    const view = renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    expect(
+      await screen.findByTestId('note-write-page-unknown')
+    ).toHaveTextContent('불러오지 못했어요');
+    await user.click(screen.getByTestId('note-add-after'));
+    expect(mocks.toast).not.toHaveBeenCalledWith(
+      expect.stringContaining('불러오는 중')
+    );
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    expect(refetch).toHaveBeenCalled();
+    mocks.detail.mockImplementation(() => rows('PEN'));
+    view.rerender(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '저장' })).toBeEnabled()
+    );
+    expect(screen.queryByTestId('note-write-page-unknown')).toBeNull();
+  });
+
+  it('T-NWR-KNOWN-3 거절: 상세에 그 쪽이 없으면 조용히 막지 않고 알린다', async () => {
+    mocks.detail.mockImplementation(() => ({
+      data: {
+        detail: { pages: [], teachingLayers: [], relatedProblems: [] },
+      },
+    }));
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    expect(
+      await screen.findByTestId('note-write-page-unknown')
+    ).toBeInTheDocument();
+  });
+
+  it('T-NWR-PHOTO-3 거절: 상세를 확인하기 전에는 종이에 쓸 수 없다', async () => {
     mocks.detail.mockImplementation(() => ({ data: undefined }));
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    expect(await screen.findByTestId('note-write-paper')).toHaveAttribute(
+      'inert'
+    );
+    expect(screen.queryByTestId('note-write-page-unknown')).toBeNull();
+  });
+
+  it('T-NWR-UP-1 올린 사진 쪽 저장은 서버가 붙이지 않을 그림을 올리지 않는다', async () => {
+    vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'off');
+    mocks.detail.mockImplementation(() => rows('UPLOAD'));
+    mocks.upload.mockClear();
+    mocks.saveVersion.mockClear();
+    mocks.saveVersion.mockResolvedValue({ id: 930090, versionNo: 2 });
+    const user = userEvent.setup();
     const button = await open();
-    await act(() => new Promise((done) => setTimeout(done, 100)));
-    expect(button).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+    expect(mocks.upload).not.toHaveBeenCalled();
   });
 
   it.each(['UPLOAD', 'TEACHER'])(
     'T-NWR-PHOTO-1 %s 쪽은 노트 보기의 펜으로 바꿔 연다',
     async (source) => {
       mocks.detail.mockImplementation(() => rows(source));
-      await open();
+      renderWithProviders(
+        <NoteWritePage
+          nodeId={12}
+          pageId={91}
+        />
+      );
       await waitFor(() =>
         expect(mocks.push).toHaveBeenCalledWith(
           expect.stringMatching(/unit-notes\/12\?pageId=91&write=1$/)
@@ -1338,19 +1422,31 @@ describe('어떤 쪽인지 모르면 저장하지 않는다 · 올린 사진 쪽
     }
   );
 
-  it('T-NWR-PHOTO-2 거절: 남은 초안이 있는 사진 쪽은 옮기지 않는다(초안을 잃지 않는다)', async () => {
+  it('T-NWR-PHOTO-2 사진 쪽의 남은 초안은 노트 보기의 초안으로 옮겨 잃지 않는다', async () => {
     mocks.detail.mockImplementation(() => rows('UPLOAD'));
-    mocks.loadDraft.mockResolvedValueOnce(
-      JSON.stringify({ text: '쓰던 글', strokes: [], base: 1 })
+    const draft = JSON.stringify({
+      text: '',
+      base: 1,
+      strokes: [{ id: 's1', tool: 'pen', points: [] }],
+    });
+    mocks.loadDraft.mockImplementation(async (key: string) =>
+      key === '12:91' ? draft : null
     );
+    mocks.saveDraft.mockClear();
+    mocks.clearDraft.mockClear();
     renderWithProviders(
       <NoteWritePage
         nodeId={12}
         pageId={91}
       />
     );
-    await screen.findByRole('button', { name: '이어 쓰기' });
-    await act(() => new Promise((done) => setTimeout(done, 100)));
-    expect(mocks.push).not.toHaveBeenCalled();
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    expect(mocks.saveDraft).toHaveBeenCalledWith(
+      'view:12:91',
+      expect.stringContaining('"s1"')
+    );
+    expect(mocks.saveDraft).toHaveBeenCalledWith('moved:12:91', draft);
+    expect(mocks.clearDraft).toHaveBeenCalledWith('12:91');
+    mocks.loadDraft.mockResolvedValue(null);
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import Image from 'next/image';
 
@@ -8,6 +8,7 @@ import { PinOverlay } from '@/features/note-pin/ui/pin-overlay';
 import {
   TeacherHandwritingError,
   TeacherHandwritingLayer,
+  useSeen,
   useTeacherPageHandwriting,
 } from '@/features/note-pin/ui/teacher-page-handwriting';
 import { PinAuthorBadge } from '@/features/unit-note/components/odokgong/pin-author';
@@ -34,9 +35,11 @@ type Draft = { x: number; y: number };
 const TeacherPage = ({ page }: { page: NotePage }) => {
   const pins = useNotePins(page.pageId, 'teacher');
   const mutations = useNotePinMutations(page.pageId, 'teacher');
+  const itemRef = useRef<HTMLLIElement>(null);
   const handwriting = useTeacherPageHandwriting(
     page.pageId,
-    page.source === 'UPLOAD' || page.source === 'TEACHER'
+    page.source,
+    useSeen(itemRef)
   );
   const [draft, setDraft] = useState<Draft | null>(null);
   const [body, setBody] = useState('');
@@ -98,6 +101,7 @@ const TeacherPage = ({ page }: { page: NotePage }) => {
 
   return (
     <li
+      ref={itemRef}
       className="gap-content-gap flex flex-col"
       data-testid="teacher-note-page"
     >

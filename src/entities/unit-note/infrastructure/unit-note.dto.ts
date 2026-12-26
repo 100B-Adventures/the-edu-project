@@ -46,6 +46,8 @@ const PageSchema = z.object({
   teacherId: IdSchema.nullable().optional().default(null),
   teacherMemo: z.string().nullable().optional().default(null),
   createdAt: z.string().nullable(),
+  /** 옛 저장이 올린 사진 쪽의 그림을 필기 PNG 로 바꿔 둔 쪽. */
+  imageReplaced: z.boolean().optional(),
 });
 
 const VersionSchema = z.object({

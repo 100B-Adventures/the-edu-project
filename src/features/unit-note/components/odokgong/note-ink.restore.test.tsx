@@ -577,4 +577,30 @@ describe('저장 안 한 글이 사라지는 순서(#935 B1·B2)', () => {
       expect(mocks.saveVersion).not.toHaveBeenCalled();
     }
   );
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])(
+    'T-NINK-REPLACED 올린 사진 쪽 그림은 옛 저장이 바꾼 쪽(%s)에서만 감춘다',
+    async (replaced, hidden) => {
+      mocks.versions.mockResolvedValue([
+        {
+          id: 1,
+          versionNo: 1,
+          handwriting: JSON.stringify({
+            v: 2,
+            strokes: [stroke('a')],
+            photos: [],
+          }),
+        },
+      ]);
+      const view = renderHook(
+        () => useNoteInk(12, 91, 'UPLOAD', true, replaced),
+        { wrapper }
+      );
+      await waitFor(() => expect(view.result.current.strokes).toHaveLength(1));
+      expect(view.result.current.hideImage).toBe(hidden);
+    }
+  );
 });

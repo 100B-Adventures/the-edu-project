@@ -1,12 +1,21 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
+import { hidesPageImage } from '@/features/unit-note/lib/hide-page-image';
+import { legacyPhotoToObject } from '@/features/unit-note/lib/ink-draft';
 import { api } from '@/shared/api';
 import { parseInkDocument } from '@/shared/components/drawing/lib/ink-document';
 import { normalizeStrokes } from '@/shared/components/drawing/lib/normalize-strokes';
 import { photoRect } from '@/shared/components/drawing/lib/photo-geometry';
 import { renderStrokes } from '@/shared/components/drawing/lib/render-strokes';
+import type { PhotoObject } from '@/shared/components/drawing/types';
 import { Button } from '@/shared/components/ui/button';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 import { cn } from '@/shared/lib/utils';
@@ -20,8 +29,34 @@ const response = z.object({
   photoUrls: z.record(z.string(), z.string()),
 });
 
+/** 쪽이 화면에 처음 들어온 뒤에 참이다(쪽이 많아도 한꺼번에 읽지 않는다). 관찰기가 없으면 바로 참. */
+export const useSeen = (ref: RefObject<Element | null>) => {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof IntersectionObserver === 'undefined')
+      return setSeen(true);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setSeen(true);
+        observer.disconnect();
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+  return seen;
+};
+
 /** 올린 사진·선생님 쪽은 학생 필기가 그림에 구워지지 않는다. 최신 판을 따로 읽는다(읽기 전용). */
-export const useTeacherPageHandwriting = (pageId: number, enabled: boolean) => {
+export const useTeacherPageHandwriting = (
+  pageId: number,
+  source: string | undefined,
+  seen: boolean
+) => {
+  const enabled = seen && (source === 'UPLOAD' || source === 'TEACHER');
   const query = useQuery({
     queryKey: ['teacher-page-handwriting', pageId],
     enabled,
@@ -35,11 +70,33 @@ export const useTeacherPageHandwriting = (pageId: number, enabled: boolean) => {
   });
   const raw = query.data?.handwriting;
   const ink = parseInkDocument(raw);
+  // 옛 형식의 종이 사진 한 장(data URL)은 개체 하나로 바꿔 그린다.
+  const [legacy, setLegacy] = useState<PhotoObject | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const saved = parseInkDocument(raw);
+    setLegacy(null);
+    if (saved?.legacyPhoto)
+      void legacyPhotoToObject(saved.legacyPhoto, saved.strokes).then(
+        (photo) => alive && setLegacy(photo)
+      );
+    return () => {
+      alive = false;
+    };
+  }, [raw]);
   return {
     ink,
+    photos: ink ? (legacy ? [legacy, ...ink.photos] : ink.photos) : [],
     photoUrls: query.data?.photoUrls ?? {},
-    /** 옛 저장이 그림을 필기 그림으로 바꾼 쪽. 그 그림 위에 겹치면 두 번 보인다. */
-    hideImage: Boolean(query.data?.imageReplaced && ink),
+    /** 옛 저장이 그림을 필기 그림으로 바꾼 쪽. 옛 종이 사진을 못 그렸으면 그림을 둔다. */
+    hideImage:
+      source === 'UPLOAD' &&
+      hidesPageImage({
+        source,
+        imageReplaced: query.data?.imageReplaced,
+        saved: Boolean(ink && (!ink.legacyPhoto || legacy)),
+        drawn: true,
+      }),
     failed: enabled && (query.isError || (Boolean(raw) && !ink)),
     retry: () => void query.refetch(),
   };
@@ -49,7 +106,7 @@ type Handwriting = ReturnType<typeof useTeacherPageHandwriting>;
 
 /** 쪽 그림(children) 위에 학생의 사진 개체와 획을 그린다. 누름은 아래 핀 층이 받는다. */
 export const TeacherHandwritingLayer = ({
-  handwriting: { ink, photoUrls, hideImage },
+  handwriting: { ink, photos, photoUrls, hideImage },
   children,
 }: {
   handwriting: Handwriting;
@@ -92,9 +149,9 @@ export const TeacherHandwritingLayer = ({
     >
       <div className={cn(hideImage && 'invisible')}>{children}</div>
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {ink.photos.map((photo) => {
+        {photos.map((photo) => {
           const rect = photoRect(photo, size);
-          const src = photo.mediaId ? photoUrls[photo.mediaId] : undefined;
+          const src = photo.mediaId ? photoUrls[photo.mediaId] : photo.src;
           return (
             src && (
               // eslint-disable-next-line @next/next/no-img-element

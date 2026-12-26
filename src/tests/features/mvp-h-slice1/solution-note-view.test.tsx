@@ -261,7 +261,7 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     });
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
     expect(await screen.findByTestId('note-save-fix')).toBeInTheDocument();
-    expect(screen.getByTestId('pad')).toBeInTheDocument();
+    expect(await screen.findByTestId('pad')).toBeInTheDocument();
   });
 
   it('TC-320-14 종이 풀이 사진을 고르면 고치는 중으로 바뀌어 저장 단추가 보이고 사진은 이름 칩이 아니라 사진 개체로 올라간다(시안 제출 뒤 막대 카메라)', async () => {

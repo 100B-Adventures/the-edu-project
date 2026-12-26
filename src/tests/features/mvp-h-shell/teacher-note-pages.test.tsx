@@ -1,6 +1,6 @@
 import { TeacherNotePages } from '@/features/note-pin/ui/teacher-note-pages';
 import { useMemberStore } from '@/store';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -22,6 +22,14 @@ vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/api', () => ({ api: { private: { get } } }));
+
+const legacy = vi.hoisted(() => vi.fn());
+vi.mock('@/features/unit-note/lib/ink-draft', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/features/unit-note/lib/ink-draft')
+  >()),
+  legacyPhotoToObject: legacy,
+}));
 
 const pin = (over: Record<string, unknown>) => ({
   id: 1,
@@ -211,5 +219,53 @@ describe('T-TINK 선생님 화면의 학생 필기', () => {
       <TeacherNotePages pages={[{ ...pages[0]!, source: 'PEN' }]} />
     );
     expect(get).not.toHaveBeenCalled();
+  });
+
+  it('T-TINK5 화면에 들어온 쪽만 필기를 읽는다', async () => {
+    const seen: Array<() => void> = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          this.observe = () => {
+            seen.push(() => callback([{ isIntersecting: true }]));
+          };
+        }
+        observe: () => void;
+        disconnect() {}
+      }
+    );
+    get.mockResolvedValue(reply());
+    renderWithQuery(<TeacherNotePages pages={upload} />);
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(get).not.toHaveBeenCalled();
+    act(() => seen.forEach((enter) => enter()));
+    await screen.findByTestId('teacher-handwriting');
+    expect(get).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('T-TINK6 옛 형식의 종이 사진도 겹쳐 그린다', async () => {
+    legacy.mockResolvedValue({
+      id: 'old',
+      mediaId: null,
+      x: 0,
+      y: 0,
+      w: 1,
+      ar: 1,
+      src: 'data:image/jpeg;base64,AAAA',
+    });
+    get.mockResolvedValue(
+      reply({
+        handwriting: JSON.stringify({
+          strokes: [stroke],
+          paperPhoto: 'data:image/jpeg;base64,AAAA',
+        }),
+      })
+    );
+    renderWithQuery(<TeacherNotePages pages={upload} />);
+    expect(
+      await screen.findByRole('img', { name: '학생이 붙인 사진' })
+    ).toHaveAttribute('src', 'data:image/jpeg;base64,AAAA');
   });
 });

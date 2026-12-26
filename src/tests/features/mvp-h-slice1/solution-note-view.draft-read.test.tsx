@@ -88,7 +88,7 @@ describe('풀이노트 사진 초안 읽기 실패', () => {
       window.dispatchEvent(new Event('pagehide'));
       await new Promise((resolve) => setTimeout(resolve, 100));
     });
-    expect(screen.getByTestId('pad-replace')).toBeTruthy();
+    expect(await screen.findByTestId('pad-replace')).toBeTruthy();
     expect(remove).not.toHaveBeenCalled();
   });
 

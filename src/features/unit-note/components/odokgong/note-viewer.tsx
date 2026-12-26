@@ -470,7 +470,13 @@ const NoteStage = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [total]);
   const meta = `${total}쪽`;
-  const ink = useNoteInk(nodeId, page.pageId, page.source, !teacher);
+  const ink = useNoteInk(
+    nodeId,
+    page.pageId,
+    page.source,
+    !teacher,
+    page.imageReplaced
+  );
   const leaveGuard = useLeaveGuard(
     !teacher && ink.dirty,
     ink.keepDraft,

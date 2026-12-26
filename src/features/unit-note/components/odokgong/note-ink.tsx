@@ -10,6 +10,7 @@ import {
 } from '@/features/unit-note/components/note-write/note-write-messages';
 import { usePhotoUrls } from '@/features/unit-note/hooks/use-photo-urls';
 import { PhotoShrinkError } from '@/features/unit-note/lib/draft-photo';
+import { hidesPageImage } from '@/features/unit-note/lib/hide-page-image';
 import {
   INK_AUTOSAVE_MS,
   draftToPhotos,
@@ -184,7 +185,8 @@ export const useNoteInk = (
   nodeId: number,
   pageId: number,
   source: string,
-  enabled = true
+  enabled = true,
+  imageReplaced = false
 ): NoteInk => {
   const queryClient = useQueryClient();
   const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
@@ -256,13 +258,14 @@ export const useNoteInk = (
       photoSigRef.current = photoSignature(photos);
       loadDocument(draft.strokes, photos);
       setRevision((n) => n + 1);
+      const drawn = draft.strokes.length > 0 || photos.length > 0;
       setHideImage(
-        source === 'PEN' && (draft.strokes.length > 0 || photos.length > 0)
+        hidesPageImage({ source, imageReplaced, saved: true, drawn })
       );
       editRef.current += 1;
       setDirty(true);
     },
-    [loadDocument, source]
+    [loadDocument, source, imageReplaced]
   );
 
   useEffect(() => {
@@ -279,8 +282,10 @@ export const useNoteInk = (
       photoSigRef.current = photoSignature(photos);
       loadDocument(strokes, photos);
       setRevision((n) => n + 1);
+      const drawn = strokes.length > 0 || photos.length > 0;
+      const read = saved !== null;
       setHideImage(
-        source === 'PEN' && (strokes.length > 0 || photos.length > 0)
+        hidesPageImage({ source, imageReplaced, saved: read, drawn })
       );
     };
     // 서버 판에 실린 사진을 먼저 되살린다: v2 는 개체 목록, 옛 노트의 배경 한 장은 개체 하나로 읽는다(FDD §5.1).
@@ -342,6 +347,7 @@ export const useNoteInk = (
     latest,
     pageId,
     source,
+    imageReplaced,
     loadDocument,
     draftKey,
     applyDraft,

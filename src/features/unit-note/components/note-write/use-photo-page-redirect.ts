@@ -2,36 +2,77 @@ import { useEffect, useRef } from 'react';
 
 import { useRouter } from 'next/navigation';
 
+import {
+  clearNoteDraft,
+  loadNoteDraft,
+  saveNoteDraft,
+} from '@/features/unit-note/lib/note-draft-store';
 import { PRIVATE } from '@/shared/constants/route';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 
+import type { SavedHandwriting } from './saved-handwriting';
+
+/**
+ * 이 화면에 남은 초안의 획·사진을 노트 보기의 초안 칸으로 옮긴다. 보기 쪽에 초안이 이미 있으면 둘 다 그대로 둔다.
+ * 옮긴 원본은 `moved:` 칸에 남긴다(글처럼 보기 화면에 없는 것을 잃지 않는다). 실패하면 원본 칸이 그대로다.
+ */
+const handOffDraft = async (
+  nodeId: number,
+  pageId: number,
+  draft: SavedHandwriting
+) => {
+  const writeKey = `${nodeId}:${pageId}`;
+  const viewKey = `view:${writeKey}`;
+  // 옛 사진 한 장 초안은 형식이 달라 옮기지 않는다.
+  if (draft.photo) return;
+  let unreadable = false;
+  const existing = await loadNoteDraft(viewKey, () => (unreadable = true));
+  const raw = await loadNoteDraft(writeKey, () => (unreadable = true));
+  if (unreadable || existing || !raw) return;
+  if (draft.strokes.length > 0 || draft.photos?.length)
+    await saveNoteDraft(
+      viewKey,
+      JSON.stringify({
+        base: (JSON.parse(raw) as { base?: number }).base,
+        strokes: draft.strokes,
+        photos: draft.photos ?? [],
+      })
+    );
+  await saveNoteDraft(`moved:${writeKey}`, raw);
+  await clearNoteDraft(writeKey);
+};
+
 /**
  * 올린 사진·선생님 쪽은 그 사진 위에 쓰는 노트 보기의 펜으로 고친다(M35·A217). 이 화면의 줄 종이는 사진과 자리가 맞지 않는다.
- * 노트 상세가 이 쪽을 확인했는지 돌려준다(불러오는 중·실패에는 어떤 쪽인지 몰라 저장하지 않는다).
- * 남은 초안이나 이미 쓴 것이 있으면 여기서 마저 쓰게 둔다. 판단은 한 번만 한다(초안을 이어 쓴 뒤에 옮기지 않는다).
+ * `editable` 은 노트 상세가 이 쪽을 직접 쓴 쪽으로 확인했을 때만 참이다(모르는 동안에는 종이를 잠근다).
  */
 export const usePhotoPageRedirect = (
   nodeId: number,
   pageId: number | undefined,
   pages: ReadonlyArray<{ pageId: number; source: string }> | undefined,
-  { checked, pending }: { checked: boolean; pending: unknown },
-  revision: number
+  { checked, pending }: { checked: boolean; pending: SavedHandwriting | null }
 ) => {
   const page = pages?.find((row) => row.pageId === pageId);
-  const source = page?.source;
-  const keep = pending !== null || revision > 0;
+  const moves =
+    page?.source !== undefined && page.source !== 'PEN' && isMvpHShellEnabled();
   const router = useRouter();
   const decided = useRef(false);
   useEffect(() => {
-    if (decided.current || !checked || source === undefined) return;
+    if (decided.current || !checked || !moves || pageId === undefined) return;
     decided.current = true;
-    if (keep || source === 'PEN' || !isMvpHShellEnabled()) return;
     const pins = window.location.search.includes('fixPins=')
       ? '&pins=open'
       : '';
-    router.replace(
-      `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${pageId}&write=1${pins}`
-    );
-  }, [router, nodeId, pageId, source, checked, keep]);
-  return pageId === undefined || page !== undefined;
+    void (pending ? handOffDraft(nodeId, pageId, pending) : Promise.resolve())
+      .catch(() => undefined)
+      .then(() =>
+        router.replace(
+          `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${pageId}&write=1${pins}`
+        )
+      );
+  }, [router, nodeId, pageId, moves, checked, pending]);
+  return {
+    found: pageId === undefined || page !== undefined,
+    editable: pageId === undefined || (page !== undefined && !moves),
+  };
 };

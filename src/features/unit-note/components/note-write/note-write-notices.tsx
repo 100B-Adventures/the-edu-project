@@ -104,3 +104,29 @@ export const UnreadableNotice = () => (
     저장한 노트를 해석하지 못해 지금은 저장할 수 없어요.
   </p>
 );
+
+/** 노트 상세에서 이 쪽을 확인하지 못했을 때의 안내. 확인하기 전에는 쓰지도 저장하지도 않는다. */
+export const PageUnknownNotice = ({
+  retrying,
+  onRetry,
+}: {
+  retrying: boolean;
+  onRetry: () => void;
+}) => (
+  <div
+    role="alert"
+    data-testid="note-write-page-unknown"
+    className="gap-inline-gap flex flex-wrap items-center"
+  >
+    <p className="font-body2-normal text-red-6">
+      이 쪽을 불러오지 못했어요. 지금은 쓰거나 저장할 수 없어요.
+    </p>
+    <Button
+      variant="outlined"
+      isLoading={retrying}
+      onClick={onRetry}
+    >
+      다시 불러오기
+    </Button>
+  </div>
+);
