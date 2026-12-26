@@ -84,7 +84,23 @@ export const useDeleteUnitNotePage = (nodeId: number) => {
   const handleError = useUnitNoteMutationError();
   return useMutation({
     mutationFn: (pageId: number) => repository.deletePage(nodeId, pageId),
-    onSuccess: async () => {
+    onSuccess: async (_, pageId) => {
+      // 다른 삭제가 다시 받기를 끊으면 지운 쪽이 목록에 남아 다시 눌린다. 먼저 뺀다.
+      queryClient.setQueryData<UnitNoteLibrary>(
+        unitNoteKeys.detail(nodeId),
+        (current) =>
+          current?.detail
+            ? {
+                ...current,
+                detail: {
+                  ...current.detail,
+                  pages: current.detail.pages.filter(
+                    (page) => page.pageId !== pageId
+                  ),
+                },
+              }
+            : current
+      );
       await queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
     },
     onError: handleError,
