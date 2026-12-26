@@ -213,7 +213,7 @@ export const PointWalletClient = () => {
                 >
                   {checkingCost
                     ? '비용 확인 중'
-                    : solutionCost.isError
+                    : solutionPrice === undefined
                       ? '비용 확인 후 이용'
                       : '포인트 부족'}
                 </Button>

@@ -225,6 +225,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   // 손글씨 업로드가 끝나기 전에는 mutation 이 아직 pending 이 아니라서, 그 사이 두 번 눌리면 마무리가 두 번 나간다.
   const { ensureConsent, consentDialog } = useHandwritingConsent();
   const submittingRef = useRef(false);
+  const attemptRequestRef = useRef<Promise<string> | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const item = wrongAnswers.data?.items.find(
@@ -518,13 +519,19 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         : '틀렸어요 선택함';
 
   // 해설 창과 AI 질문 창이 같은 문제 시도를 쓴다. 처음 필요할 때만 만든다.
-  const ensureBlankAttempt = async () => {
-    if (aiAttemptId) return aiAttemptId;
-    const { attemptId } = await startAttempt.mutateAsync({
-      challengeId: String(challengeId),
-    });
-    setAiAttemptId(attemptId);
-    return attemptId;
+  // 두 창이 겹쳐 불러도 만드는 중인 요청을 같이 기다린다.
+  const ensureBlankAttempt = () => {
+    if (aiAttemptId) return Promise.resolve(aiAttemptId);
+    attemptRequestRef.current ??= startAttempt
+      .mutateAsync({ challengeId: String(challengeId) })
+      .then(({ attemptId }) => {
+        setAiAttemptId(attemptId);
+        return attemptId;
+      })
+      .finally(() => {
+        attemptRequestRef.current = null;
+      });
+    return attemptRequestRef.current;
   };
 
   // 시안 solve.html 689행(백지 단계): 풀이 화면과 같은 머리·본문 틀·아래 막대를 쓴다(반반 보기로 열린다).

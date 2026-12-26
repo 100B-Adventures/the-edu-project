@@ -20,6 +20,8 @@ const mocks = vi.hoisted(() => ({
   detailError: false,
   staleError: false,
   refetchDetail: vi.fn(),
+  startAttempt: vi.fn(),
+  ensureAttempt: null as null | (() => Promise<string>),
 }));
 
 vi.mock('@/shared/api', () => ({
@@ -79,11 +81,14 @@ vi.mock('@/features/dashboard/hooks/use-wrong-answer-query', () => ({
   }),
 }));
 vi.mock('@/features/open-challenge/components/solve/ai-coach-panel', () => ({
-  AiCoachPanel: () => <div data-testid="ai-coach-stub" />,
+  AiCoachPanel: (props: { ensureAttempt: () => Promise<string> }) => {
+    mocks.ensureAttempt = props.ensureAttempt;
+    return <div data-testid="ai-coach-stub" />;
+  },
 }));
 vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
   useStartChallengeAttemptMutation: () => ({
-    mutateAsync: vi.fn().mockResolvedValue({ attemptId: '1' }),
+    mutateAsync: mocks.startAttempt,
   }),
   useChallengeSolutionMutation: () => ({
     mutateAsync: vi.fn(),
@@ -128,6 +133,8 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     ];
     mocks.detailError = false;
     mocks.staleError = false;
+    mocks.ensureAttempt = null;
+    mocks.startAttempt.mockResolvedValue({ attemptId: '1' });
     mocks.upload.mockResolvedValue({
       pngMediaId: 1,
       strokesMediaId: 2,
@@ -571,6 +578,19 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     expect(button).toHaveTextContent('30 포인트');
     await userEvent.click(button);
     expect(await screen.findByRole('heading', { name: '해설' })).toBeVisible();
+  });
+  it('S23-14b 해설 창과 AI 질문 창이 동시에 시도를 달라고 해도 문제 시도는 하나만 만든다', async () => {
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    await screen.findByTestId('blank-submit');
+    await userEvent.click(await screen.findByTestId('edit-rail-ai-ask'));
+    await waitFor(() => expect(mocks.ensureAttempt).not.toBeNull());
+
+    const ensure = mocks.ensureAttempt!;
+    await expect(Promise.all([ensure(), ensure()])).resolves.toEqual([
+      '1',
+      '1',
+    ]);
+    expect(mocks.startAttempt).toHaveBeenCalledTimes(1);
   });
   it('S23-15 풀이노트에서 붙여 둔 해설 창은 백지가 열릴 때 저장된 배치에서 빠져 닫힌 채 시작한다', async () => {
     localStorage.setItem(

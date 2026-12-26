@@ -328,6 +328,21 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     expect(screen.queryByText('비용 확인 필요')).toBeNull();
   });
 
+  it('오프라인이라 비용을 못 받았으면 포인트 부족이 아니라 비용 확인 후 이용으로 보인다', () => {
+    mocks.solutionCost.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+    });
+    render(<PointWalletClient />);
+
+    expect(
+      screen.getByRole('button', { name: '비용 확인 후 이용' })
+    ).toBeDisabled();
+    expect(screen.queryByText('포인트 부족')).toBeNull();
+  });
+
   it('포인트 화면은 잔액과 실제 해설 비용을 분리해 표시하고 학습 경로를 연결한다', () => {
     render(<PointWalletClient />);
 
