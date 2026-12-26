@@ -12,7 +12,7 @@ import { normalizeStrokes } from '@/shared/components/drawing/lib/normalize-stro
 import { strokesLayoutHeight } from '@/shared/components/drawing/lib/render-strokes';
 import { timeoutSignal, withTimeout } from '@/shared/lib/with-timeout';
 
-import { appendPhotosToPaper } from './append-photos';
+import { appendPhotosToInk } from './append-photos';
 
 /** 획 JSON 스키마 버전. 바꾸면 서버 저장분과 호환이 깨지므로 새 번호를 만든다. */
 export const STROKES_SCHEMA_VERSION = 1;
@@ -153,6 +153,25 @@ const resolveBackground = async (
   return { image: undefined, dataUrl: null };
 };
 
+/** 올릴 PNG 한 장. 종이 노트 사진이 있으면 필기 아래에 이어 붙인다(획이 없으면 사진만). */
+const composePng = async (
+  strokes: Stroke[],
+  photoImages: Parameters<typeof exportInkToBlob>[1],
+  layout: ReturnType<typeof resolveLayout>,
+  backgroundImage: ResolvedBackground['image'],
+  appendPhotos: File[]
+) => {
+  const ink = () =>
+    exportInkToBlob(
+      strokes,
+      photoImages,
+      { w: layout.layoutWidth, h: layout.layoutHeight },
+      { backgroundImage }
+    );
+  if (appendPhotos.length === 0) return ink();
+  return appendPhotosToInk(strokes.length ? await ink() : null, appendPhotos);
+};
+
 /** 동의 없이 PNG 한 장만 올린다. 획 좌표는 만들지도 올리지도 않는다. */
 const uploadPngOnly = async (
   strokes: Stroke[],
@@ -172,16 +191,12 @@ const uploadPngOnly = async (
     }))
   );
   const layout = resolveLayout(strokes);
-  const appended = await appendPhotosToPaper(
-    appendPhotos,
-    { w: layout.layoutWidth, h: layout.layoutHeight },
-    strokes.length > 0 || appendPhotos.length === 0
-  );
-  const png = await exportInkToBlob(
+  const png = await composePng(
     strokes,
-    [...photoImages, ...appended.images],
-    appended.paper,
-    { backgroundImage: background.image }
+    photoImages,
+    layout,
+    background.image,
+    appendPhotos
   );
   const pngSha256 = await sha256Hex(png);
   const presign = await api.private.post<PresignResponse>(
@@ -245,16 +260,12 @@ const uploadHandwritingInner = async ({
     }))
   );
   const layout = resolveLayout(strokes);
-  const appended = await appendPhotosToPaper(
-    appendPhotos,
-    { w: layout.layoutWidth, h: layout.layoutHeight },
-    strokes.length > 0 || appendPhotos.length === 0
-  );
-  const png = await exportInkToBlob(
+  const png = await composePng(
     strokes,
-    [...photoImages, ...appended.images],
-    appended.paper,
-    { backgroundImage: background.image }
+    photoImages,
+    layout,
+    background.image,
+    appendPhotos
   );
   const payload: StrokesPayload = {
     ...buildStrokesPayload(strokes, photos),

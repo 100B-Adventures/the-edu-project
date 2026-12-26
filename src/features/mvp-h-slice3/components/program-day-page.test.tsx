@@ -1,3 +1,5 @@
+import { savePageStrokes } from '@/shared/components/drawing/model/drawing-storage';
+import { InkTooLargeError } from '@/shared/components/drawing/utils/export-image';
 import { renderWithProviders } from '@/tests/utils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -14,20 +16,24 @@ const mocks = vi.hoisted(() => ({
   getLearningContext: vi.fn(),
   getLearningTarget: vi.fn(),
   getOfficeSummary: vi.fn(),
+  memberId: { current: 7 },
+  upload: vi.fn(),
 }));
 
 vi.mock('@/entities/handwriting', () => ({
   handwritingRepository: {
     getConsent: () => Promise.resolve({ granted: true }),
-    uploadHandwriting: () =>
-      Promise.resolve({ pngMediaId: 1, strokesDeferred: false }),
+    uploadHandwriting: mocks.upload,
   },
 }));
 vi.mock('@/providers/session/session-context', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/providers/session/session-context')
   >()),
-  useSession: () => ({ member: { id: 7 }, status: 'authenticated' }),
+  useSession: () => ({
+    member: { id: mocks.memberId.current },
+    status: 'authenticated',
+  }),
 }));
 vi.mock('@/entities/shell', () => ({
   shellKeys: { track: () => ['shell', 'track'] },
@@ -101,6 +107,8 @@ const queueTitleLookup = () =>
 describe('MVP-H 조각 3 58일 진행일', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.memberId.current = 7;
+    mocks.upload.mockResolvedValue({ pngMediaId: 1, strokesDeferred: false });
     // jsdom 은 크기를 0 으로 돌려줘 필기 캔버스가 안 그려진다. 폭만 흉내 낸다.
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
       configurable: true,
@@ -463,6 +471,81 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     expect(
       screen.getByRole('button', { name: '영상 이어 보기' })
     ).toBeDisabled();
+  });
+
+  test('F30 화면이 떠 있는 채 계정이 바뀌면 앞 계정의 획을 새 계정 초안에 저장하지 않는다', async () => {
+    const view = renderWithProviders(<ProgramDayPage dayNo={17} />);
+    fireEvent.click(await screen.findByRole('button', { name: '필기 한 획' }));
+    await waitFor(
+      () =>
+        expect(savePageStrokes).toHaveBeenCalledWith('p58-day:7:17', 0, [
+          expect.objectContaining({ id: 's1' }),
+        ]),
+      { timeout: 3000 }
+    );
+
+    mocks.memberId.current = 8;
+    view.rerender(<ProgramDayPage dayNo={17} />);
+    await screen.findByRole('button', { name: '필기 한 획' });
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+
+    const leaked = vi
+      .mocked(savePageStrokes)
+      .mock.calls.filter(
+        ([key, , strokes]) => key === 'p58-day:8:17' && strokes.length > 0
+      );
+    expect(leaked).toEqual([]);
+  });
+
+  const takePhotos = async (count: number) => {
+    const input = await screen.findByLabelText('종이 노트 사진 고르기');
+    for (let i = 0; i < count; i += 1) {
+      fireEvent.change(input, {
+        target: {
+          files: [new File(['x'], `${i}.jpg`, { type: 'image/jpeg' })],
+        },
+      });
+    }
+  };
+
+  test('F30 종이 노트 사진은 6장까지 모두 올리고, 7번째는 알린다', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:test');
+    URL.revokeObjectURL = vi.fn();
+    renderWithProviders(<ProgramDayPage dayNo={17} />);
+    await takePhotos(7);
+    expect(screen.getByTestId('p58-note-photo-count')).toHaveTextContent(
+      '6장이 함께 제출돼요'
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('6장까지');
+    fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
+    await waitFor(() => expect(mocks.upload).toHaveBeenCalledTimes(1));
+    expect(mocks.upload.mock.calls[0]![0].appendPhotos).toHaveLength(6);
+  });
+
+  test('F30 그림이 저장 상한을 넘으면 사진을 줄여 달라고 알리고 제출하지 않는다', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:test');
+    URL.revokeObjectURL = vi.fn();
+    mocks.upload.mockRejectedValue(new InkTooLargeError());
+    renderWithProviders(<ProgramDayPage dayNo={17} />);
+    await takePhotos(1);
+    fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '사진을 줄여 주세요'
+    );
+    expect(mocks.submitProgramDay).not.toHaveBeenCalled();
+  });
+
+  test('F30 제출한 날에 다시 들어오면 서버의 제출 그림을 보여 준다', async () => {
+    mocks.programDay.mockResolvedValue({
+      ...(await mocks.programDay()),
+      status: 'SUBMITTED',
+      submitted: true,
+      handwritingImageUrl: 'https://files.test/note.png',
+    });
+    renderWithProviders(<ProgramDayPage dayNo={17} />);
+    expect(
+      await screen.findByRole('img', { name: '제출한 개념노트' })
+    ).toHaveAttribute('src', 'https://files.test/note.png');
   });
 });
 
