@@ -49,6 +49,8 @@ export type DockAction =
 
 export const MIN_WIDTH = 280;
 export const MAX_WIDTH = 960;
+export const MIN_RESIZE_HEIGHT = 240;
+export const MAX_RESIZE_HEIGHT = 900;
 
 export const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -151,7 +153,7 @@ export const dockReducer = (
         x: action.x ?? panel.x,
         y: action.y ?? panel.y,
         width: clamp(action.width, MIN_WIDTH, MAX_WIDTH),
-        height: clamp(action.height, 240, 900),
+        height: clamp(action.height, MIN_RESIZE_HEIGHT, MAX_RESIZE_HEIGHT),
       };
       return {
         ...state,

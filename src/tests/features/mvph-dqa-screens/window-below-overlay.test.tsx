@@ -311,12 +311,12 @@ describe('떠 있는 창 머리는 전체 화면 머리줄 밑에 깔리지 않�
     expect(layer(above)).toBe(layer(win));
   });
 
-  const savedWindow = (x: number) =>
+  const savedWindow = (x: number, y = 100, height = 400) =>
     localStorage.setItem(
       DOCK_KEY,
       JSON.stringify({
         docked: [],
-        floating: { explanation: { x, y: 100, width: 440, height: 400 } },
+        floating: { explanation: { x, y, width: 440, height } },
         fullscreenId: null,
       })
     );
@@ -415,6 +415,34 @@ describe('떠 있는 창 머리는 전체 화면 머리줄 밑에 깔리지 않�
     drag(handle('w'), [584, 400], [400, 400], [584, 400]);
     expect([left(), width()]).toEqual([1024 - 440, 440]);
     expect(stored()).toMatchObject({ x: 1024 - 440, width: 440 });
+  });
+
+  it.each([
+    ['최소 높이 240', [400, 100], [400, 400], { top: 260, height: 240 }, 100],
+    ['최대 높이 900', [400, 900], [400, 200], { top: 400, height: 900 }, 900],
+  ])(
+    '거절: 위 손잡이가 %s 에 걸리면 아래 끝은 그대로고 y 도 멈춘다',
+    (_name, from, to, expected, y) => {
+      // 머리줄·아래 막대가 끼어들지 않게 평소 화면에서 본다.
+      localStorage.removeItem(PAPER_FOCUS_KEY);
+      setSize(1920, 1400);
+      savedWindow(300, y);
+      open();
+      drag(handle('n'), from, to);
+      expect(box('explanation')).toEqual(expected);
+      expect(stored()).toMatchObject({ y: expected.top });
+    }
+  );
+
+  it('위 손잡이가 전체 화면 머리줄에 걸리면 그 아래에서 멈추고 아래 끝은 그대로다', () => {
+    savedWindow(300, 300, 300);
+    open();
+    enterFull();
+    drag(handle('n'), [400, 300], [400, 0]);
+    const { top, height } = box('explanation');
+    expect(top).toBeGreaterThanOrEqual(HEAD_BOTTOM);
+    expect(top + height).toBe(600);
+    expect(stored()).toMatchObject({ y: top, height });
   });
 
   it('거절: 전체 화면이 아니면 해설 창 자리는 84 그대로다', () => {

@@ -3,7 +3,9 @@ import type { Dispatch, PointerEvent as ReactPointerEvent } from 'react';
 import {
   type DockAction,
   type DockState,
+  MAX_RESIZE_HEIGHT,
   MAX_WIDTH,
+  MIN_RESIZE_HEIGHT,
   MIN_WIDTH,
   clamp,
 } from './dock-reducer';
@@ -109,7 +111,13 @@ export const useFloatingDrag = (
       // 모서리를 잡아도 가로로 움직이기 전에는 저장한 x·폭을 그대로 둔다.
       horizontal ||= (west || east) && moved(dx);
       // 잡은 쪽의 축만 새 값을 저장한다. 다른 축은 비켜 놓은 값이 아니라 저장한 값 그대로다.
-      const top = Math.max(inset?.top ?? 0, start.panel.y + dy);
+      // 위를 잡으면 아래 끝을 고정한다. 높이가 최소·최대나 위 경계에 걸리면 y 도 멈춘다.
+      const bottom = start.panel.y + start.panel.height;
+      const top = Math.max(
+        inset?.top ?? 0,
+        bottom -
+          clamp(start.panel.height - dy, MIN_RESIZE_HEIGHT, MAX_RESIZE_HEIGHT)
+      );
       const width = clamp(
         start.panel.width + (west ? -dx : dx),
         MIN_WIDTH,
@@ -121,7 +129,7 @@ export const useFloatingDrag = (
         horizontal,
         width: horizontal ? width : saved.width,
         height: north
-          ? start.panel.height - (top - start.panel.y)
+          ? bottom - top
           : south
             ? start.panel.height + dy
             : saved.height,
