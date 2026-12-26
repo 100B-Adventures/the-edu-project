@@ -36,6 +36,7 @@ import { LevelForm } from './level-form';
 import { LevelIntro, LevelIntroHeading, LevelRoute } from './level-intro';
 import { LevelProblemCard } from './level-problem-card';
 import { LevelResultHeading, LevelResultReport } from './level-result-report';
+import { LevelResultUnread } from './level-result-status';
 import { LevelShare } from './level-share';
 import { LevelFrame } from './level-step-rail';
 import { PastLevelTests } from './past-level-tests';
@@ -142,7 +143,11 @@ export const LevelTestPage = () => {
     phase,
     answeredAll,
     submitting: flow.busy && flow.problems.length === 3,
-    resultStatus: flow.result ? flow.result.status : null,
+    resultStatus: flow.result
+      ? flow.result.status
+      : flow.resultUnread
+        ? 'UNREAD'
+        : null,
     shared: view === 'share',
     applying: view === 'ok',
   });
@@ -235,6 +240,16 @@ export const LevelTestPage = () => {
   const canGoResultStep = (key: LevelStepKey) =>
     key === 'result' || key === 'share';
 
+  if (flow.resultUnread) {
+    return (
+      <LevelResultUnread
+        step={step}
+        busy={flow.readingResult}
+        onRetry={() => void flow.retryResult()}
+      />
+    );
+  }
+
   if (flow.result && view === 'ok') {
     const programOffer = offers.data?.program ?? null;
     return (
@@ -316,7 +331,6 @@ export const LevelTestPage = () => {
       (draft) => draft.handwritingMediaId !== null
     ).length;
     const hasHandwriting = photoCount > 0;
-    const programOffer = offers.data?.program ?? null;
     return (
       <LevelFrame
         step={step}
@@ -365,13 +379,7 @@ export const LevelTestPage = () => {
             asChild
             size="cta"
           >
-            <Link
-              href={
-                programOffer ? `/courses/${programOffer.courseId}` : '/program'
-              }
-            >
-              58일 처방으로 시작하기
-            </Link>
+            <Link href="/program">58일 처방으로 시작하기</Link>
           </Button>
           <Button
             variant="outlined"

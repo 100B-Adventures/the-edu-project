@@ -89,6 +89,9 @@ export const useLevelTestFlow = () => {
   const [problems, setProblems] = useState<LevelProblem[]>([]);
   const [drafts, setDrafts] = useState<Record<number, LevelAnswerDraft>>({});
   const [result, setResult] = useState<LevelResult | null>(null);
+  /** 접수는 끝났는데 결과를 못 읽은 테스트 번호. 있으면 결과 자리에서 다시 읽는다. */
+  const [unreadTestId, setUnreadTestId] = useState<number | null>(null);
+  const [readingResult, setReadingResult] = useState(false);
   const [loadingResume, setLoadingResume] = useState(true);
   const [loadingProblems, setLoadingProblems] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -159,6 +162,25 @@ export const useLevelTestFlow = () => {
     [persist]
   );
 
+  const readResult = useCallback(async (testId: number) => {
+    setReadingResult(true);
+    try {
+      setResult(await slice3Repository.levelResult(testId));
+      setUnreadTestId(null);
+      setError('');
+    } catch (resultError) {
+      if (isExpired(resultError)) {
+        window.localStorage.removeItem(RESUME_KEY);
+        setExpired(true);
+        setUnreadTestId(null);
+      } else {
+        setUnreadTestId(testId);
+      }
+    } finally {
+      setReadingResult(false);
+    }
+  }, []);
+
   const openSession = useCallback(
     async (
       input: LevelStartInput,
@@ -183,12 +205,12 @@ export const useLevelTestFlow = () => {
         })
       );
       if (nextSession.status === 'SUBMITTED') {
-        setResult(await slice3Repository.levelResult(nextSession.testId));
+        await readResult(nextSession.testId);
         return;
       }
       await loadProblems(nextSession.testId, savedDrafts);
     },
-    [loadProblems]
+    [loadProblems, readResult]
   );
 
   useEffect(() => {
@@ -203,7 +225,7 @@ export const useLevelTestFlow = () => {
     void loadProblems(snapshot.testId, snapshot.drafts)
       .then(async (payload) => {
         if (payload && payload.status !== 'IN_PROGRESS') {
-          setResult(await slice3Repository.levelResult(snapshot.testId));
+          await readResult(snapshot.testId);
         }
       })
       .catch((resumeError) => {
@@ -215,7 +237,7 @@ export const useLevelTestFlow = () => {
         }
       })
       .finally(() => setLoadingResume(false));
-  }, [loadProblems]);
+  }, [loadProblems, readResult]);
 
   const start = async (input: LevelStartInput) => {
     setBusy(true);
@@ -272,7 +294,7 @@ export const useLevelTestFlow = () => {
       );
     } catch (saveError) {
       if (isClosed(saveError)) {
-        setResult(await slice3Repository.levelResult(session.testId));
+        await readResult(session.testId);
       } else if (isExpired(saveError)) {
         window.localStorage.removeItem(RESUME_KEY);
         setExpired(true);
@@ -367,7 +389,7 @@ export const useLevelTestFlow = () => {
       setResult(await slice3Repository.submitLevel(session.testId));
     } catch (submitError) {
       if (isClosed(submitError)) {
-        setResult(await slice3Repository.levelResult(session.testId));
+        await readResult(session.testId);
       } else if (isExpired(submitError)) {
         window.localStorage.removeItem(RESUME_KEY);
         setExpired(true);
@@ -390,6 +412,7 @@ export const useLevelTestFlow = () => {
     setProblems([]);
     setDrafts({});
     setResult(null);
+    setUnreadTestId(null);
     setExpired(false);
     setError('');
   };
@@ -411,6 +434,10 @@ export const useLevelTestFlow = () => {
     problems,
     drafts,
     result,
+    resultUnread: result === null && unreadTestId !== null,
+    readingResult,
+    retryResult: () =>
+      unreadTestId === null ? Promise.resolve() : readResult(unreadTestId),
     loadingResume,
     loadingProblems,
     busy,

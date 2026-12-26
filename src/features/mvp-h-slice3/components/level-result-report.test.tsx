@@ -68,4 +68,39 @@ describe('MVP-H 레벨 결과 리포트', () => {
     render(<LevelResultHeading name={name} />);
     expect(screen.getByRole('heading').textContent).toContain(lead);
   });
+
+  test('T-LR-D2 거절: 습관 카드는 화면 폭 기준 4열을 쓰지 않고 칸 폭이 넉넉할 때만 4열이 된다', () => {
+    render(
+      <LevelResultReport
+        report={report}
+        hasHandwriting={false}
+      />
+    );
+    const cards = screen.getAllByTestId('level-result-habit-card');
+    const grid = cards[0]!.parentElement!;
+    expect(grid).toHaveClass('grid-cols-2', '@xl:grid-cols-4');
+    expect(grid).not.toHaveClass('shell:grid-cols-4');
+    expect(grid.parentElement).toHaveClass('@container');
+    expect(grid.parentElement!.parentElement).not.toHaveClass(
+      'shell:grid-cols-[minmax(0,1fr)_14rem]'
+    );
+  });
+
+  test('T-LR-D3 거절: 습관 진단과 58일 처방 문장을 줄 수로 자르지 않는다', () => {
+    const comment =
+      '문제의 조건을 식으로 옮기지 않아 어떤 조건을 빠뜨렸는지 스스로 확인하기 어려워요. 조건마다 번호를 붙여 적어 보세요.';
+    render(
+      <LevelResultReport
+        report={{
+          ...report,
+          habits: [{ key: 'condition', grade: 'C+', comment }],
+        }}
+        hasHandwriting={false}
+      />
+    );
+    expect(screen.getByText(comment).className).not.toContain('line-clamp');
+    screen.getAllByTestId('level-result-plan-phase').forEach((phase) => {
+      expect(phase.innerHTML).not.toContain('line-clamp');
+    });
+  });
 });

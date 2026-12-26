@@ -676,4 +676,55 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     expect(radios.third).toBeChecked();
     expect(screen.queryByText(/총점 \d+점/)).not.toBeInTheDocument();
   });
+
+  test('T-LT-D6 접수가 끝난 테스트의 결과 조회가 실패하면 문제 화면이 아니라 결과 자리에서 다시 시도한다', async () => {
+    window.localStorage.setItem(
+      'odokgong.level.resume-v1',
+      JSON.stringify({ testId: 7, drafts: {} })
+    );
+    mocks.levelProblems.mockResolvedValue({
+      testId: 7,
+      currentStep: 3,
+      status: 'SUBMITTED',
+      problems,
+    });
+    mocks.levelResult
+      .mockRejectedValueOnce(new Error('500'))
+      .mockResolvedValue({
+        testId: 7,
+        resultCode: 'REVIEWING',
+        summary: '선생님 확인 중',
+        status: 'WAITING_TEACHER',
+        benefitKind: 'NONE',
+        disclaimer: '참고 자료예요.',
+        report: null,
+      });
+    renderWithProviders(<LevelTestPage />);
+
+    expect(await screen.findByTestId('level-result-unread')).toBeVisible();
+    expect(screen.queryByText(problems[0].prompt)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(
+      await screen.findByRole('button', { name: '결과 공유' })
+    ).toBeVisible();
+    expect(screen.queryByTestId('level-result-unread')).toBeNull();
+  });
+
+  test('T-LT-D7 58일 처방으로 시작하기는 코스 상세가 아니라 58일 판매 화면으로 간다', async () => {
+    renderWithProviders(<LevelTestPage />);
+    await enterProfile();
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+    const radios = getSubmittedAnswerRadios();
+    fireEvent.click(radios.first);
+    fireEvent.click(radios.second);
+    fireEvent.click(radios.third);
+    await uploadAllAndOpenDeclaration();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
+    );
+
+    expect(
+      await screen.findByRole('link', { name: '58일 처방으로 시작하기' })
+    ).toHaveAttribute('href', '/program');
+  });
 });

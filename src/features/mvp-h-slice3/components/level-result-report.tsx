@@ -300,10 +300,11 @@ export const LevelResultReport = ({
         />
       </div>
 
-      <div className="gap-content-gap flex flex-col">
+      <div className="gap-content-gap @container flex flex-col">
         <h2 className="font-headline2-heading text-text-main">영역별 진단</h2>
-        <div className="shell:grid-cols-[minmax(0,1fr)_14rem] grid items-center gap-4">
-          <div className="flex min-w-0 flex-col gap-3">
+        {/* 화면 폭이 아니라 이 칸의 폭으로 나눈다. 1024 는 옆 칸 두 개를 뺀 본문이 488px 뿐이다. */}
+        <div className="grid items-center gap-4 @3xl:grid-cols-[minmax(0,1fr)_14rem]">
+          <div className="@container flex min-w-0 flex-col gap-3">
             <ul className="flex flex-col gap-2.5">
               {HABIT_AXES.flatMap((axis) => {
                 const item = ranked.find((row) => row.key === axis.key);
@@ -325,7 +326,7 @@ export const LevelResultReport = ({
                 </li>
               ))}
             </ul>
-            <div className="shell:grid-cols-4 grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 @xl:grid-cols-4">
               {HABIT_AXES.map(({ key, name }) => {
                 const habit = habitByKey.get(key);
                 return (
@@ -345,7 +346,7 @@ export const LevelResultReport = ({
                         {habit ? habit.grade : <Empty />}
                       </strong>
                     </div>
-                    <p className="font-caption-normal text-gray-10 line-clamp-3">
+                    <p className="font-caption-normal text-gray-10 break-keep">
                       {habit?.comment ?? '선생님 확인 뒤 알려 드려요'}
                     </p>
                   </div>
@@ -418,14 +419,14 @@ export const LevelResultReport = ({
         </div>
       </div>
 
-      <div className="gap-content-gap flex flex-col">
+      <div className="gap-content-gap @container flex flex-col">
         <h2 className="font-headline2-heading text-text-main">
           58일 처방 타임라인
         </h2>
         <p className="font-caption-normal text-gray-9">
           누구에게나 같은 기본 일정이에요.
         </p>
-        <ol className="shell:grid-cols-4 grid grid-cols-2 gap-2.5">
+        <ol className="grid grid-cols-2 gap-2.5 @xl:grid-cols-4">
           {PLAN_PHASES.map((phase) => (
             <li
               key={phase.period}
@@ -443,7 +444,7 @@ export const LevelResultReport = ({
                 <b className="font-label-heading text-text-main">
                   {phase.title}
                 </b>
-                <p className="font-caption-normal text-gray-10 line-clamp-3">
+                <p className="font-caption-normal text-gray-10 break-keep">
                   {phase.body}
                 </p>
               </div>
