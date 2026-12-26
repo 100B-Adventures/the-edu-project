@@ -161,6 +161,7 @@
   --spacing-fan-overlap: 10px; /* 카드끼리 겹친 폭(데스크톱) */
   --spacing-fan-overlap-mobile: 14px; /* 겹친 폭(휴대폰) */
   --spacing-fan-max-width: 1120px;
+  --spacing-fan-tablet: 534px;
   --radius-fan-image: 6px;
   --shadow-fan: 0 1px 2px rgb(0 0 0 / 0.08), 0 14px 32px rgb(22 24 28 / 0.12);
 

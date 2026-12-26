@@ -225,7 +225,7 @@ const CommunityHighlights = () => {
                 key={item.id}
                 className="font-body2-normal text-gray-9"
               >
-                {item.preview}
+                {item.preview?.trim() || item.title}
               </p>
             ))}
             <Link

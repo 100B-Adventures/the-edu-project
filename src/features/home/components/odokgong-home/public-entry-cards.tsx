@@ -9,8 +9,6 @@ import { SectionTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { ChevronRight, Ticket } from 'lucide-react';
 
-import { HomeStartTabs } from './home-start-tabs';
-
 /* 시안 .sa .st: 모서리 20 · 안여백 20. 1023 이하 2·3번 칸은 번호와 제목이 한 줄(.st:not(.e1)). */
 const STEP_CARD =
   'rounded-odok-panel flex gap-2.5 border bg-white p-5 shell:flex-col';
@@ -194,11 +192,6 @@ export const PublicEntryCards = ({
           {oneLabel}
         </Link>
       </div>
-      <HomeStartTabs
-        levelOn={levelOn}
-        lessonHref={oneHref}
-        lessonLabel={track === 'ONE' ? '스터디룸 가기' : '선생님 프로필 보기'}
-      />
     </section>
   );
 };

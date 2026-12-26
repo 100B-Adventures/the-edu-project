@@ -220,6 +220,16 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     mocks.caps.declarations = false;
   });
 
+  test('HM-DCL-2 자기선언 본문이 비어 있으면 제목을 보여 카드가 빈칸이 되지 않는다', async () => {
+    mocks.caps.declarations = true;
+    mocks.feed.mockResolvedValue([
+      { id: 1, title: '익명의 다짐', preview: '  ', best: false },
+    ]);
+    render(<OdokgongHome />);
+    expect(await screen.findByText('익명의 다짐')).toBeInTheDocument();
+    mocks.caps.declarations = false;
+  });
+
   test('HM-RVW-1 동의받은 후기가 없으면 후기 칸을 그리지 않는다(AC-82c·75i)', () => {
     render(<OdokgongHome />);
     expect(screen.queryByTestId('home-reviews')).toBeNull();
