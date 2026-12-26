@@ -30,6 +30,13 @@ export const useSolutionViewCostQuery = (options?: {
     staleTime: 0,
     refetchOnMount: 'always',
   });
-  const unsettled = query.fetchStatus !== 'idle' || query.isError;
-  return { ...query, data: unsettled ? undefined : query.data };
+  const { data, isLoading, isFetching, isError, refetch } = query;
+  const unsettled = query.fetchStatus !== 'idle' || isError;
+  return {
+    data: unsettled ? undefined : data,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  };
 };
