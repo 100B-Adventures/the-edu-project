@@ -230,7 +230,8 @@ export const SolveEditLayout = ({
   return (
     <div
       data-testid="solve-edit-page"
-      className="max-w-page-max gap-content-gap p-card-pad max-shell:px-2 mx-auto flex w-full flex-col"
+      // 집중 모드는 화면 전폭을 쓴다
+      className="max-w-page-max gap-content-gap p-card-pad max-shell:px-2 mx-auto flex w-full flex-col [[data-paper-focus=true]_&]:max-w-none"
     >
       {!online && (
         <p

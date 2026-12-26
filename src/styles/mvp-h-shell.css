@@ -593,3 +593,6 @@ body:has([data-sticky-action-bar]) {
 .odok-bar-solve {
   background: #f6a07c;
 }
+.odok-bar-review {
+  background: #c9c4bc;
+}

@@ -318,6 +318,7 @@ export const EditShell = ({
         data-full={full ? 'true' : 'false'}
         data-view={view}
         data-rail={rail ? railFold : undefined}
+        data-focus={focus && !full ? 'true' : undefined}
         data-testid="edit-shell-root"
       >
         {focus && !full && (
