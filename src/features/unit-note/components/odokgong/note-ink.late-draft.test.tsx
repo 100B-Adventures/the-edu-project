@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   saveVersion: vi.fn(),
   drafts: new Map<string, string>(),
   write: vi.fn(),
+  gate: null as Promise<void> | null,
 }));
 
 vi.mock('@/features/unit-note/api/collaboration-api', () => ({
@@ -27,21 +28,29 @@ vi.mock('@/features/unit-note/lib/note-draft-store', () => ({
     mocks.drafts.delete(key);
   },
 }));
-vi.mock('@/features/unit-note/lib/ink-draft', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('@/features/unit-note/lib/ink-draft')
-  >()),
-  legacyPhotoToObject: async () => ({
-    id: 'old',
-    mediaId: null,
-    x: 0,
-    y: 0,
-    w: 1,
-    ar: 1,
-    src: 'data:image/jpeg;base64,AAAA',
-    legacy: true,
-  }),
-}));
+vi.mock('@/features/unit-note/lib/ink-draft', async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import('@/features/unit-note/lib/ink-draft')>();
+  return {
+    ...original,
+    photosToDraft: async (
+      ...args: Parameters<typeof original.photosToDraft>
+    ) => {
+      await mocks.gate;
+      return original.photosToDraft(...args);
+    },
+    legacyPhotoToObject: async () => ({
+      id: 'old',
+      mediaId: null,
+      x: 0,
+      y: 0,
+      w: 1,
+      ar: 1,
+      src: 'data:image/jpeg;base64,AAAA',
+      legacy: true,
+    }),
+  };
+});
 vi.mock('@/shared/components/ui/bottom-toast', () => ({
   showBottomToast: vi.fn(),
   dismissBottomToast: vi.fn(),
@@ -102,5 +111,24 @@ describe('노트 상세 펜: 늦게 끝난 앞 쪽 초안 쓰기', () => {
     await waitFor(() => expect(view.result.current.canKeepDraft).toBe(false));
     await act(async () => settle.done());
     expect(view.result.current.canKeepDraft).toBe(false);
+  });
+
+  it('T-NINK-LATE-3 저장해서 초안을 치운 뒤에 늦게 끝난 초안 쓰기는 옛 초안을 되살리지 않는다', async () => {
+    mocks.saveVersion.mockResolvedValue({ id: 1, versionNo: 1 });
+    const view = renderHook(() => useNoteInk(12, 91, 'UPLOAD', true, false), {
+      wrapper,
+    });
+    await waitFor(() => expect(view.result.current.locked).toBe(false));
+    act(() => view.result.current.undo());
+    let release = () => {};
+    mocks.gate = new Promise<void>((done) => (release = done));
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    await act(async () => view.result.current.save());
+    await waitFor(() => expect(view.result.current.dirty).toBe(false));
+    await act(async () => release());
+    mocks.gate = null;
+    expect(mocks.write).not.toHaveBeenCalled();
   });
 });
