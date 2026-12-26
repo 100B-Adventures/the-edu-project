@@ -5,6 +5,7 @@ import { link } from '@/shared/constants/link';
 
 import type { LevelLoadFailure } from '../hooks/use-level-test-flow';
 import type { LevelStepKey } from '../model/level-steps';
+import type { LevelResult } from '../model/types';
 import { LevelFrame } from './level-step-rail';
 import { Slice3Status } from './slice3-layout';
 
@@ -24,7 +25,7 @@ export const LevelLoadFailed = ({
   return (
     <LevelFrame
       step={step}
-      eyebrow="레벨 테스트 결과"
+      eyebrow={result ? '레벨 테스트 결과' : '레벨 테스트'}
       title={
         result
           ? '결과를 불러오지 못했어요'
@@ -33,7 +34,7 @@ export const LevelLoadFailed = ({
       description={
         result
           ? '답안은 접수됐어요. 다시 풀지 않아도 돼요.'
-          : '고른 답과 올린 풀이는 남아 있어요.'
+          : '이 기기에 저장한 내용은 지우지 않았어요.'
       }
     >
       <div
@@ -84,5 +85,57 @@ export const LevelLoadFailed = ({
         </Button>
       </div>
     </LevelFrame>
+  );
+};
+
+const SAVED = '쓴 답안은 저장돼 있어요. 다시 풀지 않아도 돼요';
+
+/** 리포트가 아직 없는 결과의 사실대로의 안내: 분석 중 · 분석 실패 · AI 동의 안 함. */
+export const LevelResultWaiting = ({
+  result,
+  stalled,
+  onRecheck,
+}: {
+  result: LevelResult;
+  stalled: boolean;
+  onRecheck: () => void;
+}) => {
+  const [title, description] =
+    result.aiState === 'PENDING'
+      ? stalled
+        ? [
+            '아직 분석 중이에요',
+            '자동 확인을 멈췄어요. 잠시 뒤 다시 확인해 주세요. 다시 풀지 않아도 돼요',
+          ]
+        : [
+            '분석이 끝나면 여기에 결과가 나와요',
+            `이 화면을 두면 결과를 다시 확인해요. ${SAVED}`,
+          ]
+      : result.aiState === 'NOT_REQUESTED'
+        ? ['AI 분석에 동의하지 않아 선생님이 직접 봐요', SAVED]
+        : result.aiState === 'FAILED'
+          ? ['AI 평가를 마치지 못했어요', `선생님이 직접 볼게요. ${SAVED}`]
+          : [result.summary, `선생님이 직접 볼게요. ${SAVED}`];
+  return (
+    <>
+      <div
+        role="status"
+        data-testid="level-result-waiting"
+      >
+        <Slice3Status
+          title={title!}
+          description={description}
+        />
+      </div>
+      {result.aiState === 'PENDING' && stalled && (
+        <Button
+          variant="outlined"
+          className="self-start"
+          onClick={onRecheck}
+        >
+          다시 확인
+        </Button>
+      )}
+    </>
   );
 };

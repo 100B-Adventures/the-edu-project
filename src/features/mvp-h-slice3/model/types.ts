@@ -9,6 +9,8 @@ export type LevelSession = {
 export type LevelStartInput = {
   privacyConsent: boolean;
   aiConsent: boolean;
+  /** 풀이 사진까지 AI 로 보낸다는 문구에 동의한 화면에서만 있다. 접수 때 서버에 알린다. */
+  aiPhotoConsent?: true;
   schoolLevel: string;
   currentGrade: string;
   goal: string;
@@ -54,6 +56,8 @@ export type LevelResult = {
   status: string;
   benefitKind: 'NONE' | string;
   disclaimer: string;
+  /** 리포트가 없는 이유. NOT_REQUESTED(AI 동의 안 함) · PENDING(분석 중) · FAILED. */
+  aiState?: string | null;
   report: {
     totalScore: number;
     gauge: Array<{ name: string; score: number }>;

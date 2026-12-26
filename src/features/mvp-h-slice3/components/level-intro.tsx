@@ -279,7 +279,7 @@ export const LevelIntro = ({
             ))}
           </div>
           <ConsentRow
-            label="답안의 AI 보조 분석에 동의해요. 거절해도 선생님이 확인해요."
+            label="답안과 풀이 사진의 AI 보조 분석에 동의해요. 거절해도 선생님이 확인해요."
             checked={aiConsent}
             onChange={onAiConsent}
           />

@@ -33,6 +33,7 @@ const levelResultSchema = z.object({
   status: z.string(),
   benefitKind: z.string(),
   disclaimer: z.string(),
+  aiState: z.string().nullish(),
   report: z
     .object({
       totalScore: z.number(),
@@ -183,11 +184,17 @@ export const slice3Repository = {
       }
     );
   },
-  submitLevel: async (testId: number): Promise<LevelResult> => {
+  submitLevel: async (
+    testId: number,
+    aiPhotoConsent?: true
+  ): Promise<LevelResult> => {
     const response = await api.public.post(
       `/public/level-tests/${testId}/submit`,
       undefined,
-      { headers: { 'X-Guest-Token': levelGuestToken() } }
+      {
+        headers: { 'X-Guest-Token': levelGuestToken() },
+        params: aiPhotoConsent && { aiPhotoConsent },
+      }
     );
     return unwrapEnvelope(response, levelResultSchema) as LevelResult;
   },

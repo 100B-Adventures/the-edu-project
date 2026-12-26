@@ -1,7 +1,18 @@
 import { renderWithProviders } from '@/tests/utils';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import {
+  RESULT_POLL_LIMIT,
+  RESULT_POLL_MS,
+} from '../hooks/use-level-result-poll';
 import { LevelResultReport } from './level-result-report';
 import { LevelTestPage } from './level-test-page';
 
@@ -544,9 +555,9 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     );
 
     expect(await screen.findByText(/참고 점수 20점/)).toBeVisible();
-    expect(
-      screen.getByText(/^AI 학습 리포트 · 실제 풀이 \d장 분석$/)
-    ).toBeVisible();
+    // 풀이 사진은 AI 에 가지 않으므로 사진을 분석했다고 말하지 않는다.
+    expect(screen.getByText('AI 학습 리포트')).toBeVisible();
+    expect(screen.queryByText(/실제 풀이 \d장 분석/)).toBeNull();
     // 시안 level.html resA: 큰 제목은 "지금 + 진단 한 줄", 그 아래 네 칸(PRD AC-83d)
     expect(
       screen.getByRole('heading', {
@@ -791,6 +802,160 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(
         '2번 시도했지만 불러오지 못했어요'
       )
+    );
+  });
+
+  const openSubmitted = (aiState: string) => {
+    window.localStorage.setItem(
+      'odokgong.level.resume-v1',
+      JSON.stringify({ testId: 7, drafts: {} })
+    );
+    mocks.levelProblems.mockResolvedValue({
+      testId: 7,
+      currentStep: 3,
+      status: 'SUBMITTED',
+      problems,
+    });
+    window.localStorage.setItem(
+      'odokgong.level.resume-v1',
+      JSON.stringify({ testId: 7, drafts: {} })
+    );
+    mocks.levelProblems.mockResolvedValue({
+      testId: 7,
+      currentStep: 3,
+      status: 'SUBMITTED',
+      problems,
+    });
+    return {
+      testId: 7,
+      resultCode: 'REVIEWING',
+      summary: '선생님이 답안을 확인하고 있어요.',
+      status: 'WAITING_TEACHER',
+      benefitKind: 'NONE',
+      disclaimer: '참고 자료예요.',
+      report: null,
+      aiState,
+    };
+  };
+
+  test('T-LT-D5-1 AI 동의를 안 한 결과는 평가가 늦다고 말하지 않는다', async () => {
+    mocks.levelResult.mockResolvedValue(openSubmitted('NOT_REQUESTED'));
+    renderWithProviders(<LevelTestPage />);
+
+    expect(
+      await screen.findByText('AI 분석에 동의하지 않아 선생님이 직접 봐요')
+    ).toBeVisible();
+    expect(document.body.textContent).not.toContain('늦어져');
+  });
+
+  test('T-LT-D5-2 실패한 평가는 마치지 못했다고 말한다', async () => {
+    mocks.levelResult.mockResolvedValue(openSubmitted('FAILED'));
+    renderWithProviders(<LevelTestPage />);
+
+    expect(await screen.findByText('AI 평가를 마치지 못했어요')).toBeVisible();
+  });
+
+  test('T-LT-D4 분석 중에 새로고침하면 끝날 때까지 다시 읽고, 상한 뒤에는 멈추고 안내한다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mocks.levelResult.mockResolvedValue(openSubmitted('PENDING'));
+      renderWithProviders(<LevelTestPage />);
+      expect(
+        await screen.findByText('분석이 끝나면 여기에 결과가 나와요')
+      ).toBeVisible();
+
+      for (let i = 0; i < RESULT_POLL_LIMIT; i += 1) {
+        await act(() => vi.advanceTimersByTimeAsync(RESULT_POLL_MS));
+      }
+      expect(await screen.findByText('아직 분석 중이에요')).toBeVisible();
+      const reads = mocks.levelResult.mock.calls.length;
+      expect(reads).toBe(RESULT_POLL_LIMIT + 1);
+      await act(() => vi.advanceTimersByTimeAsync(RESULT_POLL_MS * 3));
+      expect(mocks.levelResult).toHaveBeenCalledTimes(reads);
+
+      mocks.levelResult.mockResolvedValue({
+        ...openSubmitted('FAILED'),
+        aiState: null,
+        status: 'DONE',
+      });
+      fireEvent.click(screen.getByRole('button', { name: '다시 확인' }));
+      await act(() => vi.advanceTimersByTimeAsync(RESULT_POLL_MS));
+      expect(
+        await screen.findByText('상세 결과를 불러오지 못했어요')
+      ).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  const submitThree = async () => {
+    renderWithProviders(<LevelTestPage />);
+    await enterProfile();
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+    const radios = getSubmittedAnswerRadios();
+    fireEvent.click(radios.first);
+    fireEvent.click(radios.second);
+    fireEvent.click(radios.third);
+    await uploadAllAndOpenDeclaration();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
+    );
+  };
+  const offline = () => new AxiosError('Network Error', AxiosError.ERR_NETWORK);
+
+  test('T-LT-M3 접수한 테스트의 결과가 404 면 서버에 안 보냈다고 말하지 않는다', async () => {
+    mocks.levelResult.mockRejectedValue(
+      Object.assign(new AxiosError('404'), { response: { status: 404 } })
+    );
+    openSubmitted('FAILED');
+    renderWithProviders(<LevelTestPage />);
+
+    expect(
+      await screen.findByText(/접수한 답안의 결과를 이 기기에서 열 수 없어요/)
+    ).toBeVisible();
+    expect(document.body.textContent).not.toContain('보내지지 않으며');
+  });
+
+  test('T-LT-M4 접수 응답을 못 받으면 접수 실패로 단정하지 않는다', async () => {
+    mocks.submitLevel.mockRejectedValue(offline());
+    await submitThree();
+
+    expect(
+      await screen.findByText(/접수됐는지 확인하지 못했어요/)
+    ).toBeVisible();
+    expect(screen.queryByText(/답안을 접수하지 못했어요/)).toBeNull();
+  });
+
+  test('T-LT-M5 결과 응답을 못 받으면 인터넷 연결을 안내한다', async () => {
+    mocks.levelResult.mockRejectedValue(offline());
+    openSubmitted('FAILED');
+    renderWithProviders(<LevelTestPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '인터넷 연결을 확인'
+    );
+  });
+
+  test('T-LT-D1 풀이 사진 문구에 동의하고 접수하면 사진 동의를 서버에 알린다', async () => {
+    renderWithProviders(<LevelTestPage />);
+    fireEvent.click(
+      await screen.findByRole('checkbox', {
+        name: '답안과 풀이 사진의 AI 보조 분석에 동의해요. 거절해도 선생님이 확인해요.',
+      })
+    );
+    await enterProfile();
+    expect(await screen.findByText(problems[0].prompt)).toBeVisible();
+    const radios = getSubmittedAnswerRadios();
+    fireEvent.click(radios.first);
+    fireEvent.click(radios.second);
+    fireEvent.click(radios.third);
+    await uploadAllAndOpenDeclaration();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
+    );
+
+    await waitFor(() =>
+      expect(mocks.submitLevel).toHaveBeenCalledWith(7, true)
     );
   });
 });
