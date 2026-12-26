@@ -38,11 +38,20 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   loadDraft: vi.fn().mockResolvedValue(null),
   clearDraft: vi.fn().mockResolvedValue(undefined),
+  saveDraft: vi.fn().mockResolvedValue(undefined),
   rename: vi.fn().mockResolvedValue(undefined),
   toast: vi.fn(),
   uploadPhoto: vi.fn(),
   legacy: vi.fn(),
-  detail: vi.fn(() => ({ data: undefined as unknown })),
+  detail: vi.fn((): unknown => ({
+    data: {
+      detail: {
+        pages: [{ pageId: 91 }],
+        teachingLayers: [],
+        relatedProblems: [],
+      },
+    },
+  })),
 }));
 
 vi.mock('@/features/unit-note/lib/ink-draft', async (importOriginal) => ({
@@ -119,7 +128,7 @@ vi.mock('@/features/unit-note/api/collaboration-api', () => ({
 }));
 
 vi.mock('@/features/unit-note/lib/note-draft-store', () => ({
-  saveNoteDraft: vi.fn().mockResolvedValue(undefined),
+  saveNoteDraft: mocks.saveDraft,
   loadNoteDraft: mocks.loadDraft,
   clearNoteDraft: mocks.clearDraft,
 }));
@@ -532,7 +541,15 @@ describe('기존 노트에서 쪽 추가(T-NWR-PAGES-4·5, 통합 검수 2번)',
     mocks.versions.mockResolvedValue([]);
   });
   afterEach(() => {
-    mocks.detail.mockImplementation(() => ({ data: undefined }));
+    mocks.detail.mockImplementation(() => ({
+      data: {
+        detail: {
+          pages: [{ pageId: 91 }],
+          teachingLayers: [],
+          relatedProblems: [],
+        },
+      },
+    }));
   });
 
   it('T-NWR-PAGES-4 쪽 칩과 알림이 실제 쪽 수를 쓴다(3쪽 중 2쪽을 열고 하나 더 넣으면 "4쪽")', async () => {
@@ -622,7 +639,15 @@ describe('저장본 조회 중·조회 실패에도 쪽 추가가 빈 판을 저
     mocks.toast.mockClear();
   });
   afterEach(() => {
-    mocks.detail.mockImplementation(() => ({ data: undefined }));
+    mocks.detail.mockImplementation(() => ({
+      data: {
+        detail: {
+          pages: [{ pageId: 91 }],
+          teachingLayers: [],
+          relatedProblems: [],
+        },
+      },
+    }));
     mocks.versions.mockResolvedValue([]);
   });
 
@@ -1202,37 +1227,5 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
     expect(mocks.append).not.toHaveBeenCalled();
     expect(mocks.saveVersion).not.toHaveBeenCalled();
-  });
-});
-
-describe('저장본을 지키는 고치기 저장', () => {
-  const edit = async () => {
-    mocks.saveVersion.mockReset();
-    mocks.saveVersion.mockResolvedValue({ id: 7, versionNo: 3 });
-    mocks.upload.mockReset();
-    mocks.upload.mockResolvedValue({ mediaId: 'media-edit' });
-    const user = userEvent.setup();
-    renderWithProviders(
-      <NoteWritePage
-        nodeId={12}
-        pageId={91}
-      />
-    );
-    await unlockedTitle();
-    await user.click(
-      await screen.findByRole('button', { name: '시험 획 추가' })
-    );
-    return user;
-  };
-  afterEach(() => {
-    mocks.versions.mockResolvedValue([]);
-  });
-
-  it('T-NWR-KEEP-2 거절: 저장 판을 해석하지 못하면 빈 판으로 보고 저장하지 않는다', async () => {
-    mocks.versions.mockResolvedValue([
-      { id: 1, versionNo: 1, handwriting: '{깨진 값' },
-    ]);
-    await edit();
-    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
   });
 });

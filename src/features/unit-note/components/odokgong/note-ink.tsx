@@ -10,6 +10,7 @@ import {
 } from '@/features/unit-note/components/note-write/note-write-messages';
 import { usePhotoUrls } from '@/features/unit-note/hooks/use-photo-urls';
 import { PhotoShrinkError } from '@/features/unit-note/lib/draft-photo';
+import { hidesPageImage } from '@/features/unit-note/lib/hide-page-image';
 import {
   INK_AUTOSAVE_MS,
   draftToPhotos,
@@ -133,6 +134,10 @@ export const saveInkVersion = async (args: {
   paper?: { w: number; h: number };
   /** 다시 연 노트의 사진 보이는 주소(합성에 쓴다). */
   urls?: Record<string, string>;
+  /** 옛 배경 한 장을 옮겨 다룬 적이 있다(앞 판의 표시, 또는 학생이 그 사진을 지움). */
+  legacyMoved?: boolean;
+  /** 올리기가 끝난 사진. 화면 상태에 mediaId 를 돌려줘 재시도·재저장이 다시 올리지 않게 한다. */
+  onPhotoSettled?: (photo: PhotoObject) => void;
   uploadDrawing: (input: {
     strokes: Stroke[];
     photos: PhotoObject[];
@@ -144,10 +149,17 @@ export const saveInkVersion = async (args: {
   const paper = args.paper ?? { w: 1000, h: 1000 };
   const pen = source === 'PEN';
   // 올린 그림만 남는 일이 없게 사진 올리기를 그림 올리기보다 먼저 끝낸다.
+  // 옛 배경 한 장·초안의 사진(mediaId 없음)은 어느 쪽이든 먼저 올린다(빼면 새 판에서 사진이 사라진다). 실패하면 저장이 실패한다.
   // 사진 노트·선생님 쪽도 사진 개체는 판 JSON 에 싣는다(원본 그림은 덮어쓰지 않는다).
-  const photos = pen
-    ? await settleLegacyPhotos(args.photos ?? [])
-    : (args.photos ?? []).filter((photo) => photo.mediaId);
+  const settle = async (photo: PhotoObject) => {
+    const [next] = await settleLegacyPhotos([photo]);
+    if (!photo.mediaId && next!.mediaId) args.onPhotoSettled?.(next!);
+    return next!;
+  };
+  const photos = (await Promise.all((args.photos ?? []).map(settle))).filter(
+    (photo) => photo.mediaId
+  );
+  const legacyMoved = args.legacyMoved || photos.some((photo) => photo.legacy);
   const redraw = pen && (strokes.length > 0 || photos.length > 0);
   const uploaded = redraw
     ? await uploadDrawing({ strokes, photos, paper, urls })
@@ -155,7 +167,13 @@ export const saveInkVersion = async (args: {
   return collaborationApi.saveVersion(
     nodeId,
     pageId,
-    serializeInkDocument({ text, strokes, photos, paper }),
+    serializeInkDocument({
+      text,
+      strokes,
+      photos,
+      paper,
+      extra: legacyMoved ? { legacyPhotoMoved: true } : undefined,
+    }),
     uploaded?.mediaId
   );
 };
@@ -165,6 +183,7 @@ type InkDraft = {
   base?: number;
   strokes: Stroke[];
   photos?: Parameters<typeof draftToPhotos>[0];
+  legacyMoved?: boolean;
 };
 
 /** 저장 실패 문구: 사진 때문에 막힌 것은 이유를 말한다. */
@@ -184,7 +203,8 @@ export const useNoteInk = (
   nodeId: number,
   pageId: number,
   source: string,
-  enabled = true
+  enabled = true,
+  imageReplaced = false
 ): NoteInk => {
   const queryClient = useQueryClient();
   const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
@@ -215,6 +235,8 @@ export const useNoteInk = (
   const unreadableRef = useRef(false);
   const draftKey = `view:${nodeId}:${pageId}`;
   const textRef = useRef('');
+  /** 판·초안에 남길 '옛 배경 사진을 옮겨 다뤘다' 표시. */
+  const legacyMovedRef = useRef(false);
   const loadedFor = useRef<number | null>(null);
   // 불러온 사진 표식: 이 값과 다를 때만 '사진을 고친 것'으로 본다.
   const photoSigRef = useRef('');
@@ -239,6 +261,7 @@ export const useNoteInk = (
     pageGenRef.current += 1;
     setRestoring(false);
     photoSigRef.current = '';
+    legacyMovedRef.current = false;
     loadDocument([], []);
     setDirty(false);
     setHideImage(false);
@@ -253,16 +276,18 @@ export const useNoteInk = (
   const applyDraft = useCallback(
     (draft: InkDraft) => {
       const photos = draftToPhotos(draft.photos);
+      if (draft.legacyMoved) legacyMovedRef.current = true;
       photoSigRef.current = photoSignature(photos);
       loadDocument(draft.strokes, photos);
       setRevision((n) => n + 1);
+      const drawn = draft.strokes.length > 0 || photos.length > 0;
       setHideImage(
-        source === 'PEN' && (draft.strokes.length > 0 || photos.length > 0)
+        hidesPageImage({ source, imageReplaced, saved: true, drawn })
       );
       editRef.current += 1;
       setDirty(true);
     },
-    [loadDocument, source]
+    [loadDocument, source, imageReplaced]
   );
 
   useEffect(() => {
@@ -273,14 +298,17 @@ export const useNoteInk = (
     baseRef.current = latest?.versionNo ?? 0;
     const saved = parseInkDocument(latest?.handwriting);
     textRef.current = saved?.text ?? '';
+    legacyMovedRef.current = saved?.legacyPhotoMoved ?? false;
     const generation = pageGenRef.current;
     const current = () => generation === pageGenRef.current;
     const apply = (strokes: Stroke[], photos: PhotoObject[]) => {
       photoSigRef.current = photoSignature(photos);
       loadDocument(strokes, photos);
       setRevision((n) => n + 1);
+      const drawn = strokes.length > 0 || photos.length > 0;
+      const read = saved !== null;
       setHideImage(
-        source === 'PEN' && (strokes.length > 0 || photos.length > 0)
+        hidesPageImage({ source, imageReplaced, saved: read, drawn })
       );
     };
     // 서버 판에 실린 사진을 먼저 되살린다: v2 는 개체 목록, 옛 노트의 배경 한 장은 개체 하나로 읽는다(FDD §5.1).
@@ -342,6 +370,7 @@ export const useNoteInk = (
     latest,
     pageId,
     source,
+    imageReplaced,
     loadDocument,
     draftKey,
     applyDraft,
@@ -365,12 +394,17 @@ export const useNoteInk = (
     const cleared = clearedRef.current[draftKey] ?? 0;
     const base = baseRef.current;
     const strokes = store.strokes;
+    // 기다리는 사이에 쪽이 넘어가면 칸이 비워지므로, 함께 남길 값은 기다리기 전에 잡는다.
+    const legacyMoved = legacyMovedRef.current || undefined;
     const photos = await photosToDraft(store.photos, {
       onTrim: notifyDraftTrimmed,
     });
     if (cleared !== (clearedRef.current[draftKey] ?? 0)) return;
     try {
-      await saveNoteDraft(draftKey, JSON.stringify({ base, strokes, photos }));
+      await saveNoteDraft(
+        draftKey,
+        JSON.stringify({ base, strokes, photos, legacyMoved })
+      );
       setCanKeepDraft(true);
     } catch (error) {
       setCanKeepDraft(false);
@@ -430,6 +464,13 @@ export const useNoteInk = (
         photos: store.photos,
         paper: paperRef.current ? paperSizeOf(paperRef.current) : undefined,
         urls: photoUrls,
+        legacyMoved: legacyMovedRef.current,
+        onPhotoSettled: ({ id, mediaId }) => {
+          if (pageIdRef.current !== target.pageId) return;
+          store.fillPhotos((photo) =>
+            photo.id === id && !photo.mediaId ? { ...photo, mediaId } : photo
+          );
+        },
         uploadDrawing: drawingUpload.uploadDrawingAsync,
       }).then((result) => {
         perfMark('note-save', 'version-done');
@@ -489,7 +530,15 @@ export const useNoteInk = (
     selectedPhotoId: store.selectedPhotoId,
     selectPhoto: store.selectPhoto,
     photoUrls,
-    photoActions: { patch: photoOps.patch, remove: photoOps.remove },
+    photoActions: {
+      patch: photoOps.patch,
+      // 학생이 옛 배경 사진을 일부러 지웠으면 그 뒤 판에서 옛 그림이 다시 보이지 않게 표시한다.
+      remove: (id) => {
+        if (store.photos.some((photo) => photo.id === id && photo.legacy))
+          legacyMovedRef.current = true;
+        photoOps.remove(id);
+      },
+    },
     paperRef,
     dirty,
     // 바뀐 것이 없으면 저장을 잠근다(N10: 안 바뀐 채 저장하면 같은 필기의 판만 하나 늘어난다).

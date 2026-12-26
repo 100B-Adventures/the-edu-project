@@ -78,15 +78,20 @@ import {
   DraftResumeNotice,
   DraftSavedStatus,
   LoadFailedNotice,
+  PageUnknownNotice,
+  UnreadableNotice,
 } from './note-write-notices';
 import {
   type SavedHandwriting,
+  isUnreadableSaved,
   parseSavedHandwriting,
-  useUnreadableSaved,
 } from './saved-handwriting';
+import { useGeneration } from './use-generation';
+import { useLessonRef } from './use-lesson-ref';
 import { useNoteDraft } from './use-note-draft';
 import { useNotePadHeight } from './use-note-pad-height';
 import { useNoteWriteShellSub } from './use-note-write-shell-sub';
+import { usePhotoPageRedirect } from './use-photo-page-redirect';
 
 export { parseSavedHandwriting };
 
@@ -106,30 +111,13 @@ export const NoteWritePage = ({
   pageId?: number;
 }) => {
   const isNew = pageId === undefined;
-  const lessonRefDone = useRef(false);
-  // FDD NW1(3.1.9 solve.html:541·685): 같은 쪽·같은 수업노트는 한 번만 붙인다(서버도 멱등). 실패해도 쓰기는 막지 않는다.
-  const attachLessonRef = (targetPageId: number) => {
-    if (lessonRefId === undefined || lessonRefDone.current) return;
-    lessonRefDone.current = true;
-    void collaborationApi
-      .addReference(targetPageId, {
-        kind: 'TEACHING_NOTE',
-        title: '수업에서 배운 것',
-        teachingNoteId: lessonRefId,
-      })
-      .catch(() => undefined);
-  };
-  useEffect(() => {
-    if (pageId !== undefined) attachLessonRef(pageId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageId, lessonRefId]);
-  // A141 시안 solve.html:587·701: from=lesson 이면 그 수업에서 배운 것(판서)이 노트 위에 노란 점선 칸으로 붙는다.
-  const lessonLayer = useUnitNoteDetailQuery(
-    lessonRefId === undefined ? 0 : nodeId
-  ).data?.detail?.teachingLayers.find(
-    (layer) => layer.teachingNoteId === lessonRefId
+  const { attachLessonRef, lessonLayer, lessonDate } = useLessonRef(
+    nodeId,
+    pageId,
+    lessonRefId
   );
-  const unitQuery = useUnitNoteDetailQuery(nodeId).data;
+  const detailQuery = useUnitNoteDetailQuery(nodeId);
+  const unitQuery = detailQuery.data;
   const unitDetail = unitQuery?.detail;
   useNoteWriteShellSub(
     unitQuery?.nodes?.find((item) => item.nodeId === nodeId)
@@ -238,7 +226,6 @@ export const NoteWritePage = ({
   // 저장이 끝나면 올려서 필기 칸과 그 칸의 기기 초안을 함께 비운다(결함 N1: 다음 새 노트에 앞 필기가 남지 않게).
   const [padReset, setPadReset] = useState(0);
   const [draftSaved, setDraftSaved] = useState(false);
-  // 쓰기 화면은 항상 맨 위에서 연다.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
@@ -260,17 +247,10 @@ export const NoteWritePage = ({
   const loadFailed = !padReady && versionsQuery.isError;
   const latest = versionsQuery.data?.at(-1);
   const latestSaved = parseSavedHandwriting(latest?.handwriting);
-  const unreadable = useUnreadableSaved(latest?.handwriting, latestSaved);
+  const unreadable = isUnreadableSaved(latest?.handwriting, latestSaved);
   if (!isNew && padReady && strokeSigRef.current === null)
     strokeSigRef.current = strokeSig(latestSaved?.strokes ?? []);
-  // 사진 되살리기 같은 늦게 끝나는 일이 다른 노트로 넘어간 뒤의 화면을 건드리지 않게 하는 세대 번호.
-  const restoreGenRef = useRef(0);
-  useEffect(() => {
-    restoreGenRef.current += 1;
-    return () => {
-      restoreGenRef.current += 1;
-    };
-  }, [draftKey]);
+  const restoreGenRef = useGeneration(draftKey);
   const [restoreFailed, setRestoreFailed] = useState(false);
   useEffect(() => {
     if (isNew || hydratedRef.current || !padReady) return;
@@ -338,7 +318,14 @@ export const NoteWritePage = ({
     !draft.unavailable
   );
   // 새 노트는 획이 있어야 저장된다. 저장 단추·도구 막대·쪽 추가가 함께 쓰는 '지금 판을 덮어써도 되는가'(읽기 전·실패 때 빈 판이 최신 판이 되지 않게).
-  const canOverwrite = padReady && !restoring && !restoreFailed && !unreadable;
+  const photoPage = usePhotoPageRedirect(nodeId, pageId, detailQuery, draft);
+  const locked = draft.locked || !photoPage.editable;
+  const canOverwrite =
+    photoPage.editable &&
+    padReady &&
+    !restoring &&
+    !restoreFailed &&
+    !unreadable;
   const canSave =
     canOverwrite &&
     !draft.locked &&
@@ -448,9 +435,13 @@ export const NoteWritePage = ({
       };
       // 고친 노트(또는 앞 저장에서 쪽만 만들어진 새 노트): 새 그림을 올려 같은 저장 1번에 mediaId 로 보낸다(목록 그림이 바뀐다).
       const targetPageId = pageId ?? createdPageRef.current ?? undefined;
+      const source = unitDetail?.pages.find(
+        (row) => row.pageId === pageId
+      )?.source;
+      const keepsImage = source === 'UPLOAD' || source === 'TEACHER';
       if (targetPageId !== undefined) {
         const uploaded =
-          strokes.length > 0 || settled.length > 0
+          !keepsImage && (strokes.length > 0 || settled.length > 0)
             ? await drawingUpload.uploadDrawingAsync(drawing)
             : null;
         const version = await collaborationApi.saveVersion(
@@ -594,13 +585,9 @@ export const NoteWritePage = ({
   const addPage = (where: AddWhere, at?: number) => {
     if (addRef.current || save.isPending) return;
     const blocked = addBlockedMessage({
-      loadFailed,
-      restoreFailed,
-      loading:
-        !canOverwrite ||
-        !draft.checked ||
-        // 기존 쪽은 상세를 읽어야 넣을 자리를 안다.
-        (!isNew && !unitDetail?.pages.some((page) => page.pageId === pageId)),
+      loadFailed: loadFailed || photoPage.unknown,
+      restoreFailed: restoreFailed || unreadable,
+      loading: !canOverwrite || !draft.checked,
       draftPending: pendingDraft !== null,
       draftFailed: draft.failed,
       full: !canAdd(noteCount),
@@ -610,9 +597,6 @@ export const NoteWritePage = ({
     setAdding(true);
     save.mutate();
   };
-  const lessonDate = lessonLayer?.taughtAt
-    ? `${Number(lessonLayer.taughtAt.slice(5, 7))}/${Number(lessonLayer.taughtAt.slice(8, 10))} `
-    : '';
 
   return (
     <>
@@ -631,7 +615,7 @@ export const NoteWritePage = ({
           header={
             <NoteWriteHeader
               title={noteTitle}
-              titleDisabled={draft.locked}
+              titleDisabled={locked}
               onTitleChange={(value) => {
                 setNoteTitle(value);
                 touch();
@@ -659,16 +643,22 @@ export const NoteWritePage = ({
                   }
                   restoring={restoring}
                   failed={draft.failed}
-                  ready={padReady}
+                  ready={padReady && photoPage.editable}
                   onDiscard={draft.discard}
                   onResume={() => void resumeDraft(pendingDraft)}
+                />
+              )}
+              {photoPage.unknown && (
+                <PageUnknownNotice
+                  retrying={detailQuery.isFetching}
+                  onRetry={() => void detailQuery.refetch()}
                 />
               )}
               <section
                 data-testid="note-write-paper"
                 aria-label="필기 칸"
                 // 읽기 실패 때는 여기에 '다시 불러오기'만 선다. 잠그는 것은 필기와 입력뿐이다.
-                inert={draft.locked && !loadFailed}
+                inert={locked && !loadFailed}
                 className={`shadow-odok-paper relative overflow-hidden rounded-md bg-white ${pendingDraft && !loadFailed ? 'opacity-40' : ''}`}
               >
                 {lessonRefId !== undefined && lessonLayer && (
@@ -678,6 +668,7 @@ export const NoteWritePage = ({
                     summary={lessonLayer.summary}
                   />
                 )}
+                {unreadable && <UnreadableNotice />}
                 {padReady ? (
                   <div>
                     <SolutionDrawingPad
@@ -720,7 +711,7 @@ export const NoteWritePage = ({
                   id="note-handwriting"
                   aria-label="필기에 덧붙일 설명"
                   value={text}
-                  disabled={!padReady || draft.locked}
+                  disabled={!padReady || locked}
                   onChange={(event) => {
                     setText(event.target.value);
                     touch();
@@ -772,7 +763,7 @@ export const NoteWritePage = ({
                 ink={actions}
                 full={full}
                 onPhoto={(file) => {
-                  if (draft.locked) {
+                  if (locked) {
                     showBottomToast(
                       pendingDraft ? DRAFT_PENDING_MESSAGE : LOADING_MESSAGE
                     );

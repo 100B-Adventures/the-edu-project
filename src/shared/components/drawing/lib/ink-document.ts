@@ -14,6 +14,8 @@ export type InkDocumentJson = {
   paper: { w: number; h: number } | null;
   /** 옛 배경 한 장(data URL). photos 로 바꾸려면 legacyPhotoObject 를 쓴다. */
   legacyPhoto: string | null;
+  /** 옛 배경 한 장을 사진 개체로 옮겨 다룬 판(그 뒤 판에도 이어진다). 서버가 쪽 그림을 감출지 이 표시로 정한다. */
+  legacyPhotoMoved: boolean;
 };
 
 const num = (value: unknown, fallback: number) =>
@@ -67,6 +69,7 @@ export const parseInkDocument = (
           : null,
       legacyPhoto:
         typeof parsed.paperPhoto === 'string' ? parsed.paperPhoto : null,
+      legacyPhotoMoved: parsed.legacyPhotoMoved === true,
     };
   } catch {
     return null;

@@ -93,3 +93,40 @@ export const DraftSavedStatus = () => (
     저장하지 못해 이 기기에 초안을 남겼어요.
   </p>
 );
+
+/** 저장 단추가 꺼진 까닭을 계속 보인다(토스트는 사라진다). */
+export const UnreadableNotice = () => (
+  <p
+    role="alert"
+    data-testid="note-write-unreadable"
+    className="font-body2-normal text-gray-9 p-card-pad"
+  >
+    저장한 노트를 해석하지 못해 지금은 저장할 수 없어요.
+  </p>
+);
+
+/** 노트 상세에서 이 쪽을 확인하지 못했을 때의 안내. 확인하기 전에는 쓰지도 저장하지도 않는다. */
+export const PageUnknownNotice = ({
+  retrying,
+  onRetry,
+}: {
+  retrying: boolean;
+  onRetry: () => void;
+}) => (
+  <div
+    role="alert"
+    data-testid="note-write-page-unknown"
+    className="gap-inline-gap flex flex-wrap items-center"
+  >
+    <p className="font-body2-normal text-red-6">
+      이 쪽을 불러오지 못했어요. 지금은 쓰거나 저장할 수 없어요.
+    </p>
+    <Button
+      variant="outlined"
+      isLoading={retrying}
+      onClick={onRetry}
+    >
+      다시 불러오기
+    </Button>
+  </div>
+);
