@@ -21,6 +21,10 @@ const mocks = vi.hoisted(() => ({
   report: vi.fn(),
 }));
 
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('react-toastify', () => ({
+  toast: { error: toastError, success: vi.fn() },
+}));
 vi.mock('@/providers/session/session-context', () => ({
   useSession: () => ({ status: mocks.status, member: null, error: null }),
 }));
@@ -193,7 +197,7 @@ describe('공개 상담 글 반응 (D-149 · 시안 H6)', () => {
     expect(input.value).toBe('새로 치는 글');
   });
 
-  test('RX-DRAFT-2 저장하는 동안 새로 친 글은 저장이 끝나도 남는다', async () => {
+  test('RX-DRAFT-2 저장하는 동안 입력창이 잠겨 이어 쓸 수 없다', async () => {
     let save: (value: unknown) => void = () => {};
     mocks.addComment.mockReturnValue(
       new Promise((done) => {
@@ -201,11 +205,12 @@ describe('공개 상담 글 반응 (D-149 · 시안 H6)', () => {
       })
     );
     const input = await typeAndSend('보낸 글');
-    fireEvent.change(input, { target: { value: '이어서 치는 글' } });
 
+    await waitFor(() => expect(input).toBeDisabled());
     await act(async () => save(comment({ mine: true })));
 
-    expect(input.value).toBe('이어서 치는 글');
+    await waitFor(() => expect(input).toBeEnabled());
+    expect(input.value).toBe('');
   });
 
   test('RX-DRAFT-3 저장에 성공하면 보낸 글을 비운다', async () => {
@@ -214,14 +219,17 @@ describe('공개 상담 글 반응 (D-149 · 시안 H6)', () => {
     await waitFor(() => expect(input.value).toBe(''));
   });
 
-  test('RX-DRAFT-4 저장에 실패하면 보낸 글이 남는다', async () => {
+  test('RX-DRAFT-4 저장에 실패하면 보낸 글이 남고 다시 고칠 수 있다', async () => {
     mocks.addComment.mockRejectedValue(new Error('실패'));
     const input = await typeAndSend('보낸 글');
 
+    // 실패 안내가 뜬 것이 저장이 끝났다는 신호다.
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: '올리기' })).toBeEnabled()
+      expect(toastError).toHaveBeenCalledWith(
+        '댓글을 올리지 못했어요. 잠시 뒤 다시 해 주세요.'
+      )
     );
-    expect(mocks.addComment).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(input).toBeEnabled());
     expect(input.value).toBe('보낸 글');
   });
 });

@@ -342,7 +342,7 @@ describe('CommunityCommentContainer', () => {
     }
   );
 
-  test('T-S2-COMMENT-08 삭제 실패는 서버 상태를 안내하고 같은 본인 댓글 재시도를 남긴다', () => {
+  test('T-S2-COMMENT-08 삭제 실패는 서버 상태를 안내하고 같은 본인 댓글 재시도를 남긴다', async () => {
     mocks.sessionStatus = 'authenticated';
     mocks.sessionRole = 'ROLE_STUDENT';
     mocks.query.mockReturnValue({
@@ -368,23 +368,20 @@ describe('CommunityCommentContainer', () => {
       isError: false,
       refetch: mocks.refetch,
     });
-    mocks.deleteMutation.mockReturnValue({
-      isPending: false,
-      isError: true,
-      error: {
-        isAxiosError: true,
-        response: { status: 404 },
-      },
-      variables: 21,
-      mutateAsync: mocks.deleteMutate,
+    mocks.deleteMutate.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 404 },
     });
     render(<CommunityCommentContainer publicNoteId={91} />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    fireEvent.click(screen.getByRole('button', { name: '삭제' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       '이미 삭제됐거나 찾을 수 없는 댓글이에요.'
     );
-    fireEvent.click(screen.getByRole('button', { name: '삭제' }));
-    expect(mocks.deleteMutate).toHaveBeenCalledWith(21);
+    fireEvent.click(await screen.findByRole('button', { name: '삭제' }));
+    expect(mocks.deleteMutate).toHaveBeenCalledTimes(2);
+    expect(mocks.deleteMutate).toHaveBeenLastCalledWith(21);
   });
 
   test('T-S2-COMMENT-20 서버 소유권이 있는 작성자만 댓글 받기 설정 mutation을 호출한다', () => {
