@@ -205,7 +205,7 @@ export function NotificationPopover() {
                         {item.categoryKorean}
                       </span>
                       <span
-                        className={`mt-1 line-clamp-2 block text-sm leading-relaxed hover:underline ${item.isRead ? 'font-body2-normal text-text-sub2' : 'font-body2-heading'}`}
+                        className={`mt-1 line-clamp-2 text-sm leading-relaxed hover:underline ${item.isRead ? 'font-body2-normal text-text-sub2' : 'font-body2-heading'}`}
                       >
                         {extractText(item.message)}
                       </span>
