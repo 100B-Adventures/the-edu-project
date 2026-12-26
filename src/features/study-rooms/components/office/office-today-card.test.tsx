@@ -14,7 +14,7 @@ describe('선생님 교무실 오늘 할 운영 카드', () => {
     );
     expect(
       screen.getByRole('link', { name: /미제출 3명 확인/ })
-    ).toHaveAttribute('href', '/study-rooms/760/homework');
+    ).toHaveAttribute('href', '#office-members');
     expect(screen.getByRole('link', { name: /질문 9개 답변/ })).toHaveAttribute(
       'href',
       '/study-rooms/760/qna'

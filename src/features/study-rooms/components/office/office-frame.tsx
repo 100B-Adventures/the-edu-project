@@ -31,6 +31,7 @@ import {
   PlayCircle,
 } from 'lucide-react';
 
+import { pickLatestLecture } from './lecture-list-model';
 import { MemberStrip } from './member-strip';
 import { MY_TURN_ANCHORS, MyTurnStrip } from './my-turn-strip';
 import { OfficeNoticeCard } from './office-notice-card';
@@ -389,7 +390,10 @@ export const OfficeFrame = ({
                   selectedCourseId ? `?course=${selectedCourseId}` : ''
                 }
                 withNotice={false}
-                latestLecture={lecturesQuery.data?.at(-1)}
+                latestLecture={pickLatestLecture(
+                  lecturesQuery.data,
+                  selectedCourseId
+                )}
               />
               <aside
                 aria-label="교무실 오른쪽 칸"
@@ -401,6 +405,7 @@ export const OfficeFrame = ({
                   status={noticeStatus}
                   notice={latestNotice ?? null}
                   onRetry={() => noticesQuery.refetch()}
+                  count={noticesQuery.data?.length}
                   action={
                     <Link
                       href={`/study-rooms/${studyRoomId}/notice${

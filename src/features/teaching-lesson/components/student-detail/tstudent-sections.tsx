@@ -185,7 +185,7 @@ export const ActivityCard = ({
     >
       <CardTitle hint="하루 공부 시간(분)">최근 2주 활동</CardTitle>
       <div className="tstu-bars">
-        <div className="tstu-axis font-caption-normal text-gray-9 flex flex-col justify-between text-right">
+        <div className="tstu-axis font-caption-heading text-gray-9 flex flex-col justify-between text-right">
           {ticks.map((tick) => (
             <span key={tick}>{tick}</span>
           ))}
@@ -209,7 +209,7 @@ export const ActivityCard = ({
                 <i style={{ height: `${height}%` }} />
                 <span
                   className={cn(
-                    'font-caption-normal',
+                    'font-caption-heading',
                     today
                       ? 'text-orange-9 font-bold'
                       : missed

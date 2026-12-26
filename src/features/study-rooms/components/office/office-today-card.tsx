@@ -2,6 +2,8 @@ import Link from 'next/link';
 
 import { Square } from 'lucide-react';
 
+import { OFFICE_MEMBERS_ANCHOR } from './member-strip';
+
 type OfficeTodayCardProps = {
   studyRoomId: number;
   /** 오늘 미제출 인원. 서버가 안 주면 그 줄을 그리지 않는다. */
@@ -20,9 +22,10 @@ export const OfficeTodayCard = ({
     ...(unsubmittedCount
       ? [
           {
-            href: `${base}/homework`,
+            // 집계는 '오늘 일차를 안 끝냈거나 풀이를 안 낸 학생'이다. 누가 안 냈는지는 같은 화면 구성원 칸에 보인다.
+            href: `#${OFFICE_MEMBERS_ANCHOR}`,
             title: `미제출 ${unsubmittedCount}명 확인`,
-            hint: '과제 마감 전',
+            hint: '오늘 분량 안 냄',
           },
         ]
       : []),
@@ -43,7 +46,7 @@ export const OfficeTodayCard = ({
       data-testid="office-today-card"
       className="border-line-line1 rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
     >
-      <h3 className="font-headline2-heading text-text-main">오늘 할 운영</h3>
+      <h2 className="font-headline2-heading text-text-main">오늘 할 운영</h2>
       <ul className="gap-inline-gap flex flex-col">
         {items.map((item) => (
           <li key={item.href}>

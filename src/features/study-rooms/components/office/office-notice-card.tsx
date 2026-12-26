@@ -16,6 +16,8 @@ type OfficeNoticeCardProps = {
   emptyHint?: { title: string; hint: string };
   /** 카드 안 아래 단추(선생님 '공지 쓰기', 시안 t-room .room-card). */
   action?: React.ReactNode;
+  /** 제목 줄 오른쪽 끝의 공지 수(선생님, 시안 t-room). */
+  count?: number;
 };
 
 /**
@@ -29,6 +31,7 @@ export const OfficeNoticeCard = ({
   onRetry,
   emptyHint,
   action,
+  count,
 }: OfficeNoticeCardProps) => (
   <section
     aria-label="공지"
@@ -36,7 +39,12 @@ export const OfficeNoticeCard = ({
     data-testid="office-notice-card"
     className="border-line-line1 rounded-card p-card-pad gap-block-gap flex flex-col border bg-white"
   >
-    <h3 className="font-headline2-heading text-text-main">공지</h3>
+    <div className="flex items-baseline justify-between">
+      <h3 className="font-headline2-heading text-text-main">공지</h3>
+      {!!count && (
+        <small className="font-caption-normal text-gray-9">{count}개</small>
+      )}
+    </div>
     {status === 'loading' && (
       <p className="font-body2-normal text-gray-9">불러오는 중이에요</p>
     )}

@@ -47,12 +47,11 @@ export const PendingQuestionList = ({
 }) => {
   const query = useQnAsQuery('ROLE_TEACHER', {
     studyRoomId,
-    pageable: { page: 0, size: 20, sort: [] },
+    pageable: { page: 0, size: PREVIEW_COUNT, sort: [] },
+    status: 'PENDING', // 서버가 거른다. 최신 목록을 받아 거르면 오래된 미답 질문이 빠진다.
     sort: 'LATEST',
   });
-  const waiting = (query.data?.content ?? [])
-    .filter((question) => question.status !== 'COMPLETED')
-    .slice(0, PREVIEW_COUNT);
+  const waiting = query.data?.content ?? [];
   if (waiting.length === 0) return null;
   return (
     <ul

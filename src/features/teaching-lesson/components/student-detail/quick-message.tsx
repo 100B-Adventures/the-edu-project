@@ -140,7 +140,7 @@ export const QuickMessage = ({
               key={phrase.label}
               data-area="quick"
               variant="outlined"
-              size="chip"
+              size="compact"
               className="rounded-button whitespace-nowrap"
               onClick={() => setCustom(phrase.text)}
             >

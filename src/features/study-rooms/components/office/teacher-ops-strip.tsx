@@ -23,6 +23,18 @@ type TeacherOpsStripProps = {
   latestLecture?: RoomLecture | null;
 };
 
+/** 카드 제목 줄. 두 열 격자에서는 수를 오른쪽 끝에 작게 둔다(시안 t-room .room-card header). */
+const CardHead = ({ title, count }: { title: string; count?: string }) => (
+  <div className="gap-content-gap flex items-baseline justify-between">
+    <span className="font-body1-heading text-text-main">{title}</span>
+    {count && (
+      <small className="font-caption-normal text-gray-9 shrink-0">
+        {count}
+      </small>
+    )}
+  </div>
+);
+
 const ACTION =
   'border-line-line2 rounded-button font-label-heading text-text-main min-h-touch-min inline-flex items-center border px-3';
 export const PRIMARY_ACTION =
@@ -43,6 +55,8 @@ export const TeacherOpsStrip = ({
 }: TeacherOpsStripProps) => {
   const base = `/study-rooms/${studyRoomId}`;
   const homeworks = upcomingHomework.slice(0, 2);
+  const lectureText =
+    typeof lectureCount === 'number' ? `강의 ${lectureCount}개` : null;
   return (
     <section
       aria-label={withNotice ? '오늘 할 운영' : '운영 현황'}
@@ -64,12 +78,15 @@ export const TeacherOpsStrip = ({
         }
       >
         <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
-          <span className="font-body1-heading text-text-main">강의 운영</span>
-          <span className="font-body2-normal text-gray-9">
-            {typeof lectureCount === 'number'
-              ? `강의 ${lectureCount}개`
-              : '강의 수를 불러오지 못했어요'}
-          </span>
+          <CardHead
+            title="강의 운영"
+            count={!withNotice && lectureText ? lectureText : undefined}
+          />
+          {(withNotice || !lectureText) && (
+            <span className="font-body2-normal text-gray-9">
+              {lectureText ?? '강의 수를 불러오지 못했어요'}
+            </span>
+          )}
           {latestLecture && <LatestLectureRow lecture={latestLecture} />}
           <Link
             href={`${base}/note${courseQuery}`}
@@ -79,9 +96,14 @@ export const TeacherOpsStrip = ({
           </Link>
         </li>
         <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
-          <span className="font-body1-heading text-text-main">
-            과제 제출 현황
-          </span>
+          <CardHead
+            title="과제 제출 현황"
+            count={
+              !withNotice && homeworks[0]
+                ? `${formatDeadline(homeworks[0].deadline)} 마감`
+                : undefined
+            }
+          />
           {homeworks.length > 0 ? (
             <ul className="flex flex-col gap-1">
               {homeworks.map((item) => (
@@ -114,16 +136,25 @@ export const TeacherOpsStrip = ({
           </div>
         </li>
         <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
-          <span className="font-body1-heading text-text-main">
-            {pendingQuestions > 0
-              ? `답해야 할 질문 ${pendingQuestions}`
-              : '답해야 할 질문'}
-          </span>
-          <span className="font-body2-normal text-gray-9">
-            {pendingQuestions > 0
-              ? '답을 기다리는 질문이 있어요'
-              : '답을 기다리는 질문이 없어요'}
-          </span>
+          <CardHead
+            title={
+              withNotice && pendingQuestions > 0
+                ? `답해야 할 질문 ${pendingQuestions}`
+                : '답해야 할 질문'
+            }
+            count={
+              !withNotice && pendingQuestions > 0
+                ? `${pendingQuestions}개`
+                : undefined
+            }
+          />
+          {(withNotice || pendingQuestions === 0) && (
+            <span className="font-body2-normal text-gray-9">
+              {pendingQuestions > 0
+                ? '답을 기다리는 질문이 있어요'
+                : '답을 기다리는 질문이 없어요'}
+            </span>
+          )}
           {!withNotice && pendingQuestions > 0 && (
             <PendingQuestionList studyRoomId={studyRoomId} />
           )}

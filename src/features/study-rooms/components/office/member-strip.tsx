@@ -21,6 +21,8 @@ import {
   pickStripStudents,
 } from './member-strip-model';
 
+export const OFFICE_MEMBERS_ANCHOR = 'office-members';
+
 type MemberStripProps = {
   studyRoomId: number;
   role: 'teacher' | 'student';
@@ -100,6 +102,7 @@ export const MemberStrip = ({
 
   return (
     <section
+      id={OFFICE_MEMBERS_ANCHOR}
       aria-label="구성원"
       aria-busy={query.isPending}
       data-testid="office-member-strip"
@@ -115,7 +118,13 @@ export const MemberStrip = ({
         >
           구성원
         </h2>
-        <small className="font-caption-normal text-gray-9 numeric-tabular">
+        <small
+          className={cn(
+            'font-caption-normal text-gray-9 numeric-tabular',
+            // 시안 t-room: 선생님 화면의 수는 제목 줄 오른쪽 끝.
+            grid && role === 'teacher' && 'ml-auto'
+          )}
+        >
           선생님 {memberCounts.teacher} · 학생 {memberCounts.student}
         </small>
         {actions && !grid && <span className="ml-auto">{actions}</span>}

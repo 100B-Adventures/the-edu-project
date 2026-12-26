@@ -144,6 +144,7 @@
 .tstu-bar > span {
   position: absolute;
   bottom: -28px;
+  line-height: 1.15; /* 시안 .bars .b span: 두 줄(26·오늘)이 막대 선을 덮지 않는다 */
   text-align: center;
   white-space: nowrap;
 }

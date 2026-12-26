@@ -29,8 +29,8 @@ export const AppSidebar = ({
 }) => {
   const pathname = usePathname();
   const suppressed = useNavSelection((state) => state.suppressed);
-  const legacy = role === 'ROLE_TEACHER';
-  const pending = usePendingRequestCount(legacy);
+  const isTeacher = role === 'ROLE_TEACHER';
+  const pending = usePendingRequestCount(isTeacher);
   const renderItem = (item: NavItem) => {
     const active = !suppressed && item.match.test(pathname);
     return (
