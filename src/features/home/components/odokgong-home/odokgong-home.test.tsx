@@ -81,6 +81,22 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     ).toHaveClass('text-odok-cta', 'border-odok-cta');
   });
 
+  test('HM-SEC-2 영상·칼럼은 1024 부터 두 열이고 칸 사이에 선이 있다(시안 home.html .med)', () => {
+    render(
+      <>
+        <TeacherVideoStrip />
+        <HomeColumnList />
+      </>
+    );
+    expect(screen.getByTestId('teacher-video-strip')).toHaveClass(
+      'shell:border-r',
+      'shell:pr-7',
+      'pb-6',
+      'pt-7'
+    );
+    expect(screen.getByTestId('home-columns')).toHaveClass('shell:pl-7', 'pt-7');
+  });
+
   test('HM-SEC-1 영상·칼럼 묶음 제목은 폰에서도 큰 크기다(시안 home.html h2 26px)', () => {
     render(
       <>

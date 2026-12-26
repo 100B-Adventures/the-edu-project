@@ -24,8 +24,10 @@ const shrinkPhoto = async (file: File, width: number) => {
     resizeQuality: 'high',
   });
   try {
-    const { canvas, ctx } = contextOf(bitmap.width, bitmap.height);
-    ctx.drawImage(bitmap, 0, 0);
+    // resizeWidth 를 무시하는 브라우저는 원본 크기를 돌려준다. 목표 크기를 직접 줘야 잘리지 않는다.
+    const height = Math.round((width * bitmap.height) / bitmap.width);
+    const { canvas, ctx } = contextOf(width, height);
+    ctx.drawImage(bitmap, 0, 0, width, height);
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
     for (let i = 0; i < pixels.data.length; i += 4) {
       for (let c = i; c < i + 3; c += 1) {
