@@ -3,6 +3,7 @@ import type * as ReactDomClient from 'react-dom/client';
 import type * as ReactDomServer from 'react-dom/server';
 
 import { LevelGuestShell } from '@/features/app-shell/components/level-guest-shell';
+import { OdokgongShell } from '@/features/app-shell/components/odokgong-shell';
 import { AppShell } from '@/shared/components/app-shell';
 import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -38,8 +39,21 @@ vi.mock('@/providers', () => ({ useSession: () => mocks.session }));
 vi.mock('@/features/dashboard/components/dashboard-sidebar', () => ({
   DashboardSidebar: () => null,
 }));
-vi.mock('@/features/app-shell/components/odokgong-shell', () => ({
-  OdokgongShell: () => null,
+// OdokgongShell 은 그대로 켜고, 안에서 hook 을 쓰는 조각만 비운다.
+vi.mock('@/features/app-shell/hooks/use-shell-nav', () => ({
+  useShellNav: () => ({ sidebar: [], footer: [], tabs: [], subtitle: '' }),
+}));
+vi.mock('@/features/app-shell/components/app-sidebar', () => ({
+  AppSidebar: () => null,
+}));
+vi.mock('@/features/app-shell/components/app-top-bar', () => ({
+  AppTopBar: () => null,
+}));
+vi.mock('@/features/app-shell/components/app-tab-bar', () => ({
+  AppTabBar: () => null,
+}));
+vi.mock('@/features/tutorial/components/tutorial-guide', () => ({
+  TutorialGuide: () => null,
 }));
 vi.mock('@/shared/lib/mvp-h-slice', () => ({ isMvpHShellEnabled: () => true }));
 vi.mock('@/features/app-shell/components/public-tab-bar', () => ({
@@ -142,5 +156,54 @@ describe('GlobalRoleNavigationShell hydration', () => {
 
     expect(errors).toEqual([]);
     expect(container.textContent).toContain('본문');
+  });
+
+  it('T-HYD-5 로그인 화면 공통 틀(OdokgongShell)도 같다', async () => {
+    const { container, errors } = await hydrate(({ children }) => (
+      <OdokgongShell role="ROLE_STUDENT">{children}</OdokgongShell>
+    ));
+
+    expect(errors).toEqual([]);
+    expect(container.textContent).toBe('본문');
+  });
+
+  // 틀이 children 을 그대로 넘기는 갈래. 늦는 조각의 대기가 틀 컴포넌트에서 일어나 바깥 요소의 짝이 안 어긋난다.
+  // 바깥에 요소를 두고 켜서, 감싸지 않아도 되는 근거를 시험으로 둔다.
+  it.each([
+    [
+      '역할 화면(GlobalRoleNavigationShell)',
+      GlobalRoleNavigationShell,
+      '/dashboard/student',
+    ],
+    ['로그인 상태의 공개 화면(AppShell)', AppShell, '/'],
+    [
+      '틀 없는 화면(OdokgongShell bare)',
+      ({ children }: { children: React.ReactNode }) => (
+        <OdokgongShell
+          role="ROLE_STUDENT"
+          bare
+        >
+          {children}
+        </OdokgongShell>
+      ),
+      '/dashboard/student',
+    ],
+  ])('T-HYD-6 그대로 넘기는 갈래: %s', async (_name, Shell, pathname) => {
+    mocks.session = {
+      status: 'authenticated',
+      member: { role: 'ROLE_STUDENT' },
+    };
+    mocks.pathname = pathname;
+
+    const { container, errors } = await hydrate(({ children }) => (
+      <div className="outer">
+        <Shell>{children}</Shell>
+      </div>
+    ));
+
+    expect(errors).toEqual([]);
+    expect(container.textContent).toBe('본문');
+    // 틀이 요소를 더하지 않고 그대로 넘긴 갈래를 지났는지 구조로 본다.
+    expect(container.querySelector('.outer > .content')).not.toBeNull();
   });
 });
