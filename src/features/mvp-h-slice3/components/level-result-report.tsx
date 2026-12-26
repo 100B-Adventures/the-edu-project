@@ -64,6 +64,20 @@ const GRADE_SCORE: Record<string, number> = {
   'D-': 10,
 };
 
+/** 시안 `radar()` 좌표: 중심 100, 반지름 70, 이름표는 반지름의 128% 자리라 꼭짓점 밖에 놓인다. */
+const radarPoint = (axis: number, percent: number) => {
+  const angle = -Math.PI / 2 + (axis * Math.PI) / 2;
+  return [
+    Math.round((100 + (Math.cos(angle) * 70 * percent) / 100) * 10) / 10,
+    Math.round((100 + (Math.sin(angle) * 70 * percent) / 100) * 10) / 10,
+  ] as const;
+};
+
+const radarShape = (percents: readonly number[]) =>
+  percents.map((percent, axis) => radarPoint(axis, percent).join()).join(' ');
+
+const RADAR_LABELS = ['개념 설명', '풀이 끝까지', '조건해석', '노트 습관'];
+
 const HabitRadar = ({ habits }: { habits: LevelReport['habits'] }) => {
   const scores = HABIT_AXES.map(({ key }) => {
     const grade = habits?.find((habit) => habit.key === key)?.grade;
@@ -72,15 +86,6 @@ const HabitRadar = ({ habits }: { habits: LevelReport['habits'] }) => {
   const hasScores = scores.every(
     (score): score is number => typeof score === 'number'
   );
-  const radius = 92;
-  const points = hasScores
-    ? [
-        `120,${110 - (radius * scores[0]!) / 100}`,
-        `${120 + (radius * scores[1]!) / 100},110`,
-        `120,${110 + (radius * scores[2]!) / 100}`,
-        `${120 - (radius * scores[3]!) / 100},110`,
-      ].join(' ')
-    : null;
 
   return (
     <div className="flex min-h-56 items-center justify-center">
@@ -90,79 +95,47 @@ const HabitRadar = ({ habits }: { habits: LevelReport['habits'] }) => {
             ? '네 가지 풀이 습관 레이더 차트'
             : '네 가지 풀이 습관 레이더 차트, 선생님 확인 중'
         }
-        className="text-gray-4 h-auto w-full max-w-56"
+        className="text-gray-4 h-auto w-full max-w-57.5"
         data-testid="level-result-radar"
         role="img"
-        viewBox="0 0 240 220"
+        viewBox="-34 -4 268 208"
       >
-        {[32, 52, 72, 92].map((radius) => (
+        {[25, 50, 75, 100].map((level) => (
           <polygon
-            key={radius}
+            key={level}
             fill="none"
-            points={`120,${110 - radius} ${120 + radius},110 120,${110 + radius} ${120 - radius},110`}
+            points={radarShape([level, level, level, level])}
             stroke="currentColor"
           />
         ))}
-        <line
-          x1="120"
-          x2="120"
-          y1="18"
-          y2="202"
-          stroke="currentColor"
-        />
-        {points ? (
+        {hasScores ? (
           <polygon
             className="fill-orange-2 stroke-orange-10"
             data-testid="level-result-radar-values"
-            points={points}
-            strokeWidth="2"
+            points={radarShape(scores)}
+            strokeWidth="2.5"
           />
         ) : null}
-        <line
-          x1="28"
-          x2="212"
-          y1="110"
-          y2="110"
-          stroke="currentColor"
-        />
-        <text
-          className="fill-gray-9 font-caption-heading"
-          textAnchor="middle"
-          x="120"
-          y="16"
-        >
-          개념 설명
-        </text>
-        <text
-          className="fill-gray-9 font-caption-heading"
-          textAnchor="end"
-          x="234"
-          y="114"
-        >
-          풀이 끝까지
-        </text>
-        <text
-          className="fill-gray-9 font-caption-heading"
-          textAnchor="middle"
-          x="120"
-          y="218"
-        >
-          조건해석
-        </text>
-        <text
-          className="fill-gray-9 font-caption-heading"
-          textAnchor="start"
-          x="6"
-          y="114"
-        >
-          노트 습관
-        </text>
+        {RADAR_LABELS.map((label, axis) => {
+          const [x, y] = radarPoint(axis, 128);
+          return (
+            <text
+              key={label}
+              className="fill-gray-9 font-caption-heading"
+              textAnchor="middle"
+              x={x}
+              y={y + 4}
+            >
+              {label}
+            </text>
+          );
+        })}
         {!hasScores ? (
           <text
             className="fill-gray-7 font-caption-normal"
             textAnchor="middle"
-            x="120"
-            y="115"
+            x="100"
+            y="104"
           >
             확인 중
           </text>

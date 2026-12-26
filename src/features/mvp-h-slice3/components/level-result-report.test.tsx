@@ -104,4 +104,22 @@ describe('MVP-H 레벨 결과 리포트', () => {
       expect(phase.innerHTML).not.toContain('line-clamp');
     });
   });
+
+  test('T-LR-RADAR 거절: 레이더 이름표를 바깥 마름모 안쪽에 두지 않는다(시안 radar())', () => {
+    render(
+      <LevelResultReport
+        report={report}
+        hasHandwriting={false}
+      />
+    );
+    const radar = screen.getByTestId('level-result-radar');
+    expect(radar.getAttribute('viewBox')).toBe('-34 -4 268 208');
+    // 바깥 꼭짓점은 x 30·170. 좌우 이름표의 중심은 그보다 바깥이다.
+    const x = (label: string) =>
+      [...radar.querySelectorAll('text')]
+        .find((text) => text.textContent === label)
+        ?.getAttribute('x');
+    expect(x('노트 습관')).toBe('10.4');
+    expect(x('풀이 끝까지')).toBe('189.6');
+  });
 });
