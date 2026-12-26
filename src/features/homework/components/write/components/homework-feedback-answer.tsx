@@ -4,10 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import Image from 'next/image';
 
-import {
-  useDeleteTeacherHomeworkFeedback,
-  useUpdateTeacherHomeworkFeedback,
-} from '@/features/homework/hooks/teacher/useTeacherHomeworkFeedbackMutations';
+import { useUpdateTeacherHomeworkFeedback } from '@/features/homework/hooks/teacher/useTeacherHomeworkFeedbackMutations';
 import { DialogAction } from '@/shared/components/dialog';
 import {
   TextEditor,
@@ -56,7 +53,6 @@ export const FeedbackAnswer = ({
 
   const { mutate: updateMessage, isPending: isUpdating } =
     useUpdateTeacherHomeworkFeedback();
-  const { isPending: isDeleting } = useDeleteTeacherHomeworkFeedback();
 
   // JSONContent 파싱
   const parsedDisplayContent = useMemo(
@@ -169,7 +165,7 @@ export const FeedbackAnswer = ({
                 <DropdownMenu.Item
                   className="justify-center"
                   onClick={handleEdit}
-                  disabled={isUpdating || isDeleting}
+                  disabled={isUpdating}
                 >
                   {isUpdating ? '수정 중...' : '수정'}
                 </DropdownMenu.Item>
@@ -177,9 +173,9 @@ export const FeedbackAnswer = ({
                   className="justify-center"
                   variant="danger"
                   onClick={handleDelete}
-                  disabled={isUpdating || isDeleting}
+                  disabled={isUpdating}
                 >
-                  {isDeleting ? '삭제 중...' : '삭제'}
+                  삭제
                 </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu>
