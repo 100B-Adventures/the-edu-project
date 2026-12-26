@@ -457,7 +457,8 @@ export function useDrawingCanvas({
     if (canvas.width !== pageSize.width) canvas.width = pageSize.width;
     if (canvas.height !== pageSize.height) canvas.height = pageSize.height;
     committedCacheRef.current = { signature: '', width: 0, height: 0 };
-    paintStrokes(strokesRef.current);
+    if (isDrawingRef.current) renderLiveStrokeRef.current();
+    else paintStrokes(strokesRef.current);
   }, [pageSize.width, pageSize.height, canvasRef, paintStrokes]);
 
   useEffect(() => {

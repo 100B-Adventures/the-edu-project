@@ -312,4 +312,15 @@ describe('필기 캔버스 크기 변경', () => {
 
     expect(onStrokeAdd).toHaveBeenCalledTimes(1);
   });
+
+  it('누른 채 돌리면 다음 움직임 전에도 쓰던 획이 보인다', () => {
+    const { canvas, resize, drawnAt } = setup([]);
+    const at = { pointerId: 1, pointerType: 'pen', pressure: 0.5, buttons: 1 };
+    fireEvent.pointerDown(canvas, { ...at, clientX: 64, clientY: 44 });
+    fireEvent.pointerMove(canvas, { ...at, clientX: 320, clientY: 220 });
+
+    resize({ width: 440, height: 640 });
+
+    expect(drawnAt().length).toBeGreaterThan(0);
+  });
 });
