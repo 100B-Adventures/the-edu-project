@@ -69,4 +69,28 @@ describe('T-PAGELIST-UI 쪽 목록(A327~A333)', () => {
     await userEvent.click(screen.getAllByTestId('note-page-menu-button')[0]!);
     expect(screen.getByTestId('note-page-menu-up')).toBeDisabled();
   });
+  it('T-PAGELIST-UI6 휴대폰에서 Esc 는 쪽 메뉴를 먼저 닫고, 다시 누르면 시트를 닫는다. 1024 이상은 남는다', async () => {
+    const onClose = vi.fn();
+    const width = window.innerWidth;
+    window.innerWidth = 390;
+    render(
+      <NotePageList
+        pages={[page(1), page(2)] as never}
+        index={0}
+        ops={ops()}
+        onSelect={() => {}}
+        onClose={onClose}
+      />
+    );
+    await userEvent.click(screen.getAllByTestId('note-page-menu-button')[0]!);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByTestId('note-page-menu')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    window.innerWidth = 1440;
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    window.innerWidth = width;
+  });
 });
