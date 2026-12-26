@@ -20,7 +20,7 @@ export const TeacherVideoStrip = ({
     <section
       aria-label="선생님 영상"
       data-testid="teacher-video-strip"
-      className="gap-content-gap max-tablet:border-line-line1 max-tablet:border-t max-tablet:pt-block-gap flex flex-col"
+      className="gap-content-gap shell:border-line-line2 shell:border-r shell:pr-7 flex flex-col pt-7 pb-6"
     >
       <div className="flex items-baseline justify-between">
         <SectionTitle className="max-shell:text-odok-section">
