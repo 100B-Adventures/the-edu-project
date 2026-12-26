@@ -1,8 +1,13 @@
+import { useEffect, useState } from 'react';
+
 import type { ConceptNoteComment } from '@/entities/concept-note-comment';
 import { useConceptNoteComment } from '@/features/concept-note-comment';
-import { conceptNoteCommentErrorState } from '@/features/concept-note-comment/components/concept-note-comment-container';
+import {
+  conceptNoteCommentErrorState,
+  errorCode,
+} from '@/features/concept-note-comment/components/concept-note-comment-container';
 import { GENERATE_COMMENT_KEY } from '@/features/concept-note-comment/hooks/use-concept-note-comment';
-import { isAiWaiting } from '@/features/unit-note/lib/ai-wait';
+import { aiWaitLeft } from '@/features/unit-note/lib/ai-wait';
 import { useMutationState } from '@tanstack/react-query';
 
 import { useLatestVersionId } from './note-ai-comment';
@@ -13,13 +18,15 @@ export type AiPinState =
       comment: Extract<ConceptNoteComment, { status: 'READY' }>;
     }
   | {
-      status: 'reading' | 'request' | 'retry' | 'locked';
+      status: 'reading' | 'request' | 'retry' | 'locked' | 'error';
       /** 머리 칩 글자 */
       chip: string;
       message: string;
       /** 서버가 준 남은 횟수 안내. 요청할 수 있거나 다 썼을 때만. */
       quota?: string;
       versionId: number;
+      /** 상태를 못 읽었을 때 다시 불러온다. */
+      reload?: () => void;
     };
 
 const READING = {
@@ -35,8 +42,18 @@ export const useAiPinState = (
   nodeId?: number
 ): AiPinState | null => {
   const versionId = useLatestVersionId(pageId, enabled);
-  const waiting =
-    enabled && isAiWaiting([`page:${pageId}`, `node:${nodeId ?? 0}`]);
+  const left = enabled
+    ? aiWaitLeft([`page:${pageId}`, `node:${nodeId ?? 0}`])
+    : 0;
+  const waiting = left > 0;
+  // 서버 답이 그대로면 다시 그려지지 않아 '읽는 중'이 안 풀린다: 기다림이 끝날 때 한 번 다시 그린다.
+  const [, setExpired] = useState(0);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setExpired((n) => n + 1), left + 50);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 남은 시간은 그릴 때마다 줄어든다
+  }, [waiting, pageId, nodeId]);
   const comment = useConceptNoteComment(
     enabled ? pageId : null,
     enabled ? versionId : null,
@@ -53,7 +70,18 @@ export const useAiPinState = (
     }),
   });
   const data = comment.data;
-  if (!enabled || versionId === null || !data) return null;
+  if (!enabled || versionId === null) return null;
+  if (!data) {
+    if (!comment.isError) return null;
+    const failed = conceptNoteCommentErrorState(comment.error);
+    return {
+      status: 'error',
+      versionId,
+      chip: 'AI 다시 확인',
+      message: 'message' in failed ? failed.message : '',
+      reload: () => void comment.refetch(),
+    };
+  }
   if (data.status === 'READY') return { status: 'ready', comment: data };
   const last = requests
     .filter(
@@ -80,7 +108,9 @@ export const useAiPinState = (
   const quota = `${data.period === 'KST_DAY' ? '오늘' : '무료 첫 노트'} ${data.remaining}/${data.limit}회 남음`;
   if (last?.status === 'error') {
     const failed = conceptNoteCommentErrorState(last.error);
-    const retry = failed.status === 'error' && failed.retryAllowed;
+    // 서버가 이유를 준 거절(한도·대상 아님)은 잠그고, 생성 실패와 통신 실패는 다시 보낼 수 있다.
+    const code = errorCode(last.error);
+    const retry = !code || code === 'CONCEPT_NOTE_COMMENT_PROVIDER_FAILED';
     return {
       status: retry ? 'retry' : 'locked',
       versionId,

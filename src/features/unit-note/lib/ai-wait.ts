@@ -13,13 +13,20 @@ export const markAiWait = (scope: string) => {
   }
 };
 
-export const isAiWaiting = (scopes: string[]): boolean => {
+/** 기다림이 끝날 때까지 남은 ms. 기다리는 중이 아니면 0. */
+export const aiWaitLeft = (scopes: string[]): number => {
   try {
-    return scopes.some((scope) => {
-      const at = Number(window.sessionStorage.getItem(key(scope)));
-      return at > 0 && Date.now() - at < TTL_MS;
-    });
+    return Math.max(
+      0,
+      ...scopes.map((scope) => {
+        const at = Number(window.sessionStorage.getItem(key(scope)));
+        return at > 0 ? at + TTL_MS - Date.now() : 0;
+      })
+    );
   } catch {
-    return false;
+    return 0;
   }
 };
+
+export const isAiWaiting = (scopes: string[]): boolean =>
+  aiWaitLeft(scopes) > 0;

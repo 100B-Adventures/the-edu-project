@@ -12,14 +12,6 @@ const ai = vi.hoisted(() => ({ count: 0 }));
 // AI 핀 상태·말풍선은 note-ai-pin.test.tsx 가 실제 부품으로 본다.
 vi.mock('./note-ai-state', () => ({ useAiPinState: () => null }));
 vi.mock('./note-ai-comment', () => ({
-  NoteAiComment: () => <div data-testid="note-ai-comment" />,
-  NoteAiMarker: ({ onOpen }: { onOpen: () => void }) => (
-    <button
-      type="button"
-      data-testid="ai-marker-open"
-      onClick={onOpen}
-    />
-  ),
   useAiCommentCount: () => ai.count,
 }));
 vi.mock('./latest-version', () => ({ LatestVersion: () => null }));

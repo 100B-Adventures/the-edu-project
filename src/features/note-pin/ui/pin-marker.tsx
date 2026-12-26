@@ -93,7 +93,8 @@ export const PinMarker = ({
       data-resolved={resolved}
       data-kind={kind}
       data-selected={selected ? 'true' : undefined}
-      aria-label={`${kind === 'AI' ? 'AI 핀' : `핀 ${index}`} · ${state}`}
+      // AI 코멘트는 고치는 일감이 아니라서 상태를 읽지 않는다.
+      aria-label={kind === 'AI' ? 'AI 핀' : `핀 ${index} · ${state}`}
       onClick={handle}
       onPointerDown={onDown}
       onPointerMove={onMove}

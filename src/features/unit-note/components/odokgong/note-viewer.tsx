@@ -16,6 +16,7 @@ import {
 import { usePageOps } from '@/features/unit-note/hooks/use-page-ops';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { useUnitNoteUploadRows } from '@/features/unit-note/hooks/use-unit-note-upload';
+import { closeAiPin } from '@/features/unit-note/lib/ai-pin-store';
 import { pinNumbers } from '@/features/unit-note/lib/pin-numbers';
 import { ScreenState } from '@/shared/components/screen-state';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
@@ -235,12 +236,14 @@ export const PinnedPage = ({
     resolved: pin.status !== 'OPEN',
     kind: pin.authorKind as 'TEACHER' | 'AI',
     selected: openIds.includes(pin.id),
-    onClick: () =>
+    onClick: () => {
+      closeAiPin();
       setOpenIds((current) =>
         current.includes(pin.id)
           ? current.filter((id) => id !== pin.id)
           : [...current, pin.id]
-      ),
+      );
+    },
   }));
   const opened = pinsHidden
     ? []
@@ -270,6 +273,7 @@ export const PinnedPage = ({
             nodeId={nodeId}
             hidden={pinsHidden}
             taken={shown}
+            drawThrough={Boolean(ink && writing)}
           />
         )}
         <PinBubbles pins={opened} />

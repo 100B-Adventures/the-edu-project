@@ -9,6 +9,7 @@ import {
   toggleAiPin,
   useAiPinOpen,
 } from '@/features/unit-note/lib/ai-pin-store';
+import { useFingerWrite } from '@/shared/components/drawing/model/use-finger-write';
 import { Button } from '@/shared/components/ui/button';
 
 import { type AiPinState, useAiPinState } from './note-ai-state';
@@ -48,6 +49,26 @@ const Bubble = ({
 }) => {
   const ref = useRef<HTMLElement>(null);
   const generate = useGenerateConceptNoteComment();
+  const { fingerWrite } = useFingerWrite();
+  // Esc 는 말풍선부터 닫는다(전체 화면은 그대로). 종이에 쓰기 시작해도 비켜 준다.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      closeAiPin();
+    };
+    const onDown = (event: PointerEvent) => {
+      if (event.pointerType === 'touch' && !fingerWrite) return;
+      const target = event.target as Element;
+      if (target.closest?.('canvas[data-drawing-surface]')) closeAiPin();
+    };
+    window.addEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onDown, true);
+    };
+  }, [fingerWrite]);
   // 머리 칩으로 열었을 때 종이가 화면 밖이면 말풍선이 보이는 데까지만 내린다.
   useEffect(() => {
     ref.current?.scrollIntoView?.({ block: 'nearest' });
@@ -63,7 +84,7 @@ const Bubble = ({
           ? { bottom: `calc(${(1 - spot.y) * 100}% + 1.5rem)` }
           : { top: `calc(${spot.y * 100}% + 1.5rem)` }
       }
-      className="rounded-card shadow-popover p-card-pad gap-inline-gap border-ai-mark max-shell:max-h-[34dvh] absolute right-2 z-20 flex max-h-[min(45dvh,22rem)] w-[min(calc(100%-1rem),20rem)] scroll-mt-20 scroll-mb-28 flex-col overflow-y-auto overscroll-contain border-2 bg-white"
+      className="rounded-card shadow-popover p-card-pad gap-inline-gap border-ai-mark max-shell:max-h-[34dvh] max-shell:right-14 max-shell:w-[min(calc(100%-4rem),20rem)] absolute right-2 z-20 flex max-h-[min(45dvh,22rem)] w-[min(calc(100%-1rem),20rem)] scroll-mt-20 scroll-mb-28 flex-col overflow-y-auto overscroll-contain border-2 bg-white"
     >
       <div className="flex shrink-0 items-center justify-between">
         <strong className="font-caption-heading text-ai-mark">
@@ -108,6 +129,17 @@ const Bubble = ({
           {state.quota && (
             <p className="font-caption-normal text-gray-9">{state.quota}</p>
           )}
+          {state.reload && (
+            <Button
+              type="button"
+              variant="outlined"
+              size="compact"
+              className="min-h-touch-min shrink-0 self-start"
+              onClick={state.reload}
+            >
+              다시 불러오기
+            </Button>
+          )}
           {state.status !== 'reading' && state.quota && (
             <Button
               type="button"
@@ -139,6 +171,7 @@ export const NoteAiPin = ({
   nodeId,
   hidden,
   taken,
+  drawThrough,
 }: {
   pageId: number;
   nodeId?: number;
@@ -146,6 +179,8 @@ export const NoteAiPin = ({
   hidden?: boolean;
   /** 선생님 핀 자리 */
   taken: Point[];
+  /** 그 자리에서 쓰는 종이: 핀 위에서 시작한 획도 필기가 된다. */
+  drawThrough?: boolean;
 }) => {
   const state = useAiPinState(pageId, true, nodeId);
   const open = useAiPinOpen(pageId);
@@ -163,6 +198,7 @@ export const NoteAiPin = ({
           kind="AI"
           resolved={false}
           selected={open}
+          drawThrough={drawThrough}
           onClick={() => toggleAiPin(pageId)}
         />
       )}

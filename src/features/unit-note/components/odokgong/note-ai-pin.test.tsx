@@ -99,7 +99,7 @@ describe('노트 보기 AI 핀(D-029a · D-112)', () => {
 
   it('T-NOTE-AIPIN-1 준비되면 종이에 AI 핀이 서고 핀과 머리 칩 모두 잘한 점·보충할 점 말풍선을 연다', async () => {
     screenWith(ready);
-    const pin = await screen.findByRole('button', { name: /^AI 핀 ·/ });
+    const pin = await screen.findByRole('button', { name: 'AI 핀' });
     expect(screen.queryByTestId('note-ai-bubble')).toBeNull();
     fireEvent.click(pin);
     expect(screen.getByText('정의를 정확히 썼어요')).toBeInTheDocument();
@@ -153,5 +153,57 @@ describe('노트 보기 AI 핀(D-029a · D-112)', () => {
         name: 'AI 코멘트 요청',
       })
     ).toBeDisabled();
+  });
+
+  it('T-NOTE-AIPIN-6 요청이 실패하면 칩이 AI 다시 요청이 되고 말풍선 단추로 다시 보낸다', async () => {
+    const { generate } = screenWith(notGenerated(2, true));
+    generate.mockRejectedValueOnce(new Error('boom'));
+    fireEvent.click(await screen.findByText('AI 코멘트 요청'));
+    const bubble = () => within(screen.getByTestId('note-ai-bubble'));
+    fireEvent.click(bubble().getByRole('button', { name: 'AI 코멘트 요청' }));
+    expect(await screen.findByText('AI 다시 요청')).toBeInTheDocument();
+    fireEvent.click(
+      bubble().getByRole('button', { name: 'AI 코멘트 다시 요청' })
+    );
+    await waitFor(() => expect(generate).toHaveBeenCalledTimes(2));
+  });
+
+  it('T-NOTE-AIPIN-7 Esc 로 말풍선이 닫히고, 종이에 펜을 대면 비켜 준다', async () => {
+    screenWith(ready);
+    const pin = await screen.findByRole('button', { name: 'AI 핀' });
+    fireEvent.click(pin);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByTestId('note-ai-bubble')).toBeNull();
+    fireEvent.click(pin);
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    canvas.setAttribute('data-drawing-surface', '');
+    fireEvent.pointerDown(canvas, { button: 0 });
+    expect(screen.queryByTestId('note-ai-bubble')).toBeNull();
+    canvas.remove();
+  });
+
+  it('T-NOTE-AIPIN-8 상태를 못 읽으면 칩이 남고 다시 불러올 수 있다', async () => {
+    screenWith(ready);
+    const get = vi
+      .mocked(conceptNoteCommentRepository.get)
+      .mockRejectedValue(new Error('boom'));
+    const chip = await screen.findByText('AI 다시 확인');
+    get.mockResolvedValue(ready);
+    fireEvent.click(chip);
+
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    expect(await screen.findByText('AI 핀 1')).toBeInTheDocument();
+  });
+
+  it('T-NOTE-AIPIN-9 저장 직후의 AI 읽는 중은 90초가 지나면 손 요청으로 바뀐다', async () => {
+    window.sessionStorage.setItem(
+      'ai-wait:page:7',
+      String(Date.now() - 89_000)
+    );
+    screenWith(notGenerated(2, true));
+    expect(await screen.findByText('AI 읽는 중')).toBeInTheDocument();
+    expect(
+      await screen.findByText('AI 코멘트 요청', undefined, { timeout: 4000 })
+    ).toBeInTheDocument();
   });
 });

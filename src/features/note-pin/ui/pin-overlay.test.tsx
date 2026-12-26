@@ -87,6 +87,6 @@ describe('T-PIN-OV 그림 위 핀 표식', () => {
     const markers = screen.getAllByTestId('pin-marker');
     expect(markers[0]?.style.left).toMatch(/^56(\.0+1?)?%$/);
     expect(markers[0]?.getAttribute('aria-label')).toBe('핀 2 · 해결됨');
-    expect(markers[1]?.getAttribute('aria-label')).toBe('AI 핀 · 아직 안 고침');
+    expect(markers[1]?.getAttribute('aria-label')).toBe('AI 핀');
   });
 });
