@@ -19,21 +19,13 @@ import {
 import { appendPointerInput } from '../lib/stroke-input';
 import type { DrawingTool, PageSize, Point, Stroke } from '../types';
 import { type PhotoPointer, releasePhotoOnPress } from './photo-press';
+import { createPointerContacts } from './pointer-contacts';
 import { useEraseGesture } from './use-erase-gesture';
 
 export { renderStrokes } from '../lib/render-strokes';
 
 /** 컴파일 오류 시 /test-drawing 전체 500 — 동일 스코프 `const canvas` 중복 선언 금지. docs/drawing-internal-server-error.md */
 const ERASER_RADIUS = 12;
-
-/** 손바닥 판정: 접촉이 넓으면 무시(FDD §7.3). 환경이 값을 못 주면(0) 이 규칙을 건너뛴다. */
-const PALM_AREA_PX2 = 1600;
-/** 펜이 최근 이 시간 안에 닿았으면 손가락은 모두 무시(손바닥 오작동의 1차 방어). */
-const PEN_RECENT_MS = 500;
-
-function isPalm(e: PointerEvent): boolean {
-  return e.width > 0 && e.height > 0 && e.width * e.height > PALM_AREA_PX2;
-}
 
 function isPrimaryButtonDown(e: PointerEvent): boolean {
   return (e.buttons & 1) === 1;
@@ -104,8 +96,7 @@ export function useDrawingCanvas({
   fingerWriteRef.current = fingerWrite;
   const onInputStartRef = useRef(onInputStart);
   onInputStartRef.current = onInputStart;
-  const lastPenAtRef = useRef(Number.NEGATIVE_INFINITY);
-  const touchIdsRef = useRef(new Set<number>());
+  const contactsRef = useRef(createPointerContacts());
   const onStrokesCommitRef = useRef(onStrokesCommit);
   onStrokesCommitRef.current = onStrokesCommit;
 
@@ -113,9 +104,7 @@ export function useDrawingCanvas({
   const isDrawablePointer = useCallback((e: PointerEvent): boolean => {
     if (e.pointerType === 'pen' || e.pointerType === 'mouse') return true;
     if (e.pointerType !== 'touch' || !fingerWriteRef.current) return false;
-    if (isPalm(e)) return false;
-    if (performance.now() - lastPenAtRef.current < PEN_RECENT_MS) return false;
-    return true;
+    return contactsRef.current.acceptsTouch(e);
   }, []);
   const isDrawingRef = useRef(false);
   const currentPointsRef = useRef<Point[]>([]);
@@ -640,19 +629,14 @@ export function useDrawingCanvas({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const touchIds = touchIdsRef.current;
+    const contacts = contactsRef.current;
 
     const onPointerDown = (e: PointerEvent) => {
-      if (e.pointerType === 'pen') lastPenAtRef.current = performance.now();
-      if (e.pointerType === 'touch') {
-        // 손가락이 둘 이상 닿으면 쓰던 획은 버리고(기록 없음) 스크롤·확대에 맡긴다(FDD §7.3).
-        if (e.isPrimary) touchIds.clear(); // 첫 손가락이면 남은 번호는 뗌을 놓친 것
-        touchIds.add(e.pointerId);
-        if (touchIds.size >= 2) {
-          abortActiveStrokeRef.current();
-          eraseGestureRef.current.cut();
-          return;
-        }
+      // 손가락이 둘 이상 닿으면 쓰던 획은 버리고(기록 없음) 스크롤·확대에 맡긴다(FDD §7.3).
+      if (contacts.down(e)) {
+        abortActiveStrokeRef.current();
+        eraseGestureRef.current.cut();
+        return;
       }
       if (!isDrawablePointer(e)) return;
       e.preventDefault();
@@ -660,14 +644,10 @@ export function useDrawingCanvas({
       handlePointerDownRef.current(e);
     };
 
-    const releaseTouch = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') touchIds.delete(e.pointerId);
-    };
-
     const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'pen') lastPenAtRef.current = performance.now();
+      if (e.pointerType === 'pen') contacts.penMoved();
       if (e.pointerType === 'touch') {
-        if (touchIds.size >= 2 || !isDrawablePointer(e)) return;
+        if (contacts.pinching() || !isDrawablePointer(e)) return;
         handlePointerMoveRef.current(e);
         return;
       }
@@ -695,17 +675,13 @@ export function useDrawingCanvas({
 
     canvas.addEventListener('pointerdown', onPointerDown, { capture: true });
     canvas.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', releaseTouch, { capture: true });
-    window.addEventListener('pointercancel', releaseTouch, { capture: true });
+    const stopListening = contacts.listen();
     return () => {
       canvas.removeEventListener('pointerdown', onPointerDown, {
         capture: true,
       });
       canvas.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', releaseTouch, { capture: true });
-      window.removeEventListener('pointercancel', releaseTouch, {
-        capture: true,
-      });
+      stopListening();
     };
   }, [canvasRef, pageSize.width, pageSize.height, isDrawablePointer]);
 
