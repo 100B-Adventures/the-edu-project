@@ -41,6 +41,7 @@ import { SolveBoard, useSolveOrientation } from './solve-board';
 import { SolveHeaderActions } from './solve-header-actions';
 import { SolvePaperPartner } from './solve-paper-partner';
 import { SolveReferencesPanel } from './solve-references-panel';
+import { SolveShareNotice } from './solve-share-notice';
 import { SolveToolBar } from './solve-tool-bar';
 import { useSolutionGate } from './use-solution-gate';
 
@@ -458,13 +459,10 @@ export const SolveEditLayout = ({
                     />
                   </div>
                   {/* 손풀이 공개 안내(D-128). 필기 칸이 밀리거나 줄지 않게 필기 칸 아래에 둔다. */}
-                  <p
-                    data-testid="solve-share-notice"
-                    className="border-orange-3 bg-orange-1 text-text-main m-card-pad max-shell:mr-20 font-body2-normal rounded-xl border px-4 py-3"
-                  >
-                    이 손풀이는 이 문제를 푼 사람들에게 내 이름과 함께 보여요.
-                    맞든 틀리든 올라가고, 언제든 내릴 수 있어요.
-                  </p>
+                  <SolveShareNotice
+                    isLoggedIn
+                    className="m-card-pad max-shell:mr-20 font-body2-normal"
+                  />
                 </>
               )}
             />

@@ -55,6 +55,7 @@ import { persistSolveResult } from './persist-result';
 import { QuestionImage } from './question-image';
 import { ShortAnswerInput } from './short-answer-input';
 import { SolveEditLayout } from './solve-edit-layout';
+import { SolveShareNotice } from './solve-share-notice';
 import { useDrawingShare } from './use-drawing-share';
 import { useSolutionNoteHandoff } from './use-solution-note-handoff';
 import { useSolveSubmitInput } from './use-solve-submit-input';
@@ -1023,16 +1024,13 @@ export const ChallengeSolveClient = ({
                   : DRAWING_PAD_HEIGHT_DEFAULT
               }
             />
-            <div
+            <SolveShareNotice
+              isLoggedIn={isLoggedIn}
               className={cn(
-                'border-orange-3 bg-orange-1 text-text-main rounded-xl border px-4 py-3 text-sm leading-relaxed',
+                'text-sm leading-relaxed',
                 isFocusMode && 'max-lg:hidden'
               )}
-            >
-              이 손풀이는 이 문제를 푼 사람들에게 내 이름과 함께 보여요. 맞든
-              틀리든 올라가고, 언제든 내릴 수 있어요. 내리면 30일 뒤 이미지가
-              완전히 삭제돼요.
-            </div>
+            />
           </div>
 
           {!isLoggedIn && guestGradeResult !== null && (
