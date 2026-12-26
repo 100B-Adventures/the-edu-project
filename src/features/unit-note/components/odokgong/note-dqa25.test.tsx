@@ -10,6 +10,8 @@ import { PinHead } from './pin-head';
 vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
   useNotePins: () => ({ data: [{ authorRole: 'ROLE_TEACHER' }] }),
 }));
+// AI 핀 상태·말풍선은 note-ai-pin.test.tsx 가 실제 부품으로 본다.
+vi.mock('./note-ai-state', () => ({ useAiPinState: () => null }));
 vi.mock('./note-ai-comment', () => ({ useAiCommentCount: () => 1 }));
 
 const pages = [1, 2, 3].map((pageId) => ({

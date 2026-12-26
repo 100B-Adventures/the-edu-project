@@ -19,7 +19,7 @@ type ErrorPayload = {
   data?: { code?: string; errorCode?: string };
 };
 
-const errorCode = (error: unknown) => {
+export const errorCode = (error: unknown) => {
   if (!axios.isAxiosError(error)) return '';
   const payload = error.response?.data as ErrorPayload | undefined;
   return (

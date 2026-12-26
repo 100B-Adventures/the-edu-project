@@ -27,9 +27,16 @@ export const useConceptNoteComment = (
     retry: false,
   });
 
+/** 머리 칩과 말풍선이 같은 요청의 진행·실패를 함께 본다(useMutationState). */
+export const GENERATE_COMMENT_KEY = [
+  'concept-note-comment',
+  'generate',
+] as const;
+
 export const useGenerateConceptNoteComment = () => {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: GENERATE_COMMENT_KEY,
     mutationFn: ({
       pageId,
       versionId,

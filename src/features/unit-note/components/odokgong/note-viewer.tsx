@@ -16,6 +16,7 @@ import {
 import { usePageOps } from '@/features/unit-note/hooks/use-page-ops';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { useUnitNoteUploadRows } from '@/features/unit-note/hooks/use-unit-note-upload';
+import { closeAiPin } from '@/features/unit-note/lib/ai-pin-store';
 import { pinNumbers } from '@/features/unit-note/lib/pin-numbers';
 import { ScreenState } from '@/shared/components/screen-state';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
@@ -34,6 +35,7 @@ import {
   LoadFailedNotice,
 } from '../note-write/note-write-notices';
 import { NoteAddAfterButton } from './note-add-after-button';
+import { NoteAiPin } from './note-ai-pin';
 import { NoteFocusBar } from './note-focus';
 import { NoteFullPager } from './note-full-pager';
 import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
@@ -49,6 +51,7 @@ import {
 } from './note-view-floating';
 import { NoteViewerHeader } from './note-viewer-header';
 import { PinAuthorBadge } from './pin-author';
+import { PinBubbles } from './pin-bubbles';
 import { PinHead } from './pin-head';
 import { useLeaveGuard } from './use-leave-guard';
 
@@ -179,6 +182,7 @@ type ViewPage = { pageId: number; position: number; viewUrl: string | null };
 export const PinnedPage = ({
   page,
   scope,
+  nodeId,
   initialPinId,
   initialPinsOpen = false,
   pinsHidden = false,
@@ -188,6 +192,7 @@ export const PinnedPage = ({
 }: {
   page: ViewPage;
   scope: 'student' | 'teacher';
+  nodeId?: number;
   initialPinId?: number;
   initialPinsOpen?: boolean;
   /** 그 자리에서 쓰기(학생 노트). 있으면 그림 위에 필기 층을 얹는다. */
@@ -231,12 +236,14 @@ export const PinnedPage = ({
     resolved: pin.status !== 'OPEN',
     kind: pin.authorKind as 'TEACHER' | 'AI',
     selected: openIds.includes(pin.id),
-    onClick: () =>
+    onClick: () => {
+      closeAiPin();
       setOpenIds((current) =>
         current.includes(pin.id)
           ? current.filter((id) => id !== pin.id)
           : [...current, pin.id]
-      ),
+      );
+    },
   }));
   const opened = pinsHidden
     ? []
@@ -260,23 +267,16 @@ export const PinnedPage = ({
             writing={writing}
           />
         )}
-        {opened.map((pin) => (
-          <aside
-            key={pin.id}
-            data-testid="pin-detail"
-            aria-label="핀 설명"
-            style={{
-              top: `${pin.y * 100}%`,
-              ...(pin.x > 0.5
-                ? { right: `${(1 - pin.x) * 100 + 4}%` }
-                : { left: `${pin.x * 100 + 4}%` }),
-            }}
-            className="rounded-card shadow-popover p-card-pad gap-inline-gap absolute z-10 flex w-[min(60%,16rem)] -translate-y-1/2 flex-col bg-white"
-          >
-            <PinAuthorBadge pin={pin} />
-            <p className="font-body2-normal text-text-main">{pin.body}</p>
-          </aside>
-        ))}
+        {scope === 'student' && (
+          <NoteAiPin
+            pageId={page.pageId}
+            nodeId={nodeId}
+            hidden={pinsHidden}
+            taken={shown}
+            drawThrough={Boolean(ink && writing)}
+          />
+        )}
+        <PinBubbles pins={opened} />
       </PinOverlay>
       {!onOpenFull && zoomOpen && page.viewUrl && (
         <NotePhotoZoom
@@ -574,6 +574,7 @@ const NoteStage = ({
                   key={page.pageId}
                   page={page}
                   scope="student"
+                  nodeId={nodeId}
                   initialPinId={initialPinId}
                   initialPinsOpen={initialPinsOpen}
                   pinsHidden={pinsHidden}

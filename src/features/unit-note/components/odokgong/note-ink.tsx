@@ -10,19 +10,20 @@ import {
   LOADING_MESSAGE,
 } from '@/features/unit-note/components/note-write/note-write-messages';
 import { usePhotoUrls } from '@/features/unit-note/hooks/use-photo-urls';
+import { markAiWait } from '@/features/unit-note/lib/ai-wait';
 import { PhotoShrinkError } from '@/features/unit-note/lib/draft-photo';
 import { hidesPageImage } from '@/features/unit-note/lib/hide-page-image';
 import {
   INK_AUTOSAVE_MS,
-  draftToPhotos,
-  lostPhotos,
-  restoreLostPhotos,
   type LostPhoto,
+  draftToPhotos,
   legacyPhotoToObject,
+  lostPhotos,
   notifyDraftSaveFailed,
   notifyDraftTrimmed,
   photoSignature,
   photosToDraft,
+  restoreLostPhotos,
 } from '@/features/unit-note/lib/ink-draft';
 import {
   clearNoteDraft,
@@ -535,6 +536,8 @@ export const useNoteInk = (
         // 저장 중에 고친 것의 초안은 새 판 번호로 다시 남긴다.
         void draftRef.current().catch(notifyDraftSaveFailed);
       }
+      // 서버가 저장 뒤 AI 코멘트를 스스로 요청한다: 그동안 'AI 읽는 중'으로 보이고 손 요청을 내지 않는다.
+      markAiWait(`page:${target.pageId}`);
       showBottomToast('노트를 저장했어요', { aboveTools: true });
       void queryClient.invalidateQueries({
         queryKey: ['unit-note', 'page-versions', target.pageId],

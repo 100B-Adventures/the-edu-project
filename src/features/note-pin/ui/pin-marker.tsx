@@ -1,7 +1,6 @@
 import { type MouseEvent, type PointerEvent, useRef } from 'react';
 
 import { useFingerWrite } from '@/shared/components/drawing/model/use-finger-write';
-
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
@@ -94,7 +93,8 @@ export const PinMarker = ({
       data-resolved={resolved}
       data-kind={kind}
       data-selected={selected ? 'true' : undefined}
-      aria-label={`${kind === 'AI' ? 'AI 핀' : `핀 ${index}`} · ${state}`}
+      // AI 코멘트는 고치는 일감이 아니라서 상태를 읽지 않는다.
+      aria-label={kind === 'AI' ? 'AI 핀' : `핀 ${index} · ${state}`}
       onClick={handle}
       onPointerDown={onDown}
       onPointerMove={onMove}
@@ -106,7 +106,7 @@ export const PinMarker = ({
       <span
         className={cn(
           'shadow-popover flex size-8 -rotate-45 items-center justify-center rounded-full rounded-bl-none',
-          kind === 'AI' ? 'bg-gray-11' : 'bg-orange-9',
+          kind === 'AI' ? 'bg-ai-mark' : 'bg-orange-9',
           resolved && 'opacity-40',
           selected && 'ring-orange-11 ring-4'
         )}

@@ -16,7 +16,7 @@ export const useCoachScroll = (
     const last = area?.lastElementChild;
     if (!area || !last) return;
     let placed = 0;
-    // 사용자가 위로 올려 읽는 자리. 새 말이 오기 전까지는 칸 크기가 바뀌어도 그대로 둔다.
+    // 사용자가 직접 옮겨 읽는 자리(위·아래). 새 말이 오기 전까지는 칸 크기가 바뀌어도 그대로 둔다.
     let reading: number | null = null;
     const place = () => {
       if (reading !== null) {
@@ -35,7 +35,8 @@ export const useCoachScroll = (
       area.scrollTop = placed;
     };
     const remember = () => {
-      reading = area.scrollTop < placed - TOP_GAP ? area.scrollTop : null;
+      reading =
+        Math.abs(area.scrollTop - placed) > TOP_GAP ? area.scrollTop : null;
     };
     place();
     area.addEventListener('scroll', remember, { passive: true });
