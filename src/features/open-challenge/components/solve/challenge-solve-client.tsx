@@ -468,12 +468,8 @@ export const ChallengeSolveClient = ({
       );
       if (outcome.kind === 'navigated') return;
 
-      // D-14: 정오와 무관하게 손글씨가 있으면 문제를 푼 사람들에게 공유한다.
-      // 실패해도 결과 화면 이동은 유지하되, 실패 사실과 재시도 정보를 결과에 넘긴다.
-      const drawingShareFailure =
-        drawingStrokes.length > 0
-          ? await shareDrawing(challengeId, attemptId, drawingStrokes)
-          : undefined;
+      // D-14 손글씨 공유는 handoff 가 끝냈다. 실패해도 결과 화면 이동은 유지하고, 재시도 정보를 결과에 넘긴다.
+      const { drawingShareFailure } = outcome;
 
       persistSolveResult(challengeId, drawingStrokes, {
         ...result,
