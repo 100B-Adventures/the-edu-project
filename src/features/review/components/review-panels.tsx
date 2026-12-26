@@ -334,7 +334,7 @@ export const CurvePanel = ({
             aria-pressed={on}
             data-testid="review-bucket"
             className={cn(
-              'font-caption-heading absolute top-0 inline-flex min-h-8 items-center rounded-full border px-2.5 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
+              'font-caption-heading max-shell:px-1.5 absolute top-0 inline-flex min-h-8 items-center rounded-full border px-2.5 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
               pos,
               on
                 ? 'border-orange-9 bg-orange-9 text-white'

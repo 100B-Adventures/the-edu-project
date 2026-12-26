@@ -21,7 +21,7 @@ import { type PeriodId, PeriodTabs } from './period-tabs';
 import { type RetroRow, RetroSection } from './retro-section';
 import { StatGrid } from './stat-grid';
 import { TeacherLettersSection } from './teacher-letters-section';
-import { WeekGroups } from './week-groups';
+import { WeekGroups, slashDay } from './week-groups';
 import { WeeklyPagesChart } from './weekly-pages-chart';
 
 type CountBlock = {
@@ -131,7 +131,7 @@ export const PerformancePage = () => {
     }))
     .filter((message) => message.text);
   const retroTitle = retro
-    ? `이번 주 회고 · ${monthDayLabel(retro.weekOf)} ~ ${monthDayLabel(retro.weekEnd)}`
+    ? `이번 주 회고 · ${slashDay(retro.weekOf)} ~ ${slashDay(retro.weekEnd)}`
     : '이번 주 회고';
   // 편지(/student/letters)는 보낸 날의 회고 카드 안에 넣고, 그 날 회고가 없으면 아래 편지 칸에 남긴다.
   const letters = teacherLetters.letters.map((letter) => ({

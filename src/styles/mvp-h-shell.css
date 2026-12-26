@@ -588,3 +588,8 @@ body:has([data-sticky-action-bar]) {
     font-size: 20px;
   }
 }
+
+/* 시안 perf.html:86 `.kp`: 주별 막대의 백지 풀이 색. orange-5 는 시안보다 분홍이다. */
+.odok-bar-solve {
+  background: #f6a07c;
+}
