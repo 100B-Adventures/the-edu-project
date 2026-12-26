@@ -42,7 +42,6 @@ import {
   parseEditorContent,
 } from '@/shared/components/editor';
 import { subscribeUploads } from '@/shared/components/editor/model/upload-registry';
-import { UploadingNotice } from '@/shared/components/editor/ui/uploading-notice';
 import { hasPendingUpload } from '@/shared/components/editor/utils';
 import { Form } from '@/shared/components/ui/form';
 import { PRIVATE } from '@/shared/constants';
@@ -326,7 +325,6 @@ export default function StudyRoomFlow({
           onMove={handleIndicatorMove}
           locked={isCharacteristicUploading}
         />
-        {isCharacteristicUploading && <UploadingNotice />}
         <h2 className="mt-8 text-center text-4xl font-semibold">
           스터디룸 기본 정보
         </h2>

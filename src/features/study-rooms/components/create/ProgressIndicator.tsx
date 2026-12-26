@@ -32,7 +32,7 @@ export default function ProgressIndicator({
                 aria-current={state === 'current' ? 'step' : undefined}
                 disabled={index > max || (locked && index !== current)}
                 onClick={() => onMove(index)}
-                className="data-[state=completed]:bg-key-color-primary data-[state=current]:bg-key-color-primary block h-2 w-24 cursor-pointer rounded-full data-[state=upcoming]:cursor-not-allowed data-[state=upcoming]:bg-gray-300"
+                className="data-[state=completed]:bg-key-color-primary data-[state=current]:bg-key-color-primary block h-2 w-24 cursor-pointer rounded-full disabled:cursor-not-allowed data-[state=upcoming]:cursor-not-allowed data-[state=upcoming]:bg-gray-300"
                 data-state={state}
               >
                 <span className="sr-only">{index + 1}단계</span>

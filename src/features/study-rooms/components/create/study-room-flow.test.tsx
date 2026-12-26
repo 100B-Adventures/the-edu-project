@@ -109,7 +109,7 @@ describe('스터디룸 둘째 단계의 제출 잠금', () => {
 
       const done = screen.getByRole('button', { name: '완료' });
       expect(done).toBeDisabled();
-      expect(screen.getAllByRole('status')[0]).toHaveTextContent('올리는 중');
+      expect(screen.getByRole('status')).toHaveTextContent('올리는 중');
       expect(screen.queryByRole('button', { name: /생성 중/ })).toBeNull();
 
       // 편집기에 결과를 못 넣어도(값이 그대로여도) 업로드가 끝나면 풀린다.
@@ -141,7 +141,6 @@ describe('스터디룸 둘째 단계의 제출 잠금', () => {
     await user.click(screen.getByRole('button', { name: '사진 올리기' }));
 
     expect(screen.getByRole('button', { name: '2단계' })).toBeDisabled();
-    expect(screen.getByRole('status')).toHaveTextContent('올리는 중');
 
     act(() => finishUpload(uploadId, null));
 
