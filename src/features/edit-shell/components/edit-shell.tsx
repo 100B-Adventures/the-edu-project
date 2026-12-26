@@ -103,7 +103,10 @@ export const EditShell = ({
   /** 함수로 주면 지금 보기(view)를 받아 그린다(시험지형 덮어쓰기 등). */
   children:
     | ReactNode
-    | ((view: EditViewMode, shell: { full: boolean }) => ReactNode);
+    | ((
+        view: EditViewMode,
+        shell: { full: boolean; docked: boolean }
+      ) => ReactNode);
   challengeId?: number;
   extraPanels?: ShellPanel[];
   /** 저장된 창 배치가 없을 때 이 창을 떠 있는 창으로 먼저 연다(시안 note-view 해설 창). */
@@ -447,7 +450,10 @@ export const EditShell = ({
               data-testid="edit-shell-body"
             >
               {typeof children === 'function'
-                ? children(view, { full })
+                ? children(view, {
+                    full,
+                    docked: dock.docked.some((id) => panelById.has(id)),
+                  })
                 : children}
             </div>
             {dock.docked.some((panelId) => panelById.has(panelId)) && (

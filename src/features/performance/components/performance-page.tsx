@@ -126,6 +126,7 @@ export const PerformancePage = () => {
     .map((message) => ({
       id: message.id,
       at: message.regDate,
+      source: 'message' as const,
       text: messageText(message),
       weekStart: mondayOf(message.regDate),
     }))
@@ -243,7 +244,6 @@ export const PerformancePage = () => {
         letters={letters.filter(
           (letter) => !retroDates.has(letter.at.slice(0, 10))
         )}
-        unread={teacherLetters.unread}
         onOpen={(id) => void teacherLetters.open(id)}
       />
       <RetroSection

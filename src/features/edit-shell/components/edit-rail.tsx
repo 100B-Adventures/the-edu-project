@@ -69,7 +69,7 @@ export const EditRail = ({
           'max-shell:pointer-events-auto max-shell:sticky max-shell:top-auto max-shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+0.5rem)] max-shell:group-data-[full=true]/shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+1.5rem)] max-h-[calc(100dvh-var(--edit-bar-h,7.75rem)-2rem)] overflow-y-auto',
         // 390 집중: 세로줄은 위 띠 바로 아래부터(시안 집중 화면)
         mobileOverlay &&
-          'max-shell:group-data-[focus=true]/shell:fixed max-shell:group-data-[focus=true]/shell:top-14 max-shell:group-data-[focus=true]/shell:right-0',
+          'max-shell:group-data-[focus=true]/shell:fixed max-shell:group-data-[focus=true]/shell:top-[calc(3.5rem+env(safe-area-inset-top))] max-shell:group-data-[focus=true]/shell:bottom-auto max-shell:group-data-[focus=true]/shell:right-0',
         'rounded-l-card max-shell:shadow-odok-2',
         folded ? 'w-9' : 'shell:w-21 w-18'
       )}

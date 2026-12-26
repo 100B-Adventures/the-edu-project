@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SolveBoard } from './solve-board';
@@ -41,5 +41,22 @@ describe('좌우 두 칸의 풀이 칸 높이', () => {
     geometry();
     board(false);
     expect(screen.getByTestId('pad-height')).toHaveTextContent('640');
+  });
+
+  it('위쪽 안내 카드가 뒤늦게 생기면 다시 잰다', async () => {
+    let top = 74;
+    geometry();
+    Element.prototype.getBoundingClientRect = () => ({ top }) as DOMRect;
+    board(true);
+    expect(screen.getByTestId('pad-height')).toHaveTextContent('730');
+    const card = document.createElement('div');
+    top = 174;
+    act(() => {
+      document.body.prepend(card);
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('pad-height')).toHaveTextContent('630')
+    );
+    card.remove();
   });
 });

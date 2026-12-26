@@ -12,6 +12,8 @@ export type LetterView = {
   teacherName?: string;
   /** 읽음 값이 있는 편지(/student/letters)만 true 가 될 수 있다. */
   unread?: boolean;
+  /** 편지와 빠른 메시지는 번호가 따로라 key 를 나눌 때 쓴다. 없으면 편지다. */
+  source?: 'letter' | 'message';
 };
 
 /** '2026-11-19T22:40:00' → '11/19 22:40'. */
@@ -43,6 +45,7 @@ export const TeacherLetterCard = ({
           className="size-7 rounded-full"
         />
         <b className="font-caption-heading text-text-main">{title}</b>
+        {letter.unread && onOpen && <span className="sr-only">· 안 읽음</span>}
         {letter.unread && (
           <span className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading px-2">
             새 편지
@@ -83,7 +86,6 @@ export const TeacherLetterCard = ({
           type="button"
           variant="unstyled"
           size="none"
-          aria-label={`${title} · 안 읽음`}
           onClick={() => onOpen(letter.id)}
           className="min-h-touch-min block w-full text-left whitespace-normal"
         >

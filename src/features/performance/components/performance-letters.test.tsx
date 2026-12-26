@@ -84,7 +84,7 @@ describe('내 성과 선생님 편지·회고 카드(시안 perf.html)', () => {
 
     const card = within(screen.getByTestId('perf-retro-card'));
     const button = await card.findByRole('button', {
-      name: '김지훈 선생님 편지 · 안 읽음',
+      name: /김지훈 선생님 편지.*안 읽음/,
     });
     expect(button).toHaveTextContent('새 편지');
     expect(button).toHaveTextContent('11/19 22:40');

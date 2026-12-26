@@ -30,3 +30,23 @@ describe('오른쪽 도구 줄 배지', () => {
     ).toHaveAccessibleName(/99$/);
   });
 });
+
+describe('390 집중 모드 세로줄', () => {
+  it('위 안전 영역을 더하고 아래 붙임을 풀어 늘어나지 않는다', () => {
+    render(
+      <EditRail
+        launchers={[]}
+        isOpen={() => false}
+        onToggle={vi.fn()}
+        fold="open"
+        onFoldChange={vi.fn()}
+        mobileOverlay
+      />
+    );
+    const rail = screen.getByTestId('edit-rrail');
+    expect(rail.className).toContain(
+      'shell:top-[calc(3.5rem+env(safe-area-inset-top))]'
+    );
+    expect(rail.className).toContain('focus=true]/shell:bottom-auto');
+  });
+});

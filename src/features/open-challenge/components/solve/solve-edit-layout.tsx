@@ -369,6 +369,7 @@ export const SolveEditLayout = ({
             <SolveBoard
               view={view}
               full={shell.full}
+              docked={shell.docked}
               orientation={orientation}
               partner={
                 partner && (

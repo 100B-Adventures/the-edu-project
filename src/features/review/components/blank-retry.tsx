@@ -697,6 +697,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             <SolveBoard
               view={view}
               full={shell.full}
+              docked={shell.docked}
               orientation={orientation}
               bodyTestId="solve-edit-body"
               defaultSplit={40}

@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -120,7 +120,7 @@ const RetroCard = ({
       )}
       {(row.teacherLetters ?? []).map((letter) => (
         <div
-          key={`${letter.teacherName ? 'letter' : 'message'}-${letter.id}`}
+          key={`${letter.source ?? 'letter'}-${letter.id}`}
           className="mt-3"
         >
           <TeacherLetterCard
@@ -155,22 +155,30 @@ export const RetroSection = ({
 }) => {
   const [filter, setFilter] = useState<'all' | 'teacher' | 'tired'>('all');
   const [expanded, setExpanded] = useState(false);
+  // 서버는 날짜 오름차순으로 준다. 화면은 최신 날부터 보여 준다(시안 perf.html 11/20 → 19 → 17).
+  const sorted = [...rows].sort((a, b) =>
+    b.reflectDate.localeCompare(a.reflectDate)
+  );
+  // 이번에 안 읽은 편지로 보였던 날은 읽은 뒤에도 접힌 목록에 남긴다(누르자마자 카드가 사라지지 않게).
+  const shownUnread = useRef(new Set<number>());
+  for (const row of rows) {
+    if (row.teacherLetters?.some((letter) => letter.unread))
+      shownUnread.current.add(row.id);
+  }
   const letterCount = rows.reduce(
     (count, row) => count + (row.teacherLetters?.length ?? 0),
     0
   );
-  const filtered = rows.filter((row) => {
+  const filtered = sorted.filter((row) => {
     if (filter === 'teacher') return Boolean(row.teacherLetters?.length);
     if (filter === 'tired') return row.mood === 'TIRED';
     return true;
   });
-  // 안 읽은 편지가 든 날은 접힌 상태에서도 보인다.
+  // 접힌 상태는 최신 4개와 안 읽은 편지가 있던 날.
   const visible = expanded
     ? filtered
     : filtered.filter(
-        (row, index) =>
-          index < FIRST_COUNT ||
-          row.teacherLetters?.some((letter) => letter.unread)
+        (row, index) => index < FIRST_COUNT || shownUnread.current.has(row.id)
       );
   return (
     <section

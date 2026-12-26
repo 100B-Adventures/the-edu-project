@@ -2,18 +2,17 @@ import { type LetterView, TeacherLetterCard } from './teacher-letter-card';
 
 /**
  * 회고 카드의 날짜에 못 들어간 선생님 편지를 모아 보인다(회고가 없는 날에 온 편지가 사라지지 않게).
- * 남은 편지도 안 읽은 편지도 없으면 칸을 그리지 않는다.
+ * 남은 편지가 없으면 칸을 그리지 않는다. 안 읽은 수도 이 칸에 있는 편지만 센다.
  */
 export const TeacherLettersSection = ({
   letters,
-  unread,
   onOpen,
 }: {
   letters: LetterView[];
-  unread: number;
   onOpen: (id: number) => void;
 }) => {
   if (letters.length === 0) return null;
+  const unread = letters.filter((letter) => letter.unread).length;
   return (
     <section
       aria-label="선생님 편지"

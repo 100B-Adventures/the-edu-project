@@ -662,6 +662,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           <SolveBoard
             view={view}
             full={shell.full}
+            docked={shell.docked}
             orientation={orientation}
             paperColumns
             problem={
