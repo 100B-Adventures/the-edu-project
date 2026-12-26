@@ -52,6 +52,7 @@ const UPLOADED_PHOTO = {
 };
 const wallet = vi.hoisted(() => vi.fn());
 vi.mock('@/features/point/hooks/use-point', () => ({
+  useSolutionViewCostQuery: () => ({ data: undefined }),
   useMyPointWalletQuery: wallet,
 }));
 vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({

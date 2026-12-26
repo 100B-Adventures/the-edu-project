@@ -71,6 +71,7 @@ vi.mock('@/features/social', () => ({
 }));
 
 vi.mock('@/features/point/hooks/use-point', () => ({
+  useSolutionViewCostQuery: () => ({ data: undefined }),
   useMyPointWalletQuery: vi.fn(() => ({ data: { balance: 1200 } })),
 }));
 

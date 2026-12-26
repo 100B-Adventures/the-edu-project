@@ -1,5 +1,6 @@
 import { repository } from '@/entities/open-challenge';
 import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
+import { useSolutionViewCostQuery } from '@/features/point/hooks/use-point';
 import { renderWithProviders } from '@/tests/utils';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -452,6 +453,42 @@ describe('AiCoachPanel 지연 대화 시작', () => {
       coachMocks.sendMessage.mock.calls[0]?.[0].params
         .studentSolutionImageMediaId
     ).toBeUndefined();
+  });
+});
+
+describe('AiCoachPanel 해설 값 안내', () => {
+  afterEach(cleanup);
+
+  test('백지 세션이면 30 으로 안내한다(비용 조회에 문제와 시도를 넘긴다)', () => {
+    // 서버는 대상을 받아야 백지 세션을 알고 30 을 말한다. 대상이 없으면 계정 기준 '무료'다.
+    vi.mocked(useSolutionViewCostQuery).mockImplementation(
+      (options) =>
+        ({
+          data:
+            options?.challengeId === 42
+              ? { free: false, cost: 30 }
+              : { free: true, cost: 0 },
+        }) as ReturnType<typeof useSolutionViewCostQuery>
+    );
+
+    renderWithProviders(
+      <AiCoachPanel
+        challengeId="42"
+        attemptId="7"
+        isLoggedIn
+        openingMessage="어디서 막혔는지 말해 줘."
+        ensureAttempt={coachMocks.ensureAttempt}
+        onSessionChange={vi.fn()}
+        onMessageSent={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: /정답 해설 보기 \(−30 포인트\)/ })
+    ).toBeInTheDocument();
+    expect(useSolutionViewCostQuery).toHaveBeenCalledWith(
+      expect.objectContaining({ attemptId: '7', challengeId: 42 })
+    );
   });
 });
 

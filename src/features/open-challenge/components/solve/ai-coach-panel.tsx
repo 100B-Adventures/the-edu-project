@@ -263,7 +263,11 @@ export const AiCoachPanel = ({
   const canViewSolution = isLoggedIn && !!attemptId && !hasViewedSolution;
 
   // 다음 해설 보기가 무료인지/얼마인지. 버튼·다이얼로그 카피를 정직하게 표시.
-  const solutionCostQuery = useSolutionViewCostQuery({ enabled: isLoggedIn });
+  const solutionCostQuery = useSolutionViewCostQuery({
+    enabled: isLoggedIn,
+    attemptId,
+    challengeId: Number(challengeId),
+  });
   const isSolutionFree = solutionCostQuery.data?.free ?? false;
   const solutionCostP = solutionCostQuery.data?.cost ?? SOLUTION_COST;
   const solutionCostLabel = isSolutionFree
@@ -718,7 +722,10 @@ export const AiCoachPanel = ({
                 costLabel={solutionCostLabel}
                 viewed={hasViewedSolution}
                 disabled={!canViewSolution || isSending}
-                onClick={() => setIsSolutionWarningOpen(true)}
+                onClick={() => {
+                  void solutionCostQuery.refetch?.();
+                  setIsSolutionWarningOpen(true);
+                }}
               />
             )}
           </div>
