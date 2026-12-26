@@ -413,13 +413,13 @@ body {
   font-weight: 700;
 }
 
-/* 디에듀 로고 워터마크. 말풍선 우하단 */
+/* 오독공 로고 워터마크. 말풍선 우하단 */
 .ai-coach-logo {
   position: absolute;
   right: 0.7rem;
   bottom: 0.5rem;
-  height: 0.9rem;
-  width: auto;
+  font-size: 0.875rem;
+  line-height: 1;
   opacity: 0.4;
   pointer-events: none;
   user-select: none;

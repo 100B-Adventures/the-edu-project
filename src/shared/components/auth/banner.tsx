@@ -18,9 +18,9 @@ export default function AuthBanner() {
         />
       </svg>
 
-      <div className="relative mx-auto flex h-full max-w-dialog-wide items-center justify-between px-4">
+      <div className="max-w-dialog-wide relative mx-auto flex h-full items-center justify-between px-4">
         <h1 className="text-[32px] leading-[160%] font-normal tracking-[-0.04em]">
-          깔끔한 공부 디에듀, <br />
+          깔끔한 공부 오독공, <br />
           <strong>
             <span className="text-key-color-primary">시작</span>해볼까요?
           </strong>

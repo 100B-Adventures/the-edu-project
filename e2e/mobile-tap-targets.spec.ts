@@ -52,9 +52,9 @@ const screens: ScreenContract[] = [
   },
   {
     path: '/welcome',
-    ready: (page) => page.getByLabel('디에듀 홈으로 이동'),
+    ready: (page) => page.getByLabel('오독공 홈으로 이동'),
     targets: (page) => [
-      page.getByLabel('디에듀 홈으로 이동'),
+      page.getByLabel('오독공 홈으로 이동'),
       page.locator('a[href="mailto:support@hongong.today"]'),
       page.getByLabel('이용약관 전문 보기'),
     ],

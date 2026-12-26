@@ -187,7 +187,7 @@ export const TodayProblemsSection = () => {
           src="/dashboard/dashboard-character.png"
           width={130}
           height={130}
-          alt="문제를 기다리는 디에듀 캐릭터"
+          alt="문제를 기다리는 오독공 캐릭터"
         />
         <h2 className="font-headline2-heading text-gray-12 mt-4">
           선생님이 시험을 준비하고 있어요

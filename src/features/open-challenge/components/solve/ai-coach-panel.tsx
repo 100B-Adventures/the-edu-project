@@ -8,6 +8,7 @@ import {
   type AiCoachingPreference,
   repository,
 } from '@/entities/open-challenge';
+import { OdokLogo } from '@/features/app-shell/components/odok-logo';
 import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { useSolutionViewCostQuery } from '@/features/point/hooks/use-point';
 import { type Stroke, useDrawingUpload } from '@/shared/components/drawing';
@@ -619,13 +620,8 @@ export const AiCoachPanel = ({
                     {message.role === 'ai' ? (
                       <>
                         <MarkdownMessage content={message.content} />
-                        {/* 디에듀 로고 워터마크. 손글씨 노트에 도장 찍듯 */}
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src="/logo.svg"
-                          alt="디에듀"
-                          className="ai-coach-logo"
-                        />
+                        {/* 오독공 로고 워터마크. 손글씨 노트에 도장 찍듯 */}
+                        <OdokLogo className="ai-coach-logo" />
                       </>
                     ) : (
                       <span className="whitespace-pre-line">
