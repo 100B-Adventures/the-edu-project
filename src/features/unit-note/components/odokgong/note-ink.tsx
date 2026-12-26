@@ -404,14 +404,18 @@ export const useNoteInk = (
     );
     const legacyMoved = lost ? undefined : moved;
     if (cleared !== (clearedRef.current[draftKey] ?? 0)) return;
+    // 쓰기가 늦게 끝나면 쪽이 넘어가 있을 수 있다. 지금 쪽의 상태만 고친다.
+    const keep = (kept: boolean) => {
+      if (pageIdRef.current === pageId) setCanKeepDraft(kept);
+    };
     try {
       await saveNoteDraft(
         draftKey,
         JSON.stringify({ base, strokes, photos, legacyMoved })
       );
-      setCanKeepDraft(true);
+      keep(true);
     } catch (error) {
-      setCanKeepDraft(false);
+      keep(false);
       throw error;
     }
   };
