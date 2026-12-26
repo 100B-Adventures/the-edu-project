@@ -61,11 +61,12 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
     );
   });
 
-  test('T-EBK-5 카탈로그 조회가 실패해도(데이터 없음) 다른 강의로 보내지 않는다', () => {
+  test('T-EBK-5 카탈로그 조회가 실패하면(데이터 없음) 다른 강의로 보내지 않고 실패라고 말한다', () => {
     state.catalog = null;
     render(<EbookSalesEntry />);
     expect(state.replace).not.toHaveBeenCalled();
-    expect(screen.getByText('전자책 판매를 준비하고 있어요')).toBeVisible();
+    expect(screen.getByText('불러오지 못했어요 · 다시')).toBeVisible();
+    expect(screen.getByRole('button', { name: '다시 불러오기' })).toBeEnabled();
   });
 
   test('T-EBK-6 1:1 학생에게는 막힌 레벨 테스트 대신 홈으로 가는 길을 준다', () => {
@@ -132,5 +133,50 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
     expect(state.reload).toHaveBeenCalledTimes(1);
     expect(state.retry).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: '다시 불러오기' })).toBeNull();
+  });
+
+  test('T-EBK-12 카탈로그를 다시 부르는 동안에는 실패 화면을 두고 버튼만 잠근다(갈 곳이 정해지기 전이다)', async () => {
+    let finish = () => {};
+    state.catalogError = true;
+    state.reload.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      })
+    );
+    const { rerender } = render(<EbookSalesEntry />);
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    // 다시 부르기 시작하면 useSlice3Resource 는 loading 을 켜고 error 를 끈다.
+    state.catalogError = false;
+    state.catalogLoading = true;
+    rerender(<EbookSalesEntry />);
+    expect(screen.getByText('불러오지 못했어요 · 다시')).toBeVisible();
+    expect(screen.queryByText('전자책 판매 화면으로 가고 있어요')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: '다시 불러오기' })
+    ).toBeDisabled();
+
+    // 다시 불러도 데이터가 없으면 실패 안내로 남고 버튼이 풀린다.
+    state.catalogLoading = false;
+    finish();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: '다시 불러오기' })
+      ).toBeEnabled()
+    );
+    expect(screen.getByText('불러오지 못했어요 · 다시')).toBeVisible();
+  });
+
+  test('T-EBK-13 다시 부른 카탈로그에 전자책이 있으면 판매 상세로 가는 중이라고 알린다', async () => {
+    state.catalogError = true;
+    state.reload.mockResolvedValueOnce(undefined);
+    const { rerender } = render(<EbookSalesEntry />);
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    state.catalogError = false;
+    state.catalog = { ebookCourseId: 1003 };
+    rerender(<EbookSalesEntry />);
+    expect(screen.getByText('전자책 판매 화면으로 가고 있어요')).toBeVisible();
+    await waitFor(() =>
+      expect(state.replace).toHaveBeenCalledWith('/courses/1003')
+    );
   });
 });
