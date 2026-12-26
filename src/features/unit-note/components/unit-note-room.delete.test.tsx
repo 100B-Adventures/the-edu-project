@@ -1,5 +1,5 @@
 import { renderWithProviders } from '@/tests/utils';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -97,5 +97,17 @@ describe('개념노트 쪽 삭제 연속 누름', () => {
     await user.click(button);
     expect(mocks.deletePage).toHaveBeenCalledTimes(1);
     expect(button).toBeDisabled();
+  });
+
+  it('T-ROOM-DEL-3 요청이 실패하면 다시 눌린다', async () => {
+    const user = userEvent.setup();
+    mocks.deletePage.mockClear();
+    mocks.deletePage.mockRejectedValueOnce(new Error('x'));
+    renderWithProviders(<UnitNoteRoom rootNodeId={12} />);
+    const button = screen.getByRole('button', { name: '삭제' });
+    await user.click(button);
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    expect(mocks.deletePage).toHaveBeenCalledTimes(2);
   });
 });

@@ -39,9 +39,12 @@ vi.mock('@/features/unit-note/lib/ink-draft', async (importOriginal) => ({
     y: 0,
     w: 1,
     ar: 1,
-    src: `data:image/jpeg;base64,${'A'.repeat(3_000_001)}`,
+    src: `data:image/jpeg;base64,${'A'.repeat(3_000_004)}`,
     legacy: true,
   }),
+}));
+vi.mock('@/shared/components/drawing/model/upload-ink-photo', () => ({
+  uploadInkPhoto: vi.fn().mockResolvedValue({ mediaId: 'up1' }),
 }));
 vi.mock('@/shared/components/ui/bottom-toast', () => ({
   showBottomToast: vi.fn(),
@@ -63,6 +66,8 @@ describe('노트 상세 펜: 초안에서 잘린 옛 사진', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.drafts.clear();
+    // 시험 환경의 fetch 는 3MB data URL 을 푸는 데 2분 넘게 걸린다. 올리기 앞의 읽기만 대신한다.
+    vi.stubGlobal('fetch', async () => ({ blob: async () => new Blob(['x']) }));
     mocks.saveVersion.mockResolvedValue({ id: 1, versionNo: 3 });
     mocks.versions.mockImplementation(async (pageId: number) =>
       pageId === 91
@@ -80,7 +85,10 @@ describe('노트 상세 펜: 초안에서 잘린 옛 사진', () => {
         : []
     );
   });
-  afterEach(() => mocks.drafts.clear());
+  afterEach(() => {
+    mocks.drafts.clear();
+    vi.unstubAllGlobals();
+  });
 
   // 옛 사진을 지웠다가 되돌리기로 살린다. 살린 사진은 3MB 를 넘어 초안에 못 담긴다.
   const removeAndUndo = async () => {
@@ -102,7 +110,7 @@ describe('노트 상세 펜: 초안에서 잘린 옛 사진', () => {
       legacyMoved?: boolean;
     };
 
-  it('T-NINK-TRIM-1 쪽을 넘겼다가 돌아와 저장해도 옛 사진을 옮겼다는 표시를 달지 않는다', async () => {
+  it('T-NINK-TRIM-1 쪽을 넘겼다가 돌아오면 서버 판의 옛 사진이 살아 있고 저장 판에 실린다', async () => {
     const view = await removeAndUndo();
 
     view.rerender({ pageId: 92 });
@@ -116,7 +124,8 @@ describe('노트 상세 펜: 초안에서 잘린 옛 사진', () => {
     await act(async () => view.result.current.save());
     await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
     const doc = JSON.parse(mocks.saveVersion.mock.calls[0]![2] as string);
-    expect(doc.legacyPhotoMoved).toBeUndefined();
+    expect(doc.photos).toEqual([expect.objectContaining({ mediaId: 'up1' })]);
+    expect(doc.legacyPhotoMoved).toBe(true);
   });
 
   it('T-NINK-TRIM-2 같은 쪽에서 화면을 떠날 때 남기는 초안에도 표시가 없다', async () => {
@@ -127,5 +136,41 @@ describe('노트 상세 펜: 초안에서 잘린 옛 사진', () => {
     await waitFor(() => expect(mocks.drafts.has('view:12:91')).toBe(true));
     expect(draft().photos).toEqual([]);
     expect(draft().legacyMoved).toBeUndefined();
+  });
+
+  const seeded = async (lost?: { id: string }[]) => {
+    mocks.versions.mockResolvedValue([
+      {
+        id: 1,
+        versionNo: 2,
+        handwriting: JSON.stringify({
+          text: '',
+          strokes: [],
+          photos: [{ id: 'p1', mediaId: 'm1', x: 0, y: 0, w: 0.5, ar: 1 }],
+        }),
+      },
+    ]);
+    mocks.drafts.set(
+      'view:12:91',
+      JSON.stringify({ base: 2, strokes: [], photos: [], lost })
+    );
+    const view = renderHook(() => useNoteInk(12, 91, 'UPLOAD', true, true), {
+      wrapper,
+    });
+    await waitFor(() => expect(view.result.current.locked).toBe(false));
+    await waitFor(() => expect(view.result.current.dirty).toBe(true));
+    return view;
+  };
+
+  it('T-NINK-TRIM-3 저장된 사진이 초안에서 잘렸으면 이어 쓸 때 서버 판의 것을 살린다', async () => {
+    const view = await seeded([{ id: 'p1' }]);
+    expect(view.result.current.photos).toEqual([
+      expect.objectContaining({ id: 'p1', mediaId: 'm1' }),
+    ]);
+  });
+
+  it('T-NINK-TRIM-4 학생이 뺀 사진은 되살리지 않는다', async () => {
+    const view = await seeded();
+    expect(view.result.current.photos).toEqual([]);
   });
 });
