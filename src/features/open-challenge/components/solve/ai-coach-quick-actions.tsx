@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Button } from '@/shared/components/ui';
 
 const CHIP =
-  'disabled:border-line-line1 disabled:text-text-main min-h-11 shrink-0 disabled:bg-white disabled:opacity-100';
+  'disabled:border-line-line1 disabled:text-text-main max-shell:after:hidden min-h-11 shrink-0 disabled:bg-white disabled:opacity-100';
 
 /**
  * AI 질문 창의 빠른 질문 셋(시안 solve.html `.quick`)과 그 아래 해설 줄.
@@ -25,7 +25,7 @@ export const AiCoachQuickActions = ({
   <div className="max-shell:gap-0 max-shell:pb-0 flex min-h-0 flex-col gap-2 overflow-y-auto px-4 pb-2 [&>*]:shrink-0">
     <div
       data-testid="ai-coach-quick"
-      className="max-shell:flex-nowrap max-shell:overflow-x-auto max-shell:[scrollbar-width:none] flex flex-wrap items-center gap-2"
+      className="max-shell:flex-nowrap max-shell:overflow-x-auto max-shell:[scrollbar-width:none] max-shell:-m-1 max-shell:p-1 flex flex-wrap items-center gap-2"
     >
       <Button
         type="button"

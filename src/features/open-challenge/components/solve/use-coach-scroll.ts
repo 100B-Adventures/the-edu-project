@@ -15,22 +15,37 @@ export const useCoachScroll = (
     const area = areaRef.current;
     const last = area?.lastElementChild;
     if (!area || !last) return;
+    let placed = 0;
+    // 사용자가 위로 올려 읽는 자리. 새 말이 오기 전까지는 칸 크기가 바뀌어도 그대로 둔다.
+    let reading: number | null = null;
     const place = () => {
+      if (reading !== null) {
+        // 창을 붙이거나 떼면 내용이 옮겨지며 스크롤이 처음으로 돌아간다. 읽던 자리로 되돌린다.
+        if (area.scrollTop === 0) area.scrollTop = reading;
+        return;
+      }
       const lastTop =
         last.getBoundingClientRect().top -
         area.getBoundingClientRect().top +
         area.scrollTop;
-      area.scrollTop = Math.min(
-        area.scrollHeight - area.clientHeight,
-        lastTop - TOP_GAP
+      placed = Math.max(
+        0,
+        Math.min(area.scrollHeight - area.clientHeight, lastTop - TOP_GAP)
       );
+      area.scrollTop = placed;
+    };
+    const remember = () => {
+      reading = area.scrollTop < placed - TOP_GAP ? area.scrollTop : null;
     };
     place();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(place);
-    observer.observe(last);
-    // 창을 붙이거나 떼면 내용이 옮겨지며 스크롤이 처음으로 돌아간다. 칸 크기가 바뀔 때도 다시 맞춘다.
-    observer.observe(area);
-    return () => observer.disconnect();
+    area.addEventListener('scroll', remember, { passive: true });
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    observer?.observe(last);
+    observer?.observe(area);
+    return () => {
+      area.removeEventListener('scroll', remember);
+      observer?.disconnect();
+    };
   }, [areaRef, messages, isAiReplying]);
 };
