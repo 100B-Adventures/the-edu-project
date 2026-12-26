@@ -76,7 +76,7 @@ export function LandingHero() {
           size="large"
           asChild
         >
-          <Link href={PUBLIC.CORE.SIGNUP}>디에듀 시작하기</Link>
+          <Link href={PUBLIC.CORE.SIGNUP}>오독공 시작하기</Link>
         </Button>
       </div>
     </section>

@@ -21,12 +21,10 @@ export const PublicCohortInvite = ({ token }: { token: string }) => {
     >
       <h1 className="text-xl font-extrabold">앱에서 여는 초대예요</h1>
       <p className="text-gray-9 mt-2 text-sm leading-6">
-        이 링크는 디에듀 앱에서 열어야 반 초대를 확인할 수 있어요. 앱이 아직
+        이 링크는 오독공 앱에서 열어야 반 초대를 확인할 수 있어요. 앱이 아직
         없다면 선생님께 안내받은 방법으로 참여해주세요.
       </p>
-      <p className="text-gray-6 mt-4 text-xs break-all">
-        초대 코드: {token}
-      </p>
+      <p className="text-gray-6 mt-4 text-xs break-all">초대 코드: {token}</p>
       <Link
         className="mt-5 block"
         href={PUBLIC.CORE.LOGIN}

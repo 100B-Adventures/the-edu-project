@@ -138,7 +138,7 @@ export default function ListLayoutClient({
 
             <div className="mt-4 mb-10">
               <h1 className="font-title-heading text-2xl leading-[135%] tracking-tight lg:text-3xl">
-                디에듀와 함께하는 선생님과 스터디룸을 만나보세요
+                오독공과 함께하는 선생님과 스터디룸을 만나보세요
               </h1>
             </div>
 

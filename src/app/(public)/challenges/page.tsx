@@ -10,7 +10,7 @@ import { PageViewTracker } from '@/shared/components/analytics';
 export const metadata: Metadata = {
   title: '오늘의 문제 | 오독공',
   description:
-    '디에듀 AI 코치와 함께 문제를 제대로 풀어보세요. 제대로 푼 만큼 약점 지도가 채워집니다.',
+    '오독공 AI 코치와 함께 문제를 제대로 풀어보세요. 제대로 푼 만큼 약점 지도가 채워집니다.',
 };
 
 type ChallengesPageProps = {

@@ -62,7 +62,7 @@ export const AiFeedbackForm = ({ attemptId }: AiFeedbackFormProps) => {
         />
         <p className="font-body1-heading text-text-main">피드백 감사해요!</p>
         <p className="text-gray-8 text-sm">
-          디에듀 AI가 더 좋아질 수 있도록 잘 활용할게요.
+          오독공 AI가 더 좋아질 수 있도록 잘 활용할게요.
         </p>
       </div>
     );
@@ -75,10 +75,10 @@ export const AiFeedbackForm = ({ attemptId }: AiFeedbackFormProps) => {
           MVP 피드백
         </span>
         <h3 className="font-body1-heading text-text-main mt-3">
-          디에듀 AI는 도움이 되었나요?
+          오독공 AI는 도움이 되었나요?
         </h3>
         <p className="text-gray-8 mt-1 text-sm">
-          여러분의 피드백으로 디에듀 AI가 더 좋은 학습 코치가 돼요.
+          여러분의 피드백으로 오독공 AI가 더 좋은 학습 코치가 돼요.
         </p>
       </div>
 

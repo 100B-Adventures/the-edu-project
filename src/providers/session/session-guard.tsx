@@ -19,7 +19,7 @@ interface SessionGuardProps {
 
 const SessionGuardFallback = () => (
   <>
-    <FullScreenLoader title={'디에듀를 불러오는 중...'} />
+    <FullScreenLoader title={'오독공을 불러오는 중...'} />
     <SlowNotice
       testId="session-slow"
       reloadWhenIdle

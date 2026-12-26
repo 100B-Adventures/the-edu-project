@@ -19,7 +19,7 @@ export default function AppInfo({ versionInfo = APP_VERSION_INFO }: Props) {
       </h2>
 
       <div className="border-line-line1 rounded-xl border bg-white p-6">
-        <p className="font-body1-heading">디에듀 웹</p>
+        <p className="font-body1-heading">오독공 웹</p>
         <p
           className="text-text-sub2 font-caption-normal mt-2"
           data-testid="app-version"

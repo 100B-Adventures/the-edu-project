@@ -212,7 +212,7 @@ export default function StepTwo({
 
       <div className="mt-10 flex flex-col gap-4">
         <p className="text-text-sub2 text-sm">
-          작성하신 정보는 더 나은 디에듀 서비스를 제공하는데에 활용됩니다.
+          작성하신 정보는 더 나은 오독공 서비스를 제공하는데에 활용됩니다.
         </p>
 
         {uploading && <UploadingNotice />}
