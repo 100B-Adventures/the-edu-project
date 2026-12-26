@@ -30,6 +30,8 @@ export type DockAction =
       y?: number;
       /** 가로 크기 조절을 시작한 뒤. x 가 같아도 되살린 표시를 지워, 늘린 창의 왼쪽 끝이 당겨지지 않게 한다. */
       horizontal?: boolean;
+      /** 시작할 때 이미 240 보다 낮게 보이던 창의 최소 높이. 240 으로 늘리면 아래 끝이 밀린다. */
+      minHeight?: number;
     }
   | { type: 'MOVE'; panelId: string; x: number; y: number }
   | { type: 'COLLAPSE'; panelId: string }
@@ -153,7 +155,11 @@ export const dockReducer = (
         x: action.x ?? panel.x,
         y: action.y ?? panel.y,
         width: clamp(action.width, MIN_WIDTH, MAX_WIDTH),
-        height: clamp(action.height, MIN_RESIZE_HEIGHT, MAX_RESIZE_HEIGHT),
+        height: clamp(
+          action.height,
+          action.minHeight ?? MIN_RESIZE_HEIGHT,
+          MAX_RESIZE_HEIGHT
+        ),
       };
       return {
         ...state,

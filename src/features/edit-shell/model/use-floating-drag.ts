@@ -101,6 +101,9 @@ export const useFloatingDrag = (
     const saved = savedPanels[panelId] ?? floating;
     const start = { x: event.clientX, y: event.clientY, panel: floating };
     let horizontal = false;
+    let vertical = false;
+    // 아래 막대에 눌려 240 보다 낮게 보이는 창은 그 높이가 최소다. 첫 움직임에 240 으로 튀지 않는다.
+    const minHeight = Math.min(MIN_RESIZE_HEIGHT, floating.height);
     trackPointer(event.pointerId, (pointer) => {
       const dx = pointer.clientX - start.x;
       const dy = pointer.clientY - start.y;
@@ -108,15 +111,15 @@ export const useFloatingDrag = (
       const north = direction.includes('n');
       const east = direction.includes('e');
       const south = direction.includes('s');
-      // 모서리를 잡아도 가로로 움직이기 전에는 저장한 x·폭을 그대로 둔다.
+      // 모서리를 잡아도 그 축으로 움직이기 전에는 저장한 자리·크기를 그대로 둔다.
       horizontal ||= (west || east) && moved(dx);
+      vertical ||= (north || south) && moved(dy);
       // 잡은 쪽의 축만 새 값을 저장한다. 다른 축은 비켜 놓은 값이 아니라 저장한 값 그대로다.
       // 위를 잡으면 아래 끝을 고정한다. 높이가 최소·최대나 위 경계에 걸리면 y 도 멈춘다.
       const bottom = start.panel.y + start.panel.height;
       const top = Math.max(
         inset?.top ?? 0,
-        bottom -
-          clamp(start.panel.height - dy, MIN_RESIZE_HEIGHT, MAX_RESIZE_HEIGHT)
+        bottom - clamp(start.panel.height - dy, minHeight, MAX_RESIZE_HEIGHT)
       );
       const width = clamp(
         start.panel.width + (west ? -dx : dx),
@@ -128,17 +131,18 @@ export const useFloatingDrag = (
         panelId,
         horizontal,
         width: horizontal ? width : saved.width,
-        height: north
-          ? bottom - top
-          : south
-            ? start.panel.height + dy
-            : saved.height,
+        minHeight,
+        height: vertical
+          ? north
+            ? bottom - top
+            : start.panel.height + dy
+          : saved.height,
         // 오른쪽을 잡으면 보이는 자리에서 늘어난다. 되살리며 당겨 보인 창도 잡은 그 자리를 저장한다.
         // 왼쪽을 잡으면 오른쪽 끝을 고정한다. 폭이 최소·최대에 걸리면 x 도 멈춘다.
         x: horizontal
           ? start.panel.x + (west ? start.panel.width - width : 0)
           : saved.x,
-        y: north ? top : saved.y,
+        y: north && vertical ? top : saved.y,
       });
     });
   };

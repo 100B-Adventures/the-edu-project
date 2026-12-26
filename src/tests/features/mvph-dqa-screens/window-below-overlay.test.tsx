@@ -440,10 +440,69 @@ describe('떠 있는 창 머리는 전체 화면 머리줄 밑에 깔리지 않�
     enterFull();
     drag(handle('n'), [400, 300], [400, 0]);
     const { top, height } = box('explanation');
-    expect(top).toBeGreaterThanOrEqual(HEAD_BOTTOM);
+    // 보기 이름표 아래 끝 150 + 8
+    expect(top).toBe(158);
     expect(top + height).toBe(600);
     expect(stored()).toMatchObject({ y: top, height });
   });
+
+  /** 아래 막대에 눌려 보이는 높이가 160 인 창(y 522, 저장 y 600·높이 400). */
+  const pressed = () => {
+    savedWindow(300, 600, 400);
+    open();
+    enterFull();
+    expect(box('explanation')).toEqual({ top: 522, height: 160 });
+  };
+
+  it.each(['nw', 'ne'])(
+    '눌려 보이는 창의 %s 를 가로로만 끌면 y·높이는 그대로고 저장 값도 그대로다',
+    (direction) => {
+      pressed();
+      drag(handle(direction), [400, 522], [380, 522]);
+      expect(box('explanation')).toEqual({ top: 522, height: 160 });
+      expect(stored()).toMatchObject({ y: 600, height: 400 });
+    }
+  );
+
+  it('눌려 보이는 창의 위 손잡이를 10 올리면 10 만 늘고 아래 끝은 그대로다', () => {
+    pressed();
+    drag(handle('n'), [400, 522], [400, 512]);
+    expect(box('explanation')).toEqual({ top: 512, height: 170 });
+    expect(stored()).toMatchObject({ y: 512, height: 170 });
+  });
+
+  it.each([
+    ['nw', '최소 폭 280', 200, [200, 400], [500, 400], 360, 280],
+    ['nw', '최대 폭 960', 1200, [1200, 400], [500, 400], 680, 960],
+    ['sw', '최소 폭 280', 200, [200, 400], [500, 400], 360, 280],
+    ['sw', '최대 폭 960', 1200, [1200, 400], [500, 400], 680, 960],
+  ])(
+    '거절: %s 모서리가 %s 에 걸리면 오른쪽 끝은 그대로다',
+    (direction, _name, x, from, to, expectedX, expectedWidth) => {
+      setSize(1920, 768);
+      savedWindow(x);
+      open();
+      drag(handle(direction), from, to);
+      expect([left(), width()]).toEqual([expectedX, expectedWidth]);
+    }
+  );
+
+  it.each([
+    ['nw', '최소 높이 240', [400, 400], { top: 260, height: 240 }, 100],
+    ['nw', '최대 높이 900', [400, -400], { top: 400, height: 900 }, 900],
+    ['ne', '최소 높이 240', [400, 400], { top: 260, height: 240 }, 100],
+    ['ne', '최대 높이 900', [400, -400], { top: 400, height: 900 }, 900],
+  ])(
+    '거절: %s 모서리가 %s 에 걸리면 아래 끝은 그대로다',
+    (direction, _name, to, expected, y) => {
+      localStorage.removeItem(PAPER_FOCUS_KEY);
+      setSize(1920, 1400);
+      savedWindow(300, y);
+      open();
+      drag(handle(direction), [400, 100], to);
+      expect(box('explanation')).toEqual(expected);
+    }
+  );
 
   it('거절: 전체 화면이 아니면 해설 창 자리는 84 그대로다', () => {
     localStorage.removeItem(PAPER_FOCUS_KEY);
