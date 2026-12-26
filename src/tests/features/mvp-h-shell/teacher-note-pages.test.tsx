@@ -20,6 +20,9 @@ vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
   }),
 }));
 
+const get = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/api', () => ({ api: { private: { get } } }));
+
 const pin = (over: Record<string, unknown>) => ({
   id: 1,
   versionNo: 1,
@@ -141,5 +144,72 @@ describe('T-TPIN 선생님 노트 뷰어 핀', () => {
     expect(screen.getByText('거둠')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '다시 꽂기' }));
     expect(mocks.update).toHaveBeenCalledWith({ pinId: 3, status: 'OPEN' });
+  });
+});
+
+describe('T-TINK 선생님 화면의 학생 필기', () => {
+  const stroke = {
+    id: 's1',
+    tool: 'pen',
+    color: '#000',
+    size: 3,
+    points: [{ x: 0.1, y: 0.1 }],
+  };
+  const reply = (over: Record<string, unknown> = {}) => ({
+    status: 200,
+    message: 'ok',
+    data: {
+      versionNo: 2,
+      handwriting: JSON.stringify({ v: 2, strokes: [stroke], photos: [] }),
+      imageReplaced: false,
+      photoUrls: {},
+      ...over,
+    },
+  });
+  const upload = [{ ...pages[0]!, source: 'UPLOAD' }];
+  const image = () => screen.getByRole('img', { name: '1쪽' });
+
+  beforeEach(() => {
+    get.mockReset();
+    mocks.pins = [];
+  });
+
+  it('T-TINK1 올린 사진 쪽은 원본 그림 위에 학생의 최신 획을 겹친다', async () => {
+    get.mockResolvedValue(reply());
+    renderWithQuery(<TeacherNotePages pages={upload} />);
+    const layer = await screen.findByTestId('teacher-handwriting');
+    expect(layer).toHaveAttribute('data-strokes', '1');
+    expect(image().closest('.invisible')).toBeNull();
+    expect(get).toHaveBeenCalledWith(
+      '/teacher/unit-notes/pages/11/handwriting'
+    );
+  });
+
+  it('T-TINK2 옛 저장이 그림을 바꾼 쪽은 그림을 감춰 두 번 겹치지 않는다', async () => {
+    get.mockResolvedValue(reply({ imageReplaced: true }));
+    renderWithQuery(<TeacherNotePages pages={upload} />);
+    await screen.findByTestId('teacher-handwriting');
+    expect(image().closest('.invisible')).not.toBeNull();
+  });
+
+  it('T-TINK3 거절: 획을 해석하지 못하면 알리고 다시 시도하게 한다', async () => {
+    get.mockResolvedValueOnce(reply({ handwriting: '{깨진 값' }));
+    get.mockResolvedValue(reply());
+    const user = userEvent.setup();
+    renderWithQuery(<TeacherNotePages pages={upload} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '필기를 불러오지 못했어요'
+    );
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(
+      await screen.findByTestId('teacher-handwriting')
+    ).toBeInTheDocument();
+  });
+
+  it('T-TINK4 직접 쓴 쪽은 그림에 필기가 있어 따로 읽지 않는다', () => {
+    renderWithQuery(
+      <TeacherNotePages pages={[{ ...pages[0]!, source: 'PEN' }]} />
+    );
+    expect(get).not.toHaveBeenCalled();
   });
 });

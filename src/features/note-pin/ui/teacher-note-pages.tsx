@@ -5,6 +5,11 @@ import { useState } from 'react';
 import Image from 'next/image';
 
 import { PinOverlay } from '@/features/note-pin/ui/pin-overlay';
+import {
+  TeacherHandwritingError,
+  TeacherHandwritingLayer,
+  useTeacherPageHandwriting,
+} from '@/features/note-pin/ui/teacher-page-handwriting';
 import { PinAuthorBadge } from '@/features/unit-note/components/odokgong/pin-author';
 import {
   useNotePinMutations,
@@ -20,6 +25,7 @@ type NotePage = {
   pageId: number;
   position: number;
   viewUrl: string | null;
+  source?: string;
 };
 
 type Draft = { x: number; y: number };
@@ -28,6 +34,10 @@ type Draft = { x: number; y: number };
 const TeacherPage = ({ page }: { page: NotePage }) => {
   const pins = useNotePins(page.pageId, 'teacher');
   const mutations = useNotePinMutations(page.pageId, 'teacher');
+  const handwriting = useTeacherPageHandwriting(
+    page.pageId,
+    page.source === 'UPLOAD' || page.source === 'TEACHER'
+  );
   const [draft, setDraft] = useState<Draft | null>(null);
   const [body, setBody] = useState('');
   const [selected, setSelected] = useState<number | null>(null);
@@ -96,15 +106,20 @@ const TeacherPage = ({ page }: { page: NotePage }) => {
           pins={withDraft}
           onImageTap={(x, y) => setDraft({ x, y })}
         >
-          <Image
-            src={page.viewUrl}
-            alt={`${page.position}쪽`}
-            width={1200}
-            height={1600}
-            unoptimized
-            className="rounded-card border-line-line1 h-auto w-full border bg-white"
-          />
+          <TeacherHandwritingLayer handwriting={handwriting}>
+            <Image
+              src={page.viewUrl}
+              alt={`${page.position}쪽`}
+              width={1200}
+              height={1600}
+              unoptimized
+              className="rounded-card border-line-line1 h-auto w-full border bg-white"
+            />
+          </TeacherHandwritingLayer>
         </PinOverlay>
+      )}
+      {handwriting.failed && (
+        <TeacherHandwritingError retry={handwriting.retry} />
       )}
       {draft && (
         <div

@@ -93,3 +93,14 @@ export const DraftSavedStatus = () => (
     저장하지 못해 이 기기에 초안을 남겼어요.
   </p>
 );
+
+/** 저장 단추가 꺼진 까닭을 계속 보인다(토스트는 사라진다). */
+export const UnreadableNotice = () => (
+  <p
+    role="alert"
+    data-testid="note-write-unreadable"
+    className="font-body2-normal text-gray-9 p-card-pad"
+  >
+    저장한 노트를 해석하지 못해 지금은 저장할 수 없어요.
+  </p>
+);

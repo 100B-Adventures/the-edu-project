@@ -78,15 +78,18 @@ import {
   DraftResumeNotice,
   DraftSavedStatus,
   LoadFailedNotice,
+  UnreadableNotice,
 } from './note-write-notices';
 import {
   type SavedHandwriting,
+  isUnreadableSaved,
   parseSavedHandwriting,
-  useUnreadableSaved,
 } from './saved-handwriting';
+import { useGeneration } from './use-generation';
 import { useNoteDraft } from './use-note-draft';
 import { useNotePadHeight } from './use-note-pad-height';
 import { useNoteWriteShellSub } from './use-note-write-shell-sub';
+import { usePhotoPageRedirect } from './use-photo-page-redirect';
 
 export { parseSavedHandwriting };
 
@@ -238,7 +241,6 @@ export const NoteWritePage = ({
   // 저장이 끝나면 올려서 필기 칸과 그 칸의 기기 초안을 함께 비운다(결함 N1: 다음 새 노트에 앞 필기가 남지 않게).
   const [padReset, setPadReset] = useState(0);
   const [draftSaved, setDraftSaved] = useState(false);
-  // 쓰기 화면은 항상 맨 위에서 연다.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
@@ -260,17 +262,10 @@ export const NoteWritePage = ({
   const loadFailed = !padReady && versionsQuery.isError;
   const latest = versionsQuery.data?.at(-1);
   const latestSaved = parseSavedHandwriting(latest?.handwriting);
-  const unreadable = useUnreadableSaved(latest?.handwriting, latestSaved);
+  const unreadable = isUnreadableSaved(latest?.handwriting, latestSaved);
   if (!isNew && padReady && strokeSigRef.current === null)
     strokeSigRef.current = strokeSig(latestSaved?.strokes ?? []);
-  // 사진 되살리기 같은 늦게 끝나는 일이 다른 노트로 넘어간 뒤의 화면을 건드리지 않게 하는 세대 번호.
-  const restoreGenRef = useRef(0);
-  useEffect(() => {
-    restoreGenRef.current += 1;
-    return () => {
-      restoreGenRef.current += 1;
-    };
-  }, [draftKey]);
+  const restoreGenRef = useGeneration(draftKey);
   const [restoreFailed, setRestoreFailed] = useState(false);
   useEffect(() => {
     if (isNew || hydratedRef.current || !padReady) return;
@@ -338,7 +333,15 @@ export const NoteWritePage = ({
     !draft.unavailable
   );
   // 새 노트는 획이 있어야 저장된다. 저장 단추·도구 막대·쪽 추가가 함께 쓰는 '지금 판을 덮어써도 되는가'(읽기 전·실패 때 빈 판이 최신 판이 되지 않게).
-  const canOverwrite = padReady && !restoring && !restoreFailed && !unreadable;
+  const known = usePhotoPageRedirect(
+    nodeId,
+    pageId,
+    unitDetail?.pages,
+    draft,
+    revision
+  );
+  const canOverwrite =
+    known && padReady && !restoring && !restoreFailed && !unreadable;
   const canSave =
     canOverwrite &&
     !draft.locked &&
@@ -595,12 +598,8 @@ export const NoteWritePage = ({
     if (addRef.current || save.isPending) return;
     const blocked = addBlockedMessage({
       loadFailed,
-      restoreFailed,
-      loading:
-        !canOverwrite ||
-        !draft.checked ||
-        // 기존 쪽은 상세를 읽어야 넣을 자리를 안다.
-        (!isNew && !unitDetail?.pages.some((page) => page.pageId === pageId)),
+      restoreFailed: restoreFailed || unreadable,
+      loading: !canOverwrite || !draft.checked,
       draftPending: pendingDraft !== null,
       draftFailed: draft.failed,
       full: !canAdd(noteCount),
@@ -678,6 +677,7 @@ export const NoteWritePage = ({
                     summary={lessonLayer.summary}
                   />
                 )}
+                {unreadable && <UnreadableNotice />}
                 {padReady ? (
                   <div>
                     <SolutionDrawingPad
