@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 
 import { handwritingRepository } from '@/entities/handwriting';
+import { sha256Hex } from '@/entities/handwriting/infrastructure/handwriting.repository';
 import type { HandwritingRef } from '@/entities/handwriting/types';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import { getConsentRequired } from '@/features/solution-note/submit-solution-note';
@@ -22,6 +23,27 @@ type Input = {
   referenceAnchors: string[];
   strokes: Stroke[];
   photos: File[];
+};
+
+/** 이 날이 이미 제출돼 있고, 지금 화면의 필기가 그 제출물인지 확인되지 않았다. */
+export class DayAlreadySubmittedError extends Error {
+  constructor() {
+    super(
+      '이미 제출된 날이에요. 지금 쓴 필기는 저장을 확인하지 못했어요. 노트 칸의 제출 그림을 확인해 주세요.'
+    );
+    this.name = 'DayAlreadySubmittedError';
+  }
+}
+
+/** 서버에 붙은 그림이 방금 올린 그림과 같은가. 못 읽으면 같다고 보지 않는다. */
+const isSameImage = async (url?: string | null, sha256?: string | null) => {
+  if (!url || !sha256) return false;
+  try {
+    const response = await fetch(url);
+    return response.ok && (await sha256Hex(await response.blob())) === sha256;
+  } catch {
+    return false;
+  }
 };
 
 /**
@@ -81,9 +103,13 @@ export const useDayNoteSubmit = () => {
         await send(await ensureConsent(true));
       }
     } catch (error) {
-      // 서버는 받았는데 응답만 잃은 경우가 있다. 이미 제출됐으면 성공으로 본다.
+      // 서버는 받았는데 응답만 잃은 경우와, 다른 기기가 먼저 낸 경우를 가른다.
       const day = await slice3Repository.programDay(dayNo).catch(() => null);
       if (!day?.submitted) throw error;
+      const sent = uploadedRef.current?.ref.pngSha256;
+      if (!(await isSameImage(day.handwritingImageUrl, sent))) {
+        throw new DayAlreadySubmittedError();
+      }
     }
     uploadedRef.current = null;
   };

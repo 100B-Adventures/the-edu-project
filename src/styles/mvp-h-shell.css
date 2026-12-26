@@ -11,6 +11,8 @@
   --spacing-odok-tabbar-total: calc(
     var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom)
   );
+  /* 시안 p58-day .sw 첫 펜 색(남색). 획 색 값과 같다. */
+  --color-odok-pen-navy: #1d2a52;
   /* 노트 보기 바탕(시안 note-view.html:7 body background) */
   --color-odok-note-bg: #f3f0eb;
   /* 시안 note-view.html .lessonadd(노트 쓰기 · 수업에서 반영) */
