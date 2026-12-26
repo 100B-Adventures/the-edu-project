@@ -45,7 +45,7 @@ const failAfterConsent = async (_: unknown, ensure: () => Promise<boolean>) => {
   throw new Error('create failed');
 };
 
-describe('useSolutionNoteHandoff 손글씨 공유와 저장 동의(D-128)', () => {
+describe('useSolutionNoteHandoff 손글씨 공유와 저장 동의', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_MVPH_SLICE1', 'on');
     vi.clearAllMocks();
@@ -103,6 +103,22 @@ describe('useSolutionNoteHandoff 손글씨 공유와 저장 동의(D-128)', () =
         await ensure();
         await ensure(true);
         throw new Error('create failed');
+      }
+    );
+    const outcome = await run();
+    expect(mocks.ensureConsent).toHaveBeenCalledTimes(2);
+    expect(shareDrawing).not.toHaveBeenCalled();
+    expect(outcome.drawingShareFailure).toBeUndefined();
+  });
+
+  test('다시 묻는 동의 창이 오류를 던지면 공유하지 않는다', async () => {
+    mocks.ensureConsent
+      .mockResolvedValueOnce(true)
+      .mockRejectedValueOnce(new Error('consent failed'));
+    mocks.submit.mockImplementation(
+      async (_: unknown, ensure: (force?: boolean) => Promise<boolean>) => {
+        await ensure();
+        await ensure(true);
       }
     );
     const outcome = await run();

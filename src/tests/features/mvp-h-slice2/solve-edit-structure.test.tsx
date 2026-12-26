@@ -627,10 +627,14 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     expect(notices[0]!).toHaveTextContent(
       '이 손풀이는 이 문제를 푼 사람들에게 내 이름과 함께 보여요.'
     );
-    expect(
-      screen.getByTestId('solve-pad').compareDocumentPosition(notices[0]!) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    // 안내는 풀이 칸 안에 있으므로 칸이 아니라 그 안의 필기판과 비교해야 위치가 확인된다.
+    const surface = screen
+      .getByTestId('solve-pad')
+      .querySelector('[data-drawing-surface]');
+    expect(surface).not.toBeNull();
+    expect(surface!.compareDocumentPosition(notices[0]!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
   });
 
   // 시안 solve.html:556: 아래 도구 줄에 펜·지우개·되돌리기·사진 올리기와 풀이 제출이 같이 있다
