@@ -70,6 +70,22 @@ describe('TC-320-03 사진 붙이기 자리·크기(AC-85h)', () => {
     expect((second.y - first.y) * paper.w).toBeCloseTo(24);
   });
 
+  it('세 번째 사진도 첫 사진 위에 그대로 포개지지 않는다', () => {
+    const args = {
+      ar: 0.75,
+      naturalWidth: 4000,
+      paper,
+      visible: { top: 0, bottom: 1200 },
+    };
+    const first = attachBox({ ...args, existing: [] });
+    const second = attachBox({ ...args, existing: [photo('a', first)] });
+    const third = attachBox({
+      ...args,
+      existing: [photo('a', first), photo('b', second)],
+    });
+    expect((third.y - first.y) * paper.w).toBeCloseTo(48);
+  });
+
   it('한 쪽 상한은 10장이다', () => {
     expect(MAX_PHOTOS).toBe(10);
   });

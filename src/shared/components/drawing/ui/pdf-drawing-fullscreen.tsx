@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { loadPageStrokes, savePageStrokes } from '../model/drawing-storage';
 import { useStrokes } from '../model/use-strokes';
@@ -9,6 +9,7 @@ import { exportPdf } from '../utils/export-pdf';
 import { DrawingToolbar } from './drawing-toolbar';
 import { PdfDrawingOverlay } from './pdf-drawing-overlay';
 import { PdfPanel } from './pdf-panel';
+import { UnreadDraftNotice } from './unread-draft-notice';
 
 const DEFAULT_TOOL: DrawingTool = 'pen';
 const DEFAULT_COLOR = '#1a1a1a';
@@ -72,14 +73,18 @@ export function PdfDrawingFullscreen({
     return () => URL.revokeObjectURL(url);
   }, [uploadedPdf]);
 
-  useEffect(() => {
-    loadPageStrokes(documentId, currentPage).then((saved) => {
-      setStrokes(saved);
-      allStrokesRef.current[currentPage] = saved;
-    });
-  }, [documentId, currentPage, setStrokes]);
+  /** 저장본을 읽은 쪽. 읽기 전에는 그 쪽에 저장하지 않는다. */
+  const loadedPageRef = useRef<number | null>(null);
+  const pageRef = useRef(currentPage);
+  const strokesRef = useRef(strokes);
+  strokesRef.current = strokes;
+  const [unread, setUnread] = useState(false);
+  /** 못 읽은 쪽에 쓴 획. 쪽을 옮겨도 들고 있다가 그 쪽이 읽히면 저장본 뒤에 붙인다. */
+  const waitingRef = useRef<Record<number, Stroke[]>>({});
+  const documentRef = useRef(documentId);
 
   const scheduleSave = (nextStrokes: Stroke[]) => {
+    if (loadedPageRef.current !== currentPage) return;
     allStrokesRef.current[currentPage] = nextStrokes;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(async () => {
@@ -97,6 +102,45 @@ export function PdfDrawingFullscreen({
     }, AUTO_SAVE_DELAY);
   };
 
+  const readPage = useCallback(async () => {
+    const page = currentPage;
+    const stale = () =>
+      pageRef.current !== page || loadedPageRef.current === page;
+    try {
+      const saved = await loadPageStrokes(documentId, page);
+      if (stale()) return;
+      // 읽기 전에 그 쪽에 쓴 획은 저장본 뒤에 붙인다.
+      const drawn = strokesRef.current;
+      const next = [...saved, ...drawn];
+      loadedPageRef.current = page;
+      delete waitingRef.current[page];
+      setUnread(false);
+      setStrokes(next);
+      allStrokesRef.current[page] = next;
+      if (drawn.length > 0) await savePageStrokes(documentId, page, next);
+    } catch {
+      if (!stale()) setUnread(true);
+    }
+  }, [documentId, currentPage, setStrokes]);
+
+  useEffect(() => {
+    if (documentRef.current !== documentId) {
+      documentRef.current = documentId;
+      waitingRef.current = {};
+    } else if (loadedPageRef.current !== pageRef.current) {
+      if (strokesRef.current.length > 0)
+        waitingRef.current[pageRef.current] = strokesRef.current;
+    }
+    pageRef.current = currentPage;
+    loadedPageRef.current = null;
+    // 앞 쪽 획이 이 쪽에 남지 않게 먼저 비운다.
+    const waiting = waitingRef.current[currentPage] ?? [];
+    strokesRef.current = waiting;
+    setStrokes(waiting);
+    setUnread(false);
+    void readPage();
+  }, [documentId, currentPage, readPage, setStrokes]);
+
   const handleStrokeAdd = (stroke: Stroke) => {
     addStroke({ ...stroke, pageNumber: currentPage });
     scheduleSave([...strokes, { ...stroke, pageNumber: currentPage }]);
@@ -113,7 +157,10 @@ export function PdfDrawingFullscreen({
       await savePageStrokes(documentId, p, []);
     }
     allStrokesRef.current = {};
+    waitingRef.current = {};
     setStrokes([]);
+    loadedPageRef.current = currentPage;
+    setUnread(false);
     setShowClearModal(false);
   };
 
@@ -135,7 +182,9 @@ export function PdfDrawingFullscreen({
     setCurrentPage(1);
     setTotalPages(1);
     setStrokes([]);
+    strokesRef.current = [];
     allStrokesRef.current = {};
+    waitingRef.current = {};
   };
 
   const handlePdfRemove = async () => {
@@ -143,7 +192,9 @@ export function PdfDrawingFullscreen({
       await savePageStrokes(documentId, p, []);
     }
     allStrokesRef.current = {};
+    waitingRef.current = {};
     setStrokes([]);
+    strokesRef.current = [];
     setUploadedPdf(null);
     setCurrentPage(1);
     setTotalPages(5);
@@ -176,6 +227,12 @@ export function PdfDrawingFullscreen({
       <div className="flex flex-1 overflow-hidden">
         {/* 캔버스 영역 */}
         <div className="bg-gray-11 relative flex flex-1 flex-col overflow-hidden">
+          {unread && (
+            <UnreadDraftNotice
+              warning="다시 읽기 전에 닫으면 지금 쓰는 필기는 남지 않아요."
+              onReload={() => void readPage()}
+            />
+          )}
           <div className="relative flex-1 overflow-hidden">
             <PdfDrawingOverlay
               pdfFile={effectivePdfFile}

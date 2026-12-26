@@ -13,14 +13,15 @@ import type { NoteEventScreen } from '@/shared/lib/analytics/note-events';
 import { Eraser, Pencil, Redo2, Trash2, Undo2 } from 'lucide-react';
 
 import { photosBottom } from '../lib/photo-geometry';
-import { loadPageStrokes, savePageStrokes } from '../model/drawing-storage';
 import { useFingerWrite } from '../model/use-finger-write';
 import { useInkEvents, useInkShortcuts } from '../model/use-ink-events';
+import { useStrokeDraft } from '../model/use-stroke-draft';
 import { useStrokes } from '../model/use-strokes';
 import type { DrawingTool, PhotoBox, Stroke } from '../types';
 import { DrawingCanvas } from './drawing-canvas';
 import { InkPhotos } from './ink-photos';
 import { PAD_COLORS, PEN_SIZES } from './pen-tokens';
+import { HeldDraftNotice, UnreadDraftNotice } from './unread-draft-notice';
 
 /* ─────────────────────────────────────────────────────
  * SolutionDrawingPad — 풀이공유용 손글씨 입력 패드
@@ -141,8 +142,6 @@ const PAPER_STYLE = {
   },
 } as const;
 
-const AUTOSAVE_DEBOUNCE_MS = 800;
-
 export function SolutionDrawingPad({
   onStrokesChange,
   height = DEFAULT_HEIGHT,
@@ -200,13 +199,6 @@ export function SolutionDrawingPad({
   }, [redoStrokes, onUndoRedo]);
   useInkShortcuts(undo, redo);
 
-  // 자동저장 상태: 마지막 저장 시각(HH:MM). null이면 아직 저장 안 됨.
-  const [savedAt, setSavedAt] = useState<string | null>(null);
-  const restoredRef = useRef(false);
-  const initialStrokesRef = useRef(initialStrokes);
-  const restoreGenerationRef = useRef(0);
-  const resetVersionRef = useRef(resetVersion);
-
   const onStrokesChangeRef = useRef(onStrokesChange);
   onStrokesChangeRef.current = onStrokesChange;
 
@@ -214,62 +206,20 @@ export function SolutionDrawingPad({
     onStrokesChangeRef.current?.(strokes);
   }, [strokes]);
 
-  // 마운트 시 1회 복원 (persistKey 있을 때만)
+  const initialStrokesRef = useRef(initialStrokes);
+  // 밖에서 쥔 문서에 이미 획·기록이 있으면(패드만 다시 만들어진 경우) 저장본으로 덮어 기록을 지우지 않는다.
   const alreadyEdited =
     (externalStore?.undoCount ?? 0) > 0 ||
     (externalStore?.strokes.length ?? 0) > 0;
-  useEffect(() => {
-    if (!persistKey || restoredRef.current) return;
-    restoredRef.current = true;
-    // 밖에서 쥔 문서에 이미 획·기록이 있으면(패드만 다시 만들어진 경우) 저장본으로 덮어 기록을 지우지 않는다.
-    if (alreadyEdited) return;
-    const restoreGeneration = restoreGenerationRef.current;
-    let alive = true;
-    void loadPageStrokes(persistKey, 0).then((saved) => {
-      if (
-        alive &&
-        restoreGeneration === restoreGenerationRef.current &&
-        saved.length > 0
-      ) {
-        setStrokes(saved);
-      } else if (
-        alive &&
-        restoreGeneration === restoreGenerationRef.current &&
-        initialStrokesRef.current?.length
-      ) {
-        setStrokes(initialStrokesRef.current);
-      }
-    });
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [persistKey, setStrokes]);
-
-  useEffect(() => {
-    if (Object.is(resetVersionRef.current, resetVersion)) return;
-    resetVersionRef.current = resetVersion;
-    restoreGenerationRef.current += 1;
-    clearStrokes();
-    setSavedAt(null);
-    if (persistKey) void savePageStrokes(persistKey, 0, []);
-  }, [clearStrokes, persistKey, resetVersion]);
-
-  // 획 변경 시 디바운스 자동저장 + "저장됨 HH:MM" 표시 (persistKey 있을 때만)
-  useEffect(() => {
-    if (!persistKey || !restoredRef.current) return;
-    const timer = window.setTimeout(() => {
-      void savePageStrokes(persistKey, 0, strokes).then(() => {
-        setSavedAt(
-          new Date().toLocaleTimeString('ko-KR', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        );
-      });
-    }, AUTOSAVE_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [persistKey, strokes]);
+  const { savedAt, unread, reload, asking, resume, discard } = useStrokeDraft({
+    persistKey,
+    resetVersion,
+    strokes,
+    setStrokes,
+    clearStrokes,
+    initialStrokesRef,
+    alreadyEdited,
+  });
 
   // 캔버스 너비 측정 (좌표 정규화 기준)
   useEffect(() => {
@@ -313,6 +263,14 @@ export function SolutionDrawingPad({
 
   return (
     <div className={cn('flex flex-col gap-3 select-none', className)}>
+      {unread && <UnreadDraftNotice onReload={reload} />}
+      {asking && (
+        <HeldDraftNotice
+          onResume={resume}
+          onDiscard={discard}
+        />
+      )}
+
       {/* ── 캔버스 ── */}
       <div
         ref={surfaceRef}
