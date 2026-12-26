@@ -298,13 +298,14 @@ export const NoteWorkPane = ({
       <div className="border-gray-2 flex flex-wrap items-center gap-2.5 border-t p-3">
         <span
           // 데스크톱의 좁은 노트 칸(1024)에서는 한 줄을 지키고, 글은 '·' 뒤에서만 두 줄이 된다(시안 p58-day .ft).
-          className="font-label-heading text-gray-7 shell:@max-md:min-w-0 shell:@max-md:basis-0 flex grow items-center gap-1.5"
+          className="font-label-heading text-gray-7 shell:@max-md:basis-0 flex grow items-center gap-1.5"
           aria-live="polite"
         >
           <i className="bg-system-success size-2 shrink-0 rounded-full" />
+          {/* nbsp 로는 좁은 칸에서 글자 단위로 갈린다. 두 덩어리를 각각 nowrap 으로 묶는다. */}
           <span>
-            {'자동\u00a0저장\u00a0· '}
-            {(savedAt ?? '쓰면 바로').replaceAll(' ', '\u00a0')}
+            <span className="whitespace-nowrap">자동 저장 ·</span>{' '}
+            <span className="whitespace-nowrap">{savedAt ?? '쓰면 바로'}</span>
           </span>
         </span>
         <Button
