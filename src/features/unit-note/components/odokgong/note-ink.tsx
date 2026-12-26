@@ -394,12 +394,13 @@ export const useNoteInk = (
     const cleared = clearedRef.current[draftKey] ?? 0;
     const base = baseRef.current;
     const strokes = store.strokes;
+    // 기다리는 사이에 쪽이 넘어가면 칸이 비워지므로, 함께 남길 값은 기다리기 전에 잡는다.
+    const legacyMoved = legacyMovedRef.current || undefined;
     const photos = await photosToDraft(store.photos, {
       onTrim: notifyDraftTrimmed,
     });
     if (cleared !== (clearedRef.current[draftKey] ?? 0)) return;
     try {
-      const legacyMoved = legacyMovedRef.current || undefined;
       await saveNoteDraft(
         draftKey,
         JSON.stringify({ base, strokes, photos, legacyMoved })
