@@ -393,6 +393,7 @@ export const ProgramMaterialPane = ({
                 type="button"
                 variant="outlined"
                 size="small"
+                className="text-orange-10"
                 aria-label={`${anchor} 노트에 붙이기`}
                 disabled={already || full}
                 onClick={() => {

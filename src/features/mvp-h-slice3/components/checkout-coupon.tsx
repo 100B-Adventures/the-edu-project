@@ -139,7 +139,7 @@ export const CheckoutCouponBox = ({
 export const CheckoutCouponPolicy = () => (
   <Card data-testid="checkout-coupon-policy">
     <Card.Title>58일 프로그램은 쿠폰 없이 결제해요</Card.Title>
-    <p className="font-body2-heading text-gray-9 mt-content-gap">
+    <p className="font-body2-heading text-text-main mt-content-gap">
       실전편 메일 쿠폰은 전자책 이론편 전용이에요. 레벨 테스트 공유 혜택은
       확정되면 결제 금액에 자동 반영돼요.
     </p>

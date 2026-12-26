@@ -85,7 +85,7 @@ export const LevelBar = ({ overview }: { overview: ReviewOverview }) => {
           </span>
         </div>
       </div>
-      <span className="border-orange-9 text-orange-10 font-headline2-heading rounded-card min-h-control-sm ml-auto flex items-center border-2 px-4">
+      <span className="border-orange-9 text-orange-10 font-headline2-heading rounded-card min-h-control-sm ml-auto flex items-center border px-4">
         {(wallet.data?.balance ?? 0).toLocaleString('ko-KR')} P
       </span>
     </section>
@@ -181,7 +181,7 @@ export const QuestSection = ({
             return (
               <li
                 key={item.position}
-                className="min-w-0"
+                className="flex min-w-0"
               >
                 <Button
                   variant="unstyled"
@@ -192,7 +192,7 @@ export const QuestSection = ({
                   }
                   onClick={() => onOpen(item)}
                   data-testid="review-quest-item"
-                  className="border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad hover:shadow-popover tablet:gap-2 flex w-full flex-col items-start gap-1.5 border bg-white p-2 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+                  className="border-line-line1 rounded-card hover:border-orange-9 tablet:p-card-pad hover:shadow-popover tablet:gap-2 flex h-full w-full flex-col items-start justify-start gap-1.5 border bg-white p-2 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
                 >
                   <QuestThumb
                     url={item.thumbUrl}
@@ -214,7 +214,7 @@ export const QuestSection = ({
                   )}
                   {item.expReward ? (
                     <span
-                      className="font-label-heading text-orange-10 border-orange-9 rounded-pill tablet:px-3 border px-2 whitespace-nowrap"
+                      className="font-label-heading text-orange-10 bg-orange-1 rounded-pill tablet:px-3 px-2 py-0.5 whitespace-nowrap"
                       data-testid="quest-item-exp"
                     >
                       +{item.expReward} EXP

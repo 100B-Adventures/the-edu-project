@@ -14,10 +14,13 @@ export const LEVEL_WHO = [
 ] as const;
 
 export const LevelIntroHeading = () => (
-  <h1 className="font-display-intro text-text-main">
+  // 둘째 줄은 시안처럼 한 줄이다. 2단 왼쪽 칸(1200~1439)이 좁으면 칸 폭에 맞춰 글자를 줄여 옆 카드를 덮지 않는다.
+  <h1 className="font-display-intro text-text-main text-[length:min(var(--type-display-intro-size),12cqw)]">
     25분 뒤,
     <br />
-    <em className="text-orange-9 not-italic">내 풀이가 리포트가 돼요</em>
+    <em className="text-orange-9 whitespace-nowrap not-italic">
+      내 풀이가 리포트가 돼요
+    </em>
   </h1>
 );
 
@@ -82,7 +85,7 @@ const LevelResultPreview = ({ cohortText }: { cohortText?: string | null }) => (
       )}
     </div>
     <div className="rounded-card border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white shadow-sm">
-      <p className="font-caption-heading text-orange-11">
+      <p className="font-caption-heading text-orange-11 bg-orange-1 self-start rounded-md px-2 py-1">
         AI 분석 리포트 · 결과 예시
       </p>
       <div className="flex flex-col">
@@ -97,29 +100,31 @@ const LevelResultPreview = ({ cohortText }: { cohortText?: string | null }) => (
       <ol
         aria-label="노트 습관 5단계 중 2단계"
         data-testid="level-habit-steps"
-        className="flex items-center gap-2"
+        className="before:bg-gray-3 relative flex items-center justify-between before:absolute before:inset-x-3 before:top-1/2 before:h-0.5"
       >
+        {/* 시안 .lv5: 선으로 이은 5칸. 지난 칸은 주황 테두리, 지금 칸은 채움 + 옅은 고리. */}
         {[1, 2, 3, 4, 5].map((step) => (
           <li
             key={step}
             data-state={step < 2 ? 'done' : step === 2 ? 'current' : 'todo'}
             className={cn(
-              'font-caption-heading flex size-6 items-center justify-center rounded-full border',
-              step <= 2
-                ? 'border-orange-9 bg-orange-9 text-white'
-                : 'border-line-line1 text-gray-9 bg-white'
+              'font-caption-heading relative flex size-6 items-center justify-center rounded-full border-2',
+              step < 2 && 'border-orange-9 text-orange-9 bg-white',
+              step === 2 &&
+                'border-orange-9 bg-orange-9 ring-orange-1 text-white ring-4',
+              step > 2 && 'border-gray-3 text-gray-9 bg-white'
             )}
           >
             {step}
           </li>
         ))}
       </ol>
-      <p className="font-body2-normal text-gray-10">
+      <p className="font-caption-heading text-text-main rounded-card border-orange-3 bg-orange-1 border px-3 py-2.5">
         풀이 방향은 잡지만, 정의와 조건을 말로 정리하기 전에 계산으로 넘어가요.
       </p>
       <p
         data-testid="level-personal-note"
-        className="font-caption-normal text-gray-10 border-orange-9 border-l-2 pl-3"
+        className="font-caption-heading text-gray-10 border-orange-9 bg-orange-1 border-l-3 px-3 py-2"
       >
         지우가 적은 “해설은 이해되는데 다시 못 풀어요”도 함께 읽었어요.
       </p>
@@ -207,10 +212,18 @@ export const LevelRoute = () => (
     data-testid="level-route"
     className="font-caption-heading text-gray-10 gap-inline-gap flex flex-wrap items-center"
   >
+    {/* 시안 .v318-route i: 진한 주황에서 옅어지는 점 3개 */}
+    <span
+      aria-hidden
+      data-testid="level-route-dots"
+      className="mr-2 flex gap-5"
+    >
+      <i className="bg-orange-9 size-2 rounded-full" />
+      <i className="bg-orange-6 size-2 rounded-full" />
+      <i className="bg-orange-4 size-2 rounded-full" />
+    </span>
     <span>지금 성적·풀이 입력</span>
-    <span aria-hidden>·</span>
     <span>25분</span>
-    <span aria-hidden>·</span>
     <b className="text-orange-10">AI 시각 리포트</b>
   </p>
 );
@@ -229,7 +242,7 @@ export const LevelIntro = ({
   const ready = count === LEVEL_WHO.length;
   return (
     <div className="desktop:gap-12 desktop:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] grid grid-cols-1 items-start gap-7">
-      <div className="flex flex-col gap-7">
+      <div className="@container flex flex-col gap-7">
         {header}
         <div
           role="group"
@@ -275,12 +288,12 @@ export const LevelIntro = ({
             ? '레벨 테스트 시작 · 약 25분'
             : `${count}/3 · 셋 다 맞으면 시작`}
         </Button>
-        <p className="font-caption-normal text-gray-9">
+        <p className="font-body2-normal text-gray-9 text-center font-semibold">
           떨어져도 지금 수준과 갈 방향을 받아 가요
         </p>
         <p
           data-testid="level-guest-note"
-          className="font-caption-normal text-gray-9"
+          className="font-caption-normal text-gray-9 text-center"
         >
           로그인 없이 시작해요. 결과를 저장할 때만 카카오로 3초 로그인.
         </p>

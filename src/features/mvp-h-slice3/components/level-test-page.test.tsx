@@ -201,6 +201,13 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     expect(screen.queryByText(/정원|\d+\/\d+ 시작/)).toBeNull();
   });
 
+  test('T-LT-D5 첫 화면 설명 글 색은 시안 .lead(ink-2)다', async () => {
+    renderWithProviders(<LevelTestPage />);
+    expect(
+      await screen.findByText(/성적을 넣으면 현재 수준에 맞춘/)
+    ).toHaveClass('text-gray-10');
+  });
+
   test('T-LT-L8-2 서버가 답하지 못해도 알약 자리는 기본 1기로 채운다', async () => {
     mocks.publicCatalog.mockResolvedValue(null);
     renderWithProviders(<LevelTestPage />);

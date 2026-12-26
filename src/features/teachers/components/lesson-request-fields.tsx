@@ -207,7 +207,8 @@ export const LessonRequestFields = (props: LessonRequestFieldsProps) => {
                   onClick={() => props.onGrade(item)}
                   className={cn(
                     chipClass(props.grade === item),
-                    index === GRADES.length - 1 && 'basis-full text-left'
+                    index === GRADES.length - 1 &&
+                      'basis-full justify-start text-left'
                   )}
                 >
                   {item}

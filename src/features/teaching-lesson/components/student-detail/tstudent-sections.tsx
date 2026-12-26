@@ -97,10 +97,27 @@ export const unansweredQuestionChip = (
     : `질문 ${open.length}건 답 안 함`;
 };
 
+const SCHOOL_LEVEL: Record<string, string> = {
+  ELEMENTARY: '초등학교',
+  MIDDLE: '중학교',
+  HIGH: '고등학교',
+};
+
+/** 서버는 방의 학교급을 코드로 준다("HIGH 2"). 모르는 코드(OTHER 등)는 쓰지 않고, 코드가 아닌 글은 그대로 둔다. */
+export const schoolText = (label: string | null | undefined) => {
+  if (!label) return null;
+  const match = /^([A-Z_]+)(?: (\d+))?$/.exec(label);
+  if (!match) return label;
+  const level = SCHOOL_LEVEL[match[1]!];
+  if (!level) return null;
+  return match[2] ? `${level} ${match[2]}학년` : level;
+};
+
 export const ProfileCard = ({ overview }: { overview: StudentOverview }) => {
   const { profile, counts, activity14d } = overview;
   const streak = studyStreak(activity14d);
   const unanswered = unansweredQuestionChip(overview.stuck);
+  const school = schoolText(profile.schoolLabel);
   return (
     <section
       aria-label="학생 요약"
@@ -115,26 +132,24 @@ export const ProfileCard = ({ overview }: { overview: StudentOverview }) => {
       </div>
       <div className="min-w-0">
         <h1 className="font-display-2 text-text-main">{profile.name}</h1>
-        {profile.schoolLabel && (
-          <p className="font-body2-heading text-gray-10 my-1">
-            {profile.schoolLabel}
-          </p>
+        {school && (
+          <p className="font-body2-heading text-gray-10 mt-1.5">{school}</p>
         )}
-        <div className="gap-content-gap flex flex-wrap">
+        <div className="gap-content-gap mt-2.5 flex flex-wrap">
           {streak > 0 && (
-            <span className="border-orange-3 bg-orange-1 text-orange-11 font-label-heading rounded-pill min-h-control-sm inline-flex items-center border px-3">
+            <span className="tstu-chip border-orange-3 bg-orange-1 text-orange-11">
               연속 {streak}일
             </span>
           )}
           {counts.missedDays !== null && (
-            <span className="border-line-line1 text-gray-10 font-label-heading rounded-pill min-h-control-sm inline-flex items-center border px-3">
+            <span className="tstu-chip border-line-line1 text-gray-10 bg-system-background">
               못 한 날 {counts.missedDays}
             </span>
           )}
           {unanswered && (
             <span
               data-testid="tstu-unanswered-chip"
-              className="border-system-warning text-system-warning-text font-label-heading rounded-pill min-h-control-sm inline-flex items-center border px-3"
+              className="tstu-chip border-system-warning text-system-warning-text"
             >
               {unanswered}
             </span>
@@ -185,7 +200,7 @@ export const ActivityCard = ({
     >
       <CardTitle hint="하루 공부 시간(분)">최근 2주 활동</CardTitle>
       <div className="tstu-bars">
-        <div className="tstu-axis font-caption-normal text-gray-9 flex flex-col justify-between text-right">
+        <div className="tstu-axis font-caption-heading text-gray-9 flex flex-col justify-between text-right">
           {ticks.map((tick) => (
             <span key={tick}>{tick}</span>
           ))}
@@ -209,7 +224,7 @@ export const ActivityCard = ({
                 <i style={{ height: `${height}%` }} />
                 <span
                   className={cn(
-                    'font-caption-normal',
+                    'font-caption-heading',
                     today
                       ? 'text-orange-9 font-bold'
                       : missed
@@ -249,7 +264,7 @@ export const ActivityCard = ({
             aria-hidden="true"
             className="bg-gray-4 inline-block size-2.5 rounded-xs"
           />
-          쉬는 날은 회색 선
+          쉬는 날
         </span>
         <span className="text-system-warning-text">X 못 한 날</span>
       </p>
@@ -385,39 +400,43 @@ export const RecentNotes = ({
             <li
               key={note.noteId}
               data-testid="recent-note-card"
-              className={cn(
-                'tstu-note rounded-section border',
-                on ? 'border-orange-9' : 'border-line-line1',
-                'bg-gray-1'
-              )}
+              className="gap-inline-gap flex min-w-0 flex-col"
             >
-              <Link
-                href={`/dashboard/teacher/students/${studentId}/notes/${note.nodeId}`}
-                data-testid="recent-note-card-link"
-                className="min-h-touch-min absolute inset-0"
-              >
-                {note.thumbnailUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={note.thumbnailUrl}
-                    alt=""
-                    className="size-full object-cover object-top"
-                  />
+              <div
+                className={cn(
+                  'tstu-note rounded-section border',
+                  on ? 'border-orange-9' : 'border-line-line1',
+                  'bg-gray-1'
                 )}
-                <span className="border-orange-9 text-orange-11 font-caption-heading rounded-button absolute top-2 right-2 border bg-white px-2">
-                  {pins > 0
-                    ? `핀 ${pins}`
-                    : note.unconfirmed
-                      ? '확인 전'
-                      : '핀 0'}
-                </span>
-                <span className="font-label-heading absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pt-6 pb-2 text-white">
-                  {note.title}
-                  <small className="font-caption-normal block opacity-85">
-                    {monthDayLabel(note.at)}
-                  </small>
-                </span>
-              </Link>
+              >
+                <Link
+                  href={`/dashboard/teacher/students/${studentId}/notes/${note.nodeId}`}
+                  data-testid="recent-note-card-link"
+                  className="min-h-touch-min absolute inset-0"
+                >
+                  {note.thumbnailUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={note.thumbnailUrl}
+                      alt=""
+                      className="size-full object-cover object-top"
+                    />
+                  )}
+                  <span className="border-orange-9 text-orange-11 font-caption-heading rounded-button absolute top-2 right-2 border bg-white px-2">
+                    {pins > 0
+                      ? `핀 ${pins}`
+                      : note.unconfirmed
+                        ? '확인 전'
+                        : '핀 0'}
+                  </span>
+                  <span className="font-label-heading absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pt-6 pb-2 text-white">
+                    {note.title}
+                    <small className="font-caption-normal block opacity-85">
+                      {monthDayLabel(note.at)}
+                    </small>
+                  </span>
+                </Link>
+              </div>
               <Button
                 variant="unstyled"
                 type="button"
@@ -426,7 +445,8 @@ export const RecentNotes = ({
                 data-testid="recent-note-attach"
                 onClick={() => onToggle?.(attachment)}
                 className={cn(
-                  'tstu-note-attach font-caption-heading rounded-button min-h-touch-min min-w-touch-min absolute top-2 left-2 z-10 border px-2',
+                  // 카드 위에 얹으면 좁은 카드(1024)에서 핀 수를 가린다. 카드 아래 줄에 둔다.
+                  'tstu-note-attach font-caption-heading rounded-button min-h-touch-min w-full border px-2',
                   on
                     ? 'border-orange-9 bg-orange-9 text-white'
                     : 'border-line-line1 text-text-main bg-white'

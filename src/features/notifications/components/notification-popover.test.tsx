@@ -1,6 +1,6 @@
 import { notification as notificationEntity } from '@/entities/notification';
 import { NotificationPopover } from '@/features/notifications/components/notification-popover';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   refetchUnread: vi.fn(),
   markAsRead: vi.fn(),
   deleteNotifications: vi.fn(),
+  deleteAll: vi.fn(),
   role: 'ROLE_TEACHER',
 }));
 
@@ -34,7 +35,10 @@ vi.mock('@/features/notifications/hooks/use-notifications', () => ({
   useNotifications: () => mocks.notifications(),
   useUnreadNotifications: () => mocks.unread(),
   useMarkAsRead: () => ({ mutate: mocks.markAsRead }),
-  useDeleteNotifications: () => ({ mutateAsync: mocks.deleteNotifications }),
+  useDeleteNotifications: () => ({
+    mutate: mocks.deleteAll,
+    mutateAsync: mocks.deleteNotifications,
+  }),
 }));
 
 vi.mock('@/shared/lib/analytics', () => ({
@@ -136,6 +140,34 @@ describe('S13 알림 목록 상호작용', () => {
 
     expect(mocks.markAsRead).toHaveBeenCalledWith([52]);
     expect(mocks.push).toHaveBeenCalledWith('/study-rooms/7/homework/19');
+  });
+
+  it('전체 삭제는 서버가 성공한 뒤에만 "삭제되었습니다"를 알린다', async () => {
+    const user = userEvent.setup();
+    render(<NotificationPopover />);
+    await user.click(screen.getByRole('button', { name: '알림 확인' }));
+    await user.click(screen.getByRole('button', { name: '전체 삭제' }));
+    await user.click(screen.getByRole('button', { name: '삭제' }));
+
+    expect(mocks.deleteAll).toHaveBeenCalledWith([41], expect.anything());
+    expect(screen.queryByText('전체 알림이 삭제되었습니다.')).toBeNull();
+
+    act(() => mocks.deleteAll.mock.calls[0]?.[1].onSuccess());
+    expect(screen.getByText('전체 알림이 삭제되었습니다.')).toBeInTheDocument();
+  });
+
+  it('전체 삭제가 실패하면 삭제됐다고 알리지 않고 확인 창을 닫는다', async () => {
+    const user = userEvent.setup();
+    render(<NotificationPopover />);
+    await user.click(screen.getByRole('button', { name: '알림 확인' }));
+    await user.click(screen.getByRole('button', { name: '전체 삭제' }));
+    await user.click(screen.getByRole('button', { name: '삭제' }));
+
+    act(() => mocks.deleteAll.mock.calls[0]?.[1].onError());
+    expect(screen.queryByText('전체 알림이 삭제되었습니다.')).toBeNull();
+    expect(
+      screen.queryByText('전체 알림을 삭제하시겠습니까?')
+    ).not.toBeInTheDocument();
   });
 
   it('기존 개별 삭제 동작을 보존한다', async () => {

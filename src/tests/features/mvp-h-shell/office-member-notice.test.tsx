@@ -36,6 +36,14 @@ const mocks = vi.hoisted(() => ({
   notices: vi.fn(),
   teacherList: vi.fn(),
   studentList: vi.fn(),
+  lectures: vi.fn(),
+  course: null as string | null,
+}));
+vi.mock('next/navigation', () => ({
+  useSearchParams: () =>
+    new URLSearchParams(mocks.course ? `course=${mocks.course}` : ''),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/study-rooms/7/note',
 }));
 
 vi.mock('@/features/qna/components/detail/teacher-qna-cards', () => ({
@@ -43,7 +51,7 @@ vi.mock('@/features/qna/components/detail/teacher-qna-cards', () => ({
 }));
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
   useOfficeSummaryQuery: () => mocks.summary,
-  useRoomLecturesQuery: () => ({ data: undefined }),
+  useRoomLecturesQuery: () => ({ data: mocks.lectures() }),
   useNoticesQuery: (...args: unknown[]) => mocks.notices(...args),
 }));
 vi.mock('@/features/study-notes/hooks', () => ({
@@ -155,6 +163,16 @@ const renderFrame = (
 /** a 가 b 보다 DOM 에서 앞에 있다. */
 const before = (a: Element, b: Element) =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+vi.mock(
+  '@/features/study-rooms/components/office/teacher-ops-previews',
+  () => ({
+    LatestLectureRow: ({ lecture }: { lecture: { lessonId: number } }) => (
+      <div data-testid="ops-latest-lecture">{lecture.lessonId}</div>
+    ),
+    PendingQuestionList: () => <ul data-testid="ops-pending-questions" />,
+  })
+);
 
 describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room·t.room)', () => {
   beforeEach(() => {
@@ -489,5 +507,60 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     expect(screen.queryByTestId('office-stat-submitted')).toBeNull();
     expect(screen.queryByTestId('office-stat-behind')).toBeNull();
     expect(screen.queryByTestId('office-stat-unsubmitted')).toBeNull();
+  });
+
+  it('T-TROOM-OPS-6 강의 운영 카드는 고른 강좌의 가장 최근 강의를, 강의 수는 녹화 강의 수를 보인다', () => {
+    mocks.summary.data = {
+      roomName: '방',
+      teacherName: '김지훈',
+      memberCounts: { teacher: 1, student: 3 },
+      noteCount: 1,
+      lectureCount: 49, // 수업노트 수. 강의 수로 쓰면 안 된다.
+      recordedLectureCount: 3,
+    };
+    const lecture = (lessonId: number, courseId: number, orderNo: number) => ({
+      lessonId,
+      courseId,
+      orderNo,
+      title: `강의 ${lessonId}`,
+      courseTitle: `과목 ${courseId}`,
+      durationSec: null,
+      thumbnailUrl: null,
+      progressStatus: 'NOT_STARTED',
+      materialUrl: null,
+    });
+    // 서버 순서(강좌·순번)의 마지막 줄(5)은 최근 강의가 아니다.
+    mocks.lectures.mockReturnValue([
+      lecture(12, 1, 1),
+      lecture(30, 2, 1),
+      lecture(5, 2, 2),
+    ]);
+    mocks.course = '1';
+    const first = renderFrame('teacher', 'note');
+    expect(screen.getByTestId('ops-latest-lecture')).toHaveTextContent('12');
+    expect(screen.getByText('강의 3개')).toBeTruthy();
+    expect(screen.queryByText('강의 49개')).toBeNull();
+    first.unmount();
+    mocks.course = null;
+    renderFrame('teacher', 'note');
+    expect(screen.getByTestId('ops-latest-lecture')).toHaveTextContent('30');
+    mocks.lectures.mockReset();
+  });
+
+  it('T-TROOM-OPS-7 오늘 제출·미제출 칩은 초점을 받는 구성원 칸으로 간다', () => {
+    mocks.summary.data = {
+      roomName: '방',
+      teacherName: '김지훈',
+      memberCounts: { teacher: 1, student: 3 },
+      noteCount: 1,
+      submittedTodayCount: 1,
+      unsubmittedTodayCount: 2,
+    };
+    renderFrame('teacher', 'note');
+    const strip = screen.getByTestId('office-member-strip');
+    expect(strip).toHaveAttribute('tabindex', '-1');
+    for (const id of ['office-stat-submitted', 'office-stat-unsubmitted']) {
+      expect(screen.getByTestId(id)).toHaveAttribute('href', `#${strip.id}`);
+    }
   });
 });

@@ -69,6 +69,17 @@
   width: var(--spacing-tstu-avatar-mobile);
   height: var(--spacing-tstu-avatar-mobile);
 }
+/* 시안 _shell.css .chip */
+.tstu-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-width: 1px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
 /* 학생 상세 390: 시안 t-student.html 1023 이하(.pf h1 26px · .av 26px · .st3 b 22px · small 12px) */
 @media (max-width: 1023px) {
   .tstu-pf h1 {
@@ -144,6 +155,8 @@
 .tstu-bar > span {
   position: absolute;
   bottom: -28px;
+  font-size: 11.5px; /* 시안 .bars .b span. 더 크면 두 줄이 막대 선을 덮는다 */
+  line-height: 1.15; /* 시안 .bars .b span: 두 줄(26·오늘)이 막대 선을 덮지 않는다 */
   text-align: center;
   white-space: nowrap;
 }

@@ -172,7 +172,9 @@ export const SolveBoard = ({
   return (
     <div
       className={cn(
-        paper && 'bg-odok-note-bg rounded-card p-card-pad shell:p-content-gap'
+        paper &&
+          // 시안 solve.html: 종이 둘레의 회색 바탕은 둥근 상자가 아니라 영역 끝까지 깔린다
+          'bg-odok-note-bg p-card-pad shell:p-content-gap max-shell:-mx-2 shell:-ml-4'
       )}
     >
       <div

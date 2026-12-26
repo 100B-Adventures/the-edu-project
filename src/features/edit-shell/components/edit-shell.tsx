@@ -309,6 +309,9 @@ export const EditShell = ({
       <div
         className={cn(
           'group/shell gap-content-gap shell:min-h-[calc(100dvh-6rem)] flex min-w-0 flex-col',
+          // 학생·선생님 틀의 풀이·백지는 위 막대가 없다: 아래 도구 막대가 화면 바닥에 붙도록 화면 높이를 다 쓴다(위 여백 16px 만 뺀다)
+          solveScreen &&
+            'shell:[[data-odok-shell]_&]:min-h-[calc(100dvh-1rem)]',
           full &&
             'bg-gray-white fixed inset-0 z-(--z-layer-dialog) gap-0 overflow-auto'
         )}

@@ -127,14 +127,21 @@ export const restoreLostPhotos = (
   saved: PhotoObject[]
 ): PhotoObject[] => {
   const result = [...photos];
+  let missing = 0; // 서버 판에 없는 사진. 뒤 사진의 자리를 그만큼 당긴다.
+  let unplaced = 0; // 자리를 안 적은 옛 초안. 적힌 순서대로 맨 아래에 깐다.
+  // `lost` 는 겹침 순서대로 적혀 있다(lostPhotos).
   for (const entry of lost ?? []) {
     // 옛 배경은 서버 판에 아직 안 바뀐 채(legacy)일 수도, 다른 기기가 바꿔 저장했을 수도 있다.
     const found = saved.find(
       (photo) => photo.id === entry.id || (entry.legacy && photo.legacy)
     );
-    if (!found) continue;
+    if (!found) {
+      missing += 1;
+      continue;
+    }
     const { x = found.x, y = found.y, w = found.w, ar = found.ar } = entry;
-    result.splice(entry.index ?? 0, 0, { ...found, x, y, w, ar });
+    const at = entry.index === undefined ? unplaced++ : entry.index - missing;
+    result.splice(at, 0, { ...found, x, y, w, ar });
   }
   return result;
 };

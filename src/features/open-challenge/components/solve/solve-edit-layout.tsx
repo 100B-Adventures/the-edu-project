@@ -264,9 +264,9 @@ export const SolveEditLayout = ({
               label="내 학습으로"
               aria-label="내 학습으로"
               icon="arrow"
-              className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min shrink-0 justify-center transition-colors duration-150 [&>span]:sr-only"
+              className="text-text-main hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min shrink-0 justify-center transition-colors duration-150 [&>span]:sr-only"
             />
-            <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
+            <h1 className="font-headline2-heading max-odok-wide:text-odok-ptitle-sm text-text-main whitespace-nowrap">
               문제 풀이
             </h1>
             {sourceChip && (

@@ -16,6 +16,8 @@ type RoomCardProps = {
   metaLine?: string;
   /** 머리 카드 오른쪽 진행률 막대. 없으면 안 그린다. */
   progress?: { label: string; percent: number };
+  /** 머리 카드 안 상태 칩 줄(선생님 교무실). 주면 진행률 막대는 넓은 화면에서 카드 오른쪽에 선다(시안 t-room .room-hero). */
+  chips?: React.ReactNode;
   href?: string;
   selected?: boolean;
   variant?: 'office' | 'chip' | 'row';
@@ -33,6 +35,7 @@ export const RoomCard = ({
   artSrc,
   metaLine,
   progress,
+  chips,
   href,
   selected = false,
   variant = 'office',
@@ -70,6 +73,34 @@ export const RoomCard = ({
     lectureCount !== undefined ? `강의 ${lectureCount}` : null,
   ].filter(Boolean);
 
+  const progressBar = progress && (
+    <div
+      data-testid="office-progress"
+      className={cn(
+        'gap-inline-gap flex flex-col',
+        chips ? 'w-full md:w-48' : 'max-w-80'
+      )}
+    >
+      <span className="font-caption-heading text-text-main numeric-tabular flex justify-between">
+        <span>{progress.label}</span>
+        <span>{progress.percent}%</span>
+      </span>
+      <span
+        role="progressbar"
+        aria-label={progress.label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress.percent}
+        className="bg-gray-3 rounded-pill block h-2 overflow-hidden"
+      >
+        <span
+          className="bg-orange-9 rounded-pill block h-full"
+          style={{ width: `${progress.percent}%` }}
+        />
+      </span>
+    </div>
+  );
+
   const body = (
     <>
       <div className="min-w-0">
@@ -78,7 +109,12 @@ export const RoomCard = ({
             {kindLabel}
           </span>
         )}
-        <h2 className="font-headline2-heading text-text-main text-heading-wrap line-clamp-2">
+        <h2
+          className={cn(
+            'font-headline2-heading text-text-main text-heading-wrap line-clamp-2',
+            chips && 'office-hero-title'
+          )}
+        >
           {name}
         </h2>
         {teacherName && (
@@ -98,30 +134,8 @@ export const RoomCard = ({
           {stats.join('  ·  ')}
         </p>
       )}
-      {progress && (
-        <div
-          data-testid="office-progress"
-          className="gap-inline-gap flex max-w-80 flex-col"
-        >
-          <span className="font-caption-heading text-text-main numeric-tabular flex justify-between">
-            <span>{progress.label}</span>
-            <span>{progress.percent}%</span>
-          </span>
-          <span
-            role="progressbar"
-            aria-label={progress.label}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress.percent}
-            className="bg-gray-3 rounded-pill block h-2 overflow-hidden"
-          >
-            <span
-              className="bg-orange-9 rounded-pill block h-full"
-              style={{ width: `${progress.percent}%` }}
-            />
-          </span>
-        </div>
-      )}
+      {chips}
+      {!(chips && artSrc) && progressBar}
     </>
   );
 
@@ -130,6 +144,7 @@ export const RoomCard = ({
       className={cn(
         'border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white',
         artSrc && 'gap-block-gap flex-row items-center',
+        chips && 'office-hero flex-wrap',
         variant === 'row' && 'flex-row items-center justify-between',
         className
       )}
@@ -138,16 +153,25 @@ export const RoomCard = ({
         <>
           <span
             data-testid="office-header-art"
-            className="border-line-line1 rounded-card flex size-24 flex-none items-center justify-center overflow-hidden border bg-white"
+            className={
+              chips
+                ? 'office-hero-art flex-none overflow-hidden'
+                : 'border-line-line1 rounded-card flex size-24 flex-none items-center justify-center overflow-hidden border bg-white'
+            }
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={artSrc}
               alt="스터디룸 그림"
-              className="size-20 object-contain"
+              className={
+                chips ? 'size-full object-cover' : 'size-20 object-contain'
+              }
             />
           </span>
-          <div className="gap-content-gap flex min-w-0 flex-col">{body}</div>
+          <div className="gap-content-gap flex min-w-0 flex-1 flex-col">
+            {body}
+          </div>
+          {chips && progressBar}
         </>
       ) : (
         body

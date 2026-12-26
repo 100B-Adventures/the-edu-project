@@ -424,6 +424,7 @@ describe('어떤 쪽인지 모르면 저장하지 않는다 · 올린 사진 쪽
     expect(JSON.parse(moved![1] as string).photos[0]).not.toHaveProperty(
       'legacy'
     );
+    expect(JSON.parse(moved![1] as string).photos[0].id).not.toBe('o1');
     expect(mocks.toast).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
     mocks.loadDraft.mockResolvedValue(null);

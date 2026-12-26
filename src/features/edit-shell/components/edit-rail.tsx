@@ -67,7 +67,7 @@ export const EditRail = ({
           // 아래 도구 막대 높이(--edit-bar-h)는 화면·단계마다 다르다(제출 뒤는 세 줄). 그 위에 앉아야 막대의 단추를 덮지 않는다.
           // 화면에 고정(fixed)하면 끝까지 내렸을 때 제자리로 올라온 막대를 덮는다. 감싼 칸 안에서 붙으면 칸 끝(막대 위)을 넘지 않는다.
           'max-shell:pointer-events-auto max-shell:sticky max-shell:top-auto max-shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+0.5rem)] max-shell:group-data-[full=true]/shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+1.5rem)] max-h-[calc(100dvh-var(--edit-bar-h,7.75rem)-2rem)] overflow-y-auto',
-        'rounded-l-card',
+        'rounded-l-card max-shell:shadow-odok-2',
         folded ? 'w-9' : 'shell:w-21 w-18'
       )}
     >
@@ -107,9 +107,12 @@ export const EditRail = ({
                 'disabled:cursor-not-allowed disabled:opacity-60',
                 'group/launcher rounded-control-compact font-caption-heading relative flex h-13 w-full shrink-0 flex-col items-center justify-center gap-1 whitespace-nowrap',
                 'shell:h-16',
+                // 비용·'준비 중' 꼬리표가 있는 칸은 내용만큼 키운다(고정 높이면 위아래가 잘린다)
+                panel.cost &&
+                  'shell:h-auto shell:min-h-16 h-auto min-h-13 py-0.5',
                 open
                   ? 'bg-orange-1 text-orange-11'
-                  : 'text-gray-9 hover:bg-gray-1'
+                  : 'text-gray-10 hover:bg-gray-1'
               )}
             >
               {/* 시안 .fab button:hover i: 아이콘이 살짝 커진다(.15s) */}
@@ -120,11 +123,14 @@ export const EditRail = ({
               {panel.cost && (
                 <small
                   className={cn(
-                    'bg-orange-1 text-orange-9 font-caption-normal',
+                    'bg-orange-1 text-orange-9 font-caption-heading font-extrabold',
                     // 시안 solve.html:549 `[data-w=cond] .soon{order:-1}`: 조건해석 '준비 중' 은 아이콘 위, 해설 비용(30 EXP)은 이름 아래
                     panel.id === 'condition'
                       ? 'text-orange-11 order-first rounded-md px-1.5'
-                      : 'rounded-pill px-1'
+                      : 'rounded-pill px-1',
+                    // 정의서 day.solnote: 제출 뒤 해설의 '무료' 꼬리표는 초록
+                    panel.cost === '무료' &&
+                      'bg-system-success-alt text-system-success-text'
                   )}
                 >
                   {panel.cost}
@@ -132,7 +138,9 @@ export const EditRail = ({
               )}
               {panel.badge !== undefined && (
                 <span className="bg-gray-12 font-caption-heading absolute top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-white">
-                  {panel.badge}
+                  {typeof panel.badge === 'number' && panel.badge > 99
+                    ? '99+'
+                    : panel.badge}
                 </span>
               )}
             </Button>

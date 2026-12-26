@@ -23,11 +23,7 @@ export const ProgramHero = ({
   const today = days.find((day) => day.dayNo === program?.currentDay);
   const lastDate = formatMonthDay(days[days.length - 1]?.date);
   const sub = today
-    ? [
-        `${today.dayNo}일차`,
-        dayTopic(today),
-        lastDate && `${lastDate} 끝`,
-      ]
+    ? [`${today.dayNo}일차`, dayTopic(today), lastDate && `${lastDate} 끝`]
         .filter(Boolean)
         .join(' · ')
     : program && program.currentDay === 0
@@ -49,7 +45,7 @@ export const ProgramHero = ({
     >
       <div className="min-w-0">
         <h1 className="font-headline1-heading max-shell:font-headline2-heading text-text-main text-heading-wrap">
-          {head.lead} <em className="text-orange-10 not-italic">{head.em}</em>
+          {head.lead} <em className="text-orange-9 not-italic">{head.em}</em>
         </h1>
         <p
           title={sub}
@@ -86,7 +82,7 @@ export const ProgramHero = ({
             strokeLinecap="round"
             strokeDasharray={RING_LENGTH}
             strokeDashoffset={RING_LENGTH * (1 - percent / 100)}
-            className="stroke-orange-10"
+            className="stroke-orange-9"
           />
         </svg>
         <b className="font-headline2-heading text-text-main absolute inset-0 flex items-center justify-center">

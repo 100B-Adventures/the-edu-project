@@ -142,7 +142,11 @@ export const useDeleteCommunityComment = (publicNoteId: number) => {
   return useMutation({
     mutationFn: (commentId: number) =>
       communityCommentRepository.remove(publicNoteId, commentId),
-    onSuccess: (_result, commentId) => {
+    onSuccess: async (_result, commentId) => {
+      // 지우기 전에 나간 조회가 늦게 도착해 지운 댓글을 되살리지 않게 먼저 끊는다.
+      await queryClient.cancelQueries({
+        queryKey: communityCommentKeys.detail(publicNoteId),
+      });
       queryClient.setQueryData<CommunityCommentThread>(
         communityCommentKeys.detail(publicNoteId),
         (current) =>
@@ -163,6 +167,10 @@ export const useDeleteCommunityComment = (publicNoteId: number) => {
               }
             : current
       );
+      // 위에서 끊은 조회(설정 변경 뒤 다시 읽기 등)를 다시 보낸다. 안 보내면 작성 가능 여부가 옛 값에 멈춘다.
+      return queryClient.invalidateQueries({
+        queryKey: communityCommentKeys.detail(publicNoteId),
+      });
     },
   });
 };

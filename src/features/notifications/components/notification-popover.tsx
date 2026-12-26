@@ -45,8 +45,7 @@ export function NotificationPopover() {
   const { data, isLoading, error } = useNotifications({
     enabled: isOpen,
   });
-  const { data: unreadData, refetch: refetchUnread } =
-    useUnreadNotifications();
+  const { data: unreadData, refetch: refetchUnread } = useUnreadNotifications();
   // 서버 HTML 에는 안 읽은 알림 점이 없다. 하이드레이션 첫 렌더는 서버와 같게 비워 둔다(React #418).
   const hydrated = useHydrated();
   const unread = hydrated ? unreadData : undefined;
@@ -104,9 +103,11 @@ export function NotificationPopover() {
     if (!hasNotifications) return;
 
     const allIds = notifications.map((notification) => notification.id);
-    deleteNotifications.mutate(allIds);
-
-    dispatch({ type: 'GO_TO_CONFIRM' });
+    // "삭제되었습니다"는 서버가 성공한 뒤에만 알린다. 실패하면 창을 닫고 훅의 실패 안내만 남긴다.
+    deleteNotifications.mutate(allIds, {
+      onSuccess: () => dispatch({ type: 'GO_TO_CONFIRM' }),
+      onError: () => dispatch({ type: 'CLOSE' }),
+    });
   };
 
   return (
@@ -290,6 +291,7 @@ export function NotificationPopover() {
           open={isDialogOpen}
           dispatch={dispatch}
           onConfirm={handleDeleteAll}
+          pending={deleteNotifications.isPending}
           emphasis="none"
           title="전체 알림을 삭제하시겠습니까?"
           description="삭제된 알림은 복구할 수 없습니다."

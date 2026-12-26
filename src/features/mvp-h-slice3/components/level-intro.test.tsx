@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
-import { LevelIntro, LevelIntroHeading } from './level-intro';
+import { LevelIntro, LevelIntroHeading, LevelRoute } from './level-intro';
 
 const baseProps = {
   readiness: [false, false, false],
@@ -86,5 +86,45 @@ describe('레벨 테스트 첫 화면(시안 level.html intro)', () => {
     expect(
       screen.getByRole('button', { name: '레벨 테스트 시작 · 약 25분' })
     ).toBeEnabled();
+  });
+});
+
+describe('레벨 첫 화면 시안 대조(D4·D6)', () => {
+  test('T-LVI-10 제목 둘째 줄은 중간에서 꺾이지 않는다(시안 .ia h1.big em)', () => {
+    render(<LevelIntroHeading />);
+    expect(screen.getByText('내 풀이가 리포트가 돼요')).toHaveClass(
+      'whitespace-nowrap'
+    );
+  });
+
+  test('T-LVI-13 1200~1439 의 좁은 2단 칸에서는 제목이 칸 폭에 맞춰 줄어 옆 카드를 덮지 않는다', () => {
+    render(
+      <LevelIntro
+        {...baseProps}
+        header={<LevelIntroHeading />}
+      />
+    );
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading.className).toContain(
+      'text-[length:min(var(--type-display-intro-size),12cqw)]'
+    );
+    expect(heading.parentElement).toHaveClass('@container');
+  });
+
+  test('T-LVI-11 맨 위 한 줄 앞에 점 3개가 있다(시안 .v318-route i)', () => {
+    render(<LevelRoute />);
+    expect(screen.getByTestId('level-route-dots').children).toHaveLength(3);
+  });
+});
+
+describe('레벨 첫 화면 색·배치 시안 대조', () => {
+  test('T-LVI-12 시작 단추 아래 안내는 가운데, 습관 5칸은 선으로 잇고 지금 칸만 채운다', () => {
+    render(<LevelIntro {...baseProps} />);
+    expect(screen.getByText(/떨어져도 지금 수준과/)).toHaveClass('text-center');
+    const steps = screen.getByTestId('level-habit-steps');
+    expect(steps).toHaveClass('justify-between', 'before:h-0.5');
+    const [done, current] = Array.from(steps.querySelectorAll('li'));
+    expect(done).toHaveClass('text-orange-9', 'bg-white');
+    expect(current).toHaveClass('bg-orange-9', 'ring-4');
   });
 });

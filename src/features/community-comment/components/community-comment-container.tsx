@@ -100,6 +100,13 @@ export const CommunityCommentContainer = ({
   const [activeAction, setActiveAction] = useState<CommentAction | null>(null);
   const [actionDraft, setActionDraft] = useState('');
 
+  // 목록에서 사라졌거나 지워진 댓글의 실패 안내는 내린다. 남으면 다른 실패 안내를 가린다.
+  const deleteFailures = [...deleteErrors].filter(([id]) =>
+    comments.data?.comments.some(
+      (comment) => comment.id === id && !comment.deleted
+    )
+  );
+
   const resetMutationErrors = () => {
     create.reset();
     update.reset();
@@ -196,8 +203,8 @@ export const CommunityCommentContainer = ({
           ? mutationErrorMessage(create.error)
           : update.isError
             ? mutationErrorMessage(update.error)
-            : deleteErrors.size > 0
-              ? deleteErrorMessage([...deleteErrors.values()].at(-1))
+            : deleteFailures.length > 0
+              ? deleteErrorMessage(deleteFailures.at(-1)?.[1])
               : visibility.isError
                 ? mutationErrorMessage(visibility.error)
                 : settings.isError
