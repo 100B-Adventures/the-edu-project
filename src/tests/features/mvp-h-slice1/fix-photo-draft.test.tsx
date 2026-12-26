@@ -227,3 +227,30 @@ describe('풀이노트 고치기 초안의 판 번호와 묻는 중 사진', () 
     expect(raw.photos.map((item) => item.id)).toEqual(['o1', 'n1']);
   });
 });
+
+describe('묻는 중에 낸 사진', () => {
+  it('T-PHOTO-HELD-3 묻는 중에 붙여 낸 사진은 초안에 남지 않는다', async () => {
+    const old = photo('o1', 'data:image/png;base64,BBBB');
+    slots.map.set(
+      'k',
+      JSON.stringify({
+        strokes: [],
+        photos: [{ ...old, src: undefined, dataUrl: old.src }],
+      })
+    );
+    window.localStorage.setItem('draft-ask:k', '1');
+    const store = { photos: [] as PhotoObject[], setPhotos: vi.fn() };
+    const view = renderHook(() => usePhotoDraft('k', { ...store }));
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    store.photos = [added];
+    view.rerender();
+    await hide();
+    await act(async () => {
+      view.result.current.clear();
+      await new Promise((done) => setTimeout(done, 20));
+    });
+    await hide();
+    const raw = JSON.parse(slots.map.get('k')!) as { photos: { id: string }[] };
+    expect(raw.photos.map((item) => item.id)).toEqual(['o1']);
+  });
+});

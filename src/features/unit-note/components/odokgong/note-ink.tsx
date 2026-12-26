@@ -294,8 +294,9 @@ export const useNoteInk = (
           saved.strokes
         );
         if (!current()) return false;
-        if (legacy) photos = [legacy, ...photos];
-        else toast.error('저장된 종이 사진을 불러오지 못했어요.');
+        // 사진을 못 바꾼 채 저장하면 새 판에서 사진이 빠진다.
+        if (!legacy) return false;
+        photos = [legacy, ...photos];
       }
       if (!current()) return false;
       apply(saved?.strokes ?? [], photos);
@@ -303,7 +304,15 @@ export const useNoteInk = (
     };
     void (async () => {
       // 저장본을 못 깔았으면 잠긴 채로 둔다(빈 종이가 저장본을 덮지 않게).
-      if (!(await restoreSaved().catch(() => false))) return;
+      const readable = !latest?.handwriting || saved !== null;
+      if (!(readable && (await restoreSaved().catch(() => false)))) {
+        if (!current()) return;
+        setRestoring(false);
+        toast.error(
+          '저장한 노트를 다 불러오지 못해 지금은 고칠 수 없어요. 다시 열어 주세요.'
+        );
+        return;
+      }
       try {
         // 자동 저장(기기 초안): 저장 버튼을 누르기 전에 닫았던 필기가 있으면 그것을 이어서 쓴다.
         const raw = await loadNoteDraft(draftKey, () => {

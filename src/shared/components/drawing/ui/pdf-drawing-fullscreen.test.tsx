@@ -28,6 +28,7 @@ vi.mock('./pdf-drawing-overlay', () => ({
   PdfDrawingOverlay: (props: {
     strokes: Stroke[];
     onStrokeAdd: (s: Stroke) => void;
+    onStrokeErase: (ids: string[]) => void;
     onLoadSuccess: (pages: number) => void;
   }) => (
     <div>
@@ -43,6 +44,12 @@ vi.mock('./pdf-drawing-overlay', () => ({
         onClick={() => props.onStrokeAdd(stroke('new', 0))}
       >
         긋기
+      </button>
+      <button
+        type="button"
+        onClick={() => props.onStrokeErase(props.strokes.map((s) => s.id))}
+      >
+        다 지우기
       </button>
     </div>
   ),
@@ -126,5 +133,34 @@ describe('PDF 필기 전체 화면의 초안 읽기 실패', () => {
       stroke('two', 2),
       stroke('new', 2),
     ]);
+  });
+
+  it('T-PDF-UNREAD-3 못 읽은 쪽에서 없앤 획은 쪽을 옮겼다 돌아와도 다시 나오지 않는다', async () => {
+    storage.loadPageStrokes.mockImplementation((_id: string, page: number) =>
+      page === 1 ? Promise.resolve([]) : Promise.reject(new Error('read'))
+    );
+    render(
+      <PdfDrawingFullscreen
+        documentId="doc"
+        onClose={vi.fn()}
+      />
+    );
+    const goto = async (page: string) => {
+      fireEvent.change(screen.getByRole('spinbutton'), {
+        target: { value: page },
+      });
+      await wait(20);
+    };
+    await wait(20);
+    fireEvent.click(screen.getByRole('button', { name: '세 쪽' }));
+    await goto('2');
+    fireEvent.click(screen.getByRole('button', { name: '긋기' }));
+    await goto('1');
+    await goto('2');
+    expect(screen.getByTestId('ids').textContent).toBe('new');
+    fireEvent.click(screen.getByRole('button', { name: '다 지우기' }));
+    await goto('1');
+    await goto('2');
+    expect(screen.getByTestId('ids').textContent).toBe('');
   });
 });
