@@ -23,14 +23,16 @@ export function useConsultReactions(caseId: number, loggedIn: boolean) {
     queryFn: () => repository.getComments(caseId, loggedIn),
   });
 
-  const refreshComments = () => {
-    void qc.invalidateQueries({
-      queryKey: consultationCaseKeys.comments(caseId),
-    });
-    void qc.invalidateQueries({
-      queryKey: consultationCaseKeys.reactions(caseId),
-    });
-  };
+  // 목록을 다시 받을 때까지 요청 중으로 둔다. 지운 댓글이 남은 사이에 또 누를 수 없다.
+  const refreshComments = () =>
+    Promise.all([
+      qc.invalidateQueries({
+        queryKey: consultationCaseKeys.comments(caseId),
+      }),
+      qc.invalidateQueries({
+        queryKey: consultationCaseKeys.reactions(caseId),
+      }),
+    ]);
 
   const like = useMutation({
     mutationFn: (liked: boolean) => repository.setLike(caseId, liked),

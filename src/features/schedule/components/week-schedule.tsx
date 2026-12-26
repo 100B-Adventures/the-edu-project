@@ -28,6 +28,7 @@ import {
 import { PenIcon } from '@/shared/components/icons';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
+import { usePendingIds } from '@/shared/hooks/use-pending-ids';
 
 const toDate = (date: Date) => {
   const year = date.getFullYear();
@@ -57,6 +58,7 @@ export const WeekSchedule = ({
   navigateBlocks?: boolean;
 }) => {
   const router = useRouter();
+  const deletingBlocks = usePendingIds<number>();
   const goBlock = (block: ScheduleBlock) => {
     const href = blockDestination(block);
     if (!href) return false;
@@ -173,9 +175,14 @@ export const WeekSchedule = ({
                   <Button
                     variant="outlined"
                     aria-label={`${block.title} 삭제`}
+                    disabled={deletingBlocks.pendingIds.has(block.id)}
                     onClick={() =>
-                      mutations.remove.mutate(block.id, {
-                        onSuccess: () => setSelected([]),
+                      void deletingBlocks.run(block.id, async () => {
+                        await mutations.remove.mutateAsync(block.id);
+                        // 지운 것만 뺀다. 그 사이 연 다른 블록의 상세는 그대로 둔다.
+                        setSelected((ids) =>
+                          ids.filter((id) => id !== block.id)
+                        );
                       })
                     }
                   >

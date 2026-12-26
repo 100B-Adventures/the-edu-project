@@ -51,10 +51,10 @@ export const useDeleteNotifications = () => {
   return useMutation({
     mutationFn: (notificationIds: number[]) =>
       repository.notification.delete(notificationIds),
-    onSuccess: () => {
+    // 목록을 다시 받을 때까지 요청 중으로 둔다. 지운 항목이 남은 사이에 또 누를 수 없다.
+    onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: notificationKeys.all,
-      });
-    },
+      }),
   });
 };

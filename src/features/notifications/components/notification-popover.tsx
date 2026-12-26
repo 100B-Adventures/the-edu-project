@@ -27,6 +27,7 @@ import {
 } from '@/shared/components/ui/popover';
 import { PRIVATE } from '@/shared/constants';
 import { useHydrated } from '@/shared/hooks/use-hydrated';
+import { usePendingIds } from '@/shared/hooks/use-pending-ids';
 import { trackGnbAlarmClick } from '@/shared/lib/analytics';
 import { cn, extractText } from '@/shared/lib/utils';
 import { useMemberStore } from '@/store';
@@ -51,6 +52,7 @@ export function NotificationPopover() {
   const unread = hydrated ? unreadData : undefined;
   const markAsRead = useMarkAsRead();
   const deleteNotifications = useDeleteNotifications();
+  const deleting = usePendingIds<number>();
 
   const shouldHideHomework = !session?.role || session.role === 'ROLE_PARENT';
   const notifications = (data ?? []).filter(
@@ -94,7 +96,7 @@ export function NotificationPopover() {
 
   // 개별 삭제
   const handleDelete = (id: number) => {
-    deleteNotifications.mutate([id]);
+    void deleting.run(id, () => deleteNotifications.mutateAsync([id]));
   };
 
   // 전체 삭제
@@ -217,6 +219,7 @@ export function NotificationPopover() {
                       className="text-text-sub2 hover:text-text-main flex size-11 cursor-pointer items-center justify-center"
                       aria-label="알림 삭제"
                       onClick={() => handleDelete(item.id)}
+                      disabled={deleting.pendingIds.has(item.id)}
                     >
                       <Trash2Icon size={20} />
                     </button>
