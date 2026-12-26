@@ -16,6 +16,9 @@ vi.mock('../hooks/use-level-entry', () => ({
   useLevelEntry: () => ({ state: state.level, retry: state.retry }),
 }));
 
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ cancelQueries: vi.fn() }),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: state.replace }),
 }));
