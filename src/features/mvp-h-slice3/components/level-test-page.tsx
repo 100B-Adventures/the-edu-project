@@ -341,7 +341,7 @@ export const LevelTestPage = () => {
     return (
       <LevelFrame
         step={step}
-        // 풀이 사진은 AI 에 보내지 않는다. 사진을 분석했다고 말하지 않는다.
+        // 사진을 몇 장 읽었는지는 서버가 요약 끝에 적는다. 머리말은 사진을 분석했다고 말하지 않는다.
         eyebrow={resultReport ? 'AI 학습 리포트' : '레벨 테스트 결과'}
         title={
           flow.result.aiState === 'PENDING'
@@ -505,9 +505,9 @@ export const LevelTestPage = () => {
       descriptionAsNote={phase === 'profile'}
       description={
         phase === 'readiness'
-          ? '성적을 넣으면 현재 수준에 맞춘 문제를 고르고, AI 분석에 동의하면 올린 풀이 사진까지 읽어 다음 58일을 보여 줘요.'
+          ? '성적을 넣으면 현재 수준에 맞춘 문제를 고르고, AI 분석에 동의하면 문제마다 올린 풀이 사진까지 읽어 다음 58일을 보여 줘요.'
           : phase === 'photo'
-            ? '사진은 선택이에요. 올려 두면 선생님 확인 때 함께 볼 수 있고, 없어도 지금 풀이로 바로 분석해요.'
+            ? '사진은 선택이에요. 지금은 AI 분석이나 선생님 확인에 쓰지 않고 올려 두기만 해요. 없어도 지금 풀이로 바로 분석해요.'
             : '최근 성적을 넣으면 그 범위와 목표 사이에서 지금 풀어야 할 문제를 바로 골라요.'
       }
       heading={phase === 'readiness' ? <LevelIntroHeading /> : undefined}
@@ -547,7 +547,8 @@ export const LevelTestPage = () => {
                 <LevelIntroHeading />
                 <p className="font-body2-normal shell:font-body1-normal text-gray-10 mt-2 max-w-140 font-semibold">
                   성적을 넣으면 현재 수준에 맞춘 문제를 고르고, AI 분석에
-                  동의하면 올린 풀이 사진까지 읽어 다음 58일을 보여 줘요.
+                  동의하면 문제마다 올린 풀이 사진까지 읽어 다음 58일을 보여
+                  줘요.
                 </p>
               </header>
             }
