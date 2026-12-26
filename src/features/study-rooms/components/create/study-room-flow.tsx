@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useSyncExternalStore } from 'react';
 import { FieldPath, FormProvider, useForm } from 'react-hook-form';
 
 import { useRouter } from 'next/navigation';
@@ -41,6 +41,7 @@ import {
   mergeResolvedContentWithMediaIds,
   parseEditorContent,
 } from '@/shared/components/editor';
+import { subscribeUploads } from '@/shared/components/editor/model/upload-registry';
 import { hasPendingUpload } from '@/shared/components/editor/utils';
 import { Form } from '@/shared/components/ui/form';
 import { PRIVATE } from '@/shared/constants';
@@ -309,9 +310,10 @@ export default function StudyRoomFlow({
   ]);
 
   const characteristic = methods.watch('characteristic');
-  const isCharacteristicUploading = useMemo(
+  const isCharacteristicUploading = useSyncExternalStore(
+    subscribeUploads,
     () => hasPendingUpload(characteristic),
-    [characteristic]
+    () => false
   );
 
   return (
@@ -341,6 +343,7 @@ export default function StudyRoomFlow({
               mode={mode}
               onNext={handleNext}
               disabled={!isStepValid || isMutating || isCharacteristicUploading}
+              uploading={isCharacteristicUploading}
               canSubmitEdit={canSubmitEdit}
               onCancel={handleCancel}
               onRequestEdit={() =>
@@ -355,7 +358,8 @@ export default function StudyRoomFlow({
           {step === 'profile' && (
             <StepTwo
               mode={mode}
-              disabled={isMutating || isCharacteristicUploading}
+              disabled={isMutating}
+              uploading={isCharacteristicUploading}
               canSubmitEdit={canSubmitEdit}
               onCancel={handleCancel}
               onRequestEdit={() =>

@@ -10,6 +10,20 @@ import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { cn } from '@/shared/lib';
 import { Editor, useEditor } from '@tiptap/react';
 
+/**
+ * 붙여 넣는 것에 실제 글이 있는가. 웹에서 '이미지 복사'한 것은 text/html 에 외부 주소 그림만 있어
+ * 글로 치면 그 주소가 그대로 들어간다.
+ */
+const hasRealText = (data: DataTransfer | null): boolean => {
+  const html = data?.getData?.('text/html');
+  if (html) {
+    const { body } = new DOMParser().parseFromString(html, 'text/html');
+    return !!body.textContent?.trim();
+  }
+  const plain = data?.getData?.('text/plain')?.trim() ?? '';
+  return plain !== '' && !/^https?:\/\/\S+$/.test(plain);
+};
+
 export type UseTextEditorOptions = Pick<
   NotionEditorProps,
   | 'value'
@@ -130,9 +144,7 @@ export const useTextEditor = ({
           ...imageFiles.map(validateImageFile),
           ...attachmentFiles.map(validateAttachmentFile),
         ];
-        const hasText = event.clipboardData?.types.some((type) =>
-          type.startsWith('text/')
-        );
+        const hasText = hasRealText(event.clipboardData);
         if (hasText && checks.every((check) => !check.valid)) {
           const dropped = checks.find((check) => check.error)?.error;
           if (dropped) showBottomToast(dropped);

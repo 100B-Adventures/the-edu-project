@@ -1,6 +1,10 @@
 import { useFormContext } from 'react-hook-form';
 
-import { render, screen } from '@testing-library/react';
+import {
+  finishUpload,
+  startUpload,
+} from '@/shared/components/editor/model/upload-registry';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -42,38 +46,58 @@ vi.mock('@/features/study-rooms/components/create/ProgressIndicator', () => ({
   default: () => null,
 }));
 vi.mock('@/features/study-rooms/components/create/StepOne', () => ({
-  default: ({ onNext }: { onNext: () => void }) => (
-    <button onClick={onNext}>다음</button>
-  ),
-}));
-vi.mock('@/features/study-rooms/components/create/StepTwo', () => ({
-  default: function StepTwo({ disabled }: { disabled?: boolean }) {
+  default: function StepOne({ onNext }: { onNext: () => void }) {
     const { setValue } = useFormContext();
-    const put = (src: string) =>
-      setValue('characteristic', {
-        type: 'doc',
-        content: [{ type: 'image', attrs: { src, isUploading: true } }],
-      });
     return (
-      <>
-        <button onClick={() => put('blob:x')}>올리는 중</button>
-        <button onClick={() => put('media://upload-1')}>옛 글</button>
-        <button disabled={disabled}>완료</button>
-      </>
+      <button
+        onClick={() => {
+          setValue('characteristic', {
+            type: 'doc',
+            content: [
+              {
+                type: 'image',
+                attrs: {
+                  src: 'blob:x',
+                  mediaId: 'upload-s',
+                  isUploading: true,
+                },
+              },
+            ],
+          });
+          onNext();
+        }}
+      >
+        다음
+      </button>
     );
   },
 }));
 
+// 둘째 단계는 실제 컴포넌트로 문구까지 본다.
 describe('스터디룸 둘째 단계의 제출 잠금', () => {
-  it('[거절] 사진을 올리는 중이면 완료를 잠그고, 옛 글의 표시로는 잠그지 않는다', async () => {
-    const user = userEvent.setup();
-    render(<StudyRoomFlow mode="create" />);
-    await user.click(screen.getByRole('button', { name: '다음' }));
+  it.each([
+    ['create', '완료'],
+    ['edit', '수정하기'],
+  ] as const)(
+    '[거절] %s: 올리는 중이면 안내하며 잠그고, 진행 문구는 쓰지 않는다',
+    async (mode, label) => {
+      const user = userEvent.setup();
+      startUpload('upload-s');
+      render(<StudyRoomFlow mode={mode} />);
+      await user.click(screen.getByRole('button', { name: '다음' }));
 
-    await user.click(screen.getByRole('button', { name: '올리는 중' }));
-    expect(screen.getByRole('button', { name: '완료' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: label })).toBeDisabled();
+      expect(screen.getByRole('status')).toHaveTextContent('올리는 중');
+      expect(
+        screen.queryByRole('button', { name: /생성 중|수정 중/ })
+      ).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: '옛 글' }));
-    expect(screen.getByRole('button', { name: '완료' })).toBeEnabled();
-  });
+      // 편집기에 결과를 못 넣어도(값이 그대로여도) 업로드가 끝나면 풀린다.
+      act(() => finishUpload('upload-s', { isUploading: false }));
+
+      expect(screen.queryByRole('status')).toBeNull();
+      if (mode === 'edit')
+        expect(screen.getByRole('button', { name: label })).toBeEnabled();
+    }
+  );
 });

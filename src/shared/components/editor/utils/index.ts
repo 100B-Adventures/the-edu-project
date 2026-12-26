@@ -6,6 +6,7 @@ import {
   SLASH_COMMAND_GROUPS,
   UPLOAD_ERROR_MESSAGES,
 } from '../constants';
+import { uploadState } from '../model/upload-registry';
 import type { SlashCommandGroup, SlashCommandItem } from '../types';
 
 // ============================================================================
@@ -430,16 +431,30 @@ export const transformContentForSave = (
 };
 
 /**
- * 지금 올리고 있는 사진·파일이 있는가. 올리는 중 표시가 남은 채 저장된 옛 글(media://upload-…)은
- * 고쳐 저장할 수 있어야 하므로, 아직 로컬 주소(blob)이거나 주소가 없는 것만 센다.
+ * 지금 올리고 있는 사진·파일이 있는가. 노드의 '올리는 중' 표시가 아니라 실제로 진행 중인 업로드를 본다.
  */
 export const hasPendingUpload = (node: EditorContent): boolean => {
   const attrs = node.attrs as Record<string, unknown> | undefined;
-  if (attrs?.isUploading) {
-    const address = String(attrs.src ?? attrs.url ?? '');
-    if (address === '' || address.startsWith('blob:')) return true;
-  }
+  if (attrs?.isUploading && uploadState(String(attrs.mediaId)) === 'sending')
+    return true;
   return Array.isArray(node.content) && node.content.some(hasPendingUpload);
+};
+
+/**
+ * 진행 중이 아닌데 '올리는 중' 표시가 남은 것을 정리한다. 끝난 결과가 있으면 넣고,
+ * 결과 없이 로컬 주소만 남은 자리표시는 뺀다. 전에 그대로 저장된 글(media://upload-…)은 둔다.
+ */
+const settleUploads = (node: EditorContent): EditorContent => {
+  const content = node.content?.flatMap((child) => {
+    const attrs = child.attrs as Record<string, unknown> | undefined;
+    if (!attrs?.isUploading) return [settleUploads(child)];
+    const state = uploadState(String(attrs.mediaId));
+    if (state && state !== 'sending')
+      return [{ ...child, attrs: { ...attrs, ...state } }];
+    const address = String(attrs.src ?? attrs.url ?? '');
+    return address === '' || address.startsWith('blob:') ? [] : [child];
+  });
+  return content ? { ...node, content } : node;
 };
 
 /** 올리는 중이라 저장을 멈췄다는 오류. 사람에게는 이미 알렸으므로 결함 기록에 남기지 않는다. */
@@ -475,8 +490,9 @@ export const prepareContentForSave = (
     throw new UploadPendingError();
   }
 
-  const { content: transformedContent, mediaIds } =
-    transformContentForSave(content);
+  const { content: transformedContent, mediaIds } = transformContentForSave(
+    settleUploads(content)
+  );
 
   return {
     contentString: JSON.stringify(transformedContent),

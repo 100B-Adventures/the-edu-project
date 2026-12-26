@@ -69,6 +69,9 @@ describe('편집기 올리기 제한시간', () => {
       await expect(sending).rejects.toThrow('시간 초과');
     });
 
+    expect(vi.mocked(api.private.post).mock.lastCall?.[2]).toEqual({
+      timeout: 30_000,
+    });
     // 30MB 를 느린 회선(초당 100KB)으로 올려도 끊지 않는 길이.
     expect(limits[0]).toBeGreaterThanOrEqual(300_000);
   });

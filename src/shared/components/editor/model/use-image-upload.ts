@@ -6,7 +6,7 @@ import {
   PresignBatchResponse,
   UseImageUploadOptions,
 } from '../types';
-import { putSignal } from './put-signal';
+import { PRESIGN_REQUEST, putSignal } from './put-signal';
 
 type UploadImageParams = {
   file: File;
@@ -34,7 +34,8 @@ const uploadImageApi = async ({
           targetType: 'PENDING_ATTACHMENT',
         },
       ],
-    }
+    },
+    PRESIGN_REQUEST
   );
 
   const mediaAsset = presignData.data.mediaAssetList[0];
@@ -82,7 +83,8 @@ const uploadImageBatchApi = async ({
         sizeBytes: file.size,
         targetType: 'PENDING_ATTACHMENT',
       })),
-    }
+    },
+    PRESIGN_REQUEST
   );
 
   // 모든 파일을 병렬로 업로드

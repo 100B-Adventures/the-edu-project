@@ -2,7 +2,12 @@ import { PhotoUploadError } from '@/shared/components/drawing/model/upload-ink-p
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { UploadPendingError, prepareContentForSave } from '../utils';
+import { startUpload } from '../model/upload-registry';
+import {
+  UploadPendingError,
+  hasPendingUpload,
+  prepareContentForSave,
+} from '../utils';
 import { useEditorUploads } from './use-editor-uploads';
 import { useTextEditor } from './use-text-editor';
 
@@ -167,6 +172,7 @@ describe('편집기 업로드 지킴', () => {
       preventDefault,
       clipboardData: {
         types: ['text/plain', 'Files'],
+        getData: (type: string) => (type === 'text/plain' ? '붙인 글' : ''),
         items: [{ kind: 'file', type: bmp.type, getAsFile: () => bmp }],
       },
     });
@@ -176,6 +182,7 @@ describe('편집기 업로드 지킴', () => {
   });
 
   it('[거절] 올리는 중인 사진이 있으면 저장 변환을 막고 안내한다', () => {
+    startUpload('upload-1');
     const content = {
       type: 'doc',
       content: [
@@ -188,6 +195,23 @@ describe('편집기 업로드 지킴', () => {
 
     expect(() => prepareContentForSave(content)).toThrow();
     expect(mocks.toast).toHaveBeenCalledTimes(1);
+  });
+
+  it('진행 중인 올리기가 없는 로컬 자리표시는 저장을 막지 않고 뺀다', () => {
+    const { contentString, mediaIds } = prepareContentForSave({
+      type: 'doc',
+      content: [
+        {
+          type: 'image',
+          attrs: { src: 'blob:x', mediaId: 'upload-gone', isUploading: true },
+        },
+        { type: 'paragraph', content: [{ type: 'text', text: '남는 글' }] },
+      ],
+    });
+
+    expect(mediaIds).toEqual([]);
+    expect(contentString).not.toContain('blob:');
+    expect(contentString).toContain('남는 글');
   });
 
   it('전에 올리는 중 값으로 저장된 글은 고쳐 저장할 수 있다', () => {
@@ -292,6 +316,7 @@ describe('편집기 업로드 지킴', () => {
       preventDefault,
       clipboardData: {
         types: ['text/plain', 'Files'],
+        getData: (type: string) => (type === 'text/plain' ? '붙인 글' : ''),
         items: [{ kind: 'file', type: big.type, getAsFile: () => big }],
       },
     });
@@ -345,5 +370,166 @@ describe('편집기 업로드 지킴', () => {
 
     expect(() => prepareContentForSave(editor.getJSON())).not.toThrow();
     expect(mocks.toast).not.toHaveBeenCalled();
+  });
+
+  const realEditor = async () => {
+    const text = renderHook(() =>
+      useTextEditor({
+        value: { type: 'doc', content: [] },
+        onChange: vi.fn(),
+      } as never)
+    );
+    await waitFor(() => expect(text.result.current.editor).toBeTruthy());
+    return text.result.current.editor!;
+  };
+  const images = (editor: Awaited<ReturnType<typeof realEditor>>) =>
+    (editor.getJSON().content ?? [])
+      .filter((node) => node.type === 'image')
+      .map((node) => [node.attrs?.mediaId, node.attrs?.isUploading]);
+  /** 부르는 쪽이 끝내는 올리기. */
+  const held = () => {
+    let done!: (value: { mediaId: string }) => void;
+    mocks.upload.mockImplementation(
+      () => new Promise((resolve) => (done = resolve))
+    );
+    return () => done({ mediaId: 'm1' });
+  };
+  const png = () => file('a.png', 'image/png', 10);
+
+  it('올리는 중에 지웠다가 끝난 뒤 실행 취소하면 올라간 사진으로 돌아온다', async () => {
+    const finish = held();
+    const editor = await realEditor();
+    const { result } = renderHook(() => useEditorUploads({}));
+    let sending!: Promise<void>;
+    await act(async () => {
+      sending = result.current.handleImageUpload(png(), editor);
+    });
+    // 지우기가 넣기와 같은 실행 취소 묶음(0.5초)이 되지 않게 한다.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    act(() => {
+      editor.commands.clearContent(true);
+    });
+    await act(async () => {
+      finish();
+      await sending;
+    });
+    act(() => {
+      editor.commands.undo();
+    });
+
+    expect(images(editor)).toEqual([['m1', false]]);
+    expect(() => prepareContentForSave(editor.getJSON())).not.toThrow();
+  });
+
+  it('올리는 중 자리표시를 복사해도 복사본까지 같이 끝난다', async () => {
+    const finish = held();
+    const editor = await realEditor();
+    const { result } = renderHook(() => useEditorUploads({}));
+    let sending!: Promise<void>;
+    await act(async () => {
+      sending = result.current.handleImageUpload(png(), editor);
+    });
+    const copy = editor
+      .getJSON()
+      .content!.find((node) => node.type === 'image')!;
+    act(() => {
+      editor.commands.insertContentAt(editor.state.doc.content.size, copy);
+    });
+    expect(() => prepareContentForSave(editor.getJSON())).toThrow();
+    await act(async () => {
+      finish();
+      await sending;
+    });
+
+    expect(images(editor)).toEqual([
+      ['m1', false],
+      ['m1', false],
+    ]);
+  });
+
+  it('[거절] 편집기가 사라진 뒤 실패해도 나머지를 올리고 잠금이 풀린다', async () => {
+    mocks.upload
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValue({ mediaId: 'm2' });
+    const editor = await realEditor();
+    const { result } = renderHook(() => useEditorUploads({}));
+    let sending!: Promise<void>;
+    let kept!: ReturnType<typeof editor.getJSON>;
+    await act(async () => {
+      sending = result.current.handleImageBatchUpload([png(), png()], editor);
+      kept = editor.getJSON();
+      editor.destroy();
+      await sending;
+    });
+
+    expect(mocks.upload).toHaveBeenCalledTimes(2);
+    expect(hasPendingUpload(kept)).toBe(false);
+    // 화면에 못 넣은 결과도 저장에는 들어가고, 실패한 것은 빠진다.
+    expect(prepareContentForSave(kept).mediaIds).toEqual(['m2']);
+  });
+
+  it('여러 장 중 실패한 사진의 자리만 빠지고 성공한 사진은 남는다', async () => {
+    mocks.upload
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValue({ mediaId: 'm2' });
+    const editor = await realEditor();
+    const { result } = renderHook(() => useEditorUploads({}));
+
+    await act(() =>
+      result.current.handleImageBatchUpload([png(), png()], editor)
+    );
+
+    expect(images(editor)).toEqual([['m2', false]]);
+  });
+
+  it('글을 살리는 붙여넣기는 그 글이 실제로 들어간다', async () => {
+    const editor = await realEditor();
+    const big = file('a.png', 'image/png', 6 * MB);
+    const data = {
+      types: ['text/plain', 'Files'],
+      getData: (type: string) => (type === 'text/plain' ? '붙인 글' : ''),
+      items: [{ kind: 'file', type: big.type, getAsFile: () => big }],
+      files: [big],
+    };
+    const event = new Event('paste', { bubbles: true, cancelable: true });
+    Object.assign(event, { clipboardData: data });
+
+    act(() => {
+      editor.view.dom.dispatchEvent(event);
+    });
+
+    expect(editor.getText()).toContain('붙인 글');
+  });
+
+  it('[거절] 5MB 넘는 이미지 복사는 외부 주소로 넣지 않고 파일을 올린다', async () => {
+    const onImageUpload = vi.fn(async () => {});
+    const { result } = renderHook(() =>
+      useTextEditor({
+        value: { type: 'doc', content: [] },
+        onChange: vi.fn(),
+        onImageUpload,
+      } as never)
+    );
+    await waitFor(() => expect(result.current.editor).toBeTruthy());
+    const big = file('image.png', 'image/png', 6 * MB);
+    const preventDefault = vi.fn();
+
+    const handled = (
+      result.current.editor!.options.editorProps as Record<
+        string,
+        (...args: unknown[]) => boolean
+      >
+    ).handlePaste!(null, {
+      preventDefault,
+      clipboardData: {
+        types: ['text/html', 'Files'],
+        getData: (type: string) =>
+          type === 'text/html' ? '<img src="https://example.com/a.png">' : '',
+        items: [{ kind: 'file', type: big.type, getAsFile: () => big }],
+      },
+    });
+
+    expect([handled, preventDefault.mock.calls.length]).toEqual([true, 1]);
+    expect(onImageUpload).toHaveBeenCalledWith(big);
   });
 });

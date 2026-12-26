@@ -8,6 +8,11 @@ import {
   IMAGE_UPLOAD_CONFIG,
   UPLOAD_ERROR_MESSAGES,
 } from '@/shared/components/editor/constants';
+import {
+  type UploadResult,
+  finishUpload,
+  startUpload,
+} from '@/shared/components/editor/model/upload-registry';
 import { useFileUpload } from '@/shared/components/editor/model/use-file-upload';
 import { useImageUpload } from '@/shared/components/editor/model/use-image-upload';
 import {
@@ -17,6 +22,8 @@ import {
 } from '@/shared/components/editor/utils';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Editor } from '@tiptap/react';
+
+import { applyUploads, watchUploads } from './upload-nodes';
 
 export type UseEditorUploadsOptions = {
   onImageUpload?: (file: File) => Promise<string>;
@@ -65,9 +72,7 @@ export const useEditorUploads = ({
   const { uploadAsync: uploadFileAsync } = useFileUpload();
 
   const fail = useCallback(
-    (editor: Editor, uploadId: string, blobUrl: string, error: unknown) => {
-      removeNodeByUploadId(editor, uploadId);
-      URL.revokeObjectURL(blobUrl);
+    (error: unknown) => {
       // 줄이기 실패 문구는 그대로 보인다(어느 사진을 다시 골라야 하는지 알려 준다).
       onError(
         error instanceof PhotoUploadError
@@ -80,51 +85,64 @@ export const useEditorUploads = ({
     [onError]
   );
 
+  /** 잠금을 먼저 풀고 편집기에 넣는다. 넣기가 실패해도 잠금과 다음 파일은 막지 않는다. */
+  const settle = useCallback(
+    (editor: Editor, uploadId: string, result: UploadResult) => {
+      finishUpload(uploadId, result);
+      try {
+        applyUploads(editor, (id) => (id === uploadId ? result : undefined));
+      } catch (error) {
+        fail(error);
+      }
+    },
+    [fail]
+  );
+
   const sendImage = useCallback(
     async (editor: Editor, { file, blobUrl, uploadId }: UploadInfo) => {
+      let result: UploadResult = null;
       try {
         const fitted = await fitImage(file);
         if (customImageUpload) {
           const url = await customImageUpload(fitted);
-          updateImageNode(editor, uploadId, { src: url, isUploading: false });
-          URL.revokeObjectURL(blobUrl);
+          result = { src: url, isUploading: false };
         } else {
           const { mediaId } = await uploadImageAsync(fitted);
-          updateImageNode(editor, uploadId, { mediaId, isUploading: false });
+          result = { mediaId, isUploading: false };
         }
       } catch (error) {
-        fail(editor, uploadId, blobUrl, error);
+        fail(error);
       }
+      settle(editor, uploadId, result);
+      // 기본 올리기는 저장 전까지 로컬 주소로 미리 보여 준다.
+      if (!result || customImageUpload) URL.revokeObjectURL(blobUrl);
     },
-    [customImageUpload, uploadImageAsync, fail]
+    [customImageUpload, uploadImageAsync, fail, settle]
   );
 
   const sendFile = useCallback(
     async (editor: Editor, { file, blobUrl, uploadId }: UploadInfo) => {
+      let result: UploadResult = null;
       try {
         if (customFileUpload) {
           const { url, name, size } = await customFileUpload(file);
-          updateFileNode(editor, uploadId, {
-            url,
-            name,
-            size,
-            isUploading: false,
-          });
-          URL.revokeObjectURL(blobUrl);
+          result = { url, name, size, isUploading: false };
         } else {
-          const result = await uploadFileAsync(file);
-          updateFileNode(editor, uploadId, {
-            name: result.fileName,
-            size: result.sizeBytes,
-            mediaId: result.mediaId,
+          const sent = await uploadFileAsync(file);
+          result = {
+            name: sent.fileName,
+            size: sent.sizeBytes,
+            mediaId: sent.mediaId,
             isUploading: false,
-          });
+          };
         }
       } catch (error) {
-        fail(editor, uploadId, blobUrl, error);
+        fail(error);
       }
+      settle(editor, uploadId, result);
+      if (!result || customFileUpload) URL.revokeObjectURL(blobUrl);
     },
-    [customFileUpload, uploadFileAsync, fail]
+    [customFileUpload, uploadFileAsync, fail, settle]
   );
 
   /** 검사를 통과한 것만 임시 번호를 붙여 돌려준다. 걸린 것은 알린다. */
@@ -140,6 +158,8 @@ export const useEditorUploads = ({
           return [];
         }
         const uploadId = `upload-${Date.now()}-${Math.random()}`;
+        // 노드를 넣기 전에 적어야 첫 화면부터 저장이 잠긴다.
+        startUpload(uploadId);
         return [{ file, uploadId, blobUrl: URL.createObjectURL(file) }];
       }),
     [onError]
@@ -150,6 +170,7 @@ export const useEditorUploads = ({
       if (!editor) return;
       const [info] = prepare([file], checkEditorImage);
       if (!info) return;
+      watchUploads(editor);
 
       editor
         .chain()
@@ -171,6 +192,7 @@ export const useEditorUploads = ({
       if (!editor) return;
       const infos = prepare(files, checkEditorImage);
       if (infos.length === 0) return;
+      watchUploads(editor);
 
       editor
         .chain()
@@ -194,6 +216,7 @@ export const useEditorUploads = ({
       if (!editor) return;
       const [info] = prepare([file], validateAttachmentFile);
       if (!info) return;
+      watchUploads(editor);
 
       editor
         .chain()
@@ -220,6 +243,7 @@ export const useEditorUploads = ({
       if (!editor) return;
       const infos = prepare(files, validateAttachmentFile);
       if (infos.length === 0) return;
+      watchUploads(editor);
 
       editor
         .chain()
@@ -249,92 +273,3 @@ export const useEditorUploads = ({
     handleFileBatchUpload,
   };
 };
-
-// Helper functions
-function updateImageNode(
-  editor: Editor,
-  uploadId: string,
-  updates: { src?: string; mediaId?: string; isUploading: boolean }
-): void {
-  let nodePos: number | null = null;
-
-  editor.state.doc.descendants((node, pos) => {
-    if (
-      nodePos === null &&
-      node.type.name === 'image' &&
-      node.attrs.mediaId === uploadId
-    ) {
-      nodePos = pos;
-      return false;
-    }
-  });
-
-  if (nodePos !== null) {
-    const node = editor.state.doc.nodeAt(nodePos);
-    if (node) {
-      const transaction = editor.state.tr
-        .setNodeMarkup(nodePos, undefined, { ...node.attrs, ...updates })
-        .setMeta('addToHistory', false);
-      editor.view.dispatch(transaction);
-    }
-  }
-}
-
-function updateFileNode(
-  editor: Editor,
-  uploadId: string,
-  updates: {
-    url?: string;
-    name?: string;
-    size?: number;
-    mediaId?: string;
-    isUploading: boolean;
-  }
-): void {
-  let nodePos: number | null = null;
-
-  editor.state.doc.descendants((node, pos) => {
-    if (
-      nodePos === null &&
-      node.type.name === 'fileAttachment' &&
-      node.attrs.mediaId === uploadId
-    ) {
-      nodePos = pos;
-      return false;
-    }
-  });
-
-  if (nodePos !== null) {
-    const node = editor.state.doc.nodeAt(nodePos);
-    if (node) {
-      const transaction = editor.state.tr
-        .setNodeMarkup(nodePos, undefined, { ...node.attrs, ...updates })
-        .setMeta('addToHistory', false);
-      editor.view.dispatch(transaction);
-    }
-  }
-}
-
-function removeNodeByUploadId(editor: Editor, uploadId: string): void {
-  let nodePos: number | null = null;
-  let nodeSize = 0;
-
-  editor.state.doc.descendants((node, pos) => {
-    if (
-      nodePos === null &&
-      (node.type.name === 'image' || node.type.name === 'fileAttachment') &&
-      node.attrs.mediaId === uploadId
-    ) {
-      nodePos = pos;
-      nodeSize = node.nodeSize;
-      return false;
-    }
-  });
-
-  if (nodePos !== null) {
-    const transaction = editor.state.tr
-      .delete(nodePos, nodePos + nodeSize)
-      .setMeta('addToHistory', false);
-    editor.view.dispatch(transaction);
-  }
-}
