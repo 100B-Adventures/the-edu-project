@@ -14,10 +14,12 @@ const api = vi.hoisted(() => ({
 // 서버 호출만 가짜로 두고 조회 훅(useSlice3Resource·useLevelEntry)·세션 상태 계산·react-query 는 실제 것을 쓴다.
 vi.mock('@/entities/member', async () => {
   const { useQuery } = await import('@tanstack/react-query');
+  const memberKeys = { info: () => ['member', 'info'] };
   return {
+    memberKeys,
     useCoreCurrentMember: (enabled: boolean) =>
       useQuery({
-        queryKey: ['member'],
+        queryKey: memberKeys.info(),
         queryFn: api.member,
         enabled,
         retry: false,
@@ -132,5 +134,55 @@ describe('공개 전자책 진입: 다시 묻는 동안 화면', () => {
     expect(
       screen.getByRole('button', { name: '다시 불러오기' })
     ).toBeDisabled();
+  });
+});
+
+describe('공개 전자책 진입: 다시 물은 조회가 끝내 안 올 때', () => {
+  /** 다시 누른 뒤 10초가 지나도 버튼이 남고, 또 누르면 서버에 새로 묻는다. */
+  const retryTwice = async (name: string, call: typeof api.member) => {
+    const button = await screen.findByRole('button', { name });
+    vi.useFakeTimers();
+    fireEvent.click(button);
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(call).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name }));
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(call).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole('button', { name })).toBeDisabled();
+  };
+
+  test('T-EBK-18 세션 조회: 버튼이 남고 다시 누르면 새로 묻고, 늦게 성공하면 정상 화면으로 돌아온다', async () => {
+    let answer: (member: object) => void = vi.fn();
+    api.member.mockRejectedValueOnce(new Error('세션'));
+    api.member.mockImplementationOnce(never);
+    api.member.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+    );
+    api.track.mockResolvedValue({ track: 'ONE' });
+    renderEntry(true);
+    await retryTwice('다시 시도', api.member);
+    expect(
+      screen.getByText('세션 정보를 불러오는 데 실패했습니다.')
+    ).toBeVisible();
+
+    await act(async () => {
+      answer({ id: 1, role: 'ROLE_STUDENT' });
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull();
+    expect(screen.getByRole('link', { name: '홈으로' })).toBeVisible();
+  });
+
+  test('T-EBK-19 학생 구분 조회: 버튼이 남고 다시 누르면 새로 묻는다', async () => {
+    api.member.mockResolvedValue({ id: 1, role: 'ROLE_STUDENT' });
+    api.track.mockRejectedValueOnce(new Error('구분'));
+    api.track.mockImplementation(never);
+    renderEntry(true);
+    await retryTwice('다시 불러오기', api.track);
   });
 });

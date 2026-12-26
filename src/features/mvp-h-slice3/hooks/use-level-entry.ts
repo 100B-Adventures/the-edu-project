@@ -30,8 +30,9 @@ export const useLevelEntry = () => {
               ? 'error'
               : 'unknown';
   // 다시 읽기가 끝나는 시점을 알 수 있게 약속을 돌려준다(읽는 동안 화면을 두는 쪽이 쓴다).
+  // 학생 구분은 로그인된 뒤에만 읽는다. 그 전(세션 실패, 세션을 다시 묻는 중)의 다시 시도는 세션을 읽는다.
   const retry = async () => {
-    await (sessionFailed ? refresh() : query.refetch());
+    await (status === 'authenticated' ? query.refetch() : refresh());
   };
   return { state, retry } as const;
 };
