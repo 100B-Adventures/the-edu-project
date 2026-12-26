@@ -14,6 +14,8 @@ type OfficeNoticeCardProps = {
   onRetry: () => void;
   /** 빈 상태를 화면 정의서대로 제목 + 안내 두 줄로 쓴다. 없으면 한 줄 기본 문구. */
   emptyHint?: { title: string; hint: string };
+  /** 카드 안 아래 단추(선생님 '공지 쓰기', 시안 t-room .room-card). */
+  action?: React.ReactNode;
 };
 
 /**
@@ -26,6 +28,7 @@ export const OfficeNoticeCard = ({
   notice,
   onRetry,
   emptyHint,
+  action,
 }: OfficeNoticeCardProps) => (
   <section
     aria-label="공지"
@@ -87,5 +90,6 @@ export const OfficeNoticeCard = ({
         )}
       </p>
     )}
+    {action}
   </section>
 );

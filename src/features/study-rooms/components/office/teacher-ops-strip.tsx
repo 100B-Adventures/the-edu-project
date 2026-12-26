@@ -1,7 +1,9 @@
 import Link from 'next/link';
 
+import { type RoomLecture } from '@/entities/shell';
 import { PRIVATE } from '@/shared/constants';
 
+import { LatestLectureRow, PendingQuestionList } from './teacher-ops-previews';
 import {
   type UpcomingHomeworkItem,
   formatDeadline,
@@ -17,12 +19,14 @@ type TeacherOpsStripProps = {
   upcomingHomework?: readonly UpcomingHomeworkItem[];
   /** 공지 칸을 이 줄 안에 둘지. 두 열 격자에서는 공지가 오른쪽 칸에 있어 false. */
   withNotice?: boolean;
+  /** 방의 가장 최근 강의. 두 열 격자의 강의 운영 카드에만 그린다. */
+  latestLecture?: RoomLecture | null;
 };
 
 const ACTION =
-  'border-line-line2 rounded-pill font-label-heading text-text-main min-h-touch-min inline-flex items-center border px-3';
-const PRIMARY =
-  'bg-gray-12 rounded-pill font-label-heading min-h-touch-min inline-flex items-center px-3 text-white';
+  'border-line-line2 rounded-button font-label-heading text-text-main min-h-touch-min inline-flex items-center border px-3';
+export const PRIMARY_ACTION =
+  'bg-gray-12 rounded-button font-label-heading min-h-touch-min inline-flex items-center px-3 text-white';
 
 /**
  * 오늘 할 운영(3.1.9 t-room 의 강의 운영·과제 제출 현황·답해야 할 질문·공지).
@@ -35,12 +39,13 @@ export const TeacherOpsStrip = ({
   lectureCount,
   upcomingHomework = [],
   withNotice = true,
+  latestLecture,
 }: TeacherOpsStripProps) => {
   const base = `/study-rooms/${studyRoomId}`;
   const homeworks = upcomingHomework.slice(0, 2);
   return (
     <section
-      aria-label="오늘 할 운영"
+      aria-label={withNotice ? '오늘 할 운영' : '운영 현황'}
       className="gap-content-gap flex min-w-0 flex-col"
       data-testid="teacher-ops-strip"
     >
@@ -49,7 +54,7 @@ export const TeacherOpsStrip = ({
           withNotice ? 'font-headline2-heading text-text-main' : 'sr-only'
         }
       >
-        오늘 할 운영
+        {withNotice ? '오늘 할 운영' : '운영 현황'}
       </h2>
       <ul
         className={
@@ -65,9 +70,10 @@ export const TeacherOpsStrip = ({
               ? `강의 ${lectureCount}개`
               : '강의 수를 불러오지 못했어요'}
           </span>
+          {latestLecture && <LatestLectureRow lecture={latestLecture} />}
           <Link
             href={`${base}/note${courseQuery}`}
-            className={`${PRIMARY} self-start`}
+            className={`${PRIMARY_ACTION} self-start`}
           >
             강의 관리
           </Link>
@@ -95,7 +101,7 @@ export const TeacherOpsStrip = ({
           <div className="flex flex-wrap gap-2">
             <Link
               href={PRIVATE.HOMEWORK.CREATE(studyRoomId)}
-              className={PRIMARY}
+              className={PRIMARY_ACTION}
             >
               새 과제 만들기
             </Link>
@@ -118,6 +124,9 @@ export const TeacherOpsStrip = ({
               ? '답을 기다리는 질문이 있어요'
               : '답을 기다리는 질문이 없어요'}
           </span>
+          {!withNotice && pendingQuestions > 0 && (
+            <PendingQuestionList studyRoomId={studyRoomId} />
+          )}
           <Link
             href={`${base}/qna${courseQuery}`}
             className={`${ACTION} self-start`}
@@ -130,7 +139,7 @@ export const TeacherOpsStrip = ({
             <span className="font-body1-heading text-text-main">공지</span>
             <Link
               href={`${base}/notice${courseQuery}`}
-              className={`${PRIMARY} self-start`}
+              className={`${PRIMARY_ACTION} self-start`}
             >
               공지 쓰기
             </Link>

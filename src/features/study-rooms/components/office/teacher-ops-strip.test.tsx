@@ -1,7 +1,12 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it , vi } from 'vitest';
 
 import { TeacherOpsStrip } from './teacher-ops-strip';
+
+vi.mock('./teacher-ops-previews', () => ({
+  LatestLectureRow: () => null,
+  PendingQuestionList: () => <ul data-testid="ops-pending-questions" />,
+}));
 
 describe('선생님 교무실 오늘 할 운영 (3.1.9 t-room)', () => {
   it('T-OPS-1 답 대기 질문 수를 제목에 쓰고 각 칸이 해당 탭으로 간다', () => {

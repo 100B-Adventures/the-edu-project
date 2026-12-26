@@ -167,7 +167,7 @@ export const MemberStrip = ({
                 grid && 'col-span-3'
               )}
             >
-              {grid
+              {grid && role === 'student'
                 ? '아직 학생이 없어요 · 선생님과 나, 둘이 먼저 시작해요'
                 : '아직 학생이 없어요'}
             </li>
