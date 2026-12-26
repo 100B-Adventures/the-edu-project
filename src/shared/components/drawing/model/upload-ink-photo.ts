@@ -48,7 +48,8 @@ const toJpeg = (canvas: HTMLCanvasElement, quality: number) =>
 
 /** 올리기 전에 줄인다. 투명 PNG 는 흰 바탕 JPEG 로 줄인다. gif 등은 거절한다. */
 export const shrinkInkPhoto = async (
-  file: Blob
+  file: Blob,
+  maxEdge: number = MAX_EDGE
 ): Promise<{ blob: Blob; width: number; height: number }> => {
   if (file.type && !/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type))
     throw new PhotoUploadError('format');
@@ -58,7 +59,7 @@ export const shrinkInkPhoto = async (
   } catch {
     throw new PhotoUploadError('format');
   }
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
   const width = Math.max(1, Math.round(bitmap.width * scale));
   const height = Math.max(1, Math.round(bitmap.height * scale));
   const canvas = document.createElement('canvas');

@@ -39,7 +39,10 @@ export const CheckoutCouponBox = ({
 }) => {
   const failure = state.kind === 'fail' ? state.failure : null;
   return (
-    <Card data-testid="checkout-coupon">
+    <Card
+      data-testid="checkout-coupon"
+      roomy
+    >
       <Card.Title className="mb-grid-gap">쿠폰</Card.Title>
       <div className="gap-content-gap flex">
         <Input
@@ -137,7 +140,10 @@ export const CheckoutCouponBox = ({
 
 /** 시안 `#couponPolicy`: 58일 상품은 쿠폰 칸 대신 이 안내가 보인다(FDD AC-83h). */
 export const CheckoutCouponPolicy = () => (
-  <Card data-testid="checkout-coupon-policy">
+  <Card
+    data-testid="checkout-coupon-policy"
+    roomy
+  >
     <Card.Title>58일 프로그램은 쿠폰 없이 결제해요</Card.Title>
     <p className="font-body2-heading text-text-main mt-content-gap">
       실전편 메일 쿠폰은 전자책 이론편 전용이에요. 레벨 테스트 공유 혜택은
