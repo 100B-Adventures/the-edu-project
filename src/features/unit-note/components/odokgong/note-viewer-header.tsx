@@ -127,20 +127,21 @@ export const NoteViewerHeader = ({
       ))}
     <small
       data-testid="note-meta"
-      className="text-gray-9 text-odok-meta order-1 font-bold"
+      // '저장 전'은 '자동 저장'보다 한 글자 짧다. 줄 끝에 안 보이는 글자를 채워 폭을 같게 둔다.
+      className={cn(
+        'text-gray-9 text-odok-meta order-1 font-bold',
+        dirty && !teacher && "after:invisible after:content-['전']"
+      )}
     >
       {teacher ? (
         meta
       ) : (
         <>
           {'편집 중 · '}
-          {/* '저장 전'은 '자동 저장' 자리에 바꿔 쓴다. 모자란 한 글자 폭은 안 보이는 글자로 채워, 첫 획에 머리 줄이 늘거나 당겨지지 않는다(390 에서 따로 자리를 잡으면 짧은 제목도 두 줄이 됐다). */}
+          {/* '저장 전'은 '자동 저장' 자리에 바꿔 쓴다. 폭은 줄 끝에서 맞춰, 첫 획에 머리 줄이 늘거나 당겨지지 않는다(390 에서 따로 자리를 잡으면 짧은 제목도 두 줄이 됐다). */}
           <span
             data-testid={dirty ? 'note-dirty-chip' : undefined}
-            className={cn(
-              'whitespace-nowrap',
-              dirty && "after:invisible after:content-['전']"
-            )}
+            className="whitespace-nowrap"
           >
             {dirty ? '저장 전' : '자동 저장'}
           </span>
