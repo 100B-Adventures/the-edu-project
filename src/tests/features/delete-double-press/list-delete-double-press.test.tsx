@@ -23,6 +23,10 @@ const server = vi.hoisted(() => ({
   blocks: vi.fn(),
   notes: vi.fn(),
 }));
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('react-toastify', () => ({
+  toast: { error: toastError, success: vi.fn() },
+}));
 
 function useSend() {
   return useMutation({ mutationFn: (v: unknown) => send(v) });
@@ -166,7 +170,7 @@ beforeEach(() => {
     publicNoteId: 91,
     commentsEnabled: true,
     canManageComments: false,
-    canWrite: false,
+    canWrite: true,
     comments: [1, 2].map((id) => ({
       id,
       publicNoteId: 91,
@@ -234,6 +238,10 @@ type List = {
   button: (user: User, n: number) => Promise<HTMLElement>;
   /** 삭제 뒤 목록을 다시 받는 곳만. 커뮤니티 댓글은 응답을 캐시에 바로 반영한다. */
   reload?: typeof server.comments;
+  /** 첫 항목이 화면에 남아 있는지 */
+  first?: () => HTMLElement | null;
+  /** 삭제 실패 안내. 커뮤니티 댓글은 화면 안 문구를 쓴다. */
+  failed?: string;
 };
 
 const nth = async (name: string, n: number) =>
@@ -250,12 +258,16 @@ const lists: List[] = [
       return nth('알림 삭제', n);
     },
     reload: server.notifications,
+    first: () => screen.queryByText('알림 1'),
+    failed: '알림을 삭제하지 못했어요. 잠시 뒤 다시 해 주세요.',
   },
   {
     name: '상담 사례 댓글 지우기',
     screen: <ConsultReactions caseId={501} />,
     button: (_, n) => nth('내 댓글 지우기', n),
     reload: server.comments,
+    first: () => screen.queryByText('댓글 1'),
+    failed: '댓글을 지우지 못했어요. 잠시 뒤 다시 해 주세요.',
   },
   {
     // 상세에는 누른 블록만 나오므로 블록을 바꿔 가며 누른다.
@@ -266,6 +278,8 @@ const lists: List[] = [
       return screen.getByRole('button', { name: `블록 ${n + 1} 삭제` });
     },
     reload: server.blocks,
+    first: () => screen.queryByTestId('week-block-1'),
+    failed: '일정을 삭제하지 못했어요. 잠시 뒤 다시 해 주세요.',
   },
   {
     name: '커뮤니티 댓글 삭제',
@@ -320,10 +334,21 @@ describe.each(lists)('$name', ({ screen: ui, button }) => {
 
 describe.each(lists.filter((list) => list.reload))(
   '$name 뒤 다시 받기',
-  ({ screen: ui, button, reload }) => {
-    it('목록을 다시 받는 동안에도 잠겨 있다', async () => {
+  ({ screen: ui, button, reload, first, failed }) => {
+    it('실패하면 안내를 띄운다', async () => {
+      toastError.mockReset();
       const user = setup(ui);
       await user.click(await button(user, 0));
+
+      pending.get(1)!.fail(new Error('실패'));
+
+      await waitFor(() => expect(toastError).toHaveBeenCalledWith(failed));
+    });
+
+    it('다시 받기가 늦거나 B 삭제에 끊겨도 지운 A 는 남지 않는다', async () => {
+      const user = setup(ui);
+      await user.click(await button(user, 0));
+      await user.click(await button(user, 1));
       reload!.mockReturnValue(new Promise(() => {}));
       const before = reload!.mock.calls.length;
 
@@ -331,9 +356,15 @@ describe.each(lists.filter((list) => list.reload))(
       await waitFor(() =>
         expect(reload!.mock.calls.length).toBeGreaterThan(before)
       );
-      await user.click(await button(user, 0));
+      await waitFor(() => expect(first!()).toBeNull());
+      const mid = reload!.mock.calls.length;
+      pending.get(2)!.done();
+      await waitFor(() =>
+        expect(reload!.mock.calls.length).toBeGreaterThan(mid)
+      );
 
-      expect(send).toHaveBeenCalledTimes(1);
+      expect(first!()).toBeNull();
+      expect(send).toHaveBeenCalledTimes(2);
     });
   }
 );
@@ -415,5 +446,49 @@ describe.each(admin)('$name 삭제 확인 창', ({ screen: ui }) => {
     await user.click(confirm());
 
     expect(send).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('커뮤니티 댓글 삭제 실패 안내', () => {
+  const message = '댓글을 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+  const buttons = () => screen.findAllByRole('button', { name: /삭제( 중)?$/ });
+  const start = async () => {
+    const user = setup(<CommunityCommentContainer publicNoteId={91} />);
+    await user.click((await buttons())[0]!);
+    return user;
+  };
+
+  it('A 가 실패한 뒤 B 를 눌러도 안내가 남는다', async () => {
+    const user = await start();
+    pending.get(1)!.fail(new Error('실패'));
+    await screen.findByText(message);
+
+    await user.click((await buttons())[1]!);
+
+    expect(screen.getByText(message)).toBeInTheDocument();
+  });
+
+  it('B 를 지우는 중에 A 가 실패해도 안내가 뜨고 B 가 성공해도 남는다', async () => {
+    const user = await start();
+    await user.click((await buttons())[1]!);
+
+    pending.get(1)!.fail(new Error('실패'));
+    await screen.findByText(message);
+    pending.get(2)!.done();
+
+    await screen.findByText('삭제된 댓글입니다');
+    expect(screen.getByText(message)).toBeInTheDocument();
+  });
+
+  it('A 를 다시 눌러 성공하면 안내가 사라진다', async () => {
+    const user = await start();
+    pending.get(1)!.fail(new Error('실패'));
+    await screen.findByText(message);
+
+    await user.click((await buttons())[0]!);
+    pending.get(1)!.done();
+
+    await screen.findByText('삭제된 댓글입니다');
+    expect(screen.queryByText(message)).toBeNull();
   });
 });

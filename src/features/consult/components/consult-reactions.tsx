@@ -217,9 +217,7 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
     const content = draft.trim();
     if (!content) return;
     addComment.mutate(content, {
-      // 저장하는 동안 새로 친 글은 남긴다.
-      onSuccess: () =>
-        setDraft((now) => (now.trim() === content ? '' : now)),
+      onSuccess: () => setDraft(''),
       onError: () => toast.error('댓글을 올리지 못했어요. 잠시 뒤 다시 해 주세요.'),
     });
   };
@@ -319,6 +317,7 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
             aria-label="댓글 쓰기"
             placeholder="따뜻한 한마디를 남겨 주세요"
             value={draft}
+            disabled={addComment.isPending}
             onChange={(event) => setDraft(event.target.value)}
           />
           <Button

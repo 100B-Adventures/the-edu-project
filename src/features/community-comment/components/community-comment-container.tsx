@@ -88,6 +88,10 @@ export const CommunityCommentContainer = ({
   const update = useUpdateCommunityComment(publicNoteId);
   const remove = useDeleteCommunityComment(publicNoteId);
   const deleting = usePendingIds<number>();
+  // remove.error 는 마지막에 누른 것만 따라간다. 실패는 댓글마다 따로 남긴다.
+  const [deleteErrors, setDeleteErrors] = useState<
+    ReadonlyMap<number, unknown>
+  >(new Map());
   const visibility = useSetCommunityCommentVisibility(publicNoteId);
   const settings = useSetCommunityCommentsEnabled(publicNoteId);
   const report = useReportCommunityComment();
@@ -100,11 +104,30 @@ export const CommunityCommentContainer = ({
     create.reset();
     update.reset();
     remove.reset();
+    setDeleteErrors(new Map());
     visibility.reset();
     settings.reset();
     report.reset();
     blockAuthor.reset();
   };
+
+  const setDeleteError = (commentId: number, error: unknown) =>
+    setDeleteErrors((errors) => {
+      const next = new Map(errors);
+      if (error === null) next.delete(commentId);
+      else next.set(commentId, error);
+      return next;
+    });
+
+  const deleteComment = (commentId: number) =>
+    void deleting.run(commentId, async () => {
+      setDeleteError(commentId, null);
+      try {
+        await remove.mutateAsync(commentId);
+      } catch (error) {
+        setDeleteError(commentId, error);
+      }
+    });
 
   const closeAction = () => {
     setActiveAction(null);
@@ -173,8 +196,8 @@ export const CommunityCommentContainer = ({
           ? mutationErrorMessage(create.error)
           : update.isError
             ? mutationErrorMessage(update.error)
-            : remove.isError
-              ? deleteErrorMessage(remove.error)
+            : deleteErrors.size > 0
+              ? deleteErrorMessage([...deleteErrors.values()].at(-1))
               : visibility.isError
                 ? mutationErrorMessage(visibility.error)
                 : settings.isError
@@ -207,9 +230,7 @@ export const CommunityCommentContainer = ({
       }}
       onCreate={createComment}
       onRetry={() => void comments.refetch()}
-      onDelete={(commentId) =>
-        void deleting.run(commentId, () => remove.mutateAsync(commentId))
-      }
+      onDelete={deleteComment}
       onStartReply={(commentId) => {
         resetMutationErrors();
         setActiveAction({ type: 'reply', commentId });
