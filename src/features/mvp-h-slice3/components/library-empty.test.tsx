@@ -12,6 +12,9 @@ const state = vi.hoisted(() => ({
   refetch: vi.fn(),
 }));
 
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ cancelQueries: vi.fn() }),
+}));
 vi.mock('@/providers/session/session-context', () => ({
   useSession: () => ({
     member: { role: state.role },

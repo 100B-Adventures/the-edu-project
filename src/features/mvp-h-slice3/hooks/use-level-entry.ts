@@ -36,3 +36,4 @@ export const useLevelEntry = () => {
   };
   return { state, retry } as const;
 };
+export type LevelEntryState = ReturnType<typeof useLevelEntry>['state'];

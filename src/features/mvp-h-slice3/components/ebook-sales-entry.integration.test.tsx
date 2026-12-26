@@ -4,11 +4,13 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { EbookSalesEntry } from './ebook-sales-entry';
+import { EbookLibraryPage } from './library-program-pages';
 
 const api = vi.hoisted(() => ({
   member: vi.fn(),
   track: vi.fn(),
   catalog: vi.fn(),
+  library: vi.fn(),
 }));
 
 // 서버 호출만 가짜로 두고 조회 훅(useSlice3Resource·useLevelEntry)·세션 상태 계산·react-query 는 실제 것을 쓴다.
@@ -37,14 +39,18 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }));
 vi.mock('../api/slice3.repository', () => ({
-  slice3Repository: { publicCatalog: api.catalog },
+  slice3Repository: {
+    publicCatalog: api.catalog,
+    library: api.library,
+    publicLibrary: () => new Promise(() => {}),
+  },
 }));
 
 /** 조회는 정상이고 전자책 상품만 없는 응답. 실패는 publicCatalog 가 null 을 준다. */
 const NO_EBOOK = { ebookCourseId: null };
 const FAILED_TITLE = '불러오지 못했어요 · 다시';
 
-const renderEntry = (initialHasSession: boolean) =>
+const renderEntry = (initialHasSession: boolean, page = <EbookSalesEntry />) =>
   render(
     <QueryClientProvider
       client={
@@ -52,7 +58,7 @@ const renderEntry = (initialHasSession: boolean) =>
       }
     >
       <SessionProvider initialHasSession={initialHasSession}>
-        <EbookSalesEntry />
+        {page}
       </SessionProvider>
     </QueryClientProvider>
   );
@@ -64,6 +70,7 @@ const never = () => new Promise<never>(() => {});
 beforeEach(() => {
   api.member.mockReset();
   api.track.mockReset();
+  api.library.mockReset().mockResolvedValue([]);
   api.catalog.mockReset().mockResolvedValue(NO_EBOOK);
 });
 afterEach(() => {
@@ -178,11 +185,52 @@ describe('공개 전자책 진입: 다시 물은 조회가 끝내 안 올 때', 
     expect(screen.getByRole('link', { name: '홈으로' })).toBeVisible();
   });
 
-  test('T-EBK-19 학생 구분 조회: 버튼이 남고 다시 누르면 새로 묻는다', async () => {
+  test('T-EBK-19 학생 구분 조회: 버튼이 남고 다시 누르면 새로 묻고, 늦게 성공하면 정상 화면으로 돌아온다', async () => {
+    let answer: (track: object) => void = vi.fn();
+    api.member.mockResolvedValue({ id: 1, role: 'ROLE_STUDENT' });
+    api.track.mockRejectedValueOnce(new Error('구분'));
+    api.track.mockImplementationOnce(never);
+    api.track.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+    );
+    renderEntry(true);
+    await retryTwice('다시 불러오기', api.track);
+
+    await act(async () => {
+      answer({ track: 'ONE' });
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.queryByRole('button', { name: '다시 불러오기' })).toBeNull();
+    expect(screen.getByRole('link', { name: '홈으로' })).toBeVisible();
+  });
+
+  test('T-EBK-20 다시 읽은 상품이 "전자책 없음"이면 구분 답이 안 와도 실패 제목은 내리고 버튼은 남긴다', async () => {
+    api.catalog.mockResolvedValueOnce(null);
     api.member.mockResolvedValue({ id: 1, role: 'ROLE_STUDENT' });
     api.track.mockRejectedValueOnce(new Error('구분'));
     api.track.mockImplementation(never);
     renderEntry(true);
+    const button = await screen.findByRole('button', {
+      name: '다시 불러오기',
+    });
+    await screen.findByText(FAILED_TITLE);
+    vi.useFakeTimers();
+    fireEvent.click(button);
+    await act(() => vi.advanceTimersByTimeAsync(10_100));
+
+    expect(screen.getByText('전자책 판매를 준비하고 있어요')).toBeVisible();
+    expect(screen.queryByText(FAILED_TITLE)).toBeNull();
+    expect(screen.getByRole('button', { name: '다시 불러오기' })).toBeEnabled();
+  });
+
+  test('T-EBK-21 서재의 빈 화면: 구분 답이 안 와도 다시 불러오기가 남고, 다시 누르면 새로 묻는다', async () => {
+    api.member.mockResolvedValue({ id: 1, role: 'ROLE_STUDENT' });
+    api.track.mockRejectedValueOnce(new Error('구분'));
+    api.track.mockImplementation(never);
+    renderEntry(true, <EbookLibraryPage />);
     await retryTwice('다시 불러오기', api.track);
   });
 });

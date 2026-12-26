@@ -5,19 +5,15 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { memberKeys } from '@/entities/member';
-import { shellKeys } from '@/entities/shell';
 import { Button } from '@/shared/components/ui/button';
 import { withTimeout } from '@/shared/lib/with-timeout';
-import { useQueryClient } from '@tanstack/react-query';
 
 import { slice3Repository } from '../api/slice3.repository';
-import { useLevelEntry } from '../hooks/use-level-entry';
+import { RESPONSE_LIMIT_MS, useLevelReload } from '../hooks/use-level-reload';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
 import { Slice3Page, Slice3Status } from './slice3-layout';
 
 /** 쿠폰 담기(checkout-pages)와 같은 10초. 넘으면 실패 안내로 보내 링크 없이 기다리지 않게 한다. */
-const RESPONSE_LIMIT_MS = 10_000;
 const loadCatalog = () =>
   withTimeout(
     slice3Repository.publicCatalog(),
@@ -35,58 +31,25 @@ export const EbookSalesEntry = () => {
   const router = useRouter();
   const catalog = useSlice3Resource(loadCatalog);
   const courseId = catalog.data?.ebookCourseId ?? null;
-  const { state, retry } = useLevelEntry();
-  const client = useQueryClient();
+  const { level, waiting, reload } = useLevelReload();
 
   useEffect(() => {
     if (courseId !== null) router.replace(`/courses/${courseId}`);
   }, [courseId, router]);
 
-  // 다시 읽는 동안과 그 답이 아직 안 온 동안에는 조회 상태가 처음 읽을 때로 돌아간다. 갈 곳이 정해지기 전이라 누르던 실패 화면을 둔다.
-  const [held, setHeld] = useState<{
-    catalogFailed: boolean;
-    level: typeof state;
-  } | null>(null);
-  const [waiting, setWaiting] = useState(false);
-  const answered = !catalog.loading && state !== 'unknown';
-  const frozen = waiting || !answered ? held : null;
+  // 다시 읽는 동안에는 상품 조회가 처음 읽을 때로 돌아간다. 상품은 그 답이 올 때까지만 앞 결과를 둔다.
+  const [held, setHeld] = useState<boolean | null>(null);
+  const frozen = waiting || catalog.loading ? held : null;
   if (held !== null && frozen === null) setHeld(null);
   // publicCatalog 는 실패해도 던지지 않고 null 을 준다. 상품이 없는 정상 응답은 객체(id null)라 구분된다.
   const catalogFailed =
-    frozen?.catalogFailed ??
-    (catalog.error || (!catalog.loading && catalog.data === null));
-  const level = frozen?.level ?? state;
+    frozen ?? (catalog.error || (!catalog.loading && catalog.data === null));
   const settled = frozen !== null || !catalog.loading;
   const sessionFailed = level === 'session-error';
   const levelFailed = level === 'error' || sessionFailed;
-  const retryLevel = async () => {
-    // 답 없는 앞 요청이 남아 있으면 react-query 는 새로 묻지 않고 그것을 기다린다. 끊고 묻는다.
-    if (state === 'unknown') {
-      await Promise.all(
-        [memberKeys.info(), shellKeys.track()].map((queryKey) =>
-          client.cancelQueries({ queryKey })
-        )
-      );
-    }
-    await retry();
-  };
-  const reload = async () => {
-    setHeld({ catalogFailed, level });
-    setWaiting(true);
-    try {
-      await withTimeout(
-        Promise.all([
-          catalogFailed ? catalog.reload() : null,
-          levelFailed ? retryLevel() : null,
-        ]),
-        RESPONSE_LIMIT_MS,
-        '다시 읽기 시간 초과'
-      );
-    } catch {
-      // 시간이 넘어도 실패 화면은 그대로이고 버튼만 다시 누를 수 있게 푼다.
-    } finally {
-      setWaiting(false);
-    }
+  const pressReload = () => {
+    setHeld(catalogFailed);
+    void reload(catalogFailed ? catalog.reload() : null);
   };
   return (
     <Slice3Page
@@ -143,8 +106,10 @@ export const EbookSalesEntry = () => {
               <Button
                 variant="outlined"
                 size="cta"
+                // 전역 모바일 누름 크기 규칙(44px)이 cta 높이를 덮어 옆 버튼보다 낮아진다.
+                className="min-h-control-lg!"
                 disabled={waiting}
-                onClick={() => void reload()}
+                onClick={pressReload}
               >
                 {sessionFailed ? '다시 시도' : '다시 불러오기'}
               </Button>
