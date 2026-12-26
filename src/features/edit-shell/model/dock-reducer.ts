@@ -1,3 +1,5 @@
+import { keepRestored } from './restored-panels';
+
 export type DockPanel = {
   x: number;
   y: number;
@@ -128,7 +130,11 @@ export const dockReducer = (
         ...state,
         floating: {
           ...state.floating,
-          [action.panelId]: { ...panel, x: action.x, y: action.y },
+          [action.panelId]: keepRestored(panel, {
+            ...panel,
+            x: action.x,
+            y: action.y,
+          }),
         },
       };
     }
@@ -139,13 +145,13 @@ export const dockReducer = (
         ...state,
         floating: {
           ...state.floating,
-          [action.panelId]: {
+          [action.panelId]: keepRestored(panel, {
             ...panel,
             x: action.x ?? panel.x,
             y: action.y ?? panel.y,
             width: clamp(action.width, 280, 960),
             height: clamp(action.height, 240, 900),
-          },
+          }),
         },
       };
     }

@@ -1204,3 +1204,35 @@ describe('저장 경로 — 데이터가 사라지는 경우 (코덱스 2회차)
     expect(mocks.saveVersion).not.toHaveBeenCalled();
   });
 });
+
+describe('저장본을 지키는 고치기 저장', () => {
+  const edit = async () => {
+    mocks.saveVersion.mockReset();
+    mocks.saveVersion.mockResolvedValue({ id: 7, versionNo: 3 });
+    mocks.upload.mockReset();
+    mocks.upload.mockResolvedValue({ mediaId: 'media-edit' });
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await unlockedTitle();
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    return user;
+  };
+  afterEach(() => {
+    mocks.versions.mockResolvedValue([]);
+  });
+
+  it('T-NWR-KEEP-2 거절: 저장 판을 해석하지 못하면 빈 판으로 보고 저장하지 않는다', async () => {
+    mocks.versions.mockResolvedValue([
+      { id: 1, versionNo: 1, handwriting: '{깨진 값' },
+    ]);
+    await edit();
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
+  });
+});
