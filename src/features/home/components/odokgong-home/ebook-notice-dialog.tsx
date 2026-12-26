@@ -83,7 +83,7 @@ export const EbookNoticeDialog = ({
     <div data-testid="home-ebook-notice">
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-60 bg-black/50"
+        className="bg-gray-12/48 fixed inset-0 z-60"
         onClick={() => close()}
       />
       <div

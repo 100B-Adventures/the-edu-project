@@ -139,6 +139,14 @@
   --radius-odok-profile-hero: 24px;
   --breakpoint-odok-wide: 1280px;
 
+  /* 레벨 테스트 첫 화면(시안 level.html .ia-ck · .ia-go · .pane). 1101 미만(1024~1100)은 본문 칸에 위 여백 28 을 더한다. */
+  --breakpoint-odok-pane: 1101px;
+  --radius-odok-intro: 18px;
+  --text-odok-go: 18px; /* 시작 단추 1023 이하 */
+  --text-odok-go-lg: 21px; /* 시작 단추 1024 이상 */
+  --color-odok-go-lock: #f1efeb; /* 잠긴 시작 단추 바탕 */
+  --text-odok-card-head: 19px; /* 받는 학생 카드 제목 · 결제 상품 이름 */
+
   /* 받은 것 가로 흐름 칸(D-04·D-05) */
   --spacing-odok-recv-card: 220px;
   --spacing-odok-recv-gap: 14px;
@@ -470,6 +478,8 @@ html[data-paper-focus='true'] [data-shell-body] {
 body:has([data-odok-home]) {
   --color-odok-cta: var(--odok-acc-deep);
   --color-orange-9: var(--odok-acc);
+  /* 시안 home.html:93 body 바탕 #fbfaf7(다른 화면의 --bg 와 다르다) */
+  background-color: var(--color-public-paper);
 }
 body:has([data-odok-accent]) {
   --color-orange-9: var(--odok-acc);

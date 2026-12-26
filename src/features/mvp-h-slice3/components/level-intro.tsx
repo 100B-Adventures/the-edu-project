@@ -16,7 +16,7 @@ export const LEVEL_WHO = [
 export const LevelIntroHeading = () => (
   // 둘째 줄은 시안처럼 한 줄이다. 2단 왼쪽 칸이 436px 보다 좁으면(1200~1319) 칸 안에 들어가게 글자를 줄이고,
   // 그 이상(1320 부터·1단)은 시안 크기를 쓴다.
-  <h1 className="font-display-intro text-text-main text-[length:min(var(--type-display-intro-size),11.2cqw)] @min-intro-title:text-[length:var(--type-display-intro-size)]">
+  <h1 className="font-display-intro text-text-main max-narrow:text-[length:min(var(--type-display-intro-size),11.1cqw)] @min-intro-title:text-[length:var(--type-display-intro-size)] text-[length:min(var(--type-display-intro-size),11.2cqw)]">
     25분 뒤,
     <br />
     <em className="text-orange-9 whitespace-nowrap not-italic">
@@ -211,7 +211,7 @@ const LevelResultPreview = ({ cohortText }: { cohortText?: string | null }) => (
 export const LevelRoute = () => (
   <p
     data-testid="level-route"
-    className="font-caption-heading text-gray-10 gap-inline-gap flex flex-wrap items-center"
+    className="text-gray-10 gap-inline-gap shell:mb-0.5 font-odok-heavy flex flex-wrap items-center text-sm leading-normal"
   >
     {/* 시안 .v318-route i: 진한 주황에서 옅어지는 점 3개 */}
     <span
@@ -242,62 +242,66 @@ export const LevelIntro = ({
   const count = readiness.filter(Boolean).length;
   const ready = count === LEVEL_WHO.length;
   return (
-    <div className="desktop:gap-12 desktop:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] grid grid-cols-1 items-start gap-7">
+    // 시안 .ia: 1279 이하는 1단(결과 예시가 아래), 1280 이상은 2단 세로 가운데. 1024~1100 은 본문 칸 위 여백 28.
+    <div className="odok-wide:gap-12 odok-wide:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] odok-wide:items-center shell:max-odok-pane:pt-7 grid grid-cols-1 items-start gap-10">
       <div className="@container flex flex-col gap-7">
         {header}
-        <div
-          role="group"
-          aria-label="이런 학생을 받아요"
-          className="rounded-card border-line-line1 divide-line-line1 flex flex-col divide-y border bg-white"
-        >
-          <b className="font-body1-heading text-text-main px-card-pad py-4">
-            이런 학생을 받아요
-          </b>
-          {LEVEL_WHO.map((label, index) => (
-            <label
-              key={label}
-              className={cn(
-                'font-body2-heading text-text-main px-card-pad relative flex min-h-14 cursor-pointer items-center gap-3',
-                readiness[index] && 'bg-orange-1'
-              )}
-            >
-              <input
-                type="checkbox"
-                className="peer min-h-touch-min absolute inset-0 size-full cursor-pointer opacity-0"
-                checked={readiness[index]}
-                onChange={(event) => onToggle(index, event.target.checked)}
-              />
-              <span
-                aria-hidden
-                className="border-gray-5 peer-checked:border-orange-9 peer-checked:bg-orange-9 peer-focus-visible:outline-orange-9 size-6 shrink-0 rounded-md border-2 bg-white peer-focus-visible:outline-2"
-              />
-              {label}
-            </label>
-          ))}
+        {/* 시안 .ia-ck · .ia-go · .ia-f 는 480 을 넘지 않는다 */}
+        <div className="flex w-full max-w-120 flex-col gap-7">
+          <div
+            role="group"
+            aria-label="이런 학생을 받아요"
+            className="rounded-odok-intro border-line-line1 divide-line-line1 flex flex-col divide-y overflow-hidden border bg-white"
+          >
+            <b className="text-text-main font-odok-heavy px-5 py-4 text-[length:var(--text-odok-card-head)]">
+              이런 학생을 받아요
+            </b>
+            {LEVEL_WHO.map((label, index) => (
+              <label
+                key={label}
+                className={cn(
+                  'font-body2-heading text-text-main shell:text-[length:var(--type-hero-cta-size)] relative flex min-h-15 cursor-pointer items-center gap-3 px-5',
+                  readiness[index] && 'bg-orange-1'
+                )}
+              >
+                <input
+                  type="checkbox"
+                  className="peer min-h-touch-min absolute inset-0 size-full cursor-pointer opacity-0"
+                  checked={readiness[index]}
+                  onChange={(event) => onToggle(index, event.target.checked)}
+                />
+                <span
+                  aria-hidden
+                  className="border-gray-5 peer-checked:border-orange-9 peer-checked:bg-orange-9 peer-focus-visible:outline-orange-9 size-6 shrink-0 rounded-md border-2 bg-white peer-focus-visible:outline-2"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          <ConsentRow
+            label="답안의 AI 보조 분석에 동의해요. 거절해도 선생님이 확인해요."
+            checked={aiConsent}
+            onChange={onAiConsent}
+          />
+          <Button
+            onClick={onStart}
+            disabled={!ready}
+            size="intro"
+          >
+            {ready
+              ? '레벨 테스트 시작 · 약 25분'
+              : `${count}/3 · 셋 다 맞으면 시작`}
+          </Button>
+          <p className="font-body2-normal text-gray-9 text-center font-semibold">
+            떨어져도 지금 수준과 갈 방향을 받아 가요
+          </p>
+          <p
+            data-testid="level-guest-note"
+            className="font-caption-normal text-gray-9 text-center"
+          >
+            로그인 없이 시작해요. 결과를 저장할 때만 카카오로 3초 로그인.
+          </p>
         </div>
-        <ConsentRow
-          label="답안의 AI 보조 분석에 동의해요. 거절해도 선생님이 확인해요."
-          checked={aiConsent}
-          onChange={onAiConsent}
-        />
-        <Button
-          onClick={onStart}
-          disabled={!ready}
-          size="cta"
-        >
-          {ready
-            ? '레벨 테스트 시작 · 약 25분'
-            : `${count}/3 · 셋 다 맞으면 시작`}
-        </Button>
-        <p className="font-body2-normal text-gray-9 text-center font-semibold">
-          떨어져도 지금 수준과 갈 방향을 받아 가요
-        </p>
-        <p
-          data-testid="level-guest-note"
-          className="font-caption-normal text-gray-9 text-center"
-        >
-          로그인 없이 시작해요. 결과를 저장할 때만 카카오로 3초 로그인.
-        </p>
       </div>
       <LevelResultPreview cohortText={cohortText} />
     </div>
