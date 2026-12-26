@@ -86,10 +86,17 @@ const DetailSchema = z.object({
   relatedProblems: z.array(ProblemSchema),
 });
 
+const RewardSchema = z
+  .object({ exp: z.number(), reason: z.string().nullable().optional() })
+  .nullable()
+  .optional();
+
 const LibrarySchema = z.object({
   totalPages: z.number(),
   nodes: z.array(NodeSchema),
   detail: DetailSchema.nullable(),
+  /** 쪽을 저장한 직후 응답에만 있다. */
+  reward: RewardSchema,
 });
 
 const TeacherPageSchema = z.object({
@@ -187,6 +194,7 @@ export const dto = {
   library: LibrarySchema,
   teacherLibrary: TeacherLibrarySchema,
   version: VersionSchema,
+  reward: RewardSchema,
   versions: z.array(VersionSchema),
 };
 

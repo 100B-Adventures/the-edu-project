@@ -64,7 +64,11 @@ import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { PhotoShrinkError } from '../../lib/draft-photo';
-import { NOTE_SAVE_REWARD_TEXT } from '../../model/note-save-reward';
+import {
+  noteRewardText,
+  noteSaveToastText,
+  type SaveReward,
+} from '../../model/note-save-reward';
 import { EMPTY_DETAIL, NEW_PAGE } from './new-note-page';
 import { NoteWriteHeader } from './note-write-header';
 import { NoteWriteLessonBoard } from './note-write-lesson-board';
@@ -356,11 +360,14 @@ export const NoteWritePage = ({
   };
   // 쪽 추가(C12, A328·A329): 지금 쓴 것을 저장하고 빈 쪽을 그 자리에 넣은 뒤 노트 상세(쪽 목록이 있는 화면)로 간다.
   const finishWithAddedPage = async (
-    result: { id: number; pageId: number },
+    result: { id: number; pageId: number; reward?: SaveReward | null },
     target: { where: AddWhere; at?: number }
   ) => {
     const savedPageId = result.pageId;
     afterNoteCreated(result);
+    const rewardText = noteRewardText(result.reward);
+    const withReward = (text: string) =>
+      [rewardText, text].filter(Boolean).join(' · ');
     try {
       const pages = savedPagesRef.current ?? unitDetail?.pages ?? [];
       const saved = pages.findIndex((page) => page.pageId === savedPageId);
@@ -372,9 +379,11 @@ export const NoteWritePage = ({
         append: appendMutation.mutateAsync,
         move: (id, position) => repository.updatePage(nodeId, id, { position }),
       });
-      showBottomToast(added ? addedPageText(added) : LIMIT_TEXT);
+      showBottomToast(withReward(added ? addedPageText(added) : LIMIT_TEXT));
     } catch {
-      showBottomToast('쪽을 넣지 못했어요. 노트에서 다시 넣어 주세요.');
+      showBottomToast(
+        withReward('쪽을 넣지 못했어요. 노트에서 다시 넣어 주세요.')
+      );
     }
     draft.clearSaved();
     void queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
@@ -395,6 +404,7 @@ export const NoteWritePage = ({
         id: number;
         versionNo: number;
         pageId: number;
+        reward?: SaveReward | null;
       }) => {
         savedResultRef.current = { result, revision: startRevision };
         draft.base.current = result.versionNo;
@@ -485,6 +495,7 @@ export const NoteWritePage = ({
         id: first.id,
         versionNo: first.versionNo,
         pageId: created,
+        reward: library.reward,
       });
     },
     onSuccess: async (result) => {
@@ -496,7 +507,7 @@ export const NoteWritePage = ({
       setPadReset((n) => n + 1);
       afterNoteCreated(result);
       // FDD NW4(PRD v3.0.5: 받는 것은 EXP 하나, D-158): 저장이 성공했을 때만 보상 연출. 3.1.9 solve.html:749 의 '포인트'는 시안 정정 대상.
-      showBottomToast(NOTE_SAVE_REWARD_TEXT, { aboveTools: true });
+      showBottomToast(noteSaveToastText(result.reward), { aboveTools: true });
       if (revisionRef.current === savedRevisionRef.current) draft.clearSaved();
       // AC-85g(D-159): 저장하면 내 노트 목록으로 돌아가고 새 노트가 맨 앞에 보인다. 목록은 방금 쓴 것을 새로 읽는다.
       void queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });

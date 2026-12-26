@@ -36,6 +36,7 @@ import { Dialog } from '@/shared/components/ui/dialog';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
+import { noteRewardText } from '@/features/unit-note/model/note-save-reward';
 import {
   PHOTO_NOT_READY,
   PHOTO_UNREAD_SUBMIT,
@@ -130,6 +131,9 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
   );
   const [submitting, setSubmitting] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
+  const [reward, setReward] = useState<{ exp: number; text: string } | null>(
+    null
+  );
   const [split, setSplit] = useState(SPLIT_DEFAULT);
   const gridRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
@@ -197,7 +201,7 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
         setMessage('노트에 선을 먼저 그어 주세요. 그린 뒤 제출할 수 있어요.');
         return;
       }
-      await submitNote({
+      const granted = await submitNote({
         dayNo,
         noteBody: `손필기 개념노트 · ${day.title}`,
         referenceAnchors,
@@ -212,6 +216,10 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
           '제출하는 동안 붙인 사진은 함께 내지 않았어요. 이 기기에 쓴 필기 보기에서 확인할 수 있어요.'
         );
       await resource.reload();
+      const rewardText = noteRewardText(granted);
+      setReward(
+        rewardText ? { exp: granted?.exp ?? 0, text: rewardText } : null
+      );
       setDoneOpen(true);
       // 담당 선생님 이름: 이 일차가 묶인 스터디룸(learning-context) → 교무실 머리 카드 요약(teacherName).
       void programDayLearningRepository
@@ -457,9 +465,17 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
       >
         {/* 시안 .done .bx: 440px 이하, 화면 양옆 여백. max-w-dialog-viewport 가 늘 이겨서 ! 로 덮는다. */}
         <Dialog.Content className="w-11/12 max-w-110! items-center gap-3 p-7 text-center">
-          <span className="bg-orange-1 text-orange-10 font-body1-heading animate-pop inline-flex h-9 items-center rounded-full px-3.5">
-            +30 EXP
-          </span>
+          {reward && (
+            <span
+              className={cn(
+                reward.exp > 0
+                  ? 'bg-orange-1 text-orange-10 font-body1-heading animate-pop inline-flex h-9 items-center rounded-full px-3.5'
+                  : 'text-gray-9 font-body2-normal'
+              )}
+            >
+              {reward.text}
+            </span>
+          )}
           <Dialog.Title>{dayNo}일차 개념노트 냈어요</Dialog.Title>
           <Dialog.Description className="font-body1-normal text-gray-9">
             {teacherName ? `${teacherName} ` : ''}선생님이 오늘 밤 핀으로 봐

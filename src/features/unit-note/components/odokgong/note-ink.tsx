@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { unitNoteKeys } from '@/entities/unit-note';
+import { noteSaveToastText } from '@/features/unit-note/model/note-save-reward';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import {
   DRAFT_PENDING_MESSAGE,
@@ -538,7 +539,10 @@ export const useNoteInk = (
       }
       // 서버가 저장 뒤 AI 코멘트를 스스로 요청한다: 그동안 'AI 읽는 중'으로 보이고 손 요청을 내지 않는다.
       markAiWait(`page:${target.pageId}`);
-      showBottomToast('노트를 저장했어요', { aboveTools: true });
+      showBottomToast(
+        noteSaveToastText(result.reward, undefined, '노트를 저장했어요'),
+        { aboveTools: true }
+      );
       void queryClient.invalidateQueries({
         queryKey: ['unit-note', 'page-versions', target.pageId],
       });

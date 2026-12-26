@@ -7,6 +7,7 @@ import { sha256Hex } from '@/entities/handwriting/infrastructure/handwriting.rep
 import type { HandwritingRef } from '@/entities/handwriting/types';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import { getConsentRequired } from '@/features/solution-note/submit-solution-note';
+import type { SaveReward } from '@/features/unit-note/model/note-save-reward';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
 import type { Stroke } from '@/shared/components/drawing';
 import { timeoutSignal } from '@/shared/lib/with-timeout';
@@ -99,12 +100,13 @@ export const useDayNoteSubmit = () => {
         referenceAnchors,
         await upload(strokes, photos, consented)
       );
+    let reward: SaveReward | null = null;
     try {
       try {
-        await send(await ensureConsent());
+        reward = (await send(await ensureConsent()))?.reward ?? null;
       } catch (error) {
         if (!getConsentRequired(error)) throw error;
-        await send(await ensureConsent(true));
+        reward = (await send(await ensureConsent(true)))?.reward ?? null;
       }
     } catch (error) {
       // 서버는 받았는데 응답만 잃은 경우와, 다른 기기가 먼저 낸 경우를 가른다.
@@ -121,6 +123,7 @@ export const useDayNoteSubmit = () => {
       }
     }
     uploadedRef.current = null;
+    return reward;
   };
 
   return { submit, consentDialog };
