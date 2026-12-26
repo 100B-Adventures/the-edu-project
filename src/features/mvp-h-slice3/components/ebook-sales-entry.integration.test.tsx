@@ -226,6 +226,27 @@ describe('공개 전자책 진입: 다시 물은 조회가 끝내 안 올 때', 
     expect(screen.getByRole('button', { name: '다시 불러오기' })).toBeEnabled();
   });
 
+  test('T-EBK-22 상품 답이 오면 구분 답을 기다리는 중에도 실패 제목을 바로 내린다', async () => {
+    api.catalog.mockResolvedValueOnce(null);
+    api.member.mockResolvedValue({ id: 1, role: 'ROLE_STUDENT' });
+    api.track.mockRejectedValueOnce(new Error('구분'));
+    api.track.mockImplementation(never);
+    renderEntry(true);
+    const button = await screen.findByRole('button', {
+      name: '다시 불러오기',
+    });
+    await screen.findByText(FAILED_TITLE);
+    vi.useFakeTimers();
+    fireEvent.click(button);
+    await act(() => vi.advanceTimersByTimeAsync(200));
+
+    expect(screen.getByText('전자책 판매를 준비하고 있어요')).toBeVisible();
+    expect(screen.queryByText(FAILED_TITLE)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: '다시 불러오기' })
+    ).toBeDisabled();
+  });
+
   test('T-EBK-21 서재의 빈 화면: 구분 답이 안 와도 다시 불러오기가 남고, 다시 누르면 새로 묻는다', async () => {
     api.member.mockResolvedValue({ id: 1, role: 'ROLE_STUDENT' });
     api.track.mockRejectedValueOnce(new Error('구분'));

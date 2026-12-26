@@ -22,4 +22,15 @@ describe('공개 하단 탭 위치', () => {
       )
     );
   });
+
+  test('T-TAB-3 홈 막대 여백이 있는 기기에서도 탭 높이가 본문에서 뺀 값(64 + safe-area)과 같다', () => {
+    expect(css).toContain(
+      squeeze(
+        '--spacing-odok-tabbar-total: calc(var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom));'
+      )
+    );
+    expect(
+      readFileSync('src/features/app-shell/components/app-tab-bar.tsx', 'utf8')
+    ).toContain('min-h-odok-tabbar-total');
+  });
 });

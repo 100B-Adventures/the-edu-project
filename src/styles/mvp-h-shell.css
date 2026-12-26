@@ -7,6 +7,10 @@
   --spacing-odok-topbar-height-mobile: 56px;
   --spacing-odok-topbar-height-bare-mobile: 52px; /* 시안 .topbar.bare 1023 이하 */
   --spacing-odok-tabbar-height: 64px;
+  /* 하단 탭이 화면 아래에서 실제로 차지하는 높이(아이폰 홈 막대 여백 포함). 탭 위에 놓는 자리는 이 값을 쓴다. */
+  --spacing-odok-tabbar-total: calc(
+    var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom)
+  );
   /* 노트 보기 바탕(시안 note-view.html:7 body background) */
   --color-odok-note-bg: #f3f0eb;
   /* 시안 note-view.html .lessonadd(노트 쓰기 · 수업에서 반영) */

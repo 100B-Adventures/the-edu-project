@@ -39,7 +39,7 @@ export const EbookSalesEntry = () => {
 
   // 다시 읽는 동안에는 상품 조회가 처음 읽을 때로 돌아간다. 상품은 그 답이 올 때까지만 앞 결과를 둔다.
   const [held, setHeld] = useState<boolean | null>(null);
-  const frozen = waiting || catalog.loading ? held : null;
+  const frozen = catalog.loading ? held : null;
   if (held !== null && frozen === null) setHeld(null);
   // publicCatalog 는 실패해도 던지지 않고 null 을 준다. 상품이 없는 정상 응답은 객체(id null)라 구분된다.
   const catalogFailed =

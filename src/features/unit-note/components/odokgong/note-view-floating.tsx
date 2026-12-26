@@ -160,7 +160,7 @@ export const NoteActionBar = ({
       data-testid="note-action-bar"
       data-ink-bottom-bar=""
       className={cn(
-        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5 has-data-toolbar-popup:z-(--z-layer-popup)',
+        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-total)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5 has-data-toolbar-popup:z-(--z-layer-popup)',
         // 390: 시안 note-view 는 도구 막대가 폭의 약 82% 이고 오른쪽에 자료·이어진 개념 단추가 떠 있다(디자인 QA).
         'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 max-shell:right-20 items-center justify-center',
         full && 'max-shell:right-3 max-shell:flex-nowrap fixed bottom-3',
