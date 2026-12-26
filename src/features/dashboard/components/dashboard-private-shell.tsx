@@ -10,6 +10,7 @@ import { ImpersonationBanner } from '@/features/impersonation/components/imperso
 import { useSession } from '@/providers/session/session-context';
 import { SessionGuard } from '@/providers/session/session-guard';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
+import { routeSlot } from '@/shared/lib/route-slot';
 
 import { DashboardSidebar } from './dashboard-sidebar';
 import { DashboardAppHeader } from './header/dashboard-app-header';
@@ -58,7 +59,7 @@ export const DashboardPrivateShell = ({
             data-private-app-shell
             data-private-role={role}
           >
-            {children}
+            {routeSlot(children)}
           </main>
         </OdokgongShell>
       </SessionGuard>
@@ -84,7 +85,7 @@ export const DashboardPrivateShell = ({
             initialMemberName={memberName}
           />
         )}
-        <div className="w-full">{children}</div>
+        <div className="w-full">{routeSlot(children)}</div>
       </main>
     </SessionGuard>
   );

@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 
 import { useSession } from '@/providers/session/session-context';
 import { cn } from '@/shared/lib';
+import { routeSlot } from '@/shared/lib/route-slot';
 import { ChevronLeft } from 'lucide-react';
 
 import { useShellTrackQuery } from '../hooks/use-shell-track';
@@ -184,7 +185,7 @@ export const LevelGuestShell = ({
         </Link>
       </header>
 
-      <div className="w-full">{children}</div>
+      <div className="w-full">{routeSlot(children)}</div>
       {guestFooter}
     </div>
   );

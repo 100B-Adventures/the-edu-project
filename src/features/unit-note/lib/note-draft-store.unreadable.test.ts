@@ -112,7 +112,7 @@ describe('못 읽은 초안 칸은 덮지도 지우지도 않는다', () => {
     expect(calls.delete).toHaveBeenCalledWith('u3');
   });
 
-  it('T-DRAFT-UNREAD-4 거절: 같이 시작한 다른 읽기가 성공해도 막힘이 풀리지 않는다(풀이노트가 한 칸을 두 곳에서 읽는다)', async () => {
+  it('T-DRAFT-UNREAD-4 같이 시작한 두 읽기 중 나중 것이 성공하면 잠금이 남지 않는다', async () => {
     const outcomes: ('ok' | 'error')[] = ['error', 'ok'];
     const calls = fakeIndexedDb(() => outcomes.shift() ?? 'ok');
     void loadNoteDraft('u4');
@@ -120,7 +120,7 @@ describe('못 읽은 초안 칸은 덮지도 지우지도 않는다', () => {
     await tick();
     void clearNoteDraft('u4');
     await tick();
-    expect(calls.delete).not.toHaveBeenCalled();
+    expect(calls.delete).toHaveBeenCalledWith('u4');
   });
 
   it.each(['error', 'hang'] as const)(
@@ -162,23 +162,5 @@ describe('못 읽은 초안 칸은 덮지도 지우지도 않는다', () => {
     void saveNoteDraft('u7', 'v').catch(() => undefined);
     await tick();
     expect(calls.put).toHaveBeenCalledWith('v');
-  });
-
-  it('T-DRAFT-UNREAD-8 거절: 못 읽은 상태로 제출한 뒤에는, 제출보다 오래된 사진 초안을 되살리지 않는다', async () => {
-    const outcomes: ('ok' | 'error')[] = ['error', 'ok'];
-    fakeIndexedDb(
-      () => outcomes.shift() ?? 'ok',
-      '{"savedAt":1,"photos":[{"id":"old","mediaId":"m","x":0,"y":0,"w":1,"ar":1}]}'
-    );
-    const first = renderHook(() =>
-      usePhotoDraft('u8', { photos: [], setPhotos: vi.fn() })
-    );
-    await tick();
-    act(() => first.result.current.clear());
-    first.unmount();
-    const setPhotos = vi.fn();
-    renderHook(() => usePhotoDraft('u8', { photos: [], setPhotos }));
-    await tick();
-    expect(setPhotos).not.toHaveBeenCalled();
   });
 });

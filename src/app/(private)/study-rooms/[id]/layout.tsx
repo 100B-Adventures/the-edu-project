@@ -16,6 +16,7 @@ import {
   isMvpHShellEnabled,
   isMvpHSliceEnabled,
 } from '@/shared/lib/mvp-h-slice';
+import { routeSlot } from '@/shared/lib/route-slot';
 
 type LayoutProps = {
   children: React.ReactNode;
@@ -141,7 +142,7 @@ const StudyNoteLayout = ({ children }: LayoutProps) => {
                   path={segment!}
                   studyRoomId={studyRoomId}
                 />
-                {!isNote && children}
+                {!isNote && routeSlot(children)}
               </div>
             </div>
             {isNote && children}

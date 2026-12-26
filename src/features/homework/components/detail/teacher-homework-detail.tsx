@@ -94,7 +94,6 @@ export const TeacherHomeworkDetail = ({
                   studyRoomId={studyRoomId}
                   homeworkId={homeworkId}
                   homeworkStudentId={student.id}
-                  dialog={dialog}
                   dispatch={dispatch}
                 />
               )}
