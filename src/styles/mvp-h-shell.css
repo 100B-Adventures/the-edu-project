@@ -161,6 +161,8 @@
   --spacing-fan-overlap: 10px; /* 카드끼리 겹친 폭(데스크톱) */
   --spacing-fan-overlap-mobile: 14px; /* 겹친 폭(휴대폰) */
   --spacing-fan-max-width: 1120px;
+  --spacing-fan-tablet: 534px;
+  --spacing-declaration-card: min(430px, 82vw); /* 시안 .dcl li 폭 */
   --radius-fan-image: 6px;
   --shadow-fan: 0 1px 2px rgb(0 0 0 / 0.08), 0 14px 32px rgb(22 24 28 / 0.12);
 
@@ -306,6 +308,12 @@ body:has([data-odok-shell]) [data-root-content] {
   --font-weight-public-gnb: 750;
   --color-public-paper: #fbfaf7;
   --color-public-line: #e7e2db;
+  /* 시안 home.html .cv·.sbx 바탕, .c16 .im 바탕 · 커뮤니티 그림 모서리 · 날짜·작성자 글자 */
+  --color-public-tint: #f1ede4;
+  --color-public-note: #f3efe4;
+  --radius-odok-shot: 14px;
+  --text-public-meta: 13.5px;
+  --text-public-quote: 16.5px; /* 홈 자기선언 카드 문장(시안 .dcl b) */
   /* 홈 아래 고정 CTA 막대(home.html:86-88·123): 버튼 52, 위아래 10, 위 1px 선 */
   --spacing-public-cta-height: 52px;
   --spacing-public-cta-bar: 73px;
@@ -580,4 +588,32 @@ body:has([data-sticky-action-bar]) {
 .office-grid .office-card .office-card-title {
   font-size: 17px;
   font-weight: 900;
+}
+
+/* 시안 3.1.9 home.html `.dcl`: 선언 카드가 양 끝이 흐린 띠 안에서 한 장씩 흘러간다. */
+.odok-declaration-flow {
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black 7%,
+    black 93%,
+    transparent
+  );
+}
+.odok-declaration-flow > li {
+  animation: odok-declaration-flow 18s linear infinite;
+}
+@keyframes odok-declaration-flow {
+  to {
+    transform: translateX(calc(-100% - 12px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .odok-declaration-flow {
+    overflow-x: auto;
+    mask-image: none;
+  }
+  .odok-declaration-flow > li {
+    animation: none;
+  }
 }

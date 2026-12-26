@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
     declarations: false,
     bestNotes: false,
     ebookLibrary: true,
+    homeVideos: false,
   },
   member: null as null | { role: string },
   feed: vi.fn(),
@@ -49,6 +50,7 @@ vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
 beforeEach(() => {
   mocks.member = null;
   mocks.caps.levelTest = true;
+  mocks.caps.homeVideos = false;
   mocks.feed.mockResolvedValue([]);
 });
 
@@ -103,6 +105,20 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
   test('HM-SEC-3 영상이 0개라 영상 칸이 없으면 칼럼을 들여 쓰지 않는다', () => {
     render(<HomeColumnList beside={false} />);
     expect(screen.getByTestId('home-columns')).not.toHaveClass('shell:pl-7');
+  });
+
+  test('HM-SEC-4 영상이 0개면 첫 화면 아래 구획이 2열로 나뉘지 않는다', () => {
+    const view = render(<OdokgongHome />);
+    expect(screen.getByTestId('home-media').className).not.toContain(
+      'shell:grid-cols-'
+    );
+    expect(screen.queryByTestId('teacher-video-strip')).toBeNull();
+    view.unmount();
+    mocks.caps.homeVideos = true;
+    render(<OdokgongHome />);
+    expect(screen.getByTestId('home-media').className).toContain(
+      'shell:grid-cols-'
+    );
   });
 
   test('HM-SEC-1 영상·칼럼 묶음 제목은 폰에서도 큰 크기다(시안 home.html h2 26px)', () => {
@@ -201,6 +217,54 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
       'href',
       '/declarations/new'
     );
+    mocks.caps.declarations = false;
+  });
+
+  test('HM-DCL-2 자기선언 본문이 비어 있으면 제목을 보여 카드가 빈칸이 되지 않는다', async () => {
+    mocks.caps.declarations = true;
+    mocks.feed.mockResolvedValue([
+      { id: 1, title: '익명의 다짐', preview: '  ', best: false },
+    ]);
+    render(<OdokgongHome />);
+    expect(await screen.findByText('익명의 다짐')).toBeInTheDocument();
+    mocks.caps.declarations = false;
+  });
+
+  test('HM-DCL-3 자기선언은 머리(설명·게시판) 아래 따옴표 카드이고, 없는 학년·그림은 지어내지 않는다', async () => {
+    mocks.caps.declarations = true;
+    mocks.feed.mockResolvedValue([
+      {
+        id: 1,
+        title: '익명의 다짐',
+        preview: '조건부터 적는다',
+        authorAlias: '익명',
+        best: false,
+      },
+      {
+        id: 2,
+        title: '익명의 다짐',
+        preview: '한 쪽씩 쓴다',
+        authorAlias: '익명',
+        best: false,
+      },
+    ]);
+    render(<OdokgongHome />);
+    const section = await screen.findByTestId('home-declarations');
+    expect(section).toHaveTextContent('실전편을 읽고 올린 다짐');
+    expect(within(section).getByText('“조건부터 적는다”')).toBeInTheDocument();
+    expect(within(section).getAllByText('익명 · 공개선언')).toHaveLength(2);
+    expect(section.querySelector('img')).toBeNull();
+    expect(within(section).getByRole('list')).toHaveClass(
+      'odok-declaration-flow'
+    );
+    mocks.caps.declarations = false;
+  });
+
+  test('HM-DCL-4 자기선언이 0건이면 구획을 그리지 않는다(D-033)', async () => {
+    mocks.caps.declarations = true;
+    render(<OdokgongHome />);
+    await screen.findByTestId('odokgong-home');
+    expect(screen.queryByTestId('home-declarations')).toBeNull();
     mocks.caps.declarations = false;
   });
 

@@ -14,6 +14,7 @@ import {
 import { HomeAdSlot } from '@/features/home/components/odokgong-home/home-ad-slot';
 import { HomeBestNotes } from '@/features/home/components/odokgong-home/home-best-notes';
 import { HomeColumnList } from '@/features/home/components/odokgong-home/home-column-list';
+import { HomeDeclarations } from '@/features/home/components/odokgong-home/home-declarations';
 import { HomeNoteFan } from '@/features/home/components/odokgong-home/home-note-fan';
 import { PublicEntryCards } from '@/features/home/components/odokgong-home/public-entry-cards';
 import { TeacherVideoStrip } from '@/features/home/components/odokgong-home/teacher-video-strip';
@@ -40,6 +41,7 @@ import { Button } from '@/shared/components/ui/button';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
+import { Search } from 'lucide-react';
 
 const RESUME_LABEL = {
   REVIEW: 'N회독',
@@ -213,28 +215,7 @@ const CommunityHighlights = () => {
         />
       )}
       {SHELL_CAPABILITIES.declarations && declarations.length > 0 && (
-        <section
-          aria-label="자기선언"
-          className="gap-grid-gap grid"
-        >
-          <div className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white">
-            <h2 className="font-body2-heading text-text-main">자기선언</h2>
-            {declarations.map((item) => (
-              <p
-                key={item.id}
-                className="font-body2-normal text-gray-9"
-              >
-                {item.preview}
-              </p>
-            ))}
-            <Link
-              href="/declarations/new"
-              className="font-label-heading text-orange-11 min-h-touch-min flex items-center"
-            >
-              게시판
-            </Link>
-          </div>
-        </section>
+        <HomeDeclarations items={declarations} />
       )}
     </>
   );
@@ -291,7 +272,7 @@ export const OdokgongHome = () => {
       <section
         aria-label="오독공 소개"
         /* 시안 _shell.css body{word-break:keep-all}: 낱말 중간에서 줄을 바꾸지 않는다 */
-        className="gap-block-gap tablet:pt-14 flex flex-col items-center pt-6 text-center break-keep"
+        className="gap-block-gap shell:pt-14 flex flex-col items-center pt-6 text-center break-keep"
         data-testid="home-hero"
       >
         <p className="font-label-heading text-orange-9">{copy.eyebrow}</p>
@@ -308,7 +289,7 @@ export const OdokgongHome = () => {
         <p className="font-hero-sub text-gray-10 whitespace-pre-line">
           {copy.lead}
         </p>
-        <div className="gap-content-gap tablet:flex hidden flex-wrap justify-center">
+        <div className="gap-content-gap shell:mt-4 shell:flex hidden flex-wrap justify-center">
           {SHELL_CAPABILITIES.levelTest && (
             <Link
               href="/level"
@@ -362,26 +343,31 @@ export const OdokgongHome = () => {
         <PublicEntryCards />
       )}
 
+      {/* 시안 .sbx: 베이지 바탕 칸 · 알약 검색 칸 · 칩 */}
       <section
         id="b8"
         aria-label="다른 학생 노트 찾기"
-        className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+        className="bg-public-tint rounded-odok-intro shell:px-7 shell:py-6 mt-8 flex flex-col gap-3.5 p-4.5"
       >
-        <h2 className="font-body2-heading text-text-main">
-          다른 학생 노트 찾기
-        </h2>
+        <h2 className="text-gray-12 text-xl font-black">다른 학생 노트 찾기</h2>
         <Link
           href={PUBLIC.COMMUNITY.BASE}
-          className="border-line-line2 rounded-input min-h-touch-min px-card-pad font-body2-normal text-gray-8 flex items-center border"
+          className="border-public-line rounded-pill text-gray-9 hover:border-odok-cta shell:h-14 shell:text-base flex h-12.5 items-center gap-2.5 border-[1.5px] bg-white px-5 text-[length:var(--text-public-gnb-sm)] font-bold"
         >
-          단원, 문제 출처 (예: 미분계수, 2027 6월)
+          <Search
+            aria-hidden
+            className="text-gray-12 size-5 shrink-0"
+          />
+          <span className="truncate">
+            단원, 문제 출처 (예: 미분계수, 2027 6월)
+          </span>
         </Link>
-        <ul className="gap-content-gap flex flex-wrap">
+        <ul className="flex flex-wrap gap-2">
           {NOTE_SEARCH_CHIPS.map((chip) => (
             <li key={chip}>
               <Link
                 href={PUBLIC.COMMUNITY.BASE}
-                className="min-h-chip-min px-button-chip-x rounded-pill border-line-line1 font-caption-heading text-gray-9 inline-flex items-center border bg-white"
+                className="rounded-pill border-public-line text-gray-12 hover:text-odok-cta hover:border-odok-cta inline-flex min-h-10 items-center border bg-white px-3.5 text-[length:var(--text-public-gnb-sm)] font-extrabold"
               >
                 {chip}
               </Link>
@@ -399,7 +385,7 @@ export const OdokgongHome = () => {
       <section
         id="b6"
         aria-label="오독공으로 공부하는 법"
-        className="gap-block-gap flex flex-col"
+        className="gap-block-gap border-public-line mt-9 flex flex-col border-t pt-12"
       >
         <div className="gap-content-gap flex flex-col items-center text-center">
           <p className="font-label-heading text-orange-9">

@@ -418,6 +418,21 @@ describe('CommunityCommentContainer', () => {
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeDisabled();
   });
 
+  test('T-S2-COMMENT-08g 오류 화면에서 다시 받는 중에는 다시 불러오기를 누를 수 없다', () => {
+    mocks.query.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      isFetching: true,
+      error: null,
+      refetch: mocks.refetch,
+    });
+    render(<CommunityCommentContainer publicNoteId={91} />);
+    expect(
+      screen.getByRole('button', { name: '다시 불러오기' })
+    ).toBeDisabled();
+  });
+
   test('T-S2-COMMENT-08e 받아 둔 것 없이 실패하면 오류 안내를 보인다', () => {
     mocks.query.mockReturnValue({
       data: undefined,
