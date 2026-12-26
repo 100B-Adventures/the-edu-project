@@ -161,6 +161,8 @@ export type ProgramDay = {
   dayNotePhotos?: Array<{ url: string; alt?: string | null }> | null;
   /** 백엔드 B7①(additive). 오늘 단원 노드. 없으면 필기는 이 기기에만 남는다. */
   conceptNodeId?: number | null;
+  /** 제출한 필기 PNG(F-30). 다른 기기에서도 이 값으로 보인다. 옛 제출에는 없다. */
+  handwritingImageUrl?: string | null;
 };
 
 export type FeedItem = {

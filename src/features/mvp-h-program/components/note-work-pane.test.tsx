@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { NoteWorkPane } from './note-work-pane';
 
+vi.mock('@/providers/session/session-context', () => ({
+  useSession: () => ({ member: { id: 7 } }),
+}));
 vi.mock('@/shared/components/drawing/model/drawing-storage', () => ({
   loadPageStrokes: vi.fn().mockResolvedValue([]),
   savePageStrokes: vi.fn().mockResolvedValue(undefined),

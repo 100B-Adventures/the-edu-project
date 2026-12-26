@@ -10,6 +10,7 @@ import { Skeleton } from '@/shared/components/loading';
 import { Button } from '@/shared/components/ui';
 import { subjectLabel } from '@/shared/constants';
 import { PRIVATE } from '@/shared/constants/route';
+import { usePendingIds } from '@/shared/hooks/use-pending-ids';
 import {
   ArrowDown,
   ArrowLeft,
@@ -34,6 +35,7 @@ import {
   useUnitNoteLibraryQuery,
   useUpdateUnitNotePage,
 } from '../hooks/use-unit-note-query';
+import { PageAction } from './page-action';
 import { UnitNoteEditor } from './unit-note-editor';
 import { UnitNoteLeaf } from './unit-note-leaf';
 
@@ -138,6 +140,7 @@ export const UnitNoteRoom = ({
   const detailQuery = useUnitNoteDetailQuery(activeNodeId);
   const updatePage = useUpdateUnitNotePage(activeNodeId);
   const deletePage = useDeleteUnitNotePage(activeNodeId);
+  const deleting = usePendingIds<number>();
   const appendPage = useAppendUnitNotePages(activeNodeId);
   const [snippingId, setSnippingId] = useState<number | null>(null);
   const selectedPageRef = useRef<HTMLElement | null>(null);
@@ -793,7 +796,12 @@ export const UnitNoteRoom = ({
                       </PageAction>
                       <PageAction
                         label="삭제"
-                        onClick={() => deletePage.mutate(page.pageId)}
+                        disabled={deleting.pendingIds.has(page.pageId)}
+                        onClick={() =>
+                          void deleting.run(page.pageId, () =>
+                            deletePage.mutateAsync(page.pageId)
+                          )
+                        }
                       >
                         <Trash2 size={17} />
                       </PageAction>
@@ -858,28 +866,6 @@ export const UnitNoteRoom = ({
     </div>
   );
 };
-
-const PageAction = ({
-  label,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string;
-  disabled?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) => (
-  <button
-    type="button"
-    className="text-gray-7 hover:bg-gray-1 flex size-11 cursor-pointer items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-30"
-    aria-label={label}
-    disabled={disabled}
-    onClick={onClick}
-  >
-    {children}
-  </button>
-);
 
 const teachingSnipFile = async (
   title: string,

@@ -117,12 +117,14 @@ const renderStrokesToCanvas = (
 
   ctx.scale(scale, scale);
 
-  const background =
-    options.background === undefined ? DEFAULT_BACKGROUND : options.background;
-  if (background) {
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, width, height);
-  }
+  // layoutSize를 논리 크기로 명시 — 물리 캔버스가 scale배 커졌어도
+  // renderStrokes 내부 clearRect/좌표 계산은 논리 좌표계를 쓰게 한다.
+  renderStrokes(ctx, strokes, null, { width, height });
+
+  // renderStrokes 가 캔버스를 먼저 비우므로 사진과 바탕은 획을 그린 뒤 '뒤에 깔기'로 그린다(위에 있는 것부터).
+  ctx.globalCompositeOperation = 'destination-over';
+  for (const photo of [...(options.photos ?? [])].reverse())
+    ctx.drawImage(photo.image, photo.x, photo.y, photo.w, photo.h);
 
   const photo = options.backgroundImage;
   if (photo && photo.width > 0 && photo.height > 0) {
@@ -132,12 +134,13 @@ const renderStrokesToCanvas = (
     ctx.drawImage(photo, (width - w) / 2, (height - h) / 2, w, h);
   }
 
-  for (const photo of options.photos ?? [])
-    ctx.drawImage(photo.image, photo.x, photo.y, photo.w, photo.h);
-
-  // layoutSize를 논리 크기로 명시 — 물리 캔버스가 scale배 커졌어도
-  // renderStrokes 내부 clearRect/좌표 계산은 논리 좌표계를 쓰게 한다.
-  renderStrokes(ctx, strokes, null, { width, height });
+  const background =
+    options.background === undefined ? DEFAULT_BACKGROUND : options.background;
+  if (background) {
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, width, height);
+  }
+  ctx.globalCompositeOperation = 'source-over';
   return canvas;
 };
 
