@@ -4,6 +4,7 @@ import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
+import { useSession } from '@/providers/session/session-context';
 import {
   DrawingCanvas,
   type DrawingTool,
@@ -44,6 +45,11 @@ type NoteWorkPaneProps = {
   onTagClick: (id: number) => void;
   /** 카메라 버튼: 자료 칸의 사진 올리기와 같은 경로로 들어간다. */
   onCamera: (file: File) => void;
+  /** 제출에 함께 담길 종이 노트 사진 수. */
+  photoCount?: number;
+  onClearPhotos?: () => void;
+  /** 제출한 필기 그림. 있으면 쓰던 칸 대신 이것을 보여 준다(다른 기기 포함). */
+  submittedImageUrl?: string | null;
   /** 예전 노트 보기의 목적지. 그날 단원의 노트 방(단원을 모르면 내 노트 목록). */
   oldNotesHref?: string;
   className?: string;
@@ -61,6 +67,9 @@ export const NoteWorkPane = ({
   tags,
   onTagClick,
   onCamera,
+  photoCount = 0,
+  onClearPhotos,
+  submittedImageUrl,
   oldNotesHref = PRIVATE.DASHBOARD.UNIT_NOTES,
   className,
 }: NoteWorkPaneProps) => {
@@ -74,7 +83,10 @@ export const NoteWorkPane = ({
     event.target.value = '';
     if (file) onCamera(file);
   };
-  const persistKey = `p58-day:${dayNo}`;
+  // 기기 초안은 계정별이다. 회원을 알기 전에는 읽지도 저장하지도 않는다(계정 없는 옛 초안은 건드리지 않는다).
+  const memberId = useSession().member?.id;
+  const persistKey =
+    memberId != null ? `p58-day:${memberId}:${dayNo}` : undefined;
   const {
     strokes,
     addStroke,
@@ -241,18 +253,48 @@ export const NoteWorkPane = ({
             펜슬로 개념노트를 써 보세요
           </p>
         )}
-        {size.width > 0 && (
-          <DrawingCanvas
-            strokes={strokes}
-            tool={tool}
-            color={color}
-            size={tool === 'eraser' ? ERASER_SIZE : PEN_SIZE}
-            pageSize={size}
-            onStrokeAdd={addStroke}
-            onStrokeErase={eraseStrokes}
-          />
+        {submittedImageUrl ? (
+          <div
+            data-testid="p58-submitted-note"
+            className="absolute inset-0 z-20 overflow-auto bg-white"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={submittedImageUrl}
+              alt="제출한 개념노트"
+              className="w-full"
+            />
+          </div>
+        ) : (
+          size.width > 0 && (
+            <DrawingCanvas
+              strokes={strokes}
+              tool={tool}
+              color={color}
+              size={tool === 'eraser' ? ERASER_SIZE : PEN_SIZE}
+              pageSize={size}
+              onStrokeAdd={addStroke}
+              onStrokeErase={eraseStrokes}
+            />
+          )
         )}
       </div>
+      {photoCount > 0 && !submitted && (
+        <p
+          data-testid="p58-note-photo-count"
+          className="border-gray-2 font-label-heading text-gray-7 flex items-center justify-between gap-2 border-t px-3 pt-3"
+        >
+          종이 노트 사진 {photoCount}장이 함께 제출돼요
+          <Button
+            variant="outlined"
+            size="compact"
+            type="button"
+            onClick={onClearPhotos}
+          >
+            사진 빼기
+          </Button>
+        </p>
+      )}
       <div className="border-gray-2 flex flex-wrap items-center gap-2.5 border-t p-3">
         <span
           className="font-label-heading text-gray-7 flex min-w-0 grow basis-0 items-center gap-1.5"

@@ -4,7 +4,6 @@ import {
   legacyPhotoObject,
 } from '@/shared/components/drawing';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
-import { createId } from '@/shared/lib/create-id';
 
 /** 자동 저장은 마지막 동작 2초 뒤 기기 초안으로만 남긴다(AC-85n, D2 A). 서버 판은 저장 단추가 만든다. */
 export const INK_AUTOSAVE_MS = 2000;
@@ -100,6 +99,49 @@ export const photosToDraft = async (
   return result;
 };
 
+/** 용량 때문에 초안에 못 담은 사진. 자리·크기·겹침 순서를 적어 둔다. */
+export type LostPhoto = {
+  id: string;
+  legacy?: boolean;
+  x?: number;
+  y?: number;
+  w?: number;
+  ar?: number;
+  index?: number;
+};
+
+export const lostPhotos = (
+  shown: PhotoObject[],
+  kept: DraftPhotoObject[]
+): LostPhoto[] =>
+  shown.flatMap(({ id, legacy, x, y, w, ar }, index) =>
+    kept.some((photo) => photo.id === id)
+      ? []
+      : [{ id, legacy, x, y, w, ar, index }]
+  );
+
+/** 못 담은 사진 가운데 서버 판에 있는 것을 초안의 자리·크기·순서로 되살린다. */
+export const restoreLostPhotos = (
+  photos: PhotoObject[],
+  lost: LostPhoto[] | undefined,
+  saved: PhotoObject[]
+): PhotoObject[] => {
+  const result = [...photos];
+  for (const entry of lost ?? []) {
+    // 옛 배경은 서버 판에 아직 안 바뀐 채(legacy)일 수도, 다른 기기가 바꿔 저장했을 수도 있다.
+    const found = saved.find(
+      (photo) => photo.id === entry.id || (entry.legacy && photo.legacy)
+    );
+    if (!found) continue;
+    const { x = found.x, y = found.y, w = found.w, ar = found.ar } = entry;
+    result.splice(entry.index ?? 0, 0, { ...found, x, y, w, ar });
+  }
+  return result;
+};
+
+/** 옛 배경 한 장을 바꾼 개체의 id. 어느 기기에서 바꿔도 같아야 초안과 서버 판이 같은 사진으로 만난다. */
+const LEGACY_PHOTO_ID = 'legacy-paper';
+
 /** 기기 초안 저장이 실패했다(저장소가 막혔거나 가득 참). 조용히 넘기지 않고 알린다. 같은 알림은 하나만 뜬다. */
 export const notifyDraftSaveFailed = () =>
   showBottomToast(
@@ -159,7 +201,7 @@ export const legacyPhotoToObject = async (
     dataUrl,
     ar: size.height / size.width,
     strokes,
-    id: createId(),
+    id: LEGACY_PHOTO_ID,
   });
 };
 
