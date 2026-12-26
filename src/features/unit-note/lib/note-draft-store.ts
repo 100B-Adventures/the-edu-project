@@ -80,8 +80,7 @@ export const loadNoteDraft = async (
     if (started > (failedReads.get(key) ?? 0)) failedReads.delete(key);
     return typeof value === 'string' ? value : null;
   } catch {
-    if (started > (succeededReads.get(key) ?? 0))
-      failedReads.set(key, ++sequence);
+    if (started > (succeededReads.get(key) ?? 0)) failedReads.set(key, started);
     onError?.();
     return null;
   }

@@ -10,10 +10,8 @@ import {
   type Stroke,
   useStrokes,
 } from '@/shared/components/drawing';
-import {
-  loadPageStrokes,
-  savePageStrokes,
-} from '@/shared/components/drawing/model/drawing-storage';
+import { useStrokeDraft } from '@/shared/components/drawing/model/use-stroke-draft';
+import { UnreadDraftNotice } from '@/shared/components/drawing/ui/unread-draft-notice';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
@@ -27,7 +25,7 @@ const PEN_COLORS = [
 ] as const;
 const PEN_SIZE = 3;
 const ERASER_SIZE = 18;
-const AUTOSAVE_DEBOUNCE_MS = 800;
+const NO_INITIAL = { current: undefined };
 
 type NoteWorkPaneProps = {
   dayNo: number;
@@ -69,7 +67,6 @@ export const NoteWorkPane = ({
   const [tool, setTool] = useState<DrawingTool>('pen');
   const [color, setColor] = useState<string>(PEN_COLORS[0].value);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [savedAt, setSavedAt] = useState<string | null>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const pickCamera = (event: ChangeEvent<HTMLInputElement>) => {
@@ -77,41 +74,28 @@ export const NoteWorkPane = ({
     event.target.value = '';
     if (file) onCamera(file);
   };
-  const restoredRef = useRef(false);
   const persistKey = `p58-day:${dayNo}`;
-  const { strokes, addStroke, eraseStrokes, undo, canUndo, setStrokes } =
-    useStrokes();
+  const {
+    strokes,
+    addStroke,
+    eraseStrokes,
+    undo,
+    canUndo,
+    setStrokes,
+    clearStrokes,
+  } = useStrokes();
 
   useEffect(() => onStrokesChange(strokes), [strokes, onStrokesChange]);
 
-  // 열 때 이 기기에 남긴 판을 한 번 이어 쓴다.
-  useEffect(() => {
-    let alive = true;
-    void loadPageStrokes(persistKey, 0).then((saved) => {
-      if (!alive) return;
-      restoredRef.current = true;
-      if (saved.length > 0) setStrokes(saved);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [persistKey, setStrokes]);
-
-  // 획이 바뀌면 이 기기에 자동 저장한다.
-  useEffect(() => {
-    if (!restoredRef.current) return;
-    const timer = window.setTimeout(() => {
-      void savePageStrokes(persistKey, 0, strokes).then(() =>
-        setSavedAt(
-          new Date().toLocaleTimeString('ko-KR', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        )
-      );
-    }, AUTOSAVE_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [persistKey, strokes]);
+  // 이 기기에 남긴 판을 이어 쓰고, 획이 바뀌면 자동 저장한다.
+  const { savedAt, unread, reload } = useStrokeDraft({
+    persistKey,
+    strokes,
+    setStrokes,
+    clearStrokes,
+    initialStrokesRef: NO_INITIAL,
+    alreadyEdited: false,
+  });
 
   useEffect(() => {
     const el = surfaceRef.current;
@@ -135,6 +119,7 @@ export const NoteWorkPane = ({
         className
       )}
     >
+      {unread && <UnreadDraftNotice onReload={reload} />}
       <div
         role="toolbar"
         aria-label="필기 도구"

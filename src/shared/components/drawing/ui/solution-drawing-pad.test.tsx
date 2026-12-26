@@ -1,6 +1,13 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useStrokes } from '../model/use-strokes';
 import type { Stroke } from '../types';
 import { SolutionDrawingPad } from './solution-drawing-pad';
 
@@ -158,5 +165,261 @@ describe('좁은 화면에서 붙인 사진', () => {
       })
     );
     width.mockRestore();
+  });
+});
+
+describe('SolutionDrawingPad 초안 읽기 실패', () => {
+  const newStroke: Stroke = { ...savedStroke, id: 'new-stroke' };
+  let ink: ReturnType<typeof useStrokes>;
+
+  const Harness = ({ resetVersion = 0 }: { resetVersion?: number }) => {
+    ink = useStrokes();
+    return (
+      <SolutionDrawingPad
+        persistKey="level-solve:1"
+        resetVersion={resetVersion}
+        store={ink}
+      />
+    );
+  };
+  const wait = (ms: number) =>
+    act(() => new Promise<void>((done) => setTimeout(done, ms)));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    storageMocks.loadPageStrokes.mockRejectedValue(new Error('read'));
+    storageMocks.savePageStrokes.mockResolvedValue(undefined);
+  });
+
+  it('T-PAD-UNREAD-1 못 읽은 초안 칸은 빈 획으로 덮지 않고, 그 상태와 다시 읽기를 보인다', async () => {
+    render(<Harness />);
+    await wait(1100);
+
+    expect(storageMocks.savePageStrokes).not.toHaveBeenCalled();
+    expect(screen.getByTestId('pad-draft-unread')).toHaveTextContent(
+      '이 기기에 남긴 초안을 읽지 못했어요.'
+    );
+    expect(screen.getByRole('button', { name: '다시 불러오기' })).toBeEnabled();
+  });
+
+  it('T-PAD-UNREAD-2 못 읽은 동안 쓴 획은 다시 읽은 뒤 저장된 획 뒤에 붙어 저장된다', async () => {
+    render(<Harness />);
+    await wait(50);
+    act(() => ink.addStroke(newStroke));
+    await wait(1100);
+    expect(storageMocks.savePageStrokes).not.toHaveBeenCalled();
+    expect(ink.strokes.map((stroke) => stroke.id)).toEqual(['new-stroke']);
+
+    storageMocks.loadPageStrokes.mockResolvedValue([savedStroke]);
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    // 다시 읽은 결과를 먼저 반영하고, 그 뒤의 자동 저장을 기다린다.
+    await wait(50);
+    await wait(1100);
+
+    expect(ink.strokes.map((stroke) => stroke.id)).toEqual([
+      'saved-stroke',
+      'new-stroke',
+    ]);
+    expect(storageMocks.savePageStrokes).toHaveBeenLastCalledWith(
+      'level-solve:1',
+      0,
+      [savedStroke, newStroke]
+    );
+    expect(screen.queryByTestId('pad-draft-unread')).toBeNull();
+  });
+
+  it('T-PAD-UNREAD-3 못 읽은 상태의 비우기(제출 뒤)는 보지 못한 초안을 지우지 않는다', async () => {
+    const view = render(<Harness />);
+    await wait(50);
+    view.rerender(<Harness resetVersion={1} />);
+    await wait(1100);
+
+    expect(storageMocks.savePageStrokes).not.toHaveBeenCalled();
+  });
+});
+
+describe('SolutionDrawingPad 늦게 읽힌 빈 초안', () => {
+  const server: Stroke = { ...savedStroke, id: 'server' };
+  const drawn: Stroke = { ...savedStroke, id: 'drawn' };
+  let ink: ReturnType<typeof useStrokes>;
+  const Harness = () => {
+    ink = useStrokes();
+    return (
+      <SolutionDrawingPad
+        persistKey="mvph-fix:1:1"
+        initialStrokes={[server]}
+        store={ink}
+      />
+    );
+  };
+  const wait = (ms: number) =>
+    act(() => new Promise<void>((done) => setTimeout(done, ms)));
+
+  it('T-PAD-UNREAD-4 못 읽은 동안 쓴 획은, 다시 읽었을 때 초안이 비어 있어도 서버 획을 덮지 않고 함께 저장된다', async () => {
+    vi.clearAllMocks();
+    storageMocks.savePageStrokes.mockResolvedValue(undefined);
+    storageMocks.loadPageStrokes.mockRejectedValue(new Error('read'));
+    render(<Harness />);
+    await wait(50);
+    act(() => ink.addStroke(drawn));
+    // 자동 저장 때의 다시 읽기까지 실패한 뒤에 누른다.
+    await wait(1100);
+
+    storageMocks.loadPageStrokes.mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    await wait(50);
+    await wait(1100);
+
+    expect(storageMocks.savePageStrokes).toHaveBeenLastCalledWith(
+      'mvph-fix:1:1',
+      0,
+      [server, drawn]
+    );
+  });
+});
+
+describe('SolutionDrawingPad 초안 읽기의 빈틈', () => {
+  const old: Stroke = { ...savedStroke, id: 'old' };
+  const drawn: Stroke = { ...savedStroke, id: 'drawn' };
+  let ink: ReturnType<typeof useStrokes>;
+  const Harness = ({
+    persistKey,
+    reset = 0,
+    shown = true,
+  }: {
+    persistKey: string;
+    reset?: number;
+    shown?: boolean;
+  }) => {
+    ink = useStrokes();
+    return shown ? (
+      <SolutionDrawingPad
+        persistKey={persistKey}
+        resetVersion={reset}
+        store={ink}
+      />
+    ) : null;
+  };
+  const wait = (ms: number) =>
+    act(() => new Promise<void>((done) => setTimeout(done, ms)));
+  const saves = () => storageMocks.savePageStrokes.mock.calls;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    storageMocks.savePageStrokes.mockResolvedValue(undefined);
+  });
+
+  it('T-PAD-SLOW-1 첫 읽기가 자동 저장 시간보다 늦고 비어 있어도, 그동안 쓴 획은 저장된다', async () => {
+    storageMocks.loadPageStrokes.mockImplementation(
+      () => new Promise((done) => setTimeout(() => done([]), 1000))
+    );
+    render(<Harness persistKey="slow" />);
+    act(() => ink.addStroke(drawn));
+    // act 가 끝나야 화면이 다시 그려지므로 읽기와 저장 시간을 나눠 기다린다.
+    await wait(1200);
+    await wait(1100);
+    expect(saves().at(-1)).toEqual(['slow', 0, [drawn]]);
+  });
+
+  it('T-PAD-REMOUNT-1 못 읽은 채 패드가 다시 만들어져도 그 칸을 덮지 않는다', async () => {
+    storageMocks.loadPageStrokes.mockRejectedValue(new Error('read'));
+    const view = render(<Harness persistKey="remount" />);
+    await wait(30);
+    act(() => ink.addStroke(drawn));
+    view.rerender(
+      <Harness
+        persistKey="remount"
+        shown={false}
+      />
+    );
+    view.rerender(<Harness persistKey="remount" />);
+    await wait(1100);
+    expect(saves()).toEqual([]);
+
+    storageMocks.loadPageStrokes.mockResolvedValue([old]);
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    await wait(50);
+    await wait(1100);
+    expect(saves().at(-1)).toEqual(['remount', 0, [old, drawn]]);
+  });
+
+  it.each([
+    ['이어 쓰기', [old, drawn]],
+    ['지우기', [drawn]],
+  ])(
+    'T-PAD-CLEARED-1 못 읽은 채 비운 뒤 남은 옛 획은 말없이 깔지 않고 묻는다: %s',
+    async (choice, expected) => {
+      storageMocks.loadPageStrokes.mockRejectedValue(new Error('read'));
+      const key = `cleared-${expected.length}`;
+      const view = render(<Harness persistKey={key} />);
+      await wait(30);
+      view.rerender(
+        <Harness
+          persistKey={key}
+          reset={1}
+        />
+      );
+      view.unmount();
+
+      storageMocks.loadPageStrokes.mockResolvedValue([old]);
+      render(<Harness persistKey={key} />);
+      await wait(30);
+      expect(ink.strokes).toEqual([]);
+      act(() => ink.addStroke(drawn));
+      await wait(1100);
+      // 묻는 중에도 옛 획은 지키고 새 획은 뒤에 남긴다.
+      expect(saves().at(-1)).toEqual([key, 0, [old, drawn]]);
+
+      fireEvent.click(screen.getByRole('button', { name: choice }));
+      await wait(1100);
+      expect(saves().at(-1)).toEqual([key, 0, expected]);
+      expect(screen.queryByTestId('pad-draft-held')).toBeNull();
+    }
+  );
+
+  const openHeld = async (key: string) => {
+    window.localStorage.setItem(`stroke-draft-ask:${key}`, '1');
+    storageMocks.loadPageStrokes.mockResolvedValue([old]);
+    const view = render(<Harness persistKey={key} />);
+    await wait(30);
+    act(() => ink.addStroke(drawn));
+    await wait(1100);
+    expect(saves().at(-1)).toEqual([key, 0, [old, drawn]]);
+    return view;
+  };
+
+  it('T-PAD-HELD-1 묻는 중에 쓴 획을 모두 지우면 초안에도 남지 않는다', async () => {
+    await openHeld('held-erase');
+    act(() => ink.clearStrokes());
+    await wait(1100);
+    expect(saves().at(-1)).toEqual(['held-erase', 0, [old]]);
+  });
+
+  it('T-PAD-HELD-2 묻는 중에 쓰고 낸 획은 초안에 남지 않는다', async () => {
+    const view = await openHeld('held-reset');
+    view.rerender(
+      <Harness
+        persistKey="held-reset"
+        reset={1}
+      />
+    );
+    await wait(1100);
+    expect(saves().at(-1)).toEqual(['held-reset', 0, [old]]);
+  });
+
+  it('T-PAD-HELD-3 묻는 중에 패드가 다시 만들어져도 옛 필기를 덮지 않고 계속 묻는다', async () => {
+    const view = await openHeld('held-remount');
+    view.rerender(
+      <Harness
+        persistKey="held-remount"
+        shown={false}
+      />
+    );
+    view.rerender(<Harness persistKey="held-remount" />);
+    await wait(30);
+    await wait(1100);
+    expect(screen.getByTestId('pad-draft-held')).toBeTruthy();
+    expect(saves().at(-1)).toEqual(['held-remount', 0, [old, drawn]]);
   });
 });

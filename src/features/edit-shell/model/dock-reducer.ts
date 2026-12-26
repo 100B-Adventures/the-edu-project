@@ -1,3 +1,5 @@
+import { keepRestored } from './restored-panels';
+
 export type DockPanel = {
   x: number;
   y: number;
@@ -26,6 +28,10 @@ export type DockAction =
       height: number;
       x?: number;
       y?: number;
+      /** 가로 크기 조절을 시작한 뒤. x 가 같아도 되살린 표시를 지워, 늘린 창의 왼쪽 끝이 당겨지지 않게 한다. */
+      horizontal?: boolean;
+      /** 시작할 때 이미 240 보다 낮게 보이던 창의 최소 높이. 240 으로 늘리면 아래 끝이 밀린다. */
+      minHeight?: number;
     }
   | { type: 'MOVE'; panelId: string; x: number; y: number }
   | { type: 'COLLAPSE'; panelId: string }
@@ -43,7 +49,12 @@ export type DockAction =
   /** 브라우저에 남은 배치로 통째로 바꾼다(첫 화면은 서버와 같은 빈 배치로 그리고, 붙은 뒤에 불러온다). */
   | { type: 'REPLACE'; state: DockState };
 
-const clamp = (value: number, min: number, max: number) =>
+export const MIN_WIDTH = 280;
+export const MAX_WIDTH = 960;
+export const MIN_RESIZE_HEIGHT = 240;
+export const MAX_RESIZE_HEIGHT = 900;
+
+export const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
 /**
@@ -128,24 +139,35 @@ export const dockReducer = (
         ...state,
         floating: {
           ...state.floating,
-          [action.panelId]: { ...panel, x: action.x, y: action.y },
+          [action.panelId]: keepRestored(panel, {
+            ...panel,
+            x: action.x,
+            y: action.y,
+          }),
         },
       };
     }
     case 'RESIZE': {
       const panel = state.floating[action.panelId];
       if (!panel) return state;
+      const resized = {
+        ...panel,
+        x: action.x ?? panel.x,
+        y: action.y ?? panel.y,
+        width: clamp(action.width, MIN_WIDTH, MAX_WIDTH),
+        height: clamp(
+          action.height,
+          action.minHeight ?? MIN_RESIZE_HEIGHT,
+          MAX_RESIZE_HEIGHT
+        ),
+      };
       return {
         ...state,
         floating: {
           ...state.floating,
-          [action.panelId]: {
-            ...panel,
-            x: action.x ?? panel.x,
-            y: action.y ?? panel.y,
-            width: clamp(action.width, 280, 960),
-            height: clamp(action.height, 240, 900),
-          },
+          [action.panelId]: action.horizontal
+            ? resized
+            : keepRestored(panel, resized),
         },
       };
     }

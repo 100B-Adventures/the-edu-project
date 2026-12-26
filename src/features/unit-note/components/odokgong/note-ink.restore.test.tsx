@@ -553,4 +553,28 @@ describe('저장 안 한 글이 사라지는 순서(#935 B1·B2)', () => {
     await waitFor(() => expect(mocks.clearDraft).toHaveBeenCalled());
     expect(mocks.clearDraft.mock.calls).toEqual([['view:12:91']]);
   });
+
+  it.each([
+    [
+      '옛 종이 사진을 바꾸지 못함',
+      savedJson({ paperPhoto: 'data:image/jpeg;base64,X' }),
+    ],
+    ['저장 판을 해석하지 못함', '{깨진 값'],
+  ])(
+    'T-INK-UNREAD-1 %s: 잠긴 채로 두고 저장하지 않는다',
+    async (_name, handwriting) => {
+      mocks.loadDraft.mockReset();
+      mocks.loadDraft.mockResolvedValue(null);
+      mocks.legacy.mockResolvedValue(null);
+      mocks.versions.mockResolvedValue([{ id: 1, versionNo: 3, handwriting }]);
+      const hook = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
+      await waitFor(() => expect(mocks.versions).toHaveBeenCalled());
+      // 복원과 초안 읽기가 끝날 시간
+      await act(() => new Promise((done) => setTimeout(done, 500)));
+      expect(hook.result.current.locked).toBe(true);
+      act(() => hook.result.current.add(stroke('new')));
+      await act(async () => void (await hook.result.current.save()));
+      expect(mocks.saveVersion).not.toHaveBeenCalled();
+    }
+  );
 });

@@ -72,7 +72,9 @@ describe('필기 캔버스 크기 변경', () => {
 
   const setup = (
     strokes: ReturnType<typeof dot>[],
-    tool: 'pen' | 'eraser' = 'pen'
+    tool: 'pen' | 'eraser' = 'pen',
+    fingerWrite = false,
+    onStrokesCommit?: (next: { id: string }[]) => void
   ) => {
     const onStrokeAdd = vi.fn();
     const onStrokeErase = vi.fn();
@@ -80,11 +82,13 @@ describe('필기 캔버스 크기 변경', () => {
       <DrawingCanvas
         strokes={strokes}
         tool={tool}
+        fingerWrite={fingerWrite}
         color="#1a1a1a"
         size={5}
         pageSize={pageSize}
         onStrokeAdd={onStrokeAdd}
         onStrokeErase={onStrokeErase}
+        onStrokesCommit={onStrokesCommit}
       />
     );
     const utils = render(view(START));
@@ -148,5 +152,97 @@ describe('필기 캔버스 크기 변경', () => {
     const stroke = onStrokeAdd.mock.calls[0]![0];
     expect([stroke.layoutWidth, stroke.layoutHeight]).toEqual([640, 440]);
     expect(stroke.points.at(-1)).toMatchObject({ x: 0.5, y: 0.5 });
+  });
+
+  it('돌려서 캔버스 자리가 바뀐 뒤에 그은 점도 손가락 밑에 남는다', () => {
+    const { canvas, resize, onStrokeAdd } = setup([]);
+    const at = { pointerId: 1, pointerType: 'pen', pressure: 0.5 };
+    fireEvent.pointerDown(canvas, {
+      ...at,
+      buttons: 1,
+      clientX: 64,
+      clientY: 44,
+    });
+
+    vi.mocked(canvas.getBoundingClientRect).mockReturnValue({
+      left: 100,
+      top: 50,
+      width: 440,
+      height: 640,
+    } as DOMRect);
+    resize({ width: 440, height: 640 });
+    // 440 폭에서 640x440 종이는 302.5px 높이로 보인다. 그 한가운데를 뗀다.
+    fireEvent.pointerUp(canvas, { ...at, clientX: 320, clientY: 201.25 });
+
+    const last = onStrokeAdd.mock.calls[0]![0].points.at(-1);
+    expect(last.x).toBeCloseTo(0.5, 2);
+    expect(last.y).toBeCloseTo(0.5, 2);
+  });
+
+  it('지우는 중에 크기가 바뀌면 옛 좌표에서 새 좌표까지 이어 지우지 않는다', () => {
+    // 옛 문지름 자리(160,110)와 새 자리(600,330) 사이 한가운데 점.
+    const commit = vi.fn();
+    // 옛 문지름 자리(160,110)와 새 자리(600,330) 사이 한가운데에 점 하나.
+    const { canvas, resize } = setup(
+      [dot('s1', 0.25, 0.25), dot('mid', 0.475, 0.5)],
+      'eraser',
+      false,
+      commit
+    );
+    const at = { pointerId: 1, pointerType: 'mouse', buttons: 1 };
+    fireEvent.pointerDown(canvas, { ...at, clientX: 160, clientY: 110 });
+
+    vi.mocked(canvas.getBoundingClientRect).mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 800,
+      height: 440,
+    } as DOMRect);
+    resize({ width: 800, height: 440 });
+    fireEvent.pointerMove(canvas, { ...at, clientX: 600, clientY: 330 });
+    fireEvent.pointerUp(canvas, { ...at, clientX: 600, clientY: 330 });
+
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit.mock.calls[0]![0].map((s: { id: string }) => s.id)).toEqual([
+      'mid',
+    ]);
+  });
+
+  it('누르고 바로 떼는 짧은 획은 돌려도 시작할 때 크기로 길이를 보정한다', () => {
+    const { canvas, resize, onStrokeAdd } = setup([]);
+    const at = { pointerId: 1, pointerType: 'pen', pressure: 0.5 };
+    const spot = { clientX: 64, clientY: 44 };
+    fireEvent.pointerDown(canvas, { ...at, ...spot, buttons: 1 });
+
+    resize({ width: 440, height: 640 });
+    fireEvent.pointerUp(canvas, { ...at, ...spot });
+
+    const [first, second] = onStrokeAdd.mock.calls[0]![0].points;
+    // 펜 굵기 5 -> 최소 10px 의 0.15 만큼, 시작할 때의 640x440 기준.
+    expect(second.x - first.x).toBeCloseTo((10 / 640) * 0.15, 5);
+    expect(second.y - first.y).toBeCloseTo((10 / 440) * 0.15, 5);
+  });
+
+  it('손가락으로 쓰는 중에 크기가 바뀌어도 둘째 손가락이 닿으면 첫 획을 버린다', () => {
+    const { canvas, resize, onStrokeAdd } = setup([], 'pen', true);
+    const touch = { pointerType: 'touch', pressure: 0.5, buttons: 1 };
+    fireEvent.pointerDown(canvas, {
+      ...touch,
+      pointerId: 1,
+      clientX: 64,
+      clientY: 44,
+    });
+
+    resize({ width: 440, height: 640 });
+    fireEvent.pointerDown(canvas, {
+      ...touch,
+      pointerId: 2,
+      clientX: 200,
+      clientY: 200,
+    });
+    fireEvent.pointerUp(canvas, { ...touch, pointerId: 1 });
+    fireEvent.pointerUp(canvas, { ...touch, pointerId: 2 });
+
+    expect(onStrokeAdd).not.toHaveBeenCalled();
   });
 });

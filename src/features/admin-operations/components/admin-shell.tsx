@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { cn } from '@/shared/lib';
+import { routeSlot } from '@/shared/lib/route-slot';
 import { useMemberStore } from '@/store';
 
 import { useAdminSummary } from '../hooks/use-admin-operations';
@@ -109,7 +110,7 @@ export const AdminShell = ({ children }: { children: ReactNode }) => {
             </Link>
           ))}
         </nav>
-        {children}
+        {routeSlot(children)}
       </div>
     </div>
   );
