@@ -163,18 +163,29 @@ export const HomeworkDetailLeft = ({
     router.push(`/study-rooms/${studyRoomId}/homework`);
   };
 
-  if (isPending) return <div>로딩중...</div>;
-  if (isError || !homework) return <div>데이터를 불러오지 못했습니다.</div>;
+  // 화면의 확인 창은 이것 하나다. 오른쪽 카드도 여기로 열므로 로딩·오류 때도 그린다.
+  const confirmDialog = (
+    <HomeworkDialog
+      state={dialog}
+      dispatch={dispatch}
+      studyRoomId={studyRoomId}
+      homeworkId={homeworkId}
+      onPushList={onPushList}
+    />
+  );
+
+  if (isPending || isError || !homework) {
+    return (
+      <>
+        {confirmDialog}
+        <div>{isPending ? '로딩중...' : '데이터를 불러오지 못했습니다.'}</div>
+      </>
+    );
+  }
 
   return (
     <>
-      <HomeworkDialog
-        state={dialog}
-        dispatch={dispatch}
-        studyRoomId={studyRoomId}
-        homeworkId={homeworkId}
-        onPushList={onPushList}
-      />
+      {confirmDialog}
       <ColumnLayout.Left className="rounded-card bg-white">
         <div className="border-line-line1 flex flex-col gap-5 rounded-xl border bg-white p-10">
           <div className="flex items-center justify-between">

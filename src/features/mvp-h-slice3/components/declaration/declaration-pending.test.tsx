@@ -216,3 +216,55 @@ describe('겹치는 요청과 공개 실패', () => {
     }
   );
 });
+
+describe('주간 기록 체크 잠금', () => {
+  const pending = {
+    ...base,
+    visibility: 'PUBLIC_ANON',
+    approved: false,
+  } as Declaration;
+  const toggle = () => screen.getByTestId('declare-weekly-log');
+
+  it('T-DCL-WEEK-1 주간 기록 요청이 실패하면 체크와 내리기 잠금이 풀린다', async () => {
+    await writeAndPublish(pending);
+    const weekly = vi
+      .spyOn(slice3Repository, 'setDeclarationWeeklyLog')
+      .mockRejectedValue(new Error('Network Error'));
+    await waitFor(() => expect(toggle()).toBeEnabled());
+    fireEvent.click(toggle());
+    expect(toggle()).toBeDisabled();
+    await waitFor(() => expect(toggle()).toBeEnabled());
+    expect(screen.getByTestId('declare-unpublish')).toBeEnabled();
+    expect(weekly).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['나만 보기로 저장', '익명으로 공개하기'])(
+    'T-DCL-WEEK-2 %s 요청 중에는 주간 기록 체크가 잠긴다',
+    async (pressed) => {
+      const create = vi
+        .spyOn(slice3Repository, 'createDeclaration')
+        .mockResolvedValueOnce(base);
+      vi.spyOn(slice3Repository, 'publishDeclaration').mockReturnValue(
+        new Promise<Declaration>(() => undefined)
+      );
+      render(
+        <DeclarationComposer
+          kind="RESOLVE"
+          onKindChange={() => undefined}
+          onChanged={() => undefined}
+        />
+      );
+      const write = () =>
+        fireEvent.change(screen.getByLabelText('자기선언 한 줄과 본문'), {
+          target: { value: '한 줄' },
+        });
+      write();
+      fireEvent.click(screen.getByRole('button', { name: '나만 보기로 저장' }));
+      await waitFor(() => expect(toggle()).toBeEnabled());
+      create.mockReturnValue(new Promise<Declaration>(() => undefined));
+      write();
+      fireEvent.click(screen.getByRole('button', { name: pressed }));
+      expect(toggle()).toBeDisabled();
+    }
+  );
+});

@@ -8,7 +8,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { CheckoutPage } from './checkout-pages';
 
@@ -77,14 +77,31 @@ const ORDER = {
 const follows = (a: Element, b: Element) =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
+// 앞 시험이 중간에 실패해도 다음 시험이 물려받지 않게 모의 값·응답 대기열·저장소를 시험마다 처음으로 돌린다.
+// vi.resetAllMocks 는 쓰지 않는다. 공통 준비(tests/setup.ts)의 ResizeObserver 모의 반환값까지 지운다.
+const resetMocks = () => {
+  for (const mock of Object.values(mocks)) {
+    if (vi.isMockFunction(mock)) mock.mockReset();
+  }
+  window.sessionStorage.clear();
+  mocks.search = new URLSearchParams('courseId=7&productId=71');
+  mocks.sessionStatus = 'authenticated';
+  mocks.loadOffers.mockResolvedValue({ program: null, ebook: null });
+  mocks.getCourseProducts.mockResolvedValue(PRODUCTS);
+  mocks.createCourseOrder.mockResolvedValue(ORDER);
+};
+// navigator.onLine 같은 spy 는 실패한 시험에서도 여기서 되돌린다.
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
 describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.search = new URLSearchParams('courseId=7&productId=71');
-    mocks.sessionStatus = 'authenticated';
-    mocks.loadOffers.mockResolvedValue({ program: null, ebook: null });
-    mocks.getCourseProducts.mockResolvedValue(PRODUCTS);
-    mocks.createCourseOrder.mockResolvedValue(ORDER);
+  beforeEach(resetMocks);
+
+  test('T-FRM-0 모의 초기화가 공통 준비의 ResizeObserver 모의를 지우지 않는다', () => {
+    const observer = new window.ResizeObserver(() => {});
+    expect(observer.observe).toBeTypeOf('function');
   });
 
   test('T-FRM-13 구조: STRUCT testid 둘이 있고 시안 순서(제목 → 왼쪽 주문 내용 → 오른쪽 요약)로 놓인다', async () => {
@@ -233,12 +250,7 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
 });
 
 describe('결제 장애 문구(시안 E-CHK-1·2·4, D7-10)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.search = new URLSearchParams('courseId=7&productId=71');
-    mocks.getCourseProducts.mockResolvedValue(PRODUCTS);
-    mocks.createCourseOrder.mockResolvedValue(ORDER);
-  });
+  beforeEach(resetMocks);
 
   test('T-EDG-CHK-1 토스 실패로 돌아오면 사유 한 줄과 "다시 결제" 버튼, 같은 금액이 남는다', async () => {
     mocks.search = new URLSearchParams(
@@ -271,16 +283,14 @@ describe('결제 장애 문구(시안 E-CHK-1·2·4, D7-10)', () => {
   });
 
   test('T-EDG-CHK-2 오프라인이면 "확인 중이에요" 를 보이고 결제 버튼을 잠근다', async () => {
-    const online = vi.spyOn(window.navigator, 'onLine', 'get');
-    online.mockReturnValue(false);
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
     renderWithProviders(<CheckoutPage />);
     expect(await screen.findByTestId('checkout-wait')).toHaveTextContent(
       '확인 중이에요'
     );
     expect(
-      screen.getByRole('button', { name: '280,000원 결제하기' })
+      await screen.findByRole('button', { name: '280,000원 결제하기' })
     ).toBeDisabled();
-    online.mockRestore();
   });
 
   test('T-EDG-CHK-4 쓸 수 없는 친구 코드는 코드 칸 아래 한 줄을 보이고 정가로 다시 주문한다', async () => {
@@ -328,11 +338,8 @@ const couponError = (code: string) => ({
 
 describe('이론편 쿠폰·비회원 로그인·기본 상품 (M10·M96·A035·A036·A210, PRD AC-63d~h·z)', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    resetMocks();
     mocks.search = new URLSearchParams('courseId=7&productId=70');
-    mocks.sessionStatus = 'authenticated';
-    mocks.loadOffers.mockResolvedValue({ program: null, ebook: null });
-    mocks.getCourseProducts.mockResolvedValue(PRODUCTS);
   });
 
   test('A035 전자책은 시안 이름과 "PDF · 내 서재에 바로" 줄을 보이고 58일은 "선생님 확인 뒤 시작" 줄을 보인다', async () => {

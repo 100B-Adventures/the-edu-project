@@ -14,6 +14,7 @@ import {
 import { useSession } from '@/providers/session/session-context';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
+import { routeSlot } from '@/shared/lib/route-slot';
 
 import { RoleBottomNavigation } from './role-bottom-navigation';
 
@@ -44,7 +45,7 @@ export const GlobalRoleNavigationShell = ({
           className="mt-header-height flex flex-col"
           data-root-content
         >
-          {children}
+          {routeSlot(children)}
         </div>
         {/* 시안 3.1.9 home.html: 홈은 아래 탭 없이 떠 있는 CTA 막대 하나만 둔다(D-155, R12 F01). */}
         {pathname === '/' ? (
@@ -78,7 +79,7 @@ export const GlobalRoleNavigationShell = ({
         )}
         data-root-content
       >
-        {children}
+        {routeSlot(children)}
       </div>
       <RoleBottomNavigation role={role} />
       {showPublicTabBar && (

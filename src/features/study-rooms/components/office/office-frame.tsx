@@ -22,6 +22,7 @@ import { Dialog } from '@/shared/components/ui/dialog';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
+import { routeSlot } from '@/shared/lib/route-slot';
 import {
   CalendarCheck,
   Lock,
@@ -583,7 +584,7 @@ export const OfficeFrame = ({
               )}
               data-testid="office-main"
             >
-              {children}
+              {routeSlot(children)}
             </div>
             {showAside && (
               <aside
