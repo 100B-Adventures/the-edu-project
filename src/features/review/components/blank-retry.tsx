@@ -24,7 +24,6 @@ import {
   usePageAttachments,
 } from '@/features/open-challenge/components/solve/page-attachments';
 import { QuestionBody } from '@/features/open-challenge/components/solve/question-body';
-import { SolutionPanel } from '@/features/open-challenge/components/solve/solution-panel';
 import {
   SolveBoard,
   useSolveOrientation,
@@ -39,7 +38,11 @@ import {
   useOpenChallengeDetailQuery,
   useStartChallengeAttemptMutation,
 } from '@/features/open-challenge/hooks/use-open-challenge';
-import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
+import { solutionRailCost } from '@/features/open-challenge/model/solution-ask';
+import {
+  useMyPointWalletQuery,
+  useSolutionViewCostQuery,
+} from '@/features/point/hooks/use-point';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
 import { DraftResumeNotice } from '@/features/unit-note/components/note-write/note-write-notices';
 import {
@@ -67,6 +70,7 @@ import {
   useFinishBlankRetryMutation,
   useStartBlankSessionMutation,
 } from '../hooks/use-review';
+import { BlankExplanation } from './blank-explanation';
 import { ExpiredSessionCard } from './expired-session-card';
 
 type BlankRetryProps = { wrongAnswerId: number };
@@ -221,6 +225,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   // 손글씨 업로드가 끝나기 전에는 mutation 이 아직 pending 이 아니라서, 그 사이 두 번 눌리면 마무리가 두 번 나간다.
   const { ensureConsent, consentDialog } = useHandwritingConsent();
   const submittingRef = useRef(false);
+  const attemptRequestRef = useRef<Promise<string> | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const item = wrongAnswers.data?.items.find(
@@ -234,6 +239,12 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   );
   const challenge = challengeQuery.data;
   const history = useHistoryLauncher(challengeId);
+  // 백지 세션이 열린 뒤에 물어야 서버가 세션 값을 말한다.
+  const { data: viewCost } = useSolutionViewCostQuery({
+    enabled: sessionId !== null && challengeId !== null,
+    attemptId: aiAttemptId,
+    challengeId,
+  });
   const hasAnswerField = challengeId !== null;
   const { data: wallet } = useMyPointWalletQuery();
   const controls = usePadControls();
@@ -508,13 +519,19 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         : '틀렸어요 선택함';
 
   // 해설 창과 AI 질문 창이 같은 문제 시도를 쓴다. 처음 필요할 때만 만든다.
-  const ensureBlankAttempt = async () => {
-    if (aiAttemptId) return aiAttemptId;
-    const { attemptId } = await startAttempt.mutateAsync({
-      challengeId: String(challengeId),
-    });
-    setAiAttemptId(attemptId);
-    return attemptId;
+  // 두 창이 겹쳐 불러도 만드는 중인 요청을 같이 기다린다.
+  const ensureBlankAttempt = () => {
+    if (aiAttemptId) return Promise.resolve(aiAttemptId);
+    attemptRequestRef.current ??= startAttempt
+      .mutateAsync({ challengeId: String(challengeId) })
+      .then(({ attemptId }) => {
+        setAiAttemptId(attemptId);
+        return attemptId;
+      })
+      .finally(() => {
+        attemptRequestRef.current = null;
+      });
+    return attemptRequestRef.current;
   };
 
   // 시안 solve.html 689행(백지 단계): 풀이 화면과 같은 머리·본문 틀·아래 막대를 쓴다(반반 보기로 열린다).
@@ -534,23 +551,14 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 {
                   id: 'explanation',
                   label: '해설',
-                  cost: '30 포인트',
+                  cost: solutionRailCost(viewCost, '포인트'),
                   content: (
-                    <section
-                      aria-label="해설"
-                      className="gap-content-gap flex flex-col"
-                    >
-                      <h2 className="font-body1-heading text-gray-12">해설</h2>
-                      <p className="font-body2-normal text-gray-9">
-                        해설을 펼치면 30 포인트를 써요. 창을 여는 것만으로는
-                        차감되지 않아요.
-                      </p>
-                      <SolutionPanel
-                        attemptId={aiAttemptId}
-                        isLoggedIn
-                        ensureAttempt={ensureBlankAttempt}
-                      />
-                    </section>
+                    <BlankExplanation
+                      cost={viewCost}
+                      attemptId={aiAttemptId}
+                      challengeId={challengeId}
+                      ensureAttempt={ensureBlankAttempt}
+                    />
                   ),
                 },
               ]

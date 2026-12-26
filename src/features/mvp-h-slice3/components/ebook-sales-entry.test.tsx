@@ -141,16 +141,16 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
   test('T-EBK-12 카탈로그를 다시 부르는 동안에는 실패 화면을 두고 버튼만 잠근다(갈 곳이 정해지기 전이다)', async () => {
     let finish = () => {};
     state.catalogError = true;
-    state.reload.mockReturnValueOnce(
-      new Promise<void>((resolve) => {
+    // useSlice3Resource.reload 는 누른 그 자리에서 loading 을 켜고 error 를 끈다.
+    state.reload.mockImplementationOnce(() => {
+      state.catalogError = false;
+      state.catalogLoading = true;
+      return new Promise<void>((resolve) => {
         finish = resolve;
-      })
-    );
+      });
+    });
     const { rerender } = render(<EbookSalesEntry />);
     fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
-    // 다시 부르기 시작하면 useSlice3Resource 는 loading 을 켜고 error 를 끈다.
-    state.catalogError = false;
-    state.catalogLoading = true;
     rerender(<EbookSalesEntry />);
     expect(screen.getByText('불러오지 못했어요 · 다시')).toBeVisible();
     expect(screen.queryByText('전자책 판매 화면으로 가고 있어요')).toBeNull();

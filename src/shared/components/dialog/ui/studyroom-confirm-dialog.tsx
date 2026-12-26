@@ -13,6 +13,7 @@ export const StudyroomConfirmDialog = ({
   onDelete,
   onConfirm,
   onRefresh,
+  pending = false,
 }: {
   type: 'delete' | 'confirm';
   open: boolean;
@@ -22,6 +23,7 @@ export const StudyroomConfirmDialog = ({
   onDelete?: () => void;
   onConfirm?: () => void;
   onRefresh?: () => void;
+  pending?: boolean;
 }) => {
   return (
     <Dialog isOpen={open}>
@@ -48,6 +50,7 @@ export const StudyroomConfirmDialog = ({
               className="w-[120px]"
               size="xsmall"
               variant="outlined"
+              disabled={pending}
               onClick={() => dispatch({ type: 'CLOSE' })}
             >
               취소
@@ -58,6 +61,7 @@ export const StudyroomConfirmDialog = ({
             className="w-[120px]"
             size="xsmall"
             variant="secondary"
+            disabled={pending}
             data-testid={
               type === 'delete'
                 ? 'studyroom-delete-confirm-button'

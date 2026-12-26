@@ -1,14 +1,29 @@
 import { useCallback } from 'react';
 
-import { UPLOAD_ERROR_MESSAGES } from '@/shared/components/editor/constants';
+import {
+  PhotoUploadError,
+  shrinkInkPhoto,
+} from '@/shared/components/drawing/model/upload-ink-photo';
+import {
+  IMAGE_UPLOAD_CONFIG,
+  UPLOAD_ERROR_MESSAGES,
+} from '@/shared/components/editor/constants';
+import {
+  type UploadResult,
+  finishUpload,
+  startUpload,
+} from '@/shared/components/editor/model/upload-registry';
 import { useFileUpload } from '@/shared/components/editor/model/use-file-upload';
 import { useImageUpload } from '@/shared/components/editor/model/use-image-upload';
 import {
+  checkEditorImage,
   getUploadErrorMessage,
   validateAttachmentFile,
-  validateImageFile,
 } from '@/shared/components/editor/utils';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Editor } from '@tiptap/react';
+
+import { applyUploads, watchUploads } from './upload-nodes';
 
 export type UseEditorUploadsOptions = {
   onImageUpload?: (file: File) => Promise<string>;
@@ -31,172 +46,177 @@ export type UseEditorUploadsReturn = {
   ) => Promise<void>;
 };
 
+type UploadInfo = { file: File; blobUrl: string; uploadId: string };
+
+/** 5MB 를 넘는 사진은 노트 사진과 같은 방법으로 줄인 JPEG 로 바꿔 올린다. */
+const fitImage = async (file: File): Promise<File> => {
+  if (file.size <= IMAGE_UPLOAD_CONFIG.maxFileSize) return file;
+  const { blob } = await shrinkInkPhoto(file);
+  return new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), {
+    type: 'image/jpeg',
+  });
+};
+
+/** 부르는 화면이 onError 를 안 주면 공통 알림으로 알린다(실패가 조용히 사라지지 않게). */
+const showUploadError = (message: string) => {
+  showBottomToast(message);
+};
+
 export const useEditorUploads = ({
   onImageUpload: customImageUpload,
   onFileUpload: customFileUpload,
-  onError,
+  onError = showUploadError,
 }: UseEditorUploadsOptions): UseEditorUploadsReturn => {
-  const {
-    uploadAsync: uploadImageAsync,
-    uploadBatchAsync: uploadImageBatchAsync,
-  } = useImageUpload({
-    onError: (error) => {
-      onError?.(error.message || UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED);
-    },
-  });
+  // 실패는 아래 두 함수의 catch 에서만 알린다.
+  const { uploadAsync: uploadImageAsync } = useImageUpload();
+  const { uploadAsync: uploadFileAsync } = useFileUpload();
 
-  const {
-    uploadAsync: uploadFileAsync,
-    uploadBatchAsync: uploadFileBatchAsync,
-  } = useFileUpload({
-    onError: (error) => {
-      onError?.(error.message || UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED);
+  const fail = useCallback(
+    (error: unknown) => {
+      // 줄이기 실패 문구는 그대로 보인다(어느 사진을 다시 골라야 하는지 알려 준다).
+      onError(
+        error instanceof PhotoUploadError
+          ? error.message
+          : error instanceof Error
+            ? getUploadErrorMessage(error)
+            : UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED
+      );
     },
-  });
+    [onError]
+  );
+
+  /** 잠금을 먼저 풀고 편집기에 넣는다. 넣기가 실패해도 잠금과 다음 파일은 막지 않는다. */
+  const settle = useCallback(
+    (editor: Editor, uploadId: string, result: UploadResult) => {
+      finishUpload(uploadId, result);
+      try {
+        applyUploads(editor, (id) => (id === uploadId ? result : undefined));
+      } catch (error) {
+        fail(error);
+      }
+    },
+    [fail]
+  );
+
+  const sendImage = useCallback(
+    async (editor: Editor, { file, blobUrl, uploadId }: UploadInfo) => {
+      let result: UploadResult = null;
+      try {
+        const fitted = await fitImage(file);
+        if (customImageUpload) {
+          const url = await customImageUpload(fitted);
+          result = { src: url, isUploading: false };
+        } else {
+          const { mediaId } = await uploadImageAsync(fitted);
+          result = { mediaId, isUploading: false };
+        }
+      } catch (error) {
+        fail(error);
+      }
+      settle(editor, uploadId, result);
+      // 기본 올리기는 저장 전까지 로컬 주소로 미리 보여 준다.
+      if (!result || customImageUpload) URL.revokeObjectURL(blobUrl);
+    },
+    [customImageUpload, uploadImageAsync, fail, settle]
+  );
+
+  const sendFile = useCallback(
+    async (editor: Editor, { file, blobUrl, uploadId }: UploadInfo) => {
+      let result: UploadResult = null;
+      try {
+        if (customFileUpload) {
+          const { url, name, size } = await customFileUpload(file);
+          result = { url, name, size, isUploading: false };
+        } else {
+          const sent = await uploadFileAsync(file);
+          result = {
+            name: sent.fileName,
+            size: sent.sizeBytes,
+            mediaId: sent.mediaId,
+            isUploading: false,
+          };
+        }
+      } catch (error) {
+        fail(error);
+      }
+      settle(editor, uploadId, result);
+      if (!result || customFileUpload) URL.revokeObjectURL(blobUrl);
+    },
+    [customFileUpload, uploadFileAsync, fail, settle]
+  );
+
+  /** 검사를 통과한 것만 임시 번호를 붙여 돌려준다. 걸린 것은 알린다. */
+  const prepare = useCallback(
+    (
+      files: File[],
+      check: (file: File) => { valid: boolean; error?: string }
+    ): UploadInfo[] =>
+      files.flatMap((file) => {
+        const validation = check(file);
+        if (!validation.valid) {
+          onError(validation.error || UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED);
+          return [];
+        }
+        const uploadId = `upload-${Date.now()}-${Math.random()}`;
+        // 노드를 넣기 전에 적어야 첫 화면부터 저장이 잠긴다.
+        startUpload(uploadId);
+        return [{ file, uploadId, blobUrl: URL.createObjectURL(file) }];
+      }),
+    [onError]
+  );
 
   const handleImageUpload = useCallback(
     async (file: File, editor: Editor | null) => {
       if (!editor) return;
-
-      const validation = validateImageFile(file);
-      if (!validation.valid) {
-        onError?.(validation.error || UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED);
-        return;
-      }
-
-      const blobUrl = URL.createObjectURL(file);
-      const uploadId = `upload-${Date.now()}-${Math.random()}`;
+      const [info] = prepare([file], checkEditorImage);
+      if (!info) return;
+      watchUploads(editor);
 
       editor
         .chain()
         .focus()
         .setImage({
-          src: blobUrl,
+          src: info.blobUrl,
           isUploading: true,
-          mediaId: uploadId,
+          mediaId: info.uploadId,
         })
         .run();
 
-      try {
-        if (customImageUpload) {
-          const url = await customImageUpload(file);
-          updateImageNode(editor, uploadId, { src: url, isUploading: false });
-          URL.revokeObjectURL(blobUrl);
-        } else {
-          const result = await uploadImageAsync(file);
-          updateImageNode(editor, uploadId, {
-            mediaId: result.mediaId,
-            isUploading: false,
-          });
-        }
-      } catch (error) {
-        removeNodeByUploadId(editor, uploadId);
-        URL.revokeObjectURL(blobUrl);
-
-        const errorMessage =
-          error instanceof Error
-            ? getUploadErrorMessage(error)
-            : UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED;
-        onError?.(errorMessage);
-      }
+      await sendImage(editor, info);
     },
-    [customImageUpload, uploadImageAsync, onError]
+    [prepare, sendImage]
   );
 
   const handleImageBatchUpload = useCallback(
     async (files: File[], editor: Editor | null) => {
-      if (!editor || files.length === 0) return;
+      if (!editor) return;
+      const infos = prepare(files, checkEditorImage);
+      if (infos.length === 0) return;
+      watchUploads(editor);
 
-      const uploadInfos = files
-        .map((file) => {
-          const validation = validateImageFile(file);
-          if (!validation.valid) {
-            onError?.(validation.error || UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED);
-            return null;
-          }
+      editor
+        .chain()
+        .focus()
+        .insertContent(
+          infos.map(({ blobUrl, uploadId }) => ({
+            type: 'image' as const,
+            attrs: { src: blobUrl, isUploading: true, mediaId: uploadId },
+          }))
+        )
+        .run();
 
-          const blobUrl = URL.createObjectURL(file);
-          const uploadId = `upload-${Date.now()}-${Math.random()}`;
-          return { file, blobUrl, uploadId };
-        })
-        .filter((info): info is NonNullable<typeof info> => info !== null);
-
-      if (uploadInfos.length === 0) return;
-
-      const imageNodes = uploadInfos.map(({ blobUrl, uploadId }) => ({
-        type: 'image' as const,
-        attrs: {
-          src: blobUrl,
-          isUploading: true,
-          mediaId: uploadId,
-        },
-      }));
-
-      editor.chain().focus().insertContent(imageNodes).run();
-
-      try {
-        if (customImageUpload) {
-          for (const { file, blobUrl, uploadId } of uploadInfos) {
-            try {
-              const url = await customImageUpload(file);
-              updateImageNode(editor, uploadId, {
-                src: url,
-                isUploading: false,
-              });
-              URL.revokeObjectURL(blobUrl);
-            } catch (error) {
-              removeNodeByUploadId(editor, uploadId);
-              URL.revokeObjectURL(blobUrl);
-
-              const errorMessage =
-                error instanceof Error
-                  ? getUploadErrorMessage(error)
-                  : UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED;
-              onError?.(errorMessage);
-            }
-          }
-        } else {
-          const results = await uploadImageBatchAsync(
-            uploadInfos.map((info) => info.file)
-          );
-
-          results.forEach((result, index) => {
-            const uploadInfo = uploadInfos[index];
-            if (!uploadInfo) return;
-            updateImageNode(editor, uploadInfo.uploadId, {
-              mediaId: result.mediaId,
-              isUploading: false,
-            });
-          });
-        }
-      } catch (error) {
-        for (const { blobUrl, uploadId } of uploadInfos) {
-          removeNodeByUploadId(editor, uploadId);
-          URL.revokeObjectURL(blobUrl);
-        }
-
-        const errorMessage =
-          error instanceof Error
-            ? getUploadErrorMessage(error)
-            : UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED;
-        onError?.(errorMessage);
-      }
+      // 한 장씩 차례로: 큰 사진을 한꺼번에 줄이면 메모리가 모자란다.
+      for (const info of infos) await sendImage(editor, info);
     },
-    [customImageUpload, uploadImageBatchAsync, onError]
+    [prepare, sendImage]
   );
 
   const handleFileUpload = useCallback(
     async (file: File, editor: Editor | null) => {
       if (!editor) return;
-
-      const validation = validateAttachmentFile(file);
-      if (!validation.valid) {
-        onError?.(validation.error || UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED);
-        return;
-      }
-
-      const uploadId = `upload-${Date.now()}-${Math.random()}`;
-      const blobUrl = URL.createObjectURL(file);
+      const [info] = prepare([file], validateAttachmentFile);
+      if (!info) return;
+      watchUploads(editor);
 
       editor
         .chain()
@@ -204,133 +224,46 @@ export const useEditorUploads = ({
         .insertContent({
           type: 'fileAttachment',
           attrs: {
-            url: blobUrl,
+            url: info.blobUrl,
             name: file.name,
             size: file.size,
-            mediaId: uploadId,
+            mediaId: info.uploadId,
             isUploading: true,
           },
         })
         .run();
 
-      try {
-        if (customFileUpload) {
-          const { url, name, size } = await customFileUpload(file);
-          updateFileNode(editor, uploadId, {
-            url,
-            name,
-            size,
-            isUploading: false,
-          });
-          URL.revokeObjectURL(blobUrl);
-        } else {
-          const result = await uploadFileAsync(file);
-          updateFileNode(editor, uploadId, {
-            name: result.fileName,
-            size: result.sizeBytes,
-            mediaId: result.mediaId,
-            isUploading: false,
-          });
-        }
-      } catch (error) {
-        removeNodeByUploadId(editor, uploadId);
-        URL.revokeObjectURL(blobUrl);
-
-        const errorMessage =
-          error instanceof Error
-            ? getUploadErrorMessage(error)
-            : UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED;
-        onError?.(errorMessage);
-      }
+      await sendFile(editor, info);
     },
-    [customFileUpload, uploadFileAsync, onError]
+    [prepare, sendFile]
   );
 
   const handleFileBatchUpload = useCallback(
     async (files: File[], editor: Editor | null) => {
-      if (!editor || files.length === 0) return;
+      if (!editor) return;
+      const infos = prepare(files, validateAttachmentFile);
+      if (infos.length === 0) return;
+      watchUploads(editor);
 
-      const uploadInfos = files
-        .map((file) => {
-          const validation = validateAttachmentFile(file);
-          if (!validation.valid) {
-            onError?.(validation.error || UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED);
-            return null;
-          }
+      editor
+        .chain()
+        .focus()
+        .insertContent(
+          infos.map(({ file, uploadId }) => ({
+            type: 'fileAttachment' as const,
+            attrs: {
+              name: file.name,
+              size: file.size,
+              mediaId: uploadId,
+              isUploading: true,
+            },
+          }))
+        )
+        .run();
 
-          const uploadId = `upload-${Date.now()}-${Math.random()}`;
-          const blobUrl = URL.createObjectURL(file);
-          return { file, blobUrl, uploadId };
-        })
-        .filter((info): info is NonNullable<typeof info> => info !== null);
-
-      if (uploadInfos.length === 0) return;
-
-      const fileNodes = uploadInfos.map(({ file, uploadId }) => ({
-        type: 'fileAttachment' as const,
-        attrs: {
-          name: file.name,
-          size: file.size,
-          mediaId: uploadId,
-          isUploading: true,
-        },
-      }));
-
-      editor.chain().focus().insertContent(fileNodes).run();
-
-      try {
-        if (customFileUpload) {
-          for (const { blobUrl, uploadId, file } of uploadInfos) {
-            try {
-              const { url, name, size } = await customFileUpload(file);
-              updateFileNode(editor, uploadId, {
-                url,
-                name,
-                size,
-                isUploading: false,
-              });
-              URL.revokeObjectURL(blobUrl);
-            } catch (error) {
-              removeNodeByUploadId(editor, uploadId);
-              URL.revokeObjectURL(blobUrl);
-
-              const errorMessage =
-                error instanceof Error
-                  ? getUploadErrorMessage(error)
-                  : UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED;
-              onError?.(errorMessage);
-            }
-          }
-        } else {
-          const results = await uploadFileBatchAsync(
-            uploadInfos.map((info) => info.file)
-          );
-
-          results.forEach((result, index) => {
-            const uploadInfo = uploadInfos[index];
-            if (!uploadInfo) return;
-            updateFileNode(editor, uploadInfo.uploadId, {
-              name: result.fileName,
-              size: result.sizeBytes,
-              mediaId: result.mediaId,
-              isUploading: false,
-            });
-          });
-        }
-      } catch (error) {
-        for (const { blobUrl, uploadId } of uploadInfos) {
-          removeNodeByUploadId(editor, uploadId);
-          URL.revokeObjectURL(blobUrl);
-        }
-
-        const errorMessage =
-          error instanceof Error
-            ? getUploadErrorMessage(error)
-            : UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED;
-        onError?.(errorMessage);
-      }
+      for (const info of infos) await sendFile(editor, info);
     },
-    [customFileUpload, uploadFileBatchAsync, onError]
+    [prepare, sendFile]
   );
 
   return {
@@ -340,92 +273,3 @@ export const useEditorUploads = ({
     handleFileBatchUpload,
   };
 };
-
-// Helper functions
-function updateImageNode(
-  editor: Editor,
-  uploadId: string,
-  updates: { src?: string; mediaId?: string; isUploading: boolean }
-): void {
-  let nodePos: number | null = null;
-
-  editor.state.doc.descendants((node, pos) => {
-    if (
-      nodePos === null &&
-      node.type.name === 'image' &&
-      node.attrs.mediaId === uploadId
-    ) {
-      nodePos = pos;
-      return false;
-    }
-  });
-
-  if (nodePos !== null) {
-    const node = editor.state.doc.nodeAt(nodePos);
-    if (node) {
-      const transaction = editor.state.tr.setNodeMarkup(nodePos, undefined, {
-        ...node.attrs,
-        ...updates,
-      });
-      editor.view.dispatch(transaction);
-    }
-  }
-}
-
-function updateFileNode(
-  editor: Editor,
-  uploadId: string,
-  updates: {
-    url?: string;
-    name?: string;
-    size?: number;
-    mediaId?: string;
-    isUploading: boolean;
-  }
-): void {
-  let nodePos: number | null = null;
-
-  editor.state.doc.descendants((node, pos) => {
-    if (
-      nodePos === null &&
-      node.type.name === 'fileAttachment' &&
-      node.attrs.mediaId === uploadId
-    ) {
-      nodePos = pos;
-      return false;
-    }
-  });
-
-  if (nodePos !== null) {
-    const node = editor.state.doc.nodeAt(nodePos);
-    if (node) {
-      const transaction = editor.state.tr.setNodeMarkup(nodePos, undefined, {
-        ...node.attrs,
-        ...updates,
-      });
-      editor.view.dispatch(transaction);
-    }
-  }
-}
-
-function removeNodeByUploadId(editor: Editor, uploadId: string): void {
-  let nodePos: number | null = null;
-  let nodeSize = 0;
-
-  editor.state.doc.descendants((node, pos) => {
-    if (
-      nodePos === null &&
-      (node.type.name === 'image' || node.type.name === 'fileAttachment') &&
-      node.attrs.mediaId === uploadId
-    ) {
-      nodePos = pos;
-      nodeSize = node.nodeSize;
-      return false;
-    }
-  });
-
-  if (nodePos !== null) {
-    const transaction = editor.state.tr.delete(nodePos, nodePos + nodeSize);
-    editor.view.dispatch(transaction);
-  }
-}

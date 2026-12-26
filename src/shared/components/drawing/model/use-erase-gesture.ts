@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 import { eraseCircleFromStrokes } from '../lib/split-stroke';
 import type { PageSize, Stroke } from '../types';
@@ -29,15 +29,12 @@ export function useEraseGesture({
   onCommit,
 }: Options) {
   const startRef = useRef<Stroke[] | null>(null);
-  /** 직전 문지름 위치(canvas px). 포인터가 한 번에 크게 건너뛰어도 그 사이 선분을 모두 지우려고 둔다. */
-  const lastRef = useRef<{ x: number; y: number } | null>(null);
+  /** 직전 문지름 위치(canvas px)와 그때 종이 크기. 포인터가 크게 건너뛰어도 그 사이 선분을 모두 지우려고 둔다. */
+  const lastRef = useRef<{ x: number; y: number; w: number; h: number } | null>(
+    null
+  );
   const optionsRef = useRef({ getStrokes, paintLocal, pageSize, onCommit });
   optionsRef.current = { getStrokes, paintLocal, pageSize, onCommit };
-
-  // 문지르는 중에 크기가 바뀌면 직전 위치는 옛 캔버스의 px 다. 새 좌표와 잇지 않는다.
-  useEffect(() => {
-    lastRef.current = null;
-  }, [pageSize.width, pageSize.height]);
 
   const begin = useCallback(() => {
     startRef.current = optionsRef.current.getStrokes();
@@ -54,8 +51,10 @@ export function useEraseGesture({
     } = optionsRef.current;
     const cx = x * size.width;
     const cy = y * size.height;
-    const last = lastRef.current;
-    lastRef.current = { x: cx, y: cy };
+    const prev = lastRef.current;
+    // 크기가 바뀌었으면 직전 위치는 옛 캔버스의 px 다. 새 좌표와 잇지 않는다.
+    const last = prev?.w === size.width && prev.h === size.height ? prev : null;
+    lastRef.current = { x: cx, y: cy, w: size.width, h: size.height };
     const distance = last ? Math.hypot(cx - last.x, cy - last.y) : 0;
     const steps = Math.max(1, Math.ceil(distance / SAMPLE_STEP_PX));
     for (let i = 1; i <= steps; i++) {
@@ -86,5 +85,10 @@ export function useEraseGesture({
     if (changed) optionsRef.current.onCommit(final);
   }, []);
 
-  return { begin, rub, end, active: () => startRef.current !== null };
+  /** 다음 문지름을 직전 위치와 잇지 않는다(둘째 손가락이 닿은 뒤). */
+  const cut = useCallback(() => {
+    lastRef.current = null;
+  }, []);
+
+  return { begin, rub, end, cut, active: () => startRef.current !== null };
 }

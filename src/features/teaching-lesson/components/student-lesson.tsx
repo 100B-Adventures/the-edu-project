@@ -53,16 +53,10 @@ import {
   useSaveMemoMutation,
 } from '../hooks/use-lesson';
 import { localizeLessonText } from '../model/lesson-text';
-import { mergePhotos } from '../model/merge-photos';
 import { LessonBoardStack } from './lesson-board-stack';
 import { LessonShareSheet } from './lesson-share-sheet';
 import { ReferenceVideos } from './reference-videos';
-import {
-  ProblemCard,
-  extractLines,
-  extractPhotoUrls,
-  noteBodyOf,
-} from './teacher-lesson-parts';
+import { ProblemCard, extractLines, noteBodyOf } from './teacher-lesson-parts';
 
 type StudentLessonProps = { studyRoomId: number };
 
@@ -139,7 +133,7 @@ const OpenDay = ({
   const detail = useGetStudentNoteDetail(note.id);
   const content = noteBodyOf(detail.data as NoteDetail | undefined);
   const boards = useNoteBoardUrls(note.id);
-  const photos = mergePhotos(extractPhotoUrls(content), boards.data);
+  const photos = boards.data ?? [];
   const lines = extractLines(content);
   const [problemQuery] = useNoteProblemsQueries('student', [note.id]);
   const problems = problemQuery?.data?.problems ?? [];
@@ -290,20 +284,10 @@ const OpenDay = ({
  * 상세는 펼칠 때 읽는 것과 같은 요청이라 캐시를 같이 쓴다. 아직 못 읽었으면 줄을 비워 두고 깜빡이지 않는다.
  */
 const ClosedSummary = ({ noteId }: { noteId: number }) => {
-  const detail = useGetStudentNoteDetail(noteId);
   const boards = useNoteBoardUrls(noteId);
   const [problemQuery] = useNoteProblemsQueries('student', [noteId]);
-  if (
-    detail.isPending ||
-    boards.isPending ||
-    !problemQuery ||
-    problemQuery.isPending
-  )
-    return null;
-  const photos = mergePhotos(
-    extractPhotoUrls(noteBodyOf(detail.data as NoteDetail | undefined)),
-    boards.data
-  );
+  if (boards.isPending || !problemQuery || problemQuery.isPending) return null;
+  const photos = boards.data ?? [];
   const problems = problemQuery.data?.problems ?? [];
   return (
     <small
@@ -317,12 +301,8 @@ const ClosedSummary = ({ noteId }: { noteId: number }) => {
 
 /** 닫힌 줄 왼쪽 작은 그림(시안 .tlr img 88x64). 판서가 없으면 칸을 두지 않는다. */
 const ClosedThumb = ({ noteId }: { noteId: number }) => {
-  const detail = useGetStudentNoteDetail(noteId);
   const boards = useNoteBoardUrls(noteId);
-  const first = mergePhotos(
-    extractPhotoUrls(noteBodyOf(detail.data as NoteDetail | undefined)),
-    boards.data
-  )[0];
+  const first = boards.data?.[0];
   if (!first) return null;
   return (
     <span className="border-line-line1 rounded-button relative hidden h-16 w-22 shrink-0 overflow-hidden border sm:block">

@@ -110,7 +110,7 @@ describe('58일 판매 한 쪽 화면 (시안 3.1.9 pub.sales, screen-diff G절)
       'max-shell:hidden'
     );
     expect(bar.className).toContain('max-shell:sticky');
-    expect(bar.className).toContain('max-shell:bottom-odok-tabbar-height');
+    expect(bar.className).toContain('max-shell:bottom-odok-tabbar-total');
     expect(bar.className).not.toContain('env(safe-area-inset-bottom)');
     expect(bar.className).not.toMatch(/(^|\s)fixed(\s|$)/);
     expect(bar.className).toContain('shell:hidden');

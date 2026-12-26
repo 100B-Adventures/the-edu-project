@@ -472,7 +472,7 @@ export const OfficeFrame = ({
               <Button
                 asChild
                 size="cta"
-                className="shadow-odok-card shell:right-8 shell:bottom-8 fixed right-4 bottom-20 z-(--z-layer-chrome)"
+                className="shadow-odok-card shell:right-8 shell:bottom-8 fixed right-4 bottom-[calc(var(--spacing-odok-tabbar-total)+1rem)] z-(--z-layer-chrome)"
               >
                 <Link
                   href={`/study-rooms/${studyRoomId}/qna/new`}

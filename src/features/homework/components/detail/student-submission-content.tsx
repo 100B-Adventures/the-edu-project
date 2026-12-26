@@ -20,10 +20,7 @@ import { classifyHomeworkError, handleApiError } from '@/shared/lib/errors';
 import { getRelativeTimeString } from '@/shared/lib/utils';
 import type { JSONContent } from '@tiptap/react';
 
-import {
-  useRemoveStudentHomework,
-  useUpdateStudentHomework,
-} from '../../hooks/student/useStudentHomeworkMutations';
+import { useUpdateStudentHomework } from '../../hooks/student/useStudentHomeworkMutations';
 
 type Props = {
   homeworkStudentId: number;
@@ -83,7 +80,6 @@ export const StudentSubmissionContent = ({
     [rawContent, parsedRawContent, parsedDisplayContent]
   );
 
-  const { isPending: isDeleting } = useRemoveStudentHomework();
   const { mutate: updateHomework, isPending: isUpdating } =
     useUpdateStudentHomework();
 
@@ -196,7 +192,7 @@ export const StudentSubmissionContent = ({
                     variant="danger"
                     onClick={() => handleDelete()}
                   >
-                    {isDeleting ? '삭제중...' : '삭제하기'}
+                    삭제하기
                   </DropdownMenu.Item>
                 </>
               </DropdownMenu.Content>

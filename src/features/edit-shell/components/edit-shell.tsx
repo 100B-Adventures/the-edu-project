@@ -604,7 +604,7 @@ export const EditShell = ({
             !full &&
               (solveScreen
                 ? 'shell:mt-auto shell:-mx-4 shell:-mb-4 shell:rounded-none! shell:border-x-0! shell:border-b-0! bottom-0'
-                : 'bottom-odok-tabbar-height shell:mt-auto shell:bottom-0'),
+                : 'bottom-odok-tabbar-total shell:mt-auto shell:bottom-0'),
             full &&
               'shadow-odok-2 shell:right-auto shell:left-1/2 shell:w-max shell:max-w-[calc(100%-2rem)] shell:-translate-x-1/2 fixed inset-x-2 bottom-4 z-(--z-layer-dialog) rounded-2xl bg-white/95'
           )}

@@ -1,4 +1,4 @@
-import { useReducer } from 'react';
+import { useReducer, useState } from 'react';
 
 import { dialogReducer, initialDialogState } from '@/shared/components/dialog';
 import { render, screen, within } from '@testing-library/react';
@@ -17,6 +17,18 @@ const mocks = vi.hoisted(() => ({
   role: 'ROLE_TEACHER',
   isError: false,
 }));
+
+// 실제 mutation 처럼 요청을 보내면 진행 중 상태가 된다.
+function usePendingMutation(send: (...args: unknown[]) => void) {
+  const [isPending, setPending] = useState(false);
+  return {
+    isPending,
+    mutate: (...args: unknown[]) => {
+      setPending(true);
+      send(...args);
+    },
+  };
+}
 
 const student = (id: number, name: string) => ({
   id,
@@ -62,20 +74,18 @@ vi.mock('../../hooks/parent/useStudentHomeworkQuries', () => ({
   useParentHomeworkDetail: () => ({ isPending: false }),
 }));
 vi.mock('../../hooks/teacher/useTeacherHomeworkFeedbackMutations', () => ({
-  useDeleteTeacherHomeworkFeedback: () => ({
-    mutate: mocks.removeFeedback,
-    isPending: false,
-  }),
+  useDeleteTeacherHomeworkFeedback: () =>
+    usePendingMutation(mocks.removeFeedback),
   useUpdateTeacherHomeworkFeedback: () => ({
     mutate: vi.fn(),
     isPending: false,
   }),
 }));
 vi.mock('../../hooks/teacher/useTeacherHomeworkMutations', () => ({
-  useTeacherDeleteHomework: () => ({ mutate: mocks.removeHomework }),
+  useTeacherDeleteHomework: () => usePendingMutation(mocks.removeHomework),
 }));
 vi.mock('../../hooks/student/useStudentHomeworkMutations', () => ({
-  useRemoveStudentHomework: () => ({ mutate: mocks.removeSubmission }),
+  useRemoveStudentHomework: () => usePendingMutation(mocks.removeSubmission),
   useUpdateStudentHomework: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock('@/shared/components/editor', () => ({
@@ -117,6 +127,8 @@ async function openFeedbackDelete(index: number) {
 describe('과제 상세 피드백 삭제', () => {
   beforeEach(() => {
     mocks.removeFeedback.mockReset();
+    mocks.removeHomework.mockReset();
+    mocks.removeSubmission.mockReset();
     mocks.role = 'ROLE_TEACHER';
     mocks.isError = false;
   });
@@ -210,6 +222,32 @@ describe('과제 상세 피드백 삭제', () => {
       studyRoomId: 1,
       homeworkId: 2,
       homeworkStudentId: 33,
+    });
+  });
+
+  it('삭제 단추를 두 번 눌러도 요청은 한 번이다', async () => {
+    render(<Screen />);
+    const user = await openFeedbackDelete(0);
+    const confirm = screen.getByTestId('studyroom-delete-confirm-button');
+
+    await user.dblClick(confirm);
+
+    expect(mocks.removeFeedback).toHaveBeenCalledTimes(1);
+    expect(confirm).toBeDisabled();
+  });
+
+  it('창이 열린 뒤 왼쪽 칸이 오류로 바뀌어도 누른 학생 것을 지운다', async () => {
+    const view = render(<Screen />);
+    const user = await openFeedbackDelete(1);
+
+    mocks.isError = true;
+    view.rerender(<Screen />);
+    expect(screen.getByText('데이터를 불러오지 못했습니다.')).toBeDefined();
+    await user.click(screen.getByTestId('studyroom-delete-confirm-button'));
+
+    expect(mocks.removeFeedback).toHaveBeenCalledTimes(1);
+    expect(mocks.removeFeedback.mock.calls[0]?.[0]).toMatchObject({
+      homeworkStudentId: 22,
     });
   });
 });

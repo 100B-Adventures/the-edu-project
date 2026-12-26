@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useSyncExternalStore } from 'react';
 import { FieldPath, FormProvider, useForm } from 'react-hook-form';
 
 import { useRouter } from 'next/navigation';
@@ -21,9 +21,9 @@ import ProgressIndicator from '@/features/study-rooms/components/create/Progress
 import StepOne from '@/features/study-rooms/components/create/StepOne';
 import StepTwo from '@/features/study-rooms/components/create/StepTwo';
 import {
+  characteristicForSubmit,
   normalizeClassFormToForm,
   normalizeModalityToForm,
-  serializeCharacteristic,
   useCanSubmitEdit,
 } from '@/features/study-rooms/hooks/use-can-submit-edit';
 import { useStepValidate } from '@/features/study-rooms/hooks/useStepValidate';
@@ -41,6 +41,8 @@ import {
   mergeResolvedContentWithMediaIds,
   parseEditorContent,
 } from '@/shared/components/editor';
+import { subscribeUploads } from '@/shared/components/editor/model/upload-registry';
+import { hasPendingUpload } from '@/shared/components/editor/utils';
 import { Form } from '@/shared/components/ui/form';
 import { PRIVATE } from '@/shared/constants';
 import { trackStudyroomCreateSuccess } from '@/shared/lib/analytics';
@@ -48,7 +50,6 @@ import { classifyPreviewError, handleApiError } from '@/shared/lib/errors';
 import { useMemberStore } from '@/store';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { JSONContent } from '@tiptap/react';
 
 import { useUpdateStudyRoom } from '../sidebar/services/query';
 
@@ -88,11 +89,6 @@ export const fieldsPerStep: Record<Step, FieldPath<StudyRoomFormValues>[]> = {
     'schoolInfo.schoolLevel',
     'schoolInfo.grade',
   ],
-};
-
-const hasUploadingNode = (node: JSONContent): boolean => {
-  if (node.attrs?.isUploading === true) return true;
-  return (node.content ?? []).some(hasUploadingNode);
 };
 
 export default function StudyRoomFlow({
@@ -217,7 +213,7 @@ export default function StudyRoomFlow({
     methods.handleSubmit((data: StudyRoomFormValues) => {
       const payload: StudyRoomSubmitValues = {
         ...data,
-        characteristic: serializeCharacteristic(data.characteristic),
+        characteristic: characteristicForSubmit(data.characteristic),
       };
 
       createStudyRoomMutate(payload, {
@@ -253,7 +249,7 @@ export default function StudyRoomFlow({
       const payload: StudyRoomSubmitValues = {
         name: formValues.name,
         description: formValues.description,
-        characteristic: serializeCharacteristic(formValues.characteristic),
+        characteristic: characteristicForSubmit(formValues.characteristic),
         visibility: formValues.visibility,
         modality: formValues.modality,
         classForm: formValues.classForm,
@@ -314,9 +310,10 @@ export default function StudyRoomFlow({
   ]);
 
   const characteristic = methods.watch('characteristic');
-  const isCharacteristicUploading = useMemo(
-    () => hasUploadingNode(characteristic),
-    [characteristic]
+  const isCharacteristicUploading = useSyncExternalStore(
+    subscribeUploads,
+    () => hasPendingUpload(characteristic),
+    () => false
   );
 
   return (
@@ -326,6 +323,7 @@ export default function StudyRoomFlow({
           current={state.index}
           max={state.maxValidatedIndex}
           onMove={handleIndicatorMove}
+          locked={isCharacteristicUploading}
         />
         <h2 className="mt-8 text-center text-4xl font-semibold">
           스터디룸 기본 정보
@@ -346,6 +344,7 @@ export default function StudyRoomFlow({
               mode={mode}
               onNext={handleNext}
               disabled={!isStepValid || isMutating || isCharacteristicUploading}
+              uploading={isCharacteristicUploading}
               canSubmitEdit={canSubmitEdit}
               onCancel={handleCancel}
               onRequestEdit={() =>
@@ -361,6 +360,7 @@ export default function StudyRoomFlow({
             <StepTwo
               mode={mode}
               disabled={isMutating}
+              uploading={isCharacteristicUploading}
               canSubmitEdit={canSubmitEdit}
               onCancel={handleCancel}
               onRequestEdit={() =>
