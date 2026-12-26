@@ -93,7 +93,7 @@ export default function LoginForm({
 
           <div className="text-text-sub2 mt-10 flex items-center justify-between gap-1">
             <hr className="border-line-line2 flex-1 border" />
-            <span>D&apos;edu로 이메일로 로그인</span>
+            <span>이메일로 로그인</span>
             <hr className="border-line-line2 flex-1 border" />
           </div>
         </>
