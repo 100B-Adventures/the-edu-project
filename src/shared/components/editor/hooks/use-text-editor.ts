@@ -3,8 +3,8 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { createNotionExtensions } from '@/shared/components/editor/model/extensions';
 import { NotionEditorProps } from '@/shared/components/editor/types';
 import {
+  checkEditorImage,
   validateAttachmentFile,
-  validateImageFile,
 } from '@/shared/components/editor/utils';
 import { cn } from '@/shared/lib';
 import { Editor, useEditor } from '@tiptap/react';
@@ -123,6 +123,15 @@ export const useTextEditor = ({
       if (items) {
         const { imageFiles, attachmentFiles } = collectFilesFromItems(items);
 
+        // 글과 함께 붙인 것 가운데 받을 파일이 하나도 없으면 글 붙여넣기를 막지 않는다.
+        const accepted =
+          imageFiles.some((file) => checkEditorImage(file).valid) ||
+          attachmentFiles.some((file) => validateAttachmentFile(file).valid);
+        const hasText = event.clipboardData?.types.some((type) =>
+          type.startsWith('text/')
+        );
+        if (!accepted && hasText) return false;
+
         if (imageFiles.length > 0 || attachmentFiles.length > 0) {
           event.preventDefault();
 
@@ -235,18 +244,9 @@ function categorizeFiles(files: File[]): {
   const imageFiles: File[] = [];
   const attachmentFiles: File[] = [];
 
+  // 검사는 올리는 쪽이 한다. 여기서 거르면 사람은 왜 안 들어갔는지 모른다.
   files.forEach((file) => {
-    if (file.type.startsWith('image/')) {
-      const validation = validateImageFile(file);
-      if (validation.valid) {
-        imageFiles.push(file);
-      }
-    } else {
-      const validation = validateAttachmentFile(file);
-      if (validation.valid) {
-        attachmentFiles.push(file);
-      }
-    }
+    (file.type.startsWith('image/') ? imageFiles : attachmentFiles).push(file);
   });
 
   return { imageFiles, attachmentFiles };
@@ -260,21 +260,11 @@ function collectFilesFromItems(items: DataTransferItemList): {
   const attachmentFiles: File[] = [];
 
   for (const item of items) {
-    if (item.kind === 'file') {
-      const file = item.getAsFile();
-      if (file) {
-        if (item.type.startsWith('image/')) {
-          const validation = validateImageFile(file);
-          if (validation.valid) {
-            imageFiles.push(file);
-          }
-        } else {
-          const validation = validateAttachmentFile(file);
-          if (validation.valid) {
-            attachmentFiles.push(file);
-          }
-        }
-      }
+    const file = item.kind === 'file' ? item.getAsFile() : null;
+    if (file) {
+      (item.type.startsWith('image/') ? imageFiles : attachmentFiles).push(
+        file
+      );
     }
   }
 

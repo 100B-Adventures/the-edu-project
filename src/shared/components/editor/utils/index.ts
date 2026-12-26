@@ -1,3 +1,5 @@
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+
 import {
   FILE_UPLOAD_CONFIG,
   IMAGE_UPLOAD_CONFIG,
@@ -68,6 +70,20 @@ export const validateAttachmentFile = (
   }
 
   return { valid: true };
+};
+
+/** 5MB 를 넘어도 줄여서 올릴 수 있는 형식(노트 사진 줄이기와 같은 것). */
+const SHRINKABLE_IMAGE = /^image\/(jpeg|png|webp)$/;
+
+/** 편집기에 넣을 사진 검사. 크기만 넘친 사진은 줄여 올리므로 받는다. */
+export const checkEditorImage = (
+  file: File
+): { valid: boolean; error?: string } => {
+  const result = validateImageFile(file);
+  return result.error === UPLOAD_ERROR_MESSAGES.IMAGE_SIZE_EXCEEDED &&
+    SHRINKABLE_IMAGE.test(file.type)
+    ? { valid: true }
+    : result;
 };
 
 /**
@@ -414,6 +430,19 @@ export const transformContentForSave = (
 };
 
 /**
+ * 지금 올리고 있는 사진·파일이 있는가. 올리는 중 표시가 남은 채 저장된 옛 글(media://upload-…)은
+ * 고쳐 저장할 수 있어야 하므로, 아직 로컬 주소(blob)이거나 주소가 없는 것만 센다.
+ */
+const hasPendingUpload = (node: EditorContent): boolean => {
+  const attrs = node.attrs as Record<string, unknown> | undefined;
+  if (attrs?.isUploading) {
+    const address = String(attrs.src ?? attrs.url ?? '');
+    if (address === '' || address.startsWith('blob:')) return true;
+  }
+  return Array.isArray(node.content) && node.content.some(hasPendingUpload);
+};
+
+/**
  * 저장용 content JSON 문자열과 mediaIds를 반환합니다.
  *
  * @param content 에디터에서 가져온 JSONContent
@@ -422,6 +451,12 @@ export const transformContentForSave = (
 export const prepareContentForSave = (
   content: EditorContent
 ): { contentString: string; mediaIds: string[] } => {
+  // 올리는 중인 것은 임시 번호뿐이라 저장하면 사진이 영영 깨진다. 여기서 제출을 멈춘다.
+  if (hasPendingUpload(content)) {
+    showBottomToast(UPLOAD_ERROR_MESSAGES.UPLOAD_IN_PROGRESS);
+    throw new Error(UPLOAD_ERROR_MESSAGES.UPLOAD_IN_PROGRESS);
+  }
+
   const { content: transformedContent, mediaIds } =
     transformContentForSave(content);
 

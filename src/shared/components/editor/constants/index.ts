@@ -75,6 +75,7 @@ export const UPLOAD_ERROR_MESSAGES = {
   UPLOAD_FAILED: '업로드에 실패했습니다. 다시 시도해주세요.',
   NETWORK_ERROR: '네트워크 오류가 발생했습니다. 다시 시도해주세요.',
   INVALID_URL: '잘못된 URL 형식입니다.',
+  UPLOAD_IN_PROGRESS: '파일을 올리는 중이에요. 다 올라간 뒤 다시 눌러 주세요.',
 } as const;
 
 // ============================================================================

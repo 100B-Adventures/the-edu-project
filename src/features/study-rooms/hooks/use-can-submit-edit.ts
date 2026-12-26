@@ -3,7 +3,7 @@ import { Control, useWatch } from 'react-hook-form';
 import { StudyRoomDetail, StudyRoomFormValues } from '@/features/study-rooms';
 import {
   parseEditorContent,
-  prepareContentForSave,
+  transformContentForSave,
 } from '@/shared/components/editor';
 
 type UseCanSubmitEditParams = {
@@ -17,8 +17,8 @@ export const serializeCharacteristic = (value: unknown) => {
   const parsed = parseEditorContent(
     typeof value === 'string' ? value : JSON.stringify(value ?? '')
   );
-  const { contentString } = prepareContentForSave(parsed);
-  return contentString;
+  // 렌더 중에도 불린다. 올리는 중이면 막는 prepareContentForSave 를 쓰지 않는다(버튼이 따로 잠근다).
+  return JSON.stringify(transformContentForSave(parsed).content);
 };
 
 export const normalizeModalityToForm = (

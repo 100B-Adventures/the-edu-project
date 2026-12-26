@@ -1,13 +1,18 @@
 import { useCallback } from 'react';
 
-import { UPLOAD_ERROR_MESSAGES } from '@/shared/components/editor/constants';
+import { shrinkInkPhoto } from '@/shared/components/drawing/model/upload-ink-photo';
+import {
+  IMAGE_UPLOAD_CONFIG,
+  UPLOAD_ERROR_MESSAGES,
+} from '@/shared/components/editor/constants';
 import { useFileUpload } from '@/shared/components/editor/model/use-file-upload';
 import { useImageUpload } from '@/shared/components/editor/model/use-image-upload';
 import {
+  checkEditorImage,
   getUploadErrorMessage,
   validateAttachmentFile,
-  validateImageFile,
 } from '@/shared/components/editor/utils';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Editor } from '@tiptap/react';
 
 export type UseEditorUploadsOptions = {
@@ -31,34 +36,41 @@ export type UseEditorUploadsReturn = {
   ) => Promise<void>;
 };
 
+/** 5MB 를 넘는 사진은 노트 사진과 같은 방법으로 줄인 JPEG 로 바꿔 올린다. */
+const fitImage = async (file: File): Promise<File> => {
+  if (file.size <= IMAGE_UPLOAD_CONFIG.maxFileSize) return file;
+  const { blob } = await shrinkInkPhoto(file);
+  return new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), {
+    type: 'image/jpeg',
+  });
+};
+
+/** 부르는 화면이 onError 를 안 주면 공통 알림으로 알린다(실패가 조용히 사라지지 않게). */
+const showUploadError = (message: string) => {
+  showBottomToast(message);
+};
+
 export const useEditorUploads = ({
   onImageUpload: customImageUpload,
   onFileUpload: customFileUpload,
-  onError,
+  onError = showUploadError,
 }: UseEditorUploadsOptions): UseEditorUploadsReturn => {
+  // 실패는 아래 catch 한 곳에서 알린다.
   const {
     uploadAsync: uploadImageAsync,
     uploadBatchAsync: uploadImageBatchAsync,
-  } = useImageUpload({
-    onError: (error) => {
-      onError?.(error.message || UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED);
-    },
-  });
+  } = useImageUpload();
 
   const {
     uploadAsync: uploadFileAsync,
     uploadBatchAsync: uploadFileBatchAsync,
-  } = useFileUpload({
-    onError: (error) => {
-      onError?.(error.message || UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED);
-    },
-  });
+  } = useFileUpload();
 
   const handleImageUpload = useCallback(
     async (file: File, editor: Editor | null) => {
       if (!editor) return;
 
-      const validation = validateImageFile(file);
+      const validation = checkEditorImage(file);
       if (!validation.valid) {
         onError?.(validation.error || UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED);
         return;
@@ -79,11 +91,11 @@ export const useEditorUploads = ({
 
       try {
         if (customImageUpload) {
-          const url = await customImageUpload(file);
+          const url = await customImageUpload(await fitImage(file));
           updateImageNode(editor, uploadId, { src: url, isUploading: false });
           URL.revokeObjectURL(blobUrl);
         } else {
-          const result = await uploadImageAsync(file);
+          const result = await uploadImageAsync(await fitImage(file));
           updateImageNode(editor, uploadId, {
             mediaId: result.mediaId,
             isUploading: false,
@@ -109,7 +121,7 @@ export const useEditorUploads = ({
 
       const uploadInfos = files
         .map((file) => {
-          const validation = validateImageFile(file);
+          const validation = checkEditorImage(file);
           if (!validation.valid) {
             onError?.(validation.error || UPLOAD_ERROR_MESSAGES.UPLOAD_FAILED);
             return null;
@@ -138,7 +150,7 @@ export const useEditorUploads = ({
         if (customImageUpload) {
           for (const { file, blobUrl, uploadId } of uploadInfos) {
             try {
-              const url = await customImageUpload(file);
+              const url = await customImageUpload(await fitImage(file));
               updateImageNode(editor, uploadId, {
                 src: url,
                 isUploading: false,
@@ -157,7 +169,7 @@ export const useEditorUploads = ({
           }
         } else {
           const results = await uploadImageBatchAsync(
-            uploadInfos.map((info) => info.file)
+            await Promise.all(uploadInfos.map((info) => fitImage(info.file)))
           );
 
           results.forEach((result, index) => {
