@@ -121,25 +121,32 @@ export const NoteViewerHeader = ({
           nodeId={nodeId}
           saved={detail.title ?? null}
           fallback={`${title} 개념노트`}
-          className="text-text-main shell:text-odok-title tracking-odok-tight order-1 text-xl leading-tight font-black"
+          // 제목 입력 칸의 안여백(5px)만큼 당겨 글자 왼쪽을 아랫줄·단추 줄에 맞춘다(시안은 모두 같은 선).
+          className="text-text-main shell:text-odok-title tracking-odok-tight order-1 -ml-1.25 text-xl leading-tight font-black"
         />
       ))}
     <small
       data-testid="note-meta"
-      className="text-gray-9 text-odok-meta order-1 font-bold"
+      // '저장 전'은 '자동 저장'보다 한 글자 짧다. 줄 끝에 안 보이는 글자를 채워 폭을 같게 둔다.
+      className={cn(
+        'text-gray-9 text-odok-meta order-1 font-bold',
+        dirty && !teacher && "after:invisible after:content-['전']"
+      )}
     >
-      {[teacher ? null : '편집 중 · 자동 저장', meta]
-        .filter(Boolean)
-        .join(' · ')}
-      {!teacher && (
-        // 첫 획에 '저장 전'이 생겨도 머리 줄이 줄바꿈으로 늘어 종이가 밀리지 않게, 글자 자리는 처음부터 잡아 두고 안 보이게만 한다.
-        <span
-          data-testid="note-dirty-chip"
-          aria-hidden={!dirty}
-          className={cn('whitespace-nowrap', !dirty && 'invisible')}
-        >
-          {' · 저장 전'}
-        </span>
+      {teacher ? (
+        meta
+      ) : (
+        <>
+          {'편집 중 · '}
+          {/* '저장 전'은 '자동 저장' 자리에 바꿔 쓴다. 폭은 줄 끝에서 맞춰, 첫 획에 머리 줄이 늘거나 당겨지지 않는다(390 에서 따로 자리를 잡으면 짧은 제목도 두 줄이 됐다). */}
+          <span
+            data-testid={dirty ? 'note-dirty-chip' : undefined}
+            className="whitespace-nowrap"
+          >
+            {dirty ? '저장 전' : '자동 저장'}
+          </span>
+          {meta && ` · ${meta}`}
+        </>
       )}
     </small>
     {/* 시안 note-view.html .meta::after: 1024+ 는 제목 줄 뒤, 1023 이하는 쪽 칩·단추 줄 뒤에서 줄을 바꿔 핀 칩·'핀 표시 끄기' 를 아래 줄에 둔다. */}
