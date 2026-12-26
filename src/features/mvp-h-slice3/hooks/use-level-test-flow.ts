@@ -58,6 +58,27 @@ const isExpired = (error: unknown) =>
 const isClosed = (error: unknown) =>
   axios.isAxiosError(error) && errorCode(error) === 'LEVEL_TEST_CLOSED';
 
+/** 응답 자체를 못 받은 실패만 연결 문제다. */
+const isOffline = (error: unknown) =>
+  axios.isAxiosError(error) && !error.response;
+
+/** 접수 뒤 다시 읽어야 하는데 못 읽은 상태. resume 은 문제 조회, result 는 결과 조회에서 막혔다. */
+export type LevelLoadFailure = {
+  testId: number;
+  stage: 'resume' | 'result';
+  offline: boolean;
+  count: number;
+};
+
+const failedAgain =
+  (testId: number, stage: LevelLoadFailure['stage'], offline: boolean) =>
+  (previous: LevelLoadFailure | null): LevelLoadFailure => ({
+    testId,
+    stage,
+    offline,
+    count: previous?.testId === testId ? previous.count + 1 : 1,
+  });
+
 const draftsFromProblems = (
   problems: LevelProblem[],
   saved: Record<number, LevelAnswerDraft>
@@ -89,8 +110,8 @@ export const useLevelTestFlow = () => {
   const [problems, setProblems] = useState<LevelProblem[]>([]);
   const [drafts, setDrafts] = useState<Record<number, LevelAnswerDraft>>({});
   const [result, setResult] = useState<LevelResult | null>(null);
-  /** 접수는 끝났는데 결과를 못 읽은 테스트 번호. 있으면 결과 자리에서 다시 읽는다. */
-  const [unreadTestId, setUnreadTestId] = useState<number | null>(null);
+  const [failure, setFailure] = useState<LevelLoadFailure | null>(null);
+  const loadOfflineRef = useRef(false);
   const [readingResult, setReadingResult] = useState(false);
   const [loadingResume, setLoadingResume] = useState(true);
   const [loadingProblems, setLoadingProblems] = useState(false);
@@ -146,6 +167,7 @@ export const useLevelTestFlow = () => {
         persist(nextDrafts);
         return payload;
       } catch (loadError) {
+        loadOfflineRef.current = isOffline(loadError);
         if (isExpired(loadError)) {
           window.localStorage.removeItem(RESUME_KEY);
           setExpired(true);
@@ -166,20 +188,32 @@ export const useLevelTestFlow = () => {
     setReadingResult(true);
     try {
       setResult(await slice3Repository.levelResult(testId));
-      setUnreadTestId(null);
+      setFailure(null);
       setError('');
     } catch (resultError) {
       if (isExpired(resultError)) {
         window.localStorage.removeItem(RESUME_KEY);
         setExpired(true);
-        setUnreadTestId(null);
+        setFailure(null);
       } else {
-        setUnreadTestId(testId);
+        setFailure(failedAgain(testId, 'result', isOffline(resultError)));
       }
     } finally {
       setReadingResult(false);
     }
   }, []);
+
+  /** 문제를 다시 읽고, 이미 접수한 테스트면 결과까지 읽는다. */
+  const resume = useCallback(
+    async (testId: number, drafts: Record<number, LevelAnswerDraft>) => {
+      const payload = await loadProblems(testId, drafts);
+      if (!payload) return false;
+      if (payload.status !== 'IN_PROGRESS') await readResult(testId);
+      else setFailure(null);
+      return true;
+    },
+    [loadProblems, readResult]
+  );
 
   const openSession = useCallback(
     async (
@@ -222,22 +256,16 @@ export const useLevelTestFlow = () => {
     testIdRef.current = snapshot.testId;
     profileRef.current = snapshot.profile ?? null;
     setProfile(snapshot.profile ?? null);
-    void loadProblems(snapshot.testId, snapshot.drafts)
-      .then(async (payload) => {
-        if (payload && payload.status !== 'IN_PROGRESS') {
-          await readResult(snapshot.testId);
-        }
-      })
-      .catch((resumeError) => {
-        if (isExpired(resumeError)) {
-          window.localStorage.removeItem(RESUME_KEY);
-          setExpired(true);
-        } else {
-          setError('이전 레벨 테스트를 이어오지 못했어요. 다시 시도해 주세요.');
-        }
+    void resume(snapshot.testId, snapshot.drafts)
+      .then((loaded) => {
+        // 만료면 만료 화면이 먼저다. 그 밖에는 이어오기 실패 화면에서 다시 읽는다.
+        if (!loaded)
+          setFailure(
+            failedAgain(snapshot.testId, 'resume', loadOfflineRef.current)
+          );
       })
       .finally(() => setLoadingResume(false));
-  }, [loadProblems, readResult]);
+  }, [resume]);
 
   const start = async (input: LevelStartInput) => {
     setBusy(true);
@@ -412,7 +440,7 @@ export const useLevelTestFlow = () => {
     setProblems([]);
     setDrafts({});
     setResult(null);
-    setUnreadTestId(null);
+    setFailure(null);
     setExpired(false);
     setError('');
   };
@@ -434,10 +462,16 @@ export const useLevelTestFlow = () => {
     problems,
     drafts,
     result,
-    resultUnread: result === null && unreadTestId !== null,
-    readingResult,
-    retryResult: () =>
-      unreadTestId === null ? Promise.resolve() : readResult(unreadTestId),
+    loadFailure: result === null ? failure : null,
+    reloading: readingResult || loadingProblems,
+    retryLoad: async () => {
+      if (!failure) return;
+      if (failure.stage === 'result') return readResult(failure.testId);
+      if (!(await resume(failure.testId, readSnapshot()?.drafts ?? {})))
+        setFailure(
+          failedAgain(failure.testId, 'resume', loadOfflineRef.current)
+        );
+    },
     loadingResume,
     loadingProblems,
     busy,
@@ -455,6 +489,6 @@ export const useLevelTestFlow = () => {
     submit,
     restart,
     retryProblems: () =>
-      session ? loadProblems(session.testId, drafts) : Promise.resolve(),
+      session ? resume(session.testId, drafts) : Promise.resolve(),
   };
 };

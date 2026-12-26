@@ -36,7 +36,7 @@ import { LevelForm } from './level-form';
 import { LevelIntro, LevelIntroHeading, LevelRoute } from './level-intro';
 import { LevelProblemCard } from './level-problem-card';
 import { LevelResultHeading, LevelResultReport } from './level-result-report';
-import { LevelResultUnread } from './level-result-status';
+import { LevelLoadFailed } from './level-result-status';
 import { LevelShare } from './level-share';
 import { LevelFrame } from './level-step-rail';
 import { PastLevelTests } from './past-level-tests';
@@ -145,7 +145,7 @@ export const LevelTestPage = () => {
     submitting: flow.busy && flow.problems.length === 3,
     resultStatus: flow.result
       ? flow.result.status
-      : flow.resultUnread
+      : flow.loadFailure?.stage === 'result'
         ? 'UNREAD'
         : null,
     shared: view === 'share',
@@ -240,12 +240,13 @@ export const LevelTestPage = () => {
   const canGoResultStep = (key: LevelStepKey) =>
     key === 'result' || key === 'share';
 
-  if (flow.resultUnread) {
+  if (flow.loadFailure) {
     return (
-      <LevelResultUnread
+      <LevelLoadFailed
         step={step}
-        busy={flow.readingResult}
-        onRetry={() => void flow.retryResult()}
+        failure={flow.loadFailure}
+        busy={flow.reloading}
+        onRetry={() => void flow.retryLoad()}
       />
     );
   }

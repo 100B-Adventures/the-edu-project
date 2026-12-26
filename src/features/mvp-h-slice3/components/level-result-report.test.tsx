@@ -78,7 +78,8 @@ describe('MVP-H 레벨 결과 리포트', () => {
     );
     const cards = screen.getAllByTestId('level-result-habit-card');
     const grid = cards[0]!.parentElement!;
-    expect(grid).toHaveClass('grid-cols-2', '@xl:grid-cols-4');
+    // 1440 에서 레이더 옆 카드 칸은 552px 이다. @xl(576)이면 4열이 2열로 바뀐다.
+    expect(grid).toHaveClass('grid-cols-2', '@lg:grid-cols-4');
     expect(grid).not.toHaveClass('shell:grid-cols-4');
     expect(grid.parentElement).toHaveClass('@container');
     expect(grid.parentElement!.parentElement).not.toHaveClass(

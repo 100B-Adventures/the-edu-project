@@ -701,13 +701,13 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       });
     renderWithProviders(<LevelTestPage />);
 
-    expect(await screen.findByTestId('level-result-unread')).toBeVisible();
+    expect(await screen.findByTestId('level-load-failed')).toBeVisible();
     expect(screen.queryByText(problems[0].prompt)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
     expect(
       await screen.findByRole('button', { name: '결과 공유' })
     ).toBeVisible();
-    expect(screen.queryByTestId('level-result-unread')).toBeNull();
+    expect(screen.queryByTestId('level-load-failed')).toBeNull();
   });
 
   test('T-LT-D7 58일 처방으로 시작하기는 코스 상세가 아니라 58일 판매 화면으로 간다', async () => {
@@ -726,5 +726,71 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     expect(
       await screen.findByRole('link', { name: '58일 처방으로 시작하기' })
     ).toHaveAttribute('href', '/program');
+  });
+
+  test('T-LT-N2 접수 뒤 새로고침에서 문제 조회가 실패해도 다시 시도가 결과를 읽는다', async () => {
+    window.localStorage.setItem(
+      'odokgong.level.resume-v1',
+      JSON.stringify({ testId: 7, drafts: {} })
+    );
+    mocks.levelProblems
+      .mockRejectedValueOnce(new Error('500'))
+      .mockResolvedValue({
+        testId: 7,
+        currentStep: 3,
+        status: 'SUBMITTED',
+        problems,
+      });
+    mocks.levelResult.mockResolvedValue({
+      testId: 7,
+      resultCode: 'REVIEWING',
+      summary: '선생님 확인 중',
+      status: 'WAITING_TEACHER',
+      benefitKind: 'NONE',
+      disclaimer: '참고 자료예요.',
+      report: null,
+    });
+    renderWithProviders(<LevelTestPage />);
+
+    expect(
+      await screen.findByText('이전 레벨 테스트를 이어오지 못했어요')
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(
+      await screen.findByRole('button', { name: '결과 공유' })
+    ).toBeVisible();
+    expect(mocks.levelResult).toHaveBeenCalledWith(7);
+  });
+
+  test('T-LT-N3 계속 실패하면 횟수를 알리고 나갈 길을 주며, 서버 오류에는 인터넷 탓을 하지 않는다', async () => {
+    window.localStorage.setItem(
+      'odokgong.level.resume-v1',
+      JSON.stringify({ testId: 7, drafts: {} })
+    );
+    mocks.levelProblems.mockResolvedValue({
+      testId: 7,
+      currentStep: 3,
+      status: 'SUBMITTED',
+      problems,
+    });
+    mocks.levelResult.mockRejectedValue(new Error('500'));
+    renderWithProviders(<LevelTestPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).not.toHaveTextContent('인터넷');
+    expect(screen.getByRole('link', { name: '카카오톡 문의' })).toHaveAttribute(
+      'href',
+      'https://pf.kakao.com/_LMcpn'
+    );
+    expect(screen.getByRole('link', { name: '처음 화면으로' })).toHaveAttribute(
+      'href',
+      '/'
+    );
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        '2번 시도했지만 불러오지 못했어요'
+      )
+    );
   });
 });

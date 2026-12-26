@@ -326,7 +326,7 @@ export const LevelResultReport = ({
                 </li>
               ))}
             </ul>
-            <div className="grid grid-cols-2 gap-2.5 @xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 @lg:grid-cols-4">
               {HABIT_AXES.map(({ key, name }) => {
                 const habit = habitByKey.get(key);
                 return (
