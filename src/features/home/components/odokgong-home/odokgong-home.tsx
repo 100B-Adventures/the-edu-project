@@ -14,6 +14,7 @@ import {
 import { HomeAdSlot } from '@/features/home/components/odokgong-home/home-ad-slot';
 import { HomeBestNotes } from '@/features/home/components/odokgong-home/home-best-notes';
 import { HomeColumnList } from '@/features/home/components/odokgong-home/home-column-list';
+import { HomeDeclarations } from '@/features/home/components/odokgong-home/home-declarations';
 import { HomeNoteFan } from '@/features/home/components/odokgong-home/home-note-fan';
 import { PublicEntryCards } from '@/features/home/components/odokgong-home/public-entry-cards';
 import { TeacherVideoStrip } from '@/features/home/components/odokgong-home/teacher-video-strip';
@@ -214,28 +215,7 @@ const CommunityHighlights = () => {
         />
       )}
       {SHELL_CAPABILITIES.declarations && declarations.length > 0 && (
-        <section
-          aria-label="자기선언"
-          className="gap-grid-gap grid"
-        >
-          <div className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white">
-            <h2 className="font-body2-heading text-text-main">자기선언</h2>
-            {declarations.map((item) => (
-              <p
-                key={item.id}
-                className="font-body2-normal text-gray-9"
-              >
-                {item.preview?.trim() || item.title}
-              </p>
-            ))}
-            <Link
-              href="/declarations/new"
-              className="font-label-heading text-orange-11 min-h-touch-min flex items-center"
-            >
-              게시판
-            </Link>
-          </div>
-        </section>
+        <HomeDeclarations items={declarations} />
       )}
     </>
   );

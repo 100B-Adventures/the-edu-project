@@ -230,6 +230,44 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     mocks.caps.declarations = false;
   });
 
+  test('HM-DCL-3 자기선언은 머리(설명·게시판) 아래 따옴표 카드이고, 없는 학년·그림은 지어내지 않는다', async () => {
+    mocks.caps.declarations = true;
+    mocks.feed.mockResolvedValue([
+      {
+        id: 1,
+        title: '익명의 다짐',
+        preview: '조건부터 적는다',
+        authorAlias: '익명',
+        best: false,
+      },
+      {
+        id: 2,
+        title: '익명의 다짐',
+        preview: '한 쪽씩 쓴다',
+        authorAlias: '익명',
+        best: false,
+      },
+    ]);
+    render(<OdokgongHome />);
+    const section = await screen.findByTestId('home-declarations');
+    expect(section).toHaveTextContent('실전편을 읽고 올린 다짐');
+    expect(within(section).getByText('“조건부터 적는다”')).toBeInTheDocument();
+    expect(within(section).getAllByText('익명 · 공개선언')).toHaveLength(2);
+    expect(section.querySelector('img')).toBeNull();
+    expect(within(section).getByRole('list')).toHaveClass(
+      'odok-declaration-flow'
+    );
+    mocks.caps.declarations = false;
+  });
+
+  test('HM-DCL-4 자기선언이 0건이면 구획을 그리지 않는다(D-033)', async () => {
+    mocks.caps.declarations = true;
+    render(<OdokgongHome />);
+    await screen.findByTestId('odokgong-home');
+    expect(screen.queryByTestId('home-declarations')).toBeNull();
+    mocks.caps.declarations = false;
+  });
+
   test('HM-RVW-1 동의받은 후기가 없으면 후기 칸을 그리지 않는다(AC-82c·75i)', () => {
     render(<OdokgongHome />);
     expect(screen.queryByTestId('home-reviews')).toBeNull();
