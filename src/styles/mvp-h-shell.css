@@ -306,6 +306,11 @@ body:has([data-odok-shell]) [data-root-content] {
   --font-weight-public-gnb: 750;
   --color-public-paper: #fbfaf7;
   --color-public-line: #e7e2db;
+  /* 시안 home.html .cv·.sbx 바탕, .c16 .im 바탕 · 커뮤니티 그림 모서리 · 날짜·작성자 글자 */
+  --color-public-tint: #f1ede4;
+  --color-public-note: #f3efe4;
+  --radius-odok-shot: 14px;
+  --text-public-meta: 13.5px;
   /* 홈 아래 고정 CTA 막대(home.html:86-88·123): 버튼 52, 위아래 10, 위 1px 선 */
   --spacing-public-cta-height: 52px;
   --spacing-public-cta-bar: 73px;

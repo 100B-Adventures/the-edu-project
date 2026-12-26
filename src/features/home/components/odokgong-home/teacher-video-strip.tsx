@@ -8,7 +8,7 @@ import { CirclePlay } from 'lucide-react';
 
 type TeacherVideo = (typeof TEACHER_VIDEOS)[number];
 
-/** 시안 home.html `.vb`: 선생님 영상 카드. 휴대폰은 두 칸(세 번째는 숨김), 태블릿부터 세 칸. 영상이 0개면 한 줄 빈 상태. */
+/** 시안 home.html `.vb`: 선생님 영상 카드. 1023 이하는 두 칸(세 번째는 숨김), 1024 부터 세 칸. 영상이 0개면 한 줄 빈 상태. */
 export const TeacherVideoStrip = ({
   videos = TEACHER_VIDEOS,
 }: {
@@ -34,11 +34,11 @@ export const TeacherVideoStrip = ({
         </Link>
       </div>
       {
-        <ul className="gap-column-gap tablet:grid-cols-3 grid grid-cols-2">
+        <ul className="gap-column-gap shell:grid-cols-3 grid grid-cols-2">
           {videos.map((video, index) => (
             <li
               key={video.id}
-              className={index === 2 ? 'tablet:block hidden' : undefined}
+              className={index === 2 ? 'shell:block hidden' : undefined}
             >
               <Link
                 href={PUBLIC.COMMUNITY.BASE}

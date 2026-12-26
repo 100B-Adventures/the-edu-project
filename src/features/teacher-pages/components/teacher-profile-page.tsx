@@ -55,7 +55,7 @@ export const TeacherProfilePage = () => {
       <section
         aria-label="공개 프로필"
         data-testid="teacher-profile-hero"
-        className="border-line-line1 rounded-odok-profile-hero p-card-pad gap-card-pad shell:grid-cols-[12.5rem_minmax(0,1fr)] shell:p-8 grid grid-cols-[5.5rem_minmax(0,1fr)] items-start border bg-white"
+        className="border-line-line1 rounded-odok-profile-hero p-card-pad gap-card-pad grid grid-cols-[5.5rem_minmax(0,1fr)] items-start border bg-white sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:gap-8 sm:p-8"
       >
         <Image
           src={getProfileImageSrc(
@@ -67,7 +67,7 @@ export const TeacherProfilePage = () => {
           height={250}
           className="rounded-card aspect-[4/5] w-full object-cover"
         />
-        <div className="gap-content-gap max-shell:contents flex min-w-0 flex-col items-start">
+        <div className="gap-content-gap flex min-w-0 flex-col items-start max-sm:contents">
           <div className="gap-content-gap flex min-w-0 flex-col items-start">
             <span className="bg-system-success-alt text-system-success-text font-label-heading rounded-control-compact inline-flex min-h-8 items-center px-3">
               공개 프로필 · 1:1 신청 받는 중
@@ -83,7 +83,7 @@ export const TeacherProfilePage = () => {
               수업을 안내해요.
             </p>
           </div>
-          <div className="gap-content-gap max-shell:col-span-2 flex w-full min-w-0 flex-col items-start">
+          <div className="gap-content-gap flex w-full min-w-0 flex-col items-start max-sm:col-span-2">
             <div
               aria-label="프로필 배지"
               className="gap-inline-gap flex flex-wrap"

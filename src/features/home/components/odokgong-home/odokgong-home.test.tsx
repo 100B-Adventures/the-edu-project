@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
     declarations: false,
     bestNotes: false,
     ebookLibrary: true,
+    homeVideos: false,
   },
   member: null as null | { role: string },
   feed: vi.fn(),
@@ -49,6 +50,7 @@ vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
 beforeEach(() => {
   mocks.member = null;
   mocks.caps.levelTest = true;
+  mocks.caps.homeVideos = false;
   mocks.feed.mockResolvedValue([]);
 });
 
@@ -103,6 +105,20 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
   test('HM-SEC-3 영상이 0개라 영상 칸이 없으면 칼럼을 들여 쓰지 않는다', () => {
     render(<HomeColumnList beside={false} />);
     expect(screen.getByTestId('home-columns')).not.toHaveClass('shell:pl-7');
+  });
+
+  test('HM-SEC-4 영상이 0개면 첫 화면 아래 구획이 2열로 나뉘지 않는다', () => {
+    const view = render(<OdokgongHome />);
+    expect(screen.getByTestId('home-media').className).not.toContain(
+      'shell:grid-cols-'
+    );
+    expect(screen.queryByTestId('teacher-video-strip')).toBeNull();
+    view.unmount();
+    mocks.caps.homeVideos = true;
+    render(<OdokgongHome />);
+    expect(screen.getByTestId('home-media').className).toContain(
+      'shell:grid-cols-'
+    );
   });
 
   test('HM-SEC-1 영상·칼럼 묶음 제목은 폰에서도 큰 크기다(시안 home.html h2 26px)', () => {
