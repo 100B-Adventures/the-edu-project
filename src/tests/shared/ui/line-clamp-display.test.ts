@@ -17,6 +17,7 @@ describe('줄 자르기 클래스', () => {
     const broken = sources.flatMap((file) =>
       // 따옴표·중괄호·줄바꿈에서 잘라, 템플릿 문자열 안의 클래스 묶음도 본다.
       readFileSync(join(root, file), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '') // 주석의 낱말은 보지 않는다
         .split(/["'`{}\n]/)
         .filter((text) => CLAMP.test(text) && DISPLAY.test(text))
         .map((text) => `${file}: ${text.trim()}`)
