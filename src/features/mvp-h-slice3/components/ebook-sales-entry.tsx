@@ -29,6 +29,12 @@ export const EbookSalesEntry = () => {
   }, [courseId, router]);
 
   const settled = !catalog.loading;
+  const sessionFailed = state === 'session-error';
+  const levelFailed = state === 'error' || sessionFailed;
+  const reload = () => {
+    if (catalog.error) void catalog.reload();
+    if (levelFailed) retry();
+  };
   return (
     <Slice3Page
       title="전자책"
@@ -43,7 +49,11 @@ export const EbookSalesEntry = () => {
       ) : (
         <>
           <Slice3Status
-            title="전자책 판매를 준비하고 있어요"
+            title={
+              catalog.error
+                ? '불러오지 못했어요 · 다시'
+                : '전자책 판매를 준비하고 있어요'
+            }
             description={
               state === 'session-error'
                 ? '세션 정보를 불러오는 데 실패했습니다.'
@@ -76,13 +86,13 @@ export const EbookSalesEntry = () => {
                 <Link href="/level">레벨 테스트 받기</Link>
               </Button>
             )}
-            {(state === 'error' || state === 'session-error') && (
+            {(catalog.error || levelFailed) && (
               <Button
                 variant="outlined"
                 size="cta"
-                onClick={retry}
+                onClick={reload}
               >
-                {state === 'error' ? '다시 불러오기' : '다시 시도'}
+                {sessionFailed ? '다시 시도' : '다시 불러오기'}
               </Button>
             )}
           </div>

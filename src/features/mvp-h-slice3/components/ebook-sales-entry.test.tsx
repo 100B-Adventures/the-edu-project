@@ -9,6 +9,8 @@ const state = vi.hoisted(() => ({
   replace: vi.fn(),
   level: 'level',
   retry: vi.fn(),
+  reload: vi.fn(),
+  catalogError: false,
 }));
 vi.mock('../hooks/use-level-entry', () => ({
   useLevelEntry: () => ({ state: state.level, retry: state.retry }),
@@ -24,9 +26,9 @@ vi.mock('../hooks/use-slice3-resource', () => ({
   useSlice3Resource: () => ({
     data: state.catalog,
     loading: state.catalogLoading,
-    error: false,
+    error: state.catalogError,
     forbidden: false,
-    reload: vi.fn(),
+    reload: state.reload,
   }),
 }));
 describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)', () => {
@@ -35,6 +37,9 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
     state.catalogLoading = false;
     state.replace.mockClear();
     state.level = 'level';
+    state.retry.mockClear();
+    state.reload.mockClear();
+    state.catalogError = false;
   });
 
   test('T-EBK-3 카탈로그가 알려 주는 전자책 강의의 판매 상세로 바로 보낸다', async () => {
@@ -105,5 +110,27 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
     fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
     expect(state.retry).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull();
+  });
+
+  test('T-EBK-10 상품 조회가 실패하면 실패라고 말하고 다시 불러온다', () => {
+    state.catalog = null;
+    state.catalogError = true;
+    render(<EbookSalesEntry />);
+    expect(screen.getByText('불러오지 못했어요 · 다시')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    expect(state.reload).toHaveBeenCalledTimes(1);
+    expect(state.retry).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: '서재 미리보기' })).toBeVisible();
+  });
+
+  test('T-EBK-11 상품 조회와 세션 조회가 함께 실패하면 버튼 하나가 둘 다 다시 읽는다', () => {
+    state.catalog = null;
+    state.catalogError = true;
+    state.level = 'session-error';
+    render(<EbookSalesEntry />);
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(state.reload).toHaveBeenCalledTimes(1);
+    expect(state.retry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: '다시 불러오기' })).toBeNull();
   });
 });

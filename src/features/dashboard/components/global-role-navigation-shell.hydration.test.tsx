@@ -159,11 +159,12 @@ describe('GlobalRoleNavigationShell hydration', () => {
   });
 
   it('T-HYD-5 로그인 화면 공통 틀(OdokgongShell)도 같다', async () => {
-    const { errors } = await hydrate(({ children }) => (
+    const { container, errors } = await hydrate(({ children }) => (
       <OdokgongShell role="ROLE_STUDENT">{children}</OdokgongShell>
     ));
 
     expect(errors).toEqual([]);
+    expect(container.textContent).toBe('본문');
   });
 
   // 틀이 children 을 그대로 넘기는 갈래. 늦는 조각의 대기가 틀 컴포넌트에서 일어나 바깥 요소의 짝이 안 어긋난다.
@@ -202,5 +203,7 @@ describe('GlobalRoleNavigationShell hydration', () => {
 
     expect(errors).toEqual([]);
     expect(container.textContent).toBe('본문');
+    // 틀이 요소를 더하지 않고 그대로 넘긴 갈래를 지났는지 구조로 본다.
+    expect(container.querySelector('.outer > .content')).not.toBeNull();
   });
 });
