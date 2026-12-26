@@ -23,6 +23,11 @@ describe('획이 닿는 가장 아래', () => {
     expect(strokesBottom([stroke], 250)).toBeCloseTo(362);
   });
 
+  it('맨 아래 끝에 그어도 그린 때의 종이보다 늘지 않는다', () => {
+    const edge = { ...stroke, points: [{ x: 0.1, y: 1 }] };
+    expect(strokesBottom([edge], 500)).toBe(800);
+  });
+
   it('layoutHeight 없는 옛 획은 칸 높이를 따라가므로 늘리지 않는다', () => {
     expect(strokesBottom([{ ...stroke, layoutHeight: undefined }], 500)).toBe(
       0

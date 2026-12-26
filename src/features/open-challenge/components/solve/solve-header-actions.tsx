@@ -217,7 +217,7 @@ export const SolveHeaderActions = ({
       {/* 390: 시안은 배치·전체 화면 단추를 숨기지만 승인 시나리오(UF-23 A079·A081)가 390 에서도 누르므로 '더보기' 뒤가 아니라 머리 첫 줄에 바로 둔다. */}
       {/* 390 시안 solve.html 머리: 1줄 뒤로·제목·(배치·전체 화면)·포인트 / 2줄 타이머·초점·보기 전환 4개. 배치·전체 화면은 1023 이하에서 숨긴다(유저플로우 A079 '1023 이하에서는 숨김' · A081 '폰에는 이 버튼이 없음'). */}
       <div className="max-shell:contents shell:contents">
-        <div className="max-shell:hidden shell:order-2 shell:max-odok-wide:order-11 shell:max-odok-wide:mr-auto">
+        <div className="max-shell:hidden shell:order-2 shell:max-odok-wide:group-data-[full=true]/shell:order-11 shell:max-odok-wide:group-data-[full=true]/shell:mr-auto">
           <LayoutToggle
             value={orientation}
             onChange={onOrientationChange}

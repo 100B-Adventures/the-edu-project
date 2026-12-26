@@ -344,7 +344,7 @@ export const EditShell = ({
               ? cn(
                   full
                     ? 'shell:w-max flex flex-wrap items-center'
-                    : 'max-shell:flex max-shell:flex-wrap max-shell:items-center shell:flex shell:flex-wrap shell:items-center'
+                    : 'max-shell:flex max-shell:flex-wrap max-shell:items-center shell:flex shell:flex-nowrap shell:items-center shell:h-18 shell:border-b shell:border-line-line1 shell:-mx-4 shell:-mt-4 shell:px-6 shell:max-odok-wide:gap-2 shell:max-odok-wide:px-4'
                 )
               : full
                 ? 'flex flex-nowrap items-center'
@@ -354,11 +354,11 @@ export const EditShell = ({
               'max-shell:[&_[data-testid=solve-fullscreen]]:hidden max-shell:[&_[data-testid=solve-layout-toggle]]:hidden max-shell:[&_[data-testid=solve-focus]]:hidden max-shell:[&_[data-testid=solve-more-actions]]:hidden max-shell:[&_[data-testid=note-write-points]]:hidden max-shell:[&_[data-testid=note-write-subtitle]]:hidden max-shell:[&_[data-testid=solve-timer]]:order-4! max-shell:[&_[data-testid=solve-timer]]:ml-auto'
           )}
         >
-          {/* 1024~1279: 머리줄은 두 줄(첫 줄 제목·상태, 둘째 줄 보기 전환·배치). 시안 v3.1.10 solve.html:563-572 */}
+          {/* 1024 이상 머리는 72px 한 줄(화면 정의서 day.solve). 1024~1279 의 두 줄은 전체 화면에만 남긴다. */}
           {solveScreen && (
             <span
               aria-hidden
-              className="max-shell:order-3 max-shell:block shell:max-odok-wide:block shell:max-odok-wide:order-10 hidden h-0 basis-full"
+              className="max-shell:order-3 max-shell:block shell:max-odok-wide:group-data-[full=true]/shell:block shell:max-odok-wide:order-10 hidden h-0 basis-full"
             />
           )}
           {showLogo && (
@@ -385,7 +385,7 @@ export const EditShell = ({
             data-testid="edit-view-switch"
             className={cn(
               solveScreen &&
-                'max-shell:order-6 max-shell:min-w-0 max-shell:flex-1 max-shell:basis-40 shell:order-1 shell:max-odok-wide:order-11',
+                'max-shell:order-6 max-shell:min-w-0 max-shell:flex-1 max-shell:basis-40 shell:order-1 shell:max-odok-wide:group-data-[full=true]/shell:order-11',
               // 좁은 폭 전체 화면: 머리를 한 줄로(종이가 주인공). 보기 전환은 전체 화면을 끄면 다시 나온다.
               full && 'max-shell:hidden'
             )}
@@ -465,7 +465,7 @@ export const EditShell = ({
                   'shell:sticky shell:top-18 shell:flex shell:h-[calc(100dvh-9rem)] shell:flex-col shell:gap-content-gap contents',
                   // 풀이 화면의 좁은 PC 폭은 보기 전환이 둘째 줄이라 열이 낮게 시작한다. 아래 도구 줄만큼 더 빼야 입력 줄이 안 덮인다.
                   solveScreen &&
-                    'shell:max-odok-wide:h-[calc(100dvh-8.5rem-var(--edit-bar-h,0px))]'
+                    'shell:max-odok-wide:h-[calc(100dvh-6rem-var(--edit-bar-h,0px))]'
                 )}
               >
                 {dock.docked.map((panelId, index) => {

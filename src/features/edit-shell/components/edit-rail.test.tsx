@@ -48,5 +48,8 @@ describe('390 집중 모드 세로줄', () => {
       'shell:top-[calc(3.5rem+env(safe-area-inset-top))]'
     );
     expect(rail.className).toContain('focus=true]/shell:bottom-auto');
+    expect(rail.className).toContain(
+      'focus=true]/shell:max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-var(--edit-bar-h,7.75rem)-env(safe-area-inset-bottom))]'
+    );
   });
 });

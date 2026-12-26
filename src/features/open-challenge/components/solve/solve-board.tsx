@@ -285,7 +285,8 @@ export const SolveBoard = ({
         {paired && partnerFirst && (
           <div
             className={cn(
-              'shell:border-gray-12 shell:border-r-2 min-w-0',
+              'min-w-0',
+              !cramped && 'shell:border-gray-12 shell:border-r-2',
               RAIL_GUTTER
             )}
           >
@@ -301,7 +302,10 @@ export const SolveBoard = ({
               ? 'flex min-w-0 flex-col'
               : 'gap-content-gap col-span-full grid min-w-0 grid-cols-subgrid',
             (columns || rows) && 'gap-0',
-            paired && !partnerFirst && 'shell:border-gray-12 shell:border-r-2'
+            paired &&
+              !partnerFirst &&
+              !cramped &&
+              'shell:border-gray-12 shell:border-r-2'
           )}
         >
           <section

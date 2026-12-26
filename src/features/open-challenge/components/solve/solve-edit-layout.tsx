@@ -231,7 +231,7 @@ export const SolveEditLayout = ({
     <div
       data-testid="solve-edit-page"
       // 집중 모드는 화면 전폭을 쓴다
-      className="max-w-page-max gap-content-gap p-card-pad max-shell:px-2 mx-auto flex w-full flex-col [[data-paper-focus=true]_&]:max-w-none"
+      className="max-w-page-max gap-content-gap p-card-pad max-shell:px-2 shell:max-w-none mx-auto flex w-full flex-col [[data-paper-focus=true]_&]:max-w-none"
     >
       {!online && (
         <p
@@ -267,13 +267,13 @@ export const SolveEditLayout = ({
               icon="arrow"
               className="text-text-main hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min shrink-0 justify-center transition-colors duration-150 [&>span]:sr-only"
             />
-            <h1 className="font-headline2-heading max-odok-wide:text-odok-ptitle-sm text-text-main whitespace-nowrap">
+            <h1 className="font-headline2-heading max-odok-wide:text-odok-ptitle-sm shell:group-data-[full=false]/shell:text-odok-ptitle text-text-main whitespace-nowrap">
               문제 풀이
             </h1>
             {sourceChip && (
               <span
                 data-testid="solve-source-chip"
-                className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading px-3 py-1 whitespace-nowrap"
+                className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading shell:max-odok-wide:group-data-[full=false]/shell:hidden px-3 py-1 whitespace-nowrap"
               >
                 {sourceChip}
               </span>

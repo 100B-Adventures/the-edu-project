@@ -85,7 +85,10 @@ export function strokesBottom(strokes: Stroke[], canvasWidth: number): number {
     const reach = (stroke.size ?? 0) * strokeScale(stroke, canvasWidth);
     return (stroke.points ?? []).reduce(
       (low, point) =>
-        height > 0 ? Math.max(low, point.y * height + reach) : low,
+        height > 0
+          ? // 그린 때의 종이 끝은 넘기지 않는다(맨 아래에 그을 때마다 굵기만큼 늘지 않게)
+            Math.max(low, Math.min(height, point.y * height + reach))
+          : low,
       max
     );
   }, 0);

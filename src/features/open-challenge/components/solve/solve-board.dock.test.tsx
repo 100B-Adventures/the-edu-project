@@ -44,6 +44,27 @@ describe('1024 반반 보기에 창을 붙인 배치', () => {
     );
   });
 
+  it('위아래로 쌓이면 짝 문제의 세로선을 없앤다', () => {
+    bodyWidth(300);
+    const paired = (docked: boolean, partnerFirst: boolean) => (
+      <SolveBoard
+        view="paper"
+        full={false}
+        orientation="row"
+        docked={docked}
+        partner={<p>짝</p>}
+        partnerFirst={partnerFirst}
+        problem={<p>문제</p>}
+        pad={() => <p>풀이</p>}
+      />
+    );
+    for (const first of [false, true]) {
+      const view = render(paired(true, first));
+      expect(view.container.innerHTML).not.toContain('shell:border-r-2');
+      view.unmount();
+    }
+  });
+
   it('창을 붙여도 본문이 넓으면 좌우 배치 그대로다', () => {
     bodyWidth(720);
     render(board(true));
