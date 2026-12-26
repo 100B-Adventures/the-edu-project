@@ -32,7 +32,7 @@ const dropPhotoFlag = () => {
 
 const slotClassName = (aboveTools?: boolean, aboveTabBar?: boolean) => {
   const margin = aboveTools
-    ? '!mb-28 max-shell:!mb-[calc(var(--spacing-odok-tabbar-height)+var(--note-bar-h,3.5rem)+6.5rem)]'
+    ? '!mb-28 max-shell:!mb-[calc(var(--spacing-odok-tabbar-total)+var(--note-bar-h,3.5rem)+6.5rem)]'
     : aboveTabBar
       ? 'shell:!mb-20 max-shell:!mb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+0.5rem)]'
       : '!mb-20 max-shell:!mb-16';
