@@ -103,10 +103,11 @@ export const MemberStrip = ({
   return (
     <section
       id={OFFICE_MEMBERS_ANCHOR}
+      tabIndex={-1} // 칩·오늘 할 운영에서 이 칸으로 올 때 초점이 온다.
       aria-label="구성원"
       aria-busy={query.isPending}
       data-testid="office-member-strip"
-      className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+      className="border-line-line1 rounded-card p-card-pad gap-content-gap flex scroll-mt-20 flex-col border bg-white"
     >
       <div className="gap-content-gap flex flex-wrap items-baseline">
         <h2

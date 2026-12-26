@@ -509,3 +509,49 @@ body:has([data-sticky-action-bar]) {
     line-height: 1.25;
   }
 }
+
+/* 선생님 교무실 머리 카드와 상태 칩: 시안 t-room .room-hero · .risk span. 좁은 화면은 767 이하. */
+.office-hero {
+  gap: 20px;
+  padding: 18px 20px;
+  border-radius: 22px;
+}
+.office-hero-art {
+  width: 132px;
+  height: 110px;
+  border-radius: 16px;
+}
+.office-hero .office-hero-title {
+  font-size: 28px;
+  line-height: 1.18;
+}
+.office-risk-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 9px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 850;
+  line-height: 1.3;
+}
+.office-risk-chip::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 44px;
+  transform: translateY(-50%);
+}
+@media (max-width: 767px) {
+  .office-hero {
+    gap: 12px;
+    padding: 12px;
+  }
+  .office-hero-art {
+    width: 82px;
+    height: 76px;
+  }
+  .office-hero .office-hero-title {
+    font-size: 20px;
+  }
+}

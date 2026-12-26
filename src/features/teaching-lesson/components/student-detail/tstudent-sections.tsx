@@ -97,10 +97,27 @@ export const unansweredQuestionChip = (
     : `질문 ${open.length}건 답 안 함`;
 };
 
+const SCHOOL_LEVEL: Record<string, string> = {
+  ELEMENTARY: '초등학교',
+  MIDDLE: '중학교',
+  HIGH: '고등학교',
+};
+
+/** 서버는 방의 학교급을 코드로 준다("HIGH 2"). 모르는 코드(OTHER 등)는 쓰지 않고, 코드가 아닌 글은 그대로 둔다. */
+export const schoolText = (label: string | null | undefined) => {
+  if (!label) return null;
+  const match = /^([A-Z_]+)(?: (\d+))?$/.exec(label);
+  if (!match) return label;
+  const level = SCHOOL_LEVEL[match[1]!];
+  if (!level) return null;
+  return match[2] ? `${level} ${match[2]}학년` : level;
+};
+
 export const ProfileCard = ({ overview }: { overview: StudentOverview }) => {
   const { profile, counts, activity14d } = overview;
   const streak = studyStreak(activity14d);
   const unanswered = unansweredQuestionChip(overview.stuck);
+  const school = schoolText(profile.schoolLabel);
   return (
     <section
       aria-label="학생 요약"
@@ -115,26 +132,24 @@ export const ProfileCard = ({ overview }: { overview: StudentOverview }) => {
       </div>
       <div className="min-w-0">
         <h1 className="font-display-2 text-text-main">{profile.name}</h1>
-        {profile.schoolLabel && (
-          <p className="font-body2-heading text-gray-10 my-1">
-            {profile.schoolLabel}
-          </p>
+        {school && (
+          <p className="font-body2-heading text-gray-10 mt-1.5">{school}</p>
         )}
-        <div className="gap-content-gap flex flex-wrap">
+        <div className="gap-content-gap mt-2.5 flex flex-wrap">
           {streak > 0 && (
-            <span className="border-orange-3 bg-orange-1 text-orange-11 font-label-heading rounded-pill min-h-control-sm inline-flex items-center border px-3">
+            <span className="tstu-chip border-orange-3 bg-orange-1 text-orange-11">
               연속 {streak}일
             </span>
           )}
           {counts.missedDays !== null && (
-            <span className="border-line-line1 text-gray-10 font-label-heading rounded-pill min-h-control-sm inline-flex items-center border px-3">
+            <span className="tstu-chip border-line-line1 text-gray-10 bg-system-background">
               못 한 날 {counts.missedDays}
             </span>
           )}
           {unanswered && (
             <span
               data-testid="tstu-unanswered-chip"
-              className="border-system-warning text-system-warning-text font-label-heading rounded-pill min-h-control-sm inline-flex items-center border px-3"
+              className="tstu-chip border-system-warning text-system-warning-text"
             >
               {unanswered}
             </span>
@@ -249,7 +264,7 @@ export const ActivityCard = ({
             aria-hidden="true"
             className="bg-gray-4 inline-block size-2.5 rounded-xs"
           />
-          쉬는 날은 회색 선
+          쉬는 날
         </span>
         <span className="text-system-warning-text">X 못 한 날</span>
       </p>

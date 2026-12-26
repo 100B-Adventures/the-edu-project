@@ -109,7 +109,12 @@ export const RoomCard = ({
             {kindLabel}
           </span>
         )}
-        <h2 className="font-headline2-heading text-text-main text-heading-wrap line-clamp-2">
+        <h2
+          className={cn(
+            'font-headline2-heading text-text-main text-heading-wrap line-clamp-2',
+            chips && 'office-hero-title'
+          )}
+        >
           {name}
         </h2>
         {teacherName && (
@@ -139,7 +144,7 @@ export const RoomCard = ({
       className={cn(
         'border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white',
         artSrc && 'gap-block-gap flex-row items-center',
-        chips && 'flex-wrap',
+        chips && 'office-hero flex-wrap',
         variant === 'row' && 'flex-row items-center justify-between',
         className
       )}
@@ -148,13 +153,19 @@ export const RoomCard = ({
         <>
           <span
             data-testid="office-header-art"
-            className="border-line-line1 rounded-card flex size-24 flex-none items-center justify-center overflow-hidden border bg-white"
+            className={
+              chips
+                ? 'office-hero-art flex-none overflow-hidden'
+                : 'border-line-line1 rounded-card flex size-24 flex-none items-center justify-center overflow-hidden border bg-white'
+            }
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={artSrc}
               alt="스터디룸 그림"
-              className="size-20 object-contain"
+              className={
+                chips ? 'size-full object-cover' : 'size-20 object-contain'
+              }
             />
           </span>
           <div className="gap-content-gap flex min-w-0 flex-1 flex-col">

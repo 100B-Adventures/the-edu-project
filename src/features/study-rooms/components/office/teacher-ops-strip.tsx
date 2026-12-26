@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { type RoomLecture } from '@/entities/shell';
+import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 
 import { LatestLectureRow, PendingQuestionList } from './teacher-ops-previews';
@@ -17,6 +18,9 @@ type TeacherOpsStripProps = {
   lectureCount?: number | null;
   /** 가까운 마감 과제(있는 API 값). 제출 인원은 목록 응답에 없어 쓰지 않는다. */
   upcomingHomework?: readonly UpcomingHomeworkItem[];
+  /** 과제 목록을 읽는 중·실패를 '과제가 없어요' 와 나눈다. */
+  homeworkStatus?: 'loading' | 'error' | 'empty' | 'ready';
+  onRetryHomework?: () => void;
   /** 공지 칸을 이 줄 안에 둘지. 두 열 격자에서는 공지가 오른쪽 칸에 있어 false. */
   withNotice?: boolean;
   /** 방의 가장 최근 강의. 두 열 격자의 강의 운영 카드에만 그린다. */
@@ -50,6 +54,8 @@ export const TeacherOpsStrip = ({
   courseQuery,
   lectureCount,
   upcomingHomework = [],
+  homeworkStatus = 'ready',
+  onRetryHomework,
   withNotice = true,
   latestLecture,
 }: TeacherOpsStripProps) => {
@@ -87,13 +93,26 @@ export const TeacherOpsStrip = ({
               {lectureText ?? '강의 수를 불러오지 못했어요'}
             </span>
           )}
-          {latestLecture && <LatestLectureRow lecture={latestLecture} />}
-          <Link
-            href={`${base}/note${courseQuery}`}
-            className={`${PRIMARY_ACTION} self-start`}
-          >
-            강의 관리
-          </Link>
+          {latestLecture ? (
+            <LatestLectureRow
+              lecture={latestLecture}
+              action={
+                <Link
+                  href={`${base}/note${courseQuery}`}
+                  className={PRIMARY_ACTION}
+                >
+                  강의 관리
+                </Link>
+              }
+            />
+          ) : (
+            <Link
+              href={`${base}/note${courseQuery}`}
+              className={`${PRIMARY_ACTION} self-start`}
+            >
+              강의 관리
+            </Link>
+          )}
         </li>
         <li className="border-line-line1 rounded-card p-card-pad flex flex-col gap-2 border bg-white">
           <CardHead
@@ -104,7 +123,25 @@ export const TeacherOpsStrip = ({
                 : undefined
             }
           />
-          {homeworks.length > 0 ? (
+          {homeworkStatus === 'loading' ? (
+            <span className="font-body2-normal text-gray-9">
+              불러오는 중이에요
+            </span>
+          ) : homeworkStatus === 'error' ? (
+            <div className="gap-content-gap flex flex-col items-start">
+              <span className="font-body2-normal text-gray-9">
+                과제를 불러오지 못했어요
+              </span>
+              <Button
+                type="button"
+                variant="outlined"
+                size="compact"
+                onClick={onRetryHomework}
+              >
+                다시 불러오기
+              </Button>
+            </div>
+          ) : homeworks.length > 0 ? (
             <ul className="flex flex-col gap-1">
               {homeworks.map((item) => (
                 <li
