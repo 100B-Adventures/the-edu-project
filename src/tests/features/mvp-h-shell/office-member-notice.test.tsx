@@ -156,6 +156,11 @@ const renderFrame = (
 const before = (a: Element, b: Element) =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
+vi.mock('@/features/study-rooms/components/office/teacher-ops-previews', () => ({
+  LatestLectureRow: () => null,
+  PendingQuestionList: () => <ul data-testid="ops-pending-questions" />,
+}));
+
 describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room·t.room)', () => {
   beforeEach(() => {
     mocks.members.mockReturnValue(membersOf(['민서', '지우', '서준']));

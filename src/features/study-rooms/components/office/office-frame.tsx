@@ -31,6 +31,7 @@ import {
   PlayCircle,
 } from 'lucide-react';
 
+import { pickLatestLecture } from './lecture-list-model';
 import { MemberStrip } from './member-strip';
 import { MY_TURN_ANCHORS, MyTurnStrip } from './my-turn-strip';
 import { OfficeNoticeCard } from './office-notice-card';
@@ -39,11 +40,12 @@ import {
   roomMetaLine,
   roomPeriodProgress,
 } from './office-summary-model';
+import { OfficeTodayCard } from './office-today-card';
 import { RoomPreviewButton } from './room-preview-button';
 import { StudentRoomHero } from './student-room-hero';
 import { SubjectChips, pickSubjects } from './subject-chips';
 import { TeacherCreateActions } from './teacher-create-actions';
-import { TeacherOpsStrip } from './teacher-ops-strip';
+import { PRIMARY_ACTION, TeacherOpsStrip } from './teacher-ops-strip';
 import { TodayLectureCard } from './today-lecture-card';
 import { UpcomingHomework } from './upcoming-homework';
 import { useUpcomingHomework } from './upcoming-homework-model';
@@ -159,7 +161,7 @@ export const OfficeFrame = ({
         teacherName={summary.teacherName}
         memberCounts={summary.memberCounts}
         enabled
-        grid={studentOverview}
+        grid={studentOverview || teacherOverview}
         actions={
           <div className="gap-inline-gap flex items-center">
             {role === 'teacher' && (
@@ -228,6 +230,60 @@ export const OfficeFrame = ({
         )}
       </div>
     );
+
+  // 시안 3.1.9 t-room `.risk` 칩(AC-89c)은 머리 카드 안에 둔다. 서버가 준 값만 그린다: 오늘 제출·2일 이상 밀림·답 기다리는 질문·오늘 미제출.
+  const riskChips =
+    role === 'teacher' && !!summary && segment !== 'lesson' ? (
+      <ul
+        className="gap-content-gap flex flex-wrap"
+        data-testid="office-risk-chips"
+      >
+        {summary.submittedTodayCount != null && (
+          <li>
+            <Link
+              href={`/study-rooms/${studyRoomId}/homework`}
+              data-testid="office-stat-submitted"
+              className={RISK_CHIP}
+            >
+              오늘 제출 {summary.submittedTodayCount}명
+            </Link>
+          </li>
+        )}
+        {summary.behindTwoDaysCount != null && (
+          <li>
+            <Link
+              href={`/study-rooms/${studyRoomId}/member`}
+              data-testid="office-stat-behind"
+              className={RISK_CHIP}
+            >
+              2일 이상 밀림 {summary.behindTwoDaysCount}명
+            </Link>
+          </li>
+        )}
+        <li>
+          <Link
+            href={`/study-rooms/${studyRoomId}/qna`}
+            data-testid="office-stat-qna"
+            className={RISK_CHIP}
+          >
+            {pendingQuestions > 0
+              ? `답 기다리는 질문 ${pendingQuestions}`
+              : '답 기다리는 질문 없음'}
+          </Link>
+        </li>
+        {summary.unsubmittedTodayCount != null && (
+          <li>
+            <Link
+              href={`/study-rooms/${studyRoomId}/homework`}
+              data-testid="office-stat-unsubmitted"
+              className={RISK_CHIP}
+            >
+              오늘 미제출 {summary.unsubmittedTodayCount}명
+            </Link>
+          </li>
+        )}
+      </ul>
+    ) : null;
 
   return (
     <div
@@ -300,65 +356,11 @@ export const OfficeFrame = ({
             kindLabel={kindLabel}
             metaLine={metaLine}
             progress={summary ? roomPeriodProgress(summary) : undefined}
+            chips={riskChips ?? undefined}
             artSrc="/studyroom/room-art.jpg"
           />
         )}
       </ScreenState>
-      {!forbidden &&
-        role === 'teacher' &&
-        !!summary &&
-        segment !== 'lesson' && (
-          // 시안 3.1.9 t-room `.risk` 칩(AC-89c). 서버가 준 값만 그린다: 오늘 제출·2일 이상 밀림·답 기다리는 질문·오늘 미제출. 값이 없으면 그 칸은 안 그린다.
-          <ul
-            className="gap-content-gap flex flex-wrap"
-            data-testid="office-risk-chips"
-          >
-            {summary.submittedTodayCount != null && (
-              <li>
-                <Link
-                  href={`/study-rooms/${studyRoomId}/homework`}
-                  data-testid="office-stat-submitted"
-                  className={RISK_CHIP}
-                >
-                  오늘 제출 {summary.submittedTodayCount}명
-                </Link>
-              </li>
-            )}
-            {summary.behindTwoDaysCount != null && (
-              <li>
-                <Link
-                  href={`/study-rooms/${studyRoomId}/member`}
-                  data-testid="office-stat-behind"
-                  className={RISK_CHIP}
-                >
-                  2일 이상 밀림 {summary.behindTwoDaysCount}명
-                </Link>
-              </li>
-            )}
-            <li>
-              <Link
-                href={`/study-rooms/${studyRoomId}/qna`}
-                data-testid="office-stat-qna"
-                className={RISK_CHIP}
-              >
-                {pendingQuestions > 0
-                  ? `답 기다리는 질문 ${pendingQuestions}`
-                  : '답 기다리는 질문 없음'}
-              </Link>
-            </li>
-            {summary.unsubmittedTodayCount != null && (
-              <li>
-                <Link
-                  href={`/study-rooms/${studyRoomId}/homework`}
-                  data-testid="office-stat-unsubmitted"
-                  className={RISK_CHIP}
-                >
-                  오늘 미제출 {summary.unsubmittedTodayCount}명
-                </Link>
-              </li>
-            )}
-          </ul>
-        )}
       {!forbidden && (
         <>
           {role === 'student' && segment !== 'lesson' && !studentOverview && (
@@ -388,6 +390,10 @@ export const OfficeFrame = ({
                   selectedCourseId ? `?course=${selectedCourseId}` : ''
                 }
                 withNotice={false}
+                latestLecture={pickLatestLecture(
+                  lecturesQuery.data,
+                  selectedCourseId
+                )}
               />
               <aside
                 aria-label="교무실 오른쪽 칸"
@@ -399,21 +405,24 @@ export const OfficeFrame = ({
                   status={noticeStatus}
                   notice={latestNotice ?? null}
                   onRetry={() => noticesQuery.refetch()}
+                  count={noticesQuery.data?.length}
+                  action={
+                    <Link
+                      href={`/study-rooms/${studyRoomId}/notice${
+                        selectedCourseId ? `?course=${selectedCourseId}` : ''
+                      }`}
+                      className={cn(PRIMARY_ACTION, 'self-start')}
+                    >
+                      공지 쓰기
+                    </Link>
+                  }
                 />
-                <Button
-                  asChild
-                  size="compact"
-                  className="self-start"
-                >
-                  <Link
-                    href={`/study-rooms/${studyRoomId}/notice${
-                      selectedCourseId ? `?course=${selectedCourseId}` : ''
-                    }`}
-                  >
-                    공지 쓰기
-                  </Link>
-                </Button>
                 {memberStrip}
+                <OfficeTodayCard
+                  studyRoomId={studyRoomId}
+                  unsubmittedCount={summary.unsubmittedTodayCount}
+                  pendingQuestions={pendingQuestions}
+                />
               </aside>
             </div>
           )}

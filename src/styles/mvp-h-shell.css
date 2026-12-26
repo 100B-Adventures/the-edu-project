@@ -92,7 +92,7 @@
   --text-odok-bar-title-lg: 20px; /* 상단 막대 제목 C-08: 1024 이상 */
   --text-odok-menu: 15.5px; /* 사이드바 메뉴(C-05) */
   --text-odok-tab: 13px; /* 1023 이하 하단 내비(_shell.css .tabs a span) */
-  --text-odok-logo: 16px; /* 사이드바 로고: 시안 .side .logo 안 a.odk-lg 는 본문 16px (_shell.css 28행 b 규칙은 a 에 안 걸린다) */
+  --text-odok-logo: 21px; /* 사이드바 로고: 시안 3.1.9·3.1.10 .side .logo b */
   --text-odok-logo-bar: 19px; /* 상단 막대 로고 */
   --text-odok-logo-gnb: 26px; /* 공개 머리줄 로고(시안 pub 화면 clean-frames 약 26px) */
   --text-odok-ptitle: 28px;
@@ -130,6 +130,8 @@
   --spacing-odok-profile-bottom-mobile: 88px;
   --spacing-odok-profile-panel: 24px;
   --spacing-odok-profile-panel-mobile: 20px;
+  --text-odok-profile-name: 36px; /* 시안 t-profile .hero h1 */
+  --text-odok-profile-name-mobile: 27px; /* 640 이하 */
   --text-odok-profile-section: 21px;
   --text-odok-profile-action: 16px;
   --leading-odok-profile: 1.72;

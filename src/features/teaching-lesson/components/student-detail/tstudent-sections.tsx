@@ -185,7 +185,7 @@ export const ActivityCard = ({
     >
       <CardTitle hint="하루 공부 시간(분)">최근 2주 활동</CardTitle>
       <div className="tstu-bars">
-        <div className="tstu-axis font-caption-normal text-gray-9 flex flex-col justify-between text-right">
+        <div className="tstu-axis font-caption-heading text-gray-9 flex flex-col justify-between text-right">
           {ticks.map((tick) => (
             <span key={tick}>{tick}</span>
           ))}
@@ -209,7 +209,7 @@ export const ActivityCard = ({
                 <i style={{ height: `${height}%` }} />
                 <span
                   className={cn(
-                    'font-caption-normal',
+                    'font-caption-heading',
                     today
                       ? 'text-orange-9 font-bold'
                       : missed
@@ -385,39 +385,43 @@ export const RecentNotes = ({
             <li
               key={note.noteId}
               data-testid="recent-note-card"
-              className={cn(
-                'tstu-note rounded-section border',
-                on ? 'border-orange-9' : 'border-line-line1',
-                'bg-gray-1'
-              )}
+              className="gap-inline-gap flex min-w-0 flex-col"
             >
-              <Link
-                href={`/dashboard/teacher/students/${studentId}/notes/${note.nodeId}`}
-                data-testid="recent-note-card-link"
-                className="min-h-touch-min absolute inset-0"
-              >
-                {note.thumbnailUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={note.thumbnailUrl}
-                    alt=""
-                    className="size-full object-cover object-top"
-                  />
+              <div
+                className={cn(
+                  'tstu-note rounded-section border',
+                  on ? 'border-orange-9' : 'border-line-line1',
+                  'bg-gray-1'
                 )}
-                <span className="border-orange-9 text-orange-11 font-caption-heading rounded-button absolute top-2 right-2 border bg-white px-2">
-                  {pins > 0
-                    ? `핀 ${pins}`
-                    : note.unconfirmed
-                      ? '확인 전'
-                      : '핀 0'}
-                </span>
-                <span className="font-label-heading absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pt-6 pb-2 text-white">
-                  {note.title}
-                  <small className="font-caption-normal block opacity-85">
-                    {monthDayLabel(note.at)}
-                  </small>
-                </span>
-              </Link>
+              >
+                <Link
+                  href={`/dashboard/teacher/students/${studentId}/notes/${note.nodeId}`}
+                  data-testid="recent-note-card-link"
+                  className="min-h-touch-min absolute inset-0"
+                >
+                  {note.thumbnailUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={note.thumbnailUrl}
+                      alt=""
+                      className="size-full object-cover object-top"
+                    />
+                  )}
+                  <span className="border-orange-9 text-orange-11 font-caption-heading rounded-button absolute top-2 right-2 border bg-white px-2">
+                    {pins > 0
+                      ? `핀 ${pins}`
+                      : note.unconfirmed
+                        ? '확인 전'
+                        : '핀 0'}
+                  </span>
+                  <span className="font-label-heading absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pt-6 pb-2 text-white">
+                    {note.title}
+                    <small className="font-caption-normal block opacity-85">
+                      {monthDayLabel(note.at)}
+                    </small>
+                  </span>
+                </Link>
+              </div>
               <Button
                 variant="unstyled"
                 type="button"
@@ -426,7 +430,8 @@ export const RecentNotes = ({
                 data-testid="recent-note-attach"
                 onClick={() => onToggle?.(attachment)}
                 className={cn(
-                  'tstu-note-attach font-caption-heading rounded-button min-h-touch-min min-w-touch-min absolute top-2 left-2 z-10 border px-2',
+                  // 카드 위에 얹으면 좁은 카드(1024)에서 핀 수를 가린다. 카드 아래 줄에 둔다.
+                  'tstu-note-attach font-caption-heading rounded-button min-h-touch-min w-full border px-2',
                   on
                     ? 'border-orange-9 bg-orange-9 text-white'
                     : 'border-line-line1 text-text-main bg-white'

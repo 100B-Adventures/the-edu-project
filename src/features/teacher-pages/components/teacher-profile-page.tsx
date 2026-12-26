@@ -72,7 +72,9 @@ export const TeacherProfilePage = () => {
             <span className="bg-system-success-alt text-system-success-text font-label-heading rounded-control-compact inline-flex min-h-8 items-center px-3">
               공개 프로필 · 1:1 신청 받는 중
             </span>
-            <h2 className="font-headline1-heading text-text-main">{name}</h2>
+            <h2 className="text-odok-profile-name max-sm:text-odok-profile-name-mobile text-text-main leading-tight font-extrabold">
+              {name}
+            </h2>
             <p
               data-testid="profile-intro-empty"
               className="font-body2-normal text-gray-9"
@@ -146,7 +148,7 @@ export const TeacherProfilePage = () => {
             )}
             <Link
               href={PRIVATE.DASHBOARD.TEACHER_MY}
-              className="border-line-line2 rounded-button text-odok-profile-action text-text-main min-h-control-lg inline-flex items-center justify-center border px-4 font-extrabold"
+              className="rounded-button text-odok-profile-action text-text-main hover:bg-gray-1 min-h-control-lg inline-flex items-center justify-center px-4 font-extrabold"
             >
               프로필 정보 수정
             </Link>
