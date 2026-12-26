@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { HomeColumnList } from './home-column-list';
 import { OdokgongHome } from './odokgong-home';
+import { TeacherVideoStrip } from './teacher-video-strip';
 
 const mocks = vi.hoisted(() => ({
   caps: {
@@ -73,6 +75,24 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
       })
     ).toBeInTheDocument();
     expect(screen.queryByText('자기선언 쓰기')).not.toBeInTheDocument();
+    // 시안 home.html .ghost: 보조 버튼 글자·테두리는 진한 주황(--acc-deep)
+    expect(
+      screen.getByRole('link', { name: '58일 프로그램 보기' })
+    ).toHaveClass('text-odok-cta', 'border-odok-cta');
+  });
+
+  test('HM-SEC-1 영상·칼럼 묶음 제목은 폰에서도 큰 크기다(시안 home.html h2 26px)', () => {
+    render(
+      <>
+        <TeacherVideoStrip />
+        <HomeColumnList />
+      </>
+    );
+    for (const name of ['조성진 선생님 영상', '칼럼']) {
+      expect(screen.getByRole('heading', { name })).toHaveClass(
+        'max-shell:text-odok-section'
+      );
+    }
   });
 
   test('HM-HERO-2b 레벨 테스트 능력이 꺼지면 주 버튼은 그리지 않는다', () => {
@@ -93,14 +113,18 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
       '/program'
     );
     expect(
-      screen.getByRole('heading', { name: '혼자 공부할 때도 오독공을 써 보세요' })
+      screen.getByRole('heading', {
+        name: '혼자 공부할 때도 오독공을 써 보세요',
+      })
     ).toBeInTheDocument();
     unmount();
     mocks.member = { role: 'ROLE_STUDENT' };
     render(<OdokgongHome />);
     expect(screen.queryByTestId('home-parent-note')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: '혼자 공부할 때도 오독공을 써 보세요' })
+      screen.queryByRole('heading', {
+        name: '혼자 공부할 때도 오독공을 써 보세요',
+      })
     ).not.toBeInTheDocument();
   });
 
@@ -121,7 +145,13 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     const titles = Array.from(section.querySelectorAll('h3')).map(
       (h) => h.textContent
     );
-    expect(titles).toEqual(['개념노트', '풀이노트', '백지', 'N회독', '회고와 성과']);
+    expect(titles).toEqual([
+      '개념노트',
+      '풀이노트',
+      '백지',
+      'N회독',
+      '회고와 성과',
+    ]);
   });
   test('HM-HOW-2 공부하는 법 사진 다섯 장은 각 학습 화면으로 가는 링크다', () => {
     render(<OdokgongHome />);

@@ -49,7 +49,9 @@ const comment = (over: object = {}) => ({
 const renderIt = () =>
   render(
     <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
     >
       <ConsultReactions caseId={501} />
     </QueryClientProvider>
@@ -78,16 +80,22 @@ describe('공개 상담 글 반응 (D-149 · 시안 H6)', () => {
 
   test('RX-01 비로그인은 수만 보이고 좋아요를 누르면 로그인 안내가 뜨며 서버를 부르지 않는다', async () => {
     renderIt();
-    const like = await screen.findByRole('button', { name: /도움이 됐어요 48/ });
+    const like = await screen.findByRole('button', {
+      name: /도움이 됐어요 48/,
+    });
     fireEvent.click(like);
-    expect(await screen.findByText('로그인하면 좋아요할 수 있어요')).toBeTruthy();
+    expect(
+      await screen.findByText('로그인하면 좋아요할 수 있어요')
+    ).toBeTruthy();
     expect(mocks.setLike).not.toHaveBeenCalled();
     expect(mocks.getReactions).toHaveBeenCalledWith(501, false);
   });
 
   test('RX-02 비로그인 댓글 입력칸은 없고 로그인 링크가 이 글로 돌아오는 주소를 품는다', async () => {
     renderIt();
-    const link = await screen.findByRole('link', { name: /로그인하고 댓글 쓰기/ });
+    const link = await screen.findByRole('link', {
+      name: /로그인하고 댓글 쓰기/,
+    });
     expect(link.getAttribute('href')).toBe(
       `/login?redirect=${encodeURIComponent('/consult/501')}`
     );
@@ -97,7 +105,9 @@ describe('공개 상담 글 반응 (D-149 · 시안 H6)', () => {
   test('RX-03 로그인하면 좋아요가 서버로 가고 누른 상태로 바뀐다', async () => {
     mocks.status = 'authenticated';
     renderIt();
-    fireEvent.click(await screen.findByRole('button', { name: /도움이 됐어요 48/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /도움이 됐어요 48/ })
+    );
     await waitFor(() => expect(mocks.setLike).toHaveBeenCalledWith(501, true));
     expect(
       await screen.findByRole('button', { name: /도움이 됐어요 49/ })
@@ -121,14 +131,23 @@ describe('공개 상담 글 반응 (D-149 · 시안 H6)', () => {
   test('RX-05 지우기는 내 댓글에만 보이고 누르면 그 댓글을 지운다', async () => {
     mocks.status = 'authenticated';
     mocks.getComments.mockResolvedValue([
-      comment({ commentId: 21, mine: true, canDelete: true, content: '내 댓글' }),
+      comment({
+        commentId: 21,
+        mine: true,
+        canDelete: true,
+        content: '내 댓글',
+      }),
       comment({ commentId: 22, content: '남의 댓글' }),
     ]);
     renderIt();
     const del = await screen.findByRole('button', { name: '내 댓글 지우기' });
-    expect(screen.getAllByRole('button', { name: '내 댓글 지우기' })).toHaveLength(1);
+    expect(
+      screen.getAllByRole('button', { name: '내 댓글 지우기' })
+    ).toHaveLength(1);
     fireEvent.click(del);
-    await waitFor(() => expect(mocks.deleteComment).toHaveBeenCalledWith(501, 21));
+    await waitFor(() =>
+      expect(mocks.deleteComment).toHaveBeenCalledWith(501, 21)
+    );
   });
 
   test('RX-06 신고는 사유를 골라야 보낼 수 있고 댓글 신고는 그 댓글 번호와 함께 간다', async () => {
@@ -206,7 +225,9 @@ describe('공개 상담 글 반응 (D-149 · 시안 H6)', () => {
     );
     const input = await typeAndSend('보낸 글');
 
-    await waitFor(() => expect(input).toBeDisabled());
+    // 오프라인이면 저장이 대기 상태로 남는다. 잠겨도 쓴 글은 읽고 복사할 수 있어야 한다.
+    await waitFor(() => expect(input).toHaveAttribute('readonly'));
+    expect(input).toBeEnabled();
     await act(async () => save(comment({ mine: true })));
 
     await waitFor(() => expect(input).toBeEnabled());

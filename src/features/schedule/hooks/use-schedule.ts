@@ -1,10 +1,12 @@
+import { toast } from 'react-toastify';
+
 import {
   type BlockInput,
   type YearEventInput,
   scheduleApi,
 } from '@/features/schedule/api/schedule-api';
+import { isGloballyNotified } from '@/shared/lib/is-globally-notified';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'react-toastify';
 
 type Schedule = Awaited<ReturnType<typeof scheduleApi.getSchedule>>;
 
@@ -42,7 +44,8 @@ export const useScheduleMutations = () => {
     remove: useMutation({
       mutationFn: scheduleApi.deleteBlock,
       // 다시 받기 전에 지운 것을 뺀다. 다음 삭제가 다시 받기를 끊어도 다시 눌리지 않는다.
-      onSuccess: (_result, id) => {
+      onSuccess: async (_result, id) => {
+        await queryClient.cancelQueries({ queryKey: ['schedule'] });
         queryClient.setQueriesData<Schedule>(
           { queryKey: ['schedule'] },
           (schedule) =>
@@ -53,7 +56,8 @@ export const useScheduleMutations = () => {
         );
         return refresh();
       },
-      onError: () => {
+      onError: (error) => {
+        if (isGloballyNotified(error)) return;
         toast.error('일정을 삭제하지 못했어요. 잠시 뒤 다시 해 주세요.');
       },
     }),

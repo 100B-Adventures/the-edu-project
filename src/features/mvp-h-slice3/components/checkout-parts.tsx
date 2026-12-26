@@ -69,7 +69,11 @@ export const CheckoutProductCard = ({
         )}
         <div className="mr-auto">
           <Card.Title>{product ? copy.name : (title ?? '상품')}</Card.Title>
-          {product && <Card.Description>{copy.sub}</Card.Description>}
+          {product && (
+            <p className="font-caption-heading text-gray-9 min-w-0">
+              {copy.sub}
+            </p>
+          )}
         </div>
       </Card.Header>
     </Card>
@@ -138,7 +142,7 @@ export const CheckoutCoursePicker = ({
           }`}
         >
           {choice.label}
-          <span className="font-caption-normal text-gray-9">{choice.sub}</span>
+          <span className="font-caption-heading text-gray-9">{choice.sub}</span>
         </Link>
       ))}
     </nav>

@@ -315,7 +315,7 @@ export const OdokgongHome = () => {
           )}
           <Link
             href="/program"
-            className="min-h-control-lg px-button-wide-x rounded-pill border-orange-9 font-hero-cta text-orange-9 inline-flex items-center justify-center border bg-white"
+            className="min-h-control-lg px-button-wide-x rounded-pill border-odok-cta font-hero-cta text-odok-cta inline-flex items-center justify-center border bg-white"
           >
             {PROGRAM_BOARD.cta}
           </Link>

@@ -342,6 +342,52 @@ describe('CommunityCommentContainer', () => {
     }
   );
 
+  test('T-S2-COMMENT-08b 삭제에 실패한 댓글이 목록에서 사라지면 그 실패 안내도 내린다', async () => {
+    mocks.sessionStatus = 'authenticated';
+    mocks.sessionRole = 'ROLE_STUDENT';
+    mocks.query.mockReturnValue({
+      data: thread([
+        {
+          id: 21,
+          publicNoteId: 91,
+          parentCommentId: null,
+          authorNickname: '내 닉네임',
+          authorRole: 'STUDENT',
+          content: '내 댓글',
+          createdAt: '2026-11-29T10:00:00+09:00',
+          updatedAt: null,
+          deleted: false,
+          canEdit: true,
+          canDelete: true,
+          canHide: false,
+          hiddenByOwner: null,
+          mine: true,
+        },
+      ]),
+      isPending: false,
+      isError: false,
+      refetch: mocks.refetch,
+    });
+    mocks.deleteMutate.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 404 },
+    });
+    const { rerender } = render(
+      <CommunityCommentContainer publicNoteId={91} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: '삭제' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    mocks.query.mockReturnValue({
+      data: thread([]),
+      isPending: false,
+      isError: false,
+      refetch: mocks.refetch,
+    });
+    rerender(<CommunityCommentContainer publicNoteId={91} />);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   test('T-S2-COMMENT-08 삭제 실패는 서버 상태를 안내하고 같은 본인 댓글 재시도를 남긴다', async () => {
     mocks.sessionStatus = 'authenticated';
     mocks.sessionRole = 'ROLE_STUDENT';

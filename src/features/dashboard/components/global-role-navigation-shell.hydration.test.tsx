@@ -29,6 +29,9 @@ vi.mock('lucide-react', () => ({ ChevronLeft: () => null }));
 vi.mock('@/features/app-shell/hooks/use-shell-track', () => ({
   useShellTrackQuery: () => ({ data: undefined }),
 }));
+vi.mock('@/features/app-shell/model/shell-sub', () => ({
+  useShellSubValue: () => '',
+}));
 vi.mock('@/features/app-shell/model/tabs', () => ({
   buildPublicTabs: () => [],
 }));
