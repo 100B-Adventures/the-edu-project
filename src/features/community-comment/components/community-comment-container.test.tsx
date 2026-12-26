@@ -342,6 +342,37 @@ describe('CommunityCommentContainer', () => {
     }
   );
 
+  test('T-S2-COMMENT-08c 다시 받기가 실패해도 받아 둔 댓글 목록은 남긴다', () => {
+    mocks.query.mockReturnValue({
+      data: thread([
+        {
+          id: 21,
+          publicNoteId: 91,
+          parentCommentId: null,
+          authorNickname: '내 닉네임',
+          authorRole: 'STUDENT',
+          content: '남아 있어야 할 댓글',
+          createdAt: '2026-11-29T10:00:00+09:00',
+          updatedAt: null,
+          deleted: false,
+          canEdit: false,
+          canDelete: false,
+          canHide: false,
+          hiddenByOwner: null,
+          mine: false,
+        },
+      ]),
+      isPending: false,
+      isError: true,
+      refetch: mocks.refetch,
+    });
+    render(<CommunityCommentContainer publicNoteId={91} />);
+    expect(screen.getByText('남아 있어야 할 댓글')).toBeInTheDocument();
+    expect(
+      screen.queryByText('댓글을 불러오지 못했어요', { exact: false })
+    ).toBeNull();
+  });
+
   test('T-S2-COMMENT-08b 삭제에 실패한 댓글이 목록에서 사라지면 그 실패 안내도 내린다', async () => {
     mocks.sessionStatus = 'authenticated';
     mocks.sessionRole = 'ROLE_STUDENT';
