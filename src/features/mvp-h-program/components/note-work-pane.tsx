@@ -297,11 +297,16 @@ export const NoteWorkPane = ({
       )}
       <div className="border-gray-2 flex flex-wrap items-center gap-2.5 border-t p-3">
         <span
-          className="font-label-heading text-gray-7 flex grow items-center gap-1.5 whitespace-nowrap"
+          // 데스크톱의 좁은 노트 칸(1024)에서는 한 줄을 지키고, 글은 '·' 뒤에서만 두 줄이 된다(시안 p58-day .ft).
+          className="font-label-heading text-gray-7 shell:@max-md:basis-0 flex grow items-center gap-1.5"
           aria-live="polite"
         >
-          <i className="bg-system-success size-2 rounded-full" />
-          자동 저장 · {savedAt ?? '쓰면 바로'}
+          <i className="bg-system-success size-2 shrink-0 rounded-full" />
+          {/* nbsp 로는 좁은 칸에서 글자 단위로 갈린다. 두 덩어리를 각각 nowrap 으로 묶는다. */}
+          <span>
+            <span className="whitespace-nowrap">자동 저장 ·</span>{' '}
+            <span className="whitespace-nowrap">{savedAt ?? '쓰면 바로'}</span>
+          </span>
         </span>
         <Button
           asChild
@@ -339,7 +344,7 @@ export const NoteWorkPane = ({
  * 제출 단추는 테두리 없이(border-0), 예전 노트 보기는 1px 선 색 gray-3(시안 --line #e7e2db).
  */
 const FOOTER_BUTTON =
-  'h-11.5! shell:h-12.5! min-h-0! shell:px-button-default-x! shell:font-body2-heading shell:tracking-normal! shrink-0 px-3.5! whitespace-nowrap';
+  'h-11.5! shell:h-12.5! min-h-0! shell:px-button-default-x! shell:font-body2-heading shell:tracking-normal! shell:@max-md:px-3.5! shrink-0 px-3.5! whitespace-nowrap';
 
 const ToolButton = ({
   active,
