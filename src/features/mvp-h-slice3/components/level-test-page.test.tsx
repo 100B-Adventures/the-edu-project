@@ -958,4 +958,42 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       expect(mocks.submitLevel).toHaveBeenCalledWith(7, true)
     );
   });
+
+  test('T-LT-D1-OLD 예전 이어하기 정보로 접수하면 사진 동의를 보내지 않는다', async () => {
+    window.localStorage.setItem(
+      'odokgong.level.resume-v1',
+      JSON.stringify({
+        testId: 7,
+        profile: {
+          privacyConsent: true,
+          aiConsent: true,
+          schoolLevel: '고2',
+          currentGrade: '3등급',
+          goal: '2등급',
+          worry: '계산 실수',
+        },
+        drafts: Object.fromEntries(
+          [11, 12, 13].map((id) => [
+            id,
+            {
+              selectedAnswer: '4',
+              elapsedSeconds: 1,
+              handwritingMediaId: 501,
+            },
+          ])
+        ),
+      })
+    );
+    renderWithProviders(<LevelTestPage />);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: '3/3 올림 · 다음' })
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
+    );
+
+    await waitFor(() => expect(mocks.submitLevel).toHaveBeenCalled());
+    expect(mocks.submitLevel.mock.calls[0]).toEqual([7]);
+  });
 });
