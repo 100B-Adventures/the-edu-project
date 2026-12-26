@@ -604,7 +604,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         viewStorageKey="odk.blank.view"
         showLogo={false}
         titleSlot={
-          <div className="gap-inline-gap shell:max-odok-wide:group-data-[full=false]/shell:flex-none flex min-w-0 items-center">
+          <div className="gap-inline-gap shell:group-data-[full=false]/shell:flex-none flex min-w-0 items-center">
             <BackButton
               homeHref={PRIVATE.DASHBOARD.STUDENT}
               label="내 학습으로"
@@ -633,7 +633,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 <SolveTimer />
                 <span
                   data-testid="blank-register-badge"
-                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:order-4 max-shell:px-2 shell:order-4 shell:max-odok-wide:group-data-[full=false]/shell:break-keep shell:max-odok-wide:group-data-[full=false]/shell:whitespace-normal px-3 py-1.5 whitespace-nowrap"
+                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:order-4 max-shell:px-2 shell:order-4 shell:group-data-[full=false]/shell:break-keep shell:group-data-[full=false]/shell:whitespace-normal px-3 py-1.5 whitespace-nowrap"
                 >
                   끝까지 쓰면 내 풀이노트에 등록돼요
                 </span>

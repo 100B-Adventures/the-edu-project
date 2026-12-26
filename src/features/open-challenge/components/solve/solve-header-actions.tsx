@@ -234,7 +234,7 @@ export const SolveHeaderActions = ({
       </div>
       <span
         data-testid="solve-points"
-        className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading max-shell:order-2 shell:order-3 shell:ml-auto px-3 py-1.5 whitespace-nowrap"
+        className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading max-shell:order-2 shell:order-3 shell:ml-auto shell:max-odok-wide:group-data-[full=false]/shell:px-2 px-3 py-1.5 whitespace-nowrap"
       >
         {pointBalance != null
           ? `${pointBalance.toLocaleString('ko-KR')} 포인트`

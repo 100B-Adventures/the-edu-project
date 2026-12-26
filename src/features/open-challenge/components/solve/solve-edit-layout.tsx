@@ -267,7 +267,7 @@ export const SolveEditLayout = ({
               icon="arrow"
               className="text-text-main hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min shrink-0 justify-center transition-colors duration-150 [&>span]:sr-only"
             />
-            <h1 className="font-headline2-heading max-odok-wide:text-odok-ptitle-sm shell:group-data-[full=false]/shell:text-odok-ptitle text-text-main whitespace-nowrap">
+            <h1 className="font-headline2-heading max-odok-wide:text-odok-ptitle-sm shell:group-data-[full=false]/shell:text-odok-ptitle shell:group-data-[full=false]/shell:mr-2 text-text-main whitespace-nowrap">
               문제 풀이
             </h1>
             {sourceChip && (

@@ -344,7 +344,7 @@ export const EditShell = ({
               ? cn(
                   full
                     ? 'shell:w-max flex flex-wrap items-center'
-                    : 'max-shell:flex max-shell:flex-wrap max-shell:items-center shell:flex shell:flex-nowrap shell:items-center shell:h-18 shell:border-b shell:border-line-line1 shell:-mx-4 shell:-mt-4 shell:px-6 shell:max-odok-wide:gap-2 shell:max-odok-wide:px-4'
+                    : 'max-shell:flex max-shell:flex-wrap max-shell:items-center shell:flex shell:flex-nowrap shell:items-center shell:h-18 shell:border-b shell:border-line-line1 shell:-mx-4 shell:-mt-4 shell:px-6 shell:max-odok-wide:gap-2 shell:max-odok-wide:px-3'
                 )
               : full
                 ? 'flex flex-nowrap items-center'
@@ -385,7 +385,7 @@ export const EditShell = ({
             data-testid="edit-view-switch"
             className={cn(
               solveScreen &&
-                'max-shell:order-6 max-shell:min-w-0 max-shell:flex-1 max-shell:basis-40 shell:order-1 shell:max-odok-wide:group-data-[full=true]/shell:order-11',
+                'max-shell:order-6 max-shell:min-w-0 max-shell:flex-1 max-shell:basis-40 shell:order-1 shell:shrink-0 shell:max-odok-wide:group-data-[full=true]/shell:order-11',
               // 좁은 폭 전체 화면: 머리를 한 줄로(종이가 주인공). 보기 전환은 전체 화면을 끄면 다시 나온다.
               full && 'max-shell:hidden'
             )}
