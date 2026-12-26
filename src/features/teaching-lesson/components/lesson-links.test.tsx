@@ -1,6 +1,9 @@
 import type { ReactElement } from 'react';
 
-import { backendExtras } from '@/features/mvp-h-slice3/api/backend-extras';
+import {
+  backendExtras,
+  parseAttachments,
+} from '@/features/mvp-h-slice3/api/backend-extras';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render as baseRender, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -22,6 +25,7 @@ describe('수업노트 영상 링크(R15-05, 3.1.9 t-lesson.html)', () => {
     vi.spyOn(backendExtras, 'noteAttachments').mockResolvedValue({
       boards: [],
       links: [],
+      lessonBoards: [],
     });
     const add = vi.spyOn(backendExtras, 'addNoteLink').mockResolvedValue('OK');
     render(
@@ -47,6 +51,7 @@ describe('수업노트 영상 링크(R15-05, 3.1.9 t-lesson.html)', () => {
     vi.spyOn(backendExtras, 'noteAttachments').mockResolvedValue({
       boards: [],
       links: [],
+      lessonBoards: [],
     });
     const { container } = render(
       <LessonLinks
@@ -57,5 +62,15 @@ describe('수업노트 영상 링크(R15-05, 3.1.9 t-lesson.html)', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement());
     expect(linkErrorText('INVALID')).toContain('영상 주소를 확인');
     expect(linkErrorText('OK')).toBeNull();
+  });
+});
+
+describe('수업 판서 목록', () => {
+  it('서버가 준 lessonBoards 를 순서대로 읽고, 글자가 아닌 값은 버린다', () => {
+    expect(
+      parseAttachments({ lessonBoards: ['https://x/1', '', 3, 'https://x/2'] })
+        .lessonBoards
+    ).toEqual(['https://x/1', 'https://x/2']);
+    expect(parseAttachments({}).lessonBoards).toEqual([]);
   });
 });

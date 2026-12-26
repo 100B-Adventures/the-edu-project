@@ -205,12 +205,24 @@ export type NoteBoard = {
   url: string;
   sortNo: number;
 };
-export type NoteAttachments = { boards: NoteBoard[]; links: NoteLink[] };
+export type NoteAttachments = {
+  boards: NoteBoard[];
+  links: NoteLink[];
+  /** 학생 수업 화면이 세고 그리는 판서. 서버가 내 노트 띠·가져오기와 같은 목록으로 만든다. */
+  lessonBoards: string[];
+};
 
-/** GET /common/teaching-notes/{id}/attachments 의 {boards, links}. 모양이 어긋나면 빈 값. */
+/** GET /common/teaching-notes/{id}/attachments 의 {boards, links, lessonBoards}. 모양이 어긋나면 빈 값. */
 export const parseAttachments = (value: unknown): NoteAttachments => {
-  const v = (value ?? {}) as { boards?: unknown; links?: unknown };
+  const v = (value ?? {}) as {
+    boards?: unknown;
+    links?: unknown;
+    lessonBoards?: unknown;
+  };
   return {
+    lessonBoards: (Array.isArray(v.lessonBoards) ? v.lessonBoards : []).filter(
+      (url): url is string => typeof url === 'string' && url !== ''
+    ),
     boards: rows(v.boards)
       .filter((r) => typeof r.id === 'number' && str(r.url) !== '')
       .map((r) => ({
@@ -340,7 +352,7 @@ export const backendExtras = {
       );
       return parseAttachments(unwrapEnvelope(response, anyValue));
     } catch {
-      return { boards: [], links: [] };
+      return { boards: [], links: [], lessonBoards: [] };
     }
   },
   /** R15-05: 수업노트에 영상 링크 붙이기. 400 REFERENCE_URL_INVALID 는 주소 모양 오류로 따로 알린다. */
