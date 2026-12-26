@@ -36,7 +36,11 @@ import { Dialog } from '@/shared/components/ui/dialog';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
-import { useDayNotePhotos } from '../hooks/use-day-note-photos';
+import {
+  PHOTO_NOT_READY,
+  PHOTO_UNREAD_SUBMIT,
+  useDayNotePhotos,
+} from '../hooks/use-day-note-photos';
 import {
   DayAlreadySubmittedError,
   useDayNoteSubmit,
@@ -183,7 +187,11 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
     setSubmitting(true);
     setMessage('');
     try {
-      const { files, removeSent } = await notePhotos.read();
+      const { files, warn, removeSent } = await notePhotos.read();
+      if (warn) {
+        setMessage(PHOTO_UNREAD_SUBMIT);
+        return;
+      }
       if (strokes.length === 0 && files.length === 0) {
         setMessage('노트에 선을 먼저 그어 주세요. 그린 뒤 제출할 수 있어요.');
         return;
@@ -234,7 +242,8 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
         return;
       }
       setMessage(
-        error instanceof InkTooLargeError
+        error instanceof InkTooLargeError ||
+          (error instanceof Error && error.message === PHOTO_NOT_READY)
           ? error.message
           : '개념노트를 제출하지 못했어요. 쓴 내용은 이 화면에 남아 있어요.'
       );

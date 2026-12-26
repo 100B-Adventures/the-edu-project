@@ -1,9 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   PHOTO_FULL,
   PHOTO_NOT_KEPT,
+  PHOTO_NOT_READY,
   PHOTO_NOT_REMOVED,
   PHOTO_UNREAD,
   useDayNotePhotos,
@@ -52,6 +53,7 @@ const sizes = (view: ReturnType<typeof mount>) =>
   view.result.current.photos.map((file) => file.size);
 
 describe('58일 종이 노트 사진의 기기 보관', () => {
+  afterEach(() => vi.useRealTimers());
   beforeEach(() => {
     store.drafts.clear();
     store.save.mockReset().mockImplementation(async (key, value) => {
@@ -179,25 +181,27 @@ describe('58일 종이 노트 사진의 기기 보관', () => {
     expect(sizes(next)).toEqual([2]);
   });
 
-  it('T-P58PH-12 줄이기나 기기 쓰기가 끝나지 않아도 제출 목록은 나온다', async () => {
+  it('T-P58PH-12 기기 쓰기가 끝나지 않아도 제출 목록은 나오고, 줄이기가 안 끝나면 빼지 않고 알린 뒤 나중에 나온다', async () => {
+    store.save.mockReturnValue(new Promise(() => {}));
+    const view = mount(A);
+    await act(async () => void view.result.current.add(photo('a')));
+    await act(async () => {
+      expect((await view.result.current.read()).files).toHaveLength(1);
+    });
     vi.useFakeTimers();
-    try {
-      store.shrink.mockReturnValue(new Promise(() => {}));
-      store.save.mockReturnValue(new Promise(() => {}));
-      const view = mount(A);
-      let files: File[] = [];
-      await act(async () => {
-        void view.result.current.add(photo('a'));
-        const reading = view.result.current
-          .read()
-          .then((result) => (files = result.files));
-        await vi.advanceTimersByTimeAsync(16_000);
-        await reading;
-      });
-      expect(files).toHaveLength(1);
-    } finally {
-      vi.useRealTimers();
-    }
+    store.shrink.mockReturnValue(new Promise(() => {}));
+    await act(async () => {
+      void view.result.current.add(photo('b', 'bb'));
+      const early = expect(view.result.current.read()).rejects.toThrow(
+        PHOTO_NOT_READY
+      );
+      await vi.advanceTimersByTimeAsync(4_100);
+      await early;
+      // 줄이기 상한(15초)이 지나면 원본 그대로 목록에 오른다.
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect((await view.result.current.read()).files).toHaveLength(2);
+    });
+    vi.useRealTimers();
   });
 
   it('T-P58PH-13 보관소를 못 읽은 칸은 사진을 더 붙여도 덮지 않고 남기지 못했다고 알린다', async () => {
@@ -212,5 +216,41 @@ describe('58일 종이 노트 사진의 기기 보관', () => {
     await add(view, photo('a'));
     expect(store.drafts.get(A)).toBe('old');
     expect(view.onProblem).toHaveBeenCalledWith(PHOTO_NOT_KEPT);
+  });
+
+  it('T-P58PH-14 사진이 그대로면 제출 목록은 같은 배열이다(재시도 때 다시 올리지 않는다)', async () => {
+    const view = mount(A);
+    for (let count = 0; count < 2; count += 1) {
+      const first = await view.result.current.read();
+      const again = await view.result.current.read();
+      expect(again.files).toBe(first.files);
+      if (count === 0) await add(view, photo('a'));
+    }
+  });
+
+  it('T-P58PH-15 못 읽은 채 내면 처음에 한 번만 알리고, 옛 보관분은 지우지 않는다', async () => {
+    store.drafts.set(A, 'old');
+    store.load.mockImplementation(async (_key, onError) => {
+      onError();
+      return null;
+    });
+    const view = mount(A);
+    expect((await view.result.current.read()).warn).toBe(true);
+    const second = await view.result.current.read();
+    expect(second.warn).toBe(false);
+    await act(async () => void (await second.removeSent()));
+    expect(store.clear).not.toHaveBeenCalled();
+    expect(store.drafts.get(A)).toBe('old');
+  });
+
+  it('T-P58PH-16 계정을 알기 전 사진과 보관분이 6장을 넘으면 알린다', async () => {
+    const view = mount(A);
+    await add(view, ...'abcd'.split('').map((name) => photo(name)));
+    view.unmount();
+    const next = mount(undefined);
+    await add(next, ...'efg'.split('').map((name) => photo(name)));
+    next.rerender({ k: A });
+    await waitFor(() => expect(next.result.current.photos).toHaveLength(6));
+    expect(next.onProblem).toHaveBeenCalledWith(PHOTO_FULL);
   });
 });

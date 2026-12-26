@@ -4,6 +4,7 @@ import { renderWithProviders } from '@/tests/utils';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { DayAlreadySubmittedError } from '../hooks/use-day-note-submit';
 import { ProgramDayWorkspace, formatDayDate } from './program-day-workspace';
 
 const mocks = vi.hoisted(() => ({
@@ -16,13 +17,18 @@ const mocks = vi.hoisted(() => ({
   teacherItems: { current: [] as unknown[] },
   drafts: new Map<string, string>(),
   submitNote: vi.fn(),
+  unread: { current: false },
 }));
 
 vi.mock('@/features/unit-note/lib/note-draft-store', () => ({
   saveNoteDraft: async (key: string, value: string) => {
     mocks.drafts.set(key, value);
   },
-  loadNoteDraft: async (key: string) => mocks.drafts.get(key) ?? null,
+  loadNoteDraft: async (key: string, onError?: () => void) => {
+    if (!mocks.unread.current) return mocks.drafts.get(key) ?? null;
+    onError?.();
+    return null;
+  },
   clearNoteDraft: async (key: string) => mocks.drafts.delete(key) || true,
 }));
 
@@ -94,6 +100,7 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     vi.clearAllMocks();
     mocks.teacherItems.current = [];
     mocks.drafts.clear();
+    mocks.unread.current = false;
     mocks.track.current = 'PAID';
     window.localStorage.removeItem(SPLIT_KEY);
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
@@ -408,6 +415,50 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
     press();
     await waitFor(() => expect(mocks.drafts.has(KEY)).toBe(false));
     expect(mocks.submitNote.mock.calls[1]?.[0].photos).toHaveLength(1);
+  });
+
+  const takeNotePhoto = async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:p58');
+    URL.revokeObjectURL = vi.fn();
+    fireEvent.change(await screen.findByLabelText('종이 노트 사진 고르기'), {
+      target: { files: [new File(['x'], 'n.png', { type: 'image/png' })] },
+    });
+    await screen.findByTestId('p58-note-photo-count');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: '개념노트 제출' })
+      ).toBeEnabled()
+    );
+  };
+  const pressSubmit = () =>
+    fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
+
+  test('T-P58PH-17 이미 제출된 날이면 서버 저장을 확인하지 못한 사진은 기기에서 지우지 않는다', async () => {
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    await takeNotePhoto();
+    mocks.submitNote.mockRejectedValueOnce(new DayAlreadySubmittedError());
+    pressSubmit();
+    expect(await screen.findByTestId('note-submit-notice')).toHaveTextContent(
+      '이미 제출된 날이에요'
+    );
+    expect(mocks.drafts.has('p58-day-photos:7:22')).toBe(true);
+  });
+
+  test('T-P58PH-18 보관한 사진을 못 읽은 채 제출하면 먼저 알리고, 다시 눌러야 낸다', async () => {
+    mocks.unread.current = true;
+    mocks.programDays.mockResolvedValue([]);
+    mocks.submitNote.mockResolvedValue(undefined);
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    await takeNotePhoto();
+    pressSubmit();
+    await waitFor(() =>
+      expect(screen.getByTestId('note-submit-notice')).toHaveTextContent(
+        '이번 제출에는 들어가지 않아요'
+      )
+    );
+    expect(mocks.submitNote).not.toHaveBeenCalled();
+    pressSubmit();
+    await waitFor(() => expect(mocks.submitNote).toHaveBeenCalledTimes(1));
   });
 
   test('formatDayDate 는 날짜를 "11/20 금" 으로 적고 모르면 null 이다', () => {

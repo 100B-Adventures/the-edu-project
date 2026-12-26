@@ -21,6 +21,8 @@ export const MAX_NOTE_PHOTOS = 6;
 const PHOTO_MAX_EDGE = 1300;
 /** 사진 풀기·줄이기가 답하지 않아도 제출이 끝없이 기다리지 않게 한다. */
 const DECODE_TIMEOUT_MS = 15_000;
+/** 제출이 사진 준비를 기다리는 상한. 초안 읽기 상한(4초)과 같다. */
+const READY_TIMEOUT_MS = 4_000;
 
 export const PHOTO_NOT_KEPT =
   '사진을 이 기기에 남기지 못했어요. 새로고침하면 사라지니 이 화면에서 바로 제출해 주세요.';
@@ -28,6 +30,10 @@ export const PHOTO_NOT_REMOVED =
   '이 기기에 남긴 사진을 지우지 못했어요. 새로고침하면 뺀 사진이 다시 보일 수 있어요.';
 export const PHOTO_UNREAD =
   '이 기기에 남긴 사진을 읽지 못했어요. 새로고침해 다시 확인해 주세요.';
+export const PHOTO_UNREAD_SUBMIT =
+  '이 기기에 남긴 사진을 읽지 못해 이번 제출에는 들어가지 않아요. 새로고침해 다시 읽거나, 그대로 내려면 제출을 한 번 더 눌러 주세요.';
+export const PHOTO_NOT_READY =
+  '사진을 아직 준비하는 중이에요. 잠시 뒤 제출을 다시 눌러 주세요.';
 export const PHOTO_FULL = `종이 노트 사진은 ${MAX_NOTE_PHOTOS}장까지 함께 낼 수 있어요.`;
 
 type NotePhoto = { id: string; file: File; dataUrl: string | null };
@@ -39,15 +45,26 @@ type NotePhoto = { id: string; file: File; dataUrl: string | null };
 type Slot = {
   key?: string;
   items: NotePhoto[];
+  /** items 가 바뀔 때만 새로 만든다. 제출 재시도는 같은 배열이어야 올려 둔 그림을 다시 쓴다. */
+  files: File[];
+  /** 보관분을 못 읽었다. warned 는 제출 전에 한 번 알렸는지다. */
+  unread?: boolean;
+  warned?: boolean;
   queue: Promise<void>;
   writes: Promise<void>;
 };
 const emptySlot = (key?: string): Slot => ({
   key,
   items: [],
+  files: [],
   queue: Promise.resolve(),
   writes: Promise.resolve(),
 });
+
+const setItems = (slot: Slot, items: NotePhoto[]) => {
+  slot.items = items;
+  slot.files = items.map((item) => item.file);
+};
 
 const toFile = (dataUrl: string, id: string) => {
   const [head = '', body = ''] = dataUrl.split(',');
@@ -84,8 +101,7 @@ export function useDayNotePhotos(
   problemRef.current = onProblem;
 
   const show = useCallback((slot: Slot) => {
-    if (slot === slotRef.current)
-      setPhotos(slot.items.map((item) => item.file));
+    if (slot === slotRef.current) setPhotos(slot.files);
   }, []);
 
   /** 목록을 바꾸는 일을 차례로 돌린다. 돌려주는 약속은 기기에 쓰기까지 끝난 때다. */
@@ -136,9 +152,10 @@ export function useDayNotePhotos(
     slotRef.current.key = key;
     if (!key) return;
     void enqueue(async (slot) => {
-      const raw = await loadNoteDraft(key, () =>
-        problemRef.current(PHOTO_UNREAD)
-      );
+      const raw = await loadNoteDraft(key, () => {
+        slot.unread = true;
+        problemRef.current(PHOTO_UNREAD);
+      });
       const stored = raw
         ? draftToPhotos(
             (
@@ -153,7 +170,9 @@ export function useDayNotePhotos(
       const added = slot.items.filter(
         (item) => !stored.some(({ id }) => id === item.id)
       );
-      slot.items = [...stored, ...added].slice(0, MAX_NOTE_PHOTOS);
+      const merged = [...stored, ...added];
+      if (merged.length > MAX_NOTE_PHOTOS) problemRef.current(PHOTO_FULL);
+      setItems(slot, merged.slice(0, MAX_NOTE_PHOTOS));
       show(slot);
       if (added.length > 0) save(slot);
     });
@@ -173,7 +192,7 @@ export function useDayNotePhotos(
           'read timeout'
         ).catch(() => null);
         const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-        slot.items = [...slot.items, { id, file: small, dataUrl }];
+        setItems(slot, [...slot.items, { id, file: small, dataUrl }]);
         show(slot);
         save(slot);
       }),
@@ -184,7 +203,7 @@ export function useDayNotePhotos(
   const removeAll = useCallback(
     () =>
       enqueue((slot) => {
-        slot.items = [];
+        setItems(slot, []);
         show(slot);
         save(slot);
       }),
@@ -192,20 +211,28 @@ export function useDayNotePhotos(
   );
 
   /**
-   * 제출에 쓸 목록. 줄이거나 읽는 중인 사진까지 기다린다. removeSent 는 서버가 받았다고 확인된 뒤에 부르며
+   * 제출에 쓸 목록. 줄이거나 읽는 중인 사진을 상한 안에서 기다리고, 넘으면 던진다(빼고 내지 않게).
+   * warn 은 보관분을 못 읽은 채 처음 내려 할 때 참이다. removeSent 는 서버가 받았다고 확인된 뒤에 부르며
    * 낸 사진만 지우고, 그 사이 붙인 사진 수를 돌려준다.
    */
   const read = useCallback(async () => {
     const slot = slotRef.current;
-    await slot.queue;
+    await withTimeout(slot.queue, READY_TIMEOUT_MS, PHOTO_NOT_READY);
+    const warn = Boolean(slot.unread && !slot.warned);
+    slot.warned = slot.unread;
     const sent = slot.items;
     return {
-      files: sent.map((item) => item.file),
+      files: slot.files,
+      warn,
       removeSent: async () => {
         await slot.queue;
-        slot.items = slot.items.filter((item) => !sent.includes(item));
+        setItems(
+          slot,
+          slot.items.filter((item) => !sent.includes(item))
+        );
         show(slot);
-        save(slot);
+        // 못 읽은 칸은 저장소가 쓰기·지우기를 거절한다. 그 안의 옛 사진은 낸 것이 아니라 남긴다.
+        if (!slot.unread) save(slot);
         return slot.items.length;
       },
     };
