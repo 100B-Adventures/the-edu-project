@@ -142,7 +142,7 @@
   display: block;
   width: 72%;
   max-width: var(--spacing-tstu-bar-max);
-  background: var(--orange-9);
+  background: var(--color-orange-9); /* 셸의 강조색(시안 --acc) */
   border-radius: 5px 5px 0 0;
 }
 .tstu-bar[data-state='off'] > i {
