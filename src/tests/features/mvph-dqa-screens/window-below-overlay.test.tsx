@@ -1,6 +1,12 @@
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { DOCK_KEY } from '@/features/edit-shell/model/use-shell-persistence';
 import { Dialog } from '@/shared/components/ui/dialog';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/shared/components/ui/popover';
+import { Select } from '@/shared/components/ui/select';
 import { PAPER_FOCUS_KEY } from '@/shared/hooks/use-paper-focus';
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -204,6 +210,8 @@ describe('떠 있는 창 머리는 전체 화면 머리줄 밑에 깔리지 않�
     Boolean(
       first.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING
     );
+  const layer = (element: Element) =>
+    element.className.split(' ').find((name) => name.startsWith('z-'));
   const windowFull = () => {
     fireEvent.click(screen.getByLabelText('해설 크게'));
     fireEvent.click(screen.getByLabelText('해설 전체 화면'));
@@ -250,7 +258,92 @@ describe('떠 있는 창 머리는 전체 화면 머리줄 밑에 깔리지 않�
     const dialog = screen.getByRole('dialog');
     expect(win.contains(dialog)).toBe(false);
     expect(follows(win, dialog)).toBe(true);
-    expect(dialog.className).toContain('z-(--z-layer-dialog)');
+    expect(layer(dialog)).toBe(layer(win));
+  });
+
+  it('집중 모드의 창 전체 화면도 확인 창과 같은 층이고 위 띠보다 뒤에 그려진다', () => {
+    open();
+    rail('explanation');
+    const win = windowFull();
+    expect(layer(win)).toBe('z-(--z-layer-dialog)');
+    expect(follows(screen.getByTestId('focus-strip'), win)).toBe(true);
+  });
+
+  it.each([
+    [
+      'popover',
+      <Popover
+        key="popover"
+        defaultOpen
+      >
+        <PopoverTrigger>열기</PopoverTrigger>
+        <PopoverContent data-testid="above">내용</PopoverContent>
+      </Popover>,
+    ],
+    [
+      'select',
+      <Select
+        key="select"
+        defaultOpen
+      >
+        <Select.Trigger />
+        <Select.Content data-testid="above">
+          <Select.Option value="a">가</Select.Option>
+        </Select.Content>
+      </Select>,
+    ],
+  ])('창 전체 화면 위로 %s 가 온다(같은 층, body 뒤쪽)', (_name, content) => {
+    renderWithQuery(
+      <EditShell
+        rail={{ screen: 'solve' }}
+        extraPanels={[{ id: 'explanation', label: '해설', content }]}
+      >
+        <div data-testid="solve-problem">문제</div>
+      </EditShell>
+    );
+    fireEvent.click(screen.getByTestId('edit-rail-explanation'));
+    const win = screen.getByTestId('floating-explanation');
+    fireEvent.click(win.querySelector('[aria-label="해설 크게"]')!);
+    fireEvent.click(win.querySelector('[aria-label="해설 전체 화면"]')!);
+    const above = screen.getByTestId('above');
+    expect(win.contains(above)).toBe(false);
+    expect(follows(win, above)).toBe(true);
+    expect(layer(above)).toBe(layer(win));
+  });
+
+  const savedWindow = (x: number) =>
+    localStorage.setItem(
+      DOCK_KEY,
+      JSON.stringify({
+        docked: [],
+        floating: { explanation: { x, y: 100, width: 440, height: 400 } },
+        fullscreenId: null,
+      })
+    );
+  const stored = () =>
+    JSON.parse(localStorage.getItem(DOCK_KEY) ?? '{}').floating.explanation;
+
+  it('좁은 폭에서 열었다 닫아도 넓은 화면에서 저장한 x 는 그대로고 보이는 자리만 당긴다', () => {
+    savedWindow(1300);
+    open();
+    expect(left()).toBe(1024 - 440);
+    expect(stored().x).toBe(1300);
+  });
+
+  it('좁은 폭에서 세로로만 옮기면 보이는 자리는 안에 남고 저장 x 는 그대로다', () => {
+    savedWindow(1300);
+    open();
+    drag(head(), [700, 120], [700, 220]);
+    expect(left()).toBe(1024 - 440);
+    expect(stored()).toMatchObject({ x: 1300, y: 200 });
+  });
+
+  it('좁은 폭에서 직접 가로로 옮긴 자리는 저장된다', () => {
+    savedWindow(1300);
+    open();
+    drag(head(), [700, 120], [500, 120]);
+    expect(left()).toBe(1024 - 440 - 200);
+    expect(stored().x).toBe(1024 - 440 - 200);
   });
 
   it.each(['{}', 'null'])(

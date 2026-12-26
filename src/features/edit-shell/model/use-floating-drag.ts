@@ -112,7 +112,8 @@ export const useFloatingDrag = (
           : south
             ? start.panel.height + dy
             : saved.height,
-        x: west ? start.panel.x + dx : saved.x,
+        // 오른쪽을 잡으면 보이는 자리에서 늘어난다. 되살리며 당겨 보인 창도 잡은 그 자리를 저장한다.
+        x: west ? start.panel.x + dx : east ? start.panel.x : saved.x,
         y: north ? top : saved.y,
       });
     });

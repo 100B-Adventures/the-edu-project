@@ -1,8 +1,14 @@
 import { useLayoutEffect, useState } from 'react';
 
 import type { DockState } from './dock-reducer';
+import { isRestored } from './restored-panels';
 
-export type OverlayInset = { top: number; bottom: number; maxY: number };
+export type OverlayInset = {
+  top: number;
+  bottom: number;
+  maxY: number;
+  width: number;
+};
 
 /** 창을 아무리 눌려도 남기는 높이. 창 위끝은 아래 도구 막대에서 이만큼 위를 넘지 못한다. */
 const MIN_HEIGHT = 160;
@@ -22,7 +28,8 @@ export const useOverlayInset = (full: boolean, focus: boolean) => {
         prev &&
         prev.top === next.top &&
         prev.bottom === next.bottom &&
-        prev.maxY === next.maxY
+        prev.maxY === next.maxY &&
+        prev.width === next.width
           ? prev
           : next
       );
@@ -35,10 +42,15 @@ export const useOverlayInset = (full: boolean, focus: boolean) => {
     const bar = overlaid ? find('edit-bottom-bar') : null;
     const apply = () => {
       if (window.innerWidth < 1024) return setInset(null);
-      const height = window.innerHeight;
+      const { innerWidth: width, innerHeight: height } = window;
       const headBottom = head?.getBoundingClientRect().bottom ?? 0;
       if (!headBottom)
-        return keep({ top: 0, bottom: height, maxY: height - HEAD_LEFT });
+        return keep({
+          top: 0,
+          bottom: height,
+          maxY: height - HEAD_LEFT,
+          width,
+        });
       const tipBottom =
         head
           ?.querySelector('[data-testid="view-mode-tip"]')
@@ -46,7 +58,8 @@ export const useOverlayInset = (full: boolean, focus: boolean) => {
       const top = Math.ceil(Math.max(headBottom, tipBottom)) + 8;
       const barTop = bar?.getBoundingClientRect().top ?? 0;
       const bottom = barTop > top ? barTop : height;
-      keep({ top, bottom, maxY: Math.max(top, bottom - MIN_HEIGHT - 8) });
+      const maxY = Math.max(top, bottom - MIN_HEIGHT - 8);
+      keep({ top, bottom, maxY, width });
     };
     apply();
     const observer = new ResizeObserver(apply);
@@ -63,6 +76,7 @@ export const useOverlayInset = (full: boolean, focus: boolean) => {
 
 /**
  * 보이는 자리만 그 끝 안으로 옮기고 높이를 줄인다. 저장한 자리는 바꾸지 않아, 전체 화면을 끄면 원래 자리로 돌아온다.
+ * 가로는 저장에서 되살린 창만 당긴다. 넓은 화면에서 저장한 x 면 닫기·접기가 화면 밖에 가기 때문이다.
  * 처음 뜬 창·다시 연 창·저장 자리에서 되살린 창·떼어 낸 창·끌어 올린 창에 같이 걸린다.
  */
 export const belowOverlay = (
@@ -74,7 +88,13 @@ export const belowOverlay = (
     Object.entries(floating).map(([panelId, panel]) => {
       const y = Math.min(Math.max(panel.y, inset.top), inset.maxY);
       const room = Math.max(MIN_HEIGHT, inset.bottom - y - 8);
-      return [panelId, { ...panel, y, height: Math.min(panel.height, room) }];
+      const x = isRestored(panel)
+        ? Math.max(0, Math.min(panel.x, inset.width - panel.width))
+        : panel.x;
+      return [
+        panelId,
+        { ...panel, x, y, height: Math.min(panel.height, room) },
+      ];
     })
   );
 };

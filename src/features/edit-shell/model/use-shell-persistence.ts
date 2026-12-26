@@ -68,7 +68,7 @@ export const useShellPersistence = ({
           ? localStorage.getItem(PHONE_DOCK_KEY)
           : null) ?? localStorage.getItem(DOCK_KEY);
       if (savedRaw) {
-        const saved = readSavedDock(JSON.parse(savedRaw), window.innerWidth);
+        const saved = readSavedDock(JSON.parse(savedRaw));
         dispatch({ type: 'REPLACE', state: saved });
         if (collapseRestoredOnPhone && window.innerWidth < 1024) {
           const open = new Set([
