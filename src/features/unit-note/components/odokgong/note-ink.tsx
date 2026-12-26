@@ -595,7 +595,8 @@ export const NoteInkLayer = ({
         >
           {(photoPointer) => (
             <DrawingCanvas
-              key={`${ink.revision}-${size.width}x${size.height}`}
+              // 크기는 key 에 넣지 않는다: 다시 만들면 쓰던 획이 사라진다(크기 변경은 캔버스가 다시 그린다).
+              key={ink.revision}
               strokes={ink.strokes}
               tool={ink.tool === 'eraser' ? 'eraser' : 'pen'}
               color={ink.color}
