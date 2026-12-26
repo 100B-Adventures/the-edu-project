@@ -8,12 +8,14 @@ interface StudyRoomClassLinksDeleteDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  pending?: boolean;
 }
 
 export const StudyroomClassLinksDeleteDialog = ({
   isOpen,
   onClose,
   onConfirm,
+  pending = false,
 }: StudyRoomClassLinksDeleteDialogProps) => {
   return (
     <Dialog
@@ -50,6 +52,7 @@ export const StudyroomClassLinksDeleteDialog = ({
             size="small"
             className="tablet:h-16 tablet:font-headline2-heading flex-1"
             onClick={onClose}
+            disabled={pending}
           >
             취소
           </Button>
@@ -58,6 +61,7 @@ export const StudyroomClassLinksDeleteDialog = ({
             size="small"
             className="tablet:h-16 tablet:font-headline2-heading flex-1"
             onClick={onConfirm}
+            disabled={pending}
           >
             확인
           </Button>

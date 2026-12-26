@@ -97,6 +97,7 @@ export default function MyColumnItem({ column }: { column: MyColumnListItem }) {
         isOpen={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}
         onConfirm={handleDelete}
+        pending={deleteMutation.isPending}
       />
     </>
   );

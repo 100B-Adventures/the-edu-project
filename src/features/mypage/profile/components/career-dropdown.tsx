@@ -109,6 +109,7 @@ export function CareerDropdown({
           open={dialog.status === 'open'}
           dispatch={dispatch}
           onConfirm={handleDelete}
+          pending={deleteTeacherCareerMutation.isPending}
           emphasis="none"
           title="해당 경력을 삭제하시겠습니까?"
           description="삭제된 경력은 복구할 수 없습니다."

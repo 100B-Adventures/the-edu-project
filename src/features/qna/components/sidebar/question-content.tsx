@@ -68,7 +68,8 @@ const QuestionContent = ({
 
   const { role } = useRole();
 
-  const { mutate: deleteQnA } = useDeleteQnAContextMutation();
+  const { mutate: deleteQnA, isPending: isDeletingContext } =
+    useDeleteQnAContextMutation();
 
   const { mutate: updateMessage, isPending: isUpdating } =
     useUpdateQnAMessageMutation(role);
@@ -218,6 +219,7 @@ const QuestionContent = ({
               open={true}
               dispatch={dispatch}
               onDelete={executeDelete}
+              pending={isDeleting || isDeletingContext}
               title={'질문을 삭제하시겠습니까?'}
               description={
                 isLastDeleteMode

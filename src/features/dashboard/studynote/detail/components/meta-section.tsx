@@ -67,7 +67,8 @@ export const StudyNoteDetailMetaSection = ({
     isRoleLoading || (isParent ? isParentNotePending : isCommonNotePending);
   const isError = isParent ? isParentNoteError : isCommonNoteError;
 
-  const { mutate: removeNoteMutate } = useRemoveStudyNote();
+  const { mutate: removeNoteMutate, isPending: isRemoving } =
+    useRemoveStudyNote();
 
   if (isParent && !hasValidParentStudentId) {
     return (
@@ -255,6 +256,7 @@ export const StudyNoteDetailMetaSection = ({
           open
           dispatch={dispatch}
           onDelete={handleDelete}
+          pending={isRemoving}
           title="수업 노트를 삭제하시겠습니까?"
           description="삭제된 수업노트는 복구할 수 없습니다."
         />
