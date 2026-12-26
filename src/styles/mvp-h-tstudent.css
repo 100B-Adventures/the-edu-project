@@ -194,7 +194,7 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: var(--spacing-odok-tabbar-height);
+  bottom: var(--spacing-odok-tabbar-total);
   z-index: 25;
   padding: 8px;
   background: linear-gradient(transparent, var(--gray-1) 30%);

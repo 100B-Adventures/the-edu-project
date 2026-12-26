@@ -160,7 +160,7 @@ export const NoteActionBar = ({
       data-testid="note-action-bar"
       data-ink-bottom-bar=""
       className={cn(
-        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5 has-data-toolbar-popup:z-(--z-layer-popup)',
+        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-total)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5 has-data-toolbar-popup:z-(--z-layer-popup)',
         // 390: 시안 note-view 는 도구 막대가 폭의 약 82% 이고 오른쪽에 자료·이어진 개념 단추가 떠 있다(디자인 QA).
         'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 max-shell:right-20 items-center justify-center',
         full && 'max-shell:right-3 max-shell:flex-nowrap fixed bottom-3',
@@ -293,7 +293,7 @@ const FloatWindow = ({
         'border-line-line1 rounded-card shadow-popover flex min-w-70 flex-col overflow-hidden border bg-white',
         // 시안 .win: 크게·접기에서 폭·높이가 .2s 로 바뀐다.
         'transition-[width,height] duration-200 ease-(--ease-odok) motion-reduce:transition-none',
-        'fixed right-2 bottom-18 left-2 z-40 max-h-[62vh]',
+        'fixed right-2 bottom-[calc(var(--spacing-odok-tabbar-total)+0.5rem)] left-2 z-40 max-h-[62vh]',
         'shell:fixed shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
         big && 'shell:h-[min(80vh,760px)] shell:w-[min(760px,70vw)]',
         // 좁은 폭: 머리(접기·닫기)가 창 위에 남는 동그라미 단추 줄보다 위에 서는 높이.
@@ -470,7 +470,7 @@ const FloatingShell = ({
       <div
         data-testid="note-float-buttons"
         className={cn(
-          'gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+4.75rem)] z-(--z-layer-chrome) flex flex-col items-center',
+          'gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-total)+4.75rem)] z-(--z-layer-chrome) flex flex-col items-center',
           // user-flow A238: 390 은 하나를 열면 다른 하나가 닫힌다. 그러려면 아래 시트가 떠 있어도 단추가 눌려야 한다.
           // 창(z-40)보다 위, 튜토리얼 카드·완료 화면(disclosure)보다 아래.
           open.length > 0 && 'max-shell:z-[calc(var(--z-layer-disclosure)-1)]'

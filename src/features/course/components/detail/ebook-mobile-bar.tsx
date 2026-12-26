@@ -9,7 +9,7 @@ export const EbookMobileBar = ({
   action: ReactNode;
 }) => (
   <div
-    className="border-gray-3 bottom-odok-tabbar-height fixed inset-x-0 z-30 flex items-center gap-3 border-t bg-white px-4 py-3 lg:hidden"
+    className="border-gray-3 bottom-odok-tabbar-total fixed inset-x-0 z-30 flex items-center gap-3 border-t bg-white px-4 py-3 lg:hidden"
     data-testid="ebook-mobile-bar"
   >
     <span className="flex min-w-0 flex-1 flex-col">
