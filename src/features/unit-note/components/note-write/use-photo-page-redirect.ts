@@ -3,11 +3,6 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
-  clearNoteDraft,
-  loadNoteDraft,
-  saveNoteDraft,
-} from '@/features/unit-note/lib/note-draft-store';
-import {
   draftPhotoToFile,
   photoToStoredBackground,
 } from '@/features/unit-note/lib/draft-photo';
@@ -15,8 +10,14 @@ import {
   legacyPhotoToObject,
   photosToDraft,
 } from '@/features/unit-note/lib/ink-draft';
+import {
+  clearNoteDraft,
+  loadNoteDraft,
+  saveNoteDraft,
+} from '@/features/unit-note/lib/note-draft-store';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants/route';
+import { createId } from '@/shared/lib/create-id';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 
 import type { SavedHandwriting } from './saved-handwriting';
@@ -41,7 +42,10 @@ const oldDraftPhoto = async (draft: SavedHandwriting) => {
     );
     const object = await legacyPhotoToObject(small, draft.strokes);
     if (!object) return null;
-    const [stored] = await photosToDraft([{ ...object, legacy: false }]);
+    // 변환이 주는 옛 배경 고정 id 는 저장 판의 배경 몫이다. 여기 사진은 새 사진이라 새 id 를 준다.
+    const [stored] = await photosToDraft([
+      { ...object, id: createId(), legacy: false },
+    ]);
     return stored ?? null;
   } catch {
     return null;
