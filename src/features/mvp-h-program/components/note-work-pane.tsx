@@ -18,6 +18,8 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { Camera, Eraser, Pencil, Undo2 } from 'lucide-react';
 
+import { LocalPhotoStrip } from './local-photo-strip';
+
 /** 시안 p58-day.html 의 색 3개(남색·주황·파랑). 값은 그림 도구의 색 목록이지 화면 색이 아니다. */
 const PEN_COLORS = [
   { value: '#1d2a52', label: '남색', swatch: 'bg-odok-pen-navy' },
@@ -26,7 +28,9 @@ const PEN_COLORS = [
 ] as const;
 const PEN_SIZE = 3;
 const ERASER_SIZE = 18;
+
 const NO_INITIAL = { current: undefined };
+const NO_PHOTOS: File[] = [];
 
 type NoteWorkPaneProps = {
   dayNo: number;
@@ -48,6 +52,8 @@ type NoteWorkPaneProps = {
   /** 제출에 함께 담길 종이 노트 사진 수. */
   photoCount?: number;
   onClearPhotos?: () => void;
+  /** 이 기기에 남은 사진. 낸 날에는 '이 기기에 쓴 필기 보기' 에서 보고 지운다. */
+  localPhotos?: File[];
   /** 제출한 필기 그림. 있으면 쓰던 칸 대신 이것을 보여 준다(다른 기기 포함). */
   submittedImageUrl?: string | null;
   /** 지금 쓴 필기의 저장을 확인하지 못했다. 제출 그림 대신 이 기기의 필기를 읽기 전용으로 볼 수 있다. */
@@ -71,6 +77,7 @@ export const NoteWorkPane = ({
   onCamera,
   photoCount = 0,
   onClearPhotos,
+  localPhotos = NO_PHOTOS,
   submittedImageUrl,
   localDraftViewable = false,
   oldNotesHref = PRIVATE.DASHBOARD.UNIT_NOTES,
@@ -80,9 +87,10 @@ export const NoteWorkPane = ({
   const [color, setColor] = useState<string>(PEN_COLORS[0].value);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [showLocal, setShowLocal] = useState(false);
-  const viewingLocal = Boolean(
-    showLocal && localDraftViewable && submittedImageUrl
-  );
+  const canViewLocal =
+    (localDraftViewable && Boolean(submittedImageUrl)) ||
+    (submitted && photoCount > 0);
+  const viewingLocal = showLocal && canViewLocal;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const pickCamera = (event: ChangeEvent<HTMLInputElement>) => {
@@ -260,13 +268,7 @@ export const NoteWorkPane = ({
             펜슬로 개념노트를 써 보세요
           </p>
         )}
-        {/* 읽기 전용: 펜 입력을 덮어 막는다. */}
-        {viewingLocal && (
-          <div
-            data-testid="p58-local-draft"
-            className="absolute inset-0 z-20"
-          />
-        )}
+        {viewingLocal && <LocalPhotoStrip photos={localPhotos} />}
         {submittedImageUrl && !viewingLocal ? (
           <div
             data-testid="p58-submitted-note"
@@ -293,26 +295,28 @@ export const NoteWorkPane = ({
           )
         )}
       </div>
-      {photoCount > 0 && !submitted && (
+      {photoCount > 0 && (!submitted || viewingLocal) && (
         <p
           data-testid="p58-note-photo-count"
           className="border-gray-2 font-label-heading text-gray-7 flex items-center justify-between gap-2 border-t px-3 pt-3"
         >
-          종이 노트 사진 {photoCount}장이 함께 제출돼요
+          {submitted
+            ? `이 기기에 남은 사진 ${photoCount}장`
+            : `종이 노트 사진 ${photoCount}장이 함께 제출돼요`}
           <Button
             variant="outlined"
             size="compact"
             type="button"
             onClick={onClearPhotos}
           >
-            사진 빼기
+            {submitted ? '사진 지우기' : '사진 빼기'}
           </Button>
         </p>
       )}
       <div className="border-gray-2 flex flex-wrap items-center gap-2.5 border-t p-3">
         <span
           // 데스크톱의 좁은 노트 칸(1024)에서는 한 줄을 지키고, 글은 '·' 뒤에서만 두 줄이 된다(시안 p58-day .ft).
-          className="font-label-heading text-gray-7 shell:@max-md:basis-0 flex grow items-center gap-1.5"
+          className="text-odok-meta text-gray-9 flex grow items-center gap-1.5 font-bold @max-md:basis-0"
           aria-live="polite"
         >
           <i className="bg-system-success size-2 shrink-0 rounded-full" />
@@ -330,25 +334,6 @@ export const NoteWorkPane = ({
         >
           <Link href={oldNotesHref}>예전 노트 보기</Link>
         </Button>
-        {notice && (
-          <p
-            role="alert"
-            data-testid="note-submit-notice"
-            className="font-body2-heading text-system-warning min-w-0 basis-full"
-          >
-            {notice}
-          </p>
-        )}
-        {localDraftViewable && submittedImageUrl && (
-          <Button
-            variant="outlined"
-            size="compact"
-            type="button"
-            onClick={() => setShowLocal((value) => !value)}
-          >
-            {viewingLocal ? '제출 그림 보기' : '이 기기에 쓴 필기 보기'}
-          </Button>
-        )}
         <Button
           size="cta"
           className={cn(FOOTER_BUTTON, 'border-0')}
@@ -358,6 +343,29 @@ export const NoteWorkPane = ({
         >
           {submitted ? '개념노트 냈어요' : '개념노트 제출'}
         </Button>
+        {(notice || canViewLocal) && (
+          <div className="flex basis-full flex-wrap items-center gap-2">
+            {notice && (
+              <p
+                role="alert"
+                data-testid="note-submit-notice"
+                className="font-body2-heading text-system-warning min-w-0 basis-full"
+              >
+                {notice}
+              </p>
+            )}
+            {canViewLocal && (
+              <Button
+                variant="outlined"
+                size="compact"
+                type="button"
+                onClick={() => setShowLocal((value) => !value)}
+              >
+                {viewingLocal ? '제출 그림 보기' : '이 기기에 쓴 필기 보기'}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -365,10 +373,11 @@ export const NoteWorkPane = ({
 
 /**
  * 시안 p58-day .ft .btn: 데스크톱 높이 50·좌우 22·글자 16px(자간 0), 폰은 높이 46·좌우 14.
+ * 좁은 칸(폰·1024)의 아래 줄은 시안(:55-58·90)처럼 한 줄이고 글은 두 줄로 접힌다(basis-24 로 줄바꿈 계산을 작게 잡는다).
  * 제출 단추는 테두리 없이(border-0), 예전 노트 보기는 1px 선 색 gray-3(시안 --line #e7e2db).
  */
 const FOOTER_BUTTON =
-  'h-11.5! shell:h-12.5! min-h-0! shell:px-button-default-x! shell:font-body2-heading shell:tracking-normal! shell:@max-md:px-3.5! shrink-0 px-3.5! whitespace-nowrap';
+  'h-11.5! shell:h-12.5! min-h-0! shell:px-button-default-x! shell:font-body2-heading shell:tracking-normal! shell:@max-md:px-3.5! shrink-0 px-3.5! whitespace-nowrap @max-md:basis-24 @max-md:grow @max-md:shrink @max-md:whitespace-normal @max-md:break-keep';
 
 const ToolButton = ({
   active,

@@ -206,7 +206,9 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
       });
       // 서버가 받았다고 확인된 뒤에만, 낸 사진만 이 기기에서 지운다.
       if ((await removeSent()) > 0)
-        setMessage('제출하는 동안 붙인 사진은 함께 내지 않았어요.');
+        setMessage(
+          '제출하는 동안 붙인 사진은 함께 내지 않았어요. 이 기기에 쓴 필기 보기에서 확인할 수 있어요.'
+        );
       await resource.reload();
       setDoneOpen(true);
       // 담당 선생님 이름: 이 일차가 묶인 스터디룸(learning-context) → 교무실 머리 카드 요약(teacherName).
@@ -435,6 +437,7 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
             void notePhotos.add(file);
           }}
           photoCount={notePhotos.photos.length}
+          localPhotos={notePhotos.photos}
           onClearPhotos={() => void notePhotos.removeAll()}
           submittedImageUrl={day?.handwritingImageUrl}
           localDraftViewable={message === ALREADY_SUBMITTED_MESSAGE}

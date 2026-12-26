@@ -70,7 +70,7 @@ describe('58일 일차 노트 칸 아래 줄 (1024 에서 분할을 끌면 저�
     const status = first.closest('[aria-live]')!;
     // min-w-0 이 있으면 flex 줄바꿈이 이 칸 폭을 0 으로 세어, 남는 폭이 글보다 좁아도 단추를 내리지 않는다.
     expect(status.className).not.toContain('min-w-0');
-    expect(status.className).toContain('shell:@max-md:basis-0');
+    expect(status.className).toContain('@max-md:basis-0');
     // nowrap 덩어리가 아니면 좁은 칸에서 글자 단위로 갈려 4~12줄로 찌그러진다.
     expect(first.className).toContain('whitespace-nowrap');
     expect(first.parentElement!.lastElementChild!.className).toContain(
@@ -119,5 +119,63 @@ describe('저장을 확인 못 한 필기 보기 (이미 제출된 날)', () => 
     expect(
       screen.queryByRole('button', { name: '이 기기에 쓴 필기 보기' })
     ).toBeNull();
+  });
+});
+
+describe('390 아래 줄은 시안처럼 한 줄 (시안 p58-day.html:55-58·90·145)', () => {
+  it('T-P58FT-2 좁은 칸(폰, 1024 노트 칸)에서는 두 단추가 글을 두 줄로 접고 저장 표시와 한 줄에 선다', () => {
+    renderPane();
+    for (const button of [
+      screen.getByRole('link', { name: '예전 노트 보기' }),
+      screen.getByRole('button', { name: '개념노트 제출' }),
+    ]) {
+      expect(button.className).toContain('@max-md:basis-24');
+      expect(button.className).toContain('@max-md:whitespace-normal');
+      expect(button.className).toContain('h-11.5!');
+    }
+  });
+
+  it('T-P58FT-3 저장 표시 글은 시안 값(13.5px·700·rgb(107,114,128))이다', () => {
+    renderPane();
+    const status = screen.getByText('자동 저장 ·').closest('[aria-live]')!;
+    expect(status.className).toContain('text-odok-meta');
+    expect(status.className).toContain('font-bold');
+    expect(status.className).toContain('text-gray-9');
+  });
+});
+
+describe('낸 날에 이 기기에 남은 사진', () => {
+  it('T-P58LD-3 보고 지울 수 있다', () => {
+    URL.createObjectURL = vi.fn(() => 'blob:left');
+    URL.revokeObjectURL = vi.fn();
+    const onClearPhotos = vi.fn();
+    const photo = new File(['x'], 'left.jpg', { type: 'image/jpeg' });
+    render(
+      <NoteWorkPane
+        dayNo={22}
+        label="22일차"
+        onStrokesChange={vi.fn()}
+        onSubmit={vi.fn()}
+        submitting={false}
+        submitted
+        ready
+        tags={[]}
+        onTagClick={vi.fn()}
+        onCamera={vi.fn()}
+        submittedImageUrl="https://files.test/note.png"
+        photoCount={1}
+        localPhotos={[photo]}
+        onClearPhotos={onClearPhotos}
+      />
+    );
+    expect(screen.queryByTestId('p58-note-photo-count')).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: '이 기기에 쓴 필기 보기' })
+    );
+    expect(
+      screen.getByRole('img', { name: '이 기기에 남은 사진 1' })
+    ).toHaveAttribute('src', 'blob:left');
+    fireEvent.click(screen.getByRole('button', { name: '사진 지우기' }));
+    expect(onClearPhotos).toHaveBeenCalled();
   });
 });
