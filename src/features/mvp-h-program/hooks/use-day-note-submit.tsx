@@ -9,6 +9,7 @@ import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository'
 import { getConsentRequired } from '@/features/solution-note/submit-solution-note';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
 import type { Stroke } from '@/shared/components/drawing';
+import { timeoutSignal } from '@/shared/lib/with-timeout';
 
 type Uploaded = {
   strokes: Stroke[];
@@ -39,7 +40,8 @@ export class DayAlreadySubmittedError extends Error {
 const isSameImage = async (url?: string | null, sha256?: string | null) => {
   if (!url || !sha256) return false;
   try {
-    const response = await fetch(url);
+    // 시간 제한이 없으면 느린 저장소에서 제출 버튼이 끝없이 돈다.
+    const response = await fetch(url, { signal: timeoutSignal(10_000) });
     return response.ok && (await sha256Hex(await response.blob())) === sha256;
   } catch {
     return false;
@@ -52,7 +54,8 @@ const isSameImage = async (url?: string | null, sha256?: string | null) => {
  */
 export const useDayNoteSubmit = () => {
   const { ensureConsent, consentDialog } = useHandwritingConsent({
-    description: '개념노트에서 내 손글씨를 다시 보려면 저장에 동의해야 해요.',
+    description:
+      '쓴 순서(획)까지 함께 저장할까요? 동의하지 않아도 그림은 저장돼요.',
   });
   const uploadedRef = useRef<Uploaded | null>(null);
 
@@ -106,7 +109,12 @@ export const useDayNoteSubmit = () => {
       // 서버는 받았는데 응답만 잃은 경우와, 다른 기기가 먼저 낸 경우를 가른다.
       const day = await slice3Repository.programDay(dayNo).catch(() => null);
       if (!day?.submitted) throw error;
-      const sent = uploadedRef.current?.ref.pngSha256;
+      // 이번 입력으로 올린 그림만 비교한다. 앞 시도의 그림으로 보면 더 쓴 필기를 잃고 성공이 된다.
+      const last = uploadedRef.current;
+      const sent =
+        last?.strokes === strokes && last.photos === photos
+          ? last.ref.pngSha256
+          : undefined;
       if (!(await isSameImage(day.handwritingImageUrl, sent))) {
         throw new DayAlreadySubmittedError();
       }

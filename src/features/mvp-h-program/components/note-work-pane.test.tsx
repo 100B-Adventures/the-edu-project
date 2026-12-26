@@ -62,3 +62,20 @@ describe('58일 일차 노트 칸 도구 막대 (QA F · 1024 에서 도구가 �
     expect(bar.className).toContain('flex-wrap');
   });
 });
+
+describe('58일 일차 노트 칸 아래 줄 (1024 에서 분할을 끌면 저장 표시가 단추 밑에 깔림)', () => {
+  it('T-P58FT-1 저장 표시는 글 폭 아래로 줄지 않는다(좁으면 제출 단추가 아랫줄로 간다)', () => {
+    renderPane();
+    const first = screen.getByText('자동 저장 ·');
+    const status = first.closest('[aria-live]')!;
+    // min-w-0 이 있으면 flex 줄바꿈이 이 칸 폭을 0 으로 세어, 남는 폭이 글보다 좁아도 단추를 내리지 않는다.
+    expect(status.className).not.toContain('min-w-0');
+    expect(status.className).toContain('shell:@max-md:basis-0');
+    // nowrap 덩어리가 아니면 좁은 칸에서 글자 단위로 갈려 4~12줄로 찌그러진다.
+    expect(first.className).toContain('whitespace-nowrap');
+    expect(first.parentElement!.lastElementChild!.className).toContain(
+      'whitespace-nowrap'
+    );
+    expect(status.querySelector('i')!.className).toContain('shrink-0');
+  });
+});

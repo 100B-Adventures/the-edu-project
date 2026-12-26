@@ -280,7 +280,8 @@ export const OdokgongHome = () => {
 
   return (
     <main
-      className="px-section-gap py-section-gap gap-block-gap mx-auto flex w-full max-w-280 flex-col"
+      /* 시안 .wrap: 1024 이상은 1280 안에서 좌우 40(본문 1200). */
+      className="px-section-gap py-section-gap gap-block-gap shell:max-w-public-gnb shell:px-10 mx-auto flex w-full max-w-280 flex-col"
       data-testid="odokgong-home"
       data-odok-home
     >
@@ -341,7 +342,8 @@ export const OdokgongHome = () => {
       <section
         aria-label="선생님 영상과 칼럼"
         data-testid="home-media"
-        className="gap-block-gap desktop:grid-cols-[2.1fr_1fr] grid grid-cols-1"
+        /* 시안 .med: 위아래 선, 1024 이상은 두 열(영상 | 칼럼)과 세로 선. */
+        className="border-line-line1 shell:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)] shell:mb-11 mb-9 grid grid-cols-1 border-y"
       >
         <TeacherVideoStrip
           videos={SHELL_CAPABILITIES.homeVideos ? TEACHER_VIDEOS : []}
