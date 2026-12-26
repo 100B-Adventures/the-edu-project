@@ -17,7 +17,15 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   uploadPhoto: vi.fn(),
   legacy: vi.fn(),
-  detail: vi.fn(() => ({ data: undefined as unknown })),
+  detail: vi.fn((): unknown => ({
+    data: {
+      detail: {
+        pages: [{ pageId: 91 }],
+        teachingLayers: [],
+        relatedProblems: [],
+      },
+    },
+  })),
   updatePage: vi.fn(),
   saveDraft: vi.fn().mockResolvedValue(undefined),
 }));
@@ -232,7 +240,15 @@ beforeEach(() => {
     return Promise.resolve(true);
   });
   mocks.legacy.mockReset();
-  mocks.detail.mockImplementation(() => ({ data: undefined }));
+  mocks.detail.mockImplementation(() => ({
+    data: {
+      detail: {
+        pages: [{ pageId: 91 }],
+        teachingLayers: [],
+        relatedProblems: [],
+      },
+    },
+  }));
 });
 
 const draftOf = (extra: object) =>
@@ -567,6 +583,7 @@ describe('쪽이 들어가는 자리와 50쪽 상한(#919 재리뷰 3·4)', () =
   });
 
   it('T-NWR-ADD-NODETAIL 거절: 기존 쪽의 상세를 아직 못 읽었으면 쪽을 넣지 않는다', async () => {
+    mocks.detail.mockImplementation(() => ({ data: undefined }));
     const user = userEvent.setup();
     renderWithProviders(
       <NoteWritePage

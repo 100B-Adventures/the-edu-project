@@ -308,7 +308,7 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     const user = userEvent.setup();
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
     await screen.findByTestId('note-save-fix');
-    await user.click(screen.getByTestId('pad-write'));
+    await user.click(await screen.findByTestId('pad-write'));
     await user.click(screen.getByTestId('note-save-fix'));
     await waitFor(() => expect(detailCalls).toBe(2));
     expect(
