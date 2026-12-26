@@ -7,6 +7,7 @@ import {
   loadNoteDraft,
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants/route';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 
@@ -24,11 +25,11 @@ const handOffDraft = async (
   const writeKey = `${nodeId}:${pageId}`;
   const viewKey = `view:${writeKey}`;
   // 옛 사진 한 장 초안은 형식이 달라 옮기지 않는다.
-  if (draft.photo) return;
+  if (draft.photo) return false;
   let unreadable = false;
   const existing = await loadNoteDraft(viewKey, () => (unreadable = true));
   const raw = await loadNoteDraft(writeKey, () => (unreadable = true));
-  if (unreadable || existing || !raw) return;
+  if (unreadable || existing || !raw) return false;
   if (draft.strokes.length > 0 || draft.photos?.length)
     await saveNoteDraft(
       viewKey,
@@ -40,6 +41,8 @@ const handOffDraft = async (
     );
   await saveNoteDraft(`moved:${writeKey}`, raw);
   await clearNoteDraft(writeKey);
+  // 글·제목은 노트 보기에 자리가 없어 옮긴 칸에만 남는다.
+  return !draft.text.trim() && !draft.title?.trim();
 };
 
 /**
@@ -49,10 +52,19 @@ const handOffDraft = async (
 export const usePhotoPageRedirect = (
   nodeId: number,
   pageId: number | undefined,
-  pages: ReadonlyArray<{ pageId: number; source: string }> | undefined,
+  query: {
+    data?: {
+      detail?: {
+        pages: ReadonlyArray<{ pageId: number; source: string }>;
+      } | null;
+    };
+    isFetching?: boolean;
+    isError?: boolean;
+    fetchStatus?: string;
+  },
   { checked, pending }: { checked: boolean; pending: SavedHandwriting | null }
 ) => {
-  const page = pages?.find((row) => row.pageId === pageId);
+  const page = query.data?.detail?.pages.find((row) => row.pageId === pageId);
   const moves =
     page?.source !== undefined && page.source !== 'PEN' && isMvpHShellEnabled();
   const router = useRouter();
@@ -63,16 +75,29 @@ export const usePhotoPageRedirect = (
     const pins = window.location.search.includes('fixPins=')
       ? '&pins=open'
       : '';
-    void (pending ? handOffDraft(nodeId, pageId, pending) : Promise.resolve())
-      .catch(() => undefined)
-      .then(() =>
+    void (
+      pending ? handOffDraft(nodeId, pageId, pending) : Promise.resolve(true)
+    )
+      .catch(() => false)
+      .then((moved) => {
+        if (!moved)
+          showBottomToast(
+            '쓰던 초안에 옮기지 못한 것이 있어요. 이 기기에 남아 있어요.'
+          );
         router.replace(
           `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${pageId}&write=1${pins}`
-        )
-      );
+        );
+      });
   }, [router, nodeId, pageId, moves, checked, pending]);
+  const found = pageId === undefined || page !== undefined;
   return {
-    found: pageId === undefined || page !== undefined,
+    // 상세를 읽었거나 실패했는데 이 쪽이 없다. 오프라인이면 조회가 멈춘 채(paused) 실패로 치지 않는다.
+    unknown:
+      !found &&
+      !query.isFetching &&
+      (query.fetchStatus === 'paused' ||
+        Boolean(query.isError) ||
+        query.data !== undefined),
     editable: pageId === undefined || (page !== undefined && !moves),
   };
 };

@@ -145,10 +145,11 @@ export const saveInkVersion = async (args: {
   const paper = args.paper ?? { w: 1000, h: 1000 };
   const pen = source === 'PEN';
   // 올린 그림만 남는 일이 없게 사진 올리기를 그림 올리기보다 먼저 끝낸다.
+  // 옛 배경 한 장·초안의 사진(mediaId 없음)은 어느 쪽이든 먼저 올린다(빼면 새 판에서 사진이 사라진다). 실패하면 저장이 실패한다.
   // 사진 노트·선생님 쪽도 사진 개체는 판 JSON 에 싣는다(원본 그림은 덮어쓰지 않는다).
-  const photos = pen
-    ? await settleLegacyPhotos(args.photos ?? [])
-    : (args.photos ?? []).filter((photo) => photo.mediaId);
+  const photos = (await settleLegacyPhotos(args.photos ?? [])).filter(
+    (photo) => photo.mediaId
+  );
   const redraw = pen && (strokes.length > 0 || photos.length > 0);
   const uploaded = redraw
     ? await uploadDrawing({ strokes, photos, paper, urls })

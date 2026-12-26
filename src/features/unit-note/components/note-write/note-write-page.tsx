@@ -318,16 +318,7 @@ export const NoteWritePage = ({
     !draft.unavailable
   );
   // 새 노트는 획이 있어야 저장된다. 저장 단추·도구 막대·쪽 추가가 함께 쓰는 '지금 판을 덮어써도 되는가'(읽기 전·실패 때 빈 판이 최신 판이 되지 않게).
-  const photoPage = usePhotoPageRedirect(
-    nodeId,
-    pageId,
-    unitDetail?.pages,
-    draft
-  );
-  const pageUnknown =
-    !photoPage.found &&
-    !detailQuery.isFetching &&
-    (detailQuery.isError || unitQuery !== undefined);
+  const photoPage = usePhotoPageRedirect(nodeId, pageId, detailQuery, draft);
   const locked = draft.locked || !photoPage.editable;
   const canOverwrite =
     photoPage.editable &&
@@ -594,7 +585,7 @@ export const NoteWritePage = ({
   const addPage = (where: AddWhere, at?: number) => {
     if (addRef.current || save.isPending) return;
     const blocked = addBlockedMessage({
-      loadFailed: loadFailed || pageUnknown,
+      loadFailed: loadFailed || photoPage.unknown,
       restoreFailed: restoreFailed || unreadable,
       loading: !canOverwrite || !draft.checked,
       draftPending: pendingDraft !== null,
@@ -657,7 +648,7 @@ export const NoteWritePage = ({
                   onResume={() => void resumeDraft(pendingDraft)}
                 />
               )}
-              {pageUnknown && (
+              {photoPage.unknown && (
                 <PageUnknownNotice
                   retrying={detailQuery.isFetching}
                   onRetry={() => void detailQuery.refetch()}

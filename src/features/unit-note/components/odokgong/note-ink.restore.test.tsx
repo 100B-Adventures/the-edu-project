@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react';
+import { toast } from 'react-toastify';
 
-import { type PhotoObject, type Stroke } from '@/shared/components/drawing';
+import {
+  type PhotoObject,
+  PhotoUploadError,
+  type Stroke,
+} from '@/shared/components/drawing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useNoteInk } from './note-ink';
 
@@ -367,6 +372,97 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
       });
       await waitFor(() => expect(second.hook.result.current.dirty).toBe(false));
       expect(mocks.clearDraft).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('B2 올린 사진 쪽의 옛 종이 사진은 저장해도 남는다', () => {
+    const legacyObject = {
+      id: 'old',
+      mediaId: null,
+      x: 0,
+      y: 0,
+      w: 1,
+      ar: 1,
+      src: 'data:image/jpeg;base64,AAAA',
+      legacy: true,
+    };
+    const open = async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => ({ blob: async () => new Blob(['p']) }))
+      );
+      mocks.legacy.mockResolvedValue(legacyObject);
+      mocks.versions.mockResolvedValue([
+        {
+          id: 1,
+          versionNo: 2,
+          handwriting: savedJson({ paperPhoto: legacyObject.src }),
+        },
+      ]);
+      const view = renderHook(() => useNoteInk(12, 91, 'UPLOAD', true, true), {
+        wrapper,
+      });
+      await waitFor(() => expect(view.result.current.photos).toHaveLength(1));
+      await waitFor(() => expect(view.result.current.locked).toBe(false));
+      act(() => view.result.current.add(stroke('b')));
+      return view;
+    };
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('T-NINK-B2-1 저장한 새 판에 사진이 mediaId 로 실리고 올린 원본 그림은 새로 만들지 않는다', async () => {
+      const view = await open();
+      await act(async () => view.result.current.save());
+      await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+      const [, , handwriting, mediaId] = mocks.saveVersion.mock.calls[0]!;
+      expect(JSON.parse(handwriting as string).photos).toEqual([
+        expect.objectContaining({ mediaId: 'media-photo' }),
+      ]);
+      expect(mediaId).toBeUndefined();
+      expect(mocks.upload).not.toHaveBeenCalled();
+    });
+
+    it('T-NINK-B2-2 거절: 사진 올리기가 실패하면 저장하지 않고 알리며 획과 사진이 남는다', async () => {
+      mocks.uploadPhoto.mockRejectedValue(new PhotoUploadError('network'));
+      const view = await open();
+      await act(async () => view.result.current.save());
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      expect(mocks.saveVersion).not.toHaveBeenCalled();
+      expect(view.result.current.photos).toHaveLength(1);
+      expect(view.result.current.strokes).toHaveLength(2);
+    });
+
+    it('T-NINK-B2-3 쓰기 화면에서 옮긴 초안의 사진(dataUrl 만)도 저장 뒤 남는다', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => ({ blob: async () => new Blob(['p']) }))
+      );
+      mocks.versions.mockResolvedValue([]);
+      mocks.loadDraft.mockResolvedValue(
+        JSON.stringify({
+          strokes: [stroke('a')],
+          photos: [
+            {
+              id: 'd1',
+              mediaId: null,
+              x: 0,
+              y: 0,
+              w: 1,
+              ar: 1,
+              dataUrl: legacyObject.src,
+            },
+          ],
+        })
+      );
+      const view = renderHook(() => useNoteInk(12, 91, 'UPLOAD'), {
+        wrapper,
+      });
+      await waitFor(() => expect(view.result.current.photos).toHaveLength(1));
+      await waitFor(() => expect(view.result.current.saving).toBe(false));
+      await act(async () => view.result.current.save());
+      await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+      expect(
+        JSON.parse(mocks.saveVersion.mock.calls[0]![2] as string).photos
+      ).toEqual([expect.objectContaining({ mediaId: 'media-photo' })]);
     });
   });
 });
