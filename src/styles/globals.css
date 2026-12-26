@@ -212,6 +212,13 @@
   }
 }
 
+/* 시안 home.html: 1024~1180 은 첫 화면 큰 제목이 48px. */
+@media (min-width: 1024px) and (max-width: 1180px) {
+  :root {
+    --type-display-hero-size: 48px;
+  }
+}
+
 @media (min-width: 1200px) {
   :root {
     --type-display-1-size: 56px;
@@ -683,6 +690,8 @@ body {
 
   /* 브레이크포인트 */
   --breakpoint-tablet: 768px;
+  /* max-narrow: = 360 이하(흔한 좁은 폰 360 을 포함한다). */
+  --breakpoint-narrow: 361px;
   --breakpoint-shell: 1024px;
   --breakpoint-desktop: 1200px;
   /* 커뮤니티 피드 격자: 시안 legacy-v3.16.0 sz() 700 초과 3열, 앱 본문 폭 1000 초과(사이드바 260 포함 1261) 4열 */

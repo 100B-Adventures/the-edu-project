@@ -26,7 +26,7 @@ export const HomeColumnList = () => {
     <section
       aria-label="칼럼"
       data-testid="home-columns"
-      className="gap-content-gap flex flex-col"
+      className="gap-content-gap shell:pl-7 flex flex-col pt-7"
     >
       <div className="flex items-baseline justify-between">
         <SectionTitle className="max-shell:text-odok-section">
