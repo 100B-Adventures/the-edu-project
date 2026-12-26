@@ -482,7 +482,10 @@ const NoteStage = ({
     ink.keepDraft,
     ink.canKeepDraft
   );
-  const { addFiles } = useUnitNoteUploadRows(nodeId);
+  const uploadRewardRef = useRef<string | null>(null);
+  const { addFiles } = useUnitNoteUploadRows(nodeId, undefined, (text) => {
+    uploadRewardRef.current = text;
+  });
   // 쪽 추가·목록·옮기기·지우기(시안 v3.1.10 부품 4, A327~A333).
   const [pageListOpen, setPageListOpen] = useState(false);
   const { focus, setFocus } = usePaperFocus(full, !teacher);
@@ -643,10 +646,13 @@ const NoteStage = ({
                   // 직접 쓴 쪽: 이 쪽에 붙여 저장하면 새 판에 배경으로 합성된다(새 쪽을 만들지 않는다).
                   if (ink.canAttachPhoto) return ink.attachPhoto(file);
                   // 사진 노트·선생님 쪽은 원본 그림을 덮어쓸 수 없어 단원 끝에 새 쪽으로 붙는다.
+                  uploadRewardRef.current = null;
                   const ok = await addFiles([file]);
                   showBottomToast(
                     ok
-                      ? '종이 노트 사진을 붙였어요'
+                      ? [uploadRewardRef.current, '종이 노트 사진을 붙였어요']
+                          .filter(Boolean)
+                          .join(' · ')
                       : '사진을 붙이지 못했어요. 다시 시도해 주세요.'
                   );
                   return ok;

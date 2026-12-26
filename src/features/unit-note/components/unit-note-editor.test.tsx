@@ -119,7 +119,15 @@ describe('S10 개념노트 원격 저장', () => {
 
     await waitFor(() =>
       expect(mocks.append).toHaveBeenCalledWith({
-        pages: [{ source: 'PEN', mediaId: 'media-1', cover: false }],
+        pages: [
+          {
+            source: 'PEN',
+            mediaId: 'media-1',
+            cover: false,
+            // 획을 함께 보내야 서버가 내용 있는 판으로 본다.
+            handwriting: expect.stringContaining('"strokes":[{'),
+          },
+        ],
       })
     );
     expect(screen.getByTestId('drawing-reset-version')).toHaveTextContent('1');

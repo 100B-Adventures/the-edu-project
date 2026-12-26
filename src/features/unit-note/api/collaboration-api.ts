@@ -1,5 +1,6 @@
 import { api } from '@/shared/api';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
+import { dto } from '@/entities/unit-note';
 import { z } from 'zod';
 
 const pinSchema = z.object({
@@ -162,10 +163,7 @@ export const collaborationApi = {
       z.object({
         id: z.number(),
         versionNo: z.number(),
-        reward: z
-          .object({ exp: z.number(), reason: z.string().nullable().optional() })
-          .nullable()
-          .optional(),
+        reward: dto.reward,
       })
     );
   },

@@ -13,8 +13,13 @@ import {
   useDrawingUpload,
 } from '@/shared/components/drawing';
 import { Button } from '@/shared/components/ui';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
+import {
+  serializeInkDocument,
+  strokeLayout,
+} from '@/shared/components/drawing/lib/ink-document';
 import {
   FileImage,
   FileText,
@@ -26,6 +31,7 @@ import {
 
 import { useAppendUnitNotePages } from '../hooks/use-unit-note-query';
 import { useUnitNoteUploadRows } from '../hooks/use-unit-note-upload';
+import { noteRewardText } from '../model/note-save-reward';
 
 type UnitNoteEditorProps = {
   nodeId: number;
@@ -73,9 +79,23 @@ export const UnitNoteEditor = ({
     try {
       const uploaded = await drawingUpload.uploadDrawingAsync(strokes);
       const library = await appendMutation.mutateAsync({
-        pages: [{ source: 'PEN', mediaId: uploaded.mediaId, cover: false }],
+        pages: [
+          {
+            source: 'PEN',
+            mediaId: uploaded.mediaId,
+            cover: false,
+            handwriting: serializeInkDocument({
+              text: '',
+              strokes,
+              photos: [],
+              paper: strokeLayout(strokes) ?? { w: 1000, h: 280 },
+            }),
+          },
+        ],
       });
       rememberSavedPages(library);
+      const rewardText = noteRewardText(library.reward);
+      if (rewardText) showBottomToast(rewardText);
       setStrokes([]);
       setDrawingResetVersion((version) => version + 1);
     } catch {

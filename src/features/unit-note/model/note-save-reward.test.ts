@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   DAILY_CAP_TEXT,
@@ -24,5 +24,13 @@ describe('개념노트 저장 보상(FDD §20.4.9 NW4)', () => {
     expect(noteSaveToastText(capped, 'day-1')).toBe(DAILY_CAP_TEXT);
     expect(noteSaveToastText(capped, 'day-1')).toBe(NOTE_SAVED_TEXT);
     expect(noteSaveToastText(capped, 'day-2')).toBe(DAILY_CAP_TEXT);
+  });
+
+  it('새로고침(모듈을 다시 읽음) 뒤에도 같은 날 상한 안내를 되풀이하지 않는다', async () => {
+    const capped = { exp: 0, reason: 'DAILY_CAP' };
+    expect(noteSaveToastText(capped, 'day-9')).toBe(DAILY_CAP_TEXT);
+    vi.resetModules();
+    const reloaded = await import('./note-save-reward');
+    expect(reloaded.noteSaveToastText(capped, 'day-9')).toBe(NOTE_SAVED_TEXT);
   });
 });

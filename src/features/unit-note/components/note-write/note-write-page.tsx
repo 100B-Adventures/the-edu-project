@@ -65,6 +65,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { PhotoShrinkError } from '../../lib/draft-photo';
 import {
+  noteRewardText,
   noteSaveToastText,
   type SaveReward,
 } from '../../model/note-save-reward';
@@ -359,11 +360,14 @@ export const NoteWritePage = ({
   };
   // 쪽 추가(C12, A328·A329): 지금 쓴 것을 저장하고 빈 쪽을 그 자리에 넣은 뒤 노트 상세(쪽 목록이 있는 화면)로 간다.
   const finishWithAddedPage = async (
-    result: { id: number; pageId: number },
+    result: { id: number; pageId: number; reward?: SaveReward | null },
     target: { where: AddWhere; at?: number }
   ) => {
     const savedPageId = result.pageId;
     afterNoteCreated(result);
+    const rewardText = noteRewardText(result.reward);
+    const withReward = (text: string) =>
+      [rewardText, text].filter(Boolean).join(' · ');
     try {
       const pages = savedPagesRef.current ?? unitDetail?.pages ?? [];
       const saved = pages.findIndex((page) => page.pageId === savedPageId);
@@ -375,9 +379,11 @@ export const NoteWritePage = ({
         append: appendMutation.mutateAsync,
         move: (id, position) => repository.updatePage(nodeId, id, { position }),
       });
-      showBottomToast(added ? addedPageText(added) : LIMIT_TEXT);
+      showBottomToast(withReward(added ? addedPageText(added) : LIMIT_TEXT));
     } catch {
-      showBottomToast('쪽을 넣지 못했어요. 노트에서 다시 넣어 주세요.');
+      showBottomToast(
+        withReward('쪽을 넣지 못했어요. 노트에서 다시 넣어 주세요.')
+      );
     }
     draft.clearSaved();
     void queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });

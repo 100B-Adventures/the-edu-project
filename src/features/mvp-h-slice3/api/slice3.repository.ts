@@ -1,3 +1,4 @@
+import type { SaveReward } from '@/features/unit-note/model/note-save-reward';
 import type { HandwritingRef } from '@/entities/handwriting/types';
 import { api } from '@/shared/api';
 import type { PresignBatchResponse } from '@/shared/components/editor';

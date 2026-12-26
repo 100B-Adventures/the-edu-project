@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { unitNoteKeys } from '@/entities/unit-note';
+import { noteSaveToastText } from '@/features/unit-note/model/note-save-reward';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import {
   DRAFT_PENDING_MESSAGE,
@@ -535,7 +536,10 @@ export const useNoteInk = (
         // 저장 중에 고친 것의 초안은 새 판 번호로 다시 남긴다.
         void draftRef.current().catch(notifyDraftSaveFailed);
       }
-      showBottomToast('노트를 저장했어요', { aboveTools: true });
+      showBottomToast(
+        noteSaveToastText(result.reward, undefined, '노트를 저장했어요'),
+        { aboveTools: true }
+      );
       void queryClient.invalidateQueries({
         queryKey: ['unit-note', 'page-versions', target.pageId],
       });
