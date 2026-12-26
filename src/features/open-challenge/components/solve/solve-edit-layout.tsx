@@ -457,6 +457,14 @@ export const SolveEditLayout = ({
                       height={height}
                     />
                   </div>
+                  {/* 손풀이 공개 안내(D-128). 필기 칸이 밀리거나 줄지 않게 필기 칸 아래에 둔다. */}
+                  <p
+                    data-testid="solve-share-notice"
+                    className="border-orange-3 bg-orange-1 text-text-main m-card-pad max-shell:mr-20 font-body2-normal rounded-xl border px-4 py-3"
+                  >
+                    이 손풀이는 이 문제를 푼 사람들에게 내 이름과 함께 보여요.
+                    맞든 틀리든 올라가고, 언제든 내릴 수 있어요.
+                  </p>
                 </>
               )}
             />

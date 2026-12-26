@@ -220,6 +220,26 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
     expect(screen.getByTestId('challenge-submit-button')).toBeInTheDocument();
   });
 
+  test('D-128 로그인 학생 풀이 화면에도 손풀이 공개 안내가 뜨고, 서버에 없는 30일 삭제는 말하지 않는다', () => {
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: baseChallenge,
+      isLoading: false,
+      isError: false,
+    } as never);
+
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId={CHALLENGE_ID}
+        isLoggedIn
+      />
+    );
+
+    const notice = screen.getByTestId('solve-share-notice');
+    expect(notice).toHaveTextContent('내 이름과 함께 보여요');
+    expect(notice).toHaveTextContent('언제든 내릴 수 있어요');
+    expect(notice).not.toHaveTextContent('30일');
+  });
+
   test('선택지가 없는 문제(주관식 등)는 풀이 UI 대신 미지원 안내를 보여준다', () => {
     vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
       data: { ...baseChallenge, choices: [] },
