@@ -107,7 +107,7 @@ export const MemberStrip = ({
       aria-label="구성원"
       aria-busy={query.isPending}
       data-testid="office-member-strip"
-      className="border-line-line1 rounded-card p-card-pad gap-content-gap flex scroll-mt-20 flex-col border bg-white"
+      className="office-card border-line-line1 rounded-card p-card-pad gap-content-gap flex scroll-mt-20 flex-col border bg-white"
     >
       <div className="gap-content-gap flex flex-wrap items-baseline">
         <h2

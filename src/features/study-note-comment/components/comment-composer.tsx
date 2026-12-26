@@ -10,6 +10,7 @@ import {
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import {
   TextEditor,
+  getEditorTextLength,
   hasMeaningfulEditorContent,
   prepareContentForSave,
 } from '@/shared/components/editor';
@@ -21,6 +22,7 @@ import {
   classifyStudyNoteCommentError,
   handleApiError,
 } from '@/shared/lib/errors';
+import { ShowErrorToast } from '@/shared/lib/toast';
 import { useMemberStore } from '@/store';
 import type { JSONContent } from '@tiptap/react';
 
@@ -68,6 +70,11 @@ export const CommentComposer = ({
   const authorName = member?.name ?? roleLabel;
 
   const onSubmit = () => {
+    if (getEditorTextLength(value) > 3000) {
+      ShowErrorToast('API_ERROR', '3000자 이상은 입력하실 수 없습니다.');
+      return;
+    }
+
     const { contentString, mediaIds } = prepareContentForSave(value);
 
     mutate(
