@@ -36,7 +36,7 @@ import {
   courseChoices,
 } from './checkout-parts';
 import { CheckoutSummary } from './checkout-summary';
-import { Slice3Page, Slice3Status } from './slice3-layout';
+import { Slice3Header, Slice3Page, Slice3Status } from './slice3-layout';
 
 type TossPayment = {
   requestPayment(input: {
@@ -447,7 +447,13 @@ export const CheckoutPage = () => {
 
   return (
     <Slice3Page
-      title="결제"
+      // 시안 checkout.html `.cw h1` 은 폰에서도 28px 이다(공용 제목의 폰 22px 를 이 화면만 올린다).
+      hero={
+        <Slice3Header
+          title="결제"
+          titleClassName="max-shell:text-odok-ptitle"
+        />
+      }
       width="narrow"
       asideRatio="aside-340"
       aside={

@@ -122,7 +122,7 @@ export const CheckoutSummary = ({
       data-testid="checkout-summary"
       className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col gap-3 border bg-white"
     >
-      <div className="font-body2-heading text-gray-9 flex justify-between">
+      <div className="font-body2-heading text-gray-10 flex justify-between">
         <span>상품</span>
         <span>{loading ? '–' : won(amount)}</span>
       </div>
@@ -179,13 +179,16 @@ export const CheckoutSummary = ({
         </Button>
       )}
       {/* 시안 .sum label: 네모 체크박스. 눈에 보이는 상자만 16px, 누르는 칸은 44px. */}
-      <label className="font-caption-normal text-gray-9 gap-content-gap flex cursor-pointer items-center">
-        <TouchCheckbox
-          boxClassName="size-4 rounded-xs!"
-          aria-label="환불 안내 동의"
-          checked={agreed}
-          onChange={(event) => onAgreeChange(event.target.checked)}
-        />
+      <label className="font-caption-normal text-gray-9 flex cursor-pointer items-center">
+        {/* 누르는 칸 44px 의 빈 왼쪽 14px 을 당겨 상자를 안내 글 왼쪽 선에 맞춘다(시안 .sum label). */}
+        <span className="-ml-3.5 inline-flex">
+          <TouchCheckbox
+            boxClassName="size-4 rounded-xs!"
+            aria-label="환불 안내 동의"
+            checked={agreed}
+            onChange={(event) => onAgreeChange(event.target.checked)}
+          />
+        </span>
         {digital
           ? '디지털 상품은 열람 뒤 환불이 어려워요'
           : '시작 전날까지 전액 환불'}

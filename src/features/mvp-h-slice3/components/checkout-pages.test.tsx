@@ -611,5 +611,17 @@ describe('이론편 쿠폰·비회원 로그인·기본 상품 (M10·M96·A035·
       await screen.findByTestId('checkout-coupon-policy')
     ).toHaveTextContent('58일 프로그램은 쿠폰 없이 결제해요');
     expect(screen.queryByTestId('checkout-coupon')).toBeNull();
+    // 디자인 비교 D7: 안내 본문은 옅은 회색이 아니라 본문색(시안 checkout.html .msg)
+    expect(screen.getByText(/실전편 메일 쿠폰은/)).toHaveClass(
+      'text-text-main'
+    );
+    // 시안 대조: 상품·금액 줄은 본문 보조색(ink-2), 상품 부제는 굵게, 폰 제목 28px
+    expect(screen.getByText('상품').parentElement).toHaveClass('text-gray-10');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass(
+      'max-shell:text-odok-ptitle'
+    );
+    expect(screen.getByText(/선생님 확인 뒤 시작/)).toHaveClass(
+      'font-caption-heading'
+    );
   });
 });

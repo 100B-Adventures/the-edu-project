@@ -109,6 +109,10 @@ describe('결제 완료(시안 pay-done.html)', () => {
       '실전편 메일 신청자 무료 · PDF'
     );
     expect(mocks.confirmOrder).not.toHaveBeenCalled();
+    // 디자인 비교 D8: 다음 할 일 안내 줄 색은 시안 .nx small(ink-2)
+    expect(screen.getByText(/PDF 파일은 준비 중이에요/)).toHaveClass(
+      'text-gray-10'
+    );
   });
 });
 

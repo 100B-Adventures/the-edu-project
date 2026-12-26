@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
+import { SectionTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { ChevronRight, Ticket } from 'lucide-react';
 
@@ -152,9 +153,7 @@ export const PublicEntryCards = ({
       className="gap-block-gap flex flex-col"
     >
       <div className="gap-inline-gap flex flex-col">
-        <h2 className="font-headline2-heading text-text-main">
-          전자책부터, 이 순서로 와요
-        </h2>
+        <SectionTitle>전자책부터, 이 순서로 와요</SectionTitle>
         <p className="font-body2-normal text-gray-9">
           읽고 · 내 수준을 재고 · 58일을 시작해요
         </p>

@@ -17,7 +17,9 @@ export const LevelIntroHeading = () => (
   <h1 className="font-display-intro text-text-main">
     25분 뒤,
     <br />
-    <em className="text-orange-9 not-italic">내 풀이가 리포트가 돼요</em>
+    <em className="text-orange-9 whitespace-nowrap not-italic">
+      내 풀이가 리포트가 돼요
+    </em>
   </h1>
 );
 
@@ -97,17 +99,19 @@ const LevelResultPreview = ({ cohortText }: { cohortText?: string | null }) => (
       <ol
         aria-label="노트 습관 5단계 중 2단계"
         data-testid="level-habit-steps"
-        className="flex items-center gap-2"
+        className="before:bg-gray-3 relative flex items-center justify-between before:absolute before:inset-x-3 before:top-1/2 before:h-0.5"
       >
+        {/* 시안 .lv5: 선으로 이은 5칸. 지난 칸은 주황 테두리, 지금 칸은 채움 + 옅은 고리. */}
         {[1, 2, 3, 4, 5].map((step) => (
           <li
             key={step}
             data-state={step < 2 ? 'done' : step === 2 ? 'current' : 'todo'}
             className={cn(
-              'font-caption-heading flex size-6 items-center justify-center rounded-full border',
-              step <= 2
-                ? 'border-orange-9 bg-orange-9 text-white'
-                : 'border-line-line1 text-gray-9 bg-white'
+              'font-caption-heading relative flex size-6 items-center justify-center rounded-full border-2',
+              step < 2 && 'border-orange-9 text-orange-9 bg-white',
+              step === 2 &&
+                'border-orange-9 bg-orange-9 ring-orange-1 text-white ring-4',
+              step > 2 && 'border-gray-3 text-gray-9 bg-white'
             )}
           >
             {step}
@@ -207,10 +211,18 @@ export const LevelRoute = () => (
     data-testid="level-route"
     className="font-caption-heading text-gray-10 gap-inline-gap flex flex-wrap items-center"
   >
+    {/* 시안 .v318-route i: 진한 주황에서 옅어지는 점 3개 */}
+    <span
+      aria-hidden
+      data-testid="level-route-dots"
+      className="mr-2 flex gap-5"
+    >
+      <i className="bg-orange-9 size-2 rounded-full" />
+      <i className="bg-orange-6 size-2 rounded-full" />
+      <i className="bg-orange-4 size-2 rounded-full" />
+    </span>
     <span>지금 성적·풀이 입력</span>
-    <span aria-hidden>·</span>
     <span>25분</span>
-    <span aria-hidden>·</span>
     <b className="text-orange-10">AI 시각 리포트</b>
   </p>
 );
@@ -275,12 +287,12 @@ export const LevelIntro = ({
             ? '레벨 테스트 시작 · 약 25분'
             : `${count}/3 · 셋 다 맞으면 시작`}
         </Button>
-        <p className="font-caption-normal text-gray-9">
+        <p className="font-caption-normal text-gray-9 text-center">
           떨어져도 지금 수준과 갈 방향을 받아 가요
         </p>
         <p
           data-testid="level-guest-note"
-          className="font-caption-normal text-gray-9"
+          className="font-caption-normal text-gray-9 text-center"
         >
           로그인 없이 시작해요. 결과를 저장할 때만 카카오로 3초 로그인.
         </p>

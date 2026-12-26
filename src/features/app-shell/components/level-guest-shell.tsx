@@ -13,6 +13,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useShellTrackQuery } from '../hooks/use-shell-track';
 import type { NavItem } from '../model/nav-config';
 import { buildPublicTabs } from '../model/public-frame';
+import { useShellSubValue } from '../model/shell-sub';
 import { NavIcon } from './nav-icon';
 import { OdokLogo } from './odok-logo';
 import { StudentGate } from './student-gate';
@@ -55,7 +56,7 @@ const GuestNavLink = ({ item }: { item: NavItem }) => {
 export const LevelGuestShell = ({
   children,
   title = '58일 레벨 테스트',
-  subtitle = '오독공 4기 · 11/24 시작',
+  subtitle,
   backHref,
   guestFooter,
   allowOneToOne = false,
@@ -71,6 +72,9 @@ export const LevelGuestShell = ({
   allowOneToOne?: boolean;
 }) => {
   const session = useSession();
+  // 부제를 안 주면 화면이 올린 글(레벨 테스트의 서버 기수 이름)을 쓴다.
+  const shellSub = useShellSubValue();
+  const sub = subtitle === undefined ? shellSub : subtitle;
   const role = session.member?.role;
   // R15-12: 로그인한 학생·선생님은 비회원 틀(로그인 버튼·둘러보기 사이드바) 대신 자기 역할 셸을 쓴다.
   const track = useShellTrackQuery(role === 'ROLE_STUDENT').data?.track;
@@ -170,10 +174,8 @@ export const LevelGuestShell = ({
             <p className="font-headline2-heading text-gray-12 truncate">
               {title}
             </p>
-            {subtitle && (
-              <p className="font-caption-normal text-gray-9 truncate">
-                {subtitle}
-              </p>
+            {sub && (
+              <p className="font-caption-normal text-gray-9 truncate">{sub}</p>
             )}
           </div>
         </div>

@@ -124,7 +124,7 @@ const NextCard = ({
       <b className="text-odok-done-card-title text-text-main block font-bold">
         {title}
       </b>
-      <small className="text-gray-9 font-bold">{meta}</small>
+      <small className="text-gray-10 font-bold">{meta}</small>
     </div>
     {href ? (
       <Button
