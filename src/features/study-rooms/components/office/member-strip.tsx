@@ -93,7 +93,9 @@ export const MemberStrip = ({
   });
   const query = role === 'teacher' ? teacherQuery : studentQuery;
   const stripStudents = pickStripStudents(
-    transformMembersData(query.data?.data)
+    transformMembersData(query.data?.data),
+    MEMBER_STRIP_LIMIT,
+    grid && role === 'teacher'
   );
   // 격자는 선생님 1 + 학생으로 8칸. 학생이 7명을 넘으면 학생 6명 + "+N" 칸.
   const gridLimit = memberCounts.student > 7 ? 6 : 7;

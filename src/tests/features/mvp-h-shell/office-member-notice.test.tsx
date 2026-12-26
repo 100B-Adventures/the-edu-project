@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { pickStripStudents } from '@/features/study-rooms/components/office/member-strip-model';
 import { OfficeFrame } from '@/features/study-rooms/components/office/office-frame';
 import {
   cleanup,
@@ -562,5 +563,19 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     for (const id of ['office-stat-submitted', 'office-stat-unsubmitted']) {
       expect(screen.getByTestId(id)).toHaveAttribute('href', `#${strip.id}`);
     }
+  });
+
+  it('T-TROOM-MEMBER-1 미제출 학생을 먼저 두고 나머지 순서는 그대로, 자르기는 정렬 뒤에', () => {
+    const list = [true, false, null, true, false].map((submittedToday, id) => ({
+      id,
+      role: 'ROLE_STUDENT',
+      isTerminated: false,
+      submittedToday,
+    })) as unknown as Parameters<typeof pickStripStudents>[0];
+    const ids = (limit: number, first?: boolean) =>
+      pickStripStudents(list, limit, first).map((m) => m.id);
+    expect(ids(12)).toEqual([0, 1, 2, 3, 4]);
+    expect(ids(12, true)).toEqual([1, 4, 0, 2, 3]);
+    expect(ids(2, true)).toEqual([1, 4]);
   });
 });

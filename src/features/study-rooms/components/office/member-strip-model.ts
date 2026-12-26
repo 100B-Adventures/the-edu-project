@@ -6,11 +6,20 @@ export const MEMBER_STRIP_LIMIT = 12;
 /** 줄에 올릴 학생: 학부모·종료된 학생은 빼고, 앞에서 LIMIT 명. */
 export const pickStripStudents = (
   members: readonly StudyNoteMember[],
-  limit: number = MEMBER_STRIP_LIMIT
-): StudyNoteMember[] =>
-  members
-    .filter((m) => m.role === 'ROLE_STUDENT' && !m.isTerminated)
-    .slice(0, limit);
+  limit: number = MEMBER_STRIP_LIMIT,
+  unsubmittedFirst = false
+): StudyNoteMember[] => {
+  const students = members.filter(
+    (m) => m.role === 'ROLE_STUDENT' && !m.isTerminated
+  );
+  // '오늘 미제출' 칩을 눌러 온 선생님이 그 학생을 보도록. 안에서의 순서는 그대로 둔다.
+  if (unsubmittedFirst)
+    students.sort(
+      (a, b) =>
+        Number(a.submittedToday !== false) - Number(b.submittedToday !== false)
+    );
+  return students.slice(0, limit);
+};
 
 /** 머리 카드 구성원 수(전체) 에서 줄에 보인 수를 뺀 나머지. 음수는 0. */
 export const hiddenStudentCount = (total: number, shown: number) =>
