@@ -1305,3 +1305,15 @@ WEAKEST_LINE: "학년은 유지한 채 난이도나 단원 조건을 바꿔 다�
 
 - 화면 맨 위 끊김 띠 = 토큰 `odok-warn-bg` · `odok-warn-text` · `odok-warn-line`(시안 `_edge.js .ed-bar-warn`).
 - 못 불러온 그림·카드 자리 = 공용 `EdgeCard`(아이콘 · 제목 · 한 줄 · '다시', 빈 자리는 점선).
+
+### 레벨 테스트 첫 화면·결제 카드 (2026-12-27, 시안 3.1.9 level.html · checkout.html)
+
+| 자리 | 값 | 토큰·variant |
+| --- | --- | --- |
+| 레벨 첫 화면 2단 | 1280 이상 2단 세로 가운데, 1279 이하 1단(결과 예시가 아래), 왼쪽 묶음 480 이하 | `odok-wide:` |
+| 1024~1100 본문 칸 위 여백 | 28 | `max-odok-pane:` |
+| 큰 제목 | 1023 이하 36, 1024 이상 52, 줄 높이 1.12 (320 은 넘치지 않게 칸 폭에 맞춤) | `font-display-intro` |
+| 시작 단추 | 56/18, 1024 이상 64/21, 잠긴 바탕 `#f1efeb` | `Button size="intro"` |
+| 받는 학생 카드 | 모서리 18, 제목 19/850, 줄 60 | `rounded-odok-intro`, `--text-odok-card-head` |
+| 결제 카드 | 안여백 20, 모서리 20, 상품명 19/700, 결제 금액 22/900 | `Card roomy` |
+| 결제 단추 | 56/17 | `Button size="checkout"` |

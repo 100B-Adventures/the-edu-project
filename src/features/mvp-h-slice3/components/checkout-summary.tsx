@@ -61,7 +61,7 @@ export const CheckoutSummary = ({
       <aside
         aria-label="주문 요약"
         data-testid="checkout-summary"
-        className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col gap-3 border bg-white"
+        className="border-line-line1 rounded-odok-panel flex min-w-0 flex-col gap-3 border bg-white p-5"
       >
         <div className="font-body2-heading text-gray-9 flex justify-between">
           <span>상품</span>
@@ -72,7 +72,7 @@ export const CheckoutSummary = ({
           <span />
         </div>
         <div
-          className="border-line-line1 font-headline2-heading text-text-main pt-content-gap flex justify-between border-t"
+          className="border-line-line1 text-text-main pt-content-gap flex justify-between border-t text-[length:var(--text-odok-ptitle-sm)] font-black"
           aria-live="polite"
         >
           <span>낼 금액</span>
@@ -88,7 +88,7 @@ export const CheckoutSummary = ({
           </p>
         )}
         <Button
-          size="cta"
+          size="checkout"
           data-testid="checkout-free-submit"
           onClick={onSubmit}
           isLoading={busy}
@@ -120,7 +120,7 @@ export const CheckoutSummary = ({
     <aside
       aria-label="주문 요약"
       data-testid="checkout-summary"
-      className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col gap-3 border bg-white"
+      className="border-line-line1 rounded-odok-panel flex min-w-0 flex-col gap-3 border bg-white p-5"
     >
       <div className="font-body2-heading text-gray-10 flex justify-between">
         <span>상품</span>
@@ -133,7 +133,7 @@ export const CheckoutSummary = ({
         </div>
       )}
       <div
-        className="border-line-line1 font-headline2-heading text-text-main pt-content-gap flex justify-between border-t"
+        className="border-line-line1 text-text-main pt-content-gap flex justify-between border-t text-[length:var(--text-odok-ptitle-sm)] font-black"
         aria-live="polite"
       >
         <span>결제</span>
@@ -151,7 +151,7 @@ export const CheckoutSummary = ({
           </p>
           <Button
             asChild
-            size="cta"
+            size="checkout"
             className="w-full"
           >
             <Link
@@ -169,7 +169,7 @@ export const CheckoutSummary = ({
         </>
       ) : (
         <Button
-          size="cta"
+          size="checkout"
           onClick={onSubmit}
           isLoading={busy}
           disabled={disabled || busy || loading || !agreed}

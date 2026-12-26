@@ -8,13 +8,21 @@ type CardProps = React.ComponentPropsWithRef<'section'> & {
    * (움직임 값은 DESIGN.md §5.1 의 --motion-* 토큰, 동작 줄이기 설정을 지킨다).
    */
   interactive?: boolean;
+  /** 안여백 20 · 모서리 20 인 큰 카드(시안 checkout.html `.pd`·`.box`). */
+  roomy?: boolean;
 };
 type CardSectionProps = React.ComponentPropsWithRef<'div'>;
 
-const CardRoot = ({ className, interactive = false, ...props }: CardProps) => (
+const CardRoot = ({
+  className,
+  interactive = false,
+  roomy = false,
+  ...props
+}: CardProps) => (
   <section
     className={cn(
-      'border-line-line1 rounded-card p-card-pad min-w-0 border bg-white',
+      'border-line-line1 min-w-0 border bg-white',
+      roomy ? 'rounded-odok-panel p-5' : 'rounded-card p-card-pad',
       interactive && 'card-lift',
       className
     )}
