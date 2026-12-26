@@ -128,7 +128,7 @@ describe('1:1 신청 대상 찾기(FDD §20 lesson.teacher)', () => {
 });
 
 describe('수업노트 판서·링크 읽기(R15-05)', () => {
-  it('T-ELM-R1505 attachments 응답을 {boards, links} 로 읽고 어긋나면 빈 값', () => {
+  it('T-ELM-R1505 attachments 응답을 {boards, links, lessonBoards} 로 읽고 어긋나면 빈 값', () => {
     const ok = parseAttachments({
       boards: [{ id: 1, mediaId: 5, url: 'https://x/a.png', sortNo: 0 }],
       links: [{ id: 2, url: 'https://youtu.be/x', title: '도함수' }],
@@ -139,11 +139,26 @@ describe('수업노트 판서·링크 읽기(R15-05)', () => {
       url: 'https://youtu.be/x',
       title: '도함수',
     });
-    expect(parseAttachments(null)).toEqual({ boards: [], links: [] });
-    expect(parseAttachments({ boards: 'x', links: 3 })).toEqual({
+    const empty = { boards: [], links: [], lessonBoards: [] };
+    expect(parseAttachments(null)).toEqual(empty);
+    expect(
+      parseAttachments({ boards: 'x', links: 3, lessonBoards: 'y' })
+    ).toEqual(empty);
+  });
+
+  it('T-ELM-R1505 lessonBoards 는 있으면 순서대로, 옛 서버처럼 없으면 빈 목록', () => {
+    const lessonBoards = ['https://x/body.png', 'https://x/a.png'];
+    expect(parseAttachments({ lessonBoards })).toEqual({
       boards: [],
       links: [],
+      lessonBoards,
     });
+    expect(
+      parseAttachments({
+        boards: [{ id: 1, mediaId: 5, url: 'https://x/a.png', sortNo: 0 }],
+        links: [],
+      }).lessonBoards
+    ).toEqual([]);
   });
 });
 
