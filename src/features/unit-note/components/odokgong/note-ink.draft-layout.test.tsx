@@ -160,4 +160,37 @@ describe('노트 상세 펜: 초안에서 잘린 사진의 자리와 옛 배경'
     await waitFor(() => expect(view.result.current.photos).toHaveLength(1));
     expect(view.result.current.photos[0]!.mediaId).toBe('other-device');
   });
+
+  const resume = async (lost: object[], kept: string[] = ['k']) => {
+    mocks.versions.mockResolvedValue([
+      version(2, { photos: ['a', 'k', 'b'].map(saved) }),
+    ]);
+    mocks.drafts.set(
+      'view:12:91',
+      JSON.stringify({
+        base: 2,
+        strokes: [],
+        photos: kept.map((id) => ({ ...saved(id), dataUrl: null })),
+        lost,
+      })
+    );
+    const view = await open();
+    await waitFor(() => expect(view.result.current.dirty).toBe(true));
+    return view.result.current.photos.map((photo) => photo.id);
+  };
+
+  it('T-NINK-LAY-4 자리를 안 적은 옛 초안의 잘린 사진 둘은 원래 순서로 살아난다', async () => {
+    expect(await resume([{ id: 'a' }, { id: 'b' }])).toEqual(['a', 'b', 'k']);
+  });
+
+  it('T-NINK-LAY-5 서버에 없는 사진이 있으면 뒤 사진의 자리를 당긴다', async () => {
+    const ids = await resume(
+      [
+        { id: 'gone', index: 0 },
+        { id: 'a', index: 2 },
+      ],
+      ['k', 'b']
+    );
+    expect(ids).toEqual(['k', 'a', 'b']);
+  });
 });

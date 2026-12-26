@@ -67,6 +67,7 @@ describe('노트 상세 펜: 저장 뒤 원본 그림 감춤', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.drafts.clear();
+    mocks.gate = null;
     mocks.saveVersion.mockResolvedValue({ id: 2, versionNo: 2 });
     mocks.versions.mockResolvedValue([
       {
@@ -145,7 +146,6 @@ describe('노트 상세 펜: 저장 뒤 원본 그림 감춤', () => {
     await act(async () => done());
     await waitFor(() => expect(view.result.current.locked).toBe(false));
     expect(view.result.current.hideImage).toBe(false);
-    mocks.gate = null;
   });
 
   it('T-NINK-SAVE-5 저장 뒤 고치는 중에 상세가 도착해도 고친 것과 되돌리기가 남는다', async () => {
@@ -193,5 +193,15 @@ describe('노트 상세 펜: 저장 뒤 원본 그림 감춤', () => {
     view.rerender({ replaced: true, pageId: 91 });
     await act(async () => undefined);
     expect(view.result.current.hideImage).toBe(false);
+  });
+
+  it('T-NINK-SAVE-8 처음 저장한 뒤 상세가 감춤을 알리면 원본을 감춘다', async () => {
+    mocks.versions.mockResolvedValue([]);
+    const view = await open(false);
+    await act(async () => view.result.current.save());
+    await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+    await act(async () => undefined);
+    view.rerender({ replaced: true, pageId: 91 });
+    await waitFor(() => expect(view.result.current.hideImage).toBe(true));
   });
 });
