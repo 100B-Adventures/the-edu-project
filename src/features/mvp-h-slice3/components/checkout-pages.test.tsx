@@ -121,6 +121,8 @@ describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
     await screen.findByTestId('checkout-choice');
     const card = screen.getByTestId('checkout-product');
     const choice = screen.getByTestId('checkout-choice');
+    // 시안 checkout.html `.pd`: 그림과 글 사이 16px
+    expect(card.firstElementChild).toHaveClass('gap-4');
     const methods = screen.getByTestId('checkout-methods');
     expect(follows(card, choice)).toBe(true);
     expect(follows(choice, methods)).toBe(true);
