@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   submit: vi.fn(),
   programDay: vi.fn(),
   ensureConsent: vi.fn(),
+  consentOptions: vi.fn(),
 }));
 
 vi.mock('@/entities/handwriting', () => ({
@@ -23,10 +24,10 @@ vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
   },
 }));
 vi.mock('@/features/solution-note/use-handwriting-consent', () => ({
-  useHandwritingConsent: () => ({
-    ensureConsent: mocks.ensureConsent,
-    consentDialog: null,
-  }),
+  useHandwritingConsent: (options: unknown) => {
+    mocks.consentOptions(options);
+    return { ensureConsent: mocks.ensureConsent, consentDialog: null };
+  },
 }));
 
 const input = {
@@ -71,6 +72,14 @@ describe('useDayNoteSubmit (F-30)', () => {
       input.referenceAnchors,
       REF
     );
+  });
+
+  test('동의 창은 거절해도 그림이 저장된다고 알린다', () => {
+    setup();
+    expect(mocks.consentOptions).toHaveBeenCalledWith({
+      description:
+        '쓴 순서(획)까지 함께 저장할까요? 동의하지 않아도 그림은 저장돼요.',
+    });
   });
 
   test('저장을 거절하면 획 없이 PNG 만 올린다', async () => {
@@ -140,6 +149,25 @@ describe('useDayNoteSubmit (F-30)', () => {
   test('다른 기기가 먼저 낸 날이면 성공으로 보지 않는다', async () => {
     await serverHas('other device');
     await expect(run(setup())).rejects.toBeInstanceOf(DayAlreadySubmittedError);
+  });
+
+  test('응답을 잃은 뒤 더 쓰고 올리기가 실패하면, 옛 그림이 남아 있어도 성공이 아니다', async () => {
+    await serverHas('mine');
+    mocks.programDay.mockResolvedValueOnce({ submitted: false });
+    const result = setup();
+    await expect(run(result)).rejects.toThrow('network');
+    mocks.upload.mockRejectedValueOnce(new Error('put'));
+    await expect(
+      run(result, { ...input, strokes: [{}, {}] as never })
+    ).rejects.toBeInstanceOf(DayAlreadySubmittedError);
+  });
+
+  test('비교용 그림 읽기에는 시간 제한이 있다', async () => {
+    await serverHas('mine');
+    await run(setup());
+    expect(fetch).toHaveBeenCalledWith('https://files.test/a.png', {
+      signal: expect.any(AbortSignal),
+    });
   });
 
   test('제출 그림이 없거나 못 읽으면 성공으로 보지 않는다', async () => {
