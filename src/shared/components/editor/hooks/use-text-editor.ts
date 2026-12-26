@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { createNotionExtensions } from '@/shared/components/editor/model/extensions';
 import { NotionEditorProps } from '@/shared/components/editor/types';
 import {
-  checkEditorImage,
   validateAttachmentFile,
+  validateImageFile,
 } from '@/shared/components/editor/utils';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { cn } from '@/shared/lib';
 import { Editor, useEditor } from '@tiptap/react';
 
@@ -124,13 +125,19 @@ export const useTextEditor = ({
         const { imageFiles, attachmentFiles } = collectFilesFromItems(items);
 
         // 글과 함께 붙인 것 가운데 받을 파일이 하나도 없으면 글 붙여넣기를 막지 않는다.
-        const accepted =
-          imageFiles.some((file) => checkEditorImage(file).valid) ||
-          attachmentFiles.some((file) => validateAttachmentFile(file).valid);
+        // 줄여야 하는 큰 사진도 여기서는 못 받는 것으로 친다. 글이 있으면 글을 살린다.
+        const checks = [
+          ...imageFiles.map(validateImageFile),
+          ...attachmentFiles.map(validateAttachmentFile),
+        ];
         const hasText = event.clipboardData?.types.some((type) =>
           type.startsWith('text/')
         );
-        if (!accepted && hasText) return false;
+        if (hasText && checks.every((check) => !check.valid)) {
+          const dropped = checks.find((check) => check.error)?.error;
+          if (dropped) showBottomToast(dropped);
+          return false;
+        }
 
         if (imageFiles.length > 0 || attachmentFiles.length > 0) {
           event.preventDefault();

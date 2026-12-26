@@ -433,7 +433,7 @@ export const transformContentForSave = (
  * 지금 올리고 있는 사진·파일이 있는가. 올리는 중 표시가 남은 채 저장된 옛 글(media://upload-…)은
  * 고쳐 저장할 수 있어야 하므로, 아직 로컬 주소(blob)이거나 주소가 없는 것만 센다.
  */
-const hasPendingUpload = (node: EditorContent): boolean => {
+export const hasPendingUpload = (node: EditorContent): boolean => {
   const attrs = node.attrs as Record<string, unknown> | undefined;
   if (attrs?.isUploading) {
     const address = String(attrs.src ?? attrs.url ?? '');
@@ -441,6 +441,24 @@ const hasPendingUpload = (node: EditorContent): boolean => {
   }
   return Array.isArray(node.content) && node.content.some(hasPendingUpload);
 };
+
+/** 올리는 중이라 저장을 멈췄다는 오류. 사람에게는 이미 알렸으므로 결함 기록에 남기지 않는다. */
+export class UploadPendingError extends Error {
+  constructor() {
+    super(UPLOAD_ERROR_MESSAGES.UPLOAD_IN_PROGRESS);
+    this.name = 'UploadPendingError';
+  }
+}
+
+// 저장을 부르는 화면이 많아 여기 한 곳에서 거둔다(비동기 제출은 unhandledrejection, 클릭 처리는 error).
+if (typeof window !== 'undefined') {
+  window.addEventListener('unhandledrejection', (event) => {
+    if (event.reason instanceof UploadPendingError) event.preventDefault();
+  });
+  window.addEventListener('error', (event) => {
+    if (event.error instanceof UploadPendingError) event.preventDefault();
+  });
+}
 
 /**
  * 저장용 content JSON 문자열과 mediaIds를 반환합니다.
@@ -454,7 +472,7 @@ export const prepareContentForSave = (
   // 올리는 중인 것은 임시 번호뿐이라 저장하면 사진이 영영 깨진다. 여기서 제출을 멈춘다.
   if (hasPendingUpload(content)) {
     showBottomToast(UPLOAD_ERROR_MESSAGES.UPLOAD_IN_PROGRESS);
-    throw new Error(UPLOAD_ERROR_MESSAGES.UPLOAD_IN_PROGRESS);
+    throw new UploadPendingError();
   }
 
   const { content: transformedContent, mediaIds } =

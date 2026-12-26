@@ -6,6 +6,7 @@ import {
   PresignBatchResponse,
   UseImageUploadOptions,
 } from '../types';
+import { putSignal } from './put-signal';
 
 type UploadImageParams = {
   file: File;
@@ -47,6 +48,7 @@ const uploadImageApi = async ({
     method: 'PUT',
     headers: mediaAsset.headers,
     body: file,
+    signal: putSignal(file),
   });
 
   if (!uploadResponse.ok) {
@@ -95,6 +97,7 @@ const uploadImageBatchApi = async ({
         method: 'PUT',
         headers: mediaAsset.headers,
         body: file,
+        signal: putSignal(file),
       });
 
       if (!uploadResponse.ok) {

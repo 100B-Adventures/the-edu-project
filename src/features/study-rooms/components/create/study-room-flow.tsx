@@ -41,6 +41,7 @@ import {
   mergeResolvedContentWithMediaIds,
   parseEditorContent,
 } from '@/shared/components/editor';
+import { hasPendingUpload } from '@/shared/components/editor/utils';
 import { Form } from '@/shared/components/ui/form';
 import { PRIVATE } from '@/shared/constants';
 import { trackStudyroomCreateSuccess } from '@/shared/lib/analytics';
@@ -48,7 +49,6 @@ import { classifyPreviewError, handleApiError } from '@/shared/lib/errors';
 import { useMemberStore } from '@/store';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { JSONContent } from '@tiptap/react';
 
 import { useUpdateStudyRoom } from '../sidebar/services/query';
 
@@ -88,11 +88,6 @@ export const fieldsPerStep: Record<Step, FieldPath<StudyRoomFormValues>[]> = {
     'schoolInfo.schoolLevel',
     'schoolInfo.grade',
   ],
-};
-
-const hasUploadingNode = (node: JSONContent): boolean => {
-  if (node.attrs?.isUploading === true) return true;
-  return (node.content ?? []).some(hasUploadingNode);
 };
 
 export default function StudyRoomFlow({
@@ -315,7 +310,7 @@ export default function StudyRoomFlow({
 
   const characteristic = methods.watch('characteristic');
   const isCharacteristicUploading = useMemo(
-    () => hasUploadingNode(characteristic),
+    () => hasPendingUpload(characteristic),
     [characteristic]
   );
 
@@ -360,7 +355,7 @@ export default function StudyRoomFlow({
           {step === 'profile' && (
             <StepTwo
               mode={mode}
-              disabled={isMutating}
+              disabled={isMutating || isCharacteristicUploading}
               canSubmitEdit={canSubmitEdit}
               onCancel={handleCancel}
               onRequestEdit={() =>
