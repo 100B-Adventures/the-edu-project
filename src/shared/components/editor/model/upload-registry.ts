@@ -6,6 +6,12 @@ const uploads = new Map<string, UploadResult | 'sending'>();
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
+/** 서버에 올라가기 전의 주소(미리보기용 blob 이거나 비어 있음). */
+export const isLocalAddress = (attrs: Record<string, unknown>) => {
+  const address = String(attrs.src ?? attrs.url ?? '');
+  return address === '' || address.startsWith('blob:');
+};
+
 export const startUpload = (id: string) => {
   uploads.set(id, 'sending');
   notify();

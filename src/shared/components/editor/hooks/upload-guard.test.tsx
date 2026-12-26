@@ -1,8 +1,14 @@
+import { useState } from 'react';
+
 import { PhotoUploadError } from '@/shared/components/drawing/model/upload-ink-photo';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
+import type { JSONContent } from '@tiptap/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { startUpload } from '../model/upload-registry';
+import { UPLOAD_ERROR_MESSAGES } from '../constants';
+import { finishUpload, startUpload } from '../model/upload-registry';
+import { TextEditor } from '../ui/text-editor';
 import {
   UploadPendingError,
   hasPendingUpload,
@@ -531,5 +537,42 @@ describe('편집기 업로드 지킴', () => {
 
     expect([handled, preventDefault.mock.calls.length]).toEqual([true, 1]);
     expect(onImageUpload).toHaveBeenCalledWith(big);
+  });
+
+  it('다시 만든 편집기는 끝난 결과를 넣고, 올린 적 없는 자리표시는 지우며 알린다', async () => {
+    startUpload('upload-done');
+    finishUpload('upload-done', { mediaId: 'm9', isUploading: false });
+    const node = (mediaId: string) => ({
+      type: 'image',
+      attrs: { src: 'blob:x', mediaId, isUploading: true },
+    });
+    const onChange = vi.fn();
+
+    const Field = () => {
+      const [value, setValue] = useState<JSONContent>({
+        type: 'doc',
+        content: [node('upload-done'), node('upload-other-tab')],
+      });
+      return (
+        <TextEditor
+          value={value}
+          onChange={(next) => {
+            setValue(next);
+            onChange(next);
+          }}
+        />
+      );
+    };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Field />
+      </QueryClientProvider>
+    );
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    const saved = prepareContentForSave(onChange.mock.lastCall![0]);
+    expect(saved.mediaIds).toEqual(['m9']);
+    expect(mocks.toast.mock.calls).toEqual([
+      [UPLOAD_ERROR_MESSAGES.UPLOAD_ABANDONED],
+    ]);
   });
 });

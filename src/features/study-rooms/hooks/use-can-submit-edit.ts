@@ -3,8 +3,10 @@ import { Control, useWatch } from 'react-hook-form';
 import { StudyRoomDetail, StudyRoomFormValues } from '@/features/study-rooms';
 import {
   parseEditorContent,
+  prepareContentForSave,
   transformContentForSave,
 } from '@/shared/components/editor';
+import { settleUploads } from '@/shared/components/editor/utils';
 
 type UseCanSubmitEditParams = {
   control: Control<StudyRoomFormValues>;
@@ -13,13 +15,20 @@ type UseCanSubmitEditParams = {
   initialCharacteristic: StudyRoomFormValues['characteristic'];
 };
 
-export const serializeCharacteristic = (value: unknown) => {
-  const parsed = parseEditorContent(
+const parseCharacteristic = (value: unknown) =>
+  parseEditorContent(
     typeof value === 'string' ? value : JSON.stringify(value ?? '')
   );
-  // 렌더 중에도 불린다. 올리는 중이면 막는 prepareContentForSave 를 쓰지 않는다(버튼이 따로 잠근다).
-  return JSON.stringify(transformContentForSave(parsed).content);
-};
+
+/** 바뀐 것이 있는지 비교할 때. 렌더 중에도 불려 올리는 중이어도 막지 않는다. */
+export const serializeCharacteristic = (value: unknown) =>
+  JSON.stringify(
+    transformContentForSave(settleUploads(parseCharacteristic(value))).content
+  );
+
+/** 서버로 보낼 값. 올리는 중이면 알리고 던진다. */
+export const characteristicForSubmit = (value: unknown) =>
+  prepareContentForSave(parseCharacteristic(value)).contentString;
 
 export const normalizeModalityToForm = (
   modality: string | undefined

@@ -6,7 +6,7 @@ import {
   SLASH_COMMAND_GROUPS,
   UPLOAD_ERROR_MESSAGES,
 } from '../constants';
-import { uploadState } from '../model/upload-registry';
+import { isLocalAddress, uploadState } from '../model/upload-registry';
 import type { SlashCommandGroup, SlashCommandItem } from '../types';
 
 // ============================================================================
@@ -444,15 +444,14 @@ export const hasPendingUpload = (node: EditorContent): boolean => {
  * 진행 중이 아닌데 '올리는 중' 표시가 남은 것을 정리한다. 끝난 결과가 있으면 넣고,
  * 결과 없이 로컬 주소만 남은 자리표시는 뺀다. 전에 그대로 저장된 글(media://upload-…)은 둔다.
  */
-const settleUploads = (node: EditorContent): EditorContent => {
+export const settleUploads = (node: EditorContent): EditorContent => {
   const content = node.content?.flatMap((child) => {
     const attrs = child.attrs as Record<string, unknown> | undefined;
     if (!attrs?.isUploading) return [settleUploads(child)];
     const state = uploadState(String(attrs.mediaId));
     if (state && state !== 'sending')
       return [{ ...child, attrs: { ...attrs, ...state } }];
-    const address = String(attrs.src ?? attrs.url ?? '');
-    return address === '' || address.startsWith('blob:') ? [] : [child];
+    return isLocalAddress(attrs) ? [] : [child];
   });
   return content ? { ...node, content } : node;
 };
