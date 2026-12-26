@@ -26,9 +26,11 @@ import {
   useUpdateMyAiCoachingPreferenceMutation,
 } from '../../hooks/use-open-challenge';
 import { solutionAskCopy } from '../../model/solution-ask';
+import { AiCoachQuickActions } from './ai-coach-quick-actions';
 import { type AiCoachSettings } from './ai-coach-settings-dialog';
 import { CoachSolutionButton } from './coach-solution-button';
 import { MarkdownMessage } from './markdown-message';
+import { useCoachScroll } from './use-coach-scroll';
 
 type AiCoachProgressStep = 'concept' | 'approach' | 'hint' | 'final';
 type AiCoachMessageRole = 'ai' | 'user';
@@ -281,11 +283,7 @@ export const AiCoachPanel = ({
     }
   }, [myPreferenceQuery.data, settings]);
 
-  useEffect(() => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
-    }
-  }, [messages, isAiReplying]);
+  useCoachScroll(scrollAreaRef, messages, isAiReplying);
 
   const getTimestamp = () =>
     new Date().toLocaleTimeString('ko-KR', {
@@ -568,11 +566,11 @@ export const AiCoachPanel = ({
 
   return (
     <>
-      <div className="ai-coach-panel shell:h-full shell:max-h-none flex h-112 max-h-[calc(70dvh-var(--edit-bar-h,0px))] min-h-48 flex-col bg-white">
+      <div className="ai-coach-panel shell:h-full shell:max-h-none shell:min-h-0 flex h-112 max-h-[calc(70dvh-var(--edit-bar-h,0px))] min-h-48 flex-col bg-white">
         <>
           <div
             ref={scrollAreaRef}
-            className="ai-coach-conversation flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
+            className="ai-coach-conversation max-shell:py-2 shell:min-h-8 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
           >
             {messages.map((message) => (
               <div
@@ -676,42 +674,15 @@ export const AiCoachPanel = ({
           </div>
 
           {/* 빠른 동작 칩. 개념/힌트는 권장(쉽게), 정답 해설은 차감 명시(신중) */}
-          <div className="flex flex-col gap-2 px-4 pb-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outlined"
-                size="chip"
-                onClick={() => sendMessage(HINT_ONE_PROMPT, 'hint')}
-                disabled={!hasLoadedSettings || isSending}
-                className="disabled:border-line-line1 disabled:text-text-main min-h-11 disabled:bg-white disabled:opacity-100"
-              >
-                힌트 하나만
-              </Button>
-              <Button
-                type="button"
-                variant="outlined"
-                size="chip"
-                onClick={() => sendMessage(WRONG_PART_PROMPT, 'chat')}
-                disabled={!hasLoadedSettings || isSending}
-                className="disabled:border-line-line1 disabled:text-text-main min-h-11 disabled:bg-white disabled:opacity-100"
-              >
-                내 풀이 어디가 틀렸나요?
-              </Button>
-              <Button
-                type="button"
-                variant="outlined"
-                size="chip"
-                onClick={() => {
-                  sendMessage(SIMILAR_NOTE_PROMPT, 'chat');
-                  shellActions?.openPanel('concept-note');
-                }}
-                disabled={!hasLoadedSettings || isSending}
-                className="disabled:border-line-line1 disabled:text-text-main min-h-11 disabled:bg-white disabled:opacity-100"
-              >
-                비슷한 개념노트 찾아줘
-              </Button>
-            </div>
+          <AiCoachQuickActions
+            disabled={!hasLoadedSettings || isSending}
+            onHint={() => sendMessage(HINT_ONE_PROMPT, 'hint')}
+            onWrongPart={() => sendMessage(WRONG_PART_PROMPT, 'chat')}
+            onSimilarNote={() => {
+              sendMessage(SIMILAR_NOTE_PROMPT, 'chat');
+              shellActions?.openPanel('concept-note');
+            }}
+          >
             {solutionPanelId ? (
               <CoachSolutionButton
                 disabled={isSending}
@@ -728,9 +699,9 @@ export const AiCoachPanel = ({
                 }}
               />
             )}
-          </div>
+          </AiCoachQuickActions>
 
-          <div className="border-line-line1 flex items-center gap-2 border-t px-4 py-3">
+          <div className="border-line-line1 max-shell:py-2 flex items-center gap-2 border-t px-4 py-3">
             <input
               value={inputMessage}
               onChange={handleInputChange}

@@ -41,6 +41,8 @@ type CommunityCommentPanelProps = {
   comments: readonly CommunityCommentView[];
   loading: boolean;
   loadError: boolean;
+  /** 목록은 있는데 다시 받기에 실패했다. */
+  refreshFailed?: boolean;
   composerAccess: CommentComposerAccess;
   canManageComments: boolean;
   commentsEnabled: boolean;
@@ -86,6 +88,7 @@ export const CommunityCommentPanel = ({
   comments,
   loading,
   loadError,
+  refreshFailed = false,
   composerAccess,
   canManageComments,
   commentsEnabled,
@@ -144,6 +147,24 @@ export const CommunityCommentPanel = ({
       </Card.Header>
 
       <Card.Content className="gap-content-gap flex flex-col">
+        {!loading && !loadError && refreshFailed && (
+          <div
+            className="gap-inline-gap flex flex-wrap items-center"
+            role="alert"
+          >
+            <p className="font-caption-normal text-gray-9">
+              새로 불러오지 못했어요 ·
+            </p>
+            <Button
+              type="button"
+              size="xsmall"
+              variant="ghost"
+              onClick={onRetry}
+            >
+              다시 시도
+            </Button>
+          </div>
+        )}
         {loading ? (
           <p
             className="font-body2-normal text-gray-9"
