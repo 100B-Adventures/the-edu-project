@@ -109,7 +109,7 @@ describe('레벨 첫 화면 시안 대조(D4·D6)', () => {
       'text-[length:min(var(--type-display-intro-size),11.2cqw)]'
     );
     expect(heading.className).toContain(
-      '@[436px]:text-[length:var(--type-display-intro-size)]'
+      '@min-intro-title:text-[length:var(--type-display-intro-size)]'
     );
     expect(heading.parentElement).toHaveClass('@container');
   });
