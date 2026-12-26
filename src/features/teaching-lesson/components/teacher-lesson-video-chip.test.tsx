@@ -76,7 +76,11 @@ describe('t.lesson 참고 영상 카드(시안 t-lesson.html:175,245)', () => {
     scrolled.mockReset();
     Element.prototype.scrollIntoView = scrolled;
     vi.spyOn(backendExtras, 'noteAttachments').mockImplementation(
-      async (id) => ({ boards: [], links: [...(stored[id] ?? [])] })
+      async (id) => ({
+        boards: [],
+        links: [...(stored[id] ?? [])],
+        lessonBoards: [],
+      })
     );
     vi.spyOn(backendExtras, 'addNoteLink').mockImplementation(
       async (id, input) => {

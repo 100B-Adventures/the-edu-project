@@ -59,6 +59,9 @@ export const BoardImportSheet = ({
   const count = board.boards.length;
   const date = boardDate(board.taughtAt);
   const nextPage = (unit?.pageCount ?? 0) + 1;
+  // 서버는 사진 한 장을 한 쪽으로 붙인다. 화면 말도 그만큼의 쪽을 말한다.
+  const pageRange = (from: number) =>
+    count > 1 ? `${from}~${from + count - 1}쪽` : `${from}쪽`;
   const hasNote = nextPage > 1;
   const full = (unit?.pageCount ?? 0) + count > MAX_PAGES;
   const noteTitle = hasNote
@@ -236,8 +239,8 @@ export const BoardImportSheet = ({
                 </b>
                 <small className="text-gray-9 block text-sm">
                   {hasNote
-                    ? `${unit.pageCount}쪽 · ${nextPage}쪽을 새로 만들어 붙여요`
-                    : `판서 ${count}장이 1쪽에 · ${board.title}`}
+                    ? `${unit.pageCount}쪽 · ${pageRange(nextPage)}을 새로 만들어 붙여요`
+                    : `판서 ${count}장이 ${pageRange(1)}에 · ${board.title}`}
                 </small>
               </span>
               {already && (
@@ -277,7 +280,7 @@ export const BoardImportSheet = ({
                   disabled={full || mutation.isPending}
                   onClick={() => paste(true)}
                 >
-                  {nextPage}쪽에 한 번 더 붙이기
+                  {pageRange(nextPage)}에 한 번 더 붙이기
                 </Button>
               </div>
             </div>
@@ -295,7 +298,7 @@ export const BoardImportSheet = ({
         </Dialog.Body>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <span className="text-text-main mr-auto min-w-0 text-sm font-bold">
-            {unit && `${noteTitle} · ${nextPage}쪽`}
+            {unit && `${noteTitle} · ${pageRange(nextPage)}`}
           </span>
           <Button
             type="button"
@@ -317,7 +320,7 @@ export const BoardImportSheet = ({
                 : mutation.isError
                   ? '다시 시도'
                   : hasNote
-                    ? `${nextPage}쪽에 붙이고 쓰기`
+                    ? `${pageRange(nextPage)}에 붙이고 쓰기`
                     : '새 노트에 붙이고 쓰기'}
             </Button>
           )}

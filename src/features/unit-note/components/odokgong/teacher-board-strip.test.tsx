@@ -74,7 +74,8 @@ describe('선생님 판서 띠와 반영 시트', () => {
       .mockResolvedValue({ nodeId: 11, pageId: 99 });
     draw();
     fireEvent.click(await screen.findByText('내 개념노트에 반영'));
-    const submit = await screen.findByText('4쪽에 붙이고 쓰기');
+    const submit = await screen.findByText('4~5쪽에 붙이고 쓰기');
+    expect(screen.getByText('3쪽 · 4~5쪽을 새로 만들어 붙여요')).toBeTruthy();
     fireEvent.click(submit);
     fireEvent.click(submit);
     await waitFor(() =>
@@ -98,6 +99,18 @@ describe('선생님 판서 띠와 반영 시트', () => {
     expect(await screen.findByText('새 개념노트 만들기')).toBeTruthy();
     expect(screen.getByText('이 단원에는 아직 개념노트가 없어요')).toBeTruthy();
     expect(screen.getByText('새 노트에 붙이고 쓰기')).toBeTruthy();
+    expect(screen.getByText('판서 2장이 1~2쪽에 · 수업1')).toBeTruthy();
+  });
+
+  it('판서가 1장이면 쪽 하나만 말한다', async () => {
+    const one = board(1);
+    vi.spyOn(teacherBoardsApi, 'list').mockResolvedValue([
+      { ...one, boards: one.boards.slice(0, 1) },
+    ]);
+    draw();
+    fireEvent.click(await screen.findByText('내 개념노트에 반영'));
+    expect(await screen.findByText('4쪽에 붙이고 쓰기')).toBeTruthy();
+    expect(screen.getByText('3쪽 · 4쪽을 새로 만들어 붙여요')).toBeTruthy();
   });
 
   it('이미 붙인 판서는 주 단추 대신 열기와 한 번 더', async () => {
@@ -119,7 +132,7 @@ describe('선생님 판서 띠와 반영 시트', () => {
     fireEvent.click(screen.getByText('수업1'));
     expect(await screen.findByText('2쪽 열기')).toBeTruthy();
     expect(screen.queryByTestId('board-import-submit')).toBeNull();
-    fireEvent.click(screen.getByText('4쪽에 한 번 더 붙이기'));
+    fireEvent.click(screen.getByText('4~5쪽에 한 번 더 붙이기'));
     await waitFor(() => expect(paste).toHaveBeenCalled());
     expect(paste.mock.calls[0]?.[0]).toMatchObject({
       again: true,
@@ -134,7 +147,7 @@ describe('선생님 판서 띠와 반영 시트', () => {
     );
     draw();
     fireEvent.click(await screen.findByText('내 개념노트에 반영'));
-    fireEvent.click(await screen.findByText('4쪽에 붙이고 쓰기'));
+    fireEvent.click(await screen.findByText('4~5쪽에 붙이고 쓰기'));
     expect(await screen.findByText('다시 시도')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain(
       '판서를 붙이지 못했어요'
