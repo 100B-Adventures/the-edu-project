@@ -29,6 +29,8 @@ export const useCoachScroll = (
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(place);
     observer.observe(last);
+    // 창을 붙이거나 떼면 내용이 옮겨지며 스크롤이 처음으로 돌아간다. 칸 크기가 바뀔 때도 다시 맞춘다.
+    observer.observe(area);
     return () => observer.disconnect();
   }, [areaRef, messages, isAiReplying]);
 };

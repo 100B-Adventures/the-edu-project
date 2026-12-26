@@ -454,7 +454,12 @@ export const EditShell = ({
                 data-testid="docked-stack"
                 // 높이 = 화면 − 위 머리 줄(약 136px) 뒤 9rem 만큼 빼서 처음 화면에서도 입력 줄이 접힘선 위에 온다(시안 261줄 #rstack 은 top 72·bottom 0 고정).
                 // 1024 미만: 칸 자체는 사라지고(contents) 합친 창이 각자 화면 위에 뜬다. 1024 이상은 기존 오른쪽 열.
-                className="shell:sticky shell:top-18 shell:flex shell:h-[calc(100dvh-9rem)] shell:flex-col shell:gap-content-gap contents"
+                className={cn(
+                  'shell:sticky shell:top-18 shell:flex shell:h-[calc(100dvh-9rem)] shell:flex-col shell:gap-content-gap contents',
+                  // 풀이 화면의 좁은 PC 폭은 보기 전환이 둘째 줄이라 열이 낮게 시작한다. 아래 도구 줄만큼 더 빼야 입력 줄이 안 덮인다.
+                  solveScreen &&
+                    'shell:max-odok-wide:h-[calc(100dvh-8.5rem-var(--edit-bar-h,0px))]'
+                )}
               >
                 {dock.docked.map((panelId, index) => {
                   const panel = panelById.get(panelId);
