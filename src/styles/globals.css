@@ -142,8 +142,8 @@
   --type-desktop-site-notice-size: 32px;
   /* 공개 홈 히어로 전용(시안 home.html .hero.h23, 1024 미만 값). 다른 화면은 display-1 을 쓴다. */
   --type-display-hero-size: 34px;
-  /* 레벨 테스트 첫 화면 큰 제목(시안 level.html h1.big, 1024 미만 32px). */
-  --type-display-intro-size: 32px;
+  /* 레벨 테스트 첫 화면 큰 제목(시안 level.html .ia h1.big, 1024 미만 36px). */
+  --type-display-intro-size: 36px;
   --type-hero-sub-size: 16px;
   --type-hero-cta-size: 17px;
   --type-hero-note-size: 14px;
@@ -866,7 +866,7 @@ body {
 @utility font-display-intro {
   font-weight: 850;
   font-size: var(--type-display-intro-size);
-  line-height: 1.1;
+  line-height: 1.12;
   letter-spacing: -0.035em;
 }
 
