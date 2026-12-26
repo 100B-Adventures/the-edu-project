@@ -9,14 +9,22 @@ import { getRelativeTimeString } from '@/shared/lib/utils';
 import { formatDuration } from './lecture-list-model';
 
 /** 강의 운영 카드의 최근 강의 한 줄(시안 t-room `.lecture`). 완료 인원·평균 시청률은 서버 값이 없어 쓰지 않는다. */
-export const LatestLectureRow = ({ lecture }: { lecture: RoomLecture }) => {
+export const LatestLectureRow = ({
+  lecture,
+  action,
+}: {
+  lecture: RoomLecture;
+  /** 줄 오른쪽 끝(좁은 화면은 글 아래) 단추. */
+  action?: React.ReactNode;
+}) => {
   const duration = formatDuration(lecture.durationSec);
   return (
     <div
       data-testid="ops-latest-lecture"
-      className="gap-content-gap flex min-w-0 items-center"
+      // 시안 t-room .lecture: 150 | 글 | 단추, 좁으면 104 | 글 위에 단추 아래.
+      className="tablet:grid-cols-[auto_minmax(0,1fr)_auto] grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-1"
     >
-      <span className="rounded-card relative block aspect-video w-28 shrink-0 overflow-hidden bg-white">
+      <span className="rounded-card tablet:row-span-1 tablet:h-21.5 tablet:w-37.5 relative row-span-2 block h-17 w-26 overflow-hidden bg-white">
         {/* 썸네일이 없으면 시안처럼 방 그림을 넣는다(검은 네모 금지). */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -33,6 +41,7 @@ export const LatestLectureRow = ({ lecture }: { lecture: RoomLecture }) => {
       <b className="font-body2-heading text-text-main line-clamp-2 min-w-0">
         {lecture.orderNo}강 · {lecture.title}
       </b>
+      {action && <span className="justify-self-start">{action}</span>}
     </div>
   );
 };

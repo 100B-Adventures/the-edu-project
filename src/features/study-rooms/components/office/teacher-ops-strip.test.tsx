@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it , vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { TeacherOpsStrip } from './teacher-ops-strip';
 
@@ -66,5 +66,33 @@ describe('선생님 교무실 오늘 할 운영 (3.1.9 t-room)', () => {
     expect(screen.queryByRole('link', { name: '공지 쓰기' })).toBeNull();
     expect(screen.getByRole('link', { name: '강의 관리' })).toBeTruthy();
     expect(screen.getByRole('link', { name: '질문 보기' })).toBeTruthy();
+  });
+
+  it('T-OPS-4 과제를 읽는 중·실패는 "없어요" 와 나누고 다시 불러온다', () => {
+    const retry = vi.fn();
+    const props = {
+      studyRoomId: 760,
+      pendingQuestions: 0,
+      courseQuery: '',
+      withNotice: false,
+      onRetryHomework: retry,
+    };
+    const view = render(
+      <TeacherOpsStrip
+        {...props}
+        homeworkStatus="loading"
+      />
+    );
+    expect(screen.getByText('불러오는 중이에요')).toBeTruthy();
+    expect(screen.queryByText('다가오는 과제가 없어요')).toBeNull();
+    view.rerender(
+      <TeacherOpsStrip
+        {...props}
+        homeworkStatus="error"
+      />
+    );
+    expect(screen.queryByText('다가오는 과제가 없어요')).toBeNull();
+    screen.getByRole('button', { name: '다시 불러오기' }).click();
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 });

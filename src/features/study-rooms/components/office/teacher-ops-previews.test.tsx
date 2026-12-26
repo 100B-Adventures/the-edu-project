@@ -22,22 +22,34 @@ vi.mock('@/features/qna/services/query', () => ({
 }));
 
 describe('교무실 운영 카드 미리보기', () => {
-  it('T-TROOM-OPS-5 최신 20건 밖의 오래된 미답 질문도 서버가 걸러 주면 보인다', () => {
-    useQnAsQuery.mockReturnValueOnce({
-      data: {
-        content: [
-          {
-            id: 99,
-            authorName: '서연',
-            title: '한 달 전 질문',
-            status: 'PENDING',
-            regDate: '2026-11-20T00:00:00',
-          },
-        ],
-      },
+  it('T-TROOM-OPS-5 최신 20건 밖의 오래된 미답 질문도 보인다(서버가 상태로 거른다)', () => {
+    const row = (id: number, title: string, status: string) => ({
+      id,
+      authorName: '서연',
+      title,
+      status,
+      regDate: '2026-11-20T00:00:00',
     });
+    // 서버 흉내: 최신 20건은 모두 답한 질문이고, 미답 1건은 그보다 오래됐다.
+    const all = [
+      ...Array.from({ length: 20 }, (_, i) =>
+        row(i + 100, `끝난 질문 ${i}`, 'COMPLETED')
+      ),
+      row(99, '한 달 전 질문', 'PENDING'),
+    ];
+    useQnAsQuery.mockImplementationOnce(((
+      _role: string,
+      args: { status?: string; pageable: { size: number } }
+    ) => ({
+      data: {
+        content: all
+          .filter((q) => !args.status || q.status === args.status)
+          .slice(0, args.pageable.size),
+      },
+    })) as never);
     render(<PendingQuestionList studyRoomId={760} />);
     expect(screen.getByText(/한 달 전 질문/)).toBeInTheDocument();
+    expect(screen.queryByText(/끝난 질문/)).toBeNull();
   });
 
   it('T-TROOM-OPS-1 답 안 한 질문을 서버에서 걸러 받아 질문 화면으로 잇는다', () => {

@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 
 import { pickLatestLecture } from './lecture-list-model';
-import { MemberStrip } from './member-strip';
+import { MemberStrip, OFFICE_MEMBERS_ANCHOR } from './member-strip';
 import { MY_TURN_ANCHORS, MyTurnStrip } from './my-turn-strip';
 import { OfficeNoticeCard } from './office-notice-card';
 import {
@@ -60,8 +60,8 @@ type OfficeFrameProps = {
   children: ReactNode;
 };
 
-const RISK_CHIP =
-  'rounded-pill bg-orange-1 font-caption-heading text-orange-11 min-h-touch-min px-button-chip-x inline-flex items-center';
+// 보이는 크기는 시안 .risk span, 누르는 높이는 44px(mvp-h-shell.css .office-risk-chip).
+const RISK_CHIP = 'office-risk-chip bg-orange-1 text-orange-11';
 
 const TABS = [
   { id: 'note', label: '강의', path: 'note', Icon: PlayCircle },
@@ -240,13 +240,13 @@ export const OfficeFrame = ({
       >
         {summary.submittedTodayCount != null && (
           <li>
-            <Link
-              href={`/study-rooms/${studyRoomId}/homework`}
+            <a
+              href={`#${OFFICE_MEMBERS_ANCHOR}`}
               data-testid="office-stat-submitted"
               className={RISK_CHIP}
             >
               오늘 제출 {summary.submittedTodayCount}명
-            </Link>
+            </a>
           </li>
         )}
         {summary.behindTwoDaysCount != null && (
@@ -273,13 +273,13 @@ export const OfficeFrame = ({
         </li>
         {summary.unsubmittedTodayCount != null && (
           <li>
-            <Link
-              href={`/study-rooms/${studyRoomId}/homework`}
+            <a
+              href={`#${OFFICE_MEMBERS_ANCHOR}`}
               data-testid="office-stat-unsubmitted"
               className={RISK_CHIP}
             >
               오늘 미제출 {summary.unsubmittedTodayCount}명
-            </Link>
+            </a>
           </li>
         )}
       </ul>
@@ -384,8 +384,11 @@ export const OfficeFrame = ({
               <TeacherOpsStrip
                 studyRoomId={studyRoomId}
                 pendingQuestions={pendingQuestions}
-                lectureCount={summary.lectureCount}
+                // summary.lectureCount 는 수업노트 수다. 강의 수는 recordedLectureCount.
+                lectureCount={summary.recordedLectureCount}
                 upcomingHomework={upcoming.items}
+                homeworkStatus={upcoming.status}
+                onRetryHomework={upcoming.refetch}
                 courseQuery={
                   selectedCourseId ? `?course=${selectedCourseId}` : ''
                 }
