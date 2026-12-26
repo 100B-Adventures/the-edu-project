@@ -558,7 +558,8 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     renderWithProviders(<ProgramDayPage dayNo={17} />);
     await takePhotos(1);
     fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    // 선생님 자료 조회 실패 알림도 role=alert 라 제출 알림을 짚어서 본다.
+    expect(await screen.findByTestId('note-submit-notice')).toHaveTextContent(
       '사진을 줄여 주세요'
     );
     expect(mocks.submitProgramDay).not.toHaveBeenCalled();
