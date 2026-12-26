@@ -233,7 +233,8 @@ export const QuestSection = ({
 /** 시안 review.html .cx 단추 자리. 14일은 오른쪽 끝에 맞춘다(translateX(-100%)). */
 const BUCKET_POS: Record<number, string> = {
   1: 'left-[16%] -translate-x-1/2',
-  3: 'left-[31%] -translate-x-1/2',
+  // 390 에서 건수가 두 자리면 1일 칩과 겹쳐, 좁은 폭은 눈금 오른쪽으로 더 민다
+  3: 'left-[31%] -translate-x-1/2 max-shell:-translate-x-1/4',
   7: 'left-[57%] -translate-x-1/2',
   14: 'left-[94%] -translate-x-full',
 };
@@ -334,7 +335,7 @@ export const CurvePanel = ({
             aria-pressed={on}
             data-testid="review-bucket"
             className={cn(
-              'font-caption-heading absolute top-0 inline-flex min-h-8 items-center rounded-full border px-2.5 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
+              'font-caption-heading max-shell:px-1.5 absolute top-0 inline-flex min-h-8 items-center rounded-full border px-2.5 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
               pos,
               on
                 ? 'border-orange-9 bg-orange-9 text-white'

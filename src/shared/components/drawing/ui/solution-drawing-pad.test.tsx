@@ -423,3 +423,29 @@ describe('SolutionDrawingPad 초안 읽기의 빈틈', () => {
     expect(saves().at(-1)).toEqual(['held-remount', 0, [old, drawn]]);
   });
 });
+
+describe('SolutionDrawingPad 종이 높이', () => {
+  it('더 높은 칸에서 쓴 획은 칸이 낮아져도 종이가 담는다', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500);
+    storageMocks.loadPageStrokes.mockResolvedValue([
+      {
+        ...savedStroke,
+        points: [{ x: 0.1, y: 0.9 }],
+        layoutWidth: 500,
+        layoutHeight: 800,
+      },
+    ]);
+    render(
+      <SolutionDrawingPad
+        height={300}
+        persistKey="height-test"
+      />
+    );
+    await waitFor(() =>
+      expect(
+        parseInt(screen.getByTestId('solution-drawing-surface').style.height)
+      ).toBeGreaterThanOrEqual(720)
+    );
+    vi.restoreAllMocks();
+  });
+});

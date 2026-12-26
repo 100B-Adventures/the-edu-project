@@ -75,6 +75,25 @@ export function strokesLayoutHeight(
   );
 }
 
+/**
+ * 종이 폭 canvasWidth 에서 실제로 그어진 가장 아래 점(px). 칸이 낮아져도 이 높이까지는 종이를 남긴다.
+ * 빈 종이까지 늘리지 않으려고 layoutHeight 전체가 아니라 점을 본다. layoutHeight 없는 옛 획은 칸 높이를 따라가 잘리지 않는다.
+ */
+export function strokesBottom(strokes: Stroke[], canvasWidth: number): number {
+  return strokes.reduce((max, stroke) => {
+    const height = strokeLayoutHeight(stroke, canvasWidth, 0);
+    const reach = (stroke.size ?? 0) * strokeScale(stroke, canvasWidth);
+    return (stroke.points ?? []).reduce(
+      (low, point) =>
+        height > 0
+          ? // 그린 때의 종이 끝은 넘기지 않는다(맨 아래에 그을 때마다 굵기만큼 늘지 않게)
+            Math.max(low, Math.min(height, point.y * height + reach))
+          : low,
+      max
+    );
+  }, 0);
+}
+
 function getStrokeLayoutSize(
   stroke: Stroke,
   canvasWidth: number,

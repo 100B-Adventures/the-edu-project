@@ -13,6 +13,7 @@ import type { NoteEventScreen } from '@/shared/lib/analytics/note-events';
 import { Eraser, Pencil, Redo2, Trash2, Undo2 } from 'lucide-react';
 
 import { photosBottom } from '../lib/photo-geometry';
+import { strokesBottom } from '../lib/render-strokes';
 import { useFingerWrite } from '../model/use-finger-write';
 import { useInkEvents, useInkShortcuts } from '../model/use-ink-events';
 import { useStrokeDraft } from '../model/use-stroke-draft';
@@ -257,7 +258,9 @@ export function SolutionDrawingPad({
   // 사진이 종이보다 아래로 내려가면(좁은 화면에서 붙인 노트를 전체 화면으로 볼 때) 종이를 늘려 잘리지 않게 한다.
   const paperHeight = Math.max(
     height,
-    Math.ceil(photosBottom(photos) * canvasWidth)
+    Math.ceil(photosBottom(photos) * canvasWidth),
+    // 먼저 더 높은 칸에서 쓴 획도 잘리지 않는다(창을 붙이거나 화면이 낮아진 때)
+    Math.ceil(strokesBottom(strokes, canvasWidth))
   );
   const pageSize = { width: canvasWidth, height: paperHeight };
 

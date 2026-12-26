@@ -179,12 +179,18 @@ export const ProgramDayCard = ({
                     <b
                       className={cn(
                         'text-text-main min-w-0 flex-1',
-                        item.status === 'DONE' && 'text-gray-9 line-through'
+                        item.status === 'DONE' && 'text-gray-10 line-through'
                       )}
                     >
                       {ASSIGNMENT_LABEL[item.type]}
                     </b>
-                    <small className="font-caption-normal text-gray-9">
+                    {/* 끝낸 줄의 연주황 바탕에서는 gray-9 가 4.5:1 에 못 미친다 */}
+                    <small
+                      className={cn(
+                        'font-caption-normal text-gray-9',
+                        item.status === 'DONE' && 'text-gray-10'
+                      )}
+                    >
                       {ASSIGNMENT_HINT[item.type]}
                     </small>
                     {item.status === 'DONE' ? (
@@ -204,7 +210,14 @@ export const ProgramDayCard = ({
                     aria-disabled
                     className="border-gray-3 rounded-card min-h-touch-min gap-grid-gap px-card-pad font-body2-heading text-gray-9 flex items-center border opacity-60"
                   >
-                    {ASSIGNMENT_LABEL[item.type]}
+                    {/* 시안 p58-path .ck3: 잠긴 날 줄도 열린 날과 같은 아이콘·글자 자리다 */}
+                    <AssignmentIcon type={item.type} />
+                    <b className="min-w-0 flex-1">
+                      {ASSIGNMENT_LABEL[item.type]}
+                    </b>
+                    <small className="font-caption-normal">
+                      {ASSIGNMENT_HINT[item.type]}
+                    </small>
                   </span>
                 )}
               </li>

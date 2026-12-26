@@ -539,7 +539,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
 
   // 시안 solve.html 689행(백지 단계): 풀이 화면과 같은 머리·본문 틀·아래 막대를 쓴다(반반 보기로 열린다).
   return (
-    <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
+    <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] shell:max-w-none mx-auto flex w-full flex-col">
       <EditShell
         challengeId={challengeId ?? undefined}
         rail={{ screen: 'blank' }}
@@ -604,7 +604,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         viewStorageKey="odk.blank.view"
         showLogo={false}
         titleSlot={
-          <div className="gap-inline-gap flex min-w-0 items-center">
+          <div className="gap-inline-gap shell:group-data-[full=false]/shell:flex-none flex min-w-0 items-center">
             <BackButton
               homeHref={PRIVATE.DASHBOARD.STUDENT}
               label="내 학습으로"
@@ -612,11 +612,11 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               icon="arrow"
               className="text-text-main hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
             />
-            <h1 className="font-headline2-heading max-odok-wide:text-odok-ptitle-sm text-text-main whitespace-nowrap">
+            <h1 className="shell:max-odok-wide:group-data-[full=false]/shell:sr-only font-headline2-heading max-odok-wide:text-odok-ptitle-sm shell:group-data-[full=false]/shell:text-odok-ptitle text-text-main whitespace-nowrap">
               백지에 다시 풀기
             </h1>
             {challenge?.questionNumber != null && (
-              <span className="text-gray-8 font-body2-heading max-shell:hidden">
+              <span className="text-gray-8 font-body2-heading max-shell:hidden shell:max-odok-wide:group-data-[full=false]/shell:hidden">
                 {challenge.questionNumber}번
               </span>
             )}
@@ -633,7 +633,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 <SolveTimer />
                 <span
                   data-testid="blank-register-badge"
-                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:order-4 max-shell:px-2 shell:order-4 px-3 py-1.5 whitespace-nowrap"
+                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:order-4 max-shell:px-2 shell:order-4 shell:group-data-[full=false]/shell:break-keep shell:group-data-[full=false]/shell:whitespace-normal px-3 py-1.5 whitespace-nowrap"
                 >
                   끝까지 쓰면 내 풀이노트에 등록돼요
                 </span>
@@ -697,10 +697,12 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             <SolveBoard
               view={view}
               full={shell.full}
+              docked={shell.docked}
               orientation={orientation}
               bodyTestId="solve-edit-body"
               defaultSplit={40}
               paperColumns
+              fillToBar
               problem={
                 <div className="p-card-pad flex min-w-0 flex-col gap-3">
                   <QuestionBody

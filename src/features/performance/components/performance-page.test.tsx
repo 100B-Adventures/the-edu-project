@@ -172,7 +172,7 @@ describe('PerformancePage 서버 성과값 계약', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: '이번 주 회고 · 11월 23일 ~ 11월 29일',
+        name: '이번 주 회고 · 11/23 ~ 11/29',
       })
     ).toBeVisible();
     expect(screen.getByTestId('perf-retro-summary')).toHaveTextContent(

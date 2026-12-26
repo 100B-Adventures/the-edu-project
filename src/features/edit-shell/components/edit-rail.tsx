@@ -67,6 +67,9 @@ export const EditRail = ({
           // 아래 도구 막대 높이(--edit-bar-h)는 화면·단계마다 다르다(제출 뒤는 세 줄). 그 위에 앉아야 막대의 단추를 덮지 않는다.
           // 화면에 고정(fixed)하면 끝까지 내렸을 때 제자리로 올라온 막대를 덮는다. 감싼 칸 안에서 붙으면 칸 끝(막대 위)을 넘지 않는다.
           'max-shell:pointer-events-auto max-shell:sticky max-shell:top-auto max-shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+0.5rem)] max-shell:group-data-[full=true]/shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+1.5rem)] max-h-[calc(100dvh-var(--edit-bar-h,7.75rem)-2rem)] overflow-y-auto',
+        // 390 집중: 세로줄은 위 띠 바로 아래부터(시안 집중 화면)
+        mobileOverlay &&
+          'max-shell:group-data-[focus=true]/shell:fixed max-shell:group-data-[focus=true]/shell:top-[calc(3.5rem+env(safe-area-inset-top))] max-shell:group-data-[focus=true]/shell:bottom-auto max-shell:group-data-[focus=true]/shell:right-0 max-shell:group-data-[focus=true]/shell:max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-var(--edit-bar-h,7.75rem)-env(safe-area-inset-bottom))]',
         'rounded-l-card max-shell:shadow-odok-2',
         folded ? 'w-9' : 'shell:w-21 w-18'
       )}
@@ -138,9 +141,15 @@ export const EditRail = ({
               )}
               {panel.badge !== undefined && (
                 <span className="bg-gray-12 font-caption-heading absolute top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-white">
-                  {typeof panel.badge === 'number' && panel.badge > 99
-                    ? '99+'
-                    : panel.badge}
+                  {typeof panel.badge === 'number' && panel.badge > 99 ? (
+                    // 보이는 글자만 줄인다. 화면 읽기 프로그램에는 실제 수를 남긴다.
+                    <>
+                      <span aria-hidden="true">99+</span>
+                      <span className="sr-only">{panel.badge}</span>
+                    </>
+                  ) : (
+                    panel.badge
+                  )}
                 </span>
               )}
             </Button>

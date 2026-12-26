@@ -61,6 +61,10 @@ type SolveBoardProps = {
   partnerFirst?: boolean;
   /** 시험지형에서 짝 문제가 없어도 왼쪽 문제 · 오른쪽 풀이 두 열(풀이노트·백지, 1024 이상 좌우 배치) */
   paperColumns?: boolean;
+  /** 좌우 두 칸일 때 아래 도구 막대 바로 위까지 채운다(백지). 머리 줄 수가 폭마다 달라 높이를 재서 정한다. */
+  fillToBar?: boolean;
+  /** 오른쪽에 붙인 창이 있다. 그래서 본문이 좁으면 붙어 있는 동안만 문제와 풀이를 위아래로 쌓는다. */
+  docked?: boolean;
 };
 
 /** 위아래 두 칸에서 문제 칸이 차지하는 비율(시안 solve.html --th): 1023 이하 보기별 처음 값, 1024 이상 위아래 배치, 끌기 범위 */
@@ -71,6 +75,8 @@ const COLUMN_STEP = { split: 38, solution: 24 } as const;
 const ROW_MIN = 0.1;
 const ROW_MAX = 0.7;
 const ROW_STEP = 40;
+/** 창을 붙인 본문이 이보다 좁으면 좌우 두 칸의 문제 칸(38%)이 읽을 수 없게 눌린다(1024 에서 약 300px) */
+const CRAMPED_WIDTH = 600;
 
 /**
  * 좁은 폭에서 오른쪽 도구 막대는 종이 위에 떠 있다(화면 정의서 day.solnote 390 '오른쪽 줄 떠 있음').
@@ -95,6 +101,8 @@ export const SolveBoard = ({
   partner,
   partnerFirst = false,
   paperColumns = false,
+  fillToBar = false,
+  docked = false,
 }: SolveBoardProps) => {
   const paper = view === 'paper';
   const paired = paper && partner != null;
@@ -126,7 +134,22 @@ export const SolveBoard = ({
   // 위아래로 쌓인 두 칸은 가운데 줄을 세로로 끌어 높이를 나눈다(시안 solve.html .div row-resize).
   const problemRef = useRef<HTMLElement>(null);
   const [dragged, setDragged] = useState<number | null>(null);
-  const rows = !paper && (stacked || orientation === 'col');
+  // 사용자가 고른 배치(orientation)는 그대로 두고 그리는 배치만 바꾼다. 창을 떼면 돌아온다.
+  const [bodyWidth, setBodyWidth] = useState(0);
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!docked || !body) return;
+    const measure = () => setBodyWidth(body.clientWidth);
+    measure();
+    if (typeof ResizeObserver !== 'function') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, [docked]);
+  const cramped =
+    docked && !stacked && bodyWidth > 0 && bodyWidth < CRAMPED_WIDTH;
+  const lay = cramped ? 'col' : orientation;
+  const rows = !paper && (stacked || lay === 'col');
   useEffect(() => setDragged(null), [view, rows]);
   // 문제 칸 + 풀이 칸 높이의 합(1023 이하는 위 막대·아래 탭이 없는 화면에서 머리·도구 막대를 뺀 값)
   const rowsTotal = full
@@ -139,6 +162,45 @@ export const SolveBoard = ({
     : (dragged ??
       (view !== 'paper' && stacked ? ROW_RATIO[view] : ROW_RATIO_WIDE));
   const problemHeight = Math.round(rowsTotal * ratio);
+  const fills = fillToBar && !paper && !full && !stacked && !rows;
+  const [barFill, setBarFill] = useState<number | null>(null);
+  useEffect(() => {
+    if (!fills) return;
+    const bar = document.querySelector<HTMLElement>(
+      '[data-testid="edit-bottom-bar"]'
+    );
+    const body = bodyRef.current;
+    if (!bar || !body) return;
+    const measure = () => {
+      const top = body.getBoundingClientRect().top + window.scrollY;
+      // 16 = 칸과 막대 사이 여백(p-card-pad)
+      setBarFill(window.innerHeight - top - bar.offsetHeight - 16);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    // 위쪽 안내 카드가 뒤늦게 생기면 본문이 밀려 내려간다(칸 크기는 안 바뀐다).
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    const tree =
+      typeof MutationObserver === 'function'
+        ? new MutationObserver(later)
+        : null;
+    tree?.observe(document.body, { childList: true, subtree: true });
+    // 머리 줄이 꺾이거나 막대가 높아지면 다시 잰다
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    observer?.observe(bar);
+    if (body.parentElement) observer?.observe(body.parentElement);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+      tree?.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [fills]);
   useEffect(() => {
     const node = problemRef.current;
     if (!node) return;
@@ -150,12 +212,15 @@ export const SolveBoard = ({
     : paper
       ? paired
         ? PAPER_PAIR_PAD_HEIGHT
-        : columns && !stacked && orientation === 'row'
+        : columns && !stacked && lay === 'row'
           ? Math.max(PAPER_SOLO_PAD_HEIGHT, viewportHeight - 260)
           : PAPER_SOLO_PAD_HEIGHT
       : full
         ? Math.max(520, viewportHeight - 270)
-        : Math.max(520, viewportHeight - 260);
+        : Math.max(
+            520,
+            fills && barFill !== null ? barFill : viewportHeight - 260
+          );
   const resize = (next: number) =>
     setDragged(Math.min(ROW_MAX, Math.max(ROW_MIN, next)));
   const rowSplitter = {
@@ -174,19 +239,23 @@ export const SolveBoard = ({
       className={cn(
         paper &&
           // 시안 solve.html: 종이 둘레의 회색 바탕은 둥근 상자가 아니라 영역 끝까지 깔린다
-          'bg-odok-note-bg p-card-pad shell:p-content-gap max-shell:-mx-2 shell:-ml-4'
+          cn(
+            'bg-odok-note-bg p-card-pad shell:p-content-gap max-shell:-mx-2',
+            // 셸의 왼쪽 안쪽 여백만큼만 당긴다(전체 화면은 8px 라 16px 를 당기면 회색 바탕이 잘린다)
+            full ? 'shell:-ml-2' : 'shell:-ml-4'
+          )
       )}
     >
       <div
         ref={bodyRef}
         data-testid={bodyTestId}
-        data-lay={orientation}
+        data-lay={lay}
         className={cn(
           'group/split gap-content-gap relative grid min-w-0 grid-cols-1',
           // 시험지형(시안 solve.html .paper): 흰 종이 한 장을 두 열로, 가운데 세로선
           paper && 'max-w-page-max mx-auto gap-0 bg-white shadow-lg',
           // 짝 문제가 있으면 한 장에 두 문제를 나란히(shell 이상), 없으면 한 열(문제 → 풀이 칸)
-          paired && 'shell:grid-cols-2',
+          paired && !cramped && 'shell:grid-cols-2',
           columns && 'shell:data-[lay=row]:grid-cols-2',
           // 문제 크게·반반·풀이 크게는 1024 이상 좌우 배치일 때 비율을 바꾼다. 위아래 배치는 한 줄.
           // 반반·풀이 크게에서 직접 끌어 정한 비율(split)이 있으면 그 비율이 이긴다(A082). 문제 크게는 고정이다.
@@ -216,7 +285,8 @@ export const SolveBoard = ({
         {paired && partnerFirst && (
           <div
             className={cn(
-              'shell:border-gray-12 shell:border-r-2 min-w-0',
+              'min-w-0',
+              !cramped && 'shell:border-gray-12 shell:border-r-2',
               RAIL_GUTTER
             )}
           >
@@ -232,7 +302,10 @@ export const SolveBoard = ({
               ? 'flex min-w-0 flex-col'
               : 'gap-content-gap col-span-full grid min-w-0 grid-cols-subgrid',
             (columns || rows) && 'gap-0',
-            paired && !partnerFirst && 'shell:border-gray-12 shell:border-r-2'
+            paired &&
+              !partnerFirst &&
+              !cramped &&
+              'shell:border-gray-12 shell:border-r-2'
           )}
         >
           <section

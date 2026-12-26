@@ -515,7 +515,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   };
   const submittedAt = formatSubmittedAt(detail.versions[0]?.createdAt);
   return (
-    <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
+    <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] shell:max-w-none mx-auto flex w-full flex-col">
       <EditShell
         challengeId={detail.challengeId ?? undefined}
         rail={{ screen: 'solve' }}
@@ -583,7 +583,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         defaultView="paper"
         showLogo={false}
         titleSlot={
-          <div className="gap-inline-gap shell:flex-1 shell:basis-48 flex min-w-0 items-center">
+          <div className="gap-inline-gap shell:flex-1 shell:basis-48 shell:max-odok-wide:group-data-[full=false]/shell:flex-none flex min-w-0 items-center">
             <BackButton
               homeHref={PRIVATE.DASHBOARD.STUDENT}
               label="내 학습으로"
@@ -591,7 +591,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
               icon="arrow"
               className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
             />
-            <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
+            {/* 1024~1279 는 한 줄에 상태가 많아 제목을 낭독기용으로만 둔다(시안 solnote 1024 머리에는 제목이 없다) */}
+            <h1 className="font-headline2-heading shell:group-data-[full=false]/shell:text-odok-ptitle shell:max-odok-wide:group-data-[full=false]/shell:sr-only text-text-main whitespace-nowrap">
               문제 풀이
             </h1>
             {challenge?.topic && (
@@ -625,7 +626,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                   <span
                     data-testid="note-elapsed-chip"
                     // 둘째 줄: 걸린 시간·집중·보기 전환
-                    className="bg-gray-1 text-text-sub1 rounded-pill font-body2-heading max-shell:order-4 max-shell:font-caption-heading max-shell:px-2 px-3 py-1.5 whitespace-nowrap"
+                    className="bg-gray-1 text-text-sub1 rounded-pill font-body2-heading max-shell:order-4 max-shell:font-caption-heading max-shell:px-2 shell:max-odok-wide:group-data-[full=false]/shell:break-keep shell:max-odok-wide:group-data-[full=false]/shell:whitespace-normal px-3 py-1.5 whitespace-nowrap"
                   >
                     걸린 시간 {formatElapsed(detail.elapsedSeconds)}
                   </span>
@@ -662,6 +663,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           <SolveBoard
             view={view}
             full={shell.full}
+            docked={shell.docked}
             orientation={orientation}
             paperColumns
             problem={
