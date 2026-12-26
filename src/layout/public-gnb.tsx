@@ -61,7 +61,7 @@ export const PublicGnb = ({
       data-global-header
       data-public-gnb
     >
-      <div className="max-w-public-gnb mx-auto flex w-full min-w-0 items-center gap-1.5 whitespace-nowrap max-[360px]:gap-0.5">
+      <div className="max-w-public-gnb mx-auto flex w-full min-w-0 items-center gap-1.5 whitespace-nowrap max-narrow:gap-0.5">
         <Link
           href={PUBLIC.CORE.INDEX}
           aria-label="오독공 홈으로"
@@ -94,7 +94,7 @@ export const PublicGnb = ({
           <>
             <Link
               href={entryOf(member.role).href}
-              className="h-touch-min bg-odok-cta text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold max-[360px]:px-2.5"
+              className="h-touch-min bg-odok-cta text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold max-narrow:px-2.5"
               data-testid="public-gnb-entry"
             >
               {entryOf(member.role).label}
@@ -117,7 +117,7 @@ export const PublicGnb = ({
           <>
             <Link
               href={PUBLIC.CORE.LOGIN}
-              className="h-touch-min text-public-gnb-login font-public-gnb text-gray-12 flex items-center px-3 max-[360px]:px-1.5"
+              className="h-touch-min text-public-gnb-login font-public-gnb text-gray-12 flex items-center px-3 max-narrow:px-1.5"
               data-testid="public-gnb-login"
             >
               로그인
@@ -125,7 +125,7 @@ export const PublicGnb = ({
             {levelTestOn ? (
               <Link
                 href="/level"
-                className="h-touch-min bg-odok-cta text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold max-[360px]:px-2.5"
+                className="h-touch-min bg-odok-cta text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold max-narrow:px-2.5"
                 data-testid="public-gnb-level"
               >
                 무료 레벨 테스트
@@ -133,7 +133,7 @@ export const PublicGnb = ({
             ) : (
               <Link
                 href={PUBLIC.CORE.SIGNUP}
-                className="h-touch-min bg-odok-cta text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold max-[360px]:px-2.5"
+                className="h-touch-min bg-odok-cta text-gray-white rounded-pill text-public-gnb-sm shell:text-public-gnb shell:px-5.5 flex items-center px-3.5 font-extrabold max-narrow:px-2.5"
                 data-testid="public-gnb-signup"
               >
                 가입
