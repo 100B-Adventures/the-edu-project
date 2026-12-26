@@ -74,6 +74,19 @@ describe('참고자료 빼기 연속 누름', () => {
     expect(mocks.remove).toHaveBeenCalledTimes(1);
     expect(button).toBeDisabled();
   });
+
+  it('T-REF-DEL-2 요청이 실패하면 다시 눌린다', async () => {
+    const user = userEvent.setup();
+    mocks.list = [{ id: 7, kind: 'URL', title: '영상' }];
+    mocks.remove.mockClear();
+    mocks.remove.mockRejectedValueOnce(new Error('x'));
+    renderWithProviders(<ReferenceDrawer pageId={5} />);
+    const button = screen.getByRole('button', { name: '빼기' });
+    await user.click(button);
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    expect(mocks.remove).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('참고자료 빈 문구(FDD §20.4.16 NW11, 3.1.9 solve.html:841)', () => {
