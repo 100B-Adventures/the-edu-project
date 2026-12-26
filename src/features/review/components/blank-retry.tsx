@@ -701,6 +701,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               bodyTestId="solve-edit-body"
               defaultSplit={40}
               paperColumns
+              fillToBar
               problem={
                 <div className="p-card-pad flex min-w-0 flex-col gap-3">
                   <QuestionBody

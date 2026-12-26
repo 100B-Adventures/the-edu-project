@@ -61,6 +61,8 @@ type SolveBoardProps = {
   partnerFirst?: boolean;
   /** 시험지형에서 짝 문제가 없어도 왼쪽 문제 · 오른쪽 풀이 두 열(풀이노트·백지, 1024 이상 좌우 배치) */
   paperColumns?: boolean;
+  /** 좌우 두 칸일 때 아래 도구 막대 바로 위까지 채운다(백지). 머리 줄 수가 폭마다 달라 높이를 재서 정한다. */
+  fillToBar?: boolean;
 };
 
 /** 위아래 두 칸에서 문제 칸이 차지하는 비율(시안 solve.html --th): 1023 이하 보기별 처음 값, 1024 이상 위아래 배치, 끌기 범위 */
@@ -95,6 +97,7 @@ export const SolveBoard = ({
   partner,
   partnerFirst = false,
   paperColumns = false,
+  fillToBar = false,
 }: SolveBoardProps) => {
   const paper = view === 'paper';
   const paired = paper && partner != null;
@@ -139,6 +142,32 @@ export const SolveBoard = ({
     : (dragged ??
       (view !== 'paper' && stacked ? ROW_RATIO[view] : ROW_RATIO_WIDE));
   const problemHeight = Math.round(rowsTotal * ratio);
+  const fills = fillToBar && !paper && !full && !stacked && !rows;
+  const [barFill, setBarFill] = useState<number | null>(null);
+  useEffect(() => {
+    if (!fills) return;
+    const bar = document.querySelector<HTMLElement>(
+      '[data-testid="edit-bottom-bar"]'
+    );
+    const body = bodyRef.current;
+    if (!bar || !body) return;
+    const measure = () => {
+      const top = body.getBoundingClientRect().top + window.scrollY;
+      // 16 = 칸과 막대 사이 여백(p-card-pad)
+      setBarFill(window.innerHeight - top - bar.offsetHeight - 16);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    // 머리 줄이 꺾이거나 막대가 높아지면 다시 잰다
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    observer?.observe(bar);
+    if (body.parentElement) observer?.observe(body.parentElement);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
+  }, [fills]);
   useEffect(() => {
     const node = problemRef.current;
     if (!node) return;
@@ -155,7 +184,10 @@ export const SolveBoard = ({
           : PAPER_SOLO_PAD_HEIGHT
       : full
         ? Math.max(520, viewportHeight - 270)
-        : Math.max(520, viewportHeight - 260);
+        : Math.max(
+            520,
+            fills && barFill !== null ? barFill : viewportHeight - 260
+          );
   const resize = (next: number) =>
     setDragged(Math.min(ROW_MAX, Math.max(ROW_MIN, next)));
   const rowSplitter = {
@@ -174,7 +206,11 @@ export const SolveBoard = ({
       className={cn(
         paper &&
           // 시안 solve.html: 종이 둘레의 회색 바탕은 둥근 상자가 아니라 영역 끝까지 깔린다
-          'bg-odok-note-bg p-card-pad shell:p-content-gap max-shell:-mx-2 shell:-ml-4'
+          cn(
+            'bg-odok-note-bg p-card-pad shell:p-content-gap max-shell:-mx-2',
+            // 셸의 왼쪽 안쪽 여백만큼만 당긴다(전체 화면은 8px 라 16px 를 당기면 회색 바탕이 잘린다)
+            full ? 'shell:-ml-2' : 'shell:-ml-4'
+          )
       )}
     >
       <div

@@ -152,6 +152,7 @@ export const ReviewHome = () => {
         />
       )}
       <ReviewProgramRequired />
+      {/* 시안 review.html .vw: 1024 미만은 탭 셋이 한 줄을 채우고 '문제 올리기' 는 둘째 줄로 내려간다 */}
       <div
         role="tablist"
         aria-label="보기 전환"
@@ -169,7 +170,7 @@ export const ReviewHome = () => {
               onClick={() => switchView(tab.view)}
               data-testid={`review-tab-${tab.view}`}
               className={cn(
-                'min-h-touch-min rounded-button font-body2-heading max-tablet:gap-1 max-tablet:px-2 inline-flex items-center gap-2 border px-4 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
+                'min-h-touch-min rounded-button font-body2-heading max-tablet:gap-1 max-tablet:px-2 max-shell:flex-1 max-shell:justify-center inline-flex items-center gap-2 border px-4 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
                 on
                   ? 'border-gray-12 bg-gray-12 text-white'
                   : 'border-line-line2 hover:bg-gray-1 bg-white'
@@ -178,12 +179,15 @@ export const ReviewHome = () => {
               <Icon
                 size={18}
                 aria-hidden="true"
+                className="shrink-0"
               />
               {tab.label}
             </Button>
           );
         })}
-        <ReviewImportMenu />
+        <div className="max-shell:flex max-shell:w-full max-shell:justify-end ml-auto">
+          <ReviewImportMenu />
+        </div>
       </div>
       {view === 'curve' && overview.curve && (
         <CurvePanel

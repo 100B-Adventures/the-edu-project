@@ -332,7 +332,8 @@ const FloatWindow = ({
         <Button
           variant="ghost"
           aria-label="크게"
-          className="size-9 p-0"
+          // 보이는 크기는 시안의 36px, 누르는 영역만 44px
+          className="relative size-9 p-0 after:absolute after:-inset-1"
           onClick={() => setBig((value) => !value)}
         >
           <Maximize2

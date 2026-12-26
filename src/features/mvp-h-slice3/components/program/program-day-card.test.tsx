@@ -94,3 +94,25 @@ describe('디자인 QA p58.plan day-17 버퍼 쿠폰 칸', () => {
     expect(screen.queryByTestId('p58-day-coupon')).toBeNull();
   });
 });
+
+describe('잠긴 날 할 일 줄', () => {
+  it('열린 날과 같이 아이콘·이름·보조 문구를 보이고 누를 곳은 없다', () => {
+    render(
+      <ProgramDayCard
+        day={{ ...day, dayNo: 30 }}
+        program={program}
+        sheetOpen
+        onClose={vi.fn()}
+        onCouponUse={vi.fn()}
+      />
+    );
+    const rows = screen.getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      '개념 영상 보기인강',
+      '유형 연습문제 풀이',
+      '자료 보며 개념노트교재·인강',
+    ]);
+    rows.forEach((row) => expect(row.querySelector('svg')).not.toBeNull());
+    expect(screen.queryByTestId('p58-assignment-challenge')).toBeNull();
+  });
+});

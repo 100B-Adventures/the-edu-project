@@ -509,3 +509,36 @@ body:has([data-sticky-action-bar]) {
     line-height: 1.25;
   }
 }
+
+/* 시안 perf.html `.lt`·`.lt::before`·`.lt::after`: 선생님 편지지와 왼쪽 세로줄, 오른쪽 위 도장. */
+.odok-letter {
+  position: relative;
+  background: #fffaf0;
+  border: 1px solid #eadfc8;
+  border-radius: 3px;
+  box-shadow: 0 10px 24px rgb(80 60 20 / 10%);
+}
+.odok-letter::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--odok-acc);
+}
+.odok-letter-stamp {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  display: grid;
+  width: 42px;
+  height: 48px;
+  place-content: center;
+  border: 2px solid var(--odok-acc);
+  background: var(--gray-white);
+  color: var(--odok-acc-deep);
+  text-align: center;
+  transform: rotate(3deg);
+}

@@ -24,7 +24,8 @@ describe('디자인 비교 묶음 A(시안 3.1.9 solve.html)', () => {
       'w-fit'
     );
     expect(screen.getByTestId('view-mode-tip')).toHaveClass(
-      'bg-orange-9',
+      // 흰 작은 글자 대비 4.5 이상(orange-9 는 셸에서 약 4.0, #1003 리뷰 N2)
+      'bg-orange-10',
       'rounded-md'
     );
   });

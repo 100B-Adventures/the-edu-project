@@ -138,9 +138,15 @@ export const EditRail = ({
               )}
               {panel.badge !== undefined && (
                 <span className="bg-gray-12 font-caption-heading absolute top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-white">
-                  {typeof panel.badge === 'number' && panel.badge > 99
-                    ? '99+'
-                    : panel.badge}
+                  {typeof panel.badge === 'number' && panel.badge > 99 ? (
+                    // 보이는 글자만 줄인다. 화면 읽기 프로그램에는 실제 수를 남긴다.
+                    <>
+                      <span aria-hidden="true">99+</span>
+                      <span className="sr-only">{panel.badge}</span>
+                    </>
+                  ) : (
+                    panel.badge
+                  )}
                 </span>
               )}
             </Button>

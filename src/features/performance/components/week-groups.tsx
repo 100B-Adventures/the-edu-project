@@ -17,6 +17,9 @@ const addDays = (iso: string, days: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+const slashDay = (iso: string) =>
+  `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
+
 /**
  * 시안 perf.html:88-89·123 `.wbk` — 주 · 종류별 횟수 · 사진 · 내 한 줄 · 선생님 한마디.
  * 값이 없는 칸은 다른 데이터를 꾸며 넣지 않고 빈 상태 문구를 쓴다.
@@ -55,10 +58,11 @@ export const WeekGroups = ({ weeks }: { weeks: WeekGroup[] }) => {
             >
               <div>
                 <b className="font-body1-heading text-text-main block">
-                  {week.label ?? monthDayLabel(week.weekStart)}
+                  {week.label ? `${week.label}차` : slashDay(week.weekStart)}
                 </b>
                 <small className="font-caption-normal text-gray-9">
-                  ~ {monthDayLabel(addDays(week.weekStart, 6))}
+                  {slashDay(week.weekStart)} ~{' '}
+                  {slashDay(addDays(week.weekStart, 6))}
                 </small>
               </div>
               <div className="font-caption-normal text-gray-9 flex flex-col">

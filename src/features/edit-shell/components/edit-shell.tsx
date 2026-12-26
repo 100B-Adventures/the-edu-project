@@ -463,7 +463,8 @@ export const EditShell = ({
                       key={panelId}
                       id={windowDomId(panelId)}
                       className={cn(
-                        'border-line-line1 rounded-card p-card-pad bg-gray-1 flex min-h-0 flex-col border',
+                        // 시안 solve.html #rstack·.win: 붙은 창 바탕은 흰색이다
+                        'border-line-line1 rounded-card p-card-pad flex min-h-0 flex-col border bg-white',
                         // 시안 262·263줄: 붙은 창은 열을 똑같이 나눠 갖고(flex 1), 접으면 제목줄 높이만 쓴다. 크게는 비중 3.
                         collapsedIds.includes(panelId)
                           ? 'shell:flex-none'

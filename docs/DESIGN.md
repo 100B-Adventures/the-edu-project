@@ -326,7 +326,7 @@ YAML의 역할 토큰이 빠른 파싱 정본이고 실제 값은 `src/styles/gl
 
 - 시안 v3.1.13 `_shell.css` 는 `--acc #e24a1b`(진행 막대·고리·핀·배지·그래프·선택 테두리)와 `--acc-deep #b8380f`(주요 단추 배경·켜진 메뉴·탭 글자)를 나눠 쓴다.
 - 토큰 `odok-cta`(`bg-odok-cta` `text-odok-cta` `border-odok-cta`) = 단추·켜진 글자. 학생·선생님 셸 안에서 `--odok-acc-deep`, 공개 화면은 `orange-9`(#d13800, 옛 시안).
-- 같은 셸 안의 `orange-9` 는 `--odok-acc`(강조색)로 바뀐다. 단추가 아닌 곳은 클래스를 바꾸지 않는다. 값은 `src/styles/mvp-h-shell.css`.
+- 같은 셸 안의 `orange-9` 는 `--odok-acc`(강조색)로 바뀐다. 단추가 아닌 곳은 클래스를 바꾸지 않는다. 값은 `src/styles/mvp-h-shell.css`. 선생님 편지지(시안 perf.html `.lt`, 바탕 `#fffaf0`·테두리 `#eadfc8`·왼쪽 강조선·도장)는 같은 파일의 `.odok-letter`·`.odok-letter-stamp` 를 쓴다.
 - 단추 아래 진한 주황 그림자선(`shadow-cta`)은 공용 Button 에서 뺐다(시안에 없음).
 
 ## 3. 타이포

@@ -9,6 +9,8 @@ import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
+import { type LetterView, TeacherLetterCard } from './teacher-letter-card';
+
 type Mood = 'TIRED' | 'OKAY' | 'FOCUSED';
 export type RetroRow = {
   id: number;
@@ -16,14 +18,18 @@ export type RetroRow = {
   mood: Mood | null;
   text: string | null;
   aiSummary?: string | null;
-  teacherLetters?: Array<{ id: number; text: string; at: string }>;
+  teacherLetters?: LetterView[];
 };
 
+// 내 학습의 기분 칩(weekly-retro-card)과 같은 말. 서버 값이 3종이라 지침·막막은 둘 다 TIRED 이고 첫 칩 '지침' 으로 읽는다.
 const MOOD_LABEL: Record<Mood, string> = {
-  TIRED: '지쳤어요',
-  OKAY: '보통이에요',
-  FOCUSED: '집중했어요',
+  TIRED: '지침',
+  OKAY: '아쉬움',
+  FOCUSED: '뿌듯',
 };
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const weekdayOf = (iso: string) =>
+  WEEKDAYS[new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay()];
 const FIRST_COUNT = 4;
 
 /** 이번 주 월요일(기기 시각)의 yyyy-MM-dd. */
@@ -61,7 +67,13 @@ const AiLine = ({
 );
 
 /** 시안 perf.html:23-30 `.rt` — 96px 날짜 칸 + 본문. 기분은 글자로만 말한다(색 평가 없음). */
-const RetroCard = ({ row }: { row: RetroRow }) => (
+const RetroCard = ({
+  row,
+  onOpenLetter,
+}: {
+  row: RetroRow;
+  onOpenLetter?: (id: number) => void;
+}) => (
   <li
     data-testid="perf-retro-card"
     className="border-line-line1 rounded-section shell:grid-cols-[6rem_minmax(0,1fr)] grid grid-cols-[4rem_minmax(0,1fr)] overflow-hidden border bg-white"
@@ -73,6 +85,9 @@ const RetroCard = ({ row }: { row: RetroRow }) => (
       <b className="font-headline2-heading text-text-main numeric-tabular">
         {dayOf(row.reflectDate)}
       </b>
+      <small className="font-caption-normal text-gray-9">
+        {weekdayOf(row.reflectDate)}
+      </small>
       {row.mood && (
         <span className="font-caption-heading border-line-line1 rounded-pill border bg-white px-2 py-0.5">
           {MOOD_LABEL[row.mood]}
@@ -81,7 +96,12 @@ const RetroCard = ({ row }: { row: RetroRow }) => (
     </div>
     <div className="p-card-pad">
       {row.text && (
-        <p className="font-body1-heading text-text-main">{row.text}</p>
+        <p className="font-body1-heading text-text-main">
+          <small className="font-caption-heading text-gray-9 block">
+            내 회고
+          </small>
+          {row.text}
+        </p>
       )}
       {row.aiSummary ? (
         <AiLine
@@ -100,15 +120,13 @@ const RetroCard = ({ row }: { row: RetroRow }) => (
       )}
       {(row.teacherLetters ?? []).map((letter) => (
         <div
-          key={letter.id}
-          data-testid="perf-teacher-letter"
-          className="bg-orange-1 border-orange-4 rounded-row font-body2-normal text-text-main mt-2 border px-3 py-2"
+          key={`${letter.teacherName ? 'letter' : 'message'}-${letter.id}`}
+          className="mt-3"
         >
-          <div className="font-caption-heading text-orange-10 mb-1 flex justify-between">
-            <span>선생님 편지</span>
-            <time>{monthDayLabel(letter.at.slice(0, 10))}</time>
-          </div>
-          {letter.text}
+          <TeacherLetterCard
+            letter={letter}
+            onOpen={onOpenLetter}
+          />
         </div>
       ))}
     </div>
@@ -125,6 +143,7 @@ export const RetroSection = ({
   summary,
   onLoadOlder,
   loadingOlder = false,
+  onOpenLetter,
 }: {
   title: string;
   rows: RetroRow[];
@@ -132,6 +151,7 @@ export const RetroSection = ({
   /** 이전 주 회고를 더 받아 온다(A156). 없으면 숨은 회고만 펼친다. */
   onLoadOlder?: () => void;
   loadingOlder?: boolean;
+  onOpenLetter?: (id: number) => void;
 }) => {
   const [filter, setFilter] = useState<'all' | 'teacher' | 'tired'>('all');
   const [expanded, setExpanded] = useState(false);
@@ -144,7 +164,14 @@ export const RetroSection = ({
     if (filter === 'tired') return row.mood === 'TIRED';
     return true;
   });
-  const visible = expanded ? filtered : filtered.slice(0, FIRST_COUNT);
+  // 안 읽은 편지가 든 날은 접힌 상태에서도 보인다.
+  const visible = expanded
+    ? filtered
+    : filtered.filter(
+        (row, index) =>
+          index < FIRST_COUNT ||
+          row.teacherLetters?.some((letter) => letter.unread)
+      );
   return (
     <section
       aria-label={title}
@@ -244,6 +271,7 @@ export const RetroSection = ({
             <RetroCard
               key={row.id}
               row={row}
+              onOpenLetter={onOpenLetter}
             />
           ))}
         </ul>
@@ -256,7 +284,7 @@ export const RetroSection = ({
           data-testid="perf-retro-more"
           isLoading={loadingOlder}
           onClick={() => {
-            if (!expanded && filtered.length > FIRST_COUNT) {
+            if (!expanded && filtered.length > visible.length) {
               setExpanded(true);
               return;
             }
@@ -265,8 +293,8 @@ export const RetroSection = ({
           }}
           className="w-full border-dashed"
         >
-          {!expanded && filtered.length > FIRST_COUNT
-            ? `이전 회고 ${filtered.length - FIRST_COUNT}개 더 보기`
+          {!expanded && filtered.length > visible.length
+            ? `이전 회고 ${filtered.length - visible.length}개 더 보기`
             : '이전 회고 더 보기'}
         </Button>
       )}
