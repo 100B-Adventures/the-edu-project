@@ -239,7 +239,7 @@ export const StudentResultsPage = () => {
                               className={`absolute inset-x-0 bottom-0 ${tileTone(node.masteryScore)}`}
                               style={{ height: `${node.masteryScore}%` }}
                             />
-                            <span className="text-gray-12 font-caption-heading text-two-lines relative block">
+                            <span className="text-gray-12 font-caption-heading text-two-lines relative">
                               {node.displayName}
                             </span>
                             <span className="text-gray-10 font-caption-heading numeric-tabular relative block">
@@ -391,9 +391,7 @@ export const StudentResultsPage = () => {
 
       <Card data-testid="student-results-rewards">
         <div className="mb-4 flex items-center gap-2">
-          <h2 className="text-gray-12 text-base font-extrabold">
-            뱃지 · 레벨
-          </h2>
+          <h2 className="text-gray-12 text-base font-extrabold">뱃지 · 레벨</h2>
           <span className="text-gray-9 text-xs">
             {D034_STUDENT_COPY.openChallenge}와 같은 계정에서 쌓입니다
           </span>

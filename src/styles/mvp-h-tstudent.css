@@ -338,3 +338,17 @@
     grid-template-columns: var(--spacing-tstu-stuck-thumb-w) minmax(0, 1fr);
   }
 }
+
+/* 시안 t-student: 칸 제목 .cd h2 19px 850, 이름 .pf h1 40px 900(1023 이하는 시안이 26px 로 따로라 여기서 안 바꾼다). */
+.tstu-title {
+  font-size: 19px;
+  font-weight: 850;
+}
+@media (min-width: 1024px) {
+  .tstu-name {
+    font-size: 40px;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+}

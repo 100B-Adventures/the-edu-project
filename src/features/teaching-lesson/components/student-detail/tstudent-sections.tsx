@@ -20,7 +20,7 @@ const CardTitle = ({
   children: ReactNode;
   hint?: ReactNode;
 }) => (
-  <h2 className="font-body1-heading text-text-main gap-content-gap mb-3 flex items-center">
+  <h2 className="tstu-title font-body1-heading text-text-main gap-content-gap mb-3 flex items-center">
     {children}
     {hint && (
       <small className="font-caption-normal text-gray-9 ml-auto">{hint}</small>
@@ -131,7 +131,9 @@ export const ProfileCard = ({ overview }: { overview: StudentOverview }) => {
         {profile.name.slice(0, 1)}
       </div>
       <div className="min-w-0">
-        <h1 className="font-display-2 text-text-main">{profile.name}</h1>
+        <h1 className="tstu-name font-display-2 text-text-main">
+          {profile.name}
+        </h1>
         {school && (
           <p className="font-body2-heading text-gray-10 mt-1.5">{school}</p>
         )}
