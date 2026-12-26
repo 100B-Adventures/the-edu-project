@@ -104,7 +104,7 @@ export function useDrawingCanvas({
   fingerWriteRef.current = fingerWrite;
   const onInputStartRef = useRef(onInputStart);
   onInputStartRef.current = onInputStart;
-  const lastPenAtRef = useRef(0);
+  const lastPenAtRef = useRef(Number.NEGATIVE_INFINITY);
   const touchIdsRef = useRef(new Set<number>());
   const onStrokesCommitRef = useRef(onStrokesCommit);
   onStrokesCommitRef.current = onStrokesCommit;
@@ -450,8 +450,7 @@ export function useDrawingCanvas({
     resetDrawingState();
   }, [releaseCapture, resetDrawingState, saveCurrentStroke]);
 
-  // 크기가 바뀌면 항상 다시 그린다. DrawingCanvas 가 width/height 속성을 같이 주므로 이 효과가 돌 때는
-  // 이미 크기가 맞아 있고 그림만 지워진 상태다(전체화면·나눔 끌기에서 필기가 사라져 보였다).
+  // 크기가 바뀌면 항상 다시 그린다. 이 효과가 돌 때는 width/height 속성으로 크기는 맞고 그림만 지워져 있다.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || pageSize.width === 0) return;
@@ -646,9 +645,11 @@ export function useDrawingCanvas({
       if (e.pointerType === 'pen') lastPenAtRef.current = performance.now();
       if (e.pointerType === 'touch') {
         // 손가락이 둘 이상 닿으면 쓰던 획은 버리고(기록 없음) 스크롤·확대에 맡긴다(FDD §7.3).
+        if (e.isPrimary) touchIds.clear(); // 첫 손가락이면 남은 번호는 뗌을 놓친 것
         touchIds.add(e.pointerId);
         if (touchIds.size >= 2) {
           abortActiveStrokeRef.current();
+          eraseGestureRef.current.cut();
           return;
         }
       }
@@ -688,7 +689,6 @@ export function useDrawingCanvas({
         }
         appendFromEventRef.current(e);
         renderLiveStrokeRef.current();
-        return;
       }
     };
 

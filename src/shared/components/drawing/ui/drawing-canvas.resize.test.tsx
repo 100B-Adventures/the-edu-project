@@ -40,12 +40,18 @@ describe('필기 캔버스 크기 변경', () => {
       readonly pointerId: number;
       readonly pointerType: string;
       readonly pressure: number;
+      readonly isPrimary: boolean;
+      readonly width: number;
+      readonly height: number;
 
       constructor(type: string, init: PointerEventInit = {}) {
         super(type, init);
         this.pointerId = init.pointerId ?? 0;
         this.pointerType = init.pointerType ?? '';
         this.pressure = init.pressure ?? 0;
+        this.isPrimary = init.isPrimary ?? false;
+        this.width = init.width ?? 0;
+        this.height = init.height ?? 0;
       }
     }
     vi.stubGlobal('PointerEvent', TestPointerEvent);
@@ -180,7 +186,6 @@ describe('필기 캔버스 크기 변경', () => {
   });
 
   it('지우는 중에 크기가 바뀌면 옛 좌표에서 새 좌표까지 이어 지우지 않는다', () => {
-    // 옛 문지름 자리(160,110)와 새 자리(600,330) 사이 한가운데 점.
     const commit = vi.fn();
     // 옛 문지름 자리(160,110)와 새 자리(600,330) 사이 한가운데에 점 하나.
     const { canvas, resize } = setup(
@@ -244,5 +249,67 @@ describe('필기 캔버스 크기 변경', () => {
     fireEvent.pointerUp(canvas, { ...touch, pointerId: 2 });
 
     expect(onStrokeAdd).not.toHaveBeenCalled();
+  });
+
+  it('지우는 중에 둘째 손가락이 닿았다 떨어지면 옛 자리부터 이어 지우지 않는다', () => {
+    const commit = vi.fn();
+    const { canvas } = setup(
+      [dot('s1', 0.25, 0.25), dot('mid', 0.475, 0.5)],
+      'eraser',
+      true,
+      commit
+    );
+    const touch = { pointerType: 'touch', pressure: 0.5, buttons: 1 };
+    const first = { ...touch, pointerId: 1, isPrimary: true };
+    fireEvent.pointerDown(canvas, { ...first, clientX: 160, clientY: 110 });
+    // 둘째 접촉은 손바닥만 한 크기라 그 뗌은 지우개를 끝내지 않는다.
+    const second = { ...touch, pointerId: 2, width: 60, height: 60 };
+    fireEvent.pointerDown(canvas, { ...second, clientX: 500, clientY: 50 });
+    fireEvent.pointerUp(canvas, { ...second, clientX: 500, clientY: 50 });
+    fireEvent.pointerMove(canvas, { ...first, clientX: 448, clientY: 330 });
+    fireEvent.pointerUp(canvas, { ...first, clientX: 448, clientY: 330 });
+
+    const left = commit.mock.calls.at(-1)![0].map((s: { id: string }) => s.id);
+    expect(left).toContain('mid');
+  });
+
+  it('손가락 뗌을 놓쳐도 다음 첫 손가락으로 다시 쓸 수 있다', () => {
+    const { canvas, onStrokeAdd } = setup([], 'pen', true);
+    const touch = {
+      pointerType: 'touch',
+      pressure: 0.5,
+      buttons: 1,
+      isPrimary: true,
+    };
+    fireEvent.pointerDown(canvas, {
+      ...touch,
+      pointerId: 1,
+      clientX: 64,
+      clientY: 44,
+    });
+    // pointerup 이 오지 않은 채 새 첫 손가락이 닿는다.
+    const next = { ...touch, pointerId: 7 };
+    fireEvent.pointerDown(canvas, { ...next, clientX: 200, clientY: 200 });
+    onStrokeAdd.mockClear();
+    fireEvent.pointerMove(canvas, { ...next, clientX: 260, clientY: 220 });
+    fireEvent.pointerUp(canvas, { ...next, clientX: 260, clientY: 220 });
+
+    expect(onStrokeAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it('화면을 연 직후에도 손가락 첫 획을 받는다', () => {
+    vi.spyOn(performance, 'now').mockReturnValue(100);
+    const { canvas, onStrokeAdd } = setup([], 'pen', true);
+    const at = {
+      pointerId: 1,
+      pointerType: 'touch',
+      pressure: 0.5,
+      buttons: 1,
+      isPrimary: true,
+    };
+    fireEvent.pointerDown(canvas, { ...at, clientX: 64, clientY: 44 });
+    fireEvent.pointerUp(canvas, { ...at, clientX: 64, clientY: 44 });
+
+    expect(onStrokeAdd).toHaveBeenCalledTimes(1);
   });
 });
