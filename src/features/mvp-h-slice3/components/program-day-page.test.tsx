@@ -513,10 +513,13 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     URL.revokeObjectURL = vi.fn();
     renderWithProviders(<ProgramDayPage dayNo={17} />);
     await takePhotos(7);
+    // 사진은 줄여서 기기에 남긴 뒤 목록에 오른다.
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('6장까지')
+    );
     expect(screen.getByTestId('p58-note-photo-count')).toHaveTextContent(
       '6장이 함께 제출돼요'
     );
-    expect(screen.getByRole('alert')).toHaveTextContent('6장까지');
     fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
     await waitFor(() => expect(mocks.upload).toHaveBeenCalledTimes(1));
     expect(mocks.upload.mock.calls[0]![0].appendPhotos).toHaveLength(6);
