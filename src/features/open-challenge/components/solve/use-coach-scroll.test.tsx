@@ -52,4 +52,33 @@ describe('AI 질문 창 대화 스크롤', () => {
     expect(ref.current.scrollTop).toBe(292);
     expect(observed).toHaveBeenCalledWith(ref.current.lastElementChild);
   });
+
+  it('T-COACH-SCROLL-3 올려 읽는 중에는 칸 크기가 바뀌어도 옮기지 않고, 창을 옮겨 처음으로 돌아가면 읽던 자리로 되돌린다', () => {
+    const ref = area({ top: 300, height: 340 });
+    renderHook(() => useCoachScroll(ref, [], false));
+    ref.current.scrollTop = 100;
+    ref.current.dispatchEvent(new Event('scroll'));
+    resize();
+    expect(ref.current.scrollTop).toBe(100);
+    ref.current.scrollTop = 0;
+    resize();
+    expect(ref.current.scrollTop).toBe(100);
+  });
+
+  it('T-COACH-SCROLL-4 대기 표시 중 올려 읽어도 답이 오면 새 답의 머리로 옮긴다', () => {
+    const size = { top: 300, height: 40 };
+    const ref = area(size);
+    const { rerender } = renderHook(
+      ({ waiting }) => useCoachScroll(ref, [], waiting),
+      { initialProps: { waiting: true } }
+    );
+    expect(ref.current.scrollTop).toBe(104);
+    ref.current.scrollTop = 20;
+    ref.current.dispatchEvent(new Event('scroll'));
+    resize();
+    expect(ref.current.scrollTop).toBe(20);
+    size.height = 340;
+    rerender({ waiting: false });
+    expect(ref.current.scrollTop).toBe(292);
+  });
 });
