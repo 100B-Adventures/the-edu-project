@@ -540,6 +540,8 @@ body:has([data-sticky-action-bar]) {
   background: var(--gray-white);
   color: var(--odok-acc-deep);
   text-align: center;
+  font: 800 9px/1.25 sans-serif;
+  white-space: nowrap;
   transform: rotate(3deg);
 }
 

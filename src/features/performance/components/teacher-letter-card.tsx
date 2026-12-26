@@ -61,10 +61,14 @@ export const TeacherLetterCard = ({
       </span>
       <span
         aria-hidden="true"
-        className="odok-letter-stamp font-caption-heading"
+        className="odok-letter-stamp"
       >
-        {name ? `${name.slice(0, 1)}쌤` : ''}
-        <br />
+        {name && (
+          <>
+            {name.slice(0, 1)}쌤
+            <br />
+          </>
+        )}
         LETTER
       </span>
     </>
