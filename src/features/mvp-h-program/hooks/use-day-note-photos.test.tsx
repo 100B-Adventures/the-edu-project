@@ -275,6 +275,12 @@ describe('58일 종이 노트 사진의 기기 보관', () => {
       expect(store.drafts.get(A)).toBe(raw);
       await act(async () => void (await view.result.current.removeAll()));
       expect(store.drafts.has(A)).toBe(false);
+      // 지운 뒤에는 정상 칸이다. 낸 사진이 기기에 남지 않는다.
+      await add(view, photo('c'));
+      const sent = await view.result.current.read();
+      expect(sent.warn).toBe(false);
+      await act(async () => void (await sent.removeSent()));
+      await waitFor(() => expect(store.drafts.has(A)).toBe(false));
     }
   );
 });

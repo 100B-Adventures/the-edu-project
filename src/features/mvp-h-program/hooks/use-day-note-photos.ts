@@ -25,7 +25,7 @@ const DECODE_TIMEOUT_MS = 15_000;
 const READY_TIMEOUT_MS = 4_000;
 
 export const PHOTO_NOT_KEPT =
-  '사진을 이 기기에 남기지 못했어요. 새로고침하면 사라지니 이 화면에서 바로 제출해 주세요.';
+  '사진을 이 기기에 남기지 못했어요. 새로고침하면 사라져요.';
 export const PHOTO_NOT_REMOVED =
   '이 기기에 남긴 사진을 지우지 못했어요. 새로고침하면 뺀 사진이 다시 보일 수 있어요.';
 export const PHOTO_UNREAD =
@@ -217,7 +217,11 @@ export function useDayNotePhotos(
     () =>
       enqueue((slot) => {
         // 학생이 지우는 것이므로 깨진 저장 값도 함께 치운다.
-        slot.corrupt = false;
+        if (slot.corrupt) {
+          slot.corrupt = false;
+          slot.unread = false;
+          slot.warned = false;
+        }
         setItems(slot, []);
         show(slot);
         save(slot);

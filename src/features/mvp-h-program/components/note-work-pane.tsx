@@ -18,6 +18,7 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { Camera, Eraser, Pencil, Undo2 } from 'lucide-react';
 
+import { isSentStrokes } from '../lib/sent-strokes';
 import { LocalPhotoStrip } from './local-photo-strip';
 
 /** 시안 p58-day.html 의 색 3개(남색·주황·파랑). 값은 그림 도구의 색 목록이지 화면 색이 아니다. */
@@ -56,8 +57,6 @@ type NoteWorkPaneProps = {
   localPhotos?: File[];
   /** 제출한 필기 그림. 있으면 쓰던 칸 대신 이것을 보여 준다(다른 기기 포함). */
   submittedImageUrl?: string | null;
-  /** 지금 쓴 필기의 저장을 확인하지 못했다. 제출 그림 대신 이 기기의 필기를 읽기 전용으로 볼 수 있다. */
-  localDraftViewable?: boolean;
   /** 예전 노트 보기의 목적지. 그날 단원의 노트 방(단원을 모르면 내 노트 목록). */
   oldNotesHref?: string;
   className?: string;
@@ -79,7 +78,6 @@ export const NoteWorkPane = ({
   onClearPhotos,
   localPhotos = NO_PHOTOS,
   submittedImageUrl,
-  localDraftViewable = false,
   oldNotesHref = PRIVATE.DASHBOARD.UNIT_NOTES,
   className,
 }: NoteWorkPaneProps) => {
@@ -87,10 +85,7 @@ export const NoteWorkPane = ({
   const [color, setColor] = useState<string>(PEN_COLORS[0].value);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [showLocal, setShowLocal] = useState(false);
-  const canViewLocal =
-    (localDraftViewable && Boolean(submittedImageUrl)) ||
-    (submitted && photoCount > 0);
-  const viewingLocal = showLocal && canViewLocal;
+  const [confirmClear, setConfirmClear] = useState(false);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const pickCamera = (event: ChangeEvent<HTMLInputElement>) => {
@@ -113,6 +108,15 @@ export const NoteWorkPane = ({
   } = useStrokes();
 
   useEffect(() => onStrokesChange(strokes), [strokes, onStrokesChange]);
+
+  // 낸 날: 이 기기에 낸 것과 다른 획 초안이나 내지 못한 사진이 남아 있으면 볼 수 있게 한다.
+  const unsentStrokes =
+    Boolean(submittedImageUrl) &&
+    persistKey !== undefined &&
+    strokes.length > 0 &&
+    !isSentStrokes(persistKey, strokes);
+  const canViewLocal = submitted && (unsentStrokes || photoCount > 0);
+  const viewingLocal = showLocal && canViewLocal;
 
   // 이 기기에 남긴 판을 이어 쓰고, 획이 바뀌면 자동 저장한다.
   const { savedAt, unread, reload } = useStrokeDraft({
@@ -268,7 +272,13 @@ export const NoteWorkPane = ({
             펜슬로 개념노트를 써 보세요
           </p>
         )}
-        {viewingLocal && <LocalPhotoStrip photos={localPhotos} />}
+        {/* 읽기 전용: 펜 입력을 덮어 막는다. */}
+        {viewingLocal && (
+          <div
+            data-testid="p58-local-draft"
+            className="absolute inset-0 z-20"
+          />
+        )}
         {submittedImageUrl && !viewingLocal ? (
           <div
             data-testid="p58-submitted-note"
@@ -295,22 +305,57 @@ export const NoteWorkPane = ({
           )
         )}
       </div>
+      {viewingLocal && <LocalPhotoStrip photos={localPhotos} />}
       {photoCount > 0 && (!submitted || viewingLocal) && (
         <p
           data-testid="p58-note-photo-count"
           className="border-gray-2 font-label-heading text-gray-7 flex items-center justify-between gap-2 border-t px-3 pt-3"
         >
-          {submitted
-            ? `이 기기에 남은 사진 ${photoCount}장`
-            : `종이 노트 사진 ${photoCount}장이 함께 제출돼요`}
-          <Button
-            variant="outlined"
-            size="compact"
-            type="button"
-            onClick={onClearPhotos}
-          >
-            {submitted ? '사진 지우기' : '사진 빼기'}
-          </Button>
+          {!submitted
+            ? `종이 노트 사진 ${photoCount}장이 함께 제출돼요`
+            : confirmClear
+              ? '지우면 되돌릴 수 없어요.'
+              : `이 기기에 남은 사진 ${photoCount}장`}
+          {!submitted ? (
+            <Button
+              variant="outlined"
+              size="compact"
+              type="button"
+              onClick={onClearPhotos}
+            >
+              사진 빼기
+            </Button>
+          ) : confirmClear ? (
+            <span className="flex shrink-0 gap-2">
+              <Button
+                variant="outlined"
+                size="compact"
+                type="button"
+                onClick={() => setConfirmClear(false)}
+              >
+                취소
+              </Button>
+              <Button
+                size="compact"
+                type="button"
+                onClick={() => {
+                  setConfirmClear(false);
+                  onClearPhotos?.();
+                }}
+              >
+                지우기
+              </Button>
+            </span>
+          ) : (
+            <Button
+              variant="outlined"
+              size="compact"
+              type="button"
+              onClick={() => setConfirmClear(true)}
+            >
+              사진 지우기
+            </Button>
+          )}
         </p>
       )}
       <div className="border-gray-2 flex flex-wrap items-center gap-2.5 border-t p-3">
@@ -359,7 +404,10 @@ export const NoteWorkPane = ({
                 variant="outlined"
                 size="compact"
                 type="button"
-                onClick={() => setShowLocal((value) => !value)}
+                onClick={() => {
+                  setConfirmClear(false);
+                  setShowLocal((value) => !value);
+                }}
               >
                 {viewingLocal ? '제출 그림 보기' : '이 기기에 쓴 필기 보기'}
               </Button>

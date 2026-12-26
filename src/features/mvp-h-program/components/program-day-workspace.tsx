@@ -42,11 +42,11 @@ import {
   useDayNotePhotos,
 } from '../hooks/use-day-note-photos';
 import {
-  ALREADY_SUBMITTED_MESSAGE,
   DayAlreadySubmittedError,
   useDayNoteSubmit,
 } from '../hooks/use-day-note-submit';
 import { useMemberSwitchCount } from '../hooks/use-member-switch-count';
+import { markSentStrokes } from '../lib/sent-strokes';
 import { NoteWorkPane } from './note-work-pane';
 import {
   MATERIAL_ANCHOR_LABEL,
@@ -204,6 +204,8 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
         strokes,
         photos: files,
       });
+      if (memberId != null)
+        markSentStrokes(`p58-day:${memberId}:${dayNo}`, strokes);
       // 서버가 받았다고 확인된 뒤에만, 낸 사진만 이 기기에서 지운다.
       if ((await removeSent()) > 0)
         setMessage(
@@ -434,13 +436,13 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
           }}
           onCamera={(file) => {
             addPhoto(tab === 'print' ? 'print' : 'book', file);
-            void notePhotos.add(file);
+            // 낸 날에 찍는 사진은 자료 참고용이다. 낼 노트 사진으로 쌓지 않는다.
+            if (!day?.submitted) void notePhotos.add(file);
           }}
           photoCount={notePhotos.photos.length}
           localPhotos={notePhotos.photos}
           onClearPhotos={() => void notePhotos.removeAll()}
           submittedImageUrl={day?.handwritingImageUrl}
-          localDraftViewable={message === ALREADY_SUBMITTED_MESSAGE}
           oldNotesHref={day ? dayItemHref(day, 'NOTE') : undefined}
           className={cn(
             'max-shell:order-2',

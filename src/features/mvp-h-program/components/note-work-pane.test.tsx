@@ -1,6 +1,15 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { Stroke } from '@/shared/components/drawing';
+import { loadPageStrokes } from '@/shared/components/drawing/model/drawing-storage';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { markSentStrokes } from '../lib/sent-strokes';
 import { NoteWorkPane } from './note-work-pane';
 
 vi.mock('@/providers/session/session-context', () => ({
@@ -70,7 +79,8 @@ describe('58일 일차 노트 칸 아래 줄 (1024 에서 분할을 끌면 저�
     const status = first.closest('[aria-live]')!;
     // min-w-0 이 있으면 flex 줄바꿈이 이 칸 폭을 0 으로 세어, 남는 폭이 글보다 좁아도 단추를 내리지 않는다.
     expect(status.className).not.toContain('min-w-0');
-    expect(status.className).toContain('@max-md:basis-0');
+    // 'shell:@max-md:basis-0' 같은 예전 클래스는 통과하지 않게 낱말로 비교한다.
+    expect(status.classList.contains('@max-md:basis-0')).toBe(true);
     // nowrap 덩어리가 아니면 좁은 칸에서 글자 단위로 갈려 4~12줄로 찌그러진다.
     expect(first.className).toContain('whitespace-nowrap');
     expect(first.parentElement!.lastElementChild!.className).toContain(
@@ -80,7 +90,7 @@ describe('58일 일차 노트 칸 아래 줄 (1024 에서 분할을 끌면 저�
   });
 });
 
-describe('저장을 확인 못 한 필기 보기 (이미 제출된 날)', () => {
+describe('낸 날에 이 기기에 남은 필기 보기', () => {
   const props = {
     dayNo: 22,
     label: '22일차',
@@ -94,28 +104,53 @@ describe('저장을 확인 못 한 필기 보기 (이미 제출된 날)', () => 
     onCamera: vi.fn(),
     submittedImageUrl: 'https://files.test/note.png',
   };
+  const draft = [
+    {
+      id: 's1',
+      tool: 'pen',
+      color: '#1d2a52',
+      size: 3,
+      points: [{ x: 0.1, y: 0.1, pressure: 0.5 }],
+    },
+  ] as Stroke[];
 
-  it('T-P58LD-1 알림이 있을 때만 단추가 있고, 누르면 제출 그림 대신 읽기 전용 필기 칸이 뜬다', () => {
-    render(
-      <NoteWorkPane
-        {...props}
-        localDraftViewable
-      />
-    );
+  it('T-P58LD-1 낸 것과 다른 획 초안이 있으면 새로 연 화면에도 단추가 있고, 읽기 전용으로 덮는다', async () => {
+    window.localStorage.clear();
+    vi.mocked(loadPageStrokes).mockResolvedValueOnce(draft);
+    render(<NoteWorkPane {...props} />);
     fireEvent.click(
-      screen.getByRole('button', { name: '이 기기에 쓴 필기 보기' })
+      await screen.findByRole('button', { name: '이 기기에 쓴 필기 보기' })
     );
     expect(screen.queryByTestId('p58-submitted-note')).toBeNull();
-    expect(screen.getByTestId('p58-local-draft')).toBeVisible();
+    const blocker = screen.getByTestId('p58-local-draft');
+    expect(screen.getByTestId('solution-drawing-surface')).toContainElement(
+      blocker
+    );
+    for (const name of ['absolute', 'inset-0', 'z-20'])
+      expect(blocker.classList.contains(name)).toBe(true);
+    expect(blocker.classList.contains('pointer-events-none')).toBe(false);
     expect(screen.getByRole('button', { name: '되돌리기' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '제출 그림 보기' }));
     expect(screen.getByTestId('p58-submitted-note')).toBeVisible();
     expect(screen.queryByTestId('p58-local-draft')).toBeNull();
   });
 
-  it('T-P58LD-2 알림이 없으면(다시 연 화면) 단추가 없다', () => {
-    render(<NoteWorkPane {...props} />);
-    expect(screen.getByTestId('p58-submitted-note')).toBeVisible();
+  it('T-P58LD-2 이 기기의 획이 낸 것과 같으면 단추가 없다', async () => {
+    window.localStorage.clear();
+    markSentStrokes('p58-day:7:22', draft);
+    vi.mocked(loadPageStrokes).mockResolvedValueOnce(draft);
+    const onStrokesChange = vi.fn();
+    render(
+      <NoteWorkPane
+        {...props}
+        onStrokesChange={onStrokesChange}
+      />
+    );
+    await waitFor(() =>
+      expect(onStrokesChange).toHaveBeenLastCalledWith([
+        expect.objectContaining({ id: 's1' }),
+      ])
+    );
     expect(
       screen.queryByRole('button', { name: '이 기기에 쓴 필기 보기' })
     ).toBeNull();
@@ -176,6 +211,11 @@ describe('낸 날에 이 기기에 남은 사진', () => {
       screen.getByRole('img', { name: '이 기기에 남은 사진 1' })
     ).toHaveAttribute('src', 'blob:left');
     fireEvent.click(screen.getByRole('button', { name: '사진 지우기' }));
-    expect(onClearPhotos).toHaveBeenCalled();
+    expect(onClearPhotos).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '취소' }));
+    expect(onClearPhotos).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '사진 지우기' }));
+    fireEvent.click(screen.getByRole('button', { name: '지우기' }));
+    expect(onClearPhotos).toHaveBeenCalledTimes(1);
   });
 });

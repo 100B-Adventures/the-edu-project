@@ -1,7 +1,13 @@
 import { repository } from '@/entities/open-challenge';
 import { solutionNoteRepository } from '@/entities/solution-note';
 import { renderWithProviders } from '@/tests/utils';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { DayAlreadySubmittedError } from '../hooks/use-day-note-submit';
@@ -432,6 +438,28 @@ describe('p58.day 구조 (시안 p58-day.html 칸 순서, FDD 3.0.7 §19.12·§1
   };
   const pressSubmit = () =>
     fireEvent.click(screen.getByRole('button', { name: '개념노트 제출' }));
+
+  test('T-P58PH-19 낸 날에 찍은 사진은 낼 노트 사진으로 쌓지 않는다', async () => {
+    mocks.programDay.mockResolvedValue({
+      ...OPEN_DAY,
+      submitted: true,
+      handwritingImageUrl: 'https://files.test/note.png',
+    });
+    renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
+    await screen.findByRole('button', { name: '개념노트 냈어요' });
+    fireEvent.change(screen.getByLabelText('종이 노트 사진 고르기'), {
+      target: {
+        files: [new File(['x'], 'ref.jpg', { type: 'image/jpeg' })],
+      },
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect([...mocks.drafts.keys()]).toEqual([]);
+    expect(
+      screen.queryByRole('button', { name: '이 기기에 쓴 필기 보기' })
+    ).toBeNull();
+  });
 
   test('T-P58PH-17 이미 제출된 날이면 서버 저장을 확인하지 못한 사진은 기기에서 지우지 않는다', async () => {
     renderWithProviders(<ProgramDayWorkspace dayNo={22} />);
