@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ConsultReactions } from './consult-reactions';
@@ -15,6 +21,10 @@ const mocks = vi.hoisted(() => ({
   report: vi.fn(),
 }));
 
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('react-toastify', () => ({
+  toast: { error: toastError, success: vi.fn() },
+}));
 vi.mock('@/providers/session/session-context', () => ({
   useSession: () => ({ status: mocks.status, member: null, error: null }),
 }));
@@ -149,5 +159,77 @@ describe('공개 상담 글 반응 (D-149 · 시안 H6)', () => {
       expect(mocks.setCommentHidden).toHaveBeenCalledWith(11, false)
     );
     expect(screen.getByText('숨김')).toBeTruthy();
+  });
+
+  const typeAndSend = async (content: string) => {
+    mocks.status = 'authenticated';
+    renderIt();
+    await screen.findByTestId('consult-comment');
+    const input = screen.getByRole('textbox', { name: '댓글 쓰기' });
+    fireEvent.change(input, { target: { value: content } });
+    fireEvent.click(screen.getByRole('button', { name: '올리기' }));
+    return input as HTMLTextAreaElement;
+  };
+
+  test('RX-DRAFT-1 올린 뒤 목록을 다시 받는 동안 새로 친 글은 남는다', async () => {
+    let save: (value: unknown) => void = () => {};
+    mocks.addComment.mockReturnValue(
+      new Promise((done) => {
+        save = done;
+      })
+    );
+    let reload: (value: unknown) => void = () => {};
+    const input = await typeAndSend('보낸 글');
+    mocks.getComments.mockReturnValue(
+      new Promise((done) => {
+        reload = done;
+      })
+    );
+    const before = mocks.getComments.mock.calls.length;
+
+    await act(async () => save(comment({ mine: true })));
+    await waitFor(() =>
+      expect(mocks.getComments.mock.calls.length).toBeGreaterThan(before)
+    );
+    fireEvent.change(input, { target: { value: '새로 치는 글' } });
+    await act(async () => reload([comment()]));
+
+    expect(input.value).toBe('새로 치는 글');
+  });
+
+  test('RX-DRAFT-2 저장하는 동안 입력창이 잠겨 이어 쓸 수 없다', async () => {
+    let save: (value: unknown) => void = () => {};
+    mocks.addComment.mockReturnValue(
+      new Promise((done) => {
+        save = done;
+      })
+    );
+    const input = await typeAndSend('보낸 글');
+
+    await waitFor(() => expect(input).toBeDisabled());
+    await act(async () => save(comment({ mine: true })));
+
+    await waitFor(() => expect(input).toBeEnabled());
+    expect(input.value).toBe('');
+  });
+
+  test('RX-DRAFT-3 저장에 성공하면 보낸 글을 비운다', async () => {
+    const input = await typeAndSend('보낸 글');
+
+    await waitFor(() => expect(input.value).toBe(''));
+  });
+
+  test('RX-DRAFT-4 저장에 실패하면 보낸 글이 남고 다시 고칠 수 있다', async () => {
+    mocks.addComment.mockRejectedValue(new Error('실패'));
+    const input = await typeAndSend('보낸 글');
+
+    // 실패 안내가 뜬 것이 저장이 끝났다는 신호다.
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(
+        '댓글을 올리지 못했어요. 잠시 뒤 다시 해 주세요.'
+      )
+    );
+    await waitFor(() => expect(input).toBeEnabled());
+    expect(input.value).toBe('보낸 글');
   });
 });

@@ -161,6 +161,7 @@ export default function AdminColumnTable() {
         isOpen={deleteTargetId !== null}
         onClose={() => setDeleteTargetId(null)}
         onConfirm={handleDeleteConfirm}
+        pending={deleteColumnMutation.isPending}
       />
     </>
   );

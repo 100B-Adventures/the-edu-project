@@ -103,6 +103,7 @@ export default function QuestionDropDown({
               open={true}
               dispatch={dispatch}
               onDelete={handleDelete}
+              pending={isDeleting}
               title="질문을 삭제하시겠습니까?"
               description="삭제된 질문은 복구할 수 없습니다."
             />

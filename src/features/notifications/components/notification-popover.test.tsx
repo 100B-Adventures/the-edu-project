@@ -34,7 +34,7 @@ vi.mock('@/features/notifications/hooks/use-notifications', () => ({
   useNotifications: () => mocks.notifications(),
   useUnreadNotifications: () => mocks.unread(),
   useMarkAsRead: () => ({ mutate: mocks.markAsRead }),
-  useDeleteNotifications: () => ({ mutate: mocks.deleteNotifications }),
+  useDeleteNotifications: () => ({ mutateAsync: mocks.deleteNotifications }),
 }));
 
 vi.mock('@/shared/lib/analytics', () => ({

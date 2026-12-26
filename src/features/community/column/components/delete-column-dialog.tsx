@@ -7,12 +7,14 @@ type Props = {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  pending?: boolean;
 };
 
 export default function DeleteColumnDialog({
   isOpen,
   onClose,
   onConfirm,
+  pending = false,
 }: Props) {
   return (
     <Dialog
@@ -31,6 +33,7 @@ export default function DeleteColumnDialog({
             variant="outlined"
             size="small"
             onClick={onClose}
+            disabled={pending}
           >
             취소
           </Button>
@@ -38,6 +41,7 @@ export default function DeleteColumnDialog({
             size="small"
             variant="secondary"
             onClick={onConfirm}
+            disabled={pending}
           >
             삭제
           </Button>

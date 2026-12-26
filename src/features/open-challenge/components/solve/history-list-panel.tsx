@@ -14,6 +14,8 @@ import { Button } from '@/shared/components/ui';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 
+import { SharedDrawingWithdraw } from './shared-drawing-withdraw';
+
 type HistoryListPanelProps = {
   challengeId: string | number;
 };
@@ -74,7 +76,7 @@ const Thumb = ({ url, size }: { url: string | null; size: string }) => (
  * 시안 solve.html #w-hist(v3.1.11) "예전 풀이" 창: 같은 문제를 푼 풀이노트가 카드 목록으로 나오고,
  * 하나를 누르면 같은 창에서 크게 열린다. 닫기 대신 "← 목록" 으로 돌아온다.
  */
-export const HistoryListPanel = ({ challengeId }: HistoryListPanelProps) => {
+const HistoryList = ({ challengeId }: HistoryListPanelProps) => {
   const id = Number(challengeId);
   const { data, isLoading, isError } = useQuery({
     queryKey: solutionNoteKeys.byChallenge(id),
@@ -205,3 +207,11 @@ export const HistoryListPanel = ({ challengeId }: HistoryListPanelProps) => {
     </section>
   );
 };
+
+export const HistoryListPanel = ({ challengeId }: HistoryListPanelProps) => (
+  <div className="gap-content-gap flex flex-col">
+    {/* 목록이 길어(수십 건) 아래에 두면 안 보인다. */}
+    <SharedDrawingWithdraw challengeId={String(challengeId)} />
+    <HistoryList challengeId={challengeId} />
+  </div>
+);

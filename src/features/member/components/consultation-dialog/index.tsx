@@ -341,6 +341,7 @@ export const ConsultationDialogs = ({
           isOpen={isDeleteOpen}
           onOpenChange={setIsDeleteOpen}
           onDelete={handleDelete}
+          pending={deleteMutation.isPending}
         />
       </>
     );

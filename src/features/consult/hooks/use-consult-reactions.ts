@@ -1,9 +1,11 @@
 import {
+  ConsultationComment,
   ConsultationReactions,
   consultationCaseKeys,
   repository,
 } from '@/entities/consultation-lead';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'react-toastify';
 
 /**
  * 공개 상담 글의 좋아요·댓글(D-149). 읽기는 비로그인도 되고, 쓰기는 로그인 회원만 한다.
@@ -23,14 +25,15 @@ export function useConsultReactions(caseId: number, loggedIn: boolean) {
     queryFn: () => repository.getComments(caseId, loggedIn),
   });
 
-  const refreshComments = () => {
-    void qc.invalidateQueries({
-      queryKey: consultationCaseKeys.comments(caseId),
-    });
-    void qc.invalidateQueries({
-      queryKey: consultationCaseKeys.reactions(caseId),
-    });
-  };
+  const refreshComments = () =>
+    Promise.all([
+      qc.invalidateQueries({
+        queryKey: consultationCaseKeys.comments(caseId),
+      }),
+      qc.invalidateQueries({
+        queryKey: consultationCaseKeys.reactions(caseId),
+      }),
+    ]);
 
   const like = useMutation({
     mutationFn: (liked: boolean) => repository.setLike(caseId, liked),
@@ -39,17 +42,31 @@ export function useConsultReactions(caseId: number, loggedIn: boolean) {
   });
   const addComment = useMutation({
     mutationFn: (content: string) => repository.addComment(caseId, content),
-    onSuccess: refreshComments,
+    onSuccess: () => {
+      void refreshComments();
+    },
   });
   const deleteComment = useMutation({
     mutationFn: (commentId: number) =>
       repository.deleteComment(caseId, commentId),
-    onSuccess: refreshComments,
+    // 다시 받기 전에 지운 것을 뺀다. 다음 삭제가 다시 받기를 끊어도 다시 눌리지 않는다.
+    onSuccess: (_result, commentId) => {
+      qc.setQueriesData<ConsultationComment[]>(
+        { queryKey: consultationCaseKeys.comments(caseId) },
+        (list) => list?.filter((comment) => comment.commentId !== commentId)
+      );
+      return refreshComments();
+    },
+    onError: () => {
+      toast.error('댓글을 지우지 못했어요. 잠시 뒤 다시 해 주세요.');
+    },
   });
   const hideComment = useMutation({
     mutationFn: (input: { commentId: number; hidden: boolean }) =>
       repository.setCommentHidden(input.commentId, input.hidden),
-    onSuccess: refreshComments,
+    onSuccess: () => {
+      void refreshComments();
+    },
   });
   const report = useMutation({
     mutationFn: (input: {

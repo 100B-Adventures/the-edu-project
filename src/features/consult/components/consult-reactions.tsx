@@ -13,6 +13,7 @@ import { useSession } from '@/providers/session/session-context';
 import { LoginPromptDialog } from '@/features/mvp-h-slice3/components/community/login-prompt-dialog';
 import { Button, RadioGroup, Textarea } from '@/shared/components/ui';
 import { Dialog } from '@/shared/components/ui/dialog';
+import { usePendingIds } from '@/shared/hooks/use-pending-ids';
 import { PUBLIC } from '@/shared/constants';
 import { Flag, Heart, MessageCircle, Send, Trash2 } from 'lucide-react';
 
@@ -105,12 +106,14 @@ const CommentRow = ({
   comment,
   loggedIn,
   onDelete,
+  deleting,
   onReport,
   onHide,
 }: {
   comment: ConsultationComment;
   loggedIn: boolean;
   onDelete: () => void;
+  deleting: boolean;
   onReport: () => void;
   onHide: () => void;
 }) => (
@@ -150,6 +153,7 @@ const CommentRow = ({
             variant="ghost"
             size="compact"
             onClick={onDelete}
+            disabled={deleting}
             aria-label="내 댓글 지우기"
           >
             <Trash2
@@ -198,6 +202,7 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
   const [prompt, setPrompt] = useState<'좋아요' | '댓글' | '신고' | null>(null);
   const [draft, setDraft] = useState('');
   const [reportTarget, setReportTarget] = useState<ReportTarget>(null);
+  const deletingComments = usePendingIds<number>();
 
   const data = reactions.data;
   const liked = data?.likedByMe === true;
@@ -286,7 +291,12 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
               key={comment.commentId}
               comment={comment}
               loggedIn={loggedIn}
-              onDelete={() => deleteComment.mutate(comment.commentId)}
+              onDelete={() =>
+                void deletingComments.run(comment.commentId, () =>
+                  deleteComment.mutateAsync(comment.commentId)
+                )
+              }
+              deleting={deletingComments.pendingIds.has(comment.commentId)}
               onReport={() => setReportTarget({ commentId: comment.commentId })}
               onHide={() =>
                 hideComment.mutate({
@@ -307,6 +317,7 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
             aria-label="댓글 쓰기"
             placeholder="따뜻한 한마디를 남겨 주세요"
             value={draft}
+            disabled={addComment.isPending}
             onChange={(event) => setDraft(event.target.value)}
           />
           <Button

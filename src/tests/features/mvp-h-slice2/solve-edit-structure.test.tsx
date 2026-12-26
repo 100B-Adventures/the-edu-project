@@ -611,7 +611,8 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
   });
 
   // 시안 solve.html:560~572: 오른쪽 레일에 참고자료까지 일곱 칸(풀이에는 '문제' 제외 여섯)
-  test('S4-BODY-3 오른쪽 레일에 참고자료가 있고 필기 칸 아래 안내 박스는 없다', async () => {
+  // 공개 안내는 시안에 없는 추가다(실명이 남에게 보여 미리 알린다, docs/build/off-prototype-additions.md).
+  test('S4-BODY-3 오른쪽 레일에 참고자료가 있고 필기 칸 아래에는 손풀이 공개 안내 하나만 있다', async () => {
     const user = userEvent.setup();
     renderWithProviders(
       <ChallengeSolveClient
@@ -621,7 +622,15 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     );
     await user.click(screen.getByTestId('edit-rail-references'));
     expect(screen.getByTestId('solve-references')).toBeInTheDocument();
-    expect(screen.queryByText(/이 손풀이는 이 문제를 푼 사람들/)).toBeNull();
+    const notices = screen.getAllByTestId('solve-share-notice');
+    expect(notices).toHaveLength(1);
+    expect(notices[0]!).toHaveTextContent(
+      '이 손풀이는 이 문제를 푼 사람들에게 내 이름과 함께 보여요.'
+    );
+    expect(
+      screen.getByTestId('solve-pad').compareDocumentPosition(notices[0]!) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   // 시안 solve.html:556: 아래 도구 줄에 펜·지우개·되돌리기·사진 올리기와 풀이 제출이 같이 있다

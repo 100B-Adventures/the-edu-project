@@ -196,6 +196,7 @@ const QuestionAnswer = ({
               open={true}
               dispatch={dispatch}
               onDelete={executeDelete}
+              pending={isDeleting}
               title={'답글을 삭제하시겠습니까?'}
               description={'삭제된 답글은 복구할 수 없습니다.'}
             />

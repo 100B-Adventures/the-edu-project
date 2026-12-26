@@ -63,7 +63,8 @@ export const StudyroomSidebar = ({
 
   const { role } = useRole();
 
-  const { mutate: deleteStudyRoom } = useDeleteStudyRoom();
+  const { mutate: deleteStudyRoom, isPending: isDeletingRoom } =
+    useDeleteStudyRoom();
   const { mutate: updateRoomName } = useUpdateStudyRoomTitle();
   const {
     data: invitation,
@@ -183,6 +184,7 @@ export const StudyroomSidebar = ({
             open={true}
             dispatch={dispatch}
             onDelete={() => handleDeleteGroup()}
+            pending={isDeletingRoom}
             title="스터디룸을 삭제하시겠습니까?"
             description="삭제된 스터디룸은 복구할 수 없습니다."
           />

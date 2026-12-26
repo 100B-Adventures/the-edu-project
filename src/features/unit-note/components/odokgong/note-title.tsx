@@ -20,7 +20,7 @@ type NoteTitleProps = {
 /**
  * 노트 제목(시안 note-view.html:100 `h1 contenteditable`, A124): 눌러서 바로 고쳐 쓰면 잠깐 뒤 자동 저장하고,
  * 바깥을 누르면 바로 저장한다. 80자까지(E-NWR-3). Esc 나 '되돌리기'는 마지막으로 저장한 제목으로 돌린다.
- * 비우면 단원 이름으로 돌아간다.
+ * 비우면 단원 이름으로 돌아간다. 시안처럼 폭을 넘으면 줄이 접히되 줄바꿈 글자는 담지 않는다.
  */
 export const NoteTitle = ({
   nodeId,
@@ -60,7 +60,9 @@ export const NoteTitle = ({
       onError: () => setFailed(true),
     });
   };
-  const change = (value: string) => {
+  const change = (input: string) => {
+    // 붙여 넣거나 끌어다 놓은 줄바꿈은 공백으로. 제목은 한 줄이고 화면에서만 접힌다.
+    const value = input.replace(/[\r\n]+/g, ' ');
     setDraft(value.slice(0, NOTE_TITLE_MAX));
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(
@@ -79,22 +81,34 @@ export const NoteTitle = ({
     <h1
       className={cn('flex min-w-0 flex-wrap items-center gap-x-2', className)}
     >
-      <input
-        aria-label="노트 제목"
-        data-testid="note-title-input"
-        value={draft}
-        maxLength={NOTE_TITLE_MAX}
-        onChange={(event) => change(event.target.value)}
-        onBlur={() => save(draft)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') event.currentTarget.blur();
-          if (event.key === 'Escape') {
-            event.stopPropagation();
-            undo();
-          }
-        }}
-        className="hover:border-line-line1 focus:border-orange-9 max-shell:min-h-touch-min [field-sizing:content] max-w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 font-[inherit] leading-[inherit] font-black tracking-[inherit] text-inherit focus:bg-white focus:outline-none"
-      />
+      {/* textarea 는 내용만큼 스스로 늘지 않는다. 같은 글을 안 보이게 깐 ::before 가 칸의 폭과 높이를 정한다(field-sizing 없는 브라우저도 같다). */}
+      <span
+        data-value={draft}
+        className="before:max-shell:min-h-touch-min max-shell:before:py-[calc((var(--spacing-touch-min)-1.25em-2px)/2)] relative inline-grid max-w-full min-w-0 before:invisible before:col-start-1 before:row-start-1 before:border before:px-1 before:[overflow-wrap:anywhere] before:[word-break:keep-all] before:whitespace-pre-wrap before:content-[attr(data-value)_'\200b']"
+      >
+        <textarea
+          aria-label="노트 제목"
+          data-testid="note-title-input"
+          rows={1}
+          value={draft}
+          maxLength={NOTE_TITLE_MAX}
+          onChange={(event) => change(event.target.value)}
+          onBlur={() => save(draft)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              // 한글 조합을 끝내는 Enter 는 저장도 줄바꿈도 하지 않는다.
+              if (!event.nativeEvent.isComposing && event.keyCode !== 229)
+                event.currentTarget.blur();
+            }
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              undo();
+            }
+          }}
+          className="hover:border-line-line1 focus:border-orange-9 max-shell:py-[calc((var(--spacing-touch-min)-1.25em-2px)/2)] col-start-1 row-start-1 h-full w-0 min-w-full resize-none overflow-hidden rounded-md border border-transparent bg-transparent px-1 py-0 font-[inherit] leading-[inherit] font-black tracking-[inherit] [overflow-wrap:anywhere] [word-break:keep-all] text-inherit focus:bg-white focus:outline-none"
+        />
+      </span>
       {dirty && (
         <Button
           type="button"
