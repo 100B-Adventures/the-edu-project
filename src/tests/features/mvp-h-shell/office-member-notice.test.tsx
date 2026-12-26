@@ -290,6 +290,10 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     expect(within(card).getByTestId('office-notice-body')).toHaveTextContent(
       '본문'
     );
+    // block 이 함께 붙으면 display 를 덮어 한 줄 자르기가 사라진다.
+    const body = within(card).getByTestId('office-notice-body');
+    expect(body.classList.contains('line-clamp-1')).toBe(true);
+    expect(body.classList.contains('block')).toBe(false);
     expect(within(card).queryByText('버퍼 쿠폰 쓰는 법')).toBeNull();
     const link = within(card).getByRole('link');
     expect(link.getAttribute('href')).toBe('/study-rooms/7/notice');

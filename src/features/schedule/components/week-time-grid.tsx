@@ -156,9 +156,7 @@ export const WeekTimeGrid = ({
                             className={`${TRACK_TONE[block.track]} ${place} font-caption-heading absolute overflow-hidden rounded-lg px-1.5 py-1 text-left leading-snug ${done ? 'opacity-55' : ''}`}
                             style={{ top: rect.top, height: rect.height }}
                           >
-                            <span className="line-clamp-2 block">
-                              {block.title}
-                            </span>
+                            <span className="line-clamp-2">{block.title}</span>
                             <small className="font-caption-normal shell:block hidden opacity-85">
                               {TRACK_LABEL[block.track]}
                             </small>

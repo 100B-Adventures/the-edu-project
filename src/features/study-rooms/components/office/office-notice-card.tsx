@@ -74,7 +74,7 @@ export const OfficeNoticeCard = ({
         {notice.body?.trim() && (
           <span
             data-testid="office-notice-body"
-            className="font-body2-normal text-gray-10 mt-1 line-clamp-1 block"
+            className="font-body2-normal text-gray-10 mt-1 line-clamp-1"
           >
             {notice.body}
           </span>

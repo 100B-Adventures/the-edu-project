@@ -235,8 +235,8 @@ export const OfficeFrame = ({
   const riskChips =
     role === 'teacher' && !!summary && segment !== 'lesson' ? (
       <ul
-        // 세로 16px: 두 줄로 꺾여도 44px 누르는 영역이 겹치지 않는다.
-        className="gap-x-content-gap flex flex-wrap gap-y-4"
+        // 세로 20px: 칩 높이 27.6px 이라 16px 이면 두 줄일 때 44px 누르는 영역이 0.4px 겹쳤다.
+        className="gap-x-content-gap flex flex-wrap gap-y-5"
         data-testid="office-risk-chips"
       >
         {summary.submittedTodayCount != null && (
