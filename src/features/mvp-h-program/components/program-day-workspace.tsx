@@ -36,6 +36,10 @@ import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
 import {
+  DAILY_CAP_TEXT,
+  type SaveReward,
+} from '@/features/unit-note/model/note-save-reward';
+import {
   DayAlreadySubmittedError,
   useDayNoteSubmit,
 } from '../hooks/use-day-note-submit';
@@ -120,6 +124,7 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
+  const [reward, setReward] = useState<SaveReward | null>(null);
   const [split, setSplit] = useState(SPLIT_DEFAULT);
   const gridRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
@@ -182,7 +187,7 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
     setSubmitting(true);
     setMessage('');
     try {
-      await submitNote({
+      const granted = await submitNote({
         dayNo,
         noteBody: `손필기 개념노트 · ${day.title}`,
         referenceAnchors,
@@ -190,6 +195,7 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
         photos: notePhotos,
       });
       await resource.reload();
+      setReward(granted);
       setDoneOpen(true);
       // 담당 선생님 이름: 이 일차가 묶인 스터디룸(learning-context) → 교무실 머리 카드 요약(teacherName).
       void programDayLearningRepository
@@ -437,9 +443,16 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
       >
         {/* 시안 .done .bx: 440px 이하, 화면 양옆 여백. max-w-dialog-viewport 가 늘 이겨서 ! 로 덮는다. */}
         <Dialog.Content className="w-11/12 max-w-110! items-center gap-3 p-7 text-center">
-          <span className="bg-orange-1 text-orange-10 font-body1-heading animate-pop inline-flex h-9 items-center rounded-full px-3.5">
-            +30 EXP
-          </span>
+          {reward && reward.exp > 0 && (
+            <span className="bg-orange-1 text-orange-10 font-body1-heading animate-pop inline-flex h-9 items-center rounded-full px-3.5">
+              +{reward.exp} EXP
+            </span>
+          )}
+          {reward?.reason === 'DAILY_CAP' && (
+            <span className="text-gray-9 font-body2-normal">
+              {DAILY_CAP_TEXT}
+            </span>
+          )}
           <Dialog.Title>{dayNo}일차 개념노트 냈어요</Dialog.Title>
           <Dialog.Description className="font-body1-normal text-gray-9">
             {teacherName ? `${teacherName} ` : ''}선생님이 오늘 밤 핀으로 봐

@@ -196,6 +196,7 @@ describe('MVP-H 조각 3 58일 진행일', () => {
       date: '2026-11-22',
       assignments: [],
       done: false,
+      reward: { exp: 10, reason: null },
     });
   });
 
@@ -239,7 +240,7 @@ describe('MVP-H 조각 3 58일 진행일', () => {
         { pngMediaId: 1, strokesDeferred: false }
       )
     );
-    expect(await screen.findByText('+30 EXP')).toBeVisible();
+    expect(await screen.findByText('+10 EXP')).toBeVisible();
     expect(await screen.findByTestId('p58-next-day')).toHaveTextContent(
       '다음: 17일차 함수 복습'
     );

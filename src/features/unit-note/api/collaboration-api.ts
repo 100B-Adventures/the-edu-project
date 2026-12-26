@@ -159,7 +159,14 @@ export const collaborationApi = {
     );
     return unwrapEnvelope(
       response,
-      z.object({ id: z.number(), versionNo: z.number() })
+      z.object({
+        id: z.number(),
+        versionNo: z.number(),
+        reward: z
+          .object({ exp: z.number(), reason: z.string().nullable().optional() })
+          .nullable()
+          .optional(),
+      })
     );
   },
 };

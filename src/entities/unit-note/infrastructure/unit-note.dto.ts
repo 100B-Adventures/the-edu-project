@@ -90,6 +90,11 @@ const LibrarySchema = z.object({
   totalPages: z.number(),
   nodes: z.array(NodeSchema),
   detail: DetailSchema.nullable(),
+  /** 쪽을 저장한 직후 응답에만 있다. */
+  reward: z
+    .object({ exp: z.number(), reason: z.string().nullable().optional() })
+    .nullable()
+    .optional(),
 });
 
 const TeacherPageSchema = z.object({

@@ -309,12 +309,14 @@ export const slice3Repository = {
     noteBody: string,
     referenceAnchors: string[],
     handwriting?: HandwritingRef
-  ): Promise<ProgramDay> => {
+  ): Promise<ProgramDay & { reward?: SaveReward | null }> => {
     const response = await api.private.post(
       `/student/program/days/${dayNo}/submission`,
       { noteBody, referenceAnchors, handwriting }
     );
-    return unwrapEnvelope(response, unknownValue) as ProgramDay;
+    return unwrapEnvelope(response, unknownValue) as ProgramDay & {
+      reward?: SaveReward | null;
+    };
   },
   feed: async (
     kind: FeedItem['kind'] = 'NOTE',
