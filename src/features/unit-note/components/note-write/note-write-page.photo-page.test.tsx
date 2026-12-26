@@ -40,6 +40,7 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   uploadPhoto: vi.fn(),
   legacy: vi.fn(),
+  shrink: vi.fn(),
   detail: vi.fn((): unknown => ({
     data: {
       detail: {
@@ -49,6 +50,13 @@ const mocks = vi.hoisted(() => ({
       },
     },
   })),
+}));
+
+vi.mock('@/features/unit-note/lib/draft-photo', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/features/unit-note/lib/draft-photo')
+  >()),
+  photoToStoredBackground: mocks.shrink,
 }));
 
 vi.mock('@/features/unit-note/lib/ink-draft', async (importOriginal) => ({
@@ -342,10 +350,12 @@ describe('어떤 쪽인지 모르면 저장하지 않는다 · 올린 사진 쪽
     ).toBeInTheDocument();
   });
 
-  it('T-NWR-PHOTO-4 옮기지 못한 초안이 있으면 기기에 남아 있다고 알린다', async () => {
+  it('T-NWR-PHOTO-4 옮기지 못한 초안의 글이 있으면 그렇다고 알린다', async () => {
     mocks.detail.mockImplementation(() => rows('UPLOAD'));
-    mocks.loadDraft.mockImplementation(async () =>
-      JSON.stringify({ text: '쓰던 글', strokes: [], base: 1 })
+    mocks.loadDraft.mockImplementation(async (key: string) =>
+      key.startsWith('view:')
+        ? null
+        : JSON.stringify({ text: '쓰던 글', strokes: [], base: 1 })
     );
     mocks.toast.mockClear();
     renderWithProviders(
@@ -356,8 +366,77 @@ describe('어떤 쪽인지 모르면 저장하지 않는다 · 올린 사진 쪽
     );
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
     expect(mocks.toast).toHaveBeenCalledWith(
-      expect.stringContaining('이 기기에 남아 있어요')
+      '앞서 쓰던 초안의 글은 이 화면으로 옮기지 못했어요.'
     );
+    mocks.loadDraft.mockResolvedValue(null);
+  });
+
+  const oldPhotoDraft = () => {
+    mocks.detail.mockImplementation(() => rows('UPLOAD'));
+    mocks.loadDraft.mockImplementation(async (key: string) =>
+      key.startsWith('view:')
+        ? null
+        : JSON.stringify({
+            text: '',
+            strokes: [],
+            base: 1,
+            photo: {
+              name: 'a.jpg',
+              type: 'image/jpeg',
+              dataUrl: 'data:image/jpeg;base64,AAAA',
+            },
+          })
+    );
+    mocks.toast.mockClear();
+    mocks.saveDraft.mockClear();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ blob: async () => new Blob(['p']) }))
+    );
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+  };
+
+  it('T-NWR-PHOTO-5 옛 형식 초안의 사진은 노트 보기의 사진 개체로 옮긴다', async () => {
+    mocks.shrink.mockResolvedValue('data:image/jpeg;base64,BBBB');
+    mocks.legacy.mockResolvedValue({
+      id: 'o1',
+      mediaId: null,
+      x: 0,
+      y: 0,
+      w: 1,
+      ar: 1,
+      src: 'data:image/jpeg;base64,BBBB',
+      legacy: true,
+    });
+    oldPhotoDraft();
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    const moved = mocks.saveDraft.mock.calls.find(
+      (call) => call[0] === 'view:12:91'
+    );
+    expect(JSON.parse(moved![1] as string).photos).toEqual([
+      expect.objectContaining({ dataUrl: 'data:image/jpeg;base64,BBBB' }),
+    ]);
+    expect(JSON.parse(moved![1] as string).photos[0]).not.toHaveProperty(
+      'legacy'
+    );
+    expect(mocks.toast).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    mocks.loadDraft.mockResolvedValue(null);
+  });
+
+  it('T-NWR-PHOTO-6 거절: 옛 사진을 옮길 수 없으면 다시 올려 달라고 알린다', async () => {
+    mocks.shrink.mockRejectedValue(new Error('shrink'));
+    oldPhotoDraft();
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    expect(mocks.toast).toHaveBeenCalledWith(
+      '앞서 고른 종이 사진은 옮기지 못했어요. 사진을 다시 올려 주세요.'
+    );
+    vi.unstubAllGlobals();
     mocks.loadDraft.mockResolvedValue(null);
   });
 

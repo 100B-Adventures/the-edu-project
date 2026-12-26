@@ -7,11 +7,46 @@ import {
   loadNoteDraft,
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
+import {
+  draftPhotoToFile,
+  photoToStoredBackground,
+} from '@/features/unit-note/lib/draft-photo';
+import {
+  legacyPhotoToObject,
+  photosToDraft,
+} from '@/features/unit-note/lib/ink-draft';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants/route';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 
 import type { SavedHandwriting } from './saved-handwriting';
+
+/** 옮기고 남은 것. 없으면 null. 글은 화면에 있는 말로만 알린다(남긴 칸을 여는 화면은 없다). */
+type Left = string | null;
+
+const LEFT_OTHER = '앞서 쓰던 필기는 이 화면으로 옮기지 못했어요.';
+const LEFT_TEXT = '앞서 쓰던 초안의 글은 이 화면으로 옮기지 못했어요.';
+const LEFT_PHOTO =
+  '앞서 고른 종이 사진은 옮기지 못했어요. 사진을 다시 올려 주세요.';
+
+/**
+ * 옛 형식 초안의 사진 한 장 → 사진 개체 하나(긴 변 1200px 로 줄여 초안 한도 안에 둔다). 못 읽으면 null.
+ * `legacy` 표시는 뺀다: 저장 판의 옛 배경이 아니라서, 그 쪽 그림을 감추는 근거가 되면 안 된다.
+ */
+const oldDraftPhoto = async (draft: SavedHandwriting) => {
+  if (!draft.photo) return null;
+  try {
+    const small = await photoToStoredBackground(
+      await draftPhotoToFile(draft.photo)
+    );
+    const object = await legacyPhotoToObject(small, draft.strokes);
+    if (!object) return null;
+    const [stored] = await photosToDraft([{ ...object, legacy: false }]);
+    return stored ?? null;
+  } catch {
+    return null;
+  }
+};
 
 /**
  * 이 화면에 남은 초안의 획·사진을 노트 보기의 초안 칸으로 옮긴다. 보기 쪽에 초안이 이미 있으면 둘 다 그대로 둔다.
@@ -21,28 +56,34 @@ const handOffDraft = async (
   nodeId: number,
   pageId: number,
   draft: SavedHandwriting
-) => {
+): Promise<Left> => {
   const writeKey = `${nodeId}:${pageId}`;
   const viewKey = `view:${writeKey}`;
-  // 옛 사진 한 장 초안은 형식이 달라 옮기지 않는다.
-  if (draft.photo) return false;
   let unreadable = false;
   const existing = await loadNoteDraft(viewKey, () => (unreadable = true));
   const raw = await loadNoteDraft(writeKey, () => (unreadable = true));
-  if (unreadable || existing || !raw) return false;
-  if (draft.strokes.length > 0 || draft.photos?.length)
+  if (unreadable || existing || !raw) return LEFT_OTHER;
+  const photos = [...(draft.photos ?? [])];
+  let lostPhoto = false;
+  if (photos.length === 0 && draft.photo) {
+    const moved = await oldDraftPhoto(draft);
+    if (moved) photos.push(moved);
+    else lostPhoto = true;
+  }
+  if (draft.strokes.length > 0 || photos.length > 0)
     await saveNoteDraft(
       viewKey,
       JSON.stringify({
         base: (JSON.parse(raw) as { base?: number }).base,
         strokes: draft.strokes,
-        photos: draft.photos ?? [],
+        photos,
       })
     );
   await saveNoteDraft(`moved:${writeKey}`, raw);
   await clearNoteDraft(writeKey);
-  // 글·제목은 노트 보기에 자리가 없어 옮긴 칸에만 남는다.
-  return !draft.text.trim() && !draft.title?.trim();
+  if (lostPhoto) return LEFT_PHOTO;
+  // 글·제목은 노트 보기에 자리가 없다.
+  return draft.text.trim() || draft.title?.trim() ? LEFT_TEXT : null;
 };
 
 /**
@@ -76,14 +117,11 @@ export const usePhotoPageRedirect = (
       ? '&pins=open'
       : '';
     void (
-      pending ? handOffDraft(nodeId, pageId, pending) : Promise.resolve(true)
+      pending ? handOffDraft(nodeId, pageId, pending) : Promise.resolve(null)
     )
-      .catch(() => false)
-      .then((moved) => {
-        if (!moved)
-          showBottomToast(
-            '쓰던 초안에 옮기지 못한 것이 있어요. 이 기기에 남아 있어요.'
-          );
+      .catch(() => LEFT_OTHER)
+      .then((left) => {
+        if (left) showBottomToast(left);
         router.replace(
           `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${pageId}&write=1${pins}`
         );
