@@ -90,8 +90,20 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
     state.catalog = { ebookCourseId: null };
     state.level = 'session-error';
     render(<EbookSalesEntry />);
+    expect(
+      screen.getByText('세션 정보를 불러오는 데 실패했습니다.')
+    ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
     expect(state.retry).toHaveBeenCalled();
     expect(screen.queryByRole('link', { name: '레벨 테스트 받기' })).toBeNull();
+  });
+
+  test('T-EBK-9 학생 구분을 못 읽으면 다시 불러오기 하나만 둔다', () => {
+    state.catalog = { ebookCourseId: null };
+    state.level = 'error';
+    render(<EbookSalesEntry />);
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    expect(state.retry).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull();
   });
 });
