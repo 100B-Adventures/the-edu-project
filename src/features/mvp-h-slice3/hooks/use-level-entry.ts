@@ -29,6 +29,9 @@ export const useLevelEntry = () => {
             : query.isError
               ? 'error'
               : 'unknown';
-  const retry = () => void (sessionFailed ? refresh() : query.refetch());
+  // 다시 읽기가 끝나는 시점을 알 수 있게 약속을 돌려준다(읽는 동안 화면을 두는 쪽이 쓴다).
+  const retry = async () => {
+    await (sessionFailed ? refresh() : query.refetch());
+  };
   return { state, retry } as const;
 };

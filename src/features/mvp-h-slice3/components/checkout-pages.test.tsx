@@ -78,8 +78,11 @@ const follows = (a: Element, b: Element) =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 // 앞 시험이 중간에 실패해도 다음 시험이 물려받지 않게 모의 값·응답 대기열·저장소를 시험마다 처음으로 돌린다.
+// vi.resetAllMocks 는 쓰지 않는다. 공통 준비(tests/setup.ts)의 ResizeObserver 모의 반환값까지 지운다.
 const resetMocks = () => {
-  vi.resetAllMocks();
+  for (const mock of Object.values(mocks)) {
+    if (vi.isMockFunction(mock)) mock.mockReset();
+  }
   window.sessionStorage.clear();
   mocks.search = new URLSearchParams('courseId=7&productId=71');
   mocks.sessionStatus = 'authenticated';
@@ -95,6 +98,11 @@ afterEach(() => {
 
 describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
   beforeEach(resetMocks);
+
+  test('T-FRM-0 모의 초기화가 공통 준비의 ResizeObserver 모의를 지우지 않는다', () => {
+    const observer = new window.ResizeObserver(() => {});
+    expect(observer.observe).toBeTypeOf('function');
+  });
 
   test('T-FRM-13 구조: STRUCT testid 둘이 있고 시안 순서(제목 → 왼쪽 주문 내용 → 오른쪽 요약)로 놓인다', async () => {
     renderWithProviders(<CheckoutPage />);

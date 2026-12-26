@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -28,12 +28,23 @@ export const EbookSalesEntry = () => {
     if (courseId !== null) router.replace(`/courses/${courseId}`);
   }, [courseId, router]);
 
-  const settled = !catalog.loading;
-  const sessionFailed = state === 'session-error';
-  const levelFailed = state === 'error' || sessionFailed;
-  const reload = () => {
-    if (catalog.error) void catalog.reload();
-    if (levelFailed) retry();
+  // 다시 읽는 동안에는 조회 상태가 처음 읽을 때로 돌아간다. 갈 곳이 정해지기 전이라 누르던 실패 화면을 둔다.
+  const [held, setHeld] = useState<{
+    catalogFailed: boolean;
+    level: typeof state;
+  } | null>(null);
+  const catalogFailed = held?.catalogFailed ?? catalog.error;
+  const level = held?.level ?? state;
+  const settled = held !== null || !catalog.loading;
+  const sessionFailed = level === 'session-error';
+  const levelFailed = level === 'error' || sessionFailed;
+  const reload = async () => {
+    setHeld({ catalogFailed, level });
+    await Promise.all([
+      catalogFailed ? catalog.reload() : null,
+      levelFailed ? retry() : null,
+    ]);
+    setHeld(null);
   };
   return (
     <Slice3Page
@@ -50,16 +61,16 @@ export const EbookSalesEntry = () => {
         <>
           <Slice3Status
             title={
-              catalog.error
+              catalogFailed
                 ? '불러오지 못했어요 · 다시'
                 : '전자책 판매를 준비하고 있어요'
             }
             description={
-              state === 'session-error'
+              level === 'session-error'
                 ? '세션 정보를 불러오는 데 실패했습니다.'
-                : state === 'teacher'
+                : level === 'teacher'
                   ? '학생 화면이에요'
-                  : state === 'one'
+                  : level === 'one'
                     ? '1:1 수업은 홈에서 이어 가세요.'
                     : '지금은 서재에서 미리보기 두 장을 읽을 수 있어요.'
             }
@@ -69,15 +80,15 @@ export const EbookSalesEntry = () => {
               asChild
               size="cta"
             >
-              {state === 'teacher' ? (
+              {level === 'teacher' ? (
                 <Link href="/dashboard/teacher">학생 현황으로</Link>
-              ) : state === 'one' ? (
+              ) : level === 'one' ? (
                 <Link href="/dashboard">홈으로</Link>
               ) : (
                 <Link href="/library">서재 미리보기</Link>
               )}
             </Button>
-            {state === 'level' && (
+            {level === 'level' && (
               <Button
                 asChild
                 variant="outlined"
@@ -86,11 +97,12 @@ export const EbookSalesEntry = () => {
                 <Link href="/level">레벨 테스트 받기</Link>
               </Button>
             )}
-            {(catalog.error || levelFailed) && (
+            {(catalogFailed || levelFailed) && (
               <Button
                 variant="outlined"
                 size="cta"
-                onClick={reload}
+                disabled={held !== null}
+                onClick={() => void reload()}
               >
                 {sessionFailed ? '다시 시도' : '다시 불러오기'}
               </Button>
