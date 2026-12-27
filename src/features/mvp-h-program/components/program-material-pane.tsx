@@ -188,7 +188,8 @@ export const ProgramMaterialPane = ({
       aria-label="참고 자료"
       data-testid="p58-material-pane"
       className={cn(
-        'shell:pr-3.5 flex min-h-0 flex-col gap-3.5',
+        // 태블릿 가로(1024x768)처럼 제목·탭·사진이 칸을 다 차지하면 칸 전체를 스크롤한다. 아래 구간 목록은 줄이지 않는다.
+        'shell:-ml-1 shell:overflow-y-auto shell:pr-3.5 shell:pb-1 shell:pl-1 flex min-h-0 flex-col gap-3.5',
         // 390: 시안 p58-day 는 구간 목록(.chap)이 보기 전환 칸(.mseg) 아래에 온다. 칸을 풀어 두 줄을 같은 열에 놓고 order 로 맞춘다.
         'max-shell:contents',
         className
@@ -365,7 +366,7 @@ export const ProgramMaterialPane = ({
       <div
         data-testid="p58-chapters"
         className={cn(
-          'max-shell:order-1 flex min-h-0 flex-col gap-1.5 overflow-auto',
+          'max-shell:order-1 flex flex-none flex-col gap-1.5',
           chapHiddenOnMobile && 'max-shell:hidden'
         )}
       >

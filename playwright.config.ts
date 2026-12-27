@@ -43,6 +43,9 @@ const ADMIN_WIDTH_SPEC = /mvp-g-search-input-width\.spec\.ts/;
 // 스터디룸 교무실 실서버 시험은 로컬 서버 + 스테이징 계정이 전제다. 전용 설정(playwright.studyroom.config.ts)으로만 돌린다.
 const STUDYROOM_SPEC = /mvp-h-studyroom-(office|flows|probe)\.spec\.ts/;
 
+// 58일 자료 칸 높이 시험은 오독공 화면 플래그를 켠 서버가 필요하다. playwright.mvph-p58-material.config.ts 로 돌린다.
+const P58_MATERIAL_SPEC = /mvph-p58-material\.spec\.ts/;
+
 // import path from 'path';
 // dotenv.config({ path: path.resolve(__dirname, '.env') });
 
@@ -81,6 +84,7 @@ export default defineConfig({
         WIDTHS_SPEC,
         ADMIN_WIDTH_SPEC,
         STUDYROOM_SPEC,
+        P58_MATERIAL_SPEC,
         ...SHARED_ACCOUNT_SPECS,
       ],
     },
