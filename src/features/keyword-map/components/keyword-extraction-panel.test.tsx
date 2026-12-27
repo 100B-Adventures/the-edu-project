@@ -371,3 +371,34 @@ describe('FR50 추출 상태와 사용자 교정 UI', () => {
     }
   );
 });
+
+describe('확인 대기 제안 알림', () => {
+  const run = (state: string) => ({
+    runId: 7001,
+    pageId: 91,
+    versionId: 401,
+    status: 'SUCCEEDED',
+    errorCode: null,
+    keywordCount: 1,
+    correctionRevision: 0,
+    keywords: [
+      { canonicalKey: 'dict:calculus:derivative', name: '미분', state },
+    ],
+  });
+
+  it.each([
+    ['PENDING_USER_CONFIRMATION', true],
+    ['ACTIVE', false],
+  ])('T-KM-PENDING-3 후보 상태 %s 를 지도 자리에 알린다', (state, expected) => {
+    mocks.query.data = run(state) as never;
+    const onPendingChange = vi.fn();
+    render(
+      <KeywordExtractionPanel
+        pageId={91}
+        initialRunId={7001}
+        onPendingChange={onPendingChange}
+      />
+    );
+    expect(onPendingChange).toHaveBeenLastCalledWith(expected);
+  });
+});

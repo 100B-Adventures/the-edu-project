@@ -21,6 +21,8 @@ type KeywordExtractionPanelProps = {
   pageId: number;
   versionId?: number;
   initialRunId?: number;
+  /** 확인을 기다리는 후보가 있는지 지도 자리에 알린다. */
+  onPendingChange?: (pending: boolean) => void;
 };
 
 const statusMessage = (status?: string, errorCode?: string | null) => {
@@ -66,6 +68,7 @@ export const KeywordExtractionPanel = ({
   pageId,
   versionId,
   initialRunId,
+  onPendingChange,
 }: KeywordExtractionPanelProps) => {
   const [runId, setRunId] = useState(initialRunId);
   const [keywords, setKeywords] = useState<KeywordCorrectionCandidate[]>([]);
@@ -86,6 +89,11 @@ export const KeywordExtractionPanel = ({
     sourceQuery.isError && queryCode === 'KEYWORD_MAP_EXTRACTION_NOT_FOUND';
 
   useEffect(() => setKeywords(run?.keywords ?? []), [run]);
+
+  const hasPending =
+    run?.status === 'SUCCEEDED' &&
+    run.keywords.some((item) => item.state === 'PENDING_USER_CONFIRMATION');
+  useEffect(() => onPendingChange?.(hasPending), [hasPending, onPendingChange]);
 
   const canCorrect = run?.status === 'SUCCEEDED' && run.keywords.length > 0;
   // 다시 찾을 수 있는 상태에서만 동의를 본다. 꺼진 채 누르면 또 건너뛰므로 켠 뒤에만 단추를 낸다.
