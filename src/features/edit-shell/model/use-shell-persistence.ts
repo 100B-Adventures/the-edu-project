@@ -8,7 +8,12 @@ import {
 } from 'react';
 
 import type { EditViewMode } from '../components/view-mode-switch';
-import { type DockAction, type DockState, dockReducer } from './dock-reducer';
+import {
+  type DockAction,
+  type DockState,
+  createDockState,
+  dockReducer,
+} from './dock-reducer';
 import { RAIL_STORAGE_KEY, type RailFold } from './rail-config';
 import { readSavedDock } from './saved-dock';
 import { overProblemPlacement } from './window-placement';
@@ -19,6 +24,15 @@ export const PHONE_DOCK_KEY = 'odk.solve.dock.phone';
 
 const EXPLANATION = 'explanation';
 
+/** 떠 있는 창은 뒤에 적힌 것이 앞에 그려진다. 화면이 스스로 연 창은 학생이 연 창 뒤에 둔다(day.solnote C6). */
+const behindOthers = (dock: DockState, panelId: string): DockState =>
+  dock.floating[panelId]
+    ? {
+        ...dock,
+        floating: { [panelId]: dock.floating[panelId], ...dock.floating },
+      }
+    : dock;
+
 /** 제출 전 화면에서 빼 둔 해설 창 자리를 저장값에 다시 붙인다(풀이노트가 쓰는 값은 그대로 둔다). */
 const withHeldExplanation = (dock: DockState, held: DockState): DockState => ({
   ...dock,
@@ -26,7 +40,7 @@ const withHeldExplanation = (dock: DockState, held: DockState): DockState => ({
     ? [...dock.docked, EXPLANATION]
     : dock.docked,
   floating: held.floating[EXPLANATION]
-    ? { ...dock.floating, [EXPLANATION]: held.floating[EXPLANATION] }
+    ? { [EXPLANATION]: held.floating[EXPLANATION], ...dock.floating }
     : dock.floating,
   collapsed: held.collapsed?.includes(EXPLANATION)
     ? [...(dock.collapsed ?? []), EXPLANATION]
@@ -72,7 +86,7 @@ export const useShellPersistence = ({
   const held = useRef<DockState | null>(null);
 
   useEffect(() => {
-    let hasSavedPanels = false;
+    let layout = createDockState();
     try {
       const savedView = localStorage.getItem(viewStorageKey);
       if (savedView) setView(savedView as EditViewMode);
@@ -91,6 +105,7 @@ export const useShellPersistence = ({
           held.current = saved;
           saved = dockReducer(saved, { type: 'CLOSE', panelId: EXPLANATION });
         }
+        layout = saved;
         dispatch({ type: 'REPLACE', state: saved });
         if (beforeSubmit && window.innerWidth < 1024) {
           const open = new Set([
@@ -103,10 +118,6 @@ export const useShellPersistence = ({
             dispatch({ type: 'COLLAPSE', panelId });
           });
         }
-        // 창이 하나도 없는 저장 상태(첫 방문이 매번 남기는 빈 상태)는 '저장한 배치'로 치지 않는다. 그래야 풀이노트가 시안처럼 해설 창을 띄운다.
-        hasSavedPanels =
-          (saved.docked?.length ?? 0) > 0 ||
-          Object.keys(saved.floating ?? {}).length > 0;
       }
     } catch {
       // 깨진 저장값은 버리고 빈 배치로 쓴다.
@@ -120,32 +131,47 @@ export const useShellPersistence = ({
     } catch {
       // 저장소가 막혀 있어도 접힘은 이번 화면에서 그대로 동작한다.
     }
-    if (initialFloating && !hasSavedPanels) {
+    // 저장값에 그 창이 있으면 저장한 자리·크기·접힘을 그대로 쓴다. 다른 창만 남아 있으면 그 창은 두고 함께 연다(day.solnote N2).
+    if (
+      initialFloating &&
+      !layout.docked.includes(initialFloating) &&
+      !layout.floating[initialFloating]
+    ) {
+      const apply = (action: DockAction) => {
+        layout = dockReducer(layout, action);
+      };
       // 시안 solve.html:877: 1024 이상에서 제출 뒤 해설 창은 문제 칸 위에 뜬다(풀이 칸을 덮지 않아 바로 쓸 수 있다).
       // 문제 칸이 보이면 그 위에 폭을 맞춰 두고, 안 보이면(좁은 폭·풀이 크게) 오른쪽 도구 줄 왼쪽에 둔다.
       const over = overProblemPlacement();
       // 정의서 day.solnote N2: 1023 이하는 아래 시트(붙은 창, 최대 38vh)로 저절로 열린다. 떠 있는 접힌 제목줄이 아니다.
       if (window.innerWidth < 1024) {
-        dispatch({ type: 'OPEN', panelId: initialFloating });
-        setRestored(true);
-        return;
+        // 시트는 한 장이다(도구 줄로 열 때와 같다). 좁은 폭의 배치는 따로 저장해 넓은 화면 배치는 남는다.
+        [...layout.docked, ...Object.keys(layout.floating)].forEach((panelId) =>
+          apply({ type: 'CLOSE', panelId })
+        );
+        apply({ type: 'OPEN', panelId: initialFloating });
+      } else {
+        apply({
+          type: 'FLOAT',
+          panelId: initialFloating,
+          // 오른쪽 도구 줄(폭 약 56) 위를 덮지 않게 그만큼 왼쪽에 둔다. 덮으면 1024 에서 줄 접기 단추를 못 누른다.
+          x: over ? over.x : Math.max(16, window.innerWidth - 440),
+          y: over ? over.y : 120,
+        });
+        // 문제 칸 위에 둘 수 없는 폭(풀이 크게)에서는 접힌 채(제목 줄만) 열어 풀이 칸을 덮지 않는다. 시안 A104 '해설 창 접기'와 같은 상태.
+        if (!over) apply({ type: 'COLLAPSE', panelId: initialFloating });
+        if (over)
+          apply({
+            type: 'RESIZE',
+            panelId: initialFloating,
+            width: over.width,
+            height: over.height,
+          });
       }
       dispatch({
-        type: 'FLOAT',
-        panelId: initialFloating,
-        // 오른쪽 도구 줄(폭 약 56) 위를 덮지 않게 그만큼 왼쪽에 둔다. 덮으면 1024 에서 줄 접기 단추를 못 누른다.
-        x: over ? over.x : Math.max(16, window.innerWidth - 440),
-        y: over ? over.y : 120,
+        type: 'REPLACE',
+        state: behindOthers(layout, initialFloating),
       });
-      // 문제 칸 위에 둘 수 없는 폭(풀이 크게)에서는 접힌 채(제목 줄만) 열어 풀이 칸을 덮지 않는다. 시안 A104 '해설 창 접기'와 같은 상태.
-      if (!over) dispatch({ type: 'COLLAPSE', panelId: initialFloating });
-      if (over)
-        dispatch({
-          type: 'RESIZE',
-          panelId: initialFloating,
-          width: over.width,
-          height: over.height,
-        });
     }
     setRestored(true);
     // 화면에 붙을 때 한 번만 불러온다.
