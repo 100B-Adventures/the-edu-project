@@ -8,6 +8,7 @@ import type { ExamAnalysis } from '@/entities/exam';
 import { useAcknowledgeExamPin } from '@/features/exam/hooks/use-exam-mutation';
 import { Button } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 
 export const ExamAnalysisCard = ({ analysis }: { analysis: ExamAnalysis }) => {
   const [acknowledgedPinIds, setAcknowledgedPinIds] = useState<Set<number>>(
@@ -131,7 +132,7 @@ export const ExamAnalysisCard = ({ analysis }: { analysis: ExamAnalysis }) => {
               data-testid={`exam-teacher-pin-${pin.id}`}
             >
               <p className="text-orange-11 text-xs font-extrabold">
-                {pin.teacherName} 선생님 코멘트
+                {withTeacherTitle(pin.teacherName)} 코멘트
               </p>
               <p className="text-gray-10 mt-2 text-xs leading-6">
                 {pin.comment}

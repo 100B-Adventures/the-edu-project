@@ -29,6 +29,7 @@ import {
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { cn, extractText } from '@/shared/lib';
 import { classifyInquiryError, handleApiError } from '@/shared/lib/errors';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { useMemberStore } from '@/store';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { JSONContent } from '@tiptap/react';
@@ -245,7 +246,9 @@ export default function InquiryWriteArea({
             </Form.Label>
             <Input
               value={
-                teacherProfile?.name ? `${teacherProfile?.name} 선생님` : ''
+                teacherProfile?.name
+                  ? withTeacherTitle(teacherProfile.name)
+                  : ''
               }
               readOnly
               disabled

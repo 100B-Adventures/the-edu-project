@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { Notice } from '@/entities/shell/types';
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { Button } from '@/shared/components/ui/button';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 
 type OfficeNoticeStatus = 'loading' | 'error' | 'empty' | 'ready';
 
@@ -82,7 +83,7 @@ export const OfficeNoticeCard = ({
         <small className="font-caption-normal text-gray-9">
           {[
             monthDayLabel(notice.regDate),
-            notice.authorName ? `${notice.authorName} 선생님` : '',
+            notice.authorName ? withTeacherTitle(notice.authorName) : '',
           ]
             .filter(Boolean)
             .join(' · ')}

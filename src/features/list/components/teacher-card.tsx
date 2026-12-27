@@ -10,6 +10,7 @@ import {
 } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { trackDedu101TeacherClick } from '@/shared/lib/analytics';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { useMemberStore } from '@/store';
 
 import { PublicTeacherProfile } from '../types/teacher.types';
@@ -70,7 +71,7 @@ export const TeacherCard = ({
         </div>
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="font-body1-heading truncate">
-            {teacher.name} 선생님
+            {withTeacherTitle(teacher.name)}
           </span>
           {visibleTags.length > 0 && (
             <div className="flex flex-wrap items-center gap-1">

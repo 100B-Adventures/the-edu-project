@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { Button } from '@/shared/components/ui/button';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 
 export type LetterView = {
   id: number;
@@ -33,7 +34,7 @@ export const TeacherLetterCard = ({
   onOpen?: (id: number) => void;
 }) => {
   const name = letter.teacherName?.trim();
-  const title = name ? `${name} 선생님 편지` : '선생님 편지';
+  const title = `${withTeacherTitle(name)} 편지`;
   const body = (
     <>
       <span className="flex flex-wrap items-center gap-2 pr-14">
