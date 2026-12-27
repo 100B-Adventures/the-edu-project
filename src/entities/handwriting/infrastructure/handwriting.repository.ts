@@ -11,6 +11,7 @@ import { loadPhotoBitmap } from '@/shared/components/drawing/lib/load-photo-imag
 import { normalizeStrokes } from '@/shared/components/drawing/lib/normalize-strokes';
 import { strokesLayoutHeight } from '@/shared/components/drawing/lib/render-strokes';
 import { timeoutSignal, withTimeout } from '@/shared/lib/with-timeout';
+import type { AxiosRequestConfig } from 'axios';
 
 import { appendPhotosToInk } from './append-photos';
 
@@ -172,13 +173,22 @@ const composePng = async (
   return appendPhotosToInk(strokes.length ? await ink() : null, appendPhotos);
 };
 
+/** 자기 안내문이 있는 화면만 켠다. 켜면 5xx 공통 토스트를 띄우지 않는다. 기본은 토스트를 띄운다. */
+export type QuietOption = { quietErrors?: boolean };
+
+const quietConfig = (quiet?: boolean) =>
+  quiet
+    ? ({ suppressGlobalErrorToast: true } as AxiosRequestConfig)
+    : undefined;
+
 /** 동의 없이 PNG 한 장만 올린다. 획 좌표는 만들지도 올리지도 않는다. */
 const uploadPngOnly = async (
   strokes: Stroke[],
   paperPhoto?: File | null,
   baseBackground?: string | null,
   photos: PhotoObject[] = [],
-  appendPhotos: File[] = []
+  appendPhotos: File[] = [],
+  quietErrors?: boolean
 ): Promise<HandwritingRef> => {
   const background = await resolveBackground(paperPhoto, baseBackground);
   const photoImages = await Promise.all(
@@ -210,7 +220,8 @@ const uploadPngOnly = async (
           targetType: 'HANDWRITING_PNG',
         },
       ],
-    }
+    },
+    quietConfig(quietErrors)
   );
   const pngItem = presign.data.mediaAssetList[0];
   if (!pngItem) throw new Error('손필기 업로드 주소를 받지 못했어요.');
@@ -240,14 +251,16 @@ const uploadHandwritingInner = async ({
   baseBackground = null,
   photos = [],
   appendPhotos = [],
-}: UploadHandwritingInput): Promise<HandwritingRef> => {
+  quietErrors,
+}: UploadHandwritingInput & QuietOption): Promise<HandwritingRef> => {
   if (pngOnly)
     return uploadPngOnly(
       strokes,
       paperPhoto,
       baseBackground,
       photos,
-      appendPhotos
+      appendPhotos,
+      quietErrors
     );
   const background = await resolveBackground(paperPhoto, baseBackground);
   const photoImages = await Promise.all(
@@ -294,7 +307,8 @@ const uploadHandwritingInner = async ({
           targetType: 'HANDWRITING_STROKES',
         },
       ],
-    }
+    },
+    quietConfig(quietErrors)
   );
   const [pngItem, strokesItem] = presign.data.mediaAssetList;
   if (!pngItem || !strokesItem) {
@@ -436,19 +450,25 @@ const uploadImportPhoto = async (
 };
 
 /** POST /api/student/consents (백엔드 4차). 같은 상태를 다시 보내도 안전하다. */
-const grantConsent = async (consentType: string) => {
-  await api.private.post('/student/consents', {
-    consentType,
-    granted: true,
-  });
+const grantConsent = async (
+  consentType: string,
+  { quietErrors }: QuietOption = {}
+) => {
+  await api.private.post(
+    '/student/consents',
+    { consentType, granted: true },
+    quietConfig(quietErrors)
+  );
 };
 
 /** GET /api/student/consents/{type}. 동의한 적이 없으면 granted=false. */
 const getConsent = async (
-  consentType: string
+  consentType: string,
+  { quietErrors }: QuietOption = {}
 ): Promise<{ granted: boolean }> => {
   const response = (await api.private.get(
-    `/student/consents/${consentType}`
+    `/student/consents/${consentType}`,
+    quietConfig(quietErrors)
   )) as {
     data?: { granted?: boolean; version?: string; currentVersion?: string };
   };
@@ -462,10 +482,11 @@ const getConsent = async (
 
 /** 올리기 전체 상한(그림 만들기·해시·주소 받기·올리기). 넘으면 실패로 알려 제출 화면이 끝없이 돌지 않게 한다. */
 const uploadHandwriting = (
-  input: UploadHandwritingInput
+  input: UploadHandwritingInput,
+  options: QuietOption = {}
 ): Promise<HandwritingRef> =>
   withTimeout(
-    uploadHandwritingInner(input),
+    uploadHandwritingInner({ ...input, ...options }),
     60_000,
     '손글씨를 올리는 데 너무 오래 걸려요. 다시 눌러 주세요.'
   );

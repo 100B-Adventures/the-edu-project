@@ -79,14 +79,14 @@ const LevelResultPreview = ({ cohortText }: { cohortText?: string | null }) => (
       {cohortText && (
         <span
           data-testid="level-cohort-badge"
-          className="font-label-heading rounded-pill border-orange-9 text-orange-10 odok-wide:absolute odok-wide:top-0 odok-wide:-right-1.5 shell:max-odok-wide:fixed shell:max-odok-wide:right-0 shell:max-odok-wide:bottom-0 shell:max-odok-wide:z-10 inline-flex h-12 items-center border bg-white px-4 shadow-sm"
+          className="font-label-heading rounded-pill border-orange-9 text-orange-9 odok-wide:absolute odok-wide:top-0 odok-wide:-right-1.5 shell:max-odok-wide:fixed shell:max-odok-wide:right-0 shell:max-odok-wide:bottom-0 shell:max-odok-wide:z-10 inline-flex h-12 items-center border bg-white px-4 shadow-sm"
         >
           {cohortText}
         </span>
       )}
     </div>
     <div className="rounded-card border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white shadow-sm">
-      <p className="font-caption-heading text-orange-11 bg-orange-1 self-start rounded-md px-2 py-1">
+      <p className="font-caption-heading text-orange-9 bg-orange-1 self-start rounded-md px-2 py-1">
         AI 분석 리포트 · 결과 예시
       </p>
       <div className="flex flex-col">
@@ -164,7 +164,7 @@ const LevelResultPreview = ({ cohortText }: { cohortText?: string | null }) => (
             key={n}
             data-testid="level-solution-callout"
             className={cn(
-              'font-caption-heading text-orange-10 border-orange-9 rounded-pill absolute inline-flex items-center gap-1 border bg-white px-2',
+              'font-caption-heading text-orange-9 border-orange-9 rounded-pill absolute inline-flex items-center gap-1 border bg-white px-2',
               pos
             )}
           >

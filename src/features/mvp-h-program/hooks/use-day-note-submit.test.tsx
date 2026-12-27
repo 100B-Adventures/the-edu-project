@@ -62,11 +62,10 @@ describe('useDayNoteSubmit (F-30)', () => {
 
   test('올린 뒤 그 필기를 붙여 제출한다', async () => {
     await run(setup());
-    expect(mocks.upload).toHaveBeenCalledWith({
-      strokes: input.strokes,
-      appendPhotos: [],
-      pngOnly: false,
-    });
+    expect(mocks.upload).toHaveBeenCalledWith(
+      { strokes: input.strokes, appendPhotos: [], pngOnly: false },
+      { quietErrors: true }
+    );
     expect(mocks.submit).toHaveBeenCalledWith(
       3,
       input.noteBody,
@@ -80,6 +79,7 @@ describe('useDayNoteSubmit (F-30)', () => {
     expect(mocks.consentOptions).toHaveBeenCalledWith({
       description:
         '쓴 순서(획)까지 함께 저장할까요? 동의하지 않아도 그림은 저장돼요.',
+      quietErrors: true,
     });
   });
 
