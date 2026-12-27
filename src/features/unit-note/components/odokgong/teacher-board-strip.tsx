@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Button } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 
 import type { TeacherBoard } from '../../api/teacher-boards-api';
 import { useTeacherBoardsQuery } from '../../hooks/use-teacher-boards';
@@ -92,7 +93,7 @@ const RoomStrip = ({
         </span>
         <h2 className="text-text-main text-lg font-extrabold">선생님 판서</h2>
         <span className="text-gray-9 text-sm">
-          {first.teacherName} 선생님 · 1:1 수업
+          {withTeacherTitle(first.teacherName)} · 1:1 수업
         </span>
         {fresh.length > 0 && (
           <span

@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
 
 import type { ConceptNoteComment } from '@/entities/concept-note-comment';
-import { useConceptNoteComment } from '@/features/concept-note-comment';
 import {
+  AI_CONSENT_OFF_MESSAGE,
+  useAiConsent,
+  useConceptNoteComment,
+} from '@/features/concept-note-comment';
+import {
+  CONSENT_REQUIRED_CODE,
   conceptNoteCommentErrorState,
   errorCode,
 } from '@/features/concept-note-comment/components/concept-note-comment-container';
 import { GENERATE_COMMENT_KEY } from '@/features/concept-note-comment/hooks/use-concept-note-comment';
-import { aiWaitLeft } from '@/features/unit-note/lib/ai-wait';
+import { aiWaitLeft, clearAiWait } from '@/features/unit-note/lib/ai-wait';
 import { useMutationState } from '@tanstack/react-query';
 
 import { useLatestVersionId } from './note-ai-comment';
@@ -18,7 +23,7 @@ export type AiPinState =
       comment: Extract<ConceptNoteComment, { status: 'READY' }>;
     }
   | {
-      status: 'reading' | 'request' | 'retry' | 'locked' | 'error';
+      status: 'off' | 'reading' | 'request' | 'retry' | 'locked' | 'error';
       /** 머리 칩 글자 */
       chip: string;
       message: string;
@@ -74,6 +79,14 @@ export const useAiPinState = (
     }),
   });
   const data = comment.data;
+  // 이미 만든 코멘트는 꺼도 그대로 보인다. 그 밖의 상태만 동의를 본다.
+  const needsConsent = enabled && !!data && data.status !== 'READY';
+  const consent = useAiConsent(needsConsent);
+  const off = needsConsent && consent.data?.granted === false;
+  // 꺼진 채 저장한 판은 서버가 읽지 않는다: 켠 뒤에 '읽는 중'으로 막히지 않게 기다림을 지운다.
+  useEffect(() => {
+    if (off) clearAiWait([`page:${pageId}`, `node:${nodeId ?? 0}`]);
+  }, [off, pageId, nodeId]);
   if (!enabled || versionId === null) return null;
   if (!data) {
     if (!comment.isError) return null;
@@ -87,6 +100,23 @@ export const useAiPinState = (
     };
   }
   if (data.status === 'READY') return { status: 'ready', comment: data };
+  if (!consent.data) {
+    if (!consent.isError) return null;
+    return {
+      status: 'error',
+      versionId,
+      chip: 'AI 다시 확인',
+      message: 'AI 코멘트 설정을 확인하지 못했어요',
+      reload: () => void consent.refetch(),
+    };
+  }
+  if (off)
+    return {
+      status: 'off',
+      versionId,
+      chip: 'AI 코멘트 켜기',
+      message: AI_CONSENT_OFF_MESSAGE,
+    };
   const last = requests
     .filter(
       (r) =>
@@ -113,7 +143,8 @@ export const useAiPinState = (
   // '이미 읽는 중' 거절은 실패가 아니다: 다시 조회한 상태(읽는 중·준비)를 따른다.
   if (
     last?.status === 'error' &&
-    errorCode(last.error) !== 'CONCEPT_NOTE_COMMENT_IN_PROGRESS'
+    errorCode(last.error) !== 'CONCEPT_NOTE_COMMENT_IN_PROGRESS' &&
+    errorCode(last.error) !== CONSENT_REQUIRED_CODE
   ) {
     const failed = conceptNoteCommentErrorState(last.error);
     // 서버가 이유를 준 거절(한도·대상 아님)은 잠그고, 생성 실패와 통신 실패는 다시 보낼 수 있다.
@@ -124,11 +155,7 @@ export const useAiPinState = (
       versionId,
       chip: retry ? 'AI 다시 요청' : 'AI 안내',
       message: 'message' in failed ? failed.message : '',
-      // 사진 동의 때문에 막힌 판은 다시 보낼 길이 없어 남은 횟수와 단추를 내지 않는다.
-      quota:
-        code === 'CONCEPT_NOTE_COMMENT_PHOTO_CONSENT_REQUIRED'
-          ? undefined
-          : quota,
+      quota,
     };
   }
   // 저장 직후에는 서버가 스스로 요청하는 중이라 손 요청 단추를 내지 않는다.

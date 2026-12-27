@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { cn } from '@/shared/lib';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 
 type RoomCardProps = {
   name: string;
@@ -118,7 +119,9 @@ export const RoomCard = ({
           {name}
         </h2>
         {teacherName && (
-          <p className="font-body2-normal text-gray-9">{teacherName} 선생님</p>
+          <p className="font-body2-normal text-gray-9">
+            {withTeacherTitle(teacherName)}
+          </p>
         )}
       </div>
       {metaLine && (

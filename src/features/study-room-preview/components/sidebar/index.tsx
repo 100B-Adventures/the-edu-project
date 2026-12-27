@@ -13,6 +13,7 @@ import { SidebarButton } from '@/shared/components/sidebar';
 import { ProfileAvatar } from '@/shared/components/ui';
 import { StudyroomStatusToggle } from '@/shared/components/ui';
 import { DEFAULT_PROFILE_IMAGE, PUBLIC } from '@/shared/constants';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { useMemberStore } from '@/store';
 
 import {
@@ -178,7 +179,9 @@ export const StudyroomPreviewSidebar = ({
             role="ROLE_TEACHER"
             className="h-10 w-10"
           />
-          <span className="font-body2-normal">{data.teacherName} 선생님</span>
+          <span className="font-body2-normal">
+            {withTeacherTitle(data.teacherName)}
+          </span>
         </div>
       )}
 

@@ -11,6 +11,8 @@ import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import { Bot, ChevronDown, RotateCcw } from 'lucide-react';
 
+import { AiConsentPrompt } from './ai-consent-prompt';
+
 type ConceptNoteCommentPanelProps = {
   state: ConceptNoteCommentViewState;
   onRequest?: () => void;
@@ -172,6 +174,8 @@ export const ConceptNoteCommentPanel = ({
               <p className="font-body2-normal text-gray-10">AI가 읽는 중</p>
             </div>
           )}
+
+          {state.status === 'consent-off' && <AiConsentPrompt />}
 
           {state.status === 'ready' && (
             <ReadyComment

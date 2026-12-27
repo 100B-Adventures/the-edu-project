@@ -2,7 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 
-import { useGenerateConceptNoteComment } from '@/features/concept-note-comment';
+import {
+  AiConsentPrompt,
+  useGenerateConceptNoteComment,
+} from '@/features/concept-note-comment';
 import { PinMarker } from '@/features/note-pin/ui/pin-marker';
 import {
   closeAiPin,
@@ -112,7 +115,9 @@ const Bubble = ({
         data-testid="note-ai-bubble-body"
         className="gap-inline-gap flex min-h-0 flex-col overflow-y-auto overscroll-contain"
       >
-        {state.status === 'ready' ? (
+        {state.status === 'off' ? (
+          <AiConsentPrompt />
+        ) : state.status === 'ready' ? (
           <>
             <p className="font-body2-heading text-text-main">
               {state.comment.summary}

@@ -35,6 +35,7 @@ import {
 } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import {
   Camera,
   Check,
@@ -453,7 +454,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
               alt=""
               className="size-8 rounded-full object-cover"
             />
-            {teacherName} 선생님
+            {withTeacherTitle(teacherName)}
           </span>
         )}
         {studentName && (

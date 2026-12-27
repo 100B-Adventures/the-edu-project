@@ -1,5 +1,6 @@
 import type { TodayTaskItem } from '@/entities/shell';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 
 import { hrefOfTodayLink } from './today-link';
 
@@ -139,7 +140,8 @@ export const tasksFromServer = (
       grid: item.grid ?? undefined,
       title: item.title,
       meta: withPinCount(
-        item.meta ?? (item.from ? `${item.from.name} 선생님이 준 할 일` : ''),
+        item.meta ??
+          (item.from ? `${withTeacherTitle(item.from.name)}이 준 할 일` : ''),
         item.pinCount
       ),
       pinCount: item.pinCount ?? undefined,

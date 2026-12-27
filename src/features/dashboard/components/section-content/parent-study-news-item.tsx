@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ParentDashboardStudyNewsItemDTO } from '@/entities/parent';
 import { StatusBadge } from '@/shared/components/ui';
 import { cn, formatDateDot } from '@/shared/lib';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import {
   Check,
   ChevronRight,
@@ -67,7 +68,7 @@ export const StudyNewsItem = ({
   }
 
   const metaPrefix = isQna ? undefined : data.studyRoomName || undefined;
-  const metaText = `${formatDateDot(data.regDate)} 작성 · ${data.teacherName} 선생님`;
+  const metaText = `${formatDateDot(data.regDate)} 작성 · ${withTeacherTitle(data.teacherName)}`;
 
   return (
     <Link href={hrefLink}>

@@ -1,5 +1,6 @@
 import { api } from '@/shared/api';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
+import { z } from 'zod';
 
 import type { ConceptNoteComment } from '../types';
 import { dto } from './concept-note-comment.dto';
@@ -23,4 +24,27 @@ const generate = async (
   return unwrapEnvelope(response, dto.comment);
 };
 
-export const conceptNoteCommentRepository = { get, generate };
+const AI_CONSENT_TYPE = 'AI_OVERSEAS_TRANSFER';
+const consentDto = z.object({ granted: z.boolean() });
+
+const getAiConsent = async () => {
+  const response = await api.private.get(
+    `/student/consents/${AI_CONSENT_TYPE}`
+  );
+  return unwrapEnvelope(response, consentDto);
+};
+
+const setAiConsent = async (granted: boolean) => {
+  const response = await api.private.post('/student/consents', {
+    consentType: AI_CONSENT_TYPE,
+    granted,
+  });
+  return unwrapEnvelope(response, consentDto);
+};
+
+export const conceptNoteCommentRepository = {
+  get,
+  generate,
+  getAiConsent,
+  setAiConsent,
+};

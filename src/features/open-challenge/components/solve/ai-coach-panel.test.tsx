@@ -515,3 +515,38 @@ describe('mvph 디자인 QA F5: 해설이 무료인 화면의 AI 질문 창', ()
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+describe('AiCoachPanel AI 전송 안내 줄', () => {
+  afterEach(cleanup);
+
+  const panel = (props: Partial<Parameters<typeof AiCoachPanel>[0]> = {}) =>
+    renderWithProviders(
+      <AiCoachPanel
+        challengeId="42"
+        attemptId={null}
+        isLoggedIn
+        openingMessage="어디서 막혔는지 말해 줘."
+        ensureAttempt={coachMocks.ensureAttempt}
+        onSessionChange={vi.fn()}
+        {...props}
+      />
+    );
+
+  test('필기가 없으면 질문만 보낸다고 알린다', () => {
+    panel();
+    expect(screen.getByText('질문을 AI에 보내요.')).toBeInTheDocument();
+    expect(screen.queryByText(/풀이 필기를 AI에/)).toBeNull();
+  });
+
+  test('필기가 있으면 질문과 필기를 보낸다고 알린다', () => {
+    panel({ drawingStrokes: [{}] as never });
+    expect(
+      screen.getByText('질문과 지금 풀이 필기를 AI에 보내요.')
+    ).toBeInTheDocument();
+  });
+
+  test('비회원 코치는 입력한 내용을 보낸다고 알린다', () => {
+    panel({ isLoggedIn: false, hasGuestSession: true });
+    expect(screen.getByText('입력한 내용을 AI에 보내요.')).toBeInTheDocument();
+  });
+});

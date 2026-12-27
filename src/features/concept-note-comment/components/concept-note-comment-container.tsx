@@ -7,6 +7,7 @@ import type {
 } from '@/entities/concept-note-comment';
 import axios from 'axios';
 
+import { useAiConsent } from '../hooks/use-ai-consent';
 import {
   useConceptNoteComment,
   useGenerateConceptNoteComment,
@@ -56,6 +57,9 @@ const toAccess = (comment: ConceptNoteComment): ConceptNoteCommentAccess => ({
     comment.period === 'ACCOUNT_FIRST_NOTE' ? '무료 첫 노트' : '오늘',
 });
 
+/** 동의가 꺼져 거절된 요청. 화면 상태는 다시 읽은 동의 값이 정하므로 실패로 그리지 않는다. */
+export const CONSENT_REQUIRED_CODE = 'CONCEPT_NOTE_COMMENT_CONSENT_REQUIRED';
+
 export const conceptNoteCommentErrorState = (
   error: unknown,
   access?: ConceptNoteCommentAccess
@@ -90,13 +94,6 @@ export const conceptNoteCommentErrorState = (
       return {
         status: 'unavailable',
         message: 'AI가 읽을 수 있는 노트 이미지가 없어요',
-        access,
-      };
-    case 'CONCEPT_NOTE_COMMENT_PHOTO_CONSENT_REQUIRED':
-      return {
-        status: 'unavailable',
-        message:
-          '사진이 들어간 노트는 아직 AI 코멘트를 받을 수 없어요. 필기만 있는 쪽에서 받아 보세요.',
         access,
       };
     case 'CONCEPT_NOTE_COMMENT_FREE_MONTHLY_BUDGET_EXHAUSTED':
@@ -180,15 +177,31 @@ export const ConceptNoteCommentContainer = ({
   const generate = useGenerateConceptNoteComment();
   const access = comment.data ? toAccess(comment.data) : undefined;
 
-  const state: ConceptNoteCommentViewState = generate.isPending
-    ? { status: 'loading', access }
-    : generate.isError
-      ? conceptNoteCommentErrorState(generate.error, access)
-      : comment.data
-        ? toViewState(comment.data, waiting)
-        : comment.isPending
-          ? { status: 'loading' }
-          : conceptNoteCommentErrorState(comment.error);
+  // 이미 만든 코멘트는 꺼도 그대로 보인다. 그 밖의 상태만 동의를 본다.
+  const needsConsent = !!comment.data && comment.data.status !== 'READY';
+  const consent = useAiConsent(needsConsent);
+
+  const state: ConceptNoteCommentViewState =
+    needsConsent && !consent.data
+      ? consent.isError
+        ? {
+            status: 'unavailable',
+            message: 'AI 코멘트 설정을 확인하지 못했어요',
+            access,
+          }
+        : { status: 'loading', access }
+      : needsConsent && !consent.data?.granted
+        ? { status: 'consent-off', access }
+        : generate.isPending
+          ? { status: 'loading', access }
+          : generate.isError &&
+              errorCode(generate.error) !== CONSENT_REQUIRED_CODE
+            ? conceptNoteCommentErrorState(generate.error, access)
+            : comment.data
+              ? toViewState(comment.data, waiting)
+              : comment.isPending
+                ? { status: 'loading' }
+                : conceptNoteCommentErrorState(comment.error);
 
   return (
     <ConceptNoteCommentPanel

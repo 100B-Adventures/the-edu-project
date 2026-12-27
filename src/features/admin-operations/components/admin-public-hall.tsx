@@ -6,6 +6,7 @@ import { useAdminExamsQuery } from '@/features/exam/hooks/use-exam-query';
 import { PageLayout } from '@/layout';
 import { Button, Input } from '@/shared/components/ui';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 
 import {
   useAdminPublicHall,
@@ -216,7 +217,9 @@ export const AdminPublicHall = () => {
               {hall.data.clones.length
                 ? hall.data.clones.map((clone) => (
                     <p key={clone.examId}>
-                      <b className="text-gray-12">{clone.teacherName} 선생님</b>{' '}
+                      <b className="text-gray-12">
+                        {withTeacherTitle(clone.teacherName)}
+                      </b>{' '}
                       · 원본 시험을 복제 → {`"${clone.title}"`} (
                       {clone.questionCount}문항)
                       <br />
