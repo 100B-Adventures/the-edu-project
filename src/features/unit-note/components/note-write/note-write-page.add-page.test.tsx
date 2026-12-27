@@ -1,3 +1,8 @@
+import { AuthError } from '@/shared/lib/error';
+import {
+  SESSION_EXPIRED,
+  SESSION_EXPIRED_MESSAGE,
+} from '@/shared/lib/errors/session-expired';
 import { renderWithProviders } from '@/tests/utils';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -578,6 +583,11 @@ describe('쪽을 넣는 동안의 잠금(#919 재리뷰 2)', () => {
     ['4xx 이유 없음', failed(409), fallback],
     ['500', failed(500, 'x'), fallback],
     ['연결 끊김', failed(), fallback],
+    [
+      '로그인 만료(HTML 응답)',
+      new AuthError(SESSION_EXPIRED),
+      SESSION_EXPIRED_MESSAGE,
+    ],
   ])('거절: %s 이면 안내는 하나고 쓴 내용이 남는다', async (_, error, text) => {
     mocks.append.mockRejectedValue(error);
     const user = userEvent.setup();

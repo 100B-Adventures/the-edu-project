@@ -10,7 +10,10 @@ import {
   unitNoteKeys,
 } from '@/entities/unit-note';
 import { PRIVATE, PUBLIC } from '@/shared/constants/route';
-import { handleApiError } from '@/shared/lib/errors/error-handler';
+import {
+  followApiError,
+  handleApiError,
+} from '@/shared/lib/errors/error-handler';
 import { classifyUnitNoteError } from '@/shared/lib/errors/errors';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -31,8 +34,10 @@ export const useUnitNoteDetailQuery = (nodeId: number) =>
 
 const useUnitNoteMutationError = () => {
   const router = useRouter();
-  return (error: unknown) => {
-    handleApiError(error, classifyUnitNoteError, {
+  return (error: unknown, { ownNotice = false } = {}) => {
+    // 직접 안내하는 화면에는 토스트를 더하지 않고 이동만 한다(쓴 것은 화면이 이 기기에 남긴다).
+    const report = ownNotice ? followApiError : handleApiError;
+    report(error, classifyUnitNoteError, {
       onContext: () =>
         setTimeout(
           () => router.replace(PRIVATE.DASHBOARD.UNIT_NOTES),
@@ -60,10 +65,7 @@ export const useAppendUnitNotePages = (
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
     },
-    onError: (error) => {
-      // 직접 안내하는 화면에는 아무것도 더하지 않는다(쓴 내용이 남게 화면 이동도 하지 않는다).
-      if (!ownNotice) handleError(error);
-    },
+    onError: (error) => handleError(error, { ownNotice }),
   });
 };
 
@@ -81,7 +83,7 @@ export const useUpdateUnitNotePage = (nodeId: number) => {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
     },
-    onError: handleError,
+    onError: (error) => handleError(error),
   });
 };
 
@@ -109,7 +111,7 @@ export const useDeleteUnitNotePage = (nodeId: number) => {
       );
       await queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
     },
-    onError: handleError,
+    onError: (error) => handleError(error),
   });
 };
 

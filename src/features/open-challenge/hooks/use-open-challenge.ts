@@ -21,7 +21,10 @@ import { pointKeys } from '@/entities/point';
 import { shellKeys } from '@/entities/shell';
 import { treeKeys } from '@/entities/tree';
 import { PUBLIC } from '@/shared/constants';
-import { handleApiError } from '@/shared/lib/errors/error-handler';
+import {
+  followApiError,
+  handleApiError,
+} from '@/shared/lib/errors/error-handler';
 import { classifyOpenChallengeError } from '@/shared/lib/errors/errors';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
@@ -298,8 +301,8 @@ export const useCreateChallengeReviewMutation = ({
       });
     },
     onError: (error) => {
-      if (ownNotice) return;
-      handleApiError(error, classifyOpenChallengeError, {
+      const report = ownNotice ? followApiError : handleApiError;
+      report(error, classifyOpenChallengeError, {
         onAuth: () =>
           setTimeout(
             () => router.replace(PUBLIC.CORE.LOGIN),

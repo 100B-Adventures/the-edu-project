@@ -89,3 +89,18 @@ export const handleApiError = (
       break;
   }
 };
+
+/** 안내는 화면이 직접 하고 이동만 공통 규칙을 따른다(토스트 없음). 로그인 만료는 화면을 두어 쓴 것을 남긴다. */
+export const followApiError = (
+  error: unknown,
+  classifier: (code?: string) => ApiErrorType,
+  actions: Pick<ErrorActions, 'onContext' | 'onAuth'>
+) => {
+  if (isSessionExpiredError(error)) return;
+  const apiError = getApiError(error);
+  const type = apiError && classifier(apiError.code);
+  if (type === 'CONTEXT') actions.onContext?.(apiError!.message);
+  else if (type === 'AUTH') actions.onAuth?.(apiError!.message);
+  // 코드를 모르는 실패는 안내만 화면에 맡기고 기록은 남긴다.
+  else if (!apiError || type === 'UNKNOWN') void captureGlobalError(error);
+};
