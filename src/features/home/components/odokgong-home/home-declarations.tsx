@@ -27,28 +27,31 @@ export const HomeDeclarations = ({ items }: { items: readonly FeedItem[] }) => (
       </Link>
     </div>
     {/* 시안은 카드가 둘 이상일 때의 흐름만 정했다. 한 장이면 흘려보내지 않는다(빈칸이 된다). */}
-    <ul
-      // 흐르는 카드에는 누를 것이 없어 목록 자체가 초점을 받아야 키보드로 멈출 수 있다.
-      tabIndex={items.length > 1 ? 0 : undefined}
-      aria-label="공개선언 목록"
-      className={`flex gap-3 overflow-hidden ${items.length > 1 ? 'odok-declaration-flow' : ''}`}
-    >
-      {items.map((item) => {
-        const preview = item.preview?.trim();
-        return (
-          <li
-            key={item.id}
-            className="border-public-line rounded-odok-shot w-declaration-card flex shrink-0 flex-col justify-center gap-1.5 border bg-white p-4"
-          >
-            <b className="text-gray-12 font-odok-heavy line-clamp-2 text-[length:var(--text-public-quote)] leading-[1.45] break-keep">
-              {preview ? `“${preview}”` : item.title}
-            </b>
-            <span className="text-gray-9 text-[length:var(--text-public-meta)] font-bold">
-              {item.authorAlias ?? '익명'} · 공개선언
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+    {/* 초점 테두리는 바깥 상자에 그린다. 목록에 그리면 양 끝 흐림(mask)에 잘리고 흐르는 카드에 덮여 토막만 보인다. */}
+    <div className="has-[>ul:focus-visible]:outline-gray-12 rounded-odok-shot has-[>ul:focus-visible]:outline-2 has-[>ul:focus-visible]:outline-offset-2">
+      <ul
+        // 흐르는 카드에는 누를 것이 없어 목록 자체가 초점을 받아야 키보드로 멈출 수 있다.
+        tabIndex={items.length > 1 ? 0 : undefined}
+        aria-label="공개선언 목록"
+        className={`flex gap-3 overflow-hidden outline-hidden ${items.length > 1 ? 'odok-declaration-flow' : ''}`}
+      >
+        {items.map((item) => {
+          const preview = item.preview?.trim();
+          return (
+            <li
+              key={item.id}
+              className="border-public-line rounded-odok-shot w-declaration-card flex shrink-0 flex-col justify-center gap-1.5 border bg-white p-4"
+            >
+              <b className="text-gray-12 font-odok-heavy line-clamp-2 text-[length:var(--text-public-quote)] leading-[1.45] break-keep">
+                {preview ? `“${preview}”` : item.title}
+              </b>
+              <span className="text-gray-9 text-[length:var(--text-public-meta)] font-bold">
+                {item.authorAlias ?? '익명'} · 공개선언
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   </section>
 );

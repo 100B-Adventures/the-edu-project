@@ -19,6 +19,16 @@ describe('자기선언 흐름 멈춤', () => {
     expect(list).not.toHaveAttribute('tabindex');
   });
 
+  it('초점 테두리는 목록이 아니라 바깥 상자에 그린다(흐림·카드에 잘리지 않게)', () => {
+    render(<HomeDeclarations items={[item(1), item(2)]} />);
+    const list = screen.getByRole('list', { name: '공개선언 목록' });
+    expect(list).toHaveClass('outline-hidden');
+    expect(list.parentElement).toHaveClass(
+      'has-[>ul:focus-visible]:outline-2',
+      'has-[>ul:focus-visible]:outline-gray-12'
+    );
+  });
+
   it('마우스를 올리거나 초점이 들어오면 움직임을 멈춘다', () => {
     const css = readFileSync(
       path.resolve(process.cwd(), 'src/styles/mvp-h-shell.css'),

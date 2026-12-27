@@ -372,6 +372,8 @@ const NoteLightbox = ({
 }) => (
   <div
     role="dialog"
+    // 화면 전체를 덮는 창이다. 아래 쪽 목록은 이 창이 열린 동안 Esc 를 받지 않는다(has-modal-layer).
+    aria-modal="true"
     aria-label="노트 크게 보기"
     data-testid="note-lightbox"
     className="shell:p-6 fixed inset-0 z-(--z-layer-dialog) flex items-center justify-center bg-black/60 p-3"

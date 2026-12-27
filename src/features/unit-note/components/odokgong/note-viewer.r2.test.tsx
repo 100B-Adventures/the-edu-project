@@ -179,6 +179,8 @@ describe('노트 보기 2차(시안 v3.25.2)', () => {
     fireEvent.click(screen.getByTestId('note-open-linked'));
     fireEvent.click(screen.getAllByTestId('note-linked-open')[0]!);
     const box = screen.getByRole('dialog', { name: '노트 크게 보기' });
+    // 아래 쪽 목록이 Esc 를 받지 않게 하는 표시(has-modal-layer)
+    expect(box).toHaveAttribute('aria-modal', 'true');
     expect(
       within(box)
         .getByRole('link', { name: '이 노트 열기' })
