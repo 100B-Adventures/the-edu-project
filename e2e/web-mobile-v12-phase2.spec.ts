@@ -326,14 +326,19 @@ test.describe('web-mobile-v12 phase2 실제 계정 반응형 셸', () => {
               expect(metrics.sidebarVisible).toBe(false);
             } else {
               expect(metrics.bottomNavVisible).toBe(false);
+              // 수업방 화면은 전역 메뉴를 숨기고 방 메뉴를 왼쪽에 둔다(docs/mvp-g/화면정합-수정-v4 t-room).
               expect(
                 metrics.sidebarVisible,
                 `${role.id} ${screen.id} ${width}px sidebar ${JSON.stringify(metrics.sidebarRect)}`
-              ).toBe(true);
+              ).toBe(screen.id !== 'ROOM');
             }
           } else {
             expect(metrics.bottomNavVisible).toBe(false);
-            expect(metrics.sidebarVisible).toBe(width >= 1024);
+            // 선생님 역할 메뉴는 768px 부터 보인다(같은 문서 '역할 셸'). 수업방만 숨긴다.
+            expect(
+              metrics.sidebarVisible,
+              `${role.id} ${screen.id} ${width}px sidebar ${JSON.stringify(metrics.sidebarRect)}`
+            ).toBe(screen.id !== 'ROOM' && width >= 768);
           }
 
           let d034MobileMenuHidden: boolean | null = null;
