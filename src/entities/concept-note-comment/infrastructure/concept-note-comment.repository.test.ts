@@ -92,4 +92,19 @@ describe('개념노트 AI 코멘트 HTTP 계약', () => {
       '/student/unit-notes/pages/10/versions/20/ai-comment'
     );
   });
+
+  test.each(['INELIGIBLE', 'LIMIT_REACHED'])(
+    'GET은 서버의 %s 상태를 실패로 버리지 않는다',
+    async (status) => {
+      privateApi.get.mockResolvedValue({
+        ...notGenerated,
+        status,
+        retryAllowed: false,
+      });
+
+      await expect(
+        conceptNoteCommentRepository.get(10, 20)
+      ).resolves.toMatchObject({ status, retryAllowed: false });
+    }
+  );
 });
