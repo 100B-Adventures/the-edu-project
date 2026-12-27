@@ -12,6 +12,7 @@ import { Pagination } from '@/shared/components/ui';
 import { Button } from '@/shared/components/ui';
 import { PUBLIC } from '@/shared/constants';
 import { trackOcLand } from '@/shared/lib/analytics';
+import { useIsRestoring } from '@tanstack/react-query';
 import {
   ArrowRight,
   ChartNoAxesColumnIncreasing,
@@ -57,10 +58,13 @@ export const ChallengeListClient = ({
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { data: challenges, isLoading } = useOpenChallengeListQuery({
-    subject: 'ALL',
-    sort,
-  });
+  // 서버 렌더·하이드레이션 중에는 조회가 시작 전이라 isLoading 이 false 다. 아직 안 받은 것을 '없어요'로 말하지 않는다.
+  const isRestoring = useIsRestoring();
+  const { data: challenges, isLoading: isListLoading } =
+    useOpenChallengeListQuery({
+      subject: 'ALL',
+      sort,
+    });
 
   // 오늘의 추천 1문제 — 로그인 등급 정보가 없으면 grade 미지정(오답률순) 호출.
   // 현재 화면엔 과목 필터 UI가 없어 전체 과목으로 추천을 받는다.
@@ -68,12 +72,15 @@ export const ChallengeListClient = ({
   // 자동 무한 재시도는 금지(FDD F-17) — 재시도는 수동 버튼으로만.
   const {
     data: recommended,
-    isLoading: isRecommendedLoading,
+    isLoading: isRecommendedFetching,
     isError: isRecommendedError,
     refetch: refetchRecommended,
   } = useRecommendedChallengesQuery({
     subject: 'ALL',
   });
+  const isLoading = isListLoading || (isRestoring && !challenges);
+  const isRecommendedLoading =
+    isRecommendedFetching || (isRestoring && !recommended);
   const topRecommended = recommended?.[0];
   const showRecommendedEmptyState =
     !isRecommendedLoading &&
