@@ -89,6 +89,31 @@ const expectListNotCollapsed = async (page: Page) => {
   expect(Math.ceil(size.height)).toBeGreaterThanOrEqual(size.need);
 };
 
+// 태블릿 가로: 스크롤하기 전 첫 화면에 구간 목록 제목과 첫 줄 단추가 다 보여야 아래에 목록이 있는 줄 안다.
+for (const [width, height] of [
+  [1024, 768],
+  [1180, 820],
+] as const) {
+  test(`${width}x${height} 첫 화면에 구간 목록 첫 줄 단추가 보인다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, width);
+    const list = page.getByTestId('p58-chapters');
+
+    for (const name of ['내 교재', '학원 프린트']) {
+      await page.getByRole('tab', { name }).click();
+      await expect(list.getByRole('heading')).toBeInViewport({
+        ratio: 1,
+        timeout: 10_000,
+      });
+      await expect(
+        list.getByRole('button', { name: '1일차 노트에 붙이기' })
+      ).toBeInViewport({ ratio: 1, timeout: 10_000 });
+    }
+  });
+}
+
 for (const [width, height] of VIEWPORTS) {
   test(`${width}x${height} 구간 목록이 접히지 않고 두 단추로 노트에 붙는다`, async ({
     page,

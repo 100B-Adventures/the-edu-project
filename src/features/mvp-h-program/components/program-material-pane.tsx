@@ -62,6 +62,10 @@ const ADD_PLACEHOLDER: Record<MaterialTab, string> = {
   print: '번호 (예: 프린트 1번)',
 };
 
+/** 자료 사진. 1024 이상이고 화면이 낮으면(태블릿 가로) 줄여서 아래 구간 목록 첫 줄이 첫 화면에 보이게 한다. */
+const PHOTO_CLASS =
+  'shell:[@media(max-height:820px)]:max-h-60 block max-h-105 w-full object-cover object-top';
+
 /** 이미지 파일이 아직 없으면(옮기는 중) 빈 자리로 둔다. */
 const AssetImage = ({
   src,
@@ -338,7 +342,7 @@ export const ProgramMaterialPane = ({
               <img
                 src={photos[tab]}
                 alt={`내가 올린 ${TAB_LABEL[tab]} 사진`}
-                className="block max-h-105 w-full object-cover object-top"
+                className={PHOTO_CLASS}
               />
               <figcaption className="font-caption-normal text-gray-7 border-gray-2 border-t px-3 py-2">
                 {TAB_LABEL[tab]} · 이 기기에서만 보여요
@@ -353,7 +357,7 @@ export const ProgramMaterialPane = ({
                     : ODOK_ASSETS.thumb.q4049
                 }
                 alt={`${TAB_LABEL[tab]} 자리`}
-                className="block max-h-105 w-full object-cover object-top"
+                className={PHOTO_CLASS}
                 fallback={<div className="min-h-40" />}
               />
               <figcaption className="font-caption-normal text-gray-7 border-gray-2 border-t px-3 py-2">
