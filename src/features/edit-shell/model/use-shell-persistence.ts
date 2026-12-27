@@ -9,6 +9,7 @@ import {
 
 import type { EditViewMode } from '../components/view-mode-switch';
 import { type DockAction, type DockState, dockReducer } from './dock-reducer';
+import { onePhoneSheet } from './phone-sheet';
 import { RAIL_STORAGE_KEY, type RailFold } from './rail-config';
 import { readSavedDock } from './saved-dock';
 import { leftOfDocked, overProblemPlacement } from './window-placement';
@@ -129,13 +130,17 @@ export const useShellPersistence = ({
     try {
       dockKey.current = layoutKey();
       // 휴대폰 배치가 아직 없으면 넓은 화면 배치를 이어받는다.
-      const savedRaw =
-        (window.innerWidth < 1024
-          ? localStorage.getItem(PHONE_DOCK_KEY)
-          : null) ?? localStorage.getItem(DOCK_KEY);
+      const narrow = window.innerWidth < 1024;
+      const phoneRaw = narrow ? localStorage.getItem(PHONE_DOCK_KEY) : null;
+      const savedRaw = phoneRaw ?? localStorage.getItem(DOCK_KEY);
       if (savedRaw) {
         const loaded = fromStored(savedRaw, beforeSubmit);
-        const saved = loaded.dock;
+        // 좁은 폭: 이어받은 배치와, 휴대폰 칸에 떠 있는 창이 남은 배치는 시트 한 장으로 바꾼다.
+        const saved =
+          narrow &&
+          (phoneRaw === null || Object.keys(loaded.dock.floating).length > 0)
+            ? onePhoneSheet(loaded.dock)
+            : loaded.dock;
         held.current = loaded.held;
         if (
           initialFloating &&
@@ -202,12 +207,18 @@ export const useShellPersistence = ({
       } catch {
         // 깨진 저장값이면 지금 화면을 그대로 둔다.
       }
-      // 처음 좁히는 화면은 보이던 창을 그대로 둔다. 여기서부터의 여닫기만 좁은 폭 칸에 남긴다.
       held.current = next?.held ?? null;
-      if (!next) return;
-      autoCollapsed.current = next.auto;
+      let dock = next?.dock;
+      // 처음 좁히는 화면은 보이던 창 가운데 맨 앞 것을 시트로 남긴다. 여기서부터의 여닫기만 좁은 폭 칸에 남긴다.
+      if (!dock && key === PHONE_DOCK_KEY) {
+        const shown = parked.current[DOCK_KEY]!.dock;
+        const sheet = onePhoneSheet(shown);
+        if (sheet !== shown) dock = sheet;
+      }
+      if (!dock) return;
+      if (next) autoCollapsed.current = next.auto;
       skipSave.current = true;
-      dispatch({ type: 'REPLACE', state: next.dock });
+      dispatch({ type: 'REPLACE', state: dock });
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);

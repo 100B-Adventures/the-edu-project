@@ -70,13 +70,17 @@ describe('창 안에서 다른 창 열기', () => {
   });
 
   it('T-OPEN-FLOAT 좁은 폭 시트를 열면 복원된 떠 있는 창도 닫는다', () => {
+    // 1023 이하는 되살릴 때부터 맨 앞 창(떠 있던 AI 질문) 하나만 시트다. 그 안에서 해설을 열면 앞 것은 모두 닫힌다.
     openAt(390, {
-      docked: ['ai-ask'],
-      floating: { note: { x: 10, y: 10, width: 360, height: 400 } },
+      docked: ['note'],
+      floating: { 'ai-ask': { x: 10, y: 10, width: 360, height: 400 } },
       fullscreenId: null,
     });
     expect(screen.getByTestId('docked-explanation')).toBeInTheDocument();
-    expect(screen.queryByTestId('floating-note')).toBeNull();
+    for (const id of ['note', 'ai-ask']) {
+      expect(screen.queryByTestId(`docked-${id}`)).toBeNull();
+      expect(screen.queryByTestId(`floating-${id}`)).toBeNull();
+    }
   });
 
   it('T-OPEN-WIDE 1024 는 앞 창을 그대로 둔다', () => {
