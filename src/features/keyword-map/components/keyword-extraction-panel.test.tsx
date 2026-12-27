@@ -340,4 +340,34 @@ describe('FR50 추출 상태와 사용자 교정 UI', () => {
     );
     expect(consent.refetch).toHaveBeenCalled();
   });
+
+  it.each([
+    ['꺼진 학생', { granted: false }],
+    ['설정을 아직 못 읽은 때', undefined],
+  ])(
+    'T-FR50-U4 거절: 추출이 없는 판에서도 %s에게는 개념 찾기 단추를 내지 않는다',
+    (_name, data) => {
+      consent.data = data;
+      mocks.latestQuery.isError = true;
+      mocks.latestQuery.error = {
+        isAxiosError: true,
+        response: {
+          status: 404,
+          data: { code: 'KEYWORD_MAP_EXTRACTION_NOT_FOUND' },
+        },
+      };
+      render(
+        <KeywordExtractionPanel
+          pageId={91}
+          versionId={401}
+        />
+      );
+      expect(
+        screen.queryByRole('button', { name: '이 판에서 개념 찾기' })
+      ).toBeNull();
+      expect(
+        screen.queryByText('AI 코멘트를 쓰려면 설정에서 켜 주세요') !== null
+      ).toBe(data?.granted === false);
+    }
+  );
 });

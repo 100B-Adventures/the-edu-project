@@ -56,6 +56,60 @@ const setup = (drawThrough: boolean) => {
   return { onClick, downs, marker: screen.getByTestId('pin-marker') };
 };
 
+const press = (marker: Element) =>
+  fireEvent.pointerDown(marker, {
+    pointerId: 7,
+    pointerType: 'mouse',
+    button: 0,
+    clientX: 100,
+    clientY: 100,
+  });
+
+describe('T-PIN-DT 넘긴 뒤 누름과 밖에서 뗀 누름(PR #1040 리뷰)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
+
+  it('T-PIN-DT8 획을 넘기고 손을 뗀 뒤에는 누름 없는 click(보조 기술)도 핀을 연다', () => {
+    vi.useFakeTimers();
+    const { onClick, marker } = setup(true);
+    press(marker);
+    fireEvent.pointerMove(marker, { pointerId: 7, clientX: 140, clientY: 100 });
+    // 뗌은 필기 칸에서 난다(표식에는 click 이 오지 않는다).
+    fireEvent.pointerUp(document.querySelector('canvas')!, { pointerId: 7 });
+    vi.runAllTimers();
+    fireEvent.click(marker);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['밖', 130, 0],
+    ['안', 103, 1],
+  ])(
+    'T-PIN-DT9 표식 %s에서 손을 떼면 핀을 연 횟수가 맞다',
+    (_where, upX, times) => {
+      const { onClick, marker } = setup(true);
+      vi.spyOn(marker, 'getBoundingClientRect').mockReturnValue({
+        left: 60,
+        right: 104,
+        top: 78,
+        bottom: 122,
+        width: 44,
+        height: 44,
+      } as DOMRect);
+      press(marker);
+      fireEvent.pointerUp(marker, {
+        pointerId: 7,
+        clientX: upX,
+        clientY: 100,
+      });
+      fireEvent.click(marker);
+      expect(onClick).toHaveBeenCalledTimes(times);
+    }
+  );
+});
+
 const drag = (marker: Element, to: number) => {
   fireEvent.pointerDown(marker, {
     pointerId: 7,

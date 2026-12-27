@@ -52,6 +52,16 @@ export const PinMarker = ({
     if (!drawThrough || event.button !== 0) return;
     if (event.pointerType === 'touch' && !fingerWrite) return;
     down.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    // click 은 뗌과 같은 작업에서 난다. 그 뒤에 표시를 지워, 누름 없이 오는 다음 click(보조 기술)이 먹히지 않게 한다.
+    const pointerId = event.pointerId;
+    const settle = (up: globalThis.PointerEvent) => {
+      if (up.pointerId !== pointerId) return;
+      window.removeEventListener('pointerup', settle, true);
+      window.removeEventListener('pointercancel', settle, true);
+      setTimeout(() => (forwarded.current = false));
+    };
+    window.addEventListener('pointerup', settle, true);
+    window.addEventListener('pointercancel', settle, true);
     // 마우스·펜은 붙잡지 않으면 첫 움직임이 표식 밖일 때 여기로 오지 않는다. 필기 칸이 누름을 받으면 그 칸이 다시 붙잡는다.
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
@@ -88,6 +98,18 @@ export const PinMarker = ({
       })
     );
   };
+  // 붙잡은 누름은 표식 밖에서 떼도 click 이 온다. 밖에서 뗀 것은 누름으로 치지 않는다.
+  const onUp = (event: PointerEvent<HTMLButtonElement>) => {
+    down.current = null;
+    if (!drawThrough || (event.pointerType === 'touch' && !fingerWrite)) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const outside =
+      event.clientX < box.left ||
+      event.clientX > box.right ||
+      event.clientY < box.top ||
+      event.clientY > box.bottom;
+    if (box.width > 0 && outside) forwarded.current = true;
+  };
   return (
     <Button
       variant="unstyled"
@@ -105,7 +127,7 @@ export const PinMarker = ({
       onKeyDown={() => (forwarded.current = false)}
       onPointerDown={onDown}
       onPointerMove={onMove}
-      onPointerUp={() => (down.current = null)}
+      onPointerUp={onUp}
       onPointerCancel={() => (down.current = null)}
       style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
       className={cn(
