@@ -697,7 +697,12 @@ export const AiCoachPanel = ({
             )}
           </AiCoachQuickActions>
 
-          <div className="border-line-line1 max-shell:py-2 flex items-center gap-2 border-t px-4 py-3">
+          <p className="border-line-line1 text-text-sub1 border-t px-4 pt-2 text-xs">
+            {drawingStrokes.length > 0
+              ? '질문과 지금 풀이 필기를 AI에 보내요.'
+              : '질문을 AI에 보내요.'}
+          </p>
+          <div className="max-shell:py-2 flex items-center gap-2 px-4 pt-2 pb-3">
             <input
               value={inputMessage}
               onChange={handleInputChange}
@@ -904,7 +909,10 @@ const GuestCoachPanel = ({
           </div>
         )}
       </div>
-      <div className="border-line-line1 flex gap-2 border-t p-3">
+      <p className="border-line-line1 text-text-sub1 border-t px-3 pt-2 text-xs">
+        입력한 내용을 AI에 보내요.
+      </p>
+      <div className="flex gap-2 px-3 pt-2 pb-3">
         <input
           value={input}
           onChange={(event) => setInput(event.target.value)}

@@ -7,6 +7,7 @@ import {
   useConceptNoteComment,
 } from '@/features/concept-note-comment';
 import {
+  CONSENT_REQUIRED_CODE,
   conceptNoteCommentErrorState,
   errorCode,
 } from '@/features/concept-note-comment/components/concept-note-comment-container';
@@ -142,7 +143,8 @@ export const useAiPinState = (
   // '이미 읽는 중' 거절은 실패가 아니다: 다시 조회한 상태(읽는 중·준비)를 따른다.
   if (
     last?.status === 'error' &&
-    errorCode(last.error) !== 'CONCEPT_NOTE_COMMENT_IN_PROGRESS'
+    errorCode(last.error) !== 'CONCEPT_NOTE_COMMENT_IN_PROGRESS' &&
+    errorCode(last.error) !== CONSENT_REQUIRED_CODE
   ) {
     const failed = conceptNoteCommentErrorState(last.error);
     // 서버가 이유를 준 거절(한도·대상 아님)은 잠그고, 생성 실패와 통신 실패는 다시 보낼 수 있다.

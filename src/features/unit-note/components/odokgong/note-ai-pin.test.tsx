@@ -265,6 +265,43 @@ describe('노트 보기 AI 핀(D-029a · D-112)', () => {
     expect(screen.queryByText('AI 안내')).toBeNull();
   });
 
+  it('T-NOTE-AIPIN-16 서버가 동의 꺼짐으로 거절하면 켜기 안내를 보이고, 켜면 그 자리에서 요청한다', async () => {
+    const { generate } = screenWith(notGenerated(3, true));
+    generate.mockRejectedValueOnce(
+      new AxiosError('x', '422', undefined, undefined, {
+        data: { errorCode: 'CONCEPT_NOTE_COMMENT_CONSENT_REQUIRED' },
+      } as never)
+    );
+    let granted = true;
+    vi.mocked(conceptNoteCommentRepository.getAiConsent).mockImplementation(
+      async () => ({ granted })
+    );
+    vi.spyOn(conceptNoteCommentRepository, 'setAiConsent').mockImplementation(
+      async (next) => ({ granted: (granted = next) })
+    );
+    fireEvent.click(await screen.findByTestId('note-ai-chip'));
+    const bubble = () => screen.getByTestId('note-ai-bubble');
+    const ask = await within(
+      await screen.findByTestId('note-ai-bubble')
+    ).findByRole('button', { name: 'AI 코멘트 요청' });
+    granted = false;
+    fireEvent.click(ask);
+    await waitFor(() =>
+      expect(bubble()).toHaveTextContent(
+        'AI 코멘트를 쓰려면 설정에서 켜 주세요'
+      )
+    );
+    expect(bubble()).not.toHaveTextContent('불러오지 못했어요');
+
+    fireEvent.click(
+      within(bubble()).getByRole('button', { name: 'AI 코멘트 켜기' })
+    );
+    fireEvent.click(
+      await within(bubble()).findByRole('button', { name: 'AI 코멘트 요청' })
+    );
+    await waitFor(() => expect(generate).toHaveBeenCalledTimes(2));
+  });
+
   it('T-NOTE-AIPIN-14 위에 확대 창이 열려 있으면 Esc 는 말풍선을 닫지 않는다', async () => {
     screenWith(ready);
     fireEvent.click(await screen.findByRole('button', { name: 'AI 핀' }));
@@ -293,6 +330,7 @@ describe('노트 보기 AI 핀(D-029a · D-112)', () => {
     // 꺼진 채 저장해 '읽는 중' 표시가 남아 있어도 켠 뒤 요청이 막히지 않는다.
     markAiWait('page:7');
     const chip = await screen.findByText('AI 코멘트 켜기');
+    expect(screen.queryByText('AI 읽는 중')).toBeNull();
     fireEvent.click(chip);
     const bubble = screen.getByTestId('note-ai-bubble');
     expect(bubble).toHaveTextContent('설정에서 켜 주세요');

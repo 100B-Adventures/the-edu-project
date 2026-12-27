@@ -49,10 +49,10 @@ export const useGenerateConceptNoteComment = () => {
         conceptNoteCommentKeys.detail(comment.pageId, comment.versionId),
         comment
       ),
-    // 거절된 이유(이미 읽는 중·한도)가 서버 상태에 반영돼 있으니 다시 읽는다.
-    onError: (_error, { pageId, versionId }) =>
+    // 거절된 이유(이미 읽는 중·한도·동의 꺼짐)가 서버 상태에 반영돼 있으니 코멘트와 동의를 다시 읽는다.
+    onError: () =>
       queryClient.invalidateQueries({
-        queryKey: conceptNoteCommentKeys.detail(pageId, versionId),
+        queryKey: conceptNoteCommentKeys.all,
       }),
   });
 };

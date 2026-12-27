@@ -57,6 +57,9 @@ const toAccess = (comment: ConceptNoteComment): ConceptNoteCommentAccess => ({
     comment.period === 'ACCOUNT_FIRST_NOTE' ? '무료 첫 노트' : '오늘',
 });
 
+/** 동의가 꺼져 거절된 요청. 화면 상태는 다시 읽은 동의 값이 정하므로 실패로 그리지 않는다. */
+export const CONSENT_REQUIRED_CODE = 'CONCEPT_NOTE_COMMENT_CONSENT_REQUIRED';
+
 export const conceptNoteCommentErrorState = (
   error: unknown,
   access?: ConceptNoteCommentAccess
@@ -191,7 +194,8 @@ export const ConceptNoteCommentContainer = ({
         ? { status: 'consent-off', access }
         : generate.isPending
           ? { status: 'loading', access }
-          : generate.isError
+          : generate.isError &&
+              errorCode(generate.error) !== CONSENT_REQUIRED_CODE
             ? conceptNoteCommentErrorState(generate.error, access)
             : comment.data
               ? toViewState(comment.data, waiting)
