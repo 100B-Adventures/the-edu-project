@@ -17,15 +17,19 @@ const noticeText = (isLoggedIn: boolean) => {
 /** 손풀이 공개 안내. 시안에 없는 추가(docs/build/off-prototype-additions.md). 풀이 화면의 두 배치가 같이 쓴다. */
 export const SolveShareNotice = ({
   isLoggedIn,
+  full,
   className,
 }: {
   isLoggedIn: boolean;
+  /** 전체 화면: 아래 도구 막대가 떠 있어 필기 칸 위에 둔다(끝까지 읽히게). */
+  full?: boolean;
   className?: string;
 }) => (
   <p
     data-testid="solve-share-notice"
     className={cn(
       'border-orange-3 bg-orange-1 text-text-main rounded-xl border px-4 py-3',
+      full && '-order-1',
       className
     )}
   >

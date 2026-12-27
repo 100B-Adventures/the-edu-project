@@ -460,9 +460,10 @@ export const SolveEditLayout = ({
                       height={height}
                     />
                   </div>
-                  {/* 손풀이 공개 안내(off-prototype-additions.md). 필기 칸이 밀리거나 줄지 않게 필기 칸 아래에 둔다. */}
+                  {/* 손풀이 공개 안내(off-prototype-additions.md). 필기 칸 아래에 두고, 전체 화면만 위에 둔다. */}
                   <SolveShareNotice
                     isLoggedIn
+                    full={shell.full}
                     className="m-card-pad max-shell:mr-20 font-body2-normal"
                   />
                 </>

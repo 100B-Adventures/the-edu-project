@@ -71,8 +71,8 @@ export const SolutionNoteBar = ({
       aria-label="제출 뒤 할 일"
       className="contents"
     >
-      {/* 1280 미만은 본문 칸이 좁아 막힌 이유 칩이 한 줄씩 쌓이므로, 칩 줄을 통째로 아래 줄에 둔다 */}
-      <div className="max-shell:order-1! max-shell:basis-full shell:flex shell:justify-end min-w-0 flex-1">
+      {/* 칩 넷이 다 들어갈 폭이 없으면 칩 줄이 통째로 다음 줄로 간다(1024 이상). 1023 이하는 늘 따로 한 줄이다. */}
+      <div className="max-shell:order-1! max-shell:basis-full shell:flex shell:min-w-max shell:justify-end min-w-0 flex-1">
         <StuckReasonChips
           selected={reasons}
           disabled={reasonsPending}
@@ -80,31 +80,34 @@ export const SolutionNoteBar = ({
         />
       </div>
       {/* 시안 solve.html:604-605 · 883-884: 고친 풀이 저장(흰 바탕 검정 테두리) + 백지에 다시 풀기(주황). 두 단계 없이 처음부터 저장할 수 있다. */}
-      <Button
-        variant="outlined"
-        disabled={conflictRefreshFailed || fixSaved || !canSave}
-        isLoading={saving}
-        onClick={onSaveFix}
-        data-testid="note-save-fix"
-        className={NARROW_ACTION_CLASS}
-      >
-        {fixSaved ? (
-          '고친 풀이 저장함'
-        ) : (
-          <>
-            고친 풀이 저장
-            <ExpTag exp={fixExp} />
-          </>
-        )}
-      </Button>
-      <Button
-        onClick={onBlank}
-        data-testid="note-to-blank"
-        className={NARROW_ACTION_CLASS}
-      >
-        백지에 다시 풀기
-        <ExpTag exp={blankExp} />
-      </Button>
+      {/* 1024 이상에서 막대가 꺾여도 두 단추는 한 줄에 붙어 다닌다. */}
+      <div className="shell:gap-inline-gap shell:ml-auto shell:flex shell:shrink-0 contents">
+        <Button
+          variant="outlined"
+          disabled={conflictRefreshFailed || fixSaved || !canSave}
+          isLoading={saving}
+          onClick={onSaveFix}
+          data-testid="note-save-fix"
+          className={NARROW_ACTION_CLASS}
+        >
+          {fixSaved ? (
+            '고친 풀이 저장함'
+          ) : (
+            <>
+              고친 풀이 저장
+              <ExpTag exp={fixExp} />
+            </>
+          )}
+        </Button>
+        <Button
+          onClick={onBlank}
+          data-testid="note-to-blank"
+          className={NARROW_ACTION_CLASS}
+        >
+          백지에 다시 풀기
+          <ExpTag exp={blankExp} />
+        </Button>
+      </div>
     </div>
   </div>
 );
