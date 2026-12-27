@@ -465,7 +465,13 @@ export const EditShell = ({
                   'shell:sticky shell:top-18 shell:flex shell:h-[calc(100dvh-9rem)] shell:flex-col shell:gap-content-gap contents',
                   // 풀이 화면의 좁은 PC 폭은 보기 전환이 둘째 줄이라 열이 낮게 시작한다. 아래 도구 줄만큼 더 빼야 입력 줄이 안 덮인다.
                   solveScreen &&
-                    'shell:max-odok-wide:h-[calc(100dvh-6rem-var(--edit-bar-h,0px))]'
+                    'shell:max-odok-wide:h-[calc(100dvh-6rem-var(--edit-bar-h,0px))]',
+                  // 전체 화면은 막대가 화면 아래에 떠 있어, 붙은 창 열이 머리 아래에서 시작해 막대 위에서 끝나야 한다.
+                  full &&
+                    'shell:h-[calc(100dvh-6.75rem-max(4.5rem,var(--edit-bar-h,0px)))]',
+                  full &&
+                    solveScreen &&
+                    'shell:max-odok-wide:h-[calc(100dvh-10.5rem-max(4.5rem,var(--edit-bar-h,0px)))]'
                 )}
               >
                 {dock.docked.map((panelId, index) => {
