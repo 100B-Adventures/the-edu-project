@@ -11,6 +11,10 @@ vi.mock('@/features/settings/components/notification-settings', () => ({
   default: () => <section aria-label="알림" />,
 }));
 
+vi.mock('@/features/concept-note-comment', () => ({
+  AiConsentSettings: () => <section aria-label="AI 코멘트" />,
+}));
+
 describe('환경설정 역할별 앱 정보 노출', () => {
   afterEach(() => useMemberStore.getState().clearMember());
 

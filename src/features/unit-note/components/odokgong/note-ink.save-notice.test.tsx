@@ -67,6 +67,9 @@ describe('노트 저장 한 번의 두 알림', () => {
       ] as never);
       return { id: 2, versionNo: 2, reward: { exp: 10 } } as never;
     });
+    vi.spyOn(conceptNoteCommentRepository, 'getAiConsent').mockResolvedValue({
+      granted: true,
+    });
     vi.spyOn(conceptNoteCommentRepository, 'get').mockResolvedValue({
       status: 'NOT_GENERATED',
       budgetPool: 'PROGRAM',

@@ -65,6 +65,9 @@ const screenWith = (
   ] as never);
   vi.spyOn(collaborationApi, 'pins').mockResolvedValue([]);
   vi.spyOn(conceptNoteCommentRepository, 'get').mockResolvedValue(comment);
+  vi.spyOn(conceptNoteCommentRepository, 'getAiConsent').mockResolvedValue({
+    granted: true,
+  });
   const generate = vi
     .spyOn(conceptNoteCommentRepository, 'generate')
     .mockResolvedValue(ready);
@@ -273,5 +276,60 @@ describe('노트 보기 AI 핀(D-029a · D-112)', () => {
     zoom.remove();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.queryByTestId('note-ai-bubble')).toBeNull();
+  });
+
+  it('T-AICON-PIN-1 꺼진 학생은 요청 단추 대신 켜기 안내를 보고, 켜면 그 자리에서 요청한다', async () => {
+    const { generate } = screenWith(notGenerated(3, true));
+    let granted = false;
+    vi.mocked(conceptNoteCommentRepository.getAiConsent).mockImplementation(
+      async () => ({ granted })
+    );
+    const enable = vi
+      .spyOn(conceptNoteCommentRepository, 'setAiConsent')
+      .mockImplementation(async (value) => {
+        granted = value;
+        return { granted };
+      });
+    // 꺼진 채 저장해 '읽는 중' 표시가 남아 있어도 켠 뒤 요청이 막히지 않는다.
+    markAiWait('page:7');
+    const chip = await screen.findByText('AI 코멘트 켜기');
+    fireEvent.click(chip);
+    const bubble = screen.getByTestId('note-ai-bubble');
+    expect(bubble).toHaveTextContent('설정에서 켜 주세요');
+    expect(
+      within(bubble).queryByRole('button', { name: 'AI 코멘트 요청' })
+    ).toBeNull();
+    expect(generate).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(bubble).getByRole('button', { name: 'AI 코멘트 켜기' })
+    );
+    fireEvent.click(
+      await within(bubble).findByRole('button', { name: 'AI 코멘트 요청' })
+    );
+    expect(enable.mock.calls[0]?.[0]).toBe(true);
+    await waitFor(() => expect(generate).toHaveBeenCalledWith(7, 70));
+  });
+
+  it('T-AICON-PIN-2 꺼도 이미 만든 코멘트는 그대로 보인다', async () => {
+    screenWith(ready);
+    vi.mocked(conceptNoteCommentRepository.getAiConsent).mockResolvedValue({
+      granted: false,
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'AI 핀' }));
+    expect(screen.getByText('정의를 정확히 썼어요')).toBeInTheDocument();
+    expect(screen.queryByTestId('ai-consent-prompt')).toBeNull();
+  });
+
+  it('T-AICON-PIN-3 설정을 못 읽으면 요청 단추를 내지 않는다', async () => {
+    screenWith(notGenerated(3, true));
+    vi.mocked(conceptNoteCommentRepository.getAiConsent).mockRejectedValue(
+      new Error('network')
+    );
+    fireEvent.click(await screen.findByText('AI 다시 확인'));
+    const bubble = screen.getByTestId('note-ai-bubble');
+    expect(bubble).toHaveTextContent('설정을 확인하지 못했어요');
+    expect(
+      within(bubble).queryByRole('button', { name: 'AI 코멘트 요청' })
+    ).toBeNull();
   });
 });

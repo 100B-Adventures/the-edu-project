@@ -16,6 +16,10 @@ const hookMocks = vi.hoisted(() => ({
   mutate: vi.fn(),
 }));
 
+vi.mock('../hooks/use-ai-consent', () => ({
+  useAiConsent: () => ({ data: { granted: true }, isError: false }),
+  useSetAiConsent: () => ({ mutate: vi.fn() }),
+}));
 vi.mock('../hooks/use-concept-note-comment', () => ({
   useConceptNoteComment: hookMocks.query,
   useGenerateConceptNoteComment: hookMocks.mutation,

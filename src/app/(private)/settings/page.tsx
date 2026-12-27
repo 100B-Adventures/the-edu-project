@@ -1,3 +1,4 @@
+import { AiConsentSettings } from '@/features/concept-note-comment';
 import AccountSettings from '@/features/settings/components/account-settings';
 import AppInfo from '@/features/settings/components/app-info';
 import NotificationSettings from '@/features/settings/components/notification-settings';
@@ -11,6 +12,8 @@ export default function SettingsPage() {
         <PageLayout.Content className="gap-block-gap">
           {/* 알림 설정 */}
           <NotificationSettings />
+          {/* 노트를 AI 에 보내는 것에 대한 동의(학생) */}
+          <AiConsentSettings />
           {/* 계정 설정 - 탈퇴 */}
           <AccountSettings />
           {/* 배포물 식별 정보 */}

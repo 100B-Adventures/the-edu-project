@@ -13,6 +13,14 @@ export const markAiWait = (scope: string) => {
   }
 };
 
+export const clearAiWait = (scopes: string[]) => {
+  try {
+    scopes.forEach((scope) => window.sessionStorage.removeItem(key(scope)));
+  } catch {
+    // 저장소를 못 쓰면 지울 것도 없다.
+  }
+};
+
 /** 기다림이 끝날 때까지 남은 ms. 기다리는 중이 아니면 0. */
 export const aiWaitLeft = (scopes: string[]): number => {
   try {

@@ -17,6 +17,11 @@ vi.mock('../hooks/use-concept-note-comment', () => ({
   }),
 }));
 
+vi.mock('../hooks/use-ai-consent', () => ({
+  useAiConsent: () => ({ data: { granted: true }, isError: false }),
+  useSetAiConsent: () => ({ mutate: vi.fn() }),
+}));
+
 const notGenerated = {
   status: 'NOT_GENERATED',
   pageId: 1,

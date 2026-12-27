@@ -7,6 +7,7 @@ import type {
 } from '@/entities/concept-note-comment';
 import axios from 'axios';
 
+import { useAiConsent } from '../hooks/use-ai-consent';
 import {
   useConceptNoteComment,
   useGenerateConceptNoteComment,
@@ -173,15 +174,30 @@ export const ConceptNoteCommentContainer = ({
   const generate = useGenerateConceptNoteComment();
   const access = comment.data ? toAccess(comment.data) : undefined;
 
-  const state: ConceptNoteCommentViewState = generate.isPending
-    ? { status: 'loading', access }
-    : generate.isError
-      ? conceptNoteCommentErrorState(generate.error, access)
-      : comment.data
-        ? toViewState(comment.data, waiting)
-        : comment.isPending
-          ? { status: 'loading' }
-          : conceptNoteCommentErrorState(comment.error);
+  // 이미 만든 코멘트는 꺼도 그대로 보인다. 그 밖의 상태만 동의를 본다.
+  const needsConsent = !!comment.data && comment.data.status !== 'READY';
+  const consent = useAiConsent(needsConsent);
+
+  const state: ConceptNoteCommentViewState =
+    needsConsent && !consent.data
+      ? consent.isError
+        ? {
+            status: 'unavailable',
+            message: 'AI 코멘트 설정을 확인하지 못했어요',
+            access,
+          }
+        : { status: 'loading', access }
+      : needsConsent && !consent.data?.granted
+        ? { status: 'consent-off', access }
+        : generate.isPending
+          ? { status: 'loading', access }
+          : generate.isError
+            ? conceptNoteCommentErrorState(generate.error, access)
+            : comment.data
+              ? toViewState(comment.data, waiting)
+              : comment.isPending
+                ? { status: 'loading' }
+                : conceptNoteCommentErrorState(comment.error);
 
   return (
     <ConceptNoteCommentPanel
