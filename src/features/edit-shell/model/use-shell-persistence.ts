@@ -83,12 +83,15 @@ export const useShellPersistence = ({
   beforeSubmit?: boolean;
 }) => {
   const [restored, setRestored] = useState(false);
+  // 붙은 칸이 있으면 본문이 배치를 한 번 더 바꾼다. 그 뒤에야 문제 칸 폭을 잴 수 있다.
+  const [settled, setSettled] = useState(false);
   const autoCollapsed = useRef(new Set<string>());
   const held = useRef<DockState | null>(null);
   const autoOpened = useRef(false);
   // 해설을 스스로 열 때 학생의 떠 있는 창은 해설과 함께 그린다(먼저 그리면 겹침 순서가 해설보다 뒤가 된다).
   const waiting = useRef<DockState['floating']>({});
   const skipSave = useRef(false);
+  const reflows = useRef(false);
   // 불러온 배치의 칸에만 남긴다. 화면을 연 뒤 폭이 바뀌어도 좁은 폭 배치가 넓은 화면 배치를 덮지 않는다.
   const dockKey = useRef(DOCK_KEY);
 
@@ -118,6 +121,8 @@ export const useShellPersistence = ({
           !saved.floating[initialFloating]
         ) {
           waiting.current = saved.floating;
+          reflows.current =
+            window.innerWidth >= 1024 && saved.docked.length > 0;
           dispatch({ type: 'REPLACE', state: { ...saved, floating: {} } });
         } else dispatch({ type: 'REPLACE', state: saved });
         if (beforeSubmit && window.innerWidth < 1024) {
@@ -144,15 +149,25 @@ export const useShellPersistence = ({
     } catch {
       // 저장소가 막혀 있어도 접힘은 이번 화면에서 그대로 동작한다.
     }
+    setSettled(!reflows.current);
     setRestored(true);
     // 화면에 붙을 때 한 번만 불러온다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!restored || settled) return;
+    // 두 프레임: 붙은 칸이 그려지고, 그 폭을 본 본문이 다시 그려진다.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setSettled(true));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [restored, settled]);
+
   // 저장 배치(붙은 칸 포함)가 화면에 그려진 다음에 한 번만 연다. 그리기 전에 재면 붙은 칸을 뺀 넓은 폭이 나온다.
   useEffect(() => {
     // 저장값에 그 창이 있으면 저장한 자리·크기·접힘을 그대로 쓴다. 다른 창만 남아 있으면 그 창은 두고 함께 연다(day.solnote N2).
-    if (!restored || autoOpened.current) return;
+    if (!restored || !settled || autoOpened.current) return;
     autoOpened.current = true;
     if (
       !initialFloating ||
@@ -203,7 +218,7 @@ export const useShellPersistence = ({
       type: 'REPLACE',
       state: behindOthers(layout, initialFloating),
     });
-  }, [restored, dock, dispatch, initialFloating]);
+  }, [restored, settled, dock, dispatch, initialFloating]);
 
   useEffect(() => {
     if (!restored) return;
@@ -215,7 +230,8 @@ export const useShellPersistence = ({
   }, [restored, view, viewStorageKey]);
 
   useEffect(() => {
-    if (!restored) return;
+    // 스스로 여는 창을 아직 안 열었으면(폭을 재기 전) 저장값을 그대로 둔다.
+    if (!restored || !autoOpened.current) return;
     if (skipSave.current) {
       skipSave.current = false;
       return;
@@ -242,7 +258,7 @@ export const useShellPersistence = ({
     } catch {
       // 저장소가 막혀 있어도 이번 화면에서는 배치가 유지된다.
     }
-  }, [restored, dock]);
+  }, [restored, settled, dock]);
 
   useEffect(() => {
     // 사용자가 접거나 폈을 때만 저장한다(폭에 따른 처음 값이 데스크톱 선택으로 남지 않게).

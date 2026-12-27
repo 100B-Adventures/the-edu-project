@@ -52,12 +52,12 @@ const layout = (withDock: number, withoutDock = 700) => {
     }
   );
 };
-const explanationWindow = () => {
+const explanationWindow = async () => {
   const {
     left,
     width: w,
     top,
-  } = screen.getByTestId('floating-explanation').style;
+  } = (await screen.findByTestId('floating-explanation')).style;
   return {
     left: parseInt(left, 10),
     width: parseInt(w, 10),
@@ -73,36 +73,58 @@ afterEach(() => {
 });
 
 describe('T-EDS-DP 스스로 여는 해설 창은 붙여 둔 창을 덮지 않는다(day.solnote C6·:64)', () => {
-  it('T-EDS-DP1 1024: 좁아진 문제 칸 −16 에 맞추고 붙은 칸 왼쪽에 펼쳐 연다', () => {
+  it('T-EDS-DP1 1024: 좁아진 문제 칸 −16 에 맞추고 붙은 칸 왼쪽에 펼쳐 연다', async () => {
     layout(300);
     save({ docked: ['references'] });
     shell();
-    const win = explanationWindow();
+    const win = await explanationWindow();
     expect(win.width).toBe(284);
     expect(win.left + win.width).toBeLessThanOrEqual(524 - 8);
     expect(win.top).toBe(84);
   });
 
-  it('T-EDS-DP2 1440: 문제 칸이 376 이상이면 붙은 창이 있어도 440 이고 붙은 칸을 넘지 않는다', () => {
+  it('T-EDS-DP2 1440: 문제 칸이 376 이상이면 붙은 창이 있어도 440 이고 붙은 칸을 넘지 않는다', async () => {
     layout(500, 1100);
     save({ docked: ['references'] });
     shell();
-    const win = explanationWindow();
+    const win = await explanationWindow();
     expect(win.width).toBe(440);
     expect(win.left + win.width).toBeLessThanOrEqual(724 - 8);
   });
 
-  it('T-EDS-DP3 거절: 붙은 창이 없으면 좁은 문제 칸에서도 최소 360 이다', () => {
+  it('T-EDS-DP3 거절: 붙은 창이 없으면 좁은 문제 칸에서도 최소 360 이다', async () => {
     layout(300, 300);
     shell();
-    expect(explanationWindow().width).toBe(360);
+    expect((await explanationWindow()).width).toBe(360);
   });
 
-  it('T-EDS-DP4 문제 칸이 안 보이는 보기에서도 붙은 칸 왼쪽에 접어 연다', () => {
+  it('T-EDS-DP4 문제 칸이 안 보이는 보기에서도 붙은 칸 왼쪽에 접어 연다', async () => {
     layout(0, 0);
     save({ docked: ['references'] });
     shell();
-    expect(explanationWindow().left + 360).toBeLessThanOrEqual(531 - 8);
+    expect((await explanationWindow()).left + 360).toBeLessThanOrEqual(531 - 8);
+  });
+
+  it('T-EDS-DP5 붙인 뒤 본문 배치가 한 프레임 늦게 넓어져도 그 폭에 맞춰 연다', async () => {
+    let column = 145;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: Element) {
+        const id = this.getAttribute('data-testid');
+        const [x, w] =
+          id === 'solve-problem'
+            ? [224, column]
+            : id === 'docked-stack'
+              ? [531, 400]
+              : [0, 0];
+        return { x, left: x, right: x + w, width: w, height: 600 } as DOMRect;
+      }
+    );
+    save({ docked: ['references'] });
+    requestAnimationFrame(() => (column = 300));
+    shell();
+    const win = await explanationWindow();
+    expect(win.width).toBe(284);
+    expect(win.left).toBe(232);
   });
 });
 
