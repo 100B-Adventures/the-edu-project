@@ -370,4 +370,34 @@ describe('노트 보기 AI 핀(D-029a · D-112)', () => {
       within(bubble).queryByRole('button', { name: 'AI 코멘트 요청' })
     ).toBeNull();
   });
+
+  it('T-AICON-PIN-4 꺼진 학생이 오늘 한도를 다 썼으면 켜기 안내보다 그 이유를 먼저 본다', async () => {
+    screenWith(notGenerated(0, false));
+    vi.mocked(conceptNoteCommentRepository.getAiConsent).mockResolvedValue({
+      granted: false,
+    });
+    fireEvent.click(await screen.findByText('오늘 AI 3/3'));
+    const bubble = screen.getByTestId('note-ai-bubble');
+    expect(bubble).toHaveTextContent('오늘 AI 코멘트를 다 썼어요');
+    expect(bubble).not.toHaveTextContent('설정에서 켜 주세요');
+    expect(screen.queryByText('AI 코멘트 켜기')).toBeNull();
+  });
+
+  it('T-AICON-PIN-5 꺼진 학생의 대상이 아닌 노트도 켜기 안내 대신 그 이유를 본다', async () => {
+    screenWith({
+      ...notGenerated(0, false),
+      budgetPool: 'FREE',
+      period: 'ACCOUNT_FIRST_NOTE',
+      limit: 1,
+    });
+    vi.mocked(conceptNoteCommentRepository.getAiConsent).mockResolvedValue({
+      granted: false,
+    });
+    fireEvent.click(await screen.findByText('AI 안내'));
+    const bubble = screen.getByTestId('note-ai-bubble');
+    expect(bubble).toHaveTextContent(
+      '무료 AI 의견은 첫 개념노트 첫 판에서 한 번만'
+    );
+    expect(bubble).not.toHaveTextContent('설정에서 켜 주세요');
+  });
 });

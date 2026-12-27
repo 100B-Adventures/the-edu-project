@@ -82,11 +82,13 @@ export const useAiPinState = (
   // 이미 만든 코멘트는 꺼도 그대로 보인다. 그 밖의 상태만 동의를 본다.
   const needsConsent = enabled && !!data && data.status !== 'READY';
   const consent = useAiConsent(needsConsent);
-  const off = needsConsent && consent.data?.granted === false;
+  const consentOff = needsConsent && consent.data?.granted === false;
+  // 켜도 요청할 수 없는 판(오늘 한도 소진·대상 아님)은 켜기 안내 대신 그 이유를 먼저 보인다.
+  const off = consentOff && data?.retryAllowed === true;
   // 꺼진 채 저장한 판은 서버가 읽지 않는다: 켠 뒤에 '읽는 중'으로 막히지 않게 기다림을 지운다.
   useEffect(() => {
-    if (off) clearAiWait([`page:${pageId}`, `node:${nodeId ?? 0}`]);
-  }, [off, pageId, nodeId]);
+    if (consentOff) clearAiWait([`page:${pageId}`, `node:${nodeId ?? 0}`]);
+  }, [consentOff, pageId, nodeId]);
   if (!enabled || versionId === null) return null;
   if (!data) {
     if (!comment.isError) return null;

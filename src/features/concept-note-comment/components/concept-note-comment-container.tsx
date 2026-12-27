@@ -190,7 +190,8 @@ export const ConceptNoteCommentContainer = ({
             access,
           }
         : { status: 'loading', access }
-      : needsConsent && !consent.data?.granted
+      : // 켜도 요청할 수 없는 판(한도 소진·대상 아님)은 켜기 안내 대신 아래에서 그 이유를 보인다.
+        needsConsent && !consent.data?.granted && comment.data?.retryAllowed
         ? { status: 'consent-off', access }
         : generate.isPending
           ? { status: 'loading', access }

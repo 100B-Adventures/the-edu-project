@@ -52,6 +52,8 @@ export const PinMarker = ({
     if (!drawThrough || event.button !== 0) return;
     if (event.pointerType === 'touch' && !fingerWrite) return;
     down.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    // 마우스·펜은 붙잡지 않으면 첫 움직임이 표식 밖일 때 여기로 오지 않는다. 필기 칸이 누름을 받으면 그 칸이 다시 붙잡는다.
+    event.currentTarget.setPointerCapture?.(event.pointerId);
   };
   // 표식 위에서 시작한 끌기는 아래 필기 칸이 받도록 그 자리의 누름을 그 칸에 넘긴다(이어지는 움직임은 칸이 붙잡는다).
   const onMove = (event: PointerEvent<HTMLButtonElement>) => {
@@ -65,6 +67,9 @@ export const PinMarker = ({
       ?.querySelector<HTMLCanvasElement>('canvas[data-drawing-surface]');
     if (!canvas) return;
     forwarded.current = true;
+    // 지우개는 캔버스가 다시 붙잡지 않는다. 먼저 놓아야 이어지는 움직임이 아래 칸으로 간다.
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId))
+      event.currentTarget.releasePointerCapture(event.pointerId);
     canvas.dispatchEvent(
       new PointerEvent('pointerdown', {
         bubbles: true,
@@ -96,12 +101,18 @@ export const PinMarker = ({
       // AI 코멘트는 고치는 일감이 아니라서 상태를 읽지 않는다.
       aria-label={kind === 'AI' ? 'AI 핀' : `핀 ${index} · ${state}`}
       onClick={handle}
+      // 필기로 넘긴 누름은 click 이 표식에 안 올 수 있어, 남은 표시가 자판 누름을 삼키지 않게 지운다.
+      onKeyDown={() => (forwarded.current = false)}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={() => (down.current = null)}
       onPointerCancel={() => (down.current = null)}
       style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
-      className="min-h-touch-min min-w-touch-min absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+      className={cn(
+        'min-h-touch-min min-w-touch-min absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center',
+        // 손가락으로 쓰는 종이에서는 한 손가락 끌기가 화면 스크롤이 아니라 필기다(두 손가락 확대는 남긴다).
+        drawThrough && fingerWrite && 'touch-pinch-zoom'
+      )}
     >
       <span
         className={cn(

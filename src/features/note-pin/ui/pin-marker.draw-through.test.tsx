@@ -1,7 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PinOverlay } from './pin-overlay';
+
+const finger = vi.hoisted(() => ({ write: true }));
+vi.mock('@/shared/components/drawing/model/use-finger-write', () => ({
+  useFingerWrite: () => ({ fingerWrite: finger.write }),
+}));
 
 // jsdom 에는 PointerEvent 가 없어 MouseEvent 에 포인터 값을 얹은 대역을 쓴다.
 class FakePointerEvent extends MouseEvent {
@@ -22,6 +27,9 @@ class FakePointerEvent extends MouseEvent {
   }
 }
 vi.stubGlobal('PointerEvent', FakePointerEvent);
+afterEach(() => {
+  finger.write = true;
+});
 
 const pin = (onClick: () => void) => ({
   index: 1,
@@ -84,6 +92,56 @@ describe('T-PIN-DT 표식 위에서 시작한 필기(12-19 QA UF-19 1031, 회장
     const { onClick, downs, marker } = setup(true);
     drag(marker, 2);
     expect(downs).toHaveLength(0);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('T-PIN-DT4 쓰는 종이의 표식은 누르는 순간 포인터를 붙잡아, 첫 움직임이 표식 밖이어도 놓치지 않는다', () => {
+    const { marker } = setup(true);
+    const capture = vi.fn();
+    marker.setPointerCapture = capture;
+    fireEvent.pointerDown(marker, {
+      pointerId: 7,
+      pointerType: 'pen',
+      button: 0,
+    });
+    expect(capture).toHaveBeenCalledWith(7);
+  });
+
+  it('T-PIN-DT5 거절: 쓰는 종이가 아니면 붙잡지 않고, 손가락 필기를 끈 손가락도 붙잡지 않는다', () => {
+    const readOnly = setup(false);
+    const capture = vi.fn();
+    readOnly.marker.setPointerCapture = capture;
+    fireEvent.pointerDown(readOnly.marker, { pointerId: 7, button: 0 });
+    cleanup();
+
+    finger.write = false;
+    const writing = setup(true);
+    writing.marker.setPointerCapture = capture;
+    fireEvent.pointerDown(writing.marker, {
+      pointerId: 7,
+      pointerType: 'touch',
+      button: 0,
+    });
+    expect(capture).not.toHaveBeenCalled();
+    expect(writing.marker).not.toHaveClass('touch-pinch-zoom');
+  });
+
+  it('T-PIN-DT6 손가락으로 쓰기가 켜진 쓰는 종이의 표식은 한 손가락 끌기를 화면 스크롤에 넘기지 않는다', () => {
+    expect(setup(true).marker).toHaveClass('touch-pinch-zoom');
+  });
+
+  it('T-PIN-DT7 필기로 넘긴 뒤 누름 사건이 표식에 오지 않아도 다음 자판 누름은 핀을 연다', () => {
+    const { marker, onClick } = setup(true);
+    fireEvent.pointerDown(marker, {
+      pointerId: 7,
+      pointerType: 'pen',
+      button: 0,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerMove(marker, { pointerId: 7, clientX: 140, clientY: 100 });
+    fireEvent.keyDown(marker, { key: 'Enter' });
+    fireEvent.click(marker);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
