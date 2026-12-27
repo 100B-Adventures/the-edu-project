@@ -11,6 +11,7 @@ import type { EditViewMode } from '../components/view-mode-switch';
 import { type DockAction, type DockState, dockReducer } from './dock-reducer';
 import { onePhoneSheet } from './phone-sheet';
 import { RAIL_STORAGE_KEY, type RailFold } from './rail-config';
+import { markRestored } from './restored-panels';
 import { readSavedDock } from './saved-dock';
 import { leftOfDocked, overProblemPlacement } from './window-placement';
 
@@ -47,6 +48,20 @@ const withHeldExplanation = (dock: DockState, held: DockState): DockState => ({
       : dock.enlarged,
   fullscreenId:
     held.fullscreenId === EXPLANATION ? EXPLANATION : dock.fullscreenId,
+});
+
+/**
+ * 떠 있는 창을 '되살린 창'으로 표시한다. 그릴 때만 화면 안으로 당겨지고(belowOverlay) 값은 그대로라,
+ * 다시 넓히면 원래 자리로 돌아온다. 새 객체를 만들어 다시 그려지게 한다.
+ */
+const keptOnScreen = (dock: DockState): DockState => ({
+  ...dock,
+  floating: Object.fromEntries(
+    Object.entries(dock.floating).map(([panelId, panel]) => [
+      panelId,
+      markRestored({ ...panel }),
+    ])
+  ),
 });
 
 const layoutKey = () => (window.innerWidth < 1024 ? PHONE_DOCK_KEY : DOCK_KEY);
@@ -184,9 +199,17 @@ export const useShellPersistence = ({
 
   useEffect(() => {
     if (!restored) return;
+    let lastWidth = window.innerWidth;
     const onResize = () => {
+      const narrowed = window.innerWidth < lastWidth;
+      lastWidth = window.innerWidth;
       const key = layoutKey();
-      if (key === dockKey.current) return;
+      if (key === dockKey.current) {
+        // 같은 폭 구간에서 좁아져도 창의 닫기·접기가 화면 밖에 남지 않게 한다.
+        if (narrowed && Object.keys(latest.current.floating).length > 0)
+          dispatch({ type: 'REPLACE', state: keptOnScreen(latest.current) });
+        return;
+      }
       parked.current[dockKey.current] = {
         // 아직 그리지 않은 대기 창도 함께 들고 간다.
         dock: {
@@ -218,7 +241,7 @@ export const useShellPersistence = ({
       if (!dock) return;
       if (next) autoCollapsed.current = next.auto;
       skipSave.current = true;
-      dispatch({ type: 'REPLACE', state: dock });
+      dispatch({ type: 'REPLACE', state: keptOnScreen(dock) });
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
