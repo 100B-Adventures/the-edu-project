@@ -7,6 +7,11 @@ import { findOwnedStudyRoomId, loginAsTeacher } from './helpers/auth';
 // NOTE: test.describe.serial을 사용해 생성 → 수정 → 삭제 순서로 실행합니다.
 // 생성한 스터디노트 ID를 이후 테스트에서 공유하며, 테스트 후 자동 정리됩니다.
 test.describe.serial('스터디노트 CRUD', () => {
+  // 저장한 노트를 다시 여는 '수업노트' 화면은 오독공 셸·조각 1 이 켜진 빌드에만 있다(꺼지면 /lesson 이 404).
+  test.skip(
+    process.env.MVP_H_EVIDENCE_PHASE === 'off',
+    '셸 전용: 셸 켜짐 단계에서 돈다.'
+  );
   test.setTimeout(60_000);
 
   let studyRoomId: number;
@@ -42,16 +47,25 @@ test.describe.serial('스터디노트 CRUD', () => {
 
     await page.waitForURL(`**${PRIVATE.NOTE.LIST(studyRoomId)}`);
 
-    const newNoteLink = page
-      .getByTestId('note-list-item')
+    // 노트 탭은 강의 목록만 보인다(DD-04, e7d7518323). 선생님이 저장한 수업노트를 다시 여는 길은
+    // '수업노트' 화면(/lesson)에서 그 날짜 줄을 펼치고 '판서 사진과 요점 추가' 를 누르는 것이다.
+    await page.goto(PRIVATE.ROOM.LESSON(studyRoomId));
+    const day = page
+      .getByTestId('lesson-day')
       .filter({ hasText: noteTitle })
       .first();
+    await expect(day).toBeVisible({ timeout: 30_000 });
+    const summary = day.getByTestId('lesson-day-summary');
+    if ((await summary.getAttribute('aria-expanded')) === 'false') {
+      await summary.click();
+    }
+    await day.getByTestId('lesson-add-photo').click();
+    await page.waitForURL(/\/note\/\d+\/edit$/);
+    await expect(page.getByTestId('note-title-input')).toHaveValue(noteTitle, {
+      timeout: 30_000,
+    });
 
-    await expect(newNoteLink).toBeVisible({ timeout: 10_000 });
-
-    const href = await newNoteLink.getAttribute('href');
-    const match = href?.match(/\/note\/(\d+)$/);
-    noteId = Number(match![1]);
+    noteId = Number(page.url().match(/\/note\/(\d+)\/edit$/)![1]);
   });
 
   /* ─────────────────────────────────────────────────────

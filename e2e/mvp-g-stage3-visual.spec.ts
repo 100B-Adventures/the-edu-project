@@ -206,7 +206,11 @@ test.describe('MVP-G 3단계 1024×768 첫 화면', () => {
     await baseApi(page, TEACHER);
     await page.goto('/dashboard/teacher/my');
     await expect(page.getByTestId('teacher-my-page')).toBeVisible();
-    await expect(page.getByText('학생 초대 코드')).toBeVisible();
-    await expect(page.getByText('이번 주 사용 시간')).toBeVisible();
+    // 시안 3.1.9: 초대 코드는 '초대 링크' 행을 펼치면 나오고(7d12c1da92), 사용 시간 카드는 없앴다(1c46b9d0ce).
+    const inviteRow = page.getByTestId('teacher-invite-row');
+    await expect(inviteRow).toContainText('초대 링크');
+    await inviteRow.click();
+    await expect(page.getByTestId('teacher-invite-code-card')).toBeVisible();
+    await expect(page.getByText('이번 주 사용 시간')).toHaveCount(0);
   });
 });

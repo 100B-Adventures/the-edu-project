@@ -2,8 +2,8 @@ import { Page, expect, test } from '@playwright/test';
 
 import {
   ensureStudentEnrolled,
+  findInvitableStudyRoomId,
   findJoinedStudyRoomId,
-  findOwnedStudyRoomId,
   loginAsStudent,
   loginAsTeacher,
 } from './helpers/auth';
@@ -15,7 +15,7 @@ async function goToTeacherHomeworkCreatePage(page: Page) {
   test.setTimeout(60000);
 
   await loginAsTeacher(page);
-  const studyRoomId = await findOwnedStudyRoomId(page);
+  const studyRoomId = await findInvitableStudyRoomId(page);
   // 과제는 학생을 지정해야 만들 수 있다. 씨앗 데이터에 기대지 않고 여기서 보장한다.
   await ensureStudentEnrolled(page, studyRoomId);
   await page.goto(`/study-rooms/${studyRoomId}/homework`);
@@ -141,7 +141,7 @@ test.describe('과제 - 학생', () => {
       await loginAsTeacher(teacherPage);
       await ensureStudentEnrolled(
         teacherPage,
-        await findOwnedStudyRoomId(teacherPage)
+        await findInvitableStudyRoomId(teacherPage)
       );
     } finally {
       await context.close();

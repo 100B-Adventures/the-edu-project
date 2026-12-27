@@ -31,6 +31,9 @@ const teacher = {
   role: 'ROLE_TEACHER',
 };
 
+const pageImage =
+  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600"><rect width="1200" height="1600" fill="white"/></svg>';
+
 const responseFor = (url: URL, role: 'student' | 'teacher') => {
   if (url.pathname.endsWith('/member/info')) {
     return role === 'student' ? student : teacher;
@@ -117,6 +120,32 @@ const responseFor = (url: URL, role: 'student' | 'teacher') => {
       },
     ];
   }
+  // 선생님이 학생 노트를 읽는 응답은 모양이 다르다(node 하나, 쪽에 teacherMemo).
+  if (url.pathname.endsWith('/teacher/students/7/unit-notes')) {
+    return {
+      totalPages: 1,
+      node: { nodeId: 11, displayName: '등차수열', pageCount: 1 },
+      detail: {
+        nodeId: 11,
+        pages: [
+          {
+            pageId: 33,
+            position: 1,
+            source: 'PEN',
+            fileName: 'slice2-note.png',
+            mimeType: 'image/png',
+            sizeBytes: 100,
+            // 선생님 화면은 쪽 그림을 눌러 핀 자리를 고르므로 그림 주소가 있어야 한다.
+            viewUrl: pageImage,
+            cover: true,
+            teacherMemo: null,
+            createdAt: '2026-11-26T12:00:00',
+          },
+        ],
+        teachingLayers: [],
+      },
+    };
+  }
   if (url.pathname.endsWith('/student/unit-notes')) {
     return {
       totalPages: 1,
@@ -146,7 +175,12 @@ const responseFor = (url: URL, role: 'student' | 'teacher') => {
       },
     };
   }
-  if (url.pathname.endsWith('/student/unit-notes/pages/33/pins')) return [];
+  if (url.pathname.endsWith('/unit-notes/pages/33/pins')) return [];
+  // 저장된 판 목록(GET)은 배열이다. 빈 객체를 주면 화면이 "저장한 노트를 불러오지 못했어요"로 멈춘다.
+  if (url.pathname.endsWith('/student/unit-notes/pages/33/versions')) return [];
+  if (url.pathname.endsWith('/teacher/unit-notes/pages/33/handwriting')) {
+    return { handwriting: null };
+  }
   if (url.pathname.includes('/unit-notes/pages/33/references')) return [];
   if (url.pathname.endsWith('/student/unit-notes/search')) {
     return { items: [], page: 0, hasNext: false };
@@ -162,8 +196,27 @@ const mockApi = async (page: Page, role: 'student' | 'teacher') => {
   const activityBodies: unknown[] = [];
   const pinBodies: unknown[] = [];
   await setAuthCookie(page);
+  // 저장은 필기를 그림으로 올린 뒤 판을 쓴다. 올리기 주소는 밖으로 나가지 않게 여기서 받는다.
+  await page.route('**/e2e-upload', (route) => route.fulfill({ status: 200 }));
   await page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/common/media/presign-batch')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: okBody({
+          mediaAssetList: [
+            {
+              id: 1,
+              mediaId: '1',
+              uploadUrl: '/e2e-upload',
+              headers: {},
+            },
+          ],
+        }),
+      });
+      return;
+    }
     if (
       url.pathname.endsWith('/student/activity-sessions') &&
       route.request().method() === 'POST'
@@ -177,7 +230,7 @@ const mockApi = async (page: Page, role: 'student' | 'teacher') => {
       return;
     }
     if (
-      url.pathname.endsWith('/student/unit-notes/pages/33/pins') &&
+      url.pathname.endsWith('/teacher/unit-notes/pages/33/pins') &&
       route.request().method() === 'POST'
     ) {
       const body = route.request().postDataJSON();
@@ -192,7 +245,7 @@ const mockApi = async (page: Page, role: 'student' | 'teacher') => {
           y: body.y,
           body: body.body,
           status: 'OPEN',
-          authorKind: 'STUDENT',
+          authorKind: 'TEACHER',
           createdAt: '2026-11-26T12:00:00',
         }),
       });
@@ -270,7 +323,11 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
         await expect(year).toBeVisible();
         await year.click();
         await expect(
-          page.getByRole('heading', { name: /연간 계획/ })
+          page.getByRole('heading', {
+            name: '연간 계획',
+            exact: true,
+            level: 2,
+          })
         ).toBeVisible();
         await expect(page.getByTestId('year-month-row')).toHaveCount(12);
         await expectNoPageOverflow(page);
@@ -297,8 +354,9 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/dashboard/student/unit-notes/11/write?pageId=33');
-      const input = page.getByLabel('필기 칸');
-      await expect(input).toBeVisible();
+      await expect(page.getByLabel('필기 칸')).toBeVisible();
+      const input = page.getByLabel('필기에 덧붙일 설명');
+      await expect(input).toBeEditable();
       const surface = page.getByTestId('solution-drawing-surface');
       const surfaceBox = await surface.boundingBox();
       expect(surfaceBox?.width ?? 0).toBeGreaterThan(0);
@@ -311,64 +369,48 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
         await page.mouse.up();
       }
       await input.fill('등차수열은 공차가 일정한 수열이다.');
-      const split = page.getByRole('tab', { name: '반반' });
-      await expect(split).toBeVisible();
-      await split.click();
-      await expect(split).toHaveAttribute('aria-selected', 'true');
-      await page.getByRole('button', { name: '저장' }).click();
-      // D-159: 학생에게 '판' 은 없다. 저장하면 그 노트 보기로 간다.
-      await expect(page).toHaveURL(
-        /\/dashboard\/student\/unit-notes\/\d+\?pageId=\d+/
-      );
+      // D-162: 노트 쓰기는 빈 노트 한 장이다. 보기 전환·해설·참고자료 칸은 없고 '자료'·'이어진 개념' 창만 뜬다.
+      await expect(page.getByRole('tab', { name: '반반' })).toHaveCount(0);
+      await expect(page.getByTestId('docked-references')).toHaveCount(0);
+      const tools = page.getByTestId('note-float-buttons');
+      const floating = page.getByTestId('note-float-window');
+      for (const name of [/^자료/, /^이어진 개념/]) {
+        await tools.getByRole('button', { name }).click();
+        await expect(floating).toBeVisible();
+        const before = await floating.boundingBox();
+        expect(before?.width ?? 0).toBeGreaterThan(0);
+        await floating.getByRole('button', { name: '닫기' }).click();
+        await expect(floating).toHaveCount(0);
+      }
+      await page.getByRole('button', { name: '저장', exact: true }).click();
+      // D-159(AC-85g): 학생에게 '판' 은 없다. 저장하면 내 노트 목록으로 돌아간다.
+      await expect(page).toHaveURL(/\/dashboard\/student\/unit-notes(\?|$)/);
       await expect
         .poll(() => observations.activityBodies.length)
         .toBe(widths.indexOf(width) + 1);
-
-      await page.getByRole('button', { name: '개념노트' }).click();
-      await page.getByRole('button', { name: '참고자료' }).click();
-      await expect(page.getByTestId('docked-concept-note')).toBeVisible();
-      await expect(page.getByTestId('docked-references')).toBeVisible();
-      // 떼기·붙이기·전체 화면 단추는 키보드 초점에서만 보인다(포인터는 머리 끌기). 시험은 키보드 길로 누른다.
-      await page
-        .getByRole('button', { name: '개념노트 창 떼기' })
-        .press('Enter');
-      const floating = page.getByTestId('floating-concept-note');
-      await expect(floating).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: /방향으로 창 크기 조절/ })
-      ).toHaveCount(8);
-      await page
-        .getByRole('button', { name: '개념노트 전체 화면' })
-        .press('Enter');
-      const fullscreenBox = await floating.boundingBox();
-      expect(fullscreenBox?.width ?? 0).toBeGreaterThanOrEqual(width - 1);
-      await screenshot(page, 'note-write-fullscreen', width);
-      await page
-        .getByRole('button', { name: '개념노트 전체 화면 닫기' })
-        .click();
-      await page
-        .getByRole('button', { name: '개념노트 오른쪽에 붙이기' })
-        .press('Enter');
-      await expect(floating).toHaveCount(0);
+      await screenshot(page, 'note-write-saved', width);
       await expectNoPageOverflow(page);
       await screenshot(page, 'note-write', width);
       process.stdout.write(
-        `SLICE2_METRIC width=${width} strokeSurfaceWidth=${Math.round(surfaceBox?.width ?? 0)} stackedPanels=2 resizeHandles=8 fullscreenWidth=${Math.round(fullscreenBox?.width ?? 0)} activityPosts=${observations.activityBodies.length} overflow=0\n`
+        `SLICE2_METRIC width=${width} strokeSurfaceWidth=${Math.round(surfaceBox?.width ?? 0)} floatWindows=2 activityPosts=${observations.activityBodies.length} overflow=0\n`
       );
     }
     expect(consoleErrors).toEqual([]);
   });
 
+  // N16(81eecf2e0a): 학생 화면의 핀은 읽기 전용이고, 핀은 선생님이 학생 노트에서 꽂는다.
   test('핀 작성 UI는 세 폭에서 보이고 실제 요청을 보낸다', async ({ page }) => {
     const consoleErrors = collectConsoleErrors(page);
-    const observations = await mockApi(page, 'student');
+    const observations = await mockApi(
+      page,
+      phase === 'off' ? 'student' : 'teacher'
+    );
 
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto('/dashboard/student/unit-notes/11');
       const input = page.getByLabel('핀 내용');
-      const button = page.getByRole('button', { name: '핀 달기' });
       if (phase === 'off') {
+        await page.goto('/dashboard/student/unit-notes/11');
         await expect(input).toHaveCount(0);
         await expectNoPageOverflow(page);
         await screenshot(page, 'note-viewer-pin', width);
@@ -377,8 +419,13 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
         );
         continue;
       }
+      await page.goto('/dashboard/teacher/students/7/notes/11');
+      const image = page.getByTestId('teacher-note-page').getByAltText('1쪽');
+      await expect(image).toBeVisible();
+      await image.click({ position: { x: 40, y: 40 } });
       await expect(input).toBeVisible();
       await input.fill(`${width}폭 핀`);
+      const button = page.getByRole('button', { name: '핀 꽂기' });
       await expect(button).toBeEnabled();
       const inputBox = await input.boundingBox();
       const buttonBox = await button.boundingBox();
@@ -395,6 +442,20 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
       );
     }
     expect(consoleErrors).toEqual([]);
+  });
+
+  test('학생 노트 화면의 핀은 읽기 전용이다', async ({ page }) => {
+    test.skip(phase === 'off', '플래그 OFF에서는 노트 보기 화면이 없다.');
+    await mockApi(page, 'student');
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/dashboard/student/unit-notes/11');
+      await expect(page.getByTestId('note-viewer')).toHaveAttribute(
+        'data-readonly',
+        'false'
+      );
+      await expect(page.getByLabel('핀 내용')).toHaveCount(0);
+    }
   });
 
   test('선생님 상단 바의 주간 사용 정보와 프로필 메뉴가 실제로 보이고 눌린다', async ({
