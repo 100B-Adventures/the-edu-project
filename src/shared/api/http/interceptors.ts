@@ -12,6 +12,7 @@ import { http } from './http.transport';
 type RetryableConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
   suppressGlobalErrorToast?: boolean;
+  ownNotice?: boolean;
   /** 이 오류 코드의 5xx 는 알림 없이 돌려준다. 호출한 쪽이 곧바로 다시 보내는 경우에 쓴다. */
   quietErrorCode?: string;
 };
@@ -64,6 +65,7 @@ export const installHttpInterceptors = () => {
 
       // 1. 네트워크 에러
       if (!error.response) {
+        if (cfg.ownNotice) throw error;
         ShowErrorToast(
           'NETWORK_ERROR',
           '네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'
@@ -73,7 +75,7 @@ export const installHttpInterceptors = () => {
 
       // 2. 서버 장애
       if (getStatus(error)! >= 500) {
-        if (cfg.suppressGlobalErrorToast) throw error;
+        if (cfg.suppressGlobalErrorToast || cfg.ownNotice) throw error;
         const code = (error.response.data as { code?: string } | undefined)
           ?.code;
         if (code && code === cfg.quietErrorCode) throw error;

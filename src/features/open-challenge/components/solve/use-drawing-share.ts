@@ -1,5 +1,6 @@
 import type { Stroke } from '@/shared/components/drawing';
 import { useDrawingUpload } from '@/shared/components/drawing';
+import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 
 import { useCreateChallengeReviewMutation } from '../../hooks/use-open-challenge';
 
@@ -13,7 +14,8 @@ export type DrawingShareFailure = { strokes: Stroke[]; mediaAssetId?: number };
 export const useDrawingShare = () => {
   const createReviewMutation = useCreateChallengeReviewMutation();
   const { uploadDrawingAsync, isUploading } = useDrawingUpload(
-    'CHALLENGE_REVIEW_DRAWING'
+    'CHALLENGE_REVIEW_DRAWING',
+    OWN_NOTICE
   );
 
   const shareDrawing = async (

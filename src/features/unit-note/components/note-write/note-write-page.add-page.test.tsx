@@ -548,7 +548,12 @@ describe('쪽을 넣는 동안의 잠금(#919 재리뷰 2)', () => {
     renderWithProviders(<NoteWritePage nodeId={12} />);
     await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
     await user.click(screen.getByTestId('note-add-after'));
-    await waitFor(() => toasted('저장하지 못했어요'));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.stringContaining('저장하지 못했어요'),
+        { aboveTools: true }
+      )
+    );
     await waitFor(() =>
       expect(screen.getByTestId('note-add-after')).toBeEnabled()
     );
@@ -615,7 +620,12 @@ describe('쪽이 들어가는 자리와 50쪽 상한(#919 재리뷰 3·4)', () =
     );
     await user.click(screen.getByTestId('note-add-after'));
     await waitFor(() =>
-      expect(mocks.updatePage).toHaveBeenCalledWith(12, 140, { position: 3 })
+      expect(mocks.updatePage).toHaveBeenCalledWith(
+        12,
+        140,
+        { position: 3 },
+        { ownNotice: true }
+      )
     );
     await waitFor(() => toasted('3쪽을 새로 넣었어요'));
   });

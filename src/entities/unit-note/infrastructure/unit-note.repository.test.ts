@@ -61,7 +61,8 @@ describe('S10 unit-note page/version HTTP 계약', () => {
 
     expect(privateApi.post).toHaveBeenCalledWith(
       '/student/unit-notes/12/pages',
-      { pages: [{ source: 'PEN', mediaId: 'media-1', cover: false }] }
+      { pages: [{ source: 'PEN', mediaId: 'media-1', cover: false }] },
+      undefined
     );
   });
 

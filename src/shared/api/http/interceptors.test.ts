@@ -105,4 +105,18 @@ describe('P-01 로그인 만료 뒤 API 응답', () => {
     expect(mocks.successHandler?.(json)).toBe(json);
     expect(mocks.successHandler?.(empty)).toBe(empty);
   });
+
+  it.each([
+    ['500', { status: 500, config: {} }],
+    ['연결 끊김', undefined],
+  ])(
+    '[ownNotice 거절] 화면이 직접 알리는 요청의 %s 은 공통 안내를 띄우지 않는다',
+    async (_, response) => {
+      installHttpInterceptors();
+      const error = { config: { ownNotice: true }, response };
+
+      await expect(mocks.rejectHandler?.(error)).rejects.toBe(error);
+      expect(mocks.showErrorToast).not.toHaveBeenCalled();
+    }
+  );
 });

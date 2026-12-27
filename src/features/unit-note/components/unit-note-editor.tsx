@@ -12,14 +12,15 @@ import {
   type Stroke,
   useDrawingUpload,
 } from '@/shared/components/drawing';
-import { Button } from '@/shared/components/ui';
-import { showBottomToast } from '@/shared/components/ui/bottom-toast';
-import { PRIVATE } from '@/shared/constants';
-import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import {
   serializeInkDocument,
   strokeLayout,
 } from '@/shared/components/drawing/lib/ink-document';
+import { Button } from '@/shared/components/ui';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+import { PRIVATE } from '@/shared/constants';
+import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
+import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import {
   FileImage,
   FileText,
@@ -54,8 +55,8 @@ export const UnitNoteEditor = ({
     Array<{ pageId: number; versionId: number }>
   >([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
-  const appendMutation = useAppendUnitNotePages(nodeId);
+  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE', OWN_NOTICE);
+  const appendMutation = useAppendUnitNotePages(nodeId, OWN_NOTICE);
   const shellEnabled = isMvpHShellEnabled();
   const publicNotePublishingEnabled =
     shellEnabled && SHELL_CAPABILITIES.bestNotes;

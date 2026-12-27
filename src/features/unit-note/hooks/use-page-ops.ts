@@ -10,6 +10,7 @@ import {
 } from '@/entities/unit-note';
 import { useDrawingUpload } from '@/shared/components/drawing';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { addedPageText, insertBlankPage } from '../lib/insert-blank-page';
@@ -28,7 +29,7 @@ export const usePageOps = (
   goTo: (index: number) => void
 ) => {
   const queryClient = useQueryClient();
-  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
+  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE', OWN_NOTICE);
   const [busy, setBusy] = useState(false);
   const total = pages.length;
 
@@ -50,7 +51,12 @@ export const usePageOps = (
   };
 
   const moveTo = async (pageId: number, position: number) => {
-    const library = await repository.updatePage(nodeId, pageId, { position });
+    const library = await repository.updatePage(
+      nodeId,
+      pageId,
+      { position },
+      OWN_NOTICE
+    );
     done(library);
     return library;
   };
@@ -69,7 +75,11 @@ export const usePageOps = (
         at,
         upload: drawingUpload.uploadDrawingAsync,
         append: async (input) => {
-          const library = await repository.appendPages(nodeId, input);
+          const library = await repository.appendPages(
+            nodeId,
+            input,
+            OWN_NOTICE
+          );
           done(library);
           return library;
         },

@@ -12,6 +12,7 @@ import {
 import { PRIVATE, PUBLIC } from '@/shared/constants/route';
 import { handleApiError } from '@/shared/lib/errors/error-handler';
 import { classifyUnitNoteError } from '@/shared/lib/errors/errors';
+import { isGloballyNotified } from '@/shared/lib/is-globally-notified';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 const ERROR_REDIRECT_DELAY_MS = 1500;
@@ -47,17 +48,24 @@ const useUnitNoteMutationError = () => {
   };
 };
 
-export const useAppendUnitNotePages = (nodeId: number) => {
+export const useAppendUnitNotePages = (
+  nodeId: number,
+  { ownNotice = false }: { ownNotice?: boolean } = {}
+) => {
   const queryClient = useQueryClient();
   const handleError = useUnitNoteMutationError();
   return useMutation({
     mutationFn: (input: AppendUnitNotePagesPayload) =>
-      repository.appendPages(nodeId, input),
+      repository.appendPages(nodeId, input, { ownNotice }),
     // 목록 전체 다시 읽기를 기다리지 않는다(저장 뒤 화면 이동이 그 응답 시간만큼 늦어졌다). 서버가 돌려준 library 로 바로 이어 간다.
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
     },
-    onError: handleError,
+    onError: (error) => {
+      // 연결 끊김·5xx 는 화면 안내 하나만 남긴다. 그 밖은 서버가 알려 준 이유를 띄운다.
+      if (ownNotice && isGloballyNotified(error)) return;
+      handleError(error);
+    },
   });
 };
 
@@ -108,10 +116,14 @@ export const useDeleteUnitNotePage = (nodeId: number) => {
 };
 
 /** A124: 노트 제목 자동 저장. 서버가 돌려준 제목으로 상세 캐시를 바로 맞춘다(다시 읽지 않는다). */
-export const useRenameUnitNote = (nodeId: number) => {
+export const useRenameUnitNote = (
+  nodeId: number,
+  { ownNotice = false }: { ownNotice?: boolean } = {}
+) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (title: string) => repository.renameNote(nodeId, title),
+    mutationFn: (title: string) =>
+      repository.renameNote(nodeId, title, { ownNotice }),
     onSuccess: (saved) => {
       queryClient.setQueryData(
         unitNoteKeys.detail(nodeId),

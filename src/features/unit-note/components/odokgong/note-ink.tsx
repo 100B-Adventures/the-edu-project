@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { unitNoteKeys } from '@/entities/unit-note';
-import { noteSaveToastText } from '@/features/unit-note/model/note-save-reward';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import {
   DRAFT_PENDING_MESSAGE,
@@ -31,6 +30,7 @@ import {
   loadNoteDraft,
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
+import { noteSaveToastText } from '@/features/unit-note/model/note-save-reward';
 import {
   DrawingCanvas,
   InkPhotos,
@@ -56,6 +56,7 @@ import {
   useInkShortcuts,
 } from '@/shared/components/drawing/model/use-ink-events';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { cn } from '@/shared/lib/utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -215,7 +216,7 @@ export const useNoteInk = (
   imageReplaced = false
 ): NoteInk => {
   const queryClient = useQueryClient();
-  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
+  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE', OWN_NOTICE);
   const store = useStrokes();
   const { loadDocument } = store;
   const paperRef = useRef<HTMLDivElement>(null);
