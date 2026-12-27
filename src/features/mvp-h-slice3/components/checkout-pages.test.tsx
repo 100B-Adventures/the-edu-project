@@ -80,6 +80,8 @@ const follows = (a: Element, b: Element) =>
 // 앞 시험이 중간에 실패해도 다음 시험이 물려받지 않게 모의 값·응답 대기열·저장소를 시험마다 처음으로 돌린다.
 // vi.resetAllMocks 는 쓰지 않는다. 공통 준비(tests/setup.ts)의 ResizeObserver 모의 반환값까지 지운다.
 const resetMocks = () => {
+  // 결제 시험은 시험 키가 있는 빌드(스테이징)를 기준으로 한다. 키가 없는 빌드는 T-CK-NOKEY 가 따로 본다.
+  vi.stubEnv('NEXT_PUBLIC_TOSS_CLIENT_KEY', 'test_ck_unit');
   for (const mock of Object.values(mocks)) {
     if (vi.isMockFunction(mock)) mock.mockReset();
   }
@@ -94,6 +96,7 @@ const resetMocks = () => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('결제 화면 틀 (FDD 3.0.7 §19.9, T-FRM-13·14)', () => {
@@ -624,6 +627,64 @@ describe('이론편 쿠폰·비회원 로그인·기본 상품 (M10·M96·A035·
     );
     expect(screen.getByText(/선생님 확인 뒤 시작/)).toHaveClass(
       'font-caption-heading'
+    );
+  });
+});
+
+describe('결제 시험 키가 없는 빌드(운영)', () => {
+  beforeEach(() => {
+    resetMocks();
+    vi.stubEnv('NEXT_PUBLIC_TOSS_CLIENT_KEY', '');
+  });
+
+  test.each(['', 'live_ck_unit'])(
+    'T-CK-NOKEY-1 키(%s)가 시험 키가 아니면 결제 단추 자리에 준비 중이 보이고 주문 요청이 나가지 않는다',
+    async (key) => {
+      vi.stubEnv('NEXT_PUBLIC_TOSS_CLIENT_KEY', key);
+      renderWithProviders(<CheckoutPage />);
+      await screen.findByTestId('checkout-choice');
+      const button = screen.getByRole('button', {
+        name: '결제를 준비하고 있어요',
+      });
+      expect(button).toBeDisabled();
+      fireEvent.click(button);
+      expect(screen.queryByRole('button', { name: /결제하기/ })).toBeNull();
+      expect(mocks.createCourseOrder).not.toHaveBeenCalled();
+      expect(screen.queryByText(/결제 키|시험 모듈/)).toBeNull();
+    }
+  );
+
+  test('T-CK-NOKEY-2 비회원에게도 결제용 로그인 대신 준비 중을 보인다', async () => {
+    mocks.sessionStatus = 'unauthenticated';
+    renderWithProviders(<CheckoutPage />);
+    expect(
+      await screen.findByRole('button', { name: '결제를 준비하고 있어요' })
+    ).toBeDisabled();
+    expect(screen.queryByTestId('checkout-login')).toBeNull();
+  });
+
+  test('T-CK-NOKEY-3 쿠폰 0원 담기는 결제가 아니라서 그대로 된다', async () => {
+    mocks.search = new URLSearchParams('courseId=7&productId=70');
+    mocks.couponCheck.mockResolvedValue(undefined);
+    mocks.couponRedeem.mockResolvedValue(undefined);
+    renderWithProviders(<CheckoutPage />);
+    fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
+      target: { value: 'K7MQX4PR9HTB' },
+    });
+    fireEvent.click(screen.getByTestId('checkout-coupon-apply'));
+    fireEvent.click(await screen.findByTestId('checkout-free-submit'));
+    await waitFor(() => expect(mocks.couponRedeem).toHaveBeenCalledTimes(1));
+  });
+
+  test('T-CK-NOKEY-4 비회원이 쿠폰 번호를 적으면 로그인 길은 남는다', async () => {
+    mocks.sessionStatus = 'unauthenticated';
+    mocks.search = new URLSearchParams('courseId=7&productId=70');
+    renderWithProviders(<CheckoutPage />);
+    fireEvent.change(await screen.findByLabelText('쿠폰 번호 12자리'), {
+      target: { value: 'K7MQX4PR9HTB' },
+    });
+    expect(await screen.findByTestId('checkout-login')).toHaveTextContent(
+      '카카오로 로그인'
     );
   });
 });

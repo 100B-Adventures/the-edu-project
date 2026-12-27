@@ -35,7 +35,7 @@ import {
   PAY_METHODS,
   courseChoices,
 } from './checkout-parts';
-import { CheckoutSummary } from './checkout-summary';
+import { CheckoutSummary, isPaymentOpen } from './checkout-summary';
 import { Slice3Header, Slice3Page, Slice3Status } from './slice3-layout';
 
 type TossPayment = {
@@ -218,7 +218,8 @@ export const CheckoutPage = () => {
   const selected = products.find((item) => item.productId === productId);
 
   const createOrder = async () => {
-    if (!productId) return null;
+    // 결제할 수 없는 빌드에서는 주문 요청부터 내지 않는다.
+    if (!productId || !isPaymentOpen()) return null;
     const startedKey = selectionKey;
     setBusy(true);
     setError('');
@@ -285,7 +286,7 @@ export const CheckoutPage = () => {
     const order = target;
     const payKey = selectionRef.current;
     const clientKey = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
-    if (!clientKey.startsWith('test_ck_') || !window.TossPayments) {
+    if (!isPaymentOpen() || !window.TossPayments) {
       setError(
         '토스페이먼츠 시험 결제 키 또는 시험 모듈을 확인해 주세요. 실결제 키는 사용할 수 없어요.'
       );
