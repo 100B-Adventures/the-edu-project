@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { tutorialRepository } from '@/features/tutorial/api/tutorial.repository';
-import { Button } from '@/shared/components/ui/button';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+import { Button } from '@/shared/components/ui/button';
 import { FileText, Route } from 'lucide-react';
 
 import { startEbookPdfDownload } from '../model/ebook-pdf';
@@ -85,27 +85,28 @@ export const LibraryInvite = () => {
     <section
       aria-label="친구와 같이 쓰기"
       data-testid="library-invite"
-      className="border-line-line1 rounded-card p-card-pad gap-block-gap bg-odok-invite mt-section-gap @container border"
+      // 시안 .inv: 모서리 16, 안쪽 여백 22
+      className="border-gray-3 bg-odok-invite mt-section-gap @container rounded-2xl border p-5.5"
     >
       {/* 시안처럼 1024 부터 두 칸. 다만 1024 는 목차 칸 때문에 카드가 좁아(424) 단추가 넘치므로 카드 안쪽 512 부터다. */}
-      <div className="gap-block-gap grid shell:@lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="shell:@lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] grid gap-5">
         <div>
           <span className="font-caption-heading text-orange-9 rounded-pill border-orange-3 inline-block border bg-white px-2">
             같이의 가치
           </span>
-          <h2 className="font-headline2-heading text-text-main my-content-gap">
+          <h2 className="text-odok-unit-title tracking-odok-title text-text-main mt-2 mb-2.5 font-black">
             친구와 같이 쓰면 끝까지 가요
           </h2>
-          <blockquote className="border-orange-9 font-body1-normal text-text-main border-l-4 pl-3">
+          <blockquote className="border-orange-9 font-odok-quote text-gray-10 border-l-3 pl-3 text-base leading-[1.7]">
             옥시토신은 사람입니다. 혼자 버티지 않아도 됩니다. 친구와 서로 풀이를
             설명해 주고, 선생님께 막힌 줄을 보여 드리십시오.
           </blockquote>
           <small className="font-caption-normal text-gray-9 mt-content-gap block">
-            전자책 「당신은 1등급을 원하지 않는다」 v53 · 옥시토신 - 나의
-            공부를 누군가에게 보여 주어라
+            전자책 「당신은 1등급을 원하지 않는다」 v53 · 옥시토신 - 나의 공부를
+            누군가에게 보여 주어라
           </small>
         </div>
-        <div className="gap-content-gap grid content-start">
+        <div className="grid content-start gap-2.5">
           <div className="border-orange-9 rounded-card p-content-gap border-2 border-dashed bg-white">
             <b className="font-body2-heading text-text-main block">
               초대한 나도, 초대받은 친구도
