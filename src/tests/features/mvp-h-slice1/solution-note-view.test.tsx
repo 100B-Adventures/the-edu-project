@@ -357,3 +357,14 @@ describe('S21-X 풀이노트 한 영역의 그리기 예외는 페이지 전체 
     ).toBeInTheDocument();
   });
 });
+
+describe('1024 풀이노트 머리줄', () => {
+  beforeEach(resetMocks);
+
+  it('T-NOTE-HEAD-1 걸린 시간은 어느 폭에서도 한 줄이다', async () => {
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    const chip = await screen.findByTestId('note-elapsed-chip');
+    expect(chip).toHaveClass('whitespace-nowrap');
+    expect(chip.className).not.toMatch(/whitespace-normal|break-keep/);
+  });
+});
