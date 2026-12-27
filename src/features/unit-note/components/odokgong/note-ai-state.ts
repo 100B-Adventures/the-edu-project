@@ -124,7 +124,11 @@ export const useAiPinState = (
       versionId,
       chip: retry ? 'AI 다시 요청' : 'AI 안내',
       message: 'message' in failed ? failed.message : '',
-      quota,
+      // 사진 동의 때문에 막힌 판은 다시 보낼 길이 없어 남은 횟수와 단추를 내지 않는다.
+      quota:
+        code === 'CONCEPT_NOTE_COMMENT_PHOTO_CONSENT_REQUIRED'
+          ? undefined
+          : quota,
     };
   }
   // 저장 직후에는 서버가 스스로 요청하는 중이라 손 요청 단추를 내지 않는다.

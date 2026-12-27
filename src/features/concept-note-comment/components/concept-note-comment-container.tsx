@@ -92,6 +92,13 @@ export const conceptNoteCommentErrorState = (
         message: 'AI가 읽을 수 있는 노트 이미지가 없어요',
         access,
       };
+    case 'CONCEPT_NOTE_COMMENT_PHOTO_CONSENT_REQUIRED':
+      return {
+        status: 'unavailable',
+        message:
+          '사진이 들어간 노트는 아직 AI 코멘트를 받을 수 없어요. 필기만 있는 쪽에서 받아 보세요.',
+        access,
+      };
     case 'CONCEPT_NOTE_COMMENT_FREE_MONTHLY_BUDGET_EXHAUSTED':
       return {
         status: 'unavailable',

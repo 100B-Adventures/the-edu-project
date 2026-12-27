@@ -262,6 +262,29 @@ describe('노트 보기 AI 핀(D-029a · D-112)', () => {
     expect(screen.queryByText('AI 안내')).toBeNull();
   });
 
+  it('T-NOTE-AIPIN-16 사진 동의가 없어 막힌 판은 이유를 알리고 다시 요청 단추를 두지 않는다', async () => {
+    const { generate } = screenWith(notGenerated(3, true));
+    generate.mockRejectedValue(
+      new AxiosError('x', '422', undefined, undefined, {
+        data: { errorCode: 'CONCEPT_NOTE_COMMENT_PHOTO_CONSENT_REQUIRED' },
+      } as never)
+    );
+    fireEvent.click(await screen.findByTestId('note-ai-chip'));
+    const bubble = await screen.findByTestId('note-ai-bubble');
+    fireEvent.click(
+      within(bubble).getByRole('button', { name: 'AI 코멘트 요청' })
+    );
+    await waitFor(() =>
+      expect(bubble).toHaveTextContent(
+        '사진이 들어간 노트는 아직 AI 코멘트를 받을 수 없어요. 필기만 있는 쪽에서 받아 보세요.'
+      )
+    );
+    expect(bubble).not.toHaveTextContent('불러오지 못했어요');
+    expect(
+      within(bubble).queryByRole('button', { name: /AI 코멘트|다시/ })
+    ).toBeNull();
+  });
+
   it('T-NOTE-AIPIN-14 위에 확대 창이 열려 있으면 Esc 는 말풍선을 닫지 않는다', async () => {
     screenWith(ready);
     fireEvent.click(await screen.findByRole('button', { name: 'AI 핀' }));
