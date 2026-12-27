@@ -39,7 +39,9 @@ const wrap = () => {
 
 /** 평소(시작 안내가 아닐 때)에는 한 줄 알약으로 접혀 있다. 단계 목록은 '모두 보기'를 눌러야 열린다. */
 const openGuide = async () => {
-  await userEvent.click(await screen.findByRole('button', { name: '모두 보기' }));
+  await userEvent.click(
+    await screen.findByRole('button', { name: '모두 보기' })
+  );
 };
 
 describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
@@ -97,6 +99,20 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
     expect(guide).toHaveAttribute('data-fresh', 'true');
     expect(guide).toHaveTextContent('첫 개념노트 쓰기');
     await waitFor(() => expect(mocks.complete).toHaveBeenCalledWith(1));
+  });
+
+  it('T-TUT-2b 1024 미만의 접힌 알약은 겹침 순서를 올리지 않는다(스크롤해도 머리 줄의 알림·프로필을 덮지 않는다)', async () => {
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: [{ step: 1, state: 'DONE', exp: 10 }],
+      totalExp: 10,
+    });
+    wrap();
+    const guide = await screen.findByTestId('tutorial-guide');
+    expect(guide).toHaveAttribute('data-folded', 'true');
+    expect(guide.className).toContain('max-shell:static');
+    // 세로 flex 의 자식은 static 이어도 z-index 가 먹어, 따라오는 머리 줄(chrome) 위에 그려진다.
+    expect(guide.className).toContain('max-shell:z-auto');
   });
 
   it('T-TUT-3 서버가 1단계를 마쳤다고 하면 곧바로 2단계로 넘어간다(시안 결함 15: 저장 뒤 이어짐)', async () => {
