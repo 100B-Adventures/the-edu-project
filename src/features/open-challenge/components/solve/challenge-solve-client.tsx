@@ -51,6 +51,7 @@ import { ChallengeHistoryDialog } from './challenge-history-dialog';
 import { ChallengeSolveSkeleton } from './challenge-solve-skeleton';
 import { ChoiceList } from './choice-list';
 import { CoachAside } from './coach-aside';
+import { useHistoryLauncher } from './history-launcher';
 import { InviteContextBanner } from './invite-context-banner';
 import { MobileAiDialog } from './mobile-ai-dialog';
 import { persistSolveResult } from './persist-result';
@@ -206,6 +207,7 @@ export const ChallengeSolveClient = ({
     finishAiCoachingSessionMutation.isPending ||
     isNoteSubmitting ||
     isUploading;
+  const history = useHistoryLauncher(isLoggedIn ? Number(challengeId) : null);
   const hasChallengeHistory =
     !!challengeHistory &&
     (challengeHistory.attempts.length > 0 ||
@@ -755,12 +757,7 @@ export const ChallengeSolveClient = ({
           onSolutionViewed={() => {
             solutionViewedRef.current = true;
           }}
-          historyCount={
-            hasChallengeHistory
-              ? (challengeHistory?.attempts.length ?? 0) +
-                (challengeHistory?.reviews.length ?? 0)
-              : 0
-          }
+          historyPanel={history.panel}
         />
         {overlays}
       </>

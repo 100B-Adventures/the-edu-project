@@ -14,7 +14,11 @@ import { Button } from '@/shared/components/ui';
 import { useIsRestoring, useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 
-import { SharedDrawingWithdraw } from './shared-drawing-withdraw';
+import { useMyOpenChallengeDetailQuery } from '../../hooks/use-open-challenge';
+import {
+  SharedDrawingWithdraw,
+  findSharedDrawing,
+} from './shared-drawing-withdraw';
 
 type HistoryListPanelProps = {
   challengeId: string | number;
@@ -77,6 +81,9 @@ const Thumb = ({ url, size }: { url: string | null; size: string }) => (
  * 하나를 누르면 같은 창에서 크게 열린다. 닫기 대신 "← 목록" 으로 돌아온다.
  */
 const HistoryList = ({ challengeId }: HistoryListPanelProps) => {
+  const { data: detail } = useMyOpenChallengeDetailQuery(String(challengeId));
+  // 내릴 손풀이가 위에 있으면 '기록이 없어요' 라고 하지 않는다.
+  const hasShared = !!findSharedDrawing(detail?.reviews);
   const id = Number(challengeId);
   const { data, isLoading, isError } = useQuery({
     queryKey: solutionNoteKeys.byChallenge(id),
@@ -101,7 +108,7 @@ const HistoryList = ({ challengeId }: HistoryListPanelProps) => {
     );
   }
   const items = data.items as Item[];
-  if (items.length === 0) {
+  if (items.length === 0 && !hasShared) {
     return (
       <p className="font-body2-normal text-gray-9">
         아직 이 문제를 푼 기록이 없어요.

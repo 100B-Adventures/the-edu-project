@@ -15,7 +15,7 @@ export const StreakBanner = ({
   todayCompleted,
 }: StreakBannerProps) => {
   return (
-    <div className="border-line-line1 flex flex-col gap-4 rounded-xl border bg-white px-6 py-5 sm:flex-row sm:items-center sm:gap-8">
+    <div className="border-line-line1 flex flex-col gap-4 rounded-xl border bg-white px-6 py-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8">
       <div className="flex shrink-0 items-center gap-4">
         <div className="bg-orange-1 flex h-14 w-14 items-center justify-center rounded-full">
           <Flame
