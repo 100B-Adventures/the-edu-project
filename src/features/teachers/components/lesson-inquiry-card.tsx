@@ -118,8 +118,7 @@ export const LessonInquiryCard = ({
         새 수업 상담 신청서
       </b>
       <p className="font-body2-normal text-gray-9">
-        김과외 상세 소개서처럼 선생님을 먼저 확인하고, 숨고·설탭 요청서처럼
-        학생의 조건을 한 번에 보냅니다.
+        선생님 프로필을 확인하고, 학생에게 필요한 조건을 한 번에 보내세요.
       </p>
       <div className="gap-block-gap grid grid-cols-1 sm:grid-cols-2">
         <Field label="신청하는 분">
