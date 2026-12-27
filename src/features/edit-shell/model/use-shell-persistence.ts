@@ -8,7 +8,7 @@ import {
 } from 'react';
 
 import type { EditViewMode } from '../components/view-mode-switch';
-import type { DockAction, DockState } from './dock-reducer';
+import { type DockAction, type DockState, dockReducer } from './dock-reducer';
 import { RAIL_STORAGE_KEY, type RailFold } from './rail-config';
 import { readSavedDock } from './saved-dock';
 import { overProblemPlacement } from './window-placement';
@@ -16,6 +16,22 @@ import { overProblemPlacement } from './window-placement';
 export const DOCK_KEY = 'odk.solve.dock';
 /** 1023 이하의 창 여닫기(시트 한 장)는 따로 둔다. 같이 두면 좁은 폭의 닫기가 넓은 화면의 붙은 창 배치를 지운다. */
 export const PHONE_DOCK_KEY = 'odk.solve.dock.phone';
+
+const EXPLANATION = 'explanation';
+
+/** 제출 전 화면에서 빼 둔 해설 창 자리를 저장값에 다시 붙인다(풀이노트가 쓰는 값은 그대로 둔다). */
+const withHeldExplanation = (dock: DockState, held: DockState): DockState => ({
+  ...dock,
+  docked: held.docked.includes(EXPLANATION)
+    ? [...dock.docked, EXPLANATION]
+    : dock.docked,
+  floating: held.floating[EXPLANATION]
+    ? { ...dock.floating, [EXPLANATION]: held.floating[EXPLANATION] }
+    : dock.floating,
+  collapsed: held.collapsed?.includes(EXPLANATION)
+    ? [...(dock.collapsed ?? []), EXPLANATION]
+    : dock.collapsed,
+});
 
 /**
  * 편집 셸이 브라우저에 남겨 둔 보기·창 배치·줄 접힘을 붙은 뒤에 한 번 불러오고, 바뀔 때마다 다시 남긴다.
@@ -32,7 +48,7 @@ export const useShellPersistence = ({
   setRailFold,
   railTouched,
   initialFloating,
-  collapseRestoredOnPhone = false,
+  beforeSubmit = false,
 }: {
   viewStorageKey: string;
   view: EditViewMode;
@@ -45,13 +61,15 @@ export const useShellPersistence = ({
   railTouched: MutableRefObject<boolean>;
   initialFloating?: string;
   /**
+   * 제출 전 풀이·백지. 남아 있는 해설 창은 되살리지 않는다(풀이노트가 스스로 연 창이 다음 문제를 덮지 않게).
    * 1023 이하에서 지난번에 열어 둔 창은 접은 채 불러온다(시트가 제출 단추를 덮은 채 시작하지 않게).
    * 이 접힘은 이 화면에만 쓰고 저장하지 않는다. 저장하면 풀이노트 해설 시트와 넓은 화면까지 접힌다.
    */
-  collapseRestoredOnPhone?: boolean;
+  beforeSubmit?: boolean;
 }) => {
   const [restored, setRestored] = useState(false);
   const autoCollapsed = useRef(new Set<string>());
+  const held = useRef<DockState | null>(null);
 
   useEffect(() => {
     let hasSavedPanels = false;
@@ -68,9 +86,13 @@ export const useShellPersistence = ({
           ? localStorage.getItem(PHONE_DOCK_KEY)
           : null) ?? localStorage.getItem(DOCK_KEY);
       if (savedRaw) {
-        const saved = readSavedDock(JSON.parse(savedRaw));
+        let saved = readSavedDock(JSON.parse(savedRaw));
+        if (beforeSubmit) {
+          held.current = saved;
+          saved = dockReducer(saved, { type: 'CLOSE', panelId: EXPLANATION });
+        }
         dispatch({ type: 'REPLACE', state: saved });
-        if (collapseRestoredOnPhone && window.innerWidth < 1024) {
+        if (beforeSubmit && window.innerWidth < 1024) {
           const open = new Set([
             ...(saved.docked ?? []),
             ...Object.keys(saved.floating ?? {}),
@@ -147,12 +169,18 @@ export const useShellPersistence = ({
       auto.forEach((panelId) => {
         if (!dock.collapsed?.includes(panelId)) auto.delete(panelId);
       });
+      // 학생이 이 화면에서 해설 창을 직접 열면 그때부터는 지금 상태를 남긴다.
+      if (dock.docked.includes(EXPLANATION) || dock.floating[EXPLANATION])
+        held.current = null;
+      const next = {
+        ...dock,
+        collapsed: dock.collapsed?.filter((panelId) => !auto.has(panelId)),
+      };
       localStorage.setItem(
         window.innerWidth < 1024 ? PHONE_DOCK_KEY : DOCK_KEY,
-        JSON.stringify({
-          ...dock,
-          collapsed: dock.collapsed?.filter((panelId) => !auto.has(panelId)),
-        })
+        JSON.stringify(
+          held.current ? withHeldExplanation(next, held.current) : next
+        )
       );
     } catch {
       // 저장소가 막혀 있어도 이번 화면에서는 배치가 유지된다.

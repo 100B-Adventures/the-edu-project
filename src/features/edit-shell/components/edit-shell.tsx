@@ -208,7 +208,7 @@ export const EditShell = ({
     setRailFold,
     railTouched,
     initialFloating,
-    collapseRestoredOnPhone: coverSheet,
+    beforeSubmit: coverSheet,
   });
 
   // 풀이 화면 아래 도구 줄은 줄이 꺾이면 높아진다. 높이를 body 변수로 알려 참고 칸·아래 시트·전체 화면 여백이 따라가게 한다.

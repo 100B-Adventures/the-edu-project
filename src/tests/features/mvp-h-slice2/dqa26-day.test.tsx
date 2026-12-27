@@ -16,11 +16,16 @@ const EXPLANATION = [
   { id: 'explanation', label: '해설', content: <div>해설 내용</div> },
 ];
 
-const dockExplanation = () =>
+// 제출 전 화면은 남은 해설 창을 되살리지 않는다(T-EDS-BS). 시트 모양은 학생이 여는 참고자료 창으로 본다.
+const REFERENCES = [
+  { id: 'references', label: '참고자료', content: <div>참고자료 내용</div> },
+];
+
+const dockReferences = () =>
   localStorage.setItem(
     'odk.solve.dock',
     JSON.stringify({
-      docked: ['explanation'],
+      docked: ['references'],
       floating: {},
       fullscreenId: null,
     })
@@ -42,27 +47,25 @@ afterEach(() => setViewport(1024, 768));
 
 describe('D26 풀이 창(시안 v3.1.13)', () => {
   it('D26-1 제출 전 1023 이하 시트는 도구 막대까지 덮는 56vh 바닥 시트이고 끌개·점 표시가 있다', () => {
-    dockExplanation();
+    dockReferences();
     renderWithQuery(
       <EditShell
         rail={{ screen: 'solve' }}
-        extraPanels={EXPLANATION}
+        extraPanels={REFERENCES}
         coverSheet
       >
         필기
       </EditShell>
     );
-    const sheet = screen.getByTestId('docked-explanation');
+    const sheet = screen.getByTestId('docked-references');
     expect(sheet.className).toContain('max-shell:bottom-0!');
     expect(sheet.className).toContain('max-shell:right-0!');
     expect(sheet.className).toContain('max-shell:h-[56dvh]');
     expect(sheet.className).not.toContain('--edit-bar-h');
     expect(sheet.className).toContain('max-shell:before:w-10');
-    expect(screen.getByTestId('docked-head-explanation')).toHaveTextContent(
-      '⠿'
-    );
+    expect(screen.getByTestId('docked-head-references')).toHaveTextContent('⠿');
     expect(
-      screen.getByTestId('docked-head-explanation').className
+      screen.getByTestId('docked-head-references').className
     ).not.toContain('pr-18');
   });
 
@@ -125,17 +128,17 @@ describe('D26 풀이 창(시안 v3.1.13)', () => {
 
   it('D26-5 1023 이하에서 지난번에 열어 둔 창은 접은 채 도구 막대 위에 앉는다(제출 단추를 덮지 않는다)', () => {
     setViewport(390, 844);
-    dockExplanation();
+    dockReferences();
     renderWithQuery(
       <EditShell
         rail={{ screen: 'solve' }}
-        extraPanels={EXPLANATION}
+        extraPanels={REFERENCES}
         coverSheet
       >
         필기
       </EditShell>
     );
-    const sheet = screen.getByTestId('docked-explanation');
+    const sheet = screen.getByTestId('docked-references');
     expect(sheet.className).toContain('--edit-bar-h');
     expect(sheet.className).not.toContain('max-shell:bottom-0!');
   });
@@ -160,7 +163,7 @@ describe('D26 풀이 창(시안 v3.1.13)', () => {
       renderWithQuery(
         <EditShell
           rail={{ screen: 'solve' }}
-          extraPanels={EXPLANATION}
+          extraPanels={[...EXPLANATION, ...REFERENCES]}
           initialFloating="explanation"
         >
           풀이노트
@@ -170,7 +173,7 @@ describe('D26 풀이 창(시안 v3.1.13)', () => {
       renderWithQuery(
         <EditShell
           rail={{ screen: 'solve' }}
-          extraPanels={EXPLANATION}
+          extraPanels={[...EXPLANATION, ...REFERENCES]}
           coverSheet
         >
           필기
@@ -180,15 +183,25 @@ describe('D26 풀이 창(시안 v3.1.13)', () => {
       // 390 의 배치는 휴대폰 칸에 남는다(#942: 좁은 폭의 닫기가 넓은 화면 배치를 지우지 않게 나눔).
       JSON.parse(localStorage.getItem('odk.solve.dock.phone') ?? '{}')
         .collapsed ?? [];
-    const bodyHidden = () =>
-      screen.getByText('해설 내용').closest('.hidden') !== null;
+    const bodyHidden = (text = '해설 내용') =>
+      screen.getByText(text).closest('.hidden') !== null;
 
     const first = solNote();
     expect(bodyHidden()).toBe(false);
     first.unmount();
+    // 학생이 참고자료 창도 열어 둔 상태
+    localStorage.setItem(
+      'odk.solve.dock.phone',
+      JSON.stringify({
+        docked: ['explanation', 'references'],
+        floating: {},
+        fullscreenId: null,
+      })
+    );
 
     const next = solve();
-    expect(bodyHidden()).toBe(true);
+    expect(screen.queryByTestId('docked-explanation')).toBeNull();
+    expect(bodyHidden('참고자료 내용')).toBe(true);
     expect(savedCollapsed()).toEqual([]);
     next.unmount();
 
@@ -198,9 +211,9 @@ describe('D26 풀이 창(시안 v3.1.13)', () => {
 
     // 사용자가 편 뒤 직접 접은 것은 남는다
     solve();
-    await user.click(screen.getByRole('button', { name: '해설 접기' }));
-    expect(bodyHidden()).toBe(false);
-    await user.click(screen.getByRole('button', { name: '해설 접기' }));
-    expect(savedCollapsed()).toEqual(['explanation']);
+    await user.click(screen.getByRole('button', { name: '참고자료 접기' }));
+    expect(bodyHidden('참고자료 내용')).toBe(false);
+    await user.click(screen.getByRole('button', { name: '참고자료 접기' }));
+    expect(savedCollapsed()).toEqual(['references']);
   });
 });
