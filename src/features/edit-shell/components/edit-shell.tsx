@@ -109,7 +109,7 @@ export const EditShell = ({
       ) => ReactNode);
   challengeId?: number;
   extraPanels?: ShellPanel[];
-  /** 저장된 창 배치가 없을 때 이 창을 떠 있는 창으로 먼저 연다(시안 note-view 해설 창). */
+  /** 저장된 배치에 이 창이 없을 때 이 창을 떠 있는 창으로 먼저 연다(시안 note-view 해설 창). */
   initialFloating?: string;
   /** 저장된 접힘 값이 없을 때 도우미 줄을 접은 채 시작한다(노트쓰기 모바일: 필기판 전체 폭). */
   defaultRailFold?: boolean;
