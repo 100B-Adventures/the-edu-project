@@ -447,6 +447,25 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
   test('학생 노트 화면의 핀은 읽기 전용이다', async ({ page }) => {
     test.skip(phase === 'off', '플래그 OFF에서는 노트 보기 화면이 없다.');
     await mockApi(page, 'student');
+    // 학생 화면의 핀 목록은 핀이 4개 이상일 때만 그려진다. 빈 목록이면 입력칸이 있어도 안 보여 헛통과한다.
+    await page.route('**/student/unit-notes/pages/33/pins', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: okBody(
+          [1, 2, 3, 4].map((id) => ({
+            id,
+            versionNo: 1,
+            x: 0.2 * id,
+            y: 0.5,
+            body: `선생님 핀 ${id}`,
+            status: 'OPEN',
+            authorKind: 'TEACHER',
+            createdAt: '2026-11-26T12:00:00',
+          }))
+        ),
+      })
+    );
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/dashboard/student/unit-notes/11');
@@ -454,7 +473,15 @@ test.describe('MVP-H 조각 2 실렌더·실클릭', () => {
         'data-readonly',
         'false'
       );
+      await expect(page.getByRole('heading', { name: '핀 4' })).toBeVisible();
+      await expect(
+        page.getByRole('listitem').filter({ hasText: '선생님 핀 4' })
+      ).toBeVisible();
       await expect(page.getByLabel('핀 내용')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: '핀 달기' })).toHaveCount(
+        0
+      );
+      await expect(page.getByRole('button', { name: '해결됨' })).toHaveCount(0);
     }
   });
 
