@@ -460,7 +460,7 @@ export const SolveEditLayout = ({
                       height={height}
                     />
                   </div>
-                  {/* 손풀이 공개 안내(off-prototype-additions.md). 필기 칸 아래에 두고, 전체 화면만 위에 둔다. */}
+                  {/* 손풀이 공개 안내(off-prototype-additions.md). 1024 이상과 전체 화면은 필기 칸 위, 그 밖에는 아래. */}
                   <SolveShareNotice
                     isLoggedIn
                     full={shell.full}

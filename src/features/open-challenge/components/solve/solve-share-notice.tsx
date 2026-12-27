@@ -21,7 +21,7 @@ export const SolveShareNotice = ({
   className,
 }: {
   isLoggedIn: boolean;
-  /** 전체 화면: 아래 도구 막대가 떠 있어 필기 칸 위에 둔다(끝까지 읽히게). */
+  /** 전체 화면은 모든 폭에서, 그 밖에는 1024 이상에서 필기 칸 위에 둔다. */
   full?: boolean;
   className?: string;
 }) => (
@@ -29,7 +29,8 @@ export const SolveShareNotice = ({
     data-testid="solve-share-notice"
     className={cn(
       'border-orange-3 bg-orange-1 text-text-main rounded-xl border px-4 py-3',
-      full && '-order-1',
+      // 필기 칸 아래에 두면 아래 도구 막대·화면 끝에 걸린다.
+      full ? '-order-1' : 'shell:-order-1',
       className
     )}
   >
