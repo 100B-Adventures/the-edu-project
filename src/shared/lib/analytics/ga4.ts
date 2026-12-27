@@ -1,3 +1,4 @@
+import { internalMarkerScript } from './internal-marker';
 import {
   ANALYTICS_BLOCKED_FLAG,
   sanitizeAnalyticsUrlScript,
@@ -20,10 +21,13 @@ export const ga4InitScript = (id: string = GA4_MEASUREMENT_ID) =>
   [
     `if(!window.${ANALYTICS_BLOCKED_FLAG}){`,
     sanitizeAnalyticsUrlScript(),
+    internalMarkerScript(),
     'window.dataLayer=window.dataLayer||[];',
     'window.gtag=function(){dataLayer.push(arguments);};',
     "gtag('js',new Date());",
-    `gtag('config',${JSON.stringify(id)},{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:__sanitizeAnalyticsUrl(location.href),page_referrer:__sanitizeAnalyticsUrl(document.referrer)});`,
+    `var __cfg={allow_google_signals:false,allow_ad_personalization_signals:false,page_location:__sanitizeAnalyticsUrl(location.href),page_referrer:__sanitizeAnalyticsUrl(document.referrer)};`,
+    "if(__sjInternal)__cfg.traffic_type='internal';",
+    `gtag('config',${JSON.stringify(id)},__cfg);`,
     `var s=document.createElement('script');s.async=true;s.src=${JSON.stringify(ga4ScriptSrc(id))};document.head.appendChild(s);`,
     '}',
   ].join('');
