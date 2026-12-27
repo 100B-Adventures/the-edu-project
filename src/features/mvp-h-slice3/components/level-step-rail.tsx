@@ -104,7 +104,7 @@ export const LevelStepBars = ({ step }: { step: LevelStepKey }) => {
           data-on={index <= current ? 'true' : 'false'}
           className={cn(
             'rounded-pill h-1 flex-1',
-            index <= current ? 'bg-orange-10' : 'bg-gray-3'
+            index <= current ? 'bg-orange-9' : 'bg-gray-3'
           )}
         />
       ))}

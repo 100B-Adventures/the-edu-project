@@ -14,11 +14,14 @@ export const MentorGuestGate = ({ children }: { children: ReactNode }) => {
   const { status } = useSession();
   if (status === 'loading') return null;
   if (status === 'unauthenticated') {
+    // 시안 .st-box 는 1023 이하에서 좌우 16 을 띄운다. 이 공개 화면은 본문 여백이 없다.
     return (
-      <StudentGate
-        kind="anon"
-        anonHint="가입하면 선생님께 신청할 수 있어요"
-      />
+      <div className="px-4">
+        <StudentGate
+          kind="anon"
+          anonHint="가입하면 선생님께 신청할 수 있어요"
+        />
+      </div>
     );
   }
   return <>{children}</>;

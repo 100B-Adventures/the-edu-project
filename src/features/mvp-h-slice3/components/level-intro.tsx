@@ -225,7 +225,7 @@ export const LevelRoute = () => (
     </span>
     <span>지금 성적·풀이 입력</span>
     <span>25분</span>
-    <b className="text-orange-10">AI 시각 리포트</b>
+    <b className="text-orange-9">AI 시각 리포트</b>
   </p>
 );
 

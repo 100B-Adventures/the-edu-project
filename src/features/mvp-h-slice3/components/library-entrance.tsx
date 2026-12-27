@@ -85,54 +85,57 @@ export const LibraryInvite = () => {
     <section
       aria-label="친구와 같이 쓰기"
       data-testid="library-invite"
-      className="border-line-line1 rounded-card p-card-pad gap-block-gap bg-orange-1 mt-section-gap grid border md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
+      className="border-line-line1 rounded-card p-card-pad gap-block-gap bg-orange-1 mt-section-gap @container border"
     >
-      <div>
-        <span className="font-caption-heading text-orange-10 rounded-pill border-orange-3 inline-block border bg-white px-2">
-          같이의 가치
-        </span>
-        <h2 className="font-headline2-heading text-text-main my-content-gap">
-          친구와 같이 쓰면 끝까지 가요
-        </h2>
-        <blockquote className="border-orange-9 font-body1-normal text-text-main border-l-4 pl-3">
-          옥시토신은 사람입니다. 혼자 버티지 않아도 됩니다. 친구와 서로 풀이를
-          설명해 주고, 선생님께 막힌 줄을 보여 드리십시오.
-        </blockquote>
-      </div>
-      <div className="gap-content-gap grid content-start">
-        <div className="border-orange-9 rounded-card p-content-gap border-2 border-dashed bg-white">
-          <b className="font-body2-heading text-text-main block">
-            초대한 나도, 초대받은 친구도
-          </b>
-          <span className="font-headline2-heading text-orange-10">
-            혜택(미정)
+      {/* 화면이 아니라 카드 폭으로 나눈다. 1024 는 목차 칸 때문에 카드가 좁아 두 칸이면 단추가 넘친다. */}
+      <div className="gap-block-gap grid @2xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div>
+          <span className="font-caption-heading text-orange-10 rounded-pill border-orange-3 inline-block border bg-white px-2">
+            같이의 가치
           </span>
-          <small className="font-caption-normal text-gray-9 block">
-            무엇을 얼마나 줄지는 정해지지 않았어요
-          </small>
+          <h2 className="font-headline2-heading text-text-main my-content-gap">
+            친구와 같이 쓰면 끝까지 가요
+          </h2>
+          <blockquote className="border-orange-9 font-body1-normal text-text-main border-l-4 pl-3">
+            옥시토신은 사람입니다. 혼자 버티지 않아도 됩니다. 친구와 서로 풀이를
+            설명해 주고, 선생님께 막힌 줄을 보여 드리십시오.
+          </blockquote>
         </div>
-        <Button
-          type="button"
-          size="cta"
-          data-testid="library-invite-copy"
-          onClick={() => void copy()}
-          className="w-full"
-        >
-          친구 초대 링크 보내기
-        </Button>
-        <Button
-          asChild
-          variant="outlined"
-          size="cta"
-          className="w-full"
-        >
-          <Link
-            data-testid="library-invite-declare"
-            href="/declarations/new"
+        <div className="gap-content-gap grid content-start">
+          <div className="border-orange-9 rounded-card p-content-gap border-2 border-dashed bg-white">
+            <b className="font-body2-heading text-text-main block">
+              초대한 나도, 초대받은 친구도
+            </b>
+            <span className="font-headline2-heading text-orange-10">
+              혜택(미정)
+            </span>
+            <small className="font-caption-normal text-gray-9 block">
+              무엇을 얼마나 줄지는 정해지지 않았어요
+            </small>
+          </div>
+          <Button
+            type="button"
+            size="cta"
+            data-testid="library-invite-copy"
+            onClick={() => void copy()}
+            className="w-full"
           >
-            다 쓴 다짐을 자기선언으로 올리기
-          </Link>
-        </Button>
+            친구 초대 링크 보내기
+          </Button>
+          <Button
+            asChild
+            variant="outlined"
+            size="cta"
+            className="w-full"
+          >
+            <Link
+              data-testid="library-invite-declare"
+              href="/declarations/new"
+            >
+              다 쓴 다짐을 자기선언으로 올리기
+            </Link>
+          </Button>
+        </div>
       </div>
     </section>
   );

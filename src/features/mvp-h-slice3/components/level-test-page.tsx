@@ -541,7 +541,7 @@ export const LevelTestPage = () => {
             header={
               <header className="gap-content-gap shell:gap-3 flex flex-col">
                 <LevelRoute />
-                <p className="font-body2-heading text-orange-10 leading-normal font-extrabold">
+                <p className="font-body2-heading text-orange-9 leading-normal font-extrabold">
                   {`오독공 58일 · ${cohortLabel}`}
                 </p>
                 <LevelIntroHeading />

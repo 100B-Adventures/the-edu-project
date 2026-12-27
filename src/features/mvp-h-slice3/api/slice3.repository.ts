@@ -3,7 +3,7 @@ import type { SaveReward } from '@/features/unit-note/model/note-save-reward';
 import { api } from '@/shared/api';
 import type { PresignBatchResponse } from '@/shared/components/editor';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
-import { isAxiosError } from 'axios';
+import { type AxiosRequestConfig, isAxiosError } from 'axios';
 import { z } from 'zod';
 
 import type {
@@ -322,7 +322,9 @@ export const slice3Repository = {
   ): Promise<ProgramDay & { reward?: SaveReward | null }> => {
     const response = await api.private.post(
       `/student/program/days/${dayNo}/submission`,
-      { noteBody, referenceAnchors, handwriting }
+      { noteBody, referenceAnchors, handwriting },
+      // 실패 문구는 화면 안(제출 단추 아래)에 있다. 공통 토스트가 머리를 덮지 않게 끈다.
+      { suppressGlobalErrorToast: true } as AxiosRequestConfig
     );
     return unwrapEnvelope(response, unknownValue) as ProgramDay & {
       reward?: SaveReward | null;

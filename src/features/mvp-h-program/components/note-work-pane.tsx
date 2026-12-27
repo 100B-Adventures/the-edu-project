@@ -88,6 +88,11 @@ export const NoteWorkPane = ({
   const [confirmClear, setConfirmClear] = useState(false);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  // 390: 안내는 단추 아래에 생겨 아래 메뉴에 가린다. 생기면 보이는 곳까지 올린다.
+  useEffect(() => {
+    if (notice) noticeRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [notice]);
   const pickCamera = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -381,7 +386,11 @@ export const NoteWorkPane = ({
         </Button>
         <Button
           size="cta"
-          className={cn(FOOTER_BUTTON, 'border-0')}
+          // 좁은 칸: 도는 표시가 자리를 차지하면 글이 두 줄로 꺾여, 왼쪽 여백에 띄운다.
+          className={cn(
+            FOOTER_BUTTON,
+            'border-0 @max-md:relative @max-md:[&>svg]:absolute @max-md:[&>svg]:left-1 @max-md:[&>svg]:size-3'
+          )}
           isLoading={submitting}
           onClick={onSubmit}
           disabled={submitted || !ready}
@@ -392,9 +401,10 @@ export const NoteWorkPane = ({
           <div className="flex basis-full flex-wrap items-center gap-2">
             {notice && (
               <p
+                ref={noticeRef}
                 role="alert"
                 data-testid="note-submit-notice"
-                className="font-body2-heading text-system-warning min-w-0 basis-full"
+                className="font-body2-heading text-system-warning max-shell:scroll-mb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] min-w-0 basis-full"
               >
                 {notice}
               </p>

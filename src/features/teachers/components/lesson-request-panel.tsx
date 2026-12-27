@@ -539,10 +539,11 @@ export const LessonRequestPanel = () => {
               >
                 <Button
                   type="button"
-                  size="large"
+                  size="none"
                   disabled={busy || isTeacher || grade === ''}
                   onClick={() => void send()}
-                  className="w-full max-w-158"
+                  // 시안 .bar .btn: 높이 52·글자 16, 꺼져도 같은 굵기
+                  className="font-body2-heading h-control-md px-button-wide-x w-full max-w-158"
                   data-testid="lesson-request-send"
                 >
                   {result === 'FAILED' ? '다시 보내기' : '이 선생님께 신청'}
