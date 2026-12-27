@@ -341,14 +341,9 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     expect(mocks.getLearningTarget).toHaveBeenCalledWith(17);
   });
 
-  test('E-P58D-1 영상 차시 해석 실패에도 과제 링크를 유지하고 재시도한다', async () => {
+  test('E-P58D-1 영상 연결 불러오기 실패에도 과제 링크를 유지하고 재시도한다', async () => {
     queueTitleLookup();
-    mocks.getLearningTarget.mockResolvedValueOnce({
-      courseId: 9,
-      studyRoomId: 31,
-      lessonId: null,
-      lessonTitle: null,
-    });
+    mocks.getLearningTarget.mockRejectedValueOnce(new Error('network'));
     mocks.programDay.mockResolvedValue({
       dayNo: 17,
       title: '17일차',
@@ -393,6 +388,52 @@ describe('MVP-H 조각 3 58일 진행일', () => {
     expect(
       await screen.findByRole('link', { name: '영상 이어 보기' })
     ).toHaveAttribute('href', '/courses/9/learn?lesson=170');
+    expect(
+      screen.getByRole('link', { name: '과제 제출·피드백 확인' })
+    ).toHaveAttribute('href', '/study-rooms/31/homework');
+  });
+
+  test('E-P58D-3 연결된 영상이 없는 날은 실패가 아니라 없다고 알린다', async () => {
+    queueTitleLookup();
+    mocks.getLearningTarget.mockResolvedValueOnce({
+      courseId: 9,
+      studyRoomId: 31,
+      lessonId: null,
+      lessonTitle: null,
+    });
+    mocks.programDay.mockResolvedValue({
+      dayNo: 17,
+      title: '17일차',
+      status: 'SUBMITTED',
+      videoUnlocked: true,
+      submitted: true,
+      referenceAnchors: ['프린트 번호: A-17'],
+      date: '2026-11-22',
+      assignments: [
+        {
+          assignmentKey: 'LESSON:170',
+          type: 'LESSON',
+          challengeId: null,
+          lessonId: 170,
+          status: 'TODO',
+        },
+      ],
+      done: false,
+    });
+
+    renderWithProviders(<ProgramDayPage dayNo={17} />);
+    fireEvent.click(
+      await screen.findByRole('tab', { name: '인강·교무실 영상' })
+    );
+
+    expect(
+      await screen.findByText('이 날은 준비된 영상이 아직 없어요.')
+    ).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: '영상 다시 연결' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: '영상 이어 보기' })
+    ).toBeDisabled();
     expect(
       screen.getByRole('link', { name: '과제 제출·피드백 확인' })
     ).toHaveAttribute('href', '/study-rooms/31/homework');
