@@ -49,6 +49,8 @@ const buttonVariants = cva(
           'h-control-sm px-button-compact-x font-body2-heading disabled:font-body2-normal',
         xsmall:
           'h-control-xs px-button-compact-x font-body2-heading disabled:font-body2-normal',
+        // 시안 solve.html .bbar .submit: 높이 48(1023 이하)·52, 글자 17·800. 잠겨도 같은 글자다.
+        submit: 'h-12 px-6 font-hero-cta shell:h-13',
         cta: 'min-h-control-lg px-button-default-x font-label-heading',
         // 시안 checkout.html .sum .btn: 높이 56 · 글자 17.
         checkout: 'min-h-14 px-button-default-x font-hero-cta',

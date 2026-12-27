@@ -672,7 +672,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               {answerStatus}
             </p>
             <Button
-              size="large"
+              size="submit"
               disabled={answerMissing}
               isLoading={submitting || finishMutation.isPending}
               onClick={() => void handleSubmit()}
@@ -680,7 +680,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               className="max-shell:w-full shell:ml-auto shrink-0"
             >
               답지를 덮고 썼어요
-              <b className="font-caption-heading ml-2">풀이노트에 등록</b>
+              <b className="ml-1 font-black">풀이노트에 등록</b>
             </Button>
           </div>
         }

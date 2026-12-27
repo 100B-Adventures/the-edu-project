@@ -215,7 +215,9 @@ export const EditToolbar = ({
             >
               {photoNarrowHidden ? (
                 <>
-                  <span className="max-shell:hidden">{photoNarrowHidden}</span>
+                  <span className="max-odok-wide:hidden">
+                    {photoNarrowHidden}
+                  </span>
                   {photoLabel.slice(photoNarrowHidden.length)}
                 </>
               ) : (

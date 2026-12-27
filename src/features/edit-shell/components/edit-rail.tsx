@@ -44,6 +44,7 @@ export const EditRail = ({
   onFoldChange,
   mobileOverlay = false,
   aboveSheet = false,
+  edge,
 }: {
   launchers: RailPanel[];
   isOpen: (panelId: string) => boolean;
@@ -54,6 +55,8 @@ export const EditRail = ({
   mobileOverlay?: boolean;
   /** 1023 이하에서 도구 막대까지 덮는 시트가 떠 있다. */
   aboveSheet?: boolean;
+  /** 1024 이상: 화면 오른쪽 끝에서 아래 끝까지 잇는다. head 는 머리 줄 밑줄에 붙고, focus 는 머리 줄이 없다. */
+  edge?: 'head' | 'focus';
 }) => {
   const folded = fold === 'fold';
   const rail = (
@@ -71,6 +74,8 @@ export const EditRail = ({
         mobileOverlay &&
           'max-shell:group-data-[focus=true]/shell:fixed max-shell:group-data-[focus=true]/shell:top-[calc(3.5rem+env(safe-area-inset-top))] max-shell:group-data-[focus=true]/shell:bottom-auto max-shell:group-data-[focus=true]/shell:right-0 max-shell:group-data-[focus=true]/shell:max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-var(--edit-bar-h,7.75rem)-env(safe-area-inset-bottom))]',
         'rounded-l-card max-shell:shadow-odok-2',
+        // 세로줄은 감싼 칸이 긋는다.
+        edge && 'shell:rounded-none shell:border-l-0',
         folded ? 'w-9' : 'shell:w-21 w-18'
       )}
     >
@@ -163,7 +168,14 @@ export const EditRail = ({
   return (
     <div
       className={cn(
-        'max-shell:pointer-events-none max-shell:absolute max-shell:-top-24 max-shell:bottom-0 max-shell:right-[calc(50%-50vw)] max-shell:flex max-shell:flex-col max-shell:items-end max-shell:justify-end shell:contents',
+        'max-shell:pointer-events-none max-shell:absolute max-shell:-top-24 max-shell:bottom-0 max-shell:right-[calc(50%-50vw)] max-shell:flex max-shell:flex-col max-shell:items-end max-shell:justify-end',
+        edge
+          ? cn(
+              'shell:border-line-line1 shell:-mr-4 shell:flex shell:flex-col shell:self-stretch shell:border-l shell:bg-white',
+              'shell:-mb-[calc(var(--edit-bar-h,0px)+var(--spacing-content-gap))]',
+              edge === 'head' && 'shell:-mt-2'
+            )
+          : 'shell:contents',
         // 덮는 시트와 같은 층(뒤에 놓여 위에 그려진다). 안 올리면 시트가 떠 있는 동안 'AI 질문' 을 못 누른다.
         aboveSheet ? 'max-shell:z-(--z-layer-sheet)' : 'max-shell:z-[45]'
       )}

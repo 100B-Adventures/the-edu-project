@@ -29,7 +29,7 @@ export const SolveToolBar = ({
     controls={controls}
     onPhoto={onPickPhoto}
     photoLabel="종이 풀이 사진 올리기"
-    // 390 에서는 전체 문구가 '올…' 로 잘린다.
+    // 390 과, 도구 막대가 아래 막대 폭을 먹는 1024~1279 에서는 전체 문구가 '올…' 로 잘린다.
     photoNarrowHidden="종이 풀이 "
     photoIconOnly={photoLabel ? false : 'desktop'}
     photoDisabled={photoFull}

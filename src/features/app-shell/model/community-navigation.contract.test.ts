@@ -43,6 +43,14 @@ describe('MVP-H S2 커뮤니티 탐색 계약', () => {
     expect(shellTitleForPath('/declarations/new', 'ROLE_STUDENT')).toBe(
       '커뮤니티'
     );
+    expect(shellTitleForPath('/study-rooms/3', 'ROLE_TEACHER')).toBe('');
+    expect(shellTitleForPath('/study-rooms/3/note', 'ROLE_TEACHER')).toBe('');
+    expect(shellTitleForPath('/study-rooms/3/member', 'ROLE_TEACHER')).toBe(
+      '교무실'
+    );
+    expect(shellTitleForPath('/study-rooms/3/lesson', 'ROLE_TEACHER')).toBe(
+      '수업노트'
+    );
     expect(shellTitleForPath('/dashboard/teacher/best', 'ROLE_TEACHER')).toBe(
       '이번 주 베스트'
     );
