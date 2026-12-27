@@ -8,6 +8,7 @@ import {
   keywordMapErrorCode,
   keywordMapErrorStatus,
 } from '@/entities/keyword-map';
+import { AiConsentPrompt, useAiConsent } from '@/features/concept-note-comment';
 import { Button, Input } from '@/shared/components/ui';
 
 import {
@@ -87,6 +88,10 @@ export const KeywordExtractionPanel = ({
   useEffect(() => setKeywords(run?.keywords ?? []), [run]);
 
   const canCorrect = run?.status === 'SUCCEEDED' && run.keywords.length > 0;
+  // 다시 찾을 수 있는 상태에서만 동의를 본다. 꺼진 채 누르면 또 건너뛰므로 켠 뒤에만 단추를 낸다.
+  const retryable =
+    !run || run.status === 'FAILED' || run.status === 'SKIPPED_CONSENT';
+  const consent = useAiConsent(retryable);
 
   if (sourceQuery.isPending && !run) {
     return (
@@ -162,7 +167,26 @@ export const KeywordExtractionPanel = ({
         </p>
       )}
 
-      {(run?.status === 'FAILED' || !run) && (
+      {retryable && consent.data?.granted === false && <AiConsentPrompt />}
+
+      {retryable && !consent.data && consent.isError && (
+        <>
+          <p
+            role="alert"
+            className="font-body2-normal text-text-main"
+          >
+            AI 코멘트 설정을 확인하지 못했어요
+          </p>
+          <Button
+            variant="outlined"
+            onClick={() => void consent.refetch()}
+          >
+            다시 불러오기
+          </Button>
+        </>
+      )}
+
+      {retryable && consent.data?.granted && (
         <Button
           variant="outlined"
           disabled={mutations.retry.isPending}
