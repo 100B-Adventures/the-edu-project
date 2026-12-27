@@ -396,8 +396,6 @@ const isClosedWhenShellOff = (target: string) =>
 
 const legacyRoutes = [
   '/community/column',
-  '/community/column/1',
-  '/community/column/1/opengraph-image',
   '/dashboard',
   '/learning',
   '/login',
@@ -431,8 +429,22 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
   }) => {
     await mockApi(page);
 
+    // 글 번호를 고정하면 승인 대기 글을 만나 404 가 난다(1번 = PENDING_APPROVAL). 공개 목록에서 고른다.
+    const listed = await page.request.get(
+      '/api/v1/public/column-articles?page=0&size=1'
+    );
+    expect(listed.ok(), '공개 칼럼 목록').toBe(true);
+    const listedBody = await listed.json();
+    const columnId = (listedBody?.data ?? listedBody)?.content?.[0]?.id;
+    expect(columnId, '승인된 칼럼이 하나는 있어야 한다').toBeTruthy();
+    const targets = [
+      ...legacyRoutes,
+      `/community/column/${columnId}`,
+      `/community/column/${columnId}/opengraph-image`,
+    ];
+
     const legacyStatuses: Array<{ target: string; status: number }> = [];
-    for (const target of legacyRoutes) {
+    for (const target of targets) {
       const response = await page.goto(target);
       const status = response?.status() ?? 0;
       expect(status, target).not.toBe(404);
@@ -440,7 +452,7 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
     }
 
     process.stdout.write(
-      `SLICE3_LEGACY_ROUTES phase=${phase} preserved=${legacyRoutes.length} statuses=${legacyStatuses.map(({ target, status }) => `${target}:${status}`).join(',')}\n`
+      `SLICE3_LEGACY_ROUTES phase=${phase} preserved=${targets.length} statuses=${legacyStatuses.map(({ target, status }) => `${target}:${status}`).join(',')}\n`
     );
   });
 
@@ -496,14 +508,17 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
 
     await page.goto('/checkout?courseId=1&productId=12&ref=FRIEND58');
     await expect(page.getByText(/친구 코드가 입력됐어요/)).toBeVisible();
-    const order = page.getByRole('button', { name: '주문 내용 확인하기' });
+    // 단추는 하나다. 누르면 주문을 만들고 바로 토스 결제로 넘어간다(시험 키 빌드에서만 열린다, 8accf2c2d5).
+    const order = page.getByRole('button', { name: /원 결제하기$/ });
+    await expect(order).toBeEnabled();
     const orderBox = await order.boundingBox();
     expect(orderBox?.height ?? 0).toBeGreaterThan(0);
-    // 시안 checkout.html:66 — 주문 확인 뒤 같은 버튼이 '{금액} 결제하기'로 바뀐다(토스 시험 결제로 넘어가는 자리).
+    const orderRequest = page.waitForRequest(
+      (request) => request.method() === 'POST' && /order/.test(request.url()),
+      { timeout: 30_000 }
+    );
     await order.click();
-    const toss = page.getByRole('button', { name: /원 결제하기$/ });
-    await expect(toss).toBeVisible();
-    const tossBox = await toss.boundingBox();
+    const orderPath = new URL((await orderRequest).url()).pathname;
 
     await page.goto('/dashboard/student/program');
     // 시안 p58-path.html:188·220 — 못 한 날 노드를 누르면 날 카드에 '쿠폰 쓰고 다시 하기'가 뜬다.
@@ -518,9 +533,11 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
 
     await page.goto('/declarations/new');
     await page
-      .getByLabel('자기선언 내용')
+      .getByLabel('자기선언 한 줄과 본문')
       .fill('오늘 한 문제를 끝까지 풀게요.');
-    await page.getByRole('checkbox').check();
+    await expect(page.getByTestId('declare-preview')).toContainText(
+      '오늘 한 문제를 끝까지 풀게요.'
+    );
     const save = page.getByRole('button', { name: '나만 보기로 저장' });
     const saveBox = await save.boundingBox();
     await save.click();
@@ -542,7 +559,7 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
     process.stdout.write(
       `SLICE3_CLICK ${JSON.stringify({
         order: orderBox,
-        toss: tossBox,
+        orderPath,
         coupon: couponBox,
         save: saveBox,
         noteLink: noteLinkBox,
@@ -591,7 +608,11 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
       };
     });
     expect(layout).toMatchObject({ count: 7, fits: true, overflow: false });
-    await expect(page.getByTestId('week-add-toggle')).toBeVisible();
+    // 등록 칸은 격자 오른쪽 한 곳이다. 목록의 '+ 내가 할 일 넣기' 는 없앴다(cf223b2d13).
+    await expect(page.getByTestId('week-add-toggle')).toHaveCount(0);
+    await expect(
+      page.getByRole('heading', { name: /내 할 일 등록/ })
+    ).toBeVisible();
     process.stdout.write(
       `SLICE3_LOGIN_WEEK ${JSON.stringify({
         login: loginBox,

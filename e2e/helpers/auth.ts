@@ -83,6 +83,33 @@ export async function findOwnedStudyRoomId(page: Page): Promise<number> {
   return pickStudyRoomId(rooms, '선생님');
 }
 
+/**
+ * 초대 링크를 켤 수 있는 선생님 방을 고른다. 초대 링크 표가 생기기 전에 만든 방과 자료로 직접 넣은 방에는
+ * 초대 행이 없어 조회·켜기가 404 다(CI 52160185308: 방 142). 학생이 많은 순으로 조회만 해서 고른다.
+ */
+export async function findInvitableStudyRoomId(page: Page): Promise<number> {
+  const response = await page.request.get('/api/v1/teacher/study-rooms');
+  expect(response.ok()).toBe(true);
+  const body = await response.json();
+  const raw = body?.data ?? body;
+  const rooms: StudyRoomLike[] = Array.isArray(raw)
+    ? raw
+    : (raw?.content ?? []);
+  const candidates = [...rooms]
+    .filter((room) => !/^QA-/i.test(String(room.name ?? '')))
+    .sort((a, b) => (b.studentCount ?? 0) - (a.studentCount ?? 0));
+
+  for (const room of candidates) {
+    const invitation = await page.request.get(
+      `/api/v1/teacher/study-rooms/${room.id}/invitation`
+    );
+    if (invitation.ok()) return Number(room.id);
+  }
+  throw new Error(
+    `선생님 방 ${candidates.length}개 중 초대 링크를 조회할 수 있는 방이 없다.`
+  );
+}
+
 export async function findJoinedStudyRoomId(page: Page): Promise<number> {
   const response = await page.request.get('/api/v1/student/study-rooms');
   expect(response.ok()).toBe(true);
@@ -124,6 +151,19 @@ export async function ensureStudentEnrolled(
   studyRoomId: number
 ): Promise<void> {
   if (!process.env.E2E_STUDENT_EMAIL) return;
+
+  // 이미 들어가 있으면 아무것도 쓰지 않는다(초대 링크 켜기·수락은 스테이징 자료를 바꾼다).
+  const members = await page.request.get(
+    `/api/v1/teacher/study-rooms/${studyRoomId}/members?page=0&size=100`
+  );
+  if (members.ok()) {
+    const list = (await members.json())?.data?.members ?? [];
+    const joined = list.some(
+      (member: { studentInfo?: { email?: string } }) =>
+        member.studentInfo?.email === process.env.E2E_STUDENT_EMAIL
+    );
+    if (joined) return;
+  }
 
   const invitation = await page.request.put(
     `/api/v1/teacher/study-rooms/${studyRoomId}/invitation`,

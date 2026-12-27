@@ -122,11 +122,28 @@ test.describe('선생님 v22 대시보드 계약', () => {
   });
 
   test('마이페이지는 초대 코드와 사용 시간을 보인다', async ({ page }) => {
+    // 코드 칸은 수업이 있어야 나온다. 수업 하나와 켜진 초대를 넣는다.
+    await routeGet(page, '**/api/v1/teacher/dashboard/study-rooms', [
+      room(11, '김서준', 0),
+    ]);
+    await routeGet(page, '**/api/v1/teacher/study-rooms/11/invitation', {
+      enabled: true,
+      token: 'INVITE-E2E',
+    });
     await page.goto(PRIVATE.DASHBOARD.TEACHER_MY);
 
     await expect(page.getByTestId('teacher-my-page')).toBeVisible();
-    await expect(page.getByText('학생 초대 코드')).toBeVisible();
-    await expect(page.getByText('이번 주 사용 시간')).toBeVisible();
+    // 시안 3.1.9: 초대 코드는 '초대 링크' 행을 펼치면 나오고(7d12c1da92), 사용 시간 카드는 없앴다(1c46b9d0ce).
+    const inviteRow = page.getByTestId('teacher-invite-row');
+    await expect(inviteRow).toContainText('초대 링크');
+    await inviteRow.click();
+    await expect(page.getByTestId('teacher-invite-code-card')).toBeVisible();
+    await expect(page.getByTestId('teacher-invite-code-value')).toHaveText(
+      'INVITE-E2E'
+    );
+    await expect(page.getByTestId('teacher-invite-code-copy')).toBeVisible();
+    await expect(page.getByTestId('teacher-invite-code-share')).toBeVisible();
+    await expect(page.getByText('이번 주 사용 시간')).toHaveCount(0);
   });
 
   test('과거 온보딩 컴포넌트를 다시 노출하지 않는다', async ({ page }) => {
