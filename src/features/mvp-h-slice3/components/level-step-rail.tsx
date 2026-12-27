@@ -175,6 +175,7 @@ export const LevelFrame = ({
             <div className="gap-content-gap flex flex-col">
               <Slice3Header
                 eyebrow={eyebrow}
+                eyebrowClassName="text-gray-11"
                 title={resolvedTitle}
                 description={
                   descriptionAsNote ? undefined : resolvedDescription
