@@ -59,8 +59,8 @@ export const LevelStepRail = ({
                 className={cn(
                   'font-caption-heading flex size-6 shrink-0 items-center justify-center rounded-full border-2',
                   state === 'done' &&
-                    'border-orange-10 bg-orange-10 text-gray-white',
-                  state === 'cur' && 'border-orange-10 text-orange-10 bg-white',
+                    'border-orange-9 bg-orange-9 text-gray-white',
+                  state === 'cur' && 'border-orange-9 text-orange-9 bg-white',
                   state === 'next' && 'border-gray-5 text-gray-9 bg-white'
                 )}
               >
@@ -167,7 +167,7 @@ export const LevelFrame = ({
           {headerInBody ? null : heading && !isProblemStep ? (
             <header className="gap-content-gap flex flex-col">
               <LevelRoute />
-              <p className="font-caption-heading text-orange-10">{eyebrow}</p>
+              <p className="font-caption-heading text-gray-11">{eyebrow}</p>
               {heading}
               <p className="font-body2-normal text-gray-9">{description}</p>
             </header>
@@ -175,6 +175,7 @@ export const LevelFrame = ({
             <div className="gap-content-gap flex flex-col">
               <Slice3Header
                 eyebrow={eyebrow}
+                eyebrowClassName="text-gray-11"
                 title={resolvedTitle}
                 description={
                   descriptionAsNote ? undefined : resolvedDescription

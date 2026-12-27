@@ -19,6 +19,7 @@
   --color-odok-lesson-bg: #fffbe8;
   --color-odok-lesson-line: #e8c45a;
   --color-odok-lesson-label: #9a6a00;
+  --color-odok-invite: #fffaf6; /* 시안 library.html .inv 바탕 */
   /* 시안 declare.html:30 .upload-hero 그라데이션·점선(자기선언 사진 올리기 카드) */
   --color-odok-hero-from: #201c1a;
   --color-odok-hero-to: #4c3329;

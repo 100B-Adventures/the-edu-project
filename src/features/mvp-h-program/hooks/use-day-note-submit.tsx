@@ -58,6 +58,8 @@ export const useDayNoteSubmit = () => {
   const { ensureConsent, consentDialog } = useHandwritingConsent({
     description:
       '쓴 순서(획)까지 함께 저장할까요? 동의하지 않아도 그림은 저장돼요.',
+    // 제출 실패는 노트 칸 안내문 하나로 알린다. 이 흐름의 요청은 모두 공통 토스트를 끈다.
+    quietErrors: true,
   });
   const uploadedRef = useRef<Uploaded | null>(null);
 
@@ -75,11 +77,10 @@ export const useDayNoteSubmit = () => {
     ) {
       return last.ref;
     }
-    const ref = await handwritingRepository.uploadHandwriting({
-      strokes,
-      appendPhotos: photos,
-      pngOnly: !consented,
-    });
+    const ref = await handwritingRepository.uploadHandwriting(
+      { strokes, appendPhotos: photos, pngOnly: !consented },
+      { quietErrors: true }
+    );
     // 획 파일만 못 올린 경우도 실패다. 그대로 내면 획이 서버에 남지 않는다.
     if (ref.strokesDeferred) throw new Error('strokes upload failed');
     uploadedRef.current = { strokes, photos, consented, ref };
@@ -110,7 +111,9 @@ export const useDayNoteSubmit = () => {
       }
     } catch (error) {
       // 서버는 받았는데 응답만 잃은 경우와, 다른 기기가 먼저 낸 경우를 가른다.
-      const day = await slice3Repository.programDay(dayNo).catch(() => null);
+      const day = await slice3Repository
+        .programDay(dayNo, { quietErrors: true })
+        .catch(() => null);
       if (!day?.submitted) throw error;
       // 이번 입력으로 올린 그림만 비교한다. 앞 시도의 그림으로 보면 더 쓴 필기를 잃고 성공이 된다.
       const last = uploadedRef.current;

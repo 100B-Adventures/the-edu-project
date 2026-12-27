@@ -74,8 +74,11 @@ const publicGet = async <T>(path: string): Promise<T> => {
   return unwrapEnvelope(response, unknownValue) as T;
 };
 
-const privateGet = async <T>(path: string): Promise<T> => {
-  const response = await api.private.get(path);
+const privateGet = async <T>(
+  path: string,
+  config?: AxiosRequestConfig
+): Promise<T> => {
+  const response = await api.private.get(path, config);
   return unwrapEnvelope(response, unknownValue) as T;
 };
 
@@ -300,9 +303,12 @@ export const slice3Repository = {
     return status.enrolled ? status.program : null;
   },
   programDays: () => privateList<ProgramDay>('/student/program/days'),
-  programDay: (dayNo: number) =>
+  programDay: (dayNo: number, { quietErrors = false } = {}) =>
     privateGet<ProgramDay & { reward?: SaveReward | null }>(
-      `/student/program/days/${dayNo}`
+      `/student/program/days/${dayNo}`,
+      quietErrors
+        ? ({ suppressGlobalErrorToast: true } as AxiosRequestConfig)
+        : undefined
     ),
   useBufferCoupon: async (
     couponId: number,

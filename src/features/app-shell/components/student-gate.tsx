@@ -31,9 +31,9 @@ export type StudentGateProps = {
 
 // 시안 .st-gate .btn: 높이 52, 채운 단추 바탕은 --acc-deep(공개 화면에서도 같다).
 const primary =
-  'bg-odok-acc-deep rounded-button font-label-heading min-h-control-md inline-flex items-center justify-center px-5 text-white';
+  'bg-odok-acc-deep rounded-button font-body2-heading min-h-control-md inline-flex items-center justify-center px-5 text-white';
 const ghost =
-  'border-line-line1 text-gray-12 rounded-button font-label-heading min-h-control-md inline-flex items-center justify-center border bg-white px-5';
+  'border-line-line1 text-gray-12 rounded-button font-body2-heading min-h-control-md inline-flex items-center justify-center border bg-white px-5';
 
 /**
  * 로그인 뒤 지금 보던 화면으로 돌아오게 하는 로그인 주소(PRD AC-90f·AC-64b, `returnTo`).
@@ -148,7 +148,7 @@ export const StudentGate = ({ kind, role, anonHint }: StudentGateProps) => {
       data-testid="student-gate"
       data-kind={kind}
       className={cn(
-        'border-line-line1 bg-gray-1 mx-auto my-6 flex max-w-130 flex-col items-center gap-3 rounded-2xl border px-6 py-8 text-center',
+        'border-line-line1 rounded-odok-panel mx-auto my-6 flex max-w-130 flex-col items-center gap-3 border bg-white px-6 py-8 text-center',
         'shell:my-16 shell:px-8 shell:py-10'
       )}
     >

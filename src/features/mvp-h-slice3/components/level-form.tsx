@@ -55,7 +55,7 @@ const OptionGroup = ({
           className={cn(
             'rounded-button min-h-touch-min font-label-heading border px-4',
             on
-              ? 'border-orange-9 bg-orange-1 text-orange-10'
+              ? 'border-orange-9 bg-orange-1 text-odok-acc-deep'
               : 'border-line-line1 text-text-main bg-white'
           )}
         >

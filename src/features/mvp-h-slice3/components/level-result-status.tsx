@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
 import { link } from '@/shared/constants/link';
+import { Check } from 'lucide-react';
 
 import type { LevelLoadFailure } from '../hooks/use-level-test-flow';
 import type { LevelStepKey } from '../model/level-steps';
@@ -139,3 +140,33 @@ export const LevelResultWaiting = ({
     </>
   );
 };
+
+/** 시안 level.html `ROLE==='paid'` 의 `.empty`: 58일 진행 중인 학생의 첫 화면. 가운데 점선 카드 하나. */
+export const LevelRetake = ({
+  title,
+  onRetake,
+}: {
+  title: string;
+  onRetake: () => void;
+}) => (
+  <div
+    data-testid="level-retake"
+    className="border-line-line1 rounded-odok-panel text-gray-11 flex flex-col items-center gap-2 border-[1.5px] border-dashed px-6 py-8 text-center"
+  >
+    <Check
+      size={36}
+      aria-hidden="true"
+      className="text-gray-9"
+    />
+    <b className="font-headline2-heading">{title}</b>
+    <p className="font-body1-normal mb-2">
+      레벨 테스트는 다시 받아 지금 위치만 볼 수 있어요
+    </p>
+    <Button
+      size="cta"
+      onClick={onRetake}
+    >
+      다시 받기
+    </Button>
+  </div>
+);

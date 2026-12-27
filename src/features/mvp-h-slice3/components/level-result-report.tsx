@@ -110,7 +110,7 @@ const HabitRadar = ({ habits }: { habits: LevelReport['habits'] }) => {
         ))}
         {hasScores ? (
           <polygon
-            className="fill-orange-2 stroke-orange-10"
+            className="fill-orange-2 stroke-orange-9"
             data-testid="level-result-radar-values"
             points={radarShape(scores)}
             strokeWidth="2.5"
@@ -172,7 +172,7 @@ export const LevelResultHeading = ({
     <h1 className="font-title-heading text-text-main break-keep">
       {lead}
       <br />
-      <span className="text-orange-10">
+      <span className="text-orange-9">
         {short && short.length <= HEADLINE_MAX ? short : fallback}
       </span>
     </h1>
@@ -196,7 +196,7 @@ const KpiCell = ({
       aria-label={value ? undefined : '선생님 확인 중'}
       className={cn(
         'font-headline1-heading',
-        accent ? 'text-orange-10' : 'text-text-main'
+        accent ? 'text-orange-9' : 'text-text-main'
       )}
     >
       {value ?? <Empty />}
@@ -411,7 +411,7 @@ export const LevelResultReport = ({
                 className={cn('block h-1', phase.bar)}
               />
               <div className="flex flex-col gap-1 p-3">
-                <small className="font-caption-heading text-orange-10">
+                <small className="font-caption-heading text-orange-9">
                   {phase.period}
                 </small>
                 <b className="font-label-heading text-text-main">
@@ -428,7 +428,7 @@ export const LevelResultReport = ({
 
       <Card className="bg-orange-1">
         <Card.Content className="gap-grid-gap flex items-center">
-          <span className="bg-orange-10 text-gray-white font-body1-heading flex size-10 shrink-0 items-center justify-center rounded-full">
+          <span className="bg-orange-9 text-gray-white font-body1-heading flex size-10 shrink-0 items-center justify-center rounded-full">
             선
           </span>
           <div>

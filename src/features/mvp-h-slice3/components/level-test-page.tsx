@@ -36,7 +36,11 @@ import { LevelForm } from './level-form';
 import { LevelIntro, LevelIntroHeading, LevelRoute } from './level-intro';
 import { LevelProblemCard } from './level-problem-card';
 import { LevelResultHeading, LevelResultReport } from './level-result-report';
-import { LevelLoadFailed, LevelResultWaiting } from './level-result-status';
+import {
+  LevelLoadFailed,
+  LevelResultWaiting,
+  LevelRetake,
+} from './level-result-status';
 import { LevelShare } from './level-share';
 import { LevelFrame } from './level-step-rail';
 import { PastLevelTests } from './past-level-tests';
@@ -439,30 +443,19 @@ export const LevelTestPage = () => {
     return (
       <LevelFrame
         step={step}
-        eyebrow="오독공 58일"
-        title="58일 레벨 테스트"
-        description="지금 위치를 다시 볼 수 있어요."
+        headerInBody
+        eyebrow=""
+        title=""
+        description=""
       >
-        <Card data-testid="level-retake">
-          <Card.Title>
-            {program.courseTitle} {program.currentDay}일차 진행 중이에요
-          </Card.Title>
-          <Card.Description>
-            레벨 테스트는 다시 받아 지금 위치만 볼 수 있어요
-          </Card.Description>
-          <Card.Footer>
-            <Button
-              size="cta"
-              onClick={() => {
-                setRetake(true);
-                setReadiness([true, true, true]);
-                setPhase('profile');
-              }}
-            >
-              다시 받기
-            </Button>
-          </Card.Footer>
-        </Card>
+        <LevelRetake
+          title={`${program.courseTitle} ${program.currentDay}일차 진행 중이에요`}
+          onRetake={() => {
+            setRetake(true);
+            setReadiness([true, true, true]);
+            setPhase('profile');
+          }}
+        />
         {!guest && (
           <PastLevelTests onOpen={(id) => void flow.openPastResult(id)} />
         )}
