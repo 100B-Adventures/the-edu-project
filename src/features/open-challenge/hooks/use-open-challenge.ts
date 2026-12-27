@@ -283,19 +283,22 @@ export const useChallengeSolutionMutation = () => {
   });
 };
 
-export const useCreateChallengeReviewMutation = () => {
+export const useCreateChallengeReviewMutation = ({
+  ownNotice = false,
+}: { ownNotice?: boolean } = {}) => {
   const queryClient = useQueryClient();
   const router = useRouter();
 
   return useMutation({
     mutationFn: (params: CreateChallengeReviewPayload) =>
-      repository.createReview(params),
+      repository.createReview(params, { ownNotice }),
     onSuccess: (_, params) => {
       queryClient.invalidateQueries({
         queryKey: openChallengeKeys.reviews(params.challengeId),
       });
     },
     onError: (error) => {
+      if (ownNotice) return;
       handleApiError(error, classifyOpenChallengeError, {
         onAuth: () =>
           setTimeout(

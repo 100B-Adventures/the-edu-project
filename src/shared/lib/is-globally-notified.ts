@@ -1,4 +1,8 @@
+import { getApiError } from '@/shared/lib/get-api-error';
 import { isAxiosError } from 'axios';
+
+/** 실패 안내를 직접 띄우는 화면의 요청 설정. 공통 네트워크·5xx 안내를 끈다. */
+export const OWN_NOTICE = { ownNotice: true } as const;
 
 /**
  * 네트워크 끊김·5xx 는 HTTP 인터셉터가 공통 안내를 이미 띄운다(shared/api/http/interceptors.ts).
@@ -8,3 +12,10 @@ import { isAxiosError } from 'axios';
 export const isGloballyNotified = (error: unknown) =>
   isAxiosError(error) &&
   (!error.response || (error.response.status ?? 0) >= 500);
+
+/** 서버가 거절(4xx)하며 알려 준 이유. 직접 안내하는 화면이 자기 문구 대신 보인다. 5xx·끊김은 없다. */
+export const rejectionReason = (error: unknown): string | undefined => {
+  const status = isAxiosError(error) ? (error.response?.status ?? 0) : 0;
+  if (status < 400 || status >= 500) return undefined;
+  return getApiError(error)?.message || undefined;
+};

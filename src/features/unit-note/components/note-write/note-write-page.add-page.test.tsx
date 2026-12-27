@@ -1,6 +1,7 @@
 import { renderWithProviders } from '@/tests/utils';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NoteWritePage } from './note-write-page';
@@ -548,11 +549,45 @@ describe('쪽을 넣는 동안의 잠금(#919 재리뷰 2)', () => {
     renderWithProviders(<NoteWritePage nodeId={12} />);
     await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
     await user.click(screen.getByTestId('note-add-after'));
-    await waitFor(() => toasted('저장하지 못했어요'));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.stringContaining('저장하지 못했어요'),
+        { aboveTools: true }
+      )
+    );
     await waitFor(() =>
       expect(screen.getByTestId('note-add-after')).toBeEnabled()
     );
     expect(screen.getByTestId('note-write-lock')).not.toHaveAttribute('inert');
+    expect(mocks.saveDraft).toHaveBeenCalledWith(
+      '12:new',
+      expect.stringContaining('stroke-1')
+    );
+  });
+
+  const failed = (status?: number, message?: string) => {
+    const error = new AxiosError('failed');
+    if (status) error.response = { status, data: { message } } as never;
+    return error;
+  };
+  const fallback =
+    '저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.';
+
+  it.each([
+    ['4xx 이유 있음', failed(400, '쪽은 50장까지예요.'), '쪽은 50장까지예요.'],
+    ['4xx 이유 없음', failed(409), fallback],
+    ['500', failed(500, 'x'), fallback],
+    ['연결 끊김', failed(), fallback],
+  ])('거절: %s 이면 안내는 하나고 쓴 내용이 남는다', async (_, error, text) => {
+    mocks.append.mockRejectedValue(error);
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await user.click(screen.getByRole('button', { name: '시험 획 추가' }));
+    await user.click(screen.getByTestId('note-add-after'));
+    await waitFor(() =>
+      expect(screen.getByTestId('note-add-after')).toBeEnabled()
+    );
+    expect(mocks.toast.mock.calls).toEqual([[text, { aboveTools: true }]]);
     expect(mocks.saveDraft).toHaveBeenCalledWith(
       '12:new',
       expect.stringContaining('stroke-1')
@@ -615,7 +650,12 @@ describe('쪽이 들어가는 자리와 50쪽 상한(#919 재리뷰 3·4)', () =
     );
     await user.click(screen.getByTestId('note-add-after'));
     await waitFor(() =>
-      expect(mocks.updatePage).toHaveBeenCalledWith(12, 140, { position: 3 })
+      expect(mocks.updatePage).toHaveBeenCalledWith(
+        12,
+        140,
+        { position: 3 },
+        { ownNotice: true }
+      )
     );
     await waitFor(() => toasted('3쪽을 새로 넣었어요'));
   });

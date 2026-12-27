@@ -1,8 +1,11 @@
+import { toast } from 'react-toastify';
+
 import { conceptNoteCommentRepository } from '@/entities/concept-note-comment';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { AxiosError } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useNoteInk } from './note-ink';
@@ -97,4 +100,45 @@ describe('노트 저장 한 번의 두 알림', () => {
       { aboveTools: true }
     );
   });
+
+  const failed = (status?: number, message?: string) => {
+    const error = new AxiosError('failed');
+    if (status) error.response = { status, data: { message } } as never;
+    return error;
+  };
+  const fallback = '저장하지 못했어요. 다시 눌러 주세요.';
+
+  it.each([
+    ['4xx 이유 있음', failed(400, '선생님 쪽이에요.'), '선생님 쪽이에요.'],
+    ['4xx 이유 없음', failed(409), fallback],
+    ['500', failed(500, 'x'), fallback],
+    ['연결 끊김', failed(), fallback],
+  ])(
+    '거절: %s 이면 안내는 하나고 다시 누를 수 있다',
+    async (_, error, text) => {
+      vi.mocked(collaborationApi.versions).mockResolvedValue([
+        version(1),
+      ] as never);
+      vi.mocked(collaborationApi.pins).mockResolvedValue([]);
+      vi.mocked(collaborationApi.saveVersion).mockRejectedValue(error);
+      vi.mocked(showBottomToast).mockClear();
+      const notice = vi.spyOn(toast, 'error').mockClear();
+      render(
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <Harness />
+        </QueryClientProvider>
+      );
+      const save = screen.getByRole('button', { name: '저장' });
+      await waitFor(() => expect(save).toBeEnabled());
+      fireEvent.click(save);
+      await waitFor(() => expect(notice).toHaveBeenCalledTimes(1));
+      expect(notice).toHaveBeenCalledWith(text);
+      expect(showBottomToast).not.toHaveBeenCalled();
+      await waitFor(() => expect(save).toBeEnabled());
+    }
+  );
 });

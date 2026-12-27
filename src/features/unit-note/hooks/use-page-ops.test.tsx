@@ -98,7 +98,12 @@ describe('T-PAGEOPS 쪽 추가·옮기기 앞에서 대기 중 삭제를 먼저 
     });
     expect(mocks.order).toEqual(['delete', 'move']);
     // 지운 뒤 목록 [1, 3] 의 0번째(1)를 2번 자리로
-    expect(mocks.updatePage).toHaveBeenCalledWith(7, 1, { position: 2 });
+    expect(mocks.updatePage).toHaveBeenCalledWith(
+      7,
+      1,
+      { position: 2 },
+      { ownNotice: true }
+    );
   });
 
   it('T-PAGEOPS-3 거절: 삭제 전송이 실패하면 추가·옮기기를 하지 않고 화면을 되돌린다', async () => {

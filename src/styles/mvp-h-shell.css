@@ -19,7 +19,11 @@
   --color-odok-lesson-bg: #fffbe8;
   --color-odok-lesson-line: #e8c45a;
   --color-odok-lesson-label: #9a6a00;
-  --color-odok-invite: #fffaf6; /* 시안 library.html .inv 바탕 */
+  --color-odok-invite: #fffaf6;
+  /* 시안 level.html .rx-plan 윗줄 2·3·4번 */
+  --color-odok-plan-2: #ef8a62;
+  --color-odok-plan-3: #f2b59a;
+  --color-odok-plan-4: #2f7d57; /* 시안 library.html .inv 바탕 */
   /* 시안 declare.html:30 .upload-hero 그라데이션·점선(자기선언 사진 올리기 카드) */
   --color-odok-hero-from: #201c1a;
   --color-odok-hero-to: #4c3329;
@@ -105,6 +109,9 @@
   --text-odok-section-sm: 22px;
   --text-odok-level-title: 40px;
   --text-odok-level-title-sm: 32px;
+  --tracking-odok-level-title: -0.035em; /* 시안 level.html h1.big */
+  --text-odok-level-label: 17px; /* 시안 level.html .fld label.l */
+  --font-weight-odok-quote: 650; /* 시안 library.html .inv blockquote */
   --font-weight-odok-heavy: 850;
   /* 시안 v3.1.9 --bad: 선생님 신청 화면의 거절 글자색. 경고 빨강(system-warning-text)과 다른 주황 갈색이라 따로 둔다. */
   --color-odok-bad: #c2410c;

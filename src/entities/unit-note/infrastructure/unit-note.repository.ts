@@ -32,12 +32,14 @@ const getStudentLibrary = async (
 
 const appendPages = async (
   nodeId: number,
-  input: AppendUnitNotePagesPayload
+  input: AppendUnitNotePagesPayload,
+  options?: { ownNotice?: boolean }
 ): Promise<UnitNoteLibrary> => {
   const validated = payload.append.parse(input);
   const response = await api.private.post(
     `/student/unit-notes/${nodeId}/pages`,
-    validated
+    validated,
+    options
   );
   return unwrapEnvelope(response, dto.library);
 };
@@ -45,12 +47,14 @@ const appendPages = async (
 const updatePage = async (
   nodeId: number,
   pageId: number,
-  input: UpdateUnitNotePagePayload
+  input: UpdateUnitNotePagePayload,
+  options?: { ownNotice?: boolean }
 ): Promise<UnitNoteLibrary> => {
   const validated = payload.update.parse(input);
   const response = await api.private.patch(
     `/student/unit-notes/${nodeId}/pages/${pageId}`,
-    validated
+    validated,
+    options
   );
   return unwrapEnvelope(response, dto.library);
 };
@@ -76,11 +80,13 @@ const deletePage = async (
 /** A124: 노트 제목 고치기(80자, 비우면 단원 이름). 서버가 돌려준 제목을 쓴다. */
 const renameNote = async (
   nodeId: number,
-  title: string
+  title: string,
+  options?: { ownNotice?: boolean }
 ): Promise<string | null> => {
   const response = await api.private.patch(
     `/student/unit-notes/${nodeId}/title`,
-    { title }
+    { title },
+    options
   );
   return unwrapEnvelope(response, z.object({ title: z.string().nullable() }))
     .title;

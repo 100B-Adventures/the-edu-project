@@ -75,11 +75,13 @@ const Field = ({
   hint?: string;
   children: ReactNode;
 }) => (
-  <div className="gap-content-gap flex flex-col">
-    <p className="font-body1-heading text-text-main">
+  <div className="flex flex-col gap-2.5">
+    <p className="text-odok-level-label font-odok-heavy text-text-main leading-normal">
       {label}
       {hint && (
-        <small className="font-caption-normal text-gray-9 ml-2">{hint}</small>
+        <small className="text-odok-meta text-gray-9 ml-1.5 font-semibold">
+          {hint}
+        </small>
       )}
     </p>
     {children}
@@ -123,9 +125,11 @@ export const LevelForm = ({
   const out = isOutOfSchool(form);
   const patch = (next: Partial<LevelFormState>) =>
     onChange({ ...form, ...next });
+  // 시안 .row2: 시험 이름이 넓고 등급은 140px
   const scoreInputs = (
-    <div className="gap-content-gap grid grid-cols-2">
+    <div className="gap-content-gap grid grid-cols-[minmax(0,1fr)_8.75rem]">
       <Input
+        className="border-gray-3 rounded-xl px-3.5"
         aria-label="시험 이름"
         value={form.examName}
         onChange={(event) => patch({ examName: event.target.value })}
@@ -137,6 +141,7 @@ export const LevelForm = ({
         onValueChange={(examGrade) => patch({ examGrade })}
       >
         <Select.Trigger
+          className="border-gray-3 rounded-xl pl-3.5"
           aria-label="등급"
           placeholder="등급"
         />
@@ -156,7 +161,8 @@ export const LevelForm = ({
   return (
     <div
       data-testid="level-form"
-      className="gap-block-gap flex flex-col"
+      // 시안 .fld: 칸 사이 28px
+      className="flex flex-col gap-7"
     >
       <Field label="목표 등급">
         <OptionGroup
@@ -240,6 +246,7 @@ export const LevelForm = ({
         <Textarea
           aria-label="고민 더 쓰기"
           rows={3}
+          className="border-gray-3 h-27.5 rounded-xl px-3.5 py-3"
           value={form.worryText}
           onChange={(event) =>
             patch({ worryText: event.target.value.slice(0, WORRY_MAX) })
@@ -247,7 +254,7 @@ export const LevelForm = ({
           maxLength={WORRY_MAX}
           placeholder="풀이는 했는데 어디서 막히는지 적어 주세요."
         />
-        <p className="font-caption-normal text-gray-9 text-right">
+        <p className="font-caption-normal text-gray-9 -mt-1.5 text-right">
           {form.worryText.length} / {WORRY_MAX}
         </p>
       </Field>
@@ -261,6 +268,7 @@ export const LevelForm = ({
           }
         />
         <Input
+          className="border-gray-3 rounded-xl px-3.5"
           aria-label="교재"
           value={form.textbook}
           onChange={(event) => patch({ textbook: event.target.value })}
@@ -292,12 +300,16 @@ export const LevelForm = ({
         />
         레벨 테스트 진행을 위한 개인정보 처리에 동의해요.
       </label>
-      <div className="gap-content-gap flex">
+      {/* 시안 .nav2: 1023 이하는 반씩, 1024 부터 글자 폭만큼 왼쪽 정렬 */}
+      <div
+        data-testid="level-form-nav"
+        className="mt-1 flex gap-2.5"
+      >
         <Button
           type="button"
           variant="outlined"
           size="cta"
-          className="flex-1"
+          className="font-body2-heading shell:flex-none h-14 flex-1 px-5.5"
           onClick={onBack}
         >
           이전
@@ -305,7 +317,7 @@ export const LevelForm = ({
         <Button
           type="button"
           size="cta"
-          className="flex-1"
+          className="font-body2-heading shell:flex-none h-14 flex-1 px-5.5"
           disabled={!canNext}
           isLoading={busy}
           onClick={onNext}

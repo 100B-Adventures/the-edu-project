@@ -11,6 +11,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 import { PUBLIC } from '@/shared/constants';
 import { useMemberStore } from '@/store';
+import { Share2 } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useLevelTestFlow } from '../hooks/use-level-test-flow';
@@ -397,6 +398,10 @@ export const LevelTestPage = () => {
             size="cta"
             onClick={() => setView('share')}
           >
+            <Share2
+              aria-hidden="true"
+              size={16}
+            />
             결과 공유
           </Button>
         </div>

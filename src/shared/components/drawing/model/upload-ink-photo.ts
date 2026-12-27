@@ -89,16 +89,20 @@ export const uploadInkPhoto = async (
   const { blob, width, height } = await shrinkInkPhoto(file);
   try {
     const presign = await withTimeout(
-      api.private.post<PresignBatchResponse>('/common/media/presign-batch', {
-        mediaAssetList: [
-          {
-            fileName: 'note-photo.jpg',
-            contentType: 'image/jpeg',
-            sizeBytes: blob.size,
-            targetType,
-          },
-        ],
-      }),
+      api.private.post<PresignBatchResponse>(
+        '/common/media/presign-batch',
+        {
+          mediaAssetList: [
+            {
+              fileName: 'note-photo.jpg',
+              contentType: 'image/jpeg',
+              sizeBytes: blob.size,
+              targetType,
+            },
+          ],
+        },
+        { ownNotice: true }
+      ),
       PRESIGN_TIMEOUT_MS,
       'presign timeout'
     );

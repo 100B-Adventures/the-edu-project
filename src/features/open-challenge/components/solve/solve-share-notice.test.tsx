@@ -21,4 +21,21 @@ describe('SolveShareNotice', () => {
     expect(notice).toHaveTextContent('로그인하고 저장에 동의해 제출하면');
     expect(notice).not.toHaveTextContent('내릴 수');
   });
+
+  test('전체 화면은 모든 폭에서, 그 밖에는 1024 이상에서 필기 칸 위로 올린다', () => {
+    const view = render(<SolveShareNotice isLoggedIn />);
+    expect(screen.getByTestId('solve-share-notice')).not.toHaveClass(
+      '-order-1'
+    );
+    expect(screen.getByTestId('solve-share-notice')).toHaveClass(
+      'shell:-order-1'
+    );
+    view.rerender(
+      <SolveShareNotice
+        isLoggedIn
+        full
+      />
+    );
+    expect(screen.getByTestId('solve-share-notice')).toHaveClass('-order-1');
+  });
 });

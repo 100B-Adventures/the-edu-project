@@ -49,7 +49,8 @@ type DrawingInput =
 
 const uploadDrawing = async (
   input: DrawingInput,
-  targetType: DrawingTargetType
+  targetType: DrawingTargetType,
+  ownNotice: boolean
 ): Promise<DrawingUploadResult> => {
   const strokes = Array.isArray(input) ? input : input.strokes;
   const paperPhoto = Array.isArray(input) ? null : (input.paperPhoto ?? null);
@@ -104,7 +105,8 @@ const uploadDrawing = async (
           targetType,
         },
       ],
-    }
+    },
+    { ownNotice }
   );
 
   perfMark('note-save', 'presign-done');
@@ -129,12 +131,13 @@ const uploadDrawing = async (
 };
 
 export const useDrawingUpload = (
-  targetType: DrawingTargetType = 'PENDING_ATTACHMENT'
+  targetType: DrawingTargetType = 'PENDING_ATTACHMENT',
+  { ownNotice = false }: { ownNotice?: boolean } = {}
 ) => {
   const mutation = useMutation({
     mutationFn: (input: DrawingInput) =>
       withTimeout(
-        uploadDrawing(input, targetType),
+        uploadDrawing(input, targetType, ownNotice),
         UPLOAD_TIMEOUT_MS,
         '그림을 올리는 데 너무 오래 걸려요. 쓴 필기는 그대로예요. 다시 눌러 주세요.'
       ),

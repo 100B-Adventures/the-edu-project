@@ -227,7 +227,7 @@ export const AiCoachPanel = ({
   const sendMessageMutation = useSendAiCoachingMessageMutation();
   const solutionMutation = useChallengeSolutionMutation();
   const { uploadDrawingAsync, isUploading: isUploadingDrawing } =
-    useDrawingUpload();
+    useDrawingUpload('PENDING_ATTACHMENT', { ownNotice: true });
   // 같은 strokes 를 중복 업로드하지 않도록 마지막 업로드 결과를 캐시한다.
   const lastDrawingUploadRef = useRef<{
     strokes: Stroke[];

@@ -41,11 +41,9 @@ import {
 } from '@/features/unit-note/lib/page-ops';
 import { recordNoteWrite } from '@/features/unit-note/lib/record-note-write';
 import { rememberSavedNote } from '@/features/unit-note/lib/saved-note-focus';
+import { saveFailureReason } from '@/features/unit-note/model/note-save-failure';
 import {
-  InkTooLargeError,
-  PhotoLoadError,
   type PhotoObject,
-  PhotoUploadError,
   SolutionDrawingPad,
   type Stroke,
   paperSizeOf,
@@ -60,10 +58,10 @@ import {
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
 import { usePaperFocus } from '@/shared/hooks/use-paper-focus';
+import { OWN_NOTICE, rejectionReason } from '@/shared/lib/is-globally-notified';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { PhotoShrinkError } from '../../lib/draft-photo';
 import {
   type SaveReward,
   mergeReward,
@@ -140,7 +138,7 @@ export const NoteWritePage = ({
         pageRows.findIndex((entry) => entry.pageId === pageId)
       );
   const pageTotal = pageRows.length;
-  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
+  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE', OWN_NOTICE);
   // 새 노트 저장에서 쪽은 만들어졌는데 뒤 확인이 실패하면 그 쪽 번호를 기억해, 다시 저장할 때 같은 노트가 또 생기지 않게 한다.
   const createdPageRef = useRef<number | null>(null);
   // 쪽(판)은 저장됐지만 제목 바꾸기가 실패한 경우: 다시 저장해도 쪽을 또 만들지 않고 제목만 다시 보낸다.
@@ -150,8 +148,8 @@ export const NoteWritePage = ({
     revision: number;
   } | null>(null);
   const [titlePending, setTitlePending] = useState(false);
-  const appendMutation = useAppendUnitNotePages(nodeId);
-  const rename = useRenameUnitNote(nodeId);
+  const appendMutation = useAppendUnitNotePages(nodeId, OWN_NOTICE);
+  const rename = useRenameUnitNote(nodeId, OWN_NOTICE);
   const router = useRouter();
   const queryClient = useQueryClient();
   const [text, setText] = useState('');
@@ -363,12 +361,16 @@ export const NoteWritePage = ({
         at: target.at ?? (saved < 0 ? pages.length - 1 : saved),
         upload: drawingUpload.uploadDrawingAsync,
         append: appendMutation.mutateAsync,
-        move: (id, position) => repository.updatePage(nodeId, id, { position }),
+        move: (id, position) =>
+          repository.updatePage(nodeId, id, { position }, OWN_NOTICE),
       });
       showBottomToast(withReward(added ? addedPageText(added) : LIMIT_TEXT));
-    } catch {
+    } catch (error) {
       showBottomToast(
-        withReward('쪽을 넣지 못했어요. 노트에서 다시 넣어 주세요.')
+        withReward(
+          rejectionReason(error) ??
+            '쪽을 넣지 못했어요. 노트에서 다시 넣어 주세요.'
+        )
       );
     }
     draft.clearSaved();
@@ -477,7 +479,7 @@ export const NoteWritePage = ({
       createdPageRef.current = created;
       savedPagesRef.current = library.detail?.pages ?? null;
       // 다시 읽어 필기가 첫 이력에 저장됐는지 확인한다(백엔드가 새 필드를 모르면 필기가 사라지므로 저장 실패로 본다).
-      const versions = await collaborationApi.versions(created);
+      const versions = await collaborationApi.versions(created, OWN_NOTICE);
       const first = versions[versions.length - 1];
       if (!first || !first.handwriting) {
         throw new Error(
@@ -519,8 +521,11 @@ export const NoteWritePage = ({
       addRef.current = null;
       setAdding(false);
       // AC-85g: 실패하면 쓴 것이 그대로 남고 저장 단추가 '다시 저장'이 된다.
+      // 안내는 하나다: 막힌 이유를 알면 그것을, 모르면 화면 문구를.
       showBottomToast(
-        '저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.'
+        saveFailureReason(error) ??
+          '저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.',
+        { aboveTools: true }
       );
       try {
         await draft.write(buildDraft);
@@ -528,13 +533,6 @@ export const NoteWritePage = ({
       } catch {
         notifyDraftSaveFailed();
       }
-      if (
-        error instanceof PhotoShrinkError ||
-        error instanceof InkTooLargeError ||
-        error instanceof PhotoLoadError ||
-        error instanceof PhotoUploadError
-      )
-        showBottomToast(error.message);
     },
   });
 
