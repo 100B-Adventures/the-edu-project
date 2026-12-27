@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { OfficeSummary } from '@/entities/shell/types';
 import { useGetStudentNoteMembers } from '@/features/study-notes/hooks';
 import { transformMembersData } from '@/features/study-notes/model/transform';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 
 import {
   MEMBER_STRIP_LIMIT,
@@ -84,7 +85,7 @@ export const StudentRoomHero = ({
         </h1>
         <p className="font-body2-normal text-gray-9">
           {[
-            summary.teacherName ? `${summary.teacherName} 선생님` : '',
+            summary.teacherName ? withTeacherTitle(summary.teacherName) : '',
             deadlineText,
           ]
             .filter(Boolean)

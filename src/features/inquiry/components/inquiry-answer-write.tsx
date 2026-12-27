@@ -24,6 +24,7 @@ import { Button, Form, ProfileAvatar } from '@/shared/components/ui';
 import { DEFAULT_PROFILE_IMAGE } from '@/shared/constants';
 import { cn, extractText } from '@/shared/lib';
 import { classifyInquiryError, handleApiError } from '@/shared/lib/errors';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { JSONContent } from '@tiptap/react';
@@ -113,7 +114,9 @@ export default function InquiryAnswerWrite({
             className="h-10 w-10"
           />
           <span className="font-body2-heading">
-            {teacherProfile?.name ? `${teacherProfile.name} 선생님` : null}
+            {teacherProfile?.name
+              ? withTeacherTitle(teacherProfile.name)
+              : null}
           </span>
         </div>
 

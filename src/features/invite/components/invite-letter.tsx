@@ -5,6 +5,7 @@ import { InvitationInfoDTO } from '@/entities/study-room';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { Button } from '@/shared/components/ui';
 import { PUBLIC } from '@/shared/constants';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 
 import { useAcceptInvitation } from '../hooks';
 
@@ -62,7 +63,7 @@ export const InviteLetter = ({
         <div className="tablet:top-36 tablet:gap-7 absolute top-25 left-0 flex w-full flex-col gap-4">
           <div className="tablet:gap-4.5 flex w-full flex-col gap-3">
             <p className="font-label-heading tablet:font-body2-heading text-gray-12 w-full text-center">
-              From. {data?.teacherName}선생님
+              From. {withTeacherTitle(data?.teacherName)}
             </p>
             <p className="font-body2-heading tablet:font-headline2-heading text-gray-12 w-full text-center">
               {data?.studyRoomName} 초대장

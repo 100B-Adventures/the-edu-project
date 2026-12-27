@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { StudentGate } from '@/features/app-shell/components/student-gate';
 import { useSession } from '@/providers/session/session-context';
+import { useMemberStore } from '@/store';
 
 /**
  * 비회원 1:1 수업 신청 막힘(시안 3.1.9 lesson-teacher.html:155 gateAnon + _shell.js:95).
@@ -11,8 +12,10 @@ import { useSession } from '@/providers/session/session-context';
  * 세션을 확인하는 동안은 아무것도 그리지 않아 신청서가 잠깐 비치지 않는다.
  */
 export const MentorGuestGate = ({ children }: { children: ReactNode }) => {
-  const { status } = useSession();
-  if (status === 'loading') return null;
+  const { status, member } = useSession();
+  const stored = useMemberStore((state) => state.member);
+  // 회원 저장소는 세션보다 한 박자 늦게 찬다. 그 전에 그리면 선생님 계정도 학생으로 보고 학생 전용 요청을 보낸다.
+  if (status === 'loading' || (member && !stored)) return null;
   if (status === 'unauthenticated') {
     return (
       <StudentGate

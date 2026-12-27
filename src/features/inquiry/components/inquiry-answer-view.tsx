@@ -13,6 +13,7 @@ import { DropdownMenu } from '@/shared/components/ui';
 import { ProfileAvatar } from '@/shared/components/ui/profile-avatar';
 import { DEFAULT_PROFILE_IMAGE } from '@/shared/constants';
 import { classifyInquiryError, handleApiError } from '@/shared/lib/errors';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { useQueryClient } from '@tanstack/react-query';
 
 export default function InquiryAnswerView({
@@ -72,7 +73,9 @@ export default function InquiryAnswerView({
                 className="h-10 w-10"
               />
               <span className="font-body2-heading">
-                {teacherProfile?.name ? `${teacherProfile.name} 선생님` : null}
+                {teacherProfile?.name
+                  ? withTeacherTitle(teacherProfile.name)
+                  : null}
               </span>
             </div>
 

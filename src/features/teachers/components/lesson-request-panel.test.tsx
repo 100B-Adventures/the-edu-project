@@ -1,4 +1,5 @@
 import { shellRepository } from '@/entities/shell';
+import { repository as studentRepository } from '@/entities/student';
 import { backendExtras } from '@/features/mvp-h-slice3/api/backend-extras';
 import { useMemberStore } from '@/store';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -32,6 +33,21 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
   beforeEach(() => {
     vi.spyOn(backendExtras, 'myLessonRequests').mockResolvedValue([]);
     vi.spyOn(backendExtras, 'lessonIntakeAccepting').mockResolvedValue(true);
+  });
+  it('T-ELM-LT9 선생님 미리보기는 학생 전용 조회를 보내지 않는다', async () => {
+    useMemberStore.setState({ member: { role: 'ROLE_TEACHER' } as never });
+    const mine = vi
+      .spyOn(backendExtras, 'myLessonRequests')
+      .mockResolvedValue([]);
+    const basic = vi.spyOn(studentRepository.mypage.basicInfo, 'getBasicInfo');
+    mine.mockClear();
+    basic.mockClear();
+    vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
+    render(<LessonRequestPanel />);
+    await screen.findByTestId('lesson-request-teacher-note');
+    expect(mine).not.toHaveBeenCalled();
+    expect(basic).not.toHaveBeenCalled();
+    useMemberStore.setState({ member: null });
   });
   it('T-ELM-LT3 선생님이 승인한 신청이면 대기 카드 대신 스터디룸 가기가 보인다 (M92)', async () => {
     vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);

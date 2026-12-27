@@ -10,6 +10,7 @@ import { DIALOG_BOTTOM_SHEET } from '@/shared/components/ui/dialog';
 import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { cn } from '@/shared/lib';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { Plus, X } from 'lucide-react';
 
 import type { TeacherBoard } from '../../api/teacher-boards-api';
@@ -119,7 +120,7 @@ export const BoardImportSheet = ({
               {date} 판서 {count}장을 내 개념노트에
             </Dialog.Title>
             <Dialog.Description className="text-gray-9 text-sm">
-              {board.teacherName} 선생님 · {board.title} 수업
+              {withTeacherTitle(board.teacherName)} · {board.title} 수업
             </Dialog.Description>
           </div>
           <Dialog.Close asChild>

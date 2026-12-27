@@ -330,7 +330,9 @@ export const LessonRequestPanel = () => {
       alive = false;
     };
   }, [latestStatus]);
+  // 선생님 미리보기에서는 학생 전용 조회(/student/**)를 보내지 않는다(403).
   useEffect(() => {
+    if (isTeacher) return;
     let alive = true;
     void studentRepository.mypage.basicInfo
       .getBasicInfo()
@@ -343,7 +345,7 @@ export const LessonRequestPanel = () => {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [isTeacher]);
   useEffect(() => {
     let alive = true;
     void backendExtras.mentorTeacherId().then(async (teacherId) => {
@@ -351,13 +353,15 @@ export const LessonRequestPanel = () => {
       const open = await backendExtras.lessonIntakeAccepting(teacherId);
       if (alive) setAccepting(open);
     });
-    void backendExtras.myLessonRequests().then((list) => {
-      if (alive) setLatest(list[0] ?? null);
-    });
+    if (!isTeacher) {
+      void backendExtras.myLessonRequests().then((list) => {
+        if (alive) setLatest(list[0] ?? null);
+      });
+    }
     return () => {
       alive = false;
     };
-  }, []);
+  }, [isTeacher]);
   // 코드 오류·잠금은 초대 코드 칸 바로 아래에 보인다(시안 fields(e) e2=code|lock). 나머지는 신청서 끝에 둔다.
   const codeError =
     track === 'CURRENT_STUDENT' &&

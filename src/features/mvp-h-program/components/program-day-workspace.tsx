@@ -28,6 +28,7 @@ import {
 } from '@/features/mvp-h-slice3/model/program-progress';
 import type { ProgramDay } from '@/features/mvp-h-slice3/model/types';
 import { useTeacherMaterials } from '@/features/open-challenge/hooks/use-teacher-materials';
+import { noteRewardText } from '@/features/unit-note/model/note-save-reward';
 import { useSession } from '@/providers/session/session-context';
 import type { Stroke } from '@/shared/components/drawing';
 import { InkTooLargeError } from '@/shared/components/drawing/utils/export-image';
@@ -35,8 +36,8 @@ import { Button } from '@/shared/components/ui/button';
 import { Dialog } from '@/shared/components/ui/dialog';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 
-import { noteRewardText } from '@/features/unit-note/model/note-save-reward';
 import {
   PHOTO_NOT_READY,
   PHOTO_UNREAD_SUBMIT,
@@ -478,8 +479,7 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
           )}
           <Dialog.Title>{dayNo}일차 개념노트 냈어요</Dialog.Title>
           <Dialog.Description className="font-body1-normal text-gray-9">
-            {teacherName ? `${teacherName} ` : ''}선생님이 오늘 밤 핀으로 봐
-            줘요.
+            {withTeacherTitle(teacherName)}이 오늘 밤 핀으로 봐 줘요.
           </Dialog.Description>
           <Link
             data-testid="p58-next-day"
