@@ -105,6 +105,10 @@ test.describe('과제 - 선생님', () => {
   test('과제 정보를 모두 입력한 후 과제를 생성하고 확인할 수 있다', async ({
     page,
   }) => {
+    test.skip(
+      process.env.E2E_NO_MESSAGING === '1',
+      '알림톡 발송 가능: 로컬 서버에서만 실행'
+    );
     const { homeworkId, homeworkTitle, studyRoomId } =
       await createHomeworkAsTeacher(page);
 
