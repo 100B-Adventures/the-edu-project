@@ -10,7 +10,7 @@ import {
 } from '@/entities/unit-note';
 import { useDrawingUpload } from '@/shared/components/drawing';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
-import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
+import { OWN_NOTICE, rejectionReason } from '@/shared/lib/is-globally-notified';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { addedPageText, insertBlankPage } from '../lib/insert-blank-page';
@@ -43,8 +43,8 @@ export const usePageOps = (
     setBusy(true);
     try {
       await job();
-    } catch {
-      showBottomToast(failText);
+    } catch (error) {
+      showBottomToast(rejectionReason(error) ?? failText);
     } finally {
       setBusy(false);
     }

@@ -12,7 +12,6 @@ import {
 import { PRIVATE, PUBLIC } from '@/shared/constants/route';
 import { handleApiError } from '@/shared/lib/errors/error-handler';
 import { classifyUnitNoteError } from '@/shared/lib/errors/errors';
-import { isGloballyNotified } from '@/shared/lib/is-globally-notified';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 const ERROR_REDIRECT_DELAY_MS = 1500;
@@ -62,9 +61,8 @@ export const useAppendUnitNotePages = (
       void queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
     },
     onError: (error) => {
-      // 연결 끊김·5xx 는 화면 안내 하나만 남긴다. 그 밖은 서버가 알려 준 이유를 띄운다.
-      if (ownNotice && isGloballyNotified(error)) return;
-      handleError(error);
+      // 직접 안내하는 화면에는 아무것도 더하지 않는다(쓴 내용이 남게 화면 이동도 하지 않는다).
+      if (!ownNotice) handleError(error);
     },
   });
 };

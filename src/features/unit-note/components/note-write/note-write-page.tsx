@@ -41,11 +41,9 @@ import {
 } from '@/features/unit-note/lib/page-ops';
 import { recordNoteWrite } from '@/features/unit-note/lib/record-note-write';
 import { rememberSavedNote } from '@/features/unit-note/lib/saved-note-focus';
+import { saveFailureReason } from '@/features/unit-note/model/note-save-failure';
 import {
-  InkTooLargeError,
-  PhotoLoadError,
   type PhotoObject,
-  PhotoUploadError,
   SolutionDrawingPad,
   type Stroke,
   paperSizeOf,
@@ -60,11 +58,10 @@ import {
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
 import { usePaperFocus } from '@/shared/hooks/use-paper-focus';
-import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
+import { OWN_NOTICE, rejectionReason } from '@/shared/lib/is-globally-notified';
 import { perfMark } from '@/shared/lib/perf-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { PhotoShrinkError } from '../../lib/draft-photo';
 import {
   type SaveReward,
   mergeReward,
@@ -368,9 +365,12 @@ export const NoteWritePage = ({
           repository.updatePage(nodeId, id, { position }, OWN_NOTICE),
       });
       showBottomToast(withReward(added ? addedPageText(added) : LIMIT_TEXT));
-    } catch {
+    } catch (error) {
       showBottomToast(
-        withReward('쪽을 넣지 못했어요. 노트에서 다시 넣어 주세요.')
+        withReward(
+          rejectionReason(error) ??
+            '쪽을 넣지 못했어요. 노트에서 다시 넣어 주세요.'
+        )
       );
     }
     draft.clearSaved();
@@ -521,8 +521,10 @@ export const NoteWritePage = ({
       addRef.current = null;
       setAdding(false);
       // AC-85g: 실패하면 쓴 것이 그대로 남고 저장 단추가 '다시 저장'이 된다.
+      // 안내는 하나다: 막힌 이유를 알면 그것을, 모르면 화면 문구를.
       showBottomToast(
-        '저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.',
+        saveFailureReason(error) ??
+          '저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.',
         { aboveTools: true }
       );
       try {
@@ -531,13 +533,6 @@ export const NoteWritePage = ({
       } catch {
         notifyDraftSaveFailed();
       }
-      if (
-        error instanceof PhotoShrinkError ||
-        error instanceof InkTooLargeError ||
-        error instanceof PhotoLoadError ||
-        error instanceof PhotoUploadError
-      )
-        showBottomToast(error.message, { aboveTools: true });
     },
   });
 

@@ -11,7 +11,6 @@ import {
 } from '@/features/unit-note/components/note-write/note-write-messages';
 import { usePhotoUrls } from '@/features/unit-note/hooks/use-photo-urls';
 import { markAiWait } from '@/features/unit-note/lib/ai-wait';
-import { PhotoShrinkError } from '@/features/unit-note/lib/draft-photo';
 import { hidesPageImage } from '@/features/unit-note/lib/hide-page-image';
 import {
   INK_AUTOSAVE_MS,
@@ -30,17 +29,15 @@ import {
   loadNoteDraft,
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
+import { saveFailureReason } from '@/features/unit-note/model/note-save-failure';
 import { noteSaveToastText } from '@/features/unit-note/model/note-save-reward';
 import {
   DrawingCanvas,
   InkPhotos,
-  InkTooLargeError,
   PAD_COLORS,
   PEN_SIZES,
   type PhotoBox,
-  PhotoLoadError,
   type PhotoObject,
-  PhotoUploadError,
   type Stroke,
   paperSizeOf,
   parseInkDocument,
@@ -194,15 +191,6 @@ type InkDraft = {
   lost?: LostPhoto[];
   legacyMoved?: boolean;
 };
-
-/** 저장 실패 문구: 사진 때문에 막힌 것은 이유를 말한다. */
-const saveErrorMessage = (error: unknown) =>
-  error instanceof PhotoShrinkError ||
-  error instanceof InkTooLargeError ||
-  error instanceof PhotoLoadError ||
-  error instanceof PhotoUploadError
-    ? error.message
-    : '저장하지 못했어요. 다시 눌러 주세요.';
 
 /**
  * 노트 상세에서 그 자리에 쓰기(시안 note-view '편집 중').
@@ -552,7 +540,10 @@ export const useNoteInk = (
         queryKey: unitNoteKeys.detail(nodeId),
       });
     },
-    onError: (error) => toast.error(saveErrorMessage(error)),
+    onError: (error) =>
+      toast.error(
+        saveFailureReason(error) ?? '저장하지 못했어요. 다시 눌러 주세요.'
+      ),
   });
 
   const undo = () => {

@@ -102,7 +102,10 @@ export const useSolutionNoteHandoff = () => {
     if (strokesSaved && strokes.length > 0) {
       const failure = await shareDrawing(challengeId, attemptId, strokes);
       if (failure) {
-        showBottomToast('풀이노트는 만들었지만 손글씨 공유는 올리지 못했어요.');
+        showBottomToast(
+          failure.reason ??
+            '풀이노트는 만들었지만 손글씨 공유는 올리지 못했어요.'
+        );
       }
     } else if (!strokesSaved) {
       showBottomToast(

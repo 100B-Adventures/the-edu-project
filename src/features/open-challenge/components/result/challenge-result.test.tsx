@@ -1,6 +1,7 @@
 import { renderWithProviders } from '@/tests/utils';
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError } from 'axios';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
@@ -228,6 +229,45 @@ describe('ChallengeResult (결과화면 크로스체크)', () => {
 
     expect(screen.getByText('결과를 다시 볼 수 없어요')).toBeInTheDocument();
     expect(screen.queryByText('정답 해설')).not.toBeInTheDocument();
+  });
+
+  const rejected = (status?: number, message?: string) => {
+    const error = new AxiosError('failed');
+    if (status) error.response = { status, data: { message } } as never;
+    return error;
+  };
+  const kept =
+    '문제 결과는 저장됐어요. 다시 올리면 다른 학생들도 볼 수 있어요.';
+
+  test.each([
+    ['4xx 이유 있음', rejected(400, '이미 올렸어요.'), '이미 올렸어요.'],
+    ['4xx 이유 없음', rejected(409), kept],
+    ['500', rejected(500, 'x'), kept],
+    ['연결 끊김', rejected(), kept],
+  ])('다시 올리기 거절: %s 이면 안내 칸 하나만', async (_, error, text) => {
+    const user = userEvent.setup();
+    setSubmittedResult({
+      isCorrect: true,
+      correctAnswer: '3',
+      selectedAnswer: '3',
+      attemptId: 'attempt-1',
+      drawingShareFailure: { strokes: [] },
+    });
+    mutationMocks.uploadDrawingAsync.mockResolvedValue({
+      mediaId: 'media-uuid',
+      mediaAssetId: 3,
+    });
+    mutationMocks.createReviewAsync.mockRejectedValue(error);
+    renderWithProviders(<ChallengeResult challengeId={CHALLENGE_ID} />);
+
+    await user.click(screen.getByRole('button', { name: '다시 올리기' }));
+
+    expect(
+      await screen.findByText('다시 올려도 손풀이가 올라가지 않았어요')
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByRole('alert')).toHaveTextContent(text);
+    expect(screen.getByRole('button', { name: '다시 올리기' })).toBeEnabled();
   });
 
   test('손풀이 공유 실패를 알리고 다시 올리면 공유 생성 후 성공 상태로 바꾼다', async () => {

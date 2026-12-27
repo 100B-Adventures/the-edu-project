@@ -472,10 +472,11 @@ const getChallengeReviews = async (
  * [CREATE] 오픈챌린지 리뷰 작성
  * ────────────────────────────────────────────────────*/
 const createChallengeReview = async (
-  params: CreateChallengeReviewPayload
+  params: CreateChallengeReviewPayload,
+  options?: { ownNotice?: boolean }
 ): Promise<void> => {
   const validated = payload.createReview.parse(params);
-  await api.private.post('/common/challenge-reviews', validated);
+  await api.private.post('/common/challenge-reviews', validated, options);
 };
 
 const withdrawChallengeReview = async (reviewId: string): Promise<void> => {

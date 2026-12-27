@@ -19,7 +19,7 @@ import {
 import { Button } from '@/shared/components/ui';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
-import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
+import { OWN_NOTICE, rejectionReason } from '@/shared/lib/is-globally-notified';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import {
   FileImage,
@@ -99,8 +99,8 @@ export const UnitNoteEditor = ({
       if (rewardText) showBottomToast(rewardText);
       setStrokes([]);
       setDrawingResetVersion((version) => version + 1);
-    } catch {
-      setSaveError('페이지를 저장하지 못했어요.');
+    } catch (error) {
+      setSaveError(rejectionReason(error) ?? '페이지를 저장하지 못했어요.');
     }
   };
 

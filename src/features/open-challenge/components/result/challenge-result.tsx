@@ -7,6 +7,7 @@ import { ChallengeShareButton } from '@/features/social';
 import { type Stroke, useDrawingUpload } from '@/shared/components/drawing';
 import { BackButton, Button } from '@/shared/components/ui';
 import { trackOcComplete } from '@/shared/lib/analytics';
+import { OWN_NOTICE, rejectionReason } from '@/shared/lib/is-globally-notified';
 
 import {
   useCancelChallengeReviewRecommendMutation,
@@ -54,6 +55,8 @@ type SubmittedResult = {
   drawingShareFailure?: {
     strokes: Stroke[];
     mediaAssetId?: number;
+    reason?: string;
+    retried?: boolean;
   };
   drawingShareRecovered?: boolean;
   // 표시용 투영 보상 델타(D1). 구버전 백엔드 대비 optional.
@@ -108,9 +111,9 @@ export const ChallengeResult = ({
   const cancelRecommendMutation =
     useCancelChallengeReviewRecommendMutation(challengeId);
   const withdrawMutation = useWithdrawChallengeReviewMutation(challengeId);
-  const createReviewMutation = useCreateChallengeReviewMutation();
+  const createReviewMutation = useCreateChallengeReviewMutation(OWN_NOTICE);
   const { uploadDrawingAsync, isUploading: isRetryUploadPending } =
-    useDrawingUpload('CHALLENGE_REVIEW_DRAWING');
+    useDrawingUpload('CHALLENGE_REVIEW_DRAWING', OWN_NOTICE);
 
   useEffect(() => {
     const rawResult = window.sessionStorage.getItem(
@@ -181,12 +184,15 @@ export const ChallengeResult = ({
         drawingShareFailure: undefined,
         drawingShareRecovered: true,
       });
-    } catch {
+    } catch (error) {
+      // 안내는 이 칸 하나다. 다시 해도 안 됐다는 것을 제목으로 알린다.
       updateStoredResult({
         ...submittedResult,
         drawingShareFailure: {
           ...retry,
           mediaAssetId,
+          reason: rejectionReason(error),
+          retried: true,
         },
         drawingShareRecovered: false,
       });
@@ -274,11 +280,13 @@ export const ChallengeResult = ({
             >
               <div className="flex flex-col gap-1">
                 <h2 className="font-body1-heading text-text-main">
-                  손풀이를 올리지 못했어요
+                  {submittedResult.drawingShareFailure.retried
+                    ? '다시 올려도 손풀이가 올라가지 않았어요'
+                    : '손풀이를 올리지 못했어요'}
                 </h2>
                 <p className="font-caption-normal text-text-sub2">
-                  문제 결과는 저장됐어요. 다시 올리면 다른 학생들도 볼 수
-                  있어요.
+                  {submittedResult.drawingShareFailure.reason ??
+                    '문제 결과는 저장됐어요. 다시 올리면 다른 학생들도 볼 수 있어요.'}
                 </p>
               </div>
               <Button
