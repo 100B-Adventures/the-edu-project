@@ -48,6 +48,19 @@ const withHeldExplanation = (dock: DockState, held: DockState): DockState => ({
     held.fullscreenId === EXPLANATION ? EXPLANATION : dock.fullscreenId,
 });
 
+const layoutKey = () => (window.innerWidth < 1024 ? PHONE_DOCK_KEY : DOCK_KEY);
+
+/** 저장 배치를 화면에 올릴 값으로. 제출 전이면 해설 창은 빼고, 저장할 때 되붙일 원본을 함께 돌려준다. */
+const fromStored = (raw: string, beforeSubmit: boolean) => {
+  const stored = readSavedDock(JSON.parse(raw));
+  return beforeSubmit
+    ? {
+        held: stored,
+        dock: dockReducer(stored, { type: 'CLOSE', panelId: EXPLANATION }),
+      }
+    : { held: null, dock: stored };
+};
+
 /**
  * 편집 셸이 브라우저에 남겨 둔 보기·창 배치·줄 접힘을 붙은 뒤에 한 번 불러오고, 바뀔 때마다 다시 남긴다.
  * 첫 화면은 서버와 같은 값으로 그려야 하므로(React #418) 불러오기는 붙은 뒤 효과에서만 한다.
@@ -92,8 +105,19 @@ export const useShellPersistence = ({
   const waiting = useRef<DockState['floating']>({});
   const skipSave = useRef(false);
   const reflows = useRef(false);
-  // 불러온 배치의 칸에만 남긴다. 화면을 연 뒤 폭이 바뀌어도 좁은 폭 배치가 넓은 화면 배치를 덮지 않는다.
+  // 지금 화면에 올린 배치의 칸. 좁은 폭에서 쓰는 것은 폭이 어떻든 넓은 화면 칸에 가지 않는다.
   const dockKey = useRef(DOCK_KEY);
+  const latest = useRef(dock);
+  useEffect(() => {
+    latest.current = dock;
+  }, [dock]);
+  // 1024 를 넘나들 때(태블릿 돌리기) 떠나는 폭의 배치를 들고 있다가 돌아오면 되살린다.
+  const parked = useRef<
+    Record<
+      string,
+      { dock: DockState; held: DockState | null; auto: Set<string> }
+    >
+  >({});
 
   useEffect(() => {
     try {
@@ -103,18 +127,16 @@ export const useShellPersistence = ({
       // 저장소가 막혀 있어도 기본 보기로 쓴다.
     }
     try {
-      if (window.innerWidth < 1024) dockKey.current = PHONE_DOCK_KEY;
+      dockKey.current = layoutKey();
       // 휴대폰 배치가 아직 없으면 넓은 화면 배치를 이어받는다.
       const savedRaw =
         (window.innerWidth < 1024
           ? localStorage.getItem(PHONE_DOCK_KEY)
           : null) ?? localStorage.getItem(DOCK_KEY);
       if (savedRaw) {
-        let saved = readSavedDock(JSON.parse(savedRaw));
-        if (beforeSubmit) {
-          held.current = saved;
-          saved = dockReducer(saved, { type: 'CLOSE', panelId: EXPLANATION });
-        }
+        const loaded = fromStored(savedRaw, beforeSubmit);
+        const saved = loaded.dock;
+        held.current = loaded.held;
         if (
           initialFloating &&
           !saved.docked.includes(initialFloating) &&
@@ -156,6 +178,42 @@ export const useShellPersistence = ({
   }, []);
 
   useEffect(() => {
+    if (!restored) return;
+    const onResize = () => {
+      const key = layoutKey();
+      if (key === dockKey.current) return;
+      parked.current[dockKey.current] = {
+        // 아직 그리지 않은 대기 창도 함께 들고 간다.
+        dock: {
+          ...latest.current,
+          floating: { ...waiting.current, ...latest.current.floating },
+        },
+        held: held.current,
+        auto: new Set(autoCollapsed.current),
+      };
+      waiting.current = {};
+      dockKey.current = key;
+      let next = parked.current[key];
+      try {
+        // 좁게 연 화면을 처음 넓히면 저장된 넓은 화면 배치를 올린다.
+        const raw = key === DOCK_KEY ? localStorage.getItem(DOCK_KEY) : null;
+        if (!next && raw)
+          next = { ...fromStored(raw, beforeSubmit), auto: new Set() };
+      } catch {
+        // 깨진 저장값이면 지금 화면을 그대로 둔다.
+      }
+      // 처음 좁히는 화면은 보이던 창을 그대로 둔다. 여기서부터의 여닫기만 좁은 폭 칸에 남긴다.
+      held.current = next?.held ?? null;
+      if (!next) return;
+      autoCollapsed.current = next.auto;
+      skipSave.current = true;
+      dispatch({ type: 'REPLACE', state: next.dock });
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [restored, beforeSubmit, dispatch]);
+
+  useEffect(() => {
     if (!restored || settled) return;
     // 두 프레임: 붙은 칸이 그려지고, 그 폭을 본 본문이 다시 그려진다.
     let frame = requestAnimationFrame(() => {
@@ -169,12 +227,24 @@ export const useShellPersistence = ({
     // 저장값에 그 창이 있으면 저장한 자리·크기·접힘을 그대로 쓴다. 다른 창만 남아 있으면 그 창은 두고 함께 연다(day.solnote N2).
     if (!restored || !settled || autoOpened.current) return;
     autoOpened.current = true;
+    if (!initialFloating) return;
     if (
-      !initialFloating ||
       dock.docked.includes(initialFloating) ||
       dock.floating[initialFloating]
-    )
+    ) {
+      // 재는 동안 학생이 직접 열었다. 대기시킨 창을 되돌리고, 지금 연 창은 앞에 둔다.
+      if (Object.keys(waiting.current).length === 0) return;
+      skipSave.current = true;
+      dispatch({
+        type: 'REPLACE',
+        state: {
+          ...dock,
+          floating: { ...waiting.current, ...dock.floating },
+        },
+      });
+      waiting.current = {};
       return;
+    }
     let layout = {
       ...dock,
       floating: { ...dock.floating, ...waiting.current },
@@ -213,6 +283,7 @@ export const useShellPersistence = ({
         });
     }
     // 지금 상태(떠 있는 창을 뺀 것)는 저장하지 않는다. 다음 그리기에서 온전한 배치를 남긴다.
+    waiting.current = {};
     skipSave.current = true;
     dispatch({
       type: 'REPLACE',
@@ -250,7 +321,8 @@ export const useShellPersistence = ({
         collapsed: dock.collapsed?.filter((panelId) => !auto.has(panelId)),
       };
       localStorage.setItem(
-        dockKey.current,
+        // 폭이 막 좁아졌으면(resize 알림 전) 넓은 화면 칸에 쓰지 않는다.
+        window.innerWidth < 1024 ? PHONE_DOCK_KEY : dockKey.current,
         JSON.stringify(
           held.current ? withHeldExplanation(next, held.current) : next
         )

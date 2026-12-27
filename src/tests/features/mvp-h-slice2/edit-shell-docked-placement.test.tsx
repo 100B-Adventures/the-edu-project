@@ -1,5 +1,5 @@
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithQuery } from '../mvp-h-slice1/helpers';
@@ -11,6 +11,7 @@ vi.mock('@/features/edit-shell/components/concept-note-panel', () => ({
 const panels = [
   { id: 'explanation', label: '해설', content: <div>해설 내용</div> },
   { id: 'references', label: '참고자료', content: <div>참고자료 내용</div> },
+  { id: 'memo', label: '메모', content: <div>메모 내용</div> },
 ];
 const shell = (beforeSubmit = false) =>
   renderWithQuery(
@@ -151,5 +152,106 @@ describe('T-EDS-LS 저장 배치 보존(PR #1040 리뷰)', () => {
     fireEvent.click(screen.getByRole('button', { name: '닫기' }));
     expect(localStorage.getItem('odk.solve.dock')).toBe(wide);
     expect(stored('odk.solve.dock.phone').docked).toEqual([]);
+  });
+});
+
+const turn = (value: number) =>
+  act(() => {
+    resize(value);
+    window.dispatchEvent(new Event('resize'));
+  });
+const rail = (label: string) =>
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }));
+const memoAt = { x: 20, y: 120, width: 700, height: 600 };
+const memoBefore = { x: 30, y: 130, width: 360, height: 420 };
+/** 전체 화면·크게 보기는 떠 있는 창의 값이다. */
+const wideLayout = {
+  docked: ['references'],
+  floating: { memo: memoAt },
+  enlarged: { memo: memoBefore },
+  fullscreenId: 'memo',
+};
+const expectWideKept = () => {
+  const after = stored();
+  expect(after.docked).toEqual(['references']);
+  expect(after.enlarged).toEqual({ memo: memoBefore });
+  expect(after.fullscreenId).toBe('memo');
+  expect(Object.keys(after.floating).sort()).toEqual(['explanation', 'memo']);
+};
+const phoneLayout = { docked: ['memo'] };
+
+describe('T-EDS-RT 태블릿을 돌려도 폭별 배치가 남는다(#1041 리뷰 B1)', () => {
+  it('T-EDS-RT1 넓게 열고 좁혀 여닫아도 넓은 화면 배치는 그대로이고, 다시 넓히면 화면에 되살아난다', () => {
+    save(wideLayout);
+    shell(true);
+    const wide = localStorage.getItem('odk.solve.dock');
+    turn(768);
+    rail('해설');
+    expect(localStorage.getItem('odk.solve.dock')).toBe(wide);
+    expect(stored('odk.solve.dock.phone').docked).toEqual(['explanation']);
+    turn(1024);
+    expect(screen.getByTestId('docked-stack')).toHaveTextContent(
+      '참고자료 내용'
+    );
+    expect(localStorage.getItem('odk.solve.dock')).toBe(wide);
+    rail('해설');
+    expectWideKept();
+  });
+
+  it('T-EDS-RT2 좁게 열고 넓혀 여닫으면 넓은 화면 배치에 남고, 다시 좁히면 좁은 폭 배치가 되살아난다', () => {
+    save(wideLayout);
+    localStorage.setItem(
+      'odk.solve.dock.phone',
+      JSON.stringify({ floating: {}, fullscreenId: null, ...phoneLayout })
+    );
+    resize(768);
+    shell(true);
+    const wide = localStorage.getItem('odk.solve.dock');
+    turn(1024);
+    expect(screen.getByTestId('docked-stack')).toHaveTextContent(
+      '참고자료 내용'
+    );
+    expect(localStorage.getItem('odk.solve.dock')).toBe(wide);
+    rail('해설');
+    expectWideKept();
+    const changed = localStorage.getItem('odk.solve.dock');
+    turn(768);
+    rail('참고자료');
+    expect(localStorage.getItem('odk.solve.dock')).toBe(changed);
+    expect(stored('odk.solve.dock.phone').docked).toEqual(['references']);
+  });
+
+  it('T-EDS-RT3 resize 알림 없이 폭만 좁아져도 넓은 화면 칸에는 쓰지 않는다', () => {
+    save({ docked: ['references'] });
+    shell(true);
+    const wide = localStorage.getItem('odk.solve.dock');
+    resize(768);
+    rail('해설');
+    expect(localStorage.getItem('odk.solve.dock')).toBe(wide);
+  });
+});
+
+describe('T-EDS-WT 재는 동안 여는 창(#1041 리뷰)', () => {
+  it('T-EDS-WT1 두 프레임을 기다리는 사이 해설을 직접 열어도 떠 있던 창을 잃지 않는다', async () => {
+    layout(300);
+    save({
+      docked: ['memo'],
+      floating: { references: { x: 20, y: 90, width: 360, height: 420 } },
+    });
+    shell();
+    rail('해설');
+    await act(
+      () =>
+        new Promise<void>((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done()))
+          )
+        )
+    );
+    expect(screen.getByTestId('floating-references')).toBeInTheDocument();
+    expect(Object.keys(stored().floating).sort()).toEqual([
+      'explanation',
+      'references',
+    ]);
   });
 });
