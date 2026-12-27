@@ -88,9 +88,17 @@ export const NotePageList = ({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // 사진 확대 같은 위 창이 열려 있으면 그 창만 닫힌다.
-      if (event.key !== 'Escape' || hasModalLayer()) return;
-      if (menuAt !== null) return setMenuAt(null);
-      if (window.innerWidth < 1024) onClose();
+      if (event.key !== 'Escape' || event.defaultPrevented || hasModalLayer())
+        return;
+      // 여기서 쓴 Esc 는 아래 떠 있는 창·말풍선이 또 받지 않는다.
+      if (menuAt !== null) {
+        event.preventDefault();
+        return setMenuAt(null);
+      }
+      if (window.innerWidth < 1024) {
+        event.preventDefault();
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);

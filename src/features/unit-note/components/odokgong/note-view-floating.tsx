@@ -9,6 +9,10 @@ import {
   useNotePins,
   useNoteReferences,
 } from '@/features/unit-note/hooks/use-note-collaboration';
+import {
+  hasNoteUpperLayer,
+  isDismissKey,
+} from '@/features/unit-note/lib/has-modal-layer';
 import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
 import {
   type EditToolControls,
@@ -369,57 +373,69 @@ const NoteLightbox = ({
 }: {
   item: LinkedOpen;
   onClose: () => void;
-}) => (
-  <div
-    role="dialog"
-    // 화면 전체를 덮는 창이다. 아래 쪽 목록은 이 창이 열린 동안 Esc 를 받지 않는다(has-modal-layer).
-    aria-modal="true"
-    aria-label="노트 크게 보기"
-    data-testid="note-lightbox"
-    className="shell:p-6 fixed inset-0 z-(--z-layer-dialog) flex items-center justify-center bg-black/60 p-3"
-  >
-    <figure className="rounded-card flex max-h-[92vh] w-full max-w-[min(53.75rem,96vw)] flex-col overflow-hidden bg-white">
-      {item.src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={item.src}
-          alt=""
-          className="bg-gray-1 max-h-[calc(92vh-4.5rem)] w-full object-contain"
-        />
-      ) : (
-        <p className="font-body2-normal text-gray-9 p-card-pad">
-          아직 노트가 없어요
-        </p>
-      )}
-      <figcaption className="border-line-line1 gap-inline-gap p-card-pad flex flex-wrap items-center border-t">
-        <b className="font-body1-heading text-text-main">{item.name}</b>
-        <small className="font-caption-normal text-gray-9">
-          {item.relation}
-        </small>
-        <span className="flex-1" />
-        <Button
-          type="button"
-          variant="outlined"
-          className="h-11"
-          onClick={onClose}
-        >
-          닫기
-        </Button>
-        <Button
-          asChild
-          className="h-11"
-        >
-          <Link
-            data-testid="note-lightbox-go"
-            href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(item.nodeId)}
+}) => {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!isDismissKey(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
+  return (
+    <div
+      role="dialog"
+      // 화면 전체를 덮는 창이다. 아래 쪽 목록은 이 창이 열린 동안 Esc 를 받지 않는다(has-modal-layer).
+      aria-modal="true"
+      aria-label="노트 크게 보기"
+      data-testid="note-lightbox"
+      className="shell:p-6 fixed inset-0 z-(--z-layer-dialog) flex items-center justify-center bg-black/60 p-3"
+    >
+      <figure className="rounded-card flex max-h-[92vh] w-full max-w-[min(53.75rem,96vw)] flex-col overflow-hidden bg-white">
+        {item.src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={item.src}
+            alt=""
+            className="bg-gray-1 max-h-[calc(92vh-4.5rem)] w-full object-contain"
+          />
+        ) : (
+          <p className="font-body2-normal text-gray-9 p-card-pad">
+            아직 노트가 없어요
+          </p>
+        )}
+        <figcaption className="border-line-line1 gap-inline-gap p-card-pad flex flex-wrap items-center border-t">
+          <b className="font-body1-heading text-text-main">{item.name}</b>
+          <small className="font-caption-normal text-gray-9">
+            {item.relation}
+          </small>
+          <span className="flex-1" />
+          <Button
+            type="button"
+            variant="outlined"
+            className="h-11"
+            onClick={onClose}
           >
-            이 노트 열기
-          </Link>
-        </Button>
-      </figcaption>
-    </figure>
-  </div>
-);
+            닫기
+          </Button>
+          <Button
+            asChild
+            className="h-11"
+          >
+            <Link
+              data-testid="note-lightbox-go"
+              href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(item.nodeId)}
+            >
+              이 노트 열기
+            </Link>
+          </Button>
+        </figcaption>
+      </figure>
+    </div>
+  );
+};
 
 /**
  * 시안 note-view 오른쪽 떠 있는 동그라미 둘(자료·이어진 개념)과 누르면 열리는 창.
@@ -466,6 +482,19 @@ const FloatingShell = ({
     change(narrow ? [key] : [...open, key]);
   };
   const close = (key: WindowKey) => change(open.filter((k) => k !== key));
+  // Esc: 맨 앞 창부터 하나씩 닫는다. 말풍선·전체 화면보다 먼저 받는다.
+  useEffect(() => {
+    const top = front && open.includes(front) ? front : open.at(-1);
+    if (!top) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!isDismissKey(event) || hasNoteUpperLayer()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close(top);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
   const select = (id: number | null) => {
     setSelectedId(id);
     onWide?.(id !== null);
