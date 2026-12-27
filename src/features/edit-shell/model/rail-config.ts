@@ -53,21 +53,23 @@ export const visibleLaunchers = <T extends RailPanel>(
     .map((id) => byId.get(id))
     .filter((panel): panel is T => panel !== undefined)
     .map((panel) =>
-      panel.cost && !showsCostBadge()
-        ? { ...panel, cost: undefined }
-        : panel
+      panel.cost && !showsCostBadge() ? { ...panel, cost: undefined } : panel
     );
 };
 
 export type RailFold = 'open' | 'fold';
 export const RAIL_STORAGE_KEY = 'odk.solve.rail';
 
+type FloatSize = { width: number; height: number; screenGap?: number };
+
+export const DEFAULT_FLOAT_SIZE: FloatSize = { width: 420, height: 420 };
+
 /** 도구 줄에서 여는 떠 있는 창의 처음 크기(px). 시안 v3.1.13 solve.html:665-692 `.win` 인라인 값. */
-export const RAIL_WINDOW_SIZE: Partial<
-  Record<string, { width: number; height: number }>
-> = {
+export const RAIL_WINDOW_SIZE: Partial<Record<string, FloatSize>> = {
   'concept-note': { width: 440, height: 392 },
-  'ai-ask': { width: 400, height: 440 },
+  // 시안 값은 440. AI 처리 동의가 꺼진 안내(켜기 단추 포함)가 입력칸 위를 차지해도 첫 말풍선이 잘리지 않게 80 늘렸다.
+  // screenGap: 낮은 화면(600px)에서는 늘리지 않아 아래 '풀이 제출' 줄을 덮지 않는다(기본 여백 120).
+  'ai-ask': { width: 400, height: 520, screenGap: 160 },
   history: { width: 400, height: 440 },
   explanation: { width: 460, height: 560 },
   references: { width: 420, height: 470 },

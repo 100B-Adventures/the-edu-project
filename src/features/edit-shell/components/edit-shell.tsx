@@ -17,6 +17,7 @@ import {
   dockReducer,
 } from '../model/dock-reducer';
 import {
+  DEFAULT_FLOAT_SIZE,
   RAIL_WINDOW_SIZE,
   type RailFold,
   type RailPanel,
@@ -574,14 +575,11 @@ export const EditShell = ({
                   // 1024 이상: 떠 있는 창이 기본. 오른쪽 위에서 한 칸씩 비켜 쌓인다(paper-shell 부품 1).
                   const k = Object.keys(dock.floating).length;
                   // 시안 _notekit.js:19-22 place(): 창마다 제 크기, 오른쪽 도구 줄 왼쪽·머리 줄 아래에서 한 칸씩 비켜 쌓는다.
-                  const size = RAIL_WINDOW_SIZE[panelId] ?? {
-                    width: 420,
-                    height: 420,
-                  };
+                  const size = RAIL_WINDOW_SIZE[panelId] ?? DEFAULT_FLOAT_SIZE;
                   const width = Math.min(size.width, window.innerWidth - 160);
                   const height = Math.min(
                     size.height,
-                    window.innerHeight - 120
+                    window.innerHeight - (size.screenGap ?? 120)
                   );
                   const x = Math.max(
                     8,
