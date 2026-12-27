@@ -167,7 +167,8 @@ export const LevelFrame = ({
             <header className="flex flex-col gap-1.5">
               <p className="text-gray-10 text-base font-bold">{eyebrow}</p>
               {heading}
-              <p className="font-body2-normal text-gray-9 mt-2">
+              {/* 시안 .lead: 16px(1024 이상 18px)/600, 먹색, 제목과 16px */}
+              <p className="text-gray-10 shell:text-lg mt-2.5 max-w-140 text-base leading-[1.6] font-semibold">
                 {description}
               </p>
             </header>
