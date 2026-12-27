@@ -13,7 +13,7 @@ const BASE = '/student/solution-notes';
 const create = async (
   input: CreateSolutionNotePayload,
   idempotencyKey: string,
-  options: { quietErrorCode?: string } = {}
+  options: { quietErrorCode?: string; ownNotice?: boolean } = {}
 ) => {
   const body = payload.createRequest.parse(input);
   const response = await api.private.post(BASE, body, {

@@ -4,6 +4,7 @@ import {
 } from '@/entities/handwriting';
 import { solutionNoteRepository } from '@/entities/solution-note';
 import type { PhotoObject, Stroke } from '@/shared/components/drawing';
+import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 import axios from 'axios';
 
 type SubmitInput = {
@@ -17,6 +18,8 @@ type SubmitInput = {
   /** 풀이 종이 위 사진 개체. 획 동의가 없으면 PNG 에 합성하고 좌표 메타데이터는 올리지 않는다. */
   photos?: PhotoObject[];
   idempotencyKey: string;
+  /** 부르는 화면이 실패를 직접 안내하면 켠다. 올리기·만들기 요청의 공통 안내를 끈다. */
+  ownNotice?: boolean;
 };
 
 const STORAGE_UNAVAILABLE = 'HANDWRITING_STORAGE_UNAVAILABLE';
@@ -67,15 +70,20 @@ export const submitSolutionNote = async (
     mediaIds,
     photos = [],
     idempotencyKey,
+    ownNotice = false,
   }: SubmitInput,
   ensureConsent: (force?: boolean) => Promise<boolean>
 ): Promise<SubmitResult> => {
   let strokesSaved = await ensureConsent();
-  let handwriting = await handwritingRepository.uploadHandwriting({
-    strokes,
-    photos,
-    pngOnly: !strokesSaved,
-  });
+  const quiet: [{ quietErrors: true }] | [] = ownNotice
+    ? [{ quietErrors: true }]
+    : [];
+  const upload = () =>
+    handwritingRepository.uploadHandwriting(
+      { strokes, photos, pngOnly: !strokesSaved },
+      ...quiet
+    );
+  let handwriting = await upload();
   const send = (options?: { quietErrorCode: string }) =>
     solutionNoteRepository.create(
       {
@@ -98,7 +106,7 @@ export const submitSolutionNote = async (
           : {}),
       },
       idempotencyKey,
-      options
+      { ...options, ...(ownNotice ? OWN_NOTICE : {}) }
     );
   // 저장소에 잠시 닿지 못한 것(503)은 같은 키로 한 번만 다시 보낸다. 서버는 실패한 요청의 키를 풀어 둔다.
   // 첫 실패는 알림을 띄우지 않고, 다시 보낸 것까지 실패하면 알린다.
@@ -134,11 +142,7 @@ export const submitSolutionNote = async (
       strokesSaved = await ensureConsent(true);
       // 모양이 바뀔 때만 다시 올린다. 같으면 올려 둔 손글씨를 재사용한다.
       if (before !== strokesSaved) {
-        handwriting = await handwritingRepository.uploadHandwriting({
-          strokes,
-          photos,
-          pngOnly: !strokesSaved,
-        });
+        handwriting = await upload();
       }
       return await sendSettled();
     }

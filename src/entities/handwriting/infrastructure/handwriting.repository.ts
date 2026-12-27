@@ -10,6 +10,7 @@ import type { PhotoObject } from '@/shared/components/drawing';
 import { loadPhotoBitmap } from '@/shared/components/drawing/lib/load-photo-image';
 import { normalizeStrokes } from '@/shared/components/drawing/lib/normalize-strokes';
 import { strokesLayoutHeight } from '@/shared/components/drawing/lib/render-strokes';
+import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 import { timeoutSignal, withTimeout } from '@/shared/lib/with-timeout';
 import type { AxiosRequestConfig } from 'axios';
 
@@ -178,7 +179,7 @@ export type QuietOption = { quietErrors?: boolean };
 
 const quietConfig = (quiet?: boolean) =>
   quiet
-    ? ({ suppressGlobalErrorToast: true } as AxiosRequestConfig)
+    ? ({ ...OWN_NOTICE, suppressGlobalErrorToast: true } as AxiosRequestConfig)
     : undefined;
 
 /** 동의 없이 PNG 한 장만 올린다. 획 좌표는 만들지도 올리지도 않는다. */

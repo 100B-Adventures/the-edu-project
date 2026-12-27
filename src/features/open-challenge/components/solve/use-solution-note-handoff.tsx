@@ -6,6 +6,7 @@ import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-
 import type { PhotoObject, Stroke } from '@/shared/components/drawing';
 import { showBottomToast } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
+import { rejectionReason } from '@/shared/lib/is-globally-notified';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
 
 import type { DrawingShareFailure } from './use-drawing-share';
@@ -43,7 +44,10 @@ export type HandoffOutcome =
  */
 export const useSolutionNoteHandoff = () => {
   const router = useRouter();
-  const { ensureConsent, consentDialog } = useHandwritingConsent();
+  const { ensureConsent, consentDialog } = useHandwritingConsent({
+    // 제출 중 실패는 아래 안내 하나로 알린다.
+    quietErrors: true,
+  });
 
   const handoff = async ({
     challengeId,
@@ -80,11 +84,15 @@ export const useSolutionNoteHandoff = () => {
           mediaIds,
           photos,
           idempotencyKey: `sn-${challengeId}-${attemptId}`,
+          ownNotice: true,
         },
         confirmConsent
       );
-    } catch {
-      showBottomToast('풀이노트를 만들지 못했어요. 결과 화면으로 이동해요.');
+    } catch (error) {
+      showBottomToast(
+        rejectionReason(error) ??
+          '풀이노트를 만들지 못했어요. 결과 화면으로 이동해요.'
+      );
       return fallback(consented);
     }
     // 여기부터는 노트가 있다. 결과 화면 흐름으로 되돌아가지 않는다(공유를 두 번 하지 않는다).
