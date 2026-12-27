@@ -362,10 +362,13 @@ export const LevelResultReport = ({
             </p>
           ) : imageUrl ? (
             // 시안 .seen2 .im: 칸을 사진이 채운다(1280 부터 200px, 그 아래 250px 이상).
+            // 1024~1279 는 옆 글 칸이 좁아 근거가 길어지면 사진이 세로 조각이 되므로 250px 로 두고 늘리지 않는다.
             <div
               className={cn(
                 'bg-gray-1 relative overflow-hidden',
-                photoState ? 'flex justify-center' : 'min-h-62.5 xl:min-h-50'
+                photoState
+                  ? 'flex justify-center'
+                  : 'shell:max-xl:h-62.5 shell:max-xl:self-start min-h-62.5 xl:min-h-50'
               )}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- 필기 이미지는 서버 presigned URL이라 호스트가 동적이다. */}
