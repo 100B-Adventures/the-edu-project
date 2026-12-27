@@ -7,8 +7,8 @@ import { sha256Hex } from '@/entities/handwriting/infrastructure/handwriting.rep
 import type { HandwritingRef } from '@/entities/handwriting/types';
 import { slice3Repository } from '@/features/mvp-h-slice3/api/slice3.repository';
 import { getConsentRequired } from '@/features/solution-note/submit-solution-note';
-import type { SaveReward } from '@/features/unit-note/model/note-save-reward';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
+import type { SaveReward } from '@/features/unit-note/model/note-save-reward';
 import type { Stroke } from '@/shared/components/drawing';
 import { timeoutSignal } from '@/shared/lib/with-timeout';
 
@@ -121,6 +121,8 @@ export const useDayNoteSubmit = () => {
       if (!(await isSameImage(day.handwritingImageUrl, sent))) {
         throw new DayAlreadySubmittedError();
       }
+      // 응답만 잃은 제출: 서버가 원장에 남긴 보상을 일차 조회에서 받는다.
+      reward = day.reward ?? null;
     }
     uploadedRef.current = null;
     return reward;

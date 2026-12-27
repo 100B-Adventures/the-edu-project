@@ -503,6 +503,35 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
     );
   });
 
+  it('T-NWR-NEW-6 새 쪽은 저장됐는데 확인이 실패해 다시 저장해도 처음 받은 EXP 를 알린다', async () => {
+    mocks.upload.mockResolvedValue({ mediaId: 'media-new' });
+    mocks.append.mockClear();
+    mocks.append.mockResolvedValue({
+      detail: { pages: [{ pageId: 128 }] },
+      reward: { exp: 50 },
+    });
+    mocks.versions.mockResolvedValue([
+      { id: 1, versionNo: 1, handwriting: null },
+    ]);
+    mocks.saveVersion.mockClear();
+    mocks.saveVersion.mockResolvedValue({ id: 930071, versionNo: 2 });
+    mocks.toast.mockClear();
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await unlockedTitle();
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await user.click(await screen.findByRole('button', { name: '다시 저장' }));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        '+50 EXP · 개념노트를 저장했어요',
+        { aboveTools: true }
+      )
+    );
+  });
+
   it('T-NWR-NEW-2 거절: 필기가 없으면 글만 있어도 저장 버튼이 막혀 쪽을 만들지 않는다', async () => {
     mocks.append.mockClear();
     renderWithProviders(<NoteWritePage nodeId={12} />);

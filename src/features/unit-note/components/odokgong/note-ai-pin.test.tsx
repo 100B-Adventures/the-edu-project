@@ -112,6 +112,18 @@ describe('노트 보기 AI 핀(D-029a · D-112)', () => {
     );
   });
 
+  it('T-NOTE-AIPIN-15 긴 코멘트는 아래 칸만 넘겨 머리의 닫기가 남는다', async () => {
+    screenWith(ready);
+    fireEvent.click(await screen.findByRole('button', { name: 'AI 핀' }));
+    const bubble = screen.getByTestId('note-ai-bubble');
+    const body = screen.getByTestId('note-ai-bubble-body');
+    expect(body.className).toContain('overflow-y-auto');
+    expect(bubble.className).not.toContain('overflow-y-auto');
+    expect(body).not.toContainElement(
+      within(bubble).getByRole('button', { name: '닫기' })
+    );
+  });
+
   it("T-NOTE-AIPIN-2 '핀 표시 끄기' 는 AI 핀과 말풍선도 감추고, 감춘 채 칩을 누르면 표시를 켠다", async () => {
     const { onToggle } = screenWith(ready, { hidden: true });
     const chip = await screen.findByText('AI 핀 1');

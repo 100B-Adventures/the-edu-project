@@ -646,6 +646,11 @@ body:has([data-sticky-action-bar]) {
 .odok-declaration-flow > li {
   animation: odok-declaration-flow 18s linear infinite;
 }
+/* 읽는 동안(마우스를 올림 · 키보드 초점)에는 멈춘다. */
+.odok-declaration-flow:hover > li,
+.odok-declaration-flow:focus-within > li {
+  animation-play-state: paused;
+}
 @keyframes odok-declaration-flow {
   to {
     transform: translateX(calc(-100% - 12px));

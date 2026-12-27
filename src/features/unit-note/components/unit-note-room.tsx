@@ -35,6 +35,7 @@ import {
   useUnitNoteLibraryQuery,
   useUpdateUnitNotePage,
 } from '../hooks/use-unit-note-query';
+import { teachingSnipFile, teachingSnipPage } from '../lib/teaching-snip';
 import { PageAction } from './page-action';
 import { UnitNoteEditor } from './unit-note-editor';
 import { UnitNoteLeaf } from './unit-note-leaf';
@@ -170,7 +171,7 @@ export const UnitNoteRoom = ({
       const file = await teachingSnipFile(layer.title, layer.summary);
       const uploaded = await repository.uploadPageFile(file);
       await appendPage.mutateAsync({
-        pages: [{ source: 'UPLOAD', mediaId: uploaded.mediaId, cover: false }],
+        pages: [teachingSnipPage(uploaded.mediaId)],
       });
     } finally {
       setSnippingId(null);
@@ -865,37 +866,4 @@ export const UnitNoteRoom = ({
       </main>
     </div>
   );
-};
-
-const teachingSnipFile = async (
-  title: string,
-  summary: string
-): Promise<File> => {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1200;
-  canvas.height = 800;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('판서 조각을 만들 수 없어요.');
-  context.fillStyle = '#fffdf9';
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.strokeStyle = '#f26a2e';
-  context.lineWidth = 12;
-  context.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
-  context.fillStyle = '#1f2328';
-  context.font = '700 52px sans-serif';
-  context.fillText(title, 80, 120);
-  context.font = '36px sans-serif';
-  Array.from({ length: Math.ceil(summary.length / 26) }, (_, index) =>
-    summary.slice(index * 26, (index + 1) * 26)
-  ).forEach((line, index) => context.fillText(line, 80, 220 + index * 58));
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (value) =>
-        value
-          ? resolve(value)
-          : reject(new Error('판서 조각 저장에 실패했어요.')),
-      'image/png'
-    )
-  );
-  return new File([blob], `${title}-판서-조각.png`, { type: 'image/png' });
 };

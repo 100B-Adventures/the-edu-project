@@ -9,6 +9,7 @@ import {
   toggleAiPin,
   useAiPinOpen,
 } from '@/features/unit-note/lib/ai-pin-store';
+import { hasModalLayer } from '@/features/unit-note/lib/has-modal-layer';
 import { useFingerWrite } from '@/shared/components/drawing/model/use-finger-write';
 import { Button } from '@/shared/components/ui/button';
 
@@ -40,9 +41,8 @@ const SECTIONS = [
 
 /** 말풍선보다 위에 열린 것(사진 확대·모달 창·쪽 메뉴·휴대폰의 쪽 목록 시트). Esc 는 그쪽이 먼저다. */
 const hasUpperLayer = () =>
-  document.querySelector(
-    '[role=dialog][aria-modal=true], [role=dialog][data-state=open], [data-testid=note-page-menu]'
-  ) !== null ||
+  hasModalLayer() ||
+  document.querySelector('[data-testid=note-page-menu]') !== null ||
   (window.innerWidth < 1024 &&
     document.querySelector('[data-testid=note-page-list]') !== null);
 
@@ -92,7 +92,7 @@ const Bubble = ({
           ? { bottom: `calc(${(1 - spot.y) * 100}% + 1.5rem)` }
           : { top: `calc(${spot.y * 100}% + 1.5rem)` }
       }
-      className="rounded-card shadow-popover p-card-pad gap-inline-gap border-ai-mark max-shell:max-h-[34dvh] max-shell:right-14 max-shell:w-[min(calc(100%-4rem),20rem)] absolute right-2 z-20 flex max-h-[min(45dvh,22rem)] w-[min(calc(100%-1rem),20rem)] scroll-mt-20 scroll-mb-28 flex-col overflow-y-auto overscroll-contain border-2 bg-white"
+      className="rounded-card shadow-popover p-card-pad gap-inline-gap border-ai-mark max-shell:max-h-[34dvh] max-shell:right-14 max-shell:w-[min(calc(100%-4rem),20rem)] absolute right-2 z-20 flex max-h-[min(45dvh,22rem)] w-[min(calc(100%-1rem),20rem)] scroll-mt-20 scroll-mb-28 flex-col overflow-hidden border-2 bg-white"
     >
       <div className="flex shrink-0 items-center justify-between">
         <strong className="font-caption-heading text-ai-mark">
@@ -107,65 +107,73 @@ const Bubble = ({
           닫기
         </Button>
       </div>
-      {state.status === 'ready' ? (
-        <>
-          <p className="font-body2-heading text-text-main">
-            {state.comment.summary}
-          </p>
-          {SECTIONS.map(
-            ([key, label]) =>
-              state.comment[key].length > 0 && (
-                <div key={key}>
-                  <h3 className="font-caption-heading text-gray-11">{label}</h3>
-                  <ul className="font-body2-normal text-text-main list-disc pl-4">
-                    {state.comment[key].map((body, index) => (
-                      <li key={index}>{body}</li>
-                    ))}
-                  </ul>
-                </div>
-              )
-          )}
-        </>
-      ) : (
-        <>
-          <p
-            role="status"
-            className="font-body2-normal text-text-main"
-          >
-            {state.message}
-          </p>
-          {state.quota && (
-            <p className="font-caption-normal text-gray-9">{state.quota}</p>
-          )}
-          {state.reload && (
-            <Button
-              type="button"
-              variant="outlined"
-              size="compact"
-              className="min-h-touch-min shrink-0 self-start"
-              onClick={state.reload}
+      {/* 긴 코멘트는 아래 칸만 넘긴다. 머리의 '닫기'는 늘 보인다. */}
+      <div
+        data-testid="note-ai-bubble-body"
+        className="gap-inline-gap flex min-h-0 flex-col overflow-y-auto overscroll-contain"
+      >
+        {state.status === 'ready' ? (
+          <>
+            <p className="font-body2-heading text-text-main">
+              {state.comment.summary}
+            </p>
+            {SECTIONS.map(
+              ([key, label]) =>
+                state.comment[key].length > 0 && (
+                  <div key={key}>
+                    <h3 className="font-caption-heading text-gray-11">
+                      {label}
+                    </h3>
+                    <ul className="font-body2-normal text-text-main list-disc pl-4">
+                      {state.comment[key].map((body, index) => (
+                        <li key={index}>{body}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+            )}
+          </>
+        ) : (
+          <>
+            <p
+              role="status"
+              className="font-body2-normal text-text-main"
             >
-              다시 불러오기
-            </Button>
-          )}
-          {state.status !== 'reading' && state.quota && (
-            <Button
-              type="button"
-              variant="outlined"
-              size="compact"
-              className="min-h-touch-min shrink-0 self-start"
-              disabled={state.status === 'locked'}
-              onClick={() =>
-                generate.mutate({ pageId, versionId: state.versionId })
-              }
-            >
-              {state.status === 'retry'
-                ? 'AI 코멘트 다시 요청'
-                : 'AI 코멘트 요청'}
-            </Button>
-          )}
-        </>
-      )}
+              {state.message}
+            </p>
+            {state.quota && (
+              <p className="font-caption-normal text-gray-9">{state.quota}</p>
+            )}
+            {state.reload && (
+              <Button
+                type="button"
+                variant="outlined"
+                size="compact"
+                className="min-h-touch-min shrink-0 self-start"
+                onClick={state.reload}
+              >
+                다시 불러오기
+              </Button>
+            )}
+            {state.status !== 'reading' && state.quota && (
+              <Button
+                type="button"
+                variant="outlined"
+                size="compact"
+                className="min-h-touch-min shrink-0 self-start"
+                disabled={state.status === 'locked'}
+                onClick={() =>
+                  generate.mutate({ pageId, versionId: state.versionId })
+                }
+              >
+                {state.status === 'retry'
+                  ? 'AI 코멘트 다시 요청'
+                  : 'AI 코멘트 요청'}
+              </Button>
+            )}
+          </>
+        )}
+      </div>
     </aside>
   );
 };

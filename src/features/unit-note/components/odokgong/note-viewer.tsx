@@ -16,7 +16,6 @@ import {
 import { usePageOps } from '@/features/unit-note/hooks/use-page-ops';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { useUnitNoteUploadRows } from '@/features/unit-note/hooks/use-unit-note-upload';
-import { closeAiPin } from '@/features/unit-note/lib/ai-pin-store';
 import { pinNumbers } from '@/features/unit-note/lib/pin-numbers';
 import { ScreenState } from '@/shared/components/screen-state';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
@@ -54,6 +53,7 @@ import { PinAuthorBadge } from './pin-author';
 import { PinBubbles } from './pin-bubbles';
 import { PinHead } from './pin-head';
 import { useLeaveGuard } from './use-leave-guard';
+import { useOpenTeacherPins } from './use-open-teacher-pins';
 
 type NoteViewerProps = {
   nodeId: number;
@@ -206,20 +206,14 @@ export const PinnedPage = ({
 }) => {
   const pins = useNotePins(page.pageId, scope);
   // 시안 note-view .pin2: 표식을 누를 때마다 그 핀의 말풍선이 그림 위에서 열리고 닫힌다(여러 개가 동시에 열릴 수 있다).
-  const [openIds, setOpenIds] = useState<number[]>(
-    initialPinId === undefined ? [] : [initialPinId]
-  );
+  const { openIds, toggle } = useOpenTeacherPins({
+    pageId: page.pageId,
+    pins: pins.data,
+    initialPinId,
+    openAll: initialPinsOpen,
+  });
   const [zoomOpen, setZoomOpen] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
-  // ?pins=open: 핀이 들어오면 선생님 핀 말풍선을 모두 연다(한 번만, 그 뒤 표식을 누르면 하나씩 닫힌다).
-  const openedAll = useRef(false);
-  useEffect(() => {
-    if (!initialPinsOpen || openedAll.current || !pins.data) return;
-    openedAll.current = true;
-    setOpenIds(
-      pins.data.filter((pin) => pin.authorKind === 'TEACHER').map((p) => p.id)
-    );
-  }, [initialPinsOpen, pins.data]);
   /* 핀 글이 들어온 쪽을 화면에 맞춘다(쪽 맞춤). 핀이 있는 쪽이 첫 쪽이라 한 번만 맞추면 된다. */
   const fitted = useRef(false);
   useEffect(() => {
@@ -236,14 +230,7 @@ export const PinnedPage = ({
     resolved: pin.status !== 'OPEN',
     kind: pin.authorKind as 'TEACHER' | 'AI',
     selected: openIds.includes(pin.id),
-    onClick: () => {
-      closeAiPin();
-      setOpenIds((current) =>
-        current.includes(pin.id)
-          ? current.filter((id) => id !== pin.id)
-          : [...current, pin.id]
-      );
-    },
+    onClick: () => toggle(pin.id),
   }));
   const opened = pinsHidden
     ? []

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
 import type { UnitNotePage } from '@/entities/unit-note';
+import { hasModalLayer } from '@/features/unit-note/lib/has-modal-layer';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -86,12 +87,13 @@ export const NotePageList = ({
   // Esc: 쪽 메뉴가 열려 있으면 메뉴부터 닫고, 1023 이하에서는 이어서 아래 시트를 닫는다(1024 이상은 옆에 붙은 칸이라 남는다).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      // 사진 확대 같은 위 창이 열려 있으면 그 창만 닫힌다.
+      if (event.key !== 'Escape' || hasModalLayer()) return;
       if (menuAt !== null) return setMenuAt(null);
       if (window.innerWidth < 1024) onClose();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [menuAt, onClose]);
   const act = (fn: () => void) => {
     setMenuAt(null);

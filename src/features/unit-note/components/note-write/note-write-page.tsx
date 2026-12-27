@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { repository, unitNoteKeys } from '@/entities/unit-note';
-import { scheduleApi } from '@/features/schedule/api/schedule-api';
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
 import { NoteAddAfterButton } from '@/features/unit-note/components/odokgong/note-add-after-button';
 import { NoteFocusBar } from '@/features/unit-note/components/odokgong/note-focus';
@@ -40,6 +39,7 @@ import {
   LIMIT_TEXT,
   canAdd,
 } from '@/features/unit-note/lib/page-ops';
+import { recordNoteWrite } from '@/features/unit-note/lib/record-note-write';
 import { rememberSavedNote } from '@/features/unit-note/lib/saved-note-focus';
 import {
   InkTooLargeError,
@@ -65,9 +65,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { PhotoShrinkError } from '../../lib/draft-photo';
 import {
+  type SaveReward,
+  mergeReward,
   noteRewardText,
   noteSaveToastText,
-  type SaveReward,
 } from '../../model/note-save-reward';
 import { EMPTY_DETAIL, NEW_PAGE } from './new-note-page';
 import { NoteWriteHeader } from './note-write-header';
@@ -341,22 +342,7 @@ export const NoteWritePage = ({
   const afterNoteCreated = (result: { id: number; pageId: number }) => {
     attachLessonRef(result.pageId);
     markAiWait(`page:${result.pageId}`);
-    // 활동 원장은 (학생, ref_type, ref_id) 가 유일하고 시간이 겹치면 거절한다(409 DUPLICATED/OVERLAP).
-    // 쪽(page)을 키로 쓰면 같은 쪽의 두 번째 저장이 늘 409 라서, 저장한 판(version)을 키로 쓰고
-    // 다음 저장의 시작을 이번 끝으로 옮겨 구간이 겹치지 않게 한다.
-    const endedAt = new Date().toISOString();
-    void scheduleApi
-      .createActivitySession({
-        kind: 'NOTE_WRITE',
-        startedAt: startedAt.current,
-        endedAt,
-        refType: 'UNIT_NOTE_VERSION',
-        refId: result.id,
-      })
-      .then(() => {
-        startedAt.current = endedAt;
-      })
-      .catch(() => undefined);
+    recordNoteWrite(result.id, startedAt);
   };
   // 쪽 추가(C12, A328·A329): 지금 쓴 것을 저장하고 빈 쪽을 그 자리에 넣은 뒤 노트 상세(쪽 목록이 있는 화면)로 간다.
   const finishWithAddedPage = async (
@@ -395,6 +381,11 @@ export const NoteWritePage = ({
     await leaveGuard.release();
     router.replace(PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId));
   };
+  // 저장이 중간에 실패하면 서버가 이미 준 EXP 를 쥐고 있다가 다시 저장에 성공했을 때 알린다.
+  const unshownRewardRef = useRef<SaveReward | null>(null);
+  const holdReward = (reward?: SaveReward | null) => {
+    unshownRewardRef.current = mergeReward(unshownRewardRef.current, reward);
+  };
   const save = useMutation({
     mutationFn: async () => {
       perfMark('note-save', 'start');
@@ -404,7 +395,6 @@ export const NoteWritePage = ({
         id: number;
         versionNo: number;
         pageId: number;
-        reward?: SaveReward | null;
       }) => {
         savedResultRef.current = { result, revision: startRevision };
         draft.base.current = result.versionNo;
@@ -417,7 +407,9 @@ export const NoteWritePage = ({
         setTitlePending(false);
         createdPageRef.current = null;
         setSavedRevision(startRevision);
-        return result;
+        const reward = unshownRewardRef.current;
+        unshownRewardRef.current = null;
+        return { ...result, reward };
       };
       // 본문이 이미 저장됐고 그 뒤 고친 것이 없을 때만 제목만 다시 보낸다.
       if (
@@ -461,6 +453,7 @@ export const NoteWritePage = ({
           uploaded?.mediaId
         );
         perfMark('note-save', 'version-done');
+        holdReward(version.reward);
         return finish({ ...version, pageId: targetPageId });
       }
       // 새 노트: 필기를 그림으로 올려 새 쪽을 만들 때 필기 원본도 같은 POST 에 실어 첫 이력으로 남긴다(이력 1개).
@@ -476,6 +469,7 @@ export const NoteWritePage = ({
         ],
       });
       perfMark('note-save', 'pages-done');
+      holdReward(library.reward);
       const created = Math.max(
         ...(library.detail?.pages ?? []).map((page) => page.pageId)
       );
@@ -495,7 +489,6 @@ export const NoteWritePage = ({
         id: first.id,
         versionNo: first.versionNo,
         pageId: created,
-        reward: library.reward,
       });
     },
     onSuccess: async (result) => {

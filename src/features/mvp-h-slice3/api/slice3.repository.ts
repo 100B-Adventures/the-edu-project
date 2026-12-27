@@ -1,5 +1,5 @@
-import type { SaveReward } from '@/features/unit-note/model/note-save-reward';
 import type { HandwritingRef } from '@/entities/handwriting/types';
+import type { SaveReward } from '@/features/unit-note/model/note-save-reward';
 import { api } from '@/shared/api';
 import type { PresignBatchResponse } from '@/shared/components/editor';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
@@ -301,7 +301,9 @@ export const slice3Repository = {
   },
   programDays: () => privateList<ProgramDay>('/student/program/days'),
   programDay: (dayNo: number) =>
-    privateGet<ProgramDay>(`/student/program/days/${dayNo}`),
+    privateGet<ProgramDay & { reward?: SaveReward | null }>(
+      `/student/program/days/${dayNo}`
+    ),
   useBufferCoupon: async (
     couponId: number,
     forDate: string

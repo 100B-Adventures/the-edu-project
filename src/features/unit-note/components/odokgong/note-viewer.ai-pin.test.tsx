@@ -90,4 +90,14 @@ describe('노트 쪽에 AI 핀 연결', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^핀 1/ }));
     expect(screen.queryByTestId('note-ai-bubble')).toBeNull();
   });
+
+  it('T-NOTE-AIPIN-16 AI 핀을 열면 열려 있던 선생님 말풍선이 닫혀 겹치지 않는다', async () => {
+    show();
+    const teacher = await screen.findByRole('button', { name: /^핀 1/ });
+    fireEvent.click(teacher);
+    expect(screen.getByText('선생님 말')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'AI 핀' }));
+    expect(screen.getByTestId('note-ai-bubble')).toBeInTheDocument();
+    expect(screen.queryByText('선생님 말')).toBeNull();
+  });
 });

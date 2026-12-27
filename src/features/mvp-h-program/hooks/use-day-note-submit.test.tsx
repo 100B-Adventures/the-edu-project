@@ -1,3 +1,4 @@
+import { sha256Hex } from '@/entities/handwriting/infrastructure/handwriting.repository';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -193,5 +194,30 @@ describe('useDayNoteSubmit (F-30)', () => {
       true,
     ]);
     expect(mocks.submit).toHaveBeenCalledTimes(2);
+  });
+
+  test('응답만 잃은 제출은 일차 조회의 보상을 돌려준다', async () => {
+    const blob = {
+      arrayBuffer: async () => new TextEncoder().encode('png').buffer,
+    } as unknown as Blob;
+    const sha = await sha256Hex(blob);
+    mocks.upload.mockResolvedValue({ ...REF, pngSha256: sha });
+    mocks.submit.mockRejectedValue(new Error('network'));
+    mocks.programDay.mockResolvedValue({
+      submitted: true,
+      handwritingImageUrl: 'https://img.test/a.png',
+      reward: { exp: 10 },
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, blob: async () => blob })
+    );
+    const result = setup();
+    let reward: unknown;
+    await act(async () => {
+      reward = await result.current.submit(input);
+    });
+    expect(reward).toEqual({ exp: 10 });
+    vi.unstubAllGlobals();
   });
 });

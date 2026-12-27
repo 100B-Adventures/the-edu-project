@@ -28,6 +28,9 @@ export const HomeDeclarations = ({ items }: { items: readonly FeedItem[] }) => (
     </div>
     {/* 시안은 카드가 둘 이상일 때의 흐름만 정했다. 한 장이면 흘려보내지 않는다(빈칸이 된다). */}
     <ul
+      // 흐르는 카드에는 누를 것이 없어 목록 자체가 초점을 받아야 키보드로 멈출 수 있다.
+      tabIndex={items.length > 1 ? 0 : undefined}
+      aria-label="공개선언 목록"
       className={`flex gap-3 overflow-hidden ${items.length > 1 ? 'odok-declaration-flow' : ''}`}
     >
       {items.map((item) => {
