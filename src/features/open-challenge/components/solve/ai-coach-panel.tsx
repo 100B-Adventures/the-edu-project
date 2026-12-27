@@ -11,7 +11,7 @@ import {
 import { OdokLogo } from '@/features/app-shell/components/odok-logo';
 import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { useSolutionViewCostQuery } from '@/features/point/hooks/use-point';
-import { type Stroke, useDrawingUpload } from '@/shared/components/drawing';
+import type { Stroke } from '@/shared/components/drawing';
 import { Button, Dialog } from '@/shared/components/ui';
 import { PUBLIC } from '@/shared/constants';
 import { ShowErrorToast, cn } from '@/shared/lib';
@@ -33,6 +33,7 @@ import { CoachSolutionButton } from './coach-solution-button';
 import { GuestCoachPanel } from './guest-coach-panel';
 import { MarkdownMessage } from './markdown-message';
 import { useCoachScroll } from './use-coach-scroll';
+import { useSolutionHandwriting } from './use-solution-handwriting';
 
 type AiCoachProgressStep = 'concept' | 'approach' | 'hint' | 'final';
 type AiCoachMessageRole = 'ai' | 'user';
@@ -226,13 +227,8 @@ export const AiCoachPanel = ({
   const createSessionMutation = useCreateAiCoachingSessionMutation();
   const sendMessageMutation = useSendAiCoachingMessageMutation();
   const solutionMutation = useChallengeSolutionMutation();
-  const { uploadDrawingAsync, isUploading: isUploadingDrawing } =
-    useDrawingUpload('PENDING_ATTACHMENT', { ownNotice: true });
-  // 같은 strokes 를 중복 업로드하지 않도록 마지막 업로드 결과를 캐시한다.
-  const lastDrawingUploadRef = useRef<{
-    strokes: Stroke[];
-    mediaId: string;
-  } | null>(null);
+  const { uploadSolutionMediaId, isUploading: isUploadingDrawing } =
+    useSolutionHandwriting(drawingStrokes);
   // 풀이 이미지 업로드 실패 시, 사용자가 "재시도" / "이미지 없이 보내기"를
   // 고를 때까지 보류해두는 원본 메시지(A-2: 무음 삼킴 금지).
   const pendingMessageRef = useRef<{
@@ -367,19 +363,6 @@ export const AiCoachPanel = ({
       hasStartedSessionRef.current = false;
       return null;
     }
-  };
-
-  // 현재 손글씨 풀이 스냅샷을 업로드해 media_id 를 얻는다(있을 때만).
-  // 같은 strokes 면 이전 업로드를 재사용한다. 업로드 실패는 여기서 삼키지 않고
-  // 그대로 던진다. 호출부(sendMessage)가 사용자에게 실패를 표면화한다(A-2).
-  const uploadSolutionMediaId = async (): Promise<string | undefined> => {
-    if (drawingStrokes.length === 0) return undefined;
-    if (lastDrawingUploadRef.current?.strokes === drawingStrokes) {
-      return lastDrawingUploadRef.current.mediaId;
-    }
-    const { mediaId } = await uploadDrawingAsync(drawingStrokes);
-    lastDrawingUploadRef.current = { strokes: drawingStrokes, mediaId };
-    return mediaId;
   };
 
   const sendMessage = async (

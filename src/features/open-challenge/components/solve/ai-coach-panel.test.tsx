@@ -1,6 +1,8 @@
+import { conceptNoteCommentRepository } from '@/entities/concept-note-comment';
 import { repository } from '@/entities/open-challenge';
 import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { useSolutionViewCostQuery } from '@/features/point/hooks/use-point';
+import { useMemberStore } from '@/store';
 import { renderWithProviders } from '@/tests/utils';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -517,7 +519,23 @@ describe('mvph 디자인 QA F5: 해설이 무료인 화면의 AI 질문 창', ()
 });
 
 describe('AiCoachPanel AI 전송 안내 줄', () => {
-  afterEach(cleanup);
+  // 안내의 전제: AI 처리에 동의한 학생. 꺼짐·선생님은 ai-send-notice.test 가 본다.
+  beforeEach(() => {
+    useMemberStore.getState().setMember({
+      id: 1,
+      email: 'a@example.com',
+      name: 'a',
+      role: 'ROLE_STUDENT',
+    });
+    vi.spyOn(conceptNoteCommentRepository, 'getAiConsent').mockResolvedValue({
+      granted: true,
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    useMemberStore.setState({ member: null });
+    vi.restoreAllMocks();
+  });
 
   const panel = (props: Partial<Parameters<typeof AiCoachPanel>[0]> = {}) =>
     renderWithProviders(
@@ -532,16 +550,16 @@ describe('AiCoachPanel AI 전송 안내 줄', () => {
       />
     );
 
-  test('필기가 없으면 질문만 보낸다고 알린다', () => {
+  test('필기가 없으면 질문만 보낸다고 알린다', async () => {
     panel();
-    expect(screen.getByText('질문을 AI에 보내요.')).toBeInTheDocument();
+    expect(await screen.findByText('질문을 AI에 보내요.')).toBeInTheDocument();
     expect(screen.queryByText(/풀이 필기를 AI에/)).toBeNull();
   });
 
-  test('필기가 있으면 질문과 필기를 보낸다고 알린다', () => {
+  test('필기가 있으면 질문과 필기를 보낸다고 알린다', async () => {
     panel({ drawingStrokes: [{}] as never });
     expect(
-      screen.getByText('질문과 지금 풀이 필기를 AI에 보내요.')
+      await screen.findByText('질문과 지금 풀이 필기를 AI에 보내요.')
     ).toBeInTheDocument();
   });
 

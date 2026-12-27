@@ -21,7 +21,7 @@ export const AiConsentPrompt = () => {
         {AI_CONSENT_OFF_MESSAGE}
       </p>
       <p className="font-caption-normal text-gray-9">
-        켜면 개념노트의 필기와 붙인 사진을 AI에 보내요.
+        켜면 개념노트의 필기와 붙인 사진, 문제 풀이의 필기를 AI에 보내요.
       </p>
       {setConsent.isError && (
         <p

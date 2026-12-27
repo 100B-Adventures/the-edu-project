@@ -29,11 +29,12 @@ export const AiConsentSettings = () => {
           <span className="font-body1-heading">AI 코멘트 받기</span>
         </div>
         <p className="text-text-sub2 font-caption-normal mt-2">
-          켜면 개념노트의 필기와 붙인 사진을 AI에 보내 코멘트와 개념 후보를
-          만들어요.
+          켜면 개념노트의 필기와 붙인 사진, 문제 풀이의 필기를 AI에 보내요.
+          개념노트로는 코멘트와 개념 후보를 만들고, AI 질문은 풀이를 보고
+          답해요.
           <br />
-          끄면 더 보내지 않아요. 이미 받은 코멘트는 남고, 노트 저장과 EXP는
-          그대로예요.
+          끄면 더 보내지 않고, AI 질문은 필기 없이 글로만 답해요. 이미 받은
+          코멘트는 남고, 노트 저장과 EXP는 그대로예요.
         </p>
         {setConsent.isError && (
           <p
