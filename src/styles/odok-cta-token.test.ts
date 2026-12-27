@@ -39,4 +39,11 @@ describe('odok-cta 토큰 (시안 --acc / --acc-deep 분리)', () => {
     expect(acc![1]).toMatch(/--color-orange-9:\s*var\(--odok-acc\)/);
     expect(acc![1]).not.toMatch(/odok-cta/);
   });
+
+  it('CTA-5 비회원 /level 은 단추만 #b8380f 로 바꾼다', () => {
+    const level = css('mvp-h-shell.css').match(
+      /body:has\(\[data-odok-level\]\)\s*\{([^}]*)\}/
+    );
+    expect(level![1]).toMatch(/--color-odok-cta:\s*var\(--odok-acc-deep\)/);
+  });
 });

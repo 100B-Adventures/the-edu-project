@@ -44,7 +44,15 @@ const VIEW_TABS: Array<{
   { view: 'unit', label: '단원별', icon: BookOpenText },
 ];
 
-const toCardsQuery = (view: ReviewView, filter: Filter): ReviewCardsQuery => {
+const VIEW_LABEL = Object.fromEntries(
+  VIEW_TABS.map((tab) => [tab.view, tab.label])
+) as Record<ReviewView, string>;
+
+const toCardsQuery = (
+  view: ReviewView,
+  filter: Filter,
+  showAll: boolean
+): ReviewCardsQuery => {
   if (view === 'curve' && filter.kind === 'bucket') {
     return { view: 'curve', bucket: filter.intervalDays };
   }
@@ -54,6 +62,8 @@ const toCardsQuery = (view: ReviewView, filter: Filter): ReviewCardsQuery => {
   if (view === 'unit' && filter.kind === 'unit') {
     return { view: 'unit', nodeId: filter.nodeId };
   }
+  // 망각곡선 첫 목록 '이제 풀 때' 는 머리의 '오늘 다시 풀 문제' 와 같은 기준(지금 때가 된 것)이다.
+  if (view === 'curve' && !showAll) return { view: 'due' };
   return { view: 'curve' };
 };
 
@@ -136,11 +146,13 @@ export const ReviewHome = () => {
   }
 
   const overview = overviewQuery.data;
-  const cardsQuery = toCardsQuery(view, filter);
+  const cardsQuery = toCardsQuery(view, filter, showAll);
   const cardsTitle =
     filter.kind === 'bucket'
       ? `${filter.intervalDays}일 지난 문제`
-      : '이제 풀 때';
+      : cardsQuery.view === 'due'
+        ? '이제 풀 때'
+        : `${VIEW_LABEL[view]} · 전체`;
 
   return (
     <div className={cn(bodyClass, 'mx-auto flex w-full flex-col')}>

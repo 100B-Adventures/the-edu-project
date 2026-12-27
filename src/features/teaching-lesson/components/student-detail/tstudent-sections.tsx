@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import type { StudentOverview } from '@/entities/shell';
 import { monthDayLabel } from '@/features/app-shell/model/format';
+import { useShellSub } from '@/features/app-shell/model/shell-sub';
 import { STUCK_REASON_LABEL } from '@/features/review/review-labels';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
@@ -117,7 +118,19 @@ export const ProfileCard = ({ overview }: { overview: StudentOverview }) => {
   const { profile, counts, activity14d } = overview;
   const streak = studyStreak(activity14d);
   const unanswered = unansweredQuestionChip(overview.stuck);
-  const school = schoolText(profile.schoolLabel);
+  // 시안 t-student 이름 아래 줄. 서버가 값을 준 항목만 잇는다.
+  const intro = [
+    schoolText(profile.schoolLabel),
+    profile.programDayNo ? `${profile.programDayNo}일차` : null,
+    profile.levelTestExpectedGrade
+      ? `레벨 테스트 예상 ${profile.levelTestExpectedGrade}등급`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  useShellSub(
+    profile.roomStudentCount ? `담당 ${profile.roomStudentCount}명` : ''
+  );
   return (
     <section
       aria-label="학생 요약"
@@ -134,8 +147,8 @@ export const ProfileCard = ({ overview }: { overview: StudentOverview }) => {
         <h1 className="tstu-name font-display-2 text-text-main">
           {profile.name}
         </h1>
-        {school && (
-          <p className="font-body2-heading text-gray-10 mt-1.5">{school}</p>
+        {intro && (
+          <p className="font-body2-heading text-gray-10 mt-1.5">{intro}</p>
         )}
         <div className="gap-content-gap mt-2.5 flex flex-wrap">
           {streak > 0 && (

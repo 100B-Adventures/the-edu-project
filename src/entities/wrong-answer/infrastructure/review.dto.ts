@@ -37,7 +37,12 @@ const overview = z.object({
   curve: z
     .object({
       buckets: z.array(
-        z.object({ intervalDays: z.number(), count: z.number() })
+        z.object({
+          intervalDays: z.number(),
+          count: z.number(),
+          // 화면이 서버보다 먼저 배포되면 없다.
+          dueCount: z.number().optional(),
+        })
       ),
       dueNow: z.number(),
       soonForget: z.object({ tomorrow: z.number(), dayAfter: z.number() }),

@@ -136,6 +136,47 @@ describe('시험 항목 S17 N회독 홈', () => {
     );
   });
 
+  it('S17-7 첫 목록은 때가 된 문제만 부르고, 말풍선은 가장 많이 밀린 칸 하나에 전체 수로 뜬다', async () => {
+    const user = userEvent.setup();
+    mocks.get.mockImplementation((url: string, config) =>
+      url === '/student/review/overview'
+        ? Promise.resolve({
+            ...OVERVIEW,
+            curve: {
+              ...OVERVIEW.curve,
+              buckets: [
+                { intervalDays: 1, count: 2, dueCount: 1 },
+                { intervalDays: 3, count: 1, dueCount: 0 },
+                { intervalDays: 7, count: 4, dueCount: 2 },
+              ],
+            },
+          })
+        : routeGet(url, config)
+    );
+    renderWithQuery(<ReviewHome />);
+
+    expect(await screen.findByTestId('review-due-bubble')).toHaveTextContent(
+      '이제 풀 때 · 3문제'
+    );
+    expect(screen.getByTestId('review-due-bubble')).toHaveClass('left-[57%]');
+    const [one, three, seven] = screen.getAllByTestId('review-bucket');
+    expect(one).toHaveAttribute('data-due', 'true');
+    expect(three).not.toHaveAttribute('data-due');
+    expect(seven).toHaveAttribute('aria-pressed', 'false');
+    const views = () =>
+      mocks.get.mock.calls
+        .filter((call) => call[0] === '/student/review/cards')
+        .map((call) => call[1]?.params?.view);
+    await waitFor(() => expect(views()).toContain('due'));
+    expect(views()).not.toContain('curve');
+
+    await user.click(screen.getByTestId('review-all-view'));
+    await waitFor(() => expect(views()).toContain('curve'));
+    expect(
+      screen.getByRole('heading', { name: '망각곡선 · 전체' })
+    ).toBeInTheDocument();
+  });
+
   it('S17-5 개요 호출이 실패하면 오류 상태와 다시 시도 버튼을 보인다', async () => {
     mocks.get.mockRejectedValue(new Error('boom'));
     renderWithQuery(<ReviewHome />);

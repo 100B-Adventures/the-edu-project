@@ -230,6 +230,22 @@ export const QuestSection = ({
   );
 };
 
+/** 곡선 위 각 간격의 점. 그 칸에 말풍선이 오면 점선 대신 실선과 점을 찍는다. */
+const CURVE_POINTS = [
+  { day: 1, x: 160, y: 62 },
+  { day: 3, x: 310, y: 96 },
+  { day: 7, x: 570, y: 124 },
+  { day: 14, x: 940, y: 132 },
+];
+
+/** 말풍선 자리. 양 끝 칸은 좁은 폭에서 잘리지 않게 가장자리에 맞춘다. */
+const BUBBLE_POS: Record<number, string> = {
+  1: '-top-28 left-[2%] shell:left-[16%] shell:-translate-x-1/2',
+  3: '-top-20 left-[31%] -translate-x-1/2',
+  7: '-top-20 left-[57%] -translate-x-1/2',
+  14: '-top-20 right-[6%]',
+};
+
 /** 시안 review.html .cx 단추 자리. 14일은 오른쪽 끝에 맞춘다(translateX(-100%)). */
 const BUCKET_POS: Record<number, string> = {
   1: 'left-[16%] -translate-x-1/2',
@@ -247,108 +263,134 @@ export const CurvePanel = ({
   curve: NonNullable<ReviewOverview['curve']>;
   filter: Filter;
   onPick: (intervalDays: number) => void;
-}) => (
-  <section
-    aria-label="망각곡선"
-    className="border-line-line1 rounded-section p-card-pad border"
-  >
-    <div className="flex items-baseline">
-      <h2 className="font-headline2-heading text-text-main">망각곡선</h2>
-      <span className="font-body2-heading text-text-sub1 ml-auto">
-        오늘 다시 풀 문제{' '}
-        <b className="text-orange-10 font-headline2-heading">{curve.dueNow}</b>
-      </span>
-    </div>
-    <svg
-      viewBox="0 0 1000 150"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-      className="mt-2 h-28 w-full"
+}) => {
+  // 말풍선은 하나다(시안 .cx b). 여러 칸이 때가 됐으면 가장 많이 밀린 칸 위에 두고, 같으면 긴 간격을 고른다.
+  const peak = curve.buckets.reduce<number | null>(
+    (best, bucket) =>
+      (bucket.dueCount ?? 0) > 0 &&
+      (bucket.dueCount ?? 0) >=
+        (curve.buckets.find((b) => b.intervalDays === best)?.dueCount ?? 0)
+        ? bucket.intervalDays
+        : best,
+    null
+  );
+  // 서버가 칸별 수를 주기 전(배포 순서)에는 시안 자리(7일) 점만 남긴다.
+  const marked = peak ?? 7;
+  return (
+    <section
+      aria-label="망각곡선"
+      className="border-line-line1 rounded-section p-card-pad border"
     >
-      <path
-        d="M20 14 C120 70 220 100 400 118 S800 130 980 132"
-        fill="none"
-        className="stroke-orange-9"
-        strokeWidth="3"
-      />
-      <path
-        d="M20 14 C120 70 220 100 400 118 S800 130 980 132 L980 140 L20 140z"
-        className="fill-orange-9/10"
-      />
-      <line
-        x1="20"
-        y1="140"
-        x2="980"
-        y2="140"
-        className="stroke-gray-4"
-      />
-      <g
-        className="stroke-orange-9"
-        strokeWidth="3"
+      <div className="flex items-baseline">
+        <h2 className="font-headline2-heading text-text-main">망각곡선</h2>
+        <span className="font-body2-heading text-text-sub1 ml-auto">
+          오늘 다시 풀 문제{' '}
+          <b className="text-orange-10 font-headline2-heading">
+            {curve.dueNow}
+          </b>
+        </span>
+      </div>
+      <svg
+        viewBox="0 0 1000 150"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="mt-2 h-28 w-full"
       >
-        <line
-          x1="160"
-          y1="62"
-          x2="160"
-          y2="140"
-          strokeDasharray="4 4"
+        <path
+          d="M20 14 C120 70 220 100 400 118 S800 130 980 132"
+          fill="none"
+          className="stroke-orange-9"
+          strokeWidth="3"
+        />
+        <path
+          d="M20 14 C120 70 220 100 400 118 S800 130 980 132 L980 140 L20 140z"
+          className="fill-orange-9/10"
         />
         <line
-          x1="310"
-          y1="96"
-          x2="310"
+          x1="20"
+          y1="140"
+          x2="980"
           y2="140"
-          strokeDasharray="4 4"
+          className="stroke-gray-4"
         />
-        <line
-          x1="570"
-          y1="124"
-          x2="570"
-          y2="140"
-        />
-      </g>
-      <circle
-        cx="570"
-        cy="124"
-        r="9"
-        className="fill-orange-9"
-      />
-    </svg>
-    {/* 시안 review.html .cx: 날짜 단추를 곡선 안 그 날짜 자리(left 16·31·57·94%)에 놓는다 */}
-    <div
-      data-testid="review-curve-axis"
-      className="relative mt-1 h-9"
-    >
-      <span className="font-caption-heading text-gray-9 absolute top-1 left-[2%] -translate-x-1/2">
-        푼 날
-      </span>
-      {curve.buckets.map((bucket) => {
-        const on =
-          filter.kind === 'bucket' &&
-          filter.intervalDays === bucket.intervalDays;
-        const pos = BUCKET_POS[bucket.intervalDays] ?? 'left-[50%]';
-        return (
-          <Button
-            key={bucket.intervalDays}
-            variant="unstyled"
-            onClick={() => onPick(bucket.intervalDays)}
-            aria-pressed={on}
-            data-testid="review-bucket"
+        <g
+          className="stroke-orange-9"
+          strokeWidth="3"
+        >
+          {CURVE_POINTS.map((point) =>
+            point.day !== marked && point.day === 14 ? null : (
+              <line
+                key={point.day}
+                x1={point.x}
+                y1={point.y}
+                x2={point.x}
+                y2="140"
+                strokeDasharray={point.day === marked ? undefined : '4 4'}
+              />
+            )
+          )}
+        </g>
+        {CURVE_POINTS.filter((point) => point.day === marked).map((point) => (
+          <circle
+            key={point.day}
+            cx={point.x}
+            cy={point.y}
+            r="9"
+            className="fill-orange-9"
+          />
+        ))}
+      </svg>
+      {/* 시안 review.html .cx: 날짜 단추를 곡선 안 그 날짜 자리(left 16·31·57·94%)에 놓는다 */}
+      <div
+        data-testid="review-curve-axis"
+        className="relative mt-1 h-9"
+      >
+        {peak !== null && (
+          <b
+            data-testid="review-due-bubble"
             className={cn(
-              'font-caption-heading max-shell:px-1.5 absolute top-0 inline-flex min-h-8 items-center rounded-full border px-2.5 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
-              pos,
-              on
-                ? 'border-orange-9 bg-orange-9 text-white'
-                : 'border-line-line1 text-text-main hover:bg-gray-1 bg-white'
+              'bg-gray-12 font-caption-heading rounded-pill absolute px-3 py-1 whitespace-nowrap text-white',
+              BUBBLE_POS[peak] ?? 'left-[50%]'
             )}
           >
-            {bucket.intervalDays}일 · {bucket.count}
-          </Button>
-        );
-      })}
-    </div>
-  </section>
-);
+            이제 풀 때 · {curve.dueNow}문제
+          </b>
+        )}
+        <span className="font-caption-heading text-gray-9 absolute top-1 left-[2%] -translate-x-1/2">
+          푼 날
+        </span>
+        {curve.buckets.map((bucket) => {
+          const on =
+            filter.kind === 'bucket' &&
+            filter.intervalDays === bucket.intervalDays;
+          const due = (bucket.dueCount ?? 0) > 0;
+          const pos = BUCKET_POS[bucket.intervalDays] ?? 'left-[50%]';
+          return (
+            <Button
+              key={bucket.intervalDays}
+              variant="unstyled"
+              onClick={() => onPick(bucket.intervalDays)}
+              aria-pressed={on}
+              data-testid="review-bucket"
+              data-due={due || undefined}
+              className={cn(
+                'font-caption-heading max-shell:px-1.5 absolute top-0 inline-flex min-h-8 items-center rounded-full border px-2.5 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
+                pos,
+                // 주황 채움 = 지금 때가 된 칸, 검은 테 = 고른 칸.
+                due
+                  ? 'border-orange-9 bg-orange-9 text-white'
+                  : 'border-line-line1 text-text-main hover:bg-gray-1 bg-white',
+                on && 'ring-gray-12 ring-2 ring-offset-1'
+              )}
+            >
+              {bucket.intervalDays}일 · {bucket.count}
+            </Button>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
 
 export const SituationPanel = ({
   situation,
@@ -514,6 +556,10 @@ export const CardGrid = ({
   }, [showAll, hasNextPage, isFetchingNextPage, fetchNextPage]);
   const items = cardsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const totalCount = cardsQuery.data?.pages[0]?.totalCount ?? 0;
+  // 상황·간격으로 좁히지 않은 목록(전체, 때가 된 것)이 비면 '문제가 아예 없을 때' 문구를 쓴다.
+  const noneAtAll =
+    query.view === 'due' ||
+    (query.view === 'curve' && query.bucket === undefined);
   return (
     <section>
       <div className="mb-3 flex items-baseline gap-2">
@@ -545,12 +591,12 @@ export const CardGrid = ({
         <EmptyState
           // 시안 review.html:256 필터에 맞는 문제가 없을 때 / :280 문제가 아예 없을 때(#st=empty).
           title={
-            query.view === 'curve' && query.bucket === undefined
+            noneAtAll
               ? '아직 다시 풀 문제가 없어요'
               : '이 상황의 문제는 오늘 없어요'
           }
           description={
-            query.view === 'curve' && query.bucket === undefined
+            noneAtAll
               ? '유형 연습에서 풀다 멈추거나 오래 걸린 문제가 여기로 와요'
               : undefined
           }

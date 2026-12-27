@@ -492,6 +492,10 @@ body:has([data-odok-home]) {
 body:has([data-odok-accent]) {
   --color-orange-9: var(--odok-acc);
 }
+/* 비회원 /level(시안 level.anon): 강조는 위 data-odok-accent, 로그인·주요 단추는 #b8380f. */
+body:has([data-odok-level]) {
+  --color-odok-cta: var(--odok-acc-deep);
+}
 
 /* 시안 today.html·p58-day.html:7 은 body 바탕이 흰색이다(그 밖 화면은 _shell.css 의 --bg 베이지). 이 두 화면 루트의 data-odok-white 가 학생 셸 바탕을 흰색으로 바꾼다. */
 [data-odok-shell]:has([data-odok-white]) {

@@ -128,6 +128,7 @@ export const PerformancePage = () => {
       at: message.regDate,
       source: 'message' as const,
       text: messageText(message),
+      teacherName: message.teacherName ?? undefined,
       weekStart: mondayOf(message.regDate),
     }))
     .filter((message) => message.text);

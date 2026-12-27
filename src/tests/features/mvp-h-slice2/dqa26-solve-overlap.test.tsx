@@ -36,8 +36,10 @@ describe('DQA-26 아래 막대와 겹침', () => {
     expect(column.className).toContain('max-shell:absolute');
     expect(column.className).toContain('max-shell:bottom-0');
     expect(column.className).toContain('max-shell:-top-24');
-    // 1024 이상은 감싼 칸이 없는 것과 같아 지금 배치 그대로다.
-    expect(column.className).toContain('shell:contents');
+    // 1024 이상 풀이 화면은 감싼 칸이 화면 아래 끝까지 이어지는 세로줄이다(시안 solve.html .rrail bottom:0).
+    expect(column.className).toContain('shell:self-stretch');
+    expect(column.className).toContain('shell:border-l');
+    expect(column.className).not.toContain('shell:contents');
   });
 
   it('전체 화면 본문은 막대 높이만큼 아래를 비우고 내용만큼 늘어난다', async () => {

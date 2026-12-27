@@ -1161,13 +1161,38 @@ body {
   }
 }
 
-/* 1023 이하는 전부 모바일 규격이다(standard-design.md §17.5). 768~1023 의 태블릿 폭도 44px 를 지킨다. */
+/* 1023 이하는 전부 모바일 규격이다(standard-design.md §17.5). 768~1023 의 태블릿 폭도 44px 를 지킨다.
+   이 규칙은 layer 밖이라 min-h-* 유틸을 이긴다. 44px 보다 큰 min-h 를 쓰는 칸은 높이 규칙에서 빼야 줄지 않는다. */
 @media (max-width: 1023.98px) {
   :where(button, [role='button'], [role='tab'], summary, label[for]):not(
       :disabled
     ) {
     min-width: var(--spacing-touch-min);
+  }
+
+  :where(button, [role='button'], [role='tab'], summary, label[for]):not(
+      :disabled,
+      :where(
+        .min-h-12,
+        .max-shell\:min-h-12,
+        .min-h-13,
+        .min-h-14,
+        .min-h-14\.5,
+        .min-h-15,
+        .min-h-16,
+        .min-h-16\.5,
+        .min-h-control-md,
+        .max-shell\:min-h-control-md,
+        .min-h-control-lg,
+        .min-h-control-xl
+      )
+    ) {
     min-height: var(--spacing-touch-min);
+  }
+
+  /* 알림 닫기 × 는 44px 누름 칸이 된다. 그 폭만큼 글을 비켜 마지막 글자를 덮지 않게 한다. */
+  .Toastify__toast:has(> .Toastify__close-button) {
+    padding-right: 3.25rem;
   }
 
   .tsqd-open-btn-container button {

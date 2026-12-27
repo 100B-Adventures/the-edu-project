@@ -54,4 +54,19 @@ describe('58일 길 주 한 칸(시안 p58-path .wk)', () => {
     ]);
     expect(screen.getByAltText('1주 개념노트')).toBeVisible();
   });
+
+  it('T-P58-WEEK-4 "지금 여기" 는 오늘 칸 위에 하나만 뜨고, 주 끝 칸이면 오른쪽 가장자리에 맞춘다', () => {
+    render(
+      <ProgramWeekRow
+        week={1}
+        days={[day(1, '1일차'), day(2, '2일차'), day(3, '3일차')]}
+        currentDay={3}
+        selectedDay={null}
+        onSelect={vi.fn()}
+      />
+    );
+    const badge = screen.getByText('지금 여기');
+    expect(screen.getByTestId('p58-node-3')).toContainElement(badge);
+    expect(badge).toHaveClass('right-0');
+  });
 });
