@@ -24,6 +24,7 @@ import {
   isMvpHShellEnabled,
   isMvpHSliceEnabled,
 } from '@/shared/lib/mvp-h-slice';
+import { useIsRestoring } from '@tanstack/react-query';
 import axios from 'axios';
 import {
   Bot,
@@ -43,6 +44,7 @@ import {
   useStartChallengeAttemptMutation,
   useSubmitChallengeAnswerMutation,
 } from '../../hooks/use-open-challenge';
+import { bumpGuestSolvedCount } from '../../model/guest-solved-count';
 import { SignupSheet } from '../guest/signup-sheet';
 import { AiCoachPanel } from './ai-coach-panel';
 import { ChallengeHistoryDialog } from './challenge-history-dialog';
@@ -67,7 +69,6 @@ type ChallengeSolveClientProps = {
 
 // FDD F-14: 도전장 링크당 한 문제를 가입 없이 풀 수 있다.
 const GUEST_FREE_LIMIT = 1;
-const GUEST_SOLVED_COUNT_KEY = 'oc-guest-solved-count';
 
 // 집중 모드: 손풀이 칸 높이. 기본은 현행 440(SolutionDrawingPad 기본값)을 유지하고,
 // 집중 모드를 켜면 크게 키운다. 시안 v2가 정한 웹 400 / 태블릿 600 목표를 하나의 값으로
@@ -96,21 +97,6 @@ const readAiPanelWidth = (): number => {
   const parsed = raw ? Number.parseInt(raw, 10) : NaN;
   if (!Number.isFinite(parsed)) return AI_PANEL_NARROW_WIDTH;
   return Math.min(Math.max(parsed, AI_PANEL_MIN_WIDTH), AI_PANEL_MAX_WIDTH);
-};
-
-const readGuestSolvedCount = (): number => {
-  if (typeof window === 'undefined') return 0;
-  const raw = window.localStorage.getItem(GUEST_SOLVED_COUNT_KEY);
-  const parsed = raw ? Number.parseInt(raw, 10) : 0;
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-};
-
-const bumpGuestSolvedCount = (): number => {
-  const next = readGuestSolvedCount() + 1;
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem(GUEST_SOLVED_COUNT_KEY, String(next));
-  }
-  return next;
 };
 
 export const ChallengeSolveClient = ({
@@ -176,6 +162,8 @@ export const ChallengeSolveClient = ({
     error: challengeError,
     refetch: refetchChallenge,
   } = useOpenChallengeDetailQuery(challengeId);
+  // 서버 렌더·하이드레이션 중에는 조회가 시작 전이라 isLoading 이 false 다. '아직 안 받음'이지 '없는 문제'가 아니다.
+  const isRestoring = useIsRestoring();
   const { data: coachOpening } = useCoachOpeningQuery(challengeId);
   const { data: invitePreview } = usePublicInvitePreviewQuery(inviteToken, {
     enabled: inviteToken.length > 0,
@@ -514,6 +502,7 @@ export const ChallengeSolveClient = ({
   };
 
   if (
+    isRestoring ||
     isChallengeLoading ||
     submittedNote.isChecking ||
     submittedNoteId !== null

@@ -2,6 +2,7 @@ import mockRouter from 'next-router-mock';
 import { useSearchParams } from 'next/navigation';
 
 import { renderWithProviders } from '@/tests/utils';
+import { IsRestoringProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -799,5 +800,46 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
     await waitFor(() =>
       expect(mockRouter.asPath).toBe('/dashboard/student/solution-notes/88')
     );
+  });
+});
+
+describe('자료를 아직 안 받은 상태와 오류를 나눈다', () => {
+  beforeEach(() => {
+    Object.values(solveMocks).forEach((mock) => mock.mockReset());
+    solveMocks.invitePreview.mockReturnValue({ data: undefined });
+    solveMocks.challengeHistory.mockReturnValue({ data: undefined });
+    solveMocks.submittedNote.mockReturnValue({
+      isChecking: false,
+      noteId: null,
+    });
+  });
+  afterEach(() => cleanup());
+
+  const renderWhile = (restoring: boolean) => {
+    // 서버 렌더·하이드레이션 중과 끈 조회의 결과가 같다: 자료 없음, isLoading false, 오류 아님.
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+      error: null,
+    } as never);
+    renderWithProviders(
+      <IsRestoringProvider value={restoring}>
+        <ChallengeSolveClient
+          challengeId={CHALLENGE_ID}
+          isLoggedIn
+        />
+      </IsRestoringProvider>
+    );
+  };
+
+  test('T-SOLVE-LOAD-1 복원 중에는 "문제를 찾을 수 없어요" 대신 스켈레톤', () => {
+    renderWhile(true);
+    expect(screen.queryByTestId('solve-load-error')).not.toBeInTheDocument();
+  });
+
+  test('T-SOLVE-LOAD-2 복원이 끝났는데 자료가 없으면 스켈레톤에 갇히지 않는다', () => {
+    renderWhile(false);
+    expect(screen.getByTestId('solve-load-error')).toBeInTheDocument();
   });
 });

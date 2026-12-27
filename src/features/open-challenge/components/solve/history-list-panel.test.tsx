@@ -1,4 +1,5 @@
 import { renderWithProviders } from '@/tests/utils';
+import { IsRestoringProvider } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -105,5 +106,16 @@ describe('HistoryListPanel 공개한 손풀이 내리기', () => {
     expect(
       screen.queryByRole('button', { name: '공개한 손풀이 내리기' })
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('HistoryListPanel 불러오기 전', () => {
+  test('T-HIST-LOAD 복원 중에는 "불러오지 못했어요"를 보이지 않는다', () => {
+    renderWithProviders(
+      <IsRestoringProvider value>
+        <HistoryListPanel challengeId="999" />
+      </IsRestoringProvider>
+    );
+    expect(screen.queryByText('예전 풀이를 불러오지 못했어요.')).toBeNull();
   });
 });

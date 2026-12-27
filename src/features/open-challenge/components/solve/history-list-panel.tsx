@@ -11,7 +11,7 @@ import {
 import { STUCK_REASON_LABEL } from '@/features/review/review-labels';
 import { MiniSpinner } from '@/shared/components/loading';
 import { Button } from '@/shared/components/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useIsRestoring, useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 
 import { SharedDrawingWithdraw } from './shared-drawing-withdraw';
@@ -84,7 +84,9 @@ const HistoryList = ({ challengeId }: HistoryListPanelProps) => {
     enabled: Number.isInteger(id) && id > 0,
   });
   const [openId, setOpenId] = useState<number | null>(null);
-  if (isLoading) {
+  // 하이드레이션 중에는 조회 시작 전이라 isLoading 이 false 다. 아직 안 받은 것을 실패로 말하지 않는다.
+  const isRestoring = useIsRestoring();
+  if (isLoading || isRestoring) {
     return (
       <div className="flex justify-center py-6">
         <MiniSpinner />
