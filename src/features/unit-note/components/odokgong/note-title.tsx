@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useRenameUnitNote } from '@/features/unit-note/hooks/use-unit-note-query';
 import { Button } from '@/shared/components/ui/button';
+import { OWN_NOTICE, rejectionReason } from '@/shared/lib/is-globally-notified';
 import { cn } from '@/shared/lib/utils';
 
 export const NOTE_TITLE_MAX = 80;
@@ -28,10 +29,11 @@ export const NoteTitle = ({
   fallback,
   className,
 }: NoteTitleProps) => {
-  const rename = useRenameUnitNote(nodeId);
+  // 실패는 제목 옆 한 줄로만 알린다.
+  const rename = useRenameUnitNote(nodeId, OWN_NOTICE);
   const current = saved ?? fallback;
   const [draft, setDraft] = useState(current);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const lastSaved = useRef(current);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -55,9 +57,10 @@ export const NoteTitle = ({
     rename.mutate(next === fallback ? '' : next, {
       onSuccess: () => {
         lastSaved.current = next;
-        setFailed(false);
+        setFailure(null);
       },
-      onError: () => setFailed(true),
+      onError: (error) =>
+        setFailure(rejectionReason(error) ?? '제목을 저장하지 못했어요'),
     });
   };
   const change = (input: string) => {
@@ -73,7 +76,7 @@ export const NoteTitle = ({
   const undo = () => {
     if (timer.current) clearTimeout(timer.current);
     setDraft(lastSaved.current);
-    setFailed(false);
+    setFailure(null);
   };
   const dirty = draft.trim() !== lastSaved.current;
 
@@ -120,12 +123,12 @@ export const NoteTitle = ({
           되돌리기
         </Button>
       )}
-      {failed && (
+      {failure && (
         <small
           role="alert"
-          className="font-caption-normal text-system-warning"
+          className="font-caption-normal text-system-warning max-w-full min-w-0 [overflow-wrap:anywhere] break-keep"
         >
-          제목을 저장하지 못했어요
+          {failure}
         </small>
       )}
     </h1>
