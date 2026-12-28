@@ -17,10 +17,12 @@ import { showBottomToast } from '@/shared/components/ui';
 
 import { useTeacherLetters } from '../hooks/use-teacher-letters';
 import { perfSubtitle } from '../model/perf-subtitle';
+import { mondayOf } from '../model/retro-range';
 import { type PeriodId, PeriodTabs } from './period-tabs';
 import { type RetroRow, RetroSection } from './retro-section';
 import { StatGrid } from './stat-grid';
 import { TeacherLettersSection } from './teacher-letters-section';
+import { TotalRetros, TotalRetrosFromSignup } from './total-retros';
 import { WeekGroups, slashDay } from './week-groups';
 import { WeeklyPagesChart } from './weekly-pages-chart';
 
@@ -48,12 +50,10 @@ const DELTA_LABEL: Record<PeriodId, string> = {
   total: '지금까지',
 };
 
-const mondayOf = (iso: string) => {
-  const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
-  const date = new Date(Date.UTC(year!, month! - 1, day!));
-  const daysFromMonday = (date.getUTCDay() + 6) % 7;
-  date.setUTCDate(date.getUTCDate() - daysFromMonday);
-  return date.toISOString().slice(0, 10);
+const todayIso = () => {
+  const day = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
 };
 
 const programWeekLabel = (weekStart: string, programStart: string) => {
@@ -147,6 +147,18 @@ export const PerformancePage = () => {
     ...letters.filter((letter) => letter.at.slice(0, 10) === date),
     ...messages.filter((message) => message.at.slice(0, 10) === date),
   ];
+  const totalProps = {
+    current: {
+      weekOf: retro?.weekOf ?? mondayOf(todayIso()),
+      items: retro?.retrospects ?? [],
+      isPending: retroQuery.isPending || periodsQuery.isPending,
+      isError: retroQuery.isError,
+      refetch: () => retroQuery.refetch(),
+    },
+    letters,
+    messages,
+    onOpenLetter: (id: number) => void teacherLetters.open(id),
+  };
   const retroDates = new Set([
     ...(retro?.retrospects ?? []).map((item) => item.reflectDate),
     ...olderRows.map((row) => row.reflectDate),
@@ -237,33 +249,48 @@ export const PerformancePage = () => {
           </>
         )}
       </ScreenState>
-      <TeacherLettersSection
-        letters={letters.filter(
-          (letter) => !retroDates.has(letter.at.slice(0, 10))
-        )}
-        onOpen={(id) => void teacherLetters.open(id)}
-      />
-      <RetroSection
-        title={retroTitle}
-        onLoadOlder={() => void loadOlder()}
-        loadingOlder={loadingOlder}
-        rows={[
-          ...(retro?.retrospects ?? []).map((item) => ({
-            id: item.id,
-            reflectDate: item.reflectDate,
-            mood: item.mood,
-            text: item.content,
-            aiSummary: item.aiSummary,
-            teacherLetters: lettersOn(item.reflectDate),
-          })),
-          ...olderRows.map((row) => ({
-            ...row,
-            teacherLetters: lettersOn(row.reflectDate),
-          })),
-        ]}
-        onOpenLetter={(id) => void teacherLetters.open(id)}
-        summary={retro?.aiSummary ?? null}
-      />
+      {/* 회고: 주간 = 이번 주(+ 한 주씩 더 보기), 전체 = 시작일부터 지금까지(시안 perf.html per=a). */}
+      {period === 'week' ? (
+        <>
+          <TeacherLettersSection
+            letters={letters.filter(
+              (letter) => !retroDates.has(letter.at.slice(0, 10))
+            )}
+            onOpen={(id) => void teacherLetters.open(id)}
+          />
+          <RetroSection
+            title={retroTitle}
+            onLoadOlder={() => void loadOlder()}
+            loadingOlder={loadingOlder}
+            rows={[
+              ...(retro?.retrospects ?? []).map((item) => ({
+                id: item.id,
+                reflectDate: item.reflectDate,
+                mood: item.mood,
+                text: item.content,
+                aiSummary: item.aiSummary,
+                teacherLetters: lettersOn(item.reflectDate),
+              })),
+              ...olderRows.map((row) => ({
+                ...row,
+                teacherLetters: lettersOn(row.reflectDate),
+              })),
+            ]}
+            onOpenLetter={(id) => void teacherLetters.open(id)}
+            summary={retro?.aiSummary ?? null}
+          />
+        </>
+      ) : periodsQuery.isPending ? null : program ? (
+        <TotalRetros
+          {...totalProps}
+          startDate={program.startedOn}
+        />
+      ) : (
+        <TotalRetrosFromSignup
+          {...totalProps}
+          fallbackStart={periodsQuery.data?.weeklyKinds?.[0]?.weekStart ?? null}
+        />
+      )}
       {/* 시안 perf.html:102 '주마다 묶어 보기': 주 · 종류별 횟수 · 사진 · 내 한 줄 · 선생님 한마디(값이 없는 칸은 빈 문구). */}
       <WeekGroups
         weeks={programWeeks.map((week) => ({

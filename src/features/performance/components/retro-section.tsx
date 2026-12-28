@@ -144,6 +144,9 @@ export const RetroSection = ({
   onLoadOlder,
   loadingOlder = false,
   onOpenLetter,
+  total = false,
+  loading = false,
+  onRetry,
 }: {
   title: string;
   rows: RetroRow[];
@@ -152,6 +155,11 @@ export const RetroSection = ({
   onLoadOlder?: () => void;
   loadingOlder?: boolean;
   onOpenLetter?: (id: number) => void;
+  /** '전체' 탭: 받은 회고를 접지 않고 요약 칸의 기간·개수를 전체로 쓴다. */
+  total?: boolean;
+  loading?: boolean;
+  /** 일부 기간을 못 불러왔을 때만 준다. */
+  onRetry?: () => void;
 }) => {
   const [filter, setFilter] = useState<'all' | 'teacher' | 'tired'>('all');
   const [expanded, setExpanded] = useState(false);
@@ -175,7 +183,8 @@ export const RetroSection = ({
     return true;
   });
   // 접힌 상태는 최신 4개와 안 읽은 편지가 있던 날.
-  const visible = expanded
+  const showAll = total || expanded;
+  const visible = showAll
     ? filtered
     : filtered.filter(
         (row, index) => index < FIRST_COUNT || shownUnread.current.has(row.id)
@@ -222,7 +231,37 @@ export const RetroSection = ({
           </div>
         }
       </div>
-      {rows.length === 0 ? (
+      {onRetry && !loading && (
+        <div
+          role="alert"
+          className="border-line-line1 rounded-section p-block-gap gap-inline-gap flex flex-col items-center border border-dashed text-center"
+        >
+          <p className="font-body2-normal text-gray-9">
+            일부 기간의 회고를 불러오지 못했어요
+          </p>
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={onRetry}
+          >
+            다시 불러오기
+          </Button>
+        </div>
+      )}
+      {loading ? (
+        <p
+          role="status"
+          className="font-body2-normal text-gray-9 p-block-gap text-center"
+        >
+          회고를 불러오는 중이에요
+        </p>
+      ) : rows.length === 0 && onRetry ? null : rows.length === 0 &&
+        total &&
+        onLoadOlder ? (
+        <p className="border-line-line1 rounded-section font-body2-normal text-gray-9 p-block-gap border border-dashed text-center">
+          이 기간에는 남긴 회고가 없어요. 이전 회고를 더 불러와 보세요.
+        </p>
+      ) : rows.length === 0 ? (
         <div className="border-line-line1 rounded-section p-block-gap border border-dashed text-center">
           <b className="font-body1-heading text-text-main block">
             아직 남긴 회고가 없어요
@@ -256,10 +295,13 @@ export const RetroSection = ({
             >
               <div className="bg-gray-1 border-line-line1 gap-inline-gap-xs flex flex-col items-center justify-center border-r p-2">
                 <small className="font-caption-normal text-gray-9">
-                  이번 주
+                  {total ? '전체' : '이번 주'}
                 </small>
                 <b className="font-headline2-heading text-text-main numeric-tabular">
-                  {rows.filter((row) => row.reflectDate >= thisMonday()).length}
+                  {total
+                    ? rows.length
+                    : rows.filter((row) => row.reflectDate >= thisMonday())
+                        .length}
                 </b>
                 <small className="font-caption-normal text-gray-9">회고</small>
                 <span className="font-caption-heading border-line-line1 rounded-pill border bg-white px-2 py-0.5">
@@ -268,7 +310,8 @@ export const RetroSection = ({
               </div>
               <div className="p-card-pad">
                 <AiLine>
-                  {summary ?? '회고가 더 쌓이면 이번 주 AI 요약이 보여요.'}
+                  {summary ??
+                    `회고가 더 쌓이면 ${total ? '전체' : '이번 주'} AI 요약이 보여요.`}
                 </AiLine>
               </div>
             </li>
@@ -283,27 +326,29 @@ export const RetroSection = ({
         </ul>
       )}
       {/* 시안 perf.html:101 `.more` 는 data-s 가 없어 빈 상태에서도 보인다. 이번 주가 비어도 이전 주로 갈 수 있어야 한다(A156). */}
-      {(rows.length > 0 || onLoadOlder) && (expanded ? onLoadOlder : true) && (
-        <Button
-          variant="outlined"
-          size="medium"
-          data-testid="perf-retro-more"
-          isLoading={loadingOlder}
-          onClick={() => {
-            if (!expanded && filtered.length > visible.length) {
+      {!loading &&
+        (rows.length > 0 || onLoadOlder) &&
+        (showAll ? onLoadOlder : true) && (
+          <Button
+            variant="outlined"
+            size="medium"
+            data-testid="perf-retro-more"
+            isLoading={loadingOlder}
+            onClick={() => {
+              if (!showAll && filtered.length > visible.length) {
+                setExpanded(true);
+                return;
+              }
               setExpanded(true);
-              return;
-            }
-            setExpanded(true);
-            onLoadOlder?.();
-          }}
-          className="w-full border-dashed"
-        >
-          {!expanded && filtered.length > visible.length
-            ? `이전 회고 ${filtered.length - visible.length}개 더 보기`
-            : '이전 회고 더 보기'}
-        </Button>
-      )}
+              onLoadOlder?.();
+            }}
+            className="w-full border-dashed"
+          >
+            {!showAll && filtered.length > visible.length
+              ? `이전 회고 ${filtered.length - visible.length}개 더 보기`
+              : '이전 회고 더 보기'}
+          </Button>
+        )}
     </section>
   );
 };

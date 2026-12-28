@@ -44,6 +44,12 @@ vi.mock('@/features/mypage/common/hooks/student/use-basic-info', () => ({
 }));
 
 vi.mock('@/features/schedule/hooks/use-schedule', () => ({
+  useScheduleQuery: () => ({
+    data: { blocks: [] },
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
   useYearEventsQuery: () => ({
     data: [
       ...mocks.extra,

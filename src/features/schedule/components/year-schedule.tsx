@@ -26,6 +26,7 @@ import {
   academicYearStart,
   endOfMonthIso,
 } from '../model/year-grid';
+import { WeekDeadlineSection } from './week-deadline-section';
 import { YearHeatGrid } from './year-heat-grid';
 
 type YearScheduleProps = {
@@ -165,6 +166,7 @@ export const YearSchedule = ({ progress }: YearScheduleProps) => {
                 수능
               </li>
             </ul>
+            <WeekDeadlineSection />
             {allEvents.length > 0 && (
               <div className="gap-inline-gap flex flex-col">
                 <h3 className="font-headline2-heading text-text-main">
