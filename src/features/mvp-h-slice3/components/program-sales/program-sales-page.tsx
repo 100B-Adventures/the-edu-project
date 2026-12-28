@@ -4,7 +4,6 @@ import Link from 'next/link';
 
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { Button } from '@/shared/components/ui/button';
-import { Card } from '@/shared/components/ui/card';
 import { cn } from '@/shared/lib';
 import {
   CalendarCheck,
@@ -82,42 +81,46 @@ const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
 /** 오른쪽 구매 카드(1024 이상, 시안 buyCard) · 1023 이하 아래 고정 줄(saleBar)이 같은 값을 쓴다. */
 const BuyCard = ({ priceText }: { priceText: string }) => (
-  <Card data-testid="program-buy-card">
-    <Card.Header>
-      <div>
-        <Card.Title>{PROGRAM_BUY.label}</Card.Title>
-        <Card.Description>{PROGRAM_BUY.sub}</Card.Description>
-      </div>
-    </Card.Header>
-    <p className="font-title-heading text-text-main px-card-pad tabular-nums">
+  <div
+    className="border-line-line1 rounded-card flex flex-col gap-3 border bg-white p-5 text-left"
+    data-testid="program-buy-card"
+  >
+    <b className="font-body2-heading text-text-main">{PROGRAM_BUY.label}</b>
+    <p className="font-title-heading text-text-main tabular-nums">
       {priceText}
     </p>
-    <ul className="px-card-pad gap-tight-gap font-body2-normal text-gray-11 flex flex-col">
+    <span className="font-caption-normal text-gray-9">{PROGRAM_BUY.sub}</span>
+    <ul className="font-label-normal text-gray-11 flex flex-col gap-2">
       {PROGRAM_OFFER.ours.list.map((line) => (
         <li
           key={line}
-          className="gap-inline-gap flex items-start"
+          className="flex items-start gap-2"
         >
           <Check
             size={16}
             aria-hidden="true"
-            className="text-key-color-primary mt-1 shrink-0"
+            className="text-key-color-primary mt-0.5 shrink-0"
           />
           {line}
         </li>
       ))}
     </ul>
-    <Card.Footer className="gap-content-gap flex flex-col items-stretch text-left">
-      <Button
-        asChild
-        size="cta"
-        className="w-full"
-      >
-        <Link href="/level">{PROGRAM_BUY.cta}</Link>
-      </Button>
-      <p className="font-caption-normal text-gray-9">{PROGRAM_BUY.refund}</p>
-    </Card.Footer>
-  </Card>
+    <Button
+      asChild
+      size="cta"
+      className="w-full"
+    >
+      <Link href="/level">{PROGRAM_BUY.cta}</Link>
+    </Button>
+    <p className="font-caption-heading text-gray-11 flex items-start gap-1.5">
+      <ShieldCheck
+        size={16}
+        aria-hidden="true"
+        className="text-system-success shrink-0"
+      />
+      {PROGRAM_BUY.refund}
+    </p>
+  </div>
 );
 
 /**
@@ -142,7 +145,7 @@ export const ProgramSalesPage = () => {
             className={cn(
               // 시안 legacy-v3.16.0.html:27399 saleLayout: 1023 이하는 구매 카드 없이 .sbar(:26743 sticky;bottom:0)만 화면 맨 끝에 둔다. 아래 탭 높이(안전 영역 포함)만큼 띄워 탭 위에 붙는다.
               // 가격은 본문 한 곳(결정 ④)이라 짧은 글만 둔다.
-              'border-line-line2 max-shell:sticky max-shell:bottom-odok-tabbar-total max-shell:z-10 border-t bg-white px-4 py-3',
+              'border-line-line1 max-shell:sticky max-shell:bottom-odok-tabbar-total max-shell:z-10 border-t bg-white px-4 py-3',
               'shell:hidden flex items-center gap-3'
             )}
             data-testid="program-sale-bar"
@@ -210,7 +213,7 @@ export const ProgramSalesPage = () => {
           </section>
 
           <dl
-            className="border-line-line2 rounded-card bg-line-line2 grid grid-cols-2 gap-px overflow-hidden border sm:grid-cols-4"
+            className="border-line-line1 rounded-card bg-line-line1 grid grid-cols-2 gap-px overflow-hidden border sm:grid-cols-4"
             data-testid="program-stats"
           >
             {PROGRAM_STATS.map((stat, index) => {
@@ -276,26 +279,27 @@ export const ProgramSalesPage = () => {
                   ['이런 학생은 하지 마세요', PROGRAM_FIT.no, CircleSlash, X],
                 ] as const
               ).map(([title, lines, HeadIcon, LineIcon], column) => (
-                <Card key={title}>
-                  <Card.Header>
-                    <Card.Title className="gap-content-gap flex items-center">
-                      <HeadIcon
-                        size={18}
-                        aria-hidden="true"
-                      />
-                      {title}
-                    </Card.Title>
-                  </Card.Header>
+                <div
+                  key={title}
+                  className="border-line-line1 rounded-card flex flex-col gap-2.5 border bg-white p-4"
+                >
+                  <b className="font-body2-heading text-text-main flex items-center gap-2">
+                    <HeadIcon
+                      size={18}
+                      aria-hidden="true"
+                    />
+                    {title}
+                  </b>
                   <ul
                     className={cn(
-                      'px-card-pad gap-content-gap font-label-normal flex flex-col pb-5',
+                      'font-label-normal flex flex-col gap-2',
                       column === 1 && 'text-gray-9'
                     )}
                   >
                     {lines.map((line) => (
                       <li
                         key={line}
-                        className="gap-content-gap flex items-start"
+                        className="flex items-start gap-2"
                       >
                         <LineIcon
                           size={16}
@@ -309,7 +313,7 @@ export const ProgramSalesPage = () => {
                       </li>
                     ))}
                   </ul>
-                </Card>
+                </div>
               ))}
             </div>
           </Section>
@@ -321,7 +325,7 @@ export const ProgramSalesPage = () => {
             lead="오른쪽으로 가는 데 드는 건 하루 두어 시간입니다."
             testId="program-compare"
           >
-            <div className="border-line-line2 rounded-card grid grid-cols-[4.5rem_1fr_1fr] overflow-hidden border bg-white text-left">
+            <div className="border-line-line1 rounded-card grid grid-cols-[4.5rem_1fr_1fr] overflow-hidden border bg-white text-left">
               <div />
               <div className="font-label-heading bg-gray-1 p-3">
                 학원·인강만 1년
@@ -334,13 +338,13 @@ export const ProgramSalesPage = () => {
                   key={head}
                   className="contents"
                 >
-                  <div className="font-caption-heading text-gray-9 border-line-line2 border-t p-3">
+                  <div className="font-caption-heading text-gray-9 border-line-line1 border-t p-3">
                     {head}
                   </div>
-                  <div className="font-label-normal border-line-line2 border-t p-3">
+                  <div className="font-label-normal border-line-line1 border-t p-3">
                     {before}
                   </div>
-                  <div className="font-label-normal border-line-line2 border-t p-3">
+                  <div className="font-label-heading text-text-main border-line-line1 border-t p-3">
                     {after}
                   </div>
                 </div>
@@ -409,17 +413,18 @@ export const ProgramSalesPage = () => {
           >
             <div className="gap-content-gap grid grid-cols-1 sm:grid-cols-2">
               {PROGRAM_REVIEWS.map(([tag, text, who, when]) => (
-                <Card key={text}>
-                  <p className="font-caption-heading text-orange-10 px-card-pad pt-4">
-                    {tag}
-                  </p>
-                  <p className="font-label-normal text-gray-11 px-card-pad py-2 leading-relaxed">
+                <div
+                  key={text}
+                  className="border-line-line1 rounded-card flex flex-col gap-2.5 border bg-white p-4"
+                >
+                  <p className="font-caption-heading text-orange-10">{tag}</p>
+                  <p className="font-label-normal text-gray-11 leading-relaxed">
                     {text}
                   </p>
-                  <p className="font-caption-normal text-gray-9 px-card-pad pb-4">
+                  <p className="font-caption-normal text-gray-9">
                     {who} · {when} · 카페 후기 원문
                   </p>
-                </Card>
+                </div>
               ))}
             </div>
           </Section>
@@ -430,22 +435,18 @@ export const ProgramSalesPage = () => {
             testId="program-offer"
           >
             <div className="gap-content-gap grid grid-cols-1 sm:grid-cols-2">
-              <Card>
-                <Card.Header>
-                  <div>
-                    <Card.Description>
-                      {PROGRAM_OFFER.old.label}
-                    </Card.Description>
-                    <Card.Title className="text-gray-9">
-                      {PROGRAM_OFFER.old.price}
-                    </Card.Title>
-                  </div>
-                </Card.Header>
-                <ul className="px-card-pad gap-tight-gap font-label-normal text-gray-9 flex flex-col pb-5">
+              <div className="border-line-line1 rounded-card flex flex-col gap-2 border bg-white p-4">
+                <span className="font-caption-normal text-gray-9">
+                  {PROGRAM_OFFER.old.label}
+                </span>
+                <b className="font-headline1-heading text-gray-9 tabular-nums">
+                  {PROGRAM_OFFER.old.price}
+                </b>
+                <ul className="font-label-normal text-gray-9 flex flex-col gap-1.5">
                   {PROGRAM_OFFER.old.list.map((line) => (
                     <li
                       key={line}
-                      className="gap-content-gap flex items-start"
+                      className="flex items-start gap-2"
                     >
                       <X
                         size={16}
@@ -456,21 +457,19 @@ export const ProgramSalesPage = () => {
                     </li>
                   ))}
                 </ul>
-              </Card>
-              <Card className="border-key-color-primary border-2">
-                <Card.Header>
-                  <div>
-                    <Card.Description>
-                      {PROGRAM_OFFER.ours.label}
-                    </Card.Description>
-                    <Card.Title>{priceText}</Card.Title>
-                  </div>
-                </Card.Header>
-                <ul className="px-card-pad gap-tight-gap font-label-normal flex flex-col pb-5">
+              </div>
+              <div className="border-key-color-primary rounded-card flex flex-col gap-2 border-2 bg-white p-4">
+                <span className="font-caption-normal text-gray-9">
+                  {PROGRAM_OFFER.ours.label}
+                </span>
+                <b className="font-headline1-heading text-text-main tabular-nums">
+                  {priceText}
+                </b>
+                <ul className="font-label-normal flex flex-col gap-1.5">
                   {PROGRAM_OFFER.ours.list.map((line) => (
                     <li
                       key={line}
-                      className="gap-content-gap flex items-start"
+                      className="flex items-start gap-2"
                     >
                       <Check
                         size={16}
@@ -481,7 +480,7 @@ export const ProgramSalesPage = () => {
                     </li>
                   ))}
                 </ul>
-              </Card>
+              </div>
             </div>
             <p className="font-caption-normal text-gray-9">
               {PROGRAM_OFFER.perDay}
@@ -511,7 +510,7 @@ export const ProgramSalesPage = () => {
               {PROGRAM_STEPS.map(([name, desc], index) => (
                 <li
                   key={name}
-                  className="border-line-line2 rounded-card flex flex-col border bg-white p-4"
+                  className="border-line-line1 rounded-card flex flex-col border bg-white p-4"
                 >
                   <i className="font-caption-heading text-orange-10 not-italic">
                     STEP {index + 1}

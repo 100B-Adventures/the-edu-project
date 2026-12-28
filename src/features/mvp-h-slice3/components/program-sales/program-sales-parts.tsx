@@ -66,7 +66,7 @@ export const Figure = ({
       src={src}
       alt={alt}
       className={cn(
-        'rounded-card bg-gray-1 border-line-line2 w-full border object-cover',
+        'rounded-card bg-gray-1 border-line-line1 w-full border object-cover',
         tall ? 'aspect-3/4' : 'aspect-4/3'
       )}
     />
@@ -89,7 +89,8 @@ export const CauseBand = () => (
     <p className="font-headline1-heading md:font-title-heading">
       {PROGRAM_CAUSE.quote[0]}
       <br />
-      4등급에겐 <em className="text-orange-6 not-italic">독이 됩니다</em>
+      {PROGRAM_CAUSE.quote[1]}{' '}
+      <em className="text-orange-6 not-italic">{PROGRAM_CAUSE.quote[2]}</em>
     </p>
     {PROGRAM_CAUSE.body.map((line) => (
       <p
@@ -117,7 +118,7 @@ export const WeekPlan = () => (
     >
       <div className="shell:grid-cols-2 grid grid-cols-1 gap-6">
         <ol
-          className="border-gray-3 ml-2 flex flex-col border-l-2"
+          className="border-line-line1 ml-2 flex flex-col border-l-2"
           data-testid="program-weeks"
         >
           {PROGRAM_WEEKS.map(([week, name, units], index) => (
@@ -189,7 +190,7 @@ export const IconCards = ({
       return (
         <div
           key={name}
-          className="border-line-line2 rounded-card p-card-pad flex items-start gap-3 border bg-white"
+          className="border-line-line1 rounded-card flex items-start gap-3 border bg-white p-4"
         >
           {ItemIcon && (
             <span className="bg-orange-1 text-key-color-primary rounded-card flex size-10 shrink-0 items-center justify-center">

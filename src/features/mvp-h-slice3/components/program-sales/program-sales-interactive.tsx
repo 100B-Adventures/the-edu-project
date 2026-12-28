@@ -38,7 +38,7 @@ export const PainPicker = () => {
                 'rounded-card font-label-heading flex min-h-14 items-center justify-start gap-3 border px-3.5 py-2.5 text-left whitespace-normal',
                 on
                   ? 'border-key-color-primary bg-orange-1'
-                  : 'border-gray-3 bg-white'
+                  : 'border-line-line1 bg-white'
               )}
               onClick={() => toggle(index)}
             >
@@ -80,7 +80,7 @@ export const TryFlip = () => {
         {PROGRAM_TRY.question}
       </p>
       {flipped && (
-        <p className="font-label-normal text-gray-11 border-line-line2 rounded-card border bg-white p-3.5 leading-relaxed">
+        <p className="font-label-normal text-gray-11 border-line-line1 rounded-card border bg-white p-3.5 leading-relaxed">
           <b>첨삭에서 보는 것</b>
           <br />
           {PROGRAM_TRY.answer}
@@ -155,7 +155,7 @@ export const GateOpen = () => {
 
 /** 시안 `.faq`: 한 상자에 줄로 나눈 목록, 첫 항목은 펼친 채로, 오른쪽에 펼침 화살표. */
 export const SalesFaq = () => (
-  <div className="border-line-line2 divide-line-line2 rounded-card divide-y overflow-hidden border bg-white">
+  <div className="border-line-line1 divide-line-line1 rounded-card divide-y overflow-hidden border bg-white">
     {PROGRAM_FAQ.map(([q, a], index) => (
       <details
         key={q}

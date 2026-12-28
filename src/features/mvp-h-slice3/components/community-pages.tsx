@@ -17,14 +17,7 @@ import { Card } from '@/shared/components/ui/card';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { PRIVATE } from '@/shared/constants';
-import {
-  AlertTriangle,
-  FileText,
-  Flag,
-  Heart,
-  Search,
-  Share2,
-} from 'lucide-react';
+import { AlertTriangle, FileText, Heart, Search, Share2 } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
@@ -44,6 +37,7 @@ import {
 import { LoginPromptDialog } from './community/login-prompt-dialog';
 import { NotePhotoCard } from './community/note-photo-card';
 import { useNotePhoto } from './community/note-photo-guard';
+import { NoteReport } from './community/note-report';
 import { OtherNotes } from './community/other-notes';
 import { SubjectUnitChips } from './community/subject-unit-chips';
 import { VideoList } from './community/video-list';
@@ -222,7 +216,6 @@ export const PublicNotePage = ({ id }: { id: number }) => {
   const resource = useSlice3Resource(load);
   const notePhoto = useNotePhoto(resource.data?.redactedImageUrl);
   const [cheered, setCheered] = useState(false);
-  const [reported, setReported] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const copyLink = async () => {
@@ -262,18 +255,6 @@ export const PublicNotePage = ({ id }: { id: number }) => {
       setCheered(true);
     } catch {
       setCheered(false);
-    }
-  };
-  const report = async () => {
-    if (status !== 'authenticated') {
-      setLoginAction('신고');
-      return;
-    }
-    try {
-      await slice3Repository.reportContent('NOTE', id, 'INAPPROPRIATE');
-      setReported(true);
-    } catch {
-      setReported(false);
     }
   };
   return (
@@ -369,7 +350,7 @@ export const PublicNotePage = ({ id }: { id: number }) => {
               <p className="font-body1-normal text-text-main whitespace-pre-wrap">
                 {resource.data.preview}
               </p>
-              <div className="gap-inline-gap flex items-center">
+              <div className="gap-inline-gap flex flex-wrap items-center">
                 <Button
                   type="button"
                   variant="ghost"
@@ -409,19 +390,11 @@ export const PublicNotePage = ({ id }: { id: number }) => {
                       ? '복사하지 못했어요'
                       : '공유'}
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => void report()}
-                  disabled={reported}
-                  aria-label={reported ? '신고를 접수했어요' : '신고하기'}
-                  className="text-gray-9 ml-auto min-h-11 min-w-11"
-                >
-                  <Flag
-                    aria-hidden
-                    className="size-5"
-                  />
-                </Button>
+                <NoteReport
+                  id={id}
+                  signedIn={status === 'authenticated'}
+                  onNeedLogin={() => setLoginAction('신고')}
+                />
               </div>
             </div>
             <div className="gap-block-gap flex flex-col">

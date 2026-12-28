@@ -40,6 +40,7 @@ export const FeedNoteMedia = ({
         <PublicRedactedNoteImage
           redactedImageUrl={photo}
           onLoad={onLoad}
+          loading="lazy"
           alt={`${item.title} 가림 사본`}
           className="size-full rounded-none object-cover object-top"
         />
