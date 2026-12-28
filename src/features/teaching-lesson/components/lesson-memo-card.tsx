@@ -63,7 +63,7 @@ export const LessonMemoCard = ({
     >
       {loading ? (
         <Skeleton.Block className="h-16 w-full" />
-      ) : failed ? (
+      ) : failed && !info ? (
         <p className="font-body2-normal text-gray-9">
           일정·메모를 불러오지 못했어요.
         </p>

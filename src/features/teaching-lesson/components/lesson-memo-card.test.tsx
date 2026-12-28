@@ -9,7 +9,10 @@ vi.mock('../hooks/use-lesson', () => ({
   useSaveMemoMutation: () => ({ mutateAsync: save, isPending: false }),
 }));
 
-const card = (info: Record<string, string | null>, failed = false) => (
+const card = (
+  info: Record<string, string | null> | undefined,
+  failed = false
+) => (
   <LessonMemoCard
     studyRoomId={4}
     info={info}
@@ -66,8 +69,22 @@ describe('LessonMemoCard (t.lesson 매주 일정·메모)', () => {
   });
 
   it('T-MEMO-4 조회 실패에는 덮어쓸 수 있는 입력 단추를 두지 않는다', () => {
-    render(card({}, true));
+    render(card(undefined, true));
     expect(screen.getByText('일정·메모를 불러오지 못했어요.')).toBeVisible();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('T-MEMO-5 다시 불러오기에 실패해도 저장된 글과 쓰던 글이 그대로 보인다', async () => {
+    const user = userEvent.setup();
+    const info = { weekly: '수 19:00 수업', myMemo: '미분 전체' };
+    const view = render(card(info));
+    await user.click(screen.getByRole('button', { name: '고치기' }));
+    await user.type(screen.getByRole('textbox'), ' 추가');
+    view.rerender(card(info, true));
+    expect(screen.getByTestId('lesson-memo-text')).toHaveTextContent(
+      '수 19:00 수업'
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('미분 전체 추가');
+    expect(screen.queryByText('일정·메모를 불러오지 못했어요.')).toBeNull();
   });
 });

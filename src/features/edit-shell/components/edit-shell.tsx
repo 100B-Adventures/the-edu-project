@@ -96,6 +96,7 @@ export const EditShell = ({
   defaultView = 'split',
   showLogo = true,
   showViewSwitch = true,
+  oneLineFull = false,
   viewStorageKey = 'odk.solve.view',
   onFullChange,
   onRailOpenRequest,
@@ -129,6 +130,8 @@ export const EditShell = ({
   showLogo?: boolean;
   /** 시안 note.write 는 보기 전환 4칸을 숨긴다(solve.html:288 `body.s-write .modes`). */
   showViewSwitch?: boolean;
+  /** 전체 화면 머리를 1024~1279 에서도 한 줄로 둔다(풀이 화면). */
+  oneLineFull?: boolean;
   /** 고른 보기를 남기는 키. 백지는 풀이와 따로 둔다(풀이에서 시험지형을 골라도 백지는 반반으로 열린다). */
   viewStorageKey?: string;
   /** 전체 화면이 켜지고 꺼질 때 알린다(셸 바깥 화면이 같은 상태를 따라가야 할 때). */
@@ -147,8 +150,8 @@ export const EditShell = ({
   // 첫 화면은 서버와 같은 값으로 그리고, 브라우저에 남은 선택은 붙은 뒤에 불러온다(서버·브라우저 첫 화면이 달라 React #418 이 나던 것).
   const [view, setView] = useState<EditViewMode>(defaultView);
   const solveScreen = rail?.screen === 'solve' || rail?.screen === 'blank';
-  // 1024~1279 전체 화면의 두 줄 머리는 백지에만 남긴다. 풀이 화면은 시안 solve.html 처럼 한 줄에 다 들어간다.
-  const twoRowFull = rail?.screen !== 'solve';
+  // 1024~1279 전체 화면의 두 줄 머리는 백지·풀이노트에 남긴다. 풀이 화면만 시안 solve.html 처럼 한 줄이다.
+  const twoRowFull = !oneLineFull;
   // 전체 화면은 머리 줄 '전체 화면' 단추와 Esc 로만 켜고 끈다(AC-77l · A078·A079·A103·A106, D-170).
   // 문제·풀이 칸 첫 누름은 전체 화면이 되지 않고, 펜은 전체 화면이 아니어도 첫 누름부터 쓴다(시안 solve.html:274·351·823~826 은 따르지 않음).
   const [full, setFull] = useState(false);
@@ -267,6 +270,7 @@ export const EditShell = ({
     view,
     full,
     setFull,
+    twoRowFull,
     focus,
     setFocus,
     focusSubSlot,

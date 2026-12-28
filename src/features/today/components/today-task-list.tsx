@@ -195,6 +195,7 @@ export const TodayTaskList = ({
                 <div className="px-card-pad pb-card-pad gap-content-gap flex flex-col">
                   {task.photo && (
                     <TodayTaskPhoto
+                      key={task.photo.url}
                       photo={task.photo}
                       pins={task.pins}
                     />

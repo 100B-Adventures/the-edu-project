@@ -11,7 +11,7 @@
 .p58-saved-dot {
   background: #1f8a5b;
 }
-/* p58-path.html .hm i · .l1~l4. button 요소 선택자는 1023 이하 44px 최소 크기 규칙을 이긴다(보이는 칸 24, 누름은 위아래 3px 넓힘). */
+/* p58-path.html .hm i · .l1~l4. button 요소 선택자는 1023 이하 44px 최소 크기 규칙을 이긴다(보이는 칸 24). 누름은 이웃과 안 겹치는 끝까지(줄 간격 36, 칸 사이 6px) 넓힌다. */
 button.p58-heat-cell {
   position: relative;
   aspect-ratio: 1.7;
@@ -21,7 +21,7 @@ button.p58-heat-cell {
 button.p58-heat-cell::after {
   content: '';
   position: absolute;
-  inset: -3px 0;
+  inset: -6px -1.5px;
 }
 .p58-heat-1 {
   background: #fde1d3;

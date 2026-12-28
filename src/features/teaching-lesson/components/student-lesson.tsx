@@ -76,7 +76,6 @@ export const nextLessonDday = (
   return days === 0 ? '오늘' : `D-${days}`;
 };
 
-/** 아직 안 한 과제 오른쪽 글: 마감까지 남은 날(없으면 '해야 해요'). */
 const nextLessonLine = (
   next:
     | { at?: string | null; minutes?: number | null; mode?: string | null }

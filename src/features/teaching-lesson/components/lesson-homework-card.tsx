@@ -18,7 +18,7 @@ import { LessonSideBox } from './lesson-side-box';
 const HOMEWORK_PAGEABLE = {
   page: 0,
   size: 20,
-  sortKey: 'DEADLINE_RECENT',
+  sortKey: 'DEADLINE_IMMINENT',
 } as const;
 
 const homeworkDue = (item: object) => {

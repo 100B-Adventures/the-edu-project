@@ -22,6 +22,8 @@ export const TodayTaskPhoto = ({
   const boxRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Size | null>(null);
   const [natural, setNatural] = useState<(Size & { url: string }) | null>(null);
+  /** 못 불러왔거나 1픽셀인 그림: 칸을 접고 핀도 그리지 않는다. */
+  const [broken, setBroken] = useState(false);
 
   useLayoutEffect(() => {
     const element = boxRef.current;
@@ -40,6 +42,8 @@ export const TodayTaskPhoto = ({
   const frame =
     box && natural?.url === photo.url ? fitPhoto(box, natural, pins) : null;
 
+  if (broken) return null;
+
   return (
     <div
       ref={boxRef}
@@ -48,6 +52,8 @@ export const TodayTaskPhoto = ({
     >
       <OdokImage
         hideIfTiny
+        onTiny={() => setBroken(true)}
+        onError={() => setBroken(true)}
         src={photo.url}
         alt={photo.alt}
         data-testid="task-photo"
