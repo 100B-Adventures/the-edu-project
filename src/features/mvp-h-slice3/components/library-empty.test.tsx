@@ -48,6 +48,11 @@ describe('서재 빈 상태(시안 library.html 빈 칸)', () => {
     render(<EbookLibraryPage />);
     const empty = await screen.findByTestId('library-empty');
     expect(empty).toHaveTextContent('서재가 비어 있어요');
+    // T-379-LIB 시안 빈 칸 간격(실측 1024 높이 246): 칸 사이 18, 제목 22px.
+    expect(empty).toHaveClass('gap-4.5');
+    expect(screen.getByText('서재가 비어 있어요')).toHaveClass(
+      'text-odok-section-sm'
+    );
     expect(
       screen.getByRole('link', { name: '58일 레벨 테스트 받기' })
     ).toHaveAttribute('href', '/level');

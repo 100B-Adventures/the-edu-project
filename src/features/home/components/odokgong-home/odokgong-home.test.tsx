@@ -193,6 +193,30 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
       '회고와 성과',
     ]);
   });
+  test('T-379-HOW-3 1024 이상에서 짝수 줄만 그림이 왼쪽이고 제목은 시안 크기다', () => {
+    render(<OdokgongHome />);
+    const section = screen.getByRole('region', {
+      name: '오독공으로 공부하는 법',
+    });
+    expect(section.querySelector('h2')).toHaveClass(
+      'shell:text-odok-how-title'
+    );
+    const rows = Array.from(section.querySelectorAll('li'));
+    expect(rows.map((row) => row.dataset.flipped === 'true')).toEqual([
+      false,
+      true,
+      false,
+      true,
+      false,
+    ]);
+    rows.forEach((row, index) => {
+      const text = row.querySelector('h3')!;
+      expect(text).toHaveClass('shell:text-odok-how-step');
+      expect(text.parentElement!.classList.contains('shell:order-2')).toBe(
+        index % 2 === 1
+      );
+    });
+  });
   test('HM-HOW-2 공부하는 법 사진 다섯 장은 각 학습 화면으로 가는 링크다', () => {
     render(<OdokgongHome />);
     const links = screen

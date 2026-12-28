@@ -152,7 +152,10 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
       '자기선언'
     );
 
-    // 왼쪽: 제목 · 종류 칩 4개(+전체) · 카드 목록
+    // 왼쪽: 제목(시안 .dh h1 26px) · 종류 칩 4개(+전체) · 카드 목록
+    expect(within(list).getByRole('heading', { name: '자기선언' })).toHaveClass(
+      'text-odok-section'
+    );
     expect(await within(list).findAllByTestId('declare-card')).toHaveLength(4);
     const chips = within(
       within(list).getByRole('group', { name: '실전편 쪽' })
@@ -194,9 +197,12 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
     expect(
       await within(list).findByText('아직 올라온 실행 기록이 없어요')
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('switch', { name: '이번 주 기록 함께 보이기' })
-    ).not.toBeInTheDocument();
+    // 목록에는 스위치가 없다. 같은 이름의 스위치는 작성 칸(저장 값이 있는 것)에만 있을 수 있다.
+    expect(within(list).queryByRole('switch')).not.toBeInTheDocument();
+    const composer = screen.getByTestId('declare-composer');
+    screen
+      .queryAllByRole('switch', { name: '이번 주 기록 함께 보이기' })
+      .forEach((toggle) => expect(composer).toContainElement(toggle));
     expect(screen.queryByText(/API 가 아직 없어/)).not.toBeInTheDocument();
   });
 

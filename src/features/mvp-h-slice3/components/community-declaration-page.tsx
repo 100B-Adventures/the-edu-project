@@ -91,10 +91,17 @@ export const DeclarationPage = () => {
             data-testid="declare-guest"
             className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
           >
-            <p className="font-body2-heading text-text-main">
+            <h2 className="font-headline2-heading text-text-main">
+              내 자기선언 올리기
+            </h2>
+            <p className="font-body2-heading text-gray-9">
               가입하고 실전편을 쓰면 여기에 올릴 수 있어요.
             </p>
-            <Button asChild>
+            <Button
+              asChild
+              size="cta"
+              className="w-full"
+            >
               <Link href={DECLARE_LOGIN_HREF}>가입하기</Link>
             </Button>
           </aside>

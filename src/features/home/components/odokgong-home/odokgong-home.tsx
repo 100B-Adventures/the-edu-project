@@ -391,18 +391,30 @@ export const OdokgongHome = () => {
           <p className="font-label-heading text-orange-9">
             {STUDY_FLOW_HEADING.eyebrow}
           </p>
-          <h2 className="font-title-heading font-odok-heavy text-gray-12 whitespace-pre-line">
+          <h2 className="text-odok-how-title-mobile shell:text-odok-how-title font-odok-heavy text-gray-12 leading-tight tracking-tight whitespace-pre-line">
             {STUDY_FLOW_HEADING.title}
           </h2>
         </div>
-        <ol className="gap-block-gap flex flex-col">
-          {STUDY_FLOW_FOUR.map((step) => (
+        {/* 시안 .hs: 1024 이상에서 짝수 줄은 그림이 왼쪽, 글이 오른쪽 */}
+        <ol className="mt-3 flex flex-col gap-10">
+          {STUDY_FLOW_FOUR.map((step, index) => (
             <li
               key={step.title}
-              className="gap-grid-gap tablet:grid-cols-2 grid grid-cols-1 items-center"
+              data-flipped={index % 2 === 1 || undefined}
+              className={cn(
+                'gap-grid-gap shell:gap-10 grid grid-cols-1 items-center',
+                index % 2 === 1
+                  ? 'shell:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]'
+                  : 'shell:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]'
+              )}
             >
-              <div className="gap-content-gap flex flex-col">
-                <h3 className="font-headline1-heading font-odok-heavy text-text-main">
+              <div
+                className={cn(
+                  'gap-content-gap flex flex-col',
+                  index % 2 === 1 && 'shell:order-2'
+                )}
+              >
+                <h3 className="text-odok-how-step-mobile shell:text-odok-how-step font-odok-heavy text-text-main leading-tight tracking-tight">
                   {step.title}
                 </h3>
                 <p className="font-body1-normal text-gray-10">{step.body}</p>

@@ -437,6 +437,12 @@ body:has([data-testid='public-home-cta']) [data-root-content] {
   --text-odok-reader-body: 18px;
   --text-odok-reader-body-mobile: 17px;
   --leading-odok-reader-body: 1.85;
+  --text-odok-how-title: 38px; /* 시안 home.html .how h2 */
+  --text-odok-how-title-mobile: 28px;
+  --text-odok-how-step: 30px; /* 시안 .hs h3 */
+  --text-odok-how-step-mobile: 24px;
+  --color-odok-why-bg: #fbf8ef; /* 시안 --note: 자기선언 '공개하면 왜 좋은가요' 칸 */
+  --color-odok-switch-off: #d6d2ca; /* 시안 declare.html .pub .sw 꺼짐 */
 }
 
 /* 풀이 화면 '전체 화면'(시안 solve.html setFull): 왼쪽 메뉴·위 막대·아래 탭을 걷고 내용이 화면 전부를 쓴다(QA N-3). */

@@ -75,16 +75,21 @@ export const EbookLibraryPage = () => {
       <main className="px-section-gap pt-odok-library-empty-top">
         <section
           data-testid="library-empty"
-          className="max-w-odok-library-empty p-odok-library-empty-pad border-line-line1 gap-block-gap rounded-odok-done-card mx-auto flex w-full flex-col items-center border border-dashed text-center"
+          className="max-w-odok-library-empty p-odok-library-empty-pad border-line-line1 rounded-odok-done-card mx-auto flex w-full flex-col items-center gap-4.5 border border-dashed text-center"
         >
-          <BookOpen
-            aria-hidden="true"
-            className="size-odok-done-next-icon text-gray-9"
-          />
-          <b className="font-headline1-heading font-odok-heavy text-text-main">
+          {/* 시안 library.html 빈 칸(실측): 아이콘 줄 48 · 18 · 제목 22px · 22 · 단추 */}
+          <span className="flex h-12 items-start">
+            <BookOpen
+              aria-hidden="true"
+              className="size-odok-done-next-icon text-gray-9"
+            />
+          </span>
+          <b className="text-odok-section-sm font-odok-heavy text-text-main leading-normal">
             서재가 비어 있어요
           </b>
-          <EmptyShelfAction />
+          <span className="mt-1 flex justify-center empty:hidden">
+            <EmptyShelfAction />
+          </span>
         </section>
       </main>
     );

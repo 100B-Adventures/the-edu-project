@@ -40,9 +40,12 @@ describe('결제 완료(시안 pay-done.html)', () => {
       currentDay: 1,
     });
     render(<PayDonePage />);
-    expect(
-      await screen.findByRole('heading', { name: '58일 프로그램이 시작됐어요' })
-    ).toBeInTheDocument();
+    const title = await screen.findByRole('heading', {
+      name: '58일 프로그램이 시작됐어요',
+    });
+    // 시안 pay-done.html h1: 모든 폭 32px.
+    expect(title).toHaveClass('text-odok-done-title');
+    expect(title.className).not.toContain('max-shell:text-');
     expect(screen.getByTestId('pay-done-receipt')).toHaveTextContent(
       '280,000원'
     );
@@ -155,6 +158,32 @@ describe('결제 완료 장애 문구(시안 E-PDN-1·2, D7-10)', () => {
     expect(await screen.findByTestId('slice3-status')).toHaveTextContent(
       '처리 중이에요'
     );
+  });
+
+  test('T-379-PDN-EXIT-1 확인 중에도 내 학습으로 나갈 수 있다', async () => {
+    mocks.confirmOrder.mockReturnValue(new Promise(() => {}));
+    render(<PayDonePage />);
+    expect(
+      await screen.findByRole('link', { name: '내 학습으로' })
+    ).toHaveAttribute('href', '/dashboard/student');
+  });
+
+  test('T-379-PDN-EXIT-2 확인 실패에는 주문 내역과 내 학습으로 가는 길이 있다', async () => {
+    mocks.confirmOrder.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 500 },
+    });
+    render(<PayDonePage />);
+    expect(
+      await screen.findByRole('link', { name: '주문 내역 보기' })
+    ).toHaveAttribute('href', '/mypage');
+    expect(screen.getByRole('link', { name: '내 학습으로' })).toHaveAttribute(
+      'href',
+      '/dashboard/student'
+    );
+    expect(
+      screen.getByRole('button', { name: '다시 확인' })
+    ).toBeInTheDocument();
   });
 
   test('T-EDG-PDN-1b 등록 확인이 10초 넘게 늦으면 "확인되면 알려 드려요" 와 내 학습으로 버튼을 보인다', async () => {

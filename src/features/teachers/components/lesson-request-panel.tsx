@@ -445,7 +445,7 @@ export const LessonRequestPanel = () => {
         <h1
           className={
             showForm
-              ? 'font-title-heading text-text-main'
+              ? 'font-title-heading max-shell:text-2xl text-text-main'
               : 'font-headline2-heading text-text-main'
           }
         >
