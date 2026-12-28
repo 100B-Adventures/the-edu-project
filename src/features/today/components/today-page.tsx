@@ -200,7 +200,7 @@ export const TodayPage = () => {
           data-testid="today-offline-band"
           className="rounded-card bg-gray-1 text-gray-9 font-body2-normal p-card-pad"
         >
-          쓰던 회고는 이 기기에 남아 있어요 · 연결되면 저장돼요
+          이 화면을 닫지 마세요 · 연결되면 쓰던 회고를 저장할 수 있어요
         </p>
       )}
       {SHELL_CAPABILITIES.program && <TodayProgramCard />}
