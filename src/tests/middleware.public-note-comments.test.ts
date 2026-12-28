@@ -21,9 +21,7 @@ describe('공개 노트 댓글 middleware 경계', () => {
       request('/api/v1/mvp-h/public/notes/91/comments/21', 'DELETE'),
       request('/api/v1/student/me/basic-info'),
     ]) {
-      const response = middleware(guarded);
-      expect(response.status).toBe(307);
-      expect(response.headers.get('location')).toContain('/login?from=');
+      expect(middleware(guarded).status).toBe(401);
     }
 
     expect(middleware(request('/community/notes/91')).status).toBe(404);

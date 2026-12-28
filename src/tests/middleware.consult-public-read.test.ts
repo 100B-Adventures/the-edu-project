@@ -23,8 +23,7 @@ describe('공개 상담 글 반응 middleware 경계 (D-149)', () => {
       request('/api/v1/consultation/cases/abc/reactions'),
     ]) {
       const response = middleware(guarded);
-      expect(response.status).toBe(307);
-      expect(response.headers.get('location')).toContain('/login?from=');
+      expect(response.status).toBe(401);
     }
   });
 });

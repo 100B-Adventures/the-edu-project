@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // 2026-08-06 회귀 방지.
 // clear-session 은 백엔드 logout 의 Set-Cookie(특히 Path=/api/auth/refresh 인 refresh-token
@@ -27,7 +27,9 @@ describe('clear-session 쿠키 정리', () => {
   });
 
   it('백엔드 만료 헤더를 지우지 않고, refresh-token 도 올바른 Path 로 만료시킨다', async () => {
-    const { GET } = await import('@/app/api/v1/auth/clear-session/route');
+    const { GET } = await import(
+      '@/app/api/v1/auth/refresh/clear-session/route'
+    );
     const { NextRequest } = await import('next/server');
 
     const response = await GET(

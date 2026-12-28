@@ -3,13 +3,25 @@ import { NextResponse } from 'next/server';
 
 import { serverEnv } from '@/shared/constants/api';
 import { applySetCookies, extractErrorMessage, safeJson } from '@/shared/lib';
+import {
+  SESSION_COOKIE_MISSING,
+  SESSION_HINT_COOKIE,
+} from '@/shared/lib/bff/session';
 
 if (!serverEnv.backendApiUrl) throw new Error('BASE_URL is not defined');
 
 export async function GET() {
   const cookieJar = await cookies();
   const token = cookieJar.get('Authorization') ?? cookieJar.get('sid');
-  if (!token) return new NextResponse(null, { status: 204 });
+  if (!token) {
+    if (!cookieJar.get(SESSION_HINT_COOKIE)) {
+      return new NextResponse(null, { status: 204 });
+    }
+    return NextResponse.json(
+      { code: SESSION_COOKIE_MISSING, message: '로그인이 필요합니다.' },
+      { status: 401 }
+    );
+  }
 
   const allow = new Set(['Authorization', 'refresh']);
   const cookieHeader = cookieJar
