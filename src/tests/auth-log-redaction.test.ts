@@ -207,7 +207,9 @@ describe('인증 경로 서버 로그 비밀값 방어', () => {
       )
     );
 
-    const response = await dashboardGet();
+    const response = await dashboardGet(
+      new NextRequest('https://web.example.invalid/api/v1/dashboard')
+    );
     const correlationId = response.headers.get('x-correlation-id');
 
     expect(response.status).toBe(500);

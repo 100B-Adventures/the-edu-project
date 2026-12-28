@@ -8,6 +8,7 @@ import {
   extractErrorMessage,
   safeJson,
 } from '@/shared/lib';
+import { clientAddressHeaders } from '@/shared/lib/bff/client-address';
 import { fetchBackend } from '@/shared/lib/bff/fetch-backend';
 import {
   isChargingRequest,
@@ -88,7 +89,9 @@ async function handleRequest(
     .join('; ');
 
   // 요청 헤더 준비
-  const requestHeaders: HeadersInit = {};
+  const requestHeaders: Record<string, string> = {
+    ...clientAddressHeaders(headers),
+  };
 
   // Content-Type은 본문이 있을 때만 설정
   const contentType = headers.get('Content-Type');

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { serverEnv } from '@/shared/constants/api';
 import { applySetCookies } from '@/shared/lib';
+import { clientAddressHeaders } from '@/shared/lib/bff/client-address';
 
 // 삭제 대상 쿠키와 그 Path. Path 가 다르면 브라우저는 다른 쿠키로 보고 지우지 않는다.
 // refresh-token 은 백엔드가 Path=/api/auth/refresh 로 발급하므로 그 경로로 만료시킨다
@@ -47,7 +48,10 @@ export async function GET(request: NextRequest) {
       `${serverEnv.backendApiUrl}/auth/logout`,
       {
         method: 'POST',
-        headers: cookieHeader ? { Cookie: cookieHeader } : undefined,
+        headers: {
+          ...clientAddressHeaders(request.headers),
+          ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+        },
         cache: 'no-store',
       }
     );
