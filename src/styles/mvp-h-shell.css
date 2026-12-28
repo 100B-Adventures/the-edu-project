@@ -528,22 +528,10 @@ body:has([data-sticky-action-bar]) {
   }
 }
 
-/* 58일 프로그램 소개(pub.sales): 시안 대비 히어로 제목·지표 숫자 크기 (1024·1440 에서 시안이 더 작다). 390 은 제목만 한 단계 작게. */
-.psale-h1 {
-  font-size: 26px;
-  line-height: 1.25;
-}
+/* 58일 프로그램 소개(pub.sales): 지표 숫자 크기(시안 .stat4 b). */
 .psale-stat {
   font-size: 22px;
   line-height: 1.2;
-}
-
-/* 전자책 판매 상세(pub.ebook) 390: 시안 제목 26px (앱은 30px 로 컸다) */
-@media (max-width: 767px) {
-  .ebook-h1 {
-    font-size: 26px;
-    line-height: 1.25;
-  }
 }
 
 /* 시안 perf.html `.lt`·`.lt::before`·`.lt::after`: 선생님 편지지와 왼쪽 세로줄, 오른쪽 위 도장. */

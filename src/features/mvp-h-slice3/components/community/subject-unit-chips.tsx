@@ -24,8 +24,9 @@ export const UNIT_CHIPS = [
   '도함수의 활용',
 ] as const;
 
+/** 누름 영역은 44px, 보이는 회색 칩은 시안처럼 36px. */
 const CHIP =
-  'min-h-chip-min px-button-chip-x rounded-pill font-caption-heading inline-flex shrink-0 items-center border';
+  'px-button-chip-x rounded-pill font-caption-heading inline-flex h-9 items-center';
 
 const ChipRow = ({
   label,
@@ -51,14 +52,16 @@ const ChipRow = ({
         type="button"
         aria-pressed={item === value}
         onClick={() => onChange(item)}
-        className={cn(
-          CHIP,
-          item === value
-            ? 'border-gray-12 bg-gray-12 text-white'
-            : 'border-line-line1 text-gray-9 bg-white'
-        )}
+        className="min-h-touch-min inline-flex shrink-0 items-center"
       >
-        {item}
+        <span
+          className={cn(
+            CHIP,
+            item === value ? 'bg-gray-12 text-white' : 'bg-gray-2 text-gray-11'
+          )}
+        >
+          {item}
+        </span>
       </Button>
     ))}
   </div>

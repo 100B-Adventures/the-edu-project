@@ -244,10 +244,14 @@ const Section = ({
       {kicker && (
         <span className="font-caption-heading text-orange-10">{kicker}</span>
       )}
-      <h2 className="font-title-heading text-text-main text-balance">
+      <h2 className="font-headline2-heading md:font-headline1-heading text-text-main text-balance">
         {title}
       </h2>
-      {lead && <p className="font-body2-normal text-text-sub1">{lead}</p>}
+      {lead && (
+        <p className="font-label-normal text-text-sub1 leading-relaxed">
+          {lead}
+        </p>
+      )}
     </div>
     {children}
   </section>
@@ -398,13 +402,13 @@ export const EbookCourseDetail = ({
             </span>
             <h1
               id="ebook-title"
-              className="ebook-h1 font-title-heading text-text-main text-3xl text-balance"
+              className="font-title-heading text-text-main text-balance"
             >
               학원·인강을 다녀도
               <br />
               성적이 안 오른 진짜 이유
             </h1>
-            <p className="font-body1-normal text-text-sub1">
+            <p className="font-body2-normal text-text-sub1">
               머리 탓도, 노력 탓도 아닙니다. 고치는 법까지 한 권에 적었어요.
             </p>
             <div className="flex flex-wrap gap-2">
@@ -523,7 +527,7 @@ export const EbookCourseDetail = ({
           <span className="font-caption-heading text-orange-200">
             이 책 2장
           </span>
-          <div className="font-title-heading text-3xl">
+          <div className="font-headline1-heading md:font-title-heading">
             지배당할 것인가,
             <br />
             <em className="text-orange-200 not-italic">지배할 것인가</em>
@@ -875,7 +879,7 @@ export const EbookCourseDetail = ({
         </Section>
 
         <section className="bg-orange-1 rounded-card flex flex-col items-start gap-3 p-6">
-          <b className="font-title-heading text-text-main">
+          <b className="font-headline2-heading text-text-main">
             새 문제집 대신, 내가 쓴 노트 한 권
           </b>
           <span className="font-caption-normal text-text-sub2">
