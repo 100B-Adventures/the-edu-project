@@ -74,7 +74,8 @@ const NOTES = item(
   '내 노트',
   PRIVATE.DASHBOARD.UNIT_NOTES,
   'notes',
-  /^\/dashboard\/student\/(unit-notes|solution-notes(?!\/\d+\/?$))(\/.*)?$/,
+  // 시안 library.html cur:'notes' — 내 서재에서는 '내 노트' 가 켜진다.
+  /^(?:\/dashboard\/student\/(unit-notes|solution-notes(?!\/\d+\/?$))(\/.*)?|\/library(\/.*)?)$/,
   '노트'
 );
 const REVIEW = item(
@@ -98,13 +99,13 @@ const LEVEL_TEST: NavItem = {
     '레벨 테스트',
     '/level',
     'level',
-    // 시안 checkout.html: 결제 화면에서는 왼쪽 메뉴 '레벨 테스트' 가 켜진다(결제는 레벨 테스트 흐름의 끝).
-    /^\/(level(\/.*)?|checkout\/?)$/
+    // 시안 checkout.html·pay-done.html cur:'level' — 결제와 결제 완료에서는 '레벨 테스트' 가 켜진다.
+    /^\/(level(\/.*)?|checkout\/?|pay-done\/?)$/
   ),
   group: 'more',
 };
 const EBOOK: NavItem = {
-  ...item('ebook', '전자책', '/library', 'ebook', /^\/library(\/.*)?$/),
+  ...item('ebook', '전자책', '/library', 'ebook', /^\/ebook(\/.*)?$/),
   group: 'more',
 };
 const MYPAGE_ITEM = item(
@@ -115,11 +116,15 @@ const MYPAGE_ITEM = item(
   /^\/mypage(\/.*)?$/
 );
 
+/** 시안 lesson-teacher.html cur:'t-lesson' — 1:1 수업 신청(/teachers/..)에서는 스터디룸이 켜진다. */
+const LESSON_APPLY = '\\/teachers\\/[^/]+\\/?';
+
 const roomItem = (
   label: string,
   roomId: number,
-  href: string = PRIVATE.ROOM.DETAIL(roomId)
-): NavItem => item('room', label, href, 'room', /^\/study-rooms\/\d+(\/.*)?$/);
+  href: string = PRIVATE.ROOM.DETAIL(roomId),
+  match: RegExp = /^\/study-rooms\/\d+(\/.*)?$/
+): NavItem => item('room', label, href, 'room', match);
 
 /**
  * 역할·트랙별 사이드바와 하단 탭(FDD §5.1 표, 시안 _shell.js NAV 와 이름·순서 1:1).
@@ -218,14 +223,18 @@ export const buildShellNav = ({
           '스터디룸',
           PRIVATE.DASHBOARD.STUDENT_ROOM,
           'room',
-          // 시안 lesson-teacher: 1:1 수업 신청(/teachers/..) 화면은 왼쪽 메뉴의 스터디룸을 켜지 않는다.
-          /^\/dashboard\/student\/room\/?$/
+          new RegExp(`^(?:\\/dashboard\\/student\\/room\\/?|${LESSON_APPLY})$`)
         )
       : roomId
         ? roomItem(
             track === 'PAID' ? '교무실' : '스터디룸',
             roomId,
-            track === 'PAID' ? undefined : PRIVATE.ROOM.LESSON(roomId)
+            track === 'PAID' ? undefined : PRIVATE.ROOM.LESSON(roomId),
+            track === 'ONE'
+              ? new RegExp(
+                  `^(?:\\/study-rooms\\/\\d+(\\/.*)?|${LESSON_APPLY})$`
+                )
+              : undefined
           )
         : null;
   const programItem =

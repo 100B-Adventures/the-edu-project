@@ -152,7 +152,10 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
       '자기선언'
     );
 
-    // 왼쪽: 제목 · 종류 칩 4개(+전체) · 카드 목록
+    // 왼쪽: 제목(시안 .dh h1 26px) · 종류 칩 4개(+전체) · 카드 목록
+    expect(within(list).getByRole('heading', { name: '자기선언' })).toHaveClass(
+      'text-odok-section'
+    );
     expect(await within(list).findAllByTestId('declare-card')).toHaveLength(4);
     const chips = within(
       within(list).getByRole('group', { name: '실전편 쪽' })

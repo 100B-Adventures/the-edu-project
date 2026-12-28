@@ -40,9 +40,12 @@ describe('결제 완료(시안 pay-done.html)', () => {
       currentDay: 1,
     });
     render(<PayDonePage />);
-    expect(
-      await screen.findByRole('heading', { name: '58일 프로그램이 시작됐어요' })
-    ).toBeInTheDocument();
+    const title = await screen.findByRole('heading', {
+      name: '58일 프로그램이 시작됐어요',
+    });
+    // 시안 pay-done.html h1: 모든 폭 32px.
+    expect(title).toHaveClass('text-odok-done-title');
+    expect(title.className).not.toContain('max-shell:text-');
     expect(screen.getByTestId('pay-done-receipt')).toHaveTextContent(
       '280,000원'
     );

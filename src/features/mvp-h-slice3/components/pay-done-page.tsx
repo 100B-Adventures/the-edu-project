@@ -47,7 +47,7 @@ const DoneBadge = ({ waiting }: { waiting?: boolean }) => (
 );
 
 const DoneTitle = ({ children }: { children: string }) => (
-  <h1 className="text-odok-done-title max-shell:text-odok-done-title-mobile text-text-main font-black tracking-tight">
+  <h1 className="text-odok-done-title text-text-main font-black tracking-tight">
     {children}
   </h1>
 );

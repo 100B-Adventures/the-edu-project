@@ -107,7 +107,11 @@ export const TeacherProfileTabs = ({
 }) => {
   const [tab, setTab] = useState<TabId>('guide');
   return (
-    <div className="gap-block-gap flex flex-col">
+    // 시안 t-profile.html .grid: 탭 줄과 본문 사이 24px.
+    <div
+      data-testid="teacher-profile-tabs"
+      className="flex flex-col gap-6"
+    >
       <div
         role="tablist"
         aria-label="프로필 상세"
