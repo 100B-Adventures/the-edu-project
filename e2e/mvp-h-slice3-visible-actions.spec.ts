@@ -532,6 +532,9 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
     await expect(page.getByText('18일차 과제 현황')).toBeVisible();
 
     await page.goto('/declarations/new');
+    // 로그인 확인이 끝나면 앱 틀(AppShell)이 바뀌면서 쓰기 칸이 다시 마운트돼 그 전에 친 글이 지워진다.
+    // 로그인 학생 틀이 뜬 뒤에 쓴다. 틀이 바뀔 때 입력이 지워지는 것 자체는 앱 결함으로 따로 남겼다.
+    await expect(page.locator('[data-odok-shell]')).toBeVisible();
     await page
       .getByLabel('자기선언 한 줄과 본문')
       .fill('오늘 한 문제를 끝까지 풀게요.');
