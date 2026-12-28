@@ -327,7 +327,7 @@ export const DeclarationComposer = ({
         <Button
           variant="unstyled"
           size="none"
-          className="border-odok-acc-line bg-orange-1 text-orange-11 rounded-card font-body2-heading min-h-21 w-full border-2 border-dashed"
+          className="border-odok-acc-line bg-orange-1 text-orange-11 rounded-card font-body2-heading h-21 min-h-21 w-full border-2 border-dashed"
           onClick={() => fileInput.current?.click()}
         >
           {photo ? '다른 사진으로 바꾸기' : '사진을 찍거나 올리기'}

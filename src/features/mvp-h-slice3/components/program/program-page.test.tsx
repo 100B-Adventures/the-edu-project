@@ -242,6 +242,21 @@ describe('58일 진행 화면 틀 (FDD 3.0.7 §19.11, T-FRM-18~20)', () => {
     expect(stats.textContent?.match(/–/g)).toHaveLength(3);
   });
 
+  test('성장 날짜 상세: 기록이 있는 날이 하나도 없으면 닫혀 있다', async () => {
+    mocks.programDays.mockResolvedValue(
+      DAYS.map((d) => ({
+        ...d,
+        done: false,
+        status: 'OPEN' as const,
+        dayStats: null,
+        dayNotePhotos: [],
+      }))
+    );
+    renderWithProviders(<ProgramPathPage />);
+    await screen.findByTestId('p58-week-1');
+    expect(screen.queryByTestId('p58-growth-detail')).toBeNull();
+  });
+
   test('편차 닫기: stats·elapsedDays·couponUsed·dayStats 가 오면 그 값으로 그린다', async () => {
     mocks.program.mockResolvedValue({
       ...PROGRAM,
@@ -272,6 +287,9 @@ describe('58일 진행 화면 틀 (FDD 3.0.7 §19.11, T-FRM-18~20)', () => {
       'fill'
     );
     expect(screen.getByTestId('p58-node-9')).toHaveTextContent('◇ 쿠폰');
+    // 시안처럼 처음부터 기록이 있는 가장 최근 날이 펼쳐져 있다. 오늘(22일째) 뒤의 24일째는 값이 와 있어도 치지 않는다
+    expect(screen.getByTestId('p58-growth-detail')).toHaveTextContent('21일째');
+    fireEvent.click(screen.getByRole('button', { name: /^21일째/ }));
     expect(screen.queryByTestId('p58-growth-detail')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^24일째/ }));
     const detail = screen.getByTestId('p58-growth-detail');
