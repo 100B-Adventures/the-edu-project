@@ -219,7 +219,7 @@ export const KeywordMapView = ({
   const [selectedId, setSelectedId] = useState<number | null>(
     centeredKeywordId ?? null
   );
-  const { zoom, offset, zoomBy, handlers } = useMapGestures();
+  const { zoom, offset, zoomBy, attach, handlers } = useMapGestures();
   const positions = useMemo(
     () => buildPositions(map.keywords, centeredKeywordId),
     [centeredKeywordId, map.keywords]
@@ -329,6 +329,7 @@ export const KeywordMapView = ({
               aria-label="내 노트 키워드 연결 그림"
               className="aspect-square w-full touch-none select-none"
               viewBox="0 0 100 100"
+              ref={attach}
               {...handlers}
             >
               <g

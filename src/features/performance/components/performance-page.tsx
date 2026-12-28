@@ -164,6 +164,10 @@ export const PerformancePage = () => {
     messages,
     onOpenLetter: (id: number) => void teacherLetters.open(id),
   };
+  // 서버의 지난 주 값과 같은 규칙: 내용이 있는 가장 늦은 날의 회고.
+  const currentLine = [...(retro?.retrospects ?? [])]
+    .sort((a, b) => b.reflectDate.localeCompare(a.reflectDate))
+    .find((item) => item.content)?.content;
   const retroDates = new Set([
     ...(retro?.retrospects ?? []).map((item) => item.reflectDate),
     ...olderRows.map((row) => row.reflectDate),
@@ -305,7 +309,7 @@ export const PerformancePage = () => {
           // 방금 남긴 회고는 이번 주 조회가 먼저 안다. 지난 주는 성과 응답의 주별 값을 쓴다.
           reflectionLine:
             (retro && mondayOf(retro.weekOf) === week.weekStart
-              ? retro.retrospects[0]?.content
+              ? currentLine
               : null) ?? week.reflectionLine,
           teacherLine:
             messages.find((message) => message.weekStart === week.weekStart)

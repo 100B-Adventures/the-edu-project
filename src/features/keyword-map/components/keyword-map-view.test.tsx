@@ -249,6 +249,58 @@ describe('FR-50 AC-50b 그림의 점 누르기와 끌기', () => {
   });
 });
 
+describe('FR-50 그림의 휠 확대와 남는 포인터', () => {
+  it('T-FR50-UI-11 휠 확대는 페이지 스크롤을 막고, 그림을 다시 열어도 그대로다', async () => {
+    const user = userEvent.setup();
+    const { svg, canvas } = renderGraph();
+
+    expect(fireEvent.wheel(svg, { deltaY: -100 })).toBe(false);
+    expect(canvas.getAttribute('transform')).toContain('scale(1.12)');
+
+    await user.click(screen.getByRole('button', { name: '키워드 목록 보기' }));
+    await user.click(screen.getByRole('button', { name: '키워드 그림 보기' }));
+    expect(fireEvent.wheel(screen.getByRole('img'), { deltaY: -100 })).toBe(
+      false
+    );
+  });
+
+  it('T-FR50-UI-12 누른 채 목록으로 바꿔도 다음 끌기가 두 손가락 확대로 오인되지 않는다', async () => {
+    const user = userEvent.setup();
+    const { svg } = renderGraph();
+    pointer(svg, 'pointerdown', { x: 100, y: 100, id: 1 });
+    await user.click(screen.getByRole('button', { name: '키워드 목록 보기' }));
+    await user.click(screen.getByRole('button', { name: '키워드 그림 보기' }));
+
+    const next = screen.getByRole('img');
+    pointer(next, 'pointerdown', { x: 100, y: 100, id: 3 });
+    pointer(next, 'pointermove', { x: 140, y: 100, id: 3 });
+    pointer(next, 'pointermove', { x: 180, y: 100, id: 3 });
+
+    const transform = next.querySelector('g')!.getAttribute('transform');
+    expect(transform).toContain('scale(1)');
+    expect(transform).toContain('translate(20 0)');
+  });
+
+  it('T-FR50-UI-13 마우스 오른쪽 단추로 누른 뒤 움직여도 지도는 따라오지 않는다', () => {
+    const { svg, canvas } = renderGraph();
+    const before = canvas.getAttribute('transform');
+    const down = new MouseEvent('pointerdown', {
+      bubbles: true,
+      button: 2,
+      clientX: 100,
+      clientY: 100,
+    });
+    Object.defineProperties(down, {
+      pointerId: { value: 1 },
+      pointerType: { value: 'mouse' },
+    });
+    fireEvent(svg, down);
+    pointer(svg, 'pointermove', { x: 180, y: 100 });
+
+    expect(canvas.getAttribute('transform')).toBe(before);
+  });
+});
+
 describe('FR-50 AC-50b·50e·50h 키워드 목록에서 노트로', () => {
   afterEach(() => vi.unstubAllEnvs());
 

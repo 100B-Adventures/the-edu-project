@@ -75,27 +75,37 @@ vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
   }),
 }));
 
+const mocks = vi.hoisted(() => ({
+  retrospects: [
+    {
+      id: 1,
+      reflectDate: '2026-11-25',
+      mood: 'TIRED',
+      content: '막막했다',
+      aiSummary: '괜찮아요',
+    },
+    {
+      id: 2,
+      reflectDate: '2026-11-24',
+      mood: 'FOCUSED',
+      content: '뿌듯하다',
+    },
+  ] as {
+    id: number;
+    reflectDate: string;
+    mood: string;
+    content: string | null;
+    aiSummary?: string;
+  }[],
+}));
+
 vi.mock('@/features/dashboard/hooks/use-retrospect-query', () => ({
   useWeeklyRetrospectQuery: () => ({
     data: {
       weekOf: '2026-11-23',
       weekEnd: '2026-11-29',
       aiSummary: '이번 주는 그림부터 그리니 풀렸어요.',
-      retrospects: [
-        {
-          id: 1,
-          reflectDate: '2026-11-25',
-          mood: 'TIRED',
-          content: '막막했다',
-          aiSummary: '괜찮아요',
-        },
-        {
-          id: 2,
-          reflectDate: '2026-11-24',
-          mood: 'FOCUSED',
-          content: '뿌듯하다',
-        },
-      ],
+      retrospects: mocks.retrospects,
     },
   }),
 }));
@@ -224,18 +234,41 @@ describe('PerformancePage 서버 성과값 계약', () => {
       reflectionLine: null,
       photoUrls: [],
     });
-    renderPage();
+    try {
+      renderPage();
 
-    for (const tab of ['주간', '전체']) {
-      await user.click(screen.getByRole('tab', { name: tab }));
-      const groups = within(screen.getByTestId('perf-week-groups'));
-      const rows = groups.getAllByTestId('perf-week-row');
-      expect(within(rows[0]!).getByText('막막했다')).toBeVisible();
-      expect(within(rows[1]!).getByText('지난주 한 줄')).toBeVisible();
-      expect(within(rows[2]!).getByText('–')).toBeVisible();
-      expect(groups.queryByText('남긴 한 줄이 없어요')).toBeNull();
+      for (const tab of ['주간', '전체']) {
+        await user.click(screen.getByRole('tab', { name: tab }));
+        const groups = within(screen.getByTestId('perf-week-groups'));
+        const rows = groups.getAllByTestId('perf-week-row');
+        expect(within(rows[0]!).getByText('막막했다')).toBeVisible();
+        expect(within(rows[1]!).getByText('지난주 한 줄')).toBeVisible();
+        expect(within(rows[2]!).getByText('–')).toBeVisible();
+        expect(groups.queryByText('남긴 한 줄이 없어요')).toBeNull();
+      }
+    } finally {
+      periods.weeklyKinds.shift();
     }
-    periods.weeklyKinds.shift();
+  });
+
+  it('T-PERF-10 이번 주 한 줄은 서버의 지난 주 값처럼 내용이 있는 가장 늦은 날의 회고다', () => {
+    const before = [...mocks.retrospects];
+    mocks.retrospects.splice(
+      0,
+      mocks.retrospects.length,
+      { id: 1, reflectDate: '2026-11-23', mood: 'OKAY', content: '월요일 줄' },
+      { id: 2, reflectDate: '2026-11-25', mood: 'OKAY', content: '수요일 줄' },
+      { id: 3, reflectDate: '2026-11-26', mood: 'TIRED', content: null }
+    );
+    try {
+      renderPage();
+      const latest = within(
+        screen.getByTestId('perf-week-groups')
+      ).getAllByTestId('perf-week-row')[0]!;
+      expect(within(latest).getByText('수요일 줄')).toBeVisible();
+    } finally {
+      mocks.retrospects.splice(0, mocks.retrospects.length, ...before);
+    }
   });
 
   it('T-PERF-8 카드별 AI 한마디는 값이 있는 카드에만 보인다', () => {

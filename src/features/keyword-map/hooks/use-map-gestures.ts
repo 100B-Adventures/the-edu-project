@@ -1,6 +1,12 @@
 'use client';
 
-import { type MouseEvent, type PointerEvent, useRef, useState } from 'react';
+import {
+  type MouseEvent,
+  type PointerEvent,
+  useCallback,
+  useRef,
+  useState,
+} from 'react';
 
 type Position = { x: number; y: number };
 
@@ -27,6 +33,28 @@ export const useMapGestures = () => {
   const zoomBy = (delta: number) =>
     setZoom((current) => clampZoom(current + delta));
 
+  /**
+   * svg 에 붙인다. React 의 onWheel 은 passive 라 preventDefault 가 안 들어 직접 등록한다.
+   * 그림이 사라지면(목록 보기) pointerup 이 오지 않으므로 포인터 기록도 여기서 비운다.
+   */
+  const attach = useCallback((node: SVGSVGElement | null) => {
+    if (!node) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      setZoom((current) =>
+        clampZoom(current + (event.deltaY < 0 ? 0.12 : -0.12))
+      );
+    };
+    node.addEventListener('wheel', onWheel, { passive: false });
+    const active = pointers.current;
+    return () => {
+      node.removeEventListener('wheel', onWheel);
+      active.clear();
+      lastPinchDistance.current = null;
+      dragging.current = false;
+    };
+  }, []);
+
   const release = (pointerId: number) => {
     pointers.current.delete(pointerId);
     if (pointers.current.size < 2) lastPinchDistance.current = null;
@@ -39,11 +67,9 @@ export const useMapGestures = () => {
   };
 
   const handlers = {
-    onWheel: (event: { preventDefault: () => void; deltaY: number }) => {
-      event.preventDefault();
-      zoomBy(event.deltaY < 0 ? 0.12 : -0.12);
-    },
     onPointerDown: (event: PointerEvent<SVGSVGElement>) => {
+      // 마우스는 왼쪽 단추만. 오른쪽 메뉴가 pointerup 을 삼키면 지도가 따라다닌다.
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
       if (pointers.current.size === 0) dragging.current = false;
       pointers.current.set(event.pointerId, {
         x: event.clientX,
@@ -100,5 +126,5 @@ export const useMapGestures = () => {
     },
   };
 
-  return { zoom, offset, zoomBy, handlers };
+  return { zoom, offset, zoomBy, attach, handlers };
 };
