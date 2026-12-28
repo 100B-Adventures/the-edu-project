@@ -74,8 +74,7 @@ const NOTES = item(
   '내 노트',
   PRIVATE.DASHBOARD.UNIT_NOTES,
   'notes',
-  // 시안 library.html cur:'notes' — 내 서재에서는 '내 노트' 가 켜진다.
-  /^(?:\/dashboard\/student\/(unit-notes|solution-notes(?!\/\d+\/?$))(\/.*)?|\/library(\/.*)?)$/,
+  /^\/dashboard\/student\/(unit-notes|solution-notes(?!\/\d+\/?$))(\/.*)?$/,
   '노트'
 );
 const REVIEW = item(
@@ -105,7 +104,8 @@ const LEVEL_TEST: NavItem = {
   group: 'more',
 };
 const EBOOK: NavItem = {
-  ...item('ebook', '전자책', '/library', 'ebook', /^\/ebook(\/.*)?$/),
+  // '전자책' 은 서재로 가므로 누른 메뉴가 서재에서 켜진다(시안은 cur:'notes', 컨트롤러 결정 2026-12-28).
+  ...item('ebook', '전자책', '/library', 'ebook', /^\/(library|ebook)(\/.*)?$/),
   group: 'more',
 };
 const MYPAGE_ITEM = item(

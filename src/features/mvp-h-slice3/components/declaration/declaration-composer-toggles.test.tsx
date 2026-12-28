@@ -121,6 +121,21 @@ describe('자기선언 쓰기 칸 A053·A211(시안 declare.html)', () => {
     expect(track.firstElementChild).toHaveClass('translate-x-5');
   });
 
+  it('T-379-DCL-6 스위치 이름은 켜고 꺼도 같고 상태 설명은 설명으로 읽힌다', () => {
+    open();
+    const toggle = screen.getByRole('switch', {
+      name: '이번 주 기록 함께 보이기',
+    });
+    expect(toggle).toHaveAccessibleDescription(
+      '꺼져 있어요 · 기록이 없는 주는 표시하지 않아요'
+    );
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAccessibleName('이번 주 기록 함께 보이기');
+    expect(toggle).toHaveAccessibleDescription(
+      '켜졌어요 · 기록이 있는 주만 공개 글에 함께 보여요'
+    );
+  });
+
   it('T-379-DCL-2 공개 이유는 노트 바탕의 점 목록 두 줄이다', () => {
     open();
     const box = screen.getByTestId('declare-disclosure');

@@ -93,7 +93,7 @@ describe('FL-33 역할별 사이드·하단 탭이 시안 3.1.9 NAV 와 같다',
   });
 });
 
-/** 시안 3.1.9 각 화면의 Shell.mount cur 값: library='notes', pay-done='level', lesson-teacher='t-lesson'. */
+/** 시안 3.1.9 cur 값: pay-done='level', lesson-teacher='t-lesson'. 서재는 시안(notes)과 달리 누른 '전자책' 이 켜진다. */
 describe('시안 3.1.9 화면별 현재 위치 강조', () => {
   const base = { sliceOneEnabled: true, capabilities: SHELL_CAPABILITIES };
   const lit = (
@@ -106,11 +106,12 @@ describe('시안 3.1.9 화면별 현재 위치 강조', () => {
       .map((item) => item.label);
 
   test.each(['FREE', 'PAID', 'ONE'] as const)(
-    'T-379-NAV-1 %s: 내 서재는 내 노트만 켜진다(사이드바·아래 탭)',
+    'T-379-NAV-1 %s: 내 서재·전자책은 전자책만 켜지고 내 노트 탭은 안 켜진다',
     (track) => {
-      expect(lit(track, '/library')).toEqual(['내 노트']);
-      expect(lit(track, '/library/3/chapters/1')).toEqual(['내 노트']);
-      expect(lit(track, '/library', 'tabs')).toEqual(['내 노트']);
+      expect(lit(track, '/library')).toEqual(['전자책']);
+      expect(lit(track, '/library/3/chapters/1')).toEqual(['전자책']);
+      expect(lit(track, '/ebook')).toEqual(['전자책']);
+      expect(lit(track, '/library', 'tabs')).toEqual([]);
     }
   );
 
