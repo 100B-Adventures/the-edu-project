@@ -40,8 +40,9 @@ export const shouldRetryQuery = (failureCount: number, error: unknown) => {
 
 /**
  * 서버 렌더의 조회 캐시는 요청과 함께 버려져야 한다. 조회에 gcTime 이 있으면 TanStack 이 서버에서도 그 시간짜리 타이머를 걸고,
- * 타이머가 요청 전체(캐시·응답·렌더 문맥)를 붙잡는다. 헤더의 프로필 사진(3시간) 때문에 화면 한 번에 약 100KB 씩 쌓여
- * 스테이징 웹이 메모리 부족으로 죽었다(2026-12-28). 서버에서는 훅이 무엇을 주든 타이머를 걸지 않는다.
+ * 타이머가 요청 전체(캐시·응답·렌더 문맥)를 붙잡는다. 헤더의 프로필 사진이 3시간이다.
+ * 로컬 production 빌드 측정(2026-12-28): /login 약 4천 회에 GC 뒤 힙이 243MB 에서 598MB 로 늘었고(회당 약 100KB),
+ * 힙 400MB 에서는 화면만 반복해 열어도 힙 부족으로 죽었다. 서버에서는 훅이 무엇을 주든 타이머를 걸지 않는다.
  */
 const makeServerQueryCache = () => {
   const cache = new QueryCache();
