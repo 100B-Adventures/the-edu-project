@@ -146,6 +146,8 @@ export const EditShell = ({
   // 첫 화면은 서버와 같은 값으로 그리고, 브라우저에 남은 선택은 붙은 뒤에 불러온다(서버·브라우저 첫 화면이 달라 React #418 이 나던 것).
   const [view, setView] = useState<EditViewMode>(defaultView);
   const solveScreen = rail?.screen === 'solve' || rail?.screen === 'blank';
+  // 1024~1279 전체 화면의 두 줄 머리는 백지에만 남긴다. 풀이 화면은 시안 solve.html 처럼 한 줄에 다 들어간다.
+  const twoRowFull = rail?.screen !== 'solve';
   // 전체 화면은 머리 줄 '전체 화면' 단추와 Esc 로만 켜고 끈다(AC-77l · A078·A079·A103·A106, D-170).
   // 문제·풀이 칸 첫 누름은 전체 화면이 되지 않고, 펜은 전체 화면이 아니어도 첫 누름부터 쓴다(시안 solve.html:274·351·823~826 은 따르지 않음).
   const [full, setFull] = useState(false);
@@ -344,7 +346,10 @@ export const EditShell = ({
             solveScreen
               ? cn(
                   full
-                    ? 'shell:w-max flex flex-wrap items-center'
+                    ? cn(
+                        'shell:w-max flex flex-wrap items-center',
+                        !twoRowFull && 'shell:flex-nowrap'
+                      )
                     : 'max-shell:flex max-shell:flex-wrap max-shell:items-center shell:flex shell:flex-nowrap shell:items-center shell:h-18 shell:border-b shell:border-line-line1 shell:-mx-4 shell:-mt-4 shell:px-6 shell:max-odok-wide:gap-2 shell:max-odok-wide:px-3 shell:max-odok-wide:has-[[data-testid=blank-register-badge]]:gap-1 shell:max-odok-wide:has-[[data-testid=blank-register-badge]]:px-2'
                 )
               : full
@@ -359,7 +364,12 @@ export const EditShell = ({
           {solveScreen && (
             <span
               aria-hidden
-              className="max-shell:order-3 max-shell:block shell:max-odok-wide:group-data-[full=true]/shell:block shell:max-odok-wide:order-10 hidden h-0 basis-full"
+              data-testid="edit-header-break"
+              className={cn(
+                'max-shell:order-3 max-shell:block hidden h-0 basis-full',
+                twoRowFull &&
+                  'shell:max-odok-wide:group-data-[full=true]/shell:block shell:max-odok-wide:order-10'
+              )}
             />
           )}
           {showLogo && (
@@ -386,7 +396,11 @@ export const EditShell = ({
             data-testid="edit-view-switch"
             className={cn(
               solveScreen &&
-                'max-shell:order-6 max-shell:min-w-0 max-shell:flex-1 max-shell:basis-40 shell:order-1 shell:shrink-0 shell:max-odok-wide:group-data-[full=true]/shell:order-11',
+                cn(
+                  'max-shell:order-6 max-shell:min-w-0 max-shell:flex-1 max-shell:basis-40 shell:order-1 shell:shrink-0',
+                  twoRowFull &&
+                    'shell:max-odok-wide:group-data-[full=true]/shell:order-11'
+                ),
               // 좁은 폭 전체 화면: 머리를 한 줄로(종이가 주인공). 보기 전환은 전체 화면을 끄면 다시 나온다.
               full && 'max-shell:hidden'
             )}
@@ -428,7 +442,7 @@ export const EditShell = ({
             full &&
               'shell:flex-[1_0_auto] shell:pt-21 shell:pb-[max(7rem,calc(var(--edit-bar-h,0px)+2rem))] min-h-dvh shrink-0 px-2 pt-31 pb-[max(9.5rem,calc(var(--edit-bar-h,0px)+2rem))]',
             // 1024~1279 의 두 줄 머리는 풀이 화면에만 있다.
-            full && solveScreen && 'shell:max-odok-wide:pt-36',
+            full && solveScreen && twoRowFull && 'shell:max-odok-wide:pt-36',
             focus && !full && 'pt-14'
           )}
         >
@@ -446,7 +460,10 @@ export const EditShell = ({
                 // 좁은 폭: 오른쪽 참고 줄(떠 있음)이 필기 종이를 가리지 않게 줄 폭만큼 비켜 둔다.
                 // 전체 화면: 칸이 위·아래 여백만 빼고 화면 높이를 다 쓴다(시안 `body.full .body{height:100vh}`).
                 full &&
-                  'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-5.25rem-max(7rem,var(--edit-bar-h,0px)+2rem))] shell:max-odok-wide:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-9rem-max(7rem,var(--edit-bar-h,0px)+2rem))] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-7.75rem-max(9.5rem,var(--edit-bar-h,0px)+2rem))]'
+                  twoRowFull &&
+                  'shell:max-odok-wide:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-9rem-max(7rem,var(--edit-bar-h,0px)+2rem))]',
+                full &&
+                  'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-5.25rem-max(7rem,var(--edit-bar-h,0px)+2rem))] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-7.75rem-max(9.5rem,var(--edit-bar-h,0px)+2rem))]'
               )}
               data-testid="edit-shell-body"
             >

@@ -13,7 +13,7 @@ import {
 import { useSuppressNavSelection } from '@/features/app-shell/model/nav-selection';
 import { useStudentDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-student-dashboard-query';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
-import { StudentQnaCards } from '@/features/qna/components/detail/teacher-qna-cards';
+import { StudentQnaRows } from '@/features/qna/components/detail/student-qna-rows';
 import { StudyroomSidebar } from '@/features/study-rooms/components/sidebar';
 import { RoomCard } from '@/shared/components/room-card/room-card';
 import { ScreenState } from '@/shared/components/screen-state';
@@ -539,7 +539,7 @@ export const OfficeFrame = ({
                       전체 보기
                     </Link>
                   </div>
-                  <StudentQnaCards
+                  <StudentQnaRows
                     studyRoomId={studyRoomId}
                     empty={
                       <>

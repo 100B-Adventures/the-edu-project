@@ -66,8 +66,8 @@ vi.mock('@/features/homework/hooks/teacher/useTeacherHomeworkQuries', () => ({
 vi.mock('@/features/homework/hooks/student/useStudentHomeworkQuries', () => ({
   useGetStudentHomeworkList: (...args: unknown[]) => mocks.studentList(...args),
 }));
-vi.mock('@/features/qna/components/detail/teacher-qna-cards', () => ({
-  StudentQnaCards: () => <div data-testid="qna-cards" />,
+vi.mock('@/features/qna/components/detail/student-qna-rows', () => ({
+  StudentQnaRows: () => <div data-testid="qna-cards" />,
 }));
 vi.mock('@/features/study-rooms/components/sidebar', () => ({
   StudyroomSidebar: () => null,

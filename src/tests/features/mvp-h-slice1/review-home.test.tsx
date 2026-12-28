@@ -64,6 +64,18 @@ describe('시험 항목 S17 N회독 홈', () => {
     expect(screen.getAllByText(/회독 \d+일째/)).toHaveLength(1);
   });
 
+  it('T-DR-ALLV "전체 보기" 는 시안 .allv 처럼 테두리 없는 주황 글이고 누름 높이 44 를 지킨다', async () => {
+    renderWithQuery(<ReviewHome />);
+    const all = await screen.findByTestId('review-all-view');
+    expect(all).toHaveClass(
+      'text-orange-9',
+      'text-sm',
+      'font-extrabold',
+      'min-h-touch-min'
+    );
+    expect(all.className).not.toMatch(/(^| )border( |-|$)/);
+  });
+
   it('T-DR06 셸이 켜지면 본문 아래 안쪽을 비우고 고정 막대는 사이드바 오른쪽에서 시작한다', async () => {
     vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'on');
     try {

@@ -47,8 +47,8 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/study-rooms/7/note',
 }));
 
-vi.mock('@/features/qna/components/detail/teacher-qna-cards', () => ({
-  StudentQnaCards: () => <div data-testid="qna-cards-stub" />,
+vi.mock('@/features/qna/components/detail/student-qna-rows', () => ({
+  StudentQnaRows: () => <div data-testid="qna-cards-stub" />,
 }));
 vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
   useOfficeSummaryQuery: () => mocks.summary,
