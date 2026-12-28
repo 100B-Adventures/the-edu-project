@@ -13,6 +13,7 @@ import {
   isChargingRequest,
   isForeignOrigin,
 } from '@/shared/lib/bff/origin-guard';
+import { successBody } from '@/shared/lib/bff/success-body';
 import { applyAdminReturnCookieForBff } from '@/shared/lib/bff/utils.admin-cookies';
 
 if (!serverEnv.backendApiUrl) throw new Error('BASE_URL is not defined');
@@ -175,15 +176,14 @@ async function handleRequest(
   if (backendResponse.status === 204) {
     response = new NextResponse(null, { status: 204 });
   } else {
-    // 본문이 없는 성공 응답은 전처럼 null 로 돌려준다.
-    const empty =
-      !backendResponse.body ||
-      backendResponse.headers.get('Content-Length') === '0';
-    response = new NextResponse(empty ? 'null' : backendResponse.body, {
+    // 본문이 없거나 JSON 이 아닌 성공 응답은 전처럼 null 로 돌려준다.
+    const body = await successBody(backendResponse);
+    response = new NextResponse(body ?? 'null', {
       status: backendResponse.status,
       headers: {
         'Content-Type':
-          backendResponse.headers.get('Content-Type') ?? 'application/json',
+          (body && backendResponse.headers.get('Content-Type')) ||
+          'application/json',
       },
     });
   }
