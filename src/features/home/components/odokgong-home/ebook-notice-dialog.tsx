@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Ticket, X } from 'lucide-react';
 
 import { EBOOK_NOTICE } from '../../content/odokgong-home';
+import { useEbookOwnedQuery } from './use-ebook-owned-query';
 
 const STORAGE_KEY = 'odok.home.ebook-notice.hide-until';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -163,12 +164,7 @@ export const EbookNoticeDialog = ({
  * 서재 조회가 실패하면 열지 않는다(산 사람에게 잘못 띄우는 쪽이 더 나쁘다).
  */
 export const MemberEbookNotice = () => {
-  const library = useQuery({
-    queryKey: ['home', 'ebook-owned'],
-    queryFn: () => slice3Repository.library(),
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  });
+  const library = useEbookOwnedQuery();
   return (
     <EbookNoticeDialog
       enabled={library.isSuccess && library.data.length === 0}

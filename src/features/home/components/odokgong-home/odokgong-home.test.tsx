@@ -21,6 +21,13 @@ vi.mock('@/features/home/components/odokgong-home/ebook-notice-dialog', () => ({
   EbookNoticeDialog: () => null,
   MemberEbookNotice: () => null,
 }));
+// 산 전자책 조회는 QueryClient 가 필요하다. 보유 상태는 odokgong-home.ebook-owned.test 가 본다.
+vi.mock(
+  '@/features/home/components/odokgong-home/use-ebook-owned-query',
+  () => ({
+    useEbookOwnedQuery: () => ({ data: undefined }),
+  })
+);
 vi.mock('@/features/app-shell/model/shell-capabilities', () => ({
   SHELL_CAPABILITIES: mocks.caps,
 }));

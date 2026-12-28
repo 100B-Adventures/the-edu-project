@@ -39,10 +39,13 @@ const Arrow = () => (
 export const PublicEntryCards = ({
   track,
   roomId,
+  ownsEbook = false,
 }: {
   /** 로그인 학생의 유형. 시안 body.r-paid(58일 이어서)·r-one(스터디룸 가기)이 버튼을 바꾼다. */
   track?: 'FREE' | 'PAID' | 'ONE';
   roomId?: number | null;
+  /** 전자책을 산 학생. 시안 body.own 은 구매 버튼만 "내 서재 가기"로 바꾸고 쿠폰 줄은 그대로 둔다. */
+  ownsEbook?: boolean;
 } = {}) => {
   const levelOn = Boolean(SHELL_CAPABILITIES.levelTest);
   // 시안 .ln.p0 "레벨 테스트부터"(비로그인·무료), .p1 "58일 이어서"(58일 학생). 레벨 테스트가 꺼져 있으면 프로그램 안내로 둔다.
@@ -88,11 +91,11 @@ export const PublicEntryCards = ({
           메일로 받은 쿠폰이 있어요
         </Link>
         <Link
-          href="/checkout?p=ebook"
-          aria-label="전자책 보기"
+          href={ownsEbook ? '/library' : '/checkout?p=ebook'}
+          aria-label={ownsEbook ? undefined : '전자책 보기'}
           className="font-body2-heading min-h-touch-min rounded-pill bg-odok-cta mt-auto inline-flex items-center self-start px-5 text-white"
         >
-          전자책 구매하기
+          {ownsEbook ? '내 서재 가기' : '전자책 구매하기'}
         </Link>
       </div>
     </article>,

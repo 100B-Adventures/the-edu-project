@@ -18,6 +18,7 @@ import { HomeDeclarations } from '@/features/home/components/odokgong-home/home-
 import { HomeNoteFan } from '@/features/home/components/odokgong-home/home-note-fan';
 import { PublicEntryCards } from '@/features/home/components/odokgong-home/public-entry-cards';
 import { TeacherVideoStrip } from '@/features/home/components/odokgong-home/teacher-video-strip';
+import { useEbookOwnedQuery } from '@/features/home/components/odokgong-home/use-ebook-owned-query';
 import {
   DEFAULT_HERO_VARIANT,
   HOME_HERO_COPY,
@@ -84,8 +85,11 @@ const ResumeLine = () => {
 /** 로그인 학생의 58일·1:1 유형에 맞춰 버튼을 바꾼다(시안 r-paid·r-one). 유형을 못 읽으면 비로그인과 같다. */
 const StudentEntryCards = () => {
   const { data } = useShellTrackQuery(true);
+  // 못 읽었거나 아직이면 안 산 것으로 본다(지금 문구 그대로).
+  const library = useEbookOwnedQuery();
   return (
     <PublicEntryCards
+      ownsEbook={Boolean(library.data?.length)}
       track={data?.track}
       roomId={data?.primaryStudyRoomId}
     />
