@@ -61,7 +61,8 @@ const screenWith = (
   props: { hidden?: boolean; onToggle?: () => void } = {}
 ) => {
   vi.spyOn(collaborationApi, 'versions').mockResolvedValue([
-    { id: 70 },
+    { id: 69, handwriting: null },
+    { id: 70, handwriting: '{}' },
   ] as never);
   vi.spyOn(collaborationApi, 'pins').mockResolvedValue([]);
   vi.spyOn(conceptNoteCommentRepository, 'get').mockResolvedValue(comment);

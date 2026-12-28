@@ -144,6 +144,7 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
       urls: { 'media-photo': 'https://cdn.example/photo.jpg' },
     });
     mocks.versions.mockResolvedValue([
+      { id: 2, versionNo: 2, handwriting: null }, // 옛 판은 본문 없이 온다
       { id: 1, versionNo: 3, handwriting: saved },
     ]);
     const second = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
