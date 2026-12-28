@@ -9,6 +9,7 @@ export const LessonSideBox = ({
   children,
   testId,
   tone,
+  quietTitle = false,
 }: {
   title: string;
   /** 제목 바로 옆 작은 글(시안 `.by`). */
@@ -19,6 +20,8 @@ export const LessonSideBox = ({
   children: React.ReactNode;
   testId?: string;
   tone?: 'memo';
+  /** 제목을 작은 회색 표지로(시안 `.nxc small`). 큰 값이 아래에 오는 칸에 쓴다. */
+  quietTitle?: boolean;
 }) => (
   <section
     aria-label={title}
@@ -29,7 +32,14 @@ export const LessonSideBox = ({
     )}
   >
     <div className="gap-inline-gap flex flex-wrap items-center">
-      <h3 className="lesson-box-title text-text-main gap-inline-gap flex items-center">
+      <h3
+        className={cn(
+          'gap-inline-gap flex items-center',
+          quietTitle
+            ? 'lesson-box-title-quiet text-gray-9'
+            : 'lesson-box-title text-text-main'
+        )}
+      >
         {icon}
         {title}
       </h3>

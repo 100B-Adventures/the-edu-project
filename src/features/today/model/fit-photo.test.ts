@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PIN_BOX, type PhotoPoint, fitPhoto } from './fit-photo';
+import { PIN_REACH, type PhotoPoint, fitPhoto } from './fit-photo';
 
 const box = { width: 738, height: 300 };
 const note = { width: 738, height: 1042 };
@@ -14,10 +14,10 @@ const visible = (
   const x = frame.left + pin.x * frame.width;
   const y = frame.top + pin.y * frame.height;
   return (
-    x >= -0.01 &&
-    y >= -0.01 &&
-    x + PIN_BOX.width <= view.width + 0.01 &&
-    y + PIN_BOX.height <= view.height + 0.01
+    x - PIN_REACH.left >= -0.01 &&
+    y - PIN_REACH.top >= -0.01 &&
+    x + PIN_REACH.right <= view.width + 0.01 &&
+    y + PIN_REACH.bottom <= view.height + 0.01
   );
 };
 
@@ -57,5 +57,18 @@ describe('fitPhoto (today 첫 할 일 노트 그림 자르기)', () => {
   it('T-FIT-5 핀이 없는 세로 노트는 폭을 채우고 위 기준으로 자른다', () => {
     const frame = fitPhoto(box, { width: 1476, height: 2084 }, []);
     expect(frame).toEqual({ width: 738, height: 1042, left: 0, top: 0 });
+  });
+
+  it('T-FIT-6 좌우 끝·맨 위의 핀도 표식 전체가 창 안에 있다', () => {
+    const view = { width: 324, height: 220 };
+    const pins = [
+      { x: 0.01, y: 0.3 },
+      { x: 0.99, y: 0.4 },
+    ];
+    const frame = fitPhoto(view, { width: 1000, height: 1400 }, pins);
+    pins.forEach((pin) => expect(visible(frame, pin, view)).toBe(true));
+    // 맨 위 핀은 창을 위로 열어(빈 바탕) 표식 윗부분을 살린다
+    const top = { x: 0.5, y: 0 };
+    expect(visible(fitPhoto(box, note, [top]), top)).toBe(true);
   });
 });

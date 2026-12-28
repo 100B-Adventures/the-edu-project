@@ -288,8 +288,7 @@ const RequestRow = ({
   );
 };
 
-const LINK_ROW =
-  'min-h-touch-min gap-inline-gap flex items-center px-card-pad py-3';
+const LINK_ROW = 'min-h-14 gap-inline-gap flex items-center px-card-pad py-3';
 
 /**
  * 선생님 홈(시안 3.1.9 t-requests, clean-frames t-requests-teacher-empty-390/1280).
@@ -379,7 +378,7 @@ export const TeacherRequestsPage = () => {
         className="border-line-line1 rounded-card overflow-hidden border bg-white"
       >
         <header className="border-line-line1 px-card-pad flex items-center justify-between border-b py-4">
-          <h2 className="font-body1-heading text-text-main flex items-center gap-2">
+          <h2 className="font-body1-heading text-text-main flex items-center gap-2 font-black">
             1:1 신청
             <span
               data-testid="teacher-requests-count"

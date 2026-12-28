@@ -512,6 +512,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
         >
           <LessonSideBox
             title="다음 수업"
+            quietTitle
             testId="lesson-next"
           >
             {info.isPending ? (

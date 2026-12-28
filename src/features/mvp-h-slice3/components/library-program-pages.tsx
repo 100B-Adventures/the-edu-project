@@ -84,7 +84,7 @@ export const EbookLibraryPage = () => {
               className="size-odok-done-next-icon text-gray-9"
             />
           </span>
-          <b className="text-odok-section-sm font-odok-heavy text-text-main leading-normal">
+          <b className="text-odok-section-sm font-odok-heavy text-gray-10 leading-normal">
             서재가 비어 있어요
           </b>
           <span className="mt-1 flex justify-center empty:hidden">

@@ -238,11 +238,12 @@ export const DeclarationList = ({
             key={chip.id}
             variant="outlined"
             size="chip"
-            className={
-              filter === chip.id
-                ? 'border-text-main bg-text-main hover:bg-text-main text-white'
-                : undefined
-            }
+            // 시안 declare.html .flt button: 1024 이상 높이 36·14px(1023 이하는 누름 규칙 44)
+            className={cn(
+              'declare-filter-chip shell:h-9',
+              filter === chip.id &&
+                'border-text-main bg-text-main hover:bg-text-main text-white'
+            )}
             aria-pressed={filter === chip.id}
             onClick={() => setFilter(chip.id)}
           >

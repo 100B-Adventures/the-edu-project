@@ -128,6 +128,16 @@ button.perf-filter {
   font-size: 17px;
   font-weight: 850;
 }
+.lesson-box-title-quiet {
+  font-size: 13px;
+  font-weight: 800;
+}
+/* declare.html .flt button: 1024 이상 14px (글자 단계에 14 가 없는 폭) */
+@media (min-width: 1024px) {
+  .declare-filter-chip {
+    font-size: 14px;
+  }
+}
 .lesson-box-aside {
   font-size: 12.5px;
   font-weight: 700;

@@ -1,4 +1,8 @@
+import { useLayoutEffect, useRef } from 'react';
+
 import { monthDayLabel } from '@/features/app-shell/model/format';
+import { useMediaQuery } from '@/shared/hooks/use-media-query';
+import { cn } from '@/shared/lib';
 
 import type { PeriodId } from './period-tabs';
 
@@ -78,6 +82,13 @@ export const WeeklyPagesChart = ({
 }) => {
   const scale = Math.max(SCALE_MIN, ...weeks.map(sumOf));
   const over = weeks.length > OVERFLOW_WEEKS;
+  // 1023 이하에서 넘치면 처음부터 이번 주(오른쪽 끝)가 보이게 한다.
+  const narrow = useMediaQuery('(max-width: 1023.98px)');
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = scrollRef.current;
+    if (element && narrow) element.scrollLeft = element.scrollWidth;
+  }, [narrow, period, weeks.length]);
   return (
     <figure
       data-testid="perf-chart"
@@ -86,7 +97,13 @@ export const WeeklyPagesChart = ({
     >
       {period === 'week' && (
         <div
-          className="flex h-55 items-end gap-4 overflow-x-auto pb-1"
+          ref={scrollRef}
+          data-testid="perf-chart-scroll"
+          className={cn(
+            'shell:gap-4 flex h-55 items-end gap-2 overflow-x-auto pb-1',
+            // 8주를 넘으면 양 끝이 옅어진다. 이번 주가 옅은 띠에 걸리지 않게 띠만큼 비운다.
+            over && 'max-shell:pr-10'
+          )}
           style={
             over
               ? {
