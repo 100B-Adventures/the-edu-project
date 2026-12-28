@@ -29,6 +29,7 @@ import {
 import type { ProgramDay } from '@/features/mvp-h-slice3/model/types';
 import { useTeacherMaterials } from '@/features/open-challenge/hooks/use-teacher-materials';
 import { noteRewardText } from '@/features/unit-note/model/note-save-reward';
+import { useMemberSwitchCount } from '@/providers/session/hooks/use-member-switch-count';
 import { useSession } from '@/providers/session/session-context';
 import type { Stroke } from '@/shared/components/drawing';
 import { InkTooLargeError } from '@/shared/components/drawing/utils/export-image';
@@ -47,7 +48,6 @@ import {
   DayAlreadySubmittedError,
   useDayNoteSubmit,
 } from '../hooks/use-day-note-submit';
-import { useMemberSwitchCount } from '../hooks/use-member-switch-count';
 import { markSentStrokes } from '../lib/sent-strokes';
 import { NoteWorkPane } from './note-work-pane';
 import {

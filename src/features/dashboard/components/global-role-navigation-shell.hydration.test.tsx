@@ -35,6 +35,9 @@ vi.mock('@/features/app-shell/model/shell-sub', () => ({
 vi.mock('@/features/app-shell/model/tabs', () => ({
   buildPublicTabs: () => [],
 }));
+vi.mock('@/providers/session/hooks/use-member-switch-count', () => ({
+  useMemberSwitchCount: () => 0,
+}));
 vi.mock('@/providers/session/session-context', () => ({
   useSession: () => mocks.session,
 }));
@@ -174,12 +177,6 @@ describe('GlobalRoleNavigationShell hydration', () => {
   // 바깥에 요소를 두고 켜서, 감싸지 않아도 되는 근거를 시험으로 둔다.
   it.each([
     [
-      '역할 화면(GlobalRoleNavigationShell)',
-      GlobalRoleNavigationShell,
-      '/dashboard/student',
-    ],
-    ['로그인 상태의 공개 화면(AppShell)', AppShell, '/'],
-    [
       '틀 없는 화면(OdokgongShell bare)',
       ({ children }: { children: React.ReactNode }) => (
         <OdokgongShell
@@ -208,5 +205,46 @@ describe('GlobalRoleNavigationShell hydration', () => {
     expect(container.textContent).toBe('본문');
     // 틀이 요소를 더하지 않고 그대로 넘긴 갈래를 지났는지 구조로 본다.
     expect(container.querySelector('.outer > .content')).not.toBeNull();
+  });
+
+  it('T-HYD-6 역할 화면(GlobalRoleNavigationShell)은 배치에 안 잡히는 한 겹만 둔다', async () => {
+    mocks.session = {
+      status: 'authenticated',
+      member: { role: 'ROLE_STUDENT' },
+    };
+    mocks.pathname = '/dashboard/student';
+
+    const { container, errors } = await hydrate(({ children }) => (
+      <div className="outer">
+        <GlobalRoleNavigationShell>{children}</GlobalRoleNavigationShell>
+      </div>
+    ));
+
+    expect(errors).toEqual([]);
+    expect(container.textContent).toBe('본문');
+    expect(
+      container.querySelector('.outer > .contents > .content')
+    ).not.toBeNull();
+  });
+
+  // AppShell 은 로그인 확인 전후로 본문 자리를 지키려고 `contents` 두 겹을 늘 둔다(배치에는 안 잡힌다).
+  it('T-HYD-6 로그인 상태의 공개 화면(AppShell)은 배치에 안 잡히는 두 겹만 둔다', async () => {
+    mocks.session = {
+      status: 'authenticated',
+      member: { role: 'ROLE_STUDENT' },
+    };
+    mocks.pathname = '/';
+
+    const { container, errors } = await hydrate(({ children }) => (
+      <div className="outer">
+        <AppShell>{children}</AppShell>
+      </div>
+    ));
+
+    expect(errors).toEqual([]);
+    expect(container.textContent).toBe('본문');
+    expect(
+      container.querySelector('.outer > .contents > .contents > .content')
+    ).not.toBeNull();
   });
 });
