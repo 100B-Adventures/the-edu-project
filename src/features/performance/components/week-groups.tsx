@@ -41,9 +41,7 @@ export const WeekGroups = ({ weeks }: { weeks: WeekGroup[] }) => {
       data-testid="perf-week-groups"
       className="gap-content-gap flex flex-col"
     >
-      <h2 className="font-headline2-heading text-text-main">
-        주마다 묶어 보기
-      </h2>
+      <h2 className="perf-h2 text-text-main">주마다 묶어 보기</h2>
       {rows.length === 0 ? (
         <p className="font-body2-normal text-gray-9">
           쓰고 푼 기록이 쌓이면 주마다 묶여서 보여요.

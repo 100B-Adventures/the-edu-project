@@ -154,7 +154,9 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
       '11/20'
     );
     await waitFor(() =>
-      expect(screen.getByTestId('lesson-next')).toHaveTextContent(/D-|오늘|미정/)
+      expect(screen.getByTestId('lesson-next')).toHaveTextContent(
+        /D-|오늘|미정/
+      )
     );
     expect(screen.getByTestId('lesson-homework')).toBeInTheDocument();
     expect(screen.queryByTestId('lesson-weekly-send')).toBeNull();
@@ -166,6 +168,9 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
     mocks.put.mockResolvedValue({});
     renderWithQuery(<LessonPage studyRoomId={4} />);
     await screen.findByText(/수 19:00/);
+    // 입력칸은 '적기'·'고치기'를 눌러야 열린다(시안 t-lesson.html .memo2 글 카드).
+    expect(screen.queryByTestId('lesson-memo-save')).toBeNull();
+    await user.click(screen.getByTestId('lesson-memo-edit'));
     await user.click(screen.getByTestId('lesson-memo-save'));
     await waitFor(() => expect(mocks.put).toHaveBeenCalled());
     expect(mocks.put.mock.calls[0]![0]).toBe(

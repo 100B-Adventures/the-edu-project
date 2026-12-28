@@ -369,7 +369,7 @@ export const NoteWorkPane = ({
           className="text-odok-meta text-gray-9 flex grow items-center gap-1.5 font-bold @max-md:basis-0"
           aria-live="polite"
         >
-          <i className="bg-system-success size-2 shrink-0 rounded-full" />
+          <i className="p58-saved-dot size-2 shrink-0 rounded-full" />
           {/* nbsp 로는 좁은 칸에서 글자 단위로 갈린다. 두 덩어리를 각각 nowrap 으로 묶는다. */}
           <span>
             <span className="whitespace-nowrap">자동 저장 ·</span>{' '}

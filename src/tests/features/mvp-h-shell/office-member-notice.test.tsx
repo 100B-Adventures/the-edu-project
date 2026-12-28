@@ -374,9 +374,10 @@ describe('교무실 틀: 구성원 줄·공지 카드 (T-SHL-G9 / STRUCT s.room�
     };
     renderFrame('teacher');
     expect(screen.getByText('교무실 · 58일 프로그램')).toBeTruthy();
-    expect(screen.getByTestId('office-meta-line').textContent).toBe(
-      '녹화 강의 24 · 10/30 ~ 12/25'
-    );
+    // 선생님 머리는 시안 t-room .room-hero 대로 '선생님 · 학생 N명' 한 줄만. 녹화 강의·기간·노트 수 두 줄은 두지 않는다.
+    expect(screen.getByText('김지훈 선생님 · 학생 38명')).toBeTruthy();
+    expect(screen.queryByTestId('office-meta-line')).toBeNull();
+    expect(screen.queryByText(/노트 312/)).toBeNull();
     mocks.summary.data = {
       roomName: '공통수학1 · 58일 3기',
       teacherName: '김지훈',

@@ -187,9 +187,7 @@ export const RetroSection = ({
       className="gap-content-gap flex flex-col"
     >
       <div className="gap-inline-gap flex flex-wrap items-baseline">
-        <h2 className="text-odok-section-sm shell:text-odok-section text-text-main font-extrabold">
-          {title}
-        </h2>
+        <h2 className="perf-h2 text-text-main">{title}</h2>
         <small className="font-body2-heading text-gray-9">
           {rows.length}개 · 선생님 편지 {letterCount}
         </small>
@@ -214,8 +212,8 @@ export const RetroSection = ({
                 onClick={() => setFilter(id)}
                 className={
                   filter === id
-                    ? 'bg-gray-12 border-gray-12 hover:bg-gray-12'
-                    : ''
+                    ? 'perf-filter bg-gray-12 border-gray-12 hover:bg-gray-12'
+                    : 'perf-filter'
                 }
               >
                 {label}

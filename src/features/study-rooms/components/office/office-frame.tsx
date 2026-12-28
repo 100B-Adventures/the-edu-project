@@ -290,7 +290,10 @@ export const OfficeFrame = ({
 
   return (
     <div
-      className="px-section-gap py-section-gap gap-block-gap max-shell:pb-28 mx-auto flex w-full max-w-295 flex-col"
+      className={cn(
+        'px-section-gap py-section-gap gap-block-gap max-shell:pb-28 mx-auto flex w-full max-w-295 flex-col',
+        role === 'teacher' && 'office-frame-teacher'
+      )}
       data-testid="office-frame"
     >
       <ScreenState

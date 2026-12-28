@@ -162,9 +162,7 @@ export const PerformancePage = () => {
       {/* 시안 perf.html: 제목과 부제는 붙어 있고 아래 구획과만 간격이 벌어진다 */}
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-odok-ptitle text-text-main font-black tracking-tight">
-            내 성과
-          </h1>
+          <h1 className="perf-title text-text-main tracking-tight">내 성과</h1>
           <PeriodTabs
             value={period}
             onChange={setPeriod}
@@ -173,7 +171,7 @@ export const PerformancePage = () => {
         {!program && trackSubtitle && (
           <p
             data-testid="perf-subtitle"
-            className="font-body1-normal text-gray-10"
+            className="perf-sub text-gray-10"
           >
             {trackSubtitle}
           </p>
@@ -181,7 +179,7 @@ export const PerformancePage = () => {
         {program && (
           <p
             data-testid="perf-subtitle"
-            className="font-body1-normal text-gray-10"
+            className="perf-sub text-gray-10"
           >
             오독공 {program.totalDays}일 · {program.dayNo}일째 ·{' '}
             {monthDayLabel(program.startedOn)
@@ -225,9 +223,7 @@ export const PerformancePage = () => {
               }
             />
             <section className="gap-content-gap flex flex-col">
-              <h2 className="text-odok-section-sm shell:text-odok-section text-text-main font-extrabold">
-                {CHART_TITLE[period]}
-              </h2>
+              <h2 className="perf-h2 text-text-main">{CHART_TITLE[period]}</h2>
               <WeeklyPagesChart
                 weeks={programWeeks}
                 period={period}

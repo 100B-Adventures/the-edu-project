@@ -226,7 +226,7 @@ export const TodayPage = () => {
           {stageChip && (
             <span
               data-testid="stage-chip"
-              className="border-orange-9 text-orange-11 rounded-card font-label-heading inline-flex min-h-8 items-center self-start border px-3"
+              className="today-stage border-orange-9 text-orange-9 rounded-card inline-flex items-center self-start px-4"
             >
               {stageChip}
             </span>

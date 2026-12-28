@@ -17,14 +17,15 @@ import { Header } from '@/layout/header';
 import { GlobalProvider } from '@/providers';
 import '@/shared/components/editor/styles/text-editor.css';
 import { internalMarkerScript } from '@/shared/lib/analytics/internal-marker';
+import { INTERNAL_TRAFFIC_SCRIPT } from '@/shared/lib/analytics/internal-traffic';
 import {
   ANALYTICS_BLOCKED_FLAG,
   tokenUrlGuardScript,
 } from '@/shared/lib/analytics/token-url-guard';
-import { INTERNAL_TRAFFIC_SCRIPT } from '@/shared/lib/analytics/internal-traffic';
 import { APP_VERSION_IDENTITY } from '@/shared/lib/app-version';
 import { STALE_ASSET_GUARD } from '@/shared/lib/stale-asset-guard';
 import '@/styles/globals.css';
+import '@/styles/mvp-h-screens.css';
 import 'katex/dist/katex.min.css';
 
 export const metadata: Metadata = {

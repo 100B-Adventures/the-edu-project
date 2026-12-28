@@ -297,6 +297,8 @@ const LINK_ROW =
  * 신청 카드는 서버 목록(GET /teacher/lesson-requests)에서만 온다. 0건이면 초대 링크 복사 안내(AC-88g).
  * 이번 주 한 줄은 GET /teacher/lesson-requests/week-summary 의 처리 수·쓴 시간이고, 서버가 값을 못 주면 "–" 로 둔다.
  */
+const SHORT_CODE = /^[A-Z0-9]{6}$/i;
+
 export const TeacherRequestsPage = () => {
   const rooms = useTeacherDashboardStudyRoomListQuery();
   const room = rooms.data?.[0];
@@ -323,6 +325,8 @@ export const TeacherRequestsPage = () => {
     };
   }, []);
   const token = invitation.data?.enabled ? invitation.data.token : null;
+  // 문장에 넣는 코드는 불러 줄 수 있는 6자만. 서버 토큰이 긴 값이면 링크 복사만 안내한다(서버 형식은 그대로).
+  const shortCode = token && SHORT_CODE.test(token) ? token : null;
   const inviteLink = token
     ? `${typeof window !== 'undefined' ? window.location.origin : ''}/invite?token=${token}`
     : null;
@@ -341,7 +345,7 @@ export const TeacherRequestsPage = () => {
   };
 
   return (
-    <PageLayout className="gap-block-gap shell:px-8 flex max-w-240! flex-col">
+    <PageLayout className="shell:px-8 shell:pt-7 flex max-w-240! flex-col gap-5">
       <PageTitle className="text-odok-done-title-mobile! odok-title:text-odok-done-title!">
         선생님 홈
       </PageTitle>
@@ -443,18 +447,18 @@ export const TeacherRequestsPage = () => {
           </ul>
         )}
         {requests.length === 0 && (
-          <div className="gap-content-gap px-card-pad flex flex-col items-center py-10 text-center">
+          <div className="teacher-requests-empty flex flex-col items-center px-5 py-10 text-center">
             <Inbox
               aria-hidden
               className="text-text-main size-8"
             />
-            <b className="font-body1-heading text-text-main">
+            <b className="teacher-requests-empty-title text-text-main">
               새 1:1 신청이 없어요
             </b>
-            <p className="font-caption-heading text-gray-9">
-              {token
-                ? `수업하는 학생에게 초대 링크나 코드 ${token} 를 보내면 신청 없이 바로 들어와요`
-                : '수업하는 학생에게 초대 링크나 코드를 보내면 신청 없이 바로 들어와요'}
+            <p className="teacher-requests-empty-text text-gray-10">
+              {shortCode
+                ? `수업하는 학생에게 초대 링크나 코드 ${shortCode} 를 보내면 신청 없이 바로 들어와요`
+                : '수업하는 학생에게 초대 링크를 보내면 신청 없이 바로 들어와요'}
             </p>
             {token ? (
               <Button

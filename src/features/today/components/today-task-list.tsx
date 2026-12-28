@@ -20,6 +20,7 @@ import {
 
 import type { TodayTask } from '../model/pick-today-action';
 import { DueChip } from './due-chip';
+import { TodayTaskPhoto } from './today-task-photo';
 
 type TodayTaskListProps = {
   tasks: TodayTask[];
@@ -193,28 +194,10 @@ export const TodayTaskList = ({
               {open && (
                 <div className="px-card-pad pb-card-pad gap-content-gap flex flex-col">
                   {task.photo && (
-                    <div className="rounded-card relative overflow-hidden">
-                      <OdokImage
-                        hideIfTiny
-                        src={task.photo.url}
-                        alt={task.photo.alt}
-                        data-testid="task-photo"
-                        className="w-full object-cover"
-                      />
-                      {task.pins?.map((pin) => (
-                        <span
-                          key={pin.n}
-                          data-testid="task-pin"
-                          style={{
-                            left: `${pin.x * 100}%`,
-                            top: `${pin.y * 100}%`,
-                          }}
-                          className="bg-orange-9 font-label-heading shadow-odok-card absolute flex h-11 w-9 -rotate-45 items-start justify-center rounded-t-full rounded-br-full pt-1.5 text-white"
-                        >
-                          <span className="mt-1 block rotate-45">{pin.n}</span>
-                        </span>
-                      ))}
-                    </div>
+                    <TodayTaskPhoto
+                      photo={task.photo}
+                      pins={task.pins}
+                    />
                   )}
                   {task.grid && task.grid.length > 0 && (
                     <div
@@ -293,14 +276,14 @@ export const TodayTaskList = ({
                       <Button
                         asChild
                         size="small"
-                        className="w-full"
+                        className="min-h-13 w-full"
                       >
                         <Link href={task.cta.href}>{task.cta.label}</Link>
                       </Button>
                     ) : task.cta.todoId !== undefined ? (
                       <Button
                         size="small"
-                        className="w-full"
+                        className="min-h-13 w-full"
                         disabled={pendingId !== null}
                         onClick={() => onComplete(task.cta.todoId as number)}
                       >
