@@ -29,6 +29,8 @@ Step 5. backend
 - `api.bff.client` — browser → BFF (Next.js route handlers under `app/api/v1/**`). Used by auth/member/dashboard flows.
 - `api.bff.server` — server (route handler) → backend.
 
+Web server memory (2026-12-28): the server-render query cache ignores `gcTime` (`providers/query-provider.tsx`), otherwise a hook's `gcTime` keeps every request alive for that long. The BFF catch-all passes success responses and request bodies through without parsing them; a build without rewrites sends all `/api/v1/*` through it, so do not reintroduce body parsing there.
+
 Both `api.bff.client` and `api.bff.server` are in active use (e.g. `entities/member/infrastructure/member.repository.ts`, `app/api/v1/dashboard/route.ts`, the auth flows). They are part of the BFF design, not deprecated.
 
 ---

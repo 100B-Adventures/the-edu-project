@@ -4,14 +4,14 @@ import type { ReactNode } from 'react';
 
 import dynamic from 'next/dynamic';
 
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 import {
-  isServer,
   IsRestoringProvider,
+  QueryCache,
   QueryClient,
   QueryClientProvider,
+  isServer,
 } from '@tanstack/react-query';
-
-import { useHydrated } from '@/shared/hooks/use-hydrated';
 
 const ReactQueryDevtools =
   process.env.NODE_ENV === 'development' &&
@@ -38,14 +38,34 @@ export const shouldRetryQuery = (failureCount: number, error: unknown) => {
   return failureCount < 1;
 };
 
-export const makeQueryClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: shouldRetryQuery } } });
+/**
+ * 서버 렌더의 조회 캐시는 요청과 함께 버려져야 한다. 조회에 gcTime 이 있으면 TanStack 이 서버에서도 그 시간짜리 타이머를 걸고,
+ * 타이머가 요청 전체(캐시·응답·렌더 문맥)를 붙잡는다. 헤더의 프로필 사진(3시간) 때문에 화면 한 번에 약 100KB 씩 쌓여
+ * 스테이징 웹이 메모리 부족으로 죽었다(2026-12-28). 서버에서는 훅이 무엇을 주든 타이머를 걸지 않는다.
+ */
+const makeServerQueryCache = () => {
+  const cache = new QueryCache();
+  const build = cache.build.bind(cache);
+  cache.build = ((client, options, state) =>
+    build(
+      client,
+      { ...options, gcTime: Infinity },
+      state
+    )) as QueryCache['build'];
+  return cache;
+};
+
+export const makeQueryClient = (runningOnServer = isServer) =>
+  new QueryClient({
+    ...(runningOnServer ? { queryCache: makeServerQueryCache() } : {}),
+    defaultOptions: { queries: { retry: shouldRetryQuery } },
+  });
 
 let browserQueryClient: QueryClient | undefined;
 
 export const getQueryClient = (runningOnServer = isServer) => {
-  if (runningOnServer) return makeQueryClient();
-  if (!browserQueryClient) browserQueryClient = makeQueryClient();
+  if (runningOnServer) return makeQueryClient(true);
+  if (!browserQueryClient) browserQueryClient = makeQueryClient(false);
   return browserQueryClient;
 };
 

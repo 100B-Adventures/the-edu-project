@@ -177,9 +177,11 @@ describe('인증 경로 서버 로그 비밀값 방어', () => {
 
     expect(response.status).toBe(400);
     expect(fetchMock).toHaveBeenCalledOnce();
-    expect(String(fetchMock.mock.calls[0]?.[1]?.body)).toContain(
-      SYNTHETIC_SECRET_MARKER
-    );
+    expect(
+      new TextDecoder().decode(
+        fetchMock.mock.calls[0]?.[1]?.body as ArrayBuffer
+      )
+    ).toContain(SYNTHETIC_SECRET_MARKER);
     expectNoServerConsoleOutput();
   });
 
