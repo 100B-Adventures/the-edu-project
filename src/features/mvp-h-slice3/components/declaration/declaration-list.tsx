@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/empty-state';
@@ -192,15 +192,14 @@ export const DeclarationList = ({
   signedIn?: boolean;
 }) => {
   const [filter, setFilter] = useState<KindFilter>('ALL');
-  const load = useCallback(
-    () =>
-      slice3Repository
-        .feed('DECLARATION')
-        .then((items) => ({ items, refreshKey })),
-    [refreshKey]
-  );
+  const load = useCallback(() => slice3Repository.feed('DECLARATION'), []);
   const resource = useSlice3Resource(load);
-  const items = resource.data?.items ?? [];
+  // 새로 올린 뒤에는 같은 조회를 다시 부른다. 그동안 보던 목록은 둔다.
+  const { reload } = resource;
+  useEffect(() => {
+    if (refreshKey > 0) void reload();
+  }, [refreshKey, reload]);
+  const items = resource.data ?? [];
   // 목록 필터는 시안 3칩(전체 · 회고·다짐 · 실행 기록). 각오·계획은 전체에서만 보인다. 4종은 쓰기 칸(composer)에 그대로 있다.
   // '실행 기록'(3.1.9 declare 필터)은 공개 목록 응답에 실행 기록 값이 없어 항상 빈 상태다. 값을 지어내지 않는다.
   const shown =
