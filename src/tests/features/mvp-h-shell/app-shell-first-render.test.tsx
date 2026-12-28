@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { AppShell } from '@/shared/components/app-shell/app-shell';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -19,10 +17,15 @@ vi.mock('@/features/dashboard/components/dashboard-sidebar', () => ({
   DashboardSidebar: () => <aside data-testid="legacy-sidebar" />,
 }));
 
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/dashboard/student',
+}));
+
 vi.mock('@/features/app-shell/components/odokgong-shell', () => ({
-  OdokgongShell: ({ children }: { children: ReactNode }) => (
-    <div data-testid="odokgong-shell">{children}</div>
-  ),
+  odokgongFrame: () => ({
+    rootProps: { 'data-testid': 'odokgong-shell' },
+    bodyProps: {},
+  }),
 }));
 
 describe('T-SHL-A6 앱 셸 첫 렌더', () => {

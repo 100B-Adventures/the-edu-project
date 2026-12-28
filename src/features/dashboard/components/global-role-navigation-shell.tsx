@@ -59,7 +59,12 @@ export const GlobalRoleNavigationShell = ({
 
   // mvp-h shell: 켜면 학생·선생님의 하단 메뉴는 OdokgongShell 의 하단 탭이 그린다.
   if (shellRole) {
-    return <>{children}</>;
+    // 로그인 확인 뒤 틀이 바뀌어도 본문이 다시 마운트되지 않게, 아래 갈래와 같은 자리(첫 칸 div)에 둔다.
+    return (
+      <>
+        <div className="contents">{routeSlot(children)}</div>
+      </>
+    );
   }
 
   return (
