@@ -5,6 +5,7 @@ import {
   isMutatingRequest,
 } from '@/shared/lib/bff/origin-guard';
 import {
+  REFRESH_WAIT_COOKIE,
   SESSION_COOKIE_MISSING,
   SESSION_HINT_COOKIE,
   sessionHintCookie,
@@ -47,6 +48,11 @@ const PUBLIC_PATHS = new Set<string>([
   '/api/v1/auth/sign-up', // 이메일 회원가입: 비로그인 방문자가 부른다
   '/api/v1/member/info', // 자체 인증 처리 (쿠키 없으면 204 반환)
   '/api/drawing-session-ingest', // dev: iPad 필기 캡처 (route는 production에서 404)
+]);
+
+const SESSION_CLEAR_PATHS = new Set<string>([
+  '/api/v1/auth/clear-session',
+  '/api/v1/auth/refresh/clear-session',
 ]);
 
 const MVP_H_SHELL_ONLY_PATHS = [
@@ -270,6 +276,7 @@ function sessionRefreshRedirect(req: NextRequest) {
   if (pathname === '/login' || pathname === '/register') return null;
   if (req.cookies.get('Authorization')?.value) return null;
   if (!req.cookies.get(SESSION_HINT_COOKIE)?.value) return null;
+  if (req.cookies.get(REFRESH_WAIT_COOKIE)) return null;
   const url = req.nextUrl.clone();
   url.pathname = '/api/v1/auth/refresh';
   url.search = '';
@@ -317,6 +324,19 @@ function handleRequest(req: NextRequest) {
     pathname.startsWith('/api/v1/') &&
     isMutatingRequest(req.method) &&
     isForeignOrigin(req.headers, req.nextUrl.host)
+  ) {
+    return NextResponse.json(
+      { code: 'FORBIDDEN_ORIGIN', message: '허용되지 않은 출처의 요청입니다.' },
+      { status: 403 }
+    );
+  }
+
+  // 세션 정리는 GET 이지만 상태를 바꾸므로 쓰기 요청과 같은 출처 검사를 한다. GET 이동에는 Origin 이 없고
+  // Referer 도 뺄 수 있어, 브라우저가 붙이는 Sec-Fetch-Site 도 본다.
+  if (
+    SESSION_CLEAR_PATHS.has(pathname) &&
+    (isForeignOrigin(req.headers, req.nextUrl.host) ||
+      req.headers.get('sec-fetch-site') === 'cross-site')
   ) {
     return NextResponse.json(
       { code: 'FORBIDDEN_ORIGIN', message: '허용되지 않은 출처의 요청입니다.' },

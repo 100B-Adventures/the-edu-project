@@ -4,6 +4,19 @@
 export const SESSION_HINT_COOKIE = 'odk_session';
 const SESSION_HINT_MAX_AGE = 60 * 60 * 24 * 7;
 
+/** 갱신 서버가 잠깐 안 될 때 화면 이동이 갱신 경로를 되풀이하지 않게 잠시 쉬는 표시. */
+export const REFRESH_WAIT_COOKIE = 'odk_refresh_wait';
+const REFRESH_WAIT_SECONDS = 30;
+
+export const refreshWaitCookie = () =>
+  [
+    `${REFRESH_WAIT_COOKIE}=1`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${REFRESH_WAIT_SECONDS}`,
+  ].join('; ');
+
 /** 미들웨어가 로그인 쿠키 없는 API 요청에 돌려주는 코드. */
 export const SESSION_COOKIE_MISSING = 'SESSION_COOKIE_MISSING';
 

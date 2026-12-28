@@ -96,6 +96,36 @@ describe('갱신 라우트', () => {
     }
   );
 
+  it.each([502, 'network'])(
+    '서버가 잠깐 안 되면(%s) 표시를 남기고 잠시 갱신 경로를 건너뛴다',
+    async (failure) => {
+      if (failure === 'network') {
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async () => {
+            throw new TypeError('fetch failed');
+          })
+        );
+      } else {
+        backend(502);
+      }
+      const response = await call('/api/v1/auth/refresh?next=%2Fdashboard');
+      const cookies = response.headers.getSetCookie();
+
+      expect(cookies.some((c) => c.startsWith('odk_session='))).toBe(false);
+      expect(
+        cookies.some((c) => /^odk_refresh_wait=1;.*Max-Age=30/.test(c))
+      ).toBe(true);
+      const again = middleware(
+        request('/dashboard', {
+          ...html,
+          cookie: 'odk_session=1; odk_refresh_wait=1',
+        })
+      );
+      expect(new URL(again.headers.get('location')!).pathname).toBe('/login');
+    }
+  );
+
   it.each([
     'https://other.example',
     '//other.example',
@@ -152,4 +182,30 @@ describe('로그아웃', () => {
       expect(cookies.some((c) => c.startsWith('odk_session=;'))).toBe(true);
     }
   );
+});
+
+describe('세션 정리(GET)의 출처 검사', () => {
+  const PATHS = [
+    '/api/v1/auth/clear-session',
+    '/api/v1/auth/refresh/clear-session',
+  ];
+
+  it.each(PATHS)('%s 는 다른 사이트에서 온 이동을 막는다', (path) => {
+    for (const headers of [
+      { referer: 'https://other.example/page' },
+      { 'sec-fetch-site': 'cross-site' },
+    ] as Record<string, string>[]) {
+      expect(middleware(request(path, headers)).status).toBe(403);
+    }
+  });
+
+  it.each(PATHS)('%s 는 우리 화면의 이동과 직접 입력을 통과시킨다', (path) => {
+    for (const headers of [
+      { referer: `${ORIGIN}/dashboard`, 'sec-fetch-site': 'same-origin' },
+      { 'sec-fetch-site': 'none' },
+      {},
+    ] as Record<string, string>[]) {
+      expect(middleware(request(path, headers)).status).toBe(200);
+    }
+  });
 });
