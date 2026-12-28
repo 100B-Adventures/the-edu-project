@@ -35,6 +35,9 @@ vi.mock('@/features/app-shell/model/shell-sub', () => ({
 vi.mock('@/features/app-shell/model/tabs', () => ({
   buildPublicTabs: () => [],
 }));
+vi.mock('@/providers/session/hooks/use-member-switch-count', () => ({
+  useMemberSwitchCount: () => 0,
+}));
 vi.mock('@/providers/session/session-context', () => ({
   useSession: () => mocks.session,
 }));

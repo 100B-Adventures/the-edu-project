@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const viewer = vi.hoisted(() => ({
   status: 'loading',
-  member: null as { role: string } | null,
+  member: null as { id: number; role: string } | null,
   path: '/declarations/new',
 }));
 const session = vi.hoisted(() => () => ({
@@ -60,7 +60,7 @@ type Who = 'ROLE_STUDENT' | 'ROLE_TEACHER' | null;
 
 const settle = (who: Who) => {
   viewer.status = who ? 'authenticated' : 'unauthenticated';
-  viewer.member = who ? { role: who } : null;
+  viewer.member = who ? { id: 1, role: who } : null;
 };
 
 /** 로그인 확인 전에 글을 치고, 확인 뒤에도 같은 칸에 글이 남는지 본다. */
@@ -149,3 +149,74 @@ describe('T-SHL-INPUT 로그인 확인이 끝나도 쓰던 글이 남는다', ()
     expect(screen.getByTestId('legacy-sidebar')).toBeInTheDocument();
   });
 });
+
+type Seen = {
+  status: 'loading' | 'authenticated' | 'unauthenticated' | 'error';
+  member: { id: number; role: string } | null;
+};
+const student = (id: number): Seen => ({
+  status: 'authenticated',
+  member: { id, role: 'ROLE_STUDENT' },
+});
+const anon: Seen = { status: 'unauthenticated', member: null };
+const loading: Seen = { status: 'loading', member: null };
+const failed: Seen = { status: 'error', member: null };
+
+/** 첫 상태에서 글을 치고 나머지 상태를 차례로 거친 뒤 칸의 값을 돌려준다. */
+const valueAfter = (path: string, states: Seen[]) => {
+  viewer.path = path;
+  Object.assign(viewer, states[0]);
+  const ui = () => (
+    <RootAndAppShell>
+      <input aria-label="칸" />
+    </RootAndAppShell>
+  );
+  const view = render(ui());
+  fireEvent.change(screen.getByLabelText('칸'), {
+    target: { value: '앞 사람 글' },
+  });
+  states.slice(1).forEach((next) => {
+    Object.assign(viewer, next);
+    view.rerender(ui());
+  });
+  return (screen.getByLabelText('칸') as HTMLInputElement).value;
+};
+
+describe.each(['/declarations/new', '/consult', '/level'])(
+  'T-SHL-SWITCH 회원이 빠지거나 바뀌면 앞 사람 입력을 버린다 %s',
+  (path) => {
+    beforeEach(() => vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'on'));
+    afterEach(() => {
+      cleanup();
+      vi.unstubAllEnvs();
+    });
+
+    it.each([
+      ['회원 -> 비회원', [student(1), anon]],
+      ['학생 A -> 학생 B', [student(1), student(2)]],
+      [
+        '학생 -> 학부모',
+        [
+          student(1),
+          {
+            status: 'authenticated' as const,
+            member: { id: 3, role: 'ROLE_PARENT' },
+          },
+        ],
+      ],
+      ['확인 중을 거쳐 비회원', [student(1), loading, anon]],
+    ])('%s: 빈 칸', (_name, states) => {
+      expect(valueAfter(path, states)).toBe('');
+    });
+
+    it.each([
+      ['확인 중 -> 회원', [loading, student(1)]],
+      ['확인 중 -> 비회원', [loading, anon]],
+      ['같은 회원 재조회', [student(1), student(1)]],
+      ['재조회 중 잠깐 비었다가 같은 회원', [student(1), loading, student(1)]],
+      ['통신 실패 뒤 같은 회원', [student(1), failed, student(1)]],
+    ])('%s: 글이 남음', (_name, states) => {
+      expect(valueAfter(path, states)).toBe('앞 사람 글');
+    });
+  }
+);

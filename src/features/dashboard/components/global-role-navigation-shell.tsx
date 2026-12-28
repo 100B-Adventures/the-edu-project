@@ -11,6 +11,7 @@ import {
   isGuestAppShellRoute,
   isPublicFrameRoute,
 } from '@/features/app-shell/model/public-frame';
+import { useMemberSwitchCount } from '@/providers/session/hooks/use-member-switch-count';
 import { useSession } from '@/providers/session/session-context';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
@@ -26,6 +27,8 @@ export const GlobalRoleNavigationShell = ({
   const session = useSession();
   const role = session.member?.role;
   const pathname = usePathname();
+  // 회원이 빠지거나 바뀌면 본문 칸을 새로 만든다(앞 사람의 입력·조회 결과를 버린다). 처음 확인은 세지 않는다.
+  const bodyKey = useMemberSwitchCount();
   // 비회원 공개 8화면의 1023 이하 아래 탭(FDD §19.5). 셸을 끄면 그리지 않는다.
   const showPublicTabBar =
     isMvpHShellEnabled() &&
@@ -42,6 +45,7 @@ export const GlobalRoleNavigationShell = ({
     return (
       <>
         <div
+          key={bodyKey}
           className="mt-header-height flex flex-col"
           data-root-content
         >
@@ -62,7 +66,12 @@ export const GlobalRoleNavigationShell = ({
     // 로그인 확인 뒤 틀이 바뀌어도 본문이 다시 마운트되지 않게, 아래 갈래와 같은 자리(첫 칸 div)에 둔다.
     return (
       <>
-        <div className="contents">{routeSlot(children)}</div>
+        <div
+          key={bodyKey}
+          className="contents"
+        >
+          {routeSlot(children)}
+        </div>
       </>
     );
   }
@@ -70,6 +79,7 @@ export const GlobalRoleNavigationShell = ({
   return (
     <>
       <div
+        key={bodyKey}
         className={cn(
           'flex flex-col',
           !(
