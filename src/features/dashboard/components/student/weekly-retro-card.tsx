@@ -9,6 +9,7 @@ import { messageText } from '@/entities/shell/model/message-text';
 import { useReceivedMessagesQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { useAppPolicyQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { Skeleton } from '@/shared/components/loading';
+import { useOnline } from '@/shared/components/screen-state/use-online';
 import { Button, Textarea, showBottomToast } from '@/shared/components/ui';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants/route';
@@ -137,6 +138,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
     messageText(message)
   ).length;
   const saveRetrospect = useSaveRetrospect();
+  const online = useOnline();
   const [moodChipKey, setMoodChipKey] = useState<MoodChipKey | null>(null);
   const [oneLine, setOneLine] = useState('');
   const policyQuery = useAppPolicyQuery();
@@ -341,7 +343,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
           type="submit"
           size="small"
           className="mt-4 w-full"
-          disabled={saveRetrospect.isPending}
+          disabled={saveRetrospect.isPending || !online}
           data-testid="student-retrospect-save"
         >
           {today.written ? '회고 고치기' : '회고 남기기'}

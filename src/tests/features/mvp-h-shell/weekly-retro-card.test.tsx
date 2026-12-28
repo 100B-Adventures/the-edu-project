@@ -1,5 +1,5 @@
 import { WeeklyRetroCard } from '@/features/dashboard/components/student/weekly-retro-card';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -59,5 +59,27 @@ describe('T-ELM-TD13·TD14·TD15 오늘 회고 카드(시안 today.html)', () =>
     await userEvent.click(screen.getByRole('button', { name: /회고 남기기/ }));
     expect(mocks.save).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('한 줄 회고');
+  });
+
+  it('T-ELM-TD15b 인터넷이 끊긴 동안 저장 단추는 잠기고, 다시 연결되면 쓰던 글 그대로 풀린다', async () => {
+    const onLine = vi.spyOn(window.navigator, 'onLine', 'get');
+    onLine.mockReturnValue(true);
+    render(<WeeklyRetroCard />);
+    const line = screen.getByLabelText('오늘 가장 막힌 한 줄');
+    await userEvent.type(line, '부호가 헷갈렸다');
+    const save = screen.getByRole('button', { name: /회고 남기기/ });
+
+    onLine.mockReturnValue(false);
+    act(() => void window.dispatchEvent(new Event('offline')));
+    expect(save).toBeDisabled();
+    await userEvent.click(save);
+    expect(mocks.save).not.toHaveBeenCalled();
+    expect(line).toHaveValue('부호가 헷갈렸다');
+
+    onLine.mockReturnValue(true);
+    act(() => void window.dispatchEvent(new Event('online')));
+    expect(save).toBeEnabled();
+    expect(line).toHaveValue('부호가 헷갈렸다');
+    onLine.mockRestore();
   });
 });

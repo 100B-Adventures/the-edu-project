@@ -302,10 +302,11 @@ export const PerformancePage = () => {
         title={period === 'total' ? '지금까지 묶어 보기' : undefined}
         weeks={programWeeks.map((week) => ({
           ...week,
+          // 방금 남긴 회고는 이번 주 조회가 먼저 안다. 지난 주는 성과 응답의 주별 값을 쓴다.
           reflectionLine:
-            retro && mondayOf(retro.weekOf) === week.weekStart
-              ? (retro.retrospects[0]?.content ?? null)
-              : null,
+            (retro && mondayOf(retro.weekOf) === week.weekStart
+              ? retro.retrospects[0]?.content
+              : null) ?? week.reflectionLine,
           teacherLine:
             messages.find((message) => message.weekStart === week.weekStart)
               ?.text ?? null,

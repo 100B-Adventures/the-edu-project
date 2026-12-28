@@ -97,7 +97,8 @@ export const WeekGroups = ({
                 <small className="font-caption-heading text-gray-9 block">
                   나의 한 줄
                 </small>
-                {week.reflectionLine ?? '남긴 한 줄이 없어요'}
+                {/* 값이 없는 주는 안 남겼다고 단정하지 않는다. */}
+                {week.reflectionLine || '–'}
               </p>
               <p className="font-body2-normal text-gray-10 shell:col-span-1 col-span-2">
                 <small className="font-caption-heading text-gray-9 block">

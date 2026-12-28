@@ -214,6 +214,30 @@ describe('PerformancePage 서버 성과값 계약', () => {
     expect(screen.getByTestId('perf-week-groups')).toBeInTheDocument();
   });
 
+  it('T-PERF-9 묶어 보기는 서버가 준 지난 주 한 줄을 보이고, 값이 없는 주를 "남긴 한 줄이 없어요"라고 하지 않는다', async () => {
+    const user = userEvent.setup();
+    periods.weeklyKinds.unshift({
+      weekStart: '2026-11-09',
+      pages: 1,
+      blankSolves: 0,
+      reviews: 0,
+      reflectionLine: null,
+      photoUrls: [],
+    });
+    renderPage();
+
+    for (const tab of ['주간', '전체']) {
+      await user.click(screen.getByRole('tab', { name: tab }));
+      const groups = within(screen.getByTestId('perf-week-groups'));
+      const rows = groups.getAllByTestId('perf-week-row');
+      expect(within(rows[0]!).getByText('막막했다')).toBeVisible();
+      expect(within(rows[1]!).getByText('지난주 한 줄')).toBeVisible();
+      expect(within(rows[2]!).getByText('–')).toBeVisible();
+      expect(groups.queryByText('남긴 한 줄이 없어요')).toBeNull();
+    }
+    periods.weeklyKinds.shift();
+  });
+
   it('T-PERF-8 카드별 AI 한마디는 값이 있는 카드에만 보인다', () => {
     renderPage();
 

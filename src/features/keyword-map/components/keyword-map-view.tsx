@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -18,6 +18,8 @@ import {
   ZoomOut,
 } from 'lucide-react';
 
+import { useMapGestures } from '../hooks/use-map-gestures';
+
 type KeywordMapViewProps = {
   map: KeywordMap;
   centeredKeywordId?: number;
@@ -34,9 +36,6 @@ const noteHref = (nodeId: number, pageId: number) =>
   isMvpHShellEnabled()
     ? PRIVATE.DASHBOARD.UNIT_NOTE_WRITE(nodeId, pageId)
     : `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${pageId}`;
-
-const MIN_ZOOM = 0.55;
-const MAX_ZOOM = 2.5;
 
 const buildPositions = (
   keywords: KeywordMapKeyword[],
@@ -61,20 +60,56 @@ const buildPositions = (
   return positions;
 };
 
+const KeywordNotes = ({ keyword }: { keyword: KeywordMapKeyword }) => (
+  <div>
+    <h2 className="font-body2-heading text-text-main">이 키워드가 나온 노트</h2>
+    <ul className="gap-inline-gap mt-content-gap flex flex-col">
+      {keyword.notes.map((note) => (
+        <li key={note.pageId}>
+          <Link
+            href={noteHref(note.nodeId, note.pageId)}
+            className="focus-ring border-line-line1 rounded-card font-body2-normal text-text-main hover:bg-gray-1 min-h-control-md px-card-pad flex items-center justify-between border"
+          >
+            <span>{note.noteTitle}</span>
+            <span className="font-caption-normal text-gray-8">
+              {note.pagePosition}쪽
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
 const KeywordEditor = ({
   keyword,
   onRename,
   onDelete,
   pending,
+  onSelect,
+  selected,
+  children,
 }: {
   keyword: KeywordMapKeyword;
   onRename: (keywordId: number, name: string) => void;
   onDelete: (keywordId: number) => void;
   pending?: boolean;
+  /** 목록에서만 준다. 이름을 누르면 노트 목록을 펴고 접는다. */
+  onSelect?: () => void;
+  selected?: boolean;
+  children?: ReactNode;
 }) => {
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [name, setName] = useState(keyword.name);
+  const label = (
+    <>
+      <span className="font-body2-heading text-text-main">{keyword.name}</span>
+      <span className="font-caption-normal text-gray-8 ml-inline-gap">
+        {keyword.occurrenceCount}번 · 노트 {keyword.noteCount}쪽
+      </span>
+    </>
+  );
 
   return (
     <div className="border-line-line1 rounded-card gap-content-gap p-card-pad flex flex-col border bg-white">
@@ -108,19 +143,17 @@ const KeywordEditor = ({
               저장
             </Button>
           </form>
-        ) : (
+        ) : onSelect ? (
           <Button
             variant="unstyled"
-            className="min-h-control-md text-left"
-            onClick={() => setEditing(true)}
+            className="min-h-control-md min-w-0 flex-1 justify-start text-left"
+            aria-expanded={selected}
+            onClick={onSelect}
           >
-            <span className="font-body2-heading text-text-main">
-              {keyword.name}
-            </span>
-            <span className="font-caption-normal text-gray-8 ml-inline-gap">
-              {keyword.occurrenceCount}번 · 노트 {keyword.noteCount}쪽
-            </span>
+            {label}
           </Button>
+        ) : (
+          <p className="min-w-0">{label}</p>
         )}
         {!editing && !confirmDelete && (
           <div className="gap-inline-gap flex shrink-0">
@@ -169,6 +202,7 @@ const KeywordEditor = ({
           </div>
         )}
       </div>
+      {children}
     </div>
   );
 };
@@ -185,10 +219,7 @@ export const KeywordMapView = ({
   const [selectedId, setSelectedId] = useState<number | null>(
     centeredKeywordId ?? null
   );
-  const [zoom, setZoom] = useState(1);
-  const [offset, setOffset] = useState<Position>({ x: 0, y: 0 });
-  const pointers = useRef(new Map<number, Position>());
-  const lastPinchDistance = useRef<number | null>(null);
+  const { zoom, offset, zoomBy, handlers } = useMapGestures();
   const positions = useMemo(
     () => buildPositions(map.keywords, centeredKeywordId),
     [centeredKeywordId, map.keywords]
@@ -210,9 +241,6 @@ export const KeywordMapView = ({
       />
     );
   }
-
-  const setSafeZoom = (next: number) =>
-    setZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next)));
 
   return (
     <section className="gap-section-gap flex min-w-0 flex-col">
@@ -252,7 +280,7 @@ export const KeywordMapView = ({
       )}
 
       {listMode || map.mode === 'LIST' ? (
-        <div className="gap-content-gap tablet:grid-cols-2 grid min-w-0 grid-cols-1">
+        <div className="gap-content-gap tablet:grid-cols-2 grid min-w-0 grid-cols-1 items-start">
           {map.keywords.map((keyword) => (
             <KeywordEditor
               key={keyword.id}
@@ -260,7 +288,13 @@ export const KeywordMapView = ({
               onRename={onRename}
               onDelete={onDelete}
               pending={mutationPending}
-            />
+              selected={keyword.id === selectedId}
+              onSelect={() =>
+                setSelectedId(keyword.id === selectedId ? null : keyword.id)
+              }
+            >
+              {keyword.id === selectedId && <KeywordNotes keyword={keyword} />}
+            </KeywordEditor>
           ))}
         </div>
       ) : (
@@ -271,7 +305,7 @@ export const KeywordMapView = ({
                 variant="outlined"
                 size="icon"
                 aria-label="키워드 지도 축소"
-                onClick={() => setSafeZoom(zoom - 0.2)}
+                onClick={() => zoomBy(-0.2)}
               >
                 <ZoomOut
                   aria-hidden="true"
@@ -282,7 +316,7 @@ export const KeywordMapView = ({
                 variant="outlined"
                 size="icon"
                 aria-label="키워드 지도 확대"
-                onClick={() => setSafeZoom(zoom + 0.2)}
+                onClick={() => zoomBy(0.2)}
               >
                 <ZoomIn
                   aria-hidden="true"
@@ -295,53 +329,7 @@ export const KeywordMapView = ({
               aria-label="내 노트 키워드 연결 그림"
               className="aspect-square w-full touch-none select-none"
               viewBox="0 0 100 100"
-              onWheel={(event) => {
-                event.preventDefault();
-                setSafeZoom(zoom + (event.deltaY < 0 ? 0.12 : -0.12));
-              }}
-              onPointerDown={(event) => {
-                event.currentTarget.setPointerCapture?.(event.pointerId);
-                pointers.current.set(event.pointerId, {
-                  x: event.clientX,
-                  y: event.clientY,
-                });
-              }}
-              onPointerMove={(event) => {
-                const previous = pointers.current.get(event.pointerId);
-                if (!previous) return;
-                pointers.current.set(event.pointerId, {
-                  x: event.clientX,
-                  y: event.clientY,
-                });
-                const active = [...pointers.current.values()];
-                if (active.length === 1) {
-                  setOffset((current) => ({
-                    x: current.x + (event.clientX - previous.x) / 4,
-                    y: current.y + (event.clientY - previous.y) / 4,
-                  }));
-                } else if (active.length === 2) {
-                  const [firstPointer, secondPointer] = active;
-                  if (!firstPointer || !secondPointer) return;
-                  const distance = Math.hypot(
-                    firstPointer.x - secondPointer.x,
-                    firstPointer.y - secondPointer.y
-                  );
-                  if (lastPinchDistance.current !== null) {
-                    setSafeZoom(
-                      zoom + (distance - lastPinchDistance.current) / 180
-                    );
-                  }
-                  lastPinchDistance.current = distance;
-                }
-              }}
-              onPointerUp={(event) => {
-                pointers.current.delete(event.pointerId);
-                if (pointers.current.size < 2) lastPinchDistance.current = null;
-              }}
-              onPointerCancel={(event) => {
-                pointers.current.delete(event.pointerId);
-                lastPinchDistance.current = null;
-              }}
+              {...handlers}
             >
               <g
                 transform={`translate(${offset.x} ${offset.y}) translate(50 50) scale(${zoom}) translate(-50 -50)`}
@@ -420,31 +408,13 @@ export const KeywordMapView = ({
             {selected ? (
               <div className="gap-content-gap flex min-w-0 flex-col">
                 <KeywordEditor
+                  key={selected.id}
                   keyword={selected}
                   onRename={onRename}
                   onDelete={onDelete}
                   pending={mutationPending}
                 />
-                <div>
-                  <h2 className="font-body2-heading text-text-main">
-                    이 키워드가 나온 노트
-                  </h2>
-                  <ul className="gap-inline-gap mt-content-gap flex flex-col">
-                    {selected.notes.map((note) => (
-                      <li key={note.pageId}>
-                        <Link
-                          href={noteHref(note.nodeId, note.pageId)}
-                          className="focus-ring border-line-line1 rounded-card font-body2-normal text-text-main hover:bg-gray-1 min-h-control-md px-card-pad flex items-center justify-between border"
-                        >
-                          <span>{note.noteTitle}</span>
-                          <span className="font-caption-normal text-gray-8">
-                            {note.pagePosition}쪽
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <KeywordNotes keyword={selected} />
               </div>
             ) : (
               <p className="font-body2-normal text-gray-9">
