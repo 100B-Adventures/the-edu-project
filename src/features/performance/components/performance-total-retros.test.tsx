@@ -189,6 +189,37 @@ describe('내 성과 전체 탭 회고 (perf.html per=a)', () => {
     expect(state.getWeekly).toHaveBeenCalledTimes(3);
   });
 
+  it('T-PERF-A7 일부 주만 실패하면 받은 회고는 보이고 실패를 알린다', async () => {
+    state.getWeekly.mockImplementation(async (weekOf: string) => {
+      if (weekOf === '2026-10-26') throw new Error('down');
+      return answer(weekOf);
+    });
+    await openTotal();
+
+    await waitFor(() => expect(screen.getByRole('alert')).toBeVisible());
+    expect(cards()).toHaveLength(2);
+  });
+
+  it('T-PERF-A8 전체 탭에 다녀와도 주간의 필터가 남고, 묶어 보기 제목은 탭을 따른다', async () => {
+    const user = await openTotal();
+    expect(
+      screen.getByRole('heading', { name: '지금까지 묶어 보기' })
+    ).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: '주간' }));
+    expect(
+      screen.getByRole('heading', { name: '주마다 묶어 보기' })
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '막막했던 날' }));
+
+    await user.click(screen.getByRole('tab', { name: '전체' }));
+    await user.click(screen.getByRole('tab', { name: '주간' }));
+
+    expect(screen.getByRole('button', { name: '막막했던 날' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
   it('T-PERF-A6 주간 탭은 이번 주만 그대로 보이고 지난 주를 부르지 않는다', async () => {
     const user = await openTotal();
     await user.click(screen.getByRole('tab', { name: '주간' }));

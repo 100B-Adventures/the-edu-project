@@ -153,13 +153,17 @@ export const GateOpen = () => {
   );
 };
 
-/** 시안 `.faq`: 한 상자에 줄로 나눈 목록, 첫 항목은 펼친 채로, 오른쪽에 펼침 화살표. */
+/**
+ * 시안 `.faq`: 한 상자에 줄로 나눈 목록, 첫 항목은 펼친 채로, 오른쪽에 펼침 화살표.
+ * 하나만 열린다(흐름 A022). 같은 name 의 details 는 브라우저가 앞의 것을 접는다. 지원하지 않는 브라우저에서는 여러 개가 열릴 뿐이다.
+ */
 export const SalesFaq = () => (
   <div className="border-line-line1 divide-line-line1 rounded-card divide-y overflow-hidden border bg-white">
     {PROGRAM_FAQ.map(([q, a], index) => (
       <details
         key={q}
         className="group"
+        name="program-faq-answers"
         open={index === 0}
       >
         <summary className="font-label-heading text-text-main flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">

@@ -19,7 +19,11 @@ import { useTeacherLetters } from '../hooks/use-teacher-letters';
 import { perfSubtitle } from '../model/perf-subtitle';
 import { mondayOf } from '../model/retro-range';
 import { type PeriodId, PeriodTabs } from './period-tabs';
-import { type RetroRow, RetroSection } from './retro-section';
+import {
+  type RetroRow,
+  RetroSection,
+  useRetroViewState,
+} from './retro-section';
 import { StatGrid } from './stat-grid';
 import { TeacherLettersSection } from './teacher-letters-section';
 import { TotalRetros, TotalRetrosFromSignup } from './total-retros';
@@ -69,6 +73,7 @@ const programWeekLabel = (weekStart: string, programStart: string) => {
 export const PerformancePage = () => {
   const [period, setPeriod] = useState<PeriodId>('week');
   const teacherLetters = useTeacherLetters();
+  const weekRetroView = useRetroViewState();
   const periodsQuery = useGrowthPeriodsQuery();
   const policyQuery = useAppPolicyQuery();
   const messagesQuery = useReceivedMessagesQuery();
@@ -259,6 +264,7 @@ export const PerformancePage = () => {
             onOpen={(id) => void teacherLetters.open(id)}
           />
           <RetroSection
+            view={weekRetroView}
             title={retroTitle}
             onLoadOlder={() => void loadOlder()}
             loadingOlder={loadingOlder}
@@ -293,6 +299,7 @@ export const PerformancePage = () => {
       )}
       {/* 시안 perf.html:102 '주마다 묶어 보기': 주 · 종류별 횟수 · 사진 · 내 한 줄 · 선생님 한마디(값이 없는 칸은 빈 문구). */}
       <WeekGroups
+        title={period === 'total' ? '지금까지 묶어 보기' : undefined}
         weeks={programWeeks.map((week) => ({
           ...week,
           reflectionLine:

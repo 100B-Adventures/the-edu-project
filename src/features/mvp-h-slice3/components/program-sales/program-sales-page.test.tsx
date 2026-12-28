@@ -136,6 +136,14 @@ describe('58일 판매 화면 시안 모양 (디자인 판정 S1~S7)', () => {
     ]);
   });
 
+  test('T-PGM-6b 자주 묻는 것은 하나만 열리도록 같은 name 으로 묶인다(흐름 A022)', () => {
+    render(<ProgramSalesPage />);
+    const items = screen.getByTestId('program-faq').querySelectorAll('details');
+    expect(
+      new Set([...items].map((item) => item.getAttribute('name')))
+    ).toEqual(new Set(['program-faq-answers']));
+  });
+
   test('T-PGM-7 조건 한 줄은 열기 전까지 가리고, 열면 보인다', async () => {
     const user = userEvent.setup();
     render(<ProgramSalesPage />);

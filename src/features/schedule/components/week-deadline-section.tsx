@@ -26,15 +26,19 @@ export const WeekDeadlineSection = () => {
   const todos = useStudentTodosQuery();
   const tasks = useTodayTasksQuery();
   const queries = [schedule, todos, tasks];
-  const failed = queries.some((query) => query.isError);
-  const pending = queries.some((query) => query.isPending);
-  const rows = weekDeadlines({
-    blocks: schedule.data?.blocks ?? [],
-    todos: todos.data?.items ?? [],
-    tasks: tasks.data?.items ?? [],
-    today: toKey(now),
-    weekEnd: to,
-  });
+  // 셋이 다 온 뒤에만 줄을 그린다. 일부만 오면 이미 끝난 항목이 잠깐 보였다가 사라진다.
+  const ready = queries.every((query) => query.data !== undefined);
+  const rows = ready
+    ? weekDeadlines({
+        blocks: schedule.data?.blocks ?? [],
+        todos: todos.data?.items ?? [],
+        tasks: tasks.data?.items ?? [],
+        today: toKey(now),
+        weekEnd: to,
+      })
+    : [];
+  // 받아 둔 줄이 있으면 다시 받기에 실패해도 보이고, 줄이 없을 때는 "없어요" 대신 실패를 알린다.
+  const failed = rows.length === 0 && queries.some((query) => query.isError);
 
   return (
     <div
@@ -47,7 +51,7 @@ export const WeekDeadlineSection = () => {
           {slash(from)} ~ {slash(to)}
         </small>
       </h3>
-      {failed && (
+      {failed ? (
         <ScreenState
           status="error"
           error={{
@@ -57,8 +61,14 @@ export const WeekDeadlineSection = () => {
             },
           }}
         />
-      )}
-      {rows.length > 0 ? (
+      ) : !ready ? (
+        <p
+          role="status"
+          className="font-body2-normal text-gray-9"
+        >
+          이번 주 마감을 불러오는 중이에요
+        </p>
+      ) : rows.length > 0 ? (
         <ul
           aria-label="이번 주 마감"
           className="gap-inline-gap flex flex-col"
@@ -74,12 +84,9 @@ export const WeekDeadlineSection = () => {
           ))}
         </ul>
       ) : (
-        !failed &&
-        !pending && (
-          <p className="font-body2-normal text-gray-9">
-            이번 주에 마감할 일이 없어요.
-          </p>
-        )
+        <p className="font-body2-normal text-gray-9">
+          이번 주에 마감할 일이 없어요.
+        </p>
       )}
     </div>
   );

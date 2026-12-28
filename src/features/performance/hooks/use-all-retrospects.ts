@@ -9,8 +9,14 @@ import { useQueries } from '@tanstack/react-query';
 
 import { pastWeekStarts } from '../model/retro-range';
 
-/** 한 번에 받는 주 수(이번 주 포함). 58일 프로그램은 달력으로 많아야 10주라 첫 묶음에 다 들어온다. */
+/**
+ * 한 번에 받는 주 수(이번 주 포함). 58일 과정 기간(달력으로 최대 10주)은 첫 묶음에 들어오고,
+ * 과정이 끝난 뒤 시간이 지나 늘어난 주는 '이전 회고 더 보기'로 받는다.
+ */
 export const BATCH_WEEKS = 10;
+
+/** 지난 주 회고는 다시 쓸 수 없다. 저장 뒤 무효화(retrospectKeys.all)는 이 시간과 상관없이 다시 받는다. */
+const PAST_WEEK_STALE_MS = 60 * 60 * 1000;
 
 type CurrentWeek = {
   weekOf: string;
@@ -35,6 +41,7 @@ export const useAllRetrospects = (
     queries: wanted.map((weekOf) => ({
       queryKey: retrospectKeys.weekly(weekOf),
       queryFn: () => retrospectRepository.getWeekly(weekOf),
+      staleTime: PAST_WEEK_STALE_MS,
     })),
   });
   const firstBatch = results.slice(0, BATCH_WEEKS - 1);

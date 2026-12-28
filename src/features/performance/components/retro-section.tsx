@@ -133,6 +133,16 @@ const RetroCard = ({
   </li>
 );
 
+type Filter = 'all' | 'teacher' | 'tired';
+
+/** 필터·펼침·편지로 보였던 날. 화면이 들고 있으면 구획을 다시 그려도(기간 탭 왕복) 남는다. */
+export const useRetroViewState = () => {
+  const [filter, setFilter] = useState<Filter>('all');
+  const [expanded, setExpanded] = useState(false);
+  const shownUnread = useRef(new Set<number>());
+  return { filter, setFilter, expanded, setExpanded, shownUnread };
+};
+
 /**
  * 시안 perf.html:98-100·126-129 — 제목 줄(기간·개수·칩) → 요약 카드(.rsum) → 하루 회고 카드 → 더 보기(.more).
  * 회고 API 의 AI 요약과 받은 메시지 API 의 선생님 편지를 날짜로 묶어 한 카드에 보여 준다.
@@ -147,6 +157,7 @@ export const RetroSection = ({
   total = false,
   loading = false,
   onRetry,
+  view,
 }: {
   title: string;
   rows: RetroRow[];
@@ -160,15 +171,16 @@ export const RetroSection = ({
   loading?: boolean;
   /** 일부 기간을 못 불러왔을 때만 준다. */
   onRetry?: () => void;
+  view?: ReturnType<typeof useRetroViewState>;
 }) => {
-  const [filter, setFilter] = useState<'all' | 'teacher' | 'tired'>('all');
-  const [expanded, setExpanded] = useState(false);
+  const ownView = useRetroViewState();
+  const { filter, setFilter, expanded, setExpanded, shownUnread } =
+    view ?? ownView;
   // 서버는 날짜 오름차순으로 준다. 화면은 최신 날부터 보여 준다(시안 perf.html 11/20 → 19 → 17).
   const sorted = [...rows].sort((a, b) =>
     b.reflectDate.localeCompare(a.reflectDate)
   );
   // 이번에 안 읽은 편지로 보였던 날은 읽은 뒤에도 접힌 목록에 남긴다(누르자마자 카드가 사라지지 않게).
-  const shownUnread = useRef(new Set<number>());
   for (const row of rows) {
     if (row.teacherLetters?.some((letter) => letter.unread))
       shownUnread.current.add(row.id);
