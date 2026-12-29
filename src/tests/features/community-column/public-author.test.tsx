@@ -8,6 +8,7 @@ import ColumnDetailPage, {
 import ColumnListPage from '@/app/(home)/community/column/page';
 import BoardPage from '@/app/(public)/board/page';
 import { SERVER_PRELOAD_TIMEOUT_MS, repository } from '@/entities/column';
+import { communityCommentRepository } from '@/features/community-comment/api/community-comment.repository';
 import { api } from '@/shared/api';
 import { TEACHER } from '@/shared/constants';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -129,5 +130,39 @@ describe('서버 HTML 에 실명 없음', () => {
       sort: 'LATEST',
     });
     expect(result.content[0]?.authorName).toBe(other);
+  });
+
+  it('공개 댓글의 작성자 이름도 공개 표기로 바꾼다', async () => {
+    get.mockResolvedValue({
+      status: 200,
+      message: '',
+      data: {
+        publicNoteId: 1,
+        commentsEnabled: true,
+        canManageComments: false,
+        canWrite: false,
+        comments: [
+          {
+            id: 1,
+            publicNoteId: 1,
+            parentCommentId: null,
+            authorNickname: TEACHER.memberName,
+            authorRole: 'TEACHER',
+            content: '댓글',
+            createdAt: item.regDate,
+            updatedAt: null,
+            deleted: false,
+            canEdit: false,
+            canDelete: false,
+            canHide: false,
+            hiddenByOwner: null,
+            mine: false,
+            safetyTarget: null,
+          },
+        ],
+      },
+    } as never);
+    const thread = await communityCommentRepository.list(1);
+    expect(thread.comments[0]?.authorNickname).toBe(TEACHER.name);
   });
 });

@@ -20,15 +20,18 @@ const configuredMentorId = () => {
   return Number.isInteger(id) && id > 0 ? id : null;
 };
 
-/** 그 강사의 자료인가. 회원 id 를 알 수 있으면 id 로만, 모르면 이름이 정확히 같을 때만 본다. */
+/**
+ * 그 강사의 자료인가. 이름이 정확히 같으면 회원 id 와 무관하게 본다(같은 이름의 강사 계정이 둘이다).
+ * 회원 id 가 설정값과 같아도 본다. 이름 일부만 같은 다른 사람은 해당하지 않는다.
+ */
 export const isMentorRecord = (
   name: string | null | undefined,
   memberId?: number
 ) => {
   const mentorId = configuredMentorId();
-  return memberId != null && mentorId !== null
-    ? memberId === mentorId
-    : name === TEACHER.memberName;
+  return (
+    name === TEACHER.memberName || (mentorId !== null && memberId === mentorId)
+  );
 };
 
 /** 서버가 내려 준 이름을 공개 화면에 낼 때 거친다. 자료는 고치지 않는다. */

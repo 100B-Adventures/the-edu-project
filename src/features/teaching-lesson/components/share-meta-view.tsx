@@ -12,6 +12,7 @@ import {
 import { Skeleton } from '@/shared/components/loading';
 import { Button, EmptyState } from '@/shared/components/ui';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
+import { toPublicTeacherName } from '@/shared/constants/teacher-brand';
 import { useRole } from '@/shared/hooks/use-role';
 import { useQuery } from '@tanstack/react-query';
 import { Link as LinkIcon } from 'lucide-react';
@@ -109,7 +110,9 @@ export const ShareMetaView = ({ token }: Props) => {
       <h1 className="font-headline1-heading text-text-main">
         {meta.title ?? '수업노트'}
       </h1>
-      <p className="font-body2-normal text-text-sub1">{meta.teacherName}</p>
+      <p className="font-body2-normal text-text-sub1">
+        {toPublicTeacherName(meta.teacherName)}
+      </p>
       <p className="font-body1-normal text-text-main">
         같이 푼 문제 {meta.problemCount} · 판서 사진 {meta.boardPhotoCount} ·
         과제 {meta.homeworkCount}

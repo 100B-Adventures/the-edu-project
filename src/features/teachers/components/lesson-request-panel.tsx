@@ -147,7 +147,9 @@ const WaitingView = ({
           />
           <div className="flex min-w-0 flex-col items-start gap-1">
             <p className="font-headline2-heading text-text-main">
-              {row?.teacherName ? `${row.teacherName} 1:1` : '1:1'}
+              {row?.teacherName
+                ? `${toPublicTeacherName(row.teacherName)} 1:1`
+                : '1:1'}
             </p>
             <span className="bg-orange-1 text-orange-11 font-caption-heading rounded-pill inline-flex items-center gap-1 px-2 py-0.5">
               <Clock
