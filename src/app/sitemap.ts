@@ -12,11 +12,16 @@ type SitemapIdsResponse = { data: number[] };
 type SitemapColumnsResponse = { data: { id: number; modDate: string }[] };
 
 async function fetchJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${serverEnv.backendApiUrl}${path}`, {
-    next: { revalidate: 3600 },
-  });
-  if (!res.ok) return { data: [] } as T;
-  return res.json();
+  // API 가 죽었거나 연결이 안 돼도 고정 주소만으로 200 을 낸다.
+  try {
+    const res = await fetch(`${serverEnv.backendApiUrl}${path}`, {
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return { data: [] } as T;
+    return await res.json();
+  } catch {
+    return { data: [] } as T;
+  }
 }
 
 // 비회원에게 200 으로 열리는 공개 화면. 셸이 꺼진 환경에서 404 인 화면은 뺀다.

@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { StaticContent } from '@/shared/components/editor/ui/static-content';
+import {
+  StaticContent,
+  safeUrl,
+} from '@/shared/components/editor/ui/static-content';
 import { describe, expect, it } from 'vitest';
 
 const text = (value: string, href?: string) => ({
@@ -50,5 +53,50 @@ describe('GEO-03 서버 본문 글자', () => {
     expect(html).not.toContain('<script');
     expect(html).not.toContain('javascript:');
     expect(html).not.toContain('<img');
+  });
+
+  it('주소는 정규화해 http·https·mailto 와 같은 출처 경로만 남긴다', () => {
+    expect(safeUrl('https://hongong.today/a')).toBe('https://hongong.today/a');
+    expect(safeUrl('mailto:support@hongong.today')).toBe(
+      'mailto:support@hongong.today'
+    );
+    expect(safeUrl('/community/column?page=2')).toBe(
+      '/community/column?page=2'
+    );
+    for (const blocked of [
+      '//other.example',
+      '/\\other.example',
+      '/\t/other.example',
+      '/.//other.example',
+      'java\tscript:alert(1)',
+      'data:text/html,x',
+      'relative/path',
+      'https:relative',
+    ])
+      expect(safeUrl(blocked)).toBeUndefined();
+  });
+
+  it('형태가 어긋난 본문은 오류 없이 읽을 수 있는 글자만 낸다', () => {
+    for (const doc of [null, 'text', { content: 'x' }, { content: {} }])
+      expect(renderToStaticMarkup(<StaticContent doc={doc} />)).toBe('');
+    const html = renderToStaticMarkup(
+      <StaticContent
+        doc={{
+          content: [
+            null,
+            { type: 'paragraph', content: { text: 'x' } },
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'text', text: { a: 1 } },
+                { type: 'text', text: '남는 글', marks: { type: 'bold' } },
+                { type: 'text', text: ' 끝', marks: [null] },
+              ],
+            },
+          ],
+        }}
+      />
+    );
+    expect(html).toBe('<p></p><p>남는 글 끝</p>');
   });
 });

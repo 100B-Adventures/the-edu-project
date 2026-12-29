@@ -2,6 +2,7 @@
 import {
   type ColumnPage,
   type ColumnSortOption,
+  SERVER_PRELOAD_TIMEOUT_MS,
   repository,
 } from '@/entities/column';
 
@@ -31,11 +32,10 @@ export const loadInitialColumnList = async (
   const sort = parseColumnSort(query.sort);
   const page = parseColumnPage(query.page);
   try {
-    const data = await repository.getColumnList({
-      page: page - 1,
-      size: COLUMN_PAGE_SIZE,
-      sort,
-    });
+    const data = await repository.getColumnList(
+      { page: page - 1, size: COLUMN_PAGE_SIZE, sort },
+      { timeout: SERVER_PRELOAD_TIMEOUT_MS }
+    );
     return { page, sort, data };
   } catch {
     return undefined;

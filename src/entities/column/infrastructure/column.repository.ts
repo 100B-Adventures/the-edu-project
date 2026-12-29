@@ -5,29 +5,51 @@ import {
   UpdateColumnArticlePayload,
 } from '@/entities/column/types';
 import { api } from '@/shared/api';
+import { toPublicTeacherName } from '@/shared/constants/teacher-brand';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 import { z } from 'zod';
 
 import { dto, payload } from './column.dto';
 
+// 공개 조회는 작성자를 공개 표기로 바꿔 돌려준다(서버 HTML·직렬화·브라우저 재조회가 모두 여기를 지난다).
+// 칼럼 응답에는 작성자 회원 id 가 없어 이름이 정확히 같을 때만 바뀐다.
+const toPublicAuthor = <
+  T extends { authorName: string | null; authorNickname: string | null },
+>(
+  item: T
+): T => ({
+  ...item,
+  authorName: toPublicTeacherName(item.authorName),
+  authorNickname: toPublicTeacherName(item.authorNickname),
+});
+
+/** 서버 선조회는 timeout 을 줘서 API 가 느려도 화면이 먼저 열리게 한다. */
+type ReadOptions = { timeout?: number };
+
 /* ─────────────────────────────────────────────────────
  * [Read] 칼럼 목록 조회 (공개, APPROVED만)
  * ────────────────────────────────────────────────────*/
-const getColumnList = async (params: {
-  page: number;
-  size: number;
-  sort: ColumnSortOption;
-}) => {
-  const response = await api.public.get('/public/column-articles', { params });
-  return unwrapEnvelope(response, dto.page);
+const getColumnList = async (
+  params: { page: number; size: number; sort: ColumnSortOption },
+  options?: ReadOptions
+) => {
+  const response = await api.public.get('/public/column-articles', {
+    params,
+    ...options,
+  });
+  const page = unwrapEnvelope(response, dto.page);
+  return { ...page, content: page.content.map(toPublicAuthor) };
 };
 
 /* ─────────────────────────────────────────────────────
  * [READ] 칼럼 상세 조회 - SEO용 (비인증, liked 미포함)
  * ────────────────────────────────────────────────────*/
-const getColumnDetail = async (id: number) => {
-  const response = await api.public.get(`/public/column-articles/${id}`);
-  return unwrapEnvelope(response, dto.detail);
+const getColumnDetail = async (id: number, options?: ReadOptions) => {
+  const response = await api.public.get(
+    `/public/column-articles/${id}`,
+    options
+  );
+  return toPublicAuthor(unwrapEnvelope(response, dto.detail));
 };
 
 /* ─────────────────────────────────────────────────────
@@ -35,7 +57,7 @@ const getColumnDetail = async (id: number) => {
  * ────────────────────────────────────────────────────*/
 const getColumnDetailWithAuth = async (id: number) => {
   const response = await api.private.get(`/public/column-articles/${id}`);
-  return unwrapEnvelope(response, dto.detail);
+  return toPublicAuthor(unwrapEnvelope(response, dto.detail));
 };
 
 /* ─────────────────────────────────────────────────────
@@ -140,6 +162,9 @@ const toggleColumnLike = async (id: number) => {
   const response = await api.private.patch(`/common/column-articles/${id}`);
   return unwrapEnvelope(response, dto.likeToggle);
 };
+
+/** 서버 HTML 선조회 제한(밀리초). */
+export const SERVER_PRELOAD_TIMEOUT_MS = 3000;
 
 /* ─────────────────────────────────────────────────────
  * 내보내기

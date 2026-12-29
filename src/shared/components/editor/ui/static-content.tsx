@@ -8,14 +8,40 @@ type DocNode = {
   type?: string;
   text?: string;
   attrs?: Record<string, unknown>;
-  marks?: { type?: string; attrs?: Record<string, unknown> }[];
+  marks?: Mark[];
   content?: DocNode[];
 };
 
-export const safeUrl = (value: unknown): string | undefined =>
-  typeof value === 'string' && /^(https?:\/\/|mailto:|\/(?!\/))/i.test(value)
-    ? value
+type Mark = { type?: string; attrs?: Record<string, unknown> };
+
+const BASE_ORIGIN = 'https://relative.invalid';
+const ABSOLUTE_PROTOCOLS = ['http:', 'https:', 'mailto:'];
+
+/** URL 파서로 정규화한 뒤 출처와 프로토콜을 확인한다. 같은 출처 경로는 '/' 로 시작하는 것만. */
+export const safeUrl = (value: unknown): string | undefined => {
+  if (typeof value !== 'string') return undefined;
+  let url: URL;
+  try {
+    url = new URL(value, BASE_ORIGIN);
+  } catch {
+    return undefined;
+  }
+  if (value.startsWith('/')) {
+    const path = `${url.pathname}${url.search}${url.hash}`;
+    return url.origin === BASE_ORIGIN && !path.startsWith('//')
+      ? path
+      : undefined;
+  }
+  return url.origin !== BASE_ORIGIN && ABSOLUTE_PROTOCOLS.includes(url.protocol)
+    ? url.href
     : undefined;
+};
+
+/** 저장된 본문은 형태가 어긋날 수 있다. 객체만 노드로 본다. */
+const nodesOf = <T,>(value: unknown): T[] =>
+  Array.isArray(value)
+    ? (value.filter((item) => item && typeof item === 'object') as T[])
+    : [];
 
 const BLOCK_TAGS = {
   paragraph: 'p',
@@ -31,26 +57,29 @@ const BLOCK_TAGS = {
 } as const;
 
 const renderText = (node: DocNode): ReactNode =>
-  (node.marks ?? []).reduce<ReactNode>((child, mark) => {
-    if (mark.type === 'bold') return <strong>{child}</strong>;
-    if (mark.type === 'italic') return <em>{child}</em>;
-    const href = mark.type === 'link' ? safeUrl(mark.attrs?.href) : undefined;
-    return href ? (
-      <a
-        href={href}
-        rel="noopener noreferrer nofollow"
-      >
-        {child}
-      </a>
-    ) : (
-      child
-    );
-  }, node.text);
+  nodesOf<Mark>(node.marks).reduce<ReactNode>(
+    (child, mark) => {
+      if (mark.type === 'bold') return <strong>{child}</strong>;
+      if (mark.type === 'italic') return <em>{child}</em>;
+      const href = mark.type === 'link' ? safeUrl(mark.attrs?.href) : undefined;
+      return href ? (
+        <a
+          href={href}
+          rel="noopener noreferrer nofollow"
+        >
+          {child}
+        </a>
+      ) : (
+        child
+      );
+    },
+    typeof node.text === 'string' ? node.text : null
+  );
 
 const renderNode = (node: DocNode, key: number): ReactNode => {
   if (node.type === 'text')
     return <Fragment key={key}>{renderText(node)}</Fragment>;
-  const children = node.content?.map(renderNode);
+  const children = nodesOf<DocNode>(node.content).map(renderNode);
   if (node.type === 'heading') {
     const Tag =
       node.attrs?.level === 1 || node.attrs?.level === 2 ? 'h2' : 'h3';
@@ -82,5 +111,6 @@ const renderNode = (node: DocNode, key: number): ReactNode => {
 };
 
 export function StaticContent({ doc }: { doc: unknown }) {
-  return <>{(doc as DocNode | undefined)?.content?.map(renderNode)}</>;
+  const content = (doc as DocNode | null | undefined)?.content;
+  return <>{nodesOf<DocNode>(content).map(renderNode)}</>;
 }

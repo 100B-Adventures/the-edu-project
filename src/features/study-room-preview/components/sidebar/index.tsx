@@ -15,7 +15,7 @@ import { StudyroomStatusToggle } from '@/shared/components/ui';
 import {
   DEFAULT_PROFILE_IMAGE,
   PUBLIC,
-  toPublicTeacherText,
+  toPublicTeacherName,
 } from '@/shared/constants';
 import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { useMemberStore } from '@/store';
@@ -152,7 +152,7 @@ export const StudyroomPreviewSidebar = ({
     <>
       <StudyroomPreviewSidebarHeader
         studyRoomName={data.name}
-        teacherName={toPublicTeacherText(data.teacherName)}
+        teacherName={toPublicTeacherName(data.teacherName, teacherId)}
         thumbnailUrl={data.thumbnailUrl}
         onThumbnailClick={isMyStudyRoom ? handleThumbnailClick : undefined}
         onThumbnailDelete={isMyStudyRoom ? handleThumbnailDelete : undefined}
@@ -184,7 +184,7 @@ export const StudyroomPreviewSidebar = ({
             className="h-10 w-10"
           />
           <span className="font-body2-normal">
-            {withTeacherTitle(toPublicTeacherText(data.teacherName))}
+            {withTeacherTitle(toPublicTeacherName(data.teacherName, teacherId))}
           </span>
         </div>
       )}

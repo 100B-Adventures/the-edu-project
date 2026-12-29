@@ -11,8 +11,8 @@ const WWW_HOST = 'www.hongong.today';
 /** 운영 공개 호스트. 이 호스트의 응답에는 환경값이 무엇이든 noindex 를 붙이지 않는다. */
 export const PRODUCTION_HOST_PATTERN = '(www\\.)?hongong\\.today';
 
-// API 와 빌드 자원, 서비스워커는 www 에 열려 있던 화면이 계속 써야 해서 넘기지 않는다.
-const WWW_SOURCE = '/:path((?!api/|_next/|sw\\.js).*)';
+// API·빌드 자원·서비스워커·앱 링크 확인 파일은 www 에 열려 있던 화면이 계속 써야 해서 넘기지 않는다.
+const WWW_SOURCE = '/:path((?!api/|_next/|\\.well-known/|sw\\.js).*)';
 
 export const buildSeoRedirects = (): Redirects => [
   // 프록시가 Host 를 바꿔도 걸리도록 X-Forwarded-Host 도 본다.

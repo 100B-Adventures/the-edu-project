@@ -15,6 +15,27 @@ export const TEACHER = {
   memberName: '조성진',
 } as const;
 
-/** 서버가 내려 준 이름·소개를 공개 화면에 낼 때 거친다. 자료는 고치지 않는다. */
-export const toPublicTeacherText = (text: string): string =>
-  text?.replaceAll(TEACHER.memberName, TEACHER.name);
+const configuredMentorId = () => {
+  const id = Number(process.env.NEXT_PUBLIC_MENTOR_TEACHER_ID);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+
+/** 그 강사의 자료인가. 회원 id 를 알 수 있으면 id 로만, 모르면 이름이 정확히 같을 때만 본다. */
+export const isMentorRecord = (
+  name: string | null | undefined,
+  memberId?: number
+) => {
+  const mentorId = configuredMentorId();
+  return memberId != null && mentorId !== null
+    ? memberId === mentorId
+    : name === TEACHER.memberName;
+};
+
+/** 서버가 내려 준 이름을 공개 화면에 낼 때 거친다. 자료는 고치지 않는다. */
+export const toPublicTeacherName = <T extends string | null | undefined>(
+  name: T,
+  memberId?: number
+): T =>
+  (typeof name === 'string' && isMentorRecord(name, memberId)
+    ? name.replaceAll(TEACHER.memberName, TEACHER.name)
+    : name) as T;

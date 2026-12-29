@@ -20,7 +20,7 @@ import {
   PRIVATE,
   PUBLIC,
   TEACHER,
-  toPublicTeacherText,
+  toPublicTeacherName,
 } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { useMemberStore } from '@/store';
@@ -237,7 +237,7 @@ const DeclinedView = ({ row }: { row: LessonRequestRow | null }) => (
         />
         <div className="flex min-w-0 flex-col">
           <b className="font-headline2-heading text-text-main">
-            {toPublicTeacherText(row?.teacherName ?? '') || TEACHER.name}
+            {toPublicTeacherName(row?.teacherName ?? '') || TEACHER.name}
           </b>
           {row?.declineReason && (
             <small className="font-caption-heading text-gray-10">

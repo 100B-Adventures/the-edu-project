@@ -8,7 +8,11 @@ import { SITE_CONFIG } from '@/config/site';
 import { repository } from '@/entities/teacher';
 import ProfileMain from '@/features/profile/components/profile-main';
 import { generateTeacherProfileMetadata } from '@/features/profile/metadata';
-import { toPublicTeacherText } from '@/shared/constants';
+import {
+  TEACHER,
+  isMentorRecord,
+  toPublicTeacherName,
+} from '@/shared/constants';
 import { getApiError } from '@/shared/lib';
 
 type PageProps = {
@@ -19,11 +23,14 @@ type PageProps = {
 // 공개 화면이므로 이름과 소개는 공개 표기로 바꿔 낸다(자료는 그대로).
 const getBasicInfo = cache(async (teacherId: number) => {
   const info = await repository.profile.getProfileBasicInfo(teacherId);
+  const intro = info.simpleIntroduction;
   return {
     ...info,
-    name: toPublicTeacherText(info.name),
+    name: toPublicTeacherName(info.name, teacherId),
     simpleIntroduction:
-      info.simpleIntroduction && toPublicTeacherText(info.simpleIntroduction),
+      intro && isMentorRecord(info.name, teacherId)
+        ? intro.replaceAll(TEACHER.memberName, TEACHER.name)
+        : intro,
   };
 });
 

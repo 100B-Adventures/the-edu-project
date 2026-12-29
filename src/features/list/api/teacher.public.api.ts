@@ -4,7 +4,7 @@ import {
   SUBJECT_TO_KOREAN,
 } from '@/entities/study-room-preview/core/preview.domain';
 import { api } from '@/shared/api';
-import { toPublicTeacherText } from '@/shared/constants/teacher-brand';
+import { toPublicTeacherName } from '@/shared/constants/teacher-brand';
 import type { CommonResponse } from '@/types/http';
 
 import type {
@@ -34,7 +34,7 @@ export const getPublicTeachers = async (params?: {
     ...response.data,
     content: response.data.content.map((teacher) => ({
       ...teacher,
-      name: toPublicTeacherText(teacher.name),
+      name: toPublicTeacherName(teacher.name, teacher.id),
     })),
   };
 };
@@ -63,7 +63,7 @@ export const getPublicStudyRooms = async (params?: {
     ...response.data,
     content: response.data.content.map((room) => ({
       ...room,
-      teacherName: toPublicTeacherText(room.teacherName),
+      teacherName: toPublicTeacherName(room.teacherName, room.teacherId),
     })),
   };
 };

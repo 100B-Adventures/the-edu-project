@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 
 import { SITE_CONFIG } from '@/config/site';
-import { repository } from '@/entities/column';
+import { SERVER_PRELOAD_TIMEOUT_MS, repository } from '@/entities/column';
 import ColumnDetailView from '@/features/community/column/components/column-detail-view';
 import { generateColumnDetailMetadata } from '@/features/community/column/metadata';
 import BackLink from '@/features/dashboard/studynote/components/back-link';
@@ -16,7 +16,9 @@ type Props = {
   searchParams: Promise<{ preview?: string }>;
 };
 
-const getDetail = cache((id: number) => repository.getColumnDetail(id));
+const getDetail = cache((id: number) =>
+  repository.getColumnDetail(id, { timeout: SERVER_PRELOAD_TIMEOUT_MS })
+);
 
 export async function generateMetadata({
   params,

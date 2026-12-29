@@ -53,3 +53,24 @@ describe('GEO-01·05 301', () => {
     });
   });
 });
+
+describe('GEO-01 www 넘김 제외 주소', () => {
+  const source = buildSeoRedirects()[0]?.source ?? '';
+  const pattern = new RegExp(`^/(?:${source.slice('/:path('.length, -1)})$`);
+
+  it.each([
+    '/api/v1/public/column-articles',
+    '/_next/static/a.js',
+    '/.well-known/assetlinks.json',
+    '/sw.js',
+  ])('%s 는 넘기지 않는다', (path) => {
+    expect(pattern.test(path)).toBe(false);
+  });
+
+  it.each(['/', '/program', '/community/column/479'])(
+    '%s 는 넘긴다',
+    (path) => {
+      expect(pattern.test(path)).toBe(true);
+    }
+  );
+});
