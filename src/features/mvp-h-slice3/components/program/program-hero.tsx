@@ -14,9 +14,12 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 export const ProgramHero = ({
   program,
   days,
+  loading = false,
 }: {
   program: Program | null;
   days: ProgramDay[];
+  /** 진행표를 조회하는 중. 끝났는데 프로그램이 없으면(무료 계정) 부제 줄은 비운다. */
+  loading?: boolean;
 }) => {
   const head = programHeadline(program);
   const percent = ringPercent(days, program?.totalDays || PROGRAM_TOTAL_DAYS);
@@ -36,7 +39,9 @@ export const ProgramHero = ({
             .filter(Boolean)
             .join(' · ')
         : '선생님이 확인한 뒤 길이 열려요'
-      : '진행표를 불러오고 있어요';
+      : loading
+        ? '진행표를 불러오고 있어요'
+        : '';
   return (
     <section
       aria-label="58일 진행 머리"

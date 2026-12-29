@@ -22,6 +22,7 @@ const renderDialog = () => render(withClient(<EbookNoticeDialog />));
 describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
     window.history.pushState({}, '', '/');
     catalogMock.publicCatalog.mockReset();
     catalogMock.publicCatalog.mockResolvedValue({ ebookCourseId: 1003 });
@@ -100,19 +101,50 @@ describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  test('T-EBN-3 닫기는 이번만 닫고, 1:1 경로(entry)로 들어오면 안 뜬다', async () => {
+  test('T-EBN-3 닫은 뒤 같은 탭에서 홈으로 돌아오면 다시 안 뜨고, 새 방문에는 뜬다 (A016)', async () => {
     const { unmount } = renderDialog();
     await screen.findByRole('dialog');
     fireEvent.click(screen.getAllByRole('button', { name: '닫기' })[0]!);
     expect(screen.queryByRole('dialog')).toBeNull();
     unmount();
     const second = renderDialog();
-    expect(await screen.findByRole('dialog')).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('dialog')).toBeNull();
     second.unmount();
+    window.sessionStorage.clear();
+    renderDialog();
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+  });
+
+  test('T-EBN-10 1:1 경로(entry)로 들어오면 안 뜬다', async () => {
     window.history.pushState({}, '', '/?entry=lesson');
     renderDialog();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('T-EBN-11 저장소가 막혀 있어도 죽지 않고, 닫으면 같은 방문에는 다시 안 뜬다', async () => {
+    const blocked = () => {
+      throw new Error('denied');
+    };
+    const get = vi
+      .spyOn(Storage.prototype, 'getItem')
+      .mockImplementation(blocked);
+    const set = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(blocked);
+    try {
+      const { unmount } = renderDialog();
+      await screen.findByRole('dialog');
+      fireEvent.keyDown(window, { key: 'Escape' });
+      unmount();
+      renderDialog();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    } finally {
+      get.mockRestore();
+      set.mockRestore();
+    }
   });
 });
 
@@ -127,6 +159,7 @@ describe('회원용 전자책 안내 창 — 산 회원에게만 숨긴다 (PRD 
 
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
     window.history.pushState({}, '', '/');
     libraryMock.library.mockReset();
     libraryMock.publicCatalog.mockReset();

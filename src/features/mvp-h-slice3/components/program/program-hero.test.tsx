@@ -31,9 +31,7 @@ describe('58일 길 머리 부제(시안 p58-path.html .hero)', () => {
   it('T-P58-HERO-3 A145 시작일이 미래면 제목은 시작 전이고 부제에 시작일과 미리보기 안내가 뜬다', () => {
     render(
       <ProgramHero
-        program={
-          { currentDay: 0, totalDays: 58, status: 'ACTIVE' } as Program
-        }
+        program={{ currentDay: 0, totalDays: 58, status: 'ACTIVE' } as Program}
         days={[
           {
             dayNo: 1,
@@ -59,5 +57,24 @@ describe('58일 길 머리 부제(시안 p58-path.html .hero)', () => {
       />
     );
     expect(screen.getByText('선생님이 확인한 뒤 길이 열려요')).toBeVisible();
+  });
+  it('T-P58-HERO-5 조회가 끝났는데 프로그램이 없으면(무료 계정) 불러오는 중 문구를 남기지 않는다', () => {
+    render(
+      <ProgramHero
+        program={null}
+        days={[]}
+      />
+    );
+    expect(screen.queryByText('진행표를 불러오고 있어요')).toBeNull();
+  });
+  it('T-P58-HERO-6 조회 중일 때만 불러오는 중 문구를 보인다', () => {
+    render(
+      <ProgramHero
+        program={null}
+        days={[]}
+        loading
+      />
+    );
+    expect(screen.getByText('진행표를 불러오고 있어요')).toBeVisible();
   });
 });
