@@ -18,13 +18,13 @@ const STORAGE_KEY = 'odok.home.ebook-notice.hide-until';
 const CLOSED_KEY = 'odok.home.ebook-notice.closed';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** 저장소가 막힌 브라우저에서 닫은 기록(화면 이동 사이에만 남는다). */
+/** 저장(또는 읽기)이 막힌 브라우저에서 닫은 기록(화면 이동 사이에만 남는다). */
 let closedInMemory = false;
 
 /** 이번 방문(같은 탭 세션)에서 이미 닫았는가(A016). */
 const readClosed = () => {
   try {
-    return window.sessionStorage.getItem(CLOSED_KEY) === '1';
+    return closedInMemory || window.sessionStorage.getItem(CLOSED_KEY) === '1';
   } catch {
     return closedInMemory;
   }

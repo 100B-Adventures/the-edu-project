@@ -128,3 +128,18 @@ describe('T-NV-ESC 위에 뜬 창부터 Esc 로 닫는다', () => {
     window.removeEventListener('keydown', behind);
   });
 });
+
+describe('A237 크게 보기 바깥 누름', () => {
+  it('T-NV-LBX-1 어두운 바깥을 누르면 크게 보기만 닫히고, 안쪽을 누르면 안 닫힌다', () => {
+    show();
+    click('note-open-linked');
+    fireEvent.click(screen.getByRole('button', { name: '노트 펼치기' }));
+    const box = screen.getByTestId('note-lightbox');
+    fireEvent.click(box.querySelector('figure')!);
+    fireEvent.click(screen.getByText('아직 노트가 없어요'));
+    expect(screen.getByTestId('note-lightbox')).toBeInTheDocument();
+    fireEvent.click(box);
+    expect(screen.queryByTestId('note-lightbox')).toBeNull();
+    expect(linked()).toBeInTheDocument();
+  });
+});

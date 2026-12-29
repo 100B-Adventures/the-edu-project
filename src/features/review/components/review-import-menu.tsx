@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { handwritingRepository } from '@/entities/handwriting';
 import { Button, Dialog, Input, showBottomToast } from '@/shared/components/ui';
+import { DropdownMenu } from '@/shared/components/ui/dropdown-menu';
 import { PRIVATE } from '@/shared/constants';
 import { BookOpen, Camera, CheckCheck, ListChecks, Plus } from 'lucide-react';
 
@@ -29,7 +30,7 @@ type PendingImport = {
 };
 
 const MENU_ITEM_STYLE =
-  'min-h-touch-min rounded-button hover:bg-orange-1 flex w-full items-center gap-3 px-3 text-left font-body2-heading transition-colors duration-150';
+  'min-h-touch-min rounded-button hover:bg-orange-1 focus:bg-orange-1 flex w-full items-center justify-start gap-3 px-3 text-left font-body2-heading transition-colors duration-150';
 
 type ImportOutcome = {
   created: unknown[];
@@ -272,39 +273,44 @@ export const ReviewImportMenu = () => {
   };
 
   return (
-    <div className="relative ml-auto">
-      <Button
-        variant="primary"
-        size="small"
-        className="border-gray-12 bg-gray-12 hover:bg-gray-11 active:bg-gray-10 max-tablet:px-2.5 max-tablet:gap-1 gap-1.5 whitespace-nowrap text-white active:scale-[.97]"
-        aria-expanded={menuOpen}
-        aria-haspopup="menu"
-        isLoading={uploading}
-        loadingText="올리는 중"
-        onClick={() => setMenuOpen((open) => !open)}
-        data-testid="review-import-open"
+    <div className="ml-auto">
+      {/* Esc·바깥 누름으로 닫히는 공용 메뉴. modal 을 끄는 것은 고른 뒤 뜨는 창과 잠금이 겹치지 않게. */}
+      <DropdownMenu
+        modal={false}
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
       >
-        <Plus
-          size={18}
-          aria-hidden="true"
-        />
-        문제 올리기
-      </Button>
-      {menuOpen && (
-        <div
-          role="menu"
-          // 아래로 열린 메뉴가 화면 밑 막대에 가리면 그만큼 끌어올린다.
-          ref={(node) => node?.scrollIntoView?.({ block: 'nearest' })}
-          className="border-line-line1 rounded-card shadow-popover absolute right-0 bottom-full z-20 mb-2 flex min-w-52 scroll-mb-28 flex-col border bg-white p-1.5 lg:top-full lg:bottom-auto lg:mt-2 lg:mb-0"
-        >
+        <DropdownMenu.Trigger asChild>
           <Button
-            variant="unstyled"
-            role="menuitem"
+            variant="primary"
+            size="small"
+            className="border-gray-12 bg-gray-12 hover:bg-gray-11 active:bg-gray-10 max-tablet:px-2.5 max-tablet:gap-1 gap-1.5 whitespace-nowrap text-white active:scale-[.97]"
+            isLoading={uploading}
+            loadingText="올리는 중"
+            data-testid="review-import-open"
+          >
+            <Plus
+              size={18}
+              aria-hidden="true"
+            />
+            문제 올리기
+          </Button>
+        </DropdownMenu.Trigger>
+        {/* 시안 review.html: 1024 미만은 위로, 이상은 아래로 연다. 아래 막대에 가리지 않게 여백을 둔다. */}
+        <DropdownMenu.Content
+          side={
+            typeof window !== 'undefined' && window.innerWidth >= 1024
+              ? 'bottom'
+              : 'top'
+          }
+          align="end"
+          sideOffset={8}
+          collisionPadding={{ bottom: 112 }}
+          className="rounded-card shadow-popover flex min-w-52 flex-col p-1.5"
+        >
+          <DropdownMenu.Item
             className={MENU_ITEM_STYLE}
-            onClick={() => {
-              setMenuOpen(false);
-              fileRef.current?.click();
-            }}
+            onSelect={() => fileRef.current?.click()}
           >
             <Camera
               size={18}
@@ -312,15 +318,10 @@ export const ReviewImportMenu = () => {
               aria-hidden="true"
             />
             사진으로
-          </Button>
-          <Button
-            variant="unstyled"
-            role="menuitem"
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
             className={MENU_ITEM_STYLE}
-            onClick={() => {
-              setMenuOpen(false);
-              setDialog('textbook');
-            }}
+            onSelect={() => setDialog('textbook')}
           >
             <BookOpen
               size={18}
@@ -328,15 +329,10 @@ export const ReviewImportMenu = () => {
               aria-hidden="true"
             />
             교재에서
-          </Button>
-          <Button
-            variant="unstyled"
-            role="menuitem"
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
             className={MENU_ITEM_STYLE}
-            onClick={() => {
-              setMenuOpen(false);
-              setDialog('today');
-            }}
+            onSelect={() => setDialog('today')}
           >
             <CheckCheck
               size={18}
@@ -344,16 +340,11 @@ export const ReviewImportMenu = () => {
               aria-hidden="true"
             />
             오늘 푼 문제
-          </Button>
-          <Button
-            variant="unstyled"
-            role="menuitem"
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
             className={MENU_ITEM_STYLE}
             data-testid="review-import-mine"
-            onClick={() => {
-              setMenuOpen(false);
-              setDialog('mine');
-            }}
+            onSelect={() => setDialog('mine')}
           >
             <ListChecks
               size={18}
@@ -361,9 +352,9 @@ export const ReviewImportMenu = () => {
               aria-hidden="true"
             />
             내가 넣은 문제
-          </Button>
-        </div>
-      )}
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu>
       <input
         ref={fileRef}
         type="file"

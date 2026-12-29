@@ -53,7 +53,7 @@ export const TutorialMark = ({ selector }: { selector: string }) => {
     <div
       aria-hidden="true"
       data-testid="tutorial-mark"
-      className="pointer-events-none fixed z-(--z-layer-disclosure) [html[data-paper-focus]_&]:hidden [html[data-solve-full]_&]:hidden"
+      className="pointer-events-none fixed z-(--z-layer-disclosure) [body[data-note-photo-editing]_&]:invisible [html[data-paper-focus]_&]:hidden [html[data-solve-full]_&]:hidden"
       style={box}
     >
       <span className="border-odok-acc ring-odok-acc/15 rounded-card absolute -inset-1.5 animate-pulse border-2 ring-6 motion-reduce:animate-none" />

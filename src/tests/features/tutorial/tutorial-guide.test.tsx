@@ -314,6 +314,8 @@ describe('T-TUT 누를 곳 표시와 6단계 날짜(3.1.10 결함 A199·A221·A2
     const mark = await screen.findByTestId('tutorial-mark');
     expect(mark.style.left).toBe('40px');
     expect(mark.style.width).toBe('120px');
+    // 안내 카드가 숨는 사진 편집 중에는 표시도 숨는다.
+    expect(mark).toHaveClass('[body[data-note-photo-editing]_&]:invisible');
     await userEvent.click(second);
     expect(mocks.complete).not.toHaveBeenCalled();
     await userEvent.click(first);

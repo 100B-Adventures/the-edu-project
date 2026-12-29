@@ -371,6 +371,8 @@ const NoteLightbox = ({
       aria-modal="true"
       aria-label="노트 크게 보기"
       data-testid="note-lightbox"
+      // A237: 어두운 바깥을 누르면 닫는다. 안쪽(그림·글)에서 올라온 누름은 지나친다.
+      onClick={(event) => event.target === event.currentTarget && onClose()}
       className="shell:p-6 fixed inset-0 z-(--z-layer-dialog) flex items-center justify-center bg-black/60 p-3"
     >
       <figure className="rounded-card flex max-h-[92vh] w-full max-w-[min(53.75rem,96vw)] flex-col overflow-hidden bg-white">

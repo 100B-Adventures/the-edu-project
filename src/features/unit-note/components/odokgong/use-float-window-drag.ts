@@ -18,7 +18,16 @@ const within = (
 export const useFloatWindowDrag = () => {
   const [pos, setPos] = useState<Position | null>(null);
   const [node, setNode] = useState<HTMLElement | null>(null);
+  const [wide, setWide] = useState(true);
   const moved = pos !== null;
+
+  // 옮긴 자리는 1024 이상에서만 쓴다. 태블릿을 세로로 돌리면 아래 시트는 제 자리에 선다.
+  useEffect(() => {
+    const read = () => setWide(window.innerWidth >= 1024);
+    read();
+    window.addEventListener('resize', read);
+    return () => window.removeEventListener('resize', read);
+  }, []);
 
   const keepInside = useCallback(() => {
     if (!node || window.innerWidth < 1024) return;
@@ -62,5 +71,5 @@ export const useFloatWindowDrag = () => {
     window.addEventListener('pointerup', end);
   };
 
-  return { pos, ref: setNode, startDrag };
+  return { pos: wide ? pos : null, ref: setNode, startDrag };
 };

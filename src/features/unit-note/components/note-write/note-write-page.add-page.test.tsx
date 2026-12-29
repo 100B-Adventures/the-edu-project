@@ -622,6 +622,11 @@ describe('쪽이 들어가는 자리와 50쪽 상한(#919 재리뷰 3·4)', () =
     );
     await user.click(screen.getByTestId('note-add-after'));
     await waitFor(() => toasted('맨 끝에 넣었어요'));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/dashboard/student/unit-notes/12?pageId=140'
+      )
+    );
     expect(mocks.toast).not.toHaveBeenCalledWith(
       expect.stringContaining('쪽을 넣지 못했어요')
     );
@@ -745,5 +750,34 @@ describe('쪽 추가 뒤에 여는 쪽(3.1.10 결함)', () => {
     await draw(user);
     await user.click(screen.getByTestId('note-add-after'));
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(room(140)));
+  });
+
+  it('T-NWR-ADD-OPEN-BEFORE 앞에 넣기로 시작해도 방금 넣은 쪽을 연다', async () => {
+    mocks.detail.mockImplementation(() => detailWith([90, 91, 92]));
+    mocks.append.mockResolvedValue(appended([90, 91, 92, 140]));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.click(screen.getByTestId('note-page-list-toggle'));
+    await user.click(screen.getAllByTestId('note-page-menu-button')[1]!);
+    await user.click(screen.getByTestId('note-page-menu-before'));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/dashboard/student/unit-notes/12?pageId=140'
+      )
+    );
+    expect(mocks.updatePage).toHaveBeenCalledWith(
+      12,
+      140,
+      { position: 2 },
+      { ownNotice: true }
+    );
   });
 });

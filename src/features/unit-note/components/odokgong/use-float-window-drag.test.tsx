@@ -63,6 +63,19 @@ describe('이어진 개념·자료 창 끌기(A128)', () => {
     fire(window, 'pointerup', 0, 0);
   });
 
+  it('T-A128-NARROW 옮긴 자리는 1024 이상에서만 쓴다(세로로 돌리면 아래 시트 자리)', () => {
+    render(<Win />);
+    fire(screen.getByTestId('grip'), 'pointerdown', 910, 110);
+    fire(window, 'pointermove', 1010, 210);
+    fire(window, 'pointerup', 0, 0);
+    viewport(820, 1180);
+    fireEvent(window, new Event('resize'));
+    expect(screen.getByTestId('win').dataset.pos).toBe('');
+    viewport(1440, 900);
+    fireEvent(window, new Event('resize'));
+    expect(screen.getByTestId('win').dataset.pos).toBe('1000,200');
+  });
+
   it('T-A128-RESIZE 옮긴 뒤 화면이 작아지면 다시 안으로 들어온다', () => {
     render(<Win />);
     fire(screen.getByTestId('grip'), 'pointerdown', 910, 110);
