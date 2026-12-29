@@ -702,3 +702,48 @@ describe('쪽이 들어가는 자리와 50쪽 상한(#919 재리뷰 3·4)', () =
     expect(screen.queryByTestId('note-add-after')).toBeNull();
   });
 });
+
+describe('쪽 추가 뒤에 여는 쪽(3.1.10 결함)', () => {
+  const room = (pageId: number) =>
+    `/dashboard/student/unit-notes/12?pageId=${pageId}`;
+
+  it('T-NWR-ADD-OPEN 새 노트에서 쪽을 넣으면 방금 넣은 쪽을 연다(기존 쪽이 있는 단원)', async () => {
+    mocks.detail.mockImplementation(() => detailWith([1, 2, 3]));
+    mocks.append
+      .mockResolvedValueOnce(appended([1, 2, 3, 140]))
+      .mockResolvedValueOnce(appended([1, 2, 3, 140, 141]));
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await draw(user);
+    await user.click(screen.getByTestId('note-add-after'));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(room(141)));
+  });
+
+  it('T-NWR-ADD-OPEN-MOVE 쓰기 화면의 기존 쪽 뒤에 넣으면 그 새 쪽을 연다', async () => {
+    mocks.detail.mockImplementation(() => detailWith([90, 91, 92]));
+    mocks.append.mockResolvedValue(appended([90, 91, 92, 140]));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NoteWritePage
+        nodeId={12}
+        pageId={91}
+      />
+    );
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.click(screen.getByTestId('note-add-after'));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(room(140)));
+  });
+
+  it('T-NWR-ADD-OPEN-FAIL 거절: 빈 쪽 넣기에 실패하면 방금 저장한 쪽을 연다', async () => {
+    mocks.append
+      .mockResolvedValueOnce(appended([91, 140]))
+      .mockRejectedValueOnce(new Error('net'));
+    const user = userEvent.setup();
+    renderWithProviders(<NoteWritePage nodeId={12} />);
+    await draw(user);
+    await user.click(screen.getByTestId('note-add-after'));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(room(140)));
+  });
+});

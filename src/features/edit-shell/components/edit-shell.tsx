@@ -30,6 +30,7 @@ import { EditShellActionsContext } from '../model/shell-actions';
 import { useFloatingDrag } from '../model/use-floating-drag';
 import { belowOverlay, useOverlayInset } from '../model/use-overlay-inset';
 import { useShellPersistence } from '../model/use-shell-persistence';
+import { useWindowStack } from '../model/use-window-stack';
 import { overProblemPlacement } from '../model/window-placement';
 import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
@@ -189,6 +190,9 @@ export const EditShell = ({
   ];
   const panelById = new Map(panels.map((panel) => [panel.id, panel]));
 
+  const floatingKeys = Object.keys(dock.floating).join(',');
+  const { zOrder, bringToFront } = useWindowStack(floatingKeys);
+
   // 한 번이라도 열린 창은 host 에 계속 그려 둔다(닫아도 상태 유지). 처음 열기 전에는 내용을 만들지 않는다.
   const openedRef = useRef(new Set<string>());
   const hostsRef = useRef(new Map<string, HTMLDivElement>());
@@ -200,6 +204,8 @@ export const EditShell = ({
     if (!host) {
       host = document.createElement('div');
       host.className = 'h-full';
+      // 창 내용은 portal 이라 React 누름 이벤트가 창 section 으로 올라가지 않는다. DOM 에서 직접 듣는다(A320).
+      host.addEventListener('pointerdown', () => bringToFront(panelId), true);
       hostsRef.current.set(panelId, host);
     }
     return host;
@@ -285,23 +291,6 @@ export const EditShell = ({
     shownFloating,
     inset
   );
-
-  // 떠 있는 창 겹침 순서(C6): 새로 뜬 창과 누른 창이 맨 앞. 뒤에 있는 창을 눌러도 앞으로 나온다.
-  const [zOrder, setZOrder] = useState<string[]>([]);
-  const floatingKeys = Object.keys(dock.floating).join(',');
-  useEffect(() => {
-    const keys = floatingKeys ? floatingKeys.split(',') : [];
-    setZOrder((prev) => {
-      const kept = prev.filter((id) => keys.includes(id));
-      return [...kept, ...keys.filter((id) => !kept.includes(id))];
-    });
-  }, [floatingKeys]);
-  const bringToFront = (panelId: string) =>
-    setZOrder((prev) =>
-      prev[prev.length - 1] === panelId
-        ? prev
-        : [...prev.filter((id) => id !== panelId), panelId]
-    );
 
   const sheetClassOf = (panelId: string) =>
     sheetClass({
@@ -559,7 +548,11 @@ export const EditShell = ({
               launchers={launchers}
               isOpen={isPanelOpen}
               onToggle={(panelId, open) => {
-                if (open) return dispatch({ type: 'CLOSE', panelId });
+                if (open) {
+                  // 1024 이상: 이미 열린 창의 단추는 닫지 않고 맨 앞으로만 올린다(A319). 아래 시트는 다시 눌러 닫는다.
+                  if (window.innerWidth >= 1024) return bringToFront(panelId);
+                  return dispatch({ type: 'CLOSE', panelId });
+                }
                 if (panelId === 'condition') return; // 준비 중: 눌러도 열리지 않는다(paper-shell 부품 0)
                 const openIt = () => {
                   if (window.innerWidth < 1024) {

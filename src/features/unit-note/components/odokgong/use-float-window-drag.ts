@@ -1,0 +1,66 @@
+import { useCallback, useEffect, useState } from 'react';
+
+type Position = { left: number; top: number };
+
+/** 창 전체가 화면 안에 남는 자리(A128). 화면보다 큰 창은 왼쪽 위를 맞춘다. */
+const within = (
+  { left, top }: Position,
+  box: { width: number; height: number }
+): Position => ({
+  left: Math.max(0, Math.min(window.innerWidth - box.width, left)),
+  top: Math.max(0, Math.min(window.innerHeight - box.height, top)),
+});
+
+/**
+ * 시안 note-view: 1024 이상에서는 머리줄(⋮⋮)을 잡고 창을 옮길 수 있다. 미만은 아래 시트라 옮기지 않는다.
+ * 옮긴 창은 끌 때도, 크게·펴기나 화면 크기가 바뀐 뒤에도 화면 밖으로 나가지 않는다.
+ */
+export const useFloatWindowDrag = () => {
+  const [pos, setPos] = useState<Position | null>(null);
+  const [node, setNode] = useState<HTMLElement | null>(null);
+  const moved = pos !== null;
+
+  const keepInside = useCallback(() => {
+    if (!node || window.innerWidth < 1024) return;
+    const box = node.getBoundingClientRect();
+    setPos((current) => {
+      if (!current) return current;
+      const next = within(current, box);
+      return next.left === current.left && next.top === current.top
+        ? current
+        : next;
+    });
+  }, [node]);
+
+  useEffect(() => {
+    if (!node || !moved) return;
+    const observer = new ResizeObserver(keepInside);
+    observer.observe(node);
+    window.addEventListener('resize', keepInside);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', keepInside);
+    };
+  }, [node, moved, keepInside]);
+
+  const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (window.innerWidth < 1024) return;
+    if ((event.target as HTMLElement).closest('button')) return;
+    const box = event.currentTarget.parentElement!.getBoundingClientRect();
+    const dx = event.clientX - box.left;
+    const dy = event.clientY - box.top;
+    const handle = event.currentTarget;
+    handle.setPointerCapture?.(event.pointerId);
+    const move = (next: PointerEvent) =>
+      setPos(within({ left: next.clientX - dx, top: next.clientY - dy }, box));
+    // 포인터 캡처가 안 되는 환경(합성 마우스 등)에서도 따라오도록 창 전체에서 듣는다.
+    const end = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+  };
+
+  return { pos, ref: setNode, startDrag };
+};

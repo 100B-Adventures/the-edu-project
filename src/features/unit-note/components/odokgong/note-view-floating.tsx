@@ -30,6 +30,7 @@ import {
   pickLinkedConcepts,
 } from './linked-concepts';
 import { MaterialPanel } from './material-panel';
+import { useFloatWindowDrag } from './use-float-window-drag';
 
 type WindowKey = 'materials' | 'linked';
 
@@ -261,32 +262,11 @@ const FloatWindow = ({
 }) => {
   const [min, setMin] = useState(false);
   const [big, setBig] = useState(false);
-  // 시안 note-view: 1024 이상에서는 머리줄(⋮⋮)을 잡고 창을 옮길 수 있다. 미만은 아래 시트라 옮기지 않는다.
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
-  const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (window.innerWidth < 1024) return;
-    if ((event.target as HTMLElement).closest('button')) return;
-    const box = event.currentTarget.parentElement!.getBoundingClientRect();
-    const dx = event.clientX - box.left;
-    const dy = event.clientY - box.top;
-    const handle = event.currentTarget;
-    handle.setPointerCapture?.(event.pointerId);
-    const move = (next: PointerEvent) =>
-      setPos({
-        left: Math.max(0, Math.min(window.innerWidth - 120, next.clientX - dx)),
-        top: Math.max(0, Math.min(window.innerHeight - 48, next.clientY - dy)),
-      });
-    // 포인터 캡처가 안 되는 환경(합성 마우스 등)에서도 따라오도록 창 전체에서 듣는다.
-    const end = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', end);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', end);
-  };
+  const { pos, ref, startDrag } = useFloatWindowDrag();
   if (!open) return null;
   return (
     <section
+      ref={ref}
       role="dialog"
       aria-label={title}
       data-testid="note-float-window"

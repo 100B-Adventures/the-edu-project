@@ -342,7 +342,7 @@ export const NoteWritePage = ({
     markAiWait(`page:${result.pageId}`);
     recordNoteWrite(result.id, startedAt);
   };
-  // 쪽 추가(C12, A328·A329): 지금 쓴 것을 저장하고 빈 쪽을 그 자리에 넣은 뒤 노트 상세(쪽 목록이 있는 화면)로 간다.
+  // 쪽 추가(C12, A328·A329): 지금 쓴 것을 저장하고 빈 쪽을 그 자리에 넣은 뒤 노트 상세에서 그 새 쪽을 연다(못 넣었으면 방금 저장한 쪽).
   const finishWithAddedPage = async (
     result: { id: number; pageId: number; reward?: SaveReward | null },
     target: { where: AddWhere; at?: number }
@@ -352,6 +352,7 @@ export const NoteWritePage = ({
     const rewardText = noteRewardText(result.reward);
     const withReward = (text: string) =>
       [rewardText, text].filter(Boolean).join(' · ');
+    let openPageId = savedPageId;
     try {
       const pages = savedPagesRef.current ?? unitDetail?.pages ?? [];
       const saved = pages.findIndex((page) => page.pageId === savedPageId);
@@ -364,6 +365,7 @@ export const NoteWritePage = ({
         move: (id, position) =>
           repository.updatePage(nodeId, id, { position }, OWN_NOTICE),
       });
+      openPageId = added?.pageId ?? savedPageId;
       showBottomToast(withReward(added ? addedPageText(added) : LIMIT_TEXT));
     } catch (error) {
       showBottomToast(
@@ -374,14 +376,17 @@ export const NoteWritePage = ({
       );
     }
     draft.clearSaved();
-    void queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
+    // 노트 상세는 처음 그릴 때의 쪽 목록에서 여는 쪽을 고른다. 새 쪽이 담긴 목록을 읽은 뒤에 간다.
+    await queryClient.invalidateQueries({ queryKey: unitNoteKeys.all });
     void queryClient.invalidateQueries({
       queryKey: ['unit-note', 'page-versions', savedPageId],
     });
     rememberSavedNote(nodeId);
     setDraftSaved(false);
     await leaveGuard.release();
-    router.replace(PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId));
+    router.replace(
+      `${PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(nodeId)}?pageId=${openPageId}`
+    );
   };
   // 저장이 중간에 실패하면 서버가 이미 준 EXP 를 쥐고 있다가 다시 저장에 성공했을 때 알린다.
   const unshownRewardRef = useRef<SaveReward | null>(null);
