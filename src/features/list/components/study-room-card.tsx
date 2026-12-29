@@ -10,11 +10,7 @@ import {
   SCHOOL_LEVEL_TO_KOREAN,
   SUBJECT_TO_KOREAN,
 } from '@/entities/study-room-preview/core/preview.domain';
-import {
-  DEFAULT_PROFILE_IMAGE,
-  getProfileImageSrc,
-  toPublicTeacherText,
-} from '@/shared/constants';
+import { DEFAULT_PROFILE_IMAGE, getProfileImageSrc } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { trackDedu101StudyroomFeatureClick } from '@/shared/lib/analytics';
 import { withTeacherTitle } from '@/shared/lib/teacher-title';
@@ -107,11 +103,11 @@ export const StudyRoomCard = ({ studyRoom }: StudyRoomCardProps) => {
               )}
               width={32}
               height={32}
-              alt={`${withTeacherTitle(toPublicTeacherText(studyRoom.teacherName))} 프로필 이미지`}
+              alt={`${withTeacherTitle(studyRoom.teacherName)} 프로필 이미지`}
               className="border-line-line1 aspect-square rounded-full border object-cover"
             />
             <span className="font-label-normal">
-              {withTeacherTitle(toPublicTeacherText(studyRoom.teacherName))}
+              {withTeacherTitle(studyRoom.teacherName)}
             </span>
             <span className="bg-orange-2 text-orange-7 font-caption-heading rounded-sm px-2 py-1">
               {subjectText}

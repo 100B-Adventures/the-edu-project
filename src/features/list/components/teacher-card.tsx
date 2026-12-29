@@ -7,7 +7,6 @@ import {
   DEFAULT_PROFILE_IMAGE,
   PUBLIC,
   getProfileImageSrc,
-  toPublicTeacherText,
 } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { trackDedu101TeacherClick } from '@/shared/lib/analytics';
@@ -64,7 +63,7 @@ export const TeacherCard = ({
                 teacher.profileImageUrl,
                 DEFAULT_PROFILE_IMAGE.TEACHER
               )}
-              alt={toPublicTeacherText(teacher.name)}
+              alt={teacher.name}
               fill
               className="object-cover"
             />
@@ -72,7 +71,7 @@ export const TeacherCard = ({
         </div>
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="font-body1-heading truncate">
-            {withTeacherTitle(toPublicTeacherText(teacher.name))}
+            {withTeacherTitle(teacher.name)}
           </span>
           {visibleTags.length > 0 && (
             <div className="flex flex-wrap items-center gap-1">

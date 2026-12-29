@@ -4,6 +4,7 @@ import {
   SUBJECT_TO_KOREAN,
 } from '@/entities/study-room-preview/core/preview.domain';
 import { api } from '@/shared/api';
+import { toPublicTeacherText } from '@/shared/constants/teacher-brand';
 import type { CommonResponse } from '@/types/http';
 
 import type {
@@ -29,7 +30,13 @@ export const getPublicTeachers = async (params?: {
     '/public/teachers',
     { params: requestParams }
   );
-  return response.data;
+  return {
+    ...response.data,
+    content: response.data.content.map((teacher) => ({
+      ...teacher,
+      name: toPublicTeacherText(teacher.name),
+    })),
+  };
 };
 
 // 공개 스터디룸 목록 조회
@@ -51,7 +58,14 @@ export const getPublicStudyRooms = async (params?: {
   const response = await api.public.get<
     CommonResponse<PublicStudyRoomsResponse>
   >('/public/study-rooms', { params: requestParams });
-  return response.data;
+  // 화면으로 넘어가는 자료(HTML 안의 직렬화 포함)에서 공개 표기로 바꾼다.
+  return {
+    ...response.data,
+    content: response.data.content.map((room) => ({
+      ...room,
+      teacherName: toPublicTeacherText(room.teacherName),
+    })),
+  };
 };
 
 // 강사 공개 프로필 조회 (기존 프로필 API 활용)
