@@ -45,9 +45,9 @@ describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
     const [x] = screen.getAllByRole('button', { name: '닫기' });
     expect(x).toHaveClass('grid', 'place-items-center');
     expect(dialog.firstElementChild).toHaveClass('bg-gray-2');
-    expect(screen.getByText('이론편 + 실전편 · 조성진 선생님')).toHaveClass(
-      'font-semibold'
-    );
+    expect(
+      screen.getByText('이론편 + 실전편 · 르네(Rene T) 선생님')
+    ).toHaveClass('font-semibold');
     expect(screen.getByText(/실전편 메일을 받았다면/)).toHaveClass('min-h-7');
   });
 

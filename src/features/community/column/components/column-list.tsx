@@ -5,31 +5,28 @@ import { useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-import { ColumnSortOption } from '@/entities/column';
 import ColumnCard from '@/features/community/column/components/column-card';
 import { ColumnListSkeleton } from '@/features/community/column/components/column-card-skeleton';
 import { useColumnList } from '@/features/community/column/hooks/use-column-list';
+import {
+  type InitialColumnList,
+  parseColumnPage,
+  parseColumnSort,
+} from '@/features/community/column/list-params';
 import { Pagination } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { useMemberStore } from '@/store';
 import { PenBox } from 'lucide-react';
 
-const parseSort = (value?: string): ColumnSortOption => {
-  if (value === 'POPULAR') return value;
-  return 'LATEST';
-};
-
-const parsePage = (value?: string) => {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 1) return 1;
-  return parsed;
-};
-
-export default function ColumnList() {
+export default function ColumnList({
+  initial,
+}: {
+  initial?: InitialColumnList;
+}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const sort = parseSort(searchParams.get('sort') ?? undefined);
-  const currentPage = parsePage(searchParams.get('page') ?? undefined);
+  const sort = parseColumnSort(searchParams.get('sort') ?? undefined);
+  const currentPage = parseColumnPage(searchParams.get('page') ?? undefined);
 
   const role = useMemberStore((state) => state.member?.role);
   const canWrite = role === 'ROLE_TEACHER' || role === 'ROLE_ADMIN';
@@ -37,10 +34,13 @@ export default function ColumnList() {
   const router = useRouter();
   const [, startTransition] = useTransition();
 
-  const { data, isLoading, isError } = useColumnList({
-    page: currentPage - 1,
-    sort,
-  });
+  const { data, isLoading, isError } = useColumnList(
+    { page: currentPage - 1, sort },
+    // 서버가 받은 목록은 같은 쪽·정렬에만 쓴다.
+    initial?.page === currentPage && initial.sort === sort
+      ? initial.data
+      : undefined
+  );
 
   const handlePageChange = (page: number) => {
     const params = new URLSearchParams(searchParams.toString());

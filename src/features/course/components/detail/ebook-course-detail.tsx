@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { Button } from '@/shared/components/ui';
-import { PUBLIC } from '@/shared/constants';
+import { PUBLIC, TEACHER } from '@/shared/constants';
 import {
   BookOpen,
   Check,
@@ -43,7 +43,7 @@ const REFUND = '내려받기 전이면 전액 환불. 내려받은 뒤에는 환
 
 const STATS = [
   [BookOpen, '194쪽', '이론편 145 + 실전편 49'],
-  [School, '12년', '수능 수학 과외'],
+  [School, TEACHER.years, '수능 수학 과외'],
   [Zap, '8가지', '공부를 쥐고 흔드는 호르몬'],
   [ClipboardCheck, '12문항', '3분 공부 습관 진단지'],
 ] as const;
@@ -301,7 +301,7 @@ export const EbookCourseDetail = ({
                 size={16}
                 aria-hidden="true"
               />
-              12년차 수능 수학 과외 선생님의 책
+              {TEACHER.career} · 수능 수학 과외 선생님의 책
             </span>
             <h1
               id="ebook-title"
@@ -412,7 +412,7 @@ export const EbookCourseDetail = ({
         </Section>
 
         <Section
-          kicker="12년 동안 본 수학 빌런 여섯 단계"
+          kicker={`${TEACHER.years} 동안 본 수학 빌런 여섯 단계`}
           title="열심히 하는데 왜 그대로일까요?"
           lead="어제 펼친 공책을 떠올리며 눌러 보세요."
         >
@@ -453,8 +453,8 @@ export const EbookCourseDetail = ({
             ))}
           </div>
           <small className="font-caption-normal text-white/55">
-            공부 뒤 피로와 엔도르핀의 연결은 저자의 12년 관찰에 바탕한 해석이며,
-            책에 그렇게 밝혔습니다.
+            공부 뒤 피로와 엔도르핀의 연결은 저자의 {TEACHER.years} 관찰에
+            바탕한 해석이며, 책에 그렇게 밝혔습니다.
           </small>
         </section>
 
@@ -624,7 +624,7 @@ export const EbookCourseDetail = ({
                 다음 날부터 과외를 시작해 목동과 대치동에서 수백 명을 봤습니다.
               </span>
               <span className="font-caption-normal text-text-sub2">
-                조성진 선생님 · 12년차 수능 수학 과외 선생님
+                {TEACHER.honorific} · {TEACHER.career} 수능 수학 과외
               </span>
             </span>
           </div>

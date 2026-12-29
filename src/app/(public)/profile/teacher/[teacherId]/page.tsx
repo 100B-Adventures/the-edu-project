@@ -8,6 +8,7 @@ import { SITE_CONFIG } from '@/config/site';
 import { repository } from '@/entities/teacher';
 import ProfileMain from '@/features/profile/components/profile-main';
 import { generateTeacherProfileMetadata } from '@/features/profile/metadata';
+import { toPublicTeacherText } from '@/shared/constants';
 import { getApiError } from '@/shared/lib';
 
 type PageProps = {
@@ -15,9 +16,16 @@ type PageProps = {
 };
 
 // 같은 요청 내에서 중복 호출 방지
-const getBasicInfo = cache((teacherId: number) =>
-  repository.profile.getProfileBasicInfo(teacherId)
-);
+// 공개 화면이므로 이름과 소개는 공개 표기로 바꿔 낸다(자료는 그대로).
+const getBasicInfo = cache(async (teacherId: number) => {
+  const info = await repository.profile.getProfileBasicInfo(teacherId);
+  return {
+    ...info,
+    name: toPublicTeacherText(info.name),
+    simpleIntroduction:
+      info.simpleIntroduction && toPublicTeacherText(info.simpleIntroduction),
+  };
+});
 
 // 메타데이터
 export async function generateMetadata({

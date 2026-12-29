@@ -49,12 +49,18 @@ export default async function ColumnDetailPage({
 
   if (isNaN(columnId)) notFound();
 
+  // 본문을 서버 HTML 에 낸다(GEO-03). 못 받으면 예전처럼 화면에서 받는다.
+  const initialData = isPrivate
+    ? undefined
+    : await getDetail(columnId).catch(() => undefined);
+
   return (
-    <div className="mx-auto max-w-shell-wide pt-8 pb-20 lg:px-20">
+    <div className="max-w-shell-wide mx-auto pt-8 pb-20 lg:px-20">
       <BackLink />
       <div className="border-line-line1 mt-4 h-fit w-full rounded-xl border bg-white px-8 py-10">
         <ColumnDetailView
           id={columnId}
+          initialData={initialData}
           isPrivate={isPrivate}
         />
       </div>

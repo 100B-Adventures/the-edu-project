@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { TEACHER_VIDEOS } from '@/features/home/content/odokgong-home';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { SectionTitle } from '@/shared/components/ui/page-title';
-import { PUBLIC } from '@/shared/constants';
+import { PUBLIC, TEACHER } from '@/shared/constants';
 import { CirclePlay } from 'lucide-react';
 
 type TeacherVideo = (typeof TEACHER_VIDEOS)[number];
@@ -24,7 +24,7 @@ export const TeacherVideoStrip = ({
     >
       <div className="flex items-baseline justify-between">
         <SectionTitle className="max-shell:text-odok-section">
-          조성진 선생님 영상
+          {TEACHER.honorific} 영상
         </SectionTitle>
         <Link
           href={PUBLIC.COMMUNITY.BASE}

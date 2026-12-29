@@ -2,6 +2,10 @@ import { Metadata } from 'next';
 
 import { SITE_CONFIG } from '@/config/site';
 import ColumnList from '@/features/community/column/components/column-list';
+import {
+  type ColumnListSearchParams,
+  loadInitialColumnList,
+} from '@/features/community/column/list-params';
 import CommunityShell from '@/features/community/components/community-shell';
 
 export const metadata: Metadata = {
@@ -26,10 +30,16 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function ColumnPage() {
+export default async function ColumnPage({
+  searchParams,
+}: {
+  searchParams: ColumnListSearchParams;
+}) {
+  const initial = await loadInitialColumnList(searchParams);
+
   return (
     <CommunityShell>
-      <ColumnList />
+      <ColumnList initial={initial} />
     </CommunityShell>
   );
 }

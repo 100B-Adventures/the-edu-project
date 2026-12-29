@@ -59,7 +59,7 @@ describe('PublicEntryCards', () => {
       '2 · 58일 프로그램'
     );
     expect(screen.getByTestId('home-one-to-one')).toHaveTextContent(
-      '지금 조성진 선생님께 수업받고 있나요?'
+      '지금 르네(Rene T) 선생님께 수업받고 있나요?'
     );
     expect(
       screen
@@ -103,7 +103,7 @@ describe('PublicEntryCards', () => {
     // M22: 비회원은 선생님 프로필(가입하면 선생님께 신청할 수 있어요 막힘 안내)로 간다.
     expect(
       screen.getByRole('link', { name: '수업 신청서 쓰기' })
-    ).toHaveAttribute('href', '/teachers/jo-sungjin');
+    ).toHaveAttribute('href', '/teachers/rene-t');
   });
 
   it('D-157 시안 기본 #blk=a 만 채택해 "지금 나는" 상품 탭은 없다', () => {

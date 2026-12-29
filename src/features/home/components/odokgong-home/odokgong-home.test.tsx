@@ -135,7 +135,7 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
         <HomeColumnList />
       </>
     );
-    for (const name of ['조성진 선생님 영상', '칼럼']) {
+    for (const name of ['르네(Rene T) 선생님 영상', '칼럼']) {
       expect(screen.getByRole('heading', { name })).toHaveClass(
         'max-shell:text-odok-section'
       );

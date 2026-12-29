@@ -16,7 +16,12 @@ import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
-import { PRIVATE, PUBLIC } from '@/shared/constants';
+import {
+  PRIVATE,
+  PUBLIC,
+  TEACHER,
+  toPublicTeacherText,
+} from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { useMemberStore } from '@/store';
 import { Clock } from 'lucide-react';
@@ -232,7 +237,7 @@ const DeclinedView = ({ row }: { row: LessonRequestRow | null }) => (
         />
         <div className="flex min-w-0 flex-col">
           <b className="font-headline2-heading text-text-main">
-            {row?.teacherName || '르네T · 조성진'}
+            {toPublicTeacherText(row?.teacherName ?? '') || TEACHER.name}
           </b>
           {row?.declineReason && (
             <small className="font-caption-heading text-gray-10">

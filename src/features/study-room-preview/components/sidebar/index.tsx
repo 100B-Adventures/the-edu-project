@@ -12,7 +12,11 @@ import { MiniSpinner } from '@/shared/components/loading';
 import { SidebarButton } from '@/shared/components/sidebar';
 import { ProfileAvatar } from '@/shared/components/ui';
 import { StudyroomStatusToggle } from '@/shared/components/ui';
-import { DEFAULT_PROFILE_IMAGE, PUBLIC } from '@/shared/constants';
+import {
+  DEFAULT_PROFILE_IMAGE,
+  PUBLIC,
+  toPublicTeacherText,
+} from '@/shared/constants';
 import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { useMemberStore } from '@/store';
 
@@ -148,7 +152,7 @@ export const StudyroomPreviewSidebar = ({
     <>
       <StudyroomPreviewSidebarHeader
         studyRoomName={data.name}
-        teacherName={data.teacherName}
+        teacherName={toPublicTeacherText(data.teacherName)}
         thumbnailUrl={data.thumbnailUrl}
         onThumbnailClick={isMyStudyRoom ? handleThumbnailClick : undefined}
         onThumbnailDelete={isMyStudyRoom ? handleThumbnailDelete : undefined}
@@ -180,7 +184,7 @@ export const StudyroomPreviewSidebar = ({
             className="h-10 w-10"
           />
           <span className="font-body2-normal">
-            {withTeacherTitle(data.teacherName)}
+            {withTeacherTitle(toPublicTeacherText(data.teacherName))}
           </span>
         </div>
       )}

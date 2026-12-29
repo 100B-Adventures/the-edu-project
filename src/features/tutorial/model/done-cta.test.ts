@@ -33,7 +33,7 @@ describe('TUT-CTA 튜토리얼 끝 화면 다음 행동 하나 (PRD AC-61j)', ()
     ).toEqual({
       kind: 'WAITING',
       label: '승인 기다리는 방으로',
-      href: '/teachers/jo-sungjin',
+      href: '/teachers/rene-t',
     });
   });
 

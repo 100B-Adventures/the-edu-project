@@ -206,7 +206,7 @@ describe('오독공 시안 이미지 에셋(D-b)', () => {
   test('AST-8b D-142 공개 홈은 영상이 0건이면 선생님 영상 칸을 통째로 숨긴다', () => {
     renderHome();
     expect(screen.queryByTestId('teacher-video-strip')).toBeNull();
-    expect(screen.queryByText('조성진 선생님 영상')).toBeNull();
+    expect(screen.queryByText('르네(Rene T) 선생님 영상')).toBeNull();
     const { container } = render(<TeacherVideoStrip videos={[]} />);
     expect(container).toBeEmptyDOMElement();
   });

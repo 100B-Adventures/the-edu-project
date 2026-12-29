@@ -1,3 +1,5 @@
+import { TEACHER } from './teacher-brand';
+
 /* ─────────────────────────────────────────────────────
  * CORE ROUTES
  * ────────────────────────────────────────────────────*/
@@ -232,12 +234,12 @@ const CHALLENGES = {
 } as const;
 
 /* ─────────────────────────────────────────────────────
- * TEACHERS (MVP-G 공개 포털 — 대표 멘토 조성진 단독 프로필)
+ * TEACHERS (MVP-G 공개 포털 — 대표 멘토 단독 프로필)
  * ────────────────────────────────────────────────────*/
 const TEACHERS = {
   LIST: '/teachers',
-  MENTOR_SLUG: 'jo-sungjin',
-  DETAIL: '/teachers/jo-sungjin',
+  MENTOR_SLUG: TEACHER.slug,
+  DETAIL: `/teachers/${TEACHER.slug}`,
 } as const;
 
 /* ─────────────────────────────────────────────────────

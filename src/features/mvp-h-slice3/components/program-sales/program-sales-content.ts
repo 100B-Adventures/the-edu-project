@@ -1,3 +1,5 @@
+import { TEACHER } from '@/shared/constants';
+
 /**
  * 58일 프로그램 판매 한 쪽 글(시안 3.1.9 vendor/v325/legacy-v3.16.0.html `SCR.sales`, 라우트 /program).
  * 문구는 시안 그대로다(머리 제목·설명은 3.1.9 v325 화면 기준). 값(가격)은 화면이 서버 상품 값을 우선하고, 이 값은 불러오는 동안·상품이 없을 때만 쓴다.
@@ -15,7 +17,7 @@ export const PROGRAM_STATS = [
   { value: '58일', label: '필수 28일 + 버퍼 30일' },
   { value: '약 300', label: '손으로 푸는 문제' },
   { value: '28만원', label: '자동 재결제 없음' },
-  { value: '13년', label: '1:1 수업 200명 가까이' },
+  { value: TEACHER.years, label: `${TEACHER.students} 지도` },
 ] as const;
 
 export const PROGRAM_PAIN = [
@@ -47,9 +49,9 @@ export const PROGRAM_CAUSE = {
   quote: ['1등급의 공부법이', '4등급에겐', '독이 됩니다'],
   body: [
     '1등급 학생은 인강 한 번이면 머리에 남습니다. 붙잡아 둘 뼈대가 이미 있으니까요. 뼈대 없이 같은 인강을 열 번 들으면 들은 시간만 늘어요.',
-    '그래서 듣고 나면 덮고, 내 손으로 씁니다. 13년 동안 1:1로 200명 가까이 가르치며 본 3~5등급은 거의 늘 이 자리에서 멈춰 있었어요.',
+    `그래서 듣고 나면 덮고, 내 손으로 씁니다. ${TEACHER.years} 동안 ${TEACHER.students} 가르치며 본 3~5등급은 거의 늘 이 자리에서 멈춰 있었어요.`,
   ],
-  note: '13년·200명: 2013~2026년 직접 맡은 1:1 과외 학생 수, 자체 집계 기준.',
+  note: `${TEACHER.career}: 자체 집계 기준.`,
 } as const;
 
 export const PROGRAM_COMPARE = [

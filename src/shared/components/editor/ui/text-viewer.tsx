@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { EditorViewerContext } from '@/shared/components/editor/model/editor-viewer-context';
 import { createNotionExtensions } from '@/shared/components/editor/model/extensions';
 import { TextViewerProps } from '@/shared/components/editor/types';
+import { StaticContent } from '@/shared/components/editor/ui/static-content';
 import { cn } from '@/shared/lib';
 import { EditorContent, useEditor } from '@tiptap/react';
 
@@ -21,6 +22,7 @@ export const TextViewer = ({
   value,
   onFileDownloadBlocked,
   blockFileDownload,
+  serverText,
 }: TextViewerProps) => {
   const editor = useEditor({
     extensions: viewerExtensions,
@@ -47,7 +49,15 @@ export const TextViewer = ({
         shouldBlockDownload: blockFileDownload,
       }}
     >
-      <EditorContent editor={editor} />
+      {serverText && !editor ? (
+        <div className={cn('notion-editor-content w-full', className)}>
+          <div className="ProseMirror">
+            <StaticContent doc={value} />
+          </div>
+        </div>
+      ) : (
+        <EditorContent editor={editor} />
+      )}
     </EditorViewerContext.Provider>
   );
 };

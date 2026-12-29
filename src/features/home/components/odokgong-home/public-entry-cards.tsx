@@ -6,7 +6,7 @@ import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilitie
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { SectionTitle } from '@/shared/components/ui/page-title';
-import { PRIVATE, PUBLIC } from '@/shared/constants';
+import { PRIVATE, PUBLIC, TEACHER } from '@/shared/constants';
 import { ChevronRight, Ticket } from 'lucide-react';
 
 /* 시안 .sa .st: 모서리 20 · 안여백 20. 1023 이하 2·3번 칸은 번호와 제목이 한 줄(.st:not(.e1)). */
@@ -78,7 +78,7 @@ export const PublicEntryCards = ({
           {'당신은 1등급을\n원하지 않는다'}
         </h3>
         <p className="text-gray-10 text-base font-[650]">
-          이론편 + 실전편 · 조성진 선생님
+          이론편 + 실전편 · {TEACHER.honorific}
         </p>
         <Link
           href="/checkout?p=ebook"
@@ -176,12 +176,12 @@ export const PublicEntryCards = ({
       >
         <OdokImage
           src={ODOK_ASSETS.icon.profileTeacher}
-          alt="조성진 선생님"
+          alt={TEACHER.honorific}
           className="size-11 rounded-full object-cover"
         />
         <div className="shell:flex-1 flex min-w-0 flex-1 flex-col">
           <b className="text-gray-12 font-odok-heavy text-base">
-            지금 조성진 선생님께 수업받고 있나요?
+            지금 {TEACHER.honorific}께 수업받고 있나요?
           </b>
           <small className="text-gray-10 text-sm font-[650]">
             지금 수업받고 있는 학생용 1:1 스터디룸이에요

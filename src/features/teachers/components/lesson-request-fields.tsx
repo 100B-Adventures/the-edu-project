@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Button } from '@/shared/components/ui';
+import { TEACHER } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 
 import { LessonLine } from './lesson-line';
@@ -76,17 +77,15 @@ export const TeacherCard = () => (
   >
     <OdokImage
       src={ODOK_ASSETS.icon.profileTeacher}
-      alt="르네T · 조성진"
+      alt={TEACHER.name}
       className="bg-line-line1 size-18 rounded-full object-cover"
     />
     <div className="flex min-w-0 flex-col">
-      <b className="font-headline2-heading text-text-main">르네T · 조성진</b>
+      <b className="font-headline2-heading text-text-main">{TEACHER.name}</b>
       <small className="font-caption-normal text-gray-10">
-        수학 · 고1~고3 · 12년차 · 연세대 석·박사 과정
+        수학 · 고1~고3 · {TEACHER.career} · 연세대 석·박사 과정
       </small>
-      <small className="font-caption-normal text-gray-10">
-        19살부터 과외 · 학생·학부모 300명+ · 수능 수학 1등급 50명+
-      </small>
+      <small className="font-caption-normal text-gray-10">19살부터 과외</small>
       <span className="font-caption-heading text-system-success-text bg-system-success-alt mt-1.5 inline-flex self-start rounded-full px-2.5">
         1:1 신청 받는 중
       </span>

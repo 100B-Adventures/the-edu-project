@@ -1,4 +1,5 @@
 import { api } from '@/shared/api';
+import { TEACHER } from '@/shared/constants';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 import type { AxiosRequestConfig } from 'axios';
 import { z } from 'zod';
@@ -186,10 +187,10 @@ const safe = async <T>(
 
 const MENTOR_LOOKUP_MAX_PAGES = 10;
 
-/** 공개 강사 목록(Page.content)에서 대표 멘토(조성진)의 회원 id 를 찾는다. 못 찾으면 null. */
+/** 공개 강사 목록(Page.content)에서 대표 멘토의 회원 id 를 찾는다. 못 찾으면 null. */
 export const findMentorTeacherId = (
   value: unknown,
-  name = '조성진'
+  name: string = TEACHER.memberName
 ): number | null => {
   const page = value as { content?: unknown } | null;
   const found = rows(page?.content ?? value).find(
@@ -435,7 +436,7 @@ export const backendExtras = {
     }
   },
   /**
-   * 대표 멘토(조성진)의 회원 id. 설정값 NEXT_PUBLIC_MENTOR_TEACHER_ID 가 있으면 그것을 쓰고,
+   * 대표 멘토의 회원 id. 설정값 NEXT_PUBLIC_MENTOR_TEACHER_ID 가 있으면 그것을 쓰고,
    * 없으면 공개 강사 목록을 끝 쪽까지 넘기며 이름으로 찾는다(첫 20명만 보던 결함, QA S-15).
    * 못 찾으면 null.
    */
