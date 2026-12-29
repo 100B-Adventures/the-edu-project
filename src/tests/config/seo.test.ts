@@ -14,10 +14,10 @@ describe('GEO-10 운영 밖 noindex', () => {
     '%s 빌드도 운영 호스트는 제외한다',
     (environment) => {
       const [rule] = buildNoindexHeaders(environment);
-      expect(rule.headers).toEqual([
+      expect(rule?.headers).toEqual([
         { key: 'X-Robots-Tag', value: 'noindex' },
       ]);
-      expect(rule.missing).toEqual([
+      expect(rule?.missing).toEqual([
         { type: 'host', value: PRODUCTION_HOST_PATTERN },
       ]);
     }
