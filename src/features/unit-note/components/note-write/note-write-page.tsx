@@ -42,6 +42,7 @@ import {
 import { recordNoteWrite } from '@/features/unit-note/lib/record-note-write';
 import { rememberSavedNote } from '@/features/unit-note/lib/saved-note-focus';
 import { saveFailureReason } from '@/features/unit-note/model/note-save-failure';
+import { rebaseAfterConflict } from '@/features/unit-note/model/note-version-conflict';
 import {
   type PhotoObject,
   SolutionDrawingPad,
@@ -457,7 +458,9 @@ export const NoteWritePage = ({
           nodeId,
           targetPageId,
           handwriting,
-          uploaded?.mediaId
+          uploaded?.mediaId,
+          // 이 화면에서 막 만든 새 쪽은 판 번호를 아직 모를 수 있다(그때는 견주지 않는다).
+          isNew ? draft.base.current || undefined : draft.base.current
         );
         perfMark('note-save', 'version-done');
         holdReward(version.reward);
@@ -538,6 +541,7 @@ export const NoteWritePage = ({
       } catch {
         notifyDraftSaveFailed();
       }
+      await rebaseAfterConflict(error, pageId ?? createdPageRef.current, draft);
     },
   });
 

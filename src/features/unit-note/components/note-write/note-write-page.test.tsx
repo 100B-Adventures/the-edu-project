@@ -450,7 +450,9 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
       12,
       91,
       expect.any(String),
-      'media-edit'
+      'media-edit',
+      // 읽은 판 번호
+      1
     );
   });
 
@@ -499,7 +501,9 @@ describe('새 개념노트 쓰기(시안 note.write, pageId 없이 열림)', () 
       12,
       128,
       expect.any(String),
-      'media-new'
+      'media-new',
+      // 이 화면에서 막 만든 새 쪽이라 판 번호를 견주지 않는다
+      undefined
     );
   });
 

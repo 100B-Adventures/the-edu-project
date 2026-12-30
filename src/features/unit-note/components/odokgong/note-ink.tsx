@@ -32,6 +32,10 @@ import {
 import { saveFailureReason } from '@/features/unit-note/model/note-save-failure';
 import { noteSaveToastText } from '@/features/unit-note/model/note-save-reward';
 import {
+  isNoteVersionConflict,
+  latestNoteVersionNo,
+} from '@/features/unit-note/model/note-version-conflict';
+import {
   DrawingCanvas,
   InkPhotos,
   PAD_COLORS,
@@ -140,6 +144,8 @@ export const saveInkVersion = async (args: {
   urls?: Record<string, string>;
   /** 옛 배경 한 장을 옮겨 다룬 적이 있다(앞 판의 표시, 또는 학생이 그 사진을 지움). */
   legacyMoved?: boolean;
+  /** 화면이 딛고 있던 판 번호(다른 창이 먼저 저장했는지 서버가 견준다). */
+  baseVersionNo?: number;
   /** 올리기가 끝난 사진. 화면 상태에 mediaId 를 돌려줘 재시도·재저장이 다시 올리지 않게 한다. */
   onPhotoSettled?: (photo: PhotoObject) => void;
   uploadDrawing: (input: {
@@ -178,7 +184,8 @@ export const saveInkVersion = async (args: {
       paper,
       extra: legacyMoved ? { legacyPhotoMoved: true } : undefined,
     }),
-    uploaded?.mediaId
+    uploaded?.mediaId,
+    args.baseVersionNo
   );
 };
 
@@ -482,7 +489,12 @@ export const useNoteInk = (
 
   const save = useMutation({
     // 저장이 끝나기 전에 쪽을 넘길 수 있어, 어느 쪽의 저장인지 함께 들고 간다.
-    mutationFn: (target: { pageId: number; key: string; edit: number }) => {
+    mutationFn: (target: {
+      pageId: number;
+      key: string;
+      edit: number;
+      base: number;
+    }) => {
       perfMark('note-save', 'start');
       return saveInkVersion({
         nodeId,
@@ -494,6 +506,7 @@ export const useNoteInk = (
         paper: paperRef.current ? paperSizeOf(paperRef.current) : undefined,
         urls: photoUrls,
         legacyMoved: legacyMovedRef.current,
+        baseVersionNo: target.base,
         onPhotoSettled: ({ id, mediaId }) => {
           if (pageIdRef.current !== target.pageId) return;
           store.fillPhotos((photo) =>
@@ -540,10 +553,20 @@ export const useNoteInk = (
         queryKey: unitNoteKeys.detail(nodeId),
       });
     },
-    onError: (error) =>
+    onError: async (error, target) => {
       toast.error(
         saveFailureReason(error) ?? '저장하지 못했어요. 다시 눌러 주세요.'
-      ),
+      );
+      if (!isNoteVersionConflict(error)) return;
+      // 초안은 옛 번호로 남긴 뒤(닫았다 열면 묻는다) 판 번호만 새로 받는다. 획은 그대로 두어 다시 저장하면 된다.
+      await draftRef.current().catch(notifyDraftSaveFailed);
+      const latestNo = await latestNoteVersionNo(target.pageId);
+      if (latestNo !== undefined && pageIdRef.current === target.pageId)
+        baseRef.current = latestNo;
+      void queryClient.invalidateQueries({
+        queryKey: ['unit-note', 'page-versions', target.pageId],
+      });
+    },
   });
 
   const undo = () => {
@@ -630,7 +653,12 @@ export const useNoteInk = (
     onInputStart,
     save: () => {
       if (locked) return;
-      save.mutate({ pageId, key: draftKey, edit: editRef.current });
+      save.mutate({
+        pageId,
+        key: draftKey,
+        edit: editRef.current,
+        base: baseRef.current,
+      });
     },
     keepDraft: () => draftRef.current(),
     canAttachPhoto: true,

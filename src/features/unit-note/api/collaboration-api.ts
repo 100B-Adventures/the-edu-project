@@ -153,11 +153,18 @@ export const collaborationApi = {
     nodeId: number,
     pageId: number,
     handwriting: string,
-    mediaId?: string
+    mediaId?: string,
+    /** 화면이 딛고 있던 판 번호. 그 사이 새 판이 생겼으면 409. */
+    baseVersionNo?: number
   ) => {
     const response = await api.private.post(
       `/student/unit-notes/${nodeId}/pages/${pageId}/versions`,
-      { kind: 'REVISION', handwriting, ...(mediaId ? { mediaId } : {}) },
+      {
+        kind: 'REVISION',
+        handwriting,
+        ...(mediaId ? { mediaId } : {}),
+        ...(baseVersionNo === undefined ? {} : { baseVersionNo }),
+      },
       // 저장하는 두 화면(쓰기·노트 상세)이 실패 안내를 직접 띄운다.
       { ownNotice: true }
     );

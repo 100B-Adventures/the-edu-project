@@ -67,7 +67,8 @@ describe('노트 상세 펜 저장(note-ink)', () => {
       12,
       91,
       expect.any(String),
-      'media-ink'
+      'media-ink',
+      undefined
     );
   });
 
@@ -79,6 +80,7 @@ describe('노트 상세 펜 저장(note-ink)', () => {
       12,
       91,
       expect.any(String),
+      undefined,
       undefined
     );
   });
@@ -144,7 +146,8 @@ describe('노트 상세 펜 저장(note-ink)', () => {
       12,
       91,
       expect.any(String),
-      'media-ink'
+      'media-ink',
+      undefined
     );
   });
 
