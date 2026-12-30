@@ -1,5 +1,7 @@
 import { useRef } from 'react';
 
+import { Ticket } from 'lucide-react';
+
 import { groupWeeks } from '../../model/program-progress';
 import type { Program, ProgramDay } from '../../model/types';
 import { Slice3Status } from '../slice3-layout';
@@ -75,12 +77,17 @@ export const ProgramPath = ({
           </div>
           <div
             data-testid="p58-buffer"
-            className="border-orange-3 bg-orange-1 rounded-card p-card-pad gap-block-gap flex items-center border border-dashed"
+            className="p58-buffer flex items-center border border-dashed"
           >
-            <b className="font-title-heading text-orange-10 whitespace-nowrap">
+            <Ticket
+              aria-hidden
+              data-testid="p58-buffer-icon"
+              className="text-orange-9 size-8 shrink-0"
+            />
+            <b className="text-orange-9 whitespace-nowrap">
               {program.bufferCoupons}장
             </b>
-            <p className="font-body2-heading text-gray-12">버퍼 쿠폰</p>
+            <p className="text-gray-10">버퍼 쿠폰</p>
           </div>
         </>
       )}

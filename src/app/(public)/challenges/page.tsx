@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { SITE_CONFIG } from '@/config/site';
 import { ChallengeListClient } from '@/features/open-challenge/components/list/challenge-list-client';
 import OpenChallengeShell from '@/features/open-challenge/components/open-challenge-shell';
 import { PageViewTracker } from '@/shared/components/analytics';
@@ -9,8 +10,8 @@ import { PageViewTracker } from '@/shared/components/analytics';
 // 신규 구현 0 (frd-public-portal-v1 §6.1, api-contract §5).
 export const metadata: Metadata = {
   title: '오늘의 문제 | 오독공',
-  description:
-    '오독공 AI 코치와 함께 문제를 제대로 풀어보세요. 제대로 푼 만큼 약점 지도가 채워집니다.',
+  description: SITE_CONFIG.description,
+  alternates: { canonical: `${SITE_CONFIG.url}/challenges` },
 };
 
 type ChallengesPageProps = {

@@ -15,7 +15,16 @@ const mocks = vi.hoisted(() => ({
   quit: vi.fn(),
   pause: vi.fn(),
   resume: vi.fn(),
+  wrongAnswers: vi.fn(),
 }));
+
+vi.mock('@/entities/wrong-answer', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/entities/wrong-answer')>();
+  return {
+    ...real,
+    repository: { ...real.repository, getWrongAnswers: mocks.wrongAnswers },
+  };
+});
 
 const nav = vi.hoisted(() => ({ path: '/dashboard/student', push: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -54,6 +63,7 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
     mocks.quit.mockResolvedValue(undefined);
     mocks.pause.mockResolvedValue(undefined);
     mocks.resume.mockResolvedValue(undefined);
+    mocks.wrongAnswers.mockResolvedValue({ totalCount: 0, items: [] });
   });
 
   it('T-TUT-1 마친 단계 다음이 지금 단계다(1·2 마침 → 3단계), 다 마치면 없다', () => {
@@ -263,5 +273,130 @@ describe('T-TUT 튜토리얼 안내층(시안 _tut.js, FDD NB-17)', () => {
     await openGuide();
     expect(guide).toHaveAttribute('data-folded', 'false');
     expect(guide.querySelectorAll('li')).toHaveLength(7);
+  });
+});
+
+/** jsdom 은 크기가 0 이라 누를 곳 요소를 만들어 크기를 준다. */
+const target = (attr: string, value: string) => {
+  const element = document.createElement('button');
+  element.setAttribute(attr, value);
+  element.getBoundingClientRect = () =>
+    ({ left: 40, top: 60, width: 120, height: 80 }) as DOMRect;
+  document.body.appendChild(element);
+  return element;
+};
+const stepsDone = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    step: i + 1,
+    state: 'DONE',
+    exp: 5,
+  }));
+
+describe('T-TUT 누를 곳 표시와 6단계 날짜(3.1.10 결함 A199·A221·A225)', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    nav.path = '/dashboard/student/review';
+    Object.values(mocks).forEach((fn) => fn.mockReset());
+    mocks.complete.mockResolvedValue(true);
+    mocks.wrongAnswers.mockResolvedValue({ totalCount: 0, items: [] });
+    document.body.innerHTML = '';
+  });
+
+  it('T-TUT-MARK-1 2단계는 N회독 첫 칸에 표시가 뜨고, 그 칸을 누르면 2단계를 마친다', async () => {
+    const first = target('data-testid', 'review-quest-item');
+    const second = target('data-testid', 'review-quest-item');
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: stepsDone(1),
+      totalExp: 10,
+    });
+    wrap();
+    const mark = await screen.findByTestId('tutorial-mark');
+    expect(mark.style.left).toBe('40px');
+    expect(mark.style.width).toBe('120px');
+    // 안내 카드가 숨는 사진 편집 중에는 표시도 숨는다.
+    expect(mark).toHaveClass('[body[data-note-photo-editing]_&]:invisible');
+    await userEvent.click(second);
+    expect(mocks.complete).not.toHaveBeenCalled();
+    await userEvent.click(first);
+    expect(mocks.complete).toHaveBeenCalledWith(2);
+  });
+
+  it('T-TUT-MARK-2 누를 곳이 없는 화면과 시작 안내에는 표시가 없다', async () => {
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: stepsDone(1),
+      totalExp: 10,
+    });
+    const { unmount } = wrap();
+    await screen.findByTestId('tutorial-guide');
+    expect(screen.queryByTestId('tutorial-mark')).toBeNull();
+    unmount();
+
+    nav.path = '/dashboard/student';
+    target('aria-label', '개념노트 쓰기');
+    mocks.get.mockResolvedValue({ status: 'OPEN', steps: [], totalExp: 0 });
+    wrap();
+    await screen.findByTestId('tutorial-guide');
+    expect(screen.queryByTestId('tutorial-mark')).toBeNull();
+  });
+
+  it('T-TUT-MARK-3 3단계는 차례를 넘기면 표시가 다음 곳으로 옮겨간다', async () => {
+    target('aria-label', '보기 전환');
+    const bar = target('data-testid', 'edit-bottom-bar');
+    bar.getBoundingClientRect = () =>
+      ({ left: 8, top: 500, width: 300, height: 56 }) as DOMRect;
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: stepsDone(2),
+      totalExp: 15,
+    });
+    wrap();
+    expect((await screen.findByTestId('tutorial-mark')).style.left).toBe(
+      '40px'
+    );
+    await openGuide();
+    await userEvent.click(screen.getByTestId('tutorial-tip-next'));
+    await waitFor(() =>
+      expect(screen.getByTestId('tutorial-mark').style.left).toBe('8px')
+    );
+  });
+
+  it('T-TUT-DATE 6단계는 방금 푼 문제의 다음 회독 날짜를 보여 준다', async () => {
+    const at = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString();
+    const date = new Date(at(3));
+    mocks.wrongAnswers.mockResolvedValue({
+      totalCount: 3,
+      items: [
+        { id: 5, status: 'ACTIVE', nextReviewAt: at(9) },
+        { id: 8, status: 'ACTIVE', nextReviewAt: at(3) },
+        { id: 9, status: 'GRADUATED', nextReviewAt: at(1) },
+      ],
+    });
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: stepsDone(5),
+      totalExp: 55,
+    });
+    wrap();
+    await openGuide();
+    expect(
+      await screen.findByText(
+        new RegExp(`다음 회독은 ${date.getMonth() + 1}/${date.getDate()}이에요`)
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('T-TUT-DATE-EMPTY 잡힌 날짜가 없으면 원래 안내 글을 둔다', async () => {
+    mocks.get.mockResolvedValue({
+      status: 'OPEN',
+      steps: stepsDone(5),
+      totalExp: 55,
+    });
+    wrap();
+    await openGuide();
+    await waitFor(() => expect(mocks.wrongAnswers).toHaveBeenCalled());
+    expect(screen.getByText(/다음 회독 날짜를 확인해요/)).toBeInTheDocument();
   });
 });

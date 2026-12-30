@@ -24,7 +24,14 @@ export const slashDay = (iso: string) =>
  * 시안 perf.html:88-89·123 `.wbk` — 주 · 종류별 횟수 · 사진 · 내 한 줄 · 선생님 한마디.
  * 값이 없는 칸은 다른 데이터를 꾸며 넣지 않고 빈 상태 문구를 쓴다.
  */
-export const WeekGroups = ({ weeks }: { weeks: WeekGroup[] }) => {
+export const WeekGroups = ({
+  weeks,
+  title = '주마다 묶어 보기',
+}: {
+  weeks: WeekGroup[];
+  /** 시안 perf.html:124 — 전체 탭은 "지금까지 묶어 보기". */
+  title?: string;
+}) => {
   const rows = weeks
     .filter(
       (week) =>
@@ -37,13 +44,11 @@ export const WeekGroups = ({ weeks }: { weeks: WeekGroup[] }) => {
     .slice(0, MAX_ROWS);
   return (
     <section
-      aria-label="주마다 묶어 보기"
+      aria-label={title}
       data-testid="perf-week-groups"
       className="gap-content-gap flex flex-col"
     >
-      <h2 className="font-headline2-heading text-text-main">
-        주마다 묶어 보기
-      </h2>
+      <h2 className="perf-h2 text-text-main">{title}</h2>
       {rows.length === 0 ? (
         <p className="font-body2-normal text-gray-9">
           쓰고 푼 기록이 쌓이면 주마다 묶여서 보여요.
@@ -92,7 +97,8 @@ export const WeekGroups = ({ weeks }: { weeks: WeekGroup[] }) => {
                 <small className="font-caption-heading text-gray-9 block">
                   나의 한 줄
                 </small>
-                {week.reflectionLine ?? '남긴 한 줄이 없어요'}
+                {/* 값이 없는 주는 안 남겼다고 단정하지 않는다. */}
+                {week.reflectionLine || '–'}
               </p>
               <p className="font-body2-normal text-gray-10 shell:col-span-1 col-span-2">
                 <small className="font-caption-heading text-gray-9 block">

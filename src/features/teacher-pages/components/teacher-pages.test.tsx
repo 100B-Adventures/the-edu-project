@@ -62,6 +62,8 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
     );
     expect(screen.getByRole('link', { name: '프로필 정보 수정' })).toBeTruthy();
     expect(hero).toContainElement(screen.getByTestId('teacher-profile-facts'));
+    // T-379-TP 시안 t-profile.html .grid: 탭 줄과 본문 사이 24px.
+    expect(screen.getByTestId('teacher-profile-tabs')).toHaveClass('gap-6');
     expect(screen.getAllByText('확인 전')).toHaveLength(4);
     expect(screen.queryByText(/12년|300명\+|50명\+/)).toBeNull();
     expect(screen.getByText('공개 프로필 · 1:1 신청 받는 중')).toBeTruthy();
@@ -123,7 +125,7 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
     queryClient.clear();
   });
 
-  it('T-TP-5 M76 학생 화면 미리보기는 lesson.teacher(/teachers/jo-sungjin)로 가고 옛 /profile/teacher/<id> 로 가지 않는다', async () => {
+  it('T-TP-5 M76 학생 화면 미리보기는 lesson.teacher(/teachers/rene-t)로 가고 옛 /profile/teacher/<id> 로 가지 않는다', async () => {
     useMemberStore.getState().setMember({
       id: 17,
       email: 'teacher@example.com',
@@ -139,7 +141,7 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
       </QueryClientProvider>
     );
     const link = screen.getByRole('link', { name: '학생 화면 미리보기' });
-    expect(link).toHaveAttribute('href', '/teachers/jo-sungjin');
+    expect(link).toHaveAttribute('href', '/teachers/rene-t');
     expect(link.getAttribute('href')).not.toContain('/profile/teacher/');
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     unmount();

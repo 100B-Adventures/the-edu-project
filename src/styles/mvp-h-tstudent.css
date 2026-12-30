@@ -344,6 +344,10 @@
   font-size: 19px;
   font-weight: 850;
 }
+/* 폰(26px)도 시안 .pf h1 은 900 이다. */
+.tstu-name {
+  font-weight: 900;
+}
 @media (min-width: 1024px) {
   .tstu-name {
     font-size: 40px;

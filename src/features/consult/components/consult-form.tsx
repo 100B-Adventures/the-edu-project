@@ -26,6 +26,7 @@ import {
   Textarea,
 } from '@/shared/components/ui';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
+import { TEACHER } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { trackLeadConversion } from '@/shared/lib/analytics';
 import { mayBeUnder14ByBirthYear } from '@/shared/lib/analytics/ad-pixels';
@@ -258,8 +259,8 @@ export function ConsultForm() {
           수학 공부 고민을 적어 두면, 답을 공개 글로 올려 드려요
         </h1>
         <p className="font-caption-normal text-text-sub2">
-          조성진 선생님이 글로 답해요. 신청은 비공개로 받고, 공개에 동의한 답만
-          이름·학교를 지워서 올려요.
+          {TEACHER.honorific}이 글로 답해요. 신청은 비공개로 받고, 공개에 동의한
+          답만 이름·학교를 지워서 올려요.
         </p>
       </div>
 

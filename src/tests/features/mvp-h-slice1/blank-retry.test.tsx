@@ -171,11 +171,12 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
   });
 
   it.each([
-    [1280, true],
-    [1024, false],
+    [1280, false],
+    [1024, true],
+    [390, true],
   ])(
-    '디자인 비교 A-G1: 답 칸 없는 문제의 맞았어요·틀렸어요는 %i 폭에서 좁은 답 줄에 눌려 넘치지 않는다',
-    async (width, inBar) => {
+    '디자인 비교 A-G1: 답 칸 없는 문제의 맞았어요·틀렸어요는 %i 폭에서 아래 막대에 있고 좁은 답 줄에 눌려 넘치지 않는다',
+    async (width, asStatus) => {
       const original = window.matchMedia;
       window.matchMedia = ((query: string) => ({
         matches:
@@ -195,9 +196,22 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
       try {
         renderWithQuery(<BlankRetry wrongAnswerId={501} />);
         await screen.findByRole('button', { name: '맞았어요' });
-        const line = screen.queryByTestId('blank-answer-line');
-        if (inBar) expect(line).not.toHaveClass('w-40');
-        else expect(line).toBeNull();
+        // 긴 문제 그림에 밀리지 않게 문제 카드가 아니라 아래 막대에 한 벌만 있다
+        const line = screen.getByTestId('blank-answer-line');
+        expect(
+          screen.getByRole('toolbar', { name: '쓰기 도구와 참고' })
+        ).toContainElement(screen.getByRole('button', { name: '틀렸어요' }));
+        expect(line).not.toHaveClass('w-40');
+        if (asStatus) {
+          // 1280 미만은 안내 글 자리를 대신한다: 안내 글과 같이 두면 막대가 한 줄 더 꺾인다
+          expect(line).toHaveClass(
+            'shell:max-odok-wide:basis-full',
+            'max-shell:basis-full'
+          );
+          expect(screen.queryByText('맞았는지 골라 주세요')).toBeNull();
+        } else {
+          expect(screen.getByText('맞았는지 골라 주세요')).toBeInTheDocument();
+        }
       } finally {
         window.matchMedia = original;
       }

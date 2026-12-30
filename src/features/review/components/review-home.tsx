@@ -231,9 +231,9 @@ export const ReviewHome = () => {
         extra={
           // 시안 review.html:232 '전체 보기'(data-act=all): 좁힌 목록을 전체 목록으로 되돌린다.
           <Button
-            variant="outlined"
-            size="chip"
-            className="ml-auto"
+            variant="unstyled"
+            size="none"
+            className="text-orange-9 min-h-touch-min ml-auto text-sm font-extrabold"
             data-testid="review-all-view"
             aria-pressed={filter.kind === 'all' && showAll}
             onClick={() => {

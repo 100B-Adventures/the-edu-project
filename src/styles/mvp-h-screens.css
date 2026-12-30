@@ -1,0 +1,188 @@
+/* 화면별 시안 값. layer 밖이라 Tailwind 유틸을 이긴다. globals.css 가 800줄을 넘어 app/layout 에서 따로 부른다. */
+
+/* 시안 v3.1.9 대조(출시 후보 379aa11). today.html .stage */
+.today-stage {
+  height: 34px;
+  border-width: 1.5px;
+  font-size: 14px;
+  font-weight: 800;
+}
+/* p58-day.html .ft .sv i = --ok */
+.p58-saved-dot {
+  background: #1f8a5b;
+}
+/* p58-path.html .hm i · .l1~l4. button 요소 선택자는 1023 이하 44px 최소 크기 규칙을 이긴다(보이는 칸 24). 누름은 이웃과 안 겹치는 끝까지(줄 간격 36, 칸 사이 6px) 넓힌다. */
+button.p58-heat-cell {
+  position: relative;
+  aspect-ratio: 1.7;
+  min-width: 0;
+  min-height: 0;
+}
+button.p58-heat-cell::after {
+  content: '';
+  position: absolute;
+  inset: -6px -1.5px;
+}
+.p58-heat-1 {
+  background: #fde1d3;
+  border-color: #fde1d3;
+}
+.p58-heat-2 {
+  background: #f9b596;
+  border-color: #f9b596;
+}
+.p58-heat-3 {
+  background: #f2804f;
+  border-color: #f2804f;
+}
+.p58-heat-4 {
+  background: var(--odok-acc);
+  border-color: var(--odok-acc);
+}
+/* p58-path.html .buf */
+.p58-buffer {
+  gap: 18px;
+  margin-top: 12px;
+  padding: 16px;
+  border-color: var(--odok-acc-line);
+  border-radius: 16px;
+  background: #fffaf7;
+}
+.p58-buffer b {
+  font-size: 24px;
+  font-weight: 850;
+}
+.p58-buffer p {
+  font-size: 14px;
+  font-weight: 600;
+}
+/* perf.html .pw>h1 · .pw>p · .sec h2 · .k4 · .sec .f button */
+.perf-title {
+  font-size: 22px;
+  font-weight: 850;
+}
+.perf-sub {
+  font-size: 15px;
+  font-weight: 600;
+}
+.perf-h2 {
+  font-size: 22px;
+  font-weight: 850;
+}
+.perf-stat-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.perf-stat-value {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.perf-stat-value-lead {
+  font-size: 34px;
+}
+button.perf-filter {
+  height: 36px;
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 700;
+}
+@media (min-width: 1024px) {
+  .today-stage {
+    height: 40px;
+    font-size: 16px;
+  }
+  .p58-buffer {
+    padding: 20px 24px;
+  }
+  .p58-buffer b {
+    font-size: 32px;
+  }
+  .p58-buffer p {
+    font-size: 15px;
+  }
+  .perf-title {
+    font-size: 28px;
+  }
+  .perf-sub {
+    font-size: 17px;
+  }
+  .perf-h2 {
+    font-size: 26px;
+  }
+  .perf-stat-value {
+    font-size: 34px;
+  }
+}
+
+/* t-lesson.html .rbx · .hwl button i · .memo2 */
+.lesson-box {
+  padding: 16px 18px;
+  border-radius: 18px;
+}
+.lesson-box-memo {
+  border-color: #f1dfc2;
+  background: #fffaf2;
+}
+.lesson-box-title {
+  font-size: 17px;
+  font-weight: 850;
+}
+.lesson-box-title-quiet {
+  font-size: 13px;
+  font-weight: 800;
+}
+/* declare.html .flt button: 1024 이상 14px (글자 단계에 14 가 없는 폭) */
+@media (min-width: 1024px) {
+  .declare-filter-chip {
+    font-size: 14px;
+  }
+}
+.lesson-box-aside {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.lesson-box-count {
+  font-size: 13.5px;
+  font-weight: 850;
+}
+.lesson-check {
+  border-radius: 7px;
+}
+.lesson-memo-lines {
+  display: grid;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.lesson-memo-lines b {
+  font-weight: 850;
+}
+.lesson-memo-mine:not(:first-child) {
+  padding-top: 8px;
+  border-top: 1px dashed #e6d4b5;
+}
+
+/* t-requests.html .st-box2 */
+.teacher-requests-empty {
+  gap: 10px;
+}
+.teacher-requests-empty-title {
+  font-size: 19px;
+  font-weight: 700;
+}
+.teacher-requests-empty-text {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* t-room.html .room-hero h1 굵기 700, 767 이하 .room 좌우 여백 10 */
+.office-hero .office-hero-title {
+  font-weight: 700;
+}
+@media (max-width: 767px) {
+  .office-frame-teacher {
+    padding-inline: 10px;
+  }
+}

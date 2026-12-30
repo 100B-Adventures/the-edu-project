@@ -14,7 +14,9 @@ import {
   type TutorialView,
   tutorialRepository,
 } from '../api/tutorial.repository';
+import { useNextReviewDate } from '../hooks/use-next-review-date';
 import { TUTORIAL_KEY, useTutorialView } from '../hooks/use-tutorial';
+import { markSelector } from '../model/marks';
 import {
   STEP3_TIPS,
   TUTORIAL_STEPS,
@@ -23,6 +25,7 @@ import {
   hrefFor,
 } from '../model/steps';
 import { TutorialDone } from './tutorial-done';
+import { TutorialMark } from './tutorial-mark';
 
 const KEY = TUTORIAL_KEY;
 const BEGUN_KEY = 'odok-tutorial-begun';
@@ -76,6 +79,9 @@ type StepListProps = {
   folded: boolean;
   onChanged: () => void;
   onPause: () => void;
+  /** 3단계 안의 차례. 누를 곳 표시도 같이 쓰므로 서랍 밖에서 쥔다. */
+  tip: number;
+  onTip: (next: number) => void;
 };
 
 /** 일곱 단계 목록과 지금 단계의 버튼(서랍과 작은 표시의 펼침이 같이 쓴다). */
@@ -86,19 +92,22 @@ const StepList = ({
   folded,
   onChanged,
   onPause,
+  tip,
+  onTip: setTip,
 }: StepListProps) => {
   const router = useRouter();
   const target = hrefFor(current, view.fixTarget);
   const noFixTarget = current.step === 4 && !view.fixTarget;
   // 3단계는 네 차례(시안 T3a~T3d)로 안내한다. 다음을 누르면 한 차례씩 넘어가고, 단계가 바뀌면 처음으로 돌아간다.
-  const [tip, setTip] = useState(0);
-  useEffect(() => setTip(0), [current.step]);
   const tipped = current.step === 3;
+  const reviewDate = useNextReviewDate(current.step === 6);
   const text = noFixTarget
     ? '고칠 풀이가 아직 없어요. 3단계에서 문제를 풀어 제출하면 여기서 고칠 수 있어요. 건너뛰어도 돼요.'
     : tipped
       ? `${tip + 1}/${STEP3_TIPS.length} · ${STEP3_TIPS[tip]}`
-      : current.text;
+      : reviewDate
+        ? `방금 푼 문제는 잊을 때쯤 다시 나와요. 다음 회독은 ${reviewDate}이에요.`
+        : current.text;
   const [readFailed, setReadFailed] = useState(false);
   const markRead = async () => {
     setReadFailed(false);
@@ -252,12 +261,14 @@ const TutorialGuideInner = () => {
   const dockRef = useRef<HTMLElement>(null);
   const [folded, setFolded] = useState<boolean | null>(null);
   const [begun, setBegun] = useState(false);
+  const [tip, setTip] = useState(0);
   const query = useTutorialView();
   const view = query.data;
   const current =
     view && view.status === 'OPEN' ? currentTutorialStep(view.steps) : null;
 
   useEffect(() => setBegun(readBegun()), []);
+  useEffect(() => setTip(0), [current?.step]);
 
   // 화면이 바뀔 때마다 서버에 지금 단계를 마칠 수 있는지 다시 묻는다(조회). 마칠 수 있다고 할 때만 완료 요청을 보낸다(422 없음).
   useEffect(() => {
@@ -277,6 +288,21 @@ const TutorialGuideInner = () => {
       alive = false;
     };
   }, [stepNo, stepKind, isReady, client]);
+
+  // 2단계는 가리킨 첫 칸을 누르는 것으로 다음 단계가 된다(시안 _tut.js T2 → T3a, A199·A221).
+  useEffect(() => {
+    if (stepNo !== 2) return;
+    const selector = markSelector(2, 0)!;
+    const onClick = (event: MouseEvent) => {
+      const first = document.querySelector(selector);
+      if (!first?.contains(event.target as Node)) return;
+      void tutorialRepository.complete(2).then((done) => {
+        if (done) void client.invalidateQueries({ queryKey: KEY });
+      });
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [stepNo, client]);
 
   // 아래 하단 탭 높이를 재서 서랍이 그 위에 앉게 한다.
   const visible = Boolean(current);
@@ -341,6 +367,8 @@ const TutorialGuideInner = () => {
   // 그 밖에는 사용자가 '모두 보기'를 누를 때까지 한 줄 알약으로 둔다(시안 _tut.js tdock.min · tpill).
   const isFolded = fresh ? false : (folded ?? true);
   const target = hrefFor(current, view.fixTarget);
+  // 시작 안내(아직 1단계를 누르기 전)에는 누를 곳 표시가 없다(시안 start()).
+  const mark = fresh ? undefined : markSelector(current.step, tip);
 
   return (
     <aside
@@ -389,6 +417,7 @@ const TutorialGuideInner = () => {
           여기서 쓴 노트와 풀이는 내 기록으로 남아요
         </p>
       )}
+      {mark && <TutorialMark selector={mark} />}
       {!isFolded && (
         <StepList
           view={view}
@@ -397,6 +426,8 @@ const TutorialGuideInner = () => {
           folded={isFolded}
           onChanged={refresh}
           onPause={() => void pause()}
+          tip={tip}
+          onTip={setTip}
         />
       )}
       {fresh && (

@@ -137,7 +137,7 @@ export default function LoginForm({
           {isLoading ? '로그인 중...' : '계속'}
         </Button>
 
-        <div className="flex justify-center gap-2">
+        <div className="flex items-center justify-center gap-2">
           <span>아직 회원이 아니신가요?</span>
           <Link
             href={getSignupHref()}

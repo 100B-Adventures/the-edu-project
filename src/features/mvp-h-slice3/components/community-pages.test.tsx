@@ -527,6 +527,61 @@ describe('MVP-H S2 커뮤니티 UI 계약', () => {
     ).toHaveAttribute('href', '/login?redirect=%2Fcommunity%2Fnotes%2F8');
   });
 
+  test('T-S2-REPORT-02 비회원이 깃발을 누르면 로그인 안내만 뜨고 신고는 안 나간다', async () => {
+    mocks.sessionStatus = 'unauthenticated';
+    mocks.feedItem.mockResolvedValue({
+      id: 8,
+      kind: 'NOTE',
+      noteKind: 'CONCEPT',
+      source: null,
+      title: '순간변화율',
+      preview: '본문',
+      cheers: 1,
+      best: false,
+      redactedImageUrl: null,
+    });
+    renderWithProviders(<PublicNotePage id={8} />);
+    fireEvent.click(await screen.findByRole('button', { name: '신고하기' }));
+    expect(
+      await screen.findByRole('link', { name: '카카오로 3초 로그인' })
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('group', { name: '신고 사유', hidden: true })
+    ).not.toBeInTheDocument();
+    expect(mocks.reportContent).not.toHaveBeenCalled();
+  });
+
+  test('T-S2-REPORT-01 깃발만 누르거나 취소하면 신고가 안 나가고, 사유를 고르면 한 번만 나간다', async () => {
+    mocks.feedItem.mockResolvedValue({
+      id: 8,
+      kind: 'NOTE',
+      noteKind: 'CONCEPT',
+      source: null,
+      title: '순간변화율',
+      preview: '본문',
+      cheers: 1,
+      best: false,
+      redactedImageUrl: null,
+    });
+    mocks.reportContent.mockResolvedValue({ created: true });
+    renderWithProviders(<PublicNotePage id={8} />);
+    const flag = await screen.findByRole('button', { name: '신고하기' });
+    fireEvent.click(flag);
+    expect(mocks.reportContent).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '취소' }));
+    expect(
+      screen.queryByRole('group', { name: '신고 사유' })
+    ).not.toBeInTheDocument();
+    expect(mocks.reportContent).not.toHaveBeenCalled();
+
+    fireEvent.click(flag);
+    fireEvent.click(screen.getByRole('button', { name: '광고·도배예요' }));
+    expect(await screen.findByText('신고를 접수했어요')).toBeVisible();
+    expect(mocks.reportContent).toHaveBeenCalledTimes(1);
+    expect(mocks.reportContent).toHaveBeenCalledWith('NOTE', 8, 'SPAM');
+    expect(flag).toBeDisabled();
+  });
+
   test('T-S2-UI-02 공개 노트 오류는 독립 상태와 커뮤니티 복귀를 보인다', async () => {
     mocks.feedItem.mockRejectedValue(new Error('not found'));
     renderWithProviders(<PublicNotePage id={404} />);

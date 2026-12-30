@@ -13,6 +13,8 @@ export const useColumnDetail = (
     queryKey: columnKeys.detail(id),
     queryFn: () => repository.getColumnDetailWithAuth(id),
     initialData,
+    // 서버가 비로그인으로 받은 본이라(좋아요 여부 없음) 화면에서 바로 다시 받는다.
+    initialDataUpdatedAt: initialData ? 0 : undefined,
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
     enabled: options?.enabled ?? true,

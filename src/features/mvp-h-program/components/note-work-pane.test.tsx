@@ -87,6 +87,8 @@ describe('58일 일차 노트 칸 아래 줄 (1024 에서 분할을 끌면 저�
       'whitespace-nowrap'
     );
     expect(status.querySelector('i')!.className).toContain('shrink-0');
+    // 저장 상태 점은 시안 --ok(31,138,91). 시스템 성공색(52,199,89)이 아니다.
+    expect(status.querySelector('i')).toHaveClass('p58-saved-dot');
   });
 });
 

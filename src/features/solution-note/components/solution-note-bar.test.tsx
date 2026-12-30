@@ -43,4 +43,11 @@ describe('풀이노트 아래 막대', () => {
       screen.getByTestId('note-to-blank').parentElement
     );
   });
+
+  test('T-SNB-390 폰에서는 칩 안쪽 여백을 줄여 네 칩이 다 들어간다', () => {
+    view();
+    screen.getAllByTestId('stuck-chip').forEach((chip) => {
+      expect(chip).toHaveClass('max-shell:px-2.5', 'min-h-touch-min');
+    });
+  });
 });

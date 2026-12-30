@@ -13,7 +13,7 @@ export const SHELL_CAPABILITIES = {
   bestNotes: true,
   declarations: true,
   homeReviews: false,
-  // D-142 는 영상 데이터가 없어 숨겼으나, 시안 정합 지시(DD-01, 12-06)로 조성진 선생님 영상 3개(정적 문안)를 그린다.
+  // D-142 는 영상 데이터가 없어 숨겼으나, 시안 정합 지시(DD-01, 12-06)로 대표 멘토 영상 3개(정적 문안)를 그린다.
   homeVideos: true,
   phoneLogin: false,
 } as const;

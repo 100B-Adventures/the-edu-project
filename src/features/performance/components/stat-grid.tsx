@@ -14,7 +14,10 @@ const Tile = ({
   className,
   children,
   testId,
+  lead = false,
 }: {
+  /** 첫 칸: 폰에서도 큰 숫자를 34 로 둔다(시안 .k4 .cn b). */
+  lead?: boolean;
   label: string;
   value: number | string;
   unit?: string;
@@ -29,8 +32,10 @@ const Tile = ({
     data-testid={testId}
     className={`border-line-line1 rounded-card px-card-pad flex flex-col border py-4 ${className ?? ''}`}
   >
-    <small className="font-body2-heading text-gray-9">{label}</small>
-    <b className="font-display-2 text-text-main numeric-tabular">
+    <small className="perf-stat-label text-gray-9">{label}</small>
+    <b
+      className={`perf-stat-value text-text-main numeric-tabular ${lead ? 'perf-stat-value-lead' : ''}`}
+    >
       {value}
       {unit}
     </b>
@@ -72,6 +77,7 @@ export const StatGrid = ({
   >
     <Tile
       label="개념노트 쓰고 고친 것"
+      lead
       value={total.pagesWritten + total.revisions}
       sub={`쓴 ${total.pagesWritten}쪽 · 고친 ${total.revisions}번`}
       delta={

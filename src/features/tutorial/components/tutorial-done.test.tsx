@@ -103,7 +103,7 @@ describe('TUT-DONE-CTA 튜토리얼 끝 화면 다음 행동 (PRD AC-61j, 유형
     setup({ requests: [request('PENDING')] });
     fireEvent.click(await next('승인 기다리는 방으로'));
     await waitFor(() =>
-      expect(push).toHaveBeenCalledWith('/teachers/jo-sungjin')
+      expect(push).toHaveBeenCalledWith('/teachers/rene-t')
     );
   });
 

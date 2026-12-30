@@ -1,5 +1,6 @@
 import { repository as socialRepository } from '@/entities/social/infrastructure';
 import { api } from '@/shared/api';
+import { toPublicTeacherName } from '@/shared/constants/teacher-brand';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 
 import {
@@ -13,7 +14,14 @@ const path = (publicNoteId: number) =>
 
 const list = async (publicNoteId: number) => {
   const response = await api.public.get(path(publicNoteId));
-  return unwrapEnvelope(response, communityCommentDto.thread);
+  const thread = unwrapEnvelope(response, communityCommentDto.thread);
+  return {
+    ...thread,
+    comments: thread.comments.map((item) => ({
+      ...item,
+      authorNickname: toPublicTeacherName(item.authorNickname),
+    })),
+  };
 };
 
 const create = async (

@@ -14,6 +14,14 @@
   caret-color: var(--key-color-primary, #ff6b35);
 }
 
+/* 서버가 먼저 낸 본문: 편집기가 뜰 때 넣는 줄바꿈 규칙을 미리 준다 */
+.notion-static {
+  position: relative;
+  overflow-wrap: break-word;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+}
+
 /* Placeholder */
 .notion-editor-content p.is-editor-empty:first-child::before,
 .notion-editor-content .is-empty::before {
@@ -65,6 +73,18 @@
 .notion-editor-content h1:first-child,
 .notion-editor-content h2:first-child,
 .notion-editor-content h3:first-child {
+  margin-top: 0;
+}
+
+/* 서버 본문의 1단계 제목(h2 태그): 편집기의 h1 과 같은 모양 */
+.notion-editor-content h2.notion-h1 {
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 2rem;
+}
+
+.notion-editor-content h2.notion-h1:first-child {
   margin-top: 0;
 }
 
@@ -392,7 +412,8 @@
     font-size: 0.9375rem;
   }
 
-  .notion-editor-content h1 {
+  .notion-editor-content h1,
+  .notion-editor-content h2.notion-h1 {
     font-size: 1.5em;
   }
 

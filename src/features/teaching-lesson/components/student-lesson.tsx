@@ -8,11 +8,6 @@ import Link from 'next/link';
 import type { NoteDetail } from '@/entities/study-note';
 import { useOfficeSummaryQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import {
-  useMarkStudentHomeworkDone,
-  useUnmarkStudentHomeworkDone,
-} from '@/features/homework/hooks/student/useStudentHomeworkMutations';
-import { useGetStudentHomeworkList } from '@/features/homework/hooks/student/useStudentHomeworkQuries';
-import {
   useGetStudentNoteDetail,
   useGetStudentNotesList,
 } from '@/features/study-notes/hooks';
@@ -27,23 +22,11 @@ import { useSession } from '@/providers/session/session-context';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { Skeleton } from '@/shared/components/loading';
-import {
-  Button,
-  EmptyState,
-  Input,
-  showBottomToast,
-} from '@/shared/components/ui';
+import { Button, EmptyState, showBottomToast } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { withTeacherTitle } from '@/shared/lib/teacher-title';
-import {
-  Camera,
-  Check,
-  ChevronRight,
-  Link2,
-  PenLine,
-  Repeat,
-} from 'lucide-react';
+import { Camera, ChevronRight, Link2, PenLine, Repeat } from 'lucide-react';
 
 import {
   useCreateShareLinkMutation,
@@ -51,11 +34,13 @@ import {
   useNoteAttachmentsQuery,
   useNoteBoardUrls,
   useNoteProblemsQueries,
-  useSaveMemoMutation,
 } from '../hooks/use-lesson';
 import { localizeLessonText } from '../model/lesson-text';
 import { LessonBoardStack } from './lesson-board-stack';
+import { LessonHomeworkCard } from './lesson-homework-card';
+import { LessonMemoCard } from './lesson-memo-card';
 import { LessonShareSheet } from './lesson-share-sheet';
+import { LessonSideBox } from './lesson-side-box';
 import { ReferenceVideos } from './reference-videos';
 import { ProblemCard, extractLines, noteBodyOf } from './teacher-lesson-parts';
 
@@ -64,11 +49,6 @@ type StudentLessonProps = { studyRoomId: number };
 type NoteRow = { id: number; title: string; taughtAt: string };
 
 const LIST_PAGEABLE = { page: 0, size: 20, sortKey: 'LATEST_EDITED' } as const;
-const HOMEWORK_PAGEABLE = {
-  page: 0,
-  size: 20,
-  sortKey: 'DEADLINE_IMMINENT',
-} as const;
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 const dayParts = (iso: string | null | undefined) => {
@@ -94,13 +74,6 @@ export const nextLessonDday = (
   const days = Math.round((target.getTime() - from.getTime()) / 86_400_000);
   if (days < 0) return null;
   return days === 0 ? '오늘' : `D-${days}`;
-};
-
-/** 아직 안 한 과제 오른쪽 글: 마감까지 남은 날(없으면 '해야 해요'). */
-const homeworkDue = (item: object) => {
-  const dday = (item as { dday?: number }).dday;
-  if (typeof dday !== 'number') return '해야 해요';
-  return dday === 0 ? '오늘' : dday > 0 ? `D-${dday}` : `D+${Math.abs(dday)}`;
 };
 
 const nextLessonLine = (
@@ -252,7 +225,7 @@ const OpenDay = ({
       ) : (
         <ul
           data-testid="lesson-problem-list"
-          className="gap-content-gap shell:auto-cols-auto shell:grid-flow-row shell:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] shell:overflow-visible grid auto-cols-[minmax(200px,72%)] grid-flow-col overflow-x-auto"
+          className="gap-content-gap shell:auto-cols-auto shell:grid-flow-row shell:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] shell:overflow-visible grid auto-cols-[minmax(14.5rem,72%)] grid-flow-col overflow-x-auto"
         >
           {problems.map((problem) => (
             <ProblemCard
@@ -318,32 +291,6 @@ const ClosedThumb = ({ noteId }: { noteId: number }) => {
   );
 };
 
-const Box = ({
-  title,
-  children,
-  testId,
-  tone,
-}: {
-  title: string;
-  children: React.ReactNode;
-  testId?: string;
-  tone?: 'warm';
-}) => (
-  <section
-    aria-label={title}
-    data-testid={testId}
-    className={cn(
-      'rounded-card p-card-pad gap-content-gap flex flex-col border',
-      tone === 'warm'
-        ? 'border-orange-3 bg-orange-1'
-        : 'border-line-line1 bg-white'
-    )}
-  >
-    <h3 className="font-body1-heading text-text-main">{title}</h3>
-    {children}
-  </section>
-);
-
 /**
  * 1:1 학생 스터디룸(시안 t-lesson.html role=one, DD-12): 날짜가 이어지는 세로 타임라인(첫 날 펼침),
  * 오른쪽에 다음 수업 D-n · 이번 주 과제 체크리스트 · 매주 일정·메모.
@@ -357,17 +304,11 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
     studyRoomId,
     pageable: LIST_PAGEABLE,
   });
-  const homeworks = useGetStudentHomeworkList(studyRoomId, HOMEWORK_PAGEABLE);
-  const markDone = useMarkStudentHomeworkDone();
-  const unmarkDone = useUnmarkStudentHomeworkDone();
-  const memoMutation = useSaveMemoMutation(studyRoomId);
-  const [memo, setMemo] = useState<string | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
   const shareMutation = useCreateShareLinkMutation('student');
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const noteRows: NoteRow[] = notes.data?.content ?? [];
   const activeId = openId ?? noteRows[0]?.id ?? null;
-  const memoValue = memo ?? info.data?.myMemo ?? '';
   const dday = nextLessonDday(info.data?.nextLesson?.at);
   const line = nextLessonLine(info.data?.nextLesson);
   // 참고 영상 칸: 지금 열린 수업 한 건의 링크만 받는다(수업마다 따로 조회하는 API 라 접힌 수업까지 받으면 수업 수만큼 요청이 늘어난다).
@@ -379,39 +320,6 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
   // 수업 목록이나 영상 목록을 아직 못 받았으면 '없어요' 를 말하지 않는다.
   const linksLoading =
     notes.isPending || (linksQuery.isPending && activeId !== null);
-  const hwItems = (homeworks.data?.content ?? []).slice(0, 5);
-  const hwDone = hwItems.filter((item) => item.status !== 'NOT_SUBMIT').length;
-
-  const handleMarkDone = async (homeworkId: number) => {
-    try {
-      await markDone.mutateAsync({ studyRoomId, homeworkId });
-      showBottomToast('과제 완료로 표시했어요 · 선생님 화면에 보여요');
-    } catch {
-      showBottomToast('완료로 표시하지 못했어요. 다시 눌러 주세요.');
-    }
-  };
-
-  /** 체크를 다시 누르면 완료 표시를 푼다. 글을 낸 과제·피드백이 있는 과제는 서버가 거절한다(409). */
-  const handleUnmarkDone = async (homeworkId: number) => {
-    try {
-      await unmarkDone.mutateAsync({ studyRoomId, homeworkId });
-      showBottomToast('완료 표시를 풀었어요');
-    } catch {
-      showBottomToast(
-        '글을 낸 과제나 피드백이 있는 과제는 체크를 풀 수 없어요.'
-      );
-    }
-  };
-
-  const handleSaveMemo = async () => {
-    try {
-      await memoMutation.mutateAsync(memoValue);
-      showBottomToast('메모를 저장했어요.');
-    } catch {
-      showBottomToast('저장하지 못했어요. 다시 시도해 주세요.');
-    }
-  };
-
   const firstNote = noteRows[0];
   // 공유 카드의 '같이 푼 문제 N개'는 첫 수업노트의 실제 문제 수다(시안 t-lesson.html:226).
   const [firstProblems] = useNoteProblemsQueries(
@@ -432,7 +340,11 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
   };
 
   return (
-    <div className="gap-block-gap flex flex-col">
+    // 시안 t-lesson.html: 바탕은 흰색이다(셸 바탕 베이지를 이 화면에서만 바꾼다)
+    <div
+      className="gap-block-gap flex flex-col"
+      data-odok-white=""
+    >
       <div
         data-testid="lesson-student-header"
         className="gap-content-gap flex flex-wrap items-center"
@@ -598,8 +510,9 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
           aria-label="수업 오른쪽 칸"
           className="gap-block-gap shell:sticky shell:top-22 flex min-w-0 flex-col"
         >
-          <Box
+          <LessonSideBox
             title="다음 수업"
+            quietTitle
             testId="lesson-next"
           >
             {info.isPending ? (
@@ -614,88 +527,9 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
                 </p>
               </>
             )}
-          </Box>
-          <Box
-            title="이번 주 과제"
-            testId="lesson-homework"
-          >
-            {homeworks.isPending ? (
-              <Skeleton.Block className="h-16 w-full" />
-            ) : hwItems.length === 0 ? (
-              <p className="font-body2-normal text-gray-9">
-                올라온 과제가 없어요.
-              </p>
-            ) : (
-              <>
-                <p className="font-caption-heading text-orange-10">
-                  {hwDone}/{hwItems.length} 완료
-                </p>
-                <ul className="flex flex-col">
-                  {hwItems.map((item) => {
-                    const done = item.status !== 'NOT_SUBMIT';
-                    return (
-                      <li
-                        key={item.id}
-                        className="border-line-line1 gap-content-gap min-h-touch-min flex items-center border-t first:border-t-0"
-                      >
-                        <Button
-                          type="button"
-                          variant="unstyled"
-                          role="checkbox"
-                          aria-checked={done}
-                          aria-label={
-                            done
-                              ? `${item.title} 완료 표시 풀기`
-                              : `${item.title} 완료로 표시`
-                          }
-                          data-testid={`lesson-homework-check-${item.id}`}
-                          disabled={markDone.isPending || unmarkDone.isPending}
-                          onClick={() =>
-                            void (done
-                              ? handleUnmarkDone(item.id)
-                              : handleMarkDone(item.id))
-                          }
-                          className="min-h-touch-min min-w-touch-min -mx-2 flex shrink-0 cursor-pointer items-center justify-center"
-                        >
-                          <span
-                            aria-hidden
-                            className={cn(
-                              'rounded-button flex size-6 items-center justify-center border-2',
-                              done
-                                ? 'bg-orange-9 border-orange-9 text-white'
-                                : 'border-gray-5'
-                            )}
-                          >
-                            {done && <Check className="size-3.5" />}
-                          </span>
-                        </Button>
-                        <Link
-                          href={PRIVATE.HOMEWORK.DETAIL(studyRoomId, item.id)}
-                          className={cn(
-                            'font-body2-heading min-h-touch-min flex min-w-0 flex-1 items-center truncate',
-                            done ? 'text-gray-9 line-through' : 'text-text-main'
-                          )}
-                        >
-                          {item.title}
-                        </Link>
-                        <em
-                          className={cn(
-                            'font-caption-heading rounded-button shrink-0 border px-2 py-0.5 not-italic',
-                            done
-                              ? 'border-system-success text-system-success-text'
-                              : 'border-orange-4 text-orange-10'
-                          )}
-                        >
-                          {done ? '완료' : homeworkDue(item)}
-                        </em>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
-          </Box>
-          <Box
+          </LessonSideBox>
+          <LessonHomeworkCard studyRoomId={studyRoomId} />
+          <LessonSideBox
             title="참고 영상"
             testId="lesson-videos"
           >
@@ -703,36 +537,13 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
               links={activeLinks}
               loading={linksLoading}
             />
-          </Box>
-          <Box
-            title="매주 일정·메모"
-            testId="lesson-memo"
-            tone="warm"
-          >
-            {info.data?.weekly && (
-              <p className="font-body2-normal text-text-main">
-                {localizeLessonText(info.data.weekly)}
-              </p>
-            )}
-            {info.data?.teacherNote && (
-              <p className="font-body2-normal text-text-sub1 whitespace-pre-wrap">
-                {info.data.teacherNote}
-              </p>
-            )}
-            <Input
-              aria-label="메모 입력"
-              value={memoValue}
-              maxLength={500}
-              onChange={(event) => setMemo(event.target.value)}
-            />
-            <Button
-              isLoading={memoMutation.isPending}
-              onClick={() => void handleSaveMemo()}
-              data-testid="lesson-memo-save"
-            >
-              저장
-            </Button>
-          </Box>
+          </LessonSideBox>
+          <LessonMemoCard
+            studyRoomId={studyRoomId}
+            info={info.data}
+            loading={info.isPending}
+            failed={info.isError}
+          />
         </aside>
       </div>
     </div>

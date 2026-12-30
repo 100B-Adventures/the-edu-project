@@ -198,3 +198,49 @@ describe('MVP-H 조각 2 편집 셸 조작', () => {
     localStorage.removeItem('odk.solve.dock');
   });
 });
+
+describe('떠 있는 창 겹침(3.1.10 결함 A319·A320)', () => {
+  const rail = () => {
+    localStorage.clear();
+    Object.defineProperty(window, 'innerWidth', {
+      value: 1440,
+      configurable: true,
+    });
+    renderWithQuery(
+      <EditShell
+        rail={{ screen: 'solve' }}
+        extraPanels={[
+          {
+            id: 'ai-ask',
+            label: 'AI 질문',
+            content: <p>AI 본문</p>,
+          },
+        ]}
+      >
+        필기
+      </EditShell>
+    );
+  };
+  const z = (id: string) =>
+    Number(screen.getByTestId(`floating-${id}`).style.zIndex);
+
+  it('T-A319 이미 열린 창의 단추를 다시 누르면 닫지 않고 맨 앞으로 올린다', async () => {
+    const user = userEvent.setup();
+    rail();
+    await user.click(screen.getByTestId('edit-rail-concept-note'));
+    await user.click(screen.getByTestId('edit-rail-ai-ask'));
+    expect(z('ai-ask')).toBeGreaterThan(z('concept-note'));
+    await user.click(screen.getByTestId('edit-rail-concept-note'));
+    expect(screen.getByTestId('floating-concept-note')).toBeVisible();
+    expect(z('concept-note')).toBeGreaterThan(z('ai-ask'));
+  });
+
+  it('T-A320 창 본문(portal 내용)을 눌러도 맨 앞으로 온다', async () => {
+    const user = userEvent.setup();
+    rail();
+    await user.click(screen.getByTestId('edit-rail-concept-note'));
+    await user.click(screen.getByTestId('edit-rail-ai-ask'));
+    fireEvent.pointerDown(screen.getByText('개념노트 내용'));
+    expect(z('concept-note')).toBeGreaterThan(z('ai-ask'));
+  });
+});

@@ -18,6 +18,8 @@ export interface QnAListItem {
   viewCount?: number;
   authorName: string;
   regDate: string;
+  /** 학생·선생님 본인이 한 번이라도 연 질문인가(서버 `read`). */
+  read?: boolean;
   messages: string[];
 }
 

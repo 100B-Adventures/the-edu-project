@@ -1,5 +1,5 @@
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
-import { PRIVATE } from '@/shared/constants';
+import { PRIVATE, TEACHER } from '@/shared/constants';
 
 /** 오독공 홈 정적 문안. 서버 호출 없는 콘텐츠다(FDD §5.2). 첫 화면 문안은 a(기본)·b·c 중 하나를 고른다. */
 
@@ -98,7 +98,7 @@ export const JOIN_BLOCK = {
 export const EBOOK_NOTICE = {
   tag: '실전편 메일을 받았다면 쿠폰이 있어요',
   title: '당신은 1등급을 원하지 않는다',
-  sub: '이론편 + 실전편 · 조성진 선생님',
+  sub: `이론편 + 실전편 · ${TEACHER.honorific}`,
   cta: '전자책 받기',
   snooze: '7일 동안 보지 않기',
   imageAlt: '당신은 1등급을 원하지 않는다 이론편·실전편 표지',
@@ -116,21 +116,21 @@ export const TEACHER_VIDEOS = [
   {
     id: 'why-write',
     title: '개념노트는 왜 직접 써야 할까',
-    teacher: '조성진 선생님',
+    teacher: TEACHER.honorific,
     duration: '12:48',
     img: ODOK_ASSETS.illust.studyRoom,
   },
   {
     id: 'finish-solution',
     title: '풀이노트를 끝까지 쓰는 법',
-    teacher: '조성진 선생님',
+    teacher: TEACHER.honorific,
     duration: '08:31',
     img: ODOK_ASSETS.icon.profileTeacher,
   },
   {
     id: 'n-review',
     title: 'N회독, 잊을 때쯤 다시 푸는 이유',
-    teacher: '조성진 선생님',
+    teacher: TEACHER.honorific,
     duration: '15:06',
     img: ODOK_ASSETS.thumb.noteInstantRate,
   },

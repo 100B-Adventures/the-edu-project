@@ -509,8 +509,10 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       </Button>
     </section>
   );
-  // 1024~1279 의 아래 막대는 맞았어요·틀렸어요까지 담으면 세 줄로 꺾인다: 그 폭은 폰처럼 문제 카드에 둔다
-  const answerInBar = wideAnswerBar && (hasAnswerField || roomyAnswerBar);
+  // 맞았어요·틀렸어요는 긴 문제 그림에 밀리지 않게 어느 폭이든 아래 막대에 둔다. 1280 미만은 안내 글 자리에 놓는다
+  // (옆에 더 두면 막대가 꺾인다). 답 칸은 1023 이하에서 문제 카드에 남는다.
+  const judgeAsStatus = !hasAnswerField && !roomyAnswerBar;
+  const answerInBar = !hasAnswerField || wideAnswerBar;
   const answerStatus = hasAnswerField
     ? selectedAnswer.trim() === ''
       ? '아직 답을 고르지 않았어요'
@@ -653,7 +655,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               onPickPhoto={(file) => void photoAttach.attach(file)}
               photoFull={photoAttach.busy}
             />
-            {answerInBar && (
+            {answerInBar && !judgeAsStatus && (
               <div
                 data-testid="blank-answer-line"
                 // 주관식 입력칸은 폭을 다 차지해 제출 단추를 밀어내므로 좁게 둔다
@@ -668,9 +670,18 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 {answerPicker}
               </div>
             )}
-            <p className="text-gray-8 font-body2-normal shell:whitespace-nowrap shell:max-odok-wide:order-first shell:max-odok-wide:basis-full max-shell:basis-full max-shell:min-w-0 flex-1">
-              {answerStatus}
-            </p>
+            {judgeAsStatus ? (
+              <div
+                data-testid="blank-answer-line"
+                className="shell:max-odok-wide:order-first shell:max-odok-wide:basis-full max-shell:basis-full max-shell:[&_button]:flex-1 min-w-0 flex-1"
+              >
+                {answerPicker}
+              </div>
+            ) : (
+              <p className="text-gray-8 font-body2-normal shell:whitespace-nowrap shell:max-odok-wide:order-first shell:max-odok-wide:basis-full max-shell:basis-full max-shell:min-w-0 flex-1">
+                {answerStatus}
+              </p>
+            )}
             <Button
               size="submit"
               disabled={answerMissing}

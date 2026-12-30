@@ -6,7 +6,7 @@ import { type AddWhere, canAdd, insertPosition } from './page-ops';
 const PAPER = { w: 1200, h: 1600 };
 
 /** `atEnd` 는 쪽은 붙었는데 자리 옮기기만 실패해 맨 끝에 남은 것이다. */
-export type AddedPage = { position: number; atEnd: boolean };
+export type AddedPage = { position: number; atEnd: boolean; pageId?: number };
 
 export const addedPageText = ({ position, atEnd }: AddedPage) =>
   atEnd ? '맨 끝에 넣었어요' : `${position}쪽을 새로 넣었어요`;
@@ -71,8 +71,8 @@ export const insertBlankPage = async ({
     try {
       await move(created.pageId, position);
     } catch {
-      return { position: count + 1, atEnd: true };
+      return { position: count + 1, atEnd: true, pageId: created.pageId };
     }
   }
-  return { position, atEnd: false };
+  return { position, atEnd: false, pageId: created?.pageId };
 };

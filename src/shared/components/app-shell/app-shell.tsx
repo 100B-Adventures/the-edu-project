@@ -2,14 +2,17 @@
 
 import { usePathname } from 'next/navigation';
 
-import { OdokgongShell } from '@/features/app-shell/components/odokgong-shell';
+import { odokgongFrame } from '@/features/app-shell/components/odokgong-shell';
+import {
+  ShellFrame,
+  type ShellFrameProps,
+} from '@/features/app-shell/components/shell-frame';
 import { isAuthedPublicFrameRoute } from '@/features/app-shell/model/public-frame';
 import { isFocusRoute } from '@/features/app-shell/model/shell-surface';
 import { DashboardSidebar } from '@/features/dashboard/components/dashboard-sidebar';
 import { useSession } from '@/providers';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
-import { routeSlot } from '@/shared/lib/route-slot';
 
 /**
  * 공개(비회원도 접근 가능) 페이지를 위한 조건부 사이드바 셸.
@@ -31,6 +34,7 @@ import { routeSlot } from '@/shared/lib/route-slot';
  * 짝을 지으면 소스 순서가 값 순서와 일치해 정상적으로 오버라이드된다.
  * 태블릿(tablet~desktop 미만)은 아이콘 레일(`sidebar-rail-width` 72px), desktop 이상은 전체
  * 사이드바(`sidebar-width` 260px) 폭으로 오프셋한다 — `Sidebar.Root`의 반응형 폭과 항상 짝을 맞춘다.
+ * 틀은 로그인 확인 뒤에 바뀌지만 본문은 `ShellFrame` 의 같은 자리에 남는다(쓰던 글·필기 보존).
  * 본문 랜드마크(`<main>`)는 각 페이지가 소유하므로 셸은 `<div>`로 감싼다(중첩 main 방지).
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -39,6 +43,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isAuthenticated = status === 'authenticated';
   const role = member?.role;
 
+  let frame: ShellFrameProps;
+
   // mvp-h shell: 켜면 로그인한 학생·선생님은 새 앱 틀. 비로그인·학부모·관리자는 아래 기존 틀.
   if (
     isMvpHShellEnabled() &&
@@ -46,35 +52,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     (role === 'ROLE_STUDENT' || role === 'ROLE_TEACHER')
   ) {
     // D-154: 홈·커뮤니티 등 공개 화면은 대시보드 사이드바 없이 공개 GNB 틀로 본다.
-    if (isAuthedPublicFrameRoute(pathname)) return <>{children}</>;
     // 풀이 화면과 풀이노트(시안 solve.html 390: 위 막대·아래 탭이 없고 쓰기 도구가 맨 아래, N12)는 폰에서 앱 위·아래 막대를 숨긴다.
     // 노트 쓰기는 노트 상세의 빈 상태라 탭 막대가 있다(D-162).
-    const editRoute = isFocusRoute(pathname);
-    return (
-      <OdokgongShell
-        role={role}
-        hideMobileChrome={editRoute}
-      >
-        {children}
-      </OdokgongShell>
-    );
+    frame = isAuthedPublicFrameRoute(pathname)
+      ? {
+          rootProps: { className: 'contents' },
+          bodyProps: { className: 'contents' },
+        }
+      : odokgongFrame({
+          role,
+          pathname,
+          hideMobileChrome: isFocusRoute(pathname),
+        });
+  } else {
+    frame = {
+      rootProps: {
+        className: cn(
+          'transition-all duration-300',
+          isAuthenticated && role === 'ROLE_STUDENT'
+            ? 'shell:pl-sidebar-width'
+            : isAuthenticated &&
+                (role === 'ROLE_TEACHER' || role === 'ROLE_PARENT')
+              ? 'tablet:pl-sidebar-rail-width desktop:pl-sidebar-width'
+              : isAuthenticated &&
+                'shell:pl-sidebar-rail-width desktop:pl-sidebar-width'
+        ),
+      },
+      bodyProps: { className: 'contents' },
+      before: isAuthenticated && <DashboardSidebar />,
+    };
   }
 
-  return (
-    <div
-      className={cn(
-        'transition-all duration-300',
-        isAuthenticated && role === 'ROLE_STUDENT'
-          ? 'shell:pl-sidebar-width'
-          : isAuthenticated &&
-              (role === 'ROLE_TEACHER' || role === 'ROLE_PARENT')
-            ? 'tablet:pl-sidebar-rail-width desktop:pl-sidebar-width'
-            : isAuthenticated &&
-              'shell:pl-sidebar-rail-width desktop:pl-sidebar-width'
-      )}
-    >
-      {isAuthenticated && <DashboardSidebar />}
-      {routeSlot(children)}
-    </div>
-  );
+  return <ShellFrame {...frame}>{children}</ShellFrame>;
 }

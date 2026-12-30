@@ -15,10 +15,10 @@ const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];
 
 /** 끝낸 날은 그날 푼 문제·쓴 노트·받은 핀 합으로 4단계 주황(시안 .hm l1~l4). 값이 없으면 3단계. */
 const HEAT_CLASS = [
-  'border-orange-3 bg-orange-3',
-  'border-orange-5 bg-orange-5',
-  'border-orange-8 bg-orange-8',
-  'border-orange-10 bg-orange-10',
+  'p58-heat-1',
+  'p58-heat-2',
+  'p58-heat-3',
+  'p58-heat-4',
 ] as const;
 
 export const heatLevel = (stats: ProgramStats | null | undefined): number => {
@@ -26,6 +26,12 @@ export const heatLevel = (stats: ProgramStats | null | undefined): number => {
   const sum = stats.solved + stats.notes + stats.pins;
   return sum >= 12 ? 3 : sum >= 6 ? 2 : sum >= 3 ? 1 : 0;
 };
+
+/** 그날 한 것이 남아 있는가(끝냈거나, 푼 문제·쓴 노트·받은 핀·노트 사진). */
+const hasRecord = (day: ProgramDay) =>
+  isDayDone(day) ||
+  Object.values(day.dayStats ?? {}).some((value) => value > 0) ||
+  Boolean(day.dayNotePhotos?.length);
 
 const CELL_CLASS = {
   done: 'border-orange-8 bg-orange-8',
@@ -78,7 +84,8 @@ export const ProgramGrowth = ({
   days: ProgramDay[];
   visibleOnMobile: boolean;
 }) => {
-  const [picked, setPicked] = useState<number | null>(null);
+  /** undefined = 아직 안 골랐다(기록이 있는 가장 최근 날을 펼친다), null = 눌러서 닫았다. */
+  const [choice, setPicked] = useState<number | null>();
   const total = program?.totalDays || PROGRAM_TOTAL_DAYS;
   const cells = Array.from({ length: total }, (_, index) => {
     const day = days.find((item) => item.dayNo === index + 1);
@@ -90,6 +97,17 @@ export const ProgramGrowth = ({
         : ('future' as const),
     };
   });
+  // 아직 오지 않은 날은 기록이 와 있어도 '최근'으로 치지 않는다.
+  const today = program?.currentDay || total;
+  const latest = days
+    .filter((day) => day.dayNo <= today && hasRecord(day))
+    .map((day) => day.dayNo);
+  const picked =
+    choice === undefined
+      ? latest.length
+        ? Math.max(...latest)
+        : null
+      : choice;
   const pickedDay = days.find((day) => day.dayNo === picked);
   const done = days.filter(isDayDone).length;
   const missed = days.filter((day) => day.status === 'MISSED').length;
@@ -130,6 +148,7 @@ export const ProgramGrowth = ({
           >
             <Button
               variant="unstyled"
+              size="none"
               aria-pressed={picked === cell.dayNo}
               aria-label={`${cell.dayNo}일째 ${
                 cell.state === 'done' || cell.state === 'fill'
@@ -141,10 +160,10 @@ export const ProgramGrowth = ({
                       : '앞으로'
               }`}
               onClick={() =>
-                setPicked((now) => (now === cell.dayNo ? null : cell.dayNo))
+                setPicked(picked === cell.dayNo ? null : cell.dayNo)
               }
               className={cn(
-                'aspect-video w-full rounded-md border',
+                'p58-heat-cell w-full rounded-md border',
                 CELL_CLASS[cell.state],
                 (cell.state === 'done' || cell.state === 'fill') &&
                   HEAT_CLASS[heatLevel(cell.stats)],

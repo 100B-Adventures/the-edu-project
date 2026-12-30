@@ -66,7 +66,10 @@ export default function ColumnCard({ column }: { column: ColumnListItem }) {
           >
             {column.tags.map((tag) => `#${tag}`).join(' ')}
           </div>
-          <span className="text-gray-5 shrink-0">
+          <span
+            className="text-gray-5 shrink-0"
+            suppressHydrationWarning
+          >
             {formatDistanceToNow(new Date(column.regDate), {
               addSuffix: true,
               locale: ko,

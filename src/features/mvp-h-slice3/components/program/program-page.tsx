@@ -75,6 +75,7 @@ export const ProgramPathPage = () => {
         <ProgramHero
           program={failed ? null : program.data}
           days={list}
+          loading={loading}
         />
       }
       aside={
