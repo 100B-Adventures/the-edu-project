@@ -1,3 +1,4 @@
+import { FloatingWindowHead } from '@/features/edit-shell/components/window-head';
 import { REFERENCE_STICK_EVENT } from '@/features/edit-shell/model/head-actions';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -135,5 +136,43 @@ describe('3.1.11 참고자료 창(시안 solve.html #w-ref)', () => {
     screen
       .getAllByRole('tab')
       .forEach((tab) => expect(tab).toHaveClass('whitespace-nowrap'));
+  });
+});
+
+describe('3.1.11 참고자료 창 머리 단추', () => {
+  it('[REF-HEAD-CLICK-3111] 머리의 붙이기를 눌러 붙이고, 붙이기·떼기는 휴대폰 폭에서 숨는다', async () => {
+    const onAttach = vi.fn();
+    const noop = vi.fn();
+    render(
+      <>
+        <FloatingWindowHead
+          panelId="references"
+          label="참고자료"
+          title="참고자료"
+          solveScreen
+          sheetOnly={false}
+          fullscreen={false}
+          enlarged={false}
+          collapsed={false}
+          front
+          onEnlarge={noop}
+          onCollapse={noop}
+          onClose={noop}
+          onDock={noop}
+          onFullscreen={noop}
+        />
+        <SolveReferencesPanel
+          photos={[]}
+          onAttach={onAttach}
+        />
+      </>
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: '고른 자료 페이지에 붙이기' })
+    );
+    expect(onAttach).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: '참고자료 오른쪽에 붙이기' })
+    ).toHaveClass('max-shell:hidden');
   });
 });

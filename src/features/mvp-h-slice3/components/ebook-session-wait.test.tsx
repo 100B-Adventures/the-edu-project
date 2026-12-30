@@ -64,6 +64,8 @@ describe('전자책 화면은 로그인 확인이 끝난 뒤에 묻는다', () =
     await act(async () => {});
     expect(requests()).toBe(0);
     expect(screen.getByText('본문을 불러오는 중이에요')).toBeVisible();
+    // 확인 중인 회원에게 비회원 설명을 보이지 않는다.
+    expect(screen.queryByText('전자책 미리보기 본문이에요.')).toBeNull();
     mocks.status = 'authenticated';
     view.rerender(
       <EbookChapterPage

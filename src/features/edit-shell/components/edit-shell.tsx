@@ -692,7 +692,7 @@ export const EditShell = ({
               data-testid={`floating-${panelId}`}
               onPointerDownCapture={() => bringToFront(panelId)}
               // 창 전체 화면은 머리줄·집중 위 띠와 같은 층이고 DOM 에서 뒤라 그 위에 그려진다. 층을 더 올리면 body 에 뜨는 확인 창을 덮는다.
-              className={`border-line-line1 fixed overflow-visible border bg-white shadow-xl ${fullscreen ? 'inset-0 z-(--z-layer-dialog)' : 'rounded-card'}`}
+              className={`border-line-line1 fixed overflow-visible border bg-white shadow-xl ${fullscreen ? 'inset-0 z-(--z-layer-dialog)' : 'rounded-card max-shell:right-2! max-shell:left-2! max-shell:w-auto! max-shell:max-w-90'}`}
               style={
                 fullscreen
                   ? undefined

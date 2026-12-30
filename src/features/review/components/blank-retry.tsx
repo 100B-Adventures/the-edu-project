@@ -312,7 +312,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       </div>
     );
   }
-  if (wrongAnswers.isError) {
+  // 저장한 뒤의 목록 재조회 실패가 결과 창을 가리지 않는다.
+  if (wrongAnswers.isError && !result) {
     return (
       <div className="max-w-page-max p-card-pad mx-auto w-full">
         <EmptyState

@@ -190,9 +190,9 @@ export const DockedWindowHead = ({
         size="icon"
         aria-label={`${props.label} 창 떼기`}
         title="창으로 떼기"
+        // 시안 3.1.10 clean-frames: 1024 이상 창 머리에는 떼기·붙이기 단추가 있고 390 에는 없다.
         className={cn(
-          props.solveScreen &&
-            props.panelId !== 'references' &&
+          (props.solveScreen || props.panelId === 'references') &&
             'max-shell:hidden'
         )}
         onClick={onFloat}
@@ -272,6 +272,7 @@ export const FloatingWindowHead = ({
             size="icon"
             aria-label={`${props.label} 오른쪽에 붙이기`}
             title="오른쪽에 붙이기"
+            className={cn(props.panelId === 'references' && 'max-shell:hidden')}
             onClick={onDock}
           >
             <PanelRight

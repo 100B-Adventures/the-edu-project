@@ -226,9 +226,11 @@ export const EbookChapterPage = ({
       eyebrow="내 서재"
       title={resource.data?.title ?? `${chapterNo}장`}
       description={
-        purchased
-          ? '구매한 전자책의 본문이에요.'
-          : '전자책 미리보기 본문이에요.'
+        waiting
+          ? undefined
+          : purchased
+            ? '구매한 전자책의 본문이에요.'
+            : '전자책 미리보기 본문이에요.'
       }
     >
       {resource.loading ? (

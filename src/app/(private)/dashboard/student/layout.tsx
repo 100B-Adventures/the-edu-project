@@ -17,7 +17,7 @@ export default async function StudentDashboardLayout({
   if (session.status === 'authenticated' && session.role === 'ROLE_TEACHER')
     return <StudentGate kind="teacher" />;
 
-  await assertDashboardRole('ROLE_STUDENT');
+  await assertDashboardRole('ROLE_STUDENT', session);
 
   return children;
 }

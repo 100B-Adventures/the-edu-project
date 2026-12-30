@@ -260,7 +260,7 @@ const FlowLink = ({
  * 후기 칸은 서버 값이 없어 빈 상태로만 둔다(예시 후기를 지어내지 않는다).
  */
 export const OdokgongHome = () => {
-  const { member } = useSession();
+  const { member, status } = useSession();
   const copy = HOME_HERO_COPY[DEFAULT_HERO_VARIANT];
   const heroLines = copy.title.split('\n');
   const videos = SHELL_CAPABILITIES.homeVideos ? TEACHER_VIDEOS : [];
@@ -463,8 +463,14 @@ export const OdokgongHome = () => {
       )}
 
       <HomeAdSlot />
-      {!member && <EbookNoticeDialog />}
-      {member?.role === 'ROLE_STUDENT' && <MemberEbookNotice />}
+      {/* 로그인 확인 중에는 누구인지 몰라 비회원 팝업을 붙이지 않는다. */}
+      {!member && status !== 'loading' && <EbookNoticeDialog />}
+      {member?.role === 'ROLE_STUDENT' && (
+        <MemberEbookNotice
+          key={member.id}
+          viewer={String(member.id)}
+        />
+      )}
     </main>
   );
 };
