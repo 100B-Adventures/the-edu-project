@@ -71,6 +71,7 @@ import {
   useStartBlankSessionMutation,
 } from '../hooks/use-review';
 import { BlankExplanation } from './blank-explanation';
+import { BlankResultDialog, announceBlankResult } from './blank-result';
 import { ExpiredSessionCard } from './expired-session-card';
 
 type BlankRetryProps = { wrongAnswerId: number };
@@ -86,75 +87,6 @@ const FINISH_ERROR_TEXT: Record<string, string> = {
   BLANK_SESSION_CLOSED: '이 풀이는 이미 끝났어요.',
   SELECTED_ANSWER_REQUIRED: '답을 먼저 골라 주세요.',
   SELF_JUDGEMENT_REQUIRED: '맞았는지 먼저 골라 주세요.',
-};
-
-const rewardText = (result: BlankRetryResult) => {
-  if (result.reward.granted) return `+${result.reward.exp ?? 0} EXP`;
-  return null;
-};
-
-// PRD AC-60l: 다음 회독 날짜 전(또는 같은 날 두 번째 이후)에 마치면 저장·기록만 되고 회차·EXP 는 그대로다.
-const monthDay = (iso: string) => iso.slice(5, 10).replace('-', '/');
-
-const ResultPanel = ({ result }: { result: BlankRetryResult }) => {
-  const reward = rewardText(result);
-  const beforeDue = result.reward.reason === 'NOT_DUE';
-  // 시안 solve.html:885 도장: 링 '내 풀이노트 등록' · '내 풀이노트에 등록됐어요' · '잊을 때쯤 N회독에 다시 나와요' · 'N회독에서 보기'.
-  return (
-    <section
-      aria-label="백지 결과"
-      className="border-orange-9 rounded-section p-card-pad flex flex-col items-center gap-3 border-2 bg-white text-center"
-      data-testid="blank-result"
-    >
-      <span
-        data-testid="blank-stamp"
-        className="border-orange-9 text-orange-10 font-body2-heading flex size-24 items-center justify-center rounded-full border-4 text-center leading-tight"
-      >
-        내 풀이노트
-        <br />
-        등록
-      </span>
-      <h2 className="font-headline2-heading text-text-main">
-        내 풀이노트에 등록됐어요
-        {result.graduated && ' · 졸업'}
-      </h2>
-      <p className="font-body2-normal text-text-sub1">
-        {beforeDue
-          ? '풀이는 저장됐어요'
-          : result.countedAsReview
-            ? `백지에 다시 풀었어요 · 이 문제 ${result.reviewCount}회독`
-            : '잊을 때쯤 N회독에 다시 나와요'}
-      </p>
-      {reward && (
-        <p
-          className="font-headline2-heading text-orange-10"
-          data-testid="blank-reward"
-        >
-          {reward}
-        </p>
-      )}
-      {beforeDue && result.nextReviewAt && (
-        <p
-          className="font-body2-heading text-text-main"
-          data-testid="blank-next-review"
-        >
-          다음 회독은 {monthDay(result.nextReviewAt)} 부터 쳐요
-        </p>
-      )}
-      {!beforeDue && result.nextReviewAt && !result.graduated && (
-        <p className="font-body2-normal text-text-sub1">
-          잊을 때쯤 N회독에 다시 나와요 · 다음 회독{' '}
-          {monthDay(result.nextReviewAt)}
-        </p>
-      )}
-      <Button
-        asChild
-        size="large"
-      >
-        <Link href={PRIVATE.DASHBOARD.STUDENT_REVIEW}>N회독에서 보기</Link>
-      </Button>
-    </section>
-  );
 };
 
 /**
@@ -342,6 +274,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       }
       photoDraft.clear();
       setResult(saved);
+      announceBlankResult(saved);
     } catch (error) {
       if (error instanceof PhotoLoadError) {
         showBottomToast(error.message);
@@ -409,14 +342,6 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       </div>
     );
   }
-  if (result) {
-    return (
-      <div className="max-w-content-max p-card-pad mx-auto w-full">
-        <ResultPanel result={result} />
-      </div>
-    );
-  }
-
   // 문제를 끝내 못 찾으면 '문제' 글자와 맞았어요/틀렸어요를 그리지 않는다(답 칸이 있는 문제는 서버가 거절한다).
   const problemMissing =
     challengeId === null
@@ -794,6 +719,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         )}
       </EditShell>
       {consentDialog}
+      {result && <BlankResultDialog result={result} />}
     </div>
   );
 };

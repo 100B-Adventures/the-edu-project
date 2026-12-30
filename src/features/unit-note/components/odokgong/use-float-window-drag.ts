@@ -2,13 +2,21 @@ import { useCallback, useEffect, useState } from 'react';
 
 type Position = { left: number; top: number };
 
-/** 창 전체가 화면 안에 남는 자리(A128). 화면보다 큰 창은 왼쪽 위를 맞춘다. */
+/** 따라오는 앱 머리줄의 아래 끝. 창이 그 뒤로 들어가면 창 머리를 다시 잡을 수 없다. */
+const topLimit = () =>
+  Math.max(
+    0,
+    document.querySelector('[data-ink-top-bar]')?.getBoundingClientRect()
+      .bottom ?? 0
+  );
+
+/** 창 전체가 화면 안(머리줄 아래)에 남는 자리(A128). 화면보다 큰 창은 왼쪽 위를 맞춘다. */
 const within = (
   { left, top }: Position,
   box: { width: number; height: number }
 ): Position => ({
   left: Math.max(0, Math.min(window.innerWidth - box.width, left)),
-  top: Math.max(0, Math.min(window.innerHeight - box.height, top)),
+  top: Math.max(topLimit(), Math.min(window.innerHeight - box.height, top)),
 });
 
 /**

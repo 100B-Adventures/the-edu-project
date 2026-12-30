@@ -104,11 +104,16 @@ export const EbookLibraryPage = () => {
   return (
     <Slice3Page
       eyebrow="내 서재"
-      title={purchased ? '구매한 전자책' : '전자책 미리보기'}
+      // 로그인 확인 중에는 회원인지 모르므로 비회원 문구를 먼저 보이지 않는다.
+      title={
+        waiting ? '전자책' : purchased ? '구매한 전자책' : '전자책 미리보기'
+      }
       description={
-        purchased
-          ? '구매한 책은 이곳에서 이어 읽을 수 있어요.'
-          : '로그인 전에는 책마다 정해진 장까지 미리 볼 수 있어요.'
+        waiting
+          ? undefined
+          : purchased
+            ? '구매한 책은 이곳에서 이어 읽을 수 있어요.'
+            : '로그인 전에는 책마다 정해진 장까지 미리 볼 수 있어요.'
       }
     >
       {resource.loading ? (

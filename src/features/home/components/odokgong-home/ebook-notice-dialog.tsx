@@ -81,6 +81,8 @@ export const EbookNoticeDialog = ({
     const params = new URLSearchParams(window.location.search);
     if (params.get('entry') || params.get('ref')) return;
     if (readHidden() || readClosed()) return;
+    // 닫지 않고 '전자책 받기'·뒤로·새로고침으로 떠나도 그 방문에는 다시 띄우지 않는다(A016).
+    writeClosed();
     setOpen(true);
   }, [enabled, ebookOffered]);
 

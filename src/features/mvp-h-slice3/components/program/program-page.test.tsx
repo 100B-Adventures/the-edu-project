@@ -305,3 +305,16 @@ describe('58일 진행 화면 틀 (FDD 3.0.7 §19.11, T-FRM-18~20)', () => {
     ).toBeNull();
   });
 });
+
+describe('3.1.11 프로그램 없는 계정의 머리', () => {
+  test('T-FRM-M33-3111 프로그램이 없다는 답이 오면 날 목록을 기다려도 불러오는 중이라고 하지 않는다', async () => {
+    mocks.program.mockRejectedValue(new Error('404'));
+    mocks.programDays.mockReturnValue(new Promise(() => {}));
+    renderWithProviders(<ProgramPathPage />);
+    await waitFor(() =>
+      expect(screen.getByTestId('p58-hero')).not.toHaveTextContent(
+        '진행표를 불러오고 있어요'
+      )
+    );
+  });
+});

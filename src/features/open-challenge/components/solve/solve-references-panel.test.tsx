@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { REFERENCE_STICK_EVENT } from '@/features/edit-shell/model/head-actions';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -115,5 +116,24 @@ describe('참고자료 창 교무실 자료 탭 (A091)', () => {
     expect(items[1]).toHaveAttribute('data-on', 'false');
     expect(items[0]).toHaveTextContent('영상');
     expect(items[1]).toHaveTextContent('사진');
+  });
+});
+
+describe('3.1.11 참고자료 창(시안 solve.html #w-ref)', () => {
+  it('[REF-HEAD-3111] 창 머리의 붙이기 신호를 받으면 크게 보이는 자료를 붙인다', () => {
+    const onAttach = vi.fn();
+    render(
+      <SolveReferencesPanel
+        photos={[]}
+        onAttach={onAttach}
+      />
+    );
+    act(() => {
+      window.dispatchEvent(new Event(REFERENCE_STICK_EVENT));
+    });
+    expect(onAttach).toHaveBeenCalledTimes(1);
+    screen
+      .getAllByRole('tab')
+      .forEach((tab) => expect(tab).toHaveClass('whitespace-nowrap'));
   });
 });

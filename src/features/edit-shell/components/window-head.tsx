@@ -5,6 +5,7 @@ import type { ReactNode, PointerEvent as ReactPointerEvent } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import {
+  Download,
   ExternalLink,
   Fullscreen,
   Maximize2,
@@ -14,6 +15,8 @@ import {
   PanelTop,
   X,
 } from 'lucide-react';
+
+import { REFERENCE_STICK_EVENT } from '../model/head-actions';
 
 /**
  * 시안 v3.1.13 창 머리는 크게 · 접기 · 닫기 셋만 보인다(_notekit.css `[data-a=dk]{display:none}`, 붙이기·떼기는 머리 끌기).
@@ -119,6 +122,23 @@ const CollapseAndClose = ({
   </>
 );
 
+/** 참고자료 창 머리에만 있는 '페이지에 붙이기'(시안 solve.html `#w-ref [data-a=stick]`). */
+const StickButton = ({ panelId }: { panelId: string }) =>
+  panelId === 'references' ? (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="고른 자료 페이지에 붙이기"
+      title="페이지에 붙이기"
+      onClick={() => window.dispatchEvent(new Event(REFERENCE_STICK_EVENT))}
+    >
+      <Download
+        size={18}
+        aria-hidden
+      />
+    </Button>
+  ) : null;
+
 /** 시안 `.wt .grip`: 풀이 창 머리를 끌 수 있다는 점 표시. */
 const Grip = () => (
   <span
@@ -163,13 +183,18 @@ export const DockedWindowHead = ({
     >
       {title}
     </p>
-    <QuietSlot quiet>
+    <StickButton panelId={props.panelId} />
+    <QuietSlot quiet={props.panelId !== 'references'}>
       <Button
         variant="ghost"
         size="icon"
         aria-label={`${props.label} 창 떼기`}
         title="창으로 떼기"
-        className={cn(props.solveScreen && 'max-shell:hidden')}
+        className={cn(
+          props.solveScreen &&
+            props.panelId !== 'references' &&
+            'max-shell:hidden'
+        )}
         onClick={onFloat}
       >
         <ExternalLink
@@ -240,7 +265,8 @@ export const FloatingWindowHead = ({
     {sheetOnly && <span className="mr-auto" />}
     {!sheetOnly && (
       <>
-        <QuietSlot quiet>
+        <StickButton panelId={props.panelId} />
+        <QuietSlot quiet={props.panelId !== 'references'}>
           <Button
             variant="ghost"
             size="icon"

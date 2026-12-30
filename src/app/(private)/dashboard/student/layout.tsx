@@ -1,5 +1,7 @@
 import { ReactNode } from 'react';
 
+import { StudentGate } from '@/features/app-shell/components/student-gate';
+import { fetchMemberRole } from '@/shared/lib';
 import { assertDashboardRole } from '@/shared/lib/assert-dashboard-role';
 
 /**
@@ -10,6 +12,11 @@ import { assertDashboardRole } from '@/shared/lib/assert-dashboard-role';
 export default async function StudentDashboardLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
+  // 선생님이 학생 주소로 들어오면 말없이 넘기지 않고 막힘 화면을 보인다(유저플로우 M83).
+  const session = await fetchMemberRole();
+  if (session.status === 'authenticated' && session.role === 'ROLE_TEACHER')
+    return <StudentGate kind="teacher" />;
+
   await assertDashboardRole('ROLE_STUDENT');
 
   return children;

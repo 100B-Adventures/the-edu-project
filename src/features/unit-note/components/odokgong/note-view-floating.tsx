@@ -354,6 +354,7 @@ const NoteLightbox = ({
   item: LinkedOpen;
   onClose: () => void;
 }) => {
+  const pressedInside = useRef(false);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!isDismissKey(event)) return;
@@ -372,7 +373,14 @@ const NoteLightbox = ({
       aria-label="노트 크게 보기"
       data-testid="note-lightbox"
       // A237: 어두운 바깥을 누르면 닫는다. 안쪽(그림·글)에서 올라온 누름은 지나친다.
-      onClick={(event) => event.target === event.currentTarget && onClose()}
+      // 안쪽 글을 끌다 바깥에서 놓은 것은 닫기가 아니다. 누르기 시작한 곳이 안쪽이면 닫지 않는다.
+      onPointerDown={(event) => {
+        pressedInside.current = event.target !== event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !pressedInside.current)
+          onClose();
+      }}
       className="shell:p-6 fixed inset-0 z-(--z-layer-dialog) flex items-center justify-center bg-black/60 p-3"
     >
       <figure className="rounded-card flex max-h-[92vh] w-full max-w-[min(53.75rem,96vw)] flex-col overflow-hidden bg-white">
