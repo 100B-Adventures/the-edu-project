@@ -165,3 +165,20 @@ describe('회원용 전자책 안내 창 — 산 회원에게만 숨긴다 (PRD 
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+describe('3.1.11 같은 방문에 한 번(A016)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    window.history.pushState({}, '', '/');
+    catalogMock.publicCatalog.mockResolvedValue({ ebookCourseId: 1003 });
+  });
+
+  test('T-EBN-A016 닫지 않고 떠났다 돌아와도 다시 뜨지 않는다', async () => {
+    const first = renderDialog();
+    await screen.findByRole('dialog', { name: '전자책 안내' });
+    first.unmount();
+    renderDialog();
+    expect(screen.queryByRole('dialog', { name: '전자책 안내' })).toBeNull();
+  });
+});

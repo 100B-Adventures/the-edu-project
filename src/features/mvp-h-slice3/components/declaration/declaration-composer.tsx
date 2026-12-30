@@ -13,6 +13,7 @@ import axios from 'axios';
 import { slice3Repository } from '../../api/slice3.repository';
 import type { Declaration, DeclarationKind } from '../../model/types';
 import { DECLARATION_KINDS } from './declaration-kinds';
+import { DeclarationNameChips } from './declaration-name-chips';
 import {
   DeclarationDisclosure,
   DeclarationPreview,
@@ -78,9 +79,6 @@ const recallSaved = (): number | null => {
     return null;
   }
 };
-
-/** 학교 밖 학생의 공개 표기(AC-68e). "자퇴"·"학교 밖"·"N수" 같은 낱말은 쓰지 않는다. */
-const NAME_CHIPS = ['수능 준비', '검정고시 준비', '고등 수학'] as const;
 
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -390,33 +388,12 @@ export const DeclarationComposer = ({
         body={body}
         nameChip={nameChip}
         hasPhoto={Boolean(photo)}
-      />
-      <div
-        role="group"
-        aria-label="공개 이름"
-        data-testid="declare-name-chips"
-        className="gap-inline-gap flex flex-wrap"
       >
-        {NAME_CHIPS.map((chip) => (
-          <Button
-            key={chip}
-            variant={nameChip === chip ? 'primary' : 'outlined'}
-            size="chip"
-            aria-pressed={nameChip === chip}
-            onClick={() => setNameChip(chip)}
-          >
-            {chip}
-          </Button>
-        ))}
-        <Button
-          variant={nameChip === null ? 'primary' : 'outlined'}
-          size="chip"
-          aria-pressed={nameChip === null}
-          onClick={() => setNameChip(null)}
-        >
-          표시 안 함
-        </Button>
-      </div>
+        <DeclarationNameChips
+          value={nameChip}
+          onChange={setNameChip}
+        />
+      </DeclarationPreview>
       {nameChip && (
         <p
           data-testid="declare-name-note"

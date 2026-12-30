@@ -158,3 +158,15 @@ describe('자기선언 쓰기 칸 A053·A211(시안 declare.html)', () => {
     );
   });
 });
+
+describe('3.1.11 이름 칩 자리(시안 declare.html)', () => {
+  it('T-DCL-3111 이름 칩은 공개될 모습 카드 안에 있고 고른 칩은 검정 바탕이다', () => {
+    open();
+    const chip = screen.getByRole('button', { name: '검정고시 준비' });
+    fireEvent.click(chip);
+    expect(
+      screen.getByTestId('declare-preview').parentElement
+    ).toContainElement(screen.getByTestId('declare-name-chips'));
+    expect(chip).toHaveClass('bg-text-main');
+  });
+});

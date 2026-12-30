@@ -2,13 +2,22 @@ import { useCallback, useEffect, useState } from 'react';
 
 type Position = { left: number; top: number };
 
-/** 창 전체가 화면 안에 남는 자리(A128). 화면보다 큰 창은 왼쪽 위를 맞춘다. */
+/** 따라오는 앱 머리줄의 아래 끝. 창이 그 뒤로 들어가면 창 머리를 다시 잡을 수 없다. */
+const topLimit = () => {
+  // 숨은 머리줄(높이 0)은 건너뛰고 화면에 보이는 첫 머리줄을 쓴다.
+  const bar = Array.from(document.querySelectorAll('[data-ink-top-bar]'))
+    .map((node) => node.getBoundingClientRect())
+    .find((rect) => rect.height > 0);
+  return Math.max(0, bar?.bottom ?? 0);
+};
+
+/** 창 전체가 화면 안(머리줄 아래)에 남는 자리(A128). 화면보다 큰 창은 왼쪽 위를 맞춘다. */
 const within = (
   { left, top }: Position,
   box: { width: number; height: number }
 ): Position => ({
   left: Math.max(0, Math.min(window.innerWidth - box.width, left)),
-  top: Math.max(0, Math.min(window.innerHeight - box.height, top)),
+  top: Math.max(topLimit(), Math.min(window.innerHeight - box.height, top)),
 });
 
 /**

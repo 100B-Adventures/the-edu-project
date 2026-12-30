@@ -142,4 +142,17 @@ describe('A237 크게 보기 바깥 누름', () => {
     expect(screen.queryByTestId('note-lightbox')).toBeNull();
     expect(linked()).toBeInTheDocument();
   });
+
+  it('T-NV-LBX-3111 안쪽 글을 끌다 바깥에서 놓으면 닫히지 않는다', () => {
+    show();
+    click('note-open-linked');
+    fireEvent.click(screen.getByRole('button', { name: '노트 펼치기' }));
+    const box = screen.getByTestId('note-lightbox');
+    fireEvent.pointerDown(screen.getByText('아직 노트가 없어요'));
+    fireEvent.click(box);
+    expect(screen.getByTestId('note-lightbox')).toBeInTheDocument();
+    fireEvent.pointerDown(box);
+    fireEvent.click(box);
+    expect(screen.queryByTestId('note-lightbox')).toBeNull();
+  });
 });
