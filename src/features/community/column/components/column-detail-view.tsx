@@ -48,7 +48,7 @@ export default function ColumnDetailView({
   const isError = isPrivate ? privateError : publicError;
 
   if (isLoading) return <div>로딩 중...</div>;
-  if (isError) return <div>데이터를 불러올 수 없습니다.</div>;
+  if (isError && !data) return <div>데이터를 불러올 수 없습니다.</div>;
   if (!data) return null;
 
   const content = parseEditorContent(data.resolvedContent.content);
@@ -79,7 +79,9 @@ export default function ColumnDetailView({
         <h1 className="font-title-heading mb-4">{data.title}</h1>
         <div className="text-text-sub2 font-label-normal mb-6 flex gap-4">
           <span>{data.authorName ?? data.authorNickname ?? '알 수 없음'}</span>
-          <span>{getRelativeTimeString(data.regDate)}</span>
+          <span suppressHydrationWarning>
+            {getRelativeTimeString(data.regDate)}
+          </span>
           <span>조회 {data.viewCount}</span>
           <span>좋아요 {data.likeCount}</span>
         </div>
@@ -93,7 +95,10 @@ export default function ColumnDetailView({
             </span>
           ))}
         </div>
-        <TextViewer value={content} />
+        <TextViewer
+          value={content}
+          serverText
+        />
 
         {/* 좋아요 버튼 */}
         {!isPrivate && (

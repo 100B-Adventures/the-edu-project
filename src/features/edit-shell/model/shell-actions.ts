@@ -13,6 +13,8 @@ export type EditShellActions = {
   /** 지금 보기(시험지형 · 문제 크게 · 반반 · 풀이 크게) */
   view: EditViewMode;
   full: boolean;
+  /** 1024~1279 전체 화면 머리가 두 줄인 화면인가. */
+  twoRowFull?: boolean;
   setFull: (next: boolean) => void;
   /** 집중 모드(왼쪽 메뉴·머리줄·아래 탭을 치우고 얇은 줄 하나만, paper-shell 부품 2). 종이 화면 공용. */
   focus: boolean;

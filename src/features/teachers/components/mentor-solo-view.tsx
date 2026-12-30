@@ -60,7 +60,9 @@ export function MentorSoloView() {
               size="large"
               className="w-full md:w-fit"
             >
-              <Link href={PUBLIC.CONSULT.INDEX}>조성진 선생님께 상담 신청</Link>
+              <Link href={PUBLIC.CONSULT.INDEX}>
+                {MENTOR_PROFILE.name} 선생님께 상담 신청
+              </Link>
             </Button>
             <p className="font-label-normal text-text-sub2">
               상담 신청만으로는 어떤 권한도 생기지 않아요 — 그냥 선생님을 찾는
@@ -99,7 +101,9 @@ export function MentorSoloView() {
             variant="outlined"
             size="medium"
           >
-            <Link href={PUBLIC.COURSE.LIST}>조성진 선생님의 코스 보기</Link>
+            <Link href={PUBLIC.COURSE.LIST}>
+              {MENTOR_PROFILE.name} 선생님의 코스 보기
+            </Link>
           </Button>
         </div>
       </div>

@@ -1,14 +1,13 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { Button } from '@/shared/components/ui/button';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { cn } from '@/shared/lib';
-import { AlertTriangle, FileText } from 'lucide-react';
-
 import { isAxiosError } from 'axios';
+import { AlertTriangle, FileText } from 'lucide-react';
 
 import { slice3Repository } from '../../api/slice3.repository';
 import { useSlice3Resource } from '../../hooks/use-slice3-resource';
@@ -193,15 +192,14 @@ export const DeclarationList = ({
   signedIn?: boolean;
 }) => {
   const [filter, setFilter] = useState<KindFilter>('ALL');
-  const load = useCallback(
-    () =>
-      slice3Repository
-        .feed('DECLARATION')
-        .then((items) => ({ items, refreshKey })),
-    [refreshKey]
-  );
+  const load = useCallback(() => slice3Repository.feed('DECLARATION'), []);
   const resource = useSlice3Resource(load);
-  const items = resource.data?.items ?? [];
+  // 새로 올린 뒤에는 같은 조회를 다시 부른다. 그동안 보던 목록은 둔다.
+  const { reload } = resource;
+  useEffect(() => {
+    if (refreshKey > 0) void reload();
+  }, [refreshKey, reload]);
+  const items = resource.data ?? [];
   // 목록 필터는 시안 3칩(전체 · 회고·다짐 · 실행 기록). 각오·계획은 전체에서만 보인다. 4종은 쓰기 칸(composer)에 그대로 있다.
   // '실행 기록'(3.1.9 declare 필터)은 공개 목록 응답에 실행 기록 값이 없어 항상 빈 상태다. 값을 지어내지 않는다.
   const shown =
@@ -218,7 +216,9 @@ export const DeclarationList = ({
   return (
     <div className="flex flex-col gap-5 pt-4">
       <header className="gap-content-gap flex flex-wrap items-baseline">
-        <h1 className="font-display-2 text-text-main">자기선언</h1>
+        <h1 className="text-odok-section text-text-main font-black tracking-tight">
+          자기선언
+        </h1>
         <small className="font-body2-heading text-gray-9">
           패드·종이 사진과 한 줄 다짐 · 익명
         </small>
@@ -237,11 +237,12 @@ export const DeclarationList = ({
             key={chip.id}
             variant="outlined"
             size="chip"
-            className={
-              filter === chip.id
-                ? 'border-text-main bg-text-main hover:bg-text-main text-white'
-                : undefined
-            }
+            // 시안 declare.html .flt button: 1024 이상 높이 36·14px(1023 이하는 누름 규칙 44)
+            className={cn(
+              'declare-filter-chip shell:h-9',
+              filter === chip.id &&
+                'border-text-main bg-text-main hover:bg-text-main text-white'
+            )}
             aria-pressed={filter === chip.id}
             onClick={() => setFilter(chip.id)}
           >
@@ -272,9 +273,7 @@ export const DeclarationList = ({
         />
       ) : shown.length ? (
         <div
-          className={cn(
-            'grid grid-cols-1 gap-4 md:grid-cols-2'
-          )}
+          className={cn('grid grid-cols-1 gap-4 md:grid-cols-2')}
           data-testid="declare-cards"
         >
           {shown.map((item) => (

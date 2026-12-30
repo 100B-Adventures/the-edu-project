@@ -7,7 +7,7 @@ import {
   consultationCaseKeys,
   repository,
 } from '@/entities/consultation-lead';
-import { PUBLIC } from '@/shared/constants';
+import { PUBLIC, TEACHER } from '@/shared/constants';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, MessageSquareText } from 'lucide-react';
 
@@ -35,8 +35,8 @@ export function ConsultCaseRows({
             <span className="flex min-w-0 flex-col">
               <b className="font-body1-heading line-clamp-1">{c.question}</b>
               <span className="font-caption-normal text-text-sub2">
-                {topicOf(c.category)} · 답변 공개 · 도움이 됐어요{' '}
-                {c.likeCount} · 댓글 {c.commentCount}
+                {topicOf(c.category)} · 답변 공개 · 도움이 됐어요 {c.likeCount}{' '}
+                · 댓글 {c.commentCount}
               </span>
             </span>
             <ChevronRight
@@ -104,7 +104,7 @@ export function ConsultCases({
               : '아직 올라온 답이 없어요. 지어낸 글로 채우지 않아요'}
           </p>
           <p className="font-body2-normal text-text-sub2">
-            첫 고민을 남겨 주세요. 조성진 선생님이 직접 확인합니다.
+            첫 고민을 남겨 주세요. {TEACHER.honorific}이 직접 확인합니다.
           </p>
         </div>
       ) : (

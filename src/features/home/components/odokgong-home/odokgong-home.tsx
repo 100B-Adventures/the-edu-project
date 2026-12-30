@@ -18,6 +18,7 @@ import { HomeDeclarations } from '@/features/home/components/odokgong-home/home-
 import { HomeNoteFan } from '@/features/home/components/odokgong-home/home-note-fan';
 import { PublicEntryCards } from '@/features/home/components/odokgong-home/public-entry-cards';
 import { TeacherVideoStrip } from '@/features/home/components/odokgong-home/teacher-video-strip';
+import { useEbookOwnedQuery } from '@/features/home/components/odokgong-home/use-ebook-owned-query';
 import {
   DEFAULT_HERO_VARIANT,
   HOME_HERO_COPY,
@@ -84,8 +85,11 @@ const ResumeLine = () => {
 /** 로그인 학생의 58일·1:1 유형에 맞춰 버튼을 바꾼다(시안 r-paid·r-one). 유형을 못 읽으면 비로그인과 같다. */
 const StudentEntryCards = () => {
   const { data } = useShellTrackQuery(true);
+  // 못 읽었거나 아직이면 안 산 것으로 본다(지금 문구 그대로).
+  const library = useEbookOwnedQuery();
   return (
     <PublicEntryCards
+      ownsEbook={Boolean(library.data?.length)}
       track={data?.track}
       roomId={data?.primaryStudyRoomId}
     />
@@ -391,18 +395,30 @@ export const OdokgongHome = () => {
           <p className="font-label-heading text-orange-9">
             {STUDY_FLOW_HEADING.eyebrow}
           </p>
-          <h2 className="font-title-heading font-odok-heavy text-gray-12 whitespace-pre-line">
+          <h2 className="text-odok-how-title-mobile shell:text-odok-how-title font-odok-heavy text-gray-12 leading-tight tracking-tight whitespace-pre-line">
             {STUDY_FLOW_HEADING.title}
           </h2>
         </div>
-        <ol className="gap-block-gap flex flex-col">
-          {STUDY_FLOW_FOUR.map((step) => (
+        {/* 시안 .hs: 1024 이상에서 짝수 줄은 그림이 왼쪽, 글이 오른쪽 */}
+        <ol className="mt-3 flex flex-col gap-10">
+          {STUDY_FLOW_FOUR.map((step, index) => (
             <li
               key={step.title}
-              className="gap-grid-gap tablet:grid-cols-2 grid grid-cols-1 items-center"
+              data-flipped={index % 2 === 1 || undefined}
+              className={cn(
+                'gap-grid-gap shell:gap-10 grid grid-cols-1 items-center',
+                index % 2 === 1
+                  ? 'shell:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]'
+                  : 'shell:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]'
+              )}
             >
-              <div className="gap-content-gap flex flex-col">
-                <h3 className="font-headline1-heading font-odok-heavy text-text-main">
+              <div
+                className={cn(
+                  'gap-content-gap flex flex-col',
+                  index % 2 === 1 && 'shell:order-2'
+                )}
+              >
+                <h3 className="text-odok-how-step-mobile shell:text-odok-how-step font-odok-heavy text-text-main leading-tight tracking-tight">
                   {step.title}
                 </h3>
                 <p className="font-body1-normal text-gray-10">{step.body}</p>

@@ -6,7 +6,7 @@ import {
 } from '@/entities/consultation-lead';
 import { Button } from '@/shared/components/ui';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
-import { PUBLIC } from '@/shared/constants';
+import { PUBLIC, TEACHER } from '@/shared/constants';
 import { ChevronLeft, Pencil } from 'lucide-react';
 
 import { ConsultCaseRows } from './consult-cases';
@@ -38,12 +38,12 @@ export function ConsultCaseArticle({
     paragraphs.length > 1 && first.length <= 60 && !first.includes('\n');
   return (
     <article
-      className="mx-auto flex w-full max-w-reading flex-col gap-6 px-4 py-8 md:px-8"
+      className="max-w-reading mx-auto flex w-full flex-col gap-6 px-4 py-8 md:px-8"
       data-testid="consult-case-article"
     >
       <Link
         href={PUBLIC.CONSULT.INDEX}
-        className="font-caption-normal text-text-sub2 inline-flex min-h-touch-min items-center gap-1 self-start"
+        className="font-caption-normal text-text-sub2 min-h-touch-min inline-flex items-center gap-1 self-start"
       >
         <ChevronLeft
           className="size-4"
@@ -60,7 +60,7 @@ export function ConsultCaseArticle({
         &quot;{detail.question}&quot;에 대한 답
       </h1>
       <p className="font-body2-normal text-text-sub2">
-        <b className="text-text-main">조성진 선생님</b> ·{' '}
+        <b className="text-text-main">{TEACHER.honorific}</b> ·{' '}
         {publishedLabel(detail.publishedAt)} 발행
       </p>
 

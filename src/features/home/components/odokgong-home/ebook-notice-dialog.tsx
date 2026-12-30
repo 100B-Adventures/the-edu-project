@@ -12,9 +12,31 @@ import { useQuery } from '@tanstack/react-query';
 import { Ticket, X } from 'lucide-react';
 
 import { EBOOK_NOTICE } from '../../content/odokgong-home';
+import { useEbookOwnedQuery } from './use-ebook-owned-query';
 
 const STORAGE_KEY = 'odok.home.ebook-notice.hide-until';
+const CLOSED_KEY = 'odok.home.ebook-notice.closed';
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** 저장(또는 읽기)이 막힌 브라우저에서 닫은 기록(화면 이동 사이에만 남는다). */
+let closedInMemory = false;
+
+/** 이번 방문(같은 탭 세션)에서 이미 닫았는가(A016). */
+const readClosed = () => {
+  try {
+    return closedInMemory || window.sessionStorage.getItem(CLOSED_KEY) === '1';
+  } catch {
+    return closedInMemory;
+  }
+};
+
+const writeClosed = () => {
+  try {
+    window.sessionStorage.setItem(CLOSED_KEY, '1');
+  } catch {
+    closedInMemory = true;
+  }
+};
 
 const readHidden = () => {
   try {
@@ -31,7 +53,7 @@ const writeHidden = (days: number) => {
       String(Date.now() + days * DAY_MS)
     );
   } catch {
-    /* 저장이 막혀도 이번 방문에서만 닫힌다 */
+    /* 저장이 막혀도 이번 방문 닫기 기록(writeClosed)은 남는다 */
   }
 };
 
@@ -58,7 +80,7 @@ export const EbookNoticeDialog = ({
     if (!enabled || !ebookOffered) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('entry') || params.get('ref')) return;
-    if (readHidden()) return;
+    if (readHidden() || readClosed()) return;
     setOpen(true);
   }, [enabled, ebookOffered]);
 
@@ -67,7 +89,9 @@ export const EbookNoticeDialog = ({
   useLayoutEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key !== 'Escape') return;
+      writeClosed();
+      setOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -76,6 +100,7 @@ export const EbookNoticeDialog = ({
   if (!open) return null;
   const close = (days = 0) => {
     if (days > 0) writeHidden(days);
+    writeClosed();
     setOpen(false);
   };
 
@@ -163,12 +188,7 @@ export const EbookNoticeDialog = ({
  * 서재 조회가 실패하면 열지 않는다(산 사람에게 잘못 띄우는 쪽이 더 나쁘다).
  */
 export const MemberEbookNotice = () => {
-  const library = useQuery({
-    queryKey: ['home', 'ebook-owned'],
-    queryFn: () => slice3Repository.library(),
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  });
+  const library = useEbookOwnedQuery();
   return (
     <EbookNoticeDialog
       enabled={library.isSuccess && library.data.length === 0}

@@ -111,7 +111,17 @@ export const CheckoutCouponBox = ({
             )}
           </>
         ) : (
-          '실전편 메일을 받았다면 메일 속 링크로 들어오면 무료예요'
+          <>
+            실전편 메일을 받았다면 메일 속 링크로 들어오면 무료예요{' · '}
+            {/* 시안 checkout.html: 쿠폰이 없는 사람이 실전편을 받는 화면(pub.ebook)으로 간다. 결제를 시작하지 않는다. */}
+            <Link
+              href="/ebook"
+              data-testid="checkout-coupon-get"
+              className="text-orange-10 min-h-touch-min -my-2.5 inline-flex items-center align-baseline font-bold underline"
+            >
+              실전편 받기
+            </Link>
+          </>
         )}
       </p>
       {reissueNote && (

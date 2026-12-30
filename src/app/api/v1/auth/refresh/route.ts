@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { serverEnv } from '@/shared/constants/api';
 import { applySetCookies } from '@/shared/lib';
+import { clientAddressHeaders } from '@/shared/lib/bff/client-address';
 import {
   refreshWaitCookie,
   safeNextPath,
@@ -12,7 +13,10 @@ const requestBackendRefresh = (request: NextRequest) => {
   const cookieHeader = request.headers.get('cookie');
   return fetch(`${serverEnv.backendApiUrl}/auth/refresh`, {
     method: 'GET',
-    headers: cookieHeader ? { Cookie: cookieHeader } : undefined,
+    headers: {
+      ...clientAddressHeaders(request.headers),
+      ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+    },
     cache: 'no-store',
   });
 };

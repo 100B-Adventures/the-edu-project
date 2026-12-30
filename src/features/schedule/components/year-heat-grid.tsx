@@ -86,7 +86,8 @@ export const YearHeatGrid = ({
             {Array.from({ length: DAYS_PER_ROW }, (_, index) => (
               <i
                 key={index}
-                className="font-caption-heading text-gray-9 not-italic"
+                // 칸보다 넓은 두 자리 날짜도 한 줄로, 칸 가운데에 놓는다.
+                className="font-caption-heading text-gray-9 flex justify-center whitespace-nowrap not-italic"
               >
                 {dayRulerLabel(index + 1)}
               </i>

@@ -339,14 +339,29 @@ describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 
 describe('mvph 디자인 QA F11: 문제 올리기 메뉴', () => {
   afterEach(() => cleanup());
 
-  it('열면 메뉴가 화면 안에 들어오도록 끌어올린다', async () => {
-    const scrollIntoView = vi.fn();
-    const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = scrollIntoView;
+  // 위·아래 배치와 화면 안 맞춤은 공용 메뉴의 위치 계산이 한다(크기가 0 인 jsdom 에서는 방향을 못 본다. 실화면에서 확인).
+  it('열면 화면에 맞춰 붙는 공용 메뉴로 뜬다', async () => {
     renderWithProviders(<ReviewImportMenu />);
     await userEvent.click(screen.getByTestId('review-import-open'));
-    expect(screen.getByRole('menu').className).toContain('scroll-mb-28');
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
-    Element.prototype.scrollIntoView = original;
+    expect(screen.getByRole('menu')).toHaveAttribute('data-side');
+  });
+});
+
+describe('문제 올리기 메뉴 닫기', () => {
+  afterEach(() => cleanup());
+
+  it.each([
+    [
+      'Esc',
+      (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}'),
+    ],
+    ['바깥 누름', () => fireEvent.pointerDown(document.body)],
+  ])('%s 로 닫힌다', async (_name, dismiss) => {
+    const user = userEvent.setup();
+    renderWithProviders(<ReviewImportMenu />);
+    await user.click(screen.getByTestId('review-import-open'));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await dismiss(user);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 });

@@ -12,7 +12,12 @@ import axios from 'axios';
 
 import { slice3Repository } from '../../api/slice3.repository';
 import type { Declaration, DeclarationKind } from '../../model/types';
-import { DECLARATION_KINDS, declarationKindLabel } from './declaration-kinds';
+import { DECLARATION_KINDS } from './declaration-kinds';
+import {
+  DeclarationDisclosure,
+  DeclarationPreview,
+} from './declaration-preview';
+import { DeclarationWeeklySwitch } from './declaration-weekly-switch';
 
 export const declarationEvaluation = (
   declaration: Declaration,
@@ -322,7 +327,7 @@ export const DeclarationComposer = ({
         <Button
           variant="unstyled"
           size="none"
-          className="border-odok-acc-line bg-orange-1 text-orange-11 rounded-card font-body2-heading min-h-21 w-full border-2 border-dashed"
+          className="border-odok-acc-line bg-orange-1 text-orange-11 rounded-card font-body2-heading h-21 min-h-21 w-full border-2 border-dashed"
           onClick={() => fileInput.current?.click()}
         >
           {photo ? '다른 사진으로 바꾸기' : '사진을 찍거나 올리기'}
@@ -379,39 +384,13 @@ export const DeclarationComposer = ({
           만 14세 미만은 지금 공개할 수 없어요. 나만 보기로 저장돼요.
         </p>
       )}
-      <section
-        aria-label="공개 전 안내"
-        data-testid="declare-disclosure"
-        className="bg-gray-1 rounded-card p-content-gap gap-content-gap flex flex-col"
-      >
-        <h3 className="font-body2-heading text-text-main">
-          공개하면 왜 좋은가요
-        </h3>
-        <ul className="font-body2-normal text-text-main gap-content-gap flex flex-col">
-          <li>
-            <b>남에게 보인 약속은 다시 시작할 핑계를 줄여요.</b> 한 줄이 다음
-            공부의 시작점이 돼요.
-          </li>
-          <li>
-            <b>이름·학교·성적은 보이지 않아요.</b> 언제든 나만 보기로 돌릴 수
-            있어요.
-          </li>
-        </ul>
-      </section>
-      <div
-        aria-label="공개될 모습 미리보기"
-        data-testid="declare-preview"
-        className="border-line-line1 rounded-card p-content-gap gap-content-gap flex flex-col border"
-      >
-        <small className="font-caption-heading text-gray-9">공개될 모습</small>
-        <span className="font-caption-heading text-gray-9">
-          {declarationKindLabel(kind) ?? '다짐'} · 익명
-          {nameChip ? ` · ${nameChip}` : ''}
-        </span>
-        <q className="font-body1-heading text-text-main [quotes:none]">
-          {body.trim().split(/\r?\n/)[0] || '여기에 쓴 첫 줄이 보여요'}
-        </q>
-      </div>
+      <DeclarationDisclosure />
+      <DeclarationPreview
+        kind={kind}
+        body={body}
+        nameChip={nameChip}
+        hasPhoto={Boolean(photo)}
+      />
       <div
         role="group"
         aria-label="공개 이름"
@@ -447,20 +426,10 @@ export const DeclarationComposer = ({
           익명으로만 보여요.
         </p>
       )}
-      <Button
-        variant="outlined"
-        data-testid="declare-weekly-toggle"
-        aria-pressed={weeklyLog}
-        onClick={() => setWeeklyLog((value) => !value)}
-        className="h-auto flex-col items-start"
-      >
-        <span className="font-body2-heading">이번 주 기록 함께 보이기</span>
-        <small className="font-caption-normal text-gray-9">
-          {weeklyLog
-            ? '켜졌어요 · 기록이 있는 주만 공개 글에 함께 보여요'
-            : '꺼져 있어요 · 기록이 없는 주는 표시하지 않아요'}
-        </small>
-      </Button>
+      <DeclarationWeeklySwitch
+        checked={weeklyLog}
+        onToggle={() => setWeeklyLog((value) => !value)}
+      />
       {photo && (
         <label className="font-body2-normal text-text-main min-h-touch-min flex items-center gap-3">
           <TouchCheckbox
@@ -475,8 +444,12 @@ export const DeclarationComposer = ({
         공개하면 이름 대신 학년만 보여요. 학교·얼굴·연락처는 가려 주세요. 순위나
         점수는 만들지 않아요.
       </p>
-      <div className="gap-inline-gap flex flex-wrap">
+      <div
+        data-testid="declare-actions"
+        className="gap-inline-gap flex flex-col"
+      >
         <Button
+          className="w-full"
           onClick={() => save(true)}
           isLoading={action === 'public'}
           disabled={busy || under14 || publishBlocked}
@@ -486,6 +459,7 @@ export const DeclarationComposer = ({
         </Button>
         <Button
           variant="outlined"
+          className="w-full"
           onClick={() => save(false)}
           isLoading={action === 'private'}
           disabled={busy}

@@ -21,6 +21,8 @@ export type TextViewerProps = {
   value: TextEditorValue;
   onFileDownloadBlocked?: () => void;
   blockFileDownload?: boolean;
+  /** 편집기가 뜨기 전(서버 HTML)에도 본문 글자를 낸다. */
+  serverText?: boolean;
 };
 
 /** 툴바 Props */

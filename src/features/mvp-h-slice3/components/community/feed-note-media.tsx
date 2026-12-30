@@ -33,13 +33,14 @@ export const FeedNoteMedia = ({
   const { photo, onLoad } = useNotePhoto(item.redactedImageUrl);
   return (
     <div
-      className={`bg-gray-1 relative w-full overflow-hidden ${ratioClass}`}
+      className={`bg-gray-2 relative w-full overflow-hidden ${ratioClass}`}
       data-testid="feed-note-media"
     >
       {photo ? (
         <PublicRedactedNoteImage
           redactedImageUrl={photo}
           onLoad={onLoad}
+          loading="lazy"
           alt={`${item.title} 가림 사본`}
           className="size-full rounded-none object-cover object-top"
         />

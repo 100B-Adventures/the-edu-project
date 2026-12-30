@@ -15,7 +15,7 @@ export const NotePhotoCard = ({ item }: { item: FeedItem }) => {
 
   return (
     <article
-      className="border-line-line1 bg-system-background-alt rounded-card flex flex-col overflow-hidden border"
+      className="flex flex-col"
       data-testid="feed-photo-card"
     >
       <Link
@@ -25,10 +25,10 @@ export const NotePhotoCard = ({ item }: { item: FeedItem }) => {
       >
         <FeedNoteMedia
           item={item}
-          ratioClass="aspect-[3/4]"
+          ratioClass="rounded-card aspect-[3/4]"
           badgeLabel={noteKindLabel(item)}
         />
-        <span className="gap-inline-gap p-card-pad flex flex-col">
+        <span className="gap-inline-gap pt-content-gap flex flex-col">
           <b className="font-body2-heading text-text-main line-clamp-2">
             {item.title}
           </b>

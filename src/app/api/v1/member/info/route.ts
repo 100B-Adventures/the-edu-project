@@ -1,8 +1,9 @@
 import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 import { serverEnv } from '@/shared/constants/api';
 import { applySetCookies, extractErrorMessage, safeJson } from '@/shared/lib';
+import { clientAddressHeaders } from '@/shared/lib/bff/client-address';
 import {
   SESSION_COOKIE_MISSING,
   SESSION_HINT_COOKIE,
@@ -10,7 +11,7 @@ import {
 
 if (!serverEnv.backendApiUrl) throw new Error('BASE_URL is not defined');
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const cookieJar = await cookies();
   const token = cookieJar.get('Authorization') ?? cookieJar.get('sid');
   if (!token) {
@@ -32,7 +33,10 @@ export async function GET() {
 
   const infoResponse = await fetch(`${serverEnv.backendApiUrl}/members/info`, {
     method: 'GET',
-    headers: cookieHeader ? { Cookie: cookieHeader } : undefined,
+    headers: {
+      ...clientAddressHeaders(request.headers),
+      ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+    },
     cache: 'no-store',
   });
 

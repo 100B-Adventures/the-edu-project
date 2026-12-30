@@ -13,8 +13,10 @@ import { BookOpen } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useLevelReload } from '../hooks/use-level-reload';
+import { pendingLoad, useSessionWait } from '../hooks/use-session-wait';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
 import { nextChapterNo } from '../model/chapter-nav';
+import type { Ebook, EbookChapter } from '../model/types';
 import { SanitizedChapterBody } from './chapter-body';
 import { EbookPurchaseBox } from './ebook-purchase-box';
 import { LibraryReader } from './library-reader';
@@ -50,10 +52,15 @@ const EmptyShelfAction = () => {
 export const EbookLibraryPage = () => {
   const { status } = useSession();
   const purchased = status === 'authenticated';
+  const waiting = useSessionWait();
   const load = useCallback(
     () =>
-      purchased ? slice3Repository.library() : slice3Repository.publicLibrary(),
-    [purchased]
+      waiting
+        ? pendingLoad<Ebook[]>()
+        : purchased
+          ? slice3Repository.library()
+          : slice3Repository.publicLibrary(),
+    [purchased, waiting]
   );
   const resource = useSlice3Resource(load);
   if (
@@ -75,16 +82,21 @@ export const EbookLibraryPage = () => {
       <main className="px-section-gap pt-odok-library-empty-top">
         <section
           data-testid="library-empty"
-          className="max-w-odok-library-empty p-odok-library-empty-pad border-line-line1 gap-block-gap rounded-odok-done-card mx-auto flex w-full flex-col items-center border border-dashed text-center"
+          className="max-w-odok-library-empty p-odok-library-empty-pad border-line-line1 rounded-odok-done-card mx-auto flex w-full flex-col items-center gap-4.5 border border-dashed text-center"
         >
-          <BookOpen
-            aria-hidden="true"
-            className="size-odok-done-next-icon text-gray-9"
-          />
-          <b className="font-headline1-heading font-odok-heavy text-text-main">
+          {/* 시안 library.html 빈 칸(실측): 아이콘 줄 48 · 18 · 제목 22px · 22 · 단추 */}
+          <span className="flex h-12 items-start">
+            <BookOpen
+              aria-hidden="true"
+              className="size-odok-done-next-icon text-gray-9"
+            />
+          </span>
+          <b className="text-odok-section-sm font-odok-heavy text-gray-10 leading-normal">
             서재가 비어 있어요
           </b>
-          <EmptyShelfAction />
+          <span className="mt-1 flex justify-center empty:hidden">
+            <EmptyShelfAction />
+          </span>
         </section>
       </main>
     );
@@ -182,15 +194,22 @@ export const EbookChapterPage = ({
 }) => {
   const { status } = useSession();
   const purchased = status === 'authenticated';
+  const waiting = useSessionWait();
   const load = useCallback(
     () =>
-      purchased
-        ? slice3Repository.chapter(ebookId, chapterNo)
-        : slice3Repository.previewChapter(ebookId, chapterNo),
-    [ebookId, chapterNo, purchased]
+      waiting
+        ? pendingLoad<EbookChapter>()
+        : purchased
+          ? slice3Repository.chapter(ebookId, chapterNo)
+          : slice3Repository.previewChapter(ebookId, chapterNo),
+    [ebookId, chapterNo, purchased, waiting]
   );
   const resource = useSlice3Resource(load);
-  const loadLibrary = useCallback(() => slice3Repository.library(), []);
+  // 다음 장 계산에 쓰는 회원 서재. 로그인한 사람만 묻는다.
+  const loadLibrary = useCallback(
+    () => (purchased ? slice3Repository.library() : Promise.resolve([])),
+    [purchased]
+  );
   const library = useSlice3Resource(loadLibrary);
   const next = nextChapterNo(
     chapterNo,

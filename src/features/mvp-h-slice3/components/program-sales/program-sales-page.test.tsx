@@ -119,3 +119,37 @@ describe('58일 판매 한 쪽 화면 (시안 3.1.9 pub.sales, screen-diff G절)
     ).toHaveAttribute('href', '/level');
   });
 });
+
+describe('58일 판매 화면 시안 모양 (디자인 판정 S1~S7)', () => {
+  test('T-PGM-6 고르기 6칸마다 체크 네모가 있고 자주 묻는 것은 첫 항목만 펼친 채다', () => {
+    render(<ProgramSalesPage />);
+    expect(screen.getAllByTestId('program-pain-box')).toHaveLength(6);
+    const items = screen.getByTestId('program-faq').querySelectorAll('details');
+    expect([...items].map((item) => item.open)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  test('T-PGM-6b 자주 묻는 것은 하나만 열리도록 같은 name 으로 묶인다(흐름 A022)', () => {
+    render(<ProgramSalesPage />);
+    const items = screen.getByTestId('program-faq').querySelectorAll('details');
+    expect(
+      new Set([...items].map((item) => item.getAttribute('name')))
+    ).toEqual(new Set(['program-faq-answers']));
+  });
+
+  test('T-PGM-7 조건 한 줄은 열기 전까지 가리고, 열면 보인다', async () => {
+    const user = userEvent.setup();
+    render(<ProgramSalesPage />);
+    const hint = screen.getByTestId('program-gate-hint');
+    expect(hint).toHaveAttribute('aria-hidden', 'true');
+    await user.click(screen.getByRole('button', { name: '한 줄 열어 보기' }));
+    expect(hint).toHaveAttribute('aria-hidden', 'false');
+  });
+});

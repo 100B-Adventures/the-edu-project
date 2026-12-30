@@ -16,6 +16,7 @@ import {
   createDockState,
   dockReducer,
 } from '../model/dock-reducer';
+import { headerClass } from '../model/header-class';
 import {
   DEFAULT_FLOAT_SIZE,
   RAIL_WINDOW_SIZE,
@@ -29,6 +30,7 @@ import { EditShellActionsContext } from '../model/shell-actions';
 import { useFloatingDrag } from '../model/use-floating-drag';
 import { belowOverlay, useOverlayInset } from '../model/use-overlay-inset';
 import { useShellPersistence } from '../model/use-shell-persistence';
+import { useWindowStack } from '../model/use-window-stack';
 import { overProblemPlacement } from '../model/window-placement';
 import { ConceptNotePanel } from './concept-note-panel';
 import { EditRail } from './edit-rail';
@@ -95,6 +97,7 @@ export const EditShell = ({
   defaultView = 'split',
   showLogo = true,
   showViewSwitch = true,
+  oneLineFull = false,
   viewStorageKey = 'odk.solve.view',
   onFullChange,
   onRailOpenRequest,
@@ -128,6 +131,8 @@ export const EditShell = ({
   showLogo?: boolean;
   /** 시안 note.write 는 보기 전환 4칸을 숨긴다(solve.html:288 `body.s-write .modes`). */
   showViewSwitch?: boolean;
+  /** 전체 화면 머리를 1024~1279 에서도 한 줄로 둔다(풀이 화면). */
+  oneLineFull?: boolean;
   /** 고른 보기를 남기는 키. 백지는 풀이와 따로 둔다(풀이에서 시험지형을 골라도 백지는 반반으로 열린다). */
   viewStorageKey?: string;
   /** 전체 화면이 켜지고 꺼질 때 알린다(셸 바깥 화면이 같은 상태를 따라가야 할 때). */
@@ -146,6 +151,8 @@ export const EditShell = ({
   // 첫 화면은 서버와 같은 값으로 그리고, 브라우저에 남은 선택은 붙은 뒤에 불러온다(서버·브라우저 첫 화면이 달라 React #418 이 나던 것).
   const [view, setView] = useState<EditViewMode>(defaultView);
   const solveScreen = rail?.screen === 'solve' || rail?.screen === 'blank';
+  // 1024~1279 전체 화면의 두 줄 머리는 백지·풀이노트에 남긴다. 풀이 화면만 시안 solve.html 처럼 한 줄이다.
+  const twoRowFull = !oneLineFull;
   // 전체 화면은 머리 줄 '전체 화면' 단추와 Esc 로만 켜고 끈다(AC-77l · A078·A079·A103·A106, D-170).
   // 문제·풀이 칸 첫 누름은 전체 화면이 되지 않고, 펜은 전체 화면이 아니어도 첫 누름부터 쓴다(시안 solve.html:274·351·823~826 은 따르지 않음).
   const [full, setFull] = useState(false);
@@ -183,6 +190,9 @@ export const EditShell = ({
   ];
   const panelById = new Map(panels.map((panel) => [panel.id, panel]));
 
+  const floatingKeys = Object.keys(dock.floating).join(',');
+  const { zOrder, bringToFront } = useWindowStack(floatingKeys);
+
   // 한 번이라도 열린 창은 host 에 계속 그려 둔다(닫아도 상태 유지). 처음 열기 전에는 내용을 만들지 않는다.
   const openedRef = useRef(new Set<string>());
   const hostsRef = useRef(new Map<string, HTMLDivElement>());
@@ -194,6 +204,8 @@ export const EditShell = ({
     if (!host) {
       host = document.createElement('div');
       host.className = 'h-full';
+      // 창 내용은 portal 이라 React 누름 이벤트가 창 section 으로 올라가지 않는다. DOM 에서 직접 듣는다(A320).
+      host.addEventListener('pointerdown', () => bringToFront(panelId), true);
       hostsRef.current.set(panelId, host);
     }
     return host;
@@ -264,6 +276,7 @@ export const EditShell = ({
     view,
     full,
     setFull,
+    twoRowFull,
     focus,
     setFocus,
     focusSubSlot,
@@ -278,23 +291,6 @@ export const EditShell = ({
     shownFloating,
     inset
   );
-
-  // 떠 있는 창 겹침 순서(C6): 새로 뜬 창과 누른 창이 맨 앞. 뒤에 있는 창을 눌러도 앞으로 나온다.
-  const [zOrder, setZOrder] = useState<string[]>([]);
-  const floatingKeys = Object.keys(dock.floating).join(',');
-  useEffect(() => {
-    const keys = floatingKeys ? floatingKeys.split(',') : [];
-    setZOrder((prev) => {
-      const kept = prev.filter((id) => keys.includes(id));
-      return [...kept, ...keys.filter((id) => !kept.includes(id))];
-    });
-  }, [floatingKeys]);
-  const bringToFront = (panelId: string) =>
-    setZOrder((prev) =>
-      prev[prev.length - 1] === panelId
-        ? prev
-        : [...prev.filter((id) => id !== panelId), panelId]
-    );
 
   const sheetClassOf = (panelId: string) =>
     sheetClass({
@@ -336,30 +332,18 @@ export const EditShell = ({
         <div
           data-testid="edit-shell-header"
           data-ink-top-bar=""
-          className={cn(
-            'gap-content-gap',
-            focus && !full && 'hidden hidden!',
-            full &&
-              'border-line-line1 shadow-odok-2 shell:right-auto shell:left-1/2 shell:max-w-[calc(100%-2rem)] shell:-translate-x-1/2 fixed top-3 right-2 left-2 z-(--z-layer-dialog) max-w-[calc(100%-1rem)] rounded-2xl border bg-white/95 px-3 py-1.5 backdrop-blur-sm',
-            solveScreen
-              ? cn(
-                  full
-                    ? 'shell:w-max flex flex-wrap items-center'
-                    : 'max-shell:flex max-shell:flex-wrap max-shell:items-center shell:flex shell:flex-nowrap shell:items-center shell:h-18 shell:border-b shell:border-line-line1 shell:-mx-4 shell:-mt-4 shell:px-6 shell:max-odok-wide:gap-2 shell:max-odok-wide:px-3 shell:max-odok-wide:has-[[data-testid=blank-register-badge]]:gap-1 shell:max-odok-wide:has-[[data-testid=blank-register-badge]]:px-2'
-                )
-              : full
-                ? 'flex flex-nowrap items-center'
-                : 'flex flex-wrap items-center',
-            // 좁은 폭 전체 화면: 배치·집중·더보기·부제는 숨기고 제목·포인트 줄 아래에 시간·끄기가 접혀 온다(시안 solve.html 390 전체 화면). 나머지는 전체 화면을 끄면 나온다.
-            full &&
-              'max-shell:[&_[data-testid=solve-fullscreen]]:hidden max-shell:[&_[data-testid=solve-layout-toggle]]:hidden max-shell:[&_[data-testid=solve-focus]]:hidden max-shell:[&_[data-testid=solve-more-actions]]:hidden max-shell:[&_[data-testid=note-write-points]]:hidden max-shell:[&_[data-testid=note-write-subtitle]]:hidden max-shell:[&_[data-testid=solve-timer]]:order-4! max-shell:[&_[data-testid=solve-timer]]:ml-auto'
-          )}
+          className={headerClass({ focus, full, solveScreen, twoRowFull })}
         >
           {/* 1024 이상 머리는 72px 한 줄(화면 정의서 day.solve). 1024~1279 의 두 줄은 전체 화면에만 남긴다. */}
           {solveScreen && (
             <span
               aria-hidden
-              className="max-shell:order-3 max-shell:block shell:max-odok-wide:group-data-[full=true]/shell:block shell:max-odok-wide:order-10 hidden h-0 basis-full"
+              data-testid="edit-header-break"
+              className={cn(
+                'max-shell:order-3 max-shell:block hidden h-0 basis-full',
+                twoRowFull &&
+                  'shell:max-odok-wide:group-data-[full=true]/shell:block shell:max-odok-wide:order-10'
+              )}
             />
           )}
           {showLogo && (
@@ -386,7 +370,11 @@ export const EditShell = ({
             data-testid="edit-view-switch"
             className={cn(
               solveScreen &&
-                'max-shell:order-6 max-shell:min-w-0 max-shell:flex-1 max-shell:basis-40 shell:order-1 shell:shrink-0 shell:max-odok-wide:group-data-[full=true]/shell:order-11',
+                cn(
+                  'max-shell:order-6 max-shell:min-w-0 max-shell:flex-1 max-shell:basis-40 shell:order-1 shell:shrink-0',
+                  twoRowFull &&
+                    'shell:max-odok-wide:group-data-[full=true]/shell:order-11'
+                ),
               // 좁은 폭 전체 화면: 머리를 한 줄로(종이가 주인공). 보기 전환은 전체 화면을 끄면 다시 나온다.
               full && 'max-shell:hidden'
             )}
@@ -428,7 +416,7 @@ export const EditShell = ({
             full &&
               'shell:flex-[1_0_auto] shell:pt-21 shell:pb-[max(7rem,calc(var(--edit-bar-h,0px)+2rem))] min-h-dvh shrink-0 px-2 pt-31 pb-[max(9.5rem,calc(var(--edit-bar-h,0px)+2rem))]',
             // 1024~1279 의 두 줄 머리는 풀이 화면에만 있다.
-            full && solveScreen && 'shell:max-odok-wide:pt-36',
+            full && solveScreen && twoRowFull && 'shell:max-odok-wide:pt-36',
             focus && !full && 'pt-14'
           )}
         >
@@ -446,7 +434,10 @@ export const EditShell = ({
                 // 좁은 폭: 오른쪽 참고 줄(떠 있음)이 필기 종이를 가리지 않게 줄 폭만큼 비켜 둔다.
                 // 전체 화면: 칸이 위·아래 여백만 빼고 화면 높이를 다 쓴다(시안 `body.full .body{height:100vh}`).
                 full &&
-                  'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-5.25rem-max(7rem,var(--edit-bar-h,0px)+2rem))] shell:max-odok-wide:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-9rem-max(7rem,var(--edit-bar-h,0px)+2rem))] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-7.75rem-max(9.5rem,var(--edit-bar-h,0px)+2rem))]'
+                  twoRowFull &&
+                  'shell:max-odok-wide:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-9rem-max(7rem,var(--edit-bar-h,0px)+2rem))]',
+                full &&
+                  'shell:[&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-5.25rem-max(7rem,var(--edit-bar-h,0px)+2rem))] [&_[data-testid=solve-edit-body]]:min-h-[calc(100dvh-7.75rem-max(9.5rem,var(--edit-bar-h,0px)+2rem))]'
               )}
               data-testid="edit-shell-body"
             >
@@ -557,7 +548,11 @@ export const EditShell = ({
               launchers={launchers}
               isOpen={isPanelOpen}
               onToggle={(panelId, open) => {
-                if (open) return dispatch({ type: 'CLOSE', panelId });
+                if (open) {
+                  // 1024 이상: 이미 열린 창의 단추는 닫지 않고 맨 앞으로만 올린다(A319). 아래 시트는 다시 눌러 닫는다.
+                  if (window.innerWidth >= 1024) return bringToFront(panelId);
+                  return dispatch({ type: 'CLOSE', panelId });
+                }
                 if (panelId === 'condition') return; // 준비 중: 눌러도 열리지 않는다(paper-shell 부품 0)
                 const openIt = () => {
                   if (window.innerWidth < 1024) {

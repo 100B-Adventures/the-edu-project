@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { serverEnv } from '@/shared/constants/api';
 import { applySetCookies, extractErrorMessage, safeJson } from '@/shared/lib';
+import { clientAddressHeaders } from '@/shared/lib/bff/client-address';
 import { appendExpiredSessionCookies } from '@/shared/lib/bff/logout';
 
 if (!serverEnv.backendApiUrl) throw new Error('BASE_URL is not defined');
@@ -10,7 +11,10 @@ export async function POST(request: NextRequest) {
   const cookieHeader = request.headers.get('cookie');
   const logoutResponse = await fetch(`${serverEnv.backendApiUrl}/auth/logout`, {
     method: 'POST',
-    headers: cookieHeader ? { Cookie: cookieHeader } : undefined,
+    headers: {
+      ...clientAddressHeaders(request.headers),
+      ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+    },
     cache: 'no-store',
   });
 

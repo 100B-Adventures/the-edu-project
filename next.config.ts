@@ -7,6 +7,7 @@ import packageJson from './package.json';
 import { buildApiRewrites } from './src/config/api-rewrites';
 import { resolveAppEnvironment } from './src/config/app-environment';
 import { CSP_REPORT_ONLY_HEADER } from './src/config/csp-report-only';
+import { buildNoindexHeaders, buildSeoRedirects } from './src/config/seo';
 
 const resolveBuildCommit = () => {
   const vercelCommit = process.env.VERCEL_GIT_COMMIT_SHA?.trim();
@@ -50,8 +51,12 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return buildApiRewrites(process.env.BACKEND_API_URL);
   },
+  async redirects() {
+    return buildSeoRedirects();
+  },
   async headers() {
     return [
+      ...buildNoindexHeaders(appEnvironment),
       {
         source: '/:path*',
         headers: [

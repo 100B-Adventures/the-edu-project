@@ -22,6 +22,7 @@ const renderDialog = () => render(withClient(<EbookNoticeDialog />));
 describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
     window.history.pushState({}, '', '/');
     catalogMock.publicCatalog.mockReset();
     catalogMock.publicCatalog.mockResolvedValue({ ebookCourseId: 1003 });
@@ -44,9 +45,9 @@ describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
     const [x] = screen.getAllByRole('button', { name: '닫기' });
     expect(x).toHaveClass('grid', 'place-items-center');
     expect(dialog.firstElementChild).toHaveClass('bg-gray-2');
-    expect(screen.getByText('이론편 + 실전편 · 조성진 선생님')).toHaveClass(
-      'font-semibold'
-    );
+    expect(
+      screen.getByText('이론편 + 실전편 · 르네(Rene T) 선생님')
+    ).toHaveClass('font-semibold');
     expect(screen.getByText(/실전편 메일을 받았다면/)).toHaveClass('min-h-7');
   });
 
@@ -100,15 +101,22 @@ describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  test('T-EBN-3 닫기는 이번만 닫고, 1:1 경로(entry)로 들어오면 안 뜬다', async () => {
+  test('T-EBN-3 닫은 뒤 같은 탭에서 홈으로 돌아오면 다시 안 뜨고, 새 방문에는 뜬다 (A016)', async () => {
     const { unmount } = renderDialog();
     await screen.findByRole('dialog');
     fireEvent.click(screen.getAllByRole('button', { name: '닫기' })[0]!);
     expect(screen.queryByRole('dialog')).toBeNull();
     unmount();
     const second = renderDialog();
-    expect(await screen.findByRole('dialog')).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('dialog')).toBeNull();
     second.unmount();
+    window.sessionStorage.clear();
+    renderDialog();
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+  });
+
+  test('T-EBN-10 1:1 경로(entry)로 들어오면 안 뜬다', async () => {
     window.history.pushState({}, '', '/?entry=lesson');
     renderDialog();
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -127,6 +135,7 @@ describe('회원용 전자책 안내 창 — 산 회원에게만 숨긴다 (PRD 
 
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
     window.history.pushState({}, '', '/');
     libraryMock.library.mockReset();
     libraryMock.publicCatalog.mockReset();

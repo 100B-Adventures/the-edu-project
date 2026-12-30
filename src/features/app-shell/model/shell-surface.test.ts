@@ -55,3 +55,10 @@ describe('T-SHS-4 내 서재 바탕은 흰색', () => {
     expect(shellSurfaceFor('/ebook').white).toBe(false);
   });
 });
+
+describe('T-SHS-5 결제 완료 390 하단 탭 숨김(시안 pay-done.html noTabs)', () => {
+  it('/pay-done 은 하단 탭만 숨기고 위 막대는 둔다', () => {
+    expect(shellSurfaceFor('/pay-done').hideTabBar).toBe(true);
+    expect(shellSurfaceFor('/pay-done').hideTopBar).toBe(false);
+  });
+});

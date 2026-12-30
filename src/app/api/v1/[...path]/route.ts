@@ -8,27 +8,30 @@ import {
   extractErrorMessage,
   safeJson,
 } from '@/shared/lib';
+import { clientAddressHeaders } from '@/shared/lib/bff/client-address';
 import { fetchBackend } from '@/shared/lib/bff/fetch-backend';
 import {
   isChargingRequest,
   isForeignOrigin,
 } from '@/shared/lib/bff/origin-guard';
+import { successBody } from '@/shared/lib/bff/success-body';
 import { applyAdminReturnCookieForBff } from '@/shared/lib/bff/utils.admin-cookies';
 
 if (!serverEnv.backendApiUrl) throw new Error('BASE_URL is not defined');
 
 /**
- * (2026-12-09) 이 catch-all 은 더 이상 요청을 받지 않는다. next.config.ts rewrites 가 /api/v1/:path* 를
- * 백엔드로 직접 넘기고(afterFiles 는 동적 라우트보다 먼저 맞는다), auth·dashboard·member 정적 라우트만 핸들러로 남는다.
- * 파일은 기존 계약 테스트가 import 해서 남겼다. BFF 완전 제거 때 테스트와 함께 지운다(구현현황 백로그 참조).
- *
  * BFF Catch-all Route Handler
  *
- * 모든 /api/v1/* 요청을 백엔드로 프록시합니다.
+ * 빌드 때 BACKEND_API_URL 이 있으면 next.config.ts rewrites 가 /api/v1/:path* 를 백엔드로 직접 넘겨
+ * 이 핸들러는 대신 보기 두 경로만 받는다(src/config/api-rewrites.ts). 없이 빌드하면(2026-12-28 현재 스테이징)
+ * rewrite 가 없어 정적 라우트가 따로 없는 모든 /api/v1/* 요청이 여기를 지난다.
+ *
+ * 성공 응답과 요청 본문은 풀지 않고 바이트 그대로 넘긴다. 필기 판 목록처럼 수십 MB 인 응답을 풀었다 다시 만들면
+ * 요청 하나가 본문 크기의 몇 배를 메모리에 잡는다. 오류 응답만 읽어 code·message·data 모양으로 바꾼다.
+ *
  * - 로컬 환경: localhost 쿠키로 변환하여 저장
  * - 프로덕션: 백엔드 쿠키 그대로 전달
- *
- * 특정 라우트(/api/v1/auth/login 등)가 있으면 해당 라우트가 우선 처리됩니다.
+ * - 특정 라우트(/api/v1/auth/login 등)가 있으면 해당 라우트가 우선 처리됩니다.
  */
 /**
  * ROLE_* 값을 API 경로 prefix로 변환
@@ -87,7 +90,9 @@ async function handleRequest(
     .join('; ');
 
   // 요청 헤더 준비
-  const requestHeaders: HeadersInit = {};
+  const requestHeaders: Record<string, string> = {
+    ...clientAddressHeaders(headers),
+  };
 
   // Content-Type은 본문이 있을 때만 설정
   const contentType = headers.get('Content-Type');
@@ -114,8 +119,8 @@ async function handleRequest(
     requestHeaders['X-Guest-Token'] = levelGuestToken;
   }
 
-  // 요청 본문 처리
-  let requestBody: string | undefined;
+  // 요청 본문은 바이트 그대로 넘긴다(문자열로 바꾸면 메모리를 더 쓰고 이진 본문이 깨진다).
+  let requestBody: ArrayBuffer | undefined;
   if (
     method === 'POST' ||
     method === 'PUT' ||
@@ -123,7 +128,7 @@ async function handleRequest(
     method === 'DELETE'
   ) {
     try {
-      requestBody = await request.text();
+      requestBody = await request.arrayBuffer();
     } catch {
       // 본문이 없거나 읽을 수 없는 경우
       requestBody = undefined;
@@ -147,11 +152,9 @@ async function handleRequest(
   }
   const backendResponse = sent.response;
 
-  // 응답 본문 파싱
-  const payload = await safeJson(backendResponse);
-
   // 에러 응답 처리
   if (!backendResponse.ok) {
+    const payload = await safeJson(backendResponse);
     const message = extractErrorMessage(payload) ?? '요청 처리에 실패했습니다.';
     const code = extractErrorCode(payload);
     // 백엔드가 실패 응답에 data 를 실어 보내면(예: 409 의 기존 풀이노트 id, 400 의 동의 종류) 그대로 보존한다.
@@ -176,11 +179,14 @@ async function handleRequest(
   if (backendResponse.status === 204) {
     response = new NextResponse(null, { status: 204 });
   } else {
-    response = NextResponse.json(payload ?? null, {
+    // 본문이 없거나 JSON 이 아닌 성공 응답은 전처럼 null 로 돌려준다.
+    const body = await successBody(backendResponse);
+    response = new NextResponse(body ?? 'null', {
       status: backendResponse.status,
       headers: {
         'Content-Type':
-          backendResponse.headers.get('Content-Type') ?? 'application/json',
+          (body && backendResponse.headers.get('Content-Type')) ||
+          'application/json',
       },
     });
   }

@@ -49,7 +49,7 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
     ).toBeVisible();
   });
 
-  it('런처를 누르면 떠 있는 창이 앞에 뜨고(1024 이상) 다시 누르면 닫힌다', async () => {
+  it('런처를 누르면 떠 있는 창이 앞에 뜨고(1024 이상) 다시 눌러도 남으며 × 로 닫는다', async () => {
     const user = userEvent.setup();
     renderWithQuery(
       <EditShell
@@ -62,6 +62,8 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
     await user.click(screen.getByTestId('edit-rail-references'));
     expect(screen.getByTestId('floating-references')).toBeVisible();
     await user.click(screen.getByTestId('edit-rail-references'));
+    expect(screen.getByTestId('floating-references')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '닫기' }));
     expect(screen.queryByTestId('floating-references')).toBeNull();
   });
 
@@ -120,7 +122,7 @@ describe('T-FRM-15 편집 셸 오른쪽 도구 줄', () => {
     await user.click(screen.getByTestId('edit-rail-ai-ask'));
     await user.click(screen.getByRole('button', { name: '대화 0' }));
     expect(screen.getByRole('button', { name: '대화 1' })).toBeVisible();
-    await user.click(screen.getByTestId('edit-rail-ai-ask'));
+    await user.click(screen.getByRole('button', { name: '닫기' }));
     expect(screen.queryByRole('button', { name: /^대화/ })).toBeNull();
     await user.click(screen.getByTestId('edit-rail-ai-ask'));
     expect(screen.getByRole('button', { name: '대화 1' })).toBeVisible();
@@ -144,14 +146,21 @@ describe('T-FRM-16 합친 창은 좁은 화면에서 화면 위에 뜬다(시안
   it('1023 이하는 아래 시트 한 장(새 창을 열면 앞 시트가 닫힘)이고, 조건해석 런처는 준비 중이라 눌러도 열리지 않는다', async () => {
     const user = userEvent.setup();
     const before = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+    Object.defineProperty(window, 'innerWidth', {
+      value: 390,
+      configurable: true,
+    });
     try {
       renderWithQuery(
         <EditShell
           rail={{ screen: 'solve' }}
           extraPanels={[
             ...EXTRA,
-            { id: 'condition', label: '조건해석', content: <div>조건 내용</div> },
+            {
+              id: 'condition',
+              label: '조건해석',
+              content: <div>조건 내용</div>,
+            },
           ]}
         >
           필기
@@ -165,7 +174,9 @@ describe('T-FRM-16 합친 창은 좁은 화면에서 화면 위에 뜬다(시안
       expect(sheet.className).toContain('--edit-bar-h');
       expect(sheet.className).not.toContain('--spacing-odok-tabbar-height');
       expect(sheet.className).toContain('safe-area-inset-bottom');
-      expect(sheet.className).toContain('max-h-[calc(60dvh-var(--edit-bar-h,0px))]');
+      expect(sheet.className).toContain(
+        'max-h-[calc(60dvh-var(--edit-bar-h,0px))]'
+      );
       expect(sheet.className).toContain('shell:static');
       // 새 창을 열면 앞 시트는 닫힌다
       await user.click(screen.getByTestId('edit-rail-references'));
@@ -178,7 +189,10 @@ describe('T-FRM-16 합친 창은 좁은 화면에서 화면 위에 뜬다(시안
       expect(screen.queryByTestId('floating-condition')).toBeNull();
       expect(screen.queryByTestId('docked-condition')).toBeNull();
     } finally {
-      Object.defineProperty(window, 'innerWidth', { value: before, configurable: true });
+      Object.defineProperty(window, 'innerWidth', {
+        value: before,
+        configurable: true,
+      });
     }
   });
 });

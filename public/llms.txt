@@ -1,0 +1,7 @@
+# 오독공 (오늘 독한 혼공)
+
+> 학원·인강에서 배운 수학을 직접 쓰고 복습해 내 것으로 만드는 고등 수학 독학 자습 프로그램이자 서비스. 학원·인강을 대신하지 않고 함께 쓴다.
+
+- [홈](https://hongong.today/)
+- [칼럼](https://hongong.today/community/column)
+- 운영: 정성컴퍼니. 강사: 르네(Rene T). 문의: support@hongong.today

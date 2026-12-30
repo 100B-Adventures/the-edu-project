@@ -14,18 +14,10 @@ import { PublicRedactedNoteImage } from '@/features/public-note-redaction/compon
 import { useSession } from '@/providers/session/session-context';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
-import { DropdownMenu } from '@/shared/components/ui/dropdown-menu';
 import { EmptyState } from '@/shared/components/ui/empty-state';
 import { StatusBadge } from '@/shared/components/ui/status-badge';
 import { PRIVATE } from '@/shared/constants';
-import {
-  AlertTriangle,
-  FileText,
-  Heart,
-  MoreHorizontal,
-  Search,
-  Share2,
-} from 'lucide-react';
+import { AlertTriangle, FileText, Heart, Search, Share2 } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
@@ -45,6 +37,7 @@ import {
 import { LoginPromptDialog } from './community/login-prompt-dialog';
 import { NotePhotoCard } from './community/note-photo-card';
 import { useNotePhoto } from './community/note-photo-guard';
+import { NoteReport } from './community/note-report';
 import { OtherNotes } from './community/other-notes';
 import { SubjectUnitChips } from './community/subject-unit-chips';
 import { VideoList } from './community/video-list';
@@ -223,7 +216,6 @@ export const PublicNotePage = ({ id }: { id: number }) => {
   const resource = useSlice3Resource(load);
   const notePhoto = useNotePhoto(resource.data?.redactedImageUrl);
   const [cheered, setCheered] = useState(false);
-  const [reported, setReported] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const copyLink = async () => {
@@ -263,18 +255,6 @@ export const PublicNotePage = ({ id }: { id: number }) => {
       setCheered(true);
     } catch {
       setCheered(false);
-    }
-  };
-  const report = async () => {
-    if (status !== 'authenticated') {
-      setLoginAction('신고');
-      return;
-    }
-    try {
-      await slice3Repository.reportContent('NOTE', id, 'INAPPROPRIATE');
-      setReported(true);
-    } catch {
-      setReported(false);
     }
   };
   return (
@@ -324,14 +304,6 @@ export const PublicNotePage = ({ id }: { id: number }) => {
               {resource.data.title}
             </h1>
             <div className="gap-inline-gap flex flex-wrap items-center">
-              <StatusBadge
-                variant="primary"
-                label="익명 공개"
-              />
-              <StatusBadge
-                variant="default"
-                label="개인정보 가림"
-              />
               {resource.data.best && (
                 <StatusBadge
                   variant="success"
@@ -356,31 +328,29 @@ export const PublicNotePage = ({ id }: { id: number }) => {
             </p>
           </header>
           <div className="gap-grid-gap grid items-start lg:grid-cols-3">
-            <Card className="lg:col-span-2">
-              <Card.Content className="gap-content-gap flex flex-col">
-                {notePhoto.photo ? (
-                  <PublicRedactedNoteImage
-                    redactedImageUrl={notePhoto.photo}
-                    onLoad={notePhoto.onLoad}
-                    alt={`${resource.data.title} 가림 사본`}
+            <div className="gap-content-gap flex min-w-0 flex-col lg:col-span-2">
+              {notePhoto.photo ? (
+                <PublicRedactedNoteImage
+                  redactedImageUrl={notePhoto.photo}
+                  onLoad={notePhoto.onLoad}
+                  alt={`${resource.data.title} 가림 사본`}
+                />
+              ) : (
+                <div
+                  className="bg-gray-2 rounded-card font-body2-heading text-gray-9 gap-content-gap flex aspect-4/3 flex-col items-center justify-center"
+                  data-testid="public-note-no-photo"
+                >
+                  <FileText
+                    aria-hidden
+                    className="size-8"
                   />
-                ) : (
-                  <div
-                    className="bg-gray-1 rounded-card font-body2-heading text-gray-9 gap-content-gap flex aspect-4/3 flex-col items-center justify-center"
-                    data-testid="public-note-no-photo"
-                  >
-                    <FileText
-                      aria-hidden
-                      className="size-8"
-                    />
-                    사진 없는 노트
-                  </div>
-                )}
-                <p className="font-body1-normal text-text-main whitespace-pre-wrap">
-                  {resource.data.preview}
-                </p>
-              </Card.Content>
-              <Card.Footer className="gap-inline-gap justify-start">
+                  사진 없는 노트
+                </div>
+              )}
+              <p className="font-body1-normal text-text-main whitespace-pre-wrap">
+                {resource.data.preview}
+              </p>
+              <div className="gap-inline-gap flex flex-wrap items-center">
                 <Button
                   type="button"
                   variant="ghost"
@@ -420,27 +390,13 @@ export const PublicNotePage = ({ id }: { id: number }) => {
                       ? '복사하지 못했어요'
                       : '공유'}
                 </Button>
-                <DropdownMenu>
-                  <DropdownMenu.Trigger
-                    aria-label="더보기"
-                    className="text-gray-9 ml-auto flex min-h-11 min-w-11 items-center justify-center rounded-md"
-                  >
-                    <MoreHorizontal
-                      size={18}
-                      aria-hidden
-                    />
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content className="flex min-w-36 flex-col items-stretch">
-                    <DropdownMenu.Item
-                      disabled={reported}
-                      onSelect={() => void report()}
-                    >
-                      {reported ? '신고를 접수했어요' : '신고하기'}
-                    </DropdownMenu.Item>
-                  </DropdownMenu.Content>
-                </DropdownMenu>
-              </Card.Footer>
-            </Card>
+                <NoteReport
+                  id={id}
+                  signedIn={status === 'authenticated'}
+                  onNeedLogin={() => setLoginAction('신고')}
+                />
+              </div>
+            </div>
             <div className="gap-block-gap flex flex-col">
               <CommunityCommentContainer publicNoteId={id} />
               {status === 'unauthenticated' && (

@@ -66,13 +66,17 @@ export const RoomCard = ({
     );
   }
 
-  const stats = [
-    memberCounts
-      ? `선생님 ${memberCounts.teacher} · 학생 ${memberCounts.student}`
-      : null,
-    noteCount !== undefined ? `노트 ${noteCount}` : null,
-    lectureCount !== undefined ? `강의 ${lectureCount}` : null,
-  ].filter(Boolean);
+  // 선생님 교무실 머리(chips)는 시안 t-room `.room-hero p` 한 줄(선생님 · 학생 N명)만 둔다. 아래 두 줄은 그 밖의 카드에만.
+  const hero = Boolean(chips);
+  const stats = hero
+    ? []
+    : [
+        memberCounts
+          ? `선생님 ${memberCounts.teacher} · 학생 ${memberCounts.student}`
+          : null,
+        noteCount !== undefined ? `노트 ${noteCount}` : null,
+        lectureCount !== undefined ? `강의 ${lectureCount}` : null,
+      ].filter(Boolean);
 
   const progressBar = progress && (
     <div
@@ -121,10 +125,11 @@ export const RoomCard = ({
         {teacherName && (
           <p className="font-body2-normal text-gray-9">
             {withTeacherTitle(teacherName)}
+            {hero && memberCounts && ` · 학생 ${memberCounts.student}명`}
           </p>
         )}
       </div>
-      {metaLine && (
+      {metaLine && !hero && (
         <p
           data-testid="office-meta-line"
           className="font-caption-normal text-gray-9 numeric-tabular"

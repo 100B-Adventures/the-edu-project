@@ -16,7 +16,12 @@ import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
-import { PRIVATE, PUBLIC } from '@/shared/constants';
+import {
+  PRIVATE,
+  PUBLIC,
+  TEACHER,
+  toPublicTeacherName,
+} from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { useMemberStore } from '@/store';
 import { Clock } from 'lucide-react';
@@ -142,7 +147,9 @@ const WaitingView = ({
           />
           <div className="flex min-w-0 flex-col items-start gap-1">
             <p className="font-headline2-heading text-text-main">
-              {row?.teacherName ? `${row.teacherName} 1:1` : '1:1'}
+              {row?.teacherName
+                ? `${toPublicTeacherName(row.teacherName)} 1:1`
+                : '1:1'}
             </p>
             <span className="bg-orange-1 text-orange-11 font-caption-heading rounded-pill inline-flex items-center gap-1 px-2 py-0.5">
               <Clock
@@ -232,7 +239,7 @@ const DeclinedView = ({ row }: { row: LessonRequestRow | null }) => (
         />
         <div className="flex min-w-0 flex-col">
           <b className="font-headline2-heading text-text-main">
-            {row?.teacherName || '르네T · 조성진'}
+            {toPublicTeacherName(row?.teacherName ?? '') || TEACHER.name}
           </b>
           {row?.declineReason && (
             <small className="font-caption-heading text-gray-10">
@@ -445,7 +452,7 @@ export const LessonRequestPanel = () => {
         <h1
           className={
             showForm
-              ? 'font-title-heading text-text-main'
+              ? 'font-title-heading max-shell:text-2xl text-text-main'
               : 'font-headline2-heading text-text-main'
           }
         >

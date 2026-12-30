@@ -107,11 +107,16 @@ export const TeacherProfileTabs = ({
 }) => {
   const [tab, setTab] = useState<TabId>('guide');
   return (
-    <div className="gap-block-gap flex flex-col">
+    // 시안 t-profile.html .grid: 탭 줄과 본문 사이 24px.
+    <div
+      data-testid="teacher-profile-tabs"
+      className="flex flex-col gap-6"
+    >
       <div
         role="tablist"
         aria-label="프로필 상세"
-        className="border-line-line2 flex gap-6 overflow-x-auto border-b"
+        // 1023 이하는 시안처럼 높이 64 흰 띠이고, 내려 읽는 동안 윗막대 아래에 붙는다.
+        className="border-line-line2 max-shell:sticky max-shell:top-odok-topbar-height-mobile max-shell:z-10 max-shell:h-16 max-shell:shrink-0 max-shell:border-t max-shell:bg-white flex gap-6 overflow-x-auto border-b"
       >
         {TABS.map((item) => (
           <Button

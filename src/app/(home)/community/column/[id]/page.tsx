@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 
 import { SITE_CONFIG } from '@/config/site';
-import { repository } from '@/entities/column';
+import { SERVER_PRELOAD_TIMEOUT_MS, repository } from '@/entities/column';
 import ColumnDetailView from '@/features/community/column/components/column-detail-view';
 import { generateColumnDetailMetadata } from '@/features/community/column/metadata';
 import BackLink from '@/features/dashboard/studynote/components/back-link';
@@ -16,7 +16,9 @@ type Props = {
   searchParams: Promise<{ preview?: string }>;
 };
 
-const getDetail = cache((id: number) => repository.getColumnDetail(id));
+const getDetail = cache((id: number) =>
+  repository.getColumnDetail(id, { timeout: SERVER_PRELOAD_TIMEOUT_MS })
+);
 
 export async function generateMetadata({
   params,
@@ -49,12 +51,18 @@ export default async function ColumnDetailPage({
 
   if (isNaN(columnId)) notFound();
 
+  // 본문을 서버 HTML 에 낸다(GEO-03). 못 받으면 예전처럼 화면에서 받는다.
+  const initialData = isPrivate
+    ? undefined
+    : await getDetail(columnId).catch(() => undefined);
+
   return (
-    <div className="mx-auto max-w-shell-wide pt-8 pb-20 lg:px-20">
+    <div className="max-w-shell-wide mx-auto pt-8 pb-20 lg:px-20">
       <BackLink />
       <div className="border-line-line1 mt-4 h-fit w-full rounded-xl border bg-white px-8 py-10">
         <ColumnDetailView
           id={columnId}
+          initialData={initialData}
           isPrivate={isPrivate}
         />
       </div>

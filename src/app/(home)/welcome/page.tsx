@@ -1,5 +1,4 @@
 import { homeMetadata } from '@/features/home/metadata';
-import { StructuredData } from '@/features/home/structured-data';
 import {
   LandingCta,
   LandingFaq,
@@ -15,7 +14,6 @@ export const metadata = homeMetadata;
 export default function WelcomePage() {
   return (
     <>
-      <StructuredData />
       <PageViewTracker pageName="home" />
 
       <main className="flex flex-col">

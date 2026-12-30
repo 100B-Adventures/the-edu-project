@@ -1,14 +1,13 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { Button } from '@/shared/components/ui';
-import { PUBLIC } from '@/shared/constants';
-import { cn } from '@/shared/lib';
+import { PUBLIC, TEACHER } from '@/shared/constants';
 import {
   BookOpen,
   Check,
@@ -29,6 +28,7 @@ import {
 import { useCourseDetailQuery, useCourseProductsQuery } from '../../hooks';
 import { priceLabel } from '../../lib/format';
 import { EbookMobileBar } from './ebook-mobile-bar';
+import { PickList, Section } from './ebook-sales-parts';
 
 /*
  * 전자책 판매 상세(시안 pub.ebook = legacy-v3.16.0.html SCR.ebook 27430행, 구성·순서·문구는 시안 그대로).
@@ -43,7 +43,7 @@ const REFUND = '내려받기 전이면 전액 환불. 내려받은 뒤에는 환
 
 const STATS = [
   [BookOpen, '194쪽', '이론편 145 + 실전편 49'],
-  [School, '12년', '수능 수학 과외'],
+  [School, TEACHER.years, '수능 수학 과외'],
   [Zap, '8가지', '공부를 쥐고 흔드는 호르몬'],
   [ClipboardCheck, '12문항', '3분 공부 습관 진단지'],
 ] as const;
@@ -227,99 +227,6 @@ const INCLUDES = [
   '학부모님께 보내는 편지',
 ] as const;
 
-/** 시안 .sec2: 작은 제목, 큰 제목, 안내 한 줄, 본문 순서. */
-const Section = ({
-  kicker,
-  title,
-  lead,
-  children,
-}: {
-  kicker?: string;
-  title: string;
-  lead?: string;
-  children: ReactNode;
-}) => (
-  <section className="flex min-w-0 flex-col gap-4">
-    <div className="flex flex-col gap-2">
-      {kicker && (
-        <span className="font-caption-heading text-orange-10">{kicker}</span>
-      )}
-      <h2 className="font-title-heading text-text-main text-balance">
-        {title}
-      </h2>
-      {lead && <p className="font-body2-normal text-text-sub1">{lead}</p>}
-    </div>
-    {children}
-  </section>
-);
-
-/** 시안 pickB: 눌러서 고르는 체크 목록과 "n개 골랐어요." 줄. */
-const PickList = ({
-  items,
-  note,
-  testId,
-}: {
-  items: readonly string[];
-  note: string;
-  testId: string;
-}) => {
-  const [picked, setPicked] = useState<number[]>([]);
-  const toggle = (index: number) =>
-    setPicked((current) =>
-      current.includes(index)
-        ? current.filter((item) => item !== index)
-        : [...current, index]
-    );
-  return (
-    <div
-      className="flex flex-col gap-3"
-      data-testid={testId}
-    >
-      <div className="grid gap-2 md:grid-cols-2">
-        {items.map((text, index) => {
-          const on = picked.includes(index);
-          return (
-            <Button
-              key={text}
-              variant="unstyled"
-              size="none"
-              type="button"
-              aria-pressed={on}
-              onClick={() => toggle(index)}
-              className={cn(
-                'rounded-row font-body2-heading min-h-touch-min flex items-center gap-3 border px-4 py-2 text-left',
-                on
-                  ? 'border-key-color-primary bg-orange-1'
-                  : 'border-gray-3 bg-white'
-              )}
-            >
-              <span
-                className={cn(
-                  'rounded-checkbox flex size-6 shrink-0 items-center justify-center border-2 text-white',
-                  on
-                    ? 'border-key-color-primary bg-key-color-primary'
-                    : 'border-gray-5'
-                )}
-              >
-                {on && (
-                  <Check
-                    size={14}
-                    aria-hidden="true"
-                  />
-                )}
-              </span>
-              <span>{text}</span>
-            </Button>
-          );
-        })}
-      </div>
-      <p className="font-caption-normal text-text-sub2">
-        <b className="text-text-main">{picked.length}개 골랐어요.</b> {note}
-      </p>
-    </div>
-  );
-};
-
 type BuyProps = {
   price: string | null;
   /** 상품 조회가 아직 안 끝났다. 가격이 비어 보이는 이유를 단추에 적는다. */
@@ -394,17 +301,17 @@ export const EbookCourseDetail = ({
                 size={16}
                 aria-hidden="true"
               />
-              12년차 수능 수학 과외 선생님의 책
+              {TEACHER.career} · 수능 수학 과외 선생님의 책
             </span>
             <h1
               id="ebook-title"
-              className="ebook-h1 font-title-heading text-text-main text-3xl text-balance"
+              className="font-title-heading text-text-main text-balance"
             >
               학원·인강을 다녀도
               <br />
               성적이 안 오른 진짜 이유
             </h1>
-            <p className="font-body1-normal text-text-sub1">
+            <p className="font-body2-normal text-text-sub1">
               머리 탓도, 노력 탓도 아닙니다. 고치는 법까지 한 권에 적었어요.
             </p>
             <div className="flex flex-wrap gap-2">
@@ -505,7 +412,7 @@ export const EbookCourseDetail = ({
         </Section>
 
         <Section
-          kicker="12년 동안 본 수학 빌런 여섯 단계"
+          kicker={`${TEACHER.years} 동안 본 수학 빌런 여섯 단계`}
           title="열심히 하는데 왜 그대로일까요?"
           lead="어제 펼친 공책을 떠올리며 눌러 보세요."
         >
@@ -523,7 +430,7 @@ export const EbookCourseDetail = ({
           <span className="font-caption-heading text-orange-200">
             이 책 2장
           </span>
-          <div className="font-title-heading text-3xl">
+          <div className="font-headline1-heading md:font-title-heading">
             지배당할 것인가,
             <br />
             <em className="text-orange-200 not-italic">지배할 것인가</em>
@@ -546,8 +453,8 @@ export const EbookCourseDetail = ({
             ))}
           </div>
           <small className="font-caption-normal text-white/55">
-            공부 뒤 피로와 엔도르핀의 연결은 저자의 12년 관찰에 바탕한 해석이며,
-            책에 그렇게 밝혔습니다.
+            공부 뒤 피로와 엔도르핀의 연결은 저자의 {TEACHER.years} 관찰에
+            바탕한 해석이며, 책에 그렇게 밝혔습니다.
           </small>
         </section>
 
@@ -717,7 +624,7 @@ export const EbookCourseDetail = ({
                 다음 날부터 과외를 시작해 목동과 대치동에서 수백 명을 봤습니다.
               </span>
               <span className="font-caption-normal text-text-sub2">
-                조성진 선생님 · 12년차 수능 수학 과외 선생님
+                {TEACHER.honorific} · {TEACHER.career} 수능 수학 과외
               </span>
             </span>
           </div>
@@ -875,7 +782,7 @@ export const EbookCourseDetail = ({
         </Section>
 
         <section className="bg-orange-1 rounded-card flex flex-col items-start gap-3 p-6">
-          <b className="font-title-heading text-text-main">
+          <b className="font-headline2-heading text-text-main">
             새 문제집 대신, 내가 쓴 노트 한 권
           </b>
           <span className="font-caption-normal text-text-sub2">

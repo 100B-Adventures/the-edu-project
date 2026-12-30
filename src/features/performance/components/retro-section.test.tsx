@@ -73,4 +73,18 @@ describe('RetroSection 요약 칸의 개수', () => {
     );
     vi.useRealTimers();
   });
+
+  it('T-PERF-FILTER-1 거르기 단추는 보이는 높이 36 class 와 44 누름 영역 넓힘을 함께 쓴다', () => {
+    render(
+      <RetroSection
+        title="이번 주 회고"
+        rows={[row]}
+        summary={null}
+      />
+    );
+    ['전체', '선생님 편지', '막막했던 날'].forEach((name) => {
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveClass('perf-filter', 'after:-inset-y-chip-hit');
+    });
+  });
 });

@@ -15,7 +15,7 @@ import {
 } from '@/features/open-challenge/hooks/use-open-challenge';
 import { MENTOR_PROFILE } from '@/features/teachers/mentor-profile';
 import { Button } from '@/shared/components/ui';
-import { PUBLIC } from '@/shared/constants';
+import { PUBLIC, TEACHER } from '@/shared/constants';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, ChevronRight, RefreshCw } from 'lucide-react';
 
@@ -350,7 +350,7 @@ function Consultation() {
     <section>
       <ModuleHeading
         title="상담소"
-        description="300명 이상 상담에서 나온 진짜 질문. 내 고민도 비공개로 올려보세요."
+        description="상담에서 나온 진짜 질문. 내 고민도 비공개로 올려보세요."
         href={PUBLIC.CONSULT.INDEX}
         more="상담소 전체"
       />
@@ -424,7 +424,7 @@ function MentorAndCourses() {
     <section>
       <ModuleHeading
         title="대표 멘토"
-        description="오독공이 미는 단 한 명, 조성진"
+        description={`오독공이 미는 단 한 명, ${TEACHER.name}`}
         href={PUBLIC.TEACHERS.DETAIL}
         more="프로필 보기"
       />
@@ -432,7 +432,7 @@ function MentorAndCourses() {
         <div className="flex items-end gap-4 bg-[radial-gradient(circle_at_90%_0%,rgba(255,145,123,.55),transparent_45%),linear-gradient(135deg,var(--orange-1),var(--orange-2))] p-5">
           <Image
             src="/character/img_profile_teacher01.png"
-            alt="조성진 선생님 프로필 일러스트"
+            alt={`${TEACHER.honorific} 프로필 일러스트`}
             width={90}
             height={90}
             className="h-18 w-18 rounded-full object-cover"
@@ -473,7 +473,7 @@ function MentorAndCourses() {
         </Link>
       </div>
       <p className="text-gray-11 mt-5 text-sm font-bold">
-        조성진 선생님의 코스
+        {TEACHER.honorific}의 코스
       </p>
       {isLoading && (
         <div className="mt-3">
@@ -546,7 +546,7 @@ function EditorialAndNews() {
       <section>
         <ModuleHeading
           title="칼럼"
-          description="이번 주 조성진 선생님이 가장 하고 싶은 이야기 한 편"
+          description={`이번 주 ${TEACHER.honorific}이 가장 하고 싶은 이야기 한 편`}
           href={PUBLIC.BOARD.LIST}
           more="칼럼 전체"
         />
@@ -567,7 +567,7 @@ function EditorialAndNews() {
           >
             <div className="min-h-42 bg-[radial-gradient(circle_at_82%_15%,rgba(255,145,123,.66),transparent_32%),linear-gradient(125deg,var(--orange-12),var(--orange-9))] p-6 text-white">
               <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold">
-                편집장 칼럼 · 조성진
+                편집장 칼럼 · {TEACHER.name}
               </span>
               <h3 className="mt-8 line-clamp-2 text-2xl leading-tight font-bold">
                 {lead.title}

@@ -3,7 +3,6 @@
 import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
-import { Card } from '@/shared/components/ui/card';
 import { Textarea } from '@/shared/components/ui/textarea';
 
 export type CommunityCommentView = {
@@ -133,11 +132,19 @@ export const CommunityCommentPanel = ({
   const trimmedDraft = draft.trim();
 
   return (
-    <Card aria-labelledby="community-comment-title">
-      <Card.Header>
+    <section
+      aria-labelledby="community-comment-title"
+      className="gap-content-gap flex min-w-0 flex-col"
+    >
+      <div>
         <div className="gap-inline-gap flex items-center justify-between">
           <div className="gap-inline-gap flex items-center">
-            <Card.Title id="community-comment-title">댓글</Card.Title>
+            <h2
+              id="community-comment-title"
+              className="font-body1-heading text-text-main"
+            >
+              댓글
+            </h2>
             {!loading && !loadError && (
               <span className="font-caption-heading text-gray-9">
                 {comments.length}
@@ -157,9 +164,9 @@ export const CommunityCommentPanel = ({
             </Button>
           )}
         </div>
-      </Card.Header>
+      </div>
 
-      <Card.Content className="gap-content-gap flex flex-col">
+      <div className="gap-content-gap flex flex-col">
         {!loading && !loadError && refreshFailed && (
           <div
             className="gap-inline-gap flex flex-wrap items-center"
@@ -474,7 +481,7 @@ export const CommunityCommentPanel = ({
               )}
             </div>
           ))}
-      </Card.Content>
-    </Card>
+      </div>
+    </section>
   );
 };

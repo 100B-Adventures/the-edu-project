@@ -197,6 +197,33 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
     mocks.side.mockReturnValue({ data: null });
   });
 
+  it('T-SHL-OFF1 끊긴 동안에만 화면을 닫지 말라고 안내하고, 회고가 기기에 저장된다고 말하지 않는다', () => {
+    const onLine = vi.spyOn(window.navigator, 'onLine', 'get');
+    try {
+      onLine.mockReturnValue(true);
+      renderWithQuery(<TodayPage />);
+      expect(
+        screen.queryByTestId('today-offline-band')
+      ).not.toBeInTheDocument();
+
+      onLine.mockReturnValue(false);
+      act(() => void window.dispatchEvent(new Event('offline')));
+      const band = screen.getByTestId('today-offline-band');
+      expect(band).toHaveTextContent(
+        '이 화면을 닫지 마세요 · 연결되면 쓰던 회고를 저장할 수 있어요'
+      );
+      expect(band).not.toHaveTextContent('이 기기에');
+
+      onLine.mockReturnValue(true);
+      act(() => void window.dispatchEvent(new Event('online')));
+      expect(
+        screen.queryByTestId('today-offline-band')
+      ).not.toBeInTheDocument();
+    } finally {
+      onLine.mockRestore();
+    }
+  });
+
   it('T-DR03 내 학습 본문에 공통 제목(h1 내 학습)이 하나 있다', () => {
     renderWithQuery(<TodayPage />);
 

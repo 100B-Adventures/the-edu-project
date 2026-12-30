@@ -47,7 +47,7 @@ const DoneBadge = ({ waiting }: { waiting?: boolean }) => (
 );
 
 const DoneTitle = ({ children }: { children: string }) => (
-  <h1 className="text-odok-done-title max-shell:text-odok-done-title-mobile text-text-main font-black tracking-tight">
+  <h1 className="text-odok-done-title text-text-main font-black tracking-tight">
     {children}
   </h1>
 );
@@ -334,6 +334,13 @@ export const PayDonePage = () => {
               ? '자리를 잡고 있어요. 10초 안에 끝나요'
               : '사용 권한을 확인하고 있어요. 10초 안에 끝나요'}
           </p>
+          {/* 1023 이하는 아래 탭이 없어 여기서 나간다 */}
+          <Button
+            variant="outlined"
+            asChild
+          >
+            <Link href="/dashboard/student">내 학습으로</Link>
+          </Button>
         </>
       ) : status === 'pending' ? (
         <>
@@ -386,13 +393,24 @@ export const PayDonePage = () => {
           >
             다시 결제하지 말고 주문 내역을 먼저 확인해 주세요
           </span>
-          <Button
-            variant="outlined"
-            onClick={recheck}
-            disabled={rechecking}
-          >
-            다시 확인
-          </Button>
+          <div className="gap-content-gap flex flex-wrap justify-center">
+            <Button
+              variant="outlined"
+              onClick={recheck}
+              disabled={rechecking}
+            >
+              다시 확인
+            </Button>
+            <Button
+              variant="outlined"
+              asChild
+            >
+              <Link href="/mypage">주문 내역 보기</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/dashboard/student">내 학습으로</Link>
+            </Button>
+          </div>
         </>
       ) : type === 'ebook' ? (
         <>

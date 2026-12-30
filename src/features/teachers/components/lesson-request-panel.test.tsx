@@ -74,6 +74,13 @@ describe('1:1 수업 신청서(3.1.9 lesson-teacher.html sheetC·대기)', () =>
     expect(link).toHaveAttribute('href', '/study-rooms/799/lesson');
     expect(screen.queryByTestId('lesson-request-waiting')).toBeNull();
   });
+  it('T-379-LT-1 신청서 제목은 390 에서 24px 이다(시안 lesson-teacher.html .lw h1)', () => {
+    vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
+    render(<LessonRequestPanel />);
+    expect(screen.getByRole('heading', { name: '1:1 수업 신청' })).toHaveClass(
+      'max-shell:text-2xl'
+    );
+  });
   it('T-ELM-LT2 보내면 승인 대기로 바뀌고 신청 내용을 서버에 넘긴다', async () => {
     vi.spyOn(backendExtras, 'mentorTeacherId').mockResolvedValue(9);
     const send = vi
