@@ -14,6 +14,14 @@
   caret-color: var(--key-color-primary, #ff6b35);
 }
 
+/* 서버가 먼저 낸 본문: 편집기가 뜰 때 넣는 줄바꿈 규칙을 미리 준다 */
+.notion-static {
+  position: relative;
+  overflow-wrap: break-word;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+}
+
 /* Placeholder */
 .notion-editor-content p.is-editor-empty:first-child::before,
 .notion-editor-content .is-empty::before {

@@ -97,6 +97,87 @@ describe('GEO-03 서버 본문 글자', () => {
         }}
       />
     );
-    expect(html).toBe('<p></p><p>남는 글 끝</p>');
+    // 빈 줄은 편집기와 같은 높이를 갖게 <br> 을 둔다.
+    expect(html).toBe(
+      '<p><br class="ProseMirror-trailingBreak"/></p><p>남는 글 끝</p>'
+    );
+  });
+
+  const image = (attrs: Record<string, unknown>) =>
+    renderToStaticMarkup(
+      <StaticContent
+        doc={{
+          content: [
+            { type: 'image', attrs: { src: 'https://a.example/i', ...attrs } },
+          ],
+        }}
+      />
+    );
+
+  it('지정한 폭과 정렬을 편집기처럼 낸다', () => {
+    const html = image({ width: 306, align: 'right' });
+    expect(html).toContain('justify-end');
+    expect(html).toContain('width:306px');
+    expect(image({ width: 306, align: 'left' })).toContain('justify-start');
+    expect(image({})).toContain('justify-center');
+    expect(image({})).toContain('width:auto');
+  });
+
+  it.each(['306', -10, 0, Number.NaN, Number.POSITIVE_INFINITY, null])(
+    '폭 %s 는 쓰지 않는다',
+    (width) => {
+      expect(image({ width })).toContain('width:auto');
+      expect(image({ width })).not.toContain('px');
+    }
+  );
+
+  it('모르는 정렬과 서식 값은 버린다', () => {
+    expect(image({ align: 'right hidden' })).toContain('justify-center');
+    const html = renderToStaticMarkup(
+      <StaticContent
+        doc={{
+          content: [
+            {
+              type: 'paragraph',
+              attrs: { textAlign: 'url(x)' },
+              content: [
+                {
+                  type: 'text',
+                  text: '글',
+                  marks: [
+                    { type: 'highlight', attrs: { color: 'url(x)' } },
+                    { type: 'textStyle', attrs: { fontSize: 'calc(9)' } },
+                  ],
+                },
+              ],
+            },
+          ],
+        }}
+      />
+    );
+    expect(html).toBe('<p><mark><span>글</span></mark></p>');
+  });
+
+  it('목록·인용·구분선은 편집기와 같은 태그와 class 로 낸다', () => {
+    const paragraph = { type: 'paragraph', content: [text('항목')] };
+    const html = renderToStaticMarkup(
+      <StaticContent
+        doc={{
+          content: [
+            {
+              type: 'bulletList',
+              content: [{ type: 'listItem', content: [paragraph] }],
+            },
+            { type: 'blockquote', content: [paragraph] },
+            { type: 'horizontalRule' },
+          ],
+        }}
+      />
+    );
+    expect(html).toBe(
+      '<ul class="notion-bullet-list"><li class="notion-list-item"><p>항목</p></li></ul>' +
+        '<blockquote class="notion-blockquote"><p>항목</p></blockquote>' +
+        '<hr class="notion-divider"/>'
+    );
   });
 });
