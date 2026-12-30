@@ -1,7 +1,9 @@
+import type { HandwritingRef } from '@/entities/handwriting/types';
+import type { SaveReward } from '@/features/unit-note/model/note-save-reward';
 import { api } from '@/shared/api';
 import type { PresignBatchResponse } from '@/shared/components/editor';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
-import { isAxiosError } from 'axios';
+import { type AxiosRequestConfig, isAxiosError } from 'axios';
 import { z } from 'zod';
 
 import type {
@@ -32,6 +34,7 @@ const levelResultSchema = z.object({
   status: z.string(),
   benefitKind: z.string(),
   disclaimer: z.string(),
+  aiState: z.string().nullish(),
   report: z
     .object({
       totalScore: z.number(),
@@ -71,8 +74,11 @@ const publicGet = async <T>(path: string): Promise<T> => {
   return unwrapEnvelope(response, unknownValue) as T;
 };
 
-const privateGet = async <T>(path: string): Promise<T> => {
-  const response = await api.private.get(path);
+const privateGet = async <T>(
+  path: string,
+  config?: AxiosRequestConfig
+): Promise<T> => {
+  const response = await api.private.get(path, config);
   return unwrapEnvelope(response, unknownValue) as T;
 };
 
@@ -182,11 +188,17 @@ export const slice3Repository = {
       }
     );
   },
-  submitLevel: async (testId: number): Promise<LevelResult> => {
+  submitLevel: async (
+    testId: number,
+    aiPhotoConsent?: true
+  ): Promise<LevelResult> => {
     const response = await api.public.post(
       `/public/level-tests/${testId}/submit`,
       undefined,
-      { headers: { 'X-Guest-Token': levelGuestToken() } }
+      {
+        headers: { 'X-Guest-Token': levelGuestToken() },
+        params: aiPhotoConsent && { aiPhotoConsent },
+      }
     );
     return unwrapEnvelope(response, levelResultSchema) as LevelResult;
   },
@@ -291,8 +303,13 @@ export const slice3Repository = {
     return status.enrolled ? status.program : null;
   },
   programDays: () => privateList<ProgramDay>('/student/program/days'),
-  programDay: (dayNo: number) =>
-    privateGet<ProgramDay>(`/student/program/days/${dayNo}`),
+  programDay: (dayNo: number, { quietErrors = false } = {}) =>
+    privateGet<ProgramDay & { reward?: SaveReward | null }>(
+      `/student/program/days/${dayNo}`,
+      quietErrors
+        ? ({ suppressGlobalErrorToast: true } as AxiosRequestConfig)
+        : undefined
+    ),
   useBufferCoupon: async (
     couponId: number,
     forDate: string
@@ -306,13 +323,18 @@ export const slice3Repository = {
   submitProgramDay: async (
     dayNo: number,
     noteBody: string,
-    referenceAnchors: string[]
-  ): Promise<ProgramDay> => {
+    referenceAnchors: string[],
+    handwriting?: HandwritingRef
+  ): Promise<ProgramDay & { reward?: SaveReward | null }> => {
     const response = await api.private.post(
       `/student/program/days/${dayNo}/submission`,
-      { noteBody, referenceAnchors }
+      { noteBody, referenceAnchors, handwriting },
+      // 실패 문구는 화면 안(제출 단추 아래)에 있다. 공통 토스트가 머리를 덮지 않게 끈다.
+      { suppressGlobalErrorToast: true } as AxiosRequestConfig
     );
-    return unwrapEnvelope(response, unknownValue) as ProgramDay;
+    return unwrapEnvelope(response, unknownValue) as ProgramDay & {
+      reward?: SaveReward | null;
+    };
   },
   feed: async (
     kind: FeedItem['kind'] = 'NOTE',

@@ -3,9 +3,11 @@
 import { ChangeEvent, useState } from 'react';
 
 import { type UnitNoteLibrary, repository } from '@/entities/unit-note';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PDFDocument } from 'pdf-lib';
 
 import { markAiWait } from '../lib/ai-wait';
+import { noteRewardText } from '../model/note-save-reward';
 import { useAppendUnitNotePages } from './use-unit-note-query';
 
 export type UploadRow = {
@@ -52,11 +54,17 @@ const expandFiles = async (files: File[]): Promise<File[]> => {
 /** 사진·PDF 를 골라 올리고 소단원 끝쪽에 꽂는다. 에디터와 내 노트 올리기 버튼이 같이 쓴다. */
 export const useUnitNoteUploadRows = (
   nodeId: number,
-  onSaved?: (library: UnitNoteLibrary) => void
+  onSaved?: (library: UnitNoteLibrary) => void,
+  onReward: (text: string) => void = (text) => showBottomToast(text)
 ) => {
   const [uploadRows, setUploadRows] = useState<UploadRow[]>([]);
   const appendMutation = useAppendUnitNotePages(nodeId);
-  const rememberSavedPages = (library: UnitNoteLibrary) => onSaved?.(library);
+  const rememberSavedPages = (library: UnitNoteLibrary) => {
+    onSaved?.(library);
+    // AC-52a: 올림 완료 자리에서도 받은 EXP 를 보인다.
+    const rewardText = noteRewardText(library.reward);
+    if (rewardText) onReward(rewardText);
+  };
   const updateRow = (id: string, patch: Partial<UploadRow>) => {
     setUploadRows((rows) =>
       rows.map((row) => (row.id === id ? { ...row, ...patch } : row))

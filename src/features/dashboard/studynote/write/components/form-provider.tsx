@@ -65,7 +65,7 @@ const StudyNoteFormProviderInner = ({
             content: {},
             studentIds: [],
             studyRoomId: defaultStudyRoomId,
-            taughtAt: new Date().toISOString().split('T')[0],
+            taughtAt: new Date().toLocaleDateString('sv-SE'), // 기기의 오늘
           },
     mode: 'onChange',
   });
@@ -110,7 +110,8 @@ function computeDefaultValues(noteDetail: StudyNoteDetail) {
     content,
     studentIds: noteDetail.studentInfos.map((info) => ({ id: info.studentId })),
     studyRoomId: noteDetail.studyRoomId,
-    taughtAt: new Date(noteDetail.taughtAt).toISOString().split('T')[0],
+    // 서버는 시간대 없는 한국 시각을 준다. 날짜 글자를 그대로 쓴다(UTC 로 바꾸면 하루가 밀린다).
+    taughtAt: noteDetail.taughtAt.slice(0, 10),
     visibility: visibility as StudyNoteForm['visibility'],
     isGuardianVisible,
     teachingNoteGroupId: noteDetail.groupId ?? undefined,

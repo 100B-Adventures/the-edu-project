@@ -26,7 +26,7 @@ export default function MembersDropdown({
   memberId,
   isTerminated,
 }: Props) {
-  const { mutate: removeMember } = useRemoveMember();
+  const { mutate: removeMember, isPending: isRemoving } = useRemoveMember();
   const { mutate: terminateMember } = useTerminateMember();
   const { mutate: resumeMember } = useResumeMember();
 
@@ -73,6 +73,7 @@ export default function MembersDropdown({
         dispatch={dispatch}
         title="스터디룸에서 내보내시겠습니까?"
         description="필요할 경우, 다시 초대할 수 있습니다."
+        pending={isRemoving}
         onDelete={() =>
           removeMember(
             { studyRoomId, studentId: Number(memberId) },

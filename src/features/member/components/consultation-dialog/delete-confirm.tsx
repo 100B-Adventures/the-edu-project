@@ -7,6 +7,7 @@ type Props = {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onDelete: () => void;
+  pending?: boolean;
 };
 
 export const DeleteConfirm = ({
@@ -14,6 +15,7 @@ export const DeleteConfirm = ({
   isOpen,
   onOpenChange,
   onDelete,
+  pending = false,
 }: Props) => {
   return (
     <Dialog
@@ -40,6 +42,7 @@ export const DeleteConfirm = ({
               variant="outlined"
               size="large"
               className="w-full"
+              disabled={pending}
             >
               취소
             </Button>
@@ -49,6 +52,7 @@ export const DeleteConfirm = ({
             size="large"
             className="w-full"
             onClick={onDelete}
+            disabled={pending}
           >
             확인
           </Button>

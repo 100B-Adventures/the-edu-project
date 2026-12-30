@@ -7,6 +7,8 @@ type HandwritingConsentDialogProps = {
   isPending: boolean;
   onAgree: () => void;
   onDecline: () => void;
+  /** 손글씨를 다시 보는 곳이 풀이노트가 아닌 화면에서 그 이름으로 바꾼다. */
+  description?: string;
 };
 
 /**
@@ -18,6 +20,7 @@ export const HandwritingConsentDialog = ({
   isPending,
   onAgree,
   onDecline,
+  description = '풀이노트에서 내 손글씨를 다시 보려면 저장에 동의해야 해요.',
 }: HandwritingConsentDialogProps) => (
   <Dialog
     isOpen={isOpen}
@@ -30,7 +33,7 @@ export const HandwritingConsentDialog = ({
       <Dialog.Header>
         <Dialog.Title>손글씨를 저장할까요</Dialog.Title>
         <Dialog.Description className="text-text-sub1 font-body2-normal">
-          풀이노트에서 내 손글씨를 다시 보려면 저장에 동의해야 해요.
+          {description}
         </Dialog.Description>
       </Dialog.Header>
       <div className="flex gap-2">

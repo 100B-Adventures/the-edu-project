@@ -39,6 +39,7 @@ import { api } from '@/shared/api';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 import { z } from 'zod';
 
+import { QUESTION_TEXT_ANSWERED } from '../core/question-placeholder';
 import { dto, payload } from './open-challenge.dto';
 
 /* ─────────────────────────────────────────────────────
@@ -242,7 +243,7 @@ const toMyChallengeListItem = (raw: unknown): MyChallengeListItem => {
     difficulty: parsed.difficulty,
     status: parsed.status,
     sourceText: parsed.sourceText,
-    questionText: parsed.questionText ?? '문제 이미지를 보고 답을 선택했어요.',
+    questionText: parsed.questionText ?? QUESTION_TEXT_ANSWERED,
     questionImageUrl: parsed.questionImageUrl,
     isCorrect: parsed.isCorrect,
     usedAi: parsed.usedAi,
@@ -471,10 +472,11 @@ const getChallengeReviews = async (
  * [CREATE] 오픈챌린지 리뷰 작성
  * ────────────────────────────────────────────────────*/
 const createChallengeReview = async (
-  params: CreateChallengeReviewPayload
+  params: CreateChallengeReviewPayload,
+  options?: { ownNotice?: boolean }
 ): Promise<void> => {
   const validated = payload.createReview.parse(params);
-  await api.private.post('/common/challenge-reviews', validated);
+  await api.private.post('/common/challenge-reviews', validated, options);
 };
 
 const withdrawChallengeReview = async (reviewId: string): Promise<void> => {

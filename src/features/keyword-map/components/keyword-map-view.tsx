@@ -24,6 +24,8 @@ type KeywordMapViewProps = {
   onRename: (keywordId: number, name: string) => void;
   onDelete: (keywordId: number) => void;
   mutationPending?: boolean;
+  /** 지금 보는 노트에 확인을 기다리는 개념 후보가 있다. 노트가 이미 있어 첫 노트를 권하지 않는다. */
+  hasPendingSuggestions?: boolean;
 };
 
 type Position = { x: number; y: number };
@@ -177,6 +179,7 @@ export const KeywordMapView = ({
   onRename,
   onDelete,
   mutationPending,
+  hasPendingSuggestions,
 }: KeywordMapViewProps) => {
   const [listMode, setListMode] = useState(map.mode === 'LIST');
   const [selectedId, setSelectedId] = useState<number | null>(
@@ -193,6 +196,8 @@ export const KeywordMapView = ({
   const selected = map.keywords.find((keyword) => keyword.id === selectedId);
 
   if (map.keywords.length === 0) {
+    if (hasPendingSuggestions)
+      return <EmptyState title="개념 후보를 확인해 저장하면 지도에 들어가요" />;
     return (
       <EmptyState
         title="첫 개념노트를 쓰면 여기부터 채워져요"

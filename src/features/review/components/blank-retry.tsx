@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import Image from 'next/image';
 import Link from 'next/link';
 
 import {
@@ -13,13 +12,18 @@ import type { BlankRetryResult } from '@/entities/wrong-answer';
 import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
+import {
+  DOCK_KEY,
+  PHONE_DOCK_KEY,
+} from '@/features/edit-shell/model/use-shell-persistence';
 import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
+import { CHOICE_ITEM_CLASS } from '@/features/open-challenge/components/solve/choice-list';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
 import {
   PageAttachmentList,
   usePageAttachments,
 } from '@/features/open-challenge/components/solve/page-attachments';
-import { SolutionPanel } from '@/features/open-challenge/components/solve/solution-panel';
+import { QuestionBody } from '@/features/open-challenge/components/solve/question-body';
 import {
   SolveBoard,
   useSolveOrientation,
@@ -34,8 +38,13 @@ import {
   useOpenChallengeDetailQuery,
   useStartChallengeAttemptMutation,
 } from '@/features/open-challenge/hooks/use-open-challenge';
-import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
+import { solutionRailCost } from '@/features/open-challenge/model/solution-ask';
+import {
+  useMyPointWalletQuery,
+  useSolutionViewCostQuery,
+} from '@/features/point/hooks/use-point';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
+import { DraftResumeNotice } from '@/features/unit-note/components/note-write/note-write-notices';
 import {
   PhotoLoadError,
   SolutionDrawingPad,
@@ -61,6 +70,8 @@ import {
   useFinishBlankRetryMutation,
   useStartBlankSessionMutation,
 } from '../hooks/use-review';
+import { BlankExplanation } from './blank-explanation';
+import { ExpiredSessionCard } from './expired-session-card';
 
 type BlankRetryProps = { wrongAnswerId: number };
 
@@ -76,48 +87,6 @@ const FINISH_ERROR_TEXT: Record<string, string> = {
   SELECTED_ANSWER_REQUIRED: '답을 먼저 골라 주세요.',
   SELF_JUDGEMENT_REQUIRED: '맞았는지 먼저 골라 주세요.',
 };
-
-/** 시간이 지나 세션이 닫혔을 때(BLANK_SESSION_EXPIRED). 쓴 필기는 지우지 않는다(교차 리뷰 P1-13). */
-const ExpiredSessionCard = ({
-  onRestart,
-  onViewNotes,
-  restarting,
-}: {
-  onRestart: () => void;
-  onViewNotes: () => void;
-  restarting: boolean;
-}) => (
-  <section
-    role="alert"
-    aria-label="세션 만료"
-    data-testid="blank-expired"
-    className="border-orange-9 bg-orange-1 rounded-card p-card-pad flex flex-col gap-3 border"
-  >
-    <h2 className="font-body1-heading text-text-main">
-      시간이 지나서 새로 시작해야 해요
-    </h2>
-    <p className="font-body2-normal text-gray-9">
-      백지 풀이는 12시간 안에 내야 해요. 쓰던 필기는 이 기기에 남아 있어서 새로
-      시작한 칸에 옮겨 쓸 수 있어요
-    </p>
-    <div className="flex gap-2">
-      <Button
-        variant="outlined"
-        onClick={onViewNotes}
-        data-testid="blank-expired-view"
-      >
-        필기 보기
-      </Button>
-      <Button
-        isLoading={restarting}
-        onClick={onRestart}
-        data-testid="blank-expired-restart"
-      >
-        새로 시작하기
-      </Button>
-    </div>
-  </section>
-);
 
 const rewardText = (result: BlankRetryResult) => {
   if (result.reward.granted) return `+${result.reward.exp ?? 0} EXP`;
@@ -192,11 +161,9 @@ const ResultPanel = ({ result }: { result: BlankRetryResult }) => {
  * 백지는 해설을 닫고 처음부터 쓰는 화면이다. 풀이노트에서 붙여 둔 해설 창이 저장된 배치로 따라와
  * 열린 채 시작하지 않게, 저장된 창 배치에서 해설만 뺀다(버튼은 그대로 있어 눌러서 열 수 있다).
  */
-const DOCK_STORAGE_KEY = 'odk.solve.dock';
-const dropStoredExplanation = () => {
-  if (typeof window === 'undefined') return;
+const dropExplanationFrom = (key: string) => {
   try {
-    const raw = localStorage.getItem(DOCK_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return;
     const saved = JSON.parse(raw) as {
       docked?: string[];
@@ -210,7 +177,7 @@ const dropStoredExplanation = () => {
         Object.entries(map ?? {}).filter(([id]) => id !== 'explanation')
       );
     localStorage.setItem(
-      DOCK_STORAGE_KEY,
+      key,
       JSON.stringify({
         ...saved,
         docked: (saved.docked ?? []).filter((id) => id !== 'explanation'),
@@ -226,15 +193,24 @@ const dropStoredExplanation = () => {
   }
 };
 
+const dropStoredExplanation = () => {
+  if (typeof window === 'undefined') return;
+  [DOCK_KEY, PHONE_DOCK_KEY].forEach(dropExplanationFrom);
+};
+
 export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   // 1024 이상은 시안 3.1.9 시험지처럼 문제만 두고 답 고르기는 아래 막대로 뺀다(회장 12-21 결정 ①).
   const wideAnswerBar = useMediaQuery('(min-width: 1024px)');
+  const roomyAnswerBar = useMediaQuery('(min-width: 1280px)');
   useState(dropStoredExplanation);
   const pageAttachments = usePageAttachments();
   const startMutation = useStartBlankSessionMutation();
   const finishMutation = useFinishBlankRetryMutation(wrongAnswerId);
   const wrongAnswers = useWrongAnswersQuery();
   const [sessionId, setSessionId] = useState<number | null>(null);
+  const [sessionChallengeId, setSessionChallengeId] = useState<number | null>(
+    null
+  );
   const [startError, setStartError] = useState<string | null>(null);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [selectedAnswer, setSelectedAnswer] = useState('');
@@ -250,18 +226,26 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
   // 손글씨 업로드가 끝나기 전에는 mutation 이 아직 pending 이 아니라서, 그 사이 두 번 눌리면 마무리가 두 번 나간다.
   const { ensureConsent, consentDialog } = useHandwritingConsent();
   const submittingRef = useRef(false);
+  const attemptRequestRef = useRef<Promise<string> | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const item = wrongAnswers.data?.items.find(
     (candidate) => candidate.id === wrongAnswerId
   );
-  const challengeId = item?.challengeId ?? null;
+  // 풀이노트에서 연 0회독 행은 오답 목록에 없다. 그때는 시작 응답의 challengeId 로 문제를 찾는다.
+  const challengeId = sessionChallengeId ?? item?.challengeId ?? null;
   const challengeQuery = useOpenChallengeDetailQuery(
     challengeId ? String(challengeId) : '',
     { enabled: challengeId !== null }
   );
   const challenge = challengeQuery.data;
   const history = useHistoryLauncher(challengeId);
+  // 백지 세션이 열린 뒤에 물어야 서버가 세션 값을 말한다.
+  const { data: viewCost } = useSolutionViewCostQuery({
+    enabled: sessionId !== null && challengeId !== null,
+    attemptId: aiAttemptId,
+    challengeId,
+  });
   const hasAnswerField = challengeId !== null;
   const { data: wallet } = useMyPointWalletQuery();
   const controls = usePadControls();
@@ -281,6 +265,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
     startMutation.mutate(wrongAnswerId, {
       onSuccess: (session) => {
         setSessionId(session.blankSessionId);
+        setSessionChallengeId(session.challengeId ?? null);
         startedAtRef.current = Date.now();
       },
       onError: (error) => {
@@ -414,7 +399,10 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       </div>
     );
   }
-  if (sessionId === null || wrongAnswers.isPending) {
+  // 목록에 없는 문제는 상세를 받기 전까지 그릴 것이 없다.
+  const problemLoading =
+    challengeId !== null && !item && !challenge && !challengeQuery.isError;
+  if (sessionId === null || wrongAnswers.isPending || problemLoading) {
     return (
       <div className="max-w-page-max p-card-pad mx-auto w-full">
         <Skeleton.Block className="h-96 w-full" />
@@ -429,6 +417,37 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
     );
   }
 
+  // 문제를 끝내 못 찾으면 '문제' 글자와 맞았어요/틀렸어요를 그리지 않는다(답 칸이 있는 문제는 서버가 거절한다).
+  const problemMissing =
+    challengeId === null
+      ? !item
+      : challengeQuery.isError &&
+        !challenge &&
+        !(item?.questionText || item?.questionImageUrl);
+  if (problemMissing) {
+    return (
+      <div className="max-w-page-max p-card-pad mx-auto w-full">
+        <EmptyState
+          role="alert"
+          title="불러오지 못했어요 · 다시"
+          description="쓰던 필기는 이 기기에 그대로 남아 있어요"
+          action={
+            <Button
+              variant="secondary"
+              size="compact"
+              onClick={() => {
+                void wrongAnswers.refetch();
+                if (challengeId !== null) void challengeQuery.refetch();
+              }}
+            >
+              다시 불러오기
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
   const answerPicker = hasAnswerField ? (
     <section
       aria-label="답"
@@ -439,14 +458,18 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           {challenge.choices.map((choice) => {
             const on = selectedAnswer === choice;
             return (
-              <li key={choice}>
+              <li
+                key={choice}
+                className="max-w-full"
+              >
                 <Button
                   variant="unstyled"
                   aria-pressed={on}
                   onClick={() => setSelectedAnswer(choice)}
                   data-testid="blank-choice"
                   className={cn(
-                    'min-h-touch-min rounded-button font-body2-heading border px-4',
+                    CHOICE_ITEM_CLASS,
+                    'min-h-touch-min max-shell:px-2 rounded-button font-body2-heading border px-4 py-1',
                     on
                       ? 'border-orange-9 bg-orange-1 text-orange-10'
                       : 'border-line-line2 bg-white'
@@ -486,6 +509,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       </Button>
     </section>
   );
+  // 1024~1279 의 아래 막대는 맞았어요·틀렸어요까지 담으면 세 줄로 꺾인다: 그 폭은 폰처럼 문제 카드에 둔다
+  const answerInBar = wideAnswerBar && (hasAnswerField || roomyAnswerBar);
   const answerStatus = hasAnswerField
     ? selectedAnswer.trim() === ''
       ? '아직 답을 고르지 않았어요'
@@ -496,46 +521,47 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         ? '맞았어요 선택함'
         : '틀렸어요 선택함';
 
+  // 해설 창과 AI 질문 창이 같은 문제 시도를 쓴다. 처음 필요할 때만 만든다.
+  // 두 창이 겹쳐 불러도 만드는 중인 요청을 같이 기다린다.
+  const ensureBlankAttempt = () => {
+    if (aiAttemptId) return Promise.resolve(aiAttemptId);
+    attemptRequestRef.current ??= startAttempt
+      .mutateAsync({ challengeId: String(challengeId) })
+      .then(({ attemptId }) => {
+        setAiAttemptId(attemptId);
+        return attemptId;
+      })
+      .finally(() => {
+        attemptRequestRef.current = null;
+      });
+    return attemptRequestRef.current;
+  };
+
   // 시안 solve.html 689행(백지 단계): 풀이 화면과 같은 머리·본문 틀·아래 막대를 쓴다(반반 보기로 열린다).
   return (
-    <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
+    <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] shell:max-w-none mx-auto flex w-full flex-col">
       <EditShell
         challengeId={challengeId ?? undefined}
         rail={{ screen: 'blank' }}
         focusTitle="백지에 다시 풀기"
+        coverSheet
         extraPanels={[
           ...(history.panel ? [history.panel] : []),
           // 시안 백지 오른쪽 줄 'AI 질문'. AI 코치는 문제 시도 id 가 있어야 열려서, 첫 질문을 보낼 때에만 그 문제의 시도를 만든다.
-          // 시안 백지 오른쪽 줄 '해설 30 EXP'(A108): 풀이 화면과 같은 해설 창. 펼칠 때만 포인트가 나간다.
+          // 시안 백지 오른쪽 줄 해설 단추(A108): 풀이 화면과 같은 해설 창. 값의 단위는 포인트(D-134). 펼칠 때만 포인트가 나간다.
           ...(challengeId !== null
             ? [
                 {
                   id: 'explanation',
                   label: '해설',
-                  cost: '30 EXP',
+                  cost: solutionRailCost(viewCost, '포인트'),
                   content: (
-                    <section
-                      aria-label="해설"
-                      className="gap-content-gap flex flex-col"
-                    >
-                      <h2 className="font-body1-heading text-gray-12">해설</h2>
-                      <p className="font-body2-normal text-gray-9">
-                        해설을 펼치면 30 EXP가 차감돼요. 창을 여는 것만으로는
-                        차감되지 않아요.
-                      </p>
-                      <SolutionPanel
-                        attemptId={aiAttemptId}
-                        isLoggedIn
-                        ensureAttempt={async () => {
-                          if (aiAttemptId) return aiAttemptId;
-                          const { attemptId } = await startAttempt.mutateAsync({
-                            challengeId: String(challengeId),
-                          });
-                          setAiAttemptId(attemptId);
-                          return attemptId;
-                        }}
-                      />
-                    </section>
+                    <BlankExplanation
+                      cost={viewCost}
+                      attemptId={aiAttemptId}
+                      challengeId={challengeId}
+                      ensureAttempt={ensureBlankAttempt}
+                    />
                   ),
                 },
               ]
@@ -550,15 +576,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                       challengeId={String(challengeId)}
                       attemptId={aiAttemptId}
                       isLoggedIn
-                      ensureAttempt={async () => {
-                        if (aiAttemptId) return aiAttemptId;
-                        const { attemptId } = await startAttempt.mutateAsync({
-                          challengeId: String(challengeId),
-                        });
-                        setAiAttemptId(attemptId);
-                        return attemptId;
-                      }}
-                      onAttemptCleared={() => setAiAttemptId(null)}
+                      solutionPanelId="explanation"
+                      ensureAttempt={ensureBlankAttempt}
                     />
                   ),
                 },
@@ -566,6 +585,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             : []),
           {
             id: 'references',
+            noEnlarge: true,
             label: '참고자료',
             content: (
               <SolveReferencesPanel
@@ -584,19 +604,19 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
         viewStorageKey="odk.blank.view"
         showLogo={false}
         titleSlot={
-          <div className="gap-inline-gap flex min-w-0 items-center">
+          <div className="gap-inline-gap shell:group-data-[full=false]/shell:flex-none flex min-w-0 items-center">
             <BackButton
               homeHref={PRIVATE.DASHBOARD.STUDENT}
               label="내 학습으로"
               aria-label="내 학습으로"
               icon="arrow"
-              className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
+              className="text-text-main hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
             />
-            <h1 className="font-headline2-heading max-shell:font-body1-heading text-text-main whitespace-nowrap">
+            <h1 className="shell:max-odok-wide:group-data-[full=false]/shell:sr-only font-headline2-heading max-odok-wide:text-odok-ptitle-sm shell:group-data-[full=false]/shell:text-odok-ptitle text-text-main whitespace-nowrap">
               백지에 다시 풀기
             </h1>
             {challenge?.questionNumber != null && (
-              <span className="text-gray-8 font-body2-heading max-shell:hidden">
+              <span className="text-gray-8 font-body2-heading max-shell:hidden shell:max-odok-wide:group-data-[full=false]/shell:hidden">
                 {challenge.questionNumber}번
               </span>
             )}
@@ -613,11 +633,9 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                 <SolveTimer />
                 <span
                   data-testid="blank-register-badge"
-                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:order-4 max-shell:px-2 shell:order-4 px-3 py-1.5 whitespace-nowrap"
+                  className="bg-system-success-alt text-system-success-text rounded-pill font-caption-heading max-shell:order-4 max-shell:px-2 shell:order-4 shell:group-data-[full=false]/shell:break-keep shell:group-data-[full=false]/shell:whitespace-normal shell:max-odok-wide:px-2 px-3 py-1.5 whitespace-nowrap"
                 >
-                  {/* 390: 타이머·배치 단추와 한 줄에 들어가게 앞 구절을 줄인다(시안은 같은 줄) */}
-                  <span className="max-shell:sr-only">끝까지 쓰면 내 </span>
-                  풀이노트에 등록돼요
+                  끝까지 쓰면 내 풀이노트에 등록돼요
                 </span>
               </>
             }
@@ -627,7 +645,7 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           <div
             role="toolbar"
             aria-label="쓰기 도구와 참고"
-            className="gap-inline-gap max-shell:flex-wrap shell:max-odok-wide:flex-wrap flex min-w-0 flex-1 items-center"
+            className="gap-inline-gap flex min-w-0 flex-1 flex-wrap items-center"
           >
             <SolveToolBar
               className="shell:shrink-0"
@@ -635,27 +653,34 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
               onPickPhoto={(file) => void photoAttach.attach(file)}
               photoFull={photoAttach.busy}
             />
-            {wideAnswerBar && (
+            {answerInBar && (
               <div
                 data-testid="blank-answer-line"
-                className="min-w-0 shrink-0"
+                // 주관식 입력칸은 폭을 다 차지해 제출 단추를 밀어내므로 좁게 둔다
+                className={cn(
+                  'max-w-[60%] min-w-0 shrink-0',
+                  // 맞았어요·틀렸어요 두 단추(답 칸 없는 문제)는 좁히면 옆 글·제출 단추 위로 넘친다
+                  hasAnswerField &&
+                    challenge?.answerType !== 'MULTIPLE_CHOICE' &&
+                    'w-40'
+                )}
               >
                 {answerPicker}
               </div>
             )}
-            <p className="text-gray-8 font-body2-normal shell:truncate shell:max-odok-wide:order-first shell:max-odok-wide:basis-full max-shell:basis-full min-w-0 flex-1">
+            <p className="text-gray-8 font-body2-normal shell:whitespace-nowrap shell:max-odok-wide:order-first shell:max-odok-wide:basis-full max-shell:basis-full max-shell:min-w-0 flex-1">
               {answerStatus}
             </p>
             <Button
-              size="large"
+              size="submit"
               disabled={answerMissing}
               isLoading={submitting || finishMutation.isPending}
               onClick={() => void handleSubmit()}
               data-testid="blank-submit"
-              className="max-shell:w-full shrink-0"
+              className="max-shell:w-full shell:ml-auto shrink-0"
             >
               답지를 덮고 썼어요
-              <b className="font-caption-heading ml-2">풀이노트에 등록</b>
+              <b className="ml-1 font-black">풀이노트에 등록</b>
             </Button>
           </div>
         }
@@ -672,32 +697,33 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
             <SolveBoard
               view={view}
               full={shell.full}
+              docked={shell.docked}
               orientation={orientation}
               bodyTestId="solve-edit-body"
               defaultSplit={40}
+              paperColumns
+              fillToBar
               problem={
                 <div className="p-card-pad flex min-w-0 flex-col gap-3">
-                  <p className="font-body1-heading text-text-main">
-                    {challenge?.questionText ??
+                  <QuestionBody
+                    number={
+                      challenge?.questionNumber != null
+                        ? `${challenge.questionNumber}.`
+                        : null
+                    }
+                    points={challenge?.points}
+                    text={
+                      challenge?.questionText ??
                       item?.questionText ??
-                      item?.title ??
-                      '문제'}
-                  </p>
-                  {(challenge?.questionImageUrl ?? item?.questionImageUrl) && (
-                    <span className="relative block h-64 w-full">
-                      <Image
-                        src={
-                          (challenge?.questionImageUrl ??
-                            item?.questionImageUrl) as string
-                        }
-                        alt="문제"
-                        fill
-                        unoptimized
-                        className="object-contain object-left"
-                      />
-                    </span>
-                  )}
-                  {!wideAnswerBar && (
+                      // 제목은 지문이 아니다. 그림이 있으면 그림이 문제다.
+                      (item?.questionImageUrl ? '' : (item?.title ?? '문제'))
+                    }
+                    imageUrl={
+                      challenge?.questionImageUrl ?? item?.questionImageUrl
+                    }
+                    imageAlt="문제"
+                  />
+                  {!answerInBar && (
                     <div className="border-line-line1 border-t pt-3">
                       {answerPicker}
                     </div>
@@ -709,11 +735,21 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                   data-testid="blank-body"
                   className="relative"
                 >
+                  {photoDraft.pending && (
+                    <DraftResumeNotice
+                      restoring={false}
+                      failed={false}
+                      ready
+                      onDiscard={photoDraft.discard}
+                      onResume={photoDraft.resume}
+                    />
+                  )}
                   <PageAttachmentList
                     items={pageAttachments.items}
                     onDetach={pageAttachments.detach}
                   />
                   <SolutionDrawingPad
+                    hideSavedAt
                     controls={controls}
                     store={ink}
                     photoActions={{
@@ -730,12 +766,12 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
                     // 시안 solve.html:588 .blankhint: 아직 안 쓴 칸의 안내(손이 닿지 않는 글자).
                     <p
                       data-testid="blank-hint"
-                      className="text-gray-6 pointer-events-none absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center"
+                      className="text-gray-6 shell:w-max shell:max-w-full pointer-events-none absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center"
                     >
-                      <b className="font-headline2-heading text-gray-5 block">
+                      <b className="text-odok-section text-gray-5 block font-extrabold">
                         해설을 닫고 처음부터
                       </b>
-                      <span className="font-body2-heading">
+                      <span className="font-body2-heading mt-1 block">
                         여기 쓴 풀이가 풀이노트가 돼요
                       </span>
                     </p>
@@ -746,7 +782,6 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
           </div>
         )}
       </EditShell>
-      {history.dialog}
       {consentDialog}
     </div>
   );

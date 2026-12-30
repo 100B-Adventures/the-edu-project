@@ -15,7 +15,7 @@ export function PortalHero() {
     <section className="bg-system-background w-full">
       <div className="mx-auto w-full max-w-360 px-4 py-12 md:px-8 lg:px-20 lg:py-16">
         <p className="font-label-normal text-key-color-primary mb-3">
-          디에듀 상담소
+          오독공 상담소
         </p>
         <h1 className="font-title-heading max-w-180 text-3xl leading-[135%] tracking-tight lg:text-4xl">
           문제 하나로 시작해서, 등급을 관리해드립니다

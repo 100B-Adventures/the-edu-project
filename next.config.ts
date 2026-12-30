@@ -4,6 +4,7 @@ import { withSentryConfig } from '@sentry/nextjs';
 import { execFileSync } from 'node:child_process';
 
 import packageJson from './package.json';
+import { buildApiRewrites } from './src/config/api-rewrites';
 import { resolveAppEnvironment } from './src/config/app-environment';
 import { CSP_REPORT_ONLY_HEADER } from './src/config/csp-report-only';
 
@@ -45,13 +46,9 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_APP_BUILT_AT: builtAt,
     NEXT_PUBLIC_APP_ENV: appEnvironment,
   },
-  // BFF 최소안(회장 2026-12-09 "A1. 최소안으로 진행"): 인증·세션·대시보드 묶음 라우트(app/api/v1/auth·dashboard·member)는
-  // 라우트 핸들러로 남기고, 나머지 /api/v1/* 는 함수 실행 없이 백엔드로 바로 넘긴다(Vercel 함수 호출 소진 방지).
-  // afterFiles 순서: 파일 시스템(정적 이름 라우트 핸들러)이 먼저 맞고, 동적 라우트보다 이 rewrite 가 먼저다.
+  // /api/v1/* 를 백엔드로 넘기는 규칙(빼는 경로와 이유는 src/config/api-rewrites.ts)
   async rewrites() {
-    const backend = process.env.BACKEND_API_URL?.trim().replace(/\/+$/, '');
-    if (!backend) return [];
-    return [{ source: '/api/v1/:path*', destination: `${backend}/:path*` }];
+    return buildApiRewrites(process.env.BACKEND_API_URL);
   },
   async headers() {
     return [
@@ -77,6 +74,11 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // 화면 서버 메모리(P-05): 변환 폭을 1920 까지만 연다. 기본값의 3840 은 12MP 사진 한 장 변환에 약 200MB,
+    // 1920 은 약 64MB 를 더 쓴다(sharp 0.35 실측, 겹친 4건이면 약 600MB 대 250MB).
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    // 원본을 통째로 메모리에 받는 상한. 올릴 수 있는 사진보다 넉넉하게 두고 기본값 50MB 는 줄인다.
+    maximumResponseBody: 25_000_000,
     remotePatterns: [
       {
         protocol: 'https',

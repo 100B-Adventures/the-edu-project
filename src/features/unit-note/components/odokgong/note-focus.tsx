@@ -45,6 +45,7 @@ export const NoteFocusBar = ({
 }) => (
   <div
     data-testid="note-focus-bar"
+    data-ink-top-bar=""
     className="border-line-line1 shadow-odok-2 max-shell:h-12 fixed top-2 left-1/2 z-(--z-layer-chrome) flex h-10 max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-full border bg-white pr-1.5 pl-3.5"
   >
     <b className="max-w-[42vw] truncate text-sm font-extrabold">{title}</b>

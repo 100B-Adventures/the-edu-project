@@ -19,6 +19,7 @@ import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useQueries } from '@tanstack/react-query';
 import { BookOpen, Plus, Wifi } from 'lucide-react';
 
+import { BoardIcon } from './board-icon';
 import { GrandUnitPickerDialog } from './grand-unit-picker-dialog';
 import { NotesGrid } from './notes-grid';
 import {
@@ -32,6 +33,7 @@ import { PinBar } from './pin-bar';
 import { ProblemImportDialog } from './problem-import-dialog';
 import { ProgramTaskStrip } from './program-task-strip';
 import { SubjectChips } from './subject-chips';
+import { TeacherBoardStrip } from './teacher-board-strip';
 import { UnitNotesBelow } from './unit-notes-below';
 
 /**
@@ -207,27 +209,7 @@ export const NotesPage = () => {
           onClick={() => setImportOpen(true)}
           data-testid="notes-head-solve-upload"
         >
-          {/* 시안 _shell.js 'board' 그림(네모 판에 줄 셋). */}
-          <svg
-            viewBox="0 0 24 24"
-            width={20}
-            height={20}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <rect
-              x="3"
-              y="4"
-              width="18"
-              height="16"
-              rx="2"
-            />
-            <path d="M3 9h18M8 13h3M8 16h6" />
-          </svg>
+          <BoardIcon />
         </Button>
       </div>
       {!online && (
@@ -241,6 +223,8 @@ export const NotesPage = () => {
       )}
       {/* 불러오는 중·실패는 위에서 걸렀다. 여기의 ScreenState 는 오프라인 안내만 맡는다. */}
       <ScreenState status="ready">
+        {/* 노트가 하나도 없는 빈 화면에는 그리지 않는다(정의서). */}
+        {(hasAnyNote || activeNodeId !== null) && <TeacherBoardStrip />}
         <ProgramTaskStrip
           nodes={allLeaves}
           today={new Date().toLocaleDateString('sv-SE')}

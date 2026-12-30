@@ -8,7 +8,7 @@ import { useNoteReferences } from '@/features/unit-note/hooks/use-note-collabora
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib/utils';
-import { BookOpen, Presentation, type LucideIcon } from 'lucide-react';
+import { BookOpen, type LucideIcon, Presentation } from 'lucide-react';
 
 /**
  * 시안 note-view '자료' 창. 이번 판은 수업 층(수업노트)과 전자책 쪽수만 싣는다.
@@ -57,11 +57,11 @@ const MaterialText = ({
   sub?: string | null;
 }) => (
   <span className="min-w-0">
-    <b className="font-body2-heading text-text-main text-two-lines block leading-snug">
+    <b className="font-body2-heading text-text-main text-two-lines leading-snug">
       {title}
     </b>
     {sub && (
-      <small className="font-caption-heading text-gray-9 text-two-lines block">
+      <small className="font-caption-heading text-gray-9 text-two-lines">
         {sub}
       </small>
     )}

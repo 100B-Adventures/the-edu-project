@@ -34,9 +34,12 @@ export type CheckoutSummaryProps = {
 
 const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
-/** 시험 환경 안내는 토스 시험 키(test_)를 쓰는 빌드에서만 보인다. 실 키로 바뀌면 문장이 사라진다. */
-const isTossTestKey = () =>
-  (process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '').startsWith('test_');
+/**
+ * 지금 결제할 수 있는 빌드인지. 토스 시험 키(test_ck_)가 있을 때만 참이다.
+ * 거짓이면 결제 단추를 잠그고 주문도 만들지 않으며, 시험 환경 안내도 보이지 않는다.
+ */
+export const isPaymentOpen = () =>
+  (process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '').startsWith('test_ck_');
 
 export const CheckoutSummary = ({
   amount,
@@ -61,7 +64,7 @@ export const CheckoutSummary = ({
       <aside
         aria-label="주문 요약"
         data-testid="checkout-summary"
-        className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col gap-3 border bg-white"
+        className="border-line-line1 rounded-odok-panel flex min-w-0 flex-col gap-3 border bg-white p-5"
       >
         <div className="font-body2-heading text-gray-9 flex justify-between">
           <span>상품</span>
@@ -72,7 +75,7 @@ export const CheckoutSummary = ({
           <span />
         </div>
         <div
-          className="border-line-line1 font-headline2-heading text-text-main pt-content-gap flex justify-between border-t"
+          className="border-line-line1 text-text-main pt-content-gap flex justify-between border-t text-[length:var(--text-odok-ptitle-sm)] font-black"
           aria-live="polite"
         >
           <span>낼 금액</span>
@@ -88,7 +91,7 @@ export const CheckoutSummary = ({
           </p>
         )}
         <Button
-          size="cta"
+          size="checkout"
           data-testid="checkout-free-submit"
           onClick={onSubmit}
           isLoading={busy}
@@ -109,20 +112,25 @@ export const CheckoutSummary = ({
       </aside>
     );
   }
+  const paymentOpen = isPaymentOpen();
+  // 결제를 못 하는 빌드에서는 결제하러 로그인시키지 않는다. 쿠폰(0원 담기)을 적은 비회원의 로그인 길만 남긴다.
+  const loginFirst = Boolean(loginHref) && (paymentOpen || couponPending);
   const buttonLabel = loading
     ? '상품을 불러오는 중이에요'
-    : busy
-      ? '확인 중이에요'
-      : retry
-        ? `${won(total)} 다시 결제`
-        : `${won(total)} 결제하기`;
+    : !paymentOpen
+      ? '결제를 준비하고 있어요'
+      : busy
+        ? '확인 중이에요'
+        : retry
+          ? `${won(total)} 다시 결제`
+          : `${won(total)} 결제하기`;
   return (
     <aside
       aria-label="주문 요약"
       data-testid="checkout-summary"
-      className="border-line-line1 rounded-card p-card-pad flex min-w-0 flex-col gap-3 border bg-white"
+      className="border-line-line1 rounded-odok-panel flex min-w-0 flex-col gap-3 border bg-white p-5"
     >
-      <div className="font-body2-heading text-gray-9 flex justify-between">
+      <div className="font-body2-heading text-gray-10 flex justify-between">
         <span>상품</span>
         <span>{loading ? '–' : won(amount)}</span>
       </div>
@@ -133,13 +141,13 @@ export const CheckoutSummary = ({
         </div>
       )}
       <div
-        className="border-line-line1 font-headline2-heading text-text-main pt-content-gap flex justify-between border-t"
+        className="border-line-line1 text-text-main pt-content-gap flex justify-between border-t text-[length:var(--text-odok-ptitle-sm)] font-black"
         aria-live="polite"
       >
         <span>결제</span>
         <span>{loading ? '–' : won(total)}</span>
       </div>
-      {loginHref ? (
+      {loginFirst && loginHref ? (
         <>
           <p
             data-testid="checkout-login-note"
@@ -151,7 +159,7 @@ export const CheckoutSummary = ({
           </p>
           <Button
             asChild
-            size="cta"
+            size="checkout"
             className="w-full"
           >
             <Link
@@ -169,28 +177,31 @@ export const CheckoutSummary = ({
         </>
       ) : (
         <Button
-          size="cta"
+          size="checkout"
           onClick={onSubmit}
           isLoading={busy}
-          disabled={disabled || busy || loading || !agreed}
+          disabled={!paymentOpen || disabled || busy || loading || !agreed}
           className="w-full"
         >
           {buttonLabel}
         </Button>
       )}
       {/* 시안 .sum label: 네모 체크박스. 눈에 보이는 상자만 16px, 누르는 칸은 44px. */}
-      <label className="font-caption-normal text-gray-9 gap-content-gap flex cursor-pointer items-center">
-        <TouchCheckbox
-          boxClassName="size-4 rounded-xs!"
-          aria-label="환불 안내 동의"
-          checked={agreed}
-          onChange={(event) => onAgreeChange(event.target.checked)}
-        />
+      <label className="font-caption-normal text-gray-9 flex cursor-pointer items-center">
+        {/* 누르는 칸 44px 의 빈 왼쪽 14px 을 당겨 상자를 안내 글 왼쪽 선에 맞춘다(시안 .sum label). */}
+        <span className="-ml-3.5 inline-flex">
+          <TouchCheckbox
+            boxClassName="size-4 rounded-xs!"
+            aria-label="환불 안내 동의"
+            checked={agreed}
+            onChange={(event) => onAgreeChange(event.target.checked)}
+          />
+        </span>
         {digital
           ? '디지털 상품은 열람 뒤 환불이 어려워요'
           : '시작 전날까지 전액 환불'}
       </label>
-      {isTossTestKey() && (
+      {paymentOpen && (
         <p
           data-testid="checkout-test-note"
           className="font-caption-normal text-gray-9"

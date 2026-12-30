@@ -4,8 +4,8 @@ import { FormEvent, useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
-import { messageText } from '@/entities/shell/model/message-text';
 import type { RetrospectMood } from '@/entities/retrospect';
+import { messageText } from '@/entities/shell/model/message-text';
 import { useReceivedMessagesQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { useAppPolicyQuery } from '@/features/app-shell/hooks/use-shell-queries';
 import { Skeleton } from '@/shared/components/loading';
@@ -292,7 +292,7 @@ export const WeeklyRetroCard = ({ className }: Props) => {
             onChange={(event) => setOneLine(event.target.value)}
             maxLength={120}
             rows={2}
-            className="mt-2 bg-white px-3 py-3"
+            className="border-line-line1 mt-2 bg-white px-3 py-3"
             placeholder="예: 외분점 공식에서 부호를 또 헷갈렸다"
             data-testid="student-retrospect-line"
           />

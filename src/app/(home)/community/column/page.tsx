@@ -6,11 +6,11 @@ import CommunityShell from '@/features/community/components/community-shell';
 
 export const metadata: Metadata = {
   title: `${SITE_CONFIG.name} | 칼럼`,
-  description: '디에듀 선생님이 작성한 칼럼을 확인하세요.',
+  description: '오독공 선생님이 작성한 칼럼을 확인하세요.',
   alternates: { canonical: `${SITE_CONFIG.url}/community/column` },
   openGraph: {
     title: `${SITE_CONFIG.name} | 칼럼`,
-    description: '디에듀 선생님이 작성한 칼럼을 확인하세요.',
+    description: '오독공 선생님이 작성한 칼럼을 확인하세요.',
     url: `${SITE_CONFIG.url}/community/column`,
     siteName: SITE_CONFIG.name,
     type: 'website',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
         url: SITE_CONFIG.ogImage,
         width: 1200,
         height: 630,
-        alt: '디에듀 칼럼',
+        alt: '오독공 칼럼',
       },
     ],
   },

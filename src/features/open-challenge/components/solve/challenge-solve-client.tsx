@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { ChallengeShareButton } from '@/features/social';
@@ -25,6 +24,7 @@ import {
   isMvpHShellEnabled,
   isMvpHSliceEnabled,
 } from '@/shared/lib/mvp-h-slice';
+import { useIsRestoring } from '@tanstack/react-query';
 import axios from 'axios';
 import {
   Bot,
@@ -44,17 +44,21 @@ import {
   useStartChallengeAttemptMutation,
   useSubmitChallengeAnswerMutation,
 } from '../../hooks/use-open-challenge';
+import { bumpGuestSolvedCount } from '../../model/guest-solved-count';
 import { SignupSheet } from '../guest/signup-sheet';
 import { AiCoachPanel } from './ai-coach-panel';
 import { ChallengeHistoryDialog } from './challenge-history-dialog';
 import { ChallengeSolveSkeleton } from './challenge-solve-skeleton';
 import { ChoiceList } from './choice-list';
 import { CoachAside } from './coach-aside';
+import { useHistoryLauncher } from './history-launcher';
 import { InviteContextBanner } from './invite-context-banner';
 import { MobileAiDialog } from './mobile-ai-dialog';
 import { persistSolveResult } from './persist-result';
+import { QuestionImage } from './question-image';
 import { ShortAnswerInput } from './short-answer-input';
 import { SolveEditLayout } from './solve-edit-layout';
+import { SolveShareNotice } from './solve-share-notice';
 import { useDrawingShare } from './use-drawing-share';
 import { useSolutionNoteHandoff } from './use-solution-note-handoff';
 import { useSolveSubmitInput } from './use-solve-submit-input';
@@ -66,7 +70,6 @@ type ChallengeSolveClientProps = {
 
 // FDD F-14: 도전장 링크당 한 문제를 가입 없이 풀 수 있다.
 const GUEST_FREE_LIMIT = 1;
-const GUEST_SOLVED_COUNT_KEY = 'oc-guest-solved-count';
 
 // 집중 모드: 손풀이 칸 높이. 기본은 현행 440(SolutionDrawingPad 기본값)을 유지하고,
 // 집중 모드를 켜면 크게 키운다. 시안 v2가 정한 웹 400 / 태블릿 600 목표를 하나의 값으로
@@ -95,21 +98,6 @@ const readAiPanelWidth = (): number => {
   const parsed = raw ? Number.parseInt(raw, 10) : NaN;
   if (!Number.isFinite(parsed)) return AI_PANEL_NARROW_WIDTH;
   return Math.min(Math.max(parsed, AI_PANEL_MIN_WIDTH), AI_PANEL_MAX_WIDTH);
-};
-
-const readGuestSolvedCount = (): number => {
-  if (typeof window === 'undefined') return 0;
-  const raw = window.localStorage.getItem(GUEST_SOLVED_COUNT_KEY);
-  const parsed = raw ? Number.parseInt(raw, 10) : 0;
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-};
-
-const bumpGuestSolvedCount = (): number => {
-  const next = readGuestSolvedCount() + 1;
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem(GUEST_SOLVED_COUNT_KEY, String(next));
-  }
-  return next;
 };
 
 export const ChallengeSolveClient = ({
@@ -175,6 +163,8 @@ export const ChallengeSolveClient = ({
     error: challengeError,
     refetch: refetchChallenge,
   } = useOpenChallengeDetailQuery(challengeId);
+  // 서버 렌더·하이드레이션 중에는 조회가 시작 전이라 isLoading 이 false 다. '아직 안 받음'이지 '없는 문제'가 아니다.
+  const isRestoring = useIsRestoring();
   const { data: coachOpening } = useCoachOpeningQuery(challengeId);
   const { data: invitePreview } = usePublicInvitePreviewQuery(inviteToken, {
     enabled: inviteToken.length > 0,
@@ -217,6 +207,7 @@ export const ChallengeSolveClient = ({
     finishAiCoachingSessionMutation.isPending ||
     isNoteSubmitting ||
     isUploading;
+  const history = useHistoryLauncher(isLoggedIn ? Number(challengeId) : null);
   const hasChallengeHistory =
     !!challengeHistory &&
     (challengeHistory.attempts.length > 0 ||
@@ -467,12 +458,8 @@ export const ChallengeSolveClient = ({
       );
       if (outcome.kind === 'navigated') return;
 
-      // D-14: 정오와 무관하게 손글씨가 있으면 문제를 푼 사람들에게 공유한다.
-      // 실패해도 결과 화면 이동은 유지하되, 실패 사실과 재시도 정보를 결과에 넘긴다.
-      const drawingShareFailure =
-        drawingStrokes.length > 0
-          ? await shareDrawing(challengeId, attemptId, drawingStrokes)
-          : undefined;
+      // D-14 손글씨 공유는 handoff 가 끝냈다. 실패해도 결과 화면 이동은 유지하고, 재시도 정보를 결과에 넘긴다.
+      const { drawingShareFailure } = outcome;
 
       persistSolveResult(challengeId, drawingStrokes, {
         ...result,
@@ -516,14 +503,8 @@ export const ChallengeSolveClient = ({
     setGuestGradeResult(null);
   };
 
-  const handleAiAttemptCleared = () => {
-    aiAttemptIdRef.current = null;
-    startAttemptPromiseRef.current = null;
-    setAiAttemptId(null);
-    setAiSessionId(null);
-  };
-
   if (
+    isRestoring ||
     isChallengeLoading ||
     submittedNote.isChecking ||
     submittedNoteId !== null
@@ -602,7 +583,6 @@ export const ChallengeSolveClient = ({
     hasGuestSession,
     openingMessage: coachOpening?.message,
     ensureAttempt,
-    onAttemptCleared: handleAiAttemptCleared,
     onSessionChange: setAiSessionId,
     drawingStrokes,
     onSolutionViewed: () => {
@@ -777,13 +757,7 @@ export const ChallengeSolveClient = ({
           onSolutionViewed={() => {
             solutionViewedRef.current = true;
           }}
-          historyCount={
-            hasChallengeHistory
-              ? (challengeHistory?.attempts.length ?? 0) +
-                (challengeHistory?.reviews.length ?? 0)
-              : 0
-          }
-          onOpenHistory={() => setIsHistoryOpen(true)}
+          historyPanel={history.panel}
         />
         {overlays}
       </>
@@ -969,15 +943,11 @@ export const ChallengeSolveClient = ({
                   {challenge.questionText}
                 </p>
                 {challenge.questionImageUrl && (
-                  <div className="border-line-line2 bg-gray-1 mt-5 overflow-hidden rounded-lg border p-3">
-                    <Image
-                      src={challenge.questionImageUrl}
-                      alt={`${challenge.topic} 문제 이미지`}
-                      width={760}
-                      height={420}
-                      className="max-h-105 w-full object-contain"
-                    />
-                  </div>
+                  <QuestionImage
+                    src={challenge.questionImageUrl}
+                    alt={`${challenge.topic} 문제 이미지`}
+                    className="mt-5"
+                  />
                 )}
               </div>
             )}
@@ -1036,16 +1006,13 @@ export const ChallengeSolveClient = ({
                   : DRAWING_PAD_HEIGHT_DEFAULT
               }
             />
-            <div
+            <SolveShareNotice
+              isLoggedIn={isLoggedIn}
               className={cn(
-                'border-orange-3 bg-orange-1 text-text-main rounded-xl border px-4 py-3 text-sm leading-relaxed',
+                'text-sm leading-relaxed',
                 isFocusMode && 'max-lg:hidden'
               )}
-            >
-              이 손풀이는 이 문제를 푼 사람들에게 내 이름과 함께 보여요. 맞든
-              틀리든 올라가고, 언제든 내릴 수 있어요. 내리면 30일 뒤 이미지가
-              완전히 삭제돼요.
-            </div>
+            />
           </div>
 
           {!isLoggedIn && guestGradeResult !== null && (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 
 import type {
   ConceptNoteCommentContent,
@@ -11,14 +11,14 @@ import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 import { Bot, ChevronDown, RotateCcw } from 'lucide-react';
 
+import { AiConsentPrompt } from './ai-consent-prompt';
+
 type ConceptNoteCommentPanelProps = {
   state: ConceptNoteCommentViewState;
   onRequest?: () => void;
   onRetry?: () => void;
   onPageSelect?: (pageNumber: number) => void;
   className?: string;
-  /** 값이 0 보다 커지는 순간 펼친다(바깥 표식이 올린다). */
-  openSignal?: number;
 };
 
 const CommentItems = ({
@@ -117,13 +117,9 @@ export const ConceptNoteCommentPanel = ({
   onRetry,
   onPageSelect,
   className,
-  openSignal = 0,
 }: ConceptNoteCommentPanelProps) => {
   const [expanded, setExpanded] = useState(false);
   // 바깥(노트 보기의 종이 위 AI 표식)이 신호를 올리면 펼친다.
-  useEffect(() => {
-    if (openSignal > 0) setExpanded(true);
-  }, [openSignal]);
   const contentId = useId();
 
   return (
@@ -178,6 +174,8 @@ export const ConceptNoteCommentPanel = ({
               <p className="font-body2-normal text-gray-10">AI가 읽는 중</p>
             </div>
           )}
+
+          {state.status === 'consent-off' && <AiConsentPrompt />}
 
           {state.status === 'ready' && (
             <ReadyComment

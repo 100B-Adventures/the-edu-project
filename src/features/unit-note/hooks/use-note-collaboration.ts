@@ -69,7 +69,13 @@ export const useNoteReferences = (pageId: number) => {
     remove: useMutation({
       mutationFn: (referenceId: number) =>
         collaborationApi.deleteReference(pageId, referenceId),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+      onSuccess: (_, referenceId) => {
+        // 다시 받기가 실패해도 뺀 항목이 남아 다시 눌리지 않게 먼저 뺀다.
+        queryClient.setQueryData<Array<{ id: number }>>(queryKey, (current) =>
+          current?.filter((reference) => reference.id !== referenceId)
+        );
+        return queryClient.invalidateQueries({ queryKey });
+      },
     }),
   };
 };

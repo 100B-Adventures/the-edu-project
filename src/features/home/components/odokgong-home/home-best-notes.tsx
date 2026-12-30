@@ -19,12 +19,12 @@ export const HomeBestNotes = ({
   <section
     aria-label="커뮤니티 이번 주 우수"
     data-testid="home-best-notes"
-    className="gap-content-gap flex flex-col"
+    className="mt-9 flex flex-col gap-3.5"
   >
     <div className="flex items-baseline justify-between">
       <div className="gap-content-gap flex items-baseline">
-        <h2 className="font-headline2-heading text-text-main">커뮤니티</h2>
-        <small className="font-body2-heading text-gray-10">이번 주 우수</small>
+        <h2 className="text-gray-12 text-odok-section font-black">커뮤니티</h2>
+        <small className="text-gray-10 text-sm font-bold">이번 주 우수</small>
       </div>
       <Link
         href={PUBLIC.COMMUNITY.BASE}
@@ -41,14 +41,18 @@ export const HomeBestNotes = ({
         {loaded ? '아직 없어요' : '불러오는 중이에요'}
       </p>
     ) : (
-      <ul className="gap-grid-gap tablet:grid-cols-3 grid grid-cols-1">
-        {items.map((item) => (
-          <li key={item.id}>
+      <ul className="shell:grid-cols-3 grid grid-cols-2 gap-5">
+        {items.map((item, index) => (
+          // 시안 .c16: 1023 이하는 두 장(세 번째는 숨김)
+          <li
+            key={item.id}
+            className={index === 2 ? 'shell:block hidden' : undefined}
+          >
             <Link
               href={`/community/notes/${item.id}`}
               className="group block"
             >
-              <span className="bg-gray-1 rounded-card relative block aspect-[3/4] overflow-hidden">
+              <span className="bg-public-note border-public-line rounded-odok-shot relative block aspect-[4/3] overflow-hidden border">
                 {item.redactedImageUrl && (
                   // eslint-disable-next-line @next/next/no-img-element -- 공개 노트 그림은 서버가 주는 presigned URL이라 호스트가 동적이다.
                   <img
@@ -60,15 +64,15 @@ export const HomeBestNotes = ({
                   />
                 )}
                 {item.noteKind && (
-                  <span className="font-caption-heading text-gray-10 rounded-pill absolute top-3.5 left-3.5 bg-white/95 px-2.5 py-0.5">
+                  <span className="bg-orange-1 text-orange-9 rounded-control-compact absolute top-2.5 left-2.5 px-2 py-0.5 text-xs font-black">
                     {KIND_LABEL[item.noteKind]}
                   </span>
                 )}
               </span>
-              <b className="font-body2-heading text-text-main mt-2.5 block break-keep">
+              <b className="text-gray-12 font-odok-heavy mt-2.5 block text-[length:var(--type-hero-cta-size)] break-keep">
                 {item.title}
               </b>
-              <small className="font-caption-normal text-gray-9">
+              <small className="text-gray-9 text-[length:var(--text-public-meta)] font-bold">
                 응원 {item.cheers}
               </small>
             </Link>

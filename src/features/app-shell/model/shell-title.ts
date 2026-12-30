@@ -39,6 +39,8 @@ const TEACHER_TITLES: Array<[RegExp, string]> = [
   [/^\/notifications\/?$/, '알림'],
   [/^\/dashboard\/teacher\/requests\/?$/, '선생님 홈'],
   [/^\/study-rooms\/\d+\/lesson(\/.*)?$/, '수업노트'],
+  // 시안 t-room: 교무실 방 탭(강의·과제·공지·질문)은 학생 쪽처럼 상단 바 제목을 비운다(390 은 로고 머리).
+  [/^\/study-rooms\/\d+(\/(note|homework|notice|qna))?\/?$/, ''],
   [/^\/study-rooms\/\d+(\/.*)?$/, '교무실'],
 ];
 

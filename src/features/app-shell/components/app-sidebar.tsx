@@ -29,8 +29,8 @@ export const AppSidebar = ({
 }) => {
   const pathname = usePathname();
   const suppressed = useNavSelection((state) => state.suppressed);
-  const legacy = role === 'ROLE_TEACHER';
-  const pending = usePendingRequestCount(legacy);
+  const isTeacher = role === 'ROLE_TEACHER';
+  const pending = usePendingRequestCount(isTeacher);
   const renderItem = (item: NavItem) => {
     const active = !suppressed && item.match.test(pathname);
     return (
@@ -67,7 +67,7 @@ export const AppSidebar = ({
       data-testid="odok-sidebar"
       data-shell-chrome
     >
-      {/* 학생·선생님 모두 로고와 부제가 한 줄(시안 .side .logo, t.requests 의 '선생님'도 로고 옆, 첫 메뉴 칸 위 76px). 선생님 로고 색만 옛 시안 그대로. */}
+      {/* 시안 3.1.9·3.1.10 .side .logo: 큰 로고 아래 줄에 역할 글. */}
       <div
         className="px-3 pt-1 pb-6 leading-normal"
         data-testid="sidebar-logo-block"
@@ -75,15 +75,12 @@ export const AppSidebar = ({
         <Link
           href="/"
           aria-label="오독공 홈으로"
-          className="inline-flex items-baseline"
+          className="flex"
         >
-          <OdokLogo
-            size="side"
-            tone={legacy ? 'legacy' : 'app'}
-          />
+          <OdokLogo size="side" />
         </Link>
         {subtitle && (
-          <small className="text-gray-9 text-[0.78125rem] font-semibold">
+          <small className="text-gray-9 block text-[0.78125rem] font-semibold">
             {subtitle}
           </small>
         )}

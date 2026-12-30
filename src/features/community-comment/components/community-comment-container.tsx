@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { useSession } from '@/providers/session/session-context';
 import { PUBLIC } from '@/shared/constants';
+import { usePendingIds } from '@/shared/hooks/use-pending-ids';
 import axios from 'axios';
 
 import {
@@ -86,6 +87,11 @@ export const CommunityCommentContainer = ({
   const create = useCreateCommunityComment(publicNoteId);
   const update = useUpdateCommunityComment(publicNoteId);
   const remove = useDeleteCommunityComment(publicNoteId);
+  const deleting = usePendingIds<number>();
+  // remove.error 는 마지막에 누른 것만 따라간다. 실패는 댓글마다 따로 남긴다.
+  const [deleteErrors, setDeleteErrors] = useState<
+    ReadonlyMap<number, unknown>
+  >(new Map());
   const visibility = useSetCommunityCommentVisibility(publicNoteId);
   const settings = useSetCommunityCommentsEnabled(publicNoteId);
   const report = useReportCommunityComment();
@@ -94,15 +100,41 @@ export const CommunityCommentContainer = ({
   const [activeAction, setActiveAction] = useState<CommentAction | null>(null);
   const [actionDraft, setActionDraft] = useState('');
 
+  // 목록에서 사라졌거나 지워진 댓글의 실패 안내는 내린다. 남으면 다른 실패 안내를 가린다.
+  const deleteFailures = [...deleteErrors].filter(([id]) =>
+    comments.data?.comments.some(
+      (comment) => comment.id === id && !comment.deleted
+    )
+  );
+
   const resetMutationErrors = () => {
     create.reset();
     update.reset();
     remove.reset();
+    setDeleteErrors(new Map());
     visibility.reset();
     settings.reset();
     report.reset();
     blockAuthor.reset();
   };
+
+  const setDeleteError = (commentId: number, error: unknown) =>
+    setDeleteErrors((errors) => {
+      const next = new Map(errors);
+      if (error === null) next.delete(commentId);
+      else next.set(commentId, error);
+      return next;
+    });
+
+  const deleteComment = (commentId: number) =>
+    void deleting.run(commentId, async () => {
+      setDeleteError(commentId, null);
+      try {
+        await remove.mutateAsync(commentId);
+      } catch (error) {
+        setDeleteError(commentId, error);
+      }
+    });
 
   const closeAction = () => {
     setActiveAction(null);
@@ -154,11 +186,23 @@ export const CommunityCommentContainer = ({
             ? 'allowed'
             : 'member-read-only';
 
+  /* 볼 권한이 없어졌거나(403) 노트가 내려갔으면(404) 받아 둔 목록을 보이지 않는다. */
+  const loadStatus = axios.isAxiosError(comments.error)
+    ? comments.error.response?.status
+    : undefined;
+  const loadError =
+    comments.isError &&
+    (!comments.data || loadStatus === 403 || loadStatus === 404);
+
   return (
     <CommunityCommentPanel
       comments={comments.data?.comments ?? []}
       loading={comments.isPending}
-      loadError={comments.isError}
+      loadError={loadError}
+      loadErrorStatus={loadStatus}
+      refreshing={comments.isFetching}
+      /* 받아 둔 목록이 있으면 다시 받기가 실패해도 목록을 남기고 한 줄로 알린다(삭제·설정 변경 뒤 다시 받기). */
+      refreshFailed={comments.isError && !loadError}
       composerAccess={composerAccess}
       canManageComments={comments.data?.canManageComments === true}
       commentsEnabled={comments.data?.commentsEnabled !== false}
@@ -171,8 +215,8 @@ export const CommunityCommentContainer = ({
           ? mutationErrorMessage(create.error)
           : update.isError
             ? mutationErrorMessage(update.error)
-            : remove.isError
-              ? deleteErrorMessage(remove.error)
+            : deleteFailures.length > 0
+              ? deleteErrorMessage(deleteFailures.at(-1)?.[1])
               : visibility.isError
                 ? mutationErrorMessage(visibility.error)
                 : settings.isError
@@ -181,7 +225,7 @@ export const CommunityCommentContainer = ({
                     ? '신고 또는 차단에 실패했어요. 잠시 뒤 다시 시도해 주세요.'
                     : null
       }
-      deletingCommentId={remove.isPending ? remove.variables : null}
+      deletingCommentIds={deleting.pendingIds}
       visibilityPendingCommentId={
         visibility.isPending ? visibility.variables.commentId : null
       }
@@ -205,7 +249,7 @@ export const CommunityCommentContainer = ({
       }}
       onCreate={createComment}
       onRetry={() => void comments.refetch()}
-      onDelete={(commentId) => remove.mutate(commentId)}
+      onDelete={deleteComment}
       onStartReply={(commentId) => {
         resetMutationErrors();
         setActiveAction({ type: 'reply', commentId });

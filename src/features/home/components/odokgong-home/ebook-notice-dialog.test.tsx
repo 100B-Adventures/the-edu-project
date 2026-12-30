@@ -38,6 +38,18 @@ describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
     );
   });
 
+  test('T-EBN-D1 닫기 X 는 흰 원 가운데, 표지 바탕은 시안 .cv 색(디자인 비교 D1·D2)', async () => {
+    renderDialog();
+    const dialog = await screen.findByRole('dialog', { name: '전자책 안내' });
+    const [x] = screen.getAllByRole('button', { name: '닫기' });
+    expect(x).toHaveClass('grid', 'place-items-center');
+    expect(dialog.firstElementChild).toHaveClass('bg-gray-2');
+    expect(screen.getByText('이론편 + 실전편 · 조성진 선생님')).toHaveClass(
+      'font-semibold'
+    );
+    expect(screen.getByText(/실전편 메일을 받았다면/)).toHaveClass('min-h-7');
+  });
+
   test('T-EBN-7 카탈로그의 전자책 id 가 null 이면 안 뜬다(받을 전자책이 없다, 12-20 운영)', async () => {
     catalogMock.publicCatalog.mockResolvedValue({ ebookCourseId: null });
     renderDialog();
@@ -59,6 +71,22 @@ describe('전자책 안내 창(시안 3.1.9 home.html 가운데 창)', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('T-EBN-9 창이 뜬 바로 그 순간에 누른 Esc 도 닫는다 (A016)', async () => {
+    let pressed = false;
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('[role="dialog"]')) return;
+      observer.disconnect();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      pressed = true;
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    renderDialog();
+    // 창이 실제로 떠서 Esc 를 누른 뒤에 판정한다(창이 늦게 뜨면 누르지 않고 통과하던 것).
+    await waitFor(() => expect(pressed).toBe(true));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    observer.disconnect();
   });
 
   test('T-EBN-2 7일 동안 보지 않기를 누르면 닫히고 다음 진입에 안 뜬다', async () => {

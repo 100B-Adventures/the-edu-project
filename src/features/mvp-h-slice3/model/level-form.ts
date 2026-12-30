@@ -134,6 +134,8 @@ export const buildStartInput = (
   const recent = digitOf(form.examGrade);
   return {
     ...consent,
+    // 이 화면의 AI 동의 문구는 풀이 사진까지 담고 있다. 예전 문구로 시작한 응시에는 이 표시가 없다.
+    ...(consent.aiConsent ? { aiPhotoConsent: true as const } : {}),
     schoolLevel: clip(form.grade, 30),
     currentGrade: clip(status, 30),
     goal: clip(

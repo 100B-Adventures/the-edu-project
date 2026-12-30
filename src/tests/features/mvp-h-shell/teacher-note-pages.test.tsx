@@ -1,6 +1,6 @@
 import { TeacherNotePages } from '@/features/note-pin/ui/teacher-note-pages';
 import { useMemberStore } from '@/store';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,6 +18,17 @@ vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
     add: { mutate: mocks.add, isPending: false },
     update: { mutate: mocks.update, isPending: false },
   }),
+}));
+
+const get = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/api', () => ({ api: { private: { get } } }));
+
+const legacy = vi.hoisted(() => vi.fn());
+vi.mock('@/features/unit-note/lib/ink-draft', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/features/unit-note/lib/ink-draft')
+  >()),
+  legacyPhotoToObject: legacy,
 }));
 
 const pin = (over: Record<string, unknown>) => ({
@@ -141,5 +152,120 @@ describe('T-TPIN 선생님 노트 뷰어 핀', () => {
     expect(screen.getByText('거둠')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '다시 꽂기' }));
     expect(mocks.update).toHaveBeenCalledWith({ pinId: 3, status: 'OPEN' });
+  });
+});
+
+describe('T-TINK 선생님 화면의 학생 필기', () => {
+  const stroke = {
+    id: 's1',
+    tool: 'pen',
+    color: '#000',
+    size: 3,
+    points: [{ x: 0.1, y: 0.1 }],
+  };
+  const reply = (over: Record<string, unknown> = {}) => ({
+    status: 200,
+    message: 'ok',
+    data: {
+      versionNo: 2,
+      handwriting: JSON.stringify({ v: 2, strokes: [stroke], photos: [] }),
+      imageReplaced: false,
+      photoUrls: {},
+      ...over,
+    },
+  });
+  const upload = [{ ...pages[0]!, source: 'UPLOAD' }];
+  const image = () => screen.getByRole('img', { name: '1쪽' });
+
+  beforeEach(() => {
+    get.mockReset();
+    mocks.pins = [];
+  });
+
+  it('T-TINK1 올린 사진 쪽은 원본 그림 위에 학생의 최신 획을 겹친다', async () => {
+    get.mockResolvedValue(reply());
+    renderWithQuery(<TeacherNotePages pages={upload} />);
+    const layer = await screen.findByTestId('teacher-handwriting');
+    expect(layer).toHaveAttribute('data-strokes', '1');
+    expect(image().closest('.invisible')).toBeNull();
+    expect(get).toHaveBeenCalledWith(
+      '/teacher/unit-notes/pages/11/handwriting'
+    );
+  });
+
+  it('T-TINK2 옛 저장이 그림을 바꾼 쪽은 그림을 감춰 두 번 겹치지 않는다', async () => {
+    get.mockResolvedValue(reply({ imageReplaced: true }));
+    renderWithQuery(<TeacherNotePages pages={upload} />);
+    await screen.findByTestId('teacher-handwriting');
+    expect(image().closest('.invisible')).not.toBeNull();
+  });
+
+  it('T-TINK3 거절: 획을 해석하지 못하면 알리고 다시 시도하게 한다', async () => {
+    get.mockResolvedValueOnce(reply({ handwriting: '{깨진 값' }));
+    get.mockResolvedValue(reply());
+    const user = userEvent.setup();
+    renderWithQuery(<TeacherNotePages pages={upload} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '필기를 불러오지 못했어요'
+    );
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(
+      await screen.findByTestId('teacher-handwriting')
+    ).toBeInTheDocument();
+  });
+
+  it('T-TINK4 직접 쓴 쪽은 그림에 필기가 있어 따로 읽지 않는다', () => {
+    renderWithQuery(
+      <TeacherNotePages pages={[{ ...pages[0]!, source: 'PEN' }]} />
+    );
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('T-TINK5 화면에 들어온 쪽만 필기를 읽는다', async () => {
+    const seen: Array<() => void> = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          this.observe = () => {
+            seen.push(() => callback([{ isIntersecting: true }]));
+          };
+        }
+        observe: () => void;
+        disconnect() {}
+      }
+    );
+    get.mockResolvedValue(reply());
+    renderWithQuery(<TeacherNotePages pages={upload} />);
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(get).not.toHaveBeenCalled();
+    act(() => seen.forEach((enter) => enter()));
+    await screen.findByTestId('teacher-handwriting');
+    expect(get).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('T-TINK6 옛 형식의 종이 사진도 겹쳐 그린다', async () => {
+    legacy.mockResolvedValue({
+      id: 'old',
+      mediaId: null,
+      x: 0,
+      y: 0,
+      w: 1,
+      ar: 1,
+      src: 'data:image/jpeg;base64,AAAA',
+    });
+    get.mockResolvedValue(
+      reply({
+        handwriting: JSON.stringify({
+          strokes: [stroke],
+          paperPhoto: 'data:image/jpeg;base64,AAAA',
+        }),
+      })
+    );
+    renderWithQuery(<TeacherNotePages pages={upload} />);
+    expect(
+      await screen.findByRole('img', { name: '학생이 붙인 사진' })
+    ).toHaveAttribute('src', 'data:image/jpeg;base64,AAAA');
   });
 });

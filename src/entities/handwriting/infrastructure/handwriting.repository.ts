@@ -9,7 +9,12 @@ import type { Stroke } from '@/shared/components/drawing';
 import type { PhotoObject } from '@/shared/components/drawing';
 import { loadPhotoBitmap } from '@/shared/components/drawing/lib/load-photo-image';
 import { normalizeStrokes } from '@/shared/components/drawing/lib/normalize-strokes';
+import { strokesLayoutHeight } from '@/shared/components/drawing/lib/render-strokes';
+import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 import { timeoutSignal, withTimeout } from '@/shared/lib/with-timeout';
+import type { AxiosRequestConfig } from 'axios';
+
+import { appendPhotosToInk } from './append-photos';
 
 /** 획 JSON 스키마 버전. 바꾸면 서버 저장분과 호환이 깨지므로 새 번호를 만든다. */
 export const STROKES_SCHEMA_VERSION = 1;
@@ -54,10 +59,7 @@ export const resolveLayout = (strokes: Stroke[]) => {
     (max, stroke) => Math.max(max, stroke.layoutWidth ?? 0),
     0
   );
-  const height = strokes.reduce(
-    (max, stroke) => Math.max(max, stroke.layoutHeight ?? 0),
-    0
-  );
+  const height = strokesLayoutHeight(strokes, width);
   return {
     layoutWidth: width > 0 ? Math.round(width) : DEFAULT_LAYOUT_WIDTH,
     layoutHeight: height > 0 ? Math.round(height) : DEFAULT_LAYOUT_HEIGHT,
@@ -153,12 +155,41 @@ const resolveBackground = async (
   return { image: undefined, dataUrl: null };
 };
 
+/** 올릴 PNG 한 장. 종이 노트 사진이 있으면 필기 아래에 이어 붙인다(획이 없으면 사진만). */
+const composePng = async (
+  strokes: Stroke[],
+  photoImages: Parameters<typeof exportInkToBlob>[1],
+  layout: ReturnType<typeof resolveLayout>,
+  backgroundImage: ResolvedBackground['image'],
+  appendPhotos: File[]
+) => {
+  const ink = () =>
+    exportInkToBlob(
+      strokes,
+      photoImages,
+      { w: layout.layoutWidth, h: layout.layoutHeight },
+      { backgroundImage }
+    );
+  if (appendPhotos.length === 0) return ink();
+  return appendPhotosToInk(strokes.length ? await ink() : null, appendPhotos);
+};
+
+/** 자기 안내문이 있는 화면만 켠다. 켜면 5xx 공통 토스트를 띄우지 않는다. 기본은 토스트를 띄운다. */
+export type QuietOption = { quietErrors?: boolean };
+
+const quietConfig = (quiet?: boolean) =>
+  quiet
+    ? ({ ...OWN_NOTICE, suppressGlobalErrorToast: true } as AxiosRequestConfig)
+    : undefined;
+
 /** 동의 없이 PNG 한 장만 올린다. 획 좌표는 만들지도 올리지도 않는다. */
 const uploadPngOnly = async (
   strokes: Stroke[],
   paperPhoto?: File | null,
   baseBackground?: string | null,
-  photos: PhotoObject[] = []
+  photos: PhotoObject[] = [],
+  appendPhotos: File[] = [],
+  quietErrors?: boolean
 ): Promise<HandwritingRef> => {
   const background = await resolveBackground(paperPhoto, baseBackground);
   const photoImages = await Promise.all(
@@ -171,11 +202,12 @@ const uploadPngOnly = async (
     }))
   );
   const layout = resolveLayout(strokes);
-  const png = await exportInkToBlob(
+  const png = await composePng(
     strokes,
     photoImages,
-    { w: layout.layoutWidth, h: layout.layoutHeight },
-    { backgroundImage: background.image }
+    layout,
+    background.image,
+    appendPhotos
   );
   const pngSha256 = await sha256Hex(png);
   const presign = await api.private.post<PresignResponse>(
@@ -189,7 +221,8 @@ const uploadPngOnly = async (
           targetType: 'HANDWRITING_PNG',
         },
       ],
-    }
+    },
+    quietConfig(quietErrors)
   );
   const pngItem = presign.data.mediaAssetList[0];
   if (!pngItem) throw new Error('손필기 업로드 주소를 받지 못했어요.');
@@ -218,9 +251,18 @@ const uploadHandwritingInner = async ({
   paperPhoto = null,
   baseBackground = null,
   photos = [],
-}: UploadHandwritingInput): Promise<HandwritingRef> => {
+  appendPhotos = [],
+  quietErrors,
+}: UploadHandwritingInput & QuietOption): Promise<HandwritingRef> => {
   if (pngOnly)
-    return uploadPngOnly(strokes, paperPhoto, baseBackground, photos);
+    return uploadPngOnly(
+      strokes,
+      paperPhoto,
+      baseBackground,
+      photos,
+      appendPhotos,
+      quietErrors
+    );
   const background = await resolveBackground(paperPhoto, baseBackground);
   const photoImages = await Promise.all(
     photos.map(async (photo) => ({
@@ -232,11 +274,12 @@ const uploadHandwritingInner = async ({
     }))
   );
   const layout = resolveLayout(strokes);
-  const png = await exportInkToBlob(
+  const png = await composePng(
     strokes,
     photoImages,
-    { w: layout.layoutWidth, h: layout.layoutHeight },
-    { backgroundImage: background.image }
+    layout,
+    background.image,
+    appendPhotos
   );
   const payload: StrokesPayload = {
     ...buildStrokesPayload(strokes, photos),
@@ -265,7 +308,8 @@ const uploadHandwritingInner = async ({
           targetType: 'HANDWRITING_STROKES',
         },
       ],
-    }
+    },
+    quietConfig(quietErrors)
   );
   const [pngItem, strokesItem] = presign.data.mediaAssetList;
   if (!pngItem || !strokesItem) {
@@ -407,19 +451,25 @@ const uploadImportPhoto = async (
 };
 
 /** POST /api/student/consents (백엔드 4차). 같은 상태를 다시 보내도 안전하다. */
-const grantConsent = async (consentType: string) => {
-  await api.private.post('/student/consents', {
-    consentType,
-    granted: true,
-  });
+const grantConsent = async (
+  consentType: string,
+  { quietErrors }: QuietOption = {}
+) => {
+  await api.private.post(
+    '/student/consents',
+    { consentType, granted: true },
+    quietConfig(quietErrors)
+  );
 };
 
 /** GET /api/student/consents/{type}. 동의한 적이 없으면 granted=false. */
 const getConsent = async (
-  consentType: string
+  consentType: string,
+  { quietErrors }: QuietOption = {}
 ): Promise<{ granted: boolean }> => {
   const response = (await api.private.get(
-    `/student/consents/${consentType}`
+    `/student/consents/${consentType}`,
+    quietConfig(quietErrors)
   )) as {
     data?: { granted?: boolean; version?: string; currentVersion?: string };
   };
@@ -433,10 +483,11 @@ const getConsent = async (
 
 /** 올리기 전체 상한(그림 만들기·해시·주소 받기·올리기). 넘으면 실패로 알려 제출 화면이 끝없이 돌지 않게 한다. */
 const uploadHandwriting = (
-  input: UploadHandwritingInput
+  input: UploadHandwritingInput,
+  options: QuietOption = {}
 ): Promise<HandwritingRef> =>
   withTimeout(
-    uploadHandwritingInner(input),
+    uploadHandwritingInner({ ...input, ...options }),
     60_000,
     '손글씨를 올리는 데 너무 오래 걸려요. 다시 눌러 주세요.'
   );

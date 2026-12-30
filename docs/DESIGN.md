@@ -326,7 +326,7 @@ YAML의 역할 토큰이 빠른 파싱 정본이고 실제 값은 `src/styles/gl
 
 - 시안 v3.1.13 `_shell.css` 는 `--acc #e24a1b`(진행 막대·고리·핀·배지·그래프·선택 테두리)와 `--acc-deep #b8380f`(주요 단추 배경·켜진 메뉴·탭 글자)를 나눠 쓴다.
 - 토큰 `odok-cta`(`bg-odok-cta` `text-odok-cta` `border-odok-cta`) = 단추·켜진 글자. 학생·선생님 셸 안에서 `--odok-acc-deep`, 공개 화면은 `orange-9`(#d13800, 옛 시안).
-- 같은 셸 안의 `orange-9` 는 `--odok-acc`(강조색)로 바뀐다. 단추가 아닌 곳은 클래스를 바꾸지 않는다. 값은 `src/styles/mvp-h-shell.css`.
+- 같은 셸 안의 `orange-9` 는 `--odok-acc`(강조색)로 바뀐다. 단추가 아닌 곳은 클래스를 바꾸지 않는다. 값은 `src/styles/mvp-h-shell.css`. 선생님 편지지(시안 perf.html `.lt`, 바탕 `#fffaf0`·테두리 `#eadfc8`·왼쪽 강조선·도장)는 같은 파일의 `.odok-letter`·`.odok-letter-stamp` 를 쓴다.
 - 단추 아래 진한 주황 그림자선(`shadow-cta`)은 공용 Button 에서 뺐다(시안에 없음).
 
 ## 3. 타이포
@@ -1305,3 +1305,21 @@ WEAKEST_LINE: "학년은 유지한 채 난이도나 단원 조건을 바꿔 다�
 
 - 화면 맨 위 끊김 띠 = 토큰 `odok-warn-bg` · `odok-warn-text` · `odok-warn-line`(시안 `_edge.js .ed-bar-warn`).
 - 못 불러온 그림·카드 자리 = 공용 `EdgeCard`(아이콘 · 제목 · 한 줄 · '다시', 빈 자리는 점선).
+
+### 레벨 테스트 첫 화면·결제 카드 (2026-12-27, 시안 3.1.9 level.html · checkout.html)
+
+| 자리 | 값 | 토큰·variant |
+| --- | --- | --- |
+| 레벨 첫 화면 2단 | 1280 이상 2단 세로 가운데, 1279 이하 1단(결과 예시가 아래), 왼쪽 묶음 480 이하 | `odok-wide:` |
+| 1024~1100 본문 칸 위 여백 | 28 | `max-odok-pane:` |
+| 큰 제목 | 1023 이하 36, 1024 이상 52, 줄 높이 1.12 (320 은 넘치지 않게 칸 폭에 맞춤) | `font-display-intro` |
+| 시작 단추 | 56/18, 1024 이상 64/21, 잠긴 바탕 `#f1efeb` | `Button size="intro"` |
+| 받는 학생 카드 | 모서리 18, 제목 19/850, 줄 60 | `rounded-odok-intro`, `--text-odok-card-head` |
+| 결제 카드 | 안여백 20, 모서리 20, 상품명 19/700, 결제 금액 22/900 | `Card roomy` |
+| 결제 단추 | 56/17 | `Button size="checkout"` |
+
+### 공개 홈·선생님 프로필 분기점 (2026-12-27, 시안 3.1.9 home.html · t-profile.html)
+
+- 공개 홈의 PC 배치(큰 단추, 낱장 5장, 영상 3개, 상품 3칸 가로, 1:1 오른쪽 단추, 커뮤니티 3장)는 `shell:`(1024)부터다. `tablet:`(768)을 쓰지 않는다.
+- 노트 검색 칸 바탕 `bg-public-tint`(#f1ede4, 전자책 표지 뒤도 같다), 커뮤니티 그림 바탕 `bg-public-note`(#f3efe4)·모서리 `rounded-odok-shot`(14)·비율 4:3, 작성 정보 글자 `--text-public-meta`(13.5).
+- 선생님 프로필 머리 카드는 `sm:` 부터 그림 200 · 나머지는 오른쪽, 지표는 1024 부터 4칸.

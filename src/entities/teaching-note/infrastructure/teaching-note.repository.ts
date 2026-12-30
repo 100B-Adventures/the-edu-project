@@ -87,6 +87,15 @@ const createShareLink = async (
   return unwrapEnvelope(response, dto.shareLink);
 };
 
+/** POST /api/student/teaching-notes/{id}/share-links : 학생은 기간을 고르지 않는다. */
+const createStudentShareLink = async (teachingNoteId: number) => {
+  const response = await api.private.post(
+    `/student/teaching-notes/${teachingNoteId}/share-links`,
+    {}
+  );
+  return unwrapEnvelope(response, dto.shareLink);
+};
+
 /** DELETE /api/teacher/teaching-notes/{id}/share-links/{token} (§1.14) */
 const revokeShareLink = async (teachingNoteId: number, token: string) => {
   await api.private.delete(
@@ -180,7 +189,8 @@ const createBoardPhotoNote = async (input: {
     title: `${now.getMonth() + 1}/${now.getDate()} 판서 ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
     content: JSON.stringify(content),
     visibility: 'STUDY_ROOM_STUDENTS_ONLY',
-    taughtAt: now.toISOString(),
+    // 수업 날짜는 기기의 오늘 0시. 서버는 시간대를 바꾸지 않고 읽는다.
+    taughtAt: `${now.toLocaleDateString('sv-SE')}T00:00:00.000Z`,
     mediaIds: items.map((item) => item.mediaId),
   });
   return { mediaIds: items.map((item) => item.mediaId) };
@@ -196,6 +206,7 @@ export const teachingNoteRepository = {
   saveLessonInfo,
   attachProblem,
   createShareLink,
+  createStudentShareLink,
   revokeShareLink,
   getStudentReviewSummary,
   getShareMeta,

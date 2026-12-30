@@ -11,13 +11,17 @@ import {
 import { STUCK_REASON_LABEL } from '@/features/review/review-labels';
 import { MiniSpinner } from '@/shared/components/loading';
 import { Button } from '@/shared/components/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useIsRestoring, useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
+
+import { useMyOpenChallengeDetailQuery } from '../../hooks/use-open-challenge';
+import {
+  SharedDrawingWithdraw,
+  findSharedDrawing,
+} from './shared-drawing-withdraw';
 
 type HistoryListPanelProps = {
   challengeId: string | number;
-  /** 목록 아래 "도전 내역 전체 보기"(공유한 풀이까지 보는 큰 창). 없으면 단추를 만들지 않는다. */
-  onOpenFull?: () => void;
 };
 
 const monthDay = (iso: string | null | undefined) => {
@@ -76,10 +80,10 @@ const Thumb = ({ url, size }: { url: string | null; size: string }) => (
  * 시안 solve.html #w-hist(v3.1.11) "예전 풀이" 창: 같은 문제를 푼 풀이노트가 카드 목록으로 나오고,
  * 하나를 누르면 같은 창에서 크게 열린다. 닫기 대신 "← 목록" 으로 돌아온다.
  */
-export const HistoryListPanel = ({
-  challengeId,
-  onOpenFull,
-}: HistoryListPanelProps) => {
+const HistoryList = ({ challengeId }: HistoryListPanelProps) => {
+  const { data: detail } = useMyOpenChallengeDetailQuery(String(challengeId));
+  // 내릴 손풀이가 위에 있으면 '기록이 없어요' 라고 하지 않는다.
+  const hasShared = !!findSharedDrawing(detail?.reviews);
   const id = Number(challengeId);
   const { data, isLoading, isError } = useQuery({
     queryKey: solutionNoteKeys.byChallenge(id),
@@ -87,7 +91,9 @@ export const HistoryListPanel = ({
     enabled: Number.isInteger(id) && id > 0,
   });
   const [openId, setOpenId] = useState<number | null>(null);
-  if (isLoading) {
+  // 하이드레이션 중에는 조회 시작 전이라 isLoading 이 false 다. 아직 안 받은 것을 실패로 말하지 않는다.
+  const isRestoring = useIsRestoring();
+  if (isLoading || isRestoring) {
     return (
       <div className="flex justify-center py-6">
         <MiniSpinner />
@@ -102,7 +108,7 @@ export const HistoryListPanel = ({
     );
   }
   const items = data.items as Item[];
-  if (items.length === 0) {
+  if (items.length === 0 && !hasShared) {
     return (
       <p className="font-body2-normal text-gray-9">
         아직 이 문제를 푼 기록이 없어요.
@@ -207,15 +213,14 @@ export const HistoryListPanel = ({
           );
         })}
       </ul>
-      {onOpenFull && (
-        <Button
-          type="button"
-          variant="outlined"
-          onClick={onOpenFull}
-        >
-          도전 내역 보기
-        </Button>
-      )}
     </section>
   );
 };
+
+export const HistoryListPanel = ({ challengeId }: HistoryListPanelProps) => (
+  <div className="gap-content-gap flex flex-col">
+    {/* 목록이 길어(수십 건) 아래에 두면 안 보인다. */}
+    <SharedDrawingWithdraw challengeId={String(challengeId)} />
+    <HistoryList challengeId={challengeId} />
+  </div>
+);

@@ -36,6 +36,8 @@ export type UploadHandwritingInput = {
   pngOnly?: boolean;
   /** 종이 위 사진 개체. gzip v2 에 좌표·mediaId 만 저장하고 PNG 에는 합성한다. */
   photos?: PhotoObject[];
+  /** 찍은 종이 노트 사진. 획 아래쪽에 가로를 맞춰 차례로 이어 붙여 PNG 한 장에 모두 담는다(획 JSON 에는 싣지 않는다). */
+  appendPhotos?: File[];
 };
 
 export type StrokesPayload = {

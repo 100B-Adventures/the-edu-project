@@ -1,3 +1,4 @@
+import { strokesLayoutHeight } from '../lib/render-strokes';
 import { renderStrokes } from '../model/use-drawing-canvas';
 import type { Stroke } from '../types';
 
@@ -9,7 +10,7 @@ import type { Stroke } from '../types';
  *  - 좌표는 정규화(0~1) 기준이므로 렌더 시 width/height만 지정하면 된다.
  *  - layoutHeight를 가진 획은 자체 높이를 기준으로, layoutWidth를 가진 획은
  *    자체 너비(draw-time 실측 canvasWidth)를 기준으로 그려지므로
- *    가장 큰 layoutWidth/layoutHeight를 캔버스 크기로 사용한다(스크롤 확장 캔버스 대응).
+ *    너비는 가장 큰 layoutWidth, 높이는 그 너비로 키운 획이 모두 들어가는 값을 쓴다(strokesLayoutHeight).
  *    → 두 값을 함께 써야 draw-time 종횡비가 export에서도 그대로 재현된다
  *      (width만 고정폭으로 박아두면 가로가 늘어나 손글씨가 왜곡된다 — 과거 버그).
  *  - 물리 픽셀은 devicePixelRatio(최소 2x)만큼 키우되 논리 크기(width/height)는
@@ -58,21 +59,18 @@ const resolveCanvasSize = (
     (max, stroke) => Math.max(max, stroke.layoutWidth ?? 0),
     0
   );
-  const maxLayoutHeight = strokes.reduce(
-    (max, stroke) => Math.max(max, stroke.layoutHeight ?? 0),
-    0
-  );
   const width =
     options.width && options.width > 0
       ? options.width
       : maxLayoutWidth > 0
         ? Math.round(maxLayoutWidth)
         : DEFAULT_WIDTH;
+  const strokesHeight = strokesLayoutHeight(strokes, width);
   const height =
     options.height && options.height > 0
       ? options.height
-      : maxLayoutHeight > 0
-        ? Math.round(maxLayoutHeight)
+      : strokesHeight > 0
+        ? Math.round(strokesHeight)
         : DEFAULT_WIDTH;
   return { width, height };
 };
@@ -119,12 +117,14 @@ const renderStrokesToCanvas = (
 
   ctx.scale(scale, scale);
 
-  const background =
-    options.background === undefined ? DEFAULT_BACKGROUND : options.background;
-  if (background) {
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, width, height);
-  }
+  // layoutSize를 논리 크기로 명시 — 물리 캔버스가 scale배 커졌어도
+  // renderStrokes 내부 clearRect/좌표 계산은 논리 좌표계를 쓰게 한다.
+  renderStrokes(ctx, strokes, null, { width, height });
+
+  // renderStrokes 가 캔버스를 먼저 비우므로 사진과 바탕은 획을 그린 뒤 '뒤에 깔기'로 그린다(위에 있는 것부터).
+  ctx.globalCompositeOperation = 'destination-over';
+  for (const photo of [...(options.photos ?? [])].reverse())
+    ctx.drawImage(photo.image, photo.x, photo.y, photo.w, photo.h);
 
   const photo = options.backgroundImage;
   if (photo && photo.width > 0 && photo.height > 0) {
@@ -134,12 +134,13 @@ const renderStrokesToCanvas = (
     ctx.drawImage(photo, (width - w) / 2, (height - h) / 2, w, h);
   }
 
-  for (const photo of options.photos ?? [])
-    ctx.drawImage(photo.image, photo.x, photo.y, photo.w, photo.h);
-
-  // layoutSize를 논리 크기로 명시 — 물리 캔버스가 scale배 커졌어도
-  // renderStrokes 내부 clearRect/좌표 계산은 논리 좌표계를 쓰게 한다.
-  renderStrokes(ctx, strokes, null, { width, height });
+  const background =
+    options.background === undefined ? DEFAULT_BACKGROUND : options.background;
+  if (background) {
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, width, height);
+  }
+  ctx.globalCompositeOperation = 'source-over';
   return canvas;
 };
 

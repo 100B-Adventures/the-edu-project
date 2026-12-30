@@ -108,10 +108,13 @@ export const LevelShare = ({
         className="rounded-card border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white"
       >
         <p className="font-body1-heading text-text-main">
-          오독공 <small className="font-caption-normal text-gray-9">오늘 독한 혼공</small>
+          오독공{' '}
+          <small className="font-caption-normal text-gray-9">
+            오늘 독한 혼공
+          </small>
         </p>
         {expectedGrade ? (
-          <b className="font-headline1-heading text-orange-10">
+          <b className="font-headline1-heading text-orange-9">
             예상 {expectedGrade}등급
           </b>
         ) : null}
@@ -128,7 +131,7 @@ export const LevelShare = ({
         </figcaption>
       </figure>
       <div className="gap-content-gap flex flex-col">
-        <p className="font-caption-heading text-orange-10">결과 공유</p>
+        <p className="font-caption-heading text-gray-11">결과 공유</p>
         <h2 className="font-headline1-heading text-text-main">
           친구도 내 풀이로
           <br />
@@ -157,7 +160,7 @@ export const LevelShare = ({
             링크 복사
           </Button>
         </div>
-        <div className="gap-content-gap grid grid-cols-1 shell:grid-cols-2">
+        <div className="gap-content-gap shell:grid-cols-2 grid grid-cols-1">
           <Card>
             <Card.Title>친구에게</Card.Title>
             <Card.Description>
@@ -192,7 +195,7 @@ export const LevelShare = ({
           <b className="font-body2-heading text-text-main">
             친구가 이 링크로 레벨 테스트를 마치면 할인이 확정돼요
           </b>
-          <span className="font-caption-heading text-orange-11">
+          <span className="font-caption-heading text-orange-9">
             혜택은 곧 알려드려요
           </span>
           <small className="font-caption-normal text-gray-9">

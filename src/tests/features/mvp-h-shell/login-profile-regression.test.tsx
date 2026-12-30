@@ -154,7 +154,7 @@ describe('MVP-H 로그인·상단 프로필 회귀', () => {
       'href',
       '/'
     );
-    expect(screen.queryByAltText('디에듀 로고')).not.toBeInTheDocument();
+    expect(screen.queryByAltText(/로고/)).not.toBeInTheDocument();
     expect(screen.queryByAltText('BETA')).not.toBeInTheDocument();
     // 시안 3.1.9 home.html:311 GNB: 전자책이 열려 있으면 "책·프로그램"(/ebook), 아니면 "58일 프로그램"(/courses).
     expect(

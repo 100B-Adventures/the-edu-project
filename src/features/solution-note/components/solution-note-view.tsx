@@ -13,7 +13,6 @@ import {
 import { solutionNoteRepository } from '@/entities/solution-note';
 import { reviewRepository } from '@/entities/wrong-answer';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
-import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
 import { AiCoachPanel } from '@/features/open-challenge/components/solve/ai-coach-panel';
 import { useHistoryLauncher } from '@/features/open-challenge/components/solve/history-launcher';
 import {
@@ -30,8 +29,7 @@ import { useOpenChallengeDetailQuery } from '@/features/open-challenge/hooks/use
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { hasStoredStrokes } from '@/features/solution-note/stroke-fetch';
 import { useHandwritingConsent } from '@/features/solution-note/use-handwriting-consent';
-import { draftToPhotos } from '@/features/unit-note/lib/ink-draft';
-import { loadNoteDraft } from '@/features/unit-note/lib/note-draft-store';
+import { DraftResumeNotice } from '@/features/unit-note/components/note-write/note-write-notices';
 import {
   PhotoLoadError,
   type PhotoObject,
@@ -53,6 +51,7 @@ import { getApiError } from '@/shared/lib';
 import { Check } from 'lucide-react';
 
 import { computeDiffMarks } from '../diff-marks';
+import { useFixPhotoDraft } from '../hooks/use-fix-photo-draft';
 import {
   useOpenBlankMutation,
   useReviseSolutionNoteMutation,
@@ -163,11 +162,16 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   // 이전 판의 종이 배경(획이 있든 없든 따로 보존): 획 객체에 실려 온 사진, 없으면 획 없는 옛 풀이의 PNG.
   const [baseBackground, setBaseBackground] = useState<string | null>(null);
   const [baseStrokes, setBaseStrokes] = useState<Stroke[]>([]);
-  const photoDraft = usePhotoDraft(
-    fixing ? `solnote-photos:${solutionNoteId}` : null,
+  /** 이전 판을 못 불러와 고칠 수 없는 상태. 이때는 저장을 막는다(획만 따로 저장하는 길은 없다). */
+  const [fixBlocked, setFixBlocked] = useState(false);
+  const photoDraft = useFixPhotoDraft({
+    solutionNoteId,
+    versionNo: detailQuery.data?.currentVersionNo ?? 0,
+    fixing,
+    blocked: fixBlocked,
     ink,
-    (list) => photoSig(list) === photoSig(basePhotosRef.current)
-  );
+    basePhotosRef,
+  });
   const [localReasons, setLocalReasons] = useState<string[] | null>(null);
   const [conflictRefreshFailed, setConflictRefreshFailed] = useState(false);
   const startedAtRef = useRef<number>(Date.now());
@@ -176,8 +180,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const reasons = localReasons ?? detail?.stuckReasons ?? [];
 
   const startGenRef = useRef(0);
-  /** 이전 판을 못 불러와 고칠 수 없는 상태. 이때는 저장을 막는다(획만 따로 저장하는 길은 없다). */
-  const [fixBlocked, setFixBlocked] = useState(false);
   const handleStartFix = async () => {
     if (!detail) return;
     const key = `mvph-fix:${solutionNoteId}:${detail.currentVersionNo}`;
@@ -248,7 +250,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           }
         }
       } else if (pngUrl && isDrawableSrc(pngUrl)) {
-        const response = await fetch(pngUrl);
+        // <img> 가 먼저 받아 둔 캐시에는 CORS 헤더가 없어 그대로 fetch 하면 막힌다. 새로 받는다.
+        const response = await fetch(pngUrl, { cache: 'reload' });
         if (stale()) return;
         if (!response.ok) throw new Error('이전 판 그림을 받지 못했어요.');
         const reencoded = await handwritingRepository.photoToDataUrl(
@@ -285,21 +288,13 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
     if (stale()) return;
     // 획은 패드가 이 판의 초안·이전 판에서 되살리므로 사진만 채운다(획까지 채우면 패드가 이 기기의 초안을 건너뛴다).
     // 이 기기에 남은 사진 초안이 있으면 그 사진으로 시작한다(획 초안과 같은 규칙). 이전 판 사진은 비교 기준으로 둔다.
-    let draftPhotos: PhotoObject[] | null = null;
-    try {
-      const raw = await loadNoteDraft(`solnote-photos:${solutionNoteId}`);
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          photos?: Parameters<typeof draftToPhotos>[0];
-        };
-        const list = draftToPhotos(parsed.photos);
-        if (list.length > 0) draftPhotos = list;
-      }
-    } catch {
-      // 사진 초안을 못 읽으면 이전 판 사진에서 시작한다.
-    }
+    // 이전 판을 못 불러왔으면 사진 초안을 열지 않는다(이전 판 사진이 빠진 채 덮인다).
+    const draftPhotos = blocked
+      ? { photos: null, stale: null }
+      : await photoDraft.read(nextPhotos);
     if (stale()) return;
-    ink.setPhotos(draftPhotos ?? nextPhotos);
+    photoDraft.ask(draftPhotos.stale);
+    ink.setPhotos(draftPhotos.photos ?? nextPhotos);
     basePhotosRef.current = nextPhotos;
     baseStrokesRef.current = nextStrokes;
     baseSigRef.current = strokeSig(nextStrokes);
@@ -520,7 +515,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   };
   const submittedAt = formatSubmittedAt(detail.versions[0]?.createdAt);
   return (
-    <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] mx-auto flex w-full flex-col">
+    <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] shell:max-w-none mx-auto flex w-full flex-col">
       <EditShell
         challengeId={detail.challengeId ?? undefined}
         rail={{ screen: 'solve' }}
@@ -553,8 +548,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                   ensureAttempt={() =>
                     Promise.resolve(String(detail.challengeAttemptId))
                   }
-                  onAttemptCleared={() => undefined}
                   drawingStrokes={strokes}
+                  solutionPanelId="explanation"
                 />
               ) : (
                 <p
@@ -569,6 +564,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           ...(history.panel ? [history.panel] : []),
           {
             id: 'references',
+            noEnlarge: true,
             label: '참고자료',
             content: (
               <SolveReferencesPanel
@@ -587,7 +583,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
         defaultView="paper"
         showLogo={false}
         titleSlot={
-          <div className="gap-inline-gap flex min-w-0 items-center">
+          <div className="gap-inline-gap shell:flex-1 shell:basis-48 shell:max-odok-wide:group-data-[full=false]/shell:flex-none flex min-w-0 items-center">
             <BackButton
               homeHref={PRIVATE.DASHBOARD.STUDENT}
               label="내 학습으로"
@@ -595,11 +591,12 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
               icon="arrow"
               className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min justify-center transition-colors duration-150 [&>span]:sr-only"
             />
-            <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
+            {/* 1024~1279 는 한 줄에 상태가 많아 제목을 낭독기용으로만 둔다(시안 solnote 1024 머리에는 제목이 없다) */}
+            <h1 className="font-headline2-heading shell:group-data-[full=false]/shell:text-odok-ptitle shell:max-odok-wide:group-data-[full=false]/shell:sr-only text-text-main whitespace-nowrap">
               문제 풀이
             </h1>
             {challenge?.topic && (
-              <span className="text-gray-8 font-body2-heading max-odok-wide:hidden truncate">
+              <span className="text-gray-8 font-caption-heading max-odok-wide:hidden line-clamp-2 break-keep">
                 {challenge.topic}
               </span>
             )}
@@ -612,10 +609,11 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             onOrientationChange={changeOrientation}
             pointBalance={wallet?.balance}
             status={
-              <div className="gap-inline-gap max-shell:order-4 shell:order-4 flex items-center">
+              <div className="gap-inline-gap max-shell:contents shell:order-4 flex items-center">
                 <span
                   data-testid="note-submitted-at"
-                  className="bg-system-success-alt text-system-success-text rounded-pill font-body2-heading inline-flex items-center gap-1 px-3 py-1.5 whitespace-nowrap"
+                  // 1023 이하 두 줄(정의서 day.solnote 53): 첫 줄 뒤로·제목·제출함·포인트
+                  className="bg-system-success-alt text-system-success-text rounded-pill font-body2-heading max-shell:order-2 max-shell:font-caption-heading max-shell:px-2 shell:max-odok-wide:group-data-[full=false]/shell:px-2 inline-flex items-center gap-1 px-3 py-1.5 whitespace-nowrap"
                 >
                   <Check
                     size={16}
@@ -627,7 +625,8 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                 {detail.elapsedSeconds > 0 && (
                   <span
                     data-testid="note-elapsed-chip"
-                    className="bg-gray-1 text-text-sub1 rounded-pill font-body2-heading px-3 py-1.5 whitespace-nowrap"
+                    // 둘째 줄: 걸린 시간·집중·보기 전환
+                    className="bg-gray-1 text-text-sub1 rounded-pill font-body2-heading max-shell:order-4 max-shell:font-caption-heading max-shell:px-2 shell:max-odok-wide:group-data-[full=false]/shell:px-2 px-3 py-1.5 whitespace-nowrap"
                   >
                     걸린 시간 {formatElapsed(detail.elapsedSeconds)}
                   </span>
@@ -664,7 +663,9 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           <SolveBoard
             view={view}
             full={shell.full}
+            docked={shell.docked}
             orientation={orientation}
+            paperColumns
             problem={
               <SolutionNoteProblem
                 detail={detail}
@@ -692,6 +693,16 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                       다시 불러오기
                     </Button>
                   </section>
+                )}
+                {fixing && photoDraft.pending && (
+                  <DraftResumeNotice
+                    stale
+                    restoring={false}
+                    failed={false}
+                    ready
+                    onDiscard={photoDraft.discard}
+                    onResume={photoDraft.resume}
+                  />
                 )}
                 <PadTags detail={detail} />
                 <div className="relative">
@@ -723,6 +734,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                           }
                         >
                           <SolutionDrawingPad
+                            hideSavedAt
                             controls={controls}
                             store={ink}
                             photoActions={{
@@ -730,7 +742,7 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                               remove: photoAttach.remove,
                             }}
                             surfaceRef={paperRef}
-                            persistKey={padKey}
+                            persistKey={fixBlocked ? undefined : padKey}
                             initialStrokes={baseStrokes}
                             onStrokesChange={handleStrokes}
                             height={height}
@@ -768,7 +780,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
           />
         )}
       </EditShell>
-      {history.dialog}
       {consentDialog}
     </div>
   );

@@ -49,7 +49,16 @@ const buttonVariants = cva(
           'h-control-sm px-button-compact-x font-body2-heading disabled:font-body2-normal',
         xsmall:
           'h-control-xs px-button-compact-x font-body2-heading disabled:font-body2-normal',
+        // 시안 solve.html .bbar .submit: 높이 48(1023 이하)·52, 글자 17·800. 잠겨도 같은 글자다.
+        submit: 'h-12 px-6 font-hero-cta shell:h-13',
         cta: 'min-h-control-lg px-button-default-x font-label-heading',
+        // 시안 checkout.html .sum .btn: 높이 56 · 글자 17.
+        checkout: 'min-h-14 px-button-default-x font-hero-cta',
+        // 시안 level.html .ia-go: 56/18px, 1024 이상 64/21px. 잠긴 바탕은 --line 이 아니라 #f1efeb.
+        intro: cn(
+          'min-h-14 px-button-default-x text-[length:var(--text-odok-go)] font-odok-heavy shell:min-h-control-xl shell:text-[length:var(--text-odok-go-lg)]',
+          'disabled:bg-odok-go-lock disabled:border-odok-go-lock'
+        ),
         compact: 'min-h-control-sm px-button-compact-x font-caption-heading',
         chip: cn(
           'h-chip-visible relative rounded-pill px-button-chip-x font-caption-heading',

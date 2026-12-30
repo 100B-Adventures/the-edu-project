@@ -74,7 +74,7 @@ export const SolveTimer = () => {
         className={cn(
           'numeric-tabular max-shell:order-4 shell:order-4 inline-flex items-center gap-1.5 whitespace-nowrap',
           exam
-            ? 'font-headline1-heading text-orange-10'
+            ? 'font-headline1-heading text-orange-9'
             : 'font-body1-heading text-text-main'
         )}
       >
@@ -134,8 +134,12 @@ const FocusButton = () => {
       aria-pressed={active}
       onClick={() => shell?.setFocus(!active)}
       className={cn(
-        'border-line-line1 rounded-control-compact min-h-touch-min min-w-touch-min font-body2-heading flex items-center justify-center gap-1 border px-2',
-        active ? 'bg-gray-12 text-white' : 'text-gray-9 bg-white'
+        'border-line-line1 rounded-pill min-h-touch-min min-w-touch-min font-body2-heading flex shrink-0 items-center justify-center gap-1 border px-2 whitespace-nowrap',
+        // 좁은 폭: 보이는 상자는 32px(::before), 누르는 자리는 44px.
+        'max-shell:before:border-line-line1 max-shell:before:rounded-pill max-shell:relative max-shell:isolate max-shell:border-0 max-shell:bg-transparent! max-shell:before:absolute max-shell:before:inset-1.5 max-shell:before:-z-10 max-shell:before:border',
+        active
+          ? 'bg-gray-12 max-shell:before:bg-gray-12 text-white'
+          : 'text-gray-9 max-shell:before:bg-white bg-white'
       )}
     >
       <Focus size={18} />
@@ -187,7 +191,9 @@ const LayoutToggle = ({
         onClick={() => onChange(id)}
         className={cn(
           'rounded-control-compact min-h-touch-min min-w-touch-min flex items-center justify-center',
-          value === id ? 'text-orange-11 bg-white shadow-sm' : 'text-gray-9'
+          value === id
+            ? 'text-orange-9 ring-orange-9 bg-white ring-[1.5px]'
+            : 'text-gray-9'
         )}
       >
         {icon}
@@ -211,14 +217,14 @@ export const SolveHeaderActions = ({
       {/* 390: 시안은 배치·전체 화면 단추를 숨기지만 승인 시나리오(UF-23 A079·A081)가 390 에서도 누르므로 '더보기' 뒤가 아니라 머리 첫 줄에 바로 둔다. */}
       {/* 390 시안 solve.html 머리: 1줄 뒤로·제목·(배치·전체 화면)·포인트 / 2줄 타이머·초점·보기 전환 4개. 배치·전체 화면은 1023 이하에서 숨긴다(유저플로우 A079 '1023 이하에서는 숨김' · A081 '폰에는 이 버튼이 없음'). */}
       <div className="max-shell:contents shell:contents">
-        <div className="max-shell:hidden shell:order-2 shell:max-odok-wide:order-11 shell:max-odok-wide:mr-auto">
+        <div className="max-shell:hidden shell:order-2 shell:max-odok-wide:group-data-[full=true]/shell:order-11 shell:max-odok-wide:group-data-[full=true]/shell:mr-auto">
           <LayoutToggle
             value={orientation}
             onChange={onOrientationChange}
           />
         </div>
         <div className="shell:order-5 max-shell:contents flex items-center gap-1">
-          <span className="max-shell:[&_button]:order-5! max-shell:[&_button]:size-8! max-shell:[&_button]:min-h-0! max-shell:[&_button]:min-w-0! contents">
+          <span className="max-shell:[&_button]:order-5! max-shell:[&_button]:-m-1.5! contents">
             <FocusButton />
           </span>
           <span className="max-shell:hidden shell:order-5 contents">
@@ -228,7 +234,7 @@ export const SolveHeaderActions = ({
       </div>
       <span
         data-testid="solve-points"
-        className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading max-shell:order-2 shell:order-3 px-3 py-1.5 whitespace-nowrap"
+        className="bg-orange-1 text-orange-11 rounded-pill font-body2-heading max-shell:order-2 shell:order-3 shell:ml-auto shell:max-odok-wide:group-data-[full=false]/shell:px-2 px-3 py-1.5 whitespace-nowrap"
       >
         {pointBalance != null
           ? `${pointBalance.toLocaleString('ko-KR')} 포인트`

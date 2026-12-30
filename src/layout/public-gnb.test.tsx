@@ -25,6 +25,14 @@ describe('D-154 공개 GNB 클릭 이동', () => {
     );
   });
 
+  it('좁은 폰(360 이하)에서도 로고와 단추 글자를 한 줄로 둔다', () => {
+    render(<PublicGnb />);
+    expect(screen.getByTestId('public-gnb-login').parentElement).toHaveClass(
+      'whitespace-nowrap'
+    );
+    expect(screen.getByLabelText('오독공 홈으로')).toHaveClass('shrink-0');
+  });
+
   it('학생이면 로그인·가입 대신 "내 학습"(/dashboard/student)과 프로필을 보인다', () => {
     render(
       <PublicGnb

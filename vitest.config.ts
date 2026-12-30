@@ -8,6 +8,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/tests/setup.ts',
     globals: true,
+    // CI 서버에서 CI 3개가 겹치면 4초를 넘긴 시험이 15~46개다(#942·#944). 기본 5초로는 통과할 시험이 시간 초과가 된다.
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
     exclude: ['**/node_modules/**', 'e2e/**'],
   },
   define: {

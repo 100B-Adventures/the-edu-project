@@ -8,6 +8,8 @@ import { ReferenceDrawer } from './reference-drawer';
 const mocks = vi.hoisted(() => ({
   uploadImportPhoto: vi.fn(),
   add: vi.fn(),
+  remove: vi.fn(() => new Promise<void>(() => undefined)),
+  list: [] as { id: number; kind: string; title: string }[],
 }));
 
 vi.mock('@/entities/handwriting', () => ({
@@ -15,9 +17,9 @@ vi.mock('@/entities/handwriting', () => ({
 }));
 vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
   useNoteReferences: () => ({
-    query: { data: [] },
+    query: { data: mocks.list },
     add: { isPending: false, mutate: vi.fn(), mutateAsync: mocks.add },
-    remove: { mutate: vi.fn() },
+    remove: { mutate: mocks.remove, mutateAsync: mocks.remove },
   }),
 }));
 
@@ -53,6 +55,37 @@ describe('시험 항목 QA1 참고자료 내 사진 올리기 (시안 solve.html
     );
     await waitFor(() => expect(mocks.uploadImportPhoto).toHaveBeenCalled());
     expect(mocks.add).not.toHaveBeenCalled();
+  });
+});
+
+describe('참고자료 빼기 연속 누름', () => {
+  afterEach(() => {
+    cleanup();
+    mocks.list = [];
+  });
+
+  it('T-REF-DEL-1 요청 중에는 다시 눌리지 않는다', async () => {
+    const user = userEvent.setup();
+    mocks.list = [{ id: 7, kind: 'URL', title: '영상' }];
+    renderWithProviders(<ReferenceDrawer pageId={5} />);
+    const button = screen.getByRole('button', { name: '빼기' });
+    await user.click(button);
+    await user.click(button);
+    expect(mocks.remove).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+  });
+
+  it('T-REF-DEL-2 요청이 실패하면 다시 눌린다', async () => {
+    const user = userEvent.setup();
+    mocks.list = [{ id: 7, kind: 'URL', title: '영상' }];
+    mocks.remove.mockClear();
+    mocks.remove.mockRejectedValueOnce(new Error('x'));
+    renderWithProviders(<ReferenceDrawer pageId={5} />);
+    const button = screen.getByRole('button', { name: '빼기' });
+    await user.click(button);
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    expect(mocks.remove).toHaveBeenCalledTimes(2);
   });
 });
 

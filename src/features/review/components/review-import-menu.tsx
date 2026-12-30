@@ -110,11 +110,20 @@ export const ReviewImportMenu = () => {
 
   const closeDialog = () => setDialog(null);
 
-  const report = (result: ImportOutcome) => {
-    setStatus(null);
+  const report = (
+    result: ImportOutcome,
+    label: string,
+    live: () => boolean
+  ) => {
+    // 새 줄 없이 겹치기만 한 결과는 창으로 알린다(시안 review.html upEdge('dup'), PRD E-UP-4). 화면을 떠났으면 안내만.
+    const duplicated =
+      result.created.length === 0 && result.skippedDuplicates.length > 0;
+    if (duplicated && live())
+      setStatus({ kind: 'dup', label, message: importResultMessage(result) });
+    else setStatus(null);
     // 넣기에 성공한 뒤에만 메모를 비운다(실패하면 쓴 내용이 그대로 있다고 안내한다).
     setMemo('');
-    showBottomToast(importResultMessage(result));
+    if (!duplicated || !live()) showBottomToast(importResultMessage(result));
   };
 
   const failWith = (
@@ -154,7 +163,7 @@ export const ReviewImportMenu = () => {
         ...landing(),
       });
       const goOn = live();
-      report(result);
+      report(result, PHOTO_LABEL, live);
       // 시안 review.html:265 — 사진으로 넣으면 바로 풀이 화면으로 간다(그 화면에 머물러 있을 때만).
       const first = result.created[0];
       if (first && goOn) {
@@ -179,7 +188,10 @@ export const ReviewImportMenu = () => {
   };
 
   /** 마지막 확인 창을 연다. 도착 칸 기본값은 입구마다 다르다: 오늘 푼 문제 = 다시 풀 문제, 사진·교재 = 새로 풀 문제(PRD AC-62d). */
-  const askLanding = (job: PendingImport, channel: 'PHOTO' | 'TEXTBOOK' | 'SOLVED_TODAY') => {
+  const askLanding = (
+    job: PendingImport,
+    channel: 'PHOTO' | 'TEXTBOOK' | 'SOLVED_TODAY'
+  ) => {
     setDestination(channel === 'SOLVED_TODAY' ? 'AGAIN' : 'NEW');
     setPending(job);
   };
@@ -209,7 +221,7 @@ export const ReviewImportMenu = () => {
         },
         ...landing(),
       });
-      report(result);
+      report(result, '교재에서 고른 문제', live);
       setTitle('');
       setPage('');
       setNumber('');
@@ -226,7 +238,10 @@ export const ReviewImportMenu = () => {
   const handleTextbookSubmit = () => {
     if (!title.trim() || !number.trim()) return;
     closeDialog();
-    askLanding({ label: '교재에서 고른 문제', run: submitTextbook }, 'TEXTBOOK');
+    askLanding(
+      { label: '교재에서 고른 문제', run: submitTextbook },
+      'TEXTBOOK'
+    );
   };
 
   const runToday = async (attemptId: number) => {
@@ -237,7 +252,7 @@ export const ReviewImportMenu = () => {
         challengeAttemptIds: [attemptId],
         ...landing(),
       });
-      report(result);
+      report(result, '오늘 푼 문제', live);
     } catch {
       failWith(
         live,
@@ -261,7 +276,7 @@ export const ReviewImportMenu = () => {
       <Button
         variant="primary"
         size="small"
-        className="border-gray-12 bg-gray-12 hover:bg-gray-11 active:bg-gray-10 gap-1.5 text-white active:scale-[.97]"
+        className="border-gray-12 bg-gray-12 hover:bg-gray-11 active:bg-gray-10 max-tablet:px-2.5 max-tablet:gap-1 gap-1.5 whitespace-nowrap text-white active:scale-[.97]"
         aria-expanded={menuOpen}
         aria-haspopup="menu"
         isLoading={uploading}
@@ -278,7 +293,9 @@ export const ReviewImportMenu = () => {
       {menuOpen && (
         <div
           role="menu"
-          className="border-line-line1 rounded-card shadow-popover absolute right-0 bottom-full z-20 mb-2 flex min-w-52 flex-col border bg-white p-1.5 lg:top-full lg:bottom-auto lg:mt-2 lg:mb-0"
+          // 아래로 열린 메뉴가 화면 밑 막대에 가리면 그만큼 끌어올린다.
+          ref={(node) => node?.scrollIntoView?.({ block: 'nearest' })}
+          className="border-line-line1 rounded-card shadow-popover absolute right-0 bottom-full z-20 mb-2 flex min-w-52 scroll-mb-28 flex-col border bg-white p-1.5 lg:top-full lg:bottom-auto lg:mt-2 lg:mb-0"
         >
           <Button
             variant="unstyled"

@@ -27,6 +27,7 @@ import {
 } from '@/shared/components/ui/popover';
 import { PRIVATE } from '@/shared/constants';
 import { useHydrated } from '@/shared/hooks/use-hydrated';
+import { usePendingIds } from '@/shared/hooks/use-pending-ids';
 import { trackGnbAlarmClick } from '@/shared/lib/analytics';
 import { cn, extractText } from '@/shared/lib/utils';
 import { useMemberStore } from '@/store';
@@ -44,13 +45,13 @@ export function NotificationPopover() {
   const { data, isLoading, error } = useNotifications({
     enabled: isOpen,
   });
-  const { data: unreadData, refetch: refetchUnread } =
-    useUnreadNotifications();
+  const { data: unreadData, refetch: refetchUnread } = useUnreadNotifications();
   // 서버 HTML 에는 안 읽은 알림 점이 없다. 하이드레이션 첫 렌더는 서버와 같게 비워 둔다(React #418).
   const hydrated = useHydrated();
   const unread = hydrated ? unreadData : undefined;
   const markAsRead = useMarkAsRead();
   const deleteNotifications = useDeleteNotifications();
+  const deleting = usePendingIds<number>();
 
   const shouldHideHomework = !session?.role || session.role === 'ROLE_PARENT';
   const notifications = (data ?? []).filter(
@@ -94,7 +95,7 @@ export function NotificationPopover() {
 
   // 개별 삭제
   const handleDelete = (id: number) => {
-    deleteNotifications.mutate([id]);
+    void deleting.run(id, () => deleteNotifications.mutateAsync([id]));
   };
 
   // 전체 삭제
@@ -102,9 +103,11 @@ export function NotificationPopover() {
     if (!hasNotifications) return;
 
     const allIds = notifications.map((notification) => notification.id);
-    deleteNotifications.mutate(allIds);
-
-    dispatch({ type: 'GO_TO_CONFIRM' });
+    // "삭제되었습니다"는 서버가 성공한 뒤에만 알린다. 실패하면 창을 닫고 훅의 실패 안내만 남긴다.
+    deleteNotifications.mutate(allIds, {
+      onSuccess: () => dispatch({ type: 'GO_TO_CONFIRM' }),
+      onError: () => dispatch({ type: 'CLOSE' }),
+    });
   };
 
   return (
@@ -202,7 +205,7 @@ export function NotificationPopover() {
                         {item.categoryKorean}
                       </span>
                       <span
-                        className={`mt-1 line-clamp-2 block text-sm leading-relaxed hover:underline ${item.isRead ? 'font-body2-normal text-text-sub2' : 'font-body2-heading'}`}
+                        className={`mt-1 line-clamp-2 text-sm leading-relaxed hover:underline ${item.isRead ? 'font-body2-normal text-text-sub2' : 'font-body2-heading'}`}
                       >
                         {extractText(item.message)}
                       </span>
@@ -217,6 +220,7 @@ export function NotificationPopover() {
                       className="text-text-sub2 hover:text-text-main flex size-11 cursor-pointer items-center justify-center"
                       aria-label="알림 삭제"
                       onClick={() => handleDelete(item.id)}
+                      disabled={deleting.pendingIds.has(item.id)}
                     >
                       <Trash2Icon size={20} />
                     </button>
@@ -287,6 +291,7 @@ export function NotificationPopover() {
           open={isDialogOpen}
           dispatch={dispatch}
           onConfirm={handleDeleteAll}
+          pending={deleteNotifications.isPending}
           emphasis="none"
           title="전체 알림을 삭제하시겠습니까?"
           description="삭제된 알림은 복구할 수 없습니다."

@@ -22,7 +22,9 @@ const ready = z.object({
   createdAt: z.string().min(1),
 });
 
-const pending = (status: 'NOT_GENERATED' | 'IN_PROGRESS') =>
+const pending = (
+  status: 'NOT_GENERATED' | 'IN_PROGRESS' | 'INELIGIBLE' | 'LIMIT_REACHED'
+) =>
   z.object({
     ...entitlement,
     status: z.literal(status),
@@ -38,6 +40,9 @@ const comment = z.discriminatedUnion('status', [
   ready,
   pending('NOT_GENERATED'),
   pending('IN_PROGRESS'),
+  // 무료 권리 밖의 판, 오늘 한도를 다 쓴 판. 서버는 200 으로 주고 retryAllowed 가 false 다.
+  pending('INELIGIBLE'),
+  pending('LIMIT_REACHED'),
 ]);
 
 export const dto = { comment };

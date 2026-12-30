@@ -17,6 +17,7 @@ import { RequiredMark, Select } from '@/shared/components/ui';
 import { Button } from '@/shared/components/ui/button';
 import { Form } from '@/shared/components/ui/form';
 import { Input } from '@/shared/components/ui/input';
+import { useReloginDraft } from '@/shared/hooks/use-relogin-draft';
 import { useRole } from '@/shared/hooks/use-role';
 import { classifyQnaError, handleApiError } from '@/shared/lib/errors';
 import type { JSONContent } from '@tiptap/react';
@@ -58,6 +59,7 @@ const WriteArea = ({ studyRoomId }: Props) => {
   const notes = role === 'ROLE_TEACHER' ? teacherNotes.data : studentNotes.data;
 
   const { mutate, isPending } = useWriteQnAMutation();
+  const methods = useFormContext<QnACreateForm>();
   const {
     handleSubmit,
     register,
@@ -65,7 +67,8 @@ const WriteArea = ({ studyRoomId }: Props) => {
     setError,
     control,
     formState: { errors, isValid, isSubmitting },
-  } = useFormContext<QnACreateForm>();
+  } = methods;
+  const relogin = useReloginDraft(`qna:${studyRoomId}`, methods);
 
   useEffect(() => {
     if (studyRoomId != null) {
@@ -102,6 +105,7 @@ const WriteArea = ({ studyRoomId }: Props) => {
         },
         onError: (error) => {
           handleApiError(error, classifyQnaError, {
+            onSessionExpired: relogin,
             onField: (msg) => {
               setError('content', {
                 type: 'server',
@@ -253,7 +257,8 @@ const WriteArea = ({ studyRoomId }: Props) => {
               render={({ field }) => (
                 <Select
                   value={field.value}
-                  onValueChange={field.onChange}
+                  // 값을 되살려 넣으면 Radix 가 빈 값을 한 번 알린다. 그 값으로 지우지 않는다.
+                  onValueChange={(next) => next && field.onChange(next)}
                 >
                   <Select.Trigger
                     className="w-60"

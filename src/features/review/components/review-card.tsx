@@ -48,7 +48,7 @@ export const ReviewCard = ({ card, onOpen }: ReviewCardProps) => {
             alt=""
             fill
             unoptimized
-            className="object-top-left object-cover"
+            className="object-contain"
           />
         ) : null}
         <span
@@ -75,6 +75,14 @@ export const ReviewCard = ({ card, onOpen }: ReviewCardProps) => {
         {card.unitName && (
           <span className="font-body2-heading text-text-sub1 truncate">
             {card.unitName}
+          </span>
+        )}
+        {card.origin?.label && (
+          <span
+            data-testid="review-card-origin"
+            className="font-label-heading text-text-sub1"
+          >
+            {card.origin.label}
           </span>
         )}
         <span className="font-headline2-heading text-text-main truncate">

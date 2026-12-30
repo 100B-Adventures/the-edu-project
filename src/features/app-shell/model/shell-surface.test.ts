@@ -48,3 +48,10 @@ describe('T-SHS-3 레벨 테스트 바탕은 흰색', () => {
     expect(shellSurfaceFor('/dashboard/student').white).toBe(false);
   });
 });
+
+describe('T-SHS-4 내 서재 바탕은 흰색', () => {
+  it('/library 는 white 면이다(시안 library.html)', () => {
+    expect(shellSurfaceFor('/library').white).toBe(true);
+    expect(shellSurfaceFor('/ebook').white).toBe(false);
+  });
+});

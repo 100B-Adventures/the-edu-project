@@ -44,7 +44,15 @@ const VIEW_TABS: Array<{
   { view: 'unit', label: '단원별', icon: BookOpenText },
 ];
 
-const toCardsQuery = (view: ReviewView, filter: Filter): ReviewCardsQuery => {
+const VIEW_LABEL = Object.fromEntries(
+  VIEW_TABS.map((tab) => [tab.view, tab.label])
+) as Record<ReviewView, string>;
+
+const toCardsQuery = (
+  view: ReviewView,
+  filter: Filter,
+  showAll: boolean
+): ReviewCardsQuery => {
   if (view === 'curve' && filter.kind === 'bucket') {
     return { view: 'curve', bucket: filter.intervalDays };
   }
@@ -54,6 +62,8 @@ const toCardsQuery = (view: ReviewView, filter: Filter): ReviewCardsQuery => {
   if (view === 'unit' && filter.kind === 'unit') {
     return { view: 'unit', nodeId: filter.nodeId };
   }
+  // 망각곡선 첫 목록 '이제 풀 때' 는 머리의 '오늘 다시 풀 문제' 와 같은 기준(지금 때가 된 것)이다.
+  if (view === 'curve' && !showAll) return { view: 'due' };
   return { view: 'curve' };
 };
 
@@ -63,7 +73,7 @@ const toCardsQuery = (view: ReviewView, filter: Filter): ReviewCardsQuery => {
  */
 const BODY_CLASS = {
   shell:
-    'max-w-odok-body gap-4 px-2 tablet:px-4 pt-4 pb-37.5 shell:px-7 shell:pt-6 shell:pb-30 odok-wide:px-10 odok-wide:pt-7',
+    'max-w-odok-body gap-4 px-4 pt-4 pb-37.5 shell:gap-6 shell:px-7 shell:pt-6 shell:pb-30 odok-wide:px-10 odok-wide:pt-7',
   legacy: 'max-w-page-max gap-section-gap p-card-pad pb-32',
 } as const;
 
@@ -136,11 +146,13 @@ export const ReviewHome = () => {
   }
 
   const overview = overviewQuery.data;
-  const cardsQuery = toCardsQuery(view, filter);
+  const cardsQuery = toCardsQuery(view, filter, showAll);
   const cardsTitle =
     filter.kind === 'bucket'
       ? `${filter.intervalDays}일 지난 문제`
-      : '지금 다시 풀 문제';
+      : cardsQuery.view === 'due'
+        ? '이제 풀 때'
+        : `${VIEW_LABEL[view]} · 전체`;
 
   return (
     <div className={cn(bodyClass, 'mx-auto flex w-full flex-col')}>
@@ -152,6 +164,7 @@ export const ReviewHome = () => {
         />
       )}
       <ReviewProgramRequired />
+      {/* 시안 review.html .vw: 1024 미만은 탭 셋이 한 줄을 채우고 '문제 올리기' 는 둘째 줄로 내려간다 */}
       <div
         role="tablist"
         aria-label="보기 전환"
@@ -169,7 +182,7 @@ export const ReviewHome = () => {
               onClick={() => switchView(tab.view)}
               data-testid={`review-tab-${tab.view}`}
               className={cn(
-                'min-h-touch-min rounded-button font-body2-heading inline-flex items-center gap-2 border px-4 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
+                'min-h-touch-min rounded-button font-body2-heading max-tablet:gap-1 max-tablet:px-2 max-shell:flex-1 max-shell:justify-center inline-flex items-center gap-2 border px-4 whitespace-nowrap transition-colors duration-150 active:scale-[.98]',
                 on
                   ? 'border-gray-12 bg-gray-12 text-white'
                   : 'border-line-line2 hover:bg-gray-1 bg-white'
@@ -178,12 +191,15 @@ export const ReviewHome = () => {
               <Icon
                 size={18}
                 aria-hidden="true"
+                className="shrink-0"
               />
               {tab.label}
             </Button>
           );
         })}
-        <ReviewImportMenu />
+        <div className="max-shell:flex max-shell:w-full max-shell:justify-end ml-auto">
+          <ReviewImportMenu />
+        </div>
       </div>
       {view === 'curve' && overview.curve && (
         <CurvePanel
@@ -253,7 +269,9 @@ export const ReviewHome = () => {
       <div
         className={cn(
           DOCK_CLASS[shellOn ? 'shell' : 'legacy'],
-          'border-line-line1 fixed z-(--z-layer-chrome) flex items-center justify-end gap-3 border-t bg-white p-3 shell:pb-[calc(var(--spacing-card-pad)+env(safe-area-inset-bottom))]'
+          'border-line-line1 shell:pb-[calc(var(--spacing-card-pad)+env(safe-area-inset-bottom))] fixed z-(--z-layer-chrome) flex items-center justify-end gap-3 border-t bg-white p-3',
+          // 시안 review.html: 막대의 글과 단추는 본문 좌우 여백에 맞춘다
+          shellOn && 'shell:px-7 odok-wide:px-10 max-shell:px-4'
         )}
       >
         <p
@@ -264,7 +282,7 @@ export const ReviewHome = () => {
         </p>
         <Button
           size="large"
-          className="max-shell:h-11 max-shell:px-4 shrink-0 gap-2 whitespace-nowrap"
+          className="max-shell:h-11 max-shell:px-4 shell:min-w-60 shrink-0 gap-2 whitespace-nowrap"
           isLoading={randomMutation.isPending}
           onClick={() => void handleRandom()}
           data-testid="review-random"

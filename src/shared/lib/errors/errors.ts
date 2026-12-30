@@ -28,6 +28,8 @@ export function classifyQnaError(code?: string): ApiErrorType {
     // FIELD (폼에서 복구 가능)
     case 'TEACHING_NOTE_STUDY_ROOM_MISMATCH':
     case 'TEACHING_NOTE_NOT_FOUND':
+    case 'QNA_CONTENT_TOO_LONG':
+    case 'QNA_CONTENT_TOO_LARGE':
       return 'FIELD';
 
     // CONTEXT (리소스 소멸 / 페이지 무효)
@@ -113,6 +115,10 @@ export function classifyStudyNoteCommentError(code?: string): ApiErrorType {
     case 'TEACHING_NOTE_COMMENT_NOT_EXIST':
     case 'TEACHING_NOTE_COMMENT_ALREADY_DELETED':
       return 'CONTEXT';
+
+    case 'TEACHING_NOTE_COMMENT_TOO_LONG':
+    case 'TEACHING_NOTE_COMMENT_TOO_LARGE':
+      return 'FIELD';
 
     default:
       return 'UNKNOWN';

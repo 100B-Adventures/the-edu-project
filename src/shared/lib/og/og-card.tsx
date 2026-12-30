@@ -47,7 +47,7 @@ export const OgCard = ({
       >
         <img
           src={logoSrc}
-          alt="D'edu"
+          alt="오독공"
           width={125}
           height={34}
           style={{

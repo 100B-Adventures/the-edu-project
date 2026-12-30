@@ -1,3 +1,4 @@
+import { QUESTION_TEXT_PROMPT } from '@/entities/open-challenge/core/question-placeholder';
 import { domain, helpers } from '@/entities/tree/core';
 import {
   type NodeChallenge,
@@ -130,8 +131,7 @@ const toNodeChallenge = (raw: unknown): NodeChallenge => {
     difficulty: toDifficulty(parsed.difficulty),
     wrongAnswerRate: parsed.wrongAnswerRate ?? 0,
     sourceText: parsed.sourceText,
-    questionText:
-      parsed.questionText ?? '문제 이미지를 보고 답을 선택해 주세요.',
+    questionText: parsed.questionText ?? QUESTION_TEXT_PROMPT,
     questionImageUrl: parsed.questionImageUrl,
     participantCount: parsed.participantCount,
     passRate: parsed.passRate,

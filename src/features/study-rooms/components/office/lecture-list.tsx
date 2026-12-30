@@ -101,15 +101,14 @@ export const LectureList = ({
               data-testid="lecture-row"
               className="gap-block-gap px-card-pad py-content-gap hover:bg-gray-1 grid grid-cols-[auto_minmax(0,1fr)] items-center"
             >
-              <span className="rounded-card shell:w-40 relative block aspect-video w-28 shrink-0 overflow-hidden bg-black">
-                {lecture.thumbnailUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={lecture.thumbnailUrl}
-                    alt=""
-                    className="size-full object-cover"
-                  />
-                ) : null}
+              <span className="rounded-card shell:w-40 relative block aspect-video w-28 shrink-0 overflow-hidden bg-white">
+                {/* 썸네일이 없으면 최근 강의 카드와 같은 방 그림. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={lecture.thumbnailUrl || '/studyroom/room-art.jpg'}
+                  alt=""
+                  className="size-full object-cover"
+                />
                 {duration && (
                   <em className="font-caption-heading absolute right-1 bottom-1 rounded-sm bg-black/70 px-1 text-white not-italic">
                     {duration}

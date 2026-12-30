@@ -8,13 +8,14 @@ import {
   useState,
 } from 'react';
 
-import Image from 'next/image';
-
 import { type ChallengeDetail } from '@/entities/open-challenge';
 import { ConditionSoonSheet } from '@/features/edit-shell/components/condition-soon-sheet';
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
 import { usePhotoDraft } from '@/features/edit-shell/model/use-photo-draft';
-import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
+import {
+  useMyPointWalletQuery,
+  useSolutionViewCostQuery,
+} from '@/features/point/hooks/use-point';
 import {
   SolutionDrawingPad,
   type Stroke,
@@ -24,25 +25,27 @@ import {
 } from '@/shared/components/drawing';
 import type { PhotoObject } from '@/shared/components/drawing';
 import { BackButton, Button } from '@/shared/components/ui';
-import { EdgeCard } from '@/shared/components/ui/edge-card';
 import { PRIVATE } from '@/shared/constants';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib';
 import { WifiOff } from 'lucide-react';
 
 import { useChallengePairQuery } from '../../hooks/use-open-challenge';
+import { solutionRailCost } from '../../model/solution-ask';
 import { solveSourceChip } from '../../model/solve-source';
-import { HistoryListPanel } from './history-list-panel';
+import type { useHistoryLauncher } from './history-launcher';
 import { PageAttachmentList, usePageAttachments } from './page-attachments';
+import { QuestionBody } from './question-body';
 import { SolutionPanel } from './solution-panel';
 import { SolveBoard, useSolveOrientation } from './solve-board';
 import { SolveHeaderActions } from './solve-header-actions';
 import { SolvePaperPartner } from './solve-paper-partner';
 import { SolveReferencesPanel } from './solve-references-panel';
+import { SolveShareNotice } from './solve-share-notice';
 import { SolveToolBar } from './solve-tool-bar';
 import { useSolutionGate } from './use-solution-gate';
 
-type StatBadge = { key: string; label: string; className: string };
+type StatBadge = { key: string; label: string };
 
 type SolveEditLayoutProps = {
   challengeId: string;
@@ -66,8 +69,7 @@ type SolveEditLayoutProps = {
   attemptId: string | null;
   ensureAttempt: () => Promise<string>;
   onSolutionViewed: () => void;
-  historyCount: number;
-  onOpenHistory: () => void;
+  historyPanel: ReturnType<typeof useHistoryLauncher>['panel'];
 };
 
 /** 인터넷 연결 여부. 끊기면 필기는 이 기기에 저장되고 제출만 연결 뒤로 미룬다(시안 E-SLV-1). */
@@ -84,39 +86,6 @@ const useOnline = () => {
     };
   }, []);
   return online;
-};
-
-/** 문제 이미지를 못 불러왔을 때(시안 E-SLV-2). 필기 칸은 그대로 쓸 수 있다. */
-const QuestionImage = ({ src, alt }: { src: string; alt: string }) => {
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  if (failed) {
-    return (
-      <EdgeCard
-        testId="solve-question-image-error"
-        dashed
-        title="문제 이미지를 불러오지 못했어요"
-        sub="필기 칸은 그대로 쓸 수 있어요"
-        onRetry={() => {
-          setFailed(false);
-          setAttempt((value) => value + 1);
-        }}
-      />
-    );
-  }
-  return (
-    <div className="border-line-line2 bg-gray-1 overflow-hidden rounded-lg border p-3">
-      <Image
-        key={attempt}
-        src={src}
-        alt={alt}
-        width={760}
-        height={420}
-        className="max-h-105 w-full object-contain"
-        onError={() => setFailed(true)}
-      />
-    </div>
-  );
 };
 
 /**
@@ -142,8 +111,7 @@ export const SolveEditLayout = ({
   attemptId,
   ensureAttempt,
   onSolutionViewed,
-  historyCount,
-  onOpenHistory,
+  historyPanel,
 }: SolveEditLayoutProps) => {
   // 1024 이상 시험지는 시안 3.1.9 처럼 문제만 두고, 답 고르기는 아래 막대로 뺀다(회장 12-21 결정 ①). 1023 이하는 기존 자리.
   const wideAnswerBar = useMediaQuery('(min-width: 1024px)');
@@ -187,8 +155,13 @@ export const SolveEditLayout = ({
   }, [photos, onPaperMediaIdsChange]);
   useEffect(() => onPaperPhotosChange(photos), [photos, onPaperPhotosChange]);
   const photoBlocked = photoAttach.busy;
+  const { data: viewCost } = useSolutionViewCostQuery({
+    attemptId,
+    challengeId: Number(challengeId),
+  });
   const solutionGate = useSolutionGate({
     attemptId,
+    challengeId: Number(challengeId),
     ensureAttempt,
     onViewed: () => {
       setSolutionOpened(true);
@@ -210,7 +183,7 @@ export const SolveEditLayout = ({
         challenge.questionNumber !== null
           ? `해설 · ${challenge.questionNumber}번`
           : '해설',
-      cost: '30 EXP',
+      cost: solutionRailCost(viewCost),
       content: (
         <SolutionPanel
           attemptId={attemptId}
@@ -227,6 +200,7 @@ export const SolveEditLayout = ({
     },
     {
       id: 'references',
+      noEnlarge: true,
       label: '참고자료',
       content: (
         <SolveReferencesPanel
@@ -240,28 +214,14 @@ export const SolveEditLayout = ({
         />
       ),
     },
-    ...(historyCount > 0
-      ? [
-          {
-            id: 'history',
-            label: '예전 풀이',
-            title: `예전 풀이 ${historyCount}`,
-            badge: historyCount,
-            content: (
-              <HistoryListPanel
-                challengeId={challengeId}
-                onOpenFull={onOpenHistory}
-              />
-            ),
-          },
-        ]
-      : []),
+    ...(historyPanel ? [historyPanel] : []),
   ];
 
   return (
     <div
       data-testid="solve-edit-page"
-      className="max-w-page-max gap-content-gap p-card-pad max-shell:px-2 mx-auto flex w-full flex-col"
+      // 집중 모드는 화면 전폭을 쓴다
+      className="max-w-page-max gap-content-gap p-card-pad max-shell:px-2 shell:max-w-none mx-auto flex w-full flex-col [[data-paper-focus=true]_&]:max-w-none"
     >
       {!online && (
         <p
@@ -280,6 +240,7 @@ export const SolveEditLayout = ({
         challengeId={Number(challengeId)}
         rail={{ screen: 'solve' }}
         focusTitle="문제 풀이"
+        coverSheet
         extraPanels={extraPanels}
         onRailOpenRequest={(panelId, proceed) =>
           panelId === 'explanation' ? solutionGate.request(proceed) : false
@@ -294,15 +255,15 @@ export const SolveEditLayout = ({
               label="내 학습으로"
               aria-label="내 학습으로"
               icon="arrow"
-              className="hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min shrink-0 justify-center transition-colors duration-150 [&>span]:sr-only"
+              className="text-text-main hover:bg-gray-1 rounded-control-compact min-h-touch-min min-w-touch-min shrink-0 justify-center transition-colors duration-150 [&>span]:sr-only"
             />
-            <h1 className="font-headline2-heading text-text-main whitespace-nowrap">
+            <h1 className="font-headline2-heading max-odok-wide:text-odok-ptitle-sm shell:group-data-[full=false]/shell:text-odok-ptitle shell:group-data-[full=false]/shell:mr-2 text-text-main whitespace-nowrap">
               문제 풀이
             </h1>
             {sourceChip && (
               <span
                 data-testid="solve-source-chip"
-                className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading px-3 py-1 whitespace-nowrap"
+                className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading shell:max-odok-wide:group-data-[full=false]/shell:hidden px-3 py-1 whitespace-nowrap"
               >
                 {sourceChip}
               </span>
@@ -326,7 +287,9 @@ export const SolveEditLayout = ({
             aria-label="쓰기 도구와 참고"
             className="gap-inline-gap max-shell:flex-wrap flex min-w-0 flex-1 items-center"
           >
+            {/* 긴 보기가 와도 도구 단추(펜·지우개·되돌리기·사진 아이콘)는 제 자리를 지키고, 그다음에 보기가 줄을 바꾼다. */}
             <SolveToolBar
+              className="shell:min-w-62 shell:max-w-max shell:grow shell:basis-0"
               controls={controls}
               onPickPhoto={addPhoto}
               photoFull={photoAttach.busy}
@@ -336,7 +299,7 @@ export const SolveEditLayout = ({
                 ref={choiceSectionRef}
                 tabIndex={-1}
                 data-testid="solve-answer-line"
-                className="flex min-w-0 shrink-0 flex-col gap-1 outline-none"
+                className="flex min-w-0 flex-col gap-1 outline-none"
               >
                 {answerPicker}
                 {submitError && (
@@ -396,6 +359,7 @@ export const SolveEditLayout = ({
             <SolveBoard
               view={view}
               full={shell.full}
+              docked={shell.docked}
               orientation={orientation}
               partner={
                 partner && (
@@ -410,61 +374,47 @@ export const SolveEditLayout = ({
                 <div>
                   <div className="p-card-pad gap-content-gap flex flex-col">
                     {/* 시안 .sheet: 문항 번호 '7. [3점]' 이 종이 맨 위(과목·단원은 머리 부제가 이미 말한다) */}
-                    <p className="text-text-main flex items-baseline gap-2 font-serif">
-                      <span className="text-2xl font-bold">
-                        {challenge.questionNumber !== null
+                    <QuestionBody
+                      number={
+                        challenge.questionNumber !== null
                           ? `${challenge.questionNumber}.`
-                          : challenge.subject}
-                      </span>
-                      {challenge.points != null && (
-                        <span className="font-body2-normal text-gray-9">{`[${challenge.points}점]`}</span>
-                      )}
-                    </p>
-                    {solutionOpened && (
-                      <span
-                        data-testid="solve-badge-solution"
-                        className="bg-gray-3 text-gray-11 rounded-pill font-caption-heading self-start px-2.5 py-1"
-                      >
-                        해설 봄
-                      </span>
-                    )}
-                    {statBadges.length > 0 && (
-                      <div className="shell:hidden flex flex-wrap items-center gap-1.5">
-                        {statBadges.map((badge) => (
-                          <span
-                            key={badge.key}
-                            data-testid={`challenge-stat-badge-${badge.key}`}
-                            className={cn(
-                              'rounded-pill font-caption-heading px-2.5 py-1',
-                              badge.className
-                            )}
-                          >
-                            {badge.label}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    <p
-                      className={cn(
-                        'text-text-main font-body1-normal leading-relaxed whitespace-pre-line',
-                        // 시안에는 그림 위 안내 글이 없다. 그림이 있으면 화면 낭독기용 이름으로만 둔다.
-                        challenge.questionImageUrl && 'sr-only'
-                      )}
+                          : challenge.subject
+                      }
+                      points={challenge.points}
+                      text={challenge.questionText}
+                      imageUrl={challenge.questionImageUrl}
+                      imageAlt={`${challenge.topic} 문제 이미지`}
                     >
-                      {challenge.questionText}
-                    </p>
-                    {challenge.questionImageUrl && (
-                      <QuestionImage
-                        src={challenge.questionImageUrl}
-                        alt={`${challenge.topic} 문제 이미지`}
-                      />
-                    )}
+                      {solutionOpened && (
+                        <span
+                          data-testid="solve-badge-solution"
+                          className="bg-gray-3 text-gray-11 rounded-pill font-caption-heading self-start px-2.5 py-1"
+                        >
+                          해설 봄
+                        </span>
+                      )}
+                      {statBadges.length > 0 && (
+                        <div
+                          // 시안 문제 칸에는 통계 칩이 없다(회장 12-21 ① 시험지는 시안대로). 값은 낭독기에만 남긴다.
+                          className="sr-only"
+                        >
+                          {statBadges.map((badge) => (
+                            <span
+                              key={badge.key}
+                              data-testid={`challenge-stat-badge-${badge.key}`}
+                            >
+                              {badge.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </QuestionBody>
                   </div>
                   {!wideAnswerBar && (
                     <div
                       ref={choiceSectionRef}
                       tabIndex={-1}
-                      className="border-line-line1 p-card-pad max-shell:group-data-[rail=open]/shell:pr-20 flex scroll-mt-6 flex-col gap-3 border-t outline-none"
+                      className="border-line-line1 p-card-pad flex scroll-mt-6 flex-col gap-3 border-t outline-none"
                     >
                       <p className="font-body1-heading text-text-main max-shell:sr-only">
                         답을 직접 선택해 주세요
@@ -487,6 +437,7 @@ export const SolveEditLayout = ({
                       onDetach={pageAttachments.detach}
                     />
                     <SolutionDrawingPad
+                      hideSavedAt
                       controls={controls}
                       store={ink}
                       photoActions={{
@@ -499,6 +450,12 @@ export const SolveEditLayout = ({
                       height={height}
                     />
                   </div>
+                  {/* 손풀이 공개 안내(off-prototype-additions.md). 1024 이상과 전체 화면은 필기 칸 위, 그 밖에는 아래. */}
+                  <SolveShareNotice
+                    isLoggedIn
+                    full={shell.full}
+                    className="m-card-pad max-shell:mr-20 font-body2-normal"
+                  />
                 </>
               )}
             />

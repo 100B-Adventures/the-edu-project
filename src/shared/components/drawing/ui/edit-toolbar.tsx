@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
@@ -69,6 +69,7 @@ export const EditToolbar = ({
   controls,
   onPhoto,
   photoLabel,
+  photoNarrowHidden,
   photoAriaLabel,
   photoToast = '종이 풀이 사진을 붙였어요',
   photoHint,
@@ -85,6 +86,8 @@ export const EditToolbar = ({
   onPhoto: (file: File) => void | boolean | Promise<void | boolean>;
   /** "종이 풀이 사진 올리기" · "종이 노트 사진 올리기" */
   photoLabel: string;
+  /** 좁은 폭에서 감추는 photoLabel 의 앞부분('종이 풀이 ' → '사진 올리기'). 접근성 이름은 전체 문구 그대로다. */
+  photoNarrowHidden?: string;
   /** 보이는 글(photoLabel)과 다른 접근성 이름이 필요할 때(노트 쓰기: 보이는 글 '사진', 이름 '사진 붙이기'). */
   photoAriaLabel?: string;
   /** 사진이 붙은 뒤 이 막대가 내는 토스트. false 면 붙이는 쪽이 직접 낸다(사진 개체: "사진을 붙였어요"). */
@@ -104,8 +107,19 @@ export const EditToolbar = ({
   const [camOpen, setCamOpen] = useState(false);
   const pen = controls.tool === 'pen' || controls.tool === 'highlighter';
   const finger = useFingerWrite();
+  const rootRef = useRef<HTMLDivElement>(null);
+  // 펜 창은 바깥을 누르면 닫는다. 열린 채 두면 올라온 막대가 떠 있는 창의 입력 줄·안내 카드를 덮는다.
+  useEffect(() => {
+    if (!penOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setPenOpen(false);
+    };
+    document.addEventListener('pointerdown', close, true);
+    return () => document.removeEventListener('pointerdown', close, true);
+  }, [penOpen]);
   return (
     <div
+      ref={rootRef}
       role="toolbar"
       aria-label="펜 도구"
       data-testid="edit-tools"
@@ -199,7 +213,16 @@ export const EditToolbar = ({
                 photoIconOnly === 'always' && 'sr-only'
               )}
             >
-              {photoLabel}
+              {photoNarrowHidden ? (
+                <>
+                  <span className="max-odok-wide:hidden">
+                    {photoNarrowHidden}
+                  </span>
+                  {photoLabel.slice(photoNarrowHidden.length)}
+                </>
+              ) : (
+                photoLabel
+              )}
             </span>
           </Button>
           <PhotoCaptureDialog

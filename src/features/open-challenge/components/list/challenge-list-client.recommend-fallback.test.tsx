@@ -1,4 +1,5 @@
 import { renderWithProviders } from '@/tests/utils';
+import { IsRestoringProvider } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -113,5 +114,28 @@ describe('ChallengeListClient 추천 카드 fallback', () => {
     expect(
       screen.queryByTestId('recommended-error-state')
     ).not.toBeInTheDocument();
+  });
+
+  test('받기 전(서버 렌더·하이드레이션)에는 "없어요" 두 문구를 보이지 않는다', () => {
+    const pending = {
+      data: undefined,
+      isLoading: false,
+      isError: false,
+      refetch: mocks.refetchRecommended,
+    };
+    mocks.challengeList.mockReturnValue(pending);
+    mocks.recommended.mockReturnValue(pending);
+
+    renderWithProviders(
+      <IsRestoringProvider value>
+        <ChallengeListClient
+          sort="latest"
+          page={1}
+        />
+      </IsRestoringProvider>
+    );
+
+    expect(screen.queryByTestId('recommended-empty-state')).toBeNull();
+    expect(screen.queryByText('아직 등록된 문제가 없어요.')).toBeNull();
   });
 });

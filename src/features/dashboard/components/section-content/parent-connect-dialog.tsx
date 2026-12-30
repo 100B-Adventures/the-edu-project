@@ -90,7 +90,7 @@ export const ConnectDialog = ({
             selectedMember={selectedMember}
             onSelectMember={setSelectedMember}
             onClearMember={() => setSelectedMember(null)}
-            placeholder="연결할 학생의 이름, 이메일, 전화번호 등을 입력해보세요"
+            placeholder="연결할 학생의 이메일 전체를 입력해보세요"
           />
           <div className="font-label-heading text-text-sub2 flex items-center gap-2">
             <CircleAlert size={22} /> 학생이 보호자 연결을 수락하면 학습 현황을

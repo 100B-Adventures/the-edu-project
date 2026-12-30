@@ -8,42 +8,32 @@ import {
   type AiCoachingPreference,
   repository,
 } from '@/entities/open-challenge';
+import { OdokLogo } from '@/features/app-shell/components/odok-logo';
 import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { useSolutionViewCostQuery } from '@/features/point/hooks/use-point';
-import { type Stroke, useDrawingUpload } from '@/shared/components/drawing';
+import type { Stroke } from '@/shared/components/drawing';
 import { Button, Dialog } from '@/shared/components/ui';
 import { PUBLIC } from '@/shared/constants';
 import { ShowErrorToast, cn } from '@/shared/lib';
 import { trackOcCoachUse, trackOcSolutionView } from '@/shared/lib/analytics';
-import { katex } from '@mdit/plugin-katex';
-import { renderToString } from 'katex';
-import {
-  BookOpenCheck,
-  Bot,
-  PenLine,
-  RotateCcw,
-  Send,
-  Settings,
-  TriangleAlert,
-} from 'lucide-react';
-import MarkdownIt from 'markdown-it';
+import { Bot, PenLine, TriangleAlert } from 'lucide-react';
 
 import {
-  useAbandonAiCoachingSessionMutation,
-  useAiCoachingPreferenceEnumsQuery,
   useChallengeSolutionMutation,
   useCreateAiCoachingSessionMutation,
-  useGuestCoachMessageMutation,
   useMyAiCoachingPreferenceQuery,
   useSendAiCoachingMessageMutation,
   useUpdateMyAiCoachingPreferenceMutation,
 } from '../../hooks/use-open-challenge';
 import { solutionAskCopy } from '../../model/solution-ask';
-import {
-  type AiCoachSettingOption,
-  type AiCoachSettings,
-  AiCoachSettingsDialog,
-} from './ai-coach-settings-dialog';
+import { AiCoachQuickActions } from './ai-coach-quick-actions';
+import { type AiCoachSettings } from './ai-coach-settings-dialog';
+import { AiSendNotice } from './ai-send-notice';
+import { CoachSolutionButton } from './coach-solution-button';
+import { GuestCoachPanel } from './guest-coach-panel';
+import { MarkdownMessage } from './markdown-message';
+import { useCoachScroll } from './use-coach-scroll';
+import { useSolutionHandwriting } from './use-solution-handwriting';
 
 type AiCoachProgressStep = 'concept' | 'approach' | 'hint' | 'final';
 type AiCoachMessageRole = 'ai' | 'user';
@@ -72,7 +62,6 @@ type AiCoachPanelProps = {
   hasGuestSession?: boolean;
   openingMessage?: string;
   ensureAttempt: () => Promise<string>;
-  onAttemptCleared: () => void;
   onSessionChange?: (sessionId: string | null) => void;
   // 학생이 풀이 공간에 쓴 손글씨 strokes. 메시지 전송 시 스냅샷을 업로드해
   // AI 가 "현재 풀이"를 보고 코칭하도록 넘긴다.
@@ -81,6 +70,8 @@ type AiCoachPanelProps = {
   onSolutionViewed?: () => void;
   /** D2 계측 콜백: 메시지 전송 시 부모에게 알림 (hint_count 증가) */
   onMessageSent?: () => void;
+  /** 해설 창이 따로 있는 화면(풀이노트 무료 · 백지 30)은 값 규칙이 그 창의 것이라 여기서 값을 적지 않고 그 창을 연다. */
+  solutionPanelId?: string;
 };
 
 const MAX_COMMENT_LENGTH = 200;
@@ -105,124 +96,6 @@ const SIMILAR_NOTE_PROMPT = '비슷한 개념노트 찾아줘';
 
 // 칩 클릭 시 보내는 템플릿 메시지. 백엔드 progression(progressionStep)이 단계 답변을 싣는다.
 
-const MARKDOWN_SANITIZE_OPTIONS = {
-  USE_PROFILES: { html: true, mathMl: true },
-} as const;
-
-const KATEX_INLINE_OPTIONS = {
-  displayMode: false,
-  throwOnError: false,
-} as const;
-
-const MATH_CODE_PATTERN =
-  /(?:\\(?:frac|sqrt|sum|int|lim|left|right|cdot|times|pm)|[A-Za-z0-9)]\s*\^\s*(?:[A-Za-z0-9]|\{[^}]+\})|[A-Za-z]\s*=\s*[-+*/()A-Za-z0-9\s^]+|[+\-*/]\s*[A-Za-z0-9(\\])/;
-
-const KOREAN_POSTPOSITION_STRONG_PATTERN =
-  /^\*\*([^*\n]+[)\]}])\*\*(?=[가-힣])/;
-const SUPERSCRIPT_BRACED_PATTERN = /^\^\{([^{}\n]+)\}/;
-const SUPERSCRIPT_SIMPLE_PATTERN = /^\^([+-]?(?:\d+|[A-Za-z]+))/;
-
-const applyKoreanPostpositionStrongRule = (markdown: MarkdownIt) => {
-  markdown.inline.ruler.before(
-    'emphasis',
-    'korean_postposition_strong',
-    (state, silent) => {
-      const match = state.src
-        .slice(state.pos)
-        .match(KOREAN_POSTPOSITION_STRONG_PATTERN);
-
-      if (!match) return false;
-      if (silent) return true;
-
-      const fullMatch = match[0];
-      const strongText = match[1];
-
-      if (!fullMatch || !strongText) return false;
-
-      state.push('strong_open', 'strong', 1);
-      const textToken = state.push('text', '', 0);
-      textToken.content = strongText;
-      state.push('strong_close', 'strong', -1);
-      state.pos += fullMatch.length;
-
-      return true;
-    }
-  );
-};
-
-const applySuperscriptRule = (markdown: MarkdownIt) => {
-  markdown.inline.ruler.after(
-    'emphasis',
-    'math_superscript',
-    (state, silent) => {
-      const { pos, src } = state;
-      const previousChar = src.charAt(pos - 1);
-
-      if (
-        src.charCodeAt(pos) !== 0x5e ||
-        pos === 0 ||
-        /\s/.test(previousChar)
-      ) {
-        return false;
-      }
-
-      const remainingSource = src.slice(pos);
-      const match =
-        remainingSource.match(SUPERSCRIPT_BRACED_PATTERN) ??
-        remainingSource.match(SUPERSCRIPT_SIMPLE_PATTERN);
-
-      if (!match) return false;
-      if (silent) return true;
-
-      const fullMatch = match[0];
-      const exponent = match[1];
-
-      if (!fullMatch || !exponent) return false;
-
-      state.push('sup_open', 'sup', 1);
-      const textToken = state.push('text', '', 0);
-      textToken.content = exponent;
-      state.push('sup_close', 'sup', -1);
-      state.pos += fullMatch.length;
-
-      return true;
-    }
-  );
-};
-
-const markdownRenderer = new MarkdownIt({
-  breaks: true,
-  html: false,
-  linkify: true,
-});
-
-applyKoreanPostpositionStrongRule(markdownRenderer);
-applySuperscriptRule(markdownRenderer);
-markdownRenderer.use(katex, {
-  delimiters: 'all',
-  mathFence: true,
-});
-
-const defaultCodeInlineRule = markdownRenderer.renderer.rules.code_inline;
-
-markdownRenderer.renderer.rules.code_inline = (
-  tokens,
-  index,
-  options,
-  env,
-  self
-) => {
-  const content = tokens[index]?.content ?? '';
-
-  if (MATH_CODE_PATTERN.test(content)) {
-    return renderToString(content, KATEX_INLINE_OPTIONS);
-  }
-
-  return defaultCodeInlineRule
-    ? defaultCodeInlineRule(tokens, index, options, env, self)
-    : self.renderToken(tokens, index, options);
-};
-
 const toSettings = (
   preference: NonNullable<AiCoachingPreference>
 ): AiCoachSettings => ({
@@ -246,14 +119,6 @@ const toPreferencePayload = (settings: AiCoachSettings) => ({
   difficultAreas: settings.difficultAreas,
   customText: settings.customText,
 });
-
-const toDialogOptions = <TValue extends string>(
-  options?: { code: string; label: string }[]
-): AiCoachSettingOption<TValue>[] | undefined =>
-  options?.map((option) => ({
-    value: option.code as TValue,
-    label: option.label,
-  }));
 
 const toProgressStep = (
   progressionStep?: number | null
@@ -324,41 +189,6 @@ const getProgressStepLabel = (step: AiCoachProgressStep) => {
 const settledStatus = (status: AiCoachStatus): AiCoachStatus =>
   status === 'COACHING' || status === 'READY' ? 'WAITING_ANSWER' : status;
 
-const MarkdownMessage = ({ content }: { content: string }) => {
-  const [html, setHtml] = useState('');
-
-  useEffect(() => {
-    let isCurrent = true;
-
-    const renderMarkdown = async () => {
-      const { default: DOMPurify } = await import('dompurify');
-
-      if (!isCurrent) return;
-
-      setHtml(
-        DOMPurify.sanitize(
-          markdownRenderer.render(content),
-          MARKDOWN_SANITIZE_OPTIONS
-        )
-      );
-    };
-
-    setHtml('');
-    renderMarkdown();
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [content]);
-
-  return (
-    <div
-      className="ai-coach-markdown"
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  );
-};
-
 export const AiCoachPanel = ({
   challengeId,
   attemptId,
@@ -366,11 +196,11 @@ export const AiCoachPanel = ({
   hasGuestSession,
   openingMessage,
   ensureAttempt,
-  onAttemptCleared,
   onSessionChange,
   drawingStrokes = [],
   onSolutionViewed,
   onMessageSent,
+  solutionPanelId,
 }: AiCoachPanelProps) => {
   const [messages, setMessages] = useState<AiCoachMessage[]>([
     {
@@ -383,7 +213,6 @@ export const AiCoachPanel = ({
   const [inputMessage, setInputMessage] = useState('');
   const [status, setStatus] = useState<AiCoachStatus>('WAITING_ANSWER');
   const [settings, setSettings] = useState<AiCoachSettings | null>(null);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [sessionId, setSessionId] = useState('');
   const [isSolutionWarningOpen, setIsSolutionWarningOpen] = useState(false);
   const [hasViewedSolution, setHasViewedSolution] = useState(false);
@@ -391,24 +220,15 @@ export const AiCoachPanel = ({
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const hasStartedSessionRef = useRef(false);
 
-  const preferenceEnumsQuery = useAiCoachingPreferenceEnumsQuery({
-    enabled: isLoggedIn,
-  });
   const myPreferenceQuery = useMyAiCoachingPreferenceQuery({
     enabled: isLoggedIn,
   });
   const updatePreferenceMutation = useUpdateMyAiCoachingPreferenceMutation();
   const createSessionMutation = useCreateAiCoachingSessionMutation();
   const sendMessageMutation = useSendAiCoachingMessageMutation();
-  const abandonSessionMutation = useAbandonAiCoachingSessionMutation();
   const solutionMutation = useChallengeSolutionMutation();
-  const { uploadDrawingAsync, isUploading: isUploadingDrawing } =
-    useDrawingUpload();
-  // 같은 strokes 를 중복 업로드하지 않도록 마지막 업로드 결과를 캐시한다.
-  const lastDrawingUploadRef = useRef<{
-    strokes: Stroke[];
-    mediaId: string;
-  } | null>(null);
+  const { uploadSolutionMediaId, isUploading: isUploadingDrawing } =
+    useSolutionHandwriting(drawingStrokes);
   // 풀이 이미지 업로드 실패 시, 사용자가 "재시도" / "이미지 없이 보내기"를
   // 고를 때까지 보류해두는 원본 메시지(A-2: 무음 삼킴 금지).
   const pendingMessageRef = useRef<{
@@ -424,7 +244,6 @@ export const AiCoachPanel = ({
     updatePreferenceMutation.isPending ||
     createSessionMutation.isPending ||
     sendMessageMutation.isPending ||
-    abandonSessionMutation.isPending ||
     solutionMutation.isPending ||
     isUploadingDrawing;
   const isSending = status === 'COACHING' || isBusy;
@@ -444,7 +263,11 @@ export const AiCoachPanel = ({
   const canViewSolution = isLoggedIn && !!attemptId && !hasViewedSolution;
 
   // 다음 해설 보기가 무료인지/얼마인지. 버튼·다이얼로그 카피를 정직하게 표시.
-  const solutionCostQuery = useSolutionViewCostQuery({ enabled: isLoggedIn });
+  const solutionCostQuery = useSolutionViewCostQuery({
+    enabled: isLoggedIn,
+    attemptId,
+    challengeId: Number(challengeId),
+  });
   const isSolutionFree = solutionCostQuery.data?.free ?? false;
   const solutionCostP = solutionCostQuery.data?.cost ?? SOLUTION_COST;
   const solutionCostLabel = isSolutionFree
@@ -458,11 +281,7 @@ export const AiCoachPanel = ({
     }
   }, [myPreferenceQuery.data, settings]);
 
-  useEffect(() => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
-    }
-  }, [messages, isAiReplying]);
+  useCoachScroll(scrollAreaRef, messages, isAiReplying);
 
   const getTimestamp = () =>
     new Date().toLocaleTimeString('ko-KR', {
@@ -538,43 +357,12 @@ export const AiCoachPanel = ({
           : [createAiMessage(openingMessage ?? getIntroMessage(nextSettings))]
       );
       setStatus(settledStatus(session.status));
-      setIsSettingsOpen(false);
       return String(session.sessionId);
     } catch {
       // mutation hook에서 공통 API 에러 처리를 수행한다.
       hasStartedSessionRef.current = false;
       return null;
     }
-  };
-
-  const handleSettingsSubmit = async (nextSettings: AiCoachSettings) => {
-    if (status === 'READY') {
-      await startCoach(nextSettings);
-      return;
-    }
-
-    try {
-      setSettings(nextSettings);
-      await updatePreferenceMutation.mutateAsync(
-        toPreferencePayload(nextSettings)
-      );
-      setIsSettingsOpen(false);
-    } catch {
-      // mutation hook에서 공통 API 에러 처리를 수행한다.
-    }
-  };
-
-  // 현재 손글씨 풀이 스냅샷을 업로드해 media_id 를 얻는다(있을 때만).
-  // 같은 strokes 면 이전 업로드를 재사용한다. 업로드 실패는 여기서 삼키지 않고
-  // 그대로 던진다. 호출부(sendMessage)가 사용자에게 실패를 표면화한다(A-2).
-  const uploadSolutionMediaId = async (): Promise<string | undefined> => {
-    if (drawingStrokes.length === 0) return undefined;
-    if (lastDrawingUploadRef.current?.strokes === drawingStrokes) {
-      return lastDrawingUploadRef.current.mediaId;
-    }
-    const { mediaId } = await uploadDrawingAsync(drawingStrokes);
-    lastDrawingUploadRef.current = { strokes: drawingStrokes, mediaId };
-    return mediaId;
   };
 
   const sendMessage = async (
@@ -727,29 +515,6 @@ export const AiCoachPanel = ({
     });
   };
 
-  const handleRestart = async () => {
-    if (sessionId && status !== 'FINISHED' && status !== 'ABANDONED') {
-      try {
-        await abandonSessionMutation.mutateAsync(sessionId);
-      } catch {
-        return;
-      }
-    }
-    setMessages([
-      {
-        id: 'ai-opening',
-        role: 'ai',
-        content: openingMessage ?? AI_COACH_INITIAL_MESSAGE,
-        timestamp: '',
-      },
-    ]);
-    setSessionId('');
-    onSessionChange?.(null);
-    setStatus('WAITING_ANSWER');
-    onAttemptCleared();
-    hasStartedSessionRef.current = false;
-  };
-
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setInputMessage(event.target.value.slice(0, MAX_COMMENT_LENGTH));
   };
@@ -757,8 +522,6 @@ export const AiCoachPanel = ({
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') handleSendMessage();
   };
-
-  const enumOptions = preferenceEnumsQuery.data;
 
   if (!isLoggedIn) {
     return hasGuestSession ? (
@@ -788,11 +551,11 @@ export const AiCoachPanel = ({
 
   return (
     <>
-      <div className="shell:h-full shell:max-h-none flex h-112 max-h-[calc(60dvh-var(--edit-bar-h,0px)-6rem)] min-h-48 flex-col bg-white">
+      <div className="ai-coach-panel shell:h-full shell:max-h-none shell:min-h-0 flex h-112 max-h-[calc(70dvh-var(--edit-bar-h,0px))] min-h-48 flex-col bg-white">
         <>
           <div
             ref={scrollAreaRef}
-            className="ai-coach-conversation flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
+            className="ai-coach-conversation max-shell:py-2 shell:min-h-8 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
           >
             {messages.map((message) => (
               <div
@@ -841,13 +604,8 @@ export const AiCoachPanel = ({
                     {message.role === 'ai' ? (
                       <>
                         <MarkdownMessage content={message.content} />
-                        {/* 디에듀 로고 워터마크. 손글씨 노트에 도장 찍듯 */}
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src="/logo.svg"
-                          alt="디에듀"
-                          className="ai-coach-logo"
-                        />
+                        {/* 오독공 로고 워터마크. 손글씨 노트에 도장 찍듯 */}
+                        <OdokLogo className="ai-coach-logo" />
                       </>
                     ) : (
                       <span className="whitespace-pre-line">
@@ -896,84 +654,35 @@ export const AiCoachPanel = ({
           </div>
 
           {/* 빠른 동작 칩. 개념/힌트는 권장(쉽게), 정답 해설은 차감 명시(신중) */}
-          <div className="flex flex-col gap-2 px-4 pb-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outlined"
-                size="chip"
-                onClick={() => sendMessage(HINT_ONE_PROMPT, 'hint')}
-                disabled={!hasLoadedSettings || isSending}
-                className="disabled:border-line-line1 disabled:text-text-main min-h-11 disabled:bg-white disabled:opacity-100"
-              >
-                힌트 하나만
-              </Button>
-              <Button
-                type="button"
-                variant="outlined"
-                size="chip"
-                onClick={() => sendMessage(WRONG_PART_PROMPT, 'chat')}
-                disabled={!hasLoadedSettings || isSending}
-                className="disabled:border-line-line1 disabled:text-text-main min-h-11 disabled:bg-white disabled:opacity-100"
-              >
-                내 풀이 어디가 틀렸나요?
-              </Button>
-              <Button
-                type="button"
-                variant="outlined"
-                size="chip"
+          <AiCoachQuickActions
+            disabled={!hasLoadedSettings || isSending}
+            onHint={() => sendMessage(HINT_ONE_PROMPT, 'hint')}
+            onWrongPart={() => sendMessage(WRONG_PART_PROMPT, 'chat')}
+            onSimilarNote={() => {
+              sendMessage(SIMILAR_NOTE_PROMPT, 'chat');
+              shellActions?.openPanel('concept-note');
+            }}
+          >
+            {solutionPanelId ? (
+              <CoachSolutionButton
+                disabled={isSending}
+                onClick={() => shellActions?.openPanel(solutionPanelId)}
+              />
+            ) : (
+              <CoachSolutionButton
+                costLabel={solutionCostLabel}
+                viewed={hasViewedSolution}
+                disabled={!canViewSolution || isSending}
                 onClick={() => {
-                  sendMessage(SIMILAR_NOTE_PROMPT, 'chat');
-                  shellActions?.openPanel('concept-note');
+                  void solutionCostQuery.refetch?.();
+                  setIsSolutionWarningOpen(true);
                 }}
-                disabled={!hasLoadedSettings || isSending}
-                className="disabled:border-line-line1 disabled:text-text-main min-h-11 disabled:bg-white disabled:opacity-100"
-              >
-                비슷한 개념노트 찾아줘
-              </Button>
-              <span className="ml-auto flex items-center">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsSettingsOpen(true)}
-                  aria-label="AI 코치 맞춤 설정 수정"
-                >
-                  <Settings
-                    size={16}
-                    className="text-gray-7"
-                  />
-                </Button>
-                {status !== 'READY' && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleRestart}
-                    aria-label="AI 코치 다시 시작"
-                  >
-                    <RotateCcw
-                      size={16}
-                      className="text-gray-7"
-                    />
-                  </Button>
-                )}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsSolutionWarningOpen(true)}
-              disabled={!canViewSolution || isSending}
-              className="text-gray-7 hover:bg-gray-1 flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <BookOpenCheck size={16} />
-              {hasViewedSolution
-                ? '해설을 확인했어요'
-                : `정답 해설 보기 (${solutionCostLabel})`}
-            </button>
-          </div>
+              />
+            )}
+          </AiCoachQuickActions>
 
-          <div className="border-line-line1 flex items-center gap-2 border-t px-4 py-3">
+          <AiSendNotice hasDrawing={drawingStrokes.length > 0} />
+          <div className="max-shell:py-2 flex items-center gap-2 px-4 pt-2 pb-3">
             <input
               value={inputMessage}
               onChange={handleInputChange}
@@ -1005,17 +714,6 @@ export const AiCoachPanel = ({
           </div>
         </>
       </div>
-
-      <AiCoachSettingsDialog
-        isOpen={isSettingsOpen}
-        initialSettings={settings}
-        learningStageOptions={toDialogOptions(enumOptions?.learningStage)}
-        learningGoalOptions={toDialogOptions(enumOptions?.learningGoal)}
-        difficultAreaOptions={toDialogOptions(enumOptions?.difficultArea)}
-        onClose={() => setIsSettingsOpen(false)}
-        onSubmit={handleSettingsSubmit}
-        onSkip={() => setIsSettingsOpen(false)}
-      />
 
       {/* 정답 해설. 차감·트리 제외 경고 후 열람(코치보다 조용히) */}
       <Dialog
@@ -1121,94 +819,5 @@ export const AiCoachPanel = ({
         </Dialog.Content>
       </Dialog>
     </>
-  );
-};
-
-const GuestCoachPanel = ({
-  openingMessage,
-  onMessageSent,
-}: {
-  openingMessage: string;
-  onMessageSent?: () => void;
-}) => {
-  const mutation = useGuestCoachMessageMutation();
-  const [input, setInput] = useState('');
-  const [remainingCount, setRemainingCount] = useState(3);
-  const [messages, setMessages] = useState<
-    Array<{ role: 'ai' | 'user'; text: string }>
-  >([{ role: 'ai', text: openingMessage }]);
-
-  const send = async () => {
-    const message = input.trim();
-    if (!message || remainingCount <= 0 || mutation.isPending) return;
-    setInput('');
-    setMessages((current) => [...current, { role: 'user', text: message }]);
-    try {
-      const result = await mutation.mutateAsync({
-        message,
-      });
-      setMessages((current) => [
-        ...current,
-        { role: 'ai', text: result.reply },
-      ]);
-      setRemainingCount(result.remainingCount);
-      onMessageSent?.();
-    } catch {
-      setRemainingCount(0);
-    }
-  };
-
-  return (
-    <div className="border-line-line1 flex h-full min-h-90 flex-col rounded-xl border bg-white">
-      <div className="border-line-line1 flex items-center justify-between border-b px-4 py-3">
-        <span className="font-body1-heading text-text-main">AI 코치</span>
-        <span className="text-orange-10 text-xs font-bold">
-          남은 대화 {remainingCount}회
-        </span>
-      </div>
-      <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
-        {messages.map((message, index) => (
-          <div
-            key={`${message.role}-${index}`}
-            className={cn(
-              'max-w-[86%] rounded-xl px-3 py-2 text-sm',
-              message.role === 'ai'
-                ? 'bg-orange-1 text-text-main self-start'
-                : 'bg-gray-1 text-text-main self-end'
-            )}
-          >
-            <MarkdownMessage content={message.text} />
-          </div>
-        ))}
-        {remainingCount === 0 && (
-          <div className="border-line-line1 rounded-xl border p-3 text-center">
-            <p className="text-text-main text-sm font-bold">
-              가입 없이 받는 코칭은 여기까지예요
-            </p>
-            <p className="text-text-sub1 mt-1 text-xs">
-              가입하면 방금 풀이와 대화를 이어갈 수 있어요.
-            </p>
-          </div>
-        )}
-      </div>
-      <div className="border-line-line1 flex gap-2 border-t p-3">
-        <input
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={(event) => event.key === 'Enter' && send()}
-          disabled={remainingCount === 0}
-          placeholder="막힌 지점을 말해 주세요"
-          className="border-line-line2 min-w-0 flex-1 rounded-lg border px-3 text-sm outline-none"
-        />
-        <Button
-          size="xsmall"
-          onClick={send}
-          disabled={!input.trim() || remainingCount === 0 || mutation.isPending}
-          aria-label="코치에게 보내기"
-        >
-          <Send size={15} />
-        </Button>
-      </div>
-    </div>
   );
 };

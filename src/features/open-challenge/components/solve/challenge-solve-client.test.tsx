@@ -1,8 +1,8 @@
+import mockRouter from 'next-router-mock';
 import { useSearchParams } from 'next/navigation';
 
-import mockRouter from 'next-router-mock';
-
 import { renderWithProviders } from '@/tests/utils';
+import { IsRestoringProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -72,6 +72,7 @@ vi.mock('@/features/social', () => ({
 }));
 
 vi.mock('@/features/point/hooks/use-point', () => ({
+  useSolutionViewCostQuery: () => ({ data: undefined }),
   useMyPointWalletQuery: vi.fn(() => ({ data: { balance: 1200 } })),
 }));
 
@@ -186,6 +187,23 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
     expect(solveMocks.submitAnswerAsync).not.toHaveBeenCalled();
   });
 
+  test('#923 비회원 풀이: 그림 주소가 이상해도 죽지 않고 오류 카드가 뜬다', () => {
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: { ...baseChallenge, questionImageUrl: 'images/q.png' },
+      isLoading: false,
+      isError: false,
+    } as never);
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId={CHALLENGE_ID}
+        isLoggedIn={false}
+      />
+    );
+    expect(
+      screen.getByTestId('solve-question-image-error')
+    ).toBeInTheDocument();
+  });
+
   test('T-D15-2 제출 이력이 없으면 풀이 화면이 그대로 열린다', () => {
     vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
       data: baseChallenge,
@@ -201,6 +219,26 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
     );
 
     expect(screen.getByTestId('challenge-submit-button')).toBeInTheDocument();
+  });
+
+  test('로그인 학생 풀이 화면에도 손풀이 공개 안내가 뜨고, 서버에 없는 30일 삭제는 말하지 않는다', () => {
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: baseChallenge,
+      isLoading: false,
+      isError: false,
+    } as never);
+
+    renderWithProviders(
+      <ChallengeSolveClient
+        challengeId={CHALLENGE_ID}
+        isLoggedIn
+      />
+    );
+
+    const notice = screen.getByTestId('solve-share-notice');
+    expect(notice).toHaveTextContent('내 이름과 함께 보여요');
+    expect(notice).toHaveTextContent('결과 화면에서 내릴 수 있어요');
+    expect(notice).not.toHaveTextContent('30일');
   });
 
   test('선택지가 없는 문제(주관식 등)는 풀이 UI 대신 미지원 안내를 보여준다', () => {
@@ -358,7 +396,7 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
     ).toBeTruthy();
   });
 
-  test('손풀이 안내에 30일 뒤 실물 파기 고지가 있다(CD-E-05)', () => {
+  test('비로그인 안내는 서버에 없는 30일 삭제도, 비회원이 못 하는 내리기도 말하지 않는다', () => {
     vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
       data: baseChallenge,
       isLoading: false,
@@ -372,7 +410,10 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
       />
     );
 
-    expect(screen.getByText(/30일 뒤 이미지가/)).toBeInTheDocument();
+    const notice = screen.getByTestId('solve-share-notice');
+    expect(notice).toHaveTextContent(/로그인하고 .*제출하면/);
+    expect(notice).not.toHaveTextContent('30일');
+    expect(notice).not.toHaveTextContent('내릴 수');
   });
 
   test('획 0개 제출은 확인을 한 번 거친 뒤에만 정상 제출한다', async () => {
@@ -734,9 +775,7 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
       expect(
         await screen.findByTestId('challenge-submit-button')
       ).toBeInTheDocument();
-      expect(mockRouter.asPath).toBe(
-        `/open-challenge/${CHALLENGE_ID}?retry=1`
-      );
+      expect(mockRouter.asPath).toBe(`/open-challenge/${CHALLENGE_ID}?retry=1`);
     } finally {
       if (original) vi.mocked(useSearchParams).mockImplementation(original);
     }
@@ -761,5 +800,46 @@ describe('ChallengeSolveClient (오픈챌린지 풀이 화면 가드)', () => {
     await waitFor(() =>
       expect(mockRouter.asPath).toBe('/dashboard/student/solution-notes/88')
     );
+  });
+});
+
+describe('자료를 아직 안 받은 상태와 오류를 나눈다', () => {
+  beforeEach(() => {
+    Object.values(solveMocks).forEach((mock) => mock.mockReset());
+    solveMocks.invitePreview.mockReturnValue({ data: undefined });
+    solveMocks.challengeHistory.mockReturnValue({ data: undefined });
+    solveMocks.submittedNote.mockReturnValue({
+      isChecking: false,
+      noteId: null,
+    });
+  });
+  afterEach(() => cleanup());
+
+  const renderWhile = (restoring: boolean) => {
+    // 서버 렌더·하이드레이션 중과 끈 조회의 결과가 같다: 자료 없음, isLoading false, 오류 아님.
+    vi.mocked(useOpenChallengeDetailQuery).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+      error: null,
+    } as never);
+    renderWithProviders(
+      <IsRestoringProvider value={restoring}>
+        <ChallengeSolveClient
+          challengeId={CHALLENGE_ID}
+          isLoggedIn
+        />
+      </IsRestoringProvider>
+    );
+  };
+
+  test('T-SOLVE-LOAD-1 복원 중에는 "문제를 찾을 수 없어요" 대신 스켈레톤', () => {
+    renderWhile(true);
+    expect(screen.queryByTestId('solve-load-error')).not.toBeInTheDocument();
+  });
+
+  test('T-SOLVE-LOAD-2 복원이 끝났는데 자료가 없으면 스켈레톤에 갇히지 않는다', () => {
+    renderWhile(false);
+    expect(screen.getByTestId('solve-load-error')).toBeInTheDocument();
   });
 });

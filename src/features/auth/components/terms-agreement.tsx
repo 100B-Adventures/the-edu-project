@@ -37,7 +37,7 @@ export const TermsAgreement = ({
       전체 약관 동의
     </Checkbox.Label>
     <TermRow
-      label="디에듀 이용약관 동의 [필수]"
+      label="오독공 이용약관 동의 [필수]"
       href={link.terms}
       linkLabel="이용약관 전문 보기"
       checkboxProps={getCheckboxProps('terms')}

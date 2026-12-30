@@ -25,6 +25,7 @@ import { useMemberStore } from '@/store';
 import type { JSONContent } from '@tiptap/react';
 
 import { useCreateComment } from '../hooks/use-comment';
+import { rejectTooLongComment } from '../model/comment-length';
 import { CommentCardHeader } from './comment-card-header';
 
 interface CommentComposerProps {
@@ -68,6 +69,8 @@ export const CommentComposer = ({
   const authorName = member?.name ?? roleLabel;
 
   const onSubmit = () => {
+    if (rejectTooLongComment(value)) return;
+
     const { contentString, mediaIds } = prepareContentForSave(value);
 
     mutate(

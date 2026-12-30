@@ -1,12 +1,7 @@
 import { renderWithProviders } from '@/tests/utils';
-import {
-  configure,
-  fireEvent,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { configure, fireEvent, screen, waitFor } from '@testing-library/react';
 import { AxiosError } from 'axios';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { CheckoutPage } from './checkout-pages';
 
@@ -47,6 +42,12 @@ const EBOOK = [
   { productId: 80, planType: 'SELF_PACED', price: 129000 },
 ];
 const PROGRAM = [{ productId: 9, planType: 'MANAGED', price: 280000 }];
+
+// 시험이 중간에 실패하면 본문 끝의 정리가 안 돌아 시험 키와 결제 모듈이 뒤 시험에 남는다.
+afterEach(() => {
+  vi.unstubAllEnvs();
+  delete (window as unknown as { TossPayments?: unknown }).TossPayments;
+});
 
 const summaryText = () => screen.getByTestId('checkout-summary').textContent;
 

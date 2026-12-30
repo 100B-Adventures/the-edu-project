@@ -99,7 +99,9 @@ export const NoteThumbCard = ({
           </span>
         )}
       </span>
-      <b className="text-text-main truncate text-sm font-bold">{title}</b>
+      <b className="text-text-main line-clamp-3 text-sm font-bold break-keep">
+        {title}
+      </b>
     </Wrapper>
     {menu}
   </div>

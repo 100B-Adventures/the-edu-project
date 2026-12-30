@@ -46,7 +46,9 @@ describe('S10 선택한 단원 노트 칸', () => {
         onOpenImport={vi.fn()}
       />
     );
-    expect(await screen.findByText('개념노트 추가')).toBeInTheDocument();
+    expect(await screen.findByTestId('note-write-link')).toHaveTextContent(
+      '개념노트 더하기'
+    );
     expect(screen.queryByRole('button', { name: '1쪽 더보기' })).toBeNull();
     expect(screen.queryByText('개념 후보 확인')).toBeNull();
     expect(screen.queryByText('이 페이지에 다시 쓰기')).toBeNull();

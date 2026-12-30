@@ -5,7 +5,6 @@ import { cn } from '@/shared/lib';
 
 import { LEVEL_STEPS, levelStepIndex } from '../model/level-steps';
 import type { LevelStepKey } from '../model/level-steps';
-import { LevelRoute } from './level-intro';
 import { Slice3Header, Slice3Page } from './slice3-layout';
 
 const CheckMark = () => (
@@ -59,8 +58,8 @@ export const LevelStepRail = ({
                 className={cn(
                   'font-caption-heading flex size-6 shrink-0 items-center justify-center rounded-full border-2',
                   state === 'done' &&
-                    'border-orange-10 bg-orange-10 text-gray-white',
-                  state === 'cur' && 'border-orange-10 text-orange-10 bg-white',
+                    'border-orange-9 bg-orange-9 text-gray-white',
+                  state === 'cur' && 'border-orange-9 text-orange-9 bg-white',
                   state === 'next' && 'border-gray-5 text-gray-9 bg-white'
                 )}
               >
@@ -104,7 +103,7 @@ export const LevelStepBars = ({ step }: { step: LevelStepKey }) => {
           data-on={index <= current ? 'true' : 'false'}
           className={cn(
             'rounded-pill h-1 flex-1',
-            index <= current ? 'bg-orange-10' : 'bg-gray-3'
+            index <= current ? 'bg-orange-9' : 'bg-gray-3'
           )}
         />
       ))}
@@ -165,35 +164,40 @@ export const LevelFrame = ({
         <>
           <LevelStepBars step={step} />
           {headerInBody ? null : heading && !isProblemStep ? (
-            <header className="gap-content-gap flex flex-col">
-              <LevelRoute />
-              <p className="font-caption-heading text-orange-10">{eyebrow}</p>
+            <header className="flex flex-col gap-1.5">
+              <p className="text-gray-10 text-base font-bold">{eyebrow}</p>
               {heading}
-              <p className="font-body2-normal text-gray-9">{description}</p>
+              {/* 시안 .lead: 16px(1024 이상 18px)/600, 먹색, 제목과 16px */}
+              <p className="text-gray-10 shell:text-lg mt-2.5 max-w-140 text-base leading-[1.6] font-semibold">
+                {description}
+              </p>
             </header>
-          ) : (
-            <div className="gap-content-gap flex flex-col">
-              <Slice3Header
-                eyebrow={eyebrow}
-                title={resolvedTitle}
-                description={
-                  descriptionAsNote ? undefined : resolvedDescription
-                }
-                titleClassName={
-                  isProblemStep
-                    ? 'text-odok-level-title-sm shell:text-odok-level-title'
-                    : undefined
-                }
-              />
-              {descriptionAsNote && (
-                <p
-                  data-testid="level-personal-note"
-                  className="border-orange-9 bg-orange-1 font-caption-heading text-gray-10 border-l-3 px-3 py-2.5"
-                >
-                  {resolvedDescription}
-                </p>
-              )}
+          ) : descriptionAsNote ? (
+            // 시안 .k + h1.big(40px) + .personal-note: 6px, 16px 간격이고 첫 칸까지 28px
+            <div className="mb-4 flex flex-col">
+              <p className="text-gray-10 text-base font-bold">{eyebrow}</p>
+              <h1 className="text-odok-level-title font-odok-heavy tracking-odok-level-title text-text-main mt-1.5 leading-11 break-keep">
+                {resolvedTitle}
+              </h1>
+              <p
+                data-testid="level-personal-note"
+                className="border-orange-9 bg-orange-1 text-odok-meta text-gray-10 mt-4 border-l-3 px-3 py-2.5 leading-normal font-bold"
+              >
+                {resolvedDescription}
+              </p>
             </div>
+          ) : (
+            <Slice3Header
+              eyebrow={eyebrow}
+              eyebrowClassName="text-gray-11"
+              title={resolvedTitle}
+              description={resolvedDescription}
+              titleClassName={
+                isProblemStep
+                  ? 'text-odok-level-title-sm shell:text-odok-level-title'
+                  : undefined
+              }
+            />
           )}
         </>
       }

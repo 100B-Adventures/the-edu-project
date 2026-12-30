@@ -3,6 +3,7 @@ import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import { createId } from '@/shared/lib/create-id';
 
 import { ensureMinPoints } from '../lib/ensure-stroke-points';
+import { liveStrokeRect } from '../lib/live-stroke-rect';
 import {
   beginCaptureStroke,
   capturePhase,
@@ -17,21 +18,14 @@ import {
 } from '../lib/render-strokes';
 import { appendPointerInput } from '../lib/stroke-input';
 import type { DrawingTool, PageSize, Point, Stroke } from '../types';
+import { type PhotoPointer, releasePhotoOnPress } from './photo-press';
+import { createPointerContacts } from './pointer-contacts';
 import { useEraseGesture } from './use-erase-gesture';
 
 export { renderStrokes } from '../lib/render-strokes';
 
 /** 컴파일 오류 시 /test-drawing 전체 500 — 동일 스코프 `const canvas` 중복 선언 금지. docs/drawing-internal-server-error.md */
 const ERASER_RADIUS = 12;
-
-/** 손바닥 판정: 접촉이 넓으면 무시(FDD §7.3). 환경이 값을 못 주면(0) 이 규칙을 건너뛴다. */
-const PALM_AREA_PX2 = 1600;
-/** 펜이 최근 이 시간 안에 닿았으면 손가락은 모두 무시(손바닥 오작동의 1차 방어). */
-const PEN_RECENT_MS = 500;
-
-function isPalm(e: PointerEvent): boolean {
-  return e.width > 0 && e.height > 0 && e.width * e.height > PALM_AREA_PX2;
-}
 
 function isPrimaryButtonDown(e: PointerEvent): boolean {
   return (e.buttons & 1) === 1;
@@ -51,15 +45,7 @@ function strokePressure(e: PointerEvent): number {
 export const TAP_MOVE_PX = 6;
 export const TAP_MAX_MS = 300;
 
-/**
- * 사진 고르기 연결(AC-85i). 펜 끝은 사진을 고르지 않고, 마우스·손가락의 짧은 누름만 고른다.
- * hit 는 캔버스 안 0~1 좌표가 안 고른 사진 위인지 돌려준다.
- */
-export type PhotoPointer = {
-  hit: (nx: number, ny: number) => string | null;
-  selected: string | null;
-  onSelect: (id: string | null) => void;
-};
+export type { PhotoPointer };
 
 type UseDrawingCanvasOptions = {
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -103,7 +89,6 @@ export function useDrawingCanvas({
     x: number;
     y: number;
     t: number;
-    wasSelected: boolean;
   } | null>(null);
   const capturePointerSessionRef = useRef(capturePointerSession);
   capturePointerSessionRef.current = capturePointerSession;
@@ -111,8 +96,7 @@ export function useDrawingCanvas({
   fingerWriteRef.current = fingerWrite;
   const onInputStartRef = useRef(onInputStart);
   onInputStartRef.current = onInputStart;
-  const lastPenAtRef = useRef(0);
-  const touchIdsRef = useRef(new Set<number>());
+  const contactsRef = useRef(createPointerContacts());
   const onStrokesCommitRef = useRef(onStrokesCommit);
   onStrokesCommitRef.current = onStrokesCommit;
 
@@ -120,9 +104,7 @@ export function useDrawingCanvas({
   const isDrawablePointer = useCallback((e: PointerEvent): boolean => {
     if (e.pointerType === 'pen' || e.pointerType === 'mouse') return true;
     if (e.pointerType !== 'touch' || !fingerWriteRef.current) return false;
-    if (isPalm(e)) return false;
-    if (performance.now() - lastPenAtRef.current < PEN_RECENT_MS) return false;
-    return true;
+    return contactsRef.current.acceptsTouch(e);
   }, []);
   const isDrawingRef = useRef(false);
   const currentPointsRef = useRef<Point[]>([]);
@@ -246,11 +228,11 @@ export function useDrawingCanvas({
       color: colorRef.current,
       size: sizeRef.current,
       tool: toolRef.current,
-      layoutHeight: pageSize.height,
-      layoutWidth: pageSize.width,
+      layoutHeight: sampleOptsRef.current.pageHeight,
+      layoutWidth: sampleOptsRef.current.pageWidth,
     };
     paintStrokes([...strokesRef.current, liveStroke], strokeIdRef.current);
-  }, [paintStrokes, pageSize.height, pageSize.width]);
+  }, [paintStrokes]);
 
   const releaseCapture = useCallback(
     (pointerId: number) => {
@@ -270,7 +252,10 @@ export function useDrawingCanvas({
     (points: Point[]) => {
       if (points.length === 0) return;
 
-      const normalized = ensureMinPoints(points, pageSize, sizeRef.current);
+      // 좌표가 시작할 때의 영역 기준이라, 보정과 저장 크기도 그때 값(sampleOptsRef)을 쓴다.
+      const { pageWidth: width, pageHeight: height } = sampleOptsRef.current;
+      const layout = { width, height };
+      const normalized = ensureMinPoints(points, layout, sizeRef.current);
       const stroke: Stroke = {
         id: strokeIdRef.current,
         pageNumber: 0,
@@ -278,8 +263,8 @@ export function useDrawingCanvas({
         color: colorRef.current,
         size: sizeRef.current,
         tool: toolRef.current,
-        layoutHeight: pageSize.height,
-        layoutWidth: pageSize.width,
+        layoutHeight: sampleOptsRef.current.pageHeight,
+        layoutWidth: sampleOptsRef.current.pageWidth,
       };
 
       localPendingStrokeIdRef.current = stroke.id;
@@ -336,16 +321,20 @@ export function useDrawingCanvas({
     paintStrokes(strokesRef.current);
   }, [releaseCapture, resetDrawingState, paintStrokes]);
 
-  const appendFromEvent = useCallback((e: PointerEvent) => {
-    const rect = strokeRectRef.current;
-    if (!rect) return;
-    currentPointsRef.current = appendPointerInput(
-      currentPointsRef.current,
-      e,
-      rect,
-      sampleOptsRef.current
-    );
-  }, []);
+  const appendFromEvent = useCallback(
+    (e: PointerEvent) => {
+      const start = strokeRectRef.current;
+      if (!start) return;
+      const rect = liveStrokeRect(canvasRef.current, start);
+      currentPointsRef.current = appendPointerInput(
+        currentPointsRef.current,
+        e,
+        rect,
+        sampleOptsRef.current
+      );
+    },
+    [canvasRef]
+  );
 
   const beginStroke = useCallback(
     (e: PointerEvent) => {
@@ -397,7 +386,7 @@ export function useDrawingCanvas({
       if (capturePointerSessionRef.current) {
         capturePointerEvent(e, 'pointerup');
       }
-      // 짧은 누름(마우스·손가락)은 획이 아니다: 사진 위면 그 사진을 고르고, 고른 사진이 있었으면 고르기를 푼다(진행 중이던 임시 획은 기록 없이 버린다).
+      // 짧은 누름(마우스·손가락)은 획이 아니다: 사진 위면 그 사진을 고르고, (진행 중이던 임시 획은 기록 없이 버린다).
       const tap = tapStartRef.current;
       tapStartRef.current = null;
       const rect = strokeRectRef.current;
@@ -415,7 +404,7 @@ export function useDrawingCanvas({
           (e.clientX - rect.left) / rect.width,
           (e.clientY - rect.top) / rect.height
         );
-        if (id || tap.wasSelected) {
+        if (id) {
           currentPointsRef.current = [];
           resetDrawingState();
           paintStrokes(strokesRef.current);
@@ -450,23 +439,16 @@ export function useDrawingCanvas({
     resetDrawingState();
   }, [releaseCapture, resetDrawingState, saveCurrentStroke]);
 
+  // 크기가 바뀌면 항상 다시 그린다. 이 효과가 돌 때는 width/height 속성으로 크기는 맞고 그림만 지워져 있다.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || pageSize.width === 0) return;
-    let needsRedraw = false;
-    if (canvas.width !== pageSize.width) {
-      canvas.width = pageSize.width;
-      needsRedraw = true;
-    }
-    if (canvas.height !== pageSize.height) {
-      canvas.height = pageSize.height;
-      needsRedraw = true;
-    }
-    if (needsRedraw) {
-      committedCacheRef.current = { signature: '', width: 0, height: 0 };
-      paintStrokes(strokesRef.current);
-    }
-  }, [pageSize, canvasRef, paintStrokes]);
+    if (canvas.width !== pageSize.width) canvas.width = pageSize.width;
+    if (canvas.height !== pageSize.height) canvas.height = pageSize.height;
+    committedCacheRef.current = { signature: '', width: 0, height: 0 };
+    if (isDrawingRef.current) renderLiveStrokeRef.current();
+    else paintStrokes(strokesRef.current);
+  }, [pageSize.width, pageSize.height, canvasRef, paintStrokes]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -546,6 +528,7 @@ export function useDrawingCanvas({
     (e: PointerEvent) => {
       if (!isDrawablePointer(e)) return;
       const { x, y } = getNormalizedCoords(e);
+      if (releasePhotoOnPress(e, photoPointerRef.current)) return;
 
       if (toolRef.current === 'eraser') {
         if (partialEraseRef.current) eraseGestureRef.current.begin();
@@ -569,19 +552,11 @@ export function useDrawingCanvas({
         finishStrokeAtLastPoint();
       }
 
-      const pointer = photoPointerRef.current;
-      if (e.pointerType === 'pen') {
-        // 펜 끝은 사진을 고르지 않는다. 사진 바깥에서 쓰기 시작하면 고르기가 풀린다(AC-85i).
-        tapStartRef.current = null;
-        if (pointer?.selected) pointer.onSelect(null);
-      } else {
-        tapStartRef.current = {
-          x: e.clientX,
-          y: e.clientY,
-          t: performance.now(),
-          wasSelected: Boolean(pointer?.selected),
-        };
-      }
+      // 펜 끝은 사진을 고르지 않는다. 짧은 누름 판정은 마우스·손가락만 한다.
+      tapStartRef.current =
+        e.pointerType === 'pen'
+          ? null
+          : { x: e.clientX, y: e.clientY, t: performance.now() };
       if (!beginStroke(e)) return;
       onInputStartRef.current?.(e.pointerType as 'pen' | 'mouse' | 'touch');
       renderLiveStroke();
@@ -654,17 +629,14 @@ export function useDrawingCanvas({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const touchIds = touchIdsRef.current;
+    const contacts = contactsRef.current;
 
     const onPointerDown = (e: PointerEvent) => {
-      if (e.pointerType === 'pen') lastPenAtRef.current = performance.now();
-      if (e.pointerType === 'touch') {
-        // 손가락이 둘 이상 닿으면 쓰던 획은 버리고(기록 없음) 스크롤·확대에 맡긴다(FDD §7.3).
-        touchIds.add(e.pointerId);
-        if (touchIds.size >= 2) {
-          abortActiveStrokeRef.current();
-          return;
-        }
+      // 손가락이 둘 이상 닿으면 쓰던 획은 버리고(기록 없음) 스크롤·확대에 맡긴다(FDD §7.3).
+      if (contacts.down(e)) {
+        abortActiveStrokeRef.current();
+        eraseGestureRef.current.cut();
+        return;
       }
       if (!isDrawablePointer(e)) return;
       e.preventDefault();
@@ -672,14 +644,10 @@ export function useDrawingCanvas({
       handlePointerDownRef.current(e);
     };
 
-    const releaseTouch = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') touchIds.delete(e.pointerId);
-    };
-
     const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'pen') lastPenAtRef.current = performance.now();
+      if (e.pointerType === 'pen') contacts.penMoved();
       if (e.pointerType === 'touch') {
-        if (touchIds.size >= 2 || !isDrawablePointer(e)) return;
+        if (contacts.pinching() || !isDrawablePointer(e)) return;
         handlePointerMoveRef.current(e);
         return;
       }
@@ -702,24 +670,18 @@ export function useDrawingCanvas({
         }
         appendFromEventRef.current(e);
         renderLiveStrokeRef.current();
-        return;
       }
     };
 
     canvas.addEventListener('pointerdown', onPointerDown, { capture: true });
     canvas.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', releaseTouch, { capture: true });
-    window.addEventListener('pointercancel', releaseTouch, { capture: true });
+    const stopListening = contacts.listen();
     return () => {
       canvas.removeEventListener('pointerdown', onPointerDown, {
         capture: true,
       });
       canvas.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', releaseTouch, { capture: true });
-      window.removeEventListener('pointercancel', releaseTouch, {
-        capture: true,
-      });
-      touchIds.clear();
+      stopListening();
     };
   }, [canvasRef, pageSize.width, pageSize.height, isDrawablePointer]);
 

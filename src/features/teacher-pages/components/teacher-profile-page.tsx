@@ -55,7 +55,7 @@ export const TeacherProfilePage = () => {
       <section
         aria-label="공개 프로필"
         data-testid="teacher-profile-hero"
-        className="border-line-line1 rounded-odok-profile-hero p-card-pad gap-card-pad shell:grid-cols-[12.5rem_minmax(0,1fr)] shell:p-8 grid grid-cols-[5.5rem_minmax(0,1fr)] items-start border bg-white"
+        className="border-line-line1 rounded-odok-profile-hero p-card-pad gap-card-pad grid grid-cols-[5.5rem_minmax(0,1fr)] items-start border bg-white sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:gap-8 sm:p-8"
       >
         <Image
           src={getProfileImageSrc(
@@ -67,12 +67,14 @@ export const TeacherProfilePage = () => {
           height={250}
           className="rounded-card aspect-[4/5] w-full object-cover"
         />
-        <div className="gap-content-gap max-shell:contents flex min-w-0 flex-col items-start">
+        <div className="gap-content-gap flex min-w-0 flex-col items-start max-sm:contents">
           <div className="gap-content-gap flex min-w-0 flex-col items-start">
             <span className="bg-system-success-alt text-system-success-text font-label-heading rounded-control-compact inline-flex min-h-8 items-center px-3">
               공개 프로필 · 1:1 신청 받는 중
             </span>
-            <h2 className="font-headline1-heading text-text-main">{name}</h2>
+            <h2 className="text-odok-profile-name max-sm:text-odok-profile-name-mobile text-text-main leading-tight font-extrabold">
+              {name}
+            </h2>
             <p
               data-testid="profile-intro-empty"
               className="font-body2-normal text-gray-9"
@@ -81,7 +83,7 @@ export const TeacherProfilePage = () => {
               수업을 안내해요.
             </p>
           </div>
-          <div className="gap-content-gap max-shell:col-span-2 flex w-full min-w-0 flex-col items-start">
+          <div className="gap-content-gap flex w-full min-w-0 flex-col items-start max-sm:col-span-2">
             <div
               aria-label="프로필 배지"
               className="gap-inline-gap flex flex-wrap"
@@ -146,13 +148,13 @@ export const TeacherProfilePage = () => {
             )}
             <Link
               href={PRIVATE.DASHBOARD.TEACHER_MY}
-              className="border-line-line2 rounded-button text-odok-profile-action text-text-main min-h-control-lg inline-flex items-center justify-center border px-4 font-extrabold"
+              className="rounded-button text-odok-profile-action text-text-main hover:bg-gray-1 min-h-control-lg inline-flex items-center justify-center px-4 font-extrabold"
             >
               프로필 정보 수정
             </Link>
             <p
               data-testid="profile-note"
-              className="font-caption-normal text-gray-9"
+              className="bg-gray-1 rounded-card font-body2-normal text-gray-10 p-4"
             >
               별점·후기·성사 건수는 검증된 원본이 없어 넣지 않았어요. 공개
               정보는 확인된 사실만 써요.

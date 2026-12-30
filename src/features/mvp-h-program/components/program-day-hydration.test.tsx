@@ -16,6 +16,9 @@ const mocks = vi.hoisted(() => ({
   getLearningContext: vi.fn(),
 }));
 
+vi.mock('@/providers/session/session-context', () => ({
+  useSession: () => ({ member: { id: 7 } }),
+}));
 vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
   slice3Repository: mocks,
 }));

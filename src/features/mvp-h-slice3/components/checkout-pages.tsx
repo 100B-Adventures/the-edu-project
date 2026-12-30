@@ -35,8 +35,8 @@ import {
   PAY_METHODS,
   courseChoices,
 } from './checkout-parts';
-import { CheckoutSummary } from './checkout-summary';
-import { Slice3Page, Slice3Status } from './slice3-layout';
+import { CheckoutSummary, isPaymentOpen } from './checkout-summary';
+import { Slice3Header, Slice3Page, Slice3Status } from './slice3-layout';
 
 type TossPayment = {
   requestPayment(input: {
@@ -218,7 +218,8 @@ export const CheckoutPage = () => {
   const selected = products.find((item) => item.productId === productId);
 
   const createOrder = async () => {
-    if (!productId) return null;
+    // 결제할 수 없는 빌드에서는 주문 요청부터 내지 않는다.
+    if (!productId || !isPaymentOpen()) return null;
     const startedKey = selectionKey;
     setBusy(true);
     setError('');
@@ -285,7 +286,7 @@ export const CheckoutPage = () => {
     const order = target;
     const payKey = selectionRef.current;
     const clientKey = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
-    if (!clientKey.startsWith('test_ck_') || !window.TossPayments) {
+    if (!isPaymentOpen() || !window.TossPayments) {
       setError(
         '토스페이먼츠 시험 결제 키 또는 시험 모듈을 확인해 주세요. 실결제 키는 사용할 수 없어요.'
       );
@@ -447,7 +448,13 @@ export const CheckoutPage = () => {
 
   return (
     <Slice3Page
-      title="결제"
+      // 시안 checkout.html `.cw h1` 은 폰에서도 28px 이다(공용 제목의 폰 22px 를 이 화면만 올린다).
+      hero={
+        <Slice3Header
+          title="결제"
+          titleClassName="max-shell:text-odok-ptitle"
+        />
+      }
       width="narrow"
       asideRatio="aside-340"
       aside={

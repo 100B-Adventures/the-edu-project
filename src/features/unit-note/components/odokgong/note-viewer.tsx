@@ -16,7 +16,6 @@ import {
 import { usePageOps } from '@/features/unit-note/hooks/use-page-ops';
 import { useUnitNoteDetailQuery } from '@/features/unit-note/hooks/use-unit-note-query';
 import { useUnitNoteUploadRows } from '@/features/unit-note/hooks/use-unit-note-upload';
-import { canAdd } from '@/features/unit-note/lib/page-ops';
 import { pinNumbers } from '@/features/unit-note/lib/pin-numbers';
 import { ScreenState } from '@/shared/components/screen-state';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
@@ -27,9 +26,15 @@ import { PRIVATE } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { usePaperFocus } from '@/shared/hooks/use-paper-focus';
 import { cn } from '@/shared/lib/utils';
-import { Maximize2, Plus } from 'lucide-react';
+import { Maximize2 } from 'lucide-react';
 
 import { useStudentNoteDetailQuery } from '../../hooks/use-student-note-detail';
+import {
+  DraftResumeNotice,
+  LoadFailedNotice,
+} from '../note-write/note-write-notices';
+import { NoteAddAfterButton } from './note-add-after-button';
+import { NoteAiPin } from './note-ai-pin';
 import { NoteFocusBar } from './note-focus';
 import { NoteFullPager } from './note-full-pager';
 import { type NoteInk, NoteInkLayer, useNoteInk } from './note-ink';
@@ -45,7 +50,10 @@ import {
 } from './note-view-floating';
 import { NoteViewerHeader } from './note-viewer-header';
 import { PinAuthorBadge } from './pin-author';
+import { PinBubbles } from './pin-bubbles';
 import { PinHead } from './pin-head';
+import { useLeaveGuard } from './use-leave-guard';
+import { useOpenTeacherPins } from './use-open-teacher-pins';
 
 type NoteViewerProps = {
   nodeId: number;
@@ -174,6 +182,7 @@ type ViewPage = { pageId: number; position: number; viewUrl: string | null };
 export const PinnedPage = ({
   page,
   scope,
+  nodeId,
   initialPinId,
   initialPinsOpen = false,
   pinsHidden = false,
@@ -183,6 +192,7 @@ export const PinnedPage = ({
 }: {
   page: ViewPage;
   scope: 'student' | 'teacher';
+  nodeId?: number;
   initialPinId?: number;
   initialPinsOpen?: boolean;
   /** 그 자리에서 쓰기(학생 노트). 있으면 그림 위에 필기 층을 얹는다. */
@@ -196,20 +206,14 @@ export const PinnedPage = ({
 }) => {
   const pins = useNotePins(page.pageId, scope);
   // 시안 note-view .pin2: 표식을 누를 때마다 그 핀의 말풍선이 그림 위에서 열리고 닫힌다(여러 개가 동시에 열릴 수 있다).
-  const [openIds, setOpenIds] = useState<number[]>(
-    initialPinId === undefined ? [] : [initialPinId]
-  );
+  const { openIds, toggle } = useOpenTeacherPins({
+    pageId: page.pageId,
+    pins: pins.data,
+    initialPinId,
+    openAll: initialPinsOpen,
+  });
   const [zoomOpen, setZoomOpen] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
-  // ?pins=open: 핀이 들어오면 선생님 핀 말풍선을 모두 연다(한 번만, 그 뒤 표식을 누르면 하나씩 닫힌다).
-  const openedAll = useRef(false);
-  useEffect(() => {
-    if (!initialPinsOpen || openedAll.current || !pins.data) return;
-    openedAll.current = true;
-    setOpenIds(
-      pins.data.filter((pin) => pin.authorKind === 'TEACHER').map((p) => p.id)
-    );
-  }, [initialPinsOpen, pins.data]);
   /* 핀 글이 들어온 쪽을 화면에 맞춘다(쪽 맞춤). 핀이 있는 쪽이 첫 쪽이라 한 번만 맞추면 된다. */
   const fitted = useRef(false);
   useEffect(() => {
@@ -226,12 +230,7 @@ export const PinnedPage = ({
     resolved: pin.status !== 'OPEN',
     kind: pin.authorKind as 'TEACHER' | 'AI',
     selected: openIds.includes(pin.id),
-    onClick: () =>
-      setOpenIds((current) =>
-        current.includes(pin.id)
-          ? current.filter((id) => id !== pin.id)
-          : [...current, pin.id]
-      ),
+    onClick: () => toggle(pin.id),
   }));
   const opened = pinsHidden
     ? []
@@ -255,23 +254,16 @@ export const PinnedPage = ({
             writing={writing}
           />
         )}
-        {opened.map((pin) => (
-          <aside
-            key={pin.id}
-            data-testid="pin-detail"
-            aria-label="핀 설명"
-            style={{
-              top: `${pin.y * 100}%`,
-              ...(pin.x > 0.5
-                ? { right: `${(1 - pin.x) * 100 + 4}%` }
-                : { left: `${pin.x * 100 + 4}%` }),
-            }}
-            className="rounded-card shadow-popover p-card-pad gap-inline-gap absolute z-10 flex w-[min(60%,16rem)] -translate-y-1/2 flex-col bg-white"
-          >
-            <PinAuthorBadge pin={pin} />
-            <p className="font-body2-normal text-text-main">{pin.body}</p>
-          </aside>
-        ))}
+        {scope === 'student' && (
+          <NoteAiPin
+            pageId={page.pageId}
+            nodeId={nodeId}
+            hidden={pinsHidden}
+            taken={shown}
+            drawThrough={Boolean(ink && writing)}
+          />
+        )}
+        <PinBubbles pins={opened} />
       </PinOverlay>
       {!onOpenFull && zoomOpen && page.viewUrl && (
         <NotePhotoZoom
@@ -465,8 +457,22 @@ const NoteStage = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [total]);
   const meta = `${total}쪽`;
-  const ink = useNoteInk(nodeId, page.pageId, page.source, !teacher);
-  const { addFiles } = useUnitNoteUploadRows(nodeId);
+  const ink = useNoteInk(
+    nodeId,
+    page.pageId,
+    page.source,
+    !teacher,
+    page.imageReplaced
+  );
+  const leaveGuard = useLeaveGuard(
+    !teacher && ink.dirty,
+    ink.keepDraft,
+    ink.canKeepDraft
+  );
+  const uploadRewardRef = useRef<string | null>(null);
+  const { addFiles } = useUnitNoteUploadRows(nodeId, undefined, (text) => {
+    uploadRewardRef.current = text;
+  });
   // 쪽 추가·목록·옮기기·지우기(시안 v3.1.10 부품 4, A327~A333).
   const [pageListOpen, setPageListOpen] = useState(false);
   const { focus, setFocus } = usePaperFocus(full, !teacher);
@@ -537,35 +543,40 @@ const NoteStage = ({
             <TeacherNotePages pages={detail.pages} />
           ) : (
             <>
+              {ink.staleDraft && (
+                <DraftResumeNotice
+                  stale
+                  restoring={false}
+                  failed={false}
+                  ready
+                  onDiscard={ink.discardDraft}
+                  onResume={ink.resumeDraft}
+                />
+              )}
+              {ink.loadFailed && (
+                <LoadFailedNotice
+                  retrying={ink.retrying}
+                  onRetry={ink.retry}
+                />
+              )}
               <div className="relative">
                 <PinnedPage
                   key={page.pageId}
                   page={page}
                   scope="student"
+                  nodeId={nodeId}
                   initialPinId={initialPinId}
                   initialPinsOpen={initialPinsOpen}
                   pinsHidden={pinsHidden}
                   ink={ink}
                 />
               </div>
-              {!full && canAdd(total) && (
-                <Button
-                  type="button"
-                  variant="outlined"
-                  size="compact"
-                  data-testid="note-add-after"
-                  aria-label="이 쪽 뒤에 새 쪽 넣기"
-                  disabled={pageOps.busy}
-                  onClick={() => void pageOps.addBlank('after')}
-                  className="border-line-line2 h-14 w-full rounded-button border-2 border-dashed bg-transparent text-sm font-extrabold"
-                >
-                  <Plus
-                    size={18}
-                    aria-hidden="true"
-                  />
-                  이 쪽 뒤에 새 쪽
-                </Button>
-              )}
+              <NoteAddAfterButton
+                full={full}
+                total={total}
+                disabled={pageOps.busy}
+                onClick={() => void pageOps.addBlank('after')}
+              />
               {!full && <PinListBelow pageId={page.pageId} />}
             </>
           )}
@@ -618,14 +629,18 @@ const NoteStage = ({
                 ink={ink}
                 full={full}
                 photoLabel="사진"
+                photoAriaLabel="사진 붙이기"
                 onPhoto={async (file) => {
                   // 직접 쓴 쪽: 이 쪽에 붙여 저장하면 새 판에 배경으로 합성된다(새 쪽을 만들지 않는다).
                   if (ink.canAttachPhoto) return ink.attachPhoto(file);
                   // 사진 노트·선생님 쪽은 원본 그림을 덮어쓸 수 없어 단원 끝에 새 쪽으로 붙는다.
+                  uploadRewardRef.current = null;
                   const ok = await addFiles([file]);
                   showBottomToast(
                     ok
-                      ? '종이 노트 사진을 붙였어요'
+                      ? [uploadRewardRef.current, '종이 노트 사진을 붙였어요']
+                          .filter(Boolean)
+                          .join(' · ')
                       : '사진을 붙이지 못했어요. 다시 시도해 주세요.'
                   );
                   return ok;
@@ -638,7 +653,12 @@ const NoteStage = ({
       }
     />
   );
-  return content;
+  return (
+    <>
+      {content}
+      {leaveGuard.dialog}
+    </>
+  );
 };
 
 /** 노트 크게 보기 + 오른쪽 패널. 선생님은 같은 화면을 읽기 전용으로 본다(AC-68c). */

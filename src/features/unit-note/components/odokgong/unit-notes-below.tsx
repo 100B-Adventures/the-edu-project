@@ -17,8 +17,9 @@ import { Button } from '@/shared/components/ui';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { subjectDisplayLabel } from '@/shared/constants/subject';
 import { useQuery } from '@tanstack/react-query';
-import { Pencil, PencilRuler, Plus, Upload } from 'lucide-react';
+import { Pencil, Plus, Upload } from 'lucide-react';
 
+import { BoardIcon } from './board-icon';
 import { NoteThumbCard } from './note-thumb-card';
 import { unitHeading } from './notes-model';
 
@@ -152,8 +153,8 @@ export const UnitNotesBelow = ({
                         aria-hidden="true"
                       />
                     </span>
-                    <b className="text-gray-9 truncate text-sm font-bold">
-                      개념노트 추가
+                    <b className="text-gray-9 line-clamp-3 text-sm font-bold break-keep">
+                      {node?.displayName ?? '이 단원'} 개념노트 더하기
                     </b>
                   </Link>
                 </li>
@@ -167,10 +168,7 @@ export const UnitNotesBelow = ({
           >
             <div className="flex items-center">
               <h2 className="text-text-main flex flex-1 items-center gap-1.5 text-base font-extrabold">
-                <PencilRuler
-                  size={16}
-                  aria-hidden="true"
-                />
+                <BoardIcon size={16} />
                 풀이노트
               </h2>
               <span className="text-gray-9 text-xs font-extrabold">
@@ -213,8 +211,8 @@ export const UnitNotesBelow = ({
                       aria-hidden="true"
                     />
                   </span>
-                  <b className="text-gray-9 truncate text-sm font-bold">
-                    풀이 올리기
+                  <b className="text-gray-9 line-clamp-3 text-sm font-bold break-keep">
+                    {node?.displayName ?? '이 단원'} 풀이 올리기
                   </b>
                 </Button>
               </li>

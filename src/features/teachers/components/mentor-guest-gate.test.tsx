@@ -1,17 +1,22 @@
-import { render, screen } from '@testing-library/react';
+import { useMemberStore } from '@/store';
+import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { MentorGuestGate } from './mentor-guest-gate';
 
-const state = vi.hoisted(() => ({ status: 'unauthenticated' as string }));
+const state = vi.hoisted(() => ({
+  status: 'unauthenticated' as string,
+  member: null as null | { role: string },
+}));
 
 vi.mock('@/providers/session/session-context', () => ({
-  useSession: () => ({ status: state.status, member: null }),
+  useSession: () => ({ status: state.status, member: state.member }),
 }));
 
 describe('비회원 1:1 신청 막힘 (시안 lesson-teacher.html:155, screen-diff G절)', () => {
   beforeEach(() => {
     state.status = 'unauthenticated';
+    state.member = null;
   });
 
   test('T-LGT-1 비회원이면 신청서 대신 "로그인하면 이어서 볼 수 있어요" 막힘 화면만 보인다', () => {
@@ -50,5 +55,19 @@ describe('비회원 1:1 신청 막힘 (시안 lesson-teacher.html:155, screen-di
     );
     expect(screen.queryByText('선생님 소개와 신청서')).toBeNull();
     expect(screen.queryByTestId('student-gate')).toBeNull();
+  });
+
+  test('T-LGT-3 회원 저장소가 차기 전에는 본문을 그리지 않는다(역할을 모른 채 학생 요청이 나가지 않는다)', () => {
+    state.status = 'authenticated';
+    state.member = { role: 'ROLE_TEACHER' };
+    useMemberStore.setState({ member: null });
+    render(
+      <MentorGuestGate>
+        <p>선생님 소개와 신청서</p>
+      </MentorGuestGate>
+    );
+    expect(screen.queryByText('선생님 소개와 신청서')).toBeNull();
+    act(() => useMemberStore.setState({ member: state.member as never }));
+    expect(screen.getByText('선생님 소개와 신청서')).toBeVisible();
   });
 });

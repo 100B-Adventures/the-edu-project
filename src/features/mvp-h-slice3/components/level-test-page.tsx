@@ -11,6 +11,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 import { PUBLIC } from '@/shared/constants';
 import { useMemberStore } from '@/store';
+import { Share2 } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { useLevelTestFlow } from '../hooks/use-level-test-flow';
@@ -36,6 +37,11 @@ import { LevelForm } from './level-form';
 import { LevelIntro, LevelIntroHeading, LevelRoute } from './level-intro';
 import { LevelProblemCard } from './level-problem-card';
 import { LevelResultHeading, LevelResultReport } from './level-result-report';
+import {
+  LevelLoadFailed,
+  LevelResultWaiting,
+  LevelRetake,
+} from './level-result-status';
 import { LevelShare } from './level-share';
 import { LevelFrame } from './level-step-rail';
 import { PastLevelTests } from './past-level-tests';
@@ -142,7 +148,13 @@ export const LevelTestPage = () => {
     phase,
     answeredAll,
     submitting: flow.busy && flow.problems.length === 3,
-    resultStatus: flow.result ? flow.result.status : null,
+    resultStatus: flow.result
+      ? flow.result.aiState === 'PENDING'
+        ? 'QUEUED'
+        : flow.result.status
+      : flow.loadFailure?.stage === 'result'
+        ? 'UNREAD'
+        : null,
     shared: view === 'share',
     applying: view === 'ok',
   });
@@ -212,7 +224,11 @@ export const LevelTestPage = () => {
       >
         <Slice3Status
           title="새 테스트로 다시 시작해 주세요"
-          description="이전 답안은 서버에 보내지지 않으며, 새 테스트에는 섞이지 않아요."
+          description={
+            flow.expiredSubmitted
+              ? '접수한 답안의 결과를 이 기기에서 열 수 없어요. 새 테스트에는 섞이지 않아요.'
+              : '이전 답안은 서버에 보내지지 않으며, 새 테스트에는 섞이지 않아요.'
+          }
         />
         <Button
           size="cta"
@@ -234,6 +250,17 @@ export const LevelTestPage = () => {
   };
   const canGoResultStep = (key: LevelStepKey) =>
     key === 'result' || key === 'share';
+
+  if (flow.loadFailure) {
+    return (
+      <LevelLoadFailed
+        step={step}
+        failure={flow.loadFailure}
+        busy={flow.reloading}
+        onRetry={() => void flow.retryLoad()}
+      />
+    );
+  }
 
   if (flow.result && view === 'ok') {
     const programOffer = offers.data?.program ?? null;
@@ -316,19 +343,17 @@ export const LevelTestPage = () => {
       (draft) => draft.handwritingMediaId !== null
     ).length;
     const hasHandwriting = photoCount > 0;
-    const programOffer = offers.data?.program ?? null;
     return (
       <LevelFrame
         step={step}
-        eyebrow={
-          resultReport
-            ? photoCount > 0
-              ? `AI 학습 리포트 · 실제 풀이 ${photoCount}장 분석`
-              : 'AI 학습 리포트'
-            : '레벨 테스트 결과'
-        }
+        // 사진을 몇 장 읽었는지는 서버가 요약 끝에 적는다. 머리말은 사진을 분석했다고 말하지 않는다.
+        eyebrow={resultReport ? 'AI 학습 리포트' : '레벨 테스트 결과'}
         title={
-          waiting ? '선생님이 직접 보고 알려 드려요' : '진단 결과가 준비됐어요'
+          flow.result.aiState === 'PENDING'
+            ? '답안을 분석하고 있어요'
+            : waiting
+              ? '선생님이 직접 보고 알려 드려요'
+              : '진단 결과가 준비됐어요'
         }
         description={resultReport?.styleComment ?? flow.result.disclaimer}
         heading={
@@ -343,9 +368,10 @@ export const LevelTestPage = () => {
         }
       >
         {waiting ? (
-          <Slice3Status
-            title={flow.result.summary}
-            description="AI 평가가 늦어져서 선생님이 먼저 볼게요. 쓴 답안은 저장돼 있어요. 다시 풀지 않아도 돼요"
+          <LevelResultWaiting
+            result={flow.result}
+            stalled={flow.analysisStalled}
+            onRecheck={flow.recheckAnalysis}
           />
         ) : null}
         {resultReport ? (
@@ -365,19 +391,17 @@ export const LevelTestPage = () => {
             asChild
             size="cta"
           >
-            <Link
-              href={
-                programOffer ? `/courses/${programOffer.courseId}` : '/program'
-              }
-            >
-              58일 처방으로 시작하기
-            </Link>
+            <Link href="/program">58일 처방으로 시작하기</Link>
           </Button>
           <Button
             variant="outlined"
             size="cta"
             onClick={() => setView('share')}
           >
+            <Share2
+              aria-hidden="true"
+              size={16}
+            />
             결과 공유
           </Button>
         </div>
@@ -424,30 +448,19 @@ export const LevelTestPage = () => {
     return (
       <LevelFrame
         step={step}
-        eyebrow="오독공 58일"
-        title="58일 레벨 테스트"
-        description="지금 위치를 다시 볼 수 있어요."
+        headerInBody
+        eyebrow=""
+        title=""
+        description=""
       >
-        <Card data-testid="level-retake">
-          <Card.Title>
-            {program.courseTitle} {program.currentDay}일차 진행 중이에요
-          </Card.Title>
-          <Card.Description>
-            레벨 테스트는 다시 받아 지금 위치만 볼 수 있어요
-          </Card.Description>
-          <Card.Footer>
-            <Button
-              size="cta"
-              onClick={() => {
-                setRetake(true);
-                setReadiness([true, true, true]);
-                setPhase('profile');
-              }}
-            >
-              다시 받기
-            </Button>
-          </Card.Footer>
-        </Card>
+        <LevelRetake
+          title={`${program.courseTitle} ${program.currentDay}일차 진행 중이에요`}
+          onRetake={() => {
+            setRetake(true);
+            setReadiness([true, true, true]);
+            setPhase('profile');
+          }}
+        />
         {!guest && (
           <PastLevelTests onOpen={(id) => void flow.openPastResult(id)} />
         )}
@@ -490,9 +503,9 @@ export const LevelTestPage = () => {
       descriptionAsNote={phase === 'profile'}
       description={
         phase === 'readiness'
-          ? '성적을 넣으면 현재 수준에 맞춘 문제를 고르고, 실제 풀이 사진까지 읽어 다음 58일을 보여 줘요.'
+          ? '성적을 넣으면 현재 수준에 맞춘 문제를 고르고, AI 분석에 동의하면 문제마다 올린 풀이 사진까지 읽어 다음 58일을 보여 줘요.'
           : phase === 'photo'
-            ? '사진은 선택이에요. 올려 두면 선생님 확인 때 함께 볼 수 있고, 없어도 지금 풀이로 바로 분석해요.'
+            ? '사진은 선택이에요. 지금은 AI 분석이나 선생님 확인에 쓰지 않고 올려 두기만 해요. 없어도 지금 풀이로 바로 분석해요.'
             : '최근 성적을 넣으면 그 범위와 목표 사이에서 지금 풀어야 할 문제를 바로 골라요.'
       }
       heading={phase === 'readiness' ? <LevelIntroHeading /> : undefined}
@@ -524,15 +537,16 @@ export const LevelTestPage = () => {
             onStart={() => setPhase('profile')}
             cohortText={cohortLabel}
             header={
-              <header className="gap-content-gap flex flex-col">
+              <header className="gap-content-gap shell:gap-3 flex flex-col">
                 <LevelRoute />
-                <p className="font-caption-heading text-orange-10">
+                <p className="font-body2-heading text-orange-9 leading-normal font-extrabold">
                   {`오독공 58일 · ${cohortLabel}`}
                 </p>
                 <LevelIntroHeading />
-                <p className="font-body2-normal text-gray-9">
-                  성적을 넣으면 현재 수준에 맞춘 문제를 고르고, 실제 풀이
-                  사진까지 읽어 다음 58일을 보여 줘요.
+                <p className="font-body2-normal shell:font-body1-normal text-gray-10 mt-2 max-w-140 font-semibold!">
+                  성적을 넣으면 현재 수준에 맞춘 문제를 고르고, AI 분석에
+                  동의하면 문제마다 올린 풀이 사진까지 읽어 다음 58일을 보여
+                  줘요.
                 </p>
               </header>
             }

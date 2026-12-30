@@ -60,9 +60,21 @@ vi.mock('../hooks/use-keyword-map', () => ({
   }),
 }));
 
+const consent = vi.hoisted(() => ({
+  data: { granted: true } as { granted: boolean } | undefined,
+  isError: false,
+  refetch: vi.fn(),
+}));
+vi.mock('@/features/concept-note-comment', () => ({
+  useAiConsent: () => consent,
+  AiConsentPrompt: () => <p>AI 코멘트를 쓰려면 설정에서 켜 주세요</p>,
+}));
+
 describe('FR50 추출 상태와 사용자 교정 UI', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    consent.data = { granted: true };
+    consent.isError = false;
     mocks.query.data = undefined;
     mocks.query.isPending = false;
     mocks.query.isError = false;
@@ -210,7 +222,12 @@ describe('FR50 추출 상태와 사용자 교정 UI', () => {
   it('FR50-UI-HTTP-5 latest 조회 중에는 중복 추출 버튼을 열지 않는다', () => {
     mocks.latestQuery.isPending = true;
 
-    render(<KeywordExtractionPanel pageId={91} versionId={401} />);
+    render(
+      <KeywordExtractionPanel
+        pageId={91}
+        versionId={401}
+      />
+    );
 
     expect(screen.getByText('개념 후보를 불러오고 있어요.')).toBeVisible();
     expect(
@@ -229,7 +246,12 @@ describe('FR50 추출 상태와 사용자 교정 UI', () => {
     };
     const user = userEvent.setup();
 
-    render(<KeywordExtractionPanel pageId={91} versionId={401} />);
+    render(
+      <KeywordExtractionPanel
+        pageId={91}
+        versionId={401}
+      />
+    );
 
     expect(
       screen.getByText('이 판에서 확인할 개념 후보가 아직 없어요.')
@@ -250,7 +272,12 @@ describe('FR50 추출 상태와 사용자 교정 UI', () => {
       response: { status: 404, data: { code: 'UNKNOWN_NOT_FOUND' } },
     };
 
-    render(<KeywordExtractionPanel pageId={91} versionId={401} />);
+    render(
+      <KeywordExtractionPanel
+        pageId={91}
+        versionId={401}
+      />
+    );
 
     expect(
       screen.getByText(
@@ -260,8 +287,118 @@ describe('FR50 추출 상태와 사용자 교정 UI', () => {
     expect(
       screen.queryByRole('button', { name: '이 판에서 개념 찾기' })
     ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '다시 불러오기' })).toBeVisible();
+  });
+
+  const skipped: ExtractionStub = {
+    runId: 9,
+    pageId: 1,
+    versionId: 2,
+    status: 'SKIPPED_CONSENT',
+    errorCode: 'AI_OVERSEAS_TRANSFER_NOT_GRANTED',
+    keywordCount: 0,
+    correctionRevision: 0,
+    keywords: [],
+  };
+  const renderSkipped = () => {
+    mocks.latestQuery.data = skipped;
+    render(
+      <KeywordExtractionPanel
+        pageId={1}
+        versionId={2}
+      />
+    );
+  };
+
+  it('T-FR50-U1 켠 학생은 동의 전에 건너뛴 판에서 개념 다시 찾기를 누를 수 있다', async () => {
+    renderSkipped();
+    await userEvent.click(
+      screen.getByRole('button', { name: '개념 다시 찾기' })
+    );
+    expect(mocks.retry.mutate).toHaveBeenCalledWith(
+      { pageId: 1, versionId: 2, reason: 'USER_RETRY' },
+      expect.anything()
+    );
+  });
+
+  it('T-FR50-U2 꺼진 학생은 단추 대신 켜기 안내를 본다', () => {
+    consent.data = { granted: false };
+    renderSkipped();
     expect(
+      screen.getByText('AI 코멘트를 쓰려면 설정에서 켜 주세요')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '개념 다시 찾기' })).toBeNull();
+  });
+
+  it('T-FR50-U3 설정을 못 읽으면 단추 대신 다시 불러오게 한다', async () => {
+    consent.data = undefined;
+    consent.isError = true;
+    renderSkipped();
+    expect(screen.queryByRole('button', { name: '개념 다시 찾기' })).toBeNull();
+    await userEvent.click(
       screen.getByRole('button', { name: '다시 불러오기' })
-    ).toBeVisible();
+    );
+    expect(consent.refetch).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['꺼진 학생', { granted: false }],
+    ['설정을 아직 못 읽은 때', undefined],
+  ])(
+    'T-FR50-U4 거절: 추출이 없는 판에서도 %s에게는 개념 찾기 단추를 내지 않는다',
+    (_name, data) => {
+      consent.data = data;
+      mocks.latestQuery.isError = true;
+      mocks.latestQuery.error = {
+        isAxiosError: true,
+        response: {
+          status: 404,
+          data: { code: 'KEYWORD_MAP_EXTRACTION_NOT_FOUND' },
+        },
+      };
+      render(
+        <KeywordExtractionPanel
+          pageId={91}
+          versionId={401}
+        />
+      );
+      expect(
+        screen.queryByRole('button', { name: '이 판에서 개념 찾기' })
+      ).toBeNull();
+      expect(
+        screen.queryByText('AI 코멘트를 쓰려면 설정에서 켜 주세요') !== null
+      ).toBe(data?.granted === false);
+    }
+  );
+});
+
+describe('확인 대기 제안 알림', () => {
+  const run = (state: string) => ({
+    runId: 7001,
+    pageId: 91,
+    versionId: 401,
+    status: 'SUCCEEDED',
+    errorCode: null,
+    keywordCount: 1,
+    correctionRevision: 0,
+    keywords: [
+      { canonicalKey: 'dict:calculus:derivative', name: '미분', state },
+    ],
+  });
+
+  it.each([
+    ['PENDING_USER_CONFIRMATION', true],
+    ['ACTIVE', false],
+  ])('T-KM-PENDING-3 후보 상태 %s 를 지도 자리에 알린다', (state, expected) => {
+    mocks.query.data = run(state) as never;
+    const onPendingChange = vi.fn();
+    render(
+      <KeywordExtractionPanel
+        pageId={91}
+        initialRunId={7001}
+        onPendingChange={onPendingChange}
+      />
+    );
+    expect(onPendingChange).toHaveBeenLastCalledWith(expected);
   });
 });

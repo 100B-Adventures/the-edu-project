@@ -1,5 +1,6 @@
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
+import { Check, X } from 'lucide-react';
 
 import {
   type ProgramNodeState,
@@ -84,31 +85,46 @@ export const ProgramWeekRow = ({
           {week}주차
         </p>
         {weekTitleOf(days) && (
-          <p className="font-body2-heading text-gray-9 line-clamp-2">
+          <p className="font-body2-heading shell:font-headline2-heading text-gray-10 line-clamp-2 font-bold!">
             {weekTitleOf(days)}
           </p>
-        )}
-        {isNow && (
-          <span className="bg-orange-1 text-orange-10 font-caption-heading rounded-pill mt-content-gap inline-block px-2">
-            지금 여기
-          </span>
         )}
       </div>
       <ol
         data-area="nodes"
         aria-label={`${week}주차 날짜`}
-        className="relative flex justify-between self-start"
+        // '지금 여기' 가 오늘 칸 위에 앉을 자리를 그 주에만 비운다.
+        className={cn(
+          'relative flex justify-between self-start',
+          isNow && 'pt-6'
+        )}
       >
-        {days.map((day) => {
+        {days.map((day, index) => {
           const state = nodeState(day, currentDay);
           return (
             <li
               key={day.dayNo}
               data-testid={`p58-node-${day.dayNo}`}
               data-state={state}
-              className="gap-content-gap shell:w-13 flex w-10 flex-col items-center even:mt-3.5"
+              className="gap-content-gap shell:w-13 relative flex w-10 flex-col items-center even:mt-3.5"
             >
-              <span className="font-caption-heading text-gray-9">
+              {day.dayNo === currentDay && (
+                <span
+                  data-testid="p58-now"
+                  className={cn(
+                    'bg-orange-1 text-orange-10 font-caption-heading rounded-pill absolute -top-6 px-2 whitespace-nowrap',
+                    // 줄 끝 칸은 바깥으로 넘치지 않게 칸 가장자리에 맞춘다.
+                    index === 0
+                      ? 'left-0'
+                      : index === days.length - 1
+                        ? 'right-0'
+                        : 'left-1/2 -translate-x-1/2'
+                  )}
+                >
+                  지금 여기
+                </span>
+              )}
+              <span className="font-caption-heading text-gray-10">
                 {day.dayNo}
               </span>
               <Button
@@ -127,13 +143,21 @@ export const ProgramWeekRow = ({
                     'outline-text-main outline-2 outline-offset-2'
                 )}
               >
-                {state === 'done' || state === 'fill'
-                  ? '✓'
-                  : state === 'miss'
-                    ? '✕'
-                    : state === 'today'
-                      ? day.dayNo
-                      : ''}
+                {state === 'done' || state === 'fill' ? (
+                  <Check
+                    aria-hidden
+                    className="size-6 stroke-3"
+                  />
+                ) : state === 'miss' ? (
+                  <X
+                    aria-hidden
+                    className="size-6 stroke-3"
+                  />
+                ) : state === 'today' ? (
+                  day.dayNo
+                ) : (
+                  ''
+                )}
               </Button>
               {state === 'fill' && (
                 <span className="font-caption-heading text-orange-10">

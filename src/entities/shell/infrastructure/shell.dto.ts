@@ -112,6 +112,7 @@ const messageItem = z.object({
   templateCode: z.string(),
   body: z.string().nullable(),
   regDate: z.string(),
+  teacherName: z.string().nullish(),
 });
 const messageList = z.object({ items: z.array(messageItem) });
 const messageCreated = z.object({ id: z.number().int() });
@@ -122,6 +123,9 @@ const studentOverview = z.object({
     name: z.string(),
     schoolLabel: z.string().nullable(),
     grade: z.number().nullable(),
+    programDayNo: z.number().nullish(),
+    levelTestExpectedGrade: z.number().nullish(),
+    roomStudentCount: z.number().nullish(),
   }),
   counts: z.object({
     conceptNotes: z.number(),

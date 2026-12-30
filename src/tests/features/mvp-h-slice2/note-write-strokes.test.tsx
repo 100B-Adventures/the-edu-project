@@ -50,6 +50,23 @@ vi.mock('@/shared/components/drawing', async (importOriginal) => ({
     </button>
   ),
 }));
+vi.mock(
+  '@/features/unit-note/hooks/use-unit-note-query',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/features/unit-note/hooks/use-unit-note-query')
+    >()),
+    useUnitNoteDetailQuery: () => ({
+      data: {
+        detail: {
+          pages: [{ pageId: 9 }],
+          teachingLayers: [],
+          relatedProblems: [],
+        },
+      },
+    }),
+  })
+);
 vi.mock('@/features/unit-note/api/collaboration-api', () => ({
   collaborationApi: {
     saveVersion: mocks.saveVersion,

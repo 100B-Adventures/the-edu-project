@@ -265,7 +265,7 @@ export const ProgramSalesPage = () => {
             className={cn(
               // 시안 legacy-v3.16.0.html:27399 saleLayout: 1023 이하는 구매 카드 없이 .sbar(:26743 sticky;bottom:0)만 화면 맨 끝에 둔다. 아래 탭 높이(안전 영역 포함)만큼 띄워 탭 위에 붙는다.
               // 가격은 본문 한 곳(결정 ④)이라 짧은 글만 둔다.
-              'border-line-line2 max-shell:sticky max-shell:bottom-odok-tabbar-height max-shell:z-10 border-t bg-white px-4 py-3',
+              'border-line-line2 max-shell:sticky max-shell:bottom-odok-tabbar-total max-shell:z-10 border-t bg-white px-4 py-3',
               'shell:hidden flex items-center gap-3'
             )}
             data-testid="program-sale-bar"

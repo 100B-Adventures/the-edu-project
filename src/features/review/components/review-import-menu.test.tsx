@@ -1,5 +1,12 @@
 import { renderWithProviders } from '@/tests/utils';
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -274,9 +281,9 @@ describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 
         merged: [{ sources: ['교재', '사진'] }],
       })
     ).toBe('이미 넣은 문제예요 · 출처에 "사진"를 더했어요');
-    expect(
-      importResultMessage({ created: [], skippedDuplicates: [5] })
-    ).toBe('이미 N회독에 있는 문제예요.');
+    expect(importResultMessage({ created: [], skippedDuplicates: [5] })).toBe(
+      '이미 N회독에 있는 문제예요.'
+    );
     expect(importResultMessage({ created: [1], skippedDuplicates: [] })).toBe(
       'N회독에 1문제를 넣었어요.'
     );
@@ -310,7 +317,10 @@ describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 
       screen.getByTestId('review-import-file'),
       new File(['x'], 'p.png', { type: 'image/png' })
     );
-    await user.type(await screen.findByTestId('review-import-memo'), '둘째 조건');
+    await user.type(
+      await screen.findByTestId('review-import-memo'),
+      '둘째 조건'
+    );
     await user.click(screen.getByTestId('review-import-confirm-go'));
     await waitFor(() => expect(mocks.importProblems).toHaveBeenCalledTimes(1));
     mocks.importProblems.mockResolvedValue({
@@ -323,5 +333,20 @@ describe('시험 항목 QA1 문제 가져오기 사진 뒤 풀이 화면 이동 
     expect(await screen.findByTestId('review-import-memo')).toHaveValue(
       '둘째 조건'
     );
+  });
+});
+
+describe('mvph 디자인 QA F11: 문제 올리기 메뉴', () => {
+  afterEach(() => cleanup());
+
+  it('열면 메뉴가 화면 안에 들어오도록 끌어올린다', async () => {
+    const scrollIntoView = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderWithProviders(<ReviewImportMenu />);
+    await userEvent.click(screen.getByTestId('review-import-open'));
+    expect(screen.getByRole('menu').className).toContain('scroll-mb-28');
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    Element.prototype.scrollIntoView = original;
   });
 });

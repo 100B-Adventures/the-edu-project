@@ -100,9 +100,11 @@ export const ChallengeReward = ({
             <h2 className="font-body1-heading text-text-main">
               정답이야! 방금 결과가 네 지도에 남았어.
             </h2>
-            <p className="font-caption-normal text-text-sub2">
-              포인트가 쌓이고, 약점 나무의 이 개념이 한 칸 자랐어.
-            </p>
+            {(!reward || reward.pointDelta > 0) && (
+              <p className="font-caption-normal text-text-sub2">
+                포인트가 쌓이고, 약점 나무의 이 개념이 한 칸 자랐어.
+              </p>
+            )}
           </div>
         </div>
 

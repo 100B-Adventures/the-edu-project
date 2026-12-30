@@ -1,4 +1,11 @@
-import { notificationKeys, repository } from '@/entities/notification';
+import { toast } from 'react-toastify';
+
+import {
+  type NotificationItem,
+  notificationKeys,
+  repository,
+} from '@/entities/notification';
+import { isGloballyNotified } from '@/shared/lib/is-globally-notified';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 const ONE_MINUTE = 60 * 1000;
@@ -51,10 +58,22 @@ export const useDeleteNotifications = () => {
   return useMutation({
     mutationFn: (notificationIds: number[]) =>
       repository.notification.delete(notificationIds),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
+    // 다시 받기 전에 지운 것을 뺀다. 다음 삭제가 다시 받기를 끊어도 다시 눌리지 않는다.
+    onSuccess: async (_result, ids) => {
+      // 지우기 전에 나간 조회가 늦게 도착해 지운 항목을 되살리지 않게 먼저 끊는다.
+      await queryClient.cancelQueries({ queryKey: notificationKeys.all });
+      [notificationKeys.list(), notificationKeys.unread()].forEach((queryKey) =>
+        queryClient.setQueryData<NotificationItem[]>(queryKey, (items) =>
+          items?.filter((item) => !ids.includes(item.id))
+        )
+      );
+      return queryClient.invalidateQueries({
         queryKey: notificationKeys.all,
       });
+    },
+    onError: (error) => {
+      if (isGloballyNotified(error)) return;
+      toast.error('알림을 삭제하지 못했어요. 잠시 뒤 다시 해 주세요.');
     },
   });
 };

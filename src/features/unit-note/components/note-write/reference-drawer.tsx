@@ -7,6 +7,7 @@ import { useNoteReferences } from '@/features/unit-note/hooks/use-note-collabora
 import { showBottomToast } from '@/shared/components/ui';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
+import { usePendingIds } from '@/shared/hooks/use-pending-ids';
 
 const MEDIA_DOCUMENT = /\.(pdf|mp4|webm|mov|docx?|pptx?)(?:[?#].*)?$/i;
 
@@ -35,6 +36,7 @@ export const referenceEmptyLines = (kinds: ReadonlyArray<string>): string[] => {
 
 export const ReferenceDrawer = ({ pageId }: { pageId: number }) => {
   const references = useNoteReferences(pageId);
+  const removing = usePendingIds<number>();
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const [page, setPage] = useState('');
@@ -174,7 +176,12 @@ export const ReferenceDrawer = ({ pageId }: { pageId: number }) => {
             <Button
               size="compact"
               variant="ghost"
-              onClick={() => references.remove.mutate(reference.id)}
+              disabled={removing.pendingIds.has(reference.id)}
+              onClick={() =>
+                void removing.run(reference.id, () =>
+                  references.remove.mutateAsync(reference.id)
+                )
+              }
             >
               빼기
             </Button>

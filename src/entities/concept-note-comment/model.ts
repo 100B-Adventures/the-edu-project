@@ -19,6 +19,7 @@ export type ConceptNoteCommentAccess = {
 
 export type ConceptNoteCommentViewState =
   | { status: 'loading'; access?: ConceptNoteCommentAccess }
+  | { status: 'consent-off'; access?: ConceptNoteCommentAccess }
   | {
       status: 'not-generated';
       message: string;

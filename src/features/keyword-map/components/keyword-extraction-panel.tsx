@@ -8,6 +8,7 @@ import {
   keywordMapErrorCode,
   keywordMapErrorStatus,
 } from '@/entities/keyword-map';
+import { AiConsentPrompt, useAiConsent } from '@/features/concept-note-comment';
 import { Button, Input } from '@/shared/components/ui';
 
 import {
@@ -20,6 +21,8 @@ type KeywordExtractionPanelProps = {
   pageId: number;
   versionId?: number;
   initialRunId?: number;
+  /** 확인을 기다리는 후보가 있는지 지도 자리에 알린다. */
+  onPendingChange?: (pending: boolean) => void;
 };
 
 const statusMessage = (status?: string, errorCode?: string | null) => {
@@ -65,6 +68,7 @@ export const KeywordExtractionPanel = ({
   pageId,
   versionId,
   initialRunId,
+  onPendingChange,
 }: KeywordExtractionPanelProps) => {
   const [runId, setRunId] = useState(initialRunId);
   const [keywords, setKeywords] = useState<KeywordCorrectionCandidate[]>([]);
@@ -86,7 +90,53 @@ export const KeywordExtractionPanel = ({
 
   useEffect(() => setKeywords(run?.keywords ?? []), [run]);
 
+  const hasPending =
+    run?.status === 'SUCCEEDED' &&
+    run.keywords.some((item) => item.state === 'PENDING_USER_CONFIRMATION');
+  useEffect(() => onPendingChange?.(hasPending), [hasPending, onPendingChange]);
+
   const canCorrect = run?.status === 'SUCCEEDED' && run.keywords.length > 0;
+  // 다시 찾을 수 있는 상태에서만 동의를 본다. 꺼진 채 누르면 또 건너뛰므로 켠 뒤에만 단추를 낸다.
+  const retryable =
+    !run || run.status === 'FAILED' || run.status === 'SKIPPED_CONSENT';
+  const consent = useAiConsent(retryable);
+
+  /** 개념 찾기 요청 단추. 추출이 없는 판과 다시 찾는 판이 같은 동의 확인을 거친다. */
+  const requestGate = (label: string) => {
+    if (consent.data?.granted === false) return <AiConsentPrompt />;
+    if (consent.data?.granted)
+      return (
+        <Button
+          variant="outlined"
+          disabled={mutations.retry.isPending}
+          onClick={() =>
+            mutations.retry.mutate(
+              { pageId, versionId, reason: 'USER_RETRY' },
+              { onSuccess: (nextRun) => setRunId(nextRun.runId) }
+            )
+          }
+        >
+          {label}
+        </Button>
+      );
+    if (!consent.isError) return null;
+    return (
+      <>
+        <p
+          role="alert"
+          className="font-body2-normal text-text-main"
+        >
+          AI 코멘트 설정을 확인하지 못했어요
+        </p>
+        <Button
+          variant="outlined"
+          onClick={() => void consent.refetch()}
+        >
+          다시 불러오기
+        </Button>
+      </>
+    );
+  };
 
   if (sourceQuery.isPending && !run) {
     return (
@@ -109,18 +159,9 @@ export const KeywordExtractionPanel = ({
           {requestErrorMessage(sourceQuery.error)}
         </p>
         {canRequestExtraction ? (
-          <Button
-            variant="outlined"
-            disabled={mutations.retry.isPending}
-            onClick={() =>
-              mutations.retry.mutate(
-                { pageId, versionId, reason: 'USER_RETRY' },
-                { onSuccess: (nextRun) => setRunId(nextRun.runId) }
-              )
-            }
-          >
-            {mutations.retry.isPending ? '개념 찾는 중' : '이 판에서 개념 찾기'}
-          </Button>
+          requestGate(
+            mutations.retry.isPending ? '개념 찾는 중' : '이 판에서 개념 찾기'
+          )
         ) : (
           <Button
             variant="outlined"
@@ -162,20 +203,10 @@ export const KeywordExtractionPanel = ({
         </p>
       )}
 
-      {(run?.status === 'FAILED' || !run) && (
-        <Button
-          variant="outlined"
-          disabled={mutations.retry.isPending}
-          onClick={() =>
-            mutations.retry.mutate(
-              { pageId, versionId, reason: 'USER_RETRY' },
-              { onSuccess: (nextRun) => setRunId(nextRun.runId) }
-            )
-          }
-        >
-          {mutations.retry.isPending ? '다시 찾는 중' : '개념 다시 찾기'}
-        </Button>
-      )}
+      {retryable &&
+        requestGate(
+          mutations.retry.isPending ? '다시 찾는 중' : '개념 다시 찾기'
+        )}
 
       {run?.status === 'PENDING' && (
         <Button

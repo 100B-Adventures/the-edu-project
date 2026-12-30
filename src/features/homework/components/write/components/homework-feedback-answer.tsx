@@ -4,11 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 
 import Image from 'next/image';
 
-import {
-  useDeleteTeacherHomeworkFeedback,
-  useUpdateTeacherHomeworkFeedback,
-} from '@/features/homework/hooks/teacher/useTeacherHomeworkFeedbackMutations';
-import { DialogAction, DialogState } from '@/shared/components/dialog';
+import { useUpdateTeacherHomeworkFeedback } from '@/features/homework/hooks/teacher/useTeacherHomeworkFeedbackMutations';
+import { DialogAction } from '@/shared/components/dialog';
 import {
   TextEditor,
   TextViewer,
@@ -23,8 +20,6 @@ import { classifyHomeworkError, handleApiError } from '@/shared/lib/errors';
 import { getRelativeTimeString } from '@/shared/lib/utils';
 import type { JSONContent } from '@tiptap/react';
 
-import { HomeworkDialog } from '../../dialog';
-
 type Props = {
   content: string;
   rawContent?: string;
@@ -32,7 +27,6 @@ type Props = {
   studyRoomId: number;
   homeworkStudentId: number;
   homeworkId: number;
-  dialog: DialogState;
   dispatch: (action: DialogAction) => void;
 };
 
@@ -43,7 +37,6 @@ export const FeedbackAnswer = ({
   studyRoomId,
   homeworkStudentId,
   homeworkId,
-  dialog,
   dispatch,
 }: Props) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -60,7 +53,6 @@ export const FeedbackAnswer = ({
 
   const { mutate: updateMessage, isPending: isUpdating } =
     useUpdateTeacherHomeworkFeedback();
-  const { isPending: isDeleting } = useDeleteTeacherHomeworkFeedback();
 
   // JSONContent 파싱
   const parsedDisplayContent = useMemo(
@@ -144,14 +136,6 @@ export const FeedbackAnswer = ({
 
   return (
     <>
-      <HomeworkDialog
-        state={dialog}
-        dispatch={dispatch}
-        content={content}
-        studyRoomId={studyRoomId}
-        homeworkStudentId={homeworkStudentId}
-        homeworkId={homeworkId}
-      />
       <div className="border-line-line1 flex flex-col gap-5 rounded-xl border bg-white px-8 py-8">
         <div className="flex flex-row justify-between">
           <div className="flex flex-row items-center gap-3">
@@ -181,7 +165,7 @@ export const FeedbackAnswer = ({
                 <DropdownMenu.Item
                   className="justify-center"
                   onClick={handleEdit}
-                  disabled={isUpdating || isDeleting}
+                  disabled={isUpdating}
                 >
                   {isUpdating ? '수정 중...' : '수정'}
                 </DropdownMenu.Item>
@@ -189,9 +173,9 @@ export const FeedbackAnswer = ({
                   className="justify-center"
                   variant="danger"
                   onClick={handleDelete}
-                  disabled={isUpdating || isDeleting}
+                  disabled={isUpdating}
                 >
-                  {isDeleting ? '삭제 중...' : '삭제'}
+                  삭제
                 </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu>

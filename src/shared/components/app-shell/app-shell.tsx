@@ -9,6 +9,7 @@ import { DashboardSidebar } from '@/features/dashboard/components/dashboard-side
 import { useSession } from '@/providers';
 import { cn } from '@/shared/lib';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
+import { routeSlot } from '@/shared/lib/route-slot';
 
 /**
  * 공개(비회원도 접근 가능) 페이지를 위한 조건부 사이드바 셸.
@@ -73,7 +74,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
     >
       {isAuthenticated && <DashboardSidebar />}
-      {children}
+      {routeSlot(children)}
     </div>
   );
 }

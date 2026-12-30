@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { Card } from '@/shared/components/ui/card';
 import { cn } from '@/shared/lib';
 import { FileText } from 'lucide-react';
@@ -26,19 +28,19 @@ const PLAN_PHASES = [
     period: '8–21일 · 변환',
     title: '말을 식으로 바꾸기',
     body: '하루 10문제에서 조건 문장과 대응하는 식을 한 줄로 남겨요.',
-    bar: 'bg-orange-7',
+    bar: 'bg-odok-plan-2',
   },
   {
     period: '22–42일 · 완결',
     title: '풀이 끝 문장 쓰기',
     body: '답을 낸 뒤 왜 이 답인지 설명하고 한 번 검산해요.',
-    bar: 'bg-orange-4',
+    bar: 'bg-odok-plan-3',
   },
   {
     period: '43–58일 · 실전',
     title: '시간 안에 반복하기',
     body: '주 2회 실전 세트로 같은 순서를 자동화해요.',
-    bar: 'bg-system-success',
+    bar: 'bg-odok-plan-4',
   },
 ] as const;
 
@@ -64,6 +66,20 @@ const GRADE_SCORE: Record<string, number> = {
   'D-': 10,
 };
 
+/** 시안 `radar()` 좌표: 중심 100, 반지름 70, 이름표는 반지름의 128% 자리라 꼭짓점 밖에 놓인다. */
+const radarPoint = (axis: number, percent: number) => {
+  const angle = -Math.PI / 2 + (axis * Math.PI) / 2;
+  return [
+    Math.round((100 + (Math.cos(angle) * 70 * percent) / 100) * 10) / 10,
+    Math.round((100 + (Math.sin(angle) * 70 * percent) / 100) * 10) / 10,
+  ] as const;
+};
+
+const radarShape = (percents: readonly number[]) =>
+  percents.map((percent, axis) => radarPoint(axis, percent).join()).join(' ');
+
+const RADAR_LABELS = ['개념 설명', '풀이 끝까지', '조건해석', '노트 습관'];
+
 const HabitRadar = ({ habits }: { habits: LevelReport['habits'] }) => {
   const scores = HABIT_AXES.map(({ key }) => {
     const grade = habits?.find((habit) => habit.key === key)?.grade;
@@ -72,15 +88,6 @@ const HabitRadar = ({ habits }: { habits: LevelReport['habits'] }) => {
   const hasScores = scores.every(
     (score): score is number => typeof score === 'number'
   );
-  const radius = 92;
-  const points = hasScores
-    ? [
-        `120,${110 - (radius * scores[0]!) / 100}`,
-        `${120 + (radius * scores[1]!) / 100},110`,
-        `120,${110 + (radius * scores[2]!) / 100}`,
-        `${120 - (radius * scores[3]!) / 100},110`,
-      ].join(' ')
-    : null;
 
   return (
     <div className="flex min-h-56 items-center justify-center">
@@ -90,79 +97,47 @@ const HabitRadar = ({ habits }: { habits: LevelReport['habits'] }) => {
             ? '네 가지 풀이 습관 레이더 차트'
             : '네 가지 풀이 습관 레이더 차트, 선생님 확인 중'
         }
-        className="text-gray-4 h-auto w-full max-w-56"
+        className="text-gray-4 h-auto w-full max-w-57.5"
         data-testid="level-result-radar"
         role="img"
-        viewBox="0 0 240 220"
+        viewBox="-34 -4 268 208"
       >
-        {[32, 52, 72, 92].map((radius) => (
+        {[25, 50, 75, 100].map((level) => (
           <polygon
-            key={radius}
+            key={level}
             fill="none"
-            points={`120,${110 - radius} ${120 + radius},110 120,${110 + radius} ${120 - radius},110`}
+            points={radarShape([level, level, level, level])}
             stroke="currentColor"
           />
         ))}
-        <line
-          x1="120"
-          x2="120"
-          y1="18"
-          y2="202"
-          stroke="currentColor"
-        />
-        {points ? (
+        {hasScores ? (
           <polygon
-            className="fill-orange-2 stroke-orange-10"
+            className="fill-orange-2 stroke-orange-9"
             data-testid="level-result-radar-values"
-            points={points}
-            strokeWidth="2"
+            points={radarShape(scores)}
+            strokeWidth="2.5"
           />
         ) : null}
-        <line
-          x1="28"
-          x2="212"
-          y1="110"
-          y2="110"
-          stroke="currentColor"
-        />
-        <text
-          className="fill-gray-9 font-caption-heading"
-          textAnchor="middle"
-          x="120"
-          y="16"
-        >
-          개념 설명
-        </text>
-        <text
-          className="fill-gray-9 font-caption-heading"
-          textAnchor="end"
-          x="234"
-          y="114"
-        >
-          풀이 끝까지
-        </text>
-        <text
-          className="fill-gray-9 font-caption-heading"
-          textAnchor="middle"
-          x="120"
-          y="218"
-        >
-          조건해석
-        </text>
-        <text
-          className="fill-gray-9 font-caption-heading"
-          textAnchor="start"
-          x="6"
-          y="114"
-        >
-          노트 습관
-        </text>
+        {RADAR_LABELS.map((label, axis) => {
+          const [x, y] = radarPoint(axis, 128);
+          return (
+            <text
+              key={label}
+              className="fill-gray-9 font-caption-heading"
+              textAnchor="middle"
+              x={x}
+              y={y + 4}
+            >
+              {label}
+            </text>
+          );
+        })}
         {!hasScores ? (
           <text
             className="fill-gray-7 font-caption-normal"
             textAnchor="middle"
-            x="120"
-            y="115"
+            x="100"
+            y="104"
           >
             확인 중
           </text>
@@ -196,15 +171,18 @@ export const LevelResultHeading = ({
       ? `${expectedGrade}등급, 58일 뒤 ${targetGrade}등급을 노려요`
       : '선생님과 다음 목표를 정해요';
   return (
-    <h1 className="font-title-heading text-text-main break-keep">
+    <h1 className="text-odok-level-title font-odok-heavy tracking-odok-level-title text-text-main leading-11 break-keep">
       {lead}
       <br />
-      <span className="text-orange-10">
+      <span className="text-orange-9">
         {short && short.length <= HEADLINE_MAX ? short : fallback}
       </span>
     </h1>
   );
 };
+
+/** 이보다 좁은 원본은 칸을 채우면 뭉개진 빈 칸이 된다. */
+const PHOTO_MIN_WIDTH = 200;
 
 const Empty = () => <span aria-hidden="true">&mdash;</span>;
 
@@ -223,7 +201,7 @@ const KpiCell = ({
       aria-label={value ? undefined : '선생님 확인 중'}
       className={cn(
         'font-headline1-heading',
-        accent ? 'text-orange-10' : 'text-text-main'
+        accent ? 'text-orange-9' : 'text-text-main'
       )}
     >
       {value ?? <Empty />}
@@ -240,6 +218,13 @@ export const LevelResultReport = ({
   hasHandwriting: boolean;
   summary?: string | null;
 }) => {
+  // 아주 작은 사진과 못 불러온 사진은 큰 칸을 차지하지 않고 근거 글 위 낮은 띠로 둔다.
+  const [photo, setPhoto] = useState<{
+    url: string;
+    state: 'small' | 'failed';
+  } | null>(null);
+  const imageUrl = report.handwritingImageUrl;
+  const photoState = photo && photo.url === imageUrl ? photo.state : null;
   const habitByKey = new Map(
     (report.habits ?? []).map((habit) => [habit.key, habit])
   );
@@ -300,10 +285,11 @@ export const LevelResultReport = ({
         />
       </div>
 
-      <div className="gap-content-gap flex flex-col">
+      <div className="gap-content-gap @container flex flex-col">
         <h2 className="font-headline2-heading text-text-main">영역별 진단</h2>
-        <div className="shell:grid-cols-[minmax(0,1fr)_14rem] grid items-center gap-4">
-          <div className="flex min-w-0 flex-col gap-3">
+        {/* 화면 폭이 아니라 이 칸의 폭으로 나눈다. 1024 는 옆 칸 두 개를 뺀 본문이 488px 뿐이다. */}
+        <div className="grid items-center gap-4 @3xl:grid-cols-[minmax(0,1fr)_14rem]">
+          <div className="@container flex min-w-0 flex-col gap-3">
             <ul className="flex flex-col gap-2.5">
               {HABIT_AXES.flatMap((axis) => {
                 const item = ranked.find((row) => row.key === axis.key);
@@ -325,7 +311,7 @@ export const LevelResultReport = ({
                 </li>
               ))}
             </ul>
-            <div className="shell:grid-cols-4 grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 @lg:grid-cols-4">
               {HABIT_AXES.map(({ key, name }) => {
                 const habit = habitByKey.get(key);
                 return (
@@ -345,7 +331,7 @@ export const LevelResultReport = ({
                         {habit ? habit.grade : <Empty />}
                       </strong>
                     </div>
-                    <p className="font-caption-normal text-gray-10 line-clamp-3">
+                    <p className="font-caption-normal text-gray-10 break-keep">
                       {habit?.comment ?? '선생님 확인 뒤 알려 드려요'}
                     </p>
                   </div>
@@ -361,15 +347,46 @@ export const LevelResultReport = ({
         <h2 className="font-headline2-heading text-text-main">
           AI가 내 풀이에서 찾은 근거
         </h2>
-        <div className="border-line-line1 rounded-card shell:grid-cols-[1.3fr_1fr] grid overflow-hidden border bg-white">
-          {report.handwritingImageUrl ? (
-            <div className="bg-gray-1 relative min-h-56 overflow-hidden">
+        <div
+          className={cn(
+            'border-line-line1 rounded-card grid overflow-hidden border bg-white',
+            !photoState && 'shell:grid-cols-[1.3fr_1fr]'
+          )}
+        >
+          {imageUrl && photoState === 'failed' ? (
+            <p
+              className="bg-gray-1 font-caption-normal text-gray-9 p-card-pad text-center"
+              data-testid="level-result-handwriting-failed"
+            >
+              올린 필기 사진을 불러오지 못했어요.
+            </p>
+          ) : imageUrl ? (
+            // 시안 .seen2 .im: 칸을 사진이 채운다(1280 부터 200px, 그 아래 250px 이상).
+            // 1024~1279 는 옆 글 칸이 좁아 근거가 길어지면 사진이 세로 조각이 되므로 250px 로 두고 늘리지 않는다.
+            <div
+              className={cn(
+                'bg-gray-1 relative overflow-hidden',
+                photoState
+                  ? 'flex justify-center'
+                  : 'shell:max-xl:h-62.5 shell:max-xl:self-start min-h-62.5 xl:min-h-50'
+              )}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element -- 필기 이미지는 서버 presigned URL이라 호스트가 동적이다. */}
               <img
                 alt="레벨 테스트에 올린 필기"
-                className="h-full min-h-56 w-full object-contain"
+                className={
+                  photoState
+                    ? 'max-h-50 max-w-full object-contain'
+                    : 'absolute inset-0 size-full object-cover object-left-top'
+                }
                 data-testid="level-result-handwriting-image"
-                src={report.handwritingImageUrl}
+                onError={() => setPhoto({ url: imageUrl, state: 'failed' })}
+                onLoad={(event) => {
+                  const { naturalWidth } = event.currentTarget;
+                  if (naturalWidth > 0 && naturalWidth < PHOTO_MIN_WIDTH)
+                    setPhoto({ url: imageUrl, state: 'small' });
+                }}
+                src={imageUrl}
               />
             </div>
           ) : (
@@ -392,7 +409,12 @@ export const LevelResultReport = ({
               </p>
             </div>
           )}
-          <div className="border-line-line1 p-card-pad gap-grid-gap shell:border-t-0 shell:border-l flex flex-col justify-center border-t">
+          <div
+            className={cn(
+              'border-line-line1 p-card-pad gap-grid-gap flex flex-col justify-center border-t',
+              !photoState && 'shell:border-t-0 shell:border-l'
+            )}
+          >
             {points.length > 0 ? (
               <ul className="gap-content-gap pl-card-pad flex list-disc flex-col">
                 {points.map((point) => (
@@ -418,32 +440,36 @@ export const LevelResultReport = ({
         </div>
       </div>
 
-      <div className="gap-content-gap flex flex-col">
+      <div className="gap-content-gap @container flex flex-col">
         <h2 className="font-headline2-heading text-text-main">
           58일 처방 타임라인
         </h2>
         <p className="font-caption-normal text-gray-9">
           누구에게나 같은 기본 일정이에요.
         </p>
-        <ol className="shell:grid-cols-4 grid grid-cols-2 gap-2.5">
+        {/* 시안 .rx-plan: 한 테두리 안에 네 칸이 붙는다. 열 수는 칸 폭으로 정한다(추가 기록 282). */}
+        <ol
+          data-testid="level-result-plan"
+          className="border-gray-3 grid grid-cols-2 overflow-hidden rounded-2xl border bg-white @xl:grid-cols-4"
+        >
           {PLAN_PHASES.map((phase) => (
             <li
               key={phase.period}
               data-testid="level-result-plan-phase"
-              className="border-line-line1 rounded-card overflow-hidden border bg-white"
+              className="border-gray-3 min-h-29 border-l nth-[-n+2]:border-t-0 nth-[2n+1]:border-l-0 nth-[n+3]:border-t @xl:nth-[3]:border-l @xl:nth-[n+3]:border-t-0"
             >
               <span
                 aria-hidden="true"
-                className={cn('block h-1', phase.bar)}
+                className={cn('block h-1.25', phase.bar)}
               />
-              <div className="flex flex-col gap-1 p-3">
-                <small className="font-caption-heading text-orange-10">
+              <div className="flex flex-col gap-1 px-3 pt-2.5 pb-3.5">
+                <small className="font-caption-heading text-orange-9">
                   {phase.period}
                 </small>
                 <b className="font-label-heading text-text-main">
                   {phase.title}
                 </b>
-                <p className="font-caption-normal text-gray-10 line-clamp-3">
+                <p className="font-caption-normal text-gray-10 break-keep">
                   {phase.body}
                 </p>
               </div>
@@ -452,9 +478,12 @@ export const LevelResultReport = ({
         </ol>
       </div>
 
-      <Card className="bg-orange-1">
+      <Card
+        className="bg-white"
+        data-testid="level-result-teacher"
+      >
         <Card.Content className="gap-grid-gap flex items-center">
-          <span className="bg-orange-10 text-gray-white font-body1-heading flex size-10 shrink-0 items-center justify-center rounded-full">
+          <span className="bg-orange-9 text-gray-white font-body1-heading flex size-10 shrink-0 items-center justify-center rounded-full">
             선
           </span>
           <div>

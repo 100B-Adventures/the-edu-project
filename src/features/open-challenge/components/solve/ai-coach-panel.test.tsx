@@ -1,5 +1,8 @@
+import { conceptNoteCommentRepository } from '@/entities/concept-note-comment';
 import { repository } from '@/entities/open-challenge';
 import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
+import { useSolutionViewCostQuery } from '@/features/point/hooks/use-point';
+import { useMemberStore } from '@/store';
 import { renderWithProviders } from '@/tests/utils';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -123,7 +126,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         isLoggedIn
         openingMessage="어디서 막혔는지 말해 줘."
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
         onSessionChange={vi.fn()}
         onMessageSent={onMessageSent}
       />
@@ -180,7 +182,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId={null}
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
       />
     );
     const input = screen.getByTestId('ai-coach-message-input');
@@ -200,7 +201,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId={null}
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
       />
     );
     fireEvent.click(screen.getByRole('button', { name: '힌트 하나만' }));
@@ -236,7 +236,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
           attemptId={null}
           isLoggedIn
           ensureAttempt={coachMocks.ensureAttempt}
-          onAttemptCleared={vi.fn()}
         />
       </EditShellActionsContext.Provider>
     );
@@ -275,7 +274,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId={null}
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
       />
     );
     const input = screen.getByTestId('ai-coach-message-input');
@@ -297,7 +295,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId={null}
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
       />
     );
     const input = screen.getByTestId('ai-coach-message-input');
@@ -348,7 +345,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId="attempt-1"
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
       />
     );
 
@@ -376,7 +372,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId={null}
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
         drawingStrokes={[
           {
             id: 'stroke-1',
@@ -424,7 +419,6 @@ describe('AiCoachPanel 지연 대화 시작', () => {
         attemptId={null}
         isLoggedIn
         ensureAttempt={coachMocks.ensureAttempt}
-        onAttemptCleared={vi.fn()}
         drawingStrokes={[
           {
             id: 'stroke-1',
@@ -461,5 +455,116 @@ describe('AiCoachPanel 지연 대화 시작', () => {
       coachMocks.sendMessage.mock.calls[0]?.[0].params
         .studentSolutionImageMediaId
     ).toBeUndefined();
+  });
+});
+
+describe('AiCoachPanel 해설 값 안내', () => {
+  afterEach(cleanup);
+
+  test('백지 세션이면 30 으로 안내한다(비용 조회에 문제와 시도를 넘긴다)', () => {
+    // 서버는 대상을 받아야 백지 세션을 알고 30 을 말한다. 대상이 없으면 계정 기준 '무료'다.
+    vi.mocked(useSolutionViewCostQuery).mockImplementation(
+      (options) =>
+        ({
+          data:
+            options?.challengeId === 42
+              ? { free: false, cost: 30 }
+              : { free: true, cost: 0 },
+        }) as ReturnType<typeof useSolutionViewCostQuery>
+    );
+
+    renderWithProviders(
+      <AiCoachPanel
+        challengeId="42"
+        attemptId="7"
+        isLoggedIn
+        openingMessage="어디서 막혔는지 말해 줘."
+        ensureAttempt={coachMocks.ensureAttempt}
+        onSessionChange={vi.fn()}
+        onMessageSent={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: /정답 해설 보기 \(−30 포인트\)/ })
+    ).toBeInTheDocument();
+    expect(useSolutionViewCostQuery).toHaveBeenCalledWith(
+      expect.objectContaining({ attemptId: '7', challengeId: 42 })
+    );
+  });
+});
+
+describe('mvph 디자인 QA F5: 해설이 무료인 화면의 AI 질문 창', () => {
+  afterEach(() => cleanup());
+
+  test('값을 적지 않고, 누르면 무료 해설 창을 연다(30 포인트 확인 창 없음)', () => {
+    const openPanel = vi.fn();
+    renderWithProviders(
+      <EditShellActionsContext.Provider value={{ openPanel } as never}>
+        <AiCoachPanel
+          challengeId="1"
+          attemptId="attempt-1"
+          isLoggedIn
+          ensureAttempt={() => Promise.resolve('attempt-1')}
+          solutionPanelId="explanation"
+        />
+      </EditShellActionsContext.Provider>
+    );
+    const button = screen.getByRole('button', { name: '정답 해설 보기' });
+    expect(button.textContent).not.toContain('포인트');
+    fireEvent.click(button);
+    expect(openPanel).toHaveBeenCalledWith('explanation');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('AiCoachPanel AI 전송 안내 줄', () => {
+  // 안내의 전제: AI 처리에 동의한 학생. 꺼짐·선생님은 ai-send-notice.test 가 본다.
+  beforeEach(() => {
+    useMemberStore.getState().setMember({
+      id: 1,
+      email: 'a@example.com',
+      name: 'a',
+      role: 'ROLE_STUDENT',
+    });
+    vi.spyOn(conceptNoteCommentRepository, 'getAiConsent').mockResolvedValue({
+      granted: true,
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    useMemberStore.setState({ member: null });
+    vi.restoreAllMocks();
+  });
+
+  const panel = (props: Partial<Parameters<typeof AiCoachPanel>[0]> = {}) =>
+    renderWithProviders(
+      <AiCoachPanel
+        challengeId="42"
+        attemptId={null}
+        isLoggedIn
+        openingMessage="어디서 막혔는지 말해 줘."
+        ensureAttempt={coachMocks.ensureAttempt}
+        onSessionChange={vi.fn()}
+        {...props}
+      />
+    );
+
+  test('필기가 없으면 질문만 보낸다고 알린다', async () => {
+    panel();
+    expect(await screen.findByText('질문을 AI에 보내요.')).toBeInTheDocument();
+    expect(screen.queryByText(/풀이 필기를 AI에/)).toBeNull();
+  });
+
+  test('필기가 있으면 질문과 필기를 보낸다고 알린다', async () => {
+    panel({ drawingStrokes: [{}] as never });
+    expect(
+      await screen.findByText('질문과 지금 풀이 필기를 AI에 보내요.')
+    ).toBeInTheDocument();
+  });
+
+  test('비회원 코치는 입력한 내용을 보낸다고 알린다', () => {
+    panel({ isLoggedIn: false, hasGuestSession: true });
+    expect(screen.getByText('입력한 내용을 AI에 보내요.')).toBeInTheDocument();
   });
 });

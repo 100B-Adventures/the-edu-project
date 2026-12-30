@@ -1,6 +1,6 @@
-import Image from 'next/image';
 import Link from 'next/link';
 
+import { OdokLogo } from '@/features/app-shell/components/odok-logo';
 import { Icon } from '@/shared/components/ui';
 import { link } from '@/shared/constants';
 import { PUBLIC } from '@/shared/constants/route';
@@ -13,15 +13,12 @@ export const Footer = () => {
         <div className="flex items-center gap-6">
           <Link
             href={PUBLIC.CORE.INDEX}
-            aria-label="디에듀 홈으로 이동"
+            aria-label="오독공 홈으로 이동"
             className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center"
           >
-            <Image
-              src="/logo.svg"
-              alt="디에듀 로고"
-              width={79}
-              height={22}
-              className="cursor-pointer"
+            <OdokLogo
+              size="side"
+              onDark
             />
           </Link>
           <Link

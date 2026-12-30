@@ -355,7 +355,7 @@ const TutorialGuideInner = () => {
       // 집중·전체 화면에서는 왼쪽 메뉴가 걷혀 알약이 도구 막대·종이를 덮으므로 숨긴다(시안 두 상태에 없다).
       className={`border-line-line1 shadow-card fixed bottom-(--tut-bottom,12px) z-(--z-layer-disclosure) flex flex-col border bg-white data-[edit=true]:pointer-events-none data-[edit=true]:[&_a]:pointer-events-auto data-[edit=true]:[&_button]:pointer-events-auto [body[data-note-photo-editing]_&]:invisible [html[data-paper-focus]_&]:hidden [html[data-solve-full]_&]:hidden ${
         isFolded
-          ? 'rounded-pill shell:right-auto shell:bottom-20 shell:left-3 max-shell:static max-shell:mt-2 max-shell:mr-3 max-shell:self-end w-fit gap-0 px-3 py-0'
+          ? 'rounded-pill shell:right-auto shell:bottom-20 shell:left-3 max-shell:static max-shell:z-auto max-shell:mt-2 max-shell:mr-3 max-shell:self-end w-fit gap-0 px-3 py-0'
           : 'rounded-card gap-inline-gap max-shell:right-3 max-shell:left-3 data-[edit=true]:max-shell:right-auto shell:right-5 shell:w-75 max-h-[45vh] overflow-y-auto p-3'
       }`}
     >

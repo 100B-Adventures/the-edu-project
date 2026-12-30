@@ -43,8 +43,10 @@ export const PenOptionsPopover = ({
     role="group"
     aria-label="펜 색과 굵기"
     data-testid={testId}
+    // 담은 도구 막대가 이 표시를 보고 바닥 시트 위로 올라온다(막대가 겹침 맥락을 만들어 창의 층만으로는 못 넘는다).
+    data-toolbar-popup
     className={cn(
-      'border-line-line1 rounded-card gap-inline-gap-xs shadow-odok-2 absolute bottom-[calc(100%+0.5rem)] left-4 z-(--z-layer-chrome) flex items-center border bg-white px-2.5 py-2',
+      'border-line-line1 rounded-card gap-inline-gap-xs shadow-odok-2 absolute bottom-[calc(100%+0.5rem)] left-4 z-(--z-layer-popup) flex items-center border bg-white px-2.5 py-2',
       className
     )}
   >

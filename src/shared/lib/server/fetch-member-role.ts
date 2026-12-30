@@ -1,8 +1,9 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
 import { serverEnv } from '@/shared/constants/api';
+import { clientAddressHeaders } from '@/shared/lib/bff/client-address';
 
 export type SessionStatus =
   | {
@@ -32,9 +33,11 @@ export async function fetchMemberRole(): Promise<SessionStatus> {
     .map((c) => `${c.name}=${c.value}`)
     .join('; ');
 
+  const forwarded = clientAddressHeaders(await headers());
+
   try {
     const res = await fetch(`${serverEnv.backendApiUrl}/members/info`, {
-      headers: { Cookie: cookieHeader },
+      headers: { ...forwarded, Cookie: cookieHeader },
       cache: 'no-store',
     });
 

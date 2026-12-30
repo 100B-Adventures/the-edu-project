@@ -1,8 +1,12 @@
+import { toast } from 'react-toastify';
+
 import {
+  ConsultationComment,
   ConsultationReactions,
   consultationCaseKeys,
   repository,
 } from '@/entities/consultation-lead';
+import { isGloballyNotified } from '@/shared/lib/is-globally-notified';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 /**
@@ -23,14 +27,15 @@ export function useConsultReactions(caseId: number, loggedIn: boolean) {
     queryFn: () => repository.getComments(caseId, loggedIn),
   });
 
-  const refreshComments = () => {
-    void qc.invalidateQueries({
-      queryKey: consultationCaseKeys.comments(caseId),
-    });
-    void qc.invalidateQueries({
-      queryKey: consultationCaseKeys.reactions(caseId),
-    });
-  };
+  const refreshComments = () =>
+    Promise.all([
+      qc.invalidateQueries({
+        queryKey: consultationCaseKeys.comments(caseId),
+      }),
+      qc.invalidateQueries({
+        queryKey: consultationCaseKeys.reactions(caseId),
+      }),
+    ]);
 
   const like = useMutation({
     mutationFn: (liked: boolean) => repository.setLike(caseId, liked),
@@ -39,17 +44,36 @@ export function useConsultReactions(caseId: number, loggedIn: boolean) {
   });
   const addComment = useMutation({
     mutationFn: (content: string) => repository.addComment(caseId, content),
-    onSuccess: refreshComments,
+    onSuccess: () => {
+      void refreshComments();
+    },
   });
   const deleteComment = useMutation({
     mutationFn: (commentId: number) =>
       repository.deleteComment(caseId, commentId),
-    onSuccess: refreshComments,
+    // 다시 받기 전에 지운 것을 뺀다. 다음 삭제가 다시 받기를 끊어도 다시 눌리지 않는다.
+    onSuccess: async (_result, commentId) => {
+      // 지우기 전에 나간 조회가 늦게 도착해 지운 댓글을 되살리지 않게 먼저 끊는다.
+      await qc.cancelQueries({
+        queryKey: consultationCaseKeys.comments(caseId),
+      });
+      qc.setQueriesData<ConsultationComment[]>(
+        { queryKey: consultationCaseKeys.comments(caseId) },
+        (list) => list?.filter((comment) => comment.commentId !== commentId)
+      );
+      return refreshComments();
+    },
+    onError: (error) => {
+      if (isGloballyNotified(error)) return;
+      toast.error('댓글을 지우지 못했어요. 잠시 뒤 다시 해 주세요.');
+    },
   });
   const hideComment = useMutation({
     mutationFn: (input: { commentId: number; hidden: boolean }) =>
       repository.setCommentHidden(input.commentId, input.hidden),
-    onSuccess: refreshComments,
+    onSuccess: () => {
+      void refreshComments();
+    },
   });
   const report = useMutation({
     mutationFn: (input: {
@@ -59,5 +83,13 @@ export function useConsultReactions(caseId: number, loggedIn: boolean) {
     }) => repository.report(caseId, input),
   });
 
-  return { reactions, comments, like, addComment, deleteComment, hideComment, report };
+  return {
+    reactions,
+    comments,
+    like,
+    addComment,
+    deleteComment,
+    hideComment,
+    report,
+  };
 }

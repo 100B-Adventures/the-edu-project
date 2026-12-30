@@ -8,6 +8,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChallengeListSkeleton } from '@/features/open-challenge/components/list/challenge-list-skeleton';
 import { Select } from '@/shared/components/ui';
 import { cn } from '@/shared/lib';
+import { routeSlot } from '@/shared/lib/route-slot';
 
 const SORT_OPTIONS: Array<{ value: 'latest' | 'popular'; label: string }> = [
   { value: 'latest', label: '최신순' },
@@ -49,7 +50,7 @@ export default function OpenChallengeShell({
       <div className="bg-system-background w-full">
         <div className="mx-auto w-full max-w-360 px-4 pt-8 md:px-8 lg:px-20">
           <h1 className="font-title-heading mt-4 mb-10 text-2xl leading-[135%] tracking-tight lg:text-3xl">
-            디에듀 AI와 함께 문제를 풀어보세요
+            오독공 AI와 함께 문제를 풀어보세요
           </h1>
 
           <div className="relative flex gap-6 lg:gap-10">
@@ -102,7 +103,7 @@ export default function OpenChallengeShell({
           </div>
           <div className="relative">
             <div className={isPending ? 'opacity-0' : 'opacity-100'}>
-              {children}
+              {routeSlot(children)}
             </div>
             {isPending && (
               <div className="absolute inset-0 bg-white/70 backdrop-blur-none">

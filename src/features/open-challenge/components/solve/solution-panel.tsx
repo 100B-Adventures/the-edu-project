@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { type ChallengeSolution } from '@/entities/open-challenge';
+import { useSolutionViewCostQuery } from '@/features/point/hooks/use-point';
 import { MathMarkdown } from '@/shared/components/markdown';
 import { Button, Dialog } from '@/shared/components/ui';
 import { BookOpenCheck, TriangleAlert } from 'lucide-react';
@@ -24,6 +25,8 @@ type SolutionPanelProps = {
   onViewed?: () => void;
   /** 주면 확인 창·해설 받기를 바깥(useSolutionGate)이 맡고 이 창은 받은 해설만 보인다. */
   gate?: SolutionGate;
+  /** 시도를 만들기 전에도 백지 세션 값을 물을 수 있게 하는 문제 번호 */
+  challengeId?: number | null;
 };
 
 const SOLUTION_COST = 30;
@@ -40,8 +43,18 @@ export const SolutionPanel = ({
   ensureAttempt,
   onViewed,
   gate,
+  challengeId,
 }: SolutionPanelProps) => {
-  const askCopy = solutionAskCopy(false, SOLUTION_COST);
+  // 값은 서버가 정한다. 답을 받기 전에는 30 으로 안내한다.
+  const { data: viewCost, refetch } = useSolutionViewCostQuery({
+    enabled: isLoggedIn && !gate,
+    attemptId,
+    challengeId,
+  });
+  const askCopy = solutionAskCopy(
+    viewCost?.free ?? false,
+    viewCost?.cost || SOLUTION_COST
+  );
   const [isWarningOpen, setIsWarningOpen] = useState(false);
   const [ownSolution, setSolution] = useState<ChallengeSolution | null>(null);
   const solution = gate ? gate.solution : ownSolution;
@@ -129,7 +142,14 @@ export const SolutionPanel = ({
         <Button
           type="button"
           variant="secondary"
-          onClick={() => (gate ? gate.request() : setIsWarningOpen(true))}
+          onClick={() => {
+            if (gate) {
+              gate.request();
+              return;
+            }
+            void refetch?.();
+            setIsWarningOpen(true);
+          }}
           disabled={!canViewSolution}
           className="h-9 px-3 text-sm"
         >

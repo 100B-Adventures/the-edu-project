@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 import { member } from '@/entities/member';
 import type { MemberDTO, Role } from '@/entities/member';
@@ -6,6 +6,7 @@ import { note } from '@/entities/study-note';
 import { room } from '@/entities/study-room';
 import { dashboard } from '@/features/dashboard';
 import { api } from '@/shared/api/http';
+import { clientAddressHeaders } from '@/shared/lib/bff/client-address';
 import { reportSafeServerError } from '@/shared/lib/observability/server-event';
 import axios from 'axios';
 
@@ -28,12 +29,19 @@ function getEndpoints(role: DashboardRole) {
   };
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const forwarded = clientAddressHeaders(request.headers);
+
     /* ─────────────────────────────────────────────────────
      * 멤버 정보 조회 + envelope -> DTO 파싱
      * ────────────────────────────────────────────────────*/
-    const memberResponse = await api.bff.server.get<MemberDTO>('/members/info');
+    const memberResponse = await api.bff.server.get<MemberDTO>(
+      '/members/info',
+      {
+        headers: forwarded,
+      }
+    );
     const memberEnvelope = member.dto.envelope.parse(memberResponse);
     const memberDTO = memberEnvelope.data;
 
@@ -53,8 +61,14 @@ export async function GET() {
      * ────────────────────────────────────────────────────*/
     const endpoints = getEndpoints(dashboardRole);
     const [roomsResponse, notesResponse] = await Promise.all([
-      api.bff.server.get(endpoints.rooms, { params: { size: 3 } }),
-      api.bff.server.get(endpoints.notes, { params: { size: 3 } }),
+      api.bff.server.get(endpoints.rooms, {
+        params: { size: 3 },
+        headers: forwarded,
+      }),
+      api.bff.server.get(endpoints.notes, {
+        params: { size: 3 },
+        headers: forwarded,
+      }),
     ]);
 
     /* ─────────────────────────────────────────────────────

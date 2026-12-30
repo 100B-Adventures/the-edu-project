@@ -25,7 +25,7 @@ export async function generateMetadata({
   return {
     title: `${MENTOR_PROFILE.name} 선생님 | ${SITE_CONFIG.name} 대표 멘토`,
     description:
-      '12년째 입시 수학을 지도하는 디에듀 대표 멘토 조성진 선생님. 관리 과정을 공개하고, 자력 풀이 원칙으로 끝까지 책임집니다.',
+      '12년째 입시 수학을 지도하는 오독공 대표 멘토 조성진 선생님. 관리 과정을 공개하고, 자력 풀이 원칙으로 끝까지 책임집니다.',
     alternates: { canonical: `${SITE_CONFIG.url}${PUBLIC.TEACHERS.DETAIL}` },
     robots: { index: true, follow: true },
   };

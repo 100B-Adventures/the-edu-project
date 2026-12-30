@@ -138,6 +138,7 @@ export default function AdminColumnDetailView({
         isOpen={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}
         onConfirm={handleDeleteConfirm}
+        pending={deleteColumnMutation.isPending}
       />
     </>
   );

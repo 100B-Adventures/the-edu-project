@@ -19,6 +19,7 @@ const questItem = z.object({
   kind: z.string().nullish(),
   badge: z.string().nullish(),
   origin: origin.nullish(),
+  fresh: z.boolean().optional(),
 });
 
 const overview = z.object({
@@ -36,7 +37,12 @@ const overview = z.object({
   curve: z
     .object({
       buckets: z.array(
-        z.object({ intervalDays: z.number(), count: z.number() })
+        z.object({
+          intervalDays: z.number(),
+          count: z.number(),
+          // 화면이 서버보다 먼저 배포되면 없다.
+          dueCount: z.number().optional(),
+        })
       ),
       dueNow: z.number(),
       soonForget: z.object({ tomorrow: z.number(), dayAfter: z.number() }),
@@ -74,6 +80,7 @@ const card = z.object({
   maxReviews: z.number(),
   lastReviewedAt: z.string().nullish(),
   origin: origin.nullish(),
+  fresh: z.boolean().optional(),
 });
 
 const cards = z.object({ items: z.array(card), totalCount: z.number() });
@@ -96,7 +103,6 @@ const importResponse = z.object({
     .nullish(),
 });
 
-
 const randomProblem = z.object({
   wrongAnswerId: z.number(),
   challengeId: z.number().nullable(),
@@ -106,6 +112,8 @@ const blankSession = z.object({
   blankSessionId: z.number(),
   startedAt: z.string().nullish(),
   dueNow: z.boolean(),
+  // 오답 목록에 없는 행(풀이노트에서 연 0회독)의 문제를 찾는 값. 옛 서버 응답에는 없다.
+  challengeId: z.number().nullish(),
 });
 
 const blankRetryResponse = z.object({

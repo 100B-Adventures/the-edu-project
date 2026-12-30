@@ -80,7 +80,8 @@ describe('시험 항목 S20 제출 뒤 풀이노트 만들기', () => {
     expect(id).toEqual({ solutionNoteId: 9, strokesSaved: true });
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({ challengeAttemptId: 21, confirmEmpty: false }),
-      'k1'
+      'k1',
+      { quietErrorCode: 'HANDWRITING_STORAGE_UNAVAILABLE' }
     );
   });
 

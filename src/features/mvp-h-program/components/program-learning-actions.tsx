@@ -57,6 +57,10 @@ export const ProgramLearningActionsView = ({
       : []
   );
 
+  // 불러왔는데 연결된 차시가 없는 날(영상 0개)은 실패가 아니다.
+  const noVideo =
+    videoUnlocked && !!target && !(target.lessonId && target.lessonTitle);
+
   return (
     <div className="flex flex-col gap-2">
       {target?.lessonTitle && (
@@ -77,7 +81,9 @@ export const ProgramLearningActionsView = ({
         </Button>
       ) : (
         <Button
-          disabled={!videoUnlocked || loading || failed || accessDenied}
+          disabled={
+            !videoUnlocked || loading || failed || accessDenied || noVideo
+          }
           variant="secondary"
         >
           {loading ? '영상 연결 중' : '영상 이어 보기'}
@@ -104,6 +110,11 @@ export const ProgramLearningActionsView = ({
           </Link>
         </Button>
       ))}
+      {noVideo && (
+        <p className="font-caption-normal text-gray-9">
+          이 날은 준비된 영상이 아직 없어요.
+        </p>
+      )}
       {failed && (
         <div className="flex flex-col gap-2">
           <p
@@ -186,7 +197,6 @@ export const ProgramLearningActions = ({
             setResolvedContext({ dayNo, value: authorizedContext });
           }
           setResolvedTarget({ dayNo, value: result });
-          setFailedDay(result.lessonId && result.lessonTitle ? null : dayNo);
         }
       })
       .catch((error: unknown) => {

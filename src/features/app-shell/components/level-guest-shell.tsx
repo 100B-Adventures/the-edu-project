@@ -7,11 +7,13 @@ import { usePathname } from 'next/navigation';
 
 import { useSession } from '@/providers/session/session-context';
 import { cn } from '@/shared/lib';
+import { routeSlot } from '@/shared/lib/route-slot';
 import { ChevronLeft } from 'lucide-react';
 
 import { useShellTrackQuery } from '../hooks/use-shell-track';
 import type { NavItem } from '../model/nav-config';
 import { buildPublicTabs } from '../model/public-frame';
+import { useShellSubValue } from '../model/shell-sub';
 import { NavIcon } from './nav-icon';
 import { OdokLogo } from './odok-logo';
 import { StudentGate } from './student-gate';
@@ -54,9 +56,10 @@ const GuestNavLink = ({ item }: { item: NavItem }) => {
 export const LevelGuestShell = ({
   children,
   title = '58일 레벨 테스트',
-  subtitle = '오독공 4기 · 11/24 시작',
+  subtitle,
   backHref,
   guestFooter,
+  allowOneToOne = false,
 }: {
   children: ReactNode;
   title?: string;
@@ -65,17 +68,23 @@ export const LevelGuestShell = ({
   backHref?: string;
   /** 비회원 틀에서만 그리는 아래쪽 요소(아래 탭). 로그인한 역할 셸은 자기 탭이 있어 그리지 않는다. */
   guestFooter?: ReactNode;
+  /** 1:1 학생도 본문을 여는 화면(내 서재·장 읽기). 레벨 테스트는 막는 것이 기본값이다. */
+  allowOneToOne?: boolean;
 }) => {
   const session = useSession();
+  // 부제를 안 주면 화면이 올린 글(레벨 테스트의 서버 기수 이름)을 쓴다.
+  const shellSub = useShellSubValue();
+  const sub = subtitle === undefined ? shellSub : subtitle;
   const role = session.member?.role;
   // R15-12: 로그인한 학생·선생님은 비회원 틀(로그인 버튼·둘러보기 사이드바) 대신 자기 역할 셸을 쓴다.
   const track = useShellTrackQuery(role === 'ROLE_STUDENT').data?.track;
   if (levelShellRole(role)) {
     // 시안 level.html Shell.mount roles=[anon,free,paid]: 선생님·1:1 학생은 막힘 화면(_shell.js gate), 본문은 그리지 않는다.
+    // 내 서재(library)는 유저플로우 v3.1.24 화면 표의 역할에 1:1 이 들어 있어 allowOneToOne 으로 연다(산 책은 누구나 읽는다).
     const gate =
       role === 'ROLE_TEACHER' ? (
         <StudentGate kind="teacher" />
-      ) : track === 'ONE' ? (
+      ) : track === 'ONE' && !allowOneToOne ? (
         <StudentGate
           kind="other"
           role="one"
@@ -165,22 +174,20 @@ export const LevelGuestShell = ({
             <p className="font-headline2-heading text-gray-12 truncate">
               {title}
             </p>
-            {subtitle && (
-              <p className="font-caption-normal text-gray-9 truncate">
-                {subtitle}
-              </p>
+            {sub && (
+              <p className="font-caption-normal text-gray-9 truncate">{sub}</p>
             )}
           </div>
         </div>
         <Link
           href="/login"
-          className="bg-odok-cta text-gray-white min-h-touch-min rounded-card font-body2-heading inline-flex items-center px-4"
+          className="bg-odok-acc-deep text-gray-white min-h-touch-min rounded-card font-body2-heading inline-flex items-center px-4"
         >
           로그인
         </Link>
       </header>
 
-      <div className="w-full">{children}</div>
+      <div className="w-full">{routeSlot(children)}</div>
       {guestFooter}
     </div>
   );

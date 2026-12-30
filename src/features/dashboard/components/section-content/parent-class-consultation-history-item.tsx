@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import { Pagination, StatusBadge } from '@/shared/components/ui';
 import { formatDateDot } from '@/shared/lib';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { Check } from 'lucide-react';
 
 export type ClassConsultationHistoryItemType = {
@@ -79,7 +80,7 @@ export const ClassConsultationHistoryItem = ({
                 </dd>
                 <dt className="font-caption-normal text-gray-8">문의 대상</dt>
                 <dd className="font-caption-normal text-gray-11 truncate">
-                  {item.teacherName} 선생님
+                  {withTeacherTitle(item.teacherName)}
                 </dd>
               </dl>
             </article>
@@ -115,7 +116,7 @@ export const ClassConsultationHistoryItem = ({
                 </span>
 
                 <span className="font-label-normal text-gray-11">
-                  {item.teacherName} 선생님
+                  {withTeacherTitle(item.teacherName)}
                 </span>
               </div>
             </Link>

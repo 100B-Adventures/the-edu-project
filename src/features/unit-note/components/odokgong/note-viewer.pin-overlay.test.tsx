@@ -9,15 +9,22 @@ vi.mock('./linked-concepts', () => ({
   pickLinkedConcepts: () => [],
 }));
 const ai = vi.hoisted(() => ({ count: 0 }));
+// AI 핀 상태·말풍선은 note-ai-pin.test.tsx 가 실제 부품으로 본다.
+vi.mock('./note-ai-state', () => ({
+  useAiPinState: () =>
+    ai.count
+      ? {
+          status: 'ready',
+          comment: {
+            summary: '',
+            strengths: [],
+            improvements: [],
+            references: [],
+          },
+        }
+      : null,
+}));
 vi.mock('./note-ai-comment', () => ({
-  NoteAiComment: () => <div data-testid="note-ai-comment" />,
-  NoteAiMarker: ({ onOpen }: { onOpen: () => void }) => (
-    <button
-      type="button"
-      data-testid="ai-marker-open"
-      onClick={onOpen}
-    />
-  ),
   useAiCommentCount: () => ai.count,
 }));
 vi.mock('./latest-version', () => ({ LatestVersion: () => null }));
@@ -197,7 +204,7 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
-  it('T-NV-AI-1 머리 칩 AI 핀 N 은 AI 코멘트 개수이고 0 이면 숨는다, 코멘트 표식·카드는 화면에 없다', () => {
+  it('T-NV-AI-1 머리 칩 AI 핀 N 은 AI 코멘트 개수이고 0 이면 숨는다, AI 핀은 서고 말풍선은 누르기 전에는 없다', () => {
     ai.count = 1;
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -207,8 +214,8 @@ describe('노트 보기 그림 위 핀(시안 note-view)', () => {
     expect(screen.getByTestId('note-pin-head').textContent).toBe(
       '선생님 핀 2 · AI 핀 1'
     );
-    expect(screen.queryByTestId('ai-marker-open')).toBeNull();
-    expect(screen.queryByTestId('note-ai-comment')).toBeNull();
+    expect(screen.getByRole('button', { name: 'AI 핀' })).toBeInTheDocument();
+    expect(screen.queryByTestId('note-ai-bubble')).toBeNull();
     ai.count = 0;
   });
 });

@@ -147,7 +147,7 @@ export const ProblemCard = ({
         <span className="font-body2-heading text-text-main truncate">
           {problem.title ?? '문제'}
         </span>
-        <div className="mt-auto flex flex-nowrap items-center justify-between gap-2">
+        <div className="-mx-1 mt-auto flex flex-wrap items-center justify-between gap-x-1">
           {problem.solvedTogether &&
             (reviewHref ? (
               <Link

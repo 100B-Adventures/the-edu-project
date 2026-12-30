@@ -41,6 +41,12 @@ type CommunityCommentPanelProps = {
   comments: readonly CommunityCommentView[];
   loading: boolean;
   loadError: boolean;
+  /** 목록은 있는데 다시 받기에 실패했다. */
+  refreshFailed?: boolean;
+  /** 목록 조회가 실패한 HTTP 상태. 403·404 는 인터넷 탓이 아니라서 안내가 다르다. */
+  loadErrorStatus?: number;
+  /** 목록을 다시 받는 중이면 다시 받기 단추를 잠근다. */
+  refreshing?: boolean;
   composerAccess: CommentComposerAccess;
   canManageComments: boolean;
   commentsEnabled: boolean;
@@ -49,7 +55,7 @@ type CommunityCommentPanelProps = {
   draft: string;
   createPending: boolean;
   mutationError: string | null;
-  deletingCommentId: number | null;
+  deletingCommentIds: ReadonlySet<number>;
   visibilityPendingCommentId: number | null;
   safetyPendingCommentId: number | null;
   activeAction: CommentAction | null;
@@ -82,10 +88,20 @@ const createdAtLabel = (value: string) => {
   }).format(parsed);
 };
 
+const loadErrorMessage = (status?: number) => {
+  if (status === 403) return '이 노트의 댓글은 지금 볼 수 없어요.';
+  if (status === 404)
+    return '공개 중인 노트를 찾지 못했어요. 커뮤니티에서 다시 열어 주세요.';
+  return '인터넷 연결을 확인하고 다시 불러와 주세요.';
+};
+
 export const CommunityCommentPanel = ({
   comments,
   loading,
   loadError,
+  refreshFailed = false,
+  loadErrorStatus,
+  refreshing = false,
   composerAccess,
   canManageComments,
   commentsEnabled,
@@ -94,7 +110,7 @@ export const CommunityCommentPanel = ({
   draft,
   createPending,
   mutationError,
-  deletingCommentId,
+  deletingCommentIds,
   visibilityPendingCommentId,
   safetyPendingCommentId,
   activeAction,
@@ -144,6 +160,25 @@ export const CommunityCommentPanel = ({
       </Card.Header>
 
       <Card.Content className="gap-content-gap flex flex-col">
+        {!loading && !loadError && refreshFailed && (
+          <div
+            className="gap-inline-gap flex flex-wrap items-center"
+            role="alert"
+          >
+            <p className="font-caption-normal text-gray-9">
+              새로 불러오지 못했어요 ·
+            </p>
+            <Button
+              type="button"
+              size="xsmall"
+              variant="ghost"
+              disabled={refreshing}
+              onClick={onRetry}
+            >
+              다시 시도
+            </Button>
+          </div>
+        )}
         {loading ? (
           <p
             className="font-body2-normal text-gray-9"
@@ -161,11 +196,12 @@ export const CommunityCommentPanel = ({
                 댓글을 불러오지 못했어요.
               </p>
               <p className="font-caption-normal text-gray-9">
-                인터넷 연결을 확인하고 다시 불러와 주세요.
+                {loadErrorMessage(loadErrorStatus)}
               </p>
             </div>
             <Button
               size="small"
+              disabled={refreshing}
               onClick={onRetry}
             >
               다시 불러오기
@@ -251,7 +287,7 @@ export const CommunityCommentPanel = ({
                         <Button
                           size="xsmall"
                           variant="ghost"
-                          isLoading={deletingCommentId === comment.id}
+                          isLoading={deletingCommentIds.has(comment.id)}
                           loadingText="삭제 중"
                           onClick={() => onDelete?.(comment.id)}
                         >

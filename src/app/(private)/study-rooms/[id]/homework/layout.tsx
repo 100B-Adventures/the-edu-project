@@ -13,6 +13,7 @@ import { ColumnLayout } from '@/layout/column-layout';
 import { PRIVATE } from '@/shared/constants';
 import { useRole } from '@/shared/hooks/use-role';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
+import { routeSlot } from '@/shared/lib/route-slot';
 
 type LayoutProps = {
   children: React.ReactNode;
@@ -102,7 +103,7 @@ export default function HomeworkLayout({ children }: LayoutProps) {
         <div className="flex w-full flex-col">
           <BackLink />
           <div className="desktop:flex-row desktop:items-start desktop:p-6 flex w-full flex-col gap-6">
-            {children}
+            {routeSlot(children)}
           </div>
         </div>
       </ColumnLayout>
@@ -113,7 +114,7 @@ export default function HomeworkLayout({ children }: LayoutProps) {
     <ColumnLayout className="items-start">
       <div className="flex w-full flex-col">
         <BackLink />
-        {children}
+        {routeSlot(children)}
       </div>
     </ColumnLayout>
   );

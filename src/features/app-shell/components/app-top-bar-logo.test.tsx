@@ -28,3 +28,10 @@ describe('R32c 제목이 있는 화면의 모바일 머리에는 오독공 로�
     expect(screen.getByRole('heading', { name: '선생님 홈' })).toBeVisible();
   });
 });
+
+it('상단 바는 사진 메뉴 배치가 보는 위 막대 표식을 단다', () => {
+  render(<AppTopBar role="ROLE_TEACHER" />);
+  expect(screen.getByTestId('odok-top-bar')).toHaveAttribute(
+    'data-ink-top-bar'
+  );
+});

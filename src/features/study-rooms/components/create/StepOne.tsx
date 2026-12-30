@@ -6,6 +6,7 @@ import Image from 'next/image';
 
 import { CreateStepForm, StudyRoomFormValues } from '@/features/study-rooms';
 import { TextEditor, parseEditorContent } from '@/shared/components/editor';
+import { UploadingNotice } from '@/shared/components/editor/ui/uploading-notice';
 import { RequiredMark, Textarea } from '@/shared/components/ui';
 import { Button } from '@/shared/components/ui/button';
 import { Form } from '@/shared/components/ui/form';
@@ -20,6 +21,7 @@ export default function StepOne({
   onCancel,
   onRequestEdit,
   canSubmitEdit,
+  uploading,
 }: CreateStepForm) {
   const {
     register,
@@ -168,6 +170,8 @@ export default function StepOne({
         <p>비공개로 설정하면 스터디룸에 초대된 사용자만 조회할 수 있습니다.</p>
       </div>
 
+      {uploading && <UploadingNotice />}
+
       <div className="mt-10 flex justify-between">
         {mode === 'edit' && (
           <Button
@@ -199,7 +203,7 @@ export default function StepOne({
               onClick={onRequestEdit}
               data-testid="study-room-edit-button"
             >
-              {disabled ? '수정 중...' : '수정하기'}
+              {disabled && !uploading ? '수정 중...' : '수정하기'}
             </Button>
           )}
         </div>

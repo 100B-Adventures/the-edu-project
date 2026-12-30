@@ -12,14 +12,17 @@ import { cn } from '@/shared/lib';
 import type { NoteEventScreen } from '@/shared/lib/analytics/note-events';
 import { Eraser, Pencil, Redo2, Trash2, Undo2 } from 'lucide-react';
 
-import { loadPageStrokes, savePageStrokes } from '../model/drawing-storage';
+import { photosBottom } from '../lib/photo-geometry';
+import { strokesBottom } from '../lib/render-strokes';
 import { useFingerWrite } from '../model/use-finger-write';
 import { useInkEvents, useInkShortcuts } from '../model/use-ink-events';
+import { useStrokeDraft } from '../model/use-stroke-draft';
 import { useStrokes } from '../model/use-strokes';
 import type { DrawingTool, PhotoBox, Stroke } from '../types';
 import { DrawingCanvas } from './drawing-canvas';
 import { InkPhotos } from './ink-photos';
 import { PAD_COLORS, PEN_SIZES } from './pen-tokens';
+import { HeldDraftNotice, UnreadDraftNotice } from './unread-draft-notice';
 
 /* ─────────────────────────────────────────────────────
  * SolutionDrawingPad — 풀이공유용 손글씨 입력 패드
@@ -87,6 +90,8 @@ export type PadControls = ReturnType<typeof usePadControls>;
 type SolutionDrawingPadProps = {
   /** 도구 상태를 밖에서 쥘 때. 주면 이 패드는 도구 줄을 그리지 않는다. */
   controls?: PadControls;
+  /** '저장됨 HH:MM' 을 화면에서 감춘다(낭독기에는 남는다). 시안에 그 글자가 없는 풀이 화면만 켠다. */
+  hideSavedAt?: boolean;
   /** 획이 바뀔 때마다 호출 — 부모가 스냅샷·빈 여부 판단에 사용 */
   onStrokesChange?: (strokes: Stroke[]) => void;
   /** 캔버스 가시 높이(px). 기본 440 (태블릿 기준) */
@@ -129,7 +134,7 @@ type SolutionDrawingPadProps = {
 const PAPER_STYLE = {
   grid: {
     backgroundImage:
-      'linear-gradient(var(--gray-3) 1px, transparent 1px), linear-gradient(90deg, var(--gray-3) 1px, transparent 1px)',
+      'linear-gradient(var(--gray-2) 1px, transparent 1px), linear-gradient(90deg, var(--gray-2) 1px, transparent 1px)',
     backgroundSize: '28px 28px',
   },
   ruled: {
@@ -137,8 +142,6 @@ const PAPER_STYLE = {
     backgroundSize: '100% 34px',
   },
 } as const;
-
-const AUTOSAVE_DEBOUNCE_MS = 800;
 
 export function SolutionDrawingPad({
   onStrokesChange,
@@ -156,6 +159,7 @@ export function SolutionDrawingPad({
   surfaceRef: externalSurfaceRef,
   className,
   controls,
+  hideSavedAt = false,
 }: SolutionDrawingPadProps) {
   const [ownTool, setTool] = useState<DrawingTool>('pen');
   const [ownColor, setColor] = useState<string>(PAD_COLORS[0]);
@@ -196,13 +200,6 @@ export function SolutionDrawingPad({
   }, [redoStrokes, onUndoRedo]);
   useInkShortcuts(undo, redo);
 
-  // 자동저장 상태: 마지막 저장 시각(HH:MM). null이면 아직 저장 안 됨.
-  const [savedAt, setSavedAt] = useState<string | null>(null);
-  const restoredRef = useRef(false);
-  const initialStrokesRef = useRef(initialStrokes);
-  const restoreGenerationRef = useRef(0);
-  const resetVersionRef = useRef(resetVersion);
-
   const onStrokesChangeRef = useRef(onStrokesChange);
   onStrokesChangeRef.current = onStrokesChange;
 
@@ -210,62 +207,20 @@ export function SolutionDrawingPad({
     onStrokesChangeRef.current?.(strokes);
   }, [strokes]);
 
-  // 마운트 시 1회 복원 (persistKey 있을 때만)
+  const initialStrokesRef = useRef(initialStrokes);
+  // 밖에서 쥔 문서에 이미 획·기록이 있으면(패드만 다시 만들어진 경우) 저장본으로 덮어 기록을 지우지 않는다.
   const alreadyEdited =
     (externalStore?.undoCount ?? 0) > 0 ||
     (externalStore?.strokes.length ?? 0) > 0;
-  useEffect(() => {
-    if (!persistKey || restoredRef.current) return;
-    restoredRef.current = true;
-    // 밖에서 쥔 문서에 이미 획·기록이 있으면(패드만 다시 만들어진 경우) 저장본으로 덮어 기록을 지우지 않는다.
-    if (alreadyEdited) return;
-    const restoreGeneration = restoreGenerationRef.current;
-    let alive = true;
-    void loadPageStrokes(persistKey, 0).then((saved) => {
-      if (
-        alive &&
-        restoreGeneration === restoreGenerationRef.current &&
-        saved.length > 0
-      ) {
-        setStrokes(saved);
-      } else if (
-        alive &&
-        restoreGeneration === restoreGenerationRef.current &&
-        initialStrokesRef.current?.length
-      ) {
-        setStrokes(initialStrokesRef.current);
-      }
-    });
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [persistKey, setStrokes]);
-
-  useEffect(() => {
-    if (Object.is(resetVersionRef.current, resetVersion)) return;
-    resetVersionRef.current = resetVersion;
-    restoreGenerationRef.current += 1;
-    clearStrokes();
-    setSavedAt(null);
-    if (persistKey) void savePageStrokes(persistKey, 0, []);
-  }, [clearStrokes, persistKey, resetVersion]);
-
-  // 획 변경 시 디바운스 자동저장 + "저장됨 HH:MM" 표시 (persistKey 있을 때만)
-  useEffect(() => {
-    if (!persistKey || !restoredRef.current) return;
-    const timer = window.setTimeout(() => {
-      void savePageStrokes(persistKey, 0, strokes).then(() => {
-        setSavedAt(
-          new Date().toLocaleTimeString('ko-KR', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        );
-      });
-    }, AUTOSAVE_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [persistKey, strokes]);
+  const { savedAt, unread, reload, asking, resume, discard } = useStrokeDraft({
+    persistKey,
+    resetVersion,
+    strokes,
+    setStrokes,
+    clearStrokes,
+    initialStrokesRef,
+    alreadyEdited,
+  });
 
   // 캔버스 너비 측정 (좌표 정규화 기준)
   useEffect(() => {
@@ -300,10 +255,25 @@ export function SolutionDrawingPad({
     setTool(next);
   }, []);
 
-  const pageSize = { width: canvasWidth, height };
+  // 사진이 종이보다 아래로 내려가면(좁은 화면에서 붙인 노트를 전체 화면으로 볼 때) 종이를 늘려 잘리지 않게 한다.
+  const paperHeight = Math.max(
+    height,
+    Math.ceil(photosBottom(photos) * canvasWidth),
+    // 먼저 더 높은 칸에서 쓴 획도 잘리지 않는다(창을 붙이거나 화면이 낮아진 때)
+    Math.ceil(strokesBottom(strokes, canvasWidth))
+  );
+  const pageSize = { width: canvasWidth, height: paperHeight };
 
   return (
     <div className={cn('flex flex-col gap-3 select-none', className)}>
+      {unread && <UnreadDraftNotice onReload={reload} />}
+      {asking && (
+        <HeldDraftNotice
+          onResume={resume}
+          onDiscard={discard}
+        />
+      )}
+
       {/* ── 캔버스 ── */}
       <div
         ref={surfaceRef}
@@ -311,7 +281,7 @@ export function SolutionDrawingPad({
         data-testid="solution-drawing-surface"
         id="pad"
         className="border-line-line1 relative overflow-hidden rounded-xl border bg-white"
-        style={{ height, ...PAPER_STYLE[paper] }}
+        style={{ height: paperHeight, ...PAPER_STYLE[paper] }}
       >
         {backgroundImageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -319,7 +289,8 @@ export function SolutionDrawingPad({
             src={backgroundImageUrl}
             alt="붙인 종이 사진"
             data-testid="pad-paper-photo"
-            className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+            // 저장 그림은 흰 바탕이다. 곱하기로 겹쳐 흰 곳에서는 종이 모눈이 비친다(표시만, 저장 파일은 그대로)
+            className="pointer-events-none absolute inset-0 h-full w-full object-contain mix-blend-multiply"
           />
         )}
 
@@ -344,7 +315,7 @@ export function SolutionDrawingPad({
             <InkPhotos
               photos={photos}
               urls={photoUrls}
-              paper={{ w: canvasWidth, h: height }}
+              paper={{ w: canvasWidth, h: paperHeight }}
               selectedId={selectedPhotoId}
               onSelect={selectPhoto}
               onPatch={photoActions.patch}
@@ -386,7 +357,11 @@ export function SolutionDrawingPad({
 
       {controls && persistKey && savedAt && (
         <span
-          className="font-caption-normal text-gray-6 pl-3 whitespace-nowrap"
+          className={
+            hideSavedAt
+              ? 'sr-only'
+              : 'font-caption-normal text-gray-6 pl-3 whitespace-nowrap'
+          }
           aria-live="polite"
         >
           저장됨 {savedAt}

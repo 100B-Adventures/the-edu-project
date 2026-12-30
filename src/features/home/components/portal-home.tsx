@@ -85,7 +85,7 @@ function ModuleState({
 function PortalHero() {
   return (
     <section
-      aria-label="디에듀 소개"
+      aria-label="오독공 소개"
       className="rounded-section relative overflow-hidden bg-[radial-gradient(circle_at_82%_16%,rgba(255,255,255,0.82),transparent_22%),radial-gradient(circle_at_68%_75%,rgba(255,145,123,0.54),transparent_28%),linear-gradient(135deg,var(--orange-1),var(--orange-2),#ffdccf)] px-6 py-9 shadow-[0_9px_28px_rgba(209,56,0,0.12)] sm:px-10 sm:py-12"
     >
       <div className="relative z-10 max-w-155">
@@ -138,7 +138,7 @@ function PortalHero() {
       <div className="relative z-10 mt-8 ml-auto w-full max-w-72.5 sm:absolute sm:right-8 sm:bottom-[-2px] sm:mt-0 sm:w-[34%] sm:min-w-65">
         <Image
           src="/character/img_intro01.png"
-          alt="학습 중인 디에듀 캐릭터 일러스트"
+          alt="학습 중인 오독공 캐릭터 일러스트"
           width={400}
           height={390}
           priority
@@ -424,7 +424,7 @@ function MentorAndCourses() {
     <section>
       <ModuleHeading
         title="대표 멘토"
-        description="디에듀가 미는 단 한 명, 조성진"
+        description="오독공이 미는 단 한 명, 조성진"
         href={PUBLIC.TEACHERS.DETAIL}
         more="프로필 보기"
       />
@@ -506,6 +506,7 @@ function MentorAndCourses() {
                   src={`/home/im_card_${(index % 3) + 1}_desktop.png`}
                   alt=""
                   fill
+                  sizes="76px"
                   className="object-cover opacity-75"
                 />
                 <span className="bg-gray-12/80 relative rounded px-1.5 py-0.5">

@@ -28,12 +28,27 @@ import {
 } from '@/features/mvp-h-slice3/model/program-progress';
 import type { ProgramDay } from '@/features/mvp-h-slice3/model/types';
 import { useTeacherMaterials } from '@/features/open-challenge/hooks/use-teacher-materials';
+import { noteRewardText } from '@/features/unit-note/model/note-save-reward';
+import { useSession } from '@/providers/session/session-context';
 import type { Stroke } from '@/shared/components/drawing';
+import { InkTooLargeError } from '@/shared/components/drawing/utils/export-image';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog } from '@/shared/components/ui/dialog';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 
+import {
+  PHOTO_NOT_READY,
+  PHOTO_UNREAD_SUBMIT,
+  useDayNotePhotos,
+} from '../hooks/use-day-note-photos';
+import {
+  DayAlreadySubmittedError,
+  useDayNoteSubmit,
+} from '../hooks/use-day-note-submit';
+import { useMemberSwitchCount } from '../hooks/use-member-switch-count';
+import { markSentStrokes } from '../lib/sent-strokes';
 import { NoteWorkPane } from './note-work-pane';
 import {
   MATERIAL_ANCHOR_LABEL,
@@ -74,7 +89,14 @@ export const formatDayDate = (date: string | null) => {
   return `${Number(match[2])}/${Number(match[3])} ${weekday}`;
 };
 
-export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
+export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => (
+  <DayWorkspace
+    key={useMemberSwitchCount()}
+    dayNo={dayNo}
+  />
+);
+
+const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
   const load = useCallback(() => slice3Repository.programDay(dayNo), [dayNo]);
   const resource = useSlice3Resource(load);
   const track = useShellTrackQuery(true).data?.track;
@@ -99,9 +121,20 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
   const photosRef = useRef(photos);
   photosRef.current = photos;
   const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const { submit: submitNote, consentDialog } = useDayNoteSubmit();
   const [message, setMessage] = useState('');
+  // 노트 도구의 '종이 노트 찍기'로 찍은 사진. 제출물에 모두 담는다(자료 칸에서 올린 교재·프린트 사진은 담지 않는다).
+  // 제출 전까지 이 기기에 계정·일차별로 남긴다.
+  const memberId = useSession().member?.id;
+  const notePhotos = useDayNotePhotos(
+    memberId != null ? `p58-day-photos:${memberId}:${dayNo}` : undefined,
+    setMessage
+  );
   const [submitting, setSubmitting] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
+  const [reward, setReward] = useState<{ exp: number; text: string } | null>(
+    null
+  );
   const [split, setSplit] = useState(SPLIT_DEFAULT);
   const gridRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
@@ -157,19 +190,37 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
     // 붙인 것이 없으면 오늘 학습 제목을 기본 위치로 보낸다. 못 내는 이유는 버튼 바로 옆에 보인다.
     const referenceAnchors =
       pinned.length > 0 ? pinned : [day.title.slice(0, 100)];
-    if (strokes.length === 0) {
-      setMessage('노트에 선을 먼저 그어 주세요. 그린 뒤 제출할 수 있어요.');
-      return;
-    }
     setSubmitting(true);
     setMessage('');
     try {
-      await slice3Repository.submitProgramDay(
+      const { files, warn, removeSent } = await notePhotos.read();
+      if (warn) {
+        setMessage(PHOTO_UNREAD_SUBMIT);
+        return;
+      }
+      if (strokes.length === 0 && files.length === 0) {
+        setMessage('노트에 선을 먼저 그어 주세요. 그린 뒤 제출할 수 있어요.');
+        return;
+      }
+      const granted = await submitNote({
         dayNo,
-        `손필기 개념노트 · ${day.title}`,
-        referenceAnchors
-      );
+        noteBody: `손필기 개념노트 · ${day.title}`,
+        referenceAnchors,
+        strokes,
+        photos: files,
+      });
+      if (memberId != null)
+        markSentStrokes(`p58-day:${memberId}:${dayNo}`, strokes);
+      // 서버가 받았다고 확인된 뒤에만, 낸 사진만 이 기기에서 지운다.
+      if ((await removeSent()) > 0)
+        setMessage(
+          '제출하는 동안 붙인 사진은 함께 내지 않았어요. 이 기기에 쓴 필기 보기에서 확인할 수 있어요.'
+        );
       await resource.reload();
+      const rewardText = noteRewardText(granted);
+      setReward(
+        rewardText ? { exp: granted?.exp ?? 0, text: rewardText } : null
+      );
       setDoneOpen(true);
       // 담당 선생님 이름: 이 일차가 묶인 스터디룸(learning-context) → 교무실 머리 카드 요약(teacherName).
       void programDayLearningRepository
@@ -198,9 +249,17 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           if (target?.lessonTitle) setNextTitle(target.lessonTitle);
         })
         .catch(() => setNextDay(null));
-    } catch {
+    } catch (error) {
+      if (error instanceof DayAlreadySubmittedError) {
+        setMessage(error.message);
+        await resource.reload();
+        return;
+      }
       setMessage(
-        '개념노트를 제출하지 못했어요. 쓴 내용은 이 화면에 남아 있어요.'
+        error instanceof InkTooLargeError ||
+          (error instanceof Error && error.message === PHOTO_NOT_READY)
+          ? error.message
+          : '개념노트를 제출하지 못했어요. 쓴 내용은 이 화면에 남아 있어요.'
       );
     } finally {
       setSubmitting(false);
@@ -384,9 +443,15 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
               setMobileView('ref');
             }
           }}
-          onCamera={(file) =>
-            addPhoto(tab === 'print' ? 'print' : 'book', file)
-          }
+          onCamera={(file) => {
+            addPhoto(tab === 'print' ? 'print' : 'book', file);
+            // 낸 날에 찍는 사진은 자료 참고용이다. 낼 노트 사진으로 쌓지 않는다.
+            if (!day?.submitted) void notePhotos.add(file);
+          }}
+          photoCount={notePhotos.photos.length}
+          localPhotos={notePhotos.photos}
+          onClearPhotos={() => void notePhotos.removeAll()}
+          submittedImageUrl={day?.handwritingImageUrl}
           oldNotesHref={day ? dayItemHref(day, 'NOTE') : undefined}
           className={cn(
             'max-shell:order-2',
@@ -394,19 +459,27 @@ export const ProgramDayWorkspace = ({ dayNo }: { dayNo: number }) => {
           )}
         />
       </div>
+      {consentDialog}
       <Dialog
         isOpen={doneOpen}
         onOpenChange={setDoneOpen}
       >
         {/* 시안 .done .bx: 440px 이하, 화면 양옆 여백. max-w-dialog-viewport 가 늘 이겨서 ! 로 덮는다. */}
         <Dialog.Content className="w-11/12 max-w-110! items-center gap-3 p-7 text-center">
-          <span className="bg-orange-1 text-orange-10 font-body1-heading animate-pop inline-flex h-9 items-center rounded-full px-3.5">
-            +30 EXP
-          </span>
+          {reward && (
+            <span
+              className={cn(
+                reward.exp > 0
+                  ? 'bg-orange-1 text-orange-10 font-body1-heading animate-pop inline-flex h-9 items-center rounded-full px-3.5'
+                  : 'text-gray-9 font-body2-normal'
+              )}
+            >
+              {reward.text}
+            </span>
+          )}
           <Dialog.Title>{dayNo}일차 개념노트 냈어요</Dialog.Title>
           <Dialog.Description className="font-body1-normal text-gray-9">
-            {teacherName ? `${teacherName} ` : ''}선생님이 오늘 밤 핀으로 봐
-            줘요.
+            {withTeacherTitle(teacherName)}이 오늘 밤 핀으로 봐 줘요.
           </Dialog.Description>
           <Link
             data-testid="p58-next-day"

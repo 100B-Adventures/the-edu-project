@@ -15,12 +15,13 @@ import { useWeeklyRetrospectQuery } from '@/features/dashboard/hooks/use-retrosp
 import { ScreenState } from '@/shared/components/screen-state';
 import { showBottomToast } from '@/shared/components/ui';
 
+import { useTeacherLetters } from '../hooks/use-teacher-letters';
 import { perfSubtitle } from '../model/perf-subtitle';
 import { type PeriodId, PeriodTabs } from './period-tabs';
 import { type RetroRow, RetroSection } from './retro-section';
 import { StatGrid } from './stat-grid';
 import { TeacherLettersSection } from './teacher-letters-section';
-import { WeekGroups } from './week-groups';
+import { WeekGroups, slashDay } from './week-groups';
 import { WeeklyPagesChart } from './weekly-pages-chart';
 
 type CountBlock = {
@@ -67,6 +68,7 @@ const programWeekLabel = (weekStart: string, programStart: string) => {
  */
 export const PerformancePage = () => {
   const [period, setPeriod] = useState<PeriodId>('week');
+  const teacherLetters = useTeacherLetters();
   const periodsQuery = useGrowthPeriodsQuery();
   const policyQuery = useAppPolicyQuery();
   const messagesQuery = useReceivedMessagesQuery();
@@ -124,22 +126,42 @@ export const PerformancePage = () => {
     .map((message) => ({
       id: message.id,
       at: message.regDate,
+      source: 'message' as const,
       text: messageText(message),
+      teacherName: message.teacherName ?? undefined,
       weekStart: mondayOf(message.regDate),
     }))
     .filter((message) => message.text);
   const retroTitle = retro
-    ? `이번 주 회고 · ${monthDayLabel(retro.weekOf)} ~ ${monthDayLabel(retro.weekEnd)}`
+    ? `이번 주 회고 · ${slashDay(retro.weekOf)} ~ ${slashDay(retro.weekEnd)}`
     : '이번 주 회고';
+  // 편지(/student/letters)는 보낸 날의 회고 카드 안에 넣고, 그 날 회고가 없으면 아래 편지 칸에 남긴다.
+  const letters = teacherLetters.letters.map((letter) => ({
+    id: letter.id,
+    text: letter.body,
+    at: letter.createdAt,
+    teacherName: letter.teacherName,
+    unread: !letter.read,
+  }));
+  const lettersOn = (date: string) => [
+    ...letters.filter((letter) => letter.at.slice(0, 10) === date),
+    ...messages.filter((message) => message.at.slice(0, 10) === date),
+  ];
+  const retroDates = new Set([
+    ...(retro?.retrospects ?? []).map((item) => item.reflectDate),
+    ...olderRows.map((row) => row.reflectDate),
+  ]);
 
   return (
     <div
-      className="shell:px-10 shell:pt-8 shell:pb-16 mx-auto flex w-full max-w-295 flex-col gap-12 px-4 pt-4 pb-10"
+      className="shell:px-10 shell:pt-8 shell:pb-16 shell:gap-10 mx-auto flex w-full max-w-295 flex-col gap-7 px-4 pt-4 pb-10"
       data-testid="performance-page"
+      // 시안 perf.html: 바탕은 흰색이다(셸 바탕 베이지를 이 화면에서만 바꾼다)
+      data-odok-white=""
     >
       {/* 시안 perf.html: 제목과 부제는 붙어 있고 아래 구획과만 간격이 벌어진다 */}
       <div className="flex flex-col gap-2">
-        <div className="gap-content-gap flex flex-wrap items-center">
+        <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-odok-ptitle text-text-main font-black tracking-tight">
             내 성과
           </h1>
@@ -219,7 +241,12 @@ export const PerformancePage = () => {
           </>
         )}
       </ScreenState>
-      <TeacherLettersSection />
+      <TeacherLettersSection
+        letters={letters.filter(
+          (letter) => !retroDates.has(letter.at.slice(0, 10))
+        )}
+        onOpen={(id) => void teacherLetters.open(id)}
+      />
       <RetroSection
         title={retroTitle}
         onLoadOlder={() => void loadOlder()}
@@ -231,12 +258,14 @@ export const PerformancePage = () => {
             mood: item.mood,
             text: item.content,
             aiSummary: item.aiSummary,
-            teacherLetters: messages.filter(
-              (message) => message.at.slice(0, 10) === item.reflectDate
-            ),
+            teacherLetters: lettersOn(item.reflectDate),
           })),
-          ...olderRows,
+          ...olderRows.map((row) => ({
+            ...row,
+            teacherLetters: lettersOn(row.reflectDate),
+          })),
         ]}
+        onOpenLetter={(id) => void teacherLetters.open(id)}
         summary={retro?.aiSummary ?? null}
       />
       {/* 시안 perf.html:102 '주마다 묶어 보기': 주 · 종류별 횟수 · 사진 · 내 한 줄 · 선생님 한마디(값이 없는 칸은 빈 문구). */}

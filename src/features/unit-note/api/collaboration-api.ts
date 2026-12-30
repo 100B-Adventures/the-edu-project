@@ -1,3 +1,4 @@
+import { dto } from '@/entities/unit-note';
 import { api } from '@/shared/api';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 import { z } from 'zod';
@@ -131,9 +132,10 @@ export const collaborationApi = {
     );
   },
   /** 저장된 판 목록(오래된 판부터). handwriting = 저장 당시 {text, strokes} JSON. */
-  versions: async (pageId: number) => {
+  versions: async (pageId: number, options?: { ownNotice?: boolean }) => {
     const response = await api.private.get(
-      `/student/unit-notes/pages/${pageId}/versions`
+      `/student/unit-notes/pages/${pageId}/versions`,
+      options
     );
     return unwrapEnvelope(
       response,
@@ -155,11 +157,17 @@ export const collaborationApi = {
   ) => {
     const response = await api.private.post(
       `/student/unit-notes/${nodeId}/pages/${pageId}/versions`,
-      { kind: 'REVISION', handwriting, ...(mediaId ? { mediaId } : {}) }
+      { kind: 'REVISION', handwriting, ...(mediaId ? { mediaId } : {}) },
+      // 저장하는 두 화면(쓰기·노트 상세)이 실패 안내를 직접 띄운다.
+      { ownNotice: true }
     );
     return unwrapEnvelope(
       response,
-      z.object({ id: z.number(), versionNo: z.number() })
+      z.object({
+        id: z.number(),
+        versionNo: z.number(),
+        reward: dto.reward,
+      })
     );
   },
 };

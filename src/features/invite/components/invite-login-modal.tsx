@@ -33,7 +33,7 @@ export const InviteLoginModal = ({
           </button>
           <div className="tablet:gap-4 flex w-full flex-col gap-1">
             <Dialog.Title className="font-body2-heading tablet:font-headline1-heading text-gray-12 text-center">
-              디에듀에 로그인하시겠습니까?
+              오독공에 로그인하시겠습니까?
             </Dialog.Title>
             <p className="font-label-normal tablet:font-headline2-normal text-gray-10 text-center">
               스터디룸에 참여하려면 로그인이 필요해요.

@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 
 import { type ChallengeSolution } from '@/entities/open-challenge';
+import { useSolutionViewCostQuery } from '@/features/point/hooks/use-point';
 import { Button, Dialog } from '@/shared/components/ui';
 import { TriangleAlert } from 'lucide-react';
 
@@ -26,13 +27,24 @@ export const useSolutionGate = ({
   attemptId,
   ensureAttempt,
   onViewed,
+  challengeId,
 }: {
   attemptId: string | null;
+  challengeId?: number | null;
   ensureAttempt?: () => Promise<string>;
   onViewed?: () => void;
 }): SolutionGate => {
-  const askCopy = solutionAskCopy(false, SOLUTION_COST);
   const [open, setOpen] = useState(false);
+  // 값은 서버가 정한다. 창을 열 때 묻고, 답을 받기 전에는 30 으로 안내한다.
+  const { data: viewCost } = useSolutionViewCostQuery({
+    enabled: open,
+    attemptId,
+    challengeId,
+  });
+  const askCopy = solutionAskCopy(
+    viewCost?.free ?? false,
+    viewCost?.cost || SOLUTION_COST
+  );
   const [solution, setSolution] = useState<ChallengeSolution | null>(null);
   const proceedRef = useRef<(() => void) | undefined>(undefined);
   const mutation = useChallengeSolutionMutation();

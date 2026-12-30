@@ -12,7 +12,7 @@ export const homeMetadata: Metadata = {
     'AI 코치',
     '수학 문제',
     '오픈챌린지',
-    '디에듀',
+    '오독공',
   ],
   alternates: { canonical: `${SITE_CONFIG.url}/welcome` },
 
@@ -20,7 +20,8 @@ export const homeMetadata: Metadata = {
   openGraph: {
     locale: 'ko_KR',
     title: `${SITE_CONFIG.name} | ${SITE_CONFIG.description}`,
-    description: '많이가 아니라 제대로 풀어야 오른다. 제대로 푼 만큼 채워지는 약점 지도',
+    description:
+      '많이가 아니라 제대로 풀어야 오른다. 제대로 푼 만큼 채워지는 약점 지도',
     url: `${SITE_CONFIG.url}/welcome`,
     siteName: SITE_CONFIG.name,
     type: 'website',
@@ -36,7 +37,8 @@ export const homeMetadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: `${SITE_CONFIG.name} | ${SITE_CONFIG.description}`,
-    description: '많이가 아니라 제대로 풀어야 오른다. 제대로 푼 만큼 채워지는 약점 지도',
+    description:
+      '많이가 아니라 제대로 풀어야 오른다. 제대로 푼 만큼 채워지는 약점 지도',
     images: [SITE_CONFIG.ogImage],
   },
   robots: {

@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react';
+import { toast } from 'react-toastify';
 
-import { type PhotoObject, type Stroke } from '@/shared/components/drawing';
+import {
+  type PhotoObject,
+  PhotoUploadError,
+  type Stroke,
+} from '@/shared/components/drawing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useNoteInk } from './note-ink';
 
@@ -120,7 +125,7 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
     // 1) 사진을 붙이고 저장: 판 JSON v2 에 사진 개체(mediaId·자리·크기)가 실린다.
     mocks.versions.mockResolvedValue([]);
     const first = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
-    await waitFor(() => expect(first.result.current.canAttachPhoto).toBe(true));
+    await waitFor(() => expect(first.result.current.locked).toBe(false));
     expect(await attach(first)).toBe(true);
     expect(first.result.current.photos).toHaveLength(1);
     act(() => first.result.current.add(stroke('a')));
@@ -139,6 +144,7 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
       urls: { 'media-photo': 'https://cdn.example/photo.jpg' },
     });
     mocks.versions.mockResolvedValue([
+      { id: 2, versionNo: 2, handwriting: null }, // 옛 판은 본문 없이 온다
       { id: 1, versionNo: 3, handwriting: saved },
     ]);
     const second = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
@@ -369,4 +375,421 @@ describe('노트 상세 펜: 사진 참조 저장·복원과 쪽 넘김 경쟁',
       expect(mocks.clearDraft).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('B2 올린 사진 쪽의 옛 종이 사진은 저장해도 남는다', () => {
+    const legacyObject = {
+      id: 'old',
+      mediaId: null,
+      x: 0,
+      y: 0,
+      w: 1,
+      ar: 1,
+      src: 'data:image/jpeg;base64,AAAA',
+      legacy: true,
+    };
+    const open = async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => ({ blob: async () => new Blob(['p']) }))
+      );
+      mocks.legacy.mockResolvedValue(legacyObject);
+      mocks.versions.mockResolvedValue([
+        {
+          id: 1,
+          versionNo: 2,
+          handwriting: savedJson({ paperPhoto: legacyObject.src }),
+        },
+      ]);
+      const view = renderHook(() => useNoteInk(12, 91, 'UPLOAD', true, true), {
+        wrapper,
+      });
+      await waitFor(() => expect(view.result.current.photos).toHaveLength(1));
+      await waitFor(() => expect(view.result.current.locked).toBe(false));
+      act(() => view.result.current.add(stroke('b')));
+      return view;
+    };
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('T-NINK-B2-1 저장한 새 판에 사진이 mediaId 로 실리고 올린 원본 그림은 새로 만들지 않는다', async () => {
+      const view = await open();
+      await act(async () => view.result.current.save());
+      await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+      const [, , handwriting, mediaId] = mocks.saveVersion.mock.calls[0]!;
+      expect(JSON.parse(handwriting as string).photos).toEqual([
+        expect.objectContaining({ mediaId: 'media-photo' }),
+      ]);
+      expect(mediaId).toBeUndefined();
+      expect(mocks.upload).not.toHaveBeenCalled();
+    });
+
+    const savedDocAt = async (
+      view: { result: { current: { save: () => void } } },
+      at = 0
+    ) => {
+      await act(async () => view.result.current.save());
+      await waitFor(() =>
+        expect(mocks.saveVersion).toHaveBeenCalledTimes(at + 1)
+      );
+      return JSON.parse(mocks.saveVersion.mock.calls[at]![2] as string);
+    };
+
+    it('T-NINK-B3-1 옛 사진을 개체로 옮겨 저장하면 옮겨 다뤘다는 표시가 실린다', async () => {
+      const view = await open();
+      expect((await savedDocAt(view)).legacyPhotoMoved).toBe(true);
+    });
+
+    it('T-NINK-B3-2 학생이 옛 사진을 지우고 저장해도 표시가 실리고 초안에도 남는다', async () => {
+      const view = await open();
+      act(() => view.result.current.photoActions.remove('old'));
+      await act(async () => view.result.current.keepDraft());
+      expect(
+        JSON.parse(mocks.saveDraft.mock.calls.at(-1)![1] as string).legacyMoved
+      ).toBe(true);
+      const doc = await savedDocAt(view);
+      expect(doc.photos).toEqual([]);
+      expect(doc.legacyPhotoMoved).toBe(true);
+    });
+
+    it('T-NINK-B3-3 옛 사진이 없는 판에 새 사진을 붙여 저장하면 표시를 넣지 않는다', async () => {
+      mocks.versions.mockResolvedValue([
+        { id: 1, versionNo: 2, handwriting: savedJson({}) },
+      ]);
+      const view = renderHook(() => useNoteInk(12, 91, 'UPLOAD', true, true), {
+        wrapper,
+      });
+      await waitFor(() => expect(view.result.current.locked).toBe(false));
+      expect(await attach(view)).toBe(true);
+      expect(await savedDocAt(view)).not.toHaveProperty('legacyPhotoMoved');
+    });
+
+    it('T-NINK-B3-4 표시가 있는 판을 이어 저장하면 표시가 이어진다', async () => {
+      mocks.versions.mockResolvedValue([
+        {
+          id: 1,
+          versionNo: 2,
+          handwriting: savedJson({ legacyPhotoMoved: true }),
+        },
+      ]);
+      const view = renderHook(() => useNoteInk(12, 91, 'UPLOAD', true, true), {
+        wrapper,
+      });
+      await waitFor(() => expect(view.result.current.locked).toBe(false));
+      act(() => view.result.current.add(stroke('b')));
+      expect((await savedDocAt(view)).legacyPhotoMoved).toBe(true);
+    });
+
+    it('T-NINK-B3-5 거절: 옛 사진이 빠진 초안을 이어 저장하면 표시를 넣지 않는다', async () => {
+      mocks.loadDraft.mockResolvedValue(
+        JSON.stringify({ base: 2, strokes: [stroke('a')], photos: [] })
+      );
+      const view = await (async () => {
+        mocks.legacy.mockResolvedValue(legacyObject);
+        mocks.versions.mockResolvedValue([
+          {
+            id: 1,
+            versionNo: 2,
+            handwriting: savedJson({ paperPhoto: legacyObject.src }),
+          },
+        ]);
+        const hook = renderHook(
+          () => useNoteInk(12, 91, 'UPLOAD', true, true),
+          { wrapper }
+        );
+        await waitFor(() => expect(hook.result.current.locked).toBe(false));
+        return hook;
+      })();
+      expect(await savedDocAt(view)).not.toHaveProperty('legacyPhotoMoved');
+    });
+
+    it('T-NINK-M1 저장이 실패해 다시 저장해도 같은 사진은 한 번만 올린다', async () => {
+      mocks.saveVersion.mockRejectedValueOnce(new Error('network'));
+      const view = await open();
+      await act(async () => view.result.current.save());
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      expect(view.result.current.photos[0]?.mediaId).toBe('media-photo');
+      const doc = await savedDocAt(view, 1);
+      expect(doc.photos).toEqual([
+        expect.objectContaining({ mediaId: 'media-photo' }),
+      ]);
+      expect(mocks.uploadPhoto).toHaveBeenCalledTimes(1);
+    });
+
+    it('T-NINK-B2-2 거절: 사진 올리기가 실패하면 저장하지 않고 알리며 획과 사진이 남는다', async () => {
+      mocks.uploadPhoto.mockRejectedValue(new PhotoUploadError('network'));
+      const view = await open();
+      await act(async () => view.result.current.save());
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      expect(mocks.saveVersion).not.toHaveBeenCalled();
+      expect(view.result.current.photos).toHaveLength(1);
+      expect(view.result.current.strokes).toHaveLength(2);
+    });
+
+    it('T-NINK-B2-3 쓰기 화면에서 옮긴 초안의 사진(dataUrl 만)도 저장 뒤 남는다', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => ({ blob: async () => new Blob(['p']) }))
+      );
+      mocks.versions.mockResolvedValue([]);
+      mocks.loadDraft.mockResolvedValue(
+        JSON.stringify({
+          strokes: [stroke('a')],
+          photos: [
+            {
+              id: 'd1',
+              mediaId: null,
+              x: 0,
+              y: 0,
+              w: 1,
+              ar: 1,
+              dataUrl: legacyObject.src,
+            },
+          ],
+        })
+      );
+      const view = renderHook(() => useNoteInk(12, 91, 'UPLOAD'), {
+        wrapper,
+      });
+      await waitFor(() => expect(view.result.current.photos).toHaveLength(1));
+      await waitFor(() => expect(view.result.current.saving).toBe(false));
+      await act(async () => view.result.current.save());
+      await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+      expect(
+        JSON.parse(mocks.saveVersion.mock.calls[0]![2] as string).photos
+      ).toEqual([expect.objectContaining({ mediaId: 'media-photo' })]);
+    });
+  });
+});
+
+describe('저장본보다 앞선 기기 초안(M-07)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.photoUrls.mockResolvedValue({ urls: {} });
+    mocks.upload.mockResolvedValue({ mediaId: 'media-1' });
+    mocks.versions.mockResolvedValue([
+      { id: 2, versionNo: 2, handwriting: savedJson({}) },
+    ]);
+  });
+  const oldDraft = (base?: number) =>
+    JSON.stringify({ base, strokes: [stroke('old'), stroke('old2')] });
+  const open = async () => {
+    const hook = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
+    await waitFor(() => expect(mocks.loadDraft).toHaveBeenCalled());
+    await act(async () => undefined);
+    return hook;
+  };
+
+  it.each([
+    ['판 번호가 낮은', 1],
+    ['판 번호가 없는 옛', undefined],
+  ])(
+    'T-INK-STALE-1 %s 초안은 저장본 위에 깔지 않고 묻는다',
+    async (_name, base) => {
+      mocks.loadDraft.mockResolvedValue(oldDraft(base));
+      const hook = await open();
+      expect(hook.result.current.strokes.map((s) => s.id)).toEqual(['a']);
+      expect(hook.result.current.dirty).toBe(false);
+      expect(hook.result.current.staleDraft).toBe(true);
+      expect(mocks.clearDraft).not.toHaveBeenCalled();
+      act(() => hook.result.current.resumeDraft());
+      expect(hook.result.current.strokes.map((s) => s.id)).toEqual([
+        'old',
+        'old2',
+      ]);
+      expect(hook.result.current.dirty).toBe(true);
+    }
+  );
+
+  it('T-INK-STALE-2 지금 판에서 쓴 초안은 전처럼 이어서 깐다', async () => {
+    mocks.loadDraft.mockResolvedValue(oldDraft(2));
+    const hook = await open();
+    expect(hook.result.current.strokes).toHaveLength(2);
+    expect(hook.result.current.staleDraft).toBe(false);
+  });
+
+  it('T-INK-STALE-3 지우면 저장본이 남고 초안 칸을 비운다', async () => {
+    mocks.loadDraft.mockResolvedValue(oldDraft(1));
+    const hook = await open();
+    act(() => hook.result.current.discardDraft());
+    expect(mocks.clearDraft).toHaveBeenCalledWith('view:12:91');
+    expect(hook.result.current.staleDraft).toBe(false);
+    expect(hook.result.current.strokes.map((s) => s.id)).toEqual(['a']);
+  });
+});
+
+describe('저장 안 한 글이 사라지는 순서(#935 B1·B2)', () => {
+  const saved = [{ id: 2, versionNo: 2, handwriting: savedJson({}) }];
+  const draft = (base: number) =>
+    JSON.stringify({ base, strokes: [stroke('mine')] });
+  const ids = (hook: { result: { current: { strokes: Stroke[] } } }) =>
+    hook.result.current.strokes.map((s) => s.id);
+  const sleep = (ms: number) =>
+    act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const mount = (client: QueryClient) =>
+    renderHook(({ page }) => useNoteInk(12, page, 'PEN'), {
+      initialProps: { page: 91 },
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+  const client = () =>
+    new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.photoUrls.mockResolvedValue({ urls: {} });
+    mocks.upload.mockResolvedValue({ mediaId: 'media-1' });
+    mocks.saveVersion.mockResolvedValue({ id: 3, versionNo: 3 });
+    mocks.saveDraft.mockResolvedValue(undefined);
+    mocks.loadDraft.mockResolvedValue(draft(2));
+  });
+
+  it('T-INK-LOAD-1 다시 읽기가 실패해도 캐시의 저장본과 초안을 깐다', async () => {
+    const cache = client();
+    cache.setQueryData(['unit-note', 'page-versions', 91], saved);
+    mocks.versions.mockRejectedValue(new Error('500'));
+    const hook = mount(cache);
+    await waitFor(() => expect(ids(hook)).toEqual(['mine']));
+  });
+
+  it('T-INK-LOAD-2 캐시도 없이 실패하면 손·저장·초안 쓰기를 막고, 다시 불러오면 초안이 그대로 온다', async () => {
+    mocks.versions.mockRejectedValue(new Error('500'));
+    const hook = mount(client());
+    await waitFor(() => expect(mocks.versions).toHaveBeenCalled());
+    await sleep(50);
+    act(() => hook.result.current.add(stroke('new')));
+    await sleep(2300);
+    expect(mocks.saveDraft).not.toHaveBeenCalled();
+    expect(hook.result.current.saving).toBe(true);
+    expect(hook.result.current.clean).toBe(false);
+    act(() => hook.result.current.save());
+    expect(mocks.saveVersion).not.toHaveBeenCalled();
+    expect(hook.result.current.loadFailed).toBe(true);
+    mocks.versions.mockResolvedValue(saved);
+    act(() => hook.result.current.retry());
+    await waitFor(() => expect(ids(hook)).toEqual(['mine']));
+  });
+
+  it('T-INK-LOAD-3 읽는 동안 그은 획은 받지 않고 초안을 덮지 않는다', async () => {
+    const list = deferred<typeof saved>();
+    mocks.versions.mockReturnValue(list.promise);
+    const hook = mount(client());
+    act(() => hook.result.current.add(stroke('early')));
+    await sleep(2300);
+    expect(mocks.saveDraft).not.toHaveBeenCalled();
+    await act(async () => list.resolve(saved));
+    await waitFor(() => expect(ids(hook)).toEqual(['mine']));
+  });
+
+  it('T-INK-LOAD-4 이어 쓰기/지우기를 묻는 동안에는 초안 칸에 쓰지 않는다', async () => {
+    const list = deferred<typeof saved>();
+    mocks.versions.mockReturnValue(list.promise);
+    mocks.loadDraft.mockResolvedValue(draft(1));
+    const hook = mount(client());
+    act(() => hook.result.current.add(stroke('early')));
+    await act(async () => list.resolve(saved));
+    await waitFor(() => expect(hook.result.current.staleDraft).toBe(true));
+    act(() => hook.result.current.add(stroke('while-asking')));
+    await sleep(2300);
+    expect(mocks.saveDraft).not.toHaveBeenCalled();
+    expect(ids(hook)).toEqual(['a']);
+  });
+
+  it('T-INK-LOAD-5 쓰고 2초 안에 쪽을 넘겨도 그 쪽의 초안이 남는다', async () => {
+    mocks.versions.mockResolvedValue(saved);
+    mocks.loadDraft.mockResolvedValue(null);
+    const hook = mount(client());
+    await waitFor(() => expect(ids(hook)).toEqual(['a']));
+    await sleep(20);
+    act(() => hook.result.current.add(stroke('b')));
+    hook.rerender({ page: 92 });
+    await waitFor(() => expect(mocks.saveDraft).toHaveBeenCalled());
+    expect(mocks.saveDraft.mock.calls[0]?.[0]).toBe('view:12:91');
+    const kept = JSON.parse(mocks.saveDraft.mock.calls[0]?.[1] as string);
+    expect(kept.base).toBe(2);
+    expect(kept.strokes.map((s: Stroke) => s.id)).toEqual(['a', 'b']);
+  });
+
+  it('T-INK-LOAD-6 초안 칸을 못 읽었으면 자동 저장이 덮지 않는다', async () => {
+    mocks.versions.mockResolvedValue(saved);
+    mocks.loadDraft.mockImplementation(
+      async (_key: string, onError?: () => void) => {
+        onError?.();
+        return null;
+      }
+    );
+    const hook = mount(client());
+    await waitFor(() => expect(ids(hook)).toEqual(['a']));
+    await sleep(20);
+    act(() => hook.result.current.add(stroke('b')));
+    await sleep(2300);
+    expect(mocks.saveDraft).not.toHaveBeenCalled();
+    expect(hook.result.current.canKeepDraft).toBe(false);
+  });
+
+  it('T-INK-LOAD-7 저장하는 사이 쪽을 넘기면 저장한 쪽의 초안만 치운다', async () => {
+    mocks.versions.mockResolvedValue(saved);
+    mocks.loadDraft.mockResolvedValue(null);
+    const result = deferred<{ id: number; versionNo: number }>();
+    mocks.saveVersion.mockReturnValue(result.promise);
+    const hook = mount(client());
+    await waitFor(() => expect(ids(hook)).toEqual(['a']));
+    await sleep(20);
+    act(() => hook.result.current.add(stroke('b')));
+    act(() => hook.result.current.save());
+    await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+    hook.rerender({ page: 92 });
+    await act(async () => result.resolve({ id: 3, versionNo: 3 }));
+    await waitFor(() => expect(mocks.clearDraft).toHaveBeenCalled());
+    expect(mocks.clearDraft.mock.calls).toEqual([['view:12:91']]);
+  });
+
+  it.each([
+    [
+      '옛 종이 사진을 바꾸지 못함',
+      savedJson({ paperPhoto: 'data:image/jpeg;base64,X' }),
+    ],
+    ['저장 판을 해석하지 못함', '{깨진 값'],
+  ])(
+    'T-INK-UNREAD-1 %s: 잠긴 채로 두고 저장하지 않는다',
+    async (_name, handwriting) => {
+      mocks.loadDraft.mockReset();
+      mocks.loadDraft.mockResolvedValue(null);
+      mocks.legacy.mockResolvedValue(null);
+      mocks.versions.mockResolvedValue([{ id: 1, versionNo: 3, handwriting }]);
+      const hook = renderHook(() => useNoteInk(12, 91, 'PEN'), { wrapper });
+      await waitFor(() => expect(mocks.versions).toHaveBeenCalled());
+      // 복원과 초안 읽기가 끝날 시간
+      await act(() => new Promise((done) => setTimeout(done, 500)));
+      expect(hook.result.current.locked).toBe(true);
+      act(() => hook.result.current.add(stroke('new')));
+      await act(async () => void (await hook.result.current.save()));
+      expect(mocks.saveVersion).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])(
+    'T-NINK-REPLACED 올린 사진 쪽 그림은 옛 저장이 바꾼 쪽(%s)에서만 감춘다',
+    async (replaced, hidden) => {
+      mocks.versions.mockResolvedValue([
+        {
+          id: 1,
+          versionNo: 1,
+          handwriting: JSON.stringify({
+            v: 2,
+            strokes: [stroke('a')],
+            photos: [],
+          }),
+        },
+      ]);
+      const view = renderHook(
+        () => useNoteInk(12, 91, 'UPLOAD', true, replaced),
+        { wrapper }
+      );
+      await waitFor(() => expect(view.result.current.strokes).toHaveLength(1));
+      expect(view.result.current.hideImage).toBe(hidden);
+    }
+  );
 });

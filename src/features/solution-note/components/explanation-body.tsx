@@ -2,6 +2,7 @@
 
 import { Skeleton } from '@/shared/components/loading';
 import { EdgeCard } from '@/shared/components/ui/edge-card';
+import { getApiError } from '@/shared/lib';
 
 import type { useSolutionExplanationQuery } from '../hooks/use-solution-note';
 
@@ -47,7 +48,17 @@ export const ExplanationBody = ({
     data-testid="explanation-body"
   >
     {explanationQuery.isPending && <Skeleton.Block className="h-40 w-full" />}
-    {explanationQuery.isError && (
+    {explanationQuery.isError &&
+      getApiError(explanationQuery.error)?.code === 'SOLUTION_NOT_AVAILABLE' && (
+        <p
+          data-testid="explanation-none"
+          className="font-body1-normal text-text-sub1"
+        >
+          해설이 아직 없어요. 낸 풀이는 그대로 저장됐어요.
+        </p>
+      )}
+    {explanationQuery.isError &&
+      getApiError(explanationQuery.error)?.code !== 'SOLUTION_NOT_AVAILABLE' && (
       <EdgeCard
         testId="explanation-error"
         title="해설을 불러오지 못했어요"

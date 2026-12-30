@@ -1,4 +1,5 @@
 import { cn } from '@/shared/lib';
+import { routeSlot } from '@/shared/lib/route-slot';
 
 type ColumnLayoutProps = React.ComponentPropsWithRef<'div'>;
 
@@ -11,7 +12,7 @@ const ColumnLayout = ({ className, children, ...props }: ColumnLayoutProps) => {
       )}
       {...props}
     >
-      {children}
+      {routeSlot(children)}
     </main>
   );
 };
@@ -47,7 +48,7 @@ const ColumnLayoutRight = ({
       className={cn('desktop:max-w-room-content-max w-full min-w-0', className)}
       {...props}
     >
-      {children}
+      {routeSlot(children)}
     </section>
   );
 };

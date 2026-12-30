@@ -48,7 +48,8 @@ export const StudyNotesDialog = ({
   const { mutate: updateStudyNote, isPending: isUpdating } =
     useUpdateStudyNote();
   // const { mutate: removeNoteMutate } = useRemoveNoteFromGroup();
-  const { mutate: removeNoteMutate } = useRemoveStudyNote();
+  const { mutate: removeNoteMutate, isPending: isRemoving } =
+    useRemoveStudyNote();
 
   if (isPending) {
     return <div>Loading...</div>;
@@ -151,6 +152,7 @@ export const StudyNotesDialog = ({
           open
           dispatch={dispatch}
           onDelete={handleNoteDelete}
+          pending={isRemoving}
           title="수업 노트를 삭제하시겠습니까?"
           description="삭제된 수업노트는 복구할 수 없습니다."
         />

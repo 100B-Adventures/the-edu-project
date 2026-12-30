@@ -8,16 +8,14 @@ import {
   repository,
   unitNoteKeys,
 } from '@/entities/unit-note';
-import {
-  serializeInkDocument,
-  useDrawingUpload,
-} from '@/shared/components/drawing';
+import { useDrawingUpload } from '@/shared/components/drawing';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+import { OWN_NOTICE, rejectionReason } from '@/shared/lib/is-globally-notified';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { type AddWhere, canAdd, insertPosition } from '../lib/page-ops';
+import { addedPageText, insertBlankPage } from '../lib/insert-blank-page';
+import type { AddWhere } from '../lib/page-ops';
 
-const PAPER = { w: 1200, h: 1600 };
 const UNDO_MS = 7000;
 
 /**
@@ -31,7 +29,7 @@ export const usePageOps = (
   goTo: (index: number) => void
 ) => {
   const queryClient = useQueryClient();
-  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
+  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE', OWN_NOTICE);
   const [busy, setBusy] = useState(false);
   const total = pages.length;
 
@@ -45,15 +43,20 @@ export const usePageOps = (
     setBusy(true);
     try {
       await job();
-    } catch {
-      showBottomToast(failText);
+    } catch (error) {
+      showBottomToast(rejectionReason(error) ?? failText);
     } finally {
       setBusy(false);
     }
   };
 
   const moveTo = async (pageId: number, position: number) => {
-    const library = await repository.updatePage(nodeId, pageId, { position });
+    const library = await repository.updatePage(
+      nodeId,
+      pageId,
+      { position },
+      OWN_NOTICE
+    );
     done(library);
     return library;
   };
@@ -66,38 +69,25 @@ export const usePageOps = (
   const addBlank = (where: AddWhere, at = index) =>
     run(async () => {
       if (!(await commitPending())) return;
-      const count = pagesNow().length;
-      if (!canAdd(count)) return;
-      const position = insertPosition(where, at, count);
-      const uploaded = await drawingUpload.uploadDrawingAsync({
-        strokes: [],
-        photos: [],
-        paper: PAPER,
-        urls: undefined,
-        blank: true,
+      const added = await insertBlankPage({
+        count: pagesNow().length,
+        where,
+        at,
+        upload: drawingUpload.uploadDrawingAsync,
+        append: async (input) => {
+          const library = await repository.appendPages(
+            nodeId,
+            input,
+            OWN_NOTICE
+          );
+          done(library);
+          return library;
+        },
+        move: moveTo,
       });
-      let library = await repository.appendPages(nodeId, {
-        pages: [
-          {
-            source: 'PEN',
-            mediaId: uploaded.mediaId,
-            cover: false,
-            handwriting: serializeInkDocument({
-              text: '',
-              strokes: [],
-              photos: [],
-              paper: PAPER,
-            }),
-          },
-        ],
-      });
-      done(library);
-      const created = library.detail?.pages.at(-1);
-      if (created && position <= count) {
-        library = await moveTo(created.pageId, position);
-      }
-      goTo(position - 1);
-      showBottomToast(`${position}쪽을 새로 넣었어요`, { aboveTools: true });
+      if (!added) return;
+      goTo(added.position - 1);
+      showBottomToast(addedPageText(added), { aboveTools: true });
     }, '쪽을 넣지 못했어요. 다시 시도해 주세요.');
 
   const move = (from: number, to: number) =>
@@ -178,7 +168,9 @@ export const usePageOps = (
       timer: setTimeout(() => void flush.current(), UNDO_MS),
     };
     // 보던 쪽을 지키며 지운다(시안 note-view.html delAt): 앞쪽을 지우면 한 칸 당기고, 뒤쪽을 지우면 그대로.
-    goTo(at < index ? index - 1 : at === index ? Math.min(at, total - 2) : index);
+    goTo(
+      at < index ? index - 1 : at === index ? Math.min(at, total - 2) : index
+    );
     showBottomToast(`${at + 1}쪽을 지웠어요`, {
       aboveTools: true,
       action: {

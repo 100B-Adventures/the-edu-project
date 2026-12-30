@@ -26,7 +26,7 @@ vi.mock('@/features/schedule/hooks/use-schedule', () => ({
       isPending: false,
       isError: mocks.createError,
     },
-    remove: { mutate: mocks.remove },
+    remove: { mutateAsync: mocks.remove },
   }),
 }));
 
@@ -230,7 +230,7 @@ describe('day.plan 시간 축 구조 (FDD 3.0.7 §19.16)', () => {
 
     await user.click(screen.getByTestId('week-block-7'));
     await user.click(screen.getByRole('button', { name: '블록 7 삭제' }));
-    expect(mocks.remove).toHaveBeenCalledWith(7, expect.anything());
+    expect(mocks.remove).toHaveBeenCalledWith(7);
   });
 
   it('T-FRM-12b 종류 칩 5개가 시안 순서(개념노트·풀이노트·백지·N회독·기타)로 있다', () => {

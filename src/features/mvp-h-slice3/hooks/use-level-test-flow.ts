@@ -13,6 +13,7 @@ import type {
   LevelSession,
   LevelStartInput,
 } from '../model/types';
+import { useLevelResultPoll } from './use-level-result-poll';
 
 const RESUME_KEY = 'odokgong.level.resume-v1';
 
@@ -58,6 +59,27 @@ const isExpired = (error: unknown) =>
 const isClosed = (error: unknown) =>
   axios.isAxiosError(error) && errorCode(error) === 'LEVEL_TEST_CLOSED';
 
+/** 응답 자체를 못 받은 실패만 연결 문제다. */
+const isOffline = (error: unknown) =>
+  axios.isAxiosError(error) && !error.response;
+
+/** 접수 뒤 다시 읽어야 하는데 못 읽은 상태. resume 은 문제 조회, result 는 결과 조회에서 막혔다. */
+export type LevelLoadFailure = {
+  testId: number;
+  stage: 'resume' | 'result';
+  offline: boolean;
+  count: number;
+};
+
+const failedAgain =
+  (testId: number, stage: LevelLoadFailure['stage'], offline: boolean) =>
+  (previous: LevelLoadFailure | null): LevelLoadFailure => ({
+    testId,
+    stage,
+    offline,
+    count: previous?.testId === testId ? previous.count + 1 : 1,
+  });
+
 const draftsFromProblems = (
   problems: LevelProblem[],
   saved: Record<number, LevelAnswerDraft>
@@ -89,6 +111,11 @@ export const useLevelTestFlow = () => {
   const [problems, setProblems] = useState<LevelProblem[]>([]);
   const [drafts, setDrafts] = useState<Record<number, LevelAnswerDraft>>({});
   const [result, setResult] = useState<LevelResult | null>(null);
+  const [failure, setFailure] = useState<LevelLoadFailure | null>(null);
+  const loadOfflineRef = useRef(false);
+  /** 접수한 테스트의 결과가 404 라서 만료 화면으로 갔다. */
+  const [expiredSubmitted, setExpiredSubmitted] = useState(false);
+  const [readingResult, setReadingResult] = useState(false);
   const [loadingResume, setLoadingResume] = useState(true);
   const [loadingProblems, setLoadingProblems] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -143,6 +170,7 @@ export const useLevelTestFlow = () => {
         persist(nextDrafts);
         return payload;
       } catch (loadError) {
+        loadOfflineRef.current = isOffline(loadError);
         if (isExpired(loadError)) {
           window.localStorage.removeItem(RESUME_KEY);
           setExpired(true);
@@ -157,6 +185,48 @@ export const useLevelTestFlow = () => {
       }
     },
     [persist]
+  );
+
+  const readResult = useCallback(async (testId: number) => {
+    setReadingResult(true);
+    try {
+      setResult(await slice3Repository.levelResult(testId));
+      setFailure(null);
+      setError('');
+    } catch (resultError) {
+      if (isExpired(resultError)) {
+        window.localStorage.removeItem(RESUME_KEY);
+        setExpired(true);
+        setExpiredSubmitted(true);
+        setFailure(null);
+      } else {
+        setFailure(failedAgain(testId, 'result', isOffline(resultError)));
+      }
+    } finally {
+      setReadingResult(false);
+    }
+  }, []);
+
+  /** 문제를 다시 읽고, 이미 접수한 테스트면 결과까지 읽는다. */
+  const resume = useCallback(
+    async (testId: number, drafts: Record<number, LevelAnswerDraft>) => {
+      const payload = await loadProblems(testId, drafts);
+      if (!payload) return false;
+      if (payload.status !== 'IN_PROGRESS') await readResult(testId);
+      else setFailure(null);
+      return true;
+    },
+    [loadProblems, readResult]
+  );
+
+  // 이어 풀던 테스트는 손님 주소, 지난 기록에서 연 결과는 회원 주소로 다시 읽는다.
+  const poll = useLevelResultPoll(
+    result,
+    (testId) =>
+      testId === testIdRef.current
+        ? slice3Repository.levelResult(testId)
+        : slice3Repository.memberLevelResult(testId),
+    setResult
   );
 
   const openSession = useCallback(
@@ -183,12 +253,12 @@ export const useLevelTestFlow = () => {
         })
       );
       if (nextSession.status === 'SUBMITTED') {
-        setResult(await slice3Repository.levelResult(nextSession.testId));
+        await readResult(nextSession.testId);
         return;
       }
       await loadProblems(nextSession.testId, savedDrafts);
     },
-    [loadProblems]
+    [loadProblems, readResult]
   );
 
   useEffect(() => {
@@ -200,22 +270,16 @@ export const useLevelTestFlow = () => {
     testIdRef.current = snapshot.testId;
     profileRef.current = snapshot.profile ?? null;
     setProfile(snapshot.profile ?? null);
-    void loadProblems(snapshot.testId, snapshot.drafts)
-      .then(async (payload) => {
-        if (payload && payload.status !== 'IN_PROGRESS') {
-          setResult(await slice3Repository.levelResult(snapshot.testId));
-        }
-      })
-      .catch((resumeError) => {
-        if (isExpired(resumeError)) {
-          window.localStorage.removeItem(RESUME_KEY);
-          setExpired(true);
-        } else {
-          setError('이전 레벨 테스트를 이어오지 못했어요. 다시 시도해 주세요.');
-        }
+    void resume(snapshot.testId, snapshot.drafts)
+      .then((loaded) => {
+        // 만료면 만료 화면이 먼저다. 그 밖에는 이어오기 실패 화면에서 다시 읽는다.
+        if (!loaded)
+          setFailure(
+            failedAgain(snapshot.testId, 'resume', loadOfflineRef.current)
+          );
       })
       .finally(() => setLoadingResume(false));
-  }, [loadProblems]);
+  }, [resume]);
 
   const start = async (input: LevelStartInput) => {
     setBusy(true);
@@ -272,7 +336,7 @@ export const useLevelTestFlow = () => {
       );
     } catch (saveError) {
       if (isClosed(saveError)) {
-        setResult(await slice3Repository.levelResult(session.testId));
+        await readResult(session.testId);
       } else if (isExpired(saveError)) {
         window.localStorage.removeItem(RESUME_KEY);
         setExpired(true);
@@ -364,16 +428,25 @@ export const useLevelTestFlow = () => {
           declaration
         );
       }
-      setResult(await slice3Repository.submitLevel(session.testId));
+      const photoConsent = profileRef.current?.aiPhotoConsent;
+      setResult(
+        await slice3Repository.submitLevel(
+          session.testId,
+          ...(photoConsent ? ([photoConsent] as const) : [])
+        )
+      );
     } catch (submitError) {
       if (isClosed(submitError)) {
-        setResult(await slice3Repository.levelResult(session.testId));
+        await readResult(session.testId);
       } else if (isExpired(submitError)) {
         window.localStorage.removeItem(RESUME_KEY);
         setExpired(true);
       } else {
+        // 응답을 못 받았으면 서버는 접수했을 수 있다. 다시 누르면 닫힌 테스트의 결과를 읽는다.
         setError(
-          '답안을 접수하지 못했어요. 작성한 내용은 이 기기에 남아 있어요.'
+          isOffline(submitError)
+            ? '접수됐는지 확인하지 못했어요. 작성한 내용은 이 기기에 남아 있어요. 다시 눌러 주세요.'
+            : '답안을 접수하지 못했어요. 작성한 내용은 이 기기에 남아 있어요.'
         );
       }
     } finally {
@@ -390,6 +463,8 @@ export const useLevelTestFlow = () => {
     setProblems([]);
     setDrafts({});
     setResult(null);
+    setFailure(null);
+    setExpiredSubmitted(false);
     setExpired(false);
     setError('');
   };
@@ -411,6 +486,19 @@ export const useLevelTestFlow = () => {
     problems,
     drafts,
     result,
+    loadFailure: result === null ? failure : null,
+    reloading: readingResult || loadingProblems,
+    retryLoad: async () => {
+      if (!failure) return;
+      if (failure.stage === 'result') return readResult(failure.testId);
+      if (!(await resume(failure.testId, readSnapshot()?.drafts ?? {})))
+        setFailure(
+          failedAgain(failure.testId, 'resume', loadOfflineRef.current)
+        );
+    },
+    expiredSubmitted,
+    analysisStalled: poll.stalled,
+    recheckAnalysis: poll.recheck,
     loadingResume,
     loadingProblems,
     busy,
@@ -428,6 +516,6 @@ export const useLevelTestFlow = () => {
     submit,
     restart,
     retryProblems: () =>
-      session ? loadProblems(session.testId, drafts) : Promise.resolve(),
+      session ? resume(session.testId, drafts) : Promise.resolve(),
   };
 };

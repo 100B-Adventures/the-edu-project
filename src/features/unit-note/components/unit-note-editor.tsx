@@ -12,8 +12,14 @@ import {
   type Stroke,
   useDrawingUpload,
 } from '@/shared/components/drawing';
+import {
+  serializeInkDocument,
+  strokeLayout,
+} from '@/shared/components/drawing/lib/ink-document';
 import { Button } from '@/shared/components/ui';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
+import { OWN_NOTICE, rejectionReason } from '@/shared/lib/is-globally-notified';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import {
   FileImage,
@@ -26,6 +32,7 @@ import {
 
 import { useAppendUnitNotePages } from '../hooks/use-unit-note-query';
 import { useUnitNoteUploadRows } from '../hooks/use-unit-note-upload';
+import { noteRewardText } from '../model/note-save-reward';
 
 type UnitNoteEditorProps = {
   nodeId: number;
@@ -48,8 +55,8 @@ export const UnitNoteEditor = ({
     Array<{ pageId: number; versionId: number }>
   >([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE');
-  const appendMutation = useAppendUnitNotePages(nodeId);
+  const drawingUpload = useDrawingUpload('UNIT_NOTE_PAGE', OWN_NOTICE);
+  const appendMutation = useAppendUnitNotePages(nodeId, OWN_NOTICE);
   const shellEnabled = isMvpHShellEnabled();
   const publicNotePublishingEnabled =
     shellEnabled && SHELL_CAPABILITIES.bestNotes;
@@ -73,13 +80,27 @@ export const UnitNoteEditor = ({
     try {
       const uploaded = await drawingUpload.uploadDrawingAsync(strokes);
       const library = await appendMutation.mutateAsync({
-        pages: [{ source: 'PEN', mediaId: uploaded.mediaId, cover: false }],
+        pages: [
+          {
+            source: 'PEN',
+            mediaId: uploaded.mediaId,
+            cover: false,
+            handwriting: serializeInkDocument({
+              text: '',
+              strokes,
+              photos: [],
+              paper: strokeLayout(strokes) ?? { w: 1000, h: 280 },
+            }),
+          },
+        ],
       });
       rememberSavedPages(library);
+      const rewardText = noteRewardText(library.reward);
+      if (rewardText) showBottomToast(rewardText);
       setStrokes([]);
       setDrawingResetVersion((version) => version + 1);
-    } catch {
-      setSaveError('페이지를 저장하지 못했어요.');
+    } catch (error) {
+      setSaveError(rejectionReason(error) ?? '페이지를 저장하지 못했어요.');
     }
   };
 

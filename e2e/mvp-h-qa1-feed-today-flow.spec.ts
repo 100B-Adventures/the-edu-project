@@ -25,7 +25,9 @@ const watch = (page: Page) => {
     if (
       m.type() === 'error' &&
       !m.text().includes('webpack-hmr') &&
-      !/status of 404/.test(m.text()) /* 위 N11·N12 배포 전 404 의 브라우저 줄 */
+      !/status of 404/.test(
+        m.text()
+      ) /* 위 N11·N12 배포 전 404 의 브라우저 줄 */
     )
       consoleErrors.push(m.text());
   });
@@ -35,6 +37,10 @@ const watch = (page: Page) => {
 for (const width of [1440, 390]) {
   test.describe(`mvp-h QA1 사용자 경로 @${width}`, () => {
     test.use({ viewport: { width, height: 900 } });
+    test.skip(
+      process.env.MVP_H_EVIDENCE_PHASE === 'off',
+      '셸 전용: 셸이 꺼지면 /community 는 404 다. 셸 켜짐 단계에서 돈다.'
+    );
 
     test(`pub.feed: 우수 띠 카드 → 노트 화면 (새로고침 뒤 유지) @${width}`, async ({
       page,

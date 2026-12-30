@@ -8,6 +8,7 @@ import { ColumnLayout } from '@/layout/column-layout';
 import { TextEditor, prepareContentForSave } from '@/shared/components/editor';
 import { Button } from '@/shared/components/ui/button';
 import { Form } from '@/shared/components/ui/form';
+import { useReloginDraft } from '@/shared/hooks/use-relogin-draft';
 import { useRole } from '@/shared/hooks/use-role';
 import { trackReplyCreateClick } from '@/shared/lib/analytics';
 import { classifyQnaError, handleApiError } from '@/shared/lib/errors';
@@ -29,13 +30,15 @@ const WriteArea = ({ studyRoomId, contextId }: Props) => {
   const router = useRouter();
 
   const { mutate, isPending } = useWriteQnAMessageMutation(role);
+  const methods = useFormContext<QnAMessageForm>();
   const {
     handleSubmit,
     control,
     reset,
     setError,
     formState: { errors, isValid, isSubmitting },
-  } = useFormContext<QnAMessageForm>();
+  } = methods;
+  const relogin = useReloginDraft(`qna-message:${contextId}`, methods);
 
   const isButtonDisabled = !isValid || isPending || isSubmitting;
 
@@ -68,6 +71,7 @@ const WriteArea = ({ studyRoomId, contextId }: Props) => {
         },
         onError: (error) => {
           handleApiError(error, classifyQnaError, {
+            onSessionExpired: relogin,
             onField: (msg) => {
               setError('content', {
                 type: 'server',

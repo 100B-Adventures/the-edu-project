@@ -137,3 +137,36 @@ describe('FR-50 키워드 맵 화면 계약', () => {
     expect(onDelete).toHaveBeenCalledWith(1);
   });
 });
+
+describe('확인 대기 개념만 있는 지도 자리', () => {
+  const EMPTY = { mode: 'LIST' as const, keywords: [], connections: [] };
+
+  it('T-KM-PENDING-1 확인 대기 제안이 있으면 확인하면 들어간다는 한 줄만 보이고 첫 노트 단추가 없다', () => {
+    render(
+      <KeywordMapView
+        map={EMPTY}
+        hasPendingSuggestions
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText('개념 후보를 확인해 저장하면 지도에 들어가요')
+    ).toBeVisible();
+    expect(screen.queryByRole('link', { name: '첫 노트 쓰기' })).toBeNull();
+    expect(screen.queryByText(/첫 개념노트를 쓰면/)).toBeNull();
+  });
+
+  it('T-KM-PENDING-2 제안이 없으면 첫 노트 안내 그대로다', () => {
+    render(
+      <KeywordMapView
+        map={EMPTY}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByRole('link', { name: '첫 노트 쓰기' })
+    ).toBeInTheDocument();
+  });
+});

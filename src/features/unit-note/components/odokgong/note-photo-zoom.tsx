@@ -37,7 +37,7 @@ export const NotePhotoZoom = ({ src, title, onClose }: Props) => {
       aria-modal="true"
       aria-label="노트 크게 보기"
       data-testid="note-photo-zoom"
-      className="shell:p-6 fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3"
+      className="shell:p-6 fixed inset-0 z-(--z-layer-dialog) flex items-center justify-center bg-black/60 p-3"
     >
       <figure className="rounded-card flex max-h-[92vh] w-full max-w-[min(53.75rem,96vw)] flex-col overflow-hidden bg-white">
         <div

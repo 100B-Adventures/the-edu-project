@@ -42,10 +42,10 @@ export default function WithdrawDialog({ isOpen, onClose }: Props) {
           <>
             <Dialog.Header>
               <Dialog.Title className="mb-7">
-                정말 디에듀를 떠나시나요?
+                정말 오독공을 떠나시나요?
               </Dialog.Title>
               <Dialog.Description>
-                <p>디에듀는 선생님의 열정과 학생의 성장 순간이</p>
+                <p>오독공은 선생님의 열정과 학생의 성장 순간이</p>
                 <p>기록으로 남아 자산이 되는 경험을 만들고 있습니다.</p>
                 <br />
                 <p>
@@ -82,14 +82,14 @@ export default function WithdrawDialog({ isOpen, onClose }: Props) {
                 그동안 함께해 주셔서 감사합니다
               </Dialog.Title>
               <Dialog.Description>
-                <p>디에듀와 함께 만들어온 기록은 여기서 마무리되지만</p>
+                <p>오독공과 함께 만들어온 기록은 여기서 마무리되지만</p>
                 <p>
                   언젠가 다시 학생의 성장과 수업의 순간을 기록하고 싶어질 때
                 </p>
-                <p>디에듀가 그 자리를 지키고 있겠습니다.</p>
+                <p>오독공이 그 자리를 지키고 있겠습니다.</p>
                 <br />
                 <p>
-                  지금까지 함께 쌓아온 기록은 이 순간을 끝으로 디에듀가 잘
+                  지금까지 함께 쌓아온 기록은 이 순간을 끝으로 오독공이 잘
                   정리하겠습니다.
                 </p>
                 <br />

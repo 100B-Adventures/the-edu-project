@@ -13,6 +13,7 @@ import {
 import { DEFAULT_PROFILE_IMAGE, getProfileImageSrc } from '@/shared/constants';
 import { cn } from '@/shared/lib';
 import { trackDedu101StudyroomFeatureClick } from '@/shared/lib/analytics';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { useMemberStore } from '@/store';
 
 import { PublicStudyRoom } from '../types/teacher.types';
@@ -102,11 +103,11 @@ export const StudyRoomCard = ({ studyRoom }: StudyRoomCardProps) => {
               )}
               width={32}
               height={32}
-              alt={`${studyRoom.teacherName} 선생님 프로필 이미지`}
+              alt={`${withTeacherTitle(studyRoom.teacherName)} 프로필 이미지`}
               className="border-line-line1 aspect-square rounded-full border object-cover"
             />
             <span className="font-label-normal">
-              {studyRoom.teacherName} 선생님
+              {withTeacherTitle(studyRoom.teacherName)}
             </span>
             <span className="bg-orange-2 text-orange-7 font-caption-heading rounded-sm px-2 py-1">
               {subjectText}

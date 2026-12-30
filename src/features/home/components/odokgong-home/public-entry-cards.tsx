@@ -5,23 +5,29 @@ import Link from 'next/link';
 import { SHELL_CAPABILITIES } from '@/features/app-shell/model/shell-capabilities';
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { OdokImage } from '@/shared/assets/odok-image';
+import { SectionTitle } from '@/shared/components/ui/page-title';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { ChevronRight, Ticket } from 'lucide-react';
 
-import { HomeStartTabs } from './home-start-tabs';
-
+/* 시안 .sa .st: 모서리 20 · 안여백 20. 1023 이하 2·3번 칸은 번호와 제목이 한 줄(.st:not(.e1)). */
 const STEP_CARD =
-  'border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white';
-const STEP_NO = 'font-caption-heading text-gray-9';
+  'rounded-odok-panel flex gap-2.5 border bg-white p-5 shell:flex-col';
+const STEP_PLAIN = `${STEP_CARD} border-public-line max-shell:flex-row max-shell:flex-wrap max-shell:items-center max-shell:gap-x-3 max-shell:gap-y-1 max-shell:px-4 max-shell:py-3.5`;
+const STEP_NO =
+  'text-gray-9 text-[length:var(--text-odok-ptitle-sub-sm)] font-black';
+const STEP_HEAD =
+  'text-gray-12 text-[length:var(--text-odok-card-head)] leading-snug font-black shell:text-2xl';
+const STEP_BODY = 'text-gray-10 text-base font-[650] max-shell:basis-full';
 const STEP_LINK =
-  'font-label-heading text-orange-11 min-h-touch-min mt-auto inline-flex items-center gap-1';
+  'font-odok-heavy text-odok-cta min-h-touch-min inline-flex items-center gap-1.5 text-base shell:mt-auto';
 
+/** 시안 .sa .ar: 1024 이상은 옆, 1023 이하는 아래를 가리키는 화살표. */
 const Arrow = () => (
   <span
     aria-hidden
-    className="text-gray-8 desktop:flex hidden items-center justify-center"
+    className="text-gray-9 shell:h-auto flex h-7 items-center justify-center"
   >
-    <ChevronRight className="size-6" />
+    <ChevronRight className="max-shell:rotate-90 size-6" />
   </span>
 );
 
@@ -54,21 +60,21 @@ export const PublicEntryCards = ({
   const steps = [
     <article
       key="ebook"
-      className={`${STEP_CARD} border-gray-12 grid grid-cols-[6.5rem_minmax(0,1fr)] items-center border-2`}
+      className={`${STEP_CARD} border-gray-12 shell:grid-cols-[8.25rem_minmax(0,1fr)] shell:gap-4.5 max-shell:p-4 grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-3.5 border-2`}
       data-testid="home-step-ebook"
     >
       <OdokImage
         src={ODOK_ASSETS.illust.ebookHero}
         alt="당신은 1등급을 원하지 않는다 이론편·실전편 표지"
         data-testid="entry-card-image"
-        className="rounded-card aspect-[3/4] w-full object-cover"
+        className="rounded-odok-strip bg-public-tint shell:h-43 h-34 w-full object-contain"
       />
-      <div className="gap-content-gap flex flex-col">
+      <div className="flex h-full flex-col gap-2">
         <span className={STEP_NO}>1 · 전자책</span>
-        <h3 className="font-headline2-heading text-text-main whitespace-pre-line">
+        <h3 className={`${STEP_HEAD} whitespace-pre-line`}>
           {'당신은 1등급을\n원하지 않는다'}
         </h3>
-        <p className="font-body2-normal text-gray-9">
+        <p className="text-gray-10 text-base font-[650]">
           이론편 + 실전편 · 조성진 선생님
         </p>
         <Link
@@ -84,7 +90,7 @@ export const PublicEntryCards = ({
         <Link
           href="/checkout?p=ebook"
           aria-label="전자책 보기"
-          className="font-body2-heading min-h-touch-min rounded-pill bg-odok-cta inline-flex items-center self-start px-5 text-white"
+          className="font-body2-heading min-h-touch-min rounded-pill bg-odok-cta mt-auto inline-flex items-center self-start px-5 text-white"
         >
           전자책 구매하기
         </Link>
@@ -94,16 +100,12 @@ export const PublicEntryCards = ({
       ? [
           <article
             key="level"
-            className={STEP_CARD}
+            className={STEP_PLAIN}
             data-testid="home-step-level"
           >
             <span className={STEP_NO}>2 · 레벨 테스트</span>
-            <h3 className="font-headline2-heading text-text-main">
-              책을 읽고 내 수준을 재요
-            </h3>
-            <p className="font-body2-normal text-gray-9">
-              무료 · 풀이 과정을 AI 가 먼저 봐요
-            </p>
+            <h3 className={STEP_HEAD}>책을 읽고 내 수준을 재요</h3>
+            <p className={STEP_BODY}>무료 · 풀이 과정을 AI 가 먼저 봐요</p>
             <Link
               href="/level"
               className={STEP_LINK}
@@ -119,16 +121,12 @@ export const PublicEntryCards = ({
       : []),
     <article
       key="p58"
-      className={STEP_CARD}
+      className={STEP_PLAIN}
       data-testid="home-step-program"
     >
       <span className={STEP_NO}>{levelOn ? '3' : '2'} · 58일 프로그램</span>
-      <h3 className="font-headline2-heading text-text-main">
-        아무나 받지 않아요
-      </h3>
-      <p className="font-body2-normal text-gray-9">
-        레벨 테스트 뒤 선생님이 확인하고 시작해요
-      </p>
+      <h3 className={STEP_HEAD}>아무나 받지 않아요</h3>
+      <p className={STEP_BODY}>레벨 테스트 뒤 선생님이 확인하고 시작해요</p>
       <Link
         href={programHref}
         aria-label={programLabel}
@@ -143,23 +141,24 @@ export const PublicEntryCards = ({
     </article>,
   ];
   const columns = levelOn
-    ? 'desktop:grid-cols-[minmax(0,1.5fr)_2.5rem_minmax(0,1fr)_2.5rem_minmax(0,1fr)]'
-    : 'desktop:grid-cols-[minmax(0,1.5fr)_2.5rem_minmax(0,1fr)]';
+    ? 'shell:grid-cols-[minmax(0,1.5fr)_2.5rem_minmax(0,1fr)_2.5rem_minmax(0,1fr)]'
+    : 'shell:grid-cols-[minmax(0,1.5fr)_2.5rem_minmax(0,1fr)]';
   return (
     <section
       aria-label="전자책 · 58일 프로그램 · 1:1 수업"
       data-testid="home-offers"
       className="gap-block-gap flex flex-col"
     >
-      <div className="gap-inline-gap flex flex-col">
-        <h2 className="font-headline2-heading text-text-main">
+      {/* 시안 .bk .bh: 1024 이상은 제목과 부제가 같은 줄 */}
+      <div className="shell:flex-row shell:items-baseline shell:gap-3 flex flex-col gap-1">
+        <SectionTitle className="max-shell:text-odok-section">
           전자책부터, 이 순서로 와요
-        </h2>
-        <p className="font-body2-normal text-gray-9">
+        </SectionTitle>
+        <p className="text-gray-10 text-base font-bold">
           읽고 · 내 수준을 재고 · 58일을 시작해요
         </p>
       </div>
-      <div className={`gap-grid-gap grid grid-cols-1 items-stretch ${columns}`}>
+      <div className={`grid grid-cols-1 items-stretch ${columns}`}>
         {steps.map((step, index) => (
           <Fragment key={step.key}>
             {index > 0 && <Arrow />}
@@ -167,31 +166,32 @@ export const PublicEntryCards = ({
           </Fragment>
         ))}
       </div>
+      {/* 시안 .one: 그림 · 글 · 단추. 1023 이하는 단추가 아래 전체 폭. */}
       <div
         data-testid="home-one-to-one"
-        className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+        className="border-public-line rounded-odok-strip flex flex-wrap items-center gap-x-4 gap-y-2.5 border bg-white py-3 pr-4 pl-3"
       >
-        <div className="flex flex-col">
-          <b className="font-body1-heading text-text-main">
+        <OdokImage
+          src={ODOK_ASSETS.icon.profileTeacher}
+          alt="조성진 선생님"
+          className="size-11 rounded-full object-cover"
+        />
+        <div className="shell:flex-1 flex min-w-0 flex-1 flex-col">
+          <b className="text-gray-12 font-odok-heavy text-base">
             지금 조성진 선생님께 수업받고 있나요?
           </b>
-          <small className="font-body2-normal text-gray-9">
+          <small className="text-gray-10 text-sm font-[650]">
             지금 수업받고 있는 학생용 1:1 스터디룸이에요
           </small>
         </div>
         <Link
           href={oneHref}
           data-testid="home-one-to-one-link"
-          className="font-body2-heading min-h-touch-min rounded-pill bg-gray-12 inline-flex w-full items-center justify-center px-5 text-white"
+          className="rounded-pill bg-gray-12 shell:w-auto inline-flex min-h-12 w-full items-center justify-center px-5.5 text-base font-extrabold text-white"
         >
           {oneLabel}
         </Link>
       </div>
-      <HomeStartTabs
-        levelOn={levelOn}
-        lessonHref={oneHref}
-        lessonLabel={track === 'ONE' ? '스터디룸 가기' : '선생님 프로필 보기'}
-      />
     </section>
   );
 };

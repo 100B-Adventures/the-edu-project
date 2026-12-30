@@ -7,12 +7,23 @@
   --spacing-odok-topbar-height-mobile: 56px;
   --spacing-odok-topbar-height-bare-mobile: 52px; /* 시안 .topbar.bare 1023 이하 */
   --spacing-odok-tabbar-height: 64px;
+  /* 하단 탭이 화면 아래에서 실제로 차지하는 높이(아이폰 홈 막대 여백 포함). 탭 위에 놓는 자리는 이 값을 쓴다. */
+  --spacing-odok-tabbar-total: calc(
+    var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom)
+  );
+  /* 시안 p58-day .sw 첫 펜 색(남색). 획 색 값과 같다. */
+  --color-odok-pen-navy: #1d2a52;
   /* 노트 보기 바탕(시안 note-view.html:7 body background) */
   --color-odok-note-bg: #f3f0eb;
   /* 시안 note-view.html .lessonadd(노트 쓰기 · 수업에서 반영) */
   --color-odok-lesson-bg: #fffbe8;
   --color-odok-lesson-line: #e8c45a;
   --color-odok-lesson-label: #9a6a00;
+  --color-odok-invite: #fffaf6; /* 시안 library.html .inv 바탕 */
+  /* 시안 level.html .rx-plan 윗줄 2·3·4번 */
+  --color-odok-plan-2: #ef8a62;
+  --color-odok-plan-3: #f2b59a;
+  --color-odok-plan-4: #2f7d57;
   /* 시안 declare.html:30 .upload-hero 그라데이션·점선(자기선언 사진 올리기 카드) */
   --color-odok-hero-from: #201c1a;
   --color-odok-hero-to: #4c3329;
@@ -86,7 +97,7 @@
   --text-odok-bar-title-lg: 20px; /* 상단 막대 제목 C-08: 1024 이상 */
   --text-odok-menu: 15.5px; /* 사이드바 메뉴(C-05) */
   --text-odok-tab: 13px; /* 1023 이하 하단 내비(_shell.css .tabs a span) */
-  --text-odok-logo: 16px; /* 사이드바 로고: 시안 .side .logo 안 a.odk-lg 는 본문 16px (_shell.css 28행 b 규칙은 a 에 안 걸린다) */
+  --text-odok-logo: 21px; /* 사이드바 로고: 시안 3.1.9·3.1.10 .side .logo b */
   --text-odok-logo-bar: 19px; /* 상단 막대 로고 */
   --text-odok-logo-gnb: 26px; /* 공개 머리줄 로고(시안 pub 화면 clean-frames 약 26px) */
   --text-odok-ptitle: 28px;
@@ -98,6 +109,9 @@
   --text-odok-section-sm: 22px;
   --text-odok-level-title: 40px;
   --text-odok-level-title-sm: 32px;
+  --tracking-odok-level-title: -0.035em; /* 시안 level.html h1.big */
+  --text-odok-level-label: 17px; /* 시안 level.html .fld label.l */
+  --font-weight-odok-quote: 650; /* 시안 library.html .inv blockquote */
   --font-weight-odok-heavy: 850;
   /* 시안 v3.1.9 --bad: 선생님 신청 화면의 거절 글자색. 경고 빨강(system-warning-text)과 다른 주황 갈색이라 따로 둔다. */
   --color-odok-bad: #c2410c;
@@ -124,12 +138,22 @@
   --spacing-odok-profile-bottom-mobile: 88px;
   --spacing-odok-profile-panel: 24px;
   --spacing-odok-profile-panel-mobile: 20px;
+  --text-odok-profile-name: 36px; /* 시안 t-profile .hero h1 */
+  --text-odok-profile-name-mobile: 27px; /* 640 이하 */
   --text-odok-profile-section: 21px;
   --text-odok-profile-action: 16px;
   --leading-odok-profile: 1.72;
   --radius-odok-profile-panel: 20px;
   --radius-odok-profile-hero: 24px;
   --breakpoint-odok-wide: 1280px;
+
+  /* 레벨 테스트 첫 화면(시안 level.html .ia-ck · .ia-go · .pane). 1101 미만(1024~1100)은 본문 칸에 위 여백 28 을 더한다. */
+  --breakpoint-odok-pane: 1101px;
+  --radius-odok-intro: 18px;
+  --text-odok-go: 18px; /* 시작 단추 1023 이하 */
+  --text-odok-go-lg: 21px; /* 시작 단추 1024 이상 */
+  --color-odok-go-lock: #f1efeb; /* 잠긴 시작 단추 바탕 */
+  --text-odok-card-head: 19px; /* 받는 학생 카드 제목 · 결제 상품 이름 */
 
   /* 받은 것 가로 흐름 칸(D-04·D-05) */
   --spacing-odok-recv-card: 220px;
@@ -145,6 +169,8 @@
   --spacing-fan-overlap: 10px; /* 카드끼리 겹친 폭(데스크톱) */
   --spacing-fan-overlap-mobile: 14px; /* 겹친 폭(휴대폰) */
   --spacing-fan-max-width: 1120px;
+  --spacing-fan-tablet: 534px;
+  --spacing-declaration-card: min(430px, 82vw); /* 시안 .dcl li 폭 */
   --radius-fan-image: 6px;
   --shadow-fan: 0 1px 2px rgb(0 0 0 / 0.08), 0 14px 32px rgb(22 24 28 / 0.12);
 
@@ -184,16 +210,6 @@ body:has([data-odok-shell]) [data-global-header] {
 }
 
 /* 하단 탭은 sticky(시안·A234)라 본문 흐름 맨 아래에 놓이고 본문을 가리지 않는다. body 아래 여유는 두지 않는다. 1024 이상은 탭이 없다. */
-
-/* D9-03: 풀이 화면은 아래 도구 줄이 탭보다 높을 수 있어, 본문 아래 여유를 둘 중 큰 쪽으로 둔다. */
-@media (max-width: 1023.98px) {
-  body:has([data-odok-shell]):has([data-edit-bar-solve]) {
-    padding-bottom: calc(
-      max(var(--spacing-odok-tabbar-height), var(--edit-bar-h, 0px)) +
-        env(safe-area-inset-bottom)
-    );
-  }
-}
 
 body:has([data-odok-shell]) [data-root-content] {
   margin-top: 0;
@@ -300,6 +316,12 @@ body:has([data-odok-shell]) [data-root-content] {
   --font-weight-public-gnb: 750;
   --color-public-paper: #fbfaf7;
   --color-public-line: #e7e2db;
+  /* 시안 home.html .cv·.sbx 바탕, .c16 .im 바탕 · 커뮤니티 그림 모서리 · 날짜·작성자 글자 */
+  --color-public-tint: #f1ede4;
+  --color-public-note: #f3efe4;
+  --radius-odok-shot: 14px;
+  --text-public-meta: 13.5px;
+  --text-public-quote: 16.5px; /* 홈 자기선언 카드 문장(시안 .dcl b) */
   /* 홈 아래 고정 CTA 막대(home.html:86-88·123): 버튼 52, 위아래 10, 위 1px 선 */
   --spacing-public-cta-height: 52px;
   --spacing-public-cta-bar: 73px;
@@ -327,10 +349,22 @@ body:has([data-public-gnb]) {
 }
 
 @media (max-width: 1023px) {
-  /* D-28: 측정기와 사용자 모두 본문 끝(body)에서 고정 막대 높이만큼 비워진 것으로 본다. */
-  body:has([data-testid='public-tab-bar']) {
+  /* D-28: 탭이 따로 떠 있는 화면(로그인 관문의 fixed 감싸개)은 그 높이만큼 비운다.
+     본문 뒤에 놓인 sticky 탭은 흐름 안이라 비우면 끝에서 64px 떠올라 그 위의 고정 막대를 덮는다.
+     '바로 옆'(+)이 아니라 '뒤의 형제'(~)로 고른다. 화면을 옮기면 Next 의 route announcer 가 사이에 끼고, 로그인한 화면은 탭이 늦게 붙는다. */
+  body:has([data-testid='public-tab-bar']):not(
+      :has([data-root-content] ~ [data-testid='public-tab-bar'])
+    ) {
     padding-bottom: calc(
       var(--spacing-odok-tabbar-height) + env(safe-area-inset-bottom)
+    );
+  }
+
+  /* 본문이 짧은 화면(오류·로딩·빈 목록)에서도 탭이 화면 아래에 오게 한다. sticky 는 긴 본문에서만 붙는다. */
+  [data-root-content]:has(~ [data-testid='public-tab-bar']) {
+    min-height: calc(
+      100dvh - var(--spacing-header-height) -
+        var(--spacing-odok-tabbar-height) - env(safe-area-inset-bottom)
     );
   }
 }
@@ -460,9 +494,15 @@ html[data-paper-focus='true'] [data-shell-body] {
 body:has([data-odok-home]) {
   --color-odok-cta: var(--odok-acc-deep);
   --color-orange-9: var(--odok-acc);
+  /* 시안 home.html:93 body 바탕 #fbfaf7(다른 화면의 --bg 와 다르다) */
+  background-color: var(--color-public-paper);
 }
 body:has([data-odok-accent]) {
   --color-orange-9: var(--odok-acc);
+}
+/* 비회원 /level(시안 level.anon): 강조는 위 data-odok-accent, 로그인·주요 단추는 #b8380f. */
+body:has([data-odok-level]) {
+  --color-odok-cta: var(--odok-acc-deep);
 }
 
 /* 시안 today.html·p58-day.html:7 은 body 바탕이 흰색이다(그 밖 화면은 _shell.css 의 --bg 베이지). 이 두 화면 루트의 data-odok-white 가 학생 셸 바탕을 흰색으로 바꾼다. */
@@ -497,5 +537,143 @@ body:has([data-sticky-action-bar]) {
   .ebook-h1 {
     font-size: 26px;
     line-height: 1.25;
+  }
+}
+
+/* 시안 perf.html `.lt`·`.lt::before`·`.lt::after`: 선생님 편지지와 왼쪽 세로줄, 오른쪽 위 도장. */
+.odok-letter {
+  position: relative;
+  background: #fffaf0;
+  border: 1px solid #eadfc8;
+  border-radius: 3px;
+  box-shadow: 0 10px 24px rgb(80 60 20 / 10%);
+}
+.odok-letter::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--odok-acc);
+}
+.odok-letter-stamp {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  display: grid;
+  width: 42px;
+  height: 48px;
+  place-content: center;
+  border: 2px solid var(--odok-acc);
+  background: var(--gray-white);
+  color: var(--odok-acc-deep);
+  text-align: center;
+  font: 800 9px/1.25 sans-serif;
+  white-space: nowrap;
+  transform: rotate(3deg);
+}
+
+/* 선생님 교무실 머리 카드와 상태 칩: 시안 t-room .room-hero · .risk span. 좁은 화면은 767 이하. */
+.office-hero {
+  gap: 20px;
+  padding: 18px 20px;
+  border-radius: 22px;
+}
+.office-hero-art {
+  width: 132px;
+  height: 110px;
+  border-radius: 16px;
+}
+.office-hero .office-hero-title {
+  font-size: 28px;
+  line-height: 1.18;
+}
+.office-risk-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 9px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 850;
+  line-height: 1.3;
+}
+.office-risk-chip::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 44px;
+  transform: translateY(-50%);
+}
+@media (max-width: 767px) {
+  .office-hero {
+    gap: 12px;
+    padding: 12px;
+  }
+  .office-hero-art {
+    width: 82px;
+    height: 76px;
+  }
+  .office-hero .office-hero-title {
+    font-size: 20px;
+  }
+}
+
+/* 시안 perf.html:86 `.kp`: 주별 막대의 백지 풀이 색. orange-5 는 시안보다 분홍이다. */
+.odok-bar-solve {
+  background: #f6a07c;
+}
+.odok-bar-review {
+  background: #c9c4bc;
+}
+
+/* 선생님 교무실 두 열 격자: 시안 t-room .room-grid · .room-stack 간격 16, .room-card 모서리 18, h2 17px 900. */
+.office-grid,
+.office-grid aside,
+.office-grid [data-testid='teacher-ops-strip'] ul.flex-col.gap-block-gap {
+  gap: 16px;
+}
+.office-grid .office-card {
+  border-radius: 18px;
+}
+.office-grid .office-card h2,
+.office-grid .office-card h3,
+.office-grid .office-card .office-card-title {
+  font-size: 17px;
+  font-weight: 900;
+}
+
+/* 시안 3.1.9 home.html `.dcl`: 선언 카드가 양 끝이 흐린 띠 안에서 한 장씩 흘러간다. */
+.odok-declaration-flow {
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black 7%,
+    black 93%,
+    transparent
+  );
+}
+.odok-declaration-flow > li {
+  animation: odok-declaration-flow 18s linear infinite;
+}
+/* 읽는 동안(마우스를 올림 · 키보드 초점)에는 멈춘다. */
+.odok-declaration-flow:hover > li,
+.odok-declaration-flow:focus-within > li {
+  animation-play-state: paused;
+}
+@keyframes odok-declaration-flow {
+  to {
+    transform: translateX(calc(-100% - 12px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .odok-declaration-flow {
+    overflow-x: auto;
+    mask-image: none;
+  }
+  .odok-declaration-flow > li {
+    animation: none;
   }
 }

@@ -1,7 +1,12 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { TeacherOpsStrip } from './teacher-ops-strip';
+
+vi.mock('./teacher-ops-previews', () => ({
+  LatestLectureRow: () => null,
+  PendingQuestionList: () => <ul data-testid="ops-pending-questions" />,
+}));
 
 describe('선생님 교무실 오늘 할 운영 (3.1.9 t-room)', () => {
   it('T-OPS-1 답 대기 질문 수를 제목에 쓰고 각 칸이 해당 탭으로 간다', () => {
@@ -61,5 +66,55 @@ describe('선생님 교무실 오늘 할 운영 (3.1.9 t-room)', () => {
     expect(screen.queryByRole('link', { name: '공지 쓰기' })).toBeNull();
     expect(screen.getByRole('link', { name: '강의 관리' })).toBeTruthy();
     expect(screen.getByRole('link', { name: '질문 보기' })).toBeTruthy();
+  });
+
+  it('T-OPS-5 과제를 다시 읽다 실패하면 머리에 옛 마감일을 두지 않는다', () => {
+    render(
+      <TeacherOpsStrip
+        studyRoomId={760}
+        pendingQuestions={0}
+        courseQuery=""
+        withNotice={false}
+        homeworkStatus="error"
+        upcomingHomework={[
+          {
+            id: 1,
+            title: '과제',
+            deadline: '2026-12-10T23:59:00',
+            deadlineLabel: 'UPCOMING',
+            dday: 3,
+          },
+        ]}
+      />
+    );
+    expect(screen.queryByText(/마감$/)).toBeNull();
+  });
+
+  it('T-OPS-4 과제를 읽는 중·실패는 "없어요" 와 나누고 다시 불러온다', () => {
+    const retry = vi.fn();
+    const props = {
+      studyRoomId: 760,
+      pendingQuestions: 0,
+      courseQuery: '',
+      withNotice: false,
+      onRetryHomework: retry,
+    };
+    const view = render(
+      <TeacherOpsStrip
+        {...props}
+        homeworkStatus="loading"
+      />
+    );
+    expect(screen.getByText('불러오는 중이에요')).toBeTruthy();
+    expect(screen.queryByText('다가오는 과제가 없어요')).toBeNull();
+    view.rerender(
+      <TeacherOpsStrip
+        {...props}
+        homeworkStatus="error"
+      />
+    );
+    expect(screen.queryByText('다가오는 과제가 없어요')).toBeNull();
+    screen.getByRole('button', { name: '다시 불러오기' }).click();
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 });

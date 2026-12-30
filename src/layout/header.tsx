@@ -16,7 +16,6 @@ import { NotificationPopover } from '@/features/notifications/components/notific
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import { useSession } from '@/providers/session/session-context';
-import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { HomeIcon } from '@/shared/components/icons';
 import { DropdownMenu } from '@/shared/components/ui/dropdown-menu';
 import {
@@ -37,6 +36,7 @@ import {
   getProfileImageSrc,
   link,
 } from '@/shared/constants';
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { cn } from '@/shared/lib';
 import {
   trackGnbLogoClick,
@@ -148,23 +148,13 @@ export const Header = () => {
               trackGnbLogoClick(session?.role ?? null);
             }}
           >
-            {shellOn ? (
-              <span
-                aria-label="오독공"
-                className="font-headline2-heading inline-flex items-baseline"
-              >
-                <span className="text-orange-9">오독</span>
-                <span className="text-white">공</span>
-              </span>
-            ) : (
-              <Image
-                src={'/logo.svg'}
-                alt="디에듀 로고"
-                width={79}
-                height={22}
-                className="shrink-0 cursor-pointer"
-              />
-            )}
+            <span
+              aria-label="오독공"
+              className="font-headline2-heading inline-flex items-baseline"
+            >
+              <span className="text-orange-9">오독</span>
+              <span className="text-white">공</span>
+            </span>
           </Link>
           {!shellOn && (
             <Image
@@ -483,7 +473,7 @@ export const Header = () => {
                 'max-desktop:hidden'
               )}
             >
-              {shellOn ? '오독공 시작하기' : '디에듀 시작하기'}
+              오독공 시작하기
             </Link>
           </div>
         )}

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { HOMEWORK_SUBMIT_STATUS_LABEL } from '@/entities/homework/core';
 import type { HomeworkSubmitStatus } from '@/entities/homework/types';
-import { DialogAction, DialogState } from '@/shared/components/dialog';
+import { DialogAction } from '@/shared/components/dialog';
 import {
   TextEditor,
   TextViewer,
@@ -20,11 +20,7 @@ import { classifyHomeworkError, handleApiError } from '@/shared/lib/errors';
 import { getRelativeTimeString } from '@/shared/lib/utils';
 import type { JSONContent } from '@tiptap/react';
 
-import {
-  useRemoveStudentHomework,
-  useUpdateStudentHomework,
-} from '../../hooks/student/useStudentHomeworkMutations';
-import { HomeworkDialog } from '../dialog';
+import { useUpdateStudentHomework } from '../../hooks/student/useStudentHomeworkMutations';
 
 type Props = {
   homeworkStudentId: number;
@@ -37,7 +33,6 @@ type Props = {
 
   studyRoomId: number;
   homeworkId: number;
-  dialog: DialogState;
   dispatch: (action: DialogAction) => void;
   readOnly?: boolean;
 };
@@ -52,7 +47,6 @@ export const StudentSubmissionContent = ({
   profileImageUrl,
   regDate,
   submitStatus,
-  dialog,
   dispatch,
   readOnly = false,
 }: Props) => {
@@ -86,7 +80,6 @@ export const StudentSubmissionContent = ({
     [rawContent, parsedRawContent, parsedDisplayContent]
   );
 
-  const { isPending: isDeleting } = useRemoveStudentHomework();
   const { mutate: updateHomework, isPending: isUpdating } =
     useUpdateStudentHomework();
 
@@ -157,14 +150,6 @@ export const StudentSubmissionContent = ({
 
   return (
     <>
-      <HomeworkDialog
-        state={dialog}
-        dispatch={dispatch}
-        content={content}
-        studyRoomId={studyRoomId}
-        homeworkStudentId={homeworkStudentId}
-        homeworkId={homeworkId}
-      />
       <div className="border-line-line1 flex flex-col gap-5 rounded-xl border bg-white p-10">
         <div className="flex justify-between">
           <div className="flex items-center gap-3">
@@ -207,7 +192,7 @@ export const StudentSubmissionContent = ({
                     variant="danger"
                     onClick={() => handleDelete()}
                   >
-                    {isDeleting ? '삭제중...' : '삭제하기'}
+                    삭제하기
                   </DropdownMenu.Item>
                 </>
               </DropdownMenu.Content>

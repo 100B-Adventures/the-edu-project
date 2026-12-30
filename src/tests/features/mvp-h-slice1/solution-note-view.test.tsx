@@ -261,7 +261,7 @@ describe('시험 항목 S21 제출 뒤 두 칸 풀이노트', () => {
     });
     renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
     expect(await screen.findByTestId('note-save-fix')).toBeInTheDocument();
-    expect(screen.getByTestId('pad')).toBeInTheDocument();
+    expect(await screen.findByTestId('pad')).toBeInTheDocument();
   });
 
   it('TC-320-14 종이 풀이 사진을 고르면 고치는 중으로 바뀌어 저장 단추가 보이고 사진은 이름 칩이 아니라 사진 개체로 올라간다(시안 제출 뒤 막대 카메라)', async () => {
@@ -355,5 +355,16 @@ describe('S21-X 풀이노트 한 영역의 그리기 예외는 페이지 전체 
     expect(
       await screen.findByRole('heading', { name: '문제 풀이' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('1024 풀이노트 머리줄', () => {
+  beforeEach(resetMocks);
+
+  it('T-NOTE-HEAD-1 걸린 시간은 어느 폭에서도 한 줄이다', async () => {
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    const chip = await screen.findByTestId('note-elapsed-chip');
+    expect(chip).toHaveClass('whitespace-nowrap');
+    expect(chip.className).not.toMatch(/whitespace-normal|break-keep/);
   });
 });

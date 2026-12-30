@@ -52,6 +52,7 @@ const UPLOADED_PHOTO = {
 };
 const wallet = vi.hoisted(() => vi.fn());
 vi.mock('@/features/point/hooks/use-point', () => ({
+  useSolutionViewCostQuery: () => ({ data: undefined }),
   useMyPointWalletQuery: wallet,
 }));
 vi.mock('@/features/open-challenge/hooks/use-open-challenge', () => ({
@@ -321,13 +322,13 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     await user.click(screen.getByRole('tab', { name: '반반' }));
     const body = screen.getByTestId('solve-edit-body');
     expect(body.className).toContain(
-      'group-data-[view=split]/shell:grid-cols-2'
+      'group-data-[view=split]/shell:grid-cols-[38fr_62fr]'
     );
     screen.getByTestId('solve-splitter').focus();
     await user.keyboard('{ArrowLeft}');
-    expect(body.className).toContain('grid-cols-[4fr_6fr]');
+    expect(body.className).toContain('grid-cols-[3fr_7fr]');
     expect(body.className).not.toContain(
-      'group-data-[view=split]/shell:grid-cols-2'
+      'group-data-[view=split]/shell:grid-cols-[38fr_62fr]'
     );
     await user.click(screen.getByRole('button', { name: '위아래 배치' }));
     expect(body).toHaveAttribute('data-lay', 'col');
@@ -610,7 +611,8 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
   });
 
   // 시안 solve.html:560~572: 오른쪽 레일에 참고자료까지 일곱 칸(풀이에는 '문제' 제외 여섯)
-  test('S4-BODY-3 오른쪽 레일에 참고자료가 있고 필기 칸 아래 안내 박스는 없다', async () => {
+  // 공개 안내는 시안에 없는 추가다(실명이 남에게 보여 미리 알린다, docs/build/off-prototype-additions.md).
+  test('S4-BODY-3 오른쪽 레일에 참고자료가 있고 필기 칸 아래에는 손풀이 공개 안내 하나만 있다', async () => {
     const user = userEvent.setup();
     renderWithProviders(
       <ChallengeSolveClient
@@ -620,7 +622,19 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     );
     await user.click(screen.getByTestId('edit-rail-references'));
     expect(screen.getByTestId('solve-references')).toBeInTheDocument();
-    expect(screen.queryByText(/이 손풀이는 이 문제를 푼 사람들/)).toBeNull();
+    const notices = screen.getAllByTestId('solve-share-notice');
+    expect(notices).toHaveLength(1);
+    expect(notices[0]!).toHaveTextContent(
+      '이 손풀이는 이 문제를 푼 사람들에게 내 이름과 함께 보여요.'
+    );
+    // 안내는 풀이 칸 안에 있으므로 칸이 아니라 그 안의 필기판과 비교해야 위치가 확인된다.
+    const surface = screen
+      .getByTestId('solve-pad')
+      .querySelector('[data-drawing-surface]');
+    expect(surface).not.toBeNull();
+    expect(surface!.compareDocumentPosition(notices[0]!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
   });
 
   // 시안 solve.html:556: 아래 도구 줄에 펜·지우개·되돌리기·사진 올리기와 풀이 제출이 같이 있다
@@ -677,10 +691,14 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
     ).not.toBeInTheDocument();
 
     const rail = screen.getByTestId('edit-rrail');
-    expect(rail.className).toContain('max-shell:fixed');
+    // 화면에 고정하지 않고 본문 줄 안에 붙어 다닌다(막대를 넘어 내려가지 않게).
+    expect(rail.className).toContain('max-shell:sticky');
     expect(rail.className).toContain('max-shell:top-auto');
-    expect(rail.className).toContain('max-shell:right-0');
-    expect(rail.className).toContain('max-shell:bottom-33');
+    expect(rail.parentElement?.className).toContain('max-shell:absolute');
+    // 고정 8.25rem 이 아니라 아래 막대 높이 위에 앉는다(#916: 제출 뒤 세 줄 막대의 사진 단추를 덮던 것).
+    expect(rail.className).toContain(
+      'max-shell:bottom-[calc(var(--edit-bar-h,7.75rem)+env(safe-area-inset-bottom)+0.5rem)]'
+    );
 
     // 시안 .cho: 보기 다섯이 한 줄(① ~ ⑤ 가로 배치)
     expect(screen.getByTestId('choice-list').className).toContain(

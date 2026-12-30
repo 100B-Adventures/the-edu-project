@@ -33,8 +33,9 @@ export const resolveSessionStatus = ({
   if (initialHasSession && !hydrated) return 'loading';
   if (!initialHasSession && !hasMember) return 'unauthenticated';
   if (isPending) return 'loading';
-  if (isError) return 'error';
+  // 회원 정보가 남아 있으면 다시 묻기가 한 번 실패해도 화면을 둔다(쓰던 글·시험 답 보존).
   if (hasMember) return 'authenticated';
+  if (isError) return 'error';
   return 'unauthenticated';
 };
 

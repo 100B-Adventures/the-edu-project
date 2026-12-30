@@ -21,6 +21,7 @@ import { getRelativeTimeString } from '@/shared/lib';
 import type { JSONContent } from '@tiptap/react';
 
 import { useReadCommentList, useUpdateComment } from '../hooks/use-comment';
+import { rejectTooLongComment } from '../model/comment-length';
 
 interface CommentAnswerCardContentProps {
   authorName: string;
@@ -79,7 +80,7 @@ export const CommentAnswerCardContent = ({
     !hasMeaningfulEditorContent(currentEditContent) || updating;
 
   const onClick = () => {
-    if (!editContent) return;
+    if (!editContent || rejectTooLongComment(editContent)) return;
 
     const { contentString, mediaIds } = prepareContentForSave(editContent);
 

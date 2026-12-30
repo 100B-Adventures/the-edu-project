@@ -27,9 +27,16 @@ export const useConceptNoteComment = (
     retry: false,
   });
 
+/** 머리 칩과 말풍선이 같은 요청의 진행·실패를 함께 본다(useMutationState). */
+export const GENERATE_COMMENT_KEY = [
+  'concept-note-comment',
+  'generate',
+] as const;
+
 export const useGenerateConceptNoteComment = () => {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: GENERATE_COMMENT_KEY,
     mutationFn: ({
       pageId,
       versionId,
@@ -42,5 +49,10 @@ export const useGenerateConceptNoteComment = () => {
         conceptNoteCommentKeys.detail(comment.pageId, comment.versionId),
         comment
       ),
+    // 거절된 이유(이미 읽는 중·한도·동의 꺼짐)가 서버 상태에 반영돼 있으니 코멘트와 동의를 다시 읽는다.
+    onError: () =>
+      queryClient.invalidateQueries({
+        queryKey: conceptNoteCommentKeys.all,
+      }),
   });
 };

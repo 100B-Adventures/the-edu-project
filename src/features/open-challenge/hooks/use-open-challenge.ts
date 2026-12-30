@@ -21,7 +21,10 @@ import { pointKeys } from '@/entities/point';
 import { shellKeys } from '@/entities/shell';
 import { treeKeys } from '@/entities/tree';
 import { PUBLIC } from '@/shared/constants';
-import { handleApiError } from '@/shared/lib/errors/error-handler';
+import {
+  followApiError,
+  handleApiError,
+} from '@/shared/lib/errors/error-handler';
 import { classifyOpenChallengeError } from '@/shared/lib/errors/errors';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
@@ -218,7 +221,9 @@ export const useSubmitChallengeAnswerMutation = (challengeId: string) => {
           queryKey: [...shellKeys.all, 'periods'],
         });
       }, AFTER_COMMIT_INVALIDATE_DELAY_MS);
-      queryClient.invalidateQueries({ queryKey: [...shellKeys.all, 'periods'] });
+      queryClient.invalidateQueries({
+        queryKey: [...shellKeys.all, 'periods'],
+      });
     },
     onError: (error) => {
       handleApiError(error, classifyOpenChallengeError, {
@@ -281,20 +286,23 @@ export const useChallengeSolutionMutation = () => {
   });
 };
 
-export const useCreateChallengeReviewMutation = () => {
+export const useCreateChallengeReviewMutation = ({
+  ownNotice = false,
+}: { ownNotice?: boolean } = {}) => {
   const queryClient = useQueryClient();
   const router = useRouter();
 
   return useMutation({
     mutationFn: (params: CreateChallengeReviewPayload) =>
-      repository.createReview(params),
+      repository.createReview(params, { ownNotice }),
     onSuccess: (_, params) => {
       queryClient.invalidateQueries({
         queryKey: openChallengeKeys.reviews(params.challengeId),
       });
     },
     onError: (error) => {
-      handleApiError(error, classifyOpenChallengeError, {
+      const report = ownNotice ? followApiError : handleApiError;
+      report(error, classifyOpenChallengeError, {
         onAuth: () =>
           setTimeout(
             () => router.replace(PUBLIC.CORE.LOGIN),
@@ -310,9 +318,13 @@ export const useWithdrawChallengeReviewMutation = (challengeId: string) => {
 
   return useMutation({
     mutationFn: (reviewId: string) => repository.withdrawReview(reviewId),
-    onSuccess: () => {
+    // 이미 내린 풀이(404)였어도 다시 읽어 단추를 지운다.
+    onSettled: () => {
       queryClient.invalidateQueries({
         queryKey: openChallengeKeys.reviewsBase(challengeId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: openChallengeKeys.myDetail(challengeId),
       });
     },
     onError: (error) => {

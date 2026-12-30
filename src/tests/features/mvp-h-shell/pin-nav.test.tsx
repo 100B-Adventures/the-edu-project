@@ -5,6 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ pins: [] as unknown[] }));
 
+// AI 핀은 note-ai-pin.test.tsx 가 실제 부품으로 본다.
+vi.mock('@/features/unit-note/components/odokgong/note-ai-pin', () => ({
+  NoteAiPin: () => null,
+}));
 vi.mock('@/features/unit-note/hooks/use-note-collaboration', () => ({
   useNotePins: () => ({ data: mocks.pins }),
   useNotePinMutations: () => ({

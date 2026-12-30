@@ -1,5 +1,6 @@
 import type { PhotoObject, Stroke } from '../types';
 import { MAX_PHOTOS, clampBox } from './photo-geometry';
+import { strokesLayoutHeight } from './render-strokes';
 
 /** 판 JSON 버전(FDD §5.1). 3.1.9 까지는 v 가 없고 배경 한 장을 `paperPhoto`(data URL)로 실었다. */
 export const INK_DOCUMENT_VERSION = 2;
@@ -13,6 +14,8 @@ export type InkDocumentJson = {
   paper: { w: number; h: number } | null;
   /** 옛 배경 한 장(data URL). photos 로 바꾸려면 legacyPhotoObject 를 쓴다. */
   legacyPhoto: string | null;
+  /** 옛 배경 한 장을 사진 개체로 옮겨 다룬 판(그 뒤 판에도 이어진다). 서버가 쪽 그림을 감출지 이 표시로 정한다. */
+  legacyPhotoMoved: boolean;
 };
 
 const num = (value: unknown, fallback: number) =>
@@ -66,6 +69,7 @@ export const parseInkDocument = (
           : null,
       legacyPhoto:
         typeof parsed.paperPhoto === 'string' ? parsed.paperPhoto : null,
+      legacyPhotoMoved: parsed.legacyPhotoMoved === true,
     };
   } catch {
     return null;
@@ -98,10 +102,10 @@ export const serializeInkDocument = (doc: {
     savedAt: new Date().toISOString(),
   });
 
-/** 획의 layoutWidth·layoutHeight 최댓값(없으면 종이 크기를 모른다). */
+/** 획이 모두 들어가는 종이 크기: 가장 넓은 layoutWidth 와 그 폭에서의 높이(없으면 종이 크기를 모른다). */
 export const strokeLayout = (strokes: Stroke[]) => {
   const w = strokes.reduce((m, s) => Math.max(m, s.layoutWidth ?? 0), 0);
-  const h = strokes.reduce((m, s) => Math.max(m, s.layoutHeight ?? 0), 0);
+  const h = strokesLayoutHeight(strokes, w);
   return w > 0 && h > 0 ? { w, h } : null;
 };
 

@@ -20,6 +20,10 @@ const Dialog = ({ children, isOpen, ...props }: DialogProps) => {
   );
 };
 
+/** 1023 이하에서 창을 아래 시트로 붙인다. */
+export const DIALOG_BOTTOM_SHEET =
+  'max-shell:top-auto max-shell:bottom-0 max-shell:translate-y-0 max-shell:rounded-b-none';
+
 type DialogOverlayProps = React.ComponentPropsWithRef<
   typeof DialogPrimitives.Overlay
 >;
@@ -31,7 +35,10 @@ const DialogOverlay = ({
 }: DialogOverlayProps) => {
   return (
     <DialogPrimitives.Overlay
-      className={cn('fixed inset-0 z-(--z-layer-dialog) bg-black/30', className)}
+      className={cn(
+        'fixed inset-0 z-(--z-layer-dialog) bg-black/30',
+        className
+      )}
       {...props}
     >
       {children}

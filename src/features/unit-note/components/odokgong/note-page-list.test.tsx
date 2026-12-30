@@ -69,4 +69,58 @@ describe('T-PAGELIST-UI 쪽 목록(A327~A333)', () => {
     await userEvent.click(screen.getAllByTestId('note-page-menu-button')[0]!);
     expect(screen.getByTestId('note-page-menu-up')).toBeDisabled();
   });
+  it('T-PAGELIST-UI6 휴대폰에서 Esc 는 쪽 메뉴를 먼저 닫고, 다시 누르면 시트를 닫는다. 1024 이상은 남는다', async () => {
+    const onClose = vi.fn();
+    const width = window.innerWidth;
+    window.innerWidth = 390;
+    render(
+      <NotePageList
+        pages={[page(1), page(2)] as never}
+        index={0}
+        ops={ops()}
+        onSelect={() => {}}
+        onClose={onClose}
+      />
+    );
+    await userEvent.click(screen.getAllByTestId('note-page-menu-button')[0]!);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByTestId('note-page-menu')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    window.innerWidth = 1440;
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    window.innerWidth = width;
+  });
+});
+
+describe('쪽 목록 Esc 와 위 창', () => {
+  it('T-PAGELIST-ESC-LAYER 확대 창이 열려 있으면 Esc 로 목록을 닫지 않고, 창이 없으면 닫는다', async () => {
+    const onClose = vi.fn();
+    const width = window.innerWidth;
+    window.innerWidth = 390;
+    render(
+      <NotePageList
+        pages={[page(1)]}
+        index={0}
+        ops={ops()}
+        onSelect={() => {}}
+        onClose={onClose}
+      />
+    );
+    const layer = document.createElement('div');
+    layer.setAttribute('role', 'dialog');
+    layer.setAttribute('aria-modal', 'true');
+    document.body.append(layer);
+    // 위 창이 같은 Esc 로 먼저 사라지는 순서에서도 목록은 남는다.
+    const closeLayer = () => layer.remove();
+    window.addEventListener('keydown', closeLayer);
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    window.removeEventListener('keydown', closeLayer);
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    window.innerWidth = width;
+  });
 });

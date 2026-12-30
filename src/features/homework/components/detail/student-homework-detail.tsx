@@ -125,7 +125,6 @@ export const StudentHomeworkDetail = ({
                   submitStatus={item.data.status}
                   studyRoomId={studyRoomId}
                   homeworkId={homeworkId}
-                  dialog={dialog}
                   dispatch={dispatch}
                 />
 
@@ -141,7 +140,6 @@ export const StudentHomeworkDetail = ({
                     studyRoomId={studyRoomId}
                     homeworkId={homeworkId}
                     homeworkStudentId={item.data.id}
-                    dialog={dialog}
                     dispatch={dispatch}
                   />
                 )}

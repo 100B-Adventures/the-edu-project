@@ -55,7 +55,7 @@ export const WeeklyReassuranceCard = ({
             size={15}
             aria-hidden
           />
-          디에듀가 보증하는 관리
+          오독공이 보증하는 관리
         </span>
         <h3 className="font-headline2-heading text-gray-12 mt-3">
           {childName}의 성과
@@ -185,7 +185,7 @@ export const WeeklyReassuranceCard = ({
           aria-hidden
         />
         <p className="font-caption-normal text-gray-9 leading-relaxed">
-          <b className="text-gray-11">디에듀가 보장합니다.</b> 매주 증거 리포트,
+          <b className="text-gray-11">오독공이 보장합니다.</b> 매주 증거 리포트,
           자습 추적, 약점 진단이 어느 주든 끊기지 않아요.
         </p>
       </div>

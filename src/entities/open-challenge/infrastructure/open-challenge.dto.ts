@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
+import { QUESTION_TEXT_PROMPT } from '../core/question-placeholder';
+
 /* ─────────────────────────────────────────────────────
  * 공통 스키마
  * ────────────────────────────────────────────────────*/
 const IdSchema = z.union([z.string(), z.number()]).transform(String);
-const QUESTION_TEXT_FALLBACK = '문제 이미지를 보고 답을 선택해 주세요.';
 
 const NullableNumberSchema = z.number().nullable().optional();
 
@@ -79,7 +80,7 @@ const ChallengeDetailDtoSchema = ChallengeListItemDtoSchema.extend({
     .string()
     .nullable()
     .optional()
-    .transform((value) => value ?? QUESTION_TEXT_FALLBACK),
+    .transform((value) => value ?? QUESTION_TEXT_PROMPT),
   questionMediaId: z.string().nullable().optional().default(null),
   choices: z.array(z.string()).default([]),
   correctAnswer: z.string().optional(),

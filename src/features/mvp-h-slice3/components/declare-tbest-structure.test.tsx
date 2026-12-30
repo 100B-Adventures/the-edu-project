@@ -329,7 +329,12 @@ describe('MVP-H B5② declare·t.tbest 구조 (FDD 3.0.7 §19.13·§19.14, T-FRM
       evalStatus: 'NONE',
       evaluation: null,
     });
-    mocks.publishDeclaration.mockRejectedValue(new Error('under14'));
+    mocks.publishDeclaration.mockRejectedValue(
+      Object.assign(new Error('MINOR_PUBLIC_NOT_ALLOWED'), {
+        isAxiosError: true,
+        response: { status: 403 },
+      })
+    );
     renderWithProviders(<DeclarationPage />);
     const composer = await screen.findByTestId('declare-composer');
 

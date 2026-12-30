@@ -21,6 +21,8 @@ import {
   pickStripStudents,
 } from './member-strip-model';
 
+export const OFFICE_MEMBERS_ANCHOR = 'office-members';
+
 type MemberStripProps = {
   studyRoomId: number;
   role: 'teacher' | 'student';
@@ -91,7 +93,9 @@ export const MemberStrip = ({
   });
   const query = role === 'teacher' ? teacherQuery : studentQuery;
   const stripStudents = pickStripStudents(
-    transformMembersData(query.data?.data)
+    transformMembersData(query.data?.data),
+    MEMBER_STRIP_LIMIT,
+    grid && role === 'teacher'
   );
   // 격자는 선생님 1 + 학생으로 8칸. 학생이 7명을 넘으면 학생 6명 + "+N" 칸.
   const gridLimit = memberCounts.student > 7 ? 6 : 7;
@@ -100,10 +104,12 @@ export const MemberStrip = ({
 
   return (
     <section
+      id={OFFICE_MEMBERS_ANCHOR}
+      tabIndex={-1} // 칩·오늘 할 운영에서 이 칸으로 올 때 초점이 온다.
       aria-label="구성원"
       aria-busy={query.isPending}
       data-testid="office-member-strip"
-      className="border-line-line1 rounded-card p-card-pad gap-content-gap flex flex-col border bg-white"
+      className="office-card border-line-line1 rounded-card p-card-pad gap-content-gap flex scroll-mt-20 flex-col border bg-white"
     >
       <div className="gap-content-gap flex flex-wrap items-baseline">
         <h2
@@ -115,7 +121,13 @@ export const MemberStrip = ({
         >
           구성원
         </h2>
-        <small className="font-caption-normal text-gray-9 numeric-tabular">
+        <small
+          className={cn(
+            'font-caption-normal text-gray-9 numeric-tabular',
+            // 시안 t-room: 선생님 화면의 수는 제목 줄 오른쪽 끝.
+            grid && role === 'teacher' && 'ml-auto'
+          )}
+        >
           선생님 {memberCounts.teacher} · 학생 {memberCounts.student}
         </small>
         {actions && !grid && <span className="ml-auto">{actions}</span>}
@@ -167,7 +179,7 @@ export const MemberStrip = ({
                 grid && 'col-span-3'
               )}
             >
-              {grid
+              {grid && role === 'student'
                 ? '아직 학생이 없어요 · 선생님과 나, 둘이 먼저 시작해요'
                 : '아직 학생이 없어요'}
             </li>

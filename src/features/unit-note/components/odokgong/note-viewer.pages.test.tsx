@@ -8,17 +8,22 @@ vi.mock('./linked-concepts', () => ({
   LinkedConcepts: () => null,
   pickLinkedConcepts: () => [],
 }));
+// AI 핀 상태·말풍선은 note-ai-pin.test.tsx 가 실제 부품으로 본다.
+vi.mock('./note-ai-state', () => ({
+  useAiPinState: (pageId: number) =>
+    pageId === 22
+      ? {
+          status: 'ready',
+          comment: {
+            summary: '',
+            strengths: [],
+            improvements: [],
+            references: [],
+          },
+        }
+      : null,
+}));
 vi.mock('./note-ai-comment', () => ({
-  NoteAiComment: ({ pageId }: { pageId: number }) => (
-    <div data-testid="note-ai-comment">{`AI 코멘트 쪽 ${pageId}`}</div>
-  ),
-  NoteAiMarker: ({ onOpen }: { onOpen: () => void }) => (
-    <button
-      type="button"
-      data-testid="ai-marker-open"
-      onClick={onOpen}
-    />
-  ),
   useAiCommentCount: (pageId: number) => (pageId === 22 ? 1 : 0),
 }));
 vi.mock('./latest-version', () => ({ LatestVersion: () => null }));
@@ -82,7 +87,8 @@ describe('노트 보기 쪽 넘김과 쪽별 AI 코멘트', () => {
       '2 / 2쪽'
     );
     expect(screen.getByTestId('note-pin-head').textContent).toBe('AI 핀 1');
-    expect(screen.queryByTestId('note-ai-marker')).toBeNull();
+    expect(screen.getByRole('button', { name: 'AI 핀' })).toBeInTheDocument();
+    expect(screen.queryByTestId('note-ai-bubble')).toBeNull();
   });
 
   it('T-NV-PAGE-2 ?pageId 로 들어오면 그 쪽을 연다', () => {

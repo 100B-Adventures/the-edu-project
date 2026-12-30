@@ -9,11 +9,12 @@ import {
   CONSULTATION_REPORT_REASONS,
   ConsultationComment,
 } from '@/entities/consultation-lead';
-import { useSession } from '@/providers/session/session-context';
 import { LoginPromptDialog } from '@/features/mvp-h-slice3/components/community/login-prompt-dialog';
+import { useSession } from '@/providers/session/session-context';
 import { Button, RadioGroup, Textarea } from '@/shared/components/ui';
 import { Dialog } from '@/shared/components/ui/dialog';
 import { PUBLIC } from '@/shared/constants';
+import { usePendingIds } from '@/shared/hooks/use-pending-ids';
 import { Flag, Heart, MessageCircle, Send, Trash2 } from 'lucide-react';
 
 import { useConsultReactions } from '../hooks/use-consult-reactions';
@@ -105,17 +106,19 @@ const CommentRow = ({
   comment,
   loggedIn,
   onDelete,
+  deleting,
   onReport,
   onHide,
 }: {
   comment: ConsultationComment;
   loggedIn: boolean;
   onDelete: () => void;
+  deleting: boolean;
   onReport: () => void;
   onHide: () => void;
 }) => (
   <li
-    className="gap-3 flex"
+    className="flex gap-3"
     data-testid="consult-comment"
   >
     <span
@@ -150,6 +153,7 @@ const CommentRow = ({
             variant="ghost"
             size="compact"
             onClick={onDelete}
+            disabled={deleting}
             aria-label="내 댓글 지우기"
           >
             <Trash2
@@ -193,11 +197,19 @@ const CommentRow = ({
 export function ConsultReactions({ caseId }: { caseId: number }) {
   const { status } = useSession();
   const loggedIn = status === 'authenticated';
-  const { reactions, comments, like, addComment, deleteComment, hideComment, report } =
-    useConsultReactions(caseId, loggedIn);
+  const {
+    reactions,
+    comments,
+    like,
+    addComment,
+    deleteComment,
+    hideComment,
+    report,
+  } = useConsultReactions(caseId, loggedIn);
   const [prompt, setPrompt] = useState<'좋아요' | '댓글' | '신고' | null>(null);
   const [draft, setDraft] = useState('');
   const [reportTarget, setReportTarget] = useState<ReportTarget>(null);
+  const deletingComments = usePendingIds<number>();
 
   const data = reactions.data;
   const liked = data?.likedByMe === true;
@@ -213,13 +225,18 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
     if (!content) return;
     addComment.mutate(content, {
       onSuccess: () => setDraft(''),
-      onError: () => toast.error('댓글을 올리지 못했어요. 잠시 뒤 다시 해 주세요.'),
+      onError: () =>
+        toast.error('댓글을 올리지 못했어요. 잠시 뒤 다시 해 주세요.'),
     });
   };
 
   const onReport = (reason: string, detail: string) => {
     report.mutate(
-      { commentId: reportTarget?.commentId, reason, detail: detail || undefined },
+      {
+        commentId: reportTarget?.commentId,
+        reason,
+        detail: detail || undefined,
+      },
       {
         onSuccess: (result) => {
           toast.success(
@@ -263,9 +280,7 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
         <Button
           variant="ghost"
           size="compact"
-          onClick={() =>
-            loggedIn ? setReportTarget({}) : setPrompt('신고')
-          }
+          onClick={() => (loggedIn ? setReportTarget({}) : setPrompt('신고'))}
           aria-label="글 신고"
         >
           <Flag
@@ -286,7 +301,12 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
               key={comment.commentId}
               comment={comment}
               loggedIn={loggedIn}
-              onDelete={() => deleteComment.mutate(comment.commentId)}
+              onDelete={() =>
+                void deletingComments.run(comment.commentId, () =>
+                  deleteComment.mutateAsync(comment.commentId)
+                )
+              }
+              deleting={deletingComments.pendingIds.has(comment.commentId)}
               onReport={() => setReportTarget({ commentId: comment.commentId })}
               onHide={() =>
                 hideComment.mutate({
@@ -300,13 +320,15 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
       )}
 
       {loggedIn ? (
-        <div className="gap-2 flex flex-col">
+        <div className="flex flex-col gap-2">
           <Textarea
             rows={2}
             maxLength={500}
             aria-label="댓글 쓰기"
             placeholder="따뜻한 한마디를 남겨 주세요"
             value={draft}
+            // 오프라인이면 저장이 대기 상태로 남는다. disabled 대신 readOnly 로 두어 쓴 글을 읽고 복사할 수 있게 한다.
+            readOnly={addComment.isPending}
             onChange={(event) => setDraft(event.target.value)}
           />
           <Button
@@ -328,7 +350,9 @@ export function ConsultReactions({ caseId }: { caseId: number }) {
           asChild
           className="justify-start"
         >
-          <Link href={`${PUBLIC.CORE.LOGIN}?redirect=${encodeURIComponent(here)}`}>
+          <Link
+            href={`${PUBLIC.CORE.LOGIN}?redirect=${encodeURIComponent(here)}`}
+          >
             <MessageCircle
               className="size-4"
               aria-hidden

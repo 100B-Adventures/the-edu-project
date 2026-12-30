@@ -2,7 +2,15 @@ import Link from 'next/link';
 
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
-import { BookOpen, Check, ChevronRight, Play, Ticket } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  ChevronRight,
+  FileText,
+  Pencil,
+  Play,
+  Ticket,
+} from 'lucide-react';
 
 import {
   dayItemHref,
@@ -18,11 +26,26 @@ const ASSIGNMENT_LABEL = {
   CHALLENGE: '유형 연습',
   NOTE: '자료 보며 개념노트',
 } as const;
+const ASSIGNMENT_ICON = {
+  LESSON: Play,
+  CHALLENGE: Pencil,
+  NOTE: FileText,
+} as const;
 const ASSIGNMENT_HINT = {
   LESSON: '인강',
   CHALLENGE: '문제 풀이',
   NOTE: '교재·인강',
 } as const;
+
+const AssignmentIcon = ({ type }: { type: keyof typeof ASSIGNMENT_ICON }) => {
+  const Icon = ASSIGNMENT_ICON[type];
+  return (
+    <Icon
+      aria-hidden
+      className="text-orange-9 size-5 shrink-0"
+    />
+  );
+};
 
 type ProgramDayCardProps = {
   day: ProgramDay;
@@ -145,41 +168,56 @@ export const ProgramDayCard = ({
                   <Link
                     href={itemHref(item.type)}
                     data-testid={`p58-assignment-${item.type.toLowerCase()}`}
-                    className="border-gray-3 rounded-card min-h-touch-min gap-grid-gap px-card-pad font-body2-heading hover:border-orange-9 flex items-center border transition-colors duration-150"
+                    className={cn(
+                      'rounded-card min-h-touch-min gap-grid-gap px-card-pad font-body2-heading hover:border-orange-9 flex items-center border transition-colors duration-150',
+                      item.status === 'DONE'
+                        ? 'border-orange-4 bg-orange-1'
+                        : 'border-gray-3'
+                    )}
                   >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'rounded-button flex size-6 shrink-0 items-center justify-center border-2',
-                        item.status === 'DONE'
-                          ? 'border-orange-10 bg-orange-10 text-gray-white'
-                          : 'border-gray-5'
-                      )}
-                    >
-                      {item.status === 'DONE' && <Check className="size-3.5" />}
-                    </span>
+                    <AssignmentIcon type={item.type} />
                     <b
                       className={cn(
                         'text-text-main min-w-0 flex-1',
-                        item.status === 'DONE' && 'text-gray-9 line-through'
+                        item.status === 'DONE' && 'text-gray-10 line-through'
                       )}
                     >
                       {ASSIGNMENT_LABEL[item.type]}
                     </b>
-                    <small className="font-caption-normal text-gray-9">
+                    {/* 끝낸 줄의 연주황 바탕에서는 gray-9 가 4.5:1 에 못 미친다 */}
+                    <small
+                      className={cn(
+                        'font-caption-normal text-gray-9',
+                        item.status === 'DONE' && 'text-gray-10'
+                      )}
+                    >
                       {ASSIGNMENT_HINT[item.type]}
                     </small>
-                    <ChevronRight
-                      aria-hidden
-                      className="text-gray-9 size-5"
-                    />
+                    {item.status === 'DONE' ? (
+                      <Check
+                        aria-hidden
+                        className="text-orange-9 size-5"
+                      />
+                    ) : (
+                      <ChevronRight
+                        aria-hidden
+                        className="text-gray-9 size-5"
+                      />
+                    )}
                   </Link>
                 ) : (
                   <span
                     aria-disabled
                     className="border-gray-3 rounded-card min-h-touch-min gap-grid-gap px-card-pad font-body2-heading text-gray-9 flex items-center border opacity-60"
                   >
-                    {ASSIGNMENT_LABEL[item.type]}
+                    {/* 시안 p58-path .ck3: 잠긴 날 줄도 열린 날과 같은 아이콘·글자 자리다 */}
+                    <AssignmentIcon type={item.type} />
+                    <b className="min-w-0 flex-1">
+                      {ASSIGNMENT_LABEL[item.type]}
+                    </b>
+                    <small className="font-caption-normal">
+                      {ASSIGNMENT_HINT[item.type]}
+                    </small>
                   </span>
                 )}
               </li>

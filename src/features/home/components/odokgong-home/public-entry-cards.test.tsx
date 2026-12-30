@@ -51,7 +51,9 @@ describe('PublicEntryCards', () => {
     expect(
       screen.getByRole('heading', { name: '전자책부터, 이 순서로 와요' })
     ).toBeTruthy();
-    expect(screen.getByTestId('home-step-ebook')).toHaveTextContent('1 · 전자책');
+    expect(screen.getByTestId('home-step-ebook')).toHaveTextContent(
+      '1 · 전자책'
+    );
     expect(screen.queryByTestId('home-step-level')).toBeNull();
     expect(screen.getByTestId('home-step-program')).toHaveTextContent(
       '2 · 58일 프로그램'
@@ -104,33 +106,10 @@ describe('PublicEntryCards', () => {
     ).toHaveAttribute('href', '/teachers/jo-sungjin');
   });
 
-  it('A011 상품 탭 셋(전자책·58일·1:1)을 고르면 아래 설명과 버튼이 바뀐다', () => {
+  it('D-157 시안 기본 #blk=a 만 채택해 "지금 나는" 상품 탭은 없다', () => {
     render(<PublicEntryCards />);
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((tab) => tab.querySelector('small')?.textContent)).toEqual([
-      '전자책',
-      '레벨 테스트부터',
-      '지금 수업받는 학생',
-    ]);
-    const panel = () => screen.getByTestId('home-start-panel');
-    expect(panel()).toHaveAttribute('data-panel', 'ebook');
-    expect(within(panel()).getByRole('link', { name: '전자책 구매하기' })).toHaveAttribute(
-      'href',
-      '/checkout?p=ebook'
-    );
-    fireEvent.click(tabs[1]!);
-    expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
-    expect(panel()).toHaveTextContent('58일 프로그램은 아무나 받지 않아요');
-    expect(
-      within(panel()).getByRole('link', { name: '58일 프로그램 보기' })
-    ).toHaveAttribute('href', '/program');
-    fireEvent.click(tabs[2]!);
-    expect(panel()).toHaveTextContent('조성진 선생님 1:1 스터디룸');
-    expect(
-      within(panel()).getByRole('link', { name: '선생님 프로필 보기' })
-    ).toHaveAttribute('href', '/teachers/jo-sungjin');
-    fireEvent.keyDown(tabs[2]!, { key: 'ArrowRight' });
-    expect(panel()).toHaveAttribute('data-panel', 'ebook');
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.queryByRole('heading', { name: '지금 나는' })).toBeNull();
   });
 
   it('A013 비회원은 공부 흐름 그림이 문서 이동 링크라 서버의 막힘 화면으로 간다', () => {

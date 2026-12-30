@@ -31,3 +31,20 @@ describe('QA C-7 백지 다시 풀기의 왼쪽 메뉴 강조(시안 solve.html)
     expect(notes.match.test('/dashboard/student/unit-notes/4')).toBe(true);
   });
 });
+
+describe('#916 문제 풀이 화면의 왼쪽 메뉴 강조(시안 solve.html)', () => {
+  const nav = buildShellNav({
+    role: 'ROLE_STUDENT',
+    roomId: null,
+    sliceOneEnabled: true,
+  });
+
+  it('T-NAV-BL-4 문제 풀이 경로에서는 내 학습만 눌린 줄이고 결과 화면은 아니다', () => {
+    const lit = (path: string) =>
+      nav.sidebar
+        .filter((entry) => entry.match.test(path))
+        .map((entry) => entry.label);
+    expect(lit('/open-challenge/4030')).toEqual(['내 학습']);
+    expect(lit('/open-challenge/4030/result')).toEqual([]);
+  });
+});

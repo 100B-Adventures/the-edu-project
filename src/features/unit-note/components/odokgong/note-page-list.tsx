@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
 import type { UnitNotePage } from '@/entities/unit-note';
+import { hasModalLayer } from '@/features/unit-note/lib/has-modal-layer';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -83,15 +84,25 @@ export const NotePageList = ({
   useEffect(() => {
     currentRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [index]);
+  // Esc: 쪽 메뉴가 열려 있으면 메뉴부터 닫고, 1023 이하에서는 이어서 아래 시트를 닫는다(1024 이상은 옆에 붙은 칸이라 남는다).
   useEffect(() => {
-    if (menuAt === null) return;
-    const close = () => setMenuAt(null);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
+      // 사진 확대 같은 위 창이 열려 있으면 그 창만 닫힌다.
+      if (event.key !== 'Escape' || event.defaultPrevented || hasModalLayer())
+        return;
+      // 여기서 쓴 Esc 는 아래 떠 있는 창·말풍선이 또 받지 않는다.
+      if (menuAt !== null) {
+        event.preventDefault();
+        return setMenuAt(null);
+      }
+      if (window.innerWidth < 1024) {
+        event.preventDefault();
+        onClose();
+      }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [menuAt]);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [menuAt, onClose]);
   const act = (fn: () => void) => {
     setMenuAt(null);
     fn();
@@ -102,6 +113,8 @@ export const NotePageList = ({
       aria-label="쪽 목록"
       className={cn(
         'border-line-line1 shadow-odok-2 max-shell:z-(--z-layer-dialog) shell:z-(--z-layer-chrome) flex flex-col border bg-white',
+        // 쪽 메뉴가 열리면 목록 전체를 도구 막대 위로 올린다(안 올리면 맨 아래 '쪽 지우기'가 덮인다).
+        menuAt !== null && 'shell:z-(--z-layer-dialog)',
         'max-shell:fixed max-shell:inset-x-0 max-shell:bottom-0 max-shell:max-h-[min(64vh,560px)] max-shell:rounded-t-3xl',
         // 1024 이상은 무대 왼쪽에 붙은 216px 칸(시안 .pgp). 종이는 그만큼 오른쪽으로 밀린다(NoteStageFrame).
         'shell:absolute shell:inset-y-0 shell:left-0 shell:w-54 shell:border-y-0 shell:border-l-0'

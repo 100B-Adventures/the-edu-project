@@ -9,6 +9,10 @@ import {
   useNotePins,
   useNoteReferences,
 } from '@/features/unit-note/hooks/use-note-collaboration';
+import {
+  hasNoteUpperLayer,
+  isDismissKey,
+} from '@/features/unit-note/lib/has-modal-layer';
 import { useMyTreeQuery } from '@/features/weakness-tree/hooks/use-tree';
 import {
   type EditToolControls,
@@ -149,17 +153,21 @@ export const NoteActionBar = ({
       document.body.style.removeProperty('--note-bar-h');
     };
   }, [hidden]);
-  const saveButton =
-    'font-body1-heading min-h-touch-min shrink-0 px-5 max-shell:min-h-12 max-shell:basis-full';
+  // 전체 화면은 1023 이하에서도 한 줄이다(시안 body.pgfull .tbar).
+  const saveButton = cn(
+    'font-body1-heading min-h-touch-min shrink-0 px-5 max-shell:min-h-12',
+    full ? 'max-shell:px-3' : 'max-shell:basis-full'
+  );
   return (
     <div
       ref={barRef}
       data-testid="note-action-bar"
+      data-ink-bottom-bar=""
       className={cn(
-        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-height)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5',
+        'border-line-line1 shadow-odok-2 gap-inline-gap rounded-odok-bar max-shell:flex-wrap fixed bottom-[calc(var(--spacing-odok-tabbar-total)+0.75rem)] left-3 z-(--z-layer-chrome) flex flex-nowrap border bg-white p-1.5 has-data-toolbar-popup:z-(--z-layer-popup)',
         // 390: 시안 note-view 는 도구 막대가 폭의 약 82% 이고 오른쪽에 자료·이어진 개념 단추가 떠 있다(디자인 QA).
         'shell:absolute shell:right-auto shell:bottom-[1.125rem] shell:left-1/2 shell:-translate-x-1/2 max-shell:right-20 items-center justify-center',
-        full && 'fixed bottom-3',
+        full && 'max-shell:right-3 max-shell:flex-nowrap fixed bottom-3',
         hidden && 'max-shell:hidden'
       )}
     >
@@ -289,10 +297,16 @@ const FloatWindow = ({
         'border-line-line1 rounded-card shadow-popover flex min-w-70 flex-col overflow-hidden border bg-white',
         // 시안 .win: 크게·접기에서 폭·높이가 .2s 로 바뀐다.
         'transition-[width,height] duration-200 ease-(--ease-odok) motion-reduce:transition-none',
-        'fixed right-2 bottom-18 left-2 z-40 max-h-[62vh]',
+        'fixed right-2 bottom-[calc(var(--spacing-odok-tabbar-total)+0.5rem)] left-2 z-40 max-h-[62vh]',
         'shell:fixed shell:right-24 shell:left-auto shell:z-20 shell:w-85 shell:max-h-none',
         big && 'shell:h-[min(80vh,760px)] shell:w-[min(760px,70vw)]',
-        min ? 'h-auto' : className,
+        // 390: 시안 .win.big{height:80vh}. 폭은 이미 화면을 다 쓰므로 높이만 키운다
+        big && !min && 'max-shell:h-[80vh] max-shell:max-h-[80vh]',
+        // 좁은 폭: 머리(접기·닫기)가 창 위에 남는 동그라미 단추 줄보다 위에 서는 높이.
+        min
+          ? 'h-auto'
+          : // 낮은 화면에서는 화면 높이에 묶는다(닫기 단추가 화면 밖으로 잘리지 않게).
+            cn(className, 'max-shell:min-h-[min(15rem,calc(100dvh-5rem))]'),
         front && 'shell:z-21'
       )}
     >
@@ -322,7 +336,8 @@ const FloatWindow = ({
         <Button
           variant="ghost"
           aria-label="크게"
-          className="max-shell:hidden size-9 p-0"
+          // 보이는 크기는 시안의 36px, 누르는 영역만 44px
+          className="relative size-9 p-0 after:absolute after:-inset-1"
           onClick={() => setBig((value) => !value)}
         >
           <Maximize2
@@ -343,7 +358,7 @@ const FloatWindow = ({
         </Button>
       </div>
       {!min && (
-        <div className="gap-content-gap p-content-gap flex flex-1 flex-col overflow-auto">
+        <div className="gap-content-gap p-content-gap max-shell:pr-18 flex flex-1 flex-col overflow-auto">
           {children}
         </div>
       )}
@@ -358,55 +373,69 @@ const NoteLightbox = ({
 }: {
   item: LinkedOpen;
   onClose: () => void;
-}) => (
-  <div
-    role="dialog"
-    aria-label="노트 크게 보기"
-    data-testid="note-lightbox"
-    className="shell:p-6 fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3"
-  >
-    <figure className="rounded-card flex max-h-[92vh] w-full max-w-[min(53.75rem,96vw)] flex-col overflow-hidden bg-white">
-      {item.src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={item.src}
-          alt=""
-          className="bg-gray-1 max-h-[calc(92vh-4.5rem)] w-full object-contain"
-        />
-      ) : (
-        <p className="font-body2-normal text-gray-9 p-card-pad">
-          아직 노트가 없어요
-        </p>
-      )}
-      <figcaption className="border-line-line1 gap-inline-gap p-card-pad flex flex-wrap items-center border-t">
-        <b className="font-body1-heading text-text-main">{item.name}</b>
-        <small className="font-caption-normal text-gray-9">
-          {item.relation}
-        </small>
-        <span className="flex-1" />
-        <Button
-          type="button"
-          variant="outlined"
-          className="h-11"
-          onClick={onClose}
-        >
-          닫기
-        </Button>
-        <Button
-          asChild
-          className="h-11"
-        >
-          <Link
-            data-testid="note-lightbox-go"
-            href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(item.nodeId)}
+}) => {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!isDismissKey(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
+  return (
+    <div
+      role="dialog"
+      // 화면 전체를 덮는 창이다. 아래 쪽 목록은 이 창이 열린 동안 Esc 를 받지 않는다(has-modal-layer).
+      aria-modal="true"
+      aria-label="노트 크게 보기"
+      data-testid="note-lightbox"
+      className="shell:p-6 fixed inset-0 z-(--z-layer-dialog) flex items-center justify-center bg-black/60 p-3"
+    >
+      <figure className="rounded-card flex max-h-[92vh] w-full max-w-[min(53.75rem,96vw)] flex-col overflow-hidden bg-white">
+        {item.src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={item.src}
+            alt=""
+            className="bg-gray-1 max-h-[calc(92vh-4.5rem)] w-full object-contain"
+          />
+        ) : (
+          <p className="font-body2-normal text-gray-9 p-card-pad">
+            아직 노트가 없어요
+          </p>
+        )}
+        <figcaption className="border-line-line1 gap-inline-gap p-card-pad flex flex-wrap items-center border-t">
+          <b className="font-body1-heading text-text-main">{item.name}</b>
+          <small className="font-caption-normal text-gray-9">
+            {item.relation}
+          </small>
+          <span className="flex-1" />
+          <Button
+            type="button"
+            variant="outlined"
+            className="h-11"
+            onClick={onClose}
           >
-            이 노트 열기
-          </Link>
-        </Button>
-      </figcaption>
-    </figure>
-  </div>
-);
+            닫기
+          </Button>
+          <Button
+            asChild
+            className="h-11"
+          >
+            <Link
+              data-testid="note-lightbox-go"
+              href={PRIVATE.DASHBOARD.UNIT_NOTE_ROOM(item.nodeId)}
+            >
+              이 노트 열기
+            </Link>
+          </Button>
+        </figcaption>
+      </figure>
+    </div>
+  );
+};
 
 /**
  * 시안 note-view 오른쪽 떠 있는 동그라미 둘(자료·이어진 개념)과 누르면 열리는 창.
@@ -453,6 +482,19 @@ const FloatingShell = ({
     change(narrow ? [key] : [...open, key]);
   };
   const close = (key: WindowKey) => change(open.filter((k) => k !== key));
+  // Esc: 맨 앞 창부터 하나씩 닫는다. 말풍선·전체 화면보다 먼저 받는다.
+  useEffect(() => {
+    const top = front && open.includes(front) ? front : open.at(-1);
+    if (!top) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!isDismissKey(event) || hasNoteUpperLayer()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close(top);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
   const select = (id: number | null) => {
     setSelectedId(id);
     onWide?.(id !== null);
@@ -461,7 +503,12 @@ const FloatingShell = ({
     <>
       <div
         data-testid="note-float-buttons"
-        className="gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-height)+4.75rem)] z-(--z-layer-chrome) flex flex-col items-center"
+        className={cn(
+          'gap-inline-gap shell:absolute shell:top-1/2 shell:right-[1.375rem] shell:bottom-auto shell:-translate-y-1/2 shell:gap-4 [body[data-note-photo-editing]_&]:max-shell:invisible fixed right-3 bottom-[calc(var(--spacing-odok-tabbar-total)+4.75rem)] z-(--z-layer-chrome) flex flex-col items-center',
+          // user-flow A238: 390 은 하나를 열면 다른 하나가 닫힌다. 그러려면 아래 시트가 떠 있어도 단추가 눌려야 한다.
+          // 창(z-40)보다 위, 튜토리얼 카드·완료 화면(disclosure)보다 아래.
+          open.length > 0 && 'max-shell:z-[calc(var(--z-layer-disclosure)-1)]'
+        )}
       >
         <FloatButton
           testId="note-open-materials"

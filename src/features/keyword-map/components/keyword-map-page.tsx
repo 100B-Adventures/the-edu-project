@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -40,7 +40,8 @@ export const KeywordMapPage = () => {
     page.invalid ||
     version.invalid ||
     extractionRun.invalid ||
-    ((!page.value && version.value) || (!page.value && extractionRun.value));
+    (!page.value && version.value) ||
+    (!page.value && extractionRun.value);
   const centeredKeywordId = centeredKeyword.value;
   const pageId = page.value;
   const versionId = version.value;
@@ -48,6 +49,7 @@ export const KeywordMapPage = () => {
   const query = useKeywordMapQuery(!invalidQuery);
   const mutations = useKeywordMapMutations();
   const markedSeen = useRef(false);
+  const [hasPending, setHasPending] = useState(false);
 
   useEffect(() => {
     if (
@@ -127,6 +129,7 @@ export const KeywordMapPage = () => {
           pageId={pageId}
           versionId={versionId}
           initialRunId={runId}
+          onPendingChange={setHasPending}
         />
       )}
       {(mutations.rename.isError || mutations.remove.isError) && (
@@ -141,6 +144,7 @@ export const KeywordMapPage = () => {
       <KeywordMapView
         map={query.data}
         centeredKeywordId={centeredKeywordId}
+        hasPendingSuggestions={Boolean(pageId) && hasPending}
         mutationPending={
           mutations.rename.isPending || mutations.remove.isPending
         }

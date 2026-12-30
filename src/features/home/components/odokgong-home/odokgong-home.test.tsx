@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { HomeColumnList } from './home-column-list';
 import { OdokgongHome } from './odokgong-home';
+import { TeacherVideoStrip } from './teacher-video-strip';
 
 const mocks = vi.hoisted(() => ({
   caps: {
@@ -9,6 +11,7 @@ const mocks = vi.hoisted(() => ({
     declarations: false,
     bestNotes: false,
     ebookLibrary: true,
+    homeVideos: false,
   },
   member: null as null | { role: string },
   feed: vi.fn(),
@@ -47,6 +50,7 @@ vi.mock('@/features/mvp-h-slice3/api/slice3.repository', () => ({
 beforeEach(() => {
   mocks.member = null;
   mocks.caps.levelTest = true;
+  mocks.caps.homeVideos = false;
   mocks.feed.mockResolvedValue([]);
 });
 
@@ -73,6 +77,62 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
       })
     ).toBeInTheDocument();
     expect(screen.queryByText('자기선언 쓰기')).not.toBeInTheDocument();
+    // 시안 home.html .ghost: 보조 버튼 글자·테두리는 진한 주황(--acc-deep)
+    expect(
+      screen.getByRole('link', { name: '58일 프로그램 보기' })
+    ).toHaveClass('text-odok-cta', 'border-odok-cta');
+  });
+
+  test('HM-SEC-2 영상·칼럼은 1024 부터 두 열이고 칸 사이에 선이 있다(시안 home.html .med)', () => {
+    render(
+      <>
+        <TeacherVideoStrip />
+        <HomeColumnList />
+      </>
+    );
+    expect(screen.getByTestId('teacher-video-strip')).toHaveClass(
+      'shell:border-r',
+      'shell:pr-7',
+      'pb-6',
+      'pt-7'
+    );
+    expect(screen.getByTestId('home-columns')).toHaveClass(
+      'shell:pl-7',
+      'pt-7'
+    );
+  });
+
+  test('HM-SEC-3 영상이 0개라 영상 칸이 없으면 칼럼을 들여 쓰지 않는다', () => {
+    render(<HomeColumnList beside={false} />);
+    expect(screen.getByTestId('home-columns')).not.toHaveClass('shell:pl-7');
+  });
+
+  test('HM-SEC-4 영상이 0개면 첫 화면 아래 구획이 2열로 나뉘지 않는다', () => {
+    const view = render(<OdokgongHome />);
+    expect(screen.getByTestId('home-media').className).not.toContain(
+      'shell:grid-cols-'
+    );
+    expect(screen.queryByTestId('teacher-video-strip')).toBeNull();
+    view.unmount();
+    mocks.caps.homeVideos = true;
+    render(<OdokgongHome />);
+    expect(screen.getByTestId('home-media').className).toContain(
+      'shell:grid-cols-'
+    );
+  });
+
+  test('HM-SEC-1 영상·칼럼 묶음 제목은 폰에서도 큰 크기다(시안 home.html h2 26px)', () => {
+    render(
+      <>
+        <TeacherVideoStrip />
+        <HomeColumnList />
+      </>
+    );
+    for (const name of ['조성진 선생님 영상', '칼럼']) {
+      expect(screen.getByRole('heading', { name })).toHaveClass(
+        'max-shell:text-odok-section'
+      );
+    }
   });
 
   test('HM-HERO-2b 레벨 테스트 능력이 꺼지면 주 버튼은 그리지 않는다', () => {
@@ -93,14 +153,18 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
       '/program'
     );
     expect(
-      screen.getByRole('heading', { name: '혼자 공부할 때도 오독공을 써 보세요' })
+      screen.getByRole('heading', {
+        name: '혼자 공부할 때도 오독공을 써 보세요',
+      })
     ).toBeInTheDocument();
     unmount();
     mocks.member = { role: 'ROLE_STUDENT' };
     render(<OdokgongHome />);
     expect(screen.queryByTestId('home-parent-note')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: '혼자 공부할 때도 오독공을 써 보세요' })
+      screen.queryByRole('heading', {
+        name: '혼자 공부할 때도 오독공을 써 보세요',
+      })
     ).not.toBeInTheDocument();
   });
 
@@ -121,7 +185,13 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     const titles = Array.from(section.querySelectorAll('h3')).map(
       (h) => h.textContent
     );
-    expect(titles).toEqual(['개념노트', '풀이노트', '백지', 'N회독', '회고와 성과']);
+    expect(titles).toEqual([
+      '개념노트',
+      '풀이노트',
+      '백지',
+      'N회독',
+      '회고와 성과',
+    ]);
   });
   test('HM-HOW-2 공부하는 법 사진 다섯 장은 각 학습 화면으로 가는 링크다', () => {
     render(<OdokgongHome />);
@@ -147,6 +217,54 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
       'href',
       '/declarations/new'
     );
+    mocks.caps.declarations = false;
+  });
+
+  test('HM-DCL-2 자기선언 본문이 비어 있으면 제목을 보여 카드가 빈칸이 되지 않는다', async () => {
+    mocks.caps.declarations = true;
+    mocks.feed.mockResolvedValue([
+      { id: 1, title: '익명의 다짐', preview: '  ', best: false },
+    ]);
+    render(<OdokgongHome />);
+    expect(await screen.findByText('익명의 다짐')).toBeInTheDocument();
+    mocks.caps.declarations = false;
+  });
+
+  test('HM-DCL-3 자기선언은 머리(설명·게시판) 아래 따옴표 카드이고, 없는 학년·그림은 지어내지 않는다', async () => {
+    mocks.caps.declarations = true;
+    mocks.feed.mockResolvedValue([
+      {
+        id: 1,
+        title: '익명의 다짐',
+        preview: '조건부터 적는다',
+        authorAlias: '익명',
+        best: false,
+      },
+      {
+        id: 2,
+        title: '익명의 다짐',
+        preview: '한 쪽씩 쓴다',
+        authorAlias: '익명',
+        best: false,
+      },
+    ]);
+    render(<OdokgongHome />);
+    const section = await screen.findByTestId('home-declarations');
+    expect(section).toHaveTextContent('실전편을 읽고 올린 다짐');
+    expect(within(section).getByText('“조건부터 적는다”')).toBeInTheDocument();
+    expect(within(section).getAllByText('익명 · 공개선언')).toHaveLength(2);
+    expect(section.querySelector('img')).toBeNull();
+    expect(within(section).getByRole('list')).toHaveClass(
+      'odok-declaration-flow'
+    );
+    mocks.caps.declarations = false;
+  });
+
+  test('HM-DCL-4 자기선언이 0건이면 구획을 그리지 않는다(D-033)', async () => {
+    mocks.caps.declarations = true;
+    render(<OdokgongHome />);
+    await screen.findByTestId('odokgong-home');
+    expect(screen.queryByTestId('home-declarations')).toBeNull();
     mocks.caps.declarations = false;
   });
 

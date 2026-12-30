@@ -15,8 +15,8 @@ const OVERFLOW_WEEKS = 8;
 const SCALE_MIN = 40;
 const SEGMENTS = [
   { key: 'pages', label: '개념노트', color: 'bg-orange-9' },
-  { key: 'blankSolves', label: '풀이', color: 'bg-orange-5' },
-  { key: 'reviews', label: '회독', color: 'bg-gray-4' },
+  { key: 'blankSolves', label: '풀이', color: 'odok-bar-solve' },
+  { key: 'reviews', label: '회독', color: 'odok-bar-review' },
 ] as const;
 const sumOf = (k: Kinds) => k.pages + k.blankSolves + k.reviews;
 

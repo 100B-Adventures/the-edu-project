@@ -46,6 +46,8 @@ const PageSchema = z.object({
   teacherId: IdSchema.nullable().optional().default(null),
   teacherMemo: z.string().nullable().optional().default(null),
   createdAt: z.string().nullable(),
+  /** 옛 저장이 올린 사진 쪽의 그림을 필기 PNG 로 바꿔 둔 쪽. */
+  imageReplaced: z.boolean().optional(),
 });
 
 const VersionSchema = z.object({
@@ -84,10 +86,17 @@ const DetailSchema = z.object({
   relatedProblems: z.array(ProblemSchema),
 });
 
+const RewardSchema = z
+  .object({ exp: z.number(), reason: z.string().nullable().optional() })
+  .nullable()
+  .optional();
+
 const LibrarySchema = z.object({
   totalPages: z.number(),
   nodes: z.array(NodeSchema),
   detail: DetailSchema.nullable(),
+  /** 쪽을 저장한 직후 응답에만 있다. */
+  reward: RewardSchema,
 });
 
 const TeacherPageSchema = z.object({
@@ -185,6 +194,7 @@ export const dto = {
   library: LibrarySchema,
   teacherLibrary: TeacherLibrarySchema,
   version: VersionSchema,
+  reward: RewardSchema,
   versions: z.array(VersionSchema),
 };
 

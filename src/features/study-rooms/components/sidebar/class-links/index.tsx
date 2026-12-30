@@ -108,6 +108,7 @@ export const StudyRoomClassLinks = ({
             isOpen={true}
             onClose={handleCloseDialog}
             onConfirm={handleDelete}
+            pending={deleteMutation.isPending}
           />
         )}
 

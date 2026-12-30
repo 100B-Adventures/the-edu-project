@@ -69,7 +69,6 @@ export const ParentHomeworkDetail = ({
               submitStatus={myHomeworkStudent.status}
               studyRoomId={studyRoomId}
               homeworkId={homeworkId}
-              dialog={dialog}
               dispatch={dispatch}
               readOnly
             />
@@ -86,7 +85,6 @@ export const ParentHomeworkDetail = ({
                 studyRoomId={studyRoomId}
                 homeworkId={homeworkId}
                 homeworkStudentId={myHomeworkStudent.id}
-                dialog={dialog}
                 dispatch={dispatch}
               />
             )}

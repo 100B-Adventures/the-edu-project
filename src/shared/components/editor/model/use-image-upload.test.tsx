@@ -63,7 +63,8 @@ describe('useImageUpload', () => {
       '/admin/media/presign-batch',
       expect.objectContaining({
         mediaAssetList: [expect.objectContaining({ fileName: 'question.png' })],
-      })
+      }),
+      { timeout: 30_000 }
     );
     expect(globalThis.fetch).toHaveBeenCalledWith(
       'https://upload.example/question.png',

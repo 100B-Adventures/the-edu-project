@@ -70,8 +70,11 @@ export const Slice3Header = ({
   titleSuffix,
   description,
   titleClassName,
+  eyebrowClassName = 'text-orange-10',
 }: {
   eyebrow?: string;
+  /** 화면마다 시안의 머리 윗줄 색이 다르다. 레벨 화면은 먹색이다. */
+  eyebrowClassName?: string;
   title: string;
   titleSuffix?: string;
   description?: string;
@@ -79,7 +82,7 @@ export const Slice3Header = ({
 }) => (
   <header className="gap-content-gap flex flex-col">
     {eyebrow && (
-      <p className="font-caption-heading text-orange-10">{eyebrow}</p>
+      <p className={`font-caption-heading ${eyebrowClassName}`}>{eyebrow}</p>
     )}
     <PageTitle
       sub={titleSuffix}

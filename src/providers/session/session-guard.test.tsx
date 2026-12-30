@@ -54,6 +54,9 @@ describe('세션 보호막 장애 문구(D9-04)', () => {
     expect(screen.getByTestId('session-slow').textContent).toContain(
       '오래 걸리고 있어요'
     );
+    expect(
+      screen.getByRole('button', { name: '다시 불러오기' })
+    ).toBeInTheDocument();
   });
 
   test('T-D9-04-3 세션이 있으면 본문을 그대로 보인다(거절 경로 아님)', () => {

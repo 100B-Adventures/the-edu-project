@@ -14,7 +14,7 @@ import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 export const metadata: Metadata = {
   title: '오독공 | 오늘 한 문제, 또는 비공개 상담',
   description:
-    '디에듀 AI 코치와 함께 문제를 제대로 풀어보세요. 고민이 있다면 비공개로 상담을 신청할 수 있어요.',
+    '오독공 AI 코치와 함께 문제를 제대로 풀어보세요. 고민이 있다면 비공개로 상담을 신청할 수 있어요.',
 };
 
 export default async function HomePage() {

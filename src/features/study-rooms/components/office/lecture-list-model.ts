@@ -16,3 +16,21 @@ export const formatDuration = (sec?: number | null): string => {
   const s = sec % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
 };
+
+/**
+ * 가장 최근에 올린 강의. 서버 목록은 강좌·순번 순이라 마지막 줄이 아니라 lessonId 가 가장 큰 것이다.
+ * 과목(courseId)을 골랐으면 그 과목 안에서만 고른다('강의 관리' 가 가는 과목과 같다).
+ */
+export const pickLatestLecture = <
+  T extends { lessonId: number; courseId: number },
+>(
+  lectures: readonly T[] | undefined,
+  courseId?: number
+): T | null =>
+  lectures
+    ?.filter((lecture) => !courseId || lecture.courseId === courseId)
+    .reduce<T | null>(
+      (latest, lecture) =>
+        !latest || lecture.lessonId > latest.lessonId ? lecture : latest,
+      null
+    ) ?? null;

@@ -2,12 +2,13 @@ import Link from 'next/link';
 
 import { TEACHER_VIDEOS } from '@/features/home/content/odokgong-home';
 import { OdokImage } from '@/shared/assets/odok-image';
+import { SectionTitle } from '@/shared/components/ui/page-title';
 import { PUBLIC } from '@/shared/constants';
 import { CirclePlay } from 'lucide-react';
 
 type TeacherVideo = (typeof TEACHER_VIDEOS)[number];
 
-/** 시안 home.html `.vb`: 선생님 영상 카드. 휴대폰은 두 칸(세 번째는 숨김), 태블릿부터 세 칸. 영상이 0개면 한 줄 빈 상태. */
+/** 시안 home.html `.vb`: 선생님 영상 카드. 1023 이하는 두 칸(세 번째는 숨김), 1024 부터 세 칸. 영상이 0개면 한 줄 빈 상태. */
 export const TeacherVideoStrip = ({
   videos = TEACHER_VIDEOS,
 }: {
@@ -19,12 +20,12 @@ export const TeacherVideoStrip = ({
     <section
       aria-label="선생님 영상"
       data-testid="teacher-video-strip"
-      className="gap-content-gap max-tablet:border-line-line1 max-tablet:border-t max-tablet:pt-block-gap flex flex-col"
+      className="gap-content-gap shell:border-line-line2 shell:border-r shell:pr-7 flex flex-col pt-7 pb-6"
     >
       <div className="flex items-baseline justify-between">
-        <h2 className="font-headline2-heading text-text-main">
+        <SectionTitle className="max-shell:text-odok-section">
           조성진 선생님 영상
-        </h2>
+        </SectionTitle>
         <Link
           href={PUBLIC.COMMUNITY.BASE}
           className="min-h-touch-min font-label-heading text-gray-12 inline-flex items-center"
@@ -33,11 +34,11 @@ export const TeacherVideoStrip = ({
         </Link>
       </div>
       {
-        <ul className="gap-column-gap tablet:grid-cols-3 grid grid-cols-2">
+        <ul className="gap-column-gap shell:grid-cols-3 grid grid-cols-2">
           {videos.map((video, index) => (
             <li
               key={video.id}
-              className={index === 2 ? 'tablet:block hidden' : undefined}
+              className={index === 2 ? 'shell:block hidden' : undefined}
             >
               <Link
                 href={PUBLIC.COMMUNITY.BASE}

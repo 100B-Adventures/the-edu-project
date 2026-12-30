@@ -1,6 +1,11 @@
 import { ShowErrorToast, getApiError } from '@/shared/lib';
 
 import { ApiErrorType } from './errors';
+import {
+  SESSION_EXPIRED,
+  SESSION_EXPIRED_MESSAGE,
+  isSessionExpiredError,
+} from './session-expired';
 
 // 아까 만든 타입 위치
 
@@ -9,6 +14,8 @@ interface ErrorActions {
   onContext?: (message: string) => void;
   onAuth?: (message: string) => void;
   onUnknown?: (message: string) => void;
+  /** 로그인 만료. 주지 않으면 안내만 하고 화면을 그대로 둔다(쓰던 글 보존). */
+  onSessionExpired?: () => void;
 }
 
 /**
@@ -34,6 +41,12 @@ export const handleApiError = (
   classifier: (code?: string) => ApiErrorType,
   actions: ErrorActions
 ) => {
+  if (isSessionExpiredError(error)) {
+    ShowErrorToast(SESSION_EXPIRED, SESSION_EXPIRED_MESSAGE);
+    actions.onSessionExpired?.();
+    return;
+  }
+
   const apiError = getApiError(error);
 
   // 1. API 에러 형식이 아닐 때
@@ -75,4 +88,19 @@ export const handleApiError = (
       actions.onUnknown?.(apiError.message);
       break;
   }
+};
+
+/** 안내는 화면이 직접 하고 이동만 공통 규칙을 따른다(토스트 없음). 로그인 만료는 화면을 두어 쓴 것을 남긴다. */
+export const followApiError = (
+  error: unknown,
+  classifier: (code?: string) => ApiErrorType,
+  actions: Pick<ErrorActions, 'onContext' | 'onAuth'>
+) => {
+  if (isSessionExpiredError(error)) return;
+  const apiError = getApiError(error);
+  const type = apiError && classifier(apiError.code);
+  if (type === 'CONTEXT') actions.onContext?.(apiError!.message);
+  else if (type === 'AUTH') actions.onAuth?.(apiError!.message);
+  // 코드를 모르는 실패는 안내만 화면에 맡기고 기록은 남긴다.
+  else if (!apiError || type === 'UNKNOWN') void captureGlobalError(error);
 };

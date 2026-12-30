@@ -131,7 +131,7 @@ export const TeacherInviteRow = ({ roomList }: { roomList: RoomList }) => {
     if (!inviteLink) return;
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
-        await navigator.share({ title: '디에듀 학생 초대', url: inviteLink });
+        await navigator.share({ title: '오독공 학생 초대', url: inviteLink });
         return;
       } catch {
         // 공유 시트를 닫은 경우까지 오류로 다루지 않고 복사로 넘어간다.

@@ -22,6 +22,7 @@ import { Dialog } from '@/shared/components/ui/dialog';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
+import { routeSlot } from '@/shared/lib/route-slot';
 import {
   CalendarCheck,
   Lock,
@@ -30,7 +31,8 @@ import {
   PlayCircle,
 } from 'lucide-react';
 
-import { MemberStrip } from './member-strip';
+import { pickLatestLecture } from './lecture-list-model';
+import { MemberStrip, OFFICE_MEMBERS_ANCHOR } from './member-strip';
 import { MY_TURN_ANCHORS, MyTurnStrip } from './my-turn-strip';
 import { OfficeNoticeCard } from './office-notice-card';
 import {
@@ -38,11 +40,12 @@ import {
   roomMetaLine,
   roomPeriodProgress,
 } from './office-summary-model';
+import { OfficeTodayCard } from './office-today-card';
 import { RoomPreviewButton } from './room-preview-button';
 import { StudentRoomHero } from './student-room-hero';
 import { SubjectChips, pickSubjects } from './subject-chips';
 import { TeacherCreateActions } from './teacher-create-actions';
-import { TeacherOpsStrip } from './teacher-ops-strip';
+import { PRIMARY_ACTION, TeacherOpsStrip } from './teacher-ops-strip';
 import { TodayLectureCard } from './today-lecture-card';
 import { UpcomingHomework } from './upcoming-homework';
 import { useUpcomingHomework } from './upcoming-homework-model';
@@ -57,8 +60,8 @@ type OfficeFrameProps = {
   children: ReactNode;
 };
 
-const RISK_CHIP =
-  'rounded-pill bg-orange-1 font-caption-heading text-orange-11 min-h-touch-min px-button-chip-x inline-flex items-center';
+// 보이는 크기는 시안 .risk span, 누르는 높이는 44px(mvp-h-shell.css .office-risk-chip).
+const RISK_CHIP = 'office-risk-chip bg-orange-1 text-orange-11';
 
 const TABS = [
   { id: 'note', label: '강의', path: 'note', Icon: PlayCircle },
@@ -158,7 +161,7 @@ export const OfficeFrame = ({
         teacherName={summary.teacherName}
         memberCounts={summary.memberCounts}
         enabled
-        grid={studentOverview}
+        grid={studentOverview || teacherOverview}
         actions={
           <div className="gap-inline-gap flex items-center">
             {role === 'teacher' && (
@@ -227,6 +230,63 @@ export const OfficeFrame = ({
         )}
       </div>
     );
+
+  // 시안 3.1.9 t-room `.risk` 칩(AC-89c)은 머리 카드 안에 둔다. 서버가 준 값만 그린다: 오늘 제출·2일 이상 밀림·답 기다리는 질문·오늘 미제출.
+  const riskChips =
+    role === 'teacher' && !!summary && segment !== 'lesson' ? (
+      <ul
+        // 세로 20px: 칩 높이 27.6px 이라 16px 이면 두 줄일 때 44px 누르는 영역이 0.4px 겹쳤다.
+        className="gap-x-content-gap flex flex-wrap gap-y-5"
+        data-testid="office-risk-chips"
+      >
+        {summary.submittedTodayCount != null && (
+          <li>
+            <a
+              href={`#${OFFICE_MEMBERS_ANCHOR}`}
+              data-testid="office-stat-submitted"
+              aria-label={`오늘 제출 ${summary.submittedTodayCount}명, 구성원 칸으로 이동`}
+              className={RISK_CHIP}
+            >
+              오늘 제출 {summary.submittedTodayCount}명
+            </a>
+          </li>
+        )}
+        {summary.behindTwoDaysCount != null && (
+          <li>
+            <Link
+              href={`/study-rooms/${studyRoomId}/member`}
+              data-testid="office-stat-behind"
+              className={RISK_CHIP}
+            >
+              2일 이상 밀림 {summary.behindTwoDaysCount}명
+            </Link>
+          </li>
+        )}
+        <li>
+          <Link
+            href={`/study-rooms/${studyRoomId}/qna`}
+            data-testid="office-stat-qna"
+            className={RISK_CHIP}
+          >
+            {pendingQuestions > 0
+              ? `답 기다리는 질문 ${pendingQuestions}`
+              : '답 기다리는 질문 없음'}
+          </Link>
+        </li>
+        {summary.unsubmittedTodayCount != null && (
+          <li>
+            <a
+              href={`#${OFFICE_MEMBERS_ANCHOR}`}
+              data-testid="office-stat-unsubmitted"
+              aria-label={`오늘 미제출 ${summary.unsubmittedTodayCount}명, 구성원 칸으로 이동`}
+              className={RISK_CHIP}
+            >
+              오늘 미제출 {summary.unsubmittedTodayCount}명
+            </a>
+          </li>
+        )}
+      </ul>
+    ) : null;
 
   return (
     <div
@@ -299,65 +359,11 @@ export const OfficeFrame = ({
             kindLabel={kindLabel}
             metaLine={metaLine}
             progress={summary ? roomPeriodProgress(summary) : undefined}
+            chips={riskChips ?? undefined}
             artSrc="/studyroom/room-art.jpg"
           />
         )}
       </ScreenState>
-      {!forbidden &&
-        role === 'teacher' &&
-        !!summary &&
-        segment !== 'lesson' && (
-          // 시안 3.1.9 t-room `.risk` 칩(AC-89c). 서버가 준 값만 그린다: 오늘 제출·2일 이상 밀림·답 기다리는 질문·오늘 미제출. 값이 없으면 그 칸은 안 그린다.
-          <ul
-            className="gap-content-gap flex flex-wrap"
-            data-testid="office-risk-chips"
-          >
-            {summary.submittedTodayCount != null && (
-              <li>
-                <Link
-                  href={`/study-rooms/${studyRoomId}/homework`}
-                  data-testid="office-stat-submitted"
-                  className={RISK_CHIP}
-                >
-                  오늘 제출 {summary.submittedTodayCount}명
-                </Link>
-              </li>
-            )}
-            {summary.behindTwoDaysCount != null && (
-              <li>
-                <Link
-                  href={`/study-rooms/${studyRoomId}/member`}
-                  data-testid="office-stat-behind"
-                  className={RISK_CHIP}
-                >
-                  2일 이상 밀림 {summary.behindTwoDaysCount}명
-                </Link>
-              </li>
-            )}
-            <li>
-              <Link
-                href={`/study-rooms/${studyRoomId}/qna`}
-                data-testid="office-stat-qna"
-                className={RISK_CHIP}
-              >
-                {pendingQuestions > 0
-                  ? `답 기다리는 질문 ${pendingQuestions}`
-                  : '답 기다리는 질문 없음'}
-              </Link>
-            </li>
-            {summary.unsubmittedTodayCount != null && (
-              <li>
-                <Link
-                  href={`/study-rooms/${studyRoomId}/homework`}
-                  data-testid="office-stat-unsubmitted"
-                  className={RISK_CHIP}
-                >
-                  오늘 미제출 {summary.unsubmittedTodayCount}명
-                </Link>
-              </li>
-            )}
-          </ul>
-        )}
       {!forbidden && (
         <>
           {role === 'student' && segment !== 'lesson' && !studentOverview && (
@@ -376,17 +382,24 @@ export const OfficeFrame = ({
           {teacherOverview && summary && (
             <div
               data-testid="teacher-room-grid"
-              className="gap-block-gap tablet:grid-cols-[minmax(0,1.45fr)_minmax(17.5rem,0.75fr)] grid min-w-0 grid-cols-1 items-start"
+              className="office-grid gap-block-gap tablet:grid-cols-[minmax(0,1.45fr)_minmax(17.5rem,0.75fr)] grid min-w-0 grid-cols-1 items-start"
             >
               <TeacherOpsStrip
                 studyRoomId={studyRoomId}
                 pendingQuestions={pendingQuestions}
-                lectureCount={summary.lectureCount}
+                // summary.lectureCount 는 수업노트 수다. 강의 수는 recordedLectureCount.
+                lectureCount={summary.recordedLectureCount}
                 upcomingHomework={upcoming.items}
+                homeworkStatus={upcoming.status}
+                onRetryHomework={upcoming.refetch}
                 courseQuery={
                   selectedCourseId ? `?course=${selectedCourseId}` : ''
                 }
                 withNotice={false}
+                latestLecture={pickLatestLecture(
+                  lecturesQuery.data,
+                  selectedCourseId
+                )}
               />
               <aside
                 aria-label="교무실 오른쪽 칸"
@@ -398,21 +411,24 @@ export const OfficeFrame = ({
                   status={noticeStatus}
                   notice={latestNotice ?? null}
                   onRetry={() => noticesQuery.refetch()}
+                  count={noticesQuery.data?.length}
+                  action={
+                    <Link
+                      href={`/study-rooms/${studyRoomId}/notice${
+                        selectedCourseId ? `?course=${selectedCourseId}` : ''
+                      }`}
+                      className={cn(PRIMARY_ACTION, 'self-start')}
+                    >
+                      공지 쓰기
+                    </Link>
+                  }
                 />
-                <Button
-                  asChild
-                  size="compact"
-                  className="self-start"
-                >
-                  <Link
-                    href={`/study-rooms/${studyRoomId}/notice${
-                      selectedCourseId ? `?course=${selectedCourseId}` : ''
-                    }`}
-                  >
-                    공지 쓰기
-                  </Link>
-                </Button>
                 {memberStrip}
+                <OfficeTodayCard
+                  studyRoomId={studyRoomId}
+                  unsubmittedCount={summary.unsubmittedTodayCount}
+                  pendingQuestions={pendingQuestions}
+                />
               </aside>
             </div>
           )}
@@ -471,7 +487,7 @@ export const OfficeFrame = ({
               <Button
                 asChild
                 size="cta"
-                className="shadow-odok-card shell:right-8 shell:bottom-8 fixed right-4 bottom-20 z-(--z-layer-chrome)"
+                className="shadow-odok-card shell:right-8 shell:bottom-8 fixed right-4 bottom-[calc(var(--spacing-odok-tabbar-total)+1rem)] z-(--z-layer-chrome)"
               >
                 <Link
                   href={`/study-rooms/${studyRoomId}/qna/new`}
@@ -583,7 +599,7 @@ export const OfficeFrame = ({
               )}
               data-testid="office-main"
             >
-              {children}
+              {routeSlot(children)}
             </div>
             {showAside && (
               <aside
