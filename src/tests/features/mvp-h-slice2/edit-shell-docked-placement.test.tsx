@@ -1,5 +1,5 @@
 import { EditShell } from '@/features/edit-shell/components/edit-shell';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithQuery } from '../mvp-h-slice1/helpers';
@@ -66,8 +66,14 @@ const explanationWindow = async () => {
   };
 };
 
-beforeEach(() => resize(1024));
+// 앞 시험이 남긴 저장 배치·화면 폭을 물려받지 않는다(CI 에서 T-EDS-DP3 이 440 을 읽은 적이 있다).
+beforeEach(() => {
+  localStorage.clear();
+  resize(1024);
+});
 afterEach(() => {
+  // 먼저 화면을 내린 뒤 지운다. 떠 있는 채로 지우면 그 화면이 배치를 다시 적을 수 있다.
+  cleanup();
   vi.restoreAllMocks();
   localStorage.clear();
   resize(width);
