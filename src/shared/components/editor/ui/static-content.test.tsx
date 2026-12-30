@@ -180,4 +180,47 @@ describe('GEO-03 서버 본문 글자', () => {
         '<hr class="notion-divider"/>'
     );
   });
+
+  it('본문 1단계 제목은 h1 이 아니라 같은 모양의 h2 로 낸다', () => {
+    const html = renderToStaticMarkup(
+      <StaticContent
+        doc={{
+          content: [
+            {
+              type: 'heading',
+              attrs: { level: 1 },
+              content: [text('큰 제목')],
+            },
+          ],
+        }}
+      />
+    );
+    expect(html).not.toContain('<h1');
+    expect(html).toBe('<h2 class="notion-h1">큰 제목</h2>');
+  });
+
+  it('링크는 편집기와 같은 target·rel 을 갖는다', () => {
+    const html = renderToStaticMarkup(
+      <StaticContent
+        doc={{
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                {
+                  type: 'text',
+                  text: '링크',
+                  marks: [
+                    { type: 'link', attrs: { href: 'https://a.example/' } },
+                  ],
+                },
+              ],
+            },
+          ],
+        }}
+      />
+    );
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer nofollow"');
+  });
 });

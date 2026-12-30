@@ -84,8 +84,10 @@ const renderMark = (child: ReactNode, { type, attrs }: Mark): ReactNode => {
   if (type === 'link') {
     const href = safeUrl(attrs?.href);
     return href ? (
+      // target·rel 은 편집기 Link 확장의 기본값과 같다.
       <a
         href={href}
+        target="_blank"
         rel="noopener noreferrer nofollow"
         className="notion-link"
       >
@@ -194,18 +196,20 @@ const renderNode = (node: DocNode, key: number): ReactNode => {
     );
   const content = nodesOf<DocNode>(node.content);
   if (node.type === 'paragraph' || node.type === 'heading') {
+    // 페이지의 h1 은 칼럼 제목 하나다. 본문 1단계 제목은 h2 로 내고 모양만 h1 과 같게 둔다.
     const level = node.attrs?.level;
     const Tag =
       node.type === 'paragraph'
         ? 'p'
-        : level === 1
-          ? 'h1'
-          : level === 2
-            ? 'h2'
-            : 'h3';
+        : level === 1 || level === 2
+          ? 'h2'
+          : 'h3';
     return (
       <Tag
         key={key}
+        className={
+          node.type === 'heading' && level === 1 ? 'notion-h1' : undefined
+        }
         style={textAlignStyle(node.attrs?.textAlign)}
       >
         {lineChildren(content)}

@@ -3,6 +3,8 @@
 import { type RefObject, useEffect, useState } from 'react';
 
 const SWAP_TIMEOUT_MS = 5000;
+// 본문 그림 노드만 기다린다. 링크 미리보기 카드의 그림은 늦게 읽혀(지연 로딩) 세지 않는다.
+const BODY_IMAGE = '.resizable-image-wrapper img';
 
 /**
  * 서버 본문을 편집기로 바꿔도 되는가. 편집기는 그림 노드를 늦게 그려 바로 바꾸면 글이 올라갔다 다시 밀린다.
@@ -22,8 +24,8 @@ export const useSwapReady = (
       const root = rootRef.current;
       const body = root?.querySelector('[data-editor-body] .ProseMirror');
       const expected =
-        root?.querySelectorAll('[data-static-body] img').length ?? 0;
-      const images = [...(body?.querySelectorAll('img[src]') ?? [])];
+        root?.querySelectorAll(`[data-static-body] ${BODY_IMAGE}`).length ?? 0;
+      const images = [...(body?.querySelectorAll(BODY_IMAGE) ?? [])];
       const loaded =
         body &&
         images.length >= expected &&

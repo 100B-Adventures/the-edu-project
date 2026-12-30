@@ -76,6 +76,18 @@
   margin-top: 0;
 }
 
+/* 서버 본문의 1단계 제목(h2 태그): 편집기의 h1 과 같은 모양 */
+.notion-editor-content h2.notion-h1 {
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 2rem;
+}
+
+.notion-editor-content h2.notion-h1:first-child {
+  margin-top: 0;
+}
+
 /* Paragraphs */
 .notion-editor-content p {
   margin: 0.5rem 0;
@@ -400,7 +412,8 @@
     font-size: 0.9375rem;
   }
 
-  .notion-editor-content h1 {
+  .notion-editor-content h1,
+  .notion-editor-content h2.notion-h1 {
     font-size: 1.5em;
   }
 
