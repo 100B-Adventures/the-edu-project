@@ -75,7 +75,8 @@ export const ProgramPathPage = () => {
         <ProgramHero
           program={failed ? null : program.data}
           days={list}
-          loading={loading}
+          // 진행 중인 프로그램이 없다고 답이 왔으면 날 목록을 기다리는 중이라고 말하지 않는다(M33).
+          loading={loading && !program.error}
         />
       }
       aside={

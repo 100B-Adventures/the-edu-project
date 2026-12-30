@@ -43,7 +43,10 @@ export const DeclarationPreview = ({
   body,
   nameChip,
   hasPhoto,
+  children,
 }: {
+  /** 시안 declare.html: 공개 이름 칩은 미리보기 카드 안에 있다. */
+  children?: React.ReactNode;
   kind: DeclarationKind;
   body: string;
   nameChip: string | null;
@@ -51,29 +54,35 @@ export const DeclarationPreview = ({
 }) => (
   <div
     aria-label="공개될 모습 미리보기"
-    data-testid="declare-preview"
     className="flex flex-col gap-1.5"
   >
     <small className="font-caption-heading text-gray-9">공개될 모습</small>
     <div className="border-line-line1 rounded-card flex flex-col items-start gap-1.5 border bg-white p-3">
-      <StatusBadge
-        variant="primary"
-        label={declarationKindLabel(kind) ?? '다짐'}
-      />
-      <span className="font-caption-normal text-gray-9">
-        익명{nameChip ? ` · ${nameChip}` : ''}
-      </span>
-      <q className="font-body1-heading text-text-main [overflow-wrap:anywhere]">
-        {body.trim().split(/\r?\n/)[0] || '여기에 쓴 첫 줄이 보여요'}
-      </q>
-      {!hasPhoto && (
-        <p
-          data-testid="declare-preview-nophoto"
-          className="bg-gray-1 border-line-line1 rounded-card font-caption-heading text-gray-10 self-stretch border px-3 py-2"
-        >
-          사진 없이 다짐만 공개돼요
-        </p>
-      )}
+      {/* 공개 카드에 그려지는 내용. 칩은 고르는 도구라 밖에 둔다. */}
+      <div
+        data-testid="declare-preview"
+        className="contents"
+      >
+        <StatusBadge
+          variant="primary"
+          label={declarationKindLabel(kind) ?? '다짐'}
+        />
+        <span className="font-caption-normal text-gray-9">
+          익명{nameChip ? ` · ${nameChip}` : ''}
+        </span>
+        <q className="font-body1-heading text-text-main [overflow-wrap:anywhere]">
+          {body.trim().split(/\r?\n/)[0] || '여기에 쓴 첫 줄이 보여요'}
+        </q>
+        {!hasPhoto && (
+          <p
+            data-testid="declare-preview-nophoto"
+            className="bg-gray-1 border-line-line1 rounded-card font-caption-heading text-gray-10 self-stretch border px-3 py-2"
+          >
+            사진 없이 다짐만 공개돼요
+          </p>
+        )}
+      </div>
+      {children}
     </div>
   </div>
 );

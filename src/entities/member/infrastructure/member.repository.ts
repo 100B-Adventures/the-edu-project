@@ -1,5 +1,5 @@
 import { MemberDTO } from '@/entities/member';
-import { api } from '@/shared/api';
+import { api, withSessionRefresh } from '@/shared/api';
 import { CommonResponse } from '@/types/http';
 import axios from 'axios';
 import { z } from 'zod';
@@ -26,8 +26,8 @@ export type AdminMemberDetail = ReturnType<typeof dto.adminDetail.parse>;
  * ────────────────────────────────────────────────────*/
 const getCurrentMember = async (): Promise<MemberDTO | null> => {
   try {
-    const response = await api.bff.client.get<CommonResponse<MemberDTO>>(
-      '/api/v1/member/info'
+    const response = await withSessionRefresh(() =>
+      api.bff.client.get<CommonResponse<MemberDTO>>('/api/v1/member/info')
     );
     const validatedResponse = adapters.fromApi.parse(response);
     return factory.member.create(validatedResponse.data);

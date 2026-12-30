@@ -23,7 +23,9 @@ export const DeclarationLoginSheet = ({
       data-testid="declare-login-sheet"
       className="max-w-odok-narrow gap-content-gap"
     >
-      <Dialog.Title>로그인하면 응원할 수 있어요</Dialog.Title>
+      <Dialog.Title className="break-keep">
+        로그인하면 응원할 수 있어요
+      </Dialog.Title>
       <Dialog.Description>
         로그인한 뒤에는 이 글로 바로 돌아와요.
       </Dialog.Description>

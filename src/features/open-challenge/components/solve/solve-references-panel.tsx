@@ -2,6 +2,7 @@
 
 import { useContext, useEffect, useRef, useState } from 'react';
 
+import { REFERENCE_STICK_EVENT } from '@/features/edit-shell/model/head-actions';
 import { EditShellActionsContext } from '@/features/edit-shell/model/shell-actions';
 import { isAllowedReferenceUrl } from '@/features/unit-note/components/note-write/reference-drawer';
 import { Button, Dialog, showBottomToast } from '@/shared/components/ui';
@@ -153,6 +154,18 @@ export const SolveReferencesPanel = ({
     });
   };
 
+  // 창 머리의 '페이지에 붙이기'는 지금 크게 보이는 자료를 붙인다.
+  const stickRef = useRef(() => {});
+  stickRef.current = () => {
+    if (current) stick(current);
+    else showBottomToast('붙일 자료를 먼저 골라 주세요');
+  };
+  useEffect(() => {
+    const onStick = () => stickRef.current();
+    window.addEventListener(REFERENCE_STICK_EVENT, onStick);
+    return () => window.removeEventListener(REFERENCE_STICK_EVENT, onStick);
+  }, []);
+
   const addLink = () => {
     const value = linkValue.trim();
     if (!isAllowedReferenceUrl(value)) {
@@ -212,7 +225,8 @@ export const SolveReferencesPanel = ({
       <div
         role="tablist"
         aria-label="참고자료 종류"
-        className="gap-inline-gap flex flex-wrap"
+        // 시안 .rsrc: 탭 셋은 한 줄. 390 시트에서도 꺾이지 않게 글자와 안쪽 여백을 줄인다.
+        className="flex gap-1 overflow-x-auto"
       >
         {(['teacher', 'link', 'image'] as const).map((key) => (
           <Button
@@ -228,7 +242,7 @@ export const SolveReferencesPanel = ({
               setSelectedId(null);
             }}
             className={cn(
-              'rounded-pill font-body2-heading min-h-touch-min cursor-pointer px-3',
+              'rounded-pill font-caption-heading min-h-touch-min shrink-0 cursor-pointer px-2.5 whitespace-nowrap',
               source === key
                 ? 'bg-text-main border-text-main text-white'
                 : 'border-line-line2 text-text-main bg-white'

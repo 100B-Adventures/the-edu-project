@@ -13,15 +13,13 @@ describe('비로그인 회원가입 요청 middleware', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 
-  it('TC-V2023-MW-002 비로그인 POST 다른 /api/v1/auth/* 경로는 여전히 로그인으로 돌린다', () => {
-    const response = middleware(post('/api/v1/auth/logout'));
-    expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toContain('/login');
+  it('TC-V2023-MW-002 비로그인 POST 다른 /api/v1/auth/* 경로는 여전히 막는다(401)', () => {
+    const response = middleware(post('/api/v1/auth/session'));
+    expect(response.status).toBe(401);
   });
 
-  it('TC-V2023-MW-003 비로그인 보호 경로는 여전히 로그인으로 돌린다', () => {
+  it('TC-V2023-MW-003 비로그인 보호 경로는 여전히 막는다(401)', () => {
     const response = middleware(post('/api/v1/common/course-orders'));
-    expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toContain('/login');
+    expect(response.status).toBe(401);
   });
 });

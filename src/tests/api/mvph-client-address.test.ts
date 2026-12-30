@@ -34,8 +34,24 @@ const routes = {
     return POST(req);
   },
   '/auth/logout': async (req: NextRequest) => {
-    const { POST } = await import('@/app/api/v1/auth/logout/route');
+    const { POST } = await import('@/app/api/v1/auth/refresh/logout/route');
     return POST(req);
+  },
+  '/auth/refresh': async (req: NextRequest) => {
+    const { GET } = await import('@/app/api/v1/auth/refresh/route');
+    return GET(req);
+  },
+  '/auth/refresh?next': async (req: NextRequest) => {
+    const { GET } = await import('@/app/api/v1/auth/refresh/route');
+    return GET(
+      new NextRequest(`${req.nextUrl.href}?next=%2F`, { headers: req.headers })
+    );
+  },
+  '/auth/clear-session': async (req: NextRequest) => {
+    const { GET } = await import(
+      '@/app/api/v1/auth/refresh/clear-session/route'
+    );
+    return GET(req);
   },
 };
 

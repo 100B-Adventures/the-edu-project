@@ -9,7 +9,7 @@ import {
   UpdateProfileBody,
   VerifyCodeBody,
 } from '@/features/auth/types';
-import { api } from '@/shared/api';
+import { api, withSessionRefresh } from '@/shared/api';
 import { CommonResponse } from '@/types';
 
 export const authService = {
@@ -25,8 +25,8 @@ export const authService = {
   },
   getSession: async () => {
     try {
-      const response = await api.bff.client.get<CommonResponse<MemberDTO>>(
-        '/api/v1/member/info'
+      const response = await withSessionRefresh(() =>
+        api.bff.client.get<CommonResponse<MemberDTO>>('/api/v1/member/info')
       );
       const validatedResponse = adapters.fromApi.parse(response);
 

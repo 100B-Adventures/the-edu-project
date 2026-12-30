@@ -85,4 +85,22 @@ describe('이어진 개념·자료 창 끌기(A128)', () => {
     fireEvent(window, new Event('resize'));
     expect(screen.getByTestId('win').dataset.pos).toBe('860,420');
   });
+
+  it('T-A128-HEADER 3.1.11 앱 머리줄 뒤로는 끌려 들어가지 않는다', () => {
+    const header = document.createElement('header');
+    header.setAttribute('data-ink-top-bar', '');
+    header.getBoundingClientRect = () =>
+      ({ bottom: 56, height: 56 }) as DOMRect;
+    const hidden = document.createElement('header');
+    hidden.setAttribute('data-ink-top-bar', '');
+    hidden.getBoundingClientRect = () => ({ bottom: 0, height: 0 }) as DOMRect;
+    document.body.append(hidden, header);
+    render(<Win />);
+    fire(screen.getByTestId('grip'), 'pointerdown', 910, 110);
+    fire(window, 'pointermove', -9999, -9999);
+    expect(screen.getByTestId('win').dataset.pos).toBe('0,56');
+    fire(window, 'pointerup', 0, 0);
+    header.remove();
+    hidden.remove();
+  });
 });

@@ -19,9 +19,11 @@ const DASHBOARD_ROLES = new Set<string>([
  * 서버에서 현재 사용자의 역할별 대시보드 접근 권한을 검증합니다.
  */
 export async function assertDashboardRole(
-  expectedRole: DashboardRole
+  expectedRole: DashboardRole,
+  /** 부른 쪽이 이미 조회한 값. 없으면 여기서 조회한다. */
+  known?: Awaited<ReturnType<typeof fetchMemberRole>>
 ): Promise<DashboardRoleSession> {
-  const session = await fetchMemberRole();
+  const session = known ?? (await fetchMemberRole());
 
   if (session.status !== 'authenticated') {
     return { initialMemberName: '' };

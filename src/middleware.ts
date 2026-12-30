@@ -4,6 +4,12 @@ import {
   isForeignOrigin,
   isMutatingRequest,
 } from '@/shared/lib/bff/origin-guard';
+import {
+  REFRESH_WAIT_COOKIE,
+  SESSION_COOKIE_MISSING,
+  SESSION_HINT_COOKIE,
+  sessionHintCookie,
+} from '@/shared/lib/bff/session';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { decodeJwt } from 'jose';
 
@@ -33,9 +39,20 @@ const PUBLIC_PATHS = new Set<string>([
   '/register',
   '/403',
   '/api/v1/auth/login',
+  // 갱신·로그아웃은 로그인 쿠키가 만료된 뒤에 부른다. 권한 판정은 백엔드가 갱신 토큰으로 한다.
+  '/api/v1/auth/refresh',
+  '/api/v1/auth/refresh/logout',
+  '/api/v1/auth/refresh/clear-session',
+  '/api/v1/auth/logout',
+  '/api/v1/auth/clear-session',
   '/api/v1/auth/sign-up', // 이메일 회원가입: 비로그인 방문자가 부른다
   '/api/v1/member/info', // 자체 인증 처리 (쿠키 없으면 204 반환)
   '/api/drawing-session-ingest', // dev: iPad 필기 캡처 (route는 production에서 404)
+]);
+
+const SESSION_CLEAR_PATHS = new Set<string>([
+  '/api/v1/auth/clear-session',
+  '/api/v1/auth/refresh/clear-session',
 ]);
 
 const MVP_H_SHELL_ONLY_PATHS = [
@@ -125,6 +142,16 @@ function handleAuthGuard(req: NextRequest) {
   // const refreshToken = req.cookies.get('refresh')?.value;
 
   if (!accessToken) {
+    // API 요청을 로그인 화면으로 돌리면 200 HTML 이 된다. 401 로 알려야 화면이 갱신하고 다시 보낸다.
+    if (
+      pathname.startsWith('/api/') &&
+      !(req.headers.get('accept') ?? '').includes('text/html')
+    ) {
+      return NextResponse.json(
+        { code: SESSION_COOKIE_MISSING, message: '로그인이 필요합니다.' },
+        { status: 401 }
+      );
+    }
     const gate = studentGateResponse(req);
     if (gate) return gate;
     const url = req.nextUrl.clone();
@@ -234,9 +261,42 @@ const withFirstVisitCookie = (req: NextRequest, res: NextResponse) => {
   return res;
 };
 
+const isDocumentRequest = (req: NextRequest) =>
+  req.method === 'GET' &&
+  (req.headers.get('accept') ?? '').includes('text/html') &&
+  !req.nextUrl.pathname.startsWith('/api/');
+
+/**
+ * 로그인 쿠키만 만료된 채 화면을 열면 갱신 경로를 한 번 거친다(갱신 쿠키는 그 경로에만 실린다).
+ * 앱 안 이동(RSC 요청)도 거쳐야 한다. Next 가 그 표시 헤더를 미들웨어에 넘기지 않아 Accept 로는 가를 수 없다.
+ */
+function sessionRefreshRedirect(req: NextRequest) {
+  const { pathname, search } = req.nextUrl;
+  if (req.method !== 'GET' || pathname.startsWith('/api/')) return null;
+  if (pathname === '/login' || pathname === '/register') return null;
+  if (req.cookies.get('Authorization')?.value) return null;
+  if (!req.cookies.get(SESSION_HINT_COOKIE)?.value) return null;
+  if (req.cookies.get(REFRESH_WAIT_COOKIE)) return null;
+  const url = req.nextUrl.clone();
+  url.pathname = '/api/v1/auth/refresh';
+  url.search = '';
+  url.searchParams.set('next', `${pathname}${search}`);
+  return NextResponse.redirect(url);
+}
+
+/** 로그인한 요청에 표시 쿠키를 남긴다. 로그인·로그아웃 라우트의 응답은 그 라우트가 정한다. */
+const withSessionHint = (req: NextRequest, res: NextResponse) => {
+  if (!req.cookies.get('Authorization')?.value) return res;
+  if (req.nextUrl.pathname.startsWith('/api/v1/auth/')) return res;
+  if (req.cookies.get(SESSION_HINT_COOKIE) && !isDocumentRequest(req))
+    return res;
+  res.headers.append('Set-Cookie', sessionHintCookie('set'));
+  return res;
+};
+
 // 미들웨어 메인함수
 export function middleware(req: NextRequest) {
-  return withFirstVisitCookie(req, handleRequest(req));
+  return withSessionHint(req, withFirstVisitCookie(req, handleRequest(req)));
 }
 
 function handleRequest(req: NextRequest) {
@@ -271,6 +331,19 @@ function handleRequest(req: NextRequest) {
     );
   }
 
+  // 세션 정리는 GET 이지만 상태를 바꾸므로 쓰기 요청과 같은 출처 검사를 한다. GET 이동에는 Origin 이 없고
+  // Referer 도 뺄 수 있어, 브라우저가 붙이는 Sec-Fetch-Site 도 본다.
+  if (
+    SESSION_CLEAR_PATHS.has(pathname) &&
+    (isForeignOrigin(req.headers, req.nextUrl.host) ||
+      req.headers.get('sec-fetch-site') === 'cross-site')
+  ) {
+    return NextResponse.json(
+      { code: 'FORBIDDEN_ORIGIN', message: '허용되지 않은 출처의 요청입니다.' },
+      { status: 403 }
+    );
+  }
+
   if (isInfraRequest(req)) {
     return NextResponse.next();
   }
@@ -280,6 +353,9 @@ function handleRequest(req: NextRequest) {
   if (!isMvpHShellEnabled() && isMvpHShellOnlyPath(pathname)) {
     return new NextResponse(null, { status: 404 });
   }
+
+  const refreshRedirect = sessionRefreshRedirect(req);
+  if (refreshRedirect) return refreshRedirect;
 
   // 셸 켜짐: 비회원 공개 화면 통과
   if (

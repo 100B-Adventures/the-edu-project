@@ -117,3 +117,13 @@ describe('서재 빈 상태(시안 library.html 빈 칸)', () => {
     expect(screen.queryByTestId('library-empty')).toBeNull();
   });
 });
+
+describe('3.1.11 서재 머리말', () => {
+  test('T-LIB-WAIT-3111 로그인 확인 중에는 비회원 문구를 보이지 않는다', () => {
+    state.status = 'loading' as typeof state.status;
+    render(<EbookLibraryPage />);
+    expect(screen.queryByText('전자책 미리보기')).toBeNull();
+    expect(screen.queryByText(/로그인 전에는/)).toBeNull();
+    expect(screen.getByText('서재를 불러오는 중이에요')).toBeInTheDocument();
+  });
+});

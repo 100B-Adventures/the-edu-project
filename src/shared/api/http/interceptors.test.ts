@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
   return {
     privateClient,
     showErrorToast: vi.fn(),
+    refresh: vi.fn(),
     rejectHandler: undefined as
       | ((error: unknown) => Promise<unknown>)
       | undefined,
@@ -19,7 +20,7 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/shared/api', () => ({ ensureRefreshSession: vi.fn() }));
+vi.mock('@/shared/api', () => ({ ensureRefreshSession: mocks.refresh }));
 vi.mock('@/shared/lib', () => ({ ShowErrorToast: mocks.showErrorToast }));
 vi.mock('@/shared/lib/error', () => ({
   AuthError: class AuthError extends Error {},
@@ -119,4 +120,47 @@ describe('P-01 로그인 만료 뒤 API 응답', () => {
       expect(mocks.showErrorToast).not.toHaveBeenCalled();
     }
   );
+});
+
+describe('로그인 쿠키만 없는 API 요청(401 SESSION_COOKIE_MISSING)', () => {
+  const missing = (config: object = {}) => ({
+    config,
+    response: {
+      status: 401,
+      data: { code: 'SESSION_COOKIE_MISSING' },
+      config: {},
+    },
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.privateClient.interceptors.response.use.mockImplementation(
+      (_: unknown, reject: (error: unknown) => Promise<unknown>) => {
+        mocks.rejectHandler = reject;
+        return 2;
+      }
+    );
+    installHttpInterceptors();
+  });
+
+  it('갱신하고 같은 요청을 다시 보낸다', async () => {
+    mocks.refresh.mockResolvedValue(undefined);
+    mocks.privateClient.mockResolvedValue('ok');
+
+    await expect(mocks.rejectHandler?.(missing())).resolves.toBe('ok');
+    expect(mocks.privateClient).toHaveBeenCalledTimes(1);
+  });
+
+  it('갱신에 실패하면 화면을 옮기지 않고 알림 없이 만료 오류를 낸다', async () => {
+    mocks.refresh.mockRejectedValue({ response: { status: 401 } });
+    const before = window.location.href;
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(mocks.rejectHandler?.(missing())).rejects.toThrow(
+      'SESSION_EXPIRED'
+    );
+    expect(window.location.href).toBe(before);
+    expect(mocks.showErrorToast).not.toHaveBeenCalled();
+    expect(mocks.privateClient).not.toHaveBeenCalled();
+  });
 });

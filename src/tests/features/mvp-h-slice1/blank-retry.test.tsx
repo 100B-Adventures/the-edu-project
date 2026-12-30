@@ -1,5 +1,6 @@
 import { CHOICE_ITEM_CLASS } from '@/features/open-challenge/components/solve/choice-list';
 import { BlankRetry } from '@/features/review/components/blank-retry';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { attachPhoto } from '@/tests/attach-photo';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -467,6 +468,22 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
       selfJudgement: 'CORRECT',
       selectedAnswer: null,
     });
+  });
+
+  it('T-BLANK-3111 저장하면 풀던 화면 위에 결과 창과 알림이 뜬다', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    await user.click((await screen.findAllByTestId('blank-choice'))[1]!);
+    await user.click(screen.getByTestId('blank-submit'));
+    const dialog = await screen.findByRole('dialog', {
+      name: '내 풀이노트에 등록됐어요',
+    });
+    expect(dialog).toBe(screen.getByTestId('blank-result'));
+    // 화면을 갈아 끼우지 않는다.
+    expect(screen.getByTestId('blank-submit')).toBeInTheDocument();
+    expect(showBottomToast).toHaveBeenCalledWith(
+      expect.stringContaining('+30 EXP')
+    );
   });
 
   // 풀이노트에서 연 0회독 행(SELF_BLANK)은 오답 목록에 없다. 화면은 시작 응답의 challengeId 로 문제를 찾는다.

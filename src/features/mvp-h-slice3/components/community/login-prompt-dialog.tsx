@@ -27,7 +27,9 @@ export const LoginPromptDialog = ({
   >
     <Dialog.Content className="gap-block-gap w-120 max-w-[calc(100%-2rem)]">
       <Dialog.Header>
-        <Dialog.Title>로그인하면 {action}할 수 있어요</Dialog.Title>
+        <Dialog.Title className="break-keep">
+          로그인하면 {action}할 수 있어요
+        </Dialog.Title>
         <Dialog.Description>
           로그인한 뒤에는 이 글로 바로 돌아와요
         </Dialog.Description>
