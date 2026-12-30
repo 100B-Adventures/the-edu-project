@@ -2,11 +2,19 @@
 
 import { useSearchParams } from 'next/navigation';
 
-import { MessageCircle } from 'lucide-react';
-
 import { resolveOAuthFrom } from '@/features/auth/lib/redirect';
 import { env, serverEnv } from '@/shared/constants/api';
 import { trackAuthKakaoLoginClick } from '@/shared/lib/analytics';
+import { MessageCircle } from 'lucide-react';
+
+// 주소의 글을 그대로 찍지 않고 아는 값만 보여준다. 둘째 값은 서버(AuthErrorCode.EMAIL_LOGIN_REQUIRED)가 보내는 문구다.
+const LOGIN_ERRORS = new Map([
+  ['kakao_failed', '카카오 로그인에 실패했습니다. 다시 시도해주세요.'],
+  [
+    '이 계정은 이메일로 로그인해 주세요.',
+    '이 계정은 이메일로 로그인해 주세요.',
+  ],
+]);
 
 export default function SocialLoginButton({
   variant = 'image',
@@ -15,7 +23,7 @@ export default function SocialLoginButton({
   variant?: 'image' | 'text';
 } = {}) {
   const searchParams = useSearchParams();
-  const error = searchParams.get('error');
+  const errorMessage = LOGIN_ERRORS.get(searchParams.get('error') ?? '');
   const inviteToken = searchParams.get('token');
   // 도전장 등 이메일 로그인 경로가 쓰는 `redirect`도 함께 받아 `from`으로 승계한다
   // (redirect.ts#resolveOAuthFrom — 카카오 state에 redirect가 실리지 않아 유실되던
@@ -39,10 +47,8 @@ export default function SocialLoginButton({
 
   return (
     <div className="my-4 block items-center">
-      {error === 'kakao_failed' && (
-        <div className="text-system-warning mb-4">
-          카카오 로그인에 실패했습니다. 다시 시도해주세요.
-        </div>
+      {errorMessage && (
+        <div className="text-system-warning mb-4">{errorMessage}</div>
       )}
 
       {variant === 'text' ? (

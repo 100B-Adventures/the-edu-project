@@ -1,5 +1,6 @@
 import { ensureRefreshSession } from '@/shared/api';
 import { ShowErrorToast } from '@/shared/lib';
+import { SESSION_COOKIE_MISSING } from '@/shared/lib/bff/session';
 import { AuthError } from '@/shared/lib/error';
 import {
   SESSION_EXPIRED,
@@ -85,6 +86,12 @@ export const installHttpInterceptors = () => {
 
       // 3. 401 refresh 실패
       if (isUnauthorized(error)) {
+        // 로그인 쿠키가 없어 미들웨어가 막은 요청은, 갱신에 실패해도 화면을 옮기지 않는다(쓴 글이 남아야 한다).
+        const cookieMissing =
+          (error.response.data as { code?: string } | undefined)?.code ===
+          SESSION_COOKIE_MISSING;
+        if (cookieMissing && cfg._retry) throw new AuthError(SESSION_EXPIRED);
+
         if (cfg._retry || isRefreshCall(error, cfg)) {
           ShowErrorToast(SESSION_EXPIRED, SESSION_EXPIRED_MESSAGE);
           // TODO : 스토어 초기화
@@ -105,6 +112,7 @@ export const installHttpInterceptors = () => {
             '[auth] 세션 갱신 실패',
             getStatus(refreshError as AxiosError)
           );
+          if (cookieMissing) throw new AuthError(SESSION_EXPIRED);
           ShowErrorToast(SESSION_EXPIRED, SESSION_EXPIRED_MESSAGE);
           if (typeof window !== 'undefined') {
             window.location.href = `/login?returnUrl=${window.location.pathname}`;

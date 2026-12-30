@@ -233,7 +233,7 @@ export async function logout(page: Page): Promise<void> {
 
   const responsePromise = page.waitForResponse(
     (response) =>
-      response.url().includes('/api/v1/auth/logout') &&
+      response.url().includes('/api/v1/auth/refresh/logout') &&
       response.request().method() === 'POST'
   );
   await page.getByRole('button', { name: '로그아웃' }).click();
