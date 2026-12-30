@@ -1,10 +1,12 @@
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import { dismissBottomToast } from '@/shared/components/ui/bottom-toast';
 import { getApiError } from '@/shared/lib';
 import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 
-/** 풀이노트의 같은 상황과 같은 문구. */
+/** 다시 저장하면 다른 창의 필기가 지금 노트에서 빠지므로 그 결과를 알린다(풀이노트 문구와 다르다). */
 export const NOTE_CONFLICT_MESSAGE =
-  '다른 곳에서 먼저 저장했어요. 쓴 필기는 남겨둘 테니 다시 저장해 주세요.';
+  '다른 창에서 먼저 저장했어요. 다시 저장하면 지금 화면의 필기로 바뀌어요.';
+const NOTE_CONFLICT_TOAST = 'note-version-conflict';
 
 export const isNoteVersionConflict = (error: unknown) =>
   getApiError(error)?.code === 'UNIT_NOTE_VERSION_CONFLICT';
@@ -19,13 +21,30 @@ export const latestNoteVersionNo = async (pageId: number) => {
   }
 };
 
-/** 409 뒤: 화면의 획은 그대로 두고 판 번호만 새로 딛는다. 초안은 부르기 전에 옛 번호로 남겨 둔다. */
-export const rebaseAfterConflict = async (
+/** 저장 실패 알림의 옵션. 충돌 안내는 다시 저장할 때까지 남는다. */
+export const saveNoticeOptions = (error: unknown) => ({
+  aboveTools: true,
+  ...(isNoteVersionConflict(error)
+    ? { persist: true, toastId: NOTE_CONFLICT_TOAST }
+    : {}),
+});
+
+/** 그 노트를 떠나면 충돌 안내를 거둔다. */
+export const dismissNoteConflictNotice = () =>
+  dismissBottomToast(NOTE_CONFLICT_TOAST);
+
+/**
+ * 409 뒤: 다음 저장에 보낼 번호만 새로 받는다. 화면이 보고 있는 판 번호(초안에 남는 `base`)는
+ * 저장이 성공할 때까지 그대로 둔다. 그래야 닫았다 열었을 때 옛 초안인지 묻는다.
+ */
+const rebase = async (
   error: unknown,
   pageId: number | null,
-  draft: { base: { current: number } }
+  draft: { send: { current: number } }
 ) => {
   if (pageId === null || !isNoteVersionConflict(error)) return;
   const latestNo = await latestNoteVersionNo(pageId);
-  if (latestNo !== undefined) draft.base.current = latestNo;
+  if (latestNo !== undefined) draft.send.current = latestNo;
 };
+
+export const noteConflict = { rebase, noticeOptions: saveNoticeOptions };

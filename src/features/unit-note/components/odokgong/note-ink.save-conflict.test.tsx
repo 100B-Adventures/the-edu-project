@@ -1,6 +1,7 @@
 import { toast } from 'react-toastify';
 
 import { collaborationApi } from '@/features/unit-note/api/collaboration-api';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AxiosError } from 'axios';
@@ -8,10 +9,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useNoteInk } from './note-ink';
 
-const draft = vi.hoisted(() => ({
-  save: vi.fn().mockResolvedValue(undefined),
-  clear: vi.fn().mockResolvedValue(undefined),
-}));
+const draft = vi.hoisted(() => {
+  const store = new Map<string, string>();
+  return {
+    store,
+    save: vi.fn(async (key: string, raw: string) => {
+      store.set(key, raw);
+    }),
+    clear: vi.fn(async (key: string) => {
+      store.delete(key);
+    }),
+  };
+});
 
 vi.mock('@/features/unit-note/api/collaboration-api', () => ({
   collaborationApi: {
@@ -21,7 +30,7 @@ vi.mock('@/features/unit-note/api/collaboration-api', () => ({
   },
 }));
 vi.mock('@/features/unit-note/lib/note-draft-store', () => ({
-  loadNoteDraft: async () => null,
+  loadNoteDraft: async (key: string) => draft.store.get(key) ?? null,
   saveNoteDraft: draft.save,
   clearNoteDraft: draft.clear,
 }));
@@ -50,10 +59,11 @@ const conflict = () => {
   return error;
 };
 
-const Harness = () => {
-  const ink = useNoteInk(12, 91, 'PEN', true, false);
+const Harness = ({ pageId = 91 }: { pageId?: number }) => {
+  const ink = useNoteInk(12, pageId, 'PEN', true, false);
   return (
     <>
+      <p data-testid="stale">{String(ink.staleDraft)}</p>
       <p data-testid="strokes">{ink.strokes.map((s) => s.id).join(',')}</p>
       <button
         type="button"
@@ -75,20 +85,58 @@ const Harness = () => {
   );
 };
 
-const open = async () => {
-  render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <Harness />
+let view: ReturnType<typeof render>;
+const mount = () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const ui = (pageId?: number) => (
+    <QueryClientProvider client={client}>
+      <Harness pageId={pageId} />
     </QueryClientProvider>
   );
+  view = render(ui());
+  return (pageId: number) => view.rerender(ui(pageId));
+};
+const open = async () => {
+  const turnTo = mount();
   const write = screen.getByRole('button', { name: '쓰기' });
   await waitFor(() => expect(write).toBeEnabled());
   fireEvent.click(write);
-  return screen.getByRole('button', { name: '저장' });
+  return { save: screen.getByRole('button', { name: '저장' }), turnTo };
+};
+const stored = () =>
+  [...draft.store.values()].map((raw) => JSON.parse(raw) as { base: number });
+/** 화면을 닫고 다시 연다(새 캐시, 기기 초안은 그대로). */
+const reopen = async () => {
+  view.unmount();
+  mount();
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: '쓰기' })).toBeEnabled()
+  );
+  return screen.getByTestId('stale');
+};
+/** 다른 창이 2판을 저장해 첫 저장이 409 를 받고, 안내 뒤 판 번호를 새로 읽은 상태. */
+const conflicted = async () => {
+  vi.mocked(collaborationApi.saveVersion)
+    .mockImplementationOnce(async () => {
+      vi.mocked(collaborationApi.versions).mockResolvedValue([
+        version(1),
+        version(2),
+      ] as never);
+      throw conflict();
+    })
+    .mockResolvedValue({ id: 3, versionNo: 3 } as never);
+  const opened = await open();
+  await waitFor(() => expect(opened.save).toBeEnabled());
+  fireEvent.click(opened.save);
+  await waitFor(() =>
+    expect(
+      vi.mocked(collaborationApi.versions).mock.calls.length
+    ).toBeGreaterThanOrEqual(3)
+  );
+  await waitFor(() => expect(opened.save).toBeEnabled());
+  return opened;
 };
 const sentBase = () =>
   vi.mocked(collaborationApi.saveVersion).mock.calls.map((call) => call[4]);
@@ -102,45 +150,91 @@ describe('두 창에서 같은 노트를 저장할 때(노트 상세)', () => {
     ] as never);
     draft.save.mockClear();
     draft.clear.mockClear();
+    draft.store.clear();
+    vi.mocked(showBottomToast).mockClear();
   });
 
-  it('409 면 안내하고 획·초안을 남기며, 다시 저장하면 새 판 번호로 보낸다', async () => {
-    const notice = vi.spyOn(toast, 'error').mockClear();
-    vi.mocked(collaborationApi.saveVersion)
-      .mockImplementationOnce(async () => {
-        vi.mocked(collaborationApi.versions).mockResolvedValue([
-          version(1),
-          version(2),
-        ] as never);
-        throw conflict();
-      })
-      .mockResolvedValue({ id: 3, versionNo: 3 } as never);
-    const save = await open();
-    await waitFor(() => expect(save).toBeEnabled());
-    fireEvent.click(save);
-
-    await waitFor(() =>
-      expect(notice).toHaveBeenCalledWith(
-        '다른 곳에서 먼저 저장했어요. 쓴 필기는 남겨둘 테니 다시 저장해 주세요.'
-      )
+  it('409 면 다시 저장할 때까지 남는 안내를 띄우고, 다시 저장하면 새 판 번호로 보낸다', async () => {
+    const { save } = await conflicted();
+    expect(showBottomToast).toHaveBeenCalledWith(
+      '다른 창에서 먼저 저장했어요. 다시 저장하면 지금 화면의 필기로 바뀌어요.',
+      expect.objectContaining({ persist: true })
     );
-    await waitFor(() => expect(save).toBeEnabled());
     expect(screen.getByTestId('strokes')).toHaveTextContent('s1');
     expect(draft.clear).not.toHaveBeenCalled();
-    expect(JSON.parse(draft.save.mock.calls[0]![1])).toMatchObject({
-      base: 1,
-      strokes: [{ id: 's1' }],
-    });
-
+    expect(stored()).toMatchObject([{ base: 1, strokes: [{ id: 's1' }] }]);
     fireEvent.click(save);
     await waitFor(() => expect(sentBase()).toEqual([1, 2]));
+  });
+
+  it('409 → pagehide → 다시 열기 → 묻는다', async () => {
+    await conflicted();
+    draft.save.mockClear();
+    fireEvent(window, new Event('pagehide'));
+    await waitFor(() => expect(draft.save).toHaveBeenCalled());
+    expect(stored()[0]!.base).toBe(1);
+    view.unmount();
+    mount();
+    await waitFor(() =>
+      expect(screen.getByTestId('stale')).toHaveTextContent('true')
+    );
+  });
+
+  it('409 → 한 획 더 → 다시 열기 → 묻는다', async () => {
+    await conflicted();
+    draft.save.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: '쓰기' }));
+    await waitFor(() => expect(draft.save).toHaveBeenCalled(), {
+      timeout: 5000,
+    });
+    expect(stored()[0]!.base).toBe(1);
+    view.unmount();
+    mount();
+    await waitFor(() =>
+      expect(screen.getByTestId('stale')).toHaveTextContent('true')
+    );
+  });
+
+  it('409 → 다시 저장 성공 → 다시 열기 → 묻지 않는다', async () => {
+    const { save } = await conflicted();
+    fireEvent.click(save);
+    await waitFor(() => expect(draft.store.size).toBe(0));
+    vi.mocked(collaborationApi.versions).mockResolvedValue([
+      version(3),
+    ] as never);
+    expect(await reopen()).toHaveTextContent('false');
+  });
+
+  it('저장 중에 쪽을 넘긴 뒤 409 가 오면 새 쪽에 초안을 만들지 않는다', async () => {
+    let fail = () => {};
+    vi.mocked(collaborationApi.saveVersion).mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(conflict());
+        })
+    );
+    const notice = vi.spyOn(toast, 'error').mockClear();
+    const { save, turnTo } = await open();
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(collaborationApi.saveVersion).toHaveBeenCalled()
+    );
+    turnTo(92);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '쓰기' })).toBeEnabled()
+    );
+    fail();
+    await waitFor(() => expect(notice).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect([...draft.store.keys()].filter((k) => k.includes('92'))).toEqual([]);
   });
 
   it('한 창에서 이어 저장하면 직전 저장의 판 번호를 보낸다', async () => {
     vi.mocked(collaborationApi.saveVersion)
       .mockResolvedValueOnce({ id: 2, versionNo: 2 } as never)
       .mockResolvedValueOnce({ id: 3, versionNo: 3 } as never);
-    const save = await open();
+    const { save } = await open();
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
     await waitFor(() => expect(save).toBeDisabled());

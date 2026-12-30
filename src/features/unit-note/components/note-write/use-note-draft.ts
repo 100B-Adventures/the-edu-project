@@ -7,6 +7,7 @@ import {
   loadNoteDraft,
   saveNoteDraft,
 } from '@/features/unit-note/lib/note-draft-store';
+import { dismissNoteConflictNotice } from '@/features/unit-note/model/note-version-conflict';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 
 import {
@@ -39,8 +40,10 @@ export const useNoteDraft = (draftKey: string) => {
   const [unavailable, setUnavailable] = useState(false);
   /** 비운 뒤에 늦게 끝난 쓰기가 옛 초안을 되살리지 않게 한다. */
   const generation = useRef(0);
-  /** 종이가 딛고 있는 서버 판 번호. 초안에 함께 남긴다. */
+  /** 종이가 보고 있는 서버 판 번호. 초안에 함께 남긴다. */
   const base = useRef(0);
+  /** 다음 저장에 보낼 판 번호. 409 뒤에는 `base` 보다 앞선다. */
+  const send = useRef(0);
   const locked = !checked || pending !== null;
   const lockedRef = useRef(locked);
   lockedRef.current = locked;
@@ -66,6 +69,7 @@ export const useNoteDraft = (draftKey: string) => {
     });
     return () => {
       alive = false;
+      dismissNoteConflictNotice();
     };
   }, [draftKey]);
 
@@ -82,13 +86,21 @@ export const useNoteDraft = (draftKey: string) => {
 
   return {
     base,
+    send,
+    /** 판을 읽었거나 저장이 성공해 두 번호가 같아진다. */
+    sync: (versionNo: number) => {
+      base.current = versionNo;
+      send.current = versionNo;
+    },
     pending,
     checked,
     locked,
     failed,
     unavailable,
     /** 이어 쓰기 성공. */
-    resolve: () => {
+    resolve: (saved?: { base?: number }) => {
+      // 이어 쓴 화면이 보는 것은 초안의 판이다. 저장하기 전에는 다시 열 때 또 묻는다.
+      if (saved?.base !== undefined) base.current = saved.base;
       setPending(null);
       setFailed(false);
     },

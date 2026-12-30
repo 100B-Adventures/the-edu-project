@@ -42,7 +42,7 @@ import {
 import { recordNoteWrite } from '@/features/unit-note/lib/record-note-write';
 import { rememberSavedNote } from '@/features/unit-note/lib/saved-note-focus';
 import { saveFailureReason } from '@/features/unit-note/model/note-save-failure';
-import { rebaseAfterConflict } from '@/features/unit-note/model/note-version-conflict';
+import { noteConflict } from '@/features/unit-note/model/note-version-conflict';
 import {
   type PhotoObject,
   SolutionDrawingPad,
@@ -259,7 +259,7 @@ export const NoteWritePage = ({
   useEffect(() => {
     if (isNew || hydratedRef.current || !padReady) return;
     hydratedRef.current = true;
-    draft.base.current = latest?.versionNo ?? 0;
+    draft.sync(latest?.versionNo ?? 0);
     if (latestSaved?.text) setText((current) => current || latestSaved.text);
     // 저장된 판의 사진을 되살린다(FDD §5.1, 보이는 주소는 NB-23). 되살리는 동안은 저장을 막는다.
     const saved = parseInkDocument(latest?.handwriting);
@@ -405,7 +405,7 @@ export const NoteWritePage = ({
         pageId: number;
       }) => {
         savedResultRef.current = { result, revision: startRevision };
-        draft.base.current = result.versionNo;
+        draft.sync(result.versionNo);
         setTitlePending(true);
         // 제목 바꾸기가 성공한 뒤에만 저장 성공으로 친다. 실패하면 쪽 번호를 쥔 채 던진다(다시 저장하면 새 쪽을 만들지 않는다).
         if (pageId === undefined) createdPageRef.current = result.pageId;
@@ -460,7 +460,7 @@ export const NoteWritePage = ({
           handwriting,
           uploaded?.mediaId,
           // 이 화면에서 막 만든 새 쪽은 판 번호를 아직 모를 수 있다(그때는 견주지 않는다).
-          isNew ? draft.base.current || undefined : draft.base.current
+          isNew ? draft.send.current || undefined : draft.send.current
         );
         perfMark('note-save', 'version-done');
         holdReward(version.reward);
@@ -533,7 +533,7 @@ export const NoteWritePage = ({
       showBottomToast(
         saveFailureReason(error) ??
           '저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.',
-        { aboveTools: true }
+        noteConflict.noticeOptions(error)
       );
       try {
         await draft.write(buildDraft);
@@ -541,7 +541,7 @@ export const NoteWritePage = ({
       } catch {
         notifyDraftSaveFailed();
       }
-      await rebaseAfterConflict(error, pageId ?? createdPageRef.current, draft);
+      await noteConflict.rebase(error, pageId ?? createdPageRef.current, draft);
     },
   });
 
@@ -581,7 +581,7 @@ export const NoteWritePage = ({
       photoSigRef.current = photoSignature(restored);
       strokeStore.setPhotos(restored);
       touch();
-      draft.resolve();
+      draft.resolve(saved);
     } catch {
       draft.fail();
       if (generation === restoreGenRef.current)

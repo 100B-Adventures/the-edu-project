@@ -32,8 +32,10 @@ import {
 import { saveFailureReason } from '@/features/unit-note/model/note-save-failure';
 import { noteSaveToastText } from '@/features/unit-note/model/note-save-reward';
 import {
+  dismissNoteConflictNotice,
   isNoteVersionConflict,
   latestNoteVersionNo,
+  saveNoticeOptions,
 } from '@/features/unit-note/model/note-version-conflict';
 import {
   DrawingCanvas,
@@ -250,6 +252,8 @@ export const useNoteInk = (
   const photoSigRef = useRef('');
   /** 지금 칸이 딛고 있는 서버 판 번호. 초안에 함께 남긴다. */
   const baseRef = useRef(0);
+  /** 다음 저장에 보낼 판 번호. 409 뒤에는 `baseRef`(화면이 보는 판) 보다 앞선다. */
+  const sendBaseRef = useRef(0);
   const [staleDraft, setStaleDraft] = useState<InkDraft | null>(null);
   const [canKeepDraft, setCanKeepDraft] = useState(true);
   // 저장해서 초안을 치운 뒤에 늦게 끝난 초안 쓰기가 옛 초안을 되살리지 않게 한다(초안 칸마다 센다).
@@ -280,6 +284,7 @@ export const useNoteInk = (
     setReadyPage(null);
     setCanKeepDraft(true);
     baseRef.current = 0;
+    sendBaseRef.current = 0;
     unreadableRef.current = false;
   }, [pageId, loadDocument]);
 
@@ -291,6 +296,8 @@ export const useNoteInk = (
         savedPhotosRef.current
       );
       savedRef.current = true;
+      // 이어 쓴 화면이 보는 것은 초안의 판이다. 저장하기 전에는 다시 열 때 또 묻는다.
+      baseRef.current = draft.base ?? 0;
       if (draft.legacyMoved) legacyMovedRef.current = true;
       photoSigRef.current = photoSignature(photos);
       loadDocument(draft.strokes, photos);
@@ -311,6 +318,7 @@ export const useNoteInk = (
     if (loadedFor.current === pageId) return;
     loadedFor.current = pageId;
     baseRef.current = latest?.versionNo ?? 0;
+    sendBaseRef.current = baseRef.current;
     const saved = parseInkDocument(latest?.handwriting);
     textRef.current = saved?.text ?? '';
     legacyMovedRef.current = saved?.legacyPhotoMoved ?? false;
@@ -411,6 +419,9 @@ export const useNoteInk = (
   }, [photoSig, source]);
 
   // 자동 저장: 마지막 동작 2초 뒤 이 기기에 초안으로만 남긴다(서버 이력은 늘지 않는다, AC-85n).
+  // 쪽을 넘기거나 화면을 떠나면 충돌 안내를 거둔다.
+  useEffect(() => () => dismissNoteConflictNotice(), [pageId]);
+
   const draftRef = useRef<() => Promise<void>>(async () => undefined);
   draftRef.current = async () => {
     if (locked) return;
@@ -528,6 +539,7 @@ export const useNoteInk = (
         target.edit;
       if (samePage) {
         baseRef.current = result.versionNo;
+        sendBaseRef.current = result.versionNo;
         savedRef.current = true;
       }
       if (samePage && unchanged) setDirty(false);
@@ -554,15 +566,22 @@ export const useNoteInk = (
       });
     },
     onError: async (error, target) => {
-      toast.error(
-        saveFailureReason(error) ?? '저장하지 못했어요. 다시 눌러 주세요.'
-      );
-      if (!isNoteVersionConflict(error)) return;
-      // 초안은 옛 번호로 남긴 뒤(닫았다 열면 묻는다) 판 번호만 새로 받는다. 획은 그대로 두어 다시 저장하면 된다.
+      const reason =
+        saveFailureReason(error) ?? '저장하지 못했어요. 다시 눌러 주세요.';
+      // 저장 중에 쪽을 넘겼으면 지금 쪽의 초안·번호는 건드리지 않는다.
+      if (
+        !isNoteVersionConflict(error) ||
+        pageIdRef.current !== target.pageId
+      ) {
+        toast.error(reason);
+        return;
+      }
+      showBottomToast(reason, saveNoticeOptions(error));
+      // 초안은 화면이 보는 판 번호로 남긴다(닫았다 열면 묻는다). 획은 그대로 두어 다시 저장하면 된다.
       await draftRef.current().catch(notifyDraftSaveFailed);
       const latestNo = await latestNoteVersionNo(target.pageId);
       if (latestNo !== undefined && pageIdRef.current === target.pageId)
-        baseRef.current = latestNo;
+        sendBaseRef.current = latestNo;
       void queryClient.invalidateQueries({
         queryKey: ['unit-note', 'page-versions', target.pageId],
       });
@@ -657,7 +676,7 @@ export const useNoteInk = (
         pageId,
         key: draftKey,
         edit: editRef.current,
-        base: baseRef.current,
+        base: sendBaseRef.current,
       });
     },
     keepDraft: () => draftRef.current(),
