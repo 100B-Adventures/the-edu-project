@@ -39,7 +39,7 @@ export const BlankResultDialog = ({ result }: { result: BlankRetryResult }) => {
         aria-label="백지 결과"
         onEscapeKeyDown={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
-        className="max-w-90 items-center gap-3 px-8 py-7 text-center"
+        className="max-w-90! items-center gap-3 px-8 py-7 text-center"
       >
         <span
           data-testid="blank-stamp"
