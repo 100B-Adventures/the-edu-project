@@ -4,6 +4,7 @@ import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
 import { pinCountLabel } from './pin-model';
+import { useNarrow } from './use-narrow';
 import type { SolutionPins } from './use-solution-pins';
 
 const CHIP =
@@ -101,6 +102,7 @@ export const SolutionPinRow = ({ state }: { state: SolutionPins }) => {
 /** 1023 이하 머리줄 칩(N13): 해설 시트가 풀이 칸을 덮어도 핀으로 가는 길이 보인다. */
 export const SolutionPinHeaderChip = ({ state }: { state: SolutionPins }) => {
   const { pins, oldVersion, leftover, failed } = state;
+  const narrow = useNarrow();
   const teacher = pins.filter((pin) => pin.authorKind === 'TEACHER').length;
   const chip = oldVersion
     ? { label: '지금 풀이 보기', run: state.showCurrent }
@@ -114,7 +116,7 @@ export const SolutionPinHeaderChip = ({ state }: { state: SolutionPins }) => {
         : leftover
           ? { label: `고치기 전 핀 ${leftover.open}`, run: state.showOld }
           : null;
-  if (!chip) return null;
+  if (!narrow || !chip) return null;
   return (
     <Button
       type="button"
@@ -122,7 +124,7 @@ export const SolutionPinHeaderChip = ({ state }: { state: SolutionPins }) => {
       size="none"
       data-testid="solution-pin-chip"
       onClick={chip.run}
-      className="max-shell:order-4 shell:hidden min-h-touch-min -my-1.5 inline-flex items-center"
+      className="max-shell:order-4 min-h-touch-min -my-1.5 inline-flex items-center"
     >
       <span className={cn(CHIP, ACCENT, 'h-8')}>{chip.label}</span>
     </Button>

@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { SolutionPin } from '@/entities/solution-note';
@@ -16,23 +10,10 @@ import { cn } from '@/shared/lib/utils';
 import { spreadPins } from './pin-model';
 import { SolutionPinCard } from './solution-pin-card';
 import { SolutionPinList } from './solution-pin-list';
+import { useNarrow } from './use-narrow';
 import { type PinBox, useImageAspect, usePinBox } from './use-pin-box';
 import { usePinFocus } from './use-pin-focus';
 import type { SolutionPins } from './use-solution-pins';
-
-/** 1023 이하는 말풍선 대신 아래 시트(N11). */
-const useNarrow = () => {
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia('(max-width: 1023px)');
-    const sync = () => setNarrow(query.matches);
-    sync();
-    query.addEventListener('change', sync);
-    return () => query.removeEventListener('change', sync);
-  }, []);
-  return narrow;
-};
 
 type Placed = ReturnType<typeof spreadPins>[number];
 
