@@ -1,10 +1,15 @@
 import type { ReactNode } from 'react';
 
 import { handwritingRepository } from '@/entities/handwriting';
-import { teacherSolutionRepository } from '@/entities/solution-note';
+import {
+  solutionNoteRepository,
+  teacherSolutionRepository,
+} from '@/entities/solution-note';
+import { VersionPaperUnderlay } from '@/features/solution-note/paper/paper-underlay';
 import { TeacherSolutionScreen } from '@/features/solution-note/teacher/teacher-solution-screen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -83,13 +88,11 @@ const payload = (photos: { mediaId: string }[], paperPhoto: string | null) => ({
   })),
 });
 
-const show = () =>
+const show = (
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) =>
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <TeacherSolutionScreen
         studentId={5}
         noteId={3}
@@ -334,9 +337,20 @@ describe('t.solnote 종이 사진과 핀 목록', () => {
     const read = vi
       .spyOn(handwritingRepository, 'fetchStrokesPayload')
       .mockResolvedValue(payload([], 'https://evil.example/x.png'));
-    show();
+    const client = new QueryClient();
+    show(client);
     const layer = await screen.findByTestId('solution-paper-underlay');
-    await waitFor(() => expect(read).toHaveBeenCalled());
+    // 부른 것만으로는 부족하다. 응답이 화면에 반영된 뒤에 없음을 본다.
+    await waitFor(() =>
+      expect(
+        client.getQueryData([
+          'solution-paper-strokes',
+          'https://cdn/v1.json.gz?s=1',
+        ])
+      ).toBeDefined()
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(read).toHaveBeenCalled();
     expect(layer.querySelector('img')).toBeNull();
     cleanup();
     read.mockResolvedValue(payload([], 'data:image/jpeg;base64,AAAA'));
@@ -356,5 +370,44 @@ describe('t.solnote 종이 사진과 핀 목록', () => {
     show();
     const row = await screen.findByTestId('teacher-pin-row');
     expect(row.textContent).toContain('김지훈 선생님');
+  });
+
+  it('TSP-U-number 앞 핀이 거둬졌으면 남은 핀은 2번, 새로 쓰는 핀은 3번이다', async () => {
+    const detail = solution(1);
+    vi.spyOn(teacherSolutionRepository, 'getDetail').mockResolvedValue({
+      ...detail,
+      versions: [{ ...detail.versions[0]!, teacherPinTotal: 2 }],
+    });
+    // 다른 선생님이 거둔 1번은 이 선생님의 목록에 오지 않는다.
+    vi.spyOn(teacherSolutionRepository, 'getPins').mockResolvedValue([
+      { ...pin(2), number: 2 },
+    ]);
+    show();
+    const row = await screen.findByTestId('teacher-pin-row');
+    expect(row.querySelector('b')?.textContent).toBe('2');
+    await tapPaper();
+    expect(screen.getByRole('dialog', { name: '핀 3 쓰기' })).toBeTruthy();
+  });
+
+  it('TSP-U-version-error 학생 화면에서 판 조회가 실패하면 사진 안내를 보인다', async () => {
+    vi.spyOn(solutionNoteRepository, 'getVersion').mockRejectedValue(
+      new Error('500')
+    );
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
+        }
+      >
+        <VersionPaperUnderlay
+          noteId={3}
+          versionNo={1}
+          photos={[]}
+        />
+      </QueryClientProvider>
+    );
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      '종이 사진을 불러오지 못했어요'
+    );
   });
 });

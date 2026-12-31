@@ -118,6 +118,8 @@ const pin = z.object({
   status: z.enum(['OPEN', 'RESOLVED', 'HIDDEN']),
   authorKind: z.enum(['TEACHER', 'AI', 'STUDENT']),
   createdAt: z.string(),
+  /** 풀이 판의 선생님 핀 번호(거둔 핀까지 센다). 옛 서버 응답엔 없다. */
+  number: z.number().int().positive().nullish(),
   author: z
     .object({
       memberId: z.number().nullable(),

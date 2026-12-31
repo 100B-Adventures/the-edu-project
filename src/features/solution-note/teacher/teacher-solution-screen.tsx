@@ -13,7 +13,7 @@ import { cn } from '@/shared/lib/utils';
 import { useMemberStore } from '@/store';
 
 import { PaperUnderlay } from '../paper/paper-underlay';
-import { pinCountLabel } from '../pins/pin-model';
+import { numberPins, pinCountLabel } from '../pins/pin-model';
 import {
   answerLabel,
   choiceLine,
@@ -72,17 +72,16 @@ export const TeacherSolutionScreen = ({
   const png = version?.pngUrl ?? null;
   const noPaper = !png || broken === png;
 
-  // 선생님 번호는 거둔 내 핀까지 세어 다시 꽂아도 같은 번호다.
+  // 번호는 거둔 핀까지 세어 다시 꽂아도, 학생 화면에서도 같다.
   const all = (pinQuery.data ?? [])
     .filter((pin) => pin.authorKind !== 'STUDENT')
     .sort((a, b) => a.id - b.id);
-  const numbers = new Map(
-    all
-      .filter((pin) => pin.authorKind === 'TEACHER')
-      .map((pin, index) => [pin.id, index + 1])
-  );
+  const numbers = numberPins(all);
   const shown = all.filter((pin) => pin.status !== 'HIDDEN');
-  const draftNumber = numbers.size + 1;
+  // 다른 선생님이 거둔 핀은 목록에 없어 판의 전체 수도 함께 본다.
+  const draftNumber =
+    Math.max(numbers.size, version?.teacherPinTotal ?? 0, ...numbers.values()) +
+    1;
   const pinsReady = pinQuery.data !== undefined && !pinQuery.isError;
   const canPlace = pinsReady && !old && !noPaper;
   const isMine = (pin: (typeof all)[number]) =>
@@ -159,8 +158,9 @@ export const TeacherSolutionScreen = ({
       >
         {data && (
           <div className="flex w-full max-w-190 min-w-0 flex-col gap-3 lg:gap-3.5">
-            <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="font-headline1-heading text-text-main break-words">
+            {/* 줄 사이 8px: 30px 단추의 넓힌 누름 영역(위아래 7px)이 윗줄 링크를 덮지 않는다. */}
+            <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="text-odok-bar-title-lg lg:text-odok-ptitle-sm font-odok-heavy leading-odok-title tracking-odok-title text-text-main break-words">
                 {data.title} 풀이
               </h1>
               <small className="font-caption-heading text-text-sub1">
@@ -188,8 +188,7 @@ export const TeacherSolutionScreen = ({
                 <Button
                   type="button"
                   variant="outlined"
-                  size="small"
-                  className="min-h-touch-min rounded-pill"
+                  size="chip"
                   onClick={() => goVersion()}
                 >
                   지금 풀이 보기
@@ -199,8 +198,7 @@ export const TeacherSolutionScreen = ({
                 <Button
                   type="button"
                   variant="outlined"
-                  size="small"
-                  className="min-h-touch-min rounded-pill"
+                  size="chip"
                   onClick={() => goVersion(older.versionNo)}
                 >
                   고치기 전 풀이에 남은 핀 {older.pinCount}개 보기

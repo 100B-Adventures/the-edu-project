@@ -12,12 +12,15 @@ export const shownPins = (pins: readonly SolutionPin[] | undefined) =>
     .filter((pin) => pin.authorKind !== 'STUDENT' && pin.status !== 'HIDDEN')
     .sort((a, b) => a.id - b.id);
 
-/** 선생님 핀만 단 순서대로 1부터. AI 핀은 'AI' 라 번호를 쓰지 않는다. */
+/**
+ * 선생님 핀 번호. 서버가 거둔 핀까지 세어 준 번호를 쓰고, 없으면(옛 응답) 받은 핀을 순서대로 센다.
+ * AI 핀은 'AI' 라 번호를 쓰지 않는다. 넘기는 핀은 꽂은 순서(id)여야 한다.
+ */
 export const numberPins = (pins: readonly SolutionPin[]) => {
   const numbers = new Map<number, number>();
   pins
     .filter((pin) => pin.authorKind === 'TEACHER')
-    .forEach((pin, index) => numbers.set(pin.id, index + 1));
+    .forEach((pin, index) => numbers.set(pin.id, pin.number ?? index + 1));
   return numbers;
 };
 

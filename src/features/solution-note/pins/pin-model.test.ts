@@ -40,4 +40,9 @@ describe('풀이 핀 자리와 번호', () => {
       [5, 2],
     ]);
   });
+
+  it('앞 핀이 거둬져 안 왔어도 서버가 준 번호를 쓴다', () => {
+    const pins = shownPins([{ ...pin(2, 0.3), number: 2 }]);
+    expect([...numberPins(pins)]).toEqual([[2, 2]]);
+  });
 });

@@ -16,10 +16,13 @@ type Photo = { mediaId: string; url: string };
 export const PaperUnderlay = ({
   strokesUrl,
   photos,
+  versionFailed = false,
 }: {
   strokesUrl: string | null | undefined;
   /** 서버가 권한을 확인한 뒤 준 사진 주소. 획 파일의 mediaId 와 짝을 짓는다. */
   photos: Photo[] | undefined;
+  /** 획 파일 주소를 줄 판 조회가 실패했다. */
+  versionFailed?: boolean;
 }) => {
   const payload = useQuery({
     queryKey: ['solution-paper-strokes', strokesUrl],
@@ -42,10 +45,12 @@ export const PaperUnderlay = ({
       ? payload.data.paperPhoto
       : null;
 
+  const failed = versionFailed || payload.isError;
+
   return (
     <div
       data-testid="solution-paper-underlay"
-      aria-hidden={!payload.isError}
+      aria-hidden={!failed}
       className="rounded-card pointer-events-none absolute inset-0 overflow-hidden"
     >
       {placed.map((photo) => (
@@ -68,8 +73,12 @@ export const PaperUnderlay = ({
           }}
         />
       ))}
-      {payload.isError && (
-        <p className="font-caption-heading text-system-warning-text p-3">
+      {failed && (
+        // 풀이 그림이 위에 덮이므로 안내는 그림보다 앞에 둔다.
+        <p
+          role="alert"
+          className="font-caption-heading text-system-warning-text rounded-section relative z-10 m-2 w-fit bg-white px-3 py-2"
+        >
           종이 사진을 불러오지 못했어요. 새로고침해 주세요.
         </p>
       )}
@@ -106,6 +115,7 @@ export const VersionPaperUnderlay = ({
     <PaperUnderlay
       strokesUrl={version.data?.strokesUrl}
       photos={photos}
+      versionFailed={version.isError}
     />
   );
 };

@@ -17,7 +17,7 @@ export const TodayTaskPhoto = ({
   pins = [],
 }: {
   photo: { url: string; alt: string };
-  pins?: (PhotoPoint & { n: number })[];
+  pins?: (PhotoPoint & { n: number; ai?: boolean })[];
 }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Size | null>(null);
@@ -78,7 +78,9 @@ export const TodayTaskPhoto = ({
             }}
             className="bg-orange-9 font-label-heading shadow-odok-card absolute flex h-11 w-9 -translate-x-1/2 -translate-y-1/2 -rotate-45 items-start justify-center rounded-t-full rounded-br-full pt-1.5 text-white"
           >
-            <span className="mt-1 block rotate-45">{pin.n}</span>
+            <span className="mt-1 block rotate-45">
+              {pin.ai ? 'AI' : pin.n}
+            </span>
           </span>
         ))}
     </div>

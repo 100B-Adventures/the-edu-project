@@ -241,7 +241,15 @@ const todayReceivedItem = z.object({
 });
 const todayReceived = z.object({ items: z.array(todayReceivedItem) });
 const todayDetail = z.object({
-  pins: z.array(z.object({ n: z.number(), x: z.number(), y: z.number() })),
+  pins: z.array(
+    z.object({
+      n: z.number(),
+      x: z.number(),
+      y: z.number(),
+      /** 풀이 그림의 AI 핀은 번호 대신 'AI' 를 쓴다. */
+      ai: z.boolean().optional(),
+    })
+  ),
   say: z
     .object({ from: todayFrom.nullable().optional(), text: z.string() })
     .nullable()

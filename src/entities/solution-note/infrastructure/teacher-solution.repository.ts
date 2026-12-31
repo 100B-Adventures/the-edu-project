@@ -30,6 +30,8 @@ const detail = z.object({
       // 배포가 엇갈린 동안의 옛 서버는 아래 두 값을 주지 않는다.
       strokesUrl: z.string().nullable().optional(),
       pinCount: z.number().int(),
+      /** 거둔 것까지 센 선생님 핀 수. 옛 서버 응답엔 없다. */
+      teacherPinTotal: z.number().int().optional(),
     })
   ),
   paperPhotos: z
