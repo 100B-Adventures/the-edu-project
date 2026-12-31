@@ -70,7 +70,9 @@ export const factory4 = async (importOriginal: <T>() => Promise<T>) => ({
   SolutionDrawingPad: ({
     onStrokesChange,
     initialStrokes,
+    inactive,
   }: {
+    inactive?: boolean;
     onStrokesChange: (strokes: Array<Record<string, unknown>>) => void;
     initialStrokes?: Array<Record<string, unknown>>;
   }) => {
@@ -80,7 +82,10 @@ export const factory4 = async (importOriginal: <T>() => Promise<T>) => ({
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
     return (
-      <div data-testid="pad">
+      <div
+        data-testid="pad"
+        data-inactive={String(Boolean(inactive))}
+      >
         {/* 실제 패드처럼 그림 자리를 가진다(핀 표식이 이 자리를 잰다). */}
         <div data-testid="solution-drawing-surface" />
         <button

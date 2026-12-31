@@ -93,7 +93,7 @@ export const PinComposer = ({
 };
 
 /** 시안 t-solnote 의 글쓴이 표기 "김지훈 선생님". */
-const honored = (pin: SolutionPin): SolutionPin =>
+export const honored = (pin: SolutionPin): SolutionPin =>
   pin.authorKind === 'TEACHER' &&
   pin.author?.name &&
   !pin.author.name.endsWith('선생님')

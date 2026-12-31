@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { handwritingRepository } from '@/entities/handwriting';
 import { teacherSolutionRepository } from '@/entities/solution-note';
 import { TeacherSolutionScreen } from '@/features/solution-note/teacher/teacher-solution-screen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,6 +10,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -56,6 +58,29 @@ const pin = (id: number) => ({
   authorKind: 'TEACHER' as const,
   createdAt: '2026-12-31T17:20:00',
   author: { memberId: 7, name: '김지훈', profileImageUrl: null },
+});
+
+/** 종이 사진이 있는 풀이(t.solnote). 획 파일에 사진 자리가, 상세에 사진 주소가 있다. */
+const withPhotos = () => ({
+  ...solution(1),
+  versions: [
+    { ...solution(1).versions[0]!, strokesUrl: 'https://cdn/v1.json.gz?s=1' },
+  ],
+  paperPhotos: [{ mediaId: 'm-1', url: 'https://cdn/paper-1.jpg' }],
+});
+
+const payload = (photos: { mediaId: string }[], paperPhoto: string | null) => ({
+  strokes: [],
+  paperPhoto,
+  photos: photos.map((photo, z) => ({
+    id: `p${z}`,
+    mediaId: photo.mediaId,
+    x: 0.1,
+    y: 0.25,
+    w: 0.6,
+    ar: 1.5,
+    z,
+  })),
 });
 
 const show = () =>
@@ -245,7 +270,8 @@ describe('t.solnote 선생님 풀이 핀', () => {
     show();
     const marker = await screen.findByTestId('pin-marker');
     fireEvent.click(marker);
-    expect(await screen.findByText('김지훈 선생님')).toBeTruthy();
+    const card = await screen.findByRole('dialog');
+    expect(within(card).getByText('김지훈 선생님')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '닫기' }));
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByTestId('pin-marker'))
@@ -262,5 +288,73 @@ describe('t.solnote 선생님 풀이 핀', () => {
       clientY: 400,
     });
     await waitFor(() => expect(document.activeElement).toBe(field));
+  });
+});
+
+describe('t.solnote 종이 사진과 핀 목록', () => {
+  beforeEach(() => {
+    search = '';
+    vi.spyOn(teacherSolutionRepository, 'getPins').mockResolvedValue([]);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('TSP-U-photo 풀이 그림 아래에 종이 사진을 학생이 놓은 자리와 크기로 깐다(모르는 사진 번호는 뺀다)', async () => {
+    vi.spyOn(teacherSolutionRepository, 'getDetail').mockResolvedValue(
+      withPhotos()
+    );
+    const read = vi
+      .spyOn(handwritingRepository, 'fetchStrokesPayload')
+      .mockResolvedValue(
+        payload([{ mediaId: 'm-1' }, { mediaId: 'other' }], null)
+      );
+    show();
+    const photo = await screen.findByTestId('solution-paper-photo');
+    expect(read).toHaveBeenCalledWith('https://cdn/v1.json.gz?s=1');
+    expect(screen.getAllByTestId('solution-paper-photo')).toHaveLength(1);
+    expect(photo.getAttribute('src')).toBe('https://cdn/paper-1.jpg');
+    expect(photo.style.left).toBe('10%');
+    expect(photo.style.marginTop).toBe('25%');
+    expect(photo.style.width).toBe('60%');
+    // 사진은 PNG 보다 앞서 그려지고(아래층) PNG 가 그 위에 선다.
+    const png = screen.getByAltText('한서연 학생이 낸 풀이');
+    expect(
+      photo.compareDocumentPosition(png) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(png.className).toContain('relative');
+  });
+
+  it('TSP-U-legacy 획 파일에 통째로 든 옛 사진은 그림 data URL 일 때만 깐다', async () => {
+    vi.spyOn(teacherSolutionRepository, 'getDetail').mockResolvedValue({
+      ...withPhotos(),
+      paperPhotos: [],
+    });
+    const read = vi
+      .spyOn(handwritingRepository, 'fetchStrokesPayload')
+      .mockResolvedValue(payload([], 'https://evil.example/x.png'));
+    show();
+    const layer = await screen.findByTestId('solution-paper-underlay');
+    await waitFor(() => expect(read).toHaveBeenCalled());
+    expect(layer.querySelector('img')).toBeNull();
+    cleanup();
+    read.mockResolvedValue(payload([], 'data:image/jpeg;base64,AAAA'));
+    show();
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('solution-paper-underlay').querySelector('img')
+      ).not.toBeNull()
+    );
+  });
+
+  it('TSP-U-list 핀 목록의 글쓴이도 읽는 칸처럼 선생님을 붙인다', async () => {
+    vi.spyOn(teacherSolutionRepository, 'getDetail').mockResolvedValue(
+      solution(1)
+    );
+    vi.spyOn(teacherSolutionRepository, 'getPins').mockResolvedValue([pin(1)]);
+    show();
+    const row = await screen.findByTestId('teacher-pin-row');
+    expect(row.textContent).toContain('김지훈 선생님');
   });
 });

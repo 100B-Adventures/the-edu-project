@@ -6,6 +6,7 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
+import { honored } from './teacher-solution-pin-box';
 import type { StatusFailure } from './use-teacher-solution';
 
 /** T11 핀 목록. 거둔 내 핀은 회색 "거둠" 과 "다시 꽂기" 로 남는다. */
@@ -60,7 +61,7 @@ export const TeacherPinList = ({
             variant="unstyled"
             size="none"
             type="button"
-            aria-label={`${ai ? 'AI 핀' : `핀 ${numbers.get(pin.id)}`} ${pinAuthorName(pin)}: ${pin.body}`}
+            aria-label={`${ai ? 'AI 핀' : `핀 ${numbers.get(pin.id)}`} ${pinAuthorName(honored(pin))}: ${pin.body}`}
             disabled={withdrawn || !onPick}
             onClick={() => onPick?.(pin.id)}
             className="font-body2-normal block min-w-0 flex-1 basis-3/4 text-left break-words whitespace-pre-wrap lg:basis-0"
@@ -71,7 +72,7 @@ export const TeacherPinList = ({
                   AI 코멘트 · 선생님 첨삭이 아니에요
                 </b>
               ) : (
-                <PinAuthorBadge pin={pin} />
+                <PinAuthorBadge pin={honored(pin)} />
               )}
             </span>
             {pin.body}

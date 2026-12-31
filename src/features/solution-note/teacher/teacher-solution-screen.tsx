@@ -12,6 +12,7 @@ import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { useMemberStore } from '@/store';
 
+import { PaperUnderlay } from '../paper/paper-underlay';
 import { pinCountLabel } from '../pins/pin-model';
 import {
   answerLabel,
@@ -152,6 +153,8 @@ export const TeacherSolutionScreen = ({
           description: '학생 현황에서 다시 골라 주세요',
           action: home,
           variant: 'page',
+          // 시안 t-solnote 막힌 화면: 390 에서 제목이 한 줄(22px, 안여백 24).
+          className: 'w-full px-6 lg:px-8 [&>h3]:text-odok-ptitle-sm',
         }}
       >
         {data && (
@@ -302,6 +305,12 @@ export const TeacherSolutionScreen = ({
               <TeacherSolutionPaper
                 key={viewed}
                 src={png}
+                underlay={
+                  <PaperUnderlay
+                    strokesUrl={version?.strokesUrl}
+                    photos={data.paperPhotos}
+                  />
+                }
                 alt={old ? '고치기 전 풀이' : `${studentName} 학생이 낸 풀이`}
                 pins={shown}
                 numbers={numbers}

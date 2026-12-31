@@ -79,4 +79,27 @@ describe('대조표 #145·#146 선생님 학생 상세 피드백 (TS2~TS5)', () 
     expect(mocks.mutate).not.toHaveBeenCalled();
     expect(mocks.toast).toHaveBeenCalledWith('남길 말을 써 주세요');
   });
+
+  it('막힌 곳은 이름을 함께 보내고 200자를 넘으면 잘라 보낸다(노트는 이름 없이)', () => {
+    render(
+      <QuickMessage
+        studentId={3}
+        roomId={7}
+        attachments={[
+          { type: 'STUCK', id: '4', label: `${'가'.repeat(199)}🙂끝` },
+          { type: 'STUCK', id: '5', label: '외분점 멈춤' },
+          { type: 'SOLUTION_NOTE', id: '9', label: '7번 풀이' },
+        ]}
+      />
+    );
+    fireEvent.change(screen.getByLabelText('직접 쓰는 피드백'), {
+      target: { value: '다시 보자' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '보내기' }));
+    expect(mocks.mutate.mock.calls[0]?.[0].input.attachments).toEqual([
+      { type: 'STUCK', id: '4', label: '가'.repeat(199) },
+      { type: 'STUCK', id: '5', label: '외분점 멈춤' },
+      { type: 'SOLUTION_NOTE', id: '9' },
+    ]);
+  });
 });

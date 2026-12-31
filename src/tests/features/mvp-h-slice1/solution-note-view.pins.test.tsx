@@ -5,7 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithQuery } from './helpers';
 import { mocks } from './solution-note-view.mocks';
-import { pin, pinCalls, serve, stubPaper } from './solution-note-view.pins.shared';
+import {
+  pin,
+  pinCalls,
+  serve,
+  stubPaper,
+} from './solution-note-view.pins.shared';
 import { DETAIL, resetMocks } from './solution-note-view.shared';
 
 vi.mock('@/shared/components/ui/bottom-toast', () => ({
@@ -113,6 +118,47 @@ describe('풀이노트 핀 보기 (day.solnote v3.1.11)', () => {
       screen.getAllByRole('button', { name: '지금 풀이 보기' })[0]!
     );
     expect(screen.queryByAltText('고치기 전 풀이')).not.toBeInTheDocument();
+  });
+
+  it('K9b 고치기 전 풀이를 보는 동안 필기판은 입력을 받지 않고, 옛 그림 아래에 종이 사진을 깐다', async () => {
+    const user = userEvent.setup();
+    serve(2, { 1: [pin(1, 1, '옛 글')], 2: [] });
+    const get = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation(async (url: string) => {
+      if (url === '/student/solution-notes/3')
+        return {
+          ...(await get(url)),
+          paperPhotos: [{ mediaId: 'm-1', url: 'https://img.example/p.jpg' }],
+        };
+      if (url === '/student/solution-notes/3/versions/1')
+        return {
+          versionNo: 1,
+          kind: 'ORIGINAL',
+          pngUrl: 'https://img.example/v1.png',
+          strokesUrl: 'https://img.example/v1.json.gz',
+          diffMarks: [],
+        };
+      return get(url);
+    });
+    mocks.fetchPayload.mockResolvedValue({
+      strokes: [],
+      paperPhoto: null,
+      photos: [{ id: 'p', mediaId: 'm-1', x: 0, y: 0, w: 1, ar: 1, z: 0 }],
+    });
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    const show = await screen.findByRole('button', {
+      name: '고치기 전 풀이에 남은 핀 1개 보기',
+    });
+    expect(screen.getByTestId('pad')).toHaveAttribute('data-inactive', 'false');
+    await user.click(show);
+    expect(screen.getByTestId('pad')).toHaveAttribute('data-inactive', 'true');
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByTestId('solution-paper-photo')
+          .map((image) => image.getAttribute('src'))
+      ).toContain('https://img.example/p.jpg')
+    );
   });
 
   it('K10 주소의 판이 지금 풀이보다 옛것이면 그 풀이에서 핀을 연다', async () => {

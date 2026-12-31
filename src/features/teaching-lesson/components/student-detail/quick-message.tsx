@@ -19,6 +19,14 @@ const QUICK_PHRASES = [
   { label: '질문 답했어', text: '질문 답 남겼어요. 확인하고 핀 고쳐 줘요.' },
 ] as const;
 
+/** 서버의 붙임 이름 길이 제한(ShellDto.AttachmentRequest.label). */
+const LABEL_MAX = 200;
+/** 두 칸짜리 글자(이모지)를 반으로 자르지 않는다. */
+const clipLabel = (label: string) =>
+  label.length > LABEL_MAX
+    ? label.slice(0, LABEL_MAX).replace(/[\uD800-\uDBFF]$/, '')
+    : label;
+
 export type Attachment = {
   type: 'NOTE_PAGE' | 'SOLUTION_NOTE' | 'STUCK';
   id: string;
@@ -65,7 +73,9 @@ export const QuickMessage = ({
           ...(attachments.length > 0
             ? {
                 attachments: attachments.map(({ type, id, label }) =>
-                  type === 'STUCK' ? { type, id, label } : { type, id }
+                  type === 'STUCK'
+                    ? { type, id, label: clipLabel(label) }
+                    : { type, id }
                 ),
               }
             : {}),

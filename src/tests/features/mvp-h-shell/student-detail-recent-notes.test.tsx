@@ -118,4 +118,18 @@ describe('t.tstudent 최근 노트 카드 (시안 v3.25.3)', () => {
     expect(screen.getAllByTestId('recent-note-card')).toHaveLength(6);
     expect(screen.queryByTestId('recent-note-more')).toBeNull();
   });
+
+  it('"확인 전" 표시는 시안 .pn.no 색(먹색 글·테두리, 노란 바탕)이고 핀 수 표시는 그대로다', () => {
+    render(
+      <RecentNotes
+        studentId={2787}
+        notes={[{ ...note(2), unconfirmed: true }, note(1)]}
+        attached={[]}
+      />
+    );
+    const unseen = screen.getByText('확인 전').className;
+    expect(unseen).toContain('bg-odok-unseen-bg');
+    expect(unseen).toContain('border-gray-12');
+    expect(screen.getByText('핀 1').className).toContain('border-orange-9');
+  });
 });

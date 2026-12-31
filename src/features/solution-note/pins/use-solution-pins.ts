@@ -131,8 +131,7 @@ export const useSolutionPins = ({
     setOpenId(linkPinId ?? null);
   }, [wanted, targetQuery, targetVersion, current, linkPinId]);
 
-  const viewingOld =
-    oldVersionNo !== null && versionNos.includes(oldVersionNo);
+  const viewingOld = oldVersionNo !== null && versionNos.includes(oldVersionNo);
   const oldVersion =
     viewingOld && oldVersionNo !== null ? versionOf(oldVersionNo) : null;
   const pins: SolutionPin[] = viewingOld
@@ -153,6 +152,8 @@ export const useSolutionPins = ({
     /** 지금 풀이를 볼 때만: 고치기 전 풀이에 남은 핀 */
     leftover: viewingOld ? undefined : leftover,
     failed: !viewingOld && Boolean(currentQuery?.isError),
+    noteId: solutionNoteId,
+    paperPhotos: detail?.paperPhotos,
     currentPng: detail?.versions.find(
       (version) => version.versionNo === current
     )?.pngUrl,

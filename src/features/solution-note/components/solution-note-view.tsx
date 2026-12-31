@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -58,6 +57,7 @@ import {
   useSolutionExplanationQuery,
   useSolutionNoteDetailQuery,
 } from '../hooks/use-solution-note';
+import { SubmittedPaper } from '../paper/submitted-paper';
 import { SolutionPinRow } from '../pins/solution-pin-controls';
 import { SolutionPinLayer } from '../pins/solution-pin-layer';
 import { useSolutionPins } from '../pins/use-solution-pins';
@@ -758,16 +758,12 @@ export const SolutionNoteView = ({
                             />
                           </div>
                         ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (
-                          <span className="relative block min-h-96 w-full overflow-hidden bg-white">
-                            <Image
-                              src={latest.pngUrl}
-                              alt="제출한 풀이"
-                              width={1024}
-                              height={1400}
-                              unoptimized
-                              className="h-auto w-full"
-                            />
-                          </span>
+                          <SubmittedPaper
+                            src={latest.pngUrl}
+                            noteId={solutionNoteId}
+                            versionNo={detail.currentVersionNo}
+                            photos={detail.paperPhotos}
+                          />
                         ) : (
                           <p className="font-body2-normal text-text-sub1">
                             풀이 그림이 없어요.

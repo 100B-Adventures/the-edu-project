@@ -27,9 +27,14 @@ const detail = z.object({
       versionNo: z.number().int(),
       createdAt: z.string(),
       pngUrl: z.string().nullable(),
+      // 배포가 엇갈린 동안의 옛 서버는 아래 두 값을 주지 않는다.
+      strokesUrl: z.string().nullable().optional(),
       pinCount: z.number().int(),
     })
   ),
+  paperPhotos: z
+    .array(z.object({ mediaId: z.string(), url: z.string() }))
+    .optional(),
 });
 
 export type TeacherSolution = z.infer<typeof detail>;

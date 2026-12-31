@@ -3,10 +3,13 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import Image from 'next/image';
+
 import type { SolutionPin } from '@/entities/solution-note';
 import { PinMarker } from '@/features/note-pin/ui/pin-marker';
 import { cn } from '@/shared/lib/utils';
 
+import { VersionPaperUnderlay } from '../paper/paper-underlay';
 import { spreadPins } from './pin-model';
 import { SolutionPinCard } from './solution-pin-card';
 import { SolutionPinList } from './solution-pin-list';
@@ -174,13 +177,23 @@ export const SolutionPinLayer = ({
       className="relative"
     >
       {oldVersion?.pngUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={oldVersion.pngUrl}
-          alt="고치기 전 풀이"
-          data-testid="solution-old-paper"
-          className="h-auto w-full bg-white"
-        />
+        <div className="relative bg-white">
+          <VersionPaperUnderlay
+            noteId={state.noteId}
+            versionNo={oldVersion.versionNo}
+            photos={state.paperPhotos}
+          />
+          <Image
+            src={oldVersion.pngUrl}
+            width={1024}
+            height={1400}
+            unoptimized
+            priority
+            alt="고치기 전 풀이"
+            data-testid="solution-old-paper"
+            className="relative h-auto w-full"
+          />
+        </div>
       )}
       {/* 고치기 전 풀이를 보는 동안에도 지금 필기판은 그대로 둔다(쓰던 획이 남는다). */}
       <div className={oldVersion ? 'hidden' : 'contents'}>{children}</div>

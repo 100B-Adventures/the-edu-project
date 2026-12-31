@@ -16,6 +16,8 @@
   /* 노트 보기 바탕(시안 note-view.html:7 body background) */
   --color-odok-note-bg: #f3f0eb;
   /* 시안 note-view.html .lessonadd(노트 쓰기 · 수업에서 반영) */
+  /* 시안 t-student.html:50 .pn.no(최근 노트 "확인 전") */
+  --color-odok-unseen-bg: #fff8c9;
   --color-odok-lesson-bg: #fffbe8;
   --color-odok-lesson-line: #e8c45a;
   --color-odok-lesson-label: #9a6a00;

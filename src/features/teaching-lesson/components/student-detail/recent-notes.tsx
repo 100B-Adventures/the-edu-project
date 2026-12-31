@@ -64,7 +64,15 @@ const NoteCard = ({
               className="object-cover object-top"
             />
           )}
-          <span className="border-orange-9 text-orange-11 font-caption-heading rounded-button absolute top-2 right-2 border bg-white px-2">
+          <span
+            className={cn(
+              'font-caption-heading rounded-button absolute top-2 right-2 border px-2',
+              // 시안 t-student.html .pn / .pn.no
+              pins === 0 && note.unconfirmed
+                ? 'border-gray-12 text-gray-12 bg-odok-unseen-bg'
+                : 'border-orange-9 text-orange-11 bg-white'
+            )}
+          >
             {pins > 0 ? `핀 ${pins}` : note.unconfirmed ? '확인 전' : '핀 0'}
           </span>
           <span className="font-label-heading absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pt-6 pb-2 text-white">

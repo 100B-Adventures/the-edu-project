@@ -29,6 +29,7 @@ const round = (value: number) => Math.round(clamp(value) * 10_000) / 10_000;
 export const TeacherSolutionPaper = ({
   src,
   alt,
+  underlay,
   pins,
   numbers,
   openId,
@@ -42,6 +43,8 @@ export const TeacherSolutionPaper = ({
 }: {
   src: string;
   alt: string;
+  /** 그림 아래에 까는 층(종이 사진). 그림 상자 크기를 바꾸지 않는다. */
+  underlay?: ReactNode;
   /** 그림에 세우는 핀(거둔 것 제외) */
   pins: SolutionPin[];
   numbers: Map<number, number>;
@@ -164,6 +167,7 @@ export const TeacherSolutionPaper = ({
         data-testid="teacher-solution-paper"
         className="border-line-line1 rounded-card shadow-popover relative border bg-white"
       >
+        {underlay}
         <Image
           ref={imageRef}
           src={src}
@@ -177,7 +181,7 @@ export const TeacherSolutionPaper = ({
           onClick={tap}
           onError={onBroken}
           className={cn(
-            'rounded-card block h-auto w-full',
+            'rounded-card relative block h-auto w-full',
             onPlace && 'cursor-crosshair'
           )}
         />
