@@ -129,6 +129,8 @@ type SolutionDrawingPadProps = {
   /** 종이 칸(보이는 영역을 재는 기준)을 밖에서 쓸 때. */
   surfaceRef?: RefObject<HTMLDivElement | null>;
   className?: string;
+  /** 화면에서 숨겨 둔 동안(예전 풀이 보기) 창 단위 키(사진 빼기·옮기기, 되돌리기)를 받지 않는다. */
+  inactive?: boolean;
 };
 
 const PAPER_STYLE = {
@@ -160,6 +162,7 @@ export function SolutionDrawingPad({
   className,
   controls,
   hideSavedAt = false,
+  inactive = false,
 }: SolutionDrawingPadProps) {
   const [ownTool, setTool] = useState<DrawingTool>('pen');
   const [ownColor, setColor] = useState<string>(PAD_COLORS[0]);
@@ -198,7 +201,7 @@ export function SolutionDrawingPad({
     redoStrokes();
     onUndoRedo('redo');
   }, [redoStrokes, onUndoRedo]);
-  useInkShortcuts(undo, redo);
+  useInkShortcuts(undo, redo, !inactive);
 
   const onStrokesChangeRef = useRef(onStrokesChange);
   onStrokesChangeRef.current = onStrokesChange;
@@ -320,6 +323,7 @@ export function SolutionDrawingPad({
               onSelect={selectPhoto}
               onPatch={photoActions.patch}
               onRemove={photoActions.remove}
+              readOnly={inactive}
             >
               {(photoPointer) => (
                 <DrawingCanvas

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import { useShellSub } from '@/features/app-shell/model/shell-sub';
 import { QuestionBody } from '@/features/open-challenge/components/solve/question-body';
 import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
@@ -62,6 +63,8 @@ export const TeacherSolutionScreen = ({
   }, [writing, close]);
 
   const data = detail.data;
+  // 시안 t-solnote 머리: "학생 상세" 아래에 학생 이름.
+  useShellSub(data?.studentName ?? '');
   const status = httpStatus(detail.error);
   const forbidden = status === 403 || status === 404;
   const version = data?.versions.find((item) => item.versionNo === viewed);
@@ -109,6 +112,7 @@ export const TeacherSolutionScreen = ({
 
   const box = draft ? (
     <PinComposer
+      spot={`${draft.x}:${draft.y}`}
       number={draftNumber}
       studentName={studentName}
       text={state.text}

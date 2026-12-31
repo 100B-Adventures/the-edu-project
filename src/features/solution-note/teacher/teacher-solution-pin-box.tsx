@@ -21,7 +21,10 @@ export const PinComposer = ({
   onText,
   onCancel,
   onSubmit,
+  spot,
 }: {
+  /** 찍은 자리. 자리를 옮기면 글칸에 초점을 다시 준다. */
+  spot: string;
   number: number;
   studentName: string;
   text: string;
@@ -32,7 +35,7 @@ export const PinComposer = ({
 }) => {
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => field.current?.focus({ preventScroll: true }), []);
+  useEffect(() => field.current?.focus({ preventScroll: true }), [spot]);
   const busy = save === 'busy';
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -89,6 +92,17 @@ export const PinComposer = ({
   );
 };
 
+/** 시안 t-solnote 의 글쓴이 표기 "김지훈 선생님". */
+const honored = (pin: SolutionPin): SolutionPin =>
+  pin.authorKind === 'TEACHER' &&
+  pin.author?.name &&
+  !pin.author.name.endsWith('선생님')
+    ? {
+        ...pin,
+        author: { ...pin.author, name: `${pin.author.name} 선생님` },
+      }
+    : pin;
+
 /** T10 핀 읽는 칸. */
 export const PinReader = ({
   pin,
@@ -110,7 +124,7 @@ export const PinReader = ({
           AI 코멘트 · 선생님 첨삭이 아니에요
         </b>
       ) : (
-        <PinAuthorBadge pin={pin} />
+        <PinAuthorBadge pin={honored(pin)} />
       )}
       <Button
         type="button"

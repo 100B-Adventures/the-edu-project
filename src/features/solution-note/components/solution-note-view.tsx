@@ -736,6 +736,7 @@ export const SolutionNoteView = ({
                             <SolutionDrawingPad
                               hideSavedAt
                               controls={controls}
+                              inactive={Boolean(pins.oldVersion)}
                               store={ink}
                               photoActions={{
                                 patch: photoAttach.patch,

@@ -449,3 +449,50 @@ describe('SolutionDrawingPad 종이 높이', () => {
     vi.restoreAllMocks();
   });
 });
+
+describe('예전 풀이를 보는 동안 숨은 필기판', () => {
+  const photo = { id: 'p', mediaId: 'm', x: 0.1, y: 0.1, w: 0.5, ar: 1 };
+  const remove = vi.fn();
+  const patch = vi.fn();
+  const undo = vi.fn();
+  const redo = vi.fn();
+  const store = {
+    strokes: [],
+    photos: [photo],
+    selectedPhotoId: 'p',
+    selectPhoto: vi.fn(),
+    undo,
+    redo,
+    undoCount: 0,
+  } as unknown as React.ComponentProps<typeof SolutionDrawingPad>['store'];
+  const pad = (inactive: boolean) => (
+    <SolutionDrawingPad
+      store={store}
+      photoActions={{ patch, remove }}
+      inactive={inactive}
+    />
+  );
+  const press = () => {
+    for (const key of ['Delete', 'Backspace', 'ArrowLeft', 'ArrowDown'])
+      fireEvent.keyDown(window, { key });
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'y', ctrlKey: true });
+    fireEvent.pointerDown(document.body);
+  };
+
+  it('[정상] 고른 사진이 있어도 키와 되돌리기가 지금 풀이를 바꾸지 않고, 돌아오면 다시 먹는다', async () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockReturnValue(480);
+    const view = render(pad(false));
+    view.rerender(pad(true));
+    press();
+    for (const spy of [remove, patch, undo, redo, store!.selectPhoto])
+      expect(spy).not.toHaveBeenCalled();
+
+    view.rerender(pad(false));
+    fireEvent.keyDown(window, { key: 'Delete' });
+    expect(remove).toHaveBeenCalledWith('p');
+    width.mockRestore();
+  });
+});

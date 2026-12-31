@@ -210,6 +210,8 @@ const messagePayload = z.object({
       z.object({
         type: z.enum(['NOTE_PAGE', 'SOLUTION_NOTE', 'STUCK']),
         id: z.string().min(1).max(80),
+        /** 링크할 곳이 없는 막힌 곳의 이름. 노트 이름은 서버가 정한다. */
+        label: z.string().max(200).optional(),
       })
     )
     .max(5)

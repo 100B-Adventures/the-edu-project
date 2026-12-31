@@ -202,4 +202,65 @@ describe('t.solnote 선생님 풀이 핀', () => {
     });
     expect(screen.queryByPlaceholderText('이 자리에 남길 핀')).toBeNull();
   });
+
+  it('TSP-U7 저장 응답 뒤 다시 받는 동안 눌러도 같은 글이 남지 않고 새 자리의 글은 지워지지 않는다', async () => {
+    const add = vi
+      .spyOn(teacherSolutionRepository, 'addPin')
+      .mockResolvedValue(pin(1));
+    show();
+    await tapPaper();
+    write('한 번만');
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.mocked(teacherSolutionRepository.getPins).mockImplementation(
+      async () => {
+        await gate;
+        return [pin(1)];
+      }
+    );
+    fireEvent.click(screen.getByRole('button', { name: '핀 꽂기' }));
+    await waitFor(() =>
+      expect(screen.queryByDisplayValue('한 번만')).toBeNull()
+    );
+
+    await tapPaper();
+    const field = screen.getByPlaceholderText(
+      '이 자리에 남길 핀'
+    ) as HTMLTextAreaElement;
+    expect(field.value).toBe('');
+    write('두 번째 글');
+    release();
+    await waitFor(() =>
+      expect(teacherSolutionRepository.getDetail).toHaveBeenCalledTimes(2)
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByDisplayValue('두 번째 글')).toBeTruthy();
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
+  it('TSP-U8 읽는 칸의 글쓴이는 "이름 선생님" 이고 닫으면 초점이 연 핀으로 돌아온다', async () => {
+    vi.spyOn(teacherSolutionRepository, 'getPins').mockResolvedValue([pin(1)]);
+    show();
+    const marker = await screen.findByTestId('pin-marker');
+    fireEvent.click(marker);
+    expect(await screen.findByText('김지훈 선생님')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId('pin-marker'))
+    );
+  });
+
+  it('TSP-U9 쓰는 중에 자리를 옮기면 초점이 글칸으로 돌아온다', async () => {
+    show();
+    await tapPaper();
+    const field = screen.getByPlaceholderText('이 자리에 남길 핀');
+    field.blur();
+    fireEvent.click(screen.getByAltText('한서연 학생이 낸 풀이'), {
+      clientX: 100,
+      clientY: 400,
+    });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+  });
 });

@@ -64,7 +64,9 @@ export const QuickMessage = ({
           body: body ?? null,
           ...(attachments.length > 0
             ? {
-                attachments: attachments.map(({ type, id }) => ({ type, id })),
+                attachments: attachments.map(({ type, id, label }) =>
+                  type === 'STUCK' ? { type, id, label } : { type, id }
+                ),
               }
             : {}),
         },

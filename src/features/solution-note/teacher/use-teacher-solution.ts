@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
 import {
+  type SolutionPin,
   type TeacherSolutionPinInput,
   teacherSolutionRepository,
 } from '@/entities/solution-note';
@@ -45,6 +46,8 @@ export const useTeacherSolution = (
   const [failure, setFailure] = useState<StatusFailure | null>(null);
   const pinned = useRef<number | null>(null);
   const saving = useRef(false);
+  /** 응답을 처리하는 동안 새로 찍은 자리가 있는지 본다. */
+  const placed = useRef(false);
 
   const data = detail.data;
   // 찍은 자리가 있는 동안은 선생님이 보고 찍은 판에 머문다.
@@ -83,6 +86,7 @@ export const useTeacherSolution = (
   });
 
   const clearDraft = () => {
+    placed.current = false;
     setDraft(null);
     setText('');
     setSave('idle');
@@ -94,6 +98,7 @@ export const useTeacherSolution = (
     if (saving.current) return;
     setOpenId(null);
     setSave((now) => (now === 'gone' ? now : 'idle'));
+    placed.current = true;
     setDraft(next);
   };
 
@@ -102,6 +107,7 @@ export const useTeacherSolution = (
       showBottomToast(BLOCKED);
       return false;
     }
+    placed.current = false;
     setDraft(null);
     setOpenId((now) => (now === pinId ? null : pinId));
     return true;
@@ -117,19 +123,28 @@ export const useTeacherSolution = (
       { versionNo, x: draft.x, y: draft.y, body },
       {
         onSuccess: async (pin) => {
+          // 다시 받기를 기다리지 않고 먼저 비운다. 남겨 두면 같은 글을 또 꽂거나, 뒤늦게 비우며 새 자리를 지운다.
+          clearDraft();
+          setOpenId(pin.id);
+          client.setQueryData<SolutionPin[]>(
+            keys.pins(noteId, versionNo),
+            (list) =>
+              list && !list.some((item) => item.id === pin.id)
+                ? [...list, pin]
+                : list
+          );
+          showBottomToast(
+            `핀을 꽂았어요 · ${data?.studentName || '학생'}에게 알림이 갔어요`
+          );
           await refreshPins(versionNo);
           const fresh = await detail.refetch();
-          clearDraft();
           const latest = fresh.data?.currentVersionNo;
-          if (latest !== undefined && latest > versionNo) {
+          // 그새 새 자리를 찍었으면 그 판에 머문다.
+          if (latest !== undefined && latest > versionNo && !placed.current) {
             pinned.current = latest;
+            setOpenId(null);
             setMovedFrom(versionNo);
-          } else {
-            setOpenId(pin.id);
           }
-          showBottomToast(
-            `핀을 꽂았어요 · ${fresh.data?.studentName ?? '학생'}에게 알림이 갔어요`
-          );
         },
         onError: (error) =>
           setSave(httpStatus(error) === 403 ? 'gone' : 'error'),

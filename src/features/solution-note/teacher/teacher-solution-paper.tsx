@@ -3,6 +3,7 @@ import {
   type PointerEvent,
   type ReactNode,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -92,6 +93,27 @@ export const TeacherSolutionPaper = ({
     []
   );
 
+  // 칸이 닫히면 초점을 연 핀(없어졌으면 그림)으로 돌려준다.
+  const opener = useRef<HTMLElement | null>(null);
+  const shown = Boolean(at && box);
+  const wasShown = useRef(false);
+  useEffect(() => {
+    if (shown) {
+      wasShown.current = true;
+      opener.current = draft ? null : marker();
+      return;
+    }
+    if (!wasShown.current) return;
+    wasShown.current = false;
+    const lost =
+      !document.activeElement || document.activeElement === document.body;
+    if (!lost) return;
+    const target = opener.current?.isConnected
+      ? opener.current
+      : imageRef.current;
+    target?.focus({ preventScroll: true });
+  }, [shown, draft, openId, marker]);
+
   const press = (event: PointerEvent) => {
     down.current = { x: event.clientX, y: event.clientY };
   };
@@ -150,6 +172,7 @@ export const TeacherSolutionPaper = ({
           height={1600}
           unoptimized
           priority
+          tabIndex={-1}
           onPointerDown={press}
           onClick={tap}
           onError={onBroken}
