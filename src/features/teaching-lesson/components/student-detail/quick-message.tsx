@@ -20,7 +20,7 @@ const QUICK_PHRASES = [
 ] as const;
 
 export type Attachment = {
-  type: 'NOTE_PAGE' | 'STUCK';
+  type: 'NOTE_PAGE' | 'SOLUTION_NOTE' | 'STUCK';
   id: string;
   label: string;
 };
@@ -108,7 +108,7 @@ export const QuickMessage = ({
                   key={`${attachment.type}-${attachment.id}`}
                   className="bg-orange-1 text-orange-11 font-caption-heading rounded-button gap-inline-gap inline-flex items-center px-2.5"
                 >
-                  <span>붙임 · {attachment.label}</span>
+                  <span>붙임: {attachment.label}</span>
                   <Button
                     variant="unstyled"
                     type="button"

@@ -51,7 +51,7 @@ describe('대조표 #145·#146 선생님 학생 상세 피드백 (TS2~TS5)', () 
         onRemoveAttachment={onRemove}
       />
     );
-    expect(screen.getByText('붙임 · 도함수 정의')).toBeTruthy();
+    expect(screen.getByText('붙임: 도함수 정의')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('직접 쓰는 피드백'), {
       target: { value: '잘했어' },
     });

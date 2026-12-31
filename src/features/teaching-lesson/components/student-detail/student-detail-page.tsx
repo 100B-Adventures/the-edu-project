@@ -9,15 +9,15 @@ import { ScreenState } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
 
 import { type Attachment, QuickMessage } from './quick-message';
+import { RecentNotes } from './recent-notes';
 import {
   ActivityCard,
   NoteUpdateCard,
   ProfileCard,
-  RecentNotes,
   StuckList,
 } from './tstudent-sections';
 
-export { RecentNotes } from './tstudent-sections';
+export { RecentNotes } from './recent-notes';
 
 type StudentDetailPageProps = { studentId: number; roomId?: number };
 
@@ -45,7 +45,13 @@ export const StudentDetailPage = ({
             (item) =>
               !(item.type === attachment.type && item.id === attachment.id)
           )
-        : [...current, attachment].slice(0, 5)
+        : // 노트 카드는 한 번에 하나만 붙는다(t.tstudent R5). 막힌 곳 붙임은 그대로 둔다.
+          [
+            ...current.filter(
+              (item) => attachment.type === 'STUCK' || item.type === 'STUCK'
+            ),
+            attachment,
+          ].slice(0, 5)
     );
 
   return (

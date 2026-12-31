@@ -2,8 +2,6 @@
 
 import type { ReactNode } from 'react';
 
-import Link from 'next/link';
-
 import type { StudentOverview } from '@/entities/shell';
 import { monthDayLabel } from '@/features/app-shell/model/format';
 import { useShellSub } from '@/features/app-shell/model/shell-sub';
@@ -12,23 +10,9 @@ import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 
 import type { Attachment } from './quick-message';
+import { CardTitle } from './tstudent-card';
 
 /** 시안 t-student.html 의 카드(.cd): 흰 바탕·테두리·큰 모서리는 .tstu > section 규칙이 준다. */
-const CardTitle = ({
-  children,
-  hint,
-}: {
-  children: ReactNode;
-  hint?: ReactNode;
-}) => (
-  <h2 className="tstu-title font-body1-heading text-text-main gap-content-gap mb-3 flex items-center">
-    {children}
-    {hint && (
-      <small className="font-caption-normal text-gray-9 ml-auto">{hint}</small>
-    )}
-  </h2>
-);
-
 const StatCell = ({
   label,
   value,
@@ -374,105 +358,6 @@ export const NoteUpdateCard = ({
           </div>
         )}
       </div>
-    </section>
-  );
-};
-
-/** 시안 t-student.html:125-128 소량 상태: 최근 노트 4장(한 줄). */
-const NOTE_CARD_MAX = 4;
-
-export const RecentNotes = ({
-  studentId,
-  notes,
-  attached,
-  onToggle,
-}: {
-  studentId: number;
-  notes: StudentOverview['recentNotes'];
-  attached: Attachment[];
-  /** 카드 본문은 그 노트로 이동하고, '피드백에 붙이기' 버튼이 입력 막대에 붙인다(시안 v3.25.3 패치). */
-  onToggle?: (attachment: Attachment) => void;
-}) => {
-  if (notes.length === 0) return null;
-  return (
-    <section
-      aria-label="최근 노트"
-      className="tstu-nts"
-    >
-      <CardTitle hint="누르면 핀 꽂기 · 피드백에 붙이기">최근 노트</CardTitle>
-      <ul className="tstu-notes">
-        {notes.slice(0, NOTE_CARD_MAX).map((note) => {
-          const attachment: Attachment = {
-            type: 'NOTE_PAGE',
-            id: String(note.noteId),
-            label: note.title,
-          };
-          const on = attached.some(
-            (item) => item.type === attachment.type && item.id === attachment.id
-          );
-          const pins = note.pinCount ?? 0;
-          return (
-            <li
-              key={note.noteId}
-              data-testid="recent-note-card"
-              className="gap-inline-gap flex min-w-0 flex-col"
-            >
-              <div
-                className={cn(
-                  'tstu-note rounded-section border',
-                  on ? 'border-orange-9' : 'border-line-line1',
-                  'bg-gray-1'
-                )}
-              >
-                <Link
-                  href={`/dashboard/teacher/students/${studentId}/notes/${note.nodeId}`}
-                  data-testid="recent-note-card-link"
-                  className="min-h-touch-min absolute inset-0"
-                >
-                  {note.thumbnailUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={note.thumbnailUrl}
-                      alt=""
-                      className="size-full object-cover object-top"
-                    />
-                  )}
-                  <span className="border-orange-9 text-orange-11 font-caption-heading rounded-button absolute top-2 right-2 border bg-white px-2">
-                    {pins > 0
-                      ? `핀 ${pins}`
-                      : note.unconfirmed
-                        ? '확인 전'
-                        : '핀 0'}
-                  </span>
-                  <span className="font-label-heading absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pt-6 pb-2 text-white">
-                    {note.title}
-                    <small className="font-caption-normal block opacity-85">
-                      {monthDayLabel(note.at)}
-                    </small>
-                  </span>
-                </Link>
-              </div>
-              <Button
-                variant="unstyled"
-                type="button"
-                aria-pressed={on}
-                aria-label={`피드백에 붙이기 ${note.title}`}
-                data-testid="recent-note-attach"
-                onClick={() => onToggle?.(attachment)}
-                className={cn(
-                  // 카드 위에 얹으면 좁은 카드(1024)에서 핀 수를 가린다. 카드 아래 줄에 둔다.
-                  'tstu-note-attach font-caption-heading rounded-button min-h-touch-min w-full border px-2',
-                  on
-                    ? 'border-orange-9 bg-orange-9 text-white'
-                    : 'border-line-line1 text-text-main bg-white'
-                )}
-              >
-                {on ? '붙임' : '붙이기'}
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
     </section>
   );
 };

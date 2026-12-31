@@ -36,6 +36,7 @@ describe('핀 이동 결함 2건(회장 12-02)', () => {
         notes={[
           {
             noteId: 1,
+            kind: 'CONCEPT' as const,
             nodeId: 7,
             title: '함수의 극한과 연속',
             at: '2026-12-01T10:00:00',

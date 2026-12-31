@@ -7,7 +7,7 @@ import { BestSendBar } from '@/features/mvp-h-slice3/components/best/best-send-b
 import { CheckoutProductCard } from '@/features/mvp-h-slice3/components/checkout-parts';
 import { OfficeFrame } from '@/features/study-rooms/components/office/office-frame';
 import { LessonRequestPanel } from '@/features/teachers/components/lesson-request-panel';
-import { RecentNotes } from '@/features/teaching-lesson/components/student-detail/tstudent-sections';
+import { RecentNotes } from '@/features/teaching-lesson/components/student-detail/recent-notes';
 import { BottomToastContent } from '@/shared/components/ui/bottom-toast-content';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
@@ -135,6 +135,7 @@ describe('디자인 QA25 선생님·수업·결제 묶음', () => {
         notes={[
           {
             noteId: 1,
+            kind: 'CONCEPT' as const,
             nodeId: 2,
             title: '노트',
             at: '2026-12-22T00:00:00',

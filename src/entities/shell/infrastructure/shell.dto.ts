@@ -150,8 +150,10 @@ const studentOverview = z.object({
   }),
   recentNotes: z.array(
     z.object({
+      /** 풀이 카드는 noteId 가 풀이노트 번호이고 nodeId 가 없다. */
+      kind: z.enum(['CONCEPT', 'SOLUTION']).default('CONCEPT'),
       noteId: z.number().int(),
-      nodeId: z.number().int(),
+      nodeId: z.number().int().nullable(),
       title: z.string(),
       at: z.string(),
       pinCount: z.number().nullable(),
@@ -206,7 +208,7 @@ const messagePayload = z.object({
   attachments: z
     .array(
       z.object({
-        type: z.enum(['NOTE_PAGE', 'STUCK']),
+        type: z.enum(['NOTE_PAGE', 'SOLUTION_NOTE', 'STUCK']),
         id: z.string().min(1).max(80),
       })
     )

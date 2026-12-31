@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { RecentNotes } from '@/features/teaching-lesson/components/student-detail/tstudent-sections';
+import { RecentNotes } from '@/features/teaching-lesson/components/student-detail/recent-notes';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,6 +23,7 @@ vi.mock('next/link', () => ({
 }));
 
 const note = (id: number) => ({
+  kind: 'CONCEPT' as const,
   noteId: id,
   nodeId: 100 + id,
   title: `노트 ${id}`,
@@ -70,14 +71,51 @@ describe('t.tstudent 최근 노트 카드 (시안 v3.25.3)', () => {
     });
   });
 
-  it('TS-N3 노트가 없으면 구획을 그리지 않는다(거절 경로)', () => {
-    const { container } = render(
+  it('TS-N3 노트가 없으면 구획은 남고 빈 말을 보인다(t.tstudent R-S4)', () => {
+    render(
       <RecentNotes
         studentId={2787}
         notes={[]}
         attached={[]}
       />
     );
-    expect(container.firstChild).toBeNull();
+    expect(screen.getByText('이 학생이 아직 낸 노트가 없어요')).toBeTruthy();
+    expect(screen.queryByTestId('recent-note-card')).toBeNull();
+  });
+
+  it('TS-N4 풀이 카드는 풀이 화면으로 가고 SOLUTION_NOTE 로 붙는다', () => {
+    const onToggle = vi.fn();
+    render(
+      <RecentNotes
+        studentId={2787}
+        notes={[{ ...note(9), kind: 'SOLUTION', nodeId: null }]}
+        attached={[]}
+        onToggle={onToggle}
+      />
+    );
+    expect(
+      screen.getByTestId('recent-note-card-link').getAttribute('href')
+    ).toBe('/dashboard/teacher/students/2787/solutions/9');
+    fireEvent.click(screen.getByTestId('recent-note-attach'));
+    expect(onToggle).toHaveBeenCalledWith({
+      type: 'SOLUTION_NOTE',
+      id: '9',
+      label: '노트 9',
+    });
+  });
+
+  it('TS-N5 5장부터 모두 보기 단추가 있고 누르면 전부 보인다', () => {
+    render(
+      <RecentNotes
+        studentId={2787}
+        notes={[1, 2, 3, 4, 5, 6].map(note)}
+        attached={[]}
+      />
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: '최근 노트 6개 모두 보기' })
+    );
+    expect(screen.getAllByTestId('recent-note-card')).toHaveLength(6);
+    expect(screen.queryByTestId('recent-note-more')).toBeNull();
   });
 });
