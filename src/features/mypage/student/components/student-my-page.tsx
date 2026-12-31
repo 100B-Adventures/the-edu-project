@@ -5,7 +5,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import type { NotificationCategory } from '@/entities/notification';
+import {
+  type NotificationCategory,
+  isNotificationOn,
+} from '@/entities/notification';
 import { CourseOrderReceiptPanel } from '@/features/mypage/account-finance';
 import {
   useStudentBasicInfo,
@@ -308,12 +311,6 @@ const ExtraRows = () => {
 const NotificationSettings = () => {
   const notificationSettings = useNotificationSettings();
   const updateNotification = useUpdateNotificationSetting();
-  const settingsMap = new Map(
-    notificationSettings.data?.map((setting) => [
-      setting.category,
-      setting.enabled,
-    ])
-  );
   return (
     <Card data-testid="student-notification-settings">
       <Card.Header>
@@ -335,26 +332,27 @@ const NotificationSettings = () => {
             </Button>
           </div>
         ) : (
-          NOTIFICATION_ROWS.map((row) => {
-            const isUpdatingThis =
-              updateNotification.isPending &&
-              updateNotification.variables?.category === row.category;
-            return (
-              <SettingRow
-                key={row.category}
-                label={row.label}
-                description={row.description}
-                checked={settingsMap.get(row.category) ?? false}
-                disabled={notificationSettings.isLoading || isUpdatingThis}
-                onCheckedChange={(checked) =>
-                  updateNotification.mutate({
-                    category: row.category,
-                    enabled: checked,
-                  })
-                }
-              />
-            );
-          })
+          NOTIFICATION_ROWS.map((row) => (
+            <SettingRow
+              key={row.category}
+              label={row.label}
+              description={row.description}
+              checked={isNotificationOn(
+                notificationSettings.data,
+                row.category
+              )}
+              // 전체가 꺼진 상태의 두 요청이 겹치면 뒤 요청이 앞에서 켠 것을 끄므로 저장 중엔 모두 잠근다.
+              disabled={
+                notificationSettings.isLoading || updateNotification.isPending
+              }
+              onCheckedChange={(checked) =>
+                updateNotification.mutate({
+                  category: row.category,
+                  enabled: checked,
+                })
+              }
+            />
+          ))
         )}
       </Card.Content>
     </Card>

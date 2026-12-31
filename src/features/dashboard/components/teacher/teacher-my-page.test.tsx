@@ -38,6 +38,7 @@ vi.mock('@/features/study-rooms/hooks/use-toggle-invitation', () => ({
 const notifyMocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   publicMutate: vi.fn(),
+  allOn: true,
   publicState: {
     isLoading: false,
     data: { notePublic: false, levelVisible: true } as
@@ -54,6 +55,7 @@ vi.mock('@/features/settings/hooks/use-notification', () => ({
   useNotificationSettings: () => ({
     isLoading: false,
     data: [
+      { category: 'ALL', enabled: notifyMocks.allOn },
       { category: 'TODAY_TASK', enabled: true },
       { category: 'PIN_ADDED', enabled: false },
       { category: 'COMMUNITY_COMMENT', enabled: true },
@@ -134,6 +136,21 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(notifyMocks.publicMutate).toHaveBeenCalledWith({
       levelVisible: false,
     });
+  });
+
+  test('T-TMY-3c 전체 알림이 꺼져 있으면 저장된 종류가 켜짐이어도 셋 다 꺼짐으로 보이고, 누르면 그 종류를 켠다', () => {
+    notifyMocks.allOn = false;
+    render(<TeacherMyPage memberName="김선생" />);
+    const switches = within(
+      screen.getByTestId('teacher-notify-card')
+    ).getAllByRole('switch');
+    switches.forEach((item) => expect(item).not.toBeChecked());
+    fireEvent.click(switches[1]!);
+    expect(notifyMocks.mutate).toHaveBeenCalledWith({
+      category: 'TODAY_TASK',
+      enabled: true,
+    });
+    notifyMocks.allOn = true;
   });
 
   test('T-TMY-3b 공개 스위치는 불러오는 중엔 잠기고, 불러오기에 실패하면 서버 기본값(내 노트 꺼짐·레벨 표시 켜짐)으로 그린다', () => {

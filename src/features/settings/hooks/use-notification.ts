@@ -1,6 +1,7 @@
 import {
   NotificationCategory,
   NotificationSetting,
+  applySettingChange,
   notificationKeys,
   repository,
 } from '@/entities/notification';
@@ -42,10 +43,7 @@ export const useUpdateNotificationSetting = () => {
 
       queryClient.setQueryData<NotificationSetting[]>(
         notificationKeys.settings(),
-        (old) =>
-          old?.map((setting) =>
-            setting.category === category ? { ...setting, enabled } : setting
-          ) ?? []
+        (old) => (old ? applySettingChange(old, category, enabled) : [])
       );
 
       return { previous };

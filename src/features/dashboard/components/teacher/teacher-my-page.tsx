@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { isNotificationOn } from '@/entities/notification';
 import {
   DEFAULT_PUBLIC_SETTINGS,
   usePublicSettings,
@@ -278,15 +279,15 @@ const NotifyToggleRow = ({
   label,
   detail,
   category,
+  settings,
+  update,
 }: {
   label: string;
   detail: string;
   category: 'TODAY_TASK' | 'PIN_ADDED' | 'COMMUNITY_COMMENT';
+  settings: ReturnType<typeof useNotificationSettings>;
+  update: ReturnType<typeof useUpdateNotificationSetting>;
 }) => {
-  const settings = useNotificationSettings();
-  const update = useUpdateNotificationSetting();
-  const enabled =
-    settings.data?.find((item) => item.category === category)?.enabled ?? false;
   return (
     <li className={ROW}>
       <span className="grid min-w-0 flex-1 gap-0.5">
@@ -296,13 +297,46 @@ const NotifyToggleRow = ({
       <Toggle
         aria-label={label}
         className="data-[state=checked]:before:bg-orange-9 origin-right scale-125"
-        checked={enabled}
-        disabled={settings.isLoading}
+        checked={isNotificationOn(settings.data, category)}
+        // 전체가 꺼진 상태의 두 요청이 겹치면 뒤 요청이 앞에서 켠 것을 끄므로 저장 중엔 모두 잠근다.
+        disabled={settings.isLoading || update.isPending}
         onCheckedChange={(checked) =>
           update.mutate({ category, enabled: checked })
         }
       />
     </li>
+  );
+};
+
+/** 알림 칸의 세 줄이 저장 상태 하나를 함께 본다. */
+const NotifyCard = () => {
+  const settings = useNotificationSettings();
+  const update = useUpdateNotificationSetting();
+  const shared = { settings, update };
+  return (
+    <SectionCard
+      title="알림"
+      testId="teacher-notify-card"
+    >
+      <NotifyToggleRow
+        {...shared}
+        label="선생님 핀"
+        detail="핀이 달리면 바로"
+        category="PIN_ADDED"
+      />
+      <NotifyToggleRow
+        {...shared}
+        label="오늘 할 일"
+        detail="매일 저녁 8시"
+        category="TODAY_TASK"
+      />
+      <NotifyToggleRow
+        {...shared}
+        label="커뮤니티 댓글"
+        detail="내 노트에 댓글이 달리면"
+        category="COMMUNITY_COMMENT"
+      />
+    </SectionCard>
   );
 };
 
@@ -465,26 +499,7 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
           </ul>
         </section>
 
-        <SectionCard
-          title="알림"
-          testId="teacher-notify-card"
-        >
-          <NotifyToggleRow
-            label="선생님 핀"
-            detail="핀이 달리면 바로"
-            category="PIN_ADDED"
-          />
-          <NotifyToggleRow
-            label="오늘 할 일"
-            detail="매일 저녁 8시"
-            category="TODAY_TASK"
-          />
-          <NotifyToggleRow
-            label="커뮤니티 댓글"
-            detail="내 노트에 댓글이 달리면"
-            category="COMMUNITY_COMMENT"
-          />
-        </SectionCard>
+        <NotifyCard />
 
         <SectionCard
           title="공개"

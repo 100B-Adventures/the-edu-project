@@ -242,6 +242,27 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     expect(screen.queryByText('참여 스터디룸')).not.toBeInTheDocument();
   });
 
+  it('전체 알림이 꺼져 있으면 저장된 종류가 켜짐이어도 꺼짐으로 보인다', () => {
+    mocks.notifications.mockReturnValue({
+      data: [
+        { category: 'ALL', enabled: false },
+        { category: 'PIN_ADDED', enabled: true },
+        { category: 'TODAY_TASK', enabled: true },
+        { category: 'COMMUNITY_COMMENT', enabled: true },
+      ],
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(<StudentMyPage />);
+
+    for (const name of ['선생님 핀', '오늘 할 일', '커뮤니티 댓글']) {
+      expect(
+        screen.getByRole('switch', { name: `${name} 꺼짐` })
+      ).not.toBeChecked();
+    }
+  });
+
   it('선생님 핀 설정은 실제 PIN_ADDED 카테고리로 변경한다', async () => {
     const user = userEvent.setup();
     render(<StudentMyPage />);
@@ -321,9 +342,7 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     });
     render(<PointWalletClient />);
 
-    expect(
-      screen.getByRole('button', { name: '비용 확인 중' })
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: '비용 확인 중' })).toBeDisabled();
     expect(screen.queryByText('포인트 부족')).toBeNull();
     expect(screen.queryByText('비용 확인 필요')).toBeNull();
   });
