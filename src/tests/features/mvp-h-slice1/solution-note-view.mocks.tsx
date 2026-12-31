@@ -78,6 +78,8 @@ export const factory4 = async (importOriginal: <T>() => Promise<T>) => ({
     }, []);
     return (
       <div data-testid="pad">
+        {/* 실제 패드처럼 그림 자리를 가진다(핀 표식이 이 자리를 잰다). */}
+        <div data-testid="solution-drawing-surface" />
         <button
           type="button"
           data-testid="pad-replace"

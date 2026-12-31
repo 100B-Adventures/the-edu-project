@@ -29,7 +29,7 @@ const NotificationCategorySchema = z.enum([
  * TODO
  * - SYSTEM: noticeId (예정)
  */
-const TargetMetadataSchema = z.object({
+export const TargetMetadataSchema = z.object({
   qnaId: z.string().optional(),
   studyRoomId: z.string().optional(),
   teachingNoteId: z.string().optional(),
@@ -43,6 +43,7 @@ const TargetMetadataSchema = z.object({
   nodeId: z.string().optional(),
   pinId: z.string().optional(),
   solutionNoteId: z.string().optional(),
+  versionNo: z.string().optional(),
   reminderDate: z.string().optional(),
   requestId: z.string().optional(),
   studentId: z.string().optional(),

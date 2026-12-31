@@ -108,6 +108,26 @@ const version = z.object({
   diffMarks: z.array(diffMark),
 });
 
+/** 풀이 그림 위 핀(개념노트 핀과 같은 모양). */
+const pin = z.object({
+  id: z.number(),
+  versionNo: z.number(),
+  x: z.number(),
+  y: z.number(),
+  body: z.string(),
+  status: z.enum(['OPEN', 'RESOLVED', 'HIDDEN']),
+  authorKind: z.enum(['TEACHER', 'AI', 'STUDENT']),
+  createdAt: z.string(),
+  author: z
+    .object({
+      memberId: z.number().nullable(),
+      name: z.string().nullable(),
+      profileImageUrl: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
+});
+
 const reviseResponse = z.object({
   versionNo: z.number(),
   changed: z.boolean(),
@@ -182,6 +202,7 @@ export const dto = {
   stuckReasonResponse,
   blankOpenResponse,
   history,
+  pins: z.array(pin),
 };
 
 export const payload = { createRequest, reviseRequest };

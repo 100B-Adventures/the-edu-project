@@ -4,6 +4,8 @@ import type {
 } from '@/entities/solution-note/types';
 import { api } from '@/shared/api';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
+import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
+import type { AxiosRequestConfig } from 'axios';
 
 import { dto, payload } from './solution-note.dto';
 
@@ -46,6 +48,15 @@ const getVersion = async (id: number, versionNo: number) => {
   return unwrapEnvelope(response, dto.version);
 };
 
+/** GET /api/student/solution-notes/{id}/versions/{n}/pins. 실패는 핀 줄이 자기 자리에서 알리므로 공통 토스트를 띄우지 않는다. */
+const getPins = async (id: number, versionNo: number) => {
+  const response = await api.private.get(
+    `${BASE}/${id}/versions/${versionNo}/pins`,
+    { ...OWN_NOTICE, suppressGlobalErrorToast: true } as AxiosRequestConfig
+  );
+  return unwrapEnvelope(response, dto.pins);
+};
+
 /** POST /api/student/solution-notes/{id}/revisions (§1.6) */
 const revise = async (id: number, input: ReviseSolutionNotePayload) => {
   const body = payload.reviseRequest.parse(input);
@@ -86,6 +97,7 @@ export const solutionNoteRepository = {
   getDetail,
   getExplanation,
   getVersion,
+  getPins,
   revise,
   saveStuckReasons,
   openBlank,

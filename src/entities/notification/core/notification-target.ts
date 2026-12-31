@@ -13,6 +13,7 @@ export type NotificationTargetMetadata = {
   nodeId?: string;
   pinId?: string;
   solutionNoteId?: string;
+  versionNo?: string;
   reminderDate?: string;
   requestId?: string;
   studentId?: string;
@@ -115,6 +116,17 @@ export const getNotificationTarget = (
       return inquiryId ? `/inquiry/${inquiryId}` : '/mypage';
     }
     case 'PIN_ADDED': {
+      // 풀이노트 핀은 solutionNoteId 를 싣는다. 없으면(개념노트·옛 알림) 아래 개념노트 규칙을 따른다.
+      const pinnedNote = pathSegment(metadata?.solutionNoteId);
+      if (pinnedNote) {
+        const target = new URLSearchParams();
+        const versionNo = queryValue(metadata?.versionNo);
+        const solutionPinId = queryValue(metadata?.pinId);
+        if (versionNo) target.set('versionNo', versionNo);
+        if (solutionPinId) target.set('pinId', solutionPinId);
+        const search = target.toString();
+        return `/dashboard/student/solution-notes/${pinnedNote}${search ? `?${search}` : ''}`;
+      }
       const nodeId = pathSegment(metadata?.nodeId);
       if (!nodeId) return '/dashboard/student/unit-notes';
 

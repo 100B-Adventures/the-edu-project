@@ -30,6 +30,8 @@ type SolutionNoteBarProps = {
   blankExp: number | undefined;
   photoFull: boolean;
   onPickPhoto: (file: File) => void;
+  /** 사진 단추를 누른 때(파일을 고르기 전) */
+  onPhotoPress?: () => void;
   onSaveFix: () => void;
   onBlank: () => void;
 };
@@ -51,6 +53,7 @@ export const SolutionNoteBar = ({
   blankExp,
   photoFull,
   onPickPhoto,
+  onPhotoPress,
   onSaveFix,
   onBlank,
 }: SolutionNoteBarProps) => (
@@ -59,12 +62,22 @@ export const SolutionNoteBar = ({
     aria-label="쓰기 도구와 참고"
     className="gap-inline-gap flex min-w-0 flex-1 flex-wrap items-center"
   >
-    <SolveToolBar
-      controls={controls}
-      onPickPhoto={onPickPhoto}
-      photoFull={photoFull}
-      photoLabel={false}
-    />
+    <div
+      className="contents"
+      onClickCapture={(event) => {
+        if (
+          (event.target as Element).closest('[data-testid="edit-photo-button"]')
+        )
+          onPhotoPress?.();
+      }}
+    >
+      <SolveToolBar
+        controls={controls}
+        onPickPhoto={onPickPhoto}
+        photoFull={photoFull}
+        photoLabel={false}
+      />
+    </div>
     {/* 시안 solve.html:628 `.ab` role=group aria-label="제출 뒤 할 일": 막힌 이유 칩과 두 단추를 한 묶음으로 이름 붙인다. 배치에는 영향이 없다(contents). */}
     <div
       role="group"
