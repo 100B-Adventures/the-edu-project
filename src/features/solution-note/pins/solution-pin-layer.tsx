@@ -17,7 +17,7 @@ import type { SolutionPins } from './use-solution-pins';
 
 type Placed = ReturnType<typeof spreadPins>[number];
 
-/** 1024 이상 표식 옆 말풍선(N10). 풀이 칸 밖으로 안 나가고, 옆에서 다른 핀을 덮으면 아래로 내려간다. */
+/** 1024 이상 표식 옆 말풍선(N10). 풀이 칸 밖으로 안 나가고, 옆에서 자기 표식이나 다른 핀을 덮으면 아래로(모자라면 위로) 간다. */
 const Bubble = ({
   pin,
   at,
@@ -45,7 +45,8 @@ const Bubble = ({
   const clamp = (value: number) => Math.max(min, Math.min(value, max));
   let left = clamp(at.x > 0.5 ? cx - 28 - width : cx + 28);
   let top = Math.max(0, Math.min(cy - height / 2, box.height - height));
-  const covers = others.some((other) => {
+  // 칸 안으로 밀어 넣은 말풍선이 자기 표식 위에 올 수 있다. 자기 표식도 다른 핀과 같이 본다.
+  const covers = [at, ...others].some((other) => {
     const x = other.x * box.width;
     return (
       Math.abs(other.y * box.height - cy) < 44 &&
@@ -55,7 +56,9 @@ const Bubble = ({
   });
   if (covers) {
     left = clamp(cx - width / 2);
-    top = cy + 28;
+    const below = cy + 28;
+    const above = cy - 28 - height;
+    top = below + height <= box.height || above < -box.top ? below : above;
   }
   return (
     <div
@@ -136,9 +139,12 @@ const Sheet = ({ pin, onClose }: { pin: SolutionPin; onClose: () => void }) => {
  */
 export const SolutionPinLayer = ({
   state,
+  locked,
   children,
 }: {
   state: SolutionPins;
+  /** 필기판이 막힌 동안(저장 중)에는 표식 위에서 끌어도 획을 넘기지 않는다. */
+  locked?: boolean;
   children: ReactNode;
 }) => {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -154,7 +160,12 @@ export const SolutionPinLayer = ({
   const narrow = useNarrow();
   const placed = box ? spreadPins(pins, box) : [];
   const open = placed.find((entry) => entry.pin.id === openId);
-  usePinFocus(openId, Boolean(open), state.close);
+  usePinFocus(
+    openId,
+    Boolean(open),
+    state.close,
+    box ? `${box.top}:${box.height}` : ''
+  );
 
   return (
     <div
@@ -193,7 +204,7 @@ export const SolutionPinLayer = ({
               resolved={pin.status === 'RESOLVED'}
               kind={pin.authorKind === 'AI' ? 'AI' : 'TEACHER'}
               selected={pin.id === openId}
-              drawThrough={!oldVersion}
+              drawThrough={!oldVersion && !locked}
               onClick={() => state.toggle(pin.id)}
             />
           ))}
@@ -224,6 +235,14 @@ export const SolutionPinLayer = ({
           pins={pins}
           numbers={numbers}
           onPick={noPaper ? undefined : state.open}
+        />
+      )}
+      {/* 아래 끝 핀도 시트 위로 올릴 수 있게, 시트가 열린 동안만 시트 높이만큼 스크롤 자리를 둔다. */}
+      {open && narrow && (
+        <div
+          aria-hidden
+          data-testid="solution-pin-sheet-room"
+          className="h-[38vh]"
         />
       )}
     </div>

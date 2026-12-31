@@ -7,7 +7,7 @@ export type PinBox = Box & { hostWidth: number };
 const SURFACE = '[data-testid="solution-drawing-surface"]';
 
 /** 그려진 풀이 그림의 자리(host 기준 px). 핀 좌표 0~1 은 이 상자에 대한 비율이다. */
-const measure = (host: HTMLElement, aspect: number): PinBox | null => {
+export const measurePinBox = (host: HTMLElement, aspect: number): PinBox | null => {
   const base = host.getBoundingClientRect();
   const old = host.querySelector<HTMLElement>(
     '[data-testid="solution-old-paper"]'
@@ -75,7 +75,7 @@ export const usePinBox = (
       return;
     }
     const update = () => {
-      const next = measure(host, aspect);
+      const next = measurePinBox(host, aspect);
       setBox((now) =>
         JSON.stringify(now) === JSON.stringify(next) ? now : next
       );

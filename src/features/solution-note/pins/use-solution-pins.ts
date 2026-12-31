@@ -40,25 +40,50 @@ export const useSolutionPins = ({
   ].filter((versionNo) => current !== undefined && versionNo <= current);
   const versionOf = (versionNo: number) =>
     detail?.versions.find((version) => version.versionNo === versionNo);
-  const queries = useQueries({
-    queries: versionNos.map((versionNo) => ({
-      queryKey: solutionNoteKeys.pins(solutionNoteId, versionNo),
-      queryFn: () => solutionNoteRepository.getPins(solutionNoteId, versionNo),
-      retry: false,
+  const pinQuery = (versionNo: number) => ({
+    queryKey: solutionNoteKeys.pins(solutionNoteId, versionNo),
+    queryFn: () => solutionNoteRepository.getPins(solutionNoteId, versionNo),
+    retry: false,
+  });
+  // 지금 판과 주소가 가리킨 판을 먼저 읽고, 옛 판은 그 뒤에 읽는다(판이 많아도 화면의 핀이 늦지 않게).
+  const firstNos = versionNos.filter(
+    (versionNo) => versionNo === current || versionNo === linkVersionNo
+  );
+  const laterNos = versionNos.filter(
+    (versionNo) => !firstNos.includes(versionNo)
+  );
+  const firstQueries = useQueries({
+    queries: firstNos.map((versionNo) => ({
+      ...pinQuery(versionNo),
       // 알림을 눌러 다시 들어오면 방금 꽂힌 핀이 있어야 한다.
       refetchOnMount: 'always' as const,
     })),
   });
-  const indexOf = (versionNo: number | undefined) =>
-    versionNo === undefined ? -1 : versionNos.indexOf(versionNo);
-  const currentQuery = queries[indexOf(current)];
+  const firstSettled = firstQueries.every((query) => query.isFetched);
+  const laterQueries = useQueries({
+    queries: laterNos.map((versionNo) => ({
+      ...pinQuery(versionNo),
+      enabled: firstSettled,
+      // 옛 판은 다시 들어올 때마다 모두 다시 읽지 않는다.
+      refetchOnMount: false,
+      refetchOnWindowFocus: false,
+    })),
+  });
+  const queryOf = (versionNo: number | undefined) => {
+    if (versionNo === undefined) return undefined;
+    const first = firstNos.indexOf(versionNo);
+    return first >= 0
+      ? firstQueries[first]
+      : laterQueries[laterNos.indexOf(versionNo)];
+  };
+  const currentQuery = queryOf(current);
   const currentPins = shownPins(currentQuery?.data);
 
   // 고치기 전 풀이 가운데 안 고친 핀이 남은 가장 새 것
   const leftover = versionNos
-    .map((versionNo, index) => ({
+    .map((versionNo) => ({
       versionNo,
-      open: shownPins(queries[index]?.data).filter(
+      open: shownPins(queryOf(versionNo)?.data).filter(
         (pin) => pin.status === 'OPEN'
       ).length,
     }))
@@ -79,28 +104,39 @@ export const useSolutionPins = ({
     seenCurrent.current = current;
   }, [current]);
 
-  // 주소의 핀은 그 판의 핀을 읽은 뒤 한 번만 연다. 지워지거나 숨겨진 핀이면 아무것도 열지 않는다.
+  // 주소의 핀은 그 판의 핀을 읽은 뒤 한 번만 연다. 자료에 없으면(보는 중에 새로 꽂힌 핀) 한 번 다시 읽고 판단한다.
+  // 다시 읽은 뒤에도 없으면(지워지거나 숨겨진 핀) 아무것도 열지 않는다. 조회가 실패했으면 다시 불러온 뒤에 연다.
   const wanted =
     linkPinId === undefined ? null : `${linkVersionNo ?? ''}:${linkPinId}`;
   const applied = useRef<string | null>(null);
+  const reread = useRef<string | null>(null);
   const targetVersion = linkVersionNo ?? current;
-  const targetData = queries[indexOf(targetVersion)];
-  const targetReady = Boolean(targetData?.isFetchedAfterMount);
+  const targetQuery = queryOf(targetVersion);
   useEffect(() => {
-    if (wanted === null || applied.current === wanted || !targetReady) return;
-    applied.current = wanted;
-    if (!shownPins(targetData?.data).some((pin) => pin.id === linkPinId))
+    if (wanted === null || applied.current === wanted) return;
+    if (!targetQuery?.isFetchedAfterMount || targetQuery.isFetching) return;
+    if (!shownPins(targetQuery.data).some((pin) => pin.id === linkPinId)) {
+      if (targetQuery.isError) return;
+      if (reread.current !== wanted) {
+        reread.current = wanted;
+        void targetQuery.refetch();
+        return;
+      }
+      applied.current = wanted;
       return;
+    }
+    applied.current = wanted;
     setOff(false);
     setOldVersionNo(targetVersion === current ? null : (targetVersion ?? null));
     setOpenId(linkPinId ?? null);
-  }, [wanted, targetReady, targetData, targetVersion, current, linkPinId]);
+  }, [wanted, targetQuery, targetVersion, current, linkPinId]);
 
-  const viewingOld = oldVersionNo !== null && indexOf(oldVersionNo) >= 0;
+  const viewingOld =
+    oldVersionNo !== null && versionNos.includes(oldVersionNo);
   const oldVersion =
     viewingOld && oldVersionNo !== null ? versionOf(oldVersionNo) : null;
   const pins: SolutionPin[] = viewingOld
-    ? shownPins(queries[indexOf(oldVersionNo ?? 0)]?.data)
+    ? shownPins(queryOf(oldVersionNo ?? undefined)?.data)
     : currentPins;
 
   const open = (id: number) => {

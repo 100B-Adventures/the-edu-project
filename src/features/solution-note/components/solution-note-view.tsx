@@ -433,6 +433,8 @@ export const SolutionNoteView = ({
     }
   };
 
+  const savingLocked = saving || reviseMutation.isPending;
+
   const handleToggleReason = async (code: string) => {
     if (!detail) return;
     const next = reasons.includes(code)
@@ -574,7 +576,11 @@ export const SolutionNoteView = ({
                   name: '풀이 사진',
                 }))}
                 onAttach={pageAttachments.attach}
-                onAttachPhoto={(file) => void photoAttach.attach(file)}
+                onAttachPhoto={(file) => {
+                  // 고치기 전 풀이를 보던 중이면 지금 풀이(필기판이 보이는 화면)로 돌아와 붙인다.
+                  pins.showCurrent();
+                  void photoAttach.attach(file);
+                }}
               />
             ),
           },
@@ -624,19 +630,26 @@ export const SolutionNoteView = ({
             reasonsPending={stuckMutation.isPending}
             onToggleReason={(code) => void handleToggleReason(code)}
             fixSaved={fixSaved}
-            saving={saving || reviseMutation.isPending}
+            saving={savingLocked}
             conflictRefreshFailed={conflictRefreshFailed}
             canSave={fixing && hasChange && !fixBlocked}
             fixExp={detail.rewardPreview?.fixExp}
             blankExp={detail.rewardPreview?.blankExp}
             photoFull={photoAttach.busy}
+            onPhotoPress={() => {
+              if (pins.oldVersion) pins.showCurrent();
+            }}
             onPickPhoto={(file) => {
               void (async () => {
                 if (!fixing && !fixSaved) await handleStartFix();
                 await photoAttach.attach(file);
               })();
             }}
-            onSaveFix={() => void handleSaveFix()}
+            onSaveFix={() => {
+              // 고치기 전 풀이를 보는 중에는 돌아오기만 한다. 저장은 돌아온 화면에서 다시 눌러야 나간다.
+              if (pins.oldVersion) pins.showCurrent();
+              else void handleSaveFix();
+            }}
             onBlank={() => void handleBlank()}
           />
         }
@@ -693,7 +706,10 @@ export const SolutionNoteView = ({
                     items={pageAttachments.items}
                     onDetach={pageAttachments.detach}
                   />
-                  <SolutionPinLayer state={pins}>
+                  <SolutionPinLayer
+                    state={pins}
+                    locked={savingLocked}
+                  >
                     <DifferentLineMarks solutionNoteId={solutionNoteId}>
                       <SoftBoundary
                         key={`${padKey}-${fixing}`}
@@ -713,7 +729,7 @@ export const SolutionNoteView = ({
                           <div
                             data-testid="solution-pad-guard"
                             className={
-                              saving || reviseMutation.isPending
+                              savingLocked
                                 ? 'pointer-events-none contents'
                                 : 'contents'
                             }
