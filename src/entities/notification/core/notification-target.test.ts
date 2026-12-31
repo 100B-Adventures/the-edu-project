@@ -4,6 +4,7 @@ import {
   getNotificationTarget,
   getShellNoticeTarget,
 } from '@/entities/notification/core/notification-target';
+import { TargetMetadataSchema } from '@/entities/notification/infrastructure/notification.dto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type TargetCase = {
@@ -57,6 +58,11 @@ const CATEGORY_TARGET_CASES: TargetCase[] = [
     category: 'PIN_ADDED',
     metadata: { nodeId: '31', pageId: '37', pinId: '41' },
     expected: '/dashboard/student/unit-notes/31?page=37&pin=41',
+  },
+  {
+    category: 'PIN_ADDED',
+    metadata: { solutionNoteId: '43', versionNo: '2', pinId: '41' },
+    expected: '/dashboard/student/solution-notes/43?versionNo=2&pinId=41',
   },
   {
     category: 'SOLUTION_COMMENT',
@@ -193,5 +199,18 @@ describe('S13 STUDY_ROOM 알림 분류 표기', () => {
       read: false,
     });
     expect(parsed.targetUrl).toBe('/dashboard/student#received');
+  });
+});
+
+describe('PIN-3 서버가 보내는 풀이 핀 metadata 는 읽는 틀을 지나 그 핀에 닿는다', () => {
+  it('versionNo 를 버리지 않는다', () => {
+    const metadata = TargetMetadataSchema.parse({
+      solutionNoteId: '40',
+      versionNo: '2',
+      pinId: '41',
+    });
+    expect(getNotificationTarget('PIN_ADDED', metadata)).toBe(
+      '/dashboard/student/solution-notes/40?versionNo=2&pinId=41'
+    );
   });
 });

@@ -48,7 +48,6 @@ import { BackButton, Button, showBottomToast } from '@/shared/components/ui';
 import { SoftBoundary } from '@/shared/components/ui/soft-boundary';
 import { PRIVATE } from '@/shared/constants';
 import { getApiError } from '@/shared/lib';
-import { Check } from 'lucide-react';
 
 import { computeDiffMarks } from '../diff-marks';
 import { useFixPhotoDraft } from '../hooks/use-fix-photo-draft';
@@ -59,15 +58,24 @@ import {
   useSolutionExplanationQuery,
   useSolutionNoteDetailQuery,
 } from '../hooks/use-solution-note';
+import { SolutionPinRow } from '../pins/solution-pin-controls';
+import { SolutionPinLayer } from '../pins/solution-pin-layer';
+import { useSolutionPins } from '../pins/use-solution-pins';
 import { ConditionComingSoon } from './condition-coming-soon';
 import { DifferentLineMarks } from './different-line-marks';
 import { ExplanationBody } from './explanation-body';
 import { SolutionNoteBar } from './solution-note-bar';
 import { PadTags, SolutionNoteProblem } from './solution-note-problem';
+import { SolutionNoteStatus } from './solution-note-status';
 
 export { ExplanationText } from './explanation-body';
 
-type SolutionNoteViewProps = { solutionNoteId: number };
+type SolutionNoteViewProps = {
+  solutionNoteId: number;
+  /** 받은 것·할 일·알림이 가리킨 판과 핀 */
+  linkVersionNo?: number;
+  linkPinId?: number;
+};
 
 const REVISE_REASON_TEXT: Record<string, string> = {
   NO_CHANGE: '바뀐 곳이 없어 보상은 없어요',
@@ -75,23 +83,6 @@ const REVISE_REASON_TEXT: Record<string, string> = {
   DAILY_PROBLEM_LIMIT: '오늘 고치기 보상 문제 수를 채웠어요',
   ALREADY_GRANTED: '이 문제는 이미 보상을 받았어요',
 };
-
-const formatSubmittedAt = (iso: string | undefined) => {
-  if (!iso) return '';
-  // 서버와 브라우저의 시간대가 달라도 같은 글자가 나오게 한국 시간으로 고정한다(수화 불일치 #418 방지).
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Seoul',
-    month: 'numeric',
-    day: 'numeric',
-  }).formatToParts(new Date(iso));
-  const pick = (type: string) =>
-    parts.find((part) => part.type === type)?.value ?? '';
-  return `${pick('month')}/${pick('day')} 제출`;
-};
-
-/** 시안 A11 머리 칩 "걸린 시간 12:30". 서버가 준 풀이 시간(초)을 분:초로 보인다. */
-const formatElapsed = (seconds: number) =>
-  `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
 const stuckRequiredMessage = '틀린 문제는 하나는 골라야 N회독에 들어가요.';
 
@@ -105,7 +96,11 @@ const photoSig = (photos: PhotoObject[]) =>
     )
     .join('|');
 
-export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
+export const SolutionNoteView = ({
+  solutionNoteId,
+  linkVersionNo,
+  linkPinId,
+}: SolutionNoteViewProps) => {
   // 지난번에 획 업로드가 실패해 보관함에 남은 획이 있으면 이 화면을 열 때 다시 붙여 본다(교차 리뷰 P1-9).
   useEffect(() => {
     void flushStrokesOutbox();
@@ -114,6 +109,12 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
   const pageAttachments = usePageAttachments();
   const detailQuery = useSolutionNoteDetailQuery(solutionNoteId);
   const explanationQuery = useSolutionExplanationQuery(solutionNoteId);
+  const pins = useSolutionPins({
+    solutionNoteId,
+    detail: detailQuery.data,
+    linkVersionNo,
+    linkPinId,
+  });
   const history = useHistoryLauncher(detailQuery.data?.challengeId);
   const controls = usePadControls();
   const ink = useInkDocument();
@@ -513,7 +514,6 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
       showBottomToast('백지를 열지 못했어요. 다시 눌러 주세요');
     }
   };
-  const submittedAt = formatSubmittedAt(detail.versions[0]?.createdAt);
   return (
     <div className="max-w-page-max p-card-pad max-shell:px-2 max-shell:pb-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom)+1rem)] shell:max-w-none mx-auto flex w-full flex-col">
       <EditShell
@@ -609,29 +609,11 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
             onOrientationChange={changeOrientation}
             pointBalance={wallet?.balance}
             status={
-              <div className="gap-inline-gap max-shell:contents shell:order-4 flex items-center">
-                <span
-                  data-testid="note-submitted-at"
-                  // 1023 이하 두 줄(정의서 day.solnote 53): 첫 줄 뒤로·제목·제출함·포인트
-                  className="bg-system-success-alt text-system-success-text rounded-pill font-body2-heading max-shell:order-2 max-shell:font-caption-heading max-shell:px-2 shell:max-odok-wide:group-data-[full=false]/shell:px-2 inline-flex items-center gap-1 px-3 py-1.5 whitespace-nowrap"
-                >
-                  <Check
-                    size={16}
-                    aria-hidden="true"
-                  />
-                  제출함
-                  {submittedAt && ` · ${submittedAt.replace(' 제출', '')}`}
-                </span>
-                {detail.elapsedSeconds > 0 && (
-                  <span
-                    data-testid="note-elapsed-chip"
-                    // 둘째 줄: 걸린 시간·집중·보기 전환
-                    className="bg-gray-1 text-text-sub1 rounded-pill font-body2-heading max-shell:order-4 max-shell:font-caption-heading max-shell:px-2 shell:max-odok-wide:group-data-[full=false]/shell:px-2 px-3 py-1.5 whitespace-nowrap"
-                  >
-                    걸린 시간 {formatElapsed(detail.elapsedSeconds)}
-                  </span>
-                )}
-              </div>
+              <SolutionNoteStatus
+                submittedIso={detail.versions[0]?.createdAt}
+                elapsedSeconds={detail.elapsedSeconds}
+                pins={pins}
+              />
             }
           />
         }
@@ -704,76 +686,80 @@ export const SolutionNoteView = ({ solutionNoteId }: SolutionNoteViewProps) => {
                     onResume={photoDraft.resume}
                   />
                 )}
-                <PadTags detail={detail} />
+                {!pins.oldVersion && <PadTags detail={detail} />}
+                <SolutionPinRow state={pins} />
                 <div className="relative">
                   <PageAttachmentList
                     items={pageAttachments.items}
                     onDetach={pageAttachments.detach}
                   />
-                  <DifferentLineMarks solutionNoteId={solutionNoteId}>
-                    <SoftBoundary
-                      key={`${padKey}-${fixing}`}
-                      fallback={
-                        <p
-                          role="alert"
-                          data-testid="note-body-fallback"
-                          className="font-body2-normal text-text-sub1"
-                        >
-                          풀이 그림을 그리지 못했어요. 새로고침하면 다시 열려요.
-                        </p>
-                      }
-                    >
-                      {fixing ? (
-                        // 저장하는 동안은 새 획을 받지 않는다(저장이 끝나면 고치는 상태가 닫혀 그 사이 획이 사라지므로).
-                        <div
-                          data-testid="solution-pad-guard"
-                          className={
-                            saving || reviseMutation.isPending
-                              ? 'pointer-events-none contents'
-                              : 'contents'
-                          }
-                        >
-                          <SolutionDrawingPad
-                            hideSavedAt
-                            controls={controls}
-                            store={ink}
-                            photoActions={{
-                              patch: photoAttach.patch,
-                              remove: photoAttach.remove,
-                            }}
-                            surfaceRef={paperRef}
-                            persistKey={fixBlocked ? undefined : padKey}
-                            initialStrokes={baseStrokes}
-                            onStrokesChange={handleStrokes}
-                            height={height}
-                            backgroundImageUrl={
-                              baseBackground ??
-                              (baseStrokesRef.current.length === 0 &&
-                              latest?.pngUrl &&
-                              isDrawableSrc(latest.pngUrl)
-                                ? latest.pngUrl
-                                : null)
+                  <SolutionPinLayer state={pins}>
+                    <DifferentLineMarks solutionNoteId={solutionNoteId}>
+                      <SoftBoundary
+                        key={`${padKey}-${fixing}`}
+                        fallback={
+                          <p
+                            role="alert"
+                            data-testid="note-body-fallback"
+                            className="font-body2-normal text-text-sub1"
+                          >
+                            풀이 그림을 그리지 못했어요. 새로고침하면 다시
+                            열려요.
+                          </p>
+                        }
+                      >
+                        {fixing ? (
+                          // 저장하는 동안은 새 획을 받지 않는다(저장이 끝나면 고치는 상태가 닫혀 그 사이 획이 사라지므로).
+                          <div
+                            data-testid="solution-pad-guard"
+                            className={
+                              saving || reviseMutation.isPending
+                                ? 'pointer-events-none contents'
+                                : 'contents'
                             }
-                          />
-                        </div>
-                      ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (
-                        <span className="relative block min-h-96 w-full overflow-hidden bg-white">
-                          <Image
-                            src={latest.pngUrl}
-                            alt="제출한 풀이"
-                            width={1024}
-                            height={1400}
-                            unoptimized
-                            className="h-auto w-full"
-                          />
-                        </span>
-                      ) : (
-                        <p className="font-body2-normal text-text-sub1">
-                          풀이 그림이 없어요.
-                        </p>
-                      )}
-                    </SoftBoundary>
-                  </DifferentLineMarks>
+                          >
+                            <SolutionDrawingPad
+                              hideSavedAt
+                              controls={controls}
+                              store={ink}
+                              photoActions={{
+                                patch: photoAttach.patch,
+                                remove: photoAttach.remove,
+                              }}
+                              surfaceRef={paperRef}
+                              persistKey={fixBlocked ? undefined : padKey}
+                              initialStrokes={baseStrokes}
+                              onStrokesChange={handleStrokes}
+                              height={height}
+                              backgroundImageUrl={
+                                baseBackground ??
+                                (baseStrokesRef.current.length === 0 &&
+                                latest?.pngUrl &&
+                                isDrawableSrc(latest.pngUrl)
+                                  ? latest.pngUrl
+                                  : null)
+                              }
+                            />
+                          </div>
+                        ) : latest?.pngUrl && isDrawableSrc(latest.pngUrl) ? (
+                          <span className="relative block min-h-96 w-full overflow-hidden bg-white">
+                            <Image
+                              src={latest.pngUrl}
+                              alt="제출한 풀이"
+                              width={1024}
+                              height={1400}
+                              unoptimized
+                              className="h-auto w-full"
+                            />
+                          </span>
+                        ) : (
+                          <p className="font-body2-normal text-text-sub1">
+                            풀이 그림이 없어요.
+                          </p>
+                        )}
+                      </SoftBoundary>
+                    </DifferentLineMarks>
+                  </SolutionPinLayer>
                 </div>
               </>
             )}

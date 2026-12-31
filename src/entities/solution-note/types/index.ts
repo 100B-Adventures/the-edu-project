@@ -10,6 +10,7 @@ export type SolutionRevised = z.infer<typeof dto.reviseResponse>;
 export type StuckReasonSaved = z.infer<typeof dto.stuckReasonResponse>;
 export type CreateSolutionNotePayload = z.infer<typeof payload.createRequest>;
 export type ReviseSolutionNotePayload = z.infer<typeof payload.reviseRequest>;
+export type SolutionPin = z.infer<typeof dto.pins>[number];
 export type DiffMark = { y0: number; y1: number };
 
 /** 막힌 이유 코드(api-contract §0.3). 화면 문구는 STUCK_REASON_LABEL. */

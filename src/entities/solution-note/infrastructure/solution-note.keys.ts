@@ -7,6 +7,8 @@ export const solutionNoteKeys = {
   detail: (id: number) => [...solutionNoteKeys.all, 'detail', id] as const,
   explanation: (id: number) =>
     [...solutionNoteKeys.all, 'explanation', id] as const,
+  pins: (id: number, versionNo: number) =>
+    [...solutionNoteKeys.all, 'pins', id, versionNo] as const,
   version: (id: number, versionNo: number) =>
     [...solutionNoteKeys.all, 'version', id, versionNo] as const,
 };

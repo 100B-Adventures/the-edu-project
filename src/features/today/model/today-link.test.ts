@@ -36,3 +36,19 @@ describe('TODAY-LINK 오늘 줄 도착 주소', () => {
     ).toBeNull();
   });
 });
+
+describe('PIN-1·PIN-2 풀이 핀 줄과 받은 것 카드는 그 핀 주소로 간다', () => {
+  it.each(['NOTE_WRITE', 'SOLUTION_VIEW'])('%s', (type) => {
+    expect(
+      hrefOfTodayLink({
+        type,
+        params: {
+          solutionNoteId: 55,
+          challengeId: 8,
+          versionNo: 2,
+          pinId: 41,
+        },
+      })
+    ).toBe('/dashboard/student/solution-notes/55?versionNo=2&pinId=41');
+  });
+});

@@ -5,6 +5,21 @@ type TodayLink = { type: string; params?: Record<string, unknown> };
 const num = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
 
+/** 풀이노트 주소. 서버가 핀을 가리키면 그 판과 핀을 함께 싣는다(열면 그 핀이 펼쳐진다). */
+const solutionNoteHref = (
+  id: number,
+  params: Record<string, unknown>
+): string => {
+  const base = PRIVATE.DASHBOARD.SOLUTION_NOTE(id);
+  const pinId = num(params.pinId);
+  if (pinId === null) return base;
+  const query = new URLSearchParams();
+  const versionNo = num(params.versionNo);
+  if (versionNo !== null) query.set('versionNo', String(versionNo));
+  query.set('pinId', String(pinId));
+  return `${base}?${query.toString()}`;
+};
+
 /**
  * 서버가 준 link{type,params} 를 도착 주소로 바꾼다(FDD §18.6: 주소 표는 이 한 곳).
  * 모르는 type 이나 필요한 값이 없으면 null(그 카드·줄은 이동 없이 글로만 그린다).
@@ -51,13 +66,11 @@ export const hrefOfTodayLink = (
       const dayNo = num(p.dayNo);
       if (dayNo !== null) return PRIVATE.DASHBOARD.PROGRAM_DAY(dayNo);
       const solutionId = num(p.solutionNoteId);
-      return solutionId !== null
-        ? PRIVATE.DASHBOARD.SOLUTION_NOTE(solutionId)
-        : null;
+      return solutionId !== null ? solutionNoteHref(solutionId, p) : null;
     }
     case 'SOLUTION_VIEW': {
       const id = num(p.solutionNoteId);
-      return id !== null ? PRIVATE.DASHBOARD.SOLUTION_NOTE(id) : null;
+      return id !== null ? solutionNoteHref(id, p) : null;
     }
     case 'ROOM_NOTE': {
       const id = num(p.roomId);
