@@ -45,7 +45,8 @@ export const TeacherSolutionScreen = ({
   const home = (
     <Button
       asChild
-      variant="outlined"
+      variant="primary"
+      size="medium"
     >
       <Link href="/dashboard/teacher">학생 현황으로</Link>
     </Button>
@@ -146,6 +147,7 @@ export const TeacherSolutionScreen = ({
           title: '같은 방의 학생 노트만 볼 수 있어요',
           description: '학생 현황에서 다시 골라 주세요',
           action: home,
+          variant: 'page',
         }}
       >
         {data && (
