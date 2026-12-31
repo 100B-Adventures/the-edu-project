@@ -253,7 +253,7 @@ export const TodayTaskList = ({
                       {task.sayFrom?.kind === 'AI' ? (
                         <span
                           aria-hidden
-                          className="bg-orange-9 font-caption-heading flex size-9 shrink-0 items-center justify-center rounded-full text-white"
+                          className="bg-ai-mark font-caption-heading flex size-9 shrink-0 items-center justify-center rounded-full text-white"
                         >
                           AI
                         </span>

@@ -41,8 +41,7 @@ import {
 } from '@/features/unit-note/lib/page-ops';
 import { recordNoteWrite } from '@/features/unit-note/lib/record-note-write';
 import { rememberSavedNote } from '@/features/unit-note/lib/saved-note-focus';
-import { saveFailureReason } from '@/features/unit-note/model/note-save-failure';
-import { noteConflict } from '@/features/unit-note/model/note-version-conflict';
+import { dismissNoteConflictNotice } from '@/features/unit-note/model/note-version-conflict';
 import {
   type PhotoObject,
   SolutionDrawingPad,
@@ -85,6 +84,7 @@ import {
   PageUnknownNotice,
   UnreadableNotice,
 } from './note-write-notices';
+import { handleNoteWriteFailure } from './note-write-save-failure';
 import {
   type SavedHandwriting,
   isUnreadableSaved,
@@ -502,6 +502,7 @@ export const NoteWritePage = ({
       });
     },
     onSuccess: async (result) => {
+      dismissNoteConflictNotice();
       const savedPageId = result.pageId;
       const target = addRef.current;
       // 끝까지 기다려야 저장 진행 표시가 풀리지 않는다.
@@ -528,20 +529,12 @@ export const NoteWritePage = ({
     onError: async (error) => {
       addRef.current = null;
       setAdding(false);
-      // AC-85g: 실패하면 쓴 것이 그대로 남고 저장 단추가 '다시 저장'이 된다.
-      // 안내는 하나다: 막힌 이유를 알면 그것을, 모르면 화면 문구를.
-      showBottomToast(
-        saveFailureReason(error) ??
-          '저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.',
-        noteConflict.noticeOptions(error)
-      );
-      try {
-        await draft.write(buildDraft);
-        setDraftSaved(true);
-      } catch {
-        notifyDraftSaveFailed();
-      }
-      await noteConflict.rebase(error, pageId ?? createdPageRef.current, draft);
+      await handleNoteWriteFailure(error, {
+        pageId: pageId ?? createdPageRef.current,
+        draft,
+        buildDraft,
+        onDraftKept: () => setDraftSaved(true),
+      });
     },
   });
 
