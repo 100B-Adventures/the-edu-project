@@ -56,7 +56,7 @@ const CATEGORY_TARGET_CASES: TargetCase[] = [
   {
     category: 'PIN_ADDED',
     metadata: { nodeId: '31', pageId: '37', pinId: '41' },
-    expected: '/dashboard/student/unit-notes/31?page=37&pin=41',
+    expected: '/dashboard/student/unit-notes/31?pageId=37&pinId=41',
   },
   {
     category: 'SOLUTION_COMMENT',

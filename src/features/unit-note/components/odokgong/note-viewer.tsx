@@ -53,6 +53,7 @@ import { PinAuthorBadge } from './pin-author';
 import { PinBubbles } from './pin-bubbles';
 import { PinHead } from './pin-head';
 import { useLeaveGuard } from './use-leave-guard';
+import { useNotePageIndex } from './use-note-page-index';
 import { useOpenTeacherPins } from './use-open-teacher-pins';
 
 type NoteViewerProps = {
@@ -428,11 +429,10 @@ const NoteStage = ({
   initialPinsOpen?: boolean;
   initialPageId?: number;
 }) => {
-  const [index, setIndex] = useState(() =>
-    Math.max(
-      0,
-      detail.pages.findIndex((entry) => entry.pageId === initialPageId)
-    )
+  const [index, setIndex] = useNotePageIndex(
+    detail.pages,
+    initialPageId,
+    initialPinId
   );
   const [windowOpen, setWindowOpen] = useState(false);
   const [wide, setWide] = useState(false);

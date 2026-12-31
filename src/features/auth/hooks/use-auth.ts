@@ -14,7 +14,10 @@ import { useMemberStore } from '@/store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 // 로그인 — redirectTo 가 주어지면(예: 도전장 링크) 로그인 후 그 경로로 복귀한다.
-export const useLogin = (redirectTo?: string | null) => {
+export const useLogin = (
+  redirectTo?: string | null,
+  inviteToken?: string | null
+) => {
   const queryClient = useQueryClient();
   const router = useRouter();
   const loginRequest = async (body: LoginBody) => {
@@ -41,6 +44,7 @@ export const useLogin = (redirectTo?: string | null) => {
         role: member?.role,
         redirectTo,
         roleDest,
+        token: inviteToken,
       });
       router.replace(dest);
     },
@@ -65,8 +69,14 @@ export const useLogout = () => {
 };
 
 // 인증 상태, 액션을 제공하는 허브
-export const useAuth = (redirectTo?: string | null) => {
-  const { mutate: login, isPending: isLoggingIn } = useLogin(redirectTo);
+export const useAuth = (
+  redirectTo?: string | null,
+  inviteToken?: string | null
+) => {
+  const { mutate: login, isPending: isLoggingIn } = useLogin(
+    redirectTo,
+    inviteToken
+  );
   const { mutateAsync: logout, isPending: isLoggingOut } = useLogout();
   const { member, refresh } = useSession();
   return { member, logout, isLoggingOut, login, isLoggingIn, refresh };

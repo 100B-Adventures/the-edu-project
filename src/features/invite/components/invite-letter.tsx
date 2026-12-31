@@ -7,6 +7,7 @@ import { Button } from '@/shared/components/ui';
 import { PUBLIC } from '@/shared/constants';
 import { toPublicTeacherName } from '@/shared/constants/teacher-brand';
 import { withTeacherTitle } from '@/shared/lib/teacher-title';
+import { cn } from '@/shared/lib/utils';
 
 import { useAcceptInvitation } from '../hooks';
 
@@ -32,6 +33,9 @@ export const InviteLetter = ({
       // 참여하기 로직 추가 예정
       if (member.role === 'ROLE_STUDENT') {
         acceptInvitation(token ?? '');
+      } else if (member.role === 'ROLE_MEMBER') {
+        // 프로필을 아직 안 만든 사람: 만들면서 token 을 이어받아 수락한다.
+        router.push(`/select-role?token=${encodeURIComponent(token)}`);
       } else {
         router.push(PUBLIC.CORE.INVITE.ERROR('ROLE_NOT_MATCH'));
       }
@@ -39,6 +43,12 @@ export const InviteLetter = ({
       onOpenLoginModal();
     }
   };
+
+  // 로그인한 사람에게는 1024 미만에서 하단 탭(높이 64)이 화면 아래를 차지한다. 단추 줄은 그 위에 둔다.
+  const hasTabBar =
+    member?.role === 'ROLE_STUDENT' ||
+    member?.role === 'ROLE_TEACHER' ||
+    member?.role === 'ROLE_PARENT';
 
   if (isLoading) {
     return null;
@@ -100,7 +110,15 @@ export const InviteLetter = ({
         </div>
       </div>
       {/* mobile 버튼 */}
-      <div className="bg-gray-white tablet:hidden fixed bottom-0 left-0 flex h-22 w-full gap-2 px-4.5 pt-2.5 pb-6">
+      <div
+        className={cn(
+          'bg-gray-white tablet:hidden fixed left-0 flex h-22 w-full gap-2 px-4.5 pt-2.5 pb-6',
+          hasTabBar
+            ? 'bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom))]'
+            : 'bottom-0'
+        )}
+        data-testid="invite-mobile-actions"
+      >
         <Button
           variant="outlined"
           className="font-body2-normal flex-1"

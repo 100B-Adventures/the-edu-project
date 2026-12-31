@@ -25,6 +25,13 @@ export const useOpenTeacherPins = ({
   const [openIds, setOpenIds] = useState<number[]>(
     initialPinId === undefined ? [] : [initialPinId]
   );
+  // 화면이 떠 있는 채 다른 핀 알림을 누르면 그 핀도 펼친다.
+  useEffect(() => {
+    if (initialPinId === undefined) return;
+    setOpenIds((current) =>
+      current.includes(initialPinId) ? current : [initialPinId]
+    );
+  }, [initialPinId]);
   const openedAll = useRef(false);
   useEffect(() => {
     if (!openAll || openedAll.current || !pins) return;
