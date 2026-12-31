@@ -1,3 +1,5 @@
+import { toast } from 'react-toastify';
+
 import { renderWithProviders } from '@/tests/utils';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -142,7 +144,7 @@ describe('두 창에서 같은 노트를 저장할 때(노트 쓰기)', () => {
   it('409 면 화면에 남아 다시 저장할 때까지 남는 안내를 띄우고, 다시 저장하면 새 판 번호로 보낸다', async () => {
     const { user } = await conflicted();
     expect(mocks.toast).toHaveBeenCalledWith(
-      '다른 창에서 먼저 저장했어요. 다시 저장하면 지금 화면의 필기로 바뀌어요.',
+      '다른 창에서 먼저 저장했어요. 다시 저장하면 지금 화면의 글과 필기로 바뀌어요.',
       expect.objectContaining({ persist: true, aboveTools: true })
     );
     expect(mocks.replace).not.toHaveBeenCalled();
@@ -183,5 +185,36 @@ describe('두 창에서 같은 노트를 저장할 때(노트 쓰기)', () => {
     await screen.findByRole('button', { name: '시험 획 추가' });
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(screen.queryByTestId('note-draft-resume')).toBeNull();
+  });
+
+  it('저장 중에 화면을 떠난 뒤 409 면 남는 안내 없이 한 번만 알리고 초안은 남긴다', async () => {
+    const error = new AxiosError('conflict');
+    error.response = {
+      status: 409,
+      data: { code: 'UNIT_NOTE_VERSION_CONFLICT', message: '서버 문구' },
+    } as never;
+    let fail = () => {};
+    mocks.versions.mockResolvedValue([version(1)]);
+    mocks.saveVersion.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(error);
+        })
+    );
+    const notice = vi.spyOn(toast, 'error').mockClear();
+    const user = userEvent.setup();
+    const view = page();
+    await user.click(
+      await screen.findByRole('button', { name: '시험 획 추가' })
+    );
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mocks.saveVersion).toHaveBeenCalled());
+    view.unmount();
+    store.clear();
+    mocks.toast.mockClear();
+    fail();
+    await waitFor(() => expect(stored()).toMatchObject([{ base: 1 }]));
+    expect(mocks.toast).not.toHaveBeenCalled();
+    expect(notice).toHaveBeenCalledTimes(1);
   });
 });

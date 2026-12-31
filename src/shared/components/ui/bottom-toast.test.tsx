@@ -4,7 +4,7 @@ import { ToastProvider } from '@/providers/toast-provider';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { showBottomToast } from './bottom-toast';
+import { dismissBottomToast, showBottomToast } from './bottom-toast';
 
 const Host = ToastProvider;
 
@@ -145,4 +145,37 @@ describe('하단 알림 (PR-3 사진 알림 결함)', () => {
       photo.remove();
     }
   });
+
+  it('TC-320-T8 남겨 둘 알림은 다른 알림이 덮어도 그 알림이 닫히면 다시 뜨고, 거두면 끝난다', async () => {
+    render(<Host />);
+    act(() =>
+      showBottomToast('먼저 저장했어요', {
+        persist: true,
+        keep: true,
+        toastId: 'conflict',
+      })
+    );
+    await screen.findByText('먼저 저장했어요');
+    act(() => showBottomToast('초안을 줄였어요'));
+    await screen.findByText('초안을 줄였어요');
+    await screen.findByText('먼저 저장했어요', undefined, { timeout: 5000 });
+    const dismiss = vi.spyOn(toast, 'dismiss');
+    try {
+      act(() => dismissBottomToast('conflict'));
+      act(() => showBottomToast('저장했어요'));
+      await screen.findByText('저장했어요');
+      // 닫히는 동작은 jsdom 에서 끝나지 않아 남은 요소 수로 본다: 새 알림이 닫힌 뒤에 다시 늘지 않아야 한다.
+      const before = screen.queryAllByText('먼저 저장했어요').length;
+      dismiss.mockClear();
+      await waitFor(() => expect(dismiss).toHaveBeenCalled(), {
+        timeout: 5000,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(
+        screen.queryAllByText('먼저 저장했어요').length
+      ).toBeLessThanOrEqual(before);
+    } finally {
+      dismiss.mockRestore();
+    }
+  }, 15000);
 });
