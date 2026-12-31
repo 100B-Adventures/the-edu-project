@@ -32,6 +32,7 @@ import {
 import { saveFailureReason } from '@/features/unit-note/model/note-save-failure';
 import { noteSaveToastText } from '@/features/unit-note/model/note-save-reward';
 import {
+  NOTE_CONFLICT_LEFT_PAGE_MESSAGE,
   dismissNoteConflictNotice,
   isNoteVersionConflict,
   latestNoteVersionNo,
@@ -418,10 +419,10 @@ export const useNoteInk = (
     setHideImage((hidden) => hidden || source === 'PEN');
   }, [photoSig, source]);
 
-  // 자동 저장: 마지막 동작 2초 뒤 이 기기에 초안으로만 남긴다(서버 이력은 늘지 않는다, AC-85n).
   // 쪽을 넘기거나 화면을 떠나면 충돌 안내를 거둔다.
   useEffect(() => () => dismissNoteConflictNotice(), [pageId]);
 
+  // 자동 저장: 마지막 동작 2초 뒤 이 기기에 초안으로만 남긴다(서버 이력은 늘지 않는다, AC-85n).
   const draftRef = useRef<() => Promise<void>>(async () => undefined);
   draftRef.current = async () => {
     if (locked) return;
@@ -542,6 +543,7 @@ export const useNoteInk = (
         sendBaseRef.current = result.versionNo;
         savedRef.current = true;
       }
+      if (samePage) dismissNoteConflictNotice();
       if (samePage && unchanged) setDirty(false);
       if (unchanged && !(samePage && unreadableRef.current)) {
         clearedRef.current[target.key] =
@@ -569,10 +571,16 @@ export const useNoteInk = (
       const reason =
         saveFailureReason(error) ?? '저장하지 못했어요. 다시 눌러 주세요.';
       // 저장 중에 쪽을 넘겼으면 지금 쪽의 초안·번호는 건드리지 않는다.
-      if (
-        !isNoteVersionConflict(error) ||
-        pageIdRef.current !== target.pageId
-      ) {
+      const conflict = isNoteVersionConflict(error);
+      if (conflict && pageIdRef.current !== target.pageId) {
+        toast.error(NOTE_CONFLICT_LEFT_PAGE_MESSAGE);
+        // 옛 판 목록이 남아 있으면 돌아왔을 때 묻지 않고 초안을 깐다.
+        queryClient.removeQueries({
+          queryKey: ['unit-note', 'page-versions', target.pageId],
+        });
+        return;
+      }
+      if (!conflict) {
         toast.error(reason);
         return;
       }

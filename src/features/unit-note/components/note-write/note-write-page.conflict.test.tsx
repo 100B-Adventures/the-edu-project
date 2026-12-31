@@ -142,7 +142,7 @@ describe('두 창에서 같은 노트를 저장할 때(노트 쓰기)', () => {
   it('409 면 화면에 남아 다시 저장할 때까지 남는 안내를 띄우고, 다시 저장하면 새 판 번호로 보낸다', async () => {
     const { user } = await conflicted();
     expect(mocks.toast).toHaveBeenCalledWith(
-      '다른 창에서 먼저 저장했어요. 다시 저장하면 지금 화면의 필기로 바뀌어요.',
+      '다른 창에서 먼저 저장했어요. 다시 저장하면 지금 화면의 글과 필기로 바뀌어요.',
       expect.objectContaining({ persist: true, aboveTools: true })
     );
     expect(mocks.replace).not.toHaveBeenCalled();

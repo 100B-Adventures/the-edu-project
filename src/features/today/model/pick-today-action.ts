@@ -178,6 +178,11 @@ export const tasksFromServer = (
           : (CTA_LABEL[item.kind] ?? '열기');
     return {
       ...base,
+      // 시안 free 첫 줄의 AI 한 줄은 'AI 표시: …' 로 시작한다.
+      say:
+        resuming && base.say && base.sayFrom?.kind === 'AI'
+          ? `AI 표시: ${base.say}`
+          : base.say,
       cta: { label, href: href ?? undefined },
     };
   });

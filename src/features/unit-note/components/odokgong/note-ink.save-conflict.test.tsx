@@ -86,8 +86,9 @@ const Harness = ({ pageId = 91 }: { pageId?: number }) => {
 };
 
 let view: ReturnType<typeof render>;
+let client: QueryClient;
 const mount = () => {
-  const client = new QueryClient({
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const ui = (pageId?: number) => (
@@ -228,6 +229,36 @@ describe('두 창에서 같은 노트를 저장할 때(노트 상세)', () => {
     await waitFor(() => expect(notice).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect([...draft.store.keys()].filter((k) => k.includes('92'))).toEqual([]);
+  });
+
+  it('저장 중에 쪽을 넘긴 뒤 409 면 앞 쪽이라고 알리고 그 쪽의 옛 판 목록을 버린다', async () => {
+    let fail = () => {};
+    vi.mocked(collaborationApi.saveVersion).mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(conflict());
+        })
+    );
+    const notice = vi.spyOn(toast, 'error').mockClear();
+    const { save, turnTo } = await open();
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(collaborationApi.saveVersion).toHaveBeenCalled()
+    );
+    turnTo(92);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '쓰기' })).toBeEnabled()
+    );
+    const key = ['unit-note', 'page-versions', 91];
+    expect(client.getQueryData(key)).toBeDefined();
+    fail();
+    await waitFor(() =>
+      expect(notice).toHaveBeenCalledWith(
+        '앞에서 보던 쪽은 다른 창에서 먼저 저장해 저장하지 못했어요. 그 쪽에서 다시 저장해 주세요.'
+      )
+    );
+    expect(client.getQueryData(key)).toBeUndefined();
   });
 
   it('한 창에서 이어 저장하면 직전 저장의 판 번호를 보낸다', async () => {
