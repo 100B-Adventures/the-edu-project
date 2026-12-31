@@ -120,3 +120,22 @@ describe('노트 보기 쪽 넘김과 쪽별 AI 코멘트', () => {
     );
   });
 });
+
+describe('노트를 보는 중에 다른 쪽의 핀 알림을 누른다', () => {
+  it('T-NV-PAGE-PIN 주소의 쪽이 바뀌면 그 쪽으로 넘어간다', () => {
+    const client = new QueryClient();
+    const view = (initialPageId: number) => (
+      <QueryClientProvider client={client}>
+        <NoteViewer
+          nodeId={16}
+          initialPageId={initialPageId}
+        />
+      </QueryClientProvider>
+    );
+    const { rerender, container } = render(view(11));
+    expect(container.innerHTML).toContain('https://img/11.png');
+    rerender(view(22));
+    expect(container.innerHTML).toContain('https://img/22.png');
+    expect(container.innerHTML).not.toContain('https://img/11.png');
+  });
+});

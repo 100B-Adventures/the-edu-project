@@ -72,7 +72,7 @@ describe('T-SHL-N 알림 이동(day.noti)', () => {
     });
 
     expect(parsed.targetUrl).toBe(
-      '/dashboard/student/unit-notes/12?page=9&pin=41'
+      '/dashboard/student/unit-notes/12?pageId=9&pinId=41'
     );
     expect(parsed.categoryKorean).toBe('노트 핀');
   });
@@ -125,7 +125,7 @@ describe('T-SHL-N 알림 이동(day.noti)', () => {
         pageId: '9/10',
         pinId: '41?x',
       })
-    ).toBe('/dashboard/student/unit-notes/12?page=9%2F10&pin=41%3Fx');
+    ).toBe('/dashboard/student/unit-notes/12?pageId=9%2F10&pinId=41%3Fx');
     expect(getNotificationTarget('PIN_ADDED', { nodeId: '12' })).toBe(
       '/dashboard/student/unit-notes/12'
     );

@@ -10,7 +10,9 @@ export function RoleRedirect() {
   const token = searchParams.get('token');
 
   useEffect(() => {
-    router.replace(token ? `/select-role?token=${token}` : '/select-role');
+    router.replace(
+      token ? `/select-role?token=${encodeURIComponent(token)}` : '/select-role'
+    );
   }, [router, token]);
 
   return null;

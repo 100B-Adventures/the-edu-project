@@ -1,3 +1,5 @@
+import { PRIVATE, PUBLIC } from '@/shared/constants/route';
+
 /**
  * 로그인 후 복귀(redirect) 관련 순수 함수 모음.
  *
@@ -28,7 +30,32 @@ export const resolveRoleDestination = (
 };
 
 /**
+ * 스터디룸 초대 링크로 들어와 로그인한 사람이 거치는 앱 안 주소. /dashboard 가 역할을 보고 수락 화면으로 잇는다.
+ * token 은 인코딩해 쿼리 값으로만 싣는다(주소의 앞부분은 늘 앱 안 경로다).
+ */
+export const buildInviteAcceptPath = (token: string): string =>
+  `/dashboard?token=${encodeURIComponent(token)}`;
+
+/**
+ * /dashboard?token= 에서 보낼 곳. 수락은 학생 화면(useInviteTokenHandler)이 한다.
+ * 선생님·학부모는 참여할 수 없다는 화면을 본다. 그 밖(역할 미정)은 null.
+ */
+export const resolveInviteEntry = (
+  role: string | null | undefined,
+  token: string
+): string | null => {
+  if (role === 'ROLE_STUDENT') {
+    return `${PRIVATE.DASHBOARD.STUDENT}?token=${encodeURIComponent(token)}`;
+  }
+  if (role === 'ROLE_TEACHER' || role === 'ROLE_PARENT') {
+    return PUBLIC.CORE.INVITE.ERROR('ROLE_NOT_MATCH');
+  }
+  return null;
+};
+
+/**
  * 로그인 성공 후 이동할 목적지를 계산한다.
+ * - token(스터디룸 초대)이 있으면 다른 복귀 경로보다 앞선다. 프로필 미완성 회원은 그 화면의 레이아웃(RoleRedirect)이 token 째 select-role 로 보낸다.
  * - ROLE_MEMBER(프로필 미완성): select-role 로 보내되, 안전한 redirect 가 있으면
  *   쿼리로 함께 들고 가 프로필 완성 후 이어서 복귀할 수 있게 한다.
  * - 그 외: 안전한 redirect 우선, 없으면 역할별 기본 랜딩(roleDest).
@@ -37,11 +64,14 @@ export const resolveLoginDestination = ({
   role,
   redirectTo,
   roleDest,
+  token,
 }: {
   role: 'ROLE_MEMBER' | string | null | undefined;
   redirectTo?: string | null;
   roleDest: string;
+  token?: string | null;
 }): string => {
+  if (token) return buildInviteAcceptPath(token);
   const safeRedirect = sanitizeRedirect(redirectTo);
   if (role === 'ROLE_MEMBER') {
     return safeRedirect
@@ -69,12 +99,9 @@ export const resolveSessionLoginDestination = ({
   from?: string | null;
   shellEnabled?: boolean;
 }): string => {
-  if (token) {
-    return `/dashboard?token=${encodeURIComponent(token)}`;
-  }
-
   return resolveLoginDestination({
     role,
+    token,
     redirectTo: redirect ?? from,
     roleDest: resolveRoleDestination(role, shellEnabled),
   });

@@ -4,6 +4,7 @@ import LoginForm from '@/features/auth/components/login-form';
 import { OdokgongLogin } from '@/features/auth/components/odokgong-login';
 import {
   resolveAuthedLoginTarget,
+  resolveLoginDestination,
   resolveRoleDestination,
 } from '@/features/auth/lib/redirect';
 import { PageViewTracker } from '@/shared/components/analytics';
@@ -22,6 +23,18 @@ export default async function LoginPage({
   // 이 페이지는 (auth) 레이아웃 밖에 둔다. 레이아웃이 먼저 대시보드로 보내 redirect 를 버리던 결함(C8, 기능 QA 12-17)의 원인이다.
   const query = await searchParams;
   const session = await fetchMemberRole();
+  // 초대 token 을 든 채 이미 로그인한 사람은 token 을 지키고 수락 길로 보낸다.
+  const inviteToken =
+    typeof query.token === 'string' && query.token ? query.token : null;
+  if (session.status === 'authenticated' && inviteToken) {
+    redirect(
+      resolveLoginDestination({
+        role: session.role,
+        token: inviteToken,
+        roleDest: '/dashboard',
+      })
+    );
+  }
   if (session.status === 'authenticated' && session.role === 'ROLE_MEMBER') {
     redirect('/select-role');
   }

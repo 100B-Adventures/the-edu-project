@@ -121,8 +121,8 @@ export const getNotificationTarget = (
       const query = new URLSearchParams();
       const pageId = queryValue(metadata?.pageId);
       const pinId = queryValue(metadata?.pinId);
-      if (pageId) query.set('page', pageId);
-      if (pinId) query.set('pin', pinId);
+      if (pageId) query.set('pageId', pageId);
+      if (pinId) query.set('pinId', pinId);
 
       const suffix = query.toString();
       return `/dashboard/student/unit-notes/${nodeId}${suffix ? `?${suffix}` : ''}`;

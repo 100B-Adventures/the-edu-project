@@ -49,7 +49,7 @@ export default function LoginForm({
     mode: 'onChange',
   });
 
-  const { login, isLoggingIn } = useAuth(redirect);
+  const { login, isLoggingIn } = useAuth(redirect, inviteToken);
 
   const onSubmit = async (data: LoginFormValues) => {
     trackAuthLoginClick();

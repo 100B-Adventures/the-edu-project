@@ -434,6 +434,13 @@ const NoteStage = ({
       detail.pages.findIndex((entry) => entry.pageId === initialPageId)
     )
   );
+  // 같은 노트를 보는 중에 다른 쪽의 핀 알림을 누르면 주소만 바뀐다. 그 쪽으로 넘긴다.
+  const [askedPageId, setAskedPageId] = useState(initialPageId);
+  if (askedPageId !== initialPageId) {
+    setAskedPageId(initialPageId);
+    const next = detail.pages.findIndex((e) => e.pageId === initialPageId);
+    if (next >= 0) setIndex(next);
+  }
   const [windowOpen, setWindowOpen] = useState(false);
   const [wide, setWide] = useState(false);
   const [pinsHidden, setPinsHidden] = useState(false);
