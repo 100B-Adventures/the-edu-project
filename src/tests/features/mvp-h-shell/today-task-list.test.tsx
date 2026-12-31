@@ -3,7 +3,7 @@ import {
   type TodayTodo,
   buildTodayTasks,
 } from '@/features/today/model/pick-today-action';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -131,5 +131,51 @@ describe('T-TDY-LIST 오늘 할 일 줄 목록 (대조표 #23·#24)', () => {
     const second = screen.getByTestId('task-say');
     expect(second.textContent).toContain('AI');
     expect(second.querySelector('img')).toBeNull();
+  });
+});
+
+describe('할 일 줄 그림과 대체 아이콘', () => {
+  const list = () => {
+    const tasks = buildTodayTasks({
+      todos: [todo(1, 'TEACHER')],
+      reviewDueCount: 0,
+      firstProblem: null,
+    });
+    render(
+      <TodayTaskList
+        tasks={[
+          { ...tasks[0]!, photo: { url: '/pin-paper.png', alt: '풀이' } },
+        ]}
+        total={1}
+        done={0}
+        pendingId={null}
+        onComplete={() => {}}
+      />
+    );
+    const frame = screen.getByTestId('task-thumb-frame');
+    const image = screen.getByTestId('task-thumb');
+    const load = (width: number) => {
+      Object.defineProperty(image, 'naturalWidth', {
+        value: width,
+        configurable: true,
+      });
+      fireEvent.load(image);
+    };
+    return { icon: () => frame.querySelector('svg'), image, load };
+  };
+
+  it('그림이 뜬 뒤에는 아이콘을 그리지 않는다(투명한 그림 뒤로 비치지 않게)', () => {
+    const { icon, load } = list();
+    expect(icon()).not.toBeNull();
+    load(400);
+    expect(icon()).toBeNull();
+  });
+
+  it('1픽셀 그림이나 깨진 그림이면 아이콘이 남는다', () => {
+    const { icon, image, load } = list();
+    fireEvent.error(image);
+    expect(icon()).not.toBeNull();
+    load(1);
+    expect(icon()).not.toBeNull();
   });
 });

@@ -73,21 +73,31 @@ const TaskMeta = ({ meta }: { meta: string }) => (
 /** 줄 그림. 서버 사진이 없거나 너무 작아 숨겨지면 노트 바탕에 종류 아이콘을 둔다. */
 const TaskThumb = ({ task }: { task: TodayTask }) => {
   const Icon = KIND_ICON[task.kind];
+  // 뜬 그림의 주소. 투명한 필기 그림 뒤로 종류 아이콘이 비치지 않게, 뜬 뒤에는 아이콘을 그리지 않는다.
+  const [shownUrl, setShownUrl] = useState<string>();
   return (
     <span
       data-testid="task-thumb-frame"
       className="rounded-card border-gray-2 bg-gray-1 text-gray-6 shell:h-17 shell:w-27.5 odok-wide:h-19 odok-wide:w-50 relative flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden border sm:h-16 sm:w-24"
     >
-      <Icon
-        aria-hidden
-        className="size-6"
-      />
+      {(!task.photo || shownUrl !== task.photo.url) && (
+        <Icon
+          aria-hidden
+          className="size-6"
+        />
+      )}
       {task.photo && (
         <OdokImage
           hideIfTiny
           src={task.photo.url}
           alt=""
           data-testid="task-thumb"
+          onLoad={(event) => {
+            // 1픽셀 그림은 숨겨지므로 아이콘을 남긴다.
+            if (event.currentTarget.naturalWidth > 2)
+              setShownUrl(task.photo?.url);
+          }}
+          onError={() => setShownUrl(undefined)}
           className="object-top-left absolute inset-0 size-full object-cover"
         />
       )}

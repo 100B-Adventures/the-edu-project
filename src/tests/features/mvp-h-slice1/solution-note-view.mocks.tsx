@@ -15,6 +15,8 @@ const hoisted = vi.hoisted(() => ({
   photoUrl: vi.fn(),
   loadDraft: vi.fn().mockResolvedValue([]),
   savePage: vi.fn(),
+  /** 도구 상태 덮어쓰기(되돌리기 가능 등) */
+  padControls: {} as Record<string, unknown>,
   padForce: null as Array<Record<string, unknown>> | null,
   padBase: [] as Array<Record<string, unknown>>,
 }));
@@ -62,6 +64,7 @@ export const factory4 = async (importOriginal: <T>() => Promise<T>) => ({
     clear: () => undefined,
     register: () => undefined,
     setFlags: () => undefined,
+    ...mocks.padControls,
   }),
   PenOptionsPopover: () => null,
   SolutionDrawingPad: ({

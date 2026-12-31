@@ -12,7 +12,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithQuery } from './helpers';
 import { mocks } from './solution-note-view.mocks';
-import { pin, pinCalls, serve, stubPaper } from './solution-note-view.pins.shared';
+import {
+  pin,
+  pinCalls,
+  serve,
+  stubPaper,
+} from './solution-note-view.pins.shared';
 import { resetMocks } from './solution-note-view.shared';
 
 vi.mock('@/shared/components/ui/bottom-toast', () => ({
@@ -108,18 +113,13 @@ describe('풀이노트 핀 리뷰 후속', () => {
   it.each([
     ['가운데', 0.5, 0.4, 148],
     ['아래 끝', 0.5, 0.9, 142],
-  ])(
-    '%s 핀의 말풍선은 자기 표식을 덮지 않는다',
-    async (_name, x, y, top) => {
-      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(
-        100
-      );
-      serve(1, { 1: [{ ...pin(1, 1, '긴 글'), x, y }] });
-      render(view(client(), 1));
-      const card = await screen.findByTestId('solution-pin-card');
-      await waitFor(() => expect(card.style.top).toBe(`${top}px`));
-    }
-  );
+  ])('%s 핀의 말풍선은 자기 표식을 덮지 않는다', async (_name, x, y, top) => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100);
+    serve(1, { 1: [{ ...pin(1, 1, '긴 글'), x, y }] });
+    render(view(client(), 1));
+    const card = await screen.findByTestId('solution-pin-card');
+    await waitFor(() => expect(card.style.top).toBe(`${top}px`));
+  });
 
   /** 지금 풀이를 고칠 수 있게(이전 판 그림을 배경으로) 연다. */
   const serveFixable = (current: number, pins: Parameters<typeof serve>[1]) => {
@@ -226,5 +226,88 @@ describe('풀이노트 핀 리뷰 후속', () => {
     release();
     await settle();
     expect(versionsAsked()).toEqual([3]);
+  });
+
+  const canUndo = () => {
+    const undo = vi.fn();
+    const redo = vi.fn();
+    mocks.padControls = { canUndo: true, canRedo: true, undo, redo };
+    return { undo, redo };
+  };
+
+  it.each([
+    ['edit-tool-undo', 'undo'],
+    ['edit-tool-redo', 'redo'],
+  ] as const)(
+    '고치기 전 풀이에서 %s 는 지금 풀이로 돌아오기만 하고, 다시 눌러야 실행한다',
+    async (testId, name) => {
+      const user = userEvent.setup();
+      const tools = canUndo();
+      serveFixable(2, { 1: [pin(1, 1, '옛 글')], 2: [] });
+      renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+      await showOld(user);
+      await user.click(screen.getByTestId(testId));
+      expect(screen.queryByAltText('고치기 전 풀이')).not.toBeInTheDocument();
+      expect(tools[name]).not.toHaveBeenCalled();
+      await user.click(screen.getByTestId(testId));
+      expect(tools[name]).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('고치기 전 풀이에서 지우개를 누르면 지금 풀이로 돌아온다', async () => {
+    const user = userEvent.setup();
+    serveFixable(2, { 1: [pin(1, 1, '옛 글')], 2: [] });
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    await showOld(user);
+    await user.click(screen.getByTestId('edit-tool-eraser'));
+    expect(screen.queryByAltText('고치기 전 풀이')).not.toBeInTheDocument();
+  });
+
+  it('고치기 전 풀이에서 되돌리기 자판은 필기판에 닿지 않고 돌아온다', async () => {
+    const user = userEvent.setup();
+    serveFixable(2, { 1: [pin(1, 1, '옛 글')], 2: [] });
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    await showOld(user);
+    const pad = vi.fn();
+    window.addEventListener('keydown', pad);
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+    window.removeEventListener('keydown', pad);
+    expect(pad).not.toHaveBeenCalled();
+    expect(screen.queryByAltText('고치기 전 풀이')).not.toBeInTheDocument();
+  });
+
+  it('좁은 화면의 38vh 스크롤 자리는 시트가 열린 동안에만 있다', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 1023px)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+    }));
+    serve(1, { 1: [pin(1, 1, '글')] });
+    renderWithQuery(<SolutionNoteView solutionNoteId={3} />);
+    const marker = await screen.findByTestId('pin-marker');
+    const room = () => screen.queryByTestId('solution-pin-sheet-room');
+    expect(room()).not.toBeInTheDocument();
+    await user.click(marker);
+    expect(room()).toBeInTheDocument();
+    await user.click(
+      within(screen.getByTestId('solution-pin-card')).getByRole('button', {
+        name: '닫기',
+      })
+    );
+    expect(room()).not.toBeInTheDocument();
+  });
+
+  it('핀이 0개면 좁은 화면에도 스크롤 자리가 없다', async () => {
+    serve(1, { 1: [] });
+    render(view(client(), 1));
+    await screen.findByTestId('note-save-fix');
+    await settle();
+    expect(
+      screen.queryByTestId('solution-pin-sheet-room')
+    ).not.toBeInTheDocument();
   });
 });

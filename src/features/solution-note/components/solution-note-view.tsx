@@ -636,9 +636,8 @@ export const SolutionNoteView = ({
             fixExp={detail.rewardPreview?.fixExp}
             blankExp={detail.rewardPreview?.blankExp}
             photoFull={photoAttach.busy}
-            onPhotoPress={() => {
-              if (pins.oldVersion) pins.showCurrent();
-            }}
+            viewingOld={Boolean(pins.oldVersion)}
+            onReturn={pins.showCurrent}
             onPickPhoto={(file) => {
               void (async () => {
                 if (!fixing && !fixSaved) await handleStartFix();

@@ -48,6 +48,7 @@ export const resetMocks = () => {
   vi.clearAllMocks();
   mocks.padBase = [];
   mocks.padForce = null;
+  mocks.padControls = {};
   vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
     Promise.resolve(new Response(new Blob(['png'], { type: 'image/png' })))
   );
