@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -27,6 +27,30 @@ import { httpStatus, useTeacherSolution } from './use-teacher-solution';
 
 const NOTE =
   'border-line-line1 rounded-card font-body2-heading text-text-main flex flex-wrap items-center gap-3 border bg-white px-4 py-3.5';
+
+/**
+ * 머리 줄 단추(시안 .meta .bt): 보이는 높이 30px, 누르는 자리 44px.
+ * 1023 이하는 모든 단추에 min-height 44px 가 걸려(globals.css) 테두리는 안쪽 칸에 그린다.
+ */
+const HeadButton = ({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: ReactNode;
+}) => (
+  <Button
+    type="button"
+    variant="unstyled"
+    size="none"
+    className="group min-h-touch-min rounded-pill"
+    onClick={onClick}
+  >
+    <span className="border-line-line2 rounded-pill font-caption-heading text-text-main group-hover:bg-gray-1 h-chip-visible px-button-chip-x inline-flex items-center border bg-white">
+      {children}
+    </span>
+  </Button>
+);
 
 /** t.solnote · 학생 풀이를 보고 한 자리에 핀을 꽂는다. */
 export const TeacherSolutionScreen = ({
@@ -158,8 +182,7 @@ export const TeacherSolutionScreen = ({
       >
         {data && (
           <div className="flex w-full max-w-190 min-w-0 flex-col gap-3 lg:gap-3.5">
-            {/* 줄 사이 8px: 30px 단추의 넓힌 누름 영역(위아래 7px)이 윗줄 링크를 덮지 않는다. */}
-            <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="text-odok-bar-title-lg lg:text-odok-ptitle-sm font-odok-heavy leading-odok-title tracking-odok-title text-text-main break-words">
                 {data.title} 풀이
               </h1>
@@ -185,24 +208,14 @@ export const TeacherSolutionScreen = ({
                 </span>
               )}
               {old && (
-                <Button
-                  type="button"
-                  variant="outlined"
-                  size="chip"
-                  onClick={() => goVersion()}
-                >
+                <HeadButton onClick={() => goVersion()}>
                   지금 풀이 보기
-                </Button>
+                </HeadButton>
               )}
               {older && (
-                <Button
-                  type="button"
-                  variant="outlined"
-                  size="chip"
-                  onClick={() => goVersion(older.versionNo)}
-                >
+                <HeadButton onClick={() => goVersion(older.versionNo)}>
                   고치기 전 풀이에 남은 핀 {older.pinCount}개 보기
-                </Button>
+                </HeadButton>
               )}
             </header>
 
