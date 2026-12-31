@@ -350,7 +350,8 @@ export const BlankRetry = ({ wrongAnswerId }: BlankRetryProps) => {
       : challengeQuery.isError &&
         !challenge &&
         !(item?.questionText || item?.questionImageUrl);
-  if (problemMissing) {
+  // 저장한 문제는 오답 목록에서 빠질 수 있다. 채점 결과가 있으면 덮지 않는다.
+  if (problemMissing && !result) {
     return (
       <div className="max-w-page-max p-card-pad mx-auto w-full">
         <EmptyState

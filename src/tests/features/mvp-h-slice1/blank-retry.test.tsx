@@ -561,6 +561,32 @@ describe('시험 항목 S23 백지에 다시 풀기', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('S23-21 저장한 문제가 오답 목록에서 빠져도 결과 창을 오류 안내가 덮지 않는다', async () => {
+    mocks.items = [
+      {
+        id: 501,
+        challengeId: null,
+        title: '사진으로 가져온 문제',
+        questionText: '합은?',
+      },
+    ];
+    mocks.post.mockImplementation((url: string) => {
+      if (url.endsWith('/blank-sessions')) {
+        return Promise.resolve({ blankSessionId: 88, dueNow: true });
+      }
+      mocks.items = [];
+      return Promise.resolve(RESULT);
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<BlankRetry wrongAnswerId={501} />);
+    await user.click(await screen.findByRole('button', { name: '맞았어요' }));
+    await user.click(screen.getByTestId('blank-submit'));
+    expect(await screen.findByTestId('blank-result')).toBeInTheDocument();
+    expect(
+      screen.queryByText('불러오지 못했어요 · 다시')
+    ).not.toBeInTheDocument();
+  });
+
   it('S23-10 마무리가 BLANK_SESSION_EXPIRED 로 거절돼도 필기는 그대로 두고 새로 시작할 수 있다 (교차 리뷰 P1-13)', async () => {
     const user = userEvent.setup();
     let sessions = 0;

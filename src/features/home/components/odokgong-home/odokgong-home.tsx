@@ -463,8 +463,8 @@ export const OdokgongHome = () => {
       )}
 
       <HomeAdSlot />
-      {/* 로그인 확인 중에는 누구인지 몰라 비회원 팝업을 붙이지 않는다. */}
-      {!member && status !== 'loading' && <EbookNoticeDialog />}
+      {/* 로그인 확인 중이거나 확인에 실패하면 누구인지 몰라 비회원 팝업을 붙이지 않는다. */}
+      {!member && status === 'unauthenticated' && <EbookNoticeDialog />}
       {member?.role === 'ROLE_STUDENT' && (
         <MemberEbookNotice
           key={member.id}

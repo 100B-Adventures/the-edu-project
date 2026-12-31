@@ -78,4 +78,11 @@ describe('3.1.11 홈 전자책 팝업과 로그인 확인', () => {
     await settle();
     expect(notice()).toBeNull();
   });
+
+  it('T-EBN-SESSION-3 거절: 회원 확인이 서버 오류로 실패하면 비회원 팝업을 띄우지 않는다', async () => {
+    state.status = 'error';
+    render(home(client()));
+    await settle();
+    expect(notice()).toBeNull();
+  });
 });
