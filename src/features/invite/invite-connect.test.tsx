@@ -6,7 +6,13 @@ import { resolveSessionLoginDestination } from '@/features/auth/lib/redirect';
 import { InviteLetter } from '@/features/invite/components/invite-letter';
 import { useAcceptInvitation } from '@/features/invite/hooks';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, renderHook, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // 초대 링크 첫 연결: token 이 로그인·대시보드를 지나 수락까지 살아남는지 본다.
@@ -129,6 +135,11 @@ describe('/dashboard?token= 이 token 을 버리지 않는다', () => {
     }
   );
 
+  it('T-INV-12 관리자는 token 을 들고 와도 빈 화면이 아니라 관리자 홈으로 간다', async () => {
+    mocks.session = { status: 'authenticated', role: 'ROLE_ADMIN' };
+    expect(await dashboard({ token: TOKEN })).toBe('REDIRECT:/admin');
+  });
+
   it('T-INV-4 거절: token 이 있어도 바깥 주소 from 으로는 가지 않는다', async () => {
     expect(await dashboard({ token: TOKEN, from: '//evil.com' })).toBe(
       `REDIRECT:/dashboard/student?token=${ENCODED}`
@@ -231,6 +242,14 @@ describe('휴대폰의 참여하기 단추 줄은 하단 탭 위에 놓인다', 
       expect(bar.className).not.toContain('bottom-0');
     }
   );
+
+  it('T-INV-13 프로필 미완성 회원의 참여하기는 token 을 지닌 채 프로필 만들기로 간다', () => {
+    mocks.member = { role: 'ROLE_MEMBER' };
+    letter();
+    fireEvent.click(screen.getAllByRole('button', { name: '참여하기' })[0]!);
+    expect(mocks.push).toHaveBeenCalledWith(`/select-role?token=${ENCODED}`);
+    expect(mocks.accept).not.toHaveBeenCalled();
+  });
 
   it('T-INV-11 비로그인(탭 없음)은 화면 맨 아래에 둔다', () => {
     letter();

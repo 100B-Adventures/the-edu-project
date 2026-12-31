@@ -38,7 +38,7 @@ export const buildInviteAcceptPath = (token: string): string =>
 
 /**
  * /dashboard?token= 에서 보낼 곳. 수락은 학생 화면(useInviteTokenHandler)이 한다.
- * 선생님·학부모는 참여할 수 없다는 화면을 본다. 그 밖(역할 미정)은 null.
+ * 선생님·학부모는 참여할 수 없다는 화면을, 관리자는 관리자 홈을 본다. 그 밖(역할 미정)은 null.
  */
 export const resolveInviteEntry = (
   role: string | null | undefined,
@@ -50,6 +50,7 @@ export const resolveInviteEntry = (
   if (role === 'ROLE_TEACHER' || role === 'ROLE_PARENT') {
     return PUBLIC.CORE.INVITE.ERROR('ROLE_NOT_MATCH');
   }
+  if (role === 'ROLE_ADMIN') return PRIVATE.ADMIN.HOME;
   return null;
 };
 

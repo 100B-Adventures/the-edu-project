@@ -111,3 +111,17 @@ describe('저장 안 한 채 나가기 확인(PRD AC-73f)', () => {
     expect(screen.queryByTestId('note-leave-confirm')).toBeNull();
   });
 });
+
+describe('같은 화면의 다른 주소가 위에 쌓인 뒤 고침이 끝난다', () => {
+  it('T-NLG-PIN 뒤로 가지 않아 방금 온 핀 주소가 남는다', () => {
+    window.history.pushState(null, '', '/write?pinId=1');
+    const view = render(<Page dirty />);
+    // 다른 핀 알림: 앱 라우터가 표시 없는 칸을 위에 쌓는다.
+    window.history.pushState(null, '', '/write?pinId=2');
+    const backSpy = vi.spyOn(window.history, 'back');
+    view.rerender(<Page dirty={false} />);
+    expect(backSpy).not.toHaveBeenCalled();
+    expect(window.location.search).toBe('?pinId=2');
+    backSpy.mockRestore();
+  });
+});

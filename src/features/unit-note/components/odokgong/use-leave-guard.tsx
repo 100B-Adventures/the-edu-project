@@ -61,8 +61,10 @@ export const useLeaveGuard = (
   /** 덧쌓은 칸을 걷는다. 끝난 뒤에 router 이동을 해야 한다. */
   const release = useCallback((): Promise<void> => {
     if (releasing.current) return releasing.current;
-    if (!armed.current && !onGuardEntry()) return Promise.resolve();
+    // 덧쌓은 칸 위로 다른 주소가 쌓였으면(같은 화면의 다른 핀 알림) 뒤로 가지 않는다. 가면 방금 온 주소가 되돌아간다.
+    const onTop = onGuardEntry();
     armed.current = false;
+    if (!onTop) return Promise.resolve();
     releasing.current = new Promise<void>((resolve) => {
       let timer = 0;
       const done = () => {
