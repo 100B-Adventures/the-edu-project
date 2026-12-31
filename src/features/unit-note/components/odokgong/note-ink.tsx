@@ -421,6 +421,13 @@ export const useNoteInk = (
 
   // 쪽을 넘기거나 화면을 떠나면 충돌 안내를 거둔다.
   useEffect(() => () => dismissNoteConflictNotice(), [pageId]);
+  const onScreenRef = useRef(true);
+  useEffect(() => {
+    onScreenRef.current = true;
+    return () => {
+      onScreenRef.current = false;
+    };
+  }, []);
 
   // 자동 저장: 마지막 동작 2초 뒤 이 기기에 초안으로만 남긴다(서버 이력은 늘지 않는다, AC-85n).
   const draftRef = useRef<() => Promise<void>>(async () => undefined);
@@ -571,9 +578,12 @@ export const useNoteInk = (
       const reason =
         saveFailureReason(error) ?? '저장하지 못했어요. 다시 눌러 주세요.';
       // 저장 중에 쪽을 넘겼으면 지금 쪽의 초안·번호는 건드리지 않는다.
+      // 화면을 떠났으면 남는 안내를 띄우지 않고 이 쪽 초안만 남긴다.
       const conflict = isNoteVersionConflict(error);
-      if (conflict && pageIdRef.current !== target.pageId) {
+      const turned = pageIdRef.current !== target.pageId;
+      if (conflict && (turned || !onScreenRef.current)) {
         toast.error(NOTE_CONFLICT_LEFT_PAGE_MESSAGE);
+        if (!turned) await draftRef.current().catch(notifyDraftSaveFailed);
         // 옛 판 목록이 남아 있으면 돌아왔을 때 묻지 않고 초안을 깐다.
         queryClient.removeQueries({
           queryKey: ['unit-note', 'page-versions', target.pageId],

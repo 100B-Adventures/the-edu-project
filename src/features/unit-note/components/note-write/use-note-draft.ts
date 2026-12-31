@@ -47,6 +47,14 @@ export const useNoteDraft = (draftKey: string) => {
   const locked = !checked || pending !== null;
   const lockedRef = useRef(locked);
   lockedRef.current = locked;
+  /** 화면을 떠난 뒤에 끝난 저장이 이 화면의 안내를 남기지 않게 본다. */
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -85,6 +93,7 @@ export const useNoteDraft = (draftKey: string) => {
   };
 
   return {
+    onScreen,
     base,
     send,
     /** 판을 읽었거나 저장이 성공해 두 번호가 같아진다. */

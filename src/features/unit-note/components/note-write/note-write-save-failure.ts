@@ -1,6 +1,9 @@
+import { toast } from 'react-toastify';
+
 import { notifyDraftSaveFailed } from '@/features/unit-note/lib/ink-draft';
 import { saveFailureReason } from '@/features/unit-note/model/note-save-failure';
 import {
+  NOTE_CONFLICT_LEFT_PAGE_MESSAGE,
   NOTE_WRITE_CONFLICT_MESSAGE,
   isNoteVersionConflict,
   noteConflict,
@@ -27,14 +30,20 @@ export const handleNoteWriteFailure = async (
     onDraftKept: () => void;
   }
 ) => {
-  showBottomToast(
-    // 이 화면은 다시 저장하면 글도 지금 것으로 바뀐다.
-    isNoteVersionConflict(error)
-      ? NOTE_WRITE_CONFLICT_MESSAGE
-      : (saveFailureReason(error) ??
-          '저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.'),
-    noteConflict.noticeOptions(error)
-  );
+  const conflict = isNoteVersionConflict(error);
+  if (conflict && !draft.onScreen.current) {
+    // 화면을 떠난 뒤에 온 충돌: 남는 안내는 다른 화면에 계속 뜨므로 한 번만 알린다.
+    toast.error(NOTE_CONFLICT_LEFT_PAGE_MESSAGE);
+  } else {
+    showBottomToast(
+      // 이 화면은 다시 저장하면 글도 지금 것으로 바뀐다.
+      conflict
+        ? NOTE_WRITE_CONFLICT_MESSAGE
+        : (saveFailureReason(error) ??
+            '저장하지 못했어요. 쓴 것은 그대로 있어요. 다시 저장해 주세요.'),
+      noteConflict.noticeOptions(error)
+    );
+  }
   try {
     await draft.write(buildDraft);
     onDraftKept();

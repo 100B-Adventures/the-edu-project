@@ -261,6 +261,29 @@ describe('두 창에서 같은 노트를 저장할 때(노트 상세)', () => {
     expect(client.getQueryData(key)).toBeUndefined();
   });
 
+  it('저장 중에 화면을 떠난 뒤 409 면 남는 안내 없이 한 번만 알리고 초안은 남긴다', async () => {
+    let fail = () => {};
+    vi.mocked(collaborationApi.saveVersion).mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(conflict());
+        })
+    );
+    const notice = vi.spyOn(toast, 'error').mockClear();
+    const { save } = await open();
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(collaborationApi.saveVersion).toHaveBeenCalled()
+    );
+    view.unmount();
+    draft.store.clear();
+    fail();
+    await waitFor(() => expect(stored()).toMatchObject([{ base: 1 }]));
+    expect(showBottomToast).not.toHaveBeenCalled();
+    expect(notice).toHaveBeenCalledTimes(1);
+  });
+
   it('한 창에서 이어 저장하면 직전 저장의 판 번호를 보낸다', async () => {
     vi.mocked(collaborationApi.saveVersion)
       .mockResolvedValueOnce({ id: 2, versionNo: 2 } as never)
