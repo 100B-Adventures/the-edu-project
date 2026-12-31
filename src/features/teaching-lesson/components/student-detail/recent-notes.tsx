@@ -149,7 +149,7 @@ export const RecentNotes = ({
           size="small"
           type="button"
           data-testid="recent-note-more"
-          className="min-h-touch-min self-center"
+          className="min-h-touch-min mt-3 w-full"
           onClick={() => setAll(true)}
         >
           최근 노트 {notes.length}개 모두 보기
