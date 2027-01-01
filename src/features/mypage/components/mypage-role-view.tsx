@@ -42,7 +42,7 @@ export const MypageProfileView = () => {
       <div className="border-line-line1 rounded-card p-card-pad min-w-0 border bg-white">
         <EditableProfileCard role={role} />
       </div>
-      <div className="gap-block-gap grid min-w-0">
+      <div className="gap-block-gap grid min-w-0 grid-cols-1">
         <ProfileMain />
       </div>
     </PageLayout>
