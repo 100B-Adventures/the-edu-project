@@ -129,9 +129,8 @@ async function drawDiagonalStroke(page: Page, canvas: Locator) {
   await page.mouse.up();
 
   // 획이 안 들어갔을 때 원인을 가르는 진단 출력이다.
-  // eslint-disable-next-line no-console
-  console.log(
-    `POINTER_DIAGNOSTIC ${await drawingCanvas.getAttribute('data-pointer-diagnostic')}`
+  process.stdout.write(
+    `POINTER_DIAGNOSTIC ${await drawingCanvas.getAttribute('data-pointer-diagnostic')}\n`
   );
 
   // 획이 실제로 기록됐는지 여기서 확인한다. 이 단언이 없으면 획이 안 들어간 채로
