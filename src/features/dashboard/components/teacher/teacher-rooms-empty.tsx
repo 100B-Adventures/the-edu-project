@@ -37,20 +37,12 @@ export const TeacherRoomsEmpty = ({ onInvite }: { onInvite: () => void }) => {
             </Button>
           </>
         ) : (
-          <>
-            <Link
-              href="/study-rooms/new"
-              className="bg-odok-cta border-odok-cta text-gray-white min-h-empty-cta rounded-button px-button-default-x inline-flex items-center border text-sm font-bold"
-            >
-              첫 스터디룸 만들기
-            </Link>
-            <Link
-              href="/dashboard/teacher/my"
-              className="border-gray-3 min-h-empty-cta rounded-button px-button-default-x inline-flex items-center border bg-white text-sm font-bold"
-            >
-              학생 초대 코드 보기
-            </Link>
-          </>
+          <Link
+            href="/study-rooms/new"
+            className="bg-odok-cta border-odok-cta text-gray-white min-h-empty-cta rounded-button px-button-default-x inline-flex items-center border text-sm font-bold"
+          >
+            첫 스터디룸 만들기
+          </Link>
         )}
       </div>
     </section>

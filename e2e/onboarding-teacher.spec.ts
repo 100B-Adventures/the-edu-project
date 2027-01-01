@@ -73,7 +73,7 @@ test.describe('선생님 v22 대시보드 계약', () => {
     ).toHaveAttribute('href', PRIVATE.ROOM.CREATE);
     await expect(
       empty.getByRole('link', { name: '학생 초대 코드 보기' })
-    ).toHaveAttribute('href', PRIVATE.DASHBOARD.TEACHER_MY);
+    ).toHaveCount(0);
   });
 
   test('수업이 있으면 학생 카드와 승인된 큰 손볼 것 수를 보인다', async ({
@@ -135,6 +135,9 @@ test.describe('선생님 v22 대시보드 계약', () => {
     await routeGet(page, '**/api/v1/teacher/study-rooms', [
       { id: 11, name: '김서준 수업' },
     ]);
+    await routeGet(page, '**/api/v1/teacher/study-rooms/11/join-requests', {
+      items: [],
+    });
     await page.goto(PRIVATE.DASHBOARD.TEACHER_MY);
 
     await expect(page.getByTestId('teacher-my-page')).toBeVisible();
@@ -142,7 +145,14 @@ test.describe('선생님 v22 대시보드 계약', () => {
     const inviteRow = page.getByTestId('teacher-invite-row');
     await expect(inviteRow).toContainText('학생 초대');
     await inviteRow.click();
-    await expect(page.getByRole('dialog', { name: '학생 초대' })).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: '학생 초대' });
+    await expect(
+      dialog.getByRole('combobox', { name: '어느 수업에 초대할까요?' })
+    ).toHaveValue('11');
+    await expect(
+      dialog.getByRole('button', { name: '링크 복사' })
+    ).toBeVisible();
+    await expect(dialog.getByText('아직 보낸 요청이 없어요')).toBeVisible();
     // 초대 코드는 초대 창의 링크 구획에 있다.
     await expect(
       page.getByRole('dialog').getByText('INVITE-E2E', { exact: true })

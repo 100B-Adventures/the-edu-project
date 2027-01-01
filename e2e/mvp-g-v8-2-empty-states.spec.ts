@@ -1,7 +1,6 @@
+import { type Page, expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-
-import { type Page, expect, test } from '@playwright/test';
 
 import { skipWithoutEnv } from './helpers/env-guard';
 
@@ -22,10 +21,7 @@ skipWithoutEnv([
   'E2E_ADMIN_EMAIL',
 ]);
 
-const SHOT_DIR = path.resolve(
-  __dirname,
-  '../../docs/mvp-g/qa-screens-v8-2'
-);
+const SHOT_DIR = path.resolve(__dirname, '../../docs/mvp-g/qa-screens-v8-2');
 
 const shot = async (page: Page, name: string) => {
   fs.mkdirSync(SHOT_DIR, { recursive: true });
@@ -64,7 +60,11 @@ test.describe('MVP-G v8-2 빈 상태 전수', () => {
   test('E2: 배정 시험 0 학생 홈은 응시장 버튼을 유지하고 배지를 띄우지 않는다', async ({
     page,
   }) => {
-    await login(page, 'E2E_STUDENT_NOASSIGN_EMAIL', 'E2E_STUDENT_NOASSIGN_PASSWORD');
+    await login(
+      page,
+      'E2E_STUDENT_NOASSIGN_EMAIL',
+      'E2E_STUDENT_NOASSIGN_PASSWORD'
+    );
     await openStudentHome(page);
 
     const examHall = page.getByTestId('expected-grade-card');
@@ -74,14 +74,20 @@ test.describe('MVP-G v8-2 빈 상태 전수', () => {
       examHall.locator('a[href="/dashboard/student/exam-hall"]').first()
     ).toBeVisible();
     // 배정 0인데 "이어 풀기"(진행 중 시험 배지)가 뜨면 안 된다.
-    await expect(page.getByRole('heading', { name: '이어 풀기' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: '이어 풀기' })).toHaveCount(
+      0
+    );
     await shot(page, 'e2-noassign-home');
   });
 
   test('E3: 스터디룸 0 학생 홈은 소속 구획 없이 선생님 연결 길을 보여준다', async ({
     page,
   }) => {
-    await login(page, 'E2E_STUDENT_NOASSIGN_EMAIL', 'E2E_STUDENT_NOASSIGN_PASSWORD');
+    await login(
+      page,
+      'E2E_STUDENT_NOASSIGN_EMAIL',
+      'E2E_STUDENT_NOASSIGN_PASSWORD'
+    );
     const rooms = await page.request.get('/api/v1/student/study-rooms');
     const body = await rooms.json().catch(() => null);
     const roomList = body?.data ?? body;
@@ -101,7 +107,11 @@ test.describe('MVP-G v8-2 빈 상태 전수', () => {
   test('E4: 오답 0 학생의 오늘의 문제는 빈 화면 없이 추천을 채운다', async ({
     page,
   }) => {
-    await login(page, 'E2E_STUDENT_NOWRONG_EMAIL', 'E2E_STUDENT_NOWRONG_PASSWORD');
+    await login(
+      page,
+      'E2E_STUDENT_NOWRONG_EMAIL',
+      'E2E_STUDENT_NOWRONG_PASSWORD'
+    );
     await openStudentHome(page);
     const section = page.getByTestId('daily-problems-section');
     const empty = page.getByTestId('daily-problems-empty');
@@ -119,7 +129,11 @@ test.describe('MVP-G v8-2 빈 상태 전수', () => {
   test('E5: 정리 과목 0 학생의 단권화는 과목 행과 시작 길을 유지한다', async ({
     page,
   }) => {
-    await login(page, 'E2E_STUDENT_NONOTE_EMAIL', 'E2E_STUDENT_NONOTE_PASSWORD');
+    await login(
+      page,
+      'E2E_STUDENT_NONOTE_EMAIL',
+      'E2E_STUDENT_NONOTE_PASSWORD'
+    );
     await openStudentHome(page);
     const card = page.getByTestId('unit-note-entry-card');
     await expect(card).toBeVisible({ timeout: 30_000 });
@@ -139,7 +153,9 @@ test.describe('MVP-G v8-2 빈 상태 전수', () => {
     await page.waitForLoadState('networkidle');
     await shot(page, 'e5-nonote-unit-notes-page');
     // 정리 0이어도 죽은 화면이 아니라 쓰기 시작하는 길이 있어야 한다.
-    await expect(page.getByText(/펜으로 시작|이어서 정리하기|열기/).first()).toBeVisible({
+    await expect(
+      page.getByText(/펜으로 시작|이어서 정리하기|열기/).first()
+    ).toBeVisible({
       timeout: 20_000,
     });
   });
@@ -147,7 +163,11 @@ test.describe('MVP-G v8-2 빈 상태 전수', () => {
   test('E6: 회고 미작성일에도 홈은 재촉 문구를 띄우지 않는다', async ({
     page,
   }) => {
-    await login(page, 'E2E_STUDENT_NORESULT_EMAIL', 'E2E_STUDENT_NORESULT_PASSWORD');
+    await login(
+      page,
+      'E2E_STUDENT_NORESULT_EMAIL',
+      'E2E_STUDENT_NORESULT_PASSWORD'
+    );
     await openStudentHome(page);
     const agenda = page.getByTestId('student-agenda-flow-card');
     await shot(page, 'e6-noretro-home');
@@ -162,7 +182,11 @@ test.describe('MVP-G v8-2 빈 상태 전수', () => {
   test('E7: 기록 0 학생의 돌아보기는 코치 문장을 지어내지 않는다', async ({
     page,
   }) => {
-    await login(page, 'E2E_STUDENT_NORESULT_EMAIL', 'E2E_STUDENT_NORESULT_PASSWORD');
+    await login(
+      page,
+      'E2E_STUDENT_NORESULT_EMAIL',
+      'E2E_STUDENT_NORESULT_PASSWORD'
+    );
     await page.goto('/dashboard/student/look-back');
     await page.waitForLoadState('networkidle');
     await shot(page, 'e7-norecord-look-back');
@@ -190,16 +214,22 @@ test.describe('MVP-G v8-2 빈 상태 전수', () => {
     await shot(page, 'e15-teacher-empty-dashboard');
 
     await expect(empty).toBeVisible();
-    await expect(empty.getByRole('link', { name: '첫 스터디룸 만들기' })).toBeVisible();
+    await expect(
+      empty.getByRole('link', { name: '첫 스터디룸 만들기' })
+    ).toBeVisible();
     await expect(
       empty.getByRole('link', { name: '학생 초대 코드 보기' })
-    ).toBeVisible();
+    ).toHaveCount(0);
   });
 
   test('E17: 대표가 아닌 선생님도 시험 과목을 고를 수 있고 수학에 고정되지 않는다', async ({
     page,
   }) => {
-    await login(page, 'E2E_TEACHER_NONREP_EMAIL', 'E2E_TEACHER_NONREP_PASSWORD');
+    await login(
+      page,
+      'E2E_TEACHER_NONREP_EMAIL',
+      'E2E_TEACHER_NONREP_PASSWORD'
+    );
     await page.goto('/dashboard/teacher/exams');
     await page.waitForLoadState('networkidle');
     const filter = page.getByTestId('exam-subject-filter');

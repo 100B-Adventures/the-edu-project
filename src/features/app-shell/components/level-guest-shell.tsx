@@ -46,6 +46,19 @@ const GuestNavLink = ({ item }: { item: NavItem }) => {
   );
 };
 
+const BackLink = ({ href }: { href: string }) => (
+  <Link
+    href={href}
+    aria-label="뒤로"
+    className="min-h-touch-min min-w-touch-min text-gray-12 inline-flex items-center justify-center"
+  >
+    <ChevronLeft
+      size={22}
+      aria-hidden="true"
+    />
+  </Link>
+);
+
 /** 승인 시안 level.html 의 비회원 앱 틀. 공개 탐색 링크와 로그인은 그대로 보존한다. */
 export const LevelGuestShell = ({
   children,
@@ -59,7 +72,7 @@ export const LevelGuestShell = ({
   children: ReactNode;
   title?: string;
   subtitle?: string | null;
-  /** 있으면 위 막대 왼쪽에 뒤로 화살표를 둔다(시안 library 390: 뒤로 · 내 서재). */
+  /** 있으면 위 막대 왼쪽에 뒤로 화살표를 둔다(시안 library 390: 뒤로 · 내 서재). 학생·선생님이 아닌 계정은 본문 위에 둔다. */
   backHref?: string;
   /** 비회원 틀에서만 그리는 아래쪽 요소(아래 탭). 로그인한 역할 셸은 자기 탭이 있어 그리지 않는다. */
   guestFooter?: ReactNode;
@@ -105,97 +118,93 @@ export const LevelGuestShell = ({
       }
       bodyProps={{ className: isMember ? 'contents' : 'w-full' }}
       before={
-        !isMember && (
-          <>
-            <aside
-              className="bg-gray-white border-gray-3 px-sidebar-pad-x py-sidebar-pad-y w-odok-sidebar-width shell:flex fixed top-0 bottom-0 left-0 z-(--z-layer-chrome) hidden flex-col border-r"
-              data-testid="level-guest-sidebar"
-            >
-              <Link
-                href="/"
-                aria-label="오독공 홈으로"
-                className="min-h-touch-min mb-content-gap inline-flex items-center px-2"
+        isOtherMember && backHref ? (
+          // 보호자·관리자의 바깥 틀에는 화면마다의 뒤로가 없다. 본문 위에 같은 화살표를 둔다.
+          <div className="px-appbar-pad-x-mobile shell:px-appbar-pad-x">
+            <BackLink href={backHref} />
+          </div>
+        ) : (
+          !isMember && (
+            <>
+              <aside
+                className="bg-gray-white border-gray-3 px-sidebar-pad-x py-sidebar-pad-y w-odok-sidebar-width shell:flex fixed top-0 bottom-0 left-0 z-(--z-layer-chrome) hidden flex-col border-r"
+                data-testid="level-guest-sidebar"
               >
-                <OdokLogo />
-              </Link>
-              <p className="font-caption-heading text-gray-8 mb-content-gap px-2">
-                둘러보기
-              </p>
-              <nav
-                aria-label="공개 주요 메뉴"
-                className="gap-inline-gap flex flex-col"
-              >
-                {browseItems.map((item) => (
-                  <GuestNavLink
-                    key={item.key}
-                    item={item}
-                  />
-                ))}
-                {levelItem && (
-                  <>
-                    <p className="font-caption-heading text-gray-8 mt-block-gap px-2">
-                      오독공
-                    </p>
-                    <GuestNavLink item={levelItem} />
-                  </>
-                )}
-              </nav>
-              {loginItem && (
-                <nav
-                  aria-label="로그인"
-                  className="border-gray-3 pt-content-gap mt-auto flex flex-col border-t"
+                <Link
+                  href="/"
+                  aria-label="오독공 홈으로"
+                  className="min-h-touch-min mb-content-gap inline-flex items-center px-2"
                 >
-                  <GuestNavLink item={loginItem} />
-                </nav>
-              )}
-            </aside>
-
-            <header
-              className="bg-gray-white border-gray-3 h-odok-topbar-height-mobile shell:h-odok-topbar-height px-appbar-pad-x-mobile shell:px-appbar-pad-x sticky top-0 z-(--z-layer-chrome) flex items-center justify-between border-b"
-              data-testid="level-guest-topbar"
-            >
-              <div className="gap-content-gap flex min-w-0 items-center">
-                {/* 시안 _shell.js: 제목 없는 화면(bare)의 폰 머리에는 로고가 온다. 넓은 폭은 사이드바 로고. */}
-                {!title && (
-                  <Link
-                    href="/"
-                    aria-label="오독공 홈으로"
-                    className="shell:hidden min-h-touch-min inline-flex items-center"
-                  >
-                    <OdokLogo />
-                  </Link>
-                )}
-                {backHref && (
-                  <Link
-                    href={backHref}
-                    aria-label="뒤로"
-                    className="min-h-touch-min min-w-touch-min text-gray-12 inline-flex items-center justify-center"
-                  >
-                    <ChevronLeft
-                      size={22}
-                      aria-hidden="true"
+                  <OdokLogo />
+                </Link>
+                <p className="font-caption-heading text-gray-8 mb-content-gap px-2">
+                  둘러보기
+                </p>
+                <nav
+                  aria-label="공개 주요 메뉴"
+                  className="gap-inline-gap flex flex-col"
+                >
+                  {browseItems.map((item) => (
+                    <GuestNavLink
+                      key={item.key}
+                      item={item}
                     />
-                  </Link>
-                )}
-                <div className="min-w-0">
-                  <p className="font-headline2-heading text-gray-12 truncate">
-                    {title}
-                  </p>
-                  {sub && (
-                    <p className="font-caption-normal text-gray-9 truncate">
-                      {sub}
-                    </p>
+                  ))}
+                  {levelItem && (
+                    <>
+                      <p className="font-caption-heading text-gray-8 mt-block-gap px-2">
+                        오독공
+                      </p>
+                      <GuestNavLink item={levelItem} />
+                    </>
                   )}
-                </div>
-              </div>
-              <Link
-                href="/login"
-                className="bg-odok-ink text-gray-white min-h-touch-min rounded-card font-body2-heading inline-flex items-center px-4"
+                </nav>
+                {loginItem && (
+                  <nav
+                    aria-label="로그인"
+                    className="border-gray-3 pt-content-gap mt-auto flex flex-col border-t"
+                  >
+                    <GuestNavLink item={loginItem} />
+                  </nav>
+                )}
+              </aside>
+
+              <header
+                className="bg-gray-white border-gray-3 h-odok-topbar-height-mobile shell:h-odok-topbar-height px-appbar-pad-x-mobile shell:px-appbar-pad-x sticky top-0 z-(--z-layer-chrome) flex items-center justify-between border-b"
+                data-testid="level-guest-topbar"
               >
-                로그인
-              </Link>
-            </header>
-          </>
+                <div className="gap-content-gap flex min-w-0 items-center">
+                  {/* 시안 _shell.js: 제목 없는 화면(bare)의 폰 머리에는 로고가 온다. 넓은 폭은 사이드바 로고. */}
+                  {!title && (
+                    <Link
+                      href="/"
+                      aria-label="오독공 홈으로"
+                      className="shell:hidden min-h-touch-min inline-flex items-center"
+                    >
+                      <OdokLogo />
+                    </Link>
+                  )}
+                  {backHref && <BackLink href={backHref} />}
+                  <div className="min-w-0">
+                    <p className="font-headline2-heading text-gray-12 truncate">
+                      {title}
+                    </p>
+                    {sub && (
+                      <p className="font-caption-normal text-gray-9 truncate">
+                        {sub}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <Link
+                  href="/login"
+                  className="bg-odok-ink text-gray-white min-h-touch-min rounded-card font-body2-heading inline-flex items-center px-4"
+                >
+                  로그인
+                </Link>
+              </header>
+            </>
+          )
         )
       }
       after={!isMember && guestFooter}

@@ -239,12 +239,13 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(screen.getByRole('button', { name: '탈퇴' })).toBeInTheDocument();
   });
 
-  test('T-TMY-7 수업을 불러오는 동안에도 "수업이 아직 없어요"를 보이지 않는다', () => {
+  test('T-TMY-7 수업을 불러오는 동안에도 "아직 수업이 없어요"를 보이지 않는다', () => {
     roomMocks.loading = true;
     dialogRooms.state = 'loading';
     render(<TeacherMyPage memberName="김선생" />);
     openFromRow();
-    expect(screen.queryByText(/수업이 아직 없/)).toBeNull();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByText('아직 수업이 없어요')).toBeNull();
     roomMocks.loading = false;
     dialogRooms.state = 'ready';
   });
@@ -256,7 +257,7 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(row.getByText('수업을 불러오지 못했어요')).toBeVisible();
     fireEvent.click(row.getByRole('button', { name: '다시 불러오기' }));
     expect(roomMocks.refetch).toHaveBeenCalled();
-    expect(screen.queryByText(/수업이 아직 없/)).toBeNull();
+    expect(screen.queryByText(/아직 수업이 없/)).toBeNull();
     roomMocks.failed = false;
   });
 

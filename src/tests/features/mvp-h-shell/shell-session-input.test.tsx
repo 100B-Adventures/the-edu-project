@@ -56,7 +56,13 @@ const RootAndAppShell = ({ children }: { children: React.ReactNode }) => (
   </GlobalRoleNavigationShell>
 );
 
-type Who = 'ROLE_STUDENT' | 'ROLE_TEACHER' | null;
+type Who =
+  | 'ROLE_STUDENT'
+  | 'ROLE_TEACHER'
+  | 'ROLE_PARENT'
+  | 'ROLE_ADMIN'
+  | 'ROLE_MEMBER'
+  | null;
 
 const settle = (who: Who) => {
   viewer.status = who ? 'authenticated' : 'unauthenticated';
@@ -85,6 +91,9 @@ const typeThenSettle = (
 const WHO: [string, Who][] = [
   ['학생', 'ROLE_STUDENT'],
   ['선생님', 'ROLE_TEACHER'],
+  ['보호자', 'ROLE_PARENT'],
+  ['관리자', 'ROLE_ADMIN'],
+  ['역할을 안 고른 회원', 'ROLE_MEMBER'],
   ['비회원', null],
 ];
 
@@ -109,7 +118,7 @@ describe('T-SHL-INPUT 로그인 확인이 끝나도 쓰던 글이 남는다', ()
     });
   });
 
-  // 선생님은 막힘 화면이 본문을 대신하므로(의도) 학생·비회원만 본다.
+  // 선생님은 막힘 화면이 본문을 대신하므로(의도) 뺀다.
   it.each(WHO.filter(([, who]) => who !== 'ROLE_TEACHER'))(
     '레벨 테스트 틀: %s',
     (_name, who) => {

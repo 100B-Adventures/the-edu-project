@@ -114,3 +114,29 @@ describe('로그인 필요 화면의 학생·선생님이 아닌 계정', () => 
     );
   });
 });
+
+describe('서재 화면의 뒤로', () => {
+  test.each([
+    ['내 서재', 1, '/ebook'],
+    ['장 읽기', 2, '/library'],
+  ])(
+    '%s: 보호자·관리자·역할을 안 고른 회원에게도 하나 있다',
+    async (_name, index, href) => {
+      for (const role of ['ROLE_PARENT', 'ROLE_ADMIN', 'ROLE_MEMBER']) {
+        state.role = role;
+        const view = render(await screens[index]![1]());
+        expect(screen.getByRole('link', { name: '뒤로' })).toHaveAttribute(
+          'href',
+          href
+        );
+        view.unmount();
+      }
+    }
+  );
+
+  test('학생 화면에는 이 화살표를 더하지 않는다', async () => {
+    state.role = 'ROLE_STUDENT';
+    render(await screens[2]![1]());
+    expect(screen.queryByRole('link', { name: '뒤로' })).toBeNull();
+  });
+});
