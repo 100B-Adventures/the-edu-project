@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 
 import SocialLoginButton from '@/features/auth/components/social-login-button';
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { useResumePendingInvite } from '@/features/auth/hooks/use-resume-pending-invite';
 import { Button } from '@/shared/components/ui/button';
 import { Form } from '@/shared/components/ui/form';
 import { Input } from '@/shared/components/ui/input';
@@ -44,6 +45,8 @@ export default function LoginForm({
   // 도전장 등에서 넘어온 복귀 경로 — 로그인 후 이 경로로 되돌아간다.
   // 기존 링크 호환: redirect 가 없으면 from 을 대신 읽는다(둘 다 실제 복귀에 반영).
   const redirect = searchParams.get('redirect') ?? from;
+
+  useResumePendingInvite(searchParams);
 
   const {
     register,

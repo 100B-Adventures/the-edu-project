@@ -136,9 +136,5 @@ test.describe('코스 유료 티어 상담 CTA', () => {
     if (response.status() < 500) {
       expect([400, 410]).toContain(response.status());
     }
-    // 이메일 새 가입은 닫혀 있다(410). 빈 본문은 입력 검사가 먼저 400 을 낸다. 어느 쪽도 계정을 만들지 않는다.
-    if (response.status() < 500) {
-      expect([400, 410]).toContain(response.status());
-    }
   });
 });

@@ -87,7 +87,18 @@ describe('C8 로그인 화면을 (login) 으로 옮긴 뒤에도 안 깨지는 �
 
   it('C8-6 역할을 아직 안 고른 회원(ROLE_MEMBER)은 역할 선택으로 간다', async () => {
     mocks.session = { status: 'authenticated', role: 'ROLE_MEMBER' };
-    expect(await run({ from: '/community' })).toBe('REDIRECT:/select-role');
+    expect(await run({ from: '/community' })).toBe(
+      'REDIRECT:/select-role?redirect=%2Fcommunity'
+    );
+    expect(await run({})).toBe('REDIRECT:/select-role');
+  });
+
+  it('C13 프로필을 안 만든 회원은 안전한 from 을 들고 프로필 화면으로 간다', async () => {
+    mocks.session = { status: 'authenticated', role: 'ROLE_MEMBER' };
+    expect(await run({ from: '/invite-return' })).toBe(
+      'REDIRECT:/select-role?redirect=%2Finvite-return'
+    );
+    expect(await run({ from: '//evil.com' })).toBe('REDIRECT:/select-role');
   });
 
   it('C8-7 셸이 꺼진 환경은 예전처럼 역할별 대시보드로 간다', async () => {

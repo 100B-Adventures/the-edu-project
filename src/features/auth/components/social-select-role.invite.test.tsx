@@ -175,3 +175,17 @@ describe('첫 저장 응답을 잃은 뒤 다시 누름', () => {
     );
   });
 });
+
+describe('적어 둔 초대 없이 초대로 돌아가야 하는 가입', () => {
+  it('선생님을 고르고 초대 링크를 다시 열라고 알린다', async () => {
+    query = 'redirect=%2Finvite-return';
+    show();
+
+    expect(
+      await screen.findByText(
+        '가입을 끝낸 뒤 받은 초대 링크를 다시 열어 주세요.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '선생님' })).toBeChecked();
+  });
+});

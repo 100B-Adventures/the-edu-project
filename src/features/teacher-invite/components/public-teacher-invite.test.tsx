@@ -1,4 +1,7 @@
-import { readPendingInvite } from '@/features/invite/lib/pending-invite';
+import {
+  readPendingInvite,
+  savePendingInvite,
+} from '@/features/invite/lib/pending-invite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   logout: vi.fn(),
   refresh: vi.fn(),
+  tracked: vi.fn(),
+  memberRole: vi.fn(),
   session: { status: 'unauthenticated', member: null as unknown },
 }));
 vi.mock('next/navigation', () => ({
@@ -23,12 +28,15 @@ vi.mock('@/entities/teacher-invite', () => ({
 vi.mock('@/entities/member', () => ({
   repository: { member: { logout: mocks.logout } },
 }));
+vi.mock('@/features/auth/services/api', () => ({
+  authService: { getMemberRole: mocks.memberRole },
+}));
 vi.mock('@/providers/session/session-context', () => ({
   useSession: () => ({ ...mocks.session, refresh: mocks.refresh }),
 }));
 vi.mock('@/shared/lib/analytics', () => ({
   trackAuthKakaoLoginClick: vi.fn(),
-  trackTeacherInviteAcceptSuccess: vi.fn(),
+  trackTeacherInviteAcceptSuccess: mocks.tracked,
 }));
 
 const as = (role: string, id = 7) => {
@@ -61,6 +69,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.session = { status: 'unauthenticated', member: null };
   mocks.preview.mockResolvedValue({ studentName: '한O연', valid: true });
+  mocks.memberRole.mockResolvedValue('ROLE_TEACHER');
 });
 
 describe('학생이 보낸 선생님 초대 화면(pub.tinvite)', () => {
@@ -197,5 +206,62 @@ describe('학생이 보낸 선생님 초대 화면(pub.tinvite)', () => {
     expect(
       await screen.findByRole('link', { name: '카카오로 계속하기' })
     ).toBeVisible();
+  });
+});
+
+describe('수락과 계정', () => {
+  const press = async () =>
+    fireEvent.click(await screen.findByRole('button', { name: '수락하기' }));
+
+  it('TC-AN-001 분석 이벤트는 수락이 성공했을 때만 보낸다', async () => {
+    as('ROLE_TEACHER');
+    mocks.accept.mockRejectedValueOnce(failure(500, 'INTERNAL'));
+    mocks.accept.mockResolvedValue(accepted);
+    render(view());
+
+    await press();
+    await screen.findByText('연결하지 못했어요. 다시 눌러 주세요');
+    expect(mocks.tracked).not.toHaveBeenCalled();
+    await press();
+    await screen.findByText('한O연 학생과 연결됐어요');
+    expect(mocks.tracked).toHaveBeenCalledExactlyOnceWith('EXISTING_ACCOUNT');
+  });
+
+  it('정지된 선생님에게는 되풀이 안내 대신 이유를 알린다', async () => {
+    as('ROLE_TEACHER');
+    mocks.accept.mockRejectedValue(failure(409, 'TEACHER_LOGIN_REQUIRED'));
+    mocks.memberRole.mockRejectedValue(failure(403, 'ACCOUNT_REVOKED'));
+    render(view());
+
+    await press();
+    expect(
+      await screen.findByText('관리자에 의해 접근 권한이 회수된 계정입니다.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '수락하기' })).toBeNull();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it('로그아웃하고 다시 열기는 적어 둔 초대를 지운다', async () => {
+    as('ROLE_PARENT');
+    savePendingInvite({ kind: 'study-room', token: 'room-1' });
+    mocks.logout.mockReturnValue(new Promise(() => {}));
+    render(view());
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: '로그아웃하고 다시 열기' })
+    );
+    expect(readPendingInvite()).toBeNull();
+  });
+
+  it('다른 계정으로 로그인은 초대를 지우지 않는다', async () => {
+    as('ROLE_TEACHER');
+    savePendingInvite({ kind: 'teacher', token: 'tk-1' });
+    mocks.logout.mockReturnValue(new Promise(() => {}));
+    render(view());
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: '다른 계정으로 로그인' })
+    );
+    expect(readPendingInvite()).not.toBeNull();
   });
 });

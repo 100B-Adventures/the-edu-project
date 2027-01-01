@@ -22,9 +22,12 @@ export const useSignupInvite = (
 ) => {
   const returning = returnPath === INVITE_RETURN_PATH;
   const [teacherToken, setTeacherToken] = useState<string | null>(null);
+  // 다른 브라우저, 30분 경과, 저장소 차단이면 적어 둔 초대가 없다. 그래도 선생님 초대를 타고 온 것은 주소로 안다.
+  const [lost, setLost] = useState(false);
   useEffect(() => {
     const pending = returning ? readPendingInvite() : null;
     setTeacherToken(pending?.kind === 'teacher' ? pending.token : null);
+    setLost(returning && !pending);
   }, [returning]);
 
   const room = useInvitation(studyRoomToken);
@@ -43,7 +46,7 @@ export const useSignupInvite = (
   /** 초대가 정하는 유형. 다른 유형을 골라도 가입은 막지 않는다. */
   const expectedRole = studyRoomToken
     ? ('ROLE_STUDENT' as const)
-    : teacherToken
+    : teacherToken || lost
       ? ('ROLE_TEACHER' as const)
       : null;
 
@@ -51,7 +54,9 @@ export const useSignupInvite = (
     expectedRole,
     lead: studyRoomToken
       ? teacherName && `가입하면 ${teacherName} 수업에 바로 연결돼요.`
-      : studentName && `가입하면 ${studentName} 학생의 초대로 돌아가요.`,
+      : lost
+        ? '가입을 끝낸 뒤 받은 초대 링크를 다시 열어 주세요.'
+        : studentName && `가입하면 ${studentName} 학생의 초대로 돌아가요.`,
     mismatch: studyRoomToken
       ? `학생으로 가입해야 ${teacherName ?? '선생님'} 수업에 참여할 수 있어요`
       : `선생님으로 가입해야 ${studentName ? `${studentName} ` : ''}학생의 초대를 수락할 수 있어요`,

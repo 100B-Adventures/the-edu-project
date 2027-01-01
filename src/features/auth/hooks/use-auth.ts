@@ -6,6 +6,7 @@ import {
   resolveRoleDestination,
 } from '@/features/auth/lib/redirect';
 import { LoginBody } from '@/features/auth/types';
+import { clearPendingInvite } from '@/features/invite/lib/pending-invite';
 import { useSession } from '@/providers/session/session-context';
 import { api } from '@/shared/api';
 import { trackAuthLoginSuccess } from '@/shared/lib/analytics';
@@ -64,6 +65,7 @@ export const useLogout = () => {
     onSuccess: async () => {
       clearMember();
       resetFunnelSession();
+      clearPendingInvite();
       queryClient.clear();
       router.replace('/');
     },

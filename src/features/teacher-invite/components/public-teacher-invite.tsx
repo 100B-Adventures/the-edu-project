@@ -13,6 +13,7 @@ import {
   teacherInviteRepository,
 } from '@/entities/teacher-invite';
 import SocialLoginButton from '@/features/auth/components/social-login-button';
+import { authService } from '@/features/auth/services/api';
 import {
   INVITE_RETURN_PATH,
   clearPendingInvite,
@@ -96,6 +97,7 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
   const router = useRouter();
   const { status, member, refresh } = useSession();
   const [leaving, setLeaving] = useState(false);
+  const [revoked, setRevoked] = useState(false);
   const sending = useRef(false);
   const preview = useQuery({
     queryKey: ['teacher-invite', token],
@@ -105,8 +107,23 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
   });
   // 보낸 회원을 변수로 남긴다. 늦게 온 응답이 다른 계정의 화면에 "연결됨"을 띄우지 않게 한다.
   const accept = useMutation<TeacherInviteAccept, Error, number>({
-    mutationFn: () =>
-      teacherInviteRepository.accept(token, { mode: 'EXISTING_ACCOUNT' }),
+    mutationFn: async () => {
+      try {
+        return await teacherInviteRepository.accept(token, {
+          mode: 'EXISTING_ACCOUNT',
+        });
+      } catch (error) {
+        // 서버는 정지된 선생님도 "로그인해 주세요"로 답한다. 회원 조회가 주는 이유를 읽어 보인다.
+        if (getApiError(error)?.code !== 'TEACHER_LOGIN_REQUIRED') throw error;
+        const reason = await authService.getMemberRole().then(
+          () => null,
+          (failure: unknown) => getApiError(failure)
+        );
+        if (reason?.code !== 'ACCOUNT_REVOKED') throw error;
+        setRevoked(true);
+        throw error;
+      }
+    },
     onSuccess: () => {
       clearPendingInvite();
       trackTeacherInviteAcceptSuccess('EXISTING_ACCOUNT');
@@ -121,8 +138,8 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
 
   // 로그인이 풀린 채 눌렀으면 세션을 다시 읽어 지금 상태의 화면을 보인다.
   useEffect(() => {
-    if (acceptCode === 'TEACHER_LOGIN_REQUIRED') void refresh();
-  }, [acceptCode, refresh]);
+    if (acceptCode === 'TEACHER_LOGIN_REQUIRED' && !revoked) void refresh();
+  }, [acceptCode, refresh, revoked]);
 
   /** 다른 계정으로 이어 가도록 로그아웃하고 이 화면을 처음부터 다시 연다. */
   const leaveAccount = async () => {
@@ -173,6 +190,25 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
           className="w-full"
         >
           <Link href={PRIVATE.ROOM.LESSON(done.studyRoomId)}>수업 열기</Link>
+        </Button>
+      </Column>
+    );
+  }
+
+  if (revoked) {
+    return (
+      <Column>
+        <Head
+          image={picture('/invite/img_invite_fail.png')}
+          title="수락할 수 없어요"
+          lead="관리자에 의해 접근 권한이 회수된 계정입니다."
+        />
+        <Button
+          asChild
+          size="cta"
+          className="w-full"
+        >
+          <Link href={PUBLIC.CORE.INDEX}>오독공 홈으로</Link>
         </Button>
       </Column>
     );
@@ -297,7 +333,10 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
             size="cta"
             className="w-full"
             disabled={leaving}
-            onClick={leaveAccount}
+            onClick={() => {
+              clearPendingInvite();
+              void leaveAccount();
+            }}
           >
             로그아웃하고 다시 열기
           </Button>
