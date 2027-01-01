@@ -1,10 +1,13 @@
 'use client';
 
+import { useEffect } from 'react';
+
 import Link from 'next/link';
 
 import { ODOK_ASSETS } from '@/shared/assets/odok-assets';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
+import { trackViewItem } from '@/shared/lib/analytics/funnel';
 import {
   CalendarCheck,
   Check,
@@ -130,6 +133,11 @@ const BuyCard = ({ priceText }: { priceText: string }) => (
  */
 export const ProgramSalesPage = () => {
   const offers = useSalesOffers();
+  const offer = offers.data?.program;
+  // 대체 표기 가격이 아니라 서버에서 읽은 상품이 있을 때만 센다.
+  useEffect(() => {
+    if (offer) trackViewItem('program', { ...offer, planType: 'MANAGED' });
+  }, [offer]);
   const price = offers.data?.program?.price ?? PROGRAM_FALLBACK_PRICE;
   const priceText = won(price);
 

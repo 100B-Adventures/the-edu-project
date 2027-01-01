@@ -43,7 +43,7 @@ export const SegmentStageBar = ({
               disabled={isLocked}
               aria-current={isActive}
               aria-label={`${index + 1}. ${segment.title}${
-                segment.cleared ? ' (클리어)' : isLocked ? ' (잠김)' : ''
+                segment.cleared ? ' (통과)' : isLocked ? ' (잠김)' : ''
               }`}
               onClick={() => !isLocked && onSelectSegment(segment)}
               className={cn(
@@ -71,7 +71,8 @@ export const SegmentStageBar = ({
         })}
       </div>
       <p className="font-caption-normal text-text-sub2">
-        {sorted.filter((s) => s.cleared).length}/{sorted.length} 구간을 마쳤어요. 시청이 아니라 체크포인트 정답으로만 채워져요.
+        {sorted.filter((s) => s.cleared).length}/{sorted.length} 구간 통과. 확인
+        문제를 맞히면 채워져요.
       </p>
     </nav>
   );

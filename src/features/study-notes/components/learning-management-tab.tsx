@@ -54,7 +54,7 @@ const getActions = (studyRoomId: number) =>
     {
       number: '4',
       title: '시험 내주기',
-      subtitle: '매일 하는 일이 아니라 네 번째로 뒀습니다',
+      subtitle: '시험을 내서 학생이 응시장에서 풀게 합니다',
       destination: '학생 › 응시장',
       button: '시험 열기',
       href: PRIVATE.DASHBOARD.TEACHER_EXAMS_FOR_ROOM(studyRoomId),
@@ -317,8 +317,8 @@ export const LearningManagementTab = ({ studyRoomId }: Props) => {
           무엇을 넣어줄까요
         </h1>
         <p className="text-gray-9 mt-3 text-xs leading-5">
-          이 탭은 학생을 지켜보는 곳이 아니라 <b>학생 화면에 넣어주는 곳</b>
-          입니다. 각 행위가 도착하는 화면을 함께 표시합니다.
+          <b>학생에게 공개한 것만</b> 학생 화면에 보여요. 항목마다 어느 화면에
+          보이는지 적었어요.
         </p>
         <div className="mt-4 grid grid-cols-3 gap-2">
           <Link

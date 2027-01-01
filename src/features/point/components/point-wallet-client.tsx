@@ -235,7 +235,7 @@ export const PointWalletClient = () => {
                 size="small"
                 disabled
               >
-                연결 전
+                준비 중
               </Button>
             </article>
           </Card.Content>

@@ -16,7 +16,11 @@ const CORE = {
   },
   BIZ: '#',
   INVITE: {
-    ERROR: (reason: string) => `/invite/error?reason=${reason}`,
+    ERROR: (reason: string, token?: string) =>
+      token
+        ? `/invite/error?reason=${reason}&token=${encodeURIComponent(token)}`
+        : `/invite/error?reason=${reason}`,
+    OPEN: (token: string) => `/invite?token=${encodeURIComponent(token)}`,
     SUCCESS: (studyRoomId: number) =>
       `/invite/success?studyRoomId=${studyRoomId}`,
     CHALLENGE: (token: string) => `/invite/challenge/${token}`,

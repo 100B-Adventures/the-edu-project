@@ -5,6 +5,7 @@ import type {
   ReviewView,
 } from '@/entities/wrong-answer/types/review';
 import { api } from '@/shared/api';
+import { trackReviewSubmit } from '@/shared/lib/analytics/funnel';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 
 import { reviewDto, reviewPayload } from './review.dto';
@@ -85,7 +86,11 @@ const finishBlankRetry = async (
     body,
     idempotencyHeaders(idempotencyKey)
   );
-  return unwrapEnvelope(response, reviewDto.blankRetryResponse);
+  const result = unwrapEnvelope(response, reviewDto.blankRetryResponse);
+  if (result.countedAsReview) {
+    trackReviewSubmit(wrongAnswerId, result.reviewNo);
+  }
+  return result;
 };
 
 /** POST /api/student/wrong-answers/{id}/archive (§1.16) */

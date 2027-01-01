@@ -9,6 +9,7 @@ import {
   type NotificationCategory,
   isNotificationOn,
 } from '@/entities/notification';
+import { AlimtalkConsentRow } from '@/features/alimtalk-consent/components/alimtalk-consent-row';
 import { CourseOrderReceiptPanel } from '@/features/mypage/account-finance';
 import {
   useStudentBasicInfo,
@@ -317,6 +318,9 @@ const NotificationSettings = () => {
         <Card.Title>알림</Card.Title>
       </Card.Header>
       <Card.Content>
+        <div className="border-gray-3 border-b">
+          <AlimtalkConsentRow role="ROLE_STUDENT" />
+        </div>
         {notificationSettings.isError ? (
           <div className="border-system-warning bg-system-warning-alt rounded-row p-card-pad border">
             <p className="text-system-warning-text text-sm font-bold">
@@ -335,6 +339,7 @@ const NotificationSettings = () => {
           NOTIFICATION_ROWS.map((row) => (
             <SettingRow
               key={row.category}
+              look="ink"
               label={row.label}
               description={row.description}
               checked={isNotificationOn(
@@ -397,12 +402,14 @@ const PublicSettings = () => {
 };
 
 const SettingRow = ({
+  look,
   label,
   description,
   checked,
   disabled,
   onCheckedChange,
 }: {
+  look?: 'default' | 'ink';
   label: string;
   description: string;
   checked: boolean;
@@ -414,9 +421,10 @@ const SettingRow = ({
       <b className="text-gray-12 block text-sm">{label}</b>
       <small className="text-gray-8 text-ui-choice block">{description}</small>
     </span>
-    <label className="size-touch-min flex shrink-0 items-center justify-end">
+    <label className="min-h-touch-min min-w-touch-min flex shrink-0 items-center justify-end">
       <span className="sr-only">{label}</span>
       <Toggle
+        look={look}
         checked={checked}
         disabled={disabled}
         onCheckedChange={onCheckedChange}

@@ -1,5 +1,7 @@
 import {
   NON_TOKEN_QUERY_KEY,
+  PAYMENT_FAIL_CODE,
+  PAYMENT_FAIL_PATH,
   TOKEN_PATHS,
   TOKEN_QUERY,
   isTokenQueryKey,
@@ -26,7 +28,8 @@ export const tokenUrlGuardScript = () =>
   `(function(w){var P=${JSON.stringify(TOKEN_PATHS)},Q=new RegExp(${JSON.stringify(TOKEN_QUERY.source)},${JSON.stringify(TOKEN_QUERY.flags)});` +
   'function t(u){try{var x=new URL(u,w.location.href);if(x.origin!==w.location.origin)return false;' +
   'for(var i=0;i<P.length;i++){if(x.pathname===P[i]||x.pathname.indexOf(P[i]+"/")===0)return true}' +
-  `var b=false;x.searchParams.forEach(function(v,k){if((k!==${JSON.stringify(NON_TOKEN_QUERY_KEY)}&&Q.test(k))||` +
+  `var b=false;x.searchParams.forEach(function(v,k){var f=x.pathname===${JSON.stringify(PAYMENT_FAIL_PATH)}&&k==="code"&&${PAYMENT_FAIL_CODE}.test(v);` +
+  `if((k!==${JSON.stringify(NON_TOKEN_QUERY_KEY)}&&Q.test(k)&&!f)||` +
   '(v.charAt(0)==="/"&&v.charAt(1)!=="/"&&t(v)))b=true});return b}catch(e){return false}}' +
   `if(${JSON.stringify(PRODUCTION_ANALYTICS_HOSTS)}.indexOf(w.location.hostname.toLowerCase())<0){w.${ANALYTICS_BLOCKED_FLAG}=true}` +
   `if(t(w.location.href)||(document.referrer&&t(document.referrer))){w.${ANALYTICS_BLOCKED_FLAG}=true;return}` +

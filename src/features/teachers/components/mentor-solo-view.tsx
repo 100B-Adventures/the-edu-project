@@ -65,8 +65,8 @@ export function MentorSoloView() {
               </Link>
             </Button>
             <p className="font-label-normal text-text-sub2">
-              상담 신청만으로는 어떤 권한도 생기지 않아요 — 그냥 선생님을 찾는
-              학생·학부모로 남습니다.
+              상담 신청만으로는 어떤 권한도 생기지 않아요. 선생님을 찾는
+              학생·학부모로 남아요.
             </p>
           </div>
         </div>

@@ -22,6 +22,10 @@ const mocks = vi.hoisted(() => ({
   solutionCost: vi.fn(),
 }));
 
+// 카카오톡 줄은 자기 시험(alimtalk-consent-row.test.tsx)이 본다. 이 파일은 QueryClient 없이 그린다.
+vi.mock('@/features/alimtalk-consent/components/alimtalk-consent-row', () => ({
+  AlimtalkConsentRow: () => null,
+}));
 vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,
   useRouter: () => ({ push: vi.fn() }),
@@ -377,7 +381,7 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     expect(
       screen.getByRole('link', { name: '문제 보러 가기' })
     ).toHaveAttribute('href', '/dashboard/student/wrong-answers');
-    expect(screen.getByRole('button', { name: '연결 전' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '준비 중' })).toBeDisabled();
   });
 
   it('포인트가 부족하면 해설 이동 버튼을 비활성화한다', () => {

@@ -16,6 +16,8 @@ type RetryableConfig = InternalAxiosRequestConfig & {
   ownNotice?: boolean;
   /** 이 오류 코드의 5xx 는 알림 없이 돌려준다. 호출한 쪽이 곧바로 다시 보내는 경우에 쓴다. */
   quietErrorCode?: string;
+  /** 401 이어도 세션 갱신·만료 안내·로그인 이동 없이 돌려준다. 실패를 버려도 되는 곁가지 조회(측정)만 쓴다. */
+  skipSessionRecovery?: boolean;
 };
 
 function getStatus(e: AxiosError) {
@@ -80,12 +82,17 @@ export const installHttpInterceptors = () => {
         const code = (error.response.data as { code?: string } | undefined)
           ?.code;
         if (code && code === cfg.quietErrorCode) throw error;
-        ShowErrorToast('SERVER_ERROR', '잠시 문제가 생겼어요. 조금 뒤에 다시 해 주세요.');
+        ShowErrorToast(
+          'SERVER_ERROR',
+          '잠시 문제가 생겼어요. 조금 뒤에 다시 해 주세요.'
+        );
         throw error;
       }
 
       // 3. 401 refresh 실패
       if (isUnauthorized(error)) {
+        if (cfg.skipSessionRecovery) throw error;
+
         // 로그인 쿠키가 없어 미들웨어가 막은 요청은, 갱신에 실패해도 화면을 옮기지 않는다(쓴 글이 남아야 한다).
         const cookieMissing =
           (error.response.data as { code?: string } | undefined)?.code ===

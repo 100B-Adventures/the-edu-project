@@ -2,6 +2,10 @@ import type { HandwritingRef } from '@/entities/handwriting/types';
 import type { SaveReward } from '@/features/unit-note/model/note-save-reward';
 import { api } from '@/shared/api';
 import type { PresignBatchResponse } from '@/shared/components/editor';
+import {
+  trackLevelTestStart,
+  trackLevelTestSubmit,
+} from '@/shared/lib/analytics/funnel';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 import { type AxiosRequestConfig, isAxiosError } from 'axios';
@@ -126,7 +130,9 @@ export const slice3Repository = {
         headers: { 'X-Guest-Token': levelGuestToken() },
       }
     );
-    return unwrapEnvelope(response, unknownValue) as LevelSession;
+    const session = unwrapEnvelope(response, unknownValue) as LevelSession;
+    if (session.status !== 'SUBMITTED') trackLevelTestStart(session.testId);
+    return session;
   },
   /** 로그인 뒤 비회원으로 푼 레벨 테스트를 내 계정으로 승계(api-contract 3.0.4 S09). 실패해도 레벨 흐름은 계속한다. */
   claimLevel: async (): Promise<void> => {
@@ -215,7 +221,9 @@ export const slice3Repository = {
         params: aiPhotoConsent && { aiPhotoConsent },
       }
     );
-    return unwrapEnvelope(response, levelResultSchema) as LevelResult;
+    const result = unwrapEnvelope(response, levelResultSchema) as LevelResult;
+    trackLevelTestSubmit(testId);
+    return result;
   },
   /** 결과 공유 코드(api-contract S08): 한 레벨 테스트에 코드 하나. 다시 눌러도 같은 코드다. */
   issueLevelShareLink: async (

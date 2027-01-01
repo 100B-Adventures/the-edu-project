@@ -10,6 +10,7 @@ import {
   VerifyCodeBody,
 } from '@/features/auth/types';
 import { api, withSessionRefresh } from '@/shared/api';
+import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 import { CommonResponse } from '@/types';
 
 export const authService = {
@@ -44,6 +45,13 @@ export const authService = {
       return null;
     }
   },
+  /** 회원 역할만 읽는다. getSession 과 달리 가입 전 회원이어도 화면을 옮기지 않는다. */
+  getMemberRole: async () => {
+    const response = await withSessionRefresh(() =>
+      api.bff.client.get<CommonResponse<MemberDTO>>('/api/v1/member/info')
+    );
+    return response?.data?.role ?? null;
+  },
   checkEmailDuplicate: async (body: CheckEmailDuplicateBody) => {
     return api.public.post('/public/email-verifications/check-duplicate', body);
   },
@@ -54,7 +62,8 @@ export const authService = {
     return api.public.post('/auth/sign-up', body);
   },
   updateProfile: async (body: UpdateProfileBody) => {
-    return api.private.put('/member/members/profile', body);
+    // 실패 안내는 가입 화면이 직접 보인다.
+    return api.private.put('/member/members/profile', body, OWN_NOTICE);
   },
   checkPhoneNumberDuplicate: async (params: CheckPhoneNumberDuplicateQuery) => {
     return api.public.get('/public/phone-number/check-duplicate', { params });

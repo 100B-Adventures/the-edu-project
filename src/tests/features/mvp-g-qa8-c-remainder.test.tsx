@@ -20,6 +20,10 @@ const mocks = vi.hoisted(() => ({
   writeText: vi.fn(),
 }));
 
+// 카카오톡 줄은 자기 시험(alimtalk-consent-row.test.tsx)이 본다. 이 파일은 QueryClient 없이 그린다.
+vi.mock('@/features/alimtalk-consent/components/alimtalk-consent-row', () => ({
+  AlimtalkConsentRow: () => null,
+}));
 vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
   useTeacherDashboardStudyRoomListQuery: mocks.rooms,
 }));

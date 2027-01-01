@@ -54,6 +54,11 @@ describe('토큰 주소 차단 스크립트', () => {
     'https://hongong.today/select-role?redirect=%2Finvite%2Fchallenge%2Fabc',
     'https://hongong.today/login?from=%2Finvite%2Fabc',
     'https://hongong.today/login?redirect=%2Fregister%3Ftoken%3Dabc',
+    'https://hongong.today/login?code=PAY_PROCESS_CANCELED',
+    'https://hongong.today/reset-password?token=abc',
+    'https://hongong.today/checkout?courseId=1&code=aB3xYz9',
+    'https://hongong.today/checkout?courseId=1&inviteCode=ABC',
+    'https://hongong.today/checkout?courseId=1&token=ABC',
   ])('%s 은 분석을 끈다', (href) => {
     expect(run(href).fake[ANALYTICS_BLOCKED_FLAG]).toBe(true);
   });
@@ -64,10 +69,18 @@ describe('토큰 주소 차단 스크립트', () => {
     'https://hongong.today/learning',
     'https://hongong.today/invitee',
     'https://hongong.today/?utm_source=meta&fbclid=abc',
+    'https://hongong.today/checkout?courseId=1&productId=2&code=PAY_PROCESS_CANCELED&message=%EC%B7%A8%EC%86%8C&orderId=ORD-5',
     'https://hongong.today/login?from=%2Fdashboard%2Fstudent',
     'https://hongong.today/login?redirect=%2F%2Fother.example%2Finvite%2Fabc',
   ])('%s 은 분석을 유지한다', (href) => {
     expect(run(href).fake[ANALYTICS_BLOCKED_FLAG]).toBeUndefined();
+  });
+
+  it('결제 취소 주소는 광고 픽셀 쪽 판정에서도 토큰 주소가 아니다', () => {
+    expect(
+      isTokenBearingUrl('/checkout', '?code=USER_CANCEL&orderId=ORD-5')
+    ).toBe(false);
+    expect(isTokenBearingUrl('/register', '?code=USER_CANCEL')).toBe(true);
   });
 
   it('같은 출처 직전 페이지가 토큰 주소면 끄고, 다른 출처는 무시한다', () => {

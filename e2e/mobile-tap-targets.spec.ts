@@ -11,7 +11,8 @@ type ScreenContract = {
   targets: (page: Page) => Locator[];
 };
 
-const ERROR_COPY = /데이터를 불러올 수 없습니다|글을 불러올 수 없습니다|불러오지 못했어요|에러 발생/;
+const ERROR_COPY =
+  /데이터를 불러올 수 없습니다|글을 불러올 수 없습니다|불러오지 못했어요|에러 발생/;
 const INTERACTIVE_SELECTOR =
   'a[href],button,[role="button"],input:not([type="hidden"]),select,textarea,summary,label[for]';
 

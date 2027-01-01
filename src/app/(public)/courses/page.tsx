@@ -93,8 +93,8 @@ export default function CoursesPage() {
             aria-hidden="true"
           />
           <span className="font-caption-normal text-text-sub1">
-            관리형 등급 향상 인증 시 전액 환급 — 조건은 각 코스 상세에서 결제 전
-            확인할 수 있어요.
+            관리형 등급 향상 인증 시 전액 환급. 조건은 각 코스 상세에서 결제
+            전에 확인할 수 있어요.
           </span>
         </div>
       </div>
@@ -106,7 +106,7 @@ const ProofStat = ({ label }: { label: string }) => (
   <div className="flex flex-col items-center gap-1 px-4 py-5 text-center">
     <span className="font-caption-heading text-text-sub2">{label}</span>
     <span className="font-caption-normal text-text-sub2">
-      실측 데이터 준비 중
+      아직 보여 드릴 기록이 없어요
     </span>
   </div>
 );

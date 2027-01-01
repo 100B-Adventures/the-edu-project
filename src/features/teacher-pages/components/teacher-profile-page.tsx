@@ -156,8 +156,7 @@ export const TeacherProfilePage = () => {
               data-testid="profile-note"
               className="bg-gray-1 rounded-card font-body2-normal text-gray-10 p-4"
             >
-              별점·후기·성사 건수는 검증된 원본이 없어 넣지 않았어요. 공개
-              정보는 확인된 사실만 써요.
+              별점과 후기는 아직 보여 드리지 않아요. 확인된 정보만 올려요.
             </p>
           </aside>
         }

@@ -1,15 +1,14 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element -- canvas는 private signed URL을 읽은 같은 HTMLImageElement를 그려야 한다. */
-
 import { Button, Card, Checkbox } from '@/shared/components/ui';
 import { Trash2 } from 'lucide-react';
 
 import { usePublicNoteRedactionEditor } from '../hooks/use-public-note-redaction-editor';
 import type {
   PixelRedactionRect,
-  PublisherPrivateSourceImage,
   PublicNoteRedactionConfirmation,
+  PublisherPrivateSourceImage,
 } from '../redaction.types';
 
 export type PublicNoteRedactionEditorProps = {
@@ -79,7 +78,7 @@ export const PublicNoteRedactionEditor = ({
         {imageStatus === 'loading' && (
           <div
             role="status"
-            className="border-line-line1 bg-background-gray font-body2-normal text-text-sub1 rounded-card border p-card-pad"
+            className="border-line-line1 bg-background-gray font-body2-normal text-text-sub1 rounded-card p-card-pad border"
           >
             원본 이미지를 불러오는 중이에요.
           </div>
@@ -88,7 +87,7 @@ export const PublicNoteRedactionEditor = ({
         {imageStatus === 'error' && (
           <div
             role="alert"
-            className="border-system-warning bg-system-warning-alt text-system-warning-text font-body2-normal rounded-card border p-card-pad"
+            className="border-system-warning bg-system-warning-alt text-system-warning-text font-body2-normal rounded-card p-card-pad border"
           >
             원본 이미지를 불러오지 못했어요. 게시하지 않고 이전 화면으로 돌아가
             다시 시도해 주세요.
@@ -97,7 +96,7 @@ export const PublicNoteRedactionEditor = ({
 
         {imageSize && imageStatus === 'ready' && (
           <>
-            <div className="border-line-line1 bg-background-gray overflow-hidden rounded-card border">
+            <div className="border-line-line1 bg-background-gray rounded-card overflow-hidden border">
               <canvas
                 ref={canvasRef}
                 width={imageSize.width}
@@ -107,7 +106,7 @@ export const PublicNoteRedactionEditor = ({
                 aria-describedby="public-note-redaction-help"
                 tabIndex={0}
                 data-testid="public-note-redaction-canvas"
-                className="focus-ring block h-auto w-full touch-none cursor-crosshair"
+                className="focus-ring block h-auto w-full cursor-crosshair touch-none"
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={completeInteraction}
@@ -118,7 +117,7 @@ export const PublicNoteRedactionEditor = ({
             </div>
 
             <div
-              className="font-caption-normal text-text-sub1 flex flex-wrap items-center justify-between gap-content-gap"
+              className="font-caption-normal text-text-sub1 gap-content-gap flex flex-wrap items-center justify-between"
               aria-live="polite"
             >
               <span>
@@ -127,7 +126,7 @@ export const PublicNoteRedactionEditor = ({
               <span>가림 영역 {rectangles.length}개</span>
             </div>
 
-            <div className="flex flex-col gap-content-gap sm:flex-row sm:items-center sm:justify-between">
+            <div className="gap-content-gap flex flex-col sm:flex-row sm:items-center sm:justify-between">
               <p className="font-caption-normal text-text-sub1">
                 선택한 영역은 Delete 또는 Backspace 키로도 지울 수 있어요.
               </p>
@@ -138,12 +137,15 @@ export const PublicNoteRedactionEditor = ({
                 onClick={deleteSelectedRectangle}
                 data-testid="public-note-redaction-delete"
               >
-                <Trash2 aria-hidden="true" className="size-4" />
+                <Trash2
+                  aria-hidden="true"
+                  className="size-4"
+                />
                 선택 영역 삭제
               </Button>
             </div>
 
-            <Checkbox.Label className="font-body2-normal min-h-touch-min cursor-pointer text-text-main">
+            <Checkbox.Label className="font-body2-normal min-h-touch-min text-text-main cursor-pointer">
               <Checkbox
                 checked={hasConsent}
                 onCheckedChange={(checked) => setHasConsent(checked === true)}
@@ -151,7 +153,7 @@ export const PublicNoteRedactionEditor = ({
               />
               {rectangles.length === 0
                 ? '가림 영역이 없어 원본과 같은 그림이 공개될 수 있어요. 개인정보가 없는지 확인해 주세요.'
-                : '원본이 아니라 이 가림 결과와 영역 좌표를 공개 게시에 사용합니다.'}
+                : '원본 그림은 빼고, 가린 그림이 공개돼요.'}
             </Checkbox.Label>
           </>
         )}

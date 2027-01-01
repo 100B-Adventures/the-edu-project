@@ -9,6 +9,7 @@ import { LoginBody } from '@/features/auth/types';
 import { useSession } from '@/providers/session/session-context';
 import { api } from '@/shared/api';
 import { trackAuthLoginSuccess } from '@/shared/lib/analytics';
+import { resetFunnelSession } from '@/shared/lib/analytics/funnel';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { useMemberStore } from '@/store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -62,6 +63,7 @@ export const useLogout = () => {
     // 요청 성공/실패와 무관하게 상태 정리
     onSuccess: async () => {
       clearMember();
+      resetFunnelSession();
       queryClient.clear();
       router.replace('/');
     },
