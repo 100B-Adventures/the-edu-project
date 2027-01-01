@@ -16,6 +16,8 @@ export type NotificationTargetMetadata = {
   versionNo?: string;
   reminderDate?: string;
   requestId?: string;
+  /** 수업 초대(연결 요청) 알림. 있으면 서버가 준 targetPath 를 따른다. */
+  joinRequestId?: string;
   studentId?: string;
   dayNo?: string;
   targetPath?: string;
@@ -35,6 +37,10 @@ const pathSegment = (value?: string): string | null => {
   const normalized = queryValue(value);
   return normalized ? encodeURIComponent(normalized) : null;
 };
+
+/** 서버가 준 이동 주소는 우리 사이트 안의 경로만 따른다. */
+const internalPath = (value?: string): string | null =>
+  value?.startsWith('/') && !value.startsWith('//') ? value : null;
 
 /** 학생 홈 '받은 것' 구역(선생님 한마디 카드가 있는 자리). 이미 그 화면이어도 hash 이동으로 스크롤된다. */
 export const RECEIVED_SECTION_TARGET = '/dashboard/student#received';
@@ -80,6 +86,11 @@ export const getNotificationTarget = (
         : '/mypage?tab=profile';
     }
     case 'STUDY_ROOM': {
+      // 연결 요청 알림(A8): 학생은 받은 요청 카드, 선생님은 학생 현황(자리 없음이면 초대 창)으로 간다.
+      if (queryValue(metadata?.joinRequestId)) {
+        const joinPath = internalPath(metadata?.targetPath);
+        if (joinPath) return joinPath;
+      }
       const publicNoteId = pathSegment(metadata?.publicNoteId);
       if (publicNoteId) return `/community/notes/${publicNoteId}`;
       return (
@@ -156,10 +167,9 @@ export const getNotificationTarget = (
     // M91 시안: 1:1 신청·튜토리얼 마침 알림은 선생님 홈(t.requests) 신청 카드로 간다.
     case 'LESSON_REQUEST':
       // 학생에게 가는 승인·거절 알림(M92)은 서버가 targetPath 로 신청 화면을 준다. 없으면 선생님 홈이다.
-      return metadata?.targetPath?.startsWith('/') &&
-        !metadata.targetPath.startsWith('//')
-        ? metadata.targetPath
-        : '/dashboard/teacher/requests';
+      return (
+        internalPath(metadata?.targetPath) ?? '/dashboard/teacher/requests'
+      );
     case 'TUTORIAL_DONE':
       return '/dashboard/teacher/requests';
     case 'NOTICE':

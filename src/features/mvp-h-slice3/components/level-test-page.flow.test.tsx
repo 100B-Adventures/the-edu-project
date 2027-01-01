@@ -43,7 +43,9 @@ const readyAndStart = async () => {
   for (const checkbox of (await screen.findAllByRole('checkbox')).slice(0, 3)) {
     fireEvent.click(checkbox);
   }
-  fireEvent.click(screen.getByRole('button', { name: '레벨 테스트 시작 · 약 25분' }));
+  fireEvent.click(
+    screen.getByRole('button', { name: '레벨 테스트 시작 · 약 25분' })
+  );
 };
 
 const fillForm = () => {
@@ -51,7 +53,9 @@ const fillForm = () => {
   fireEvent.click(screen.getByRole('button', { name: '고2' }));
   fireEvent.click(screen.getByRole('button', { name: '실수가 많음' }));
   fireEvent.click(screen.getByLabelText(/개인정보 처리에 동의/));
-  fireEvent.click(screen.getByRole('button', { name: '다음 · 맞춤 문제 받기' }));
+  fireEvent.click(
+    screen.getByRole('button', { name: '다음 · 맞춤 문제 받기' })
+  );
 };
 
 const toPhotoStep = async () => {
@@ -114,7 +118,9 @@ describe('레벨 테스트 흐름 보충(시안 3.1.9 level.html)', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: '사진 빼기' }));
     expect(screen.getByText('실전편 사진 추가')).toBeVisible();
-    expect(screen.queryByRole('button', { name: /건너뛰기|무료로 받기/ })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /건너뛰기|무료로 받기/ })
+    ).toBeNull();
     expect(
       screen.getByRole('button', { name: 'AI 분석 결과 바로 받기' })
     ).toBeEnabled();
@@ -185,10 +191,16 @@ describe('레벨 테스트 흐름 보충(시안 3.1.9 level.html)', () => {
     renderWithProviders(<LevelTestPage />);
     await readyAndStart();
     fireEvent.click(
-      screen.getByRole('button', { name: '학교에 다니지 않아요(검정고시·N수 등)' })
+      screen.getByRole('button', {
+        name: '학교에 다니지 않아요(검정고시·N수 등)',
+      })
     );
-    expect(screen.getByText('목표를 고르면 다음으로 갈 수 있어요')).toBeVisible();
-    expect(screen.getByRole('button', { name: '공통수학 (고1 범위)' })).toBeVisible();
+    expect(
+      screen.getByText('목표를 고르면 다음으로 갈 수 있어요')
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: '공통수학 (고1 범위)' })
+    ).toBeVisible();
     expect(screen.getByRole('button', { name: '검정고시 점수' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '실수가 많음' }));
     expect(
@@ -199,14 +211,18 @@ describe('레벨 테스트 흐름 보충(시안 3.1.9 level.html)', () => {
     expect(
       screen.getByRole('button', { name: '다음 · 맞춤 문제 받기' })
     ).toBeDisabled();
-  fireEvent.click(screen.getByLabelText(/개인정보 처리에 동의/));
+    fireEvent.click(screen.getByLabelText(/개인정보 처리에 동의/));
     expect(
       screen.getByRole('button', { name: '다음 · 맞춤 문제 받기' })
     ).toBeEnabled();
-    expect(screen.queryByText('목표를 고르면 다음으로 갈 수 있어요')).toBeNull();
+    expect(
+      screen.queryByText('목표를 고르면 다음으로 갈 수 있어요')
+    ).toBeNull();
   });
 
   test('T-LT-A214 58일 회원이 열면 진행 중 안내와 다시 받기가 먼저 보이고, 누르면 정보 입력으로 간다', async () => {
+    // 같은 토큰에는 서버가 지난 테스트를 돌려주므로 다시 받기는 토큰을 새로 받는다.
+    window.localStorage.setItem('odokgong.level.guest-token', 'old-token');
     mocks.programOrNull.mockResolvedValue({
       enrollmentId: 1,
       courseTitle: '58일 프로그램',
@@ -230,6 +246,9 @@ describe('레벨 테스트 흐름 보충(시안 3.1.9 level.html)', () => {
       screen.queryByRole('button', { name: /레벨 테스트 시작/ })
     ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '다시 받기' }));
+    expect(
+      window.localStorage.getItem('odokgong.level.guest-token')
+    ).toBeNull();
     expect(
       screen.getByRole('button', { name: '다음 · 맞춤 문제 받기' })
     ).toBeVisible();

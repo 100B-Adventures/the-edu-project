@@ -7,9 +7,11 @@ import {
   trackLevelTestSubmit,
 } from '@/shared/lib/analytics/funnel';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
+import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 import { type AxiosRequestConfig, isAxiosError } from 'axios';
 import { z } from 'zod';
 
+import { ensureLevelGuestToken } from '../model/level-device';
 import type {
   BestCandidate,
   Declaration,
@@ -91,15 +93,6 @@ const privateList = async <T>(path: string): Promise<T[]> => {
   return unwrapEnvelope(response, list) as T[];
 };
 
-const levelGuestToken = () => {
-  const key = 'odokgong.level.guest-token';
-  const existing = window.localStorage.getItem(key);
-  if (existing) return existing;
-  const created = window.crypto.randomUUID();
-  window.localStorage.setItem(key, created);
-  return created;
-};
-
 const LEVEL_HANDWRITING_MAX_BYTES = 5 * 1024 * 1024;
 
 type LevelPresignResponse = {
@@ -120,7 +113,7 @@ export const slice3Repository = {
         ...input,
       },
       {
-        headers: { 'X-Guest-Token': levelGuestToken() },
+        headers: { 'X-Guest-Token': ensureLevelGuestToken() },
       }
     );
     const session = unwrapEnvelope(response, unknownValue) as LevelSession;
@@ -129,12 +122,22 @@ export const slice3Repository = {
   },
   /** 로그인 뒤 비회원으로 푼 레벨 테스트를 내 계정으로 승계(api-contract 3.0.4 S09). 실패해도 레벨 흐름은 계속한다. */
   claimLevel: async (): Promise<void> => {
-    await api.private.post(`/common/level-tests/${levelGuestToken()}/claim`);
+    await api.private.post(
+      `/common/level-tests/${ensureLevelGuestToken()}/claim`
+    );
+  },
+  /** 홈에서 잇는 승계. 저장된 토큰만 쓰고, 실패해도 알리지 않는다(403·409 는 남의 것이거나 대상이 아니다). */
+  claimStoredLevel: async (token: string): Promise<void> => {
+    await api.private.post(
+      `/common/level-tests/${token}/claim`,
+      undefined,
+      OWN_NOTICE
+    );
   },
   levelProblems: async (testId: number): Promise<LevelProblems> => {
     const response = await api.public.get(
       `/public/level-tests/${testId}/problems`,
-      { headers: { 'X-Guest-Token': levelGuestToken() } }
+      { headers: { 'X-Guest-Token': ensureLevelGuestToken() } }
     );
     return unwrapEnvelope(response, unknownValue) as LevelProblems;
   },
@@ -154,7 +157,7 @@ export const slice3Repository = {
           },
         ],
       },
-      { headers: { 'X-Guest-Token': levelGuestToken() } }
+      { headers: { 'X-Guest-Token': ensureLevelGuestToken() } }
     );
     const presign = unwrapEnvelope(
       response,
@@ -190,7 +193,7 @@ export const slice3Repository = {
           : { handwritingMediaId: options.handwritingMediaId }),
       },
       {
-        headers: { 'X-Guest-Token': levelGuestToken() },
+        headers: { 'X-Guest-Token': ensureLevelGuestToken() },
       }
     );
   },
@@ -202,7 +205,7 @@ export const slice3Repository = {
       `/public/level-tests/${testId}/submit`,
       undefined,
       {
-        headers: { 'X-Guest-Token': levelGuestToken() },
+        headers: { 'X-Guest-Token': ensureLevelGuestToken() },
         params: aiPhotoConsent && { aiPhotoConsent },
       }
     );
@@ -219,7 +222,7 @@ export const slice3Repository = {
       const response = await api.public.post(
         `/public/level-tests/${testId}/share-links`,
         undefined,
-        { headers: { 'X-Guest-Token': levelGuestToken() } }
+        { headers: { 'X-Guest-Token': ensureLevelGuestToken() } }
       );
       return unwrapEnvelope(response, schema);
     } catch (error) {
@@ -235,7 +238,7 @@ export const slice3Repository = {
     const response = await api.public.post(
       `/public/level-tests/${testId}/declaration`,
       { body },
-      { headers: { 'X-Guest-Token': levelGuestToken() } }
+      { headers: { 'X-Guest-Token': ensureLevelGuestToken() } }
     );
     return unwrapEnvelope(response, unknownValue) as { id: number };
   },
@@ -250,7 +253,7 @@ export const slice3Repository = {
     const response = await api.public.get(
       `/public/level-tests/${testId}/result`,
       {
-        headers: { 'X-Guest-Token': levelGuestToken() },
+        headers: { 'X-Guest-Token': ensureLevelGuestToken() },
       }
     );
     return unwrapEnvelope(response, levelResultSchema) as LevelResult;

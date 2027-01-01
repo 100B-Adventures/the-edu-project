@@ -7,6 +7,8 @@ import {
 } from '@/features/auth/lib/redirect';
 import { LoginBody } from '@/features/auth/types';
 import { clearPendingInvite } from '@/features/invite/lib/pending-invite';
+import { discardOwnedLevelDevice } from '@/features/mvp-h-slice3/model/level-device';
+import { forgetJustConnected } from '@/features/study-room-join/model/just-connected';
 import { useSession } from '@/providers/session/session-context';
 import { api } from '@/shared/api';
 import { trackAuthLoginSuccess } from '@/shared/lib/analytics';
@@ -66,6 +68,8 @@ export const useLogout = () => {
       clearMember();
       resetFunnelSession();
       clearPendingInvite();
+      forgetJustConnected();
+      discardOwnedLevelDevice();
       queryClient.clear();
       router.replace('/');
     },
