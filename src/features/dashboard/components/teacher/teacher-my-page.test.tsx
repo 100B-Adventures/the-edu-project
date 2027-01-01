@@ -37,19 +37,7 @@ vi.mock('@/features/study-rooms/hooks/use-toggle-invitation', () => ({
 }));
 const notifyMocks = vi.hoisted(() => ({
   mutate: vi.fn(),
-  publicMutate: vi.fn(),
   allOn: true,
-  publicState: {
-    isLoading: false,
-    data: { notePublic: false, levelVisible: true } as
-      | { notePublic: boolean; levelVisible: boolean }
-      | undefined,
-  },
-}));
-vi.mock('@/features/dashboard/hooks/use-public-settings', () => ({
-  DEFAULT_PUBLIC_SETTINGS: { notePublic: false, levelVisible: true },
-  usePublicSettings: () => notifyMocks.publicState,
-  useUpdatePublicSettings: () => ({ mutate: notifyMocks.publicMutate }),
 }));
 vi.mock('@/features/settings/hooks/use-notification', () => ({
   useNotificationSettings: () => ({
@@ -109,7 +97,7 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     );
   });
 
-  test('T-TMY-3 알림 카드는 켜고 끄는 스위치 셋이고 누르면 서버 설정으로 저장한다(A176), 공개 카드도 스위치 둘이고 서버 공개 설정으로 저장한다', () => {
+  test('T-TMY-3 알림 카드는 켜고 끄는 스위치 셋이고 누르면 서버 설정으로 저장한다(A176)', () => {
     render(<TeacherMyPage memberName="김선생" />);
     const notify = screen.getByTestId('teacher-notify-card');
     const switches = within(notify).getAllByRole('switch');
@@ -122,19 +110,6 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(notifyMocks.mutate).toHaveBeenCalledWith({
       category: 'PIN_ADDED',
       enabled: true,
-    });
-    const pub = screen.getByTestId('teacher-public-card');
-    expect(within(pub).queryByRole('link', { name: /설정 열기/ })).toBeNull();
-    const pubSwitches = within(pub).getAllByRole('switch');
-    expect(pubSwitches).toHaveLength(2);
-    // 시안 t.tmy 순서: 내 노트 → 레벨 표시
-    expect(pubSwitches[0]).not.toBeChecked();
-    expect(pubSwitches[1]).toBeChecked();
-    fireEvent.click(pubSwitches[0]!);
-    expect(notifyMocks.publicMutate).toHaveBeenCalledWith({ notePublic: true });
-    fireEvent.click(pubSwitches[1]!);
-    expect(notifyMocks.publicMutate).toHaveBeenCalledWith({
-      levelVisible: false,
     });
   });
 
@@ -153,23 +128,13 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     notifyMocks.allOn = true;
   });
 
-  test('T-TMY-3b 공개 스위치는 불러오는 중엔 잠기고, 불러오기에 실패하면 서버 기본값(내 노트 꺼짐·레벨 표시 켜짐)으로 그린다', () => {
-    notifyMocks.publicState = { isLoading: true, data: undefined };
-    const { unmount } = render(<TeacherMyPage memberName="김선생" />);
-    let pub = within(screen.getByTestId('teacher-public-card'));
-    pub.getAllByRole('switch').forEach((item) => expect(item).toBeDisabled());
-    unmount();
-
-    notifyMocks.publicState = { isLoading: false, data: undefined };
+  test('T-TMY-3b 공개 두 줄은 설정을 읽는 곳이 아직 없어 스위치 없이 "준비 중이에요"로 둔다', () => {
     render(<TeacherMyPage memberName="김선생" />);
-    pub = within(screen.getByTestId('teacher-public-card'));
-    const [note, level] = pub.getAllByRole('switch');
-    expect(note).not.toBeChecked();
-    expect(level).toBeChecked();
-    notifyMocks.publicState = {
-      isLoading: false,
-      data: { notePublic: false, levelVisible: true },
-    };
+    const pub = within(screen.getByTestId('teacher-public-card'));
+    expect(pub.queryAllByRole('switch')).toHaveLength(0);
+    expect(pub.getByText('내 노트')).toBeVisible();
+    expect(pub.getByText('레벨 표시')).toBeVisible();
+    expect(pub.getAllByText('준비 중이에요')).toHaveLength(2);
   });
 
   test('T-TMY-4 초대 링크 행은 시안대로 처음엔 접혀 있고, 눌러야 코드·복사·보내기가 펼쳐진다', () => {
