@@ -104,7 +104,9 @@ test.describe('MVP-G TC35 제어 fixture', () => {
     await expect(
       page.getByRole('heading', { name: '오늘 할 일' })
     ).toBeVisible();
-    await expect(page.getByText('잠시 문제가 생겼어요. 조금 뒤에 다시 해 주세요.')).toBeVisible();
+    await expect(
+      page.getByText('잠시 문제가 생겼어요. 조금 뒤에 다시 해 주세요.')
+    ).toBeVisible();
     await expect(page.getByText('401')).toHaveCount(0);
   });
 

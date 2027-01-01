@@ -254,12 +254,14 @@ export const SolutionNoteView = ({
         // <img> 가 먼저 받아 둔 캐시에는 CORS 헤더가 없어 그대로 fetch 하면 막힌다. 새로 받는다.
         const response = await fetch(pngUrl, { cache: 'reload' });
         if (stale()) return;
-        if (!response.ok) throw new Error('이전에 낸 풀이 그림을 받지 못했어요.');
+        if (!response.ok)
+          throw new Error('이전에 낸 풀이 그림을 받지 못했어요.');
         const reencoded = await handwritingRepository.photoToDataUrl(
           await response.blob()
         );
         if (stale()) return;
-        if (!reencoded) throw new Error('이전에 낸 풀이 그림을 줄이지 못했어요.');
+        if (!reencoded)
+          throw new Error('이전에 낸 풀이 그림을 줄이지 못했어요.');
         nextBackground = reencoded;
       } else if (pngUrl) {
         // 그릴 수 없는 주소(상대 경로 등): 이전 판 그림을 깔 수 없다.
@@ -304,7 +306,8 @@ export const SolutionNoteView = ({
     setBaseBackground(nextBackground);
     setBaseStrokes(nextStrokes);
     setFixBlocked(blocked);
-    if (blocked) showBottomToast('이전에 낸 풀이를 불러오지 못해 고칠 수 없어요.');
+    if (blocked)
+      showBottomToast('이전에 낸 풀이를 불러오지 못해 고칠 수 없어요.');
     startedAtRef.current = Date.now();
     setPadKey(key);
     setFixing(true);

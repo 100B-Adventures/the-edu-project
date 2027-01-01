@@ -29,9 +29,11 @@ export const WeeklyReassuranceCard = ({
     summary?.expectedGradeRange !== undefined &&
     summary.expectedGradeRange !== NO_GRADE_RANGE;
   const formatPercent = (value: number | undefined) =>
-    value === undefined ? '자료 없음' : `${Math.round(value)}%`;
+    value === undefined ? '아직 기록이 없어요' : `${Math.round(value)}%`;
   const formatDays = (value: number | undefined) =>
-    value === undefined ? '자료 없음' : `주 ${Number(value.toFixed(1))}일`;
+    value === undefined
+      ? '아직 기록이 없어요'
+      : `주 ${Number(value.toFixed(1))}일`;
   const trackTotal =
     (beforeAfter?.solutionViewRateBefore ?? 0) +
     (beforeAfter?.solutionViewRateAfter ?? 0);
@@ -106,7 +108,11 @@ export const WeeklyReassuranceCard = ({
           <SegmentedProgress
             primaryValue={beforeTrack}
             variant="comparison"
-            label={`해설 열람 비율 ${formatPercent(beforeAfter?.solutionViewRateBefore)}에서 ${formatPercent(beforeAfter?.solutionViewRateAfter)}로 변화`}
+            label={
+              beforeAfter
+                ? `해설 열람 비율 ${formatPercent(beforeAfter.solutionViewRateBefore)}에서 ${formatPercent(beforeAfter.solutionViewRateAfter)}로 변화`
+                : '해설 열람 비율, 아직 기록이 없어요'
+            }
             testId="parent-before-after-track"
           />
         </div>
@@ -140,7 +146,7 @@ export const WeeklyReassuranceCard = ({
                 </span>
               </>
             ) : (
-              '자료 없음'
+              '아직 기록이 없어요'
             )}
           </p>
         </div>

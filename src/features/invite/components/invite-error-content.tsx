@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { ErrorReason, isInviteLinkErrorReason } from '@/features/invite/types';
 import { Button } from '@/shared/components/ui/button';
+import { PUBLIC } from '@/shared/constants';
 
 const reasonText: Record<ErrorReason, { title: string; description: string }> =
   {
@@ -29,12 +30,22 @@ const reasonText: Record<ErrorReason, { title: string; description: string }> =
       description: '초대 링크 활성화 여부를 확인해주세요.',
     },
     INVALID_LINK: {
-      title: '쓸 수 없는 링크예요',
-      description: '링크를 보낸 선생님께 다시 받아 주세요.',
+      title: '지금 링크를 열지 못했어요',
+      description: '잠시 뒤 다시 열어 주세요.',
     },
   };
 
-export const InviteErrorContent = ({ reason }: { reason: ErrorReason }) => {
+type InviteErrorContentProps = {
+  reason: ErrorReason;
+  /** 열지 못한 초대. 있으면 같은 링크를 다시 연다. */
+  token?: string | null;
+};
+
+export const InviteErrorContent = ({
+  reason,
+  token,
+}: InviteErrorContentProps) => {
+  const canRetry = reason === 'INVALID_LINK' && Boolean(token);
   const errorCardImageSrc = isInviteLinkErrorReason(reason)
     ? '/invite/img_connection_error.png'
     : '/invite/img_invite_fail.png';
@@ -56,12 +67,27 @@ export const InviteErrorContent = ({ reason }: { reason: ErrorReason }) => {
           {reasonText[reason].description}
         </p>
 
+        {canRetry && (
+          // 화면을 새로 읽어야 실패한 조회 결과가 남지 않는다.
+          <a
+            href={PUBLIC.CORE.INVITE.OPEN(token as string)}
+            className="tablet:mt-1 mt-3"
+          >
+            <Button
+              variant="primary"
+              className="h-11.5 rounded-sm px-8"
+            >
+              <span className="font-body2-heading">다시 시도</span>
+            </Button>
+          </a>
+        )}
+
         <Link
           href="/"
           className="tablet:mt-1 mt-3"
         >
           <Button
-            variant="primary"
+            variant={canRetry ? 'secondary' : 'primary'}
             className="h-11.5 rounded-sm px-8"
           >
             <span className="font-body2-heading">홈으로 이동하기</span>

@@ -87,7 +87,8 @@ export const conceptNoteCommentErrorState = (
     case 'CONCEPT_NOTE_COMMENT_FREE_NOT_ELIGIBLE':
       return {
         status: 'unavailable',
-        message: '무료 AI 의견은 첫 개념노트를 처음 저장했을 때 한 번만 받을 수 있어요',
+        message:
+          '무료 AI 의견은 첫 개념노트를 처음 저장했을 때 한 번만 받을 수 있어요',
         access,
       };
     case 'CONCEPT_NOTE_COMMENT_MEDIA_UNAVAILABLE':
@@ -144,7 +145,7 @@ const toViewState = (
   if (comment.retryAllowed) {
     return {
       status: 'not-generated',
-      message: '지금 저장한 노트에 AI 코멘트를 요청할 수 있어요',
+      message: '저장한 노트에 AI 코멘트를 요청할 수 있어요',
       access,
     };
   }

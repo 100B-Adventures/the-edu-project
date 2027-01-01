@@ -417,7 +417,8 @@ export const AdminQuestionBank = () => {
                   등급 기준표 등록
                 </h2>
                 <p className="text-ui-choice text-gray-9 mt-1 leading-5">
-                  기준표가 붙으면 학생에게 실측 등급과 표준점수가 표시됩니다.
+                  기준표가 붙으면 학생에게 시험 결과 등급과 표준점수가
+                  표시됩니다.
                 </p>
                 <Select
                   value={examId ? String(examId) : ''}

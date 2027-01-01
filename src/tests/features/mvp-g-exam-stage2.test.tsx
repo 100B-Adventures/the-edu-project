@@ -33,23 +33,23 @@ const predicted: ExamAnalysis = {
   realDataLinked: false,
   referenceOnly: true,
   realDataFollowUpRequired: true,
-  dataNotice: 'AI 예측이며 실측이 아닙니다.',
+  dataNotice: '풀이 기록으로 예측한 등급입니다.',
   gradeBasis: 'PREDICTED',
   standardScore: null,
   confidence: '낮음',
-  adjustmentReason: '기존 규칙 기준선을 유지했습니다.',
+  adjustmentReason: '정해진 계산 방식의 범위를 그대로 보여 드려요.',
   totalQuestions: 10,
   answerResults: [{ questionNo: 1, correct: true }],
 };
 
 describe('MVP-G 2단계 시험 분석', () => {
-  it('예측은 범위, 실측 아님, 근거 3줄을 펼쳐서 표시한다', () => {
+  it('예측은 범위, 확정 등급 아님, 근거 3줄을 펼쳐서 표시한다', () => {
     render(<ExamAnalysisCard analysis={predicted} />);
 
     const grade = screen.getByTestId('exam-grade-result');
     expect(grade).toHaveTextContent('2~4등급');
     expect(screen.getByText('AI 예측', { exact: true })).toBeVisible();
-    expect(screen.getByText('실측 아님', { exact: true })).toBeVisible();
+    expect(screen.getByText('확정 등급 아님', { exact: true })).toBeVisible();
     expect(screen.getByText('신뢰 낮음', { exact: true })).toBeVisible();
 
     const evidence = screen.getByTestId('exam-prediction-evidence');
@@ -83,6 +83,6 @@ describe('MVP-G 2단계 시험 분석', () => {
       '2~3등급'
     );
     expect(screen.getByText('표준점수 128', { exact: true })).toBeVisible();
-    expect(screen.queryByText('실측 아님', { exact: true })).toBeNull();
+    expect(screen.queryByText('확정 등급 아님', { exact: true })).toBeNull();
   });
 });

@@ -189,15 +189,13 @@ describe('학생 성과 학습 지도 대량 데이터 접기', () => {
       weeklySummary.compareDocumentPosition(rewards) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    expect(weeklySummary).toHaveTextContent('집계 미지원');
+    expect(weeklySummary).toHaveTextContent('아직 볼 수 없어요');
     expect(weeklySummary).toHaveTextContent('2');
     expect(
       screen.getByTestId('student-results-weekly-timeline-unsupported')
-    ).toHaveTextContent('일별 풀이 추이집계 미지원');
+    ).toHaveTextContent('일별 풀이 추이아직 볼 수 없어요');
     expect(screen.queryByLabelText('이번 주 풀이 기록')).toBeNull();
-    expect(
-      screen.queryByText(/오픈챌린지|응시장|포인트|학습 보상/)
-    ).toBeNull();
+    expect(screen.queryByText(/오픈챌린지|응시장|포인트|학습 보상/)).toBeNull();
     expect(rewards).not.toHaveTextContent('120');
   });
 
@@ -241,11 +239,11 @@ describe('학생 성과 학습 지도 대량 데이터 접기', () => {
     expect(summary).toHaveTextContent('푼 문제');
     expect(summary).toHaveTextContent('해설 안 보고 맞힘');
     expect(summary).toHaveTextContent('연속 일수');
-    expect(summary).toHaveTextContent('집계 미지원');
+    expect(summary).toHaveTextContent('아직 볼 수 없어요');
     expect(summary).toHaveTextContent('2');
     expect(
       screen.getByTestId('student-results-weekly-timeline-unsupported')
-    ).toHaveTextContent('일별 풀이 추이집계 미지원');
+    ).toHaveTextContent('일별 풀이 추이아직 볼 수 없어요');
     expect(screen.queryByLabelText('이번 주 풀이 기록')).toBeNull();
     expect(
       learningMap.compareDocumentPosition(summary) &

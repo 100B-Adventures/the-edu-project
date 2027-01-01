@@ -14,7 +14,10 @@ export default function ErrorPage() {
 
   return (
     <main className="bg-gray-white mx-auto flex h-[calc(100vh-var(--spacing-header-height))] w-full items-center justify-center">
-      <InviteErrorContent reason={reason} />
+      <InviteErrorContent
+        reason={reason}
+        token={searchParams.get('token')}
+      />
     </main>
   );
 }

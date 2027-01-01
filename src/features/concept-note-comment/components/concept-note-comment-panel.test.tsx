@@ -134,7 +134,7 @@ describe('ConceptNoteCommentPanel', () => {
       <ConceptNoteCommentPanel
         state={{
           status: 'not-generated',
-          message: '지금 저장한 노트에 AI 코멘트를 요청할 수 있어요',
+          message: '저장한 노트에 AI 코멘트를 요청할 수 있어요',
           access: { remaining: 1, limit: 1, periodLabel: '무료 첫 노트' },
         }}
         onRequest={request}
@@ -178,7 +178,8 @@ describe('ConceptNoteCommentPanel', () => {
       <ConceptNoteCommentPanel
         state={{
           status: 'unavailable',
-          message: '오늘 AI 코멘트 3번을 다 썼어요. 이 노트는 선생님이 먼저 봐요',
+          message:
+            '오늘 AI 코멘트 3번을 다 썼어요. 이 노트는 선생님이 먼저 봐요',
           access: { remaining: 0, limit: 3, periodLabel: '오늘' },
         }}
         onRetry={vi.fn()}
