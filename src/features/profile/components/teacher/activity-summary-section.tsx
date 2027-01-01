@@ -43,11 +43,11 @@ export default function ActivitySummarySection({
   }));
 
   return (
-    <div className="flex justify-between">
+    <div className="flex flex-wrap justify-between gap-x-3">
       {summaryList.map((summary) => (
         <div
           key={summary.key}
-          className="space-y-2 p-1"
+          className="space-y-2 p-1 whitespace-nowrap"
         >
           <div className="text-key-color-primary flex items-baseline justify-center gap-1">
             <span className="font-title-heading">{summary.value}</span>
