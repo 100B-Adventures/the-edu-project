@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
 import Link from 'next/link';
@@ -30,9 +31,12 @@ const LoginFormtwStyles = {
 
 export default function LoginForm({
   embedded = false,
+  underSubmit,
 }: {
   /** 로그인 카드 안 보조 진입(시안 3.1.9 pub.login). 소셜 단추·머리말·구분선은 카드가 그린다. */
   embedded?: boolean;
+  /** 로그인 단추 바로 아래에 놓는 것(오독공 카드의 비밀번호 찾기). */
+  underSubmit?: ReactNode;
 } = {}) {
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get('token');
@@ -144,6 +148,8 @@ export default function LoginForm({
         >
           {isLoading ? '로그인 중...' : '계속'}
         </Button>
+
+        {underSubmit}
 
         {/* 셸 켜짐(오독공)은 이메일 새 가입 길이 없다(D-192). */}
         {isMvpHShellEnabled() ? null : (

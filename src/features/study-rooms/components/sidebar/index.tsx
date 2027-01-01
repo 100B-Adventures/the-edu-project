@@ -25,12 +25,16 @@ import { StudyroomStatusToggle } from '@/shared/components/ui';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PRIVATE } from '@/shared/constants';
 import { useRole } from '@/shared/hooks/use-role';
-import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
+import {
+  isMvpHShellEnabled,
+  isMvpHSliceEnabled,
+} from '@/shared/lib/mvp-h-slice';
 import { Info } from 'lucide-react';
 
 import { useInvitationQuery } from '../../hooks/use-invitation-query';
 import { useToggleInvitation } from '../../hooks/use-toggle-invitation';
 import { StudyRoomDetail } from '../../model';
+import { StudentInviteButton } from '../student-invitation/student-invite-button';
 import { StudyRoomClassLinks } from './class-links';
 import { StudyroomSidebarHeader } from './header';
 import { InfoTooltipToast } from './info-tooltip';
@@ -244,7 +248,13 @@ export const StudyroomSidebar = ({
         )}
 
         {/* 학생 초대 버튼 - 선생님만 노출 */}
-        {canManage && (
+        {canManage && isMvpHShellEnabled() && (
+          <StudentInviteButton
+            studyRoomId={studyRoomId}
+            variant="key"
+          />
+        )}
+        {canManage && !isMvpHShellEnabled() && (
           <div className="flex flex-col gap-4">
             <SidebarButton
               onClick={handleCopyInviteLink}
@@ -268,6 +278,7 @@ export const StudyroomSidebar = ({
                     readOnly
                     value={inviteResult.link}
                     aria-label="학생 초대 링크"
+                    data-clarity-mask="true"
                     onFocus={(e) => e.currentTarget.select()}
                     className="border-line-line1 rounded-card min-h-touch-min w-full border px-3"
                   />

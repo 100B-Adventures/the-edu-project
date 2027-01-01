@@ -95,6 +95,7 @@ describe('새로운 기능 카드 계약', () => {
 
   it.each([
     ['/login', ''],
+    ['/find-pw', ''],
     ['/register', ''],
     ['/welcome', ''],
     ['/onboarding', ''],

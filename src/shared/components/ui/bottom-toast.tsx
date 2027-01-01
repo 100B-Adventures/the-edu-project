@@ -62,6 +62,8 @@ type ToastOptions = {
   persist?: boolean;
   /** true 면 다른 알림이 덮어도 다시 띄운다. 학생이 닫거나 dismissBottomToast(toastId) 를 부르면 끝난다. */
   keep?: boolean;
+  /** true 면 알림 글을 세션 녹화에서 가린다. */
+  sensitive?: boolean;
 };
 
 /**
@@ -99,6 +101,7 @@ export const showBottomToast = (
         else restoreHeld();
       }}
       avoidPhoto={options.photo}
+      sensitive={options.sensitive}
     />
   );
   const duration = options.action ? 8000 : 3000;

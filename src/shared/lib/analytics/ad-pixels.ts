@@ -35,7 +35,7 @@ const STUDENT_PATHS = [
   '/profile/student',
   '/open-challenge',
 ];
-const NON_LANDING_PATHS = ['/login', '/admin'];
+const NON_LANDING_PATHS = ['/login', '/find-pw', '/admin'];
 // 경로 자체에 초대 토큰이 들어가는 자리. Meta·당근은 페이지 주소를 그대로 받는다.
 export const TOKEN_PATHS = ['/invite', '/friends/challenge'];
 export const TOKEN_QUERY = /token|invite|code|secret/i;
@@ -45,6 +45,10 @@ export const TOKEN_QUERY = /token|invite|code|secret/i;
  */
 export const PAYMENT_FAIL_PATH = '/checkout';
 export const PAYMENT_FAIL_CODE = /^[A-Z][A-Z0-9_]*$/;
+// 이름에 invite 가 있지만 값은 수업 번호다(서버 알림의 이동 주소). 이 이름 하나만 정확히 뺀다.
+export const NON_TOKEN_QUERY_KEY = 'inviteStudyRoomId';
+export const isTokenQueryKey = (key: string) =>
+  key !== NON_TOKEN_QUERY_KEY && TOKEN_QUERY.test(key);
 const COURSE_LEARN_PATH = /^\/courses\/[^/]+\/learn(\/|$)/;
 const AD_ELIGIBLE_ROLES = new Set([
   'ROLE_TEACHER',
@@ -72,7 +76,7 @@ export const isTokenBearingUrl = (
         pathname === PAYMENT_FAIL_PATH &&
         key === 'code' &&
         PAYMENT_FAIL_CODE.test(value);
-      if (TOKEN_QUERY.test(key) && !paymentFailCode) return true;
+      if (isTokenQueryKey(key) && !paymentFailCode) return true;
       if (!value.startsWith('/') || value.startsWith('//')) return false;
       const inner = new URL(value, 'https://internal.invalid');
       return isTokenBearingUrl(inner.pathname, inner.search);

@@ -79,37 +79,10 @@ export type Invitation = {
   studentResponseList: string[];
 };
 
-export type InviteSuccess = {
-  email: string;
-  name: string;
-  role: Role;
-};
-
-export type InviteFailure = {
-  email: string;
-  name: string;
-  reason: string;
-};
-
-export type MemberInvitation = {
-  successEmailList: InviteSuccess[];
-  failEmailList: InviteFailure[];
-};
-
 export interface StudyRoomClient {
   get: typeof api.private.get;
   post: typeof api.private.post;
   delete: typeof api.private.delete;
-}
-
-export interface InvitationPayload {
-  studyRoomId: number;
-  emails: string[];
-}
-
-export interface SearchInvitationPayload {
-  studyRoomId: number;
-  keyword: string;
 }
 
 export interface DeleteStudyRoomPayload {

@@ -4,6 +4,7 @@ import { type ChangeEvent, useRef, useState } from 'react';
 
 import { useGetTeacherHomeworkList } from '@/features/homework/hooks/teacher/useTeacherHomeworkQuries';
 import { useGetTeacherNotesList } from '@/features/study-notes/hooks';
+import { LessonInviteRow } from '@/features/study-rooms/components/student-invitation/lesson-invite-row';
 import { Skeleton } from '@/shared/components/loading';
 import {
   Button,
@@ -11,6 +12,7 @@ import {
   Input,
   showBottomToast,
 } from '@/shared/components/ui';
+import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import {
   CalendarDays,
   Camera,
@@ -222,6 +224,7 @@ export const TeacherLesson = ({ studyRoomId }: TeacherLessonProps) => {
           판서 사진 올리기
         </Button>
       </div>
+      {isMvpHShellEnabled() && <LessonInviteRow studyRoomId={studyRoomId} />}
       {shareResult && (
         <div
           role="status"

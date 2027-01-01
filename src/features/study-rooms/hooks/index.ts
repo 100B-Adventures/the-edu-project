@@ -7,7 +7,6 @@ import {
 import { createStudentStudyRoomHooks } from '@/features/study-rooms/hooks/room.query.hooks.student';
 import { createTeacherStudyRoomHooks } from '@/features/study-rooms/hooks/room.query.hooks.teacher';
 
-export { useInvitationController } from '@/features/study-rooms/hooks/useInvitationController';
 export {
   stepperReducer,
   createStepState,
@@ -24,9 +23,7 @@ export const { useStudentStudyRoomsQuery, useStudentStudyRoomDetailQuery } =
 export const {
   useTeacherStudyRoomsQuery,
   useTeacherStudyRoomDetailQuery,
-  useSearchInvitation,
   useCreateStudyRoom,
-  useSendInvitation,
   useRemoveMember,
   useTerminateMember,
   useResumeMember,

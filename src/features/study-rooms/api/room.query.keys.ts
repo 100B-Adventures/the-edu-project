@@ -15,10 +15,3 @@ export const InvitationTokenQueryKey = {
   detail: (studyRoomId: number) =>
     ['studyRooms', 'invitationToken', studyRoomId] as const,
 };
-
-// 학생 초대
-export const InvitationQueryKey = {
-  all: ['invitations'] as const,
-  search: (studyRoomId: number, keyword: string) =>
-    ['invitations', 'search', studyRoomId, keyword] as const,
-};

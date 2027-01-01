@@ -23,21 +23,6 @@ const RoomMemberListResponseAdapter = sharedSchema.response(
   dto.teacher.memberPage
 );
 
-// 선생님 - 초대 결과
-const InviteMembersResponseAdapter = sharedSchema.response(
-  z.object({
-    successEmailList: z.array(dto.teacher.inviteSuccess),
-    failEmailList: z.array(dto.teacher.inviteFail).optional(),
-  })
-);
-
-/* ─────────────────────────────────────────────────────
- * 선생님 - 초대 대상 검색
- * ────────────────────────────────────────────────────*/
-const StudyRoomSearchInviteeResponseAdapter = sharedSchema.response(
-  dto.search.invitee
-);
-
 /* ─────────────────────────────────────────────────────
  * 선생님 - 멤버 다건 삭제 (DELETE /api/teacher/study-rooms/{id}/members)
  * 단건 삭제 (DELETE /api/teacher/study-rooms/{id}/members/{studentId})
@@ -69,10 +54,8 @@ const teacher = {
   cu: RoomCUDResponseAdapter,
   remove: RoomDeleteResponseAdapter,
   members: RoomMemberListResponseAdapter,
-  invite: InviteMembersResponseAdapter,
   removeMembers: RoomMembersBulkDeleteResponseSchema,
   removeMember: RoomMemberDeleteResponseSchema,
-  searchInvitee: StudyRoomSearchInviteeResponseAdapter,
 };
 
 const student = {
