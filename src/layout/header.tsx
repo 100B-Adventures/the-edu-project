@@ -71,7 +71,28 @@ const HeaderPointChip = ({ enabled }: { enabled: boolean }) => {
   );
 };
 
+/** 가입 끝내기(시안 pub.signup)는 갈 곳이 없어 로고만 둔다. */
+const SignupHeader = () => (
+  <header
+    className="h-header-height px-section-gap shell:px-8 fixed top-0 right-0 left-0 z-50 flex items-center bg-white"
+    data-global-header
+  >
+    <span
+      aria-label="오독공"
+      className="font-headline2-heading inline-flex items-baseline"
+    >
+      <span className="text-orange-9">오독</span>
+      <span className="text-gray-12">공</span>
+    </span>
+  </header>
+);
+
 export const Header = () => {
+  const pathname = usePathname();
+  return pathname === '/select-role' ? <SignupHeader /> : <AppHeader />;
+};
+
+const AppHeader = () => {
   const storedMember = useMemberStore((s) => s.member);
   // 서버 HTML 은 회원 없이 그려진다. 하이드레이션 도중 다른 조각이 먼저 회원을 채워도 첫 렌더는 서버와 같게 둔다(React #418).
   const hydrated = useHydrated();

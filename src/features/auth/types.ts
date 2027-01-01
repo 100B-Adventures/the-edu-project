@@ -1,3 +1,4 @@
+import type { AlimtalkConsentInput } from '@/entities/alimtalk-consent';
 import type { Role } from '@/entities/member';
 
 export type LoginBody = {
@@ -29,6 +30,8 @@ export type SignUpBody = {
 export type UpdateProfileBody = {
   name: string;
   role: Role;
+  /** 생략 = 번호 없이 가입. 학부모는 넣지 않는다. */
+  alimtalk?: AlimtalkConsentInput;
 };
 
 export type CheckPhoneNumberDuplicateQuery = {

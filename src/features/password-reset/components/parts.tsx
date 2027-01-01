@@ -26,15 +26,20 @@ export const Heading = ({
 
 export const ErrorText = ({
   id,
+  className,
   children,
 }: {
-  id: string;
+  id?: string;
+  className?: string;
   children: ReactNode;
 }) => (
   <p
     id={id}
     role="alert"
-    className="font-field-error text-gray-11 flex items-start gap-1.5"
+    className={cn(
+      'font-field-error text-gray-11 flex items-start gap-1.5 break-keep',
+      className
+    )}
   >
     <CircleAlert
       aria-hidden

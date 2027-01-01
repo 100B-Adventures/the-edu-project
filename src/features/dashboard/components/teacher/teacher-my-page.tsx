@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { isNotificationOn } from '@/entities/notification';
+import { AlimtalkConsentRow } from '@/features/alimtalk-consent/components/alimtalk-consent-row';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import { StudentAccountExit } from '@/features/mypage/student/components/student-account-exit';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
@@ -17,7 +18,10 @@ import { useInvitationQuery } from '@/features/study-rooms/hooks/use-invitation-
 import { useToggleInvitation } from '@/features/study-rooms/hooks/use-toggle-invitation';
 import { PageLayout } from '@/layout';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
-import { Button as UnstyledButton } from '@/shared/components/ui/button';
+import {
+  Button,
+  Button as UnstyledButton,
+} from '@/shared/components/ui/button';
 import { Toggle } from '@/shared/components/ui/toggle';
 import {
   DEFAULT_PROFILE_IMAGE,
@@ -87,7 +91,14 @@ const LinkRow = ({
 );
 
 /** 초대 링크 행 + 펼침(시안은 4줄 목록이라 처음엔 접혀 있고, 눌러야 펼친다). 코드 복사·링크 보내기·수업 고르기는 예전 카드 그대로(testid 유지). */
-export const TeacherInviteRow = ({ roomList }: { roomList: RoomList }) => {
+export const TeacherInviteRow = ({
+  roomList,
+  loadState = 'ready',
+}: {
+  roomList: RoomList;
+  /** 목록을 아직 못 받은 동안 "수업이 아직 없어요"를 보이지 않는다. */
+  loadState?: 'loading' | 'error' | 'ready';
+}) => {
   const [open, setOpen] = useState(false);
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
   const activeRoomId = selectedRoomId ?? roomList[0]?.id ?? null;
@@ -110,8 +121,15 @@ export const TeacherInviteRow = ({ roomList }: { roomList: RoomList }) => {
     ? `${typeof window !== 'undefined' ? window.location.origin : ''}/invite?token=${token}`
     : null;
 
-  const meta =
-    roomList.length === 0
+  const pendingText =
+    loadState === 'loading'
+      ? '불러오는 중이에요'
+      : loadState === 'error'
+        ? '수업을 불러오지 못했어요'
+        : null;
+  const meta = pendingText
+    ? pendingText
+    : roomList.length === 0
       ? '수업이 아직 없어요'
       : invitation.isPending
         ? '확인하는 중이에요'
@@ -198,7 +216,9 @@ export const TeacherInviteRow = ({ roomList }: { roomList: RoomList }) => {
             </label>
           )}
 
-          {roomList.length === 0 ? (
+          {pendingText ? (
+            <p className="text-gray-8 text-xs font-bold">{pendingText}</p>
+          ) : roomList.length === 0 ? (
             <>
               <div className="border-orange-4 text-orange-11 rounded-row p-card-pad border border-dashed bg-white text-center text-xs font-bold">
                 수업이 아직 없어서 코드를 만들 수 없어요
@@ -312,7 +332,7 @@ const NotifyToggleRow = ({
       </span>
       <Toggle
         aria-label={label}
-        className="data-[state=checked]:before:bg-orange-9 origin-right scale-125"
+        look="ink"
         checked={isNotificationOn(settings.data, category)}
         // 전체가 꺼진 상태의 두 요청이 겹치면 뒤 요청이 앞에서 켠 것을 끄므로 저장 중엔 모두 잠근다.
         disabled={settings.isLoading || update.isPending}
@@ -334,6 +354,9 @@ const NotifyCard = () => {
       title="알림"
       testId="teacher-notify-card"
     >
+      <li className="px-card-pad">
+        <AlimtalkConsentRow role="ROLE_TEACHER" />
+      </li>
       <NotifyToggleRow
         {...shared}
         label="선생님 핀"
@@ -369,6 +392,7 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
       ).size,
     [roomList]
   );
+  const roomsFailed = !rooms.data && rooms.isError;
   const roomMeta = !rooms.data
     ? '불러오는 중이에요'
     : studentCount > 0
@@ -432,19 +456,49 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
               href={PRIVATE.SETTINGS}
               testId="teacher-login-row"
             />
-            <LinkRow
-              icon={
-                <Building2
-                  aria-hidden
-                  className="size-5"
+            {roomsFailed ? (
+              <li
+                className={ROW}
+                data-testid="teacher-room-count"
+              >
+                <span className="text-gray-9 shrink-0">
+                  <Building2
+                    aria-hidden
+                    className="size-5"
+                  />
+                </span>
+                <RowText
+                  title="내 수업"
+                  meta="수업을 불러오지 못했어요"
                 />
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => void rooms.refetch()}
+                >
+                  다시 불러오기
+                </Button>
+              </li>
+            ) : (
+              <LinkRow
+                icon={
+                  <Building2
+                    aria-hidden
+                    className="size-5"
+                  />
+                }
+                title="내 수업"
+                meta={roomMeta}
+                href={PRIVATE.DASHBOARD.TEACHER}
+                testId="teacher-room-count"
+              />
+            )}
+            <TeacherInviteRow
+              roomList={roomList}
+              loadState={
+                rooms.data ? 'ready' : roomsFailed ? 'error' : 'loading'
               }
-              title="내 수업"
-              meta={roomMeta}
-              href={PRIVATE.DASHBOARD.TEACHER}
-              testId="teacher-room-count"
             />
-            <TeacherInviteRow roomList={roomList} />
             <li
               className={ROW}
               data-testid="teacher-settlement-row"

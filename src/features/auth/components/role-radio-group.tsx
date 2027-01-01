@@ -39,46 +39,77 @@ type RoleRadioGroupProps = Omit<
   'onValueChange' | 'onChange'
 > & {
   onChange: (value: Role) => void;
+  /** compact = 가입 끝내기 화면(시안 pub.signup): 학생·선생님·학부모 세 칸. */
+  layout?: 'default' | 'compact';
 };
+
+const ROLE_ITEMS = {
+  ROLE_TEACHER: {
+    label: '선생님',
+    src: '/character/img_signup_type01.png',
+    width: 100,
+    height: 124,
+  },
+  ROLE_STUDENT: {
+    label: '학생',
+    src: '/character/img_signup_type02.png',
+    width: 108,
+    height: 124,
+  },
+  ROLE_PARENT: {
+    label: '학부모',
+    src: '/character/img_signup_type03.png',
+    width: 132,
+    height: 120,
+  },
+} as const;
+
+const ORDER = {
+  default: ['ROLE_TEACHER', 'ROLE_STUDENT', 'ROLE_PARENT'],
+  compact: ['ROLE_STUDENT', 'ROLE_TEACHER', 'ROLE_PARENT'],
+} as const;
 
 export const RoleRadioGroup = ({
   className,
   onChange,
+  layout = 'default',
   ...props
 }: RoleRadioGroupProps) => {
+  const compact = layout === 'compact';
   return (
     <RadioGroupPrimitives.Root
-      className={cn('flex gap-6', className)}
+      className={cn(
+        compact ? 'gap-content-gap grid grid-cols-3' : 'flex gap-6',
+        className
+      )}
       onValueChange={onChange}
       {...props}
     >
-      <RoleRadioGroupItem value="ROLE_TEACHER">
-        <Image
-          width={100}
-          height={124}
-          src="/character/img_signup_type01.png"
-          alt="선생님"
-        />
-        선생님
-      </RoleRadioGroupItem>
-      <RoleRadioGroupItem value="ROLE_STUDENT">
-        <Image
-          width={108}
-          height={124}
-          src="/character/img_signup_type02.png"
-          alt="학생"
-        />
-        학생
-      </RoleRadioGroupItem>
-      <RoleRadioGroupItem value="ROLE_PARENT">
-        <Image
-          width={132}
-          height={120}
-          src="/character/img_signup_type03.png"
-          alt="학부모"
-        />
-        학부모
-      </RoleRadioGroupItem>
+      {ORDER[layout].map((role) => {
+        const item = ROLE_ITEMS[role];
+        return (
+          <RoleRadioGroupItem
+            key={role}
+            value={role}
+            className={cn(
+              compact &&
+                'rounded-section tablet:h-32 h-28 w-full justify-end gap-1 py-2 font-bold',
+              // 시안 pub.signup: 고른 칸은 검정 테두리, 안 고른 글자도 진하게.
+              compact &&
+                'text-text-main hover:border-odok-ink data-[state=checked]:border-odok-ink data-[state=checked]:outline-odok-ink hover:bg-white data-[state=checked]:bg-white data-[state=checked]:shadow-none'
+            )}
+          >
+            <Image
+              width={item.width}
+              height={item.height}
+              src={item.src}
+              alt=""
+              className={cn(compact && 'tablet:h-20 h-16 w-auto')}
+            />
+            {item.label}
+          </RoleRadioGroupItem>
+        );
+      })}
     </RadioGroupPrimitives.Root>
   );
 };
