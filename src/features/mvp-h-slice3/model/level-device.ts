@@ -104,3 +104,15 @@ export const queueUnclaimed = (memberId: number, token: string) => {
   dropUnclaimed(token);
   saveUnclaimed([...readUnclaimed(), { token, memberId }]);
 };
+
+/** 탈퇴한 회원은 돌아오지 않으니 못 이은 토큰도 지운다. */
+export const dropUnclaimedOf = (memberId: number) =>
+  saveUnclaimed(readUnclaimed().filter((item) => item.memberId !== memberId));
+
+const FRESH_KEY = 'odokgong.level.fresh-start';
+
+/** 만료 화면에서 "새 레벨 테스트 시작"을 눌렀다. 시작이 끝날 때까지 새로 고침해도 남는다. */
+export const markFreshStart = () => window.localStorage.setItem(FRESH_KEY, '1');
+export const hasFreshStart = () =>
+  window.localStorage.getItem(FRESH_KEY) !== null;
+export const clearFreshStart = () => window.localStorage.removeItem(FRESH_KEY);

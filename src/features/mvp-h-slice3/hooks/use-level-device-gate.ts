@@ -5,7 +5,7 @@ import { useContext, useEffect, useState } from 'react';
 import { SessionProviderContext } from '@/providers/session/session-context';
 
 import { adoptLevelDevice } from '../api/adopt-level-device';
-import { hasLevelDeviceData } from '../model/level-device';
+import { discardLevelDevice, hasLevelDeviceData } from '../model/level-device';
 
 /** 회원 번호, 비회원은 null, 아직 모르면 undefined(읽지도 지우지도 않는다). */
 const useViewer = (): number | null | undefined => {
@@ -37,12 +37,14 @@ export const useLevelDeviceGate = () => {
       setOpened(undefined);
       return;
     }
-    void adoptLevelDevice(viewer, role).then((adopted) => {
-      if (!active) return;
-      if (adopted === 'ready') setOpened(viewer);
-      else if (adopted === 'foreign') setForeign(true);
-      else setFailed(true);
-    });
+    void adoptLevelDevice(viewer, role)
+      .then((adopted) => {
+        if (!active) return;
+        if (adopted === 'ready') setOpened(viewer);
+        else if (adopted === 'foreign') setForeign(true);
+        else setFailed(true);
+      })
+      .catch(() => active && setFailed(true));
     return () => {
       active = false;
     };
@@ -64,6 +66,14 @@ export const useLevelDeviceGate = () => {
           : ('checking' as const),
     // 확인에 실패했을 때만 읽는다(브라우저에서만 생기는 상태).
     saved: (failed || sessionError) && hasLevelDeviceData(),
+    // 선생님은 레벨 테스트를 볼 수 없다(LevelGuestShell 의 막힘 화면과 같은 규칙).
+    startNew:
+      role === 'ROLE_TEACHER'
+        ? undefined
+        : () => {
+            discardLevelDevice();
+            setAttempt((current) => current + 1);
+          },
     retry: () => {
       if (sessionError) void session?.refresh();
       else setAttempt((current) => current + 1);

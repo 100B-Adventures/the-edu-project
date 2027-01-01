@@ -16,6 +16,7 @@ import {
   dropLevelGuestToken,
   enforceLevelOwner,
   queueUnclaimed,
+  readLevelOwner,
   saveLevelOwner,
   storedLevelGuestToken,
 } from '../model/level-device';
@@ -33,7 +34,7 @@ const claimOnce = async (memberId: number, testId: number) => {
     // 다른 계정이 가져간 기록은 버린다. 그래야 같은 요청을 되풀이하지 않는다.
     if (isAxiosError(error) && error.response?.status === 409) {
       discardLevelDevice();
-    } else if (!isFinalRefusal(error)) {
+    } else if (!isFinalRefusal(error) && readLevelOwner() !== undefined) {
       // 통신 문제면 아직 안 이어진 것으로 남긴다. 로그아웃해도 이 회원이 돌아오면 다시 잇는다.
       queueUnclaimed(memberId, token);
       saveLevelOwner(memberId);

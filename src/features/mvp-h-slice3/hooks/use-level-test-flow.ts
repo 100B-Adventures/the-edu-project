@@ -13,8 +13,11 @@ import {
 } from '../model/guest-level-result';
 import {
   LEVEL_RESUME_KEY,
+  clearFreshStart,
   dropLevelGuestToken,
   enforceLevelOwner,
+  hasFreshStart,
+  markFreshStart,
   saveLevelOwner as saveStartOwner,
 } from '../model/level-device';
 import type {
@@ -129,7 +132,6 @@ const ownerOf = (
 
 export const useLevelTestFlow = () => {
   const startedAtRef = useRef(Date.now());
-  const freshRef = useRef(false);
   const sessionContext = useContext(SessionProviderContext);
   const sessionRef = useRef(sessionContext);
   sessionRef.current = sessionContext;
@@ -272,12 +274,12 @@ export const useLevelTestFlow = () => {
       if (owner !== undefined) saveStartOwner(owner);
       let nextSession = await slice3Repository.startLevel(input);
       // 만료 화면에서 새로 시작했는데 서버가 이미 제출한 테스트를 돌려주면, 새 토큰으로 다시 시작한다.
-      if (freshRef.current && nextSession.status === 'SUBMITTED') {
+      if (hasFreshStart() && nextSession.status === 'SUBMITTED') {
         dropLevelGuestToken();
         saveStartOwner(ownerOf(viewer) ?? null);
         nextSession = await slice3Repository.startLevel(input);
       }
-      freshRef.current = false;
+      clearFreshStart();
       // 로그인한 학생이면 이 레벨 테스트를 내 것으로 승계한다(오늘 화면 단계 배지가 읽는다). 실패는 흐름을 막지 않는다.
       if (viewer?.status === 'authenticated') {
         void claimStartedTest(viewer.member?.id);
@@ -511,7 +513,8 @@ export const useLevelTestFlow = () => {
 
   /** unlessSubmitted: 만료 화면의 새 시작. 제출 전 테스트는 그대로 이어 쓴다. newToken: 같은 토큰에는 서버가 지난 테스트를 돌려주므로, 다시 받기는 토큰을 새로 받는다(A214). */
   const restart = ({ newToken = false, unlessSubmitted = false } = {}) => {
-    freshRef.current = unlessSubmitted;
+    if (unlessSubmitted) markFreshStart();
+    else clearFreshStart();
     if (newToken) dropLevelGuestToken();
     window.localStorage.removeItem(LEVEL_RESUME_KEY);
     testIdRef.current = null;

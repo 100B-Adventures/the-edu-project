@@ -144,8 +144,10 @@ describe('K1 학생이 아닌 계정', () => {
     mocks.claimStoredLevel.mockRejectedValueOnce(httpError(403));
     const teacher = open(as(9, 'ROLE_TEACHER'));
     expect(
-      await screen.findByText('학생 계정에서 이어 볼 수 있어요')
+      await screen.findByText('이 기기에 남은 레벨 테스트가 있어요')
     ).toBeVisible();
+    // 선생님은 레벨 테스트를 볼 수 없으니 새로 시작하는 단추가 없다.
+    expect(screen.queryByRole('button', { name: '새로 시작하기' })).toBeNull();
     expect(mocks.levelProblems).not.toHaveBeenCalled();
     expect(owner()).toContain('"memberId":null');
     teacher.unmount();
@@ -165,6 +167,55 @@ describe('K1 학생이 아닌 계정', () => {
     await waitFor(() => expect(mocks.levelProblems).toHaveBeenCalled());
     expect(owner()).toContain('"memberId":null');
     expect(unclaimed()).toBe('[]');
+  });
+});
+
+describe('N1 볼 수 있는 계정이 남은 기록에 막힘', () => {
+  it('N1 확인을 받은 뒤에만 지우고 새로 시작한다', async () => {
+    left(null);
+    open(as(9, 'ROLE_PARENT'));
+    fireEvent.click(
+      await screen.findByRole('button', { name: '새로 시작하기' })
+    );
+    expect(
+      screen.getByText('남은 레벨 테스트 기록이 사라집니다.')
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '취소' }));
+    expect(window.localStorage.getItem(TOKEN)).toBe('token-before');
+    fireEvent.click(screen.getByRole('button', { name: '새로 시작하기' }));
+    fireEvent.click(screen.getByTestId('level-foreign-confirm'));
+    expect(window.localStorage.getItem(TOKEN)).toBeNull();
+    expect(
+      (await screen.findAllByText(/오독공이 받는 학생/)).length
+    ).toBeGreaterThan(0);
+    expect(mocks.levelProblems).not.toHaveBeenCalled();
+  });
+});
+
+describe('N3 새로 고침 뒤의 새 시작', () => {
+  it('N3 만료 화면에서 누른 표시가 남아 옛 결과가 열리지 않고, 시작하면 지운다', async () => {
+    left(null);
+    mocks.startLevel
+      .mockResolvedValueOnce({ testId: 7, status: 'SUBMITTED' })
+      .mockResolvedValue({ testId: 8, status: 'IN_PROGRESS' });
+    mocks.levelProblems.mockResolvedValue(problems('IN_PROGRESS'));
+    const before = renderHook(() => useLevelTestFlow(), {
+      wrapper: ({ children }) => <Session who={guest}>{children}</Session>,
+    });
+    await waitFor(() =>
+      expect(before.result.current.loadingResume).toBe(false)
+    );
+    act(() => before.result.current.restart({ unlessSubmitted: true }));
+    before.unmount();
+
+    const flow = flowAs(guest);
+    await waitFor(() => expect(flow.current.loadingResume).toBe(false));
+    await act(() => flow.current.start(input));
+    expect(mocks.startLevel).toHaveBeenCalledTimes(2);
+    expect(window.localStorage.getItem(TOKEN)).not.toBe('token-before');
+    expect(
+      window.localStorage.getItem('odokgong.level.fresh-start')
+    ).toBeNull();
   });
 });
 
