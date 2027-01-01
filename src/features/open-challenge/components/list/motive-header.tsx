@@ -22,8 +22,8 @@ export const MotiveHeader = () => {
   const isAuth = status === 'authenticated';
 
   const { data: streak } = useMyStreakQuery({ enabled: isAuth });
-  const { data: level } = useMyLevelQuery();
-  const { data: wallet } = useMyPointWalletQuery();
+  const { data: level } = useMyLevelQuery({ enabled: isAuth });
+  const { data: wallet } = useMyPointWalletQuery({ enabled: isAuth });
 
   /* home_view 이벤트 — 데이터가 모두 로드된 뒤 1회 발화 */
   useEffect(() => {

@@ -6,10 +6,11 @@ import { useQuery } from '@tanstack/react-query';
 /* ─────────────────────────────────────────────────────
  * 내 레벨 조회 훅 (GET /api/common/me/level)
  * ────────────────────────────────────────────────────*/
-export const useMyLevelQuery = () =>
+export const useMyLevelQuery = (options?: { enabled?: boolean }) =>
   useQuery({
     queryKey: levelKeys.me(),
     queryFn: repository.getMyLevel,
+    enabled: options?.enabled ?? true,
   });
 
 /* ─────────────────────────────────────────────────────
