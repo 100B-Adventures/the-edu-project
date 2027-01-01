@@ -55,7 +55,7 @@ const GuestNavLink = ({ item }: { item: NavItem }) => {
 /** 승인 시안 level.html 의 비회원 앱 틀. 공개 탐색 링크와 로그인은 그대로 보존한다. */
 export const LevelGuestShell = ({
   children,
-  title = '58일 레벨 테스트',
+  title = '레벨 테스트',
   subtitle,
   backHref,
   guestFooter,
@@ -135,7 +135,7 @@ export const LevelGuestShell = ({
                 {levelItem && (
                   <>
                     <p className="font-caption-heading text-gray-8 mt-block-gap px-2">
-                      오독공 58일
+                      오독공
                     </p>
                     <GuestNavLink item={levelItem} />
                   </>

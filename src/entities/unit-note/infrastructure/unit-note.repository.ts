@@ -6,6 +6,7 @@ import type {
 } from '@/entities/unit-note/types';
 import { api } from '@/shared/api';
 import type { PresignBatchResponse } from '@/shared/components/editor';
+import { trackConceptNoteSave } from '@/shared/lib/analytics/funnel';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 import { z } from 'zod';
 
@@ -41,7 +42,12 @@ const appendPages = async (
     validated,
     options
   );
-  return unwrapEnvelope(response, dto.library);
+  const library = unwrapEnvelope(response, dto.library);
+  // 빈 쪽 넣기는 노트 저장으로 세지 않는다.
+  if (validated.pages.some((p) => p.handwriting || p.source === 'UPLOAD')) {
+    trackConceptNoteSave();
+  }
+  return library;
 };
 
 const updatePage = async (

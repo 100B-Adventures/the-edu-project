@@ -10,6 +10,10 @@ import type { CourseOrderCreateResult, CourseProduct } from '@/entities/course';
 import { useSession } from '@/providers/session/session-context';
 import { useOnline } from '@/shared/components/screen-state';
 import { Button } from '@/shared/components/ui/button';
+import {
+  trackBeginCheckout,
+  trackViewItem,
+} from '@/shared/lib/analytics/funnel';
 import { isAxiosError } from 'axios';
 
 import {
@@ -216,6 +220,9 @@ export const CheckoutPage = () => {
   }, [selectionKey]);
 
   const selected = products.find((item) => item.productId === productId);
+  useEffect(() => {
+    if (selected) trackViewItem('checkout', selected);
+  }, [selected]);
 
   const createOrder = async () => {
     // 결제할 수 없는 빌드에서는 주문 요청부터 내지 않는다.
@@ -260,6 +267,11 @@ export const CheckoutPage = () => {
         return null;
       }
       setOrderState({ key: startedKey, order: created });
+      trackBeginCheckout(created.orderId, {
+        productId,
+        price: created.amount,
+        planType: created.planType,
+      });
       return created;
     } catch (caught) {
       // 실패 응답도 늦게 오면 현재 선택과 무관하다: 오류 표시·로그인 이동을 하지 않는다.

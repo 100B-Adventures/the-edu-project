@@ -116,11 +116,11 @@ describe('레벨 테스트 화면 틀 (FDD 3.0.7 §19.6, T-FRM-05)', () => {
 
     expect(screen.getByTestId('level-guest-sidebar')).toBeVisible();
     expect(screen.getByTestId('level-guest-topbar')).toHaveTextContent(
-      '58일 레벨 테스트'
+      '레벨 테스트'
     );
     expect(
       screen.getByRole('navigation', { name: '공개 주요 메뉴' })
-    ).toHaveTextContent('홈커뮤니티전자책오독공 58일레벨 테스트');
+    ).toHaveTextContent('홈커뮤니티전자책오독공레벨 테스트');
     expect(screen.getAllByRole('link', { name: '로그인' })).toHaveLength(2);
   });
 });

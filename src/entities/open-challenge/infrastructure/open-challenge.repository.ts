@@ -36,6 +36,7 @@ import {
   type UserRanking,
 } from '@/entities/open-challenge/types';
 import { api } from '@/shared/api';
+import { trackSolveSubmit } from '@/shared/lib/analytics/funnel';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 import { z } from 'zod';
 
@@ -433,7 +434,11 @@ const submitChallengeAnswer = async (
     `/common/challenge-attempts/${attemptId}/answer`,
     validated
   );
-  return domain.answerResult.parse(unwrapEnvelope(response, dto.answerResult));
+  const result = domain.answerResult.parse(
+    unwrapEnvelope(response, dto.answerResult)
+  );
+  trackSolveSubmit();
+  return result;
 };
 
 /* ─────────────────────────────────────────────────────
@@ -660,7 +665,9 @@ const gradeChallengeAsGuest = async (
     `/public/challenges/${challengeId}/grade`,
     body
   );
-  return unwrapEnvelope(response, z.object({ correct: z.boolean() }));
+  const graded = unwrapEnvelope(response, z.object({ correct: z.boolean() }));
+  trackSolveSubmit();
+  return graded;
 };
 
 const sendGuestCoachMessage = async (

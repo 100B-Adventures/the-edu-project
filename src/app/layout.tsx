@@ -6,6 +6,7 @@ import Script from 'next/script';
 
 import { AdPixelsScript } from '@/app/_components/ad-pixels-script';
 import { DesktopSiteNotice } from '@/app/_components/desktop-site-notice';
+import { FirstTouchCapture } from '@/app/_components/first-touch-capture';
 import { Ga4Script } from '@/app/_components/ga4-script';
 import { PwaRegister } from '@/app/_components/pwa-register';
 import { StaleVersionReload } from '@/app/_components/stale-version-reload';
@@ -171,6 +172,7 @@ export default function RootLayout({
         </GlobalProvider>
         <PwaRegister />
         <Ga4Script />
+        <FirstTouchCapture />
         <StaleVersionReload />
         <Suspense fallback={null}>
           <WhatsNewCard />

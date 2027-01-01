@@ -16,28 +16,28 @@ const HABIT_AXES = [
   { key: 'note', name: '노트 습관', short: '노트' },
 ] as const;
 
-/** 시안 `.rx-plan`: 58일 네 구간(PRD AC-83d '1~58일 처방 네 구간'). */
+/** 시안 `.rx-plan`: 처방 네 단계(PRD AC-83d). 날짜 구간은 적지 않는다. */
 const PLAN_PHASES = [
   {
-    period: '1–7일 · 표시',
+    period: '1단계 · 표시',
     title: '조건에 번호 붙이기',
     body: '문제의 조건을 ①②③으로 끊고 빠진 조건 없이 옮겨요.',
     bar: 'bg-orange-9',
   },
   {
-    period: '8–21일 · 변환',
+    period: '2단계 · 변환',
     title: '말을 식으로 바꾸기',
     body: '하루 10문제에서 조건 문장과 대응하는 식을 한 줄로 남겨요.',
     bar: 'bg-odok-plan-2',
   },
   {
-    period: '22–42일 · 완결',
+    period: '3단계 · 완결',
     title: '풀이 끝 문장 쓰기',
     body: '답을 낸 뒤 왜 이 답인지 설명하고 한 번 검산해요.',
     bar: 'bg-odok-plan-3',
   },
   {
-    period: '43–58일 · 실전',
+    period: '4단계 · 실전',
     title: '시간 안에 반복하기',
     body: '주 2회 실전 세트로 같은 순서를 자동화해요.',
     bar: 'bg-odok-plan-4',
@@ -168,7 +168,7 @@ export const LevelResultHeading = ({
   const short = summary?.trim();
   const fallback =
     expectedGrade && targetGrade
-      ? `${expectedGrade}등급, 58일 뒤 ${targetGrade}등급을 노려요`
+      ? `${expectedGrade}등급, 다음 목표는 ${targetGrade}등급이에요`
       : '선생님과 다음 목표를 정해요';
   return (
     <h1 className="text-odok-level-title font-odok-heavy tracking-odok-level-title text-text-main leading-11 break-keep">
@@ -271,7 +271,7 @@ export const LevelResultReport = ({
           value={report.expectedGrade ? `${report.expectedGrade}등급` : null}
         />
         <KpiCell
-          label="58일 목표"
+          label="다음 목표"
           value={report.targetGrade ? `${report.targetGrade}등급` : null}
           accent
         />
@@ -442,7 +442,7 @@ export const LevelResultReport = ({
 
       <div className="gap-content-gap @container flex flex-col">
         <h2 className="font-headline2-heading text-text-main">
-          58일 처방 타임라인
+          단계별 공부 계획
         </h2>
         <p className="font-caption-normal text-gray-9">
           누구에게나 같은 기본 일정이에요.

@@ -14,6 +14,7 @@ import { BookOpen, Check, Clock, FileText, Target } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
 import { startEbookPdfDownload } from '../model/ebook-pdf';
+import { reportPurchase } from '../model/report-purchase';
 import type { Program } from '../model/types';
 
 type PayDoneStatus =
@@ -276,7 +277,15 @@ export const PayDonePage = () => {
     let active = true;
     const confirmAndWaitForAccess = async () => {
       try {
-        await slice3Repository.confirmOrder(paymentKey, orderKey, paid);
+        const confirmed = await slice3Repository.confirmOrder(
+          paymentKey,
+          orderKey,
+          paid
+        );
+        // 측정은 화면 진행을 기다리게 하지 않는다.
+        if (confirmed?.status === 'PAID') {
+          void reportPurchase(confirmed.orderId);
+        }
         if (!active) return;
         setStatus('activating');
         for (let attempt = 0; attempt < 5; attempt += 1) {

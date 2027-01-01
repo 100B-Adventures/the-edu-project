@@ -565,7 +565,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
       })
     ).toBeVisible();
     expect(screen.getByText('현재 위치')).toBeVisible();
-    expect(screen.getByText('58일 목표')).toBeVisible();
+    expect(screen.getByText('다음 목표')).toBeVisible();
     expect(screen.getByText('강점')).toBeVisible();
     expect(screen.getByText('우선 처방')).toBeVisible();
     expect(screen.getByText('3등급')).toBeVisible();
@@ -574,7 +574,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     expect(screen.getByText('C 노트')).toBeVisible();
     expect(screen.getByText(/AI 신뢰도 82%/)).toBeVisible();
     expect(screen.getByText('영역별 진단')).toBeVisible();
-    expect(screen.getByText('58일 처방 타임라인')).toBeVisible();
+    expect(screen.getByText('단계별 공부 계획')).toBeVisible();
     expect(screen.getAllByTestId('level-result-plan-phase')).toHaveLength(4);
     const habitCards = screen.getAllByTestId('level-result-habit-card');
     expect(habitCards).toHaveLength(4);
