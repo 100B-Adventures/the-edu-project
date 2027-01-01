@@ -146,6 +146,9 @@ export const LessonViewClient = ({ courseId }: { courseId: number }) => {
 
         {selected.isLocked ? (
           <LockedPanel
+            productPath={
+              course?.paymentRequired ? (course.productPath ?? null) : null
+            }
             isEnrolling={isEnrolling}
             onEnroll={() => enroll()}
           />
@@ -314,9 +317,12 @@ const LessonProblems = ({ problems }: { problems: LessonProblem[] }) => {
 };
 
 const LockedPanel = ({
+  productPath,
   isEnrolling,
   onEnroll,
 }: {
+  /** 결제 코스면 상품 화면 경로, 일반 코스면 null. */
+  productPath: string | null;
   isEnrolling: boolean;
   onEnroll: () => void;
 }) => (
@@ -324,20 +330,32 @@ const LockedPanel = ({
     <span className="bg-gray-1 text-text-sub2 flex size-14 items-center justify-center rounded-full">
       <Lock size={26} />
     </span>
-    <div className="flex flex-col gap-1">
-      <p className="font-body1-heading text-text-main">수강 신청하면 열려요</p>
+    <div className="flex flex-col gap-1 break-keep">
+      <p className="font-body1-heading text-text-main">
+        {productPath ? '결제하면 열려요' : '수강 신청하면 열려요'}
+      </p>
       <p className="font-caption-normal text-text-sub2 text-balance">
-        무료 맛보기 차시 이후 내용은 수강 신청 후 볼 수 있어요. 지금은 무료로
-        등록할 수 있어요.
+        {productPath
+          ? '무료 맛보기 차시 이후 내용은 결제한 뒤 볼 수 있어요.'
+          : '무료 맛보기 차시 이후 내용은 수강 신청 후 볼 수 있어요. 지금은 무료로 등록할 수 있어요.'}
       </p>
     </div>
-    <Button
-      size="medium"
-      disabled={isEnrolling}
-      onClick={onEnroll}
-    >
-      {isEnrolling ? '신청 중…' : '무료로 수강 신청하기'}
-    </Button>
+    {productPath ? (
+      <Button
+        asChild
+        size="medium"
+      >
+        <Link href={productPath}>상품 보기</Link>
+      </Button>
+    ) : (
+      <Button
+        size="medium"
+        disabled={isEnrolling}
+        onClick={onEnroll}
+      >
+        {isEnrolling ? '신청 중…' : '무료로 수강 신청하기'}
+      </Button>
+    )}
   </div>
 );
 

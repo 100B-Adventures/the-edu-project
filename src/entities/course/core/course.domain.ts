@@ -29,6 +29,10 @@ const CourseListItemSchema = z.object({
  * ────────────────────────────────────────────────────*/
 const CourseDetailSchema = CourseListItemSchema.extend({
   lessonCount: z.number(),
+  /** 결제해야 들을 수 있는 코스. */
+  paymentRequired: z.boolean(),
+  /** 결제 코스의 상품 화면 경로. 일반 코스는 null. */
+  productPath: z.string().nullable(),
 });
 
 /* ─────────────────────────────────────────────────────
