@@ -21,12 +21,16 @@ import { InviteNote, InviteSection } from './invite-parts';
 
 export const InviteEmailSection = ({
   studyRoomId,
+  sent,
+  onSentChange,
 }: {
   studyRoomId: number;
+  /** "요청을 보냈어요" 안내. 아래 목록에서 취소하면 지워야 해서 부모가 갖는다. */
+  sent: boolean;
+  onSentChange: (sent: boolean) => void;
 }) => {
   const [email, setEmail] = useState('');
   const [error, setError] = useState<InviteError | null>(null);
-  const [sent, setSent] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const create = useCreateJoinRequest(studyRoomId);
   const { sendOnboarding } = useUpdateTeacherOnboarding('INVITE_STUDENT');
@@ -35,7 +39,7 @@ export const InviteEmailSection = ({
     event.preventDefault();
     if (create.isPending) return;
     const value = email.trim().toLowerCase();
-    setSent(false);
+    onSentChange(false);
     if (value.length > 255 || !EMAIL_PATTERN.test(value)) {
       setError(inviteError('format'));
       inputRef.current?.focus();
@@ -45,7 +49,7 @@ export const InviteEmailSection = ({
     create.mutate(value, {
       onSuccess: () => {
         setEmail('');
-        setSent(true);
+        onSentChange(true);
         sendOnboarding();
         inputRef.current?.focus({ preventScroll: true });
       },
@@ -68,6 +72,7 @@ export const InviteEmailSection = ({
       <form
         noValidate
         onSubmit={submit}
+        data-clarity-mask="true"
         className="fold:flex-nowrap flex flex-wrap gap-2"
       >
         <Input

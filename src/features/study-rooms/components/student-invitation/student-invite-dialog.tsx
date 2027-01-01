@@ -10,10 +10,9 @@ import { Dialog } from '@/shared/components/ui/dialog';
 import { PRIVATE } from '@/shared/constants';
 import { ChevronDown, X } from 'lucide-react';
 
-import { InviteEmailSection } from './invite-email-section';
 import { InviteLinkSection } from './invite-link-section';
 import { InviteLoadError, InviteSkeleton } from './invite-parts';
-import { SentRequestsSection } from './sent-requests-section';
+import { InviteRequestSections } from './invite-request-sections';
 
 /**
  * 학생 초대 창(t.students·t.class·t.my 가 함께 쓴다). 위는 초대 링크, 아래는 이메일 요청과 보낸 요청.
@@ -79,7 +78,7 @@ export const StudentInviteDialog = ({
           </Button>
         </header>
         <Dialog.Description className="sr-only">
-          초대 링크를 보내거나 이메일로 참여 요청을 보냅니다.
+          초대 링크를 보내거나 이메일로 참여 요청을 보내요.
         </Dialog.Description>
         <div className="gap-section-gap flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-2 pb-7 sm:px-7">
           {rooms.isPending ? (
@@ -138,12 +137,8 @@ export const StudentInviteDialog = ({
                 studyRoomId={room.id}
               />
               <hr className="border-gray-3" />
-              <InviteEmailSection
-                key={`email-${room.id}`}
-                studyRoomId={room.id}
-              />
-              <SentRequestsSection
-                key={`sent-${room.id}`}
+              <InviteRequestSections
+                key={`requests-${room.id}`}
                 studyRoomId={room.id}
               />
             </>

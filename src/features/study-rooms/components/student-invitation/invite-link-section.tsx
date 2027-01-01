@@ -20,8 +20,8 @@ const toast = (message: string) =>
   showBottomToast(message, { plain: true, aboveTabBar: true });
 
 export const InviteLinkSection = ({ studyRoomId }: { studyRoomId: number }) => {
-  const invitation = useInvitationQuery(studyRoomId);
-  const toggle = useToggleInvitation(studyRoomId);
+  const invitation = useInvitationQuery(studyRoomId, { ownNotice: true });
+  const toggle = useToggleInvitation(studyRoomId, { ownNotice: true });
   // 복사 권한이 거부되면 전체 주소를 골라 둘 수 있게 보인다.
   const [copyFailed, setCopyFailed] = useState(false);
 
@@ -73,7 +73,7 @@ export const InviteLinkSection = ({ studyRoomId }: { studyRoomId: number }) => {
     >
       {invitation.isPending ? (
         <InviteSkeleton />
-      ) : invitation.isError ? (
+      ) : invitation.isError && !invitation.data ? (
         <InviteLoadError
           message="초대 링크를 불러오지 못했어요."
           onRetry={() => void invitation.refetch()}
@@ -81,7 +81,10 @@ export const InviteLinkSection = ({ studyRoomId }: { studyRoomId: number }) => {
       ) : token ? (
         <>
           <div className="fold:flex-nowrap flex flex-wrap gap-2">
-            <div className="bg-gray-2 text-gray-10 rounded-button h-control-md fold:basis-0 flex min-w-0 flex-1 basis-full items-center px-4 text-sm font-semibold">
+            <div
+              className="bg-gray-2 text-gray-10 rounded-button h-control-md fold:basis-0 flex min-w-0 flex-1 basis-full items-center px-4 text-sm font-semibold"
+              data-clarity-mask="true"
+            >
               <span className="truncate select-all">
                 {link.replace(/^https?:\/\//, '')}
               </span>
@@ -101,13 +104,21 @@ export const InviteLinkSection = ({ studyRoomId }: { studyRoomId: number }) => {
             </Button>
           </div>
           {copyFailed && (
-            <p className="text-gray-12 rounded-card bg-gray-2 p-3 text-sm break-all select-all">
+            <p
+              className="text-gray-12 rounded-card bg-gray-2 p-3 text-sm break-all select-all"
+              data-clarity-mask="true"
+            >
               {link}
             </p>
           )}
           <div className="text-gray-10 flex min-w-0 items-center gap-2 text-sm">
             <span className="shrink-0 font-bold">초대 코드</span>
-            <code className="min-w-0 flex-1 truncate select-all">{token}</code>
+            <code
+              className="min-w-0 flex-1 truncate select-all"
+              data-clarity-mask="true"
+            >
+              {token}
+            </code>
             <Button
               variant="ghost"
               size="compact"

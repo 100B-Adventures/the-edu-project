@@ -20,7 +20,12 @@ export const LessonInviteRow = ({ studyRoomId }: { studyRoomId: number }) => {
           {names ? `학생 ${names.length}명` : '학생'}
         </p>
         {names && names.length > 0 && (
-          <p className="text-gray-9 truncate text-sm">{names.join(', ')}</p>
+          <p
+            className="text-gray-9 truncate text-sm"
+            data-clarity-mask="true"
+          >
+            {names.join(', ')}
+          </p>
         )}
       </div>
       <StudentInviteButton

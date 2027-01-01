@@ -278,6 +278,7 @@ export const StudyroomSidebar = ({
                     readOnly
                     value={inviteResult.link}
                     aria-label="학생 초대 링크"
+                    data-clarity-mask="true"
                     onFocus={(e) => e.currentTarget.select()}
                     className="border-line-line1 rounded-card min-h-touch-min w-full border px-3"
                   />

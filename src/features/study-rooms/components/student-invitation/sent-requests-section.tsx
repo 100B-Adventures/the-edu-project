@@ -34,8 +34,10 @@ const toast = (message: string) =>
 
 export const SentRequestsSection = ({
   studyRoomId,
+  onCancelled,
 }: {
   studyRoomId: number;
+  onCancelled: () => void;
 }) => {
   const requests = useJoinRequestsQuery(studyRoomId);
   const cancel = useCancelJoinRequest(studyRoomId);
@@ -44,7 +46,10 @@ export const SentRequestsSection = ({
 
   const handleCancel = (requestId: number) =>
     cancel.mutate(requestId, {
-      onSuccess: () => toast('요청을 취소했어요'),
+      onSuccess: () => {
+        onCancelled();
+        toast('요청을 취소했어요');
+      },
       onError: (error) =>
         toast(
           getApiError(error)?.code === 'JOIN_REQUEST_ALREADY_ACCEPTED'
@@ -77,7 +82,11 @@ export const SentRequestsSection = ({
         </p>
       ) : (
         <>
-          <ul className="divide-gray-3 divide-y">
+          {/* 줄마다 이메일이나 학생 이름이 있다. 세션 녹화에 남기지 않는다. */}
+          <ul
+            className="divide-gray-3 divide-y"
+            data-clarity-mask="true"
+          >
             {(showAll ? items : items.slice(0, PAGE)).map((item) => (
               <li
                 key={item.id}

@@ -198,3 +198,47 @@ describe('분석 전송 주소 정리', () => {
     );
   });
 });
+
+describe('N5 inviteStudyRoomId 는 토큰이 아니다', () => {
+  const path = '/dashboard/teacher';
+
+  it('이 이름 하나만 막지 않고, 문서 안 가드도 전체 이동으로 바꾸지 않는다', () => {
+    expect(isTokenBearingUrl(path, '?inviteStudyRoomId=12')).toBe(false);
+    const page = run(`https://hongong.today${path}`);
+    history(page.fake).pushState({}, '', `${path}?inviteStudyRoomId=12`);
+    expect(page.assign).not.toHaveBeenCalled();
+    expect(page.pushState).toHaveBeenCalled();
+    expect(sanitizeAnalyticsUrl(`${path}?inviteStudyRoomId=12`)).toContain(
+      'inviteStudyRoomId=12'
+    );
+  });
+
+  it.each([
+    'token',
+    'invite',
+    'inviteCode',
+    'inviteToken',
+    'inviteStudyRoomIdx',
+    'InviteStudyRoomId',
+    'code',
+    'secret',
+  ])('%s 는 그대로 걸린다', (key) => {
+    expect(isTokenBearingUrl(path, `?${key}=abc`)).toBe(true);
+    const page = run(`https://hongong.today${path}`);
+    history(page.fake).pushState({}, '', `${path}?${key}=abc`);
+    expect(page.assign).toHaveBeenCalled();
+    expect(sanitizeAnalyticsUrl(`${path}?${key}=abc`)).not.toContain('abc');
+  });
+
+  it('토큰과 함께 있으면 여전히 막고, 문서 안 지우기도 토큰만 지운다', () => {
+    const search = '?inviteStudyRoomId=12&token=abc';
+    expect(isTokenBearingUrl(path, search)).toBe(true);
+    const sanitize = new Function(
+      'location',
+      `${sanitizeAnalyticsUrlScript()}return __sanitizeAnalyticsUrl;`
+    )({ href: `https://hongong.today${path}` }) as (url: string) => string;
+    expect(sanitize(`${path}${search}`)).toBe(
+      `https://hongong.today${path}?inviteStudyRoomId=12`
+    );
+  });
+});

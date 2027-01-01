@@ -599,6 +599,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                         type="button"
                         aria-label={`${room.studentName ?? room.name} 스터디룸 더 보기`}
                         aria-expanded={openMenuRoomId === room.id}
+                        data-room-menu={room.id}
                         onClick={() =>
                           setOpenMenuRoomId((current) =>
                             current === room.id ? null : room.id
@@ -630,6 +631,12 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                             size="none"
                             type="button"
                             onClick={() => {
+                              // 이 항목은 메뉴와 함께 사라진다. 창을 닫으면 돌아갈 자리를 메뉴 단추로 먼저 옮긴다.
+                              document
+                                .querySelector<HTMLElement>(
+                                  `[data-room-menu="${room.id}"]`
+                                )
+                                ?.focus();
                               setOpenMenuRoomId(null);
                               openInvite(room.id);
                             }}

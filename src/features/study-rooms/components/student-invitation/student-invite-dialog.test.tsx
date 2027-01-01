@@ -147,7 +147,8 @@ describe('학생 초대 창', () => {
       )
     );
     expect(server.get).toHaveBeenCalledWith(
-      '/teacher/study-rooms/12/invitation'
+      '/teacher/study-rooms/12/invitation',
+      { ownNotice: true }
     );
     expect(
       await screen.findByText('아직 보낸 요청이 없어요')
@@ -198,7 +199,8 @@ describe('학생 초대 창', () => {
     );
     expect(server.put).toHaveBeenCalledWith(
       '/teacher/study-rooms/11/invitation',
-      { enabled: false }
+      { enabled: false },
+      { ownNotice: true }
     );
     expect(
       await screen.findByText(
@@ -520,6 +522,7 @@ describe('입구', () => {
     wrap(<LessonInviteRow studyRoomId={12} />);
     expect(await screen.findByText('이준호, 박서연')).toBeInTheDocument();
     expect(screen.getByText('학생 2명')).toBeInTheDocument();
+    expect(masked(screen.getByText('이준호, 박서연'))).not.toBeNull();
     await user.click(screen.getByRole('button', { name: '학생 초대' }));
     expect(
       await screen.findByRole('combobox', {
@@ -555,5 +558,87 @@ describe('첫 수업 만들기: 어느 입구에서 열어도 수업 만들기 �
       await screen.findByRole('button', { name: '첫 수업 만들기' })
     );
     expect(nav.push).toHaveBeenCalledWith('/study-rooms/new');
+  });
+});
+
+const masked = (node: Element) => node.closest('[data-clarity-mask="true"]');
+
+describe('세션 녹화 가림(data-clarity-mask)', () => {
+  it('B1 초대 링크, 코드, 복사 실패 때 전체 주소, 이메일 칸을 가린다', async () => {
+    const { user } = await open();
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    });
+    await user.click(await screen.findByRole('button', { name: '링크 복사' }));
+    const full = await screen.findByText(
+      `${window.location.origin}/invite?token=sample-7f3k`
+    );
+    const short = screen.getByText(
+      `${window.location.host}/invite?token=sample-7f3k`
+    );
+    for (const node of [
+      full,
+      short,
+      screen.getByText('sample-7f3k'),
+      await emailBox(),
+    ]) {
+      expect(masked(node)).not.toBeNull();
+    }
+  });
+
+  it('B1 보낸 요청의 이메일과 학생 이름을 가린다', async () => {
+    requests = [
+      item(1),
+      item(2, { status: 'CONNECTED', email: null, studentName: '이준호' }),
+    ];
+    await open();
+    expect(
+      masked(await screen.findByText('student1@example.com'))
+    ).not.toBeNull();
+    expect(masked(screen.getByText('이준호 학생'))).not.toBeNull();
+  });
+});
+
+describe('보냄 안내와 실패 안내', () => {
+  it('N1 방금 보낸 요청을 취소하면 "요청을 보냈어요"를 지운다', async () => {
+    const { user } = await open();
+    await send(user, 'name@example.com');
+    await screen.findByText('요청을 보냈어요.');
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'name@example.com 요청 취소',
+      })
+    );
+    await waitFor(() =>
+      expect(screen.queryByText('요청을 보냈어요.')).not.toBeInTheDocument()
+    );
+  });
+
+  it('N4 읽어 둔 링크가 있으면 다시 읽기에 실패해도 링크를 계속 보인다', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, retryDelay: 1 } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <StudentInviteDialog onClose={vi.fn()} />
+      </QueryClientProvider>
+    );
+    await screen.findByRole('button', { name: '링크 복사' });
+    server.get.mockImplementation(async () => {
+      throw fail(500, 'X');
+    });
+    await client.refetchQueries();
+    const states = client.getQueryCache().getAll();
+    await waitFor(
+      () => expect(states.some((q) => q.state.status === 'error')).toBe(true),
+      { timeout: 15000 }
+    );
+    expect(
+      screen.getByRole('button', { name: '링크 복사' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('초대 링크를 불러오지 못했어요.')
+    ).not.toBeInTheDocument();
   });
 });
