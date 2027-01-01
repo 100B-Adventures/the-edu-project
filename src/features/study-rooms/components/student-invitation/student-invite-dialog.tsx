@@ -115,6 +115,7 @@ export const StudentInviteDialog = ({
                     onChange={(event) =>
                       setSelectedId(Number(event.target.value))
                     }
+                    data-clarity-mask="true"
                     className="focus-ring border-gray-4 text-gray-12 rounded-button h-control-md w-full appearance-none truncate border bg-white pr-11 pl-4 text-base font-semibold"
                   >
                     {list.map((item) => (

@@ -21,7 +21,11 @@ const toast = (message: string) =>
 
 export const InviteLinkSection = ({ studyRoomId }: { studyRoomId: number }) => {
   const invitation = useInvitationQuery(studyRoomId, { ownNotice: true });
-  const toggle = useToggleInvitation(studyRoomId, { ownNotice: true });
+  // 응답 전에 창이 닫혀도 실패는 알려야 해서 mutate 가 아니라 훅에 건다.
+  const toggle = useToggleInvitation(studyRoomId, {
+    ownNotice: true,
+    onError: () => toast('지금은 할 수 없어요. 잠시 뒤에 다시 해 주세요'),
+  });
   // 복사 권한이 거부되면 전체 주소를 골라 둘 수 있게 보인다.
   const [copyFailed, setCopyFailed] = useState(false);
 
@@ -34,7 +38,6 @@ export const InviteLinkSection = ({ studyRoomId }: { studyRoomId: number }) => {
   const setEnabled = (next: boolean) =>
     toggle.mutate(next, {
       onSuccess: () => toast(next ? '링크를 켰어요' : '링크를 껐어요'),
-      onError: () => toast('지금은 할 수 없어요. 잠시 뒤에 다시 해 주세요'),
     });
 
   const copy = async (text: string, done: string) => {

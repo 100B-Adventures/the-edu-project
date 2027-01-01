@@ -155,15 +155,23 @@ test('흐름 t.room: 교무실 진입 → 탭 → 프리뷰 → 학생 초대하
     });
   });
   await invite.click();
-  await expect(page.getByTestId('study-room-invite-result')).toContainText(
-    '복사하지 못했어요'
-  );
-  await expect(page.getByLabel('학생 초대 링크')).toHaveValue(
-    /\/invite\?token=/
-  );
+  if (opensDialog) {
+    const dialog = page.getByRole('dialog', { name: '학생 초대' });
+    await dialog.getByRole('button', { name: '링크 복사' }).click();
+    await expect(
+      dialog.getByText(/^https?:\/\/.+\/invite\?token=/)
+    ).toBeVisible();
+  } else {
+    await expect(page.getByTestId('study-room-invite-result')).toContainText(
+      '복사하지 못했어요'
+    );
+    await expect(page.getByLabel('학생 초대 링크')).toHaveValue(
+      /\/invite\?token=/
+    );
+  }
   await step(
     't.room',
-    '학생 초대하기 누름(복사 거부 → 링크 표시)',
+    '학생 초대 누름(복사 거부 → 링크 표시)',
     await shot(page, 't-room-4-invite-denied')
   );
   expect(probe.pageErrors, '처리 안 된 오류').toEqual([]);

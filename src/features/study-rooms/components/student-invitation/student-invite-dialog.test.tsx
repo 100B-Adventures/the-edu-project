@@ -139,6 +139,7 @@ describe('학생 초대 창', () => {
       name: '어느 수업에 초대할까요?',
     });
     expect(select).toHaveValue('11');
+    expect(select).toHaveAttribute('data-clarity-mask', 'true');
     await user.selectOptions(select, '12');
     await waitFor(() =>
       expect(server.get).toHaveBeenCalledWith(
@@ -640,5 +641,47 @@ describe('보냄 안내와 실패 안내', () => {
     expect(
       screen.queryByText('초대 링크를 불러오지 못했어요.')
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('켜고 끄기 실패 안내', () => {
+  const FAILED = '지금은 할 수 없어요. 잠시 뒤에 다시 해 주세요';
+  const failed = () =>
+    toasts.mock.calls.filter(([message]) => message === FAILED);
+  const press = async (closeFirst: boolean) => {
+    let reject!: (reason: unknown) => void;
+    server.put.mockImplementationOnce(
+      () => new Promise((_, no) => (reject = no))
+    );
+    const user = userEvent.setup();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <StudentInviteDialog onClose={vi.fn()} />
+      </QueryClientProvider>
+    );
+    await user.click(
+      await screen.findByRole('switch', { name: '초대 링크 켜기' })
+    );
+    await waitFor(() => expect(server.put).toHaveBeenCalled());
+    if (closeFirst) {
+      view.rerender(
+        <QueryClientProvider client={client}>{null}</QueryClientProvider>
+      );
+    }
+    reject(fail(500, 'X'));
+    await waitFor(() => expect(failed()).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(failed()).toHaveLength(1);
+  };
+
+  it('창이 열려 있으면 안내가 한 번만 나온다', async () => {
+    await press(false);
+  });
+
+  it('응답 전에 창을 닫아도 실패를 알린다', async () => {
+    await press(true);
   });
 });
