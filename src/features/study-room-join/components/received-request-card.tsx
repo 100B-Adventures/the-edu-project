@@ -43,7 +43,7 @@ const ReceivedRequestCard = ({
         alt=""
         width={64}
         height={64}
-        className="bg-gray-1 shell:row-span-2 shell:size-16 shell:self-center size-13 self-start rounded-full"
+        className="bg-gray-1 shell:size-16 shell:self-center row-span-2 size-13 self-start rounded-full"
       />
       <div className="shell:self-end wrap-anywhere min-w-0">
         <h2
@@ -59,7 +59,7 @@ const ReceivedRequestCard = ({
           {request.studyRoomName}
         </p>
       </div>
-      <p className="font-body2-normal text-text-sub1 shell:col-start-2 shell:col-end-3 shell:row-start-2 col-span-full mt-2">
+      <p className="font-body2-normal text-text-sub1 col-start-2 col-end-3 row-start-2 mt-2">
         수락하면 선생님이{' '}
         <b className="text-text-main">
           내 노트와 수업 문제 풀이, 최근 학습 기록
