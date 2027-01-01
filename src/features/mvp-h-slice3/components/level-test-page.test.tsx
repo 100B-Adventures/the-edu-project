@@ -13,6 +13,7 @@ import {
   RESULT_POLL_LIMIT,
   RESULT_POLL_MS,
 } from '../hooks/use-level-result-poll';
+import { saveLevelOwner } from '../model/level-device';
 import { LevelResultReport } from './level-result-report';
 import { LevelTestPage } from './level-test-page';
 
@@ -28,6 +29,13 @@ const mocks = vi.hoisted(() => ({
   publicCatalog: vi.fn(),
   issueLevelShareLink: vi.fn(),
 }));
+
+/** 비회원이 풀던 저장본: 토큰, 주인(비회원), 이어 풀기 내용. 주인 칸이 없는 옛 저장본은 버려진다(level-device). */
+const seedGuestResume = (snapshot: string) => {
+  window.localStorage.setItem('odokgong.level.guest-token', 'guest-token-1');
+  saveLevelOwner(null);
+  window.localStorage.setItem('odokgong.level.resume-v1', snapshot);
+};
 
 vi.mock('../api/slice3.repository', () => ({
   slice3Repository: mocks,
@@ -263,8 +271,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
   });
 
   test('T-EDG-LVL-2 같은 게스트의 저장 답안과 필기를 새로 만들지 않고 재개한다', async () => {
-    window.localStorage.setItem(
-      'odokgong.level.resume-v1',
+    seedGuestResume(
       JSON.stringify({
         testId: 7,
         drafts: {
@@ -305,10 +312,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
   });
 
   test('T-EDG-LVL-EXPIRED 만료된 게스트 세션은 이전 답안을 섞지 않고 새 시작을 안내한다', async () => {
-    window.localStorage.setItem(
-      'odokgong.level.resume-v1',
-      JSON.stringify({ testId: 7, drafts: {} })
-    );
+    seedGuestResume(JSON.stringify({ testId: 7, drafts: {} }));
     mocks.levelProblems.mockRejectedValue({
       isAxiosError: true,
       response: {
@@ -689,10 +693,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
   });
 
   test('T-LT-D6 접수가 끝난 테스트의 결과 조회가 실패하면 문제 화면이 아니라 결과 자리에서 다시 시도한다', async () => {
-    window.localStorage.setItem(
-      'odokgong.level.resume-v1',
-      JSON.stringify({ testId: 7, drafts: {} })
-    );
+    seedGuestResume(JSON.stringify({ testId: 7, drafts: {} }));
     mocks.levelProblems.mockResolvedValue({
       testId: 7,
       currentStep: 3,
@@ -740,10 +741,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
   });
 
   test('T-LT-N2 접수 뒤 새로고침에서 문제 조회가 실패해도 다시 시도가 결과를 읽는다', async () => {
-    window.localStorage.setItem(
-      'odokgong.level.resume-v1',
-      JSON.stringify({ testId: 7, drafts: {} })
-    );
+    seedGuestResume(JSON.stringify({ testId: 7, drafts: {} }));
     mocks.levelProblems
       .mockRejectedValueOnce(new Error('500'))
       .mockResolvedValue({
@@ -774,10 +772,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
   });
 
   test('T-LT-N3 계속 실패하면 횟수를 알리고 나갈 길을 주며, 서버 오류에는 인터넷 탓을 하지 않는다', async () => {
-    window.localStorage.setItem(
-      'odokgong.level.resume-v1',
-      JSON.stringify({ testId: 7, drafts: {} })
-    );
+    seedGuestResume(JSON.stringify({ testId: 7, drafts: {} }));
     mocks.levelProblems.mockResolvedValue({
       testId: 7,
       currentStep: 3,
@@ -806,20 +801,14 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
   });
 
   const openSubmitted = (aiState: string) => {
-    window.localStorage.setItem(
-      'odokgong.level.resume-v1',
-      JSON.stringify({ testId: 7, drafts: {} })
-    );
+    seedGuestResume(JSON.stringify({ testId: 7, drafts: {} }));
     mocks.levelProblems.mockResolvedValue({
       testId: 7,
       currentStep: 3,
       status: 'SUBMITTED',
       problems,
     });
-    window.localStorage.setItem(
-      'odokgong.level.resume-v1',
-      JSON.stringify({ testId: 7, drafts: {} })
-    );
+    seedGuestResume(JSON.stringify({ testId: 7, drafts: {} }));
     mocks.levelProblems.mockResolvedValue({
       testId: 7,
       currentStep: 3,
@@ -960,8 +949,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
   });
 
   test('T-LT-D1-OLD 예전 이어하기 정보로 접수하면 사진 동의를 보내지 않는다', async () => {
-    window.localStorage.setItem(
-      'odokgong.level.resume-v1',
+    seedGuestResume(
       JSON.stringify({
         testId: 7,
         profile: {

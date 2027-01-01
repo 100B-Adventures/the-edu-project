@@ -6,6 +6,16 @@ import { SessionProviderContext } from '@/providers/session/session-context';
 import axios from 'axios';
 
 import { slice3Repository } from '../api/slice3.repository';
+import {
+  forgetGuestLevelTest,
+  rememberGuestLevelTest,
+} from '../model/guest-level-result';
+import {
+  LEVEL_RESUME_KEY,
+  dropLevelGuestToken,
+  enforceLevelOwner,
+  saveLevelOwner as saveStartOwner,
+} from '../model/level-device';
 import type {
   LevelAnswerDraft,
   LevelProblem,
@@ -15,8 +25,6 @@ import type {
 } from '../model/types';
 import { useLevelResultPoll } from './use-level-result-poll';
 
-const RESUME_KEY = 'odokgong.level.resume-v1';
-
 type ResumeSnapshot = {
   testId: number;
   drafts: Record<number, LevelAnswerDraft>;
@@ -25,7 +33,7 @@ type ResumeSnapshot = {
 
 const readSnapshot = (): ResumeSnapshot | null => {
   try {
-    const value = window.localStorage.getItem(RESUME_KEY);
+    const value = window.localStorage.getItem(LEVEL_RESUME_KEY);
     if (!value) return null;
     const parsed = JSON.parse(value) as Partial<ResumeSnapshot>;
     if (
@@ -33,14 +41,27 @@ const readSnapshot = (): ResumeSnapshot | null => {
       !parsed.drafts ||
       typeof parsed.drafts !== 'object'
     ) {
-      window.localStorage.removeItem(RESUME_KEY);
+      window.localStorage.removeItem(LEVEL_RESUME_KEY);
       return null;
     }
     return parsed as ResumeSnapshot;
   } catch {
-    window.localStorage.removeItem(RESUME_KEY);
+    window.localStorage.removeItem(LEVEL_RESUME_KEY);
     return null;
   }
+};
+
+/** 계정에 이어받은 테스트의 이어 풀기 저장본을 지운다. 그 뒤 /level 은 새 테스트 화면으로 열린다. */
+export const clearResumeSnapshot = (testId: number) => {
+  if (readSnapshot()?.testId === testId) {
+    window.localStorage.removeItem(LEVEL_RESUME_KEY);
+  }
+};
+
+/** `/level?result=번호` 로 지난 결과를 열러 들어왔으면 그 번호. */
+export const readAskedResultId = (): number | null => {
+  const id = Number(new URLSearchParams(window.location.search).get('result'));
+  return Number.isInteger(id) && id > 0 ? id : null;
 };
 
 const errorCode = (error: unknown) => {
@@ -102,8 +123,9 @@ const draftsFromProblems = (
 
 export const useLevelTestFlow = () => {
   const startedAtRef = useRef(Date.now());
-  const sessionStatusRef = useRef(useContext(SessionProviderContext)?.status);
-  sessionStatusRef.current = useContext(SessionProviderContext)?.status;
+  const sessionContext = useContext(SessionProviderContext);
+  const sessionRef = useRef(sessionContext);
+  sessionRef.current = sessionContext;
   const testIdRef = useRef<number | null>(null);
   const profileRef = useRef<LevelStartInput | null>(null);
   const [session, setSession] = useState<LevelSession | null>(null);
@@ -128,7 +150,7 @@ export const useLevelTestFlow = () => {
     (nextDrafts: Record<number, LevelAnswerDraft>) => {
       if (testIdRef.current === null) return;
       window.localStorage.setItem(
-        RESUME_KEY,
+        LEVEL_RESUME_KEY,
         JSON.stringify({
           testId: testIdRef.current,
           drafts: nextDrafts,
@@ -172,7 +194,7 @@ export const useLevelTestFlow = () => {
       } catch (loadError) {
         loadOfflineRef.current = isOffline(loadError);
         if (isExpired(loadError)) {
-          window.localStorage.removeItem(RESUME_KEY);
+          window.localStorage.removeItem(LEVEL_RESUME_KEY);
           setExpired(true);
         } else {
           setError(
@@ -195,7 +217,7 @@ export const useLevelTestFlow = () => {
       setError('');
     } catch (resultError) {
       if (isExpired(resultError)) {
-        window.localStorage.removeItem(RESUME_KEY);
+        window.localStorage.removeItem(LEVEL_RESUME_KEY);
         setExpired(true);
         setExpiredSubmitted(true);
         setFailure(null);
@@ -237,15 +259,21 @@ export const useLevelTestFlow = () => {
       setExpired(false);
       profileRef.current = input;
       setProfile(input);
+      // 누가 시작했는지 토큰에 적는다. 다른 사람이 이 기기를 열면 버린다(level-device).
+      const viewer = sessionRef.current;
+      if (viewer?.status !== 'authenticated') saveStartOwner(null);
+      else if (viewer.member) saveStartOwner(viewer.member.id);
       const nextSession = await slice3Repository.startLevel(input);
       // 로그인한 학생이면 이 레벨 테스트를 내 것으로 승계한다(오늘 화면 단계 배지가 읽는다). 실패는 흐름을 막지 않는다.
-      if (sessionStatusRef.current === 'authenticated') {
+      if (viewer?.status === 'authenticated') {
         void slice3Repository.claimLevel().catch(() => undefined);
+      } else {
+        rememberGuestLevelTest(nextSession.testId);
       }
       testIdRef.current = nextSession.testId;
       setSession(nextSession);
       window.localStorage.setItem(
-        RESUME_KEY,
+        LEVEL_RESUME_KEY,
         JSON.stringify({
           testId: nextSession.testId,
           drafts: savedDrafts,
@@ -262,6 +290,19 @@ export const useLevelTestFlow = () => {
   );
 
   useEffect(() => {
+    // 지난 결과를 열러 온 회원에게는 이어 풀기를 하지 않는다. 만료된 비회원 테스트가 결과를 덮지 않게(openPastResult 가 읽는다).
+    // 세션을 모를 때는 이 훅이 아직 마운트되지 않는다(LevelTestPage).
+    if (
+      readAskedResultId() !== null &&
+      sessionRef.current?.status === 'authenticated'
+    ) {
+      return;
+    }
+    // 비회원에게는 주인이 있거나 모르는 저장본을 읽기 전에 버린다.
+    const status = sessionRef.current?.status;
+    if (status === undefined || status === 'unauthenticated') {
+      enforceLevelOwner(null);
+    }
     const snapshot = readSnapshot();
     if (!snapshot) {
       setLoadingResume(false);
@@ -338,7 +379,7 @@ export const useLevelTestFlow = () => {
       if (isClosed(saveError)) {
         await readResult(session.testId);
       } else if (isExpired(saveError)) {
-        window.localStorage.removeItem(RESUME_KEY);
+        window.localStorage.removeItem(LEVEL_RESUME_KEY);
         setExpired(true);
       } else {
         setError('답안을 저장하지 못했어요. 화면의 답안은 그대로 남아 있어요.');
@@ -439,7 +480,7 @@ export const useLevelTestFlow = () => {
       if (isClosed(submitError)) {
         await readResult(session.testId);
       } else if (isExpired(submitError)) {
-        window.localStorage.removeItem(RESUME_KEY);
+        window.localStorage.removeItem(LEVEL_RESUME_KEY);
         setExpired(true);
       } else {
         // 응답을 못 받았으면 서버는 접수했을 수 있다. 다시 누르면 닫힌 테스트의 결과를 읽는다.
@@ -454,8 +495,10 @@ export const useLevelTestFlow = () => {
     }
   };
 
-  const restart = () => {
-    window.localStorage.removeItem(RESUME_KEY);
+  /** newToken: 같은 토큰에는 서버가 지난 테스트를 돌려주므로, 다시 받기는 토큰을 새로 받는다(A214). */
+  const restart = ({ newToken = false } = {}) => {
+    if (newToken) dropLevelGuestToken();
+    window.localStorage.removeItem(LEVEL_RESUME_KEY);
     testIdRef.current = null;
     profileRef.current = null;
     setSession(null);
@@ -474,8 +517,11 @@ export const useLevelTestFlow = () => {
     try {
       setResult(await slice3Repository.memberLevelResult(testId));
       setError('');
+      forgetGuestLevelTest(testId);
     } catch {
       setError('지난 결과를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    } finally {
+      setLoadingResume(false);
     }
   };
 

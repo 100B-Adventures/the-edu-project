@@ -6,6 +6,8 @@ import {
   resolveRoleDestination,
 } from '@/features/auth/lib/redirect';
 import { LoginBody } from '@/features/auth/types';
+import { discardOwnedLevelDevice } from '@/features/mvp-h-slice3/model/level-device';
+import { forgetJustConnected } from '@/features/study-room-join/model/just-connected';
 import { useSession } from '@/providers/session/session-context';
 import { api } from '@/shared/api';
 import { trackAuthLoginSuccess } from '@/shared/lib/analytics';
@@ -64,6 +66,8 @@ export const useLogout = () => {
     onSuccess: async () => {
       clearMember();
       resetFunnelSession();
+      forgetJustConnected();
+      discardOwnedLevelDevice();
       queryClient.clear();
       router.replace('/');
     },

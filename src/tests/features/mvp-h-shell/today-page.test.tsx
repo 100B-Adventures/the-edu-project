@@ -12,8 +12,13 @@ const mocks = vi.hoisted(() => ({
   updateTodo: vi.fn(),
   side: vi.fn(() => ({ data: null as unknown })),
   tutorialPaused: false,
+  member: null as { id: number; role: string } | null,
 }));
 
+// 받은 요청·레벨 결과 칸의 동작은 따로 시험한다. 회원이 없으면 두 칸은 아무것도 부르지 않는다.
+vi.mock('@/providers/session/session-context', () => ({
+  useSession: () => ({ member: mocks.member }),
+}));
 vi.mock('@/shared/api', () => ({
   api: { private: { get: mocks.get } },
 }));
@@ -87,6 +92,7 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.tutorialPaused = false;
+    mocks.member = null;
     mocks.get.mockImplementation((url: string) =>
       url === '/student/schedule'
         ? Promise.resolve({
@@ -95,6 +101,30 @@ describe('MVP-H 학습 홈 N회독 개요 조회', () => {
           })
         : Promise.resolve(OVERVIEW)
     );
+  });
+
+  it('N8 학생 회원의 홈은 받은 요청을 조회하고, 조회가 실패해도 나머지가 그려진다', async () => {
+    mocks.member = { id: 1, role: 'ROLE_STUDENT' };
+    mocks.get.mockImplementation((url: string) =>
+      url === '/student/join-requests/received'
+        ? Promise.reject(new Error('500'))
+        : url === '/student/schedule'
+          ? Promise.resolve({
+              blocks: [],
+              defaultScope: { kind: 'TODAY', until: '2026-11-26' },
+            })
+          : Promise.resolve(OVERVIEW)
+    );
+
+    renderWithQuery(<TodayPage />);
+
+    expect(
+      await screen.findByText('받은 요청을 불러오지 못했어요')
+    ).toBeVisible();
+    expect(screen.getByRole('heading', { name: '내 학습' })).toBeVisible();
+    expect(screen.getByText('선생님이 보낸 다음 할 일')).toBeVisible();
+    expect(screen.getByRole('tab', { name: '이번 주' })).toBeVisible();
+    expect(screen.getByTestId('weekly-retro')).toBeVisible();
   });
 
   it('T-DPQ-FE-1 StrictMode 재실행에도 overview 네트워크 호출은 한 번만 한다', async () => {

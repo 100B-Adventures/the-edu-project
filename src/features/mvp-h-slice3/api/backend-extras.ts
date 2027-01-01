@@ -62,6 +62,9 @@ export type LevelTestRow = {
   summary: string | null;
   expectedGrade: number | null;
   targetGrade: number | null;
+  /** 채점 전이거나 서버가 주지 않으면 null(계약 A14). */
+  correctCount?: number | null;
+  totalCount?: number | null;
 };
 
 /** 배열이거나 {items:[…]} 래퍼(1:1 신청 목록)면 항목만 꺼낸다. */
@@ -172,6 +175,10 @@ export const parseLevelTests = (value: unknown): LevelTestRow[] =>
       summary: typeof r.summary === 'string' ? r.summary : null,
       expectedGrade: num(r.expectedGrade),
       targetGrade: num(r.targetGrade),
+      // A14 의 문항 수는 서버가 줄 때만 싣는다.
+      ...(typeof r.totalCount === 'number'
+        ? { totalCount: r.totalCount, correctCount: num(r.correctCount) }
+        : {}),
     }));
 
 const safe = async <T>(

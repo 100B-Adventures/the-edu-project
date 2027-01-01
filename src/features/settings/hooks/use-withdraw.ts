@@ -1,6 +1,7 @@
 import { useRouter } from 'next/navigation';
 
 import { repository } from '@/entities/member';
+import { discardOwnedLevelDevice } from '@/features/mvp-h-slice3/model/level-device';
 import { useMemberStore } from '@/store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -13,6 +14,7 @@ export const useWithdraw = () => {
     mutationFn: repository.member.withdraw,
     onSuccess: () => {
       clearMember();
+      discardOwnedLevelDevice();
       queryClient.clear();
       router.replace('/');
     },
