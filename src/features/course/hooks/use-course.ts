@@ -8,6 +8,7 @@ import {
   type UpdateProgressPayload,
 } from '@/entities/course';
 import { showBottomToast } from '@/shared/components/ui';
+import { getApiError } from '@/shared/lib';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 /* ─────────────────────────────────────────────────────
@@ -60,7 +61,15 @@ export const useEnrollCourseMutation = (courseId: number) => {
         showBottomToast('결제 후 수강이 시작돼요.');
       }
     },
-    onError: () => {
+    onError: (error) => {
+      if (getApiError(error)?.code === 'COURSE_PAYMENT_REQUIRED') {
+        // 상세를 못 읽어 무료 단추가 보인 경우다. 다시 읽어 상품 단추로 바꾼다.
+        queryClient.invalidateQueries({
+          queryKey: courseKeys.detail(courseId),
+        });
+        showBottomToast('결제한 뒤에 들을 수 있어요');
+        return;
+      }
       showBottomToast('수강 신청에 실패했어요. 잠시 후 다시 시도해 주세요.');
     },
   });
