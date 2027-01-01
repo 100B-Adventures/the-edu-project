@@ -96,6 +96,9 @@ export const CodeStep = ({
               size="none"
               className={TEXT_BUTTON}
               disabled={left > 0 || resending || pending}
+              aria-describedby={
+                errors.resend ? 'find-pw-resend-error' : undefined
+              }
               onClick={resend}
             >
               {left > 0 ? `번호 다시 받기 (${left}초)` : '번호 다시 받기'}
@@ -146,6 +149,7 @@ export const CodeStep = ({
           type="submit"
           variant="key"
           isLoading={pending}
+          aria-describedby={errors.form ? 'find-pw-form-error' : undefined}
           className="w-full"
         >
           비밀번호 바꾸기

@@ -14,10 +14,13 @@ export const Heading = ({
   children: ReactNode;
 }) => (
   <div>
-    <h1 className="font-auth-title text-text-main text-balance">{title}</h1>
-    <p className="font-body2-normal text-text-main mt-2 text-pretty">
-      {children}
-    </p>
+    <h1
+      tabIndex={-1}
+      className="font-auth-title text-text-main text-balance outline-none focus-visible:outline-none"
+    >
+      {title}
+    </h1>
+    <p className="font-auth-lead text-gray-11 mt-2 text-pretty">{children}</p>
   </div>
 );
 
@@ -74,7 +77,7 @@ export const Field = ({
       {hint && (
         <span
           id={`${id}-hint`}
-          className="font-label-normal text-gray-9"
+          className="font-auth-hint text-odok-auth-hint"
         >
           {hint}
         </span>
@@ -83,8 +86,9 @@ export const Field = ({
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
+        data-clarity-mask="true"
         className={cn(
-          'rounded-card font-body2-normal bg-white px-4',
+          'rounded-card font-auth-input bg-white px-4 placeholder:font-medium',
           'aria-invalid:border-system-warning-text aria-invalid:ring-system-warning-text aria-invalid:ring-1',
           className
         )}

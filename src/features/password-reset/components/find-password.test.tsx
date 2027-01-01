@@ -1,14 +1,18 @@
+import { passwordResetRepository } from '@/entities/password-reset';
 import { server } from '@/mocks/node';
 import {
   act,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AVAILABILITY_WAIT_MS } from '../hooks/use-password-reset-availability';
+import { useSecondsLeft } from '../hooks/use-seconds-left';
 import { FindPassword } from './find-password';
 import { FindPasswordLink } from './find-password-link';
 
@@ -249,9 +253,14 @@ describe('비밀번호 찾기 화면', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       '1분 뒤에 다시 받을 수 있어요'
     );
-    expect(
-      screen.getByRole('button', { name: /번호 다시 받기 \(4[12]초\)/ })
-    ).toBeDisabled();
+    const locked = screen.getByRole('button', {
+      name: /번호 다시 받기 \(\d+초\)/,
+    });
+    expect(locked).toBeDisabled();
+    const seconds = Number(locked.textContent?.match(/\d+/)?.[0]);
+    expect(seconds).toBeGreaterThan(30);
+    expect(seconds).toBeLessThanOrEqual(42);
+    expect(locked).toHaveAttribute('aria-describedby', 'find-pw-resend-error');
     expect(toast).not.toHaveBeenCalled();
   });
 
@@ -360,6 +369,151 @@ describe('비밀번호 찾기 화면', () => {
   });
 });
 
+/** 응답을 잡아 두었다가 `release` 를 부를 때 내보낸다. */
+const held = (url: string, respond: () => Response = () => ok()) => {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  server.use(
+    http.post(url, async ({ request }) => {
+      sent.push({
+        path: new URL(request.url).pathname,
+        body: await request.json(),
+      });
+      await gate;
+      return respond();
+    })
+  );
+  return () => release();
+};
+const goTo = (step: 'email' | 'code') =>
+  act(() => {
+    window.dispatchEvent(
+      new PopStateEvent('popstate', {
+        state: step === 'code' ? { findPasswordStep: 'code' } : null,
+      })
+    );
+  });
+/** 잡아 둔 응답이 화면까지 닿게 한다. */
+const settle = (spy: { mock: { results: { value: unknown }[] } }) =>
+  act(async () => {
+    await Promise.resolve(spy.mock.results.at(-1)?.value).catch(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+describe('늦은 응답과 단계 이동', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('뒤로 간 뒤 늦게 온 실패는 이메일 칸에 붙지 않고, 기다리는 동안 번호 받기는 도는 것으로 보인다', async () => {
+    const confirm = vi.spyOn(passwordResetRepository, 'confirm');
+    const release = held(CONFIRM, () => fail(500, 'INTERNAL'));
+    await openCodeStep();
+    submit();
+    await waitFor(() => expect(sent).toHaveLength(2));
+
+    goTo('email');
+    const ask = screen.getByRole('button', { name: /번호 받기/ });
+    expect(ask).toBeDisabled();
+    expect(ask).toHaveAttribute('aria-busy', 'true');
+
+    release();
+    await settle(confirm);
+    await waitFor(() => expect(ask).toBeEnabled());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('이메일')).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('다른 이메일로 보내기에 실패하고 앞으로 가면 번호를 받은 이메일이 보이고 그 이메일로 바꾼다', async () => {
+    await openCodeStep();
+    goTo('email');
+    post(SEND, () => fail(502, 'BACKEND_UNREACHABLE'));
+    askCode('other@example.com');
+    await screen.findByRole('alert');
+
+    goTo('code');
+    expect(screen.getByRole('heading').nextElementSibling).toHaveTextContent(
+      EMAIL
+    );
+    expect(screen.queryByText('other@example.com')).not.toBeInTheDocument();
+    submit();
+    await screen.findByRole('heading', { name: '비밀번호를 바꿨어요' });
+    expect(sent.at(-1)?.body).toMatchObject({ email: EMAIL });
+  });
+
+  it('화면을 떠난 뒤 온 성공 응답은 방문 기록을 쌓지 않는다', async () => {
+    const send = vi.spyOn(passwordResetRepository, 'sendCode');
+    const push = vi.spyOn(window.history, 'pushState');
+    const release = held(SEND);
+    const view = render(<FindPassword />);
+    await screen.findByLabelText('이메일');
+    askCode();
+    await waitFor(() => expect(sent).toHaveLength(1));
+
+    view.unmount();
+    release();
+    await settle(send);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('단계가 바뀌면 새 제목으로 포커스를 옮기고, 처음 연 화면은 옮기지 않는다', async () => {
+    await openEmailStep();
+    expect(document.body).toHaveFocus();
+
+    askCode();
+    const title = await screen.findByRole('heading', {
+      name: '메일로 받은 번호를 넣어 주세요',
+    });
+    await waitFor(() => expect(title).toHaveFocus());
+    goTo('email');
+    expect(
+      screen.getByRole('heading', { name: '비밀번호 찾기' })
+    ).toHaveFocus();
+  });
+
+  it('켜짐 확인이 끝나지 않아도 몇 초 뒤 입력 화면을 보인다', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(passwordResetRepository, 'isEnabled').mockReturnValue(
+      new Promise<boolean>(() => {})
+    );
+    render(<FindPassword />);
+    expect(screen.queryByLabelText('이메일')).not.toBeInTheDocument();
+
+    await act(() => vi.advanceTimersByTimeAsync(AVAILABILITY_WAIT_MS));
+    expect(screen.getByLabelText('이메일')).toBeVisible();
+    expect(screen.getByLabelText('이메일')).toHaveAttribute(
+      'data-clarity-mask',
+      'true'
+    );
+  });
+
+  it('남은 초는 잠금 시각이 바뀐 첫 그림에서도 크게 나오지 않는다', () => {
+    vi.useFakeTimers();
+    const seen: number[] = [];
+    const { rerender } = renderHook(
+      ({ until }) => {
+        const left = useSecondsLeft(until);
+        seen.push(left);
+        return left;
+      },
+      { initialProps: { until: 0 } }
+    );
+
+    vi.setSystemTime(Date.now() + 120_000);
+    rerender({ until: Date.now() + 42_000 });
+    expect(Math.max(...seen)).toBe(42);
+  });
+
+  it('맨 아래 오류는 바꾸기 단추와 이어진다', async () => {
+    post(CONFIRM, () => fail(500, 'INTERNAL'));
+    await openCodeStep();
+    submit();
+    await screen.findByRole('alert');
+
+    expect(
+      screen.getByRole('button', { name: '비밀번호 바꾸기' })
+    ).toHaveAccessibleDescription(/^비밀번호를 바꾸지 못했어요/);
+  });
+});
+
 describe('로그인의 비밀번호 찾기 링크(C25)', () => {
   const link = () => screen.queryByRole('link', { name: '비밀번호 찾기' });
 
@@ -374,17 +528,16 @@ describe('로그인의 비밀번호 찾기 링크(C25)', () => {
     ['확인 실패', () => fail(500, 'INTERNAL')],
     ['모양이 다른 응답', () => ok({})],
   ])('%s 이면 숨긴다', async (_, respond) => {
-    let asked = false;
-    server.use(
-      http.get(AVAILABILITY, () => {
-        asked = true;
-        return respond();
-      })
-    );
+    server.use(http.get(AVAILABILITY, () => respond()));
+    const asked = vi.spyOn(passwordResetRepository, 'isEnabled');
     render(<FindPasswordLink />);
 
-    await waitFor(() => expect(asked).toBe(true));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    // 조회가 끝나 화면에 반영된 것을 확인한 뒤 본다.
+    await act(async () => {
+      await asked.mock.results[0]?.value.catch(() => {});
+    });
+    expect(asked).toHaveBeenCalledTimes(1);
     expect(link()).not.toBeInTheDocument();
+    asked.mockRestore();
   });
 });

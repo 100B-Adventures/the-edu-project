@@ -18,6 +18,7 @@ export const LAST_SEEN_VERSION_KEY = 'last_seen_version';
 
 const BLOCKED_PATHS = [
   '/login',
+  '/find-pw',
   '/register',
   '/welcome',
   '/onboarding',

@@ -104,6 +104,7 @@
   --text-odok-logo: 21px; /* 사이드바 로고: 시안 3.1.9·3.1.10 .side .logo b */
   --text-odok-logo-bar: 19px; /* 상단 막대 로고 */
   --text-odok-logo-gnb: 26px; /* 공개 머리줄 로고(시안 pub 화면 clean-frames 약 26px) */
+  --color-odok-auth-hint: #666; /* 시안 find-pw.html .fld .hp */
   --text-odok-ptitle: 28px;
   --text-odok-ptitle-sm: 22px;
   --text-odok-ptitle-sub: 15px;
@@ -676,6 +677,24 @@ body:has([data-sticky-action-bar]) {
 
 @utility font-auth-note {
   font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+@utility font-auth-lead {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+@utility font-auth-hint {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+@utility font-auth-input {
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.5;
 }
