@@ -195,7 +195,7 @@ const Tag = ({ text, onRemove, className, disabled = false }: TagProps) => {
         onRemove();
       }}
       className={cn(
-        'border-orange-3 bg-gray-2 w-tag-item py-tag-pad-y gap-inline-gap-xs rounded-pill relative flex items-center justify-center border px-3',
+        'border-orange-3 bg-orange-1 w-tag-item py-tag-pad-y gap-inline-gap-xs rounded-pill relative flex items-center justify-center border px-3',
         'transition-colors hover:bg-orange-100',
         disabled && 'opacity-50',
         className

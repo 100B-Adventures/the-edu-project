@@ -66,7 +66,7 @@ const rowClass =
 const tinyButton =
   'border-gray-3 text-gray-11 hover:border-gray-5 cursor-pointer rounded-md border px-3 py-1.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 const tinyButtonPrimary =
-  'border-orange-4 bg-gray-2 text-orange-11 hover:bg-gray-2 cursor-pointer rounded-md border px-3 py-1.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+  'border-orange-4 bg-orange-1 text-orange-11 hover:bg-orange-2 cursor-pointer rounded-md border px-3 py-1.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
 const pill = (label: string, tone: 'done' | 'plain' | 'hidden') => (
   <span

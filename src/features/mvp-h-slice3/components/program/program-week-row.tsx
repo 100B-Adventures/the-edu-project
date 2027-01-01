@@ -112,7 +112,7 @@ export const ProgramWeekRow = ({
                 <span
                   data-testid="p58-now"
                   className={cn(
-                    'bg-gray-2 text-orange-10 font-caption-heading rounded-pill absolute -top-6 px-2 whitespace-nowrap',
+                    'bg-orange-1 text-orange-10 font-caption-heading rounded-pill absolute -top-6 px-2 whitespace-nowrap',
                     // 줄 끝 칸은 바깥으로 넘치지 않게 칸 가장자리에 맞춘다.
                     index === 0
                       ? 'left-0'

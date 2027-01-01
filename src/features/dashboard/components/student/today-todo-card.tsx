@@ -51,8 +51,8 @@ const SUPPLY_LABEL: Record<TodoSupply, string> = {
 };
 
 const SUPPLY_STYLE: Record<TodoSupply, string> = {
-  TEACHER: 'border-orange-3 bg-gray-2 text-orange-10 border',
-  EXAM_HALL: 'border-orange-3 bg-gray-2 text-orange-10 border',
+  TEACHER: 'border-orange-3 bg-orange-2 text-orange-10 border',
+  EXAM_HALL: 'border-orange-3 bg-orange-1 text-orange-10 border',
   OPEN_CHALLENGE: 'border-gray-3 bg-gray-2 text-gray-9 border',
   STUDENT: 'border-gray-4 bg-white text-gray-7 border',
 };

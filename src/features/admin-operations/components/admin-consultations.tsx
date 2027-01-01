@@ -33,8 +33,8 @@ const states = [
 const DELAYED = 'DELAYED';
 type ConsultationFilter = (typeof states)[number][0] | typeof DELAYED;
 const badge = {
-  RECEIVED: 'bg-gray-2 text-orange-10',
-  IN_PROGRESS: 'bg-gray-2 text-orange-11',
+  RECEIVED: 'bg-orange-1 text-orange-10',
+  IN_PROGRESS: 'bg-orange-1 text-orange-11',
   ANSWERED: 'bg-system-success-alt text-system-success',
 };
 const roleLabel: Record<string, string> = {

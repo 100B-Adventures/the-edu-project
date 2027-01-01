@@ -446,7 +446,7 @@ export const SituationPanel = ({
 
 /** 복습 횟수(1~5회) 칸 색. 시안 .u0~.u4 는 연한 주황에서 진한 주황으로 간다. */
 const REVIEW_STEP_CLASS = [
-  'bg-gray-3 text-text-main',
+  'bg-orange-3 text-text-main',
   'bg-orange-5 text-text-main',
   'bg-orange-7 text-odok-ink',
   'bg-orange-9 text-gray-white',

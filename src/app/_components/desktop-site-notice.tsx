@@ -41,7 +41,7 @@ export function DesktopSiteNoticeView({
   return (
     <section
       aria-label="화면 표시 안내"
-      className="bg-orange-12 shadow-popover min-h-desktop-site-notice fixed inset-x-0 top-0 z-(--z-layer-notification) text-white"
+      className="bg-orange-10 shadow-popover min-h-desktop-site-notice fixed inset-x-0 top-0 z-(--z-layer-notification) text-white"
       data-testid="desktop-site-notice"
     >
       <div className="min-h-desktop-site-notice max-w-shell gap-section-gap px-appbar-pad-x py-section-gap-mobile mx-auto flex w-full items-center">
@@ -54,7 +54,7 @@ export function DesktopSiteNoticeView({
         </p>
         <Button
           aria-label="화면 표시 안내 닫기"
-          className="font-desktop-site-notice min-h-desktop-site-notice-target min-w-desktop-site-notice-target rounded-button hover:bg-orange-11 active:bg-orange-10 shrink-0 border border-white text-white"
+          className="font-desktop-site-notice min-h-desktop-site-notice-target min-w-desktop-site-notice-target rounded-button hover:bg-orange-11 active:bg-orange-12 shrink-0 border border-white text-white"
           data-testid="desktop-site-notice-dismiss"
           onClick={onDismiss}
           size="none"

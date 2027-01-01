@@ -131,7 +131,7 @@ export const EditRail = ({
               {panel.cost && (
                 <small
                   className={cn(
-                    'bg-gray-2 text-orange-9 font-caption-heading font-extrabold',
+                    'bg-orange-1 text-orange-9 font-caption-heading font-extrabold',
                     // 시안 solve.html:549 `[data-w=cond] .soon{order:-1}`: 조건해석 '준비 중' 은 아이콘 위, 해설 비용(30 EXP)은 이름 아래
                     panel.id === 'condition'
                       ? 'text-orange-11 order-first rounded-md px-1.5'

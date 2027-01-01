@@ -598,7 +598,7 @@ export const ChallengeSolveClient = ({
     challenge.wrongAnswerRate != null && {
       key: 'wrong-rate',
       label: `오답률 ${challenge.wrongAnswerRate}%`,
-      className: 'bg-gray-2 text-orange-8',
+      className: 'bg-orange-1 text-orange-8',
     },
     challenge.passRate != null && {
       key: 'pass-rate',

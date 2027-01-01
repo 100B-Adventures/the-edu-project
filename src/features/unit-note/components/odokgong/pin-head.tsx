@@ -45,7 +45,7 @@ export const PinHead = ({
     .filter(Boolean)
     .join(' · ');
   const chip =
-    'bg-gray-2 border-odok-acc-line text-odok-acc-deep rounded-pill inline-flex whitespace-nowrap h-[1.875rem] items-center self-start border px-3 text-[0.8125rem] font-bold';
+    'bg-orange-1 border-odok-acc-line text-odok-acc-deep rounded-pill inline-flex whitespace-nowrap h-[1.875rem] items-center self-start border px-3 text-[0.8125rem] font-bold';
   const pendingChip = pending && (
     <Button
       type="button"

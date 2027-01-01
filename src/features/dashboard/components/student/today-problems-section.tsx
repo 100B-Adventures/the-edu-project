@@ -30,7 +30,7 @@ const getProvider = (provider: DailyProblemItem['provider']) =>
   provider === 'TEACHER'
     ? {
         label: '선생님',
-        badgeClassName: 'border-orange-3 bg-gray-2 text-orange-10',
+        badgeClassName: 'border-orange-3 bg-orange-2 text-orange-10',
       }
     : {
         label: '추천',
