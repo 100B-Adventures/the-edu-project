@@ -1,8 +1,5 @@
 import { TeacherStudyRoomRequests } from '@/features/study-rooms/api/room.api.base';
-import {
-  InvitationQueryKey,
-  StudyRoomsQueryKey,
-} from '@/features/study-rooms/api/room.query.keys';
+import { StudyRoomsQueryKey } from '@/features/study-rooms/api/room.query.keys';
 import { BaseQueryOptions, queryConfig } from '@/shared/lib/query';
 import { queryOptions } from '@tanstack/react-query';
 
@@ -34,17 +31,5 @@ export const createTeacherStudyRoomQueryOptions = (
       ...opt,
     });
 
-  // 초대 검색 (이메일)
-  const searchInvitation = (args: { studyRoomId: number; keyword: string }) =>
-    queryOptions({
-      queryKey: InvitationQueryKey.search(args.studyRoomId, args.keyword),
-      queryFn: () => api.invitations.search(args),
-      ...opt,
-      staleTime: 10_000,
-      retry: 0 as const,
-      refetchOnWindowFocus: false as const,
-      refetchOnMount: false as const,
-    });
-
-  return { teacherList, teacherDetail, searchInvitation };
+  return { teacherList, teacherDetail };
 };

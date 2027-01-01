@@ -4,8 +4,8 @@ import { type FC, useState } from 'react';
 
 import Link from 'next/link';
 
-import { useUpdateStudyRoomTitle } from '@/features/study-rooms/components/sidebar/services/query';
-import { useTeacherStudyRoomDetailQuery } from '@/features/study-rooms/hooks';
+import { InviteParamOpener } from '@/features/study-rooms/components/student-invitation/invite-param-opener';
+import { useStudentInvite } from '@/features/study-rooms/components/student-invitation/use-student-invite';
 import { PageLayout } from '@/layout';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
@@ -19,6 +19,7 @@ import {
   MapPin,
   NotebookPen,
   RefreshCw,
+  UserPlus,
   Users,
 } from 'lucide-react';
 
@@ -29,80 +30,8 @@ import {
   studentRowMeta,
   studentRowStatus,
 } from '../../model/student-row-meta';
-
-/**
- * 승인 디자인 v22 `roomCard` 3324 `스터디룸 이름 수정`.
- * 이름 변경 API 는 스터디룸 전체를 다시 보내는 PUT 이라, 열릴 때 상세를 먼저 읽고 이름만 바꿔 보낸다.
- */
-const RoomRenameDialog = ({
-  studyRoomId,
-  currentName,
-  onClose,
-}: {
-  studyRoomId: number;
-  currentName: string;
-  onClose: () => void;
-}) => {
-  const [name, setName] = useState(currentName);
-  const detailQuery = useTeacherStudyRoomDetailQuery(studyRoomId, {
-    enabled: true,
-  });
-  const rename = useUpdateStudyRoomTitle();
-  const detail = detailQuery.data;
-
-  return (
-    <div className="bg-system-dim p-section-gap fixed inset-0 z-50 flex items-center justify-center">
-      <form
-        className="p-card-pad rounded-card w-full max-w-sm bg-white"
-        data-testid="study-room-rename-dialog"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const trimmed = name.trim();
-          if (!trimmed || !detail) return;
-          rename.mutate(
-            { studyRoomId, name: trimmed, others: detail },
-            { onSuccess: onClose }
-          );
-        }}
-      >
-        <h3 className="text-sm font-extrabold">스터디룸 이름 수정</h3>
-        <input
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={40}
-          autoFocus
-          aria-label="스터디룸 이름"
-          className="border-gray-3 min-h-control-sm rounded-input mt-3 w-full border px-3 text-sm"
-        />
-        {!detail && (
-          <p className="text-gray-8 text-ui-choice mt-2">
-            수업 정보를 불러오는 중입니다.
-          </p>
-        )}
-        <div className="mt-4 flex justify-end gap-2">
-          <UnstyledButton
-            variant="unstyled"
-            size="none"
-            type="button"
-            onClick={onClose}
-            className="border-gray-3 min-h-control-sm rounded-button px-button-compact-x border text-xs font-bold"
-          >
-            취소
-          </UnstyledButton>
-          <UnstyledButton
-            variant="unstyled"
-            size="none"
-            type="submit"
-            disabled={!detail || rename.isPending || name.trim().length === 0}
-            className="bg-odok-cta border-odok-cta text-gray-white min-h-control-sm rounded-button px-button-compact-x border text-xs font-bold disabled:opacity-50"
-          >
-            저장
-          </UnstyledButton>
-        </div>
-      </form>
-    </div>
-  );
-};
+import { RoomRenameDialog } from './room-rename-dialog';
+import { TeacherRoomsEmpty } from './teacher-rooms-empty';
 
 // 시안 v23 `.filters`(HTML:427-433): 정렬 칩 2개(손볼것순/최근접속순) + 검색.
 type RoomSortKey = 'TODO' | 'RECENT';
@@ -167,6 +96,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
   // 승인 디자인 v22 `roomCard` 3324 `스터디룸 이름 수정`
   const [renamingRoomId, setRenamingRoomId] = useState<number | null>(null);
   const statusMutation = useChangeStudyRoomStatus();
+  const { openInvite, inviteDialog } = useStudentInvite();
 
   const changeRoomStatus = (
     studyRoomId: number,
@@ -276,6 +206,17 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
               >
                 스터디룸 만들기
               </Link>
+              <UnstyledButton
+                variant="key"
+                size="compact"
+                onClick={() => openInvite()}
+              >
+                <UserPlus
+                  aria-hidden
+                  className="size-4"
+                />
+                학생 초대
+              </UnstyledButton>
             </div>
             <div
               className="bg-gray-2 rounded-button shell:order-3 shell:ml-0 order-2 mb-1 ml-auto flex w-fit p-1"
@@ -394,35 +335,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
             </div>
           </section>
         ) : rooms.length === 0 ? (
-          <section
-            className="border-gray-4 py-empty-pad-y px-empty-pad-x rounded-card border border-dashed bg-white text-center"
-            data-testid="teacher-rooms-empty"
-          >
-            <h2 className="text-gray-12 font-body1-heading">
-              {isMvpHShellEnabled()
-                ? '아직 학생이 없어요'
-                : '아직 스터디룸이 하나도 없어요'}
-            </h2>
-            <p className="text-gray-9 mt-2 text-sm leading-relaxed">
-              학생 한 명당 스터디룸 하나가 기본입니다. 학생이 초대 링크로
-              들어오면 그 학생 스터디룸이 자동으로 생기고, 여기에 카드로
-              쌓입니다. 먼저 만들어 두고 학생을 부를 수도 있습니다.
-            </p>
-            <div className="gap-inline-gap mt-5 flex flex-wrap justify-center">
-              <Link
-                href="/study-rooms/new"
-                className="bg-odok-cta border-odok-cta text-gray-white min-h-empty-cta rounded-button px-button-default-x inline-flex items-center border text-sm font-bold"
-              >
-                첫 스터디룸 만들기
-              </Link>
-              <Link
-                href="/dashboard/teacher/my"
-                className="border-gray-3 min-h-empty-cta rounded-button px-button-default-x inline-flex items-center border bg-white text-sm font-bold"
-              >
-                학생 초대 코드 보기
-              </Link>
-            </div>
-          </section>
+          <TeacherRoomsEmpty onInvite={() => openInvite()} />
         ) : searchedRooms.length === 0 ? (
           <section
             className="border-gray-4 py-empty-pad-y px-empty-pad-x rounded-card border border-dashed bg-white text-center"
@@ -711,13 +624,28 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                         >
                           스터디룸 이름 수정
                         </UnstyledButton>
-                        <Link
-                          href={PRIVATE.ROOM.MEMBERS(room.id)}
-                          onClick={() => setOpenMenuRoomId(null)}
-                          className="hover:bg-gray-1 min-h-touch-min rounded-button flex w-full items-center px-3 text-left text-xs font-bold"
-                        >
-                          학생 초대
-                        </Link>
+                        {isMvpHShellEnabled() ? (
+                          <UnstyledButton
+                            variant="unstyled"
+                            size="none"
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuRoomId(null);
+                              openInvite(room.id);
+                            }}
+                            className="hover:bg-gray-1 min-h-touch-min rounded-button block w-full px-3 text-left text-xs font-bold"
+                          >
+                            학생 초대
+                          </UnstyledButton>
+                        ) : (
+                          <Link
+                            href={PRIVATE.ROOM.MEMBERS(room.id)}
+                            onClick={() => setOpenMenuRoomId(null)}
+                            className="hover:bg-gray-1 min-h-touch-min rounded-button flex w-full items-center px-3 text-left text-xs font-bold"
+                          >
+                            학생 초대
+                          </Link>
+                        )}
                         <Link
                           href={PRIVATE.NOTE.CREATE(room.id)}
                           onClick={() => setOpenMenuRoomId(null)}
@@ -871,6 +799,8 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
           </>
         )}
       </PageLayout>
+      {isMvpHShellEnabled() && <InviteParamOpener onOpen={openInvite} />}
+      {inviteDialog}
     </div>
   );
 };

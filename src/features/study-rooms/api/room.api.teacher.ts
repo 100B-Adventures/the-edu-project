@@ -2,14 +2,11 @@ import {
   TeacherStudyRoomRequests,
   createStudyRoomBaseApi,
 } from '@/features/study-rooms/api/room.api.base';
-import { Invitee } from '@/features/study-rooms/hooks/useInvitationController';
 import type { StudyRoomSubmitValues } from '@/features/study-rooms/model/room.create.schema';
 import type { CommonResponse, Pageable, PaginationData } from '@/types/http';
 
 import type {
   ApiResponse,
-  MemberInvitation,
-  SearchInvitationPayload,
   StudyNoteGroup,
   StudyRoom,
   StudyRoomClient,
@@ -44,29 +41,6 @@ export const createTeacherStudyRoomApi = (
     const response = await base.client.post<ApiResponse<StudyRoom>>(
       base.teacherBasePath,
       payload
-    );
-    return response.data;
-  };
-
-  // 스터디룸 초대
-  const sendInvitation = async (args: {
-    studyRoomId: number;
-    emails: string[];
-  }): Promise<MemberInvitation> => {
-    const response = await base.client.post<ApiResponse<MemberInvitation>>(
-      `${base.teacherBasePath}/${args.studyRoomId}/members`,
-      { studentEmailList: args.emails }
-    );
-    return response.data;
-  };
-
-  // 초대할 사용자 검색
-  const searchInvitation = async (
-    args: SearchInvitationPayload
-  ): Promise<Invitee[]> => {
-    const response = await base.client.get<ApiResponse<Invitee[]>>(
-      `${base.teacherBasePath}/${args.studyRoomId}/search`,
-      { params: { keyword: args.keyword } }
     );
     return response.data;
   };
@@ -117,7 +91,6 @@ export const createTeacherStudyRoomApi = (
     getStudyRooms,
     getStudyRoomDetail,
     create,
-    invitations: { send: sendInvitation, search: searchInvitation },
     getStudyNoteGroup,
     removeMember,
     terminateMember,
