@@ -11,6 +11,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Form } from '@/shared/components/ui/form';
 import { Input } from '@/shared/components/ui/input';
 import { PUBLIC } from '@/shared/constants';
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 import {
   trackAuthLoginClick,
   trackAuthLoginFail,
@@ -51,6 +52,9 @@ export default function LoginForm({
   });
 
   const { login, isLoggingIn } = useAuth(redirect, inviteToken);
+  // 준비(hydration) 전의 누름은 브라우저 기본 제출이 되어 화면이 새로 열리고 입력이 사라진다.
+  // 서버 HTML 의 단추를 잠가 두면 글쇠 Enter 제출도 함께 막힌다.
+  const hydrated = useHydrated();
 
   const onSubmit = async (data: LoginFormValues) => {
     trackAuthLoginClick();
@@ -131,7 +135,7 @@ export default function LoginForm({
 
         <Button
           type="submit"
-          disabled={isLoading || isInValid}
+          disabled={!hydrated || isLoading || isInValid}
           className="w-full"
           data-testid="login-submit-button"
         >

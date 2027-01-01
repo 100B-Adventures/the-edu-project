@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 
 import LoginForm from './login-form';
 import SocialLoginButton, {
@@ -21,6 +22,7 @@ const EMAIL_PANEL_ID = 'odokgong-email-login';
  */
 export const OdokgongLogin = () => {
   const searchParams = useSearchParams();
+  const hydrated = useHydrated();
   const [emailOpen, setEmailOpen] = useState(
     () =>
       searchParams.get('email') === '1' ||
@@ -54,6 +56,7 @@ export const OdokgongLogin = () => {
         size="none"
         aria-expanded={emailOpen}
         aria-controls={EMAIL_PANEL_ID}
+        disabled={!hydrated}
         onClick={() => setEmailOpen((open) => !open)}
         className="text-gray-9 font-label-normal min-h-touch-min mt-6 inline-flex items-center underline"
       >
