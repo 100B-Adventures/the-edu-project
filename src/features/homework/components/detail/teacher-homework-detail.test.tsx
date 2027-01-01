@@ -242,7 +242,7 @@ describe('과제 상세 피드백 삭제', () => {
 
     mocks.isError = true;
     view.rerender(<Screen />);
-    expect(screen.getByText('데이터를 불러오지 못했습니다.')).toBeDefined();
+    expect(screen.getByText('과제를 불러오지 못했습니다.')).toBeDefined();
     await user.click(screen.getByTestId('studyroom-delete-confirm-button'));
 
     expect(mocks.removeFeedback).toHaveBeenCalledTimes(1);

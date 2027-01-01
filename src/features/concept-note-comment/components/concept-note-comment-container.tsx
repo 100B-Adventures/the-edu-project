@@ -75,19 +75,19 @@ export const conceptNoteCommentErrorState = (
     case 'CONCEPT_NOTE_COMMENT_IN_PROGRESS':
       return {
         status: 'unavailable',
-        message: 'AI가 이 판을 읽고 있어요. 잠시 뒤 다시 열어 주세요',
+        message: 'AI가 이 노트를 읽고 있어요. 잠시 뒤 다시 열어 주세요',
         access,
       };
     case 'CONCEPT_NOTE_COMMENT_DAILY_LIMIT':
       return {
         status: 'unavailable',
-        message: '오늘 AI 코멘트 3번을 다 썼어요. 이 판은 선생님이 먼저 봐요',
+        message: '오늘 AI 코멘트 3번을 다 썼어요. 이 노트는 선생님이 먼저 봐요',
         access,
       };
     case 'CONCEPT_NOTE_COMMENT_FREE_NOT_ELIGIBLE':
       return {
         status: 'unavailable',
-        message: '무료 AI 의견은 첫 개념노트 첫 판에서 한 번만 받을 수 있어요',
+        message: '무료 AI 의견은 첫 개념노트를 처음 저장한 내용에만 한 번 받을 수 있어요',
         access,
       };
     case 'CONCEPT_NOTE_COMMENT_MEDIA_UNAVAILABLE':
@@ -107,7 +107,7 @@ export const conceptNoteCommentErrorState = (
       return {
         status: 'unavailable',
         message:
-          '이번 달 프로그램 AI 코멘트를 모두 사용했어요. 이 판은 선생님이 먼저 봐요',
+          '이번 달 프로그램 AI 코멘트를 모두 사용했어요. 이 노트는 선생님이 먼저 봐요',
         access,
       };
     default:
@@ -130,21 +130,21 @@ const toViewState = (
   if (comment.status === 'IN_PROGRESS') {
     return {
       status: 'in-progress',
-      message: 'AI가 이 판을 읽고 있어요',
+      message: 'AI가 이 노트를 읽고 있어요',
       access,
     };
   }
   if (waiting && comment.status === 'NOT_GENERATED') {
     return {
       status: 'in-progress',
-      message: 'AI가 이 판을 읽고 있어요',
+      message: 'AI가 이 노트를 읽고 있어요',
       access,
     };
   }
   if (comment.retryAllowed) {
     return {
       status: 'not-generated',
-      message: '저장한 이 판에 AI 코멘트를 요청할 수 있어요',
+      message: '지금 저장한 노트에 AI 코멘트를 요청할 수 있어요',
       access,
     };
   }
@@ -152,8 +152,8 @@ const toViewState = (
     status: 'unavailable',
     message:
       comment.budgetPool === 'PROGRAM'
-        ? '오늘 AI 코멘트를 모두 사용했어요. 이 판은 선생님이 먼저 봐요'
-        : '무료 AI 의견은 첫 개념노트 첫 판에서 한 번만 받을 수 있어요',
+        ? '오늘 AI 코멘트를 모두 사용했어요. 이 노트는 선생님이 먼저 봐요'
+        : '무료 AI 의견은 첫 개념노트를 처음 저장한 내용에만 한 번 받을 수 있어요',
     access,
   };
 };

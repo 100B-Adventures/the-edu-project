@@ -135,7 +135,7 @@ export const StudyroomPreviewSidebar = ({
   if (isError) {
     return (
       <div className="text-gray-7 px-2 py-3 text-sm">
-        데이터를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+        스터디룸 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
       </div>
     );
   }

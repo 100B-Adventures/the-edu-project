@@ -38,7 +38,7 @@ const notGenerated = {
 };
 
 describe('AI 코멘트 컨테이너: 방금 저장한 직후', () => {
-  it('T-AIWAIT-2 waiting 이면 아직 안 만든 상태도 "AI가 이 판을 읽고 있어요" 로 보인다', () => {
+  it('T-AIWAIT-2 waiting 이면 아직 안 만든 상태도 "AI가 이 노트를 읽고 있어요" 로 보인다', () => {
     hooks.data = notGenerated;
     render(
       <ConceptNoteCommentContainer
@@ -49,7 +49,7 @@ describe('AI 코멘트 컨테이너: 방금 저장한 직후', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'AI 코멘트 펼치기' }));
     expect(screen.getByRole('status')).toHaveTextContent(
-      'AI가 이 판을 읽고 있어요'
+      'AI가 이 노트를 읽고 있어요'
     );
     expect(screen.queryByText('AI 코멘트 요청')).toBeNull();
   });
@@ -74,7 +74,7 @@ describe('AI 코멘트 컨테이너: 설정을 끈 학생', () => {
   it('T-AICON-CARD-1 켜도 쓸 수 없는 노트는 켜기 안내 대신 그 이유를 보인다', () => {
     open({ ...notGenerated, remaining: 0, retryAllowed: false });
     expect(screen.getByRole('alert')).toHaveTextContent(
-      '무료 AI 의견은 첫 개념노트 첫 판에서 한 번만'
+      '무료 AI 의견은 첫 개념노트를 처음 저장한 내용에만 한 번'
     );
     expect(screen.queryByTestId('ai-consent-prompt')).toBeNull();
   });

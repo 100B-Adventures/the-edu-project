@@ -227,7 +227,7 @@ export const LevelTestPage = () => {
           description={
             flow.expiredSubmitted
               ? '접수한 답안의 결과를 이 기기에서 열 수 없어요. 새 테스트에는 섞이지 않아요.'
-              : '이전 답안은 서버에 보내지지 않으며, 새 테스트에는 섞이지 않아요.'
+              : '이전 답안은 보내지지 않으며, 새 테스트에는 섞이지 않아요.'
           }
         />
         <Button

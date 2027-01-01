@@ -100,7 +100,7 @@ describe('공개 전자책 진입 (시안 home.html:221·247·284, 대조표 #9)
     state.level = 'session-error';
     render(<EbookSalesEntry />);
     expect(
-      screen.getByText('세션 정보를 불러오는 데 실패했습니다.')
+      screen.getByText('로그인 정보를 불러오는 데 실패했습니다.')
     ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
     expect(state.retry).toHaveBeenCalled();

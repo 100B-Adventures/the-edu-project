@@ -31,7 +31,7 @@ describe('세션 보호막 장애 문구(D9-04)', () => {
         <div>본문</div>
       </SessionGuard>
     );
-    const message = screen.getByText('세션 정보를 불러오는 데 실패했습니다.');
+    const message = screen.getByText('로그인 정보를 불러오는 데 실패했습니다.');
     expect(message.className).toContain('text-text-main');
     expect(message.className).not.toContain('text-white');
     expect(screen.getByRole('alert')).toBeInTheDocument();
