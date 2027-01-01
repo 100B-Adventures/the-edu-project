@@ -47,7 +47,7 @@ const ReceivedRequestCard = ({
       />
       <div className="shell:self-end wrap-anywhere min-w-0">
         <h2
-          className="font-headline2-heading text-text-main"
+          className="font-body1-heading shell:font-headline2-heading text-text-main"
           data-clarity-mask="True"
         >
           {request.teacherName} 선생님이 수업에 초대했어요
@@ -59,7 +59,7 @@ const ReceivedRequestCard = ({
           {request.studyRoomName}
         </p>
       </div>
-      <p className="font-body2-normal text-text-sub1 shell:col-start-2 shell:row-start-2 col-span-full mt-2">
+      <p className="font-body2-normal text-text-sub1 shell:col-start-2 shell:col-end-3 shell:row-start-2 col-span-full mt-2">
         수락하면 선생님이{' '}
         <b className="text-text-main">
           내 노트와 수업 문제 풀이, 최근 학습 기록
