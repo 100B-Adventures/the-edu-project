@@ -83,7 +83,7 @@ export const InviteEmailSection = ({
           placeholder="name@example.com"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="rounded-button fold:basis-0 aria-invalid:ring-system-warning min-w-0 flex-1 basis-full px-4 text-base font-semibold aria-invalid:ring-1"
+          className="rounded-button fold:basis-0 aria-invalid:border-system-warning-text aria-invalid:ring-system-warning-text min-w-0 flex-1 basis-full px-4 text-base font-semibold aria-invalid:ring-1"
         />
         <Button
           type="submit"
@@ -98,11 +98,11 @@ export const InviteEmailSection = ({
         <p
           id="invite-email-error"
           role="alert"
-          className="text-gray-12 flex items-start gap-2 text-sm font-bold"
+          className="text-gray-11 text-invite-error flex items-start gap-1.5 font-bold"
         >
           <CircleAlert
             aria-hidden
-            className="text-system-warning-text size-5 shrink-0"
+            className="fill-system-warning-text mt-px size-4.5 shrink-0 text-white"
           />
           {error.message}
         </p>

@@ -95,7 +95,9 @@ export const SentRequestsSection = ({
                 {(item.status === 'WAITING' || item.status === 'ROOM_FULL') && (
                   <Button
                     variant="secondary"
-                    size="compact"
+                    size="none"
+                    // 시안 .rq .btn: 16px/800, 58x44, 좌우 14px, 모서리 8px.
+                    className="min-h-control-sm shrink-0 rounded-lg px-3.5 text-base font-extrabold"
                     aria-label={`${item.email} 요청 취소`}
                     disabled={cancel.isPending}
                     onClick={() => handleCancel(item.id)}

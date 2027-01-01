@@ -19,7 +19,9 @@ export const InviteSection = ({
     className="flex min-w-0 flex-col gap-3"
   >
     <div className="min-h-touch-min flex items-center gap-2">
-      <h3 className="text-gray-12 font-body1-heading">{label}</h3>
+      <h3 className="text-gray-12 text-invite-heading font-invite-heading">
+        {label}
+      </h3>
       {aside}
     </div>
     {children}

@@ -717,6 +717,12 @@ body {
   --breakpoint-narrow: 361px;
   --breakpoint-sheet: 600px; /* 시안 .dlg: 599 이하는 화면 전체 */
   --breakpoint-fold: 421px; /* 시안 .row1.fold: 420 이하는 입력 아래에 단추 */
+  /* 학생 초대 창의 소제목(시안 .dlg h3)과 입력 오류 글(시안 .er) */
+  --text-invite-heading: 17px;
+  --text-invite-heading--line-height: 1.5;
+  --font-weight-invite-heading: 850;
+  --text-invite-error: 15px;
+  --text-invite-error--line-height: 1.45;
   --breakpoint-shell: 1024px;
   --breakpoint-desktop: 1200px;
   /* 커뮤니티 피드 격자: 시안 legacy-v3.16.0 sz() 700 초과 3열, 앱 본문 폭 1000 초과(사이드바 260 포함 1261) 4열 */

@@ -424,7 +424,7 @@ describe('학생 초대 창', () => {
     ).toBeInTheDocument();
   });
 
-  it('STI-12 수업이 없으면 "첫 수업 만들기"만 있고 누르면 창을 닫고 학생 현황으로 간다', async () => {
+  it('STI-12 수업이 없으면 "첫 수업 만들기"만 있고 누르면 창을 닫고 수업 만들기 화면으로 간다', async () => {
     rooms = [];
     const { user, onClose } = await open();
     expect(
@@ -433,7 +433,7 @@ describe('학생 초대 창', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '첫 수업 만들기' }));
     expect(onClose).toHaveBeenCalled();
-    expect(nav.push).toHaveBeenCalledWith('/dashboard/teacher');
+    expect(nav.push).toHaveBeenCalledWith('/study-rooms/new');
   });
 
   it('A389 닫기와 Esc 로 닫히고 열었던 단추로 돌아간다', async () => {
@@ -540,5 +540,20 @@ describe('입구', () => {
     await user.click(screen.getByRole('button', { name: '학생 초대' }));
     expect(onInvite).toHaveBeenCalled();
     vi.unstubAllEnvs();
+  });
+});
+
+describe('첫 수업 만들기: 어느 입구에서 열어도 수업 만들기 화면', () => {
+  it.each([
+    ['학생 현황', undefined],
+    ['수업 화면', 11],
+    ['수업 관리', 12],
+  ])('%s 입구의 창은 /study-rooms/new 로 보낸다', async (_, roomId) => {
+    rooms = [];
+    const { user } = await open(roomId);
+    await user.click(
+      await screen.findByRole('button', { name: '첫 수업 만들기' })
+    );
+    expect(nav.push).toHaveBeenCalledWith('/study-rooms/new');
   });
 });

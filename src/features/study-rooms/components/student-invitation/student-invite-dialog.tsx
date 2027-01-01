@@ -41,7 +41,7 @@ export const StudentInviteDialog = ({
 
   const makeFirstRoom = () => {
     onClose();
-    router.push(PRIVATE.DASHBOARD.TEACHER);
+    router.push(PRIVATE.ROOM.CREATE);
   };
 
   return (
@@ -51,7 +51,7 @@ export const StudentInviteDialog = ({
     >
       <Dialog.Content
         ref={contentRef}
-        className="max-sheet:h-full max-sheet:max-h-full max-sheet:max-w-full max-sheet:rounded-none max-w-dialog-wide overflow-hidden rounded-3xl bg-white p-0 outline-none focus-visible:outline-none"
+        className="text-heading-wrap max-sheet:h-full max-sheet:max-h-full max-sheet:max-w-full max-sheet:rounded-none max-w-dialog-wide overflow-hidden rounded-3xl bg-white p-0 outline-none focus-visible:outline-none"
         onOpenAutoFocus={(event) => {
           // 열자마자 이메일 칸이나 선택 칸으로 가면 휴대폰 글자판이 창을 덮는다.
           event.preventDefault();
