@@ -14,7 +14,10 @@ import { useMemberStore } from '@/store';
 import { Share2 } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
-import { useLevelTestFlow } from '../hooks/use-level-test-flow';
+import {
+  readAskedResultId,
+  useLevelTestFlow,
+} from '../hooks/use-level-test-flow';
 import { checkoutHref, useSalesOffers } from '../hooks/use-sales-offers';
 import { useSlice3Resource } from '../hooks/use-slice3-resource';
 import {
@@ -71,9 +74,8 @@ export const LevelTestPage = () => {
   const { openPastResult } = flow;
   useEffect(() => {
     if (guest) return;
-    const raw = new URLSearchParams(window.location.search).get('result');
-    const id = raw ? Number(raw) : NaN;
-    if (Number.isInteger(id) && id > 0) void openPastResult(id);
+    const id = readAskedResultId();
+    if (id !== null) void openPastResult(id);
     // 주소의 결과 번호는 처음 한 번만 연다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guest]);

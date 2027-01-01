@@ -66,7 +66,7 @@ describe('C17 가입 전 레벨 테스트 결과', () => {
     );
     expect(screen.getByRole('link', { name: '결과 보기' })).toHaveAttribute(
       'href',
-      '/level'
+      '/level?result=9'
     );
   });
 
@@ -87,6 +87,41 @@ describe('C17 가입 전 레벨 테스트 결과', () => {
     expect(
       window.localStorage.getItem('odokgong.level.guest-token')
     ).toBeNull();
+  });
+
+  it('B1 이어 풀기 저장본이 만료로 지워진 뒤에도 결과 줄이 남는다', async () => {
+    guestTest();
+    window.localStorage.removeItem('odokgong.level.resume-v1');
+    rows(9);
+    renderWithQuery(<GuestLevelResultLine />);
+    expect(
+      await screen.findByRole('link', { name: '결과 보기' })
+    ).toBeVisible();
+  });
+
+  it('N2 한 번 이어받으면 다시 부르지 않고, N9 비회원 토큰과 저장본을 버린다', async () => {
+    guestTest();
+    rows(9);
+    const first = renderWithQuery(<GuestLevelResultLine />);
+    await screen.findByRole('link', { name: '결과 보기' });
+    expect(
+      window.localStorage.getItem('odokgong.level.guest-token')
+    ).toBeNull();
+    expect(window.localStorage.getItem('odokgong.level.resume-v1')).toBeNull();
+    first.unmount();
+    renderWithQuery(<GuestLevelResultLine />);
+    await screen.findByRole('link', { name: '결과 보기' });
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('N9 아직 풀던 테스트면 이어 풀 토큰을 버리지 않는다', async () => {
+    guestTest();
+    rows(100);
+    renderWithQuery(<GuestLevelResultLine />);
+    await waitFor(() => expect(mocks.get).toHaveBeenCalled());
+    expect(window.localStorage.getItem('odokgong.level.guest-token')).toBe(
+      'guest-token-1'
+    );
   });
 
   it('선생님은 이어받지 않는다', () => {

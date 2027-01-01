@@ -6,6 +6,10 @@ import { SessionProviderContext } from '@/providers/session/session-context';
 import axios from 'axios';
 
 import { slice3Repository } from '../api/slice3.repository';
+import {
+  forgetGuestLevelTest,
+  rememberGuestLevelTest,
+} from '../model/guest-level-result';
 import type {
   LevelAnswerDraft,
   LevelProblem,
@@ -16,8 +20,6 @@ import type {
 import { useLevelResultPoll } from './use-level-result-poll';
 
 const RESUME_KEY = 'odokgong.level.resume-v1';
-/** 로그인하기 전에 이 기기에서 시작한 테스트. 가입 뒤 첫 홈이 결과를 잇는다(C17). */
-const GUEST_TEST_KEY = 'odokgong.level.guest-test-id';
 
 type ResumeSnapshot = {
   testId: number;
@@ -45,10 +47,17 @@ const readSnapshot = (): ResumeSnapshot | null => {
   }
 };
 
-/** 비회원으로 시작해 아직 이어 볼 수 있는 테스트 번호. 없으면 null. */
-export const readGuestLevelTestId = (): number | null => {
-  const testId = Number(window.localStorage.getItem(GUEST_TEST_KEY));
-  return testId > 0 && readSnapshot()?.testId === testId ? testId : null;
+/** 계정에 이어받은 테스트의 이어 풀기 저장본을 지운다. 그 뒤 /level 은 새 테스트 화면으로 열린다. */
+export const clearResumeSnapshot = (testId: number) => {
+  if (readSnapshot()?.testId === testId) {
+    window.localStorage.removeItem(RESUME_KEY);
+  }
+};
+
+/** `/level?result=번호` 로 지난 결과를 열러 들어왔으면 그 번호. */
+export const readAskedResultId = (): number | null => {
+  const id = Number(new URLSearchParams(window.location.search).get('result'));
+  return Number.isInteger(id) && id > 0 ? id : null;
 };
 
 const errorCode = (error: unknown) => {
@@ -110,8 +119,10 @@ const draftsFromProblems = (
 
 export const useLevelTestFlow = () => {
   const startedAtRef = useRef(Date.now());
-  const sessionStatusRef = useRef(useContext(SessionProviderContext)?.status);
-  sessionStatusRef.current = useContext(SessionProviderContext)?.status;
+  const sessionStatus = useContext(SessionProviderContext)?.status;
+  const sessionStatusRef = useRef(sessionStatus);
+  sessionStatusRef.current = sessionStatus;
+  const resumedRef = useRef(false);
   const testIdRef = useRef<number | null>(null);
   const profileRef = useRef<LevelStartInput | null>(null);
   const [session, setSession] = useState<LevelSession | null>(null);
@@ -250,7 +261,7 @@ export const useLevelTestFlow = () => {
       if (sessionStatusRef.current === 'authenticated') {
         void slice3Repository.claimLevel().catch(() => undefined);
       } else {
-        window.localStorage.setItem(GUEST_TEST_KEY, String(nextSession.testId));
+        rememberGuestLevelTest(nextSession.testId);
       }
       testIdRef.current = nextSession.testId;
       setSession(nextSession);
@@ -272,6 +283,14 @@ export const useLevelTestFlow = () => {
   );
 
   useEffect(() => {
+    if (resumedRef.current) return;
+    // 지난 결과를 열러 온 회원에게는 이어 풀기를 하지 않는다. 만료된 비회원 테스트가 결과를 덮지 않게(openPastResult 가 읽는다).
+    if (readAskedResultId() !== null) {
+      if (sessionStatus === 'loading' || sessionStatus === 'authenticated') {
+        return;
+      }
+    }
+    resumedRef.current = true;
     const snapshot = readSnapshot();
     if (!snapshot) {
       setLoadingResume(false);
@@ -289,7 +308,7 @@ export const useLevelTestFlow = () => {
           );
       })
       .finally(() => setLoadingResume(false));
-  }, [resume]);
+  }, [resume, sessionStatus]);
 
   const start = async (input: LevelStartInput) => {
     setBusy(true);
@@ -484,8 +503,11 @@ export const useLevelTestFlow = () => {
     try {
       setResult(await slice3Repository.memberLevelResult(testId));
       setError('');
+      forgetGuestLevelTest(testId);
     } catch {
       setError('지난 결과를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    } finally {
+      setLoadingResume(false);
     }
   };
 

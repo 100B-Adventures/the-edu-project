@@ -55,6 +55,7 @@ const list = (...items: ReturnType<typeof request>[]) =>
   mocks.get.mockResolvedValue(ok({ items }));
 const button = (name: string) => screen.getByRole('button', { name });
 const card = () => screen.queryByTestId('received-request-card');
+const notice = () => screen.queryByTestId('received-request-notice');
 const found = () => screen.findByTestId('received-request-card');
 
 describe('학생 홈의 받은 요청 카드', () => {
@@ -67,12 +68,15 @@ describe('학생 홈의 받은 요청 카드', () => {
   it('불러오는 중과 요청 없음에는 홈에 아무것도 더하지 않는다', async () => {
     list();
     const { container } = renderWithQuery(<ReceivedRequestSection />);
-    expect(container).toBeEmptyDOMElement();
+    const announcer = screen.getByRole('status');
+    expect(announcer).toBeEmptyDOMElement();
     await waitFor(() => expect(mocks.get).toHaveBeenCalled());
     expect(mocks.get.mock.calls[0]?.[0]).toBe(
       '/student/join-requests/received'
     );
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    // 자리를 차지하지 않는 빈 읽기 영역 말고는 아무것도 없다(N5).
+    await waitFor(() => expect(container.firstElementChild).toBe(announcer));
+    expect(container.childElementCount).toBe(1);
   });
 
   it('학생이 아니면 조회하지 않는다', () => {
@@ -87,7 +91,11 @@ describe('학생 홈의 받은 요청 카드', () => {
     const heading = await screen.findByRole('heading', {
       name: '김도윤 선생님이 수업에 초대했어요',
     });
-    expect(heading).toHaveAttribute('data-clarity-mask', 'True');
+    // 선생님 이름은 section 의 aria-label 에도 있어 section 에서 가린다(N1).
+    expect(heading.closest('section')).toHaveAttribute(
+      'data-clarity-mask',
+      'True'
+    );
     expect(
       screen.getByText('내 노트와 수업 문제 풀이, 최근 학습 기록')
     ).toBeVisible();
@@ -165,6 +173,7 @@ describe('학생 홈의 받은 요청 카드', () => {
       '지금은 할 수 없어요. 잠시 뒤에 다시 해 주세요',
     ],
     [500, 'UNKNOWN', '지금은 할 수 없어요. 잠시 뒤에 다시 해 주세요'],
+    [403, 'UNKNOWN', '지금은 할 수 없어요. 잠시 뒤에 다시 해 주세요'],
     [0, '', '수락하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요'],
   ])('수락 오류 %s 는 카드를 남긴다', async (status, code, message) => {
     list(request(31));
@@ -187,10 +196,10 @@ describe('학생 홈의 받은 요청 카드', () => {
     await userEvent.click(button('수락'));
     list();
     await act(() => queryClient.refetchQueries());
-    expect(screen.getByText('선생님이 요청을 취소했어요')).toBeVisible();
+    expect(notice()).toHaveTextContent('선생님이 요청을 취소했어요');
     expect(card()).toBeNull();
     await userEvent.click(button('닫기'));
-    expect(screen.queryByText('선생님이 요청을 취소했어요')).toBeNull();
+    expect(notice()).toBeNull();
   });
 
   it('C9 기한 지남: 안내를 보이고 확인을 누르면 사라진다', async () => {
@@ -199,13 +208,11 @@ describe('학생 홈의 받은 요청 카드', () => {
     renderWithQuery(<ReceivedRequestSection />);
     await found();
     await userEvent.click(button('수락'));
-    expect(
-      screen.getByText(
-        '기한이 지난 요청이에요. 선생님께 다시 보내 달라고 해 주세요'
-      )
-    ).toBeVisible();
+    expect(notice()).toHaveTextContent(
+      '기한이 지난 요청이에요. 선생님께 다시 보내 달라고 해 주세요'
+    );
     await userEvent.click(button('확인'));
-    expect(screen.queryByText(/기한이 지난 요청이에요/)).toBeNull();
+    expect(notice()).toBeNull();
     expect(card()).toBeNull();
   });
 
@@ -246,11 +253,17 @@ describe('학생 홈의 받은 요청 카드', () => {
       undefined,
       expect.anything()
     );
-    expect(
-      screen.getByText('거절했어요. 선생님에게는 알리지 않아요')
-    ).toBeVisible();
+    expect(notice()).toHaveTextContent(
+      '거절했어요. 선생님에게는 알리지 않아요'
+    );
+    // N5 초점은 안내 줄로, 미리 그려 둔 읽기 영역에 글이 들어간다.
+    expect(notice()).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '거절했어요. 선생님에게는 알리지 않아요'
+    );
     await userEvent.click(button('닫기'));
-    expect(screen.queryByText(/거절했어요/)).toBeNull();
+    expect(notice()).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
@@ -305,6 +318,34 @@ describe('학생 홈의 받은 요청 카드', () => {
     list(request(31));
     await userEvent.click(button('다시 불러오기'));
     expect(await found()).toBeVisible();
+  });
+
+  it('N4 거절한 뒤 목록을 다시 읽어 여섯째 요청이 보인다', async () => {
+    const six = [1, 2, 3, 4, 5, 6].map((id) => request(id, `선생${id}`));
+    list(...six.slice(0, 5));
+    mocks.post.mockResolvedValue(ok(null));
+    renderWithQuery(<ReceivedRequestSection />);
+    await waitFor(() =>
+      expect(screen.getAllByTestId('received-request-card')).toHaveLength(5)
+    );
+    list(...six.slice(1));
+    await userEvent.click(screen.getAllByRole('button', { name: '거절' })[0]!);
+    expect(await screen.findByRole('heading', { name: /선생6/ })).toBeVisible();
+    expect(notice()).toHaveTextContent('거절했어요');
+  });
+
+  it('N7 수락 요청은 30초에 끊고, 끊기면 다시 눌러 연결한다', async () => {
+    list(request(31));
+    mocks.post
+      .mockRejectedValueOnce(new AxiosError('timeout', 'ECONNABORTED'))
+      .mockResolvedValueOnce(ok({ result: 'CONNECTED', studyRoomId: 7 }));
+    renderWithQuery(<ReceivedRequestSection />);
+    await found();
+    await userEvent.click(button('수락'));
+    expect(mocks.post.mock.calls[0]?.[2]).toMatchObject({ timeout: 30_000 });
+    expect(screen.getByRole('alert')).toHaveTextContent('다시 눌러 주세요');
+    await userEvent.click(button('수락'));
+    expect(mocks.push).toHaveBeenCalledWith('/study-rooms/7/lesson');
   });
 
   it('회원이 바뀐 뒤 늦게 온 수락 응답으로는 옮기지 않고 앞 회원의 카드가 남지 않는다', async () => {

@@ -36,6 +36,7 @@ export type ReceivedJoinRequest = z.infer<typeof ReceivedJoinRequestSchema>;
 export type JoinAccept = z.infer<typeof JoinAcceptSchema>;
 
 const STUDENT_PATH = '/student/join-requests';
+const ACCEPT_TIMEOUT_MS = 30_000;
 
 export type JoinRequest = z.infer<typeof JoinRequestSchema>;
 
@@ -74,7 +75,8 @@ export const joinRequestRepository = {
     const response = await api.private.post(
       `${STUDENT_PATH}/${requestId}/accept`,
       undefined,
-      OWN_NOTICE
+      // 공용 설정에 제한시간이 없다. 끊고 다시 누르면 이미 연결된 요청에도 서버가 200 을 준다.
+      { ...OWN_NOTICE, timeout: ACCEPT_TIMEOUT_MS }
     );
     return unwrapEnvelope(response, JoinAcceptSchema);
   },

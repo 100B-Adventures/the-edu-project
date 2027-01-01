@@ -98,6 +98,10 @@ const GUEST_TOKEN_KEY = 'odokgong.level.guest-token';
 export const storedLevelGuestToken = () =>
   window.localStorage.getItem(GUEST_TOKEN_KEY);
 
+/** 계정에 이어받은 토큰은 버린다. 다음에 이 기기에서 보는 사람은 새 토큰을 받는다. */
+export const forgetLevelGuestToken = () =>
+  window.localStorage.removeItem(GUEST_TOKEN_KEY);
+
 const levelGuestToken = () => {
   const key = GUEST_TOKEN_KEY;
   const existing = window.localStorage.getItem(key);

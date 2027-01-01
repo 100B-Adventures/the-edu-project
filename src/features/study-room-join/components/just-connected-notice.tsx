@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { useSession } from '@/providers/session/session-context';
 import { Check } from 'lucide-react';
 
 import { takeJustConnected } from '../model/just-connected';
@@ -11,11 +12,13 @@ export const JustConnectedNotice = ({
 }: {
   studyRoomId: number;
 }) => {
+  const memberId = useSession().member?.id;
   const [teacherName, setTeacherName] = useState<string | null>(null);
   useEffect(() => {
-    const name = takeJustConnected(studyRoomId);
+    if (memberId === undefined) return;
+    const name = takeJustConnected(studyRoomId, memberId);
     if (name) setTeacherName(name);
-  }, [studyRoomId]);
+  }, [studyRoomId, memberId]);
   if (!teacherName) return null;
   return (
     <p

@@ -1,5 +1,7 @@
 'use client';
 
+import { type ReactNode, useEffect, useRef } from 'react';
+
 import Image from 'next/image';
 
 import type { ReceivedJoinRequest } from '@/entities/study-room';
@@ -36,6 +38,7 @@ const ReceivedRequestCard = ({
     <section
       aria-label={`${request.teacherName} 선생님의 수업 초대`}
       data-testid="received-request-card"
+      data-clarity-mask="True"
       className="border-odok-ink rounded-section shell:grid-cols-[4rem_minmax(0,1fr)_16.25rem] shell:gap-x-5 shell:px-6 shell:py-5 grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-x-3.5 gap-y-1 border-2 bg-white p-4 break-keep"
     >
       <Image
@@ -46,16 +49,10 @@ const ReceivedRequestCard = ({
         className="bg-gray-1 shell:size-16 shell:self-center row-span-2 size-13 self-start rounded-full"
       />
       <div className="shell:self-end wrap-anywhere min-w-0">
-        <h2
-          className="font-body1-heading shell:font-headline2-heading text-text-main"
-          data-clarity-mask="True"
-        >
+        <h2 className="font-body1-heading shell:font-headline2-heading text-text-main">
           {request.teacherName} 선생님이 수업에 초대했어요
         </h2>
-        <p
-          className="font-body1-heading text-text-main"
-          data-clarity-mask="True"
-        >
+        <p className="font-body1-heading text-text-main">
           {request.studyRoomName}
         </p>
       </div>
@@ -102,6 +99,22 @@ const ReceivedRequestCard = ({
   );
 };
 
+/** 누른 단추가 카드와 함께 사라지므로 초점을 그 자리의 안내 줄로 옮긴다. */
+const NoticeRow = ({ children }: { children: ReactNode }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      className={NOTICE_ROW}
+      data-testid="received-request-notice"
+    >
+      {children}
+    </div>
+  );
+};
+
 const CloseButton = ({ onClick }: { onClick: () => void }) => (
   <Button
     variant="ghost"
@@ -121,6 +134,24 @@ const ReceivedRequests = ({ memberId }: { memberId: number }) => {
   const { items, stateOf, loadFailed, reload, accept, reject, dismiss } =
     useReceivedRequests(memberId);
 
+  // 읽어 주는 영역은 요청이 없을 때도 미리 그려 둔다. 글과 함께 새로 생기면 낭독기가 놓친다.
+  const announcement = items
+    .map((item) => stateOf(item.id).phase)
+    .flatMap((phase) =>
+      phase === 'rejected' || phase === 'cancelled' || phase === 'expired'
+        ? [RECEIVED_MESSAGES[phase]]
+        : []
+    )
+    .join(' ');
+  const announcer = (
+    <p
+      role="status"
+      className="sr-only"
+      data-testid="received-request-announcer"
+    >
+      {announcement}
+    </p>
+  );
   if (loadFailed) {
     return (
       <div
@@ -141,37 +172,27 @@ const ReceivedRequests = ({ memberId }: { memberId: number }) => {
       </div>
     );
   }
-  // 불러오는 중과 요청 없음은 홈을 지금 그대로 둔다.
-  if (items.length === 0) return null;
-
   const firstCard = items.find((item) =>
     ['idle', 'accepting', 'rejecting'].includes(stateOf(item.id).phase)
   );
-  return (
+  // 불러오는 중과 요청 없음은 홈을 지금 그대로 둔다(읽어 주는 영역은 자리를 차지하지 않는다).
+  const list = items.length > 0 && (
     <div className="gap-block-gap col-span-full flex flex-col">
       {items.map((request) => {
         const state = stateOf(request.id);
         if (state.phase === 'rejected' || state.phase === 'cancelled') {
           return (
-            <div
-              key={request.id}
-              role="status"
-              className={NOTICE_ROW}
-            >
+            <NoticeRow key={request.id}>
               <p className="min-w-0 flex-1 break-keep">
                 {RECEIVED_MESSAGES[state.phase]}
               </p>
               <CloseButton onClick={() => dismiss(request.id)} />
-            </div>
+            </NoticeRow>
           );
         }
         if (state.phase === 'expired') {
           return (
-            <div
-              key={request.id}
-              role="status"
-              className={NOTICE_ROW}
-            >
+            <NoticeRow key={request.id}>
               <p className="min-w-0 flex-1 break-keep">
                 {RECEIVED_MESSAGES.expired}
               </p>
@@ -183,7 +204,7 @@ const ReceivedRequests = ({ memberId }: { memberId: number }) => {
               >
                 확인
               </Button>
-            </div>
+            </NoticeRow>
           );
         }
         return (
@@ -198,6 +219,12 @@ const ReceivedRequests = ({ memberId }: { memberId: number }) => {
         );
       })}
     </div>
+  );
+  return (
+    <>
+      {announcer}
+      {list}
+    </>
   );
 };
 

@@ -42,7 +42,7 @@ const GuestLevelResult = ({ memberId }: { memberId: number }) => {
         size="small"
         className="min-h-touch-min shrink-0"
       >
-        <Link href="/level">결과 보기</Link>
+        <Link href={`/level?result=${row.id}`}>결과 보기</Link>
       </Button>
     </section>
   );

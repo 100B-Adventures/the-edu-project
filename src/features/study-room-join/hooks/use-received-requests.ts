@@ -99,7 +99,11 @@ export const useReceivedRequests = (memberId: number) => {
   };
 
   const connected = (request: ReceivedJoinRequest, studyRoomId: number) => {
-    rememberJustConnected({ studyRoomId, teacherName: request.teacherName });
+    rememberJustConnected({
+      memberId,
+      studyRoomId,
+      teacherName: request.teacherName,
+    });
     // 수업 목록·알림이 연결 전 값으로 남지 않게 한다.
     void queryClient.invalidateQueries();
     router.push(`/study-rooms/${studyRoomId}/lesson`);
@@ -141,7 +145,11 @@ export const useReceivedRequests = (memberId: number) => {
     put(request, { phase: 'rejecting' });
     try {
       await joinRequestRepository.reject(request.id);
-      if (alive.current) put(request, { phase: 'rejected' });
+      if (alive.current) {
+        put(request, { phase: 'rejected' });
+        // 다섯 건까지만 오므로 다시 읽어야 다음 요청이 올라온다.
+        void queryClient.invalidateQueries({ queryKey });
+      }
     } catch (error) {
       if (!alive.current) return;
       const message = toRejectFailure(error);

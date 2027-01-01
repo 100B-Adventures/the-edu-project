@@ -29,8 +29,8 @@ export type AcceptFailure =
   | { type: 'connected' };
 
 const codeOf = (error: unknown) => getApiError(error)?.code;
-const isServerError = (error: unknown) =>
-  isAxiosError(error) && (error.response?.status ?? 0) >= 500;
+/** 응답을 못 받은 실패(끊김·제한시간)만 연결 문제다. */
+const isUnreached = (error: unknown) => isAxiosError(error) && !error.response;
 
 export const toAcceptFailure = (error: unknown): AcceptFailure => {
   if (isSessionExpiredError(error)) {
@@ -52,9 +52,9 @@ export const toAcceptFailure = (error: unknown): AcceptFailure => {
     default:
       return {
         type: 'stay',
-        message: isServerError(error)
-          ? RECEIVED_MESSAGES.unavailable
-          : RECEIVED_MESSAGES.failed,
+        message: isUnreached(error)
+          ? RECEIVED_MESSAGES.failed
+          : RECEIVED_MESSAGES.unavailable,
       };
   }
 };
