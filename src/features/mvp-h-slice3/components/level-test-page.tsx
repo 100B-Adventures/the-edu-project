@@ -237,7 +237,7 @@ const LevelTestContent = () => {
         <Button
           size="cta"
           onClick={() => {
-            flow.restart();
+            flow.restart({ unlessSubmitted: true });
             setPhase('readiness');
           }}
         >
@@ -459,8 +459,12 @@ const LevelTestContent = () => {
       >
         <LevelRetake
           title={`${program.courseTitle} ${program.currentDay}일차 진행 중이에요`}
+          confirm={flow.problems.length > 0 && !flow.result}
           onRetake={() => {
             flow.restart({ newToken: true });
+            flow.removeFlowPhoto();
+            clearLevelPhoto();
+            setPhoto(null);
             setRetake(true);
             setReadiness([true, true, true]);
             setPhase('profile');

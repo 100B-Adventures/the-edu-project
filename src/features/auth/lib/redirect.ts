@@ -16,7 +16,8 @@ import { PRIVATE, PUBLIC } from '@/shared/constants/route';
  */
 export const sanitizeRedirect = (raw?: string | null): string | null => {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null;
-  if (raw.includes('\\') || raw.startsWith('/\t')) return null;
+  // 브라우저는 주소의 탭·줄바꿈을 지우고 역슬래시를 슬래시로 읽어 `//밖` 이 될 수 있다.
+  if (/[\p{Cc}\\]/u.test(raw)) return null;
   return raw;
 };
 
@@ -52,6 +53,29 @@ export const resolveInviteEntry = (
   }
   if (role === 'ROLE_ADMIN') return PRIVATE.ADMIN.HOME;
   return null;
+};
+
+/**
+ * 프로필을 안 만든 회원을 보낼 프로필 화면 주소. 수업 초대 token 과 안전한 복귀 경로(redirect, from)를 잇는다.
+ * 로그인 화면으로 되돌리는 값은 버린다.
+ */
+export const buildSelectRolePath = ({
+  token,
+  redirect,
+  from,
+}: {
+  token?: string | null;
+  redirect?: string | string[] | null;
+  from?: string | string[] | null;
+}): string => {
+  const params: string[] = [];
+  if (token) params.push(`token=${encodeURIComponent(token)}`);
+  const back = resolveAuthedLoginTarget({
+    home: '',
+    candidates: [redirect, from],
+  });
+  if (back) params.push(`redirect=${encodeURIComponent(back)}`);
+  return params.length ? `/select-role?${params.join('&')}` : '/select-role';
 };
 
 /**

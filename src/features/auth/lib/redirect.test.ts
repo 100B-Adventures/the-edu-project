@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 
 import {
   buildPostSignupLoginQuery,
@@ -130,10 +130,16 @@ describe('resolveOAuthFrom', () => {
 describe('resolveSessionLoginDestination', () => {
   test('T-MVPH-LOGIN-3 세션 감지 경로도 셸 ON/OFF 학생 착지를 같은 규칙으로 쓴다', () => {
     expect(
-      resolveSessionLoginDestination({ role: 'ROLE_STUDENT', shellEnabled: true })
+      resolveSessionLoginDestination({
+        role: 'ROLE_STUDENT',
+        shellEnabled: true,
+      })
     ).toBe('/dashboard/student');
     expect(
-      resolveSessionLoginDestination({ role: 'ROLE_STUDENT', shellEnabled: false })
+      resolveSessionLoginDestination({
+        role: 'ROLE_STUDENT',
+        shellEnabled: false,
+      })
     ).toBe('/learning');
   });
 
@@ -244,5 +250,22 @@ describe('buildPostSignupLoginQuery', () => {
         redirect: null,
       })
     ).toBe('');
+  });
+});
+
+describe('sanitizeRedirect 제어 문자와 역슬래시', () => {
+  it.each([
+    ['/\n/evil.com'],
+    ['/\r/evil.com'],
+    ['/a\u0000b'],
+    ['/a\u007fb'],
+    ['/a\u0085b'],
+    ['/a\\b'],
+  ])('%j 는 버린다', (bad) => {
+    expect(sanitizeRedirect(bad)).toBeNull();
+  });
+
+  it('보통의 앱 경로는 둔다', () => {
+    expect(sanitizeRedirect('/invite-return?a=1')).toBe('/invite-return?a=1');
   });
 });

@@ -1,8 +1,9 @@
+import { StrictMode } from 'react';
+
 import { PublicTeacherInvite } from '@/features/teacher-invite/components/public-teacher-invite';
 import { StudentTeacherInviteCard } from '@/features/teacher-invite/components/student-teacher-invite-card';
 import { renderWithProviders } from '@/tests/utils';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -11,10 +12,8 @@ const mocks = vi.hoisted(() => ({
   revoke: vi.fn(),
   snooze: vi.fn(),
   preview: vi.fn(),
-  accept: vi.fn(),
   impression: vi.fn(),
   issueSuccess: vi.fn(),
-  acceptSuccess: vi.fn(),
   snoozeEvent: vi.fn(),
   rooms: vi.fn(),
 }));
@@ -26,8 +25,6 @@ vi.mock('@/entities/teacher-invite', () => ({
 vi.mock('@/shared/lib/analytics', () => ({
   trackTeacherInviteBannerImpression: mocks.impression,
   trackTeacherInviteIssueSuccess: mocks.issueSuccess,
-  trackSignUpConversion: vi.fn(),
-  trackTeacherInviteAcceptSuccess: mocks.acceptSuccess,
   trackTeacherInviteSnooze: mocks.snoozeEvent,
 }));
 
@@ -84,9 +81,7 @@ describe('MVP-G 선생님 초대 상호작용 계약', () => {
     });
     renderWithProviders(<StudentTeacherInviteCard compact />);
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: '괜찮아요' })
-    );
+    fireEvent.click(await screen.findByRole('button', { name: '괜찮아요' }));
 
     await waitFor(() => expect(mocks.snooze).toHaveBeenCalledWith('FOREVER'));
     await waitFor(() =>
@@ -105,7 +100,9 @@ describe('MVP-G 선생님 초대 상호작용 계약', () => {
       </StrictMode>
     );
 
-    expect(await screen.findByTestId('student-teacher-invite-card')).toBeVisible();
+    expect(
+      await screen.findByTestId('student-teacher-invite-card')
+    ).toBeVisible();
     view.rerender(
       <StrictMode>
         <StudentTeacherInviteCard compact />
@@ -171,147 +168,59 @@ describe('MVP-G 선생님 초대 상호작용 계약', () => {
     ).toBeNull();
   });
 
-  test('TC-INV-012 로그인한 선생님 계정으로 수락하고 생성된 방으로 이동한다', async () => {
-    mocks.preview.mockResolvedValue({
-      studentName: '김학생',
-      valid: true,
-    });
-    mocks.accept.mockResolvedValue({
-      teacherId: 7,
-      studentId: 8,
-      studyRoomId: 9,
-      inviteStatus: 'ACCEPTED',
-      acceptedAt: '2026-08-29T00:00:00Z',
+  test('TC-INV-009 사용할 수 없는 토큰은 수락 길을 노출하지 않는다', async () => {
+    mocks.preview.mockRejectedValue({
+      isAxiosError: true,
+      response: { data: { code: 'TEACHER_INVITE_NOT_FOUND' } },
     });
 
-    renderWithProviders(<PublicTeacherInvite token="token-existing" />);
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: '로그인한 선생님 계정으로 수락',
-      })
-    );
+    renderWithProviders(<PublicTeacherInvite token="token-missing" />);
 
+    expect(await screen.findByText('쓸 수 없는 링크예요')).toBeVisible();
     expect(
-      await screen.findByTestId('teacher-invite-accepted')
-    ).toHaveTextContent('김학생 학생과 연결됐습니다');
-    expect(screen.getByRole('link', { name: '스터디룸 열기' })).toHaveAttribute(
-      'href',
-      '/study-rooms/9/note'
-    );
-    expect(mocks.accept).toHaveBeenCalledWith('token-existing', {
-      mode: 'EXISTING_ACCOUNT',
-    });
-    expect(mocks.acceptSuccess).toHaveBeenCalledWith('EXISTING_ACCOUNT');
-  });
-
-  test('TC-INV-011 처음 온 선생님이 가입 정보를 입력해 초대를 수락한다', async () => {
-    mocks.preview.mockResolvedValue({ studentName: '김O생', valid: true });
-    mocks.accept.mockResolvedValue({
-      teacherId: 17,
-      studentId: 18,
-      studyRoomId: 19,
-      inviteStatus: 'ACCEPTED',
-      acceptedAt: '2026-08-29T00:00:00Z',
-    });
-
-    renderWithProviders(<PublicTeacherInvite token="token-sign-up" />);
-    fireEvent.change(await screen.findByLabelText('이메일'), {
-      target: { value: 'teacher@example.com' },
-    });
-    fireEvent.change(screen.getByLabelText('비밀번호'), {
-      target: { value: 'Valid123!' },
-    });
-    fireEvent.change(screen.getByLabelText('이름'), {
-      target: { value: '김선생' },
-    });
-    fireEvent.change(screen.getByLabelText('전화번호'), {
-      target: { value: '010-0000-0000' },
-    });
-    fireEvent.click(screen.getAllByRole('checkbox')[0]!);
-    fireEvent.click(screen.getByRole('button', { name: '가입하고 연결하기' }));
-
-    await waitFor(() =>
-      expect(mocks.accept).toHaveBeenCalledWith('token-sign-up', {
-        mode: 'SIGN_UP',
-        email: 'teacher@example.com',
-        password: 'Valid123!',
-        name: '김선생',
-        phoneNumber: '010-0000-0000',
-        agreeServiceTerms: true,
-        agreePrivacyTerms: true,
-        agreeAgeCheck: true,
-        agreeMarketing: true,
-      })
-    );
-    expect(mocks.acceptSuccess).toHaveBeenCalledWith('SIGN_UP');
-    expect(await screen.findByTestId('teacher-invite-accepted')).toBeVisible();
-  });
-
-  test('TC-AN-001 수락 실패에는 accept success event를 보내지 않는다', async () => {
-    mocks.preview.mockResolvedValue({ studentName: '김학생', valid: true });
-    mocks.accept.mockRejectedValue(new Error('accept failed'));
-    renderWithProviders(<PublicTeacherInvite token="token-failed" />);
-
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: '로그인한 선생님 계정으로 수락',
-      })
-    );
-
-    expect(await screen.findByRole('alert')).toBeVisible();
-    expect(mocks.acceptSuccess).not.toHaveBeenCalled();
-  });
-
-  test('TC-INV-009 사용할 수 없는 토큰은 가입 폼을 노출하지 않는다', async () => {
-    mocks.preview.mockRejectedValue(new Error('expired'));
-
-    renderWithProviders(<PublicTeacherInvite token="token-expired" />);
-
-    expect(
-      await screen.findByText('사용할 수 없는 초대 링크입니다')
-    ).toBeVisible();
-    expect(
-      screen.queryByRole('button', { name: '가입하고 연결하기' })
+      screen.queryByRole('link', { name: '카카오로 계속하기' })
     ).toBeNull();
+    expect(screen.queryByRole('button', { name: '수락하기' })).toBeNull();
   });
 
   test.each([
     [
       'TEACHER_INVITE_EXPIRED',
       '초대 링크가 만료됐어요',
-      '초대 링크의 14일 사용 기간이 지났습니다.',
-      '학생에게 새 링크를 요청해주세요',
+      '링크는 14일 동안 쓸 수 있어요. 학생에게 새 링크를 받아 주세요.',
+      '오독공 홈으로',
+      '/',
     ],
     [
       'TEACHER_INVITE_REVOKED',
       '학생이 이 링크를 취소했어요',
-      '학생이 폐기한 초대 링크입니다.',
-      '학생에게 현재 링크를 확인해주세요',
+      '학생에게 새 링크를 받아 주세요.',
+      '오독공 홈으로',
+      '/',
     ],
     [
       'TEACHER_INVITE_ALREADY_USED',
-      '이미 사용된 초대 링크예요',
-      '이미 사용된 초대 링크입니다.',
-      '로그인하고 내 수업 확인하기',
+      '이미 사용한 초대 링크예요',
+      '내가 수락했다면 로그인하고 학생 현황에서 볼 수 있어요.',
+      '로그인하기',
+      '/login',
     ],
-  ])('TC-INV-010 %s 410은 전용 제목과 다음 행동을 보존한다', async (code, title, message, action) => {
-    mocks.preview.mockRejectedValue({
-      isAxiosError: true,
-      response: { data: { code, message } },
-    });
+  ])(
+    'TC-INV-010 %s 410은 전용 제목과 다음 행동을 보존한다',
+    async (code, title, message, action, href) => {
+      mocks.preview.mockRejectedValue({
+        isAxiosError: true,
+        response: { data: { code, message } },
+      });
 
-    renderWithProviders(<PublicTeacherInvite token={`token-${code}`} />);
+      renderWithProviders(<PublicTeacherInvite token={`token-${code}`} />);
 
-    expect(await screen.findByRole('heading', { name: title })).toBeVisible();
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
-    if (code === 'TEACHER_INVITE_ALREADY_USED') {
+      expect(await screen.findByRole('heading', { name: title })).toBeVisible();
+      expect(screen.getByText(message)).toBeVisible();
       expect(screen.getByRole('link', { name: action })).toHaveAttribute(
         'href',
-        '/login'
+        href
       );
-    } else {
-      expect(screen.getByText(action)).toBeVisible();
-      expect(screen.queryByRole('link', { name: action })).toBeNull();
     }
-  });
+  );
 });

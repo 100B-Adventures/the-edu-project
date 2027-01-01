@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import LoginForm from '@/features/auth/components/login-form';
 import { OdokgongLogin } from '@/features/auth/components/odokgong-login';
 import {
+  buildSelectRolePath,
   resolveAuthedLoginTarget,
   resolveLoginDestination,
   resolveRoleDestination,
@@ -36,7 +37,9 @@ export default async function LoginPage({
     );
   }
   if (session.status === 'authenticated' && session.role === 'ROLE_MEMBER') {
-    redirect('/select-role');
+    redirect(
+      buildSelectRolePath({ redirect: query.redirect, from: query.from })
+    );
   }
   if (session.status === 'authenticated' && !isMvpHShellEnabled()) {
     redirect(resolveRoleDestination(session.role, false));

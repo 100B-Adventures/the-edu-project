@@ -76,3 +76,43 @@ export const enforceLevelOwner = (viewer: number | null) => {
   if (typeof owner === 'number' && owner !== viewer) discardLevelDevice();
   else if (owner === undefined && viewer === null) discardLevelDevice();
 };
+
+const UNCLAIMED_KEY = 'odokgong.level.unclaimed';
+
+/**
+ * 아직 계정에 잇지 못한 토큰. 로그아웃이나 "다시 받기"로 저장본을 버려도 남아, 그 회원이 돌아오면 다시 잇는다.
+ * 토큰만 두고 화면에는 쓰지 않는다.
+ */
+export const readUnclaimed = (): { token: string; memberId: number }[] => {
+  try {
+    const value = JSON.parse(
+      window.localStorage.getItem(UNCLAIMED_KEY) ?? '[]'
+    ) as unknown;
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveUnclaimed = (list: { token: string; memberId: number }[]) =>
+  window.localStorage.setItem(UNCLAIMED_KEY, JSON.stringify(list));
+
+export const dropUnclaimed = (token: string) =>
+  saveUnclaimed(readUnclaimed().filter((item) => item.token !== token));
+
+export const queueUnclaimed = (memberId: number, token: string) => {
+  dropUnclaimed(token);
+  saveUnclaimed([...readUnclaimed(), { token, memberId }]);
+};
+
+/** 탈퇴한 회원은 돌아오지 않으니 못 이은 토큰도 지운다. */
+export const dropUnclaimedOf = (memberId: number) =>
+  saveUnclaimed(readUnclaimed().filter((item) => item.memberId !== memberId));
+
+const FRESH_KEY = 'odokgong.level.fresh-start';
+
+/** 만료 화면에서 "새 레벨 테스트 시작"을 눌렀다. 시작이 끝날 때까지 새로 고침해도 남는다. */
+export const markFreshStart = () => window.localStorage.setItem(FRESH_KEY, '1');
+export const hasFreshStart = () =>
+  window.localStorage.getItem(FRESH_KEY) !== null;
+export const clearFreshStart = () => window.localStorage.removeItem(FRESH_KEY);

@@ -15,12 +15,15 @@ type ProfileFormFields = {
 
 interface ProfileFormProps<T extends ProfileFormFields> {
   form: UseFormReturn<T>;
+  /** 유형 칸 바로 아래 안내(초대와 다른 유형을 고른 때). */
+  roleNote?: React.ReactNode;
   /** 이름 아래에 이어지는 칸과 버튼. */
   children: React.ReactNode;
 }
 
 export const ProfileForm = <T extends ProfileFormFields>({
   form,
+  roleNote,
   children,
 }: ProfileFormProps<T>) => {
   return (
@@ -41,6 +44,7 @@ export const ProfileForm = <T extends ProfileFormFields>({
             )}
           />
         </Form.Control>
+        {roleNote}
       </Form.Item>
       <Form.Item error={!!form.formState.errors.name}>
         <Form.Label className="max-shell:-mb-1 text-sm font-extrabold">

@@ -6,6 +6,7 @@ import {
   resolveRoleDestination,
 } from '@/features/auth/lib/redirect';
 import { LoginBody } from '@/features/auth/types';
+import { clearPendingInvite } from '@/features/invite/lib/pending-invite';
 import { discardOwnedLevelDevice } from '@/features/mvp-h-slice3/model/level-device';
 import { forgetJustConnected } from '@/features/study-room-join/model/just-connected';
 import { useSession } from '@/providers/session/session-context';
@@ -66,6 +67,7 @@ export const useLogout = () => {
     onSuccess: async () => {
       clearMember();
       resetFunnelSession();
+      clearPendingInvite();
       forgetJustConnected();
       discardOwnedLevelDevice();
       queryClient.clear();
