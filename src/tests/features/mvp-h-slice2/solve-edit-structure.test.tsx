@@ -136,6 +136,30 @@ describe('T-FRM day.solve 구조 표식 (S14 STRUCT day.solve, 시안 solve.html
   });
   afterEach(() => cleanup());
 
+  test('짝 문제가 늦게 와도 누르고 있는 동안에는 종이 배치를 바꾸지 않는다(획 어긋남)', async () => {
+    const view = () => (
+      <ChallengeSolveClient
+        challengeId="4167"
+        isLoggedIn
+      />
+    );
+    const { rerender } = renderWithProviders(view());
+
+    fireEvent(window, new MouseEvent('pointerdown', { bubbles: true }));
+    vi.mocked(useChallengePairQuery).mockReturnValue({
+      data: { partner: { ...challenge, id: 4168, questionNumber: 8 } },
+    } as never);
+    rerender(view());
+    expect(screen.queryByTestId('solve-partner')).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new MouseEvent('pointerup'));
+    });
+    // 같은 떼기 이벤트를 필기판이 아직 처리하는 중일 수 있다: 이 순간에는 배치가 그대로여야 획 끝이 안 꺾인다.
+    expect(screen.queryByTestId('solve-partner')).toBeNull();
+    expect(await screen.findByTestId('solve-partner')).toBeInTheDocument();
+  });
+
   test('로그인 학생은 편집 셸 표식 네 개가 전부 있다', () => {
     const { container } = renderWithProviders(
       <ChallengeSolveClient

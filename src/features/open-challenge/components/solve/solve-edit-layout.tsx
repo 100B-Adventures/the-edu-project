@@ -26,6 +26,7 @@ import {
 import type { PhotoObject } from '@/shared/components/drawing';
 import { BackButton, Button } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
+import { useHeldWhilePressed } from '@/shared/hooks/use-held-while-pressed';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib';
 import { WifiOff } from 'lucide-react';
@@ -139,7 +140,8 @@ export const SolveEditLayout = ({
   }, []);
   // 시험지형: 같은 세트의 같은 장 상대 문제. 못 불러오거나 짝이 없으면 문제 하나를 종이 전체 폭에 둔다.
   const { data: pair } = useChallengePairQuery(challengeId);
-  const partner = pair?.partner ?? null;
+  // 긋는 중에 짝 문제가 끼어들면 내 풀이 칸의 자리·폭이 바뀌어 획이 어긋난다. 손을 뗀 뒤에 끼운다.
+  const partner = useHeldWhilePressed(pair?.partner ?? null);
   const partnerFirst =
     partner !== null &&
     partner.questionNumber !== null &&
