@@ -3,6 +3,7 @@ import type { SaveReward } from '@/features/unit-note/model/note-save-reward';
 import { api } from '@/shared/api';
 import type { PresignBatchResponse } from '@/shared/components/editor';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
+import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 import { type AxiosRequestConfig, isAxiosError } from 'axios';
 import { z } from 'zod';
 
@@ -87,8 +88,14 @@ const privateList = async <T>(path: string): Promise<T[]> => {
   return unwrapEnvelope(response, list) as T[];
 };
 
+const GUEST_TOKEN_KEY = 'odokgong.level.guest-token';
+
+/** 이 기기에 남은 비회원 토큰. 읽기만 하고 새로 만들지 않는다. */
+export const storedLevelGuestToken = () =>
+  window.localStorage.getItem(GUEST_TOKEN_KEY);
+
 const levelGuestToken = () => {
-  const key = 'odokgong.level.guest-token';
+  const key = GUEST_TOKEN_KEY;
   const existing = window.localStorage.getItem(key);
   if (existing) return existing;
   const created = window.crypto.randomUUID();
@@ -124,6 +131,14 @@ export const slice3Repository = {
   /** 로그인 뒤 비회원으로 푼 레벨 테스트를 내 계정으로 승계(api-contract 3.0.4 S09). 실패해도 레벨 흐름은 계속한다. */
   claimLevel: async (): Promise<void> => {
     await api.private.post(`/common/level-tests/${levelGuestToken()}/claim`);
+  },
+  /** 홈에서 잇는 승계. 저장된 토큰만 쓰고, 실패해도 알리지 않는다(403·409 는 남의 것이거나 대상이 아니다). */
+  claimStoredLevel: async (token: string): Promise<void> => {
+    await api.private.post(
+      `/common/level-tests/${token}/claim`,
+      undefined,
+      OWN_NOTICE
+    );
   },
   levelProblems: async (testId: number): Promise<LevelProblems> => {
     const response = await api.public.get(

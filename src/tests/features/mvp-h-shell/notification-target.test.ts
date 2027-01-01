@@ -174,4 +174,46 @@ describe('T-SHL-N 알림 이동(day.noti)', () => {
       })
     ).toBe('/community');
   });
+
+  it('C1 연결 요청 알림은 targetPath 를 가장 먼저 따른다(학생·자리 없음)', () => {
+    vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'on');
+    const parsed = domain.schema.parse({
+      id: 5,
+      message: '김도윤 선생님이 수업에 초대했어요',
+      category: 'STUDY_ROOM',
+      targetMetadata: {
+        studyRoomId: '7',
+        joinRequestId: '31',
+        targetPath: '/dashboard/student',
+      },
+      regDate: '2027-01-01T20:13:00',
+      read: false,
+    });
+    expect(parsed.targetUrl).toBe('/dashboard/student');
+    expect(
+      getNotificationTarget('STUDY_ROOM', {
+        studyRoomId: '7',
+        joinRequestId: '31',
+        targetPath: '/dashboard/teacher?inviteStudyRoomId=7',
+      })
+    ).toBe('/dashboard/teacher?inviteStudyRoomId=7');
+  });
+
+  it('joinRequestId 가 없거나 밖으로 나가는 주소면 기존 분기를 따른다', () => {
+    expect(
+      getNotificationTarget('STUDY_ROOM', {
+        studyRoomId: '7',
+        targetPath: '/dashboard/student',
+      })
+    ).toBe('/study-rooms/7/note');
+    for (const targetPath of ['//evil.test', 'https://evil.test']) {
+      expect(
+        getNotificationTarget('STUDY_ROOM', {
+          studyRoomId: '7',
+          joinRequestId: '31',
+          targetPath,
+        })
+      ).toBe('/study-rooms/7/note');
+    }
+  });
 });

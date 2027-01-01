@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { JustConnectedNotice } from '@/features/study-room-join/components/just-connected-notice';
 import { Skeleton } from '@/shared/components/loading';
 import { EmptyState } from '@/shared/components/ui';
 import { useRole } from '@/shared/hooks/use-role';
@@ -37,7 +38,10 @@ export const LessonPage = ({ studyRoomId }: LessonPageProps) => {
       {role === 'ROLE_TEACHER' ? (
         <TeacherLesson studyRoomId={studyRoomId} />
       ) : (
-        <StudentLesson studyRoomId={studyRoomId} />
+        <>
+          <JustConnectedNotice studyRoomId={studyRoomId} />
+          <StudentLesson studyRoomId={studyRoomId} />
+        </>
       )}
     </div>
   );

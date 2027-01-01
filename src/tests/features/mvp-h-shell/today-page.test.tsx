@@ -14,6 +14,10 @@ const mocks = vi.hoisted(() => ({
   tutorialPaused: false,
 }));
 
+// 받은 요청·레벨 결과 칸은 따로 시험한다. 여기서는 로그인 회원이 없어 아무것도 부르지 않는다.
+vi.mock('@/providers/session/session-context', () => ({
+  useSession: () => ({ member: null }),
+}));
 vi.mock('@/shared/api', () => ({
   api: { private: { get: mocks.get } },
 }));

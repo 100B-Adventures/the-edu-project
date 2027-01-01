@@ -16,6 +16,27 @@ const JoinRequestSchema = z.object({
 
 const JoinRequestListSchema = z.object({ items: z.array(JoinRequestSchema) });
 
+/** 학생이 받은 요청(A7). 선생님 계정 정보는 이름만 온다. */
+const ReceivedJoinRequestSchema = z.object({
+  id: z.number().int(),
+  teacherName: z.string(),
+  studyRoomId: z.number().int(),
+  studyRoomName: z.string(),
+  expiresAt: z.string(),
+});
+const ReceivedJoinRequestListSchema = z.object({
+  items: z.array(ReceivedJoinRequestSchema),
+});
+const JoinAcceptSchema = z.object({
+  result: z.enum(['CONNECTED', 'ROOM_FULL']),
+  studyRoomId: z.number().int(),
+});
+
+export type ReceivedJoinRequest = z.infer<typeof ReceivedJoinRequestSchema>;
+export type JoinAccept = z.infer<typeof JoinAcceptSchema>;
+
+const STUDENT_PATH = '/student/join-requests';
+
 export type JoinRequest = z.infer<typeof JoinRequestSchema>;
 
 const path = (studyRoomId: number) =>
@@ -39,5 +60,30 @@ export const joinRequestRepository = {
 
   cancel: async (studyRoomId: number, requestId: number): Promise<void> => {
     await api.private.delete(`${path(studyRoomId)}/${requestId}`, OWN_NOTICE);
+  },
+
+  received: async (): Promise<ReceivedJoinRequest[]> => {
+    const response = await api.private.get(
+      `${STUDENT_PATH}/received`,
+      OWN_NOTICE
+    );
+    return unwrapEnvelope(response, ReceivedJoinRequestListSchema).items;
+  },
+
+  accept: async (requestId: number): Promise<JoinAccept> => {
+    const response = await api.private.post(
+      `${STUDENT_PATH}/${requestId}/accept`,
+      undefined,
+      OWN_NOTICE
+    );
+    return unwrapEnvelope(response, JoinAcceptSchema);
+  },
+
+  reject: async (requestId: number): Promise<void> => {
+    await api.private.post(
+      `${STUDENT_PATH}/${requestId}/reject`,
+      undefined,
+      OWN_NOTICE
+    );
   },
 };

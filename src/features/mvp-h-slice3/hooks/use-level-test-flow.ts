@@ -16,6 +16,8 @@ import type {
 import { useLevelResultPoll } from './use-level-result-poll';
 
 const RESUME_KEY = 'odokgong.level.resume-v1';
+/** 로그인하기 전에 이 기기에서 시작한 테스트. 가입 뒤 첫 홈이 결과를 잇는다(C17). */
+const GUEST_TEST_KEY = 'odokgong.level.guest-test-id';
 
 type ResumeSnapshot = {
   testId: number;
@@ -41,6 +43,12 @@ const readSnapshot = (): ResumeSnapshot | null => {
     window.localStorage.removeItem(RESUME_KEY);
     return null;
   }
+};
+
+/** 비회원으로 시작해 아직 이어 볼 수 있는 테스트 번호. 없으면 null. */
+export const readGuestLevelTestId = (): number | null => {
+  const testId = Number(window.localStorage.getItem(GUEST_TEST_KEY));
+  return testId > 0 && readSnapshot()?.testId === testId ? testId : null;
 };
 
 const errorCode = (error: unknown) => {
@@ -241,6 +249,8 @@ export const useLevelTestFlow = () => {
       // 로그인한 학생이면 이 레벨 테스트를 내 것으로 승계한다(오늘 화면 단계 배지가 읽는다). 실패는 흐름을 막지 않는다.
       if (sessionStatusRef.current === 'authenticated') {
         void slice3Repository.claimLevel().catch(() => undefined);
+      } else {
+        window.localStorage.setItem(GUEST_TEST_KEY, String(nextSession.testId));
       }
       testIdRef.current = nextSession.testId;
       setSession(nextSession);
