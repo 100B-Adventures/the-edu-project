@@ -6,7 +6,6 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { ConsentFields } from '@/features/alimtalk-consent/components/consent-fields';
-import { FieldError } from '@/features/alimtalk-consent/components/field-error';
 import {
   type ConsentFieldError,
   SERVICE_UNAVAILABLE,
@@ -21,9 +20,11 @@ import {
   sanitizeRedirect,
 } from '@/features/auth/lib/redirect';
 import { SocialRegisterForm } from '@/features/auth/schemas/social-register';
+import { authService } from '@/features/auth/services/api';
 import { useUpdateProfile } from '@/features/auth/services/query';
 import { UpdateProfileBody } from '@/features/auth/types';
 import { useAcceptInvitation } from '@/features/invite/hooks';
+import { ErrorText } from '@/features/password-reset/components/parts';
 import { useSession } from '@/providers/session/session-context';
 import { Button, Form } from '@/shared/components/ui';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
@@ -67,6 +68,7 @@ export const SocialSelectRole = () => {
   const [fieldError, setFieldError] = useState<ConsentFieldError | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const isBusy = isPending || completed;
 
   // 학부모에게는 번호를 받지 않는다. 적던 번호는 버린다.
@@ -76,13 +78,11 @@ export const SocialSelectRole = () => {
     setFieldError(null);
   }
 
-  const complete = async (data: SocialRegisterForm) => {
-    trackAuthSignupSuccess(data.role, 'kakao');
-    trackSignUpConversion('kakao', data.role);
-
+  /** 가입이 끝난 회원을 원래 가려던 곳으로 보낸다. */
+  const leave = async (memberRole: string) => {
     await session.refresh();
     if (inviteToken) {
-      if (data.role === 'ROLE_STUDENT') {
+      if (memberRole === 'ROLE_STUDENT') {
         acceptInvitation(inviteToken);
       } else {
         router.push(PUBLIC.CORE.INVITE.ERROR('ROLE_NOT_MATCH'));
@@ -94,6 +94,32 @@ export const SocialSelectRole = () => {
     }
   };
 
+  const complete = (data: SocialRegisterForm) => {
+    trackAuthSignupSuccess(data.role, 'kakao');
+    trackSignUpConversion('kakao', data.role);
+    return leave(data.role);
+  };
+
+  const fail = (error: unknown) => {
+    trackAuthSignupFail('kakao');
+    // 로그인 만료는 공통 처리가 안내하고 로그인 화면으로 보낸다.
+    if (isSessionExpiredError(error)) return;
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    setFailure(
+      !status || status >= 500
+        ? SERVICE_UNAVAILABLE
+        : '가입을 끝내지 못했어요. 넣은 내용은 그대로 있어요. 다시 눌러 주세요.'
+    );
+  };
+
+  // 서버는 저장했는데 응답이 끊긴 뒤 다시 누르면 403 이 온다. 가입이 끝났는지 다시 읽어 확인한다.
+  const recover = async (error: unknown) => {
+    const memberRole = await authService.getMemberRole().catch(() => null);
+    if (!memberRole || memberRole === 'ROLE_MEMBER') return fail(error);
+    setCompleted(true);
+    await leave(memberRole);
+  };
+
   const send = (body: UpdateProfileBody) => {
     updateProfile(body, {
       onSuccess: () => {
@@ -101,21 +127,16 @@ export const SocialSelectRole = () => {
         return complete(body);
       },
       onError: (error) => {
-        trackAuthSignupFail('kakao');
         const next = consentFieldErrorOf(error);
         if (next) {
+          trackAuthSignupFail('kakao');
           if (next === 'old') setConsented(false);
           setFieldError(next);
           return;
         }
-        // 로그인 만료는 공통 처리가 안내하고 로그인 화면으로 보낸다.
-        if (isSessionExpiredError(error)) return;
-        const status = isAxiosError(error) ? error.response?.status : undefined;
-        setFailure(
-          !status || status >= 500
-            ? SERVICE_UNAVAILABLE
-            : '가입을 끝내지 못했어요. 넣은 내용은 그대로 있어요. 다시 눌러 주세요.'
-        );
+        if (isAxiosError(error) && error.response?.status === 403)
+          return recover(error);
+        fail(error);
       },
     });
   };
@@ -123,6 +144,7 @@ export const SocialSelectRole = () => {
   const submit = (withAlimtalk: boolean) => {
     if (isBusy) return;
     setFailure(null);
+    setAttempt((count) => count + 1);
     const invalid =
       withAlimtalk && consentRole ? checkConsent(phone, consented) : null;
     setFieldError(invalid);
@@ -163,6 +185,8 @@ export const SocialSelectRole = () => {
             phone={phone}
             consented={consented}
             error={fieldError}
+            attempt={attempt}
+            preparing
             onPhoneChange={(value) => {
               setPhone(value);
               setFieldError((now) => (now === 'old' ? now : null));
@@ -173,11 +197,6 @@ export const SocialSelectRole = () => {
             }}
           />
         )}
-        {consentRole && (
-          <p className="text-gray-8 -mt-3 text-sm break-keep">
-            알림은 아직 준비 중이에요. 지금은 번호와 동의만 받아요.
-          </p>
-        )}
         {fieldError === 'old' && (
           <Button
             variant="outlined"
@@ -187,7 +206,11 @@ export const SocialSelectRole = () => {
             새 안내 불러오기
           </Button>
         )}
-        {failure && <FieldError>{failure}</FieldError>}
+        {failure && (
+          <ErrorText className="text-system-warning-text font-bold">
+            {failure}
+          </ErrorText>
+        )}
         <div className="gap-content-gap grid">
           <Button
             type="submit"

@@ -339,6 +339,7 @@ const NotificationSettings = () => {
           NOTIFICATION_ROWS.map((row) => (
             <SettingRow
               key={row.category}
+              look="ink"
               label={row.label}
               description={row.description}
               checked={isNotificationOn(
@@ -401,12 +402,14 @@ const PublicSettings = () => {
 };
 
 const SettingRow = ({
+  look,
   label,
   description,
   checked,
   disabled,
   onCheckedChange,
 }: {
+  look?: 'default' | 'ink';
   label: string;
   description: string;
   checked: boolean;
@@ -418,9 +421,10 @@ const SettingRow = ({
       <b className="text-gray-12 block text-sm">{label}</b>
       <small className="text-gray-8 text-ui-choice block">{description}</small>
     </span>
-    <label className="size-touch-min flex shrink-0 items-center justify-end">
+    <label className="min-h-touch-min min-w-touch-min flex shrink-0 items-center justify-end">
       <span className="sr-only">{label}</span>
       <Toggle
+        look={look}
         checked={checked}
         disabled={disabled}
         onCheckedChange={onCheckedChange}

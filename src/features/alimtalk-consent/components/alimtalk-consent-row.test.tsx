@@ -32,16 +32,15 @@ const ON = {
   sendingAvailable: false,
 };
 
-const show = (role: 'ROLE_STUDENT' | 'ROLE_TEACHER' = 'ROLE_STUDENT') =>
-  render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+let client: QueryClient;
+const show = (role: 'ROLE_STUDENT' | 'ROLE_TEACHER' = 'ROLE_STUDENT') => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
       <AlimtalkConsentRow role={role} />
     </QueryClientProvider>
   );
+};
 const click = async (name: string) =>
   fireEvent.click(await screen.findByRole('button', { name }));
 const phone = () => screen.getByLabelText(/휴대폰 번호/);
@@ -233,5 +232,91 @@ describe('마이페이지 카카오톡 알림 줄(me, t.my)', () => {
       await screen.findByRole('button', { name: /저장하는 중/ })
     ).toBeDisabled();
     await waitFor(() => expect(mocks.put).toHaveBeenCalledTimes(1));
+  });
+
+  it('발송이 켜져 있으면 입력 칸의 "준비 중" 글이 없다', async () => {
+    mocks.get.mockResolvedValue({ data: { ...OFF, sendingAvailable: true } });
+    show();
+    await click('번호 넣기');
+    expect(screen.queryByText(/아직 준비 중/)).toBeNull();
+  });
+
+  it('"준비 중" 글은 번호·동의 테두리 안 맨 아래에 있다', async () => {
+    show();
+    await click('번호 넣기');
+    expect(
+      screen.getByTestId('consent-fields').lastElementChild
+    ).toHaveTextContent(
+      '알림은 아직 준비 중이에요. 지금은 번호와 동의만 받아요.'
+    );
+  });
+
+  it('끄는 중에는 "바꾸기"를 누를 수 없다', async () => {
+    mocks.get.mockResolvedValue({ data: ON });
+    mocks.put.mockReturnValue(new Promise(() => {}));
+    show();
+    fireEvent.click(await screen.findByRole('switch'));
+    expect(await screen.findByText('끄는 중이에요')).toBeVisible();
+    expect(screen.getByRole('button', { name: '번호 바꾸기' })).toBeDisabled();
+  });
+
+  it.each([
+    ['끄기', OFF, '받지 않아요'],
+    ['저장', { ...ON, phoneNumber: '01000001111' }, '010-****-1111'],
+  ])('늦게 온 조회가 %s 결과를 덮지 않는다', async (kind, result, shown) => {
+    mocks.get.mockResolvedValueOnce({ data: ON });
+    let late!: (value: unknown) => void;
+    mocks.get.mockReturnValue(new Promise((resolve) => (late = resolve)));
+    mocks.put.mockResolvedValue({ data: result });
+    show();
+    await screen.findByRole('switch');
+    void client.refetchQueries();
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
+    if (kind === '끄기') fireEvent.click(screen.getByRole('switch'));
+    else {
+      await click('번호 바꾸기');
+      fill('01000001111');
+      await click('저장하기');
+    }
+    expect(await screen.findByText(shown)).toBeVisible();
+    late({ data: ON });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByText(shown)).toBeVisible();
+  });
+
+  it('같은 오류로 다시 눌러도 그 칸으로 초점이 가고, 동의 칸은 오류와 이어진다', async () => {
+    show();
+    await click('번호 넣기');
+    fill();
+    await click('저장하기');
+    expect(agree()).toHaveFocus();
+    expect(agree()).toHaveAttribute('aria-invalid', 'true');
+    expect(agree()).toHaveAccessibleDescription(
+      '번호를 남기려면 여기에 동의해 주세요'
+    );
+    screen.getByRole('button', { name: '닫기' }).focus();
+    await click('저장하기');
+    expect(agree()).toHaveFocus();
+  });
+
+  it.each([
+    ['+82 10-0000-0000', '010-0000-0000'],
+    ['+82 010 0000 0000', '010-0000-0000'],
+  ])('붙여 넣은 %s 는 %s 로 읽는다', async (typed, shown) => {
+    show();
+    await click('번호 넣기');
+    fill(typed);
+    expect(phone()).toHaveValue(shown);
+  });
+
+  it('11자리를 넘으면 자르지 않고 형식 오류로 보인다', async () => {
+    show();
+    await click('번호 넣기');
+    fill('010000000001');
+    expect(phone()).toHaveValue('010000000001');
+    expect(screen.getByText(/번호가 맞지 않아요/)).toBeVisible();
+    fireEvent.click(agree());
+    await click('저장하기');
+    expect(mocks.put).not.toHaveBeenCalled();
   });
 });

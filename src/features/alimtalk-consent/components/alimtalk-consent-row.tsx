@@ -8,6 +8,7 @@ import {
   alimtalkConsentKey,
   alimtalkConsentRepository,
 } from '@/entities/alimtalk-consent';
+import { ErrorText } from '@/features/password-reset/components/parts';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { Toggle } from '@/shared/components/ui/toggle';
@@ -25,7 +26,6 @@ import {
 } from '../lib/consent';
 import { ALIMTALK_NOTICE, type AlimtalkRole } from '../lib/notice';
 import { ConsentFields } from './consent-fields';
-import { FieldError } from './field-error';
 
 const HeadRow = ({
   detail,
@@ -64,9 +64,13 @@ const EditForm = ({
     saved.consented && saved.noticeVersion === ALIMTALK_NOTICE.version
   );
   const [fieldError, setFieldError] = useState<ConsentFieldError | null>(null);
+  const queryClient = useQueryClient();
+  const [attempt, setAttempt] = useState(0);
   const save = useMutation({
     mutationFn: (body: AlimtalkConsentInput) =>
       alimtalkConsentRepository.change(body),
+    // 먼저 보낸 조회가 늦게 와서 저장 결과를 덮지 않게 한다.
+    onMutate: () => queryClient.cancelQueries({ queryKey: alimtalkConsentKey }),
     onSuccess: (consent) => {
       onSaved(consent);
       showBottomToast('번호를 저장했어요');
@@ -90,6 +94,7 @@ const EditForm = ({
         event.preventDefault();
         if (save.isPending) return;
         save.reset();
+        setAttempt((count) => count + 1);
         const invalid = checkConsent(phone, consented);
         setFieldError(invalid);
         if (invalid) return;
@@ -107,6 +112,8 @@ const EditForm = ({
         phone={phone}
         consented={consented}
         error={fieldError}
+        attempt={attempt}
+        preparing={!saved.sendingAvailable}
         onPhoneChange={(value) => {
           setPhone(value);
           setFieldError((now) => (now === 'old' ? now : null));
@@ -116,9 +123,6 @@ const EditForm = ({
           setFieldError(null);
         }}
       />
-      <p className="text-gray-8 text-sm break-keep">
-        알림은 아직 준비 중이에요. 지금은 번호와 동의만 받아요.
-      </p>
       {fieldError === 'old' && (
         <Button
           variant="outlined"
@@ -128,7 +132,11 @@ const EditForm = ({
           새 안내 불러오기
         </Button>
       )}
-      {failure && <FieldError>{failure}</FieldError>}
+      {failure && (
+        <ErrorText className="text-system-warning-text font-bold">
+          {failure}
+        </ErrorText>
+      )}
       <div className="gap-content-gap flex">
         <Button
           variant="outlined"
@@ -174,8 +182,11 @@ export const AlimtalkConsentRow = ({ role }: { role: AlimtalkRole }) => {
         phoneNumber: null,
         noticeVersion: ALIMTALK_NOTICE.version,
       }),
+    onMutate: () => queryClient.cancelQueries({ queryKey: alimtalkConsentKey }),
     onSuccess: (next) => {
       store(next);
+      // 열린 칸이 있으면 끄기 전의 동의가 남으므로 닫는다.
+      setEditing(false);
       showBottomToast('카카오톡 알림을 끄고 알림용 번호를 지웠어요');
     },
   });
@@ -263,13 +274,14 @@ export const AlimtalkConsentRow = ({ role }: { role: AlimtalkRole }) => {
             variant="outlined"
             size="small"
             aria-label="번호 바꾸기"
+            disabled={turnOff.isPending}
             onClick={open}
           >
             바꾸기
           </Button>
           <Toggle
             aria-label="카카오톡 알림 받기"
-            className="origin-right scale-125"
+            look="ink"
             checked
             disabled={turnOff.isPending}
             onCheckedChange={() => turnOff.mutate()}
@@ -285,7 +297,9 @@ export const AlimtalkConsentRow = ({ role }: { role: AlimtalkRole }) => {
         )}
         {turnOff.isError && (
           <div className="pb-3">
-            <FieldError>{consentSaveFailure(turnOff.error)}</FieldError>
+            <ErrorText className="text-system-warning-text font-bold">
+              {consentSaveFailure(turnOff.error)}
+            </ErrorText>
           </div>
         )}
       </>

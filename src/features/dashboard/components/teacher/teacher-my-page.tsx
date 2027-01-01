@@ -18,7 +18,10 @@ import { useInvitationQuery } from '@/features/study-rooms/hooks/use-invitation-
 import { useToggleInvitation } from '@/features/study-rooms/hooks/use-toggle-invitation';
 import { PageLayout } from '@/layout';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
-import { Button as UnstyledButton } from '@/shared/components/ui/button';
+import {
+  Button,
+  Button as UnstyledButton,
+} from '@/shared/components/ui/button';
 import { Toggle } from '@/shared/components/ui/toggle';
 import {
   DEFAULT_PROFILE_IMAGE,
@@ -329,7 +332,7 @@ const NotifyToggleRow = ({
       </span>
       <Toggle
         aria-label={label}
-        className="data-[state=checked]:before:bg-orange-9 origin-right scale-125"
+        look="ink"
         checked={isNotificationOn(settings.data, category)}
         // 전체가 꺼진 상태의 두 요청이 겹치면 뒤 요청이 앞에서 켠 것을 끄므로 저장 중엔 모두 잠근다.
         disabled={settings.isLoading || update.isPending}
@@ -389,6 +392,7 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
       ).size,
     [roomList]
   );
+  const roomsFailed = !rooms.data && rooms.isError;
   const roomMeta = !rooms.data
     ? '불러오는 중이에요'
     : studentCount > 0
@@ -452,22 +456,47 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
               href={PRIVATE.SETTINGS}
               testId="teacher-login-row"
             />
-            <LinkRow
-              icon={
-                <Building2
-                  aria-hidden
-                  className="size-5"
+            {roomsFailed ? (
+              <li
+                className={ROW}
+                data-testid="teacher-room-count"
+              >
+                <span className="text-gray-9 shrink-0">
+                  <Building2
+                    aria-hidden
+                    className="size-5"
+                  />
+                </span>
+                <RowText
+                  title="내 수업"
+                  meta="수업을 불러오지 못했어요"
                 />
-              }
-              title="내 수업"
-              meta={roomMeta}
-              href={PRIVATE.DASHBOARD.TEACHER}
-              testId="teacher-room-count"
-            />
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => void rooms.refetch()}
+                >
+                  다시 불러오기
+                </Button>
+              </li>
+            ) : (
+              <LinkRow
+                icon={
+                  <Building2
+                    aria-hidden
+                    className="size-5"
+                  />
+                }
+                title="내 수업"
+                meta={roomMeta}
+                href={PRIVATE.DASHBOARD.TEACHER}
+                testId="teacher-room-count"
+              />
+            )}
             <TeacherInviteRow
               roomList={roomList}
               loadState={
-                rooms.data ? 'ready' : rooms.isError ? 'error' : 'loading'
+                rooms.data ? 'ready' : roomsFailed ? 'error' : 'loading'
               }
             />
             <li

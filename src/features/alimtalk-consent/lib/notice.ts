@@ -10,6 +10,11 @@ export const ALIMTALK_NOTICE = {
     ROLE_TEACHER: '학생 질문, 과제 제출, 상담',
   },
   usageSuffix: ' 소식을 카카오톡으로 보낼 때만 써요. 광고는 안 보내요.',
+  /**
+   * 발송 스위치가 꺼진 동안의 글. 마이페이지는 서버 값(sendingAvailable)을 따르지만
+   * 가입 화면은 가입 중인 회원이 그 값을 읽을 수 없어 늘 보인다. 발송을 켜는 날 함께 바꾼다.
+   */
+  preparing: '알림은 아직 준비 중이에요. 지금은 번호와 동의만 받아요.',
   received: '휴대폰 번호',
   retention: '동의를 끄면 알림용으로 받은 번호를 지워요. 탈퇴하면 모두 지워요.',
   refusal: {

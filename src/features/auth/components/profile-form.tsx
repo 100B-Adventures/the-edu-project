@@ -26,7 +26,9 @@ export const ProfileForm = <T extends ProfileFormFields>({
   return (
     <div className="flex flex-col gap-6">
       <Form.Item>
-        <Form.Label>누구인가요?</Form.Label>
+        <Form.Label className="max-shell:-mb-1 text-sm font-extrabold">
+          누구인가요?
+        </Form.Label>
         <Form.Control>
           <Controller
             name={'role' as Path<T>}
@@ -41,7 +43,9 @@ export const ProfileForm = <T extends ProfileFormFields>({
         </Form.Control>
       </Form.Item>
       <Form.Item error={!!form.formState.errors.name}>
-        <Form.Label>이름</Form.Label>
+        <Form.Label className="max-shell:-mb-1 text-sm font-extrabold">
+          이름
+        </Form.Label>
         <Form.Control>
           <Input
             placeholder="수업에서 쓸 실제 이름"

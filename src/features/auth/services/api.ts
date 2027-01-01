@@ -45,6 +45,13 @@ export const authService = {
       return null;
     }
   },
+  /** 회원 역할만 읽는다. getSession 과 달리 가입 전 회원이어도 화면을 옮기지 않는다. */
+  getMemberRole: async () => {
+    const response = await withSessionRefresh(() =>
+      api.bff.client.get<CommonResponse<MemberDTO>>('/api/v1/member/info')
+    );
+    return response?.data?.role ?? null;
+  },
   checkEmailDuplicate: async (body: CheckEmailDuplicateBody) => {
     return api.public.post('/public/email-verifications/check-duplicate', body);
   },

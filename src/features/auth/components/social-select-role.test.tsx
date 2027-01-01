@@ -9,7 +9,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SocialSelectRole } from './social-select-role';
 
 let query = '';
-const mocks = vi.hoisted(() => ({ put: vi.fn(), push: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  put: vi.fn(),
+  push: vi.fn(),
+  memberInfo: vi.fn(),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push }),
   useSearchParams: () => new URLSearchParams(query),
@@ -18,8 +22,12 @@ vi.mock('@/providers/session/session-context', () => ({
   useSession: () => ({ refresh: vi.fn() }),
 }));
 vi.mock('@/shared/api', () => ({
-  api: { private: { put: mocks.put }, public: {}, bff: { client: {} } },
-  withSessionRefresh: vi.fn(),
+  api: {
+    private: { put: mocks.put },
+    public: {},
+    bff: { client: { get: mocks.memberInfo } },
+  },
+  withSessionRefresh: (request: () => unknown) => request(),
 }));
 vi.mock('@/features/invite/hooks', () => ({
   useAcceptInvitation: () => ({ acceptInvitation: vi.fn() }),
@@ -56,6 +64,7 @@ beforeEach(() => {
   query = '';
   mocks.put.mockReset().mockResolvedValue({ data: null });
   mocks.push.mockReset();
+  mocks.memberInfo.mockReset();
 });
 
 describe('카카오 첫 가입 역할 기본값(D-192)', () => {
@@ -215,5 +224,35 @@ describe('가입 끝내기 번호·동의 칸(pub.signup)', () => {
       await screen.findByRole('button', { name: /가입하는 중/ })
     ).toBeDisabled();
     expect(button('지금은 안 받을래요')).toBeDisabled();
+  });
+
+  it.each([
+    ['ROLE_STUDENT', '', '/dashboard'],
+    ['ROLE_TEACHER', 'redirect=/level', '/level'],
+  ])(
+    '403 인데 가입이 끝나 있으면(%s) 원래 가려던 곳으로 보낸다',
+    async (memberRole, search, target) => {
+      query = search;
+      mocks.put.mockRejectedValue(apiFailure(403));
+      mocks.memberInfo.mockResolvedValue({ data: { role: memberRole } });
+      show();
+      fillName();
+      fireEvent.click(button('지금은 안 받을래요'));
+
+      await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(target));
+      expect(mocks.memberInfo).toHaveBeenCalledWith('/api/v1/member/info');
+      expect(screen.queryByText(/가입을 끝내지 못했어요/)).toBeNull();
+    }
+  );
+
+  it('403 이고 가입이 안 끝났으면 화면에 남아 안내한다', async () => {
+    mocks.put.mockRejectedValue(apiFailure(403));
+    mocks.memberInfo.mockResolvedValue({ data: { role: 'ROLE_MEMBER' } });
+    show();
+    fillName();
+    fireEvent.click(button('지금은 안 받을래요'));
+
+    expect(await screen.findByText(/가입을 끝내지 못했어요/)).toBeVisible();
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 });

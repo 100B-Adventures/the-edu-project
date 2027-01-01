@@ -11,16 +11,23 @@ vi.mock('@/features/mypage/student/components/student-account-exit', () => ({
     </div>
   ),
 }));
-const roomMocks = vi.hoisted(() => ({ loading: false }));
+const roomMocks = vi.hoisted(() => ({
+  loading: false,
+  failed: false,
+  refetch: vi.fn(),
+}));
 vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
   useTeacherDashboardStudyRoomListQuery: () => ({
-    data: roomMocks.loading
-      ? undefined
-      : [
-          { id: 1, name: '수업 A', studentId: 11 },
-          { id: 2, name: '수업 B', studentId: 12 },
-          { id: 3, name: '수업 C', studentId: 11 },
-        ],
+    isError: roomMocks.failed,
+    refetch: roomMocks.refetch,
+    data:
+      roomMocks.loading || roomMocks.failed
+        ? undefined
+        : [
+            { id: 1, name: '수업 A', studentId: 11 },
+            { id: 2, name: '수업 B', studentId: 12 },
+            { id: 3, name: '수업 C', studentId: 11 },
+          ],
   }),
 }));
 // 카카오톡 줄은 자기 시험(alimtalk-consent-row.test.tsx)이 본다.
@@ -178,6 +185,17 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     fireEvent.click(row);
     expect(screen.queryByText(/수업이 아직 없/)).toBeNull();
     roomMocks.loading = false;
+  });
+
+  test('T-TMY-9 수업 조회가 실패하면 "내 수업" 줄이 알리고 다시 불러온다', () => {
+    roomMocks.failed = true;
+    render(<TeacherMyPage memberName="김선생" />);
+    const row = within(screen.getByTestId('teacher-room-count'));
+    expect(row.getByText('수업을 불러오지 못했어요')).toBeVisible();
+    fireEvent.click(row.getByRole('button', { name: '다시 불러오기' }));
+    expect(roomMocks.refetch).toHaveBeenCalled();
+    expect(screen.queryByText(/수업이 아직 없/)).toBeNull();
+    roomMocks.failed = false;
   });
 
   test('T-TMY-8 알림 칸에 선생님용 카카오톡 줄이 있다', () => {

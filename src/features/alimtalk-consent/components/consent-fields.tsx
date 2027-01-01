@@ -2,14 +2,14 @@
 
 import { useEffect, useId, useRef } from 'react';
 
+import { ErrorText } from '@/features/password-reset/components/parts';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib';
 import { Check } from 'lucide-react';
 
-import { type ConsentFieldError, formatPhone } from '../lib/consent';
+import { type ConsentFieldError, formatPhone, toDigits } from '../lib/consent';
 import { ALIMTALK_NOTICE, type AlimtalkRole } from '../lib/notice';
-import { FieldError } from './field-error';
 
 interface ConsentFieldsProps {
   role: AlimtalkRole;
@@ -17,6 +17,10 @@ interface ConsentFieldsProps {
   phone: string;
   consented: boolean;
   error: ConsentFieldError | null;
+  /** 저장을 누른 횟수. 같은 오류로 다시 눌러도 그 칸으로 초점을 옮긴다. */
+  attempt: number;
+  /** 알림 발송 전이면 칸 맨 아래에 "준비 중" 글을 보인다. */
+  preparing: boolean;
   onPhoneChange: (phone: string) => void;
   onConsentChange: (consented: boolean) => void;
   autoFocus?: boolean;
@@ -57,6 +61,8 @@ export const ConsentFields = ({
   phone,
   consented,
   error,
+  attempt,
+  preparing,
   onPhoneChange,
   onConsentChange,
   autoFocus = false,
@@ -65,7 +71,7 @@ export const ConsentFields = ({
   const phoneRef = useRef<HTMLInputElement>(null);
   const consentRef = useRef<HTMLButtonElement>(null);
   const phoneError =
-    error === 'tel'
+    error === 'tel' || toDigits(phone).length > 11
       ? PHONE_ERROR.tel
       : error === 'empty'
         ? PHONE_ERROR.empty[place]
@@ -80,17 +86,17 @@ export const ConsentFields = ({
   useEffect(() => {
     if (error === 'tel' || error === 'empty') phoneRef.current?.focus();
     if (error === 'agree' || error === 'old') consentRef.current?.focus();
-  }, [error]);
+  }, [error, attempt]);
 
   return (
     <div
-      className="border-gray-3 rounded-section gap-block-gap p-card-pad grid border bg-white break-keep"
+      className="border-gray-3 rounded-section gap-content-gap shell:gap-block-gap p-card-pad grid border bg-white break-keep"
       data-testid="consent-fields"
     >
       <div className="gap-content-gap grid">
         <label
           htmlFor={`${id}-phone`}
-          className="text-gray-12 text-sm font-extrabold"
+          className="text-gray-12 max-shell:-mb-5.5 text-sm font-extrabold"
         >
           휴대폰 번호 <span className="text-gray-8 font-semibold">(선택)</span>
         </label>
@@ -110,7 +116,12 @@ export const ConsentFields = ({
           className="rounded-button px-4 text-base font-semibold"
         />
         {phoneError && (
-          <FieldError id={`${id}-phone-error`}>{phoneError}</FieldError>
+          <ErrorText
+            id={`${id}-phone-error`}
+            className="text-system-warning-text font-bold"
+          >
+            {phoneError}
+          </ErrorText>
         )}
       </div>
 
@@ -121,9 +132,10 @@ export const ConsentFields = ({
           size="none"
           role="checkbox"
           aria-checked={consented}
+          aria-invalid={consentError ? true : undefined}
           aria-describedby={consentError ? `${id}-consent-error` : undefined}
           onClick={() => onConsentChange(!consented)}
-          className="gap-content-gap min-h-touch-min rounded-button flex w-full cursor-pointer items-start py-2 text-left"
+          className="gap-content-gap min-h-touch-min rounded-button flex w-full cursor-pointer items-start py-1.5 text-left"
         >
           <span
             aria-hidden
@@ -146,13 +158,18 @@ export const ConsentFields = ({
           </b>
         </Button>
         {consentError && (
-          <FieldError id={`${id}-consent-error`}>{consentError}</FieldError>
+          <ErrorText
+            id={`${id}-consent-error`}
+            className="text-system-warning-text font-bold"
+          >
+            {consentError}
+          </ErrorText>
         )}
       </div>
 
       <dl
         className={cn(
-          'bg-gray-1 rounded-card gap-x-block-gap gap-y-content-gap p-card-pad grid grid-cols-[auto_minmax(0,1fr)] text-sm',
+          'bg-gray-2 rounded-card gap-x-block-gap gap-y-content-gap p-card-pad grid grid-cols-[auto_minmax(0,1fr)] text-sm',
           error === 'old' && 'ring-odok-ink ring-2 ring-inset'
         )}
       >
@@ -167,6 +184,9 @@ export const ConsentFields = ({
           {ALIMTALK_NOTICE.refusalSuffix}
         </Term>
       </dl>
+      {preparing && (
+        <p className="text-gray-8 text-sm">{ALIMTALK_NOTICE.preparing}</p>
+      )}
     </div>
   );
 };
