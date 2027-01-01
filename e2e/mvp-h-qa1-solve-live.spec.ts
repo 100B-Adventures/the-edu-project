@@ -79,7 +79,7 @@ const stubStorage = async (page: Page) => {
 };
 
 const login = async (page: Page) => {
-  await page.goto('/login');
+  await page.goto('/login?email=1');
   await page.getByTestId('login-email-input').fill(email ?? '');
   await page.getByTestId('login-password-input').fill(password ?? '');
   await Promise.all([

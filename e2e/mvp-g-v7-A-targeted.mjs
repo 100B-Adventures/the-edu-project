@@ -17,7 +17,7 @@ const context = await browser.newContext({ viewport: { width: 1024, height: 768 
 const page = await context.newPage();
 
 try {
-  await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}/login?email=1`, { waitUntil: 'domcontentloaded' });
   await page.getByTestId('login-email-input').fill(email);
   await page.getByTestId('login-password-input').fill(password);
   await page.getByTestId('login-submit-button').click();

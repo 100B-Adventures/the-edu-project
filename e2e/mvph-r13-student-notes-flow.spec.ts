@@ -32,7 +32,7 @@ const stubR2 = async (page: Page) => {
 
 const login = async (page: Page) => {
   await stubR2(page);
-  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.goto('/login?email=1', { waitUntil: 'networkidle' });
   await page.getByTestId('login-email-input').fill(EMAIL as string);
   await page.getByTestId('login-password-input').fill(PASSWORD as string);
   await Promise.all([

@@ -41,7 +41,7 @@ async function settle(page) {
 }
 
 async function login(page, credential, expectSuccess = true) {
-  await page.goto(`${WEB_BASE}/login`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${WEB_BASE}/login?email=1`, { waitUntil: 'domcontentloaded' });
   await page.getByTestId('login-email-input').fill(credential.email);
   await page.getByTestId('login-password-input').fill(credential.password);
   await page.getByTestId('login-submit-button').click();

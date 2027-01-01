@@ -42,7 +42,7 @@ const need = (name: string): string => {
 };
 
 const login = async (page: Page, emailVar: string, passwordVar: string) => {
-  await page.goto('/login');
+  await page.goto('/login?email=1');
   await page.getByTestId('login-email-input').fill(need(emailVar));
   await page.getByTestId('login-password-input').fill(need(passwordVar));
   await page.getByTestId('login-submit-button').click();

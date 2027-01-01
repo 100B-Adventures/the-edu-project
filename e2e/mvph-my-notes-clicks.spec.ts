@@ -9,7 +9,7 @@ const NOTES = '/dashboard/student/unit-notes';
 const TARGETS = 'a[href], button, [role="tab"], [role="button"]';
 
 const login = async (page: Page) => {
-  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.goto('/login?email=1', { waitUntil: 'networkidle' });
   await page.getByTestId('login-email-input').fill(EMAIL as string);
   await page.getByTestId('login-password-input').fill(PASSWORD as string);
   await Promise.all([

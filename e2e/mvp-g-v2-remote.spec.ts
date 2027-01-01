@@ -49,7 +49,7 @@ const credentials: Record<Role, { email: string; password: string }> = {
 };
 
 async function login(page: Page, role: Role) {
-  await page.goto('/login');
+  await page.goto('/login?email=1');
   const emailInput = page.getByTestId('login-email-input');
   const passwordInput = page.getByTestId('login-password-input');
   await emailInput.fill(credentials[role].email);

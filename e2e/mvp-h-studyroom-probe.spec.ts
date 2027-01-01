@@ -3,7 +3,7 @@ import { type Page, expect, test } from '@playwright/test';
 const ROOM = Number(process.env.S_ROOM || 759);
 
 const login = async (page: Page, email: string) => {
-  await page.goto('/login', { waitUntil: 'load' });
+  await page.goto('/login?email=1', { waitUntil: 'load' });
   const e = page.getByTestId('login-email-input');
   const p = page.getByTestId('login-password-input');
   await expect(async () => {

@@ -63,7 +63,7 @@ const stat = (values) => ({
 });
 
 async function login(page, email, password) {
-  await page.goto(`${BASE}/login`);
+  await page.goto(`${BASE}/login?email=1`);
   await page.getByTestId('login-email-input').fill(email);
   await page.getByTestId('login-password-input').fill(password);
   await page.getByTestId('login-submit-button').click();

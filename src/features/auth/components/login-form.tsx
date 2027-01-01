@@ -16,6 +16,7 @@ import {
   trackAuthLoginFail,
 } from '@/shared/lib/analytics';
 import { extractErrorMessage } from '@/shared/lib/bff/utils.message';
+import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AxiosError } from 'axios';
 
@@ -137,15 +138,18 @@ export default function LoginForm({
           {isLoading ? '로그인 중...' : '계속'}
         </Button>
 
-        <div className="flex items-center justify-center gap-2">
-          <span>아직 회원이 아니신가요?</span>
-          <Link
-            href={getSignupHref()}
-            className={LoginFormtwStyles.link}
-          >
-            회원가입
-          </Link>
-        </div>
+        {/* 셸 켜짐(오독공)은 이메일 새 가입 길이 없다(D-192). */}
+        {isMvpHShellEnabled() ? null : (
+          <div className="flex items-center justify-center gap-2">
+            <span>아직 회원이 아니신가요?</span>
+            <Link
+              href={getSignupHref()}
+              className={LoginFormtwStyles.link}
+            >
+              회원가입
+            </Link>
+          </div>
+        )}
       </Form>
     </>
   );

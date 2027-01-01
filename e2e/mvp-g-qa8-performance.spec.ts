@@ -24,7 +24,7 @@ test('학생 대시보드 production build 냉시작 LCP p95가 2초 미만이�
   page,
 }) => {
   test.setTimeout(120_000);
-  await page.goto(`${baseURL}/login`);
+  await page.goto(`${baseURL}/login?email=1`);
   await page
     .getByTestId('login-email-input')
     .fill(requireValue(adminEmail, 'E2E_ADMIN_EMAIL'));
@@ -109,7 +109,7 @@ test('캐시된 약점 나무 노드 클릭에서 세부 트리 표시까지 p95
   page,
 }) => {
   test.setTimeout(120_000);
-  await page.goto(`${baseURL}/login`);
+  await page.goto(`${baseURL}/login?email=1`);
   await page
     .getByTestId('login-email-input')
     .fill(requireValue(adminEmail, 'E2E_ADMIN_EMAIL'));

@@ -583,7 +583,7 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
     await page.context().clearCookies();
     await page.setViewportSize({ width: 1024, height: 900 });
 
-    await page.goto('/login');
+    await page.goto('/login?email=1');
     await page.getByTestId('login-email-input').fill('student@example.com');
     await page.getByTestId('login-password-input').fill('password123!');
     // 로그인 API는 브라우저에서 mock하지만 private layout은 서버에서 쿠키를 읽는다.

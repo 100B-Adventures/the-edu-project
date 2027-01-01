@@ -39,7 +39,8 @@ export const SocialSelectRole = () => {
     resolver: zodResolver(SocialRegisterForm),
     mode: 'onChange',
     defaultValues: {
-      role: inviteToken ? 'ROLE_STUDENT' : 'ROLE_TEACHER',
+      // 일반 가입자는 학생이다. 선생님은 직접 고른다(D-192).
+      role: 'ROLE_STUDENT',
       name: '',
     },
   });

@@ -36,7 +36,7 @@ const need = (name: string): string => {
 };
 
 const login = async (page: Page) => {
-  await page.goto('/login');
+  await page.goto('/login?email=1');
   await page.getByTestId('login-email-input').fill(need('E2E_ADMIN_EMAIL'));
   await page
     .getByTestId('login-password-input')

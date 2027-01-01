@@ -9,7 +9,7 @@ test.describe('로그인 - 선생님', () => {
   });
 
   test('잘못된 비밀번호 입력 시 에러 메시지가 표시된다', async ({ page }) => {
-    await page.goto('/login');
+    await page.goto('/login?email=1');
 
     await page
       .getByTestId('login-email-input')
@@ -20,7 +20,7 @@ test.describe('로그인 - 선생님', () => {
     await expect(
       page.getByText('아이디 또는 비밀번호가 일치하지 않습니다.')
     ).toBeVisible();
-    await expect(page).toHaveURL('/login');
+    await expect(page).toHaveURL('/login?email=1');
   });
 });
 

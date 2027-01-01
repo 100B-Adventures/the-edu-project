@@ -127,7 +127,7 @@ const auditScreen = async (page: Page, name: string, url: string) => {
 
 const login = async (page: Page, email: string, password: string) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/login');
+  await page.goto('/login?email=1');
   await page.getByTestId('login-email-input').fill(email);
   await page.getByTestId('login-password-input').fill(password);
   await page.getByTestId('login-submit-button').click();

@@ -18,7 +18,7 @@ const unwrap = (body) =>
   body && typeof body === 'object' && 'data' in body ? body.data : body;
 
 const login = async (page, account, expectSuccess) => {
-  await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}/login?email=1`, { waitUntil: 'domcontentloaded' });
   await page.getByTestId('login-email-input').fill(account.email);
   await page.getByTestId('login-password-input').fill(account.password);
   await page.getByTestId('login-submit-button').click();

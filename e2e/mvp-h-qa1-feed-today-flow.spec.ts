@@ -65,7 +65,7 @@ for (const width of [1440, 390]) {
     }) => {
       test.skip(!email || !password, 'MVPH_* 계정 환경변수 없음');
       const { bad, consoleErrors } = watch(page);
-      await page.goto('/login');
+      await page.goto('/login?email=1');
       await page.getByTestId('login-email-input').fill(email as string);
       await page.getByTestId('login-password-input').fill(password as string);
       await Promise.all([

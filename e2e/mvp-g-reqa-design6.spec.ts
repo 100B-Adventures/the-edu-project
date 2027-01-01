@@ -24,7 +24,7 @@ const VIEWPORTS = [
 ];
 
 async function login(page: Page, email: string, password: string) {
-  await page.goto('/login');
+  await page.goto('/login?email=1');
   await page.getByTestId('login-email-input').fill(email);
   await page.getByTestId('login-password-input').fill(password);
   await page.getByTestId('login-submit-button').click();

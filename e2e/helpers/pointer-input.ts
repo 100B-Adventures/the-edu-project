@@ -217,7 +217,7 @@ export const shot = async (page: Page, name: string) => {
 };
 
 export const login = async (page: Page, email: string, password: string) => {
-  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.goto('/login?email=1', { waitUntil: 'networkidle' });
   await page.getByTestId('login-email-input').fill(email);
   await page.getByTestId('login-password-input').fill(password);
   await Promise.all([

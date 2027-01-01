@@ -16,7 +16,7 @@ export async function newBrowser() {
 }
 
 export async function login(page, email, password) {
-  await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${BASE}/login?email=1`, { waitUntil: 'domcontentloaded' });
   await page.getByTestId('login-email-input').fill(email);
   await page.getByTestId('login-password-input').fill(password);
   await page.getByTestId('login-submit-button').click();

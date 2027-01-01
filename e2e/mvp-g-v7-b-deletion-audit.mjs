@@ -24,7 +24,7 @@ async function settle(page) {
 }
 
 async function login(page, role) {
-  await page.goto(`${baseURL}/login`);
+  await page.goto(`${baseURL}/login?email=1`);
   await page.getByTestId('login-email-input').fill(credentials[role].email);
   await page
     .getByTestId('login-password-input')

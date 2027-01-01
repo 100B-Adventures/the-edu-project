@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/learning',
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({
     back: vi.fn(),
     push: mocks.push,
@@ -24,6 +25,7 @@ vi.mock('@/features/auth/components/login-form', () => ({
 }));
 
 vi.mock('@/features/auth/components/social-login-button', () => ({
+  EMAIL_LOGIN_REQUIRED_MESSAGE: '이 계정은 이메일로 로그인해 주세요.',
   default: () => <a href="https://kauth.kakao.com/">카카오로 시작하기</a>,
 }));
 vi.mock('@/features/app-shell/components/odok-logo', () => ({
@@ -69,7 +71,8 @@ describe('MVP-H 로그인·상단 프로필 회귀', () => {
     vi.unstubAllEnvs();
   });
 
-  it('REG-H-LOGIN-01 로그인은 시안 3.1.9 가운데 좁은 카드(카카오로 시작하기)이고 이메일 로그인이 카드 안에 남는다', () => {
+  it('REG-H-LOGIN-01 로그인은 시안 3.1.9 가운데 좁은 카드(카카오로 시작하기)이고 이메일 로그인은 카드 안에 접혀 있다', async () => {
+    const user = userEvent.setup();
     render(<OdokgongLogin />);
     const wrapper = screen.getByTestId('odokgong-login');
 
@@ -79,7 +82,11 @@ describe('MVP-H 로그인·상단 프로필 회귀', () => {
     expect(
       screen.getByRole('link', { name: '카카오로 시작하기' })
     ).toBeVisible();
-    expect(screen.getByTestId('login-form')).toBeVisible();
+    expect(screen.queryByTestId('login-form')).toBeNull();
+    await user.click(
+      screen.getByRole('button', { name: '기존 이메일 회원 로그인' })
+    );
+    expect(wrapper).toContainElement(screen.getByTestId('login-form'));
     // 백엔드에 없는 수단(휴대폰 번호 시작)은 그리지 않는다.
     expect(screen.queryByText('휴대폰 번호로 시작하기')).toBeNull();
   });

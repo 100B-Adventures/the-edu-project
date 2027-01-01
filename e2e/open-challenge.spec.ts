@@ -295,7 +295,7 @@ test.describe('로그인 redirect 보존', () => {
     page,
   }) => {
     const target = PRIVATE.POINTS.INDEX; // 학생이 접근 가능한 내부 경로
-    await page.goto(`/login?redirect=${encodeURIComponent(target)}`);
+    await page.goto(`/login?email=1&redirect=${encodeURIComponent(target)}`);
 
     await page
       .getByTestId('login-email-input')
@@ -313,7 +313,7 @@ test.describe('로그인 redirect 보존', () => {
     page,
   }) => {
     await page.goto(
-      `/login?redirect=${encodeURIComponent('https://evil.example.com')}`
+      `/login?email=1&redirect=${encodeURIComponent('https://evil.example.com')}`
     );
     const appOrigin = new URL(page.url()).origin;
 

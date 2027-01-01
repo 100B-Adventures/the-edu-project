@@ -40,7 +40,7 @@ const shot = async (page: Page, name: string) => {
 };
 
 const login = async (page: Page, email: string) => {
-  await page.goto('/login', { waitUntil: 'load' });
+  await page.goto('/login?email=1', { waitUntil: 'load' });
   const emailInput = page.getByTestId('login-email-input');
   const passwordInput = page.getByTestId('login-password-input');
   await expect(async () => {

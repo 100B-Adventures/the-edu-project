@@ -57,7 +57,7 @@ const fail = (name, detail) => {
 const login = async (browser, email, password) => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
-  await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded', timeout: T });
+  await page.goto(`${BASE}/login?email=1`, { waitUntil: 'domcontentloaded', timeout: T });
   await page.getByTestId('login-email-input').fill(email);
   await page.getByTestId('login-password-input').fill(password);
   await page.getByTestId('login-submit-button').click();

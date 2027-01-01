@@ -3,7 +3,7 @@ import { type Page, expect } from '@playwright/test';
 
 // 로그인
 export async function loginAsTeacher(page: Page) {
-  await page.goto('/login');
+  await page.goto('/login?email=1');
   await page
     .getByTestId('login-email-input')
     .fill(process.env.E2E_TEACHER_EMAIL!);
@@ -120,7 +120,7 @@ export async function findJoinedStudyRoomId(page: Page): Promise<number> {
 }
 
 export async function loginAsStudent(page: Page) {
-  await page.goto('/login');
+  await page.goto('/login?email=1');
   await page
     .getByTestId('login-email-input')
     .fill(process.env.E2E_STUDENT_EMAIL!);

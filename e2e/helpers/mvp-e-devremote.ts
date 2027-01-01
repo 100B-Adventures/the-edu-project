@@ -184,7 +184,7 @@ export async function loginWithCredentials(
   email: string,
   password: string,
   destination: RegExp = /\/(learning|dashboard\/student)(?:[/?#]|$)/,
-  loginPath = '/login'
+  loginPath = '/login?email=1'
 ): Promise<void> {
   await page.goto(loginPath);
   await page.getByTestId('login-email-input').fill(email);

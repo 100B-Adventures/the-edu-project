@@ -4,7 +4,7 @@ const WEB='https://dev.hongong.today';
 const OUT='/Users/sj/sj_code_master/d-edu-mvp-g-dashboard/docs/mvp-g/qa-screens-v8-C';
 const cred=r=>({email:process.env[`E2E_${r}_EMAIL`],password:process.env[`E2E_${r}_PASSWORD`]});
 async function login(page,role){
-  await page.goto(`${WEB}/login`,{waitUntil:'domcontentloaded'});
+  await page.goto(`${WEB}/login?email=1`,{waitUntil:'domcontentloaded'});
   const c=cred(role);
   await page.getByTestId('login-email-input').fill(c.email);
   await page.getByTestId('login-password-input').fill(c.password);

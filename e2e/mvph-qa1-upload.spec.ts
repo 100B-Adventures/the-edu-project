@@ -41,7 +41,7 @@ const login = async (page: Page, role: 'student' | 'teacher') => {
       ? process.env.MVPH_TEACHER_EMAIL
       : process.env.MVPH_STUDENT_EMAIL;
   test.skip(!email || !process.env.MVPH_PASSWORD, 'MVPH_* 계정 환경변수 없음');
-  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.goto('/login?email=1', { waitUntil: 'networkidle' });
   await page.getByTestId('login-email-input').fill(email!);
   await page
     .getByTestId('login-password-input')

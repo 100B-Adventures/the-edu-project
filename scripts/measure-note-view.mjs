@@ -46,7 +46,7 @@ if (mode === 'proto') {
   await page.goto('file://' + path.join(PROTO, 'note-view.html') + '#pins=open', { waitUntil: 'load' });
 } else {
   const base = process.env.E2E_BASE_URL || 'http://127.0.0.1:3231';
-  await page.goto(base + '/login', { waitUntil: 'networkidle' });
+  await page.goto(base + '/login?email=1', { waitUntil: 'networkidle' });
   await page.getByTestId('login-email-input').waitFor({ timeout: 240000 });
   await page.getByTestId('login-email-input').fill(process.env.MVPH_STUDENT_EMAIL);
   await page.getByTestId('login-password-input').fill(process.env.MVPH_PASSWORD);

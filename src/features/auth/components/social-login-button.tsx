@@ -7,13 +7,14 @@ import { env, serverEnv } from '@/shared/constants/api';
 import { trackAuthKakaoLoginClick } from '@/shared/lib/analytics';
 import { MessageCircle } from 'lucide-react';
 
-// 주소의 글을 그대로 찍지 않고 아는 값만 보여준다. 둘째 값은 서버(AuthErrorCode.EMAIL_LOGIN_REQUIRED)가 보내는 문구다.
+/** 서버(AuthErrorCode.EMAIL_LOGIN_REQUIRED)가 보내는 문구. 오독공 로그인 화면은 이때 이메일 칸을 연다. */
+export const EMAIL_LOGIN_REQUIRED_MESSAGE =
+  '이 계정은 이메일로 로그인해 주세요.';
+
+// 주소의 글을 그대로 찍지 않고 아는 값만 보여준다.
 const LOGIN_ERRORS = new Map([
   ['kakao_failed', '카카오 로그인에 실패했습니다. 다시 시도해주세요.'],
-  [
-    '이 계정은 이메일로 로그인해 주세요.',
-    '이 계정은 이메일로 로그인해 주세요.',
-  ],
+  [EMAIL_LOGIN_REQUIRED_MESSAGE, EMAIL_LOGIN_REQUIRED_MESSAGE],
 ]);
 
 export default function SocialLoginButton({

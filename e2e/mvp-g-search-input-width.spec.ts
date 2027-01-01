@@ -10,7 +10,7 @@ skipWithoutEnv(['E2E_ADMIN_EMAIL', 'E2E_ADMIN_PASSWORD']);
 test.setTimeout(90_000);
 
 const loginAsAdmin = async (page: Page) => {
-  await page.goto('/login');
+  await page.goto('/login?email=1');
   await page.getByTestId('login-email-input').fill(envValue('E2E_ADMIN_EMAIL'));
   await page
     .getByTestId('login-password-input')

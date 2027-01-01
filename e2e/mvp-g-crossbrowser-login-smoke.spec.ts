@@ -18,7 +18,7 @@ skipWithoutEnv([
 const baseURL = process.env.E2E_BASE_URL ?? 'https://dev.hongong.today';
 
 const login = async (page: Page, email: string, password: string) => {
-  await page.goto(`${baseURL}/login`);
+  await page.goto(`${baseURL}/login?email=1`);
   await page.getByTestId('login-email-input').fill(email);
   await page.getByTestId('login-password-input').fill(password);
   await page.getByTestId('login-submit-button').click();

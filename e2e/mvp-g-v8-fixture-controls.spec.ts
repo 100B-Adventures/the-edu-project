@@ -27,7 +27,7 @@ const requireValue = (value: string | undefined, name: string) => {
 };
 
 const loginAdmin = async (page: Page) => {
-  await page.goto('/login');
+  await page.goto('/login?email=1');
   await page
     .getByTestId('login-email-input')
     .fill(requireValue(process.env.E2E_ADMIN_EMAIL, 'E2E_ADMIN_EMAIL'));

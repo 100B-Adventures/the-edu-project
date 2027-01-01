@@ -10,7 +10,7 @@ const ROOM = Number(process.env.S_ROOM || 759);
 const PASSWORD = process.env.MVPH_PASSWORD || '';
 
 const login = async (page: Page, email: string) => {
-  await page.goto('/login', { waitUntil: 'load' });
+  await page.goto('/login?email=1', { waitUntil: 'load' });
   const emailInput = page.getByTestId('login-email-input');
   const passwordInput = page.getByTestId('login-password-input');
   // 하이드레이션 전에 채우면 React 가 값을 비운다. 값이 남을 때까지 다시 채운다.

@@ -22,7 +22,7 @@ const shot = async (page: Page, name: string) => {
 };
 
 const login = async (page: Page, email: string) => {
-  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.goto('/login?email=1', { waitUntil: 'networkidle' });
   await page.getByTestId('login-email-input').fill(email);
   await page.getByTestId('login-password-input').fill(PASSWORD as string);
   await Promise.all([

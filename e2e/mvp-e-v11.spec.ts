@@ -468,7 +468,7 @@ test.describe(`${TAG} dev 실환경 릴리즈 관문`, () => {
       expect((await gradeResponse).status()).toBe(200);
       await expect(page.getByTestId('signup-sheet')).toBeVisible();
       await page.getByTestId('signup-sheet-cta').click({ noWaitAfter: true });
-      await expect(page).toHaveURL(/\/register\?redirect=/, {
+      await expect(page).toHaveURL(/\/login\?redirect=/, {
         timeout: 15_000,
       });
 
@@ -504,7 +504,7 @@ test.describe(`${TAG} dev 실환경 릴리즈 관문`, () => {
         email,
         password,
         /\/open-challenge\//,
-        `/login?redirect=${encodeURIComponent(redirect!)}`
+        `/login?email=1&redirect=${encodeURIComponent(redirect!)}`
       );
       expect((await claimResponse).status()).toBe(200);
       await expect(

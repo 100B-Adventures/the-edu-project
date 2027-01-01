@@ -14,7 +14,7 @@ if (!email || !password || !teacherEmail || !teacherPassword) {
 }
 
 async function loginUI(page, em, pw) {
-  await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded' });
+  await page.goto(BASE + '/login?email=1', { waitUntil: 'domcontentloaded' });
   await page.getByTestId('login-email-input').fill(em);
   await page.getByTestId('login-password-input').fill(pw);
   const respPromise = page.waitForResponse(
