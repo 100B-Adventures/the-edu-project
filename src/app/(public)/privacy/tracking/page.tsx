@@ -12,6 +12,12 @@ const TOOLS = [
     company: 'Google LLC (미국)',
     items:
       '방문 페이지 주소, 화면 이용 기록, 가입·문의 완료 이벤트, 쿠키 식별자, 기기·브라우저 정보, IP',
+    details: [
+      '상품을 본 것, 주문을 시작한 것, 결제를 마친 것을 보내요. 결제를 마치면 주문 번호와 금액도 함께 보내요.',
+      '문제를 풀고, 개념노트를 저장하고, 회독하고, 레벨 테스트를 했다는 사실을 보내요.',
+      '광고 링크에 붙어 온 표시(utm)는 이 기기에 30일 동안 두었다가 함께 보내요.',
+      '직접 쓴 글, 이름, 연락처는 이벤트에 담아 보내지 않아요.',
+    ],
     purpose: '서비스 이용 통계와 유입 경로 분석',
     optOut: 'Google 애널리틱스 차단 부가기능 또는 브라우저 쿠키 차단',
     href: 'https://tools.google.com/dlpage/gaoptout',
@@ -71,6 +77,7 @@ export default function PrivacyTrackingPage() {
               <div>
                 <dt className="font-semibold">수집 항목</dt>
                 <dd>{tool.items}</dd>
+                {tool.details?.map((detail) => <dd key={detail}>{detail}</dd>)}
               </div>
               <div>
                 <dt className="font-semibold">목적</dt>

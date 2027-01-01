@@ -270,7 +270,7 @@ export const LevelTestPage = () => {
         onStep={goResultStep}
         canGo={canGoResultStep}
         eyebrow="신청·결제"
-        title="함께 58일 가 봐요"
+        title="함께 시작해 봐요"
         description="결과를 확인했다면 58일 프로그램을 시작할 수 있어요."
       >
         <Card data-testid="level-apply-box">
@@ -486,7 +486,7 @@ export const LevelTestPage = () => {
       onStep={goStep}
       eyebrow={
         phase === 'readiness'
-          ? `오독공 58일 · ${cohortLabel}`
+          ? `오독공 · ${cohortLabel}`
           : phase === 'answers'
             ? levelProblemsEyebrow(form)
             : phase === 'photo'
@@ -540,7 +540,7 @@ export const LevelTestPage = () => {
               <header className="gap-content-gap shell:gap-3 flex flex-col">
                 <LevelRoute />
                 <p className="font-body2-heading text-orange-9 leading-normal font-extrabold">
-                  {`오독공 58일 · ${cohortLabel}`}
+                  {`오독공 · ${cohortLabel}`}
                 </p>
                 <LevelIntroHeading />
                 <p className="font-body2-normal shell:font-body1-normal text-gray-10 mt-2 max-w-140 font-semibold!">
@@ -684,7 +684,8 @@ export const LevelTestPage = () => {
                 <div>
                   <Card.Title>문제를 불러오지 못했어요</Card.Title>
                   <Card.Description>
-                    보던 테스트는 그대로 있어요. 새 테스트를 만들지 않고 다시 불러와요.
+                    보던 테스트는 그대로 있어요. 새 테스트를 만들지 않고 다시
+                    불러와요.
                   </Card.Description>
                 </div>
               </Card.Header>

@@ -4,6 +4,9 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { ProgramSalesPage } from './program-sales-page';
 
+const trackViewItem = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/lib/analytics/funnel', () => ({ trackViewItem }));
+
 const state = vi.hoisted(() => ({
   program: null as null | {
     courseId: number;
@@ -22,6 +25,25 @@ vi.mock('../../hooks/use-sales-offers', () => ({
 }));
 
 describe('58일 판매 한 쪽 화면 (시안 3.1.9 pub.sales, screen-diff G절)', () => {
+  test('상품을 읽으면 view_item 을 한 번, 못 읽으면 0번 보낸다', () => {
+    trackViewItem.mockReset();
+    state.program = null;
+    const { unmount } = render(<ProgramSalesPage />);
+    expect(trackViewItem).not.toHaveBeenCalled();
+    unmount();
+
+    state.program = { courseId: 1, productId: 2, price: 290000 };
+    render(<ProgramSalesPage />);
+    expect(trackViewItem).toHaveBeenCalledTimes(1);
+    expect(trackViewItem).toHaveBeenCalledWith('program', {
+      courseId: 1,
+      productId: 2,
+      price: 290000,
+      planType: 'MANAGED',
+    });
+    state.program = null;
+  });
+
   test('T-PGM-1 시안의 16개 구역이 순서대로 있다', () => {
     render(<ProgramSalesPage />);
     const ids = [

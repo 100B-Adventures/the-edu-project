@@ -408,7 +408,7 @@ describe('MVP-H 조각 3 레벨 테스트 S5/S6', () => {
     fireEvent.click(await screen.findByRole('button', { name: '결과 공유' }));
     expect(await screen.findByTestId('level-share')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '선생님 확인 보기' }));
-    expect(screen.getByText('함께 58일 가 봐요')).toBeVisible();
+    expect(screen.getByText('함께 시작해 봐요')).toBeVisible();
     expect(
       screen.getByTestId('level-step-ok').getAttribute('aria-current')
     ).toBe('step');
