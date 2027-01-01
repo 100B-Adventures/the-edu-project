@@ -62,7 +62,10 @@ describe('D26 풀이 창(시안 v3.1.13)', () => {
     expect(sheet.className).toContain('max-shell:right-0!');
     expect(sheet.className).toContain('max-shell:h-[56dvh]');
     expect(sheet.className).not.toContain('--edit-bar-h');
-    expect(sheet.className).toContain('max-shell:before:w-10');
+    // 끌개 막대는 끌어 닫을 수 있게 실제 요소다(3.1.12).
+    const handle = screen.getByTestId('sheet-handle-references');
+    expect(sheet.contains(handle)).toBe(true);
+    expect(handle.className).toContain('w-10');
     expect(screen.getByTestId('docked-head-references')).toHaveTextContent('⠿');
     expect(
       screen.getByTestId('docked-head-references').className

@@ -1,6 +1,10 @@
 'use client';
 
-import type { ReactNode, PointerEvent as ReactPointerEvent } from 'react';
+import type {
+  ComponentProps,
+  ReactNode,
+  PointerEvent as ReactPointerEvent,
+} from 'react';
 
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
@@ -17,6 +21,7 @@ import {
 } from 'lucide-react';
 
 import { REFERENCE_STICK_EVENT } from '../model/head-actions';
+import { beginSheetDragClose } from '../model/sheet-drag-close';
 
 /**
  * 시안 v3.1.13 창 머리는 크게 · 접기 · 닫기 셋만 보인다(_notekit.css `[data-a=dk]{display:none}`, 붙이기·떼기는 머리 끌기).
@@ -153,7 +158,7 @@ const Grip = () => (
 const SOLVE_TITLE = 'font-body2-heading';
 
 /** 붙은 창 머리. 끌면 떨어진다(onDrag). 터치·펜도 끌 수 있게 1024 이상에서는 브라우저의 화면 이동을 끈다. */
-export const DockedWindowHead = ({
+const DockedHeadRow = ({
   title,
   onFloat,
   onDrag,
@@ -210,6 +215,26 @@ export const DockedWindowHead = ({
     />
   </div>
 );
+
+/** 풀이 화면의 1023 이하 시트는 손잡이와 머리를 아래로 끌어 닫는다. */
+export const DockedWindowHead = (
+  props: ComponentProps<typeof DockedHeadRow>
+) =>
+  props.solveScreen && props.panelId !== 'condition' ? (
+    <div
+      className="max-shell:-mt-1.5 max-shell:touch-none max-shell:pt-1.5"
+      onPointerDown={(event) => beginSheetDragClose(event, props.onClose)}
+    >
+      <span
+        aria-hidden
+        data-testid={`sheet-handle-${props.panelId}`}
+        className="shell:hidden bg-gray-5 mx-auto mb-1 block h-1.25 w-10 rounded-full"
+      />
+      <DockedHeadRow {...props} />
+    </div>
+  ) : (
+    <DockedHeadRow {...props} />
+  );
 
 /**
  * 떠 있는 창 머리. 전체 화면(PRD AC-77b)은 '크게'를 누른 뒤에 나타난다.

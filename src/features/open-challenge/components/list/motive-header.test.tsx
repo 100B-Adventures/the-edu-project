@@ -53,6 +53,8 @@ vi.mock('@/shared/lib/analytics', async (importOriginal) => {
  * 모킹된 모듈 참조 (top-level await 사용 불가 → 인라인 동기 import)
  * ──────────────────────────────────────────────────────*/
 import { useSession } from '@/providers/session';
+import { useMyLevelQuery } from '@/features/level';
+import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { useMyStreakQuery } from '../../hooks/use-streak';
 
 describe('MotiveHeader (홈 동기 헤더)', () => {
@@ -68,6 +70,21 @@ describe('MotiveHeader (홈 동기 헤더)', () => {
 
     const { container } = renderWithProviders(<MotiveHeader />);
     expect(container.firstChild).toBeNull();
+  });
+
+  test('비로그인 상태에서는 로그인이 필요한 조회를 시작하지 않는다', () => {
+    vi.mocked(useSession).mockReturnValueOnce({
+      status: 'unauthenticated',
+      member: null,
+      error: null,
+      refresh: vi.fn(),
+    });
+
+    renderWithProviders(<MotiveHeader />);
+
+    expect(useMyStreakQuery).toHaveBeenLastCalledWith({ enabled: false });
+    expect(useMyLevelQuery).toHaveBeenLastCalledWith({ enabled: false });
+    expect(useMyPointWalletQuery).toHaveBeenLastCalledWith({ enabled: false });
   });
 
   test('로그인 상태에서는 스트릭 · 레벨 · 포인트를 보여준다', () => {

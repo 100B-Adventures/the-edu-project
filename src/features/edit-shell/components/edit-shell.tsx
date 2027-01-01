@@ -54,8 +54,8 @@ const RESIZE_POSITION: Record<string, string> = {
 };
 
 /** 1023 이하 풀이 시트 윗가운데 끌개 모양(시안 _notekit.css `.win.fw-sheet .wt::before` 40×5). */
-const SHEET_HANDLE =
-  'max-shell:pt-1.5 max-shell:before:mx-auto max-shell:before:mb-1 max-shell:before:block max-shell:before:h-1.25 max-shell:before:w-10 max-shell:before:shrink-0 max-shell:before:rounded-full max-shell:before:bg-gray-5';
+/** 손잡이 막대와 끌어 닫기는 창 머리(DockedWindowHead)가 그린다. */
+const SHEET_HANDLE = 'max-shell:pt-1.5';
 
 /**
  * 창 내용이 사는 자리. 내용은 한 번 만든 host 에 포털로 그려 두고, 이 슬롯이 host 를 붙이고 뗀다.

@@ -6,11 +6,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { isNotificationOn } from '@/entities/notification';
-import {
-  DEFAULT_PUBLIC_SETTINGS,
-  usePublicSettings,
-  useUpdatePublicSettings,
-} from '@/features/dashboard/hooks/use-public-settings';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import { StudentAccountExit } from '@/features/mypage/student/components/student-account-exit';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
@@ -42,7 +37,7 @@ import {
 /**
  * 시안 t.tmy(legacy-v3.16.0.html 27311~27318): 프로필 카드 → 목록 카드(행마다 ›) → 알림 → 공개.
  * 서버 값이 있는 칸(수업 수·학생 수·초대 상태)만 채우고, 값이 없는 칸은 숫자를 만들지 않는다.
- * 알림은 서버 알림 설정에 저장하는 스위치다(A176). 공개도 같은 스위치로 서버 공개 설정에 저장한다.
+ * 알림은 서버 알림 설정에 저장하는 스위치다(A176). 공개 두 줄은 설정을 읽는 곳이 생길 때까지 스위치를 두지 않는다.
  */
 const CARD = 'border-line-line1 rounded-card border bg-white';
 const ROW =
@@ -274,6 +269,27 @@ export const TeacherInviteRow = ({ roomList }: { roomList: RoomList }) => {
   );
 };
 
+const SectionCard = ({
+  title,
+  testId,
+  children,
+}: {
+  title: string;
+  testId?: string;
+  children: ReactNode;
+}) => (
+  <section
+    className={CARD}
+    data-testid={testId}
+    aria-label={title}
+  >
+    <h2 className="font-body1-heading text-gray-12 px-card-pad pt-card-pad pb-2">
+      {title}
+    </h2>
+    <ul>{children}</ul>
+  </section>
+);
+
 /** 시안 t.tmy 알림 줄(legacy-v3.16.0.html:27312 sw): 눌러 켜고 끈다(A176). 서버 알림 설정(PUT /members/notification-settings)에 바로 저장한다. */
 const NotifyToggleRow = ({
   label,
@@ -339,58 +355,6 @@ const NotifyCard = () => {
     </SectionCard>
   );
 };
-
-/** 시안 t.tmy 공개 줄(legacy-v3.16.0.html:27315 sw d·e): 눌러 켜고 끈다. 서버 공개 설정(PUT /members/public-settings)에 바로 저장한다. */
-const PublicToggleRow = ({
-  label,
-  detail,
-  field,
-}: {
-  label: string;
-  detail: string;
-  field: 'notePublic' | 'levelVisible';
-}) => {
-  const settings = usePublicSettings();
-  const update = useUpdatePublicSettings();
-  // 불러오는 중엔 잠그고, 실패하면 서버 기본값으로 그린다(레벨 표시는 기본 켜짐).
-  const enabled = (settings.data ?? DEFAULT_PUBLIC_SETTINGS)[field];
-  return (
-    <li className={ROW}>
-      <span className="grid min-w-0 flex-1 gap-0.5">
-        <b className="text-sm">{label}</b>
-        <small className="font-caption-normal text-gray-8">{detail}</small>
-      </span>
-      <Toggle
-        aria-label={label}
-        className="data-[state=checked]:before:bg-orange-9 origin-right scale-125"
-        checked={enabled}
-        disabled={settings.isLoading}
-        onCheckedChange={(checked) => update.mutate({ [field]: checked })}
-      />
-    </li>
-  );
-};
-
-const SectionCard = ({
-  title,
-  testId,
-  children,
-}: {
-  title: string;
-  testId?: string;
-  children: ReactNode;
-}) => (
-  <section
-    className={CARD}
-    data-testid={testId}
-    aria-label={title}
-  >
-    <h2 className="font-body1-heading text-gray-12 px-card-pad pt-card-pad pb-2">
-      {title}
-    </h2>
-    <ul>{children}</ul>
-  </section>
-);
 
 export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
   const rooms = useTeacherDashboardStudyRoomListQuery();
@@ -501,20 +465,22 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
 
         <NotifyCard />
 
+        {/* 저장한 공개 설정을 읽는 화면이 아직 없어 눌러도 달라지는 것이 없다. 정산 줄처럼 준비 중으로 둔다. */}
         <SectionCard
           title="공개"
           testId="teacher-public-card"
         >
-          <PublicToggleRow
-            label="내 노트"
-            detail="커뮤니티에 공개 고른 노트만 올라가요"
-            field="notePublic"
-          />
-          <PublicToggleRow
-            label="레벨 표시"
-            detail="닉네임 옆에"
-            field="levelVisible"
-          />
+          {['내 노트', '레벨 표시'].map((title) => (
+            <li
+              key={title}
+              className={ROW}
+            >
+              <RowText
+                title={title}
+                meta="준비 중이에요"
+              />
+            </li>
+          ))}
         </SectionCard>
         <StudentAccountExit />
       </PageLayout>
