@@ -32,7 +32,7 @@ export const HandwritingConsentDialog = ({
     >
       <Dialog.Header>
         <Dialog.Title>손글씨를 저장할까요</Dialog.Title>
-        <Dialog.Description className="text-text-sub1 font-body2-normal">
+        <Dialog.Description className="text-text-sub1 font-body2-normal break-keep">
           {description}
         </Dialog.Description>
       </Dialog.Header>
