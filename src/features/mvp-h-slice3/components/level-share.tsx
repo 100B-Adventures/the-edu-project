@@ -190,7 +190,7 @@ export const LevelShare = ({
         </section>
         <section
           data-testid="level-share-benefit"
-          className="rounded-card bg-orange-1 p-card-pad gap-inline-gap flex flex-col"
+          className="rounded-card bg-gray-2 p-card-pad gap-inline-gap flex flex-col"
         >
           <b className="font-body2-heading text-text-main">
             친구가 이 링크로 레벨 테스트를 마치면 할인이 확정돼요

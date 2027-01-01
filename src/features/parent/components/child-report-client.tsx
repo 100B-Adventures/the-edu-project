@@ -122,7 +122,7 @@ export const ChildReportClient = ({ childId }: ChildReportClientProps) => {
 
       {/* 기간 내 활동 없음 — graceful 빈 상태 */}
       {!hasActivity && (
-        <div className="border-line-line1 bg-orange-1/40 rounded-card flex items-start gap-3 border p-5">
+        <div className="border-line-line1 bg-gray-2/40 rounded-card flex items-start gap-3 border p-5">
           <Sparkles
             size={20}
             className="text-orange-7 mt-0.5 shrink-0"

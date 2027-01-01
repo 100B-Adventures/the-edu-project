@@ -68,7 +68,7 @@ export const ReviewCard = ({ card, onOpen }: ReviewCardProps) => {
       </span>
       <span className="p-card-pad flex min-w-0 flex-col gap-1">
         {reasons && (
-          <span className="font-caption-heading text-orange-10 bg-orange-1 rounded-button w-fit px-2 py-0.5">
+          <span className="font-caption-heading text-orange-10 bg-gray-2 rounded-button w-fit px-2 py-0.5">
             {reasons}
           </span>
         )}

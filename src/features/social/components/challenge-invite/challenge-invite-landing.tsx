@@ -97,7 +97,7 @@ export const ChallengeInviteLanding = ({ token }: { token: string }) => {
   if (isError || !preview) {
     return (
       <div className="border-line-line2 rounded-section flex w-full max-w-110 flex-col items-center gap-4 border bg-white p-8 text-center">
-        <span className="bg-orange-1 text-key-color-primary flex size-14 items-center justify-center rounded-full">
+        <span className="bg-gray-2 text-key-color-primary flex size-14 items-center justify-center rounded-full">
           <Swords size={26} />
         </span>
         <div className="flex flex-col gap-1">
@@ -148,7 +148,7 @@ export const ChallengeInviteLanding = ({ token }: { token: string }) => {
 
       <div className="border-line-line2 rounded-section flex flex-col gap-6 border bg-white p-6 sm:p-8">
         <div className="flex flex-col items-center gap-3 text-center">
-          <span className="bg-orange-1 text-key-color-primary flex size-14 items-center justify-center rounded-full">
+          <span className="bg-gray-2 text-key-color-primary flex size-14 items-center justify-center rounded-full">
             <Swords size={26} />
           </span>
           <h1 className="font-headline1-heading text-text-main text-balance">

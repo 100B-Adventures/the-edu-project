@@ -48,7 +48,7 @@ export const TeacherLetterCard = ({
         <b className="font-caption-heading text-text-main">{title}</b>
         {letter.unread && onOpen && <span className="sr-only">· 안 읽음</span>}
         {letter.unread && (
-          <span className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading px-2">
+          <span className="bg-gray-2 text-orange-11 rounded-pill font-caption-heading px-2">
             새 편지
           </span>
         )}

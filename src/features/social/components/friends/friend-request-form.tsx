@@ -133,7 +133,7 @@ const MemberRow = ({
 }) => (
   <li className="border-line-line2 rounded-card flex items-center justify-between gap-3 border px-4 py-3">
     <div className="flex min-w-0 items-center gap-3">
-      <span className="bg-orange-1 text-key-color-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+      <span className="bg-gray-2 text-key-color-primary flex size-10 shrink-0 items-center justify-center rounded-full">
         <UserPlus size={18} />
       </span>
       <div className="flex min-w-0 flex-col">

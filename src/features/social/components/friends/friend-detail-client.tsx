@@ -73,7 +73,7 @@ export const FriendDetailClient = ({ friendId }: { friendId: number }) => {
         </Link>
 
         <section className="border-line-line1 flex flex-wrap items-center gap-4 rounded-xl border bg-white p-5">
-          <span className="bg-orange-1 text-orange-10 flex size-12 items-center justify-center rounded-full text-lg font-extrabold">
+          <span className="bg-gray-2 text-orange-10 flex size-12 items-center justify-center rounded-full text-lg font-extrabold">
             {friend.displayName.slice(0, 1)}
           </span>
           <div className="min-w-0 flex-1">
@@ -640,7 +640,7 @@ const ConquestMap = ({
                     {unit.subjectName} · {unit.displayName}
                   </p>
                   {bothInProgress && (
-                    <span className="bg-orange-1 text-orange-10 rounded-full px-2 py-1 text-xs font-bold">
+                    <span className="bg-gray-2 text-orange-10 rounded-full px-2 py-1 text-xs font-bold">
                       둘 다 정복 중
                     </span>
                   )}

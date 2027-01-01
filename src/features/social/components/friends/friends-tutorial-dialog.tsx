@@ -88,7 +88,7 @@ const FriendsTutorialDialog = ({
     >
       <Dialog.Content className="w-full max-w-105 gap-6 p-7">
         <Dialog.Header className="items-center text-center">
-          <div className="bg-orange-1 flex h-20 w-20 items-center justify-center rounded-full">
+          <div className="bg-gray-2 flex h-20 w-20 items-center justify-center rounded-full">
             <StepIcon
               size={36}
               className="text-orange-7"

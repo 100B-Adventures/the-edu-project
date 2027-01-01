@@ -184,7 +184,7 @@ export const ConceptNotePanel = ({ challengeId }: { challengeId?: number }) => {
                       onClick={() => setOpened(note)}
                       data-testid={`concept-note-item-${note.pageId}`}
                       // 시안 solve.html .nli: 사진 · 제목/단원 · 오른쪽 칩, 호버에 주황 테두리
-                      className="border-line-line1 rounded-card gap-content-gap hover:border-orange-9 hover:bg-orange-1 min-h-touch-min grid w-full grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center border bg-white p-1.5 text-left transition-colors duration-150"
+                      className="border-line-line1 rounded-card gap-content-gap hover:border-orange-9 hover:bg-gray-2 min-h-touch-min grid w-full grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center border bg-white p-1.5 text-left transition-colors duration-150"
                     >
                       {note.thumbMediaUrl ? (
                         <Image
@@ -210,7 +210,7 @@ export const ConceptNotePanel = ({ challengeId }: { challengeId?: number }) => {
                         </small>
                       </span>
                       {editedCount(note) > 0 && (
-                        <em className="bg-orange-1 text-orange-9 rounded-pill font-caption-heading px-2 py-0.5 not-italic">
+                        <em className="bg-gray-2 text-orange-9 rounded-pill font-caption-heading px-2 py-0.5 not-italic">
                           고친 {editedCount(note)}번
                         </em>
                       )}

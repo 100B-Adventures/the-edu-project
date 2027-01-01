@@ -214,7 +214,7 @@ export const QuestSection = ({
                   )}
                   {item.expReward ? (
                     <span
-                      className="font-label-heading text-orange-10 bg-orange-1 rounded-pill tablet:px-3 px-2 py-0.5 whitespace-nowrap"
+                      className="font-label-heading text-orange-10 bg-gray-2 rounded-pill tablet:px-3 px-2 py-0.5 whitespace-nowrap"
                       data-testid="quest-item-exp"
                     >
                       +{item.expReward} EXP
@@ -378,7 +378,7 @@ export const CurvePanel = ({
                 pos,
                 // 주황 채움 = 지금 때가 된 칸, 검은 테 = 고른 칸.
                 due
-                  ? 'border-orange-9 bg-orange-9 text-odok-ink'
+                  ? 'border-orange-7 bg-orange-7 text-odok-ink'
                   : 'border-line-line1 text-text-main hover:bg-gray-1 bg-white',
                 on && 'ring-gray-12 ring-2 ring-offset-1'
               )}
@@ -446,11 +446,11 @@ export const SituationPanel = ({
 
 /** 복습 횟수(1~5회) 칸 색. 시안 .u0~.u4 는 연한 주황에서 진한 주황으로 간다. */
 const REVIEW_STEP_CLASS = [
-  'bg-orange-3 text-text-main',
+  'bg-gray-3 text-text-main',
   'bg-orange-5 text-text-main',
   'bg-orange-7 text-odok-ink',
-  'bg-orange-9 text-odok-ink',
-  'bg-orange-10 text-odok-ink',
+  'bg-orange-9 text-gray-white',
+  'bg-orange-11 text-gray-white',
 ] as const;
 
 /** 단원별(시안 review.html drawUnit): 단원 이름 · 복습 횟수별 쌓은 막대 · 문제 수. */

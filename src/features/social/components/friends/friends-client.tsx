@@ -147,7 +147,7 @@ export const FriendsClient = ({ footer }: { footer?: ReactNode }) => {
       {turnPrompt && (
         <Link
           href={turnPrompt.href}
-          className="border-orange-7 bg-orange-1 focus-visible:ring-key-color-primary flex items-center gap-3 rounded-r-xl border-l-4 px-4 py-4 focus-visible:ring-2 focus-visible:outline-none"
+          className="border-orange-7 bg-gray-2 focus-visible:ring-key-color-primary flex items-center gap-3 rounded-r-xl border-l-4 px-4 py-4 focus-visible:ring-2 focus-visible:outline-none"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white">
             <Flame
@@ -174,7 +174,7 @@ export const FriendsClient = ({ footer }: { footer?: ReactNode }) => {
       )}
 
       {challengeId != null && Number.isFinite(challengeId) && (
-        <div className="border-orange-7 bg-orange-1 rounded-card border px-4 py-3">
+        <div className="border-orange-7 bg-gray-2 rounded-card border px-4 py-3">
           <strong className="text-text-main block text-sm">
             도전장을 보낼 친구를 고르세요
           </strong>
@@ -204,84 +204,84 @@ export const FriendsClient = ({ footer }: { footer?: ReactNode }) => {
 
       {!isLoading && !isError && (
         <div className="gap-content-gap grid grid-cols-1 lg:grid-cols-2">
-        <section className="border-gray-3 bg-gray-white rounded-card p-card-pad flex flex-col gap-3 border">
-          <h2 className="font-body1-heading text-text-main">
-            친구{' '}
-            <span className="text-key-color-primary tabular-nums">
-              {accepted.length}
-            </span>
-          </h2>
+          <section className="border-gray-3 bg-gray-white rounded-card p-card-pad flex flex-col gap-3 border">
+            <h2 className="font-body1-heading text-text-main">
+              친구{' '}
+              <span className="text-key-color-primary tabular-nums">
+                {accepted.length}
+              </span>
+            </h2>
 
-          {/* 시안(§4)은 "친구"와 "요청"을 나눈 목록이 아니라 사람 한 줄기로
+            {/* 시안(§4)은 "친구"와 "요청"을 나눈 목록이 아니라 사람 한 줄기로
               합쳐 보여준다. 서버 myTurn=true인 친구를 목록 맨 위에 두고,
               받은 요청 → 나머지 친구 → 보낸 요청 순으로 이어 붙인다. */}
-          {incomingRequests.length === 0 &&
-          outgoingRequests.length === 0 &&
-          accepted.length === 0 ? (
-            <EmptyFriends challengeId={challengeId} />
-          ) : (
-            <div className="gap-content-gap flex flex-col">
-              <ul className="gap-row-gap flex flex-col">
-                {acceptedMyTurn.map((item) => (
-                  <AcceptedFriendListItem
-                    key={`friend-${item.id}`}
-                    friendship={item}
-                    myId={myId}
-                    selectionSuffix={selectionSuffix}
-                  />
-                ))}
-
-                {incomingRequests.map((item) => (
-                  <li
-                    key={`incoming-${item.id}`}
-                    className="border-key-color-primary bg-orange-1 rounded-card flex items-center justify-between gap-3 border px-4 py-3"
-                  >
-                    <FriendIdentityLink {...otherIdentity(item, myId)} />
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-orange-10 text-ui-choice font-bold whitespace-nowrap">
-                        친구 요청
-                      </span>
-                      <Button
-                        size="xsmall"
-                        disabled={isAccepting}
-                        onClick={() => accept(item.id)}
-                      >
-                        수락
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-
-                {acceptedWaiting.map((item) => (
-                  <AcceptedFriendListItem
-                    key={`friend-${item.id}`}
-                    friendship={item}
-                    myId={myId}
-                    selectionSuffix={selectionSuffix}
-                  />
-                ))}
-
-                {outgoingRequests.map((item) => (
-                  <li
-                    key={`outgoing-${item.id}`}
-                    className="border-line-line2 rounded-card flex items-center justify-between gap-3 border bg-white px-4 py-3 opacity-70"
-                  >
-                    <FriendIdentityLink {...otherIdentity(item, myId)} />
-                    <StatusBadge
-                      variant="default"
-                      label="수락 대기"
+            {incomingRequests.length === 0 &&
+            outgoingRequests.length === 0 &&
+            accepted.length === 0 ? (
+              <EmptyFriends challengeId={challengeId} />
+            ) : (
+              <div className="gap-content-gap flex flex-col">
+                <ul className="gap-row-gap flex flex-col">
+                  {acceptedMyTurn.map((item) => (
+                    <AcceptedFriendListItem
+                      key={`friend-${item.id}`}
+                      friendship={item}
+                      myId={myId}
+                      selectionSuffix={selectionSuffix}
                     />
-                  </li>
-                ))}
-              </ul>
-              <FriendRequestForm />
-              <p className="font-caption-normal text-text-sub2 px-card-pad">
-                한 친구와 동시에 열 수 있는 대결은 3건까지입니다
-              </p>
-            </div>
-          )}
-        </section>
-        <MyChallengeInvites />
+                  ))}
+
+                  {incomingRequests.map((item) => (
+                    <li
+                      key={`incoming-${item.id}`}
+                      className="border-key-color-primary bg-gray-2 rounded-card flex items-center justify-between gap-3 border px-4 py-3"
+                    >
+                      <FriendIdentityLink {...otherIdentity(item, myId)} />
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="text-orange-10 text-ui-choice font-bold whitespace-nowrap">
+                          친구 요청
+                        </span>
+                        <Button
+                          size="xsmall"
+                          disabled={isAccepting}
+                          onClick={() => accept(item.id)}
+                        >
+                          수락
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+
+                  {acceptedWaiting.map((item) => (
+                    <AcceptedFriendListItem
+                      key={`friend-${item.id}`}
+                      friendship={item}
+                      myId={myId}
+                      selectionSuffix={selectionSuffix}
+                    />
+                  ))}
+
+                  {outgoingRequests.map((item) => (
+                    <li
+                      key={`outgoing-${item.id}`}
+                      className="border-line-line2 rounded-card flex items-center justify-between gap-3 border bg-white px-4 py-3 opacity-70"
+                    >
+                      <FriendIdentityLink {...otherIdentity(item, myId)} />
+                      <StatusBadge
+                        variant="default"
+                        label="수락 대기"
+                      />
+                    </li>
+                  ))}
+                </ul>
+                <FriendRequestForm />
+                <p className="font-caption-normal text-text-sub2 px-card-pad">
+                  한 친구와 동시에 열 수 있는 대결은 3건까지입니다
+                </p>
+              </div>
+            )}
+          </section>
+          <MyChallengeInvites />
         </div>
       )}
 
@@ -437,7 +437,7 @@ const FriendIdentity = ({
         className="size-10 shrink-0 rounded-full object-cover"
       />
     ) : (
-      <span className="bg-orange-1 text-key-color-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+      <span className="bg-gray-2 text-key-color-primary flex size-10 shrink-0 items-center justify-center rounded-full">
         <Users size={20} />
       </span>
     )}
@@ -459,7 +459,7 @@ const FriendIdentity = ({
 
 const EmptyFriends = ({ challengeId }: { challengeId: number | null }) => (
   <div className="border-line-line2 rounded-card flex flex-col items-center gap-2 border border-dashed bg-white p-10 text-center">
-    <span className="bg-orange-1 text-key-color-primary flex size-12 items-center justify-center rounded-full">
+    <span className="bg-gray-2 text-key-color-primary flex size-12 items-center justify-center rounded-full">
       <UserPlus size={24} />
     </span>
     <p className="font-body2-heading text-text-main">아직 친구가 없어요</p>

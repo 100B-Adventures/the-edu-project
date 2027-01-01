@@ -45,7 +45,7 @@ export const LibraryEntrance = () => {
         type="button"
         data-testid="library-tutorial"
         onClick={() => void openTutorial()}
-        className="border-orange-3 bg-orange-1 rounded-card min-h-control-lg p-content-gap flex items-center gap-3 border text-left"
+        className="border-orange-3 bg-gray-2 rounded-card min-h-control-lg p-content-gap flex items-center gap-3 border text-left"
       >
         <Route
           aria-hidden="true"

@@ -349,11 +349,12 @@ export const AdminOpenChallengeForm = ({
 
       {!isEditMode && prefill?.grade && (
         <p
-          className="border-orange-4 bg-orange-1 text-gray-10 rounded-md border px-4 py-3 text-sm"
+          className="border-orange-4 bg-gray-2 text-gray-10 rounded-md border px-4 py-3 text-sm"
           data-testid="admin-question-bank-prefill"
         >
           문제은행에서 선택한 {prefill.grade === 'HIGH_1' ? '고1' : '고2'}
-          {prefill.treeNodeId ? ` 단원 ${prefill.treeNodeId}` : ''} 맥락을 적용했습니다.
+          {prefill.treeNodeId ? ` 단원 ${prefill.treeNodeId}` : ''} 맥락을
+          적용했습니다.
         </p>
       )}
 

@@ -36,7 +36,7 @@ describe('디자인 QA 5eee69b 노트 공통 차이(시안 v3.1.13 note-view.htm
     );
   });
 
-  it('전체 화면은 셸 밖에서도 단추색 #b8380f 를 쓰고 쓰기 종이를 가운데 좁게 편다', () => {
+  it('전체 화면은 단추색을 따로 덮지 않고(D-193) 쓰기 종이를 가운데 좁게 편다', () => {
     render(
       <NoteStageFrame
         full
@@ -48,8 +48,8 @@ describe('디자인 QA 5eee69b 노트 공통 차이(시안 v3.1.13 note-view.htm
         floating={null}
       />
     );
-    expect(screen.getByTestId('note-view-stage').className).toContain(
-      '[--color-odok-cta:var(--odok-acc-deep)]'
+    expect(screen.getByTestId('note-view-stage').className).not.toMatch(
+      /--color-(odok-cta|orange-)/
     );
     expect(
       screen.getByTestId('note-write-paper').parentElement?.className

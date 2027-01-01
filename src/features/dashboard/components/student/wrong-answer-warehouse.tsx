@@ -137,7 +137,7 @@ const TodayReview = ({ item }: { item: WrongAnswerItem }) => {
               <h2 className="font-body1-heading text-gray-12">
                 {item.title ?? '오답 문제'}
               </h2>
-              <span className="font-caption-heading bg-orange-2 text-orange-10 rounded-pill px-content-gap py-inline-gap-xs">
+              <span className="font-caption-heading bg-gray-2 text-orange-10 rounded-pill px-content-gap py-inline-gap-xs">
                 {SOURCE_LABEL[item.sourceType]}
               </span>
             </div>
@@ -165,7 +165,7 @@ const TodayReview = ({ item }: { item: WrongAnswerItem }) => {
 
       {item.teacherComment && (
         <section
-          className="border-orange-3 bg-orange-1 rounded-card p-card-pad border"
+          className="border-orange-3 bg-gray-2 rounded-card p-card-pad border"
           data-testid="wrong-answer-teacher-comment"
         >
           <div className="gap-content-gap flex flex-wrap items-baseline justify-between">
@@ -256,7 +256,7 @@ export const WrongAnswerWarehouse = () => {
   return (
     <div className="bg-system-background min-h-screen">
       {/* DESIGN.md §4.2: 학생 대시보드 = 표준 셸(max-w-shell, 1200px) 통일. */}
-      <main className="p-section-gap-mobile tablet:p-section-gap mx-auto w-full max-w-shell">
+      <main className="p-section-gap-mobile tablet:p-section-gap max-w-shell mx-auto w-full">
         <div>
           {isPending && <ReviewLoading />}
 

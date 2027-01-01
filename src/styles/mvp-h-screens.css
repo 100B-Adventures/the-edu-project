@@ -28,16 +28,16 @@ button.p58-heat-cell::after {
   border-color: var(--orange-3);
 }
 .p58-heat-2 {
-  background: var(--tree-progress);
-  border-color: var(--tree-progress);
+  background: var(--orange-5);
+  border-color: var(--orange-5);
 }
 .p58-heat-3 {
-  background: var(--odok-key);
-  border-color: var(--odok-key);
+  background: var(--orange-7);
+  border-color: var(--orange-7);
 }
 .p58-heat-4 {
-  background: var(--odok-acc);
-  border-color: var(--odok-acc);
+  background: var(--orange-10);
+  border-color: var(--orange-10);
 }
 /* p58-path.html .buf */
 .p58-buffer {

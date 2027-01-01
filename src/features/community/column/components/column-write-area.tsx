@@ -256,7 +256,7 @@ export default function ColumnWriteArea({
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="bg-orange-2 font-label-normal flex items-center gap-1 rounded-lg px-3 py-1"
+                className="bg-gray-2 font-label-normal flex items-center gap-1 rounded-lg px-3 py-1"
               >
                 # {tag}
                 <button

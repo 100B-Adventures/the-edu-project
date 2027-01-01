@@ -7,8 +7,8 @@ import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 
 import {
-  isQuestionBankSubjectAllowed,
   type QuestionBankGrade,
+  isQuestionBankSubjectAllowed,
 } from '../lib/question-bank-grade';
 
 type TreeNodePickerProps = {
@@ -17,7 +17,11 @@ type TreeNodePickerProps = {
   onChange: (nodeIds: number[]) => void;
 };
 
-export const TreeNodePicker = ({ value, grade, onChange }: TreeNodePickerProps) => {
+export const TreeNodePicker = ({
+  value,
+  grade,
+  onChange,
+}: TreeNodePickerProps) => {
   const treeQuery = useMyTreeQuery();
   const nodes = useMemo(
     () =>
@@ -42,7 +46,7 @@ export const TreeNodePicker = ({ value, grade, onChange }: TreeNodePickerProps) 
       data-testid="exam-tree-node-picker"
     >
       <summary
-        className="border-orange-4 bg-orange-1 text-orange-11 flex h-9 min-w-56 cursor-pointer list-none items-center rounded-md border px-3 text-xs font-bold"
+        className="border-orange-4 bg-gray-2 text-orange-11 flex h-9 min-w-56 cursor-pointer list-none items-center rounded-md border px-3 text-xs font-bold"
         aria-label="단원 트리에서 여러 단원 고르기"
       >
         {treeQuery.isPending

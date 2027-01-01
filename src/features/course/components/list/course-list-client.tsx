@@ -51,7 +51,7 @@ export const CourseListClient = () => {
   if (courses.length === 0) {
     return (
       <div className="border-line-line2 rounded-card flex flex-col items-center gap-2 border border-dashed bg-white p-12 text-center">
-        <span className="bg-orange-1 text-key-color-primary flex size-14 items-center justify-center rounded-full">
+        <span className="bg-gray-2 text-key-color-primary flex size-14 items-center justify-center rounded-full">
           <BookOpen size={26} />
         </span>
         <p className="font-body2-heading text-text-main">

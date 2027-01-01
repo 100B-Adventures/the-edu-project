@@ -325,7 +325,7 @@ export const DeclarationComposer = ({
         <Button
           variant="unstyled"
           size="none"
-          className="border-odok-acc-line bg-orange-1 text-orange-11 rounded-card font-body2-heading h-21 min-h-21 w-full border-2 border-dashed"
+          className="border-odok-acc-line bg-gray-2 text-orange-11 rounded-card font-body2-heading h-21 min-h-21 w-full border-2 border-dashed"
           onClick={() => fileInput.current?.click()}
         >
           {photo ? '다른 사진으로 바꾸기' : '사진을 찍거나 올리기'}
@@ -377,7 +377,7 @@ export const DeclarationComposer = ({
       {under14 && (
         <p
           role="status"
-          className="bg-orange-1 text-orange-11 rounded-card p-content-gap font-caption-heading"
+          className="bg-gray-2 text-orange-11 rounded-card p-content-gap font-caption-heading"
         >
           만 14세 미만은 지금 공개할 수 없어요. 나만 보기로 저장돼요.
         </p>
@@ -591,7 +591,7 @@ export const DeclarationComposer = ({
         <Link
           href="/level"
           data-testid="declare-back-to-level"
-          className="bg-odok-acc-deep rounded-button font-label-heading min-h-touch-min inline-flex items-center self-start px-4 text-white"
+          className="bg-odok-ink rounded-button font-label-heading min-h-touch-min inline-flex items-center self-start px-4 text-white"
         >
           레벨 테스트로 돌아가기 · AI 분석 받기
         </Link>

@@ -264,7 +264,7 @@ export const SolveEditLayout = ({
             {sourceChip && (
               <span
                 data-testid="solve-source-chip"
-                className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading shell:max-odok-wide:hidden px-3 py-1 whitespace-nowrap"
+                className="bg-gray-2 text-orange-11 rounded-pill font-caption-heading shell:max-odok-wide:hidden px-3 py-1 whitespace-nowrap"
               >
                 {sourceChip}
               </span>

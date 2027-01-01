@@ -30,7 +30,7 @@ export const InviteExitModal = ({
             />
           </button>
           <div className="tablet:gap-4 flex w-full flex-col items-center gap-2">
-            <div className="bg-orange-2 flex size-10 items-center justify-center rounded-full">
+            <div className="bg-gray-2 flex size-10 items-center justify-center rounded-full">
               <ExclamationIcon className="text-orange-6" />
             </div>
             <Dialog.Title className="font-body2-heading tablet:font-headline1-heading text-gray-12 text-center">

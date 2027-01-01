@@ -66,7 +66,7 @@ const rowClass =
 const tinyButton =
   'border-gray-3 text-gray-11 hover:border-gray-5 cursor-pointer rounded-md border px-3 py-1.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 const tinyButtonPrimary =
-  'border-orange-4 bg-orange-1 text-orange-11 hover:bg-orange-2 cursor-pointer rounded-md border px-3 py-1.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+  'border-orange-4 bg-gray-2 text-orange-11 hover:bg-gray-2 cursor-pointer rounded-md border px-3 py-1.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
 const pill = (label: string, tone: 'done' | 'plain' | 'hidden') => (
   <span
@@ -363,13 +363,13 @@ export const LearningManagementTab = ({ studyRoomId }: Props) => {
           className="border-gray-3 rounded-xl border bg-white p-5"
         >
           <div className="grid grid-cols-[36px_1fr_auto] gap-3">
-            <span className="bg-orange-1 text-orange-11 flex size-9 items-center justify-center rounded-full text-sm font-extrabold">
+            <span className="bg-gray-2 text-orange-11 flex size-9 items-center justify-center rounded-full text-sm font-extrabold">
               {action.number}
             </span>
             <div>
               <h2 className="text-sm font-extrabold">{action.title}</h2>
               <p className="text-gray-9 text-xs">{action.subtitle}</p>
-              <p className="text-ui-choice bg-orange-1 mt-3 rounded-md px-3 py-2">
+              <p className="text-ui-choice bg-gray-2 mt-3 rounded-md px-3 py-2">
                 <b className="text-orange-11 mr-2">학생 화면 도착지</b>
                 {action.destination}
               </p>

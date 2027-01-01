@@ -68,7 +68,7 @@ export const AdminPublicHall = () => {
       </div>
       {showForm && (
         <section
-          className="border-orange-3 bg-orange-1 mb-3 grid gap-2 rounded-xl border p-4 md:grid-cols-2"
+          className="border-orange-3 bg-gray-2 mb-3 grid gap-2 rounded-xl border p-4 md:grid-cols-2"
           data-testid="public-exam-form"
         >
           <select

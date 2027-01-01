@@ -274,7 +274,7 @@ export const KeywordMapView = ({
       </header>
 
       {map.mode === 'LIST' && (
-        <p className="border-orange-3 bg-orange-1 text-orange-11 rounded-card p-card-pad font-body2-heading border">
+        <p className="border-orange-3 bg-gray-2 text-orange-11 rounded-card p-card-pad font-body2-heading border">
           개념이 10개 넘게 쌓이면 서로 이어진 그림이 보여요
         </p>
       )}

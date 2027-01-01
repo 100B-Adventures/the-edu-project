@@ -4,7 +4,7 @@ type Variant = 'default' | 'primary' | 'success' | 'warning';
 
 const BADGE_STYLE: Record<Variant, string> = {
   default: 'bg-gray-1',
-  primary: 'bg-orange-1 text-key-color-primary',
+  primary: 'bg-gray-2 text-key-color-primary',
   success: 'bg-system-success-alt text-system-success-text',
   warning: 'bg-system-warning-alt text-system-warning-text',
 };

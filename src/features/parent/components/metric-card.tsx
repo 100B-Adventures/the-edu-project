@@ -25,7 +25,7 @@ type MetricCardProps = {
 
 const TONE = {
   positive: {
-    iconWrap: 'bg-orange-1',
+    iconWrap: 'bg-gray-2',
     icon: 'text-orange-7',
     bar: 'bg-orange-7',
     track: 'bg-gray-1',

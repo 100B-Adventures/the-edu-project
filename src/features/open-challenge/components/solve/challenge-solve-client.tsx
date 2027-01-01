@@ -598,7 +598,7 @@ export const ChallengeSolveClient = ({
     challenge.wrongAnswerRate != null && {
       key: 'wrong-rate',
       label: `오답률 ${challenge.wrongAnswerRate}%`,
-      className: 'bg-orange-1 text-orange-8',
+      className: 'bg-gray-2 text-orange-8',
     },
     challenge.passRate != null && {
       key: 'pass-rate',
@@ -681,7 +681,7 @@ export const ChallengeSolveClient = ({
       >
         <Dialog.Content className="w-full max-w-90 gap-5 p-6 text-center">
           <Dialog.Header className="items-center">
-            <div className="bg-orange-1 flex h-14 w-14 items-center justify-center rounded-full">
+            <div className="bg-gray-2 flex h-14 w-14 items-center justify-center rounded-full">
               <Bot
                 size={28}
                 className="text-orange-7"
@@ -859,7 +859,7 @@ export const ChallengeSolveClient = ({
           )}
 
           {hasChallengeHistory && (
-            <div className="border-line-line1 bg-orange-1 mb-5 flex flex-col gap-3 rounded-xl border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="border-line-line1 bg-gray-2 mb-5 flex flex-col gap-3 rounded-xl border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-text-main font-semibold">
                   전에 도전했던 문제예요.

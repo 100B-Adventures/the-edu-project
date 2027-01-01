@@ -123,7 +123,7 @@ export const ProfileCard = ({ overview }: { overview: StudentOverview }) => {
     >
       <div
         aria-hidden="true"
-        className="tstu-av bg-orange-3 text-orange-11 font-display-2 rounded-pill grid place-items-center"
+        className="tstu-av bg-gray-3 text-orange-11 font-display-2 rounded-pill grid place-items-center"
       >
         {profile.name.slice(0, 1)}
       </div>
@@ -136,7 +136,7 @@ export const ProfileCard = ({ overview }: { overview: StudentOverview }) => {
         )}
         <div className="gap-content-gap mt-2.5 flex flex-wrap">
           {streak > 0 && (
-            <span className="tstu-chip border-orange-3 bg-orange-1 text-orange-11">
+            <span className="tstu-chip border-orange-3 bg-gray-2 text-orange-11">
               연속 {streak}일
             </span>
           )}
@@ -425,7 +425,7 @@ export const StuckList = ({
                   <b className="font-body2-heading text-text-main block">
                     {item.title}
                   </b>
-                  <span className="border-orange-3 bg-orange-1 text-orange-11 font-caption-heading rounded-button my-1 inline-flex px-2">
+                  <span className="border-orange-3 bg-gray-2 text-orange-11 font-caption-heading rounded-button my-1 inline-flex px-2">
                     {STUCK_TAG[item.kind] ?? '막힘'}
                   </span>
                   <small className="font-caption-normal text-gray-9 block">

@@ -172,7 +172,7 @@ export const SolutionPanel = ({
       >
         <Dialog.Content className="w-full max-w-95 gap-5 p-6 text-center">
           <Dialog.Header className="items-center">
-            <div className="bg-orange-1 flex h-14 w-14 items-center justify-center rounded-full">
+            <div className="bg-gray-2 flex h-14 w-14 items-center justify-center rounded-full">
               <TriangleAlert
                 size={26}
                 className="text-orange-7"

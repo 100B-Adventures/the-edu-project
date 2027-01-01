@@ -86,7 +86,7 @@ const LevelResultPreview = ({ cohortText }: { cohortText?: string | null }) => (
       )}
     </div>
     <div className="rounded-card border-line-line1 p-card-pad gap-content-gap flex flex-col border bg-white shadow-sm">
-      <p className="font-caption-heading text-orange-9 bg-orange-1 self-start rounded-md px-2 py-1">
+      <p className="font-caption-heading text-orange-9 bg-gray-2 self-start rounded-md px-2 py-1">
         AI 분석 리포트 · 결과 예시
       </p>
       <div className="flex flex-col">
@@ -120,12 +120,12 @@ const LevelResultPreview = ({ cohortText }: { cohortText?: string | null }) => (
           </li>
         ))}
       </ol>
-      <p className="font-caption-heading text-text-main rounded-card border-orange-3 bg-orange-1 border px-3 py-2.5">
+      <p className="font-caption-heading text-text-main rounded-card border-orange-3 bg-gray-2 border px-3 py-2.5">
         풀이 방향은 잡지만, 정의와 조건을 말로 정리하기 전에 계산으로 넘어가요.
       </p>
       <p
         data-testid="level-personal-note"
-        className="font-caption-heading text-gray-10 border-orange-9 bg-orange-1 border-l-3 px-3 py-2"
+        className="font-caption-heading text-gray-10 border-orange-9 bg-gray-2 border-l-3 px-3 py-2"
       >
         지우가 적은 “해설은 이해되는데 다시 못 풀어요”도 함께 읽었어요.
       </p>

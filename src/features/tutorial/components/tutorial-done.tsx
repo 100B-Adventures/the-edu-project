@@ -171,11 +171,11 @@ export const TutorialDone = ({ view }: { view: TutorialView }) => {
             </ul>
             <p className="gap-inline-gap flex flex-wrap justify-center">
               {summary.level !== null && (
-                <span className="font-label-heading bg-orange-1 text-odok-acc-deep rounded-full px-3 py-1">
+                <span className="font-label-heading bg-gray-2 text-odok-acc-deep rounded-full px-3 py-1">
                   레벨 {summary.level}
                 </span>
               )}
-              <span className="font-label-heading bg-orange-1 text-odok-acc-deep rounded-full px-3 py-1">
+              <span className="font-label-heading bg-gray-2 text-odok-acc-deep rounded-full px-3 py-1">
                 오늘 +{summary.exp} EXP
               </span>
             </p>

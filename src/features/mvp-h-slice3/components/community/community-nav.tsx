@@ -52,10 +52,7 @@ export const CommunityNav = ({
   value?: CommunityTab;
   onChange?: (value: CommunityTab) => void;
 }) => (
-  <div
-    data-testid="feed-tabs"
-    data-odok-accent
-  >
+  <div data-testid="feed-tabs">
     <SegmentedTabs
       ariaLabel="커뮤니티 탭"
       items={

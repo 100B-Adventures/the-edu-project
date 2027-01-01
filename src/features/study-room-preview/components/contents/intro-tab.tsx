@@ -323,7 +323,7 @@ export const StudyroomPreviewIntroTab = ({
                     {REVIEW_TAGS.map((tag) => (
                       <div
                         key={tag}
-                        className="font-label-heading bg-orange-2 text-orange-7 rounded-xl px-4 py-2"
+                        className="font-label-heading bg-gray-2 text-orange-7 rounded-xl px-4 py-2"
                       >
                         {tag}
                       </div>

@@ -221,7 +221,7 @@ const InviteGroupRow = ({
     <li className="border-line-line2 rounded-card flex flex-col gap-3 border bg-white px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="bg-orange-1 text-key-color-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+          <span className="bg-gray-2 text-key-color-primary flex size-10 shrink-0 items-center justify-center rounded-full">
             <Swords size={18} />
           </span>
           <div className="flex min-w-0 flex-col">

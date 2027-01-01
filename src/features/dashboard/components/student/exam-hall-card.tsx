@@ -101,7 +101,7 @@ export const ExamHallCard = ({ className }: Props) => {
               내 위치 ·{' '}
               {analysis.data.gradeBasis === 'MEASURED' ? '실측' : '예측'}
             </h3>
-            <span className="bg-orange-2 text-orange-11 text-ui-choice rounded-full px-2.5 py-1 font-extrabold">
+            <span className="bg-gray-2 text-orange-11 text-ui-choice rounded-full px-2.5 py-1 font-extrabold">
               {analysis.data.gradeBasis === 'MEASURED'
                 ? '기준표 반영'
                 : 'AI 예측'}
@@ -186,7 +186,7 @@ export const ExamHallCard = ({ className }: Props) => {
             <h3 className="text-gray-12 text-sm font-extrabold">
               내 위치 · 참고
             </h3>
-            <span className="bg-orange-2 text-orange-11 text-ui-choice rounded-full px-2.5 py-1 font-extrabold">
+            <span className="bg-gray-2 text-orange-11 text-ui-choice rounded-full px-2.5 py-1 font-extrabold">
               시험 아님
             </span>
             <span className="border-gray-4 text-gray-10 text-ui-choice rounded-full border px-2.5 py-1 font-bold">
@@ -268,7 +268,7 @@ export const ExamHallCard = ({ className }: Props) => {
       {!hideExamHallEntry && (
         <Link
           href={PRIVATE.DASHBOARD.EXAM_HALL}
-          className="border-orange-4 bg-orange-1 text-orange-11 p-card-pad min-h-touch-min rounded-button mt-5 flex items-center gap-3 border text-xs font-bold"
+          className="border-orange-4 bg-gray-2 text-orange-11 p-card-pad min-h-touch-min rounded-button mt-5 flex items-center gap-3 border text-xs font-bold"
         >
           <span className="flex-1">
             시험 확인하기

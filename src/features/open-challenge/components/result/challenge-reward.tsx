@@ -118,7 +118,7 @@ export const ChallengeReward = ({
           >
             {reward.pointDelta > 0 && (
               <span
-                className="bg-orange-1 text-orange-7 rounded-full px-3 py-1 text-sm font-semibold"
+                className="bg-gray-2 text-orange-7 rounded-full px-3 py-1 text-sm font-semibold"
                 data-testid="reward-point-badge"
               >
                 +{reward.pointDelta} 포인트
@@ -126,7 +126,7 @@ export const ChallengeReward = ({
             )}
             {reward.streakKept && reward.streakDays > 0 && (
               <span
-                className="bg-orange-1 text-orange-10 rounded-full px-3 py-1 text-sm font-semibold"
+                className="bg-gray-2 text-orange-10 rounded-full px-3 py-1 text-sm font-semibold"
                 data-testid="reward-streak-badge"
               >
                 🔥 {reward.streakDays}일 연속
@@ -205,7 +205,7 @@ export const ChallengeReward = ({
       {reward && reward.streakKept && reward.streakDays > 0 && (
         <div className="flex flex-wrap gap-2">
           <span
-            className="bg-orange-1 text-orange-10 rounded-full px-3 py-1 text-sm font-semibold"
+            className="bg-gray-2 text-orange-10 rounded-full px-3 py-1 text-sm font-semibold"
             data-testid="reward-streak-badge"
           >
             🔥 {reward.streakDays}일 연속
@@ -261,7 +261,7 @@ const GrowthMoment = ({
 
   return (
     <section
-      className="border-orange-3 bg-orange-1 rounded-xl border p-4"
+      className="border-orange-3 bg-gray-2 rounded-xl border p-4"
       data-testid="reward-ridge"
     >
       <div className="flex items-start justify-between gap-3">

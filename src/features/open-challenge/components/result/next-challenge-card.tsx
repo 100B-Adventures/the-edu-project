@@ -26,7 +26,7 @@ export const NextChallengeCard = ({
 
       <div className="border-line-line1 flex gap-3 rounded-lg border p-3">
         {questionImageUrl && (
-          <div className="bg-orange-1 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md">
+          <div className="bg-gray-2 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md">
             <Image
               src={questionImageUrl}
               alt={title}

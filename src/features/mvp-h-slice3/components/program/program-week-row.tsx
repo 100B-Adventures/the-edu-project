@@ -18,8 +18,8 @@ const NODE_LABEL: Record<ProgramNodeState, string> = {
 };
 
 const NODE_CLASS: Record<ProgramNodeState, string> = {
-  done: 'size-11 border-orange-9 bg-orange-9 text-odok-ink',
-  fill: 'size-11 border-orange-9 bg-orange-9 text-odok-ink',
+  done: 'size-11 border-orange-9 bg-orange-7 text-odok-ink',
+  fill: 'size-11 border-orange-9 bg-orange-7 text-odok-ink',
   today:
     'size-12 shell:size-16 border-5 shell:border-6 border-orange-9 bg-white text-text-main',
   miss: 'size-11 border-gray-3 bg-gray-1 text-system-warning',
@@ -112,7 +112,7 @@ export const ProgramWeekRow = ({
                 <span
                   data-testid="p58-now"
                   className={cn(
-                    'bg-orange-1 text-orange-10 font-caption-heading rounded-pill absolute -top-6 px-2 whitespace-nowrap',
+                    'bg-gray-2 text-orange-10 font-caption-heading rounded-pill absolute -top-6 px-2 whitespace-nowrap',
                     // 줄 끝 칸은 바깥으로 넘치지 않게 칸 가장자리에 맞춘다.
                     index === 0
                       ? 'left-0'

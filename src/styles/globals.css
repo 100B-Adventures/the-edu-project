@@ -79,18 +79,18 @@
     ======================================== */
 
   /* Orange 1-12 */
-  --orange-1: #f5f5f5;
-  --orange-2: #ededed;
-  --orange-3: #e5e5e5;
-  --orange-4: #d4d4d4;
-  --orange-5: #ff5500;
-  --orange-6: #ff5500;
+  --orange-1: #fff2ec;
+  --orange-2: #ffe6dc;
+  --orange-3: #ffd5c2;
+  --orange-4: #ffbda0;
+  --orange-5: #ff9e73;
+  --orange-6: #ff7a3d;
   --orange-7: #ff5500; /* Primary */
-  --orange-8: #ff5500;
-  --orange-9: #ff5500;
-  --orange-10: #ff5500;
-  --orange-11: #ff5500;
-  --orange-12: #ff5500;
+  --orange-8: #f04800;
+  --orange-9: #de3500;
+  --orange-10: #c42e00;
+  --orange-11: #ac2800;
+  --orange-12: #942200;
 
   /* 시안 v3.1.9 공통 셸 강조색(--acc·--acc-deep·--acc-line). 노트 상세·사이드 메뉴가 시안 값으로 맞춘다(회장 12-10). */
   --odok-acc: #ff5500;
@@ -129,9 +129,9 @@
     사용자 확정 (DESIGN.md §2)
     ======================================== */
   --tree-untested: #f3f3f3; /* 미진단 (회색) */
-  --tree-weak: #e5e5e5; /* 약점 (옅은 오렌지) */
-  --tree-progress: #ff9966; /* 진행 (중간 오렌지) */
-  --tree-mastered: #ff5500; /* 정복 (진한 오렌지, = primary) */
+  --tree-weak: #ffd5c2; /* 약점 (옅은 오렌지) */
+  --tree-progress: #ff9e73; /* 진행 (중간 오렌지) */
+  --tree-mastered: #de3500; /* 정복 (진한 오렌지, = primary) */
 
   /* ========================================
     폰 타이포·부품 계약 (DESIGN.md §3.1, §6.1)
@@ -550,16 +550,12 @@ body {
   --color-odok-key: var(--odok-key);
   --color-odok-key-hover: var(--odok-key-hover);
   --color-odok-key-press: var(--odok-key-press);
-  --background-color-odok-acc-deep: var(--odok-ink);
   /* 글자 전용: 같은 orange 단계라도 글자는 진한 값(text-* 는 --text-color-* 를 먼저 읽는다). */
   --text-color-orange-5: var(--odok-acc-text);
   --text-color-orange-6: var(--odok-acc-text);
   --text-color-orange-7: var(--odok-acc-text);
   --text-color-orange-8: var(--odok-acc-text);
   --text-color-orange-9: var(--odok-acc-text);
-  --text-color-orange-10: var(--odok-acc-text);
-  --text-color-orange-11: var(--odok-acc-text);
-  --text-color-orange-12: var(--odok-acc-text);
   --text-color-key-color-primary: var(--odok-acc-text);
   --color-odok-acc-line: var(--odok-acc-line);
   --color-orange-10: var(--orange-10);
@@ -1337,28 +1333,56 @@ textarea,
   display: none;
 }
 
-/* D-193: 옅은 면 위의 주황 글자는 검정으로 읽는다. 아이콘은 밝은 주황 그대로. */
+/* D-193: 옅은 주황 면 위의 주황 글자는 한 단계 진하게(4.5 이상). */
 :is(.bg-orange-1, .bg-orange-2, .bg-orange-3):is(
+    .text-orange-5,
+    .text-orange-6,
     .text-orange-7,
     .text-orange-8,
     .text-orange-9,
     .text-orange-10,
-    .text-orange-11
+    .text-odok-acc-deep,
+    .text-key-color-primary
   ) {
-  color: var(--odok-ink);
+  color: var(--orange-11);
+}
+/* 옅은 주황·회색 면 안쪽의 작은 주황 글자(#de3500 은 그 면에서 4.5 미만이다). */
+:is(.bg-orange-1, .bg-orange-2, .bg-gray-2, .bg-gray-3)
+  :is(
+    .text-orange-5,
+    .text-orange-6,
+    .text-orange-7,
+    .text-orange-8,
+    .text-orange-9
+  ),
+:is(.bg-gray-2, .bg-gray-3):is(
+    .text-orange-5,
+    .text-orange-6,
+    .text-orange-7,
+    .text-orange-8,
+    .text-orange-9
+  ) {
+  color: var(--orange-10);
 }
 svg:is(.text-orange-7, .text-orange-9) {
   color: var(--odok-key);
 }
 
-/* D-193: 주황 면 위의 작은 표시(배지·날짜·핀)는 검정 글자(대비 5.42). 흰 글자는 주 버튼만 쓴다. */
-:is(span, i, b, em, div, small, p, li, [aria-pressed]):is(
-    .bg-orange-7,
-    .bg-orange-9,
-    .bg-orange-10,
-    .bg-odok-acc
-  ):is(.text-white, .text-gray-white) {
-  color: var(--odok-ink);
+/* #FF5500 면의 흰 글자는 대비 3.2 라 작은 글자에 못 쓴다. 흰 글자를 쓰는 면은 orange-9(4.55)로 칠한다.
+   16px 굵은 글자를 지키는 주 버튼은 bg-odok-key 를 쓰므로 여기에 걸리지 않는다. */
+:is(.bg-orange-7, .bg-key-color-primary, .bg-odok-acc):is(
+    .text-white,
+    .text-gray-white,
+    .text-gray-scale-white
+  ):not(:disabled) {
+  background-color: var(--orange-9);
+}
+:is(a, button):is(.bg-orange-7, .bg-key-color-primary, .bg-odok-acc):is(
+    .text-white,
+    .text-gray-white,
+    .text-gray-scale-white
+  ):not(:disabled):hover {
+  background-color: var(--orange-10);
 }
 /* 고른 칩·탭은 검정 면이 아니라 주황 면(비교판 L1). */
 :is([aria-pressed='true'], [aria-selected='true']).bg-gray-12 {

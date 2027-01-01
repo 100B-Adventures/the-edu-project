@@ -38,7 +38,7 @@ const jump = (id: string) =>
 
 const CELL =
   'rounded-card bg-gray-1 min-h-touch-min flex min-w-0 flex-col items-start gap-0.5 px-3 py-2.5 text-left';
-const HOT = 'bg-orange-1';
+const HOT = 'bg-gray-2';
 /** 767 이하 2칸 배치에서 셋째 칸은 한 줄을 다 쓴다(화면 정의서 day.room 값 표 내 차례 줄). */
 const THIRD = 'max-tablet:col-span-2';
 

@@ -151,7 +151,7 @@ const WaitingView = ({
                 ? `${toPublicTeacherName(row.teacherName)} 1:1`
                 : '1:1'}
             </p>
-            <span className="bg-orange-1 text-orange-11 font-caption-heading rounded-pill inline-flex items-center gap-1 px-2 py-0.5">
+            <span className="bg-gray-2 text-orange-11 font-caption-heading rounded-pill inline-flex items-center gap-1 px-2 py-0.5">
               <Clock
                 aria-hidden
                 className="size-3.5"

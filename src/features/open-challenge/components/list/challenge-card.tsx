@@ -35,7 +35,7 @@ const SUBJECT_CONFIG: Record<ChallengeSubject, SubjectConfig> = {
   MATH: {
     label: '수학',
     tagClass: 'bg-gray-11 text-white',
-    bgClass: 'bg-orange-1',
+    bgClass: 'bg-gray-2',
     borderClass: 'border-line-line1',
   },
   KOREAN: {

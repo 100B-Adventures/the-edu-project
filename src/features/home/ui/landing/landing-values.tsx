@@ -43,7 +43,7 @@ export function LandingValues() {
             key={v.title}
             className="border-line-line1 flex flex-col gap-3 rounded-xl border bg-white p-6"
           >
-            <span className="font-caption-heading text-orange-7 bg-orange-1 w-fit rounded-full px-3 py-1">
+            <span className="font-caption-heading text-orange-7 bg-gray-2 w-fit rounded-full px-3 py-1">
               {v.tag}
             </span>
             <h3 className="font-body1-heading text-text-main">{v.title}</h3>

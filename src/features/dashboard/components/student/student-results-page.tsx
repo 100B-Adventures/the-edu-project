@@ -140,7 +140,7 @@ export const StudentResultsPage = () => {
           <>
             <div
               data-testid="learning-map-summary"
-              className="bg-orange-1 border-orange-3 tablet:grid-cols-[repeat(3,minmax(0,1fr))_minmax(15rem,2fr)] mb-5 grid grid-cols-3 gap-2 rounded-lg border p-3"
+              className="bg-gray-2 border-orange-3 tablet:grid-cols-[repeat(3,minmax(0,1fr))_minmax(15rem,2fr)] mb-5 grid grid-cols-3 gap-2 rounded-lg border p-3"
             >
               <MapStat
                 value={tree?.mastery.mastered ?? 0}

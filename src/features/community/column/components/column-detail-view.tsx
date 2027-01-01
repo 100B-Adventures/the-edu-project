@@ -89,7 +89,7 @@ export default function ColumnDetailView({
           {data.tags.map((tag) => (
             <span
               key={tag}
-              className="bg-orange-2 font-label-normal rounded-lg px-3 py-1"
+              className="bg-gray-2 font-label-normal rounded-lg px-3 py-1"
             >
               # {tag}
             </span>

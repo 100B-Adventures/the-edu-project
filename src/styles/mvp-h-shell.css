@@ -13,6 +13,8 @@
   );
   /* 시안 p58-day .sw 첫 펜 색(남색). 획 색 값과 같다. */
   --color-odok-pen-navy: #1d2a52;
+  /* 필기 획 색과 같다(pen-tokens PAD_COLORS). 화면 강조색과 별개. */
+  --color-odok-pen-orange: #e24a1b;
   /* 노트 보기 바탕(시안 note-view.html:7 body background) */
   --color-odok-note-bg: #f5f5f5;
   /* 시안 t-student.html:50 .pn.no(최근 노트 "확인 전") */

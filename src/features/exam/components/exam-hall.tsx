@@ -84,7 +84,7 @@ export const ExamHall = () => {
                   · {exam.questionCount}문항
                 </small>
               </span>
-              <span className="bg-orange-1 text-orange-10 text-ui-choice rounded-full px-2.5 py-1 font-bold">
+              <span className="bg-gray-2 text-orange-10 text-ui-choice rounded-full px-2.5 py-1 font-bold">
                 우리 반
               </span>
               <Button

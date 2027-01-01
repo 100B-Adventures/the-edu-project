@@ -106,7 +106,7 @@ function PortalHero() {
           <Button
             asChild
             size="medium"
-            className="shadow-[0_5px_0_var(--orange-10)] active:translate-y-0.5 active:shadow-[0_3px_0_var(--orange-10)]"
+            className="shadow-[0_5px_0_var(--odok-ink-press)] active:translate-y-0.5 active:shadow-[0_3px_0_var(--odok-ink-press)]"
           >
             <Link href="#today-challenge">
               무료로 오늘의 문제 풀기 <ArrowRight size={17} />
@@ -241,7 +241,7 @@ function TodayChallenge() {
                 무료로 지금 풀기 <ChevronRight size={17} />
               </span>
             </div>
-            <div className="border-gray-3 bg-orange-1 relative min-h-55 overflow-hidden rounded-xl border">
+            <div className="border-gray-3 bg-gray-2 relative min-h-55 overflow-hidden rounded-xl border">
               <span className="text-orange-9 text-ui-choice absolute top-3 left-3 z-10 rounded-full bg-white px-2 py-1 font-bold shadow-sm">
                 실제 EBSi 스캔
               </span>
@@ -311,7 +311,7 @@ function PopularPosts() {
             <li key={post.id}>
               <Link
                 href={PUBLIC.BOARD.DETAIL(post.id)}
-                className="focus-ring hover:bg-orange-1 flex min-h-16 items-center gap-3 px-3 py-3"
+                className="focus-ring hover:bg-gray-2 flex min-h-16 items-center gap-3 px-3 py-3"
               >
                 <span
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-sm font-extrabold text-white ${index < 3 ? 'from-orange-6 to-orange-9 bg-gradient-to-br' : 'bg-gray-5'}`}
@@ -399,7 +399,7 @@ function Consultation() {
           <Link
             key={item.caseId}
             href={PUBLIC.CONSULT.CASE_DETAIL(item.caseId)}
-            className="focus-ring border-orange-6 hover:bg-orange-1 min-w-0 rounded-xl border-l-4 bg-white p-5 shadow-sm"
+            className="focus-ring border-orange-6 hover:bg-gray-2 min-w-0 rounded-xl border-l-4 bg-white p-5 shadow-sm"
           >
             <p className="text-orange-8 text-xs font-bold">
               {item.category} · 익명 사례

@@ -33,8 +33,8 @@ const states = [
 const DELAYED = 'DELAYED';
 type ConsultationFilter = (typeof states)[number][0] | typeof DELAYED;
 const badge = {
-  RECEIVED: 'bg-orange-1 text-orange-10',
-  IN_PROGRESS: 'bg-orange-1 text-orange-11',
+  RECEIVED: 'bg-gray-2 text-orange-10',
+  IN_PROGRESS: 'bg-gray-2 text-orange-11',
   ANSWERED: 'bg-system-success-alt text-system-success',
 };
 const roleLabel: Record<string, string> = {
@@ -332,7 +332,7 @@ export const AdminConsultations = () => {
                   {query.data.content.map((item) => (
                     <tr
                       key={item.caseId}
-                      className="hover:bg-orange-1"
+                      className="hover:bg-gray-2"
                     >
                       <td className="border-gray-1 border-b px-2.5 py-3 whitespace-normal xl:whitespace-nowrap">
                         <span

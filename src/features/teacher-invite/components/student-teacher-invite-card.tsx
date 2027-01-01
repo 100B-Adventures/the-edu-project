@@ -106,7 +106,7 @@ export const StudentTeacherInviteCard = ({
         있어요. 링크는 14일 동안 한 번만 사용할 수 있습니다.
       </p>
       {invite ? (
-        <div className="border-orange-4 bg-orange-1 mt-3 rounded-lg border p-3">
+        <div className="border-orange-4 bg-gray-2 mt-3 rounded-lg border p-3">
           <p
             data-clarity-mask="true"
             className="text-gray-12 text-xs font-bold break-all"

@@ -216,13 +216,13 @@ export const LearningInboxCard = () => {
             오답 코멘트는 칩 한 번, 추천 할 일은 승인 한 번으로 처리합니다.
           </p>
         </div>
-        <span className="border-orange-3 bg-orange-1 text-orange-10 rounded-full border px-3 py-1 text-xs font-bold">
+        <span className="border-orange-3 bg-gray-2 text-orange-10 rounded-full border px-3 py-1 text-xs font-bold">
           오답 코멘트 {items.length}
         </span>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <div className="border-orange-3 bg-orange-1 rounded-xl border p-4">
+        <div className="border-orange-3 bg-gray-2 rounded-xl border p-4">
           <div className="flex items-center gap-2">
             <Inbox
               size={18}

@@ -14,9 +14,9 @@ import { Select } from '@/shared/components/ui';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 
+import type { QuestionBankGrade } from '../lib/question-bank-grade';
 import { QuestionBankPicker } from './question-bank-picker';
 import { TreeNodePicker } from './tree-node-picker';
-import type { QuestionBankGrade } from '../lib/question-bank-grade';
 
 type ExamCreateProps = {
   className?: string;
@@ -153,7 +153,7 @@ export const ExamCreate = ({
           </div>
 
           <div className="mb-4 grid gap-2 md:grid-cols-3">
-            <div className="border-orange-7 bg-orange-1 rounded-lg border-2 p-3">
+            <div className="border-orange-7 bg-gray-2 rounded-lg border-2 p-3">
               <p className="text-orange-11 text-sm font-extrabold">
                 문제은행에서 고르기
               </p>
@@ -236,7 +236,7 @@ export const ExamCreate = ({
             {selected.slice(0, 3).map((question, index) => (
               <div
                 key={question.challengeId}
-                className="border-gray-2 bg-orange-1 grid grid-cols-[36px_1fr_auto] items-center gap-3 border-b py-3 last:border-b-0"
+                className="border-gray-2 bg-gray-2 grid grid-cols-[36px_1fr_auto] items-center gap-3 border-b py-3 last:border-b-0"
               >
                 <span className="text-gray-10 text-center text-xs font-extrabold tabular-nums">
                   {String(index + 1).padStart(2, '0')}
@@ -257,7 +257,7 @@ export const ExamCreate = ({
               처음부터 다시 고르지 않아도 됩니다.
             </p>
           </div>
-          <aside className="border-orange-4 bg-orange-1 h-fit rounded-xl border p-4">
+          <aside className="border-orange-4 bg-gray-2 h-fit rounded-xl border p-4">
             <p className="text-orange-11 text-xs font-extrabold">담은 문항</p>
             <p className="text-orange-7 mt-1 text-4xl font-black tabular-nums">
               {selected.length}
@@ -398,7 +398,7 @@ export const ExamCreate = ({
             />
           </div>
 
-          <aside className="border-orange-4 bg-orange-1 h-fit rounded-xl border p-4 lg:sticky lg:top-4">
+          <aside className="border-orange-4 bg-gray-2 h-fit rounded-xl border p-4 lg:sticky lg:top-4">
             <p className="text-orange-11 text-xs font-extrabold">담은 문항</p>
             <p className="text-orange-7 mt-1 text-4xl font-black tabular-nums">
               {selected.length}

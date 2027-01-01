@@ -90,7 +90,7 @@ export const useSolutionGate = ({
         className="w-full max-w-md gap-5 p-6 text-center sm:max-w-md"
       >
         <Dialog.Header className="items-center">
-          <div className="bg-orange-1 flex h-14 w-14 items-center justify-center rounded-full">
+          <div className="bg-gray-2 flex h-14 w-14 items-center justify-center rounded-full">
             <TriangleAlert
               size={26}
               className="text-orange-7"

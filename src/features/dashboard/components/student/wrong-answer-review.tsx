@@ -358,7 +358,7 @@ const ReviewForm = ({ wrongAnswer, startWithQuestion }: ReviewFormProps) => {
 
       {wrongAnswer.teacherComment && (
         <section
-          className="border-orange-3 bg-orange-1 mt-5 rounded-xl border p-5"
+          className="border-orange-3 bg-gray-2 mt-5 rounded-xl border p-5"
           data-testid="wrong-answer-teacher-comment"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -446,7 +446,7 @@ const ReviewForm = ({ wrongAnswer, startWithQuestion }: ReviewFormProps) => {
           </div>
 
           {!reviewDue && (
-            <div className="border-orange-3 bg-orange-1 mt-5 flex gap-2 rounded-lg border p-4">
+            <div className="border-orange-3 bg-gray-2 mt-5 flex gap-2 rounded-lg border p-4">
               <Clock3
                 size={18}
                 className="text-orange-9 mt-0.5"

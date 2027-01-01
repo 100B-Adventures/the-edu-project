@@ -191,7 +191,7 @@ export const LevelGuestShell = ({
               </div>
               <Link
                 href="/login"
-                className="bg-odok-acc-deep text-gray-white min-h-touch-min rounded-card font-body2-heading inline-flex items-center px-4"
+                className="bg-odok-ink text-gray-white min-h-touch-min rounded-card font-body2-heading inline-flex items-center px-4"
               >
                 로그인
               </Link>

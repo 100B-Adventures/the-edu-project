@@ -109,7 +109,7 @@ export const StudyRoomCard = ({ studyRoom }: StudyRoomCardProps) => {
             <span className="font-label-normal">
               {withTeacherTitle(studyRoom.teacherName)}
             </span>
-            <span className="bg-orange-2 text-orange-7 font-caption-heading rounded-sm px-2 py-1">
+            <span className="bg-gray-2 text-orange-7 font-caption-heading rounded-sm px-2 py-1">
               {subjectText}
             </span>
           </div>

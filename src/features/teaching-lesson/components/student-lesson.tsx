@@ -239,7 +239,7 @@ const OpenDay = ({
       {comment && (
         <div
           data-testid="lesson-teacher-comment"
-          className="border-orange-9 bg-orange-1 rounded-card border-l-4 px-4 py-3"
+          className="border-orange-9 bg-gray-2 rounded-card border-l-4 px-4 py-3"
         >
           <small className="font-caption-heading text-orange-10 block">
             선생님 · 수업에서 한 말

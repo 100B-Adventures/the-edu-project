@@ -16,10 +16,7 @@ export const metadata: Metadata = {
 
 export default function ConsultPage() {
   return (
-    <div
-      className="min-h-screen w-full bg-white"
-      data-odok-accent
-    >
+    <div className="min-h-screen w-full bg-white">
       <ConsultPageBody />
     </div>
   );

@@ -23,7 +23,7 @@ const NODES: Node[] = [
 const STAGE_BG: Record<Stage, string> = {
   untested: 'bg-tree-untested text-gray-9',
   weak: 'bg-tree-weak text-gray-11',
-  progress: 'bg-tree-progress text-white',
+  progress: 'bg-tree-progress text-gray-12',
   mastered: 'bg-tree-mastered text-white',
 };
 

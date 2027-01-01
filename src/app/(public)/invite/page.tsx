@@ -73,7 +73,7 @@ export default function InvitePage() {
           <button
             type="submit"
             disabled={typedCode.trim().length === 0}
-            className="bg-odok-key mt-3 min-h-11 w-full cursor-pointer rounded-lg text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="bg-odok-key mt-3 min-h-11 w-full cursor-pointer rounded-lg text-base font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             들어가기
           </button>

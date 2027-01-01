@@ -117,7 +117,7 @@ export const RidgeDrilldown = ({
 
   return (
     <div className="border-orange-3 animate-in fade-in slide-in-from-top-1 rounded-section mt-4 overflow-hidden border bg-white duration-200">
-      <div className="bg-orange-1 border-orange-2 flex items-center justify-between gap-3 border-b px-5 py-4">
+      <div className="bg-gray-2 border-orange-2 flex items-center justify-between gap-3 border-b px-5 py-4">
         <div>
           <p className="font-caption-heading text-orange-10">
             정복 능선 · 세부 트리

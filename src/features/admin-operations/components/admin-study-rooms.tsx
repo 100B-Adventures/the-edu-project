@@ -121,7 +121,7 @@ export const AdminStudyRooms = () => {
               {query.data.content.map((room) => (
                 <tr
                   key={room.studyRoomId}
-                  className="hover:bg-orange-1"
+                  className="hover:bg-gray-2"
                 >
                   <td className="border-gray-1 border-b px-2.5 py-3 font-bold">
                     {room.name}

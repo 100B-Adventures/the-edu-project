@@ -61,7 +61,7 @@ type OfficeFrameProps = {
 };
 
 // 보이는 크기는 시안 .risk span, 누르는 높이는 44px(mvp-h-shell.css .office-risk-chip).
-const RISK_CHIP = 'office-risk-chip bg-orange-1 text-orange-11';
+const RISK_CHIP = 'office-risk-chip bg-gray-2 text-orange-11';
 
 const TABS = [
   { id: 'note', label: '강의', path: 'note', Icon: PlayCircle },

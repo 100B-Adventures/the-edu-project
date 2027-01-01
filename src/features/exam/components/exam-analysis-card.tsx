@@ -45,7 +45,7 @@ export const ExamAnalysisCard = ({ analysis }: { analysis: ExamAnalysis }) => {
         </div>
         <div className="border-gray-3 border-t p-6 md:border-t-0 md:border-l">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="bg-orange-2 text-orange-11 text-ui-choice rounded-full px-2.5 py-1 font-extrabold">
+            <span className="bg-gray-2 text-orange-11 text-ui-choice rounded-full px-2.5 py-1 font-extrabold">
               {analysis.gradeBasis === 'MEASURED' ? '실측' : 'AI 예측'}
             </span>
             {analysis.gradeBasis === 'PREDICTED' && (
@@ -76,7 +76,7 @@ export const ExamAnalysisCard = ({ analysis }: { analysis: ExamAnalysis }) => {
 
       {analysis.gradeBasis === 'PREDICTED' && (
         <section
-          className="border-orange-4 bg-orange-1 rounded-xl border p-5"
+          className="border-orange-4 bg-gray-2 rounded-xl border p-5"
           data-testid="exam-prediction-evidence"
         >
           <h2 className="text-orange-11 text-sm font-extrabold">
@@ -128,7 +128,7 @@ export const ExamAnalysisCard = ({ analysis }: { analysis: ExamAnalysis }) => {
           {visiblePins.map((pin) => (
             <div
               key={pin.id}
-              className="border-orange-7 bg-orange-1 mt-3 rounded-lg border-2 p-3"
+              className="border-orange-7 bg-gray-2 mt-3 rounded-lg border-2 p-3"
               data-testid={`exam-teacher-pin-${pin.id}`}
             >
               <p className="text-orange-11 text-xs font-extrabold">

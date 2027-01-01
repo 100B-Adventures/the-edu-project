@@ -56,7 +56,7 @@ export const LevelBadge = ({
       aria-label="레벨"
     >
       <div className="flex items-center gap-3">
-        <div className="bg-orange-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
+        <div className="bg-gray-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
           <Sparkles
             size={22}
             className="text-orange-7"

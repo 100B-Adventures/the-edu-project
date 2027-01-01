@@ -15,7 +15,7 @@ export default function ColumnCard({ column }: { column: ColumnListItem }) {
       className="border-gray-3 border-precision min-w-0 rounded-xl bg-white"
     >
       {/* 상단 영역 */}
-      <div className="bg-orange-1 relative h-37.5 rounded-t-xl">
+      <div className="bg-gray-2 relative h-37.5 rounded-t-xl">
         {column.thumbnailUrl && (
           <Image
             src={column.thumbnailUrl}

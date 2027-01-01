@@ -131,7 +131,7 @@ export const ChallengeResultScreen = ({ token }: { token: string }) => {
 
       {(isLoading || (isCunningGuardBlocked && isInvitePreviewLoading)) && (
         <Card className="items-center gap-4 py-14 text-center">
-          <span className="bg-orange-1 text-key-color-primary flex size-14 items-center justify-center rounded-full">
+          <span className="bg-gray-2 text-key-color-primary flex size-14 items-center justify-center rounded-full">
             <Swords size={26} />
           </span>
           <p className="font-body1-heading text-text-main">
@@ -143,7 +143,7 @@ export const ChallengeResultScreen = ({ token }: { token: string }) => {
 
       {isError && isCunningGuardBlocked && !isInvitePreviewLoading && (
         <Card className="items-center gap-3 py-10 text-center">
-          <span className="bg-orange-1 text-key-color-primary flex size-14 items-center justify-center rounded-full">
+          <span className="bg-gray-2 text-key-color-primary flex size-14 items-center justify-center rounded-full">
             <Swords size={26} />
           </span>
           <h2 className="font-body1-heading text-text-main">
@@ -267,7 +267,7 @@ const ContextBar = ({ result }: { result: ChallengeInviteResult }) => {
 
   return (
     <div className="border-line-line2 rounded-card flex items-center gap-3 border bg-white px-4 py-3">
-      <span className="bg-orange-1 text-key-color-primary flex size-10 shrink-0 items-center justify-center rounded-full font-bold">
+      <span className="bg-gray-2 text-key-color-primary flex size-10 shrink-0 items-center justify-center rounded-full font-bold">
         {opponentName.slice(0, 1)}
       </span>
       <div className="min-w-0 flex-1">
@@ -674,7 +674,7 @@ const NoCandidateCard = ({
       </Card.Header>
       <Card.Content className="flex w-full flex-col gap-3">
         <div className="border-line-line2 rounded-card flex items-start gap-3 border bg-white p-3">
-          <span className="bg-orange-1 text-key-color-primary flex size-9 shrink-0 items-center justify-center rounded-full">
+          <span className="bg-gray-2 text-key-color-primary flex size-9 shrink-0 items-center justify-center rounded-full">
             <Compass size={18} />
           </span>
           <div className="min-w-0 flex-1">

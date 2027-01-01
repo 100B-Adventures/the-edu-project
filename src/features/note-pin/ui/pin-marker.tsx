@@ -139,7 +139,7 @@ export const PinMarker = ({
       <span
         className={cn(
           'shadow-popover flex size-8 -rotate-45 items-center justify-center rounded-full rounded-bl-none',
-          kind === 'AI' ? 'bg-ai-mark' : 'bg-orange-9',
+          kind === 'AI' ? 'bg-ai-mark' : 'bg-orange-7',
           resolved && 'opacity-40',
           selected && 'ring-orange-11 ring-4'
         )}

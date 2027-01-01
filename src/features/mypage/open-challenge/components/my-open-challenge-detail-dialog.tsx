@@ -152,7 +152,7 @@ export const MyOpenChallengeDetailDialog = ({
             <div className="flex flex-col gap-5">
               {activeAttempt && (
                 <section
-                  className="border-key-color-primary bg-orange-1 flex flex-wrap items-center gap-3 rounded-xl border p-4"
+                  className="border-key-color-primary bg-gray-2 flex flex-wrap items-center gap-3 rounded-xl border p-4"
                   data-testid="my-challenge-resume"
                 >
                   <p className="font-body2-heading text-text-main min-w-45 flex-1">

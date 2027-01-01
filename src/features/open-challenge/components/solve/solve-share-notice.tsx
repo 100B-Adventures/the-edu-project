@@ -28,7 +28,7 @@ export const SolveShareNotice = ({
   <p
     data-testid="solve-share-notice"
     className={cn(
-      'border-orange-3 bg-orange-1 text-text-main rounded-xl border px-4 py-3',
+      'border-orange-3 bg-gray-2 text-text-main rounded-xl border px-4 py-3',
       // 필기 칸 아래에 두면 아래 도구 막대·화면 끝에 걸린다.
       full ? '-order-1' : 'shell:-order-1',
       className

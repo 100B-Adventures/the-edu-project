@@ -163,7 +163,7 @@ export const TeacherProfileTabs = ({
                 {METHOD.map(([title, text]) => (
                   <div
                     key={title}
-                    className="bg-orange-1 rounded-card p-card-pad"
+                    className="bg-gray-2 rounded-card p-card-pad"
                   >
                     <b className="font-body2-heading text-text-main block">
                       {title}

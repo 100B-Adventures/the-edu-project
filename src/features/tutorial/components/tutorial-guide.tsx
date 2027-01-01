@@ -204,7 +204,7 @@ const StepList = ({
                     ) : (
                       <Link
                         href={target}
-                        className="bg-odok-acc-deep rounded-button font-label-heading min-h-touch-min inline-flex items-center px-4 text-white"
+                        className="bg-odok-ink rounded-button font-label-heading min-h-touch-min inline-flex items-center px-4 text-white"
                       >
                         {noFixTarget ? 'N회독 열기' : current.cta}
                       </Link>
@@ -447,7 +447,7 @@ const TutorialGuideInner = () => {
               writeBegun();
               setBegun(true);
             }}
-            className="bg-odok-acc-deep rounded-button font-label-heading min-h-touch-min inline-flex items-center px-4 text-white"
+            className="bg-odok-ink rounded-button font-label-heading min-h-touch-min inline-flex items-center px-4 text-white"
           >
             1단계 시작
           </Link>

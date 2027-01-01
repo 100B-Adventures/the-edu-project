@@ -49,7 +49,7 @@ export const WeeklyReassuranceCard = ({
       )}
       data-testid="parent-grade-summary-card"
     >
-      <header className="border-gray-3 bg-orange-1 p-card-pad rounded-section border text-center">
+      <header className="border-gray-3 bg-gray-2 p-card-pad rounded-section border text-center">
         <span className="border-orange-3 text-orange-9 bg-gray-white min-h-badge-min rounded-pill inline-flex items-center gap-1.5 border px-3 text-xs font-semibold">
           <ShieldCheck
             size={15}
@@ -159,7 +159,7 @@ export const WeeklyReassuranceCard = ({
         </div>
       </div>
 
-      <div className="border-orange-3 bg-orange-1 p-card-pad rounded-section mt-3 border">
+      <div className="border-orange-3 bg-gray-2 p-card-pad rounded-section mt-3 border">
         <div className="flex items-center gap-2">
           <span className="bg-orange-7 flex size-8 items-center justify-center rounded-full text-sm font-bold text-white">
             선
@@ -210,7 +210,7 @@ export const WeeklyReassuranceCard = ({
           </p>
         </div>
       ) : (
-        <p className="border-orange-3 bg-orange-1 text-orange-10 font-caption-normal mt-5 rounded-xl border p-3 text-center">
+        <p className="border-orange-3 bg-gray-2 text-orange-10 font-caption-normal mt-5 rounded-xl border p-3 text-center">
           최신 분석 시험 예상 위치는 {summary.expectedGradeRange}입니다. 등급은
           단정값이 아닌 현재 범위로 안내합니다.
         </p>

@@ -278,7 +278,7 @@ const GuestChallengeLanding = ({
         </div>
 
         <div className="text-text-main rounded-xl bg-white p-4 sm:p-5">
-          <div className="bg-orange-1 relative flex min-h-44.5 items-center justify-center overflow-hidden rounded-lg p-4">
+          <div className="bg-gray-2 relative flex min-h-44.5 items-center justify-center overflow-hidden rounded-lg p-4">
             {challenge.questionImageUrl ? (
               <Image
                 src={challenge.questionImageUrl}

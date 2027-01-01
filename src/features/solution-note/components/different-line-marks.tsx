@@ -115,7 +115,7 @@ export const DifferentLineMarks = ({
               shell?.openPanel('explanation');
               showBottomToast('해설과 견줘 보세요');
             }}
-            className="border-orange-9 bg-orange-1/40 pointer-events-auto absolute right-0 left-0 z-10 cursor-pointer rounded-md border-2 border-dashed"
+            className="border-orange-9 bg-gray-2/40 pointer-events-auto absolute right-0 left-0 z-10 cursor-pointer rounded-md border-2 border-dashed"
             style={{ top: `${ratio * 100}%`, height: '8%' }}
           >
             <b

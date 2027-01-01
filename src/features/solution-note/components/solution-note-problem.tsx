@@ -43,7 +43,7 @@ const Labels = ({
     )}
     {detail.submittedAnswer && (
       <span
-        className="rounded-pill font-caption-heading min-h-badge-min bg-orange-1 text-orange-10 inline-flex items-center px-3"
+        className="rounded-pill font-caption-heading min-h-badge-min bg-gray-2 text-orange-10 inline-flex items-center px-3"
         data-testid="note-submitted-chip"
       >
         제출 답 {CIRCLED[detail.submittedAnswer] ?? detail.submittedAnswer} ·

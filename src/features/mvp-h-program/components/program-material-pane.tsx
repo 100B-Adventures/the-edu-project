@@ -416,7 +416,7 @@ export const ProgramMaterialPane = ({
         {tabPins.map((pin) => (
           <div
             key={pin.id}
-            className="border-orange-7 bg-orange-1 animate-fade-in grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl border px-3 py-2.5"
+            className="border-orange-7 bg-gray-2 animate-fade-in grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl border px-3 py-2.5"
           >
             <time className="font-label-heading text-orange-10">
               {pin.text}

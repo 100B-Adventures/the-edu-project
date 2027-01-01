@@ -24,7 +24,7 @@ export const DraftResumeNotice = ({
     role="status"
     aria-label="저장하지 않은 내용"
     data-testid="note-draft-resume"
-    className="border-orange-9 bg-orange-1 rounded-card p-card-pad gap-content-gap flex flex-col border"
+    className="border-orange-9 bg-gray-2 rounded-card p-card-pad gap-content-gap flex flex-col border"
   >
     <p className="font-body1-heading text-text-main">
       저장하지 않은 내용이 있어요

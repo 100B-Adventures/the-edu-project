@@ -144,7 +144,7 @@ export const PointWalletClient = () => {
   return (
     <div className="gap-section-gap flex flex-col">
       <Card
-        className="border-orange-3 bg-orange-1 gap-content-gap flex items-center justify-between"
+        className="border-orange-3 bg-gray-2 gap-content-gap flex items-center justify-between"
         aria-label="포인트 잔액"
       >
         <div className="min-w-0">
@@ -325,7 +325,7 @@ const EarningRow = ({
   description: string;
 }) => (
   <div className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3 first:border-t-0">
-    <span className="bg-orange-1 text-orange-10 rounded-row flex size-9 shrink-0 items-center justify-center">
+    <span className="bg-gray-2 text-orange-10 rounded-row flex size-9 shrink-0 items-center justify-center">
       {icon}
     </span>
     <span className="min-w-0 flex-1">

@@ -74,7 +74,7 @@ export const SolvePaperPartner = ({
         <Link
           href={href}
           data-testid="solve-pair-go"
-          className="bg-orange-1 text-orange-11 rounded-button font-body2-heading min-h-touch-min flex items-center px-4"
+          className="bg-gray-2 text-orange-11 rounded-button font-body2-heading min-h-touch-min flex items-center px-4"
         >
           {number} 풀러 가기
         </Link>

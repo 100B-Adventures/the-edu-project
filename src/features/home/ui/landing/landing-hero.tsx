@@ -16,7 +16,7 @@ export function LandingHero() {
   return (
     <section
       className={cn(
-        'bg-orange-1 mx-auto flex w-full flex-col items-center gap-6 px-6 py-14 text-center',
+        'bg-gray-2 mx-auto flex w-full flex-col items-center gap-6 px-6 py-14 text-center',
         'tablet:gap-8 tablet:py-20',
         'desktop:py-28'
       )}
@@ -62,7 +62,7 @@ export function LandingHero() {
         <Button
           size="large"
           asChild
-          className="shadow-[0_5px_0_var(--orange-10)] active:translate-y-0.5 active:shadow-[0_3px_0_var(--orange-10)]"
+          className="shadow-[0_5px_0_var(--odok-ink-press)] active:translate-y-0.5 active:shadow-[0_3px_0_var(--odok-ink-press)]"
         >
           <Link
             href={PUBLIC.OPEN_CHALLENGE.LIST}

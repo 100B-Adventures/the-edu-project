@@ -167,7 +167,7 @@ export const MemberStrip = ({
             <b className="font-caption-heading text-text-main">
               {teacherName ?? '선생님'}
             </b>
-            <small className="font-caption-heading bg-orange-1 text-orange-11 rounded-pill px-2">
+            <small className="font-caption-heading bg-gray-2 text-orange-11 rounded-pill px-2">
               선생님
             </small>
           </li>

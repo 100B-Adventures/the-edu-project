@@ -51,8 +51,8 @@ const SUPPLY_LABEL: Record<TodoSupply, string> = {
 };
 
 const SUPPLY_STYLE: Record<TodoSupply, string> = {
-  TEACHER: 'border-orange-3 bg-orange-2 text-orange-10 border',
-  EXAM_HALL: 'border-orange-3 bg-orange-1 text-orange-10 border',
+  TEACHER: 'border-orange-3 bg-gray-2 text-orange-10 border',
+  EXAM_HALL: 'border-orange-3 bg-gray-2 text-orange-10 border',
   OPEN_CHALLENGE: 'border-gray-3 bg-gray-2 text-gray-9 border',
   STUDENT: 'border-gray-4 bg-white text-gray-7 border',
 };
@@ -295,7 +295,7 @@ export const TodayTodoCard = ({
               + 추가
             </Button>
           )}
-          <span className="bg-orange-1 border-orange-3 text-orange-10 rounded-full border px-3 py-1.5 text-xs font-bold">
+          <span className="bg-gray-2 border-orange-3 text-orange-10 rounded-full border px-3 py-1.5 text-xs font-bold">
             {summary.totalCount - summary.doneCount - summary.skippedCount}개
             남음
           </span>
@@ -322,7 +322,7 @@ export const TodayTodoCard = ({
 
       {isAdding && (
         <form
-          className="border-orange-3 bg-orange-1 mt-4 rounded-xl border p-3"
+          className="border-orange-3 bg-gray-2 mt-4 rounded-xl border p-3"
           onSubmit={handleCreate}
           data-testid="student-todo-add-form"
         >
@@ -556,7 +556,7 @@ export const TodayTodoCard = ({
 
                 {isSkipping && (
                   <form
-                    className="border-orange-3 bg-orange-1 mt-3 ml-9 flex flex-col gap-2 rounded-xl border p-3 sm:flex-row"
+                    className="border-orange-3 bg-gray-2 mt-3 ml-9 flex flex-col gap-2 rounded-xl border p-3 sm:flex-row"
                     onSubmit={(event) => handleSkip(event, item)}
                     data-testid={`student-todo-skip-form-${item.id}`}
                   >
@@ -587,8 +587,8 @@ export const TodayTodoCard = ({
       {!hidePointRewards && (
         <p className="border-gray-3 bg-gray-1 font-caption-normal text-gray-8 mt-4 rounded-xl border p-3 leading-relaxed">
           완료 포인트는 공급원별 저장값으로 적립됩니다. 선생님 15 ·{' '}
-          {D034_STUDENT_COPY.examHall} 20 · {D034_STUDENT_COPY.openChallenge} 5 ·
-          학생 직접 입력 0이 기본값입니다.
+          {D034_STUDENT_COPY.examHall} 20 · {D034_STUDENT_COPY.openChallenge} 5
+          · 학생 직접 입력 0이 기본값입니다.
         </p>
       )}
 

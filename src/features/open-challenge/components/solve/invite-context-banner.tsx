@@ -17,7 +17,7 @@ export const InviteContextBanner = ({
   isResultUnlocked: isInviteResultUnlocked,
   onToggle,
 }: InviteContextBannerProps) => (
-  <section className="border-orange-7 bg-orange-1 mb-5 rounded-r-xl border-l-4 px-4 py-3">
+  <section className="border-orange-7 bg-gray-2 mb-5 rounded-r-xl border-l-4 px-4 py-3">
     <Button
       variant="unstyled"
       type="button"

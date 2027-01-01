@@ -30,7 +30,7 @@ const getProvider = (provider: DailyProblemItem['provider']) =>
   provider === 'TEACHER'
     ? {
         label: '선생님',
-        badgeClassName: 'border-orange-3 bg-orange-2 text-orange-10',
+        badgeClassName: 'border-orange-3 bg-gray-2 text-orange-10',
       }
     : {
         label: '추천',
@@ -233,14 +233,14 @@ export const TodayProblemsSection = () => {
           "완료" 판정 데이터가 아직 없어 분자는 0으로 고정한다(exit_report 명시).
         */}
         <span
-          className="bg-orange-1 text-orange-9 font-caption-heading rounded-full px-2.5 py-1 tabular-nums"
+          className="bg-gray-2 text-orange-9 font-caption-heading rounded-full px-2.5 py-1 tabular-nums"
           data-testid="daily-problems-progress-badge"
         >
           0/{queue.items.length}
         </span>
       </div>
 
-      <div className="border-orange-3 bg-orange-1 mt-4 flex items-center gap-3 rounded-lg border px-4 py-3">
+      <div className="border-orange-3 bg-gray-2 mt-4 flex items-center gap-3 rounded-lg border px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="font-body2-heading text-gray-11">밀린 오답</p>
           <p className="font-caption-normal text-gray-8 mt-0.5">

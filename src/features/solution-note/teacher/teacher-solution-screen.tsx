@@ -202,7 +202,7 @@ export const TeacherSolutionScreen = ({
               {chip && (
                 <span
                   data-testid="teacher-pin-chip"
-                  className="rounded-pill font-caption-heading min-h-badge-min bg-orange-1 text-orange-11 inline-flex items-center px-3"
+                  className="rounded-pill font-caption-heading min-h-badge-min bg-gray-2 text-orange-11 inline-flex items-center px-3"
                 >
                   {chip}
                 </span>
@@ -242,7 +242,7 @@ export const TeacherSolutionScreen = ({
               )}
               <div className="gap-inline-gap flex flex-wrap">
                 {data.submittedAnswer && (
-                  <span className="rounded-pill font-caption-heading min-h-badge-min bg-orange-1 text-orange-11 inline-flex items-center px-3">
+                  <span className="rounded-pill font-caption-heading min-h-badge-min bg-gray-2 text-orange-11 inline-flex items-center px-3">
                     제출 답 {answerLabel(data.submittedAnswer)}
                   </span>
                 )}

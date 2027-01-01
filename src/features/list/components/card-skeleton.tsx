@@ -31,7 +31,7 @@ const StudyRoomCardSkeleton = ({ className }: { className?: string }) => {
         className
       )}
     >
-      <div className="bg-orange-1 flex flex-col gap-2.5 p-6">
+      <div className="bg-gray-2 flex flex-col gap-2.5 p-6">
         <Skeleton.Block className="h-6 w-3/5" />
         <Skeleton.Block className="h-5 w-full" />
         <Skeleton.Block className="h-5 w-4/5" />

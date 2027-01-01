@@ -17,7 +17,7 @@ export const CourseCard = ({ course }: { course: CourseListItem }) => (
     className="border-line-line2 hover:border-key-color-primary group rounded-card flex flex-col gap-4 border bg-white p-5 transition-colors"
   >
     <div className="flex items-start justify-between gap-3">
-      <span className="bg-orange-1 text-key-color-primary rounded-card flex size-11 shrink-0 items-center justify-center">
+      <span className="bg-gray-2 text-key-color-primary rounded-card flex size-11 shrink-0 items-center justify-center">
         <BookOpen size={22} />
       </span>
       <StatusBadge

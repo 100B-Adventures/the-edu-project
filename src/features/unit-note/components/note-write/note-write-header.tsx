@@ -72,7 +72,7 @@ export const NoteWriteHeader = ({
     {lessonBadge && (
       <span
         data-testid="note-write-lesson-badge"
-        className="bg-orange-1 text-orange-11 rounded-pill font-caption-heading order-4 px-3 py-1 whitespace-nowrap"
+        className="bg-gray-2 text-orange-11 rounded-pill font-caption-heading order-4 px-3 py-1 whitespace-nowrap"
       >
         {lessonBadge}
       </span>

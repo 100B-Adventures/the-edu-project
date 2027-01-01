@@ -141,7 +141,7 @@ export const TeacherProfilePage = () => {
             {publicHref && (
               <Link
                 href={publicHref}
-                className="bg-odok-acc-deep rounded-button text-odok-profile-action min-h-control-lg inline-flex items-center justify-center px-4 font-extrabold text-white"
+                className="bg-odok-ink rounded-button text-odok-profile-action min-h-control-lg inline-flex items-center justify-center px-4 font-extrabold text-white"
               >
                 학생 화면 미리보기
               </Link>

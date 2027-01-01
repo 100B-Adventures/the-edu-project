@@ -89,7 +89,7 @@ export const SolutionList = ({
       <div className="flex flex-col gap-4">
         <h2 className="font-body1-heading text-text-main">다른 사람 풀이</h2>
         <div className="border-line-line1 flex flex-col items-center gap-3 rounded-xl border bg-white px-6 py-12 text-center">
-          <div className="bg-orange-1 flex size-14 items-center justify-center rounded-full">
+          <div className="bg-gray-2 flex size-14 items-center justify-center rounded-full">
             <Lock
               size={24}
               className="text-orange-7"
@@ -228,7 +228,7 @@ export const SolutionList = ({
                         </span>
                       )}
                       {isDrawing && (
-                        <span className="bg-orange-1 text-orange-10 text-ui-choice inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold">
+                        <span className="bg-gray-2 text-orange-10 text-ui-choice inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold">
                           <PencilLine size={11} />
                           손글씨
                         </span>

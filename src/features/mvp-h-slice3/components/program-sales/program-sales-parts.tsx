@@ -193,7 +193,7 @@ export const IconCards = ({
           className="border-line-line1 rounded-card flex items-start gap-3 border bg-white p-4"
         >
           {ItemIcon && (
-            <span className="bg-orange-1 text-key-color-primary rounded-card flex size-10 shrink-0 items-center justify-center">
+            <span className="bg-gray-2 text-key-color-primary rounded-card flex size-10 shrink-0 items-center justify-center">
               <ItemIcon
                 size={20}
                 aria-hidden="true"

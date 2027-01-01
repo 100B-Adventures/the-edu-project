@@ -188,7 +188,7 @@ export const LookBackPage = () => {
               <div className="mb-4 flex items-center gap-2">
                 <h2 className="font-extrabold">코치가 보낸 말</h2>
                 {coachMessage && (
-                  <span className="bg-orange-1 text-orange-11 text-ui-compact rounded-full px-2 py-1 font-bold">
+                  <span className="bg-gray-2 text-orange-11 text-ui-compact rounded-full px-2 py-1 font-bold">
                     AI가 씀
                   </span>
                 )}
@@ -206,7 +206,7 @@ export const LookBackPage = () => {
                 </UnstyledButton>
               </div>
               <div className="flex gap-3">
-                <div className="bg-orange-2 flex size-10 shrink-0 items-center justify-center rounded-full">
+                <div className="bg-gray-2 flex size-10 shrink-0 items-center justify-center rounded-full">
                   🦉
                 </div>
                 <div className="bg-gray-1 rounded-xl p-4 text-sm leading-6">
@@ -234,7 +234,7 @@ export const LookBackPage = () => {
                 </div>
 
                 {weeklyRetro.aiSummary ? (
-                  <div className="bg-orange-1 border-orange-3 rounded-xl border p-4">
+                  <div className="bg-gray-2 border-orange-3 rounded-xl border p-4">
                     <div className="text-orange-10 flex items-center gap-2">
                       <Bot
                         size={17}
@@ -505,7 +505,7 @@ export const LookBackPage = () => {
                     {record.chips.map((chip) => (
                       <span
                         key={chip}
-                        className="bg-orange-1 text-ui-compact rounded-full px-2 py-1 font-bold"
+                        className="bg-gray-2 text-ui-compact rounded-full px-2 py-1 font-bold"
                       >
                         {chip}
                       </span>

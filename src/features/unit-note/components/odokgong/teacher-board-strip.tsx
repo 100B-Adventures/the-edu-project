@@ -87,7 +87,7 @@ const RoomStrip = ({
       <div className="flex flex-wrap items-center gap-2">
         <span
           aria-hidden="true"
-          className="bg-orange-1 text-orange-11 grid size-8 place-items-center rounded-full text-sm font-extrabold"
+          className="bg-gray-2 text-orange-11 grid size-8 place-items-center rounded-full text-sm font-extrabold"
         >
           {first.teacherName.slice(0, 1)}
         </span>

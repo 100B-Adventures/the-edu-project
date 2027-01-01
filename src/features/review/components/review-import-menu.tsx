@@ -30,7 +30,7 @@ type PendingImport = {
 };
 
 const MENU_ITEM_STYLE =
-  'min-h-touch-min rounded-button hover:bg-orange-1 focus:bg-orange-1 flex w-full items-center justify-start gap-3 px-3 text-left font-body2-heading transition-colors duration-150';
+  'min-h-touch-min rounded-button hover:bg-gray-2 focus:bg-gray-2 flex w-full items-center justify-start gap-3 px-3 text-left font-body2-heading transition-colors duration-150';
 
 type ImportOutcome = {
   created: unknown[];

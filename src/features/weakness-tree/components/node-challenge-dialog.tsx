@@ -61,7 +61,7 @@ export const NodeChallengeDialog = ({
         </Dialog.Header>
 
         {node?.stuck && (
-          <div className="bg-orange-1 border-line-line1 rounded-row flex items-start gap-2 border p-3">
+          <div className="bg-gray-2 border-line-line1 rounded-row flex items-start gap-2 border p-3">
             <AlertTriangle
               size={18}
               className="text-system-warning mt-0.5 shrink-0"

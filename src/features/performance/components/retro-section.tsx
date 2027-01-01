@@ -303,7 +303,7 @@ export const RetroSection = ({
             // 시안 .rt.rsum: 왼쪽 날짜 칸(이번 주 · 개수 · 회고 · 요약) + AI 요약 상자
             <li
               data-testid="perf-retro-summary"
-              className="rounded-section border-odok-acc-line bg-orange-1 shell:grid-cols-[6rem_minmax(0,1fr)] grid grid-cols-[4rem_minmax(0,1fr)] overflow-hidden border"
+              className="rounded-section border-odok-acc-line bg-gray-2 shell:grid-cols-[6rem_minmax(0,1fr)] grid grid-cols-[4rem_minmax(0,1fr)] overflow-hidden border"
             >
               <div className="bg-gray-1 border-line-line1 gap-inline-gap-xs flex flex-col items-center justify-center border-r p-2">
                 <small className="font-caption-normal text-gray-9">

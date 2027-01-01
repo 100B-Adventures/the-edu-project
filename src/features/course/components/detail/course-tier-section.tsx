@@ -181,7 +181,7 @@ export const CourseTierSection = ({
                 </ul>
 
                 {product.refundGuaranteed && (
-                  <div className="bg-orange-1 rounded-button flex items-start gap-1.5 p-2.5">
+                  <div className="bg-gray-2 rounded-button flex items-start gap-1.5 p-2.5">
                     <ShieldCheck
                       size={14}
                       className="text-key-color-primary mt-0.5 shrink-0"

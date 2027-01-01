@@ -4,7 +4,7 @@ import { AlertTriangle } from 'lucide-react';
 
 /* ─────────────────────────────────────────────────────
  * 강도 → 배경/텍스트 대비 매핑
- *  진한 단계(progress·mastered)는 흰 글씨, 옅은 단계는 짙은 글씨.
+ *  정복만 흰 글씨, 그 밖은 짙은 글씨(대비 4.5 이상).
  * ────────────────────────────────────────────────────*/
 const INTENSITY_STYLE: Record<
   TreeIntensity,
@@ -18,17 +18,17 @@ const INTENSITY_STYLE: Record<
   weak: {
     fill: 'bg-tree-weak',
     text: 'text-orange-12',
-    sub: 'text-orange-12/70',
+    sub: 'text-orange-12',
   },
   progress: {
     fill: 'bg-tree-progress',
-    text: 'text-white',
-    sub: 'text-white/85',
+    text: 'text-text-main',
+    sub: 'text-text-main',
   },
   mastered: {
     fill: 'bg-tree-mastered',
     text: 'text-white',
-    sub: 'text-white/85',
+    sub: 'text-white',
   },
 };
 
@@ -85,9 +85,7 @@ export const TreeNodeButton = ({ node, onSelect }: TreeNodeButtonProps) => {
           <span
             className={cn(
               'font-caption-normal w-fit rounded-full px-1.5 py-0.5',
-              node.intensity === 'untested'
-                ? 'text-text-sub2 bg-white/70'
-                : 'bg-white/25 text-white'
+              'text-text-main bg-white/80'
             )}
           >
             모의

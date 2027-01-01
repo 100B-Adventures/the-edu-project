@@ -9,7 +9,7 @@ import type { SolutionPins } from './use-solution-pins';
 
 const CHIP =
   'rounded-pill inline-flex items-center border px-3 text-[0.8125rem] font-extrabold whitespace-nowrap';
-const ACCENT = 'bg-orange-1 border-odok-acc-line text-odok-acc-deep';
+const ACCENT = 'bg-gray-2 border-odok-acc-line text-odok-acc-deep';
 const PLAIN = 'border-line-line1 text-gray-10 bg-white';
 
 /** 보이는 칩 28px, 누르는 자리 44px. */

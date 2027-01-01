@@ -83,7 +83,7 @@ export const AdminMemberDetail = ({ memberId }: { memberId: number }) => {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="text-gray-8 text-xs">회원 관리 ›</span>
         <h1 className="text-xl font-extrabold">{displayName}</h1>
-        <span className="bg-orange-1 text-orange-11 text-ui-compact rounded-full px-2 py-1 font-extrabold">
+        <span className="bg-gray-2 text-orange-11 text-ui-compact rounded-full px-2 py-1 font-extrabold">
           {ROLE_LABEL[member.role]}
         </span>
         <span

@@ -30,7 +30,7 @@ export function LandingCta() {
       <Button
         size="large"
         asChild
-        className="shadow-[0_5px_0_var(--orange-10)] active:translate-y-0.5 active:shadow-[0_3px_0_var(--orange-10)]"
+        className="shadow-[0_5px_0_var(--odok-ink-press)] active:translate-y-0.5 active:shadow-[0_3px_0_var(--odok-ink-press)]"
       >
         <Link
           href={PUBLIC.OPEN_CHALLENGE.LIST}

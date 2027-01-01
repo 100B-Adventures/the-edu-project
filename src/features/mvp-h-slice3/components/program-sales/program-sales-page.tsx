@@ -330,7 +330,7 @@ export const ProgramSalesPage = () => {
               <div className="font-label-heading bg-gray-1 p-3">
                 학원·인강만 1년
               </div>
-              <div className="font-label-heading bg-orange-1 text-orange-11 p-3">
+              <div className="font-label-heading bg-gray-2 text-orange-11 p-3">
                 58일 써 본 뒤 1년
               </div>
               {PROGRAM_COMPARE.map(([head, before, after]) => (
@@ -523,7 +523,7 @@ export const ProgramSalesPage = () => {
               ))}
             </ol>
             <div
-              className="bg-orange-1 rounded-card gap-content-gap flex flex-col items-start p-6"
+              className="bg-gray-2 rounded-card gap-content-gap flex flex-col items-start p-6"
               data-testid="program-end"
             >
               <b className="font-headline2-heading text-text-main">

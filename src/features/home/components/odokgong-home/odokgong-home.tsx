@@ -422,7 +422,7 @@ export const OdokgongHome = () => {
                   {step.title}
                 </h3>
                 <p className="font-body1-normal text-gray-10">{step.body}</p>
-                <span className="rounded-button bg-orange-1 px-button-chip-x font-label-heading text-orange-9 inline-block self-start py-1.5">
+                <span className="rounded-button bg-gray-2 px-button-chip-x font-label-heading text-orange-9 inline-block self-start py-1.5">
                   {step.highlight}
                 </span>
               </div>

@@ -343,7 +343,7 @@ export const DayRow = ({
             </section>
 
             <section
-              className="bg-orange-1 rounded-card px-4 py-3"
+              className="bg-gray-2 rounded-card px-4 py-3"
               data-testid="lesson-concept-note"
             >
               <p className="font-body2-heading text-text-main">
@@ -386,7 +386,7 @@ export const DayRow = ({
             </section>
 
             <section
-              className="border-orange-9 bg-orange-1 rounded-card border-l-4 px-4 py-3"
+              className="border-orange-9 bg-gray-2 rounded-card border-l-4 px-4 py-3"
               data-testid="lesson-hint"
             >
               <p className="font-label-heading text-orange-10">선생님 힌트</p>
@@ -489,7 +489,7 @@ export const StudentTabs = ({
             >
               <span
                 aria-hidden="true"
-                className="bg-orange-1 text-orange-10 font-label-heading mr-2 inline-flex size-6 items-center justify-center rounded-full"
+                className="bg-gray-2 text-orange-10 font-label-heading mr-2 inline-flex size-6 items-center justify-center rounded-full"
               >
                 {student.studentName.slice(0, 1)}
               </span>

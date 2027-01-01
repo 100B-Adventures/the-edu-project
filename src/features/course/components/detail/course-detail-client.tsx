@@ -514,7 +514,7 @@ export const CourseDetailClient = ({ courseId }: CourseDetailClientProps) => {
               </li>
             ))}
           </ul>
-          <div className="bg-orange-1 rounded-row p-3">
+          <div className="bg-gray-2 rounded-row p-3">
             <p className="font-caption-heading text-text-main">
               관리형은 등급 인증 시 전액 환급
             </p>
@@ -609,7 +609,7 @@ const FreeOtCard = ({
     className="border-line-line2 rounded-card flex flex-col gap-3 border bg-white p-4"
   >
     <div className="flex items-center gap-3">
-      <span className="bg-orange-1 text-key-color-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+      <span className="bg-gray-2 text-key-color-primary flex size-10 shrink-0 items-center justify-center rounded-full">
         <CirclePlay
           size={20}
           aria-hidden="true"

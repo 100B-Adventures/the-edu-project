@@ -16,7 +16,7 @@ const SUBJECT_CONFIG: Record<
   ChallengeSubject,
   { label: string; bgClass: string }
 > = {
-  MATH: { label: '수학', bgClass: 'bg-orange-1' },
+  MATH: { label: '수학', bgClass: 'bg-gray-2' },
   KOREAN: { label: '국어', bgClass: 'bg-gray-1' },
   ENGLISH: { label: '영어', bgClass: 'bg-gray-1' },
   SCIENCE: { label: '탐구', bgClass: 'bg-gray-1' },
@@ -48,7 +48,7 @@ export const RecommendedChallengeCard = ({
   return (
     <section
       aria-label="오늘의 추천 문제"
-      className="border-orange-4 bg-orange-1 mb-8 overflow-hidden rounded-2xl border"
+      className="border-orange-4 bg-gray-2 mb-8 overflow-hidden rounded-2xl border"
     >
       <div className="flex flex-col gap-6 p-6 md:flex-row md:items-stretch md:gap-8 md:p-8">
         {/* 문제 미리보기 */}
@@ -147,7 +147,7 @@ export const RecommendedChallengeCard = ({
             <Button
               size="large"
               asChild
-              className="w-full shadow-[0_5px_0_var(--orange-10)] active:translate-y-0.5 active:shadow-[0_3px_0_var(--orange-10)] md:w-auto"
+              className="w-full shadow-[0_5px_0_var(--odok-ink-press)] active:translate-y-0.5 active:shadow-[0_3px_0_var(--odok-ink-press)] md:w-auto"
             >
               <Link
                 href={PUBLIC.OPEN_CHALLENGE.DETAIL(challenge.id)}

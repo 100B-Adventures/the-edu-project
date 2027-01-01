@@ -99,7 +99,7 @@ export const FixPinsPanel = ({
             {openPins.map((pin) => (
               <li
                 key={pin.id}
-                className="bg-orange-1 rounded-button p-content-gap font-body2-normal text-orange-11 gap-inline-gap flex"
+                className="bg-gray-2 rounded-button p-content-gap font-body2-normal text-orange-11 gap-inline-gap flex"
               >
                 <b className="font-body2-heading">
                   {pin.authorKind === 'AI'

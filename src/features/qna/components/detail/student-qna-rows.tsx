@@ -67,7 +67,7 @@ const QnaRow = ({
         {isNewAnswer(question) && (
           <span
             data-testid="qna-row-new"
-            className="font-caption-heading border-orange-3 text-orange-11 bg-orange-1 rounded-pill shrink-0 border px-2"
+            className="font-caption-heading border-orange-3 text-orange-11 bg-gray-2 rounded-pill shrink-0 border px-2"
           >
             새 답
           </span>

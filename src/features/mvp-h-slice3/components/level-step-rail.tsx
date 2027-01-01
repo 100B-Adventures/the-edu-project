@@ -58,7 +58,7 @@ export const LevelStepRail = ({
                 className={cn(
                   'font-caption-heading flex size-6 shrink-0 items-center justify-center rounded-full border-2',
                   state === 'done' &&
-                    'border-orange-9 bg-orange-9 text-odok-ink',
+                    'border-orange-9 bg-orange-7 text-odok-ink',
                   state === 'cur' && 'border-orange-9 text-orange-9 bg-white',
                   state === 'next' && 'border-gray-5 text-gray-9 bg-white'
                 )}
@@ -181,7 +181,7 @@ export const LevelFrame = ({
               </h1>
               <p
                 data-testid="level-personal-note"
-                className="border-orange-9 bg-orange-1 text-odok-meta text-gray-10 mt-4 border-l-3 px-3 py-2.5 leading-normal font-bold"
+                className="border-orange-9 bg-gray-2 text-odok-meta text-gray-10 mt-4 border-l-3 px-3 py-2.5 leading-normal font-bold"
               >
                 {resolvedDescription}
               </p>

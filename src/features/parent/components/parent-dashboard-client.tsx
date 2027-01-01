@@ -76,9 +76,9 @@ export const ParentDashboardClient = () => {
         <li key={child.childId}>
           <Link
             href={PRIVATE.PARENT.CHILD_REPORT(child.childId)}
-            className="border-line-line1 hover:border-orange-3 hover:bg-orange-1/40 rounded-card flex min-h-22 items-center gap-4 border bg-white p-5 transition-colors"
+            className="border-line-line1 hover:border-orange-3 hover:bg-gray-2/40 rounded-card flex min-h-22 items-center gap-4 border bg-white p-5 transition-colors"
           >
-            <span className="bg-orange-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
+            <span className="bg-gray-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
               <UserRound
                 size={24}
                 className="text-orange-7"

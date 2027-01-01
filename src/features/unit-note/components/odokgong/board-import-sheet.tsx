@@ -214,7 +214,7 @@ export const BoardImportSheet = ({
           </div>
           {unit && (
             <div
-              className="border-orange-9 bg-orange-1 rounded-card flex items-center gap-3 border p-3"
+              className="border-orange-9 bg-gray-2 rounded-card flex items-center gap-3 border p-3"
               data-testid="board-import-target"
             >
               <span
@@ -258,7 +258,7 @@ export const BoardImportSheet = ({
           )}
           {unit && already && (
             <div
-              className="bg-orange-1 rounded-card grid gap-2 p-3"
+              className="bg-gray-2 rounded-card grid gap-2 p-3"
               data-testid="board-import-dup"
             >
               <p className="text-text-main text-sm">

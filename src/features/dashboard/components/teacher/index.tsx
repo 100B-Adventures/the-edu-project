@@ -474,7 +474,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                             }
                             className="hover:bg-gray-1 min-h-row-min gap-content-gap flex items-center px-4 py-3"
                           >
-                            <span className="bg-orange-2 text-orange-11 font-label-heading rounded-pill min-h-touch-min min-w-touch-min grid place-items-center">
+                            <span className="bg-gray-2 text-orange-11 font-label-heading rounded-pill min-h-touch-min min-w-touch-min grid place-items-center">
                               {(room.studentName ?? room.name).slice(0, 1)}
                             </span>
                             <span className="min-w-0 flex-1">

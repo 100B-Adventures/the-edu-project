@@ -41,7 +41,7 @@ const EXISTING_OPTIONS = [
 
 /** 시안 t-requests `.act .btn`: 높이 50·모서리 12, 승인은 진한 주황(--acc-deep) 테두리 없음, 거절은 연한 빨강 테두리·빨강 글자. 390 에서는 두 단추가 한 줄을 반씩(flex:1). */
 const APPROVE_BUTTON =
-  'bg-odok-acc-deep hover:bg-odok-acc-deep border-transparent h-control-lg! max-shell:flex-1 hover:opacity-90';
+  'bg-odok-ink hover:bg-odok-ink border-transparent h-control-lg! max-shell:flex-1 hover:opacity-90';
 const DECLINE_BUTTON =
   'border-odok-acc-line text-odok-bad h-control-lg! max-shell:flex-1';
 

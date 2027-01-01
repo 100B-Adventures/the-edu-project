@@ -129,6 +129,7 @@ const NextCard = ({
     {href ? (
       <Button
         asChild
+        variant="key"
         size="cta"
         className="max-shell:ml-0 max-shell:w-full ml-auto"
       >
@@ -136,6 +137,7 @@ const NextCard = ({
       </Button>
     ) : (
       <Button
+        variant="key"
         size="cta"
         data-testid="pay-done-pdf"
         onClick={onAction}
@@ -363,7 +365,10 @@ export const PayDonePage = () => {
             >
               다시 확인
             </Button>
-            <Button asChild>
+            <Button
+              asChild
+              variant="key"
+            >
               <Link href="/dashboard/student">내 학습으로</Link>
             </Button>
           </div>
@@ -379,7 +384,10 @@ export const PayDonePage = () => {
             없는 주문이거나 내 주문이 아니에요. 남의 주문은 있는지도 알려 주지
             않아요.
           </p>
-          <Button asChild>
+          <Button
+            asChild
+            variant="key"
+          >
             <Link href="/dashboard/student">내 학습으로</Link>
           </Button>
         </>
@@ -407,7 +415,10 @@ export const PayDonePage = () => {
             >
               <Link href="/mypage">주문 내역 보기</Link>
             </Button>
-            <Button asChild>
+            <Button
+              asChild
+              variant="key"
+            >
               <Link href="/dashboard/student">내 학습으로</Link>
             </Button>
           </div>

@@ -43,7 +43,7 @@ export const NoteStageFrame = ({
       className={cn(
         full ? 'bg-white' : 'bg-odok-note-bg',
         full
-          ? 'fixed inset-0 z-(--z-layer-dialog) h-dvh overflow-hidden [--color-odok-cta:var(--odok-acc-deep)] [--color-orange-9:var(--odok-acc)] [&_[data-testid=note-float-buttons]]:hidden [&_[data-testid=note-page-list]]:hidden [&_textarea]:hidden'
+          ? 'fixed inset-0 z-(--z-layer-dialog) h-dvh overflow-hidden [&_[data-testid=note-float-buttons]]:hidden [&_[data-testid=note-page-list]]:hidden [&_textarea]:hidden'
           : cn(
               'shell:relative shell:min-h-150 shell:overflow-hidden',
               // 집중은 앱 머리줄이 없으므로 화면 높이를 다 쓴다(아래에 색이 다른 띠가 남지 않게).

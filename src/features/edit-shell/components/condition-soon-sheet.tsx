@@ -22,7 +22,7 @@ export const ConditionSoonSheet = () => {
     >
       <h2 className="font-body1-heading text-gray-12 flex items-center gap-2">
         조건해석
-        <em className="bg-orange-1 text-orange-10 font-caption-heading rounded-button px-2 py-0.5 not-italic">
+        <em className="bg-gray-2 text-orange-10 font-caption-heading rounded-button px-2 py-0.5 not-italic">
           준비 중
         </em>
       </h2>

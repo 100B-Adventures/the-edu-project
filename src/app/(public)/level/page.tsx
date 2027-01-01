@@ -8,11 +8,7 @@ import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 export default function LevelPage() {
   if (!isMvpHShellEnabled() || !SHELL_CAPABILITIES.levelTest) notFound();
   return (
-    <div
-      className="contents"
-      data-odok-accent
-      data-odok-level
-    >
+    <div className="contents">
       <LevelGuestShell>
         <LevelTestPage />
       </LevelGuestShell>

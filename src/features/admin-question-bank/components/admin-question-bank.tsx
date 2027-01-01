@@ -184,7 +184,7 @@ export const AdminQuestionBank = () => {
                   }}
                 >
                   <Select.Trigger
-                    className="border-orange-4 bg-orange-1 h-9 w-28 text-xs"
+                    className="border-orange-4 bg-gray-2 h-9 w-28 text-xs"
                     data-testid="admin-question-bank-subject-filter"
                     aria-label="과목 필터"
                   >
@@ -208,7 +208,7 @@ export const AdminQuestionBank = () => {
                   }
                 >
                   <Select.Trigger
-                    className="border-orange-4 bg-orange-1 h-9 min-w-36 text-xs"
+                    className="border-orange-4 bg-gray-2 h-9 min-w-36 text-xs"
                     data-testid="admin-question-bank-unit-filter"
                     aria-label="단원 필터"
                   >
@@ -234,7 +234,7 @@ export const AdminQuestionBank = () => {
                   }}
                 >
                   <Select.Trigger
-                    className="border-orange-4 bg-orange-1 h-9 w-24 text-xs"
+                    className="border-orange-4 bg-gray-2 h-9 w-24 text-xs"
                     data-testid="admin-question-bank-grade-filter"
                     aria-label="학년 필터"
                   >

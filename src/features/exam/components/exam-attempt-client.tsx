@@ -194,7 +194,7 @@ export const ExamAttemptClient = ({ attemptId }: ExamAttemptClientProps) => {
             </p>
           </div>
         </section>
-        <p className="bg-orange-1 text-orange-11 text-break-safe rounded-button p-card-pad text-xs leading-6">
+        <p className="bg-gray-2 text-orange-11 text-break-safe rounded-button p-card-pad text-xs leading-6">
           채점은 <b>정답표 기준</b>이라 AI 코치가 끼지 않습니다. 왜 틀렸는지 한
           문제씩 파고드는 것은 오답 회독에서 오픈챌린지 풀이 화면으로 넘어가
           합니다.

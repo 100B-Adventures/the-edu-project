@@ -64,7 +64,7 @@ export function ConsultCaseArticle({
         {publishedLabel(detail.publishedAt)} 발행
       </p>
 
-      <div className="bg-orange-1 rounded-card flex flex-col gap-2 p-4">
+      <div className="bg-gray-2 rounded-card flex flex-col gap-2 p-4">
         <span className="font-caption-heading">
           올라온 고민 · 익명으로 바꿔 올렸어요
         </span>
@@ -108,7 +108,7 @@ export function ConsultCaseArticle({
 
       <ConsultReactions caseId={detail.caseId} />
 
-      <div className="bg-orange-1 rounded-card flex flex-col gap-3 p-6">
+      <div className="bg-gray-2 rounded-card flex flex-col gap-3 p-6">
         <b className="font-headline2-heading">
           내 막히는 자리는 어디인지, 세 문제로 5분 안에 봐요
         </b>

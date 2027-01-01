@@ -64,7 +64,7 @@ export const HomeBestNotes = ({
                   />
                 )}
                 {item.noteKind && (
-                  <span className="bg-orange-1 text-orange-9 rounded-control-compact absolute top-2.5 left-2.5 px-2 py-0.5 text-xs font-black">
+                  <span className="bg-gray-2 text-orange-9 rounded-control-compact absolute top-2.5 left-2.5 px-2 py-0.5 text-xs font-black">
                     {KIND_LABEL[item.noteKind]}
                   </span>
                 )}

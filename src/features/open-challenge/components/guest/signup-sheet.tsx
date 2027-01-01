@@ -109,7 +109,7 @@ export const SignupSheet = ({
           </Dialog.Description>
         </Dialog.Header>
 
-        <div className="bg-orange-1 border-orange-3 my-4 rounded-xl border px-4 py-4 text-left">
+        <div className="bg-gray-2 border-orange-3 my-4 rounded-xl border px-4 py-4 text-left">
           <p className="text-text-main text-sm font-bold">
             방금 쓴 손풀이와 풀이 기록이 그대로 옮겨가요.
           </p>

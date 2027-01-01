@@ -524,7 +524,7 @@ export const EbookCourseDetail = ({
             <div className="bg-gray-1 font-body2-heading p-3">
               듣기만 한 1년
             </div>
-            <div className="bg-orange-1 font-body2-heading text-orange-10 p-3">
+            <div className="bg-gray-2 font-body2-heading text-orange-10 p-3">
               책대로 쓴 1년
             </div>
             {COMPARE.map(([label, before, after]) => (
@@ -555,7 +555,7 @@ export const EbookCourseDetail = ({
                 key={grade}
                 className="border-line-line2 rounded-card flex items-start gap-3 border bg-white p-5"
               >
-                <span className="rounded-row bg-orange-1 text-key-color-primary font-body1-heading flex size-10 shrink-0 items-center justify-center">
+                <span className="rounded-row bg-gray-2 text-key-color-primary font-body1-heading flex size-10 shrink-0 items-center justify-center">
                   {index + 1}
                 </span>
                 <span className="flex flex-col gap-1">
@@ -640,7 +640,7 @@ export const EbookCourseDetail = ({
                 key={text}
                 className="border-line-line2 rounded-card flex flex-col gap-2.5 border bg-white p-5"
               >
-                <span className="rounded-pill bg-orange-1 font-caption-heading text-orange-10 w-fit px-2 py-0.5">
+                <span className="rounded-pill bg-gray-2 font-caption-heading text-orange-10 w-fit px-2 py-0.5">
                   {tag}
                 </span>
                 <p className="font-body2-normal text-text-main">{text}</p>
@@ -781,7 +781,7 @@ export const EbookCourseDetail = ({
           </div>
         </Section>
 
-        <section className="bg-orange-1 rounded-card flex flex-col items-start gap-3 p-6">
+        <section className="bg-gray-2 rounded-card flex flex-col items-start gap-3 p-6">
           <b className="font-headline2-heading text-text-main">
             새 문제집 대신, 내가 쓴 노트 한 권
           </b>

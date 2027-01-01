@@ -266,7 +266,7 @@ export const UnitNoteRoom = ({
             </div>
           </section>
 
-          <section className="border-orange-3 bg-orange-1 mt-3 rounded-xl border p-4">
+          <section className="border-orange-3 bg-gray-2 mt-3 rounded-xl border p-4">
             <p className="text-gray-12 text-sm font-extrabold">
               이 단원 숙련도, 이 값은 정상입니다
             </p>
@@ -417,7 +417,7 @@ export const UnitNoteRoom = ({
             {/* 우측 열: 과목 숙련도 + 최근에 쓴 정리 (v22 :2725-2742) */}
             <div className="flex flex-col gap-3">
               <section
-                className="border-orange-3 bg-orange-1 rounded-xl border p-4"
+                className="border-orange-3 bg-gray-2 rounded-xl border p-4"
                 data-testid="unit-note-subject-mastery"
               >
                 <p className="text-gray-9 text-ui-choice font-bold">
@@ -595,7 +595,7 @@ export const UnitNoteRoom = ({
                     <h2 className="font-body1-heading text-gray-12">
                       선생님 판서
                     </h2>
-                    <span className="font-caption-heading bg-orange-1 text-orange-10 ml-auto rounded-full px-2.5 py-1">
+                    <span className="font-caption-heading bg-gray-2 text-orange-10 ml-auto rounded-full px-2.5 py-1">
                       {detail?.teachingLayers.length ?? 0}층
                     </span>
                   </div>
@@ -733,14 +733,14 @@ export const UnitNoteRoom = ({
                       </p>
                     </div>
                     {page.cover && (
-                      <span className="font-caption-heading bg-orange-1 text-orange-10 rounded-full px-2 py-1">
+                      <span className="font-caption-heading bg-gray-2 text-orange-10 rounded-full px-2 py-1">
                         표지
                       </span>
                     )}
                   </div>
                   {page.source === 'TEACHER' ? (
                     <div className="mt-3 flex items-center gap-2">
-                      <span className="bg-orange-2 text-orange-10 text-ui-compact rounded-full px-2 py-1 font-bold">
+                      <span className="bg-gray-2 text-orange-10 text-ui-compact rounded-full px-2 py-1 font-bold">
                         선생님
                       </span>
                       <button
@@ -825,7 +825,7 @@ export const UnitNoteRoom = ({
                 {hiddenTeacherPages.map((page) => (
                   <article
                     key={page.pageId}
-                    className="border-orange-7 bg-orange-1 rounded-xl border p-3 opacity-60"
+                    className="border-orange-7 bg-gray-2 rounded-xl border p-3 opacity-60"
                     data-testid={`unit-note-page-${page.pageId}`}
                   >
                     <PagePreview page={page} />
@@ -840,7 +840,7 @@ export const UnitNoteRoom = ({
                       </div>
                     </div>
                     <div className="mt-3 flex items-center gap-2">
-                      <span className="bg-orange-2 text-orange-10 text-ui-compact rounded-full px-2 py-1 font-bold">
+                      <span className="bg-gray-2 text-orange-10 text-ui-compact rounded-full px-2 py-1 font-bold">
                         선생님
                       </span>
                       <button

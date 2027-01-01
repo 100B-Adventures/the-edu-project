@@ -277,7 +277,7 @@ export const AdminMemberList = () => {
                 {query.data.content.map((member) => (
                   <tr
                     key={member.memberId}
-                    className="hover:bg-orange-1"
+                    className="hover:bg-gray-2"
                   >
                     <td className="border-gray-1 border-b px-2.5 py-3">
                       <b className="block">{member.name || '이름 미등록'}</b>

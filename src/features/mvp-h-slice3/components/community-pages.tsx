@@ -317,7 +317,7 @@ export const PublicNotePage = ({ id }: { id: number }) => {
             >
               <span
                 aria-hidden="true"
-                className="bg-orange-3 text-orange-11 font-caption-heading rounded-pill grid size-7 place-items-center"
+                className="bg-gray-3 text-orange-11 font-caption-heading rounded-pill grid size-7 place-items-center"
               >
                 {(resource.data.authorAlias?.trim() || '익명').slice(0, 1)}
               </span>

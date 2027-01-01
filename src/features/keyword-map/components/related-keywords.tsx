@@ -29,7 +29,7 @@ export const RelatedKeywordLinks = ({
           <li key={keyword.id}>
             <Link
               href={`/learning/keyword-map?keyword=${keyword.id}`}
-              className="focus-ring border-orange-4 bg-orange-1 text-orange-11 rounded-pill min-h-control-md px-button-chip-x font-body2-heading inline-flex items-center border"
+              className="focus-ring border-orange-4 bg-gray-2 text-orange-11 rounded-pill min-h-control-md px-button-chip-x font-body2-heading inline-flex items-center border"
             >
               {keyword.name}
             </Link>

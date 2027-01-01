@@ -91,7 +91,7 @@ export const CoachAside = ({
           aria-orientation="vertical"
           aria-label="AI 코치 패널 폭 조절"
           data-testid="ai-panel-resize-handle"
-          className="hover:bg-orange-3 absolute top-0 right-0 z-10 h-full w-1.5 -translate-x-1/2 cursor-col-resize"
+          className="hover:bg-gray-3 absolute top-0 right-0 z-10 h-full w-1.5 -translate-x-1/2 cursor-col-resize"
         />
       </>
     )}

@@ -197,7 +197,7 @@ export function ConsultForm() {
           />
           이렇게 바꿔서 올려요
         </b>
-        <div className="bg-orange-1 rounded-card flex flex-col gap-2 p-4">
+        <div className="bg-gray-2 rounded-card flex flex-col gap-2 p-4">
           {hasMaskedParts(original, name) && (
             <span className="font-caption-normal text-text-sub2 line-through">
               {original}
