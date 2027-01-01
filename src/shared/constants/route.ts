@@ -8,6 +8,7 @@ const CORE = {
   WELCOME: '/welcome',
   LOGIN: '/login',
   SIGNUP: '/register',
+  FIND_PASSWORD: '/find-pw',
   LIST: {
     BASE: '/list',
     TEACHERS: '/list/teachers',

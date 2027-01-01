@@ -35,7 +35,7 @@ const STUDENT_PATHS = [
   '/profile/student',
   '/open-challenge',
 ];
-const NON_LANDING_PATHS = ['/login', '/admin'];
+const NON_LANDING_PATHS = ['/login', '/find-pw', '/admin'];
 // 경로 자체에 초대 토큰이 들어가는 자리. Meta·당근은 페이지 주소를 그대로 받는다.
 export const TOKEN_PATHS = ['/invite', '/friends/challenge'];
 export const TOKEN_QUERY = /token|invite|code|secret/i;
