@@ -28,6 +28,14 @@ export default async function LoginRequiredPage({
     <LevelGuestShell
       title=""
       subtitle={null}
+      otherMemberBody={
+        <main
+          data-testid="login-required"
+          className="px-4"
+        >
+          <StudentGate kind="member" />
+        </main>
+      }
       guestFooter={
         <div className="shell:hidden fixed inset-x-0 bottom-0 z-(--z-layer-chrome)">
           <PublicTabBar />

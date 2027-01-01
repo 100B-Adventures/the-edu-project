@@ -9,11 +9,16 @@ import { cn } from '@/shared/lib';
 import { CalendarDays, Lock, School } from 'lucide-react';
 
 /**
- * 시안 3.1.9 `_shell.js` gate() 의 막힘 화면(.st-box.st-gate). 학생 화면을 열 수 없는 네 경우를 하나로 모은다.
- * anon = 비회원(로그인 유도), teacher = 선생님, unpaid = 58일 미결제(무료·1:1), other = 그 역할의 화면이 아님.
+ * 시안 3.1.9 `_shell.js` gate() 의 막힘 화면(.st-box.st-gate). 학생 화면을 열 수 없는 경우를 하나로 모은다.
+ * anon = 비회원(로그인 유도), member = 학생·선생님이 아닌 로그인 계정, teacher = 선생님, unpaid = 58일 미결제(무료·1:1), other = 그 역할의 화면이 아님.
  * 막힘 화면이 뜨면 본문은 그리지 않는다(호출하는 쪽이 이 컴포넌트만 돌려준다).
  */
-export type StudentGateKind = 'anon' | 'teacher' | 'unpaid' | 'other';
+export type StudentGateKind =
+  | 'anon'
+  | 'member'
+  | 'teacher'
+  | 'unpaid'
+  | 'other';
 
 const ROLE_NAME = {
   free: '무료 학생',
@@ -80,6 +85,26 @@ export const StudentGate = ({ kind, role, anonHint }: StudentGateProps) => {
               레벨 테스트 먼저 받기
             </Link>
           </>
+        ),
+      };
+    }
+    if (kind === 'member') {
+      return {
+        icon: (
+          <Lock
+            size={40}
+            aria-hidden="true"
+          />
+        ),
+        title: '학생 화면이에요',
+        body: '지금 계정으로는 볼 수 없어요',
+        actions: (
+          <Link
+            href="/"
+            className={primary}
+          >
+            홈으로
+          </Link>
         ),
       };
     }

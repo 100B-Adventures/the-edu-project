@@ -18,12 +18,6 @@ import { OdokLogo } from './odok-logo';
 import { ShellFrame } from './shell-frame';
 import { StudentGate } from './student-gate';
 
-/** 로그인한 학생·선생님이면 그 역할, 아니면 null(비회원 틀). */
-export const levelShellRole = (
-  role: string | null | undefined
-): 'ROLE_STUDENT' | 'ROLE_TEACHER' | null =>
-  role === 'ROLE_STUDENT' || role === 'ROLE_TEACHER' ? role : null;
-
 const tabs = buildPublicTabs();
 const browseItems = tabs.filter((item) =>
   ['home', 'community', 'ebook'].includes(item.key)
@@ -60,6 +54,7 @@ export const LevelGuestShell = ({
   backHref,
   guestFooter,
   allowOneToOne = false,
+  otherMemberBody,
 }: {
   children: ReactNode;
   title?: string;
@@ -70,16 +65,20 @@ export const LevelGuestShell = ({
   guestFooter?: ReactNode;
   /** 1:1 학생도 본문을 여는 화면(내 서재·장 읽기). 레벨 테스트는 막는 것이 기본값이다. */
   allowOneToOne?: boolean;
+  /** 학생·선생님이 아닌 로그인 계정에게 본문 대신 보일 것. 로그인을 권하는 화면에만 쓴다. */
+  otherMemberBody?: ReactNode;
 }) => {
   const session = useSession();
   // 부제를 안 주면 화면이 올린 글(레벨 테스트의 서버 기수 이름)을 쓴다.
   const shellSub = useShellSubValue();
   const sub = subtitle === undefined ? shellSub : subtitle;
   const role = session.member?.role;
-  // R15-12: 로그인한 학생·선생님은 비회원 틀(로그인 버튼·둘러보기 사이드바) 대신 자기 역할 셸을 쓴다.
+  // R15-12: 로그인한 계정(보호자·관리자 포함)은 비회원 틀(로그인 버튼·둘러보기 사이드바) 대신 바깥 AppShell 이 씌운 자기 틀을 쓴다.
   const track = useShellTrackQuery(role === 'ROLE_STUDENT').data?.track;
   // 로그인 확인이 끝나 비회원 틀이 걷혀도 본문(children)은 같은 자리에 남는다(쓰던 답·글 보존).
-  const isMember = Boolean(levelShellRole(role));
+  const isMember = Boolean(session.member);
+  const isOtherMember =
+    isMember && role !== 'ROLE_STUDENT' && role !== 'ROLE_TEACHER';
   // 시안 level.html Shell.mount roles=[anon,free,paid]: 선생님·1:1 학생은 막힘 화면(_shell.js gate), 본문은 그리지 않는다.
   // 내 서재(library)는 유저플로우 v3.1.24 화면 표의 역할에 1:1 이 들어 있어 allowOneToOne 으로 연다(산 책은 누구나 읽는다).
   const gate = !isMember ? null : role === 'ROLE_TEACHER' ? (
@@ -90,7 +89,7 @@ export const LevelGuestShell = ({
       role="one"
     />
   ) : null;
-  // 공개 그룹 레이아웃(AppShell)이 로그인한 학생·선생님에게 이미 앱 틀(위 막대·사이드바·아래 탭)을 씌운다.
+  // 공개 그룹 레이아웃(AppShell)이 로그인한 계정에게 이미 틀(메뉴·막대)을 씌운다.
   // 여기서 한 번 더 씌우면 위 막대가 두 줄로 겹친다(디자인 QA 묶음 D). 그래서 로그인하면 `contents` 로 빠진다.
   return (
     <ShellFrame
@@ -201,7 +200,7 @@ export const LevelGuestShell = ({
       }
       after={!isMember && guestFooter}
     >
-      {gate ?? children}
+      {gate ?? (isOtherMember ? (otherMemberBody ?? children) : children)}
     </ShellFrame>
   );
 };
