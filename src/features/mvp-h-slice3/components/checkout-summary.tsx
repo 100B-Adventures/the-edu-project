@@ -91,6 +91,7 @@ export const CheckoutSummary = ({
           </p>
         )}
         <Button
+          variant="key"
           size="checkout"
           data-testid="checkout-free-submit"
           onClick={onSubmit}
@@ -159,6 +160,7 @@ export const CheckoutSummary = ({
           </p>
           <Button
             asChild
+            variant="key"
             size="checkout"
             className="w-full"
           >
@@ -177,6 +179,7 @@ export const CheckoutSummary = ({
         </>
       ) : (
         <Button
+          variant="key"
           size="checkout"
           onClick={onSubmit}
           isLoading={busy}

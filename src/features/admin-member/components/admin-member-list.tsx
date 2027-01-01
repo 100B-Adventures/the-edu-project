@@ -223,7 +223,7 @@ export const AdminMemberList = () => {
                 variant="unstyled"
                 size="none"
                 type="button"
-                className="border-orange-11 bg-orange-10 text-coach mt-4 min-h-11.5 rounded-lg border px-5 font-extrabold text-white"
+                className="border-odok-cta bg-odok-cta text-coach mt-4 min-h-11.5 rounded-lg border px-5 font-extrabold text-white"
                 onClick={() => selectRole('STUDENT')}
               >
                 학생 탭에서 {`"${keyword}"`} 찾기

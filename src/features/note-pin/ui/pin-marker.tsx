@@ -144,9 +144,7 @@ export const PinMarker = ({
           selected && 'ring-orange-11 ring-4'
         )}
       >
-        <b className="font-caption-heading text-gray-white rotate-45">
-          {label}
-        </b>
+        <b className="font-caption-heading text-odok-ink rotate-45">{label}</b>
       </span>
     </Button>
   );

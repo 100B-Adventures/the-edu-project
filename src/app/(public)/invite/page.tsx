@@ -50,7 +50,7 @@ export default function InvitePage() {
     return (
       <main className="bg-gray-white mx-auto flex h-[calc(100vh-var(--spacing-header-height))] w-full items-center justify-center px-6">
         <form
-          className="border-gray-3 w-full max-w-dialog rounded-xl border bg-white p-6"
+          className="border-gray-3 max-w-dialog w-full rounded-xl border bg-white p-6"
           data-testid="invite-code-form"
           onSubmit={(event) => {
             event.preventDefault();
@@ -73,7 +73,7 @@ export default function InvitePage() {
           <button
             type="submit"
             disabled={typedCode.trim().length === 0}
-            className="mt-3 min-h-11 w-full cursor-pointer rounded-lg bg-[#f26a2e] text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="bg-odok-key mt-3 min-h-11 w-full cursor-pointer rounded-lg text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             들어가기
           </button>

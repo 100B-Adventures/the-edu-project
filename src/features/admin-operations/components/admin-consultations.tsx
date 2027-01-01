@@ -11,13 +11,13 @@ import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants/route';
 import { cn } from '@/shared/lib';
 
-import { AdminConsultationPublish } from './admin-consultation-publish';
-import { AdminConsultationReports } from './admin-consultation-reports';
 import {
   useAdminConsultations,
   useAdminSummary,
   useUpdateAdminConsultation,
 } from '../hooks/use-admin-operations';
+import { AdminConsultationPublish } from './admin-consultation-publish';
+import { AdminConsultationReports } from './admin-consultation-reports';
 
 const states = [
   ['RECEIVED', '접수'],
@@ -216,7 +216,7 @@ export const AdminConsultations = () => {
             variant="unstyled"
             size="none"
             type="button"
-            className="border-orange-11 bg-orange-10 text-coach mt-4 min-h-11.5 rounded-lg border px-5 font-extrabold text-white"
+            className="border-odok-cta bg-odok-cta text-coach mt-4 min-h-11.5 rounded-lg border px-5 font-extrabold text-white"
             onClick={() => {
               setStatus('RECEIVED');
               setSelected(null);
@@ -242,7 +242,7 @@ export const AdminConsultations = () => {
               variant="unstyled"
               size="none"
               type="button"
-              className="border-orange-11 bg-orange-10 text-coach mt-4 min-h-11.5 rounded-lg border px-5 font-extrabold text-white"
+              className="border-odok-cta bg-odok-cta text-coach mt-4 min-h-11.5 rounded-lg border px-5 font-extrabold text-white"
               onClick={() => setStatus('ANSWERED')}
             >
               답변 완료 {summary.data?.consultationCount ?? 0}건 보기
@@ -388,7 +388,7 @@ export const AdminConsultations = () => {
                           className={cn(
                             'min-h-11 rounded-lg border px-3 text-xs font-extrabold whitespace-nowrap',
                             item.status === 'RECEIVED'
-                              ? 'border-orange-11 bg-orange-10 text-white'
+                              ? 'border-odok-cta bg-odok-cta text-white'
                               : 'border-gray-3'
                           )}
                           onClick={() => {
@@ -461,7 +461,7 @@ export const AdminConsultations = () => {
                   type="button"
                   // "답변 보내고 완료 처 / 리" 로 쪼개지던 것을 막는다.
                   // 한 줄에 안 들어가면 두 번째 버튼이 아래 줄로 내려간다.
-                  className="border-orange-11 bg-orange-10 min-h-11 flex-1 rounded-lg border px-3 text-xs font-extrabold whitespace-nowrap text-white disabled:opacity-50"
+                  className="border-odok-cta bg-odok-cta min-h-11 flex-1 rounded-lg border px-3 text-xs font-extrabold whitespace-nowrap text-white disabled:opacity-50"
                   disabled={
                     !answer.trim() || update.isPending || selectedCase.published
                   }

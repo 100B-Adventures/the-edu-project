@@ -39,7 +39,7 @@ export const TodayProgramCard = () => {
         interactive
         className="rounded-odok-panel flex items-center gap-4"
       >
-        <span className="bg-gray-12 text-gray-white rounded-section font-headline2-heading flex size-16 shrink-0 flex-col items-center justify-center">
+        <span className="bg-odok-key text-odok-ink rounded-section font-headline2-heading flex size-16 shrink-0 flex-col items-center justify-center">
           {program.currentDay}
           <small className="font-caption-heading">일차</small>
         </span>

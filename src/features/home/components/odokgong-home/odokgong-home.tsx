@@ -285,7 +285,7 @@ export const OdokgongHome = () => {
           <br />
           <em
             data-testid="home-hero-accent"
-            className="text-orange-9 not-italic"
+            className="text-odok-acc not-italic"
           >
             {heroLines[1]}
           </em>
@@ -297,14 +297,14 @@ export const OdokgongHome = () => {
           {SHELL_CAPABILITIES.levelTest && (
             <Link
               href="/level"
-              className="min-h-control-lg px-button-wide-x rounded-pill bg-odok-cta font-hero-cta inline-flex items-center justify-center text-white"
+              className="min-h-control-lg px-button-wide-x rounded-pill bg-odok-key hover:bg-odok-key-hover active:bg-odok-key-press font-hero-cta inline-flex items-center justify-center text-white"
             >
               {PROGRAM_BOARD.levelCta}
             </Link>
           )}
           <Link
             href="/program"
-            className="min-h-control-lg px-button-wide-x rounded-pill border-odok-cta font-hero-cta text-odok-cta inline-flex items-center justify-center border bg-white"
+            className="min-h-control-lg px-button-wide-x rounded-pill border-gray-4 font-hero-cta text-gray-12 inline-flex items-center justify-center border bg-white"
           >
             {PROGRAM_BOARD.cta}
           </Link>

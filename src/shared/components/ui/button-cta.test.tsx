@@ -13,14 +13,22 @@ describe('공용 Button 단추 색·그림자 (QA C1·C4)', () => {
     expect(cls).not.toContain('shadow-cta');
   });
 
-  it('BTN-2 흰 단추 글자·테두리는 odok-cta', () => {
+  it('BTN-2 흰 단추는 검정 글자와 회색 선(D-193 보조 버튼)', () => {
     render(<Button variant="secondary">보조</Button>);
     const cls = screen.getByRole('button', { name: '보조' }).className;
-    expect(cls).toContain('text-odok-cta');
-    expect(cls).toContain('border-odok-cta');
+    expect(cls).toContain('text-text-main');
+    expect(cls).toContain('border-gray-4');
+    expect(cls).not.toContain('odok-key');
   });
 
-  it('BTN-3 잠긴 단추는 시안 .btn.lock: 바탕 #e7e2db(gray-3), 글자 #6b7280(gray-9)', () => {
+  it('BTN-5 주 행동 단추만 주황(D-193)', () => {
+    render(<Button variant="key">시작</Button>);
+    const cls = screen.getByRole('button', { name: '시작' }).className;
+    expect(cls).toContain('bg-odok-key');
+    expect(cls).toContain('text-base!');
+  });
+
+  it('BTN-3 잠긴 단추는 시안 .btn.lock: 바탕 #e5e5e5(gray-3), 글자 #6b7280(gray-9)', () => {
     render(<Button disabled>잠김</Button>);
     const cls = screen.getByRole('button', { name: '잠김' }).className;
     expect(cls).toContain('disabled:bg-gray-3');

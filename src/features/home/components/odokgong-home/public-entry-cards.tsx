@@ -19,7 +19,7 @@ const STEP_HEAD =
   'text-gray-12 text-[length:var(--text-odok-card-head)] leading-snug font-black shell:text-2xl';
 const STEP_BODY = 'text-gray-10 text-base font-[650] max-shell:basis-full';
 const STEP_LINK =
-  'font-odok-heavy text-odok-cta min-h-touch-min inline-flex items-center gap-1.5 text-base shell:mt-auto';
+  'font-odok-heavy text-orange-9 min-h-touch-min inline-flex items-center gap-1.5 text-base shell:mt-auto';
 
 /** 시안 .sa .ar: 1024 이상은 옆, 1023 이하는 아래를 가리키는 화살표. */
 const Arrow = () => (
@@ -190,7 +190,7 @@ export const PublicEntryCards = ({
         <Link
           href={oneHref}
           data-testid="home-one-to-one-link"
-          className="rounded-pill bg-gray-12 shell:w-auto inline-flex min-h-12 w-full items-center justify-center px-5.5 text-base font-extrabold text-white"
+          className="rounded-pill border-gray-4 shell:w-auto text-gray-12 inline-flex min-h-12 w-full items-center justify-center border bg-white px-5.5 text-base font-extrabold"
         >
           {oneLabel}
         </Link>

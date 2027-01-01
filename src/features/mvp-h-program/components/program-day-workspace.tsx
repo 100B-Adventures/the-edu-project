@@ -508,6 +508,7 @@ const DayWorkspace = ({ dayNo }: { dayNo: number }) => {
           <div className="flex w-full flex-col gap-2">
             <Button
               asChild
+              variant="key"
               size="cta"
             >
               <Link

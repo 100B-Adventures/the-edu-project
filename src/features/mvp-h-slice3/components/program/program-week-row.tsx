@@ -18,8 +18,8 @@ const NODE_LABEL: Record<ProgramNodeState, string> = {
 };
 
 const NODE_CLASS: Record<ProgramNodeState, string> = {
-  done: 'size-11 border-orange-9 bg-orange-9 text-gray-white',
-  fill: 'size-11 border-orange-9 bg-orange-9 text-gray-white',
+  done: 'size-11 border-orange-9 bg-orange-9 text-odok-ink',
+  fill: 'size-11 border-orange-9 bg-orange-9 text-odok-ink',
   today:
     'size-12 shell:size-16 border-5 shell:border-6 border-orange-9 bg-white text-text-main',
   miss: 'size-11 border-gray-3 bg-gray-1 text-system-warning',

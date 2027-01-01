@@ -119,7 +119,7 @@ const SidebarItem = ({
       className={cn(
         'min-h-touch-min rounded-button px-button-compact-x shell:text-odok-menu desktop:justify-start flex items-center justify-center gap-2 text-sm font-semibold',
         expandedAtTablet && 'tablet:justify-start',
-        isActive ? 'bg-orange-1 text-odok-cta' : 'hover:bg-gray-1',
+        isActive ? 'bg-odok-key text-odok-ink' : 'hover:bg-gray-1',
         isCreatePage && 'h-9 w-9 justify-center gap-0 bg-transparent px-0',
         className
       )}

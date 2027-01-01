@@ -12,13 +12,13 @@ export const PublicHomeCtaBar = () => (
   >
     <Link
       href="/ebook"
-      className="h-public-cta-height border-gray-12 bg-gray-white text-gray-12 rounded-pill border-precision flex flex-1 items-center justify-center font-extrabold"
+      className="h-public-cta-height border-gray-4 bg-gray-white text-gray-12 rounded-pill border-precision flex flex-1 items-center justify-center font-extrabold"
     >
       전자책
     </Link>
     <Link
       href="/level"
-      className="h-public-cta-height bg-odok-cta text-gray-white rounded-pill flex flex-1 items-center justify-center font-extrabold"
+      className="h-public-cta-height bg-odok-key text-gray-white rounded-pill flex flex-1 items-center justify-center font-extrabold"
     >
       레벨 테스트 받기
     </Link>

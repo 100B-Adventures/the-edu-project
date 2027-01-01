@@ -378,7 +378,7 @@ export const CurvePanel = ({
                 pos,
                 // 주황 채움 = 지금 때가 된 칸, 검은 테 = 고른 칸.
                 due
-                  ? 'border-orange-9 bg-orange-9 text-white'
+                  ? 'border-orange-9 bg-orange-9 text-odok-ink'
                   : 'border-line-line1 text-text-main hover:bg-gray-1 bg-white',
                 on && 'ring-gray-12 ring-2 ring-offset-1'
               )}
@@ -448,9 +448,9 @@ export const SituationPanel = ({
 const REVIEW_STEP_CLASS = [
   'bg-orange-3 text-text-main',
   'bg-orange-5 text-text-main',
-  'bg-orange-7 text-gray-white',
-  'bg-orange-9 text-gray-white',
-  'bg-orange-10 text-gray-white',
+  'bg-orange-7 text-odok-ink',
+  'bg-orange-9 text-odok-ink',
+  'bg-orange-10 text-odok-ink',
 ] as const;
 
 /** 단원별(시안 review.html drawUnit): 단원 이름 · 복습 횟수별 쌓은 막대 · 문제 수. */

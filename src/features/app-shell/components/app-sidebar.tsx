@@ -40,7 +40,7 @@ export const AppSidebar = ({
         aria-current={active ? 'page' : undefined}
         className={cn(
           'gap-odok-sidebar-gap rounded-card text-odok-menu flex h-11 items-center px-3 font-bold transition-colors duration-100',
-          active ? 'bg-orange-1 text-odok-cta' : 'text-gray-10 hover:bg-gray-1'
+          active ? 'bg-odok-key text-odok-ink' : 'text-gray-10 hover:bg-gray-1'
         )}
       >
         <NavIcon
@@ -52,7 +52,7 @@ export const AppSidebar = ({
           <span
             data-testid="sidebar-request-count"
             aria-label={`처리할 1:1 신청 ${pending}건`}
-            className="bg-odok-acc-deep font-caption-heading ml-auto inline-flex h-5.5 min-w-5.5 items-center justify-center rounded-full px-2 text-white"
+            className="bg-odok-acc font-caption-heading text-odok-ink ml-auto inline-flex h-5.5 min-w-5.5 items-center justify-center rounded-full px-2"
           >
             {pending}
           </span>

@@ -58,7 +58,7 @@ export const LevelStepRail = ({
                 className={cn(
                   'font-caption-heading flex size-6 shrink-0 items-center justify-center rounded-full border-2',
                   state === 'done' &&
-                    'border-orange-9 bg-orange-9 text-gray-white',
+                    'border-orange-9 bg-orange-9 text-odok-ink',
                   state === 'cur' && 'border-orange-9 text-orange-9 bg-white',
                   state === 'next' && 'border-gray-5 text-gray-9 bg-white'
                 )}

@@ -40,7 +40,7 @@
   --orange-scale-orange-90: var(--orange-11); /* 구 #9a2900 → #9b2900 */
   --orange-scale-orange-95: var(--orange-12);
 
-  --system-background: #faf8f5;
+  --system-background: #ffffff;
   --system-dim: #0000004d;
   --system-safe: #aad800;
   /* 시안 _shell.css --ai: AI 표식 색 */
@@ -53,12 +53,12 @@
   --system-warning: #ff4040;
   --system-warning-alt: #ffd9d9;
   --system-warning-text: #c0281c;
-  --surface-coach-paper: #fffdf6;
-  --surface-coach-solution: #fffdf3;
-  --surface-note-pad: #fbf8ef; /* 시안 p58-day .pad 바탕 */
-  --line-note-pad: #e6dfd0; /* 시안 p58-day .pad 가로줄 */
-  --line-coach-paper: rgb(255 92 53 / 0.08);
-  --line-coach-edge: #f0e6cf; /* 코치 말풍선 테두리 */
+  --surface-coach-paper: #fafafa;
+  --surface-coach-solution: #fafafa;
+  --surface-note-pad: #fafafa; /* 시안 p58-day .pad 바탕 */
+  --line-note-pad: #e0e0e0; /* 시안 p58-day .pad 가로줄 */
+  --line-coach-paper: rgb(26 26 26 / 0.08);
+  --line-coach-edge: #e5e5e5; /* 코치 말풍선 테두리 */
 
   /* 오답 노트 종이 계열 (틀린 풀이 표현 전용) */
   --surface-wrong-chip: #fceeee;
@@ -68,8 +68,8 @@
   --line-wrong-edge: #f0cccc;
 
   /* 불러오는 중 자리표시 */
-  --surface-skeleton: #f2f1ee;
-  --surface-skeleton-alt: #f7f6f4;
+  --surface-skeleton: #f3f3f3;
+  --surface-skeleton-alt: #f9f9f9;
 
   /* 필기 잉크 (DESIGN.md §2.4 승인 예외) */
   --ink-handwriting: #1a3fa0;
@@ -79,29 +79,39 @@
     ======================================== */
 
   /* Orange 1-12 */
-  --orange-1: #fff2ec;
-  --orange-2: #ffe7e2;
-  --orange-3: #ffd6cb;
-  --orange-4: #ffbaa9;
-  --orange-5: #ff957b;
-  --orange-6: #ff714e;
-  --orange-7: #ff4805; /* Primary */
-  --orange-8: #e83600;
-  --orange-9: #d13800;
-  --orange-10: #b93100;
-  --orange-11: #9b2900;
-  --orange-12: #561700;
+  --orange-1: #f5f5f5;
+  --orange-2: #ededed;
+  --orange-3: #e5e5e5;
+  --orange-4: #d4d4d4;
+  --orange-5: #ff5500;
+  --orange-6: #ff5500;
+  --orange-7: #ff5500; /* Primary */
+  --orange-8: #ff5500;
+  --orange-9: #ff5500;
+  --orange-10: #ff5500;
+  --orange-11: #ff5500;
+  --orange-12: #ff5500;
 
   /* 시안 v3.1.9 공통 셸 강조색(--acc·--acc-deep·--acc-line). 노트 상세·사이드 메뉴가 시안 값으로 맞춘다(회장 12-10). */
-  --odok-acc: #e24a1b;
-  --odok-acc-deep: #b8380f;
-  --odok-acc-line: #f5c3ad;
+  --odok-acc: #ff5500;
+  --odok-acc-deep: #de3500;
+  --odok-acc-line: #d4d4d4;
+
+  /* D-193 색(2027-01-01, 비교판 L1): 꼭 눌러야 할 버튼 하나는 주황(key), 그 밖의 큰 버튼은 검정(ink),
+     작은 주황 글자는 대비 4.5 를 넘는 진한 값(acc-text). */
+  --odok-key: #ff5500;
+  --odok-key-hover: #f04f00;
+  --odok-key-press: #db4900;
+  --odok-ink: #1a1a1a;
+  --odok-ink-hover: #333333;
+  --odok-ink-press: #4d4d4d;
+  --odok-acc-text: #de3500;
 
   /* Gray: White + 1-12 + Black */
   --gray-white: #ffffff;
-  --gray-1: #faf8f5;
-  --gray-2: #efebe5;
-  --gray-3: #e7e2db;
+  --gray-1: #f9f9f9;
+  --gray-2: #f3f3f3;
+  --gray-3: #e5e5e5;
   --gray-4: #c8c8c8;
   --gray-5: #bcbcbc;
   --gray-6: #adadad;
@@ -118,10 +128,10 @@
     미진단 → 약점 → 진행 → 정복. 파랑/빨강 안 씀.
     사용자 확정 (DESIGN.md §2)
     ======================================== */
-  --tree-untested: #f0efec; /* 미진단 (회색) */
-  --tree-weak: #ffd0c0; /* 약점 (옅은 오렌지) */
-  --tree-progress: #ff7a4d; /* 진행 (중간 오렌지) */
-  --tree-mastered: #ff4805; /* 정복 (진한 오렌지, = primary) */
+  --tree-untested: #f3f3f3; /* 미진단 (회색) */
+  --tree-weak: #e5e5e5; /* 약점 (옅은 오렌지) */
+  --tree-progress: #ff9966; /* 진행 (중간 오렌지) */
+  --tree-mastered: #ff5500; /* 정복 (진한 오렌지, = primary) */
 
   /* ========================================
     폰 타이포·부품 계약 (DESIGN.md §3.1, §6.1)
@@ -344,7 +354,7 @@ body {
 }
 
 .ai-coach-markdown a {
-  color: var(--orange-8);
+  color: var(--odok-acc-text);
   text-decoration: underline;
 }
 
@@ -378,7 +388,7 @@ body {
 }
 
 .ai-coach-solution .ai-coach-markdown strong {
-  color: var(--orange-8);
+  color: var(--odok-acc-text);
   font-weight: 700;
 }
 
@@ -409,7 +419,7 @@ body {
 }
 
 .ai-coach-handwriting .ai-coach-markdown strong {
-  color: var(--orange-8);
+  color: var(--odok-acc-text);
   font-weight: 700;
 }
 
@@ -532,8 +542,25 @@ body {
   --color-orange-9: var(--orange-9);
   --color-odok-acc: var(--odok-acc);
   --color-odok-acc-deep: var(--odok-acc-deep);
-  /* 주요 단추 배경·켜진 메뉴/탭 글자(시안 --acc-deep 쓰임). 기본 = orange-9, 학생·선생님 셸은 mvp-h-shell.css 가 --odok-acc-deep 로 바꾼다. 변수를 거치지 않고 값을 바로 둬야 셸 범위 덮어쓰기가 따라온다. */
-  --color-odok-cta: var(--orange-9);
+  /* 큰 버튼 바탕·켜진 글자는 검정(D-193). 화면의 주 행동 하나만 odok-key. */
+  --color-odok-cta: var(--odok-ink);
+  --color-odok-ink: var(--odok-ink);
+  --color-odok-ink-hover: var(--odok-ink-hover);
+  --color-odok-ink-press: var(--odok-ink-press);
+  --color-odok-key: var(--odok-key);
+  --color-odok-key-hover: var(--odok-key-hover);
+  --color-odok-key-press: var(--odok-key-press);
+  --background-color-odok-acc-deep: var(--odok-ink);
+  /* 글자 전용: 같은 orange 단계라도 글자는 진한 값(text-* 는 --text-color-* 를 먼저 읽는다). */
+  --text-color-orange-5: var(--odok-acc-text);
+  --text-color-orange-6: var(--odok-acc-text);
+  --text-color-orange-7: var(--odok-acc-text);
+  --text-color-orange-8: var(--odok-acc-text);
+  --text-color-orange-9: var(--odok-acc-text);
+  --text-color-orange-10: var(--odok-acc-text);
+  --text-color-orange-11: var(--odok-acc-text);
+  --text-color-orange-12: var(--odok-acc-text);
+  --text-color-key-color-primary: var(--odok-acc-text);
   --color-odok-acc-line: var(--odok-acc-line);
   --color-orange-10: var(--orange-10);
   --color-orange-11: var(--orange-11);
@@ -1048,10 +1075,10 @@ body {
 @keyframes odok-today-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(226 74 27 / 0.25);
+    box-shadow: 0 0 0 0 rgb(255 85 0 / 0.25);
   }
   50% {
-    box-shadow: 0 0 0 12px rgb(226 74 27 / 0);
+    box-shadow: 0 0 0 12px rgb(255 85 0 / 0);
   }
 }
 @utility animate-today-pulse {
@@ -1308,4 +1335,34 @@ textarea,
   width: 0;
   height: 0;
   display: none;
+}
+
+/* D-193: 옅은 면 위의 주황 글자는 검정으로 읽는다. 아이콘은 밝은 주황 그대로. */
+:is(.bg-orange-1, .bg-orange-2, .bg-orange-3):is(
+    .text-orange-7,
+    .text-orange-8,
+    .text-orange-9,
+    .text-orange-10,
+    .text-orange-11
+  ) {
+  color: var(--odok-ink);
+}
+svg:is(.text-orange-7, .text-orange-9) {
+  color: var(--odok-key);
+}
+
+/* D-193: 주황 면 위의 작은 표시(배지·날짜·핀)는 검정 글자(대비 5.42). 흰 글자는 주 버튼만 쓴다. */
+:is(span, i, b, em, div, small, p, li, [aria-pressed]):is(
+    .bg-orange-7,
+    .bg-orange-9,
+    .bg-orange-10,
+    .bg-odok-acc
+  ):is(.text-white, .text-gray-white) {
+  color: var(--odok-ink);
+}
+/* 고른 칩·탭은 검정 면이 아니라 주황 면(비교판 L1). */
+:is([aria-pressed='true'], [aria-selected='true']).bg-gray-12 {
+  border-color: var(--odok-key);
+  background-color: var(--odok-key);
+  color: var(--odok-ink);
 }

@@ -286,6 +286,7 @@ export const TodayTaskList = ({
                     task.cta.href ? (
                       <Button
                         asChild
+                        variant="key"
                         size="small"
                         className="min-h-13 w-full"
                       >
@@ -293,6 +294,7 @@ export const TodayTaskList = ({
                       </Button>
                     ) : task.cta.todoId !== undefined ? (
                       <Button
+                        variant="key"
                         size="small"
                         className="min-h-13 w-full"
                         disabled={pendingId !== null}

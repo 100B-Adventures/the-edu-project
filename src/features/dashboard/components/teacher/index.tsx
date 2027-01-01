@@ -94,7 +94,7 @@ const RoomRenameDialog = ({
             size="none"
             type="submit"
             disabled={!detail || rename.isPending || name.trim().length === 0}
-            className="bg-odok-cta border-orange-10 text-gray-white min-h-control-sm rounded-button px-button-compact-x border text-xs font-bold disabled:opacity-50"
+            className="bg-odok-cta border-odok-cta text-gray-white min-h-control-sm rounded-button px-button-compact-x border text-xs font-bold disabled:opacity-50"
           >
             저장
           </UnstyledButton>
@@ -216,7 +216,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
             {rooms.length > 0 && (
               <Link
                 href="/study-rooms/new"
-                className="bg-odok-cta border-orange-10 text-gray-white min-h-control-sm rounded-button px-button-compact-x ml-auto inline-flex items-center border text-xs font-bold"
+                className="bg-odok-cta border-odok-cta text-gray-white min-h-control-sm rounded-button px-button-compact-x ml-auto inline-flex items-center border text-xs font-bold"
               >
                 스터디룸 만들기
               </Link>
@@ -411,7 +411,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
             <div className="gap-inline-gap mt-5 flex flex-wrap justify-center">
               <Link
                 href="/study-rooms/new"
-                className="bg-odok-cta border-orange-10 text-gray-white min-h-empty-cta rounded-button px-button-default-x inline-flex items-center border text-sm font-bold"
+                className="bg-odok-cta border-odok-cta text-gray-white min-h-empty-cta rounded-button px-button-default-x inline-flex items-center border text-sm font-bold"
               >
                 첫 스터디룸 만들기
               </Link>

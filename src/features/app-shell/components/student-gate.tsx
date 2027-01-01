@@ -31,7 +31,7 @@ export type StudentGateProps = {
 
 // 시안 .st-gate .btn: 높이 52, 채운 단추 바탕은 --acc-deep(공개 화면에서도 같다).
 const primary =
-  'bg-odok-acc-deep rounded-button font-body2-heading min-h-control-md inline-flex items-center justify-center px-5 text-white';
+  'bg-odok-key rounded-button font-body2-heading min-h-control-md inline-flex items-center justify-center px-5 text-white';
 const ghost =
   'border-line-line1 text-gray-12 rounded-button font-body2-heading min-h-control-md inline-flex items-center justify-center border bg-white px-5';
 

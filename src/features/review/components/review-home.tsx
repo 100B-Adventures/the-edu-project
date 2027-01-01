@@ -281,6 +281,7 @@ export const ReviewHome = () => {
           고르기 어려우면 <b className="text-orange-10">아무 문제나 하나</b>
         </p>
         <Button
+          variant="key"
           size="large"
           className="max-shell:h-11 max-shell:px-4 shell:min-w-60 shrink-0 gap-2 whitespace-nowrap"
           isLoading={randomMutation.isPending}

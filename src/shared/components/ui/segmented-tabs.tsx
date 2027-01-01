@@ -39,29 +39,29 @@ const tabClass = (
         // 시안 today.html .focus-tabs button: 높이 38px, 칸마다 1px 테두리, 켜진 칸은 검정 바탕. 누르는 영역은 44px.
         "rounded-row border-gray-3 relative h-9.5 min-h-0 flex-1 border after:absolute after:inset-x-0 after:-inset-y-0.75 after:content-['']",
         active
-          ? 'border-gray-12 bg-gray-12 text-white'
+          ? 'border-odok-key bg-odok-key text-odok-ink'
           : 'text-text-main hover:bg-gray-1 bg-white'
       )
     : variant === 'segment'
-    ? cn(
-        BASE,
-        // 시안 today.html:159 보이는 높이 38px, 누르는 영역은 위아래 3px 씩 넓혀 44px.
-        "relative h-9.5 min-h-0 rounded-row px-5 after:absolute after:inset-x-0 after:-inset-y-0.75 after:content-['']",
-        active ? 'bg-gray-12 text-white' : 'text-gray-9 hover:bg-gray-2'
-      )
-    : variant === 'pill'
       ? cn(
           BASE,
-          'rounded-pill',
-          active ? 'bg-orange-1 text-orange-11' : 'text-gray-9 hover:bg-gray-1'
+          // 시안 today.html:159 보이는 높이 38px, 누르는 영역은 위아래 3px 씩 넓혀 44px.
+          "relative h-9.5 min-h-0 rounded-row px-5 after:absolute after:inset-x-0 after:-inset-y-0.75 after:content-['']",
+          active ? 'bg-odok-key text-odok-ink' : 'text-gray-9 hover:bg-gray-2'
         )
-      : cn(
-          BASE,
-          'border-b-2',
-          active
-            ? 'border-gray-12 text-text-main'
-            : 'text-gray-9 border-transparent'
-        );
+      : variant === 'pill'
+        ? cn(
+            BASE,
+            'rounded-pill',
+            active ? 'bg-odok-key text-odok-ink' : 'text-gray-9 hover:bg-gray-1'
+          )
+        : cn(
+            BASE,
+            'border-b-2',
+            active
+              ? 'border-gray-12 text-text-main'
+              : 'text-gray-9 border-transparent'
+          );
 
 /** 탭 묶음. `href` 가 있는 항목은 링크, 없으면 `onChange` 로 값을 바꾼다. */
 export const SegmentedTabs = ({

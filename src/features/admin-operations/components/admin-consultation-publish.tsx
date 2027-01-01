@@ -63,7 +63,7 @@ export const AdminConsultationPublish = ({
           variant="unstyled"
           size="none"
           type="button"
-          className="border-orange-11 bg-orange-10 min-h-11 w-full rounded-lg border px-3 text-xs font-extrabold text-white"
+          className="border-odok-cta bg-odok-cta min-h-11 w-full rounded-lg border px-3 text-xs font-extrabold text-white"
           onClick={() => setOpen(true)}
         >
           공개 글로 올리기
@@ -106,7 +106,7 @@ export const AdminConsultationPublish = ({
                   variant="unstyled"
                   size="none"
                   type="button"
-                  className="border-orange-11 bg-orange-10 min-h-11 flex-1 rounded-lg border px-3 text-xs font-extrabold text-white disabled:opacity-50"
+                  className="border-odok-cta bg-odok-cta min-h-11 flex-1 rounded-lg border px-3 text-xs font-extrabold text-white disabled:opacity-50"
                   disabled={publish.isPending}
                   onClick={() =>
                     publish.mutate(

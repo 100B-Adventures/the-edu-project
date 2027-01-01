@@ -24,16 +24,16 @@ button.p58-heat-cell::after {
   inset: -6px -1.5px;
 }
 .p58-heat-1 {
-  background: #fde1d3;
-  border-color: #fde1d3;
+  background: var(--orange-3);
+  border-color: var(--orange-3);
 }
 .p58-heat-2 {
-  background: #f9b596;
-  border-color: #f9b596;
+  background: var(--tree-progress);
+  border-color: var(--tree-progress);
 }
 .p58-heat-3 {
-  background: #f2804f;
-  border-color: #f2804f;
+  background: var(--odok-key);
+  border-color: var(--odok-key);
 }
 .p58-heat-4 {
   background: var(--odok-acc);
@@ -46,7 +46,7 @@ button.p58-heat-cell::after {
   padding: 16px;
   border-color: var(--odok-acc-line);
   border-radius: 16px;
-  background: #fffaf7;
+  background: var(--gray-1);
 }
 .p58-buffer b {
   font-size: 24px;
@@ -121,8 +121,8 @@ button.perf-filter {
   border-radius: 18px;
 }
 .lesson-box-memo {
-  border-color: #f1dfc2;
-  background: #fffaf2;
+  border-color: var(--gray-3);
+  background: var(--gray-1);
 }
 .lesson-box-title {
   font-size: 17px;
@@ -161,7 +161,7 @@ button.perf-filter {
 }
 .lesson-memo-mine:not(:first-child) {
   padding-top: 8px;
-  border-top: 1px dashed #e6d4b5;
+  border-top: 1px dashed var(--gray-4);
 }
 
 /* t-requests.html .st-box2 */

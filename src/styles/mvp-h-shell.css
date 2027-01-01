@@ -14,26 +14,26 @@
   /* 시안 p58-day .sw 첫 펜 색(남색). 획 색 값과 같다. */
   --color-odok-pen-navy: #1d2a52;
   /* 노트 보기 바탕(시안 note-view.html:7 body background) */
-  --color-odok-note-bg: #f3f0eb;
+  --color-odok-note-bg: #f5f5f5;
   /* 시안 t-student.html:50 .pn.no(최근 노트 "확인 전") */
   --color-odok-unseen-bg: #fff8c9;
   /* 시안 note-view.html .lessonadd(노트 쓰기 · 수업에서 반영) */
-  --color-odok-lesson-bg: #fffbe8;
-  --color-odok-lesson-line: #e8c45a;
-  --color-odok-lesson-label: #9a6a00;
-  --color-odok-invite: #fffaf6; /* 시안 library.html .inv 바탕 */
+  --color-odok-lesson-bg: #f9f9f9;
+  --color-odok-lesson-line: #d4d4d4;
+  --color-odok-lesson-label: var(--gray-9);
+  --color-odok-invite: #f9f9f9; /* 시안 library.html .inv 바탕 */
   /* 시안 level.html .rx-plan 윗줄 2·3·4번 */
-  --color-odok-plan-2: #ef8a62;
-  --color-odok-plan-3: #f2b59a;
+  --color-odok-plan-2: var(--tree-progress);
+  --color-odok-plan-3: var(--orange-4);
   --color-odok-plan-4: #2f7d57;
   /* 시안 declare.html:30 .upload-hero 그라데이션·점선(자기선언 사진 올리기 카드) */
-  --color-odok-hero-from: #201c1a;
-  --color-odok-hero-to: #4c3329;
+  --color-odok-hero-from: var(--odok-ink);
+  --color-odok-hero-to: var(--odok-ink-hover);
   /* 시안 _edge.js .ed-bar-warn: 끊김 안내 띠(크림 바탕·갈색 글·옅은 밑줄) */
   --color-odok-warn-bg: #fff6e5;
   --color-odok-warn-text: #7a4b00;
   --color-odok-warn-line: #f0d9a8;
-  --color-odok-hero-line: #ffb38e;
+  --color-odok-hero-line: var(--tree-progress);
   /* 교무실 오른쪽 칸(시안 t-room.html .gr 320) */
   --spacing-office-aside: 320px;
 
@@ -154,7 +154,7 @@
   --radius-odok-intro: 18px;
   --text-odok-go: 18px; /* 시작 단추 1023 이하 */
   --text-odok-go-lg: 21px; /* 시작 단추 1024 이상 */
-  --color-odok-go-lock: #f1efeb; /* 잠긴 시작 단추 바탕 */
+  --color-odok-go-lock: #f3f3f3; /* 잠긴 시작 단추 바탕 */
   --text-odok-card-head: 19px; /* 받는 학생 카드 제목 · 결제 상품 이름 */
 
   /* 받은 것 가로 흐름 칸(D-04·D-05) */
@@ -316,11 +316,11 @@ body:has([data-odok-shell]) [data-root-content] {
   --text-public-gnb-sm: 14.5px;
   --text-public-gnb-login: 15px;
   --font-weight-public-gnb: 750;
-  --color-public-paper: #fbfaf7;
-  --color-public-line: #e7e2db;
+  --color-public-paper: #ffffff;
+  --color-public-line: #e5e5e5;
   /* 시안 home.html .cv·.sbx 바탕, .c16 .im 바탕 · 커뮤니티 그림 모서리 · 날짜·작성자 글자 */
-  --color-public-tint: #f1ede4;
-  --color-public-note: #f3efe4;
+  --color-public-tint: #f5f5f5;
+  --color-public-note: #f5f5f5;
   --radius-odok-shot: 14px;
   --text-public-meta: 13.5px;
   --text-public-quote: 16.5px; /* 홈 자기선언 카드 문장(시안 .dcl b) */
@@ -443,8 +443,8 @@ body:has([data-testid='public-home-cta']) [data-root-content] {
   --text-odok-how-title-mobile: 28px;
   --text-odok-how-step: 30px; /* 시안 .hs h3 */
   --text-odok-how-step-mobile: 24px;
-  --color-odok-why-bg: #fbf8ef; /* 시안 --note: 자기선언 '공개하면 왜 좋은가요' 칸 */
-  --color-odok-switch-off: #d6d2ca; /* 시안 declare.html .pub .sw 꺼짐 */
+  --color-odok-why-bg: #f9f9f9; /* 시안 --note: 자기선언 '공개하면 왜 좋은가요' 칸 */
+  --color-odok-switch-off: var(--gray-4); /* 시안 declare.html .pub .sw 꺼짐 */
 }
 
 /* 풀이 화면 '전체 화면'(시안 solve.html setFull): 왼쪽 메뉴·위 막대·아래 탭을 걷고 내용이 화면 전부를 쓴다(QA N-3). */
@@ -482,35 +482,15 @@ html[data-paper-focus='true'] [data-shell-body] {
   line-height: 1.5; /* 시안 body line-height 1.5 (아이콘 20 + 간격 2 + 글자 19.5 가 64 안에 가운데) */
 }
 
-/* 주색 버튼 배경·켜진 글자(odok-cta)는 _shell.css 를 쓰는 학생·선생님 셸이 --acc-deep. 공개 화면은 legacy 시안이라 #d13800 그대로(코디네이터 12-11, 12-21 C1). */
-[data-odok-shell][data-private-role='student'],
-[data-odok-shell][data-private-role='ROLE_STUDENT'],
-[data-odok-shell][data-private-role='ROLE_TEACHER'] {
-  /* 시안은 강조색(--acc #e24a1b: 진행 막대·고리·핀·배지·그래프)과 단추색(--acc-deep #b8380f: 주요 단추·켜진 메뉴 글자)을 나눠 쓴다(QA C1).
-     단추·켜진 글자는 odok-cta, 그 밖의 orange-9 는 강조색. 선생님 옛 시안 3화면(t.thome·t.tbest·t.tmy)은 #d13800 한 색이라 이 범위에서 조금 다르다. */
-  --color-orange-9: var(--odok-acc);
-  --color-odok-cta: var(--odok-acc-deep);
-}
 [data-odok-shell][data-private-role='student'],
 [data-odok-shell][data-private-role='ROLE_STUDENT'] {
   /* 보조 글자색: 시안 --mute rgb(107,114,128) = gray-9 (QA C-3, 앱 gray-8 #7c7c7c 가 20곳에서 달랐다). */
   --color-gray-8: var(--gray-9);
 }
 
-/* 공개 홈(시안 home.html): 주요 단추 #b8380f, 제목 강조 #e24a1b. 머리·아래 고정 단추까지 body 범위(QA pub.home).
-   커뮤니티·노트·고민상담은 강조색만 #e24a1b(pub.feed·pub.note·pub.worry). pub.sales·pub.ebook·pub.login 은 #d13800 그대로. */
+/* 색 값은 globals.css 한 벌을 쓴다(D-193). 화면마다 주색을 덮어쓰지 않는다. */
 body:has([data-odok-home]) {
-  --color-odok-cta: var(--odok-acc-deep);
-  --color-orange-9: var(--odok-acc);
-  /* 시안 home.html:93 body 바탕 #fbfaf7(다른 화면의 --bg 와 다르다) */
   background-color: var(--color-public-paper);
-}
-body:has([data-odok-accent]) {
-  --color-orange-9: var(--odok-acc);
-}
-/* 비회원 /level(시안 level.anon): 강조는 위 data-odok-accent, 로그인·주요 단추는 #b8380f. */
-body:has([data-odok-level]) {
-  --color-odok-cta: var(--odok-acc-deep);
 }
 
 /* 시안 today.html·p58-day.html:7 은 body 바탕이 흰색이다(그 밖 화면은 _shell.css 의 --bg 베이지). 이 두 화면 루트의 data-odok-white 가 학생 셸 바탕을 흰색으로 바꾼다. */
@@ -539,10 +519,10 @@ body:has([data-sticky-action-bar]) {
 /* 시안 perf.html `.lt`·`.lt::before`·`.lt::after`: 선생님 편지지와 왼쪽 세로줄, 오른쪽 위 도장. */
 .odok-letter {
   position: relative;
-  background: #fffaf0;
-  border: 1px solid #eadfc8;
+  background: var(--gray-1);
+  border: 1px solid var(--gray-3);
   border-radius: 3px;
-  box-shadow: 0 10px 24px rgb(80 60 20 / 10%);
+  box-shadow: 0 10px 24px rgb(26 26 26 / 10%);
 }
 .odok-letter::before {
   content: '';
@@ -619,10 +599,10 @@ body:has([data-sticky-action-bar]) {
 
 /* 시안 perf.html:86 `.kp`: 주별 막대의 백지 풀이 색. orange-5 는 시안보다 분홍이다. */
 .odok-bar-solve {
-  background: #f6a07c;
+  background: var(--tree-progress);
 }
 .odok-bar-review {
-  background: #c9c4bc;
+  background: var(--gray-4);
 }
 
 /* 선생님 교무실 두 열 격자: 시안 t-room .room-grid · .room-stack 간격 16, .room-card 모서리 18, h2 17px 900. */

@@ -38,7 +38,7 @@ export const AppTabBar = ({
             aria-current={active ? 'page' : undefined}
             className={cn(
               'text-odok-tab flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 font-bold transition-colors duration-100 active:opacity-90',
-              active ? 'text-odok-cta' : 'text-gray-8'
+              active ? 'text-odok-cta [&_svg]:text-odok-key' : 'text-gray-8'
             )}
           >
             <NavIcon

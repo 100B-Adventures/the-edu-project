@@ -24,11 +24,16 @@ const buttonVariants = cva(
       variant: {
         primary: cn(
           'border-odok-cta bg-odok-cta text-white',
-          'hover:brightness-90 active:brightness-75'
+          'hover:bg-odok-ink-hover active:bg-odok-ink-press'
+        ),
+        // 화면에서 꼭 눌러야 할 행동 하나(D-193). 흰 글자 대비 3.2 라 16px 굵은 글자 이상.
+        key: cn(
+          'border-odok-key bg-odok-key text-base! font-bold text-white',
+          'hover:bg-odok-key-hover active:bg-odok-key-press'
         ),
         secondary: cn(
-          'border-odok-cta bg-white text-odok-cta',
-          'hover:bg-orange-1 active:bg-orange-2'
+          'border-gray-4 bg-white text-text-main',
+          'hover:bg-gray-1 active:bg-gray-2'
         ),
         outlined: cn(
           'border-line-line2 bg-white text-text-main',

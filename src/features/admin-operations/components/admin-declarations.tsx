@@ -103,7 +103,7 @@ export const AdminDeclarations = () => {
                   type="button"
                   data-testid="admin-declaration-approve"
                   disabled={review.isPending}
-                  className="border-orange-11 bg-orange-10 min-h-11 rounded-lg border px-4 text-xs font-extrabold whitespace-nowrap text-white disabled:opacity-50"
+                  className="border-odok-cta bg-odok-cta min-h-11 rounded-lg border px-4 text-xs font-extrabold whitespace-nowrap text-white disabled:opacity-50"
                   onClick={() =>
                     review.mutate({ id: item.id, action: 'approve' })
                   }

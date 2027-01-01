@@ -19,7 +19,7 @@ export const LevelIntroHeading = () => (
   <h1 className="font-display-intro text-text-main max-narrow:text-[length:min(var(--type-display-intro-size),11.1cqw)] @min-intro-title:text-[length:var(--type-display-intro-size)] text-[length:min(var(--type-display-intro-size),11.2cqw)]">
     25분 뒤,
     <br />
-    <em className="text-orange-9 whitespace-nowrap not-italic">
+    <em className="text-odok-acc whitespace-nowrap not-italic">
       내 풀이가 리포트가 돼요
     </em>
   </h1>
@@ -286,6 +286,7 @@ export const LevelIntro = ({
           <Button
             onClick={onStart}
             disabled={!ready}
+            variant="key"
             size="intro"
           >
             {ready

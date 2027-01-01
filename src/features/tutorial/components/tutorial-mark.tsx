@@ -57,7 +57,7 @@ export const TutorialMark = ({ selector }: { selector: string }) => {
       style={box}
     >
       <span className="border-odok-acc ring-odok-acc/15 rounded-card absolute -inset-1.5 animate-pulse border-2 ring-6 motion-reduce:animate-none" />
-      <span className="bg-odok-acc-deep ring-odok-acc-deep/20 absolute -top-1.5 -right-2.5 size-3.5 animate-pulse rounded-full ring-5 motion-reduce:animate-none" />
+      <span className="bg-odok-acc ring-odok-acc/20 absolute -top-1.5 -right-2.5 size-3.5 animate-pulse rounded-full ring-5 motion-reduce:animate-none" />
     </div>,
     document.body
   );

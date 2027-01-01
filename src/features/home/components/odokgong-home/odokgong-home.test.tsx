@@ -70,7 +70,7 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     expect(screen.getByTestId('home-hero-accent')).toHaveTextContent(
       '성적은 왜 그대로일까'
     );
-    expect(screen.getByTestId('home-hero-accent')).toHaveClass('text-orange-9');
+    expect(screen.getByTestId('home-hero-accent')).toHaveClass('text-odok-acc');
   });
 
   test('HM-HERO-2 주 버튼은 레벨 테스트, 보조 버튼은 프로그램 보기이고 자기선언 쓰기는 없다', () => {
@@ -84,10 +84,13 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
       })
     ).toBeInTheDocument();
     expect(screen.queryByText('자기선언 쓰기')).not.toBeInTheDocument();
-    // 시안 home.html .ghost: 보조 버튼 글자·테두리는 진한 주황(--acc-deep)
+    // D-193: 주 버튼 옆 보조 버튼은 검정 글자와 회색 선, 주 버튼만 주황
     expect(
       screen.getByRole('link', { name: '58일 프로그램 보기' })
-    ).toHaveClass('text-odok-cta', 'border-odok-cta');
+    ).toHaveClass('text-gray-12', 'border-gray-4');
+    expect(
+      screen.getByRole('link', { name: '58일 레벨 테스트 받기' })
+    ).toHaveClass('bg-odok-key');
   });
 
   test('HM-SEC-2 영상·칼럼은 1024 부터 두 열이고 칸 사이에 선이 있다(시안 home.html .med)', () => {

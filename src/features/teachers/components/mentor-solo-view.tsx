@@ -22,7 +22,7 @@ export function MentorSoloView() {
         <div className="mt-12 flex flex-col items-center gap-6 text-center md:flex-row md:items-start md:gap-10 md:text-left">
           <div
             data-asset-slot="mentor-real-photo"
-            className="border-line-line1 relative h-49 w-42 shrink-0 overflow-hidden rounded-xl border bg-gradient-to-b from-[#FCFBFA] to-[#FFE7E2]"
+            className="border-line-line1 from-gray-1 to-orange-1 relative h-49 w-42 shrink-0 overflow-hidden rounded-xl border bg-gradient-to-b"
           >
             <Image
               src="/character/img_coming_soon01.png"

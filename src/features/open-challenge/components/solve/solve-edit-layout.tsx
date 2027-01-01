@@ -327,6 +327,7 @@ export const SolveEditLayout = ({
               )}
             </p>
             <Button
+              variant="key"
               onClick={onSubmit}
               // 답을 안 골라도 눌린다(시안은 늘 주황). 누르면 보기 줄로 가서 '답을 먼저 선택해 주세요' 를 알린다.
               disabled={isSubmitting || !online || photoBlocked}
@@ -343,7 +344,7 @@ export const SolveEditLayout = ({
               className={cn(
                 'max-shell:w-full shell:ml-auto shrink-0',
                 !online &&
-                  'disabled:bg-odok-cta disabled:border-odok-cta disabled:text-white disabled:opacity-55'
+                  'disabled:bg-odok-key disabled:border-odok-key disabled:text-white disabled:opacity-55'
               )}
             >
               {isSubmitting

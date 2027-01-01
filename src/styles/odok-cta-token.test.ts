@@ -5,45 +5,32 @@ import { describe, expect, it } from 'vitest';
 const css = (name: string) =>
   readFileSync(join(process.cwd(), 'src/styles', name), 'utf8');
 
-/** 시안 v3.1.13 _shell.css: --acc #e24a1b(강조), --acc-deep #b8380f(단추·켜진 글자). QA C1. */
-describe('odok-cta 토큰 (시안 --acc / --acc-deep 분리)', () => {
-  it('CTA-1 시안 두 색 값이 그대로 있다', () => {
+/** D-193(2027-01-01, 색 비교판 L1): 주 행동 하나만 주황, 그 밖의 큰 버튼은 검정. */
+describe('색 토큰 (주황 key / 검정 cta / 작은 주황 글자)', () => {
+  it('CTA-1 L1 색 값', () => {
     const g = css('globals.css');
-    expect(g).toMatch(/--odok-acc:\s*#e24a1b;/);
-    expect(g).toMatch(/--odok-acc-deep:\s*#b8380f;/);
+    expect(g).toMatch(/--odok-acc:\s*#ff5500;/);
+    expect(g).toMatch(/--odok-key:\s*#ff5500;/);
+    expect(g).toMatch(/--odok-ink:\s*#1a1a1a;/);
+    expect(g).toMatch(/--odok-acc-text:\s*#de3500;/);
+    expect(g).toMatch(/--system-background:\s*#ffffff;/);
   });
 
-  it('CTA-2 기본 odok-cta 는 orange-9(공개 화면 옛 시안 #d13800)', () => {
+  it('CTA-2 큰 버튼 odok-cta 는 검정', () => {
     expect(css('globals.css')).toMatch(
-      /--color-odok-cta:\s*var\(--orange-9\);/
+      /--color-odok-cta:\s*var\(--odok-ink\);/
     );
   });
 
-  it('CTA-3 학생·선생님 셸은 odok-cta=acc-deep, orange-9=acc 로 나눈다', () => {
+  it('CTA-3 작은 주황 글자는 진한 값을 읽는다', () => {
+    expect(css('globals.css')).toMatch(
+      /--text-color-orange-9:\s*var\(--odok-acc-text\);/
+    );
+  });
+
+  it('CTA-4 셸·화면 범위에서 주색을 덮어쓰지 않는다', () => {
     const shell = css('mvp-h-shell.css');
-    const block = shell.match(
-      /\[data-odok-shell\]\[data-private-role='student'\],[^{]*ROLE_TEACHER'\]\s*\{([^}]*)\}/
-    );
-    expect(block).not.toBeNull();
-    expect(block![1]).toMatch(/--color-odok-cta:\s*var\(--odok-acc-deep\);/);
-    expect(block![1]).toMatch(/--color-orange-9:\s*var\(--odok-acc\);/);
-    expect(shell).not.toMatch(/--color-orange-9:\s*var\(--odok-acc-deep\)/);
-  });
-
-  it('CTA-4 공개 홈은 단추 #b8380f·강조 #e24a1b, 커뮤니티·고민상담은 강조만 #e24a1b', () => {
-    const shell = css('mvp-h-shell.css');
-    const home = shell.match(/body:has\(\[data-odok-home\]\)\s*\{([^}]*)\}/);
-    expect(home![1]).toMatch(/--color-odok-cta:\s*var\(--odok-acc-deep\)/);
-    expect(home![1]).toMatch(/--color-orange-9:\s*var\(--odok-acc\)/);
-    const acc = shell.match(/body:has\(\[data-odok-accent\]\)\s*\{([^}]*)\}/);
-    expect(acc![1]).toMatch(/--color-orange-9:\s*var\(--odok-acc\)/);
-    expect(acc![1]).not.toMatch(/odok-cta/);
-  });
-
-  it('CTA-5 비회원 /level 은 단추만 #b8380f 로 바꾼다', () => {
-    const level = css('mvp-h-shell.css').match(
-      /body:has\(\[data-odok-level\]\)\s*\{([^}]*)\}/
-    );
-    expect(level![1]).toMatch(/--color-odok-cta:\s*var\(--odok-acc-deep\)/);
+    expect(shell).not.toMatch(/--color-orange-9\s*:/);
+    expect(shell).not.toMatch(/--color-odok-cta\s*:/);
   });
 });
