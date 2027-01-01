@@ -50,7 +50,7 @@ tokens:
 | 코드 정본   | `mvp-front/src/styles/globals.css`                                                                                                                        |
 | 디자인 정본 | `../../prototypes/mvp-g-3역할-hub-v2.0.1-gpt-codex.html`                                                                                               |
 | 통합한 문서 | `docs/design-system-2.0.md`(2.0 톤·컴포넌트) · `docs/ui-guidelines.md §7`(색 우선순위) · `docs/mvp-g/design-spec-v24.2-gpt-codex-20260829-1054.md`(현행 수치 규격) |
-| 관련        | `docs/ui-guidelines.md`(UI 코딩 규칙) · `wiki/5-hubs/hub-design/design-system.md`(디자인 조직 관점 요약)                                                |
+| 관련        | `docs/ui-guidelines.md`(UI 코딩 규칙) · `wiki/brand/에셋.md`(브랜드 에셋)                                                |
 | 코드 갭     | `docs/mvp-g/design-system-conformance-gap.md`(과거 정합 갭 이력)                                                                                         |
 
 > **정본 위치 (2026-08-11 단일화)**
