@@ -16,7 +16,7 @@ const MIN_CHECK_INTERVAL_MS = 30_000;
 const POLL_INTERVAL_MS = 5 * 60_000;
 
 /**
- * 새 배포가 나오면 떠 있던 화면을 새 판으로 바꾼다.
+ * 새 배포가 나오면 떠 있던 화면을 새 버전으로 바꾼다.
  * 화면을 옮길 때는 한 번 새로고침한다. 그 화면에 머무는 동안(다시 앞으로 올 때·5분마다)은
  * 쓰던 글이 사라지지 않게 새로고침하지 않고 버튼만 보인다.
  */
@@ -86,7 +86,7 @@ export function StaleVersionReload() {
       className="rounded-card shadow-popover border-gray-3 p-card-pad gap-block-gap fixed inset-x-0 bottom-24 z-(--z-layer-loading) mx-auto flex w-fit items-center border bg-white"
     >
       <span className="font-body2-heading text-text-main">
-        새 판이 나왔어요
+        새 버전이 나왔어요
       </span>
       <Button
         variant="secondary"

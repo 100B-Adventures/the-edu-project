@@ -66,7 +66,7 @@ export default function AdminColumnDetailView({
   };
 
   if (isLoading) return <div>로딩 중...</div>;
-  if (isError || !data) return <div>데이터를 불러올 수 없습니다.</div>;
+  if (isError || !data) return <div>글을 불러올 수 없습니다.</div>;
 
   const content = parseEditorContent(data.resolvedContent.content);
 

@@ -9,7 +9,7 @@ type ConceptNoteRewardPanelProps = {
 };
 
 /* ─────────────────────────────────────────────────────
- * 보상 사슬 — 전 세그먼트 클리어 → 개념노트 슬롯 해제 → 다음 Day 오픈
+ * 보상 사슬 — 모든 구간 완료 → 개념노트 열림 → 다음 Day 오픈
  *  (frd-v2 §4.1·4.2, 보상은 시청이 아니라 능동 행위에만)
  *  개념노트 실제 작성·제출(daily_submission, api-contract-v2 P3)은
  *  이 슬라이스 범위 밖이라 슬롯 해제 상태 표시까지만 구현한다.
@@ -46,11 +46,11 @@ export const ConceptNoteRewardPanel = ({
             unlocked ? 'text-key-color-primary' : 'text-text-main'
           )}
         >
-          {unlocked ? '개념노트 슬롯이 열렸어요' : '개념노트 슬롯 잠김'}
+          {unlocked ? '개념노트를 쓸 수 있어요' : '구간을 모두 마치면 개념노트를 쓸 수 있어요'}
         </span>
         <span className="font-caption-normal text-text-sub2">
           {unlocked
-            ? '전 세그먼트를 클리어했어요. 개념노트를 쓰면 다음 Day가 열려요.'
+            ? '모든 구간을 마쳤어요. 개념노트를 쓰면 다음 Day가 열려요.'
             : '끝까지 재생해도 열리지 않아요. 모든 체크포인트를 맞혀야 열려요.'}
         </span>
       </div>

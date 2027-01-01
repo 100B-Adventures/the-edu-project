@@ -457,7 +457,7 @@ export const AiCoachPanel = ({
           setMessages((previousMessages) => [
             ...previousMessages,
             createAiMessage(
-              '지금은 AI 코치 응답을 불러오지 못했어요. 잠시 후 다시 보내주세요.'
+              '지금은 AI 코치의 답을 불러오지 못했어요. 잠시 후 다시 보내주세요.'
             ),
           ]);
           setStatus('WAITING_ANSWER');

@@ -12,7 +12,7 @@ test('TC-BOARD-OVERFLOW-001 390폭 /board는 가로 넘침이 없다', async ({
   await expect
     .poll(() => page.getByTestId('column-card').count())
     .toBeGreaterThanOrEqual(3);
-  await expect(page.getByText('데이터를 불러올 수 없습니다.')).toHaveCount(0);
+  await expect(page.getByText('글을 불러올 수 없습니다.')).toHaveCount(0);
 
   const dimensions = await page.evaluate(() => ({
     clientWidth: document.documentElement.clientWidth,

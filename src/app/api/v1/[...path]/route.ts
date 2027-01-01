@@ -168,6 +168,9 @@ async function handleRequest(
         : { code, message, data: errorData },
       { status: backendResponse.status }
     );
+    // 429 의 남은 초(Retry-After)는 화면이 다시 누를 때를 알리는 데 쓴다.
+    const retryAfter = backendResponse.headers.get('Retry-After');
+    if (retryAfter) errorResponse.headers.set('Retry-After', retryAfter);
     // 에러 응답에도 쿠키 적용 (리프레시 토큰 등)
     applySetCookies(backendResponse, errorResponse);
     applyAdminReturnCookieForBff(backendResponse, errorResponse);

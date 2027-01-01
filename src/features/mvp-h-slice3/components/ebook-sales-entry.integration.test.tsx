@@ -123,7 +123,7 @@ describe('공개 전자책 진입: 다시 묻는 동안 화면', () => {
     expect(api.member).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeDisabled();
     expect(
-      screen.getByText('세션 정보를 불러오는 데 실패했습니다.')
+      screen.getByText('로그인 정보를 불러오는 데 실패했습니다.')
     ).toBeVisible();
   });
 
@@ -174,7 +174,7 @@ describe('공개 전자책 진입: 다시 물은 조회가 끝내 안 올 때', 
     renderEntry(true);
     await retryTwice('다시 시도', api.member);
     expect(
-      screen.getByText('세션 정보를 불러오는 데 실패했습니다.')
+      screen.getByText('로그인 정보를 불러오는 데 실패했습니다.')
     ).toBeVisible();
 
     await act(async () => {

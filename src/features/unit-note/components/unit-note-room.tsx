@@ -231,7 +231,7 @@ export const UnitNoteRoom = ({
               필기를 불러오지 못했어요
             </h1>
             <p className="font-body2-normal text-red-9 mt-2 leading-relaxed">
-              저장된 필기는 서버에 그대로 있습니다. 지금 화면에만 안 뜬 상태라
+              저장된 필기는 그대로 있습니다. 지금 화면에만 안 뜬 상태라
               새로 쓰면 덮어쓸 위험이 있어 펜을 잠갔습니다.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -358,7 +358,7 @@ export const UnitNoteRoom = ({
               </div>
               <p className="font-caption-normal text-gray-8 mt-1">
                 {unitSort === 'RECENT'
-                  ? '노트가 많은 단원이 위입니다. 행을 누르면 그 단원 노트가 아래에 뜹니다.'
+                  ? '노트가 많은 단원이 위입니다. 단원을 누르면 그 단원 노트가 아래에 뜹니다.'
                   : '숙련도가 낮은 단원이 위입니다. 여기부터 정리하면 됩니다.'}
               </p>
               <div className="mt-4 flex flex-col">

@@ -219,7 +219,7 @@ export const CheckoutCodeBox = ({
       </p>
     ) : (
       <p className="font-caption-normal text-gray-9 mt-content-gap">
-        친구 코드가 입력됐어요. 최종 적용 여부와 금액은 서버에서 확인해요.
+        친구 코드가 입력됐어요. 적용 여부와 최종 금액은 결제할 때 확인해요.
       </p>
     )}
   </Card>

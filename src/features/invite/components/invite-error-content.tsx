@@ -29,8 +29,8 @@ const reasonText: Record<ErrorReason, { title: string; description: string }> =
       description: '초대 링크 활성화 여부를 확인해주세요.',
     },
     INVALID_LINK: {
-      title: '유효하지 않은 링크입니다.',
-      description: '',
+      title: '쓸 수 없는 링크예요',
+      description: '링크를 보낸 선생님께 다시 받아 주세요.',
     },
   };
 

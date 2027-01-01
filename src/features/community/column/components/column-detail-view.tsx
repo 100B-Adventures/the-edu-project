@@ -48,7 +48,7 @@ export default function ColumnDetailView({
   const isError = isPrivate ? privateError : publicError;
 
   if (isLoading) return <div>로딩 중...</div>;
-  if (isError && !data) return <div>데이터를 불러올 수 없습니다.</div>;
+  if (isError && !data) return <div>글을 불러올 수 없습니다.</div>;
   if (!data) return null;
 
   const content = parseEditorContent(data.resolvedContent.content);

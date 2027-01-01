@@ -29,7 +29,7 @@ export const TeacherHomeworkDetail = ({
   );
 
   if (isPending) return <MiniSpinner />;
-  if (!data) return <div>데이터가 없습니다.</div>;
+  if (!data) return <div>과제가 없습니다.</div>;
 
   return (
     <>
