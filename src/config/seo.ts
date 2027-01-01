@@ -34,6 +34,9 @@ export const buildSeoRedirects = (): Redirects => [
     destination: '/teachers/rene-t',
     statusCode: 301,
   },
+  // 광고 착지 주소(2027-01-02). 착지가 바뀔 수 있어 임시 이동이고, 쿼리(utm)는 Next 가 그대로 넘긴다.
+  { source: '/winter', destination: '/program', statusCode: 307 },
+  { source: '/g2', destination: '/program', statusCode: 307 },
 ];
 
 export const buildNoindexHeaders = (appEnvironment: AppEnvironment): Headers =>

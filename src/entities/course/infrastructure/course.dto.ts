@@ -40,6 +40,9 @@ const CourseDetailDtoSchema = z
     isPublished: z.boolean().optional(),
     published: z.boolean().optional(),
     lessonCount: z.number().optional().default(0),
+    // 화면과 서버가 따로 배포될 수 있어 없어도 읽는다.
+    paymentRequired: z.boolean().optional(),
+    productPath: z.string().nullable().optional(),
   })
   .transform((raw) => ({
     courseId: raw.courseId,
@@ -50,6 +53,8 @@ const CourseDetailDtoSchema = z
     freeLessonCount: raw.freeLessonCount,
     isPublished: PublishedSchema.parse(raw.isPublished ?? raw.published),
     lessonCount: raw.lessonCount,
+    paymentRequired: raw.paymentRequired ?? false,
+    productPath: raw.productPath ?? null,
   }));
 
 /* ─────────────────────────────────────────────────────

@@ -5,6 +5,7 @@ import type {
   WrongAnswerReviewResult,
 } from '@/entities/wrong-answer/types';
 import { api } from '@/shared/api';
+import { trackReviewSubmit } from '@/shared/lib/analytics/funnel';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 
 import { dto, payload } from './wrong-answer.dto';
@@ -41,7 +42,9 @@ const reviewWrongAnswer = async (
     `/student/wrong-answers/${id}/reviews`,
     validated
   );
-  return unwrapEnvelope(response, dto.reviewResult);
+  const result = unwrapEnvelope(response, dto.reviewResult);
+  trackReviewSubmit(id, result.reviewNo);
+  return result;
 };
 
 /** 승인 디자인 v22 `sReviewOk` 3219 `질문 남기기` — 학생이 선생님 코멘트에 되묻는다. */

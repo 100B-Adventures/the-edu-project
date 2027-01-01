@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { useCoreCurrentMember } from '@/entities/member';
 import { resolveSessionLoginDestination } from '@/features/auth/lib/redirect';
+import { syncFunnelMember } from '@/shared/lib/analytics/funnel';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { useMemberStore } from '@/store';
 
@@ -19,6 +20,7 @@ export const useCurrentMember = (initialHasSession: boolean) => {
     // 로그인 상태 처리
     if (query.data) {
       setMember(query.data);
+      syncFunnelMember(query.data.id);
       if (window.location.pathname === '/login') {
         const params = new URLSearchParams(window.location.search);
         router.replace(

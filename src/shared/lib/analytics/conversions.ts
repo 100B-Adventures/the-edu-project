@@ -1,10 +1,10 @@
 import { isAdBlockedUrl, isAdEligibleSignUpRole } from './ad-pixels';
+import { firstTouchParams } from './first-touch';
 
 /*
  * 광고 전환 이벤트 한 곳. Meta 픽셀·당근 픽셀·GA4 로 같은 전환을 보낸다.
  * 개인정보(이메일·전화·이름·생년)는 어떤 매체에도 넘기지 않는다.
- * Purchase 는 없다: 실결제 승인은 PG 미정이라 스텁이고 주문 생성까지만 있다(course-tier-section.tsx).
- * 결제 승인이 생기면 서버 확정 금액으로 여기에 추가한다.
+ * 상품 조회·주문·구매·첫 학습 행동은 GA4 로만 보내며 funnel.ts 에 있다.
  */
 declare global {
   interface Window {
@@ -52,7 +52,9 @@ export const trackSignUpConversion = (
     safely(() => window.fbq?.('track', 'CompleteRegistration'));
     safely(() => window.karrotPixel?.track('CompleteRegistration'));
   }
-  safely(() => window.gtag?.('event', 'sign_up', { method }));
+  safely(() =>
+    window.gtag?.('event', 'sign_up', { method, ...firstTouchParams() })
+  );
 };
 
 export const trackLeadConversion = (

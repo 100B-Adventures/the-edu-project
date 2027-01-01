@@ -10,7 +10,7 @@ import { Check, Gift } from 'lucide-react';
 export const LEVEL_WHO = [
   '매일 개념노트를 직접 쓸 학생',
   '모르는 문제를 끝까지 풀 학생',
-  '58일 동안 매일 30분 이상',
+  '매일 30분 이상',
 ] as const;
 
 export const LevelIntroHeading = () => (
@@ -175,7 +175,7 @@ const LevelResultPreview = ({ cohortText }: { cohortText?: string | null }) => (
           </span>
         ))}
       </div>
-      <h4 className="font-body2-heading text-text-main">58일 동안 바꿀 것 3</h4>
+      <h4 className="font-body2-heading text-text-main">먼저 바꿀 것 3</h4>
       <ol className="gap-content-gap flex flex-col">
         {[
           ['정의 한 줄로 다시 쓰기', '새 개념마다 내 말로'],

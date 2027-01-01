@@ -10,14 +10,14 @@ const labels = (items: { label: string; tabLabel?: string }[], tab = false) =>
 describe('FL-33 역할별 사이드·하단 탭이 시안 3.1.9 NAV 와 같다', () => {
   const base = { sliceOneEnabled: true, capabilities: SHELL_CAPABILITIES };
 
-  test('T-FL33-FREE 혼자 하는 학생: 하단 탭 = 내 학습·노트·N회독·성과·58일 순서', () => {
+  test('T-FL33-FREE 혼자 하는 학생: 하단 탭 = 내 학습·노트·N회독·성과·레벨 테스트 순서', () => {
     const nav = buildShellNav({ ...base, role: 'ROLE_STUDENT', track: 'FREE' });
     expect(labels(nav.tabs, true)).toEqual([
       '내 학습',
       '노트',
       'N회독',
       '성과',
-      '58일',
+      '레벨 테스트',
     ]);
     expect(labels(nav.sidebar)).toEqual([
       '내 학습',

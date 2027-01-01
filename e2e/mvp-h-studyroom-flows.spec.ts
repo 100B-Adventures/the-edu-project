@@ -118,22 +118,34 @@ test('흐름 t.room: 교무실 진입 → 탭 → 프리뷰 → 학생 초대하
     await shot(page, 't-room-2-tabs')
   );
 
-  // 학생 초대하기: 서랍에 있을 수 있다.
-  const invite = page.getByRole('button', { name: '학생 초대하기' });
+  // 초대 단추: 서랍에 있을 수 있다. 새 화면 스위치가 켜진 앱은 "학생 초대"(창), 꺼진 앱은 "학생 초대하기"(바로 복사).
+  const invite = page.getByRole('button', {
+    name: /^(학생 초대|학생 초대하기)$/,
+  });
   if (!(await invite.isVisible().catch(() => false))) {
     await page.getByRole('button', { name: '방 관리' }).click();
   }
   await expect(invite).toBeVisible({ timeout: 45000 });
   await expect(invite).toBeEnabled({ timeout: 45000 });
+  const opensDialog = (await invite.innerText()).trim() === '학생 초대';
   await invite.click();
-  await expect(page.getByTestId('study-room-invite-result')).toContainText(
-    '복사했어요'
-  );
+  if (opensDialog) {
+    const dialog = page.getByRole('dialog', { name: '학생 초대' });
+    await dialog.getByRole('button', { name: '링크 복사' }).click();
+    await expect(
+      page.getByText('링크를 복사했어요. 학생에게 보내 주세요')
+    ).toBeVisible();
+  } else {
+    await expect(page.getByTestId('study-room-invite-result')).toContainText(
+      '복사했어요'
+    );
+  }
   await step(
     't.room',
-    '학생 초대하기 누름(복사 성공)',
+    '학생 초대 누름(복사 성공)',
     await shot(page, 't-room-3-invite-ok')
   );
+  if (opensDialog) await page.keyboard.press('Escape');
 
   // 복사 거부: 처리 안 된 오류 없이 링크를 보인다.
   await page.evaluate(() => {
@@ -143,15 +155,23 @@ test('흐름 t.room: 교무실 진입 → 탭 → 프리뷰 → 학생 초대하
     });
   });
   await invite.click();
-  await expect(page.getByTestId('study-room-invite-result')).toContainText(
-    '복사하지 못했어요'
-  );
-  await expect(page.getByLabel('학생 초대 링크')).toHaveValue(
-    /\/invite\?token=/
-  );
+  if (opensDialog) {
+    const dialog = page.getByRole('dialog', { name: '학생 초대' });
+    await dialog.getByRole('button', { name: '링크 복사' }).click();
+    await expect(
+      dialog.getByText(/^https?:\/\/.+\/invite\?token=/)
+    ).toBeVisible();
+  } else {
+    await expect(page.getByTestId('study-room-invite-result')).toContainText(
+      '복사하지 못했어요'
+    );
+    await expect(page.getByLabel('학생 초대 링크')).toHaveValue(
+      /\/invite\?token=/
+    );
+  }
   await step(
     't.room',
-    '학생 초대하기 누름(복사 거부 → 링크 표시)',
+    '학생 초대 누름(복사 거부 → 링크 표시)',
     await shot(page, 't-room-4-invite-denied')
   );
   expect(probe.pageErrors, '처리 안 된 오류').toEqual([]);

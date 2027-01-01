@@ -6,6 +6,7 @@ import type {
 } from '@/entities/study-room/types';
 import { api } from '@/shared/api';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
+import type { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 import { CommonResponse } from '@/types';
 
 import { factory } from '../core/room.factory';
@@ -45,19 +46,28 @@ export const studyRoomRepository = {
       return factory.teacher.list(parsed.data);
     },
 
-    getInvitationToken: async (studyRoomId: number) => {
+    getInvitationToken: async (
+      studyRoomId: number,
+      config?: typeof OWN_NOTICE
+    ) => {
       const response = await api.private.get(
-        `/teacher/study-rooms/${studyRoomId}/invitation`
+        `/teacher/study-rooms/${studyRoomId}/invitation`,
+        ...(config ? [config] : [])
       );
       return unwrapEnvelope(response, dto.teacher.inviteToken);
     },
 
-    toggleInvitation: async (studyRoomId: number, enabled: boolean) => {
+    toggleInvitation: async (
+      studyRoomId: number,
+      enabled: boolean,
+      config?: typeof OWN_NOTICE
+    ) => {
       const response = await api.private.put(
         `/teacher/study-rooms/${studyRoomId}/invitation`,
         {
           enabled,
-        }
+        },
+        ...(config ? [config] : [])
       );
       return unwrapEnvelope(response, dto.teacher.inviteToken);
     },

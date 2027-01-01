@@ -35,8 +35,10 @@ describe('GEO-10 운영 밖 noindex', () => {
 describe('GEO-01·05 301', () => {
   const rules = buildSeoRedirects();
 
-  it('전부 301 이고 www 넘김은 www 호스트에만 건다', () => {
-    for (const rule of rules) expect(rule).toHaveProperty('statusCode', 301);
+  it('검색 주소 정리는 전부 301 이고 www 넘김은 www 호스트에만 건다', () => {
+    const adLandings = ['/winter', '/g2'];
+    for (const rule of rules.filter((r) => !adLandings.includes(r.source)))
+      expect(rule).toHaveProperty('statusCode', 301);
     const wwwRules = rules.filter((rule) =>
       rule.destination.startsWith('https://hongong.today')
     );
@@ -44,6 +46,18 @@ describe('GEO-01·05 301', () => {
     for (const rule of wwwRules)
       expect(rule.has?.[0]).toHaveProperty('value', 'www.hongong.today');
   });
+
+  it.each(['/winter', '/g2'])(
+    '광고 착지 %s 는 /program 으로 임시 이동한다',
+    (source) => {
+      // 목적지에 쿼리를 적지 않아야 Next 가 들어온 utm 을 그대로 넘긴다.
+      expect(rules).toContainEqual({
+        source,
+        destination: '/program',
+        statusCode: 307,
+      });
+    }
+  );
 
   it('옛 실명 주소를 새 주소로 보낸다', () => {
     expect(rules).toContainEqual({

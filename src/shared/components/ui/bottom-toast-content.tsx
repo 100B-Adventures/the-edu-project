@@ -19,6 +19,8 @@ interface BottomToastContentProps {
   avoidPhoto?: boolean;
   /** 닫기 X 를 두지 않는다. */
   plain?: boolean;
+  /** 글에 초대 토큰 같은 값이 든 알림이다. 세션 녹화에서 가린다. */
+  sensitive?: boolean;
 }
 
 /** 고른 사진 둘레에 비워 둘 폭: 손잡이(점 12px, 누르는 자리 44px)와 사진 위 메뉴(44px)가 들어간다. */
@@ -69,7 +71,7 @@ const CloseButton = ({ closeToast }: { closeToast?: () => void }) => {
     <button
       type="button"
       onClick={closeToast}
-      className="pointer-events-auto -my-2 -mr-2 inline-flex size-touch-min shrink-0 items-center justify-center text-white/60 tablet:my-0 tablet:size-6 hover:opacity-80"
+      className="size-touch-min tablet:my-0 tablet:size-6 pointer-events-auto -my-2 -mr-2 inline-flex shrink-0 items-center justify-center text-white/60 hover:opacity-80"
       aria-label="닫기"
     >
       <X
@@ -86,6 +88,7 @@ export const BottomToastContent = ({
   closeToast,
   avoidPhoto,
   plain,
+  sensitive,
 }: BottomToastContentProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const [shift, setShift] = useState(0);
@@ -125,9 +128,12 @@ export const BottomToastContent = ({
       data-testid="bottom-toast"
       data-placement={shift < 0 ? 'top' : 'bottom'}
       style={shift ? { transform: `translateY(${shift}px)` } : undefined}
-      className="bg-text-main shadow-odok-2 pointer-events-none flex w-max max-w-[min(20.5rem,calc(100vw-2rem))] items-center gap-1 rounded-xl px-4 py-3 tablet:max-w-160 tablet:gap-2"
+      className="bg-text-main shadow-odok-2 tablet:max-w-160 tablet:gap-2 pointer-events-none flex w-max max-w-[min(20.5rem,calc(100vw-2rem))] items-center gap-1 rounded-xl px-4 py-3"
     >
-      <p className="flex-1 text-[0.90625rem] leading-normal font-bold text-white">
+      <p
+        className="flex-1 text-[0.90625rem] leading-normal font-bold text-white"
+        data-clarity-mask={sensitive || undefined}
+      >
         {message}
       </p>
       {action && (

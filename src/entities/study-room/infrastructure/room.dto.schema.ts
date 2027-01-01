@@ -100,26 +100,11 @@ const RoomMemberPageSchema = z.object({
 });
 
 /* ─────────────────────────────────────────────────────
- * 선생님 - 멤버 초대 (POST /api/teacher/study-rooms/{id}/members)
- * ────────────────────────────────────────────────────*/
-const InviteSuccessItemSchema = z.object({
-  email: z.string(),
-  name: z.string(),
-  role: member.domain.role,
-});
-
-/* ─────────────────────────────────────────────────────
  * 선생님 - 초대 토큰 조회 및 토글 (GET, PUT /api/teacher/study-rooms/{id}/invitation)
  * ────────────────────────────────────────────────────*/
 const InviteTokenDataSchema = z.object({
   enabled: z.boolean(),
   token: z.string().nullable(),
-});
-
-const InviteFailItemSchema = z.object({
-  email: z.string(),
-  name: z.string(),
-  reason: z.string(),
 });
 
 /* ─────────────────────────────────────────────────────
@@ -169,20 +154,6 @@ const StudyRoomInviteRespondDataSchema = z.object({
 });
 
 /* ─────────────────────────────────────────────────────
- * 선생님 - 초대 대상 검색
- * ────────────────────────────────────────────────────*/
-const StudyRoomSearchInviteeDataSchema = z.object({
-  role: z.string(),
-  canInvite: z.boolean(),
-  inviteeId: z.number().int(),
-  inviteeEmail: z.string(),
-  inviteeName: z.string(),
-  connectedGuardianCount: z.number().int(),
-  connectedStudentCount: z.number().int(),
-  studentResponseList: z.array(z.string()),
-});
-
-/* ─────────────────────────────────────────────────────
  * DTO 내보내기
  * ────────────────────────────────────────────────────*/
 const teacher = {
@@ -191,8 +162,6 @@ const teacher = {
   cuRequest: TeacherRoomCURequestSchema,
   cuResponse: TeacherRoomCUDResponseDataSchema,
   memberPage: RoomMemberPageSchema,
-  inviteSuccess: InviteSuccessItemSchema,
-  inviteFail: InviteFailItemSchema,
   inviteToken: InviteTokenDataSchema,
   thumbnailResponse: ThumbnailResponseSchema,
   enrollmentStatusResponse: EnrollmentStatusResponseSchema,
@@ -203,14 +172,9 @@ const student = {
   inviteRespond: StudyRoomInviteRespondDataSchema,
 };
 
-const search = {
-  invitee: StudyRoomSearchInviteeDataSchema,
-};
-
 export const dto = {
   teacher,
   student,
-  search,
   states: RoomStatsSchema,
   studentNames: RoomStudentNamesSchema,
   invitationInfo: InvitationInfoSchema,
