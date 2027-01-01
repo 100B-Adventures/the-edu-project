@@ -338,7 +338,8 @@ export const TeacherRequestsPage = () => {
     } catch {
       // 클립보드 권한이 없는 브라우저에서도 누른 결과가 보이게 링크를 그대로 알려 준다
       showBottomToast(
-        `복사하지 못했어요. 이 링크를 직접 보내 주세요: ${inviteLink}`
+        `복사하지 못했어요. 이 링크를 직접 보내 주세요: ${inviteLink}`,
+        { sensitive: true }
       );
     }
   };
@@ -454,7 +455,10 @@ export const TeacherRequestsPage = () => {
             <b className="teacher-requests-empty-title text-text-main">
               새 1:1 신청이 없어요
             </b>
-            <p className="teacher-requests-empty-text text-gray-10">
+            <p
+              className="teacher-requests-empty-text text-gray-10"
+              data-clarity-mask={shortCode ? true : undefined}
+            >
               {shortCode
                 ? `수업하는 학생에게 초대 링크나 코드 ${shortCode} 를 보내면 신청 없이 바로 들어와요`
                 : '수업하는 학생에게 초대 링크를 보내면 신청 없이 바로 들어와요'}

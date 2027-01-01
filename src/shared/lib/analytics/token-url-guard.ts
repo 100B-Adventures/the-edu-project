@@ -1,4 +1,9 @@
-import { TOKEN_PATHS, TOKEN_QUERY } from './ad-pixels';
+import {
+  NON_TOKEN_QUERY_KEY,
+  TOKEN_PATHS,
+  TOKEN_QUERY,
+  isTokenQueryKey,
+} from './ad-pixels';
 import { PRODUCTION_ANALYTICS_HOSTS } from './production-host';
 
 /*
@@ -21,7 +26,8 @@ export const tokenUrlGuardScript = () =>
   `(function(w){var P=${JSON.stringify(TOKEN_PATHS)},Q=new RegExp(${JSON.stringify(TOKEN_QUERY.source)},${JSON.stringify(TOKEN_QUERY.flags)});` +
   'function t(u){try{var x=new URL(u,w.location.href);if(x.origin!==w.location.origin)return false;' +
   'for(var i=0;i<P.length;i++){if(x.pathname===P[i]||x.pathname.indexOf(P[i]+"/")===0)return true}' +
-  'var b=false;x.searchParams.forEach(function(v,k){if(Q.test(k)||(v.charAt(0)==="/"&&v.charAt(1)!=="/"&&t(v)))b=true});return b}catch(e){return false}}' +
+  `var b=false;x.searchParams.forEach(function(v,k){if((k!==${JSON.stringify(NON_TOKEN_QUERY_KEY)}&&Q.test(k))||` +
+  '(v.charAt(0)==="/"&&v.charAt(1)!=="/"&&t(v)))b=true});return b}catch(e){return false}}' +
   `if(${JSON.stringify(PRODUCTION_ANALYTICS_HOSTS)}.indexOf(w.location.hostname.toLowerCase())<0){w.${ANALYTICS_BLOCKED_FLAG}=true}` +
   `if(t(w.location.href)||(document.referrer&&t(document.referrer))){w.${ANALYTICS_BLOCKED_FLAG}=true;return}` +
   '[["pushState","assign"],["replaceState","replace"]].forEach(function(m){var o=w.history[m[0]];' +
@@ -46,7 +52,7 @@ export const sanitizeAnalyticsUrl = (
       }
     });
     Array.from(parsed.searchParams.keys()).forEach((key) => {
-      if (TOKEN_QUERY.test(key)) parsed.searchParams.delete(key);
+      if (isTokenQueryKey(key)) parsed.searchParams.delete(key);
     });
     return parsed.toString();
   } catch {
@@ -59,4 +65,4 @@ export const sanitizeAnalyticsUrlScript = () =>
   `var __sanitizeAnalyticsUrl=function(u){if(!u)return u;try{var P=${JSON.stringify(TOKEN_PATHS)},` +
   `Q=new RegExp(${JSON.stringify(TOKEN_QUERY.source)},${JSON.stringify(TOKEN_QUERY.flags)}),x=new URL(u,location.href);` +
   'for(var i=0;i<P.length;i++){if(x.pathname.indexOf(P[i]+"/")===0)x.pathname=P[i]+"/:token"}' +
-  'Array.from(x.searchParams.keys()).forEach(function(k){if(Q.test(k))x.searchParams.delete(k)});return x.toString()}catch(e){return ""}};';
+  `Array.from(x.searchParams.keys()).forEach(function(k){if(k!==${JSON.stringify(NON_TOKEN_QUERY_KEY)}&&Q.test(k))x.searchParams.delete(k)});return x.toString()}catch(e){return ""}};`;

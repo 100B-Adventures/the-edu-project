@@ -20,6 +20,19 @@ describe('하단 알림 (PR-3 사진 알림 결함)', () => {
     expect(screen.queryByRole('button', { name: '닫기' })).toBeNull();
   });
 
+  it('sensitive 알림은 글을 녹화에서 가리고, 다음 보통 알림은 가리지 않는다', async () => {
+    render(<Host />);
+    act(() => showBottomToast('가릴 글', { sensitive: true }));
+    expect(await screen.findByText('가릴 글')).toHaveAttribute(
+      'data-clarity-mask',
+      'true'
+    );
+    act(() => showBottomToast('보통 글'));
+    expect(await screen.findByText('보통 글')).not.toHaveAttribute(
+      'data-clarity-mask'
+    );
+  });
+
   it('TC-320-T2 같은 id 로 다시 띄우면 알림이 겹치지 않고 그 자리에서 글만 바뀐다', async () => {
     render(<Host />);
     act(() =>

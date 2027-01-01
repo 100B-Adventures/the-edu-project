@@ -9,10 +9,3 @@ export const studyRoomsQueryKey = {
   studentDetail: (id: number) =>
     ['studyRooms', 'detail', id, 'student'] as const,
 };
-
-// 학생 초대
-export const InvitationQueryKey = {
-  all: ['invitations'] as const,
-  search: (studyRoomId: number, email: string) =>
-    ['invitations', 'search', studyRoomId, email] as const,
-};

@@ -1,8 +1,5 @@
-import type { Invitee } from '@/features/study-rooms/hooks/useInvitationController';
 import type { StudyRoomSubmitValues } from '@/features/study-rooms/model/room.create.schema';
 import type {
-  MemberInvitation,
-  SearchInvitationPayload,
   StudentStudyRoom,
   StudyNoteGroup,
   StudyRoom,
@@ -21,13 +18,6 @@ export interface TeacherStudyRoomRequests {
   getStudyRooms(): Promise<StudyRoom[]>;
   getStudyRoomDetail(studyRoomId: number): Promise<StudyRoomDetail>;
   create(payload: StudyRoomSubmitValues): Promise<StudyRoom>;
-  invitations: {
-    send(args: {
-      studyRoomId: number;
-      emails: string[];
-    }): Promise<MemberInvitation>;
-    search(args: SearchInvitationPayload): Promise<Invitee[]>;
-  };
   getStudyNoteGroup(args: GroupApiArgs): Promise<GroupListResponse>;
   removeMember(args: { studyRoomId: number; studentId: number }): Promise<void>;
   terminateMember(args: {
@@ -52,13 +42,6 @@ export interface StudyRoomRequests {
 
   // Teacher
   create(payload: StudyRoomSubmitValues): Promise<StudyRoom>;
-  invitations: {
-    send(args: {
-      studyRoomId: number;
-      emails: string[];
-    }): Promise<MemberInvitation>;
-    search(args: SearchInvitationPayload): Promise<Invitee[]>;
-  };
   getStudyNoteGroup(args: GroupApiArgs): Promise<GroupListResponse>;
 
   // Student

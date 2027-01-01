@@ -42,14 +42,18 @@ vi.mock('@/features/point/hooks/use-point', () => ({
 vi.mock('@/features/profile-image/hooks/use-profile-image', () => ({
   useProfileImage: () => ({ data: { imageUrl: null } }),
 }));
+const inviteHooks = vi.hoisted(() => ({ query: vi.fn(), toggle: vi.fn() }));
 vi.mock('@/features/study-rooms/hooks/use-invitation-query', () => ({
-  useInvitationQuery: () => ({
-    data: { enabled: true, token: 'tok-1' },
-    isPending: false,
-  }),
+  useInvitationQuery: (...args: unknown[]) => {
+    inviteHooks.query(...args);
+    return { data: { enabled: true, token: 'tok-1' }, isPending: false };
+  },
 }));
 vi.mock('@/features/study-rooms/hooks/use-toggle-invitation', () => ({
-  useToggleInvitation: () => ({ mutate: vi.fn(), isPending: false }),
+  useToggleInvitation: (...args: unknown[]) => {
+    inviteHooks.toggle(...args);
+    return { mutate: vi.fn(), isPending: false };
+  },
 }));
 const notifyMocks = vi.hoisted(() => ({
   mutate: vi.fn(),
@@ -166,6 +170,18 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     );
     fireEvent.click(screen.getByTestId('teacher-invite-row'));
     expect(screen.queryByTestId('teacher-invite-code-copy')).toBeNull();
+  });
+
+  test('N3 마이페이지의 초대 링크는 공통 알림을 그대로 쓴다(ownNotice 를 넘기지 않는다)', () => {
+    render(<TeacherMyPage memberName="김선생" />);
+    fireEvent.click(screen.getByTestId('teacher-invite-row'));
+    const calls = [
+      ...inviteHooks.query.mock.calls,
+      ...inviteHooks.toggle.mock.calls,
+    ];
+    expect(inviteHooks.query).toHaveBeenCalled();
+    expect(inviteHooks.toggle).toHaveBeenCalled();
+    expect(calls.some(([, options]) => options?.ownNotice)).toBe(false);
   });
 
   test('T-TMY-6 마이페이지 맨 아래에 로그아웃·탈퇴가 있다(시안 t.tmy, A177)', () => {
