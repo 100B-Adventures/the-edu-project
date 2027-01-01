@@ -166,7 +166,7 @@ export const useAiPinState = (
     status: 'request',
     versionId,
     chip: 'AI 코멘트 요청',
-    message: '지금 저장한 노트에 AI 코멘트를 요청할 수 있어요',
+    message: '저장한 노트에 AI 코멘트를 요청할 수 있어요',
     quota,
   };
 };

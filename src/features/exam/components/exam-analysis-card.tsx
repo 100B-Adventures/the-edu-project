@@ -46,11 +46,11 @@ export const ExamAnalysisCard = ({ analysis }: { analysis: ExamAnalysis }) => {
         <div className="border-gray-3 border-t p-6 md:border-t-0 md:border-l">
           <div className="flex flex-wrap items-center gap-2">
             <span className="bg-gray-2 text-orange-11 text-ui-choice rounded-full px-2.5 py-1 font-extrabold">
-              {analysis.gradeBasis === 'MEASURED' ? '실측' : 'AI 예측'}
+              {analysis.gradeBasis === 'MEASURED' ? '시험 결과' : 'AI 예측'}
             </span>
             {analysis.gradeBasis === 'PREDICTED' && (
               <span className="border-gray-4 text-gray-10 text-ui-choice rounded-full border px-2.5 py-1 font-bold">
-                실측 아님
+                확정 등급 아님
               </span>
             )}
             <span className="text-gray-8 text-ui-choice font-bold">

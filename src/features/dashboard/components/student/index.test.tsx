@@ -61,7 +61,7 @@ vi.mock('./exam-hall-card', () => ({
     mocks.examHallCard();
     return (
       <section data-testid="expected-grade-card">
-        <h3>내 위치 · 실측</h3>
+        <h3>내 위치 · 시험 결과</h3>
         <p>3~4등급</p>
       </section>
     );
@@ -82,7 +82,7 @@ describe('D-034 학생 대시보드 가림 계약', () => {
     render(<DashboardStudent />);
 
     expect(screen.getByText('단권화 노트')).toBeVisible();
-    expect(screen.getByText('내 위치 · 실측')).toBeVisible();
+    expect(screen.getByText('내 위치 · 시험 결과')).toBeVisible();
     expect(screen.getByText('3~4등급')).toBeVisible();
     expect(mocks.examHallCard).toHaveBeenCalledOnce();
   });

@@ -383,7 +383,8 @@ export const StudentResultsPage = () => {
             <span className="text-gray-9 text-ui-choice">집계 미지원</span>
           </div>
           <p className="text-gray-9 text-ui-choice mt-3 leading-5">
-            푼 문제 수와 해설 없이 맞힌 수는 아직 보여 드릴 수 없어요. 연속 일수는 실제 기록이에요.
+            푼 문제 수와 해설 없이 맞힌 수는 아직 보여 드릴 수 없어요. 연속
+            일수는 실제 기록이에요.
           </p>
         </Card>
       )}

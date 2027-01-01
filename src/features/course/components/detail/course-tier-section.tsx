@@ -43,7 +43,7 @@ const TIER_COPY: Record<
     honestNote: '제출 기준 미달 또는 등급 미달 시 환급되지 않아요.',
   },
   PREMIUM_1ON1: {
-    tagline: '1:1 밀착 배정 — 상담 후 확정',
+    tagline: '1:1 밀착 배정, 상담 후 확정',
     bullets: [
       '담당 튜터 1:1 배정',
       '주간 학부모 리포트',

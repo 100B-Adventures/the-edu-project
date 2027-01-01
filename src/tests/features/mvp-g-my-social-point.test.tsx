@@ -377,7 +377,7 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     expect(
       screen.getByRole('link', { name: '문제 보러 가기' })
     ).toHaveAttribute('href', '/dashboard/student/wrong-answers');
-    expect(screen.getByRole('button', { name: '연결 전' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '준비 중' })).toBeDisabled();
   });
 
   it('포인트가 부족하면 해설 이동 버튼을 비활성화한다', () => {

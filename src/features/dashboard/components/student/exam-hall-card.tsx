@@ -98,8 +98,8 @@ export const ExamHallCard = ({ className }: Props) => {
         <>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-gray-12 text-sm font-extrabold">
-              내 위치 ·{' '}
-              {analysis.data.gradeBasis === 'MEASURED' ? '실측' : '예측'}
+              내 위치
+              {analysis.data.gradeBasis === 'MEASURED' && ' · 시험 결과'}
             </h3>
             <span className="bg-gray-2 text-orange-11 text-ui-choice rounded-full px-2.5 py-1 font-extrabold">
               {analysis.data.gradeBasis === 'MEASURED'
@@ -108,7 +108,7 @@ export const ExamHallCard = ({ className }: Props) => {
             </span>
             {analysis.data.gradeBasis === 'PREDICTED' && (
               <span className="border-gray-4 text-gray-10 text-ui-choice rounded-full border px-2.5 py-1 font-bold">
-                실측 아님
+                확정 등급 아님
               </span>
             )}
             <UnstyledButton
@@ -132,8 +132,8 @@ export const ExamHallCard = ({ className }: Props) => {
                 지금 이 등급은{' '}
                 <b>
                   {analysis.data.gradeBasis === 'MEASURED'
-                    ? '채점이 끝난 시험 결과(실측)'
-                    : '아직 시험 없이 푼 문항 기록(예측)'}
+                    ? '채점이 끝난 시험 결과'
+                    : '등급 기준표가 없는 시험의 풀이 기록'}
                 </b>
                 를 근거로 나왔습니다.
               </p>

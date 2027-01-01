@@ -615,7 +615,7 @@ function EditorialAndNews() {
                   교육 뉴스 편집을 준비하고 있습니다
                 </p>
                 <p className="text-gray-8 mt-2 text-sm leading-6">
-                  검증된 출처의 뉴스가 발행되면 학습 전략과 함께 보여드립니다.
+                  새 입시 소식이 올라오면 학습 전략과 함께 보여 드려요.
                 </p>
                 <span className="text-gray-7 mt-auto pt-4 text-xs">
                   공개 발행 대기

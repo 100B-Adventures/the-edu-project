@@ -80,7 +80,10 @@ export const installHttpInterceptors = () => {
         const code = (error.response.data as { code?: string } | undefined)
           ?.code;
         if (code && code === cfg.quietErrorCode) throw error;
-        ShowErrorToast('SERVER_ERROR', '잠시 문제가 생겼어요. 조금 뒤에 다시 해 주세요.');
+        ShowErrorToast(
+          'SERVER_ERROR',
+          '잠시 문제가 생겼어요. 조금 뒤에 다시 해 주세요.'
+        );
         throw error;
       }
 

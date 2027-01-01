@@ -46,7 +46,9 @@ export const ConceptNoteRewardPanel = ({
             unlocked ? 'text-key-color-primary' : 'text-text-main'
           )}
         >
-          {unlocked ? '개념노트를 쓸 수 있어요' : '구간을 모두 마치면 개념노트를 쓸 수 있어요'}
+          {unlocked
+            ? '개념노트를 쓸 수 있어요'
+            : '구간을 모두 마치면 개념노트를 쓸 수 있어요'}
         </span>
         <span className="font-caption-normal text-text-sub2">
           {unlocked

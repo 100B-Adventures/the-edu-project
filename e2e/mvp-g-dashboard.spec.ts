@@ -491,7 +491,7 @@ test.describe('MVP-G 학생 대시보드 코어', () => {
       '2~3등급'
     );
     await expect(page.getByText('AI 예측', { exact: true })).toBeVisible();
-    await expect(page.getByText('실측 아님', { exact: true })).toBeVisible();
+    await expect(page.getByText('확정 등급 아님', { exact: true })).toBeVisible();
     await expect(page.getByText('무엇을 보고 예측했나요')).toBeVisible();
     const analysisCard = page.getByTestId('exam-analysis-card');
     await expect(analysisCard).toContainText('수열');

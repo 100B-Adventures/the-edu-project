@@ -42,9 +42,11 @@ export default function InvitePage() {
     if (code === 'INVITATION_EXPIRED') {
       router.push(PUBLIC.CORE.INVITE.ERROR('EXPIRED_LINK'));
     } else {
-      router.push(PUBLIC.CORE.INVITE.ERROR('INVALID_LINK'));
+      router.push(
+        PUBLIC.CORE.INVITE.ERROR('INVALID_LINK', inviteToken ?? undefined)
+      );
     }
-  }, [error, router]);
+  }, [error, inviteToken, router]);
 
   if (!inviteToken) {
     return (

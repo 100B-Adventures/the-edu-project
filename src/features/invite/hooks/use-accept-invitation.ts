@@ -49,7 +49,7 @@ export const useAcceptInvitation = () => {
             );
             break;
           default:
-            router.replace(PUBLIC.CORE.INVITE.ERROR('INVALID_LINK'));
+            router.replace(PUBLIC.CORE.INVITE.ERROR('INVALID_LINK', token));
             break;
         }
       }

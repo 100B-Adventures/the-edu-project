@@ -684,7 +684,8 @@ export const LevelTestPage = () => {
                 <div>
                   <Card.Title>문제를 불러오지 못했어요</Card.Title>
                   <Card.Description>
-                    보던 테스트는 그대로 있어요. 새 테스트를 만들지 않고 다시 불러와요.
+                    보던 테스트는 그대로 있어요. 새 테스트를 만들지 않고 다시
+                    불러와요.
                   </Card.Description>
                 </div>
               </Card.Header>

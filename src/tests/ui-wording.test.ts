@@ -58,11 +58,7 @@ const violationsIn = (
   // 구문 분석이 느려 부하가 높으면 시간을 넘긴다. 원문에 낱말이 없는 파일은 분석하지 않는다.
   // 유니코드 이스케이프(\uXXXX)로 적은 한글은 이 거름에서 빠진다.
   if (!mayViolate(code)) return [];
-  const source = ts.createSourceFile(
-    fileName,
-    code,
-    ts.ScriptTarget.Latest
-  );
+  const source = ts.createSourceFile(fileName, code, ts.ScriptTarget.Latest);
   const found: string[] = [];
   const visit = (node: ts.Node) => {
     const text =
@@ -74,7 +70,9 @@ const violationsIn = (
         ? node.text
         : '';
     if (isViolation(text)) {
-      const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
+      const { line } = source.getLineAndCharacterOfPosition(
+        node.getStart(source)
+      );
       found.push(`${fileName}:${line + 1} ${text.trim()}`);
     }
     ts.forEachChild(node, visit);
@@ -107,7 +105,8 @@ const SYSTEM_WORDS = [
 const SYSTEM_WORD_EXCEPTIONS: Record<string, string> = {
   'features/admin-': '관리자 화면',
   'features/open-challenge-admin/': '관리자 화면',
-  'app/(public)/privacy/': '법정 고지의 처리 방식 설명(세션 리플레이, 업체 서버)',
+  'app/(public)/privacy/':
+    '법정 고지의 처리 방식 설명(세션 리플레이, 업체 서버)',
   'providers/session/session-context.tsx': '개발자에게만 보이는 던지는 오류',
 };
 
@@ -135,7 +134,10 @@ describe('화면 글의 내부 용어', () => {
       violationsIn(name, code)
     );
 
-    expect(found).toEqual([]);
+    expect(
+      found,
+      '버전 뜻이 아닌 낱말이 걸렸으면 ALLOWED_WORDS 에 낱말과 이유를 적는다'
+    ).toEqual([]);
   });
 
   it('UIW-3 거절: 개발 용어는 찾아내고 콘솔 머리표 글과 주석은 지나간다', () => {
@@ -155,6 +157,9 @@ describe('화면 글의 내부 용어', () => {
         : violationsIn(name, code, usesSystemWord, hasSystemWord)
     );
 
-    expect(found).toEqual([]);
+    expect(
+      found,
+      '사용자가 아는 뜻으로 쓴 글이면 SYSTEM_WORD_EXCEPTIONS 에 파일과 이유를 적는다'
+    ).toEqual([]);
   });
 });
