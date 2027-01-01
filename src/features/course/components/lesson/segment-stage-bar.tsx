@@ -43,7 +43,7 @@ export const SegmentStageBar = ({
               disabled={isLocked}
               aria-current={isActive}
               aria-label={`${index + 1}. ${segment.title}${
-                segment.cleared ? ' (클리어)' : isLocked ? ' (잠김)' : ''
+                segment.cleared ? ' (통과)' : isLocked ? ' (잠김)' : ''
               }`}
               onClick={() => !isLocked && onSelectSegment(segment)}
               className={cn(

@@ -199,7 +199,7 @@ const EXAM_ANALYSIS = {
   gradeBasis: 'PREDICTED',
   standardScore: null,
   confidence: '낮음',
-  adjustmentReason: '기존 규칙 기준선을 유지했습니다.',
+  adjustmentReason: '정해진 계산 방식의 범위를 그대로 보여 드려요.',
   totalQuestions: 10,
   answerResults: Array.from({ length: 10 }, (_, index) => ({
     questionNo: index + 1,
@@ -491,7 +491,9 @@ test.describe('MVP-G 학생 대시보드 코어', () => {
       '2~3등급'
     );
     await expect(page.getByText('AI 예측', { exact: true })).toBeVisible();
-    await expect(page.getByText('확정 등급 아님', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('확정 등급 아님', { exact: true })
+    ).toBeVisible();
     await expect(page.getByText('무엇을 보고 예측했나요')).toBeVisible();
     const analysisCard = page.getByTestId('exam-analysis-card');
     await expect(analysisCard).toContainText('수열');

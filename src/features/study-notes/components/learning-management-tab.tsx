@@ -317,7 +317,7 @@ export const LearningManagementTab = ({ studyRoomId }: Props) => {
           무엇을 넣어줄까요
         </h1>
         <p className="text-gray-9 mt-3 text-xs leading-5">
-          여기서 넣은 것은 <b>학생 화면에 보여요</b>. 항목마다 어느 화면에
+          <b>학생에게 공개한 것만</b> 학생 화면에 보여요. 항목마다 어느 화면에
           보이는지 적었어요.
         </p>
         <div className="mt-4 grid grid-cols-3 gap-2">

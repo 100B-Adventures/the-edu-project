@@ -129,13 +129,14 @@ export const ExamHallCard = ({ className }: Props) => {
               data-testid="expected-grade-basis"
             >
               <p>
-                지금 이 등급은{' '}
-                <b>
-                  {analysis.data.gradeBasis === 'MEASURED'
-                    ? '채점이 끝난 시험 결과'
-                    : '등급 기준표가 없는 시험의 풀이 기록'}
-                </b>
-                를 근거로 나왔습니다.
+                {analysis.data.gradeBasis === 'MEASURED' ? (
+                  <>
+                    지금 이 등급은 <b>채점이 끝난 시험 결과</b>를 근거로
+                    나왔습니다.
+                  </>
+                ) : (
+                  <b>풀이 기록으로 예측한 등급이에요.</b>
+                )}
               </p>
               <p className="mt-2">
                 등급은 <b>범위</b>로만 씁니다. 문항 수가 단일 등급을 보증할 만큼

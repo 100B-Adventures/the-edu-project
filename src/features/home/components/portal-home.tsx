@@ -449,7 +449,7 @@ function MentorAndCourses() {
             data-asset-slot="mentor-real-photo"
             className="border-orange-4 text-orange-9 text-ui-compact ml-auto rounded-full border bg-white/75 px-2 py-1 font-bold"
           >
-            실사진 예정
+            아직 사진이 없어요
           </span>
         </div>
         <ul className="divide-gray-2 divide-y px-5">
@@ -604,7 +604,7 @@ function EditorialAndNews() {
                 className={`relative flex aspect-video items-end overflow-hidden p-3 ${index === 0 ? 'from-orange-6 to-orange-9 bg-gradient-to-br' : index === 1 ? 'from-orange-8 to-orange-11 bg-gradient-to-br' : 'from-gray-11 to-orange-11 bg-gradient-to-br'}`}
               >
                 <span className="text-orange-9 text-ui-choice relative rounded-full bg-white/90 px-2 py-1 font-bold">
-                  실사진 예정
+                  아직 사진이 없어요
                 </span>
                 <b className="absolute right-0 -bottom-5 text-7xl font-extrabold tracking-tighter text-white/15">
                   {glyph}
@@ -618,7 +618,7 @@ function EditorialAndNews() {
                   새 입시 소식이 올라오면 학습 전략과 함께 보여 드려요.
                 </p>
                 <span className="text-gray-7 mt-auto pt-4 text-xs">
-                  공개 발행 대기
+                  아직 올라온 글이 없어요
                 </span>
               </div>
             </div>

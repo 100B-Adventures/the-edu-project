@@ -361,11 +361,11 @@ export const StudentResultsPage = () => {
           </div>
           <div className="gap-content-gap grid grid-cols-3">
             <MapStat
-              value="집계 미지원"
+              value="아직 볼 수 없어요"
               label="푼 문제"
             />
             <MapStat
-              value="집계 미지원"
+              value="아직 볼 수 없어요"
               label="해설 안 보고 맞힘"
             />
             <MapStat
@@ -380,7 +380,9 @@ export const StudentResultsPage = () => {
             <span className="text-gray-10 text-ui-choice font-bold">
               일별 풀이 추이
             </span>
-            <span className="text-gray-9 text-ui-choice">집계 미지원</span>
+            <span className="text-gray-9 text-ui-choice">
+              아직 볼 수 없어요
+            </span>
           </div>
           <p className="text-gray-9 text-ui-choice mt-3 leading-5">
             푼 문제 수와 해설 없이 맞힌 수는 아직 보여 드릴 수 없어요. 연속

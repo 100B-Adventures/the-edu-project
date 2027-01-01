@@ -33,11 +33,11 @@ const predicted: ExamAnalysis = {
   realDataLinked: false,
   referenceOnly: true,
   realDataFollowUpRequired: true,
-  dataNotice: 'AI가 예측한 등급입니다.',
+  dataNotice: '풀이 기록으로 예측한 등급입니다.',
   gradeBasis: 'PREDICTED',
   standardScore: null,
   confidence: '낮음',
-  adjustmentReason: '기존 규칙 기준선을 유지했습니다.',
+  adjustmentReason: '정해진 계산 방식의 범위를 그대로 보여 드려요.',
   totalQuestions: 10,
   answerResults: [{ questionNo: 1, correct: true }],
 };

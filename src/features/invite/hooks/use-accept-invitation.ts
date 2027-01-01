@@ -38,6 +38,8 @@ export const useAcceptInvitation = () => {
           : undefined;
         switch (code) {
           case 'INVITATION_EXPIRED':
+          // 수락하는 사이 수업이 사라졌다. 다시 열어도 되지 않는다.
+          case 'STUDY_ROOM_NOT_EXIST':
             router.replace(PUBLIC.CORE.INVITE.ERROR('EXPIRED_LINK'));
             break;
           case 'DUPLICATED_INVITEE':

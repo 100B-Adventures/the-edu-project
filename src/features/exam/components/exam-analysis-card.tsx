@@ -94,7 +94,7 @@ export const ExamAnalysisCard = ({ analysis }: { analysis: ExamAnalysis }) => {
           </div>
           {analysis.adjustmentReason && (
             <p className="text-orange-11 text-ui-choice mt-3 leading-5">
-              보정: {analysis.adjustmentReason}
+              {analysis.adjustmentReason}
             </p>
           )}
         </section>

@@ -53,7 +53,7 @@ export const ConceptNoteRewardPanel = ({
         <span className="font-caption-normal text-text-sub2">
           {unlocked
             ? '모든 구간을 마쳤어요. 개념노트를 쓰면 다음 Day가 열려요.'
-            : '끝까지 재생해도 열리지 않아요. 모든 체크포인트를 맞혀야 열려요.'}
+            : '끝까지 재생해도 열리지 않아요. 모든 확인 문제를 맞혀야 열려요.'}
         </span>
       </div>
       {unlocked && (

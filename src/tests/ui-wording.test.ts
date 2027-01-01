@@ -119,6 +119,12 @@ const hasSystemWord = (text: string) => {
 const usesSystemWord = (text: string) =>
   !text.startsWith('[') && hasSystemWord(text);
 
+/** 화면 글에서 걷어 낸 말. 영문 항목 이름은 한글 문장에 섞였을 때만 본다. */
+const RETIRED_WORDS = /클리어|집계 미지원|체크포인트|기준선/;
+const FIELD_NAME = /(?<![A-Za-z_])(rating|comment|ROLE|Role)(?![A-Za-z_])/;
+const usesRetiredWord = (text: string) =>
+  RETIRED_WORDS.test(text) || (/[가-힣]/.test(text) && FIELD_NAME.test(text));
+
 describe('화면 글의 내부 용어', () => {
   it('UIW-1 거절: 버전 뜻의 판은 찾아내고 판서·판매 같은 낱말은 지나간다', () => {
     const code = `const a = '새 판이 나왔어요'; const b = '판서 사진'; // 이 판\nconst c = <p>{n}판</p>;`;
@@ -161,5 +167,26 @@ describe('화면 글의 내부 용어', () => {
       found,
       '사용자가 아는 뜻으로 쓴 글이면 SYSTEM_WORD_EXCEPTIONS 에 파일과 이유를 적는다'
     ).toEqual([]);
+  });
+
+  it('UIW-5 거절: 걷어 낸 말은 찾아내고 상수 이름과 주석은 지나간다', () => {
+    const code = `const a = '클리어했어요'; const b = 'rating 을 골라 주세요'; const c = 'ROLE_ADMIN'; // 기준선`;
+
+    expect(violationsIn('a.ts', code, usesRetiredWord, () => true)).toEqual([
+      'a.ts:1 클리어했어요',
+      'a.ts:1 rating 을 골라 주세요',
+    ]);
+  });
+
+  it('UIW-6 화면 소스에 걷어 낸 말이 없다', () => {
+    const found = screenSources().flatMap(({ name, code }) =>
+      violationsIn(name, code, usesRetiredWord, () =>
+        /클리어|집계 미지원|체크포인트|기준선|rating|comment|ROLE|Role/.test(
+          code
+        )
+      )
+    );
+
+    expect(found, '사용자가 아는 말로 고친다').toEqual([]);
   });
 });
