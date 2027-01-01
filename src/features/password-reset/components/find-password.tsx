@@ -41,7 +41,7 @@ export const FindPassword = () => {
 
   return (
     <div
-      className="shell:py-12 mx-auto grid w-full max-w-110 grid-cols-1 content-start gap-6 py-6"
+      className="text-heading-wrap shell:py-12 mx-auto grid w-full max-w-110 grid-cols-1 content-start gap-6 py-6"
       data-testid="find-password"
       aria-busy={availability === 'checking' || undefined}
     >

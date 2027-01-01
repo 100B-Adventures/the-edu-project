@@ -2,6 +2,7 @@ import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib';
+import { CircleAlert } from 'lucide-react';
 
 /* 이 화면의 두 단계가 같이 쓰는 조각(시안 find-pw.html 의 .col 머리, .fld, .er, .lk). */
 
@@ -13,9 +14,7 @@ export const Heading = ({
   children: ReactNode;
 }) => (
   <div>
-    <h1 className="font-headline1-heading text-text-main text-balance">
-      {title}
-    </h1>
+    <h1 className="font-auth-title text-text-main text-balance">{title}</h1>
     <p className="font-body2-normal text-text-main mt-2 text-pretty">
       {children}
     </p>
@@ -32,9 +31,13 @@ export const ErrorText = ({
   <p
     id={id}
     role="alert"
-    className="font-label-heading text-system-warning"
+    className="font-field-error text-gray-11 flex items-start gap-1.5"
   >
-    {children}
+    <CircleAlert
+      aria-hidden
+      className="fill-system-warning-text mt-px size-4.5 shrink-0 text-white"
+    />
+    <span>{children}</span>
   </p>
 );
 
@@ -61,9 +64,10 @@ export const Field = ({
     undefined;
   return (
     <div className="grid gap-2">
+      {/* 1023 이하에서 이름표는 44px 누름 자리다. 남는 높이만 아래로 겹쳐 칸과의 간격을 시안에 맞춘다. */}
       <label
         htmlFor={id}
-        className="font-label-heading text-text-main"
+        className="font-label-heading text-text-main max-shell:-mb-5.5"
       >
         {label}
       </label>
@@ -81,6 +85,7 @@ export const Field = ({
         aria-describedby={describedBy}
         className={cn(
           'rounded-card font-body2-normal bg-white px-4',
+          'aria-invalid:border-system-warning-text aria-invalid:ring-system-warning-text aria-invalid:ring-1',
           className
         )}
         {...props}
@@ -93,8 +98,8 @@ export const Field = ({
 
 /** 밑줄 글자 단추(.lk). 잠기면 밑줄이 없어진다. */
 export const TEXT_BUTTON =
-  'font-label-heading text-text-main min-h-touch-min inline-flex items-center underline underline-offset-4 disabled:text-gray-9 disabled:no-underline disabled:tabular-nums';
+  'font-auth-link text-gray-11 min-h-touch-min inline-flex items-center underline underline-offset-3 disabled:text-gray-9 disabled:no-underline disabled:tabular-nums';
 
 /** 카카오 안내 줄(.eg-line). 누구에게나 같은 글이다. */
 export const NOTE_LINE =
-  'bg-gray-2 font-label-heading text-text-main rounded-card px-4 py-3';
+  'bg-gray-2 font-auth-note text-gray-11 rounded-card px-3.5 py-3';

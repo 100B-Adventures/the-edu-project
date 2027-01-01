@@ -69,13 +69,8 @@ export const CodeStep = ({
   return (
     <>
       <Heading title="메일로 받은 번호를 넣어 주세요">
-        <b
-          className="break-all"
-          data-clarity-mask="true"
-        >
-          {email}
-        </b>{' '}
-        이메일로 가입했다면 6자리 번호가 가요. 번호는 10분 동안 쓸 수 있어요.
+        <b data-clarity-mask="true">{email}</b> 이메일로 가입했다면 6자리 번호가
+        가요. 번호는 10분 동안 쓸 수 있어요.
       </Heading>
       <form
         method="post"
