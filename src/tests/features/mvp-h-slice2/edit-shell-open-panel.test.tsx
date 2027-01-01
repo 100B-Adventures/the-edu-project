@@ -89,3 +89,57 @@ describe('창 안에서 다른 창 열기', () => {
     expect(screen.getByTestId('docked-ai-ask')).toBeInTheDocument();
   });
 });
+
+describe('1023 이하 아래 시트 손잡이 끌어 닫기', () => {
+  afterEach(() => {
+    localStorage.clear();
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 1024,
+    });
+  });
+
+  const drag = (from: Element, dy: number, end = 'pointerup') => {
+    fireEvent(
+      from,
+      new MouseEvent('pointerdown', { bubbles: true, clientY: 400 })
+    );
+    fireEvent(
+      window,
+      new MouseEvent('pointermove', { clientY: 400 + dy })
+    );
+    fireEvent(window, new MouseEvent(end, { clientY: 400 + dy }));
+  };
+  const sheet = () => screen.queryByTestId('docked-explanation');
+
+  it.each(['sheet-handle-explanation', 'docked-head-explanation'])(
+    'T-SHEET-DOWN %s 를 아래로 끌면 닫힌다',
+    (testId) => {
+      openAt(390);
+      drag(screen.getByTestId(testId), 200);
+      expect(sheet()).toBeNull();
+    }
+  );
+
+  it('T-SHEET-SHORT 조금만 끌거나 끊긴 끌기는 닫지 않고 제자리로 돌아온다', () => {
+    openAt(390);
+    drag(screen.getByTestId('sheet-handle-explanation'), 40);
+    drag(screen.getByTestId('sheet-handle-explanation'), 200, 'pointercancel');
+    expect(sheet()).toBeInTheDocument();
+    expect(sheet()?.style.transform).toBe('');
+  });
+
+  it('T-SHEET-BTN 머리의 단추에서 시작한 끌기는 닫지 않는다', () => {
+    openAt(390);
+    drag(screen.getByRole('button', { name: '해설 접기' }), 200);
+    expect(sheet()).toBeInTheDocument();
+  });
+
+  it('T-SHEET-WIDE 1024 이상에서는 머리를 아래로 끌어도 닫지 않는다', () => {
+    openAt(1024);
+    drag(screen.getByTestId('docked-head-explanation'), 200);
+    expect(
+      document.querySelector('[data-testid$="-explanation"]')
+    ).not.toBeNull();
+  });
+});
