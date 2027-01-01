@@ -1,0 +1,390 @@
+import { server } from '@/mocks/node';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { HttpResponse, http } from 'msw';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { FindPassword } from './find-password';
+import { FindPasswordLink } from './find-password-link';
+
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/components/ui/bottom-toast', () => ({
+  showBottomToast: toast,
+}));
+
+const AVAILABILITY = '*/api/v1/public/password-resets/availability';
+const SEND = '*/api/v1/public/password-resets';
+const CONFIRM = '*/api/v1/public/password-resets/confirm';
+
+// 시험용 값. 실제 계정이 아니다.
+const EMAIL = 'someone@example.com';
+const CODE = '482913';
+const GOOD = 'Aa1!aaaa';
+
+type Sent = { path: string; body: unknown };
+let sent: Sent[] = [];
+
+const ok = (data: unknown = null) =>
+  HttpResponse.json({ status: 200, message: 'ok', data });
+const fail = (status: number, code: string, data?: unknown) =>
+  HttpResponse.json({ code, message: '서버 글', data }, { status });
+
+const availability = (enabled: boolean) =>
+  server.use(http.get(AVAILABILITY, () => ok({ enabled })));
+
+const post = (url: string, respond: () => Response = () => ok()) =>
+  server.use(
+    http.post(url, async ({ request }) => {
+      sent.push({
+        path: new URL(request.url).pathname,
+        body: await request.json(),
+      });
+      return respond();
+    })
+  );
+
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const press = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole('button', { name }));
+
+const openEmailStep = async () => {
+  render(<FindPassword />);
+  await screen.findByLabelText('이메일');
+};
+const askCode = (email = EMAIL) => {
+  type('이메일', email);
+  press('번호 받기');
+};
+const openCodeStep = async () => {
+  await openEmailStep();
+  askCode();
+  await screen.findByRole('heading', {
+    name: '메일로 받은 번호를 넣어 주세요',
+  });
+};
+const submit = (code = CODE, password = GOOD, repeat = password) => {
+  type('메일로 받은 번호', code);
+  type('새 비밀번호', password);
+  type('새 비밀번호 한 번 더', repeat);
+  press('비밀번호 바꾸기');
+};
+
+beforeEach(() => {
+  sent = [];
+  toast.mockClear();
+  availability(true);
+  post(SEND);
+  post(CONFIRM);
+});
+afterEach(() => vi.useRealTimers());
+
+describe('비밀번호 찾기 화면', () => {
+  it('C18 이메일 → 번호와 새 비밀번호 → 끝. 계약의 경로와 본문으로 보낸다', async () => {
+    await openEmailStep();
+    askCode(`  ${EMAIL}  `);
+    await screen.findByText(/번호는 10분 동안 쓸 수 있어요/);
+    submit(` ${CODE} `);
+
+    await screen.findByRole('heading', { name: '비밀번호를 바꿨어요' });
+    expect(sent).toEqual([
+      { path: '/api/v1/public/password-resets', body: { email: EMAIL } },
+      {
+        path: '/api/v1/public/password-resets/confirm',
+        body: { email: EMAIL, code: CODE, newPassword: GOOD },
+      },
+    ]);
+  });
+
+  it('C24 끝 화면은 자동 로그인하지 않고 이메일 칸이 열린 로그인으로만 보낸다', async () => {
+    await openCodeStep();
+    submit();
+
+    const link = await screen.findByRole('link', { name: '로그인하기' });
+    expect(link).toHaveAttribute('href', '/login?email=1');
+    expect(screen.getByText(/다른 기기에서는 모두 로그아웃/)).toBeVisible();
+    expect(sent.map(({ path }) => path)).not.toContain('/api/v1/auth/login');
+  });
+
+  it('C19 번호 받기 뒤 글은 넣은 이메일만 다르고 가입 여부를 말하지 않는다', async () => {
+    await openCodeStep();
+
+    expect(screen.getByRole('heading').nextElementSibling?.textContent).toBe(
+      `${EMAIL} 이메일로 가입했다면 6자리 번호가 가요. 번호는 10분 동안 쓸 수 있어요.`
+    );
+  });
+
+  it.each([
+    [
+      400,
+      'PASSWORD_RESET_CODE_INVALID',
+      '번호가 맞지 않아요. 메일을 다시 확인해 주세요',
+    ],
+    [
+      429,
+      'PASSWORD_RESET_CODE_LOCKED',
+      '번호를 여러 번 틀렸어요. 번호를 다시 받아 주세요',
+    ],
+    [
+      410,
+      'PASSWORD_RESET_CODE_EXPIRED',
+      '번호를 쓸 수 있는 시간이 지났어요. 번호를 다시 받아 주세요',
+    ],
+    [
+      429,
+      'PASSWORD_RESET_DAY_LIMITED',
+      /^오늘은 더 할 수 없어요\. 24시간 뒤에/,
+    ],
+    [429, 'PASSWORD_RESET_IP_LIMITED', '잠시 뒤에 다시 해 주세요'],
+    [
+      503,
+      'PASSWORD_RESET_UNAVAILABLE',
+      '지금은 할 수 없어요. 잠시 뒤에 다시 해 주세요',
+    ],
+    [500, 'INTERNAL', /^비밀번호를 바꾸지 못했어요/],
+    [
+      400,
+      'INVALID_INPUT_VALUE',
+      '영문 대문자, 소문자, 숫자, 특수문자를 모두 넣어 주세요',
+    ],
+  ])('C20·C21·C22 바꾸기 실패 %i %s', async (status, code, text) => {
+    post(CONFIRM, () => fail(status, code));
+    await openCodeStep();
+    submit();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+    expect(screen.getByLabelText('메일로 받은 번호')).toHaveValue(CODE);
+  });
+
+  it.each([
+    [
+      429,
+      'PASSWORD_RESET_SEND_LIMITED',
+      { retryAfterSeconds: 60 },
+      '1분 뒤에 다시 받을 수 있어요',
+    ],
+    [
+      429,
+      'PASSWORD_RESET_SEND_LIMITED',
+      { retryAfterSeconds: 61 },
+      '번호를 여러 번 받았어요. 10분 뒤에 다시 해 주세요',
+    ],
+    [429, 'PASSWORD_RESET_IP_LIMITED', undefined, '잠시 뒤에 다시 해 주세요'],
+    [429, 'PASSWORD_RESET_DAY_LIMITED', undefined, /^오늘은 더 할 수 없어요/],
+    [
+      503,
+      'PASSWORD_RESET_UNAVAILABLE',
+      undefined,
+      '지금은 할 수 없어요. 잠시 뒤에 다시 해 주세요',
+    ],
+    [502, 'BACKEND_UNREACHABLE', undefined, /^보내지 못했어요/],
+  ])(
+    'C22 번호 받기 실패 %i %s %o: 이메일 단계에 남고 적은 이메일이 남는다',
+    async (status, code, data, text) => {
+      post(SEND, () => fail(status, code, data));
+      await openEmailStep();
+      askCode();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(text);
+      expect(screen.getByLabelText('이메일')).toHaveValue(EMAIL);
+      expect(screen.getByLabelText('이메일')).toHaveAttribute(
+        'aria-invalid',
+        'true'
+      );
+    }
+  );
+
+  it('C22 본문에 남은 초가 없으면 Retry-After 헤더로 고른다', async () => {
+    post(SEND, () =>
+      HttpResponse.json(
+        { code: 'PASSWORD_RESET_SEND_LIMITED' },
+        { status: 429, headers: { 'Retry-After': '300' } }
+      )
+    );
+    await openEmailStep();
+    askCode();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('10분 뒤');
+  });
+
+  it('C20 다시 받기는 1분 동안 잠기고 남은 초를 보이며, 풀리면 새로 보내고 적은 번호를 비운다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await openCodeStep();
+    const locked = screen.getByRole('button', {
+      name: /번호 다시 받기 \(\d+초\)/,
+    });
+    expect(locked).toBeDisabled();
+    type('메일로 받은 번호', CODE);
+
+    await act(() => vi.advanceTimersByTimeAsync(61_000));
+    press('번호 다시 받기');
+
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]?.body).toEqual({ email: EMAIL });
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith('번호를 다시 보냈어요', {
+        plain: true,
+      })
+    );
+    expect(screen.getByLabelText('메일로 받은 번호')).toHaveValue('');
+    expect(
+      screen.getByRole('button', { name: /번호 다시 받기 \(\d+초\)/ })
+    ).toBeDisabled();
+  });
+
+  it('C22 다시 받기가 1분 상한이면 단추 아래에 알리고 남은 초만큼 잠근다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await openCodeStep();
+    await act(() => vi.advanceTimersByTimeAsync(61_000));
+    post(SEND, () =>
+      fail(429, 'PASSWORD_RESET_SEND_LIMITED', { retryAfterSeconds: 42 })
+    );
+    press('번호 다시 받기');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '1분 뒤에 다시 받을 수 있어요'
+    );
+    expect(
+      screen.getByRole('button', { name: /번호 다시 받기 \(4[12]초\)/ })
+    ).toBeDisabled();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('메일이 안 와요는 도움말을 펴고 접는다', async () => {
+    await openCodeStep();
+    press('메일이 안 와요');
+    expect(screen.getByText(/스팸함을 먼저 봐 주세요/)).toBeVisible();
+    press('메일이 안 와요');
+    expect(screen.queryByText(/스팸함을 먼저/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['12345', GOOD, GOOD, /^번호가 맞지 않아요/],
+    [CODE, 'Aa1!', 'Aa1!', '8자 이상으로 만들어 주세요'],
+    [CODE, 'Aa1! aaaa', 'Aa1! aaaa', '빈칸은 쓸 수 없어요'],
+    [CODE, 'aaaaaaaa1!', 'aaaaaaaa1!', /^영문 대문자, 소문자/],
+    [CODE, `Aa1!${'a'.repeat(61)}`, `Aa1!${'a'.repeat(61)}`, /너무 길어요/],
+    // 4 + 23자 × 3바이트 = 73바이트(27글자)
+    [CODE, `Aa1!${'가'.repeat(23)}`, `Aa1!${'가'.repeat(23)}`, /너무 길어요/],
+    [CODE, GOOD, `${GOOD}b`, '두 비밀번호가 달라요. 다시 넣어 주세요'],
+  ])(
+    'C26 보내기 전에 막는다(%s / %s / %s)',
+    async (code, password, repeat, text) => {
+      await openCodeStep();
+      submit(code, password, repeat);
+
+      expect(screen.getByRole('alert')).toHaveTextContent(text);
+      expect(sent).toHaveLength(1);
+    }
+  );
+
+  it('C26 72바이트까지는 보낸다', async () => {
+    await openCodeStep();
+    submit(CODE, `Aa1!ab${'가'.repeat(22)}`);
+
+    await waitFor(() => expect(sent).toHaveLength(2));
+  });
+
+  it('이메일 형식이 틀리면 보내지 않는다', async () => {
+    await openEmailStep();
+    askCode('someone@');
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '이메일이 맞지 않아요. 예: name@example.com'
+    );
+    expect(sent).toHaveLength(0);
+  });
+
+  it('바꾸는 중에 또 눌러도 한 번만 보낸다(A12 는 멱등이 아니다)', async () => {
+    await openCodeStep();
+    submit();
+    fireEvent.submit(screen.getByLabelText('새 비밀번호').closest('form')!);
+
+    await screen.findByRole('heading', { name: '비밀번호를 바꿨어요' });
+    expect(sent).toHaveLength(2);
+  });
+
+  it('뒤로 가면 이메일은 남고, 번호와 비밀번호는 지워지며 주소·저장소에 남지 않는다', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    await openCodeStep();
+    type('메일로 받은 번호', CODE);
+    type('새 비밀번호', GOOD);
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+    });
+    expect(screen.getByLabelText('이메일')).toHaveValue(EMAIL);
+
+    act(() => {
+      window.dispatchEvent(
+        new PopStateEvent('popstate', {
+          state: { findPasswordStep: 'code' },
+        })
+      );
+    });
+    expect(screen.getByLabelText('메일로 받은 번호')).toHaveValue('');
+    expect(screen.getByLabelText('새 비밀번호')).toHaveValue('');
+    expect(setItem).not.toHaveBeenCalled();
+    expect(window.location.search + window.location.hash).toBe('');
+    expect(JSON.stringify(window.history.state)).not.toContain('@');
+    setItem.mockRestore();
+  });
+
+  it('C25 꺼져 있으면 준비 중 안내와 로그인으로 가는 단추만 보인다', async () => {
+    availability(false);
+    render(<FindPassword />);
+
+    expect(
+      await screen.findByText(/비밀번호 찾기는 아직 준비 중이에요/)
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: '로그인으로 가기' })
+    ).toHaveAttribute('href', '/login');
+    expect(screen.queryByLabelText('이메일')).not.toBeInTheDocument();
+  });
+
+  it('C25 켜짐 확인에 실패하면 입력 화면을 보이고, 서버가 꺼짐이라 답하면 준비 중이 된다', async () => {
+    server.use(http.get(AVAILABILITY, () => HttpResponse.error()));
+    post(SEND, () => fail(503, 'PASSWORD_RESET_DISABLED'));
+    await openEmailStep();
+    askCode();
+
+    expect(
+      await screen.findByText(/비밀번호 찾기는 아직 준비 중이에요/)
+    ).toBeVisible();
+  });
+});
+
+describe('로그인의 비밀번호 찾기 링크(C25)', () => {
+  const link = () => screen.queryByRole('link', { name: '비밀번호 찾기' });
+
+  it('확인 전에는 숨기고 켜짐일 때만 보인다', async () => {
+    render(<FindPasswordLink />);
+    expect(link()).not.toBeInTheDocument();
+    await waitFor(() => expect(link()).toHaveAttribute('href', '/find-pw'));
+  });
+
+  it.each([
+    ['꺼짐', () => ok({ enabled: false })],
+    ['확인 실패', () => fail(500, 'INTERNAL')],
+    ['모양이 다른 응답', () => ok({})],
+  ])('%s 이면 숨긴다', async (_, respond) => {
+    let asked = false;
+    server.use(
+      http.get(AVAILABILITY, () => {
+        asked = true;
+        return respond();
+      })
+    );
+    render(<FindPasswordLink />);
+
+    await waitFor(() => expect(asked).toBe(true));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(link()).not.toBeInTheDocument();
+  });
+});
