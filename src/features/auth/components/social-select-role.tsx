@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { toast } from 'react-toastify';
 
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -15,6 +16,7 @@ import {
 } from '@/features/alimtalk-consent/lib/consent';
 import { ALIMTALK_NOTICE } from '@/features/alimtalk-consent/lib/notice';
 import { ProfileForm } from '@/features/auth/components/profile-form';
+import { useSignupInvite } from '@/features/auth/hooks/use-signup-invite';
 import {
   resolveDashboardFromRedirect,
   sanitizeRedirect,
@@ -24,6 +26,7 @@ import { authService } from '@/features/auth/services/api';
 import { useUpdateProfile } from '@/features/auth/services/query';
 import { UpdateProfileBody } from '@/features/auth/types';
 import { useAcceptInvitation } from '@/features/invite/hooks';
+import { clearPendingInvite } from '@/features/invite/lib/pending-invite';
 import { ErrorText } from '@/features/password-reset/components/parts';
 import { useSession } from '@/providers/session/session-context';
 import { Button, Form } from '@/shared/components/ui';
@@ -69,7 +72,17 @@ export const SocialSelectRole = () => {
   const [failure, setFailure] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const isBusy = isPending || completed;
+  const [recovering, setRecovering] = useState(false);
+  const isBusy = isPending || completed || recovering;
+
+  const invite = useSignupInvite(
+    inviteToken,
+    redirect ?? resolveDashboardFromRedirect(from)
+  );
+  const { expectedRole } = invite;
+  useEffect(() => {
+    if (expectedRole) form.setValue('role', expectedRole);
+  }, [expectedRole, form]);
 
   // 학부모에게는 번호를 받지 않는다. 적던 번호는 버린다.
   if (role === 'ROLE_PARENT' && (phone || consented || fieldError)) {
@@ -81,7 +94,12 @@ export const SocialSelectRole = () => {
   /** 가입이 끝난 회원을 원래 가려던 곳으로 보낸다. */
   const leave = async (memberRole: string) => {
     await session.refresh();
-    if (inviteToken) {
+    const teacherInvitePath = invite.takeTeacherInvitePath();
+    if (teacherInvitePath) {
+      // 유형과 상관없이 보던 초대 화면으로 돌아간다. 선생님이 아니면 그 화면이 알린다.
+      router.push(teacherInvitePath);
+    } else if (inviteToken) {
+      clearPendingInvite();
       if (memberRole === 'ROLE_STUDENT') {
         acceptInvitation(inviteToken);
       } else {
@@ -114,9 +132,20 @@ export const SocialSelectRole = () => {
 
   // 서버는 저장했는데 응답이 끊긴 뒤 다시 누르면 403 이 온다. 가입이 끝났는지 다시 읽어 확인한다.
   const recover = async (error: unknown) => {
+    setRecovering(true);
     const memberRole = await authService.getMemberRole().catch(() => null);
-    if (!memberRole || memberRole === 'ROLE_MEMBER') return fail(error);
+    if (!memberRole || memberRole === 'ROLE_MEMBER') {
+      setRecovering(false);
+      return fail(error);
+    }
     setCompleted(true);
+    setRecovering(false);
+    // 번호 칸은 저장됐는지 알 수 없어 확인할 곳을 알린다.
+    toast.info(
+      memberRole === 'ROLE_PARENT'
+        ? '가입은 끝났어요'
+        : '가입은 끝났어요. 카카오톡 알림은 마이페이지에서 확인해 주세요'
+    );
     await leave(memberRole);
   };
 
@@ -177,7 +206,25 @@ export const SocialSelectRole = () => {
       <h1 className="text-gray-black tablet:mt-12 mt-4 mb-6 text-2xl font-bold">
         프로필 만들기
       </h1>
-      <ProfileForm form={form}>
+      {invite.lead && (
+        <p
+          className="font-auth-lead text-gray-11 -mt-4 mb-6 break-keep"
+          data-clarity-mask="true"
+        >
+          {invite.lead}
+        </p>
+      )}
+      <ProfileForm
+        form={form}
+        roleNote={
+          expectedRole &&
+          role !== expectedRole && (
+            <ErrorText className="text-system-warning-text mt-2 font-bold">
+              <span data-clarity-mask="true">{invite.mismatch}</span>
+            </ErrorText>
+          )
+        }
+      >
         {consentRole && (
           <ConsentFields
             role={consentRole}

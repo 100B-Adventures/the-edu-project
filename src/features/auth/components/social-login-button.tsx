@@ -1,8 +1,16 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+
 import { useSearchParams } from 'next/navigation';
 
 import { resolveOAuthFrom } from '@/features/auth/lib/redirect';
+import {
+  INVITE_RETURN_PATH,
+  type PendingInvite,
+  readPendingInvite,
+  savePendingInvite,
+} from '@/features/invite/lib/pending-invite';
 import { env, serverEnv } from '@/shared/constants/api';
 import { trackAuthKakaoLoginClick } from '@/shared/lib/analytics';
 import { MessageCircle } from 'lucide-react';
@@ -19,20 +27,37 @@ const LOGIN_ERRORS = new Map([
 
 export default function SocialLoginButton({
   variant = 'image',
+  label = '카카오로 시작하기',
+  invite,
 }: {
   /** 'text' 는 시안 3.1.9 pub.login 의 노란 글자 단추(카카오로 시작하기). 기본은 기존 그림 단추. */
   variant?: 'image' | 'text';
+  label?: string;
+  /** 누를 때 적어 두고 로그인 뒤 돌아갈 초대. 토큰은 카카오로 가는 주소에 싣지 않는다. */
+  invite?: PendingInvite;
 } = {}) {
   const searchParams = useSearchParams();
   const errorMessage = LOGIN_ERRORS.get(searchParams.get('error') ?? '');
-  const inviteToken = searchParams.get('token');
+  const urlToken = searchParams.get('token');
+  // 카카오 로그인이 실패해 돌아온 화면(error)에는 초대 주소가 없다. 적어 둔 초대를 다시 싣는다.
+  const failed = Boolean(searchParams.get('error'));
+  const [resumed, setResumed] = useState<PendingInvite | null>(null);
+  useEffect(() => {
+    setResumed(failed && !urlToken ? readPendingInvite() : null);
+  }, [failed, urlToken]);
+  const inviteToken =
+    urlToken ?? (resumed?.kind === 'study-room' ? resumed.token : null);
   // 도전장 등 이메일 로그인 경로가 쓰는 `redirect`도 함께 받아 `from`으로 승계한다
   // (redirect.ts#resolveOAuthFrom — 카카오 state에 redirect가 실리지 않아 유실되던
   // 버그의 수정. 백엔드는 이미 `from`을 select-role/홈 경로로 그대로 복원해준다).
-  const from = resolveOAuthFrom({
-    from: searchParams.get('from'),
-    redirect: searchParams.get('redirect'),
-  });
+  const returnsToTeacherInvite =
+    invite?.kind === 'teacher' || resumed?.kind === 'teacher';
+  const from = returnsToTeacherInvite
+    ? INVITE_RETURN_PATH
+    : resolveOAuthFrom({
+        from: searchParams.get('from'),
+        redirect: searchParams.get('redirect'),
+      });
 
   // 주소를 렌더 시점에 바로 만든다. 예전에는 화면 스크립트가 켜진 뒤(useEffect)에야 채워져,
   // 스크립트가 못 켜진 화면에서 누르면 빈 주소라 같은 화면만 새로고침됐다(설치형 앱 2026-10-02).
@@ -46,6 +71,14 @@ export default function SocialLoginButton({
   const kakaoRedirectBase = env.backendApiUrl ?? serverEnv.backendApiUrl;
   const kakaoAuthUrl = `https://kauth.kakao.com/oauth/authorize?client_id=${env.kakaoClientId}&redirect_uri=${kakaoRedirectBase}/auth/kakao/callback&response_type=code${state}`;
 
+  const handleClick = () => {
+    if (invite) savePendingInvite(invite);
+    else if (urlToken) {
+      savePendingInvite({ kind: 'study-room', token: urlToken });
+    }
+    trackAuthKakaoLoginClick();
+  };
+
   return (
     <div className="my-4 block items-center">
       {errorMessage && (
@@ -55,7 +88,7 @@ export default function SocialLoginButton({
       {variant === 'text' ? (
         <a
           href={kakaoAuthUrl}
-          onClick={trackAuthKakaoLoginClick}
+          onClick={handleClick}
           className="font-body1-heading min-h-touch-min gap-inline-gap flex h-11 items-center justify-center rounded-xl bg-[#FEE500] text-black"
         >
           <MessageCircle
@@ -63,12 +96,12 @@ export default function SocialLoginButton({
             aria-hidden="true"
             fill="currentColor"
           />
-          카카오로 시작하기
+          {label}
         </a>
       ) : (
         <a
           href={kakaoAuthUrl}
-          onClick={trackAuthKakaoLoginClick}
+          onClick={handleClick}
           aria-label="카카오로 로그인"
           className="block h-14 rounded-xl bg-[#FEE500] bg-[url(/auth/kakao_login_large_narrow.png)] bg-contain bg-center bg-no-repeat"
         ></a>
